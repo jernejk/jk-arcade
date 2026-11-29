@@ -8,6 +8,14 @@
     "shot": "shots/craterwake.webp"
   },
   {
+    "id": "agentic-attack",
+    "title": "Agentic Attack",
+    "pitch": "Claude, Codex, Gemini and GrokBot hold the Harness against a worm of work items. Aim your subagents, watch your model upgrade mid-run, load skills from AGENTS.md, switch accounts when you hit a 429, and call in a community legend. A love letter to the AI community.",
+    "controls": "Tap where to shoot; hold and drag to move the aim. ⚡ toggles Fast mode. In Pair Programming, a second finger steers the navigator.",
+    "url": "https://agentic-attack-jk.surge.sh/",
+    "shot": "shots/agentic-attack.webp"
+  },
+  {
     "id": "nap-patch",
     "title": "Nap Patch",
     "pitch": "Tuck sleepy bush critters into a patchwork quilt: one per patch, row and column, and no bumping. A daily quilt, plus an endless Quilt Trail of freshly stitched puzzles with five quilt patterns and sewn-on buttons.",
