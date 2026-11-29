@@ -1,5 +1,13 @@
 [
   {
+    "id": "tallywell",
+    "title": "Tallywell",
+    "pitch": "Lift carved creek stones, pair their marks, and leave room for the next pour. Ten untimed trays from First bend to Quiet water.",
+    "controls": "Tap or click a well to pick or place. Arrows or WASD move focus, Enter or Space picks or places, P pours, Z undoes, R restarts, Esc cancels, M mutes.",
+    "url": "tallywell/",
+    "shot": "shots/tallywell.webp"
+  },
+  {
     "id": "craterwake",
     "title": "Craterwake",
     "pitch": "Wind-up tin tanks duel across the Saltpan Twins. Ride each shell across the water, bore through enamel cover, and drop Rivet’s island into the sea.",

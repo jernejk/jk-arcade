@@ -6,6 +6,7 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 
 | Game | Play |
 |---|---|
+| Tallywell — pair carved creek stones and leave room for the next pour | [tallywell/](tallywell/) |
 | Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Nap Patch — tuck sleepy bush critters into a patchwork quilt, one per patch, row and column | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Piece by Pixel — rebuild pixel-art postcards one piece at a time | [Gull Harbor, Master tier](https://jernejk.github.io/jk-arcade/piece-by-pixel/#gull-harbor@master) |
@@ -15,7 +16,7 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 | Shiftworks — draft a machine a shift and out-earn a climbing quota | [shiftworks/](https://jernejk.github.io/jk-arcade/shiftworks/) |
 | Block Loop Shooter — drain a bead loop with limited-ammo shooters | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
 
-This repo holds the built games only; source code isn't published yet. Every folder is a static site, so you can also run one locally with `npx serve <folder>`.
+Every game folder is a static site, so you can also run one locally with `npx serve <folder>`. Older games are bundled builds. Craterwake and Tallywell include source and tests.
 
 Each game saves progress in your browser, per site, so progress on this copy is separate from the [surge.sh copies](https://jk-arcade.surge.sh).
 
