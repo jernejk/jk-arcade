@@ -71,5 +71,14 @@
     "controls": "Drag shooters to slots; 1–5 place, R restart, M mute, S speed, Esc levels.",
     "url": "block-loop-shooter/",
     "shot": "shots/block-loop-shooter.webp"
+  },
+  {
+    "id": "clinkwell",
+    "title": "Clinkwell",
+    "pitch": "Drop coins into a riveted well, bounce them off chevron pads for clinks, and merge two of a kind into a richer tier. Clear the goal and the well changes shape.",
+    "controls": "Tap or click Add Pad, Add Coin or Merge. 1, 2 and 3 buy the same upgrades. M mutes. N opens the next well.",
+    "url": "clinkwell/",
+    "shot": "shots/clinkwell.webp",
+    "accent": "#e2a23a"
   }
 ]

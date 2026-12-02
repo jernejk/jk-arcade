@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#141820" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Clinkwell" />
+    <title>Clinkwell · JK Arcade</title>
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="cabinet" aria-label="Clinkwell">
+      <header>
+        <a class="back" href="../" aria-label="Back to JK's Arcade">‹</a>
+        <div class="goal">
+          <div class="goal-top">
+            <span>Goal</span>
+            <span id="goal-count">0/500</span>
+          </div>
+          <div
+            id="goal-bar"
+            class="track"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="500"
+            aria-valuenow="0"
+            aria-label="Goal"
+          >
+            <i id="goal-fill"></i>
+          </div>
+        </div>
+        <div class="purse">
+          <strong id="money">$0</strong>
+          <span id="rate">$0/s</span>
+          <span id="glints" hidden>◆ <b id="glint-count">0</b></span>
+        </div>
+        <button id="mute" type="button" aria-pressed="false" aria-label="Mute sound">♪</button>
+        <button id="wrench" type="button" aria-label="Settings" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l2.1-2.1a6 6 0 0 1-7.6 7.6l-6.2 6.2a2 2 0 0 1-2.8-2.8l6.2-6.2a6 6 0 0 1 7.6-7.6l-2.1 2.1a1 1 0 0 0 0 1.4Z"
+            />
+          </svg>
+        </button>
+      </header>
+      <div class="subhead">
+        <strong id="title">Clinkwell</strong>
+        <span id="level-name">Tin Cup</span>
+      </div>
+      <div id="stage">
+        <canvas id="pit" width="360" height="500" aria-label="Clinkwell coin pit"></canvas>
+        <p id="hint">REACH THE GOAL!</p>
+        <div id="cleared" hidden>
+          <div class="plate">
+            <p class="kicker">Well full</p>
+            <h2 id="cleared-title">Tin Cup is full</h2>
+            <p id="cleared-copy"></p>
+            <button id="next-level" type="button">Open the next well</button>
+          </div>
+        </div>
+      </div>
+      <footer>
+        <button id="buy-pad" class="buy" type="button">
+          <b>ADD PAD</b>
+          <small>$80</small>
+        </button>
+        <button id="buy-coin" class="buy" type="button">
+          <b>ADD COIN</b>
+          <small>$25</small>
+        </button>
+        <button id="buy-merge" class="buy" type="button">
+          <b>MERGE</b>
+          <small>NEED PAIR</small>
+        </button>
+      </footer>
+      <p id="live" class="sr" aria-live="polite"></p>
+      <dialog id="settings" aria-labelledby="settings-title">
+        <form method="dialog">
+          <p class="kicker">The well</p>
+          <h2 id="settings-title">Clinkwell</h2>
+          <p>
+            Coins stay in the pit and pay clinks every time they strike a pad. Add Coin drops another copper nub.
+            Add Pad opens the next bumper. Past the last slot, extra pads bank a 5% raise. Merge mints two of a kind
+            into the next tier, from nub up to opal. Vein pads shed glints, spent on high mints and on Temper.
+          </p>
+          <p>Keys: <kbd>1</kbd> pad, <kbd>2</kbd> coin, <kbd>3</kbd> merge, <kbd>M</kbd> mute, <kbd>N</kbd> next well.</p>
+          <button id="temper" type="button">Temper pads · 8 glints</button>
+          <div class="row">
+            <button id="reset" class="ghost" type="button">Reset this well</button>
+            <button id="close-settings" class="solid" value="close">Done</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
