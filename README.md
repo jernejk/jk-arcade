@@ -6,6 +6,7 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 
 | Game | Play |
 |---|---|
+| Clinkwell — drop coins into a riveted well, bounce them for clinks, and merge up the tiers | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
 | Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Nap Patch — tuck sleepy bush critters into a patchwork quilt, one per patch, row and column | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Piece by Pixel — rebuild pixel-art postcards one piece at a time | [Gull Harbor, Master tier](https://jernejk.github.io/jk-arcade/piece-by-pixel/#gull-harbor@master) |
@@ -14,7 +15,6 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 | Jewel Swap — lift a few jewels and let the rest flow home in a chain reaction | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
 | Shiftworks — draft a machine a shift and out-earn a climbing quota | [shiftworks/](https://jernejk.github.io/jk-arcade/shiftworks/) |
 | Block Loop Shooter — drain a bead loop with limited-ammo shooters | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
-| Clinkwell — drop coins into a riveted well, bounce them for clinks, and merge up the tiers | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
 
 This repo holds the built games only; source code isn't published yet. Every folder is a static site, so you can also run one locally with `npx serve <folder>`.
 
