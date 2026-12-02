@@ -56,8 +56,8 @@ header {
 }
 
 .back, #mute, #wrench {
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
   border: 2px solid var(--shadow);
@@ -139,6 +139,21 @@ header {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+#temper-chip {
+  border: 2px solid #0c1016;
+  background: #1c2830;
+  color: #b6ffd8;
+  font: 800 11px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  min-height: 32px;
+  padding: 4px 8px;
+}
+
+#temper-chip:disabled {
+  color: #6d7c88;
+  filter: grayscale(0.4);
 }
 
 #stage {

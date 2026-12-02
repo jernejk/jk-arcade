@@ -159,20 +159,48 @@ function drawLauncher(ctx, launcher, time) {
 function drawFan(ctx, fan, time) {
   const x = Math.round(fan.x);
   const y = Math.round(fan.y);
-  const turns = Math.floor(time * (fan.ay < 0 ? 10 : -10));
+  const r = Math.round(fan.r);
+  ctx.fillStyle = '#243244';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.fillRect(x + Math.round(Math.cos(a) * r) - 2, y + Math.round(Math.sin(a) * r) - 2, 4, 4);
+  }
+  const step = Math.floor(time * 10) % 8;
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate((turns % 8) * (Math.PI / 4));
-  ctx.fillStyle = '#9eb4cc';
-  for (let i = 0; i < 4; i++) {
-    ctx.rotate(Math.PI / 2);
-    ctx.fillRect(4, -2, Math.round(fan.r * 0.62), 4);
-  }
+  ctx.rotate((step * Math.PI) / 4);
+  ctx.fillStyle = '#d5e4f4';
+  ctx.fillRect(-Math.max(8, r - 10), -3, Math.max(16, (r - 10) * 2), 6);
+  ctx.fillRect(-3, -Math.max(8, r - 10), 6, Math.max(16, (r - 10) * 2));
+  ctx.fillStyle = '#8eb4d4';
+  ctx.fillRect(6, -2, Math.max(4, r - 18), 4);
+  ctx.fillRect(-2, 6, 4, Math.max(4, r - 18));
   ctx.restore();
-  ctx.fillStyle = '#e4d2a8';
-  ctx.fillRect(x - 3, y - 3, 6, 6);
+  ctx.fillStyle = '#e0973e';
+  ctx.fillRect(x - 5, y - 5, 10, 10);
   ctx.fillStyle = '#1a1208';
-  ctx.fillRect(x - 1, y - 1, 2, 2);
+  ctx.fillRect(x - 2, y - 2, 4, 4);
+}
+
+function drawWheel(ctx, wheel, time) {
+  const x = Math.round(wheel.x);
+  const y = Math.round(wheel.y);
+  const r = Math.round(wheel.r);
+  ctx.fillStyle = '#6a5430';
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    ctx.fillRect(x + Math.round(Math.cos(a) * r) - 2, y + Math.round(Math.sin(a) * r) - 2, 5, 5);
+  }
+  const step = Math.floor(time * 8) % 8;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((step * Math.PI) / 4);
+  ctx.fillStyle = '#e4d2a8';
+  ctx.fillRect(-r + 4, -2, (r - 4) * 2, 4);
+  ctx.fillRect(-2, -r + 4, 4, (r - 4) * 2);
+  ctx.restore();
+  ctx.fillStyle = '#f0b429';
+  ctx.fillRect(x - 4, y - 4, 8, 8);
 }
 
 function drawText(ctx, text, x, y, color, scale) {
@@ -216,12 +244,13 @@ export class PitView {
     const rect = stage.getBoundingClientRect();
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const fit = Math.min(rect.width / FIELD_W, rect.height / FIELD_H);
-    const scale = Math.max(1, Math.round(fit * dpr));
+    // Whole device pixels only. The stage centers the canvas, which letterboxes the rest.
+    const scale = Math.max(1, Math.floor(fit * dpr));
     this.scale = scale;
     this.canvas.width = FIELD_W * scale;
     this.canvas.height = FIELD_H * scale;
-    this.canvas.style.width = Math.max(1, Math.floor(FIELD_W * fit)) + 'px';
-    this.canvas.style.height = Math.max(1, Math.floor(FIELD_H * fit)) + 'px';
+    this.canvas.style.width = (FIELD_W * scale) / dpr + 'px';
+    this.canvas.style.height = (FIELD_H * scale) / dpr + 'px';
   }
 
   setLevel(level, owned) {
@@ -300,7 +329,8 @@ export class PitView {
       if (hot <= dt) this.flash.delete(slot);
       else this.flash.set(slot, hot - dt);
     }
-    for (const fan of this.level.fans) drawFan(ctx, fan, this.time);
+    for (const fan of this.level.fans || []) drawFan(ctx, fan, this.time);
+    for (const wheel of this.level.wheels || []) drawWheel(ctx, wheel, this.time);
     drawLauncher(ctx, this.level.launcher, this.time);
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     for (const coin of this.coins) {
@@ -311,11 +341,26 @@ export class PitView {
       const d = coin.r * 2;
       ctx.save();
       ctx.translate(Math.round(coin.x), Math.round(coin.y));
-      if (!this.reduced) ctx.rotate(coin.angle || 0);
       const squash = this.reduced ? 0 : coin.squash || 0;
-      ctx.scale(1 + squash * 0.2, 1 - squash * 0.26);
-      ctx.drawImage(sprite, -d / 2, -d / 2, d, d);
+      if (squash) ctx.scale(1 + squash * 0.2, 1 - squash * 0.26);
+      ctx.drawImage(sprite, Math.round(-d / 2), Math.round(-d / 2), d, d);
       ctx.restore();
+    }
+    if (this.meld && this.atlas) {
+      const meld = this.meld;
+      const u = Math.min(1, meld.t / 0.5);
+      const hold = u < 0.28 ? 0 : (u - 0.28) / 0.72;
+      const ease = hold * hold * (3 - 2 * hold);
+      const sprite = this.atlas[Math.max(0, meld.tier - 1)] || this.atlas[0];
+      const d = (sprite.width);
+      for (const [sx, sy] of [
+        [meld.x0, meld.y0],
+        [meld.x1, meld.y1],
+      ]) {
+        const x = Math.round(sx + (meld.mx - sx) * ease);
+        const y = Math.round(sy + (meld.my - sy) * ease);
+        ctx.drawImage(sprite, x - d / 2, y - d / 2, d, d);
+      }
     }
     for (let i = this.bits.length - 1; i >= 0; i--) {
       const bit = this.bits[i];
@@ -340,8 +385,8 @@ export class PitView {
       }
       drawText(ctx, item.text, item.x, item.y, item.color, 2);
     }
-    if (this.chain >= 2) {
-      drawText(ctx, 'x' + this.chain, FIELD_W - 36, 18, '#fff1c2', 2);
+    if (this.chainText) {
+      drawText(ctx, this.chainText, FIELD_W - 46, 18, '#fff1c2', 2);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }

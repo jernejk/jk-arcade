@@ -1,24 +1,22 @@
 import { Sfx } from './audio.js';
 import {
-  addEarnings,
-  advanceLevel,
-  coinPrice,
-  extraPads,
+  chainLabel,
+  COIN_CAP,
   formatClinks,
   freshState,
   goalFor,
-  hitValue,
   ownedPads,
   padPrice,
-  purchase,
   quote,
+  shouldFloat,
   temperCost,
   TIERS,
 } from './economy.js';
-import { compileLevel, FIELD_H, FIELD_W, layoutFor, slotCount } from './levels.js';
-import { makeCoin, stepWorld } from './physics.js';
+import { layoutFor, slotCount } from './levels.js';
+import { makeCoin } from './physics.js';
 import { PitView } from './render.js';
 import { dumpSave, parseSave, SAVE_KEY } from './save.js';
+import { advanceSession, buy, createSession, enqueue, LIVE_CAP, retileSession, tickSession } from './session.js';
 
 const canvas = document.querySelector('#pit');
 const view = new PitView(canvas);
@@ -33,8 +31,8 @@ motion.addEventListener?.('change', applyMotion);
 
 const moneyEl = document.querySelector('#money');
 const rateEl = document.querySelector('#rate');
-const glintEl = document.querySelector('#glints');
 const glintCount = document.querySelector('#glint-count');
+const temperChip = document.querySelector('#temper-chip');
 const goalCount = document.querySelector('#goal-count');
 const goalFill = document.querySelector('#goal-fill');
 const goalBar = document.querySelector('#goal-bar');
@@ -52,54 +50,6 @@ const temperBtn = document.querySelector('#temper');
 const resetBtn = document.querySelector('#reset');
 const dialog = document.querySelector('#settings');
 
-let state = load() ?? freshState();
-state.coins = state.coins.map((coin) => makeCoin(coin));
-if (state.coins.length === 0) drop(0);
-sfx.muted = state.muted;
-
-let segs = [];
-let chain = 1;
-let lastHit = -10;
-let clock = 0;
-let dirty = false;
-let saveTimer = 0;
-let hudSig = '';
-let rateWindow = [];
-let shownMoney = -1;
-let resetArmed = false;
-let fpsFrames = 0;
-let fpsStamp = performance.now();
-let fps = 60;
-
-function level() {
-  return layoutFor(state.level);
-}
-
-function retile() {
-  const current = level();
-  segs = compileLevel(current, ownedPads(state));
-  view.setLevel(current, ownedPads(state));
-  levelName.textContent = current.name;
-  canvas.setAttribute('aria-label', 'Clinkwell pit, ' + current.name);
-}
-
-function drop(tier, at) {
-  const L = level().launcher;
-  let x = L.x;
-  let y = L.y;
-  let vx = L.vx;
-  let vy = L.vy;
-  if (at && Number.isFinite(at.x) && at.x > 26 && at.x < 334 && at.y > 24 && at.y < 460) {
-    x = at.x;
-    y = at.y;
-    vx = 0;
-    vy = -140;
-  }
-  const coin = makeCoin({ id: state.nextId++, tier, x, y, vx, vy });
-  state.coins.push(coin);
-  return coin;
-}
-
 function load() {
   try {
     return parseSave(localStorage.getItem(SAVE_KEY) || '');
@@ -108,8 +58,30 @@ function load() {
   }
 }
 
+let state = load() ?? freshState();
+if (!state.queue) state.queue = [];
+state.coins = state.coins.map((coin) => makeCoin(coin));
+while (state.coins.length > LIVE_CAP) {
+  const extra = state.coins.pop();
+  state.queue.push({ id: extra.id, tier: extra.tier });
+}
+if (state.coins.length + state.queue.length === 0) enqueue(state, 0);
+const session = createSession(state);
+sfx.muted = state.muted;
+
+let hudSig = '';
+let shownMoney = -1;
+let resetArmed = false;
+let rateWindow = [];
+let fpsFrames = 0;
+let fpsStamp = performance.now();
+let fps = 60;
+
+function level() {
+  return layoutFor(state.level);
+}
+
 function save() {
-  dirty = false;
   try {
     localStorage.setItem(SAVE_KEY, dumpSave(state));
   } catch {
@@ -117,40 +89,31 @@ function save() {
   }
 }
 
-function scatter() {
-  const L = level().launcher;
-  state.coins.forEach((coin, index) => {
-    coin.x = L.x + ((index % 7) - 3) * 8;
-    coin.y = L.y - Math.floor(index / 7) * 16;
-    coin.vx = L.vx + ((index % 5) - 2) * 18;
-    coin.vy = L.vy;
-    coin.touchCount = 0;
-    coin.nextCount = 0;
-    coin.grace = 0;
-  });
-}
-
 function padLabel() {
+  const slots = slotCount(level());
+  const open = ownedPads(state) < slots;
+  if (!open) {
+    return { title: 'ADD PAD', sub: 'ALL PADS', afford: false, label: 'Every pad in this well is open' };
+  }
   const price = padPrice(state.padsBought);
-  const banked = ownedPads(state) >= slotCount(level());
   return {
     title: 'ADD PAD',
-    sub: (banked ? '+5% · ' : '') + formatClinks(price),
+    sub: formatClinks(price),
     afford: state.money >= price,
-    label: 'Add pad for ' + formatClinks(price) + (banked ? ', banked as a pay raise' : ''),
+    label: 'Add pad for ' + formatClinks(price),
   };
 }
 
 function coinLabel() {
-  if (state.coins.length >= 160) {
+  if (state.coins.length + state.queue.length >= COIN_CAP) {
     return { title: 'ADD COIN', sub: 'PIT FULL', afford: false, label: 'Pit is full' };
   }
-  const price = coinPrice(state.coinsBought);
+  const offer = quote(state, 'coin');
   return {
     title: 'ADD COIN',
-    sub: formatClinks(price),
-    afford: state.money >= price,
-    label: 'Add coin for ' + formatClinks(price),
+    sub: formatClinks(offer.money),
+    afford: state.money >= offer.money,
+    label: 'Add coin for ' + formatClinks(offer.money),
   };
 }
 
@@ -160,7 +123,7 @@ function mergeLabel() {
   const from = TIERS[offer.pair.tier].name;
   const to = TIERS[offer.pair.result].name;
   const price = formatClinks(offer.money) + (offer.glints ? ' · ' + offer.glints + '◆' : '');
-  const afford = state.money >= offer.money && state.glints >= offer.glints;
+  const afford = state.money >= offer.money && state.glints >= offer.glints && !session.meld;
   return {
     title: 'MERGE',
     sub: from + '→' + to + '\n' + price,
@@ -178,7 +141,19 @@ function paintButton(button, spec) {
 
 function syncHud(force) {
   const goal = goalFor(state.level);
-  const sig = [state.money, state.glints, state.levelEarned, state.level, state.padsBought, state.coinsBought, state.mergesDone, state.coins.length, chain, state.temper].join(':');
+  const sig = [
+    state.money,
+    state.glints,
+    state.levelEarned,
+    state.level,
+    state.padsBought,
+    state.coins.length,
+    state.queue.length,
+    state.mergesDone,
+    session.chain,
+    state.temper,
+    session.meld ? 1 : 0,
+  ].join(':');
   if (!force && sig === hudSig) return;
   hudSig = sig;
   const text = formatClinks(state.money);
@@ -191,124 +166,93 @@ function syncHud(force) {
     }
     shownMoney = state.money;
   }
-  if (state.glints > 0) {
-    glintEl.hidden = false;
-    glintCount.textContent = String(state.glints);
-  } else glintEl.hidden = true;
-  goalCount.textContent = formatClinks(state.levelEarned).slice(1) + '/' + formatClinks(goal).slice(1);
+  glintCount.textContent = String(state.glints);
+  const rank = state.temper;
+  const bonus = rank * 10;
+  temperChip.textContent = rank ? 'Temper ' + rank + ' · +' + bonus + '%' : 'Temper · +0%';
+  temperChip.disabled = state.glints < temperCost(rank);
+  const goalText = formatClinks(state.levelEarned).slice(1) + '/' + formatClinks(goal).slice(1);
+  goalCount.textContent = goalText;
   const pct = Math.max(0, Math.min(1, state.levelEarned / goal));
   goalFill.style.width = pct * 100 + '%';
   goalBar.setAttribute('aria-valuemax', String(goal));
   goalBar.setAttribute('aria-valuenow', String(state.levelEarned));
-  goalBar.setAttribute('aria-valuetext', goalCount.textContent + ' clinks');
+  goalBar.setAttribute('aria-valuetext', goalText + ' clinks');
   const full = state.levelEarned >= goal;
   hint.hidden = full || state.levelEarned > goal * 0.22;
   cleared.hidden = !full;
   if (full) {
     clearedTitle.textContent = level().name + ' is full';
-    const next = layoutFor(state.level + 1);
-    clearedCopy.textContent = 'Next well: ' + next.name + '.';
+    clearedCopy.textContent = 'Next well: ' + layoutFor(state.level + 1).name + '.';
   }
   paintButton(padBtn, padLabel());
   paintButton(coinBtn, coinLabel());
   paintButton(mergeBtn, mergeLabel());
   const cost = temperCost(state.temper);
   temperBtn.disabled = state.glints < cost;
-  temperBtn.textContent = 'Temper pads · ' + cost + ' glints';
+  temperBtn.textContent = 'Temper ' + (rank ? rank + ' · +' + bonus + '%' : 'pads') + ' · ' + cost + ' glints';
   muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
   muteBtn.setAttribute('aria-label', state.muted ? 'Unmute sound' : 'Mute sound');
   muteBtn.textContent = state.muted ? '×' : '♪';
+  levelName.textContent = level().name;
 }
 
 function onBuy(action) {
   sfx.unlock();
-  const result = purchase(state, action);
+  if (action === 'merge' && session.meld) return { ok: false, reason: 'meld' };
+  const result = buy(session, action);
   if (!result.ok) {
     sfx.deny();
     view.bump(1);
+    syncHud(true);
     return result;
   }
   if (action === 'pad') {
     sfx.buy();
-    retile();
-  } else if (result.spawn) {
-    const coin = drop(result.spawn.tier, result.spawn.tier ? result.spawn : null);
-    if (action === 'merge') {
-      sfx.merge();
-      view.burst(coin.x, coin.y, '#fff1c2');
-      if (navigator.vibrate && !view.reduced) navigator.vibrate(12);
-    } else {
-      sfx.launch();
-    }
-  }
-  dirty = true;
+    view.setLevel(level(), ownedPads(state));
+  } else if (action === 'coin') sfx.launch();
+  else if (action === 'temper') sfx.buy();
   syncHud(true);
   return result;
 }
 
+function onTemper() {
+  onBuy('temper');
+}
+
 function tick(dt) {
-  clock += dt;
-  const current = level();
-  const goal = goalFor(state.level);
-  const events = stepWorld(
-    {
-      coins: state.coins,
-      segs,
-      fans: current.fans,
-      launcher: current.launcher,
-      w: FIELD_W,
-      h: FIELD_H,
-    },
-    dt,
-  );
-  const banked = extraPads(state.padsBought, slotCount(current));
-  let hits = 0;
-  let loud = 0;
-  for (const event of events) {
-    if (event.type !== 'pay') continue;
-    hits += 1;
-    const value = hitValue({
-      tier: event.tier,
-      pad: event.pad,
-      chain,
-      temper: state.temper,
-      extraPads: banked,
-    });
-    addEarnings(state, value.money, value.glints, goal);
-    loud = Math.max(loud, value.money);
-    const show = value.money >= 9 || value.glints > 0 || state.coins.length < 14 || Math.random() < 0.22;
-    if (show) {
-      const text = value.money >= 10000 ? '+' + Math.round(value.money / 100) / 10 + 'k' : '+$' + value.money;
-      view.float(
-        event.x + ((event.slot % 3) - 1) * 16,
-        event.y - 8,
-        text.replace('.0k', 'k'),
-        value.glints ? '#b6ffd8' : '#fff1c2',
-      );
-    }
-    view.flash.set(event.slot, 0.14);
-    if (value.glints) view.burst(event.x, event.y, '#3dce97');
-    sfx.hit(event.tier);
-    rateWindow.push({ t: clock, n: value.money });
-  }
-  if (hits) {
-    chain = clock - lastHit < 0.55 ? Math.min(9, chain + 1) : 1;
-    lastHit = clock;
-    if (loud >= 27) view.bump(Math.min(3.5, loud / 90));
-  } else if (clock - lastHit > 0.55) chain = 1;
-  view.chain = chain;
+  const events = tickSession(session, dt);
+  view.meld = session.meld;
   view.coins = state.coins;
   view.owned = ownedPads(state);
-  while (rateWindow.length && rateWindow[0].t < clock - 1) rateWindow.shift();
-  if (dirty) {
-    saveTimer += dt;
-    if (saveTimer > 1.2) {
-      save();
-      saveTimer = 0;
-    }
+  view.chainText = chainLabel(session.chain);
+  for (const event of events) {
+    if (event.type === 'pay') {
+      if (shouldFloat(event)) {
+        const text =
+          event.money >= 10000 ? '+' + Math.round(event.money / 100) / 10 + 'k' : '+$' + event.money;
+        view.float(event.x, event.y - 8, text.replace('.0k', 'k'), event.glints ? '#b6ffd8' : '#fff1c2');
+      }
+      view.flash.set(event.slot, 0.14);
+      if (event.glints) view.burst(event.x, event.y, '#3dce97');
+      sfx.hit(event.tier);
+      rateWindow.push({ t: session.clock, n: event.money });
+      if (event.money >= 27) view.bump(Math.min(3.5, event.money / 90));
+    } else if (event.type === 'launch') {
+      sfx.launch();
+    } else if (event.type === 'melded') {
+      sfx.merge();
+      view.burst(event.x, event.y, '#fff1c2');
+      view.float(event.x, event.y - 16, TIERS[event.tier].name.toUpperCase(), '#fff1c2');
+      if (navigator.vibrate && !view.reduced) navigator.vibrate(12);
+    } else if (event.type === 'goal') {
+      sfx.fanfare();
+      live.textContent = level().name + ' is full.';
+    } else if (event.type === 'save') save();
   }
+  while (rateWindow.length && rateWindow[0].t < session.clock - 1) rateWindow.shift();
   syncHud(false);
-  if (Math.floor(clock * 4) !== Math.floor((clock - dt) * 4)) {
+  if (Math.floor(session.clock * 4) !== Math.floor((session.clock - dt) * 4)) {
     const per = rateWindow.reduce((sum, item) => sum + item.n, 0);
     rateEl.textContent = formatClinks(per) + '/s';
   }
@@ -340,13 +284,13 @@ function frame(now) {
 padBtn.addEventListener('click', () => onBuy('pad'));
 coinBtn.addEventListener('click', () => onBuy('coin'));
 mergeBtn.addEventListener('click', () => onBuy('merge'));
+temperChip.addEventListener('click', onTemper);
 document.querySelector('#next-level').addEventListener('click', () => {
   sfx.unlock();
-  advanceLevel(state);
-  retile();
-  scatter();
-  sfx.fanfare();
-  dirty = true;
+  advanceSession(session);
+  view.setLevel(level(), ownedPads(state));
+  sfx.buy();
+  session.dirty = true;
   save();
   syncHud(true);
   live.textContent = level().name;
@@ -358,32 +302,22 @@ muteBtn.addEventListener('click', () => {
     sfx.unlock();
     sfx.buy();
   }
-  dirty = true;
+  session.dirty = true;
   save();
   syncHud(true);
 });
 document.querySelector('#wrench').addEventListener('click', () => {
   resetArmed = false;
-  resetBtn.textContent = 'Reset this well';
+  resetBtn.textContent = 'Erase all progress';
   syncHud(true);
   dialog.showModal();
 });
 document.querySelector('#close-settings').addEventListener('click', () => dialog.close());
-temperBtn.addEventListener('click', () => {
-  sfx.unlock();
-  const result = purchase(state, 'temper');
-  if (!result.ok) {
-    sfx.deny();
-    return;
-  }
-  sfx.fanfare();
-  dirty = true;
-  syncHud(true);
-});
+temperBtn.addEventListener('click', onTemper);
 resetBtn.addEventListener('click', () => {
   if (!resetArmed) {
     resetArmed = true;
-    resetBtn.textContent = 'Tap again to reset';
+    resetBtn.textContent = 'Tap again to erase everything';
     return;
   }
   try {
@@ -405,14 +339,21 @@ window.addEventListener('keydown', (event) => {
 });
 document.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) save();
+  if (document.hidden && session.dirty) save();
 });
-window.addEventListener('pagehide', save);
+window.addEventListener('pagehide', () => {
+  if (session.dirty) save();
+});
+
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 
 new ResizeObserver(() => view.resize()).observe(document.querySelector('#stage'));
-retile();
+view.setLevel(level(), ownedPads(state));
 view.coins = state.coins;
 view.resize();
+canvas.setAttribute('aria-label', 'Clinkwell pit, ' + level().name);
 syncHud(true);
 live.textContent = 'Clinkwell. ' + level().name + '. Reach the goal.';
 
@@ -423,12 +364,20 @@ window.__clinkwell = {
   get fps() {
     return fps;
   },
+  get session() {
+    return session;
+  },
   buy: onBuy,
   goto(index) {
     state.level = index;
     state.levelEarned = Math.min(goalFor(index) - 1, Math.floor(goalFor(index) * 0.35));
-    retile();
-    scatter();
+    session.celebrated = false;
+    const waiting = state.coins.map((coin) => ({ id: coin.id, tier: coin.tier }));
+    state.coins = [];
+    state.queue = waiting.concat(state.queue);
+    session.launchAcc = 0.42;
+    retileSession(session);
+    view.setLevel(level(), ownedPads(state));
     syncHud(true);
   },
   grant(money, glints = 0) {
@@ -437,7 +386,8 @@ window.__clinkwell = {
     syncHud(true);
   },
   spawn(tier) {
-    return drop(tier);
+    enqueue(state, tier);
+    return state.queue[state.queue.length - 1];
   },
   save,
 };

@@ -21,6 +21,9 @@ import {
   canAfford,
   quote,
   formatClinks,
+  chainLabel,
+  shouldFloat,
+  countNubs,
   extraPads,
   ownedPads,
 } from '../src/economy.js';
@@ -38,31 +41,36 @@ test('tier pay is powers of three and names stay unique', () => {
   assert.equal(MAX_TIER, 9);
 });
 
-test('upgrade prices climb and match the published curve', () => {
-  const coins = [25, 35, 48, 66, 91, 125, 173, 238];
-  const pads = [80, 124, 192, 298, 462, 716];
-  const merges = [10, 15, 21, 31, 45, 66, 97, 141, 206];
-  coins.forEach((price, i) => assert.equal(coinPrice(i), price));
-  pads.forEach((price, i) => assert.equal(padPrice(i), price));
-  merges.forEach((price, i) => assert.equal(mergePrice(i), price));
-  for (let i = 0; i < 20; i++) {
-    assert.ok(coinPrice(i + 1) > coinPrice(i));
-    assert.ok(padPrice(i + 1) > padPrice(i));
-    assert.ok(mergePrice(i + 1) > mergePrice(i));
-  }
+test('nub price follows how many nubs are already in the well', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(coinPrice), [25, 45, 65, 85, 105]);
+  assert.deepEqual([0, 1, 2, 3].map(padPrice), [80, 140, 220, 340]);
+  assert.equal(mergePrice(1), 10);
+  assert.ok(mergePrice(4) > mergePrice(3));
+  assert.ok(mergePrice(5) < mergePrice(4) * 4);
 });
 
-test('glint mint costs and temper costs double on the high tiers', () => {
+test('glint mint costs stay on the high tiers and temper starts cheap', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(glintCost), [0, 0, 0, 0, 0, 0]);
   assert.deepEqual([6, 7, 8, 9].map(glintCost), [2, 4, 8, 16]);
-  assert.deepEqual([0, 1, 2, 3].map(temperCost), [8, 16, 32, 64]);
+  assert.deepEqual([0, 1, 2, 3].map(temperCost), [4, 7, 11, 16]);
+  assert.ok(temperCost(1) < temperCost(0) * 3);
 });
 
 test('goals match the well table and keep growing after Crown Well', () => {
   assert.deepEqual(GOALS.map((_, i) => goalFor(i)), GOALS);
   assert.ok(goalFor(8) > goalFor(7));
   assert.ok(goalFor(9) > goalFor(8));
-  assert.equal(goalFor(8), Math.round(30_000_000 * 3));
+  assert.equal(goalFor(8), Math.round(GOALS[GOALS.length - 1] * 2.2));
+});
+
+test('the chain badge shows the pay multiplier, and quiet hits do not float', () => {
+  assert.equal(chainLabel(1), '');
+  assert.equal(chainLabel(2), 'x1.25');
+  assert.equal(chainLabel(9), 'x3');
+  assert.equal(shouldFloat({ money: 9, glints: 0, chainUp: false }), false);
+  assert.equal(shouldFloat({ money: 1, glints: 1, chainUp: false }), true);
+  assert.equal(shouldFloat({ money: 3, glints: 0, chainUp: true }), true);
+  assert.equal(shouldFloat({ money: 27, glints: 0, chainUp: false }), true);
 });
 
 test('hit value applies pad, chain, temper, banked pads, and vein glints', () => {
@@ -93,16 +101,29 @@ test('Add Coin spends the listed price and counts the purchase', () => {
   state.money = 100;
   const result = purchase(state, 'coin');
   assert.equal(result.ok, true);
-  assert.equal(result.spawn.tier, 0);
+  assert.equal(result.queued.tier, 0);
   assert.equal(state.money, 75);
   assert.equal(state.coinsBought, 1);
-  assert.equal(quote(state, 'coin').money, 35);
+  assert.equal(countNubs(state), 1);
+  assert.equal(quote(state, 'coin').money, 45);
+});
+
+test('merging the nubs makes the next nub cheap again', () => {
+  const state = freshState();
+  state.money = 200;
+  purchase(state, 'coin');
+  purchase(state, 'coin');
+  assert.equal(quote(state, 'coin').money, coinPrice(2));
+  const merged = purchase(state, 'merge');
+  assert.equal(merged.ok, true);
+  assert.equal(countNubs(state), 0);
+  assert.equal(quote(state, 'coin').money, 25);
 });
 
 test('Add Pad and temper spend the right wallet', () => {
   const state = freshState();
   state.money = 80;
-  state.glints = 8;
+  state.glints = 4;
   assert.equal(purchase(state, 'pad').ok, true);
   assert.equal(state.padsBought, 1);
   assert.equal(ownedPads(state), 2);
@@ -111,6 +132,7 @@ test('Add Pad and temper spend the right wallet', () => {
   assert.equal(state.temper, 1);
   assert.equal(state.glints, 0);
   assert.equal(purchase(state, 'temper').reason, 'afford');
+  assert.equal(purchase(state, 'pad', 2).reason, 'full');
 });
 
 test('merge takes the lowest pair, the closest two, and mints the next tier', () => {
@@ -161,7 +183,7 @@ test('merge refuses a lone coin, a mixed pair, the max tier, and a short glint w
   assert.equal(findMergePair(opals.coins), null);
 
   const chips = freshState();
-  chips.money = 500;
+  chips.money = 5000;
   chips.glints = 3;
   chips.coins = [
     { id: 1, tier: 6, x: 0, y: 0 },

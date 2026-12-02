@@ -36,7 +36,7 @@
         <div class="purse">
           <strong id="money">$0</strong>
           <span id="rate">$0/s</span>
-          <span id="glints" hidden>◆ <b id="glint-count">0</b></span>
+          <span id="glints">◆ <b id="glint-count">0</b></span>
         </div>
         <button id="mute" type="button" aria-pressed="false" aria-label="Mute sound">♪</button>
         <button id="wrench" type="button" aria-label="Settings" aria-haspopup="dialog">
@@ -50,6 +50,7 @@
       </header>
       <div class="subhead">
         <strong id="title">Clinkwell</strong>
+        <button id="temper-chip" type="button">Temper · +0%</button>
         <span id="level-name">Tin Cup</span>
       </div>
       <div id="stage">
@@ -84,14 +85,14 @@
           <p class="kicker">The well</p>
           <h2 id="settings-title">Clinkwell</h2>
           <p>
-            Coins stay in the pit and pay clinks every time they strike a pad. Add Coin drops another copper nub.
-            Add Pad opens the next bumper. Past the last slot, extra pads bank a 5% raise. Merge mints two of a kind
-            into the next tier, from nub up to opal. Vein pads shed glints, spent on high mints and on Temper.
+            The hopper keeps firing the coins you own. They pay clinks every time they strike a pad. Add Coin queues another copper nub.
+            Add Pad opens the next bumper, then reads ALL PADS. Merge mints two of a kind
+            into the next tier, from nub up to opal. Hits shed glints. Temper, on the cabinet, spends them for +10% a rank.
           </p>
           <p>Keys: <kbd>1</kbd> pad, <kbd>2</kbd> coin, <kbd>3</kbd> merge, <kbd>M</kbd> mute, <kbd>N</kbd> next well.</p>
           <button id="temper" type="button">Temper pads · 8 glints</button>
           <div class="row">
-            <button id="reset" class="ghost" type="button">Reset this well</button>
+            <button id="reset" class="ghost" type="button">Erase all progress</button>
             <button id="close-settings" class="solid" value="close">Done</button>
           </div>
         </form>

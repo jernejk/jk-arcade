@@ -56,6 +56,28 @@ test('corrupt, legacy, and partial payloads are refused', () => {
   assert.equal(parseSave(JSON.stringify({ v: 1, money: 1 })), null);
 });
 
+test('a full well round-trips, and coins above the pit are parked in the hopper', () => {
+  const state = freshState();
+  state.money = 40;
+  state.nextId = 1;
+  for (let i = 0; i < 100; i++) {
+    state.coins.push({
+      id: i + 1,
+      tier: i % 6,
+      x: 40 + (i % 10) * 12,
+      y: i < 16 ? -180 - i : 80 + (i % 8) * 30,
+      vx: 0,
+      vy: 10,
+    });
+  }
+  state.nextId = 101;
+  const loaded = parseSave(dumpSave(state));
+  const kept = loaded.coins.length + loaded.queue.length;
+  assert.equal(kept, 100);
+  assert.ok(loaded.queue.length >= 16);
+  assert.ok(loaded.coins.every((coin) => coin.y >= -20));
+});
+
 test('a bad coin is dropped and the rest of the well is kept', () => {
   const raw = {
     v: 1,

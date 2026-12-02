@@ -13,7 +13,7 @@ Inspired by drop-and-merge coin pits. Original name, pits, tiers, art, and rules
    - **Add Coin** drops another nub.
    - **Merge** mints two of the same tier into one coin of the next tier.
 4. The goal bar tracks clinks earned in this well. Filling it opens the next pit. Money, coins, pads, glints, and temper carry over.
-5. Past the last pad slot, further Add Pad purchases stay banked as a permanent pay raise, so the button is never a dead end.
+5. When every pad slot in the well is open, Add Pad reads ALL PADS and stops. It does not sell a weak permanent bonus.
 
 The hopper keeps firing the coins you already own. They stay in the well and keep paying. That is the idle loop: more coins, richer tiers, more pads, louder payouts.
 
@@ -52,16 +52,15 @@ Banked pads (owned beyond this well's slot count) add +5% pay each.
 
 ## Economy curve
 
-Prices are integers and strictly increasing.
+Add Coin is priced from how many **nubs are in the well right now**, not from lifetime purchases: `25 + 20 × nubs` (25, 45, 65, 85…). Merging two nubs away drops the price back to $25, so the next tier stays affordable.
 
-- Add Coin: `round(25 × 1.38^n)` for the n-th purchase (0-based).
-  25, 35, 48, 66, 91, 125, 173, 238, 329, 454, 626, 864
-- Add Pad: `round(80 × 1.55^n)`.
-  80, 124, 192, 298, 462, 716, 1109, 1720, 2665, 4131, 6403, 9925
-- Merge: `round(10 × 1.46^n)`.
-  10, 15, 21, 31, 45, 66, 97, 141, 206, 301, 440, 643
+Add Pad, while this well still has a closed slot: 80, 140, 220, 340, 500, 720, 1000. When every slot is open the button reads ALL PADS and does nothing. There is no banked +5% trap.
 
-Buttons grey out when the wallet cannot pay. Merge also greys out without a pair, or when a glint mint is short of glints. At 160 coins, Add Coin reads PIT FULL.
+Merge cost depends on the tier you mint, not how many merges you have already done: $10, $28, $70, $180, $450, then higher for the gem metals. Chip and above also spend glints (2, 4, 8, 16).
+
+Temper, on the cabinet, spends 4, 7, 11, 16… glints. Each rank is +10% and a flat +rank clinks. Nubs and discs shed a glint every fourth hit, so the sink works before the gem tiers. Vein pads and crown-tier coins shed glints too.
+
+Buttons grey out when the wallet cannot pay. At 160 coins, Add Coin reads PIT FULL.
 
 Minting into chip or above also spends glints: result tier 6, 7, 8, 9 costs 2, 4, 8, 16 glints. Lower mints are clinks only.
 
@@ -76,11 +75,11 @@ clinks = round(base × mult + temper)
 
 Chain: hits within 0.55s climb one step per frame, capped at 9. Multiplier is `1 + 0.25 × min(8, chain - 1)` so the loudest chain is ×3. The first hit of a quiet pit is ×1.
 
-Goal clinks, by well index:
+Goal clinks, by well index, tuned so an engaged player (merge when a pair is affordable, keep up to four nubs, buy open pads, temper when idle) clears each well in about two to four minutes:
 
-500, 6,000, 28,000, 120,000, 500,000, 2,000,000, 8,000,000, 30,000,000
+18,314 · 449,686 · 2,080,415 · 1,389,306 · 1,154,442 · 5,740,862 · 1,100,000 · 6,395,537
 
-After Crown Well the goal is `round(30_000_000 × 3^loop)` and the eight shapes cycle, titled "Tin Cup II" and so on. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
+After Crown Well the goal is `round(6_395_537 × 2.2^loop)` and the eight shapes cycle. A ring is reached well inside half an hour. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
 
 ## Wells
 

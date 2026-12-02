@@ -17,16 +17,29 @@ export const MAX_TIER = TIERS.length - 1;
 export const TIER_PAY = TIERS.map((t) => t.pay);
 export const COIN_CAP = 160;
 
-export const GOALS = [500, 6000, 28000, 120000, 500000, 2000000, 8000000, 30000000];
+// Tuned so an engaged player clears a well in about two to four minutes.
+// Later wells assume the roster you bring with you, not a fresh nub.
+export const GOALS = [18314, 449686, 2080415, 1389306, 1154442, 5740862, 1100000, 6395537];
 
-export function coinPrice(n) {
-  return Math.round(25 * 1.38 ** n);
+/**
+ * Price of the next nub from how many nubs are already in the well.
+ * Merging two nubs away drops this price again.
+ */
+export function coinPrice(nubs) {
+  const n = Math.max(0, nubs | 0);
+  return 25 + 20 * n;
 }
+
 export function padPrice(n) {
-  return Math.round(80 * 1.55 ** n);
+  const table = [80, 140, 220, 340, 500, 720, 1000];
+  if (n < table.length) return table[n];
+  return 1000 + (n - table.length + 1) * 400;
 }
-export function mergePrice(n) {
-  return Math.round(10 * 1.46 ** n);
+
+/** Fixed mint cost for the tier you are about to create. Index is the result tier. */
+const MERGE_COST = [0, 10, 28, 70, 180, 450, 1100, 2700, 6500, 16000];
+export function mergePrice(resultTier) {
+  return MERGE_COST[resultTier] ?? MERGE_COST[MERGE_COST.length - 1];
 }
 
 /** Glints to mint `resultTier`. Tiers below chip are free of glints. */
@@ -35,14 +48,17 @@ export function glintCost(resultTier) {
   return 2 ** (resultTier - 5);
 }
 
+/** Early ranks stay cheap so glints matter before the gem tiers. */
 export function temperCost(rank) {
-  return 8 * 2 ** rank;
+  const table = [4, 7, 11, 16, 22, 30, 40, 52];
+  if (rank < table.length) return table[rank];
+  return 52 + (rank - table.length + 1) * 14;
 }
 
 export function goalFor(level) {
   if (level < GOALS.length) return GOALS[level];
   const loop = level - GOALS.length + 1;
-  return Math.round(GOALS[GOALS.length - 1] * 3 ** loop);
+  return Math.round(GOALS[GOALS.length - 1] * 2.2 ** loop);
 }
 
 export function padMul(kind) {
@@ -54,6 +70,22 @@ export function padMul(kind) {
 export function chainMul(chain) {
   const steps = Math.min(8, Math.max(0, (chain | 0) - 1));
   return 1 + 0.25 * steps;
+}
+
+/** What the pit badge should read. Chain 9 is a ×3 pay, not a ×9 pay. */
+export function chainLabel(chain) {
+  const mult = chainMul(chain);
+  if (mult <= 1) return '';
+  const rounded = Math.round(mult * 100) / 100;
+  return 'x' + rounded;
+}
+
+/** Float a hit when it is a glint, a chain step, or a loud payout. Routine $1 and $9 stay quiet. */
+export function shouldFloat(info) {
+  if ((info.glints || 0) > 0) return true;
+  if (info.chainUp) return true;
+  if ((info.money || 0) >= 27) return true;
+  return false;
 }
 
 export function extraPads(padsBought, slotCount) {
@@ -96,7 +128,19 @@ export function freshState() {
     muted: false,
     nextId: 1,
     coins: [],
+    queue: [],
   };
+}
+
+export function countNubs(state) {
+  let n = 0;
+  for (const coin of state.coins) if (coin.tier === 0) n += 1;
+  for (const coin of state.queue || []) if (coin.tier === 0) n += 1;
+  return n;
+}
+
+export function rosterCount(state) {
+  return state.coins.length + (state.queue ? state.queue.length : 0);
 }
 
 /** Lowest tier that has a pair, and the closest two coins of that tier. */
@@ -133,15 +177,29 @@ export function findMergePair(coins) {
   return null;
 }
 
-export function quote(state, action) {
-  if (action === 'coin') return { money: coinPrice(state.coinsBought), glints: 0 };
-  if (action === 'pad') return { money: padPrice(state.padsBought), glints: 0 };
+function roster(state) {
+  const queued = (state.queue || []).map((coin, index) => ({
+    id: coin.id,
+    tier: coin.tier,
+    x: 180,
+    y: 40 + index,
+    queued: true,
+  }));
+  return state.coins.concat(queued);
+}
+
+export function quote(state, action, slots) {
+  if (action === 'coin') return { money: coinPrice(countNubs(state)), glints: 0 };
+  if (action === 'pad') {
+    if (slots != null && ownedPads(state) >= slots) return null;
+    return { money: padPrice(state.padsBought), glints: 0 };
+  }
   if (action === 'temper') return { money: 0, glints: temperCost(state.temper) };
   if (action === 'merge') {
-    const pair = findMergePair(state.coins);
+    const pair = findMergePair(roster(state));
     if (!pair) return null;
     return {
-      money: mergePrice(state.mergesDone),
+      money: mergePrice(pair.result),
       glints: glintCost(pair.result),
       pair,
     };
@@ -157,17 +215,23 @@ export function canAfford(state, cost) {
  * Applies a purchase. Merge removes the pair and returns a spawn point.
  * The caller creates the new physics coin.
  */
-export function purchase(state, action) {
-  if (action === 'coin' && state.coins.length >= COIN_CAP) {
+export function purchase(state, action, slots) {
+  if (!state.queue) state.queue = [];
+  if (action === 'coin' && rosterCount(state) >= COIN_CAP) {
     return { ok: false, reason: 'full' };
   }
-  const cost = quote(state, action);
+  if (action === 'pad' && slots != null && ownedPads(state) >= slots) {
+    return { ok: false, reason: 'full' };
+  }
+  const cost = quote(state, action, slots);
   if (!canAfford(state, cost)) return { ok: false, reason: cost ? 'afford' : 'pair' };
   state.money -= cost.money;
   state.glints -= cost.glints;
   if (action === 'coin') {
     state.coinsBought += 1;
-    return { ok: true, spawn: { tier: 0 } };
+    const coin = { id: state.nextId++, tier: 0 };
+    state.queue.push(coin);
+    return { ok: true, queued: coin };
   }
   if (action === 'pad') {
     state.padsBought += 1;
@@ -177,16 +241,21 @@ export function purchase(state, action) {
     state.temper += 1;
     return { ok: true };
   }
-  const { i, j, result } = cost.pair;
-  const a = state.coins[i];
-  const b = state.coins[j];
+  const body = roster(state);
+  const a = body[cost.pair.i];
+  const b = body[cost.pair.j];
   const spawn = {
-    tier: result,
+    tier: cost.pair.result,
     x: (a.x + b.x) / 2,
     y: (a.y + b.y) / 2,
+    from: [
+      { id: a.id, tier: a.tier, x: a.x, y: a.y },
+      { id: b.id, tier: b.tier, x: b.x, y: b.y },
+    ],
   };
   const drop = new Set([a.id, b.id]);
   state.coins = state.coins.filter((c) => !drop.has(c.id));
+  state.queue = state.queue.filter((c) => !drop.has(c.id));
   state.mergesDone += 1;
   return { ok: true, spawn };
 }

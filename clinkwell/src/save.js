@@ -36,6 +36,10 @@ export function dumpSave(state) {
       vx: round2(c.vx || 0),
       vy: round2(c.vy || 0),
     })),
+    queue: (state.queue || []).slice(0, COIN_CAP).map((c) => ({
+      id: c.id,
+      tier: c.tier | 0,
+    })),
   });
 }
 
@@ -71,18 +75,36 @@ export function parseSave(text) {
     return null;
   }
   const coins = [];
+  const queue = [];
   let maxId = 0;
-  for (const raw of data.coins) {
-    if (!raw || coins.length >= COIN_CAP) break;
-    const tier = num(raw.tier, 0, MAX_TIER);
-    const x = num(raw.x, -40, FIELD_W + 40);
-    const y = num(raw.y, -140, FIELD_H + 60);
-    const id = num(raw.id, 1, 1e9);
-    if (tier == null || x == null || y == null || id == null) continue;
-    const vx = num(raw.vx, -2000, 2000) ?? 0;
-    const vy = num(raw.vy, -2000, 2000) ?? 0;
-    coins.push({ id, tier, x, y, vx, vy });
+  const keepId = (id) => {
     if (id > maxId) maxId = id;
+  };
+  for (const raw of data.coins) {
+    if (!raw || coins.length + queue.length >= COIN_CAP) break;
+    const tier = num(raw.tier, 0, MAX_TIER);
+    const id = num(raw.id, 1, 1e9);
+    if (tier == null || id == null) continue;
+    const x = num(raw.x, -40, FIELD_W + 40);
+    const y = num(raw.y, -20, FIELD_H + 40);
+    if (x == null || y == null || raw.queued === true) {
+      queue.push({ id, tier });
+    } else {
+      const vx = num(raw.vx, -2000, 2000) ?? 0;
+      const vy = num(raw.vy, -2000, 2000) ?? 0;
+      coins.push({ id, tier, x, y, vx, vy });
+    }
+    keepId(id);
+  }
+  if (Array.isArray(data.queue)) {
+    for (const raw of data.queue) {
+      if (!raw || coins.length + queue.length >= COIN_CAP) break;
+      const tier = num(raw.tier, 0, MAX_TIER);
+      const id = num(raw.id, 1, 1e9);
+      if (tier == null || id == null) continue;
+      queue.push({ id, tier });
+      keepId(id);
+    }
   }
   return {
     v: 1,
@@ -97,5 +119,6 @@ export function parseSave(text) {
     muted: data.muted === true,
     nextId: Math.max(nextId, maxId + 1),
     coins,
+    queue,
   };
 }

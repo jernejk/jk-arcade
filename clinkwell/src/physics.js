@@ -261,6 +261,7 @@ function substep(world, h, gravity, events) {
   for (let i = 0; i < coins.length; i++) coins[i].onPad = false;
   for (let i = 0; i < coins.length; i++) {
     const c = coins[i];
+    if (c.gone) continue;
     if (fans) {
       for (let f = 0; f < fans.length; f++) {
         const fan = fans[f];
@@ -273,6 +274,7 @@ function substep(world, h, gravity, events) {
       }
     }
     integrate(c, h, segs, events, gravity);
+    rideWheels(c, world.wheels, h);
   }
   for (let n = 0; n < 4; n++) collideCoins(coins);
   for (let i = 0; i < coins.length; i++) {
@@ -291,22 +293,51 @@ function substep(world, h, gravity, events) {
       c.vx += Math.max(-80, Math.min(80, (world.w * 0.5 - c.x) * 0.5));
       c.still = 0;
     }
+    if (world.ceiling != null && c.y < world.ceiling + c.r) {
+      c.y = world.ceiling + c.r;
+      if (c.vy < 0) c.vy = Math.abs(c.vy) * 0.4;
+    }
     if (
       !Number.isFinite(c.x) ||
       !Number.isFinite(c.y) ||
       c.y > world.h + 48 ||
-      c.y < -130 ||
+      c.y < -40 ||
       c.x < -48 ||
       c.x > world.w + 48
     ) {
-      const L = world.launcher;
-      c.x = L.x;
-      c.y = L.y;
-      c.vx = L.vx;
-      c.vy = L.vy;
-      c.nextCount = 0;
-      events.push({ type: 'respawn', id: c.id });
+      if (!c.gone) {
+        c.gone = true;
+        events.push({ type: 'respawn', id: c.id, tier: c.tier });
+      }
     }
+  }
+}
+
+function rideWheels(c, wheels, h) {
+  if (!wheels || c.gone) return;
+  for (let i = 0; i < wheels.length; i++) {
+    const wheel = wheels[i];
+    const dx = c.x - wheel.x;
+    const dy = c.y - wheel.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist > wheel.r + c.r * 0.85 || dist < wheel.r * 0.35) continue;
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const tx = -ny;
+    const ty = nx;
+    const target = wheel.r + c.r * 0.3;
+    c.x = wheel.x + nx * target;
+    c.y = wheel.y + ny * target;
+    const speed = wheel.omega * wheel.r;
+    c.vx = tx * speed;
+    c.vy = ty * speed;
+    // Let go over the top so the coin is thrown into the pads above.
+    if (ny < -0.62) {
+      c.vy -= 340 + speed * 0.35;
+      c.y -= 8;
+      c.x += tx * 6;
+    }
+    void h;
   }
 }
 
