@@ -1,14 +1,6 @@
 /** Pit session without DOM: hopper beat, earnings, meld, and the save timer. */
 
-import {
-  addEarnings,
-  extraPads,
-  goalFor,
-  hitValue,
-  ownedPads,
-  purchase,
-  rosterCount,
-} from './economy.js';
+import { addEarnings, goalFor, hitValue, ownedPads, purchase, rosterCount } from './economy.js';
 import { compileLevel, FIELD_H, FIELD_W, layoutFor, slotCount } from './levels.js';
 import { makeCoin, stepWorld } from './physics.js';
 
@@ -16,7 +8,7 @@ export const LIVE_CAP = 7;
 export const LAUNCH_EVERY = 0.42;
 export const FLIGHT = 2.35;
 export const SAVE_AFTER = 1.2;
-export const MELD_TIME = 0.5;
+export const MELD_TIME = 1.15;
 
 export function createSession(state) {
   if (!state.queue) state.queue = [];
@@ -60,9 +52,9 @@ export function launchOne(session) {
   const coin = makeCoin({
     id: next.id,
     tier: next.tier,
-    x: L.x + ((state.coins.length % 3) - 1) * 10,
+    x: L.x + ((next.id % 3) - 1) * 8,
     y: L.y,
-    vx: L.vx,
+    vx: L.vx + ((next.id % 5) - 2) * 70,
     vy: L.vy,
   });
   coin.air = 0;
@@ -70,10 +62,10 @@ export function launchOne(session) {
   return coin;
 }
 
+/** A slow drip so Temper stays a sink instead of a pile of thousands of glints. */
 function trickle(tier, already, serial) {
   if (already > 0) return 0;
-  if (tier >= 4) return 1;
-  if (serial % 4 === 3) return 1;
+  if (tier < 4 && serial % 10 === 9) return 1;
   return 0;
 }
 
@@ -160,7 +152,6 @@ export function tickSession(session, dt) {
     },
     dt,
   );
-  const banked = extraPads(state.padsBought, slotCount(current));
   const pays = phys.filter((event) => event.type === 'pay');
   const continuing = session.clock - session.lastHit < 0.55;
   const nextChain = pays.length ? (continuing ? Math.min(9, session.chain + 1) : 1) : session.chain;
@@ -170,11 +161,11 @@ export function tickSession(session, dt) {
     const value = hitValue({
       tier: event.tier,
       pad: event.pad,
-      chain: session.chain,
+      chain: nextChain,
       temper: state.temper,
-      extraPads: banked,
     });
-    const glints = value.glints + trickle(event.tier, value.glints, session.hitSerial);
+    const vein = value.glints > 0 && session.hitSerial % 3 === 0 ? 1 : 0;
+    const glints = vein + trickle(event.tier, vein, session.hitSerial);
     const before = state.levelEarned;
     addEarnings(state, value.money, glints, goal);
     session.dirty = true;

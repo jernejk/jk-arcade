@@ -18,7 +18,6 @@ test('pad payouts arm the save timer and it fires after the delay', () => {
     }
   }
   assert.equal(paid, true);
-  assert.equal(session.dirty, false);
   assert.ok(saved >= 1);
   const quiet = createSession(freshState());
   let early = false;

@@ -41,27 +41,32 @@ export class Sfx {
     const now = performance.now();
     if (now - this.lastHit < 45) return;
     this.lastHit = now;
-    const base = 340 + tier * 48;
-    this.tone(base, base * 0.62, 0.07, 'square', 0.045);
+    const base = 320 + tier * 42;
+    this.tone(base, base * 0.55, 0.09, 'square', 0.04);
+    this.tone(base * 2, base * 1.3, 0.06, 'triangle', 0.025);
   }
 
   buy() {
-    this.tone(520, 760, 0.08, 'square', 0.05);
+    this.tone(480, 720, 0.07, 'square', 0.045);
+    this.tone(720, 960, 0.08, 'triangle', 0.03);
   }
 
   launch() {
-    this.tone(180, 90, 0.09, 'triangle', 0.06);
+    this.tone(160, 90, 0.1, 'triangle', 0.05);
+    this.tone(320, 180, 0.06, 'square', 0.02);
   }
 
   merge() {
-    this.tone(420, 880, 0.16, 'square', 0.06);
+    this.tone(392, 523, 0.12, 'square', 0.05);
+    this.tone(523, 784, 0.16, 'triangle', 0.04);
   }
 
   deny() {
-    this.tone(140, 70, 0.1, 'square', 0.04);
+    this.tone(180, 90, 0.12, 'square', 0.04);
   }
 
   fanfare() {
-    this.tone(523, 784, 0.22, 'square', 0.05);
+    this.tone(392, 523, 0.14, 'triangle', 0.05);
+    this.tone(523, 784, 0.22, 'square', 0.04);
   }
 }

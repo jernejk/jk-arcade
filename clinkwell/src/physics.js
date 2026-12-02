@@ -2,7 +2,7 @@
 
 export const GRAVITY = 1500;
 export const MAX_SPEED = 860;
-export const MIN_PAD_SPEED = 560;
+export const MIN_PAD_SPEED = 340;
 export const SUBSTEP = 1 / 120;
 export const COIN_RESTITUTION = 0.58;
 
@@ -121,11 +121,27 @@ function resolveSegment(c, s, events, h) {
   c.y += dy * (c.r - dist + 0.05);
   const vn = c.vx * dx + c.vy * dy;
   if (s.pad && s.slot != null) c.onPad = true;
-  if (s.slide && !s.pad) {
+  if (s.slide) {
     if (vn < 0) {
       c.vx -= vn * dx;
       c.vy -= vn * dy;
       tangentDamp(c, dx, dy, s.friction, h);
+    }
+    if (s.pad && s.slot != null) {
+      const fresh = !wasTouching(c, s.slot) && !noted(c, s.slot);
+      note(c, s.slot);
+      if (fresh) {
+        c.squash = 1;
+        events.push({
+          type: 'pay',
+          id: c.id,
+          tier: c.tier,
+          pad: s.pad,
+          x: c.x,
+          y: c.y - c.r,
+          slot: s.slot,
+        });
+      }
     }
     return;
   }
@@ -142,7 +158,10 @@ function resolveSegment(c, s, events, h) {
     // again once grace runs out, so a quiet well cannot stall.
     const idle = c.grace <= 0 && Math.hypot(c.vx, c.vy) < MIN_PAD_SPEED;
     if (fresh || idle) {
-      boostOut(c, dx, dy, MIN_PAD_SPEED);
+      const out = c.vx * dx + c.vy * dy;
+      const target = Math.min(520, Math.max(out, MIN_PAD_SPEED));
+      c.vx += (target - out) * dx;
+      c.vy += (target - out) * dy;
       c.grace = 0.2;
       c.squash = 1;
       c.snx = dx;
@@ -320,24 +339,28 @@ function rideWheels(c, wheels, h) {
     const dx = c.x - wheel.x;
     const dy = c.y - wheel.y;
     const dist = Math.hypot(dx, dy) || 1;
-    if (dist > wheel.r + c.r * 0.85 || dist < wheel.r * 0.35) continue;
-    const nx = dx / dist;
-    const ny = dy / dist;
-    const tx = -ny;
-    const ty = nx;
-    const target = wheel.r + c.r * 0.3;
-    c.x = wheel.x + nx * target;
-    c.y = wheel.y + ny * target;
-    const speed = wheel.omega * wheel.r;
-    c.vx = tx * speed;
-    c.vy = ty * speed;
-    // Let go over the top so the coin is thrown into the pads above.
-    if (ny < -0.62) {
-      c.vy -= 340 + speed * 0.35;
-      c.y -= 8;
-      c.x += tx * 6;
+    const reach = wheel.r + c.r * 0.65;
+    if (!c.onWheel && (dist > reach || dist < wheel.r * 0.55 || (dy > 0 && c.vy > 120))) continue;
+    if (c.onWheel && dist > reach + 14) {
+      c.onWheel = 0;
+      c.rideT = 0;
+      continue;
     }
-    void h;
+    c.onWheel = 1;
+    c.rideT = (c.rideT || 0) + h;
+    const ang = Math.atan2(dy, dx) + wheel.omega * h;
+    const rim = wheel.r + c.r * 0.2;
+    c.x = wheel.x + Math.cos(ang) * rim;
+    c.y = wheel.y + Math.sin(ang) * rim;
+    c.vx = -Math.sin(ang) * wheel.omega * rim;
+    c.vy = Math.cos(ang) * wheel.omega * rim;
+    // After a visible ride, step off the top of the track toward the pads.
+    if (c.rideT > 0.85 && Math.sin(ang) < -0.45) {
+      c.onWheel = 0;
+      c.rideT = 0;
+      c.vy = -380;
+      c.y -= c.r + 8;
+    }
   }
 }
 

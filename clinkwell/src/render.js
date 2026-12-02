@@ -1,6 +1,7 @@
 /** Pixel pit renderer. Draws in a 360×500 world, scaled by whole pixels. */
 
 import { FIELD_H, FIELD_W } from './levels.js';
+import { MELD_TIME } from './session.js';
 import { radiusFor } from './physics.js';
 import { buildCoins, FONT, PAD_COLORS } from './sprites.js';
 
@@ -78,14 +79,29 @@ function buildBackdrop(level) {
   const theme = level.theme;
   ctx.fillStyle = theme.wash;
   ctx.fillRect(0, 0, FIELD_W, FIELD_H);
-  for (let y = 0; y < FIELD_H; y += 40) {
-    ctx.fillStyle = (y / 40) % 2 ? theme.plate : theme.wash;
-    ctx.fillRect(0, y, FIELD_W, 38);
+  const pattern = {
+    cup: [40, 48],
+    vee: [26, 36],
+    house: [34, 56],
+    rail: [48, 32],
+    mill: [30, 44],
+    vault: [22, 28],
+    switch: [46, 64],
+    crown: [36, 40],
+  }[level.decor] || [40, 48];
+  const band = pattern[0];
+  const pitch = pattern[1];
+  for (let y = 0; y < FIELD_H; y += band) {
+    ctx.fillStyle = Math.floor(y / band) % 2 ? theme.plate : theme.wash;
+    ctx.fillRect(0, y, FIELD_W, band - 2);
     ctx.fillStyle = theme.edge;
     ctx.fillRect(0, y, FIELD_W, 2);
     ctx.fillStyle = '#0c1016';
-    ctx.fillRect(0, y + 36, FIELD_W, 2);
-    for (let x = 10; x < FIELD_W; x += 48) rivet(ctx, x, y + 8, theme.rivet);
+    ctx.fillRect(0, y + band - 3, FIELD_W, 2);
+    const shift = level.decor === 'vee' || level.decor === 'switch' ? pitch / 2 : 0;
+    for (let x = 8 + (Math.floor(y / band) % 2 ? shift : 0); x < FIELD_W; x += pitch) {
+      rivet(ctx, x, y + 6, theme.rivet);
+    }
   }
   ctx.fillStyle = 'rgba(6, 8, 12, 0.38)';
   ctx.fillRect(26, 34, FIELD_W - 52, FIELD_H - 70);
@@ -156,28 +172,34 @@ function drawLauncher(ctx, launcher, time) {
   ctx.fillRect(x + 15 + (spin % 2) * 6, y + 11 + (spin >> 1) * 4, 4, 4);
 }
 
+function stampRay(ctx, x, y, angle, length, color) {
+  const steps = Math.max(2, Math.round(length / 4));
+  ctx.fillStyle = color;
+  for (let i = 1; i <= steps; i++) {
+    const px = Math.round(x + Math.cos(angle) * i * 4);
+    const py = Math.round(y + Math.sin(angle) * i * 4);
+    ctx.fillRect(px - 2, py - 2, 4, 4);
+  }
+}
+
 function drawFan(ctx, fan, time) {
   const x = Math.round(fan.x);
   const y = Math.round(fan.y);
   const r = Math.round(fan.r);
-  ctx.fillStyle = '#243244';
+  ctx.fillStyle = '#8eb4d4';
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
+    ctx.fillStyle = i % 2 ? '#d5e4f4' : '#243244';
     ctx.fillRect(x + Math.round(Math.cos(a) * r) - 2, y + Math.round(Math.sin(a) * r) - 2, 4, 4);
   }
   const step = Math.floor(time * 10) % 8;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate((step * Math.PI) / 4);
-  ctx.fillStyle = '#d5e4f4';
-  ctx.fillRect(-Math.max(8, r - 10), -3, Math.max(16, (r - 10) * 2), 6);
-  ctx.fillRect(-3, -Math.max(8, r - 10), 6, Math.max(16, (r - 10) * 2));
-  ctx.fillStyle = '#8eb4d4';
-  ctx.fillRect(6, -2, Math.max(4, r - 18), 4);
-  ctx.fillRect(-2, 6, 4, Math.max(4, r - 18));
-  ctx.restore();
+  const base = (step * Math.PI) / 4;
+  stampRay(ctx, x, y, base, r - 6, '#f4fbff');
+  stampRay(ctx, x, y, base + Math.PI, r - 6, '#f4fbff');
+  stampRay(ctx, x, y, base + Math.PI / 2, r - 8, '#8eb4d4');
+  stampRay(ctx, x, y, base + (Math.PI * 3) / 2, r - 8, '#8eb4d4');
   ctx.fillStyle = '#e0973e';
-  ctx.fillRect(x - 5, y - 5, 10, 10);
+  ctx.fillRect(x - 4, y - 4, 8, 8);
   ctx.fillStyle = '#1a1208';
   ctx.fillRect(x - 2, y - 2, 4, 4);
 }
@@ -186,19 +208,17 @@ function drawWheel(ctx, wheel, time) {
   const x = Math.round(wheel.x);
   const y = Math.round(wheel.y);
   const r = Math.round(wheel.r);
-  ctx.fillStyle = '#6a5430';
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    ctx.fillStyle = i % 2 ? '#e4d2a8' : '#6a5430';
     ctx.fillRect(x + Math.round(Math.cos(a) * r) - 2, y + Math.round(Math.sin(a) * r) - 2, 5, 5);
   }
-  const step = Math.floor(time * 8) % 8;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate((step * Math.PI) / 4);
-  ctx.fillStyle = '#e4d2a8';
-  ctx.fillRect(-r + 4, -2, (r - 4) * 2, 4);
-  ctx.fillRect(-2, -r + 4, 4, (r - 4) * 2);
-  ctx.restore();
+  const step = Math.floor(time * 6) % 8;
+  const base = (step * Math.PI) / 4;
+  stampRay(ctx, x, y, base, r - 4, '#fff1c2');
+  stampRay(ctx, x, y, base + Math.PI / 2, r - 4, '#c9a56a');
+  stampRay(ctx, x, y, base + Math.PI, r - 4, '#fff1c2');
+  stampRay(ctx, x, y, base + (Math.PI * 3) / 2, r - 4, '#c9a56a');
   ctx.fillStyle = '#f0b429';
   ctx.fillRect(x - 4, y - 4, 8, 8);
 }
@@ -233,6 +253,7 @@ export class PitView {
     this.shake = 0;
     this.reduced = false;
     this.chain = 1;
+    this.queue = 0;
     this.back = null;
     this.backId = '';
     this.atlas = null;
@@ -332,6 +353,16 @@ export class PitView {
     for (const fan of this.level.fans || []) drawFan(ctx, fan, this.time);
     for (const wheel of this.level.wheels || []) drawWheel(ctx, wheel, this.time);
     drawLauncher(ctx, this.level.launcher, this.time);
+    if (this.queue > 0) {
+      const lx = Math.max(18, Math.min(FIELD_W - 36, Math.round(this.level.launcher.x)));
+      const ly = Math.max(18, Math.round(this.level.launcher.y));
+      drawText(ctx, 'x' + this.queue, lx + 28, ly - 14, '#fff1c2', 2);
+      const stack = Math.min(4, this.queue);
+      for (let i = 0; i < stack; i++) {
+        ctx.fillStyle = i % 2 ? '#e39a56' : '#c47a3a';
+        ctx.fillRect(lx - 16, ly - 6 - i * 3, 8, 3);
+      }
+    }
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     for (const coin of this.coins) {
       ctx.fillRect(Math.round(coin.x - coin.r * 0.55), Math.round(coin.y + coin.r * 0.62), Math.round(coin.r * 1.1), 3);
@@ -348,7 +379,7 @@ export class PitView {
     }
     if (this.meld && this.atlas) {
       const meld = this.meld;
-      const u = Math.min(1, meld.t / 0.5);
+      const u = Math.min(1, meld.t / MELD_TIME);
       const hold = u < 0.28 ? 0 : (u - 0.28) / 0.72;
       const ease = hold * hold * (3 - 2 * hold);
       const sprite = this.atlas[Math.max(0, meld.tier - 1)] || this.atlas[0];

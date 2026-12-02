@@ -66,16 +66,16 @@ function tinCup() {
     name: 'Tin Cup',
     decor: 'cup',
     inside: CUP,
-    launcher: { x: 58, y: 52, vx: 300, vy: 30 },
+    launcher: { x: 120, y: 70, vx: 40, vy: 30 },
     fans: [],
     theme: { plate: '#243044', edge: '#41556f', rivet: '#e4d2a8', accent: '#e0973e', wash: '#1a2230' },
     segs: [
       seg(18, 28, 18, floor, CUP),
       seg(342, 28, 342, floor, CUP),
       seg(18, floor, 342, floor, CUP, { pad: 'chevron', slot: 0, blocking: true }),
-      seg(36, 248, 118, 318, CUP, { pad: 'chevron', slot: 1, blocking: false }),
+      seg(50, 250, 170, 292, [110, 210], { pad: 'chevron', slot: 1, blocking: false }),
       seg(324, 248, 242, 318, CUP, { pad: 'kiln', slot: 2, blocking: false }),
-      seg(132, 168, 228, 196, CUP, { pad: 'vein', slot: 3, blocking: false }),
+      seg(120, 108, 250, 128, [180, 70], { pad: 'vein', slot: 3, blocking: false }),
     ],
   };
 }
@@ -95,12 +95,13 @@ function splitV() {
     fans: [],
     theme: { plate: '#2a2838', edge: '#544e68', rivet: '#e4d2a8', accent: '#d97848', wash: '#1c1828' },
     segs: [
-      seg(L0[0], L0[1], L1[0], L1[1], gaze, { slide: true }),
-      seg(R0[0], R0[1], R1[0], R1[1], gaze, { slide: true }),
+      seg(30, 48, 106.9, 300, gaze, { slide: true }),
+      seg(106.9, 300, 131.3, 380, gaze, { pad: 'kiln', slot: 2, blocking: true }),
+      seg(131.3, 380, 152, 448, gaze, { pad: 'chevron', slot: 1, blocking: true }),
+      seg(330, 48, 253.1, 300, gaze, { slide: true }),
+      seg(253.1, 300, 234.8, 360, gaze, { slide: true }),
+      seg(234.8, 360, 208, 448, gaze, { pad: 'vein', slot: 3, blocking: true }),
       seg(152, 448, 208, 448, gaze, { pad: 'chevron', slot: 0, blocking: true }),
-      seg(70, 220, 130, 280, gaze, { pad: 'chevron', slot: 1, blocking: false }),
-      seg(290, 220, 230, 280, gaze, { pad: 'kiln', slot: 2, blocking: false }),
-      seg(150, 140, 210, 168, gaze, { pad: 'vein', slot: 3, blocking: false }),
     ],
   };
 }
@@ -117,8 +118,8 @@ function hopperHouse() {
     const props = my > 340 ? { pad: 'chevron', slot: 0, blocking: true } : {};
     segs.push(seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], gaze, props));
   }
-  segs.push(seg(48, 168, 112, 214, gaze, { pad: 'chevron', slot: 1, blocking: false }));
-  segs.push(seg(312, 168, 248, 214, gaze, { pad: 'kiln', slot: 2, blocking: false }));
+  segs.push(seg(70, 150, 155, 186, [110, 110], { pad: 'chevron', slot: 1, blocking: false }));
+  segs.push(seg(205, 150, 290, 186, [250, 110], { pad: 'kiln', slot: 2, blocking: false }));
   segs.push(seg(140, 150, 220, 172, gaze, { pad: 'vein', slot: 3, blocking: false }));
   return {
     id: 'hopper-house',
@@ -177,10 +178,10 @@ function fanMill() {
     inside: gaze,
     launcher: { x: 180, y: 36, vx: 10, vy: 40 },
     fans: [
-      { x: 72, y: 430, r: 42, ax: 60, ay: -2600 },
-      { x: 288, y: 430, r: 42, ax: -60, ay: -2600 },
+      { x: 48, y: 390, r: 34, ax: 40, ay: -2200 },
+      { x: 312, y: 390, r: 34, ax: -40, ay: -2200 },
     ],
-    wheels: [{ x: 180, y: 250, r: 44, omega: 2.8 }],
+    wheels: [{ x: 118, y: 250, r: 42, omega: 2.2 }],
     theme: { plate: '#243044', edge: '#4d6278', rivet: '#e4d2a8', accent: '#8eb4d4', wash: '#161d2a' },
     segs: [
       seg(18, 20, 18, floor, gaze),
@@ -188,9 +189,9 @@ function fanMill() {
       seg(18, 390, 78, floor, [180, 300], { slide: true }),
       seg(78, floor, 282, floor, gaze, { pad: 'chevron', slot: 0, blocking: true }),
       seg(282, floor, 342, 390, [180, 300], { slide: true }),
-      seg(24, 168, 148, 206, [80, 250], { pad: 'chevron', slot: 1, blocking: false }),
-      seg(336, 168, 212, 206, [280, 250], { pad: 'kiln', slot: 2, blocking: false }),
-      seg(124, 92, 236, 116, [180, 180], { pad: 'vein', slot: 3, blocking: false }),
+      seg(190, 300, 310, 348, [250, 250], { pad: 'chevron', slot: 1, blocking: false }),
+      seg(200, 155, 310, 230, [260, 120], { slide: true, pad: 'kiln', slot: 2, blocking: false }),
+      seg(145, 96, 230, 130, [190, 60], { slide: true, pad: 'vein', slot: 3, blocking: false }),
     ],
   };
 }
@@ -209,22 +210,16 @@ function gemVault() {
       seg(36, 28, 36, 468, gaze),
       seg(324, 28, 324, 468, gaze),
       seg(36, 468, 324, 468, gaze, { pad: 'chevron', slot: 0, blocking: true }),
-      seg(36, 156, 168, 174, [100, 110], { pad: 'vein', slot: 1, blocking: false }),
-      seg(190, 246, 324, 264, [260, 200], { pad: 'vein', slot: 2, blocking: false }),
-      seg(36, 332, 176, 350, [100, 290], { pad: 'kiln', slot: 3, blocking: false }),
-      seg(200, 392, 324, 408, [260, 350], { pad: 'vein', slot: 4, blocking: false }),
+      seg(36, 140, 155, 156, [90, 100], { pad: 'vein', slot: 1, blocking: false }),
+      seg(240, 210, 324, 226, [290, 170], { pad: 'vein', slot: 2, blocking: false }),
+      seg(36, 300, 130, 316, [70, 260], { pad: 'kiln', slot: 3, blocking: false }),
+      seg(110, 390, 250, 406, [180, 350], { pad: 'vein', slot: 4, blocking: false }),
     ],
   };
 }
 
 function switchback() {
   const walls = [180, 250];
-  const r1a = [36, 124];
-  const r1b = [292, 188];
-  const r2a = [320, 236];
-  const r2b = [64, 308];
-  const r3a = [36, 348];
-  const r3b = [286, 418];
   return {
     id: 'switchback',
     name: 'Switchback',
@@ -236,13 +231,11 @@ function switchback() {
     segs: [
       seg(16, 28, 16, 474, walls),
       seg(344, 28, 344, 474, walls),
-      seg(r1a[0], r1a[1], r1b[0], r1b[1], [160, 80], { slide: true }),
-      seg(r2a[0], r2a[1], r2b[0], r2b[1], [180, 190], { slide: true }),
-      seg(r3a[0], r3a[1], r3b[0], r3b[1], [160, 300], { pad: 'chevron', slot: 0, blocking: true }),
+      seg(36, 100, 120, 170, [80, 60], { slide: true }),
+      seg(120, 170, 210, 250, [160, 130], { slide: true, pad: 'chevron', slot: 1, blocking: true }),
+      seg(210, 250, 300, 330, [250, 210], { slide: true, pad: 'kiln', slot: 2, blocking: true }),
+      seg(300, 330, 200, 420, [250, 290], { slide: true, pad: 'vein', slot: 3, blocking: true }),
       seg(16, 474, 344, 474, [180, 420], { pad: 'chevron', slot: 0, blocking: true }),
-      seg(210, 156, 280, 176, [240, 220], { pad: 'chevron', slot: 1, blocking: false }),
-      seg(70, 268, 150, 292, [110, 330], { pad: 'kiln', slot: 2, blocking: false }),
-      seg(180, 386, 270, 408, [220, 450], { pad: 'vein', slot: 3, blocking: false }),
     ],
   };
 }
@@ -255,17 +248,17 @@ function crownWell() {
     decor: 'crown',
     inside: gaze,
     launcher: { x: 180, y: 40, vx: 0, vy: 50 },
-    fans: [{ x: 180, y: 430, r: 70, ax: 0, ay: -2100 }],
+    fans: [{ x: 180, y: 400, r: 36, ax: 0, ay: -1800 }],
     theme: { plate: '#2a2418', edge: '#7a6232', rivet: '#ffe7a8', accent: '#f0b429', wash: '#1a140c' },
     segs: [
       seg(28, 26, 28, 472, gaze),
       seg(332, 26, 332, 472, gaze),
       seg(28, 472, 332, 472, gaze, { pad: 'chevron', slot: 0, blocking: true }),
       seg(28, 150, 156, 168, [90, 110], { pad: 'kiln', slot: 1, blocking: false }),
-      seg(204, 214, 332, 232, [270, 170], { pad: 'vein', slot: 2, blocking: false }),
-      seg(28, 286, 164, 304, [90, 246], { pad: 'chevron', slot: 3, blocking: false }),
-      seg(196, 352, 332, 370, [270, 312], { pad: 'kiln', slot: 4, blocking: false }),
-      seg(120, 96, 240, 112, [180, 150], { pad: 'vein', slot: 5, blocking: false }),
+      seg(240, 214, 332, 232, [290, 170], { pad: 'vein', slot: 2, blocking: false }),
+      seg(28, 286, 198, 310, [110, 246], { pad: 'chevron', slot: 3, blocking: false }),
+      seg(248, 392, 332, 418, [290, 350], { pad: 'kiln', slot: 4, blocking: false }),
+      seg(36, 96, 136, 116, [80, 58], { pad: 'vein', slot: 5, blocking: false }),
     ],
   };
 }

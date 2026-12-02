@@ -6,20 +6,18 @@ Inspired by drop-and-merge coin pits. Original name, pits, tiers, art, and rules
 
 ## Core loop
 
-1. A copper **nub** falls out of the hopper and lives in the pit. It is never spent or lost.
-2. Chevron, kiln, and vein pads kick coins back up. Each new contact pays clinks. Vein pads also drop **glints**.
+1. Two copper **nubs** start in the hopper. The hopper fires one coin every 0.42s, up to 7 in the air. A counter beside the hopper shows the queue (`x108` and a short stack).
+2. A coin pays clinks on each fresh pad contact, then flies for at most **2.35s** and is recalled to the hopper. Coins are not spent, and they do not stay in the well.
 3. Spend clinks on three upgrades:
    - **Add Pad** opens the next bumper in this well.
-   - **Add Coin** drops another nub.
-   - **Merge** mints two of the same tier into one coin of the next tier.
-4. The goal bar tracks clinks earned in this well. Filling it opens the next pit. Money, coins, pads, glints, and temper carry over.
-5. When every pad slot in the well is open, Add Pad reads ALL PADS and stops. It does not sell a weak permanent bonus.
-
-The hopper keeps firing the coins you already own. They stay in the well and keep paying. That is the idle loop: more coins, richer tiers, more pads, louder payouts.
+   - **Add Coin** queues another nub.
+   - **Merge** mints two of the same tier into one coin of the next tier. The merge holds for 1.15s while the two coins slide together.
+4. The goal bar tracks clinks earned in this well. Filling it opens the next pit. Money, coins, pads bought, glints, and temper carry over. `levelEarned` resets.
+5. When every pad slot in the well is open, Add Pad reads ALL PADS and stops. Owned pads do not add a leftover percent.
 
 ## Coin tiers
 
-Pay is \(3^n\) clinks per hit before pad, chain, temper, and banked-pad multipliers. A merge is worth more than the pair it consumes (3× one coin, versus 2×).
+Pay is \(3^n\) clinks per hit before pad, chain, and temper. A merge is worth more than the pair it consumes (3× one coin, versus 2×).
 
 | Tier | Name | Metal | Pay |
 | ---: | --- | --- | ---: |
@@ -34,91 +32,89 @@ Pay is \(3^n\) clinks per hit before pad, chain, temper, and banked-pad multipli
 | 8 | Star | Sapphire | $6,561 |
 | 9 | Opal | Opal | $19,683 |
 
-Radius grows slowly: \(12 + \lfloor tier / 3 \rfloor\) world pixels, so a full pit stays readable. Mass is \(1 + tier \times 0.4\).
+Radius grows slowly: \(12 + \lfloor tier / 3 \rfloor\) world pixels. Mass is \(1 + tier \times 0.4\).
 
-Add Coin always drops a nub. The first nub is free and does not raise the Add Coin price.
+Add Coin always drops a nub. Price follows how many nubs are already owned, in the pit or the queue: `400 + 160 × nubs`. Merging two nubs away drops the price back to $400.
 
 ## Pads
 
 | Kind | Look | Pay | Notes |
 | --- | --- | --- | --- |
-| Chevron | Amber and ink chevrons | 1× | Default bumper. Exit speed at least 560 px/s so the pit never goes quiet. |
-| Kiln | Red-hot chevrons | 2× | Same kick, double clinks. |
-| Vein | Green chevrons | 1.5× and +1 glint | Glint only if the coin is slug tier or higher (tier ≥ 2). |
+| Chevron | Amber and ink chevrons | 1× | Default bumper. |
+| Kiln | Red-hot chevrons | 2× | Same contact, double clinks. |
+| Vein | Green chevrons | 1.5× and a glint | The glint is granted on one vein hit in three, and only for slug tier or higher. |
 
-Owned pads = `1 + padsBought`. Slot 0 is free. A locked slot that is part of the shell stays as plain metal so the pit never has a hole. A locked bumper that is only a bumper is absent until bought. The next unbought slot is drawn as a ghost.
+Owned pads = `1 + padsBought`. Slot 0 is free. A locked slot that is part of the shell stays as plain metal. A locked bumper that is only a bumper is absent until bought. The next unbought slot is drawn as a ghost.
 
-Banked pads (owned beyond this well's slot count) add +5% pay each.
+Add Pad, while this well still has a closed slot: `260 + 120 × padsBought` (260, 380, 500, 620…). There is no banked-pad bonus.
+
+Some pads sit on slides. A slide pad pays once on a fresh contact and does not kick the coin back up, so it keeps sliding downhill. A bumper pad clamps the exit speed into 340–520 px/s.
+
+Fans and wheels are stamped as 4px squares along their blades. Nothing is drawn with a canvas rotation. A wheel is a rim the coin sticks to: it rides the angle, then steps off near the top. A coin falling fast from below is not captured, so it can still reach the floor.
 
 ## Economy curve
 
-Add Coin is priced from how many **nubs are in the well right now**, not from lifetime purchases: `25 + 20 × nubs` (25, 45, 65, 85…). Merging two nubs away drops the price back to $25, so the next tier stays affordable.
+Merge cost depends on the tier you mint: $1,800, $4,200, $9,000, $22,000, $50,000, $120,000, $280,000, $650,000, $1,500,000. Chip and above also spend glints (2, 4, 8, 16 for result tiers 6–9). Lower mints are clinks only.
 
-Add Pad, while this well still has a closed slot: 80, 140, 220, 340, 500, 720, 1000. When every slot is open the button reads ALL PADS and does nothing. There is no banked +5% trap.
+**Temper** is one curve: 4, 7, 11, 16, 22, 30, 40, 52 glints, then +14 each rank. The cabinet chip is at least 44px, reads `Temper N · +N0%`, and lights up when the next rank is affordable. Each rank is +10% and a flat +rank clinks on every hit.
 
-Merge cost depends on the tier you mint, not how many merges you have already done: $10, $28, $70, $180, $450, then higher for the gem metals. Chip and above also spend glints (2, 4, 8, 16).
-
-Temper, on the cabinet, spends 4, 7, 11, 16… glints. Each rank is +10% and a flat +rank clinks. Nubs and discs shed a glint every fourth hit, so the sink works before the gem tiers. Vein pads and crown-tier coins shed glints too.
-
-Buttons grey out when the wallet cannot pay. At 160 coins, Add Coin reads PIT FULL.
-
-Minting into chip or above also spends glints: result tier 6, 7, 8, 9 costs 2, 4, 8, 16 glints. Lower mints are clinks only.
-
-**Temper** (wrench, not a shop) spends 8, 16, 32, 64… glints. Each rank adds ×0.10 and a flat +rank clinks on every hit.
+Glints drip slowly so they stay a sink. A vein pays a glint on every third qualifying hit. Other hits below crown tier pay one glint on every tenth hit. Temper spends them. They do not pile into the thousands while the chip is used.
 
 Hit value:
 
 ```
-mult = pad × chain × (1 + 0.05 × bankedPads) × (1 + 0.10 × temper)
+mult = pad × chain × (1 + 0.10 × temper)
 clinks = round(base × mult + temper)
 ```
 
-Chain: hits within 0.55s climb one step per frame, capped at 9. Multiplier is `1 + 0.25 × min(8, chain - 1)` so the loudest chain is ×3. The first hit of a quiet pit is ×1.
+Chain: hits within 0.55s climb one step per frame, capped at 9. The pay uses that same step, which is the multiplier the badge shows: `1 + 0.25 × min(8, chain - 1)`, so the loudest chain is ×3.
 
-Goal clinks, by well index, tuned so an engaged player (merge when a pair is affordable, keep up to four nubs, buy open pads, temper when idle) clears each well in about two to four minutes:
+One floater per bounce. It appears for a glint, a chain step, or a fat hit (at least $81 and 0.3% of the goal). Ordinary +$41 ticks stay quiet.
 
-18,314 · 449,686 · 2,080,415 · 1,389,306 · 1,154,442 · 5,740,862 · 1,100,000 · 6,395,537
+Goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, and the same greedy player with a 2 second decision gap each clear every well in about 60–300 seconds:
 
-After Crown Well the goal is `round(6_395_537 × 2.2^loop)` and the eight shapes cycle. A ring is reached well inside half an hour. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
+900 · 27,000 · 64,000 · 170,000 · 680,000 · 2,100,000 · 6,800,000 · 14,000,000
+
+The two starter nubs earn about $40 in the first 10 seconds, a few percent of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(14_000_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
 
 ## Wells
 
-World is 360×500, y downward. One-sided walls face a gaze point inside the pit. Coins that leave the field respawn in the hopper.
+World is 360×500, y downward. One-sided walls face a gaze point inside the pit. The rivet pattern changes with each well. Coins that leave the field return to the hopper.
 
-1. **Tin Cup** — U pit, hopper top-left. Floor chevrons, then angled side bumpers, then a kiln and a vein.
-2. **Split V** — steep V with pads set into the slopes and a small floor.
+1. **Tin Cup** — U pit, hopper top-left. Floor chevrons, a shelf, a kiln, and a vein.
+2. **Split V** — one descending slope each side, with the paying pads on the lower half where coins actually slide, then a small floor.
 3. **Hopper House** — round arch bowl, house roof drawn behind it, eave bumpers.
-4. **Verdigris Rail** — a long green slide that dumps into a paying bowl, with a vein kicker at the end of the rail.
-5. **Fan Mill** — U pit plus two blowers that loft coins into overhead pads.
-6. **Gem Vault** — narrower shaft, staggered vein ledges.
-7. **Switchback** — three slide ramps, each ending in a paying kicker, then a floor pad.
-8. **Crown Well** — shelves down a deep shaft, a floor blower, kiln and vein caps.
+4. **Verdigris Rail** — a long green slide that dumps into a paying bowl, with a kiln and a vein in the bowl.
+5. **Fan Mill** — side blowers, a wheel track offset left, a chevron under the right-hand fall, a kiln slide, and a vein near the top.
+6. **Gem Vault** — narrower shaft, staggered vein ledges and a kiln, with gaps wider than a coin.
+7. **Switchback** — one descending staircase of slide-pads (chevron, kiln, vein), then a floor. Bought pads are the ramps, not stickers on top of them.
+8. **Crown Well** — staggered shelves and a floor blower, with a shaft left open so the floor still earns.
 
 ## Feel
 
 - Gravity 1500 px/s². Speed cap 860.
 - Substeps of 1/120s. Each coin's move is sliced so one slice is at most half a radius, which stops tunnelling.
-- Pads restitution 0.92. Walls 0.42. Coin-to-coin 0.58. Slide rails kill the inward component and keep the tangent.
-- Spatial hash for pairs. Three separation iterations. A final wall pass after coins shove each other.
-- Juice: floating `+$` text, pad flash, squash, spin, short shake on big hits, chain badge, merge burst, hopper wheel, `$/s` rate. `prefers-reduced-motion` turns off shake and squash.
-- Sound is WebAudio blips, one hit voice at a time, mute on the cabinet and in the wrench. Mute is saved.
+- Pads restitution 0.92. Walls 0.42. Coin-to-coin 0.58. Slide rails keep the tangent.
+- The pit is scaled by whole device pixels and letterboxed. No fractional CSS scale.
+- Floating text, pad flash, squash, spin, a short shake on big hits, the chain badge, the merge slide, and a goal fanfare. `prefers-reduced-motion` turns off shake and squash.
+- Sound is two-note WebAudio blips (hit, buy, launch, merge, fanfare). Mute lives on the cabinet and in the wrench, and it is saved.
 
 ## Save
 
-`localStorage` key `clinkwell-save`, version 1. Writes the wallet, well index, goal progress, upgrade counts, temper, mute, and each coin's tier and motion. Saved on a short timer, on hide, and on page exit. A bad payload is ignored and the well starts fresh. Storage failures do not stop play.
+`localStorage` key `clinkwell-save`, version 1. Writes the wallet, well index, goal progress, upgrade counts, temper, mute, and each coin. Earnings arm a 1.2s save timer. Coins that fall out of the field are parked in the hopper queue before the write. A bad payload is ignored. A service worker caches the static game for offline reloads.
 
 ## Controls
 
-Portrait first, including 360–430px widths. The cabinet is a single column: goal and wallet, the pit, then three thumb buttons. Safe-area insets, no page scroll, 48px targets.
+Portrait first, including 360–430px widths. The cabinet is a single column: goal and wallet, the pit, then three thumb buttons. Header controls are at least 48px. Safe-area insets, no page scroll.
 
 | Action | Touch | Keyboard |
 | --- | --- | --- |
 | Add Pad / Add Coin / Merge | Bottom buttons | 1 / 2 / 3 |
 | Mute | Speaker | M |
-| Wrench | Settings, temper, reset, how to play | Esc closes |
+| Wrench | Settings, temper, erase all progress, how to play | Esc closes |
 | Next well | Banner button | Enter on the button, or N |
 
-Desktop centers the same cabinet on a riveted bay and keeps the buttons usable. Pointer and touch both hit the buttons. Coins are not dragged.
+Desktop centers the same cabinet on a riveted bay. Coins are not dragged.
 
 ## Out of scope
 

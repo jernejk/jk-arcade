@@ -17,9 +17,9 @@ export const MAX_TIER = TIERS.length - 1;
 export const TIER_PAY = TIERS.map((t) => t.pay);
 export const COIN_CAP = 160;
 
-// Tuned so an engaged player clears a well in about two to four minutes.
-// Later wells assume the roster you bring with you, not a fresh nub.
-export const GOALS = [18314, 449686, 2080415, 1389306, 1154442, 5740862, 1100000, 6395537];
+// Round and strictly rising. Later wells assume the roster you bring.
+// Greedy, merge-first, pad-first, and a 2s gap each clear a well in about 1–5 minutes.
+export const GOALS = [900, 27000, 64000, 170000, 680000, 2100000, 6800000, 14000000];
 
 /**
  * Price of the next nub from how many nubs are already in the well.
@@ -27,17 +27,15 @@ export const GOALS = [18314, 449686, 2080415, 1389306, 1154442, 5740862, 1100000
  */
 export function coinPrice(nubs) {
   const n = Math.max(0, nubs | 0);
-  return 25 + 20 * n;
+  return 400 + 160 * n;
 }
 
 export function padPrice(n) {
-  const table = [80, 140, 220, 340, 500, 720, 1000];
-  if (n < table.length) return table[n];
-  return 1000 + (n - table.length + 1) * 400;
+  return 260 + 120 * Math.max(0, n | 0);
 }
 
 /** Fixed mint cost for the tier you are about to create. Index is the result tier. */
-const MERGE_COST = [0, 10, 28, 70, 180, 450, 1100, 2700, 6500, 16000];
+const MERGE_COST = [0, 1800, 4200, 9000, 22000, 50000, 120000, 280000, 650000, 1500000];
 export function mergePrice(resultTier) {
   return MERGE_COST[resultTier] ?? MERGE_COST[MERGE_COST.length - 1];
 }
@@ -80,16 +78,16 @@ export function chainLabel(chain) {
   return 'x' + rounded;
 }
 
-/** Float a hit when it is a glint, a chain step, or a loud payout. Routine $1 and $9 stay quiet. */
+/**
+ * One floater per bounce: a glint, a chain step, or a fat hit.
+ * Fat means at least $81 and 0.3% of the current goal, so mid-tier +$41 piles stay quiet.
+ */
 export function shouldFloat(info) {
   if ((info.glints || 0) > 0) return true;
   if (info.chainUp) return true;
-  if ((info.money || 0) >= 27) return true;
-  return false;
-}
-
-export function extraPads(padsBought, slotCount) {
-  return Math.max(0, 1 + padsBought - slotCount);
+  const goal = Math.max(1, info.goal || 1);
+  const fat = Math.max(81, Math.round(goal * 0.003));
+  return (info.money || 0) >= fat;
 }
 
 export function ownedPads(state) {
@@ -97,17 +95,13 @@ export function ownedPads(state) {
 }
 
 /**
- * @param {{ tier: number, pad?: string, chain?: number, temper?: number, extraPads?: number }} hit
+ * @param {{ tier: number, pad?: string, chain?: number, temper?: number }} hit
  */
 export function hitValue(hit) {
   const base = TIER_PAY[hit.tier];
   if (base == null) throw new Error('bad tier ' + hit.tier);
   const temper = hit.temper ?? 0;
-  const mult =
-    padMul(hit.pad) *
-    chainMul(hit.chain ?? 1) *
-    (1 + 0.05 * (hit.extraPads ?? 0)) *
-    (1 + 0.1 * temper);
+  const mult = padMul(hit.pad) * chainMul(hit.chain ?? 1) * (1 + 0.1 * temper);
   return {
     money: Math.round(base * mult + temper),
     glints: hit.pad === 'vein' && hit.tier >= 2 ? 1 : 0,

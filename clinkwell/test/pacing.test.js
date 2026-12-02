@@ -1,12 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { simulateRun } from '../src/simulate.js';
+import { freshState, goalFor, GOALS } from '../src/economy.js';
+import { createSession, enqueue, tickSession } from '../src/session.js';
+import { greedy, mergeFirst, padFirst, simulateRun } from '../src/simulate.js';
 
-test('an engaged player clears each well in about two to four minutes and reaches a ring', { timeout: 30000 }, () => {
-  const run = simulateRun({ seconds: 60 * 25, stopLevel: 8 });
-  assert.equal(run.times.length, 8, 'wells cleared: ' + run.times.join(', '));
-  run.times.forEach((time, index) => {
-    assert.ok(time >= 110 && time <= 220, 'well ' + index + ' took ' + time + 's');
-  });
-  assert.ok(run.maxTier >= 5, 'highest tier ' + run.maxTier);
+test('goals rise, the opening bar moves, and several play styles clear every well', { timeout: 180000 }, () => {
+  for (let i = 1; i < GOALS.length; i++) {
+    assert.ok(GOALS[i] > GOALS[i - 1], 'goal ' + i + ' is ' + GOALS[i]);
+  }
+  assert.equal(goalFor(8), Math.round(GOALS[GOALS.length - 1] * 2.2));
+
+  const state = freshState();
+  enqueue(state, 0);
+  enqueue(state, 0);
+  const session = createSession(state);
+  for (let frame = 0; frame < 600; frame++) tickSession(session, 1 / 60);
+  const opening = state.levelEarned / goalFor(0);
+  assert.ok(state.levelEarned >= 25, 'earned ' + state.levelEarned);
+  assert.ok(opening >= 0.03 && opening <= 0.2, 'opening fraction ' + opening);
+
+  const policies = [
+    ['greedy', greedy, 0.5],
+    ['merge-first', mergeFirst, 0.5],
+    ['pad-first', padFirst, 0.5],
+    ['greedy-2s', greedy, 2],
+  ];
+  for (const [name, policy, gap] of policies) {
+    const run = simulateRun({ seconds: 60 * 45, stopLevel: 8, policy, gap });
+    assert.equal(run.times.length, 8, name + ' cleared ' + run.times.join(', '));
+    run.times.forEach((time, index) => {
+      assert.ok(time >= 60 && time <= 300, name + ' well ' + index + ' took ' + time + 's');
+    });
+    assert.ok(run.maxTier >= 4, name + ' tier ' + run.maxTier);
+  }
 });

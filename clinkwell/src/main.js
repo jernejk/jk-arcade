@@ -65,7 +65,10 @@ while (state.coins.length > LIVE_CAP) {
   const extra = state.coins.pop();
   state.queue.push({ id: extra.id, tier: extra.tier });
 }
-if (state.coins.length + state.queue.length === 0) enqueue(state, 0);
+if (state.coins.length + state.queue.length === 0) {
+  enqueue(state, 0);
+  enqueue(state, 0);
+}
 const session = createSession(state);
 sfx.muted = state.muted;
 
@@ -226,18 +229,20 @@ function tick(dt) {
   view.coins = state.coins;
   view.owned = ownedPads(state);
   view.chainText = chainLabel(session.chain);
+  view.queue = state.queue.length;
+  const goal = goalFor(state.level);
+  let shown = null;
   for (const event of events) {
     if (event.type === 'pay') {
-      if (shouldFloat(event)) {
-        const text =
-          event.money >= 10000 ? '+' + Math.round(event.money / 100) / 10 + 'k' : '+$' + event.money;
-        view.float(event.x, event.y - 8, text.replace('.0k', 'k'), event.glints ? '#b6ffd8' : '#fff1c2');
+      const candidate = { ...event, goal };
+      if (shouldFloat(candidate) && (!shown || event.chainUp || event.glints > (shown.glints || 0) || event.money > shown.money)) {
+        shown = candidate;
       }
       view.flash.set(event.slot, 0.14);
       if (event.glints) view.burst(event.x, event.y, '#3dce97');
       sfx.hit(event.tier);
       rateWindow.push({ t: session.clock, n: event.money });
-      if (event.money >= 27) view.bump(Math.min(3.5, event.money / 90));
+      if (event.money >= 81) view.bump(Math.min(3.5, event.money / 120));
     } else if (event.type === 'launch') {
       sfx.launch();
     } else if (event.type === 'melded') {
@@ -249,6 +254,10 @@ function tick(dt) {
       sfx.fanfare();
       live.textContent = level().name + ' is full.';
     } else if (event.type === 'save') save();
+  }
+  if (shown) {
+    const text = shown.money >= 10000 ? '+' + Math.round(shown.money / 100) / 10 + 'k' : '+$' + shown.money;
+    view.float(shown.x, shown.y - 8, text.replace('.0k', 'k'), shown.glints ? '#b6ffd8' : '#fff1c2');
   }
   while (rateWindow.length && rateWindow[0].t < session.clock - 1) rateWindow.shift();
   syncHud(false);

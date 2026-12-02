@@ -37,14 +37,14 @@ test('a round trip keeps the wallet, the well, and the coins', () => {
 
 test('purchases survive a save that is loaded into a fresh wallet', () => {
   const state = freshState();
-  state.money = 200;
+  state.money = 1800;
   state.coins.push(makeCoin({ id: state.nextId++, tier: 0, x: 10, y: 10 }));
   state.coins.push(makeCoin({ id: state.nextId++, tier: 0, x: 20, y: 10 }));
   assert.equal(purchase(state, 'merge').ok, true);
   const loaded = parseSave(dumpSave(state));
   assert.equal(loaded.mergesDone, 1);
   assert.equal(loaded.coins.length, 0);
-  assert.ok(loaded.money < 200);
+  assert.ok(loaded.money < 1800);
   assert.equal(SAVE_KEY, 'clinkwell-save');
 });
 

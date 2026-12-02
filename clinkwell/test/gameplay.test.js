@@ -32,7 +32,7 @@ test('a nub dropped in the Tin Cup fills clinks toward the goal', () => {
       const value = hitValue({
         tier: event.tier,
         pad: event.pad,
-        extraPads: 0,
+        temper: 0,
       });
       addEarnings(state, value.money, value.glints, goal);
     }
@@ -46,11 +46,11 @@ test('a nub dropped in the Tin Cup fills clinks toward the goal', () => {
 
 test('buying a second pad can open a kiln and the quote stays in step', () => {
   const state = freshState();
-  state.money = 500;
+  state.money = 800;
   const level = LEVELS[0];
   assert.ok(slotCount(level) >= 4);
   assert.equal(compileLevel(level, 1).some((s) => s.pad === 'kiln'), false);
-  while (state.padsBought < 3 && state.money >= 80) {
+  while (state.padsBought < 2) {
     const bought = purchase(state, 'pad');
     assert.equal(bought.ok, true);
   }

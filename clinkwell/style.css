@@ -145,15 +145,22 @@ header {
   border: 2px solid #0c1016;
   background: #1c2830;
   color: #b6ffd8;
-  font: 800 11px/1.2 system-ui, sans-serif;
-  letter-spacing: 0.04em;
-  min-height: 32px;
-  padding: 4px 8px;
+  font: 800 13px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
 }
 
 #temper-chip:disabled {
   color: #6d7c88;
-  filter: grayscale(0.4);
+  filter: grayscale(0.35);
+}
+
+#temper-chip:not(:disabled) {
+  background: #1e3a32;
+  border-color: #3dce97;
+  box-shadow: inset 0 0 0 1px #3dce97;
 }
 
 #stage {

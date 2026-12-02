@@ -1,42 +1,106 @@
-/** Headless engaged player. Same session loop the page uses. */
+/** Headless players. Same session loop the page uses. */
 
-import { canAfford, freshState, quote, rosterCount } from './economy.js';
+import { canAfford, freshState, quote } from './economy.js';
 import { layoutFor, slotCount } from './levels.js';
 import { advanceSession, buy, createSession, enqueue, tickSession } from './session.js';
 
-function think(session) {
-  if (session.meld) return null;
-  const state = session.state;
-  const slots = slotCount(layoutFor(state.level));
-  const merge = quote(state, 'merge', slots);
-  if (merge && canAfford(state, merge)) return 'merge';
-  const nubs = state.coins.concat(state.queue).filter((coin) => coin.tier === 0).length;
-  const coin = quote(state, 'coin', slots);
-  if (coin && nubs < 4 && rosterCount(state) < 24 && canAfford(state, coin)) return 'coin';
-  const pad = quote(state, 'pad', slots);
-  if (pad && canAfford(state, pad)) return 'pad';
-  const temper = quote(state, 'temper', slots);
-  if (temper && state.temper < 5 && canAfford(state, temper)) return 'temper';
+function slotsOf(session) {
+  return slotCount(layoutFor(session.state.level));
+}
+
+function affordable(session, action, extra) {
+  if (session.meld) return false;
+  const offer = quote(session.state, action, slotsOf(session));
+  if (!offer || !canAfford(session.state, offer)) return false;
+  return extra ? extra(offer) : true;
+}
+
+function roster(session) {
+  return session.state.coins.length + session.state.queue.length;
+}
+
+function nubs(session) {
+  return session.state.coins.concat(session.state.queue).filter((coin) => coin.tier === 0).length;
+}
+
+function mergeWaiting(session) {
+  return !!quote(session.state, 'merge', slotsOf(session));
+}
+
+/** Buy a pad whenever one is open, then merge, then a nub, then temper. */
+export function greedy(session) {
+  if (affordable(session, 'pad')) return 'pad';
+  if (roster(session) > 3 && affordable(session, 'merge')) return 'merge';
+  if (nubs(session) < 4 && roster(session) < 16 && affordable(session, 'coin')) return 'coin';
+  if (affordable(session, 'temper')) return 'temper';
+  if (affordable(session, 'merge')) return 'merge';
   return null;
 }
 
 /**
- * @param {{ seconds?: number, stopLevel?: number }} [opts]
- * @returns {{ times: number[], maxTier: number, level: number }}
+ * Merge when a pair is affordable. If a pair is waiting and too expensive,
+ * save for it instead of pouring the wallet into more nubs.
+ */
+export function mergeFirst(session) {
+  if (roster(session) > 3 && affordable(session, 'merge')) return 'merge';
+  const waiting = mergeWaiting(session);
+  if (!waiting && nubs(session) < 4 && roster(session) < 10 && affordable(session, 'coin')) return 'coin';
+  if (!waiting && affordable(session, 'pad')) return 'pad';
+  if (affordable(session, 'temper')) return 'temper';
+  if (roster(session) < 4 && affordable(session, 'coin')) return 'coin';
+  if (affordable(session, 'merge')) return 'merge';
+  return null;
+}
+
+/**
+ * Buy a pad when one is affordable, but don't save forever and skip merges.
+ * After each pad, merge or add a coin before the next pad.
+ */
+export function padFirst(session) {
+  if (session.meld) return null;
+  const allowPad = session.padMark === undefined || session.state.padsBought <= session.padMark;
+  if (allowPad && affordable(session, 'pad')) {
+    session.padMark = session.state.padsBought;
+    return 'pad';
+  }
+  if (roster(session) > 3 && affordable(session, 'merge')) {
+    session.padMark = session.state.padsBought;
+    return 'merge';
+  }
+  const waiting = mergeWaiting(session);
+  if (!waiting && nubs(session) < 4 && roster(session) < 10 && affordable(session, 'coin')) return 'coin';
+  if (affordable(session, 'pad')) {
+    session.padMark = session.state.padsBought;
+    return 'pad';
+  }
+  if (affordable(session, 'temper')) return 'temper';
+  if (roster(session) < 4 && affordable(session, 'coin')) return 'coin';
+  return null;
+}
+
+export const POLICIES = { greedy, mergeFirst, padFirst };
+
+/**
+ * @param {{ seconds?: number, stopLevel?: number, policy?: (session: object) => string | null, gap?: number }} [opts]
  */
 export function simulateRun(opts = {}) {
   const seconds = opts.seconds ?? 60 * 40;
   const stopLevel = opts.stopLevel ?? 8;
+  const policy = opts.policy || greedy;
+  const gap = opts.gap ?? 0.5;
   const state = freshState();
   enqueue(state, 0);
+  enqueue(state, 0);
   const session = createSession(state);
+  if (opts.goals) session.goals = opts.goals;
   const times = [];
   let maxTier = 0;
   let since = 0;
   const frames = Math.round(seconds * 60);
+  const stride = Math.max(1, Math.round(gap * 60));
   for (let frame = 0; frame < frames; frame++) {
-    if (frame % 30 === 0) {
-      const action = think(session);
+    if (frame % stride === 0) {
+      const action = policy(session);
       if (action) buy(session, action);
     }
     tickSession(session, 1 / 60);
@@ -47,7 +111,8 @@ export function simulateRun(opts = {}) {
       times.push(Math.round(since * 10) / 10);
       since = 0;
       advanceSession(session);
+      if (opts.goals) session.goals = opts.goals;
     }
   }
-  return { times, maxTier, level: state.level };
+  return { times, maxTier, level: state.level, earned: state.levelEarned, goal: state.level };
 }
