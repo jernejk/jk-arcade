@@ -1,8 +1,10 @@
 # Clinkwell
 
-Coins drop from a hopper into a riveted well. Every pad strike pays clinks. Merge two of a kind into a heavier tier, open more bumpers, and clear the goal so the well changes shape.
+Coins drop from a hopper into a riveted well. Every pad strike pays clinks. Two of a kind become a heavier tier, more bumpers open, and clearing the goal changes the well's shape.
 
-No accounts, ads, or real-money shop. Progress stays in this browser under `clinkwell-save`.
+Two modes, picked on the title screen. **Classic** (the default) keeps up to 50 coins on the board for good and merges them slowly on its own. **Continuous** fires coins from the hopper and carries the wallet between wells. See `DESIGN.md`.
+
+No accounts, ads, or real-money shop. Progress stays in this browser: `clinkwell-save-classic` for Classic, `clinkwell-save` for Continuous.
 
 ## Play
 
@@ -16,7 +18,8 @@ Open `/clinkwell/`. The game is static files and does not need a build.
 
 | Action | Touch | Keyboard |
 | --- | --- | --- |
-| Add Pad, Add Coin, Merge | Bottom buttons | 1, 2, 3 |
+| Add Pad, Add Coin, Merge (Continuous) or Hopper (Classic) | Bottom buttons | 1, 2, 3 |
+| Nudge coins (Classic) | Tap the pit | — |
 | Mute | Speaker | M |
 | Settings, temper, reset | Wrench | Esc closes |
 | Next well | Banner button | N |

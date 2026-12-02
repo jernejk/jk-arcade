@@ -18,8 +18,10 @@
         <p class="kicker">Clinkwell</p>
         <h1>How should the coins live?</h1>
         <button id="pick-classic" class="solid" type="button">Classic</button>
-        <p>Coins stay in the pit and merge themselves. Upgrades come often.</p>
+        <p class="progress" id="progress-classic">New</p>
+        <p>Coins stay in the pit for good and slowly merge. Up to 50 at once. Upgrades come often.</p>
         <button id="pick-continuous" class="ghost" type="button">Continuous</button>
+        <p class="progress" id="progress-continuous">New</p>
         <p>The hopper keeps firing. Your wallet carries into every well.</p>
       </div>
       <header>
@@ -66,6 +68,7 @@
       <div id="stage">
         <canvas id="pit" width="360" height="500" aria-label="Clinkwell coin pit"></canvas>
         <p id="hint">REACH THE GOAL!</p>
+        <p id="tier-card" hidden></p>
         <div id="cleared" hidden>
           <div class="plate">
             <p class="kicker">Well full</p>
@@ -99,7 +102,7 @@
             Add Coin queues another copper nub. Add Pad opens the next bumper, then reads ALL PADS. Merge mints two of a kind
             into the next tier, from nub up to opal. Hits shed a few glints. Temper, on the cabinet, spends them for +10% a rank.
           </p>
-          <p>Keys: <kbd>1</kbd> pad, <kbd>2</kbd> coin, <kbd>3</kbd> merge, <kbd>M</kbd> mute, <kbd>N</kbd> next well.</p>
+          <p id="keys">Keys: <kbd>1</kbd> pad, <kbd>2</kbd> coin, <kbd>3</kbd> merge, <kbd>M</kbd> mute, <kbd>N</kbd> next well.</p>
           <button id="temper" type="button">Temper · 4 glints</button>
           <button id="switch-mode" class="ghost" type="button">Change mode</button>
           <div class="row">

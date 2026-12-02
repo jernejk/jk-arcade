@@ -106,6 +106,27 @@ function splitV() {
   };
 }
 
+/**
+ * Classic only. Fifty coins that never leave pile up in the narrow V and stop paying, so the
+ * Classic V keeps the same pads in the same order but opens onto a floor three times as wide.
+ */
+function splitVClassic() {
+  const base = splitV();
+  const gaze = [180, 200];
+  return {
+    ...base,
+    segs: [
+      seg(30, 48, 67.8, 300, gaze, { slide: true }),
+      seg(67.8, 300, 79.8, 380, gaze, { pad: 'kiln', slot: 2, blocking: true }),
+      seg(79.8, 380, 90, 448, gaze, { pad: 'chevron', slot: 1, blocking: true }),
+      seg(330, 48, 292.2, 300, gaze, { slide: true }),
+      seg(292.2, 300, 283.2, 360, gaze, { slide: true }),
+      seg(283.2, 360, 270, 448, gaze, { pad: 'vein', slot: 3, blocking: true }),
+      seg(90, 448, 270, 448, gaze, { pad: 'chevron', slot: 0, blocking: true }),
+    ],
+  };
+}
+
 function hopperHouse() {
   const gaze = [180, 300];
   const pts = bowl(180, 200, 158, 210, 16);
@@ -274,10 +295,42 @@ export const LEVELS = [
   crownWell(),
 ];
 
+/**
+ * Classic only. With forty coins on the floor, the two lower slides sat inside the pile and
+ * buying them lowered income. They become shorter bumpers on the same line, which pay
+ * whatever rests on them.
+ */
+function fanMillClassic() {
+  const base = fanMill();
+  const segs = base.segs.filter((s) => s.slot !== 1 && s.slot !== 2);
+  segs.push(
+    seg(145, 305, 205, 378, [165, 270], { pad: 'kiln', slot: 2, blocking: false }),
+    seg(205, 378, 250, 425, [230, 360], { pad: 'chevron', slot: 1, blocking: false }),
+  );
+  return { ...base, segs };
+}
+
+/**
+ * Classic only. The last vein slide ended 18px above the floor and steered the pile into the
+ * right-hand corner. It now ends at y 420, so coins leave it in the air and land on the floor.
+ */
+function gemVaultClassic() {
+  const base = gemVault();
+  const segs = base.segs.filter((s) => s.slot !== 4);
+  segs.push(seg(190, 330, 227.5, 420, [200, 290], { slide: true, pad: 'vein', slot: 4, blocking: false }));
+  return { ...base, segs };
+}
+
+const CLASSIC_SHAPES = { 'split-v': splitVClassic, 'fan-mill': fanMillClassic, 'gem-vault': gemVaultClassic };
+
+/** Classic swaps in these shapes by well id. Everything else is shared with Continuous. */
+export const CLASSIC_LEVELS = LEVELS.map((level) => (CLASSIC_SHAPES[level.id] ? CLASSIC_SHAPES[level.id]() : level));
+
 const ROMAN = ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
-export function layoutFor(index) {
-  const base = LEVELS[index % LEVELS.length];
+export function layoutFor(index, mode) {
+  const table = mode === 'classic' ? CLASSIC_LEVELS : LEVELS;
+  const base = table[index % table.length];
   const loop = Math.floor(index / LEVELS.length);
   if (!loop) return base;
   return { ...base, name: levelTitle(index), loop };

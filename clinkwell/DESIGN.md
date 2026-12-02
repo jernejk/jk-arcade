@@ -8,15 +8,51 @@ The opening screen offers two modes. Each has its own save.
 
 ## Modes
 
-**Classic** is the default. Coins stay on the board. They are not called home. Two of the same tier merge when they touch, and again on a short timer, lowest tier first. The pit holds 50 live coins; at the cap, merges speed up instead of refusing a new coin, and the count reads `24/50`. Prices start cheap (a pad is $46, a coin is $220) and climb on a gentle curve. The first upgrade lands in 5–10 seconds, and the next few early upgrades are 6–36 seconds apart. Hits float a `+$`, and a merge flashes the new tier. Because the coins never leave, each well clears in 30–300 seconds, quicker at the start than Continuous:
+**Classic** is the default: a clicker. Coins live on the board for good, slowly merge on their own, and the board holds at most 50. The first upgrade lands 5–10 seconds in, then something new is affordable every 4–30 seconds, and something pays at least once a second. Rules are in the Classic section below.
 
-900 · 4,200 · 5,200 · 9,000 · 15,000 · 24,000 · 38,000 · 58,000
+**Continuous** is the hopper game. Coins fly for 2.35 seconds and return to the queue. The wallet carries from well to well; the bar is only the current well. The cabinet labels the purse “carries over” and the bar “This well”. Prices are set against Tin Cup’s 1,300 goal so nothing on the first screen costs more than 30% of it.
 
-**Continuous** is the hopper game. Coins fly for 2.35 seconds and return to the queue. The wallet carries from well to well; the bar is only the current well, which is why a coin can cost $720 while Tin Cup’s bar still says 900. The cabinet labels the purse “carries over” and the bar “This well”. Its goals and the 75–300 second pacing below are unchanged.
+The title screen shows a progress line on each card from its own save (`Classic · Split V · 33 coins · $2.4k`, `Continuous · Tin Cup · $469`, or `New`). The solid button is the last mode played, Classic if none. An old save from before modes existed loads as Continuous, and its card reads `Your saved run` until a mode has been picked.
 
-## Core loop
+## Classic
 
-The steps below describe Continuous. Classic uses the same pads, tiers, and wells, but skips the hopper recall and the paid-merge requirement for pairs that touch.
+Code: `src/classic.js` (prices, pay, the ripe pick; pure) and `src/classic-session.js` (the tick). None of it runs on the Continuous path.
+
+**Board.** Two nubs start on the board with $0. Coins are never deleted and never queued; only a merge removes coins, and it turns two into one. A coin that leaves the field, or has not paid for 2.0 seconds, is **lifted**: it fades up for 0.2s and drops again from the launcher. Lifts share a bucket of 6 a second, longest-waiting coin first. A coin crawling slower than 36 px/s is also nudged down.
+
+**Cap and lid.** At 50 coins the lid shuts (red lid on the launcher, a clunk, the meter reads `50/50 merging…`). While it is shut the free drip stops and the clock merges every 1.5 seconds; it opens again at 40. Add Coin at exactly 50 first merges the lowest pair at once, ripe or not, then drops the new coin, so the count stays at 50. If 50 coins hold no pair below Opal, Add Coin reads `50/50 FULL`. The meter turns amber at 45.
+
+**Merging: the consolidation clock.** No contact merge and no paid merge. A coin is **ripe** after 10 seconds on the board (a light 1px rim); a merged coin starts unripe again, so merges cannot cascade. With 8 or more coins the clock runs at `coins / 160` merges a second (one every 20s at 8 coins, every 4.8s at 33, every 3.2s at 50); below 8 it is idle; with the lid shut it is one every 1.5s. It picks the lowest tier with two ripe coins, then the closest two. The pair glows with a tether for 0.6s, slides together for 0.35s, and the new coin pops up at the midpoint. Two tier-k coins (2·3^k a hit) become one 3^(k+1) coin, so every merge is +50% pay and nub value Σ2^tier is conserved exactly. The first coin ever of a new tier gets an 80ms hit-stop and a 1.5s card, `NEW: Slug · $9/hit`.
+
+**Pay.** `3^tier × pad kind × 1.3^(pads bought in this well)`, with the fraction carried from hit to hit so a +30% pad lifts a $1 nub on average too. No chain, glints or Temper in Classic; their badges are hidden.
+
+**Upgrades** (the third button is Hopper instead of Merge):
+
+| Button | Effect | Price |
+| --- | --- | --- |
+| Add Coin (2) | Drops one coin of the well’s base tier, `min(well, 5)`: nubs in Tin Cup, discs in Split V, up to rings | `30 × 1.45^k`, k = coins bought over the run; a merge never lowers it |
+| Hopper (3) | A free base-tier coin every `max(1, 6 × 0.82^h)` seconds while the lid is open (h = 0 drips every 6s from the start) | `100 × 2.4^h`, h = 0–9, then MAX |
+| Add Pad (1) | Opens the next slot in this well | goal × 2%, 12%, 30%, 50%, 70% for pads 1–5 of this well |
+
+Pads are per well: they reset when the next well opens. Coins, wallet, the coin count k, and Hopper level carry over; the coins are dealt in rows across the top of the new well.
+
+**Goals**, clinks earned in this well. Tuned so the cheapest-first clicker clears each well in 2–4 minutes, checking every 0.5s or every 2s:
+
+15,000 · 100,000 · 450,000 · 3,000,000 · 7,500,000 · 30,000,000 · 75,000,000 · 200,000,000
+
+After Crown Well the goal is `200,000,000 × 3^loop`.
+
+**Tap the pit.** Coins within 48px of a tap jump up (`vy ≤ -420`) and reset their lift timer. A 48px ring shows the reach. At most 5 taps a second count. Taps pay nothing; tapping the densest pile at the limit lowers income, so it is for freeing a jam, not a strategy.
+
+**Feedback.** Every hit flashes its pad for 60ms. With 8 coins or fewer every hit floats a `+$N`; above that each pad floats one rolling sum every 0.5s, and at most 12 floaters live at once. Hit blips are capped at 12 a second and 6 voices. The merge chime rises with tier. Buys click. Each button has a fill bar for wallet ÷ price and pulses with a chime when it becomes affordable. The wallet counts up. A countdown arc on the launcher shows the next drip. `prefers-reduced-motion` turns off the hit-stop, shake, squash, pulses and the roll-up.
+
+**Classic-only shapes.** Fifty coins that never leave pile up, so three wells have a Classic variant (`CLASSIC_LEVELS`; Continuous keeps the originals):
+
+- **Split V**: the floor runs 90–270 instead of 152–208. In the narrow V, 40 coins hit 0.24 times a second each; on the wide floor, 1.17.
+- **Fan Mill**: the kiln and chevron below the wheel are shorter bumpers on the same line, ending at (250, 425). As slides they sat inside the pile and buying them lowered income.
+- **Gem Vault**: the last vein slide ends at (227.5, 420) instead of 18px above the floor, which had steered the pile into the right-hand corner.
+
+## Core loop (Continuous)
 
 1. Two copper **nubs** start in the hopper. The hopper fires one coin every 0.42s, up to 7 in the air. A counter beside the hopper shows the queue (`x108` and a short stack).
 2. A coin pays clinks on each fresh pad contact, then flies for at most **2.35s** and is recalled to the hopper. Coins are not spent, and they do not stay in the well.
@@ -46,7 +82,7 @@ Pay is \(3^n\) clinks per hit before pad, chain, and temper. A merge is worth mo
 
 Radius grows slowly: \(12 + \lfloor tier / 3 \rfloor\) world pixels. Mass is \(1 + tier \times 0.4\).
 
-Add Coin always drops a nub. Price follows how many nubs are already owned, in the pit or the queue: `400 + 160 × nubs`. Merging two nubs away drops the price back to $400.
+Continuous: Add Coin always drops a nub. Price follows how many nubs are already owned, in the pit or the queue: `120 + 60 × nubs`. Merging two nubs away drops the price back to $120. (Classic prices are in the Classic section.)
 
 ## Pads
 
@@ -58,7 +94,9 @@ Add Coin always drops a nub. Price follows how many nubs are already owned, in t
 
 Owned pads = `1 + padsBought`. Slot 0 is free. A locked slot that is part of the shell stays as plain metal. A locked bumper that is only a bumper is absent until bought. The next unbought slot is drawn as a ghost.
 
-Add Pad, while this well still has a closed slot: `260 + 120 × padsBought` (260, 380, 500, 620…). There is no banked-pad bonus.
+Continuous Add Pad, while this well still has a closed slot: `60 + 180 × padsBought` (60, 240, 420, 600…). There is no banked-pad bonus. `padsBought` is global in Continuous, so later wells can open with ALL PADS; that is known and left for a follow-up. Classic counts pads per well.
+
+At Tin Cup open (two starter nubs, goal 1,300) the three prices are $60 pad (4.6%), $240 coin (18.5%) and $380 Nub→Disc merge (29.2%).
 
 Some pads sit on slides. A slide pad pays once on a fresh contact and does not kick the coin back up, so it keeps sliding downhill. A bumper pad clamps the exit speed into 340–520 px/s.
 
@@ -66,7 +104,7 @@ Fans and wheels are stamped as 4px squares along their blades. Nothing is drawn 
 
 ## Economy curve
 
-Merge cost depends on the tier you mint: $1,800, $4,200, $9,000, $22,000, $50,000, $120,000, $280,000, $650,000, $1,500,000. Chip and above also spend glints (2, 4, 8, 16 for result tiers 6–9). Lower mints are clinks only.
+Continuous merge cost depends on the tier you mint: $380, $4,200, $9,000, $22,000, $50,000, $120,000, $280,000, $650,000, $1,500,000. Chip and above also spend glints (2, 4, 8, 16 for result tiers 6–9). Lower mints are clinks only.
 
 **Temper** is one curve: 4, 7, 11, 16, 22, 30, 40, 52 glints, then +14 each rank. The cabinet chip is at least 44px, reads `Temper N · +N0%`, and lights up when the next rank is affordable. Each rank is +10% and a flat +rank clinks on every hit.
 
@@ -85,13 +123,13 @@ One floater per bounce. It appears for a glint or a fat hit (at least $81 and 0.
 
 Continuous goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, the same greedy player with a 2 second decision gap, and a player who fills the hopper with nubs before the first merge each clear every well in 75–300 seconds:
 
-900 · 27,000 · 64,000 · 170,000 · 400,000 · 4,500,000 · 9,000,000 · 17,000,000
+1,300 · 55,000 · 260,000 · 1,400,000 · 2,600,000 · 7,000,000 · 10,000,000 · 21,000,000
 
-The two starter nubs earn about $40 in the first 10 seconds, a few percent of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(17_000_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
+The two starter nubs earn about $40 in the first 10 seconds, about 3% of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(21_000_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
 
 ## Wells
 
-World is 360×500, y downward. One-sided walls face a gaze point inside the pit. The rivet pattern changes with each well. Coins that leave the field return to the hopper.
+World is 360×500, y downward. One-sided walls face a gaze point inside the pit. The rivet pattern changes with each well. Coins that leave the field return to the hopper (Continuous) or are lifted to the launcher (Classic). Split V, Fan Mill and Gem Vault have Classic-only variants, described in the Classic section.
 
 1. **Tin Cup** — U pit, hopper top-left. Floor chevrons, a shelf, a kiln, and a vein.
 2. **Split V** — one descending slope each side, with the paying pads on the lower half where coins actually slide, then a small floor.
@@ -108,12 +146,12 @@ World is 360×500, y downward. One-sided walls face a gaze point inside the pit.
 - Substeps of 1/120s. Each coin's move is sliced so one slice is at most half a radius, which stops tunnelling.
 - Pads restitution 0.92. Walls 0.42. Coin-to-coin 0.58. Slide rails keep the tangent.
 - The pit is scaled by whole device pixels and letterboxed. No fractional CSS scale.
-- Floating text, pad flash, squash, a short shake on big hits, the chain badge, the merge slide, and a goal fanfare. `prefers-reduced-motion` turns off shake and squash.
-- Sound is two-note WebAudio blips (hit, buy, launch, merge, fanfare). Mute lives on the cabinet and in the wrench, and it is saved.
+- Continuous: floating text, pad flash, squash, a short shake on big hits, the chain badge, the merge slide, and a goal fanfare. Classic feedback is listed in the Classic section. `prefers-reduced-motion` turns off shake and squash.
+- Sound is two-note WebAudio blips (hit, buy, launch, merge, fanfare; Classic adds a buy click, a lid clunk and an affordable chime). Mute lives on the cabinet and in the wrench, and it is saved.
 
 ## Save
 
-`localStorage` key `clinkwell-save`, version 1. Writes the wallet, well index, goal progress, upgrade counts, temper, mute, and each coin. Earnings arm a 1.2s save timer. Coins that fall out of the field are parked in the hopper queue before the write. A bad payload is ignored. A service worker caches the static game for offline reloads.
+Version 1 payloads in `localStorage`. Each mode has its own key: `clinkwell-save` for Continuous (also the key saves used before modes existed; a payload with no `mode` loads as Continuous), `clinkwell-save-classic` for Classic, and `clinkwell-mode` for the last mode played. Writes the wallet, well index, goal progress, upgrade counts, temper, mute, and each coin. Classic also writes `hopper` (0–9) and each coin's `age` in seconds (clamped to 0–600), and never writes a queue. Older Classic saves load with Hopper 0 and every coin ripe; any queued coins drop live at the launcher; a board over 50 is merged down to 50 at load, never trimmed. Earnings arm a 1.2s save timer. In Continuous, coins that fall out of the field are parked in the hopper queue before the write. A bad payload is ignored. A service worker caches the static game for offline reloads.
 
 ## Controls
 
@@ -121,12 +159,15 @@ Portrait first, including 360–430px widths. The cabinet is a single column: go
 
 | Action | Touch | Keyboard |
 | --- | --- | --- |
-| Add Pad / Add Coin / Merge | Bottom buttons | 1 / 2 / 3 |
+| Add Pad / Add Coin / Merge (Continuous) or Hopper (Classic) | Bottom buttons | 1 / 2 / 3 |
+| Nudge coins (Classic) | Tap the pit | — |
 | Mute | Speaker | M |
-| Wrench | Settings, temper, erase all progress, how to play | Esc closes |
+| Wrench | Settings, temper (Continuous), change mode, erase this mode, how to play | Esc closes |
 | Next well | Banner button | Enter on the button, or N |
 
 Desktop centers the same cabinet on a riveted bay. Coins are not dragged.
+
+`tools/measure.mjs` prints the headless pacing numbers (`classic <policy> <gap> [seconds] [log]`, `first5`, `continuous <policy> <gap>`, `prices`). It is not loaded by the page or the tests.
 
 ## Out of scope
 

@@ -223,6 +223,46 @@ function drawWheel(ctx, wheel, time) {
   ctx.fillRect(x - 4, y - 4, 8, 8);
 }
 
+/** Stamps a ring of `size`-pixel squares. Used for tap rings, telegraph glows and the drip arc. */
+function stampRing(ctx, cx, cy, radius, color, size, from = 0, to = Math.PI * 2) {
+  const steps = Math.max(8, Math.ceil((Math.abs(to - from) * radius) / (size * 1.5)));
+  ctx.fillStyle = color;
+  const half = size / 2;
+  for (let i = 0; i <= steps; i++) {
+    const a = from + ((to - from) * i) / steps;
+    ctx.fillRect(Math.round(cx + Math.cos(a) * radius - half), Math.round(cy + Math.sin(a) * radius - half), size, size);
+  }
+}
+
+/** One-pixel line drawn as squares, so the tether stays crisp at any scale. */
+function stampLine(ctx, x0, y0, x1, y1, color) {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const steps = Math.max(1, Math.round(len / 2));
+  ctx.fillStyle = color;
+  for (let i = 0; i <= steps; i += 1) {
+    if (i % 3 === 2) continue;
+    const t = i / steps;
+    ctx.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), 1, 1);
+  }
+}
+
+const outlines = new Map();
+
+/** Cached 1px outline sprite for a coin radius. */
+function outlineSprite(r, color) {
+  const key = r + color;
+  let sprite = outlines.get(key);
+  if (sprite) return sprite;
+  sprite = document.createElement('canvas');
+  const size = r * 2 + 4;
+  sprite.width = size;
+  sprite.height = size;
+  const ctx = sprite.getContext('2d');
+  stampRing(ctx, size / 2, size / 2, r + 0.5, color, 1);
+  outlines.set(key, sprite);
+  return sprite;
+}
+
 function drawText(ctx, text, x, y, color, scale) {
   const glyphs = [...text].map((ch) => FONT[ch] || FONT[' ']).filter(Boolean);
   const width = glyphs.reduce((sum, glyph) => sum + glyph[0].length * scale + scale, 0);
@@ -258,6 +298,27 @@ export class PitView {
     this.backId = '';
     this.atlas = null;
     this.scale = 1;
+    // Classic extras. The page fills these in from the session each tick.
+    this.classic = false;
+    this.ripeAge = 10;
+    this.telegraph = null;
+    this.lid = false;
+    this.drip = 0;
+    this.rings = [];
+    this.ghosts = [];
+    this.maxFloats = 18;
+  }
+
+  /** A 48px ring where the player tapped the pit. */
+  ring(x, y, radius) {
+    this.rings.push({ x, y, r: radius, life: 0.3 });
+    if (this.rings.length > 8) this.rings.shift();
+  }
+
+  /** A coin fading up out of a jam before it drops again from the launcher. */
+  ghost(x, y, tier) {
+    if (this.ghosts.length > 12) this.ghosts.shift();
+    this.ghosts.push({ x, y, tier, life: 0.2 });
   }
 
   resize() {
@@ -289,7 +350,7 @@ export class PitView {
     for (const item of this.floats) {
       if (item.life > 0.4 && Math.hypot(item.x - x, item.y - y) < 36) return;
     }
-    if (this.floats.length > 18) this.floats.shift();
+    while (this.floats.length >= this.maxFloats) this.floats.shift();
     this.floats.push({ x, y, text, color, life: 0.85 });
   }
 
@@ -353,6 +414,7 @@ export class PitView {
     for (const fan of this.level.fans || []) drawFan(ctx, fan, this.time);
     for (const wheel of this.level.wheels || []) drawWheel(ctx, wheel, this.time);
     drawLauncher(ctx, this.level.launcher, this.time);
+    if (this.classic) this.drawHopperState(ctx);
     if (this.queue > 0) {
       const lx = Math.max(18, Math.min(FIELD_W - 36, Math.round(this.level.launcher.x)));
       const ly = Math.max(18, Math.round(this.level.launcher.y));
@@ -368,6 +430,7 @@ export class PitView {
       ctx.fillRect(Math.round(coin.x - coin.r * 0.55), Math.round(coin.y + coin.r * 0.62), Math.round(coin.r * 1.1), 3);
     }
     for (const coin of this.coins) {
+      if (coin.melding) continue;
       const sprite = this.atlas[coin.tier] || this.atlas[0];
       const d = coin.r * 2;
       ctx.save();
@@ -376,7 +439,12 @@ export class PitView {
       if (squash) ctx.scale(1 + squash * 0.2, 1 - squash * 0.26);
       ctx.drawImage(sprite, Math.round(-d / 2), Math.round(-d / 2), d, d);
       ctx.restore();
+      if (this.classic && (coin.age ?? 0) >= this.ripeAge) {
+        const ring = outlineSprite(coin.r, 'rgba(255, 244, 214, 0.55)');
+        ctx.drawImage(ring, Math.round(coin.x - ring.width / 2), Math.round(coin.y - ring.height / 2));
+      }
     }
+    if (this.classic) this.drawClassicMarks(ctx, dt);
     if (this.meld && this.atlas) {
       const meld = this.meld;
       const u = Math.min(1, meld.t / (meld.dur || MELD_TIME));
@@ -416,9 +484,78 @@ export class PitView {
       }
       drawText(ctx, item.text, item.x, item.y, item.color, 2);
     }
-    if (this.chainText) {
+    if (this.chainText && !this.classic) {
       drawText(ctx, this.chainText, FIELD_W - 46, 18, '#fff1c2', 2);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /** Lid over the launcher when the board is full, and the drip countdown arc while it is open. */
+  drawHopperState(ctx) {
+    const L = this.level.launcher;
+    const x = Math.max(6, Math.min(FIELD_W - 62, Math.round(L.x) - 18));
+    const y = Math.max(6, Math.round(L.y) - 20);
+    if (this.lid) {
+      ctx.fillStyle = '#7a1e18';
+      ctx.fillRect(x - 3, y - 5, 46, 7);
+      ctx.fillStyle = '#e0503c';
+      ctx.fillRect(x - 3, y - 5, 46, 2);
+      ctx.fillStyle = '#ffd7c8';
+      ctx.fillRect(x, y - 3, 2, 2);
+      ctx.fillRect(x + 38, y - 3, 2, 2);
+      return;
+    }
+    const frac = Math.max(0, Math.min(1, this.drip || 0));
+    if (frac > 0) {
+      const start = -Math.PI / 2;
+      stampRing(ctx, x + 20, y + 14, 23, '#3a4458', 2);
+      stampRing(ctx, x + 20, y + 14, 23, '#fff1c2', 2, start, start + frac * Math.PI * 2);
+    }
+  }
+
+  /** Telegraph glow and tether, lift ghosts, and tap rings. */
+  drawClassicMarks(ctx, dt) {
+    const tele = this.telegraph;
+    if (tele) {
+      let a = null;
+      let b = null;
+      for (const coin of this.coins) {
+        if (coin.id === tele.a) a = coin;
+        else if (coin.id === tele.b) b = coin;
+      }
+      if (a && b) {
+        const pulse = Math.floor(this.time * 12) % 2 ? '#fff4c2' : '#f0b429';
+        stampLine(ctx, a.x, a.y, b.x, b.y, '#fff4c2');
+        stampRing(ctx, a.x, a.y, a.r + 3, pulse, 2);
+        stampRing(ctx, b.x, b.y, b.r + 3, pulse, 2);
+      }
+    }
+    for (let i = this.ghosts.length - 1; i >= 0; i--) {
+      const ghost = this.ghosts[i];
+      ghost.life -= dt;
+      if (ghost.life <= 0) {
+        this.ghosts.splice(i, 1);
+        continue;
+      }
+      const sprite = this.atlas[ghost.tier] || this.atlas[0];
+      const rise = (0.2 - ghost.life) * 120;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ghost.life / 0.2);
+      ctx.drawImage(sprite, Math.round(ghost.x - sprite.width / 2), Math.round(ghost.y - rise - sprite.height / 2));
+      ctx.restore();
+    }
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const ring = this.rings[i];
+      ring.life -= dt;
+      if (ring.life <= 0) {
+        this.rings.splice(i, 1);
+        continue;
+      }
+      const grow = this.reduced ? 1 : 0.7 + (0.3 - ring.life);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ring.life / 0.3);
+      stampRing(ctx, ring.x, ring.y, ring.r * grow, '#fff1c2', 2);
+      ctx.restore();
+    }
   }
 }

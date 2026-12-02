@@ -41,9 +41,10 @@ test('tier pay is powers of three and names stay unique', () => {
 });
 
 test('nub price follows how many nubs are already in the well', () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(coinPrice), [400, 560, 720, 880, 1040]);
-  assert.deepEqual([0, 1, 2, 3].map(padPrice), [260, 380, 500, 620]);
-  assert.equal(mergePrice(1), 1800);
+  assert.deepEqual([0, 1, 2, 3, 4].map(coinPrice), [120, 180, 240, 300, 360]);
+  assert.deepEqual([0, 1, 2, 3].map(padPrice), [60, 240, 420, 600]);
+  assert.equal(mergePrice(1), 380);
+  assert.equal(mergePrice(2), 4200);
   assert.ok(mergePrice(4) > mergePrice(3));
   assert.ok(mergePrice(5) < mergePrice(4) * 4);
 });
@@ -102,10 +103,10 @@ test('Add Coin spends the listed price and counts the purchase', () => {
   const result = purchase(state, 'coin');
   assert.equal(result.ok, true);
   assert.equal(result.queued.tier, 0);
-  assert.equal(state.money, 100);
+  assert.equal(state.money, 380);
   assert.equal(state.coinsBought, 1);
   assert.equal(countNubs(state), 1);
-  assert.equal(quote(state, 'coin').money, 560);
+  assert.equal(quote(state, 'coin').money, 180);
 });
 
 test('merging the nubs makes the next nub cheap again', () => {
@@ -117,12 +118,12 @@ test('merging the nubs makes the next nub cheap again', () => {
   const merged = purchase(state, 'merge');
   assert.equal(merged.ok, true);
   assert.equal(countNubs(state), 0);
-  assert.equal(quote(state, 'coin').money, 400);
+  assert.equal(quote(state, 'coin').money, 120);
 });
 
 test('Add Pad and temper spend the right wallet', () => {
   const state = freshState();
-  state.money = 260;
+  state.money = 60;
   state.glints = 4;
   assert.equal(purchase(state, 'pad').ok, true);
   assert.equal(state.padsBought, 1);
@@ -137,7 +138,7 @@ test('Add Pad and temper spend the right wallet', () => {
 
 test('merge takes the lowest pair, the closest two, and mints the next tier', () => {
   const state = freshState();
-  state.money = 1800;
+  state.money = 380;
   state.coins = [
     { id: 1, tier: 1, x: 0, y: 0 },
     { id: 2, tier: 0, x: 0, y: 0 },

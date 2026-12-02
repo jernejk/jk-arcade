@@ -1,11 +1,13 @@
 /** Headless players. Same session loop the page uses. */
 
 import { canAfford, freshState, quote, rosterCount } from './economy.js';
+import { hitValueSum, nubValue, RIPE_AGE } from './classic.js';
+import { tapClassic } from './classic-session.js';
 import { layoutFor, slotCount } from './levels.js';
 import { advanceSession, buy, createSession, enqueue, placeLive, tickSession } from './session.js';
 
 function slotsOf(session) {
-  return slotCount(layoutFor(session.state.level));
+  return slotCount(layoutFor(session.state.level, session.state.mode));
 }
 
 function affordable(session, action, extra) {
@@ -99,23 +101,238 @@ export function nubHoard(session) {
 
 export const POLICIES = { greedy, mergeFirst, padFirst, nubHoard };
 
+// Classic players. Each looks at the three buttons: coin, hopper, pad.
+
+const CLASSIC_ACTIONS = ['coin', 'hopper', 'pad'];
+
+function classicOffers(session) {
+  const out = [];
+  for (const action of CLASSIC_ACTIONS) {
+    const offer = quote(session.state, action, slotsOf(session));
+    if (offer) out.push({ action, price: offer.money, ok: session.state.money >= offer.money });
+  }
+  return out;
+}
+
+function cheapest(offers) {
+  let best = null;
+  for (const offer of offers) if (offer.ok && (!best || offer.price < best.price)) best = offer;
+  return best ? best.action : null;
+}
+
+/** Cheapest affordable button, every time. */
+export function clicker(session) {
+  return cheapest(classicOffers(session));
+}
+
+/** Prefer one button. While saving for it, only buy something that costs at most half as much. */
+function preferring(action) {
+  return (session) => {
+    const offers = classicOffers(session);
+    const want = offers.find((offer) => offer.action === action);
+    if (!want) return cheapest(offers);
+    if (want.ok) return action;
+    return cheapest(offers.filter((offer) => offer.action !== action && offer.price <= want.price * 0.5));
+  };
+}
+
+export const coinFirst = preferring('coin');
+export const hopperFirst = preferring('hopper');
+export const classicPadFirst = preferring('pad');
+
+export const CLASSIC_POLICIES = { clicker, coinFirst, hopperFirst, padFirst: classicPadFirst };
+
+function classicStart(state) {
+  placeLive(state, 0, 120, 90);
+  placeLive(state, 0, 240, 90);
+}
+
 /**
- * @param {{ seconds?: number, stopLevel?: number, policy?: (session: object) => string | null, gap?: number }} [opts]
+ * Classic headless run. Returns the pacing, roster, merge and well numbers the acceptance tests read.
+ * `opts.tap(session, t)` may return `{ x, y }` to tap the pit that frame.
+ * `opts.until(session, t)` stops the run early when it returns true.
+ */
+export function simulateClassic(opts = {}) {
+  const seconds = opts.seconds ?? 60 * 40;
+  const stopLevel = opts.stopLevel ?? 8;
+  const policy = opts.policy || clicker;
+  const gap = opts.gap ?? 0.5;
+  const dt = opts.dt ?? 1 / 60;
+  const state = opts.state || freshState('classic');
+  if (!opts.state) classicStart(state);
+  const session = createSession(state);
+  if (opts.goals) session.goals = opts.goals;
+  const marks = [30, 60, 90, 120, 180, 240, 300];
+  const coinsAt = {};
+  const buys = [];
+  const mergeLog = [];
+  const wellTimes = [];
+  const wellPayGaps = [0];
+  const deletedIds = [];
+  const valueErrors = [];
+  const countErrors = [];
+  const lidLog = [];
+  const ripeErrors = [];
+  const earnedAt = {};
+  let maxCoins = state.coins.length;
+  let peakCoins = 0;
+  let peakAt = 0;
+  let lastPay = 0;
+  let maxPayGap = 0;
+  let since = 0;
+  let earned = 0;
+  let taps = 0;
+  let tapHits = 0;
+  const frames = Math.round(seconds / dt);
+  const stride = Math.max(1, Math.round(gap / dt));
+  let present = new Set(state.coins.map((coin) => coin.id));
+  for (let frame = 0; frame < frames; frame++) {
+    const t = frame * dt;
+    const before = nubValue(state.coins);
+    const before3 = hitValueSum(state.coins);
+    const countBefore = state.coins.length;
+    let inflow = 0;
+    let inflow3 = 0;
+    let inflowCount = 0;
+    if (frame % stride === 0) {
+      const action = policy(session);
+      if (action) {
+        const price = quote(state, action, slotsOf(session));
+        const result = buy(session, action);
+        if (result.ok) {
+          buys.push({ t: Math.round(t * 100) / 100, action, price: price ? price.money : 0, level: state.level });
+          if (result.placed) {
+            inflow += 2 ** result.placed.tier;
+            inflow3 += 3 ** result.placed.tier;
+            inflowCount += 1;
+          }
+        }
+      }
+    }
+    if (opts.tap) {
+      const spot = opts.tap(session, t);
+      if (spot) {
+        const result = tapClassic(session, spot.x, spot.y);
+        taps += 1;
+        if (result.ok) tapHits += 1;
+      }
+    }
+    const events = tickSession(session, dt);
+    const now = t + dt;
+    let merges = 0;
+    let gain3 = 0;
+    const gone = new Set();
+    for (const event of events) {
+      if (event.type === 'pay') {
+        earned += event.money;
+        const payGap = now - lastPay;
+        if (payGap > maxPayGap) maxPayGap = payGap;
+        if (payGap > wellPayGaps[wellPayGaps.length - 1]) wellPayGaps[wellPayGaps.length - 1] = payGap;
+        lastPay = now;
+      } else if (event.type === 'drip') {
+        inflow += 2 ** event.tier;
+        inflow3 += 3 ** event.tier;
+        inflowCount += 1;
+      } else if (event.type === 'melded') {
+        for (const parent of event.from) gone.add(parent.id);
+        // A slide cut short by a well change happened between frames, outside this frame's before/after.
+        if (event.settled !== 'advance') {
+          merges += 1;
+          gain3 += 3 ** event.from[0].tier;
+        }
+        if (event.from[0].tier !== event.from[1].tier || event.tier !== event.from[0].tier + 1) {
+          valueErrors.push({ t: now, kind: 'tier', event });
+        }
+        mergeLog.push({ t: Math.round(now * 1000) / 1000, tier: event.tier, forced: event.forced, lid: !!session.lid });
+      } else if (event.type === 'lid') {
+        lidLog.push({ t: Math.round(now * 100) / 100, shut: event.shut, count: event.count });
+      } else if (event.type === 'telegraph') {
+        // The clock may only pick ripe coins.
+        for (const id of [event.a, event.b]) {
+          const coin = state.coins.find((entry) => entry.id === id);
+          if (!coin || coin.age < RIPE_AGE) ripeErrors.push({ t: now, id, age: coin ? coin.age : null });
+        }
+      }
+    }
+    const after = nubValue(state.coins);
+    const after3 = hitValueSum(state.coins);
+    if (after - inflow !== before) valueErrors.push({ t: now, kind: 'nub', before, after, inflow });
+    if (after3 - inflow3 - gain3 !== before3) valueErrors.push({ t: now, kind: 'pay', before3, after3, inflow3, gain3 });
+    if (state.coins.length - countBefore !== inflowCount - merges) {
+      countErrors.push({ t: now, countBefore, count: state.coins.length, inflowCount, merges });
+    }
+    const next = new Set();
+    for (const coin of state.coins) next.add(coin.id);
+    for (const id of present) if (!next.has(id) && !gone.has(id)) deletedIds.push(id);
+    present = next;
+    const n = state.coins.length;
+    if (n > maxCoins) maxCoins = n;
+    if (n > peakCoins) {
+      peakCoins = n;
+      peakAt = Math.round(now * 10) / 10;
+    }
+    for (const mark of marks) {
+      if (coinsAt[mark] == null && now >= mark - 1e-9) {
+        coinsAt[mark] = n;
+        earnedAt[mark] = earned;
+      }
+    }
+    since += dt;
+    if (session.celebrated && wellTimes.length === state.level && state.level < stopLevel) {
+      wellTimes.push(Math.round(since * 10) / 10);
+      since = 0;
+      advanceSession(session);
+      wellPayGaps.push(0);
+      if (opts.goals) session.goals = opts.goals;
+      if (wellTimes.length >= stopLevel && opts.stopAtClear !== false) break;
+    }
+    if (opts.until && opts.until(session, now)) break;
+  }
+  const upgradeTimes = buys.map((entry) => entry.t);
+  const mergeTimes = mergeLog.map((entry) => entry.t);
+  return {
+    mode: 'classic',
+    session,
+    state,
+    buys,
+    upgradeTimes,
+    firstUpgrade: upgradeTimes[0] ?? null,
+    upgradesBy120: upgradeTimes.filter((time) => time <= 120).length,
+    coinsAt,
+    maxCoins,
+    peakCoins,
+    peakAt,
+    mergeLog,
+    mergeTimes,
+    wellTimes,
+    times: wellTimes,
+    maxPayGap,
+    wellPayGaps,
+    deletedIds,
+    valueErrors,
+    countErrors,
+    lidLog,
+    ripeErrors,
+    earnedAt,
+    earned,
+    taps,
+    tapHits,
+    level: state.level,
+  };
+}
+
+/**
+ * @param {{ seconds?: number, stopLevel?: number, policy?: (session: object) => string | null, gap?: number, mode?: string }} [opts]
  */
 export function simulateRun(opts = {}) {
+  if (opts.mode === 'classic') return simulateClassic(opts);
   const seconds = opts.seconds ?? 60 * 40;
   const stopLevel = opts.stopLevel ?? 8;
   const policy = opts.policy || greedy;
   const gap = opts.gap ?? 0.5;
-  const mode = opts.mode === 'classic' ? 'classic' : 'continuous';
-  const state = freshState(mode);
-  if (mode === 'classic') {
-    placeLive(state, 0, 120, 90);
-    placeLive(state, 0, 240, 90);
-  } else {
-    enqueue(state, 0);
-    enqueue(state, 0);
-  }
+  const state = freshState('continuous');
+  enqueue(state, 0);
+  enqueue(state, 0);
   const session = createSession(state);
   if (opts.goals) session.goals = opts.goals;
   const times = [];

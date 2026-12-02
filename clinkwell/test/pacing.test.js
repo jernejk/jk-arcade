@@ -4,7 +4,9 @@ import { freshState, goalFor, GOALS } from '../src/economy.js';
 import { createSession, enqueue, tickSession } from '../src/session.js';
 import { greedy, mergeFirst, nubHoard, padFirst, simulateRun } from '../src/simulate.js';
 
-test('goals rise, the opening bar moves, and several play styles clear every well', { timeout: 180000 }, () => {
+test('goals rise, the opening bar moves, and several play styles clear every well', { timeout: 300000 }, () => {
+  // SPEC §2.2 and §3.2: Tin Cup is 1,300; the rest were tuned until all five players clear every well in 75–300s.
+  assert.deepEqual(GOALS, [1300, 55000, 260000, 1400000, 2600000, 7000000, 10000000, 21000000]);
   for (let i = 1; i < GOALS.length; i++) {
     assert.ok(GOALS[i] > GOALS[i - 1], 'goal ' + i + ' is ' + GOALS[i]);
   }

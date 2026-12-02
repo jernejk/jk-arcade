@@ -1,4 +1,6 @@
-/** Clinkwell's wallet, tiers, and upgrade rules. No DOM, no physics. */
+/** Clinkwell's wallet, tiers, and upgrade rules. No DOM, no physics. Classic rules live in classic.js. */
+
+import { classicGoal, classicPurchase, classicQuote } from './classic.js';
 
 export const TIERS = [
   { id: 'nub', name: 'Nub', metal: 'Copper', pay: 1 },
@@ -16,31 +18,26 @@ export const TIERS = [
 export const MAX_TIER = TIERS.length - 1;
 export const TIER_PAY = TIERS.map((t) => t.pay);
 export const COIN_CAP = 160;
-/** Live coins in Classic. At the cap, merges speed up instead of refusing a buy. */
-export const CLASSIC_CAP = 50;
+export { CLASSIC_CAP } from './classic.js';
 
 // Continuous mode. Round, strictly rising. Every paced policy clears a well in 75–300 seconds.
-export const GOALS = [900, 27000, 64000, 170000, 400000, 4500000, 9000000, 17000000];
-
-// Classic mode. Coins stay on the board, so income is steadier and goals are smaller.
-// Tuned after the clicker prices; the pacing test records the range that actually holds.
-export const CLASSIC_GOALS = [900, 4200, 5200, 9000, 15000, 24000, 38000, 58000];
+export const GOALS = [1300, 55000, 260000, 1400000, 2600000, 7000000, 10000000, 21000000];
 
 /**
- * Price of the next nub from how many nubs are already in the well.
+ * Continuous: price of the next nub from how many nubs are already in the well.
  * Merging two nubs away drops this price again.
  */
 export function coinPrice(nubs) {
   const n = Math.max(0, nubs | 0);
-  return 400 + 160 * n;
+  return 120 + 60 * n;
 }
 
 export function padPrice(n) {
-  return 260 + 120 * Math.max(0, n | 0);
+  return 60 + 180 * Math.max(0, n | 0);
 }
 
 /** Fixed mint cost for the tier you are about to create. Index is the result tier. */
-const MERGE_COST = [0, 1800, 4200, 9000, 22000, 50000, 120000, 280000, 650000, 1500000];
+const MERGE_COST = [0, 380, 4200, 9000, 22000, 50000, 120000, 280000, 650000, 1500000];
 export function mergePrice(resultTier) {
   return MERGE_COST[resultTier] ?? MERGE_COST[MERGE_COST.length - 1];
 }
@@ -58,37 +55,15 @@ export function temperCost(rank) {
   return 52 + (rank - table.length + 1) * 14;
 }
 
-/** Gentle early curve for Classic. `n` is how many of that upgrade you already own. */
-export function classicPadPrice(n) {
-  const table = [46, 240, 620, 1400, 3200, 7000];
-  const i = Math.max(0, n | 0);
-  if (i < table.length) return table[i];
-  return Math.round(table[table.length - 1] * 1.8 ** (i - table.length + 1));
-}
-
-export function classicCoinPrice(bought) {
-  const table = [220, 560, 1300, 2800, 6000];
-  const i = Math.max(0, bought | 0);
-  if (i < table.length) return table[i];
-  return Math.round(table[table.length - 1] * 1.8 ** (i - table.length + 1));
-}
-
-export function classicMergePrice(resultTier) {
-  const table = [0, 320, 780, 1800, 4000];
-  const tier = Math.max(1, resultTier | 0);
-  if (tier < table.length) return table[tier];
-  return Math.round(table[table.length - 1] * 1.9 ** (tier - table.length + 1));
-}
-
 export function isClassic(state) {
   return !!state && state.mode === 'classic';
 }
 
 export function goalFor(level, mode) {
-  const table = mode === 'classic' ? CLASSIC_GOALS : GOALS;
-  if (level < table.length) return table[level];
-  const loop = level - table.length + 1;
-  return Math.round(table[table.length - 1] * 2.2 ** loop);
+  if (mode === 'classic') return classicGoal(level);
+  if (level < GOALS.length) return GOALS[level];
+  const loop = level - GOALS.length + 1;
+  return Math.round(GOALS[GOALS.length - 1] * 2.2 ** loop);
 }
 
 export function padMul(kind) {
@@ -153,6 +128,7 @@ export function freshState(mode) {
     coinsBought: 0,
     mergesDone: 0,
     temper: 0,
+    hopper: 0,
     muted: false,
     nextId: 1,
     coins: [],
@@ -217,26 +193,17 @@ function roster(state) {
 }
 
 export function quote(state, action, slots) {
-  const classic = isClassic(state);
-  if (action === 'coin') {
-    return {
-      money: classic ? classicCoinPrice(state.coinsBought) : coinPrice(countNubs(state)),
-      glints: 0,
-    };
-  }
+  if (isClassic(state)) return classicQuote(state, action, slots);
+  if (action === 'coin') return { money: coinPrice(countNubs(state)), glints: 0 };
   if (action === 'pad') {
     if (slots != null && ownedPads(state) >= slots) return null;
-    return { money: classic ? classicPadPrice(state.padsBought) : padPrice(state.padsBought), glints: 0 };
+    return { money: padPrice(state.padsBought), glints: 0 };
   }
   if (action === 'temper') return { money: 0, glints: temperCost(state.temper) };
   if (action === 'merge') {
     const pair = findMergePair(roster(state));
     if (!pair) return null;
-    return {
-      money: classic ? classicMergePrice(pair.result) : mergePrice(pair.result),
-      glints: classic ? 0 : glintCost(pair.result),
-      pair,
-    };
+    return { money: mergePrice(pair.result), glints: glintCost(pair.result), pair };
   }
   throw new Error('bad action ' + action);
 }
@@ -250,9 +217,9 @@ export function canAfford(state, cost) {
  * The caller creates the new physics coin.
  */
 export function purchase(state, action, slots) {
+  if (isClassic(state)) return classicPurchase(state, action, slots);
   if (!state.queue) state.queue = [];
-  const coinCap = isClassic(state) ? CLASSIC_CAP : COIN_CAP;
-  if (action === 'coin' && rosterCount(state) >= coinCap) {
+  if (action === 'coin' && rosterCount(state) >= COIN_CAP) {
     return { ok: false, reason: 'full' };
   }
   if (action === 'pad' && slots != null && ownedPads(state) >= slots) {
@@ -295,43 +262,6 @@ export function purchase(state, action, slots) {
   return { ok: true, spawn };
 }
 
-/**
- * Free merge for Classic. Lowest tier first, unless `ids` names a touching pair.
- * Removes the pair and returns a spawn point. No wallet cost.
- */
-export function consolidate(state, ids) {
-  if (!state.queue) state.queue = [];
-  const body = roster(state);
-  let a;
-  let b;
-  if (ids) {
-    a = body.find((coin) => coin.id === ids[0]);
-    b = body.find((coin) => coin.id === ids[1]);
-    if (!a || !b || a.id === b.id || a.tier !== b.tier || a.tier >= MAX_TIER) {
-      return { ok: false, reason: 'pair' };
-    }
-  } else {
-    const pair = findMergePair(body);
-    if (!pair) return { ok: false, reason: 'pair' };
-    a = body[pair.i];
-    b = body[pair.j];
-  }
-  const spawn = {
-    tier: a.tier + 1,
-    x: (a.x + b.x) / 2,
-    y: (a.y + b.y) / 2,
-    from: [
-      { id: a.id, tier: a.tier, x: a.x, y: a.y },
-      { id: b.id, tier: b.tier, x: b.x, y: b.y },
-    ],
-  };
-  const drop = new Set([a.id, b.id]);
-  state.coins = state.coins.filter((coin) => !drop.has(coin.id));
-  state.queue = state.queue.filter((coin) => !drop.has(coin.id));
-  state.mergesDone += 1;
-  return { ok: true, spawn };
-}
-
 /** Wallet takes the full hit. The goal bar clamps at the current goal. */
 export function addEarnings(state, money, glints, goal) {
   state.money += money;
@@ -361,7 +291,12 @@ export function formatClinks(n) {
     const text = k >= 100 ? k.toFixed(0) : k.toFixed(1);
     return sign + '$' + trimNum(text) + 'k';
   }
-  const m = v / 1_000_000;
-  const text = m >= 100 ? m.toFixed(0) : m.toFixed(m >= 10 ? 1 : 2);
-  return sign + '$' + trimNum(text) + 'm';
+  if (v < 1_000_000_000) {
+    const m = v / 1_000_000;
+    const text = m >= 100 ? m.toFixed(0) : m.toFixed(m >= 10 ? 1 : 2);
+    return sign + '$' + trimNum(text) + 'm';
+  }
+  const b = v / 1_000_000_000;
+  const text = b >= 100 ? b.toFixed(0) : b.toFixed(b >= 10 ? 1 : 2);
+  return sign + '$' + trimNum(text) + 'b';
 }

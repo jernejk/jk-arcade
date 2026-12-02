@@ -1,7 +1,11 @@
 /** localStorage payload for Clinkwell. Pure parse and dump; the page does the I/O. */
 
 import { MAX_TIER, COIN_CAP } from './economy.js';
+import { HOPPER_MAX } from './classic.js';
 import { FIELD_H, FIELD_W } from './levels.js';
+
+/** Saved coin ages are clamped to ten minutes. Anything that old is long since ripe. */
+const MAX_AGE = 600;
 
 export const SAVE_KEY = 'clinkwell-save';
 export const SAVE_KEY_CLASSIC = 'clinkwell-save-classic';
@@ -22,7 +26,8 @@ function round2(n) {
 }
 
 export function dumpSave(state) {
-  return JSON.stringify({
+  const classic = state.mode === 'classic';
+  const payload = {
     v: 1,
     money: Math.max(0, Math.floor(state.money)),
     glints: Math.max(0, Math.floor(state.glints)),
@@ -35,19 +40,28 @@ export function dumpSave(state) {
     mode: state.mode === 'classic' ? 'classic' : 'continuous',
     muted: !!state.muted,
     nextId: state.nextId | 0,
-    coins: state.coins.slice(0, COIN_CAP).map((c) => ({
-      id: c.id,
-      tier: c.tier | 0,
-      x: round2(c.x),
-      y: round2(c.y),
-      vx: round2(c.vx || 0),
-      vy: round2(c.vy || 0),
-    })),
-    queue: (state.queue || []).slice(0, COIN_CAP).map((c) => ({
-      id: c.id,
-      tier: c.tier | 0,
-    })),
-  });
+    coins: state.coins.slice(0, COIN_CAP).map((c) => {
+      const coin = {
+        id: c.id,
+        tier: c.tier | 0,
+        x: round2(c.x),
+        y: round2(c.y),
+        vx: round2(c.vx || 0),
+        vy: round2(c.vy || 0),
+      };
+      if (classic) coin.age = Math.max(0, Math.min(MAX_AGE, Math.round((c.age ?? MAX_AGE) * 10) / 10));
+      return coin;
+    }),
+    // Classic never writes a queue: every Classic coin is on the board.
+    queue: classic
+      ? []
+      : (state.queue || []).slice(0, COIN_CAP).map((c) => ({
+          id: c.id,
+          tier: c.tier | 0,
+        })),
+  };
+  if (classic) payload.hopper = Math.max(0, Math.min(HOPPER_MAX, state.hopper | 0));
+  return JSON.stringify(payload);
 }
 
 export function parseSave(text) {
@@ -99,7 +113,11 @@ export function parseSave(text) {
     } else {
       const vx = num(raw.vx, -2000, 2000) ?? 0;
       const vy = num(raw.vy, -2000, 2000) ?? 0;
-      coins.push({ id, tier, x, y, vx, vy });
+      const coin = { id, tier, x, y, vx, vy };
+      // Classic ripening. A coin saved before ages existed has no age and loads ripe.
+      const age = typeof raw.age === 'number' && Number.isFinite(raw.age) ? Math.max(0, Math.min(MAX_AGE, raw.age)) : null;
+      if (age != null) coin.age = age;
+      coins.push(coin);
     }
     keepId(id);
   }
@@ -124,6 +142,7 @@ export function parseSave(text) {
     mergesDone,
     temper,
     mode: data.mode === 'classic' ? 'classic' : 'continuous',
+    hopper: Math.floor(num(data.hopper, 0, HOPPER_MAX) ?? 0),
     muted: data.muted === true,
     nextId: Math.max(nextId, maxId + 1),
     coins,
