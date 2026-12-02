@@ -379,7 +379,7 @@ export class PitView {
     }
     if (this.meld && this.atlas) {
       const meld = this.meld;
-      const u = Math.min(1, meld.t / MELD_TIME);
+      const u = Math.min(1, meld.t / (meld.dur || MELD_TIME));
       const hold = u < 0.28 ? 0 : (u - 0.28) / 0.72;
       const ease = hold * hold * (3 - 2 * hold);
       const sprite = this.atlas[Math.max(0, meld.tier - 1)] || this.atlas[0];

@@ -1,8 +1,8 @@
 /** Pit session without DOM: hopper beat, earnings, meld, and the save timer. */
 
-import { addEarnings, goalFor, hitValue, ownedPads, purchase, rosterCount } from './economy.js';
+import { addEarnings, CLASSIC_CAP, consolidate, goalFor, hitValue, isClassic, ownedPads, purchase, rosterCount } from './economy.js';
 import { compileLevel, FIELD_H, FIELD_W, layoutFor, slotCount } from './levels.js';
-import { makeCoin, stepWorld } from './physics.js';
+import { makeCoin, radiusFor, stepWorld } from './physics.js';
 
 export const LIVE_CAP = 7;
 export const LAUNCH_EVERY = 0.42;
@@ -24,7 +24,26 @@ export function createSession(state) {
     chain: 1,
     lastHit: -10,
     segs: compileLevel(layoutFor(state.level), ownedPads(state)),
+    mergeAcc: 0,
   };
+}
+
+function liveCap(state) {
+  return isClassic(state) ? CLASSIC_CAP : LIVE_CAP;
+}
+
+export function placeLive(state, tier, x, y) {
+  const coin = makeCoin({
+    id: state.nextId++,
+    tier,
+    x,
+    y,
+    vx: 0,
+    vy: 36,
+  });
+  coin.air = 0;
+  state.coins.push(coin);
+  return coin;
 }
 
 export function retileSession(session) {
@@ -46,7 +65,7 @@ function park(session, coin) {
 
 export function launchOne(session) {
   const state = session.state;
-  if (!state.queue.length || state.coins.length >= LIVE_CAP) return null;
+  if (!state.queue.length || state.coins.length >= liveCap(state)) return null;
   const next = state.queue.shift();
   const L = layout(session).launcher;
   const coin = makeCoin({
@@ -69,26 +88,60 @@ function trickle(tier, already, serial) {
   return 0;
 }
 
+function beginMeld(session, spawn) {
+  const [left, right] = spawn.from;
+  const classic = isClassic(session.state);
+  session.meld = {
+    t: 0,
+    dur: classic ? 0.35 : MELD_TIME,
+    x0: left.x,
+    y0: left.y,
+    x1: right.x,
+    y1: right.y,
+    tier: spawn.tier,
+    mx: spawn.x,
+    my: spawn.y,
+  };
+}
+
+function touchingPair(coins) {
+  let best = null;
+  for (let i = 0; i < coins.length; i++) {
+    const a = coins[i];
+    if (a.tier >= 9) continue;
+    const ar = a.r || radiusFor(a.tier);
+    for (let j = i + 1; j < coins.length; j++) {
+      const b = coins[j];
+      if (b.tier !== a.tier) continue;
+      const br = b.r || radiusFor(b.tier);
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (dist > ar + br + 1.5) continue;
+      if (!best || a.tier < best.tier) best = { a, b, tier: a.tier };
+    }
+  }
+  return best;
+}
+
+function startConsolidate(session, ids) {
+  if (session.meld) return false;
+  const result = consolidate(session.state, ids);
+  if (!result.ok) return false;
+  beginMeld(session, result.spawn);
+  return true;
+}
+
 export function buy(session, action) {
   const state = session.state;
+  if (isClassic(state) && action === 'coin' && rosterCount(state) >= CLASSIC_CAP) {
+    if (session.meld) session.meld.t = session.meld.dur || MELD_TIME;
+    startConsolidate(session);
+  }
   const slots = slotCount(layout(session));
   const result = purchase(state, action, slots);
   if (!result.ok) return result;
   session.dirty = true;
   if (action === 'pad') retileSession(session);
-  if (result.spawn) {
-    const [left, right] = result.spawn.from;
-    session.meld = {
-      t: 0,
-      x0: left.x,
-      y0: left.y,
-      x1: right.x,
-      y1: right.y,
-      tier: result.spawn.tier,
-      mx: result.spawn.x,
-      my: result.spawn.y,
-    };
-  }
+  if (result.spawn) beginMeld(session, result.spawn);
   return result;
 }
 
@@ -96,9 +149,9 @@ function finishMeld(session, events) {
   const meld = session.meld;
   session.meld = null;
   const state = session.state;
-  if (rosterCount(state) >= 160) return;
+  if (rosterCount(state) >= (isClassic(state) ? CLASSIC_CAP : 160)) return;
   const id = state.nextId++;
-  if (state.coins.length >= LIVE_CAP) {
+  if (state.coins.length >= liveCap(state)) {
     enqueue(state, meld.tier, id);
   } else {
     const coin = makeCoin({
@@ -125,7 +178,8 @@ export function tickSession(session, dt) {
   session.clock += dt;
   if (session.meld) {
     session.meld.t += dt;
-    if (session.meld.t >= MELD_TIME) finishMeld(session, events);
+    const limit = session.meld.dur || MELD_TIME;
+    if (session.meld.t >= limit) finishMeld(session, events);
   }
   session.launchAcc += dt;
   while (
@@ -138,7 +192,7 @@ export function tickSession(session, dt) {
     if (coin) events.push({ type: 'launch', id: coin.id, tier: coin.tier, x: coin.x, y: coin.y });
   }
   const current = layout(session);
-  const goal = session.goals ? session.goals[Math.min(state.level, session.goals.length - 1)] : goalFor(state.level);
+  const goal = session.goals ? session.goals[Math.min(state.level, session.goals.length - 1)] : goalFor(state.level, state.mode);
   const phys = stepWorld(
     {
       coins: state.coins,
@@ -190,20 +244,52 @@ export function tickSession(session, dt) {
     session.chain = nextChain;
     session.lastHit = session.clock;
   } else if (session.clock - session.lastHit > 0.55) session.chain = 1;
+  const classic = isClassic(state);
   state.coins = state.coins.filter((coin) => {
     if (coin.gone) {
+      if (classic) {
+        const L = layout(session).launcher;
+        coin.gone = false;
+        coin.x = L.x;
+        coin.y = L.y + 10;
+        coin.vx = 0;
+        coin.vy = 40;
+        coin.air = 0;
+        return true;
+      }
       park(session, coin);
       events.push({ type: 'recycle', id: coin.id });
       return false;
     }
     coin.air = (coin.air || 0) + dt;
-    if (coin.air > FLIGHT) {
+    if (!classic && coin.air > FLIGHT) {
       park(session, coin);
       events.push({ type: 'recycle', id: coin.id });
       return false;
     }
     return true;
   });
+  if (classic && !session.meld) {
+    const touch = touchingPair(state.coins);
+    if (touch) startConsolidate(session, [touch.a.id, touch.b.id]);
+  }
+  if (classic) {
+    // A coin that comes to rest on a slide stops paying. Keep it moving so a well cannot freeze.
+    for (const coin of state.coins) {
+      if (Math.hypot(coin.vx || 0, coin.vy || 0) < 36) {
+        coin.vy = Math.max(coin.vy || 0, 70);
+      }
+    }
+  }
+  if (classic && !session.meld) {
+    session.mergeAcc = (session.mergeAcc || 0) + dt;
+    const hurry = rosterCount(state) >= CLASSIC_CAP - 2;
+    const every = hurry ? 0.3 : 1.7;
+    if (session.mergeAcc >= every) {
+      session.mergeAcc = 0;
+      startConsolidate(session);
+    }
+  }
   if (session.dirty) {
     session.saveTimer += dt;
     if (session.saveTimer >= SAVE_AFTER) {
@@ -219,9 +305,21 @@ export function advanceSession(session) {
   session.state.level += 1;
   session.state.levelEarned = 0;
   session.celebrated = false;
-  const waiting = session.state.coins.map((coin) => ({ id: coin.id, tier: coin.tier }));
-  session.state.coins = [];
-  session.state.queue = waiting.concat(session.state.queue || []);
+  if (!isClassic(session.state)) {
+    const waiting = session.state.coins.map((coin) => ({ id: coin.id, tier: coin.tier }));
+    session.state.coins = [];
+    session.state.queue = waiting.concat(session.state.queue || []);
+  } else {
+    const L = layout(session).launcher;
+    session.state.coins.forEach((coin, index) => {
+      coin.x = L.x + ((index % 5) - 2) * 14;
+      coin.y = L.y + 6;
+      coin.vx = L.vx;
+      coin.vy = Math.max(24, L.vy || 0);
+      coin.gone = false;
+      coin.air = 0;
+    });
+  }
   session.launchAcc = LAUNCH_EVERY;
   retileSession(session);
 }

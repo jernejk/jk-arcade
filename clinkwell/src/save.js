@@ -4,6 +4,12 @@ import { MAX_TIER, COIN_CAP } from './economy.js';
 import { FIELD_H, FIELD_W } from './levels.js';
 
 export const SAVE_KEY = 'clinkwell-save';
+export const SAVE_KEY_CLASSIC = 'clinkwell-save-classic';
+export const MODE_KEY = 'clinkwell-mode';
+
+export function saveKey(mode) {
+  return mode === 'classic' ? SAVE_KEY_CLASSIC : SAVE_KEY;
+}
 
 function num(value, min, max) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
@@ -26,6 +32,7 @@ export function dumpSave(state) {
     coinsBought: state.coinsBought | 0,
     mergesDone: state.mergesDone | 0,
     temper: state.temper | 0,
+    mode: state.mode === 'classic' ? 'classic' : 'continuous',
     muted: !!state.muted,
     nextId: state.nextId | 0,
     coins: state.coins.slice(0, COIN_CAP).map((c) => ({
@@ -116,6 +123,7 @@ export function parseSave(text) {
     coinsBought,
     mergesDone,
     temper,
+    mode: data.mode === 'classic' ? 'classic' : 'continuous',
     muted: data.muted === true,
     nextId: Math.max(nextId, maxId + 1),
     coins,

@@ -14,11 +14,19 @@
   </head>
   <body>
     <main id="cabinet" aria-label="Clinkwell">
+      <div id="mode-gate" class="gate">
+        <p class="kicker">Clinkwell</p>
+        <h1>How should the coins live?</h1>
+        <button id="pick-classic" class="solid" type="button">Classic</button>
+        <p>Coins stay in the pit and merge themselves. Upgrades come often.</p>
+        <button id="pick-continuous" class="ghost" type="button">Continuous</button>
+        <p>The hopper keeps firing. Your wallet carries into every well.</p>
+      </div>
       <header>
         <a class="back" href="../" aria-label="Back to JK's Arcade">‹</a>
         <div class="goal">
           <div class="goal-top">
-            <span>Goal</span>
+            <span id="goal-label">This well</span>
             <span id="goal-count">0/500</span>
           </div>
           <div
@@ -34,6 +42,7 @@
           </div>
         </div>
         <div class="purse">
+          <span id="wallet-note" hidden>carries over</span>
           <strong id="money">$0</strong>
           <span id="rate">$0/s</span>
           <span id="glints">◆ <b id="glint-count">0</b></span>
@@ -52,6 +61,7 @@
         <strong id="title">Clinkwell</strong>
         <button id="temper-chip" type="button">Temper · +0%</button>
         <span id="level-name">Tin Cup</span>
+        <span id="roster-count" hidden>0/50</span>
       </div>
       <div id="stage">
         <canvas id="pit" width="360" height="500" aria-label="Clinkwell coin pit"></canvas>
@@ -84,15 +94,16 @@
         <form method="dialog">
           <p class="kicker">The well</p>
           <h2 id="settings-title">Clinkwell</h2>
-          <p>
+          <p id="how-to">
             Two nubs start in the hopper. It keeps firing the coins you own, and each coin flies back into the hopper after a couple of seconds. They pay clinks every time they strike a pad.
             Add Coin queues another copper nub. Add Pad opens the next bumper, then reads ALL PADS. Merge mints two of a kind
             into the next tier, from nub up to opal. Hits shed a few glints. Temper, on the cabinet, spends them for +10% a rank.
           </p>
           <p>Keys: <kbd>1</kbd> pad, <kbd>2</kbd> coin, <kbd>3</kbd> merge, <kbd>M</kbd> mute, <kbd>N</kbd> next well.</p>
           <button id="temper" type="button">Temper · 4 glints</button>
+          <button id="switch-mode" class="ghost" type="button">Change mode</button>
           <div class="row">
-            <button id="reset" class="ghost" type="button">Erase all progress</button>
+            <button id="reset" class="ghost" type="button">Erase this mode</button>
             <button id="close-settings" class="solid" value="close">Done</button>
           </div>
         </form>

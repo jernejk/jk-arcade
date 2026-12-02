@@ -1,13 +1,15 @@
 import { Sfx } from './audio.js';
 import {
   chainLabel,
+  CLASSIC_CAP,
   COIN_CAP,
   formatClinks,
   freshState,
   goalFor,
+  isClassic,
   ownedPads,
-  padPrice,
   quote,
+  rosterCount,
   shouldFloat,
   temperCost,
   TIERS,
@@ -15,8 +17,8 @@ import {
 import { layoutFor, slotCount } from './levels.js';
 import { makeCoin } from './physics.js';
 import { PitView } from './render.js';
-import { dumpSave, parseSave, SAVE_KEY } from './save.js';
-import { advanceSession, buy, createSession, enqueue, LIVE_CAP, retileSession, tickSession } from './session.js';
+import { dumpSave, MODE_KEY, parseSave, saveKey } from './save.js';
+import { advanceSession, buy, createSession, enqueue, LIVE_CAP, placeLive, retileSession, tickSession } from './session.js';
 
 const canvas = document.querySelector('#pit');
 const view = new PitView(canvas);
@@ -49,28 +51,60 @@ const muteBtn = document.querySelector('#mute');
 const temperBtn = document.querySelector('#temper');
 const resetBtn = document.querySelector('#reset');
 const dialog = document.querySelector('#settings');
+const gate = document.querySelector('#mode-gate');
+const walletNote = document.querySelector('#wallet-note');
+const rosterEl = document.querySelector('#roster-count');
+const goalLabel = document.querySelector('#goal-label');
+const howTo = document.querySelector('#how-to');
 
-function load() {
+function load(mode) {
   try {
-    return parseSave(localStorage.getItem(SAVE_KEY) || '');
+    return parseSave(localStorage.getItem(saveKey(mode)) || '');
   } catch {
     return null;
   }
 }
 
-let state = load() ?? freshState();
-if (!state.queue) state.queue = [];
-state.coins = state.coins.map((coin) => makeCoin(coin));
-while (state.coins.length > LIVE_CAP) {
-  const extra = state.coins.pop();
-  state.queue.push({ id: extra.id, tier: extra.tier });
+let state = freshState('classic');
+let session = null;
+
+function boot(mode) {
+  if (session && state) save();
+  const picked = mode === 'continuous' ? 'continuous' : 'classic';
+  state = load(picked) ?? freshState(picked);
+  if (state.mode !== picked) state.mode = picked;
+  if (!state.queue) state.queue = [];
+  state.coins = state.coins.map((coin) => makeCoin(coin));
+  if (!isClassic(state)) {
+    while (state.coins.length > LIVE_CAP) {
+      const extra = state.coins.pop();
+      state.queue.push({ id: extra.id, tier: extra.tier });
+    }
+  }
+  if (rosterCount(state) === 0) {
+    if (isClassic(state)) {
+      placeLive(state, 0, 120, 90);
+      placeLive(state, 0, 240, 90);
+    } else {
+      enqueue(state, 0);
+      enqueue(state, 0);
+    }
+  }
+  session = createSession(state);
+  sfx.muted = state.muted;
+  view.setLevel(level(), ownedPads(state));
+  view.coins = state.coins;
+  view.resize();
+  canvas.setAttribute('aria-label', 'Clinkwell pit, ' + level().name);
+  gate.hidden = true;
+  try {
+    localStorage.setItem(MODE_KEY, picked);
+  } catch {
+    /* ignore */
+  }
+  syncHud(true);
+  live.textContent = (isClassic(state) ? 'Classic. ' : 'Continuous. ') + level().name + '. Reach the goal.';
 }
-if (state.coins.length + state.queue.length === 0) {
-  enqueue(state, 0);
-  enqueue(state, 0);
-}
-const session = createSession(state);
-sfx.muted = state.muted;
 
 let hudSig = '';
 let shownMoney = -1;
@@ -86,7 +120,7 @@ function level() {
 
 function save() {
   try {
-    localStorage.setItem(SAVE_KEY, dumpSave(state));
+    localStorage.setItem(saveKey(state.mode), dumpSave(state));
   } catch {
     /* private mode still plays */
   }
@@ -94,21 +128,21 @@ function save() {
 
 function padLabel() {
   const slots = slotCount(level());
-  const open = ownedPads(state) < slots;
-  if (!open) {
+  const offer = quote(state, 'pad', slots);
+  if (!offer) {
     return { title: 'ADD PAD', sub: 'ALL PADS', afford: false, label: 'Every pad in this well is open' };
   }
-  const price = padPrice(state.padsBought);
   return {
     title: 'ADD PAD',
-    sub: formatClinks(price),
-    afford: state.money >= price,
-    label: 'Add pad for ' + formatClinks(price),
+    sub: formatClinks(offer.money),
+    afford: state.money >= offer.money,
+    label: 'Add pad for ' + formatClinks(offer.money),
   };
 }
 
 function coinLabel() {
-  if (state.coins.length + state.queue.length >= COIN_CAP) {
+  const cap = isClassic(state) ? CLASSIC_CAP : COIN_CAP;
+  if (rosterCount(state) >= cap && !quote(state, 'merge')) {
     return { title: 'ADD COIN', sub: 'PIT FULL', afford: false, label: 'Pit is full' };
   }
   const offer = quote(state, 'coin');
@@ -143,7 +177,7 @@ function paintButton(button, spec) {
 }
 
 function syncHud(force) {
-  const goal = goalFor(state.level);
+  const goal = goalFor(state.level, state.mode);
   const sig = [
     state.money,
     state.glints,
@@ -182,6 +216,16 @@ function syncHud(force) {
   goalBar.setAttribute('aria-valuenow', String(state.levelEarned));
   goalBar.setAttribute('aria-valuetext', goalText + ' clinks');
   const full = state.levelEarned >= goal;
+  const continuous = !isClassic(state);
+  goalLabel.textContent = 'This well';
+  walletNote.hidden = !continuous;
+  rosterEl.hidden = continuous;
+  if (!continuous) rosterEl.textContent = rosterCount(state) + '/' + CLASSIC_CAP;
+  if (!full) {
+    hint.textContent = continuous
+      ? 'Wallet carries over. This bar is only this well.'
+      : 'REACH THE GOAL!';
+  }
   hint.hidden = full || state.levelEarned > goal * 0.22;
   cleared.hidden = !full;
   if (full) {
@@ -230,11 +274,11 @@ function tick(dt) {
   view.owned = ownedPads(state);
   view.chainText = chainLabel(session.chain);
   view.queue = state.queue.length;
-  const goal = goalFor(state.level);
+  const goal = goalFor(state.level, state.mode);
   let shown = null;
   for (const event of events) {
     if (event.type === 'pay') {
-      const candidate = { ...event, goal };
+      const candidate = { ...event, goal, classic: isClassic(state) };
       if (shouldFloat(candidate) && (!shown || event.chainUp || event.glints > (shown.glints || 0) || event.money > shown.money)) {
         shown = candidate;
       }
@@ -276,7 +320,7 @@ function frame(now) {
   }
   const dt = Math.min(0.05, (now - (frame.last || now)) / 1000);
   frame.last = now;
-  if (!document.hidden) {
+  if (!document.hidden && session && gate.hidden) {
     let acc = (frame.acc || 0) + dt;
     let steps = 0;
     while (acc >= 1 / 60 && steps < 3) {
@@ -316,11 +360,23 @@ muteBtn.addEventListener('click', () => {
   syncHud(true);
 });
 document.querySelector('#wrench').addEventListener('click', () => {
+  if (!session) return;
   resetArmed = false;
-  resetBtn.textContent = 'Erase all progress';
+  resetBtn.textContent = 'Erase this mode';
+  howTo.textContent = isClassic(state)
+    ? 'Classic. Coins stay in the pit and merge on their own, on contact and over time. The pit holds about 50. Add Coin, Add Pad, and Merge stay cheap at first and climb gently.'
+    : 'Continuous. The hopper fires the coins you own, and each one flies home after a couple of seconds. The number under Wallet is your money — it carries into the next well. The bar is only this well’s goal, so a coin can cost more than the bar still has left.';
   syncHud(true);
   dialog.showModal();
 });
+document.querySelector('#switch-mode').addEventListener('click', () => {
+  if (session) save();
+  dialog.close();
+  session = null;
+  gate.hidden = false;
+});
+document.querySelector('#pick-classic').addEventListener('click', () => boot('classic'));
+document.querySelector('#pick-continuous').addEventListener('click', () => boot('continuous'));
 document.querySelector('#close-settings').addEventListener('click', () => dialog.close());
 temperBtn.addEventListener('click', onTemper);
 resetBtn.addEventListener('click', () => {
@@ -330,7 +386,7 @@ resetBtn.addEventListener('click', () => {
     return;
   }
   try {
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(saveKey(state.mode));
   } catch {
     /* ignore */
   }
@@ -338,20 +394,24 @@ resetBtn.addEventListener('click', () => {
 });
 window.addEventListener('keydown', (event) => {
   if (event.repeat) return;
+  if (!session || !gate.hidden) {
+    if (event.key === 'Escape' && dialog.open) dialog.close();
+    return;
+  }
   if (event.key === '1') onBuy('pad');
   else if (event.key === '2') onBuy('coin');
   else if (event.key === '3') onBuy('merge');
   else if (event.key === 'm' || event.key === 'M') muteBtn.click();
-  else if ((event.key === 'n' || event.key === 'N') && state.levelEarned >= goalFor(state.level)) {
+  else if ((event.key === 'n' || event.key === 'N') && session && state.levelEarned >= goalFor(state.level, state.mode)) {
     document.querySelector('#next-level').click();
   } else if (event.key === 'Escape' && dialog.open) dialog.close();
 });
 document.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && session.dirty) save();
+  if (document.hidden && session && session.dirty) save();
 });
 window.addEventListener('pagehide', () => {
-  if (session.dirty) save();
+  if (session && session.dirty) save();
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -359,12 +419,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 }
 
 new ResizeObserver(() => view.resize()).observe(document.querySelector('#stage'));
-view.setLevel(level(), ownedPads(state));
-view.coins = state.coins;
 view.resize();
-canvas.setAttribute('aria-label', 'Clinkwell pit, ' + level().name);
-syncHud(true);
-live.textContent = 'Clinkwell. ' + level().name + '. Reach the goal.';
 
 window.__clinkwell = {
   get state() {
@@ -379,11 +434,13 @@ window.__clinkwell = {
   buy: onBuy,
   goto(index) {
     state.level = index;
-    state.levelEarned = Math.min(goalFor(index) - 1, Math.floor(goalFor(index) * 0.35));
+    state.levelEarned = Math.min(goalFor(index, state.mode) - 1, Math.floor(goalFor(index, state.mode) * 0.35));
     session.celebrated = false;
-    const waiting = state.coins.map((coin) => ({ id: coin.id, tier: coin.tier }));
-    state.coins = [];
-    state.queue = waiting.concat(state.queue);
+    if (!isClassic(state)) {
+      const waiting = state.coins.map((coin) => ({ id: coin.id, tier: coin.tier }));
+      state.coins = [];
+      state.queue = waiting.concat(state.queue);
+    }
     session.launchAcc = 0.42;
     retileSession(session);
     view.setLevel(level(), ownedPads(state));

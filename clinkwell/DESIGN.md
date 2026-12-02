@@ -4,7 +4,19 @@ A portrait idle pit for JK's Arcade. Coins drop from a hopper, bounce inside a r
 
 Inspired by drop-and-merge coin pits. Original name, pits, tiers, art, and rules. No store, no ads, no purchases for real money.
 
+The opening screen offers two modes. Each has its own save.
+
+## Modes
+
+**Classic** is the default. Coins stay on the board. They are not called home. Two of the same tier merge when they touch, and again on a short timer, lowest tier first. The pit holds 50 live coins; at the cap, merges speed up instead of refusing a new coin, and the count reads `24/50`. Prices start cheap (a pad is $46, a coin is $220) and climb on a gentle curve. The first upgrade lands in 5–10 seconds, and the next few early upgrades are 6–36 seconds apart. Hits float a `+$`, and a merge flashes the new tier. Because the coins never leave, each well clears in 30–300 seconds, quicker at the start than Continuous:
+
+900 · 4,200 · 5,200 · 9,000 · 15,000 · 24,000 · 38,000 · 58,000
+
+**Continuous** is the hopper game. Coins fly for 2.35 seconds and return to the queue. The wallet carries from well to well; the bar is only the current well, which is why a coin can cost $720 while Tin Cup’s bar still says 900. The cabinet labels the purse “carries over” and the bar “This well”. Its goals and the 75–300 second pacing below are unchanged.
+
 ## Core loop
+
+The steps below describe Continuous. Classic uses the same pads, tiers, and wells, but skips the hopper recall and the paid-merge requirement for pairs that touch.
 
 1. Two copper **nubs** start in the hopper. The hopper fires one coin every 0.42s, up to 7 in the air. A counter beside the hopper shows the queue (`x108` and a short stack).
 2. A coin pays clinks on each fresh pad contact, then flies for at most **2.35s** and is recalled to the hopper. Coins are not spent, and they do not stay in the well.
@@ -71,7 +83,7 @@ Chain: hits within 0.55s climb one step per frame, capped at 9. The pay uses tha
 
 One floater per bounce. It appears for a glint or a fat hit (at least $81 and 0.3% of the goal). Chain steps use that same bar, so a +$2 chain tick stays quiet.
 
-Goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, the same greedy player with a 2 second decision gap, and a player who fills the hopper with nubs before the first merge each clear every well in 75–300 seconds:
+Continuous goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, the same greedy player with a 2 second decision gap, and a player who fills the hopper with nubs before the first merge each clear every well in 75–300 seconds:
 
 900 · 27,000 · 64,000 · 170,000 · 400,000 · 4,500,000 · 9,000,000 · 17,000,000
 
