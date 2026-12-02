@@ -14,6 +14,7 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 | Jewel Swap — lift a few jewels and let the rest flow home in a chain reaction | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
 | Shiftworks — draft a machine a shift and out-earn a climbing quota | [shiftworks/](https://jernejk.github.io/jk-arcade/shiftworks/) |
 | Block Loop Shooter — drain a bead loop with limited-ammo shooters | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
+| Clinkwell — drop coins into a riveted well, bounce them for clinks, and merge up the tiers | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
 
 This repo holds the built games only; source code isn't published yet. Every folder is a static site, so you can also run one locally with `npx serve <folder>`.
 

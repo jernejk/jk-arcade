@@ -71,5 +71,14 @@
     "controls": "Drag shooters to slots; 1–5 place, R restart, M mute, S speed, Esc levels.",
     "url": "block-loop-shooter/",
     "shot": "shots/block-loop-shooter.webp"
+  },
+  {
+    "id": "clinkwell",
+    "title": "Clinkwell",
+    "pitch": "Drop coins into a riveted well, bounce them off chevron pads for clinks, and merge two of a kind into a richer tier. Classic keeps coins in the pit; Continuous is the hopper game.",
+    "controls": "Pick Classic or Continuous on the title. Tap Add Pad, Add Coin, and Hopper (Classic) or Merge (Continuous). 1, 2 and 3 buy the same upgrades. M mutes.",
+    "url": "clinkwell/",
+    "shot": "shots/clinkwell.webp",
+    "accent": "#e2a23a"
   }
 ]
