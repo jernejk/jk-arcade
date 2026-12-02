@@ -19,7 +19,7 @@ export const COIN_CAP = 160;
 
 // Round and strictly rising. Later wells assume the roster you bring.
 // Greedy, merge-first, pad-first, and a 2s gap each clear a well in about 1–5 minutes.
-export const GOALS = [900, 27000, 64000, 160000, 260000, 2000000, 5800000, 9500000];
+export const GOALS = [900, 27000, 64000, 160000, 260000, 3200000, 9000000, 14000000];
 
 /**
  * Price of the next nub from how many nubs are already in the well.

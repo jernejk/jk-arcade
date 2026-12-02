@@ -73,9 +73,9 @@ One floater per bounce. It appears for a glint or a fat hit (at least $81 and 0.
 
 Goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, the same greedy player with a 2 second decision gap, and a player who fills the hopper with nubs before the first merge each clear every well in about 60–300 seconds:
 
-900 · 27,000 · 64,000 · 160,000 · 260,000 · 2,000,000 · 5,800,000 · 9,500,000
+900 · 27,000 · 64,000 · 160,000 · 260,000 · 3,200,000 · 9,000,000 · 14,000,000
 
-The two starter nubs earn about $40 in the first 10 seconds, a few percent of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(9_500_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
+The two starter nubs earn about $40 in the first 10 seconds, a few percent of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(14_000_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
 
 ## Wells
 
@@ -85,10 +85,10 @@ World is 360×500, y downward. One-sided walls face a gaze point inside the pit.
 2. **Split V** — one descending slope each side, with the paying pads on the lower half where coins actually slide, then a small floor.
 3. **Hopper House** — round arch bowl, house roof drawn behind it, eave bumpers.
 4. **Verdigris Rail** — a long green slide that dumps into a paying bowl, with a kiln and a vein in the bowl.
-5. **Fan Mill** — side blowers, a wheel on the center fall that coins ride and then leave, a chevron under the right-hand fall, a kiln slide, and a vein to the right of the drop.
-6. **Gem Vault** — narrower shaft, staggered vein ledges and a kiln, with gaps wider than a coin.
+5. **Fan Mill** — side blowers, a vein slide above the wheel on the left of the drop, a wheel the coins ride and then leave, then a kiln and a chevron continuing that fall to the floor.
+6. **Gem Vault** — a steep slide of vein and kiln segments down the shaft, ending on the floor.
 7. **Switchback** — one descending staircase of slide-pads (chevron, kiln, vein), then a floor. Bought pads are the ramps, not stickers on top of them.
-8. **Crown Well** — staggered shelves and a side blower that leaves the center shaft open, so crowns still reach the floor.
+8. **Crown Well** — a descending staircase of slide-pads and a small side blower off the shaft, so a high-tier roster still touches every shelf and the floor.
 
 ## Feel
 

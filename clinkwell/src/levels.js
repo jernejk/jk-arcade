@@ -118,8 +118,8 @@ function hopperHouse() {
     const props = my > 340 ? { pad: 'chevron', slot: 0, blocking: true } : {};
     segs.push(seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], gaze, props));
   }
-  segs.push(seg(70, 150, 155, 186, [110, 110], { pad: 'chevron', slot: 1, blocking: false }));
-  segs.push(seg(205, 150, 290, 186, [250, 110], { pad: 'kiln', slot: 2, blocking: false }));
+  segs.push(seg(70, 145, 200, 182, [130, 110], { pad: 'chevron', slot: 1, blocking: false }));
+  segs.push(seg(110, 220, 250, 258, [180, 180], { pad: 'kiln', slot: 2, blocking: false }));
   segs.push(seg(140, 150, 220, 172, gaze, { pad: 'vein', slot: 3, blocking: false }));
   return {
     id: 'hopper-house',
@@ -189,9 +189,9 @@ function fanMill() {
       seg(18, 390, 78, floor, [180, 300], { slide: true }),
       seg(78, floor, 282, floor, gaze, { pad: 'chevron', slot: 0, blocking: true }),
       seg(282, floor, 342, 390, [180, 300], { slide: true }),
-      seg(168, 330, 310, 368, [240, 280], { pad: 'chevron', slot: 1, blocking: false }),
-      seg(250, 250, 338, 300, [300, 210], { slide: true, pad: 'kiln', slot: 2, blocking: false }),
-      seg(36, 96, 150, 128, [90, 60], { slide: true, pad: 'vein', slot: 3, blocking: false }),
+      seg(155, 42, 185, 155, [160, 28], { slide: true, pad: 'vein', slot: 3, blocking: false }),
+      seg(145, 305, 215, 390, [165, 270], { slide: true, pad: 'kiln', slot: 2, blocking: false }),
+      seg(215, 390, 268, 455, [230, 360], { slide: true, pad: 'chevron', slot: 1, blocking: false }),
     ],
   };
 }
@@ -203,17 +203,17 @@ function gemVault() {
     name: 'Gem Vault',
     decor: 'vault',
     inside: gaze,
-    launcher: { x: 180, y: 42, vx: 0, vy: 70 },
+    launcher: { x: 70, y: 40, vx: 20, vy: 24 },
     fans: [],
     theme: { plate: '#1a2830', edge: '#2a6a58', rivet: '#b7f0d8', accent: '#3dce97', wash: '#101c20' },
     segs: [
       seg(36, 28, 36, 468, gaze),
       seg(324, 28, 324, 468, gaze),
       seg(36, 468, 324, 468, gaze, { pad: 'chevron', slot: 0, blocking: true }),
-      seg(36, 140, 155, 156, [90, 100], { pad: 'vein', slot: 1, blocking: false }),
-      seg(240, 210, 324, 226, [290, 170], { pad: 'vein', slot: 2, blocking: false }),
-      seg(36, 300, 130, 316, [70, 260], { pad: 'kiln', slot: 3, blocking: false }),
-      seg(110, 390, 250, 406, [180, 350], { pad: 'vein', slot: 4, blocking: false }),
+      seg(55, 55, 100, 140, [65, 30], { slide: true, pad: 'vein', slot: 1, blocking: false }),
+      seg(100, 140, 145, 230, [110, 100], { slide: true, pad: 'vein', slot: 2, blocking: false }),
+      seg(145, 230, 190, 330, [155, 190], { slide: true, pad: 'kiln', slot: 3, blocking: false }),
+      seg(190, 330, 240, 450, [200, 290], { slide: true, pad: 'vein', slot: 4, blocking: false }),
     ],
   };
 }
@@ -247,18 +247,18 @@ function crownWell() {
     name: 'Crown Well',
     decor: 'crown',
     inside: gaze,
-    launcher: { x: 180, y: 40, vx: 0, vy: 50 },
-    fans: [{ x: 64, y: 360, r: 26, ax: 60, ay: -420 }],
+    launcher: { x: 80, y: 36, vx: 12, vy: 20 },
+    fans: [{ x: 40, y: 240, r: 18, ax: 40, ay: -160 }],
     theme: { plate: '#2a2418', edge: '#7a6232', rivet: '#ffe7a8', accent: '#f0b429', wash: '#1a140c' },
     segs: [
       seg(28, 26, 28, 472, gaze),
       seg(332, 26, 332, 472, gaze),
       seg(28, 472, 332, 472, gaze, { pad: 'chevron', slot: 0, blocking: true }),
-      seg(28, 162, 176, 186, [100, 124], { pad: 'kiln', slot: 1, blocking: false }),
-      seg(220, 208, 332, 236, [280, 168], { pad: 'vein', slot: 2, blocking: false }),
-      seg(130, 320, 240, 430, [180, 280], { slide: true, pad: 'chevron', slot: 3, blocking: false }),
-      seg(248, 392, 332, 418, [290, 350], { pad: 'kiln', slot: 4, blocking: false }),
-      seg(48, 92, 176, 120, [110, 56], { pad: 'kiln', slot: 5, blocking: false }),
+      seg(36, 48, 165, 216, [90, 20], { slide: true, pad: 'kiln', slot: 1, blocking: false }),
+      seg(165, 216, 206, 269, [170, 180], { slide: true, pad: 'vein', slot: 2, blocking: false }),
+      seg(206, 269, 247, 323, [210, 230], { slide: true, pad: 'chevron', slot: 3, blocking: false }),
+      seg(247, 323, 289, 376, [255, 290], { slide: true, pad: 'kiln', slot: 4, blocking: false }),
+      seg(289, 376, 300, 452, [280, 360], { slide: true, pad: 'kiln', slot: 5, blocking: false }),
     ],
   };
 }
