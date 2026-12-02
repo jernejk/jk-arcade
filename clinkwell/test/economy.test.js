@@ -69,7 +69,7 @@ test('the chain badge shows the pay multiplier, and quiet hits do not float', ()
   assert.equal(chainLabel(9), 'x3');
   assert.equal(shouldFloat({ money: 27, glints: 0, chainUp: false, goal: 18000 }), false);
   assert.equal(shouldFloat({ money: 1, glints: 1, chainUp: false, goal: 18000 }), true);
-  assert.equal(shouldFloat({ money: 3, glints: 0, chainUp: true, goal: 18000 }), true);
+  assert.equal(shouldFloat({ money: 3, glints: 0, chainUp: true, goal: 18000 }), false);
   assert.equal(shouldFloat({ money: 81, glints: 0, chainUp: false, goal: 200 }), true);
 });
 

@@ -78,7 +78,26 @@ export function padFirst(session) {
   return null;
 }
 
-export const POLICIES = { greedy, mergeFirst, padFirst };
+/**
+ * Buy a full hopper of nubs before the first merge, then play like greedy.
+ * The hopper counts as full at eight nubs: the seven in the air plus one queued.
+ */
+export function nubHoard(session) {
+  if (!session.hoardDone) {
+    if (nubs(session) >= 8) session.hoardDone = true;
+    else if (affordable(session, 'coin')) return 'coin';
+    else if (affordable(session, 'pad')) return 'pad';
+    else return null;
+  }
+  if (affordable(session, 'pad')) return 'pad';
+  if (roster(session) > 3 && affordable(session, 'merge')) return 'merge';
+  if (nubs(session) < 4 && roster(session) < 16 && affordable(session, 'coin')) return 'coin';
+  if (affordable(session, 'temper')) return 'temper';
+  if (affordable(session, 'merge')) return 'merge';
+  return null;
+}
+
+export const POLICIES = { greedy, mergeFirst, padFirst, nubHoard };
 
 /**
  * @param {{ seconds?: number, stopLevel?: number, policy?: (session: object) => string | null, gap?: number }} [opts]

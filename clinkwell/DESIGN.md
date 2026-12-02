@@ -50,7 +50,7 @@ Add Pad, while this well still has a closed slot: `260 + 120 × padsBought` (260
 
 Some pads sit on slides. A slide pad pays once on a fresh contact and does not kick the coin back up, so it keeps sliding downhill. A bumper pad clamps the exit speed into 340–520 px/s.
 
-Fans and wheels are stamped as 4px squares along their blades. Nothing is drawn with a canvas rotation. A wheel is a rim the coin sticks to: it rides the angle, then steps off near the top. A coin falling fast from below is not captured, so it can still reach the floor.
+Fans and wheels are stamped as 4px squares along their blades. Nothing is drawn with a canvas rotation. A wheel is a rim the coin sticks to: it rides the angle for a visible stretch, then steps off downward so the floor still earns. A coin falling fast from below is not captured.
 
 ## Economy curve
 
@@ -69,13 +69,13 @@ clinks = round(base × mult + temper)
 
 Chain: hits within 0.55s climb one step per frame, capped at 9. The pay uses that same step, which is the multiplier the badge shows: `1 + 0.25 × min(8, chain - 1)`, so the loudest chain is ×3.
 
-One floater per bounce. It appears for a glint, a chain step, or a fat hit (at least $81 and 0.3% of the goal). Ordinary +$41 ticks stay quiet.
+One floater per bounce. It appears for a glint or a fat hit (at least $81 and 0.3% of the goal). Chain steps use that same bar, so a +$2 chain tick stays quiet.
 
-Goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, and the same greedy player with a 2 second decision gap each clear every well in about 60–300 seconds:
+Goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, the same greedy player with a 2 second decision gap, and a player who fills the hopper with nubs before the first merge each clear every well in about 60–300 seconds:
 
-900 · 27,000 · 64,000 · 170,000 · 680,000 · 2,100,000 · 6,800,000 · 14,000,000
+900 · 27,000 · 64,000 · 160,000 · 260,000 · 2,000,000 · 5,800,000 · 9,500,000
 
-The two starter nubs earn about $40 in the first 10 seconds, a few percent of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(14_000_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
+The two starter nubs earn about $40 in the first 10 seconds, a few percent of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(9_500_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
 
 ## Wells
 
@@ -85,10 +85,10 @@ World is 360×500, y downward. One-sided walls face a gaze point inside the pit.
 2. **Split V** — one descending slope each side, with the paying pads on the lower half where coins actually slide, then a small floor.
 3. **Hopper House** — round arch bowl, house roof drawn behind it, eave bumpers.
 4. **Verdigris Rail** — a long green slide that dumps into a paying bowl, with a kiln and a vein in the bowl.
-5. **Fan Mill** — side blowers, a wheel track offset left, a chevron under the right-hand fall, a kiln slide, and a vein near the top.
+5. **Fan Mill** — side blowers, a wheel on the center fall that coins ride and then leave, a chevron under the right-hand fall, a kiln slide, and a vein to the right of the drop.
 6. **Gem Vault** — narrower shaft, staggered vein ledges and a kiln, with gaps wider than a coin.
 7. **Switchback** — one descending staircase of slide-pads (chevron, kiln, vein), then a floor. Bought pads are the ramps, not stickers on top of them.
-8. **Crown Well** — staggered shelves and a floor blower, with a shaft left open so the floor still earns.
+8. **Crown Well** — staggered shelves and a side blower that leaves the center shaft open, so crowns still reach the floor.
 
 ## Feel
 
@@ -96,7 +96,7 @@ World is 360×500, y downward. One-sided walls face a gaze point inside the pit.
 - Substeps of 1/120s. Each coin's move is sliced so one slice is at most half a radius, which stops tunnelling.
 - Pads restitution 0.92. Walls 0.42. Coin-to-coin 0.58. Slide rails keep the tangent.
 - The pit is scaled by whole device pixels and letterboxed. No fractional CSS scale.
-- Floating text, pad flash, squash, spin, a short shake on big hits, the chain badge, the merge slide, and a goal fanfare. `prefers-reduced-motion` turns off shake and squash.
+- Floating text, pad flash, squash, a short shake on big hits, the chain badge, the merge slide, and a goal fanfare. `prefers-reduced-motion` turns off shake and squash.
 - Sound is two-note WebAudio blips (hit, buy, launch, merge, fanfare). Mute lives on the cabinet and in the wrench, and it is saved.
 
 ## Save

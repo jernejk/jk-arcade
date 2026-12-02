@@ -19,7 +19,7 @@ export const COIN_CAP = 160;
 
 // Round and strictly rising. Later wells assume the roster you bring.
 // Greedy, merge-first, pad-first, and a 2s gap each clear a well in about 1–5 minutes.
-export const GOALS = [900, 27000, 64000, 170000, 680000, 2100000, 6800000, 14000000];
+export const GOALS = [900, 27000, 64000, 160000, 260000, 2000000, 5800000, 9500000];
 
 /**
  * Price of the next nub from how many nubs are already in the well.
@@ -79,12 +79,12 @@ export function chainLabel(chain) {
 }
 
 /**
- * One floater per bounce: a glint, a chain step, or a fat hit.
- * Fat means at least $81 and 0.3% of the current goal, so mid-tier +$41 piles stay quiet.
+ * One floater per bounce: a glint, or a fat hit.
+ * Chain steps use the same fat bar, so a +$2 chain tick stays quiet.
+ * Fat means at least $81 and 0.3% of the current goal.
  */
 export function shouldFloat(info) {
   if ((info.glints || 0) > 0) return true;
-  if (info.chainUp) return true;
   const goal = Math.max(1, info.goal || 1);
   const fat = Math.max(81, Math.round(goal * 0.003));
   return (info.money || 0) >= fat;

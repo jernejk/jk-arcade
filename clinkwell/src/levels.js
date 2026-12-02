@@ -176,12 +176,12 @@ function fanMill() {
     name: 'Fan Mill',
     decor: 'mill',
     inside: gaze,
-    launcher: { x: 180, y: 36, vx: 10, vy: 40 },
+    launcher: { x: 180, y: 36, vx: 0, vy: 30 },
     fans: [
       { x: 48, y: 390, r: 34, ax: 40, ay: -2200 },
       { x: 312, y: 390, r: 34, ax: -40, ay: -2200 },
     ],
-    wheels: [{ x: 118, y: 250, r: 42, omega: 2.2 }],
+    wheels: [{ x: 180, y: 248, r: 44, omega: 2.2 }],
     theme: { plate: '#243044', edge: '#4d6278', rivet: '#e4d2a8', accent: '#8eb4d4', wash: '#161d2a' },
     segs: [
       seg(18, 20, 18, floor, gaze),
@@ -189,9 +189,9 @@ function fanMill() {
       seg(18, 390, 78, floor, [180, 300], { slide: true }),
       seg(78, floor, 282, floor, gaze, { pad: 'chevron', slot: 0, blocking: true }),
       seg(282, floor, 342, 390, [180, 300], { slide: true }),
-      seg(190, 300, 310, 348, [250, 250], { pad: 'chevron', slot: 1, blocking: false }),
-      seg(200, 155, 310, 230, [260, 120], { slide: true, pad: 'kiln', slot: 2, blocking: false }),
-      seg(145, 96, 230, 130, [190, 60], { slide: true, pad: 'vein', slot: 3, blocking: false }),
+      seg(168, 330, 310, 368, [240, 280], { pad: 'chevron', slot: 1, blocking: false }),
+      seg(250, 250, 338, 300, [300, 210], { slide: true, pad: 'kiln', slot: 2, blocking: false }),
+      seg(36, 96, 150, 128, [90, 60], { slide: true, pad: 'vein', slot: 3, blocking: false }),
     ],
   };
 }
@@ -248,17 +248,17 @@ function crownWell() {
     decor: 'crown',
     inside: gaze,
     launcher: { x: 180, y: 40, vx: 0, vy: 50 },
-    fans: [{ x: 180, y: 400, r: 36, ax: 0, ay: -1800 }],
+    fans: [{ x: 64, y: 360, r: 26, ax: 60, ay: -420 }],
     theme: { plate: '#2a2418', edge: '#7a6232', rivet: '#ffe7a8', accent: '#f0b429', wash: '#1a140c' },
     segs: [
       seg(28, 26, 28, 472, gaze),
       seg(332, 26, 332, 472, gaze),
       seg(28, 472, 332, 472, gaze, { pad: 'chevron', slot: 0, blocking: true }),
-      seg(28, 150, 156, 168, [90, 110], { pad: 'kiln', slot: 1, blocking: false }),
-      seg(240, 214, 332, 232, [290, 170], { pad: 'vein', slot: 2, blocking: false }),
-      seg(28, 286, 198, 310, [110, 246], { pad: 'chevron', slot: 3, blocking: false }),
+      seg(28, 162, 176, 186, [100, 124], { pad: 'kiln', slot: 1, blocking: false }),
+      seg(220, 208, 332, 236, [280, 168], { pad: 'vein', slot: 2, blocking: false }),
+      seg(130, 320, 240, 430, [180, 280], { slide: true, pad: 'chevron', slot: 3, blocking: false }),
       seg(248, 392, 332, 418, [290, 350], { pad: 'kiln', slot: 4, blocking: false }),
-      seg(36, 96, 136, 116, [80, 58], { pad: 'vein', slot: 5, blocking: false }),
+      seg(48, 92, 176, 120, [110, 56], { pad: 'kiln', slot: 5, blocking: false }),
     ],
   };
 }

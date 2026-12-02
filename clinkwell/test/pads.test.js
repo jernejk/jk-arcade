@@ -4,28 +4,43 @@ import { freshState } from '../src/economy.js';
 import { LEVELS, slotCount } from '../src/levels.js';
 import { createSession, enqueue, tickSession } from '../src/session.js';
 
-test('the hopper pays every owned pad at least five percent of each well', { timeout: 20000 }, () => {
-  for (let li = 0; li < LEVELS.length; li++) {
-    const level = LEVELS[li];
-    const slots = slotCount(level);
-    const state = freshState();
-    state.level = li;
-    state.padsBought = slots - 1;
-    for (let i = 0; i < 6; i++) enqueue(state, 0);
-    const session = createSession(state);
-    const pays = new Map();
-    let money = 0;
-    for (let frame = 0; frame < 25 * 60; frame++) {
-      for (const event of tickSession(session, 1 / 60)) {
-        if (event.type !== 'pay') continue;
-        pays.set(event.slot, (pays.get(event.slot) || 0) + event.money);
-        money += event.money;
-      }
+function sharesFor(levelIndex, tier, count) {
+  const level = LEVELS[levelIndex];
+  const slots = slotCount(level);
+  const state = freshState();
+  state.level = levelIndex;
+  state.padsBought = slots - 1;
+  for (let i = 0; i < count; i++) enqueue(state, tier);
+  const session = createSession(state);
+  const pays = new Map();
+  let money = 0;
+  for (let frame = 0; frame < 30 * 60; frame++) {
+    for (const event of tickSession(session, 1 / 60)) {
+      if (event.type !== 'pay') continue;
+      pays.set(event.slot, (pays.get(event.slot) || 0) + event.money);
+      money += event.money;
     }
-    assert.ok(money > 0, level.name + ' earned nothing');
-    for (let slot = 0; slot < slots; slot++) {
-      const share = (pays.get(slot) || 0) / money;
-      assert.ok(share >= 0.05, level.name + ' slot ' + slot + ' share ' + share.toFixed(3));
+  }
+  const shares = [];
+  for (let slot = 0; slot < slots; slot++) shares.push(money ? (pays.get(slot) || 0) / money : 0);
+  return { name: level.name, money, shares };
+}
+
+test('the hopper pays every owned pad, including the floor, for nubs and crowns', { timeout: 30000 }, () => {
+  const rosters = [
+    ['nubs', 0, 6],
+    ['crowns', 4, 4],
+  ];
+  for (const [label, tier, count] of rosters) {
+    for (let li = 0; li < LEVELS.length; li++) {
+      const row = sharesFor(li, tier, count);
+      assert.ok(row.money > 0, label + ' ' + row.name + ' earned nothing');
+      row.shares.forEach((share, slot) => {
+        assert.ok(
+          share >= 0.05,
+          label + ' ' + row.name + ' slot ' + slot + ' share ' + share.toFixed(3),
+        );
+      });
     }
   }
 });

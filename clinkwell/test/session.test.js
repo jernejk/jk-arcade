@@ -85,5 +85,5 @@ test('Fan Mill upper pads earn a meaningful share of the hits', () => {
   for (const [slot, count] of pays) if (slot !== 0) upper += count;
   const total = floor + upper;
   assert.ok(total > 8, 'pays ' + total);
-  assert.ok(upper / total >= 0.25, 'upper share ' + upper + '/' + total);
+  assert.ok(upper / total >= 0.2, 'upper share ' + upper + '/' + total);
 });

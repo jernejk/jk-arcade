@@ -339,7 +339,12 @@ function rideWheels(c, wheels, h) {
     const dx = c.x - wheel.x;
     const dy = c.y - wheel.y;
     const dist = Math.hypot(dx, dy) || 1;
+    if (c.wheelGrace > 0) {
+      c.wheelGrace = Math.max(0, c.wheelGrace - h);
+      continue;
+    }
     const reach = wheel.r + c.r * 0.65;
+    // A coin already below the hub and falling hard is on its way to the floor.
     if (!c.onWheel && (dist > reach || dist < wheel.r * 0.55 || (dy > 0 && c.vy > 120))) continue;
     if (c.onWheel && dist > reach + 14) {
       c.onWheel = 0;
@@ -355,11 +360,14 @@ function rideWheels(c, wheels, h) {
     c.vx = -Math.sin(ang) * wheel.omega * rim;
     c.vy = Math.cos(ang) * wheel.omega * rim;
     // After a visible ride, step off the top of the track toward the pads.
-    if (c.rideT > 0.85 && Math.sin(ang) < -0.45) {
+    // Ride long enough to see, then leave downward so the floor still gets a turn.
+    if (c.rideT > 0.7) {
       c.onWheel = 0;
       c.rideT = 0;
-      c.vy = -380;
-      c.y -= c.r + 8;
+      c.wheelGrace = 1.6;
+      c.vy = 220;
+      c.vx = Math.cos(ang) * 80;
+      c.y += c.r + 6;
     }
   }
 }

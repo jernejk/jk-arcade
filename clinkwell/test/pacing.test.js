@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshState, goalFor, GOALS } from '../src/economy.js';
 import { createSession, enqueue, tickSession } from '../src/session.js';
-import { greedy, mergeFirst, padFirst, simulateRun } from '../src/simulate.js';
+import { greedy, mergeFirst, nubHoard, padFirst, simulateRun } from '../src/simulate.js';
 
 test('goals rise, the opening bar moves, and several play styles clear every well', { timeout: 180000 }, () => {
   for (let i = 1; i < GOALS.length; i++) {
@@ -24,6 +24,7 @@ test('goals rise, the opening bar moves, and several play styles clear every wel
     ['merge-first', mergeFirst, 0.5],
     ['pad-first', padFirst, 0.5],
     ['greedy-2s', greedy, 2],
+    ['nub-hoard', nubHoard, 0.5],
   ];
   for (const [name, policy, gap] of policies) {
     const run = simulateRun({ seconds: 60 * 45, stopLevel: 8, policy, gap });
