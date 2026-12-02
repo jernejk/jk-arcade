@@ -1,6 +1,8 @@
 /**
  * Prints the pacing numbers SPEC §7 asks for. Not part of the game or the test run.
  *   node tools/measure.mjs classic <policy> <gap> [seconds] [log]
+ *   node tools/measure.mjs first5
+ *   node tools/measure.mjs gaps [all|clicker@0.5|clicker@2|coinFirst@0.5|hopperFirst@0.5|padFirst@0.5] [log]
  *   node tools/measure.mjs continuous <policy> <gap>
  *   node tools/measure.mjs prices
  */
@@ -96,6 +98,64 @@ if (kind === 'classic') {
         maxPayGap: round(run.maxPayGap, 3),
       }),
     );
+  }
+} else if (kind === 'gaps') {
+  // Every Classic policy through the whole campaign: first buy, longest gap between buys, well times.
+  //   node tools/measure.mjs gaps [clicker@0.5|all] [log]
+  const runs = [
+    ['clicker', 0.5],
+    ['clicker', 2],
+    ['coinFirst', 0.5],
+    ['hopperFirst', 0.5],
+    ['padFirst', 0.5],
+  ];
+  const only = policyName === 'clicker' ? 'all' : policyName;
+  if (only === 'all') {
+    // One child process per policy so the five runs share the cores.
+    const { execFile } = await import('node:child_process');
+    const script = new URL(import.meta.url).pathname;
+    const outs = await Promise.all(
+      runs.map(
+        ([name, every]) =>
+          new Promise((done, fail) =>
+            execFile(process.execPath, [script, 'gaps', name + '@' + every], (err, out) => (err ? fail(err) : done(out))),
+          ),
+      ),
+    );
+    for (const out of outs) process.stdout.write(out);
+  }
+  for (const [name, every] of only === 'all' ? [] : runs) {
+    if (only !== name + '@' + every) continue;
+    const run = simulateRun({ mode: 'classic', policy: CLASSIC_POLICIES[name], gap: every, seconds: 60 * 40, stopLevel: 8 });
+    const buys = run.buys;
+    let maxGap = 0;
+    let at = null;
+    const long = [];
+    for (let i = 1; i < buys.length; i++) {
+      const g = buys[i].t - buys[i - 1].t;
+      if (g > maxGap) {
+        maxGap = g;
+        at = buys[i];
+      }
+      if (g > 30) long.push([buys[i - 1].t, buys[i].t, buys[i].action, buys[i].level]);
+    }
+    const end = run.wellTimes.reduce((a, b) => a + b, 0);
+    console.log(
+      JSON.stringify({
+        policy: name + '@' + every,
+        first: run.firstUpgrade,
+        maxGap: round(maxGap),
+        at,
+        tail: round(end - buys[buys.length - 1].t, 1),
+        long,
+        wells: run.wellTimes,
+        buys: buys.length,
+        coinsBought: run.state.coinsBought,
+        coinsBy300: buys.filter((b) => b.t <= 300 && b.action === 'coin').length,
+        hopper: run.state.hopper,
+      }),
+    );
+    if (gapText === 'log') for (const b of buys) console.log(b.t, b.level, b.action, b.price);
   }
 } else if (kind === 'continuous') {
   const run = simulateRun({ policy: POLICIES[policyName], gap, seconds: 60 * 45, stopLevel: 8 });

@@ -322,6 +322,18 @@ export function simulateClassic(opts = {}) {
 }
 
 /**
+ * Seconds between successive buys of a Classic run, then the wait from the last buy to the last
+ * well clear. `max` covers both.
+ */
+export function buyGaps(run) {
+  const times = run.upgradeTimes;
+  const gaps = times.slice(1).map((time, i) => time - times[i]);
+  const end = run.wellTimes.reduce((sum, time) => sum + time, 0);
+  const tail = times.length ? end - times[times.length - 1] : end;
+  return { gaps, tail, max: Math.max(tail, ...gaps) };
+}
+
+/**
  * @param {{ seconds?: number, stopLevel?: number, policy?: (session: object) => string | null, gap?: number, mode?: string }} [opts]
  */
 export function simulateRun(opts = {}) {

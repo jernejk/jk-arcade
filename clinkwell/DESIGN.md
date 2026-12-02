@@ -30,11 +30,13 @@ Code: `src/classic.js` (prices, pay, the ripe pick; pure) and `src/classic-sessi
 
 | Button | Effect | Price |
 | --- | --- | --- |
-| Add Coin (2) | Drops one coin of the well’s base tier, `min(well, 5)`: nubs in Tin Cup, discs in Split V, up to rings | `30 × 1.45^k`, k = coins bought over the run; a merge never lowers it |
-| Hopper (3) | A free base-tier coin every `max(1, 6 × 0.82^h)` seconds while the lid is open (h = 0 drips every 6s from the start) | `100 × 2.4^h`, h = 0–9, then MAX |
-| Add Pad (1) | Opens the next slot in this well | goal × 2%, 12%, 30%, 50%, 70% for pads 1–5 of this well |
+| Add Coin (2) | Drops one coin of the well’s base tier, `min(well, 5)`: nubs in Tin Cup, discs in Split V, up to rings | `30 × 1.45^k` for k ≤ 20, then `30 × 1.45^20 × 1.12^(k − 20)`; k = coins bought over the run, and a merge never lowers it |
+| Hopper (3) | A free base-tier coin every `max(1, 6 × 0.82^h)` seconds while the lid is open (h = 0 drips every 6s from the start) | `100 × 2.4^h` for h ≤ 5, then `100 × 2.4^5 × 2^(h − 5)`; h = 0–8, then MAX at 9 |
+| Add Pad (1) | Opens the next slot in this well | Tin Cup to Verdigris Rail: goal × 2%, 12%, 30% for pads 1–3. Fan Mill on: goal × 2%, 6%, 10%, 14%, 18% for pads 1–5 |
 
 Pads are per well: they reset when the next well opens. Coins, wallet, the coin count k, and Hopper level carry over; the coins are dealt in rows across the top of the new well.
+
+**Late prices.** Every player has bought 17–18 coins by 5:00 and reaches Hopper 6 after 3:00, so everything bought in the first three minutes, and every coin in the first five, is on the steep steps. After that the steps soften. On the steep curves alone, coin 40 cost about $59m, and Fan Mill to Crown Well went 30–60 seconds between buys after Hopper was MAX. Late coins add little to a crowded board, so the gentle coin step keeps one affordable without speeding up the wells. Late wells open with every pad reset, and the base tier stops at rings, so a well’s income starts low against its goal; the lighter pad shares keep the next pad within about half a minute. Every Classic policy (cheapest button every 0.5s or 2s, and coin-, hopper- or pad-first) buys something at least every 30 seconds from the first buy until Crown Well clears.
 
 **Goals**, clinks earned in this well. Tuned so the cheapest-first clicker clears each well in 2–4 minutes, checking every 0.5s or every 2s:
 
@@ -167,7 +169,7 @@ Portrait first, including 360–430px widths. The cabinet is a single column: go
 
 Desktop centers the same cabinet on a riveted bay. Coins are not dragged.
 
-`tools/measure.mjs` prints the headless pacing numbers (`classic <policy> <gap> [seconds] [log]`, `first5`, `continuous <policy> <gap>`, `prices`). It is not loaded by the page or the tests.
+`tools/measure.mjs` prints the headless pacing numbers (`classic <policy> <gap> [seconds] [log]`, `first5`, `gaps [all|clicker@0.5|…] [log]` for the whole-campaign buy gaps, `continuous <policy> <gap>`, `prices`). It is not loaded by the page or the tests.
 
 ## Out of scope
 

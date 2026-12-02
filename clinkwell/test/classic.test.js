@@ -46,6 +46,21 @@ test('Classic prices follow the spec curves', () => {
   assert.equal(classicPadPrice(0, 5), null);
 });
 
+test('Classic late prices step gently so a buy stays within half a minute of income', () => {
+  // Coins: ×1.45 through the 20th, then ×1.12.
+  assert.equal(classicCoinPrice(20), Math.round(30 * 1.45 ** 20));
+  assert.equal(classicCoinPrice(21), Math.round(30 * 1.45 ** 20 * 1.12));
+  assert.equal(classicCoinPrice(40), Math.round(30 * 1.45 ** 20 * 1.12 ** 20));
+  for (let k = 1; k <= 80; k++) assert.ok(classicCoinPrice(k) > classicCoinPrice(k - 1), 'coin ' + k);
+  // Hopper: ×2.4 through level 5, then ×2.
+  assert.deepEqual([5, 6, 7, 8].map(classicHopperPrice), [7963, 15925, 31850, 63701]);
+  // Pads: 2/12/30% of the goal through Verdigris Rail, 2/6/10/14/18% from Fan Mill on.
+  assert.deepEqual([0, 1].map((n) => classicPadPrice(3, n)), [60000, 360000]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((n) => classicPadPrice(7, n)), [4e6, 12e6, 20e6, 28e6, 36e6]);
+  assert.equal(classicPadPrice(4, 1), Math.round(CLASSIC_GOALS[4] * 0.06));
+  assert.equal(classicPadPrice(7, 5), null);
+});
+
 test('Classic hits pay 3^tier, times the pad kind, times 1.3 for every pad bought in this well', () => {
   assert.equal(PAD_BONUS, 0.3);
   assert.equal(classicHit(0, 'chevron', 0), 1);

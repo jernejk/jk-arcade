@@ -39,8 +39,23 @@ export const HOPPER_MAX = 9;
 /** Clinks earned in this well to open the next one. Tuned for 2–4 minutes a well. */
 export const CLASSIC_GOALS = [15000, 100000, 450000, 3000000, 7500000, 30000000, 75000000, 200000000];
 
-/** Pad price as a share of this well's goal, by pads already bought in this well. */
-export const PAD_FRACTIONS = [0.02, 0.12, 0.3, 0.5, 0.7];
+/**
+ * Pad price as a share of this well's goal, by pads already bought in this well, Tin Cup to
+ * Verdigris Rail. Those wells have at most three pads to buy.
+ */
+export const PAD_FRACTIONS = [0.02, 0.12, 0.3];
+/** From this well on (Fan Mill), pads use LATE_PAD_FRACTIONS. */
+export const LATE_PAD_FROM = 4;
+/**
+ * Late wells open with every pad reset, and the base tier stops rising after Gem Vault, so a well's
+ * income starts low against its goal. These gentler shares keep the next pad within about half a
+ * minute of income; at 12%/30%/50%/70% a pad-saving player waited 40s and more.
+ */
+export const LATE_PAD_FRACTIONS = [0.02, 0.06, 0.1, 0.14, 0.18];
+
+function padFractions(level) {
+  return level >= LATE_PAD_FROM ? LATE_PAD_FRACTIONS : PAD_FRACTIONS;
+}
 
 export function classicGoal(level) {
   if (level < CLASSIC_GOALS.length) return CLASSIC_GOALS[level];
@@ -48,16 +63,38 @@ export function classicGoal(level) {
   return Math.round(CLASSIC_GOALS[CLASSIC_GOALS.length - 1] * 3 ** loop);
 }
 
-/** `k` is every coin bought over the whole run. Merges never lower it. */
+/** Coins bought at the opening step, COIN_STEP each. Every policy has bought 17–18 by 5:00. */
+export const COIN_EARLY = 20;
+/** Price step per coin over the opening. */
+export const COIN_STEP = 1.45;
+/**
+ * Price step per coin after COIN_EARLY. At ×1.45 all the way, coin 40 cost about 59m and Crown Well
+ * went 30–50s between buys; late coins add little income to a crowded board, so a gentle step keeps
+ * one affordable every half minute without speeding the wells up.
+ */
+export const COIN_LATE_STEP = 1.12;
+
+/**
+ * `k` is every coin bought over the whole run. Merges never lower it.
+ * `30 × 1.45^k` up to k = 20, then `30 × 1.45^20 × 1.12^(k − 20)`.
+ */
 export function classicCoinPrice(k) {
-  return Math.round(30 * 1.45 ** Math.max(0, k | 0));
+  const n = Math.max(0, k | 0);
+  const early = Math.min(n, COIN_EARLY);
+  return Math.round(30 * COIN_STEP ** early * COIN_LATE_STEP ** (n - early));
 }
 
-/** Price of the next Hopper level, or null once it is maxed. */
+/** Hopper levels priced at the 2.4 step; later levels use HOPPER_LATE_STEP. */
+export const HOPPER_EARLY = 5;
+/** At ×2.4 throughout, a hopper-saving player waited 31s for levels 6 and 8. */
+export const HOPPER_LATE_STEP = 2.0;
+
+/** Price of the next Hopper level, or null once it is maxed: `100 × 2.4^h` to h = 5, then ×2 a level. */
 export function classicHopperPrice(h) {
   const level = Math.max(0, h | 0);
   if (level >= HOPPER_MAX) return null;
-  return Math.round(100 * 2.4 ** level);
+  const early = Math.min(level, HOPPER_EARLY);
+  return Math.round(100 * 2.4 ** early * HOPPER_LATE_STEP ** (level - early));
 }
 
 /** Seconds between free drips at Hopper level `h`. */
@@ -68,8 +105,9 @@ export function dripEvery(h) {
 /** Price of pad `n` (pads already bought in this well), or null when the fractions run out. */
 export function classicPadPrice(level, n) {
   const i = Math.max(0, n | 0);
-  if (i >= PAD_FRACTIONS.length) return null;
-  return Math.round(classicGoal(level) * PAD_FRACTIONS[i]);
+  const fractions = padFractions(level);
+  if (i >= fractions.length) return null;
+  return Math.round(classicGoal(level) * fractions[i]);
 }
 
 /** Tier that bought and dripped coins arrive at in this well. */
