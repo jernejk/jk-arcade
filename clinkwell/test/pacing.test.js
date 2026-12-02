@@ -30,7 +30,7 @@ test('goals rise, the opening bar moves, and several play styles clear every wel
     const run = simulateRun({ seconds: 60 * 45, stopLevel: 8, policy, gap });
     assert.equal(run.times.length, 8, name + ' cleared ' + run.times.join(', '));
     run.times.forEach((time, index) => {
-      assert.ok(time >= 60 && time <= 300, name + ' well ' + index + ' took ' + time + 's');
+      assert.ok(time >= 75 && time <= 300, name + ' well ' + index + ' took ' + time + 's');
     });
     assert.ok(run.maxTier >= 4, name + ' tier ' + run.maxTier);
   }

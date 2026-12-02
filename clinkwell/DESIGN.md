@@ -71,11 +71,11 @@ Chain: hits within 0.55s climb one step per frame, capped at 9. The pay uses tha
 
 One floater per bounce. It appears for a glint or a fat hit (at least $81 and 0.3% of the goal). Chain steps use that same bar, so a +$2 chain tick stays quiet.
 
-Goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, the same greedy player with a 2 second decision gap, and a player who fills the hopper with nubs before the first merge each clear every well in about 60–300 seconds:
+Goal clinks, by well index. They are round and strictly rising. Greedy (pads, then merges, then a few nubs), merge-first (save for a waiting pair), pad-first, the same greedy player with a 2 second decision gap, and a player who fills the hopper with nubs before the first merge each clear every well in 75–300 seconds:
 
-900 · 27,000 · 64,000 · 160,000 · 260,000 · 3,200,000 · 9,000,000 · 14,000,000
+900 · 27,000 · 64,000 · 170,000 · 400,000 · 4,500,000 · 9,000,000 · 17,000,000
 
-The two starter nubs earn about $40 in the first 10 seconds, a few percent of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(14_000_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
+The two starter nubs earn about $40 in the first 10 seconds, a few percent of Tin Cup, so the bar actually moves. After Crown Well the goal is `round(17_000_000 × 2.2^loop)` and the eight shapes cycle. Overflow pay still enters the wallet; the bar holds full until the player opens the next well.
 
 ## Wells
 
