@@ -60,6 +60,7 @@ const mergeBtn = document.querySelector('#buy-merge');
 const muteBtn = document.querySelector('#mute');
 const temperBtn = document.querySelector('#temper');
 const resetBtn = document.querySelector('#reset');
+const cabinet = document.querySelector('#cabinet');
 const dialog = document.querySelector('#settings');
 const gate = document.querySelector('#mode-gate');
 const walletNote = document.querySelector('#wallet-note');
@@ -141,12 +142,10 @@ function boot(mode) {
   rolled = state.money;
   rolls.clear();
   wasAffordable.clear();
-  gate.hidden = true;
+  setGateOpen(false);
   try {
     localStorage.setItem(MODE_KEY, picked);
-  } catch {
-    /* ignore */
-  }
+  } catch {}
   syncHud(true);
   live.textContent = (classic ? 'Classic. ' : 'Continuous. ') + level().name + '. Reach the goal.';
 }
@@ -171,9 +170,7 @@ function level() {
 function save() {
   try {
     localStorage.setItem(saveKey(state.mode), dumpSave(state));
-  } catch {
-    /* private mode still plays */
-  }
+  } catch {}
 }
 
 function padLabel() {
@@ -361,6 +358,7 @@ function thirdAction() {
 }
 
 function onBuy(action) {
+  if (!session) return { ok: false, reason: 'no-session' };
   sfx.unlock();
   if (action === 'merge' && (isClassic(state) || session.meld)) return { ok: false, reason: 'meld' };
   const result = buy(session, action);
@@ -574,6 +572,15 @@ function progressLine(mode) {
   return legacy ? 'Your saved run · ' + line : line;
 }
 
+function setGateOpen(open) {
+  gate.hidden = !open;
+  for (const child of cabinet.children) {
+    if (child !== gate && child !== live) child.inert = open;
+  }
+  if (open) (readKey(MODE_KEY) === 'continuous' ? pickContinuous : pickClassic).focus();
+  else padBtn.focus();
+}
+
 /** Fills in each card's progress line and makes the last mode played the solid button. */
 function paintGate() {
   progressClassic.textContent = progressLine('classic');
@@ -581,6 +588,7 @@ function paintGate() {
   const last = readKey(MODE_KEY) === 'continuous' ? 'continuous' : 'classic';
   pickClassic.className = last === 'classic' ? 'solid' : 'ghost';
   pickContinuous.className = last === 'continuous' ? 'solid' : 'ghost';
+  setGateOpen(true);
 }
 
 padBtn.addEventListener('click', () => onBuy('pad'));
@@ -589,6 +597,7 @@ mergeBtn.addEventListener('click', () => onBuy(thirdAction()));
 canvas.addEventListener('pointerdown', onPitTap);
 temperChip.addEventListener('click', onTemper);
 document.querySelector('#next-level').addEventListener('click', () => {
+  if (!session) return;
   sfx.unlock();
   advanceSession(session);
   view.setLevel(level(), ownedPads(state));
@@ -599,6 +608,7 @@ document.querySelector('#next-level').addEventListener('click', () => {
   live.textContent = level().name;
 });
 muteBtn.addEventListener('click', () => {
+  if (!session) return;
   state.muted = !state.muted;
   sfx.muted = state.muted;
   if (!state.muted) {
@@ -624,7 +634,6 @@ document.querySelector('#switch-mode').addEventListener('click', () => {
   dialog.close();
   session = null;
   paintGate();
-  gate.hidden = false;
 });
 pickClassic.addEventListener('click', () => boot('classic'));
 pickContinuous.addEventListener('click', () => boot('continuous'));
@@ -638,13 +647,11 @@ resetBtn.addEventListener('click', () => {
   }
   try {
     localStorage.removeItem(saveKey(state.mode));
-  } catch {
-    /* ignore */
-  }
+  } catch {}
   location.reload();
 });
 window.addEventListener('keydown', (event) => {
-  if (event.repeat) return;
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
   if (!session || !gate.hidden) {
     if (event.key === 'Escape' && dialog.open) dialog.close();
     return;
