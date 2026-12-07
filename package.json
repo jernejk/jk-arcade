@@ -3,7 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node scripts/run-checks.mjs --fast",
+    "lint": "eslint .",
+    "check": "npm run lint && node scripts/run-checks.mjs --fast",
     "test": "node scripts/run-checks.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0"
   }
 }
