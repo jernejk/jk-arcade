@@ -1,14 +1,21 @@
-const CACHE = 'jk-arcade-v9';
+const CACHE = 'jk-arcade-v10';
 const CORE = [
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',
   'fonts/Bungee-Regular.ttf', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/apple-touch-icon.png',
-  'shots/craterwake.webp', 'shots/nap-patch.webp', 'shots/piece-by-pixel.webp', 'shots/tumbleverse.webp', 'shots/loose-ends.webp',
-  'shots/jewel-swap.webp', 'shots/shiftworks.webp', 'shots/block-loop-shooter.webp', 'shots/agentic-attack.webp',
-  'shots/clinkwell.webp',
 ];
 
+async function precache() {
+  const cache = await caches.open(CACHE);
+  await cache.addAll(CORE);
+  const res = await cache.match('games.json');
+  if (!res) return;
+  const games = await res.json();
+  const shots = [...new Set(games.map((g) => g.shot).filter((s) => typeof s === 'string' && s.startsWith('shots/')))];
+  if (shots.length) await cache.addAll(shots);
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -24,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   const path = url.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if (!CORE.includes(path || './')) return;
+  if (!CORE.includes(path || './') && !path.startsWith('shots/')) return;
   event.respondWith(
     fetch(request)
       .then((response) => {

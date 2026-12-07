@@ -7,6 +7,7 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 | Game | Play |
 |---|---|
 | Clinkwell — drop coins into a riveted well, bounce them for clinks, and merge up the tiers | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
+| Craterwake — wind-up tin tanks duel across the Saltpan Twins | [craterwake/](https://jernejk.github.io/jk-arcade/craterwake/) |
 | Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Nap Patch — tuck sleepy bush critters into a patchwork quilt, one per patch, row and column | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Piece by Pixel — rebuild pixel-art postcards one piece at a time | [Gull Harbor, Master tier](https://jernejk.github.io/jk-arcade/piece-by-pixel/#gull-harbor@master) |
