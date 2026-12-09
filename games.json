@@ -1,5 +1,13 @@
 [
   {
+    "id": "squash-merge",
+    "title": "Squash & Merge",
+    "pitch": "PRs ride a merge-queue belt past picky desk-bot reviewers, and four of a label squash into one commit. Flip Draft PRs, survive Friday deploys and On-call shifts, and collect 280 commit messages before the belt jams.",
+    "controls": "Tap a worktree to send its top PRs onto the belt. Revert undoes a tap, Rebase groups one worktree by label and flips its drafts, and +1 Runner adds a seat. Keys: Z, R and +.",
+    "url": "squash-merge/",
+    "shot": "shots/squash-merge.webp"
+  },
+  {
     "id": "clinkwell",
     "title": "Clinkwell",
     "pitch": "Drop coins into a riveted well, bounce them off chevron pads for clinks, and merge two of a kind into a richer tier. Classic keeps coins in the pit; Continuous is the hopper game.",

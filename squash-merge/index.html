@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head><meta name="sm-build" content="56349fc4fb5d">
+    <meta charset="utf-8" />
+    <script>
+      // Boot guard (FEEL lane): if this page's own entry script, one of its imports or its stylesheet fails to load
+      // (a deploy landed between this HTML and its files), reload once with ?sm-retry; the next boot strips the flag.
+      // Spent: a plain Retry as its own overlay on <body> (outside #app, shown once the body exists), and
+      // window.__smBootFailed tells main.ts not to start the app over it. Only elements the build marks data-sm-boot
+      // count; nothing else reloads the page.
+      (function () {
+        var u = new URL(location.href);
+        var spent = u.searchParams.has('sm-retry');
+        if (spent) {
+          u.searchParams.delete('sm-retry');
+          try { history.replaceState(history.state, '', u.href); } catch (e) {}
+        }
+        var reloading = false;
+        var shown = false;
+        function show() {
+          if (shown || !document.body) return;
+          shown = true;
+          var d = document.createElement('div');
+          d.className = 'sm-boot-fail';
+          d.setAttribute('role', 'alert');
+          d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#1c1b1f;color:#e9e6dd;font:600 16px/1.4 system-ui,sans-serif';
+          d.appendChild(document.createTextNode('Couldn’t load.'));
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = 'Retry';
+          b.style.cssText = 'font:inherit;min-height:44px;padding:10px 22px;border-radius:999px;border:0;background:#e9e6dd;color:#1c1b1f';
+          b.addEventListener('click', function () { location.reload(); });
+          d.appendChild(b);
+          document.body.appendChild(d);
+        }
+        addEventListener('error', function (e) {
+          var t = e.target;
+          if (!t || !t.hasAttribute || !t.hasAttribute('data-sm-boot')) return;
+          if (!spent) {
+            if (reloading) return;
+            reloading = true;
+            var r = new URL(u.href);
+            r.searchParams.set('sm-retry', '1');
+            location.replace(r.href);
+            return;
+          }
+          window.__smBootFailed = true;
+          if (document.body) show();
+          else document.addEventListener('DOMContentLoaded', show);
+        }, true);
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Squash &amp; Merge</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Feed your agents' PRs through the merge queue, four to a reviewer, and keep main green." />
+    <meta name="theme-color" content="#1c1b1f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Squash &amp; Merge" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <script type="module" data-sm-boot crossorigin src="./assets/index-3pHRWEQY.js"></script>
+    <link rel="stylesheet" data-sm-boot crossorigin href="./assets/index-uEl9LJo5.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
