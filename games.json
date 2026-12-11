@@ -3,7 +3,7 @@
     "id": "squash-merge",
     "title": "Squash & Merge",
     "pitch": "PRs ride a merge-queue belt past picky desk-bot reviewers, and four of a label squash into one commit. Flip Draft PRs, survive Friday deploys and On-call shifts, and collect 280 commit messages before the belt jams.",
-    "controls": "Tap a worktree to send its top PRs onto the belt. Revert undoes a tap, Rebase groups one worktree by label and flips its drafts, and +1 Runner adds a seat. Keys: Z, R and +.",
+    "controls": "Tap a worktree to send its top PR onto the belt. Revert undoes a tap, Rebase groups one worktree by label and flips its drafts, and +1 Runner adds a seat. Keys: Z, R and +.",
     "url": "squash-merge/",
     "shot": "shots/squash-merge.webp"
   },
