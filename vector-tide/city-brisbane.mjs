@@ -5,6 +5,7 @@ import { cityCentre } from './city-bne-cbd.mjs'
 import { kangarooPoint } from './city-bne-point.mjs'
 import { parklands } from './city-bne-bank.mjs'
 import { ferryWake } from './city-bne-detail.mjs'
+import { wharves, wharfPark } from './city-bne-wharves.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
@@ -57,7 +58,7 @@ function wheel(ctx) {
   return elapsed=>{ spin.rotation.z=elapsed*.055 }
 }
 
-function cityCat(ctx) {
+export function cityCat(ctx) {
   const b=new Section()
   ferryWake(b)
   for(const side of sides) {
@@ -94,28 +95,8 @@ function gum(b,x,y,z,h,c) {
 
 function riverside(ctx) {
   const b=new Section(), {random}=ctx
-  // Waterfront sheds, strings of bulbs and a line of jacarandas.
-  for (const sign of sides) {
-    const x=sign*115
-    b.block(0x655571,x,1,-241,188,5,36)
-    b.block(0xab8b8a,x,4,-241,188,1.3,36)
-    b.block(gold,x,3.6,-222.8,188,.28,.5)
-    for(let i=0;i<7;i++) {
-      const u=sign*(34+i*26)
-      b.block(0x994357,u,9,-245,24,10,17)
-      b.block(0x343753,u,8.3,-236.4,21,6.6,.33)
-      for(let j=-4;j<5;j++) b.block('#ffb970',u+j*2.25,8.2,-236.1,1.75,5,.34)
-      for(const side of sides) b.beam(0x68405b,[u,18,-245],[u+side*13,13.5,-245],.82,20)
-      b.face(0xcf735b,[u-12,14,-236.35],[u+12,14,-236.35],[u,18,-236.35])
-      b.block(random()>.5?gold:'#ffd5b4',u,13.56,-235,24,.38,.46)
-      b.block(0x575869,u,9,-225,.23,9,.23)
-      if (i<6) for (let j=0;j<10;j++) {
-        const y=13.5-2*Math.sin(Math.PI*j/10)
-        b.block(gold,u+2.61*j*sign,y,-225,.45,.54,.45)
-      }
-      if(i%2) gum(b,u,4.5,-231,14,choose(random,[0x854598,0x6946ad,0x477466]))
-    }
-  }
+  wharves(ctx,115,0,-241)
+  wharfPark(ctx,-115,0,-241)
   // Kangaroo Point. Tilted slabs expose orange tuff with purple seams.
   for (let i=0;i<30;i++) {
     const z=-253+i*10

@@ -1,4 +1,4 @@
-const CACHE = 'jk-arcade-v23';
+const CACHE = 'jk-arcade-v24';
 const CORE = [
   'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',

@@ -1,6 +1,34 @@
 // Vector Tide • Four-beat scores, in sixteenths. Each voicing starts with
 // the bass note. Melody entries are [onset, note, length] within that bar.
 const scores = {
+  // Second Set. A clipped octave bass and brass answer a pinball arpeggio.
+  valley: {
+    bpm: 150, swing: .016,
+    chords: [
+      [30,49,52,57,61], [33,49,52,56,61], [35,50,54,57,61], [37,49,53,56,59],
+      [38,50,54,57,64], [33,49,52,57,61], [35,50,54,57,62], [37,49,53,56,62],
+    ],
+    melody: [
+      [[0,73,2],[3,73,1],[6,69,4],[12,76,2]], [[0,73,2],[6,69,2],[11,68,2],[14,64,1]],
+      [[0,71,2],[3,71,1],[6,66,4],[12,74,2]], [[0,73,5],[7,68,2],[10,65,3]],
+      [[0,74,2],[3,73,1],[6,69,5],[13,66,2]], [[0,76,2],[3,73,2],[7,76,2],[10,81,4]],
+      [[0,78,2],[3,74,2],[6,71,3],[11,69,2],[14,66,2]], [[0,68,3],[5,65,3],[11,73,3]],
+    ],
+  },
+  // Last service. A two-note platform call answers the cinema melody.
+  chermside: {
+    bpm: 144, swing: .046,
+    chords: [
+      [33,52,55,60,64], [29,53,57,60,64], [36,52,55,59,62], [31,50,55,59,64],
+      [33,52,55,60,64], [29,53,57,60,67], [38,53,57,60,64], [40,52,56,59,62],
+    ],
+    melody: [
+      [[0,76,3],[3,79,2],[6,81,4],[12,76,2]], [[2,72,2],[5,76,3],[10,69,4]],
+      [[0,76,3],[3,79,2],[6,83,4],[12,79,2]], [[2,74,2],[5,71,2],[10,69,3],[14,71,1]],
+      [[0,72,3],[3,76,2],[6,81,3],[10,83,1],[12,84,2]], [[2,81,4],[8,79,2],[11,76,3]],
+      [[0,77,2],[3,76,2],[6,74,5],[12,69,2]], [[2,71,3],[6,68,3],[10,71,2],[14,74,1]],
+    ],
+  },
   menu: {
     bpm: 96, swing: .16,
     chords: [
@@ -267,7 +295,27 @@ function scorePlayer(ctx, bank, out, id) {
       if (fill && s !== 12 && (s % 2 || n === 7)) drum(dark ? 'tom' : 'snap', .17, 1.16 - (s-12)*.12, side)
     }
 
-    if (id === 'nexus') {
+    if (id === 'valley') {
+      if (!breakbeat && [0,3,5,6,9,11,14].includes(s))
+        note('bass', root + (s === 3 || s === 11 ? 12 : 0), 1.25, .205, 1, -.25)
+      if ([2,10,15].includes(s)) harmony('brass', 1.06, .072)
+      if (s % 2 === 0 && (n >= 3 || bar >= 8))
+        note('glass', chord[[1,2,4,3,4,2,3,1][s/2]] + 12, .86, .092, side)
+      if (high && !s) harmony('bloom', 12, .047)
+      hook('brass', .174, .42)
+    } else if (id === 'chermside') {
+      if (!breakbeat) {
+        if (s === 0 || s === 6 || s === 10 || s === 14)
+          note('bass', root + (s === 14 ? 12 : 0), s === 0 ? 4.1 : 1.55, .224)
+        if (s === 2 || s === 7 || s === 11) harmony('tine', 1.5, .068)
+        if (high && s === 0) harmony('choir', 13, .047)
+      }
+      if (n % 2 && (s === 8 || s === 11))
+        note('glass', s === 8 ? 88 : 83, 1.86, .079, side)
+      if (bar >= 8 && bar < 12 && !(s % 2))
+        note('bloom', chord[[1,2,4,3,2,1,3,4][s/2]] + 12, 1.55, .105, side)
+      hook('beam', .128, -.37)
+    } else if (id === 'nexus') {
       // Lydian halo, interleaving glass arpeggios and a broken beat.
       if (!s && !breakbeat) harmony('choir', 13, .066)
       if ([0,6,10,14].includes(s)) note('bass', root + (s === 6 ? 12 : 0), s === 0 ? 4.4 : 1.65, .207)

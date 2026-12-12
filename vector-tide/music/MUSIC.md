@@ -22,6 +22,13 @@ Every loop starts on frame 0. End frames are exclusive and refer to decoded ster
 
 Each file is a 192 kbps constant-bit-rate stereo MP3 with LAME encoder delay and padding in the Info header. Play the complete gapless decoded buffer on repeat. Echoes, reverb and note releases already cross the wrap. Preserve the header and avoid trimming an already gapless decode a second time. If the playback context resamples the audio, use the decoded buffer duration in that context.
 
+## Live Brisbane scores
+
+Two original 32-bar scores play through the Web Audio sequencer in [audio.mjs](../audio.mjs). They travel with the game and need no separate recording.
+
+- **Last Service** · Northside Rush · 144 BPM. A two-note chime answers the cinema melody, with electric piano, bouncing bass and a suspended glass bridge.
+- **Second Set** · Valley After Dark · 150 BPM. A brass riff over clipped octave bass trades phrases with bright pinball arpeggios.
+
 ## Musical cues
 
 - **Glasshouse Sun** opens with picked strings and a syncopated echo over breaks. The reply at 13.714 s leads to an open half-time passage at 27.429 s. The high melody enters at 41.143 s and the beach riff returns at 54.857 s.

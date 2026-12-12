@@ -4,16 +4,16 @@ const cream = '#fff3c8'
 
 // Road axes are level here. The rails belong to the road, the girders sit
 // outboard of them and return below the deck.
-function span(ctx, extent) {
+function span(ctx, extent, crossing) {
   const {course,place} = ctx
-  const start = course.at(0)
+  const start = crossing ?? course.at(0)
   const b = new Section()
-  const w = Math.max(...Array.from({length:24}, (_,i)=>course.at(30+i*8).width)) / 2 + extent
+  const w = crossing?.halfWidth ?? Math.max(...Array.from({length:24}, (_,i)=>course.at(30+i*8).width)) / 2 + extent
   return {b,w, y:start.p.y, finish:()=>place(b,start.p.x,start.p.y,start.p.z,angle(start.forward))}
 }
 
-export function storyBridge(ctx) {
-  const {b,w,y,finish} = span(ctx, 2.7)
+export function storyBridge(ctx,crossing) {
+  const {b,w,y,finish} = span(ctx, 2.7,crossing)
   const steel = 0x36447e, indigo = 0x261f50, warm = '#ff645f', pink = '#ff83c7'
   const lamps=[]
   // Twin cantilevers rising sharply over the piers, separated by the

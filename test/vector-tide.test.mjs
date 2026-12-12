@@ -14,7 +14,7 @@ const cruise = {steer:0,gas:1,brake:0,drift:false};
 
 test('every direction follows a continuous right-handed 3D frame and the same road',()=>{
   assert.equal(new Set(pilots.map(p=>p.id)).size,8);
-  assert.equal(new Set(tracks.map(t=>t.id)).size,13);
+  assert.equal(new Set(tracks.map(t=>t.id)).size,15);
   for(const c of courses){
     const reverse=reverseCourse(c);
     assert.ok(c.length>2100);
@@ -47,7 +47,7 @@ test('the planner, boost gates and rolling power-ups stay in play in both direct
   }
 });
 
-test('all 26 racing routes finish with real steering, gains and rank ordering',()=>{
+test('all 30 racing routes finish with real steering, gains and rank ordering',()=>{
   for(const c of routes){
     const race=new Race(c,pilots,{level:1,laps:1,seed:728,assist:false});
     while(!race.done&&race.time<70)race.tick();
