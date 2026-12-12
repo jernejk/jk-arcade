@@ -76,10 +76,23 @@ for(const engine of ['chromium','webkit']) test('factory, cords and quilt · '+e
     t.diagnostic('Two actual shifts matched the forecast, including the upgraded Polisher');
     await open('loose-ends/?mute');
     await p.waitForFunction(()=>window.__le?.app.current?.ready);
+    // Close the exits on the introductory board. The native ray through #1
+    // still finds #5 first, while #5 reaches the wall without a blocker.
+    const exits=await p.evaluate(()=>{
+      const mask=__le.app.current.state.board.surface.exitClear;
+      const saved=Array.from(mask);
+      mask.fill(0);
+      return saved;
+    });
     await p.tap('.tool.trace');
     await p.keyboard.press('ArrowRight');
     const read=()=>p.textContent('[data-trace=act]');
     assert.match(await read(),/Follow cord#1 hits #5/);
+    await p.tap('[data-trace=act]');
+    assert.match(await read(),/Blocked edge/);
+    assert.ok(await p.isDisabled('[data-trace=act]'));
+    await p.evaluate(mask=>__le.app.current.state.board.surface.exitClear.set(mask),exits);
+    await p.tap('[data-trace=back]');
     await p.tap('[data-trace=act]');
     await fold(p,['[data-trace=prev]','[data-trace=done]','[data-trace=act]'],async()=>{
       assert.match(await read(),/Pull #5/);
@@ -105,6 +118,13 @@ for(const engine of ['chromium','webkit']) test('factory, cords and quilt · '+e
     const before=await p.textContent('.singles-note');
     await p.tap('.more-stitches');
     assert.notEqual(await p.textContent('.singles-note'),before);
+    await p.focus('.more-stitches');
+    for (const key of ['Enter','Space','Enter']) {
+      const tip=await p.textContent('.singles-note');
+      await p.keyboard.press(key);
+      assert.notEqual(await p.textContent('.singles-note'),tip);
+      assert.ok(await p.locator('.more-stitches:focus').count());
+    }
     assert.equal(await p.locator('.crossed').count(),0);
     await p.locator('[data-stitch=cross]').first().tap();
     await fold(p,['.board','.dock','.hint-card'],async()=>{

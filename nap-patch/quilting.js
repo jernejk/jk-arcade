@@ -59,6 +59,8 @@ function enhancePlay(main) {
   main.querySelector('.dock').insertBefore(assist, main.querySelector('.tool:nth-child(3)'));
   const note = element('p', 'singles-note');
   note.setAttribute('role', 'status');
+  const explanation = document.createTextNode('');
+  note.append(explanation);
   let on = false, index = 0;
   const next = element('button','more-stitches','›');
   next.type = 'button';
@@ -94,8 +96,9 @@ function enhancePlay(main) {
     }
     const message = spots.size ? '✦ Last spot in a row, column or patch'
       : tip?.title ?? 'No simple moves · try Hint';
-    note.replaceChildren(message);
-    if (tips.length > 1) note.append(next);
+    explanation.data = message;
+    if (tips.length < 2) next.remove();
+    else if (!note.contains(next)) note.append(next);
     note.classList.toggle('deduction',!!tip);
     if (!note.isConnected) hints.prepend(note);
   }
