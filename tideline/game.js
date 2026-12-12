@@ -646,7 +646,7 @@
   setInterval(updateDay,60000);
   if (saved.active.includes('-') && saved.active!==currentKey() &&
     (!validRun(saved.active) || saved.runs[saved.active].length===12)) saved.active=currentKey();
-  openChart(saved.active);
+  openChart(location.hash === '#daily' ? currentKey() : saved.active);
   if (location.protocol!=='file:' && 'serviceWorker' in navigator)
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 })();

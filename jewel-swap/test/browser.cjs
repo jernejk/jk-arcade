@@ -41,7 +41,8 @@ const sizes=[[382,580],[951,585],[867,669],[669,867],[1024,640]];
       }
     };
     await page.goto(base);
-    await page.tap('#classic');
+    await page.waitForSelector('#canvas');
+    assert.equal(await page.locator('#board').count(),0);
     await page.waitForFunction(()=>window.__game && !__game.screenUp());
     await shot('classic-382');
     const target=await page.evaluate(()=>__game.pointOf(__game.getLegalMoves().find(a=>a.type==='pickup').cell));

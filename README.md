@@ -6,6 +6,8 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 
 Browse by genre, press `/` to search, or tap a heart to save a favorite in this browser. The info button on a cover opens a gameplay screenshot and controls. **Surprise me** chooses from the games currently visible.
 
+[Night Train](https://jernejk.github.io/jk-arcade/night-train.html) connects the daily puzzles in Tideline, Jewel Swap, Sky Mail and Key Pals. Three different finishes earn a ticket. All four turn it gold. The book shows the last 28 days from the games’ existing saves in this browser. Nothing is sent or written by the ticket page.
+
 | Game | Play |
 |---|---|
 | Tideline — twelve casts, shifting tides and pearl chains | [tideline/](https://jernejk.github.io/jk-arcade/tideline/) |

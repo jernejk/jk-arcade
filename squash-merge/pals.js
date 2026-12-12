@@ -391,7 +391,7 @@
     if (!completed) {slot(cursor).tabIndex=0;slot(cursor).focus({preventScroll:true})}
   })
   updateMute()
-  open(data.current)
+  open(location.hash === '#daily' ? dateKey() : data.current)
   if (location.protocol!=='file:' && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').then(reg=>{
       function update() {

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jewel Swap · Mothlight</title>
+  <meta name="theme-color" content="#151231">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jewel Swap">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" href="./icon.svg">
+  <link rel="stylesheet" href="night.css">
+  <script defer src="light.js"></script>
+  <script defer src="gems.js"></script>
+  <script defer src="garden.js"></script>
+  <script defer src="flight.js"></script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <main>
+    <div id="mast">
+      <div id="brand"><img src="moth.svg" alt=""><div><h1>Jewel Swap</h1><div class="script">Mothlight</div></div></div>
+      <nav>
+        <a href="./" id="classic">Pictures</a>
+        <button id="map" aria-label="Garden map" title="Garden map"><svg viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3Zm7-3v17m6-14v17"/></svg><span>Map</span></button>
+        <button id="daily" title="Daily challenge" aria-label="Daily challenge"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 10h18m-12 5 2 2 4-4"/></svg><span>Daily</span></button>
+        <button id="help" aria-label="How to play and settings" title="How to play and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.2"/></svg></button>
+      </nav>
+    </div>
+    <section id="ledger">
+      <div id="chapter"></div>
+      <div id="counts">
+        <div><b id="moves">9</b><span>Moves</span></div>
+        <div><b id="lanterns">0/10</b><span>Lanterns</span></div>
+        <div><b id="score">0</b><span>Score</span></div>
+      </div>
+      <div id="meter"><i></i></div>
+    </section>
+    <div id="field">
+      <canvas id="board" tabindex="0" role="application" aria-label="Jewel board. Arrow keys to move, Enter to select and swap." width="748" height="748"></canvas>
+      <div id="burst"></div>
+    </div>
+    <div id="dock">
+      <div id="message" aria-live="polite" role="status"></div>
+      <div id="tools">
+        <button id="undo" title="Undo (Z)"><svg viewBox="0 0 24 24"><path d="m10 5-6 6 6 6M4 11h11c6 0 7 7 3 9"/></svg>Undo</button>
+        <button id="flight" title="Clear a colour (F)"><img src="moth.svg" alt=""><span id="energy"></span></button>
+        <button id="hint" title="Show a move (H)"><svg viewBox="0 0 24 24"><path d="M8 16c0-3-3-3-3-7a7 7 0 1 1 14 0c0 4-3 4-3 7ZM9 19h6m-5 3h4"/></svg>Hint</button>
+      </div>
+    </div>
+  </main>
+  <dialog id="panel" aria-labelledby="heading"><div id="inner"></div></dialog>
+</body>
+</html>

@@ -193,6 +193,18 @@ kbd {
 
 /* Library */
 #ready { outline: none; }
+.night-ticket { display:flex; align-items:center; margin:20px 0 0; gap:15px; padding:10px 20px; background:linear-gradient(105deg,#202048,#31235c 70%,#392c69); color:#fff6dd; border:1px solid #7864ae; border-radius:16px; }
+.night-ticket b { font:400 18px/1.2 var(--display); }
+.night-ticket small { color:#ddd6ff; font-size:15px; margin-left:18px; }
+.night-ticket strong { color:#ffdc86; margin-left:auto; border-left:2px dashed #ffffff4a; padding:6px 0 6px 20px; }
+.night-ticket:hover { border-color:#ffc868; }
+@media(max-width:760px) {
+  .night-ticket { gap:9px; padding:10px; }
+  .night-ticket b { font-size:16px; }
+  .night-ticket small { display:block; margin:1px 0 0; font-size:14px; }
+  .night-ticket strong { padding-left:12px; font-size:0; }
+  .night-ticket strong span { font-size:22px; }
+}
 .machine:target { outline: 3px solid var(--accent); outline-offset: 3px; }
 .toolbar { margin: clamp(28px, 3vw, 44px) 0 22px; gap: 24px; }
 #ready-h { display: flex; align-items: center; gap: 12px; font: 400 clamp(21px, 2.15vw, 29px)/1.2 var(--display); }

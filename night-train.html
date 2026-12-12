@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100f29">
+<title>Night Train · JK’s Arcade</title>
+<link rel="icon" href="icons/favicon-48.png">
+<link rel="stylesheet" href="rail.css">
+<script defer src="rail-scene.js"></script>
+<script defer src="rail.js"></script>
+</head>
+<body>
+<header><a href="./" aria-label="Back to the arcade"><span aria-hidden="true">‹</span> Arcade</a>
+<time id="date"></time>
+<button id="collection" aria-haspopup="dialog">Tickets <b id="count">0</b></button></header>
+<main>
+  <section class="window" aria-label="Journey">
+    <canvas aria-hidden="true" id="night"></canvas>
+    <div class="masthead">
+      <div class="railway"><span></span> THE STARLIGHT LINE <span></span></div>
+      <h1>Night Train</h1>
+      <p id="route"></p>
+    </div>
+    <button id="motion" aria-label="Pause the scenery" title="Pause the scenery"></button>
+  </section>
+  <section class="pass" aria-labelledby="journey">
+    <div class="stub"><div><p class="tiny" id="grade">DAY RETURN</p>
+      <h2 id="journey">Pick any three</h2></div><span id="punch" aria-hidden="true"></span></div>
+    <div class="edge"></div>
+    <div id="stations"></div>
+    <div class="bottom">
+      <p id="message" role="status"></p>
+      <button id="copy">Copy result</button>
+    </div>
+  </section>
+</main>
+<footer><p>Daily boards change at local midnight. Play in this browser and come back here for your stamps.</p><button id="how" aria-haspopup="dialog">How it works</button></footer>
+<noscript>Enable JavaScript to read the four local game saves.</noscript>
+<dialog id="tickets" aria-labelledby="ticket-title">
+  <div class="dialog-heading"><h2 id="ticket-title">Ticket book</h2><form method="dialog"><button aria-label="Close ticket book">×</button></form></div>
+  <p id="totals"></p>
+  <div id="days"></div>
+  <p class="key">Last 28 days · Three stamps earn a ticket. Four turn it gold.</p>
+</dialog>
+<dialog id="instructions" aria-labelledby="rules">
+  <div class="dialog-heading"><h2 id="rules">Last train at midnight</h2><form method="dialog"><button aria-label="Close instructions">×</button></form></div>
+  <p>Choose any stop. Finish its daily puzzle, then use Back to return to your ticket. A finished tide counts at any score. Hints and undo are welcome.</p>
+  <p>Finish three different stops on one puzzle date for a ticket, or all four for gold. No streak resets. Your earlier tickets are already here if the games kept their results.</p>
+  <p>This ticket reads only four game saves on this site. It never edits them. Use the same browser and site for every stop. Clearing game data also clears its stamps. For offline play, first open each game online.</p>
+  <p>Copy result puts just the puzzle date, stamps and arcade link on your clipboard.</p>
+</dialog>
+</body>
+</html>

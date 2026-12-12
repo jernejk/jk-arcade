@@ -48,3 +48,15 @@ footer{padding:3px 9px 8px;gap:6px}
 @media(max-height:510px) and (orientation:landscape){.crest img,.crest span{display:none}.crest b{font-size:24px}footer .tool,#lift,#flow{min-height:44px}}
 @media(max-width:360px){#return img{display:none}body>header{padding-right:90px}}
 html.quiet *{animation:none!important;transition:none!important}
+#guides,#carrying{pointer-events:none;position:fixed;z-index:8}
+#carrying{display:flex;align-items:center;gap:7px;color:#fff6db;background:#201636;border:2px solid #9f83bf;box-shadow:0 5px 12px #0c0829a3;padding:7px 12px;border-radius:28px;font:750 15px Bricolage,system-ui}
+#carrying:before{content:"";width:19px;height:19px;border-radius:40%;background:linear-gradient(135deg,#fff9,transparent 56%,#07022477),var(--stone);box-shadow:inset 2px 3px #fff6,inset -2px -2px #200a4980}
+#carrying.valid{color:#201636;background:#ffe1a0;border-color:#fff6ce}
+#overlay{overflow:auto;overscroll-behavior:contain}
+#make-print{display:block;width:100%;margin:10px 0;min-height:46px;background:#322443;color:#ffe7b4;border:1px solid #b89365;border-radius:13px}
+#print{padding:10px;border:1px solid #e7c083;border-radius:20px;background:#19152d;color:#f9ebcb;width:min(96vw,calc(72dvh + 18px),540px);max-height:96dvh;overflow:auto}
+#print::backdrop{background:#0b0823e8}
+#print-art{width:auto;max-width:100%;height:auto;max-height:calc(92dvh - 80px);display:block;margin:auto;border-radius:11px}
+#print div{display:flex;gap:6px;margin-top:8px}
+#print button,#print a{flex:1;display:grid;place-items:center;font:750 14px/1.15 Bricolage,system-ui;text-align:center;min-height:46px;color:#f9ebcb;padding:4px;border-radius:11px;background:#392957;text-decoration:none}
+#print a{background:#ffdb87;color:#201432}

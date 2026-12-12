@@ -1,12 +1,12 @@
 // Jewel Swap only. Bump on any change, including the editable game scripts.
-const VERSION = 'mothlight-2';
+const VERSION = 'mothlight-3';
 const CACHE = 'jewel-swap-' + VERSION;
 const PRECACHE = [
-  './', './index.html', './classic.html', './manifest.webmanifest',
+  './', './index.html', './classic.html', './mothlight.html', './manifest.webmanifest',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './icon-maskable.svg', './icon.svg', './assets/index-DYiuu1Jk.js', './assets/index-DrR_EpMN.css',
   './gems.js', './garden.js', './flight.js', './night.css', './light.js', './moth.svg',
-  './classic.js', './classic.css', './fonts/bricolage.woff2'
+  './classic.js', './classic.css', './postcard.js', './fonts/bricolage.woff2'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
