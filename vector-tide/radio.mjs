@@ -17,6 +17,7 @@ export const tunes={
  sydney:'Out Through the Heads · Liquid DnB',
  asgard:'Raven Flight · Nordic trance',
  atlantis:'Pearl Diver · Electro breaks',
+ wakanda:'Sky Loom · Afro house',
  forge:'Iron Pulse · Industrial',
  prism:'Colour Drift · Trance',
  nexus:'Mind Choir · Machine funk',

@@ -5,6 +5,7 @@ import { pip as sf } from './route-sf.mjs'
 import { pip as melbourne } from './route-melbourne.mjs'
 import { pip as sydney } from './route-sydney.mjs'
 import { pip as asgard } from './route-asgard.mjs'
+import { pip as wakanda } from './route-wakanda.mjs'
 import { pip as atlantis } from './route-atlantis.mjs'
 
 // Artwork and its find camera use fixed world positions so reversing a course
@@ -14,7 +15,7 @@ function stop(at,name,clue,look,eye,end) {
 }
 
 export const sightings = {
-  chongqing, sf, melbourne, sydney, asgard, atlantis,
+  chongqing, sf, melbourne, sydney, asgard, atlantis, wakanda,
   brisbane: stop(0.637, 'Chip Thief', 'At Streets Beach, a long beak is closing in on the last chip.',
     [477.69,37.84,211.7], [465.26,39.69,195.95], [458,37.2,207.04]),
   lagoon: stop(0.461, 'Duck Patrol', 'The village on stilts has a very small lifeguard.',
@@ -107,7 +108,7 @@ class Parts {
   }
 }
 
-const coats = {asgard:purple,atlantis:0xb86431,melbourne:0x087458,sydney:0xffca26,chongqing:red,sf:blue,brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
+const coats = {wakanda:0xc75c25,asgard:purple,atlantis:0xb86431,melbourne:0x087458,sydney:0xffca26,chongqing:red,sf:blue,brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
   canyon:0xd5662a,haven:0x44ce57,cloud:blue,nexus:teal,prism:purple,celje:blue,chermside:red,valley:purple,clock:0xb15a39}
 
 // Pip's two-tone shell, luminous face, hover boots and open palm are shared
@@ -175,6 +176,22 @@ function costume(id,b,l) {
   }
 
   switch (id) {
+    case 'wakanda': {
+      // A geologist with a lamp on the brim and a luminous crystal sample.
+      const amethyst=0xbc7aff
+      scarf(purple)
+      b.bulb(orange,0,1.26,0,1.15,.84,.97)
+      b.drum(gold,0,1.12,0,1.36,.19,1.32)
+      b.box(ink,0,1.61,.86,.74,.57,.34)
+      l.bulb(mint,0,1.63,1.04,.251,.223,.096)
+      b.drum(ink,-1.25,-.7,1.01,.44,.23,.53)
+      for(let i=-1;i<=1;i++){
+        const x=-1.25+i*.25,h=i?.4:.81
+        l.drum(amethyst,x,-.38,1.11,.142,h,.17)
+        l.drum(i?mint:shell,x,-.38+h,1.11,.17,.32,0)
+      }
+      break
+    }
     case 'asgard': {
       // Winged postal cap and a sealed scroll for the squirrel.
       scarf(purple)

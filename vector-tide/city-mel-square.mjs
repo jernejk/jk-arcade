@@ -2,18 +2,24 @@ import {Section, sides, TAU} from './city-geometry.mjs'
 import {type} from './city-bne-gardens.mjs'
 
 const {sin,cos,PI}=Math
-const biscuit='#f6a754', butter='#ffda81', tile=0xb75839, mint='#3ba590', copper=0x206467
+const biscuit='#ffb444', butter='#ffe38e', tile=0xb75839, mint='#38c59b', copper=0x206467
 const trim='#ffc768', lamp='#ffedb2', soot=0x25213c, glass=0x394265
 
 function dial(b,x,y,z,r,minute){
   const p=(a,d,t)=>[x+r*d*sin(a),y+r*d*cos(a),z+t]
-  for(let j=0;j<16;j++){
-    const a=j*TAU/16,d=(j+1)*TAU/16
-    b.face(soot,p(a,1.2,0),p(0,0,0),p(d,1.2,0))
-    b.face(lamp,p(a,1,.09),p(0,0,.09),p(d,1,.09))
-    if(j%4===0)b.beam(soot,p(a,.72,.13),p(a,.94,.13),r*.11)
+  const large=r>2,n=large?36:16
+  for(let j=0;j<n;j++){
+    const a=j*TAU/n,d=(j+1)*TAU/n
+    b.face(soot,p(a,1.16,0),p(0,0,0),p(d,1.16,0))
+    b.face('#fff9d5',p(a,1,.09),p(0,0,.09),p(d,1,.09))
+    if(j%(large?3:4)===0){
+      const l=(j*4)%n===0?.73:.83
+      b.face(soot,p(a-.064,l,.13),p(a+.064,l,.13),p(a+.064,.95,.13),p(a-.064,.95,.13))
+    }
   }
-  for(const [angle,l] of [[-.88,.53],[minute,.82]])b.beam(soot,p(0,0,.17),p(angle,l,.17),r*.16)
+  for(const [angle,l] of [[-.96,.58],[minute,.82]]){
+    b.face(soot,p(angle-PI/2,.12,.17),p(angle+PI,.17,.17),p(angle+PI/2,.12,.17),p(angle,l,.17))
+  }
 }
 
 function entrance(city){
@@ -32,11 +38,18 @@ function entrance(city){
     }
     for(let i=0;i<3;i++)b.block(glass,s*17,7+i*7,20.9,2.2,5,.42)
     b.block(biscuit,s*17,31,19.71,7.6,6.31,5.91)
-    b.drum(copper,s*17,34.11,19.71,4.19,2,3.81)
+    b.drum(copper,s*17,34.11,19.71,4.19,4.05,1.33)
+    b.drum(mint,s*17,35.44,19.71,4.05,1.94,2.47)
     b.drum(trim,s*17,37.91,19.71,1.08,0,4.03)
-    b.face(biscuit,[0,40,20],[17*s,30,20],[0,30,20])
-    b.beam(tile,[0,40,20.17],[17*s,30,20.17],2.16)
-    b.beam(butter,[0,41,20.58],[17*s,31,20.58],1.08)
+    b.face(biscuit,[0,42,20.61],[17*s,29,20.61],[17*s,28,20.61],[0,28,20.61])
+    b.beam(tile,[0,42,20.77],[17*s,30,20.77],2.16)
+    b.beam(butter,[0,43,21.19],[17*s,31,21.19],1.08)
+    // Vermilion festival banners hang between the paired columns.
+    b.block('#b6283b',s*17,16,21.44,2.54,16,.23)
+    for(let j=0;j<3;j++){
+      const x=s*17,y=11+4.54*j
+      b.face(j===1?butter:trim,[x-1.26,y,21.6],[x,y-2.22,21.6],[x+1.26,y,21.6],[x,y+2.22,21.6])
+    }
   }
   for(let i=-2;i<=2;i++){
     const z=i*7.4
@@ -53,36 +66,40 @@ function entrance(city){
     const x=i*3.1
     b.block(glass,x,6,20.82,2.81,7.1,.55)
     b.block(trim,x,8.63,21.14,2.51,.72,.31)
-    dial(b,x,11.95,20.82,1.17,i*.69)
+    dial(b,x,11.81,21.33,1.32,i*.69)
   }
   // Fanlight with radial glazing bars above the row of departure clocks.
   const fan=(i,r,z)=>[r*cos(i*PI/18),16+r*sin(i*PI/18),z]
   for(let i=0;i<18;i++){
-    b.face(i%3===0?0xf18842:0x974345,fan(i,12.5,20),fan(i+1,12.5,20),[0,16,20])
-    b.beam(butter,fan(i,13.17,20.35),fan(i+1,13.17,20.35),1.47)
-    b.beam(soot,fan(i,1,20.33),fan(i,12.62,20.33),.46)
-    b.beam(copper,fan(i,7,20.39),fan(i+1,7,20.39),.4)
+    b.face(i%3===0?'#ec8553':'#77374a',fan(i,12.5,20.84),fan(i+1,12.5,20.84),[0,16,20.84])
+    b.beam(butter,fan(i,13.17,21.16),fan(i+1,13.17,21.16),1.47)
+    b.beam(soot,fan(i,1,21.09),fan(i,12.62,21.09),.46)
+    b.beam(copper,fan(i,7,21.27),fan(i+1,7,21.27),.4)
   }
   b.block(copper,0,15.2,21.48,30.81,3.31,4.5)
   type(b,'FLINDERS STREET STATION',0,15.24,23.78,.201,lamp)
   for(const y of [13.58,16.89])b.block(trim,0,y,21.52,30.94,.27,4.76)
-  dial(b,0,33.36,20.21,3.28,1.41)
+  dial(b,0,34.59,22.04,3.91,1.06)
   // Shrinking copper rings with raised meridian seams and a lantern.
-  const rings=[[30,18],[35,18],[39,16],[43,15],[47,12.5],[50,9],[52,5.1]]
+  const rings=[[30,19],[36,19],[42,18.8],[48,16.9],[53,13.4],[56,9.2],[58,5.1]]
   for(let i=1;i<rings.length;i++){
     const [y,r]=rings[i-1],[v,s]=rings[i]
-    b.drum(i===1?copper:mint,0,y,1,r,s,v-y,20)
-    for(let j=0;j<20;j++){
-      const a=TAU*j/20
-      b.beam(copper,[r*cos(a),y,1+r*sin(a)],[s*cos(a),v,1+s*sin(a)],.53)
+    for(let j=0;j<16;j++){
+      const a=TAU*j/16,d=TAU*(j+1)/16
+      const tint=['#1b886f','#2aad8b',mint,'#78dbac','#61dbac',mint,'#2aad8b','#118976']
+      const p=(r,y,a)=>[r*cos(a),y,1+r*sin(a)]
+      b.face(i===1?copper:tint[j%8],p(r,y,a),p(s,v,a),p(s,v,d),p(r,y,d))
+      b.beam(copper,p(r,y,a),p(s,v,a),.61)
     }
   }
-  b.drum(copper,0,52,1,5.6,5.6,1.41,12)
-  b.drum(lamp,0,53.4,1,3.34,3.34,4.68,10)
-  for(let j=0;j<10;j++)b.block(copper,3.28*cos(TAU*j/10),55.81,1+3.28*sin(TAU*j/10),.65,4.92,.67)
-  b.drum(copper,0,58,1,4.8,1.45,4.41,10)
-  b.drum(trim,0,62.4,1,.77,.29,6.7)
-  city.place(b,-69,13,-257,.78).name='Under the clocks'
+  b.drum(copper,0,58,1,5.6,5.6,1.41,12)
+  b.drum(lamp,0,59.4,1,3.34,3.34,4.68,10)
+  for(let j=0;j<10;j++)b.block(copper,3.28*cos(TAU*j/10),61.81,1+3.28*sin(TAU*j/10),.65,4.92,.67)
+  b.drum(copper,0,64,1,4.8,1.45,4.41,10)
+  b.drum(trim,0,68.4,1,.77,.29,6.7)
+  const corner=city.place(b,-73,13,-242,.55)
+  corner.name='Under the clocks'
+  corner.scale.set(1.36,1.13,1.24)
 }
 
 function concourse(city){
@@ -91,14 +108,18 @@ function concourse(city){
   b.block(copper,-166,39,-256,162,3,42)
   b.block(tile,-166,42,-256,157,3,38)
   for(const s of sides){
-    for(let i=0;i<17;i++){
-      const x=-94-9*i,z=-256+s*20
-      b.block(tile,x+4,25,z,1.77,24,1.6)
+    for(let i=0;i<15;i++){
+      const x=-112-9*i,z=-256+s*20
+      const pane=(c,u,y,d,w,h)=>{
+        const pt=(a,v)=>[x+u+a*s,y+v,z+d*s]
+        b.face(c,pt(-w,-h),pt(w,-h),pt(w,h),pt(-w,h))
+      }
+      pane(tile,4,25,.81,1.03,12)
       for(let k=0;k<3;k++){
         const y=17+7.65*k
-        b.block(k===1?0x39415a:0x632f40,x,y,z,5.14,6.04,.83)
-        b.block(i%3?trim:glass,x,y,z+.5*s,3.99,4.97,.52)
-        b.block(tile,x,y,z+.81*s,.48,5.1,.36)
+        pane(k===1?0x39415a:0x632f40,0,y,.16,2.57,3.02)
+        pane(i%3?trim:glass,0,y,.33,2,2.49)
+        pane(tile,0,y,.48,.24,2.55)
       }
     }
     b.block(butter,-165,29,-256+21*s,161,.84,1.26)
@@ -113,10 +134,10 @@ function concourse(city){
   b.drum(trim,-247,72.84,-256,.66,.31,6)
   for(let j=0;j<3;j++){
     const z=-225+j*11.5
-    b.block(soot,-228,14.23,z,312,2.44,10.2)
-    b.block(0x537c87,-228,20.78,z,312,1.13,10.3)
-    for(let i=0;i<12;i++){
-      const x=-77-27*i
+    b.block(soot,-246,14.23,z,276,2.44,10.2)
+    b.block(0x537c87,-246,20.78,z,276,1.13,10.3)
+    for(let i=0;i<10;i++){
+      const x=-120-27*i
       b.block(copper,x,17.7,z,.82,5.88,.9)
       b.block(lamp,x,19.96,z,19,.64,8.77)
     }

@@ -3,7 +3,7 @@ import {relayCities,relayNames,medal,medals,goals,relayKey,validRun} from './rel
 import {pilots} from './ships.mjs';
 import {chrono,two} from './instruments.mjs';
 
-export const cityNames=['Brisbane','Maribor','Celje','Melbourne','Sydney','Asgard','Atlantis'];
+export const cityNames=['Brisbane','Maribor','Celje','Melbourne','Sydney','Asgard','Atlantis','Wakanda'];
 const lights=relayCities.length*15;
 export function readLight(load,city,level,reverse){
  const run=load(relayKey(relayCities[city],level,reverse));

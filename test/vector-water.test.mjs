@@ -96,7 +96,7 @@ test('race reflections are opt-in and adaptive views shed them under load',()=>{
 });
 
 test('river discovery and stop URLs work on both directions of every route',()=>{
- assert.equal(waterways.length,20);
+ assert.equal(waterways.length,22);
  const links=new Set();
  for(const [index,def] of tracks.entries()){
   const base=buildCourse(def);

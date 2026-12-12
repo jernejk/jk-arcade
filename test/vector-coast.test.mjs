@@ -11,14 +11,15 @@ import {buildFestival} from '../vector-tide/festival-shows.mjs'
 import {festivalCourse} from '../vector-tide/festival.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
-const [melbourne,sydney,asgard,atlantis]=tracks.slice(18,22).map(buildCourse)
+const [melbourne,sydney,asgard,atlantis,wakanda]=tracks.slice(18,23).map(buildCourse)
 const actors={
   melbourne:['Fern local','Claret express','River lantern','Coral four','The cygnets'],
   sydney:['Sunrise wheel','Little Wattle','Banksia','Harbour regatta','Cove Hopper','Eight arms aloft'],
   asgard:['Star sail','Ratatoskr','Raven','Nine lenses'],
-  atlantis:['Starry manta','Armillary 2','Lantern bell','Organ roll']
+  atlantis:['Starry manta','Armillary 2','Lantern bell','Organ roll'],
+  wakanda:['Sunbird express','Sun shuttle','Flamingo flight','Giraffe calf']
 }
-for(const course of [melbourne,sydney,asgard,atlantis]){
+for(const course of [melbourne,sydney,asgard,atlantis,wakanda]){
   test(course.name+' · the full banked road, shoulders and chase cameras clear the city',t=>{
     const group=new Group(),camera=new PerspectiveCamera(),lights=new Group()
     const update=cities({course,group,camera,random:rand(course.seed)})

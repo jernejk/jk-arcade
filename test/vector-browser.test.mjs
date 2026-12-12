@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {resolve,extname} from 'node:path';
 import {createServer} from 'node:http';
+import {tracks} from '../vector-tide/tracks.mjs';
 
 const root=new URL('../vector-tide/',import.meta.url);
 const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
@@ -308,7 +309,7 @@ test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+en
  await tap('another');await tap('skip');await tap('back');await tap('back');
  await p.reload();await button('start').waitFor();
  await tap('records');
- assert.match(await button('album').textContent(),/1 \/ 22/);
+ assert.match(await button('album').textContent(),/1 \/ 23/);
  assert.deepEqual(errors,[]);
 });
 
@@ -322,7 +323,7 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  const wait=selector=>p.locator(selector).waitFor({state:'visible'});
  await p.goto(base+'#tour-brisbane');
  await tap('destinations');
- assert.equal(await p.locator('[data-action^=destination-]').count(),22);
+ assert.equal(await p.locator('[data-action^=destination-]').count(),23);
  await tap('destination-0');await tap('stops');
  await tap('landmark-0');await tap('depart');
  await wait('#light-next');
@@ -550,7 +551,7 @@ test('Waterways stop links, postcard export, folding and Saver in '+engine,optio
  assert.equal(bytes.subarray(1,4).toString(),'PNG');
  assert.ok(bytes.readUInt32BE(16)>382&&bytes.readUInt32BE(20)>580);
  await tap('back');await tap('destinations');await tap('rivers');
- assert.equal(await p.locator('[data-action^="river-"]').count(),20);
+ assert.equal(await p.locator('[data-action^="river-"]').count(),22);
  await tap('river-5');
  assert.match(await button('stops').textContent(),/Gregorjevo/);
  assert.equal(p.url(),base+'#tour-celje-reverse/gregorjevo');
@@ -612,7 +613,7 @@ test('Pacific Cup and the two Pacific city tours survive direction, folding and 
  assert.deepEqual(errors,[]);
 });
 
-test('Coast and Myth Cups, four passport stops and reverse night grids in '+engine,options,async t=>{
+test('Coast, Myth and Crown Cups, five passport stops and reverse night grids in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:678},serviceWorkers:'block',reducedMotion:'reduce'});
  p.setDefaultTimeout(15000);
@@ -630,7 +631,7 @@ test('Coast and Myth Cups, four passport stops and reverse night grids in '+engi
  assert.match(await button('track').textContent(),/Coast Cup/);
  await tap('track');
  for(const [i,label] of [[18,'Coast Cup · Round 1'],[0,'River Cup · Round 1'],[17,'Pacific Cup · Round 3'],
-                         [20,'Myth Cup · Round 1'],[1,'River Cup · Round 2'],[21,'Myth Cup · Round 3'],[19,'Coast Cup · Round 3']]){
+                         [22,'Crown Cup · Round 1'],[20,'Myth Cup · Round 1'],[1,'River Cup · Round 2'],[21,'Myth Cup · Round 3'],[19,'Coast Cup · Round 3']]){
   await tap('pick-'+i);
   assert.equal(await p.locator('.track-info .kicker').textContent(),label);
  }
@@ -649,7 +650,8 @@ test('Coast and Myth Cups, four passport stops and reverse night grids in '+engi
   [18,'melbourne','Last Tram','under-the-clocks','Double Ding'],
   [19,'sydney','Harbour Rush','sydney-opera-house','Out Through the Heads'],
   [20,'asgard','Rainbow Ascent','yggdrasil','Raven Flight'],
-  [21,'atlantis','Below the Blue','the-pearl-engine','Pearl Diver']
+  [21,'atlantis','Below the Blue','the-pearl-engine','Pearl Diver'],
+  [22,'wakanda','Vibranium Rush','seven-falls','Sky Loom']
  ]){
   await tap('more');await tap(id);
   assert.ok((await button('track').textContent()).includes(title));
@@ -687,16 +689,17 @@ test('Coast and Myth Cups, four passport stops and reverse night grids in '+engi
   await p.locator('#pause').tap();await tap('quit');await tap('home');
  }
  await p.goto(base+'#relay-brisbane');
- await p.waitForFunction(()=>document.querySelector('.relay-total')?.textContent.includes('11 / 105'));
- await p.keyboard.press('ArrowLeft');await p.waitForURL('**/#relay-atlantis');
+ await p.waitForFunction(()=>document.querySelector('.relay-total')?.textContent.includes('11 / 120'));
+ await p.keyboard.press('ArrowLeft');await p.waitForURL('**/#relay-wakanda');
  await p.keyboard.press('ArrowRight');await p.waitForURL('**/#relay-brisbane');
  assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(legacy)),legacy);
  assert.deepEqual(errors,[]);
 });
 
-for(const [cup,first,via,last,index] of [
+for(const [cup,first,via,last,index,reverseIndex=index+1] of [
  ['Coast Cup','melbourne','brisbane','sydney',18],
- ['Myth Cup','asgard','lagoon','atlantis',20]
+ ['Myth Cup','asgard','lagoon','atlantis',20],
+ ['Crown Cup','wakanda','asgard','atlantis',22,22]
 ])test(cup+' keeps points across grids and each new time trial reloads its ghost in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({hasTouch:true,viewport:{width:867,height:669},serviceWorkers:'block'});
@@ -728,7 +731,7 @@ for(const [cup,first,via,last,index] of [
  }
  assert.deepEqual(await p.evaluate(()=>grids),[[first,2,8,0],[via,2,8,0],[last,2,8,0]]);
  await tap('home');
- for(const [id,i,dir] of [[first,index,''],[last,index+1,'-reverse']]){
+ for(const [id,i,dir] of [[first,index,''],[tracks[reverseIndex].id,reverseIndex,'-reverse']]){
   await p.goto(base+'#'+id+dir);
   await p.waitForFunction(n=>document.querySelector('[data-action=track]')?.textContent.includes('Circuit '+n),i+1);
   await tap('mode-2');await tap('start');await tap('results');
@@ -866,7 +869,7 @@ test('Music upgrade reuses matching bytes and replaces a corrupt track in '+engi
  assert.equal(requests.filter(f=>f==='music/brisbane.mp3').length,0);
  assert.equal(requests.filter(f=>f==='music/sf.mp3').length,1);
  await p.context().setOffline(true);
- for(const file of ['brisbane','sf','melbourne','sydney','asgard','atlantis']){
+ for(const file of ['brisbane','sf','melbourne','sydney','asgard','atlantis','wakanda']){
   const bytes=await readFile(new URL('music/'+file+'.mp3',root));
   const sample=await p.evaluate(async file=>{
    const res=await fetch('music/'+file+'.mp3',{headers:{Range:'bytes=256-271'}});
@@ -876,7 +879,7 @@ test('Music upgrade reuses matching bytes and replaces a corrupt track in '+engi
  }
 });
 
-test('Cold offline reloads serve both new cups from the exact installed snapshot in '+engine,options,async t=>{
+test('Cold offline reloads serve all three new cups from the exact installed snapshot in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:678}});
  const errors=[];
@@ -905,11 +908,11 @@ test('Cold offline reloads serve both new cups from the exact installed snapshot
  }
  await p.context().setOffline(true);
  const tap=id=>p.locator('[data-action="'+id+'"]:visible').first().tap();
- for(const [id,title] of [['melbourne','Last Tram'],['sydney','Harbour Rush'],['asgard','Rainbow Ascent'],['atlantis','Below the Blue']]){
+ for(const [id,title] of [['melbourne','Last Tram'],['sydney','Harbour Rush'],['asgard','Rainbow Ascent'],['atlantis','Below the Blue'],['wakanda','Vibranium Rush']]){
   await p.goto(base+'#tour-'+id);
   await p.reload();
   await tap('radio');
-  await p.waitForFunction(()=>/Double Ding|Out Through the Heads|Raven Flight|Pearl Diver/.test(document.querySelector('#tuned')?.textContent),null,{timeout:9000});
+  await p.waitForFunction(()=>/Double Ding|Out Through the Heads|Raven Flight|Pearl Diver|Sky Loom/.test(document.querySelector('#tuned')?.textContent),null,{timeout:9000});
   await tap('back');await p.goto(base+'#'+id+'-reverse');await p.reload();
   assert.ok((await p.locator('[data-action=track]').textContent()).includes(title));
   await tap('mode-2');await tap('start');
@@ -919,7 +922,7 @@ test('Cold offline reloads serve both new cups from the exact installed snapshot
  assert.deepEqual(errors,[]);
 });
 
-test('Coast and Myth Cup music plays through the mixer with or without recordings in '+engine,options,async t=>{
+test('Coast, Myth and Crown Cup music plays through the mixer with or without recordings in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  for(const fallback of [false,true]){
   const p=await browser.newPage({serviceWorkers:'block'});
@@ -947,7 +950,7 @@ test('Coast and Myth Cup music plays through the mixer with or without recording
    };
    document.querySelector('button').onclick=()=>score.unlock();
   });
-  for(const id of ['melbourne','sydney','asgard','atlantis']){
+  for(const id of ['melbourne','sydney','asgard','atlantis','wakanda']){
    await p.evaluate(id=>score.theme(id),id);
    await p.click('button');
    await p.waitForFunction(state=>score.station()===state,fallback?'fallback':'live',{timeout:8000});

@@ -4,7 +4,7 @@ Open **City tours → Tide FM** and choose **All routes** to browse the tracks. 
 
 ## Original scores
 
-These twenty-one instrumentals were composed and synthesized with OpenAI Codex for Vector Tide. The instruments use oscillators, resonant modes, filters and seeded noise. No outside samples were used in these pieces.
+These twenty-two instrumentals were composed and synthesized with OpenAI Codex for Vector Tide. The instruments use oscillators, resonant modes, filters and seeded noise. No outside samples were used in these pieces.
 
 | Circuit | Title | Sound |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ These twenty-one instrumentals were composed and synthesized with OpenAI Codex f
 | Harbour Rush | Out Through the Heads | A ferry call and a soaring melody over liquid drum and bass |
 | Rainbow Ascent | Raven Flight | Horns, fiddle and a wordless choir over a galloping trance beat |
 | Below the Blue | Pearl Diver | Pipe organ, glass notes and a bending bass over electro breaks |
+| Vibranium Rush | Sky Loom | Thumb piano, a whistled hook and interlocking pitched drums |
 | Light Relay show | Where the Rivers Meet | A brass, accordion and choir suite in three movements |
 | Cinder Run | Iron Pulse | Industrial |
 | New Intelligence | Mind Choir | Machine funk |
@@ -40,6 +41,7 @@ The [Tide FM session notes](SECOND-SET.md) and [Alpine and island session notes]
 | `sydney.mp3` | 168 | 56 | 80.000000 | 3,840,000 | −14.0 | −4.5 |
 | `asgard.mp3` | 156 | 52 | 80.000000 | 3,840,000 | −14.0 | −4.5 |
 | `atlantis.mp3` | 144 | 48 | 80.000000 | 3,840,000 | −14.0 | −3.9 |
+| `wakanda.mp3` | 144 | 48 | 80.000000 | 3,840,000 | −14.0 | −4.3 |
 
 Last Service, Iron Pulse, Mind Choir and Colour Drift run through the [Web Audio sequencer](../audio.mjs). Live synth arrangements also cover unavailable or interrupted downloads.
 
@@ -55,7 +57,11 @@ Last Service, Iron Pulse, Mind Choir and Colour Drift run through the [Web Audio
 
 **Pearl Diver** opens with rising bubbles and a glass melody. The pipe organ takes a solo at 13.33 seconds. Halfway through, the drums slip into half time and the bass dives under the tune. Listen for the organ an octave below the glass when the hook returns at 53.33 seconds.
 
-The Melbourne, Sydney, Asgard and Atlantis tracks loop from frame zero with the echoes and room sound carried across the join. Keep the gapless playback information in each 192 kbps MP3. The live arrangements keep their own tempo, melody and chords when the recording is unavailable.
+### Wakanda
+
+**Sky Loom** weaves the thumb piano between a pair of pitched drums. A high whistle calls out the tune. Listen for the drums on their own at 40 seconds, then the answer in octaves at 53.33 seconds.
+
+The Melbourne, Sydney, Asgard, Atlantis and Wakanda tracks loop from frame zero with the echoes and room sound carried across the join. Keep the gapless playback information in each 192 kbps MP3. The live arrangements keep their own tempo, melody and chords when the recording is unavailable.
 
 ## Guest tracks
 

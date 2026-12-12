@@ -9,6 +9,7 @@ import { stops as sf } from './route-sf.mjs';
 import { stops as melbourne } from './route-melbourne.mjs';
 import { stops as sydney } from './route-sydney.mjs';
 import { stops as asgard } from './route-asgard.mjs';
+import { stops as wakanda } from './route-wakanda.mjs';
 import { stops as atlantis } from './route-atlantis.mjs';
 import { tunes } from './radio.mjs';
 import { clockStops } from './clock-stops.mjs';
@@ -17,12 +18,12 @@ import { tracks, wrap } from './tracks.mjs';
 import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
 import { $, two } from './instruments.mjs';
 
-const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf,melbourne,sydney,asgard,atlantis};
+const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf,melbourne,sydney,asgard,atlantis,wakanda};
 const rivers={...riverStops,...sloveniaStops,...wildStops,tokyo:tokyoStops};
 for(const [id,scenes] of Object.entries(rivers)){
  stops[id]=stops[id].concat(scenes);
 }
-export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21];
+export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22];
 export const place=c=>c.region.split(' · ')[0];
 export const guideRoute=c=>itinerary(c,stops[c.id]);
 // A stop keeps the same address even when the order changes in reverse.
@@ -85,6 +86,10 @@ export function lightNote(show){
 // Its clock starts on entry to Scenic drive, even from the results sheet.
 // Each reverse composition faces the side the pilot has just come from.
 const finishes={
+ wakanda:[
+  {eye:[-29,88,93],end:[18,62,29],look:[0,104,-164],fov:58,portraitFov:71},
+  {eye:[-36,106,244],end:[24,83,304],look:[93,75,249],fov:54,portraitFov:67,stopIndex:9}
+ ],
  asgard:[
   {eye:[126,143,78],end:[45,161,-34],look:[0,203,-322],fov:57,portraitFov:70},
   {eye:[-132,205,38],end:[-39,157,87],look:[94,151,230],fov:46,portraitFov:61}

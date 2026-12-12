@@ -4,6 +4,7 @@ import {route as sf} from './route-sf.mjs';
 import {route as melbourne} from './route-melbourne.mjs';
 import {route as sydney} from './route-sydney.mjs';
 import {route as asgard} from './route-asgard.mjs';
+import {route as wakanda} from './route-wakanda.mjs';
 import {route as atlantis} from './route-atlantis.mjs';
 
 // Each control point is [east,south,height,width].
@@ -75,7 +76,8 @@ export const tracks=[
  track(...melbourne),
  track(...sydney),
  track(...asgard),
- track(...atlantis)
+ track(...atlantis),
+ track(...wakanda)
 ];
 
 export function wrap(s,l){

@@ -140,6 +140,19 @@ function postage(c,id){
   for(const [x,y] of [[9,53],[47,56],[60,51],[74,57]])rect(ice,x,y,17,1.5)
 
   switch(id){
+    case 'wakanda':{
+      rect('#ff9e69',0,0,100,61);disc(gold,29,24,18)
+      for(const [x,h] of [[4,28],[19,40],[51,15],[69,5],[86,21]]){
+        shape(ink,x,61,x+3,h+12,x-2,h,x+16,h,x+11,h+12,x+15,61)
+        line(gold,2,x-1,h,x+7,h+9,x+15,h)
+        rect(teal,x+5,h+13,4,37)
+      }
+      shape(ink,0,34,33,34,43,47,100,46,100,61,0,61)
+      for(const x of [4,15,26])rect(ice,x,35,6,29)
+      line(paper,2,1,28,100,44)
+      star(76,15,6)
+      break
+    }
     case 'asgard':{
       for(const [x,h] of [[52,22],[87,22],[68,10]]){
         rect(ink,x,h+8,13,39)

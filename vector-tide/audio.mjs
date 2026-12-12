@@ -1,6 +1,20 @@
 // Vector Tide • Four-beat scores, in sixteenths. Each voicing starts with
 // the bass note. Melody entries are [onset, note, length] within that bar.
 const scores = {
+  // Sky Loom. Three thumb-piano strokes in the space of two kick drums.
+  wakanda: {
+    bpm: 144, swing: .08,
+    chords: [
+      [39,51,55,58,60], [38,50,53,58,60], [36,51,55,58,62], [32,51,55,58,60],
+      [31,51,55,58,63], [29,51,55,56,60], [34,50,53,56,60], [39,51,55,58,60],
+    ],
+    melody: [
+      [[0,67,1],[2,70,1],[4,72,4],[9,70,1],[11,67,3]], [[0,65,3],[4,62,2],[7,65,2],[10,70,4],[15,72,1]],
+      [[0,75,3],[4,72,2],[6,70,2],[9,67,1],[11,63,3]], [[0,60,4],[5,63,1],[7,65,2],[10,67,4]],
+      [[0,67,1],[2,70,1],[4,72,4],[9,75,1],[11,79,3]], [[0,77,3],[4,75,2],[7,72,2],[10,68,4],[15,70,1]],
+      [[0,74,3],[4,70,2],[6,68,2],[9,65,1],[11,62,3]], [[0,63,6],[7,67,1],[9,70,2],[12,63,3]],
+    ],
+  },
   // Raven Flight. A horn call leaps up a fifth over galloping low strings.
   asgard: {
     bpm: 156, swing: 0,
@@ -164,6 +178,7 @@ const recordings = {
   chongqing: 'circuit', sf: 'valley', festival: 'prism',
   melbourne: 'melbourne', sydney: 'sydney',
   asgard: 'asgard', atlantis: 'atlantis',
+  wakanda: 'wakanda',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
@@ -361,7 +376,17 @@ function scorePlayer(ctx, bank, out, id) {
       if (fill && s !== 12 && (s % 2 || n === 7)) drum(dark ? 'tom' : 'snap', .17, 1.16 - (s-12)*.12, side)
     }
 
-    if (id === 'asgard') {
+    if (id === 'wakanda') {
+      if (!breakbeat) {
+        if ([0,3,6,10,14].includes(s)) note('bass', root + (s === 3 ? 12 : 0), s === 3 ? 1 : 1.92, .206)
+        if (s % 4 === 3) drum('tom', s === 7 ? .164 : .107, s === 7 ? 1.35 : .92, side)
+        if (s === 2 || s === 9) harmony('tine', 1.47, .062)
+      }
+      if (s % 8 === 0) note('tine', chord[1] + 12, 1.3, .097, side)
+      if (s % 8 === 2) note('tine', chord[4] + 12, 1.3, .082, side, 0, beat * 2 / 3)
+      if (s % 8 === 5) note('tine', chord[2] + 12, 1.3, .091, side, 0, beat * (1 / 3 - swing))
+      hook('bloom', .137, -.89)
+    } else if (id === 'asgard') {
       if (!breakbeat) {
         if (!s) harmony('choir', 15, .052)
         if (s % 4 === 2) note('bass', root, 1.6, .213)

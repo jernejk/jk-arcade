@@ -19,7 +19,7 @@ test('every direction follows a continuous right-handed 3D frame and the same ro
   assert.equal(new Set(pilots.map(p=>p.id)).size,8);
   assert.deepEqual(tracks.map(t=>t.id),[
     'brisbane','lagoon','maribor','frost','tokyo','forge','circuit','canyon','haven','cloud',
-    'nexus','prism','celje','chermside','valley','clock','chongqing','sf','melbourne','sydney','asgard','atlantis'
+    'nexus','prism','celje','chermside','valley','clock','chongqing','sf','melbourne','sydney','asgard','atlantis','wakanda'
   ],'stored circuit numbers must never change');
   for(const c of courses){
     const reverse=reverseCourse(c);
@@ -175,8 +175,8 @@ test('a hidden traveller cannot be stamped by tapping the building in front',()=
  vis.pip.center.x=0;
  assert.equal(album.stamp(vis,{clientX:10,clientY:10}),false);
  assert.equal(writes,0);
- assert.equal(album.tally(),'0 / 22');
- assert.match(album.onTour(vis,tap),/1 \/ 22/);
+ assert.equal(album.tally(),'0 / 23');
+ assert.match(album.onTour(vis,tap),/1 \/ 23/);
  assert.equal(album.stamp(vis),false);
  assert.equal(writes,1);
  assert.equal(album.onTour(vis,tap),undefined);
@@ -377,5 +377,5 @@ test('install identity and versioned offline inventory match this folder',()=>{
   assert.equal(m.id,'./');
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
-  assert.equal(state.changed,false);assert.equal(state.music,19);
+  assert.equal(state.changed,false);assert.equal(state.music,20);
 });

@@ -1,7 +1,7 @@
 // Pairs of forward route fraction and lane in metres. Each phrase closes on
 // a harbour, stage or lookout. A reverse relay visits the same physical lights.
-export const relayCities=['brisbane','maribor','celje','melbourne','sydney','asgard','atlantis'];
-export const relayNames=['River overture','Vineyard waltz','Crown of stars','Balloon glow','Whale song','Stag of stars','Golden spiral'];
+export const relayCities=['brisbane','maribor','celje','melbourne','sydney','asgard','atlantis','wakanda'];
+export const relayNames=['River overture','Vineyard waltz','Crown of stars','Balloon glow','Whale song','Stag of stars','Golden spiral','Moonlit leap'];
 const patterns={
  brisbane:[
   [.047,0],[.10,5],[.164,6],[.224,-4],[.285,0],
@@ -45,6 +45,12 @@ const patterns={
   [.041,-5],[.09,5],[.158,6],[.217,-4],[.286,5],
   [.355,-6],[.417,4],[.479,-6],[.545,5],[.617,-4],
   [.686,-6],[.753,5],[.818,-6],[.884,6],[.953,0]
+ ],
+ // Graze the water, climb to the high crossing, then track the kites.
+ wakanda:[
+  [.041,-5],[.099,5],[.167,-6],[.234,6],[.294,-5],
+  [.351,4],[.415,6],[.477,-6],[.545,5],[.618,-6],
+  [.676,6],[.749,-5],[.82,6],[.887,-5],[.951,5]
  ]
 };
 

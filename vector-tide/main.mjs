@@ -20,13 +20,14 @@ import {festivalCourse} from './festival.mjs';
 import {sceneAt,showCities,relayPreview} from './festival-shows.mjs';
 
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21]];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup','Crown Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21],[22,20,21]];
 const itineraries={
  4:'Brisbane → Maribor → Celje',5:'Chermside → Riverlight → Valley',
  6:'Second Hand City → Light Shift → New Intelligence',
  7:'Chongqing → Tokyo → San Francisco',8:'Melbourne → Brisbane → Sydney',
- 9:'Asgard → Atoll Sprint → Atlantis'
+ 9:'Asgard → Atoll Sprint → Atlantis',
+ 10:'Wakanda → Asgard → Atlantis'
 };
 // Each bonus cup is selected by its distinctive circuit. Shared courses
 // keep opening their original championship and preserve saved trophies.
@@ -437,6 +438,8 @@ function more(){
  ${entry('myth','Myth Cup',itineraries[9]+'.',mode===1&&groupOf(opt.track)===9)}
  ${entry('asgard','Rainbow Ascent','Climb Bifröst under the aurora and spiral down the World Tree.',mode===0&&opt.track===20)}
  ${entry('atlantis','Below the Blue','Dive into Atlantis and ride the current through coral and gold.',mode===0&&opt.track===21)}
+ ${entry('crown','Crown Cup',itineraries[10]+'.',mode===1&&groupOf(opt.track)===10)}
+ ${entry('wakanda','Vibranium Rush','Race the waterfalls and climb above Wakanda’s skyrail.',mode===0&&opt.track===22)}
  ${entry('pacific','Pacific Cup',itineraries[7]+'.',mode===1&&groupOf(opt.track)===7)}
  ${entry('chongqing','Vertical Current','Follow Line 2 into the neon rooftops of Chongqing.',mode===0&&opt.track===16)}
  ${entry('sf','Fogline','Cross the Golden Gate and chase a cable car.',mode===0&&opt.track===17)}
@@ -798,7 +801,8 @@ async function act(id,tap){
   case 'north':opt.track=13;mode=0;prefsChanged();home();break;
   case 'coast':opt.track=18;mode=1;prefsChanged();home();break;
   case 'myth':opt.track=20;mode=1;prefsChanged();home();break;
-  case 'asgard':case 'atlantis':
+  case 'crown':opt.track=22;mode=1;prefsChanged();home();break;
+  case 'asgard':case 'atlantis':case 'wakanda':
   case 'melbourne':case 'sydney':case 'chongqing':case 'sf':
    opt.track=tracks.findIndex(c=>c.id===key);mode=0;prefsChanged();home();break;
   case 'pacific':opt.track=16;mode=1;prefsChanged();home();break;

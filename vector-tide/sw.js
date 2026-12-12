@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'ffe0953e2285dab3fa880d1a'
+const appVersion = '9e489dd378b34f34b293c00d'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -87,6 +87,12 @@ const appFiles = [
   "city-valley-gateway.mjs",
   "city-valley-strip.mjs",
   "city-valley.mjs",
+  "city-wak-falls.mjs",
+  "city-wak-gardens.mjs",
+  "city-wak-land.mjs",
+  "city-wak-towers.mjs",
+  "city-wak-wild.mjs",
+  "city-wakanda.mjs",
   "clock-district.mjs",
   "clock-fair.mjs",
   "clock-gates.mjs",
@@ -107,6 +113,7 @@ const appFiles = [
   "festival-mb-sky.mjs",
   "festival-myth.mjs",
   "festival-shows.mjs",
+  "festival-wakanda.mjs",
   "festival.css",
   "festival.mjs",
   "future-circuit.mjs",
@@ -162,6 +169,7 @@ const appFiles = [
   "route-melbourne.mjs",
   "route-sf.mjs",
   "route-sydney.mjs",
+  "route-wakanda.mjs",
   "ships.mjs",
   "space-grotesk-LICENSE.txt",
   "space-grotesk.woff2",
@@ -186,7 +194,7 @@ const appFiles = [
   "wild.mjs",
   "world.mjs"
 ]
-const musicVersion = 'da12b7bc01d71b7adcb9601d'
+const musicVersion = '36585afac09cfef19b9c205c'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -206,7 +214,8 @@ const musicFiles = [
   "music/sf.mp3",
   "music/sydney.mp3",
   "music/tokyo.mp3",
-  "music/valley.mp3"
+  "music/valley.mp3",
+  "music/wakanda.mp3"
 ]
 const musicHashes = {
   "music/asgard.mp3": "3fdaa305c5c4fd99fea87eeba32005118789e14274a2568c13a36f9665fe98a4",
@@ -227,7 +236,8 @@ const musicHashes = {
   "music/sf.mp3": "6e2f16622f62e1af6e0f02deb119c627514c967781ca8cfa23d7f03abd693e5b",
   "music/sydney.mp3": "c0153cffda37fdcc2f20f2e609fd1b6c508ed79b8f4c50e3c3b8a1f14ec18203",
   "music/tokyo.mp3": "dca67c58ecf631979f53ddd4496cc1e9364ff0ab7e4aff42855974e8db363ade",
-  "music/valley.mp3": "67ae1d80118b5ece6669debe9b71355a4e2eec538181d73157ac425e01271cb2"
+  "music/valley.mp3": "67ae1d80118b5ece6669debe9b71355a4e2eec538181d73157ac425e01271cb2",
+  "music/wakanda.mp3": "15b324c5e5ebfdfacbd763f41bba118317148c3551ba366b725c76fcf020a1c8"
 }
 // END GENERATED ASSETS
 
