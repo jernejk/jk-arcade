@@ -169,7 +169,8 @@ browserTest('a returning player upgrades from 11 games through #24, then plays o
 
 browserTest('fresh launcher links scroll to the requested card after the catalog arrives', async t => {
   const { browser, url } = await fixture(t);
-  for (const id of ['tideline', 'clinkwell', 'piece-by-pixel']) {
+  for (const [i, id] of ['tideline', 'clinkwell', 'piece-by-pixel', 'tideline'].entries()) {
+    const moved = i === 3;
     const page = await browser.newPage({ ...phone, serviceWorkers: 'block' });
     const delayed = Promise.withResolvers();
     await page.route('**/games.json', async route => {
@@ -178,11 +179,14 @@ browserTest('fresh launcher links scroll to the requested card after the catalog
     });
     await page.goto(url + '#' + id);
     assert.equal(await page.locator('article').count(), 0);
+    if (moved) await page.locator('#theme').focus();
     delayed.resolve();
     await page.waitForSelector('#' + id);
     await page.evaluate(() => document.fonts.ready);
     const box = await page.locator('#' + id).boundingBox();
-    assert.ok(await page.evaluate(() => scrollY > 0) && Math.abs(box.y) < 50, id + ' at y=' + box.y);
+    const focus = moved ? '#theme' : '#' + id + ' .play';
+    assert.equal(await page.locator(focus + ':focus').count(), 1, focus);
+    if (!moved) assert.ok(await page.evaluate(() => scrollY > 0) && Math.abs(box.y) < 50, id + ' at y=' + box.y);
     assert.equal(new URL(page.url()).hash, '#' + id);
     await page.close();
   }

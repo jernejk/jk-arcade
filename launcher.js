@@ -160,8 +160,10 @@ try {
   // The browser may have tried to follow this link before the cards existed.
   let id;
   try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* Ignore malformed fragments. */ }
-  if (id && games.some(game => game.id === id)) {
-    document.getElementById(id).scrollIntoView({ behavior: 'instant' });
+  if (id && games.some(game => game.id === id) && document.activeElement === document.body) {
+    const card = document.getElementById(id);
+    card.scrollIntoView({ behavior: 'instant' });
+    card.querySelector('.play').focus({ preventScroll: true });
   }
 } catch (error) {
   status.textContent = `Couldn't load the game list (${error.message}). Refresh to try again.`;
