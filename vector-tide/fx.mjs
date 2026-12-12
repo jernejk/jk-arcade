@@ -58,7 +58,7 @@ function layer(root,name,vertices,quads,additive=true) {
   return {vertex,bridge,commit}
 }
 
-const samples=24, spacing=.54
+const samples=24, spacing=.54, nozzleFade=1.18
 function history() {
   return {start:0,count:0,
     path:Array.from({length:samples},()=>({p:new V(),side:new V()}))}
@@ -73,9 +73,9 @@ export function createFX(crew,race) {
     const color=new C(race.pilots[a.id].color)
     return {color,core:color.clone().lerp(white,.43),wall:0,trails:[history(),history(),history()]}
   })
-  // A 12 metre strip holds at most 23 samples. Allow extra vertices when
-  // subdividing long steps at low frame rates.
-  const rows=drivers.length*3*36
+  // Per jet: head, up to 24 history rows and extra splits for the
+  // short blend at the nozzle and the remaining 12 m of trail.
+  const rows=drivers.length*3*44
   const wakes=layer(root,'Wakes',rows*5,rows*4)
   const flash=layer(root,'Sparks',4*144,144)
   const finish=layer(root,'Confetti',4*180,180,false)
@@ -97,8 +97,11 @@ export function createFX(crew,race) {
       const z=depth(p)
       if (z<1.75) return false
       const life=clamp(1-distance/length)
-      const alpha=strength*life*clamp((z-2.4)*.39)
-      const w=(.27+.28*life+.13*boost)*(.42+.58*life)
+      // The jet's round flare owns the mouth. A full-strength first row
+      // would draw a straight line across its centre in the chase view.
+      const blend=T.MathUtils.smoothstep(distance,0,nozzleFade)
+      const alpha=strength*life*clamp((z-2.4)*.39)*blend
+      const w=(.27+.28*life+.13*boost)*(.42+.58*life)*(.62+.38*blend)
       hot.copy(state.color).lerp(state.core,life).lerp(gold,comet)
       const i=wakes.vertex(p,side,-w,rim,0)
       wakes.vertex(p,side,-w*.32,rim,alpha*.53)
@@ -119,10 +122,11 @@ export function createFX(crew,race) {
       const d=last.distanceTo(p)
       if (d<.001) continue
       const step=Math.min(d,length-distance)
-      const parts=Math.ceil(step/1.23)
       const from=distance
-      for (let j=1;j<=parts;j++) {
-        const along=step*j/parts
+      // Resolve the fade by travelled distance, even if a single frame
+      // advances the ship past the whole engine flare.
+      for (let along=0;along<step;) {
+        along=Math.min(step,along+(distance<nozzleFade ? .23 : 1.23))
         distance=from+along
         point.lerpVectors(last,p,along/d)
         span.lerpVectors(axis,side,along/d)

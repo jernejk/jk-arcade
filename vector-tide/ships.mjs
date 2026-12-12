@@ -423,7 +423,7 @@ export function makeShip(index) {
       const x=1.036*s
       for (const d of both) {
         b.bar(violet,[.704*s,-.061,.23],[x,d*.455,1.288],.169,.116)
-        b.bar(c,[x,d*.455,1.226],[x,d*.455,1.786],.196,.131)
+        b.bar(c,[x,d*.474,1.226],[x,d*.474,1.786],.196,.116)
         l.bar(a,[x,d*.519,1.298],[x,d*.52,1.77],.054)
       }
       const ring=(radius,z) => Array.from({length:16},(_,i)=>[
@@ -639,7 +639,7 @@ export function makeShip(index) {
   h.finish()
   g.finish()
   const eyes=e.finish()
-  const flame=exhaust(jets,glow)
+  const flame=exhaust(jets,glow,c)
   body.add(flame)
   body.userData.update=(time,speed=0,boost=0,steer=0) => {
     const phase=time*2.47+index
@@ -648,40 +648,73 @@ export function makeShip(index) {
       -.42*steer+.159*(1-speed)*Math.sin(phase*.63),-.117*steer+.036*Math.cos(phase*.9))
     const blink=(time+index*.45+1)%(3.47+index*.133)
     eyes.scale.y=Math.max(.092,Math.min(1,Math.abs(blink-.086)/.086))
-    flame.scale.z=.16+.58*speed+.88*boost+.052*Math.sin(time*46)
+    flame.material.uniforms.reach.value=.16+.58*speed+.88*boost+.052*Math.sin(time*46)
     flame.material.opacity=.41+.31*speed+.24*boost+.04*Math.sin(time*73)
   }
   body.userData.update(0)
   return body
 }
 
-// The luminous core, outer flare and exhaust cone share a soft additive pass.
-function exhaust(jets,glow) {
-  const pos=[], rgba=[]
-  const z0=Math.max(...jets.map(jet=>jet.z))
+// Soft layers follow each port in 3D. Their edges fade in every view,
+// including a camera looking straight down the axis of the thrust.
+function exhaust(jets,glow,trail) {
+  const pos=[],uv=[],plume=[],colors=[],indices=[]
+  const flame=tint(glow), white=tint(hot), tail=tint(trail).lerp(white,.17)
   for (const {x,y,z,w,r,open} of jets) {
-    const point=(t,k,d,alpha,color) => {
-      const {r:red,g,b}=tint(color)
-      pos.push(x+k*w*Math.cos(t), y+k*r*Math.sin(t), z-z0+d)
-      rgba.push(red,g,b,alpha)
+    const radius=Math.sqrt(w*r)
+    function layer(offset,size,alpha,color) {
+      const start=pos.length/3
+      for (const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+        pos.push(x,y,z+.045)
+        uv.push(u,v)
+        plume.push(offset,size*radius,alpha)
+        colors.push(color.r,color.g,color.b)
+      }
+      indices.push(start,start+1,start+2,start,start+2,start+3)
     }
-    for (let i=0;i<12;i++) {
-      const a=i*tau/12, b=(i+1)*tau/12
-      for (const t of [a,b]) point(t,.57,.031,.597,glow)
-      point(0,0,.931,0,hot)
-      for (const t of [a,b]) point(t,.282,.039,.864,hot)
-      point(0,0,.617,0,glow)
-      for (const [t,k] of [[a,0],[a,1.794],[b,1.794]])
-        point(t,k,.094,k ? 0 : open ? .55 : .847,glow)
+    layer(0,1.68,open ? .39 : .55,flame)
+    layer(0,.85,.76,flame)
+    layer(0,.46,.92,white)
+    for (let i=1;i<=8;i++) {
+      const f=i/8
+      layer(f*1.12,.69-.24*f,.24*(1-.91*f),flame.clone().lerp(tail,f))
     }
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(rgba,4))
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({
-    vertexColors:true, side:T.DoubleSide, transparent:true, depthWrite:false, blending:T.AdditiveBlending
-  }))
-  mesh.material.forceSinglePass=true
-  mesh.position.z=z0+.025
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setAttribute('plume',new T.Float32BufferAttribute(plume,3))
+  geo.setAttribute('tint',new T.Float32BufferAttribute(colors,3))
+  geo.setIndex(indices)
+  geo.computeBoundingSphere()
+  geo.boundingSphere.radius+=2.5 // maximum boosted extension plus its glow
+  const material=new T.ShaderMaterial({
+    uniforms:{ reach:{value:0}, power:{value:1} },
+    transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+    vertexShader:`
+      uniform float reach;
+      attribute vec3 plume, tint;
+      varying vec2 disc;
+      varying vec4 light;
+      void main() {
+        vec4 p=modelViewMatrix*vec4(position+vec3(0.,0.,plume.x*reach),1.);
+        p.xy+=uv*plume.y;
+        gl_Position=projectionMatrix*p;
+        disc=uv;
+        light=vec4(tint,plume.z);
+      }`,
+    fragmentShader:`
+      uniform float power;
+      varying vec2 disc;
+      varying vec4 light;
+      void main() {
+        float falloff=max(0.,1.-dot(disc,disc));
+        gl_FragColor=vec4(light.rgb,light.a*power*falloff*falloff);
+        #include <colorspace_fragment>
+      }`
+  })
+  // The time trial ghost and photo mode also control material opacity.
+  const mesh=new T.Mesh(geo,material)
+  mesh.onBeforeRender=()=>{ material.uniforms.power.value=material.opacity }
   return mesh
 }

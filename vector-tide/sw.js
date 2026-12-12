@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'bbeec8021f68bbfaa1ce8ece'
+const appVersion = '0301196aa1534f96ce9eb116'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -36,6 +36,12 @@ const appFiles = [
   "city-valley-gateway.mjs",
   "city-valley-strip.mjs",
   "city-valley.mjs",
+  "clock-district.mjs",
+  "clock-fair.mjs",
+  "clock-gates.mjs",
+  "clock-skyline.mjs",
+  "clock-stops.mjs",
+  "clock.mjs",
   "controls.css",
   "controls.mjs",
   "exo-2-LICENSE.txt",
@@ -49,6 +55,7 @@ const appFiles = [
   "future.mjs",
   "fx.mjs",
   "guide.css",
+  "hitchhiker.mjs",
   "icons/icon-180.png",
   "icons/icon-192.png",
   "icons/icon-48.png",
@@ -60,14 +67,19 @@ const appFiles = [
   "install.mjs",
   "instruments.mjs",
   "item-fx.mjs",
+  "living.mjs",
   "main.mjs",
   "manifest.webmanifest",
   "merge.mjs",
+  "music/ALPINE.md",
   "music/MUSIC.md",
   "music/OPEN-MUSIC.md",
+  "music/SECOND-SET.md",
   "photo.css",
   "photo.mjs",
+  "pip.mjs",
   "race.mjs",
+  "radio.mjs",
   "render.mjs",
   "ships.mjs",
   "space-grotesk-LICENSE.txt",
@@ -91,17 +103,20 @@ const appFiles = [
   "wild.mjs",
   "world.mjs"
 ]
-const musicVersion = '4b94c206615aee234ddf8636'
+const musicVersion = '4c4788f3c9e53708c84f5462'
 const musicFiles = [
   "music/brisbane.mp3",
   "music/canyon.mp3",
   "music/celje.mp3",
+  "music/circuit.mp3",
+  "music/clock.mp3",
   "music/cloud.mp3",
   "music/frost.mp3",
   "music/haven.mp3",
   "music/lagoon.mp3",
   "music/maribor.mp3",
-  "music/tokyo.mp3"
+  "music/tokyo.mp3",
+  "music/valley.mp3"
 ]
 // END GENERATED ASSETS
 

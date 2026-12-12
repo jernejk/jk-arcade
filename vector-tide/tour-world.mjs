@@ -16,7 +16,9 @@ export const worldStops = {
       eye:[-159,64,37], end:[-143,54,55], look:[-282,24,154], fov:52},
     {at:0.79, title:'Vineyard turn', hint:'A wooden klopotec spins beside the rows of vines.',
       eye:[-108,78,361], end:[-120,73,379], look:[-210,64,343], fov:51},
-    {at:0.912, title:'South bank', hint:'Spot the bronze amphora on the rooftop above the bend.',
+    {at:0.849, title:'Nova Bit', hint:'A recording studio wears its sound wave on its roof.',
+      eye:[-124,57,374], end:[-104,51,357], look:[-9,51,354], fov:54},
+    {at:0.912, title:'South bank', hint:'Look for the bronze amphora on top of Semafora, the museum studio.',
       eye:[-30,56,199], end:[-12,41,214], look:[51,38,128], fov:48}
   ],
   celje: [

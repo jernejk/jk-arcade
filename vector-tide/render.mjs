@@ -4,14 +4,16 @@ import { wrap,rand } from './tracks.mjs';
 import { backdrop, road, batch, texture, dispose } from './world.mjs';
 import { clamp } from './race.mjs';
 import { cities } from './cities.mjs';
+import { clock } from './clock.mjs';
+import { hitchhiker } from './hitchhiker.mjs';
 import { future } from './future.mjs';
 import { wild } from './wild.mjs';
 import { createFX } from './fx.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
 
 const V=T.Vector3, PI=Math.PI;
-function plane(w,h,map,opacity=1,blend=T.NormalBlending){
- const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,opacity,depthWrite:false,blending:blend,side:T.DoubleSide}));
+function decal(geometry,map,opacity=1,blend=T.NormalBlending){
+ const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({map,transparent:true,opacity,depthWrite:false,blending:blend,side:T.DoubleSide}));
  mesh.material.forceSinglePass=true;
  return mesh;
 }
@@ -45,9 +47,7 @@ function dressing(root,race){
   const f=race.course.at(g.s,g.x,.115);
   const n=new T.Group();n.position.copy(f.p);n.quaternion.copy(f.q);marked.add(n);
   if(g.type==='pad'){
-   const pad=plane(5.1,11.5,padTex);
-   pad.geometry.dispose();
-   pad.geometry=new T.PlaneGeometry(5.1,11.5,1,6);
+   const pad=decal(new T.PlaneGeometry(5.1,11.5,1,6),padTex);
    const pos=pad.geometry.attributes.position,inv=f.q.clone().invert();
    for(let j=0;j<pos.count;j++){
     const v=race.course.at(g.s+pos.getY(j),g.x+pos.getX(j),.24).p.sub(f.p).applyQuaternion(inv);
@@ -58,7 +58,7 @@ function dressing(root,race){
   }
   const prize=g.type==='box', m=new T.Mesh(prize?cube:gem,prize?yellow:lime);
   m.position.y=1.9;m.rotation.z=prize?.16:0;n.add(m);
-  const lamp=plane(5,5,prize?glow:green,.72,T.AdditiveBlending);
+  const lamp=decal(new T.PlaneGeometry(5,5),prize?glow:green,.72,T.AdditiveBlending);
   lamp.rotation.x=-PI*.5;lamp.position.y=.03;n.add(lamp);
   list.push({g,i,n,m});
  }
@@ -72,17 +72,58 @@ function dressing(root,race){
  };
 }
 
-function vehicle(color,id){
+// Clip the same triangles as the road to the footprint of each ship.
+// Sampling only the centreline lets a flat decal cut through a bank or crest.
+// One reusable strip supports both shadow and light, even across the lap seam.
+function contactPatch(group,{deck,count,step}){
+ const strips=7; // centre strip plus three on either side on the inside of a bend
+ const geometry=new T.PlaneGeometry(1,1,1,2*strips);
+ const {position,uv}=geometry.attributes;
+ position.setUsage(T.DynamicDrawUsage);uv.setUsage(T.DynamicDrawUsage);
+ geometry.boundingSphere=new T.Sphere(new V(),5);
+ const inv=new T.Quaternion(),left=new V(),right=new V(),p=new V();
+ let n;
+ function edge(){
+  for(let i=0;i<2;i++){
+   const x=i?2.7:-2.7;
+   p.lerpVectors(left,right,clamp((x-left.x)/(right.x-left.x)));
+   position.setXYZ(n,p.x,p.y+.075,p.z); // above the painted start line
+   uv.setXY(n++,.5+p.x/5.4,.5-p.z/6.4);
+  }
+ }
+ function ground(s){
+  inv.copy(group.quaternion).invert();
+  const first=Math.floor(s/step)-Math.floor(strips/2);
+  n=0;
+  for(let i=first;i<=first+strips;i++){
+   const j=2*wrap(i,count);
+   left.fromBufferAttribute(deck,j).sub(group.position).applyQuaternion(inv);
+   if(i!==first)edge(); // diagonal from previous right vertex to current left
+   right.fromBufferAttribute(deck,j+1).sub(group.position).applyQuaternion(inv);
+   edge();
+  }
+  position.needsUpdate=uv.needsUpdate=true;
+ }
+ return {geometry,ground};
+}
+
+function vehicle(color,id,roadSurface){
  const group=new T.Group(), body=makeShip(id);
  group.add(body);
- const shade=plane(4.9,6.4,radial('#000116'),.82);shade.rotation.x=-PI*.5;
- shade.position.y=.08;group.add(shade);
- const glow=plane(5.4,6,radial(color),.43,T.AdditiveBlending);glow.rotation.x=-PI*.5;glow.position.y=.1;group.add(glow);
+ const {geometry,ground}=contactPatch(group,roadSurface);
+ const shade=decal(geometry,radial('#000116'),.82);
+ const glow=decal(geometry,radial(color),.43,T.AdditiveBlending);
+ for(const mesh of [shade,glow]){
+  // UVs outside the disc sample its transparent border, even at a distance.
+  mesh.material.map.generateMipmaps=false;
+  mesh.material.map.minFilter=T.LinearFilter;
+  group.add(mesh);
+ }
  const veil=new T.Mesh(new T.IcosahedronGeometry(2.45,1),new T.MeshBasicMaterial({color:0x62fff9,transparent:true,wireframe:true,opacity:.27,depthWrite:false,blending:T.AdditiveBlending}));
  veil.position.y=1.5;veil.visible=false;group.add(veil);
  const ring=new T.Mesh(new T.TorusGeometry(1,.023,6,46),new T.MeshBasicMaterial({color:0xff85d4,transparent:true}));
  ring.position.y=1.27;ring.rotation.x=PI*.5;ring.visible=false;group.add(ring);
- return {group,body,shade,glow,veil,ring};
+ return {group,body,shade,glow,veil,ring,ground};
 }
 
 function animate(obj,t,v,boost,steer,height){
@@ -115,11 +156,12 @@ export class Visuals {
   const scene=this.scene=new T.Scene(),group=new T.Group();
   this.sky=backdrop(scene,course);
   this.crew=new T.Group();scene.add(this.crew);
-  road(scene,course);
-  const context={course:course.base||course,group,random:rand(course.seed)};
-  const build=['brisbane','maribor','tokyo','celje','chermside','valley'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
+  this.roadSurface=road(scene,course);
+  const context={course:course.base||course,group,camera:this.cam,sky:this.sky.uniforms,random:rand(course.seed)};
+  const build=course.id==='clock'?clock:['brisbane','maribor','tokyo','celje','chermside','valley'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
   this.scenery=build(context);
   batch(group);scene.add(group);
+  this.pip=hitchhiker(scene,context.course);
   this.lightBridge=group.userData.lightBridge;
   this.bridgeTime=group.userData.bridgeTime;
  }
@@ -129,12 +171,12 @@ export class Visuals {
  showroom(id){
   if(this.showID===id)return;
   this.clear();this.showID=id;
-  this.hero=vehicle(pilots[id].color,id,true);this.crew.add(this.hero.group);
+  this.hero=vehicle(pilots[id].color,id,this.roadSurface);this.crew.add(this.hero.group);
  }
  grid(race,ghost,ghostPilot=race.me.id){
   this.clear();this.race=race;this.cameraX=race.me.x;
   this.objects=race.racers.map(a=>{
-   const o=vehicle(pilots[a.id].color,a.id,a===race.me);
+   const o=vehicle(pilots[a.id].color,a.id,this.roadSurface);
    this.crew.add(o.group);return o;
   });
   this.ghost=null;
@@ -158,17 +200,24 @@ export class Visuals {
   const idle=motion?t:0;
   // A handspan near plane consumed almost all available precision in
   // the first few metres. Keep the depth range tight on long city shots.
-  cam.near=view==='atlas'||shot?.kind==='landmark'?1.5:1;
+  cam.near=view==='atlas'||view==='lookout'||shot?.kind==='landmark'?1.5:1;
   cam.clearViewOffset();
   let trigger=cam;
-  if(view==='atlas'){
+  if(view==='lookout'){
+   landmarkCamera(cam,shot.stop,shot.t);
+   cam.fov+=(1-shot.zoom)*19-(wide?12:0)*shot.zoom;
+   const x=this.seam==='vertical'?.25:shot.offset;
+   cam.setViewOffset(this.w,this.h,this.w*x,this.h*(this.seam==='horizontal'?.21:.015),this.w,this.h);
+   trigger=undefined;
+  }else if(view==='atlas'){
    landmarkCamera(cam,shot.stop,shot.t);
    cam.setViewOffset(this.w,this.h,this.seam==='vertical'?this.w*.25:0,this.h*(this.seam==='horizontal'?.24:.10),this.w,this.h);
    trigger=undefined;
   }else if(view==='home'||view==='pilot'){
    const f=c.at(13),hero=this.hero;
    hero.group.position.copy(f.p);
-   hero.group.quaternion.copy(f.q);hero.group.rotateY(2.27+.17*Math.cos(idle*.41));
+   hero.group.quaternion.copy(f.q);hero.ground(13);
+   hero.body.rotation.y=2.27+.17*Math.cos(idle*.41);
    hero.body.rotation.z=Math.sin(idle*1.2)*.043;
    animate(hero,idle,0,0,0,1.55+.16*Math.sin(idle*1.85));
    const focus=f.p.clone().addScaledVector(f.up,1.43);
@@ -193,7 +242,7 @@ export class Visuals {
     o.group.visible=isMe?(portraitLap||angle!=='nose'):(!shot&&!portraitLap&&d<330&&(d>-3||Math.abs(a.x-b.x)>4));
     if(!o.group.visible)continue;
     const f=c.at(b.s,b.x);
-    o.group.position.copy(f.p);o.group.quaternion.copy(f.q);
+    o.group.position.copy(f.p);o.group.quaternion.copy(f.q);o.ground(b.s);
     o.body.rotation.y=-b.vx*.011-b.steer*(b.drifting?.28:.055);
     o.body.rotation.z=-b.steer*(b.drifting?.43:.29)*clamp(b.speed/38)+(motion?Math.sin(t*3+i)*.018:0);
     o.body.rotation.x=(b.boost>0?.042:.012)*clamp(b.speed/32);
@@ -257,6 +306,7 @@ export class Visuals {
   this.sky(cam,idle);
   if(this.bridgeTime)this.bridgeTime.value=idle;
   this.scenery?.(idle,motion?dt:0,trigger);
+  this.pip?.animate(idle,cam);
   this.renderer.render(this.scene,cam);
  }
 }

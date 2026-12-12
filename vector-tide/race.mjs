@@ -4,7 +4,15 @@ export const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const approach=(x,to,k,dt)=>x+(to-x)*(1-Math.exp(-k*dt));
 // Signed shortest distance on the road. Standings and pace use total progress.
 const roadGap=(delta,length)=>delta-Math.round(delta/length)*length;
-export const difficulties=['Cruise','Sport','Expert'];
+export const difficulties=['Easy','Normal','Hard'];
+// Keep time trial physics independent of the difficulty selector. Ghosts
+// recorded before selectable handling must still follow the same lines.
+const trial={inertia:.22,limit:30,assist:.21,edge:.45,rail:1};
+const handling=[
+ {...trial,rail:.67},
+ {inertia:.28,limit:42,assist:.10,edge:.24,rail:1.2},
+ {inertia:.32,limit:68,assist:0,edge:.08,rail:1.75,grip:68}
+];
 export const items={
  comet:{label:'Comet',detail:'Burst of speed',icon:'➤',color:'#ffd464'},
  veil:{label:'Veil',detail:'6s of protection',icon:'⬡',color:'#78fff2'},
@@ -29,12 +37,16 @@ export function layout(course){
 
 // Approximate the speed envelope shared by the pilots. Carry braking constraints
 // backwards through the lap seam before applying the acceleration limit forwards.
-export function plan(course){
+export function plan(course,grip=0){
  const {count:n,curves:c,step:d}=course;
- const v=Float32Array.from(c,k=>clamp(Math.sqrt(98/(.001+Math.abs(k))),54,94));
+ const v=Float32Array.from(c,k=>grip
+   ?clamp(Math.sqrt(grip/Math.max(.0001,Math.abs(k))),46,120)
+   :clamp(Math.sqrt(98/(.001+Math.abs(k))),54,94));
+ const limits=grip?v.slice():null;
  for(let i=n*2-1;i>=0;i--){
    const j=i%n; v[j]=Math.min(v[j],Math.sqrt(v[(j+1)%n]**2+2*45*d));
  }
+ const entry=grip?v.slice():null;
  for(let i=0;i<n*2;i++){
    const j=i%n; v[j]=Math.min(v[j],Math.sqrt(v[(j+n-1)%n]**2+2*23*d));
  }
@@ -42,14 +54,14 @@ export function plan(course){
    const ahead=c[(i+32)%n],past=c[(i+n-26)%n];
    return 5.2*Math.tanh((k-.62*ahead-.36*past)*115);
  });
- return {v,line};
+ return {v,line,entry,limits};
 }
 
 function driver(id,grid,skill,pilots,seed,level) {
  const m=pilots[id],r=rand(seed+id*71);
  return {
   id,grid,level,skill,top:84+(m.speed-3)*1.1,turn:1+(m.handling-3)*.042,thrust:1+(m.accel-3)*.038,
-  s:-grid*5, x:(grid%2===0?-1:1)*3.4, vx:0, speed:0, steer:0,boost:0,charge:50,
+  s:-grid*5, slip:0, x:(grid%2===0?-1:1)*3.4, vx:0, speed:0, steer:0,boost:0,charge:50,
   drift:0,drifting:false,lap:0,lapStart:0,times:[],finish:null,rank:grid+1,
   cooldown:0,stun:0,guard:0,tow:0,magnet:0,draft:0,impact:0,wall:0,pass:0,
   item:null,held:0,side:r()>.5?1:-1,offset:r()*2-1,wait:r()*.2,person:r(),pulse:0,
@@ -63,7 +75,8 @@ export class Race {
   this.format=format;
   this.boxes=!solo&&format==='race';
   this.autoUse=autoUse;
-  this.time=0;this.rng=rand(seed);this.plan=plan(course);
+  this.rules=solo?trial:handling[level];
+  this.time=0;this.rng=rand(seed);this.plan=plan(course,this.rules.grip);
   this.layout=format==='tour'?[]:layout(course).filter(g=>this.boxes||g.type!=='box');
   this.racers=[];this.done=false;this.ladder=[];
   const ids=pilots.map((_,i)=>i).filter(i=>i!==pilot);
@@ -82,6 +95,27 @@ export class Race {
    this.racers.push(a);
   });
   this.ladder=this.racers.slice();
+ }
+ // Preview the tightest entry ahead. Use the backwards braking envelope
+ // for the actual call, never the lower acceleration limit on the way out.
+ corner(){
+  const {entry,limits}=this.plan, {s,speed}=this.me;
+  if(!entry||speed<32||this.done)return null;
+  const c=this.course;
+  const reach=Math.min(148,speed*1.35);
+  const start=c.index(s);
+  let apex=start;
+  for(let d=1;d*c.step<reach;d++){
+   const i=(start+d)%c.count;
+   if(limits[i]<limits[apex])apex=i;
+  }
+  const target=limits[apex];
+  if(target>speed+2||target>=120)return null;
+  const brake=speed>entry[c.index(s+speed*.14)]+1;
+  return {brake,right:c.curves[apex]>0,speed:Math.round(target*3.6/5)*5};
+ }
+ era(s=this.me.s){
+  return this.course.positions[this.course.index(s)].x>=300?2164:1964;
  }
  event(a,key,value){if(a===this.me)this.callback(key,value)}
  boost(a){
@@ -116,13 +150,13 @@ export class Race {
   const c=this.course,v=a.speed,p=a.s+v*.24;
   const idx=c.index(p), k=c.curves[idx], level=a.level;
   const precision=.54+level*.18+a.skill*.1;
-  const pace=[.852,.955,1.01][level]-(1-a.skill)*.118;
+  const pace=[.852,.984,1.02][level]-(1-a.skill)*.118;
   const diff=a.s-this.me.s;
   // Soft pace adjustment only. Never relocate an opponent or exceed its engine limits.
   const give=level===2?0:clamp(diff/160,-1,1)*.046;
-  const vmax=this.plan.v[c.index(a.s+6)]*(.90+.07*level);
-  const bonus=a.boost>0?[4,10,22][level]:a.tow>0?[3,7,15][level]:0;
-  let target=Math.min(a.top*(pace-give),vmax)+bonus;
+  const vmax=this.rules.grip?this.plan.entry[c.index(a.s+6)]:this.plan.v[c.index(a.s+6)]*(.90+.07*level);
+  const bonus=a.boost>0?[4,17,26][level]:a.tow>0?[3,7,15][level]:0;
+  let target=this.rules.grip?Math.min(a.top*pace+bonus,vmax):Math.min(a.top*(pace-give),vmax)+bonus;
   let aim=this.plan.line[c.index(p+5)]*.88 + 1.4*a.offset;
   aim+=Math.sin(a.s*.022+a.id*6.9+a.grid*3)*4.9*(1-precision);
   let best=1e3;
@@ -146,10 +180,13 @@ export class Race {
   }
   aim=clamp(aim,-8.7,8.7);
   const drift=v>45&&Math.abs(k)>.010&&level>0&&a.person<.86;
-  const shove=curvePush(c.curves[c.index(a.s+v*.11)],v);
+  const shove=curvePush(c.curves[c.index(a.s+v*.11)],v,this.rules,drift);
   const steer=clamp((shove+(aim-a.x)*3.65-a.vx*.5)/(Math.max(12,turnRate(a,v))*(drift?1.22:1)),-1,1);
-  if(a.item&&a.held>.64+a.person*1.1&&(a.item!=='pulse'||nearby||a.held>5))this.use(a);
-  if(a.charge>=50&&a.cooldown<=0&&this.time>1.2+a.person*2&&a.boost<=0&&Math.abs(k)<.0055&&level+a.skill>.86)this.boost(a);
+  const clearRun=!this.rules.grip||this.plan.v[c.index(a.s+38)]>91;
+  if(a.item&&a.held>.64+a.person*1.1&&(a.item!=='pulse'||nearby||a.held>5)&&
+    (a.item!=='comet'||clearRun))this.use(a);
+  if(a.charge>=50&&a.cooldown<=0&&this.time>1.2+a.person*2&&a.boost<=0&&clearRun&&Math.abs(k)<.0055&&level+a.skill>.86)this.boost(a);
+  if(this.rules.grip)return {steer,gas:clamp(.73+.23*(target-v)),brake:clamp((v-target-3)*.14),drift};
   return {steer,gas:clamp(.54+.17*(target-v)),brake:clamp((v-target-7)*.055),drift};
  }
  update(a,u,dt){
@@ -168,38 +205,48 @@ export class Race {
   const bonus=a.boost>0?27:a.tow>0?(tug?22:10):0;
   const gas=clamp(u.gas)*(a.stun>0?.66:1), brake=clamp(u.brake);
   const drift=!!u.drift&&v>32&&Math.abs(u.steer)>.16;
+  const rules=this.rules;
+  if(rules.grip){
+   // Asking for more lateral force than the fins can deliver scrubs
+   // speed and briefly spoils thrust on exit. Both grids use this model.
+   const load=Math.abs(k)*v*v/(rules.grip*(drift?1.12:1));
+   const slide=clamp((load-1.08)*2.5);
+   a.slip=approach(a.slip,slide,slide>a.slip?12:1.9,dt);
+  }
   let max=a.top+bonus+a.draft*5.7;
   if(drift)max-=5;
-  const force=gas*(v<max?((bonus>0?58:36)*a.thrust*(1-.45*v/max)):0) - (3.6+.00081*v*v) -brake*64;
+  const force=gas*(1-a.slip)*(v<max?((bonus>0?58:36)*a.thrust*(1-.45*v/max)):0) - (3.6+.00081*v*v) -brake*64-a.slip*54;
   a.speed=clamp(v+dt*(force-(v>max?Math.min(23,(v-max)*3):0)),0,120);
   a.steer=approach(a.steer,clamp(u.steer,-1,1),drift?13:16,dt);
-  const push=curvePush(k,v);
+  const push=curvePush(k,v,rules,drift);
   let desired=a.steer*turnRate(a,v)*(drift?1.22:1)-push;
   if(a===this.me&&this.assist){
    const edge=clamp((Math.abs(a.x)-half*.62)/(half*.38));
-   desired+=push*.21;
-   if(a.x*desired>0)desired*=1-edge*.45;
+   desired+=push*rules.assist;
+   if(a.x*desired>0)desired*=1-edge*rules.edge;
   }
   a.vx=approach(a.vx,desired,drift?4.3:7.8,dt);
   a.x+=a.vx*dt;
   if(Math.abs(a.x)>=half){
    const sign=Math.sign(a.x);a.x=sign*(half-.01);
    if(a.wall<=0&&Math.abs(a.vx)>2&&v>12){
-    a.speed*=a.guard>0?.98:clamp(.95-Math.abs(a.vx)*.007,.74,.94);
+    const loss=clamp(.05+Math.abs(a.vx)*.007,.06,.26);
+    a.speed*=a.guard>0?.98:1-loss*rules.rail;
+    if(rules.grip&&a.guard<=0)a.boost=0;
     a.wall=.42;a.crashes++;a.impact=.24;this.event(a,'scrape',sign);
-   }else if(v>46&&a.guard<=0)a.speed-=32*dt;
+   }else if(v>46&&a.guard<=0)a.speed-=32*rules.rail*dt;
    a.vx=-sign*Math.max(Math.abs(a.vx)*.3,Math.min(2,v*.15));
   }
   // A glancing hit costs little. Holding the wall through a corner costs speed.
   const rail=clamp(1-(half-Math.abs(a.x)));
   a.rub=clamp((a.rub||0)+dt*(rail>0?1:-3),0,.55);
   const drag=rail*clamp((a.rub-.06)/.35);
-  if(a.guard<=0)a.speed-=Math.max(0,a.speed-40)*1.1*drag*dt;
+  if(a.guard<=0)a.speed-=Math.max(0,a.speed-40)*1.1*drag*dt*rules.rail;
   if(a.x*a.vx>0)a.vx*=Math.exp(-12*drag*dt);
-  if(drift&&a.wall===0){
+  if(drift&&a.wall===0&&a.slip<.25){
    a.drift+=dt*(.55+Math.min(1,Math.abs(k)*85));
   }else if(a.drift){
-   if(a.drift>.48&&a.wall<=0){
+   if(a.drift>.48&&a.wall<=0&&a.slip<.25){
     this.energy(a,Math.min(38,12*a.drift));a.boost=Math.max(a.boost,Math.min(.8,a.drift*.22));this.event(a,'drift');
    }
    a.drift=0;
@@ -208,6 +255,12 @@ export class Race {
   this.energy(a,dt*(a.draft*10+(a.magnet>0?3:0)));
   const before=a.s;
   a.s+=a.speed*dt*clamp(1/(1-k*a.x),.89,1.105)*(1-.026*a.steer*a.steer);
+  // Both clock tunnels straddle the same meridian. The direction of
+  // travel through the gate determines the year, including on reverse laps.
+  if(c.id==='clock'&&a===this.me){
+   const year=this.era();
+   if(year!==this.era(before))this.event(a,year===2164?'future':'past');
+  }
   if(a.item){
    a.held+=dt;
    if(a===this.me&&this.autoUse&&a.held>=.85)this.use(a);
@@ -301,4 +354,10 @@ export class Race {
 }
 
 function turnRate(a,v){return Math.min(1,v/18)*(15.8+.114*v)*a.turn}
-function curvePush(k,v){return clamp(.22*v*v*k,-30,30)}
+function curvePush(k,v,rules,drift){
+ const load=k*v*v;
+ // Beyond the fins' lateral grip a ship slides wide, even on full lock.
+ // Drifting trades engine speed for a little more grip on entry.
+ const slip=rules.grip?Math.max(0,Math.abs(load)-rules.grip*(drift?1.12:1)):0;
+ return clamp(rules.inertia*v*v*k+Math.sign(load)*slip*.85,-rules.limit,rules.limit);
+}

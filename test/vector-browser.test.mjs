@@ -239,6 +239,73 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  assert.deepEqual(errors,[]);
 });
 
+test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:320,height:568},serviceWorkers:'block',reducedMotion:'reduce'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
+ const tap=id=>button(id).tap();
+ await p.goto(base+'#time-cup');
+ assert.match(await button('track').textContent(),/Time Cup/);
+ await tap('level');await tap('grade-2');
+ assert.match(await button('level').textContent(),/DifficultyHard/);
+ await tap('atlas');
+ await tap('radio');
+ assert.equal(await button('radio').getAttribute('aria-pressed'),'true');
+ for(const [width,height] of [[320,568],[382,580],[951,585],[669,867],[568,320]]){
+  await p.setViewportSize({width,height});
+  const clipped=await p.locator('#menu button,#fm').evaluateAll(elements=>elements
+    .filter(el=>{const r=el.getBoundingClientRect();return r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5})
+    .map(el=>el.textContent));
+  assert.deepEqual(clipped,[],width+'×'+height);
+ }
+ await tap('destinations');
+ assert.match(await button('destination-15').textContent(),/Half Past Never/);
+ await tap('destination-15');
+ await tap('stops');await tap('landmark-2');
+ assert.match(await button('stops').textContent(),/midnight/);
+ await tap('atlasnext');assert.equal(await button('radio').getAttribute('aria-pressed'),'true');
+ await tap('radio');assert.equal(await p.locator('#fm').isVisible(),false);
+ await tap('back');
+ await tap('records');await tap('album');await tap('find-0');
+ // Interpose a real opaque mesh between the lookout camera and Pip.
+ // Keep the DOM target available to exercise both activation paths.
+ await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const {Mesh,PlaneGeometry,MeshBasicMaterial}=await import('./three.mjs');
+  const draw=Visuals.prototype.draw;
+  await new Promise(resolve=>{
+   Visuals.prototype.draw=function(...args){
+    Visuals.prototype.draw=draw;
+    draw.apply(this,args);
+    const wall=new Mesh(new PlaneGeometry(20,20),new MeshBasicMaterial());
+    wall.position.lerpVectors(this.cam.position,this.pip.center,.5);
+    wall.lookAt(this.cam.position);
+    this.scene.add(wall);
+    wall.updateMatrixWorld();
+    window.clearSightline=()=>{
+     wall.removeFromParent();wall.geometry.dispose();wall.material.dispose();
+    };
+    resolve();
+   };
+  });
+ });
+ await tap('stamp');
+ await button('stamp').press('Enter');
+ assert.equal(await button('stamp').isVisible(),true);
+ assert.equal(await p.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('vt-v1-pip-'))),false);
+ await p.evaluate(()=>window.clearSightline());
+ const rect=await button('stamp').boundingBox();
+ await p.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
+ assert.match(await button('another').textContent(),/Next/);
+ await tap('another');await tap('skip');await tap('back');await tap('back');
+ await p.reload();await button('start').waitFor();
+ await tap('records');
+ assert.match(await button('album').textContent(),/1 \/ 16/);
+ assert.deepEqual(errors,[]);
+});
+
 test('City tours, bridge lights and automatic scenic finish in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});
@@ -249,7 +316,7 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  const wait=selector=>p.locator(selector).waitFor({state:'visible'});
  await p.goto(base+'#tour-brisbane');
  await tap('destinations');
- assert.equal(await p.locator('[data-action^=destination-]').count(),15);
+ assert.equal(await p.locator('[data-action^=destination-]').count(),16);
  await tap('destination-0');await tap('stops');
  await tap('landmark-0');await tap('depart');
  await wait('#light-next');
@@ -356,4 +423,75 @@ test('depth stability through city, wireframe, aqueduct and ice scenery in '+eng
  // Leave room for platform-specific antialiasing at the edges of geometry.
  if(bits<24){t.skip('Depth budget calibrated for 24-bit or higher buffers');return}
  for(const pose of poses)assert.ok(pose.sensitive<pixels*.001,JSON.stringify(pose));
+});
+
+test('Twin Halo wakes fade into both nozzles and the asphalt tile has no cross seams in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:800,height:540},serviceWorkers:'block'});
+ const errors=[];
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:'<canvas style="width:100vw;height:100vh"></canvas>'}));
+ await p.goto(base+'pose.html');
+ const {peak,frames}=await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const {buildCourse,tracks}=await import('./tracks.mjs');
+  const {Race}=await import('./race.mjs');
+  const {pilots}=await import('./ships.mjs');
+  const v=new Visuals(document.querySelector('canvas')),gl=v.renderer.getContext();
+  const c=buildCourse(tracks.find(t=>t.id==='tokyo'));
+  v.load(c);
+  let asphalt;
+  v.scene.traverse(o=>{if(o.geometry?.attributes.position===v.roadSurface.deck)asphalt=o.material.map.image});
+  const {width,height}=asphalt,grain=asphalt.getContext('2d').getImageData(0,0,width,height).data;
+  // Compare adjacent rows along the middle lane, including the tile boundary.
+  let peak=0;
+  for(let y=0;y<height;y++){
+   const prev=(y+height-1)%height;
+   let sum=0;
+   for(let x=400;x<624;x++)sum+=Math.abs(grain[4*(y*width+x)]-grain[4*(prev*width+x)]);
+   peak=Math.max(peak,sum/224);
+  }
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,frames=[];
+  function read(){
+   const buf=new Uint8Array(w*h*4);
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+   if(gl.isContextLost()||gl.getError())throw Error('WebGL read failed');
+   return buf;
+  }
+  for(const [fps,boost] of [[60,0],[24,1]]){
+   const race=new Race(c,pilots,{pilot:pilots.findIndex(p=>p.id==='gemini'),solo:true,format:'tour'});
+   v.grid(race);
+   for(let i=5;i>=0;i--){
+    Object.assign(race.me,{speed:79,s:185-i*79/fps,steer:.46,boost});
+    v.draw(1/fps,'grid',true);
+   }
+   // Compare the same frame with the wake on and off. The speed trail
+   // must be visible behind the ship but must not bisect either port.
+   const on=read(),body=v.objects[0].body;
+   v.crew.getObjectByName('Wakes').visible=false;
+   v.renderer.render(v.scene,v.cam);
+   const off=read();
+   const delta=i=>Math.max(on[i]-off[i],on[i+1]-off[i+1],on[i+2]-off[i+2]);
+   const jets=body.userData.jets.map(jet=>{
+    let mouth=0,trail=0;
+    for(let j=-12;j<=12;j++){
+     const q=jet.clone();q.x+=j*.032;q.applyMatrix4(body.matrixWorld).project(v.cam);
+     const x=Math.floor((q.x+1)*w/2),y=Math.floor((q.y+1)*h/2);
+     for(let k=-1;k<=1;k++)mouth=Math.max(mouth,delta(4*((y+k)*w+x)));
+    }
+    const q=jet.clone().applyMatrix4(body.matrixWorld).project(v.cam);
+    const x=Math.floor((q.x+1)*w/2),y=Math.floor((q.y+1)*h/2);
+    for(let j=y-36;j>0;j--)for(let i=x-45;i<x+45;i++)if(delta(4*(j*w+i))>32)trail++;
+    return {mouth,trail};
+   });
+   frames.push({fps,jets});
+  }
+  return {peak,frames};
+ });
+ assert.deepEqual(errors,[]);
+ assert.ok(peak<4,'Asphalt peak row difference '+peak);
+ for(const frame of frames){
+  assert.equal(frame.jets.length,2);
+  for(const jet of frame.jets)assert.ok(jet.mouth<24&&jet.trail>100,JSON.stringify(frame));
+ }
 });

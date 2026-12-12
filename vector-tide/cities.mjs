@@ -5,17 +5,18 @@ import { celje } from './city-celje.mjs'
 import { valley } from './city-valley.mjs'
 import { chermside } from './city-chermside.mjs'
 import { tokyo } from './city-tokyo.mjs'
+import { living } from './living.mjs'
+
+const citiesById = {valley, chermside, celje, brisbane, maribor, tokyo}
 
 export function cities(ctx) {
   const city = district(ctx)
-  if (city.course.id === 'valley') return valley(city)
-  if (city.course.id === 'chermside') return chermside(city)
-  if (city.course.id === 'celje') return celje(city)
-  if (city.course.id === 'brisbane') {
-    return brisbane(city)
-  } else if (city.course.id === 'maribor') {
-    return maribor(city)
-  } else if (city.course.id === 'tokyo') {
-    return tokyo(city)
+  const build = citiesById[city.course.id]
+  if (!build) return
+  const animate = build(city)
+  const life = living(city)
+  return (time,dt,trigger)=>{
+    animate(time,dt,trigger)
+    life(time,trigger)
   }
 }

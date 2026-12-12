@@ -100,6 +100,7 @@ const scores = {
 const recordings = {
   brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
+  circuit: 'circuit', valley: 'valley', clock: 'valley',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
@@ -427,7 +428,7 @@ function thrusters(ctx, bank, out) {
 }
 
 const spacing = {
-  nav: .042, select: .09, count: .18, go: .35, ready: .19,
+  past: .6, future: .6, nav: .042, select: .09, count: .18, go: .35, ready: .19,
   crystal1: .045, crystal2: .045, crystal3: .045, pickup: .082, boost: .15, scrape: .145, bump: .115, pulse: .16,
   shield: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
 }
@@ -463,6 +464,13 @@ function effect(ctx, bank, out, key, pan) {
     case 'select':
       chime([73,81], .061, .079, .123, 'tine')
       break
+    case 'past':
+    case 'future': {
+      const forward = key === 'future'
+      chime(forward ? [57,64,69,81] : [81,69,64,57], .075, .17, .106, forward ? 'glass' : 'tine')
+      sweep(forward ? 340 : 2400, forward ? 2400 : 340, .35, .076, .1)
+      break
+    }
     case 'ready':
       chime([57,64,69], .061, .14, .116)
       sweep(430, 2250, .24, .093, .14)
@@ -840,5 +848,13 @@ export function createAudio() {
     }
   }
 
-  return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose }
+  // On phones a denied recording can leave a live synth playing instead.
+  // Report that distinction to the radio without touching the media clock.
+  function station() {
+    if (!music || paused) return 'off'
+    if (!ctx || ctx.state !== 'running') return 'silent'
+    if (!current || current.id !== wanted || pending) return 'tuning'
+    return current.score && has(recordings, wanted) ? 'fallback' : 'live'
+  }
+  return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose, station }
 }

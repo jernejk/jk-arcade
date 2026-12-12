@@ -5,6 +5,9 @@ import { Race, plan, step, layout } from '../vector-tide/race.mjs';
 import { tracks, buildCourse, reverseCourse } from '../vector-tide/tracks.mjs';
 import { pilots } from '../vector-tide/ships.mjs';
 import { Panels } from '../vector-tide/future-forms.mjs';
+import { passport } from '../vector-tide/pip.mjs';
+import { Mesh, Scene, PerspectiveCamera, PlaneGeometry, MeshBasicMaterial, Vector3 } from '../vector-tide/three.mjs';
+import { tunes } from '../vector-tide/radio.mjs';
 import { generate } from './vector-cache.cjs';
 
 const root = new URL('../vector-tide/',import.meta.url);
@@ -14,7 +17,7 @@ const cruise = {steer:0,gas:1,brake:0,drift:false};
 
 test('every direction follows a continuous right-handed 3D frame and the same road',()=>{
   assert.equal(new Set(pilots.map(p=>p.id)).size,8);
-  assert.equal(new Set(tracks.map(t=>t.id)).size,15);
+  assert.equal(new Set(tracks.map(t=>t.id)).size,16);
   for(const c of courses){
     const reverse=reverseCourse(c);
     assert.ok(c.length>2100);
@@ -47,7 +50,7 @@ test('the planner, boost gates and rolling power-ups stay in play in both direct
   }
 });
 
-test('all 30 racing routes finish with real steering, gains and rank ordering',()=>{
+test('all 32 racing routes finish with real steering, gains and rank ordering',()=>{
   for(const c of routes){
     const race=new Race(c,pilots,{level:1,laps:1,seed:728,assist:false});
     while(!race.done&&race.time<70)race.tick();
@@ -65,7 +68,7 @@ test('all 30 racing routes finish with real steering, gains and rank ordering',(
   }
 });
 
-test('riding a rail cannot win Sport by just holding gas',()=>{
+test('riding a rail cannot win Normal by just holding gas',()=>{
   for(const c of courses){
     const race=new Race(c,pilots,{level:1,laps:1,seed:371});
     while(!race.done&&race.time<90)race.tick(cruise);
@@ -73,9 +76,112 @@ test('riding a rail cannot win Sport by just holding gas',()=>{
   }
 });
 
+test('Hard warns before the apex, loses grip with excess entry speed and punishes rail impacts',()=>{
+ // Polar Echo has an isolated tight turn with a long approach.
+ const c=courses.find(c=>c.id==='frost');
+ const races=[0,1,2].map(level=>new Race(c,pilots,{level}));
+ const hard=races[2];
+ const apex=hard.plan.limits.indexOf(Math.min(...hard.plan.limits));
+ const s=apex*c.step;
+ const entry=hard.plan.limits[apex];
+ const notices=[];
+ for(let back=190;back>=0;back--){
+  Object.assign(hard.me,{s:s-back,speed:84});
+  const call=hard.corner();
+  if(call)notices.push(call);
+ }
+ assert.ok(notices.length);
+ assert.equal(notices[0].brake,false);
+ const last=notices.at(-1);
+ assert.equal(last.brake,true);
+ assert.equal(last.right,c.curves[apex]>0);
+ assert.ok(Math.abs(last.speed-entry*3.6)<=2.5);
+ for(const race of races){
+  const a=race.me;
+  Object.assign(a,{speed:94,s,x:0});
+  race.update(a,cruise,step);
+  assert.equal(a.slip>0,race===hard);
+  if(race!==hard)assert.equal(race.corner(),null);
+  Object.assign(a,{s,speed:entry-5,slip:0});
+  race.update(a,cruise,step);
+  assert.equal(a.slip,0);
+  Object.assign(a,{s:0,x:c.widths[0]/2-1.49,vx:18,speed:85,boost:1});
+  race.update(a,cruise,step);
+  assert.equal(a.crashes,1);
+ }
+ assert.ok(races[0].me.speed>races[1].me.speed && races[1].me.speed>hard.me.speed);
+ assert.equal(hard.me.boost,0);
+});
+
+test('Hard warns about overspeed from the paired Riverlight pads, even in a fast bend',()=>{
+ const race=new Race(courses[0],pilots,{level:2});
+ const a=race.me;
+ Object.assign(a,{s:389.2237,x:6.02165,speed:84});
+ let warning;
+ for(let frame=0;frame<360&&a.s<510;frame++){
+  const cue=race.corner();
+  if(cue?.brake&&!a.slip)warning=cue;
+  race.update(a,cruise,step);
+ }
+ assert.ok(warning?.speed>79*3.6);
+ assert.ok(a.slip>0);
+});
+
+test('Second Hand City enters and leaves the future once per lap in either direction',()=>{
+ for(const c of routes.filter(c=>c.id==='clock')){
+  const gates=[];
+  const race=new Race(c,pilots,{laps:2,level:2,callback:key=>{
+   if(key==='past'||key==='future')gates.push(key);
+  }});
+  while(!race.done&&race.time<150)race.tick();
+  assert.deepEqual(gates,['future','past','future','past']);
+ }
+});
+
+test('every world has its own station and a single persistent Pip stamp',()=>{
+ const memory=new Map();
+ const make=()=>passport(id=>memory.get(id),(id,value)=>{memory.set(id,value);return true},{icon:()=>'',btn:k=>k});
+ const book=make();
+ assert.equal(new Set(tracks.map(c=>tunes[c.id]).filter(Boolean)).size,tracks.length);
+ for(const [i,c] of tracks.entries()){
+  assert.match(book.start(i),/Find Pip/);
+  const vis={scene:new Scene(),cam:new PerspectiveCamera(60,1,1,1000),course:c,
+   pip:{center:new Vector3(0,0,-200),radius:3.22},w:720,h:720};
+  assert.equal(book.stamp(vis),true);
+  assert.equal(book.stamp(vis),false);
+  assert.equal(book.next(),i===tracks.length-1?-1:i+1);
+ }
+ assert.equal(memory.size,tracks.length);
+ assert.match(make().album(),/All aboard/);
+});
+
+test('a hidden traveller cannot be stamped by tapping the building in front',()=>{
+ const scene=new Scene(),cam=new PerspectiveCamera(60,1,1,1000);
+ const wall=new Mesh(new PlaneGeometry(30,30),new MeshBasicMaterial());
+ wall.position.z=-100;scene.add(wall);scene.updateMatrixWorld();
+ const vis={scene,cam,course:courses[0],pip:{center:new Vector3(0,0,-200),radius:3.22},w:720,h:720};
+ let writes=0;
+ const album=passport(()=>null,()=>{writes++;return true},{});
+ const tap={clientX:360,clientY:360};
+ assert.equal(album.onTour(vis,tap),undefined);
+ assert.equal(album.stamp(vis,tap),false);
+ assert.equal(album.stamp(vis),false); // keyboard / gamepad
+ wall.visible=false;
+ vis.pip.center.x=300;
+ assert.equal(album.stamp(vis),false);
+ vis.pip.center.x=0;
+ assert.equal(album.stamp(vis,{clientX:10,clientY:10}),false);
+ assert.equal(writes,0);
+ assert.equal(album.tally(),'0 / 16');
+ assert.match(album.onTour(vis,tap),/1 \/ 16/);
+ assert.equal(album.stamp(vis),false);
+ assert.equal(writes,1);
+ assert.equal(album.onTour(vis,tap),undefined);
+});
+
 test('time trial input is repeatable without rivals, random boxes or held items',()=>{
-  const r1=new Race(courses[0],pilots,{solo:true,seed:5});
-  const r2=new Race(courses[0],pilots,{solo:true,seed:45});
+  const r1=new Race(courses[0],pilots,{solo:true,level:0,seed:5});
+  const r2=new Race(courses[0],pilots,{solo:true,level:2,seed:45});
   for(let i=0;i<1600;i++){
     const input={...cruise,steer:Math.sin(i/65),drift:i>750&&i<920};
     r1.tick(input);r2.tick(input);
@@ -268,5 +374,5 @@ test('install identity and versioned offline inventory match this folder',()=>{
   assert.equal(m.id,'./');
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
-  assert.equal(state.changed,false);assert.equal(state.music,9);
+  assert.equal(state.changed,false);assert.equal(state.music,12);
 });

@@ -1,38 +1,37 @@
-# Vector Tide original score
+# Tide FM
 
-**Music credit**
-Original music for *Vector Tide*, composed and synthesized with OpenAI Codex.
+Open **City tours → Tide FM** and choose **All routes** to browse the tracks. Use the arrows to listen before you ride. Your Music slider sets the level in tours and races.
 
-The six instrumentals were written for the game. A procedural instrument rack generated every sound from oscillators, resonating modes, filters and seeded noise. The music contains no imported recordings, sample packs, borrowed melodies, vocals or game sound effects.
+## Original scores
 
-**Three Stars at Dusk** adds a plucked lead, reeds and brass to Celje. The arrangement falls quiet at the crest before the final descent.
+These fourteen instrumentals were composed and synthesized with OpenAI Codex for Vector Tide. The instruments use oscillators, resonant modes, filters and seeded noise. No outside samples were used in these pieces.
 
-## Tracks and loop points
+| Circuit | Title | Sound |
+| --- | --- | --- |
+| Riverlight | Sun on the Waterline | Picked guitar, brass and hand percussion |
+| Northside Rush | Last Service | Electric piano and a two-note platform call |
+| Valley After Dark | Every Light Is Calling | Dance pop with FM keys and syncopated bass |
+| Drava Gold | Rooftop Squeeze | Button accordion, walking tuba and clarinet in 2/4 |
+| Three Stars | Pennants in the Wind | Flugelhorn, reeds and zither in 3/4 |
+| Atoll Sprint | Mango Wake | Steel pan, marimba and clipped guitar |
+| Polar Echo | Halo Drift | Crystalline bells and a synthetic choir over breakbeats |
+| Light Shift | Soft Reset | Filtered disco chords and a robotic lead |
+| Second Hand City | Half Past Never | Clock chimes and a shuffle that turns electronic |
+| Midnight Loop | Last Train in Blue | Electric piano, clipped guitar and brass |
+| Sun Sail | Prism Sail | Rotating arpeggio with a long melody |
+| Cinder Run | Iron Pulse | Industrial |
+| New Intelligence | Mind Choir | Machine funk |
+| Infinite Spectrum | Colour Drift | Trance |
 
-Every loop starts on frame 0. End frames are exclusive and refer to decoded stereo PCM at 48,000 Hz. Seconds are rounded for display.
+The [Tide FM session notes](SECOND-SET.md) and [Alpine and island session notes](ALPINE.md) include the loop points for eight recordings. The other two recordings use the same 48 kHz stereo format. End frames are exclusive.
 
-| Course file | Title | BPM | Bars | Seconds | End frame | LUFS-I | dBTP |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `brisbane.mp3` | Glasshouse Sun | 140 | 40 | 68.571438 | 3,291,429 | −13.0 | −1.9 |
-| `maribor.mp3` | Over the Drava | 150 | 44 | 70.400000 | 3,379,200 | −12.9 | −3.3 |
-| `celje.mp3` | Three Stars at Dusk | 156 | 52 | 80.000000 | 3,840,000 | −13.5 | −3.5 |
-| `tokyo.mp3` | Last Train in Blue | 132 | 40 | 72.727271 | 3,490,909 | −13.0 | −3.0 |
-| `cloud.mp3` | Prism Sail | 144 | 48 | 80.000000 | 3,840,000 | −13.0 | −3.4 |
-| `frost.mp3` | Violet Latitude | 166 | 48 | 69.397583 | 3,331,084 | −13.0 | −3.8 |
+| File | BPM | Bars | Seconds | End frame | LUFS-I | dBTP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `tokyo.mp3` | 132 | 40 | 72.727271 | 3,490,909 | −13.0 | −3.0 |
+| `cloud.mp3` | 144 | 48 | 80.000000 | 3,840,000 | −13.0 | −3.4 |
 
-Each file is a 192 kbps constant-bit-rate stereo MP3 with LAME encoder delay and padding in the Info header. Play the complete gapless decoded buffer on repeat. Echoes, reverb and note releases already cross the wrap. Preserve the header and avoid trimming an already gapless decode a second time. If the playback context resamples the audio, use the decoded buffer duration in that context.
+Last Service, Iron Pulse, Mind Choir and Colour Drift run through the [Web Audio sequencer](../audio.mjs). Live synth arrangements also cover unavailable or interrupted downloads.
 
-## Live Brisbane scores
+## Guest tracks
 
-Two original 32-bar scores play through the Web Audio sequencer in [audio.mjs](../audio.mjs). They travel with the game and need no separate recording.
-
-- **Last Service** · Northside Rush · 144 BPM. A two-note chime answers the cinema melody, with electric piano, bouncing bass and a suspended glass bridge.
-- **Second Set** · Valley After Dark · 150 BPM. A brass riff over clipped octave bass trades phrases with bright pinball arpeggios.
-
-## Musical cues
-
-- **Glasshouse Sun** opens with picked strings and a syncopated echo over breaks. The reply at 13.714 s leads to an open half-time passage at 27.429 s. The high melody enters at 41.143 s and the beach riff returns at 54.857 s.
-- **Over the Drava** starts with paired hammer strikes in F-sharp minor. The full triplet groove enters at 6.400 s and climbs at 19.200 s. A bowed solo takes over at 32.000 s. The hammers return above a countermelody at 44.800 s and turn home at 57.600 s.
-- **Last Train in Blue** pairs electric piano and clipped guitar chords with a moving bass. The lead answers at 14.545 s, then leaves space for a piano solo at 29.091 s. The brass and strings build from 43.636 s to the last refrain at 58.182 s.
-- **Prism Sail** puts a long melody above a rotating arpeggio. The first lift arrives at 13.333 s. The drums fall away at 26.667 s, rebuild at 40.000 s and return in full at 53.333 s. The last variation begins at 66.667 s.
-- **Violet Latitude** runs a glass melody against a detuned low pulse and two-step drums. The break changes at 11.566 s, drops to half time at 23.133 s and rebuilds from 34.699 s. The full beat returns at 46.265 s with a final turn at 57.831 s.
+[Desert of Lost Souls and Neon Laser Horizon](OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) accompany Copper Wind and Evergreen. Both are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and edited for looping, level and encoding.

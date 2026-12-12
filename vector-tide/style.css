@@ -36,6 +36,10 @@ button:focus-visible,a:focus-visible,[data-focus]{outline:3px solid white;outlin
 .pilot-dot{display:inline-block;width:.65em;height:.65em;background:var(--pilot);box-shadow:0 0 .6em var(--pilot);border-radius:50%;margin-right:.46em}
 .home-go{min-height:60px;justify-content:space-between;padding:.65em 1.04em;font-size:1.36em;flex:1}
 .level{min-height:60px;min-width:96px}
+.difficulty{display:grid;align-content:center;justify-items:center;gap:2px;padding:.25em .74em}
+.difficulty small{font-size:11px;letter-spacing:.05em;color:var(--aqua)}
+#dash[data-turn] #powertext{width:max-content;margin-inline:auto;border-radius:5px;background:var(--yellow);color:var(--ink);text-shadow:none;padding:0 .45em;letter-spacing:.03em;white-space:nowrap}
+#dash[data-turn=brake] #powertext,#pad .vt-pedals [data-drive=brake].braking{color:white;background:#b31134;border-color:#ffc3bf}
 .footer{font-size:.91em;color:var(--frost)}
 .footer button{min-height:40px;background:#0a132baf}
 .tag{color:white;text-align:right;display:flex;align-items:center;gap:.7em;font-weight:700;text-shadow:0 2px 5px #030923}

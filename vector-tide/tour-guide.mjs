@@ -1,23 +1,27 @@
 import { brisbaneStops } from './tour-brisbane.mjs';
 import { worldStops } from './tour-world.mjs';
+import { tunes } from './radio.mjs';
+import { clockStops } from './clock-stops.mjs';
 import { horizonStops } from './tour-horizons.mjs';
 import { tracks, wrap } from './tracks.mjs';
 import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
 import { $, two } from './instruments.mjs';
 
-const stops={...brisbaneStops,...worldStops,...horizonStops};
-export const destinations=[0,13,14,2,12,4,10,1,3,7,8,9,5,6,11];
+const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops};
+export const destinations=[0,13,14,2,12,4,10,15,1,3,7,8,9,5,6,11];
 export const place=c=>c.region.split(' · ')[0];
 export const guideRoute=c=>itinerary(c,stops[c.id]);
 export const isBridge=stop=>stop.title.includes('Story Bridge');
 
-export function tourBrowser(c, index, stop, total, {btn,icon,ico}){
+export function tourBrowser(c, index, stop, total, {btn,icon,ico}, radio=false){
  const minutes=Math.round(c.length/tourSpeed);
  return `<div class="top">
    <div class="row">${icon('back','back','Go back')}<span class="brand">City tours</span></div>
-   ${btn('destinations','All routes '+ico('list'),'all-routes')}
+   <div class="row"><button data-action="radio" aria-pressed="${radio}">${ico('sound')} Tide FM</button>
+   ${btn('destinations','All routes '+ico('list'),'all-routes')}</div>
   </div>
   <div class="travel-poster" style="--local:${c.accent}">
+   <div id="fm" ${radio?'':'hidden'}><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b id="tuned" aria-live="polite"></b></div>
    <div class="travel-code"><b>${two(destinations.indexOf(index)+1)} / ${destinations.length}</b> &nbsp; ${c.name} · ${c.reverse?'Reverse':'Forward'}</div>
    <h2>${place(c)}</h2>
    <p>${total} stops &nbsp; / &nbsp; ${Math.floor(minutes/60)}m ${two(minutes%60)}s &nbsp; / &nbsp; Autopilot</p>
@@ -30,10 +34,10 @@ export function tourBrowser(c, index, stop, total, {btn,icon,ico}){
   </div>`;
 }
 
-export function tourDestinations(index,btn){
+export function tourDestinations(index,btn,radio=false){
  return destinations.map(i=>{
    const c=tracks[i];
-   return btn('destination-'+i,`<strong>${place(c)}</strong><small>${c.name} · ${stops[c.id].length} stops</small>`,'format '+(i===index?'on':''));
+   return btn('destination-'+i,`<strong>${place(c)}</strong><small>${c.name} · ${stops[c.id].length} stops</small>${radio?'<small>♪ '+tunes[c.id]+'</small>':''}`,'format '+(i===index?'on':''));
  }).join('');
 }
 

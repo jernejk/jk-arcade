@@ -4,6 +4,8 @@ export const horizonStops = {
   nexus: [
     {at:0.047, title:'Welcome Plaza', hint:'Give the blue steward a wave on your way into town.',
       eye:[6,54,-56], end:[-4,42,-63], look:[-57,48,-130], fov:48},
+    {at:0.081, title:'Lemon Drop', hint:'Watch the gatekeeper and its little flying friends as you pass.',
+      eye:[-14,37,-146], end:[-18,32,-165], look:[4,45,-225], fov:51},
     {at:0.236, title:'Thought Exchange', hint:'A pulse of light carries a thought to the next tower.',
       eye:[249,113,-207], end:[246,103,-219], look:[299,96,-228], fov:50},
     {at:0.369, title:'Assembly Hall', hint:'Every little face in the wall is on its first shift.',

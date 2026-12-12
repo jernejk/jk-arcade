@@ -14,10 +14,17 @@ Start with **Riverlight**. Fly through the Story Bridge trusses at sunset. Tuck 
 | Cosmos | Sun Sail · Venus | New Intelligence · Machine city | Infinite Spectrum · Space |
 | City | Riverlight · Brisbane | Drava Gold · Maribor | Three Stars · Celje |
 | Brisbane | Northside Rush · Chermside | Riverlight · Brisbane | Valley After Dark · Fortitude Valley |
+| Time | Second Hand City · Meridian | Light Shift · Digital sector | New Intelligence · Nexus |
 
-Select the circuit on the title screen and tap **Forward** to change direction. All fifteen routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
+Select the circuit on the title screen and tap **Forward** to change direction. All sixteen routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
 
-**Race** runs one, two, three or five laps against seven pilots. Cruise leaves more margin for mistakes. Sport rewards clean lines. Expert removes the pace adjustment based on the distance to your ship.
+**Race** runs one, two, three or five laps against seven pilots. Choose **Difficulty** next to **Race now**. Your previous choice carries over in the same slot.
+
+- **Easy** (formerly Cruise) gives you steering help at the edges, forgiving rails and a relaxed pack.
+- **Normal** (formerly Sport) rewards steering early, drafting and timing boosts. Use the full width of the road.
+- **Hard** (formerly Expert) gives every pilot the same grip limit and runs the rivals at full pace. Amber shows the next corner and target speed. Brake when the pedal and speed cue turn red. Holding the brake cuts automatic throttle. Enter too fast and the ship slides wide, loses thrust and drops its boost on hard rail contact.
+
+Time trials keep the original handling on all three settings, so you can still challenge your ghosts.
 
 **Cup** runs three races of two laps. Finish places pay 15, 12, 10, 8, 6, 4, 2 and 1 point. The last race decides a tie. Leaving the cup ends that attempt.
 
@@ -25,15 +32,19 @@ Select the circuit on the title screen and tap **Forward** to change direction. 
 
 ## More modes
 
-Choose **More +** on the title screen for **Brisbane Cup**, **Northside Rush**, **City Cup**, **Pure racing**, **Rival duel** or **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
+Choose **More +** on the title screen for **Second Hand City**, **Time Cup**, **Brisbane Cup**, **Northside Rush**, **City Cup**, **Pure racing**, **Rival duel** or **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
 
 - **Pure** keeps seven rivals, slipstreams, drift boosts, pads and charge crystals. No pilot gets random items. Choose **Off** under Race and Cup items to take those rules into any cup.
 - **Duel** starts you alongside one ace for two laps without item boxes. Each circuit has its own rival. Choosing that pilot brings in the next one. Pure and Duel track their own wins.
 - **Scenic tour** lets autopilot take you around the selected track with a guide. It runs until you exit and awards no records.
 
+## A race across two centuries
+
+Take a [lap through Second Hand City](https://jernejk.github.io/jk-arcade/vector-tide/#clock) or choose [Time Cup](https://jernejk.github.io/jk-arcade/vector-tide/#time-cup). Follow the tram past the Mint Soda diner in 1964. Two clock tunnels carry you into 2164 and back. Listen for the chimes, then find the diner, streetcar and fairground wheel in the other era. The [city tour](https://jernejk.github.io/jk-arcade/vector-tide/#tour-clock) visits all ten landmarks.
+
 ## City tours
 
-Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 15 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
+Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 16 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
 
 **Director** alternates landmark views and six moving cameras around your pilot. Use the camera button or **C** for **Pilot**, **Landmarks**, **Chase**, **High chase** or **Nose**. Reduced motion starts with steady chase and holds landmark shots still. The arrows and D-pad skip between stops. Tap the view, press **H** or use controller **A** to hide or restore the instruments. Pause for Photo mode.
 
@@ -53,12 +64,18 @@ Open [Brisbane Cup](https://jernejk.github.io/jk-arcade/vector-tide/#brisbane-cu
 
 These are compressed routes with fictional shop and venue names. In the Cup picker, 14 and 15 select Brisbane Cup. The shared first circuit still selects River Cup. Existing City Cup trophies remain separate.
 
+### Tide FM and the travelling robot
+
+Tap **Tide FM** in City tours to hear the featured track. Switch circuits with the arrows to crossfade between stations. Turning the radio off brings back the menu music. The mixer uses your Music volume and can fall back to a live synthesizer if a recording fails.
+
+Choose **Records → Find Pip** for a clue and a searchable view of each stop. Tap the little robot to earn a local stamp. You can also spot Pip during a guided ride. There are 16 outfits to find, one per circuit. For a first sighting, look for someone stealing chips at Streets Beach.
+
 ### Field guide to the City Cup
 
 The geography is compressed for racing. Civic landmarks retain their names. Shops and studios are fictional neighbourhood tributes.
 
-- **Brisbane.** Look up at the Story Bridge, the Eagle Street fig trees and Anzac Square. Race past Kangaroo Point, through the [Grand Arbour](https://dentoncorkermarshall.com/projects/south-bank-grand-arbour-pergolas/) to [Streets Beach](https://www.visitsouthbank.com.au/places/streets-beach-at-south-bank-parklands) and the Wheel. Look for seven small patterns in the city’s lit windows.
-- **Maribor.** Follow the Drava past Lent to the [FERI campus](https://feri.um.si/en/about-us/faculty-location/), climb through the vineyards and ride beneath the gondolas. Fly through [Ljudski vrt stadium](https://www.visitmaribor.si/en/offer/cultural-landmarks/7037-ljudski-vrt-stadium/). Look for NOVA BIT and SEMAFORA, the two fictional tech studios.
+- **Brisbane.** Look up at the Story Bridge, the Eagle Street fig trees and Anzac Square. Race past Kangaroo Point, through the [Grand Arbour](https://dentoncorkermarshall.com/projects/south-bank-grand-arbour-pergolas/) to [Streets Beach](https://www.visitsouthbank.com.au/places/streets-beach-at-south-bank-parklands) and the Wheel. Spot SS Wave before Eagle Street. At **Silicon Bend** after ANZAC Square, look for MicroSky and Avanova by the developer fair. Find OctoJet on the way to Kangaroo Point and Anrix near the end of the Grand Arbour. Watch for lorikeets, drifting petals and the ducks at Streets Beach.
+- **Maribor.** Follow the Drava past Lent to the [FERI campus](https://feri.um.si/en/about-us/faculty-location/), climb through the vineyards and ride beneath the gondolas. Fly through [Ljudski vrt stadium](https://www.visitmaribor.si/en/offer/cultural-landmarks/7037-ljudski-vrt-stadium/). Watch the paddlers on the Drava. **Nova Bit** lights its rooftop at 150 beats per minute. Look for the bronze amphora above **Semafora** on the south bank.
 - **Celje.** Start at Planet Luč. Crest the hill by the cinema, dip past OŠ Frana Roša and rise once more before the plunge into Nova vas. Look for the Grevenbroich sign and the LIFT market at Novi trg, then [Narodni dom](https://www.visitcelje.eu/product/narodni-dom/), [the castle](https://www.visitcelje.eu/product/celje-castle/), [Celjski sejem](https://ce-sejem.si/) and [Golovec](https://www.zpo.si/objekt/zimsko-kopalisce-golovec/).
 
 ## Handling
@@ -110,6 +127,6 @@ ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vect
 
 An original JK Arcade game made with Astra 6.3. The eight fictional robot racers have original shapes and liveries. The assistant names are used for identification. No endorsement is implied.
 
-- [Original score and loop notes](music/MUSIC.md). Chermside, the Valley, machine city, digital sector, caldera and space finale use live Web Audio synthesis.
-- [Jaunty Gumption, Desert of Lost Souls and Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
+- [Original score and loop notes](music/MUSIC.md). Chermside, the machine city, caldera and space finale use live Web Audio synthesis.
+- [Desert of Lost Souls and Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
 - [Three.js license](THREE-LICENSE.txt) including the geometry utility. [Exo 2](exo-2-LICENSE.txt) and [Space Grotesk](space-grotesk-LICENSE.txt) use the SIL Open Font License.

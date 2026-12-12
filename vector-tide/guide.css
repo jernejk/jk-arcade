@@ -1,6 +1,20 @@
+#menu[data-screen=lookout]{background:linear-gradient(#041129ad,transparent 31%,transparent 67%,#040c22);text-shadow:0 2px 5px #020829}
+#menu[data-screen=lookout] .spread,#menu[data-screen=lookout] .top{z-index:1}
+#menu[data-screen=lookout] p{font-size:clamp(14px,2.6vmin,24px);font-weight:700;max-width:36ch}
+#menu[data-screen=lookout] .badge{font-size:1rem;white-space:nowrap}
+#menu .pip-target{position:absolute;transform:translate(-50%,-50%);background:transparent;color:white;border:0;padding:0;border-radius:40%}
+#menu .pip-target:focus-visible{outline:3px dashed var(--yellow)}
+@media(max-height:360px){#menu[data-screen=lookout] p{max-width:60ch;font-size:12px}}
 /* Guided driving keeps the whole centre of the glass clear. */
 .top .tours-link{border-color:#ffda7970;color:#ffe4a6;gap:.42em}
 #menu[data-screen=atlas]{background:linear-gradient(#040d23b3,transparent 23%,transparent 49%,#050b20e8),linear-gradient(50deg,#081326a8,transparent 55%);text-shadow:0 2px 10px #050c24}
+#menu .top [data-action=radio][aria-pressed=true]{background:var(--yellow);color:var(--ink)}
+#fm:not([hidden]){display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;color:#fff4d0;background:#061431e0;border-radius:6px;font-size:clamp(12px,1.86vmin,18px);padding:.52em .72em;margin-bottom:1em}
+#fm span{display:flex;gap:2px;align-items:center;height:1em}
+#fm i{display:block;width:3px;height:.45em;background:var(--yellow)}
+#fm i:nth-child(2){height:1em}#fm i:nth-child(3){height:.61em}#fm i:nth-child(4){height:.84em}
+@media(max-width:472px){#menu[data-screen=atlas] .brand{display:none}#menu[data-screen=atlas] .row{gap:6px}#menu[data-screen=atlas] .top button{padding:.55em;gap:.4em}}
+@media(max-height:355px){#fm:not([hidden]){margin-bottom:.3em;padding:.24em .65em}.travel-poster:has(#fm:not([hidden])) p{display:none}}
 .travel-poster{max-width:100%;width:max-content}
 .travel-code,.guide-line{font:700 clamp(12px,1.7vmin,18px)/1.25 Space,sans-serif;text-transform:uppercase;letter-spacing:.11em;display:flex;align-items:center}
 .travel-code b,.guide-line b{background:var(--local,var(--yellow));color:#071629;letter-spacing:.04em;text-shadow:none;padding:.28em .54em;border-radius:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
