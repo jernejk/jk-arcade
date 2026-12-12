@@ -1,5 +1,5 @@
 // Jewel Swap only. Bump on any change, including the editable game scripts.
-const VERSION = 'picture-studio-4';
+const VERSION = 'picture-studio-5';
 const CACHE = 'jewel-swap-' + VERSION;
 const PRECACHE = [
   './', './index.html', './classic.html', './mothlight.html', './manifest.webmanifest',
@@ -15,7 +15,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys
-    .filter(key => /^jewel-swap-(?:[a-f0-9]{12}|mothlight-\d+)$/.test(key) && key !== CACHE)
+    .filter(key => /^jewel-swap-(?:[a-f0-9]{12}|(?:mothlight|picture-studio)-\d+)$/.test(key) && key !== CACHE)
     .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
