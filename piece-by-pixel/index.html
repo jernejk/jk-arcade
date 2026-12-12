@@ -3,7 +3,7 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5">
 <meta name="theme-color" content="#2a1f3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/mail.css">
 </head>
 <body>
 <main id="app">
@@ -24,9 +25,41 @@
     </header>
     <p class="tagline">Rebuild tiny worlds, one piece at a time.</p>
     <p id="album-note" class="album-note" role="alert" hidden></p>
+    <section class="dispatch" aria-label="Sky Mail">
+      <div class="dispatch-copy"><small>Draw a path · Collect stamps</small><h2>Sky Mail</h2></div>
+      <div class="mail-actions"><button id="voyage"></button><button id="daily"></button><button id="passport"></button></div>
+    </section>
+    <h2 class="classic-heading">Classic postcards</h2>
     <div id="postcards" class="postcards" aria-live="polite"></div>
     <p class="album-foot">No ads · no timers · no lives</p>
   </section>
+
+  <section id="mail" class="screen" hidden>
+    <div class="mail-wrap">
+      <header class="mail-head">
+        <button class="icon-btn" id="mail-back" aria-label="Album" data-icon="back"></button>
+        <div><small id="mail-edition"></small><h2 id="mail-name"></h2></div>
+        <button class="icon-btn" id="mail-help" aria-label="How to play">?</button>
+      </header>
+      <article class="air-card">
+        <div id="mail-art">
+          <div id="mail-grid" tabindex="0" role="group" aria-label="Draw your route with arrow keys or touch"></div>
+        </div>
+        <footer><span id="mail-count"></span><div id="mail-track"></div><b id="mail-goal"></b></footer>
+      </article>
+      <div id="mail-message" role="status"></div>
+      <div class="mail-actions" id="mail-tools">
+        <button id="mail-undo">↶ Undo</button><button id="mail-reset">Restart</button><button id="mail-hint">✦ Hint</button>
+      </div>
+      <div class="mail-actions" id="mail-win" hidden>
+        <button id="mail-book">Stamp book</button><button id="mail-replay">Replay</button><button id="mail-next"></button>
+      </div>
+    </div>
+  </section>
+  <dialog id="mail-dialog" aria-labelledby="mail-heading">
+    <header><h2 id="mail-heading"></h2><button id="mail-close" aria-label="Close">×</button></header>
+    <div id="mail-content"></div>
+  </dialog>
 
   <section id="play" class="screen play" hidden>
     <canvas id="scene" aria-label="Puzzle scene"></canvas>
@@ -56,7 +89,7 @@
       <label class="toggle"><span>Music box</span><input type="checkbox" id="opt-music"><i></i></label>
       <label class="toggle"><span>Twist mode on Normal<small>Pieces arrive turned; tap one to rotate it. Hard and Expert always twist.</small></span><input type="checkbox" id="opt-twist"><i></i></label>
       <div class="sheet-actions">
-        <button id="reset-btn" class="btn ghost" type="button">Reset progress</button>
+        <button id="reset-btn" class="btn ghost" type="button">Reset classic progress</button>
         <button id="sheet-close" class="btn" type="button">Done</button>
       </div>
     </div>
@@ -76,7 +109,7 @@
   <div id="confirm" class="sheet" hidden>
     <div class="sheet-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
       <h2 id="confirm-title">Start over?</h2>
-      <p>Every postcard goes back to blank outlines.</p>
+      <p>Classic postcards go back to blank outlines. Sky Mail stays intact.</p>
       <div class="sheet-actions">
         <button id="confirm-no" class="btn ghost" type="button">Keep my progress</button>
         <button id="confirm-yes" class="btn danger" type="button">Reset</button>

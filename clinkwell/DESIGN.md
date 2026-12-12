@@ -4,15 +4,27 @@ A portrait idle pit for JK's Arcade. Coins drop from a hopper, bounce inside a r
 
 Inspired by drop-and-merge coin pits. Original name, pits, tiers, art, and rules. No store, no ads, no purchases for real money.
 
-The opening screen offers two modes. Each has its own save.
+The opening screen offers three modes. Each has its own save.
+
+## Mint Trials
+
+The six authored tables in `src/trials.js` are short score attacks. Each row in TABLES defines a title, five peg counts from top to bottom, zero-based seal indices in reading order, lateral acceleration, catcher angular speed and star thresholds. A UTC date hashes into a stable table, peg offsets and wind for Daily mint. All daily attempts use the Sun coin.
+
+**Aim and timing.** The preview runs the same 120 Hz solver as the live coin for up to 112 steps. Drag along the glass or use six-unit arrow increments. The cup keeps moving while aiming. Drop with Space or the centre button. Tap either side of the glass or use its arrow to kick upwards and sideways. After three coins, take either two kicks per remaining coin or a cup widened from 72 to 112 units. A shot ends at the cup line or after seven simulation seconds. Help, pause, the boost choice and the results sheet freeze the table.
+
+**Scoring.** A peg pays once per drop. The first strike on each gold seal per trial gives 250 base points and lights it. Other qualifying hits pay 50 base. Each previous distinct peg on this drop adds 20 points to the next hit. Landing inside the moving cup pays 300. The three stars reward all seals, the points target and the catch quota independently. A crown needs all three in a single six-drop run.
+
+**Collection.** Completed trials update `clinkwell-mint-v1`. Each table keeps its best score, three earned bits and a crown flag. The 18 permanent stars unlock Moon at 3 (lower gravity), Comet at 8 (more lateral kick) and Nova at 14 (higher restitution). The starting Sun coin can crown every table. Daily records track the latest played date, its best and badges, and how many daily dates have been played. Trials store their own mute setting and coin selection. Unfinished runs are ephemeral. The campaign keys and payloads stay independent.
+
+**Rendering.** `src/mint-art.js` draws the engraved harbour on a cached canvas per table. The main layer paints seals, a trajectory, score bursts and a coin trail. Reduced motion suppresses trails, sparks and drifting text. `src/mint.js` owns the controls, state transitions, album and sound. The service worker includes all three modules. No external art or network calls are needed during play.
 
 ## Modes
 
-**Classic** is the default: a clicker. Coins live on the board for good, slowly merge on their own, and the board holds at most 50. The first upgrade lands 5–10 seconds in, then something new is affordable every 4–30 seconds, and something pays at least once a second. Rules are in the Classic section below.
+**Classic** is the default campaign and plays as a clicker. Coins live on the board for good, slowly merge on their own, and the board holds at most 50. The first upgrade lands 5–10 seconds in, then something new is affordable every 4–30 seconds, and something pays at least once a second. Rules are in the Classic section below.
 
 **Continuous** is the hopper game. Coins fly for 2.35 seconds and return to the queue. The wallet carries from well to well; the bar is only the current well. The cabinet labels the purse “carries over” and the bar “This well”. Prices are set against Tin Cup’s 1,300 goal so nothing on the first screen costs more than 30% of it.
 
-The title screen shows a progress line on each card from its own save (`Classic · Split V · 33 coins · $2.4k`, `Continuous · Tin Cup · $469`, or `New`). The solid button is the last mode played, Classic if none. An old save from before modes existed loads as Continuous, and its card reads `Your saved run` until a mode has been picked.
+The title screen shows a progress line on each card from its own save (`Classic · Split V · 33 coins · $2.4k`, `Continuous · Tin Cup · $469`, or `New`). The outlined campaign is the last one played, Classic if none. An old save from before modes existed loads as Continuous, and its card reads `Your saved run` until a mode has been picked.
 
 ## Classic
 
@@ -147,7 +159,7 @@ World is 360×500, y downward. One-sided walls face a gaze point inside the pit.
 - Gravity 1500 px/s². Speed cap 860.
 - Substeps of 1/120s. Each coin's move is sliced so one slice is at most half a radius, which stops tunnelling.
 - Pads restitution 0.92. Walls 0.42. Coin-to-coin 0.58. Slide rails keep the tangent.
-- The pit is scaled by whole device pixels and letterboxed. No fractional CSS scale.
+- Campaign pits use a whole-pixel backing scale and CSS sizing to fit the available space on short screens.
 - Continuous: floating text, pad flash, squash, a short shake on big hits, the chain badge, the merge slide, and a goal fanfare. Classic feedback is listed in the Classic section. `prefers-reduced-motion` turns off shake and squash.
 - Sound is two-note WebAudio blips (hit, buy, launch, merge, fanfare; Classic adds a buy click, a lid clunk and an affordable chime). Mute lives on the cabinet and in the wrench, and it is saved.
 

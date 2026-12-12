@@ -1,9 +1,12 @@
 const PREFIX = 'piece-by-pixel-';
-const CACHE = `${PREFIX}v4`;
+const CACHE = `${PREFIX}v6`;
 const CORE = [
   './',
   'index.html',
   'css/style.css',
+  'css/mail.css',
+  'js/routes.js',
+  'js/mail.js',
   'js/main.js',
   'js/play.js',
   'js/assets.js',
@@ -20,10 +23,12 @@ const CORE = [
 
 async function precache() {
   const cache = await caches.open(CACHE);
-  await cache.addAll(CORE);
+  // Revalidate even fresh HTTP cache entries from the previous release.
+  const current = (file) => new Request(file, { cache: 'no-cache' });
+  await cache.addAll(CORE.map(current));
   const index = await (await cache.match('assets/scenes/index.json')).json();
   await cache.addAll(
-    index.scenes.flatMap(({ id }) => ['scene.png', 'data.json', 'data-hard.json', 'data-expert.json', 'data-master.json'].map((f) => `assets/scenes/${id}/${f}`)),
+    index.scenes.flatMap(({ id }) => ['scene.png', 'data.json', 'data-hard.json', 'data-expert.json', 'data-master.json'].map((f) => current(`assets/scenes/${id}/${f}`))),
   );
 }
 

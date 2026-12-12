@@ -1,5 +1,19 @@
 [
   {
+    "id": "tideline",
+    "title": "Tideline",
+    "pitch": "Twelve casts to sweep a sea of shells. Line up pearls for a chain reaction, beat today’s tide or sail for a new keepsake.",
+    "controls": "Tap a shell to collect its colour in six directions. Hold to preview, slide off to cancel, or undo for another try.",
+    "url": "tideline/",
+    "shot": "shots/tideline.webp",
+    "accent": "#5ee9d6",
+    "playsOn": [
+      "touch",
+      "keyboard",
+      "mouse"
+    ]
+  },
+  {
     "id": "squash-merge",
     "title": "Squash & Merge",
     "pitch": "PRs ride a merge-queue belt past picky desk-bot reviewers, and four of a label squash into one commit. Flip Draft PRs, survive Friday deploys and On-call shifts, and collect 280 commit messages before the belt jams.",
@@ -10,11 +24,16 @@
   {
     "id": "clinkwell",
     "title": "Clinkwell",
-    "pitch": "Drop coins into a riveted well, bounce them off chevron pads for clinks, and merge two of a kind into a richer tier. Classic keeps coins in the pit; Continuous is the hopper game.",
-    "controls": "Pick Classic or Continuous on the title. Tap Add Pad, Add Coin, and Hopper (Classic) or Merge (Continuous). 1, 2 and 3 buy the same upgrades. M mutes.",
+    "pitch": "Drop a coin, kick it in mid-air and catch a moving target. Chase stars across six Mint Trials tables, tackle the daily challenge or settle into Classic and Continuous.",
+    "controls": "In Mint Trials, drag to aim, release to drop and tap either side to kick. In Classic and Continuous use 1, 2 and 3 to buy upgrades. M mutes.",
     "url": "clinkwell/",
     "shot": "shots/clinkwell.webp",
-    "accent": "#e2a23a"
+    "accent": "#e2a23a",
+    "playsOn": [
+      "touch",
+      "keyboard",
+      "mouse"
+    ]
   },
   {
     "id": "craterwake",
@@ -43,11 +62,15 @@
   {
     "id": "piece-by-pixel",
     "title": "Piece by Pixel",
-    "pitch": "Rebuild pixel-art postcards one piece at a time. Ten scenes, four tiers each.",
-    "note": "Opens Gull Harbor on Master",
-    "controls": "Drag pieces onto the outline; tap a piece to turn it; pinch or scroll to zoom.",
-    "url": "piece-by-pixel/#gull-harbor@master",
-    "shot": "shots/piece-by-pixel.webp"
+    "pitch": "Fly Sky Mail through ten illustrated destinations. Route a delivery across every square, collect stamps or rebuild the original pixel postcards.",
+    "controls": "Connect stops in order, visiting each square once. Follow the wind and avoid fences. In Classic, tap or drag pieces onto the outline.",
+    "url": "piece-by-pixel/",
+    "shot": "shots/piece-by-pixel.webp",
+    "playsOn": [
+      "touch",
+      "keyboard",
+      "mouse"
+    ]
   },
   {
     "id": "tumbleverse",

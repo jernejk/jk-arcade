@@ -326,13 +326,13 @@ export class PitView {
     const rect = stage.getBoundingClientRect();
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const fit = Math.min(rect.width / FIELD_W, rect.height / FIELD_H);
-    // Whole device pixels only. The stage centers the canvas, which letterboxes the rest.
-    const scale = Math.max(1, Math.floor(fit * dpr));
+    // Keep a whole-pixel backing store and fit even short or low-DPI screens.
+    const scale = Math.max(1, Math.round(fit * dpr));
     this.scale = scale;
     this.canvas.width = FIELD_W * scale;
     this.canvas.height = FIELD_H * scale;
-    this.canvas.style.width = (FIELD_W * scale) / dpr + 'px';
-    this.canvas.style.height = (FIELD_H * scale) / dpr + 'px';
+    this.canvas.style.width = FIELD_W * fit + 'px';
+    this.canvas.style.height = FIELD_H * fit + 'px';
   }
 
   setLevel(level, owned) {
