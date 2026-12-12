@@ -1,3 +1,7 @@
+import {inspect} from './stitches.mjs';
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
 // The original app owns moves, saves, sound, haptics, hints and navigation.
 // Read its rendered quilt so custom, daily and trail layouts work identically.
 const app = document.querySelector('#app');
@@ -34,28 +38,6 @@ function patchesFor(board, n) {
   return fabrics.length === n && !patches.includes(undefined) ? patches : null;
 }
 
-function lastSpots(cells, n, patches) {
-  const groups = Array.from({length: n * 3}, () => []);
-  const placed = cells.flatMap((cell, i) => cell.classList.contains('animal') ? [i] : []);
-  const row = i => Math.floor(i / n);
-  const col = i => i % n;
-  cells.forEach((cell, i) => {
-    if (cell.matches('.crossed, .sewn, .animal')) return;
-    if (placed.some(j => row(i) === row(j) || col(i) === col(j) || patches[i] === patches[j]
-      || (Math.abs(row(i) - row(j)) <= 1 && Math.abs(col(i) - col(j)) <= 1))) return;
-    groups[row(i)].push(i);
-    groups[n + col(i)].push(i);
-    groups[2 * n + patches[i]].push(i);
-  });
-  const found = new Map();
-  groups.forEach((group, k) => {
-    if (group.length !== 1) return;
-    const reason = k < n ? 'row ' + (k + 1) : k < 2 * n ? 'column ' + (k - n + 1) : 'its patch';
-    found.set(group[0], reason);
-  });
-  return found;
-}
-
 function enhancePlay(main) {
   const board = main.querySelector('.board');
   const cells = [...board.querySelectorAll('.cell')];
@@ -70,14 +52,18 @@ function enhancePlay(main) {
 
   const assist = element('button', 'tool singles');
   assist.type = 'button';
-  assist.title = 'Find the only spot left in a row, column or patch using your marks';
+  assist.title = 'Find the last spot or learn which squares to cross out using your marks';
   assist.setAttribute('aria-pressed', 'false');
-  assist.append(element('span', 'spark', '✦'), element('span', '', 'Singles'));
+  assist.append(element('span', 'spark', '✦'), element('span', '', 'Clues'));
   assist.firstChild.setAttribute('aria-hidden','true');
   main.querySelector('.dock').insertBefore(assist, main.querySelector('.tool:nth-child(3)'));
   const note = element('p', 'singles-note');
   note.setAttribute('role', 'status');
-  let on = false;
+  let on = false, index = 0;
+  const next = element('button','more-stitches','›');
+  next.type = 'button';
+  next.setAttribute('aria-label','Show another deduction');
+  next.onclick = () => { index++; update(); };
   function update() {
     const quiet = hints.dataset.tone === 'quiet';
     const intro = hints.querySelector('p:first-child');
@@ -87,25 +73,39 @@ function enhancePlay(main) {
     const enabled = on && quiet;
     assist.disabled = !quiet;
     assist.setAttribute('aria-pressed', String(on));
-    const spots = enabled ? lastSpots(cells, n, patches) : new Map();
+    const matching = selector => cells.flatMap((cell,i) => cell.matches(selector) ? [i] : []);
+    const {single:spots,tips} = enabled
+      ? inspect(n,patches,matching('.animal'),new Set(matching('.crossed, .sewn')))
+      : {single:new Map(),tips:[]};
+    const tip = tips.length ? tips[index % tips.length] : null;
     cells.forEach((cell, i) => {
       const reason = spots.get(i);
       cell.toggleAttribute('data-single', !!reason);
+      const type = ['source','cross','warn'].find(key=>tip?.[key]?.includes(i));
+      if (type) cell.dataset.stitch = type;
+      else delete cell.dataset.stitch;
       if (reason) cell.setAttribute('aria-description', 'Only spot left in ' + reason + ' based on your marks.');
+      else if (type) cell.setAttribute('aria-description', (type==='cross'?'Can be crossed out. ':'') + tip.title);
       else cell.removeAttribute('aria-description');
     });
     if (!enabled) {
       note.remove();
       return;
     }
-    const message = spots.size ? '✦ Last spot in a row, column or patch' : 'No singles left with these marks.';
-    if (note.textContent !== message) note.textContent = message;
+    const message = spots.size ? '✦ Last spot in a row, column or patch'
+      : tip?.title ?? 'No simple moves · try Hint';
+    note.replaceChildren(message);
+    if (tips.length > 1) note.append(next);
+    note.classList.toggle('deduction',!!tip);
     if (!note.isConnected) hints.prepend(note);
   }
   assist.addEventListener('click', () => { on = !on; update(); });
   // The native renderer replaces the hint contents after every turn.
   const observer = new MutationObserver(records => {
-    if (records.some(r => [...r.addedNodes, ...r.removedNodes].some(el => el !== note))) update();
+    if (records.some(r => [...r.addedNodes, ...r.removedNodes].some(el => el !== note))) {
+      index = 0;
+      update();
+    }
   });
   observer.observe(hints, {childList:true});
   update();
