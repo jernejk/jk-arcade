@@ -77,6 +77,29 @@ function highrise(city,x,z,w,d,h,style){
   city.place(b,0,0,0).name='Harbour glass'
 }
 
+// Three levels of holiday flats look down over the surf. A stripe of
+// canvas on the seaward balcony carries round to the sun deck on top.
+function balconies(b,x,z,w,d,ground,h,awning){
+  const shade=0x163c51,frame=0xfff3d7
+  for(let k=0;k<3;k++){
+    const y=h-(h-ground)*(.28+k*.3)
+    b.block(frame,x,y,z,w+3.18,.55,d+3.17)
+    for(const s of sides){
+      b.block(shade,x,y+1.31,z+s*(d/2+1.48),w+2.78,.23,.26)
+      b.block(shade,x+s*(w/2+1.44),y+1.31,z,.28,.23,d+3.2)
+    }
+  }
+  const span=h-ground
+  for(const s of sides){
+    for(const k of [-1,0,1]){
+      b.block(frame,x+s*(w/2+.53),h-span*.5,z+k*d*.36,.5,span,.5)
+      b.block(frame,x+k*w*.36,h-span*.5,z+s*(d/2+.53),.5,span,.5)
+    }
+    b.block(awning,x+s*(w/2+1.06),h-.54,z,2.49,1.12,d*.82)
+  }
+  for(let j=-3;j<=3;j++)b.block(j%2?frame:awning,x,h+2.39,z+j*d*.095,w*.77,.61,d*.096)
+}
+
 // The middle-distance blocks have only two or three broad bands of glass.
 // Keep the tall cluster south of the point to preserve the harbour views.
 function blocks(city,height,x0,z0,n,m,step,maxH){
@@ -90,6 +113,7 @@ function blocks(city,height,x0,z0,n,m,step,maxH){
     b.block(skin,x,h*.5,z,w,h,d)
     for(let k=0;k<3;k++)b.block(c[k+1],x,h-(h-y)*(.19+.3*k),z,w+.6,(h-y)*.18,d+.6)
     b.block(c[0],x,h+1,z,w*.69,2,d*.58)
+    if(x>=485&&x<709&&z>0&&z<=261)balconies(b,x,z,w,d,y,h,[0xe46042,0x078d94,0xffbf3f][(i+j)%3])
     city.reserve(x,z,r)
   }
   city.place(b,0,0,0).name='Skyline'

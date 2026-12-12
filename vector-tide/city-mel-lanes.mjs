@@ -12,8 +12,9 @@ function disc(b,tint,x,y,z,w,h=w){
 
 function face(b){
   for(const s of sides){
-    b.face(indigo,[9*s,4,0],[7*s,13,0],[s*.65,7,0])
-    b.face(blush,[s*7.89,4.41,.1],[s*6.71,10.83,.1],[s*3.5,6,.1])
+    const ear=(tint,a,d,e)=>b.face(tint,s>0?a:e,d,s>0?e:a)
+    ear(indigo,[9*s,4,0],[7*s,13,0],[s*.65,7,0])
+    ear(blush,[s*7.89,4.41,.1],[s*6.71,10.83,.1],[s*3.5,6,.1])
   }
   disc(b,'#eb5832',0,-3,.3,9,6.4)
   disc(b,lemon,0,-2,.4,7,5.8)

@@ -1,7 +1,7 @@
 import {Section,TAU,sides,lampGlow} from './city-geometry.mjs'
 import {DynamicDrawUsage} from './three.mjs'
 
-const {sin,cos,PI}=Math
+const {sin,cos}=Math
 const ivory='#fff9df',gold='#ffbb48',rose='#ff69a8',mint='#55ffeb',indigo='#171736'
 const amber=0xdb853e,concrete=0xbb9e97,iron=0x353055
 
@@ -24,7 +24,9 @@ function theatre(city){
   // A splayed skirt knits into a needle. The paired diagonal ribs share
   // vertices at the hoops so there are no floating joints in silhouette.
   const ribs=[[55,30],[37,36],[25,44],[17,54],[12,65],[9,78],[7,92],[5,109],[3.3,129],[1.68,148],[.37,166]]
+  const ranges=[]
   for(let j=1;j<ribs.length;j++){
+    const start=strings.lights.colors.length
     for(let k=0;k<12;k++){
       const a=p(k*3,...ribs[j-1]),e=p(k*3,...ribs[j]),f=p(k*3+3,...ribs[j])
       b.beam(j<=3?gold:ivory,a,e,j<5?1.16:.69)
@@ -32,6 +34,7 @@ function theatre(city){
       strings.beam(mint,a,f,j<5?.93:.56)
       strings.beam(rose,a,p(k*3-3,...ribs[j]),j<5?.84:.51)
     }
+    ranges.push({start,end:strings.lights.colors.length,height:ribs[j][1]})
   }
   b.drum(ivory,0,166,0,1.02,.34,5.23)
   b.drum(rose,0,171,0,.84,.81,1.42)
@@ -43,21 +46,20 @@ function theatre(city){
   // Move light up the fibre-optic tracery with one colour buffer.
   const geometry=light.children[0].geometry
   const color=geometry.attributes.color.setUsage(DynamicDrawUsage)
-  const rest=color.array.slice(),ranges=[]
-  for(let i=0;i<color.count;i+=24)ranges.push(geometry.attributes.position.getY(i))
+  const rest=color.array.slice()
   let last
   return t=>{
     if(last===t)return
     last=t
-    for(let k=0;k<ranges.length;k++){
-      const pulse=.72+.28*cos(ranges[k]*.11-t*TAU*.55)
-      for(let i=k*72;i<k*72+72;i++)color.array[i]=rest[i]*pulse
+    for(const {start,end,height} of ranges){
+      const pulse=.72+.28*cos(height*.11-t*TAU*.55)
+      for(let i=start;i<end;i++)color.array[i]=rest[i]*pulse
     }
     color.needsUpdate=true
   }
 }
 
-function stage(b){
+function stage(b,heads){
   b.block(0x794863,0,10,-7,79,10,44)
   b.block(0xe1a983,0,15,-7,80,1.32,45)
   b.block(gold,0,14,15.3,80,.76,.76)
@@ -78,11 +80,11 @@ function stage(b){
     const x=j*18,y=j?23:25,z=j?2:-6
     const coat=[rose,gold,mint][j+1]
     b.block(coat,x,y-3,z,5,7.9,4.31)
-    b.block('#f9f6dc',x,y+4,z,8,6.68,6.18)
-    b.block(indigo,x,y+4,z+3.14,6.9,4.71,.76)
+    heads.block('#f9f6dc',x,y+4,z,8,6.68,6.18)
+    heads.block(indigo,x,y+4,z+3.14,6.9,4.71,.76)
     for(const s of sides){
-      b.block(mint,x+s*1.51,y+4.2,z+3.55,.91,1.49,.32)
-      b.block(coat,x+s*4.41,y+4,z,1.71,3.95,3.22)
+      heads.block(mint,x+s*1.51,y+4.2,z+3.55,.91,1.49,.32)
+      heads.block(coat,x+s*4.41,y+4,z,1.71,3.95,3.22)
       b.beam(coat,[x+s*2,y,z],[x+s*4,y-2,z+5],1.57)
       b.block(0xffebde,x+s*4,y-2,z+5,2.23,2.22,2.56)
     }
@@ -106,8 +108,15 @@ function stage(b){
 }
 
 function musicBowl(city){
-  const b=new Section()
-  stage(b)
+  const b=new Section(),heads=new Section()
+  stage(b,heads)
+  b.drum(0x4a8877,0,5.55,0,73,73,.46,32)
+  b.drum(0x488272,0,5.55,19,62,62,.58,32)
+  for(let i=0;i<36;i++){
+    const a=TAU*i/36,x=69*cos(a),z=69*sin(a)+6
+    b.drum(0x857ca7,x,5.87,z,1.01,.83,2.77,6)
+    b.drum(i%2?gold:rose,x,8.66,z,1.12,.98,1.68,6)
+  }
   // A cable-supported saddle slopes towards the back wall. View from
   // the crowd, with the city skyline visible over the lip of the bowl.
   function grid(i,j){
@@ -143,9 +152,52 @@ function musicBowl(city){
     }
   }
   city.place(b,326,0,190,.77).name='Music Bowl'
+  const players=city.place(heads,326,0,190,.77,true)
+  players.name='House band'
+  return t=>{
+    const beat=t*TAU*132/60
+    players.position.y=-.37+.46*cos(beat)
+    players.rotation.z=.027*sin(beat*.5)
+  }
+}
+
+// Carry the lighting rig out to the approach, as if the corner itself
+// were a sound meter. Each arch follows the grade and camber of the road.
+function overture(city){
+  const b=new Section()
+  const previous=[]
+  for(let i=0;i<48;i++){
+    const f=city.course.at(2130+7.5*i)
+    const pin=(x,h)=>f.p.clone().addScaledVector(f.right,x).addScaledVector(f.up,h).toArray()
+    const glow=[mint,gold,rose,ivory][Math.floor(i/12)]
+    for(const s of sides){
+      const x=s*(f.width*.5+7.1)
+      const h=4.4+7.4*(.5+.5*cos(i*.7+s))**2
+      b.beam(iron,pin(x,-2.34),pin(x,h+.44),1.84)
+      b.beam(glow,pin(x-s*.62,.47),pin(x-s*.62,h),1.24)
+      const foot=pin(x,-1.65)
+      if(i)b.beam(0x5c548e,foot,previous[s+1],1.61)
+      previous[s+1]=foot
+      if(i%4===0||i===47)b.beam(iron,foot,pin(s*(f.width*.5-1.1),-4.86),1.45)
+      if(i%12!==5||i>36)continue
+      const rim=[[21,-2],[21,13],[17,21],[10,25],[0,26]]
+      for(let j=1;j<rim.length;j++){
+        const [u,v]=rim[j-1],[a,c]=rim[j]
+        b.beam(iron,pin(s*u,v),pin(s*a,c),1.95)
+        b.beam(glow,pin(s*(u-1),v-1),pin(s*(a-1),c-1),1)
+      }
+      // A pair of suspended quavers facing each incoming pack.
+      b.beam(gold,pin(s*4,16.8),pin(s*4,23),.85)
+      b.beam(gold,pin(s*4,22.5),pin(0,22.5),1.1)
+      b.beam(iron,pin(s*4,23),pin(s*4,26),.32)
+      b.beam(gold,pin(s*4-2,16),pin(s*4,16.75),1.74)
+    }
+  }
+  city.place(b,0,0,0).name='Overture'
 }
 
 export function arts(city){
-  musicBowl(city)
-  return theatre(city)
+  const band=musicBowl(city),spire=theatre(city)
+  overture(city)
+  return t=>{band(t);spire(t)}
 }

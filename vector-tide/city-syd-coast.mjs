@@ -108,8 +108,8 @@ function rollers(city){
       return [x+u*(u<0?1.75:5.57),.04+y*(1-Math.abs(u)),z]
     }
     for(let i=0;i<30;i++){
-      b.face(0x00baba,point(i,0),point(i,1),point(i+1,1),point(i+1,0))
-      b.face('#dcffff',point(i,-1),point(i,0),point(i+1,0),point(i+1,-1))
+      b.face(0x00baba,point(i,0),point(i+1,0),point(i+1,1),point(i,1))
+      b.face('#dcffff',point(i,-1),point(i+1,-1),point(i+1,0),point(i,0))
     }
   }
   const lines=city.place(b,0,0,0,0,true)

@@ -35,6 +35,9 @@ function green(city,height){
       const y=height(u,v)
       if(y<5||!city.free(u,v,h*.44+4)||(u-410)**2+(v-80)**2<52**2)continue
       if((u+123)**2+(v-65)**2<48**2||u>666&&v<-130||u<614&&v>-128&&v<-35)continue
+      // Leave the camera's approach to the fountain open, and keep the
+      // crowns clear of the ocean baths and clubhouse eaves.
+      if(u>441&&u<519&&v>62&&v<151||u>=700&&v>37&&v<190)continue
       if(i%3===0&&u>305&&v>0)palm(b,u,y,v,h)
       else{
         b.beam(0x694536,[u,y-3,v],[u,y+h*.74,v],h*.065)

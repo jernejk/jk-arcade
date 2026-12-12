@@ -46,6 +46,21 @@ for(const course of [melbourne,sydney]){
       })
     }
   })
+  test(course.name+' · traffic and waterfront life move and return to the still pose',()=>{
+    const group=new Group(),camera=new PerspectiveCamera()
+    const update=cities({course,group,camera,random:rand(course.seed)})
+    const names=course===melbourne?['Fern local','Claret express','River lantern','Coral four','The cygnets']:
+      ['Sunrise wheel','Little Wattle','Banksia','Harbour regatta','Cove Hopper']
+    function sample(t){
+      update(t,t?1/60:0,camera)
+      group.updateMatrixWorld(true)
+      return names.map(name=>group.getObjectByName(name).matrixWorld.toArray())
+    }
+    const still=sample(0),moving=sample(5.2)
+    names.forEach((name,i)=>assert.notDeepEqual(moving[i],still[i],name))
+    assert.deepEqual(sample(0),still)
+  })
+
   test(course.name+' · the finish panorama yields to camera and stop controls',()=>{
     for(const c of [course,reverseCourse(course)]){
       const r=new Race(c,pilots,{laps:1})

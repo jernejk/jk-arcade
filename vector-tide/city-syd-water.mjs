@@ -109,22 +109,33 @@ function ferries(city){
 
 function yacht(b,x,z,c,k){
   const p=(u,v,w)=>[x+k*u,k*v,z+k*w]
-  b.hull(navy,[p(-9,-.34,-1.3),p(6,-.34,-1.5),p(10,-.34,0),p(5,-.34,1.58)],
-    [p(-9,1.9,-2.7),p(6,1.9,-2.5),p(12,1.9,0),p(5,1.9,2.7)])
+  const bottom=[p(-9,-.34,-1.3),p(6,-.34,-1.5),p(10,-.34,0),p(6,-.34,1.5),p(-9,-.34,1.3)]
+  const top=[p(-9,1.9,-2.7),p(6,1.9,-2.5),p(12,1.9,0),p(6,1.9,2.5),p(-9,1.9,2.7)]
+  b.hull(navy,bottom,top,false)
+  for(let i=0;i<5;i++)b.face(white,top[i],p(0,1.9,0),top[(i+1)%5])
   b.block(white,...p(-2,1.52,0),15*k,k,4.49*k)
   b.beam(navy,p(0,1,0),p(-1,28,0),.38*k)
   b.beam(white,p(-10,4,0),p(1,4,0),.39*k)
-  b.face(white,p(-.99,27,0),p(-10,4,0),p(0,4,0))
-  b.face(c,p(-2,23,0),p(-3.1,20,0),p(-.84,20,0),p(-.91,23,0))
-  b.face(c,p(-5.36,15.5,0),p(-5.91,14.2,0),p(-.4,14.2,0),p(-.46,15.5,0))
-  // The spinnaker balloons beyond the bow in the middle of each gorespan.
+  // The moving boats keep their own meshes. Both sides of the sail need
+  // a front face so the cloth stays visible when the fleet turns around.
+  const panel=(tone,...points)=>{
+    b.face(tone,...points)
+    b.face(tone,...points.reverse())
+  }
+  panel(white,p(-.99,27,0),p(-10,4,0),p(0,4,0))
+  for(const s of sides){
+    const w=.08*s
+    panel(c,p(-2,23,w),p(-3.1,20,w),p(-.84,20,w),p(-.91,23,w))
+    panel(c,p(-5.36,15.5,w),p(-5.91,14.2,w),p(-.4,14.2,w),p(-.46,15.5,w))
+  }
+  // The spinnaker balloons beyond the bow at its widest point.
   const cloth=(i,j)=>{
     const u=i/8,v=j/5,w=sin(u*Math.PI)
     return p(.3+u*10.85+(v-.28)*12.6*w,26-u*23,4.22*w*sin(Math.PI*v))
   }
   for(let i=0;i<8;i++)for(let j=0;j<5;j++){
     const tone=j===0||j===4||i===5?white:c
-    b.face(tone,cloth(i,j),cloth(i+1,j),cloth(i+1,j+1),cloth(i,j+1))
+    panel(tone,cloth(i,j),cloth(i+1,j),cloth(i+1,j+1),cloth(i,j+1))
   }
   b.block(c,...p(-2.5,27,0),3.2*k,1.6*k,k*.31)
   for(const s of sides)b.block(0xe79853,...p(s*2,2.68,-1.7),.76*k,k*1.69,k*.82)

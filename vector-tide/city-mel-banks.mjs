@@ -116,6 +116,10 @@ function southbank(city){
   const b=new Section(),blue='#213867'
   b.block(blue,0,116,0,41,232,38)
   b.block('#eea93c',0,248,0,41,32,38)
+  for(let i=0;i<3;i++){
+    const h=206-i*42
+    b.block('#14274e',-25-i*7,h*.5,0,7.1,h,34-i*4)
+  }
   for(const s of sides){
     for(let i=1;i<51;i++){
       const y=i*5.1
@@ -127,7 +131,6 @@ function southbank(city){
     b.block(0x7388b2,-18,134,19.52*s,2.58,262,1.02)
     for(let i=0;i<3;i++){
       const x=-25-i*7,h=206-i*42
-      b.block('#14274e',x,h*.5,0,7.1,h,34-i*4)
       b.block('#64859c',x,h*.5,s*(17-i*2),2.25,h,.8)
     }
   }

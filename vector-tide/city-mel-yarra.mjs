@@ -1,6 +1,7 @@
 import {Section,sides,TAU} from './city-geometry.mjs'
 import {wakes} from './wakes.mjs'
 import {type} from './city-bne-gardens.mjs'
+import {oval} from './festival-mb-band.mjs'
 
 const {sin,cos}=Math
 const gold='#ffbe5d',lamp='#fff5c7',mint='#5affcc',ink=0x191732,cream=0xffe9bd
@@ -155,14 +156,17 @@ function swans(city){
   for(const [i,[x,z,k]] of flock.entries()){
     const body=i?0xe4d8ba:0x252035,wing=i?0xf0dfb1:0x423754
     const p=(a,h,d=0)=>[x+k*a,h*k,z+d*k]
-    b.drum(body,x,0,z,4.88*k,3.09*k,3.21*k,10)
+    oval(b,body,...p(0,.87),5.1*k,2.69*k,3.04*k,12)
     for(const s of sides){
-      b.beam(wing,p(-4,4.15,s*2.18),p(2,1.88,s*2.19),k*1.83,k*2.26)
+      oval(b,wing,...p(-1,2.16,s*2.18),3.87*k,1.67*k,1.14*k)
       b.beam(cream,p(-5.1,3.91,s*2.11),p(-1.3,2.81,s*2.71),k*.66,k*.74)
     }
     const neck=[[2,1.49],[4,3],[4.46,5.18],[3.07,7.61],[3.56,9.17],[5.3,9.77]]
-    for(let j=1;j<neck.length;j++)b.beam(body,p(...neck[j-1]),p(...neck[j]),1.38*k)
-    b.drum(body,...p(5.32,8.82),1.52*k,1.38*k,1.98*k,8)
+    for(let j=1;j<neck.length;j++){
+      b.beam(body,p(...neck[j-1]),p(...neck[j]),1.38*k)
+      oval(b,body,...p(...neck[j]),.91*k,.91*k,.85*k,6)
+    }
+    oval(b,body,...p(5.32,9.81),1.67*k,1.38*k,1.46*k,10)
     b.beam(red,p(6.12,9.56),p(8.51,8.84),1.05*k)
     b.beam(cream,p(7.54,9.16),p(7.96,9.01),1.14*k)
     for(const s of sides){
@@ -174,9 +178,9 @@ function swans(city){
   node.name='The cygnets'
   const p={}
   function sample(t,i,p){
-    p.x=218+15*sin(.2*t)
+    p.x=218+8*sin(.2*t)
     p.z=-7+1.1*cos(.5*t)
-    p.dx=3*cos(.2*t)
+    p.dx=1.6*cos(.2*t)
     p.dz=-.55*sin(.5*t)
   }
   city.wakes.push(wakes(city.group,1,sample,true))

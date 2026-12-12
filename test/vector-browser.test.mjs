@@ -16,7 +16,7 @@ const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:18
 async function launch(t){
  const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
    ...(engine==='chromium'?process.env.ARCADE_METAL==='1'&&process.platform==='darwin'
-     ?{channel:'chromium',args:['--enable-gpu','--use-angle=metal']}
+     ?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']}
      :{args:['--enable-unsafe-swiftshader']}:{} )
  });
  const requests=[];
@@ -614,7 +614,8 @@ test('Pacific Cup and the two Pacific city tours survive direction, folding and 
 
 test('Coast Cup, both passports and reverse night grids in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
- const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:678},serviceWorkers:'block'});
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:678},serviceWorkers:'block',reducedMotion:'reduce'});
+ p.setDefaultTimeout(15000);
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
@@ -677,6 +678,51 @@ test('Coast Cup, both passports and reverse night grids in '+engine,options,asyn
  await p.keyboard.press('ArrowLeft');await p.waitForURL('**/#relay-sydney');
  await p.keyboard.press('ArrowRight');await p.waitForURL('**/#relay-brisbane');
  assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(legacy)),legacy);
+ assert.deepEqual(errors,[]);
+});
+
+test('Coast Cup keeps points across grids and each new time trial reloads its ghost in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:867,height:669},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const tap=id=>p.locator('[data-action="'+id+'"]:visible').first().tap();
+ const observe=()=>p.evaluate(async()=>{
+  const {Race}=await import('./race.mjs'),{Visuals}=await import('./render.mjs');
+  const tick=Race.prototype.tick,grid=Visuals.prototype.grid;
+  window.grids=[];
+  Visuals.prototype.grid=function(r,ghost,...args){
+   grids.push([r.course.id,r.laps,r.racers.length,ghost?.length||0]);
+   return grid.call(this,r,ghost,...args);
+  };
+  // Run the normal planner for all pilots. Keep each solo batch short
+  // enough for the game's 10 Hz ghost sampler to record the whole lap.
+  Race.prototype.tick=function(){
+   for(let i=0;i<(this.solo?10:80)&&!this.done;i++)tick.call(this);
+  };
+ });
+ await p.goto(base+'#coast-cup');
+ await observe();
+ for(let round=1;round<=3;round++){
+  await tap(round===1?'start':'advance');
+  await tap('results');
+  assert.match(await p.locator('#menu.results').textContent(),new RegExp('Coast Cup · '+(round===3?'Final':'Round '+round)));
+  const points=await p.locator('#menu .order span:last-child').allTextContents();
+  assert.equal(points.filter(s=>s.endsWith(' pts')).reduce((sum,s)=>sum+parseInt(s),0),58*round);
+ }
+ assert.deepEqual(await p.evaluate(()=>grids),[['melbourne',2,8,0],['brisbane',2,8,0],['sydney',2,8,0]]);
+ await tap('home');
+ for(const [id,index,dir] of [['melbourne',18,''],['sydney',19,'-reverse']]){
+  await p.goto(base+'#'+id+dir);
+  await p.waitForFunction(n=>document.querySelector('[data-action=track]')?.textContent.includes('Circuit '+n),index+1);
+  await tap('mode-2');await tap('start');await tap('results');
+  const record=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),'vt-v1-record-time-'+index+dir);
+  assert.ok(record.time>30&&Math.abs(record.time*10-record.ghost.length)<2);
+  await tap('home');await p.reload();await observe();
+  await tap('mode-2');await tap('start');
+  assert.deepEqual(await p.evaluate(()=>grids),[[id,1,1,record.ghost.length]]);
+  await p.locator('#pause').tap();await tap('quit');await tap('home');
+ }
  assert.deepEqual(errors,[]);
 });
 

@@ -89,8 +89,8 @@ function heritage(city,side){
     b.block(ink,0,3.61,s*16.55,1.76,1.85,.6)
     b.block(cream,0,3.61,s*16.85,1.26,1.32,.34)
     // A tiny destination board and the figure eight on both cabs.
-    if(s>0)type(b,'CITY',-.78,8.29,16.82,.16,gold)
-    else for(let i=0;i<5;i++)b.block(gold,s*(-2.57+i*.83),8.29,s*16.8,.6,.76,.14)
+    const sign={face:(c,...points)=>b.face(c,...points.map(([x,y,z])=>[s*x,y,s*z]))}
+    type(sign,s>0?'CITY':'LOOP',-.78,8.29,16.82,.16,gold)
     for(let i=-1;i<=1;i++)b.block(cream,s*2.14,8.29+i*.53,s*16.8,.91,.18,.14)
     for(const k of sides){
       b.block(cream,s*(2.14+k*.41),8.29,s*16.8,.17,1.12,.14)
@@ -118,12 +118,34 @@ function heritage(city,side){
   return node
 }
 
+// Cross-platform shelters punctuate the end of each line. Keep the
+// southbound one short where the last left-hander passes behind it.
+function terminus(b,x,z,s){
+  const side=Math.sign(x)
+  b.block(iron,x,16.79,z,12,2,7)
+  b.block(ink,x,18.71,z+2*s,6.5,1.81,.68)
+  for(const k of sides)b.block(gold,x+2*k,19.11,z+2*s,1.25,1.36,.74)
+  const u=x+side*9,v=z-12*s
+  b.block(stone,u,10,v,7.12,17.52,31)
+  b.block(cream,u,18.77,v,7.46,.29,31.42)
+  for(let j=-2;j<=2;j++){
+    b.block(iron,u,22.67,v+j*7,.43,7.61,.43)
+    if(j%2===0)b.block(ink,u,22.68,v+j*7,4,5.33,.56)
+    if(j%2!==0)b.block(gilt,u-side,20.3,v+j*7,2.41,1.65,4.16)
+  }
+  b.block(iron,u,26.68,v,7.28,.53,31.83)
+  b.block(gold,u-side*3.51,26.38,v,.46,.64,31.91)
+  b.block(iron,u+side*1.24,27.37,v,4.13,1.29,31.82)
+}
+
 export function trams(city){
   princes(city)
   const b=new Section()
   for(const s of sides){
     const x=s*24
     b.block(0x886573,x,16.8,-107,12.25,1.98,454)
+    terminus(b,x,-337.55,-1)
+    terminus(b,x,123.55,1)
     for(const k of sides)b.block(0xdfb482,x+k*2,17.88,-107,.37,.23,454)
     b.block(ink,x,33.29,-107,.19,.19,454)
     for(let i=0;i<11;i++){
