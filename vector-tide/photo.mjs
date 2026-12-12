@@ -31,6 +31,7 @@ function freezeCrew(vis, race) {
     group.visible = true
     group.position.copy(f.p)
     group.quaternion.copy(f.q)
+    vis.objects[i].ground(a.s)
     body.position.y = 1.29 + .077 * Math.sin(t * 3.4 + i)
     body.rotation.set(
       (a.boost > 0 ? .042 : .012) * Math.min(1, a.speed / 32),

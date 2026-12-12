@@ -11,7 +11,8 @@ export function nexus(k) {
     oval, hull, beam, hoop, pipe, fleet } = k
 
   // The stewards have angled ceramic cheeks, a dark inset face and interchangeable expressions.
-  function head(g, style, size, detail = true) {
+  const faces = []
+  function head(g, style, size, detail = true, scouts) {
     const face = node(g)
     face.scale.setScalar(size)
     const accent = lights[style], coat = coats[style]
@@ -19,21 +20,17 @@ export function nexus(k) {
     hull(face, coat, 0,.35,-2, 15.3,10.6,4,2.8,detail)
     hull(face, '#c8deff', 0,-.15,3.4, 13.9,9.1,3,2.9,false)
     hull(face, glass, 0,-.25,4.73, 13.2,8.4,1,2.5)
-    for (const s of sides) {
-      const x = 2.9*s
-      if (style === 2 || style === 3 && s === 1) {
-        for (const d of sides) beam(face, accent, v(x,1.4,5.35), v(x+d*1.25,0,5.35), .55)
-      } else {
-        hull(face, accent, x,.6,5.32, 1.65,3.25,.32,.76)
-        if (detail) box(face, '#ffffff', x-.24,1.45,5.51, .6,.74,.1)
+    if (scouts) {
+      for (const item of scouts) {
+        item.visor = new THREE.Matrix4()
+        faces.push({style,detail,matrix:item.visor})
       }
-      box(face, coral, s*4.54,-1.46,5.31, 1.42,.34,.18)
-      if (!detail) continue
+    } else faces.push({style,detail,head:face})
+    if (detail) for (const s of sides) {
       drum(face, ink, 7.3*s,0,-.6, 2.9,2,2.9,10).rotation.z = tau/4
       drum(face, coat, 8.27*s,0,-.6, 2.4,.78,2.4,10).rotation.z = tau/4
       drum(face, accent, 8.7*s,0,-.6, 1.45,.3,1.45,10).rotation.z = tau/4
     }
-    pipe(face, accent, line([v(-1.4,-1.55,5.4),v(0,-2.35,5.4),v(1.4,-1.55,5.4)]),.22,8,4)
     const x = style % 2 ? 4.2 : -4.2
     beam(face, engine, v(x,4.7,0),v(1.3*x,8,0),.44)
     rock(face, accent, 1.3*x,8,0, 1,1,1,detail?1:0)
@@ -201,15 +198,16 @@ export function nexus(k) {
     scouts.push({p,angle:yaw(course.point(t).forward)-s*.66,phase:range(0,tau),size:range(.35,.67)})
   }
   const helper = node()
-  head(helper,0,1,false)
+  head(helper,0,1,false,scouts)
   drum(helper,ink,0,-5.6,0,2.5,2.6,4)
   drum(helper,aqua,0,-7,0,2,.54,2.2)
   for (const s of sides) hull(helper, coats[1],9*s,.5,0,3,6,3,1.2,false).rotation.z = -s*.28
-  fleet(helper,scouts,(o,{p,angle,phase,size},time) => {
+  fleet(helper,scouts,(o,{p,angle,phase,size,visor},time) => {
     o.position.copy(p)
     o.position.y += 1.55*Math.sin(time*1.92+phase)
     o.rotation.set(.12,angle+.2*Math.cos(time+phase),.17*Math.sin(time+phase))
     o.scale.setScalar(size)
+    visor.compose(o.position,o.quaternion,o.scale)
   })
 
   // Punched-out lights on the side elevations make the distant towers read as small cities.
@@ -291,4 +289,122 @@ export function nexus(k) {
       box(g,paint,0,h+9,0,1.5,10,1.5)
     }
   }
+  animateVisors(k, faces)
+}
+
+// All visor LEDs share one dynamic batch, even the little floating scouts.
+// The frame is a pure function of the scenery clock and the pilot's position.
+function animateVisors(k, faces) {
+  const colors = [], indices = []
+  function strip(tint, columns) {
+    const color = new THREE.Color(tint)
+    for (let j=0;j<columns;j++) {
+      const i = colors.length/3
+      colors.push(color.r,color.g,color.b, color.r,color.g,color.b)
+      if (j) indices.push(i-2,i-1,i, i-1,i+1,i)
+    }
+  }
+  const eyelid = [-1,0,1]
+  const smile = Array.from({length:21},(_,i)=>[Math.cos(tau*i/20),Math.sin(tau*i/20)])
+  for (const f of faces) {
+    if (f.head) {
+      // The city shell is merged into static cells after construction.
+      f.head.updateWorldMatrix(true,false)
+      f.matrix = f.head.matrixWorld
+      delete f.head
+    }
+    for (let eye=0;eye<2;eye++) {
+      strip(lights[f.style],eyelid.length)
+      if (f.detail) strip('#ffffff',2)
+      strip(coral,2)
+    }
+    strip(lights[f.style],smile.length)
+  }
+  const geometry = new THREE.BufferGeometry()
+  const pos = new THREE.BufferAttribute(new Float32Array(colors.length),3)
+  geometry.setAttribute('position',pos.setUsage(THREE.DynamicDrawUsage))
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
+  geometry.setIndex(indices)
+  const mesh = new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({vertexColors:true}))
+  mesh.name = 'Nexus visors'
+  mesh.userData.dynamic = true
+  mesh.frustumCulled = false
+  k.world.add(mesh)
+
+  const {smoothstep} = THREE.MathUtils
+  const vertex = v()
+  let frame, index
+  function led(x,y,z=5.42) {
+    vertex.set(x,y,z).applyMatrix4(frame).toArray(pos.array,index)
+    index += 3
+  }
+
+  function pose(time, trigger) {
+    index = 0
+    const pilot = trigger?.position
+    for (let i=0;i<faces.length;i++) {
+      const {style,detail,matrix} = faces[i]
+      frame = matrix
+      const m = matrix.elements
+      // Tall gatekeepers greet early enough to read from the chase camera.
+      // The smaller faces answer in a ripple through the assembly hall.
+      const distance = time && pilot ? Math.hypot(m[12]-pilot.x,m[14]-pilot.z) : Infinity
+      const phase = time + i*1.379
+      const close = 1-smoothstep(distance,detail?72:26,detail?140:74)
+      // The director can linger by one face. Give it a beat to look up,
+      // light up and smile again instead of holding one pose for the shot.
+      const beat = phase%3.8
+      const touring = trigger?.touring
+      const near = touring ? close*smoothstep(beat,.92,1.39)*(1-smoothstep(beat,2.76,3.36)) : close
+      const ooh = touring ? close*(1-smoothstep(Math.abs(beat-.7),.18,.53)) :
+        1-smoothstep(distance,detail?140:74,detail?194:105)-close
+      const blink = time ? 1-smoothstep(Math.abs(phase%(3.1+i%5*.26)-.13),.025,.12) : 0
+      const idle = time ? 1-smoothstep(Math.abs(phase%(4.4+style*.31)-2),.38,.78) : 0
+      const cheer = near+idle*(touring ? 1-close : 1-close-ooh)
+      const gaze = time ? .23*Math.sin(phase*1.8) : 0
+
+      for (const side of sides) {
+        // Blue winks, lemon beams, coral opens its eyes in surprise, lilac
+        // swaps its wink to the other side.
+        const lid = style===2 ? 1-Math.max(ooh,cheer*(1-near)) : style===3 && side===1 ? 1-cheer :
+          style===0 && side===1 ? 0 : cheer
+        const open = (1-smoothstep(lid,.04,.54))*(1-blink)
+        const wink = smoothstep(lid,.46,.96)
+        const x = 2.9*side+gaze*open, y = .6+.23*ooh
+        for (const t of eyelid) {
+          const dx = x+t*(.825+.48*wink)
+          const dy = y+wink*(.83-1.38*Math.abs(t))
+          const h = .19+.11*wink+open*(1.435-.76*Math.abs(t)+.22*ooh)
+          led(dx,dy+h)
+          led(dx,dy-h)
+        }
+        if (detail) {
+          const glint = smoothstep(open,.42,1)
+          for (const s of sides) {
+            led(x-.205+s*.275*glint,y+1.05*open,5.48)
+            led(x-.205+s*.275*glint,y+.41*open,5.48)
+          }
+        }
+        for (const s of sides) {
+          const cheek = -1.46+cheer*(.36+s*side*.22)
+          led(side*4.54+s*.71,cheek+.17)
+          led(side*4.54+s*.71,cheek-.17)
+        }
+      }
+      const w = 1.35+.47*cheer-.73*ooh
+      const h = (.52+.08*Math.sin(phase*6))*cheer+.63*ooh
+      for (const [x,y] of smile) {
+        const mid = -2.25+.22*cheer+.35*ooh+.76*x*x*(1-.49*cheer-ooh)
+        led(x*(w-.2),mid+y*Math.max(0,h-.2))
+        led(x*(w+.2),mid+y*Math.max(.245,h+.2))
+      }
+    }
+    pos.needsUpdate = true
+  }
+  const animate = k.animate
+  k.animate = (time,dt,trigger) => {
+    animate(time)
+    pose(time,trigger)
+  }
+  pose(0)
 }

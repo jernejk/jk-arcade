@@ -1,3 +1,4 @@
+import { DynamicDrawUsage } from './three.mjs'
 import { Section, sides, TAU } from './city-geometry.mjs'
 
 // Compress the Koroška campus onto the bend out of old town, with two
@@ -5,6 +6,7 @@ import { Section, sides, TAU } from './city-geometry.mjs'
 const silver=0xcfdae0, ink=0x162a43, frame=0x364b5b, brick=0xa95637
 const limestone=0xf8ecca, copper=0x3e806f, gold='#ffcc65'
 const glass=[0x2a475b,0x396974,0x467f91,0x568fa2,0x6fa9b7]
+const fins=38, spacing=1.8, firstFin=-(fins-1)*spacing/2
 const lots=[
   // Centre, pavement height, yaw, half dimensions, artist.
   [-72,-531,24,.43,39,21,feri],
@@ -29,12 +31,14 @@ export function terrace(x,z,h) {
 }
 
 export function campus(ctx) {
+  let wave
   for(const [x,z,y,yaw,w,d,build] of lots) {
     const b=new Section()
     // The plaza cap sits on the foundation, with no shared top surface.
     b.block(0xa9b6b2,0,-9.3,0,w*2,17.4,d*2)
     b.block(silver,0,-.3,0,w*2+.4,.6,d*2+.4)
-    build(b)
+    const display=build(b)
+    if(display) wave=equalizer(ctx.place(display,x,y,z,yaw,true).children[0].geometry)
     ctx.place(b,x,y,z,yaw)
     ctx.reserve(x,z,Math.hypot(w,d))
   }
@@ -43,6 +47,33 @@ export function campus(ctx) {
   ctx.reserve(-97,375,36)
   ctx.reserve(47,184,44)
   ctx.reserve(30,237,34)
+  return wave
+}
+
+// The recording studio pulses at 150 BPM, the tempo of Over the Drava.
+// Scale only the lit tips of the rooftop fins in a single buffered draw.
+// t is zero for reduced motion, and never advances while the camera is paused.
+function equalizer(geometry) {
+  const pos=geometry.attributes.position.setUsage(DynamicDrawUsage)
+  const rest=pos.array.slice()
+  const band=new Uint8Array(pos.count)
+  for(let i=0;i<band.length;i++) band[i]=Math.round((pos.getX(i)-firstFin)/spacing)
+  const gain=new Float32Array(fins)
+  geometry.computeBoundingSphere()
+  let lastTime
+  return t=>{
+    if(t===lastTime)return
+    lastTime=t
+    const phase=t*TAU*2.5
+    for(let i=0;i<fins;i++) {
+      gain[i]=.76+.17*Math.sin(phase-i*.51)+.07*Math.sin(phase*.5+i*1.1)
+    }
+    for(let i=0;i<band.length;i++){
+      const y=rest[i*3+1]
+      pos.setY(i,28+(y-28)*gain[band[i]])
+    }
+    pos.needsUpdate=true
+  }
 }
 
 // Individual raised strokes, in the same vertex-colour batches as the
@@ -217,24 +248,27 @@ function novaBit(b) {
       b.drum(0x84b94d,s*31,31,u,2.15,.36,4+Math.cos(u),6)
     }
   }
-  for(let i=0;i<38;i++) {
-    const x=-33.3+i*1.8
+  const display=new Section()
+  for(let i=0;i<fins;i++) {
+    const x=firstFin+i*spacing
     const wave=4+14*(.5+.5*Math.sin(i*.29))*(.73+.27*Math.cos(i*1.14))
-    const v=30+wave
-    b.block(frame,x,v*.5,14.5,.63,v,.9)
-    b.block(i%4===0?'#92efde':0x46c0bd,x,28+wave*.5,15.1,.78,wave,.57)
+    b.block(frame,x,15,14.5,.63,30,.9)
+    display.block(i%4===0?'#bcffeb':i%3===0?'#00888d':'#2bd3cb',x,28+wave*.5,15.1,.98,wave,.57)
+    display.block('#fbffca',x,28.62+wave,15.1,.98,.78,.57)
     b.block(0xdc7848,x,6.6,15.3,.48,12.8,1)
   }
   b.block(ink,0,18,16.1,64,13.8,2)
   for(let i=-8;i<=8;i++) b.block(i%3===0?0x23405a:0x1e344b,i*3.74,18,17.16,3.48,13,.1)
-  lettering(b,'NOVA BIT','#d0fff9',0,18,17.9,43,6.6)
+  lettering(b,'NOVA','#f6ffff',-10.2,18,17.9,23.8,7.6)
+  lettering(b,'BIT','#78fff3',13.55,18,17.9,17.2,7.6)
   b.block('#ff994d',0,10.8,16,66,.56,3.6)
   b.block(ink,0,10,16,68,.8,4)
   for(const s of sides) for(let i=0;i<6;i++){
     const h=2+Math.sin(i*1.26)*1.35
-    b.block('#95ffe4',s*(24+i*1.17),18,17.6,.51,h,.28)
+    b.block('#95ffe4',s*(24+i*1.17),18,17.6,.65,h*1.5,.28)
   }
   for(const x of [-31,-25,25,31])b.block(copper,x,5,17,1.1,10,1.1)
+  return display
 }
 
 function semafora(b) {
@@ -250,8 +284,14 @@ function semafora(b) {
     lettering(b,'SEMAFORA',gold,s*34.66,20,-2,24,4.2,s)
   }
   b.block(ink,0,20.6,11.8,68,12,2)
-  for(const s of sides)for(let i=0;i<3;i++) b.block(bronze,s*(31-i*1.8),20.6,12.93,.5,11.8,.57)
-  lettering(b,'SEMAFORA','#ffeb9d',0,20.7,13.62,44,5.9)
+  for(const s of sides) {
+    for(let i=0;i<3;i++) b.block(bronze,s*(32-i*1.4),20.6,12.93,.54,11.8,.57)
+    // Inlaid diamonds mark the gallery floor on either side of the name.
+    const x=26.7*s, y=20.7, z=13.14
+    b.face(gold,[x-1.6,y,z],[x,y-2.3,z],[x+1.6,y,z],[x,y+2.3,z])
+    b.face('#b74d36',[x-.8,y,z+.16],[x,y-1.3,z+.16],[x+.8,y,z+.16],[x,y+1.3,z+.16])
+  }
+  lettering(b,'SEMAFORA','#ffeb9d',0,20.7,13.72,46.8,6.95)
   for(const v of [14.6,26.6])b.block(bronze,0,v,12.3,69,.52,2.4)
   for(let i=-32;i<=32;i+=4)b.block(bronze,i,7,11.76,.61,14,1.5)
   b.block(ink,-15,31,0,21,2,18)

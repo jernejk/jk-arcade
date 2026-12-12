@@ -7,6 +7,8 @@ export const brisbaneStops = {
       eye:[8,25,-283], end:[-3,27,-299], look:[-25,34,-356], fov:54},
     {at:0.241, title:'ANZAC Square', hint:'A single flame flickers within the ring of columns.',
       eye:[113,64,-469], end:[137,62,-480], look:[147,53,-568], fov:50},
+    {at:0.267, title:'Silicon Bend', hint:'MicroSky and Avanova light up the bend. Look for OctoJet on the way out.',
+      eye:[42,65,-444], end:[58,47,-448], look:[246,51,-436], fov:65},
     {at:0.454, title:'Kangaroo Point', hint:'Count the stair flights up to the cliff lookout.',
       eye:[297,23,-185], end:[314,29,-149], look:[421,28,-147], fov:44},
     {at:0.547, title:'Grand Arbour', hint:'A ribbon of yellow winds between the blossoms.',

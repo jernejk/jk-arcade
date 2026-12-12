@@ -57,7 +57,7 @@ export function backdrop(scene,course){
  }`});
  const mesh=new T.Mesh(new T.SphereGeometry(900,28,16),mat);
  mesh.frustumCulled=false;mesh.renderOrder=100;scene.add(mesh);
- return (cam,t)=>{mesh.position.copy(cam.position);uniforms.time.value=t};
+ return Object.assign((cam,t)=>{mesh.position.copy(cam.position);uniforms.time.value=t},{uniforms});
 }
 
 // Combine simple static objects into a small number of vertex-coloured spatial batches.
@@ -125,7 +125,13 @@ function asphalt(course){
   base.addColorStop(0,neon+'bb');base.addColorStop(.045,dark);base.addColorStop(.45,course.night?'#25284a':'#424458');
   base.addColorStop(.955,dark);base.addColorStop(1,neon+'bb');
   p.fillStyle=base;p.fillRect(0,0,w,h);
-  for(let i=0;i<3900;i++){p.fillStyle=i%2?'#ffffff08':'#02072712'; p.fillRect(20+r()*984,r()*h,1+r()*2,r()*110)}
+  // Carry grain across the texture repeat instead of cutting it at the seam.
+  for(let i=0;i<3900;i++){
+   const x=20+r()*984,y=r()*h,width=1+r()*2,length=r()*110;
+   p.fillStyle=i%2?'#ffffff08':'#02072712';
+   p.fillRect(x,y,width,length);
+   if(y+length>h)p.fillRect(x,y-h,width,length);
+  }
   for(const x of [50,336,686,973]){
    p.fillStyle='#050a2155';p.fillRect(x,0,5,h);
    p.fillStyle='#fafaff25';p.fillRect(x+5,0,2,h);
@@ -141,9 +147,6 @@ function asphalt(course){
    p.fillStyle='#dce9ff9f';p.fillRect(341,94,5,145);p.fillRect(341,606,5,145);
    p.fillStyle='#dce9ff77';p.fillRect(80,25,48,4);p.fillRect(80,31,21,3);
    p.restore();
-  }
-  for(const y of [0,512]){
-   p.fillStyle='#000a2538';p.fillRect(52,y,w-104,4);p.fillStyle='#eeeeff1c';p.fillRect(52,y+4,w-104,2);
   }
  });
  map.wrapT=T.RepeatWrapping;return map;
@@ -173,9 +176,10 @@ export function road(scene,c){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   if(surface)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   group.add(new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null})));
+  return geo.attributes.position;
  }
  const spectral=(i,x)=>new C().setHSL((i/count*6+x*.018+1)%1,.86,.56);
- stripe(-13,0,13,0,c.id==='prism'?spectral:white,true);
+ const deck=stripe(-13,0,13,0,c.id==='prism'?spectral:white,true);
  const beam=new C('#121a37'),edge=new C('#3b4768'),warn=new C('#ff8c45');
  for(const dir of [1,-1]){
   const side=dir*13;
@@ -232,6 +236,7 @@ export function road(scene,c){
  sign.quaternion.copy(start.q);group.add(sign);
  batch(posts,450);
  batch(group,400);
+ return {deck,count,step:L/count};
 }
 
 export function dispose(root){

@@ -191,9 +191,92 @@ function remembrance(ctx) {
   }
 }
 
-// The river district has a different rhythm of late-working offices in
-// each building. Each digit picks a row of windows in its double-height floor.
-function office(ctx,pattern,color,x,z,yaw,w,h,sign,glass,form) {
+// The open-air developer fair below the two offices. The code sculpture
+// faces the tour camera and the small peaked stalls sit below the racing line.
+function codeFair(ctx) {
+  const b=new Section()
+  b.block(0xa17e81,0,0,0,65,1.1,37)
+  b.block(0xe7b58f,0,.56,0,64,.38,36)
+  for(let i=-2;i<=2;i++) {
+    b.block(0xc38673,0,.78,7*i,63,.07,.46)
+  }
+  const charcoal=0x273554
+  b.drum(charcoal,0,.76,2,10.4,10.4,.8,16)
+  b.drum('#6aeaff',0,1.56,2,10.1,10.1,.22,16)
+  b.drum(0x536383,0,1.78,2,9.8,9.8,.61,16)
+  // Two chevrons and a slash in edge-lit steel.
+  function stroke(x,y,u,v,tint) {
+    b.beam(charcoal,[x,y,2],[u,v,2],2.2,1.94)
+    b.beam(tint,[x,y,3],[u,v,3],1.5,.36)
+  }
+  stroke(-2,2.25,2,13.4,'#ff994f')
+  for(const s of sides) {
+    b.block(charcoal,s*4.8,2.57,2,.8,1.52,.8)
+    for(const t of sides) stroke(s*9,7.7,s*4.8,7.7+t*4.8,'#69e8fc')
+    for(let i=0;i<3;i++){
+      const x=s*24,z=i*10-11,c=[0x168ba8,0xff8754,0x7b65c6][i]
+      b.block(c,x,1.88,z,8,2.2,7.4)
+      b.block(cream,x,3,z,9,.36,7.6)
+      for(const dx of sides)for(const dz of sides)b.block(charcoal,x+dx*3.77,4.64,z+dz*3.42,.28,3.7,.28)
+      for(let j=0;j<4;j++) {
+        const p=n=>[x+4.7*(n===1||n===2?1:-1),6.4,z+4.7*(n===2||n===3?1:-1)]
+        const a=p(j),d=p((j+1)%4),peak=[x,9.7,z]
+        b.face(c,a,peak,d)
+        b.face(c,d,peak,a)
+        b.beam('#fff2be',a,d,.39)
+      }
+      const x2=s*(i===1?14:11)
+      if(s===1&&i===2)continue // jacaranda planter
+      b.drum(charcoal,x2,.78,z,1,1,1.8,6)
+      b.drum(cream,x2,2.58,z,2.28,2.28,.3,8)
+      for(const t of sides)b.block(c,x2,1.5,z+t*2.8,3.9,1.5,1.23)
+    }
+  }
+  ctx.place(b,145,13.6,-433,-Math.PI/2)
+}
+
+// Each office has its own lit badge. The same sign faces the return run,
+// with type laid out in local coordinates so it never reads backwards.
+const studios={
+  SSWAVE:   ['#ff5350','#ffb6ab',2, // a double crest
+    [0x000,0x070,0x0d9,0x18f,0x006,0x070,0x0d9,0x18f,0x006]],
+  TRICODE:  ['#a298ff','#cef1ff',3, // three nested chevrons
+    [0x044,0x0ce,0x19b,0x033,0x066,0x0cc,0x199,0x0ce,0x044]],
+  MICROSKY: ['#54cfff','#a0ecff',5, // a two-tone cloud
+    [0x000,0x038,0x07c,0x0fe,0x1ff,0x1ff,0x0fe,0x000,0x000]],
+  AVANOVA:  ['#ff741c','#ffba76',3, // a tiny supernova
+    [0x010,0x092,0x054,0x038,0x1ff,0x038,0x054,0x092,0x010]],
+  OCTOJET:  ['#35b3ff','#81e8ff',4, // a little octopus
+    [0x038,0x07c,0x0fe,0x0aa,0x0fe,0x07c,0x0fe,0x155,0x129]],
+  ANRIX:    ['#67ffca','#b2ffe3',2, // branching rails
+    [0x00e,0x10e,0x19e,0x0b0,0x060,0x0b0,0x19e,0x10e,0x00e]]
+}
+
+function studio(b,name,w,d,y) {
+  const [accent,soft,split,rows]=studios[name]
+  const width=w*.71, scale=width/(name.length*6-1)
+  const h=Math.max(8.8,scale*10.4), pixel=Math.min(w*.020,h/10.8)
+  const depth=d*.5+2.35
+  b.block(0x203153,0,y,0,w+1.58,h,d+3.2)
+  for(const side of sides) {
+    const face=(color,...points)=>b.face(color,...points.map(([x,v,z])=>[side*x,v,z*side]))
+    const panel=(c,x,v,w,h,z)=>face(c,[x-w,v-h,z],[x+w,v-h,z],[x+w,v+h,z],[x-w,v+h,z])
+    panel('#101832',0,y,w*.5,h*.47,depth-.5)
+    panel(accent,w*.115,y-h*.43,w*.378,.14,depth-.36)
+    // Inset lightbox and raised aluminium frame.
+    const x=-w*.364
+    b.block(0x60779e,x*side,y,side*(depth-.74),pixel*10.4,pixel*10.4,1.1)
+    panel('#253657',x,y,5*pixel,5*pixel,depth-.12)
+    for(let j=0;j<rows.length;j++) for(let i=0;i<9;i++) {
+      if(rows[j]&(256>>i))panel(j<4?soft:accent,x+(i-4)*pixel,y+(4-j)*pixel,.5*pixel,.5*pixel,depth)
+    }
+    const colors=Array.from(name,(_,i)=>i<split?'#fff6e8':soft)
+    type({face},name,w*.102,y,depth,scale,colors)
+  }
+}
+
+// A double-height office floor carries the sign at racing eye level.
+function office(ctx,name,x,z,yaw,w,h,sign,glass,form) {
   const b=new Section(),d=w*.62
   for(let i=0;i<3;i++) {
     const y=i===0?0:i===1?sign+6:h*.8
@@ -222,19 +305,7 @@ function office(ctx,pattern,color,x,z,yaw,w,h,sign,glass,form) {
   for(const s of sides) b.block(0x49506e,s*w*.32,h+2,0,w*.08,7,d*.96)
   b.block(0x485571,0,h+2,0,w*.53,3,d*.7)
   b.block(0xcbb293,0,h+3.5,0,w*.54,.7,d*.71)
-  b.block(0x33405b,0,sign,0,w+1.42,6.2,d+1.42)
-  b.block(0xe2ac8b,0,sign-3.14,0,w+1.78,.31,d+1.78)
-  const bays=Math.floor(w/4), pitch=w/bays
-  const start=Math.floor((bays-pattern.length)/2)
-  for(let i=0;i<bays;i++) {
-    const x=(i+.5)*pitch-w/2
-    for(const row of [1,2]){
-      const k=i-start
-      const hue=Number(pattern[k])===row?color:(i+row)%4===0?'#827798':'#455272'
-      const z=d*.5+.89, y=sign+(row-1.5)*2.43
-      b.face(hue,[x-1.46,y-.8,z],[x+1.46,y-.8,z],[x+1.46,y+.8,z],[x-1.46,y+.8,z])
-    }
-  }
+  studio(b,name,w,d,sign)
   ctx.reserve(x,z,Math.hypot(w,d)/2+1)
   ctx.place(b,x,0,z,yaw)
 }
@@ -284,12 +355,13 @@ export function cityCentre(ctx) {
   eagle(ctx)
   const update=remembrance(ctx)
   wharf(ctx)
-  office(ctx,'212','#ff8484',45,-340,-.75,39,88,41,0x3d4d72)
-  office(ctx,'102201','#9ad4ec',-69,-498,.78,46,143,52,0x3b426f,1)
-  office(ctx,'1122','#dff4fc',202,-424,-1.64,58,148,56,0x375c78,1)
-  office(ctx,'101202','#ffa55f',313,-513,-.88,52,125,66,0x443960)
-  office(ctx,'21122112','#7aceff',460,-403,-1.91,49,118,57,0x354a73)
-  office(ctx,'12221','#81edff',529,142,-2.5,37,78,33,0x433f86)
-  office(ctx,'001','#c0f89e',-56,130,1.04,44,92,41,0x476178)
+  codeFair(ctx)
+  office(ctx,'SSWAVE',45,-340,-.75,39,88,41,0x3d4d72)
+  office(ctx,'TRICODE',-69,-498,.78,46,143,52,0x3b426f,1)
+  office(ctx,'MICROSKY',202,-424,-1.64,58,148,56,0x375c78,1)
+  office(ctx,'AVANOVA',313,-513,-.88,52,125,59,0x443960)
+  office(ctx,'OCTOJET',460,-403,-1.91,49,118,54,0x354a73)
+  office(ctx,'ANRIX',529,142,-2.5,37,78,33,0x433f86)
+  office(ctx,'MICROSKY',-56,130,1.04,44,92,41,0x476178)
   return update
 }

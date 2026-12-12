@@ -502,7 +502,7 @@ export function maribor(ctx) {
   chapel(ctx,94,height(94,-511),-511)
   chapel(ctx,-256,height(-256,237),237)
   const tick=gondola(ctx,height)
-  campus(ctx)
+  const sound=campus(ctx)
   const raft=lentDistrict(ctx)
   const flags=ljudskiVrt(ctx)
   const turn=vineyard(ctx,height)
@@ -556,7 +556,7 @@ export function maribor(ctx) {
   }
   place(grove,0,0,0)
   riverfront(ctx)
-  const animate=t=>{tick(t);raft(t);flags(t);turn(t)}
+  const animate=t=>{tick(t);raft(t);flags(t);turn(t);sound(t)}
   animate(0)
   return animate
 }

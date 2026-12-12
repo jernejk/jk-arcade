@@ -1,6 +1,7 @@
 import {tracks,buildCourse,reverseCourse} from './tracks.mjs';
 import {Race,difficulties,items,step,clamp} from './race.mjs';
 import {pilots} from './ships.mjs';
+import {passport} from './pip.mjs';
 import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
@@ -10,9 +11,11 @@ import {Guide,guideRoute,destinations,tourBrowser,tourDestinations,tourItinerary
 import {bridgeShow,shows} from './bridge-shows.mjs';
 import {$,two,chrono,chart,startHUD,updateHUD} from './instruments.mjs';
 
+import {tunes} from './radio.mjs';
+
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14]];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10]];
 // Each bonus cup is selected by its distinctive circuit. Shared courses
 // keep opening their original championship and preserve saved trophies.
 const groupOf=index=>cupTracks.findIndex(rounds=>rounds.includes(index));
@@ -50,6 +53,7 @@ function course(index=opt.track){
 }
 function routeKey(k){return opt.reverse?k+'-reverse':k}
 const audio=createAudio(),menu=$('menu'),pad=$('pad');
+let radio=false;
 let guide,bridge,lit,lightingHold=0,atlasRoute,atlasIndex=0,stopIndex=0,atlasTime=0,firstView=0;
 let lastLight=load('bridge');
 let vis,race,mode=0,cup=null,view='home',previous='home',preview=0;
@@ -101,6 +105,7 @@ const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="cu
 const btn=(action,label,kind='',aria='')=>`<button data-action="${action}" class="${kind}" ${aria?'aria-label="'+aria+'"':''}>${label}</button>`;
 const icon=(action,i,aria)=>btn(action,ico(i),'icon',aria);
 const buttons={btn,ico,icon};
+const pip=passport(load,save,buttons);
 const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="M0 1h12l10 18-5 10zm17 0h12l-6 11z"/><path fill="#fff" d="M34 1h13L28 33H16z"/></svg><span>JK Arcade</span></div>';
 const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back','back','Go back')}<div class="brand">${title}</div></div>`:logo}<div class="row">${title?'':btn('atlas',ico('pin')+'City tours','tours-link')}${icon('sound',opt.music||opt.sfx?'sound':'mute','Toggle sound')}${icon('setup','settings','Settings')}</div></div>`;
 const dot=i=>`<i class="pilot-dot" style="--pilot:${pilots[i].color}"></i>`;
@@ -145,6 +150,7 @@ window.addEventListener('hashchange',()=>{
  if(ready&&['home','atlas'].includes(current)&&selectLink())home();
 });
 function home(){
+ radio=false;
  clearGuide(ico);guide=null;bridge=null;
  syncLink();
  view='home';race=null;cup=null;paused=false;
@@ -159,7 +165,7 @@ function home(){
  ${btn('track','<span class="label">'+(opt.reverse?'Reverse · ':'')+(mode===1?'Cup':'Circuit '+two(opt.track+1))+'</span><strong>'+(mode===1?cups[groupOf(opt.track)]:c.name)+'</strong>','cell')}
  ${btn('pilot','<span class="label">Pilot</span><strong>'+dot(opt.pilot)+pilots[opt.pilot].name+'</strong>','cell')}</div>
  <div class="row">${btn('start',(mode===1?'Start cup':mode===2?'Beat the clock':mode===5?'Start tour':mode===4?'Duel now':'Race now')+ico('next'),'primary home-go') }
- ${mode===5?btn('angle',ico('camera'),'level','Change camera'):mode===2?btn('records',ico('score')+'Best','level'):btn('level',difficulties[opt.level]+' ↻','level','Change difficulty, '+difficulties[opt.level])}</div>
+ ${mode===5?btn('angle',ico('camera'),'level','Change camera'):mode===2?btn('records',ico('score')+'Best','level'):btn('level','<small>Difficulty</small>'+difficulties[opt.level]+' ▾','level difficulty','Change difficulty, '+difficulties[opt.level])}</div>
  <div class="home-caption label">${mode===5?'Autopilot · Pause for photos':mode===2?'One lap · Race your fastest ghost':mode===4?'Two laps · One rival · No items':(mode===1?'Three circuits · Two laps':opt.laps+' lap'+(opt.laps>1?'s':''))+' · '+(format()==='pure'?'No items':opt.power==='auto'?'Auto items':(opt.throttle==='auto'?'Auto':'Manual')+' throttle')}</div>
  </div>
  <div class="footer"><div class="row">${btn('help',ico('help')+'How to play')}${btn('records',ico('score')+'Records')}${icon('install','down','Install game')}</div>
@@ -168,16 +174,25 @@ function home(){
 function atlas(index,stop=0){
  clearGuide(ico);guide=null;race=null;paused=false;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- audio.stopEngine();audio.pause(false);audio.theme('menu');
+ audio.stopEngine();audio.pause(false);audio.theme(radio?tracks[index].id:'menu');
  atlasIndex=index;stopIndex=stop;atlasTime=0;
  const c=course(index);
  atlasRoute=guideRoute(c);
  view='atlas';vis.load(c);vis.clear();
  const next=shows[Number.isInteger(lastLight)&&shows[lastLight]?(lastLight+1)%shows.length:0];
  vis.lightBridge?.(next.colors);
- screen('atlas',tourBrowser(c,index,atlasRoute[stop],atlasRoute.length,buttons));
+ screen('atlas',tourBrowser(c,index,atlasRoute[stop],atlasRoute.length,buttons,radio));
+ songTitle();
  const hash='#tour-'+c.id+(opt.reverse?'-reverse':'');
  if(hash!==location.hash)try{history.replaceState(history.state,'',hash)}catch{}
+}
+function songTitle(){
+ const label=$('tuned');
+ if(!label)return;
+ const state=audio.station();
+ const text=state==='off'?'Music off':state==='silent'?'Audio unavailable':
+  state==='tuning'?'Tuning…':state==='fallback'?'Live synth · backup mix':tunes[tracks[atlasIndex].id];
+ if(label.textContent!==text)label.textContent=text;
 }
 function changeRoute(delta){
  atlas(destinations[(destinations.indexOf(atlasIndex)+delta+destinations.length)%destinations.length]);
@@ -225,7 +240,10 @@ function changeLights(){
 }
 function draw(dt){
  let shot=null;
- if(view==='atlas'){
+ if(view==='lookout'){
+  shot=pip.shot(dt,opt.motion);
+ }else if(view==='atlas'){
+  if(radio&&current==='atlas')songTitle();
   atlasTime+=dt;
   shot={stop:atlasRoute[stopIndex],t:opt.motion?.5-.5*Math.cos(atlasTime*.38):.5};
  }else if(view==='tour'){
@@ -239,6 +257,7 @@ function draw(dt){
  }
  if(race&&['live','watch','grid','finish','results'].includes(current))lighting(shot);
  vis.draw(dt,view,opt.motion,shot);
+ if(current==='lookout')pip.focus(vis,menu.querySelector('.pip-target'));
 }
 function more(){
  const entry=(key,name,detail,active)=>btn(key,'<strong>'+name+'</strong><small>'+detail+'</small>','format '+selected(active));
@@ -246,6 +265,8 @@ function more(){
  ${entry('city','City Cup','Brisbane → Maribor → Celje. Three races, two laps each.',mode===1&&opt.track===12)}
  ${entry('north','Northside Rush','Race the Chermside circuit in Brisbane North.',mode===0&&opt.track===13)}
  ${entry('brisbane','Brisbane Cup','Chermside → Riverlight → Fortitude Valley.',mode===1&&groupOf(opt.track)===5)}
+ ${entry('clock','Second Hand City','Race through two centuries on one time-bending circuit.',mode===0&&opt.track===15)}
+ ${entry('timecup','Time Cup','Second Hand City → Light Shift → New Intelligence.',mode===1&&groupOf(opt.track)===6)}
  ${entry('mode-3','Pure racing','Eight pilots. Draft, drift and boost with no item boxes.',mode===3)}
  ${entry('mode-4','Rival duel','Just you and one ace. Two laps, side by side. No items.',mode===4)}
  ${entry('mode-5','Scenic tour','Ride with a guide, pilot cameras and landmark views. No timer or opponents.',mode===5)}
@@ -271,7 +292,7 @@ function trackMenu(){
  <div class="direction">${btn('reverse',opt.reverse?'⇄ Reverse':'⇄ Forward',selected(opt.reverse),'Switch race direction. '+(opt.reverse?'Reverse':'Forward'))}</div>
  <div class="track-info"><div class="title"><div class="kicker">${cupInfo?cups[group]+' · Round '+(cupTracks[group].indexOf(preview)+1):c.region}</div>
  <h2 class="name">${c.name}</h2>
- <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo&&group===5?'Chermside → Riverlight → Valley':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
+ <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo&&group===5?'Chermside → Riverlight → Valley':cupInfo&&group===6?'Second Hand City → Light Shift → New Intelligence':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
  <canvas width="420" height="260" id="course-map" aria-label="Course layout"></canvas>
  <div class="nav">${icon('prev','prev','Previous circuit')}${btn('choose',cupInfo?'Select cup':'Select','primary')}${icon('next','next','Next circuit')}</div>
  </div>
@@ -284,6 +305,17 @@ function overlay(id,title,body,closable=true){
 }
 function field(label,k,values,desc=''){
  return `<div class="field"><span class="field-title">${label}</span><div class="choices">${values.map(([name,v])=>btn('opt-'+k+'-'+v,name,selected(opt[k]===v))).join('')}</div>${desc?'<p>'+desc+'</p>':''}</div>`;
+}
+function chooseDifficulty(){
+ const tips=[
+  'Forgiving rails, gentler corners and relaxed rivals. A good first drive with auto throttle.',
+  'Steer through the bends and use the full road. Draft and time your boosts to beat the pack.',
+  'Amber shows the next tight turn. Brake on red or slide wide. Rivals race at full pace.'
+ ];
+ overlay('difficulty','Race difficulty',difficulties.map((name,i)=>
+  btn('grade-'+i,'<strong>'+name+(opt.level===i?' ✓':'')+'</strong><small>'+tips[i]+'</small>',
+    'format '+selected(opt.level===i))).join('')+
+  '<p>Applies to races, cups and duels. Time trials keep the same handling for every ghost.</p>');
 }
 function setup(keepScroll=false){
  const scroll=keepScroll?menu.querySelector('.sheet')?.scrollTop:0;
@@ -305,6 +337,7 @@ function setup(keepScroll=false){
 }
 function help(){
  overlay('help','How to race',`<p>Steer early. Hold the inside line, ride the mint arrows for speed and draft close behind another ship to charge your boost.</p>
+ <h3>Race difficulty</h3><p>Choose Easy, Normal or Hard beside the start button. On Hard, the arrow under your speed shows the next tight turn and its target speed in km/h. Brake when it turns red, then power out. The brake works with automatic throttle too.</p>
  <h3>Make the turn</h3><p>Tap either side of the steering pad or slide your thumb across it. Hold Drift as you turn and release as you straighten to launch out of the bend. Use the brake for a tighter line.</p>
  <h3>Catch the leader</h3><p>Collect cyan crystals to fill your two boost bars. Spend each gold bar on a straight. Gold boxes give you one item. Tap the glowing item button, press E or use X on a controller. Choose Auto use in Settings to activate items for you.</p>
  <div class="box">${Object.values(items).map(i=>`<p><strong style="color:${i.color}">${i.icon} ${i.label}</strong> · ${i.detail}</p>`).join('')}</div>
@@ -314,9 +347,20 @@ function help(){
  <h3>Motion steering</h3><p>In Settings, hold the phone in your playing position and choose Tilt. Lower an edge to turn that way. Choose Tilt + pitch if you also want to control speed. Set manual throttle to coast at neutral. Pause to recalibrate.</p>
  <div class="row">${btn('setup','Settings')}${btn('back','Got it','primary')}</div>`);
 }
+function album(){
+ overlay('album','Find Pip · '+pip.tally(),pip.album());
+}
+function lookout(index){
+ const c=course(index);
+ vis.load(c);vis.clear();
+ view='lookout';
+ screen('lookout',pip.start(index));
+ draw(0);
+}
 function records(){
  const entries=tracks.map((c,i)=>best(routeKey('time-'+i)));
  overlay('records','Pilot log',`<div class="row">${btn('reverse',opt.reverse?'⇄ Reverse records':'⇄ Forward records',selected(opt.reverse))}</div><p>${entries.filter(Boolean).length} of ${tracks.length} time trials complete. Ghosts and records stay on this device.</p>
+ ${btn('album','<strong>★ Find Pip · '+pip.tally()+'</strong><small>Search the circuits for a travelling robot.</small>','format')}
  <h3>Fastest time trials</h3>${entries.map((e,i)=>`<div class="order"><span>${two(i+1)}</span><span>${tracks[i].name}</span><span>${e?dot(e.pilot)+chrono(e.time):'–'}</span></div>`).join('')}
  <h3>Cup trophies</h3>${cups.map((c,i)=>`<div class="order"><span>${two(i+1)}</span>${c}<span>${difficulties.map((d,l)=>load(routeKey('cup-'+i+'-'+l))===1?d:'').filter(Boolean).join(' · ')||'–'}</span></div>`).join('')}
  <h3>Single race wins</h3><p>${tracks.filter((_,i)=>load(routeKey('win-'+i))===1).length} of ${tracks.length} circuits</p>
@@ -389,7 +433,7 @@ function results(){
  const place=mode===2?(newRecord?'New best':'Time trial'):final?(cupPlace===1?'Cup winner':'Cup · '+ordinal(cupPlace)):first?'Victory':ordinal(a.rank)+' place';
  const next=mode===1&&!final;
  overlay('results',title,`<div class="overline"><span class="podium">${place}</span><strong>${chrono(a.finish)}</strong></div>
- <p>${race.course.name} · ${a.boosts} boosts · ${a.crashes} scrapes${race.boxes?' · '+a.pickups+(a.pickups===1?' item':' items'):''}</p>
+ <p>${race.course.name} · ${race.solo?'':difficulties[race.level]+' · '}${a.boosts} boosts · ${a.crashes} scrapes${race.boxes?' · '+a.pickups+(a.pickups===1?' item':' items'):''}</p>
  ${newRecord&&mode!==2?'<span class="badge">New personal best</span>':''}
  ${mode===2?'<p>Best '+chrono(best(runKey())?.time)+' · '+(storage?'Your fastest ghost races you next time.':'Storage unavailable')+'</p>':''}
  <div class="row">${btn('home','Menu')}${btn(next?'advance':'restart',next?'Next race':mode===1?'Race cup again':'Retry','primary')}</div>
@@ -425,7 +469,7 @@ function pause(){
  pauseScreen();
 }
 function pauseScreen(){
- overlay('pause',guide?'Scenic tour':'Race paused',`<p>${race.course.name} · ${pilots[opt.pilot].name} · ${guide?'Autopilot':chrono(race.time)}</p>
+ overlay('pause',guide?'Scenic tour':'Race paused',`<p>${race.course.name} · ${pilots[opt.pilot].name} · ${guide?'Autopilot':(race.solo?'':difficulties[race.level]+' · ')+chrono(race.time)}</p>
  <div class="row">${btn('resume','Resume','primary')}${btn('photo',ico('camera')+'Photo mode')}</div>
  <div class="row">${btn('setup','Settings')}${btn('help','Controls')}</div>
  ${guide?'<p>Skip with ← or →. Press C to switch cameras, H to hide controls.</p>':''}
@@ -451,7 +495,9 @@ function cycleCamera(){
  if(current==='live'||current==='grid')showBanner(cameraNames[opt.angle],.68);else notify(cameraNames[opt.angle]);
 }
 function back(){
- if(current==='atlas')home();
+ if(current==='lookout')album();
+ else if(current==='album')records();
+ else if(current==='atlas')home();
  else if(current==='destinations'||current==='stops')atlas(atlasIndex,stopIndex);
  else if(current==='pause')resume();
  else if(current==='setup'&&previous==='help')help();
@@ -462,7 +508,7 @@ function back(){
  else if(current==='help'||current==='setup'||current==='install'||current==='records'||current==='confirm'){
   if(previous==='results'&&cup)results();else home();
  }else if(current==='finish'||current==='watch')results();
- else if(current==='track'||current==='pilot'||current==='more')home();
+ else if(current==='track'||current==='pilot'||current==='more'||current==='difficulty')home();
 }
 function pick(delta,n){
  const total=current==='track'?tracks.length:pilots.length;
@@ -474,17 +520,28 @@ async function act(id){
  audio.unlock();audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
  switch(key){
   case 'atlas':atlas(opt.track);break;
-  case 'destinations':overlay('destinations','All routes',tourDestinations(atlasIndex,btn));break;
+  case 'radio':{
+   if(!opt.music&&!radio){notify('Turn up Music in Settings first');break}
+   radio=!radio;
+   audio.theme(radio?tracks[atlasIndex].id:'menu');
+   const toggle=menu.querySelector('[data-action=radio]');
+   toggle.setAttribute('aria-pressed',String(radio));
+   $('fm').hidden=!radio;
+   songTitle();
+   break;
+  }
+  case 'destinations':overlay('destinations',radio?'Tide FM · All routes':'All routes',tourDestinations(atlasIndex,btn,radio));break;
   case 'destination':atlas(+x);break;
   case 'atlasprev':case 'atlasnext':changeRoute(key==='atlasprev'?-1:1);break;
   case 'stops':overlay('stops',tracks[atlasIndex].name,tourItinerary(atlasRoute,stopIndex,btn));break;
   case 'landmark':atlas(atlasIndex,+x);break;
-  case 'depart':opt.track=atlasIndex;mode=5;firstView=0;start(true,stopIndex);break;
+  case 'depart':radio=false;opt.track=atlasIndex;mode=5;firstView=0;start(true,stopIndex);break;
   case 'earlier':case 'later':skipStop(key==='earlier'?-1:1);break;
   case 'clean':$('hud').classList.toggle('clean');break;
   case 'mode':mode=+x;firstView=0;home();break;
   case 'brisbane':opt.track=13;mode=1;prefsChanged();home();break;
   case 'north':opt.track=13;mode=0;prefsChanged();home();break;
+  case 'clock':case 'timecup':opt.track=15;mode=key==='clock'?0:1;prefsChanged();home();break;
   case 'city':opt.track=12;mode=1;prefsChanged();home();break;
   case 'angle':cycleCamera();break;
   case 'more':more();break;
@@ -502,8 +559,16 @@ async function act(id){
   case 'next':pick(1);break;
   case 'choose':opt[current]=preview;prefsChanged();home();break;
   case 'back':back();break;
-  case 'level':opt.level=(opt.level+1)%3;prefsChanged();home();break;
+  case 'level':chooseDifficulty();break;
+  case 'grade':opt.level=+x;prefsChanged();home();break;
   case 'records':previous=current;records();break;
+  case 'album':album();break;
+  case 'find':lookout(+x);break;
+  case 'stamp':
+   if(pip.collect(vis.course.id))audio.cue('win');
+   screen('lookout',pip.caption());draw(0);break;
+  case 'another':{const next=pip.next();if(next<0)album();else lookout(next);break}
+  case 'skip':album();break;
   case 'help':previous=current;help();break;
   case 'resume':resume();break;
   case 'photo':{
@@ -544,7 +609,7 @@ async function act(id){
    prefsChanged(x==='mode');if(current==='more')more();else setup(true);break;
   }
   case 'credits':overlay('credits','Credits',`<h3>Vector Tide · JK Arcade</h3><p>Original art, drivers, circuits and synth scores made with Astra 6.3. These fictional robot racers are independent of the model providers. City layouts are imagined for racing.</p>
-  <h3>Music</h3><p>Jaunty Gumption, Desert of Lost Souls and Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a></div>
+  <h3>Music</h3><p>Desert of Lost Souls and Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a></div>
   <h3>Tools and type</h3><div class="row"><a href="./THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a><a href="./exo-2-LICENSE.txt" target="_blank" rel="noopener">Exo 2</a><a href="./space-grotesk-LICENSE.txt" target="_blank" rel="noopener">Space Grotesk</a></div>
   <div class="row">${btn('back','Done','primary')}</div>`);break;
  }
@@ -554,7 +619,12 @@ $('guide').addEventListener('click',e=>{
  const button=e.target.closest('button');
  if(current==='watch'&&button)act(button.dataset.action);
 });
-$('world').addEventListener('click',()=>{if(current==='watch')act('clean')});
+$('world').addEventListener('click',e=>{
+ if(current!=='watch')return;
+ const stamp=pip.onTour(vis,e);
+ if(stamp){audio.cue('win');notify(stamp)}
+ else act('clean');
+});
 menu.addEventListener('click',e=>{
  const b=e.target.closest('button');if(b)act(b.dataset.action);
 });
@@ -578,6 +648,9 @@ function navigate(a){
   return;
  }
  if(menu.hidden||!ready)return;
+ if(current==='lookout'&&(a==='accept'||a==='start')&&menu.querySelector('.pip-target')&&!menu.contains(document.activeElement)){
+  menu.querySelector('.pip-target').focus();return;
+ }
  if(current==='atlas'&&(a==='left'||a==='right')){changeRoute(a==='left'?-1:1);return}
  if(a==='back'){back();return}
  if((current==='track'||current==='pilot')&&(a==='left'||a==='right')){
