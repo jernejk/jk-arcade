@@ -100,6 +100,11 @@ export function draw(state,variant) {
           <rect class="halo" x="-23" y="-24" width="46" height="49" rx="13" fill="none" stroke-width="3"/>
           <use href="#tile${c}"/>${glass}</g>`;
       }
+      // The gap between adjacent tiles of a single charge is also a target.
+      if (g.count>1) {
+        const points=positions[lane].slice(g.first).map(({x,y})=>x+','+y).join(' ');
+        tiles+=`<polyline points="${points}" fill="none" stroke="transparent" stroke-width="${38*scale}"/>`;
+      }
       blocks += `<g id="b${lane}-${g.first}" class="block" data-lane="${lane}" data-at="${g.first}" role="button" aria-label="Branch ${lane+1}, ${names[c]} × ${g.count}${g.glass?', glass':''}">${tiles}</g>`;
     }
   }

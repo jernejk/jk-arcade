@@ -76,7 +76,7 @@ function render(old=state.lit) {
   book.save();
   say('Every flower is open.');
   el('grade').textContent=perfect?'✧ Golden glass':'✿ Garden complete';
-  el('count').textContent=history.length+' moves · Shortest path '+par;
+  el('count').textContent=history.length+(history.length===1?' move':' moves')+' · Shortest path '+par;
   el('result').hidden=false;
   el('next').textContent=normal() && id<windows.length-1?'Next garden':'Gardens';
   el('next').focus({preventScroll:true});
@@ -158,6 +158,11 @@ document.addEventListener('keydown',e=>{
     play(selected||panes()[0]);
   }
 });
-const from=Number(location.hash.match(/^#garden-(\d+)$/)?.[1])-1;
-load(location.hash==='#daily'?day():windows[from]?from:windows[book.last]?book.last:0);
+function route() {
+  if (el('directory').open) el('directory').close();
+  const from=Number(location.hash.match(/^#garden-(\d+)$/)?.[1])-1;
+  load(location.hash==='#daily'?day():windows[from]?from:windows[book.last]?book.last:0);
+}
+route();
+window.addEventListener('hashchange',route);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});

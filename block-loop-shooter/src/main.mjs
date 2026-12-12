@@ -161,6 +161,11 @@ document.addEventListener('keydown',e=>{
   }
 });
 skyline();
-const start = Number(location.hash.match(/^#station-(\d+)$/)?.[1])-1;
-load(location.hash==='#daily'?day():stages[start]?start:stages[book.last]?book.last:0);
+function route() {
+  if (el('directory').open) el('directory').close();
+  const start = Number(location.hash.match(/^#station-(\d+)$/)?.[1])-1;
+  load(location.hash==='#daily'?day():stages[start]?start:stages[book.last]?book.last:0);
+}
+route();
+window.addEventListener('hashchange',route);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});

@@ -41,16 +41,21 @@ export function renderer(canvas) {
     }
     c.fillStyle=col;c.fill();
   }
-  function paddle(f) {
+  function paddle(f,sun) {
     const end=tip(f), args=[f.x,f.y,end.x,end.y];
     line(f.x,f.y+4,end.x,end.y+4,22,ink);
     line(...args,19,metal(f.y,12));
     line(...args,14,ink);
-    line(...args,10,f.down?'#cffff5':'#229996');
+    const ready=f.recovery===0 || (f.omega<0 && f.power===1);
+    line(...args,10,sun && ready?'#ffc13f':ready?'#44bcac':'#286078');
+    if (sun && ready) shine(end.x,end.y,24,gold);
     line(f.x,f.y-2,end.x,end.y-2,2,'#a4ffe6');
     disc(f.x,f.y,11,metal(f.y,11),ink,1.5);
     disc(f.x,f.y,6,'#12405e');
-    disc(f.x,f.y,2.5,teal);
+    disc(f.x,f.y,2.5,sun && ready?gold:teal);
+    c.beginPath();
+    c.arc(f.x,f.y,7,-Math.PI/2,-Math.PI/2+TAU*(1-f.recovery/.42));
+    c.strokeStyle=sun?gold:teal;c.lineWidth=2;c.stroke();
   }
   function coin(x,y,t,silver) {
     const col=silver?teal:gold;
@@ -111,7 +116,7 @@ export function renderer(canvas) {
       else if (s.board.order) label(x,y,String(p.i+1),19,ready?ivory:col);
       else star(x,y,r*.63,col);
     }
-    s.flippers.forEach(paddle);
+    s.flippers.forEach(f=>paddle(f,sun && !s.powered));
     if (s.phase==='ready') {
       const x=180+aim*103;
       for (let j=1;j<=5;j++) disc(x+aim*j*3,46+j*8,2,ivory);

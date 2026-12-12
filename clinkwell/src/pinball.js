@@ -26,7 +26,7 @@ function status() {
     message = !s.shots ? (s.board.order?'Light the stars in order. Drag to aim, then drop.':'Drag to aim. Drop a coin and light '+s.board.goal+' stars.') :
       'Aim your next drop. Lit stars stay lit.';
   } else if (sun) {
-    message = s.powered?'Hit the moving sun for a jackpot!':'Flip a coin back up to charge the sun.';
+    message = s.powered?'Hit the moving sun for a jackpot!':'Let a flipper turn gold, then return a coin.';
   } else if (s.balls.length>1) message = 'Multiball · Double points until one coin remains.';
   else if (s.portal) message = 'Shoot through a glowing moon for multiball!';
   else if (s.board.order) message = 'Aim for star '+(s.hits+1)+' · Tap either side to flip.';
@@ -57,8 +57,9 @@ function finish() {
   text('medal',s.round>1?'Bonus round '+s.round:win?(s.shots===1?'★ First coin gold':'✓ Table complete'):'All coins spent');
   text('heading',win?'Sun struck!':s.hits>=s.board.goal?'So close':'Last drop');
   text('total',s.score+' points · Best '+book.saves[id]);
-  text('detail',win?s.trips+' passages · '+s.jackpots+' jackpots. Keep your coins for a new field and ×'+(s.round+1)+' points.':
-    s.hits>=s.board.goal?'Return a coin with a flipper, then hit the sun.':'Try a different drop. Aim for '+(s.board.order?'star 1 first.':'the gold stars.'));
+  const tally=s.trips+(s.trips===1?' passage':' passages')+' · '+s.jackpots+(s.jackpots===1?' jackpot':' jackpots');
+  text('detail',win?tally+'. Keep your coins for a new field and ×'+(s.round+1)+' points.':
+    s.hits>=s.board.goal?'Wait for gold, flip the coin back, then hit the sun.':'Try a different drop. Aim for '+(s.board.order?'star 1 first.':'the gold stars.'));
   text('next',!win?'Retry':daily() || id===tables.length-1?'Tables':'Next table');
   el('again').hidden=!win;
   el('more').hidden=!win;
@@ -174,7 +175,11 @@ function frame(now) {
   last=now;
   requestAnimationFrame(frame);
 }
-const start=Number(location.hash.match(/^#table-(\d+)$/)?.[1])-1;
-load(location.hash==='#daily'?day():tables[start]?start:tables[book.last]?book.last:0);
+function route() {
+  const start=Number(location.hash.match(/^#table-(\d+)$/)?.[1])-1;
+  load(location.hash==='#daily'?day():tables[start]?start:tables[book.last]?book.last:0);
+}
+route();
+window.addEventListener('hashchange',route);
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});

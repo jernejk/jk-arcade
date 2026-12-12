@@ -41,6 +41,15 @@ test('crossing a lit moon moves the coin, releases a second and closes the gate'
   assert.equal(s.portal,false);
   assert.equal(s.trips,1);
 });
+test('rapid alternating flips defend the drain but cannot charge the sun',()=>{
+  for(const table of tables) {
+    const s=game(table);
+    launch(s,-.6);
+    for(let j=0;j<180*15 && s.phase==='play';j++) tick(s,[j%40===0,j%40===20]);
+    assert.equal(s.jackpots,0,table.name);
+    assert.ok(s.flips>2);
+  }
+});
 test('a month of daily variants has playable routes',()=>{
   for(let i=1;i<=31;i++) {
     const date='2027-01-'+String(i).padStart(2,'0');

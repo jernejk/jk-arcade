@@ -42,7 +42,7 @@ export const guides = [
 ];
 export const gates = [{x:39,y:229},{x:321,y:229}];
 export const bank = [{x:72,y:340,r:14},{x:288,y:340,r:14}];
-const paddle = side=>({side,x:side===1?97:263,y:414,angle:.48,omega:0,hold:0});
+const paddle = side=>({side,x:side===1?97:263,y:414,angle:.48,omega:0,hold:0,recovery:0,power:1});
 export const tip = f=>({x:f.x+f.side*68*Math.cos(f.angle),y:f.y+68*Math.sin(f.angle)});
 
 export function game(board) {
@@ -134,9 +134,9 @@ function rail(b,x,y,x2,y2,f) {
   const u = Math.max(0,Math.min(1,((b.x-x)*dx+(b.y-y)*dy)/(dx*dx+dy*dy)));
   const v = f ? f.side*f.omega : 0;
   const hit = contact(b,x+u*dx,y+u*dy,f?9:5,f ? .42 : .68,-v*u*dy,v*u*dx);
-  if (hit && f && f.omega<0 && b.y<y+29) {
+  if (hit && f && f.omega<0 && b.y<y+u*dy) {
     // A short spring stroke still sends a heel catch back up the table.
-    b.vy = Math.min(b.vy,-440-u*210);
+    b.vy = Math.min(b.vy,-(440+u*210)*f.power);
     b.vx += f.side*(.6-u)*155;
     return true;
   }
@@ -163,7 +163,12 @@ export function tick(s,input=[false,false]) {
   s.shield -= DT;
   s.events = s.events.filter(e=>s.t-e.time<.8);
   s.flippers.forEach((f,i)=>{
+    f.recovery = Math.max(0,f.recovery-DT);
     if (input[i] && !f.down) {
+      // Each spring winds independently. Early flips still defend the
+      // drain, but only a full stroke can light the jackpot.
+      f.power = 1-f.recovery*1.45;
+      f.recovery = .42;
       f.hold = .09;
       s.flips++;
       emit(s,'flip',f.x,f.y);
@@ -171,7 +176,7 @@ export function tick(s,input=[false,false]) {
     f.down = input[i];
     f.hold -= DT;
     const change = (input[i] || f.hold>0) ? -.53-f.angle : .48-f.angle;
-    f.omega = Math.max(-15,Math.min(10,change/DT));
+    f.omega = Math.max(-15*f.power,Math.min(10,change/DT));
     f.angle += f.omega*DT;
   });
   const targets = bumpers(s);
@@ -190,7 +195,7 @@ export function tick(s,input=[false,false]) {
     for (const f of s.flippers) {
       const end = tip(f);
       if (rail(b,f.x,f.y,end.x,end.y,f)) {
-        if (s.hits>=s.board.goal) s.powered = true;
+        if (s.hits>=s.board.goal && f.power===1) s.powered = true;
         emit(s,'return',b.x,b.y);
       }
     }

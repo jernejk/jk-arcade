@@ -103,18 +103,31 @@ test('Moon Mint flippers, pause, fold and a full game · '+engine,{skip},async t
   assert.equal(await p.textContent('#score'),before);
   await p.keyboard.press('r');
   await fold(p,['#left','#launch','#right','#menu','canvas'],async()=>assert.equal(await p.textContent('#name'),'Twin moons'));
-  await p.click('#launch');
-  // Exercise live flips, including short presses between animation frames.
-  for(let i=0;i<250 && !await p.isVisible('#result');i++) {
-    if (await p.textContent('#launch')==='Drop') await p.click('#launch');
-    else await p.keyboard.press(i%2?'ArrowRight':'ArrowLeft');
-    await p.waitForTimeout(102);
-  }
-  await p.waitForSelector('#result:visible');
+  // Replay a real Twin moons return on the animation clock. The left drop
+  // opens the gate. A right flip 1.6s later charges the sun for the returning coin.
+  const now=new Date(2026,11,13,10);
+  await p.clock.install({time:now});
+  await p.clock.pauseAt(new Date(+now+1600));
+  await p.reload();
+  await p.clock.runFor(96);
+  await p.keyboard.press('Space');
+  await p.clock.runFor(1600);
+  await p.keyboard.press('ArrowRight');
+  await p.clock.runFor(2304);
+  assert.equal(await p.textContent('#heading'),'Sun struck!');
   assert.ok(Number(await p.textContent('#score'))>0);
+  const coins=await p.textContent('#stock');
+  await p.keyboard.press('Tab');
+  await p.locator('#more').press('Enter');
+  await p.clock.runFor(96);
+  assert.match(await p.textContent('#number'),/Bonus round 2/);
+  assert.equal(await p.textContent('#stock'),coins);
+  await p.evaluate(()=>{location.hash='#table-12';});
+  await p.clock.runFor(96);
+  assert.equal(await p.textContent('#name'),'Midnight sun');
   await p.reload();
   await p.waitForSelector('#name:not(:empty)');
-  assert.equal(await p.textContent('#name'),'Twin moons');
+  assert.equal(await p.textContent('#name'),'Midnight sun');
   assert.ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('clinkwell.moon.1')).saves[1])>0);
 });
 
