@@ -29,7 +29,9 @@ From the second keep you have a pennant. Spend it on **Boost** for 110 extra dam
 - **Bell Road** changes each Monday. Bring two pennants across three different walls. After a win, keep your specialist and take a pennant, or swap specialists and carry only what you saved. Choosing the next crew saves your checkpoint. Retry begins the current keep with the same supplies. Fewest total shots wins, then most stars.
 - **Shared keeps** reopen from `#s=<base36 seed>`, `#l=<number>`, `#daily` and `#daily=YYYY-MM-DD`.
 
-Progress, hired crews, best results, audio and motion preferences still use `grokstone-v1`. Older saves work without a weekly record. Turns stay intact during resize. Reload starts a fresh duel. The weekly checkpoint stores the crew, pennants and total at the start of the next stop.
+Progress, hired crews, best results, audio and motion preferences still use `grokstone-v1`. Older saves work without a weekly record. Turns stay intact during resize. The weekly checkpoint stores the crew, pennants and total at the start of the next stop.
+
+**Pause** shows the last four completed turns. Each completed turn puts one bookmark on the title screen, stored separately as `grokstone-turn-v1`. Choose **Resume** to return to that table, even offline. Leaving during a collapse returns you to the last settled turn. Playing a full turn in a different keep replaces the bookmark. Bell Road bookmarks expire with their weekly route. Dated keeps keep their original date.
 
 ## Run and check
 

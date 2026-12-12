@@ -250,6 +250,26 @@ test('expiry fires the selected shot and a water miss gets a short splash', asyn
   await advance(p, 820);
   assert.equal((await state(p)).phase, 'their-shot');
 });
+test('untimed turns freeze the clock and keep the same daily island on reload', async (t) => {
+  if (skip) return t.skip(skip);
+  const p = await open(t, { clock: true, reducedMotion: 'reduce' });
+  await p.locator('#clock').press('Enter');
+  await p.locator('#tide').press('Enter');
+  const first = await state(p);
+  await advance(p, 60000);
+  assert.equal((await state(p)).remaining, first.remaining);
+  assert.equal((await state(p)).phase, 'aim');
+  await p.reload();
+  assert.equal(await p.getAttribute('#clock', 'aria-pressed'), 'true');
+  await p.locator('#tide').press('Enter');
+  assert.equal((await state(p)).checksum, first.checksum);
+  await p.keyboard.press('Escape');
+  await p.getByRole('button', {name: 'Use 20-second turns'}).press('Enter');
+  await p.getByRole('button', {name: 'Resume duel'}).press('Enter');
+  await advance(p, 1500);
+  assert.ok((await state(p)).remaining < 20);
+});
+
 test('a complete best-of-three via turn expiry reaches a real results card and playable rematch', async (t) => {
   if (skip) return t.skip(skip);
   const p = await open(t, { clock: true, seed: 4, reducedMotion: 'reduce' });
@@ -259,7 +279,15 @@ test('a complete best-of-three via turn expiry reaches a real results card and p
     const phase = await p.getAttribute('#hud', 'data-phase');
     if (phase === 'results') break;
     if (phase === 'round-over') {
+      const before = await state(p);
       await p.getByRole('button', { name: 'Next round' }).press('Enter');
+      const next = await state(p);
+      await p.reload();
+      await p.locator('#return-round').press('Enter');
+      const restored = await state(p);
+      assert.deepEqual(restored.score, before.score);
+      assert.equal(restored.round, next.round);
+      assert.equal(restored.checksum, next.checksum);
       continue;
     }
     await advance(
@@ -271,6 +299,7 @@ test('a complete best-of-three via turn expiry reaches a real results card and p
   }
   const s = await state(p);
   assert.equal(s.phase, 'results');
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('craterwake-tides-v1')).saved), null);
   assert.ok(s.score.includes(2));
   assert.match(await p.textContent('#panel-title'), /wins the duel/);
   assert.match(await p.textContent('#panel-copy'), new RegExp(s.checksum));
