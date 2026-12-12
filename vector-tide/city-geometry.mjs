@@ -21,8 +21,8 @@ class Surfaces {
     }
     const i = this.positions.length / 3
     for (const v of vertices) {
-      this.positions.push(...v)
-      this.colors.push(...rgb)
+      this.positions.push(v[0], v[1], v[2])
+      this.colors.push(rgb[0], rgb[1], rgb[2])
     }
     this.indices.push(i, i+1, i+2)
     if (vertices.length === 4) this.indices.push(i, i+2, i+3)

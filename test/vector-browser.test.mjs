@@ -633,8 +633,8 @@ test('Light Relay · all 12 camera cuts, clean view, postcard, pause and folds i
  await tap('venue-1');await tap('relayflip');
  assert.equal(new URL(p.url()).hash,'#relay-maribor-reverse');
  await tap('program');
- // Our ordinary HTTP fixture has no Range support. Chromium can acknowledge
- // the seek to Maribor while actually playing from the start of Brisbane.
+ // The festival must start in Maribor even without HTTP byte ranges.
+ // Reduced motion should advance the timer while the scene stays frozen.
  await p.waitForFunction(()=>{
   const timer=document.querySelector('#show-timer');
   return Number(timer?.style.transform.slice(7,-1))>24.15/72;
@@ -677,7 +677,10 @@ test('Menus honour Tab, short windows and a paused change to Saver in '+engine,o
  const tap=id=>button(id).tap();
  await p.goto(base);
  await button('start').waitFor();
- await p.keyboard.press('ArrowDown');await p.keyboard.press('Tab');
+ await p.keyboard.press('ArrowDown');
+ // macOS WebKit's default Tab order skips buttons. Option+Tab includes them.
+ await p.keyboard.press(engine==='webkit'&&process.platform==='darwin'?'Alt+Tab':'Tab');
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.action),'level');
  await p.keyboard.press('Enter');
  await button('grade-2').waitFor({timeout:4000});
  await tap('back');
@@ -738,6 +741,54 @@ test('Music upgrade reuses matching bytes and replaces a corrupt track in '+engi
   },file);
   assert.deepEqual(sample,[206,...bytes.subarray(256,272)]);
  }
+});
+
+test('Festival clock follows the actual loop source across pause, jumps and the final beat in '+engine,options,async t=>{
+ const {browser,base,requests}=await launch(t);
+ const p=await browser.newPage({serviceWorkers:'block'});
+ await p.route(base+'listen.html',r=>r.fulfill({contentType:'text/html',body:'<button>Play</button>'}));
+ await p.goto(base+'listen.html');
+ const supported=await p.evaluate(async()=>{
+  const {createAudio}=await import('./audio.mjs');
+  window.score=createAudio();
+  if(!window.AudioContext&&!window.webkitAudioContext)return false;
+  window.voices=[];
+  const proto=AudioBufferSourceNode.prototype,start=proto.start;
+  proto.start=function(...args){
+   if(this.buffer?.duration>71)voices.push({node:this,at:args[0],offset:args[1]});
+   return start.apply(this,args);
+  };
+  document.querySelector('button').onclick=()=>{
+   score.theme('festival');score.seekFestival(24);score.unlock();
+  };
+  return true;
+ });
+ if(!supported){
+  // WebKit builds without Web Audio must leave the silent animation clock in charge.
+  assert.equal(await p.evaluate(()=>{score.theme('festival');score.unlock();return score.festivalTime()}),null);
+  return;
+ }
+ await p.locator('button').click();
+ await p.waitForFunction(()=>score.festivalTime()!=null,null,{timeout:10000});
+ const check=async offset=>{
+  const v=await p.evaluate(()=>{
+   const {node,at,offset}=voices.at(-1);
+   const time=score.festivalTime();
+   const expected=(node.context.currentTime-at+offset)%72;
+   return {offset,loop:node.loop,end:node.loopEnd,error:Math.abs(expected-time)};
+  });
+  assert.equal(v.offset,offset);assert.equal(v.loop,true);assert.equal(v.end,72);
+  assert.ok(v.error<.04,JSON.stringify(v));
+ };
+ await check(24);
+ assert.equal(await p.evaluate(()=>{score.pause(true);return score.festivalTime()}),null);
+ await p.evaluate(()=>{score.seekFestival(48);score.pause(false)});
+ await check(48);
+ await p.evaluate(()=>score.seekFestival(71.8));
+ await p.waitForFunction(()=>score.festivalTime()!=null&&score.festivalTime()<5,null,{timeout:5000});
+ await check(71.8);
+ assert.equal(requests.filter(f=>f==='music/festival.mp3').length,1);
+ assert.equal(await p.evaluate(()=>{score.theme('menu');const time=score.festivalTime();score.dispose();return time}),null);
 });
 
 test('Light Relay · record a lap, inspect the first miss and retry against a ghost in '+engine,options,async t=>{

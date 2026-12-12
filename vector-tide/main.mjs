@@ -359,11 +359,11 @@ function showStart(time,play=true){
 }
 function setPlaying(play){
  showPlaying=play;lastUI=performance.now();repaint=true;
- audio.pause(!play);
  if(play){
   audio.theme('festival');
   audio.seekFestival(showTime);
  }
+ audio.pause(!play);
  const hold=menu.querySelector('[data-action=hold]');
  hold.innerHTML=play?'Ⅱ':ico('play');
  hold.setAttribute('aria-label',play?'Pause show':'Play show');
@@ -408,7 +408,7 @@ function updateShow(time){
  }else if(showPlaying){
   // Follow audio over a slow camera change. Without a working audio device
   // the local timeline still plays the complete show.
-  const t=audio.festivalTime();
+  const t=audio.festivalTime(showTime);
   showTime=(t??(showTime+dt))%72;
   if(!opt.motion&&Math.floor(showTime/6)===showScene&&!repaint){
    // Advance the playhead without redrawing the frozen 3D shot.
