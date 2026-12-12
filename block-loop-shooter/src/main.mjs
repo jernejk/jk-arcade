@@ -136,7 +136,10 @@ el('hint').onclick = ()=>{
 el('fork').onclick = ()=>{
   if (timer || clear(state)) return;
   armed = !armed;
-  render();
+  // Only the shot preview changes. Keep the aimed group (including keyboard aim).
+  el('fork').setAttribute('aria-pressed',armed);
+  if (selected) point(selected);
+  else say(instructions());
   sound(armed?554:330);
 };
 el('map').onclick = ()=>selectStage({id,levels:stages,chapters:lines,book,load,daily:'Daily express'});
