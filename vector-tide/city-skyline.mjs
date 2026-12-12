@@ -60,7 +60,7 @@ export function tower(ctx,x,z,w,d,h,yaw=0,detail=false,style=null) {
   const r=Math.hypot(w,d)*.5
   if (!free(x,z,r)) return false
   reserve(x,z,r*.89)
-  const scheme=ctx.course.id==='tokyo'?midnight:sunset
+  const scheme=ctx.course.night?midnight:sunset
   const b=new Section()
   const trim=choose(random,scheme.bands), light=choose(random,scheme.glow)
   const form=style??Math.floor(random()*4)

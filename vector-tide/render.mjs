@@ -116,7 +116,7 @@ export class Visuals {
   this.crew=new T.Group();scene.add(this.crew);
   road(scene,course);
   const context={course:course.base||course,group,random:rand(course.seed)};
-  const build=['brisbane','maribor','tokyo','celje'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
+  const build=['brisbane','maribor','tokyo','celje','chermside','valley'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
   this.scenery=build(context);
   batch(group);scene.add(group);
  }
@@ -236,7 +236,7 @@ export class Visuals {
   cam.updateProjectionMatrix();
   if(this.fx&&view!=='track')this.fx(t,dt,cam,this.objects,motion);
   this.sky(cam,idle);
-  this.scenery?.(idle,motion?dt:0);
+  this.scenery?.(idle,motion?dt:0,cam);
   this.renderer.render(this.scene,cam);
  }
 }

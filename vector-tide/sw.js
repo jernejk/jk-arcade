@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'd19377d2c238a07c9f182e42'
+const appVersion = '099682fcf44775e360b37ab0'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -14,10 +14,16 @@ const appFiles = [
   "city-bne-detail.mjs",
   "city-bne-gardens.mjs",
   "city-bne-point.mjs",
+  "city-bne-wharves.mjs",
   "city-bridges.mjs",
   "city-brisbane.mjs",
   "city-celje-streets.mjs",
   "city-celje.mjs",
+  "city-chermside-bus.mjs",
+  "city-chermside-centre.mjs",
+  "city-chermside-cinema.mjs",
+  "city-chermside-park.mjs",
+  "city-chermside.mjs",
   "city-geometry.mjs",
   "city-maribor.mjs",
   "city-mb-campus.mjs",
@@ -25,6 +31,9 @@ const appFiles = [
   "city-mb-stadium.mjs",
   "city-skyline.mjs",
   "city-tokyo.mjs",
+  "city-valley-gateway.mjs",
+  "city-valley-strip.mjs",
+  "city-valley.mjs",
   "controls.css",
   "controls.mjs",
   "exo-2-LICENSE.txt",

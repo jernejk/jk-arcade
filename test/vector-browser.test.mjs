@@ -11,8 +11,8 @@ const root=new URL('../vector-tide/',import.meta.url);
 const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
 const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.mp3':'audio/mpeg','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,669],[382,678],[540,720],[1114,720],[720,1114],[1280,720],[390,844]];
-test('Vector Tide · race controls, rotation, paused camera and records in '+engine,
- {skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000},async t=>{
+const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
+async function launch(t){
  const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
    ...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{})
  });
@@ -30,6 +30,51 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  t.after(async()=>{await browser.close();server.closeAllConnections();server.close()});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port+'/jk-arcade/vector-tide/';
+ return {browser,base};
+}
+
+test('Brisbane Cup, northside shortcuts and reverse night drive in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const button=id=>p.locator('[data-action="'+id+'"]').first();
+ const tap=id=>button(id).tap();
+ await p.goto(base+'#chermside');
+ assert.match(await button('track').textContent(),/Northside Rush/);
+ // A second shared link can be opened in the same tab.
+ await p.goto(base+'#valley');
+ await p.waitForFunction(()=>document.querySelector('[data-action=track]')?.textContent.includes('Valley After Dark'));
+ await tap('track');await tap('reverse');await tap('choose');
+ await tap('more');await tap('mode-5');await tap('start');
+ await p.waitForFunction(()=>document.getElementById('district').textContent==='Story Bridge');
+ for(const [width,height] of [[867,669],[669,867],[382,580]]){
+   await p.setViewportSize({width,height});
+   assert.ok(await p.locator('#pause').isVisible());
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ }
+ await p.locator('#pause').tap();await tap('quit');await tap('home');
+ await tap('more');await tap('north');
+ assert.match(await button('track').textContent(),/Northside Rush/);
+ assert.equal(new URL(p.url()).hash,'#chermside-reverse');
+ await p.reload();
+ assert.match(await button('track').textContent(),/Reverse.*Northside Rush/);
+ await tap('more');await tap('brisbane');await tap('track');
+ for(const [i,label] of [[13,'Brisbane Cup · Round 1'],[14,'Brisbane Cup · Round 3'],[12,'City Cup · Round 3'],[0,'River Cup · Round 1']]){
+   await tap('pick-'+i);
+   assert.equal(await p.locator('.track-info .kicker').textContent(),label);
+ }
+ await tap('choose');
+ assert.equal(new URL(p.url()).hash,'#river-cup-reverse');
+ await p.goto(base+'#brisbane-cup');
+ await p.waitForFunction(()=>document.querySelector('[data-action=track]')?.textContent.includes('Brisbane Cup'));
+ await tap('start');
+ await p.waitForFunction(()=>document.getElementById('district').textContent==='Chermside');
+ assert.deepEqual(errors,[]);
+});
+
+test('Vector Tide · race controls, rotation, paused camera and records in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
  const noJS=await browser.newPage({javaScriptEnabled:false,viewport:{width:382,height:580}});
  await noJS.goto(base);
  assert.equal(await noJS.locator('#engine').isVisible(),false);

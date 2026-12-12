@@ -13,8 +13,9 @@ Start with **Riverlight**. Fly through the Story Bridge trusses at sunset. Tuck 
 | Voltage | Light Shift · Digital sector | Copper Wind · Arizona | Evergreen · Hanging gardens |
 | Cosmos | Sun Sail · Venus | New Intelligence · Machine city | Infinite Spectrum · Space |
 | City | Riverlight · Brisbane | Drava Gold · Maribor | Three Stars · Celje |
+| Brisbane | Northside Rush · Chermside | Riverlight · Brisbane | Valley After Dark · Fortitude Valley |
 
-Select the circuit on the title screen and tap **Forward** to change direction. All thirteen routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
+Select the circuit on the title screen and tap **Forward** to change direction. All fifteen routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
 
 **Race** runs one, two, three or five laps against seven pilots. Cruise leaves more margin for mistakes. Sport rewards clean lines. Expert removes the pace adjustment based on the distance to your ship.
 
@@ -24,13 +25,23 @@ Select the circuit on the title screen and tap **Forward** to change direction. 
 
 ## More modes
 
-Choose **More +** on the title screen for **City Cup**, **Pure racing**, **Rival duel** or **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
+Choose **More +** on the title screen for **Brisbane Cup**, **Northside Rush**, **City Cup**, **Pure racing**, **Rival duel** or **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
 
 - **Pure** keeps seven rivals, slipstreams, drift boosts, pads and charge crystals. No pilot gets random items. Choose **Off** under Race and Cup items to take those rules into any cup.
 - **Duel** starts you alongside one ace for two laps without item boxes. Each circuit has its own rival. Choosing that pilot brings in the next one. Pure and Duel track their own wins.
 - **Scenic tour** lets autopilot take you around any circuit without interference. Change the camera or pause to frame a photo. It runs until you exit and awards no records.
 
 Your place, lap times and points lock at the line. Autopilot keeps flying. Choose **Results** to skip the celebration, or **Watch victory lap** and **Photo** to enjoy the view. Reduced motion keeps the results background still.
+
+### Brisbane by twilight
+
+Open [Brisbane Cup](https://jernejk.github.io/jk-arcade/vector-tide/#brisbane-cup) to select the three-race championship. Shared links open the forward start screen. You choose when to race. Pick **More + → Scenic tour** to ride along and pause for photos.
+
+- [Northside Rush](https://jernejk.github.io/jk-arcade/vector-tide/#chermside) · Circuit 14. Fly through Westlight’s lattice canopy, the outdoor terraces and Nova Cinemas. Follow the kites out to 7th Brigade Park, take the dip between the waterslides, then watch for the blue and yellow buses along Hamilton Road.
+- [Riverlight](https://jernejk.github.io/jk-arcade/vector-tide/#brisbane) · Circuit 01. Take a photo from Story Bridge looking down at the brewery sheds, garden and pontoon on Howard Smith Wharves.
+- [Valley After Dark](https://jernejk.github.io/jk-arcade/vector-tide/#valley) · Circuit 15. Follow Brunswick Street past Wonder Bites, Fortune Music Hall and the Underworld arcade. Look for a jet on final approach as you turn onto Gateway Bridge. Descend to water level beside Fables Brewing and pass under Story Bridge.
+
+These are compressed routes with fictional shop and venue names. In the Cup picker, 14 and 15 select Brisbane Cup. The shared first circuit still selects River Cup. Existing City Cup trophies remain separate.
 
 ### Field guide to the City Cup
 
@@ -89,6 +100,6 @@ ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vect
 
 An original JK Arcade game made with Astra 6.3. The eight fictional robot racers have original shapes and liveries. The assistant names are used for identification. No endorsement is implied.
 
-- [Original score and loop notes](music/MUSIC.md). The machine city, digital sector, caldera and space finale use live Web Audio synthesis.
+- [Original score and loop notes](music/MUSIC.md). Chermside, the Valley, machine city, digital sector, caldera and space finale use live Web Audio synthesis.
 - [Jaunty Gumption, Desert of Lost Souls and Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
 - [Three.js license](THREE-LICENSE.txt) including the geometry utility. [Exo 2](exo-2-LICENSE.txt) and [Space Grotesk](space-grotesk-LICENSE.txt) use the SIL Open Font License.

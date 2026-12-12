@@ -9,9 +9,11 @@ import {openPhoto} from './photo.mjs';
 import {$,two,chrono,chart,startHUD,updateHUD} from './instruments.mjs';
 
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12]];
-const groupOf=index=>Math.floor(index/3);
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14]];
+// Each bonus cup is selected by its distinctive circuit. Shared courses
+// keep opening their original championship and preserve saved trophies.
+const groupOf=index=>cupTracks.findIndex(rounds=>rounds.includes(index));
 const format=()=>mode===4?'duel':mode===5?'tour':mode===3||opt.power==='off'?'pure':'race';
 const cameraNames={chase:'Chase',high:'High chase',nose:'Nose'};
 const angles=Object.keys(cameraNames);
@@ -103,7 +105,34 @@ function screen(id,html,layout=id){
  menu.innerHTML=html;
  $('toast').textContent='';
 }
+// Shared links select a start screen. They never start a race, ask for
+// motion permission or interrupt a pilot already on the track.
+const cupLinks=cups.map(name=>name.toLowerCase().replace(' ','-'));
+function linkTarget(){
+ const key=location.hash.slice(1).replace(/-reverse$/,'');
+ const group=cupLinks.indexOf(key);
+ const index=group<0?tracks.findIndex(t=>t.id===key):tracks.findIndex((_,i)=>groupOf(i)===group);
+ return {index,group};
+}
+function selectLink(){
+ const {index,group}=linkTarget();
+ if(index<0)return false;
+ opt.track=index;opt.reverse=location.hash.endsWith('-reverse');mode=group<0?0:1;
+ return true;
+}
+function syncLink(){
+ if(!location.hash||linkTarget().index<0)return;
+ const slug=mode===1?cupLinks[groupOf(opt.track)]:tracks[opt.track].id;
+ const hash='#'+slug+(opt.reverse?'-reverse':'');
+ if(hash!==location.hash){
+  try{history.replaceState(history.state,'',hash)}catch{ /* sandboxed launch */ }
+ }
+}
+window.addEventListener('hashchange',()=>{
+ if(ready&&current==='home'&&selectLink())home();
+});
 function home(){
+ syncLink();
  view='home';race=null;cup=null;paused=false;
  audio.pause(false);audio.theme('menu');
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
@@ -125,6 +154,8 @@ function more(){
  const entry=(key,name,detail,active)=>btn(key,'<strong>'+name+'</strong><small>'+detail+'</small>','format '+selected(active));
  overlay('more','Race modes',`
  ${entry('city','City Cup','Brisbane → Maribor → Celje. Three races, two laps each.',mode===1&&opt.track===12)}
+ ${entry('north','Northside Rush','Race the Chermside circuit in Brisbane North.',mode===0&&opt.track===13)}
+ ${entry('brisbane','Brisbane Cup','Chermside → Riverlight → Fortitude Valley.',mode===1&&groupOf(opt.track)===5)}
  ${entry('mode-3','Pure racing','Eight pilots. Draft, drift and boost with no item boxes.',mode===3)}
  ${entry('mode-4','Rival duel','Just you and one ace. Two laps, side by side. No items.',mode===4)}
  ${entry('mode-5','Scenic tour','Ride on autopilot with no timer or opponents. Pause anywhere for photos.',mode===5)}
@@ -150,7 +181,7 @@ function trackMenu(){
  <div class="direction">${btn('reverse',opt.reverse?'⇄ Reverse':'⇄ Forward',selected(opt.reverse),'Switch race direction. '+(opt.reverse?'Reverse':'Forward'))}</div>
  <div class="track-info"><div class="title"><div class="kicker">${cupInfo?cups[group]+' · Round '+(cupTracks[group].indexOf(preview)+1):c.region}</div>
  <h2 class="name">${c.name}</h2>
- <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
+ <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo&&group===5?'Chermside → Riverlight → Valley':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
  <canvas width="420" height="260" id="course-map" aria-label="Course layout"></canvas>
  <div class="nav">${icon('prev','prev','Previous circuit')}${btn('choose',cupInfo?'Select cup':'Select','primary')}${icon('next','next','Next circuit')}</div>
  </div>
@@ -331,6 +362,8 @@ async function act(id){
  audio.unlock();audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
  switch(key){
   case 'mode':mode=+x;home();break;
+  case 'brisbane':opt.track=13;mode=1;prefsChanged();home();break;
+  case 'north':opt.track=13;mode=0;prefsChanged();home();break;
   case 'city':opt.track=12;mode=1;prefsChanged();home();break;
   case 'angle':cycleCamera();break;
   case 'more':more();break;
@@ -504,7 +537,7 @@ $('world').addEventListener('webglcontextrestored',()=>{resize();notify('Graphic
 try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the system sans-serif fallback. */ }
 try{
  vis=new Visuals($('world'));
- prefsChanged();home();vis.draw(.001,view,opt.motion);ready=true;$('loading').hidden=true;
+ prefsChanged();selectLink();home();vis.draw(.001,view,opt.motion);ready=true;$('loading').hidden=true;
  if(!storage)notify('Progress cannot be saved in this browser.');
  requestAnimationFrame(frame);
 }catch(e){

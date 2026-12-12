@@ -8,12 +8,12 @@ export function backdrop(scene,course){
  const sunlight=new T.DirectionalLight(course.night?0xe3d4ff:0xffeddb,course.night?1.68:2.35);
  sunlight.position.set(-.5,.75,-.45);
  scene.add(sunlight,new T.HemisphereLight(course.night?0xc9cbff:0xfffafa,course.night?0x606cba:0x869ad1,course.night?1.72:1.95));
- scene.fog=new T.FogExp2(course.fog,course.night?.00285:['brisbane','celje','maribor'].includes(course.id)?.00185:.00248);
+ scene.fog=new T.FogExp2(course.fog,course.id==='valley'?.00193:course.night?.00285:['brisbane','celje','maribor','chermside'].includes(course.id)?.00185:.00248);
  scene.background=new C(course.fog);
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
  uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
- uniforms.sun={value:new V(course.id==='brisbane'?-.96:-.35,course.id==='brisbane'?.2:course.night?.34:.43,-1).normalize()};
+ uniforms.sun={value:new V(course.id==='brisbane'?-.96:course.id==='chermside'?-1:-.35,course.id==='brisbane'?.2:course.id==='chermside'?.17:course.night?.34:.43,course.id==='chermside'?.28:-1).normalize()};
  const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,
  vertexShader:`varying vec3 look;
  void main(){look=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -38,8 +38,15 @@ export function backdrop(scene,course){
   vec2 uv=d.xz/(.025+h);
   float mist=noise(uv*vec2(2.,5.)+time*.011)+.33*noise(uv*vec2(6.,13.)-time*.014);
   col=mix(col,sunColor,smoothstep(.76,1.23,mist)*.28*(1.-dark)*smoothstep(.015,.12,h));
-  float stars=hash(floor(d.xy*228.+d.z*21.));
-  col+=vec3(.6,.86,1.)*smoothstep(.998,1.,stars)*smoothstep(.1,.5,h)*dark;
+  // Map the upper hemisphere onto a diamond. Projecting on XY alone
+  // stretches stars into strips when looking along the X axis.
+  if(dark>.5){
+   vec2 grid=326.*d.xz/(abs(d.x)+h+abs(d.z));
+   float stars=hash(floor(grid));
+   float radius=length(fract(grid)-.5);
+   float halo=1.-smoothstep(.04,.34,radius);
+   col+=vec3(.72,.88,1.)*smoothstep(.988,1.,stars)*halo*smoothstep(.025,.24,h);
+  }
   col+=sunColor*(.38*exp(-dist*6.)+.27*exp(-dist*18.));
   float disc=(1.-smoothstep(.09,.092,dist))*smoothstep(-.003,.01,h);
   if(d.y<sun.y)disc*=smoothstep(.0,.09,fract(d.y*65.))+.1;
