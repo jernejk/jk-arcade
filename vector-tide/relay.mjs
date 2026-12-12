@@ -1,7 +1,7 @@
 // Pairs of forward route fraction and lane in metres. Each phrase closes on
 // a harbour, stage or lookout. A reverse relay visits the same physical lights.
-export const relayCities=['brisbane','maribor','celje'];
-export const relayNames=['River overture','Vineyard waltz','Crown of stars'];
+export const relayCities=['brisbane','maribor','celje','melbourne','sydney'];
+export const relayNames=['River overture','Vineyard waltz','Crown of stars','Balloon glow','Whale song'];
 const patterns={
  brisbane:[
   [.047,0],[.10,5],[.164,6],[.224,-4],[.285,0],
@@ -17,6 +17,20 @@ const patterns={
   [.045,0],[.108,5],[.179,-6],[.251,-4],[.309,6],
   [.372,-4],[.43,6],[.492,6],[.557,-5],[.619,5],
   [.686,-4],[.736,-6],[.819,6],[.879,-5],[.947,0]
+ ],
+ // Switch sides twice on the tram straight. Ride one sweeping line
+ // around the stadium, then swap banks down at rowing height.
+ melbourne:[
+  [.038,0],[.084,-6],[.137,5],[.205,-5],[.272,-6],
+  [.336,4],[.415,6],[.485,5],[.554,-6],[.612,-5],
+  [.678,4],[.743,-6],[.815,6],[.888,5],[.951,-4]
+ ],
+ // Cross the bridge on the right, return under the same arch on
+ // the left. A long slalom links the lighthouse and the surf flags.
+ sydney:[
+  [.039,5],[.093,6],[.153,-6],[.211,4],[.283,-6],
+  [.352,5],[.426,-4],[.492,-6],[.554,4],[.618,6],
+  [.681,-6],[.743,5],[.815,-5],[.879,6],[.952,0]
  ]
 };
 

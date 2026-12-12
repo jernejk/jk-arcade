@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '361c97702d656078c663c6fc'
+const appVersion = '5436a33321ce566bad51a441'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -40,6 +40,11 @@ const appFiles = [
   "city-mb-campus.mjs",
   "city-mb-lent.mjs",
   "city-mb-stadium.mjs",
+  "city-mel-banks.mjs",
+  "city-mel-oval.mjs",
+  "city-mel-square.mjs",
+  "city-mel-trams.mjs",
+  "city-melbourne.mjs",
   "city-sf-bell.mjs",
   "city-sf-civic.mjs",
   "city-sf-harbor.mjs",
@@ -50,6 +55,11 @@ const appFiles = [
   "city-sf-skyline.mjs",
   "city-sf.mjs",
   "city-skyline.mjs",
+  "city-syd-bridge.mjs",
+  "city-syd-fair.mjs",
+  "city-syd-land.mjs",
+  "city-syd-water.mjs",
+  "city-sydney.mjs",
   "city-tokyo.mjs",
   "city-valley-gateway.mjs",
   "city-valley-strip.mjs",
@@ -67,6 +77,7 @@ const appFiles = [
   "festival-bne-lights.mjs",
   "festival-brisbane.mjs",
   "festival-celje.mjs",
+  "festival-coast.mjs",
   "festival-maribor.mjs",
   "festival-mb-band.mjs",
   "festival-mb-parade.mjs",
@@ -121,7 +132,9 @@ const appFiles = [
   "river-tokyo.mjs",
   "river-wild.mjs",
   "route-chongqing.mjs",
+  "route-melbourne.mjs",
   "route-sf.mjs",
+  "route-sydney.mjs",
   "ships.mjs",
   "space-grotesk-LICENSE.txt",
   "space-grotesk.woff2",
@@ -146,7 +159,7 @@ const appFiles = [
   "wild.mjs",
   "world.mjs"
 ]
-const musicVersion = '36dd7b70fc43125c3847a93d'
+const musicVersion = 'ecb1c47e82a0297ae0f3bd5f'
 const musicFiles = [
   "music/brisbane.mp3",
   "music/canyon.mp3",
@@ -160,7 +173,9 @@ const musicFiles = [
   "music/haven.mp3",
   "music/lagoon.mp3",
   "music/maribor.mp3",
+  "music/melbourne.mp3",
   "music/sf.mp3",
+  "music/sydney.mp3",
   "music/tokyo.mp3",
   "music/valley.mp3"
 ]
@@ -177,7 +192,9 @@ const musicHashes = {
   "music/haven.mp3": "49179e69203ffb28dd14dbfab8cda09e24246a6a0cf7d7869181250d18b35787",
   "music/lagoon.mp3": "ecf3131d3fc1c2a52b759ca46cc4dd50ab63e9f4f0500813f4302b8f04646666",
   "music/maribor.mp3": "4ade5225510f9b3e80850e3f7b29727c131cef7821bf89742251d51d15e515f7",
+  "music/melbourne.mp3": "6f34f69959cc3eea0b6fef810dd18fea09c1509091eaccb2ec16d97aa24b2f5c",
   "music/sf.mp3": "6e2f16622f62e1af6e0f02deb119c627514c967781ca8cfa23d7f03abd693e5b",
+  "music/sydney.mp3": "c0153cffda37fdcc2f20f2e609fd1b6c508ed79b8f4c50e3c3b8a1f14ec18203",
   "music/tokyo.mp3": "dca67c58ecf631979f53ddd4496cc1e9364ff0ab7e4aff42855974e8db363ade",
   "music/valley.mp3": "67ae1d80118b5ece6669debe9b71355a4e2eec538181d73157ac425e01271cb2"
 }

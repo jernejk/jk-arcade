@@ -3,7 +3,9 @@
 const palettes={
  brisbane:['#100f46','#ac4777','#ffc681','#463b79','#163268','#ffdb79'],
  maribor:['#181145','#d65b69','#ffba62','#523568','#282d75','#ffcb78'],
- celje:['#0e1244','#4264a9','#f2dcfe','#414478','#1a315b','#81f4ff']
+ celje:['#0e1244','#4264a9','#f2dcfe','#414478','#1a315b','#81f4ff'],
+ melbourne:['#210c42','#c04673','#ffd176','#5b386f','#312556','#ffa56d'],
+ sydney:['#080e39','#4853b0','#bdfffc','#343b78','#073b60','#68ffed']
 };
 const cache=new WeakMap();
 export function festivalCourse(course){

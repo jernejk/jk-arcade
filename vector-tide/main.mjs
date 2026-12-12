@@ -17,11 +17,16 @@ import {tunes} from './radio.mjs';
 import {relayCities,relayKey,betterRun,medal,medals} from './relay.mjs';
 import {cityNames,relayMenu,relayRules,relayResults,readLight,theatreMenu,reviewMenu} from './relay-ui.mjs';
 import {festivalCourse} from './festival.mjs';
-import {sceneAt} from './festival-shows.mjs';
+import {sceneAt,showCities,relayPreview} from './festival-shows.mjs';
 
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17]];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19]];
+const itineraries={
+ 4:'Brisbane → Maribor → Celje',5:'Chermside → Riverlight → Valley',
+ 6:'Second Hand City → Light Shift → New Intelligence',
+ 7:'Chongqing → Tokyo → San Francisco',8:'Melbourne → Brisbane → Sydney'
+};
 // Each bonus cup is selected by its distinctive circuit. Shared courses
 // keep opening their original championship and preserve saved trophies.
 const groupOf=index=>cupTracks.findIndex(rounds=>rounds.includes(index));
@@ -153,8 +158,8 @@ function linkTarget(){
 function selectLink(){
  if(location.hash==='#tours'){opt.reverse=false;atlas(0);return false}
  if(location.hash==='#relay'){relay.reverse=false;lightMenu(0);return false}
- const special=/^#(show|relay)-(brisbane|maribor|celje)(-reverse)?$/.exec(location.hash);
- if(special){
+ const special=/^#(show|relay)-([a-z]+)(-reverse)?$/.exec(location.hash);
+ if(special&&(special[1]==='show'?showCities:relayCities).includes(special[2])){
   relay.reverse=!!special[3];
   lightMenu(relayCities.indexOf(special[2]));
   if(special[1]==='show')showStart(relay.city*24,false);
@@ -344,7 +349,7 @@ function lightMenu(city=relay.city){
  audio.stopEngine();audio.pause(false);audio.theme('menu');
  relay.city=city;
  previewPhase=0;
- showTime=city*24+[21,3,21][city];
+ showTime=3;
  showScene=-1;
  screen('relay',relayMenu(buttons,relay,load));
  eventAddress();
@@ -376,7 +381,7 @@ function showStep(dir){
 }
 function showShot(){
  const preview=current!=='show'&&current!=='souvenir';
- const shot=sceneAt(showTime,opt.motion,preview);
+ const shot=preview?relayPreview(relay.city,showTime,opt.motion):sceneAt(showTime,opt.motion);
  const n=shot.city*4+shot.index;
  const c=festivalCourse(course(venueIndex[shot.city],false));
  if(vis.course!==c||vis.race){
@@ -422,7 +427,10 @@ function more(){
  const entry=(key,name,detail,active)=>btn(key,'<strong>'+name+'</strong><small>'+detail+'</small>','format '+selected(active));
  overlay('more','Race modes',`
  ${entry('festival','Light Relay','Fly through 15 light gates or watch the three-city festival.')}
- ${entry('pacific','Pacific Cup','Chongqing → Tokyo → San Francisco.',mode===1&&groupOf(opt.track)===7)}
+ ${entry('coast','Coast Cup',itineraries[8]+'.',mode===1&&groupOf(opt.track)===8)}
+ ${entry('melbourne','Last Tram','Chase a tram past Flinders Street and climb over the MCG.',mode===0&&opt.track===18)}
+ ${entry('sydney','Harbour Rush','Cross Sydney Harbour Bridge, then dive beneath the arch.',mode===0&&opt.track===19)}
+ ${entry('pacific','Pacific Cup',itineraries[7]+'.',mode===1&&groupOf(opt.track)===7)}
  ${entry('chongqing','Vertical Current','Follow Line 2 into the neon rooftops of Chongqing.',mode===0&&opt.track===16)}
  ${entry('sf','Fogline','Cross the Golden Gate and chase a cable car.',mode===0&&opt.track===17)}
  ${entry('city','City Cup','Brisbane → Maribor → Celje. Three races, two laps each.',mode===1&&opt.track===12)}
@@ -455,7 +463,7 @@ function trackMenu(){
  <div class="direction">${btn('reverse',opt.reverse?'⇄ Reverse':'⇄ Forward',selected(opt.reverse),'Switch race direction. '+(opt.reverse?'Reverse':'Forward'))}</div>
  <div class="track-info"><div class="title"><div class="kicker">${cupInfo?cups[group]+' · Round '+(cupTracks[group].indexOf(preview)+1):c.region}</div>
  <h2 class="name">${c.name}</h2>
- <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo&&group===5?'Chermside → Riverlight → Valley':cupInfo&&group===6?'Second Hand City → Light Shift → New Intelligence':cupInfo&&group===7?'Chongqing → Tokyo → San Francisco':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
+ <p>${cupInfo?itineraries[group]||c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
  <canvas width="420" height="260" id="course-map" aria-label="Course layout"></canvas>
  <div class="nav">${icon('prev','prev','Previous circuit')}${btn('choose',cupInfo?'Select cup':'Select','primary')}${icon('next','next','Next circuit')}</div>
  </div>
@@ -744,8 +752,8 @@ async function act(id,tap){
   }
   case 'slow':reviewPhase=0;lastUI=performance.now();break;
   case 'gateprev':case 'gatenext':reviewGate(reviewIndex+(key==='gateprev'?-1:1));break;
-  case 'nextlight':lightMenu((relay.city+1)%3);break;
-  case 'program':showStart(relay.city*24);break;
+  case 'nextlight':lightMenu((relay.city+1)%relayCities.length);break;
+  case 'program':showStart(showCities.includes(relayCities[relay.city])?relay.city*24:0);break;
   case 'hold':setPlaying(!showPlaying);break;
   case 'rewind':case 'forward':showStep(key==='forward'?1:-1);break;
   case 'capture':souvenir();break;
@@ -776,8 +784,10 @@ async function act(id,tap){
   case 'mode':mode=+x;firstView=0;home();break;
   case 'brisbane':opt.track=13;mode=1;prefsChanged();home();break;
   case 'north':opt.track=13;mode=0;prefsChanged();home();break;
-  case 'chongqing':case 'sf':case 'pacific':
-   opt.track=key==='sf'?17:16;mode=key==='pacific'?1:0;prefsChanged();home();break;
+  case 'coast':opt.track=18;mode=1;prefsChanged();home();break;
+  case 'melbourne':case 'sydney':case 'chongqing':case 'sf':
+   opt.track=tracks.findIndex(c=>c.id===key);mode=0;prefsChanged();home();break;
+  case 'pacific':opt.track=16;mode=1;prefsChanged();home();break;
   case 'clock':case 'timecup':opt.track=15;mode=key==='clock'?0:1;prefsChanged();home();break;
   case 'city':opt.track=12;mode=1;prefsChanged();home();break;
   case 'angle':cycleCamera();break;
@@ -884,7 +894,7 @@ function navigate(a){
    act(menu.classList.contains('curtain')?'curtain':'hold');return;
   }
  }
- if(current==='relay'&&(a==='left'||a==='right')){lightMenu((relay.city+(a==='left'?2:1))%3);return}
+ if(current==='relay'&&(a==='left'||a==='right')){lightMenu((relay.city+(a==='left'?-1:1)+relayCities.length)%relayCities.length);return}
  if(current==='photo'){
   if(a==='back'||a==='start')closePhoto?.();
   return;

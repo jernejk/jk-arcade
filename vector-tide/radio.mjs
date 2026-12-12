@@ -13,6 +13,8 @@ export const tunes={
  clock:'Half Past Never · Electro swing',
  chongqing:'Switchback Lanterns · Neon breaks',
  sf:'Bell on the One · Surf funk',
+ melbourne:'Double Ding · Garage house',
+ sydney:'Out Through the Heads · Liquid DnB',
  forge:'Iron Pulse · Industrial',
  prism:'Colour Drift · Trance',
  nexus:'Mind Choir · Machine funk',

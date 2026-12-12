@@ -6,6 +6,8 @@ import { wildStops } from './river-wild.mjs';
 import { worldStops } from './tour-world.mjs';
 import { stops as chongqing } from './route-chongqing.mjs';
 import { stops as sf } from './route-sf.mjs';
+import { stops as melbourne } from './route-melbourne.mjs';
+import { stops as sydney } from './route-sydney.mjs';
 import { tunes } from './radio.mjs';
 import { clockStops } from './clock-stops.mjs';
 import { horizonStops } from './tour-horizons.mjs';
@@ -13,19 +15,23 @@ import { tracks, wrap } from './tracks.mjs';
 import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
 import { $, two } from './instruments.mjs';
 
-const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf};
+const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf,melbourne,sydney};
 const rivers={...riverStops,...sloveniaStops,...wildStops,tokyo:tokyoStops};
 for(const [id,scenes] of Object.entries(rivers)){
  stops[id]=stops[id].concat(scenes);
 }
-export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11];
+export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19];
 export const place=c=>c.region.split(' · ')[0];
 export const guideRoute=c=>itinerary(c,stops[c.id]);
 // A stop keeps the same address even when the order changes in reverse.
 export const stopSlug=title=>title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
  .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const tourHash=(c,stop)=>'#tour-'+c.id+(c.reverse?'-reverse':'')+(stop?'/'+stopSlug(stop.title):'');
-export const waterways=destinations.flatMap(index=>(rivers[tracks[index].id]||[]).map(stop=>({index,stop})));
+export const waterways=destinations.flatMap(index=>{
+ const id=tracks[index].id;
+ const scenes=rivers[id]||stops[id].filter(stop=>stop.waterway);
+ return scenes.map(stop=>({index,stop}));
+});
 export function riverMenu(btn){
  return waterways.map(({index,stop},i)=>btn('river-'+i,
   `<strong>${place(tracks[index])} · ${stop.title}</strong><small>${stop.hint}</small>`,'format')).join('');

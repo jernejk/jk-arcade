@@ -2,6 +2,8 @@ import * as T from './three.mjs'
 import { mergeGeometries } from './merge.mjs'
 import { pip as chongqing } from './route-chongqing.mjs'
 import { pip as sf } from './route-sf.mjs'
+import { pip as melbourne } from './route-melbourne.mjs'
+import { pip as sydney } from './route-sydney.mjs'
 
 // Artwork and its find camera use fixed world positions so reversing a course
 // leaves the hiding place unchanged. Only the clue distance runs backwards.
@@ -10,7 +12,7 @@ function stop(at,name,clue,look,eye,end) {
 }
 
 export const sightings = {
-  chongqing, sf,
+  chongqing, sf, melbourne, sydney,
   brisbane: stop(0.637, 'Chip Thief', 'At Streets Beach, a long beak is closing in on the last chip.',
     [477.69,37.84,211.7], [465.26,39.69,195.95], [458,37.2,207.04]),
   lagoon: stop(0.461, 'Duck Patrol', 'The village on stilts has a very small lifeguard.',
@@ -103,7 +105,7 @@ class Parts {
   }
 }
 
-const coats = {chongqing:red,sf:blue,brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
+const coats = {melbourne:0x087458,sydney:0xffca26,chongqing:red,sf:blue,brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
   canyon:0xd5662a,haven:0x44ce57,cloud:blue,nexus:teal,prism:purple,celje:blue,chermside:red,valley:purple,clock:0xb15a39}
 
 // Pip's two-tone shell, luminous face, hover boots and open palm are shared
@@ -171,6 +173,41 @@ function costume(id,b,l) {
   }
 
   switch (id) {
+    case 'melbourne': {
+      // The conductor carries a flat white with a tiny fern in the foam.
+      const pine=coats[id]
+      b.drum(ink,0,1.27,0,.91,.33)
+      b.drum(pine,0,1.63,0,.93,.47,1.13)
+      b.drum(gold,0,1.43,0,.957,.08)
+      b.badge(ink,0,1.19,.76,1.88,.12,1.09,.05)
+      l.ring(gold,0,1.65,1.055,.17,.046,0)
+      l.star(yellow,0,1.65,1.07,.13)
+      for(const s of sides)l.box(gold,s*.32,1.65,.997,.24,.064,.06)
+      b.ring(shell,-1.68,-.53,1.08,.236,.07,0)
+      b.drum(shell,-1.24,-.5,1.08,.3,.65,.46)
+      b.drum(pine,-1.24,-.52,1.08,.36,.22,.41)
+      l.star(yellow,-1.24,-.51,1.48,.1)
+      b.drum(0x99432a,-1.24,-.181,1.08,.407,.018)
+      for(let i=-1;i<=1;i++)for(const s of sides)
+        b.bulb(shell,-1.24+s*.095,-.163,1.07+i*.129,.114,.017,.059)
+      break
+    }
+    case 'sydney': {
+      // Alternating panels on a patrol cap, a chin strap and a rescue board.
+      scarf(red)
+      b.bulb(red,0,1.13,0,.93,.65,.88)
+      for(const s of sides){
+        b.bulb(yellow,s*.44,1.38,.12,.34,.44,.713,s*-.5)
+        b.line(yellow,[s*.84,1.19,.51],[s*.93,-.21,.72],.066)
+        b.line(yellow,[s*.93,-.21,.72],[0,-.48,.86],.066)
+      }
+      b.bulb(red,0,1.79,0,.135)
+      b.badge(yellow,-1.61,-.45,.96,.94,3.45,.28,.44,.23)
+      for(const y of [-.91,.91])b.badge(red,-1.61-y*.23,-.45+y,1.11,.906,.35,.05,.064,.23)
+      for(const s of sides)b.badge(ink,-1.61+s*.265,-.45+s*.062,1.14,.113,.635,.073,.05,.23)
+      l.star(shell,-1.61,-.45,1.143,.22,6)
+      break
+    }
     case 'chongqing': {
       // A pillowy toque, red neckerchief and a curved pepper held by its stem.
       scarf(red)

@@ -5,7 +5,7 @@ import { backdrop, road, batch, texture, dispose } from './world.mjs';
 import { clamp } from './race.mjs';
 import { resolution } from './power.mjs';
 import { water } from './water.mjs';
-import { cities } from './cities.mjs';
+import { cities, isCity } from './cities.mjs';
 import { clock } from './clock.mjs';
 import { hitchhiker } from './hitchhiker.mjs';
 import { future } from './future.mjs';
@@ -172,7 +172,7 @@ export class Visuals {
   this.crew=new T.Group();scene.add(this.crew);
   this.roadSurface=road(scene,course);
   const context={course:course.base||course,group,camera:this.cam,sky:this.sky.uniforms,random:rand(course.seed)};
-  const build=course.id==='clock'?clock:['brisbane','maribor','tokyo','celje','chermside','valley','chongqing','sf'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
+  const build=course.id==='clock'?clock:isCity(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
   this.scenery=build(context);
   batch(group);scene.add(group);
   this.water=water(scene,group,context.course,this.sky,this.renderer);

@@ -1,6 +1,38 @@
 // Vector Tide • Four-beat scores, in sixteenths. Each voicing starts with
 // the bass note. Melody entries are [onset, note, length] within that bar.
 const scores = {
+  // Double Ding. The tram's two strikes set up the piano's short reply.
+  melbourne: {
+    bpm: 132, swing: .18,
+    chords: [
+      [29,51,55,56,60], [37,53,56,60,63], [32,48,55,58,63], [39,49,55,60,65],
+      [29,51,55,56,60], [37,53,56,60,63], [34,53,56,60,61], [36,52,55,58,61],
+    ],
+    melody: [
+      [[0,72,1],[2,72,1],[5,68,2],[8,70,1],[10,72,3],[14,75,1]],
+      [[1,72,3],[6,68,2],[9,65,4]],
+      [[0,72,1],[2,72,1],[5,68,2],[8,70,1],[10,75,3],[14,79,1]],
+      [[1,77,3],[6,75,2],[9,72,3],[13,70,1],[15,68,1]],
+      [[0,72,1],[2,72,1],[5,68,2],[8,70,1],[10,72,3],[14,75,1]],
+      [[1,77,3],[6,75,2],[9,72,3],[13,68,2]],
+      [[0,70,3],[5,68,1],[7,65,2],[10,68,2],[13,70,2]],
+      [[0,73,3],[5,72,2],[8,67,1],[10,64,3],[14,67,1]],
+    ],
+  },
+  // Out Through the Heads. Long rising phrases over a two-step break.
+  sydney: {
+    bpm: 168, swing: 0,
+    chords: [
+      [31,50,54,57,59], [33,52,54,57,61], [35,50,54,57,62], [30,50,57,62,64],
+      [40,50,54,55,59], [31,50,54,59,62], [38,54,57,62,64], [33,52,57,59,62],
+    ],
+    melody: [
+      [[0,71,5],[6,74,3],[10,81,7]], [[2,78,3],[6,76,7],[14,73,2]],
+      [[0,74,7],[8,71,3],[12,69,5]], [[2,66,5],[8,69,4],[14,71,2]],
+      [[0,71,5],[6,74,3],[10,83,7]], [[2,81,3],[6,78,7],[14,76,2]],
+      [[0,74,7],[8,69,3],[12,76,5]], [[2,74,3],[6,73,5],[12,69,3]],
+    ],
+  },
   // Second Set. A clipped octave bass and brass answer a pinball arpeggio.
   valley: {
     bpm: 150, swing: .016,
@@ -102,6 +134,7 @@ const recordings = {
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
   circuit: 'circuit', valley: 'valley', clock: 'valley',
   chongqing: 'circuit', sf: 'valley', festival: 'prism',
+  melbourne: 'melbourne', sydney: 'sydney',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
@@ -283,7 +316,8 @@ function scorePlayer(ctx, bank, out, id) {
       if (bar === 15 && s >= 8 && (s >= 12 || !(s % 2))) drum('snap', .075 + (s-8)*.031, .83 + (s-8)*.052)
     } else {
       const kick = id === 'forge' ? [0,3,6,10,12].includes(s) :
-        id === 'nexus' ? [0,7,10].includes(s) || (s === 14 && n % 2) : s % 4 === 0
+        id === 'nexus' ? [0,7,10].includes(s) || (s === 14 && n % 2) :
+        id === 'sydney' ? s === 0 || s === 10 || (s === 7 && n % 2) : s % 4 === 0
       if (kick) {
         drum('kick', dark ? .43 : .365, id === 'forge' ? .92 : 1)
         // Briefly clear space in sustained parts for the downbeat.
@@ -297,7 +331,25 @@ function scorePlayer(ctx, bank, out, id) {
       if (fill && s !== 12 && (s % 2 || n === 7)) drum(dark ? 'tom' : 'snap', .17, 1.16 - (s-12)*.12, side)
     }
 
-    if (id === 'valley') {
+    if (id === 'melbourne') {
+      if (!breakbeat && [2,5,7,10,14].includes(s))
+        note('bass', root + (s === 7 ? 12 : 0), s === 2 || s === 10 ? 2 : 1.15, .233)
+      if (s === 0 || s === 6 || s === 11) harmony('tine', s ? 1.35 : 3.2, .089)
+      if (s === 3 || s === 13) drum('hat', .087, 1.34, side)
+      if (n % 4 === 0 && (s === 0 || s === 2)) {
+        drum('iron', .106, 1.33, side)
+        note('glass', 84, 3.5, .071, side)
+      }
+      hook('brass', .158, -.28)
+    } else if (id === 'sydney') {
+      if (!breakbeat) {
+        if (!s) harmony('choir', 14, .07)
+        if (s === 0 || s === 10) note('bass', root, s ? 5.1 : 8.75, .234, 1, -.27)
+        if (s === 7 || s === 13) drum('snap', .065, 1.4, side)
+      }
+      if (!(s % 2)) note('glass', chord[[1,3,4,2,3,1,2,4][s/2]] + 12, 1.4, .073, side)
+      hook('bloom', .156, -.8)
+    } else if (id === 'valley') {
       if (!breakbeat && [0,3,5,6,9,11,14].includes(s))
         note('bass', root + (s === 3 || s === 11 ? 12 : 0), 1.25, .205, 1, -.25)
       if ([2,10,15].includes(s)) harmony('brass', 1.06, .072)

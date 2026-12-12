@@ -68,7 +68,7 @@ function flourish(root){
 
 export function arches(root,race){
  const relay=race.relay;
- const tint={brisbane:'#59fff0',maribor:'#f5a9ff',celje:'#89ddff'}[race.course.id];
+ const tint={brisbane:'#59fff0',maribor:'#f5a9ff',celje:'#89ddff',melbourne:'#ffae78',sydney:'#76fff4'}[race.course.id];
  const first=arch(relay.gates[0],tint);
  const models=relay.gates.map((g,i)=>{
   const mesh=i===0?first:first.clone();

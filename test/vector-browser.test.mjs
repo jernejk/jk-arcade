@@ -305,7 +305,7 @@ test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+en
  await tap('another');await tap('skip');await tap('back');await tap('back');
  await p.reload();await button('start').waitFor();
  await tap('records');
- assert.match(await button('album').textContent(),/1 \/ 18/);
+ assert.match(await button('album').textContent(),/1 \/ 20/);
  assert.deepEqual(errors,[]);
 });
 
@@ -319,7 +319,7 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  const wait=selector=>p.locator(selector).waitFor({state:'visible'});
  await p.goto(base+'#tour-brisbane');
  await tap('destinations');
- assert.equal(await p.locator('[data-action^=destination-]').count(),18);
+ assert.equal(await p.locator('[data-action^=destination-]').count(),20);
  await tap('destination-0');await tap('stops');
  await tap('landmark-0');await tap('depart');
  await wait('#light-next');
@@ -547,7 +547,7 @@ test('Waterways stop links, postcard export, folding and Saver in '+engine,optio
  assert.equal(bytes.subarray(1,4).toString(),'PNG');
  assert.ok(bytes.readUInt32BE(16)>382&&bytes.readUInt32BE(20)>580);
  await tap('back');await tap('destinations');await tap('rivers');
- assert.equal(await p.locator('[data-action^="river-"]').count(),12);
+ assert.equal(await p.locator('[data-action^="river-"]').count(),16);
  await tap('river-5');
  assert.match(await button('stops').textContent(),/Gregorjevo/);
  assert.equal(p.url(),base+'#tour-celje-reverse/gregorjevo');
@@ -733,13 +733,58 @@ test('Music upgrade reuses matching bytes and replaces a corrupt track in '+engi
  assert.equal(requests.filter(f=>f==='music/brisbane.mp3').length,0);
  assert.equal(requests.filter(f=>f==='music/sf.mp3').length,1);
  await p.context().setOffline(true);
- for(const file of ['brisbane','sf']){
+ for(const file of ['brisbane','sf','melbourne','sydney']){
   const bytes=await readFile(new URL('music/'+file+'.mp3',root));
   const sample=await p.evaluate(async file=>{
    const res=await fetch('music/'+file+'.mp3',{headers:{Range:'bytes=256-271'}});
    return [res.status,...new Uint8Array(await res.arrayBuffer())];
   },file);
   assert.deepEqual(sample,[206,...bytes.subarray(256,272)]);
+ }
+});
+
+test('Melbourne and Sydney play through the mixer with or without recordings in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ for(const fallback of [false,true]){
+  const p=await browser.newPage({serviceWorkers:'block'});
+  await p.route(base+'listen.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><button>Play</button>'}));
+  if(fallback)await p.route('**/music/*.mp3',route=>route.abort());
+  await p.goto(base+'listen.html');
+  await p.evaluate(async()=>{
+   const {createAudio}=await import('./audio.mjs');
+   window.score=createAudio();
+   score.volumes(.48,0);
+   // Meter the final output before a silent sink, including the game limiter.
+   const connect=AudioNode.prototype.connect;
+   AudioNode.prototype.connect=function(out,...args){
+    if(out!==this.context.destination)return connect.call(this,out,...args);
+    AudioNode.prototype.connect=connect;
+    const meter=this.context.createAnalyser(),mute=this.context.createGain();
+    mute.gain.value=0;
+    this.connect(meter);meter.connect(mute);mute.connect(out);
+    const data=new Float32Array(meter.fftSize);
+    window.rms=()=>{
+     meter.getFloatTimeDomainData(data);
+     return Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length);
+    };
+    return out;
+   };
+   document.querySelector('button').onclick=()=>score.unlock();
+  });
+  for(const id of ['melbourne','sydney']){
+   await p.evaluate(id=>score.theme(id),id);
+   await p.click('button');
+   await p.waitForFunction(state=>score.station()===state,fallback?'fallback':'live',{timeout:8000});
+   // Exclude the outgoing station's 710 ms crossfade.
+   const start=await p.evaluate(()=>performance.now());
+   await p.waitForFunction(start=>performance.now()-start>800&&rms()>.002,start,{timeout:4000});
+  }
+  await p.evaluate(()=>score.pause(true));
+  await p.waitForFunction(()=>rms()<.0001,null,{timeout:4000});
+  await p.evaluate(()=>score.pause(false));
+  await p.waitForFunction(()=>rms()>.002,null,{timeout:4000});
+  await p.evaluate(()=>score.dispose());
+  await p.close();
  }
 });
 

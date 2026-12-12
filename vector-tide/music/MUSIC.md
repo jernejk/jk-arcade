@@ -4,7 +4,7 @@ Open **City tours → Tide FM** and choose **All routes** to browse the tracks. 
 
 ## Original scores
 
-These seventeen instrumentals were composed and synthesized with OpenAI Codex for Vector Tide. The instruments use oscillators, resonant modes, filters and seeded noise. No outside samples were used in these pieces.
+These nineteen instrumentals were composed and synthesized with OpenAI Codex for Vector Tide. The instruments use oscillators, resonant modes, filters and seeded noise. No outside samples were used in these pieces.
 
 | Circuit | Title | Sound |
 | --- | --- | --- |
@@ -21,19 +21,31 @@ These seventeen instrumentals were composed and synthesized with OpenAI Codex fo
 | Sun Sail | Prism Sail | Rotating arpeggio with a long melody |
 | Vertical Current | Switchback Lanterns | Pipa, guzheng and erhu over a breakbeat |
 | Fogline | Bell on the One | Cable bell, surf guitar and a horn section |
+| Last Tram | Double Ding | Tram bells, swung electric piano and a garage house beat |
+| Harbour Rush | Out Through the Heads | A ferry call and a soaring melody over liquid drum and bass |
 | Light Relay show | Where the Rivers Meet | A brass, accordion and choir suite in three movements |
 | Cinder Run | Iron Pulse | Industrial |
 | New Intelligence | Mind Choir | Machine funk |
 | Infinite Spectrum | Colour Drift | Trance |
 
-The [Tide FM session notes](SECOND-SET.md) and [Alpine and island session notes](ALPINE.md) include the loop points for eight recordings. The [Pacific session notes](PACIFIC.md) add two city recordings and a 72-second festival suite. The two remaining recordings use the same 48 kHz stereo format. End frames are exclusive.
+The [Tide FM session notes](SECOND-SET.md) and [Alpine and island session notes](ALPINE.md) include the loop points for eight recordings. The [Pacific session notes](PACIFIC.md) add two city recordings and a 72-second festival suite. The remaining recordings use the same 48 kHz stereo format. End frames are exclusive.
 
 | File | BPM | Bars | Seconds | End frame | LUFS-I | dBTP |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `tokyo.mp3` | 132 | 40 | 72.727271 | 3,490,909 | −13.0 | −3.0 |
 | `cloud.mp3` | 144 | 48 | 80.000000 | 3,840,000 | −13.0 | −3.4 |
+| `melbourne.mp3` | 132 | 44 | 80.000000 | 3,840,000 | −14.0 | −4.4 |
+| `sydney.mp3` | 168 | 56 | 80.000000 | 3,840,000 | −14.0 | −4.5 |
 
 Last Service, Iron Pulse, Mind Choir and Colour Drift run through the [Web Audio sequencer](../audio.mjs). Live synth arrangements also cover unavailable or interrupted downloads.
+
+### Melbourne and Sydney
+
+**Double Ding** builds the hook around two strikes of a tram bell. The brass picks up that rhythm after four bars. An electric piano answers it in the lanes. The drums drop away at 50.91 seconds, leaving room for the bells before the last chorus.
+
+**Out Through the Heads** opens with a ferry sounding two notes a fifth apart. The breakbeat comes in at 5.71 seconds. A rising lead trades places with quick picked strings, then returns an octave above the horns at 57.14 seconds.
+
+Both tracks loop from frame zero with the echoes and room sound carried across the join. Keep the gapless playback information in each 192 kbps MP3. Both live arrangements keep their own tempo, melody and chords when the recording is unavailable.
 
 ## Guest tracks
 

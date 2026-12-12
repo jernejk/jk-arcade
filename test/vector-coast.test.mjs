@@ -1,0 +1,75 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs'
+import {buildCourse,rand,tracks,reverseCourse} from '../vector-tide/tracks.mjs'
+import {cities} from '../vector-tide/cities.mjs'
+import {Race} from '../vector-tide/race.mjs'
+import {pilots} from '../vector-tide/ships.mjs'
+import {guideRoute} from '../vector-tide/tour-guide.mjs'
+import {sightings} from '../vector-tide/hitchhiker.mjs'
+import {skyLights} from '../vector-tide/festival-coast.mjs'
+import {roadClearance} from './vector-clearance.mjs'
+
+const [melbourne,sydney]=tracks.slice(18,20).map(buildCourse)
+for(const course of [melbourne,sydney]){
+  test(course.name+' · the full banked road, shoulders and chase cameras clear the city',t=>{
+    const group=new Group(),camera=new PerspectiveCamera(),lights=new Group()
+    const update=cities({course,group,camera,random:rand(course.seed)})
+    const night=skyLights(lights,course)
+    const check=roadClearance(course)
+    for(const time of [0,1.3,3.4,6,9.3,11,15,18,23,30,41,48]){
+      camera.position.copy(course.at(time*80).p)
+      update(time,1/60,camera)
+      group.updateMatrixWorld(true)
+      const faces=check(group,time!==0)
+      if(!time){
+        t.diagnostic(faces+' city triangles')
+        assert.ok(faces>0&&faces<150000)
+      }
+      night(time,{motion:true,charge:time/48,saver:false})
+      lights.updateMatrixWorld(true)
+      check(lights)
+    }
+    // Pip must also be visible from every part of the lookout move.
+    const pip=sightings[course.id],target=new Vector3(...pip.look),ray=new Raycaster()
+    const start=new Vector3(...pip.eye),end=new Vector3(...pip.end)
+    assert.ok(course.point(pip.at).p.distanceTo(target)<50)
+    for(let i=0;i<=12;i++){
+      const eye=camera.position.lerpVectors(start,end,i/12)
+      update(i*.57,1/60)
+      group.updateMatrixWorld(true)
+      ray.set(eye,target.clone().sub(eye).normalize())
+      ray.far=eye.distanceTo(target)-3.22
+      group.traverseVisible(node=>{
+        if(node.isMesh&&!node.material.transparent)
+          assert.equal(ray.intersectObject(node,false).length,0,'Pip obscured by '+node.parent.name)
+      })
+    }
+  })
+  test(course.name+' · both grids can finish at every difficulty and tours follow the same ten stops',()=>{
+    const forward=guideRoute(course)
+    assert.equal(forward.length,10)
+    for(const c of [course,reverseCourse(course)]){
+      for(const stop of guideRoute(c)){
+        const other=forward.find(p=>p.title===stop.title)
+        assert.ok(c.at(stop.s).p.distanceTo(course.at(other.s).p)<.001)
+      }
+      for(const level of [0,1,2]){
+        const race=new Race(c,pilots,{level,laps:1,assist:false,seed:47+level})
+        while(!race.done&&race.time<75)race.tick()
+        assert.ok(race.done)
+        assert.ok(race.racers.every(a=>a.s>c.length*.85&&a.crashes<3))
+        assert.ok(race.me.finish>30)
+      }
+    }
+  })
+}
+
+test('Coast Cup · the river dip and the two decks of the figure eight remain distinct',()=>{
+  assert.ok(melbourne.length+500<sydney.length)
+  assert.ok(melbourne.point(.43).p.y-melbourne.point(.56).p.y>50)
+  const crossing=sydney.positions.find(p=>p.y<13&&Math.abs(p.x)<1.1&&Math.abs(p.z+243)<2)
+  assert.ok(crossing)
+  assert.ok(sydney.at(243).p.y-crossing.y>35)
+  assert.ok(Math.abs(sydney.at(243).forward.dot(sydney.point(.325).forward))<.35)
+})
