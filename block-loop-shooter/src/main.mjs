@@ -40,7 +40,7 @@ function instructions() {
   if (!moves(state).length) return 'No matching shot left. Undo a shot to try a new chain.';
   if (state.ordered) {
     if (id===30 && !history.length) return 'Use the glowing charge first. Find the right coral group.';
-    if (id===31 && !reverse) return 'Tap Flip to bring blue to the front. You can reverse once.';
+    if (id===31 && state.reverses && !reverse) return 'Tap Flip to bring blue to the front. You can reverse once.';
     return (armed?'Split · ':'') + (reverse?'Flipped · ':'') + lead() + ' first' +
       (state.reverses && !reverse && state.ammo.length>1 ? ' · Flip once to reverse the queue.' : ' · Use the charges in order.');
   }
