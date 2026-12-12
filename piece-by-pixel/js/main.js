@@ -5,6 +5,8 @@ import { audio } from './audio.js';
 import { createPlay } from './play.js';
 import { TIERS, TIER_ORDER, progressKey } from './tiers.js';
 
+import { createMail } from './mail.js';
+
 const $ = (id) => document.getElementById(id);
 const loaded = new Map();
 let scenes = [];
@@ -88,7 +90,9 @@ function renderAlbum() {
     card.append(photo, caption, bar);
     card.addEventListener('click', () => {
       if (lock) {
-        card.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '0' }], { duration: 260 });
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          card.animate([{ translate: '0' }, { translate: '-6px' }, { translate: '6px' }, { translate: '0' }], { duration: 260 });
+        }
         return;
       }
       audio.tap();
@@ -263,11 +267,15 @@ async function boot() {
   scenes = await loadIndex();
   const built = await Promise.all(scenes.map((s) => loadScene(s.id)));
   built.forEach((sc) => loaded.set(sc.id, sc));
-  const [wantedId, wantedTier = 'normal'] = decodeURIComponent(location.hash.slice(1)).split('@');
+  const mail = createMail(scenes, loaded, showAlbum);
+  let link = '';
+  try { link = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed link opens the album */ }
+  const [wantedId, wantedTier = 'normal'] = link.split('@');
   const index = scenes.findIndex((s) => s.id === wantedId);
-  if (index >= 0 && TIERS[wantedTier] && !unlockNeed(index)) openScene(wantedId, wantedTier);
+  if (wantedId === 'mail' && mail.valid(wantedTier)) mail.open(wantedTier);
+  else if (index >= 0 && TIERS[wantedTier] && !unlockNeed(index)) openScene(wantedId, wantedTier);
   else showAlbum();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if ('serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   window.__pbp = { play, store, scenes, loaded, openScene, showAlbum };

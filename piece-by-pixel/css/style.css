@@ -482,5 +482,6 @@ canvas { image-rendering: pixelated; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-delay: 0s !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.slot.chosen { background: #ffe799; border-color: #c95a32; box-shadow: inset 0 0 0 3px white, 0 3px var(--ink); }

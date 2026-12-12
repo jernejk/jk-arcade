@@ -1,5 +1,5 @@
 /** Offline cache for a visited Clinkwell cabinet. */
-const CACHE = 'clinkwell-static-v3';
+const CACHE = 'clinkwell-static-v5';
 const ROOT = new URL('./', self.location.href);
 const FILES = [
   './',
@@ -8,7 +8,7 @@ const FILES = [
   'favicon.svg',
   'sw.js',
   '../fonts/Bungee-Regular.ttf',
-  ...['economy', 'classic', 'classic-session', 'levels', 'physics', 'save', 'session', 'sprites', 'render', 'audio', 'main'].map(
+  ...['economy', 'classic', 'classic-session', 'levels', 'physics', 'save', 'session', 'sprites', 'render', 'audio', 'main', 'trials', 'mint-art', 'mint'].map(
     (name) => 'src/' + name + '.js',
   ),
 ];
@@ -17,7 +17,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(FILES.map((file) => new URL(file, ROOT).href)))
+      // Revalidate even fresh HTTP cache entries from the previous release.
+      .then((cache) => cache.addAll(FILES.map((file) => new Request(new URL(file, ROOT), { cache: 'no-cache' }))))
       .then(() => self.skipWaiting()),
   );
 });

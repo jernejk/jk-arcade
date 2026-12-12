@@ -1,3 +1,4 @@
+import './mint.js';
 import { Sfx } from './audio.js';
 import {
   CLASSIC_CAP,
@@ -141,7 +142,7 @@ function boot(mode) {
   rolled = state.money;
   rolls.clear();
   wasAffordable.clear();
-  gate.hidden = true;
+  showGate(false);
   try {
     localStorage.setItem(MODE_KEY, picked);
   } catch {
@@ -335,7 +336,7 @@ function syncHud(force) {
   rosterEl.hidden = !classic;
   if (classic) paintRoster();
   if (!full) {
-    hint.textContent = classic ? 'REACH THE GOAL!' : 'Wallet carries over. This bar is only this well.';
+    hint.textContent = classic ? 'Tap to nudge · Buy coins to grow' : 'Buy pads · Merge pairs · Wallet carries over';
   }
   hint.hidden = full || state.levelEarned > goal * 0.22;
   cleared.hidden = !full;
@@ -541,7 +542,7 @@ function frame(now) {
       if (cardTimer <= 0) tierCard.hidden = true;
     }
   }
-  view.draw(dt);
+  if (session) view.draw(dt);
   requestAnimationFrame(frame);
 }
 
@@ -575,6 +576,11 @@ function progressLine(mode) {
 }
 
 /** Fills in each card's progress line and makes the last mode played the solid button. */
+function showGate(visible) {
+  gate.hidden = !visible;
+  for (const item of document.querySelectorAll('header, .subhead, #stage, footer')) item.inert = visible;
+}
+
 function paintGate() {
   progressClassic.textContent = progressLine('classic');
   progressContinuous.textContent = progressLine('continuous');
@@ -624,7 +630,7 @@ document.querySelector('#switch-mode').addEventListener('click', () => {
   dialog.close();
   session = null;
   paintGate();
-  gate.hidden = false;
+  showGate(true);
 });
 pickClassic.addEventListener('click', () => boot('classic'));
 pickContinuous.addEventListener('click', () => boot('continuous'));
@@ -641,6 +647,7 @@ resetBtn.addEventListener('click', () => {
   } catch {
     /* ignore */
   }
+  session = null;
   location.reload();
 });
 window.addEventListener('keydown', (event) => {
@@ -671,6 +678,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 
 new ResizeObserver(() => view.resize()).observe(document.querySelector('#stage'));
 view.resize();
+showGate(true);
 paintGate();
 
 window.__clinkwell = {

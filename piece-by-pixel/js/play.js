@@ -12,6 +12,7 @@ const SPARKS = ['#fff6c2', '#ffd65c', '#ffffff', '#ffb35c', '#9ff0ff'];
 const CONFETTI = ['#ff6b4a', '#ffc94a', '#3dbb7d', '#4aa8ff', '#c77dff', '#fff6e6'];
 const MANY = 12;
 const sideQuery = matchMedia('(min-aspect-ratio: 1/1) and (min-width: 640px)');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 function shuffle(list) {
   for (let i = list.length - 1; i > 0; i--) {
@@ -57,6 +58,7 @@ export function createPlay({ onExit, onComplete }) {
   let hint = null;
   let pending = null;
   let drag = null;
+  let selected = null;
   let gesture = null;
   let multiTouch = false;
   let lastTap = { t: 0, x: 0, y: 0 };
@@ -111,6 +113,10 @@ export function createPlay({ onExit, onComplete }) {
   }
 
   function flyTo(target, ms = 700) {
+    if (reduced.matches) {
+      camAnim = null;
+      return setCam(target);
+    }
     camAnim = { from: { ...cam }, to: target, t0: performance.now(), ms };
   }
 
@@ -201,7 +207,8 @@ export function createPlay({ onExit, onComplete }) {
     if (store.settings[seenKey]) return;
     store.settings[seenKey] = true;
     store.save();
-    const [title, sub] = rules.intro ?? ['Drag a piece onto the glowing outline', 'Pinch to zoom · tap any outline to switch'];
+    const [title, sub] = rules.intro ?? (twistOn() ? ['Tap to rotate, drag to place', 'Pinch to zoom · tap an outline to switch']
+      : ['Tap a piece, then tap where it fits', 'Or drag it onto the glowing outline']);
     toast(title, sub, true, 4800, true);
   }
 
@@ -390,8 +397,14 @@ export function createPlay({ onExit, onComplete }) {
       pending = null;
       if (twistOn()) rotatePiece(p, el);
       else {
-        el.firstChild.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-8px)' }, { transform: 'translateY(0)' }], { duration: 260 });
-        toast(sideQuery.matches ? 'Drag it across into the picture' : 'Drag it up into the picture', '', true, 1400, true);
+        const pick = selected !== el;
+        deselect();
+        if (pick) {
+          selected = el;
+          el.classList.add('chosen');
+          audio.pick();
+          toast('Tap where this piece fits', 'Tap the piece again to cancel', true, 1600, true);
+        }
       }
       return;
     }
@@ -414,11 +427,18 @@ export function createPlay({ onExit, onComplete }) {
     }
   }
 
+  function deselect() {
+    if (selected) toastEl.hidden = true;
+    selected?.classList.remove('chosen');
+    selected = null;
+  }
+
   function startDrag(e) {
+    deselect();
     const { el, p, type } = pending;
     pending = null;
     try {
-      el.setPointerCapture(e.pointerId);
+      if (e.pointerId >= 0) el.setPointerCapture(e.pointerId);
     } catch {
       /* already captured */
     }
@@ -462,7 +482,7 @@ export function createPlay({ onExit, onComplete }) {
   function placeDrag() {
     const d = drag;
     if (!d) return;
-    const t = easeOut(clamp((performance.now() - d.t0) / 150, 0, 1));
+    const t = reduced.matches ? 1 : easeOut(clamp((performance.now() - d.t0) / 150, 0, 1));
     const lift = d.type === 'mouse' ? 0 : Math.min(d.H / 2, 110) + 30;
     const cx = lerp(d.from.x, d.fx, t);
     const cy = lerp(d.from.y, d.fy - lift, t);
@@ -495,7 +515,7 @@ export function createPlay({ onExit, onComplete }) {
     const o = p.obj;
     const [tx, ty] = toScreen(p.x + p.w / 2, p.y + p.h / 2);
     const anim = d.c.animate([{ transform: d.c.style.transform }, { transform: dragTransform(d, tx, ty, 1) }], {
-      duration: 110,
+      duration: reduced.matches ? 0 : 110,
       easing: 'cubic-bezier(.2,.8,.3,1)',
       fill: 'forwards',
     });
@@ -527,7 +547,7 @@ export function createPlay({ onExit, onComplete }) {
       ? dragTransform(d, r.left + r.width / 2, r.top + r.height / 2, slotScale(el, d.p) / cam.z)
       : `${d.c.style.transform} scale(.2)`;
     const anim = d.c.animate([{ transform: d.c.style.transform }, { transform: to, opacity: r ? 1 : 0 }], {
-      duration: 240,
+      duration: reduced.matches ? 0 : 240,
       easing: 'cubic-bezier(.3,.7,.3,1)',
       fill: 'forwards',
     });
@@ -547,7 +567,7 @@ export function createPlay({ onExit, onComplete }) {
     const base = d.c.style.transform;
     const shake = d.c.animate(
       [0, -7, 7, -5, 5, 0].map((x) => ({ transform: `translateX(${x}px) ${base}` })),
-      { duration: 200, easing: 'ease-out' },
+      { duration: reduced.matches ? 0 : 200, easing: 'ease-out' },
     );
     const mine = epoch;
     shake.onfinish = () => {
@@ -557,6 +577,7 @@ export function createPlay({ onExit, onComplete }) {
   }
 
   function cancelDrag() {
+    deselect();
     if (pending) unbind(pending.el);
     pending = null;
     if (drag) {
@@ -570,7 +591,7 @@ export function createPlay({ onExit, onComplete }) {
   function rotatePiece(p, el) {
     turns.set(p, (turnOf(p) + 1) % 4);
     drawSlot(el);
-    el.firstChild.animate([{ transform: 'rotate(-90deg)' }, { transform: 'rotate(0deg)' }], { duration: 180, easing: 'ease-out' });
+    if (!reduced.matches) el.firstChild.animate([{ transform: 'rotate(-90deg)' }, { transform: 'rotate(0deg)' }], { duration: 180, easing: 'ease-out' });
     audio.rotate();
   }
 
@@ -651,7 +672,7 @@ export function createPlay({ onExit, onComplete }) {
       drawSlot(el);
     }
     hint = { p, t0: performance.now(), ms: 2400 };
-    el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    el.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', inline: 'center', block: 'nearest' });
     el.classList.remove('wiggle');
     void el.offsetWidth;
     el.classList.add('wiggle');
@@ -678,7 +699,7 @@ export function createPlay({ onExit, onComplete }) {
       const r = el.getBoundingClientRect();
       return r.left >= box.left - 2 && r.right <= box.right + 2 && r.top >= box.top - 2 && r.bottom <= box.bottom + 2;
     });
-    if (!showHint((visible || slots[0]).piece)) return;
+    if (!showHint((selected || visible || slots[0]).piece)) return;
     if (Number.isFinite(rules.hints)) {
       save.hintsUsed = (save.hintsUsed || 0) + 1;
       store.save();
@@ -756,6 +777,11 @@ export function createPlay({ onExit, onComplete }) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    if (reduced.matches) {
+      if (camAnim) setCam(camAnim.to);
+      camAnim = null;
+      particles.length = effects.length = 0;
+    }
     if (camAnim) {
       const t = clamp((now - camAnim.t0) / camAnim.ms, 0, 1);
       const e = easeInOut(t);
@@ -795,7 +821,7 @@ export function createPlay({ onExit, onComplete }) {
     ctx.fillRect(-2 / cam.z, 3 / cam.z, scene.width + 4 / cam.z, scene.height + 2 / cam.z);
     ctx.drawImage(scene.image, 0, 0);
 
-    const pulse = 0.5 + 0.5 * Math.sin(now / 240);
+    const pulse = reduced.matches ? 1 : 0.5 + 0.5 * Math.sin(now / 240);
     for (const o of scene.objects) {
       const pop = effects.find((e) => e.kind === 'pop' && e.obj === o);
       if (isDone(o) && !pop) continue;
@@ -823,7 +849,7 @@ export function createPlay({ onExit, onComplete }) {
       const t = (now - hint.t0) / hint.ms;
       if (t >= 1 || isPlaced(hint.p.obj, hint.p)) hint = null;
       else {
-        ctx.globalAlpha = (0.5 + 0.5 * Math.sin(t * Math.PI * 6 - Math.PI / 2)) * 0.85;
+        ctx.globalAlpha = reduced.matches ? 0.85 : (0.5 + 0.5 * Math.sin(t * Math.PI * 6 - Math.PI / 2)) * 0.85;
         ctx.drawImage(tinted(hint.p, '#ffe27a'), hint.p.x, hint.p.y);
         ctx.globalAlpha = 1;
       }
@@ -912,6 +938,22 @@ export function createPlay({ onExit, onComplete }) {
   }
 
   function tap(x, y) {
+    if (selected && !busy && !pending && !drag) {
+      // Use the same snap, scoring and animation as a drag.
+      pending = { el: selected, p: selected.piece, type: 'mouse' };
+      startDrag({ clientX: x, clientY: y, pointerId: -1 });
+      const [px, py] = toScene(x, y);
+      const { p } = drag;
+      const label = scene.labels[Math.floor(py) * scene.width + Math.floor(px)];
+      if (px >= 0 && px < scene.width && label === (p.obj.index << 5) + p.index + 1) {
+        [drag.cx, drag.cy] = toScreen(p.x + p.w / 2, p.y + p.h / 2);
+      } else {
+        drag.cx = x;
+        drag.cy = y;
+      }
+      drop();
+      return;
+    }
     const now = performance.now();
     if (now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 36) {
       lastTap.t = 0;

@@ -15,8 +15,10 @@
   <body>
     <main id="cabinet" aria-label="Clinkwell">
       <div id="mode-gate" class="gate">
-        <p class="kicker">Clinkwell</p>
-        <h1>How should the coins live?</h1>
+        <p class="kicker">JK’s Arcade &nbsp; / &nbsp; Coin works</p>
+        <h1>Clinkwell</h1>
+        <button id="pick-mint" type="button"><span>✦ &nbsp; Mint Trials</span><small id="stamp-count"></small></button>
+        <p>Aim six coins. Light the seals, catch rebounds and collect stars on six tables or today’s challenge.</p>
         <button id="pick-classic" class="solid" type="button">Classic</button>
         <p class="progress" id="progress-classic">New</p>
         <p>Coins stay in the pit for good and slowly merge. Up to 50 at once. Upgrades come often.</p>
@@ -24,6 +26,25 @@
         <p class="progress" id="progress-continuous">New</p>
         <p>The hopper keeps firing. Your wallet carries into every well.</p>
       </div>
+      <dialog id="mint" aria-label="Mint Trials">
+        <section id="album"></section>
+        <section id="trial" hidden>
+          <div class="trial-top">
+            <button id="leave" aria-label="Pause trial">Ⅱ</button>
+            <div><small id="serial"></small><h2 id="table-name"></h2></div>
+            <button id="mint-sound" aria-label="Mute sound">♪</button>
+            <button id="rules" aria-label="How to play">?</button>
+          </div>
+          <div id="targets"></div>
+          <div id="tray"><div id="reserve" aria-hidden="true"></div><small id="summary"></small></div>
+          <div id="glass"><canvas width="1080" height="1500" id="table" aria-label="Drag horizontally to aim. Use the drop button to play."></canvas></div>
+          <div id="prompt" aria-live="polite"></div>
+          <div class="levers">
+            <button id="left">◀</button><button id="drop">Drop</button><button id="right">▶</button>
+          </div>
+          <div id="sheet" hidden><div id="panel"></div></div>
+        </section>
+      </dialog>
       <header>
         <a class="back" href="../" aria-label="Back to JK's Arcade">‹</a>
         <div class="goal">
