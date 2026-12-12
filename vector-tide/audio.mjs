@@ -1,6 +1,80 @@
 // Vector Tide • Four-beat scores, in sixteenths. Each voicing starts with
 // the bass note. Melody entries are [onset, note, length] within that bar.
 const scores = {
+  // Sky Loom. Three thumb-piano strokes in the space of two kick drums.
+  wakanda: {
+    bpm: 144, swing: .08,
+    chords: [
+      [39,51,55,58,60], [38,50,53,58,60], [36,51,55,58,62], [32,51,55,58,60],
+      [31,51,55,58,63], [29,51,55,56,60], [34,50,53,56,60], [39,51,55,58,60],
+    ],
+    melody: [
+      [[0,67,1],[2,70,1],[4,72,4],[9,70,1],[11,67,3]], [[0,65,3],[4,62,2],[7,65,2],[10,70,4],[15,72,1]],
+      [[0,75,3],[4,72,2],[6,70,2],[9,67,1],[11,63,3]], [[0,60,4],[5,63,1],[7,65,2],[10,67,4]],
+      [[0,67,1],[2,70,1],[4,72,4],[9,75,1],[11,79,3]], [[0,77,3],[4,75,2],[7,72,2],[10,68,4],[15,70,1]],
+      [[0,74,3],[4,70,2],[6,68,2],[9,65,1],[11,62,3]], [[0,63,6],[7,67,1],[9,70,2],[12,63,3]],
+    ],
+  },
+  // Raven Flight. A horn call leaps up a fifth over galloping low strings.
+  asgard: {
+    bpm: 156, swing: 0,
+    chords: [
+      [31,50,55,58,62], [39,51,55,58,65], [34,50,53,58,62], [29,48,53,57,60],
+      [31,50,55,58,62], [36,48,55,60,64], [39,51,55,58,62], [38,50,54,57,62],
+    ],
+    melody: [
+      [[0,67,3],[3,74,3],[6,70,2],[8,67,7]], [[0,70,3],[3,75,3],[6,74,2],[8,70,4],[12,67,3]],
+      [[0,65,3],[3,70,3],[6,74,2],[8,77,7]], [[0,72,6],[6,69,2],[8,65,4],[12,60,3]],
+      [[0,67,3],[3,74,3],[6,70,2],[8,79,7]], [[0,76,5],[6,74,2],[8,72,4],[12,67,3]],
+      [[0,70,5],[6,67,2],[8,63,4],[12,62,3]], [[0,66,3],[3,69,3],[6,74,5],[12,72,2],[14,69,2]],
+    ],
+  },
+  // Pearl Diver. Bent glass notes and short chords in the gaps between kicks.
+  atlantis: {
+    bpm: 144, swing: .07,
+    chords: [
+      [37,52,56,59,63], [33,52,56,59,61], [40,51,56,59,66], [35,51,54,59,64],
+      [37,52,56,59,63], [30,52,58,61,68], [33,52,56,59,61], [32,51,54,60,63],
+    ],
+    melody: [
+      [[1,68,1],[3,73,2],[6,75,1],[7,76,3],[12,73,2]], [[0,71,2],[3,68,3],[9,64,2],[11,68,3]],
+      [[1,68,1],[3,71,2],[6,75,1],[7,78,3],[12,76,2]], [[0,75,2],[3,71,3],[9,66,2],[11,63,3]],
+      [[1,68,1],[3,73,2],[6,75,1],[7,76,3],[12,80,2]], [[0,78,2],[3,76,3],[9,73,2],[11,70,3]],
+      [[1,71,2],[4,68,1],[6,64,3],[11,73,3]], [[0,72,2],[3,68,3],[8,63,2],[12,66,1],[14,68,1]],
+    ],
+  },
+  // Double Ding. The tram's two strikes set up the piano's short reply.
+  melbourne: {
+    bpm: 132, swing: .18,
+    chords: [
+      [29,51,55,56,60], [37,53,56,60,63], [32,48,55,58,63], [39,49,55,60,65],
+      [29,51,55,56,60], [37,53,56,60,63], [34,53,56,60,61], [36,52,55,58,61],
+    ],
+    melody: [
+      [[0,72,1],[2,72,1],[5,68,2],[8,70,1],[10,72,3],[14,75,1]],
+      [[1,72,3],[6,68,2],[9,65,4]],
+      [[0,72,1],[2,72,1],[5,68,2],[8,70,1],[10,75,3],[14,79,1]],
+      [[1,77,3],[6,75,2],[9,72,3],[13,70,1],[15,68,1]],
+      [[0,72,1],[2,72,1],[5,68,2],[8,70,1],[10,72,3],[14,75,1]],
+      [[1,77,3],[6,75,2],[9,72,3],[13,68,2]],
+      [[0,70,3],[5,68,1],[7,65,2],[10,68,2],[13,70,2]],
+      [[0,73,3],[5,72,2],[8,67,1],[10,64,3],[14,67,1]],
+    ],
+  },
+  // Out Through the Heads. Long rising phrases over a two-step break.
+  sydney: {
+    bpm: 168, swing: 0,
+    chords: [
+      [31,50,54,57,59], [33,52,54,57,61], [35,50,54,57,62], [30,50,57,62,64],
+      [40,50,54,55,59], [31,50,54,59,62], [38,54,57,62,64], [33,52,57,59,62],
+    ],
+    melody: [
+      [[0,71,5],[6,74,3],[10,81,7]], [[2,78,3],[6,76,7],[14,73,2]],
+      [[0,74,7],[8,71,3],[12,69,5]], [[2,66,5],[8,69,4],[14,71,2]],
+      [[0,71,5],[6,74,3],[10,83,7]], [[2,81,3],[6,78,7],[14,76,2]],
+      [[0,74,7],[8,69,3],[12,76,5]], [[2,74,3],[6,73,5],[12,69,3]],
+    ],
+  },
   // Second Set. A clipped octave bass and brass answer a pinball arpeggio.
   valley: {
     bpm: 150, swing: .016,
@@ -102,6 +176,9 @@ const recordings = {
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
   circuit: 'circuit', valley: 'valley', clock: 'valley',
   chongqing: 'circuit', sf: 'valley', festival: 'prism',
+  melbourne: 'melbourne', sydney: 'sydney',
+  asgard: 'asgard', atlantis: 'atlantis',
+  wakanda: 'wakanda',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
@@ -283,7 +360,9 @@ function scorePlayer(ctx, bank, out, id) {
       if (bar === 15 && s >= 8 && (s >= 12 || !(s % 2))) drum('snap', .075 + (s-8)*.031, .83 + (s-8)*.052)
     } else {
       const kick = id === 'forge' ? [0,3,6,10,12].includes(s) :
-        id === 'nexus' ? [0,7,10].includes(s) || (s === 14 && n % 2) : s % 4 === 0
+        id === 'nexus' ? [0,7,10].includes(s) || (s === 14 && n % 2) :
+        id === 'atlantis' ? s === 0 || s === 6 || s === 10 || (s === 13 && n % 2) :
+        id === 'sydney' ? s === 0 || s === 10 || (s === 7 && n % 2) : s % 4 === 0
       if (kick) {
         drum('kick', dark ? .43 : .365, id === 'forge' ? .92 : 1)
         // Briefly clear space in sustained parts for the downbeat.
@@ -297,7 +376,52 @@ function scorePlayer(ctx, bank, out, id) {
       if (fill && s !== 12 && (s % 2 || n === 7)) drum(dark ? 'tom' : 'snap', .17, 1.16 - (s-12)*.12, side)
     }
 
-    if (id === 'valley') {
+    if (id === 'wakanda') {
+      if (!breakbeat) {
+        if ([0,3,6,10,14].includes(s)) note('bass', root + (s === 3 ? 12 : 0), s === 3 ? 1 : 1.92, .206)
+        if (s % 4 === 3) drum('tom', s === 7 ? .164 : .107, s === 7 ? 1.35 : .92, side)
+        if (s === 2 || s === 9) harmony('tine', 1.47, .062)
+      }
+      if (s % 8 === 0) note('tine', chord[1] + 12, 1.3, .097, side)
+      if (s % 8 === 2) note('tine', chord[4] + 12, 1.3, .082, side, 0, beat * 2 / 3)
+      if (s % 8 === 5) note('tine', chord[2] + 12, 1.3, .091, side, 0, beat * (1 / 3 - swing))
+      hook('bloom', .137, -.89)
+    } else if (id === 'asgard') {
+      if (!breakbeat) {
+        if (!s) harmony('choir', 15, .052)
+        if (s % 4 === 2) note('bass', root, 1.6, .213)
+        if (s % 4 === 0 || s % 4 === 3)
+          note('blade', root + (s % 4 ? 19 : 12), s % 4 ? .65 : 1.5, .096, side)
+        if (s === 0 || s === 3 || s === 6) drum('tom', .132, s ? 1.24 : .86, side)
+      }
+      if (bar >= 8 && bar < 12 && !(s % 2)) note('beam', chord[1 + (s / 2) % 4] + 12, 1.6, .086, side)
+      hook('brass', .164, -.68)
+    } else if (id === 'atlantis') {
+      if (!breakbeat && [0,3,6,10,13,15].includes(s))
+        note('bass', root + (s === 3 || s === 15 ? 12 : 0), s % 2 ? .83 : 2.3, .204, 1, .8)
+      if (s === 2 || s === 8 || s === 14) harmony('tine', 1.25, .065)
+      if (s === 5 || s === 11 || (high && s === 15))
+        note('glass', chord[s === 5 ? 2 : 4] + 12, 1.3, .073, side, -5)
+      hook('glass', .155, -1.7)
+    } else if (id === 'melbourne') {
+      if (!breakbeat && [2,5,7,10,14].includes(s))
+        note('bass', root + (s === 7 ? 12 : 0), s === 2 || s === 10 ? 2 : 1.15, .233)
+      if (s === 0 || s === 6 || s === 11) harmony('tine', s ? 1.35 : 3.2, .089)
+      if (s === 3 || s === 13) drum('hat', .087, 1.34, side)
+      if (n % 4 === 0 && (s === 0 || s === 2)) {
+        drum('iron', .106, 1.33, side)
+        note('glass', 84, 3.5, .071, side)
+      }
+      hook('brass', .158, -.28)
+    } else if (id === 'sydney') {
+      if (!breakbeat) {
+        if (!s) harmony('choir', 14, .055)
+        if (s === 0 || s === 10) note('bass', root, s ? 5.1 : 8.75, .184, 1, -.27)
+        if (s === 7 || s === 13) drum('snap', .065, 1.4, side)
+      }
+      if (!(s % 2)) note('glass', chord[[1,3,4,2,3,1,2,4][s/2]] + 12, 1.4, .057, side)
+      hook('bloom', .122, -.8)
+    } else if (id === 'valley') {
       if (!breakbeat && [0,3,5,6,9,11,14].includes(s))
         note('bass', root + (s === 3 || s === 11 ? 12 : 0), 1.25, .205, 1, -.25)
       if ([2,10,15].includes(s)) harmony('brass', 1.06, .072)
@@ -579,7 +703,8 @@ export function createAudio() {
     }
     if (song.audio) {
       const el = song.audio
-      el.onplaying = el.onwaiting = el.onerror = null
+      el.onplaying = el.onwaiting = el.onerror = el.ontimeupdate = null
+      stopEcho(song)
       el.pause?.()
       el.removeAttribute?.('src')
       el.load?.()
@@ -655,6 +780,40 @@ export function createAudio() {
     }
   }
 
+  // Some media elements deliver a short run of zeroes as an MP3 loops.
+  // Carry a quiet echo of the preceding beat across the join. Only patch
+  // in the delay for the last two seconds, using the media clock so a
+  // streamed track needs neither a polling timer nor a full decoded copy.
+  function stopEcho(song) {
+    if (!song.echo) return
+    const { delay, send } = song.echo
+    song.source.disconnect(delay)
+    delay.disconnect()
+    send.disconnect()
+    song.echo = null
+  }
+
+  function loopEcho(song) {
+    const el = song.audio
+    if (song.dead || paused || !music || el.paused || !Number.isFinite(el.duration)) return
+    const left = el.duration - el.currentTime
+    if (left > 2) {
+      if (el.currentTime > .42) stopEcho(song)
+      return
+    }
+    if (song.echo || left < .55) return
+    const delay = ctx.createDelay(.5), send = gain(ctx, song.bus, 0)
+    delay.delayTime.value = 60 / scores[song.id].bpm
+    song.source.connect(delay)
+    delay.connect(send)
+    song.echo = { delay, send }
+    const join = ctx.currentTime + left
+    send.gain.setValueAtTime(0, join - .18)
+    send.gain.linearRampToValueAtTime(.4, join - .025)
+    send.gain.setValueAtTime(.4, join + .16)
+    send.gain.linearRampToValueAtTime(0, join + .34)
+  }
+
   function stream(id) {
     // Streaming keeps the decoded PCM for several minutes of stereo music
     // out of the JS heap. Keep the old score playing until 'playing' arrives.
@@ -670,6 +829,9 @@ export function createAudio() {
       song.source = ctx.createMediaElementSource(el)
       song.source.connect(song.bus)
       el.loop = true
+      if (ctx.createDelay && ['melbourne','sydney','asgard','atlantis','wakanda'].includes(id)) {
+        el.ontimeupdate = () => loopEcho(song)
+      }
       el.onplaying = () => {
         song.starting = false
         song.deadline = 0
@@ -685,6 +847,7 @@ export function createAudio() {
   }
 
   function hold(song) {
+    if (song) stopEcho(song)
     if (song?.schedule) song.held = true
     if (song?.voice) stopFestival(song)
     if (!song?.audio || song.audio.paused) return

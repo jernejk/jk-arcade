@@ -17,7 +17,10 @@ const cruise = {steer:0,gas:1,brake:0,drift:false};
 
 test('every direction follows a continuous right-handed 3D frame and the same road',()=>{
   assert.equal(new Set(pilots.map(p=>p.id)).size,8);
-  assert.equal(new Set(tracks.map(t=>t.id)).size,18);
+  assert.deepEqual(tracks.map(t=>t.id),[
+    'brisbane','lagoon','maribor','frost','tokyo','forge','circuit','canyon','haven','cloud',
+    'nexus','prism','celje','chermside','valley','clock','chongqing','sf','melbourne','sydney','asgard','atlantis','wakanda'
+  ],'stored circuit numbers must never change');
   for(const c of courses){
     const reverse=reverseCourse(c);
     assert.ok(c.length>2100);
@@ -50,7 +53,7 @@ test('the planner, boost gates and rolling power-ups stay in play in both direct
   }
 });
 
-test('all 36 racing routes finish with real steering, gains and rank ordering',()=>{
+test('all 44 racing routes finish with real steering, gains and rank ordering',()=>{
   for(const c of routes){
     const race=new Race(c,pilots,{level:1,laps:1,seed:728,assist:false});
     while(!race.done&&race.time<70)race.tick();
@@ -172,8 +175,8 @@ test('a hidden traveller cannot be stamped by tapping the building in front',()=
  vis.pip.center.x=0;
  assert.equal(album.stamp(vis,{clientX:10,clientY:10}),false);
  assert.equal(writes,0);
- assert.equal(album.tally(),'0 / 18');
- assert.match(album.onTour(vis,tap),/1 \/ 18/);
+ assert.equal(album.tally(),'0 / 23');
+ assert.match(album.onTour(vis,tap),/1 \/ 23/);
  assert.equal(album.stamp(vis),false);
  assert.equal(writes,1);
  assert.equal(album.onTour(vis,tap),undefined);
@@ -374,5 +377,5 @@ test('install identity and versioned offline inventory match this folder',()=>{
   assert.equal(m.id,'./');
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
-  assert.equal(state.changed,false);assert.equal(state.music,15);
+  assert.equal(state.changed,false);assert.equal(state.music,20);
 });

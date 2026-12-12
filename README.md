@@ -12,7 +12,7 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 
 | Game | Play |
 |---|---|
-| Vector Tide — eight hover pilots, eighteen 3D circuits, Light Relay and local ghosts | [vector-tide/](https://jernejk.github.io/jk-arcade/vector-tide/) |
+| Vector Tide — eight hover pilots, twenty-three 3D circuits, Light Relay and local ghosts | [vector-tide/](https://jernejk.github.io/jk-arcade/vector-tide/) |
 | Tideline — twelve casts, shifting tides and pearl chains | [tideline/](https://jernejk.github.io/jk-arcade/tideline/) |
 | Craterwake — two wind-up rivals on the Saltpan Twins | [craterwake/](https://jernejk.github.io/jk-arcade/craterwake/) |
 | Squash & Merge — ship PRs in fours past picky desk-bot reviewers before the merge queue jams | [squash-merge/](https://jernejk.github.io/jk-arcade/squash-merge/) |

@@ -127,7 +127,7 @@ function postage(c,id){
   c.scale(1.38,1.38)
   c.save()
   c.beginPath();c.rect(0,0,100,61);c.clip()
-  const night=['tokyo','prism','nexus','circuit','valley','clock','chongqing'].includes(id)
+  const night=['tokyo','prism','nexus','circuit','valley','clock','chongqing','melbourne','asgard'].includes(id)
   const sky=c.createLinearGradient(0,0,0,55)
   sky.addColorStop(0,night?'#453484':blue)
   sky.addColorStop(1,night?'#fe6379':ice)
@@ -140,6 +140,77 @@ function postage(c,id){
   for(const [x,y] of [[9,53],[47,56],[60,51],[74,57]])rect(ice,x,y,17,1.5)
 
   switch(id){
+    case 'wakanda':{
+      rect('#ff9e69',0,0,100,61);disc(gold,29,24,18)
+      for(const [x,h] of [[4,28],[19,40],[51,15],[69,5],[86,21]]){
+        shape(ink,x,61,x+3,h+12,x-2,h,x+16,h,x+11,h+12,x+15,61)
+        line(gold,2,x-1,h,x+7,h+9,x+15,h)
+        rect(teal,x+5,h+13,4,37)
+      }
+      shape(ink,0,34,33,34,43,47,100,46,100,61,0,61)
+      for(const x of [4,15,26])rect(ice,x,35,6,29)
+      line(paper,2,1,28,100,44)
+      star(76,15,6)
+      break
+    }
+    case 'asgard':{
+      for(const [x,h] of [[52,22],[87,22],[68,10]]){
+        rect(ink,x,h+8,13,39)
+        shape(gold,x-4,h+10,x+6,h,x+16,h+10)
+        rect(gold,x+5,h+13,2,9)
+        star(x+6,h-2,3)
+      }
+      for(const [i,tone] of ['#ef476d',gold,ice,teal,blue].entries()){
+        line(tone,3.6,-6,42+i*3,19,27+i*3,40,26+i*3,57,38+i*3,72,61+i*3)
+      }
+      break
+    }
+    case 'atlantis':{
+      rect(teal,0,0,100,61)
+      for(const x of [9,33,57,81]){
+        shape(blue,x+8,0,x+13,0,x,61,x-17,61)
+        rect(ink,x,34,8,26);rect(paper,x-1,32,11,3)
+      }
+      shape(gold,0,31,47,14,100,31)
+      rect(ink,0,31,100,3)
+      disc(ink,48,21,15);disc(gold,48,21,12);disc(ice,48,21,9)
+      star(48,20,7)
+      for(const [x,y,r] of [[10,9,3],[23,16,2],[78,13,3],[89,7,2]])disc(ice,x,y,r)
+      break
+    }
+    case 'melbourne':{
+      // A green tram under the Arts Centre lattice.
+      line(gold,1.6,63,47,79,11,92,47,63,47,83,27,75,27,92,47)
+      line(paper,1,79,4,79,46)
+      star(79,7,3)
+      rect(ink,0,48,100,4)
+      for(const x of [12,42])line(ink,2,x-3,59,x+6,48)
+      line(ink,1.6,0,11,58,11,34,22)
+      rect(ink,10,21,51,31)
+      rect(gold,11,23,49,17)
+      rect(teal,11,40,49,9)
+      for(let x=13;x<59;x+=9)rect(ink,x,26,7,10)
+      rect(paper,17,19,37,3)
+      for(const x of [17,53])disc(paper,x,44,2.6)
+      rect(gold,30,41,10,3)
+      break
+    }
+    case 'sydney':{
+      for(const x of [6,79]){
+        rect(ink,x,20,9,28)
+        rect(gold,x+1,22,2,19)
+      }
+      for(let x=16;x<79;x+=6)rect(ink,x,11+16*((x-47)/34)**2,1.35,23)
+      line(ink,3.3,10,33,20,19,34,12,47,10,60,12,74,19,84,33)
+      rect(ink,0,33,100,3)
+      for(const [x,y,w] of [[56,30,25],[40,19,33],[30,28,24],[21,35,18]]){
+        shape(ice,x,46,x,y,x+w,46)
+        shape(paper,x-1,y,x+w*.64,y+4,x+w,46,x+w*.53,46)
+      }
+      shape(gold,21,46,87,46,91,51,17,51)
+      rect(ink,15,51,79,2)
+      break
+    }
     case 'sf':{
       const red='#d7462d'
       for(const x of [21,73]){

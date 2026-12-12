@@ -30,7 +30,12 @@
 .relay-best{font-weight:700;margin-bottom:1vh}
 .relay-tabs,.relay-options,.metals{display:flex;gap:6px}
 .relay-tabs button,.relay-options button{flex:1;min-width:0;padding:.5em .2em;background-color:#0b1836e6}
-.relay-tabs button{flex-flow:column;gap:.3em}
+.relay-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.relay-tabs button{flex-flow:column;gap:.18em;font-size:clamp(12px,1.65vmin,16px)}
+@media(max-width:800px){
+ .relay-tabs{gap:4px}
+ .relay-tabs button{padding-inline:0;font-size:clamp(11px,3.2vw,12px)}
+}
 .relay-tabs button[aria-pressed=true]{background:#174254;border-color:var(--aqua)}
 .relay-tabs span{font-size:.9rem}
 button[data-action=launch]{width:100%;max-width:none}
@@ -99,7 +104,8 @@ button[data-action=launch]{width:100%;max-width:none}
 @media(max-height:475px){
  .relay-card{gap:4px;width:min(57vw,400px)}
  .relay-card h2,.relay-tabs span,.show-caption p,.relay-total{display:none}
- .relay-tabs button,.relay-options button{min-height:37px}
+ .relay-tabs button,.relay-options button{min-height:34px;padding-block:.28em}
+ .relay-tabs{gap:4px}
  button[data-action=launch]{min-height:41px;padding:.45em}
  .show-bottom{flex-direction:row;align-items:end}
  .show-caption h2{font-size:21px}
@@ -107,6 +113,8 @@ button[data-action=launch]{width:100%;max-width:none}
 @media(max-height:310px){
  .relay-card{width:min(92vw,390px);font-size:13px}
  .relay-best,.relay-eyebrow{display:none}
+ .relay-card{gap:3px}
+ .relay-tabs button,.relay-options button{min-height:30px;padding-block:2px}
  #menu[data-screen=relay] .top{gap:4px}
 }
 @media(horizontal-viewport-segments:2){

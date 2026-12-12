@@ -3,9 +3,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {resolve,extname} from 'node:path';
 import {createServer} from 'node:http';
+import {tracks} from '../vector-tide/tracks.mjs';
 
 const root=new URL('../vector-tide/',import.meta.url);
 const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
@@ -14,7 +16,9 @@ const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,66
 const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
 async function launch(t){
  const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
-   ...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{})
+   ...(engine==='chromium'?process.env.ARCADE_METAL==='1'&&process.platform==='darwin'
+     ?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']}
+     :{args:['--enable-unsafe-swiftshader']}:{} )
  });
  const requests=[];
  const server=createServer(async(req,res)=>{
@@ -305,7 +309,7 @@ test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+en
  await tap('another');await tap('skip');await tap('back');await tap('back');
  await p.reload();await button('start').waitFor();
  await tap('records');
- assert.match(await button('album').textContent(),/1 \/ 18/);
+ assert.match(await button('album').textContent(),/1 \/ 23/);
  assert.deepEqual(errors,[]);
 });
 
@@ -319,7 +323,7 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  const wait=selector=>p.locator(selector).waitFor({state:'visible'});
  await p.goto(base+'#tour-brisbane');
  await tap('destinations');
- assert.equal(await p.locator('[data-action^=destination-]').count(),18);
+ assert.equal(await p.locator('[data-action^=destination-]').count(),23);
  await tap('destination-0');await tap('stops');
  await tap('landmark-0');await tap('depart');
  await wait('#light-next');
@@ -547,7 +551,7 @@ test('Waterways stop links, postcard export, folding and Saver in '+engine,optio
  assert.equal(bytes.subarray(1,4).toString(),'PNG');
  assert.ok(bytes.readUInt32BE(16)>382&&bytes.readUInt32BE(20)>580);
  await tap('back');await tap('destinations');await tap('rivers');
- assert.equal(await p.locator('[data-action^="river-"]').count(),12);
+ assert.equal(await p.locator('[data-action^="river-"]').count(),22);
  await tap('river-5');
  assert.match(await button('stops').textContent(),/Gregorjevo/);
  assert.equal(p.url(),base+'#tour-celje-reverse/gregorjevo');
@@ -606,6 +610,138 @@ test('Pacific Cup and the two Pacific city tours survive direction, folding and 
  await tap('more');await tap('pacific');await tap('start');
  await p.waitForFunction(()=>document.querySelector('#district').textContent==='Chaotianmen Bridge');
  assert.equal(await p.locator('#rank').isVisible(),true);
+ assert.deepEqual(errors,[]);
+});
+
+test('Coast, Myth and Crown Cups, five passport stops and reverse night grids in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:678},serviceWorkers:'block',reducedMotion:'reduce'});
+ p.setDefaultTimeout(15000);
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
+ const tap=id=>button(id).tap();
+ const legacy={
+  'vt-v1-record-time-17-reverse':'{"time":44,"pilot":3,"ghost":[[0,0],[12,0]]}',
+  'vt-v1-win-16':'1','vt-v1-cup-7-1-reverse':'1','vt-v1-pip-celje':'1',
+  'vt-v1-relay-v1-brisbane-1':'{"hits":11,"centres":9,"time":40,"pilot":0}'
+ };
+ await p.addInitScript(legacy=>Object.assign(localStorage,legacy),legacy);
+ await p.goto(base+'#coast-cup');
+ assert.match(await button('track').textContent(),/Coast Cup/);
+ await tap('track');
+ for(const [i,label] of [[18,'Coast Cup · Round 1'],[0,'River Cup · Round 1'],[17,'Pacific Cup · Round 3'],
+                         [22,'Crown Cup · Round 1'],[20,'Myth Cup · Round 1'],[1,'River Cup · Round 2'],[21,'Myth Cup · Round 3'],[19,'Coast Cup · Round 3']]){
+  await tap('pick-'+i);
+  assert.equal(await p.locator('.track-info .kicker').textContent(),label);
+ }
+ // The last circuits must stay within reach when an open picker folds.
+ for(const [width,height] of [[867,669],[669,867],[382,678]]){
+  await p.setViewportSize({width,height});
+  await p.waitForFunction(w=>{
+   const b=document.querySelector('#track-list .on').getBoundingClientRect();
+   return innerWidth===w&&b.left>=0&&b.right<=w;
+  },width);
+ }
+ assert.match(await p.locator('.track-info').textContent(),/Melbourne → Brisbane → Sydney/);
+ await tap('reverse');await tap('choose');
+ assert.equal(new URL(p.url()).hash,'#coast-cup-reverse');
+ for(const [i,id,title,slug,song] of [
+  [18,'melbourne','Last Tram','under-the-clocks','Double Ding'],
+  [19,'sydney','Harbour Rush','sydney-opera-house','Out Through the Heads'],
+  [20,'asgard','Rainbow Ascent','yggdrasil','Raven Flight'],
+  [21,'atlantis','Below the Blue','the-pearl-engine','Pearl Diver'],
+  [22,'wakanda','Vibranium Rush','seven-falls','Sky Loom']
+ ]){
+  await tap('more');await tap(id);
+  assert.ok((await button('track').textContent()).includes(title));
+  await tap('records');await tap('album');await tap('find-'+i);await tap('stamp');
+  await button('another').waitFor();
+  assert.equal(await p.evaluate(id=>localStorage.getItem('vt-v1-pip-'+id),id),'1');
+  await tap('back');await tap('back');await tap('back');
+  await p.goto(base+'#tour-'+id+'-reverse/'+slug);
+  await button('depart').waitFor();
+  assert.match(await p.locator('.travel-code').textContent(),/Reverse/);
+  await tap('radio');await tap('destinations');
+  assert.ok((await button('destination-'+i).textContent()).includes(song));
+  await tap('back');await tap('souvenir');
+  await p.locator('.print-frame img').waitFor();
+  assert.match(await p.locator('#menu a').getAttribute('download'),new RegExp('vector-tide-'+id+'-'));
+  await tap('back');await tap('depart');
+  for(const [width,height] of [[867,669],[669,867],[382,678]]){
+   await p.setViewportSize({width,height});
+   await p.waitForFunction(()=>document.querySelector('#world').clientWidth===innerWidth);
+   await p.locator('#pause').tap({trial:true});
+   await button('later').tap({trial:true});
+  }
+  await p.locator('#pause').tap();await tap('photo');await p.locator('[data-photo=plus]').tap();
+  await p.locator('[data-photo=back]').tap();await tap('quit');await tap('home');
+  await p.goto(base+'#relay-'+id+'-reverse');
+  await button('launch').waitFor();
+  assert.equal(await button('venue-'+(i-15)).getAttribute('aria-pressed'),'true');
+  await tap('program');await tap('hold');await tap('capture');
+  await p.locator('.print-frame img').waitFor();
+  await tap('back');await tap('back');
+  assert.equal(new URL(p.url()).hash,'#relay-'+id+'-reverse');
+  await tap('launch');
+  await p.locator('#lit-count').waitFor();
+  assert.equal(await p.locator('#lap').textContent(),'Light Relay');
+  await p.locator('#pause').tap();await tap('quit');await tap('home');
+ }
+ await p.goto(base+'#relay-brisbane');
+ await p.waitForFunction(()=>document.querySelector('.relay-total')?.textContent.includes('11 / 120'));
+ await p.keyboard.press('ArrowLeft');await p.waitForURL('**/#relay-wakanda');
+ await p.keyboard.press('ArrowRight');await p.waitForURL('**/#relay-brisbane');
+ assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(legacy)),legacy);
+ assert.deepEqual(errors,[]);
+});
+
+for(const [cup,first,via,last,index,reverseIndex=index+1] of [
+ ['Coast Cup','melbourne','brisbane','sydney',18],
+ ['Myth Cup','asgard','lagoon','atlantis',20],
+ ['Crown Cup','wakanda','asgard','atlantis',22,22]
+])test(cup+' keeps points across grids and each new time trial reloads its ghost in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:867,height:669},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const tap=id=>p.locator('[data-action="'+id+'"]:visible').first().tap();
+ const observe=()=>p.evaluate(async()=>{
+  const {Race}=await import('./race.mjs'),{Visuals}=await import('./render.mjs');
+  const tick=Race.prototype.tick,grid=Visuals.prototype.grid;
+  window.grids=[];
+  Visuals.prototype.grid=function(r,ghost,...args){
+   grids.push([r.course.id,r.laps,r.racers.length,ghost?.length||0]);
+   return grid.call(this,r,ghost,...args);
+  };
+  // Run the normal planner for all pilots. Keep each solo batch short
+  // enough for the game's 10 Hz ghost sampler to record the whole lap.
+  Race.prototype.tick=function(){
+   for(let i=0;i<(this.solo?10:80)&&!this.done;i++)tick.call(this);
+  };
+ });
+ await p.goto(base+'#'+cup.toLowerCase().replace(' ','-'));
+ await observe();
+ for(let round=1;round<=3;round++){
+  await tap(round===1?'start':'advance');
+  await tap('results');
+  assert.match(await p.locator('#menu.results').textContent(),new RegExp(cup+' · '+(round===3?'Final':'Round '+round)));
+  const points=await p.locator('#menu .order span:last-child').allTextContents();
+  assert.equal(points.filter(s=>s.endsWith(' pts')).reduce((sum,s)=>sum+parseInt(s),0),58*round);
+ }
+ assert.deepEqual(await p.evaluate(()=>grids),[[first,2,8,0],[via,2,8,0],[last,2,8,0]]);
+ await tap('home');
+ for(const [id,i,dir] of [[first,index,''],[tracks[reverseIndex].id,reverseIndex,'-reverse']]){
+  await p.goto(base+'#'+id+dir);
+  await p.waitForFunction(n=>document.querySelector('[data-action=track]')?.textContent.includes('Circuit '+n),i+1);
+  await tap('mode-2');await tap('start');await tap('results');
+  const record=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),'vt-v1-record-time-'+i+dir);
+  assert.ok(record.time>30&&Math.abs(record.time*10-record.ghost.length)<2);
+  await tap('home');await p.reload();await observe();
+  await tap('mode-2');await tap('start');
+  assert.deepEqual(await p.evaluate(()=>grids),[[id,1,1,record.ghost.length]]);
+  await p.locator('#pause').tap();await tap('quit');await tap('home');
+ }
  assert.deepEqual(errors,[]);
 });
 
@@ -733,13 +869,101 @@ test('Music upgrade reuses matching bytes and replaces a corrupt track in '+engi
  assert.equal(requests.filter(f=>f==='music/brisbane.mp3').length,0);
  assert.equal(requests.filter(f=>f==='music/sf.mp3').length,1);
  await p.context().setOffline(true);
- for(const file of ['brisbane','sf']){
+ for(const file of ['brisbane','sf','melbourne','sydney','asgard','atlantis','wakanda']){
   const bytes=await readFile(new URL('music/'+file+'.mp3',root));
   const sample=await p.evaluate(async file=>{
    const res=await fetch('music/'+file+'.mp3',{headers:{Range:'bytes=256-271'}});
    return [res.status,...new Uint8Array(await res.arrayBuffer())];
   },file);
   assert.deepEqual(sample,[206,...bytes.subarray(256,272)]);
+ }
+});
+
+test('Cold offline reloads serve all three new cups from the exact installed snapshot in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:678}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base+'#melbourne');
+ await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ const files=await p.evaluate(async base=>{
+  const rows=[];
+  for(const key of await caches.keys()){
+   if(!key.startsWith('jk-vector-tide:'+base+':'))continue;
+   const cache=await caches.open(key);
+   for(const req of await cache.keys()){
+    const response=await cache.match(req);
+    const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());
+    rows.push([req.url.slice(base.length),Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')]);
+   }
+  }
+  return rows;
+ },base);
+ const {generate}=await import('./vector-cache.cjs');
+ const {app,music}=generate(undefined,true);
+ assert.equal(new Set(files.map(([url])=>url)).size,app+music);
+ for(const [file,hash] of files){
+  const data=await readFile(new URL(file,root));
+  assert.equal(createHash('sha256').update(data).digest('hex'),hash,file);
+ }
+ await p.context().setOffline(true);
+ const tap=id=>p.locator('[data-action="'+id+'"]:visible').first().tap();
+ for(const [id,title] of [['melbourne','Last Tram'],['sydney','Harbour Rush'],['asgard','Rainbow Ascent'],['atlantis','Below the Blue'],['wakanda','Vibranium Rush']]){
+  await p.goto(base+'#tour-'+id);
+  await p.reload();
+  await tap('radio');
+  await p.waitForFunction(()=>/Double Ding|Out Through the Heads|Raven Flight|Pearl Diver|Sky Loom/.test(document.querySelector('#tuned')?.textContent),null,{timeout:9000});
+  await tap('back');await p.goto(base+'#'+id+'-reverse');await p.reload();
+  assert.ok((await p.locator('[data-action=track]').textContent()).includes(title));
+  await tap('mode-2');await tap('start');
+  await p.locator('#pause').tap();await tap('photo');
+  await p.locator('[data-photo=back]').tap();await tap('quit');await tap('home');
+ }
+ assert.deepEqual(errors,[]);
+});
+
+test('Coast, Myth and Crown Cup music plays through the mixer with or without recordings in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ for(const fallback of [false,true]){
+  const p=await browser.newPage({serviceWorkers:'block'});
+  await p.route(base+'listen.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><button>Play</button>'}));
+  if(fallback)await p.route('**/music/*.mp3',route=>route.abort());
+  await p.goto(base+'listen.html');
+  await p.evaluate(async()=>{
+   const {createAudio}=await import('./audio.mjs');
+   window.score=createAudio();
+   score.volumes(.48,0);
+   // Meter the final output before a silent sink, including the game limiter.
+   const connect=AudioNode.prototype.connect;
+   AudioNode.prototype.connect=function(out,...args){
+    if(out!==this.context.destination)return connect.call(this,out,...args);
+    AudioNode.prototype.connect=connect;
+    const meter=this.context.createAnalyser(),mute=this.context.createGain();
+    mute.gain.value=0;
+    this.connect(meter);meter.connect(mute);mute.connect(out);
+    const data=new Float32Array(meter.fftSize);
+    window.rms=()=>{
+     meter.getFloatTimeDomainData(data);
+     return Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length);
+    };
+    return out;
+   };
+   document.querySelector('button').onclick=()=>score.unlock();
+  });
+  for(const id of ['melbourne','sydney','asgard','atlantis','wakanda']){
+   await p.evaluate(id=>score.theme(id),id);
+   await p.click('button');
+   await p.waitForFunction(state=>score.station()===state,fallback?'fallback':'live',{timeout:8000});
+   // Exclude the outgoing station's 710 ms crossfade.
+   const start=await p.evaluate(()=>performance.now());
+   await p.waitForFunction(start=>performance.now()-start>800&&rms()>.002,start,{timeout:4000});
+  }
+  await p.evaluate(()=>score.pause(true));
+  await p.waitForFunction(()=>rms()<.0001,null,{timeout:4000});
+  await p.evaluate(()=>score.pause(false));
+  await p.waitForFunction(()=>rms()>.002,null,{timeout:4000});
+  await p.evaluate(()=>score.dispose());
+  await p.close();
  }
 });
 

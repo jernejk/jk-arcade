@@ -6,6 +6,11 @@ import { wildStops } from './river-wild.mjs';
 import { worldStops } from './tour-world.mjs';
 import { stops as chongqing } from './route-chongqing.mjs';
 import { stops as sf } from './route-sf.mjs';
+import { stops as melbourne } from './route-melbourne.mjs';
+import { stops as sydney } from './route-sydney.mjs';
+import { stops as asgard } from './route-asgard.mjs';
+import { stops as wakanda } from './route-wakanda.mjs';
+import { stops as atlantis } from './route-atlantis.mjs';
 import { tunes } from './radio.mjs';
 import { clockStops } from './clock-stops.mjs';
 import { horizonStops } from './tour-horizons.mjs';
@@ -13,19 +18,23 @@ import { tracks, wrap } from './tracks.mjs';
 import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
 import { $, two } from './instruments.mjs';
 
-const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf};
+const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf,melbourne,sydney,asgard,atlantis,wakanda};
 const rivers={...riverStops,...sloveniaStops,...wildStops,tokyo:tokyoStops};
 for(const [id,scenes] of Object.entries(rivers)){
  stops[id]=stops[id].concat(scenes);
 }
-export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11];
+export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22];
 export const place=c=>c.region.split(' · ')[0];
 export const guideRoute=c=>itinerary(c,stops[c.id]);
 // A stop keeps the same address even when the order changes in reverse.
 export const stopSlug=title=>title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
  .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export const tourHash=(c,stop)=>'#tour-'+c.id+(c.reverse?'-reverse':'')+(stop?'/'+stopSlug(stop.title):'');
-export const waterways=destinations.flatMap(index=>(rivers[tracks[index].id]||[]).map(stop=>({index,stop})));
+export const waterways=destinations.flatMap(index=>{
+ const id=tracks[index].id;
+ const scenes=rivers[id]||stops[id].filter(stop=>stop.waterway);
+ return scenes.map(stop=>({index,stop}));
+});
 export function riverMenu(btn){
  return waterways.map(({index,stop},i)=>btn('river-'+i,
   `<strong>${place(tracks[index])} · ${stop.title}</strong><small>${stop.hint}</small>`,'format')).join('');
@@ -73,23 +82,62 @@ export function lightNote(show){
   '<span><b>Story Bridge · '+show.name+'</b><small>'+show.note+'</small></span>';
 }
 
+// A four-second establishing shot picks up after the podium orbit.
+// Its clock starts on entry to Scenic drive, even from the results sheet.
+// Each reverse composition faces the side the pilot has just come from.
+const finishes={
+ wakanda:[
+  {eye:[-29,88,93],end:[18,62,29],look:[0,104,-164],fov:58,portraitFov:71},
+  {eye:[-36,106,244],end:[24,83,304],look:[93,75,249],fov:54,portraitFov:67}
+ ],
+ asgard:[
+  {eye:[126,143,78],end:[45,161,-34],look:[0,203,-322],fov:57,portraitFov:70},
+  {eye:[-132,205,38],end:[-39,157,87],look:[94,151,230],fov:46,portraitFov:61}
+ ],
+ atlantis:[
+  {eye:[39,52,54],end:[-9,68,17],look:[0,66,-116],fov:52,portraitFov:73},
+  {eye:[6,136,-220],end:[-37,177,-312],look:[0,66,-105],fov:62,portraitFov:78,stopIndex:0}
+ ],
+ melbourne:[
+  {eye:[155,35,-41],end:[86,28,-58],look:[-12,26,-134],fov:52,portraitFov:66},
+  {eye:[92,45,-22],end:[120,52,23],look:[-74,59,90],fov:51,portraitFov:64}
+ ],
+ sydney:[
+  {eye:[215,84,-370],end:[250,52,-288],look:[0,63,-234],fov:54,portraitFov:69},
+  {eye:[15,79,216],end:[-7,54,114],look:[0,52,-46],fov:57,portraitFov:68}
+ ]
+};
+
 export class Guide {
  constructor(race, motion, angle=0){
   this.race=race;
   this.route=guideRoute(race.course);
+  const shots=finishes[race.course.id];
+  if(race.done&&shots&&motion&&angle===0){
+   const side=race.course.reverse?1:0,shot=shots[side];
+   const index=shot.stopIndex??side;
+   this.opening={index,stop:{...this.route[index],...shot},start:race.victoryTime};
+  }
   this.mode=angle;
   this.motion=motion;
  }
  get shot(){
+  if(this.opening&&this.motion&&this.mode===0){
+   const {index,stop,start}=this.opening;
+   const t=(this.race.victoryTime-start)/4;
+   if(t<1)return {index,stop,kind:'landmark',t,progress:t};
+  }
   return shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion);
  }
  get label(){
   return !this.motion && this.mode<2?'Chase':views[this.mode];
  }
  cycle(){
+  this.opening=null;
   do { this.mode=(this.mode+1)%views.length; } while(!this.motion && this.mode<2);
  }
  jump(index){
+  this.opening=null;
   const {me,course}=this.race;
   const next=this.route[wrap(index,this.route.length)];
   // Travel only changes the pose. Results use the frozen timing table.

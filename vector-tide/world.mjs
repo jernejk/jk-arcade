@@ -1,20 +1,27 @@
 import * as T from './three.mjs';
 import {rand} from './tracks.mjs';
+import {asgardSky,atlantisSky,oceanFunctions,bubbles} from './myth-sky.mjs';
 const {Vector3:V,Color:C}=T;
 const white=new C('#ffffff');
 
 export function backdrop(scene,course){
  const [top,horizon,sun]=course.sky;
+ const high=course.id==='asgard',deep=course.id==='atlantis';
  const sunlight=new T.DirectionalLight(course.night?0xe3d4ff:0xffeddb,course.night?1.68:2.35);
+ if(deep){sunlight.color.set(0xabfffa);sunlight.intensity=2.12}
+ if(high){sunlight.color.set(0xffdfa5);sunlight.intensity=2.33}
  sunlight.position.set(-.5,.75,-.45);
  scene.add(sunlight,new T.HemisphereLight(course.night?0xc9cbff:0xfffafa,course.night?0x606cba:0x869ad1,course.night?1.72:1.95));
- scene.fog=new T.FogExp2(course.fog,course.festival?.00205:course.id==='valley'?.00193:course.id==='chongqing'?.002:course.night?.00285:['brisbane','celje','maribor','chermside','sf'].includes(course.id)?.00185:.00248);
+ const density={valley:.00193,chongqing:.002,melbourne:.002,sydney:.00155,asgard:.0016,atlantis:.00205,wakanda:.00166,
+  brisbane:.00185,celje:.00185,maribor:.00185,chermside:.00185,sf:.00185};
+ scene.fog=new T.FogExp2(course.fog,course.festival?.00205:density[course.id]??(course.night?.00285:.00248));
  scene.background=new C(course.fog);
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
  uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
  if(course.festival)uniforms.sunColor.value.multiplyScalar(.38);
- const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1]};
+ const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1],
+  melbourne:[-1,.245,.02],sydney:[.9,.32,-.74],asgard:[-.34,.41,-1],atlantis:[.32,.96,-.51],wakanda:[-.36,.36,-1]};
  uniforms.sun={value:new V(...(sunPath[course.id]||[-.35,course.night?.34:.43,-1])).normalize()};
  const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,
  vertexShader:`varying vec3 look;
@@ -25,8 +32,10 @@ export function backdrop(scene,course){
  float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(j),hash(j+vec2(1,0)),f.x),mix(hash(j+vec2(0,1)),hash(j+vec2(1)),f.x),f.y);}
+ ${deep?oceanFunctions:''}
  void main(){
  vec3 d=normalize(look); float h=max(0.,d.y); float dist=length(d-sun);
+ ${high?asgardSky:deep?atlantisSky:`
  vec3 col=mix(midColor,topColor,pow(smoothstep(.01,.68,h),.37));
  col=mix(haze,col,smoothstep(.0,.12,h));
  if(d.y<0.){
@@ -54,12 +63,17 @@ export function backdrop(scene,course){
   if(d.y<sun.y)disc*=smoothstep(.0,.09,fract(d.y*65.))+.1;
   col=mix(col,sunColor*1.35,min(1.,disc));
  }
+ `}
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
  }`});
  const mesh=new T.Mesh(new T.SphereGeometry(900,28,16),mat);
  mesh.frustumCulled=false;mesh.renderOrder=100;scene.add(mesh);
- return Object.assign((cam,t)=>{mesh.position.copy(cam.position);uniforms.time.value=t},{uniforms});
+ const spray=deep&&bubbles(scene,uniforms,course.seed);
+ return Object.assign((cam,t,quality)=>{
+  mesh.position.copy(cam.position);uniforms.time.value=t;
+  if(spray&&quality)spray.visible=quality!=='saver'&&quality!=='low';
+ },{uniforms});
 }
 
 // City facades contain tens of thousands of already-coloured vertices.
@@ -161,9 +175,52 @@ function asphalt(course){
  const map=texture(1024,1024,(p,w,h)=>{
   const base=p.createLinearGradient(0,0,w,0);
   const dark=course.night?'#0b122a':'#242841';
-  base.addColorStop(0,neon+'bb');base.addColorStop(.045,dark);base.addColorStop(.45,course.night?'#25284a':'#424458');
+  base.addColorStop(0,neon+'bb');base.addColorStop(.045,dark);
+  if(course.id!=='asgard')base.addColorStop(.45,course.night?'#25284a':'#424458');
   base.addColorStop(.955,dark);base.addColorStop(1,neon+'bb');
+  if(course.id==='asgard'){
+   // The seven long inlays follow the deck as it banks, including the
+   // return under the tree. Etch thin bright channels into the glass.
+   const spectrum=['#be2549','#b55022','#b88925','#10856a','#1473a6','#3f48b2','#893bb3'];
+   for(const [i,ink] of spectrum.entries()){
+    const start=.048+i*.904/7,end=start+.904/7;
+    base.addColorStop(start,ink);base.addColorStop(start+.007,'#c1c9ed');
+    base.addColorStop(start+.013,ink);base.addColorStop(end-.018,ink);
+   }
+  }
+  if(course.id==='atlantis'){
+   base.addColorStop(.115,'#19545c');base.addColorStop(.184,'#0a293d');
+   base.addColorStop(.82,'#0a293d');base.addColorStop(.885,'#19545c');
+  }
   p.fillStyle=base;p.fillRect(0,0,w,h);
+  if(course.id==='wakanda'){
+   // Copper borders folded around a double row of cut violet stones.
+   for(const x of [0,w]){
+    p.save();p.translate(x,0);if(x)p.scale(-1,1);
+    p.fillStyle='#ffad5f';p.fillRect(88,0,6,h);
+    p.fillStyle='#4b2a6b';p.fillRect(57,0,31,h);
+    for(let j=0;j<16;j++){
+     const y=j*64;
+     p.fillStyle=j%2?'#b187ff':'#ffbc58';
+     p.beginPath();p.moveTo(58,y+32);p.lineTo(72,y+4);p.lineTo(87,y+32);p.lineTo(72,y+60);p.fill();
+    }
+    p.restore();
+   }
+  }
+  if(course.id==='asgard'){
+   for(let i=1;i<7;i++){
+    const x=w*(.048+i*.904/7);
+    p.fillStyle='#f7eaff69';p.fillRect(x-3,0,3,h);
+    p.fillStyle='#13072985';p.fillRect(x,0,6,h);
+   }
+  }
+  if(course.id==='atlantis'){
+   p.strokeStyle='#bcf4d545';p.lineWidth=5;
+   for(const x of [75,949])for(let j=0;j<8;j++){
+    const y=j*128;
+    p.beginPath();p.moveTo(x,y);p.lineTo(x+25,y+64);p.lineTo(x,y+128);p.lineTo(x-25,y+64);p.closePath();p.stroke();
+   }
+  }
   // Carry grain across the texture repeat instead of cutting it at the seam.
   for(let i=0;i<3900;i++){
    const x=20+r()*984,y=r()*h,width=1+r()*2,length=r()*110;
@@ -214,11 +271,20 @@ export function road(scene,c){
   geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   if(surface)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  group.add(new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null})));
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
+  if(surface)mesh.name='Race deck';
+  group.add(mesh);
   return geo.attributes.position;
  }
  const spectral=(i,x)=>new C().setHSL((i/count*6+x*.018+1)%1,.86,.56);
- const deck=stripe(-13,0,13,0,c.id==='prism'?spectral:white,true);
+ // Lift the seven colours on the long straight up to the gates. Use the
+ // physical frame so the glow stays on that bridge in reverse and at night.
+ const bifrost=i=>{
+  const p=frames[i].p;
+  const gain=Math.max(0,Math.min(1,(90-Math.abs(p.x))/65,(100-p.z)/100,(570+p.z)/105));
+  return new C().setScalar(1+gain*1.78);
+ };
+ const deck=stripe(-13,0,13,0,c.id==='prism'?spectral:c.id==='asgard'?bifrost:white,true);
  const beam=new C('#121a37'),edge=new C('#3b4768'),warn=new C('#ff8c45');
  for(const dir of [1,-1]){
   const side=dir*13;

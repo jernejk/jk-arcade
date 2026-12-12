@@ -1,6 +1,11 @@
 import {Vector3, CatmullRomCurve3, Quaternion, Matrix4} from './three.mjs';
 import {route as chongqing} from './route-chongqing.mjs';
 import {route as sf} from './route-sf.mjs';
+import {route as melbourne} from './route-melbourne.mjs';
+import {route as sydney} from './route-sydney.mjs';
+import {route as asgard} from './route-asgard.mjs';
+import {route as wakanda} from './route-wakanda.mjs';
+import {route as atlantis} from './route-atlantis.mjs';
 
 // Each control point is [east,south,height,width].
 const city=[[0,0,20],[0,-125,20],[0,-260,20]];
@@ -8,6 +13,7 @@ function track(id,name,region,tag,colors,nodes,night=false) {
   const [a,b,c,fog,sea,accent]=colors.split(' ').map(s=>'#'+s);
   return {id,name,region,tag,sky:[a,b,c],fog,sea,accent,nodes,night,seed:id.split('').reduce((s,c)=>Math.imul(31,s)+c.charCodeAt(0)|0,0)};
 }
+// Append only. Time trials, victories and the selected circuit use these indices.
 export const tracks=[
  track('brisbane','Riverlight','Brisbane · Australia','Cross the Story Bridge at golden hour','493087 ff8d74 ffeaa0 f8af9c 1c687c 69ffeb',[
  ...city,[4,-348,21],[100,-473,29,31],[265,-470,41],[389,-395,34],[418,-280,22],[360,-166,14],[365,-52,12,32],[462,60,14],[474,191,26],[367,293,42],[194,267,39],[112,325,27],[17,334,21,30],[0,159,20]]),
@@ -66,7 +72,12 @@ export const tracks=[
  [-222,385,60,31],[-307,254,45],[-298,95,26],[-174,61,16,31],
  [-98,160,18],[-13,133,13,31],[0,68,13]],true),
  track(...chongqing),
- track(...sf)
+ track(...sf),
+ track(...melbourne),
+ track(...sydney),
+ track(...asgard),
+ track(...atlantis),
+ track(...wakanda)
 ];
 
 export function wrap(s,l){

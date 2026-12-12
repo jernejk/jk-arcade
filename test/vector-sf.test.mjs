@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Box3,Group,Matrix4,PerspectiveCamera,Raycaster,Triangle,Vector3} from '../vector-tide/three.mjs'
+import {Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs'
+import {roadClearance} from './vector-clearance.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
 import {district} from '../vector-tide/city-geometry.mjs'
 import {sf} from '../vector-tide/city-sf.mjs'
@@ -64,50 +65,7 @@ test('Fogline · cable cars meet the racer on both approaches and freeze with re
 test('Fogline · both lanes, hairpins and crests clear the banked road and headroom',()=>{
   const {group,step}=bay()
   step(0,course.positions[0])
-  // Hash road cross sections in the horizontal plane. In each candidate
-  // section, transform each scenery triangle into the banked road frame.
-  const cells=new Map(),key=(x,z)=>x+512*z
-  const cell=v=>Math.floor(v/32)
-  function visit(box,fn){
-    for(let i=cell(box.min.x);i<=cell(box.max.x);i++){
-      for(let j=cell(box.min.z);j<=cell(box.max.z);j++)fn(key(i,j))
-    }
-  }
-  for(let i=0;i<course.count;i++){
-    const s=i*course.step,{width,p,q}=course.at(s)
-    const radius=width/2+1.38
-    const box=new Box3(new Vector3(-radius,-.5,-1.85),new Vector3(radius,11,1.85))
-    const frame=new Matrix4().makeRotationFromQuaternion(q).setPosition(p)
-    const bounds=box.clone().applyMatrix4(frame)
-    const section={s,bounds,box,inv:frame.invert()}
-    visit(bounds,k=>{
-      if(!cells.has(k))cells.set(k,[])
-      cells.get(k).push(section)
-    })
-  }
-  let count=0
-  const a=new Vector3(),b=new Vector3(),c=new Vector3(),tri=new Triangle(),bounds=new Box3()
-  const check=k=>{
-    for(const {bounds:region,box,inv,s} of cells.get(k)||[]){
-      if(!region.intersectsBox(bounds))continue
-      tri.a.copy(a).applyMatrix4(inv)
-      tri.b.copy(b).applyMatrix4(inv)
-      tri.c.copy(c).applyMatrix4(inv)
-      if(box.intersectsTriangle(tri))assert.fail('obstacle at '+Math.round(s)+' m')
-    }
-  }
-  group.traverse(node=>{
-    if(!node.isMesh)return
-    const {geometry:g,matrixWorld:m}=node
-    count+=g.index.count/3
-    const point=(v,j)=>v.fromBufferAttribute(g.attributes.position,g.index.getX(j)).applyMatrix4(m)
-    assert.ok(g.attributes.position.array.every(Number.isFinite))
-    for(let j=0;j<g.index.count;j+=3){
-      point(a,j);point(b,j+1);point(c,j+2)
-      bounds.setFromPoints([a,b,c])
-      visit(bounds,check)
-    }
-  })
+  const count=roadClearance(course)(group)
   assert.ok(count<150000,'scenery exceeds the phone budget')
   assert.equal(stops.length,10)
   for(let i=1;i<stops.length;i++)assert.ok(stops[i].at>stops[i-1].at)

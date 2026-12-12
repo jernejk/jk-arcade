@@ -5,11 +5,25 @@ import {pilots} from '../vector-tide/ships.mjs';
 import {buildCourse,reverseCourse,tracks} from '../vector-tide/tracks.mjs';
 import {relayCities,relayKey,relayGates,Relay,medal,betterRun,validRun} from '../vector-tide/relay.mjs';
 import {festivalCourse} from '../vector-tide/festival.mjs';
-import {sceneAt,buildFestival} from '../vector-tide/festival-shows.mjs';
+import {sceneAt,buildFestival,showCities,relayPreview} from '../vector-tide/festival-shows.mjs';
 import {Scene} from '../vector-tide/three.mjs';
 import {arches} from '../vector-tide/relay-arches.mjs';
+import {cityNames,relayMenu,relayRules} from '../vector-tide/relay-ui.mjs';
 
 const roads=relayCities.map(id=>buildCourse(tracks.find(t=>t.id===id)));
+
+test('Light Relay · the eighth city completes the board without moving older medals',()=>{
+ assert.deepEqual(cityNames.map(name=>name.toLowerCase()),relayCities);
+ const all=new Map();
+ const icon=()=>'',ui={btn:icon,ico:icon,icon};
+ const board=()=>relayMenu(ui,{city:7,level:1,reverse:false},key=>all.get(key));
+ assert.match(relayRules(),/8 cities · 120 lights/);
+ for(const c of roads){
+  all.set(relayKey(c.id,1,false),{hits:15,centres:10,time:60,pilot:1});
+  if(c.id==='atlantis')assert.match(board(),/105 \/ 120 lights/);
+ }
+ assert.match(board(),/All 8 cities lit/);
+});
 
 test('Light Relay · gates and charge zones line up with the same road on reverse laps',()=>{
  const keys=new Set();
@@ -27,7 +41,7 @@ test('Light Relay · gates and charge zones line up with the same road on revers
   }
   for(const reverse of [true,false])keys.add(relayKey(c.id,level,reverse));
  }
- assert.equal(keys.size,18);
+ assert.equal(keys.size,48);
 });
 
 test('Light Relay · banked crossings use the cockpit at the exact plane and count once',()=>{
@@ -70,7 +84,7 @@ function player(r){
  return {steer,gas:v>target?0:1,brake:v>target+2?.75:0};
 }
 
-test('Light Relay · gold is attainable in all 18 layouts and throttle alone earns no medals',()=>{
+test('Light Relay · gold is attainable in all 48 layouts and throttle alone earns no medals',()=>{
  for(const c of roads)for(const path of [c,reverseCourse(c)])for(const level of [0,1,2])for(const idle of [false,true]){
   const course=festivalCourse(path),calls=[];
   const callback=(key,value)=>{if(key==='gate')calls.push(value)};
@@ -129,6 +143,22 @@ test('Light Relay · night rigs leave ordinary circuits alone, run in Saver and 
    assert.ok(all.length>0);
    return all;
   };
+  if(!showCities.includes(c.id)){
+   const preview=relayPreview(i,3,true);
+   assert.equal(preview.city,i);
+   assert.equal(preview.t,.5);
+   assert.ok(preview.stop.eye.every(Number.isFinite));
+   const render=(t,motion,saver)=>{
+    update(t,{motion,charge:.6,saver,show:false});
+    gates(t,0,motion);
+    return matrices();
+   };
+   for(const saver of [true,false]){
+    assert.notDeepEqual(render(1,true,saver),render(3,true,saver));
+    assert.deepEqual(render(1,false,saver),render(3,false,saver));
+   }
+   continue;
+  }
   for(let k=0;k<4;k++){
    const t=i*24+k*6;
    const shot=sceneAt(t,true);

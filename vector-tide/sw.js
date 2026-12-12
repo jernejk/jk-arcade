@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '361c97702d656078c663c6fc'
+const appVersion = 'ff82ae9dc7a36742e84b7c97'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -11,6 +11,20 @@ const appFiles = [
   "bridge-glow.mjs",
   "bridge-shows.mjs",
   "cities.mjs",
+  "city-asg-citadel.mjs",
+  "city-asg-halls.mjs",
+  "city-asg-life.mjs",
+  "city-asg-river.mjs",
+  "city-asg-tree.mjs",
+  "city-asgard.mjs",
+  "city-atl-canals.mjs",
+  "city-atl-life.mjs",
+  "city-atl-palace.mjs",
+  "city-atl-rays.mjs",
+  "city-atl-reef.mjs",
+  "city-atl-ruins.mjs",
+  "city-atl-voyage.mjs",
+  "city-atlantis.mjs",
   "city-bne-bank.mjs",
   "city-bne-cbd.mjs",
   "city-bne-detail.mjs",
@@ -40,6 +54,15 @@ const appFiles = [
   "city-mb-campus.mjs",
   "city-mb-lent.mjs",
   "city-mb-stadium.mjs",
+  "city-mel-arts.mjs",
+  "city-mel-banks.mjs",
+  "city-mel-lanes.mjs",
+  "city-mel-oval.mjs",
+  "city-mel-square.mjs",
+  "city-mel-trams.mjs",
+  "city-mel-yarra.mjs",
+  "city-melbourne.mjs",
+  "city-myth-gates.mjs",
   "city-sf-bell.mjs",
   "city-sf-civic.mjs",
   "city-sf-harbor.mjs",
@@ -50,10 +73,26 @@ const appFiles = [
   "city-sf-skyline.mjs",
   "city-sf.mjs",
   "city-skyline.mjs",
+  "city-syd-bridge.mjs",
+  "city-syd-coast.mjs",
+  "city-syd-fair.mjs",
+  "city-syd-garden.mjs",
+  "city-syd-land.mjs",
+  "city-syd-rocks.mjs",
+  "city-syd-skyline.mjs",
+  "city-syd-surf.mjs",
+  "city-syd-water.mjs",
+  "city-sydney.mjs",
   "city-tokyo.mjs",
   "city-valley-gateway.mjs",
   "city-valley-strip.mjs",
   "city-valley.mjs",
+  "city-wak-falls.mjs",
+  "city-wak-gardens.mjs",
+  "city-wak-land.mjs",
+  "city-wak-towers.mjs",
+  "city-wak-wild.mjs",
+  "city-wakanda.mjs",
   "clock-district.mjs",
   "clock-fair.mjs",
   "clock-gates.mjs",
@@ -67,11 +106,14 @@ const appFiles = [
   "festival-bne-lights.mjs",
   "festival-brisbane.mjs",
   "festival-celje.mjs",
+  "festival-coast.mjs",
   "festival-maribor.mjs",
   "festival-mb-band.mjs",
   "festival-mb-parade.mjs",
   "festival-mb-sky.mjs",
+  "festival-myth.mjs",
   "festival-shows.mjs",
+  "festival-wakanda.mjs",
   "festival.css",
   "festival.mjs",
   "future-circuit.mjs",
@@ -105,6 +147,7 @@ const appFiles = [
   "music/OPEN-MUSIC.md",
   "music/PACIFIC.md",
   "music/SECOND-SET.md",
+  "myth-sky.mjs",
   "photo.css",
   "photo.mjs",
   "pip.mjs",
@@ -120,8 +163,13 @@ const appFiles = [
   "river-slovenia.mjs",
   "river-tokyo.mjs",
   "river-wild.mjs",
+  "route-asgard.mjs",
+  "route-atlantis.mjs",
   "route-chongqing.mjs",
+  "route-melbourne.mjs",
   "route-sf.mjs",
+  "route-sydney.mjs",
+  "route-wakanda.mjs",
   "ships.mjs",
   "space-grotesk-LICENSE.txt",
   "space-grotesk.woff2",
@@ -146,8 +194,10 @@ const appFiles = [
   "wild.mjs",
   "world.mjs"
 ]
-const musicVersion = '36dd7b70fc43125c3847a93d'
+const musicVersion = '36585afac09cfef19b9c205c'
 const musicFiles = [
+  "music/asgard.mp3",
+  "music/atlantis.mp3",
   "music/brisbane.mp3",
   "music/canyon.mp3",
   "music/celje.mp3",
@@ -160,11 +210,16 @@ const musicFiles = [
   "music/haven.mp3",
   "music/lagoon.mp3",
   "music/maribor.mp3",
+  "music/melbourne.mp3",
   "music/sf.mp3",
+  "music/sydney.mp3",
   "music/tokyo.mp3",
-  "music/valley.mp3"
+  "music/valley.mp3",
+  "music/wakanda.mp3"
 ]
 const musicHashes = {
+  "music/asgard.mp3": "3fdaa305c5c4fd99fea87eeba32005118789e14274a2568c13a36f9665fe98a4",
+  "music/atlantis.mp3": "dbf75d2cb29c0d0c44f8d3d1338cb92f0b41d0b3b8eec9f4ba85a3cac6275cc2",
   "music/brisbane.mp3": "4142d2447dbc213ae78b6a34785511977dede4e9b2387d9e547bc4c93a58c9b8",
   "music/canyon.mp3": "a982f61d7bee8c1f867fddc727aaf7be6e0ff8f71a868dfc9bc67d45b585b892",
   "music/celje.mp3": "406ec8fb7308f622ac35d46df6be7b615c303043c442a2f249be81661138eb76",
@@ -177,9 +232,12 @@ const musicHashes = {
   "music/haven.mp3": "49179e69203ffb28dd14dbfab8cda09e24246a6a0cf7d7869181250d18b35787",
   "music/lagoon.mp3": "ecf3131d3fc1c2a52b759ca46cc4dd50ab63e9f4f0500813f4302b8f04646666",
   "music/maribor.mp3": "4ade5225510f9b3e80850e3f7b29727c131cef7821bf89742251d51d15e515f7",
+  "music/melbourne.mp3": "6f34f69959cc3eea0b6fef810dd18fea09c1509091eaccb2ec16d97aa24b2f5c",
   "music/sf.mp3": "6e2f16622f62e1af6e0f02deb119c627514c967781ca8cfa23d7f03abd693e5b",
+  "music/sydney.mp3": "c0153cffda37fdcc2f20f2e609fd1b6c508ed79b8f4c50e3c3b8a1f14ec18203",
   "music/tokyo.mp3": "dca67c58ecf631979f53ddd4496cc1e9364ff0ab7e4aff42855974e8db363ade",
-  "music/valley.mp3": "67ae1d80118b5ece6669debe9b71355a4e2eec538181d73157ac425e01271cb2"
+  "music/valley.mp3": "67ae1d80118b5ece6669debe9b71355a4e2eec538181d73157ac425e01271cb2",
+  "music/wakanda.mp3": "15b324c5e5ebfdfacbd763f41bba118317148c3551ba366b725c76fcf020a1c8"
 }
 // END GENERATED ASSETS
 

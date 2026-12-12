@@ -1,7 +1,7 @@
 // Pairs of forward route fraction and lane in metres. Each phrase closes on
 // a harbour, stage or lookout. A reverse relay visits the same physical lights.
-export const relayCities=['brisbane','maribor','celje'];
-export const relayNames=['River overture','Vineyard waltz','Crown of stars'];
+export const relayCities=['brisbane','maribor','celje','melbourne','sydney','asgard','atlantis','wakanda'];
+export const relayNames=['River overture','Vineyard waltz','Crown of stars','Balloon glow','Whale song','Stag of stars','Golden spiral','Moonlit leap'];
 const patterns={
  brisbane:[
   [.047,0],[.10,5],[.164,6],[.224,-4],[.285,0],
@@ -17,6 +17,40 @@ const patterns={
   [.045,0],[.108,5],[.179,-6],[.251,-4],[.309,6],
   [.372,-4],[.43,6],[.492,6],[.557,-5],[.619,5],
   [.686,-4],[.736,-6],[.819,6],[.879,-5],[.947,0]
+ ],
+ // Switch sides twice on the tram straight. Ride one sweeping line
+ // around the stadium, then swap banks down at rowing height.
+ melbourne:[
+  [.038,0],[.084,-6],[.137,5],[.205,-5],[.272,-6],
+  [.336,4],[.415,6],[.485,5],[.554,-6],[.612,-5],
+  [.678,4],[.743,-6],[.815,6],[.888,5],[.951,-4]
+ ],
+ // Cross the bridge on the right, return under the same arch on
+ // the left. A long slalom links the lighthouse and the surf flags.
+ sydney:[
+  [.039,5],[.093,6],[.153,-6],[.211,4],[.283,-6],
+  [.352,5],[.426,-4],[.492,-6],[.554,4],[.618,6],
+  [.681,-6],[.743,5],[.815,-5],[.879,6],[.952,0]
+ ],
+ // An ascending weave opens up into a long sweep around the tree.
+ // Switch edges on the descent so the lower crossing plays differently.
+ asgard:[
+  [.042,0],[.097,6],[.155,-5],[.214,5],[.275,-6],
+  [.339,-5],[.403,5],[.473,6],[.536,-6],[.601,5],
+  [.677,-6],[.756,5],[.824,-5],[.893,-6],[.953,4]
+ ],
+ // Skim the inside of the three canal arcs and follow the low wall
+ // before the cutbacks through the archive.
+ atlantis:[
+  [.041,-5],[.09,5],[.158,6],[.217,-4],[.286,5],
+  [.355,-6],[.417,4],[.479,-6],[.545,5],[.617,-4],
+  [.686,-6],[.753,5],[.818,-6],[.884,6],[.953,0]
+ ],
+ // Graze the water, climb to the high crossing, then track the kites.
+ wakanda:[
+  [.041,-5],[.099,5],[.167,-6],[.234,6],[.294,-5],
+  [.351,4],[.415,6],[.477,-6],[.545,5],[.618,-6],
+  [.676,6],[.749,-5],[.82,6],[.887,-5],[.951,5]
  ]
 };
 

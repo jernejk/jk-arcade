@@ -17,11 +17,18 @@ import {tunes} from './radio.mjs';
 import {relayCities,relayKey,betterRun,medal,medals} from './relay.mjs';
 import {cityNames,relayMenu,relayRules,relayResults,readLight,theatreMenu,reviewMenu} from './relay-ui.mjs';
 import {festivalCourse} from './festival.mjs';
-import {sceneAt} from './festival-shows.mjs';
+import {sceneAt,showCities,relayPreview} from './festival-shows.mjs';
 
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17]];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup','Crown Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21],[22,20,21]];
+const itineraries={
+ 4:'Brisbane → Maribor → Celje',5:'Chermside → Riverlight → Valley',
+ 6:'Second Hand City → Light Shift → New Intelligence',
+ 7:'Chongqing → Tokyo → San Francisco',8:'Melbourne → Brisbane → Sydney',
+ 9:'Asgard → Atoll Sprint → Atlantis',
+ 10:'Wakanda → Asgard → Atlantis'
+};
 // Each bonus cup is selected by its distinctive circuit. Shared courses
 // keep opening their original championship and preserve saved trophies.
 const groupOf=index=>cupTracks.findIndex(rounds=>rounds.includes(index));
@@ -153,8 +160,8 @@ function linkTarget(){
 function selectLink(){
  if(location.hash==='#tours'){opt.reverse=false;atlas(0);return false}
  if(location.hash==='#relay'){relay.reverse=false;lightMenu(0);return false}
- const special=/^#(show|relay)-(brisbane|maribor|celje)(-reverse)?$/.exec(location.hash);
- if(special){
+ const special=/^#(show|relay)-([a-z]+)(-reverse)?$/.exec(location.hash);
+ if(special&&(special[1]==='show'?showCities:relayCities).includes(special[2])){
   relay.reverse=!!special[3];
   lightMenu(relayCities.indexOf(special[2]));
   if(special[1]==='show')showStart(relay.city*24,false);
@@ -333,8 +340,8 @@ function draw(dt){
  vis.draw(dt,view,opt.motion,shot);
  if(current==='lookout')pip.focus(vis,menu.querySelector('.pip-target'));
 }
-function eventAddress(show=false){
- const address=(show?'#show-':'#relay-')+relayCities[relay.city]+(relay.reverse?'-reverse':'');
+function eventAddress(show=false,city=relay.city){
+ const address=(show?'#show-':'#relay-')+relayCities[city]+(relay.reverse?'-reverse':'');
  if(location.hash!==address)try{history.replaceState(history.state,'',address)}catch{}
 }
 function lightMenu(city=relay.city){
@@ -344,7 +351,7 @@ function lightMenu(city=relay.city){
  audio.stopEngine();audio.pause(false);audio.theme('menu');
  relay.city=city;
  previewPhase=0;
- showTime=city*24+[21,3,21][city];
+ showTime=3;
  showScene=-1;
  screen('relay',relayMenu(buttons,relay,load));
  eventAddress();
@@ -376,7 +383,7 @@ function showStep(dir){
 }
 function showShot(){
  const preview=current!=='show'&&current!=='souvenir';
- const shot=sceneAt(showTime,opt.motion,preview);
+ const shot=preview?relayPreview(relay.city,showTime,opt.motion):sceneAt(showTime,opt.motion);
  const n=shot.city*4+shot.index;
  const c=festivalCourse(course(venueIndex[shot.city],false));
  if(vis.course!==c||vis.race){
@@ -384,7 +391,10 @@ function showShot(){
  }
  if(!preview&&current==='show'){
   if(n!==showScene){
-   showScene=n;relay.city=shot.city;eventAddress(true);
+   showScene=n;
+   // A visitor from a night relay returns to the venue they chose.
+   if(showCities.includes(relayCities[relay.city]))relay.city=shot.city;
+   eventAddress(true,shot.city);
    $('act-city').textContent=cityNames[shot.city];
    $('act-num').textContent='Festival · '+two(n+1)+' / 12';
    $('act-title').textContent=shot.stop.title;
@@ -422,7 +432,15 @@ function more(){
  const entry=(key,name,detail,active)=>btn(key,'<strong>'+name+'</strong><small>'+detail+'</small>','format '+selected(active));
  overlay('more','Race modes',`
  ${entry('festival','Light Relay','Fly through 15 light gates or watch the three-city festival.')}
- ${entry('pacific','Pacific Cup','Chongqing → Tokyo → San Francisco.',mode===1&&groupOf(opt.track)===7)}
+ ${entry('coast','Coast Cup',itineraries[8]+'.',mode===1&&groupOf(opt.track)===8)}
+ ${entry('melbourne','Last Tram','Race past the Flinders Street clocks and dive through the MCG.',mode===0&&opt.track===18)}
+ ${entry('sydney','Harbour Rush','Cross Sydney Harbour Bridge, then dive beneath the arch.',mode===0&&opt.track===19)}
+ ${entry('myth','Myth Cup',itineraries[9]+'.',mode===1&&groupOf(opt.track)===9)}
+ ${entry('asgard','Rainbow Ascent','Climb Bifröst under the aurora and spiral down the World Tree.',mode===0&&opt.track===20)}
+ ${entry('atlantis','Below the Blue','Dive into Atlantis and ride the current through coral and gold.',mode===0&&opt.track===21)}
+ ${entry('crown','Crown Cup',itineraries[10]+'.',mode===1&&groupOf(opt.track)===10)}
+ ${entry('wakanda','Vibranium Rush','Race the waterfalls and climb above Wakanda’s skyrail.',mode===0&&opt.track===22)}
+ ${entry('pacific','Pacific Cup',itineraries[7]+'.',mode===1&&groupOf(opt.track)===7)}
  ${entry('chongqing','Vertical Current','Follow Line 2 into the neon rooftops of Chongqing.',mode===0&&opt.track===16)}
  ${entry('sf','Fogline','Cross the Golden Gate and chase a cable car.',mode===0&&opt.track===17)}
  ${entry('city','City Cup','Brisbane → Maribor → Celje. Three races, two laps each.',mode===1&&opt.track===12)}
@@ -447,6 +465,11 @@ function pilotMenu(){
  <div class="row">${icon('prev','prev','Previous pilot')}${btn('choose','Select '+p.name,'primary')}${icon('next','next','Next pilot')}</div>
  </div><span class="home-caption"></span>`);
 }
+function centreCircuit(){
+ const list=$('track-list'),chosen=list.querySelector('.on');
+ const box=list.getBoundingClientRect(),item=chosen.getBoundingClientRect();
+ list.scrollLeft+=item.left-box.left+(item.width-box.width)/2;
+}
 function trackMenu(){
  const c=course(preview),group=groupOf(preview);
  view='track';vis.load(c);vis.clear();
@@ -455,13 +478,13 @@ function trackMenu(){
  <div class="direction">${btn('reverse',opt.reverse?'⇄ Reverse':'⇄ Forward',selected(opt.reverse),'Switch race direction. '+(opt.reverse?'Reverse':'Forward'))}</div>
  <div class="track-info"><div class="title"><div class="kicker">${cupInfo?cups[group]+' · Round '+(cupTracks[group].indexOf(preview)+1):c.region}</div>
  <h2 class="name">${c.name}</h2>
- <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo&&group===5?'Chermside → Riverlight → Valley':cupInfo&&group===6?'Second Hand City → Light Shift → New Intelligence':cupInfo&&group===7?'Chongqing → Tokyo → San Francisco':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
+ <p>${cupInfo?itineraries[group]||c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
  <canvas width="420" height="260" id="course-map" aria-label="Course layout"></canvas>
  <div class="nav">${icon('prev','prev','Previous circuit')}${btn('choose',cupInfo?'Select cup':'Select','primary')}${icon('next','next','Next circuit')}</div>
  </div>
  <div id="track-list">${tracks.map((d,i)=>`<button class="${selected(i===preview)}" data-action="pick-${i}" style="--pilot:${d.accent}" aria-label="${d.name}">${two(i+1)}${cupInfo&&cupTracks[group].includes(i)?'<span>●</span>':''}</button>`).join('')}</div></div>`);
  chart($('course-map'),c);
- const chosen=menu.querySelector('#track-list .on');chosen.parentElement.scrollLeft=chosen.offsetLeft-chosen.parentElement.clientWidth/2+32;
+ centreCircuit();
 }
 function overlay(id,title,body,closable=true){
  screen(id,`<div class="sheet"><div class="cap"><h2>${title}</h2>${closable?icon('back','close','Close'):''}</div>${body}</div>`,'overlay');
@@ -744,8 +767,8 @@ async function act(id,tap){
   }
   case 'slow':reviewPhase=0;lastUI=performance.now();break;
   case 'gateprev':case 'gatenext':reviewGate(reviewIndex+(key==='gateprev'?-1:1));break;
-  case 'nextlight':lightMenu((relay.city+1)%3);break;
-  case 'program':showStart(relay.city*24);break;
+  case 'nextlight':lightMenu((relay.city+1)%relayCities.length);break;
+  case 'program':showStart(showCities.includes(relayCities[relay.city])?relay.city*24:0);break;
   case 'hold':setPlaying(!showPlaying);break;
   case 'rewind':case 'forward':showStep(key==='forward'?1:-1);break;
   case 'capture':souvenir();break;
@@ -776,8 +799,13 @@ async function act(id,tap){
   case 'mode':mode=+x;firstView=0;home();break;
   case 'brisbane':opt.track=13;mode=1;prefsChanged();home();break;
   case 'north':opt.track=13;mode=0;prefsChanged();home();break;
-  case 'chongqing':case 'sf':case 'pacific':
-   opt.track=key==='sf'?17:16;mode=key==='pacific'?1:0;prefsChanged();home();break;
+  case 'coast':opt.track=18;mode=1;prefsChanged();home();break;
+  case 'myth':opt.track=20;mode=1;prefsChanged();home();break;
+  case 'crown':opt.track=22;mode=1;prefsChanged();home();break;
+  case 'asgard':case 'atlantis':case 'wakanda':
+  case 'melbourne':case 'sydney':case 'chongqing':case 'sf':
+   opt.track=tracks.findIndex(c=>c.id===key);mode=0;prefsChanged();home();break;
+  case 'pacific':opt.track=16;mode=1;prefsChanged();home();break;
   case 'clock':case 'timecup':opt.track=15;mode=key==='clock'?0:1;prefsChanged();home();break;
   case 'city':opt.track=12;mode=1;prefsChanged();home();break;
   case 'angle':cycleCamera();break;
@@ -884,7 +912,7 @@ function navigate(a){
    act(menu.classList.contains('curtain')?'curtain':'hold');return;
   }
  }
- if(current==='relay'&&(a==='left'||a==='right')){lightMenu((relay.city+(a==='left'?2:1))%3);return}
+ if(current==='relay'&&(a==='left'||a==='right')){lightMenu((relay.city+(a==='left'?-1:1)+relayCities.length)%relayCities.length);return}
  if(current==='photo'){
   if(a==='back'||a==='start')closePhoto?.();
   return;
@@ -1024,6 +1052,7 @@ function frame(time){
 function resize(force=false){
  if(!vis)return;
  const changed=vis.resize();
+ if(changed&&current==='track')centreCircuit();
  if((changed||force===true)&&ready&&current!=='photo'&&current!=='souvenir')draw(0);
 }
 window.addEventListener('resize',resize);
