@@ -16,6 +16,7 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const types = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
 };
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -25,7 +26,7 @@ function snapshot(ref) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 32 * 1024 * 1024 });
   const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css',
     'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
-    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel'];
+    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel', 'leadlight'];
   const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...paths])
     .toString().split('\n').filter(file => types[extname(file)]);
   if (!ref) return new Map(files.map(file => [file, readFileSync(new URL(file, root))]));
