@@ -1,5 +1,11 @@
 import { createAudio } from "./audio.js";
 import {
+  CAPTAINS, commitShot, contract, earnedStar, equipped, forecast,
+  planReply, replyPiece, resolveShot, startDuel,
+} from "./duel.js";
+import { bell, cart, dangerMark, drawValley, joinery, pieceArt, portrait, standard, support } from "./illustration.js";
+import { roadLayout, roadResult, roadStart } from "./road.js";
+import {
   LEVELS,
   UPGRADES,
   WEAPONS,
@@ -10,7 +16,6 @@ import {
   buy,
   dailyLayout,
   defaultSave,
-  enemyAim,
   firstHit,
   hashFor,
   inscription,
@@ -26,8 +31,6 @@ import {
   shareText,
   shotVelocity,
   stepClock,
-  cleverClear,
-  missingStar,
   starsFor,
   weaponById,
   windLabel,
@@ -42,8 +45,8 @@ import {
   fireProjectile,
   forceSettle,
   isSettled,
-  sideIntegrity,
   stepSiege,
+  sweepTable,
 } from "./physics.js";
 
 const canvas = document.querySelector("#view");
@@ -56,6 +59,13 @@ const ui = {
   tray: document.querySelector("#tray"),
   hint: document.querySelector("#hint"),
   callout: document.querySelector("#callout"),
+  opponent: document.querySelector("#opponent"),
+  intent: document.querySelector("#intent"),
+  orders: document.querySelector("#orders"),
+  flags: document.querySelector("#flags"),
+  boost: document.querySelector("#boost"),
+  guard: document.querySelector("#guard"),
+  fire: document.querySelector("#fire"),
   title: document.querySelector("#title"),
   help: document.querySelector("#help-sheet"),
   map: document.querySelector("#map-sheet"),
@@ -70,6 +80,11 @@ const state = {
   screen: "title",
   layout: null,
   siege: null,
+  duel: null,
+  enemyPlan: null,
+  aimPoint: null,
+  report: "",
+  numbers: [],
   battleFrame: null,
   phase: "aim",
   angle: -0.62,
@@ -134,6 +149,8 @@ function show(screen) {
   const battle = screen === "battle" || screen === "pause";
   ui.hud.hidden = !battle;
   ui.tray.hidden = !battle;
+  ui.opponent.hidden = !battle;
+  ui.callout.hidden = !battle;
   if (document.activeElement?.closest("[hidden]")) document.activeElement.blur();
   document.body.dataset.screen = screen;
   resize();
@@ -160,6 +177,7 @@ function syncPrefs() {
 
 function freshVista() {
   state.vista = buildLayout({ mode: "campaign", number: 2, save: state.save });
+  state.vistaFrame = frameForKeeps(state.vista.blocks);
 }
 
 function startBattle(layout) {
@@ -167,84 +185,168 @@ function startBattle(layout) {
   state.layout = layout;
   state.battleFrame = frameForKeeps(layout.blocks);
   state.siege = createSiege({ ...layout, powder: state.save.upgrades.powder === true });
+  state.duel = startDuel(layout);
+  state.result = null;
+  state.numbers = [];
+  state.aimPoint = null;
+  state.report = "";
+  state.simFor = null;
+  state.calloutUntil = 0;
   state.phase = "aim";
   state.shots = 0;
-  document.querySelector("#keep-goal").textContent = layout.mode === "daily" && layout.starShot
-    ? `Aim for ${layout.starShot}.` : layout.blurb;
+  const captain = CAPTAINS[state.duel.captain];
+  portrait(document.querySelector("#portrait"), state.duel.captain, captain.tint);
+  document.querySelector("#captain").textContent = captain.name;
+  ui.orders.hidden = state.duel.tutorial;
+  ui.tray.classList.toggle("tutorial", state.duel.tutorial);
   state.rubble = 0;
-  state.earned = 0;
   state.paidSpoil = new Set();
   state.paused = false;
   state.angle = layout.wind > 0.15 ? -0.78 : -0.62;
   state.power = 0.68;
   state.weaponId = layout.weapons.includes(state.save.lastWeapon) ? state.save.lastWeapon : layout.weapons[0];
   state.particles = [];
-  show("battle");
-  paintHud();
   paintWeapons();
-  const line = `${layout.name}. ${layout.blurb} ${windLabel(layout.wind)}`;
-  callout(windLabel(layout.wind));
-  say(line);
+  show("battle");
   document.querySelector("#level-name").textContent = layout.name;
   document.querySelector("#foe-name").textContent = layout.foe;
+  readyTurn();
+  say(`${layout.name}. ${state.duel.goal} ${captain.name}. ${state.enemyPlan.text}. ${windLabel(layout.wind)}`);
   resize();
 }
 
-function callout(text) {
+function readyTurn() {
+  state.phase = "aim";
+  state.duel.keptBoth = state.duel.home.every(id => state.siege.bodies.get(id)?.isStatic);
+  state.enemyPlan = planReply(state.duel, state.layout, aimBlocks(true));
+  ui.opponent.classList.toggle("peril", !!state.enemyPlan.peril);
+  ui.intent.textContent = state.enemyPlan.text;
+  ui.hint.textContent = idleAimHint;
+  updateGoal();
+  paintHud();
+  const initial = state.layout.road ? `Carry pennants across 3 keeps · ${state.layout.road.shots} shots so far` :
+    state.duel.tutorial ? "Drop the red flag · protect the teal" :
+    state.duel.bell ? "Bell · steal a turn and earn a pennant" : windLabel(state.layout.wind);
+  callout(state.report || initial, Infinity);
+}
+
+function updateGoal() {
+  const d = state.duel;
+  const goal = document.querySelector("#keep-goal");
+  const left = d.targets.filter(id => state.siege.bodies.get(id)?.isStatic).length;
+  const done = earnedStar(d) && !["frugal", "guard"].includes(d.feat);
+  const missed = state.shots >= d.par || (d.feat === "guard" && !d.keptBoth) ||
+    (d.feat === "frugal" && d.spent) || (d.feat === "bell" && !d.bell && !d.rang);
+  const remaining = left === 1 ? "Break the last diamond." : "Break the marked supports.";
+  goal.dataset.status = missed ? "missed" : done ? "done" : "";
+  if (missed) goal.textContent = "Star missed · " + remaining;
+  else if (done) goal.textContent = (d.rang && d.feat === "bell" ? "Bell rung" : "Task done") + " · " + remaining;
+  else if (d.feat === "relay" && d.crews.size === 1) goal.textContent = "Switch crews for the next hit.";
+  else if (d.tutorial && left === 1) goal.textContent = remaining;
+  else goal.textContent = d.goal;
+}
+
+function callout(text, duration = 2000) {
   ui.callout.hidden = false;
   ui.callout.textContent = text;
-  state.calloutUntil = performance.now() + 2400;
+  state.calloutUntil = performance.now() + duration;
 }
 
 const hudShown = {};
 
 function paintHudPart(selector, key, value) {
-  if (hudShown[selector] === value) return;
-  hudShown[selector] = value;
+  const token = selector + key;
+  if (hudShown[token] === value) return;
+  hudShown[token] = value;
   const el = document.querySelector(selector);
   if (key === "width") el.style.width = value;
+  else if (key === "aria-pressed") el.setAttribute(key, value);
+  else if (key === "disabled") el.disabled = value;
   else el.textContent = value;
 }
 
 function paintHud() {
-  const you = state.siege ? sideIntegrity(state.siege, "player") : 1;
-  const foe = state.siege ? sideIntegrity(state.siege, "enemy") : 1;
+  // These are the stones that can end the duel. Whole-castle HP could
+  // still read almost full as a banner fell.
+  const integrity = ids => ids.reduce((total, id) => {
+    const b = state.siege.bodies.get(id);
+    return total + (b?.isStatic ? b.grok.hp / b.grok.maxHp : 0);
+  }, 0) / ids.length;
+  const you = integrity(state.duel.home);
+  const foe = integrity(state.duel.targets);
   paintHudPart("#you-bar", "width", `${Math.round(you * 100)}%`);
   paintHudPart("#foe-bar", "width", `${Math.round(foe * 100)}%`);
-  const par = state.layout ? state.layout.par : "";
+  const par = state.duel.par;
   const rivalTurn = state.phase === "enemy" || (state.phase !== "aim" && state.simFor === "enemy");
   const acceptsAim = String(state.phase === "aim");
   if (ui.tray.dataset.aim !== acceptsAim) ui.tray.dataset.aim = acceptsAim;
+  paintHudPart("#fire", "disabled", state.phase !== "aim");
+  paintHudPart("#guard", "disabled", ui.fire.disabled || !state.duel.flags || state.enemyPlan.move === "mend");
+  paintHudPart("#boost", "disabled", ui.fire.disabled || !state.duel.flags);
+  paintHudPart("#flags", "text", `⚑ ${state.duel.flags}`);
+  paintHudPart("#boost", "aria-pressed", String(state.duel.order === "boost"));
+  paintHudPart("#guard", "aria-pressed", String(state.duel.order === "guard"));
   paintHudPart("#shot-count", "text", rivalTurn ? "Their shot" : `Shot ${state.shots + (state.phase === "aim" ? 1 : 0)} · par ${par}`);
 }
 
 function paintWeapons() {
   const root = document.querySelector("#weapons");
   root.replaceChildren();
-  const lent = state.layout && state.layout.mode !== "campaign";
   for (const weapon of WEAPONS) {
     const unlocked = state.layout.weapons.includes(weapon.id);
+    const lent = state.layout.mode !== "campaign" || state.layout.number > LEVELS.length || !state.save.weapons.includes(weapon.id);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "weapon" + (lent && unlocked ? " lent" : "");
     button.setAttribute("aria-pressed", String(weapon.id === state.weaponId));
     button.disabled = !unlocked;
     button.dataset.weapon = weapon.id;
-    button.innerHTML = `<b>${weapon.short}</b><small>${unlocked ? weapon.crew.split(" ")[0] : "Locked"}</small>`;
+    button.innerHTML = `${pieceArt(weapon.id)}<span><b>${weapon.short}</b><small>${unlocked ? weapon.crew.split(" ")[0] : "Locked"}</small></span>`;
     button.setAttribute("aria-label", unlocked ? `${weapon.crew}, ${weapon.name}. ${weapon.line}` : `${weapon.name} is hired in the yard`);
     button.addEventListener("click", (event) => {
-      if (!unlocked) {
-        callout("Hire that crew in the mason's yard.");
-        return;
-      }
-      state.weaponId = weapon.id;
-      state.save.lastWeapon = weapon.id;
-      persist();
-      paintWeapons();
+      if (state.phase !== "aim") return;
+      selectCrew(weapon.id);
       if (event.detail === 0) root.querySelector(`[data-weapon="${weapon.id}"]`).focus();
       audio.blip();
     });
     root.append(button);
+  }
+}
+
+function selectCrew(id) {
+  if (!state.layout.weapons.includes(id) || state.phase !== "aim") return;
+  state.weaponId = id;
+  if (state.save.weapons.includes(id)) {
+    state.save.lastWeapon = id;
+    persist();
+  }
+  paintWeapons();
+  if (state.aimPoint) aimAtPoint(state.aimPoint);
+  else readAim();
+}
+
+function selectOrder(id) {
+  if (state.phase !== "aim" || ui[id].disabled) return;
+  state.duel.order = state.duel.order === id ? "" : id;
+  audio.blip();
+  paintHud();
+  if (state.duel.order === "guard") callout("Guard · stop their next shot", Infinity);
+  else readAim();
+}
+
+function readAim() {
+  const weapon = equipped(currentWeapon(), state.duel.order);
+  const pred = predicted();
+  const point = state.aimPoint;
+  const aimed = point && aimBlocks().find(b => state.duel.targets.includes(b.id) &&
+    Math.abs(b.x - point.x) <= b.w / 2 && Math.abs(b.y - point.y) <= b.h / 2);
+  const screen = aimed && pred.block?.id !== aimed.id && pred.block?.id !== state.duel.bell;
+  const line = screen
+    ? (weapon.radius > 7 ? "Screened · try Ida’s smaller ball" : "Screened · clear the outlined stone")
+    : forecast(state.duel, pred, weapon, state.siege.powder);
+  if (ui.callout.textContent !== line) {
+    callout(line, Infinity);
+    say(line);
   }
 }
 
@@ -280,6 +382,7 @@ function aimBlocks(includeLoose = false) {
       rooted: body.grok.rooted,
       pin: body.grok.pin === true,
       heavy: body.grok.heavy === true,
+      sealed: body.grok.sealed === true,
       arch: body.grok.arch,
       neighbors: body.grok.neighbors,
       loose: !body.isStatic,
@@ -309,12 +412,67 @@ function firePlayer() {
   if (state.screen !== "battle" || state.phase !== "aim" || state.paused) return;
   cancelGesture();
   state.shots += 1;
-  fire("player", state.angle, state.power, currentWeapon());
+  state.shot = commitShot(state.duel, state.weaponId);
+  state.before = aimBlocks();
+  state.report = "";
+  fire("player", state.angle, state.power, equipped(currentWeapon(), state.shot.order));
+  callout(currentWeapon().crew + " · " + currentWeapon().short);
   say(`Shot ${state.shots}.`);
   paintHud();
 }
 
+function floatLabel(x, y, text, color) {
+  state.numbers.push({ x, y, text, color, born: state.time });
+}
+
+function settlePlayerShot() {
+  const standing = new Map(aimBlocks().map(b => [b.id, b]));
+  const id = state.siege.directId;
+  const rang = resolveShot(state.duel, state.shot, id, standing);
+  const before = state.before.find(b => b.id === id);
+  const after = standing.get(id);
+  const lost = state.before.filter(b => b.side === "enemy" && !standing.has(b.id));
+  const posts = lost.filter(b => state.duel.targets.includes(b.id));
+  if (rang) {
+    audio.bell();
+    state.report = "Bell! Reply skipped · +1 pennant";
+  } else if (posts.length) state.report = "Support down";
+  else if (lost.length) state.report = lost.length + (lost.length === 1 ? " block down" : " blocks down");
+  else if (!before || before.side !== "enemy") state.report = "Missed the keep";
+  else if (before.material === "banner") state.report = "Aim below the cloth";
+  else if (after && after.hp < before.hp) state.report = (state.duel.targets.includes(id) ? "Support" : "Stone") + " −" + Math.round(before.hp - after.hp);
+  else state.report = "Wall held";
+  if (!rang && before?.sealed && state.shot.crew === "harpoon" && after) state.report = "Sealed against hooks";
+  return rang;
+}
+
+function completeReply(message) {
+  state.report += " · " + message;
+  readyTurn();
+  say(state.report + ". " + state.enemyPlan.text);
+}
+
+function playReply(plan) {
+  if (plan.move === "mend" && !plan.weaponId) {
+    const body = state.siege.bodies.get(plan.targetId);
+    const healed = body?.isStatic ? Math.min(body.grok.maxHp - body.grok.hp, plan.amount) : 0;
+    if (healed > 0) {
+      body.grok.hp += healed;
+      body.grok.flash = 1;
+      audio.mend();
+      floatLabel(body.position.x, body.position.y, "+" + Math.round(healed), "#94ffbc");
+    }
+    completeReply(healed ? "Mended +" + Math.round(healed) : "Nothing to mend");
+    return;
+  }
+  state.before = aimBlocks();
+  const guarded = state.shot.order === "guard";
+  const weapon = replyPiece(plan.weaponId);
+  fire("enemy", plan.angle, plan.power, guarded ? { ...weapon, guarded } : weapon);
+}
+
 function finishSim() {
+  const rang = state.simFor === "player" && settlePlayerShot();
   const enemy = bannerStatus(state.siege, "enemy");
   const player = bannerStatus(state.siege, "player");
   if (enemy !== "up" || player !== "up") {
@@ -330,46 +488,106 @@ function finishSim() {
     state.holdNote = both ? "Both standards are in the dust." : (player !== "up" ? lossLine(state.layout.blocks, state.siege.broken) : "");
     return;
   }
+  sweepTable(state.siege);
   if (state.simFor === "player") {
+    if (rang) {
+      readyTurn();
+      say(state.report + ". " + state.enemyPlan.text);
+      return;
+    }
     state.phase = "enemy";
     state.enemyAt = performance.now() + (reduced() ? 180 : 520);
-    const blocks = aimBlocks();
-    state.enemyPlan = enemyAim({ ...state.layout, blocks }, state.shots);
-    say("Their shot.");
+    callout(state.report);
+    say(state.report + ". Their reply.");
     paintHud();
     return;
   }
-  state.phase = "aim";
-  state.enemyPlan = null;
-  paintHud();
+  const was = state.before.filter(b => b.side === "player");
+  const now = aimBlocks().filter(b => b.side === "player");
+  const loss = was.length - now.length;
+  const harm = was.reduce((sum, b) => sum + b.hp, 0) - now.reduce((sum, b) => sum + b.hp, 0);
+  completeReply(state.shot.order === "guard" ? "Guard held" :
+    loss ? "Lost " + loss + (loss === 1 ? " block" : " blocks") :
+    harm > 0 ? "Your wall −" + Math.round(harm) : "Their shot missed");
 }
 
 function endBattle(won, note) {
-  const clever = won && cleverClear(state.layout.blocks, state.siege ? state.siege.broken : []);
-  const stars = starsFor(state.shots, state.layout.par, won, clever);
-  const outcome = { won, shots: state.shots, rubble: state.rubble, stars, clever };
+  const clever = won && earnedStar(state.duel);
+  const par = state.duel.par;
+  const stars = starsFor(state.shots, par, won, clever);
+  // Pay for a precise win too. The first two contracts fund Puck and Sable.
+  const rubble = ({ 1: 8, 2: 12 })[state.layout.number] ?? state.rubble + 6;
+  const outcome = { won, shots: state.shots, rubble, stars, clever };
   state.phase = "over";
   state.result = outcome;
   const had = state.save.rubble;
-  state.save = recordResult(state.save, state.layout, outcome, localDateString());
+  state.save = recordResult(state.save, { ...state.layout, par }, outcome, localDateString());
   const gained = state.save.rubble - had;
   persist();
-  const text = shareText(state.layout, { ...outcome, stars });
+  let text = shareText(state.layout, { ...outcome, stars });
   const url = new URL(location.href);
   url.search = "";
   url.hash = hashFor(state.layout);
-  document.querySelector("#share-text").value = `${text}\n${url}`;
   document.querySelector("#result-kicker").textContent = state.layout.name;
   document.querySelector("#result-title").textContent = won ? "The banner falls" : "Your standard is down";
-  const gap = missingStar(state.layout, stars, won);
+  const gap = !clever ? state.duel.goal : state.shots > par ? "Try within par." : "";
+  const tip = state.duel.bell ? "Hit the bell to steal a reply." :
+    state.duel.flags ? "Guard can stop a shot." : state.duel.goal;
   document.querySelector("#result-detail").textContent = won
-    ? `${state.shots} shot${state.shots === 1 ? "" : "s"} · par ${state.layout.par}${state.layout.mode === "campaign" && gained > 0 ? ` · +${gained} rubble` : ""}${gap ? `. ${gap}` : ""}`
-    : (note || "The rival keep is still standing.");
+    ? `${state.shots} shot${state.shots === 1 ? "" : "s"} · par ${par}${gained ? ` · +${gained} rubble` : ""}${gap ? `. ★ ${gap}` : ""}`
+    : `${note || "The rival keep is still standing."} ${tip}`;
   document.querySelector("#result-stars").textContent = won ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆";
-  document.querySelector("#yard").hidden = !won;
+  document.querySelector("#share").textContent = "Copy result";
+  ui.result.classList.remove("manual-share");
+  document.querySelector("#yard").hidden = !won && !state.save.rubble;
+  document.querySelector("#convoy").hidden = true;
+  document.querySelector("#share").hidden = false;
+  document.querySelector("#retry").textContent = "Retry this keep";
+  if (state.layout.road) {
+    url.hash = "";
+    text = roadReport(outcome, text);
+  }
+  document.querySelector("#share-text").value = `${text}\n${url}`;
   show("result");
   say(won ? `${text}.` : `Your standard is down. ${note || ""}`.trim());
   if (won) audio.win(); else audio.lose();
+}
+
+function roadReport(outcome, text) {
+  const road = state.layout.road;
+  document.querySelector("#yard").hidden = true;
+  document.querySelector("#share").hidden = true;
+  if (!outcome.won) return text;
+  const result = roadResult(road, outcome, state.duel.flags);
+  const { run, best } = result;
+  const total = `${run.shots} shots · ${run.stars} stars`;
+  document.querySelector("#result-detail").textContent = "On the road · " + total;
+  if (best) {
+    state.save.road = result.reset;
+    persist();
+    document.querySelector("#result-title").textContent = "Three keeps down";
+    document.querySelector("#result-kicker").textContent = `Weekly best · ${best.shots} shots · ${best.stars} stars`;
+    document.querySelector("#retry").textContent = "Ride again";
+    document.querySelector("#share").hidden = false;
+    return `Grokstone · Bell Road · week of ${road.week} · ${total}`;
+  }
+  document.querySelector("#convoy").hidden = false;
+  const wall = { arch: "Gold arch", bridge: "Timber bridge", bond: "Twin supports" }[result.next];
+  const rival = CAPTAINS[contract(roadLayout(state.save, result.stay)).captain].name;
+  document.querySelector("#road-next").textContent = `Next · ${rival} · ${wall}`;
+  for (const pick of ["stay", "swap"]) {
+    const choice = result[pick];
+    const action = pick === "stay" ? "Keep" : "Hire";
+    const button = document.querySelector("#" + pick);
+    button.textContent = `${action} ${weaponById(choice.crew).crew.split(" ")[0]} · ⚑ ${choice.flags}`;
+    button.onclick = () => {
+      // The next keep is the checkpoint. Retry uses the very same inventory.
+      state.save.road = choice;
+      persist();
+      startBattle(roadLayout(state.save, choice));
+    };
+  }
+  return total;
 }
 
 function openYard() {
@@ -404,7 +622,8 @@ function openYard() {
   }
   const next = nextLevelNumber(state.save);
   const upcoming = layoutByNumber(next, state.save);
-  document.querySelector("#next-siege").textContent = next <= LEVELS.length ? `Next · ${upcoming.name}` : `Next · ${upcoming.name}`;
+  const replay = state.save.cleared[upcoming.id];
+  document.querySelector("#next-siege").textContent = `${replay ? "Revisit" : "Next"} · ${upcoming.name}`;
   show("yard");
 }
 
@@ -412,6 +631,7 @@ function openMap() {
   document.querySelector("#map-rubble").textContent = `${state.save.rubble} rubble · ${state.save.stats.wins} keeps down`;
   const list = document.querySelector("#map-list");
   list.replaceChildren();
+  // Some older saves opened bonus map rows beyond the numbered route.
   const total = Math.max(LEVELS.length, state.save.unlocked);
   for (let n = 1; n <= total; n++) {
     const layout = layoutByNumber(n, state.save);
@@ -422,7 +642,9 @@ function openMap() {
     row.className = "map-row";
     row.disabled = locked;
     const stars = best ? "★".repeat(best.stars) + "☆".repeat(3 - best.stars) : "☆☆☆";
-    row.innerHTML = `<span><b>${layout.name}</b><small>${layout.foe}${locked ? " · locked" : ""}</small></span><span>${locked ? "–" : stars}</span>`;
+    const terms = contract(layout);
+    const rival = CAPTAINS[terms.captain].name;
+    row.innerHTML = `<span><b>${n} · ${layout.name}</b><small>${rival} · ${locked ? "locked" : terms.goal}</small></span><span>${locked ? "–" : stars}</span>`;
     row.addEventListener("click", () => startBattle(layoutByNumber(n, state.save)));
     list.append(row);
   }
@@ -440,9 +662,13 @@ function paintTitle() {
   if (hash.mode === "daily") button.textContent = hash.date && hash.date !== today ? `Open ${hash.date}` : "Open today's keep";
   else if (hash.mode === "seed") button.textContent = "Open the shared keep";
   else if (linked) button.textContent = `Open ${linked.name}`;
+  else if (state.save.cleared[layout.id]) button.textContent = `Revisit · ${layout.name}`;
   else button.textContent = begun ? `Continue · ${layout.name}` : "Begin the siege";
   const daily = state.save.daily;
   document.querySelector("#daily").textContent = daily && daily.date === today && daily.won ? `Today's keep · ${daily.shots} shots` : "Today's keep";
+  const road = roadStart(state.save);
+  document.querySelector("#road").textContent = road.leg > 1 ? `Bell Road · ${road.leg}/3` :
+    road.best ? `Bell Road · ${road.best.shots} shots` : "Bell Road · Weekly";
 }
 
 function toggleMute() {
@@ -468,11 +694,20 @@ function resize() {
   if (canvas.width !== nextW) canvas.width = nextW;
   if (canvas.height !== nextH) canvas.height = nextH;
   const battle = state.screen === "battle" || state.screen === "pause";
+  const result = state.screen === "result";
+  const sheet = !battle && (result ? ui.result : ui[state.screen]);
+  const card = sheet && sheet.getBoundingClientRect();
+  const split = card && rect.width >= 800;
+  const bandW = split ? Math.max(220, card.left - 12) : rect.width;
   const top = battle ? ui.hud.getBoundingClientRect().height : 0;
-  const bottom = battle ? ui.tray.getBoundingClientRect().height : (state.screen === "title" ? Math.min(rect.height * 0.42, 320) : 0);
+  const bottom = battle ? ui.tray.getBoundingClientRect().height :
+    (card && !split ? rect.height - card.top + 5 : 0);
   const bandH = Math.max(120, rect.height - top - bottom);
-  const frame = battle ? state.battleFrame : { left: 0, top: 100, width: WORLD.w, height: WORLD.h - 100 };
-  const scale = Math.min(rect.width / frame.width, bandH / frame.height);
+  const base = battle || result ? state.battleFrame : state.vistaFrame;
+  // Let the toy scene fill the strip above a folded phone's title sheet.
+  const crop = !battle && !split ? Math.min(base.height - 165, 115) : 0;
+  const frame = { ...base, top: base.top + crop, height: base.height - crop };
+  const scale = Math.min(bandW / frame.width, bandH / frame.height);
   // Portrait has spare height even when the two outer walls touch the margins.
   const scaleY = battle ? Math.min(scale * 1.3, bandH / frame.height) : scale;
   view = {
@@ -481,7 +716,7 @@ function resize() {
     h: rect.height,
     scale,
     scaleY,
-    ox: (rect.width - frame.width * scale) / 2 - frame.left * scale,
+    ox: (bandW - frame.width * scale) / 2 - frame.left * scale,
     oy: top + (bandH - frame.height * scaleY) / 2 - frame.top * scaleY,
     top,
     bottom,
@@ -553,17 +788,22 @@ function burst(x, y, n, color, speed, life) {
 
 function handleFx(events) {
   for (const fx of events) {
-    if (fx.kind === "impact" || fx.kind === "chip") {
+    if (fx.kind === "guard") {
+      burst(fx.x, fx.y, 16, "#7cffea", 3, 32);
+      state.duel.blocked = true;
+      floatLabel(fx.x, fx.y, "Guard", "#7cffea");
+      audio.shield();
+    } else if (fx.kind === "impact" || fx.kind === "chip") {
+      if (fx.kind === "chip" && fx.amount >= 12 && state.numbers.length < 5) {
+        floatLabel(fx.x, fx.y, "−" + Math.round(fx.amount), fx.side === "enemy" ? "#ffe395" : "#ff997f");
+      }
       burst(fx.x, fx.y, fx.kind === "impact" ? 10 : 5, "#d9c7ae", 2.2, 28);
       state.shake = Math.min(10, state.shake + (fx.speed > 8 ? 3.5 : 1.6));
       audio.hit(fx.speed > 8);
     } else if (fx.kind === "spoil") {
       if (fx.side === "enemy" && fx.id && !state.paidSpoil.has(fx.id)) {
         state.paidSpoil.add(fx.id);
-        if (fx.material !== "banner" && state.earned < 7) {
-          state.earned += 1;
-          state.rubble += 1;
-        }
+        if (fx.material !== "banner" && state.rubble < 7) state.rubble += 1;
       }
     } else if (fx.kind === "break") {
       puff(fx.x, fx.y, fx.material === "timber" ? "#c4844a" : "#efe6d4");
@@ -598,63 +838,6 @@ function handleFx(events) {
     } else if (fx.kind === "fire") {
       state.flash = 1;
     }
-  }
-}
-
-function drawBackground() {
-  const { w, h } = view;
-  const ground = view.oy + WORLD.groundTop * view.scaleY;
-  const sky = ctx.createLinearGradient(0, 0, 0, Math.max(ground, 1));
-  sky.addColorStop(0, "#1a1030");
-  sky.addColorStop(0.42, "#6a3a5c");
-  sky.addColorStop(0.72, "#e4845c");
-  sky.addColorStop(1, "#f2c08a");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
-  const drift = reduced() ? 0 : state.time * 0.012;
-  ctx.fillStyle = "rgba(255, 214, 170, 0.9)";
-  const sunX = w * 0.72;
-  const sunY = ground - 78;
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
-  ctx.fill();
-  const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 120);
-  glow.addColorStop(0, "rgba(255, 220, 170, 0.45)");
-  glow.addColorStop(1, "rgba(255, 220, 170, 0)");
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, 120, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255, 236, 214, 0.18)";
-  for (let i = 0; i < 3; i++) {
-    const x = ((i * 220 + drift) % (w + 180)) - 80;
-    const y = 48 + i * 28;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 54, 16, 0, 0, Math.PI * 2);
-    ctx.ellipse(x + 36, y + 6, 36, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.fillStyle = "#3d4d73";
-  ctx.beginPath();
-  ctx.moveTo(0, ground - 70);
-  for (let x = 0; x <= w; x += 20) ctx.lineTo(x, ground - 78 - Math.sin(x * 0.01 + 1) * 18);
-  ctx.lineTo(w, ground);
-  ctx.lineTo(0, ground);
-  ctx.fill();
-  ctx.fillStyle = "#314056";
-  ctx.beginPath();
-  ctx.moveTo(0, ground - 36);
-  for (let x = 0; x <= w; x += 16) ctx.lineTo(x, ground - 48 - Math.sin(x * 0.02) * 10);
-  ctx.lineTo(w, ground);
-  ctx.lineTo(0, ground);
-  ctx.fill();
-  ctx.fillStyle = "#6b4632";
-  ctx.fillRect(0, ground, w, h - ground);
-  ctx.fillStyle = "#3f6b45";
-  ctx.fillRect(0, ground - 8, w, 10);
-  ctx.fillStyle = "#2f5336";
-  for (let x = 8; x < w; x += 18) {
-    ctx.fillRect(x, ground - 14, 2, 8);
   }
 }
 
@@ -889,52 +1072,6 @@ function drawBlock(b) {
   ctx.restore();
 }
 
-function drawBanner(b) {
-  const wave = reduced() ? 1 : Math.sin(state.time * 0.005 + b.x) * 5;
-  const color = b.side === "player" ? "#1f8f86" : "#d4534e";
-  ctx.save();
-  ctx.translate(b.x, b.y);
-  ctx.rotate(b.angle || 0);
-  ctx.fillStyle = "#efe6d4";
-  ctx.fillRect(-2, -b.h / 2, 4, b.h);
-  ctx.fillStyle = "#8c7864";
-  ctx.fillRect(-4, -b.h / 2 - 3, 8, 4);
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(2, -b.h / 2 + 4);
-  ctx.quadraticCurveTo(16 + wave, -b.h / 2 + 10, 14, -b.h / 2 + 20);
-  ctx.quadraticCurveTo(18 + wave, -b.h / 2 + 24, 2, -b.h / 2 + 26);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawCannon(cannon, angle, recoil) {
-  ctx.save();
-  ctx.translate(cannon.x, cannon.y);
-  ctx.fillStyle = "#6b4632";
-  ctx.beginPath();
-  ctx.arc(-10, 8, 7, 0, Math.PI * 2);
-  ctx.arc(10, 8, 7, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#8d5a32";
-  roundRect(-16, -2, 32, 10, 3);
-  ctx.fill();
-  ctx.translate((cannon.side === "player" ? -1 : 1) * recoil * 8, 0);
-  ctx.rotate(angle);
-  ctx.fillStyle = "#2c3138";
-  roundRect(0, -5, 28, 10, 4);
-  ctx.fill();
-  ctx.fillStyle = "#d7c4a4";
-  ctx.fillRect(24, -3, 5, 6);
-  ctx.restore();
-  ctx.fillStyle = cannon.side === "player" ? "#1f8f86" : "#d4534e";
-  ctx.beginPath();
-  ctx.moveTo(cannon.x, cannon.y - 16);
-  ctx.lineTo(cannon.x + (cannon.side === "player" ? 12 : -12), cannon.y - 12);
-  ctx.lineTo(cannon.x, cannon.y - 8);
-  ctx.fill();
-}
-
 function drawTrajectory(pred) {
   if (!pred) return;
   const pts = pred.points;
@@ -967,6 +1104,8 @@ function drawWorld(blocks, cannons, pred) {
   ctx.translate(view.ox, view.oy);
   ctx.scale(view.scale, view.scaleY);
   const sorted = blocks.slice().sort((a, b) => a.y - b.y);
+  const duel = (state.screen === "battle" || state.screen === "pause") && state.duel;
+  joinery(ctx, blocks);
   for (const block of sorted) {
     if (block.shot) {
       ctx.save();
@@ -980,15 +1119,44 @@ function drawWorld(blocks, cannons, pred) {
       ctx.arc(-block.w * 0.15, -block.w * 0.15, block.w * 0.18, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-    } else if (block.material === "banner") drawBanner(block);
-    else drawBlock(block);
+    } else if (block.material === "banner") standard(ctx, block, reduced() ? 0 : Math.sin(state.time * 0.004 + block.x) * 5);
+    else {
+      drawBlock(block);
+      if (!duel || block.shard != null || block.loose) continue;
+      ctx.save();
+      ctx.translate(block.x, block.y);
+      ctx.rotate(block.angle || 0);
+      if (duel.targets.includes(block.id)) {
+        support(ctx);
+        if (block.hp < block.maxHp) {
+          ctx.fillStyle = "#26152e";
+          ctx.fillRect(-12, 8, 24, 4);
+          ctx.fillStyle = "#ffe38c";
+          ctx.fillRect(-11, 9, 22 * block.hp / block.maxHp, 2);
+        }
+      }
+      if (duel.home.includes(block.id)) {
+        ctx.scale(0.55, 0.55);
+        dangerMark(ctx, "guard");
+        ctx.scale(1 / 0.55, 1 / 0.55);
+      }
+      const clock = reduced() ? 0 : Math.sin(state.time / 290);
+      if (duel.bell === block.id) bell(ctx, clock * 0.18);
+      if (state.enemyPlan.targetId === block.id && ["aim", "enemy"].includes(state.phase)) {
+        const guard = state.phase === "aim" ? duel.order === "guard" : state.shot.order === "guard";
+        if (state.enemyPlan.move === "mend") ctx.translate(12, -8);
+        dangerMark(ctx, guard ? "guard" : state.enemyPlan.move, 11 + clock);
+      }
+      ctx.restore();
+    }
   }
   if (cannons) {
     const aiming = state.screen === "battle" || state.screen === "pause";
-    drawCannon(cannons.player, aiming && state.phase !== "enemy" ? state.angle : -0.4, state.simFor === "player" ? state.recoil : 0);
-    const enemyAngle = state.enemyPlan ? state.enemyPlan.angle : Math.PI + 0.55;
-    drawCannon(cannons.enemy, enemyAngle, state.simFor === "enemy" ? state.recoil : 0);
-    if (state.phase === "enemy" && state.enemyPlan) {
+    const spacing = cannons.enemy.x - cannons.player.x;
+    cart(ctx, cannons.player, aiming && state.phase !== "enemy" ? state.angle : -0.4, state.simFor === "player" ? state.recoil : 0, spacing);
+    const enemyAngle = aiming && state.enemyPlan?.angle != null ? state.enemyPlan.angle : Math.PI + 0.55;
+    cart(ctx, cannons.enemy, enemyAngle, state.simFor === "enemy" ? state.recoil : 0, spacing);
+    if (state.phase === "enemy" && state.enemyPlan?.weaponId) {
       const weapon = weaponById(state.enemyPlan.weaponId);
       const vel = shotVelocity(weapon, state.enemyPlan.angle, state.enemyPlan.power);
       const pts = integrate(cannons.enemy.x, cannons.enemy.y, vel.vx, vel.vy, state.layout.wind, 70, weapon.air);
@@ -1028,6 +1196,25 @@ function drawWorld(blocks, cannons, pred) {
     ctx.fill();
   }
   ctx.restore();
+  if (duel) {
+    state.numbers = state.numbers.filter(n => state.time - n.born < 1120);
+    for (const n of state.numbers) {
+      const age = (state.time - n.born) / 1120;
+      const x = Math.max(24, Math.min(view.w - 24, view.ox + n.x * view.scale));
+      const y = view.oy + n.y * view.scaleY - 21 - (reduced() ? 0 : age * 35);
+      ctx.save();
+      ctx.font = "17px Calistoga, Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      ctx.globalAlpha = Math.min(1, 3 - age * 3);
+      ctx.strokeStyle = "#221628";
+      ctx.lineWidth = 4;
+      ctx.strokeText(n.text, x, y);
+      ctx.fillStyle = n.color;
+      ctx.fillText(n.text, x, y);
+      ctx.restore();
+    }
+  }
 }
 
 function bodiesToDraw() {
@@ -1036,6 +1223,7 @@ function bodiesToDraw() {
   for (const body of state.siege.bodies.values()) {
     list.push({
       ...body.grok,
+      loose: !body.isStatic,
       x: body.position.x,
       y: body.position.y,
       angle: body.angle,
@@ -1085,8 +1273,10 @@ function stepSimulation() {
   } else state.siege.timeScale = 1;
   stepSiege(state.siege);
   handleFx(consumeFx(state.siege));
-  if (isSettled(state.siege) || state.siege.frame > 340) {
-    if (state.siege.frame > 340) forceSettle(state.siege);
+  const { siege } = state;
+  const timeout = siege.frame > 180 && !siege.shots.length;
+  if (isSettled(siege, siege.frame < 65) || timeout) {
+    if (timeout) forceSettle(siege);
     simAcc = 0;
     finishSim();
   }
@@ -1104,7 +1294,7 @@ function frame(now) {
       const plan = state.enemyPlan;
       state.enemyPlan = { ...plan, fired: true };
       simAcc = 0;
-      fire("enemy", plan.angle, plan.power, weaponById(plan.weaponId));
+      playReply(plan);
     } else if (state.phase === "hold") {
       if (now >= state.holdUntil) endBattle(state.holdWon, state.holdNote);
     } else if (state.phase === "sim") {
@@ -1126,7 +1316,8 @@ function frame(now) {
   state.particles = state.particles.filter((p) => p.life > 0);
   resize();
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-  drawBackground();
+  const battle = state.screen === "battle" || state.screen === "pause" || state.screen === "result";
+  drawValley(ctx, view, view.oy + WORLD.groundTop * view.scaleY, battle ? state.duel.sky : 0, reduced() ? 0 : state.time);
   if (state.screen === "battle" || state.screen === "pause" || state.screen === "result") {
     const pred = state.phase === "aim" ? predicted() : null;
     drawWorld(bodiesToDraw(), state.layout && { player: state.layout.playerCannon, enemy: state.layout.enemyCannon }, pred);
@@ -1155,7 +1346,15 @@ function bind() {
     startBattle(dailyLayout(state.save, localDateString()));
     audio.blip();
   });
+  document.querySelector("#road").addEventListener("click", () => {
+    startBattle(roadLayout(state.save, roadStart(state.save)));
+    audio.blip();
+  });
   document.querySelector("#map").addEventListener("click", () => openMap());
+  document.querySelector("#open-yard").addEventListener("click", openYard);
+  ui.fire.addEventListener("click", firePlayer);
+  ui.boost.addEventListener("click", () => selectOrder("boost"));
+  ui.guard.addEventListener("click", () => selectOrder("guard"));
   document.querySelector("#help").addEventListener("click", () => show("help"));
   document.querySelector("#help-back").addEventListener("click", () => { show("title"); paintTitle(); });
   document.querySelector("#map-back").addEventListener("click", () => { show("title"); paintTitle(); });
@@ -1193,6 +1392,7 @@ function bind() {
       await navigator.clipboard.writeText(value);
       document.querySelector("#share").textContent = "Copied";
     } catch {
+      ui.result.classList.add("manual-share");
       document.querySelector("#share-text").focus();
       document.querySelector("#share-text").select();
       document.querySelector("#share").textContent = "Select the line";
@@ -1256,6 +1456,15 @@ function bind() {
       return;
     }
     if (state.screen !== "battle" || state.phase !== "aim") return;
+    if (["q", "e", "b", "g"].includes(event.key.toLowerCase())) {
+      if (!event.repeat) {
+        const key = event.key.toLowerCase();
+        if (key === "b" || key === "g") selectOrder(key === "b" ? "boost" : "guard");
+        else cycleTarget(key === "q" ? -1 : 1);
+      }
+      event.preventDefault();
+      return;
+    }
     if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") state.angle -= 0.045;
     else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") state.angle += 0.045;
     else if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") state.power += 0.04;
@@ -1267,18 +1476,20 @@ function bind() {
     }
     else if (event.key >= "1" && event.key <= "4") {
       const weapon = WEAPONS[Number(event.key) - 1];
-      if (weapon && state.layout.weapons.includes(weapon.id)) {
-        state.weaponId = weapon.id;
-        state.save.lastWeapon = weapon.id;
-        persist();
-        paintWeapons();
-      }
+      if (weapon) selectCrew(weapon.id);
     } else return;
     state.angle = clampAngle(state.angle);
     state.power = Math.max(0.28, Math.min(1, state.power));
+    if (event.key.startsWith("Arrow") || ["a", "s", "d", "w"].includes(event.key.toLowerCase())) {
+      state.aimPoint = null;
+      readAim();
+    }
     event.preventDefault();
   });
   addEventListener("resize", () => { cancelGesture(); resize(); });
+  addEventListener("hashchange", () => {
+    if (state.screen === "title") paintTitle();
+  });
 }
 
 function dragCanFire(event) {
@@ -1315,12 +1526,27 @@ function clampAngle(angle) {
 
 function aimFrom(event) {
   const point = screenToWorld(event.clientX, event.clientY);
+  aimAtPoint(point);
+}
+
+function cycleTarget(delta) {
+  const live = aimBlocks();
+  const marks = [...state.duel.targets, state.duel.bell].map(id => live.find(b => b.id === id)).filter(Boolean);
+  if (!marks.length) return;
+  const current = marks.findIndex(b => b.id === state.aimPoint?.id);
+  const next = current < 0 ? (delta > 0 ? 0 : marks.length - 1) : (current + delta + marks.length) % marks.length;
+  aimAtPoint(marks[next]);
+}
+
+function aimAtPoint(point) {
+  state.aimPoint = point;
   const cannon = state.layout.playerCannon;
   const weapon = currentWeapon();
   const aim = aimToward(cannon, point, weapon, aimBlocks(), state.layout.wind, "player");
   if (aim) {
     state.angle = clampAngle(aim.angle);
     state.power = aim.power;
+    readAim();
   }
 }
 
@@ -1329,6 +1555,10 @@ function rebuild() {
   if (!layout) return layoutByNumber(1, state.save);
   if (layout.mode === "daily") return dailyLayout(state.save, layout.date || localDateString());
   if (layout.mode === "seed") return seedLayout(state.save, layout.seed);
+  if (layout.road) {
+    const restart = state.screen === "result" && state.result?.won && layout.road.leg === 3;
+    return roadLayout(state.save, restart ? roadStart(state.save) : layout.road);
+  }
   return layoutByNumber(layout.number || 1, state.save);
 }
 
@@ -1360,6 +1590,11 @@ function boot() {
       get shots() { return state.shots; },
       get won() { return !!(state.result && state.result.won); },
       get time() { return state.time; },
+      get duel() {
+        const d = state.duel;
+        return d && { captain: d.captain, feat: d.feat, flags: d.flags, order: d.order,
+          targets: d.targets, bell: d.bell, rang: d.rang, blocked: d.blocked, reply: state.enemyPlan };
+      },
       get layout() { return state.layout && { mode: state.layout.mode, date: state.layout.date, seed: state.layout.seed, name: state.layout.name }; },
       fireSolution() {
         const aim = bestAim(state.layout.playerCannon, currentWeapon(), aimBlocks(), state.layout.wind, "player", state.save.upgrades.powder);
@@ -1435,3 +1670,7 @@ function boot() {
 }
 
 boot();
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}

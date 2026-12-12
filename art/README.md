@@ -4,6 +4,10 @@ The launcher uses original illustrations created with the built-in image generat
 
 The following prompts generated the original source images. Keep the text and controls in the launcher separate from the artwork.
 
+## Starfall banner
+
+[Tumbleverse](tumbleverse.webp) uses the game's own 3D scene and the space panorama. The illustration captures stage 30 just after a Sunball lights the left tower. The camera frames the table on the right with room on the left for the launcher title. The Tumbleverse, Grokstone and Tallywell info panels show play from A sky full of stars, Pantry Fuse and Bell pool.
+
 ## Tideline banner
 
 [tideline.webp](tideline.webp)

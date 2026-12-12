@@ -1,11 +1,11 @@
-const CACHE = 'jk-arcade-v24';
+const CACHE = 'jk-arcade-v25';
 const CORE = [
   'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',
   'fonts/Bungee-Regular.ttf', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/apple-touch-icon.png',
   'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
   'tideline/fonts/bricolage.woff2',
-  'art/vector-tide.webp', 'art/tideline.webp', 'art/clinkwell.webp', 'art/piece-by-pixel.webp',
+  'art/vector-tide.webp', 'art/tideline.webp', 'art/clinkwell.webp', 'art/piece-by-pixel.webp', 'art/tumbleverse.webp',
   // Leadlight has no worker of its own, so the launcher keeps it playable offline.
   'leadlight/', 'leadlight/index.html', 'leadlight/style.css', 'leadlight/favicon.svg',
   ...['main', 'inspect', 'audio', 'board', 'game', 'generator', 'hex', 'levels', 'render', 'rng', 'shapes', 'solver', 'storage']

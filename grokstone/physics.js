@@ -138,6 +138,7 @@ function collisionBlocks(siege) {
 export function fireProjectile(siege, owner, weapon, velocity, origin) {
   const { Bodies, Body, Composite } = matter();
   siege.firstDamageId = null;
+  siege.directId = null;
   const path = integrate(origin.x, origin.y, velocity.vx, velocity.vy, siege.layout.wind || 0, 8, weapon.air);
   const start = launchIndex(path, collisionBlocks(siege), weapon.radius);
   const spawn = path[start] || { ...origin, vx: velocity.vx, vy: velocity.vy };
@@ -379,7 +380,7 @@ function applyDamage(siege, id, amount) {
   siege.firstDamageId ??= id;
   body.grok.hp -= amount;
   body.grok.flash = 1;
-  siege.fx.push({ kind: "chip", x: body.position.x, y: body.position.y, material: body.grok.material, amount, side: body.grok.side });
+  siege.fx.push({ kind: "chip", id, x: body.position.x, y: body.position.y, material: body.grok.material, amount, side: body.grok.side });
   if (body.grok.hp > 0) return amount;
   const material = body.grok.material;
   const x = body.position.x;
@@ -458,6 +459,11 @@ function onShotHit(siege, shot, other, speed) {
   const g = other.grok;
   if (shot.grok.done || shot.grok.touched) return;
   shot.grok.touched = true;
+  if (weapon.guarded) {
+    siege.fx.push({ kind: "guard", x: shot.position.x, y: shot.position.y });
+    retireShot(siege, shot);
+    return;
+  }
   if (g.role === "ground" || g.role === "wall") {
     if (weapon.explode) {
       explode(siege, shot.position.x, shot.position.y, weapon.explodeRadius, weapon.explode);
@@ -468,6 +474,7 @@ function onShotHit(siege, shot, other, speed) {
   }
   if (g.role !== "block" && g.role !== "debris") return;
   if (g.role === "block") {
+    siege.directId ??= g.id;
     const cloth = g.material === "banner";
     if (!cloth) {
       const amount = damageOf(weapon, speed, siege.powder && shot.grok.owner === "player");
@@ -572,18 +579,26 @@ export function stepSiege(siege) {
   return siege.fx;
 }
 
-export function isSettled(siege) {
+export function isSettled(siege, waitForChips = true) {
   if (siege.frame < 16) return false;
   if (siege.shots.some((s) => !s.grok.done)) return false;
   for (const body of siege.bodies.values()) {
     if (body.isStatic || body.isSleeping) continue;
     if (body.speed > 0.45 || Math.abs(body.angularSpeed) > 0.08) return false;
   }
+  if (!waitForChips) return true;
   for (const body of siege.debris) {
     if (body.isSleeping) continue;
     if (body.speed > 0.55 || Math.abs(body.angularSpeed) > 0.1) return false;
   }
   return true;
+}
+
+// Shards collide during the collapse. Clear them between turns so a stray
+// sliver outside the block preview cannot swallow the next marked shot.
+export function sweepTable(siege) {
+  for (const chip of siege.debris) siege.Composite.remove(siege.engine.world, chip);
+  siege.debris.length = 0;
 }
 
 export function forceSettle(siege) {

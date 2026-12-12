@@ -79,6 +79,17 @@ export function createAudio() {
       noiseHit(0.35, 240, 0.5, 0.4);
     },
     clink() { burst(880, 0.06, "square", 0.05); },
+    bell() {
+      for (const f of [784, 1572, 2342]) burst(f, 0.9, "sine", 0.18);
+    },
+    shield() {
+      noiseHit(0.16, 1450, 1.8, 0.3);
+      burst(494, 0.33, "triangle", 0.27, -170);
+    },
+    mend() {
+      burst(392, 0.32, "triangle", 0.25);
+      setTimeout(() => burst(587, 0.42, "triangle", 0.2), 110);
+    },
     win() {
       [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => burst(f, 0.18, "triangle", 0.14), i * 110));
     },

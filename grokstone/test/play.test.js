@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 import { defaultSave, layoutByNumber } from "../logic.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -764,3 +764,111 @@ test("one-thumb cancellation, interruptions and a complete rival turn", async ()
     await new Promise(resolve => server.close(resolve));
   }
 });
+for (const engine of [chromium, webkit]) {
+  test(engine.name() + " carries orders through a fold, a weekly route and offline links", {
+    skip: engine === webkit && !existsSync(webkit.executablePath()) && "Install Playwright WebKit for the second engine",
+  }, async () => {
+    const server = await startServer();
+    let browser;
+    try {
+      browser = await engine.launch(engine === chromium ? launchOptions() : {});
+      const page = await browser.newPage({
+        viewport: { width: 382, height: 580 }, hasTouch: true, isMobile: true,
+        reducedMotion: "reduce", timezoneId: "Australia/Brisbane",
+      });
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      page.on("request", req => {
+        if (new URL(req.url()).hostname !== "127.0.0.1") errors.push(req.url());
+      });
+      const url = `http://127.0.0.1:${server.address().port}/?test=1`;
+      await page.clock.setFixedTime(new Date("2026-12-12T06:00:00Z"));
+      await page.goto(url);
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      const tap = selector => page.locator(selector).tap();
+      const press = key => page.keyboard.press(key);
+      const game = () => page.evaluate(() => window.__grokstone.duel);
+      const save = () => page.evaluate(() => JSON.parse(localStorage.getItem("grokstone-v1")));
+      const wait = () => page.waitForFunction(() => {
+        const g = window.__grokstone;
+        return g.screen === "result" || g.phase === "aim";
+      });
+      const strike = async (id, order, size) => {
+        // WebKit can resolve setViewportSize before delivering its resize.
+        // Sample the same painted coordinates that a touch player sees.
+        await nextFrames(page, 2);
+        const before = await page.evaluate(() => window.__grokstone.shots);
+        const target = await page.evaluate(id => window.__grokstone.clientFor(id), id);
+        assert.ok(target, id);
+        await page.touchscreen.tap(target.x, target.y);
+        assert.equal(await page.evaluate(() => window.__grokstone.outline()), id);
+        if (order) await tap("#" + order);
+        await tap("#fire");
+        if (size) await page.setViewportSize(size);
+        await wait();
+        assert.equal(await page.evaluate(() => window.__grokstone.shots), before + 1);
+      };
+      await tap("#road");
+      await strike("e0x2", null, { width: 951, height: 585 });
+      assert.equal((await game()).flags, 3);
+      assert.equal((await game()).rang, true);
+      await strike("e2x3", "boost", { width: 669, height: 867 });
+      assert.match(await page.locator("#road-next").innerText(), /Twin supports/);
+      await tap("#swap");
+      const checkpoint = (await save()).road;
+      assert.equal(checkpoint.leg, 2);
+      assert.equal(checkpoint.flags, 2);
+      assert.equal(checkpoint.crew, "keg");
+      await page.reload();
+      await tap("#road");
+      assert.equal((await game()).flags, 2);
+      await strike("efootb", "guard");
+      assert.equal((await game()).blocked, true);
+      await strike("e0x8", "boost");
+      await tap("#swap");
+      await page.setViewportSize({ width: 382, height: 580 });
+      await strike("e0x2");
+      assert.equal((await game()).rang, true);
+      await tap('[data-weapon="harpoon"]');
+      await strike("eprop0");
+      assert.deepEqual((await save()).road.best, { shots: 6, stars: 9 });
+
+      await page.context().setOffline(true);
+      await page.goto(url + "&old#daily=2026-12-12");
+      await tap("#continue");
+      await strike("e2x3");
+      assert.match(await page.locator("#callout").innerText(), /Mended/);
+      await strike("e2x3", "guard");
+      await strike("e2x3");
+      assert.equal((await save()).daily.shots, 3);
+      assert.equal((await save()).dailyBonusDate, "2026-12-12");
+      await page.goto(url + "&shared#s=2n9c");
+      assert.match(await page.locator("#continue").innerText(), /shared keep/);
+      await tap("#continue");
+      assert.equal(await page.evaluate(() => window.__grokstone.layout.seed), 123456);
+      await strike("e0x2");
+      await strike("eprop0", "boost");
+      await strike("e2x5", "boost");
+      assert.equal((await save()).seeds["2n9c"], 3);
+
+      // Keyboard only, including cycling to the bell and arming a boost.
+      await page.goto(url + "&keys#l=2");
+      await page.focus("#continue");
+      await press("Enter");
+      await press("q");
+      assert.equal(await page.evaluate(() => window.__grokstone.outline()), "e0x2");
+      await press("Space");
+      await wait();
+      await press("e");
+      await press("b");
+      assert.equal((await game()).order, "boost");
+      await press("Enter");
+      await wait();
+      assert.equal(await page.evaluate(() => window.__grokstone.status().stars), 3);
+      assert.deepEqual(errors, []);
+    } finally {
+      if (browser) await browser.close();
+      await new Promise(resolve => server.close(resolve));
+    }
+  });
+}
