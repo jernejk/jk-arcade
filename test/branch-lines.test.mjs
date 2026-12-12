@@ -50,6 +50,43 @@ for(const engine of engines) {
     assert.equal(await p.isDisabled('#pin'),true);
   });
 
+  test(engine+' · another tab can bank a stamp without cancelling a detour',{skip},async t=>{
+    const {p,open,base,context}=await tablet(t,engine);
+    await open('night-train.html','sw.js');
+    await p.tap('#build');
+    await p.keyboard.press('ArrowRight');
+    await p.tap('#pin');
+    await p.keyboard.press('Backspace');
+    await p.keyboard.press('ArrowUp');
+    const other=await context.newPage();
+    await other.goto(base+'night-train.html');
+    const stamp=async collect=>{
+      await other.evaluate(collect=>{
+        const s=Rail.unpack(localStorage.getItem(Rail.key)),day=Rail.dayKey(new Date());
+        if (collect) Rail.collect(s,[{history:{[day]:{best:12}}}],day);
+        else s.stamps={};
+        localStorage.setItem(Rail.key,Rail.pack(s));
+      },collect);
+      await p.bringToFront();
+      await p.waitForFunction(on=>!!document.querySelector('#punch .on')===on,collect);
+    };
+    await stamp(true);
+    assert.ok(await p.isVisible('#builder'));
+    assert.equal(await p.innerText('#pin span'),'Swap');
+    await p.tap('#pin');
+    const s=await p.evaluate(()=>Rail.unpack(localStorage.getItem(Rail.key)));
+    assert.deepEqual(s.draft.path,[18,19]);
+    assert.deepEqual(Object.values(s.stamps),[1]);
+    await p.tap('#couple');
+    await p.tap('[data-car="1"]');
+    await p.tap('#pin');
+    assert.match(await p.getAttribute('#pin','aria-label'),/Reef glass/);
+    await stamp(false);
+    assert.equal(await p.innerText('#pin span'),'Pin track');
+    assert.equal(await p.evaluate(()=>sessionStorage.getItem(Rail.key+':pin')),null);
+    assert.deepEqual(await p.evaluate(()=>Rail.unpack(localStorage.getItem(Rail.key)).draft.path),[18,12]);
+  });
+
   test(engine+' · compare carriage perks and reject an impossible alternate',{skip},async t=>{
     const {p,open}=await tablet(t,engine);
     await open('night-train.html','sw.js');
