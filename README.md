@@ -14,7 +14,7 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Tideline — twelve casts, shifting tides and pearl chains | [tideline/](https://jernejk.github.io/jk-arcade/tideline/) |
 | Craterwake — two wind-up rivals on the Saltpan Twins | [craterwake/](https://jernejk.github.io/jk-arcade/craterwake/) |
 | Squash & Merge — ship PRs in fours past picky desk-bot reviewers before the merge queue jams | [squash-merge/](https://jernejk.github.io/jk-arcade/squash-merge/) |
-| Clinkwell — earn stars in Mint Trials or build a coin machine in Classic and Continuous | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
+| Clinkwell — flip coins through moon gates on 12 pinball tables or return to Mint Trials, Classic and Continuous | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
 | Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Nap Patch — tuck sleepy bush critters into a patchwork quilt, one per patch, row and column | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Piece by Pixel — plan a Sky Mail delivery or rebuild a pixel-art postcard | [piece-by-pixel/](https://jernejk.github.io/jk-arcade/piece-by-pixel/) |
@@ -22,14 +22,24 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Loose Ends — untangle porcelain shapes wrapped in arrow cords | [loose-ends/](https://jernejk.github.io/jk-arcade/loose-ends/) |
 | Jewel Swap — lift a few jewels and let the rest flow home in a chain reaction | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
 | Shiftworks — draft a machine a shift and out-earn a climbing quota | [shiftworks/](https://jernejk.github.io/jk-arcade/shiftworks/) |
-| Block Loop Shooter — drain a bead loop with limited-ammo shooters | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
-| Leadlight — slide stained-glass panes out of a leaded window, one clear path at a time | [leadlight/](https://jernejk.github.io/jk-arcade/leadlight/) |
+| Block Loop Shooter — chain two tracks at 30 Switchyard stations or drain the original 60 bead loops | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
+| Leadlight — grow flowers with coloured light in 24 gardens or slide panes out of the original windows | [leadlight/](https://jernejk.github.io/jk-arcade/leadlight/) |
 | Grokstone — outwit six captains and take a crew down the weekly Bell Road | [grokstone/](https://jernejk.github.io/jk-arcade/grokstone/) |
 | Tallywell — match stones and grow lilies along 34 creek trays and a daily puzzle | [tallywell/](https://jernejk.github.io/jk-arcade/tallywell/) |
 | Prism Pop Painter — fill in pixel art with jewel bubbles | [prism-pop-painter-20260613.surge.sh](https://prism-pop-painter-20260613.surge.sh/#play) |
 | The Curator of Impossibilities — explore a cosmic museum and choose an ending | [curator-of-impossibilities.surge.sh](https://curator-of-impossibilities.surge.sh/) |
 
-Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
+Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Block Loop Shooter Switchyard, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
+
+## Three new campaigns
+
+- [Switchyard](https://jernejk.github.io/jk-arcade/block-loop-shooter/) follows a shot through a group of blocks and any matching neighbours that collide. Hold a block to preview the chain. Split also hits the first matching group on the other branch. A wild charge fills in for a missing colour. Striped glass only breaks in a collision. [Classic](https://jernejk.github.io/jk-arcade/block-loop-shooter/classic.html) uses the original bundle and save. Existing `?level=` links still open Classic.
+- [Moon Mint](https://jernejk.github.io/jk-arcade/clinkwell/pinball.html) opens passages for multiball as stars light. After the sun appears, flip a coin back to charge it and hit the sun for a jackpot. Play on carries the score and remaining coins to a faster field. High scores and medals persist between visits.
+- [Sun garden](https://jernejk.github.io/jk-arcade/leadlight/garden.html) asks which glass to leave in the sunlight. Select a flower name to trace its beam. Flowers remember their light, open in order or need all beams to match at once, depending on the chapter.
+
+Each mode has a daily challenge based on the local date. Use the top-left button to select it. The two puzzle campaigns restore moves and undo history. All three use separate storage keys and work offline after a visit. Serve the repository root so each game can reach `arcade-kit.mjs`.
+
+Run the new game logic checks with `node --test block-loop-shooter/test/switchyard.test.mjs clinkwell/test/moon.test.js leadlight/test/garden.test.js`. With `ARCADE_MODULES` set as below, run `node --test test/revival.test.mjs test/revival-offline.test.mjs`. Set `ARCADE_BROWSER=webkit` to run the campaign playthroughs in WebKit. The offline suite always checks both browsers.
 
 Each game saves progress in your browser, per site. The [Surge launcher](https://jk-arcade.surge.sh/) keeps existing players on the original game domains using the `surgeUrl` entries in `games.json`. The Piece by Pixel info panel also links to [the original Classic site](https://piece-by-pixel-jk.surge.sh/#gull-harbor@master) for older saves.
 
