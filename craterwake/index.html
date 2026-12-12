@@ -19,7 +19,10 @@
         tabindex="-1"
       ></canvas>
       <section id="home" class="screen">
-        <div class="home-nav"><a href="../">‹ Arcade</a></div>
+        <div class="home-nav">
+          <a href="../">‹ Arcade</a>
+          <button id="clock" type="button" aria-pressed="false">Clock · 20s</button>
+        </div>
         <div class="cover-copy">
           <p class="location">Saltpan Twins</p>
           <h1>Craterwake</h1>
@@ -27,8 +30,13 @@
             Wind up your tank. Read the wind.<br />Drop their island into the
             sea.
           </p>
+          <button id="return-round" hidden></button>
           <button id="start" class="primary">
             Start duel <span aria-hidden="true">➜</span>
+          </button>
+          <button id="tide" type="button">
+            <span id="tide-label">Daily tide</span>
+            <span id="lanterns" aria-hidden="true"></span>
           </button>
           <button id="instructions" class="text-button">How to play</button>
         </div>

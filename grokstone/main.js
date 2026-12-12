@@ -5,6 +5,7 @@ import {
 } from "./duel.js";
 import { bell, cart, dangerMark, drawValley, joinery, pieceArt, portrait, standard, support } from "./illustration.js";
 import { roadLayout, roadResult, roadStart } from "./road.js";
+import { captureTurn, readTurn, restoreTurn, TURN_KEY } from "./turnbook.js";
 import {
   LEVELS,
   UPGRADES,
@@ -180,11 +181,15 @@ function freshVista() {
   state.vistaFrame = frameForKeeps(state.vista.blocks);
 }
 
-function startBattle(layout) {
+function startBattle(layout, turn = null) {
   if (state.siege) destroySiege(state.siege);
+  state.profile = turn?.profile ?? Object.keys(state.save.upgrades).filter(id => state.save.upgrades[id] === true);
+  state.journal = [];
+  state.bookTurn = turn?.shots || 0;
+  state.saved = !!turn;
   state.layout = layout;
   state.battleFrame = frameForKeeps(layout.blocks);
-  state.siege = createSiege({ ...layout, powder: state.save.upgrades.powder === true });
+  state.siege = createSiege({ ...layout, powder: state.profile.includes("powder") });
   state.duel = startDuel(layout);
   state.result = null;
   state.numbers = [];
@@ -205,6 +210,7 @@ function startBattle(layout) {
   state.angle = layout.wind > 0.15 ? -0.78 : -0.62;
   state.power = 0.68;
   state.weaponId = layout.weapons.includes(state.save.lastWeapon) ? state.save.lastWeapon : layout.weapons[0];
+  if (turn) restoreTurn(state, turn);
   state.particles = [];
   paintWeapons();
   show("battle");
@@ -228,6 +234,18 @@ function readyTurn() {
     state.duel.tutorial ? "Drop the red flag · protect the teal" :
     state.duel.bell ? "Bell · steal a turn and earn a pennant" : windLabel(state.layout.wind);
   callout(state.report || initial, Infinity);
+  if (state.shots > state.bookTurn) {
+    state.journal = [...state.journal, state.report].slice(-4);
+    state.bookTurn = state.shots;
+    state.saved = false;
+    const storage = browserStorage();
+    if (storage) {
+      try {
+        storage.setItem(TURN_KEY, JSON.stringify(captureTurn(state)));
+        state.saved = true;
+      } catch { /* Play can continue with the journal in memory. */ }
+    }
+  }
 }
 
 function updateGoal() {
@@ -512,6 +530,10 @@ function finishSim() {
 }
 
 function endBattle(won, note) {
+  const storage = browserStorage();
+  if (readTurn(storage, state.save)?.layout.id === state.layout.id) {
+    try { storage.removeItem(TURN_KEY); } catch {}
+  }
   const clever = won && earnedStar(state.duel);
   const par = state.duel.par;
   const stars = starsFor(state.shots, par, won, clever);
@@ -607,6 +629,7 @@ function openYard() {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "yard-row";
+    row.classList.toggle("owned", owned);
     row.disabled = owned || state.save.rubble < item.cost;
     const short = owned ? 0 : item.cost - state.save.rubble;
     row.innerHTML = `<span><b>${item.name}</b><small>${item.blurb}</small></span><span class="price">${owned ? "Kept" : item.cost}${short > 0 ? `<small>${short} more</small>` : ""}</span>`;
@@ -659,9 +682,15 @@ function paintTitle() {
   const today = localDateString();
   const linked = hash.mode === "campaign" && hash.number ? layoutByNumber(hash.number, state.save) : null;
   const button = document.querySelector("#continue");
+  const saved = readTurn(browserStorage(), state.save);
+  const bookmark = document.querySelector("#bookmark");
+  bookmark.hidden = !saved;
+  ui.title.classList.toggle("bookmarked", !!saved);
+  if (saved) bookmark.textContent = "Resume · " + saved.layout.name + " · Turn " + (saved.turn.shots + 1);
   if (hash.mode === "daily") button.textContent = hash.date && hash.date !== today ? `Open ${hash.date}` : "Open today's keep";
   else if (hash.mode === "seed") button.textContent = "Open the shared keep";
   else if (linked) button.textContent = `Open ${linked.name}`;
+  else if (saved?.layout.id === layout.id) button.textContent = "Start over · " + layout.name;
   else if (state.save.cleared[layout.id]) button.textContent = `Revisit · ${layout.name}`;
   else button.textContent = begun ? `Continue · ${layout.name}` : "Begin the siege";
   const daily = state.save.daily;
@@ -1334,6 +1363,11 @@ function bind() {
     entry.textContent = `${weapon.crew} · ${weapon.name}. ${weapon.line}`;
     crewHelp.append(entry);
   }
+  document.querySelector("#bookmark").addEventListener("click", () => {
+    const saved = readTurn(browserStorage(), state.save);
+    if (saved) startBattle(saved.layout, saved.turn);
+    else paintTitle();
+  });
   document.querySelector("#continue").addEventListener("click", () => {
     const hash = parseHash(location.hash);
     const save = state.save;
@@ -1453,6 +1487,11 @@ function bind() {
     if (event.key === "Escape") {
       if (state.screen === "battle") pause();
       else if (state.screen === "pause") resume();
+      else if (["yard", "help", "map"].includes(state.screen)) {
+        const from = state.screen;
+        document.querySelector("#" + from + "-back").click();
+        document.querySelector(from === "yard" ? "#open-yard" : "#" + from).focus();
+      }
       return;
     }
     if (state.screen !== "battle" || state.phase !== "aim") return;
@@ -1506,6 +1545,20 @@ function cancelGesture() {
 
 function pause() {
   if (state.paused) return;
+  const journal = document.querySelector("#journal");
+  journal.replaceChildren();
+  const lines = state.journal.slice().reverse();
+  for (const [i, report] of lines.entries()) {
+    const entry = document.createElement("li");
+    const number = document.createElement("b");
+    number.textContent = "Turn " + (state.bookTurn - i);
+    entry.append(number, document.createTextNode(report));
+    journal.append(entry);
+  }
+  document.querySelector("#save-note").textContent = !state.bookTurn ?
+    "The first completed turn leaves a bookmark." : state.saved ?
+    "Saved through turn " + state.bookTurn + " · Resume from the title." :
+    "Storage unavailable · Keep this tab open.";
   state.paused = true;
   state.pausedAt = performance.now();
   show("pause");
