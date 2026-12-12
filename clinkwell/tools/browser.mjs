@@ -10,7 +10,7 @@ import { KEY, readBook } from '../src/trials.js';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright');
 const root = resolve(import.meta.dirname,'../..');
-const types = {'.js':'text/javascript','.css':'text/css','.html':'text/html','.ttf':'font/ttf','.svg':'image/svg+xml'};
+const types = {'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.ttf':'font/ttf','.svg':'image/svg+xml'};
 let previous = true;
 const server = createServer(async (req,res) => {
   try {
@@ -21,7 +21,7 @@ const server = createServer(async (req,res) => {
       return res.end('<title>Previous release</title>');
     }
     const file = resolve(root,'.'+(path==='/clinkwell/' ? path+'index.html' : path));
-    if (!file.startsWith(resolve(root,'clinkwell')+sep) && file!==resolve(root,'fonts/Bungee-Regular.ttf')) throw Error();
+    if (!file.startsWith(resolve(root,'clinkwell')+sep) && file!==resolve(root,'arcade-kit.mjs') && file!==resolve(root,'fonts/Bungee-Regular.ttf')) throw Error();
     const data = await readFile(file);
     res.setHeader('Content-Type',types[extname(file)] || 'application/octet-stream');
     res.end(data);

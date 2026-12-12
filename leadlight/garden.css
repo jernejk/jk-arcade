@@ -1,0 +1,64 @@
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;user-select:none;background:radial-gradient(ellipse at 50% 32%,#55403550,#150f12 85%),repeating-conic-gradient(from 0deg at 50% 38%,#302128 0deg 10deg,#33232a 10deg 20deg);color:#fff1c9;font:17px/1.35 "Palatino Linotype",Georgia,serif}
+main{height:100vh;height:100dvh;margin:auto;max-width:790px;padding:max(6px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));display:grid;grid-template-rows:auto minmax(0,1fr) auto;text-align:center}
+header,nav,#flowers{display:flex;gap:8px;align-items:center;justify-content:center}
+header{justify-content:space-between;padding-inline:5px}
+small,h3{display:block;text-transform:uppercase;color:#e2c399;font-size:12px;letter-spacing:1.4px;margin:0}
+h1,h2{font-size:clamp(22px,6.2vw,34px);line-height:1.23;margin:0;text-shadow:0 2px 4px #160b13}
+button{cursor:pointer;color:inherit;min-width:44px;min-height:44px;border-radius:14px;border:1px solid #b5946596;background:linear-gradient(#503f33,#231a19);font:600 16px Georgia,serif;padding:8px;box-shadow:inset 0 1px #fff2c838,0 4px 7px #0a061440}
+button:disabled{opacity:.58}
+button:focus-visible,a:focus-visible{outline:2px solid #ffe396}
+button:active{transform:translateY(1px)}
+header button{font-size:20px}
+nav button{flex:1;max-width:140px;min-height:48px}
+#stage{min-height:0;position:relative}
+#glass{height:100%;width:100%;display:block;overflow:hidden;touch-action:none}
+.pane,[data-flower]{cursor:pointer}
+.flying{pointer-events:none}
+.rim{stroke-width:5px}
+.chosen .rim{stroke:#fff9ae;filter:drop-shadow(0 0 5px #ffd13f)}
+.obstacle .rim{stroke:#ff8369;stroke-dasharray:7 4}
+.bloom{filter:drop-shadow(0 0 9px #ffdc55)}
+.bud{transform:scale(.84)}
+.light{transition:opacity .2s}
+.light.faint{opacity:.23}
+.shine{animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-40}}
+aside{display:flex;flex-direction:column;align-items:stretch;justify-content:center}
+#flowers{gap:5px}
+#flowers button{background:#1e161a;border-color:#98735594;min-width:0;flex-shrink:1;padding:5px 8px;font-size:clamp(13px,3.6vw,16px);border-radius:24px;white-space:nowrap}
+#flowers button:before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;transform:rotate(45deg);background:var(--pigment);border:1px solid #ffefbd}
+#flowers .open{border-color:var(--pigment);background:#443129}
+#tip{margin:5px auto;min-height:2.65em;max-width:395px;display:grid;place-items:center;text-wrap:balance;color:#f3ddbb;font-size:clamp(15px,4vw,18px)}
+a{display:inline-block;padding:7px;color:#d6bc95;font-size:15px}
+dialog,#result{background:radial-gradient(ellipse at 50% 20%,#493124,#201619);color:inherit;text-align:center;border-radius:20px;border:1px solid #d5b06c;box-shadow:0 10px 45px #0e080a80}
+dialog{width:min(440px,96vw);max-height:93dvh;padding:20px 14px}
+dialog::backdrop{background:#100913b5}
+#close{position:absolute;right:12px;top:10px;font-size:21px}
+#routes{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#routes h3{grid-column:1/-1;margin-top:12px}
+#routes button{min-width:0}
+#routes .done{background:#235049}
+#routes .gold{color:#ffeb98;background:#794427}
+[aria-current]{outline:2px solid #ffce78}
+#daily{width:100%;margin-top:12px}
+#result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 10px;width:min(330px,95%)}
+#result p{margin:8px auto}
+#result button{padding-inline:14px}
+.primary{background:linear-gradient(#fff0b4,#ecb64f);color:#392113}
+@media(min-aspect-ratio:6/5) and (min-width:700px){
+ main{max-width:1160px;grid-template-columns:1.55fr 1fr;grid-template-rows:1fr 1.4fr;gap:22px;padding-inline:max(18px,env(safe-area-inset-left)) max(28px,env(safe-area-inset-right))}
+ header{grid-area:1/2;align-self:end;padding-inline:0}
+ #stage{grid-area:1/1/3/2}
+ aside{grid-area:2/2;align-self:start}
+ #tip{margin:16px auto}
+ h1{font-size:clamp(22px,2.7vw,32px)}
+ #flowers button{font-size:14px}
+ aside a{margin-top:8px}
+}
+@media(max-width:400px),(max-width:895px) and (min-aspect-ratio:6/5){
+ #flowers button{padding-inline:5px;font-size:13px}
+ #flowers{gap:3px}
+}
+@media(prefers-reduced-motion:reduce){.shine{animation:none}}

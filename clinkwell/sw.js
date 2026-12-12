@@ -1,14 +1,14 @@
 /** Offline cache for a visited Clinkwell cabinet. */
-const CACHE = 'clinkwell-static-v7';
+const CACHE = 'clinkwell-static-v8';
 const ROOT = new URL('./', self.location.href);
 const FILES = [
   './',
-  'index.html',
+  'index.html', 'pinball.html', 'pinball.css', '../arcade-kit.mjs',
   'style.css',
   'favicon.svg',
   'sw.js',
   '../fonts/Bungee-Regular.ttf',
-  ...['economy', 'classic', 'classic-session', 'levels', 'physics', 'save', 'session', 'sprites', 'render', 'audio', 'main', 'trials', 'tricks', 'trick-ui', 'mint-art', 'mint'].map(
+  ...['economy', 'classic', 'classic-session', 'levels', 'physics', 'save', 'session', 'sprites', 'render', 'audio', 'main', 'trials', 'tricks', 'trick-ui', 'moon', 'moon-art', 'pinball', 'mint-art', 'mint'].map(
     (name) => 'src/' + name + '.js',
   ),
 ];

@@ -40,8 +40,8 @@
   {
     "id": "clinkwell",
     "title": "Clinkwell",
-    "pitch": "Drop a coin, kick it in mid-air and catch a moving target. Chase stars across six Mint Trials tables, tackle the daily challenge or settle into Classic and Continuous.",
-    "controls": "In Mint Trials, drag to aim, tap Drop and tap either side to kick. In Classic and Continuous use 1, 2 and 3 to buy upgrades. M mutes.",
+    "pitch": "Flip coins through moon gates, start multiball and hit the rising sun on 12 Moon Mint pinball tables. Play the daily Golden hour or return to Mint Trials, Classic and Continuous.",
+    "controls": "Drag to aim, then tap Drop or press Space. Tap either half or use the arrow keys to flip. Hold a flipper to catch a coin. Esc pauses.",
     "url": "clinkwell/",
     "shot": "shots/clinkwell.webp",
     "accent": "#e2a23a",
@@ -51,7 +51,7 @@
       "mouse"
     ],
     "genre": "Arcade",
-    "feature": "Aim your drop and kick a coin in midair. Light all the seals in six Mint Trials drops."
+    "feature": "Start multiball through a moon gate and flip a coin into the rising sun. Twelve new pinball tables."
   },
   {
     "id": "craterwake",
@@ -143,8 +143,8 @@
   {
     "id": "block-loop-shooter",
     "title": "Block Loop Shooter",
-    "pitch": "Place limited-ammo colour shooters to drain a bead loop without stranding slots.",
-    "controls": "Drag shooters to slots; 1–5 place, R restart, M mute, S speed, Esc levels.",
+    "pitch": "Set off chain reactions across two tracks in Switchyard. Split a shot, shatter glass and clear 30 stations, a daily express and 60 Classic levels.",
+    "controls": "Tap a group to fire or aim with the arrows and press Space. F splits, U undoes, H hints and R retries. In Classic, drag shooters to slots.",
     "url": "block-loop-shooter/",
     "shot": "shots/block-loop-shooter.webp",
     "surgeUrl": "https://block-loop-shooter.surge.sh/",
@@ -153,8 +153,8 @@
   {
     "id": "leadlight",
     "title": "Leadlight",
-    "pitch": "Slide stained-glass panes out of a leaded window, one clear path at a time. Tap a pane with nothing in its way and it flies out in a glitter of light; tap a blocked one and the frame cracks. Keystones, leaded pairs and lead-weighted panes make you plan the order. 24 windows, an endless trail and a daily window.",
-    "controls": "Tap or click a pane to slide it along its arrow. U or Z undo, H hint, R restart, M mute, Esc menu.",
+    "pitch": "Mix sunlight through stained glass to grow flowers in 24 Sun gardens and a daily light puzzle. The original 24 windows, endless trail and daily window are still here.",
+    "controls": "Tap a pane to slide it along its arrow. In Sun garden, tap a flower name to trace its beam. Arrows select, Space slides, U undoes, H hints and R restarts.",
     "url": "leadlight/",
     "shot": "shots/leadlight.webp",
     "surgeUrl": "https://leadlight.surge.sh/",

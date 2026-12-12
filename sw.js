@@ -1,4 +1,4 @@
-const CACHE = 'jk-arcade-v26';
+const CACHE = 'jk-arcade-v27';
 const CORE = [
   'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',
@@ -6,9 +6,11 @@ const CORE = [
   'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
   'tideline/fonts/bricolage.woff2',
   'art/vector-tide.webp', 'art/tideline.webp', 'art/clinkwell.webp', 'art/piece-by-pixel.webp', 'art/tumbleverse.webp',
-  // Leadlight has no worker of its own, so the launcher keeps it playable offline.
+  // Keep both Leadlight campaigns available before the first visit.
+  'arcade-kit.mjs', 'leadlight/garden.html', 'leadlight/garden.css',
   'leadlight/', 'leadlight/index.html', 'leadlight/style.css', 'leadlight/favicon.svg',
-  ...['main', 'inspect', 'audio', 'board', 'game', 'generator', 'hex', 'levels', 'render', 'rng', 'shapes', 'solver', 'storage']
+  ...['main', 'inspect', 'audio', 'board', 'game', 'generator', 'hex', 'levels', 'render', 'rng', 'shapes', 'solver', 'storage',
+      'garden', 'garden-art', 'flowers', 'sun']
     .map(name => 'leadlight/src/' + name + '.js'),
   ...[
     'vector-tide', 'tideline', 'squash-merge', 'clinkwell', 'craterwake', 'agentic-attack', 'nap-patch',

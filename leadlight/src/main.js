@@ -729,6 +729,7 @@ function frame(now) {
 
 syncToggles();
 const snapshot = loadActiveWindow();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 const paused = !location.hash && snapshot;
 route(location.hash || snapshot?.hash || '', snapshot);
 if (paused) openHome();

@@ -14,6 +14,7 @@ const modules = process.env.ARCADE_MODULES;
 const browserTest = (name, run) => test(name, { skip: modules ? false : 'Set ARCADE_MODULES to run Playwright' }, run);
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const types = {
+  '.mjs': 'text/javascript',
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
@@ -24,7 +25,7 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 // historical snapshots without checking out files or changing the worktree.
 function snapshot(ref) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 32 * 1024 * 1024 });
-  const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css',
+  const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css', 'arcade-kit.mjs',
     'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
     'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel', 'leadlight'];
   const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...paths])
@@ -219,6 +220,9 @@ browserTest('a v21 upgrade keeps Leadlight offline and adds Vector Tide without 
   assert.ok((await page.goto(url + 'leadlight/#window-1')).fromServiceWorker());
   await page.waitForSelector('#hud');
   assert.ok(await page.evaluate(() => window.__leadlight.game.tiles.size > 0));
+  assert.ok((await page.goto(url + 'leadlight/garden.html#garden-1')).fromServiceWorker());
+  await page.tap('#pane-1');
+  await page.waitForSelector('#result:visible');
 });
 
 browserTest('fresh launcher links scroll to the requested card after the catalog arrives', async t => {
