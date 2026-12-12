@@ -154,7 +154,14 @@ export function createPlay({ onExit, onComplete }) {
 
   async function open(id, nextTier = 'normal') {
     const mine = ++epoch;
-    const loaded = await loadScene(id, nextTier);
+    let loaded;
+    try {
+      loaded = await loadScene(id, nextTier);
+    } catch (err) {
+      // A failed request from a previous route must not send this one to the album.
+      if (mine !== epoch) return;
+      throw err;
+    }
     if (mine !== epoch) return;
     scene = loaded;
     tier = nextTier;
@@ -217,6 +224,11 @@ export function createPlay({ onExit, onComplete }) {
     active = false;
     cancelAnimationFrame(raf);
     cancelDrag();
+    camAnim = null;
+    pointers.clear();
+    gesture = null;
+    multiTouch = false;
+    lastTap.t = 0;
     root.hidden = true;
     toastEl.hidden = true;
   }

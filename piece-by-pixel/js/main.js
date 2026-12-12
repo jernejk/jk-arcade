@@ -133,7 +133,7 @@ function openTierSheet(meta) {
 }
 
 function showAlbum() {
-  history.replaceState(null, '', location.pathname);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   $('finale').hidden = true;
   $('album').hidden = false;
   renderAlbum();
@@ -259,6 +259,23 @@ function bindSettings() {
   });
 }
 
+function followLink(mail) {
+  // Close even a still-loading postcard before switching screens. The views use
+  // replaceState for their canonical links, so opening one won't fire hashchange.
+  play.close();
+  mail.close();
+  for (const id of ['sheet', 'confirm', 'tiers', 'finale', 'album-note']) $(id).hidden = true;
+
+  let link;
+  try { link = decodeURIComponent(location.hash.slice(1)); } catch { return showAlbum(); }
+  const [id, key = 'normal', extra] = link.split('@');
+  if (extra !== undefined) return showAlbum();
+  if (id === 'mail' && mail.valid(key)) return mail.open(key);
+  const index = scenes.findIndex((s) => s.id === id);
+  if (index >= 0 && TIER_ORDER.includes(key) && !unlockNeed(index)) return openScene(id, key);
+  showAlbum();
+}
+
 async function boot() {
   hydrateIcons();
   bindSettings();
@@ -268,13 +285,8 @@ async function boot() {
   const built = await Promise.all(scenes.map((s) => loadScene(s.id)));
   built.forEach((sc) => loaded.set(sc.id, sc));
   const mail = createMail(scenes, loaded, showAlbum);
-  let link = '';
-  try { link = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed link opens the album */ }
-  const [wantedId, wantedTier = 'normal'] = link.split('@');
-  const index = scenes.findIndex((s) => s.id === wantedId);
-  if (wantedId === 'mail' && mail.valid(wantedTier)) mail.open(wantedTier);
-  else if (index >= 0 && TIERS[wantedTier] && !unlockNeed(index)) openScene(wantedId, wantedTier);
-  else showAlbum();
+  window.addEventListener('hashchange', () => followLink(mail));
+  followLink(mail);
   if ('serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

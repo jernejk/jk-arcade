@@ -130,6 +130,12 @@ export function createMail(scenes, loaded, album) {
     }
   }
   const showBook=()=>passport(Math.floor((Number(next())-1)/40), !$('mail').hidden && r.daily ? r.key : dateKey());
+  function close() {
+    modal.close();
+    pointer=null;
+    $('mail').hidden=true;
+    labels();
+  }
   function open(key) {
     modal.close();
     pointer=null;
@@ -292,7 +298,7 @@ export function createMail(scenes, loaded, album) {
   $('mail-hint').onclick=()=>{hint=guide(r,trail); audio.hint(); update(true);};
   $('mail-undo').onclick=()=>move(trail.at(-2),true);
   $('mail-reset').onclick=()=>move(trail[0],true);
-  $('mail-back').onclick=()=>{ $('mail').hidden=true; labels(); album(); };
+  $('mail-back').onclick=()=>{ close(); album(); };
   $('mail-close').onclick=()=>modal.close();
   $('mail-help').onclick=help;
   $('mail-book').onclick=$('passport').onclick=showBook;
@@ -302,5 +308,5 @@ export function createMail(scenes, loaded, album) {
   $('mail-replay').onclick=()=>open(r.key);
   document.addEventListener('visibilitychange',labels);
   labels();
-  return {open,valid:validKey};
+  return {open,close,valid:validKey};
 }

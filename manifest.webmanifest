@@ -17,7 +17,7 @@
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "shots/piece-by-pixel.webp", "sizes": "960x600", "type": "image/webp", "form_factor": "wide", "label": "Piece by Pixel" },
+    { "src": "shots/piece-by-pixel.webp", "sizes": "1080x648", "type": "image/webp", "form_factor": "wide", "label": "Piece by Pixel" },
     { "src": "shots/tumbleverse.webp", "sizes": "960x600", "type": "image/webp", "form_factor": "wide", "label": "Tumbleverse" }
   ]
 }
