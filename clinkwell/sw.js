@@ -1,5 +1,5 @@
 /** Offline cache for a visited Clinkwell cabinet. */
-const CACHE = 'clinkwell-static-v6';
+const CACHE = 'clinkwell-static-v7';
 const ROOT = new URL('./', self.location.href);
 const FILES = [
   './',
@@ -8,7 +8,7 @@ const FILES = [
   'favicon.svg',
   'sw.js',
   '../fonts/Bungee-Regular.ttf',
-  ...['economy', 'classic', 'classic-session', 'levels', 'physics', 'save', 'session', 'sprites', 'render', 'audio', 'main', 'trials', 'mint-art', 'mint'].map(
+  ...['economy', 'classic', 'classic-session', 'levels', 'physics', 'save', 'session', 'sprites', 'render', 'audio', 'main', 'trials', 'tricks', 'trick-ui', 'mint-art', 'mint'].map(
     (name) => 'src/' + name + '.js',
   ),
 ];

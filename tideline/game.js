@@ -5,6 +5,7 @@
   const {icon, piece} = Ink;
   const board = $('board'), sheet = $('sheet'), page = $('page');
   const storeKey = 'tideline.v1';
+  const postKey = 'tideline.bottle.v1';
   const noMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const count = n => n + (n === 1 ? ' pearl' : ' pearls');
   const keys = a => Object.keys(a);
@@ -27,8 +28,22 @@
     return data;
   }
   let saved = load();
+  let friend = null, mail = null, pendingPost = false;
+  try { mail = Bottle.resume(localStorage.getItem(postKey)); } catch { /* Session play. */ }
   function save() {
     try { localStorage.setItem(storeKey, JSON.stringify(saved)); memoryOnly = false; }
+    catch { memoryOnly = true; }
+  }
+  // A friend's tide has its own single resume slot, even for today's exact chart.
+  function saveCasts() {
+    if (!friend) {
+      saved.runs[chart.key] = moves;
+      ticket = done() ? record() : null;
+      save();
+      return;
+    }
+    mail = {friend, moves:moves.slice()};
+    try { localStorage.setItem(postKey, JSON.stringify({code:friend.code, moves})); }
     catch { memoryOnly = true; }
   }
   const reduced = () => noMotion.matches || saved.reduce;
@@ -89,6 +104,7 @@
   const style = i => 'left:'+pos[i][0]/7+'%;top:'+pos[i][1]/6.22+'%';
   $('ocean').innerHTML = pieces+horizon+Ink.weeds();
   $('title').innerHTML = lettering;
+  $('post').innerHTML = Post.bottle;
   $('help').innerHTML = icon('help');
   $('prefs').innerHTML = icon('settings');
   $('undo').innerHTML = icon('undo')+'Undo';
@@ -110,14 +126,17 @@
   function guide() {
     if (sheet.open) return;
     if (done()) return tip('Tide complete · <b>'+pts(state.score)+'</b>', 'Tap the water to see your catch.');
+    if (friend && !state.turn)
+      return tip('Tap a shell to sweep its kind in straight lines.', 'Your friend’s catch stays sealed for 12 casts.');
     if (memoryOnly) return tip('Playing without saves', 'This browser has local storage turned off.');
-    if (!state.turn && saved.tutorial < 3)
+    const tutorial = friend ? Math.max(state.turn,saved.tutorial) : saved.tutorial;
+    if (!state.turn && tutorial < 3)
       return tip('Tap a shell to sweep its kind in straight lines.', 'Hold to preview the next tide.');
-    if (saved.tutorial < 2)
+    if (tutorial < 2)
       return tip('Sweep <b>'+chart.need+'+</b> without a pearl to make one.', 'Aim through a pearl to send out another sweep.');
-    if (saved.tutorial < 4)
+    if (tutorial < 4)
       return tip('Pearls repeat your sweep in six directions.', 'Drag to aim. Slide off the shells to cancel.');
-    const record = saved.history[chart.key];
+    const record = !friend && saved.history[chart.key];
     const next = targets.find(x=>x>state.score);
     const goal = next ? '<b>'+(next-state.score)+'</b> to the next star' :
       state.score<captain.score ? '<b>'+(captain.score-state.score)+'</b> to match the captain' : 'Three stars · Captain matched';
@@ -172,28 +191,36 @@
       t.classList.remove('suggest');
       t.tabIndex = i === selected ? 0 : -1;
     });
-    if (!saved.tutorial && suggestion !== undefined) tiles[suggestion].classList.add('suggest');
+    if (!saved.tutorial && !(friend && state.turn) && suggestion !== undefined) tiles[suggestion].classList.add('suggest');
     paintHUD();
     guide();
   }
-  function openChart(key, restart = false) {
+  function openChart(key, restart = false, challenger = null) {
     cancel();
+    friend = challenger;
     chart = Sea.chart(key);
     ({targets, captain} = Sea.goals(chart));
-    saved.active = key;
-    if (restart) delete saved.runs[key];
-    moves = validRun(key) ? saved.runs[key].slice(0,chart.turns.length) : [];
+    if (friend) {
+      moves = !restart && mail?.friend.code===friend.code ? mail.moves.slice() : [];
+    } else {
+      saved.active = key;
+      if (restart) delete saved.runs[key];
+      moves = validRun(key) ? saved.runs[key].slice(0,chart.turns.length) : [];
+    }
     history = Sea.replay(chart, moves);
     state = history.at(-1);
     moves = moves.slice(0,state.turn);
     previousStars = stars(state.score);
-    $('map').innerHTML = icon(chart.daily?'calendar':'compass')+'<span><small>'+
+    $('map').innerHTML = friend ? Post.bottle+'<span><small>Friend tide</small>'+chart.name+'</span>'+icon('down') :
+      icon(chart.daily?'calendar':'compass')+'<span><small>'+
       (chart.daily?'Daily tide':chart.name)+'</small>'+label(key)+'</span>'+icon('down');
-    $('map').setAttribute('aria-label',(chart.daily?'Daily tide ':'')+label(key)+'. Choose a tide.');
+    $('map').setAttribute('aria-label',friend ? 'Friend tide · '+chart.name+'. Challenge options.' :
+      (chart.daily?'Daily tide ':'')+label(key)+'. Choose a tide.');
     $('goals').innerHTML = targets.map(t=>'<span class="goal"><svg viewBox="-1 -1 26 26"><use href="#marker"/></svg><b>'+t+'</b></span>').join('');
     refreshSky();
     finishBoard();
-    save();
+    if (friend) saveCasts();
+    else save();
     if (done()) results();
   }
 
@@ -328,10 +355,8 @@
     state = Sea.land(chart, state, info, trace);
     moves.push(at);
     history.push(state);
-    saved.tutorial = Math.min(5,saved.tutorial+1);
-    saved.runs[chart.key] = moves;
-    ticket = done() ? record() : null;
-    save();
+    if (!friend) saved.tutorial = Math.min(5,saved.tutorial+1);
+    saveCasts();
     tiles.forEach(t=>t.classList.remove('suggest'));
     chord(info);
     const text = info.pearls?(info.pearls===1?'Pearl echo':count(info.pearls)+' chained'):info.creates?'Pearl made!':info.count+' caught';
@@ -354,6 +379,7 @@
       if (saved.sound) [523,659,784,1047].forEach((f,i)=>ping(f,i*.095,.8,.35));
       results();
     } else tip(text+' · <b>+'+info.points+'</b>',next,1700);
+    if (pendingPost) receiveLink();
   }
   function undo() {
     if (flying || !moves.length) return;
@@ -362,9 +388,7 @@
     moves.pop();
     history.pop();
     state = history.at(-1);
-    saved.runs[chart.key] = moves;
-    ticket = null;
-    save();
+    saveCasts();
     finishBoard();
     tip('Cast undone',chart.name+' · '+(chart.turns.length-state.turn)+' casts left',1200);
     ping(330,0,.32,.35);
@@ -454,6 +478,7 @@
     if (key==='z') {e.preventDefault();if (!e.repeat) undo();return;}
     if (e.ctrlKey) return;
     if (key==='h' || key==='?') {e.preventDefault();help();return;}
+    if (key==='b' && !e.repeat) {e.preventDefault();post();return;}
     if (key==='m' && !e.repeat) {saved.sound=!saved.sound;save();tip(saved.sound?'Sound on':'Sound off','',1000);return;}
     if (keyPress) {if(e.key===' ') e.preventDefault();return;}
     if (e.key.startsWith('Arrow')) {
@@ -481,25 +506,33 @@
 
   // Menus remain native dialogs so keyboard focus stays inside the active sheet.
   function dismiss() {
+    bindings.leave?.();
+    bindings = {};
     if (sheet.open) sheet.close();
     if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
     lastFocus = null;
   }
   let bindings = {};
-  function show(title, sub, html, actions) {
+  function show(title, sub, html, actions, view='') {
+    bindings.leave?.();
     cancel();
     clearTimeout(messageTimer);
     if (!sheet.open) lastFocus = document.activeElement;
+    sheet.dataset.view = view;
     page.innerHTML = '<button autofocus class="round" data-cmd="close" aria-label="Close">'+icon('close')+'</button>'+
       '<div class="eyebrow">'+sub+'</div><h2 id="sheet-title">'+title+'</h2>'+html;
     bindings = actions;
     if (!sheet.open) {
       sheet.showModal();
       if (!reduced()) sheet.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:195,easing:'ease-out'});
-    }
+    } else page.querySelector('[autofocus]').focus({preventScroll:true});
     sheet.scrollTop=0;
   }
-  function back() {dismiss();guide();}
+  function back() {
+    if (bindings.close) return bindings.close();
+    dismiss();
+    guide();
+  }
   page.addEventListener('click',e=>{
     const button = e.target.closest('button[data-cmd]');
     if (!button || button.disabled) return;
@@ -518,7 +551,7 @@
       <div class="row">${piece(4)}<p><b>Catch ${chart.need}+ without a pearl</b> to make one. Hit a pearl with any line and it repeats the sweep from there, adding two bonus points. Pearls can chain.</p></div>
       <div class="row">${piece(1)}<p><b>Watch the tide arrow.</b> Shells slide that way after each cast. Drag to aim. Hold still to see the landing. Release to take it or slide off to cancel.</p></div>
       <p class="lined">Aim for <b>${targets.join(' · ')}</b> to earn three stars. The captain scored <b>${captain.score}</b> on this board.</p>
-      <p class="small">Arrow keys aim. Enter casts. Hold Space to preview, Esc to cancel. Z undoes a cast. H opens help and M toggles sound.</p>
+      <p class="small">Arrow keys aim. Enter casts. Hold Space to preview, Esc to cancel. Z undoes a cast. H opens help and M toggles sound. B opens Bottle post for friend challenges.</p>
       ${stack(action('close','Back to sea'))}`,{});
   }
   function preferences() {
@@ -540,16 +573,16 @@
       sky:()=>{saved.sky=skies[(skies.indexOf(saved.sky)+1)%skies.length]; save();refreshSky();preferences(); page.querySelector('[data-cmd=sky]').focus();}
     });
   }
-  function switchTo(key, reset=false) {
+  function switchTo(key, reset=false, challenger=null) {
     dismiss();
     ticket=null;
-    openChart(key,reset);
+    openChart(key,reset,challenger);
   }
   function restart() {
-    if (!state.turn || done()) return switchTo(chart.key,true);
+    if (!state.turn || done()) return switchTo(chart.key,true,friend);
     show('Start this tide over?',label(chart.key),'<p>Your '+state.turn+' cast'+(state.turn===1?'':'s')+' on this attempt will be cleared. Previous bests stay in the logbook.</p>'+
       stack(action('restart','Start over'),action('close','Keep playing','soft')),
-      {restart:()=>switchTo(chart.key,true)});
+      {restart:()=>switchTo(chart.key,true,friend)});
   }
   const choose = (cmd, key, type) => {
     const c = Sea.chart(key), record = saved.history[key];
@@ -560,6 +593,13 @@
   };
   function atlas() {
     if (flying) return;
+    if (friend) return show('Friend tide',chart.name+' · '+label(chart.key),
+      '<p>Your daily and voyage saves stay separate. Reopen this challenge in Bottle post.</p>'+
+      stack(action(done()?'results':'close',done()?'Compare catches':'Keep playing'),
+        action('home','Back to '+label(saved.active),'soft'),
+        action('post',Post.bottle+' Bottle post','soft'),
+        state.turn?action('restart',icon('again')+' Restart this tide','plain'):''),
+      {results,home,post,restart});
     const daily = currentKey(), voyage = String(saved.voyage);
     const select = key=>()=>{
       if (key===chart.key && !done()) return back();
@@ -572,9 +612,10 @@
         ${choose('daily',daily,'gold')}
         ${choose('voyage',voyage,'soft')}
         ${oldDay?choose('old',chart.key,'soft'):''}
+        ${action('post',Post.bottle+' Bottle post · Challenges','soft')}
         ${action('history',icon('log')+' Past tides','soft')}
         ${state.turn?action('restart',icon('again')+' Restart this tide','plain'):''}
-      </div>`,{daily:select(daily),voyage:select(voyage),old:select(chart.key),history:()=>archive(),restart});
+      </div>`,{daily:select(daily),voyage:select(voyage),old:select(chart.key),history:()=>archive(),restart,post});
   }
   function archive(offset=0) {
     const all = [...new Set([...keys(saved.runs),...keys(saved.history)])].filter(k=>validRun(k)||saved.history[k]);
@@ -611,8 +652,130 @@
       <p class="small">${next?'Next keepsake at '+next.at+' different tide'+(next.at===1?'':'s')+'. Days off never set you back.':'The collection is complete. Past tides still have stars to chase.'}</p>
       ${stack(action('history','Past tides','soft'),action('close','Back to sea'))}`,commands);
   }
+  // Bottle post is opt-in. Opening a link only stages an invitation.
+  function home() { switchTo(saved.active); }
+  function receiveLink() {
+    pendingPost = false;
+    const hash = location.hash;
+    if (!hash.startsWith('#bottle=')) return;
+    if (flying) { pendingPost = true; return; }
+    const invite = hash.length <= 8 + Bottle.maxInput && Bottle.read(hash.slice(8));
+    // Do not re-open a consumed invitation on every reload, or disturb #daily.
+    try {
+      const url = new URL(location.href);
+      url.hash = '';
+      window.history.replaceState(window.history.state, '', url);
+    } catch { /* Some file: origins disallow replaceState. */ }
+    if (invite) invitation(invite);
+    else post(true);
+  }
+  function post(invalid) {
+    if (flying) return;
+    const resume = mail && (mail.moves.length===12 ? 'See results' :
+      mail.moves.length ? 'Resume · '+(12-mail.moves.length)+' casts left' : 'Play challenge');
+    show('Bottle post','Friend challenges',`
+      ${Post.inlet()}
+      <p>${done()?'Send a friend this catch, or open a code.':'Finish a tide to send a challenge. Got a code? Play the same board before you see their catch.'}</p>
+      ${done()?action('send',Post.bottle+' Send this tide','soft bottle-action'):''}
+      <form id="open-post" autocomplete="off">
+        <label for="post-code">Challenge code</label>
+        <input id="post-code" maxlength="${Bottle.maxInput+1}" aria-describedby="post-error"
+          placeholder="TL1-…" spellcheck="false" autocorrect="off" autocapitalize="characters">
+        <p class="small" role="alert" id="post-error"></p>
+        <button class="gold" type="submit">Open bottle ${icon('arrow')}</button>
+      </form>
+      ${mail?action('resume',icon('wave')+resume,'soft bottle-action'):''}`,
+      {send:sendPost,resume:()=>invitation(mail.friend)},'post');
+    const field = $('post-code');
+    const reject = ()=>{
+      $('post-error').textContent = 'That code won’t open. Check the full TL1 code, including the dashes.';
+      field.setAttribute('aria-invalid','true');
+    };
+    if (invalid===true) reject();
+    field.oninput = ()=>{
+      field.removeAttribute('aria-invalid');
+      $('post-error').textContent = '';
+    };
+    $('open-post').onsubmit = e=>{
+      e.preventDefault();
+      const invite = Bottle.read(field.value);
+      if (invite) invitation(invite);
+      else { reject(); field.focus(); field.select(); }
+    };
+  }
+  function invitation(invite) {
+    const same = invite.code===mail?.friend.code;
+    const n = same ? mail.moves.length : 0;
+    const info = Sea.chart(invite.key);
+    const warning = mail && !same && mail.moves.length ?
+      'Starting replaces your previous friend tide.' : 'Your daily and voyage saves stay separate.';
+    show(info.name,'Friend tide · '+label(info.key),`
+      ${Post.inlet()}
+      <p>${n===12?'Your two catches are ready to compare.':
+        '<b>Same shells. Same currents.</b><br>Finish all 12 casts to unseal your friend’s score and watch their best sweeps.'}</p>
+      <p class="small">${warning}</p>
+      ${stack(action('start', (n===12?'Compare catches':n?'Resume · '+(12-n)+' casts left':'Play this tide')+' '+icon('arrow')),
+        action('close','Maybe later','plain'))}`,
+      {start:()=>switchTo(invite.key,false,invite)},'invite');
+  }
+  function sendPost() {
+    if (!done()) return;
+    const code = Bottle.seal(chart.key,moves);
+    if (!code) return post(true);
+    const hosted = location.protocol==='https:' || location.protocol==='http:';
+    show('Send a tide',chart.name+' · '+label(chart.key),`
+      ${Post.inlet()}
+      <p>Send this code to a friend. They can open it in <b>Bottle post</b>, even offline.</p>
+      <input id="sealed" aria-label="Challenge code" readonly spellcheck="false">
+      <p role="status" class="small" id="copy-note">Only this chart and your 12 casts travel.</p>
+      <div class="post-pair">${action('copy',icon('copy')+' Copy code')}
+        ${hosted?action('link',icon('link')+' Copy link','soft'):''}</div>
+      ${action('results',icon('left')+' Results','plain')}`,
+      {copy:()=>copy(code,'Code'),link:()=>copy(location.origin+location.pathname+'#bottle='+code,'Link'),results},'send');
+    const field = $('sealed'), note = $('copy-note');
+    field.value = code;
+    field.onclick = ()=>field.select();
+    let request = 0;
+    async function copy(text,what) {
+      const id = ++request;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (id!==request) return;
+        field.value = code;
+        field.setAttribute('aria-label','Challenge code');
+        note.textContent = what+' copied. Ready to send.';
+        if (!reduced()) field.animate([{background:'#23746c'},{background:'#062c3d'}],{duration:540});
+        ping(880,0,.34,.22);
+      } catch {
+        if (id!==request || !field.isConnected) return;
+        field.value = text;
+        field.setAttribute('aria-label','Challenge '+what.toLowerCase());
+        field.focus();
+        field.select();
+        note.textContent = what+' selected. Use Copy on your device.';
+      }
+    }
+  }
+  function comparison() {
+    const runs = Post.compare(chart,friend.moves,moves);
+    const gap = state.score-runs[0].final.score;
+    const title = gap ? (gap>0?'You won by ':'Friend won by ')+Math.abs(gap) : 'An even tide';
+    show(title,chart.name+' · Friend tide',`
+      <div class="score-pair">${runs.map(r=>`
+        <div><strong>${r.name}</strong><b>${r.final.score}</b>
+          <small>${count(r.final.pearls)} · Best +${r.casts[r.best[0]].points}</small></div>`).join('')}</div>
+      ${Post.inlet(runs)}
+      ${stack(action('watch',icon('play')+' Replay best casts'),
+        '<div class="post-pair">'+action('send',Post.bottle+' Send mine','soft')+
+        action('retry',icon('again')+' Play again','soft')+'</div>',
+        action('home',icon('left')+' Back to '+label(saved.active),'plain'))}`,
+      {watch:()=>Post.replay(chart,runs,{show,results,action,reduced,chord}),send:sendPost,home,retry:restart},'match');
+    if (!reduced()) Post.sail(page,runs);
+  }
+
   function results() {
     if (flying || !done()) return;
+    if (friend) return comparison();
     const record = saved.history[chart.key], earned=stars(state.score);
     const next = String(saved.voyage);
     const newItem = ticket?.found;
@@ -625,20 +788,22 @@
       <div class="stars" role="img" aria-label="${earned} stars">${[1,2,3].map(i=>'<span class="'+(i>earned?'empty':'')+'">'+icon('star')+'</span>').join('')}</div>
       <p>${note}</p>
       <div class="results"><span><b>${record?.best??state.score}</b>Best score</span><span><b>${state.pearls}</b>Pearls</span><span><b>${state.biggest}</b>Biggest catch</span></div>
+      ${action('send',Post.bottle+' Challenge a friend '+icon('right'),'soft bottle-action')}
       ${newItem?action('log',Journal.stamp(newItem)+'Found · '+newItem.name+' '+icon('right'),'award'):''}
       ${stack(action('voyage',(validRun(next)?'Resume ':'')+label(next)+' '+icon('arrow')),
         action('replay',icon('again')+' Replay this tide','soft'),action('undo',icon('undo')+' Undo last cast','plain'))}`,
-      {voyage:()=>switchTo(next),replay:restart,log:()=>logbook(),undo});
+      {voyage:()=>switchTo(next),replay:restart,log:()=>logbook(),undo,send:sendPost},'finish');
   }
 
   $('undo').onclick = undo;
+  $('post').onclick = post;
   $('map').onclick = atlas;
   $('help').onclick = help;
   $('prefs').onclick = preferences;
   $('book').onclick = ()=>logbook();
   noMotion.addEventListener?.('change',refreshSky);
   function updateDay() {
-    if (document.hidden || flying || sheet.open || !chart.daily || chart.key===currentKey()) return;
+    if (document.hidden || flying || sheet.open || friend || !chart.daily || chart.key===currentKey()) return;
     if (!state.turn || done()) switchTo(currentKey());
     else tip('A new daily tide is ready.', 'Finish this tide or choose today’s board below.',3600);
   }
@@ -647,6 +812,8 @@
   if (saved.active.includes('-') && saved.active!==currentKey() &&
     (!validRun(saved.active) || saved.runs[saved.active].length===12)) saved.active=currentKey();
   openChart(location.hash === '#daily' ? currentKey() : saved.active);
+  window.addEventListener('hashchange', receiveLink);
+  receiveLink();
   if (location.protocol!=='file:' && 'serviceWorker' in navigator)
     navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 })();
