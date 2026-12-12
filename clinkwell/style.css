@@ -8,6 +8,9 @@
 
 :root {
   color-scheme: dark;
+  --safe-x: max(env(safe-area-inset-left), env(safe-area-inset-right));
+  --safe-t: env(safe-area-inset-top);
+  --safe-b: env(safe-area-inset-bottom);
   --ink: #f3e6c8;
   --muted: #9aa6b8;
   --amber: #f0b429;
@@ -27,7 +30,7 @@ html, body {
 }
 
 body {
-  min-height: 100dvh;
+  height: 100dvh;
   background:
     radial-gradient(circle at 50% 30%, #2a3142, transparent 55%),
     repeating-linear-gradient(90deg, #12151c 0 18px, #10131a 18px 19px),
@@ -35,16 +38,15 @@ body {
 }
 
 #cabinet {
-  width: min(460px, 100%);
+  width: min(460px, 100% - 2 * var(--safe-x));
   height: 100dvh;
   margin: 0 auto;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   background: var(--steel);
   position: relative;
-  padding-top: env(safe-area-inset-top);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  padding-top: var(--safe-t);
+  padding-bottom: var(--safe-b);
 }
 
 header {
@@ -266,6 +268,7 @@ button.buy.ready { animation: ready 0.36s ease-out; }
 
 #stage {
   min-height: 0;
+  min-width: 0;
   position: relative;
   display: grid;
   place-items: center;
@@ -331,7 +334,6 @@ footer {
   grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
   padding: 8px;
-  padding-bottom: calc(8px + env(safe-area-inset-bottom));
   background: #121722;
 }
 
@@ -386,7 +388,10 @@ button:focus-visible, a:focus-visible {
 
 dialog {
   margin: auto;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 24px - 2 * var(--safe-x));
+  max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 24px);
+  inset-block: var(--safe-t) var(--safe-b);
+  overflow-y: auto;
 }
 
 dialog::backdrop { background: rgba(6, 8, 12, 0.72); }
@@ -443,7 +448,7 @@ kbd {
 .gate {
   overflow-y: auto;
   justify-content: safe center;
-  padding-block: max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-bottom));
+  padding-block: max(20px,var(--safe-t)) max(20px,var(--safe-b));
 }
 .gate h1 { font-size: clamp(28px,9vw,40px); color: #ffda8a; text-shadow: 0 4px #96562b,0 7px #091627; }
 .gate .kicker, #mint small {
@@ -486,11 +491,11 @@ kbd {
 #stamp-count { font: 800 13px system-ui; }
 #mint {
   width: min(100%,480px);
-  height: min(100dvh,960px);
-  max-height: 100dvh;
-  max-width: 100%;
+  height: min(100dvh - var(--safe-t) - var(--safe-b),960px);
+  max-height: none;
+  max-width: calc(100% - 2 * var(--safe-x));
   border: none;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: 0;
   overflow: hidden;
   box-shadow: 0 0 72px #0009;
 }
@@ -554,7 +559,11 @@ kbd {
 @media (max-height: 700px) {
   #trial:not([hidden]) { padding: 4px; gap: 4px; }
   #mint .levers button { min-height: 46px; }
-  #mint .tables button { padding-block: 6px; }
+  #album { padding: 10px 14px; }
+  #mint #album p { margin-block: 8px; font-size: 14px; }
+  #mint .tables button { padding-block: 5px; line-height: 1.4; }
+  .tables { margin: 8px 0; }
+  #mint .daily { min-height: 58px; }
   .gate { gap: 6px; }
   .gate p { margin-bottom: 6px; }
 }
@@ -565,7 +574,7 @@ kbd {
   #mint .tables button { padding-inline: 8px; }
 }
 #tray { display: none; }
-@media (min-height: 760px) and (max-aspect-ratio: 1/2), (min-height: 870px) {
+@media (min-height: 760px) and (max-aspect-ratio: 1/2), (min-height: 850px), (min-width: 720px) and (min-height: 480px) and (max-height: 760px) and (orientation: landscape) {
   #trial:not([hidden]) { grid-template-rows: auto auto auto minmax(0,1fr) auto auto; }
   #tray, #reserve { display: flex; align-items: center; gap: 5px; }
   #tray { justify-content: space-between; padding: 3px 5px; }
@@ -574,5 +583,49 @@ kbd {
     background: #b46528; color: #ffdf85; border: 2px solid #ffdb86; border-radius: 50%;
   }
   #reserve i.spent { background: #0c1829; border-color: #3a5367; color: #3a5367; }
+}
+
+/* A tall pit can use the full height alongside a bank of thumb controls. */
+@media (min-width: 720px) and (min-height: 480px) and (max-height: 760px) and (orientation: landscape) {
+  #cabinet, #mint { width: min(920px, 100% - 2 * var(--safe-x)); }
+  #cabinet {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  #stage { grid-area: 1 / 1 / -1 / 2; }
+  .gate { padding-inline: max(22px, (100% - 420px) / 2); }
+  header { grid-template-columns: auto 1fr auto auto; gap: 12px; padding: 16px; }
+  .goal { grid-row: 2; grid-column: 1 / -1; }
+  .goal-top, #rate, #glints, #roster-count { font-size: 13px; }
+  #money { font-size: 22px; }
+  .subhead { display: flex; flex-wrap: wrap; padding: 0 16px 8px; }
+  footer {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, minmax(54px, 1fr));
+    max-height: 300px;
+    align-self: end;
+    height: 100%;
+    padding: 12px 16px 16px;
+    gap: 10px;
+  }
+  button.buy { font-size: 15px; }
+  button.buy small { font-size: 13px; }
+  #album { max-width: 720px; margin: auto; }
+  .tables { grid-template-columns: repeat(3, 1fr); }
+  #trial:not([hidden]) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto auto;
+    gap: clamp(8px, 2dvh, 16px) 20px;
+    padding: 10px 18px 10px 10px;
+  }
+  #glass { grid-area: 1 / 1 / -1 / 2; }
+  #tray { align-self: start; flex-wrap: wrap; }
+  #targets div { padding: 12px 0; }
+  #targets b { font-size: 22px; }
+  #mint .trial-top h2 { font-size: 18px; }
+  #prompt { font-size: 16px; }
+  .levers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #mint .levers button { min-height: clamp(48px, 11dvh, 78px); font-size: 18px; }
+  #drop { grid-row: 2; grid-column: 1 / -1; }
 }
 button { -webkit-tap-highlight-color: transparent; }

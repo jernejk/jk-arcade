@@ -1,11 +1,11 @@
 {
   "name": "Jewel Swap",
   "short_name": "Jewel Swap",
-  "description": "A calm colour-sorting puzzle that reveals a picture.",
+  "description": "Light lanterns in Mothlight or sort jewels to reveal pictures in Classic.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#171528",
   "theme_color": "#171528",
   "categories": ["games", "puzzle"],

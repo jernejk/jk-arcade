@@ -18,8 +18,8 @@
   {
     "id": "squash-merge",
     "title": "Squash & Merge",
-    "pitch": "PRs ride a merge-queue belt past picky desk-bot reviewers, and four of a label squash into one commit. Flip Draft PRs, survive Friday deploys and On-call shifts, and collect 280 commit messages before the belt jams.",
-    "controls": "Tap a worktree to send its top PR onto the belt. Revert undoes a tap, Rebase groups one worktree by label and flips its drafts, and +1 Runner adds a seat. Keys: Z, R and +.",
+    "pitch": "Keep the merge queue moving and chase a clean build. Try Key Pals for twelve puzzle shifts, a daily desk and endless overtime.",
+    "controls": "Hold a stack to compare, slide off to cancel or release to send. In Key Pals, join matching bots and plan for the next slide.",
     "url": "squash-merge/",
     "shot": "shots/squash-merge.webp",
     "surgeUrl": "https://squash-merge.surge.sh/",
@@ -63,8 +63,8 @@
   {
     "id": "nap-patch",
     "title": "Nap Patch",
-    "pitch": "Tuck sleepy bush critters into a patchwork quilt: one per patch, row and column, and no bumping. A daily quilt, plus an endless Quilt Trail of freshly stitched puzzles with five quilt patterns and sewn-on buttons.",
-    "controls": "Tap to cross out, tap again to tuck in a critter, or long-press to tuck in one go; drag to cross out lots. Arrows move, Space, X, Enter, Z undo, H hint.",
+    "pitch": "Tuck sleepy bush critters into a quilt at dusk. Collect eleven stitched patches on the daily quilt and Quilt Trail.",
+    "controls": "One per patch, row and column. No touching. Tap to cross out, tap again to tuck in, or drag to mark a row. Singles finds a forced spot using your marks.",
     "url": "nap-patch/",
     "shot": "shots/nap-patch.webp",
     "surgeUrl": "https://nap-patch.surge.sh/",
@@ -109,8 +109,8 @@
   {
     "id": "jewel-swap",
     "title": "Jewel Swap",
-    "pitch": "Lift a handful of jewels, then let the rest flow home in a chain reaction. A new picture every day, an endless Journey, and jewel cuts to earn.",
-    "controls": "Tap a group of jewels, then the tray or a matching socket; Flow sends home everything that can go. F flow, H hint, R restart, Ctrl+Z undo.",
+    "pitch": "Light 96 gardens with a moth and a handful of jewels. Chain lantern beams, try the daily garden or restore a picture in Classic.",
+    "controls": "Swap neighbouring gems or hold to preview. In Classic, drag jewels to the tray, magnify the picture and use Flow to send them home.",
     "url": "jewel-swap/",
     "shot": "shots/jewel-swap.webp",
     "surgeUrl": "https://jewel-swap-jk.surge.sh/",

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-  <head><meta name="sm-build" content="2b6950ee8028">
+  <head><meta name="sm-build" content="kp-20261212-2">
     <meta charset="utf-8" />
     <script>
       // Boot guard (FEEL lane): if this page's own entry script, one of its imports or its stylesheet fails to load
@@ -53,7 +53,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Squash &amp; Merge</title>
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="description" content="Feed your agents' PRs through the merge queue, four to a reviewer, and keep main green." />
+    <meta name="description" content="Wire up matching desk bots in Key Pals, or feed PRs through the merge queue in Classic." />
     <meta name="theme-color" content="#1c1b1f" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -63,10 +63,22 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <script type="module" data-sm-boot crossorigin src="./assets/index-DyZGv99R.js"></script>
-    <link rel="stylesheet" data-sm-boot crossorigin href="./assets/index-uEl9LJo5.css">
+
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      // Existing links, including ?debug, ?wm, and board/replay fixtures,
+      // retain Classic's URL and boot contract. Only the dedicated ?pals URL opens Key Pals.
+      if (location.search !== '?pals') {
+        document.write('<link rel="stylesheet" data-sm-boot crossorigin href="./assets/index-uEl9LJo5.css">')
+        document.write('<script type="module" data-sm-boot crossorigin src="./assets/index-DyZGv99R.js"><\/script>')
+        document.write('<link rel="stylesheet" data-sm-boot href="./classic.css"><script data-sm-boot defer src="./classic.js"><\/script>')
+      } else {
+        document.write('<link rel="stylesheet" data-sm-boot href="./pals.css">')
+        for (const part of ['pals-rules', 'pals-art', 'pals'])
+          document.write('<script data-sm-boot src="./' + part + '.js"><\/script>')
+      }
+    </script>
   </body>
 </html>
