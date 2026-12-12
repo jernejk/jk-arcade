@@ -142,6 +142,7 @@
     const now=new Date(),prior=today;
     today=R.dayKey(now);season=R.seasonOf(now);
     const changed=readRailway(),before=R.account(save);
+    if (changed && prior) setPin(null);
     if (prior!==today || changed) newCars=[];
     let unavailable=false,damaged=false;
     const journals=R.stops.map(stop=>{
@@ -295,17 +296,92 @@
   }
   on('depot',depot);on('couple',depot);
 
-  let hint=-1,drag=null;
+  let hint=-1,drag=null,pin=null;
+  // A second working line belongs to this tab. Only the active draft goes
+  // into the railway, backups, completed lines or the spark ledger.
+  const pinKey=R.key+':pin';
+  function setPin(run) {
+    pin=run?{id:run.id,car:run.car,path:run.path.slice()}:null;
+    try {
+      if (pin) sessionStorage.setItem(pinKey,JSON.stringify(pin));
+      else sessionStorage.removeItem(pinKey);
+    } catch { /* Pinning still works in memory. */ }
+  }
+  function restorePin() {
+    try {
+      const other=JSON.parse(sessionStorage.getItem(pinKey));
+      if (!other) return;
+      if (save.draft && other.id===save.draft.id && Number.isInteger(other.car) &&
+          R.account(save).available[other.car] && R.validPath(R.plan(other.id),other.path,other.car)) {
+        setPin(other);return;
+      }
+    } catch { /* Ignore broken or inaccessible session data. */ }
+    setPin(null);
+  }
+  const matchesPin=run=>pin && pin.car===run.car && pin.path.length===run.path.length &&
+    pin.path.every((tile,i)=>tile===run.path[i]);
+  function unpin() {
+    setPin(null);build('Pin removed. Your track is unchanged.');
+  }
+  on('clear-pin',()=>{
+    if (moving || screen!=='builder') return;
+    unpin();chime(392,330);
+    get('pin').focus({preventScroll:true});
+  });
+  function compare() {
+    if (screen!=='builder' || moving) return;
+    const run=save.draft;
+    drag=null;hint=-1;
+    if (!pin) {
+      if (run.path.length<2) return;
+      setPin(run);
+      build('Track pinned. Rewind a tile to try another way.');
+    } else if (matchesPin(run)) {
+      unpin();
+    } else {
+      const other=pin;
+      setPin(run);
+      save.draft=other;save.car=other.car;persist();build();
+      if (get('track').contains(document.activeElement)) cells[other.path.at(-1)].focus({preventScroll:true});
+    }
+    chime(523,784);
+  }
+  on('pin',compare);
+
+  function drawPin(b,run) {
+    const button=get('pin'),swap=pin && !matchesPin(run);
+    get('clear-pin').hidden=!swap;
+    button.disabled=moving || (!pin && run.path.length<2);
+    const action=swap?'Swap':pin?'Unpin':'Pin track';
+    button.querySelector('span').textContent=action;
+    let line='',detail='',label=action;
+    if (swap) {
+      const left=R.left(b,pin.path,pin.car),stars=b.stars.filter(i=>pin.path.includes(i)).length;
+      detail='★'.repeat(stars)+'☆'.repeat(2-stars)+' · '+left+' left';
+      label='Swap to '+R.cars[pin.car].name+' at '+coords(pin.path.at(-1))+', '+plural(left,'rail')+' left, '+plural(stars,'star');
+      // Never paint over a section shared by both routes, in either direction.
+      const point=i=>(i%R.column+.5)+' '+(Math.floor(i/R.column)+.5);
+      for (let j=1;j<pin.path.length;j++) {
+        const a=pin.path[j-1],z=pin.path[j],k=run.path.indexOf(a);
+        if (k>=0 && (run.path[k+1]===z || run.path[k-1]===z)) continue;
+        line+='M'+point(a)+'L'+point(z);
+      }
+    }
+    button.querySelector('small').textContent=detail;
+    button.setAttribute('aria-label',label);
+    for(const path of get('alternate').children) path.setAttribute('d',line);
+  }
   function start(id,replace=false) {
     if(!R.canBuild(save,id)) {say('Choose another line on the map.');return;}
     const old=save.draft;
-    if (!replace && old && old.id!==id && old.path.length>1) {
+    if (!replace && old && old.id!==id && (old.path.length>1 || pin)) {
       close();
       text('switch-message','Your unfinished line at '+routeName(old.id)+' will be replaced. Built lines and sparks are safe.');
       on('resume',()=>start(old.id));on('switch',()=>start(id,true));
       show('replace');return;
     }
     if(!old || old.id!==id) {
+      setPin(null);
       save.draft={id,car:save.car,path:[R.plan(id).start]};
       persist();
     }
@@ -344,7 +420,10 @@
     text('job',description(id)+(R.isExtra(id)?' · '+R.seasons[skyFor(id)]+' · +1 ✦':fee?' · '+fee+' ✦':' · Free'));
     text('line-title',place.name);
     text('gift',giftFor(id)+' for '+place.guest);
-    get('couple').querySelector('span').textContent=R.cars[car].name+' · '+R.cars[car].perk;
+    const perk=document.createElement('small');
+    perk.textContent=R.cars[car].perk;
+    get('couple').querySelector('span').replaceChildren(R.cars[car].name,perk);
+    drawPin(b,run);
     text('rails',plural(remaining,'rail')+' left');
     text('cargo',got?'Gift ✓':'Find gift');get('cargo').classList.toggle('loaded',got);
     text('stars','★'.repeat(found)+'☆'.repeat(2-found));get('stars').setAttribute('aria-label',found+' of 2 bonus stars');
@@ -357,7 +436,7 @@
     if (stars) guide=stars===3?'Perfect line! Ready to depart.':'Ready to depart. Rewind to collect more stars.';
     text('tip',message||guide);
     const choices=next.map(i=>coords(i)+' '+tileLabel(b,i,path,car)).join(', ');
-    text('directions','At '+coords(head)+'. '+remaining+' rails left. '+(got?'Gift aboard.':'Gift at '+coords(b.gift)+'.')+
+    text('directions','At '+coords(head)+'. '+plural(remaining,'rail')+' left. '+(got?'Gift aboard.':'Gift at '+coords(b.gift)+'.')+
       ' Flag at '+coords(b.end)+'. '+(stars?'Ready to depart.':choices?'Moves available. '+choices:'Rewind to continue.'));
     get('undo').disabled=get('reset').disabled=moving||path.length<2;
     get('hint').disabled=moving || stars===3;
@@ -458,6 +537,7 @@
       if (R.neighbours[head].includes(head+step)) move(head+step,true);
     } else if (e.key==='Backspace') {e.preventDefault();undo(true);}
     else if (e.key.toLowerCase()==='h') {e.preventDefault();suggest();}
+    else if (e.key.toLowerCase()==='p') {e.preventDefault();if (!e.repeat) compare();}
     else if (e.key==='Enter' && (track.contains(e.target) || e.target===get('line-title'))) {
       e.preventDefault();move(head,true);
     }
@@ -473,7 +553,7 @@
       gained:extra?1:prior?0:-R.price(id),all:after.posted===R.total && !prior && !extra,
       unlock:!stats.available[7] && after.available[7]};
     // Commit before animating. Folding, backgrounding or leaving mid-ride is safe.
-    persist();moving=true;drag=null;
+    setPin(null);persist();moving=true;drag=null;drawPin(R.plan(id),run);
     for(const id of ['reset','undo','hint','couple']) get(id).disabled=true;
     text('tip','All aboard for '+routeName(id)+'!');text('depart','Skip ride');
     get('depart').setAttribute('aria-label','Skip ride');
@@ -593,7 +673,7 @@
       text('check','Could not write the railway. Your previous progress is unchanged.');
       report();return;
     }
-    newCars=[];cancelImport();go('home');refresh();say('Railway restored.');
+    setPin(null);newCars=[];cancelImport();go('home');refresh();say('Railway restored.');
   });
   window.addEventListener('pageshow',refresh);
   window.addEventListener('focus',refresh);
@@ -602,5 +682,6 @@
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh();});
   refresh();
+  restorePin();
   if ('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();

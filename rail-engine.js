@@ -294,10 +294,12 @@
     if (rating(b,path)===3) return b.end;
     const win = solve(b,path,car);
     if (win) return win[path.length];
-    // Rewind to the last shared junction with a known scenic route in one tap.
-    let i=0;
-    while (path[i+1]===b.guide[i+1] && i+1<path.length) i++;
-    return path[i];
+    // The guide is only one way to get three stars. Keep the longest part
+    // of this player's track that can still get there with this carriage.
+    for (let n=path.length-1;n>1;n--) {
+      if (solve(b,path.slice(0,n),car)) return path[n-1];
+    }
+    return b.start;
   }
   function validPath(b,path,car) {
     if (!Array.isArray(path) || path.length>size || path[0]!==b.start) return false;

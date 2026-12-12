@@ -6,8 +6,9 @@ Open [the station](./night-train.html) from the arcade. **Build a route** takes 
 
 1. Tap a mint tile next to the train or drag a line through adjacent tiles. Pick up the red parcel before reaching the flag. Collect the two stars along the way for a three-star ride.
 2. Watch the number of rails left. Blue water costs two rails. Rocks block the way. Follow silver rails through their set entrances and exits. A violet key opens its matching lock.
-3. Tap a piece of track to rewind, or choose **Undo**. **Hint** suggests a scenic route and can show where to rewind. Hints are free.
-4. Choose **Depart**. The delivery is saved as the train leaves. Read the letter at the other end, print a postcard or pick another line.
+3. Tap a piece of track to rewind, or choose **Undo**. **Hint** suggests a scenic route. If you need a detour, it keeps the longest stretch of your track that can still earn three stars. Hints are free.
+4. **Pin track** remembers your route and carriage while you try a detour. The dotted line shows the other track. **Swap** shows its bonus stars and rails left. Press **P** to pin, unpin or swap. Use **×** to discard the alternate. The pin lives in this tab until you depart or change lines. Only the active track goes into your backup.
+5. Choose **Depart**. The delivery is saved as the train leaves. Read the letter at the other end, print a postcard or pick another line.
 
 Arrow keys lay rails, Backspace rewinds, H gives a hint and Enter at the flag dispatches the train. Tab reaches the controls. Escape closes a dialog or goes back one screen. The pause button stops scenery and skips train motion. The game starts paused if the device requests reduced motion. Sound starts off. Turn it on with the **?** menu. Unfold a narrow screen during play or tap the sparkle in the sky to call the star whale.
 

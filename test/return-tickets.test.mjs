@@ -21,6 +21,7 @@ for (const engine of engines) {
     await p.waitForFunction(()=>document.querySelectorAll('#ammo svg').length===2)
     await p.reload()
     await p.waitForSelector('#reverse:disabled')
+    assert.match(await p.textContent('#prompt'),/^Coral first · Use the charges in order\./)
     await press('u')
     assert.equal(await p.locator('#ammo svg').first().getAttribute('aria-label'),'Next · Gold')
     await tap('#reverse')
