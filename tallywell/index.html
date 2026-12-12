@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3efe3">
+  <meta name="description" content="Lift and pair carved creek stones in a quiet, untimed sorting puzzle.">
+  <title>Tallywell · JK's Arcade</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="back-icon" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+    <symbol id="sound-icon" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12 0a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/></symbol>
+    <symbol id="mute-icon" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12 1 4 4m0-4-4 4"/></symbol>
+    <symbol id="pour-icon" viewBox="0 0 24 24"><path d="m12 4 4.7 6.3a5.7 5.7 0 1 1-9.4 0L12 4zm-2.5 10a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
+    <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M9 6l-5 5 5 5m-5-5h10a5 5 0 0 1 5 5v2"/></symbol>
+    <symbol id="restart-icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-12v6h6"/></symbol>
+    <symbol id="levels-icon" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></symbol>
+  </svg>
+  <header class="masthead">
+    <a class="arcade" href="../"><svg><use href="#back-icon"/></svg> JK’s Arcade</a>
+    <button class="sound" id="sound" type="button" aria-label="Mute sound" aria-pressed="false">
+      <svg><use href="#sound-icon"/></svg><span>Sound on</span>
+    </button>
+  </header>
+  <main class="game">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Tallywell</h1>
+      <p class="pitch">Lift and pair carved stones from an Australian creek.</p>
+      <div class="level-card">
+        <div>
+          <p class="level-index" id="level-index">Level 1 of 10</p>
+          <h2 class="level-name" id="level-name">First bend</h2>
+        </div>
+        <button class="level-picker" id="levels" type="button">
+          <svg><use href="#levels-icon"/></svg> Levels
+        </button>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section class="play" aria-labelledby="tray-title">
+      <div class="tray">
+        <div class="tray-heading">
+          <h2 id="tray-title">Creek tray</h2>
+          <p class="supply"><svg><use href="#pour-icon"/></svg> <strong id="supply-count">1</strong> in supply</p>
+        </div>
+        <div class="well-grid" id="wells" role="group" aria-label="Three rows of five wells"></div>
+        <p class="tray-message" id="notice" role="status" aria-atomic="true">Choose a stone to lift.</p>
+        <div class="actions">
+          <button class="pour" id="pour" type="button"><svg><use href="#pour-icon"/></svg> Pour</button>
+          <button id="undo" type="button" disabled><svg><use href="#undo-icon"/></svg> Undo</button>
+          <button id="restart" type="button"><svg><use href="#restart-icon"/></svg> Restart</button>
+        </div>
+      </div>
+      <section class="field-note" aria-labelledby="note-title">
+        <div class="note-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M7 21c5-7 11-10 22-9M7 26c6-5 14-7 22-5M11 13c4-4 10-6 16-6"/></svg></div>
+        <div class="note-copy">
+          <h2 id="note-title">Lift a stone</h2>
+          <p id="note-text">Move the ochre seed to an empty well to uncover the ripple beneath it.</p>
+          <div class="result-actions" id="result-actions" hidden>
+            <button id="next" type="button">Next level</button>
+            <a id="leave" href="../" hidden>Leave level</a>
+          </div>
+        </div>
+      </section>
+    </section>
+    <details class="keys">
+      <summary>Keyboard controls</summary>
+      <dl>
+        <div><dt>Move focus</dt><dd>Arrows / WASD</dd></div>
+        <div><dt>Pick or place</dt><dd>Enter / Space</dd></div>
+        <div><dt>Pour</dt><dd>P</dd></div>
+        <div><dt>Undo</dt><dd>Z / Ctrl+Z</dd></div>
+        <div><dt>Restart</dt><dd>R</dd></div>
+        <div><dt>Cancel selection</dt><dd>Esc</dd></div>
+        <div><dt>Toggle sound</dt><dd>M</dd></div>
+      </dl>
+    </details>
+  </main>
+  <dialog id="campaign" aria-labelledby="campaign-title">
+    <div class="dialog-heading">
+      <h2 id="campaign-title">Creek levels</h2>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </div>
+    <ol id="level-list"></ol>
+  </dialog>
+  <noscript><p class="noscript">Enable JavaScript to play Tallywell.</p></noscript>
+</body>
+</html>
