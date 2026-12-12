@@ -136,7 +136,11 @@ document.addEventListener('keydown',e=>{
   if (key==='arrowright' || key==='d') press(key,1);
   if (key===' ' && s.phase==='ready') action();
   if (key==='m') el('mute').click();
-  if (key==='escape' || key==='p') menu();
+  if (key==='escape' || key==='p') {
+    // Consume the opening Escape so it cannot also dismiss the new dialog.
+    e.preventDefault();
+    menu();
+  }
   if (key==='r') load(id);
 });
 document.addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));

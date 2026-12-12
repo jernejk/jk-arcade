@@ -144,7 +144,10 @@ document.addEventListener('keydown',e=>{
   if(el('directory').open || e.metaKey || e.altKey || e.ctrlKey) return;
   const key=e.key.toLowerCase();
   const action={escape:'map',m:'mute',r:'reset',u:'undo',z:'undo',h:'hint'}[key];
-  if (action) return el(action).click();
+  if (action) {
+    e.preventDefault();
+    return el(action).click();
+  }
   if (timer || won()) return;
   if(key.startsWith('arrow')) {
     e.preventDefault();
