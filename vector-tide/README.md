@@ -29,9 +29,19 @@ Choose **More +** on the title screen for **Brisbane Cup**, **Northside Rush**, 
 
 - **Pure** keeps seven rivals, slipstreams, drift boosts, pads and charge crystals. No pilot gets random items. Choose **Off** under Race and Cup items to take those rules into any cup.
 - **Duel** starts you alongside one ace for two laps without item boxes. Each circuit has its own rival. Choosing that pilot brings in the next one. Pure and Duel track their own wins.
-- **Scenic tour** lets autopilot take you around any circuit without interference. Change the camera or pause to frame a photo. It runs until you exit and awards no records.
+- **Scenic tour** lets autopilot take you around the selected track with a guide. It runs until you exit and awards no records.
 
-Your place, lap times and points lock at the line. Autopilot keeps flying. Choose **Results** to skip the celebration, or **Watch victory lap** and **Photo** to enjoy the view. Reduced motion keeps the results background still.
+## City tours
+
+Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 15 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
+
+**Director** alternates landmark views and six moving cameras around your pilot. Use the camera button or **C** for **Pilot**, **Landmarks**, **Chase**, **High chase** or **Nose**. Reduced motion starts with steady chase and holds landmark shots still. The arrows and D-pad skip between stops. Tap the view, press **H** or use controller **A** to hide or restore the instruments. Pause for Photo mode.
+
+When a race ends, your position, time and cup points lock at the line. The ship keeps flying on autopilot. Select **Results** at any point for standings and the next race. To go straight from celebration to standings, choose **Settings → After the finish → Results**. The results screen also offers **Scenic drive**.
+
+### The lights of Story Bridge
+
+Ride across the deck in Riverlight or view it from below in Valley After Dark. The game rotates through five tributes on successive visits and explains each one as you pass. In a tour, tap **↻** beside the caption, press **L** or use D-pad down to see the next one. The game runs offline and has its own rotation. For actual dates see the [Brisbane City Council light-up calendar](https://www.brisbane.qld.gov.au/events-arts-and-culture/creative-programs-and-awards/creative-lighting/asset-light-up-calendar), which explains Brisbane's blue and gold and Christmas red and green. Other inspirations include [Purple Day](https://epilepsyqueensland.com.au/wp-content/uploads/EQ-The-Flame-issue-2-2019_final-1.pdf#page=9), [maroon for State of Origin](https://sydneyspectaculars.net/category/flagship-sydney-spectaculars/state-of-origin/) and [the rainbow for inclusion](https://qnews.com.au/rainbow-flag-to-fly-from-brisbanes-city-hall/).
 
 ### Brisbane by twilight
 
@@ -91,7 +101,7 @@ From the repository root, regenerate the offline inventory after editing public 
 ```sh
 node test/vector-cache.cjs
 node test/vector-cache.cjs --check
-node --test test/vector-tide.test.mjs
+node --test test/vector-tide.test.mjs test/vector-tour.test.mjs
 ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=chromium node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ```

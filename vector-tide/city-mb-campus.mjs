@@ -31,7 +31,8 @@ export function terrace(x,z,h) {
 export function campus(ctx) {
   for(const [x,z,y,yaw,w,d,build] of lots) {
     const b=new Section()
-    b.block(0xa9b6b2,0,-9,0,w*2,18,d*2)
+    // The plaza cap sits on the foundation, with no shared top surface.
+    b.block(0xa9b6b2,0,-9.3,0,w*2,17.4,d*2)
     b.block(silver,0,-.3,0,w*2+.4,.6,d*2+.4)
     build(b)
     ctx.place(b,x,y,z,yaw)

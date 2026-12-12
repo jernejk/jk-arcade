@@ -1,0 +1,96 @@
+import { Vector3 } from './three.mjs';
+import { wrap } from './tracks.mjs';
+
+// Use distance on the driving line for the edit. Pausing, resizing and
+// changing the graphics budget never move a cut or restart a camera move.
+export const tourSpeed = 34;
+export const views = ['Director', 'Pilot', 'Landmarks', 'Chase', 'High chase', 'Nose'];
+const takes = ['wing', 'lead', 'crane', 'rail', 'sweep', 'tail'];
+const ease = t => t*t*(3-2*t);
+
+export function itinerary(course, stops) {
+  const length = course.length;
+  const route = stops.map(stop => ({
+    ...stop, s: wrap((course.reverse ? -1 : 1)*stop.at, 1)*length
+  })).sort((a,b) => a.s-b.s);
+  for (const [i, stop] of route.entries()) {
+    const prev = route[wrap(i-1,route.length)];
+    const next = route[(i+1)%route.length];
+    // Begin the establishing shot just before passing the site.
+    stop.lead = Math.min(72, wrap(stop.s-prev.s,length)*.27);
+    stop.span = Math.min(155, stop.lead+wrap(next.s-stop.s,length)*.24);
+    stop.start = stop.s-stop.lead;
+  }
+  return route;
+}
+
+export function shotAt(route, length, s, mode = 0, motion = true) {
+  let i=0, distance=Infinity;
+  for (const [j, stop] of route.entries()) {
+    const d=wrap(s-stop.start,length);
+    if (d<distance) { distance=d; i=j; }
+  }
+  const stop=route[i], next=route[(i+1)%route.length];
+  const span=wrap(next.start-stop.start,length);
+  const result={stop,index:i,progress:distance/span};
+  if (mode>=3 || (!motion && mode!==2)) {
+    return {...result, kind:['chase','high','nose'][mode-3] || 'chase'};
+  }
+  if (mode===2 || (mode===0 && distance<stop.span)) {
+    return {...result,kind:'landmark',t:motion?distance/(mode===2?span:stop.span):.5};
+  }
+  const intro = mode===0 ? stop.span : 0;
+  const count = Math.max(1, Math.round((span-intro)/(tourSpeed*5.5)));
+  const phase = (distance-intro)/(span-intro)*count;
+  const lap = Math.round((s-distance-stop.start)/length);
+  const take = wrap(i+Math.floor(phase)+lap, takes.length);
+  return {...result,kind:takes[take],t:phase%1};
+}
+
+export function landmarkCamera(camera,stop,t) {
+  camera.position.fromArray(stop.eye).lerp(new Vector3().fromArray(stop.end),ease(t));
+  camera.up.set(0,1,0);
+  camera.lookAt(...stop.look);
+  camera.fov=stop.fov;
+}
+
+// These rigs travel with the pilot in the banked road frame. Their entire
+// sweep fits inside the same overhead and shoulder margins as the vehicles.
+export function pilotCamera(camera, course, pilot, shot) {
+  const {kind,t,index}=shot;
+  const u=ease(t), sign=index%2 ? -1 : 1;
+  const f=course.at(pilot.s,pilot.x);
+  const portrait=camera.aspect<1;
+  let side,along,height,look=0,angle;
+  switch(kind) {
+    case 'lead': // Retreat in front of the cockpit, revealing the pilot.
+      side=sign*(4.6-7*u); along=9-2.3*u; height=3.1-1.25*u; angle=42;
+      break;
+    case 'crane': {
+      side=sign*(2+3.6*u); along=-10+5*u; look=2; angle=53;
+      // Dip below the timing gantry, including on reverse laps.
+      const line=Math.abs(wrap(pilot.s+course.length/2,course.length)-course.length/2);
+      height=5.7+u*(1.5+3*ease(Math.min(1,Math.max(0,(line-20)/52))));
+      break;
+    }
+    case 'rail': // A level broadside with parallax from the rail.
+      side=sign*8.6; along=3-6*u; height=2.2+1.6*u; angle=54;
+      break;
+    case 'sweep':
+      side=sign*7.4*Math.sin(.35+u*1.95); along=-8*Math.cos(.35+u*1.95); height=3.8; angle=54;
+      break;
+    case 'tail':
+      side=sign*(3.2-4.2*u); along=-7.4-3*u; height=2.5+2*u; look=3; angle=58;
+      break;
+    default:
+      side=sign*(6.1-3.3*u); along=-6.2-3*u; height=2.7+1.3*u; look=1; angle=54;
+  }
+  const shoulder=Math.min(10.6,f.width/2-1.4);
+  const x=Math.max(-shoulder,Math.min(shoulder,pilot.x+side));
+  camera.position.copy(f.p).addScaledVector(f.forward,along)
+    .addScaledVector(f.right,x-pilot.x).addScaledVector(f.up,height);
+  camera.up.set(0,1,0).lerp(f.up,.78).normalize();
+  camera.lookAt(f.p.addScaledVector(f.forward,look).addScaledVector(f.up,1.5));
+  // Allow a broadside's full wing-to-wing silhouette in portrait.
+  camera.fov=portrait?Math.min(94,angle+Math.max(0,1-camera.aspect)*66):angle;
+}

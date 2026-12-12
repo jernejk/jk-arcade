@@ -7,6 +7,7 @@ import { cities } from './cities.mjs';
 import { future } from './future.mjs';
 import { wild } from './wild.mjs';
 import { createFX } from './fx.mjs';
+import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
 
 const V=T.Vector3, PI=Math.PI;
 function plane(w,h,map,opacity=1,blend=T.NormalBlending){
@@ -93,7 +94,7 @@ function animate(obj,t,v,boost,steer,height){
 export class Visuals {
  constructor(canvas){
   const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:true,stencil:false});
-  this.renderer=gpu;this.cam=new T.PerspectiveCamera(60,1,.13,1100);
+  this.renderer=gpu;this.cam=new T.PerspectiveCamera(60,1,1,1100);
   this.canvas=canvas;this.pixel=1;this.quality='auto';this.slow=0;
   this.clock=0;this.resize();
  }
@@ -119,6 +120,8 @@ export class Visuals {
   const build=['brisbane','maribor','tokyo','celje','chermside','valley'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
   this.scenery=build(context);
   batch(group);scene.add(group);
+  this.lightBridge=group.userData.lightBridge;
+  this.bridgeTime=group.userData.bridgeTime;
  }
  clear(){
   dispose(this.crew);this.crew.clear();this.showID=-1;this.race=null;this.fx=null;
@@ -148,13 +151,21 @@ export class Visuals {
   this.slow=clamp(this.slow+(dt>.023?1:-.55),0,31);
   if(this.slow>28&&this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
  }
- draw(dt,view='home',motion=true){
+ draw(dt,view='home',motion=true,shot=null){
   this.clock+=dt;
   const t=this.clock,cam=this.cam,c=this.course;
   const wide=this.w/this.h>1.18;
   const idle=motion?t:0;
+  // A handspan near plane consumed almost all available precision in
+  // the first few metres. Keep the depth range tight on long city shots.
+  cam.near=view==='atlas'||shot?.kind==='landmark'?1.5:1;
   cam.clearViewOffset();
-  if(view==='home'||view==='pilot'){
+  let trigger=cam;
+  if(view==='atlas'){
+   landmarkCamera(cam,shot.stop,shot.t);
+   cam.setViewOffset(this.w,this.h,this.seam==='vertical'?this.w*.25:0,this.h*(this.seam==='horizontal'?.24:.10),this.w,this.h);
+   trigger=undefined;
+  }else if(view==='home'||view==='pilot'){
    const f=c.at(13),hero=this.hero;
    hero.group.position.copy(f.p);
    hero.group.quaternion.copy(f.q);hero.group.rotateY(2.27+.17*Math.cos(idle*.41));
@@ -173,12 +184,13 @@ export class Visuals {
    cam.setViewOffset(this.w,this.h,0,this.h*.109,this.w,this.h);
   }else{
    const r=this.race,a=r.me;
+   const angle=shot?shot.kind:this.angle;
    this.pickups(t,a.s);
    for(let i=0;i<r.racers.length;i++){
     const b=r.racers[i],o=this.objects[i],isMe=b===a;
     const d=wrap(b.s-a.s+18,c.length)-18;
     const portraitLap=r.done&&(view==='finish'||view==='results');
-    o.group.visible=isMe?(portraitLap||this.angle!=='nose'):(!portraitLap&&d<330&&(d>-3||Math.abs(a.x-b.x)>4));
+    o.group.visible=isMe?(portraitLap||angle!=='nose'):(!shot&&!portraitLap&&d<330&&(d>-3||Math.abs(a.x-b.x)>4));
     if(!o.group.visible)continue;
     const f=c.at(b.s,b.x);
     o.group.position.copy(f.p);o.group.quaternion.copy(f.q);
@@ -202,11 +214,12 @@ export class Visuals {
    const f=c.at(a.s),tracking=c.at(a.s+3.4);
    this.cameraX+=(a.x-this.cameraX)*(1-Math.exp(-11*dt));
    const portrait=cam.aspect<.9;
-   const high=this.angle==='high',nose=this.angle==='nose';
+   const high=angle==='high',nose=angle==='nose';
    const pull=nose?-1.9:(portrait?11.7:9.1)+.66*intensity+(high?4:0);
-   cam.position.copy(f.p).addScaledVector(f.right,this.cameraX*.86).addScaledVector(f.forward,-pull).addScaledVector(f.up,portrait?5.06:4.24);
+   // Keep high chase steady below the 8.5 m timing gantry in both orientations.
+   const chaseHeight=high?7.2:portrait?5.06:4.24;
+   cam.position.copy(f.p).addScaledVector(f.right,this.cameraX*.86).addScaledVector(f.forward,-pull).addScaledVector(f.up,chaseHeight);
    const target=tracking.p.clone().addScaledVector(tracking.forward,11.4).addScaledVector(tracking.right,a.x*.81).addScaledVector(tracking.up,1.63);
-   if(high)cam.position.addScaledVector(f.up,3.65);
    if(nose){
     cam.position.copy(f.p).addScaledVector(f.right,a.x).addScaledVector(f.forward,1.95).addScaledVector(f.up,1.89);
     target.copy(tracking.p).addScaledVector(tracking.forward,24).addScaledVector(tracking.right,a.x+a.vx*.25).addScaledVector(tracking.up,1.59);
@@ -216,7 +229,13 @@ export class Visuals {
    cam.lookAt(target);
    const demand=(nose?78:portrait?70+clamp((.78-cam.aspect)*30,0,5):60)+intensity*7+(motion?clamp(a.boost*5)*8:0);
    cam.fov=view==='grid'?demand:cam.fov+(demand-cam.fov)*(1-Math.exp(-dt*6));
-   if(r.done&&(view==='finish'||view==='results')){
+   if(shot){
+    // Keep the airport approach tied to the pilot, even on a skyline cut.
+    trigger={touring:true,position:f.p.clone().addScaledVector(f.forward,-9.65).addScaledVector(f.up,4.24)};
+    if(angle==='landmark')landmarkCamera(cam,shot.stop,shot.t);
+    else if(shot.t!=null)pilotCamera(cam,c,a,shot);
+    else cam.fov=demand;
+   }else if(r.done&&(view==='finish'||view==='results')){
     // Swing from the chase position to a low three-quarter tracking shot.
     // The camera circles in the road's moving frame, even on steep banks.
     const k=motion?clamp((r.victoryTime-.38)/2.1):0;
@@ -231,12 +250,13 @@ export class Visuals {
    }
    if(this.seam==='vertical')cam.setViewOffset(this.w,this.h,this.w*.168,0,this.w,this.h);
    else if(this.seam==='horizontal')cam.setViewOffset(this.w,this.h,0,this.h*.234,this.w,this.h);
-   else if(portrait&&view!=='results')cam.setViewOffset(this.w,this.h,0,this.h*.05,this.w,this.h);
+   else if(portrait&&view!=='results'&&!shot)cam.setViewOffset(this.w,this.h,0,this.h*.05,this.w,this.h);
   }
   cam.updateProjectionMatrix();
-  if(this.fx&&view!=='track')this.fx(t,dt,cam,this.objects,motion);
+  if(this.fx&&view!=='track'&&view!=='atlas')this.fx(t,dt,cam,this.objects,motion);
   this.sky(cam,idle);
-  this.scenery?.(idle,motion?dt:0,cam);
+  if(this.bridgeTime)this.bridgeTime.value=idle;
+  this.scenery?.(idle,motion?dt:0,trigger);
   this.renderer.render(this.scene,cam);
  }
 }

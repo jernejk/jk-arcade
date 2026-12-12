@@ -59,7 +59,7 @@ function marquee(s,glow) {
     }
     for(let j=0;j<3;j++) {
       const h=61-j*3
-      s.block(steel,12*a,h/2,z+j*a*2.1,8,h,2)
+      s.block(steel,12*a,h/2,z+j*a*2.1,8.38,h,2)
       s.block(j%2?bulb:cherry,16.5*a,h/2,z+j*a*2.1,1,h,1.84)
     }
   }

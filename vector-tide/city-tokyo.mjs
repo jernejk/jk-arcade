@@ -68,12 +68,12 @@ function express(ctx) {
   const b=new Section(), train=new Section()
   const y=52,z=123
   b.block(0x464271,0,-2,0,440,4,10)
-  b.block('#7d88e1',0,-1.55,0,440,.46,10.26)
+  b.block('#7d88e1',0,-1.55,0,440.36,.46,10.26)
   for(const side of sides) b.block(0x191835,0,0,side*1.7,440,.62,.43)
   for(const x of [221,272,324,394,452,510,591,635]) {
-    b.block(0x3d4678,x-430,-y*.5,0,5,y,6)
+    b.block(0x3d4678,x-430,-y*.5-2,0,5,y-4,6)
     b.block(0x3d4678,x-430,-5,0,15,3.1,9)
-    b.block(cyan,x-430,-6.6,0,14,.52,9)
+    b.block(cyan,x-430,-6.6,0,14,.52,9.34)
   }
   for(let x=210;x<652;x+=13) ctx.reserve(x,z,14)
   ctx.place(b,430,y,z)
@@ -149,7 +149,7 @@ function glyph(b,c,ch,x,y,size,z) {
 function screen(b,kind,y) {
   const line=(color,x,v,w,h,z=7.4)=>b.face(color,
     [x-w/2,y+v-h/2,z],[x+w/2,y+v-h/2,z],[x+w/2,y+v+h/2,z],[x-w/2,y+v+h/2,z])
-  b.block(ink,0,y,6.5,28,32,1.3)
+  b.block(ink,0,y,6.5,28.25,32,1.3)
   const neon=signColors[kind]
   for(const s of sides) {
     line(neon,s*13.4,0,.77,31)

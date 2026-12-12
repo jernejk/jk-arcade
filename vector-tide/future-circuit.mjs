@@ -14,23 +14,25 @@ function block(k, g, h, w, d, tint, near) {
   const rows = Math.min(13,Math.ceil(h/(near ? 7 : 14)))
   for (let i=0;i<4;i++) {
     const width = i%2 ? d : w
-    const p = (x,y) => [[x,y,d/2+.09],[w/2+.09,y,-x],[-x,y,-d/2-.09],[-w/2-.09,y,x]][i]
-    const stripe = (c,x,y,x2,y2) => lines.face(c,[p(x,y),p(x2,y),p(x2,y2),p(x,y2)])
+    // Horizontal lines, uprights, backing and LEDs each need a distinct
+    // depth. Coplanar strips flicker against the dark backing as we pass.
+    const p = (x,y,z) => [[x,y,d/2+z],[w/2+z,y,-x],[-x,y,-d/2-z],[-w/2-z,y,x]][i]
+    const stripe = (z,c,x,y,x2,y2) => lines.face(c,[p(x,y,z),p(x2,y,z),p(x2,y2,z),p(x,y2,z)])
     for (let j=0;j<=rows;j++) {
       const y = (h-.85)*j/rows
-      stripe(j===rows ? roof : j%4===0 && near ? edge : wire,-width/2,y,width/2,y+a)
+      stripe(.14,j===rows ? roof : j%4===0 && near ? edge : wire,-width/2,y,width/2,y+a)
     }
     for (let j=-2;j<2;j++) {
       const x = j*width/4
-      stripe(j===-2 ? roof : wire,x,0,x+a,h)
+      stripe(.28,j===-2 ? roof : wire,x,0,x+a,h)
     }
     if (near) {
       const x = -width*.39
-      stripe(black,x,h*.1,x+4.9,h*.91)
-      stripe(tint,x+.4,h*.1,x+1.6,h*.87)
+      stripe(.42,black,x,h*.1,x+4.9,h*.91)
+      stripe(.56,tint,x+.4,h*.1,x+1.6,h*.87)
       for (let j=0;j<8;j++) {
         const y = h*(.78-.037*j)
-        stripe(rand()<.2 ? white : tint,x+2,y,x+4.5,y+h*.019)
+        stripe(.56,rand()<.2 ? white : tint,x+2,y,x+4.5,y+h*.019)
       }
     }
   }
@@ -50,13 +52,15 @@ function lightEngine(k,start,end) {
     const a = -Math.PI*.5+j*tau/14
     chamber.push([Math.cos(a)*24,4+Math.sin(a)*20])
   }
-  gallery(k,start,end,chamber,(i,j) => (i+j)%2 ? '#020315' : '#060821',true,42)
+  // Match the shell and light strips at every bend of the tunnel.
+  const steps = 42
+  gallery(k,start,end,chamber,(i,j) => (i+j)%2 ? '#020315' : '#060821',true,steps)
   for (let j=0;j<14;j++) {
     const angle = -Math.PI*.5 + j*tau/14
     const pt = a => [Math.cos(a)*23.68,4+Math.sin(a)*19.72]
     const span = j===7 ? .085 : j%3 === 0 ? .037 : .014
     const tint = j===7 ? blue : j<7 ? amber : cyan
-    gallery(k,start,end,[pt(angle-span),pt(angle+span)],i => i%8 === 3 ? ice : tint,true,28)
+    gallery(k,start,end,[pt(angle-span),pt(angle+span)],i => i%12 === 5 ? ice : tint,true,steps)
   }
   for (let i=0;i<=21;i++) {
     const g = place(start+(end-start)*i/21,0,4,true)
@@ -94,8 +98,9 @@ export function circuit(k) {
     const g = node(world,320+160*i,.36,160*j)
     const grid = new Panels()
     for (let x=-80;x<80;x+=16) {
-      grid.face(x===0 ? blue : '#184a99',[[x,0,80],[x+.32,0,80],[x+.32,0,-80],[x,0,-80]])
-      grid.face(x===0 ? blue : '#184a99',[[-80,0,x],[80,0,x],[80,0,x-.32],[-80,0,x-.32]])
+      const y = x===0 ? .22 : 0, tint = x===0 ? blue : '#184a99'
+      grid.face(tint,[[x,y,80],[x+.32,y,80],[x+.32,y,-80],[x,y,-80]])
+      grid.face(tint,[[-80,y,x],[80,y,x],[80,y,x-.32],[-80,y,x-.32]])
     }
     panels(g,grid,true)
   }

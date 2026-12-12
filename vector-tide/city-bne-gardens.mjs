@@ -63,7 +63,8 @@ export function type(b,text,x,y,z,scale,color,depth=0) {
         while (k<4 && row & (8>>k)) k++
         const r=start+(i*6+k+1)*scale
         if (depth) b.block(0x684575,(l+r)/2,v-scale/2,z-depth/2,r-l,scale,depth)
-        b.face(ink,[l,v,z+.045],[l,v-scale,z+.045],[r,v-scale,z+.045],[r,v,z+.045])
+        const front=depth?z+.18:z+.045
+        b.face(ink,[l,v,front],[l,v-scale,front],[r,v-scale,front],[r,v,front])
       }
     }
   }

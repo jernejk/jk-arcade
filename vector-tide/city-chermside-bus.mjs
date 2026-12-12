@@ -171,7 +171,7 @@ function signs(group) {
 
 // Long black-edged shelters, blue timetable pylons and orange stop flags.
 function shelter(s,x,z,d,letter) {
-  s.block(0xb3b2cf,x,.53,z,43,1.02,10)
+  s.block(0xb3b2cf,x,.53,z,43,1.02,10.4)
   s.block(gold,x,1.07,z+d*4.41,42,.1,.38)
   s.block(ink,x,11.02,z,43,1.13,10.6)
   s.block('#ffeac6',x,10.46,z,42.4,.1,10.1)
@@ -298,7 +298,7 @@ function hamilton(s) {
     s.block(i%2?'#f6a76c':'#8a97c2',x,7.9,236,36.8,.42,4)
     for(let j=-2;j<=2;j++) s.block(j===0?glass:'#9b6d95',x+j*6.8,4,236.68,6.36,6.65,.47)
     if(i!==4) tree(s,x,0,232,6.1+1.5*Math.sin(x))
-    s.block(0xcbc5de,x,h+.55,258,37.9,1.2,38)
+    s.block(0xcbc5de,x,h+.55,258,37.9,1.2,38.4)
     if(i%3===0) {
       s.block(0x65567f,x,h+7,263,34,14,24)
       for(let j=0;j<5;j++) s.block(j===1?light:glass,x,h+1.4+2.65*j,250.8,31.47,1.46,.7)

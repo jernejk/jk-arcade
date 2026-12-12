@@ -14,14 +14,14 @@ function wheel(ctx) {
   const x=162,z=184,yaw=1.03,h=54
   base.block(0x767496,0,.9,0,94,5,50)
   base.block(0x625385,0,4.2,0,72,2.1,36)
-  base.block(gold,0,5.2,0,72.2,.44,36.2)
+  base.block(gold,0,5.2,0,72.36,.44,36.36)
   for(const s of sides) {
     for (const k of sides) {
       base.beam(0xf0ebec,[k*21,4,s*14],[0,h,s*4.3],2.3)
       base.beam(ice,[k*21,4,s*15.4],[0,h,s*5.7],.55)
     }
     base.block(0x9082aa,0,8,s*13,43,6,5)
-    base.block(rose,0,10.2,s*13,43,.66,5.4)
+    base.block(rose,0,10.2,s*13,43.36,.66,5.4)
   }
   const cabins=32
   const p=(i,r,z)=>[Math.cos(TAU*i/cabins)*r,Math.sin(TAU*i/cabins)*r,z]
@@ -104,11 +104,11 @@ function riverside(ctx) {
     const h=36+14*Math.sin(i*.211)+random()*6
     const c=choose(random,[0xe49b72,0xc86953,0xdb7f62,0xdca271,0xc27362])
     b.block(0xa55c55,x+55,h*.44,z,105,h*.92,13)
-    b.drum(c,x+10,-1,z,16.7,11.8,h,6,.38)
-    b.drum(0x526741,x+13,h-1,z,14.38,13.24,1.6,6)
+    b.drum(c,x+10,-1,z,16.7,11.8,h-.24,6,.38)
+    b.drum(0x526741,x+13,h-1.24,z,14.38,13.24,1.84,6)
     b.drum(0x854855,x-1,0,z+5,5.46,2,h*.66,5)
     b.block(0xa68780,x-12,1.25,z,14,3.8,10)
-    b.block('#ffb363',x-19.1,2.6,z,.58,.25,10)
+    b.block('#ffb363',x-19.1,2.6,z,.58,.25,9.65)
     b.block(0x734a46,x-15,6.2,z,.18,6.6,.18)
     b.block(gold,x-15,9.5,z,.72,1,.72)
     if(i%2===0) gum(b,x+7,h,z,9+random()*8,choose(random,[0x357061,0x73985f,0x3c7652]))
@@ -116,7 +116,7 @@ function riverside(ctx) {
   // South Bank promenade. Repeating steel ribs grow into a curved arbour.
   b.block(0x806875,145,1,131,236,4,171)
   b.block(0x638460,145,3.4,131,234,.85,170)
-  b.block(0xb09087,255,4,131,14,.8,170)
+  b.block(0xb09087,255,4,131,13.6,.8,169.6)
   for(let i=0;i<32;i++) {
     const z=50+i*5
     const x=255+1.68*Math.sin(i*.47)
@@ -135,10 +135,10 @@ function southBank(ctx) {
   for (let j=0;j<3;j++) {
     const w=69-j*11,d=112-j*13
     b.block(0xd8b394,0,5+j*8,0,w,8,d)
-    b.block(0x413f60,0,6+j*8,0,w+.23,4,d+.23)
+    b.block(0x413f60,0,6+j*8,0,w+.38,4,d+.38)
     b.block(0xf3c5a6,0,9+j*8,0,w+3.6,1.9,d+3)
-    b.block(gold,0,8.1+j*8,0,w+3.7,.22,d+3.1)
-    for(let i=-4;i<=4;i++) b.block(0xd6b7a2,0,5+j*8,i*9,w+.88,6,1.84)
+    b.block(gold,0,8.1+j*8,0,w+3.96,.38,d+3.36)
+    for(let i=-4;i<=4;i++) b.block(0xd6b7a2,0,5+j*8,i*9,w+.88,5.6,1.84)
   }
   for(let i=-3;i<=3;i++) gum(b,-39,3.8,i*16,10,0xb354b1)
   ctx.reserve(70,138,60)
@@ -207,7 +207,7 @@ function oval(ctx) {
     const [u,,v]=p(i,98,0)
     b.beam(0xa7a4b9,[u,3,v],[u,62,v],1.8)
     b.block(0x544562,u,63,v,16,6,3)
-    for(let j=0;j<6;j++) for(let k=0;k<2;k++) b.block('#fff2cb',u+j*2.5-6.25,61.7+k*2.6,v,2.19,2.18,3.2)
+    for(let j=0;j<6;j++) for(let k=0;k<2;k++) b.block('#fff2cb',u+j*2.5-6.25,61.7+k*2.6,v,2.19,2.18,3.36)
   }
   ctx.place(b,x,0,z)
   ctx.reserve(x,z,112)

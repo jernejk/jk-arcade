@@ -199,9 +199,12 @@ function grotto(m, start, end) {
     const last=path.length-1
     // A luminous cut along the snow banks grounds the loose crystals
     // above the sea and carries the blue fracture through each bend.
+    // Recess both shelf ends behind the portal ice. The local +Z axis
+    // faces the approaching rider, so the two mouths need opposite offsets.
+    const inset = i===0 ? -.45 : i===n ? .45 : 0
     const shelves = both.map(s => [
-      level(f(s*(w-2),0),-.7), f(s*(w-2),-5), f(s*(w-2),-3.6),
-      f(s*(w-1),-2.7), f(s*(w+7),-2.7)
+      level(f(s*(w-2),0,inset),-.7), f(s*(w-2),-5,inset), f(s*(w-2),-3.6,inset),
+      f(s*(w-1),-2.7,inset), f(s*(w+7),-2.7,inset)
     ])
     if(i===0||i===n) {
       for (const [base,low,line,edge,cap] of shelves) {

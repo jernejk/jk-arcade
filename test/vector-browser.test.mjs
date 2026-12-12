@@ -47,7 +47,7 @@ test('Brisbane Cup, northside shortcuts and reverse night drive in '+engine,opti
  await p.waitForFunction(()=>document.querySelector('[data-action=track]')?.textContent.includes('Valley After Dark'));
  await tap('track');await tap('reverse');await tap('choose');
  await tap('more');await tap('mode-5');await tap('start');
- await p.waitForFunction(()=>document.getElementById('district').textContent==='Story Bridge');
+ await p.waitForFunction(()=>document.getElementById('district').textContent==='Beneath Story Bridge');
  for(const [width,height] of [[867,669],[669,867],[382,580]]){
    await p.setViewportSize({width,height});
    assert.ok(await p.locator('#pause').isVisible());
@@ -237,4 +237,123 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  assert.equal(await p.locator('[data-drive=use]').isVisible(),false);
  assert.equal(await p.locator('[data-drive=boost]').isVisible(),true);
  assert.deepEqual(errors,[]);
+});
+
+test('City tours, bridge lights and automatic scenic finish in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
+ const tap=id=>button(id).tap();
+ const wait=selector=>p.locator(selector).waitFor({state:'visible'});
+ await p.goto(base+'#tour-brisbane');
+ await tap('destinations');
+ assert.equal(await p.locator('[data-action^=destination-]').count(),15);
+ await tap('destination-0');await tap('stops');
+ await tap('landmark-0');await tap('depart');
+ await wait('#light-next');
+ const change=p.locator('#light-next');
+ const title=()=>p.locator('#light-copy b').textContent();
+ const first=await title();
+ const shows=new Set();
+ // The camera holds on Story Bridge for another five seconds on each tap.
+ for(let i=0;i<5;i++){shows.add(await title());await change.tap()}
+ assert.equal(shows.size,5);
+ assert.equal(await title(),first);
+ await tap('clean');assert.equal(await p.locator('#pause').isVisible(),false);
+ await p.locator('#world').tap();await wait('#pause');
+ await tap('later');assert.equal(await p.locator('#district').textContent(),'Eagle Street');
+ await p.keyboard.press('ArrowLeft');await wait('#light-next');
+ for(const [width,height] of [[320,568],[951,585],[669,867],[382,580]]){
+  await p.setViewportSize({width,height});
+  const bad=await p.evaluate(()=>[...document.querySelectorAll('#hud button')].filter(b=>b.offsetWidth).filter(b=>{
+    const r=b.getBoundingClientRect();
+    return r.x<0||r.y<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||
+      !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }).map(b=>b.outerHTML));
+  assert.deepEqual(bad,[]);
+ }
+ await p.keyboard.press('KeyC');assert.match(await p.locator('#angle').textContent(),/Pilot/);
+ await p.locator('#angle').tap();assert.match(await p.locator('#angle').textContent(),/Landmarks/);
+ await p.locator('#pause').tap();await tap('setup');await tap('opt-motion-false');await tap('back');await tap('resume');
+ await tap('atlas');await tap('back');await tap('mode-0');
+ assert.equal(await p.evaluate(()=>Object.keys(localStorage).some(k=>/record-|win-|cup-/.test(k))),false);
+ // Move only the pilot to the timing line. Let the actual tick, menu clock,
+ // awards, autopilot, photo and results handlers drive the remainder.
+ await p.evaluate(async()=>{
+   const {Race}=await import('./race.mjs');
+   const tick=Race.prototype.tick;
+   Race.prototype.tick=function(...args){
+     if(!this.me.lap){
+       this.me.lap=this.laps-1;this.me.speed=72;this.me.s=this.laps*this.course.length-.01;
+     }
+     return tick.apply(this,args);
+   };
+ });
+ await tap('start');
+ await wait('#menu[data-screen=finish]');
+ const records=()=>p.evaluate(()=>Object.entries(localStorage).filter(([k])=>/record-|win-|cup-/.test(k)));
+ const saved=await records();assert.ok(saved.length>0);
+ await wait('#guide [data-action=results]');
+ assert.equal(await p.locator('#angle').textContent(),'Chase');
+ await p.locator('#pause').tap();await tap('photo');await p.locator('[data-photo=back]').tap();await tap('resume');
+ await tap('later');await tap('results');await tap('watch');await p.keyboard.press('Escape');
+ await wait('#menu.results');
+ assert.deepEqual(await records(),saved);
+ await tap('home');await tap('setup');await tap('opt-continuation-false');await tap('back');
+ await tap('start');await wait('#menu.results');
+ assert.deepEqual(errors,[]);
+});
+
+test('depth stability through city, wireframe, aqueduct and ice scenery in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:760,height:468},serviceWorkers:'block'});
+ await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:'<canvas></canvas>'}));
+ await p.goto(base+'pose.html');
+ // Hold the pose and time constant. A small change to the near plane
+ // should not change which wall, light or tunnel face wins the depth test.
+ const {bits,pixels,poses}=await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const {buildCourse,tracks,reverseCourse}=await import('./tracks.mjs');
+  const {Race}=await import('./race.mjs');
+  const {pilots}=await import('./ships.mjs');
+  const v=new Visuals(document.querySelector('canvas'));
+  const gl=v.renderer.getContext(),cam=v.cam;
+  const poses=[],bits=gl.getParameter(gl.DEPTH_BITS);
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  const a=new Uint8Array(w*h*4),b=new Uint8Array(a.length);
+  function read(buffer){
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buffer);
+   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('WebGL read failed');
+  }
+  for(const [id,reverse,stations] of [
+   ['circuit',false,[14,15]],['circuit',true,[16,18]],['brisbane',false,[18,20]],
+   ['frost',true,[11,17]],['haven',true,[2,13]],['valley',true,[6,18]]
+  ]){
+   const route=buildCourse(tracks.find(track=>track.id===id));
+   const c=reverse?reverseCourse(route):route;
+   v.load(c);v.grid(new Race(c,pilots,{solo:true,format:'tour'}));
+   for(const station of stations){
+    const f=(station+.25)/21;
+    Object.assign(v.race.me,{s:c.length*(reverse?1-f:f),speed:90,x:0});
+    v.clock=23*f;
+    v.draw(0,'grid',true);read(a);
+    const near=cam.near;
+    cam.near=near*1.05;cam.updateProjectionMatrix();
+    v.renderer.render(v.scene,cam);read(b);
+    cam.near=near;cam.updateProjectionMatrix();
+    let sensitive=0;
+    for(let k=0;k<a.length;k+=4){
+     if(Math.max(Math.abs(a[k]-b[k]),Math.abs(a[k+1]-b[k+1]),Math.abs(a[k+2]-b[k+2]))>=20)sensitive++;
+    }
+    if(!a.some((x,i)=>i%4!==3&&x!==a[i%4]))throw Error('Blank '+id+' frame');
+    poses.push({id,reverse,station,sensitive});
+   }
+  }
+  return {bits,pixels:w*h,poses};
+ });
+ // Leave room for platform-specific antialiasing at the edges of geometry.
+ if(bits<24){t.skip('Depth budget calibrated for 24-bit or higher buffers');return}
+ for(const pose of poses)assert.ok(pose.sensitive<pixels*.001,JSON.stringify(pose));
 });

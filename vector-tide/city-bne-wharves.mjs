@@ -6,14 +6,14 @@ const gold='#ffd888', amber='#ff9b47', ivory='#fff3c9'
 
 // Leave openings in the promenade rail for the gangway and pavilion.
 function jetty(b,landing=false) {
-  b.block(0x61475a,0,1,-4,188,5,28)
+  b.block(0x61475a,0,.88,-4,188,4.76,28)
   b.block(0xbc886b,0,3.88,0,188,1.24,36)
-  b.block(0x473543,0,3.04,16.2,188,1.28,2.3)
-  b.block(gold,0,3.65,18.05,188,.25,.2)
+  b.block(0x473543,0,3.04,16.2,187.6,1.28,2.3)
+  b.block(gold,0,3.65,18.14,187.2,.25,.2)
   for(let i=0;i<24;i++) {
     const x=i*8-92
-    b.block(0x503644,x,1,17.52,1.05,7.7,1.23)
-    b.block(pearl,x,4.76,17.52,1.16,.42,1.34)
+    b.block(0x503644,x,1,17.52,1.05,7.4,1.34)
+    b.block(pearl,x,4.76,17.52,1.42,.42,1.6)
     if(!landing||x!==28) b.block(charcoal,x,5.48,17.46,.22,1.5,.22)
   }
   const rails=landing?[[-92,-36],[-28,20],[36,92]]:[[-92,92]]
@@ -42,7 +42,7 @@ function garden(b,random) {
   for(let j=0;j<posts.length-1;j++) festoon(b,posts[j],posts[j+1],14.6,15,11)
   for(const x of [-85,-48,-10,19,80]) {
     const h=8+random()*5
-    b.drum(0x965041,x,4.5,11,1.88,2.35,1.3,7)
+    b.drum(0x965041,x,4.32,11,1.88,2.35,1.48,7)
     b.beam(0x6c4145,[x,5,11],[x,h+1,11],.74)
     crown(b,x,h+3,11,4.85,3.4,4.9,random()>.5?0x40765d:0x268a65,x)
     crown(b,x+2,h+1,12,3.2,2.85,3.25,0x568759,x+.2)
@@ -63,8 +63,8 @@ function table(b,x,z,color) {
 
 function marquee(b,text,x,y,z,w,h,light,raised=false) {
   b.block(charcoal,x,y,z,w,h,1.2)
-  b.block(amber,x,y-h*.5,z,w,.26,1.38)
-  b.block(zinc,x,y+h*.5,z,w+.36,.24,1.42)
+  b.block(amber,x,y-h*.5,z,w+.36,.36,1.58)
+  b.block(zinc,x,y+h*.5,z,w+.36,.36,1.58)
   for(const s of sides) {
     if(raised) {
       const u=x+w*.39*s
@@ -72,7 +72,7 @@ function marquee(b,text,x,y,z,w,h,light,raised=false) {
       b.beam(zinc,[u,y-h*.5,z],[u,y-10,z-5],.55)
     } else if(s<0) continue
     type({face:(color,...p)=>b.face(color,...p.map(([u,v,d])=>[x+s*u,v,z+s*d]))},
-      text,0,y,.65,Math.min((w-2)/(text.length*6-1),(h-1.5)/7),light)
+      text,0,y,.76,Math.min((w-2)/(text.length*6-1),(h-1.5)/7),light)
   }
 }
 
@@ -81,50 +81,50 @@ function marquee(b,text,x,y,z,w,h,light,raised=false) {
 function shed(b,x,w,y,paint,roof) {
   const r=w/2, high=y+4.25
   b.block(paint,x,(y+4.5)/2,-6.5,w,y-4.5,19)
-  b.block(charcoal,x,9.4,3.16,w-1,9,.4)
+  b.block(charcoal,x,9.4,3.11,w-1,9,.3)
   const n=Math.floor(w/4)
   for(let i=0;i<n;i++) {
     const u=x-r+1+i*(w-2)/n,v=u+.86*(w-2)/n
     const rect=(c,lo,hi,d)=>b.face(c,[u,lo,d],[v,lo,d],[v,hi,d],[u,hi,d])
-    rect(i%3?amber:gold,5.25,12.89,3.39)
-    rect(timber,5.2,7.15,3.45)
-    rect(0x764856,10.5,10.83,3.45)
-    rect(ivory,12.24,12.72,3.44)
+    rect(i%3?amber:gold,5.25,12.89,3.44)
+    rect(timber,5.2,7.15,3.62)
+    rect(0x764856,10.5,10.83,3.62)
+    rect(ivory,12.24,12.72,3.62)
   }
   for(const s of sides) {
     const edge=x+s*(r+.77)
     b.beam(roof,[x,high,-6.4],[edge,y,-6.4],1.06,22.3)
-    b.beam(pearl,[x,high,4.85],[edge,y,4.85],.68)
+    b.beam(pearl,[x+s*.19,high-.03,5.08],[edge-s*.19,y+.03,5.08],.68)
     b.face(paint,[x,high,-6.4+11*s],[x-r,y,-6.4+11*s],[x+r,y,-6.4+11*s])
     b.block(zinc,edge,y-.29,-6.4,.75,.89,22.5)
     b.block(pearl,edge,y*.5+2.3,3,.61,y-4,.61)
     // Clerestories and loading doors on the walls facing the bridge.
     for(let j=0;j<5;j++) {
-      const z=-14.5+j*3.62,u=x+s*(r+.04)
+      const z=-14.5+j*3.62,u=x+s*(r+.08)
       const panel=(c,h,t,w,d)=>b.face(c,[d,h,z-w],[d,t,z-w],[d,t,z+w],[d,h,z+w])
       b.block(charcoal,u,10.8,z,.21,10.8,3.4)
-      panel(j%2?gold:amber,11.85,15.7,1.46,u+s*.16)
-      panel(0x9d6758,5.8,11.59,1.44,u+s*.17)
-      panel(pearl,13.7,14,1.57,u+s*.21)
+      panel(j%2?gold:amber,11.85,15.7,1.46,u+s*.28)
+      panel(0x9d6758,5.8,11.59,1.44,u+s*.28)
+      panel(pearl,13.7,14,1.57,u+s*.46)
     }
     for(let j=0;j<8;j++) {
       const z=-15.8+j*2.6
-      b.beam(0x988278,[x,high+.56,z],[edge,y+.56,z],.13)
+      b.beam(0x988278,[x,high+.68,z],[edge,y+.68,z],.13)
     }
     b.block(pearl,x+s*(r+.39),16.78,-6.42,.72,.52,19.5)
-    b.block(amber,x+s*(r+.69),16.52,-6.42,.15,.2,19.5)
+    b.block(amber,x+s*(r+.86),16.52,-6.42,.29,.2,19.86)
     b.block(zinc,x+s*r*.61,y+2.12,-10,4,2.33,7)
     b.block(0x997c75,x+s*r*.61,y+3.32,-10,4.6,.27,7.43)
     b.block(gold,x+s*r*.61,y+2.89,-6.45,3.72,.42,.14)
   }
-  const point=(i,h)=>[x-r+i*w/8,h,4.65]
-  b.block(charcoal,x,(y+13)/2,3.8,w,y-13,1.46)
+  const point=(i,h)=>[x-r+i*w/8,h,4.72]
+  b.block(charcoal,x,(y+13)/2,3.8,w-.36,y-13,1.46)
   for(let j=0;j<8;j++) {
     const l=j%2?15:y,t=j%2?y:15
     b.face(pearl,point(j,l),point(j+1,t),point(j+1,t-1.8),point(j,l-1.8))
   }
-  b.block(timber,x,13.15,5.26,w,.64,4.61)
-  b.block(gold,x,12.92,7.56,w,.31,.18)
+  b.block(timber,x,13.15,5.16,w+.36,.64,4.81)
+  b.block(gold,x,12.92,7.68,w+.72,.31,.25)
   for(let i=0;i<=5;i++) b.block(charcoal,x-r+.51+i*(w-1.02)/5,8.84,7,.36,9,.38)
 }
 
@@ -136,7 +136,7 @@ function brewery(b) {
     b.drum(0xdb8557,x,8.1,-5,3.65,3.65,12.3,10)
     b.drum(0xffbe73,x,20.4,-5,3.65,1,3,10)
     b.drum(0xc7866a,x,23.4,-5,1,.87,1.6,8)
-    for(const y of [8.1,19.98]) b.drum(gold,x,y,-5,3.69,3.69,.29,10)
+    for(const y of [7.63,19.91]) b.drum(gold,x,y,-5,3.86,3.86,.29,10)
     b.block(0xd8c6b4,x,25,-5,.69,2.8,.7)
   }
   b.block(0xffd79e,-26.6,26.25,-5,17.6,.72,.76)
@@ -149,15 +149,15 @@ function brewery(b) {
 // and balustrades. The adjacent landing sits lower, at pontoon height.
 function pavilion(b) {
   const x=31,z=23
-  b.drum(0x674553,x,2.85,z,11.7,11.7,1.65)
+  b.drum(0x674553,x,2.85,z,11.7,11.7,1.83)
   b.drum(0x993b46,x,4.5,z,6.4,6.4,6.25)
-  b.drum(amber,x,6,z,6.48,6.48,3.76)
+  b.drum(amber,x,6,z,6.6,6.6,3.76)
   b.drum(0x8e4756,x,10.75,z,10.9,5.1,3.57)
   b.drum(gold,x,14.32,z,5.1,5.1,1.55)
   b.drum(0xa25b5a,x,15.87,z,6.5,0,3.75)
   const p=(i,r,h)=>[x+r*Math.cos(TAU*i/8),h,z+r*Math.sin(TAU*i/8)]
   for(let j=0;j<8;j++) {
-    b.beam(0x594154,p(j,9,-1),p(j,9,4.5),1.08)
+    b.beam(0x594154,p(j,9,-1),p(j,9,4.32),1.08)
     b.beam(pearl,p(j,9,4.5),p(j,9,11.64),.41)
     b.beam(pearl,p(j,10.9,10.75),p(j,5.1,14.32),.26)
     b.beam(ivory,p(j,10.9,10.75),p(j+1,10.9,10.75),.32)
@@ -165,9 +165,9 @@ function pavilion(b) {
     b.beam(pearl,p(j,11.34,4.5),p(j,11.34,6.3),.26)
     if(j<5||j===7) b.beam(pearl,p(j,11.34,6.27),p(j+1,11.34,6.27),.24)
   }
-  b.block(0x534457,-21,.46,29,52,2.5,8)
+  b.block(0x534457,-21,.445,29,52,2.47,8)
   b.block(0xc18d77,-21,1.84,29,52,.32,8)
-  b.block(amber,-21,1.76,33.03,52,.26,.14)
+  b.block(amber,-21,1.76,33.11,51.64,.26,.22)
   b.beam(zinc,[-31,4.4,17],[-31,2.1,26],4,.49)
   for(const s of sides) {
     b.beam(ivory,[-31+s*1.84,5.7,17],[-31+s*1.84,3.4,26],.18)
@@ -184,9 +184,9 @@ function pavilion(b) {
 function barrels(b,x,z) {
   for(const s of sides) {
     const u=x+s*1.16
-    b.drum(0x985737,u,4.5,z,1,1.12,1,8)
+    b.drum(0x985737,u,4.13,z,1,1.12,1.37,8)
     b.drum(0xc67d53,u,5.5,z,1.12,1,1,8)
-    b.drum(zinc,u,5.36,z,1.15,1.15,.24,8)
+    b.drum(zinc,u,5.36,z,1.15,1.15,.34,8)
   }
 }
 

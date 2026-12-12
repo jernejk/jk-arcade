@@ -1,0 +1,129 @@
+import { brisbaneStops } from './tour-brisbane.mjs';
+import { worldStops } from './tour-world.mjs';
+import { horizonStops } from './tour-horizons.mjs';
+import { tracks, wrap } from './tracks.mjs';
+import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
+import { $, two } from './instruments.mjs';
+
+const stops={...brisbaneStops,...worldStops,...horizonStops};
+export const destinations=[0,13,14,2,12,4,10,1,3,7,8,9,5,6,11];
+export const place=c=>c.region.split(' · ')[0];
+export const guideRoute=c=>itinerary(c,stops[c.id]);
+export const isBridge=stop=>stop.title.includes('Story Bridge');
+
+export function tourBrowser(c, index, stop, total, {btn,icon,ico}){
+ const minutes=Math.round(c.length/tourSpeed);
+ return `<div class="top">
+   <div class="row">${icon('back','back','Go back')}<span class="brand">City tours</span></div>
+   ${btn('destinations','All routes '+ico('list'),'all-routes')}
+  </div>
+  <div class="travel-poster" style="--local:${c.accent}">
+   <div class="travel-code"><b>${two(destinations.indexOf(index)+1)} / ${destinations.length}</b> &nbsp; ${c.name} · ${c.reverse?'Reverse':'Forward'}</div>
+   <h2>${place(c)}</h2>
+   <p>${total} stops &nbsp; / &nbsp; ${Math.floor(minutes/60)}m ${two(minutes%60)}s &nbsp; / &nbsp; Autopilot</p>
+   <div class="row travel-start">
+    ${icon('atlasprev','prev','Previous route')}
+    ${btn('depart','Start tour '+ico('play'),'primary')}
+    ${icon('atlasnext','next','Next route')}
+   </div>
+   ${btn('stops',ico('pin')+'Start at '+stop.title+ico('down'),'travel-stop')}
+  </div>`;
+}
+
+export function tourDestinations(index,btn){
+ return destinations.map(i=>{
+   const c=tracks[i];
+   return btn('destination-'+i,`<strong>${place(c)}</strong><small>${c.name} · ${stops[c.id].length} stops</small>`,'format '+(i===index?'on':''));
+ }).join('');
+}
+
+export function tourItinerary(route,i,btn){
+ return route.map((s,j)=>btn('landmark-'+j,
+  `<strong>${two(j+1)} &nbsp; ${s.title}</strong><small>${s.hint}</small>`,'format '+(i===j?'on':''))).join('');
+}
+
+export function lightNote(show){
+ return '<span class="spectrum">'+show.colors.map(color=>'<i style="background:'+color+'"></i>').join('')+'</span>'+
+  '<span><b>Story Bridge · '+show.name+'</b><small>'+show.note+'</small></span>';
+}
+
+export class Guide {
+ constructor(race, motion, angle=0){
+  this.race=race;
+  this.route=guideRoute(race.course);
+  this.mode=angle;
+  this.motion=motion;
+ }
+ get shot(){
+  return shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion);
+ }
+ get label(){
+  return !this.motion && this.mode<2?'Chase':views[this.mode];
+ }
+ cycle(){
+  do { this.mode=(this.mode+1)%views.length; } while(!this.motion && this.mode<2);
+ }
+ jump(index){
+  const {me,course}=this.race;
+  const next=this.route[wrap(index,this.route.length)];
+  // Travel only changes the pose. Results use the frozen timing table.
+  me.s=Math.round((me.s-next.start)/course.length)*course.length+next.start+.01;
+  me.speed=tourSpeed;
+  me.x=me.vx=me.steer=0;
+ }
+ show({ico,icon,btn}){
+  clearGuide(ico);
+  const {course,done}=this.race;
+  const hud=$('hud');
+  hud.hidden=false;
+  hud.classList.add('tour');
+  hud.classList.remove('clean');
+  $('guide').innerHTML=`<div id="guide-actions">
+    ${done?btn('results','Results '+ico('next'),'primary'):btn('atlas',ico('pin')+'Tours')}
+    ${icon('clean','hide','Hide controls. Tap the view to restore.')}
+   </div>
+   <div class="guide-caption">
+    <div class="guide-line"><b id="guide-step"></b><span>${place(course)} · ${done?'Finish':'Tour'}</span></div>
+    <div id="guide-name"></div><p id="guide-hint"></p>
+   </div>
+   <div id="guide-controls">
+    ${icon('earlier','prev','Previous landmark')}${icon('later','next','Next landmark')}
+   </div>
+   <div id="guide-progress">${this.route.map(()=>'<i></i>').join('')}</div>`;
+  $('guide-name').append($('district'));
+  $('angle').innerHTML=ico('camera')+'<span></span>';
+  this.lastLabel='';
+  this.lastTitle='';
+  this.paint(this.shot);
+ }
+ paint(shot){
+  this.displayedIndex=shot.index;
+  if(this.lastTitle!==shot.stop.title){
+   this.lastTitle=shot.stop.title;
+   $('district').textContent=shot.stop.title;
+   $('guide-step').textContent=two(shot.index+1)+' / '+two(this.route.length);
+   $('guide-hint').textContent=shot.stop.hint;
+   const progress=$('guide-progress');
+   for(const [i,p] of [...progress.children].entries()){
+    p.className=i<shot.index?'visited':i===shot.index?'here':'';
+   }
+   this.segment=progress.children[shot.index];
+  }
+  this.segment.style.setProperty('--u',shot.progress.toFixed(3));
+  $('guide').classList.toggle('wide-shot',shot.kind==='landmark'||!this.motion);
+  if(this.lastLabel!==this.label){
+   this.lastLabel=this.label;
+   $('angle').querySelector('span').textContent=this.label;
+   $('angle').setAttribute('aria-label',this.label+'. Change camera');
+  }
+ }
+}
+export function clearGuide(ico){
+ const hud=$('hud');
+ if(!$('guide').contains($('district')))return;
+ hud.insertBefore($('district'),$('banner'));
+ hud.classList.remove('tour','clean');
+ $('guide').replaceChildren();
+ $('angle').innerHTML=ico('camera');
+ $('angle').setAttribute('aria-label','Change camera');
+}

@@ -101,7 +101,7 @@ export function streets(group){
     const accent=choose(random,[0xb63250,0x34636d,0xe88530])
     for(let j=-3;j<=3;j++){
      const X=x+j*w*.125
-     s.beam(j%2?accent:0xffe3ac,[X,h-y+2,z+d*10],[X,h-y+.6,z+d*13],w*.126,.28)
+     s.beam(j%2?accent:0xffe3ac,[X,h-y+2,z+d*10],[X,h-y+.6,z+d*13],w*.125,.28)
     }
    }else{
     s.block(0xe6bf90,x,y,front,w*.76,.55,3)
