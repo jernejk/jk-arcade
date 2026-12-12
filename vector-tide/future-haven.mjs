@@ -80,9 +80,11 @@ export function haven(k) {
 
   function deck(g,y,r,n=10) {
     drum(g,porcelain,0,y-3.8,0,r*.73,5.6,r,n)
-    drum(g,jade,0,y-1.15,0,r*1.01,1.58,r*1.01,n)
-    drum(g,bronze,0,y-.54,0,r*1.024,.49,r*1.024,n)
-    drum(g,lawn,0,y,0,r,.83,r,n)
+    // Seat the grass and bronze directly on the layer below, avoiding
+    // a second full disc just behind each visible terrace.
+    drum(g,jade,0,y-1.4,0,r*1.01,1.2,r*1.01,n)
+    drum(g,bronze,0,y-.55,0,r*1.024,.5,r*1.024,n)
+    drum(g,lawn,0,y+.06,0,r,.72,r,n)
   }
   function shrine(g,y,r) {
     const crown=node(g,0,y,0)
@@ -131,7 +133,7 @@ export function haven(k) {
       cascade(g,0,h+.4,r*.79,r*.61,h-stop+.28)
       if (stop>2) {
         drum(g,stone,0,stop-2,r+1,r*.43,4,r*.61)
-        drum(g,'#69e4e2',0,stop+.14,r+1,r*.58,.3)
+        drum(g,'#69e4e2',0,stop+.08,r+1,r*.58,.3)
         cascade(g,0,stop+.23,r+10,r*.76,stop+.23)
       }
     }
@@ -149,14 +151,16 @@ export function haven(k) {
     for(let n=0;n<count;n++) {
       const g=place(t+n*.011)
       const h=g.position.y
-      box(g,porcelain,0,25,0,106,6,12)
-      box(g,jade,0,22,0,108,1.28,12.6)
-      box(g,bronze,0,22.8,0,108,.56,12.78)
+      // Butt the lawn against the parapet. Recess the piers and ledge
+      // ends so the long sides and trim never share a visible plane.
+      box(g,porcelain,0,24.9,0,106,5.4,12)
+      box(g,jade,0,22,0,107.5,1.28,12.6)
+      box(g,bronze,0,22.8,0,108,.56,13)
       box(g,bronze,0,26.8,0,108,.48,12.75)
-      box(g,ivy,0,28,0,106,1,12)
+      box(g,ivy,0,28.05,0,106,.9,12)
       for (const s of sides) {
         const foot=v(s*27,-h-3,0)
-        beam(g,stone,foot,v(s*27,25,0),7.6,12)
+        beam(g,stone,foot,v(s*27,25,0),7.6,11.5)
         const arch=[v(s*25,2,0),v(s*23.3,12,0),v(s*18,18.5,0),v(s*9,21.3,0),v(0,22,0)]
         pipe(g,porcelain,line(arch),2.66,11,7).scale.z=2.38
         pipe(g,bronze,line(arch),.48,11,4).position.z=6.38
@@ -166,7 +170,7 @@ export function haven(k) {
         tree(g,s*14,28,0,12,0)
         fringe(g,s*23,28,6,19,12)
         if (n===0) {
-          deck(node(g,s*43,0,0),28,13)
+          deck(node(g,s*43,0,0),28.24,13)
           tree(g,s*42,28,0,15,2)
           cascade(g,s*39,28,7,10,h+28)
         }

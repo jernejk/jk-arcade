@@ -305,3 +305,55 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  await tap('start');await wait('#menu.results');
  assert.deepEqual(errors,[]);
 });
+
+test('depth stability through city, wireframe, aqueduct and ice scenery in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:760,height:468},serviceWorkers:'block'});
+ await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:'<canvas></canvas>'}));
+ await p.goto(base+'pose.html');
+ // Hold the pose and time constant. A small change to the near plane
+ // should not change which wall, light or tunnel face wins the depth test.
+ const {bits,pixels,poses}=await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const {buildCourse,tracks,reverseCourse}=await import('./tracks.mjs');
+  const {Race}=await import('./race.mjs');
+  const {pilots}=await import('./ships.mjs');
+  const v=new Visuals(document.querySelector('canvas'));
+  const gl=v.renderer.getContext(),cam=v.cam;
+  const poses=[],bits=gl.getParameter(gl.DEPTH_BITS);
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  const a=new Uint8Array(w*h*4),b=new Uint8Array(a.length);
+  function read(buffer){
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buffer);
+   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('WebGL read failed');
+  }
+  for(const [id,reverse,stations] of [
+   ['circuit',false,[14,15]],['circuit',true,[16,18]],['brisbane',false,[18,20]],
+   ['frost',true,[11,17]],['haven',true,[2,13]],['valley',true,[6,18]]
+  ]){
+   const route=buildCourse(tracks.find(track=>track.id===id));
+   const c=reverse?reverseCourse(route):route;
+   v.load(c);v.grid(new Race(c,pilots,{solo:true,format:'tour'}));
+   for(const station of stations){
+    const f=(station+.25)/21;
+    Object.assign(v.race.me,{s:c.length*(reverse?1-f:f),speed:90,x:0});
+    v.clock=23*f;
+    v.draw(0,'grid',true);read(a);
+    const near=cam.near;
+    cam.near=near*1.05;cam.updateProjectionMatrix();
+    v.renderer.render(v.scene,cam);read(b);
+    cam.near=near;cam.updateProjectionMatrix();
+    let sensitive=0;
+    for(let k=0;k<a.length;k+=4){
+     if(Math.max(Math.abs(a[k]-b[k]),Math.abs(a[k+1]-b[k+1]),Math.abs(a[k+2]-b[k+2]))>=20)sensitive++;
+    }
+    if(!a.some((x,i)=>i%4!==3&&x!==a[i%4]))throw Error('Blank '+id+' frame');
+    poses.push({id,reverse,station,sensitive});
+   }
+  }
+  return {bits,pixels:w*h,poses};
+ });
+ // Leave room for platform-specific antialiasing at the edges of geometry.
+ if(bits<24){t.skip('Depth budget calibrated for 24-bit or higher buffers');return}
+ for(const pose of poses)assert.ok(pose.sensitive<pixels*.001,JSON.stringify(pose));
+});

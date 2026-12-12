@@ -97,7 +97,7 @@ function municipalHall({place,reserve}){
  const s=new Section()
  s.block(cream,0,16,0,100,32,28)
  for(const y of [1,10,24,31,33]) s.block(y===33?ink:0xdb9864,0,y,0,102,1.3,30)
- s.block(0x474665,0,35,0,98,5,27)
+ s.block(0x474665,0,35,0,98,4.6,27)
  // Projecting bays with arched windows, paired columns and copper lanterns.
  for(const x of [-40,0,40]){
   s.block(0xffdb96,x,19,14,19,37,8)
@@ -119,11 +119,11 @@ function municipalHall({place,reserve}){
    s.block(0xe7b579,x,y,14,4.3,8,1)
    s.block(glass,x,y,14.5,3.4,7,.6)
    s.block(white,x,y,15,.42,7,.7)
-   s.block(gold,x,y+2,15,3.5,.4,.7)
+   s.block(gold,x,y+2,15.17,3.5,.4,.7)
   }
  }
  for(let j=0;j<4;j++)s.block(0xe1ceb1,0,j,21-j,85,1,7)
- s.block(0x975658,0,-3,0,102,8,28)
+ s.block(0x975658,0,-3,0,102.48,8,28.48)
  const hall=place(s,-730,7,4,-2.83)
  sign(hall,'NARODNI DOM',0,34,19.6,19,3.5,'#633144')
  reserve(-730,4,57)
@@ -183,7 +183,7 @@ function landmarks(ctx){
  g.block(cream,0,10,0,91,20,36)
  for(let j=0;j<3;j++){
   g.block(0x317689,0,4+j*6,18,90,4,1)
-  for(let x=-44;x<45;x+=4)g.block(cream,x,4+j*6,18.6,.55,4,.6)
+  for(let x=-44;x<45;x+=4)g.block(cream,x,4+j*6,18.6,.55,4.35,.6)
  }
  for(const a of sides){
   for(let j=0;j<3;j++){
@@ -207,11 +207,12 @@ function landmarks(ctx){
  b.block(cream,0,7,0,79,14,34)
  gable(b,0,14,0,80,9,37,0x5a5e7d)
  b.block(glass,0,6,17,72,11,1)
- b.block(blue,0,13,17.5,82,3,2)
+ // Keep the illuminated fascia proud of the triangular gable.
+ b.block(blue,0,13,17.5,82,3,2.46)
  b.block(ink,15,20,19,1,40,1)
  b.block(blue,15,34,19,18,17,1.8)
  for(let i=-8;i<=8;i++){
-  b.block(cream,i*4.4,6,17.7,.48,11,.8)
+  b.block(cream,i*4.4,6,17.7,.48,11.4,.8)
   if(i%2)b.block(white,i*4.4,10,17.65,3,.58,.45)
  }
  b.block(ink,0,9,20,26,1,6)
@@ -243,7 +244,7 @@ function landmarks(ctx){
   tower.block(cream,0,y+.66,0,18.1,.66,18.1)
  }
  for(const a of sides)for(const d of sides){
-  tower.block(0xffeca5,7.67*a,21,d*7.67,2.3,42,2.3)
+  tower.block(0xffeca5,7.67*a,21,d*7.67,2.3,41.6,2.3)
   for(let j=0;j<10;j++){
    const x=5.3*Math.cos(j*TAU/10),y=22+5.3*Math.sin(j*TAU/10)
    if(d>0)tower.block(0x825037,x,y,a*8.64,.74,.74,.34)
@@ -253,7 +254,7 @@ function landmarks(ctx){
   tower.beam(ink,clock(0,22),clock(1,26),.55)
   tower.beam(ink,clock(0,22),clock(-3,23),.64)
  }
- gable(tower,0,18,27,28,16,38)
+ gable(tower,0,18,27,28,16,37.6)
  tower.block(cream,0,9,27,26,18,38)
  place(tower,-472,0,114);reserve(-472,114,54)
  return t=>spool.rotation.z=t*.62
@@ -329,7 +330,7 @@ function fairgrounds(ctx){
   const flag=new Section()
   flag.block(ink,0,16,0,.44,32,1)
   flag.block([blue,gold,'#e34867',aqua][j%4],3,25,0,5,14,.5)
-  flag.block(white,3,19,0,5,.6,.6)
+  flag.block(white,3,19,0,5.32,.6,.8)
   place(flag,p.x,p.y-16,p.z,angle(forward)-.2)
   reserve(p.x,p.z,6)
  }
@@ -356,7 +357,7 @@ function fairgrounds(ctx){
   s.block(cream,x,y/2,8,1.4,y,2)
   s.block(white,x-3,y,8,8,.65,2)
  }
- s.block(0x3c4d67,0,-12,0,94,25,44)
+ s.block(0x3c4d67,0,-12,0,94.5,25,44)
  const pool=place(s,-236,23,330,-1.04)
  reserve(-236,330,55)
  sign(pool,'GOLOVEC',0,25,-20,54,11,'#0b4958')
@@ -434,7 +435,7 @@ function valley({course,place,free,reserve,random,group}){
    g.block(ink,a*19,1,0,2.6,41,3)
    g.block(gold,a*17.6,9,0,.5,21,1)
    g.block(blue,a*19,19,0,9,12,3.5)
-   g.block(white,a*19,25.1,0,9,.35,3.5)
+   g.block(white,a*19,25.1,0,9.34,.35,3.8)
    stars(g,a*19,19,1.81,1.92)
   }
   if(t===.282||t===.968){
@@ -471,9 +472,9 @@ function valley({course,place,free,reserve,random,group}){
   const roof=i%2?'#de6056':'#219483'
   for(let j=-3;j<=3;j++){
    const p=x+2.6*j,col=j%2?white:roof
-   s.beam(col,[p,23,z],[p,17,z-11],2.7,1)
-   s.beam(col,[p,23,z],[p,17,z+11],2.7,1)
-   s.block(col,p,16,z-11,2.7,2,.8)
+   s.beam(col,[p,23,z],[p,17,z-11],2.6,1)
+   s.beam(col,[p,23,z],[p,17,z+11],2.6,1)
+   s.block(col,p,16,z-11,2.6,2,.8)
   }
   for(const a of sides)s.block(ink,x+a*7,8,z-7,.65,17,.65)
   s.block(0x673052,x,6,z-8,16,12,6)

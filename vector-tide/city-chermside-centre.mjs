@@ -173,7 +173,7 @@ function gardens(b,west) {
       b.block('#ffd99d',x+9.93,37,z+j*3.3+1,1,4.4,1.66)
     }
     b.block(enamel,x+1,41,z,24,1.2,34)
-    b.block(apricot,x+1.2,40.39,z,24,.28,34)
+    b.block(apricot,x+1.2,40.39,z,24,.28,34.4)
     for(const j of [-9,0,9]) dining(b,x+13,34,z+j,diningColor)
     palm(b,x+6,34,z-18*s,12.8,s*.34+2.8)
     if(west) {

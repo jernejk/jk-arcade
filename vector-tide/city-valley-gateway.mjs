@@ -69,7 +69,8 @@ function span(s,at,onCourse,lamps) {
     s.face(steel,a.cross(-9,-a.depth),a.cross(9,-a.depth),b.cross(9,-b.depth),b.cross(-9,-b.depth))
     for(const d of sides) {
       const edge=d*half
-      strip(concrete,edge,0,edge,-1.46)
+      // End the wall where the emissive trim begins.
+      strip(concrete,edge,0,edge,-1.15)
       strip('#b6bcfc',edge,-1.15,edge,-1.57)
       strip(violet,edge,-1.57,d*11,-2.71)
       s.face(concrete,a.cross(d*11,-2.71),b.cross(d*11,-2.71),b.cross(d*9,-b.depth),a.cross(d*9,-a.depth))
@@ -124,7 +125,7 @@ function span(s,at,onCourse,lamps) {
     s.block(violet,x,9,endZ+side*4,42,16,5)
     s.block(navy,x,8.67,endZ+side,36,14,.65)
     for(const d of sides) {
-      s.block(violet,x+d*19,10,z,4,16,36)
+      s.block(violet,x+d*19,10,z,3.62,16,35.5)
       s.block(cream,x+d*16.75,15.86,z,.64,.55,34)
       for(let i=-2;i<=2;i++) s.block(steel,x+d*21,9,z+i*7,1,15,1.65)
     }

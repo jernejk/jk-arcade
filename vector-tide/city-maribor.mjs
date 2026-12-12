@@ -451,7 +451,7 @@ function gondola(ctx,height) {
     b.block(0xb6482d,x,h-20,z,29,5,33)
     b.block(0xc5d3c0,x,h-17,z,30,1.3,33)
     b.block(glass,x,h-6,z,29,20,32)
-    for(let i=-2;i<3;i++)b.block(plaster,x+6*i,h-6,z,1.3,20,32.4)
+    for(let i=-2;i<3;i++)b.block(plaster,x+6*i,h-6,z,1.3,19.6,32.4)
     roof(b,0xb3492f,x,h+4,z,34,8,36)
     for(const s of sides)b.block(0x263142,x,h-6,z+s*6,29.2,16,11)
     ctx.reserve(x,z,25)

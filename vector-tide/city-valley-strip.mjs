@@ -337,7 +337,7 @@ function terraces(ctx) {
         s.block(cream,x-a*2,h+.9,z+k*11.5,3.3,3.2,2.7)
         s.drum(cream,x-a*2,h+2.5,z+k*11.5,1.5,.4,2.1,6)
       }
-      s.block(red,x-a*5,24.5,z,11,1,24)
+      s.block(red,x-a*5,24.5,z,11,1.36,24)
       s.block(ink,x-a*10.8,20.7,z,.4,.4,23)
       for(let i=-8;i<=8;i++)s.block(ink,x-a*10.8,19.4,z+i*1.38,.25,2.6,.24)
     }
@@ -355,7 +355,7 @@ function terraces(ctx) {
   }
   for(const a of sides) {
     s.block(0x6b4752,a*72,4.4,-232,89,8.7,398)
-    s.block(0xb39391,a*72,8.7,-232,89,.48,398)
+    s.block(0xb39391,a*72,8.7,-232,89.4,.48,398.4)
     for(let i=0;i<12;i++) {
       const z=-54-31*i, x=a*29
       s.block(ink,x,14,z,.39,11,.39)

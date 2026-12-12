@@ -121,7 +121,7 @@ export function oldBridge(ctx) {
   }
   for (const sign of sides) {
     const x=sign*w
-    b.block(paint,x,-1,-120,1,2,180)
+    b.block(paint,x,-1,-120,1.34,2,180)
     b.block(iron,x,1.18,-120,.32,.22,180)
     for (let i=0; i<3; i++) {
       const arch = j=>[x,-3-(y-5)*((j-6)/6)**2,z(i)-j*5]
@@ -150,12 +150,12 @@ export function rainbowBridge(ctx) {
   for (const s of [67.5,177.5]) {
     b.block(blue,0,-y+1,-s,2*w+14,4,13)
     b.block(blue,0,36,-s,2*w+3,5.3,4.4)
-    b.block(white,0,35,-s,2*w+3,3,4.52)
+    b.block(white,0,35,-s,2*w+3.32,3,4.52)
     b.block(white,0,33.28,-s,2*w+3,.4,4.65)
     for (const sign of sides) {
       const x=sign*w
       b.block(blue,x,20.5-y/2,-s,4,41+y,5)
-      b.block(white,x,20.5,-s,2.6,41,5.15)
+      b.block(white,x,20.5,-s,2.6,40.5,5.15)
       b.block('#98b2fb',x-sign*1.95,20,-s,.4,40,3)
       b.block('#ff5164',x,41.3,-s,1,.82,1)
       b.beam(white,[x,26,-s],[x-sign*5,34,-s],1.8)
@@ -164,7 +164,7 @@ export function rainbowBridge(ctx) {
   for (const sign of sides) {
     const x = w*sign
     b.block(blue,x-sign*2,-3,-122.5,5,5,185)
-    b.block('#7daafe',x,-.8,-122.5,1,.45,185)
+    b.block('#7daafe',x,-.8,-122.5,1.32,.45,185.28)
     const cable = i => {
       const s = 30+i*2.5
       const h = (s<67.5 || s>177.5) ? 40-.99*Math.min(Math.abs(s-67.5),Math.abs(s-177.5))
