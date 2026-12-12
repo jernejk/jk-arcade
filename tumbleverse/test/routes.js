@@ -5,6 +5,9 @@ export const routes = [
   [2, 'flip'], [0, 1], [0, 'flip'], [2, 6, 'flip'], [4, 'flip'], [0, 1, 'flip'],
   [1, 7], [0, 8], [0, 6], [3, 'flip'], [2, 5, 'flip'], [2, 12, 'flip'],
   ['sun:6'], ['sun:2', 15], ['sun:4'], [0, 'sun:10'], ['sun:2', 14, 17], ['sun:8', 21],
+  [4, 0], [4, 2], [1, 5], [7, 2], [9, 0, 2], [12, 'sun:3'],
+  [2, 'flip', 3], ['flip', 5, 'flip'], ['flip', 5, 'flip'],
+  [3, 2, 'flip', 7], [7, 'flip', 2, 'flip'], [9, 'flip', 5, 0, 'flip'],
 ]
 
 // Derive a legal solution from the visible supports, independent of the generator's RNG.

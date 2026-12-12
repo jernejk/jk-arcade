@@ -15,6 +15,16 @@ test('every stage has a medal route under the real rigid-body simulation', () =>
     assert.ok(!table.up || !table.canFlip)
   }
 })
+test('relay numbers are consecutive, and an early bell or star ends the attempt', () => {
+  for (const level of levels.slice(30)) {
+    const order = level.pieces.filter(p => ['star', 'bell'].includes(p.kind)).map(p => p.order)
+    assert.deepEqual(order.sort(), order.map((_, i) => i + 1))
+    assert.ok(level.ordered)
+  }
+  assert.equal(replay(levels[30], [0]).loss, '2 arrived before 1')
+  assert.equal(replay(levels[37], [0]).loss, '2 arrived before 1')
+  assert.equal(replay(levels[35], [12, 'sun:4']).loss, '4 arrived before 3')
+})
 test('independent exit planner earns a comet on a full leap year of daily stages', () => {
   const layouts = new Set()
   for (let day = 0; day < 366; day++) {

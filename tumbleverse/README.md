@@ -10,6 +10,8 @@ Open [Starfall](./) to play from the last stage, [Fireworks](./#stage-12) for a 
 - A sun starts a local chain. The pink ribbon connects every bow. Striped piers stay fixed. Gold pins hold a gate in midair.
 - Flip reverses gravity for bells. Free a bell above an open basket before sending the other bells upwards.
 - In Sunball Citadel you can charge one shot per attempt. It turns a blue block into a sun. Tap the button again to cancel.
+- In [Photo finish](./#stage-31) and [Bell ballet](./#stage-37), land the stars and bells in order. The next one wears a gold ring. Arrivals on the same simulation tick count as a tie.
+- Choose Replay (P) after a win or loss. Use Space to pause, left or right to inspect a move, and Try here to play from just before it. Escape returns to the original result.
 - Arrow keys cycle through targets. Space or Enter fires. F flips, S charges, H opens help, Z undoes, R retries, M toggles sound and Escape opens the stage list. Retry and undo work mid-collapse.
 
 The stage list is open from the start. A cleared stage gets a checkmark. Earn a comet by meeting its move target and extra condition. The daily changes at local midnight and alternates between bell gates and a Sunball skyline. A stage already in play keeps its date.
@@ -20,7 +22,7 @@ The site serves static files. Use a local HTTP server at the arcade root. No bun
 
 | File | Purpose |
 | --- | --- |
-| [levels.js](src/levels.js) | 30 layouts and dated stage generators. Coordinates are in blocks, y is up and z points towards the player. |
+| [levels.js](src/levels.js) | 42 layouts and dated stage generators. Coordinates are in blocks, y is up and z points towards the player. |
 | [physics.js](src/physics.js) | Fixed 90 Hz turns, chain propagation, table contact, gravity, medals and move replay |
 | [scene.js](src/scene.js) and [art.js](src/art.js) | Projection of oriented 3D boxes onto Canvas 2D, hand-drawn toy faces, scenery, aim and effects |
 | [game.js](src/game.js) | Controls, turn history and feedback. Resize only changes the projection. |

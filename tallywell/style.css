@@ -141,7 +141,24 @@ svg:not(.stone-mark, .vista svg) {
   gap: clamp(6px, 1.7vw, 12px);
   margin-bottom: 11px;
 }
-#wave-title { font: 400 clamp(1.11rem, 4.5vw, 1.6rem)/1 var(--serif); }
+#preview {
+  display: flex; align-items: center; gap: .3em; min-height: 44px; margin-block: -7px;
+  font-size: clamp(.82rem, 2.25vw, 1rem); font-weight: 700; line-height: 1; white-space: nowrap;
+  background: #ecf7df12; border: 1px solid #cddbc578; border-radius: 1.6em; padding: 0 .64em;
+}
+#preview[aria-pressed=false]:not(:disabled):hover { background: #ecf7df25; }
+#preview:disabled { border-color: transparent; background: transparent; padding: 0; }
+#preview:disabled svg { display: none; }
+#preview:disabled #wave-title { font: 400 clamp(1rem, 4.2vw, 1.45rem)/1 var(--serif); }
+.tray.studying {
+  background: url("assets/grain.svg"), linear-gradient(145deg, #235d6a, #1f414f 80%);
+  box-shadow: inset 0 0 0 2px #b1e8ed, 0 6px 0 #142e3a, 0 15px 25px #29413a27;
+}
+.studying #preview { color: #113e46; background: #beeff2; }
+.studying .well.touched { outline: 2px solid #fff; outline-offset: -2px; }
+.studying #notice { color: #cdf8fb; font-weight: 700; }
+.studying .well { cursor: default; }
+.supply { white-space: nowrap; }
 #wave { display: flex; align-items: center; gap: clamp(2px, .9vw, 6px); min-height: 28px; }
 .supply { margin-left: auto; color: #f0f1dc; font-size: .83rem; }
 .supply strong { font-variant-numeric: tabular-nums; color: #fce0a9; }
@@ -189,6 +206,10 @@ svg:not(.stone-mark, .vista svg) {
   touch-action: manipulation;
 }
 .well:focus-visible { z-index: 1; outline-offset: 2px; }
+.well[data-state="occupied"] { touch-action: none; user-select: none; -webkit-user-select: none; }
+.well.carried { z-index: 3; }
+.well.carried .stone { transform: scale(1.1); filter: drop-shadow(0 7px 4px #19352f58); }
+.well.landing { outline: 3px solid #ffeb95; outline-offset: -2px; }
 .well[data-state="sealed"] {
   border-color: #a1ad97;
   background: repeating-linear-gradient(-40deg, #91a18a 0 3px, #8b9d86 3px 5px);
@@ -464,6 +485,8 @@ dialog h3 { margin: 16px 0 7px; font-size: 1.25rem; }
   .masthead h1 { margin-left: 2px; }
 }
 @media (max-width: 360px) {
+  #preview { padding-inline: .42em; }
+  #preview svg { width: 16px; }
   .masthead, .game { width: calc(100% - 18px); }
   .masthead h1 { font-size: 1.7rem; }
   .masthead { gap: 0; }
@@ -513,7 +536,7 @@ dialog h3 { margin: 16px 0 7px; font-size: 1.25rem; }
   .tray { padding: 7px; }
   .tray-heading { margin-bottom: 6px; }
   #wave { gap: 2px; min-height: 20px; }
-  #wave-title { font-size: 1.03rem; }
+  #preview { min-height: 34px; margin-block: -5px; }
   .mini { width: 18px; }
   .well-grid { gap: 4px; padding: 4px; }
   .well { aspect-ratio: 1.25; }

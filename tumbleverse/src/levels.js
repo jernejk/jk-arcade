@@ -29,6 +29,8 @@ export const regions = [
   { name: 'Inverted isles', sky: 'ice', colour: '#5edbff' },
   { name: 'Moonlit circus', sky: 'space', colour: '#bc94ff' },
   { name: 'Sunball citadel', sky: 'mars', colour: '#ffcf64' },
+  { name: 'Photo finish', sky: 'jupiter', colour: '#ffad95' },
+  { name: 'Bell ballet', sky: 'zen', colour: '#8ff8de' },
 ]
 
 function act(name, limit, par, intro, hint, pieces, { bonus, baskets = [] } = {}) {
@@ -36,6 +38,19 @@ function act(name, limit, par, intro, hint, pieces, { bonus, baskets = [] } = {}
   const width = Math.max(3.9, ...pieces.map(p => Math.abs(p.x) + p.w / 2)) * 2
   return { name, limit, par, intro, hint, pieces, baskets, bonus, width, height }
 }
+
+// Numbers follow the stars and bells in the layout, independent of support IDs.
+function relay(order, ...args) {
+  const stage = act(...args)
+  let i = 0
+  for (const piece of stage.pieces) {
+    if (piece.kind === 'star' || piece.kind === 'bell') piece.order = order[i++]
+  }
+  return { ...stage, ordered: true }
+}
+const gate = (x, bottom, top, below = 'wood', above = 'wood') => [
+  shelf(x, bottom, 1.95, below), bell(x, bottom + .85), shelf(x, top, 1.95, above),
+]
 
 export const levels = [
   act('First fall', 3, 1, 'Tap a blue beam to knock it out.', 'Try the long beam just under both stars.',
@@ -162,7 +177,67 @@ export const levels = [
     'Take the high centre of the tall trio. Light the far sun separately.',
     [...spire(-5.18, 4), ...spire(-3.43, 5), ...spire(-1.68, 4), ...perch(0.1, 1.94),
       ...tower(2.02, 3.9), post(3.68, 1.8), spark(3.68, 1.8), ...tower(5.28, 3.05)], { bonus: 'all' }),
-].map((level, index) => ({ ...level, index, sun: index >= 24, region: regions[Math.floor(index / 6)] }))
+
+  relay([2, 1], 'First to fall', 2, 2, 'Land 1, then 2. Look for the gold ring.',
+    'Start with the tall star on the right. Leave the short one up until 1 lands.',
+    [...tower(-2, 1.75), ...perch(0), ...tower(2, 4.6)]),
+
+  relay([2, 3, 1], 'Short cut', 3, 2, 'Land in order. The bows share a thread.',
+    'Pull the short bow first. The taller star takes longer to fall.',
+    [...tower(-2.65, 4.85, 'link'), ...tower(0, 2.65), ...tower(2.65, 1.52, 'link')]),
+
+  relay([1, 3, 2], 'False start', 3, 2, 'Can you separate the winners?',
+    'Free 1 by itself with the blue bar. The low right bow can then bring down 2 and 3.',
+    [leg(-2.56, 3, 0, 'link'), beam(-2.56, 3, 2), star(-2.56, 3.77),
+      ...tower(0, 5, 'link'), ...tower(2.55, 1.23, 'link')]),
+
+  relay([3, 2, 1], 'Sun delay', 3, 2, 'A sun sends stars up before they fall.',
+    'Set 1 down first. Light the sun to release the close pair together.',
+    [...tower(-3.86, 4.95), spark(-2.4), ...tower(-.96, 1.36), ...perch(1.32), ...tower(3.61, 3.75)],
+    { bonus: 'all' }),
+
+  relay([2, 4, 3, 1], 'Passing lane', 4, 3, 'Two blue bars let you pass the bows.',
+    'Cut the blue bar under 1. Pull the shortest bow next. Leave 4 on its blue tower until the end.',
+    [...tower(-4.3, 1.2, 'link'), ...tower(-2.15, 3.28), ...nest(0, 1.32), ...tower(2.1, 4.86, 'link'),
+      leg(4.18, 2.1, 0, 'link'), beam(4.18, 2.1, 1.88), star(4.18, 2.87)]),
+
+  { ...relay([4, 3, 1, 2], 'Photo finish', 3, 2, 'One Sunball. Two races. Keep the moon still.',
+    'The short bow wins the first race. Charge one block below the top blue block on the left.',
+    [...spire(-4.28, 5), ...spire(-2.22, 3), ...nest(0, 1), ...tower(2.18, 1.54, 'link'),
+      ...tower(4.36, 4.86, 'link')]), sun: true },
+
+  relay([1, 2], 'Upbeat', 3, 3, 'Catch 1 above before you land 2.',
+    'Open the roof, flip the bell up, then drop the star. Stars never flip.',
+    [...gate(-1.8, 1.55, 4.36), ...tower(1.85, 3.44)], { baskets: [high(-1.8)] }),
+
+  relay([2, 1], 'Downbeat', 4, 3, 'Both bells rise. Only one may escape.',
+    'Flip up first, then open both bows. The other bell waits at its roof until you flip back.',
+    [...gate(-1.92, 2.7, 5.1, 'link'), ...gate(1.92, 1.4, 4.28, 'wood', 'link')],
+    { baskets: [low(-1.92), high(1.92)] }),
+
+  relay([3, 1, 2], 'Contrary motion', 4, 3, 'Flip before you break the thread.',
+    'Flip both bells up against their roofs. Pull a bow so 1 escapes and 2 lands. Flip back for 3.',
+    [...gate(-2.66, 1.65, 4.48, 'link'), ...gate(0, 2.75, 5.04, 'wood', 'link'),
+      ...tower(2.68, 4.89, 'link')], { baskets: [low(-2.66), high(0)] }),
+
+  relay([3, 1, 4, 2], 'Two octaves', 5, 4, 'Can two bells race to the ceiling?',
+    'Land 1, then open the pink roofs while the bells are low. Flip both up. Free the star on the right last.',
+    [...gate(-4.55, 1.02, 3.55, 'wood', 'link'), ...tower(-2.2, 2.18), ...perch(0, 2),
+      ...tower(2.19, 3.42), ...gate(4.49, 3.38, 5.75, 'wood', 'link')],
+    { baskets: [high(-4.55, 7.5), high(4.49, 7.5)] }),
+
+  relay([2, 4, 1, 3], 'Rest between notes', 5, 4, 'Time the pink bows between two flips.',
+    'Free 1 with the blue bar. Flip up before you open the bows. Let 2 rise and 3 fall, then flip back for 4.',
+    [...gate(-3.83, 1.5, 4.8, 'wood', 'link'), ...gate(-1.27, 1.6, 4.16, 'link'),
+      leg(1.23, 2.1, 0, 'link'), beam(1.23, 2.1, 1.94), star(1.23, 2.87),
+      ...tower(3.71, 4.74, 'link')], { baskets: [high(-3.83), low(-1.27)] }),
+
+  relay([4, 2, 5, 1, 3], 'Curtain call', 6, 5, 'The last bow needs a change of direction.',
+    'Free 1 first. Flip up, then pull a bow. Wait for 2 and 3. Open the blue floor under 4, then flip down.',
+    [...gate(-4.64, 1.25, 3.6), ...gate(-2.32, 2.4, 5, 'wood', 'link'),
+      ...gate(0, 3.63, 5.85, 'link'), ...tower(2.32, 2.16), ...tower(4.64, 4.88, 'link')],
+    { baskets: [low(-4.64), high(-2.32, 7.5), low(0)] }),
+].map((level, index) => ({ sun: index >= 24 && index < 30, ...level, index, region: regions[Math.floor(index / 6)] }))
 
 export function medal(level) {
   const rules = [level.par + (level.par === 1 ? ' move' : ' moves')]
@@ -190,7 +265,7 @@ function citadel(roll) {
   return { ...act('Sunset parade', 4, trap ? 3 : 2,
     'Check the colour under Pip before you shoot.',
     'Use your Sunball at the heart of the three towers. Cut the crossbars on the other side.',
-    pieces), sun: true, region: regions[roll(regions.length)] }
+    pieces), sun: true, region: regions[roll(5)] }
 }
 
 // Sky theatre has four independent bays. The opposite gates cost a move.

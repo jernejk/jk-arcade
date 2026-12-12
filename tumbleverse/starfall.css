@@ -79,6 +79,17 @@ h1 { color: var(--light); font-size: 1em; font-weight: 600; text-shadow: 0 2px #
 .controls { display: flex; gap: .57em; align-items: center; position: absolute; bottom: calc(var(--bottom) + 6px); }
 #home { left: var(--left); }
 #tools { right: var(--right); }
+#watch, #film { position: absolute; bottom: calc(var(--bottom) + 6px); left: 50%; transform: translateX(-50%); }
+#watch:active { transform: translate(-50%, 3px); }
+body:not(.ended) #watch, body.watching :is(#watch, #home, #tools, #finish, #hint),
+body.ended #home a { display: none; }
+body.ended #moves { visibility: hidden; }
+body.watching canvas { cursor: default; }
+#film { gap: clamp(4px, 1.6vw, 10px); white-space: nowrap; }
+#film button { padding-inline: .42em; min-width: 42px; }
+#film :is(#back, #forward, #exit) { padding: 0; font-size: 1.6em; }
+#play { width: 4.4em; }
+@media (max-width: 350px) { #film { font-size: .89em; } }
 #flip, #sun { position: absolute; bottom: calc(var(--bottom) + 3.95em); right: var(--right); }
 #sun[aria-pressed=true] { outline: 3px solid white; --base: #ff6734; }
 #finish {
@@ -124,7 +135,6 @@ nav a { font-size: .93em; }
   #finish { gap: .42em; font-size: .91em; }
   #finish h2 { font-size: 1.14em; }
   #proceed { padding: .4em .55em; }
-  body.ended #home a { display: none; }
   dialog { padding: .92em; }
   #pages .row { gap: .32em; }
   nav { gap: .54em; }
@@ -135,7 +145,6 @@ nav a { font-size: .93em; }
   #tip { font-size: .84em; padding: .15em .7em; }
   #home { flex-direction: row; }
   #finish { bottom: calc(var(--bottom) + .2em); max-width: 54vw; font-size: .83em; }
-  body.ended #home a, body.ended #moves { display: none; }
   #flip { bottom: calc(var(--bottom) + 3.82em); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

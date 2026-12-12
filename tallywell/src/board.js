@@ -74,6 +74,26 @@ export function boardStatus(board) {
   return canMove || canPour(board) ? 'playing' : 'stuck';
 }
 
+// Preview is a disposable branch. Never touch the tray's undo history or award
+// a flower until the player accepts the pour.
+export function studyPour(board, count = 1) {
+  const touched = new Set();
+  const start = board;
+  for (let step = 0; step < count; step++) {
+    for (const { index } of forecast(board)) touched.add(index);
+    board = pourStones(board);
+    if (!board) return null;
+  }
+  const singles = new Set();
+  let pairs = 0;
+  for (const stack of board.wells) {
+    if (!stack?.length) continue;
+    if (singles.delete(stack[0])) pairs++;
+    else singles.add(stack[0]);
+  }
+  return { board, count, touched, pairs, blooms: (board.blooms || 0) - (start.blooms || 0) };
+}
+
 export function createGame(level) {
   const past = [];
   let board = createBoard(level);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  WELL_COUNT, boardStatus, createGame, forecast, pourStones,
+  WELL_COUNT, boardStatus, createGame, forecast, pourStones, studyPour,
 } from '../src/board.js';
 import { BANKS } from '../src/seeds.js';
 import { buildTray, dailyTray, journeyTray, JOURNEY_LENGTH, localDay } from '../src/creek.js';
@@ -14,6 +14,14 @@ test('forecast and undo include catches, covers, dry reeds and a turn of tide', 
     current: { springs: [0, 2, 4], reeds: [1, 5], tidal: true },
   });
   const start = game.board;
+  const study = studyPour(start, 2);
+  assert.equal(game.board, start);
+  assert.equal(game.canUndo, false);
+  assert.deepEqual([...study.touched], [0, 2, 3, 1, 5]);
+  assert.equal(study.blooms, 1);
+  assert.deepEqual(study.board, pourStones(pourStones(start)));
+  assert.equal(study.pairs, 1);
+  assert.equal(studyPour(start, 3), null);
   assert.deepEqual(forecast(start), [
     { index: 0, stone: 's', effect: 'bloom' },
     { index: 2, stone: 'd', effect: 'cover' },
@@ -29,6 +37,31 @@ test('forecast and undo include catches, covers, dry reeds and a turn of tide', 
   assert.equal(game.undo(), true);
   assert.deepEqual(game.board, start);
   assert.equal(start.blooms, 0);
+});
+
+test('two-pour previews match real play across a year of daily trays', () => {
+  let second = 0;
+  for (let i = 0; i < 366; i++) {
+    const day = new Date(Date.UTC(2028, 0, i + 1)).toISOString().slice(0, 10);
+    const game = createGame(dailyTray(day));
+    const original = game.board;
+    const a = studyPour(original), b = studyPour(original, 2);
+    assert.equal(game.canUndo, false);
+    assert.equal(game.pour(), !!a);
+    if (a) {
+      assert.deepEqual(game.board, a.board);
+      assert.equal(game.pour(), !!b);
+      if (b) {
+        second++;
+        assert.deepEqual(game.board, b.board);
+        game.undo();
+        assert.deepEqual(game.board, a.board);
+      }
+      game.undo();
+      assert.equal(game.board, original);
+    }
+  }
+  assert.ok(second > 0);
 });
 
 test('lifting can change the incoming spring stone and set up a winning catch', () => {
