@@ -38,7 +38,8 @@ const ICONS = {
   keyboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>',
   mouse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>',
 };
-const LABELS = { touch: 'Touch', keyboard: 'Keyboard', mouse: 'Mouse' };
+ICONS.gamepad = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 6h10q3 0 4 5l1 5q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-5q1-5 4-5Z"/><path d="M6 10h4m-2-2v4m7-1h.1m2.8-2h.1"/></svg>';
+const LABELS = { touch: 'Touch', keyboard: 'Keyboard', mouse: 'Mouse', gamepad: 'Controller' };
 function playsOn(game) {
   if (Array.isArray(game.playsOn)) return game.playsOn.filter(p => LABELS[p]);
   const c = game.controls || '';

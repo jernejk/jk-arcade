@@ -1,0 +1,788 @@
+// Vector Tide • Four-beat scores, in sixteenths. Each voicing starts with
+// the bass note. Melody entries are [onset, note, length] within that bar.
+const scores = {
+  menu: {
+    bpm: 96, swing: .16,
+    chords: [
+      [38,54,57,61,64], [37,52,56,59,64], [35,50,54,57,61], [40,50,56,61,66],
+      [33,52,56,59,61], [30,52,56,57,61], [35,50,54,57,61], [40,50,54,57,61],
+    ],
+    melody: [
+      [[3,76,2],[6,73,3],[11,69,2]], [[2,68,2],[5,71,2],[8,64,5]],
+      [[6,66,2],[9,69,2],[11,73,3]], [[2,71,2],[5,68,4]],
+      [[3,73,2],[6,76,4],[12,71,2]], [[1,69,2],[5,68,1],[7,66,4]],
+      [[2,61,2],[6,66,2],[9,69,3]], [[0,66,3],[6,64,5],[14,68,1]],
+    ],
+  },
+  nexus: {
+    bpm: 122, swing: .055,
+    chords: [
+      [38,54,61,64,68], [40,56,59,62,66], [42,57,61,64,68], [37,56,59,64,68],
+      [38,57,61,64,66], [35,54,57,61,64], [33,52,56,61,64], [40,54,59,62,68],
+    ],
+    melody: [
+      [[0,76,5],[6,80,2],[9,81,4],[14,76,1]], [[0,78,6],[10,71,3]],
+      [[0,73,3],[4,76,2],[7,80,6]], [[2,76,4],[8,71,2],[11,68,3]],
+      [[0,69,3],[4,73,3],[8,76,6]], [[0,78,5],[7,76,3],[12,73,2]],
+      [[0,71,2],[3,73,2],[6,76,3],[10,80,4]], [[0,78,6],[10,74,2],[13,71,2]],
+    ],
+  },
+  circuit: {
+    bpm: 148, swing: 0,
+    chords: [
+      [28,52,59,64,67], [28,52,58,64,67], [29,53,60,65,69], [28,52,59,64,67],
+      [36,48,55,60,64], [34,46,53,58,62], [29,53,60,65,69], [35,47,54,59,63],
+    ],
+    melody: [
+      [[2,76,1],[5,76,1],[8,79,2],[14,71,1]], [[2,70,3],[9,64,1],[12,70,2]],
+      [[2,77,1],[5,77,1],[8,81,2],[11,77,1]], [[0,76,4],[7,67,1],[10,71,2]],
+      [[2,72,1],[5,76,1],[8,79,3],[14,76,1]], [[2,77,2],[6,74,1],[9,70,3]],
+      [[2,69,1],[5,72,1],[8,77,2],[11,81,1]], [[0,78,3],[5,75,2],[11,71,1],[14,63,1]],
+    ],
+  },
+  forge: {
+    bpm: 132, swing: .085,
+    chords: [
+      [38,50,57,62,65], [38,50,57,60,65], [34,46,53,58,62], [36,48,55,60,64],
+      [38,50,57,62,65], [41,53,60,65,69], [31,50,55,58,62], [33,49,52,57,64],
+    ],
+    melody: [
+      [[0,62,2],[3,69,2],[6,65,4],[12,69,2]], [[2,72,2],[5,69,4],[11,60,2]],
+      [[0,58,2],[3,65,2],[6,62,4],[12,65,2]], [[2,67,2],[5,64,5],[14,60,1]],
+      [[0,62,2],[3,65,2],[6,69,4],[12,74,2]], [[2,72,2],[5,69,3],[11,65,2]],
+      [[0,67,2],[3,70,2],[6,74,3],[11,70,2]], [[0,69,3],[6,64,2],[10,61,3]],
+    ],
+  },
+  prism: {
+    bpm: 140, swing: 0,
+    chords: [
+      [36,55,60,64,71], [38,54,57,62,69], [40,55,59,64,71], [35,54,59,62,69],
+      [36,55,60,64,67], [43,55,59,62,69], [33,52,57,60,67], [38,54,57,62,66],
+    ],
+    melody: [
+      [[0,79,5],[6,76,2],[8,79,2],[11,83,4]], [[0,81,5],[6,78,2],[8,74,5],[14,76,1]],
+      [[0,79,4],[6,83,2],[8,86,3],[12,83,2]], [[0,81,4],[6,78,1],[8,74,6]],
+      [[0,76,4],[6,79,2],[8,84,3],[12,83,2]], [[0,81,2],[3,79,3],[8,74,5]],
+      [[0,72,3],[4,76,2],[7,79,4],[12,81,2]], [[0,78,4],[6,74,2],[8,81,4],[14,78,1]],
+    ],
+  },
+}
+
+// The whitelist also selects a compatible score for missing/offline recordings.
+const recordings = {
+  brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', frost: 'nexus',
+  tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
+}
+const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
+const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
+const hz = note => 440 * 2 ** ((note - 69) / 12)
+const TAU = 2 * Math.PI
+
+// Single-cycle spectra. Web Audio supplies band-limited tables at each pitch.
+// Attack, held level and release give each part its own articulation.
+const voices = {
+  tine:   [[1,.18,.07,.14,0,.035],                    .007, .22, .32],
+  bass:   [[1,.45,.19,.13,.07,.03],                   .009, .58, .045],
+  glass:  [[1,.06,.23,.035,.025,.09,0,0,.03],         .008, .24, .36],
+  choir:  [[1,.22,.31,.13,.045,.07],                  .21,  .80, .52],
+  blade:  [[1,.66,.47,.36,.27,.22,.2,.15,.12,.10],    .004, .39, .06],
+  brass:  [[1,.59,.35,.19,.12,.11,.04,.035],          .028, .64, .13],
+  beam:   [[1,.035,.42,.03,.23,.03,.11,.025,.05],     .008, .62, .09],
+  bloom:  [[1,.36,.18,.18,.09,.07,.04],               .035, .74, .19],
+}
+
+function makeBank(ctx) {
+  const bank = {}
+  for (const [name, [spectrum]] of Object.entries(voices)) {
+    bank[name] = ctx.createPeriodicWave(new Float32Array(spectrum.length + 1), Float32Array.of(0, ...spectrum))
+  }
+  // Bake short percussion hits once. The two-second noise bed is shared by
+  // the airflow, tyres, impacts and filtered transitions.
+  const rate = 24000
+  let seed = 12467, previous = 0
+  function sample(seconds, render) {
+    const buffer = ctx.createBuffer(1, Math.round(seconds * rate), rate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i++) {
+      seed = Math.imul(1664525, seed) + 1013904223 | 0
+      const n = seed / 2147483648
+      data[i] = render(i / rate, n, (n - previous) * .5) * Math.min(1, (data.length - i) / 96, i / 10)
+      previous = n
+    }
+    return buffer
+  }
+  const sin = t => Math.sin(TAU * t)
+  const exp = Math.exp
+  bank.noise = sample(2.5, (t, n) => n)
+  bank.kick = sample(.47, (t, n) =>
+    .9 * sin(49*t + 3.6*(1-exp(-41*t)) + .38*(1-exp(-420*t))) * exp(-9*t) + .17*n*exp(-350*t))
+  bank.snap = sample(.27, (t, n, h) =>
+    .46*sin(183*t + .7*(1-exp(-100*t)))*exp(-23*t) + (.45*n + .29*h)*exp(-16*t) *
+    (t < .026 ? .4 + .6*(.5+.5*sin(92*t)) : 1))
+  bank.hat = sample(.19, (t, n, h) => (.88*h + .1*sin(5750*t)*sin(2350*t))*exp(-32*t))
+  bank.tom = sample(.38, (t, n) => (.79*sin(91*t + 1.4*(1-exp(-40*t))) + .19*sin(149*t))*exp(-13*t) + .19*n*exp(-88*t))
+  bank.iron = sample(.46, (t, n, h) =>
+    (.34*sin(394*t) + .24*sin(983*t) + .19*sin(1556*t) + .1*sin(2737*t))*exp(-14*t) + .45*h*exp(-42*t))
+  return bank
+}
+
+function gain(ctx, out, level = 1) {
+  const node = ctx.createGain()
+  node.gain.value = level
+  node.connect(out)
+  return node
+}
+
+function stereo(ctx, out, pan) {
+  if (!ctx.createStereoPanner) return out
+  const node = ctx.createStereoPanner()
+  node.pan.value = pan
+  node.connect(out)
+  return node
+}
+
+function filter(ctx, out, type, frequency, q = .7) {
+  const node = ctx.createBiquadFilter()
+  node.type = type
+  node.frequency.value = frequency
+  node.Q.value = q
+  if (out) node.connect(out)
+  return node
+}
+
+function oscillator(ctx, bank, out, voice, freq) {
+  const node = ctx.createOscillator()
+  if (has(voices, voice)) node.setPeriodicWave(bank[voice])
+  else node.type = voice
+  node.frequency.value = freq
+  node.connect(out)
+  return node
+}
+
+function sampleSource(ctx, out, buffer, rate = 1) {
+  const node = ctx.createBufferSource()
+  node.buffer = buffer
+  node.playbackRate.value = rate
+  node.connect(out)
+  return node
+}
+
+function envelope(ctx, out, t, level, duration, attack, sustain, release) {
+  const node = gain(ctx, out, 0)
+  node.gain.setValueAtTime(0, t)
+  node.gain.linearRampToValueAtTime(level, t + Math.min(duration * .8, attack))
+  node.gain.exponentialRampToValueAtTime(level * sustain, t + duration)
+  node.gain.exponentialRampToValueAtTime(.00001, t + duration + release)
+  return node
+}
+
+// A separate clock per score lets the outgoing band keep time through a fade.
+// The delay taps are feed-forward so everything decays after the last note.
+function scorePlayer(ctx, bank, out, id) {
+  const { bpm, swing, chords, melody } = scores[id]
+  const beat = 15 / bpm // one sixteenth
+  const band = gain(ctx, out)
+  const sides = [stereo(ctx, band, -.48), band, stereo(ctx, band, .48)]
+  const dark = id === 'circuit' || id === 'forge'
+  if (ctx.createDelay) {
+    const send = filter(ctx, null, 'lowpass', dark ? 2200 : 4200)
+    band.connect(send)
+    for (const [pan, steps, level] of [[-.65,3,.23],[.65,6,.125]]) {
+      const echo = ctx.createDelay(1)
+      echo.delayTime.value = beat * steps
+      send.connect(echo)
+      echo.connect(gain(ctx, stereo(ctx, out, pan), dark ? level * .65 : level))
+    }
+  }
+
+  let index = 0, next = ctx.currentTime + .025
+  function play(t, step) {
+    const s = step % 16, bar = (step >> 4) % 32, n = bar % 8
+    const chord = chords[n], root = chord[0]
+    const breakbeat = bar === 14 || bar === 15
+    const high = bar >= 16 && bar < 24
+    const fill = n % 4 === 3 && s >= 12
+    const side = ((s >> 1) + n) % 2 ? 0 : 2
+
+    function drum(sound, vol, rate = 1, lane = 1) {
+      sampleSource(ctx, gain(ctx, lane === 1 ? out : sides[lane], vol), bank[sound], rate).start(t)
+    }
+    function note(voice, key, length, vol, lane = 1, bend = 0, offset = 0) {
+      const [, attack, sustain, release] = voices[voice]
+      const at = t + offset, d = length * beat
+      const amp = envelope(ctx, voice === 'bass' ? out : sides[lane], at, vol, d, attack, sustain, release)
+      const freq = hz(key)
+      const osc = oscillator(ctx, bank, amp, voice, freq)
+      if (bend) {
+        osc.frequency.setValueAtTime(freq * 2 ** (bend / 12), at)
+        osc.frequency.exponentialRampToValueAtTime(freq, at + Math.min(.095, d * .68))
+      }
+      osc.start(at)
+      osc.stop(at + d + release)
+    }
+    function harmony(voice, length, vol) {
+      for (let i = 1; i < chord.length; i++) {
+        const left = i % 2 === 1
+        note(voice, chord[i] + (left ? -.035 : .035), length, vol, left ? 0 : 2, 0, i * .006)
+      }
+    }
+    function hook(voice, vol, glide) {
+      if (bar >= 8 && bar < 12) return
+      for (const [start, key, length] of melody[n]) {
+        if (start !== s) continue
+        note(voice, key, length, vol, 1, glide)
+        if (high) note('tine', key - 12.06, length, vol * .61, side)
+      }
+    }
+
+    if (id === 'menu') {
+      // Swung electric piano, brushed backbeat and little bass pickups.
+      if (s === 0 || s === 10 || (s === 7 && n % 2)) drum('kick', .23, 1.12)
+      if (s === 4 || s === 12) drum('snap', .105, .94)
+      if (s % 2 === 0 || (fill && s === 15)) drum('hat', s % 4 ? .086 : .044, 1.19, side)
+      if (s === 0 || s === 6 || s === 11) harmony('tine', s === 0 ? 4.5 : 2, s === 0 ? .101 : .065)
+      if (s === 0 || s === 10) note('bass', root, s === 0 ? 5 : 3, .196)
+      if (s === 7 || (s === 14 && n % 2)) note('bass', root + (s === 7 ? 7 : 12), 1.3, .138)
+      if (s === 0 && n >= 4) harmony('choir', 12, .025)
+      hook('glass', .092, 0)
+      return
+    }
+
+    if (breakbeat) {
+      if (!s) harmony('choir', 14, .057)
+      if (bar === 15 && s >= 8 && (s >= 12 || !(s % 2))) drum('snap', .075 + (s-8)*.031, .83 + (s-8)*.052)
+    } else {
+      const kick = id === 'forge' ? [0,3,6,10,12].includes(s) :
+        id === 'nexus' ? [0,7,10].includes(s) || (s === 14 && n % 2) : s % 4 === 0
+      if (kick) {
+        drum('kick', dark ? .43 : .365, id === 'forge' ? .92 : 1)
+        // Briefly clear space in sustained parts for the downbeat.
+        band.gain.setValueAtTime(1, t)
+        band.gain.linearRampToValueAtTime(id === 'prism' ? .35 : .56, t + .009)
+        band.gain.linearRampToValueAtTime(1, t + 1.85 * beat)
+      }
+      if (id === 'forge' ? s === 8 : s === 4 || s === 12) drum('snap', .235, dark ? .88 : 1.085)
+      if (s % 2 === 0) drum('hat', s % 4 ? .172 : .082, s % 4 ? .87 : 1.13, side)
+      else if (high || id === 'circuit') drum('hat', .064, 1.42, side)
+      if (fill && s !== 12 && (s % 2 || n === 7)) drum(dark ? 'tom' : 'snap', .17, 1.16 - (s-12)*.12, side)
+    }
+
+    if (id === 'nexus') {
+      // Lydian halo, interleaving glass arpeggios and a broken beat.
+      if (!s && !breakbeat) harmony('choir', 13, .066)
+      if ([0,6,10,14].includes(s)) note('bass', root + (s === 6 ? 12 : 0), s === 0 ? 4.4 : 1.65, .207)
+      if (s % 2 === 0) note('glass', chord[[1,3,2,4,3,2,4,2][s/2]] + (bar % 2 ? 12 : 0), .88, .07, side)
+      if (s === 3 || s === 11 || (high && s === 15)) drum('iron', .067, 1.64, side)
+      hook('tine', .142, -.25)
+    } else if (id === 'circuit') {
+      // Short chromatic pulses, dissonant stabs and hard laser dives.
+      if (!breakbeat && s % 4) {
+        const up = (s === 3 || s === 11 || (high && s === 14))
+        note('bass', root + (up ? 12 : 0), .68, up ? .148 : .221)
+        if (s % 4 === 2 || up) note('blade', root + 12, .58, .103, 1, up ? 7 : 0)
+      }
+      if (s === 0 || s === 7 || (s === 13 && n % 2)) harmony('blade', .93, .076)
+      if (s === 15 || (bar % 4 === 2 && s === 6)) note('beam', root + 24, 1.12, .115, side, 19)
+      hook('beam', .132, .83)
+    } else if (id === 'forge') {
+      // Three, three, two. Hammer hits trade places with low drums.
+      if ([0,3,6,8,11,14].includes(s)) {
+        note('bass', root + (s === 11 ? 7 : 0), 1.87, .236, 1, -.52)
+        if (!breakbeat) drum(s === 3 || s === 11 ? 'iron' : 'tom', .225, s >= 8 ? .78 : 1, side)
+      }
+      if (s === 0 || s === 6 || s === 11) harmony('brass', s === 6 ? 2.7 : 1.26, .075)
+      if (s === 5 || s === 13) drum('iron', .092, 1.49, side)
+      hook('blade', .142, -1.45)
+    } else {
+      // Wide chords rise between kicks, with octave chimes in the reprise.
+      if (!s && !breakbeat) harmony('bloom', 14.8, .079)
+      if (s % 4 === 2) note('bass', root, 1.7, .26)
+      if (s % 4 === 1 && !breakbeat) note('bass', root + 12, .71, .133)
+      if (!(s % 2)) note('tine', chord[[1,2,3,4,2,3,4,3][s/2]] + (high ? 12 : 0), 1.18, .091, side)
+      hook('bloom', .156, -.54)
+    }
+  }
+
+  return (now, resumed) => {
+    if (resumed) next = now + .018
+    // Skip missed notes after tab throttling. Never play a backlog at once.
+    if (next < now) {
+      const missed = Math.ceil((now - next) / beat)
+      index += missed
+      next += beat * missed
+    }
+    while (next < now + .205) {
+      play(next + (index % 2 ? beat * swing : 0), index++)
+      next += beat
+    }
+  }
+}
+
+function chase(param, value, t, time = .044) {
+  param.setTargetAtTime(value, t, time)
+}
+
+// One noise loop fans out into three continuously tuned filters. Updating a
+// frame only changes controls. The oscillators and filters live for the run.
+function thrusters(ctx, bank, out) {
+  const bus = gain(ctx, out, 0)
+  const image = stereo(ctx, bus, 0)
+  const drive = gain(ctx, image, 0), turbine = gain(ctx, image, 0)
+  const core = oscillator(ctx, bank, drive, 'bass', 49)
+  const rotor = oscillator(ctx, bank, turbine, 'triangle', 102)
+  const air = gain(ctx, image, 0), rail = gain(ctx, image, 0), skid = gain(ctx, image, 0)
+  const wind = filter(ctx, air, 'bandpass', 470, .62)
+  const rush = filter(ctx, rail, 'bandpass', 140, 1.3)
+  const friction = filter(ctx, skid, 'bandpass', 1650, 1.9)
+  const noise = sampleSource(ctx, wind, bank.noise)
+  noise.loop = true
+  noise.connect(rush)
+  noise.connect(friction)
+  core.start()
+  rotor.start()
+  noise.start()
+  let last = -1, previousSpeed = 0
+  return {
+    update(t, dt, data) {
+      if (t - last < .023) return
+      const speed = clamp(data.speed), boost = clamp(data.boost)
+      const elapsed = Math.max(t - last, clamp(dt))
+      const load = last < 0 ? 0 : clamp((speed - previousSpeed) * .65 / elapsed, -1)
+      previousSpeed = speed
+      last = t
+      const drift = clamp(data.drift), steer = clamp(data.steer, -1), near = clamp(data.near)
+      const revs = speed * (.59 + .41 * speed)
+      chase(core.frequency, 47 + 62 * revs + boost * 21 - drift * 7, t, .084)
+      const flutter = Math.sin(t * 5.1) + .5 * Math.sin(t * 7.2)
+      chase(rotor.frequency, 97 + 195 * revs + boost * 79 + load * 35 + flutter * 1.7, t, .061)
+      chase(drive.gain, .016 + .023 * speed + boost * .013 + load * .01, t)
+      chase(turbine.gain, .003 + .008 * speed + boost * .009, t)
+      chase(air.gain, .06 * revs + .053 * boost, t)
+      chase(wind.frequency, 360 + 940 * speed + 1640 * boost, t)
+      chase(rail.gain, near * speed * .148, t)
+      chase(rush.frequency, 158 + near * 334 + Math.abs(steer) * 132, t)
+      chase(skid.gain, drift * (.06 + speed * .109), t, .028)
+      chase(friction.frequency, 1030 + 1230 * speed + 610 * drift + 320 * steer, t)
+      if (image.pan) chase(image.pan, steer * (.18 + drift * .4), t)
+      // Release even if the caller leaves a race without any final update.
+      bus.gain.cancelScheduledValues(t)
+      chase(bus.gain, 1, t, .024)
+      chase(bus.gain, 0, t + .24, .073)
+    },
+    stale: t => t - last > .76,
+    stop(t) {
+      bus.gain.cancelScheduledValues(t)
+      chase(bus.gain, 0, t, .015)
+      for (const node of [core, rotor, noise]) node.stop(t + .1)
+    },
+  }
+}
+
+const spacing = {
+  nav: .042, select: .09, count: .18, go: .35, ready: .19,
+  pickup: .082, boost: .15, scrape: .145, bump: .115, pulse: .16,
+  shield: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
+}
+
+function effect(ctx, bank, out, key, pan) {
+  const start = ctx.currentTime + .004
+  const path = stereo(ctx, out, pan)
+  function tone(voice, pitch, end, length, vol, delay = 0, attack = .006, release = .065) {
+    const t = start + delay
+    const node = oscillator(ctx, bank, envelope(ctx, path, t, vol, length, attack, .47, release), voice, pitch)
+    node.frequency.setValueAtTime(pitch, t)
+    if (pitch !== end) node.frequency.exponentialRampToValueAtTime(end, t + length)
+    node.start(t)
+    node.stop(t + length + release)
+  }
+  function sweep(from, to, length, vol, attack = .01, delay = 0, q = 1.25) {
+    const t = start + delay
+    const f = filter(ctx, envelope(ctx, path, t, vol, length, attack, .39, .12), 'bandpass', from, q)
+    f.frequency.setValueAtTime(from, t)
+    f.frequency.exponentialRampToValueAtTime(to, t + length)
+    const node = sampleSource(ctx, f, bank.noise)
+    node.start(t, t % .81)
+    node.stop(t + length + .125)
+  }
+  function chime(notes, interval, length, vol, voice = 'glass') {
+    notes.forEach((note, i) => tone(voice, hz(note), hz(note), length, vol, i * interval, .007, .18))
+  }
+
+  switch (key) {
+    case 'nav':
+      tone('tine', 690, 572, .045, .148, 0, .004, .04)
+      break
+    case 'select':
+      chime([73,81], .061, .079, .123, 'tine')
+      break
+    case 'ready':
+      chime([57,64,69], .061, .14, .116)
+      sweep(430, 2250, .24, .093, .14)
+      break
+    case 'count':
+      tone('tine', 440, 440, .104, .231, 0, .004, .045)
+      tone('sine', 880, 880, .061, .081)
+      break
+    case 'go':
+      chime([69,76,81], .041, .23, .177, 'bloom')
+      tone('sine', 162, 49, .22, .222)
+      sweep(690, 4050, .34, .128, .095)
+      break
+    case 'pickup':
+      chime([83,88,92], .044, .069, .12)
+      break
+    case 'boost':
+      tone('sine', 157, 48, .23, .232)
+      tone('triangle', 130, 780, .37, .093, .02, .056, .115)
+      sweep(240, 3650, .39, .264, .094, 0, .74)
+      sweep(2500, 520, .43, .142, .053, .24)
+      break
+    case 'scrape':
+      sweep(3580, 730, .16, .304)
+      sweep(1700, 4700, .071, .136, .005, .056)
+      tone('blade', 260, 149, .128, .07)
+      break
+    case 'bump':
+      tone('bass', 145, 39, .144, .3)
+      sweep(1300, 140, .116, .355, .003, 0, .6)
+      break
+    case 'pulse':
+      tone('beam', 930, 93, .22, .134)
+      tone('sine', 315, 41, .31, .19, .06)
+      sweep(2700, 290, .28, .17)
+      break
+    case 'shield':
+      chime([66,73,78,85], .05, .178, .104)
+      tone('sine', 190, 381, .255, .105, 0, .08)
+      break
+    case 'slip':
+      sweep(350, 2400, .43, .167, .25)
+      tone('sine', 196, 392, .43, .063, 0, .24)
+      break
+    case 'overtake':
+      if (path.pan) {
+        const side = pan || .8
+        path.pan.setValueAtTime(side, start)
+        path.pan.linearRampToValueAtTime(-side * .42, start + .36)
+      }
+      sweep(2500, 320, .322, .255, .116, 0, .78)
+      tone('bass', 242, 68, .339, .128, 0, .114)
+      break
+    case 'lap':
+      chime([69,76,78,81], .086, .153, .126, 'tine')
+      break
+    case 'finish':
+    case 'win': {
+      const win = key === 'win'
+      chime(win ? [62,66,69,74,81,78,81,86] : [62,69,74,78,76,74], .099, .165, .155, 'bloom')
+      const at = win ? .69 : .49
+      for (const note of [50,57,66,74]) tone('tine', hz(note), hz(note), .57, .124, at, .02, .46)
+      tone('sine', 144, 52, .25, .27, at)
+      sweep(850, 4950, at, .164, at * .71)
+      sweep(5720, 1050, .57, .23, .012, at, .71)
+      break
+    }
+  }
+}
+
+export function createAudio() {
+  let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
+  let current, pending, tail
+  let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
+  let silenceAt = 0
+  const lastCue = new Map()
+
+  function wake() {
+    if (interval == null) interval = setInterval(tick, 48)
+  }
+
+  function idle() {
+    clearInterval(interval)
+    interval = null
+  }
+
+  function stopEngine() {
+    if (engine) engine.stop(ctx.currentTime)
+    engine = null
+  }
+
+  function release(song) {
+    if (!song || song.dead) return
+    song.dead = true
+    if (song.audio) {
+      const el = song.audio
+      el.onplaying = el.onwaiting = el.onerror = null
+      el.pause?.()
+      el.removeAttribute?.('src')
+      el.load?.()
+      song.source?.disconnect()
+    }
+    song.bus.disconnect()
+  }
+
+  function activate(song) {
+    if (tail !== song) release(tail)
+    tail = current
+    pending = null
+    current = song
+    const now = ctx.currentTime
+    if (tail) {
+      chase(tail.bus.gain, 0, now, .116)
+      tail.until = now + .71
+    }
+    chase(song.bus.gain, song.audio ? .81 : 1, now, tail ? .096 : .04)
+  }
+
+  function synth(id) {
+    // Wait for the next scheduling pass to create any instruments. Several
+    // course changes in one frame then cost a single score startup.
+    const score = has(recordings, id) ? recordings[id] : id
+    if (current?.score && !current.schedule) {
+      current.id = id
+      current.score = score
+      current.retry = false
+    } else activate({ id, bus: gain(ctx, musicBus, 0), score })
+    wake()
+  }
+
+  function failed(song, error) {
+    if (song.dead || disposed) return
+    release(song)
+    if (pending === song) pending = null
+    if (current === song) current = null
+    if (tail === song) tail = null
+    if (wanted === song.id && music && !paused && current?.id !== wanted) {
+      synth(song.id)
+      // Some mobile browsers require media.play() in a fresh gesture even
+      // after Web Audio is unlocked. Give that recording one such attempt.
+      current.retry = error?.name === 'NotAllowedError'
+    }
+  }
+
+  function play(song) {
+    if (!song.audio?.paused || song.starting) return
+    // A rejection from a retired element or an intentional pause is harmless.
+    song.deadline = ctx.currentTime + 4
+    const attempt = ++song.attempt
+    song.starting = true
+    try {
+      song.audio.play()?.catch(error => {
+        if (attempt === song.attempt) failed(song, error)
+      })
+    } catch (error) {
+      failed(song, error)
+    }
+  }
+
+  function stream(id) {
+    // Streaming keeps the decoded PCM for several minutes of stereo music
+    // out of the JS heap. Keep the old score playing until 'playing' arrives.
+    release(tail)
+    tail = null
+    const song = pending = { id, bus: gain(ctx, musicBus, 0), attempt: 0 }
+    try {
+      const el = song.audio = new Audio()
+      song.source = ctx.createMediaElementSource(el)
+      song.source.connect(song.bus)
+      el.loop = true
+      el.onplaying = () => {
+        song.starting = false
+        song.deadline = 0
+        if (song === pending && song.id === wanted && !song.dead) activate(song)
+      }
+      el.onerror = () => failed(song)
+      el.onwaiting = () => { song.deadline = ctx.currentTime + 4; wake() }
+      el.src = new URL('./music/' + id + '.mp3', import.meta.url).href
+      play(song)
+    } catch {
+      failed(song)
+    }
+  }
+
+  function hold(song) {
+    if (song?.schedule) song.held = true
+    if (!song?.audio || song.audio.paused) return
+    song.attempt++
+    song.starting = false
+    song.deadline = 0
+    song.audio.pause()
+  }
+
+  function tick() {
+    if (disposed || ctx.state !== 'running') return
+    const t = ctx.currentTime
+    if (engine?.stale(t)) stopEngine()
+    if (tail && (t >= tail.until || !music || paused)) {
+      release(tail)
+      tail = null
+    }
+    if (!music || paused) {
+      if (t >= silenceAt) {
+        hold(current)
+        hold(pending)
+        if (!engine) idle()
+      }
+      return
+    }
+    if (pending?.deadline && t >= pending.deadline) failed(pending)
+    if (current?.deadline && t >= current.deadline) failed(current)
+    if (current?.score) {
+      current.schedule ??= scorePlayer(ctx, bank, current.bus, current.score)
+      current.schedule(t, current.held)
+      current.held = false
+    }
+    tail?.schedule?.(t)
+    if (!engine && !pending && !tail && !current?.score && !current?.deadline) idle()
+  }
+
+  function sync() {
+    if (disposed || !ctx || ctx.state !== 'running' || !music || paused) return
+    wake()
+    if (pending && pending.id !== wanted) {
+      release(pending)
+      pending = null
+    }
+    if (pending) play(pending)
+    else if (current?.id === wanted) play(current)
+    else if (tail?.id === wanted) activate(tail)
+    else if (has(recordings, wanted)) stream(wanted)
+    else synth(wanted)
+  }
+
+  function unlock() {
+    if (disposed) return
+    if (!ctx) {
+      const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext
+      if (!AudioContext) return
+      try {
+        ctx = new AudioContext()
+        if (!ctx.createOscillator || !ctx.createBufferSource || !ctx.createBiquadFilter) return dispose()
+        // Allow headroom for compressor make-up gain when several cues meet.
+        let output = gain(ctx, ctx.destination, .78)
+        if (ctx.createDynamicsCompressor) {
+          const limiter = ctx.createDynamicsCompressor()
+          limiter.threshold.value = -9
+          limiter.knee.value = 9
+          limiter.ratio.value = 8
+          limiter.attack.value = .003
+          limiter.release.value = .14
+          limiter.connect(output)
+          output = limiter
+        }
+        duck = gain(ctx, output)
+        musicBus = gain(ctx, duck, paused ? 0 : music)
+        sfxBus = gain(ctx, output, sfx)
+        raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
+        bank = makeBank(ctx)
+        ctx.onstatechange = () => {
+          if (ctx.state === 'running') sync()
+          else {
+            hold(current)
+            hold(pending)
+            stopEngine()
+            release(tail)
+            tail = null
+            idle()
+          }
+        }
+      } catch {
+        // Games remain playable on devices without a usable audio graph.
+        dispose()
+        return
+      }
+    }
+    if (ctx.state === 'running') {
+      if (current?.retry && current.id === wanted && !pending && !paused && music) {
+        current.retry = false
+        stream(wanted)
+      }
+      sync()
+    } else {
+      try {
+        return ctx.resume()?.then(sync).catch(() => {})
+      } catch { /* The next trusted gesture can retry a blocked resume. */ }
+    }
+  }
+
+  function volumes(music01, sfx01) {
+    music = clamp(music01)
+    sfx = clamp(sfx01)
+    if (!ctx || disposed) return
+    const now = ctx.currentTime
+    chase(musicBus.gain, paused ? 0 : music, now, .017)
+    chase(sfxBus.gain, sfx, now, .017)
+    if (!music) {
+      silenceAt = now + .085
+      wake()
+    }
+    if (!sfx) stopEngine()
+    sync()
+  }
+
+  function theme(id) {
+    const next = has(scores, id) || has(recordings, id) ? id : 'menu'
+    if (next === wanted || disposed) return
+    wanted = next
+    stopEngine()
+    sync()
+  }
+
+  function pause(value) {
+    if (paused === !!value || disposed) return
+    paused = !!value
+    if (!ctx) return
+    const now = ctx.currentTime
+    if (paused) {
+      silenceAt = now + .085
+      stopEngine()
+      wake()
+    }
+    chase(raceBus.gain, paused ? 0 : 1, now, .012)
+    chase(musicBus.gain, paused ? 0 : music, now, .017)
+    sync()
+    if (!paused) tick()
+  }
+
+  function cue(key, pan = 0) {
+    if (disposed || !ctx || !sfx || !has(spacing, key)) return
+    const menu = key === 'nav' || key === 'select'
+    if (paused && !menu) return
+    const t = ctx.currentTime
+    if (t - lastCue.get(key) < spacing[key]) return
+    lastCue.set(key, t)
+    const finish = key === 'win' || key === 'finish'
+    if (finish) stopEngine()
+    if (finish || key === 'go' || key === 'lap') {
+      duck.gain.cancelScheduledValues(t)
+      chase(duck.gain, finish ? .34 : .69, t, .026)
+      chase(duck.gain, 1, t + (finish ? 1.15 : .35), .18)
+    }
+    effect(ctx, bank, menu ? sfxBus : raceBus, key, clamp(pan, -1))
+  }
+
+  function update(dt, data) {
+    if (!ctx || disposed || paused || !sfx || !data || ctx.state !== 'running') return
+    if (!engine) {
+      engine = thrusters(ctx, bank, raceBus)
+      wake()
+    }
+    engine.update(ctx.currentTime, dt, data)
+  }
+
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    idle()
+    stopEngine()
+    release(pending)
+    release(current)
+    release(tail)
+    pending = current = tail = bank = null
+    if (ctx) {
+      ctx.onstatechange = null
+      ctx.close?.()?.catch(() => {})
+    }
+  }
+
+  return { unlock, volumes, theme, update, cue, pause, dispose }
+}

@@ -1,0 +1,87 @@
+// Supply ARCADE_MODULES as an absolute path to node_modules containing Playwright.
+// ARCADE_BROWSER=webkit or chromium. The game receives no special test flags.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {resolve,extname} from 'node:path';
+import {createServer} from 'node:http';
+
+const root=new URL('../vector-tide/',import.meta.url);
+const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
+const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.mp3':'audio/mpeg','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,669],[382,678],[540,720],[1114,720],[720,1114],[1280,720]];
+test('Vector Tide · race controls, rotation, paused camera and records in '+engine,
+ {skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000},async t=>{
+ const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
+   ...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{})
+ });
+ const server=createServer(async(req,res)=>{
+  const file=req.url.replace(/^[/]jk-arcade[/]vector-tide[/]/,'')||'index.html';
+  if(file.includes('..')||!/^[-_a-zA-Z0-9./]+$/.test(file)){res.writeHead(400).end();return}
+  const url=new URL(file,root);
+  try{
+   if(!url.href.startsWith(root.href))throw Error('Outside game');
+   const bytes=await readFile(url);
+   res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Content-Length':bytes.length});
+   res.end(bytes);
+  }catch{res.writeHead(404).end()}
+ });
+ t.after(async()=>{await browser.close();server.closeAllConnections();server.close()});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const base='http://127.0.0.1:'+server.address().port+'/jk-arcade/vector-tide/';
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('request',r=>{if(r.url().startsWith('http')&&!r.url().startsWith(base))errors.push(r.url())});
+ const b=id=>p.locator('[data-action="'+id+'"]').first();
+ const tap=async id=>b(id).tap();
+ p.setDefaultTimeout(15000);
+ await p.goto(base);
+ await b('start').waitFor();
+ await tap('setup');await tap('opt-throttle-manual');await tap('opt-laps-1');await tap('back');
+ await tap('pilot');await tap('pick-3');await tap('choose');
+ assert.match(await b('pilot').innerText(),/Qwen/);
+ await tap('track');await tap('reverse');
+ for(const [i,[width,height]] of sizes.entries()){
+  await p.setViewportSize({width,height});
+  await tap('pick-'+i);
+  assert.equal(await p.locator('#track-list .on').getAttribute('data-action'),'pick-'+i);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ }
+ await tap('pick-0');await tap('choose');
+ // A stationary ship can be nudged by rivals. Isolate the throttle in a solo run.
+ await tap('mode-2');await tap('start');
+ await p.waitForFunction(()=>parseInt(document.querySelector('#timer').textContent.split(':')[1],10)>=1);
+ assert.equal(await p.locator('#speed').innerText(),'0');
+ await p.keyboard.down('ArrowUp');
+ await p.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>45);
+ await p.keyboard.down('ArrowRight');
+ for(const [width,height] of sizes){
+  await p.setViewportSize({width,height});
+  await p.waitForFunction(()=>document.querySelector('#world').clientWidth===innerWidth);
+  const ok=await p.evaluate(()=>[...document.querySelectorAll('#pad button,#pause,#angle')].every(el=>{
+   const b=el.getBoundingClientRect();
+   return b.width>=37&&b.height>=32&&b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1;
+  }));
+  assert.ok(ok,width+'×'+height+' touch bounds');
+ }
+ await p.keyboard.up('ArrowRight');await p.keyboard.up('ArrowUp');
+ await p.locator('#angle').tap();await p.locator('#pause').tap();
+ const frozen=await p.locator('#timer').textContent();
+ await tap('photo');await p.locator('[data-photo="plus"]').tap();
+ await p.locator('[data-photo="reset"]').tap();
+ await p.setViewportSize({width:669,height:867});
+ await p.locator('[data-photo="back"]').tap();
+ assert.equal(await p.locator('#timer').textContent(),frozen);
+ await p.keyboard.press('Escape');
+ await p.locator('#hud').waitFor();
+ await p.waitForFunction(t=>document.querySelector('#timer').textContent!==t,frozen);
+ await p.keyboard.press('Escape');await tap('quit');await tap('home');
+ await p.reload();await b('start').waitFor();
+ assert.match(await b('pilot').innerText(),/Qwen/);
+ assert.match((await b('track').textContent()).toLowerCase(),/reverse/);
+ const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-setup')));
+ assert.equal(saved.throttle,'manual');assert.equal(saved.laps,1);
+ assert.deepEqual(errors,[]);
+});

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>Vector Tide · JK Arcade</title>
+<meta name="theme-color" content="#0b1125">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vector Tide">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Choose your pilot and hover race through Brisbane, Maribor, Tokyo and nine other worlds. Play with touch, tilt, keyboard or controller.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="48x48" href="./icons/icon-48.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./icons/icon.svg">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./controls.css">
+<link rel="stylesheet" href="./photo.css">
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="effect"></div>
+<main id="menu"></main>
+<section id="hud" aria-label="Race instruments" hidden>
+ <div id="rank" class="gauge"></div>
+ <div id="chronos" class="gauge"><div id="lap"></div><time id="timer"></time></div>
+ <div class="instruments"><button id="angle" aria-label="Change camera"></button><button id="pause" aria-label="Pause">Ⅱ</button></div>
+ <canvas id="map" width="350" height="265" aria-label="Circuit map"></canvas>
+ <div id="resource"><div id="effect-label"></div><div id="item"></div></div>
+ <div id="dash"><div><span id="speed"></span><small> km/h</small></div><div class="power"><i></i><i></i></div><div id="powertext"></div></div>
+ <div id="banner" role="status"></div>
+ <div id="count" aria-live="polite"></div>
+</section>
+<div id="pad" hidden></div>
+<div id="toast" role="status"></div>
+<div id="loading"><div class="wordmark">VECTOR <b>TIDE</b></div><div id="engine">Powering up the grid…</div></div>
+<noscript>This game needs JavaScript and WebGL 2.</noscript>
+<script type="module" src="./main.mjs"></script>
+</body>
+</html>

@@ -240,6 +240,10 @@ browserTest('the game library filters, remembers favorites and opens the right g
   const games = JSON.parse(readFileSync(new URL('games.json', root)));
   const count = () => page.locator('article:visible').count();
   assert.equal(await count(), games.length);
+  assert.equal(await page.locator('#featured-title').textContent(), 'Vector Tide');
+  assert.equal(await page.locator('#play-feature').getAttribute('href'), 'vector-tide/');
+  await page.locator('#next').tap();
+  assert.equal(await page.locator('#featured-title').textContent(), 'Tideline');
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({width, height: 844});
