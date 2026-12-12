@@ -1,0 +1,75 @@
+# Vector Tide
+
+[Play in JK Arcade](https://jernejk.github.io/jk-arcade/vector-tide/)
+
+Start with **Riverlight**. Fly through the Story Bridge trusses at sunset. Tuck in behind another racer to charge the two bars, take the mint launch strip and spend your boost on the next straight. Pause on the bridge and open **Photo mode** for a view of the river.
+
+## Race the world
+
+| Cup | First circuit | Second circuit | Final |
+| --- | --- | --- | --- |
+| River | Riverlight · Brisbane | Atoll Sprint · Pacific islands | Drava Gold · Maribor |
+| Glacier | Polar Echo · Svalbard | Midnight Loop · Tokyo | Cinder Run · Io |
+| Voltage | Light Shift · Digital sector | Copper Wind · Arizona | Evergreen · Hanging gardens |
+| Cosmos | Sun Sail · Venus | New Intelligence · Machine city | Infinite Spectrum · Space |
+
+Select the circuit on the title screen and tap **Forward** to change direction. All twelve routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
+
+**Race** runs one, two, three or five laps against seven pilots. Cruise leaves more margin for mistakes. Sport rewards clean lines. Expert removes the pace adjustment based on the distance to your ship.
+
+**Cup** runs three races of two laps. Finish places pay 15, 12, 10, 8, 6, 4, 2 and 1 point. The last race decides a tie. Leaving the cup ends that attempt.
+
+**Time trial** removes rivals and random items for one flying attempt from a standing start. Race your best local ghost, including the original ship if you change pilots. Forward and reverse records are separate. Clearing browser data erases records. There is no account or cross-device sync.
+
+## Handling
+
+| Action | Touch | Keyboard | Standard controller |
+| --- | --- | --- | --- |
+| Steer | Slide or tap left and right | A / D or arrows | Left stick or D-pad |
+| Accelerate manually | Gas | W or ↑ | Right trigger |
+| Brake | Brake | S or ↓ | Left trigger |
+| Drift | Hold Drift while turning | Space | A |
+| Boost | Boost | Shift | B or RB |
+| Use item | Use | E or X | X or LB |
+| Pause | Ⅱ | P or Escape | Start |
+| Camera | Camera icon | C | Pause, then Settings |
+
+Steer early. Release a drift as the turn unwinds for a short launch. Riding a rail costs speed. Draft close behind another ship, collect cyan crystals or finish drifts to recharge. A full gold bar buys one boost.
+
+Gold boxes supply one item at a time. Comet gives a speed burst, Ripple slows nearby rivals, Veil protects you, Tractor accelerates you toward the next pilot and Flux attracts pickups.
+
+In **Settings**, hold the phone in your preferred position and choose **Tilt** for steering alone. Allow motion access when the browser asks. Lower an edge to turn. Keep automatic throttle for a relaxed ride, or select manual for a touch gas pedal.
+
+**Tilt + pitch** also lets you lean the top of the phone away to accelerate and pull it back to slow down. Use manual throttle for neutral coasting. The automatic option cruises at neutral. The pedals override the sensor. Change sensitivity, switch thumbs or recalibrate from the pause screen. Motion needs a compatible browser and a secure connection. The game starts each new session in touch mode until you opt in. Keyboard and controller work alongside touch.
+
+## Photos
+
+Pause, choose **Photo mode** and drag to orbit. Pinch or use the wheel to zoom. Pick another pilot with the arrows when rivals are present. **Save PNG** captures the world without controls. The keyboard equivalents are arrows, +/−, Q/E, H to hide, R to reset, Enter to save and Escape to return. On a controller, press B or Start to return to the pause menu.
+
+## Installation
+
+Play from the link above or install Vector Tide as its own app. In Safari on iPhone, use Share → Add to Home Screen and enable Open as Web App. In a supporting desktop or Android browser, use the install action. Keep the first session online while the worker stores the game and music. Offline play depends on your browser retaining site storage.
+
+WebGL 2 is required. **Adaptive** adjusts rendering resolution when frames run long. **Fast** reduces pixel load. **Reduced** disables extra motion effects. Display orientation is unrestricted.
+
+## Development
+
+The game uses native modules with local Three.js r180 and no remote runtime imports. Serve the repository over HTTP on localhost for development. The source for the racing model lives in [race.mjs](race.mjs). Each pilot uses a speed profile with a backward braking pass and a forward acceleration pass. The target line takes bends, exits, space to pass and nearby pickups into account. [tracks.mjs](tracks.mjs) defines the paths. [render.mjs](render.mjs) places the ships and camera in the same banked world used by the roads.
+
+From the repository root, regenerate the offline inventory after editing public game files. Run the Node tests and use the same Playwright installation as the launcher tests for browser coverage.
+
+```sh
+node test/vector-cache.cjs
+node test/vector-cache.cjs --check
+node --test test/vector-tide.test.mjs
+ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=chromium node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
+ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
+```
+
+## Credits
+
+An original JK Arcade game made with Astra 6.3. The eight fictional robot racers have original shapes and liveries. The assistant names are used for identification. No endorsement is implied.
+
+- [Original score and loop notes](music/MUSIC.md). The machine city, digital sector, caldera and space finale use live Web Audio synthesis.
+- [Jaunty Gumption, Desert of Lost Souls and Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
+- [Three.js license](THREE-LICENSE.txt) including the geometry utility. [Exo 2](exo-2-LICENSE.txt) and [Space Grotesk](space-grotesk-LICENSE.txt) use the SIL Open Font License.

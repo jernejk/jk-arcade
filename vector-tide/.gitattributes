@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.mp3 binary
+*.woff2 binary
+three.core.mjs -diff
+three.mjs -diff

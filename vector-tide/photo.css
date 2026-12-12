@@ -1,0 +1,127 @@
+.vt-photo-open :is(#effect, #toast, #menu, #hud, #pad) { display: none !important }
+.vt-photo {
+  --vp-x: clamp(9px, 2.6vw, 50px);
+  --vp-gap: clamp(6px, 1.1vmin, 13px);
+  --vp-glass: #09152be8;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+  -webkit-touch-callout: none;
+}
+.vt-photo:active { cursor: grabbing }
+.vp-tools {
+  position: absolute;
+  inset: var(--t) max(var(--vp-x), env(safe-area-inset-right)) var(--b) max(var(--vp-x), env(safe-area-inset-left));
+  pointer-events: none;
+  display: grid;
+  align-content: space-between;
+  grid-template-rows: auto 1fr auto;
+}
+.vt-photo .vp-top, .vt-photo .vp-bottom, .vt-photo .vp-icons, .vt-photo .vp-actions,
+.vt-photo .vp-pilot, .vt-photo .vp-zoom {
+  display: flex;
+  gap: var(--vp-gap);
+  align-items: center;
+  justify-content: space-between;
+}
+.vp-bottom { grid-row: 3 }
+.vp-title {
+  font: var(--title);
+  font-size: clamp(17px, 3.3vmin, 34px);
+  letter-spacing: -.03em;
+  text-shadow: 0 2px 3px #081225a3, 0 0 14px #081225;
+  text-transform: uppercase;
+}
+.vt-photo button {
+  pointer-events: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: .65em;
+}
+.vt-photo button svg { pointer-events: none }
+.vt-photo button:not(.primary) { background-color: var(--vp-glass) }
+.vt-photo .primary {
+  padding-inline: 1.2em;
+  min-height: 53px;
+  white-space: nowrap;
+}
+.vt-photo .vp-pilot, .vt-photo .vp-zoom {
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--vp-glass);
+  box-shadow: 0 3px 16px #06132e35;
+  padding: 5px;
+  min-height: 56px;
+}
+.vt-photo :is(.vp-zoom,.vp-pilot) button { background-color: #9ccaff1a }
+.vp-zoom output { min-width: 3em; font-variant-numeric: tabular-nums; text-align: center }
+.vp-name {
+  border-left: 4px solid var(--pilot);
+  line-height: 1.08;
+  padding-left: .75em;
+  margin-inline: .4em;
+  min-width: 8.6em;
+}
+.vp-name small { display: block; color: var(--frost); text-transform: uppercase; letter-spacing: .1em; font-size: .7em }
+.vp-name strong { display: block; font: var(--title); font-size: 1.42em; margin-top: 4px }
+.vp-hint, .vp-note:not(:empty) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--vp-glass);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .6em 1em;
+  font-size: .85em;
+  color: var(--frost);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.vp-hint { bottom: 9px }
+.vp-hint span:last-child { display: none }
+.vp-note:not(:empty) { top: calc(var(--t) + 53px); color: var(--aqua); font-size: 1rem }
+@media (pointer: coarse) {
+  .vp-hint span:first-child { display: none }
+  .vp-hint span:last-child { display: inline }
+}
+@media (max-width: 1180px) {
+  .vp-hint { bottom: 68px }
+}
+@media (max-height: 485px) {
+  .vp-hint { display: none }
+}
+@media (max-width: 680px) and (min-height: 486px) {
+  .vt-photo .vp-bottom { flex-direction: column; max-width: 380px; width: 100%; margin: auto }
+  .vp-actions, .vp-pilot { width: 100% }
+  .vp-actions > *, .vp-zoom output { flex-grow: 1 }
+  .vp-hint { bottom: calc(123px + 2 * var(--vp-gap)) }
+  .vp-name { flex: 1 }
+}
+@media (max-width: 680px) {
+  .vt-photo .vp-name { min-width: 6.5em; margin-inline: 0; font-size: .88em }
+  .vt-photo .primary { font-size: 1.02rem; padding-inline: .72em }
+  .vt-photo .vp-zoom { gap: 1px }
+  .vp-zoom output { min-width: 2.65em; font-size: .9em }
+}
+@media (max-width: 360px), (max-width: 590px) and (max-height: 485px) {
+  .vt-photo .vp-title { display: none }
+  .vt-photo .vp-zoom { display: none }
+  .vp-actions .primary { width: 100% }
+}
+@media (horizontal-viewport-segments: 2) {
+  .vp-title, .vp-hint { display: none }
+  .vp-note:not(:empty) { left: 24% }
+  .vt-photo .vp-pilot { max-width: calc(env(viewport-segment-width 0 0) - var(--vp-x) * 2) }
+  .vt-photo .vp-actions { max-width: calc(env(viewport-segment-width 1 0) - var(--vp-x) * 2) }
+}
+@media (horizontal-viewport-segments: 2) and (max-width: 756px) {
+  .vt-photo .vp-bottom { max-width: none; flex-direction: row }
+  .vt-photo .vp-actions { width: auto }
+  .vt-photo .vp-zoom { display: none }
+}
+@media (vertical-viewport-segments: 2) {
+  .vp-hint { display: none }
+}

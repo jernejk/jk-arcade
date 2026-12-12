@@ -1,0 +1,160 @@
+/* Safe, independent thumb zones. Pass pointer events through the centre. */
+.vt-controls {
+  --vt-gap: clamp(6px, 1.8vw, 24px);
+  --vt-left: calc(env(safe-area-inset-left, 0px) + var(--vt-gap));
+  --vt-right: calc(env(safe-area-inset-right, 0px) + var(--vt-gap));
+  --vt-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(6px, 2vh, 18px));
+  --vt-height: min(175px, 34vh);
+  --vt-zone: calc(100% - var(--vt-left) - var(--vt-right) - max(13px, var(--vt-gap)));
+  --vt-pad: min(41%, 222px);
+  --vt-keys: min(56%, 260px);
+  --vt-lim-l: calc(var(--vt-zone) * .43);
+  --vt-lim-r: calc(var(--vt-zone) * .57);
+  --vt-mint: #66ffe1;
+  --vt-gold: #ffd465;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.vt-controls[hidden] { display: none !important }
+.vt-controls[data-hand="left"] {
+  --vt-lim-l: calc(var(--vt-zone) * .57);
+  --vt-lim-r: calc(var(--vt-zone) * .43);
+}
+.vt-controls[data-throttle="auto"] { --vt-keys: min(52%, 226px) }
+@media (horizontal-viewport-segments: 2) {
+  .vt-controls[data-hand] {
+    --vt-lim-l: calc(env(viewport-segment-width 0 0, 50vw) - var(--vt-left) - var(--vt-gap));
+    --vt-lim-r: calc(env(viewport-segment-width 1 0, 50vw) - var(--vt-right) - var(--vt-gap));
+  }
+}
+@media (vertical-viewport-segments: 2) {
+  .vt-controls { --vt-height: min(175px, 34vh, env(viewport-segment-height 0 1, 50vh)) }
+}
+.vt-controls button[data-drive] {
+  --vt-ink: var(--vt-mint);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, .6vh, 5px);
+  color: white;
+  font: inherit;
+  font-size: clamp(10px, 1.8vmin, 13px);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .075em;
+  line-height: 1;
+  text-transform: uppercase;
+  border: 1px solid #bfdaff94;
+  background: linear-gradient(145deg, #20314bdd, #091327d6 70%);
+  border-radius: 5px;
+  box-shadow: inset 0 -3px 0 #04092080, inset 0 1px 0 #ffffff32, 0 3px 10px #040e2140;
+  transform: skewX(-4deg);
+  touch-action: none;
+  pointer-events: auto;
+  appearance: none;
+}
+.vt-controls button[data-drive].vt-held {
+  border-color: white;
+  background: var(--vt-ink);
+  color: #051328;
+  box-shadow: 0 0 13px #8bd3ff8c, inset 0 -3px #15254038;
+}
+.vt-controls button[data-drive] > * { pointer-events: none }
+.vt-controls button svg {
+  width: clamp(17px, 5.6vmin, 29px);
+  height: auto;
+  max-height: 60%;
+  fill: var(--vt-ink);
+}
+.vt-controls .vt-held svg { fill: currentColor }
+.vt-controls button.vt-steer {
+  position: absolute;
+  bottom: var(--vt-bottom);
+  left: var(--vt-left);
+  width: min(var(--vt-pad), var(--vt-lim-l));
+  height: min(94px, calc((var(--vt-height) - var(--vt-bottom)) * .79));
+  justify-content: space-between;
+  padding: 8px min(2.2vw, 16px);
+  background: linear-gradient(113deg, #071631da, #182c48b8 53%, #071631da);
+}
+.vt-controls .vt-steer svg { width: 22%; max-height: 38px; fill: white }
+.vt-controls .vt-steer svg:last-child { transform: scaleX(-1) }
+.vt-controls .vt-rail {
+  width: 52%;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #e0effe94 0 2px, transparent 2px 10%);
+  position: relative;
+}
+.vt-controls .vt-rail i {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--vt-turn, 0%));
+  transform: translate(-50%, -50%);
+  width: 7px;
+  height: clamp(22px, 5.8vh, 36px);
+  background: var(--vt-mint);
+  box-shadow: 0 0 12px #66ffe177;
+}
+.vt-controls .vt-steer.vt-held svg { fill: currentColor }
+.vt-controls .vt-held .vt-rail { background: #05132859 }
+.vt-controls .vt-held .vt-rail i { background: currentColor }
+.vt-controls .vt-pedals {
+  position: absolute;
+  right: var(--vt-right);
+  bottom: var(--vt-bottom);
+  display: grid;
+  width: min(var(--vt-keys), var(--vt-lim-r));
+  height: min(147px, calc(var(--vt-height) - var(--vt-bottom)));
+  gap: clamp(4px, 1.2vmin, 8px);
+  grid-template-rows: 1fr 1.14fr;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas: "item item item boost boost boost" "brake brake drift drift gas gas";
+}
+.vt-controls .vt-pedals button { flex-direction: column }
+.vt-controls .vt-pedals [data-drive="use"] { grid-area: item; --vt-ink: #a9caff }
+.vt-controls .vt-pedals [data-drive="boost"] { grid-area: boost; --vt-ink: var(--vt-gold); border-color: #ffd465cf }
+.vt-controls .vt-pedals [data-drive="drift"] { grid-area: drift; --vt-ink: white }
+.vt-controls .vt-pedals [data-drive="brake"] { grid-area: brake; --vt-ink: #ff7987; border-color: #ff7987cf }
+.vt-controls .vt-pedals [data-drive="gas"] { grid-area: gas; border-color: #66ffe1cf }
+.vt-controls[data-throttle="auto"] .vt-pedals {
+  grid-template-areas: "item item item boost boost boost" "brake brake brake drift drift drift";
+}
+.vt-controls[data-throttle="auto"] [data-drive="gas"] { display: none }
+.vt-controls[data-hand="left"] .vt-steer {
+  left: auto;
+  right: var(--vt-right);
+  width: min(var(--vt-pad), var(--vt-lim-r));
+}
+.vt-controls[data-hand="left"] .vt-pedals {
+  left: var(--vt-left);
+  right: auto;
+  width: min(var(--vt-keys), var(--vt-lim-l));
+  direction: rtl;
+}
+@media (min-aspect-ratio: 118/100) and (max-width: 745px) {
+  .vt-controls {
+    --vt-pad: calc(40% - var(--vt-left) - var(--vt-right));
+    --vt-keys: max(140px, calc(41% - var(--vt-left) - var(--vt-right)));
+  }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  .vt-controls .vt-pedals {
+    min-height: calc(88px + clamp(4px, 1.2vmin, 8px));
+    grid-template-rows: minmax(44px, 1fr) minmax(44px, 1.14fr);
+  }
+  .vt-controls .vt-pedals button { flex-direction: row }
+  .vt-controls button svg { width: 14px }
+}
+@media (max-height: 340px) and (max-width: 430px) and (orientation: landscape) {
+  .vt-controls .vt-pedals button { flex-direction: column }
+}

@@ -1,0 +1,457 @@
+import {tracks,buildCourse,reverseCourse} from './tracks.mjs';
+import {Race,difficulties,items,step,clamp} from './race.mjs';
+import {pilots} from './ships.mjs';
+import {Visuals} from './render.mjs';
+import {createControls} from './controls.mjs';
+import {createAudio} from './audio.mjs';
+import {install} from './install.mjs';
+import {openPhoto} from './photo.mjs';
+import {$,two,chrono,chart,startHUD,updateHUD} from './instruments.mjs';
+
+const modes=['Race','Cup','Time trial'];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup'];
+const cameraNames={chase:'Chase',high:'High chase',nose:'Nose'};
+const angles=Object.keys(cameraNames);
+const defaults={pilot:0,track:0,mode:'touch',throttle:'auto',hand:'right',sensitivity:1,angle:'chase',quality:'auto',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,assist:true,music:.48,sfx:.72,level:1,laps:3};
+const choices={angle:angles,quality:['auto','high','low'],hand:['left','right'],throttle:['auto','manual'],level:[0,1,2],laps:[1,2,3,5]};
+defaults.reverse=false;
+const opt={...defaults};
+const key='vt-v1-';
+let storage=true;
+function load(name){
+ try{return JSON.parse(localStorage.getItem(key+name))}catch{return null}
+}
+function save(name,v){
+ try{localStorage.setItem(key+name,JSON.stringify(v));return true}catch{storage=false;return false}
+}
+const prefs=load('setup')||{};
+for(const [k,v] of Object.entries(defaults)){
+ if(typeof v===typeof prefs[k]&&(!choices[k]||choices[k].includes(prefs[k])))opt[k]=prefs[k];
+}
+if(!Number.isInteger(opt.track)||!tracks[opt.track])opt.track=0;
+if(!Number.isInteger(opt.pilot)||!pilots[opt.pilot])opt.pilot=0;
+opt.mode='touch'; // Permission is requested only after choosing a tilt mode.
+opt.sensitivity=clamp(opt.sensitivity,.5,1.6);opt.music=clamp(opt.music);opt.sfx=clamp(opt.sfx);
+const courseCache=new Map();
+function course(index=opt.track){
+ if(!courseCache.has(index))courseCache.set(index,buildCourse(tracks[index]));
+ if(opt.reverse){
+  if(!courseCache.has(index+12))courseCache.set(index+12,reverseCourse(courseCache.get(index)));
+  return courseCache.get(index+12);
+ }
+ return courseCache.get(index);
+}
+function routeKey(k){return opt.reverse?k+'-reverse':k}
+const audio=createAudio(),menu=$('menu'),pad=$('pad');
+let vis,race,mode=0,cup=null,view='home',previous='home',preview=0;
+let current='home',paused=false,ready=false,countdown=0,accum=0,nextFrame=0;
+let closePhoto=null;
+let steeringRequest=0;
+let newRecord=false,ghost=[],finishWait=0,bannerUntil=0,toastTimer;
+const controls=createControls(pad,{
+ pause,boost:()=>{if(current==='live'&&!race.boost(race.me))showBanner(race.me.charge<50?'Fill a boost bar':'Recharging',.5)},
+ use:()=>{if(current==='live'&&!race.use())showBanner('Collect a gold box',.6)},
+ menu:navigate,notice:notify
+});
+function notify(s){
+ clearTimeout(toastTimer);$('toast').textContent=s;
+ toastTimer=setTimeout(()=>$('toast').textContent='',2600);
+}
+function prefsChanged(modeChanged=false){
+ const options={throttle:opt.throttle,hand:opt.hand,sensitivity:opt.sensitivity};
+ if(modeChanged)options.mode=opt.mode;
+ controls.configure(options);
+ audio.volumes(opt.music,opt.sfx);
+ if(vis){vis.angle=opt.angle;if(vis.quality!==opt.quality)vis.resize(opt.quality)}
+ if(race)race.assist=opt.assist;
+ save('setup',opt);
+}
+function best(k){
+ const v=load('record-'+k);
+ return v&&Number.isFinite(v.time)&&v.time>0&&Number.isInteger(v.pilot)&&pilots[v.pilot]?v:null;
+}
+const icons={
+ settings:'<path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/>',
+ back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
+ next:'<path d="m9 5 7 7-7 7"/>',prev:'<path d="m15 5-7 7 7 7"/>',
+ flag:'<path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/>',
+ camera:'<path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2"/><circle cx="12" cy="13" r="4"/>',
+ score:'<path d="M7 4h10v5a5 6 0 0 1-10 0ZM12 15v5M8 20h8M7 6H3v2q0 5 5 4M17 6h4v2q0 5-5 4"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17h.01"/>',
+ sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
+ mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/>',
+ down:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>'
+};
+const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+icons[k]+'</svg>';
+const btn=(action,label,kind='',aria='')=>`<button data-action="${action}" class="${kind}" ${aria?'aria-label="'+aria+'"':''}>${label}</button>`;
+const icon=(action,i,aria)=>btn(action,ico(i),'icon',aria);
+const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="M0 1h12l10 18-5 10zm17 0h12l-6 11z"/><path fill="#fff" d="M34 1h13L28 33H16z"/></svg>JK Arcade</div>';
+const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back','back','Go back')}<div class="brand">${title}</div></div>`:logo}<div class="row">${icon('sound',opt.music||opt.sfx?'sound':'mute','Toggle sound')}${icon('setup','settings','Settings')}</div></div>`;
+const dot=i=>`<i class="pilot-dot" style="--pilot:${pilots[i].color}"></i>`;
+const selected=(b)=>b?'on':'';
+function screen(id,html,layout=id){
+ if(current==='setup'&&id!=='setup'){
+  steeringRequest++;
+  if(opt.mode==='touch')controls.configure({mode:'touch'});
+ }
+ current=id;menu.hidden=false;menu.dataset.screen=layout;
+ menu.innerHTML=html;
+ $('toast').textContent='';
+}
+function home(){
+ view='home';race=null;cup=null;paused=false;
+ audio.pause(false);audio.theme('menu');
+ controls.setActive(false);$('hud').hidden=true;$('effect').className='';
+ const c=course(mode===1?Math.floor(opt.track/3)*3:opt.track);vis.load(c);vis.showroom(opt.pilot);
+ screen('home',top()+`<div class="panel">
+ <div class="wordmark" role="heading" aria-level="1">VECTOR<br> <b>TIDE</b></div>
+ <div class="mode">${modes.map((m,i)=>btn('mode-'+i,m,selected(mode===i))).join('')}</div>
+ <div class="row">
+ ${btn('track','<span class="label">'+(opt.reverse?'Reverse · ':'')+(mode===1?'Cup':'Circuit '+two(opt.track+1))+'</span><strong>'+(mode===1?cups[Math.floor(opt.track/3)]:c.name)+'</strong>','cell')}
+ ${btn('pilot','<span class="label">Pilot</span><strong>'+dot(opt.pilot)+pilots[opt.pilot].name+'</strong>','cell')}</div>
+ <div class="row">${btn('start',(mode===1?'Start cup':mode===2?'Beat the clock':'Race now')+ico('next'),'primary home-go') }
+ ${mode===2?btn('records',ico('score')+'Best','level'):btn('level',difficulties[opt.level]+' ↻','level','Change difficulty, '+difficulties[opt.level])}</div>
+ <div class="home-caption label">${mode===1?'Three circuits · Two laps each':mode===2?'One lap · Race your fastest ghost':opt.laps+' lap'+(opt.laps>1?'s':'')+' · '+(opt.throttle==='auto'?'Auto':'Manual')+' throttle'}</div>
+ </div>
+ <div class="footer"><div class="row">${btn('help',ico('help')+'How to play')}${btn('records',ico('score')+'Records')}${icon('install','down','Install game')}</div>
+ <div class="tag"><div><small>${pilots[opt.pilot].ship}</small>${c.region}</div></div></div>`);
+}
+function pilotMenu(){
+ view='pilot';vis.showroom(preview);
+ const p=pilots[preview];
+ screen('pilot',top('Select pilot')+`<div class="panel" style="--pilot:${p.color}">
+ <div class="pilot"><div class="kicker">${two(preview+1)} · ${p.ship}</div>
+ <h2 class="name">${p.name}</h2><p>${p.bio}</p>
+ <div class="stats">${['Speed','Steering','Launch'].map((x,i)=>`<div class="stat">${x}${Array.from({length:5},(_,j)=>'<i class="'+(j<[p.speed,p.handling,p.accel][i]?'filled':'')+'"></i>').join('')}</div>`).join('')}</div></div>
+ <div class="dots">${pilots.map((d,i)=>`<button data-action="pick-${i}" style="--pilot:${d.color}" aria-label="${d.name}" class="${selected(i===preview)}">${two(i+1)}</button>`).join('')}</div>
+ <div class="row">${icon('prev','prev','Previous pilot')}${btn('choose','Select '+p.name,'primary')}${icon('next','next','Next pilot')}</div>
+ </div><span class="home-caption"></span>`);
+}
+function trackMenu(){
+ const c=course(preview),group=Math.floor(preview/3);
+ view='track';vis.load(c);vis.clear();
+ const cupInfo=mode===1;
+ screen('track',top(cupInfo?'Select cup':'Select circuit')+`<div class="track-group">
+ <div class="direction">${btn('reverse',opt.reverse?'⇄ Reverse':'⇄ Forward',selected(opt.reverse),'Switch race direction. '+(opt.reverse?'Reverse':'Forward'))}</div>
+ <div class="track-info"><div class="title"><div class="kicker">${cupInfo?cups[group]+' · Round '+(preview%3+1):c.region}</div>
+ <h2 class="name">${c.name}</h2>
+ <p>${cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
+ <canvas width="420" height="260" id="course-map" aria-label="Course layout"></canvas>
+ <div class="nav">${icon('prev','prev','Previous circuit')}${btn('choose',cupInfo?'Select cup':'Select','primary')}${icon('next','next','Next circuit')}</div>
+ </div>
+ <div id="track-list">${tracks.map((d,i)=>`<button class="${selected(i===preview)}" data-action="pick-${i}" style="--pilot:${d.accent}" aria-label="${d.name}">${two(i+1)}${cupInfo&&Math.floor(i/3)===group?'<span>●</span>':''}</button>`).join('')}</div></div>`);
+ chart($('course-map'),c);
+ const chosen=menu.querySelector('#track-list .on');chosen.parentElement.scrollLeft=chosen.offsetLeft-chosen.parentElement.clientWidth/2+32;
+}
+function overlay(id,title,body,closable=true){
+ screen(id,`<div class="sheet"><div class="cap"><h2>${title}</h2>${closable?icon('back','close','Close'):''}</div>${body}</div>`,'overlay');
+}
+function field(label,k,values,desc=''){
+ return `<div class="field"><span class="field-title">${label}</span><div class="choices">${values.map(([name,v])=>btn('opt-'+k+'-'+v,name,selected(opt[k]===v))).join('')}</div>${desc?'<p>'+desc+'</p>':''}</div>`;
+}
+function setup(keepScroll=false){
+ const scroll=keepScroll?menu.querySelector('.sheet')?.scrollTop:0;
+ overlay('setup','Settings',`${field('Steering','mode',[['Touch','touch'],['Tilt','tilt'],['Tilt + pitch','tiltBoth']],'Keyboard and controller always work. Tilt + pitch adds forward lean for gas and backward lean to slow down.')}
+ ${opt.mode!=='touch'?btn('center','Recalibrate')+' <small>'+controls.status()+'</small>':''}
+ ${field('Throttle','throttle',[['Automatic','auto'],['Manual','manual']],'Manual adds a gas pedal on touch screens.')}
+ ${field('Steering response','sensitivity',[['Gentle',.7],['Balanced',1],['Sharp',1.4]])}
+ ${field('Steering thumb','hand',[['Left','right'],['Right','left']])}
+ ${field('Corner assist','assist',[['On',true],['Off',false]])}
+ ${field('Camera','angle',angles.map(k=>[cameraNames[k],k]))}
+ ${field('Race distance','laps',[1,2,3,5].map(n=>[n+' lap'+(n>1?'s':''),n]),'Applies to the next single race.')}
+ ${field('Graphics','quality',[['Adaptive','auto'],['Fast','low'],['Sharp','high']])}
+ ${field('Extra motion','motion',[['Full',true],['Reduced',false]])}
+ ${['music','sfx'].map((k,i)=>`<div class="field"><label for="${k}" class="field-title">${i?'Effects':'Music'}</label><input type="range" id="${k}" min="0" max="100" value="${Math.round(opt[k]*100)}"></div>`).join('')}
+ <div class="row">${btn('credits','Credits') }${btn('back','Done','primary')}</div>`);
+ if(scroll)menu.querySelector('.sheet').scrollTop=scroll;
+}
+function help(){
+ overlay('help','How to race',`<p>Steer early. Hold the inside line, ride the mint arrows for speed and draft close behind another ship to charge your boost.</p>
+ <h3>Make the turn</h3><p>Tap either side of the steering pad or slide your thumb across it. Hold Drift as you turn and release as you straighten to launch out of the bend. Use the brake for a tighter line.</p>
+ <h3>Catch the leader</h3><p>Collect cyan crystals to fill your two boost bars. Spend each gold bar on a straight. Gold boxes hold one item at a time. Press Use when the moment is right.</p>
+ <div class="box">${Object.values(items).map(i=>`<p><strong style="color:${i.color}">${i.icon} ${i.label}</strong> · ${i.detail}</p>`).join('')}</div>
+ <h3>Keyboard</h3><p>Steer with A/D or ←/→. W or ↑ accelerates, S or ↓ brakes. Space drifts, Shift boosts and E uses your item. C changes camera. P or Escape pauses.</p>
+ <h3>Controller</h3><p>Left stick or D-pad to steer. Right trigger for gas, left for brake. A drifts, B boosts and X uses an item. Start pauses. Select menus with A and go back with B. In Photo mode, B or Start returns to pause.</p>
+ <h3>Motion steering</h3><p>In Settings, hold the phone in your playing position and choose Tilt. Lower an edge to turn that way. Choose Tilt + pitch if you also want to control speed. Set manual throttle to coast at neutral. Pause to recalibrate.</p>
+ <div class="row">${btn('setup','Settings')}${btn('back','Got it','primary')}</div>`);
+}
+function records(){
+ const entries=tracks.map((c,i)=>best(routeKey('time-'+i)));
+ overlay('records','Pilot log',`<div class="row">${btn('reverse',opt.reverse?'⇄ Reverse records':'⇄ Forward records',selected(opt.reverse))}</div><p>${entries.filter(Boolean).length} of 12 time trials complete. Ghosts and records stay on this device.</p>
+ <h3>Fastest time trials</h3>${entries.map((e,i)=>`<div class="order"><span>${two(i+1)}</span><span>${tracks[i].name}</span><span>${e?dot(e.pilot)+chrono(e.time):'–'}</span></div>`).join('')}
+ <h3>Cup trophies</h3>${cups.map((c,i)=>`<div class="order"><span>${two(i+1)}</span>${c}<span>${difficulties.map((d,l)=>load(routeKey('cup-'+i+'-'+l))===1?d:'').filter(Boolean).join(' · ')||'–'}</span></div>`).join('')}
+ <h3>Single race wins</h3><p>${tracks.filter((_,i)=>load(routeKey('win-'+i))===1).length} of 12 circuits</p>
+ <div class="row">${btn('back','Back','primary')}</div>`);
+}
+
+function showBanner(text,seconds=.9){
+ $('banner').textContent=text;bannerUntil=race.time+seconds;
+}
+function cue(key,v){
+ if(key==='finish')return;
+ if(key==='pad'||key==='drift')audio.cue('boost');
+ else if(key==='spark')audio.cue('nav');
+ else if(key==='hit'||key==='blocked')audio.cue('bump');
+ else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:0);
+ switch(key){
+  case 'use':showBanner(v);break;
+  case 'pickup':showBanner(items[v].detail,1.1);break;
+  case 'hit':showBanner('Caught in a ripple');break;
+  case 'blocked':showBanner('Deflected');break;
+  case 'lap':showBanner(v===race.laps?'Final lap':'Lap '+v,1.3);break;
+  case 'drift':showBanner('Drift boost',.6);break;
+ }
+}
+function runKey(){
+ return routeKey(mode===2?'time-'+opt.track:'race-'+race.course.id+'-'+opt.level+'-'+race.laps);
+}
+function start(fresh=false){
+ if(mode===1&&fresh)cup={n:Math.floor(opt.track/3),round:0,scores:pilots.map(()=>0)};
+ const index=mode===1?cup.n*3+cup.round:opt.track;
+ const c=course(index);
+ vis.load(c);
+ race=new Race(c,pilots,{pilot:opt.pilot,laps:mode===1?2:mode===2?1:opt.laps,solo:mode===2,level:opt.level,callback:cue,assist:opt.assist,seed:Math.floor(Math.random()*999999)});
+ const pb=mode===2?best(runKey()):null;
+ const path=pb?.ghost;
+ const ok=Array.isArray(path)&&path.length<=4500&&path.every(u=>Array.isArray(u)&&u.length===2&&u.every(Number.isFinite));
+ vis.grid(race,ok?path:null,pb?.pilot);
+ ghost=[];newRecord=false;finishWait=0;bannerUntil=0;
+ menu.hidden=true;paused=false;audio.pause(false);audio.theme(c.id);
+ startHUD(race);$('count').textContent='';
+ view='grid';countdown=3.2;current='grid';accum=0;controls.setActive(true);
+ nextFrame=performance.now();
+}
+function results(){
+ current='results';controls.setActive(false);$('hud').hidden=true;$('effect').className='';
+ // Present one clean finish frame and keep transient effects hidden on resize.
+ view='results';vis.draw(0,view,opt.motion);
+ const a=race.me,first=a.rank===1;
+ const standings=race.ladder.map((b,i)=>`<div class="order ${b===a?'me':''}">${i+1}<span>${dot(b.id)}${pilots[b.id].name}</span><span>${b.finish!=null?chrono(b.finish):'−'+Math.ceil(race.laps*race.course.length-b.s)+' m'}</span></div>`).join('');
+ const final=mode===1&&cup.round===2;
+ const leaderboard=mode===1?cup.scores.map((points,id)=>({points,id})).sort((a,b)=>b.points-a.points||race.racers.find(r=>r.id===a.id).rank-race.racers.find(r=>r.id===b.id).rank):[];
+ const cupPlace=leaderboard.findIndex(p=>p.id===opt.pilot)+1;
+ if(final&&cupPlace===1)save(routeKey('cup-'+cup.n+'-'+opt.level),1);
+ const title=mode===1?cups[cup.n]+' · '+(final?'Final':'Round '+(cup.round+1)):race.course.name;
+ const place=mode===2?(newRecord?'New best':'Time trial'):final?(cupPlace===1?'Cup winner':'Cup · '+ordinal(cupPlace)):first?'Victory':ordinal(a.rank)+' place';
+ const next=mode===1&&!final;
+ overlay('results',title,`<div class="overline"><span class="podium">${place}</span><strong>${chrono(a.finish)}</strong></div>
+ <p>${race.course.name} · ${a.boosts} boosts · ${a.crashes} scrapes</p>
+ ${newRecord&&mode!==2?'<span class="badge">New personal best</span>':''}
+ ${mode===2?'<p>Best '+chrono(best(runKey())?.time)+' · '+(storage?'Your fastest ghost races you next time.':'Storage unavailable')+'</p>':''}
+ <div class="row">${btn('home','Menu')}${btn(next?'advance':'restart',next?'Next race':mode===1?'Race cup again':'Retry','primary')}</div>
+ ${mode===1?'<h3>Championship points</h3>'+leaderboard.map(({id,points},i)=>`<div class="order ${id===opt.pilot?'me':''}">${i+1}<span>${dot(id)}${pilots[id].name}</span><span>${points} pts</span></div>`).join('')+'<small>Ties go to the higher finisher in the latest race.</small>':''}
+ ${mode!==2?'<h3>At the line</h3>'+standings:''}
+ <h3>Lap times</h3>${a.times.map((t,i)=>`<p>${i+1} · ${chrono(t)}</p>`).join('')}`,false);
+}
+function ordinal(n){return n+(['th','st','nd','rd'][n]||'th')}
+function finish(){
+ const a=race.me;
+ current='finish';finishWait=1.65;controls.setActive(false);
+ audio.cue(a.rank===1?'win':'finish');
+ const record=best(runKey());
+ if(!record||a.finish<record.time){
+  newRecord=save('record-'+runKey(),{time:a.finish,pilot:a.id,ghost:mode===2?ghost:undefined});
+ }
+ if(mode===1)race.ladder.forEach((p,i)=>cup.scores[p.id]+=[15,12,10,8,6,4,2,1][i]);
+ if(mode===0&&a.rank===1)save(routeKey('win-'+opt.track),1);
+ $('count').textContent=mode===2?'Finish':ordinal(a.rank);
+ $('banner').textContent='';
+}
+function pause(){
+ if(!['grid','live'].includes(current))return;
+ paused=true;controls.setActive(false);audio.pause(true);$('hud').hidden=true;
+ pauseScreen();
+}
+function pauseScreen(){
+ overlay('pause','Race paused',`<p>${race.course.name} · ${pilots[opt.pilot].name} · ${chrono(race.time)}</p>
+ <div class="row">${btn('resume','Resume','primary')}${btn('photo',ico('camera')+'Photo mode')}</div>
+ <div class="row">${btn('setup','Settings')}${btn('help','Controls')}</div>
+ <div class="row">${btn('retry','Restart race')}${btn('quit',mode===1?'Exit cup':'Exit race')}</div>`,false);
+}
+function resume(){
+ paused=false;controls.setActive(true);audio.pause(false);menu.hidden=true;
+ $('hud').hidden=false;current=countdown>0?'grid':'live';nextFrame=performance.now();
+}
+function cycleCamera(){
+ opt.angle=angles[(angles.indexOf(opt.angle)+1)%angles.length];prefsChanged();showBanner(cameraNames[opt.angle],.68);
+}
+function back(){
+ if(current==='pause')resume();
+ else if(current==='setup'&&previous==='help')help();
+ else if(current==='credits')setup();
+ else if(current==='results'&&mode===1&&cup.round<2)act('quit');
+ else if(current==='results')home();
+ else if(paused)pauseScreen();
+ else if(current==='help'||current==='setup'||current==='install'||current==='records'||current==='confirm'){
+  if(previous==='results'&&cup)results();else home();
+ }else if(current==='track'||current==='pilot')home();
+}
+function pick(delta,n){
+ const total=current==='track'?tracks.length:pilots.length;
+ preview=n??((preview+delta+total)%total);
+ if(current==='track')trackMenu();else pilotMenu();
+}
+async function act(id){
+ const [key,x,y]=id.split('-');
+ audio.unlock();audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
+ switch(key){
+  case 'mode':mode=+x;home();break;
+  case 'home':home();break;
+  case 'start':start(true);break;
+  case 'restart':start(mode===1);break;
+  case 'advance':cup.round++;start();break;
+  case 'track':preview=opt.track;trackMenu();break;
+  case 'reverse':opt.reverse=!opt.reverse;prefsChanged();if(current==='track')trackMenu();else records();break;
+  case 'pilot':preview=opt.pilot;pilotMenu();break;
+  case 'pick':pick(0,+x);break;
+  case 'prev':pick(-1);break;
+  case 'next':pick(1);break;
+  case 'choose':opt[current]=preview;prefsChanged();home();break;
+  case 'back':back();break;
+  case 'level':opt.level=(opt.level+1)%3;prefsChanged();home();break;
+  case 'records':previous=current;records();break;
+  case 'help':previous=current;help();break;
+  case 'resume':resume();break;
+  case 'photo':
+   current='photo';menu.hidden=true;
+   closePhoto=openPhoto(vis,race,()=>{
+    closePhoto=null;pauseScreen();
+    menu.querySelector('[data-action="photo"]').focus();
+   });
+   break;
+  case 'retry':case 'quit':
+   previous=current;
+   overlay('confirm',key==='retry'?'Restart race?':mode===1?'Leave cup?':'Leave race?',`<p>${key==='quit'&&mode===1?'This ends the current championship.':'Current race progress will be lost.'}</p><div class="row">${btn('back','Stay')}${btn(key==='retry'?'again':'home',key==='retry'?'Restart':'Leave','primary')}</div>`);
+   break;
+  case 'again':start();break;
+  case 'sound':
+   if(opt.music||opt.sfx){opt.music=0;opt.sfx=0}else{opt.music=.48;opt.sfx=.72}
+   prefsChanged();menu.querySelector('[data-action=sound]').innerHTML=ico(opt.music||opt.sfx?'sound':'mute');
+   notify(opt.music||opt.sfx?'Sound on':'Muted');break;
+  case 'install':
+   if(!await install()){
+    previous=current;
+    overlay('install','Play full screen',`<p>On iPhone, open this page in Safari, tap Share, choose Add to Home Screen and turn on Open as Web App.</p><h3>Other browsers</h3><p>Open the browser menu and choose Install app or Add to Home screen if available. Installing is optional. Leave the game open online for the first download before going offline.</p><div class="row">${btn('back','Done','primary')}</div>`);
+   }break;
+  case 'setup':previous=current;setup();break;
+  case 'center':notify(controls.calibrate()?'Centred here':'Waiting for motion');break;
+  case 'opt':{
+   if(x==='mode')steeringRequest++;
+   if(x==='mode'&&y!=='touch'){
+    const request=steeringRequest;
+    const ok=await controls.enableTilt();
+    if(current!=='setup'||request!==steeringRequest)return;
+    if(!ok){opt.mode='touch';const msg=controls.status();prefsChanged(true);setup(true);notify(msg+' · Use touch or controller');return}
+   }
+   opt[x]=typeof defaults[x]==='boolean'?y==='true':typeof defaults[x]==='number'?+y:y;
+   prefsChanged(x==='mode');setup(true);break;
+  }
+  case 'credits':overlay('credits','Credits',`<h3>Vector Tide · JK Arcade</h3><p>Original art, drivers, circuits and synth scores made with Astra 6.3. These fictional robot racers are independent of the model providers. City layouts are imagined for racing.</p>
+  <h3>Music</h3><p>Jaunty Gumption, Desert of Lost Souls and Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a></div>
+  <h3>Tools and type</h3><div class="row"><a href="./THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a><a href="./exo-2-LICENSE.txt" target="_blank" rel="noopener">Exo 2</a><a href="./space-grotesk-LICENSE.txt" target="_blank" rel="noopener">Space Grotesk</a></div>
+  <div class="row">${btn('back','Done','primary')}</div>`);break;
+ }
+}
+menu.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(b)act(b.dataset.action);
+});
+menu.addEventListener('input',e=>{
+ if(e.target.type==='range'){opt[e.target.id]=+e.target.value/100;prefsChanged()}
+});
+$('pause').onclick=pause;$('angle').innerHTML=ico('camera');$('angle').onclick=cycleCamera;
+function navigate(a){
+ if(current==='photo'){
+  if(a==='back'||a==='start')closePhoto?.();
+  return;
+ }
+ if(menu.hidden||!ready)return;
+ if(a==='back'){back();return}
+ if((current==='track'||current==='pilot')&&(a==='left'||a==='right')){
+  act(a==='left'?'prev':'next');return;
+ }
+ const list=[...menu.querySelectorAll('button:not([disabled]),input,a')].filter(b=>b.offsetWidth);
+ const focused=menu.querySelector('[data-focus]')||document.activeElement;
+ const ix=list.indexOf(focused);
+ const primary=menu.querySelector('.primary')||list[0];
+ if(a==='accept'||a==='start'){(ix<0?primary:focused)?.click();return}
+ if(focused?.type==='range'&&(a==='right'||a==='left')){
+  focused.value=Number(focused.value)+(a==='right'?5:-5);focused.dispatchEvent(new Event('input',{bubbles:true}));return;
+ }
+ focused?.removeAttribute('data-focus');
+ const i=ix<0?list.indexOf(primary):(ix+(['down','right'].includes(a)?1:-1)+list.length)%list.length;
+ const next=list[i];next?.setAttribute('data-focus','');next?.focus();audio.cue('nav');
+}
+menu.addEventListener('pointerdown',()=>menu.querySelector('[data-focus]')?.removeAttribute('data-focus'));
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!ready)return;
+ if(!menu.hidden){
+  const action={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Enter:'accept',Escape:'back'}[e.code];
+  if(action){e.preventDefault();if(!e.repeat||action!=='accept')navigate(action)}
+ }else if(e.code==='KeyC'&&!e.repeat)cycleCamera();
+});
+let lastUI=0;
+function frame(time){
+ requestAnimationFrame(frame);
+ if(!ready||document.hidden)return;
+ const game=current==='live'||current==='grid'||current==='finish';
+ // Poll every frame, even when menu animation is throttled or the camera is frozen.
+ const dt=clamp((time-nextFrame)/1000,0,.125);nextFrame=time;
+ const input=controls.read(dt,current==='live'&&accum+dt>=step);
+ if(paused||current==='results')return;
+ const drawDt=game?dt:clamp((time-lastUI)/1000,0,.125);
+ if(!game&&(time-lastUI)<(opt.motion?32:150))return;
+ lastUI=time;
+ if(game){
+  if(current==='grid'){
+   const was=Math.ceil(countdown);countdown-=dt;
+   const n=Math.ceil(countdown);
+   if(was!==n&&n>0)audio.cue('count');
+   if(countdown<=0){current='live';view='race';audio.cue('go');$('count').textContent='GO'}
+   else if(n<=3)$('count').textContent=String(n);
+  }else if(current==='live'){
+   accum+=dt;
+   while(accum>=step&&!race.done){
+    if(mode===2&&race.time*10>=ghost.length&&ghost.length<4500){
+     ghost.push([Math.round(race.me.s*100)*.01,Math.round(race.me.x*100)*.01]);
+    }
+    race.tick(input);accum-=step;
+   }
+   if(race.time>.7)$('count').textContent='';
+   if(race.time>=bannerUntil)$('banner').textContent='';
+   if(race.done)finish();
+   else{
+    const a=race.me;
+    audio.update(dt,{speed:clamp(a.speed/105),boost:clamp(a.boost*4),drift:clamp(a.drift),steer:a.steer,near:clamp(Math.abs(a.x)/12)});
+   }
+   vis.adapt(dt);
+  }else{
+   finishWait-=dt;
+   if(finishWait<=0){results();return}
+  }
+  updateHUD(race);
+ }
+ vis.draw(drawDt,view,opt.motion);
+}
+function resize(){
+ if(!vis)return;
+ vis.resize();if(ready&&current!=='photo')vis.draw(0,view,opt.motion);
+}
+window.addEventListener('resize',resize);
+window.visualViewport?.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){pause();audio.pause(true)}
+ else {nextFrame=performance.now();if(!paused)audio.pause(false)}
+});
+window.addEventListener('blur',()=>{if(ready)pause()});
+$('world').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();notify('Graphics paused. Waiting for recovery.')});
+$('world').addEventListener('webglcontextrestored',()=>{resize();notify('Graphics restored')});
+try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the system sans-serif fallback. */ }
+try{
+ vis=new Visuals($('world'));
+ prefsChanged();home();vis.draw(.001,view,opt.motion);ready=true;$('loading').hidden=true;
+ if(!storage)notify('Progress cannot be saved in this browser.');
+ requestAnimationFrame(frame);
+}catch(e){
+ $('engine').textContent='Could not start 3D. Enable WebGL 2 and reload in a current browser.';console.error(e);
+}

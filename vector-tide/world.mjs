@@ -1,0 +1,237 @@
+import * as T from './three.mjs';
+import {rand} from './tracks.mjs';
+const {Vector3:V,Color:C}=T;
+const white=new C('#ffffff');
+
+export function backdrop(scene,course){
+ const [top,horizon,sun]=course.sky;
+ const sunlight=new T.DirectionalLight(course.night?0xe3d4ff:0xffeddb,course.night?1.68:2.35);
+ sunlight.position.set(-.5,.75,-.45);
+ scene.add(sunlight,new T.HemisphereLight(course.night?0xc9cbff:0xfffafa,course.night?0x606cba:0x869ad1,course.night?1.72:1.95));
+ scene.fog=new T.FogExp2(course.fog,course.night?.00285:.00248);
+ scene.background=new C(course.fog);
+ const uniforms={};
+ for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
+ uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
+ uniforms.sun={value:new V(course.id==='brisbane'?-.96:-.35,course.id==='brisbane'?.2:course.night?.34:.43,-1).normalize()};
+ const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,
+ vertexShader:`varying vec3 look;
+ void main(){look=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 look;
+ uniform vec3 topColor,midColor,haze,sun,sunColor,seaColor;
+ uniform float time,dark;
+ float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+ float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(j),hash(j+vec2(1,0)),f.x),mix(hash(j+vec2(0,1)),hash(j+vec2(1)),f.x),f.y);}
+ void main(){
+ vec3 d=normalize(look); float h=max(0.,d.y); float dist=length(d-sun);
+ vec3 col=mix(midColor,topColor,pow(smoothstep(.01,.68,h),.37));
+ col=mix(haze,col,smoothstep(.0,.12,h));
+ if(d.y<0.){
+  float depth=-cameraPosition.y/min(-.0001,d.y);
+  vec2 world=cameraPosition.xz+d.xz*depth;
+  float ripple=noise(world*vec2(.17,1.9)+vec2(time*.2,time*.9));
+  float glint=pow(max(0.,dot(d,reflect(sun,vec3(0,1,0)))),56.);
+  vec3 base=seaColor*(.67+ .4*ripple)+sunColor*glint*(.18+smoothstep(.54,.76,ripple)*.98);
+  col=mix(base,haze,smoothstep(180.,800.,depth));
+ }else{
+  vec2 uv=d.xz/(.025+h);
+  float mist=noise(uv*vec2(2.,5.)+time*.011)+.33*noise(uv*vec2(6.,13.)-time*.014);
+  col=mix(col,sunColor,smoothstep(.76,1.23,mist)*.28*(1.-dark)*smoothstep(.015,.12,h));
+  float stars=hash(floor(d.xy*228.+d.z*21.));
+  col+=vec3(.6,.86,1.)*smoothstep(.998,1.,stars)*smoothstep(.1,.5,h)*dark;
+  col+=sunColor*(.38*exp(-dist*6.)+.27*exp(-dist*18.));
+  float disc=(1.-smoothstep(.09,.092,dist))*smoothstep(-.003,.01,h);
+  if(d.y<sun.y)disc*=smoothstep(.0,.09,fract(d.y*65.))+.1;
+  col=mix(col,sunColor*1.35,min(1.,disc));
+ }
+ gl_FragColor=vec4(col,1.);
+ #include <colorspace_fragment>
+ }`});
+ const mesh=new T.Mesh(new T.SphereGeometry(900,28,16),mat);
+ mesh.frustumCulled=false;mesh.renderOrder=100;scene.add(mesh);
+ return (cam,t)=>{mesh.position.copy(cam.position);uniforms.time.value=t};
+}
+
+// Combine simple static objects into a small number of vertex-coloured spatial batches.
+export function batch(group,cell=370){
+ const buckets=new Map(),gone=[],geos=new Set(),mats=new Set();
+ group.updateMatrixWorld(true);
+ function visit(o){
+  if(o.userData.dynamic||!o.visible)return;
+  for(const child of o.children)visit(child);
+  if(!o.isMesh||o.isInstancedMesh)return;
+  const m=o.material,g=o.geometry;
+  if(!g?.attributes.position||m.transparent||m.map||m.wireframe||!(m.isMeshBasicMaterial||m.isMeshLambertMaterial))return;
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  const center=g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
+  const lit=m.isMeshLambertMaterial;
+  const key=[lit?1:0,Math.floor(center.x/cell),Math.floor(center.z/cell)].join('/');
+  if(!buckets.has(key))buckets.set(key,{lit,parts:[],n:0,k:0});
+  const b=buckets.get(key);
+  b.parts.push(o);b.n+=g.attributes.position.count;b.k+=g.index?g.index.count:g.attributes.position.count;
+  gone.push(o);geos.add(g);mats.add(m);
+ }
+ visit(group);
+ const v=new V(),nm=new T.Matrix3();
+ for(const b of buckets.values()){
+  const a=new Float32Array(b.n*3),c=new Float32Array(b.n*3),n=b.lit?new Float32Array(b.n*3):null;
+  const ids=b.n>65534?new Uint32Array(b.k):new Uint16Array(b.k);
+  let p=0,k=0;
+  for(const o of b.parts){
+   const g=o.geometry,m=o.material;
+   if(n&&!g.attributes.normal)g.computeVertexNormals();
+   const attrs=g.attributes,color=m.vertexColors&&attrs.color;
+   nm.getNormalMatrix(o.matrixWorld);
+   const count=attrs.position.count, length=g.index?.count??count;
+   for(let i=0;i<length;i++)ids[k++]=p+(g.index?g.index.getX(i):i);
+   for(let i=0;i<count;i++,p++){
+    v.fromBufferAttribute(attrs.position,i).applyMatrix4(o.matrixWorld).toArray(a,p*3);
+    if(n)v.fromBufferAttribute(attrs.normal,i).applyNormalMatrix(nm).toArray(n,p*3);
+    c[p*3]=m.color.r*(color?color.getX(i):1);
+    c[p*3+1]=m.color.g*(color?color.getY(i):1);
+    c[p*3+2]=m.color.b*(color?color.getZ(i):1);
+   }
+  }
+  const geo=new T.BufferGeometry().setIndex(new T.BufferAttribute(ids,1));
+  geo.setAttribute('position',new T.BufferAttribute(a,3));geo.setAttribute('color',new T.BufferAttribute(c,3));
+  if(n)geo.setAttribute('normal',new T.BufferAttribute(n,3));
+  const Mat=b.lit?T.MeshLambertMaterial:T.MeshBasicMaterial;
+  group.add(new T.Mesh(geo,new Mat({vertexColors:true,side:T.DoubleSide})));
+ }
+ for(const o of gone)o.removeFromParent();
+ geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());
+}
+
+export function texture(width,height,draw){
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+ const pen=canvas.getContext('2d');draw(pen,width,height);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ return map;
+}
+
+function asphalt(course){
+ const r=rand(704), neon=course.accent;
+ const map=texture(1024,1024,(p,w,h)=>{
+  const base=p.createLinearGradient(0,0,w,0);
+  const dark=course.night?'#0b122a':'#242841';
+  base.addColorStop(0,neon+'bb');base.addColorStop(.045,dark);base.addColorStop(.45,course.night?'#25284a':'#424458');
+  base.addColorStop(.955,dark);base.addColorStop(1,neon+'bb');
+  p.fillStyle=base;p.fillRect(0,0,w,h);
+  for(let i=0;i<3900;i++){p.fillStyle=i%2?'#ffffff08':'#02072712'; p.fillRect(20+r()*984,r()*h,1+r()*2,r()*110)}
+  for(const x of [50,336,686,973]){
+   p.fillStyle='#050a2155';p.fillRect(x,0,5,h);
+   p.fillStyle='#fafaff25';p.fillRect(x+5,0,2,h);
+  }
+  for(const x of [0,w]){
+   p.save();p.translate(x,0);if(x)p.scale(-1,1);
+   p.fillStyle=neon;p.fillRect(0,0,15,h);p.fillRect(46,0,2,h);
+   p.fillStyle='#ffffff';p.fillRect(14,0,5,h);
+   for(let i=-1;i<8;i++){
+    let y=i*128;p.fillStyle='#f8f8fe9c';
+    p.beginPath();p.moveTo(24,y);p.lineTo(40,y+14);p.lineTo(40,y+70);p.lineTo(24,y+56);p.fill();
+   }
+   p.fillStyle='#dce9ff9f';p.fillRect(341,94,5,145);p.fillRect(341,606,5,145);
+   p.fillStyle='#dce9ff77';p.fillRect(80,25,48,4);p.fillRect(80,31,21,3);
+   p.restore();
+  }
+  for(const y of [0,512]){
+   p.fillStyle='#000a2538';p.fillRect(52,y,w-104,4);p.fillStyle='#eeeeff1c';p.fillRect(52,y+4,w-104,2);
+  }
+ });
+ map.wrapT=T.RepeatWrapping;return map;
+}
+
+export function road(scene,c){
+ const {length:L}=c, count=Math.ceil(L/3.1), repeat=Math.round(L/26);
+ const frames=Array.from({length:count+1},(_,i)=>c.at(i*L/count));
+ const group=new T.Group();scene.add(group);
+ const accent=new C(c.accent),night=c.night;
+ function stripe(x1,y1,x2,y2,color,surface=false){
+  const pts=[],idx=[],uv=[],colors=[];
+  for(let i=0;i<=count;i++){
+   const f=frames[i];
+   for(const [x,y] of [[x1,y1],[x2,y2]]){
+    const w=f.width*.5;
+    const pt=f.p.clone().addScaledVector(f.right,x*w/13).addScaledVector(f.up,y);
+    pts.push(pt.x,pt.y,pt.z);
+    const shade=typeof color==='function'?color(i,x):color;
+    colors.push(shade.r,shade.g,shade.b);
+    uv.push(x===x1?0:1,i/count*repeat);
+   }
+   if(i){const n=i*2;idx.push(n-2,n-1,n,n,n-1,n+1)}
+  }
+  const geo=new T.BufferGeometry().setIndex(idx);
+  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  if(surface)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  group.add(new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null})));
+ }
+ const spectral=(i,x)=>new C().setHSL((i/count*6+x*.018+1)%1,.86,.56);
+ stripe(-13,0,13,0,c.id==='prism'?spectral:white,true);
+ const beam=new C('#121a37'),edge=new C('#3b4768'),warn=new C('#ff8c45');
+ for(const dir of [1,-1]){
+  const side=dir*13;
+  stripe(side,-2.25,side,.77,i=>Math.floor(i/4)%2===0?edge:beam);
+  stripe(side-dir*.045,.16,side-dir*.045,.29,accent);
+  stripe(side,.77,side+dir*.53,1.11,edge);
+  stripe(side+dir*.53,1.11,side+dir*.53,-2.25,beam);
+  stripe(side+dir*.53,1.12,side-dir*.04,1.12,c.id==='prism'?spectral:
+   i=>Math.abs(frames[i].curve)>.0105&&frames[i].curve*dir<0?i%5<3?warn:white:accent);
+  stripe(side+dir*.54,-1.54,side+dir*.54,-1.14,accent);
+ }
+ stripe(-13.52,-2.25,13.52,-2.25,beam);
+ const geo=new T.BoxGeometry();
+ function beamAt(f,x,y,z,w,h,d,color,a=0){
+  const o=new T.Mesh(geo,new T.MeshBasicMaterial({color}));
+  o.position.copy(f.p).addScaledVector(f.right,x).addScaledVector(f.up,y).addScaledVector(f.forward,z);
+  o.quaternion.copy(f.q);o.rotateZ(a);o.scale.set(w,h,d);posts.add(o);
+ }
+ const posts=new T.Group();scene.add(posts);
+ for(let i=0;i<count;i+=3){
+  const f=frames[i];
+  for(const side of [-1,1]){
+   const x=side*(f.width/2+.28);
+   if(i%12===0){
+    beamAt(f,x,1.16,0,.72,.16,2.55,white);
+    beamAt(f,x,1.86,0,.24,1.45,.28,edge);
+    beamAt(f,x,2.59,0,.29,.28,.32,accent);
+   }
+   if(Math.abs(f.curve)>.006&&side*f.curve<0){
+    const shift=side*(f.width/2+1.45);
+    beamAt(f,shift,2.9,0,3.3,3.4,.23,beam);
+    for(const k of [-1,1])beamAt(f,shift,2.9+k*.63,-.15,1.93,.46,.11,warn,k*side*.82);
+   }
+  }
+ }
+ const start=frames[0],paint=new C('#dddde8');
+ for(let n=0;n<26;n++)for(let i=0;i<2;i++)if((n+i)%2)beamAt(start,n-12.5,.036,i-1,1,.055,1,paint);
+ for(let dir of [-1,1]){
+  beamAt(start,dir*13.5,5.2,0,1.32,11.6,1.65,beam);
+  beamAt(start,dir*12.87,5.2,-.75,.24,11.5,.47,accent);
+ }
+ beamAt(start,0,10.35,0,28.5,3.35,1.6,beam);
+ beamAt(start,0,8.6,0,28.5,.21,1.7,accent);
+ const banner=texture(2048,192,p=>{
+  p.fillStyle=c.accent;p.font='italic 1000 131px "Exo 2", Arial';p.textAlign='center';
+  p.fillText('VECTOR   /   TIDE',1024,141);
+  for(let i=0;i<7;i++)for(let y=0;y<3;y++)if((i+y)%2)for(const x of [0,1664])p.fillRect(x+i*56,y*64,56,64);
+ });
+ const sign=new T.Mesh(new T.PlaneGeometry(26,2.6),new T.MeshBasicMaterial({map:banner,transparent:true}));
+ sign.position.copy(start.p).addScaledVector(start.up,10.4).addScaledVector(start.forward,-.86);
+ sign.quaternion.copy(start.q);group.add(sign);
+ batch(posts,450);
+ batch(group,400);
+}
+
+export function dispose(root){
+ const seen=new Set();
+ function release(v){if(v&&!seen.has(v)){v.dispose?.();seen.add(v)}}
+ root.traverse(o=>{
+  release(o.geometry);release(o.isInstancedMesh?o:null);
+  for(const m of [o.material].flat())if(m){
+   for(const key of Object.keys(m))if(m[key]?.isTexture)release(m[key]);
+   release(m);
+  }
+ });
+}

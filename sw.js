@@ -1,17 +1,17 @@
-const CACHE = 'jk-arcade-v21';
+const CACHE = 'jk-arcade-v22';
 const CORE = [
   'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',
   'fonts/Bungee-Regular.ttf', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/apple-touch-icon.png',
   'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
   'tideline/fonts/bricolage.woff2',
-  'art/tideline.webp', 'art/clinkwell.webp', 'art/piece-by-pixel.webp',
+  'art/vector-tide.webp', 'art/tideline.webp', 'art/clinkwell.webp', 'art/piece-by-pixel.webp',
   // Leadlight has no worker of its own, so the launcher keeps it playable offline.
   'leadlight/', 'leadlight/index.html', 'leadlight/style.css', 'leadlight/favicon.svg',
   ...['main', 'inspect', 'audio', 'board', 'game', 'generator', 'hex', 'levels', 'render', 'rng', 'shapes', 'solver', 'storage']
     .map(name => 'leadlight/src/' + name + '.js'),
   ...[
-    'tideline', 'squash-merge', 'clinkwell', 'craterwake', 'agentic-attack', 'nap-patch',
+    'vector-tide', 'tideline', 'squash-merge', 'clinkwell', 'craterwake', 'agentic-attack', 'nap-patch',
     'piece-by-pixel', 'tumbleverse', 'loose-ends', 'jewel-swap', 'shiftworks', 'block-loop-shooter',
     'leadlight', 'grokstone', 'tallywell', 'prism-pop-painter', 'curator-of-impossibilities',
   ].flatMap(id => ['shots/' + id + '.webp', 'art/covers/' + id + '.webp']),

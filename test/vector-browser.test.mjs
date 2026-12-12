@@ -1,0 +1,169 @@
+// Supply ARCADE_MODULES as an absolute path to node_modules containing Playwright.
+// ARCADE_BROWSER=webkit or chromium. The game receives no special test flags.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {resolve,extname} from 'node:path';
+import {createServer} from 'node:http';
+
+const root=new URL('../vector-tide/',import.meta.url);
+const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
+const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.mp3':'audio/mpeg','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,669],[382,678],[540,720],[1114,720],[720,1114],[1280,720]];
+test('Vector Tide · race controls, rotation, paused camera and records in '+engine,
+ {skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000},async t=>{
+ const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
+   ...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{})
+ });
+ const server=createServer(async(req,res)=>{
+  const file=req.url.replace(/^[/]jk-arcade[/]vector-tide[/]/,'')||'index.html';
+  if(file.includes('..')||!/^[-_a-zA-Z0-9./]+$/.test(file)){res.writeHead(400).end();return}
+  const url=new URL(file,root);
+  try{
+   if(!url.href.startsWith(root.href))throw Error('Outside game');
+   const bytes=await readFile(url);
+   res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Content-Length':bytes.length});
+   res.end(bytes);
+  }catch{res.writeHead(404).end()}
+ });
+ t.after(async()=>{await browser.close();server.closeAllConnections();server.close()});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const base='http://127.0.0.1:'+server.address().port+'/jk-arcade/vector-tide/';
+ const noJS=await browser.newPage({javaScriptEnabled:false,viewport:{width:382,height:580}});
+ await noJS.goto(base);
+ assert.equal(await noJS.locator('#engine').isVisible(),false);
+ assert.match(await noJS.locator('#loading').innerText(),/needs JavaScript and WebGL 2/);
+ await noJS.close();
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('request',r=>{if(r.url().startsWith('http')&&!r.url().startsWith(base))errors.push(r.url())});
+ const b=id=>p.locator('[data-action="'+id+'"]').first();
+ const tap=async id=>b(id).tap();
+ p.setDefaultTimeout(15000);
+ await p.addInitScript(()=>{
+   Object.defineProperty(window,'DeviceOrientationEvent',{configurable:true,value:{requestPermission:()=>Promise.resolve('granted')}});
+   const buttons=Array.from({length:16},()=>({value:0,pressed:false}));
+   window.padButtons=buttons;
+   window.padPolls=0;
+   Object.defineProperty(navigator,'getGamepads',{value:()=>{
+     window.padPolls++;
+     return [{connected:true,axes:[0,0],buttons}];
+   }});
+ });
+ async function gamepadTap(index){
+   for(const down of [true,false]){
+     const before=await p.evaluate(([i,pressed])=>{
+       window.padButtons[i]={pressed,value:Number(pressed)};
+       return window.padPolls;
+     },[index,down]);
+     // Hold across multiple real polls to catch accidental double activation.
+     await p.waitForFunction(n=>window.padPolls>=n+2,before);
+   }
+ }
+ let fontFailures=0;
+ await p.route('**/exo-2.woff2',route=>{fontFailures++;return route.abort()});
+ await p.goto(base);
+ await b('start').waitFor();
+ assert.ok(fontFailures>0);
+ await p.unroute('**/exo-2.woff2');
+ assert.doesNotMatch(await p.locator('meta[name=viewport]').getAttribute('content'),/maximum-scale|user-scalable/i);
+ await tap('setup');
+ assert.match(await p.locator('.sheet').evaluate(el=>getComputedStyle(el).touchAction),/manipulation|pinch-zoom|auto/);
+ const chooseSteering=choices=>p.evaluate(async modes=>{
+   for(const mode of modes){
+     document.querySelector('[data-action="opt-mode-'+mode+'"]').click();
+     await Promise.resolve();
+   }
+   window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:0,gamma:0}));
+   await new Promise(requestAnimationFrame);
+   return document.querySelector('[data-action^="opt-mode-"].on').dataset.action;
+ },choices);
+ assert.equal(await chooseSteering(['tilt','touch']),'opt-mode-touch');
+ assert.equal(await p.locator('#toast').textContent(),'');
+ assert.equal(await chooseSteering(['tilt','touch','tiltBoth']),'opt-mode-tiltBoth');
+ assert.equal(await chooseSteering(['touch','tilt']),'opt-mode-tilt');
+ await tap('opt-mode-touch');
+ await tap('opt-motion-false');
+ // Even a menu with reduced animation must sample a short A press each frame.
+ await b('back').focus();
+ const polls=await p.evaluate(async()=>{
+   await new Promise(requestAnimationFrame);
+   const polls=window.padPolls;
+   window.padButtons[0]={pressed:true,value:1};
+   await new Promise(requestAnimationFrame);
+   window.padButtons[0]={pressed:false,value:0};
+   await new Promise(requestAnimationFrame);
+   return window.padPolls-polls;
+ });
+ assert.equal(polls,2);
+ assert.ok(await b('start').isVisible());
+ await tap('setup');await tap('opt-motion-true');
+ await tap('opt-throttle-manual');await tap('opt-laps-1');await tap('back');
+ await tap('pilot');await tap('pick-3');await tap('choose');
+ assert.match(await b('pilot').innerText(),/Qwen/);
+ await tap('track');await tap('reverse');
+ for(const [i,[width,height]] of sizes.entries()){
+  await p.setViewportSize({width,height});
+  await tap('pick-'+i);
+  assert.equal(await p.locator('#track-list .on').getAttribute('data-action'),'pick-'+i);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ }
+ await tap('pick-0');await tap('choose');
+ // A stationary ship can be nudged by rivals. Isolate the throttle in a solo run.
+ await tap('mode-2');await tap('start');
+ await p.waitForFunction(()=>parseInt(document.querySelector('#timer').textContent.split(':')[1],10)>=1);
+ assert.equal(await p.locator('#speed').innerText(),'0');
+ await p.keyboard.down('ArrowUp');
+ await p.waitForFunction(()=>Number(document.querySelector('#speed').textContent)>45);
+ await p.keyboard.down('ArrowRight');
+ for(const [width,height] of sizes){
+  await p.setViewportSize({width,height});
+  await p.waitForFunction(()=>document.querySelector('#world').clientWidth===innerWidth);
+  const ok=await p.evaluate(()=>[...document.querySelectorAll('#pad button,#pause,#angle')].every(el=>{
+   const b=el.getBoundingClientRect();
+   return b.width>=37&&b.height>=32&&b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1;
+  }));
+  assert.ok(ok,width+'×'+height+' touch bounds');
+ }
+ await p.keyboard.up('ArrowRight');await p.keyboard.up('ArrowUp');
+ await p.locator('#angle').tap();await p.locator('#pause').tap();
+ const frozen=await p.locator('#timer').textContent();
+ await tap('photo');await p.locator('[data-photo="plus"]').tap();
+ await p.locator('[data-photo="reset"]').tap();
+ for(const [width,height] of [[320,568],[568,320]]){
+   await p.setViewportSize({width,height});
+   await p.locator('.vp-zoom').waitFor({state:'hidden'});
+   await p.locator('[data-photo="back"]').focus();
+   for(const action of ['reset','hide','save','back']){
+     await p.keyboard.press('Tab');
+     assert.equal(await p.evaluate(()=>document.activeElement.dataset.photo),action);
+   }
+   await p.keyboard.press('Shift+Tab');
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.photo),'save');
+ }
+ await p.setViewportSize({width:669,height:867});
+ await p.locator('[data-photo="back"]').tap();
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.action),'photo');
+ for(const exit of [1,9]){ // B and Start both return to pause, even with photo controls hidden.
+   await gamepadTap(0); // A on the restored Photo mode button
+   await p.locator('.vt-photo').waitFor();
+   await p.keyboard.press('h');
+   await p.locator('.vp-tools').waitFor({state:'hidden'});
+   await gamepadTap(exit);
+   assert.ok(await b('resume').isVisible());
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.action),'photo');
+ }
+ assert.equal(await p.locator('#timer').textContent(),frozen);
+ await p.keyboard.press('Escape');
+ await p.locator('#hud').waitFor();
+ await p.waitForFunction(t=>document.querySelector('#timer').textContent!==t,frozen);
+ await p.keyboard.press('Escape');await tap('quit');await tap('home');
+ await p.reload();await b('start').waitFor();
+ assert.match(await b('pilot').innerText(),/Qwen/);
+ assert.match((await b('track').textContent()).toLowerCase(),/reverse/);
+ const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-setup')));
+ assert.equal(saved.throttle,'manual');assert.equal(saved.laps,1);
+ assert.deepEqual(errors,[]);
+});
