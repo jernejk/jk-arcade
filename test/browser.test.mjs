@@ -16,16 +16,17 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const types = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
 };
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
-// Serve only the launcher and postcards, under the real subpath. Read both
+// Serve the launcher, postcards and Leadlight under the real subpath. Read
 // historical snapshots without checking out files or changing the worktree.
 function snapshot(ref) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 32 * 1024 * 1024 });
   const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css',
     'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
-    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel'];
+    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel', 'leadlight'];
   const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...paths])
     .toString().split('\n').filter(file => types[extname(file)]);
   if (!ref) return new Map(files.map(file => [file, readFileSync(new URL(file, root))]));
@@ -192,6 +193,32 @@ browserTest('a returning player upgrades from 11 games through #24, then plays o
   await page.goto(url);
   await page.waitForSelector('#tideline');
   assert.equal(await page.locator('article').count(), count);
+});
+
+browserTest('a v21 upgrade keeps Leadlight offline and adds Vector Tide without losing favorites', async t => {
+  const { browser, url, site } = await fixture(t);
+  const current = site.files;
+  site.files = snapshot('641b875');
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  await page.goto(url);
+  await controlled(page);
+  await page.locator('#tallywell .save').tap();
+  assert.equal(await page.locator('article').count(), 17);
+  assert.ok(await page.evaluate(() => caches.has('jk-arcade-v21')));
+  site.files = current;
+  await update(page, ['jk-arcade-v21']);
+  await context.setOffline(true);
+  assert.ok((await page.goto(url + '?upgraded')).fromServiceWorker());
+  await page.waitForSelector('#vector-tide');
+  assert.equal(await page.locator('article').count(), JSON.parse(current.get('games.json')).length);
+  assert.equal(await page.locator('#tallywell .save').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#vector-tide .play').getAttribute('href'), 'vector-tide/');
+  assert.ok(await page.evaluate(async () => (await fetch('art/vector-tide.webp')).ok));
+  assert.ok((await page.goto(url + 'leadlight/#window-1')).fromServiceWorker());
+  await page.waitForSelector('#hud');
+  assert.ok(await page.evaluate(() => window.__leadlight.game.tiles.size > 0));
 });
 
 browserTest('fresh launcher links scroll to the requested card after the catalog arrives', async t => {

@@ -29,7 +29,7 @@ test('each game has a unique entry and an offline preview', () => {
 });
 
 test('the cache can be installed from this checkout', () => {
-  for (const path of core) present(path === './' ? 'index.html' : path);
+  for (const path of core) present(path === './' ? 'index.html' : path.endsWith('/') ? path + 'index.html' : path);
 });
 
 test('the launcher keeps the original Surge game destinations and both new games', () => {

@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Tallywell",
+  "short_name": "Tallywell",
+  "description": "A quiet sorting puzzle with carved creek stones.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3efe3",
+  "theme_color": "#f3efe3",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

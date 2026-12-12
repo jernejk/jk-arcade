@@ -153,8 +153,9 @@
     "title": "Leadlight",
     "pitch": "Slide stained-glass panes out of a leaded window, one clear path at a time. Tap a pane with nothing in its way and it flies out in a glitter of light; tap a blocked one and the frame cracks. Keystones, leaded pairs and lead-weighted panes make you plan the order. 24 windows, an endless trail and a daily window.",
     "controls": "Tap or click a pane to slide it along its arrow. U or Z undo, H hint, R restart, M mute, Esc menu.",
-    "url": "https://leadlight.surge.sh/",
+    "url": "leadlight/",
     "shot": "shots/leadlight.webp",
+    "surgeUrl": "https://leadlight.surge.sh/",
     "genre": "Puzzle"
   },
   {
@@ -162,9 +163,19 @@
     "title": "Grokstone",
     "pitch": "Aim a cannon at a rival keep, crack the stone that holds the banner, and watch the courses come down before yours do. Eight sieges, a mason's yard, and a daily keep.",
     "controls": "Drag to aim, release to fire; click a crew to switch. Arrows aim, Space fires, M mutes, R retries.",
-    "url": "https://grokstone.surge.sh/",
+    "url": "grokstone/",
     "shot": "shots/grokstone.webp",
+    "surgeUrl": "https://grokstone.surge.sh/",
     "genre": "Action"
+  },
+  {
+    "id": "tallywell",
+    "title": "Tallywell",
+    "pitch": "Lift carved creek stones, pair their marks, and leave room for the next pour. Ten untimed trays from First bend to Quiet water.",
+    "controls": "Tap or click a well to pick or place. Arrows or WASD move focus, Enter or Space picks or places, P pours, Z undoes, R restarts, Esc cancels, M mutes.",
+    "url": "tallywell/",
+    "shot": "shots/tallywell.webp",
+    "genre": "Puzzle"
   },
   {
     "id": "prism-pop-painter",
