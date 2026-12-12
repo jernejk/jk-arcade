@@ -84,3 +84,36 @@ test('Switchyard touch, keyboard, fold, resume and all 30 stations · '+engine,{
   await p.waitForSelector('#name:not(:empty)');
   assert.equal(await p.textContent('#name'),stages.at(-1).name);
 });
+
+test('Moon Mint flippers, pause, fold and a full game · '+engine,{skip},async t=>{
+  const p=await screen(t,'clinkwell/');
+  await p.tap('#pick-moon');
+  await p.waitForSelector('#name:not(:empty)');
+  await p.tap('#menu');
+  await p.tap('[data-stage="2"]');
+  await p.keyboard.press('Space');
+  await p.tap('#left');
+  await p.keyboard.down('ArrowRight');
+  await p.waitForTimeout(185);
+  await p.keyboard.up('ArrowRight');
+  await p.tap('#menu');
+  const before=await p.textContent('#score');
+  await p.setViewportSize({width:951,height:585});
+  await p.tap('#close');
+  assert.equal(await p.textContent('#score'),before);
+  await p.keyboard.press('r');
+  await fold(p,['#left','#launch','#right','#menu','canvas'],async()=>assert.equal(await p.textContent('#name'),'Twin moons'));
+  await p.click('#launch');
+  // Exercise live flips, including short presses between animation frames.
+  for(let i=0;i<250 && !await p.isVisible('#result');i++) {
+    if (await p.textContent('#launch')==='Drop') await p.click('#launch');
+    else await p.keyboard.press(i%2?'ArrowRight':'ArrowLeft');
+    await p.waitForTimeout(102);
+  }
+  await p.waitForSelector('#result:visible');
+  assert.ok(Number(await p.textContent('#score'))>0);
+  await p.reload();
+  await p.waitForSelector('#name:not(:empty)');
+  assert.equal(await p.textContent('#name'),'Twin moons');
+  assert.ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('clinkwell.moon.1')).saves[1])>0);
+});

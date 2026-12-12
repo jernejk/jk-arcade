@@ -68,7 +68,7 @@ function brass(c,y,r) {
 }
 
 // Cache the etched sky, rails, waves and mountains once per table.
-function scenery(board, scale) {
+export function scenery(board, scale) {
   const layer = document.createElement('canvas');
   layer.width = 360 * scale; layer.height = 500 * scale;
   const c = layer.getContext('2d');

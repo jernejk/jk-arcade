@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071728">
+<title>Moon Mint · Clinkwell</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="pinball.css">
+</head>
+<body>
+<main>
+  <header>
+    <button id="menu" aria-label="Pause and choose a table">Ⅱ</button>
+    <div><small id="number"></small><h1 id="name"></h1></div>
+    <button id="mute"></button>
+  </header>
+  <div id="ledger"><span id="stock"></span><strong id="score"></strong><span id="goal"></span></div>
+  <section id="field">
+    <canvas width="1080" height="1500" aria-label="Pinball table. Aim before launch. Tap the left or right side to flip."></canvas>
+  </section>
+  <p id="tip" aria-live="polite"></p>
+  <nav>
+    <button id="left" aria-label="Left flipper">◀ Left</button>
+    <button id="launch">Drop</button>
+    <button id="right" aria-label="Right flipper">Right ▶</button>
+  </nav>
+</main>
+<dialog id="directory" aria-labelledby="title">
+  <button id="close">Resume</button>
+  <small>Clinkwell · Pinball</small><h2 id="title">Moon Mint</h2>
+  <button id="daily"></button>
+  <div id="routes"></div>
+  <p>Drag across the table to aim. Drop a coin. Tap the left or right half as the coin approaches a flipper. Hold to catch it.</p>
+  <p>Light stars to open the twin moon passages. Enter a glowing moon for multiball and double points. Numbered stars light in order.</p>
+  <p>Once the sun rises, return a coin with a flipper to charge it. Hit the sun to collect a jackpot. Win on your first coin for gold.</p>
+  <p>← → or A D flip · Space drops · Esc pauses · M mutes</p>
+  <button id="restart">Restart table</button> <a href="./">All modes</a>
+</dialog>
+<dialog id="result" aria-labelledby="heading">
+  <small id="medal"></small><h2 id="heading"></h2>
+  <strong id="total"></strong><p id="detail"></p>
+  <button id="next"></button><button id="again">Play again</button>
+  <button id="more">Play on</button>
+  <a href="./">All modes</a>
+</dialog>
+<script type="module" src="src/pinball.js"></script>
+</body>
+</html>

@@ -12,12 +12,12 @@ const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwr
 const out = process.env.MINT_EVIDENCE;
 if (out) await mkdir(out,{recursive:true});
 const root = resolve(import.meta.dirname,'..');
-const types = {'.js':'text/javascript','.css':'text/css','.html':'text/html','.ttf':'font/ttf','.svg':'image/svg+xml'};
+const types = {'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.ttf':'font/ttf','.svg':'image/svg+xml'};
 const server = createServer(async (req,res) => {
   try {
     const path = new URL(req.url,'http://localhost').pathname;
     const file = resolve(root,'..','.' + (path==='/clinkwell/' ? path+'index.html' : path));
-    if (!file.startsWith(root+sep) && file!==resolve(root,'../fonts/Bungee-Regular.ttf')) throw Error();
+    if (!file.startsWith(root+sep) && file!==resolve(root,'../arcade-kit.mjs') && file!==resolve(root,'../fonts/Bungee-Regular.ttf')) throw Error();
     const data = await readFile(file);
     res.writeHead(200,{'Content-Type':types[extname(file)] || 'application/octet-stream'});
     res.end(data);
