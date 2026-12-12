@@ -101,7 +101,7 @@
   {
     "id": "tumbleverse",
     "title": "Tumbleverse",
-    "pitch": "Can you bring down a tower without waking Pip? Land stars, chain sunbursts and flip bells into baskets across 30 Starfall stages. Try today’s stage or return to Classic free play.",
+    "pitch": "Land stars in order, flip bells into baskets and let Pip sleep through the collapse. Rewind a close call across 42 Starfall stages and the daily, or head to Classic free play.",
     "controls": "Tap a support or hold to preview and release. Arrows aim, Space fires, F flips, S charges a Sunball, Z undoes and R retries. Open Stages for the daily.",
     "playsOn": ["touch", "keyboard", "mouse"],
     "feature": "Land the stars without waking Pip. Set off a chain reaction in 30 new stages.",
@@ -174,7 +174,7 @@
   {
     "id": "tallywell",
     "title": "Tallywell",
-    "pitch": "Match carved stones and catch a pour in a blue spring. Grow lilies as you follow the creek across 34 untimed trays and a new puzzle each day.",
+    "pitch": "Look two pours ahead as the tide turns. Drag carved stones into pairs and catch a spring to grow lilies across 34 untimed trays and a new puzzle each day.",
     "controls": "Tap two wells to move or match. Arrows or WASD move focus, Enter or Space lifts or places, P pours, Z undoes and R restarts.",
     "playsOn": ["touch", "keyboard", "mouse"],
     "url": "tallywell/",

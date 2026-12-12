@@ -1,4 +1,4 @@
-const CACHE = 'tumbleverse-v2'
+const CACHE = 'tumbleverse-v3'
 const FILES = [
   './', 'index.html', 'classic.html', 'starfall.css', 'favicon.svg',
   'fonts/fredoka-latin.woff2', 'fonts/fredoka-latin-ext.woff2',

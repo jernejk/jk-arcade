@@ -6,6 +6,8 @@ A matching pour onto a blue spring clears a pair and grows a lily. A different m
 
 ## Play
 
+Tap twice or drag between wells. **Preview** (V) shows the tray after a pour, including every catch and the next tide. Use **See 2nd** to try a second pour if it fits. Back or Escape leaves the real tray alone. Pour both records two turns, so Undo still works one pour at a time.
+
 Serve the arcade root with a static server such as `npx serve` and open `/tallywell/`. No build step or runtime dependencies are required. On HTTPS or localhost, a successful first load installs the game's scoped offline cache. Bump the cache name in [sw.js](sw.js) when shipping changes to the game.
 
 | Action | Touch or mouse | Keyboard |

@@ -1,4 +1,4 @@
-import { COLUMNS, WELL_COUNT, boardStatus, forecast } from './board.js';
+import { COLUMNS, WELL_COUNT, boardStatus, forecast, studyPour } from './board.js';
 import { LEVELS } from './levels.js';
 import { JOURNEY_LENGTH, REACHES, levelFor, localDay } from './creek.js';
 import { loadProgress, restoreTray, rememberWin, saveProgress } from './progress.js';
@@ -17,6 +17,9 @@ const dayButton = byId('daily');
 const campaign = byId('campaign');
 const how = byId('how');
 const notice = byId('notice');
+const preview = byId('preview');
+const look = byId('look');
+let study;
 const progress = loadProgress(localDay());
 const { classic, creek } = progress;
 const wells = Array.from({ length: WELL_COUNT }, (_, index) => {
@@ -68,6 +71,7 @@ function setFocus(i, moveFocus = false) {
 }
 
 function begin(which, at = position(which), restart = false, moveFocus = true) {
+  study = null;
   mode = creek.mode = which;
   index = at;
   if (mode !== 'daily') (mode === 'classic' ? classic : creek).lastLevel = index;
@@ -111,15 +115,21 @@ function drawScene(status) {
 }
 
 function render(message = '', fallback = 'Choose a stone to lift.') {
-  const { board } = game;
+  const { board } = study || game;
   const status = boardStatus(board);
   const active = document.activeElement;
   const flowering = board.blooms >= level.goal;
   const wave = forecast(board);
-  if (status === 'won') rememberWin(progress, mode, index, flowering);
-  drawScene(status);
+  if (!study && status === 'won') rememberWin(progress, mode, index, flowering);
+  if (!study) drawScene(status);
+  grid.closest('.tray').classList.toggle('studying', !!study);
+  preview.setAttribute('aria-pressed', String(!!study));
+  preview.disabled = !study && !wave.length;
+  byId('moves').hidden = !!study;
+  byId('study').hidden = !study;
   wells.forEach((well, i) => {
-    drawWell(well, board, i, wave.find(x => x.index === i), selected, status === 'playing');
+    drawWell(well, board, i, wave.find(x => x.index === i), study ? null : selected, !study && status === 'playing');
+    well.classList.toggle('touched', !!study?.touched.has(i));
   });
   const [title, body] = fieldNote(mode, level, index, board, status, wave, moves);
   byId('note-title').textContent = title;
@@ -133,7 +143,24 @@ function render(message = '', fallback = 'Choose a stone to lift.') {
   }
   showWave(byId('wave'), wave);
   byId('supply-count').textContent = board.supply.length;
-  byId('wave-title').textContent = wave.length ? 'Next pour' : board.supply.length ? 'No landing' : 'Creek empty';
+  byId('wave-title').textContent = study ? 'After ' + study.count : wave.length ? 'Preview' : board.supply.length ? 'No landing' : 'Creek empty';
+  if (study) {
+    const { count, pairs, blooms } = study;
+    const two = count === 2;
+    const bloom = blooms ? ' · +' + blooms + (blooms === 1 ? ' lily' : ' lilies') : '';
+    const outcome = status === 'won' ? 'Tray clears' : status === 'stuck' ? 'No moves left' :
+      pairs === 1 ? '1 pair ready' : pairs + ' pairs ready';
+    byId('accept').textContent = two ? 'Pour both' : 'Pour now';
+    look.disabled = !two && !wave.length;
+    look.textContent = two ? 'See 1st' : 'See 2nd';
+    notice.textContent = 'Preview · ' + outcome + bloom;
+    byId('note-title').textContent = two ? 'After two pours' : 'After one pour';
+    byId('note-text').textContent = status === 'stuck' ? 'This fills the tray without a match. Go back and change where a stone lands.' :
+      status === 'won' ? 'Keep this pour to finish the tray.' :
+      (level.current?.tidal ? (two ? 'The tide turns back. ' : 'Springs and reeds trade places. ') : 'White rims mark each landing. ') +
+      (wave.length ? 'Small marks show the next pour.' : 'Back leaves your tray untouched.');
+    return;
+  }
   pour.disabled = !wave.length;
   pour.hidden = status === 'won';
   undo.disabled = !game.canUndo;
@@ -153,6 +180,21 @@ function render(message = '', fallback = 'Choose a stone to lift.') {
   }
 }
 
+function inspect(count) {
+  const branch = count && studyPour(game.board, count);
+  if (count && !branch) return;
+  study = branch || null;
+  render();
+  if (!study) preview.focus({ preventScroll: true });
+}
+
+function keep() {
+  const count = study.count;
+  study = null;
+  for (let i = 0; i < count; i++) usePour(i === count - 1);
+  if (boardStatus(game.board) === 'playing') setFocus(focusIndex, true);
+}
+
 function cancelSelection() {
   if (selected === null) return;
   selected = null;
@@ -160,7 +202,7 @@ function cancelSelection() {
 }
 
 function useWell(i) {
-  if (boardStatus(game.board) !== 'playing') return;
+  if (study || boardStatus(game.board) !== 'playing') return;
   const stack = game.board.wells[i];
   if (stack === null) {
     notice.textContent = 'This well is sealed.';
@@ -195,11 +237,65 @@ function useWell(i) {
   save();
 }
 
-function usePour() {
+// A short tap stays a native button click. Only a deliberate drag picks up a
+// stone here, and it still uses the same move rules as keyboard play.
+let drag, suppressTap;
+grid.addEventListener('pointerdown', e => {
+  if (e.button || !e.isPrimary) return;
+  suppressTap = false;
+  const well = e.target.closest('.well');
+  const from = wells.indexOf(well);
+  if (study || !game.board.wells[from]?.length || boardStatus(game.board) !== 'playing') return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, well, from, prior: selected };
+  well.setPointerCapture(e.pointerId);
+});
+grid.addEventListener('pointermove', e => {
+  if (drag?.id !== e.pointerId) return;
+  const { x, y, well, from } = drag;
+  if (!drag.moving) {
+    if (Math.hypot(x - e.clientX, y - e.clientY) < 9) return;
+    drag.moving = true;
+    if (selected !== from) {
+      selected = null;
+      useWell(from);
+    }
+    well.classList.add('carried');
+  }
+  const { left, top, width, height } = well.getBoundingClientRect();
+  const stone = well.querySelector('.stone');
+  stone.style.translate = (e.clientX - left - width / 2) + 'px ' + (e.clientY - top - height / 2) + 'px';
+  drag.target?.classList.remove('landing');
+  drag.target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.well[data-target="true"]');
+  drag.target?.classList.add('landing');
+});
+function release(e) {
+  if (!drag || (e?.pointerId != null && drag.id !== e.pointerId)) return;
+  const { moving, well, target, prior } = drag;
+  drag = null;
+  if (!moving) return;
+  suppressTap = true;
+  well.classList.remove('carried');
+  well.querySelector('.stone').style.translate = '';
+  target?.classList.remove('landing');
+  const drop = e?.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('.well[data-target="true"]');
+  if (drop) useWell(wells.indexOf(drop));
+  else { selected = prior; render('Lift cancelled.'); }
+}
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) grid.addEventListener(type, release);
+grid.addEventListener('click', e => {
+  if (suppressTap && e.detail) e.stopImmediatePropagation();
+}, true);
+window.addEventListener('resize', release);
+window.addEventListener('blur', release);
+document.addEventListener('click', () => release(), true);
+document.addEventListener('keydown', () => release(), true);
+
+function usePour(animate = true) {
   const wave = forecast(game.board);
   if (!game.pour()) return;
   moves.push('P');
   selected = null;
+  if (!animate) return;
   const blooming = wave.some(x => x.effect === 'bloom');
   chime(boardStatus(game.board) === 'won' ? 'clear' : blooming ? 'bloom' : 'pour');
   render(blooming ? 'A lily opened on the creek!' : level.current?.tidal ? 'Tide turned. Springs and reeds have swapped.' : '');
@@ -287,7 +383,11 @@ function moveWellFocus(delta) {
   }
 }
 
-pour.addEventListener('click', usePour);
+preview.addEventListener('click', () => inspect(study ? 0 : 1));
+look.addEventListener('click', () => inspect(study.count === 1 ? 2 : 1));
+byId('leave').addEventListener('click', () => inspect(0));
+byId('accept').addEventListener('click', keep);
+pour.addEventListener('click', () => usePour());
 undo.addEventListener('click', useUndo);
 byId('restart').addEventListener('click', () => begin(mode, index, true));
 sound.addEventListener('click', toggleSound);
@@ -306,6 +406,16 @@ next.addEventListener('click', advance);
 document.addEventListener('keydown', event => {
   if (campaign.open || how.open || event.defaultPrevented || event.altKey) return;
   const key = event.key.toLowerCase();
+  if (study) {
+    if (key === 'escape' || key === 'z') inspect(0);
+    else if (event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+    else if (key === 'v') inspect(study.count === 1 && !look.disabled ? 2 : 0);
+    else if (key === 'p') keep();
+    else if (key === 'm') toggleSound();
+    else return;
+    event.preventDefault();
+    return;
+  }
   if (key === 'z' && !event.shiftKey) {
     event.preventDefault();
     useUndo();
@@ -320,6 +430,7 @@ document.addEventListener('keydown', event => {
     setFocus(focusIndex, true);
     useWell(focusIndex);
   } else if (key === 'escape') cancelSelection();
+  else if (key === 'v' && !event.repeat) inspect(1);
   else if (key === 'p' && !event.repeat) usePour();
   else if (key === 'r' && !event.repeat) begin(mode, index, true);
   else if (key === 'm' && !event.repeat) toggleSound();

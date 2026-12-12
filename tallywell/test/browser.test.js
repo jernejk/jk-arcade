@@ -63,7 +63,7 @@ const well = i => '.well:nth-child(' + (i + 1) + ')';
 
 async function fit(page, context) {
   const info = await page.evaluate(() => {
-    const targets = [...document.querySelectorAll('.actions button:not([hidden]),.well,#daily,#sound,#levels,#help')];
+    const targets = [...document.querySelectorAll('.actions:not([hidden]) button:not([hidden]),.well,#daily,#sound,#levels,#help,#preview')];
     return {
       overflow: document.documentElement.scrollWidth > innerWidth,
       belowFold: targets.filter(e => e.getBoundingClientRect().bottom > innerHeight).map(e => e.id),

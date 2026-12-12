@@ -65,6 +65,14 @@ for(const engine of engines) test('plan casts, rewind wires, reconnect mail and 
   await p.waitForSelector('dialog[open] .rating');
   assert.equal(await p.textContent('#pairs'),'8/8','last touch must not leak to Replay');
   assert.equal(await p.locator('.rating .lit').count(),3);
+  const again=p.locator('dialog[open] [data-action="again"]');
+  await again.evaluate(el=>{
+    el.dispatchEvent(new PointerEvent('click',{bubbles:true,cancelable:true,pointerType:'touch',detail:0}));
+    const legacy=new MouseEvent('click',{bubbles:true,cancelable:true,detail:0});
+    Object.defineProperty(legacy,'sourceCapabilities',{value:{firesTouchEvents:true}});
+    el.dispatchEvent(legacy);
+  });
+  assert.equal(await p.textContent('#pairs'),'8/8','compatibility clicks cannot restart a shift');
   await open('piece-by-pixel/#mail@1');
   await p.tap('#mail-close');
   for (const key of ['ArrowUp','ArrowUp','ArrowRight']) await p.keyboard.press(key);
@@ -124,4 +132,6 @@ for(const engine of engines) test('plan casts, rewind wires, reconnect mail and 
   await open('squash-merge/?pals');
   await p.waitForSelector('#pairs');
   assert.equal(await p.textContent('#pairs'),'8/8');
+  await again.press('Enter');
+  await p.waitForFunction(()=>document.querySelector('#pairs').textContent==='0/8');
 });

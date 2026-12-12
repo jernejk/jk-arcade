@@ -87,7 +87,7 @@
   let pressedInDialog=false
   document.addEventListener('pointerdown',e=>{pressedInDialog=modal.open && modal.contains(e.target)},true)
   modal.addEventListener('click',e=>{
-    if (e.detail && !pressedInDialog) {
+    if (!pressedInDialog && (e.detail || e.pointerType || e.sourceCapabilities?.firesTouchEvents)) {
       e.preventDefault()
       e.stopImmediatePropagation()
     }

@@ -128,8 +128,8 @@ for (const engine of ['chromium', 'webkit']) {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
     await page.context().setOffline(true)
     await page.reload()
-    await page.waitForFunction(() => document.querySelector('#name').textContent.startsWith('30'))
-    assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('tumbleverse.starfall.v1')).medals).length), 31)
+    await page.waitForFunction(n => document.querySelector('#name').textContent.startsWith(n), String(levels.length))
+    assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('tumbleverse.starfall.v1')).medals).length), levels.length + 1)
     assert.equal(await page.evaluate(async () => (await fetch('./classic.html?mode=smash')).ok), true)
     // Classic's original test entry creates the actual Rapier world without requiring a GPU.
     await page.goto(url + '?mode=smash&test=1&headless=1')
@@ -138,7 +138,7 @@ for (const engine of ['chromium', 'webkit']) {
     assert.equal(await page.locator('#starfall').isVisible(), false)
     await page.goto(url + 'classic.html?headless=1')
     await page.locator('#starfall').tap({ timeout: 25000 })
-    await page.waitForFunction(() => document.querySelector('#name')?.textContent.startsWith('30'))
+    await page.waitForFunction(n => document.querySelector('#name')?.textContent.startsWith(n), String(levels.length))
     assert.deepEqual(errors, [])
   })
 }

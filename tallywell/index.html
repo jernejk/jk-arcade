@@ -50,17 +50,25 @@
     <section class="play" aria-label="Creek tray">
       <div class="tray">
         <div class="tray-heading">
-          <span id="wave-title">Next pour</span>
+          <button type="button" id="preview" aria-pressed="false" title="Preview the next pour (V)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+            <span id="wave-title">Preview</span>
+          </button>
           <div id="wave" role="img"></div>
           <span class="supply"><strong id="supply-count">1</strong> left</span>
         </div>
         <div class="well-grid" id="wells" role="group" aria-label="Three rows of five wells"></div>
         <p class="tray-message" id="notice" role="status" aria-atomic="true"></p>
-        <div class="actions">
+        <div class="actions" id="moves">
           <button class="pour" id="pour" type="button"><svg><use href="#pour-icon"/></svg>Pour</button>
           <button id="next" type="button" hidden>Next tray</button>
           <button id="undo" type="button" disabled><svg><use href="#undo-icon"/></svg>Undo</button>
           <button id="restart" type="button"><svg><use href="#restart-icon"/></svg>Restart</button>
+        </div>
+        <div class="actions" id="study" hidden>
+          <button type="button" class="pour" id="accept">Pour now</button>
+          <button type="button" id="leave">Back</button>
+          <button type="button" id="look">See 2nd</button>
         </div>
       </div>
     </section>
@@ -85,8 +93,9 @@
       <h2 id="how-title">How to play</h2>
       <form method="dialog"><button type="submit" autofocus>Close</button></form>
     </div>
-    <p><strong>Pair every stone.</strong> Lift a stone and tap its twin to clear both. Dots show stones underneath. Set a stone in an empty well to uncover the next one.</p>
+    <p><strong>Pair every stone.</strong> Drag a stone to its twin or tap each one to clear both. Dots show stones underneath. Set a stone in an empty well to uncover the next one.</p>
     <p><strong>Plan the pour.</strong> Each empty well takes one stone, reading across from the top left. Small marks show where they’ll land. Moving a stone can change the order. Undo any turn.</p>
+    <p><strong>Preview</strong> shows the tray after the pour. White rims mark the wells it touched. Try a second pour if there’s room. Back leaves everything as it was. Each pour you keep can be undone separately.</p>
     <h3>Beyond Quiet water</h3>
     <p><svg class="spring-key"><use href="#pour-icon"/></svg> <strong>Blue springs</strong> catch a pour on a single stone. A match clears the pair and grows a lily. A different mark stacks on top. A stack blocks the spring. Lift its top stone to see the mark below.</p>
     <p><svg class="reed-key"><use href="#reed-icon"/></svg> <strong>Gold reeds</strong> stay dry when you pour. In tidal trays, spring and reed wells trade places after each pour.</p>
@@ -96,6 +105,7 @@
       <div><dt>Move focus</dt><dd>Arrows / WASD</dd></div>
       <div><dt>Pick or place</dt><dd>Enter / Space</dd></div>
       <div><dt>Pour</dt><dd>P</dd></div>
+      <div><dt>Preview / close</dt><dd>V / Esc</dd></div>
       <div><dt>Undo</dt><dd>Z / Ctrl+Z</dd></div>
       <div><dt>Restart</dt><dd>R</dd></div>
       <div><dt>Cancel selection</dt><dd>Esc</dd></div>
