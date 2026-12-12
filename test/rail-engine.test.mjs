@@ -66,6 +66,25 @@ test('1,200 reproducible boards, all carriage effects, three stars and useful hi
   assert.ok(water>1000 && locks>450 && fixed>700);
 });
 
+test('hints keep the longest winnable stretch on dead ends with every carriage',()=>{
+  for(let id=0;id<480;id++) {
+    const b=Rail.plan(id);
+    for(let car=0;car<Rail.cars.length;car++) {
+      const random=Rail.random(1234+car*479+id),path=[b.start];
+      for(;;) {
+        const options=Rail.neighbours[path.at(-1)].filter(i=>!Rail.blocked(b,path,i,car));
+        if(!options.length) break;
+        path.push(options[random(options.length)]);
+      }
+      if(Rail.rating(b,path)===3) continue;
+      const keep=path.indexOf(Rail.suggest(b,path,car))+1;
+      assert.ok(keep>0 && keep<path.length);
+      assert.ok(Rail.solve(b,path.slice(0,keep),car));
+      assert.equal(Rail.solve(b,path.slice(0,keep+1),car),null);
+    }
+  }
+});
+
 test('there are several real first routes and a detour is optional',()=>{
   const b=Rail.plan(0);
   const express=[18,19,13,14,15,9,10,11];
@@ -74,7 +93,10 @@ test('there are several real first routes and a detour is optional',()=>{
   assert.equal(Rail.rating(b,b.guide),3);
   assert.ok(Rail.left(b,express,0)>Rail.left(b,b.guide,0));
   const rewind=Rail.suggest(b,express,0);
-  assert.ok(express.includes(rewind) && rewind!==b.end);
+  assert.equal(rewind,13);
+  assert.ok(Rail.solve(b,express.slice(0,3),0));
+  assert.equal(Rail.solve(b,express.slice(0,4),0),null);
+  assert.equal(Rail.suggest(b,[18,19,25],0),19);
   const s=Rail.fresh();
   finish(s,0);
   assert.ok(Rail.finish(s,{...trip(0),path:express},day,3));

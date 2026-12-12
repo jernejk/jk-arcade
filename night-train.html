@@ -88,6 +88,9 @@
       </div>
       <div id="board">
         <canvas id="tiles" aria-hidden="true"></canvas>
+        <svg id="alternate" aria-hidden="true" viewBox="0 0 6 5" preserveAspectRatio="none">
+          <path stroke="#1f1637" stroke-width=".10"/><path stroke="#ffc391" stroke-width=".052" stroke-dasharray=".09 .11"/>
+        </svg>
         <div id="track" role="group" aria-label="Railway. Arrow keys lay track. Backspace undoes a step." aria-describedby="tip"></div>
       </div>
     </div>
@@ -96,7 +99,11 @@
         <canvas id="guest" aria-hidden="true" width="168" height="168"></canvas>
         <div><p class="overline" id="job"></p><h2 id="line-title" tabindex="-1"></h2><p id="gift"></p></div>
       </div>
-      <button id="couple" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-depot"/></svg><span></span> <b aria-hidden="true">›</b></button>
+      <div class="planning">
+        <button id="couple" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-depot"/></svg><span></span> <b aria-hidden="true">›</b></button>
+        <button id="pin" aria-keyshortcuts="P"><span>Pin track</span><small></small></button>
+        <button id="clear-pin" aria-label="Remove pinned track" title="Remove pinned track" hidden>×</button>
+      </div>
       <p id="tip" role="status" aria-live="polite" aria-atomic="true"></p>
       <p id="directions" class="sr" aria-live="polite" aria-atomic="true"></p>
       <div class="tools">
@@ -167,7 +174,8 @@
   <h3>Build a line</h3>
   <p>Tap or drag from the train to a glowing neighbour. Pick up the red gift before the flag. Take both gold stars for a three-star ride. Tap a laid rail to rewind.</p>
   <p>A step costs one rail. Blue water costs two. Follow fixed silver bends. The violet key opens the lock. Rocks block the way. Hints are always free.</p>
-  <p>Use the arrow keys on the board, Backspace to undo and H for a hint. Press Enter on the flag to depart.</p>
+  <p>Choose Pin track to keep a route and its carriage while you try a detour. The dotted line marks the other route. Swap to compare rails and stars. Your pin lasts in this tab until you depart or change lines.</p>
+  <p>Use the arrow keys on the board, Backspace to undo, P to pin or swap and H for a hint. Press Enter on the flag to depart.</p>
   <h3>Light all seven islands</h3>
   <p>Choose an island on the map. The first three routes on each island are free. Finish a branch to reach its next stop. Take as long as you like.</p>
   <p>Every different daily stamp is worth one spark. A ticket and gold each add another. An excursion also earns a spark, as often as you like. Spend sparks to build the last three lines on each island.</p>
