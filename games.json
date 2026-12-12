@@ -56,7 +56,7 @@
   {
     "id": "craterwake",
     "title": "Craterwake",
-    "pitch": "Wind-up tin tanks duel across the Saltpan Twins. Ride each shell across the water, bore through enamel cover, and drop Rivet’s island into the sea.",
+    "pitch": "Wind-up rivals face off across the Saltpan Twins. Light a beacon in each day’s duel, play without a clock and return between rounds.",
     "controls": "Drag or A/D to turn, ↑/↓ for angle and W/S for power. Pick ammo with 1–4 and fire with Space or Enter.",
     "url": "craterwake/",
     "shot": "shots/craterwake.webp",
@@ -163,7 +163,7 @@
   {
     "id": "grokstone",
     "title": "Grokstone",
-    "pitch": "Read six rival captains’ plans. Guard your keep or boost a shot to break theirs. Ring a bell to steal a turn and take a crew down Bell Road each week.",
+    "pitch": "Read six captains’ plans, ring the bell to steal a turn and take a crew down Bell Road each week. Review the last four turns or pick up an unfinished keep.",
     "controls": "Tap a stone then Fire, or drag to aim and release. Arrows aim, Space fires, 1–4 pick a crew, B boosts, G guards and R retries.",
     "playsOn": ["touch", "keyboard", "mouse"],
     "url": "grokstone/",

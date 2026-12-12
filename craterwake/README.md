@@ -4,6 +4,10 @@ Kettle and Rivet are wind-up tin tanks duelling across the Saltpan Twins. Each t
 
 ## Play
 
+Select **Daily tide** to play the same islands as everyone else on that local date. Win a duel to light one of seven beacons on the cover. The week starts on Monday. The ordinary duel and links with a seed work as before.
+
+Select **No clock** on the cover or in Pause for untimed turns. You can switch back during the duel. Completing a round saves the score and the next round's starting islands on this device. **Resume** restarts that round from the beginning. The latest completed round replaces the previous bookmark.
+
 Run `npx serve` from the arcade repository root and open `/craterwake/`. The game runs directly from static files with no build step. After a first visit on localhost or HTTPS, the game caches its assets for offline play. Sound preferences use local storage when available.
 
 | Action | Touch / mouse | Keyboard |

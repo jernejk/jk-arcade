@@ -14,6 +14,7 @@ import {
 import { clamp } from './world.js';
 import { Battlefield } from './scene.js';
 import { Chimes } from './audio.js';
+import { TIDES_KEY, week, tideSeed, loadTides, recordRound } from './tides.js';
 
 const $ = (q) => document.querySelector(q);
 const hud = $('#hud'),
@@ -23,6 +24,45 @@ const hud = $('#hud'),
   pin = $('#pin');
 const sound = new Chimes(),
   motion = matchMedia('(prefers-reduced-motion: reduce)');
+let tides, day = null;
+try { tides = loadTides(localStorage.getItem(TIDES_KEY)); }
+catch { tides = loadTides(null); }
+function saveTides() {
+  try {
+    localStorage.setItem(TIDES_KEY, JSON.stringify(tides));
+    return true;
+  } catch { return false; }
+}
+function homeStatus() {
+  const { today, days } = week();
+  const lit = days.filter(d => tides.wins.includes(d)).length;
+  $('#clock').textContent = tides.untimed ? 'No clock' : 'Clock · 20s';
+  $('#clock').setAttribute('aria-pressed', String(tides.untimed));
+  $('#clock').setAttribute('aria-label', 'Untimed turns');
+  $('#tide-label').textContent = tides.wins.includes(today) ? 'Tide clear ✓' : 'Daily tide';
+  $('#tide').setAttribute('aria-label', 'Daily tide · ' + lit + ' of 7 lights this week' +
+    (tides.wins.includes(today) ? ' · Cleared today' : ' · Win a duel to light today’s beacon'));
+  $('#lanterns').replaceChildren(...days.map((date,i) => {
+    const el = document.createElement('span');
+    el.textContent = 'MTWTFSS'[i];
+    el.classList.toggle('lit', tides.wins.includes(date));
+    el.classList.toggle('today', date === today);
+    return el;
+  }));
+  const save = tides.saved;
+  home.classList.toggle('returning', !!save);
+  $('#return-round').hidden = !save;
+  if (save) $('#return-round').textContent = (save.day ? 'Resume tide' : 'Resume duel') +
+    ' · Round ' + (save.score[0]+save.score[1]+1) + ' · ' + save.score.join('–');
+}
+function toggleClock() {
+  tides.untimed = !tides.untimed;
+  saveTides();
+  homeStatus();
+  if (match) timerUI();
+}
+$('#clock').onclick = toggleClock;
+homeStatus();
 const icons = ['pebble', 'corkscrew', 'gull', 'skipper'].map(
   (n) => './assets/' + n + '.webp',
 );
@@ -113,11 +153,17 @@ function pause() {
   if (!match || phase === 'title' || panel.open) return;
   dialog(
     'pause',
-    'Saltpan Twins',
+    day ? 'Daily tide · ' + day : 'Saltpan Twins',
     'Duel paused',
-    '<p>The turn clock is stopped.</p>',
+    '<p>' + (tides.untimed ? 'Untimed turns.' : 'The turn clock is stopped.') +
+      (match.round.number > 1 ? ' The round starts over if you leave.' : '') + '</p>',
     [
       ['Resume duel', dismiss],
+      [tides.untimed ? 'Use 20-second turns' : 'Play without a clock', () => {
+        toggleClock();
+        dismiss();
+        pause();
+      }],
       ['How to play', instructions],
       ['Back to title', title],
     ],
@@ -139,7 +185,9 @@ function instructions() {
   <dl><dt>Heading</dt><dd>Drag the field, A/D or ←/→.</dd><dt>Angle</dt><dd>Slide the left rail or press ↑/↓.</dd>
   <dt>Power</dt><dd>Use the right rail, hold ▲/▼, or press W/S.</dd><dt>Wind</dt><dd>The arrow pushes the shell sideways. ▲ carries it farther, ▼ shortens the shot. The dots ignore wind.</dd>
   <dt>Ammo</dt><dd>Use 1–4 or open the tray. Corkscrew bores through cover, Gull Strike drops three bombs, and Skipper bounces twice off water or flat ground. Hit a red spring crate to set off its neighbour.</dd>
-  <dt>Fire</dt><dd>Space or Enter. The tank fires itself after 20 seconds.</dd></dl>`,
+  <dt>Fire</dt><dd>Space or Enter. Use the clock button on the cover or in Pause to turn off the 20-second limit.</dd></dl>
+  <p>Daily tide gives everyone the same islands for the day. Win to light a beacon. The row begins again each Monday.</p>
+  <p>Each completed round bookmarks the next one. Resume from the cover.</p>`,
     [['Got it', back]],
   );
 }
@@ -155,6 +203,7 @@ function title() {
   cancelAnimationFrame(frame);
   phase = 'title';
   match = null;
+  homeStatus();
   hud.hidden = true;
   home.hidden = false;
   $('#start').focus();
@@ -167,7 +216,7 @@ function enter(p) {
   closeTray();
   update();
 }
-function start(rematch = false) {
+function start(rematch = false, daily = null, saved = null) {
   if (panel.open) dismiss();
   try {
     field ??= new Battlefield(canvas);
@@ -181,7 +230,16 @@ function start(rematch = false) {
     );
     return;
   }
-  match = rematch ? match.rematch() : new Match(nowSeed());
+  if (rematch) match = match.rematch();
+  else {
+    day = daily;
+    match = new Match(saved?.seed ?? (day ? tideSeed(day) : nowSeed()), saved?.bonus ?? false);
+    if (saved) {
+      match.score = [...saved.score];
+      match.medals = new Set(saved.medals);
+      match.nextRound();
+    }
+  }
   home.hidden = true;
   hud.hidden = false;
   beginRound();
@@ -202,6 +260,10 @@ function beginRound() {
   $('#fire').focus({ preventScroll: true });
 }
 $('#start').onclick = () => start();
+$('#tide').onclick = () => start(false, week().today);
+$('#return-round').onclick = () => {
+  if (tides.saved) start(false, tides.saved.day, tides.saved);
+};
 function closeTray() {
   $('#tray').hidden = true;
   $('#ammo').setAttribute('aria-expanded', 'false');
@@ -306,6 +368,11 @@ function updateBeat(a) {
   $('#skip').hidden = true;
 }
 function timerUI() {
+  if (tides.untimed) {
+    $('#fire small').textContent = '∞';
+    $('#fire').style.setProperty('--remaining', '100%');
+    return;
+  }
   const t = Math.ceil(remaining);
   $('#fire small').textContent = t + ' s';
   $('#fire').style.setProperty('--remaining', remaining * 5 + '%');
@@ -486,6 +553,9 @@ motion.addEventListener('change', () => {
 function finishRound(winner) {
   const final = match.finish(winner),
     r = match.round;
+  recordRound(tides, match, day, final);
+  const stored = saveTides();
+  const checkpoint = stored ? 'Next round saved on the cover.' : 'Resume from the cover in this tab only.';
   enter(final ? 'results' : 'round-over');
   const name = winner ? 'Rivet' : 'Kettle';
   const medals = [...match.medals].join(' · ') || 'No medals earned';
@@ -497,14 +567,15 @@ function finishRound(winner) {
     '</p>';
   dialog(
     final ? 'results' : 'round',
-    'Saltpan Twins · ' + match.score.join(' – '),
+    (day ? 'Daily tide' : 'Saltpan Twins') + ' · ' + match.score.join(' – '),
     name + (final ? ' wins the duel' : ' wins the round'),
     '<p>' +
       (r.tanks[1 - winner].sunk
         ? 'Ring-out in the saltpan.'
         : 'The opposing core was destroyed.') +
       '</p>' +
-      (final ? '<p class="medals">' + medals + '</p>' + record : ''),
+      (final && day && !winner ? '<p class="beacon">Beacon lit · ' + day + '</p>' : '') +
+      (final ? '<p class="medals">' + medals + '</p>' + record : '<p>' + checkpoint + '</p>'),
     final
       ? [
           [winner ? 'Rematch · Corkscrew ×3' : 'Rematch', () => start(true)],
@@ -562,9 +633,11 @@ function loop(stamp) {
   if (!panel.open && !document.hidden) {
     elapsed += dt;
     if (phase === 'aim') {
-      remaining = Math.max(0, remaining - dt);
-      timerUI();
-      if (!remaining) fire();
+      if (!tides.untimed) {
+        remaining = Math.max(0, remaining - dt);
+        timerUI();
+        if (!remaining) fire();
+      }
     } else if (phase === 'their-shot' && elapsed >= 1.35) fire();
     else if (phase === 'shell-cam') {
       if (forecast === undefined) {
@@ -643,6 +716,7 @@ function loop(stamp) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && match && !panel.open) pause();
+  if (!document.hidden && !match) homeStatus();
   last = performance.now();
 });
 window.addEventListener('pagehide', (event) => {

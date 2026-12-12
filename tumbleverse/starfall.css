@@ -144,7 +144,7 @@ nav a { font-size: .93em; }
   #task { font-size: .86em; padding: .2em .84em .3em; min-width: 14em; }
   #tip { font-size: .84em; padding: .15em .7em; }
   #home { flex-direction: row; }
-  #finish { bottom: calc(var(--bottom) + .2em); max-width: 54vw; font-size: .83em; }
+  #finish { bottom: calc(var(--bottom) + 4.2rem); max-width: min(94vw, 36rem); font-size: .83em; }
   #flip { bottom: calc(var(--bottom) + 3.82em); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

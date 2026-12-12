@@ -226,6 +226,22 @@ body[data-screen="pause"] #tray, body[data-screen="pause"] #opponent, body[data-
 #title .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 #title .actions button { font-size: 14px; padding: 0 6px; }
 #title .actions #continue { grid-column: 1/-1; font-size: 16px; }
+#title .actions #bookmark {
+  grid-column: 1/-1;
+  background: #0b574e;
+  border-color: #8ee8cb;
+  color: #fff9db;
+  font-weight: 700;
+}
+#title.bookmarked .lede { display: none; }
+#journal { list-style: none; margin: 0; padding: 0; }
+#journal li {
+  display: flex; gap: 10px; font-size: 14px; line-height: 1.35;
+  padding: 8px 0; border-bottom: 1px solid #fff2;
+}
+#journal b { flex: none; color: var(--gold); }
+#journal li:first-child b, #save-note { color: #9ae7d6; }
+#save-note { font-size: 13px; margin: 12px 0; }
 #title .prefs { justify-content: center; margin-top: 7px; gap: 6px; }
 #title .prefs button { border: none; font-size: 13px; opacity: 0.86; background: transparent; padding: 0 9px; }
 .eyebrow {
@@ -280,6 +296,12 @@ body[data-screen="pause"] #tray, body[data-screen="pause"] #opponent, body[data-
 }
 #yard-sheet .actions { flex: none; }
 .yard-row .price { flex: none; text-align: right; }
+.yard-row { padding: 10px 13px; }
+.yard-row:disabled { opacity: 1; border-color: #ede0fa3b; color: #f9e9d7; background: #2a1d32; }
+.yard-row:disabled small { opacity: 1; color: #d5cad8; }
+.yard-row:disabled .price { color: var(--gold); }
+.yard-row.owned .price { color: #8ce7ca; }
+.yard-row:enabled { border-color: #ffc45b; background: #52321e; }
 .sr {
   position: absolute;
   width: 1px; height: 1px;
