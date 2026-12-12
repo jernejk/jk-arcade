@@ -8,8 +8,22 @@ import {festivalCourse} from '../vector-tide/festival.mjs';
 import {sceneAt,buildFestival,showCities,relayPreview} from '../vector-tide/festival-shows.mjs';
 import {Scene} from '../vector-tide/three.mjs';
 import {arches} from '../vector-tide/relay-arches.mjs';
+import {cityNames,relayMenu,relayRules} from '../vector-tide/relay-ui.mjs';
 
 const roads=relayCities.map(id=>buildCourse(tracks.find(t=>t.id===id)));
+
+test('Light Relay · the eighth city completes the board without moving older medals',()=>{
+ assert.deepEqual(cityNames.map(name=>name.toLowerCase()),relayCities);
+ const all=new Map();
+ const icon=()=>'',ui={btn:icon,ico:icon,icon};
+ const board=()=>relayMenu(ui,{city:7,level:1,reverse:false},key=>all.get(key));
+ assert.match(relayRules(),/8 cities · 120 lights/);
+ for(const c of roads){
+  all.set(relayKey(c.id,1,false),{hits:15,centres:10,time:60,pilot:1});
+  if(c.id==='atlantis')assert.match(board(),/105 \/ 120 lights/);
+ }
+ assert.match(board(),/All 8 cities lit/);
+});
 
 test('Light Relay · gates and charge zones line up with the same road on reverse laps',()=>{
  const keys=new Set();

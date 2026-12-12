@@ -102,11 +102,44 @@ function market(city){
   })
 }
 
+// Two seated leopards guard the steps. Their curled tails echo the line of
+// the river and the spots turn into stars in the night relay.
+function sentinel(city,x,z,scale,yaw){
+  const b=new Section(),body=['#170f32','#211b3b','#382e5c','#64558c']
+  b.drum(copper,0,0,0,8,7.4,1.6,10)
+  b.drum(gold,0,1.6,0,7.5,7.5,.36,10)
+  oval(b,body,0,7,-2,5.2,5.4,5.7,10)
+  oval(b,body,0,11,1,4.8,7,4.8,10)
+  oval(b,body,0,17,3,5.2,4.7,5,12)
+  for(const s of sides){
+    oval(b,body,s*3.68,6,-2,3.13,4.17,4.76)
+    oval(b,body,s*2.37,7,3.42,1.67,5.97,1.81)
+    oval(b,body,s*2.37,3.22,5.18,2.13,1.48,2.62)
+    oval(b,body,s*3.53,20.16,1.42,2.1,2.41,1.43)
+    oval(b,copper,s*3.62,20.66,2.49,1.35,1.49,.51)
+    oval(b,gold,s*2.07,17.78,7.44,1.17,.61,.5)
+    oval(b,ink,s*2.07,17.78,7.92,.23,.5,.19)
+    oval(b,body,s*1.18,15.52,7.09,1.91,1.48,2)
+    for(let j=0;j<7;j++){
+      const a=j*.83
+      oval(b,j%2?ink:copper,s*(4.8+.36*cos(a)),5.4+2.1*sin(a),1.64+.48*cos(a),.61,.47,.4,6)
+    }
+  }
+  oval(b,copper,0,16.5,8.86,1.34,.67,.61)
+  const tail=i=>[7*cos(i*.32),2.74,-1+6*sin(i*.32)]
+  for(let j=-6;j<4;j++)b.beam(j===3?gold:body[1],tail(j),tail(j+1),1.48)
+  const cat=city.place(b,x,49,z,yaw)
+  cat.name='Grove guardian'
+  cat.scale.setScalar(scale)
+}
+
 // A path of cast paw prints leads to a quiet, luminous tree. The petals
 // rise at the foot of the trunk and drift away on the river breeze.
 function grove(city){
   const b=new Section(),lamps=[]
   mesa(b,93,49,247,62,51,city.random,22,'#31204d')
+  sentinel(city,71,237,1.14,-.56)
+  sentinel(city,113,264,.87,-1.12)
   const palette=['#522269','#7730ad','#b35cf2','#f7a2ef']
   acacia(b,102,49,237,62,.84,palette)
   for(const [x,z,h] of [[61,223,22],[122,275,32],[123,207,27],[56,255,19]])acacia(b,x,49,z,h,x,palette)
@@ -152,7 +185,53 @@ function grove(city){
   return t=>{petals.rotation.y=.22*t;petals.position.y=57+4*sin(.88*t)}
 }
 
+// Raised seams of crystal line the high turn. The cut faces on one side
+// catch the sunlight while the other side recedes into the violet rock.
+function ridge(city){
+  const course=city.course.base||city.course
+  for(const s of sides){
+    const b=new Section(),lamps=[]
+    for(let i=0;i<21;i++){
+      const d=2310+38*i
+      if(s===1&&i>=4&&i<=9)continue
+      const p=course.at(d,s*(37+4*cos(i))).p
+      const h=21+23*(1+sin(i*.65+s*2))
+      const base=p.y-24
+      b.drum(ink,p.x,0,p.z,6,14,base,7)
+      b.drum(copper,p.x,base,p.z,15,13,4,7)
+      b.drum(gold,p.x,base+4,p.z,13,13,.91,7)
+      crystal(b,p.x,base+4,p.z,h+15,.077*s)
+      for(const k of sides)crystal(b,p.x+5*k,base+4,p.z+5*k,h*.56+6,.24*k)
+      lamps.push([p.x+(h+15)*.077*s,base+h+19,p.z,violet])
+    }
+    const node=city.place(b,0,0,0)
+    node.name='Crystal ridge'
+    lampGlow(node,lamps,20)
+  }
+  // Asymmetrical woven banners steer the eye around the last two bends.
+  for(const d of [3180,3250,3320,3410,3500,3600,3690,3780,3870,3950,4010]){
+    const b=new Section()
+    for(const s of sides){
+      const {p,forward}=course.at(d,s*27)
+      b.drum(ink,p.x,-1,p.z,2.5,1.14,p.y+31,6)
+      b.drum(ivory,p.x,p.y+30,p.z,1.73,0,4,6)
+      const point=(j,h)=>[p.x+forward.x*j,p.y+h,p.z+forward.z*j]
+      for(let j=0;j<5;j++){
+        const y=29-5*j
+        const u=point(0,y),v=point(9,y-2),w=point(8,y-6),z=point(0,y-5)
+        const hue=kites[(j+Math.round(d/70)+(s>0?2:0))%6]
+        b.face(hue,u,v,w,z)
+        b.face(hue,z,w,v,u)
+        b.beam(ink,v,point(5,y-4),.64)
+        b.beam(ink,point(5,y-4),u,.64)
+      }
+    }
+    city.place(b,0,0,0).name='Festival banners'
+  }
+}
+
 export function gardens(city){
+  ridge(city)
   const crystals=mine(city),silk=market(city),petals=grove(city)
   return t=>{crystals(t);silk(t);petals(t)}
 }

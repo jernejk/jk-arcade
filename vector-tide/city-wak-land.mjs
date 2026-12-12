@@ -83,6 +83,9 @@ export function landscape(city){
     for(let j=0;j<n;j+=2){
       const a=j*TAU/n,u=x+.75*r*cos(a),v=z+.75*r*sin(a)
       const h=10+random()*23
+      // Keep the sightline to the browsing family clear from both the
+      // observation deck and the high road past the plain.
+      if(u>382&&u<522&&v>-62&&v<76)continue
       if(city.free(u,v,h*.76))acacia(b,u,y,v,h,a)
     }
     city.place(b,0,0,0).name='Savanna banks'

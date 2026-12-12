@@ -83,6 +83,7 @@ for(const course of [melbourne,sydney,asgard,atlantis,wakanda]){
       const g=new Guide(r,true),first=g.shot
       assert.equal(first.kind,'landmark')
       assert.equal(first.t,0)
+      if(c.id==='wakanda')assert.equal(first.stop.title,c.reverse?'Remembrance grove':'Golden City')
       assert.equal(new Guide(r,false).shot.kind,'chase')
       for(let i=0;i<20;i++)r.cruise(.1,true)
       assert.ok(Math.abs(g.shot.t-.5)<.001)

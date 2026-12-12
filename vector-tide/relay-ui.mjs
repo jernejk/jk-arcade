@@ -35,7 +35,7 @@ export function relayMenu({btn,icon,ico},{city,level,reverse},load){
      ${btn('relayflip',reverse?'⇄ Reverse':'⇄ Forward','','Switch relay direction')}
     </div>
     ${btn('launch','Fly the relay '+ico('next'),'primary')}
-    <div class="relay-total">${total===lights?'★ All seven cities lit':total+' / '+lights+' lights'} · ${difficulties[level]} ${reverse?'reverse':'forward'}</div>
+    <div class="relay-total">${total===lights?'★ All '+relayCities.length+' cities lit':total+' / '+lights+' lights'} · ${difficulties[level]} ${reverse?'reverse':'forward'}</div>
    </section>`;
 }
 
@@ -43,7 +43,7 @@ export function relayRules(){
  return `<p>Fly your cockpit through the lit arches. The gold diamond marks the centre. Each gate adds 15 charge, or 25 for a centre. Spend 50 to boost.</p>
  <h3>One lap · 15 chances</h3><div class="metals">${goals.map((g,i)=>g?'<div data-metal="'+i+'"><b>'+g+'</b> '+medals[i]+'</div>':'').join('')}</div>
  <p>Light more gates to beat your ghost. A tie goes to the pilot with more centres, then to the faster lap. Choose Review gates after the finish to replay each approach. The pilot and steering settings from the main menu carry over.</p>
- <h3>Seven cities · ${lights} lights</h3>
+ <h3>${relayCities.length} cities · ${lights} lights</h3>
  <p>Your best runs stay on this device. Each difficulty and direction has its own set of lights. Hard has narrow gates and the same braking rules as Hard racing.</p>
  <h3>The festival</h3><p>Watch the river shows in Brisbane, Maribor and Celje at any time. Use the arrows to change scenes, Space to pause or H to hide the controls.</p>`;
 }

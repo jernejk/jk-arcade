@@ -121,13 +121,13 @@ export function wildlife(city){
   const fly=shallows(city)
   const b=new Section()
   mesa(b,442,10,39,46,12,city.random,14,'#b1af43')
-  acacia(b,445,10,53,37,.74)
+  acacia(b,440,10,65,36,.74)
   acacia(b,395,10,1,53,.57)
   for(let i=0;i<70;i++){
     const x=440+city.random()*57-28,z=39+city.random()*52-26
     for(let j=0;j<3;j++)b.drum(j===1?'#ffd059':'#748c34',x+j*.42,10,z,.43,0,1.21+1.6*city.random(),4)
   }
   city.place(b,0,0,0).name='Acacia plain'
-  const mother=giraffe(city,428,30,1.24,.31),calf=giraffe(city,458,34,.83,-.17)
+  const mother=giraffe(city,426,32,1.24,1.18),calf=giraffe(city,458,34,.83,-1.71)
   return t=>{fly(t);mother(t);calf(t)}
 }

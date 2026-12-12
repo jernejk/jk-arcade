@@ -161,10 +161,10 @@ function skyrail(city){
     }
   }
   city.place(b,0,0,0).name='Sunbird line'
-  for(let i=0;i<6;i++)cars.push(carriage(city,Math.floor(i/3),i%3))
+  for(let i=0;i<12;i++)cars.push(carriage(city,Math.floor(i/3),i%3))
   return t=>{
-    const u=.29+t*.266
-    for(let i=0;i<6;i++)cars[i](u+(i<3?0:Math.PI))
+    const u=-.12+t*.266
+    for(let i=0;i<cars.length;i++)cars[i](u+Math.floor(i/3)*TAU/4)
   }
 }
 

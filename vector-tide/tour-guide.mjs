@@ -88,7 +88,7 @@ export function lightNote(show){
 const finishes={
  wakanda:[
   {eye:[-29,88,93],end:[18,62,29],look:[0,104,-164],fov:58,portraitFov:71},
-  {eye:[-36,106,244],end:[24,83,304],look:[93,75,249],fov:54,portraitFov:67,stopIndex:9}
+  {eye:[-36,106,244],end:[24,83,304],look:[93,75,249],fov:54,portraitFov:67}
  ],
  asgard:[
   {eye:[126,143,78],end:[45,161,-34],look:[0,203,-322],fov:57,portraitFov:70},

@@ -193,6 +193,20 @@ function asphalt(course){
    base.addColorStop(.82,'#0a293d');base.addColorStop(.885,'#19545c');
   }
   p.fillStyle=base;p.fillRect(0,0,w,h);
+  if(course.id==='wakanda'){
+   // Copper borders folded around a double row of cut violet stones.
+   for(const x of [0,w]){
+    p.save();p.translate(x,0);if(x)p.scale(-1,1);
+    p.fillStyle='#ffad5f';p.fillRect(88,0,6,h);
+    p.fillStyle='#4b2a6b';p.fillRect(57,0,31,h);
+    for(let j=0;j<16;j++){
+     const y=j*64;
+     p.fillStyle=j%2?'#b187ff':'#ffbc58';
+     p.beginPath();p.moveTo(58,y+32);p.lineTo(72,y+4);p.lineTo(87,y+32);p.lineTo(72,y+60);p.fill();
+    }
+    p.restore();
+   }
+  }
   if(course.id==='asgard'){
    for(let i=1;i<7;i++){
     const x=w*(.048+i*.904/7);
