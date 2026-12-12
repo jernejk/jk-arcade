@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3efe3">
-  <meta name="description" content="Lift and pair carved creek stones in a quiet, untimed sorting puzzle.">
+  <meta name="description" content="Pair creek stones, catch a spring pour and grow water lilies across 34 untimed trays and a fresh daily puzzle.">
   <title>Tallywell · JK's Arcade</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -20,74 +20,87 @@
     <symbol id="pour-icon" viewBox="0 0 24 24"><path d="m12 4 4.7 6.3a5.7 5.7 0 1 1-9.4 0L12 4zm-2.5 10a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
     <symbol id="undo-icon" viewBox="0 0 24 24"><path d="M9 6l-5 5 5 5m-5-5h10a5 5 0 0 1 5 5v2"/></symbol>
     <symbol id="restart-icon" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-12v6h6"/></symbol>
-    <symbol id="levels-icon" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></symbol>
+    <symbol id="help-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.2C12.6 12.2 12 12 12 14m0 3h.01"/></symbol>
+    <symbol id="map-icon" viewBox="0 0 24 24"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></symbol>
+    <symbol id="sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="bloom-icon" viewBox="0 0 24 24"><path d="M12 18q-7-9 0-15 7 6 0 15zm0 0Q9 10 2 9q1 10 10 9ZM12 18q3-8 10-9-1 10-10 9ZM6 21h12"/></symbol>
+    <symbol id="reed-icon" viewBox="0 0 24 24"><path d="M10 21 7 9m7 12 2-16m-4 16-6-5m9 5 5-8M6 5l2 7m9-9-1 6" stroke-width="2.5"/></symbol>
   </svg>
   <header class="masthead">
-    <a class="arcade" href="../"><svg><use href="#back-icon"/></svg> JK’s Arcade</a>
-    <button class="sound" id="sound" type="button" aria-label="Mute sound" aria-pressed="false">
-      <svg><use href="#sound-icon"/></svg><span>Sound on</span>
+    <a class="arcade" href="../"><svg><use href="#back-icon"/></svg>Arcade</a>
+    <h1>Tallywell</h1>
+    <button id="daily" type="button"><svg><use href="#sun-icon"/></svg><span>Daily</span></button>
+    <button id="sound" type="button" aria-label="Mute sound" aria-pressed="false">
+      <svg><use href="#sound-icon"/></svg>
     </button>
+    <button id="help" type="button" aria-label="How to play"><svg><use href="#help-icon"/></svg></button>
   </header>
   <main class="game">
-    <section class="intro" aria-labelledby="title">
-      <h1 id="title">Tallywell</h1>
-      <p class="pitch">Lift and pair carved stones from an Australian creek.</p>
+    <section class="intro" aria-labelledby="level-name">
+      <div class="vista" id="vista" aria-hidden="true"></div>
       <div class="level-card">
         <div>
-          <p class="level-index" id="level-index">Level 1 of 10</p>
-          <h2 class="level-name" id="level-name">First bend</h2>
+          <p class="level-index" id="level-index"></p>
+          <h2 id="level-name"></h2>
         </div>
-        <button class="level-picker" id="levels" type="button">
-          <svg><use href="#levels-icon"/></svg> Levels
-        </button>
-        <div class="progress" id="progress" aria-hidden="true"></div>
+        <button id="levels" type="button"><svg><use href="#map-icon"/></svg>Creek map</button>
       </div>
+      <div class="progress" id="progress" aria-hidden="true"></div>
     </section>
-    <section class="play" aria-labelledby="tray-title">
+    <section class="play" aria-label="Creek tray">
       <div class="tray">
         <div class="tray-heading">
-          <h2 id="tray-title">Creek tray</h2>
-          <p class="supply"><svg><use href="#pour-icon"/></svg> <strong id="supply-count">1</strong> in supply</p>
+          <span id="wave-title">Next pour</span>
+          <div id="wave" role="img"></div>
+          <span class="supply"><strong id="supply-count">1</strong> left</span>
         </div>
         <div class="well-grid" id="wells" role="group" aria-label="Three rows of five wells"></div>
-        <p class="tray-message" id="notice" role="status" aria-atomic="true">Choose a stone to lift.</p>
+        <p class="tray-message" id="notice" role="status" aria-atomic="true"></p>
         <div class="actions">
-          <button class="pour" id="pour" type="button"><svg><use href="#pour-icon"/></svg> Pour</button>
-          <button id="undo" type="button" disabled><svg><use href="#undo-icon"/></svg> Undo</button>
-          <button id="restart" type="button"><svg><use href="#restart-icon"/></svg> Restart</button>
+          <button class="pour" id="pour" type="button"><svg><use href="#pour-icon"/></svg>Pour</button>
+          <button id="next" type="button" hidden>Next tray</button>
+          <button id="undo" type="button" disabled><svg><use href="#undo-icon"/></svg>Undo</button>
+          <button id="restart" type="button"><svg><use href="#restart-icon"/></svg>Restart</button>
         </div>
       </div>
-      <section class="field-note" aria-labelledby="note-title">
-        <div class="note-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M7 21c5-7 11-10 22-9M7 26c6-5 14-7 22-5M11 13c4-4 10-6 16-6"/></svg></div>
-        <div class="note-copy">
-          <h2 id="note-title">Lift a stone</h2>
-          <p id="note-text">Move the ochre seed to an empty well to uncover the ripple beneath it.</p>
-          <div class="result-actions" id="result-actions" hidden>
-            <button id="next" type="button">Next level</button>
-            <a id="leave" href="../" hidden>Leave level</a>
-          </div>
-        </div>
-      </section>
     </section>
-    <details class="keys">
-      <summary>Keyboard controls</summary>
-      <dl>
-        <div><dt>Move focus</dt><dd>Arrows / WASD</dd></div>
-        <div><dt>Pick or place</dt><dd>Enter / Space</dd></div>
-        <div><dt>Pour</dt><dd>P</dd></div>
-        <div><dt>Undo</dt><dd>Z / Ctrl+Z</dd></div>
-        <div><dt>Restart</dt><dd>R</dd></div>
-        <div><dt>Cancel selection</dt><dd>Esc</dd></div>
-        <div><dt>Toggle sound</dt><dd>M</dd></div>
-      </dl>
-    </details>
+    <section class="field-note" aria-labelledby="note-title">
+      <div>
+        <h2 id="note-title"></h2>
+        <span id="catch" role="img" hidden></span>
+      </div>
+      <p id="note-text"></p>
+    </section>
   </main>
   <dialog id="campaign" aria-labelledby="campaign-title">
     <div class="dialog-heading">
-      <h2 id="campaign-title">Creek levels</h2>
+      <h2 id="campaign-title">Creek map</h2>
       <form method="dialog"><button type="submit" autofocus>Close</button></form>
     </div>
-    <ol id="level-list"></ol>
+    <button id="day-trip" type="button"></button>
+    <div id="level-list"></div>
+  </dialog>
+  <dialog id="how" aria-labelledby="how-title">
+    <div class="dialog-heading">
+      <h2 id="how-title">How to play</h2>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </div>
+    <p><strong>Pair every stone.</strong> Lift a stone and tap its twin to clear both. Dots show stones underneath. Set a stone in an empty well to uncover the next one.</p>
+    <p><strong>Plan the pour.</strong> Each empty well takes one stone, reading across from the top left. Small marks show where they’ll land. Moving a stone can change the order. Undo any turn.</p>
+    <h3>Beyond Quiet water</h3>
+    <p><svg class="spring-key"><use href="#pour-icon"/></svg> <strong>Blue springs</strong> catch a pour on a single stone. A match clears the pair and grows a lily. A different mark stacks on top. A stack blocks the spring. Lift its top stone to see the mark below.</p>
+    <p><svg class="reed-key"><use href="#reed-icon"/></svg> <strong>Gold reeds</strong> stay dry when you pour. In tidal trays, spring and reed wells trade places after each pour.</p>
+    <p><svg><use href="#bloom-icon"/></svg> <strong>Lilies</strong> are optional. Meet the goal and finish the tray to keep a flower on the creek map. A new tray arrives at local midnight. Your last six daily lilies float on the water, even if you skip a day.</p>
+    <h3>Keyboard</h3>
+    <dl>
+      <div><dt>Move focus</dt><dd>Arrows / WASD</dd></div>
+      <div><dt>Pick or place</dt><dd>Enter / Space</dd></div>
+      <div><dt>Pour</dt><dd>P</dd></div>
+      <div><dt>Undo</dt><dd>Z / Ctrl+Z</dd></div>
+      <div><dt>Restart</dt><dd>R</dd></div>
+      <div><dt>Cancel selection</dt><dd>Esc</dd></div>
+      <div><dt>Toggle sound</dt><dd>M</dd></div>
+    </dl>
   </dialog>
   <noscript><p class="noscript">Enable JavaScript to play Tallywell.</p></noscript>
 </body>

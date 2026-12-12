@@ -3,10 +3,13 @@ export const COLUMNS = 5;
 export const WELL_COUNT = ROWS * COLUMNS;
 
 export function createBoard(level) {
-  return {
-    wells: level.wells.map((stack) => stack === null ? null : [...stack]),
-    supply: [...level.supply],
-  };
+  const wells = level.wells.map(stack => stack === null ? null : [...stack]);
+  const board = { wells, supply: [...level.supply] };
+  if (level.current) {
+    board.current = level.current;
+    board.blooms = 0;
+  }
+  return board;
 }
 
 export function moveStone(board, from, to) {
@@ -23,26 +26,50 @@ export function moveStone(board, from, to) {
   return { ...board, wells };
 }
 
-export function canPour({ wells, supply }) {
-  return supply.length > 0 && wells.some((stack) => stack?.length === 0);
+// The preview and the rules share one source of truth. Plan the entire wave
+// against the current tide before resolving any catches or swapping banks.
+export function forecast({ wells, supply, current }) {
+  const wave = [];
+  for (let i = 0; i < wells.length && wave.length < supply.length; i++) {
+    const stack = wells[i];
+    if (!stack || current?.reeds.includes(i)) continue;
+    if (stack.length > 1 || (stack.length && !current?.springs.includes(i))) continue;
+    const stone = supply[wave.length];
+    const effect = !stack.length ? 'seat' : stack[0] === stone ? 'bloom' : 'cover';
+    wave.push({ index: i, stone, effect });
+  }
+  return wave;
+}
+
+export function canPour(board) {
+  return forecast(board).length > 0;
 }
 
 export function pourStones(board) {
-  if (!canPour(board)) return null;
-
-  let placed = 0;
-  const wells = board.wells.map((stack) => {
-    if (stack?.length !== 0 || placed === board.supply.length) return stack;
-    return [board.supply[placed++]];
-  });
-  return { wells, supply: board.supply.slice(placed) };
+  const wave = forecast(board);
+  if (!wave.length) return null;
+  const next = { ...board, wells: [...board.wells], supply: board.supply.slice(wave.length) };
+  for (const { index, stone, effect } of wave) {
+    const stack = board.wells[index];
+    if (effect === 'bloom') {
+      next.blooms++;
+      next.wells[index] = stack.slice(1);
+    } else {
+      next.wells[index] = [stone, ...stack];
+    }
+  }
+  if (board.current?.tidal) {
+    const { springs, reeds } = board.current;
+    next.current = { springs: reeds, reeds: springs, tidal: true };
+  }
+  return next;
 }
 
 export function boardStatus(board) {
-  const tops = board.wells.filter((stack) => stack?.length).map(([stone]) => stone);
+  const tops = board.wells.filter(stack => stack?.length).map(([stone]) => stone);
   if (tops.length === 0 && board.supply.length === 0) return 'won';
 
-  const hasEmptyWell = board.wells.some((stack) => stack?.length === 0);
+  const hasEmptyWell = board.wells.some(stack => stack?.length === 0);
   const canMove = (tops.length > 0 && hasEmptyWell) || new Set(tops).size < tops.length;
   return canMove || canPour(board) ? 'playing' : 'stuck';
 }

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Tallywell",
   "short_name": "Tallywell",
-  "description": "A quiet sorting puzzle with carved creek stones.",
+  "description": "Pair creek stones, catch spring pours and grow lilies across 34 untimed trays and a daily puzzle.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

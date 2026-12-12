@@ -1,32 +1,24 @@
-import { COLUMNS, WELL_COUNT, boardStatus, canPour, createGame } from './board.js';
+import { COLUMNS, WELL_COUNT, boardStatus, forecast } from './board.js';
 import { LEVELS } from './levels.js';
+import { JOURNEY_LENGTH, REACHES, levelFor, localDay } from './creek.js';
+import { loadProgress, restoreTray, rememberWin, saveProgress } from './progress.js';
+import { fieldNote, nextAction } from './notes.js';
 import { playChime } from './audio.js';
+import { landscape } from './landscape.js';
+import { drawWell, icon, ripple, showWave, stones } from './stones.js';
 
-const STORAGE_KEY = 'jk-arcade:tallywell:v1';
-const stones = {
-  s: { name: 'Ochre seed', mark: 'M6 16c2-6 8-9 16-8-1 7-5 12-11 12-3 0-5-1-5-4Zm2 3 8-7' },
-  r: { name: 'River-blue ripple', mark: 'M4 9c4-4 7-4 11-1s7 3 11-1M4 15c4-4 7-4 11-1s7 3 11-1M4 21c4-4 7-4 11-1s7 3 11-1' },
-  n: { name: 'Clay notch', mark: 'M7 8l8 11 8-11M12 8l3 4 3-4' },
-  d: { name: 'Moss ridge', mark: 'm4 19 8-10 4 5 3-4 7 9M9 8l3-4 3 4' },
-  o: { name: 'Slate ring', mark: 'M24 14a9 8 0 1 1-18 0 9 8 0 0 1 18 0Zm-8 0h.01' },
-  f: { name: 'Leaf-green fern', mark: 'M8 23C13 19 17 13 21 5m-4 9c3 0 6-2 7-5m-8 8c4 0 5-1 8-3m-10 5c3 1 6-1 7-2m-5-2c-2-2-2-5-1-7m-2 12c-2-1-3-4-2-7' },
-  u: { name: 'Sand sun', mark: 'M19 14a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM15 4v2m0 16v2M5 14h2m16 0h2M8 7l1 1m12 12 1 1m0-14-1 1M9 20l-1 1' },
-  w: { name: 'Plum wave', mark: 'M4 20c8 0 6-12 14-12 4 0 6 3 6 5-3-2-7 0-7 3 0 3 5 4 9 3' },
-};
-
-const byId = (id) => document.getElementById(id);
+const byId = id => document.getElementById(id);
 const grid = byId('wells');
 const pour = byId('pour');
 const undo = byId('undo');
-const restart = byId('restart');
+const next = byId('next');
 const sound = byId('sound');
-const nextLevel = byId('next');
-const leave = byId('leave');
-const resultActions = byId('result-actions');
+const dayButton = byId('daily');
 const campaign = byId('campaign');
+const how = byId('how');
 const notice = byId('notice');
-const indicators = byId('progress');
-
+const progress = loadProgress(localDay());
+const { classic, creek } = progress;
 const wells = Array.from({ length: WELL_COUNT }, (_, index) => {
   const well = document.createElement('button');
   well.type = 'button';
@@ -34,271 +26,285 @@ const wells = Array.from({ length: WELL_COUNT }, (_, index) => {
   well.tabIndex = -1;
   well.addEventListener('click', () => useWell(index));
   grid.append(well);
-  indicators.append(document.createElement('span'));
   return well;
 });
 
-function readProgress() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {};
-    const cleared = Number.isInteger(saved.cleared) ? Math.max(0, Math.min(LEVELS.length, saved.cleared)) : 0;
-    const maxLevel = Math.min(cleared, LEVELS.length - 1);
-    return {
-      cleared,
-      lastLevel: Number.isInteger(saved.lastLevel) ? Math.max(0, Math.min(maxLevel, saved.lastLevel)) : maxLevel,
-      muted: saved.muted === true,
-    };
-  } catch {
-    return { cleared: 0, lastLevel: 0, muted: false };
-  }
-}
-
-const progress = readProgress();
-let levelIndex;
-let game;
-let selected;
+let mode, index, level, game, moves;
+let selected = null;
 let focusIndex;
+let lastScene;
+const dayLabel = day => new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+const position = mode => mode === 'daily' ? creek.daily.day : mode === 'journey' ? creek.lastLevel : classic.lastLevel;
 
-function saveProgress() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-  } catch {
-    // Private or restricted browsing can still play the campaign for this session.
+function save() {
+  if (mode !== 'daily' && boardStatus(game.board) !== 'won') {
+    (mode === 'classic' ? classic : creek).lastLevel = index;
   }
+  creek.sessions[mode] = { index, moves };
+  saveProgress(progress);
 }
 
 function chime(name) {
-  if (!progress.muted) playChime(name);
+  if (!classic.muted) playChime(name);
 }
 
 function updateSound() {
-  sound.setAttribute('aria-pressed', String(progress.muted));
-  sound.querySelector('use').setAttribute('href', progress.muted ? '#mute-icon' : '#sound-icon');
-  sound.querySelector('span').textContent = progress.muted ? 'Sound off' : 'Sound on';
+  sound.setAttribute('aria-pressed', String(classic.muted));
+  sound.querySelector('use').setAttribute('href', classic.muted ? '#mute-icon' : '#sound-icon');
 }
 
 function toggleSound() {
-  progress.muted = !progress.muted;
-  saveProgress();
+  classic.muted = !classic.muted;
+  save();
   updateSound();
   chime('lift');
 }
 
-function setFocus(index, moveFocus = false) {
+function setFocus(i, moveFocus = false) {
   if (focusIndex !== undefined) wells[focusIndex].tabIndex = -1;
-  focusIndex = index;
-  wells[focusIndex].tabIndex = 0;
-  if (moveFocus) wells[focusIndex].focus();
+  focusIndex = i;
+  wells[i].tabIndex = 0;
+  if (moveFocus) wells[i].focus({ preventScroll: true });
 }
 
-function beginLevel(index, message = 'Choose a stone to lift.', moveFocus = false) {
-  levelIndex = index;
-  game = createGame(LEVELS[index]);
+function begin(which, at = position(which), restart = false, moveFocus = true) {
+  mode = creek.mode = which;
+  index = at;
+  if (mode !== 'daily') (mode === 'classic' ? classic : creek).lastLevel = index;
+  level = levelFor(mode, index);
+  ({ game, moves } = restoreTray(level, index, restart ? null : creek.sessions[mode]));
   selected = null;
-  progress.lastLevel = index;
-  saveProgress();
-
-  const firstStone = game.board.wells.findIndex((stack) => stack?.length);
-  setFocus(firstStone);
-  byId('level-index').textContent = `Level ${index + 1} of ${LEVELS.length}`;
-  byId('level-name').textContent = LEVELS[index].name;
-  render(message);
-  if (moveFocus) setFocus(firstStone, true);
+  const first = game.board.wells.findIndex(stack => stack?.length);
+  setFocus(first < 0 ? game.board.wells.findIndex(Boolean) : first);
+  byId('level-index').textContent = mode === 'classic' ? `Original creek · ${index + 1} of ${LEVELS.length}`
+    : mode === 'daily' ? `Daily · ${dayLabel(index)}` : `${REACHES[level.chapter][0]} · ${index % 6 + 1} of 6`;
+  byId('level-name').textContent = level.name;
+  dayButton.setAttribute('aria-pressed', String(mode === 'daily'));
+  dayButton.querySelector('span').textContent = mode === 'daily' ? 'Return' : 'Daily';
+  const returning = mode === 'classic' && classic.cleared === LEVELS.length && !creek.cleared;
+  render(restart ? 'Tray restarted.' : moves.length ? 'Resumed this tray.'
+    : returning ? 'Open Creek map and try Bell pool for springs.' : '');
+  if (moveFocus && boardStatus(game.board) === 'playing') setFocus(focusIndex, true);
+  save();
 }
 
-function noteFor(board, status) {
-  if (status === 'won') {
-    return levelIndex === LEVELS.length - 1
-      ? ['Creek cleared', 'You cleared all ten creek trays. Revisit any level from the list.']
-      : ['Tray cleared', 'Every pair is accounted for. The next bend is open.'];
-  }
-  if (status === 'stuck') return ['The tray is stuck', 'Undo a move, restart this tray, or leave the level.'];
-  if (levelIndex > 0) {
-    return ['Keep a well free', 'A free well lets you lift a top stone aside. Pour fills empty wells from the top left.'];
-  }
-  if (board.wells.some((stack) => stack?.length > 1)) {
-    return ['Lift a stone', 'Move the ochre seed to an empty well to uncover the ripple beneath it.'];
-  }
-  if (board.wells.filter((stack) => stack?.[0] === 'r').length === 2) {
-    return ['Match the ripples', 'Select one river-blue ripple, then the other. Both stones will clear.'];
-  }
-  if (board.supply.length) {
-    return ['Pour from the creek', 'Pour seats the next stone in the first empty well, starting at the top left.'];
-  }
-  return ['Clear the tray', 'Bring the ochre seeds together to finish this tray.'];
+function drawScene(status) {
+  const { blooms } = game.board;
+  const stage = level.current ? level.chapter + 1 : 0;
+  const start = mode === 'journey' ? level.chapter * 6 : 0;
+  const lilies = mode === 'journey'
+    ? creek.flowers.filter(i => i >= start && i < start + 6).length
+    : mode === 'classic' ? Math.floor(classic.cleared / 2) : creek.garden.length;
+  const step = mode === 'daily' ? Number(creek.daily.won) : index - start;
+  const scene = [stage, step, lilies, blooms > 0 && status !== 'won', mode === 'daily' ? creek.garden : []];
+  const key = [...scene, mode, status].join('-');
+  if (lastScene === key) return;
+  lastScene = key;
+  byId('vista').innerHTML = landscape(...scene);
+  const indicators = byId('progress');
+  indicators.hidden = mode === 'daily';
+  const record = mode === 'classic' ? classic : creek;
+  indicators.innerHTML = Array.from({ length: mode === 'classic' ? LEVELS.length : 6 }, (_, n) => {
+    const i = start + n;
+    return `<span class="${i < record.cleared ? 'cleared' : ''} ${index === i ? 'current' : ''}"></span>`;
+  }).join('');
 }
 
-function renderWells(board, status) {
-  const selectedStone = selected === null ? null : board.wells[selected][0];
-  for (const [index, stack] of board.wells.entries()) {
-    const button = wells[index];
-    const number = `Well ${index + 1}`;
-    const code = stack?.[0];
-    const stone = stones[code];
-    const depth = stack?.length ?? 0;
-    button.dataset.state = stack === null ? 'sealed' : stone ? 'occupied' : 'empty';
-    button.dataset.target = String(selected !== null && index !== selected && stack !== null && (!stone || code === selectedStone));
-    button.setAttribute('aria-pressed', String(selected === index));
-    button.setAttribute('aria-disabled', String(stack === null || status !== 'playing'));
-    let label = 'empty';
-    if (stack === null) label = 'sealed';
-    if (stone) label = stone.name + (depth > 1 ? `, ${depth - 1} underneath` : '');
-    button.setAttribute('aria-label', `${number}, ${label}`);
-
-    if (button.dataset.stone === (code ?? '') && button.dataset.depth === String(depth)) continue;
-    button.dataset.stone = code ?? '';
-    button.dataset.depth = String(depth);
-    // Only the top stone gets artwork. Dots show depth without revealing types.
-    button.innerHTML = stone ? `
-      <span class="stone stone-${code}" aria-hidden="true">
-        <svg class="stone-mark" viewBox="0 0 30 28"><path d="${stone.mark}"/></svg>
-      </span>
-      <span class="depth" aria-hidden="true">${'<span></span>'.repeat(depth - 1)}</span>
-    ` : '';
-  }
-}
-
-function render(message) {
+function render(message = '', fallback = 'Choose a stone to lift.') {
   const { board } = game;
   const status = boardStatus(board);
   const active = document.activeElement;
-  const [title, body] = noteFor(board, status);
-  renderWells(board, status);
-  byId('supply-count').textContent = board.supply.length;
+  const flowering = board.blooms >= level.goal;
+  const wave = forecast(board);
+  if (status === 'won') rememberWin(progress, mode, index, flowering);
+  drawScene(status);
+  wells.forEach((well, i) => {
+    drawWell(well, board, i, wave.find(x => x.index === i), selected, status === 'playing');
+  });
+  const [title, body] = fieldNote(mode, level, index, board, status, wave, moves);
   byId('note-title').textContent = title;
   byId('note-text').textContent = body;
-  pour.disabled = !canPour(board);
+  const goal = byId('catch');
+  goal.hidden = !level.current;
+  if (level.current) {
+    goal.classList.toggle('grown', flowering);
+    goal.innerHTML = `${icon('bloom')} ${Math.min(board.blooms, level.goal)} / ${level.goal}`;
+    goal.setAttribute('aria-label', `${board.blooms} of ${level.goal} optional blooms`);
+  }
+  showWave(byId('wave'), wave);
+  byId('supply-count').textContent = board.supply.length;
+  byId('wave-title').textContent = wave.length ? 'Next pour' : board.supply.length ? 'No landing' : 'Creek empty';
+  pour.disabled = !wave.length;
+  pour.hidden = status === 'won';
   undo.disabled = !game.canUndo;
-  resultActions.hidden = status === 'playing';
-  nextLevel.hidden = status !== 'won';
-  leave.hidden = status !== 'stuck';
-  nextLevel.textContent = levelIndex === LEVELS.length - 1 ? 'Level list' : 'Next level';
+  next.hidden = status !== 'won';
+  next.textContent = mode === 'classic' && index === LEVELS.length - 1 ? 'Springs'
+    : mode === 'daily' || (mode === 'journey' && index === JOURNEY_LENGTH - 1) ? 'Map' : 'Next tray';
 
-  if (status === 'won' && levelIndex === progress.cleared) {
-    progress.cleared += 1;
-    progress.lastLevel = Math.min(progress.cleared, LEVELS.length - 1);
-    saveProgress();
+  if (status === 'won') {
+    notice.textContent = flowering ? 'Tray clear. A lily blooms on your map.' : 'Tray clear. Every pair has found its match.';
+    next.focus({ preventScroll: true });
+  } else if (status === 'stuck') {
+    notice.textContent = 'No moves left. Undo to try a different pour.';
+    undo.focus({ preventScroll: true });
+  } else {
+    notice.textContent = message || nextAction(board, wave) || fallback;
+    if (active?.disabled || active === next) setFocus(focusIndex, true);
   }
-  for (const [index, indicator] of Array.from(indicators.children).entries()) {
-    indicator.classList.toggle('cleared', index < progress.cleared);
-    indicator.classList.toggle('current', index === levelIndex);
-  }
-
-  notice.textContent = status === 'playing' ? message : status === 'won' ? 'Tray cleared.' : 'No legal moves remain.';
-  if (status === 'won') nextLevel.focus();
-  else if (status === 'stuck') restart.focus();
-  else if (active?.disabled || active === nextLevel || active === leave) setFocus(focusIndex, true);
 }
 
 function cancelSelection() {
   if (selected === null) return;
   selected = null;
-  render('Selection cancelled.');
+  render();
 }
 
-function useWell(index) {
+function useWell(i) {
   if (boardStatus(game.board) !== 'playing') return;
-  const stack = game.board.wells[index];
+  const stack = game.board.wells[i];
   if (stack === null) {
     notice.textContent = 'This well is sealed.';
     return;
   }
-  setFocus(index);
-  if (index === selected) {
-    cancelSelection();
-    return;
-  }
+  setFocus(i);
+  if (i === selected) return cancelSelection();
   if (selected === null) {
     if (!stack.length) {
-      notice.textContent = 'Choose a well with a stone.';
+      notice.textContent = 'Empty well. Small marks show the next pour.';
       return;
     }
-    selected = index;
+    selected = i;
     chime('lift');
-    render(`${stones[stack[0]].name} selected.`);
+    const under = level.current && stack.length > 1 ? stones[stack[1]].name : '';
+    render(under ? `${stones[stack[0]].name} lifted · ${under} below.`
+      : `${stones[stack[0]].name} · Tap a twin or an empty well.`);
     return;
   }
-
-  const isPair = stack.length > 0;
-  if (!game.move(selected, index)) {
+  const pair = stack.length > 0;
+  const from = selected;
+  if (!game.move(from, i)) {
     notice.textContent = 'Choose an empty well or an identical stone.';
     return;
   }
+  moves.push(from * WELL_COUNT + i);
   selected = null;
-  chime(boardStatus(game.board) === 'won' ? 'clear' : isPair ? 'pair' : 'place');
-  render(isPair ? 'Pair cleared.' : 'Stone moved.');
+  chime(boardStatus(game.board) === 'won' ? 'clear' : pair ? 'pair' : 'place');
+  render('', pair ? 'Pair cleared.' : game.board.supply.length ? 'Stone moved. Check the next pour.' : 'Stone moved.');
+  if (pair) ripple(wells[from], 'pair');
+  ripple(wells[i], pair ? 'pair' : 'seat');
+  save();
 }
 
 function usePour() {
-  const before = game.board.supply.length;
+  const wave = forecast(game.board);
   if (!game.pour()) return;
-  const count = before - game.board.supply.length;
+  moves.push('P');
   selected = null;
-  chime('pour');
-  render(`Poured ${count} ${count === 1 ? 'stone' : 'stones'} into the tray.`);
+  const blooming = wave.some(x => x.effect === 'bloom');
+  chime(boardStatus(game.board) === 'won' ? 'clear' : blooming ? 'bloom' : 'pour');
+  render(blooming ? 'A lily opened on the creek!' : level.current?.tidal ? 'Tide turned. Springs and reeds have swapped.' : '');
+  wave.forEach(({ index, effect }, i) => ripple(wells[index], effect, i * 32));
+  save();
 }
 
 function useUndo() {
   if (!game.undo()) return;
+  moves.pop();
   selected = null;
   render('Last turn undone.');
+  save();
 }
 
-function showLevels() {
-  const list = byId('level-list');
-  list.replaceChildren();
-  for (const [index, level] of LEVELS.entries()) {
-    const item = document.createElement('li');
+function mapGroup(title, which, names, offset, cleared) {
+  const section = document.createElement('section');
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  const list = document.createElement('div');
+  section.append(heading, list);
+  for (const [n, name] of names.entries()) {
+    const i = offset + n;
     const button = document.createElement('button');
     button.type = 'button';
-    button.disabled = index > progress.cleared;
-    if (index === levelIndex) button.setAttribute('aria-current', 'step');
-    const state = button.disabled ? 'Sealed' : index < progress.cleared ? 'Cleared' : '';
-    button.innerHTML = `<span>${index + 1}</span><span>${level.name}</span><span class="level-tag">${state}</span>`;
+    button.disabled = i > cleared;
+    if (which === mode && i === index) button.setAttribute('aria-current', 'step');
+    const flower = which === 'journey' && creek.flowers.includes(i);
+    const state = flower ? 'Lily' : i < cleared ? 'Cleared' : button.disabled ? 'Sealed' : 'Open';
+    button.setAttribute('aria-label', `${name} · ${state}`);
+    button.innerHTML = `<small>${n + 1}</small>${name}${flower ? icon('bloom') : i < cleared ? '<b>✓</b>' : ''}`;
     button.addEventListener('click', () => {
       campaign.close();
-      if (index !== levelIndex) beginLevel(index, undefined, true);
+      if (mode !== which || i !== index) begin(which, i);
+      else if (boardStatus(game.board) === 'won') begin(which, i, true);
     });
-    item.append(button);
-    list.append(item);
+    list.append(button);
+  }
+  return section;
+}
+
+function showMap() {
+  const day = localDay();
+  const trip = byId('day-trip');
+  const won = creek.daily.day === day && creek.daily.won;
+  trip.innerHTML = `${icon('sun')} Daily · ${dayLabel(day)}${won ? ' · Cleared' : ''}${won && creek.daily.bloom ? icon('bloom') : ''}`;
+  const list = byId('level-list');
+  list.replaceChildren(mapGroup('Original creek', 'classic', LEVELS.map(l => l.name), 0, classic.cleared));
+  for (const [i, [title, ...names]] of REACHES.entries()) {
+    list.append(mapGroup(title, 'journey', names, i * 6, creek.cleared));
   }
   campaign.showModal();
+  if (mode === 'journey') list.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  else campaign.scrollTop = 0;
+}
+
+function openDay() {
+  const day = localDay();
+  if (mode !== 'daily') creek.previous = mode;
+  if (creek.daily.day !== day) creek.daily = { day, won: false, bloom: false };
+  begin('daily', day);
+}
+
+function advance() {
+  if (mode === 'classic' && index === LEVELS.length - 1) begin('journey');
+  else if (mode === 'daily' || index === JOURNEY_LENGTH - 1) showMap();
+  else begin(mode, index + 1);
 }
 
 const directions = {
-  arrowup: [-1, 0], w: [-1, 0],
-  arrowdown: [1, 0], s: [1, 0],
-  arrowleft: [0, -1], a: [0, -1],
-  arrowright: [0, 1], d: [0, 1],
+  arrowup: -COLUMNS, w: -COLUMNS,
+  arrowdown: COLUMNS, s: COLUMNS,
+  arrowleft: -1, a: -1,
+  arrowright: 1, d: 1,
 };
 
-function moveWellFocus([down, across]) {
-  let row = Math.floor(focusIndex / COLUMNS) + down;
-  let column = (focusIndex % COLUMNS) + across;
-  while (row >= 0 && row < WELL_COUNT / COLUMNS && column >= 0 && column < COLUMNS) {
-    const index = row * COLUMNS + column;
-    if (game.board.wells[index] !== null) {
-      setFocus(index, true);
+function moveWellFocus(delta) {
+  // Reading-order wrap on left/right keeps isolated wells reachable.
+  for (let n = 1; n <= WELL_COUNT; n++) {
+    const i = (focusIndex + n * delta + WELL_COUNT * COLUMNS) % WELL_COUNT;
+    if (game.board.wells[i] !== null) {
+      setFocus(i, true);
       return;
     }
-    row += down;
-    column += across;
   }
-  setFocus(focusIndex, true);
 }
 
 pour.addEventListener('click', usePour);
 undo.addEventListener('click', useUndo);
-restart.addEventListener('click', () => beginLevel(levelIndex, 'Tray restarted.', true));
+byId('restart').addEventListener('click', () => begin(mode, index, true));
 sound.addEventListener('click', toggleSound);
-byId('levels').addEventListener('click', showLevels);
-nextLevel.addEventListener('click', () => {
-  if (levelIndex < LEVELS.length - 1) beginLevel(levelIndex + 1, undefined, true);
-  else showLevels();
+byId('levels').addEventListener('click', showMap);
+byId('help').addEventListener('click', () => how.showModal());
+dayButton.addEventListener('click', () => {
+  if (mode === 'daily') begin(creek.previous ?? 'classic');
+  else openDay();
 });
+byId('day-trip').addEventListener('click', () => {
+  campaign.close();
+  openDay();
+});
+next.addEventListener('click', advance);
 
-document.addEventListener('keydown', (event) => {
-  if (campaign.open || event.defaultPrevented || event.altKey) return;
+document.addEventListener('keydown', event => {
+  if (campaign.open || how.open || event.defaultPrevented || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 'z' && !event.shiftKey) {
     event.preventDefault();
@@ -306,15 +312,19 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-
-  if (Object.hasOwn(directions, key) && (grid.contains(document.activeElement) || document.activeElement === document.body)) {
+  if (Object.hasOwn(directions, key)) {
     event.preventDefault();
     moveWellFocus(directions[key]);
+  } else if (document.activeElement === document.body && (key === 'enter' || key === ' ')) {
+    event.preventDefault();
+    setFocus(focusIndex, true);
+    useWell(focusIndex);
   } else if (key === 'escape') cancelSelection();
   else if (key === 'p' && !event.repeat) usePour();
-  else if (key === 'r' && !event.repeat) beginLevel(levelIndex, 'Tray restarted.', true);
+  else if (key === 'r' && !event.repeat) begin(mode, index, true);
   else if (key === 'm' && !event.repeat) toggleSound();
 });
 
 updateSound();
-beginLevel(progress.lastLevel);
+begin(creek.mode, undefined, false, false);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
