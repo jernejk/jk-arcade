@@ -865,12 +865,22 @@ export function createAudio() {
     festivalOffset = seconds
     const song = pending || current
     if (wanted !== 'festival' || song?.id !== wanted || !song.audio?.readyState) return
+    song.align = seconds
     try { song.audio.currentTime = seconds } catch { /* unavailable time range */ }
   }
   function festivalTime() {
     const el = current?.audio
-    return wanted === 'festival' && station() === 'live' && el && !el.paused && !el.seeking
-      ? el.currentTime : null
+    if (wanted !== 'festival' || station() !== 'live' || !el || el.paused || el.seeking) return null
+    const t = el.currentTime
+    // A server without byte ranges can report 'seeked' yet start at zero.
+    // Keep the requested city and use the recording as a relative clock
+    // until the next cut the viewer chooses. Normal seeks stay sample-led.
+    if (current.align != null) {
+      const delta = current.align - t
+      current.shift = delta > .02 || delta < -.75 ? delta : 0
+      current.align = null
+    }
+    return (t + (current.shift || 0) + 72) % 72
   }
   return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose, station, seekFestival, festivalTime }
 }

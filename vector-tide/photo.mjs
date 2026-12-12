@@ -167,7 +167,7 @@ export function openPhoto(vis, race, onExit) {
     })
     name.style.setProperty('--pilot', pilot.color)
     name.querySelector('strong').textContent = pilot.name
-    name.querySelector('small').textContent = order.length > 1 ? `Pilot ${index + 1} / ${order.length}` : race.format === 'tour' ? 'Scenic tour' : 'Time trial'
+    name.querySelector('small').textContent = order.length > 1 ? `Pilot ${index + 1} / ${order.length}` : race.relay ? 'Light Relay' : race.format === 'tour' ? 'Scenic tour' : 'Time trial'
     if (delta) change(0, 0)
     else reset()
   }

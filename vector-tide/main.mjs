@@ -87,7 +87,12 @@ function prefsChanged(modeChanged=false){
  controls.configure(options);
  $('pad').classList.toggle('motion',opt.motion);
  audio.volumes(opt.music,opt.sfx);
- if(vis){vis.angle=opt.angle;if(vis.quality!==opt.quality)vis.resize(opt.quality)}
+ if(vis){
+  vis.angle=opt.angle;
+  // Changing the drawing buffer size discards the paused image. Repaint it
+  // once here because the animation loop intentionally sleeps behind a pause.
+  if(vis.quality!==opt.quality&&vis.resize(opt.quality)&&paused)draw(0);
+ }
  if(race)race.assist=opt.assist;
  save('setup',opt);
 }
@@ -147,7 +152,7 @@ function linkTarget(){
 }
 function selectLink(){
  if(location.hash==='#tours'){opt.reverse=false;atlas(0);return false}
- if(location.hash==='#relay'){lightMenu(0);return false}
+ if(location.hash==='#relay'){relay.reverse=false;lightMenu(0);return false}
  const special=/^#(show|relay)-(brisbane|maribor|celje)(-reverse)?$/.exec(location.hash);
  if(special){
   relay.reverse=!!special[3];
@@ -405,7 +410,11 @@ function updateShow(time){
   // the local timeline still plays the complete show.
   const t=audio.festivalTime();
   showTime=(t??(showTime+dt))%72;
-  if(!opt.motion&&Math.floor(showTime/6)===showScene&&!repaint)return;
+  if(!opt.motion&&Math.floor(showTime/6)===showScene&&!repaint){
+   // Advance the playhead without redrawing the frozen 3D shot.
+   $('show-timer').style.transform='scaleX('+(showTime/72)+')';
+   return;
+  }
  }
  draw(dt);
 }
@@ -899,7 +908,7 @@ function navigate(a){
   act(a==='left'?'prev':'next');return;
  }
  const list=[...menu.querySelectorAll('button:not([disabled]),input,a')].filter(b=>b.offsetWidth);
- const focused=menu.querySelector('[data-focus]')||document.activeElement;
+ const focused=menu.contains(document.activeElement)?document.activeElement:menu.querySelector('[data-focus]');
  const ix=list.indexOf(focused);
  const primary=menu.querySelector('.primary')||list[0];
  if(a==='accept'||a==='start'){(ix<0?primary:focused)?.click();return}
@@ -910,6 +919,10 @@ function navigate(a){
  const i=ix<0?list.indexOf(primary):(ix+(['down','right'].includes(a)?1:-1)+list.length)%list.length;
  const next=list[i];next?.setAttribute('data-focus','');next?.focus();audio.cue('nav');
 }
+menu.addEventListener('focusin',e=>{
+ const previous=menu.querySelector('[data-focus]');
+ if(previous!==e.target)previous?.removeAttribute('data-focus');
+});
 menu.addEventListener('pointerdown',()=>menu.querySelector('[data-focus]')?.removeAttribute('data-focus'));
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!ready)return;

@@ -16,9 +16,11 @@ async function launch(t){
  const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
    ...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{})
  });
+ const requests=[];
  const server=createServer(async(req,res)=>{
   const file=req.url.replace(/^[/]jk-arcade[/]vector-tide[/]/,'')||'index.html';
   if(file.includes('..')||!/^[-_a-zA-Z0-9./]+$/.test(file)){res.writeHead(400).end();return}
+  requests.push(file);
   const url=new URL(file,root);
   try{
    if(!url.href.startsWith(root.href))throw Error('Outside game');
@@ -30,7 +32,7 @@ async function launch(t){
  t.after(async()=>{await browser.close();server.closeAllConnections();server.close()});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port+'/jk-arcade/vector-tide/';
- return {browser,base};
+ return {browser,base,requests};
 }
 
 test('Brisbane Cup, northside shortcuts and reverse night drive in '+engine,options,async t=>{
@@ -626,9 +628,18 @@ test('Light Relay · all 12 camera cuts, clean view, postcard, pause and folds i
   assert.deepEqual(blocked,[],String(width));
  }
  await tap('rules');await tap('back');
+ await tap('relayflip');await p.goto(base+'#relay');
+ await p.waitForURL('**/#relay-brisbane');
  await tap('venue-1');await tap('relayflip');
  assert.equal(new URL(p.url()).hash,'#relay-maribor-reverse');
- await tap('program');await tap('hold');
+ await tap('program');
+ // Our ordinary HTTP fixture has no Range support. Chromium can acknowledge
+ // the seek to Maribor while actually playing from the start of Brisbane.
+ await p.waitForFunction(()=>{
+  const timer=document.querySelector('#show-timer');
+  return Number(timer?.style.transform.slice(7,-1))>24.15/72;
+ },null,{timeout:4500});
+ await tap('hold');
  assert.equal(await button('hold').getAttribute('aria-label'),'Play show');
  const titles=new Set();
  for(let i=0;i<12;i++){
@@ -657,6 +668,76 @@ test('Light Relay · all 12 camera cuts, clean view, postcard, pause and folds i
  await p.locator('#pause').tap();await tap('quit');await tap('home');
  assert.equal(await p.locator('#lit-count:visible').count(),0);
  assert.deepEqual(errors,[]);
+});
+
+test('Menus honour Tab, short windows and a paused change to Saver in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block',reducedMotion:'reduce'});
+ const button=id=>p.locator('#menu [data-action="'+id+'"]:visible').first();
+ const tap=id=>button(id).tap();
+ await p.goto(base);
+ await button('start').waitFor();
+ await p.keyboard.press('ArrowDown');await p.keyboard.press('Tab');
+ await p.keyboard.press('Enter');
+ await button('grade-2').waitFor({timeout:4000});
+ await tap('back');
+ for(const [width,height] of [[320,240],[360,268],[568,268]]){
+  await p.setViewportSize({width,height});
+  for(const id of ['start','help','festival'])await button(id).tap({trial:true,timeout:4000});
+ }
+ await p.setViewportSize({width:382,height:580});
+ await tap('festival');await tap('launch');
+ await p.locator('#pause').tap();await tap('photo');
+ assert.equal(await p.locator('.vp-name small').textContent(),'Light Relay');
+ await p.keyboard.press('Escape');await tap('setup');
+ await p.setViewportSize({width:1500,height:920});
+ await p.waitForFunction(()=>document.querySelector('#world').width>1000);
+ // Resizing the WebGL buffer clears it. Repaint the paused scene just once.
+ const before=await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const draw=Visuals.prototype.draw;
+  window.paints=[];
+  Visuals.prototype.draw=function(...args){
+   const result=draw.apply(this,args);
+   window.paints.push(this.canvas.width);
+   return result;
+  };
+  return document.querySelector('#world').width;
+ });
+ await tap('opt-quality-saver');await tap('back');
+ await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+ const after=await p.locator('#world').evaluate(c=>c.width);
+ assert.ok(after<before);
+ assert.deepEqual(await p.evaluate(()=>window.paints),[after]);
+});
+
+test('Music upgrade reuses matching bytes and replaces a corrupt track in '+engine,options,async t=>{
+ const {browser,base,requests}=await launch(t);
+ const p=await browser.newPage();
+ await p.route(base+'prepare.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+ await p.goto(base+'prepare.html');
+ await p.evaluate(async base=>{
+  const old=await caches.open('jk-vector-tide:'+base+':music-'+'a'.repeat(24));
+  await old.add(base+'music/brisbane.mp3');
+  await old.put(base+'music/sf.mp3',new Response('incomplete'));
+  if((await old.keys()).length!==2)throw Error('Previous installation failed');
+ },base);
+ requests.length=0;
+ // Keep the old page alive while the new worker installs, including in
+ // WebKit's ephemeral browsing sessions where navigation can evict it.
+ await p.evaluate(base=>navigator.serviceWorker.register(base+'sw.js',{scope:base}).then(()=>true),base);
+ await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ assert.equal(requests.filter(f=>f==='music/brisbane.mp3').length,0);
+ assert.equal(requests.filter(f=>f==='music/sf.mp3').length,1);
+ await p.context().setOffline(true);
+ for(const file of ['brisbane','sf']){
+  const bytes=await readFile(new URL('music/'+file+'.mp3',root));
+  const sample=await p.evaluate(async file=>{
+   const res=await fetch('music/'+file+'.mp3',{headers:{Range:'bytes=256-271'}});
+   return [res.status,...new Uint8Array(await res.arrayBuffer())];
+  },file);
+  assert.deepEqual(sample,[206,...bytes.subarray(256,272)]);
+ }
 });
 
 test('Light Relay · record a lap, inspect the first miss and retry against a ghost in '+engine,options,async t=>{

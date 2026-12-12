@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'bfe6445017826307a449c1e0'
+const appVersion = 'c615c742cc1deea64f70dbb1'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -196,9 +196,15 @@ const current = new Set(files.values())
 async function reuseTrack(previous, cache, url) {
   if (!previous || !self.crypto?.subtle) return false
   const expected = musicHashes[url.slice(scope.length)]
-  const old = await caches.match(url, { cacheName: previous, ignoreVary: true })
-  if (!old || old.status !== 200 || !expected) return false
-  const data = await old.clone().arrayBuffer()
+  let old, data
+  try {
+    old = await caches.match(url, { cacheName: previous, ignoreVary: true })
+    if (!old || old.status !== 200 || !expected) return false
+    data = await old.clone().arrayBuffer()
+  } catch {
+    // A truncated or evicted entry is a cache miss, not an install failure.
+    return false
+  }
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
   if (!digest.every((byte, i) => byte === parseInt(expected.slice(2*i, 2*i+2), 16))) return false
   await cache.put(url, old)

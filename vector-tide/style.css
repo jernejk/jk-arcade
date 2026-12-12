@@ -158,6 +158,38 @@ button:focus-visible,a:focus-visible,[data-focus]{outline:3px solid white;outlin
  .cell{min-height:42px;font-size:.94em}.home-go,.level{min-height:40px}
  #banner{top:25%}
 }
+/* Split windows still need room for the course and an unbroken Race button. */
+@media(max-height:380px){
+ #menu[data-screen=home]{overflow-y:auto;gap:5px}
+ #menu[data-screen=home]>*{flex-shrink:0}
+ #menu[data-screen=home] .panel{width:min(100%,max(284px,min(47vw,420px)))}
+ #menu[data-screen=home] .home-go{font-size:1.12em;padding:.55em}
+}
+@media(max-height:295px){
+ #menu[data-screen=home] .wordmark,#menu[data-screen=home] .tag{display:none}
+ #menu[data-screen=home] .cell{padding:.35em .55em}
+}
+@media(max-height:440px) and (max-width:650px){
+ #menu:is([data-screen=pilot],[data-screen=track]){overflow-y:auto;gap:5px}
+ #menu:is([data-screen=pilot],[data-screen=track])>*{flex-shrink:0}
+ #menu[data-screen=pilot] .panel{width:min(100%,max(284px,51vw))}
+ #menu[data-screen=pilot] .primary,.track-info .primary{min-height:40px;padding:.45em;font-size:1.05em}
+ #menu[data-screen=pilot] .stats{width:min(165px,100%)}
+ #menu[data-screen=pilot]>.home-caption{display:none}
+ .track-group{grid-template-columns:minmax(0,1fr);gap:1px}
+ .track-info{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+ .track-info .nav{grid-column:1/-1}
+ .track-info .primary{flex:1}
+ .direction{position:static;grid-area:1/1;place-self:start end;z-index:1}
+ .track-info{grid-area:1/1}
+ .track-info .title{padding-right:108px;grid-column:1/-1}
+ .track-info .kicker{font-size:.68rem}
+ .track-info .name{font-size:1.38rem;margin:2px 0}
+ .track-info p{font-size:.83rem}
+ #course-map{display:none}
+ #track-list{padding:3px 2px}
+ #track-list button{min-height:36px}
+}
 @media(max-aspect-ratio:118/100) and (max-height:726px){
  #hud:not(.no-touch) #dash{top:calc(var(--t) + 50px);bottom:auto;left:44%;min-width:87px;font-size:21px}
  #hud:not(.no-touch) #dash .power{margin-top:4px}
