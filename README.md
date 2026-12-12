@@ -23,7 +23,7 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Shiftworks — draft a machine a shift and out-earn a climbing quota | [shiftworks/](https://jernejk.github.io/jk-arcade/shiftworks/) |
 | Block Loop Shooter — drain a bead loop with limited-ammo shooters | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
 | Leadlight — slide the panes out of a stained-glass window | [leadlight.surge.sh](https://leadlight.surge.sh/) |
-| Grokstone — bring down a rival keep | [grokstone.surge.sh](https://grokstone.surge.sh/) |
+| Grokstone — aim a cannon, crack the keep, and ride the collapse | [grokstone/](https://jernejk.github.io/jk-arcade/grokstone/) |
 | Prism Pop Painter — fill in pixel art with jewel bubbles | [prism-pop-painter-20260613.surge.sh](https://prism-pop-painter-20260613.surge.sh/#play) |
 | The Curator of Impossibilities — explore a cosmic museum and choose an ending | [curator-of-impossibilities.surge.sh](https://curator-of-impossibilities.surge.sh/) |
 
@@ -39,4 +39,4 @@ Each game has a cover in `art/covers/` and a gameplay screenshot in `shots/`. A 
 
 ## Licences
 
-No licence is granted for the games, art or code in this repo yet; ask before reusing anything. Third-party notices for bundled libraries and fonts are in [`licences/`](licences/), next to each game's own font notices (`fonts/OFL-Bungee.txt`, `tumbleverse/fonts/OFL.txt`, `nap-patch/assets/fonts/OFL-Nunito.txt`).
+No licence is granted for the games, art or code in this repo yet; ask before reusing anything. Third-party notices for bundled libraries and fonts are in [`licences/`](licences/), next to each game's own font notices (`fonts/OFL-Bungee.txt`, `tumbleverse/fonts/OFL.txt`, `nap-patch/assets/fonts/OFL-Nunito.txt`, `grokstone/fonts/OFL-Calistoga.txt`).

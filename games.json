@@ -150,8 +150,9 @@
     "title": "Grokstone",
     "pitch": "Aim a cannon at a rival keep, crack the stone that holds the banner, and watch the courses come down before yours do. Eight sieges, a mason's yard, and a daily keep.",
     "controls": "Drag to aim, release to fire; click a crew to switch. Arrows aim, Space fires, M mutes, R retries.",
-    "url": "https://grokstone.surge.sh/",
+    "url": "grokstone/",
     "shot": "shots/grokstone.webp",
+    "surgeUrl": "https://grokstone.surge.sh/",
     "genre": "Action"
   },
   {
