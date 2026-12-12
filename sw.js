@@ -1,4 +1,4 @@
-const CACHE = 'jk-arcade-v19';
+const CACHE = 'jk-arcade-v20';
 const CORE = [
   'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',
@@ -13,7 +13,7 @@ const CORE = [
   ...[
     'tideline', 'squash-merge', 'clinkwell', 'craterwake', 'agentic-attack', 'nap-patch',
     'piece-by-pixel', 'tumbleverse', 'loose-ends', 'jewel-swap', 'shiftworks', 'block-loop-shooter',
-    'leadlight', 'grokstone', 'prism-pop-painter', 'curator-of-impossibilities',
+    'leadlight', 'grokstone', 'tallywell', 'prism-pop-painter', 'curator-of-impossibilities',
   ].flatMap(id => ['shots/' + id + '.webp', 'art/covers/' + id + '.webp']),
 ];
 

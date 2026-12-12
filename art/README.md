@@ -84,3 +84,16 @@ A single production-ready atlas containing FOUR vivid original illustrated 16-bi
 ```
 
 </details>
+
+## Tallywell cover
+
+[tallywell.webp](covers/tallywell.webp), generated at 1536×1024 with Codex image generation, cropped to 16:10 and scaled to 800×500.
+
+<details>
+<summary>Generation prompt</summary>
+
+```text
+A single beautiful colorful 16-bit game-cover pixel-art landscape, wide 16:10 landscape, full bleed, no border, no frame. No title, no writing, no letters, no numbers, no logo, no UI anywhere. One large, iconic, crisp, high-contrast focal point near the center that reads well at thumbnail size. Expressive chunky square pixels, art-directed limited palette, deep shadows, luminous rim lights, rich scenery with depth and little intricate highlights. Scene: a glossy sage-green ceramic tray with round shallow wells resting on smooth river rocks at the edge of a clear Australian creek at golden hour. The wells hold smooth carved creek stones in soft pastel colours (lilac, teal, fern green, butter yellow, apricot and periwinkle), each stone with one simple carved pictogram such as a wave, water ripples, a fern frond, a mountain, a sun or a leaf. One stone is lifted just above the tray with a gentle sparkle. Behind: white-trunked gum trees, tree ferns, dappled sunlight on rippling turquoise water, a small kingfisher perched on a low branch. Calm, cozy and uplifting palette of sage green, cream, teal and warm gold. Uplifting playful vivid arcade game art.
+```
+
+</details>

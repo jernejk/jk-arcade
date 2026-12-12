@@ -24,10 +24,11 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Block Loop Shooter — drain a bead loop with limited-ammo shooters | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
 | Leadlight — slide stained-glass panes out of a leaded window, one clear path at a time | [leadlight/](https://jernejk.github.io/jk-arcade/leadlight/) |
 | Grokstone — aim a cannon, crack the keep, and ride the collapse | [grokstone/](https://jernejk.github.io/jk-arcade/grokstone/) |
+| Tallywell — pair carved creek stones and leave room for the next pour | [tallywell/](https://jernejk.github.io/jk-arcade/tallywell/) |
 | Prism Pop Painter — fill in pixel art with jewel bubbles | [prism-pop-painter-20260613.surge.sh](https://prism-pop-painter-20260613.surge.sh/#play) |
 | The Curator of Impossibilities — explore a cosmic museum and choose an ending | [curator-of-impossibilities.surge.sh](https://curator-of-impossibilities.surge.sh/) |
 
-Tideline, Clinkwell and Piece by Pixel include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
+Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
 
 Each game saves progress in your browser, per site. The [Surge launcher](https://jk-arcade.surge.sh/) keeps existing players on the original game domains using the `surgeUrl` entries in `games.json`. The Piece by Pixel info panel also links to [the original Classic site](https://piece-by-pixel-jk.surge.sh/#gull-harbor@master) for older saves.
 

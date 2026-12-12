@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="630" viewBox="0 0 1120 630">
+  <title>Tallywell, a creek-stone sorting puzzle</title>
+  <defs>
+    <linearGradient id="paper" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f5ecda"/>
+      <stop offset=".66" stop-color="#eae8d9"/>
+      <stop offset="1" stop-color="#d5dfcf"/>
+    </linearGradient>
+    <linearGradient id="slate" x2=".72" y2="1">
+      <stop stop-color="#526c5c"/>
+      <stop offset="1" stop-color="#253e36"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x2="1" y2="1">
+      <stop stop-color="#aeb69b"/>
+      <stop offset="1" stop-color="#7f9580"/>
+    </linearGradient>
+    <radialGradient id="basin" cx=".47" cy=".68" r=".78">
+      <stop stop-color="#688878"/>
+      <stop offset=".71" stop-color="#536e61"/>
+      <stop offset="1" stop-color="#344d42"/>
+    </radialGradient>
+    <radialGradient id="polish" cx=".25" cy=".12" r=".98">
+      <stop stop-color="#fff5dd" stop-opacity=".48"/>
+      <stop offset=".54" stop-color="#fff5dd" stop-opacity="0"/>
+      <stop offset="1" stop-color="#532c19" stop-opacity=".24"/>
+    </radialGradient>
+    <pattern id="linen" x="0" y="0" width="7" height="7" patternUnits="userSpaceOnUse">
+      <path d="M1 0v7M4 0v7M0 2h7M0 6h7" stroke="#665c4a" stroke-opacity=".055"/>
+      <path d="M3 0v7M0 3h7" stroke="#fffaf0" stroke-opacity=".22"/>
+    </pattern>
+    <pattern id="seal" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <rect width="7" height="7" fill="#8d9c88"/>
+      <path d="M2 0v7" stroke="#7b907c" stroke-opacity=".5" stroke-width="2"/>
+    </pattern>
+    <filter id="soft-shadow" x="-30%" y="-50%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <g id="well">
+      <rect width="82" height="77" rx="16" fill="#456053" opacity=".72" y="3"/>
+      <rect width="82" height="77" rx="16" fill="url(#basin)" stroke="#b9c5ae" stroke-width="1.5"/>
+      <path d="M2 18C2 9 9 2 18 2h46c9 0 16 7 16 16" stroke="#3d5549" stroke-width="3" opacity=".7" fill="none"/>
+    </g>
+    <g id="sealed">
+      <rect width="82" height="77" rx="15" fill="url(#seal)" stroke="#a9b59d" stroke-width="1.5"/>
+      <path d="M34 39h14" stroke="#566e5d" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <path id="pebble-outline" d="M-28 3C-31-7-22-23-10-26 2-29 20-24 26-14c7 10 3 24-6 31-7 6-19 8-31 6-9-2-15-8-17-20Z"/>
+    <g id="pebble">
+      <use href="#pebble-outline" transform="translate(0 4)" fill="#172f26" opacity=".48"/>
+      <use href="#pebble-outline" fill="currentColor"/>
+      <use href="#pebble-outline" fill="url(#polish)" stroke="#fff4d5" stroke-opacity=".4"/>
+    </g>
+    <g id="seed">
+      <use href="#pebble" color="#dca35f"/>
+      <path d="M-12 3c2-8 10-12 23-11-2 9-7 15-15 15-4 0-8-1-8-4Zm2 3L3-4" stroke="#643c26"/>
+    </g>
+    <g id="ripple">
+      <use href="#pebble" color="#7cbbbf"/>
+      <path d="M-14-9c4-4 8-5 14-1s10 4 14 0M-14-1c4-4 8-5 14-1s10 4 14 0m-28 8c4-4 8-5 14-1s10 4 14 0" stroke="#224953"/>
+    </g>
+    <g id="ridge">
+      <use href="#pebble" color="#a2ae6a"/>
+      <path d="m-15 6 11-14 6 7 4-5 9 12m-23-16 4-5 4 5" stroke="#414c23"/>
+    </g>
+    <g id="ring">
+      <use href="#pebble" color="#9cacc5"/>
+      <ellipse rx="12" ry="10" cy="-3" stroke="#31415a"/>
+      <path d="M0-3h.01" stroke="#31415a"/>
+    </g>
+    <g id="fern">
+      <use href="#pebble" color="#88b989"/>
+      <path d="M-11 12C-4 5 1-2 6-14M1-3c4 0 8-3 10-7M-2 2c5 1 10-1 13-4M-7 7c4 2 8 1 12-1M-1 0c-3-2-4-6-3-10M-7 7c-3-2-5-6-5-9" stroke="#2e5337"/>
+    </g>
+    <g id="sun">
+      <use href="#pebble" color="#ead08d"/>
+      <circle cy="-2" r="5.3" stroke="#655022"/>
+      <path d="M0-15v3m0 20v3m-13-13h3m20 0h3m-22-9 2 2M7 5l2 2m0-18-2 2M-7 5l-2 2" stroke="#655022"/>
+    </g>
+    <g id="wave">
+      <use href="#pebble" color="#bd96b9"/>
+      <path d="M-15 7C-4 7-6-10 6-10c5 0 8 4 8 7-4-2-9 0-9 4 0 4 6 6 12 5" stroke="#57364e"/>
+    </g>
+  </defs>
+  <rect width="1120" height="630" fill="url(#paper)"/>
+  <rect width="1120" height="630" fill="url(#linen)"/>
+  <g fill="none" stroke="#637b68" stroke-opacity=".17" stroke-width="1.4">
+    <path d="M-38 242C26 190 68 150 166 140c74-7 113-33 154-89s95-65 156-69"/>
+    <path d="M-46 219C21 158 75 127 160 116c76-9 99-25 141-77 44-55 91-65 157-71"/>
+    <path d="M-51 192C21 126 78 102 155 93c64-8 92-24 129-68 37-43 79-62 143-70"/>
+    <path d="M152 663c65-31 96-85 195-91 88-5 120 30 217 13 109-19 165-110 279-127 120-19 176 32 304 8"/>
+    <path d="M120 667c86-53 114-113 222-116 92-3 133 26 222 9 101-19 170-110 276-123 111-14 173 26 305 5"/>
+    <path d="M85 670c101-62 139-135 255-138 91-2 137 20 225 4 99-18 169-101 275-117 111-17 188 24 306 0"/>
+  </g>
+  <g transform="translate(83 199)">
+    <path d="M0 0h53" stroke="#9a5c38" stroke-width="2"/>
+    <text x="-6" y="97" fill="#223b33" font-family="Georgia, serif" font-size="100" letter-spacing="-8">Tallywell</text>
+    <text x="0" y="148" fill="#405a4d" font-family="Georgia, serif" font-size="25">A creek-stone sorting puzzle</text>
+  </g>
+  <g transform="translate(539 130) rotate(-7 245 183)" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="12" y="35" width="489" height="366" rx="31" fill="#263d2e" opacity=".28" filter="url(#soft-shadow)"/>
+    <rect y="10" width="489" height="366" rx="27" fill="#21372f"/>
+    <rect width="489" height="366" rx="27" fill="url(#slate)" stroke="#29423a" stroke-width="2"/>
+    <rect x="2" y="2" width="485" height="361" rx="25" stroke="#94a28a" stroke-opacity=".45" stroke-width="1"/>
+    <text x="25" y="47" fill="#fbf0db" font-family="Georgia, serif" font-size="25">Creek tray</text>
+    <g transform="translate(24 66)">
+      <rect x="-8" y="-9" width="457" height="263" rx="16" fill="url(#ceramic)" stroke="#a9b39a" stroke-width="1.5"/>
+      <use href="#well"/><use href="#well" x="90"/><use href="#sealed" x="180"/><use href="#well" x="270"/><use href="#sealed" x="360"/>
+      <use href="#well" y="84"/><use href="#well" x="90" y="84"/><use href="#sealed" x="180" y="84"/><use href="#well" x="270" y="84"/><use href="#well" x="360" y="84"/>
+      <use href="#sealed" y="168"/><use href="#well" x="90" y="168"/><use href="#well" x="180" y="168"/><use href="#well" x="270" y="168"/><use href="#sealed" x="360" y="168"/>
+      <use href="#wave" transform="translate(41 37) rotate(8)"/>
+      <use href="#wave" transform="translate(131 37) rotate(-9)"/>
+      <use href="#ripple" transform="translate(311 37) rotate(7)"/>
+      <use href="#fern" transform="translate(41 121) rotate(-6)"/>
+      <use href="#ripple" transform="translate(131 121) rotate(5)"/>
+      <use href="#ridge" transform="translate(311 121) rotate(-12)"/>
+      <use href="#sun" transform="translate(401 121) rotate(4)"/>
+      <use href="#seed" transform="translate(131 205) rotate(-6)"/>
+      <use href="#ring" transform="translate(221 205) rotate(5)"/>
+      <path d="M130 69h1m174 0h1m5 0h1m5 0h1m-188 84h1m179 0h1m89 0h1m-276 84h1m5 0h1m89 0h1" stroke="#f1e4bd" stroke-width="4"/>
+    </g>
+    <path d="M25 343h438" stroke="#829484" stroke-opacity=".56" stroke-width="1"/>
+  </g>
+</svg>
