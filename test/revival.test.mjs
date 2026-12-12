@@ -117,3 +117,41 @@ test('Moon Mint flippers, pause, fold and a full game · '+engine,{skip},async t
   assert.equal(await p.textContent('#name'),'Twin moons');
   assert.ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('clinkwell.moon.1')).saves[1])>0);
 });
+
+import {windows} from '../leadlight/src/flowers.js';
+import {windowOf,solution} from '../leadlight/src/garden.js';
+test('Sun garden touch, keyboard, fold, undo and 24 shortest paths · '+engine,{skip},async t=>{
+  const p=await screen(t,'leadlight/');
+  await p.tap('#garden-link');
+  await p.tap('#map');
+  await p.tap('[data-stage="3"]');
+  await p.tap('#pane-0');
+  await p.waitForSelector('#pane-0',{state:'detached'});
+  assert.match(await p.textContent('#tip'),/Undo/);
+  await p.keyboard.press('u');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Space');
+  await p.waitForSelector('#pane-1',{state:'detached'});
+  await fold(p,['#undo','#hint','#reset','#map','#mute'],async()=>assert.equal(await p.locator('.bloom').count(),1));
+  await p.reload();
+  await p.waitForSelector('.bloom');
+  await p.keyboard.press('r');
+  await p.tap('#map');
+  await p.tap('[data-stage="1"]');
+  for(const [i,spec] of windows.entries()) {
+    assert.equal(await p.textContent('#name'),spec.name);
+    for (const n of solution(windowOf(spec))) {
+      if (i%2) await p.click('#pane-'+n);
+      else await p.tap('#pane-'+n);
+      await p.waitForSelector('#pane-'+n,{state:'detached'});
+    }
+    await p.waitForSelector('#result:visible');
+    assert.match(await p.textContent('#grade'),/Golden/);
+    if (i<windows.length-1) await p.tap('#next');
+  }
+  await p.tap('aside a');
+  await p.tap('#continue-btn');
+  await p.waitForSelector('#hud:visible');
+  assert.equal(await p.textContent('#level-name'),'First Light');
+});

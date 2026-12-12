@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const types = {
+  '.mjs': 'text/javascript; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -17,8 +18,9 @@ export function startServer() {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
-      const file = path.join(root, rel);
-      if (!file.startsWith(root + path.sep) || rel.includes('node_modules')) throw new Error('forbidden');
+      const helper = rel === '/arcade-kit.mjs';
+      const file = helper ? path.join(root,'..','arcade-kit.mjs') : path.join(root, rel);
+      if ((!helper && !file.startsWith(root + path.sep)) || rel.includes('node_modules')) throw new Error('forbidden');
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
       res.end(body);

@@ -465,3 +465,17 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 #inspect-btn[aria-pressed="true"] { outline: 2px solid var(--gold); }
 
 #rules p { text-align: left; line-height: 1.5; }
+
+#garden-link {
+  color:#ffe8ac; border-color:#c79e65; text-decoration:none;
+  background:radial-gradient(circle at 18% 150%,#987446,transparent 40%),linear-gradient(120deg,#26433b,#184142,#1f3033);
+}
+@media(max-height:750px) {
+  .home .logo img{width:66px;height:66px}
+  .home h1{font-size:40px;margin-top:2px}
+  .home .lede{margin-bottom:12px;font-size:15px}
+  .home .menu{gap:7px}
+  .home .menu .btn{min-height:46px}
+  .home .toggles{margin-top:12px}
+  .home .back{margin-top:4px}
+}

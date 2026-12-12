@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191418">
+<title>Sun garden · Leadlight</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="garden.css">
+</head>
+<body>
+<main>
+  <header>
+    <button id="map" aria-label="Gardens and daily puzzle (Esc)">☰</button>
+    <div><small id="chapter"></small><h1 id="name"></h1></div>
+    <button id="mute"></button>
+  </header>
+  <div id="stage">
+    <svg id="glass" role="group" aria-label="Stained glass"></svg>
+    <section id="result" hidden>
+      <small id="grade"></small><h2>In bloom</h2>
+      <p id="count"></p>
+      <button id="next" class="primary">Next garden</button>
+      <button id="again">Replay</button>
+    </section>
+  </div>
+  <aside>
+    <div id="flowers" aria-label="Flower colours"></div>
+    <p id="tip" role="status"></p>
+    <nav>
+      <button id="undo">↶ Undo</button>
+      <button id="hint">✧ Hint</button>
+      <button id="reset">↻ Retry</button>
+    </nav>
+    <a href="./">All Leadlight windows</a>
+  </aside>
+</main>
+<dialog id="directory" aria-labelledby="title">
+  <button id="close" aria-label="Close">×</button>
+  <small>Leadlight</small><h2 id="title">Sun garden</h2>
+  <button class="primary" id="daily"></button>
+  <div id="routes"></div>
+  <p>Slide glass along its arrow to change the sunlight. Leave the colours a flower needs anywhere on its beam. A silver shutter blocks the light.</p>
+  <p>Ruby and blue make violet, blue and yellow make green, ruby and yellow make orange. Select a flower name to see its recipe.</p>
+  <p>Flowers stay open except in Full bloom, where every beam must match at once. For gold, find the shortest route without hints.</p>
+  <p>Arrows select · Space slides · H hints · U undoes · R retries · M mutes.</p>
+  <a href="./">More Leadlight</a> · <a href="../">Arcade</a>
+</dialog>
+<script type="module" src="src/sun.js"></script>
+</body>
+</html>
