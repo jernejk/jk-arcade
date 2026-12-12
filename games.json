@@ -25,7 +25,7 @@
     "id": "clinkwell",
     "title": "Clinkwell",
     "pitch": "Drop a coin, kick it in mid-air and catch a moving target. Chase stars across six Mint Trials tables, tackle the daily challenge or settle into Classic and Continuous.",
-    "controls": "In Mint Trials, drag to aim, release to drop and tap either side to kick. In Classic and Continuous use 1, 2 and 3 to buy upgrades. M mutes.",
+    "controls": "In Mint Trials, drag to aim, tap Drop and tap either side to kick. In Classic and Continuous use 1, 2 and 3 to buy upgrades. M mutes.",
     "url": "clinkwell/",
     "shot": "shots/clinkwell.webp",
     "accent": "#e2a23a",

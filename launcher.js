@@ -147,7 +147,7 @@ if (iOS && !standalone) document.querySelector('#ios-hint').hidden = false;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 try {
-  const response = await fetch('./games.json');
+  const response = await fetch('./games.json', { cache: 'no-cache' });
   if (!response.ok) throw new Error(`games.json returned ${response.status}`);
   const games = await response.json();
   const list = document.querySelector('#ready-list');
@@ -157,6 +157,12 @@ try {
   games.forEach(g => strip.append(thumb(g)));
   strip.parentElement.hidden = games.length < 2;
   status.textContent = '';
+  // The browser may have tried to follow this link before the cards existed.
+  let id;
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* Ignore malformed fragments. */ }
+  if (id && games.some(game => game.id === id)) {
+    document.getElementById(id).scrollIntoView({ behavior: 'instant' });
+  }
 } catch (error) {
   status.textContent = `Couldn't load the game list (${error.message}). Refresh to try again.`;
 }

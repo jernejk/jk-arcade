@@ -1,0 +1,259 @@
+// Set ARCADE_MODULES to a node_modules directory containing Playwright and run
+// node --test test/browser.test.mjs. The upgrade test needs Git history through #23.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { extname, resolve } from 'node:path';
+import test from 'node:test';
+
+const root = new URL('../', import.meta.url);
+const modules = process.env.ARCADE_MODULES;
+const browserTest = (name, run) => test(name, { skip: modules ? false : 'Set ARCADE_MODULES to run Playwright' }, run);
+const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const types = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json',
+};
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// Serve only the launcher and postcards, under the real subpath. Read both
+// historical snapshots without checking out files or changing the worktree.
+function snapshot(ref) {
+  const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 32 * 1024 * 1024 });
+  const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css',
+    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'piece-by-pixel'];
+  const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--', ...paths])
+    .toString().split('\n').filter(file => types[extname(file)]);
+  if (!ref) return new Map(files.map(file => [file, readFileSync(new URL(file, root))]));
+  const blobs = git(['cat-file', '--batch'], files.map(file => ref + ':' + file + '\n').join(''));
+  let offset = 0;
+  return new Map(files.map(file => {
+    const end = blobs.indexOf(10, offset);
+    const size = Number(blobs.toString('utf8', offset, end).split(' ')[2]);
+    offset = end + 1 + size + 1;
+    return [file, blobs.subarray(end + 1, offset - 1)];
+  }));
+}
+
+async function fixture(t) {
+  const { chromium } = createRequire(import.meta.url)(resolve(modules, 'playwright'));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const site = { files: snapshot(), requests: new Set() };
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    const file = path.slice('/jk-arcade/'.length) + (path.endsWith('/') ? 'index.html' : '');
+    const bytes = site.files.get(file);
+    if (!path.startsWith('/jk-arcade/') || !bytes) return res.writeHead(404).end();
+    const etag = '"' + digest(bytes) + '"';
+    const status = req.headers['if-none-match'] === etag ? 304 : 200;
+    site.requests.add(file);
+    res.writeHead(status, { 'Content-Type': types[extname(file)], 'Cache-Control': 'max-age=600', ETag: etag });
+    res.end(status === 200 ? bytes : undefined);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const url = 'http://127.0.0.1:' + server.address().port + '/jk-arcade/';
+  return { browser, url, site };
+}
+
+async function waitForWorker(page, check, arg) {
+  const deadline = Date.now() + 15000;
+  while (!await page.evaluate(check, arg)) {
+    assert.ok(Date.now() < deadline, 'waiting for service worker activation');
+    await page.waitForTimeout(100);
+  }
+}
+
+async function controlled(page) {
+  await waitForWorker(page, async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return registration?.active?.state === 'activated'
+      && navigator.serviceWorker.controller?.scriptURL === new URL('sw.js', location).href;
+  });
+}
+
+async function update(page, obsolete) {
+  await page.evaluate(async () => {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(reg => reg.update()));
+  });
+  await waitForWorker(page, async old => {
+    const keys = await caches.keys();
+    const regs = await navigator.serviceWorker.getRegistrations();
+    return old.every(name => !keys.includes(name))
+      && regs.every(reg => !reg.installing && !reg.waiting && reg.active?.state === 'activated');
+  }, obsolete);
+}
+
+browserTest('a returning player upgrades from 11 games through #24, then plays offline', async t => {
+  // No Playwright interception here. It would disable the browser HTTP cache.
+  const { browser, url, site } = await fixture(t);
+  const current = site.files;
+  site.files = snapshot('f70c29b');
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  await page.goto(url);
+  await controlled(page);
+  await page.waitForSelector('article');
+  assert.equal(await page.locator('article').count(), 11);
+  await page.locator('#theme').tap();
+  const theme = await page.evaluate(() => localStorage.getItem('jk-arcade-theme'));
+  assert.ok(theme);
+
+  site.files = snapshot('4bc752c');
+  await update(page, ['jk-arcade-v10']);
+  const stale = await page.evaluate(async () => {
+    const cache = await caches.open('jk-arcade-v11');
+    return (await (await cache.match('games.json')).json()).length;
+  });
+  assert.equal(stale, 11, 'reproduce the fresh HTTP cache contaminating the v11 install');
+  await page.goto(url + 'piece-by-pixel/#mail@4');
+  await controlled(page);
+  await page.locator('#mail-close').tap();
+  await page.locator('#mail-hint').tap();
+  await page.locator('.mail-cell.suggest').tap();
+  await page.evaluate(async () => {
+    // Other apps can share this origin and cache the same URL before our upgrade.
+    const other = await caches.open('jk-arcade-other');
+    await other.put('../games.json', new Response('[]'));
+    await caches.open('piece-by-pixel-other');
+  });
+
+  site.requests.clear();
+  site.files = current;
+  await update(page, ['jk-arcade-v11', 'piece-by-pixel-v6']);
+  const affected = ['games.json', 'launcher.js', 'manifest.webmanifest', 'shots/clinkwell.webp', 'shots/piece-by-pixel.webp',
+    'piece-by-pixel/js/main.js', 'piece-by-pixel/js/mail.js', 'piece-by-pixel/js/play.js'];
+  const hashes = await page.evaluate(async files => {
+    const keys = await caches.keys();
+    const hashes = {};
+    for (const file of files) {
+      const prefix = file.startsWith('piece-by-pixel/') ? 'piece-by-pixel-v' : 'jk-arcade-v';
+      const cache = await caches.open(keys.find(key => key.startsWith(prefix)));
+      const response = await cache.match('../' + file);
+      const bytes = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+      hashes[file] = Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('');
+    }
+    return hashes;
+  }, affected);
+  for (const file of affected) {
+    assert.ok(site.requests.has(file), 'revalidated ' + file);
+    assert.equal(hashes[file], digest(current.get(file)), 'current bytes for ' + file);
+  }
+  assert.deepEqual(await page.evaluate(() => Promise.all([
+    caches.has('jk-arcade-other'), caches.has('piece-by-pixel-other'),
+  ])), [true, true]);
+  await context.setOffline(true);
+  assert.ok(await page.evaluate(() => fetch('../uncached-probe').then(() => false, () => true)));
+  const count = JSON.parse(current.get('games.json')).length;
+  assert.ok((await page.goto(url + '?offline#tideline')).fromServiceWorker());
+  await page.waitForSelector('#tideline');
+  assert.ok(await page.evaluate(() => scrollY > 0));
+  assert.equal(await page.locator('article').count(), count);
+  assert.equal(await page.evaluate(() => localStorage.getItem('jk-arcade-theme')), theme);
+  assert.ok((await page.goto(url + 'piece-by-pixel/?offline#mail@2026-12-12')).fromServiceWorker());
+  await page.getByText('Daily · 12 Dec 2026').waitFor();
+  assert.ok(!await page.goto(url + 'piece-by-pixel/?offline#mail@4'));
+  await page.getByText('Sky Mail · Route 4', { exact: true }).waitFor();
+  assert.equal(await page.locator('#mail-count').textContent(), '2 / 25');
+  await context.setOffline(false);
+  await page.goto(url);
+  await page.waitForSelector('#tideline');
+  assert.equal(await page.locator('article').count(), count);
+});
+
+browserTest('fresh launcher links scroll to the requested card after the catalog arrives', async t => {
+  const { browser, url } = await fixture(t);
+  for (const id of ['tideline', 'clinkwell', 'piece-by-pixel']) {
+    const page = await browser.newPage({ ...phone, serviceWorkers: 'block' });
+    const delayed = Promise.withResolvers();
+    await page.route('**/games.json', async route => {
+      await delayed.promise;
+      await route.continue();
+    });
+    await page.goto(url + '#' + id);
+    assert.equal(await page.locator('article').count(), 0);
+    delayed.resolve();
+    await page.waitForSelector('#' + id);
+    await page.evaluate(() => document.fonts.ready);
+    const box = await page.locator('#' + id).boundingBox();
+    assert.ok(await page.evaluate(() => scrollY > 0) && Math.abs(box.y) < 50, id + ' at y=' + box.y);
+    assert.equal(new URL(page.url()).hash, '#' + id);
+    await page.close();
+  }
+});
+
+browserTest('hash navigation switches views in place, restores progress and dismisses old dialogs', async t => {
+  const { browser, url } = await fixture(t);
+  const page = await browser.newPage({ ...phone, serviceWorkers: 'block' });
+  page.setDefaultTimeout(6000);
+  const base = url + 'piece-by-pixel/?shared';
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  await page.goto(base + '#mail@2026-12-12');
+  await page.getByText('Daily · 12 Dec 2026').waitFor();
+  await page.locator('#mail-close').tap();
+  const go = async (hash, visible) => {
+    assert.ok(!await page.goto(base + hash), 'same document for ' + hash);
+    await page.locator(visible).first().waitFor();
+    assert.equal(await page.locator('.screen:visible').count(), 1);
+    assert.equal(await page.locator('dialog[open], .sheet:visible, #finale:visible').count(), 0);
+  };
+  await go('#mail@4', '#mail-edition:text-is("Sky Mail · Route 4")');
+  assert.equal(await page.locator('.mail-cell').count(), 25);
+  assert.equal(await page.locator('.mail-cell i').count(), 6);
+  await page.locator('#mail-hint').tap();
+  await page.locator('.mail-cell.suggest').tap();
+  await page.locator('#mail-help').tap();
+  await go('#gull-harbor@master', '#play[data-tier="master"] .slot');
+  await page.locator('#hint-btn').tap();
+  assert.equal(await page.locator('#hint-count').textContent(), '1');
+  await page.goBack();
+  await page.getByText('Sky Mail · Route 4', { exact: true }).waitFor();
+  assert.equal(await page.locator('#mail-count').textContent(), '2 / 25');
+  await page.goForward();
+  await page.locator('#play[data-tier="master"] .slot').first().waitFor();
+  assert.equal(await page.locator('#hint-count').textContent(), '1');
+  await go('#mail%4013', '#mail-edition:text-is("Sky Mail · Route 13")');
+  assert.equal(await page.locator('.mail-cell').count(), 36);
+  assert.ok(await page.locator('.mail-cell strong').count());
+  for (const hash of ['#mail@2026-02-30', '#%E0%A4%A', '#mail@4@5', '#gull-harbor@constructor', '#windmill-meadows']) {
+    await go(hash, '#album .postcard:first-child');
+    await page.waitForURL(base);
+  }
+  await page.locator('#settings-btn').tap();
+  await page.locator('#reset-btn').tap();
+  await go('#mail@4', '#mail-edition:text-is("Sky Mail · Route 4")');
+  assert.equal(await page.locator('#mail-count').textContent(), '2 / 25');
+  await page.evaluate(() => { location.hash = ''; });
+  await page.locator('#album .postcard').first().waitFor();
+  assert.deepEqual(errors, []);
+});
+
+browserTest('a late Classic load failure cannot send a newer Sky Mail route back to the album', async t => {
+  const { browser, url } = await fixture(t);
+  const page = await browser.newPage({ ...phone, serviceWorkers: 'block' });
+  const base = url + 'piece-by-pixel/';
+  const delayed = Promise.withResolvers();
+  await page.route('**/data-hard.json', async route => {
+    await delayed.promise;
+    await route.fulfill({ status: 503, body: 'Unavailable' });
+  });
+  const loading = page.waitForRequest('**/data-hard.json');
+  await page.goto(base + '#gull-harbor@hard');
+  await loading;
+  assert.ok(!await page.goto(base + '#mail@4'));
+  await page.getByText('Sky Mail · Route 4', { exact: true }).waitFor();
+  const finished = page.waitForResponse('**/data-hard.json');
+  delayed.resolve();
+  await (await finished).finished();
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  assert.equal(page.url(), base + '#mail@4');
+  assert.ok(await page.locator('#mail').isVisible());
+  assert.ok(await page.locator('#album').isHidden());
+});
