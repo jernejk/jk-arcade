@@ -9,10 +9,17 @@ export function displayClock(){
       return dt
     }
     elapsed+=dt
-    if(now<deadline-.5)return -1
-    // Keep fractional time on 60, 90 and 120 Hz displays. Don't present a
-    // burst of catch-up frames after a tab switch or a slow course load.
-    deadline=(deadline&&now-deadline<interval?deadline:now)+interval
+    const error=now-deadline
+    // Choose the nearer callback, even if the display drops to 40 or 48 Hz.
+    const tolerance=Math.min(13,dt*500)
+    if(error < -tolerance)return -1
+    // Keep near-divisors like 59.94 Hz in phase with their own scanout.
+    // A rigid 30 Hz deadline gradually drifts across a refresh boundary,
+    // alternating a held frame with two draws on consecutive callbacks.
+    // Other rates (e.g. 144 Hz) still need the fractional remainder.
+    if(!deadline||error>=interval*.45)deadline=now
+    else if(Math.abs(error)<1.1)deadline+=error*.5
+    deadline+=interval
     const seconds=elapsed
     elapsed=0
     return seconds

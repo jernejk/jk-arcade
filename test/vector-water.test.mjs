@@ -28,6 +28,46 @@ test('Saver separates display pacing from simulation time and caps the pixel bud
  }
 });
 
+test('Saver holds a steady cadence through fractional refresh rates, timestamp jitter and missed frames',()=>{
+ for(const refresh of [59.94,60,60.06,89.91,90.09,119.88,120.12]){
+  for(const jitter of [false,true]){
+   const tick=displayClock(),stride=Math.round(refresh/30);
+   let previous=0,last=0;
+   for(let i=0;i<3600;i++){
+    const sample=i*1000/refresh+(jitter?.85*Math.sin(i*.272)+.23*Math.cos(i*1.9):0);
+    const now=Math.round(sample*10)/10;
+    const dt=tick(now,(now-previous)/1000,true);
+    assert.equal(dt>=0,i%stride===0,`${refresh} Hz, callback ${i}`);
+    if(dt>=0){
+     assert.ok(Math.abs(dt-(now-last)/1000)<1e-8);
+     last=now;
+    }
+    previous=now;
+   }
+  }
+ }
+ const tick=displayClock();
+ // An actual late callback draws once. The next tick mustn't immediately
+ // present a second racing frame to make up for the dropped one.
+ assert.equal(tick(0,0,true),0);
+ assert.equal(tick(50,.05,true),.05);
+ assert.equal(tick(66.7,.0167,true),-1);
+ assert.ok(tick(83.3,.0166,true)>0);
+});
+
+test('Saver retains the fractional remainder on uneven display divisors',()=>{
+ for(const hz of [40,48,50,75,100,144,165]){
+  const tick=displayClock();
+  let frames=0,last=0;
+  for(let i=0;i<10*hz;i++){
+   if(tick(1000*i/hz,1/hz,true)<0)continue;
+   if(i)assert.ok([Math.floor(hz/30),Math.ceil(hz/30)].includes(i-last));
+   frames++;last=i;
+  }
+  assert.equal(frames,300);
+ }
+});
+
 test('race reflections are opt-in and adaptive views shed them under load',()=>{
  const landmark={kind:'landmark'};
  for(const mode of ['low','saver']){

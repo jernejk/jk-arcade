@@ -21,7 +21,7 @@ export const sloveniaStops={
   },{
     at:.775,title:'Gregorjevo',
     hint:'A little house of light welcomes spring on the Savinja.',
-    eye:[-345,5.4,294],end:[-365,4.8,286],look:[-363,7.3,236],fov:51
+    eye:[-352,2.4,277],end:[-354.5,1.85,274],look:[-362,8.35,236],fov:33.5,portraitFov:75
   }]
 }
 
