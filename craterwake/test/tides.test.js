@@ -14,7 +14,7 @@ test('local tide rolls on Monday and gives distinct islands for a leap year', ()
 
 test('one beacon per winning date and no broken bookmark after a loss or a malformed save', () => {
   const day = '2026-12-13';
-  const match = { seed:tideSeed(day), bonus:false, medals:new Set(['Untouched']), score:[1,0] };
+  const match = { seed:tideSeed(day), bonus:false, medals:new Set(['Untouched','Undertow','Bullseye']), score:[1,0] };
   const tides = loadTides(null);
   assert.equal(loadTides('{').saved, null);
   recordRound(tides, match, day, false);
