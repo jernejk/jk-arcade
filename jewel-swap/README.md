@@ -22,6 +22,8 @@ The folder opens the original picture-sorting game. Tap the moth to visit [Mothl
 * Match at least three in a line, or four in a square. Four in line clear the lane. Five or more remove that colour. A square also clears its immediate neighbours.
 * Clearing a jewel on gold fires light along the marked axis. The beam can hit other lanterns and set them off. When the last light in a flight is lit and all cascades settle, a fresh pattern lands. Light all flights before running out of moves.
 * Every 18 jewels fill the moth. Tap **Fly!** then a gem to clear its colour for one move. The initial burst of a moth flight cannot recharge it. Each new cascade scores a larger multiplier up to six. Every lantern adds 60, each spare move adds 100.
+* After **Fly!**, hold a gem and drag across colours to compare the results. Release over your choice or slide off to cancel. The numbered lanterns show when each will light. Arrows preview a moth or a swap after selection. Enter commits the move.
+* When a final flight took several moves and you missed three stars, you can replay that flight from its original position with the same charge, jewels and remaining moves. Your best result stands.
 * The map has eight illustrated gardens of twelve boards each. All are open for practice. [Daily](mothlight.html#daily) uses the local date. [Garden 13](mothlight.html#garden-13) illustrates the numbered links. Daily and garden progress are independent.
 * Arrows move around the board. Enter or Space selects. Escape cancels. Z undoes, H suggests a move, F selects the moth, M toggles sound and ? opens help and settings. The system reduced motion preference overrides full animation.
 

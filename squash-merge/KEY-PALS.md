@@ -12,7 +12,9 @@ Left and right arrows inspect stacks. Enter or Space sends the selection. M swit
 
 Tap two matching bots in the same row or column, or drag between them. Wires cross occupied sockets, gaps and screws. Each socket on the wire scores a point, including the endpoints. Remaining bots slide toward the large arrow, with screws splitting the lanes. The smaller arrow forecasts the following slide.
 
-Clear the board to earn stars. Undo is unlimited. Hint finds a path to a clear when possible. A dead end may require several undos. Arrows move the cursor. Enter or Space selects a bot, Escape cancels, Z undoes, H hints and M mutes audio.
+Tap a bot to compare wire values. A × warns that a wire leaves bots stranded with no legal pair. Drag to a twin to preview the slide and the number of wires available next. Release to connect or slide away to cancel. Arrow keys preview the same slide after you select a bot.
+
+Clear the board to earn stars. Undo is unlimited. Hint looks for a path to a clear. If it finds a route from an earlier turn, you can keep playing or rewind to that position. Enter or Space selects a bot, Escape cancels, Z undoes, H hints and M mutes audio.
 
 Shifts opens twelve campaign desks and a numbered Overtime series. Daily follows the browser's local date. Scores, moves and sound preference live in `squash-merge:key-pals:v1`. Progress remains in memory if storage is unavailable. Board deals and their three-star target come from the same seeded solver. The target is reachable and can be beaten.
 

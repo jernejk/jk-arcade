@@ -82,10 +82,20 @@
     </main>
     <dialog aria-labelledby="heading"><button id="close" aria-label="Close">${icon('close')}</button><div id="sheet"></div></dialog>`
   const board=$('board'), modal=document.querySelector('dialog')
+  // Touch can retarget the compatibility click to Replay if the final
+  // pair opens the result sheet under a finger during pointerup.
+  let pressedInDialog=false
+  document.addEventListener('pointerdown',e=>{pressedInDialog=modal.open && modal.contains(e.target)},true)
+  modal.addEventListener('click',e=>{
+    if (e.detail && !pressedInDialog) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
+  },true)
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   const arrows={D:0,L:90,U:180,R:270}
   const dirs={D:'down',L:'left',U:'up',R:'right'}
-  let deal, game, record, selected, suggestion, cursor, drag, stuck, completed
+  let deal, game, record, selected, suggestion, cursor, drag, stuck, completed, recovery
   let history=[], moves=[]
   function modeTitle(id) {
     if (id.startsWith('extra')) return 'Overtime '+id.slice(5)
@@ -99,6 +109,7 @@
     save()
   }
   function open(id,reset=false) {
+    recovery=null
     if (!valid(id)) id='1'
     deal=R.generate(id)
     record=data.games[id]
@@ -139,18 +150,45 @@
       <circle cx="${u}" cy="${v}" r="${size*2}" fill="#fff4ad" stroke="#392139"/>`
   }
   function feedback(text) {
-    $('tip').textContent=text || (stuck ? 'No pairs left. Undo or use Hint.' :
+    $('tip').textContent=text || (stuck ? 'No pairs left. Hint can find a way back.' :
       game.turn ? (game.cells.includes(-1)?'Screws stop slides. Wires pass through.':'Longer wires earn more points.') :
       'Pair matching bots in a row or column.')
   }
   function mark(text,hover) {
     wire(selected,hover??suggestion)
+    const after=hover!=null && R.play(game,selected,hover)
+    board.classList.toggle('forecast',!!after)
+    if (after) {
+      const count=R.options(after).length
+      text='+'+(after.score-game.score)+' · '+(!after.left?'Desk cleared!':
+        count?count+(count===1?' wire next':' wires next'):'No pairs left!')
+      board.classList.toggle('stranded',!!after.left&&!count)
+    }
     for(const cell of $('slots').children) {
       const i=Number(cell.dataset.index)
+      const value=R.link(game,selected,i)
       cell.classList.toggle('chosen',i===selected)
-      cell.classList.toggle('option',!!R.link(game,selected,i))
+      cell.classList.toggle('option',!!value)
       cell.classList.toggle('hinted',i===suggestion||i===hover)
       cell.setAttribute('aria-pressed',String(i===selected))
+      if(value) {
+        const next=R.play(game,selected,i)
+        const dead=next.left>0 && !R.options(next).length
+        cell.dataset.worth=dead?'×':'+'+value
+        cell.setAttribute('aria-description',dead?'No pairs after this slide':value+' points')
+      } else {
+        delete cell.dataset.worth
+        cell.removeAttribute('aria-description')
+      }
+      if (after && game.cells[i]>0) {
+        const dest=after.ids.indexOf(game.ids[i])
+        if (dest<0) cell.style.setProperty('--land','scale(.54)')
+        else {
+          const x=(dest%game.n-i%game.n)*102.04
+          const y=(Math.floor(dest/game.n)-Math.floor(i/game.n))*102.04
+          cell.style.setProperty('--land','translate('+x+'%,'+y+'%)')
+        }
+      }
     }
     feedback(text)
   }
@@ -234,7 +272,7 @@
     selected=i
     sound(300+game.cells[i]*55)
     const matches=game.cells.filter((_,j)=>R.link(game,i,j))
-    mark(!matches.length?'No twin in line. Pick another bot.':'Tap a glowing twin. Longer is better.')
+    mark(!matches.length?'No twin in line. Pick another bot.':'Drag to preview. × leaves no pairs.')
   }
   function undo() {
     if (!history.length) return
@@ -247,19 +285,31 @@
   }
   function hint() {
     if (!game.left) return
-    let path
-    if (moves.every(([a,b],i)=>deal.path[i].slice(0,2).includes(a)&&deal.path[i].slice(0,2).includes(b))) path=deal.path.slice(game.turn)
-    else path=R.solve(game).path
-    if (!path) {
-      selected=suggestion=null
-      mark('Try Undo, then Hint for a clear route.')
+    recovery=R.rescue(deal,history,game,moves)
+    if (recovery.turn!==game.turn) {
+      const n=game.turn-recovery.turn
+      const kept=history[recovery.turn].score
+      show('Recover a route?',`
+        <p>${recovery.uncertain?'Pip found a clear route from earlier in this shift.':'No route clears the desk from here.'}</p>
+        <p>Go back ${n} ${n===1?'wire':'wires'} and keep ${kept} points. Pip will mark the next pair.</p>
+        <div class="choices"><button>Stay</button><button class="active" data-action="recover">Go back</button></div>`)
       sound(240,180)
-    } else {
-      ;[selected,suggestion]=path[0]
-      cursor=selected
-      mark('Tap the other end of the wire.')
-      sound(600,800)
+    } else follow()
+  }
+  function follow() {
+    if (!recovery) return
+    if (recovery.turn!==game.turn) {
+      const before=game
+      game=history[recovery.turn]
+      moves.length=history.length=game.turn
+      persist()
+      render(before)
     }
+    ;[selected,suggestion]=recovery.move
+    recovery=null
+    cursor=selected
+    mark('Tap the other end of the wire.')
+    sound(600,800)
   }
   const targetAt=e=>Number(document.elementFromPoint(e.clientX,e.clientY)?.closest('.slot')?.dataset.index)
   board.addEventListener('pointerdown',e=>{
@@ -278,6 +328,8 @@
     if (Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7) return
     drag.moved=true
     const i=targetAt(e), value=R.link(game,drag.i,i)
+    if (drag.last===i) return
+    drag.last=i
     mark(value?'Release for +'+value+' points':'Drag to a glowing twin.',value?i:null)
   })
   function cancel() {
@@ -347,13 +399,15 @@
     close()
     if (id) open(id)
     if (action==='again') open(deal.key,true)
+    if (action==='recover') follow()
   }
   $('shifts').onclick=chooseShift
   $('help').onclick=()=>show('Wire the twins',`
     <div class="demo">${caps[1]}<span></span>${caps[2]}<span></span>${caps[1]}</div>
     <p>Tap two matching bots in one row or column, or drag between them. Wires can cross anything.</p>
     <p>Each socket along the wire is worth one point, including both ends. The remaining keys slide with the large arrow. A small arrow previews the next slide.</p>
-    <p>Clear all pairs. Earn two stars at ${deal.silver} and three at ${deal.target}. Stuck? Undo as often as you like.</p>
+    <p>Drag to a twin and hold to preview the slide. A × means that wire leaves no pairs. Slide off to cancel.</p>
+    <p>Clear all pairs. Earn two stars at ${deal.silver} and three at ${deal.target}. If you get stuck, Hint can find a way back.</p>
     <small>Arrows to move · Enter or Space to pair<br>Z undo · H hint · M mute · Esc cancel</small>
     <p>${saved?'Daily changes at local midnight. Progress stays in this browser.':'Storage is unavailable. Progress lasts for this session.'}</p>
     <button class="active">Got it</button>`)
@@ -380,6 +434,7 @@
         cursor=trial
         if (game.cells[trial]>0) break
       }
+      if (selected!=null) mark('Choose a glowing twin.',R.link(game,selected,cursor)?cursor:null)
     } else if (k==='z') undo()
     else if (k==='m') return $('sound').click()
     else if (k==='escape') cancel()

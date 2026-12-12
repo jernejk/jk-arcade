@@ -103,11 +103,44 @@ export function restore(r, trail) {
   return result;
 }
 
+// Local proof only. Treat the visited path as a wall, honour one-way winds
+// and never use the final post office as a shortcut. A square we can't
+// reach, or can't leave, can no longer be part of a delivery.
+export function bottleneck(r,trail) {
+  const head=trail.at(-1), end=r.stops.at(-1);
+  if (head===end) return null;
+  const open=new Set(Array.from({length:r.n*r.n},(_,i)=>i));
+  for (const cell of trail) open.delete(cell);
+  const free=i=>i===head || open.has(i);
+  const exits=Array.from({length:r.n*r.n},()=>[]);
+  const entries=exits.map(()=>[]);
+  for (let i=0;i<exits.length;i++) {
+    if (!free(i) || i===end) continue;
+    for (const j of neighbors(r.n,i)) {
+      if (!open.has(j) || (r.winds[i]!=null && r.winds[i]!==j) || r.walls.includes(edge(i,j))) continue;
+      exits[i].push(j);
+      entries[j].push(i);
+    }
+  }
+  function cutOff(start,adjacent) {
+    const reachable=new Set([start]);
+    for (const i of reachable) for (const j of adjacent[i]) reachable.add(j);
+    return [...open].filter(i=>!reachable.has(i));
+  }
+  const outside=cutOff(head,exits);
+  if (outside.length) return {cells:outside,reason:'Cut off'};
+  const trapped=cutOff(end,entries);
+  if (trapped.length) return {cells:trapped,reason:'No exit'};
+  const corners=[...open].filter(i=>i!==end && new Set([...entries[i],...exits[i]]).size<2);
+  if (corners.length) return {cells:corners,reason:'Only one way in and out'};
+  return null;
+}
+
 // Prefer a completion of the player's own route. Bound work on slower phones.
 // The generated path is always a valid fallback, even after a dead end.
 export function guide(r, trail) {
   let budget = 4500;
-  const attempt = trail.slice();
+  let attempt = trail.slice();
   function search() {
     if (attempt.length===r.path.length) return true;
     if (--budget<0) return false;
@@ -115,6 +148,7 @@ export function guide(r, trail) {
       attempt.push(...r.path.slice(attempt.length));
       return true;
     }
+    if (bottleneck(r,attempt)) return false;
     for (const b of neighbors(r.n,attempt.at(-1))) {
       if (check(r,attempt,b)) continue;
       attempt.push(b);
@@ -123,7 +157,13 @@ export function guide(r, trail) {
     }
     return false;
   }
-  if (search()) return {cell:attempt[trail.length], rewind:false};
+  // Keep alternate routes intact when a shorter rewind also has a proof.
+  for(let size=trail.length;size>0 && budget>0;size--) {
+    attempt=trail.slice(0,size);
+    if (search()) return size===trail.length
+      ? {cell:attempt[size],rewind:false}
+      : {cell:trail[size-1],rewind:true};
+  }
   const first = trail.findIndex((v,i)=>v!==r.path[i]);
-  return {cell:trail[first-1], rewind:true};
+  return {cell:trail[Math.max(0,first-1)],rewind:true};
 }

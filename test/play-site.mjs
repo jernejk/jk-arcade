@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 
 const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
   '.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.json':'application/json',
-  '.webmanifest':'application/manifest+json','.png':'image/png'};
+  '.webmanifest':'application/manifest+json','.png':'image/png','.mp3':'audio/mpeg','.md':'text/plain'};
 
 export async function site(t) {
   if (process.env.ARCADE_SITE) return process.env.ARCADE_SITE;

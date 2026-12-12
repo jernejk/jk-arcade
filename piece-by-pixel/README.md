@@ -18,6 +18,9 @@ guide. The question mark reopens it.
   direction. The gold ring marks your next stop.
 - Tap an earlier square to rewind to it. Drag backwards, use Undo, or
   press Backspace to retrace one step. Arrow keys move the envelope.
+- Stripes mark squares you can no longer reach or leave. The check
+  follows wind directions and fences, and keeps the last stop for last.
+  A warning costs nothing and never counts as a hint.
 - Hints show one move or a safe place to rewind. Any delivery earns
   a stamp. Finish without a hint for a star. Undo and restarting a path
   are free. A hinted attempt stays assisted until delivery. Replay to
