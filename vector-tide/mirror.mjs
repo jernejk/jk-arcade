@@ -5,7 +5,9 @@ import * as T from './three.mjs'
 // fixed triangle budget also applies when someone adds a denser district.
 export const facetLimit=12288
 export function silhouettes(group,course) {
-  const positions=new Float32Array(facetLimit*9), colors=new Uint8Array(facetLimit*9)
+  // Baked shore lighting can put a channel outside [0, 1]. Saturate the
+  // byte instead of wrapping bright highlights back to near black.
+  const positions=new Float32Array(facetLimit*9), colors=new Uint8ClampedArray(facetLimit*9)
   let cursor=0
   function vertex(x,y,z,r,g,b) {
     positions[cursor]=x; colors[cursor++]=r
@@ -66,7 +68,7 @@ export function silhouettes(group,course) {
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(positions.subarray(0,cursor),3))
-  geo.setAttribute('color',new T.BufferAttribute(colors.subarray(0,cursor),3,true))
+  geo.setAttribute('color',new T.BufferAttribute(new Uint8Array(colors.buffer,0,cursor),3,true))
   return geo
 }
 const identity=new T.Matrix4()

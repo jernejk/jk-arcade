@@ -191,7 +191,7 @@ function atlas(index,stop=0){
  vis.lightBridge?.(next.colors);
  screen('atlas',tourBrowser(c,index,atlasRoute[stop],atlasRoute.length,buttons,radio));
  songTitle();
- const hash=tourHash(c,stop?atlasRoute[stop]:null);
+ const hash=tourHash(c,atlasRoute[stop]);
  if(hash!==location.hash)try{history.replaceState(history.state,'',hash)}catch{}
 }
 function souvenir(){

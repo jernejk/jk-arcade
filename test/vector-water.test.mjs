@@ -106,13 +106,14 @@ test('river discovery and stop URLs work on both directions of every route',()=>
 test('the skyline stays within the facet limit even with tied ranks',()=>{
  const group=new T.Group(),geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute([0,2,0,0,40,0,40,2,0],3));
- geo.setAttribute('color',new T.Float32BufferAttribute([1,0,0,0,1,0,0,0,1],3));
+ geo.setAttribute('color',new T.Float32BufferAttribute([1,1.106,-.2,0,1,0,0,0,1],3));
  geo.setIndex(new T.BufferAttribute(Uint16Array.from({length:facetLimit*3},(_,i)=>i%3),1));
  group.add(new T.Mesh(geo,new T.MeshBasicMaterial()));
  const out=silhouettes(group,buildCourse(tracks[0]));
  assert.equal(out.attributes.position.count,facetLimit*3);
  assert.equal(out.attributes.color.count,facetLimit*3);
  assert.equal(out.attributes.color.normalized,true);
+ assert.deepEqual([...out.attributes.color.array.slice(-9,-6)],[255,255,0]);
  assert.ok(out.attributes.position.array.every(Number.isFinite));
 });
 

@@ -3,7 +3,7 @@ import * as T from './three.mjs'
 // Sample the vessel's path back in time. A crest stays at the spot where
 // the bow made it as the hull turns away. No history buffer, so the first
 // frame, camera cuts and the still pose all have complete wakes.
-export function wakes(parent, camera, count, sample, small=false) {
+export function wakes(parent, count, sample, small=false) {
   const n=18, strips=3
   const vertices=4*count*strips*(n+1)
   const position=new T.BufferAttribute(new Float32Array(vertices*3),3)
@@ -29,8 +29,8 @@ export function wakes(parent, camera, count, sample, small=false) {
   const pose={x:0,z:0,dx:0,dz:0}
   const scale=small?.46:1
   let previous=-1
-  return t=>{
-    let close=!camera||t===0
+  return (t,camera)=>{
+    let close=!camera
     for(let i=0;!close&&i<count;i++){
       sample(t,i,pose)
       const x=camera.position.x-pose.x,z=camera.position.z-pose.z

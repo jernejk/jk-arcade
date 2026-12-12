@@ -131,7 +131,7 @@ From the repository root, regenerate the offline inventory after editing public 
 ```sh
 node test/vector-cache.cjs
 node test/vector-cache.cjs --check
-node --test test/vector-tide.test.mjs test/vector-tour.test.mjs test/vector-water.test.mjs test/vector-city-geometry.test.mjs
+node --test test/vector-tide.test.mjs test/vector-tour.test.mjs test/vector-water.test.mjs test/vector-wakes.test.mjs test/vector-city-geometry.test.mjs
 ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=chromium node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ```

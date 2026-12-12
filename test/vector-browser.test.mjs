@@ -504,8 +504,18 @@ test('Waterways stop links, postcard export, folding and Saver in '+engine,optio
  await p.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}));
  const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
  const tap=id=>button(id).tap();
+ // Stop zero must still name the landmark after loading and selecting it.
+ const first=base+'#tour-maribor/stari-most';
+ await p.goto(first);
+ assert.match(await button('stops').textContent(),/Stari most/);
+ assert.equal(p.url(),first);
+ await tap('stops');await tap('landmark-1');
+ assert.notEqual(p.url(),first);
+ await tap('stops');await tap('landmark-0');
+ assert.equal(p.url(),first);
  const stop='tour-maribor-reverse/drava-regatta';
  await p.goto(base+'#'+stop);
+ await p.waitForFunction(()=>document.querySelector('.travel-code')?.textContent.includes('Reverse'));
  assert.match(await button('stops').textContent(),/Drava regatta/);
  assert.match(await p.locator('.travel-code').textContent(),/Reverse/);
  await tap('souvenir');

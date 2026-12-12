@@ -87,12 +87,12 @@ function pier(ctx){
     p.x=469+102*Math.sin(a);p.z=345+36*Math.cos(a)
     p.dx=8.772*Math.cos(a);p.dz=-3.096*Math.sin(a)
   }
-  const foam=wakes(ctx.group,ctx.camera,1,crossing),point={}
+  ctx.wakes.push(wakes(ctx.group,1,crossing))
+  const point={}
   return t=>{
     crossing(t,0,point)
     ferry.position.set(point.x,.09*Math.sin(2*t),point.z)
     ferry.rotation.y=Math.atan2(-point.dz,point.dx)
-    foam(t)
   }
 }
 

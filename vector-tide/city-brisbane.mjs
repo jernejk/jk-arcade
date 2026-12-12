@@ -156,7 +156,7 @@ export function brisbane(ctx) {
     p.z=i?-57:-114
     p.dx=(i?198*.071:241*.061)*Math.cos(phase)
   }
-  const foam=wakes(ctx.group,ctx.camera,2,crossing)
+  ctx.wakes.push(wakes(ctx.group,2,crossing))
   const point={}
   riverside(ctx)
   southBank(ctx)
@@ -189,7 +189,6 @@ export function brisbane(ctx) {
     west.position.set(point.x,.16*Math.cos(2*t),point.z)
     crossing(t,1,point)
     east.position.set(point.x,.16*Math.sin(1.82*t),point.z)
-    foam(t)
   }
   update(0)
   return update

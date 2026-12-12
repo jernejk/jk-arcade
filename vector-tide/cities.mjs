@@ -15,6 +15,7 @@ const citiesById = {valley, chermside, celje, brisbane, maribor, tokyo}
 export function cities(ctx) {
   const city = district(ctx)
   city.camera = ctx.camera
+  city.wakes = []
   const build = citiesById[city.course.id]
   if (!build) return
   const animate = build(city)
@@ -23,8 +24,13 @@ export function cities(ctx) {
   const update=(time,dt,trigger)=>{
     animate(time,dt,trigger)
     life(time,trigger)
-    waterfront?.(time)
+    update.waterfront(time)
   }
-  update.waterfront=waterfront
+  // Photo mode can switch between distant pilots at one frozen timestamp.
+  // Recheck the wakes along with the river actors without advancing events.
+  update.waterfront=(time,camera=city.camera)=>{
+    waterfront?.(time,camera)
+    for(const wake of city.wakes)wake(time,camera)
+  }
   return update
 }

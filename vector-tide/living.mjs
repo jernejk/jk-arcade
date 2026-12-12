@@ -180,9 +180,9 @@ function regatta(group,city) {
     p.x=group.position.x+46*cos(a);p.z=group.position.z+16*sin(a)
     p.dx=-12.88*sin(a);p.dz=4.48*cos(a)
   }
-  const foam=wakes(city.group,city.camera,2,arc,true),point={}
+  city.wakes.push(wakes(city.group,2,arc,true))
+  const point={}
   return t=>{
-    foam(t)
     for (let i=0;i<2;i++) {
       arc(t,i,point)
       const stroke=sin(t*4.9+i*4)
