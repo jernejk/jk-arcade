@@ -63,8 +63,10 @@ async function exercise(engine) {
       const bot=parseFloat(css.getPropertyValue('--bot'))||0;
       const bad = [...document.querySelectorAll(modal?'#page button, #page input':'#game button')]
         .filter(el=>{
+          if(el.matches('nav .plot') && !$('#game').classList.contains('plotting')) return false;
+          if(el.matches('nav button:not(.plot)') && $('#game').classList.contains('plotting')) return false;
           const r=bounds(el);
-          return r.left<side-1 || r.right>innerWidth-side+1 || r.top<top-1 || r.bottom>innerHeight-bot+1;
+          return !r.width || !r.height || r.left<side-1 || r.right>innerWidth-side+1 || r.top<top-1 || r.bottom>innerHeight-bot+1;
         }).map(el=>el.id||el.dataset.cmd||el.dataset.index);
       const sheet=$('#sheet');
       return {width:innerWidth,height:innerHeight,bad,

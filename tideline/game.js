@@ -57,6 +57,9 @@
   let aimed, down, held = false, peekTimer, messageTimer, flying = false, keyPress = false;
   let selected = 18, ticket, lastFocus, sound, volume;
   let previousStars = 0;
+  // The forecast owns no moves. Only an explicit first cast goes through
+  // the real scoring, journal and Bottle Post machinery.
+  let planning=false, plot=null, follow=null;
 
   // The only device audio is a short chord built after an intentional gesture.
   function wakeAudio() {
@@ -125,6 +128,11 @@
   }
   function guide() {
     if (sheet.open) return;
+    if (planning) {
+      if (!plot) return tip('Plan two casts', 'Pick a first shell to see where the tide lands.');
+      if (follow) return compare(follow);
+      return tip('First cast · <b>+'+plot.first.points+'</b>', 'Tap a second shell to compare the total.');
+    }
     if (done()) return tip('Tide complete · <b>'+pts(state.score)+'</b>', 'Tap the water to see your catch.');
     if (friend && !state.turn)
       return tip('Tap a shell to sweep its kind in straight lines.', 'Your friend’s catch stays sealed for 12 casts.');
@@ -160,8 +168,14 @@
     $('track').firstChild.style.width = (progress*100)+'%';
     $('meter').setAttribute('aria-label',earned+' stars. Targets '+targets.join(', '));
     $('undo').disabled = !moves.length;
-    const turn = chart.turns[state.turn];
+    const turn = chart.turns[plot?.after.turn??state.turn];
     $('tide').style.visibility = turn ? '' : 'hidden';
+    $('tide').disabled=state.turn+1>=chart.turns.length;
+    $('tide').querySelector('span').textContent=$('tide').disabled?'Tide':planning?'Exit':'Plan';
+    $('tide').setAttribute('aria-pressed',String(planning));
+    $('game').classList.toggle('plotting',planning);
+    $('replot').disabled=$('send-cast').disabled=!plot;
+    $('send-cast').textContent=plot?'Cast first +'+plot.first.points:'Pick first';
     $('tide').querySelector('svg').style.transform = 'rotate('+((turn?.dir||0)*60)+'deg)';
     $('price').querySelector('span').textContent = chart.need+'+';
   }
@@ -175,10 +189,11 @@
     }
   }
   function finishBoard() {
-    drawPieces(state);
+    const position=plot?.after??state;
+    drawPieces(position);
     let best = 0, suggestion;
     tiles.forEach((t,i)=>{
-      const kind = state.board[i], a = Sea.sweep(chart, state, i);
+      const kind = position.board[i], a = Sea.sweep(chart, position, i);
       let title = 'Shell '+(i+1)+', ';
       if (done()) title = 'Show results';
       else if (!a) title+='pearl. Sweep through it with another shell.';
@@ -188,15 +203,17 @@
         if (weight > best) {best=weight;suggestion=i;}
       }
       t.setAttribute('aria-label', title);
-      t.classList.remove('suggest');
+      t.classList.remove('suggest','waypoint');
       t.tabIndex = i === selected ? 0 : -1;
     });
-    if (!saved.tutorial && !(friend && state.turn) && suggestion !== undefined) tiles[suggestion].classList.add('suggest');
+    if (!planning && !saved.tutorial && !(friend && state.turn) && suggestion !== undefined) tiles[suggestion].classList.add('suggest');
     paintHUD();
     guide();
   }
   function openChart(key, restart = false, challenger = null) {
     cancel();
+    planning=false;
+    plot=follow=null;
     friend = challenger;
     chart = Sea.chart(key);
     ({targets, captain} = Sea.goals(chart));
@@ -239,6 +256,44 @@
     keyPress = false;
     unlight();
   }
+  function compare(second) {
+    const first=plot.first.points;
+    tip('+'+first+' then +'+second.points+' · <b>'+pts(first+second.points)+'</b>',
+      'Try another shell or cast just the first.');
+  }
+  function setPlan(on) {
+    if (flying || sheet.open || done() || state.turn+1>=chart.turns.length) return;
+    cancel();
+    planning=on;
+    plot=follow=null;
+    finishBoard();
+  }
+  function planCast(i) {
+    cancel();
+    const info=Sea.sweep(chart,plot?.after??state,i);
+    if (!info) return tip('Start with a coloured shell.', 'Pearls repeat a sweep that reaches them.',1600);
+    selected=i;
+    if (!plot) {
+      plot={first:info,after:Sea.land(chart,state,info)};
+      finishBoard();
+      ping(440,0,.16,.16);
+    } else {
+      if (follow) tiles[follow.at].classList.remove('waypoint');
+      follow=info;
+      tiles[i].classList.add('waypoint');
+      aim(i,false);
+    }
+  }
+  function sendFirst() {
+    if (!plot || flying || sheet.open) return;
+    const {first}=plot, next=follow;
+    setPlan(false);
+    cast(first.at,next);
+  }
+  $('tide').onclick=()=>setPlan(!planning);
+  $('replot').onclick=()=>setPlan(true);
+  $('stop-plot').onclick=()=>setPlan(false);
+  $('send-cast').onclick=sendFirst;
   function peek() {
     if (!aimed || held || flying || sheet.open) return;
     held = true;
@@ -253,7 +308,7 @@
     if (aimed?.at !== i || !aimed) {
       unlight();
       if (i == null) return guide();
-      const a = Sea.sweep(chart, state, i);
+      const a = Sea.sweep(chart, plot?.after??state, i);
       if (!a) return tip('Sweep through this pearl with any shell.', 'It repeats the sweep and adds two bonus points.');
       aimed = a;
       board.classList.add('aim');
@@ -267,9 +322,11 @@
       $('lines').innerHTML = '<path class="cast" d="'+path+'"/><path d="'+path+'"/>';
       a.hit.forEach(n=>tiles[n].classList.add('lit'));
       const desc = a.creates?'New pearl':a.pearls?count(a.pearls)+' echo':'Sweep';
-      tip(desc+' · <b>+'+a.points+'</b>', a.pearls?a.count+' caught + '+a.pearls*2+' bonus':'Hold to preview the next tide.');
+      if (plot) compare(a);
+      else tip(desc+' · <b>+'+a.points+'</b>', planning?'Choose the first cast to see its landing.':
+        a.pearls?a.count+' caught + '+a.pearls*2+' bonus':'Hold to preview the next tide.');
     }
-    if (hold && !held) {
+    if (hold && !held && !planning) {
       clearTimeout(peekTimer);
       peekTimer = setTimeout(peek, 625);
     }
@@ -341,7 +398,7 @@
     if (!chart.daily && chart.number === saved.voyage) saved.voyage++;
     return {first, record:!!old && best>old.best, found:first && Journal.find(total())};
   }
-  async function cast(at) {
+  async function cast(at,waypoint=null) {
     if (flying || sheet.open || done() || at==null) return;
     const info = Sea.sweep(chart, state, at);
     cancel();
@@ -378,10 +435,14 @@
     if (done()) {
       if (saved.sound) [523,659,784,1047].forEach((f,i)=>ping(f,i*.095,.8,.35));
       results();
+    } else if (waypoint) {
+      tiles[waypoint.at].classList.add('waypoint');
+      tip(text+' · <b>+'+info.points+'</b>', 'Planned follow-up · +'+waypoint.points,2400);
     } else tip(text+' · <b>+'+info.points+'</b>',next,1700);
     if (pendingPost) receiveLink();
   }
   function undo() {
+    if (planning) return setPlan(!!plot);
     if (flying || !moves.length) return;
     cancel();
     dismiss();
@@ -395,7 +456,8 @@
   }
   function activate(i) {
     if (done()) return results();
-    if (i!=null) cast(i);
+    if (i!=null && planning) planCast(i);
+    else if (i!=null) cast(i);
     else {cancel();guide();}
   }
   // A synthetic click after touchend can have detail=0 or target a newly
@@ -410,6 +472,7 @@
     }
   },true);
   board.addEventListener('pointerdown', e=>{
+    if (e.target.closest('#tide')) return;
     if (!e.isPrimary || e.button!==0 || flying || keyPress || sheet.open) return;
     const i = locate(e);
     if (i==null && !done()) return;
@@ -420,6 +483,7 @@
     aim(i,true);
   });
   board.addEventListener('pointermove', e=>{
+    if (e.target.closest('#tide')) return;
     if (keyPress || flying || sheet.open) return;
     if (down!==null && down!==undefined && down!==e.pointerId) return;
     if (down==null && e.pointerType!=='mouse') return;
@@ -474,9 +538,11 @@
     if (sheet.open || e.altKey || e.metaKey || flying) return;
     const key = e.key.toLowerCase();
     const tile = document.activeElement?.matches('.shell');
-    if (key==='escape') { cancel(); guide(); return; }
+    if (key==='escape') { if (planning) setPlan(false); else { cancel(); guide(); } return; }
     if (key==='z') {e.preventDefault();if (!e.repeat) undo();return;}
     if (e.ctrlKey) return;
+    if (key==='p' && !e.repeat) {e.preventDefault();setPlan(!planning);return;}
+    if (key==='c' && planning && !e.repeat) {e.preventDefault();sendFirst();return;}
     if (key==='h' || key==='?') {e.preventDefault();help();return;}
     if (key==='b' && !e.repeat) {e.preventDefault();post();return;}
     if (key==='m' && !e.repeat) {saved.sound=!saved.sound;save();tip(saved.sound?'Sound on':'Sound off','',1000);return;}
@@ -514,6 +580,7 @@
   }
   let bindings = {};
   function show(title, sub, html, actions, view='') {
+    if (planning) setPlan(false);
     bindings.leave?.();
     cancel();
     clearTimeout(messageTimer);
@@ -550,6 +617,7 @@
       <div class="row">${piece(0)}<p><b>Tap a shell.</b> Collect all its twins along six straight paths, even past other colours. Each catch scores one point.</p></div>
       <div class="row">${piece(4)}<p><b>Catch ${chart.need}+ without a pearl</b> to make one. Hit a pearl with any line and it repeats the sweep from there, adding two bonus points. Pearls can chain.</p></div>
       <div class="row">${piece(1)}<p><b>Watch the tide arrow.</b> Shells slide that way after each cast. Drag to aim. Hold still to see the landing. Release to take it or slide off to cancel.</p></div>
+      <p><b>Plan two casts.</b> Tap the tide arrow or press P. Choose a first shell, then compare follow-ups on the new tide. Cast first (C) plays one move. Your second choice stays marked. Escape cancels.</p>
       <p class="lined">Aim for <b>${targets.join(' · ')}</b> to earn three stars. The captain scored <b>${captain.score}</b> on this board.</p>
       <p class="small">Arrow keys aim. Enter casts. Hold Space to preview, Esc to cancel. Z undoes a cast. H opens help and M toggles sound. B opens Bottle post for friend challenges.</p>
       ${stack(action('close','Back to sea'))}`,{});

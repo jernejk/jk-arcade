@@ -101,6 +101,25 @@
     const path = visit(start)
     return { path, exhausted: budget<0 }
   }
+  // The original deal carries a proved winning route. At a fork, first
+  // try to keep every move, then look for the latest recoverable prefix.
+  // A timeout must never be described as a dead end.
+  function rescue(deal,history,game,moves) {
+    let uncertain=false, budget=18000
+    for(let i=moves.length;i>=0;i--) {
+      if (moves.slice(0,i).every(([a,b],k)=>{
+        const [x,y]=deal.path[k]
+        return a===x && b===y || a===y && b===x
+      })) return {turn:i,move:deal.path[i],uncertain}
+      if (budget<=0) continue
+      const state=i===moves.length?game:history[i]
+      const allowance=Math.min(i===moves.length?12000:2000,budget)
+      const result=solve(state,allowance)
+      if (result.path) return {turn:i,move:result.path[0],uncertain}
+      if (result.exhausted) uncertain=true
+      budget-=allowance
+    }
+  }
   function generate(key) {
     const roll = random('key-pals-1/'+key)
     const number = Number(key)
@@ -127,7 +146,7 @@
     }
   }
   const stars = (deal,score) => 1 + Number(score>=deal.silver) + Number(score>=deal.target)
-  const api = { shifts, link, play, options, solve, generate, stars }
+  const api = { shifts, link, play, options, solve, rescue, generate, stars }
   if (typeof module==='object') module.exports=api
   else root.PalsRules=api
 })(globalThis)
