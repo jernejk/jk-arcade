@@ -143,6 +143,14 @@ export class Table {
   }
 
   score(p, basket) {
+    if (p.order && p.order !== this.collected + 1) {
+      if (!this.loss) {
+        this.loss = p.order + ' arrived before ' + (this.collected + 1)
+        this.events.push({ type: 'early', p })
+      }
+      this.remove(p)
+      return
+    }
     p.scored = true
     this.collected++
     this.events.push({ type: 'score', p, basket, number: this.collected })
@@ -161,6 +169,7 @@ export class Table {
     this.world.step(1 / HZ)
     this.tick++
     let moving = false
+    const arrivals = []
     for (const p of this.pieces) {
       if (p.gone) continue
       const { body, kind } = p
@@ -179,7 +188,7 @@ export class Table {
       }
       if (kind === 'star' && !p.scored && this.world.contacts.some(c =>
         (c.bi === body && c.bj === this.ground) || (c.bj === body && c.bi === this.ground))) {
-        this.score(p)
+        arrivals.push({ p })
       }
       if (kind === 'bell') {
         const basket = this.level.baskets.find(basket =>
@@ -188,10 +197,13 @@ export class Table {
         if (basket) {
           this.caught ??= new Set()
           this.caught.add(basket)
-          this.score(p, basket)
+          arrivals.push({ p, basket })
         } else if (b.y > this.level.height + 1.5 && !this.loss) this.loss = 'The bell missed its basket'
       }
     }
+    // A photo finish inside the same 1/90 second counts as a tie.
+    if (this.level.ordered) arrivals.sort((a, b) => a.p.order - b.p.order)
+    for (const { p, basket } of arrivals) this.score(p, basket)
     // A slow wobble is allowed to resolve. No turn consumes real time while the map is open.
     if (!this.queue.size && ((!moving && this.tick >= 35) || this.tick >= 252 || (this.loss && this.tick >= 86))) {
       this.busy = false

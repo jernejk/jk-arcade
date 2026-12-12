@@ -270,6 +270,25 @@ export class Scene {
       this.piece(p, focus === p, table.queue.has(p) || (highlight && p !== focus && highlight.has(p)),
         table.loss.startsWith('Pip'))
     }
+    if (table.level.ordered) {
+      // Keep each race number upright even while its block turns over.
+      const r = Math.min(19, Math.max(9.5, .255 * u))
+      c.save()
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.font = '700 ' + Math.round(r * 1.56) + 'px Fredoka, sans-serif'
+      for (const p of active) {
+        if (!p.order) continue
+        const at = this.center(p)
+        const x = at.x + .39 * u, y = at.y - .36 * u
+        const next = p.order === table.collected + 1
+        if (next) disk(c, x, y, r + 3.5, ink, '#ffce21', 3.5)
+        disk(c, x, y, r, next ? '#fff075' : ink, '#fff', 2)
+        c.fillStyle = next ? ink : '#fff'
+        c.fillText(p.order, x, y + .7)
+      }
+      c.restore()
+    }
     this.effects()
     c.restore()
 
