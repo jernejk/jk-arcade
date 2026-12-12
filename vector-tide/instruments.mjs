@@ -48,12 +48,11 @@ const glyph={
  tow:'M1 10 12 0 23 10 19 14 12 8 5 14ZM1 20 12 10 23 20 19 24 12 18 5 24Z',
  pulse:'M1 12a11 11 0 1 0 22 0 11 11 0 1 0-22 0M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0'
 };
-export function startHUD(r,motion){
+export function startHUD(r){
  use=$('pad').querySelector('[data-drive=use]');boost=$('pad').querySelector('[data-drive=boost]');
  stepIcon??=use.querySelector('path').getAttribute('d');held=undefined;level=-1;
  $('pad').classList.toggle('no-boxes',!r.boxes);
  $('pad').classList.toggle('tour',r.format==='tour');
- $('pad').classList.toggle('motion',!!motion);
  $('hud').classList.toggle('tour',r.format==='tour');
  $('district').textContent='';
  $('hud').hidden=false;$('rank').hidden=r.solo;

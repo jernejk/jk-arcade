@@ -159,6 +159,12 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  await p.keyboard.press('Escape');
  await p.locator('#hud').waitFor();
  await p.waitForFunction(t=>document.querySelector('#timer').textContent!==t,frozen);
+ // A paused race must pick up either change without rebuilding its controls.
+ for(const full of [false,true]){
+  await p.keyboard.press('Escape');await tap('setup');await tap('opt-motion-'+full);
+  await tap('back');await tap('resume');
+  assert.equal(await p.locator('#pad').evaluate(el=>el.classList.contains('motion')),full);
+ }
  await p.keyboard.press('Escape');await tap('quit');await tap('home');
  await p.reload();await b('start').waitFor();
  assert.match(await b('pilot').innerText(),/Qwen/);

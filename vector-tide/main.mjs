@@ -64,6 +64,7 @@ function prefsChanged(modeChanged=false){
  const options={throttle:opt.throttle,hand:opt.hand,sensitivity:opt.sensitivity};
  if(modeChanged)options.mode=opt.mode;
  controls.configure(options);
+ $('pad').classList.toggle('motion',opt.motion);
  audio.volumes(opt.music,opt.sfx);
  if(vis){vis.angle=opt.angle;if(vis.quality!==opt.quality)vis.resize(opt.quality)}
  if(race)race.assist=opt.assist;
@@ -242,7 +243,7 @@ function start(fresh=false){
  vis.grid(race,ok?path:null,pb?.pilot);
  ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;bannerUntil=0;
  menu.hidden=true;paused=false;audio.pause(false);audio.theme(c.id);
- startHUD(race,opt.motion);$('count').textContent='';
+ startHUD(race);$('count').textContent='';
  view=mode===5?'race':'grid';countdown=mode===5?0:3.2;current=mode===5?'live':'grid';accum=0;controls.setActive(true);
  nextFrame=performance.now();
 }
