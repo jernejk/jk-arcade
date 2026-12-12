@@ -79,23 +79,49 @@ export function lightNote(show){
   '<span><b>Story Bridge · '+show.name+'</b><small>'+show.note+'</small></span>';
 }
 
+// A four-second establishing shot picks up after the podium orbit.
+// Its clock starts on entry to Scenic drive, even from the results sheet.
+// Each reverse composition faces the side the pilot has just come from.
+const finishes={
+ melbourne:[
+  {eye:[155,35,-41],end:[86,28,-58],look:[-12,26,-134],fov:52,portraitFov:66},
+  {eye:[92,45,-22],end:[120,52,23],look:[-74,59,90],fov:51,portraitFov:64}
+ ],
+ sydney:[
+  {eye:[215,84,-370],end:[250,52,-288],look:[0,63,-234],fov:54,portraitFov:69},
+  {eye:[15,79,216],end:[-7,54,114],look:[0,52,-46],fov:57,portraitFov:68}
+ ]
+};
+
 export class Guide {
  constructor(race, motion, angle=0){
   this.race=race;
   this.route=guideRoute(race.course);
+  const shots=finishes[race.course.id];
+  if(race.done&&shots&&motion&&angle===0){
+   const index=race.course.reverse?1:0;
+   this.opening={index,stop:{...this.route[index],...shots[index]},start:race.victoryTime};
+  }
   this.mode=angle;
   this.motion=motion;
  }
  get shot(){
+  if(this.opening&&this.motion&&this.mode===0){
+   const {index,stop,start}=this.opening;
+   const t=(this.race.victoryTime-start)/4;
+   if(t<1)return {index,stop,kind:'landmark',t,progress:t};
+  }
   return shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion);
  }
  get label(){
   return !this.motion && this.mode<2?'Chase':views[this.mode];
  }
  cycle(){
+  this.opening=null;
   do { this.mode=(this.mode+1)%views.length; } while(!this.motion && this.mode<2);
  }
  jump(index){
+  this.opening=null;
   const {me,course}=this.race;
   const next=this.route[wrap(index,this.route.length)];
   // Travel only changes the pose. Results use the frozen timing table.

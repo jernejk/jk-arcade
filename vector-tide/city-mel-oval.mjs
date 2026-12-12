@@ -33,19 +33,25 @@ function stands(city){
     const strip=(tint,r1,y1,r2,y2)=>b.face(tint,ring(i,r1,y1),ring(i+1,r1,y1),ring(i+1,r2,y2),ring(i,r2,y2))
     const wave=k=>k*TAU/sectors
     const high=cos(wave(i)+.7)>0
-    strip(i%5?blue:white,85,5.42,85,8)
-    strip(slate,85,8,99,17)
-    strip(i%4===0?white:gold,99,17,99,19)
-    strip(0x6b709b,99,19,104,21)
-    strip(blue,104,21,104,23)
-    strip(slate,104,23,119,35)
-    strip(slate,119,35,124,36)
-    strip(0x808498,124,36,124,5)
-    strip('#29385f',124.3,22,124.3,32)
-    strip(i%5===0?white:blue,124.4,31,124.4,32)
-    strip(0x413664,124.3,5,124.3,15)
-    strip(i%3===0?gold:blue,124.4,14,124.4,15)
-    b.beam(silver,ring(i,124.6,5),ring(i,124.6,36),1.26)
+    const portal=i>=38&&i<=44||i>=3&&i<=10
+    if(!portal){
+      strip(i%5?blue:white,85,5.42,85,8)
+      strip(slate,85,8,99,17)
+      strip(i%4===0?white:gold,99,17,99,19)
+      strip(0x6b709b,99,19,104,21)
+      strip(blue,104,21,104,23)
+      strip(slate,104,23,119,35)
+      strip(slate,119,35,124,36)
+      strip(0x808498,124,36,124,5)
+      strip('#29385f',124.3,22,124.3,32)
+      strip(i%5===0?white:blue,124.4,31,124.4,32)
+      strip(0x413664,124.3,5,124.3,15)
+      strip(i%3===0?gold:blue,124.4,14,124.4,15)
+      b.beam(silver,ring(i,124.6,5),ring(i,124.6,36),1.26)
+    }else{
+      strip(0x71538e,85,5.36,124,5.36)
+      strip(white,126,37,126,35)
+    }
     // A soft wave runs around the rim. Keep the gap to the light gantries
     // above it open, especially at the top of the driving line.
     const edge=(k,r,d=0)=>ring(k,r,38+d+2.9*sin(wave(k)*3))
@@ -56,6 +62,7 @@ function stands(city){
       b.beam(silver,edge(i,127),edge(i,122,9),.67)
       b.beam(silver,edge(i,122,9),edge(i,99,3),.5)
     }
+    if(portal)continue
     for(let j=0;j<8;j++){
       const r=(j<4?86:104)+(j%4)*3.3,h=(j<4?8:23)+(j%4)*(j<4?2.1:2.6)
       for(let k=0;k<4;k++){
@@ -65,13 +72,24 @@ function stands(city){
       }
     }
   }
+  // Return the rakes into the two open portals, one on either side
+  // of the ground. A strip of lights follows each cut in the terraces.
+  for(const i of [3,11,38,45]){
+    const section=[[85,5],[85,8],[99,17],[99,19],[104,21],[104,23],[119,35],[124,36]]
+    for(let j=1;j<section.length;j++){
+      const a=ring(i,...section[j-1]),c=ring(i,...section[j])
+      b.face(0x5e5583,a,c,ring(i,124,5))
+      b.beam(white,a,c,.82)
+    }
+    b.beam(blue,ring(i,124,5),ring(i,124,36),.96)
+  }
   city.place(b,x,0,z).name='Melbourne Cricket Ground'
   const screen=new Section()
   for(const s of sides)screen.block(silver,s*16,32,0,2,31,1)
   screen.block(0x352340,0,43,0,47,16,3)
   type(screen,'MCG',0,43,1.63,1.53,white)
   for(const k of sides)screen.block(gold,0,43+k*7,1.71,47,.64,.44)
-  city.place(screen,x-103,0,z+21,1.79).name='The big screen'
+  city.place(screen,x-88,0,z+21,1.79).name='The big screen'
 }
 
 function floodlight(city,u,v){
@@ -116,6 +134,6 @@ function courts(city){
 
 export function oval(city){
   stands(city)
-  for(const [u,v] of [[522,-417],[702,-505],[847,-315],[710,-181],[544,-184],[484,-319]])floodlight(city,u,v)
+  for(const [u,v] of [[522,-417],[680,-458],[796,-315],[687,-169],[544,-184],[484,-319]])floodlight(city,u,v)
   courts(city)
 }

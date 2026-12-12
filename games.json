@@ -2,14 +2,14 @@
   {
     "id": "vector-tide",
     "title": "Vector Tide",
-    "pitch": "Dive through Chongqing and race across the Golden Gate. Challenge seven rivals, light up three rivers in Light Relay or let autopilot take you on a city tour.",
+    "pitch": "Race the last tram through Melbourne or dive under Sydney Harbour Bridge. Take on seven rivals, fly the Light Relay in five cities or let autopilot take you on a tour.",
     "controls": "Steer with touch, tilt, a controller or Arrows. Hold Drift through a bend, release for a kick and use gold boxes for power-ups. Space drifts, Shift boosts and E uses an item.",
     "url": "vector-tide/",
     "shot": "shots/vector-tide.webp",
     "accent": "#67ffe4",
     "playsOn": ["touch", "keyboard", "gamepad"],
     "genre": "Racing",
-    "feature": "18 circuits. Fly from Chongqing to San Francisco or light up three rivers in Light Relay."
+    "feature": "20 circuits. Chase trams through Melbourne and take the figure eight across Sydney Harbour."
   },
   {
     "id": "tideline",

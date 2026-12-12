@@ -26,7 +26,7 @@ function districtHeights(city){
     const harbour=z+79-max(cove,inlet)-13*sin(.032*x)
     const point=128-Math.hypot((x-666)*1.29,(z+169)*1.08)
     const neck=118-Math.hypot(x-681,(z+54)*1.07)
-    const bondi=763+.008*(z-96)**2-x
+    const bondi=784+.006*(z-86)**2-x
     const south=min(max(harbour,point,neck),bondi,562-z)
     const edge=min(max(south,north),x+420,-z+626,z+930,857-x)
     if(edge<=0)return max(-45,edge*1.75)

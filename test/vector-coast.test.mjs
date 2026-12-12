@@ -5,7 +5,7 @@ import {buildCourse,rand,tracks,reverseCourse} from '../vector-tide/tracks.mjs'
 import {cities} from '../vector-tide/cities.mjs'
 import {Race} from '../vector-tide/race.mjs'
 import {pilots} from '../vector-tide/ships.mjs'
-import {guideRoute} from '../vector-tide/tour-guide.mjs'
+import {Guide,guideRoute} from '../vector-tide/tour-guide.mjs'
 import {sightings} from '../vector-tide/hitchhiker.mjs'
 import {skyLights} from '../vector-tide/festival-coast.mjs'
 import {roadClearance} from './vector-clearance.mjs'
@@ -46,6 +46,32 @@ for(const course of [melbourne,sydney]){
       })
     }
   })
+  test(course.name+' · the finish panorama yields to camera and stop controls',()=>{
+    for(const c of [course,reverseCourse(course)]){
+      const r=new Race(c,pilots,{laps:1})
+      r.me.s=c.length-.01
+      r.me.speed=73
+      r.tick()
+      r.cruise(.1,true)
+      const result=r.me.finish
+      const g=new Guide(r,true),first=g.shot
+      assert.equal(first.kind,'landmark')
+      assert.equal(first.t,0)
+      assert.equal(new Guide(r,false).shot.kind,'chase')
+      for(let i=0;i<20;i++)r.cruise(.1,true)
+      assert.ok(Math.abs(g.shot.t-.5)<.001)
+      const skip=new Guide(r,true)
+      skip.jump(4)
+      assert.equal(skip.shot.index,4)
+      const director=new Guide(r,true)
+      director.cycle()
+      assert.notEqual(director.shot.kind,'landmark')
+      for(let i=0;i<21;i++)r.cruise(.1,true)
+      assert.notEqual(g.shot.stop,first.stop)
+      assert.equal(r.me.finish,result)
+    }
+  })
+
   test(course.name+' · both grids can finish at every difficulty and tours follow the same ten stops',()=>{
     const forward=guideRoute(course)
     assert.equal(forward.length,10)
@@ -67,7 +93,10 @@ for(const course of [melbourne,sydney]){
 
 test('Coast Cup · the river dip and the two decks of the figure eight remain distinct',()=>{
   assert.ok(melbourne.length+500<sydney.length)
-  assert.ok(melbourne.point(.43).p.y-melbourne.point(.56).p.y>50)
+  const oval=melbourne.point(.437).p
+  assert.ok(Math.hypot(oval.x-646,oval.z+309)<35,'course passes inside the MCG')
+  assert.ok(melbourne.point(.29).p.y-oval.y>55)
+  assert.ok(melbourne.point(.56).p.y<12)
   const crossing=sydney.positions.find(p=>p.y<13&&Math.abs(p.x)<1.1&&Math.abs(p.z+243)<2)
   assert.ok(crossing)
   assert.ok(sydney.at(243).p.y-crossing.y>35)

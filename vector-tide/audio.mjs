@@ -343,12 +343,12 @@ function scorePlayer(ctx, bank, out, id) {
       hook('brass', .158, -.28)
     } else if (id === 'sydney') {
       if (!breakbeat) {
-        if (!s) harmony('choir', 14, .07)
-        if (s === 0 || s === 10) note('bass', root, s ? 5.1 : 8.75, .234, 1, -.27)
+        if (!s) harmony('choir', 14, .055)
+        if (s === 0 || s === 10) note('bass', root, s ? 5.1 : 8.75, .184, 1, -.27)
         if (s === 7 || s === 13) drum('snap', .065, 1.4, side)
       }
-      if (!(s % 2)) note('glass', chord[[1,3,4,2,3,1,2,4][s/2]] + 12, 1.4, .073, side)
-      hook('bloom', .156, -.8)
+      if (!(s % 2)) note('glass', chord[[1,3,4,2,3,1,2,4][s/2]] + 12, 1.4, .057, side)
+      hook('bloom', .122, -.8)
     } else if (id === 'valley') {
       if (!breakbeat && [0,3,5,6,9,11,14].includes(s))
         note('bass', root + (s === 3 || s === 11 ? 12 : 0), 1.25, .205, 1, -.25)

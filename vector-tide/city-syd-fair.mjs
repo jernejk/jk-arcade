@@ -102,6 +102,59 @@ function sun(city){
   return t=>{eye.scale.y=1-.88*Math.max(0,sin(t*TAU*168/60/12))**26}
 }
 
+// Run the midway out onto the racing line. The ribs share each station's
+// bank and pitch, leaving the same clear arch on the reverse climb.
+function chaser(city){
+  const rings=[]
+  for(let i=0;i<9;i++){
+    const frame=city.course.at(522+53*i)
+    const b=new Section(),lights=new Section()
+    const c=bulbs[i%4]
+    for(const s of sides){
+      b.block(blue,20.6*s,4,0,3.1,15.5,3.42)
+      b.block(red,20.6*s,12,0,4.1,3.61,4.22)
+      b.block(c,20.6*s,9.7,0,3.56,1.33,3.71)
+      b.block(cream,20.6*s,14.17,0,3.86,1.02,4.17)
+      b.drum(red,20.6*s,14.5,0,2.79,.19,6.46,8)
+      for(let j=0;j<4;j++){
+        b.block(c,20.6*s,1+j*2.19,0,.76,.76,3.79)
+        lights.block('#fffad9',20.6*s,1+j*2.19,0,1.05,1.05,3.97)
+      }
+    }
+    const arch=(j,h=0)=>[j*3.4,18.2-.125*j*j+h,0]
+    for(let j=-6;j<6;j++){
+      b.beam(blue,arch(j),arch(j+1),2.15,1.85)
+      b.beam(red,arch(j,1.4),arch(j+1,1.4),1.23,2.08)
+      b.block(c,...arch(j+.5),1.49,1.49,2.21)
+      lights.block('#fff6aa',...arch(j+.5),1.79,1.79,2.43)
+    }
+    if(i===0||i===4||i===8){
+      for(let j=0;j<14;j++){
+        const pt=r=>[r*sin(TAU*j/14),22+r*cos(TAU*j/14),0]
+        b.beam(0xff9f26,pt(3),pt(7.15),1.1,1.2)
+      }
+      disc(b,red,0,22,-1.4,6,2.8)
+      disc(b,0xffc151,0,22,-1.7,5.15,3.4)
+      for(const s of sides){
+        disc(b,night,1.69*s,23,-1.96,1.14,3.92,8)
+        disc(b,'#ffffff',1.69*s-.29,23.44,-2.06,.4,4.12,7)
+        b.beam(night,[0,19.82,2*s],[1.97,20.67,2*s],.56)
+        b.beam(night,[0,19.82,2*s],[-1.97,20.67,2*s],.56)
+      }
+    }
+    for(const section of [b,lights]){
+      const node=city.place(section,frame.p.x,frame.p.y,frame.p.z,0,section===lights)
+      node.name='Midway arch'
+      node.quaternion.copy(frame.q)
+      if(section===lights)rings.push(node)
+    }
+  }
+  return t=>{
+    const beat=Math.floor(t*168/60)
+    for(let i=0;i<rings.length;i++)rings[i].visible=(i-beat)%3===0
+  }
+}
+
 export function fair(city){
   const b=new Section()
   b.block(0x7c5147,-149,2.16,-463,195,6.36,144)
@@ -126,6 +179,6 @@ export function fair(city){
     b.block(bulbs[i%4],x+2.1,39,z,4.2,2.55,.21)
   }
   city.place(b,0,0,0).name='Harbour midway'
-  const spin=wheel(city),wink=sun(city)
-  return t=>{spin(t);wink(t)}
+  const spin=wheel(city),wink=sun(city),chase=chaser(city)
+  return t=>{spin(t);wink(t);chase(t)}
 }

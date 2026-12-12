@@ -43,7 +43,7 @@ function gardens(city){
       b.block(0x945e6c,x,h-.72,z+9*s,360,1.33,17)
       for(let i=0;i<12;i++){
         const u=x+i*30-169
-        if(Math.abs(u)<37)continue
+        if(Math.abs(u)<37||!city.free(u,z,1))continue
         b.block(basalt,u,h+3.3,z+1.3*s,.43,6.7,.43)
         b.block(lamp,u,h+6.93,z+1.3*s,1.39,1.58,1.41)
         if(s===1&&u>116&&u<277||s===-1&&u<180&&u>-280)continue
@@ -61,6 +61,7 @@ function gardens(city){
     const b=new Section()
     for(let i=0;i<n;i++){
       const u=x+sin(i*4.11)*dx,v=z+cos(i*3.13+i*.87)*dz
+      if(u>306&&u<505&&v>-413&&v<-205)continue
       if(city.free(u,v,11))gum(b,u,y,v,15+(i*19)%16,i)
     }
     city.place(b,0,0,0).name='Gum grove'
@@ -137,7 +138,7 @@ function pylons(city){
   const b=new Section()
   for(let s=365;s<city.course.length-165;s+=58){
     const {p,q}=city.course.at(s)
-    if(p.z>-182&&p.z<29||p.y<15)continue
+    if(p.z>-182&&p.z<29||p.y<15||Math.hypot(p.x-649,p.z+307)<145)continue
     const point=(x,y)=>p.clone().set(x,y,0).applyQuaternion(q).add(p).toArray()
     b.block(0x484262,p.x,(p.y-8)*.5,p.z,4.8,p.y-8,4.8)
     for(const d of sides){

@@ -139,20 +139,16 @@ function regatta(city){
     [271,-299,0xf59232,.78],[218,-314,0x26ca98,1.05],[111,-304,red,.88],[-211,-210,0x23b98c,.84]]){
     yacht(waiting,x,z,c,k)
   }
-  const racers=city.place(crew,452,0,-173,0,true),fleet=city.place(waiting,0,0,0,0,true)
+  const racers=city.place(crew,454,0,-177,0,true),fleet=city.place(waiting,0,0,0,0,true)
   racers.name='Harbour regatta'
-  fleet.name='Racing buoys'
+  fleet.name='Starting fleet'
   racers.userData.waterMirror=true
-  function sample(t,i,p){
-    const a=.088*t
-    p.x=452+66*sin(a);p.z=-173+17*cos(a)
-    p.dx=5.808*cos(a);p.dz=-1.496*sin(a)
-  }
-  const p={}
   return t=>{
-    sample(t,0,p)
-    racers.position.set(p.x,.16*sin(t*1.54),p.z)
-    racers.rotation.x=.054+.041*sin(1.4*t)
+    // Let the whole fleet tack on the same ellipse. Following the tangent
+    // keeps the kites in front of the masts on both legs of the race.
+    const a=.18*t-2.33
+    racers.position.set(454+39*cos(a),.16*sin(t*1.54),-177+26*sin(a))
+    racers.rotation.set(.008*sin(1.4*t),Math.atan2(-26*cos(a),-39*sin(a)),0,'YXZ')
     fleet.position.y=.27*cos(t*1.62)
     fleet.position.z=2.25*sin(t*.32)
   }

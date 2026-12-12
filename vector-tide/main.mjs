@@ -338,8 +338,8 @@ function draw(dt){
  vis.draw(dt,view,opt.motion,shot);
  if(current==='lookout')pip.focus(vis,menu.querySelector('.pip-target'));
 }
-function eventAddress(show=false){
- const address=(show?'#show-':'#relay-')+relayCities[relay.city]+(relay.reverse?'-reverse':'');
+function eventAddress(show=false,city=relay.city){
+ const address=(show?'#show-':'#relay-')+relayCities[city]+(relay.reverse?'-reverse':'');
  if(location.hash!==address)try{history.replaceState(history.state,'',address)}catch{}
 }
 function lightMenu(city=relay.city){
@@ -389,7 +389,10 @@ function showShot(){
  }
  if(!preview&&current==='show'){
   if(n!==showScene){
-   showScene=n;relay.city=shot.city;eventAddress(true);
+   showScene=n;
+   // A visitor from a night relay returns to the venue they chose.
+   if(showCities.includes(relayCities[relay.city]))relay.city=shot.city;
+   eventAddress(true,shot.city);
    $('act-city').textContent=cityNames[shot.city];
    $('act-num').textContent='Festival · '+two(n+1)+' / 12';
    $('act-title').textContent=shot.stop.title;
@@ -428,7 +431,7 @@ function more(){
  overlay('more','Race modes',`
  ${entry('festival','Light Relay','Fly through 15 light gates or watch the three-city festival.')}
  ${entry('coast','Coast Cup',itineraries[8]+'.',mode===1&&groupOf(opt.track)===8)}
- ${entry('melbourne','Last Tram','Chase a tram past Flinders Street and climb over the MCG.',mode===0&&opt.track===18)}
+ ${entry('melbourne','Last Tram','Race past the Flinders Street clocks and dive through the MCG.',mode===0&&opt.track===18)}
  ${entry('sydney','Harbour Rush','Cross Sydney Harbour Bridge, then dive beneath the arch.',mode===0&&opt.track===19)}
  ${entry('pacific','Pacific Cup',itineraries[7]+'.',mode===1&&groupOf(opt.track)===7)}
  ${entry('chongqing','Vertical Current','Follow Line 2 into the neon rooftops of Chongqing.',mode===0&&opt.track===16)}
