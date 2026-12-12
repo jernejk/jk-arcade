@@ -1,5 +1,5 @@
 /** Offline cache for a visited Clinkwell cabinet. */
-const CACHE = 'clinkwell-static-v8';
+const CACHE = 'clinkwell-static-v9';
 const ROOT = new URL('./', self.location.href);
 const FILES = [
   './',

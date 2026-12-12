@@ -41,6 +41,13 @@ for(const engine of ['chromium','webkit']) test('fresh installs, reloads and cla
     page.setDefaultTimeout(18000);
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if (!r.url().startsWith(base)) errors.push(r.url());});
+    async function keyboardMenu() {
+      await page.waitForSelector('#name:not(:empty)');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#directory[open]');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#directory',{state:'hidden'});
+    }
     for(const [dir,file] of [['block-loop-shooter',''],['clinkwell','pinball.html'],['leadlight','garden.html'],['','']]) {
       const prefix=base+(dir?dir+'/':'');
       await page.goto(prefix+file);
@@ -50,6 +57,7 @@ for(const engine of ['chromium','webkit']) test('fresh installs, reloads and cla
     await page.goto(base);
     await page.waitForSelector('#block-loop-shooter');
     await page.goto(base+'block-loop-shooter/#station-13');
+    await keyboardMenu();
     await page.tap('#fork');
     await page.tap('#b0-2');
     await page.waitForSelector('#result:visible');
@@ -59,14 +67,17 @@ for(const engine of ['chromium','webkit']) test('fresh installs, reloads and cla
     await page.waitForFunction(()=>window.__game?.spec().id===2);
     await page.goto(base+'clinkwell/');
     await page.tap('#pick-moon');
+    await page.waitForSelector('#name:not(:empty)');
     await page.tap('#launch');
     await page.tap('#left');
     await page.waitForFunction(()=>document.getElementById('score').textContent!=='000000');
+    await keyboardMenu();
     await page.goto(base+'clinkwell/');
     await page.tap('#pick-mint');
     await page.waitForSelector('[data-table="1"]');
     await page.goto(base+'leadlight/');
     await page.tap('#garden-link');
+    await keyboardMenu();
     await page.tap('#pane-1');
     await page.waitForSelector('#result:visible');
     await page.reload();
