@@ -38,7 +38,8 @@ for(const engine of ['chromium','webkit']) test('fresh installs, reloads and cla
     t.after(()=>browser.close());
     const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:382,height:580},reducedMotion:'reduce'});
     const page=await context.newPage(), errors=[];
-    page.setDefaultTimeout(18000);
+    // Installing the whole catalogue from Pages can take longer on a cold cache.
+    page.setDefaultTimeout(process.env.ARCADE_SITE ? 80000 : 18000);
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if (!r.url().startsWith(base)) errors.push(r.url());});
     async function keyboardMenu() {

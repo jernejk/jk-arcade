@@ -16,7 +16,7 @@ const open = ()=>el('directory').open || el('result').open;
 function status() {
   const sun = s.hits>=s.board.goal;
   const waiting = s.phase==='ready';
-  const count = waiting?s.reserve:s.reserve+1;
+  const count = s.reserve + Number(s.balls.length>0);
   text('stock','◉ '+count+' / '+s.board.coins);
   text('score',String(s.score).padStart(6,'0'));
   text('goal',sun?'☀ '+s.jackpots+' / '+s.board.prize:'★ '+s.hits+' / '+s.board.goal);
@@ -130,6 +130,7 @@ el('again').onclick=el('restart').onclick=()=>load(id);
 document.addEventListener('keydown',e=>{
   if (e.altKey || e.metaKey || e.ctrlKey || open()) return;
   const key=e.key.toLowerCase();
+  if (key===' ' && e.target.closest?.('button, a[href]')) return;
   if (['arrowleft','arrowright','a','d',' '].includes(key)) e.preventDefault();
   if (e.repeat) return;
   if (key==='arrowleft' || key==='a') press(key,0);

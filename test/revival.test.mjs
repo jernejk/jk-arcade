@@ -44,6 +44,38 @@ async function fold(p,selectors,check) {
   }
 }
 const skip = !modules && 'Set ARCADE_MODULES to run Playwright';
+test('aim survives split toggles · '+engine,{skip},async t=>{
+  const p=await screen(t,'block-loop-shooter/#station-13');
+  for(let i=0;i<3;i++) await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('f');
+  assert.ok(await p.isVisible('#b0-2.target'));
+  await p.keyboard.press('Space');
+  await p.waitForSelector('#result:visible');
+  assert.match(await p.textContent('#grade'),/Gold/);
+});
+
+test('Space activates focused controls and the last drain leaves zero coins · '+engine,{skip},async t=>{
+  const p=await screen(t,'clinkwell/pinball.html#table-1');
+  const now=new Date(2026,11,13,10);
+  await p.clock.install({time:now});
+  await p.clock.pauseAt(new Date(+now+1800));
+  await p.reload();
+  await p.clock.runFor(96);
+  await p.locator('#mute').press('Space');
+  assert.equal(await p.textContent('#mute'),'×♪');
+  assert.equal(await p.textContent('#launch'),'Drop');
+  await p.locator('#launch').press('Space');
+  await p.locator('#mute').press('Space');
+  assert.equal(await p.textContent('#mute'),'♪');
+  for(let i=0;i<3;i++) {
+    if(i) await p.locator('#launch').press('Space');
+    assert.equal(await p.textContent('#launch'),'Pause');
+    await p.clock.runFor(10240);
+  }
+  assert.equal(await p.textContent('#medal'),'All coins spent');
+  assert.equal(await p.textContent('#stock'),'◉ 0 / 3');
+});
+
 test('Switchyard touch, keyboard, fold, resume and all 30 stations · '+engine,{skip},async t=>{
   const p = await screen(t,'block-loop-shooter/#station-2');
   const count = ()=>p.locator('#ammo svg').count();
@@ -91,7 +123,7 @@ test('Moon Mint flippers, pause, fold and a full game · '+engine,{skip},async t
   await p.waitForSelector('#name:not(:empty)');
   await p.tap('#menu');
   await p.tap('[data-stage="2"]');
-  await p.keyboard.press('Space');
+  await p.locator('#launch').press('Space');
   await p.tap('#left');
   await p.keyboard.down('ArrowRight');
   await p.waitForTimeout(185);
