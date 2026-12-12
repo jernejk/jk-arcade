@@ -1,0 +1,18 @@
+// Keep clock lighting separate from the daylight circuits and their saved ghosts.
+// These are shallow views of a built road, never a new spline or a new race ID.
+const palettes={
+ brisbane:['#100f46','#ac4777','#ffc681','#463b79','#163268','#ffdb79'],
+ maribor:['#181145','#d65b69','#ffba62','#523568','#282d75','#ffcb78'],
+ celje:['#0e1244','#4264a9','#f2dcfe','#414478','#1a315b','#81f4ff']
+};
+const cache=new WeakMap();
+export function festivalCourse(course){
+ if(course.festival||!palettes[course.id])return course;
+ if(!cache.has(course)){
+  const [zenith,horizon,sun,fog,sea,accent]=palettes[course.id];
+  const variant={...course,festival:true,night:true,sky:[zenith,horizon,sun],fog,sea,accent};
+  if(course.base)variant.base=festivalCourse(course.base);
+  cache.set(course,variant);
+ }
+ return cache.get(course);
+}

@@ -1,4 +1,6 @@
 import {Vector3, CatmullRomCurve3, Quaternion, Matrix4} from './three.mjs';
+import {route as chongqing} from './route-chongqing.mjs';
+import {route as sf} from './route-sf.mjs';
 
 // Each control point is [east,south,height,width].
 const city=[[0,0,20],[0,-125,20],[0,-260,20]];
@@ -62,7 +64,9 @@ export const tracks=[
  [710,179,89],[627,218,65],[564,282,30,30],[481,312,18],[396,312,18],
  [300,312,18],[204,312,18],[119,312,19],[22,324,27,30],[-95,403,49],
  [-222,385,60,31],[-307,254,45],[-298,95,26],[-174,61,16,31],
- [-98,160,18],[-13,133,13,31],[0,68,13]],true)
+ [-98,160,18],[-13,133,13,31],[0,68,13]],true),
+ track(...chongqing),
+ track(...sf)
 ];
 
 export function wrap(s,l){

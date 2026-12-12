@@ -101,6 +101,7 @@ const recordings = {
   brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
   circuit: 'circuit', valley: 'valley', clock: 'valley',
+  chongqing: 'circuit', sf: 'valley', festival: 'prism',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
@@ -551,6 +552,7 @@ export function createAudio() {
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
   let silenceAt = 0
+  let festivalOffset = 0
   const lastCue = new Map()
 
   function wake() {
@@ -572,7 +574,7 @@ export function createAudio() {
     song.dead = true
     if (song.audio) {
       const el = song.audio
-      el.onplaying = el.onwaiting = el.onerror = null
+      el.onplaying = el.onwaiting = el.onerror = el.onloadedmetadata = null
       el.pause?.()
       el.removeAttribute?.('src')
       el.load?.()
@@ -653,6 +655,7 @@ export function createAudio() {
       }
       el.onerror = () => failed(song)
       el.onwaiting = () => { song.deadline = ctx.currentTime + 4; wake() }
+      if(id==='festival')el.onloadedmetadata=()=>seekFestival(festivalOffset)
       el.src = new URL('./music/' + id + '.mp3', import.meta.url).href
       play(song)
     } catch {
@@ -856,5 +859,18 @@ export function createAudio() {
     if (!current || current.id !== wanted || pending) return 'tuning'
     return current.score && has(recordings, wanted) ? 'fallback' : 'live'
   }
-  return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose, station }
+  // Festival edits follow the streaming track. Muted, missing and blocked
+  // audio leave the show on its own clock. Seeking never affects Tide FM.
+  function seekFestival(seconds) {
+    festivalOffset = seconds
+    const song = pending || current
+    if (wanted !== 'festival' || song?.id !== wanted || !song.audio?.readyState) return
+    try { song.audio.currentTime = seconds } catch { /* unavailable time range */ }
+  }
+  function festivalTime() {
+    const el = current?.audio
+    return wanted === 'festival' && station() === 'live' && el && !el.paused && !el.seeking
+      ? el.currentTime : null
+  }
+  return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose, station, seekFestival, festivalTime }
 }

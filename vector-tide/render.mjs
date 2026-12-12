@@ -11,6 +11,8 @@ import { hitchhiker } from './hitchhiker.mjs';
 import { future } from './future.mjs';
 import { wild } from './wild.mjs';
 import { createFX } from './fx.mjs';
+import { arches } from './relay-arches.mjs';
+import { buildFestival } from './festival-shows.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
 
 const V=T.Vector3, PI=Math.PI;
@@ -142,16 +144,26 @@ export class Visuals {
   this.clock=0;this.resize();
  }
  resize(quality=this.quality){
-  this.quality=quality;
   const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight,c=this.cam;
-  this.w=w;this.h=h;c.aspect=w/h;
-  this.seam=getComputedStyle(this.canvas).getPropertyValue('--seam').trim();
+  const seam=getComputedStyle(this.canvas).getPropertyValue('--seam').trim();
   const scale=resolution(w,h,devicePixelRatio,quality,this.pixel);
-  this.renderer.setPixelRatio(scale);this.renderer.setSize(w,h,false);
+  const resize=w!==this.w||h!==this.h||this.scale!==scale;
+  if(!resize&&this.seam===seam&&this.quality===quality)return false;
+  this.seam=seam;this.quality=quality;this.scale=scale;
+  this.w=w;this.h=h;c.aspect=w/h;
+  // Window and visualViewport often report the same fold. Assigning the
+  // canvas dimensions again clears the image, even if the size is unchanged.
+  if(resize)this.renderer.setDrawingBufferSize(w,h,scale);
   c.clearViewOffset();c.updateProjectionMatrix();
+  return true;
+ }
+ resetBudget(){
+  this.slow=0;
+  if(this.pixel!==1){this.pixel=1;this.resize()}
  }
  load(course){
   if(this.course===course)return;
+  this.resetBudget();
   this.water?.dispose();
   if(this.scene)dispose(this.scene);
   this.course=course;this.showID=-1;this.race=null;this.fx=null;
@@ -160,10 +172,11 @@ export class Visuals {
   this.crew=new T.Group();scene.add(this.crew);
   this.roadSurface=road(scene,course);
   const context={course:course.base||course,group,camera:this.cam,sky:this.sky.uniforms,random:rand(course.seed)};
-  const build=course.id==='clock'?clock:['brisbane','maribor','tokyo','celje','chermside','valley'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
+  const build=course.id==='clock'?clock:['brisbane','maribor','tokyo','celje','chermside','valley','chongqing','sf'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
   this.scenery=build(context);
   batch(group);scene.add(group);
   this.water=water(scene,group,context.course,this.sky,this.renderer);
+  this.festival=course.festival?buildFestival(scene,context.course):null;
   this.pip=hitchhiker(scene,context.course);
   this.lightBridge=group.userData.lightBridge;
  }
@@ -187,7 +200,7 @@ export class Visuals {
    mesh.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=.28;o.material.depthWrite=false}});
    this.ghost={mesh,ghost};this.crew.add(mesh);
   }
-  this.pickups=dressing(this.crew,race);
+  this.pickups=race.relay?arches(this.crew,race):dressing(this.crew,race);
   this.fx=createFX(this.crew,race);
  }
  adapt(dt){
@@ -206,7 +219,13 @@ export class Visuals {
   cam.near=view==='atlas'||view==='lookout'||shot?.kind==='landmark'?1.5:1;
   cam.clearViewOffset();
   let trigger=cam;
-  if(view==='lookout'){
+  if(view==='festival'){
+   landmarkCamera(cam,shot.stop,shot.t);
+   const x=this.seam==='vertical'?.25:shot.preview&&wide?-.19:0;
+   const y=this.seam==='horizontal'?.25:shot.preview&&!wide?.17:0;
+   if(x||y)cam.setViewOffset(this.w,this.h,this.w*x,this.h*y,this.w,this.h);
+   trigger=undefined;
+  }else if(view==='lookout'){
    landmarkCamera(cam,shot.stop,shot.t);
    cam.fov+=(1-shot.zoom)*19-(wide?12:0)*shot.zoom;
    const x=this.seam==='vertical'?.25:shot.offset;
@@ -235,11 +254,11 @@ export class Visuals {
    cam.up.set(0,1,0);cam.lookAt(target.p);cam.fov=59;
    cam.setViewOffset(this.w,this.h,0,this.h*.109,this.w,this.h);
   }else{
-   const r=this.race,a=r.me;
+   const r=this.race,review=view==='review'?shot:null,a=review?review.pilot:r.me;
    const angle=shot?shot.kind:this.angle;
-   this.pickups(t,a.s);
+   this.pickups(idle,a.s,motion,review);
    for(let i=0;i<r.racers.length;i++){
-    const b=r.racers[i],o=this.objects[i],isMe=b===a;
+    const b=review?a:r.racers[i],o=this.objects[i],isMe=b===a;
     const d=wrap(b.s-a.s+18,c.length)-18;
     const portraitLap=r.done&&(view==='finish'||view==='results');
     o.group.visible=isMe?(portraitLap||angle!=='nose'):(!shot&&!portraitLap&&d<330&&(d>-3||Math.abs(a.x-b.x)>4));
@@ -264,7 +283,7 @@ export class Visuals {
    }
    const intensity=motion?clamp(a.speed/104):.4;
    const f=c.at(a.s),tracking=c.at(a.s+3.4);
-   this.cameraX+=(a.x-this.cameraX)*(1-Math.exp(-11*dt));
+   if(!review)this.cameraX+=(a.x-this.cameraX)*(1-Math.exp(-11*dt));
    const portrait=cam.aspect<.9;
    const high=angle==='high',nose=angle==='nose';
    const pull=nose?-1.9:(portrait?11.7:9.1)+.66*intensity+(high?4:0);
@@ -281,7 +300,19 @@ export class Visuals {
    cam.lookAt(target);
    const demand=(nose?78:portrait?70+clamp((.78-cam.aspect)*30,0,5):60)+intensity*7+(motion?clamp(a.boost*5)*8:0);
    cam.fov=view==='grid'?demand:cam.fov+(demand-cam.fov)*(1-Math.exp(-dt*6));
-   if(shot){
+   if(review){
+    // Hover above the lane, then widen to show the gate and the cockpit
+    // together. Ignore the normal chase filter while looking at past poses.
+    const d=Math.abs(a.s-review.gate.s);
+    const blend=clamp(1-d/38);
+    const x=a.x+(review.gate.x-a.x)*.5*blend;
+    const h=6.3+3*blend;
+    const extent=(review.gate.radius+Math.abs(a.x-x)+1.4);
+    const pull=clamp(extent/Math.min(1,cam.aspect)*1.37,11.5,30);
+    cam.position.copy(f.p).addScaledVector(f.right,x).addScaledVector(f.forward,-pull).addScaledVector(f.up,h);
+    target.copy(f.p).addScaledVector(f.right,x).addScaledVector(f.up,2.1).addScaledVector(f.forward,(1-blend)*8);
+    cam.up.copy(f.up);cam.lookAt(target);cam.fov=portrait?74:57;
+   }else if(shot){
     // Keep the airport approach tied to the pilot, even on a skyline cut.
     trigger={touring:true,position:f.p.clone().addScaledVector(f.forward,-9.65).addScaledVector(f.up,4.24)};
     if(angle==='landmark')landmarkCamera(cam,shot.stop,shot.t);
@@ -308,6 +339,13 @@ export class Visuals {
   if(this.fx&&view!=='track'&&view!=='atlas')this.fx(t,dt,cam,this.objects,motion);
   this.sky(cam,idle);
   this.scenery?.(idle,motion?dt:0,trigger);
+  if(this.festival){
+   const show=view==='festival';
+   this.festival(show?shot.time:idle,{
+    motion,saver:this.quality==='low'||this.quality==='saver',show,
+    charge:show?1:(this.race?.relay?.hits??0)/15
+   });
+  }
   this.pip?.animate(idle,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
   this.renderer.render(this.scene,cam);

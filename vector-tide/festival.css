@@ -1,0 +1,122 @@
+/* A flyable, full-bleed festival programme. */
+.top .relay-link{color:#ffdb95;border-color:#ffbb7773;background:linear-gradient(126deg,#612e57,#232752)}
+.relay-link span{font-size:1.3em;line-height:1;color:#ffe087}
+#menu[data-screen=relay],#menu[data-screen=show],#menu[data-screen=review]{
+ text-shadow:0 2px 7px #050823;
+ background:linear-gradient(to bottom,#060b23c9,transparent 24%,transparent 70%,#060820cb)
+}
+#menu[data-screen=relay]{
+ background:linear-gradient(90deg,#070922f7,#150c2acc 22%,transparent 58%),linear-gradient(#110f306b,transparent 20%,transparent 78%,#070d25a8)
+}
+#menu[data-screen=relay] button,#menu[data-screen=show] button{text-shadow:none}
+#menu[data-screen=relay] .show-link{color:#ffe4a5;border-color:#ffdc86a8}
+.event-logo,#act-city{font:var(--title);font-size:clamp(18px,3.3vmin,44px);text-transform:uppercase;letter-spacing:-.018em}
+.event-logo{color:#ffdd96;white-space:nowrap}
+#menu[data-screen=relay] .show-link{white-space:nowrap}
+@media(max-width:430px){
+ #menu[data-screen=relay] .top{gap:4px}
+ #menu[data-screen=relay] .top .row{gap:6px}
+ #menu[data-screen=relay] .show-link{padding-inline:10px;font-size:13px}
+ #menu[data-screen=relay] .show-link svg{display:none}
+}
+@media(max-width:353px){
+ .event-logo{font-size:15px}
+ #menu[data-screen=relay] .show-link{padding-inline:5px;font-size:12px}
+}
+.relay-card{width:min(438px,43vw);margin:auto 0;display:flex;flex-direction:column;gap:clamp(7px,1.6vh,24px)}
+.relay-eyebrow,#act-num{color:#ffde99;font-weight:700;font-size:clamp(12px,1.72vmin,18px);letter-spacing:.13em;text-transform:uppercase}
+.relay-eyebrow span{display:inline-block;letter-spacing:.03em;background:#ffe3a1;color:#180e27;text-shadow:none;padding:.18em .5em;border-radius:4px;margin-right:.45em}
+.relay-card h2{font:var(--title);font-size:clamp(40px,min(7.1vw,11vh),119px);letter-spacing:-.06em;line-height:.98}
+.relay-best{font-weight:700;margin-bottom:1vh}
+.relay-tabs,.relay-options,.metals{display:flex;gap:6px}
+.relay-tabs button,.relay-options button{flex:1;min-width:0;padding:.5em .2em;background-color:#0b1836e6}
+.relay-tabs button{flex-flow:column;gap:.3em}
+.relay-tabs button[aria-pressed=true]{background:#174254;border-color:var(--aqua)}
+.relay-tabs span{font-size:.9rem}
+button[data-action=launch]{width:100%;max-width:none}
+.relay-total{text-align:center;color:#d9d6f6;font-weight:700;font-size:clamp(12px,1.7vmin,17px)}
+#hud.relay-race #rank{font-size:clamp(18px,4.6vmin,38px);font-variant-numeric:tabular-nums}
+#relay-aim{font:700 clamp(13px,2.2vmin,22px)/1.5 Space,sans-serif;color:#fff;display:block;white-space:nowrap}
+#lights-line{display:flex;gap:1px;width:clamp(64px,9vw,130px);margin-top:2px}
+#lights-line i{flex:1;background:#7382a2;height:5px;border-radius:1px}
+#lights-line :is(:nth-child(5),:nth-child(10)){margin-right:2px}
+#lights-line [data-mark="0"]{height:2px;background:#ff9299}
+#lights-line [data-mark="1"]{background:#60f6f5}
+#lights-line [data-mark="2"]{background:#ffde78;box-shadow:0 0 4px #ff9b31}
+#hud.relay-race #map{margin-top:9px}
+[data-metal="0"]{color:#c1c5df}
+[data-metal="1"]{color:#ffb091}
+[data-metal="2"]{color:#c4ebff}
+[data-metal="3"]{color:#ffdd79}
+.metals{padding:.7em 0 .9em;justify-content:space-between}
+.metals b{font:var(--title);font-size:1.65em}
+#menu[data-screen=overlay] .relay-dismiss{margin-top:1em;width:100%}
+.relay-strip{display:flex;gap:2px;margin:.8rem 0}
+.relay-strip span{flex:1;text-align:center;background:#223350;line-height:2;color:#b7c0da;border-radius:4px}
+.relay-strip [data-mark="1"]{background:#184c56;color:#77fff4}
+.relay-strip [data-mark="2"]{background:#60412d;color:#ffdb75}
+.relay-strip span:is(:nth-child(5),:nth-child(10)){margin-right:.3em}
+.show-bottom{display:flex;align-items:end;justify-content:space-between;gap:1em}
+.show-caption{max-width:65ch}
+.show-caption h2{font:var(--title);font-size:clamp(24px,4.6vmin,70px);letter-spacing:-.02em;margin:.16em 0}
+.show-caption p{font-size:clamp(13px,1.82vmin,21px);font-weight:600}
+.show-bottom button.primary{min-height:44px;padding:0;width:62px;flex:none}
+#menu[data-screen=review] .primary{width:auto;padding:0 16px}
+#menu[data-screen=review] .show-caption{background:#09132cc9;border-radius:12px;padding:.65em .9em}
+#menu[data-screen=review] [data-mark="0"]{color:#ffb9a4}
+#menu[data-screen=review] [data-mark="1"]{color:#89ffef}
+#menu[data-screen=review] [data-mark="2"]{color:#ffdf7e}
+#menu[data-screen=review] .top{font-weight:700;font-variant-numeric:tabular-nums}
+#menu[data-screen=review] .tip{font-size:clamp(13px,2vmin,19px)}
+#review-time,#show-timer{height:4px;background:#ffda8f;position:absolute;left:0;bottom:0;width:100%;transform-origin:left}
+#menu[data-screen=show].curtain{background:none}
+#menu.curtain>*{visibility:hidden;pointer-events:none}
+@media(max-width:620px){
+ #menu[data-screen=home] .brand{display:none}
+ #menu[data-screen=home] .top .row{width:100%;gap:5px}
+ #menu[data-screen=home] .top button{padding:.45em;gap:4px}
+ #menu[data-screen=home] .top button:not(.icon){flex:1;white-space:nowrap}
+ .show-bottom{flex-direction:column;align-items:start}
+ .show-bottom .row{align-self:center}
+}
+@media(max-width:367px){
+ #menu[data-screen=home] .relay-link span,#menu[data-screen=home] .tours-link svg{display:none}
+ #menu[data-screen=relay] .top .row{gap:5px}
+ #menu[data-screen=relay] .top button{padding:.42em}
+ #menu[data-screen=relay] .show-link svg{display:none}
+}
+@media(max-aspect-ratio:118/100){
+ #menu[data-screen=relay]{background:linear-gradient(#08091daf,transparent 17%,transparent 32%,#0e0b2a99 53%,#090c22ee 71%,#090c22)}
+ .relay-card{width:min(100%,510px);margin:auto 0 0}
+ .relay-card h2{font-size:clamp(37px,8vh,85px)}
+}
+@media(max-height:680px){
+ .relay-card{gap:6px}
+ .relay-best{margin:0}
+ .relay-options button{min-height:40px}
+ .relay-tabs button{padding:.4em .15em}
+}
+@media(max-height:475px){
+ .relay-card{gap:4px;width:min(57vw,400px)}
+ .relay-card h2,.relay-tabs span,.show-caption p,.relay-total{display:none}
+ .relay-tabs button,.relay-options button{min-height:37px}
+ button[data-action=launch]{min-height:41px;padding:.45em}
+ .show-bottom{flex-direction:row;align-items:end}
+ .show-caption h2{font-size:21px}
+}
+@media(max-height:310px){
+ .relay-card{width:min(92vw,390px);font-size:13px}
+ .relay-best,.relay-eyebrow{display:none}
+ #menu[data-screen=relay] .top{gap:4px}
+}
+@media(horizontal-viewport-segments:2){
+ .relay-card,.show-caption{max-width:42vw}
+ .relay-card h2{font-size:clamp(30px,7vw,70px)}
+ #menu[data-screen=home] .brand{display:none}
+ #menu[data-screen=home] .top>.row{width:100%}
+ #menu[data-screen=home] .tours-link{margin-right:auto}
+}
+@media(vertical-viewport-segments:2){
+ .relay-card{max-height:43vh;margin-top:auto;margin-bottom:0;gap:5px}
+ .relay-card h2{display:none}
+}

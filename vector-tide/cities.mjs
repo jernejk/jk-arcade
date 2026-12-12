@@ -5,12 +5,14 @@ import { celje } from './city-celje.mjs'
 import { valley } from './city-valley.mjs'
 import { chermside } from './city-chermside.mjs'
 import { tokyo } from './city-tokyo.mjs'
+import { chongqing } from './city-chongqing.mjs'
+import { sf } from './city-sf.mjs'
 import { tokyoLife } from './river-tokyo.mjs'
 import { brisbaneLife } from './river-brisbane.mjs'
 import { sloveniaLife } from './river-slovenia.mjs'
 import { living } from './living.mjs'
 
-const citiesById = {valley, chermside, celje, brisbane, maribor, tokyo}
+const citiesById = {valley, chermside, celje, brisbane, maribor, tokyo, chongqing, sf}
 
 export function cities(ctx) {
   const city = district(ctx)

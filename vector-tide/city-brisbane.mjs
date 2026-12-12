@@ -229,6 +229,34 @@ function clockTower(ctx) {
   b.block(0x756472,0,1,0,90,5,99)
   b.block(sand,0,11,0,74,18,56)
   b.block(stone,0,20,0,78,2.9,60)
+  // Copper roof, ribbed lantern and a fan of steps down to the square.
+  for(const [y,r,top,h,c] of [[21,16,16,2,stone],[23,16,14,3,0x438882],
+   [26,14,8,3.8,0x549e93],[29.8,8,3,1.45,0x80b7a2],[31.25,3,3,2.4,sand],[33.65,4,0,3,0x3d706d]]){
+   b.drum(c,0,y,-11,r,top,h,20)
+  }
+  for(let i=0;i<20;i++){
+   const a=i*TAU/20,l=(r,y)=>[Math.sin(a)*r,y,-11+Math.cos(a)*r]
+   b.beam(0xa5c1a1,l(16,23),l(14,26),.32)
+   b.beam(0xa5c1a1,l(14,26),l(8,29.8),.32)
+   b.beam(0xa5c1a1,l(8,29.8),l(3,31.25),.32)
+  }
+  for(const side of sides){
+   for(let j=-3;j<=3;j++){
+    b.block(0x59485b,37*side,10,j*7,1.2,12,4.15)
+    b.block(sand,37.55*side,11,j*7,.4,.86,4.24)
+    b.block(gold,37.65*side,7,j*7,.45,3.8,2.12)
+   }
+   for(const z of [33,43])gum(b,side*30,3.5,z,z===33?15:12,z===33?0x9756ce:0x795bbf)
+   for(let j=0;j<4;j++){
+    const z=33+4*j
+    b.block(0x372d51,side*19,6.4,z,.32,6,.32)
+    b.drum('#fff1b9',side*19,9.4,z,.85,1.1,1.45)
+    b.drum(stone,side*19,10.85,z,1.32,.08,1)
+   }
+  }
+  for(let i=0;i<5;i++)b.block(sand,0,4+i*.33,37-i*1.26,32-i*1.55,.95,1.27)
+  b.block(0x6d4254,0,21.64,30,51,1.4,1.6)
+  b.block(gold,0,22.46,30,51,.24,1.68)
   b.block(0x6f4058,0,12,28.4,72,13,.85)
   for(let i=-6;i<=6;i++) {
     b.block(sand,i*5.7,11,29,2,18,2.7)

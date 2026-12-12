@@ -8,12 +8,14 @@ export function backdrop(scene,course){
  const sunlight=new T.DirectionalLight(course.night?0xe3d4ff:0xffeddb,course.night?1.68:2.35);
  sunlight.position.set(-.5,.75,-.45);
  scene.add(sunlight,new T.HemisphereLight(course.night?0xc9cbff:0xfffafa,course.night?0x606cba:0x869ad1,course.night?1.72:1.95));
- scene.fog=new T.FogExp2(course.fog,course.id==='valley'?.00193:course.night?.00285:['brisbane','celje','maribor','chermside'].includes(course.id)?.00185:.00248);
+ scene.fog=new T.FogExp2(course.fog,course.festival?.00205:course.id==='valley'?.00193:course.id==='chongqing'?.002:course.night?.00285:['brisbane','celje','maribor','chermside','sf'].includes(course.id)?.00185:.00248);
  scene.background=new C(course.fog);
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
  uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
- uniforms.sun={value:new V(course.id==='brisbane'?-.96:course.id==='chermside'?-1:-.35,course.id==='brisbane'?.2:course.id==='chermside'?.17:course.night?.34:.43,course.id==='chermside'?.28:-1).normalize()};
+ if(course.festival)uniforms.sunColor.value.multiplyScalar(.38);
+ const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1]};
+ uniforms.sun={value:new V(...(sunPath[course.id]||[-.35,course.night?.34:.43,-1])).normalize()};
  const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,
  vertexShader:`varying vec3 look;
  void main(){look=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,

@@ -4,6 +4,8 @@ import { sloveniaStops } from './river-slovenia.mjs';
 import { tokyoStops } from './river-tokyo.mjs';
 import { wildStops } from './river-wild.mjs';
 import { worldStops } from './tour-world.mjs';
+import { stops as chongqing } from './route-chongqing.mjs';
+import { stops as sf } from './route-sf.mjs';
 import { tunes } from './radio.mjs';
 import { clockStops } from './clock-stops.mjs';
 import { horizonStops } from './tour-horizons.mjs';
@@ -11,12 +13,12 @@ import { tracks, wrap } from './tracks.mjs';
 import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
 import { $, two } from './instruments.mjs';
 
-const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops};
+const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf};
 const rivers={...riverStops,...sloveniaStops,...wildStops,tokyo:tokyoStops};
 for(const [id,scenes] of Object.entries(rivers)){
  stops[id]=stops[id].concat(scenes);
 }
-export const destinations=[0,13,14,2,12,4,10,15,1,3,7,8,9,5,6,11];
+export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11];
 export const place=c=>c.region.split(' · ')[0];
 export const guideRoute=c=>itinerary(c,stops[c.id]);
 // A stop keeps the same address even when the order changes in reverse.

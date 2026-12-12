@@ -11,6 +11,8 @@ export const tunes={
  circuit:'Soft Reset · French house',
  cloud:'Prism Sail · Synthwave',
  clock:'Half Past Never · Electro swing',
+ chongqing:'Switchback Lanterns · Neon breaks',
+ sf:'Bell on the One · Surf funk',
  forge:'Iron Pulse · Industrial',
  prism:'Colour Drift · Trance',
  nexus:'Mind Choir · Machine funk',

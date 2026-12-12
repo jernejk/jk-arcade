@@ -265,9 +265,9 @@ export function celje(ctx){
  const spin=landmarks(ctx)
  castle(ctx)
  municipalHall(ctx)
- fairgrounds(ctx)
+ const finals=fairgrounds(ctx)
  valley(ctx)
- return t=>{spin(t);sky(t)}
+ return t=>{spin(t);sky(t);finals(t)}
 }
 
 // A second cinema marquee on the rise, and a striped festival balloon
@@ -323,6 +323,27 @@ function fairgrounds(ctx){
  hall.block(aqua,0,12,52,148,.5,.5)
  for(const x of [-65,-49,49,65])hall.block(white,x,6,51,.8,12,1)
  hall.block(0x725061,0,-9,0,151,18,67)
+ // The annual fair spills out below the platform. Tents have striped
+ // valances, trays of preserves and their own little pennants.
+ for(let j=-3;j<=3;j++){
+  const x=j*13,c=[blue,'#d54662','#108c95',gold][(j+3)%4]
+  if(j===0)continue
+  hall.block(c,x,-14,43,11,5,7)
+  hall.block(cream,x,-11.5,43,11.6,.5,8)
+  for(const side of sides)hall.block(ink,x+side*5,-8.5,44,.34,6.5,.34)
+  gable(hall,x,-6,43,12,4,11,c)
+  hall.block(c,x,-5.8,43,12,.74,11)
+  for(let k=-2;k<=2;k++){
+   hall.block(k%2?c:white,x+k*2.4,-6.51,48.45,2.4,1.36,.4)
+   hall.drum(k%2?'#f09845':'#b74355',x+1.9*k,-11.1,45,.7,.56,1.35)
+   hall.drum(white,x+1.9*k,-9.73,45,.58,.58,.28)
+  }
+  hall.block(ink,x,-.25,43,.2,4,.2)
+  hall.face(c,[x,1.75,43],[x,.2,43],[x+3,1,43])
+ }
+ for(let i=0;i<10;i++)hall.block(i%2?0x8d94ac:0xa7b4c8,0,-8.2-i*.78,35+i*1.65,13,16.4-i*1.56,1.8)
+ for(const s of sides)hall.beam(white,[s*6,1,35],[s*6,-13,50],.32)
+ hall.block(0x665574,0,-16.4,44,101,.42,23)
  sign(expo.put(17),'CELJSKI SEJEM',0,24,36.3,61,12,'#962854')
  reserve(-354,480,95)
  for(let j=0;j<14;j++){
@@ -358,9 +379,31 @@ function fairgrounds(ctx){
   s.block(white,x-3,y,8,8,.65,2)
  }
  s.block(0x3c4d67,0,-12,0,94.5,25,44)
+ // A tiled wave runs along the pool wall below the racing lane.
+ for(let i=0;i<32;i++){
+  const y=2.7*Math.sin(i*TAU/13)-8,x=(i-15.5)*2.9
+  s.block('#207da5',x,y-5,22.2,2.82,10,.4)
+  s.block(aqua,x,y+.55,22.2,2.82,.75,.4)
+  if(i%5===0)s.block(white,x,y+2.1,22.2,.8,.8,.4)
+ }
  const pool=place(s,-236,23,330,-1.04)
  reserve(-236,330,55)
  sign(pool,'GOLOVEC',0,25,-20,54,11,'#0b4958')
+ // Ducks take the two near lanes beside the four swimmers. Turn before the boards.
+ const swimmers=[gold,'#ff8196'].map((color,i)=>{
+  const bird=new Section()
+  bird.drum(color,0,0,0,1.46,1.08,1.3)
+  bird.drum(color,.77,1,0,1,1,1.35)
+  bird.drum(color,.77,2.35,0,1,.52,.34)
+  bird.block('#ff7935',1.95,1.52,0,.89,.32,1.1)
+  for(const side of sides){
+   bird.block('#0e1947',1.2,2,side*.88,.32,.33,.18)
+   bird.beam('#aaf1ff',[-1,.12,side*.7],[-4,.14,side*1.61],.18)
+  }
+  const duck=place(bird,0,8.66,7.5+i*5,0,true)
+  pool.add(duck)
+  return duck
+ })
  // Banked arena with an open oculus on the last turn.
  const bowl=new Section()
  bowl.drum(0x253a5d,0,0,0,49,66,33,26)
@@ -372,6 +415,12 @@ function fairgrounds(ctx){
  }
  place(bowl,-127,0,56)
  reserve(-127,56,69)
+ return t=>swimmers.forEach((duck,i)=>{
+  const phase=t*(.36+i*.022)+i*.51
+  duck.position.x=-6+31*Math.sin(phase)
+  duck.rotation.y=Math.PI*.5*(1-Math.tanh(10*Math.cos(phase)))
+  duck.rotation.z=.13*Math.cos(phase*19)
+ })
 }
 
 function valley({course,place,free,reserve,random,group}){
