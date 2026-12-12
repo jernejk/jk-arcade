@@ -104,7 +104,7 @@
     "pitch": "Land stars in order, flip bells into baskets and let Pip sleep through the collapse. Rewind a close call across 42 Starfall stages and the daily, or head to Classic free play.",
     "controls": "Tap a support or hold to preview and release. Arrows aim, Space fires, F flips, S charges a Sunball, Z undoes and R retries. Open Stages for the daily.",
     "playsOn": ["touch", "keyboard", "mouse"],
-    "feature": "Land the stars without waking Pip. Set off a chain reaction in 30 new stages.",
+    "feature": "Land stars and protect Pip in 42 stages. Rewind a close call to try another move.",
     "url": "tumbleverse/",
     "shot": "shots/tumbleverse.webp",
     "surgeUrl": "https://tumbleverse-jk.surge.sh/",
