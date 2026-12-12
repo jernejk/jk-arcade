@@ -38,7 +38,7 @@
     <section id="board" role="group" aria-label="Shells. Arrow keys to aim, Enter to sweep, hold Space to preview.">
       <svg id="pools" aria-hidden="true" viewBox="0 0 700 622"></svg>
       <svg id="lines" aria-hidden="true" viewBox="0 0 700 622"></svg>
-      <div id="tide" aria-hidden="true"><i></i>Tide</div>
+      <button id="tide" aria-label="Plan two casts" aria-pressed="false" title="Tide direction · Plan two casts (P)"><i></i><span>Plan</span></button>
       <div id="price" aria-hidden="true"><i></i><span></span></div>
       <div id="tiles"></div>
       <div id="foam" aria-hidden="true"></div>
@@ -48,6 +48,9 @@
       <button id="undo" class="tool" title="Undo (Z)"></button>
       <button id="map" class="gold" aria-label="Choose a tide"></button>
       <button id="book" class="tool"></button>
+      <button class="tool plot" id="replot">Change</button>
+      <button id="send-cast" class="gold plot" title="Cast the first sweep (C)">Pick first</button>
+      <button class="tool plot" id="stop-plot">Cancel</button>
     </nav>
   </main>
   <div id="announce" role="status" class="sr"></div>

@@ -45,7 +45,7 @@ function announce(message,ms=3400){
 }
 function guide(){
   if(!s)return;
-  const text=flight?'Tap a jewel to clear its colour for one move.':
+  const text=flight?'Hold and slide to compare colours. Release to fly.':
     !s.left?'All lanterns lit.':s.turn>=s.limit?'No moves left. Undo to try another route.':
     s.charge===CAP?'Moth ready! Tap the moth, then a colour.':
     s.limit-s.turn<=2?'Aim for a gold tile or use a hint.':
@@ -153,6 +153,42 @@ function draw(f=null,phase='',t=0,action=null){
   }
   c.restore();
 }
+// The same simulation drives a held swap, a moth's colour choice and a
+// keyboard preview. Numbers mark the cascade that will light each lamp.
+function preview(action) {
+  const trial=play(s,action,true);
+  if(!trial){
+    draw();
+    announce('No match here. Choose another neighbour.',0);
+    return;
+  }
+  const first=trial.frames[0];
+  draw(first);
+  const c=ctx;
+  c.save();
+  for(const i of first.hits) box(c,X(i)-45,Y(i)-45,90,90,14,'#fff4af',4);
+  c.setLineDash([10,11]);
+  c.lineWidth=5;c.strokeStyle='#fff4ac';
+  c.shadowColor='#5e2145';c.shadowBlur=3;
+  for(const [a,d] of first.rays){
+    c.beginPath();c.moveTo(X(a),Y(a));c.lineTo(X(a+d*6),Y(a+d*6));c.stroke();
+  }
+  c.setLineDash([]);
+  c.font='900 24px system-ui';c.textAlign='center';c.textBaseline='middle';
+  trial.frames.forEach((frame,n)=>{
+    for(const i of frame.lit){
+      const x=X(i)+25,y=Y(i)-23;
+      c.fillStyle=n?'#a6f5ff':'#ffdf76';c.strokeStyle='#3d193f';c.lineWidth=4;
+      c.beginPath();c.arc(x,y,18,0,Math.PI*2);c.fill();c.stroke();
+      c.fillStyle='#301635';c.fillText(String(n+1),x,y+1);
+    }
+  });
+  for(const i of action) box(c,X(i)-45,Y(i)-45,90,90,12,'#b3fff6',7);
+  c.restore();
+  const diff=s.left-trial.state.left;
+  const label=action.length===1?gems[s.board[action[0]]]+' · ':drag?'Release for ':'Swap · ';
+  announce(label+'+'+(trial.state.score-s.score)+' · '+diff+' lit · ×'+trial.combo,0);
+}
 function pop(text){
   if(calm())return;
   const b=$('burst');b.className='';b.textContent=text;
@@ -225,6 +261,20 @@ function undo(){
   if(busy || !history.length)return;
   panel.close();s=history.pop();actions.pop();resetTools();saveRun();chime(-5);hud();draw();guide();
 }
+function flightStart(){
+  const last=history.at(-1);
+  return last && history.find(state=>state.wave===last.wave);
+}
+function retryFlight(){
+  const checkpoint=flightStart();
+  if (busy || !checkpoint) return;
+  panel.close();
+  s=checkpoint;
+  actions.length=history.length=s.turn;
+  resetTools();cursor=-1;misses=0;
+  saveRun();hud();draw();chime(3);
+  announce('Flight '+s.wave+' · '+(s.limit-s.turn)+' moves left');
+}
 function showHint(){
   if(busy)return;
   if(!s.left || s.turn>=s.limit){finish();return}
@@ -258,6 +308,7 @@ board.addEventListener('pointerdown',e=>{
   const i=at(e);if(i<0)return;
   cursor=-1;board.setPointerCapture(e.pointerId);
   drag={id:e.pointerId,i,x:e.clientX,y:e.clientY};
+  if(flight)preview([i]);
 });
 function intent(e){
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
@@ -266,7 +317,15 @@ function intent(e){
   return near(j,drag.i)?j:-1;
 }
 board.addEventListener('pointermove',e=>{
-  if(!drag || drag.id!==e.pointerId || flight)return;
+  if(!drag || drag.id!==e.pointerId)return;
+  if(flight){
+    const index=at(e);
+    if(drag.j===index)return;
+    drag.j=index;
+    if(index>=0)preview([index]);
+    else {draw();announce('Release outside to cancel.',0)}
+    return;
+  }
   const j=intent(e);
   if(j===drag.j)return;
   clearTimeout(previewTimer);
@@ -280,20 +339,20 @@ board.addEventListener('pointermove',e=>{
   previewTimer=setTimeout(()=>{
     if(!drag || drag.j!==j || busy)return;
     drag.preview=drag.hadPreview=true;
-    const trial=play(s,action,true);
-    if(!trial){announce('No match here. Slide back to cancel.',0);return}
-    draw(trial.frames[0]);
-    for(const i of trial.frames[0].hits)box(ctx,X(i)-45,Y(i)-45,90,90,14,'#fff4af',4);
-    const diff=s.left-trial.state.left;
-    announce('Release for +'+(trial.state.score-s.score)+' points · '+diff+' lit · ×'+trial.combo,0);
+    preview(action);
   },280);
 });
 board.addEventListener('pointerup',e=>{
   if(!drag || drag.id!==e.pointerId)return;
-  const i=drag.i,j=intent(e),preview=drag.hadPreview;drag=null;clearTimeout(previewTimer);
-  if(preview){guide();if(j===null){draw();return}}
+  const i=drag.i,j=intent(e),viewed=drag.hadPreview;drag=null;clearTimeout(previewTimer);
+  if(flight){
+    const index=at(e);
+    if(index>=0)select(index);else{draw();guide()}
+    return;
+  }
+  if(viewed){guide();if(j===null){draw();return}}
   if(at(e)<0 || j===-1){draw();return}
-  if(flight || j===null)select(i);else act([i,j]);
+  if(j===null)select(i);else act([i,j]);
 });
 board.addEventListener('pointercancel',()=>{clearTimeout(previewTimer);drag=null;if(!busy){draw();guide()}});
 function open(id,again=false){
@@ -324,6 +383,7 @@ function button(key,text,cls=''){
 }
 function finish(sound=true){
   const won=!s.left, n=stars(s);
+  const checkpoint=flightStart();
   if(won && sound)[0,5,7,12,17].forEach((v,i)=>chime(v,i*.095,.72,.05));
   show(won?'Garden alight!':'One more try?',
     '<img src="moth.svg" alt="">'+(won?'<div class="stars">'+'★'.repeat(n)+'☆'.repeat(3-n)+'</div>':'')+
@@ -331,6 +391,8 @@ function finish(sound=true){
     (won?'Best '+data.records[s.id].score.toLocaleString()+' · '+data.records[s.id].turns+' moves'+(daily?' · New daily at midnight.':''):
       s.left+' lanterns remain. Undo a move or replay the same jewels.')+'</p>'+
     button(won?'next':'undo',won?(daily?'Return to gardens':s.id===LEVELS?'Garden map':'Next garden'):'Undo move','primary wide')+
+    (checkpoint?.turn>0 && checkpoint.turn<s.turn-1 && n<3 ?
+      button('flight-retry','Retry flight '+checkpoint.wave+' · '+(checkpoint.limit-checkpoint.turn)+' moves','wide'):'')+
     '<div class="row">'+button('retry','Replay')+button('map','Map')+(won?button('undo','Undo'):'')+'</div>',
     daily?'Daily · '+s.id:'Garden '+s.id+' · '+gardens[s.garden]);
 }
@@ -360,7 +422,8 @@ function help(){
   show('How to play',button('back','×','back')+
     '<div class="rules"><p><b>Swipe or tap two neighbours.</b> Match 3 in a row or column. Clear a jewel on gold to send a beam along its arrows. Light every lantern in '+s.waves+' flights.</p>'+
     '<p><b>Hold a swipe</b> to preview its score. Slide off the board to cancel. A square of 4 bursts its neighbours. A line of 4 sweeps its lane. A line of 5 clears that colour.</p>'+
-    '<p><b>Charge the moth</b> with '+CAP+' jewels. Tap it, then a gem to clear that colour for one move. Its first burst does not recharge it.</p>'+
+    '<p><b>Charge the moth</b> with '+CAP+' jewels. Tap it and slide between colours to compare. Release to clear a colour for one move. Its first burst does not recharge it.</p>'+
+    '<p>Numbers on lanterns show the cascade that lights them. Gold means the first burst, blue means a later one.</p>'+
     '<p>Beat or match <b>par '+s.par+'</b> for 3 stars. Hints and undo are free. Unused moves score 100 each.</p></div>'+
     '<div class="row">'+button('sound','Sound '+(data.sound?'on':'off'))+button('motion',prefers.matches?'Motion · system':calm()?'Motion low':'Motion full')+'</div>'+
     '<div class="row">'+button('retry','Restart')+'<a href="./">Sort pictures</a>'+button('back','Resume','primary')+'</div>'+
@@ -371,12 +434,20 @@ function navigate(id,again=false){
   try{window.history.replaceState(null,'',location.pathname+location.search+(typeof id==='string'?'#daily':'#garden-'+id))}catch{}
   open(id,again);
 }
+// In low motion the result opens during pointerup, before the browser
+// dispatches the matching touch click. Only a new press can pick a result.
+let pressedInPanel=false;
+document.addEventListener('pointerdown',e=>{pressedInPanel=panel.open && panel.contains(e.target)},true);
 panel.addEventListener('click',e=>{
+  if(!pressedInPanel && (e.detail || e.pointerType || e.sourceCapabilities?.firesTouchEvents)){
+    e.preventDefault();return;
+  }
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.garden){navigate(Number(b.dataset.garden));return}
   switch(b.dataset.do){
     case 'retry':navigate(s.id,true);break;
     case 'undo':undo();break;
+    case 'flight-retry':retryFlight();break;
     case 'next':if(!daily && s.id===LEVELS)map();else navigate(daily?data.current:s.id+1);break;
     case 'back':panel.close();break;
     case 'map':map();break;
@@ -398,7 +469,9 @@ window.addEventListener('keydown',e=>{
   const delta={arrowup:-7,arrowdown:7,arrowleft:-1,arrowright:1}[k];
   if(delta){
     board.focus();cursor=cursor<0?24:near(cursor,cursor+delta)?cursor+delta:cursor;
-    draw();announce(gems[s.board[cursor]]+' · Row '+(row(cursor)+1)+', column '+(col(cursor)+1)+(s.lamps[cursor]?' · gold':''),1500);
+    if(flight)preview([cursor]);
+    else if(near(cursor,selection))preview([selection,cursor]);
+    else {draw();announce(gems[s.board[cursor]]+' · Row '+(row(cursor)+1)+', column '+(col(cursor)+1)+(s.lamps[cursor]?' · gold':''),1500)}
   }else if(k==='enter'||k===' '){cursor=cursor<0?24:cursor;select(cursor)}
   else if(k==='h')showHint();
   else if(k==='z')undo();

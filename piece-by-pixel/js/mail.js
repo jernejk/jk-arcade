@@ -1,4 +1,4 @@
-import { neighbors, route, dateKey, shiftDate, validKey, readJournal, restore, guide, check } from './routes.js';
+import { neighbors, route, dateKey, shiftDate, validKey, readJournal, restore, guide, check, bottleneck } from './routes.js';
 import { audio } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -59,7 +59,8 @@ export function createMail(scenes, loaded, album) {
       <div class="mail-demo">① ━ ● ━ ②<br>        ┃<br>③ ━ ● ━ ●</div>
       <p>Start at <b>1</b>. Drag or tap next door, up, down, left or right. Follow the numbers in order.</p>
       <p>Cover <b>every square once</b> and finish at the last number. Go around red fences. Leave blue wind squares in the arrow direction.</p>
-      <p>Tap anywhere on your trail to rewind. On a keyboard use arrows and Backspace. Finish without hints to earn a star.</p>
+      <p>Striped squares have been cut off or lack an exit. Tap back along your trail to reconnect them. On a keyboard use arrows and Backspace.</p>
+      <p>Warnings are free. Finish without using Hint to earn a star.</p>
       <p>Four letters per destination. Every delivery earns a stamp. Past daily routes stay in your stamp book.</p>`;
     content.append(button('Got it',()=>modal.close()));
   }
@@ -189,11 +190,13 @@ export function createMail(scenes, loaded, album) {
     const goal=r.stops.find(i=>!trail.includes(i));
     const count=trail.length;
     const won=count===r.path.length;
+    const issue=!won && !hint && count>1 ? bottleneck(r,trail) : null;
     grid.classList.toggle('delivered',won);
     cells.forEach((c,i)=>{
       c.classList.toggle('visited',trail.includes(i));
       c.classList.toggle('target',i===goal);
       c.classList.toggle('suggest',i===hint?.cell);
+      c.classList.toggle('isolated',!!issue?.cells.includes(i));
     });
     const x=i=>i%r.n+.5, y=i=>Math.floor(i/r.n)+.5;
     line.setAttribute('points',trail.map(i=>x(i)*100+','+y(i)*100).join(' '));
@@ -212,6 +215,7 @@ export function createMail(scenes, loaded, album) {
       message(notes[r.scene]);
       $('mail-count').replaceChildren(stamp(r),usedGuide?'Stamp earned':'★ Unaided');
     } else if(hint) message(hint.rewind?'Tap the glowing square to rewind to a known route.':'Follow the glowing square.');
+    else if(issue) message(issue.reason+' · Tap your trail to rewind.');
     else if(r.winds[trail.at(-1)]!=null) message('Wind! Leave this square in the arrow direction.');
     else if(count===1 && Object.keys(r.winds).length) message('Start at 1. Exit blue squares along the arrow.');
     else if(count===1) message('Start at 1. Drag or tap to fill every square.');

@@ -10,6 +10,8 @@ A sweep without pearls makes one when it reaches the count beside the pearl at t
 
 Drag to compare catches. Hold still for a little over half a second to see the exact landing, including new shells. Release to cast or slide off the board to cancel. Undo is unlimited, including after the last cast. Rewinding preserves earned records.
 
+Tap **Plan** on the tide arrow or press P to compare two casts. Pick the first shell to see its landing, then try different follow-ups. **Change** lets you pick a different first shell. **Cast first** or C plays one move and leaves a ring on the follow-up. Cancel or Escape discards the plan. Nothing is saved or scored until you commit a cast.
+
 Arrow keys enter and move around the board. Enter casts. Hold Space to preview and release to cast, or press Escape to cancel. Z undoes a cast, M toggles sound and H opens help. Settings offer sound, four skies and reduced motion. The OS reduced motion preference is also respected.
 
 ## Replay and progression

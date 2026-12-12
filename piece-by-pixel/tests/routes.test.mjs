@@ -1,6 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {route,restore,guide,check,shiftDate,validKey,readJournal} from '../js/routes.js';
+import {route,restore,guide,check,shiftDate,validKey,readJournal,bottleneck} from '../js/routes.js';
+
+test('the warning detects islands, sealed wind exits and cul-de-sacs',()=>{
+  assert.deepEqual(bottleneck(route('1'),[9,5,1,2]).cells,[0,4]);
+  assert.equal(bottleneck(route('2'),[13,9]).reason,'Only one way in and out');
+  assert.equal(bottleneck(route('21'),[10,4,3]).reason,'No exit');
+  assert.equal(bottleneck(route('2'),[13,12,8,9]),null);
+});
+
+test('every prefix of 400 journeys and 400 daily deliveries is safe',()=>{
+  for (let i=0;i<400;i++) for(const key of [String(i+1),shiftDate('2026-01-01',i)]) {
+    const r=route(key);
+    for(let j=1;j<=r.path.length;j++) assert.equal(bottleneck(r,r.path.slice(0,j)),null,key+' step '+j);
+  }
+});
 
 test('edition 1 stays stable across reloads and time zones',()=>{
   assert.deepEqual(route('1').path,[9,5,4,0,1,2,3,7,6,10,11,15,14,13,12,8]);
