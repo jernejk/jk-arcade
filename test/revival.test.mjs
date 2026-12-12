@@ -76,7 +76,7 @@ test('Space activates focused controls and the last drain leaves zero coins · '
   assert.equal(await p.textContent('#stock'),'◉ 0 / 3');
 });
 
-test('Switchyard touch, keyboard, fold, resume and all 30 stations · '+engine,{skip},async t=>{
+test('Switchyard touch, keyboard, fold, resume and all stations · '+engine,{skip},async t=>{
   const p = await screen(t,'block-loop-shooter/#station-2');
   const count = ()=>p.locator('#ammo svg').count();
   await p.tap('#b0-2');
@@ -95,7 +95,8 @@ test('Switchyard touch, keyboard, fold, resume and all 30 stations · '+engine,{
   for (const [i,level] of stages.entries()) {
     assert.equal(await p.textContent('#name'),level.name);
     const route = solve(create(level));
-    for (const [lane,at,twin] of route) {
+    for (const [lane,at,twin,flip] of route) {
+      if (flip) await p.tap('#reverse');
       if (twin) await p.tap('#fork');
       const s = '#b'+lane+'-'+at+' > g:first-child';
       if (i%2) await p.click(s);
@@ -165,7 +166,7 @@ test('Moon Mint flippers, pause, fold and a full game · '+engine,{skip},async t
 
 import {windows} from '../leadlight/src/flowers.js';
 import {windowOf,solution} from '../leadlight/src/garden.js';
-test('Sun garden touch, keyboard, fold, undo and 24 shortest paths · '+engine,{skip},async t=>{
+test('Sun garden touch, keyboard, fold, undo and every shortest path · '+engine,{skip},async t=>{
   const p=await screen(t,'leadlight/');
   await p.tap('#garden-link');
   await p.tap('#map');

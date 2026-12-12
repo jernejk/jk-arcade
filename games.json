@@ -40,7 +40,7 @@
   {
     "id": "clinkwell",
     "title": "Clinkwell",
-    "pitch": "Flip coins through moon gates, start multiball and hit the rising sun on 12 Moon Mint pinball tables. Play the daily Golden hour or return to Mint Trials, Classic and Continuous.",
+    "pitch": "Spend one Lift to save a coin or send a whole multiball skyward. Pause mid-flight across 12 Moon Mint tables and Golden hour, or return to Mint Trials, Classic and Continuous.",
     "controls": "Drag to aim, then tap Drop or press Space. Tap either half or use the arrow keys to flip. Hold a flipper to catch a coin. Esc pauses.",
     "url": "clinkwell/",
     "shot": "shots/clinkwell.webp",
@@ -143,7 +143,7 @@
   {
     "id": "block-loop-shooter",
     "title": "Block Loop Shooter",
-    "pitch": "Set off chain reactions across two tracks in Switchyard. Split a shot, shatter glass and clear 30 stations, a daily express and 60 Classic levels.",
+    "pitch": "Time your one queue reversal to set off a chain across two tracks. Split a shot and shatter glass at 36 Switchyard stations, the daily express and 60 Classic levels.",
     "controls": "Tap a group to fire or aim with the arrows and press Space. F splits, U undoes, H hints and R retries. In Classic, drag shooters to slots.",
     "url": "block-loop-shooter/",
     "shot": "shots/block-loop-shooter.webp",
@@ -153,7 +153,7 @@
   {
     "id": "leadlight",
     "title": "Leadlight",
-    "pitch": "Mix sunlight through stained glass to grow flowers in 24 Sun gardens and a daily light puzzle. The original 24 windows, endless trail and daily window are still here.",
+    "pitch": "Light two flowers in harmony, then borrow their colours for the next pair. Explore 30 Sun gardens and a daily puzzle alongside 24 original windows and the endless trail.",
     "controls": "Tap a pane to slide it along its arrow. In Sun garden, tap a flower name to trace its beam. Arrows select, Space slides, U undoes, H hints and R restarts.",
     "url": "leadlight/",
     "shot": "shots/leadlight.webp",

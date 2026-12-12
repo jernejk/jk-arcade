@@ -28,6 +28,28 @@ test('each curated window has a solution and resists taking the first legal pane
     assert.notEqual(state.lit,w.all,w.name);
   }
 });
+test('duets need both beams together but keep the first chord when its pigments move',()=>{
+  const lead=new Set();
+  for (const spec of windows.slice(24)) {
+    const w=windowOf(spec);
+    let state=start(w);
+    assert.equal(state.lit,0);
+    for (const move of solution(w)) {
+      const next=slide(w,state,move);
+      if (state.lit===0 && next.lit) lead.add(next.lit);
+      assert.equal(next.lit & state.lit,state.lit);
+      for (const i of [0,2]) {
+        const matches=w.rays.slice(i,i+2).every(r=>colour(w,r,next.left)===r.goal);
+        assert.equal((next.lit>>i)&3, matches?3:(state.lit>>i)&3);
+      }
+      state=next;
+    }
+    assert.equal(state.lit,15);
+    if (spec!==windows[24]) assert.equal(solution({...w,mode:'together'}),null);
+  }
+  assert.deepEqual([...lead].sort((a,b)=>a-b),[3,12]);
+});
+
 test('borrowed light must be used before the ruby pane leaves',()=>{
   const w=windowOf(windows[2]);
   const first=slide(w,start(w),1);

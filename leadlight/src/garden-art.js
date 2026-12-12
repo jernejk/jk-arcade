@@ -29,9 +29,9 @@ const defs=`<defs>
   </g>
 </defs>`;
 
-function blossom(beam,index,opened,order) {
+function blossom(beam,index,opened,mode) {
   const col=dyes[beam.goal];
-  const text=order?index+1:opened?'✓':'';
+  const text=mode==='order'?index+1:opened?'✓':mode==='duet'?(index<2?'A':'B'):'';
   return `<g transform="${shift(point(beam.end))}" data-flower="${index}">
     <g class="${opened?'bloom':'bud'}">
       <circle r="27" fill="#1f1519" stroke="${opened?'#ffdc81':'#8a684b'}" stroke-width="2.4"/>
@@ -85,7 +85,7 @@ export function paint(w,state,previous=state.lit) {
         <path d="${d}" stroke="${dyes[mix]}" stroke-width="7"/>
         <path class="shine" d="${d}" stroke="#fffef2" stroke-dasharray="5 15" stroke-width="2"/>`;
     }
-    scene+=blossom(beam,i,state.lit & 1<<i,w.mode==='order')+'</g>';
+    scene+=blossom(beam,i,state.lit & 1<<i,w.mode)+'</g>';
   }
   svg.innerHTML=scene+arrows.join('');
   if (!calm.matches) for(const [i] of w.rays.entries()) {

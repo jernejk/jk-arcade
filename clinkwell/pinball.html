@@ -21,9 +21,10 @@
   </section>
   <p id="tip" aria-live="polite"></p>
   <nav>
-    <button id="left" aria-label="Left flipper">◀ Left</button>
+    <button id="left" aria-label="Left flipper"><span>◀ </span>Left</button>
+    <button id="lift" title="Lift all coins once per drop (L)" disabled>↑ Lift</button>
     <button id="launch">Drop</button>
-    <button id="right" aria-label="Right flipper">Right ▶</button>
+    <button id="right" aria-label="Right flipper">Right<span> ▶</span></button>
   </nav>
 </main>
 <dialog id="directory" aria-labelledby="title">
@@ -32,9 +33,11 @@
   <button id="daily"></button>
   <div id="routes"></div>
   <p>Drag across the table to aim. Drop a coin. Tap the left or right half as the coin approaches a flipper. Hold to catch it.</p>
+  <p>Lift sends every coin up and inwards once per drop. Spend it to reach a star or keep it for a rescue. A jackpot still needs a gold flipper return.</p>
+  <p>An interrupted table waits for you. Choose Resume or press either flipper to continue. Restart clears just this run.</p>
   <p>Light stars to open the twin moon passages. Enter a glowing moon for multiball and double points. Numbered stars light in order.</p>
   <p>Once the sun rises, let a flipper turn gold. Return a coin with it, then hit the sun for a jackpot. The ring fills as each spring recovers. Win on your first coin for gold.</p>
-  <p>← → or A D flip · Space drops · Esc pauses · M mutes</p>
+  <p>← → or A D flip · L lifts · Space drops · Esc pauses · M mutes</p>
   <button id="restart">Restart table</button> <a href="./">All modes</a>
 </dialog>
 <dialog id="result" aria-labelledby="heading">

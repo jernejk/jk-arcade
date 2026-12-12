@@ -29,6 +29,14 @@ header button,#close{font-size:21px}
 #ammo:empty:before{content:"✓";font-size:24px;color:#76ffd4;padding-inline:12px}
 #ammo svg{width:clamp(30px,10vw,46px);min-width:0}
 #fork{flex:none;padding:6px 12px}
+#reverse{white-space:nowrap;padding:6px 10px}
+aside{min-width:0}
+@media(max-aspect-ratio:6/5),(max-width:699px){main{grid-template-columns:minmax(0,1fr)}}
+.ordered #ammo{gap:4px}
+.ordered #ammo svg:first-child{border-radius:25%;outline:3px solid #ffe880;box-shadow:0 0 13px #ffbd4ac9;margin-inline:3px}
+.ordered #ammo svg:not(:first-child){opacity:.73;transform:scale(.84)}
+.ordered #fork{padding-inline:8px;white-space:nowrap}
+@media (max-width:420px){#rack.ordered{gap:4px;padding-inline:5px}.ordered button{font-size:13px}}
 #prompt{font-size:clamp(13px,3.5vw,16px);line-height:1.3;margin:4px auto;height:2.65em;max-width:370px;display:grid;align-items:center;text-wrap:balance}
 nav button{flex:1;max-width:128px}
 a{display:inline-block;padding:7px;color:#b8c7fa;font-size:13px}

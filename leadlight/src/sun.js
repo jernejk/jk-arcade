@@ -4,7 +4,7 @@ import {paint,fly} from './garden-art.js';
 import {windows} from './flowers.js';
 import {DIR_NAMES} from './hex.js';
 
-const chapters=['First light','Blending glass','Bells in order','Full bloom'];
+const chapters=['First light','Blending glass','Bells in order','Full bloom','Duets'];
 const book=journal('leadlight.sun.1');
 const bell=audio(book,el('mute'));
 let id,w,state,history,assisted,par,selected,timer;
@@ -16,6 +16,7 @@ const rule=()=>({
   keep:'Match the flowers. Once open, they stay lit.',
   order:'Light the flowers in number order.',
   together:'Keep every flower lit at the same time.',
+  duet:state.lit?'Match both '+(state.lit===3?'B':'A')+' flowers together.':'Light both A flowers together, and both B flowers together.',
 })[w.mode];
 
 function save() {
@@ -32,7 +33,7 @@ function load(index,reset=false) {
   ({state,history}=replay(previous?.moves,start(w),(s,i)=>slide(w,s,i),w.panes.length));
   par=solution(w).length;
   el('name').textContent=w.name;
-  el('chapter').textContent=normal()?chapters[Math.floor(id/6)]+' · '+(id+1)+' / 24':id;
+  el('chapter').textContent=normal()?chapters[Math.floor(id/6)]+' · '+(id+1)+' / '+windows.length:id;
   window.history.replaceState(null,'',normal()?'#garden-'+(id+1):'#daily');
   el('result').hidden=true;
   save(); render();
@@ -46,12 +47,20 @@ function guide() {
   if (id===6) return 'Ruby and blue make violet. Keep both in the beam.';
   return rule();
 }
+function clearPreview() {
+  for (const button of el('flowers').children) delete button.dataset.effect;
+  for (const pane of panes()) pane.classList.remove('obstacle');
+}
 function inspect(i) {
   if (won()) return;
+  clearPreview();
   document.querySelectorAll('.light').forEach((g,j)=>g.classList.toggle('faint',i!==j));
   const ray=w.rays[i],mix=colour(w,ray,state.left);
   const now=mix>=8?'blocked':hues[mix];
-  say('Keep '+recipe(ray.goal)+' on this beam. Light now · '+now+'.');
+  if (w.mode==='duet' && !(state.lit & 1<<i) && mix===ray.goal) {
+    const partner=w.rays[i^1];
+    say((i<2?'A':'B')+' · This beam matches. Keep it while you mix '+recipe(partner.goal)+' for its partner.');
+  } else say('Keep '+recipe(ray.goal)+' on this beam. Light now · '+now+'.');
 }
 function render(old=state.lit) {
   selected=null;
@@ -59,14 +68,17 @@ function render(old=state.lit) {
   el('undo').disabled=!history.length;
   el('hint').disabled=won();
   el('flowers').replaceChildren();
+  el('flowers').classList.toggle('duet',w.mode==='duet');
   w.rays.forEach((ray,i)=>{
     const b=document.createElement('button');
     const lit=state.lit & 1<<i;
-    const num=w.mode==='order'?i+1+' ':'';
-    b.textContent=(lit?'✓ ':'')+num+hues[ray.goal];
+    const num=w.mode==='order'?i+1+' ':w.mode==='duet'?(i<2?'A ':'B '):'';
+    b.textContent=(lit?'✓ ':num)+hues[ray.goal];
     b.style.setProperty('--pigment',dyes[ray.goal]);
     b.className=lit?'open':'';
-    b.setAttribute('aria-label','Flower '+(i+1)+' · '+hues[ray.goal]+(lit?', open':''));
+    const waiting=w.mode==='duet' && !lit && colour(w,ray,state.left)===ray.goal;
+    b.classList.toggle('waiting',waiting);
+    b.setAttribute('aria-label','Flower '+(i+1)+' · '+num+hues[ray.goal]+(lit?', open':waiting?', waiting for partner':''));
     b.onclick=()=>inspect(i);
     el('flowers').append(b);
   });
@@ -84,12 +96,35 @@ function render(old=state.lit) {
 }
 function point(pane) {
   if(!pane || timer || won()) return;
+  clearPreview();
   selected=pane;
   const p=w.panes[Number(pane.dataset.index)];
   panes().forEach(b=>b.classList.toggle('chosen',b===pane));
   document.querySelectorAll('.faint').forEach(g=>g.classList.remove('faint'));
   const stuck=p.blockers & state.left;
-  say(hues[p.hue]+' · '+DIR_NAMES[p.d]+(stuck?' · Blocked along this arrow.':' · Clear path.'));
+  const label=hues[p.hue]+' · '+DIR_NAMES[p.d];
+  if (stuck) {
+    for (const other of w.panes) if (stuck & 1<<other.i) el('pane-'+other.i).classList.add('obstacle');
+    say(label+' · Blocked along this arrow.');
+    return;
+  }
+  const next=slide(w,state,p.i);
+  const gain=next.lit & ~state.lit, fade=state.lit & ~next.lit;
+  const changes=[];
+  w.rays.forEach((ray,i)=>{
+    const button=el('flowers').children[i];
+    const after=colour(w,ray,next.left);
+    if (gain & 1<<i) button.dataset.effect='open';
+    else if (fade & 1<<i) button.dataset.effect='close';
+    else if ((after<8 || colour(w,ray,state.left)<8) && after!==colour(w,ray,state.left) && !(state.lit & 1<<i)) {
+      changes.push(after>=8?'blocked':hues[after]);
+      button.dataset.effect='mix';
+    }
+  });
+  const result=next.lit===w.all?'All flowers open':fade?'A flower fades':gain?
+    (w.mode==='duet'?'Pair '+(gain===3?'A':'B')+' blooms':'A flower opens'):
+    changes.length?'New light · '+changes.join(', '):'Clear path';
+  say(label+' · '+result+'.');
 }
 function play(pane) {
   if (!pane || timer || won()) return;
@@ -98,8 +133,6 @@ function play(pane) {
   const next=slide(w,state,index);
   if(!next) {
     bell(155,.4,.053,'triangle');
-    for(const other of w.panes) if(p.blockers & state.left & 1<<other.i)
-      el('pane-'+other.i).classList.add('obstacle');
     return;
   }
   const old=state.lit;
@@ -110,7 +143,10 @@ function play(pane) {
   const note=[0,440,523,0,659,0,0,0,330][p.hue];
   bell(note,.65,.055);
   bell(note*2.012,.4,.023);
-  if (next.lit & ~old) bell(880,1,.047,'sine',.13);
+  if (next.lit & ~old) {
+    bell(880,1,.047,'sine',.13);
+    if (w.mode==='duet') bell((next.lit & ~old & 3)?659:1175,1.2,.045,'sine',.22);
+  }
   fly(p);
   timer=setTimeout(()=>{timer=null; render(old);},calm.matches?0:220);
 }

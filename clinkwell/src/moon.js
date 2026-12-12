@@ -48,15 +48,18 @@ export const tip = f=>({x:f.x+f.side*68*Math.cos(f.angle),y:f.y+68*Math.sin(f.an
 export function game(board) {
   return {board,t:0,score:0,reserve:board.coins,balls:[],hits:0,flips:0,lit:[],saves:0,
     phase:'ready',flippers:[paddle(1),paddle(-1)],portal:false,jackpots:0,events:[],round:1,
-    charge:0,powered:false,trips:0,streak:0,last:-5,shield:0,shots:0};
+    charge:0,powered:false,trips:0,streak:0,last:-5,shield:0,shots:0,lift:false};
+}
+export function bonusBoard(coins,base,round) {
+  const next=tables[(base+(round-1)*5)%tables.length];
+  return {...next,coins,gravity:Math.min(900,next.gravity+round*28)};
 }
 // After banking a win, keep the live coins for a harder field. No refills.
 // Seals carry a score multiplier but the table's campaign medal is already safe.
 export function playOn(s,base) {
   if (s.phase!=='end' || s.jackpots<s.board.prize) return false;
-  const next=tables[(base+s.round*5)%tables.length];
   s.round++;
-  s.board={...next,coins:s.board.coins,gravity:Math.min(900,next.gravity+s.round*28)};
+  s.board=bonusBoard(s.board.coins,base,s.round);
   Object.assign(s,{phase:'play',hits:0,lit:[],portal:false,charge:0,jackpots:0,
     powered:false,events:[],shield:2,streak:0,last:-5});
   s.balls.forEach((b,i)=>{
@@ -70,6 +73,7 @@ export function launch(s,aim=0) {
   s.phase = 'play';
   s.reserve--;
   s.shots++;
+  s.lift = true;
   s.shield = 3.5;
   s.powered = false;
   s.streak = 0;
@@ -77,6 +81,20 @@ export function launch(s,aim=0) {
 }
 function emit(s,type,x,y,text='') {
   s.events.push({type,x,y,text,time:s.t});
+}
+
+// A single upward current per drop. It affects the whole field, including
+// multiball, but never charges the sun or counts as a flipper return.
+export function lift(s) {
+  if (s.phase!=='play' || !s.lift || !s.balls.length) return false;
+  s.lift=false;
+  for (const b of s.balls) {
+    b.vx=Math.max(-360,Math.min(360,b.vx*.72+(180-b.x)*1.42));
+    b.vy=Math.max(-715,Math.min(-430,b.vy-325));
+    b.still=0;
+    emit(s,'lift',b.x,b.y,'LIFT');
+  }
+  return true;
 }
 export function bumpers(s) {
   const {board,t} = s;
@@ -224,6 +242,7 @@ export function tick(s,input=[false,false]) {
   s.balls = s.balls.filter(b=>b.y<510);
   if (s.jackpots>=s.board.prize) { s.phase = 'end'; return; }
   if (!s.balls.length) {
+    s.lift=false;
     s.phase = s.reserve?'ready':'end';
     s.flippers = [paddle(1),paddle(-1)];
     s.events = [];
