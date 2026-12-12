@@ -273,14 +273,29 @@ function setupLibrary() {
 }
 
 // The browser can follow the fragment before the asynchronously loaded cards exist.
+let jump;
+function alignCard(card) {
+  card.scrollIntoView({ behavior: 'instant' });
+  jump = { card, hash: location.hash, width: innerWidth, y: scrollY };
+}
+
+// Keep a shared link in view on rotation or a fold, until the player scrolls away.
+window.addEventListener('scroll', () => {
+  if (jump?.width === innerWidth && Math.abs(scrollY - jump.y) > 60) jump = null;
+}, { passive: true });
+window.addEventListener('resize', () => {
+  if (jump && jump.width !== innerWidth && !jump.card.hidden && jump.hash === location.hash) alignCard(jump.card);
+});
+
 function followLink() {
+  jump = null;
   let id;
   try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
   if (!games.some(game => game.id === id)) return;
   const card = document.getElementById(id);
   if (modal.open) modal.close();
   if (card.hidden) view(false, true);
-  card.scrollIntoView({ behavior: 'instant' });
+  alignCard(card);
   card.querySelector('.play').focus({ preventScroll: true });
 }
 

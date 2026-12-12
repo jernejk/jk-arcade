@@ -188,6 +188,17 @@ browserTest('fresh launcher links scroll to the requested card after the catalog
     assert.equal(await page.locator(focus + ':focus').count(), 1, focus);
     if (!moved) assert.ok(await page.evaluate(() => scrollY > 0) && Math.abs(box.y) < 50, id + ' at y=' + box.y);
     assert.equal(new URL(page.url()).hash, '#' + id);
+    if (id === 'clinkwell') {
+      for (const [width, height] of [[951, 585], [382, 580], [669, 867], [844, 390]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => Math.abs(document.querySelector('#clinkwell').getBoundingClientRect().top) < 50);
+      }
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForFunction(() => scrollY === 0);
+      await page.setViewportSize(phone.viewport);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await page.evaluate(() => scrollY), 0);
+    }
     await page.close();
   }
 });

@@ -193,6 +193,7 @@ kbd {
 
 /* Library */
 #ready { outline: none; }
+.machine:target { outline: 3px solid var(--accent); outline-offset: 3px; }
 .toolbar { margin: clamp(28px, 3vw, 44px) 0 22px; gap: 24px; }
 #ready-h { display: flex; align-items: center; gap: 12px; font: 400 clamp(21px, 2.15vw, 29px)/1.2 var(--display); }
 #count { background: var(--raised); color: var(--muted); font: 750 15px/1 Bricolage, sans-serif; padding: 6px 9px; border-radius: 8px; }
@@ -206,7 +207,7 @@ kbd {
   border-radius: 16px;
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line), 0 5px 12px var(--shadow);
-  scroll-margin-top: 18px;
+  scroll-margin-top: 40px;
 }
 .play { display: block; border-radius: inherit; height: 100%; }
 .cover {
