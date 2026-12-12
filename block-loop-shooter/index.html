@@ -1,21 +1,54 @@
 <!doctype html>
 <html lang="en">
-  <head>
-<meta name="robots" content="noindex, nofollow">
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
-    />
-    <title>Block Loop Shooter</title>
-    <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-DYHAYWJL.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BvcN6C6o.css">
-  </head>
-  <body>
-    <div id="stage">
-      <canvas id="scene"></canvas>
-      <div id="chrome"></div>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111633">
+<title>Block Loop Shooter · Switchyard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="switchyard.css">
+<script>
+  // Keep Classic links, including links shared from its level browser.
+  if (new URLSearchParams(location.search).has('level')) location.replace('classic.html'+location.search+location.hash);
+</script>
+</head>
+<body>
+<div id="city" aria-hidden="true"></div>
+<main>
+  <header>
+    <button id="map" aria-label="Stations and daily (Esc)">☰</button>
+    <div><small id="line"></small><h1 id="name"></h1></div>
+    <button id="mute"></button>
+  </header>
+  <section id="field">
+    <svg viewBox="0 0 420 440" id="rails" role="group" aria-label="Target blocks"></svg>
+    <div id="result" hidden>
+      <small id="grade"></small><h2 id="headline"></h2>
+      <p id="detail"></p>
+      <button class="lit" id="next">Next station</button>
+      <button id="again">Replay</button>
     </div>
-  </body>
+  </section>
+  <aside>
+    <div id="rack"><div id="ammo" aria-label="Charges"></div><button id="fork" aria-pressed="false"></button></div>
+    <p id="prompt" role="status"></p>
+    <nav>
+      <button id="undo">↶ Undo</button>
+      <button id="hint">✦ Hint</button>
+      <button id="reset">↻ Retry</button>
+    </nav>
+    <a href="classic.html">Classic · 60 levels</a>
+  </aside>
+</main>
+<dialog id="directory" aria-labelledby="title">
+  <button id="close" aria-label="Close">×</button><small>Block Loop Shooter</small>
+  <h2 id="title">Switchyard</h2>
+  <button id="daily" class="lit"></button><div id="routes"></div>
+  <p>Fire at a group to spend one matching charge. Neighbours that meet and match explode for free. Striped glass only breaks this way.</p>
+  <p>Wild stars cover any missing colour. Arm Split to also hit the first exposed match on the other branch, counting from the arrow.</p>
+  <p>Arrows aim · Space fires · F splits · U undoes · H hints · R retries · M mutes. Win without a hint or undo for gold.</p>
+  <a href="classic.html">Classic</a> · <a href="../">Arcade</a>
+</dialog>
+<script type="module" src="src/main.mjs"></script>
+</body>
 </html>
