@@ -79,6 +79,38 @@ test('Brisbane Cup, northside shortcuts and reverse night drive in '+engine,opti
  assert.deepEqual(errors,[]);
 });
 
+test('Rapid driving taps stay in the race without disabling menu gestures in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:867,height:669},serviceWorkers:'block'});
+ await p.goto(base+'#melbourne');
+ const action=target=>p.locator('[data-action='+target+']').first().tap();
+ const rootAction=()=>p.evaluate(()=>getComputedStyle(document.documentElement).touchAction);
+ await action('start');
+ await p.locator('[data-drive=steer]').waitFor();
+ assert.equal(await rootAction(),'none');
+ await p.evaluate(()=>{
+  window.releases=[];
+  document.addEventListener('touchend',e=>releases.push(e.defaultPrevented),{passive:true});
+ });
+ for(const selector of ['[data-drive=steer]','[data-drive=brake]','#world']){
+  const box=await p.locator(selector).boundingBox();
+  const x=box.x+box.width*(selector.includes('steer') ? .2 : .5), y=box.y+box.height/2;
+  await p.touchscreen.tap(x,y);
+  await p.touchscreen.tap(x,y);
+ }
+ assert.deepEqual(await p.evaluate(()=>releases),Array(6).fill(true));
+ assert.equal(await p.locator('.vt-held').count(),0);
+ assert.equal(await p.evaluate(()=>visualViewport.scale),1);
+ await p.locator('#angle').tap();
+ await p.locator('#angle').tap();
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-setup')).angle),'nose');
+ await p.locator('#pause').tap();
+ await p.locator('[data-action=resume]').waitFor();
+ assert.notEqual(await rootAction(),'none');
+ await action('resume');
+ assert.equal(await rootAction(),'none');
+});
+
 test('Vector Tide · race controls, rotation, paused camera and records in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const noJS=await browser.newPage({javaScriptEnabled:false,viewport:{width:382,height:580}});

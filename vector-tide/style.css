@@ -10,7 +10,8 @@ button:focus-visible,a:focus-visible,[data-focus]{outline:3px solid white;outlin
 @media(hover:hover){button:not(.primary):not(.on):hover{background:#354865;border-color:var(--aqua)}.primary:hover{background:#a5ffee}}
 .on{color:var(--aqua);border-color:var(--aqua);background:#154249}
 .primary{background:var(--aqua);color:#071a28;text-transform:uppercase;font:var(--title);font-size:1.25rem;letter-spacing:.025em;box-shadow:0 3px 0 #269998;padding:.7em 1.3em;min-height:50px}
-#world{touch-action:none}
+/* Cover the whole viewport during play, including gaps between controls. */
+html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud button,#pad{touch-action:none}
 #menu{z-index:4;padding:var(--t) var(--r) var(--b) var(--l);display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,#060d23f7 0%,#081025e0 20%,#08102480 42%,transparent 64%),linear-gradient(0deg,#071028a6,transparent 32%)}
 #menu[data-screen="pilot"]{background:linear-gradient(90deg,#050c20f7,#091328da 27%,transparent 60%),linear-gradient(0deg,#07102899,transparent 39%)}
 #menu[data-screen="track"]{background:linear-gradient(0deg,#070d1ff7 0%,#070f24bd 28%,transparent 58%),linear-gradient(180deg,#060c20b5,transparent 21%)}

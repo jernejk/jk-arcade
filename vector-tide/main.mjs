@@ -84,6 +84,14 @@ const controls=createControls(pad,{
  use:()=>{if(current==='live'&&race.boxes&&!race.use())showBanner('Collect a gold box',.6)},
  menu:navigate,notice:notify
 });
+// Safari can still interpret two quick releases as page zoom after a
+// cancelled pointerdown. Driving uses pointer events, so these touches
+// need no native tap. Keep clicks on HUD buttons and menus intact.
+for(const surface of [pad,$('world')]){
+ surface.addEventListener('touchend',e=>{
+  if(e.cancelable)e.preventDefault();
+ },{passive:false});
+}
 function notify(s){
  clearTimeout(toastTimer);$('toast').textContent=s;
  toastTimer=setTimeout(()=>$('toast').textContent='',2600);
