@@ -550,9 +550,15 @@ test('Waterways stop links, postcard export, folding and Saver in '+engine,optio
  assert.equal(p.url(),base+'#tour-celje-reverse/gregorjevo');
  await tap('back');await tap('setup');await tap('opt-quality-saver');
  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-setup')).quality),'saver');
+ // At 669 × 867 and DPR 1 even Adaptive fits under the Saver pixel cap.
+ await p.setViewportSize({width:1920,height:1080});
  await p.reload();
  await button('setup').waitFor();
- assert.ok(await p.evaluate(()=>{const el=document.querySelector('#world');return el.width*el.height<=594000}));
+ const pixels=await p.locator('#world').evaluate(el=>el.width*el.height);
+ assert.ok(pixels>0&&pixels<=594000,'Saver after reload rendered '+pixels+' pixels');
+ await tap('setup');
+ assert.ok(await button('opt-quality-saver').evaluate(el=>el.classList.contains('on')));
+ await tap('back');
  await p.goto(base+'#tour-tokyo/carp-in-the-wind');
  assert.match(await button('stops').textContent(),/Carp in the wind/);
  await tap('depart');
