@@ -1,5 +1,7 @@
 import * as T from './three.mjs'
 import { mergeGeometries } from './merge.mjs'
+import { pip as chongqing } from './route-chongqing.mjs'
+import { pip as sf } from './route-sf.mjs'
 
 // Artwork and its find camera use fixed world positions so reversing a course
 // leaves the hiding place unchanged. Only the clue distance runs backwards.
@@ -8,6 +10,7 @@ function stop(at,name,clue,look,eye,end) {
 }
 
 export const sightings = {
+  chongqing, sf,
   brisbane: stop(0.637, 'Chip Thief', 'At Streets Beach, a long beak is closing in on the last chip.',
     [477.69,37.84,211.7], [465.26,39.69,195.95], [458,37.2,207.04]),
   lagoon: stop(0.461, 'Duck Patrol', 'The village on stilts has a very small lifeguard.',
@@ -100,7 +103,7 @@ class Parts {
   }
 }
 
-const coats = {brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
+const coats = {chongqing:red,sf:blue,brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
   canyon:0xd5662a,haven:0x44ce57,cloud:blue,nexus:teal,prism:purple,celje:blue,chermside:red,valley:purple,clock:0xb15a39}
 
 // Pip's two-tone shell, luminous face, hover boots and open palm are shared
@@ -168,6 +171,37 @@ function costume(id,b,l) {
   }
 
   switch (id) {
+    case 'chongqing': {
+      // A pillowy toque, red neckerchief and a curved pepper held by its stem.
+      scarf(red)
+      b.drum(shell,0,1.47,0,.71,.71,.83)
+      for(let i=-1;i<=1;i++)b.bulb(shell,.51*i,1.91-.12*Math.abs(i),0,.6,.51,.77)
+      b.drum(gold,0,1.25,0,.78,.09)
+      l.star(red,0,1.62,.844,.20)
+      b.line(leaf,[-1.53,-.11,1.03],[-1.2,.36,1.13],.075)
+      b.bulb(leaf,-1.26,.23,1.02,.29,.13,.23,.46)
+      b.bulb(red,-1.42,-.04,1.02,.24,.37,.25,.46)
+      b.bulb(red,-1.23,-.39,1.02,.183,.36,.20,.68)
+      b.line(red,[-1.12,-.59,1.03],[-.76,-.68,1.04],.10)
+      l.bulb(rose,-1.48,.025,1.247,.05,.12,.04,.53)
+      for(const s of sides)l.star(yellow,s*.81,1.35,.6,.136)
+      break
+    }
+    case 'sf': {
+      cap(shell)
+      b.drum(blue,0,1.235,0,.88,.15)
+      l.badge(ink,0,1.25,.87,.49,.37,.1,.06)
+      l.ring(gold,0,1.31,.95,.056,.023,0)
+      l.line(gold,[0,1.31,.95],[0,1.12,.95],.03)
+      for(const s of sides)l.line(gold,[0,1.12,.95],[s*.128,1.2,.95],.03)
+      scarf(gold)
+      b.ring(orange,-1.23,-.46,1.06,.57,.168,0)
+      for(const s of sides){
+        b.bulb(shell,-1.23+s*.57,-.46,1.06,.184,.171,.185)
+        b.bulb(shell,-1.23,-.46+s*.57,1.06,.17,.186,.184)
+      }
+      break
+    }
     case 'brisbane': {
       // One ibis, caught mid-heist.
       b.bulb(shell,.17,1.59,0,.77,.47,.45)

@@ -1,5 +1,6 @@
 import {wrap, rand} from './tracks.mjs';
 import {tourSpeed} from './tour-camera.mjs';
+import {Relay} from './relay.mjs';
 export const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const approach=(x,to,k,dt)=>x+(to-x)*(1-Math.exp(-k*dt));
 // Signed shortest distance on the road. Standings and pace use total progress.
@@ -75,9 +76,10 @@ export class Race {
   this.format=format;
   this.boxes=!solo&&format==='race';
   this.autoUse=autoUse;
-  this.rules=solo?trial:handling[level];
+  this.relay=format==='relay'?new Relay(course,level):null;
+  this.rules=solo&&!this.relay?trial:handling[level];
   this.time=0;this.rng=rand(seed);this.plan=plan(course,this.rules.grip);
-  this.layout=format==='tour'?[]:layout(course).filter(g=>this.boxes||g.type!=='box');
+  this.layout=format==='tour'||this.relay?[]:layout(course).filter(g=>this.boxes||g.type!=='box');
   this.racers=[];this.done=false;this.ladder=[];
   const ids=pilots.map((_,i)=>i).filter(i=>i!==pilot);
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(this.rng()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
@@ -191,6 +193,7 @@ export class Race {
  }
  update(a,u,dt){
   const c=this.course, v=a.speed;
+  const previousX=a.x;
   for(const key of ['cooldown','boost','impact','guard','stun','magnet','tow','wall','pulse','pass'])a[key]=Math.max(0,a[key]-dt);
   if(this.time<a.wait)return;
   const k=c.curves[c.index(a.s)], half=c.widths[c.index(a.s)]*.5-1.48;
@@ -255,6 +258,13 @@ export class Race {
   this.energy(a,dt*(a.draft*10+(a.magnet>0?3:0)));
   const before=a.s;
   a.s+=a.speed*dt*clamp(1/(1-k*a.x),.89,1.105)*(1-.026*a.steer*a.steer);
+  if(this.relay&&a===this.me){
+   const mark=this.relay.record(a,this.time,dt,before,previousX);
+   if(mark!==null){
+    if(mark)this.energy(a,mark===2?25:15);
+    this.event(a,'gate',mark);
+   }
+  }
   // Both clock tunnels straddle the same meridian. The direction of
   // travel through the gate determines the year, including on reverse laps.
   if(c.id==='clock'&&a===this.me){

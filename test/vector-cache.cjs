@@ -46,6 +46,7 @@ function generate(root = game, check = false) {
     '// BEGIN GENERATED ASSETS',
     section('app', app, source.replace(table, '')),
     section('music', music),
+    'const musicHashes = ' + JSON.stringify(Object.fromEntries(music), null, 2),
     '// END GENERATED ASSETS',
   ].join('\n')
   const result = source.replace(table, () => generated)

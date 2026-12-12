@@ -1,9 +1,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Triangle, Vector3} from '../vector-tide/three.mjs';
+import {batch} from '../vector-tide/world.mjs';
+import {BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial} from '../vector-tide/three.mjs';
 import {Section, TAU} from '../vector-tide/city-geometry.mjs';
 import {rim} from '../vector-tide/clock-gates.mjs';
 import {windows} from '../vector-tide/clock-skyline.mjs';
+
+test('static city batches match the generic path for mixed colours, transforms and normals',()=>{
+ function build(packed,Material){
+  const group=new Group();
+  for(let i=0;i<4;i++){
+   const g=new BufferGeometry();
+   const attr=(name,array)=>g.setAttribute(name,new BufferAttribute(new Float32Array(array),3));
+   attr('position',[1,2,3,4,5,6,1,1,0]);
+   attr('normal',[0,1,0, .6,.8,0, 0,0,0]);
+   g.setIndex([2,0,1]);
+   // Normalized bytes always take the generic route. Exact unit colours
+   // give the floating-point mesh the same input values.
+   const rgb=[1,0,0,0,1,0,0,0,1];
+   if(packed&&i!==1)attr('color',rgb);
+   else g.setAttribute('color',new BufferAttribute(Uint8Array.from(rgb,v=>v*255),3,true));
+   const mesh=new Mesh(g,new Material({vertexColors:true,color:i===3?0x77bbff:0xffffff}));
+   if(i){
+    mesh.rotation.set(.13,-.25,.41);
+    mesh.position.set(20,30,40);
+    mesh.scale.set(2,3,1.25);
+   }
+   group.add(mesh);
+  }
+  batch(group);
+  assert.equal(group.children.length,1);
+  const {attributes,index}=group.children[0].geometry;
+  return [index.array,attributes.position.array,attributes.color.array,attributes.normal?.array];
+ }
+ for(const Material of [MeshLambertMaterial,MeshBasicMaterial]){
+  assert.deepEqual(build(true,Material),build(false,Material));
+ }
+});
 
 // Use the actual triangle winding from both the shaded and luminous batches.
 function* triangles(section){

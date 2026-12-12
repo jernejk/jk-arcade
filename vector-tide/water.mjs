@@ -3,7 +3,7 @@ import {reflectScenery} from './power.mjs'
 import {mirror} from './mirror.mjs'
 import {rand} from './tracks.mjs'
 
-const waterways=new Set(['brisbane','maribor','celje','valley','tokyo','lagoon','frost','haven','clock'])
+const waterways=new Set(['brisbane','maribor','celje','valley','tokyo','lagoon','frost','haven','clock','chongqing','sf'])
 
 // A seamless tile supplies wave slopes and two bands of sun glitter. It
 // only needs to be generated once. Mips keep the skyline from sparkling

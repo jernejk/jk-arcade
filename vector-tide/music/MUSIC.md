@@ -4,7 +4,7 @@ Open **City tours → Tide FM** and choose **All routes** to browse the tracks. 
 
 ## Original scores
 
-These fourteen instrumentals were composed and synthesized with OpenAI Codex for Vector Tide. The instruments use oscillators, resonant modes, filters and seeded noise. No outside samples were used in these pieces.
+These seventeen instrumentals were composed and synthesized with OpenAI Codex for Vector Tide. The instruments use oscillators, resonant modes, filters and seeded noise. No outside samples were used in these pieces.
 
 | Circuit | Title | Sound |
 | --- | --- | --- |
@@ -19,11 +19,14 @@ These fourteen instrumentals were composed and synthesized with OpenAI Codex for
 | Second Hand City | Half Past Never | Clock chimes and a shuffle that turns electronic |
 | Midnight Loop | Last Train in Blue | Electric piano, clipped guitar and brass |
 | Sun Sail | Prism Sail | Rotating arpeggio with a long melody |
+| Vertical Current | Switchback Lanterns | Pipa, guzheng and erhu over a breakbeat |
+| Fogline | Bell on the One | Cable bell, surf guitar and a horn section |
+| Light Relay show | Where the Rivers Meet | A brass, accordion and choir suite in three movements |
 | Cinder Run | Iron Pulse | Industrial |
 | New Intelligence | Mind Choir | Machine funk |
 | Infinite Spectrum | Colour Drift | Trance |
 
-The [Tide FM session notes](SECOND-SET.md) and [Alpine and island session notes](ALPINE.md) include the loop points for eight recordings. The other two recordings use the same 48 kHz stereo format. End frames are exclusive.
+The [Tide FM session notes](SECOND-SET.md) and [Alpine and island session notes](ALPINE.md) include the loop points for eight recordings. The [Pacific session notes](PACIFIC.md) add two city recordings and a 72-second festival suite. The two remaining recordings use the same 48 kHz stereo format. End frames are exclusive.
 
 | File | BPM | Bars | Seconds | End frame | LUFS-I | dBTP |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

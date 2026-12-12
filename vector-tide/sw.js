@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '0878ea6365a687e7c6539b85'
+const appVersion = '361c97702d656078c663c6fc'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -26,11 +26,29 @@ const appFiles = [
   "city-chermside-cinema.mjs",
   "city-chermside-park.mjs",
   "city-chermside.mjs",
+  "city-chongqing.mjs",
+  "city-cq-carp.mjs",
+  "city-cq-craft.mjs",
+  "city-cq-dragon.mjs",
+  "city-cq-heights.mjs",
+  "city-cq-kitchen.mjs",
+  "city-cq-silhouette.mjs",
+  "city-cq-transit.mjs",
+  "city-cq-wharves.mjs",
   "city-geometry.mjs",
   "city-maribor.mjs",
   "city-mb-campus.mjs",
   "city-mb-lent.mjs",
   "city-mb-stadium.mjs",
+  "city-sf-bell.mjs",
+  "city-sf-civic.mjs",
+  "city-sf-harbor.mjs",
+  "city-sf-land.mjs",
+  "city-sf-life.mjs",
+  "city-sf-park.mjs",
+  "city-sf-ridge.mjs",
+  "city-sf-skyline.mjs",
+  "city-sf.mjs",
   "city-skyline.mjs",
   "city-tokyo.mjs",
   "city-valley-gateway.mjs",
@@ -46,6 +64,16 @@ const appFiles = [
   "controls.mjs",
   "exo-2-LICENSE.txt",
   "exo-2.woff2",
+  "festival-bne-lights.mjs",
+  "festival-brisbane.mjs",
+  "festival-celje.mjs",
+  "festival-maribor.mjs",
+  "festival-mb-band.mjs",
+  "festival-mb-parade.mjs",
+  "festival-mb-sky.mjs",
+  "festival-shows.mjs",
+  "festival.css",
+  "festival.mjs",
   "future-circuit.mjs",
   "future-cloud.mjs",
   "future-forms.mjs",
@@ -75,6 +103,7 @@ const appFiles = [
   "music/ALPINE.md",
   "music/MUSIC.md",
   "music/OPEN-MUSIC.md",
+  "music/PACIFIC.md",
   "music/SECOND-SET.md",
   "photo.css",
   "photo.mjs",
@@ -83,11 +112,16 @@ const appFiles = [
   "power.mjs",
   "race.mjs",
   "radio.mjs",
+  "relay-arches.mjs",
+  "relay-ui.mjs",
+  "relay.mjs",
   "render.mjs",
   "river-brisbane.mjs",
   "river-slovenia.mjs",
   "river-tokyo.mjs",
   "river-wild.mjs",
+  "route-chongqing.mjs",
+  "route-sf.mjs",
   "ships.mjs",
   "space-grotesk-LICENSE.txt",
   "space-grotesk.woff2",
@@ -112,21 +146,41 @@ const appFiles = [
   "wild.mjs",
   "world.mjs"
 ]
-const musicVersion = '4c4788f3c9e53708c84f5462'
+const musicVersion = '36dd7b70fc43125c3847a93d'
 const musicFiles = [
   "music/brisbane.mp3",
   "music/canyon.mp3",
   "music/celje.mp3",
+  "music/chongqing.mp3",
   "music/circuit.mp3",
   "music/clock.mp3",
   "music/cloud.mp3",
+  "music/festival.mp3",
   "music/frost.mp3",
   "music/haven.mp3",
   "music/lagoon.mp3",
   "music/maribor.mp3",
+  "music/sf.mp3",
   "music/tokyo.mp3",
   "music/valley.mp3"
 ]
+const musicHashes = {
+  "music/brisbane.mp3": "4142d2447dbc213ae78b6a34785511977dede4e9b2387d9e547bc4c93a58c9b8",
+  "music/canyon.mp3": "a982f61d7bee8c1f867fddc727aaf7be6e0ff8f71a868dfc9bc67d45b585b892",
+  "music/celje.mp3": "406ec8fb7308f622ac35d46df6be7b615c303043c442a2f249be81661138eb76",
+  "music/chongqing.mp3": "0c9fc7f79d810d1a40db2478545ae4172e677c1057ad824f868bc60c68ce4a38",
+  "music/circuit.mp3": "ccdadb7fb9fe4f594790a190fdf737c7df2eb23ca7c2657099c28328ae2406c6",
+  "music/clock.mp3": "a60d5b8523b1696f3be8dbc223f6700669f5354152b828e8c3a55d4c81af91d6",
+  "music/cloud.mp3": "aebaa2c6b12a11fc23115f16a62c0f64ecd8aba15bee688cdbe58b041cbc8a6b",
+  "music/festival.mp3": "55f11cda054b238f239565303c09b521dbc8b2e30b16894ac81a2af90e81790f",
+  "music/frost.mp3": "825173b18e35cd4a57ffeeab7a4abeb51370e11df13b6004d4d5fbcb24616d68",
+  "music/haven.mp3": "49179e69203ffb28dd14dbfab8cda09e24246a6a0cf7d7869181250d18b35787",
+  "music/lagoon.mp3": "ecf3131d3fc1c2a52b759ca46cc4dd50ab63e9f4f0500813f4302b8f04646666",
+  "music/maribor.mp3": "4ade5225510f9b3e80850e3f7b29727c131cef7821bf89742251d51d15e515f7",
+  "music/sf.mp3": "6e2f16622f62e1af6e0f02deb119c627514c967781ca8cfa23d7f03abd693e5b",
+  "music/tokyo.mp3": "dca67c58ecf631979f53ddd4496cc1e9364ff0ab7e4aff42855974e8db363ade",
+  "music/valley.mp3": "67ae1d80118b5ece6669debe9b71355a4e2eec538181d73157ac425e01271cb2"
+}
 // END GENERATED ASSETS
 
 const app = prefix + 'app-' + appVersion
@@ -136,9 +190,32 @@ for (const file of appFiles) files.set(new URL(file, scope).href, app)
 for (const file of musicFiles) files.set(new URL(file, scope).href, music)
 const current = new Set(files.values())
 
+// Changes to one arrangement should not cost a phone the whole album.
+// A previous worker knew the digest of its album but not the individual
+// songs, so verify each whole recording against this release before reuse.
+async function reuseTrack(previous, cache, url) {
+  if (!previous || !self.crypto?.subtle) return false
+  const expected = musicHashes[url.slice(scope.length)]
+  let old, data
+  try {
+    old = await caches.match(url, { cacheName: previous, ignoreVary: true })
+    if (!old || old.status !== 200 || !expected) return false
+    data = await old.clone().arrayBuffer()
+  } catch {
+    // A truncated or evicted entry is a cache miss, not an install failure.
+    return false
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
+  if (!digest.every((byte, i) => byte === parseInt(expected.slice(2*i, 2*i+2), 16))) return false
+  await cache.put(url, old)
+  return true
+}
+
 async function precache() {
   if (!appFiles.includes('index.html')) throw new Error('Missing Vector Tide entry point')
   const existing = await caches.keys()
+  const previous = existing.find(name => name !== music && name.startsWith(prefix)
+    && /^music-[a-f0-9]{24}$/.test(name.slice(prefix.length)))
   try {
     // A code-only release reuses the soundtrack. Fetch whole tracks, never
     // the partial responses a media element may already have requested.
@@ -148,6 +225,7 @@ async function precache() {
       const missing = []
       for (const [url, owner] of files) {
         if (owner === name && !stored.has(url)) {
+          if (name === music && await reuseTrack(previous, cache, url)) continue
           missing.push(new Request(url, { cache: 'reload', redirect: 'error' }))
         }
       }

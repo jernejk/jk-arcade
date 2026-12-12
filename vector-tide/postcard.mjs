@@ -127,7 +127,7 @@ function postage(c,id){
   c.scale(1.38,1.38)
   c.save()
   c.beginPath();c.rect(0,0,100,61);c.clip()
-  const night=['tokyo','prism','nexus','circuit','valley','clock'].includes(id)
+  const night=['tokyo','prism','nexus','circuit','valley','clock','chongqing'].includes(id)
   const sky=c.createLinearGradient(0,0,0,55)
   sky.addColorStop(0,night?'#453484':blue)
   sky.addColorStop(1,night?'#fe6379':ice)
@@ -140,6 +140,37 @@ function postage(c,id){
   for(const [x,y] of [[9,53],[47,56],[60,51],[74,57]])rect(ice,x,y,17,1.5)
 
   switch(id){
+    case 'sf':{
+      const red='#d7462d'
+      for(const x of [21,73]){
+        rect(red,x-1,11,4,38)
+        rect(red,x+6,11,4,38)
+        for(const y of [13,18,24,31,39])rect(red,x,y,8,2.5)
+        rect(ink,x-3,47,15,4)
+      }
+      line(red,2,0,36,21,12,35,24,46,28,57,27,65,23,74,12,100,36)
+      for(let x=5;x<99;x+=6)rect(red,x,Math.min(28,13+Math.min(Math.abs(x-21),Math.abs(x-74))*.86),1.2,22)
+      rect(red,0,35,100,4);rect(ink,0,39,100,2)
+      for(const [x,y,w] of [[0,33,18],[64,39,36],[0,43,58],[35,49,55]])rect(paper,x,y,w,2)
+      break
+    }
+    case 'chongqing':{
+      for(const [x,y] of [[14,12],[29,6],[45,9],[58,16]]){
+        rect(ink,x,y,10,46-y)
+        rect(ice,x+1,y,1,42-y)
+        for(let h=y+1;h<43;h+=4)rect(teal,x+4,h,5,2)
+      }
+      rect(ice,10,15,62,6);rect(teal,10,19,62,2)
+      for(let i=0;i<3;i++){
+        const x=52-i*9,y=27+i*8
+        rect(ink,x,y,55,10)
+        for(let j=x+2;j<98;j+=4)rect(gold,j,y+1,2,4)
+        shape(coral,x-6,y-4,x+3,y-1,100,y-1,100,y+1,x,y+1)
+      }
+      for(let y=51;y<59;y+=3)rect(gold,39-y%4,y,42,1.5)
+      star(83,11,6)
+      break
+    }
     case 'brisbane':
       for(const x of [10,19,28,74,82,91]){
         rect(teal,x,x%11+25,6,22)

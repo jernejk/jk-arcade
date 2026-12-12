@@ -1,5 +1,7 @@
 import {items,clamp} from './race.mjs';
 import {pilots} from './ships.mjs';
+import {stops as cq} from './route-chongqing.mjs';
+import {stops as sf} from './route-sf.mjs';
 
 export const $=id=>document.getElementById(id);
 export const two=n=>String(n).padStart(2,'0');
@@ -21,6 +23,18 @@ export function chart(canvas,c,mini=false){
  p.drawImage(base,0,0);
  return race=>{
   p.clearRect(0,0,w,h);p.drawImage(base,0,0);
+  if(race.relay){
+   // Dim the spent lights. The white halo is always the next gate.
+   const {gates,marks}=race.relay;
+   for(let i=0;i<gates.length;i++){
+    const [x,y]=xy(c.positions[c.index(gates[i].s)]),next=i===marks.length;
+    const size=next?21:marks[i]?14:10;
+    p.fillStyle=next?'#7bfffa':marks[i]===2?'#ffcf55':marks[i]?'#44f5da':i<marks.length?'#693648':'#526581';
+    p.fillRect(x-size*.5,y-size*.5,size,size);
+    p.lineWidth=next?4:2;p.strokeStyle=next?'#fff':'#09112c';
+    p.strokeRect(x-size*.5,y-size*.5,size,size);
+   }
+  }
   const dot=(a,me)=>{
    const [u,v]=xy(c.positions[c.index(a.s)]);
    p.beginPath();p.arc(u,v,me?14:8,0,Math.PI*2);
@@ -36,6 +50,7 @@ let draw,last=0,oldRank,oldLap,powers;
 // Landmarks live at fixed distances in the forward frame. Never change the
 // course spline (or a recorded ghost) to relocate a caption.
 const districts={
+ chongqing:cq.map(s=>[s.at,s.title]),sf:sf.map(s=>[s.at,s.title]),
  valley:[[.043,'Brunswick Street'],[.106,'Fortitude Valley'],[.252,'Newstead'],[.388,'Airport Link'],[.554,'Gateway Bridge'],[.701,'River Reach'],[.817,'Howard Smith Wharves'],[.923,'Story Bridge']],
  chermside:[[.038,'Chermside'],[.109,'Westlight'],[.215,'Nova Cinemas'],[.365,'7th Brigade Park'],[.52,'Aquatic Centre'],[.721,'Hamilton Road'],[.873,'Bus Interchange'],[.965,'Gympie Road']],
  brisbane:[[.035,'Story Bridge'],[.141,'Eagle Street'],[.213,'ANZAC Square'],[.267,'Silicon Bend'],[.39,'Kangaroo Point'],[.526,'Grand Arbour'],[.642,'Streets Beach'],[.727,'South Bank'],[.817,'City Hall'],[.885,'Queen’s Wharf']],
@@ -58,17 +73,30 @@ export function startHUD(r){
  $('pad').classList.toggle('tour',r.format==='tour');
  $('hud').classList.toggle('tour',r.format==='tour');
  $('district').textContent='';
- $('hud').hidden=false;$('rank').hidden=r.solo;
+ $('hud').hidden=false;$('rank').hidden=r.solo&&!r.relay;
+ $('hud').classList.toggle('relay-race',!!r.relay);
+ if(r.relay)$('rank').innerHTML='<span id="lit-count"></span><small> / 15</small><b id="relay-aim"></b><span id="lights-line" aria-hidden="true">'+ '<i></i>'.repeat(r.relay.gates.length)+'</span>';
  draw=chart($('map'),r.course,true);last=-1;oldRank=0;oldLap=0;
  powers=document.querySelectorAll('.power i');$('banner').textContent='';
  updateHUD(r);
 }
 export function updateHUD(r,source){
  const a=r.me;
- if(a.rank!==oldRank){
+ if(!r.relay&&a.rank!==oldRank){
   $('rank').innerHTML=a.rank+'<small> / '+r.racers.length+'</small>';oldRank=a.rank;
  }
- if(a.lap+1!==oldLap){
+ if(r.relay){
+  const g=r.relay.next,marks=r.relay.marks;
+  const bar=$('lights-line');
+  if(bar.dataset.count!==String(marks.length)){
+   bar.dataset.count=marks.length;
+   marks.forEach((mark,i)=>{bar.children[i].dataset.mark=mark});
+  }
+  text('lit-count',String(r.relay.hits));
+  const arrow=!g?'':g.x-a.x>g.core?'▶':g.x-a.x<-g.core?'◀':'◆';
+  text('relay-aim',g?arrow+' '+Math.ceil((g.s-a.s)/5)*5+' m':'Finish');
+  text('lap','Light Relay');
+ }else if(a.lap+1!==oldLap){
   oldLap=a.lap+1;
   text('lap',r.solo?'Time Trial':'Lap '+Math.min(oldLap,r.laps)+' / '+r.laps);
  }
@@ -108,8 +136,10 @@ export function updateHUD(r,source){
  text('effect-label',a.guard>0?'Veil · '+Math.ceil(a.guard)+'s':a.magnet?'Flux · '+Math.ceil(a.magnet)+'s':a.tow?'Tractor':a.drift>.1?'Drifting':a.draft>.38?'Slipstream':'');
  for(let i=0;i<2;i++){
   const pct=clamp((a.charge-i*50)*.02);
-  powers[i].style.setProperty('--level',Math.round(pct*100)+'%');
-  powers[i].style.setProperty('--fill',pct===1?'#ffd457':'#67ffe4');
+  const fill=pct===1?'#ffd457':'#67ffe4',value=Math.round(pct*100)+'%';
+  const style=powers[i].style;
+  if(style.getPropertyValue('--level')!==value)style.setProperty('--level',value);
+  if(style.getPropertyValue('--fill')!==fill)style.setProperty('--fill',fill);
  }
  const turn=r.corner();
  const state=turn?(turn.brake?'brake':'ahead'):null;
@@ -121,6 +151,7 @@ export function updateHUD(r,source){
  if(turn)text('powertext',(turn.brake?'Brake ':'')+(turn.right?'▶ ':'◀ ')+turn.speed+(turn.brake?'':' km/h'));
  else text('powertext',a.boost?'Boosting':a.charge>=50?'Boost × '+Math.floor(a.charge/50):'Charge '+Math.floor(a.charge*2)+'%');
  $('hud').classList.toggle('no-touch',$('pad').hidden);
- $('effect').className=a.wall>.17?'scrape':a.boost?'boost':'';
+ const effect=$('effect'),kind=a.wall>.17?'scrape':a.boost?'boost':'';
+ if(effect.className!==kind)effect.className=kind;
  if(r.time-last>.065){draw(r);last=r.time}
 }

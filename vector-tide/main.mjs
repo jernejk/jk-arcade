@@ -14,10 +14,14 @@ import {bridgeShow,shows} from './bridge-shows.mjs';
 import {$,two,chrono,chart,startHUD,updateHUD} from './instruments.mjs';
 
 import {tunes} from './radio.mjs';
+import {relayCities,relayKey,betterRun,medal,medals} from './relay.mjs';
+import {cityNames,relayMenu,relayRules,relayResults,readLight,theatreMenu,reviewMenu} from './relay-ui.mjs';
+import {festivalCourse} from './festival.mjs';
+import {sceneAt} from './festival-shows.mjs';
 
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10]];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17]];
 // Each bonus cup is selected by its distinctive circuit. Shared courses
 // keep opening their original championship and preserve saved trophies.
 const groupOf=index=>cupTracks.findIndex(rounds=>rounds.includes(index));
@@ -45,9 +49,9 @@ if(!Number.isInteger(opt.pilot)||!pilots[opt.pilot])opt.pilot=0;
 opt.mode='touch'; // Permission is requested only after choosing a tilt mode.
 opt.sensitivity=clamp(opt.sensitivity,.5,1.6);opt.music=clamp(opt.music);opt.sfx=clamp(opt.sfx);
 const courseCache=new Map();
-function course(index=opt.track){
+function course(index=opt.track,reverse=opt.reverse){
  if(!courseCache.has(index))courseCache.set(index,buildCourse(tracks[index]));
- if(opt.reverse){
+ if(reverse){
   if(!courseCache.has(index+tracks.length))courseCache.set(index+tracks.length,reverseCourse(courseCache.get(index)));
   return courseCache.get(index+tracks.length);
  }
@@ -55,11 +59,16 @@ function course(index=opt.track){
 }
 function routeKey(k){return opt.reverse?k+'-reverse':k}
 const audio=createAudio(),menu=$('menu'),pad=$('pad');
+let reviewIndex=0,reviewPhase=1;
+const relay={city:0,level:opt.level,reverse:false};
+let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
+const venueIndex=relayCities.map(id=>tracks.findIndex(t=>t.id===id));
 let radio=false;
 let guide,bridge,lit,lightingHold=0,atlasRoute,atlasIndex=0,stopIndex=0,atlasTime=0,firstView=0;
 let lastLight=load('bridge');
 let vis,race,mode=0,cup=null,view='home',previous='home',preview=0;
 let current='home',paused=false,ready=false,countdown=0,accum=0,nextFrame=0;
+let repaint=true;
 let closePhoto=null;
 let steeringRequest=0;
 let newRecord=false,ghost=[],finishWait=0,bannerUntil=0,toastTimer;
@@ -78,7 +87,12 @@ function prefsChanged(modeChanged=false){
  controls.configure(options);
  $('pad').classList.toggle('motion',opt.motion);
  audio.volumes(opt.music,opt.sfx);
- if(vis){vis.angle=opt.angle;if(vis.quality!==opt.quality)vis.resize(opt.quality)}
+ if(vis){
+  vis.angle=opt.angle;
+  // Changing the drawing buffer size discards the paused image. Repaint it
+  // once here because the animation loop intentionally sleeps behind a pause.
+  if(vis.quality!==opt.quality&&vis.resize(opt.quality)&&paused)draw(0);
+ }
  if(race)race.assist=opt.assist;
  save('setup',opt);
 }
@@ -109,17 +123,19 @@ const icon=(action,i,aria)=>btn(action,ico(i),'icon',aria);
 const buttons={btn,ico,icon};
 const pip=passport(load,save,buttons);
 const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="M0 1h12l10 18-5 10zm17 0h12l-6 11z"/><path fill="#fff" d="M34 1h13L28 33H16z"/></svg><span>JK Arcade</span></div>';
-const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back','back','Go back')}<div class="brand">${title}</div></div>`:logo}<div class="row">${title?'':btn('atlas',ico('pin')+'City tours','tours-link')}${icon('sound',opt.music||opt.sfx?'sound':'mute','Toggle sound')}${icon('setup','settings','Settings')}</div></div>`;
+const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back','back','Go back')}<div class="brand">${title}</div></div>`:logo}<div class="row">${title?'':btn('festival','<span aria-hidden="true">✦</span> Light Relay','relay-link')+btn('atlas',ico('pin')+'City tours','tours-link')}${icon('sound',opt.music||opt.sfx?'sound':'mute','Toggle sound')}${icon('setup','settings','Settings')}</div></div>`;
 const dot=i=>`<i class="pilot-dot" style="--pilot:${pilots[i].color}"></i>`;
 const selected=(b)=>b?'on':'';
 let printURL;
 function screen(id,html,layout=id){
+ repaint=true;
  if(printURL){URL.revokeObjectURL(printURL);printURL=null}
  if(current==='setup'&&id!=='setup'){
   steeringRequest++;
   if(opt.mode==='touch')controls.configure({mode:'touch'});
  }
  current=id;menu.hidden=false;menu.dataset.screen=layout;menu.classList.toggle('results',id==='results');
+ menu.classList.remove('curtain');
  menu.innerHTML=html;
  $('toast').textContent='';
 }
@@ -136,6 +152,14 @@ function linkTarget(){
 }
 function selectLink(){
  if(location.hash==='#tours'){opt.reverse=false;atlas(0);return false}
+ if(location.hash==='#relay'){relay.reverse=false;lightMenu(0);return false}
+ const special=/^#(show|relay)-(brisbane|maribor|celje)(-reverse)?$/.exec(location.hash);
+ if(special){
+  relay.reverse=!!special[3];
+  lightMenu(relayCities.indexOf(special[2]));
+  if(special[1]==='show')showStart(relay.city*24,false);
+  return false;
+ }
  const {index,group,slug,reverse}=linkTarget();
  if(index<0)return false;
  if(location.hash.startsWith('#tour-')&&group<0){
@@ -145,7 +169,7 @@ function selectLink(){
  return true;
 }
 function syncLink(){
- if(!location.hash||location.hash!=='#tours'&&linkTarget().index<0)return;
+ if(!location.hash||!/^#(show-|relay)/.test(location.hash)&&location.hash!=='#tours'&&linkTarget().index<0)return;
  const slug=mode===1?cupLinks[groupOf(opt.track)]:tracks[opt.track].id;
  const hash='#'+slug+(opt.reverse?'-reverse':'');
  if(hash!==location.hash){
@@ -153,9 +177,10 @@ function syncLink(){
  }
 }
 window.addEventListener('hashchange',()=>{
- if(ready&&['home','atlas'].includes(current)&&selectLink())home();
+ if(ready&&['home','atlas','relay','show'].includes(current)&&selectLink())home();
 });
 function home(){
+ showPlaying=false;
  radio=false;
  clearGuide(ico);guide=null;bridge=null;
  syncLink();
@@ -178,6 +203,7 @@ function home(){
  <div class="tag"><div><small>${pilots[opt.pilot].ship}</small>${c.region}</div></div></div>`);
 }
 function atlas(index,stop=0){
+ showPlaying=false;
  clearGuide(ico);guide=null;race=null;paused=false;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
  audio.stopEngine();audio.pause(false);audio.theme(radio?tracks[index].id:'menu');
@@ -186,7 +212,7 @@ function atlas(index,stop=0){
  atlasRoute=guideRoute(c);
  if(typeof stop==='string')stop=Math.max(0,atlasRoute.findIndex(s=>stopSlug(s.title)===stop));
  stopIndex=stop;
- view='atlas';vis.load(c);vis.clear();
+ view='atlas';vis.resetBudget();vis.load(c);vis.clear();
  const next=shows[Number.isInteger(lastLight)&&shows[lastLight]?(lastLight+1)%shows.length:0];
  vis.lightBridge?.(next.colors);
  screen('atlas',tourBrowser(c,index,atlasRoute[stop],atlasRoute.length,buttons,radio));
@@ -195,15 +221,18 @@ function atlas(index,stop=0){
  if(hash!==location.hash)try{history.replaceState(history.state,'',hash)}catch{}
 }
 function souvenir(){
- if(current!=='atlas')return;
- const c=course(atlasIndex),stop=atlasRoute[stopIndex];
+ if(current!=='atlas'&&current!=='show')return;
+ showReturn=current==='show';
+ const shot=showReturn?sceneAt(showTime,opt.motion):null;
+ const c=shot?vis.course:course(atlasIndex),stop=shot?shot.stop:atlasRoute[stopIndex];
+ if(shot)setPlaying(false);
  // Read this exact frame synchronously without retaining the WebGL buffer.
  draw(0);
  let card;
  try{
-  card=postcard(vis.canvas,{course:c.id,region:c.region,title:stop.title,index:stopIndex,count:atlasRoute.length});
+  card=postcard(vis.canvas,{course:c.id,region:c.region,title:stop.title,index:shot?shot.city*4+shot.index:stopIndex,count:shot?12:atlasRoute.length});
  }catch{notify('Couldn’t print this view. Try Fast in Settings.');return}
- const share=/^https?:$/.test(location.protocol);
+ const share=!shot&&/^https?:$/.test(location.protocol);
  screen('souvenir',`<div class="row">${icon('back','back','Back to this stop')}<h2>Postcard</h2></div>
   <div class="print-frame">Developing…</div>
   <div class="print-note"><strong>${stop.title}</strong><p>${stop.hint}</p></div>
@@ -266,8 +295,10 @@ function lighting(shot){
   $('light-copy').innerHTML=lightNote(lit);
  }
  const tourLight=shot && (passing || (isBridge(shot.stop) && shot.kind==='landmark'));
- note.hidden=shot?!tourLight:!(passing&&current==='live');
- $('light-next').hidden=!tourLight;
+ const hidden=shot?!tourLight:!(passing&&current==='live');
+ if(note.hidden!==hidden)note.hidden=hidden;
+ const button=$('light-next');
+ if(button.hidden!==!tourLight)button.hidden=!tourLight;
 }
 function changeLights(){
  if(current!=='watch'||!bridge||$('light-note').hidden)return;
@@ -277,11 +308,16 @@ function changeLights(){
  draw(0);
 }
 function draw(dt){
+ repaint=false;
  let shot=null;
- if(view==='lookout'){
+ if(view==='review'){
+  shot=race.relay.review(reviewIndex,reviewPhase);
+  $('review-time').style.transform='scaleX('+reviewPhase+')';
+ }else if(view==='festival'){
+  shot=showShot();
+ }else if(view==='lookout'){
   shot=pip.shot(dt,opt.motion);
  }else if(view==='atlas'){
-  if(radio&&current==='atlas')songTitle();
   atlasTime+=dt;
   shot={stop:atlasRoute[stopIndex],t:opt.motion?.5-.5*Math.cos(atlasTime*.38):.5};
  }else if(view==='tour'){
@@ -297,9 +333,98 @@ function draw(dt){
  vis.draw(dt,view,opt.motion,shot);
  if(current==='lookout')pip.focus(vis,menu.querySelector('.pip-target'));
 }
+function eventAddress(show=false){
+ const address=(show?'#show-':'#relay-')+relayCities[relay.city]+(relay.reverse?'-reverse':'');
+ if(location.hash!==address)try{history.replaceState(history.state,'',address)}catch{}
+}
+function lightMenu(city=relay.city){
+ clearGuide(ico);guide=null;bridge=null;radio=false;race=null;cup=null;
+ controls.setActive(false);$('hud').hidden=true;$('effect').className='';
+ paused=false;showPlaying=false;view='festival';
+ audio.stopEngine();audio.pause(false);audio.theme('menu');
+ relay.city=city;
+ previewPhase=0;
+ showTime=city*24+[21,3,21][city];
+ showScene=-1;
+ screen('relay',relayMenu(buttons,relay,load));
+ eventAddress();
+ draw(0);
+}
+function showStart(time,play=true){
+ if(race)lightMenu();
+ view='festival';showTime=time;showScene=-1;
+ screen('show',theatreMenu(buttons));
+ setPlaying(play);
+ draw(0);
+}
+function setPlaying(play){
+ showPlaying=play;lastUI=performance.now();repaint=true;
+ if(play){
+  audio.theme('festival');
+  audio.seekFestival(showTime);
+ }
+ audio.pause(!play);
+ const hold=menu.querySelector('[data-action=hold]');
+ hold.innerHTML=play?'Ⅱ':ico('play');
+ hold.setAttribute('aria-label',play?'Pause show':'Play show');
+}
+function showStep(dir){
+ showTime=((Math.floor(showTime/6)+dir+12)%12)*6;
+ if(!showPlaying)showTime+=3;
+ audio.seekFestival(showTime);
+ draw(0);
+}
+function showShot(){
+ const preview=current!=='show'&&current!=='souvenir';
+ const shot=sceneAt(showTime,opt.motion,preview);
+ const n=shot.city*4+shot.index;
+ const c=festivalCourse(course(venueIndex[shot.city],false));
+ if(vis.course!==c||vis.race){
+  vis.load(c);vis.clear();vis.lightBridge?.(shows[0].colors);
+ }
+ if(!preview&&current==='show'){
+  if(n!==showScene){
+   showScene=n;relay.city=shot.city;eventAddress(true);
+   $('act-city').textContent=cityNames[shot.city];
+   $('act-num').textContent='Festival · '+two(n+1)+' / 12';
+   $('act-title').textContent=shot.stop.title;
+   $('act-detail').textContent=shot.stop.hint;
+  }
+  $('show-timer').style.transform='scaleX('+(showTime/72)+')';
+ }
+ return shot;
+}
+function updateShow(time){
+ const preview=current==='relay';
+ if(!repaint&&(!showPlaying&&!preview||preview&&!opt.motion))return;
+ if(!repaint&&time-lastUI<(opt.quality==='saver'?65:32))return;
+ const dt=clamp((time-lastUI)/1000,0,.25);
+ lastUI=time;
+ if(preview){
+  if(opt.motion){
+   previewPhase=(previewPhase+dt*.46)%(Math.PI*2);
+   showTime=Math.floor(showTime/6)*6+3+2.35*Math.sin(previewPhase);
+  }
+ }else if(showPlaying){
+  // Follow audio over a slow camera change. Without a working audio device
+  // the local timeline still plays the complete show.
+  const t=audio.festivalTime(showTime);
+  showTime=(t??(showTime+dt))%72;
+  if(!opt.motion&&Math.floor(showTime/6)===showScene&&!repaint){
+   // Advance the playhead without redrawing the frozen 3D shot.
+   $('show-timer').style.transform='scaleX('+(showTime/72)+')';
+   return;
+  }
+ }
+ draw(dt);
+}
 function more(){
  const entry=(key,name,detail,active)=>btn(key,'<strong>'+name+'</strong><small>'+detail+'</small>','format '+selected(active));
  overlay('more','Race modes',`
+ ${entry('festival','Light Relay','Fly through 15 light gates or watch the three-city festival.')}
+ ${entry('pacific','Pacific Cup','Chongqing → Tokyo → San Francisco.',mode===1&&groupOf(opt.track)===7)}
+ ${entry('chongqing','Vertical Current','Follow Line 2 into the neon rooftops of Chongqing.',mode===0&&opt.track===16)}
+ ${entry('sf','Fogline','Cross the Golden Gate and chase a cable car.',mode===0&&opt.track===17)}
  ${entry('city','City Cup','Brisbane → Maribor → Celje. Three races, two laps each.',mode===1&&opt.track===12)}
  ${entry('north','Northside Rush','Race the Chermside circuit in Brisbane North.',mode===0&&opt.track===13)}
  ${entry('brisbane','Brisbane Cup','Chermside → Riverlight → Fortitude Valley.',mode===1&&groupOf(opt.track)===5)}
@@ -330,7 +455,7 @@ function trackMenu(){
  <div class="direction">${btn('reverse',opt.reverse?'⇄ Reverse':'⇄ Forward',selected(opt.reverse),'Switch race direction. '+(opt.reverse?'Reverse':'Forward'))}</div>
  <div class="track-info"><div class="title"><div class="kicker">${cupInfo?cups[group]+' · Round '+(cupTracks[group].indexOf(preview)+1):c.region}</div>
  <h2 class="name">${c.name}</h2>
- <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo&&group===5?'Chermside → Riverlight → Valley':cupInfo&&group===6?'Second Hand City → Light Shift → New Intelligence':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
+ <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo&&group===5?'Chermside → Riverlight → Valley':cupInfo&&group===6?'Second Hand City → Light Shift → New Intelligence':cupInfo&&group===7?'Chongqing → Tokyo → San Francisco':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
  <canvas width="420" height="260" id="course-map" aria-label="Course layout"></canvas>
  <div class="nav">${icon('prev','prev','Previous circuit')}${btn('choose',cupInfo?'Select cup':'Select','primary')}${icon('next','next','Next circuit')}</div>
  </div>
@@ -417,6 +542,14 @@ function showBanner(text,seconds=.9,color=''){
 let crystal=0,lastCrystal=-2;
 function cue(key,v){
  if(key==='finish')return;
+ if(key==='gate'){
+  const r=race.relay;
+  if(v)audio.cue('crystal'+(1+(r.streak-1)%3));
+  else audio.cue('nav');
+  const text=!v?'Miss':v===2?'Centre +25':'Lit +15';
+  showBanner(text+(r.streak>=3?' · '+r.streak+' in a row':''),.75,v===2?'#ffe47d':v?'#83fff1':'#ffc2c4');
+  return;
+ }
  if(key==='pad'||key==='drift')audio.cue('boost');
  else if(key==='spark'){
   crystal=race.time-lastCrystal<1.5?(crystal+1)%3:0;
@@ -441,14 +574,16 @@ function cue(key,v){
 function runKey(){
  return routeKey(mode===2?'time-'+opt.track:race.format+'-'+race.course.id+'-'+opt.level+'-'+race.laps);
 }
-function start(fresh=false,fromStop=null){
+function start(fresh=false,fromStop=null,lights=false){
  clearGuide(ico);guide=null;lightingHold=0;
  if(mode===1&&fresh)cup={n:groupOf(opt.track),round:0,scores:pilots.map(()=>0)};
- const index=mode===1?cupTracks[cup.n][cup.round]:opt.track;
- const c=course(index);
+ const index=lights?venueIndex[relay.city]:mode===1?cupTracks[cup.n][cup.round]:opt.track;
+ const c=lights?festivalCourse(course(index,relay.reverse)):course(index);
  vis.load(c);
- race=new Race(c,pilots,{pilot:opt.pilot,laps:mode===1||mode===4?2:mode===2?1:opt.laps,solo:mode===2||mode===5,format:format(),autoUse:opt.power==='auto',level:opt.level,callback:cue,assist:opt.assist,seed:Math.floor(Math.random()*999999)});
- const pb=mode===2?best(runKey()):null;
+ const options=lights?{laps:1,solo:true,format:'relay',level:relay.level}:
+  {laps:mode===1||mode===4?2:mode===2?1:opt.laps,solo:mode===2||mode===5,format:format(),level:opt.level};
+ race=new Race(c,pilots,{...options,pilot:opt.pilot,autoUse:opt.power==='auto',callback:cue,assist:opt.assist,seed:Math.floor(Math.random()*999999)});
+ const pb=lights?readLight(load,relay.city,relay.level,relay.reverse):mode===2?best(runKey()):null;
  const path=pb?.ghost;
  const ok=Array.isArray(path)&&path.length<=4500&&path.every(u=>Array.isArray(u)&&u.length===2&&u.every(Number.isFinite));
  vis.grid(race,ok?path:null,pb?.pilot);
@@ -462,11 +597,24 @@ function start(fresh=false,fromStop=null){
  else{controls.setActive(true);lighting()}
  nextFrame=performance.now();
 }
+function reviewGate(index){
+ const r=race.relay;
+ reviewIndex=(index+r.clips.length)%r.clips.length;
+ reviewPhase=1;
+ view='review';
+ screen('review',reviewMenu(buttons,r,reviewIndex));
+ draw(0);
+}
 function results(){
  clearGuide(ico);paused=false;audio.pause(false);
  current='results';controls.setActive(false);$('hud').hidden=true;$('effect').className='';
  // Race timing is final. The camera can keep following the autopilot.
  view='results';audio.stopEngine();vis.draw(0,view,opt.motion);
+ if(race.relay){
+  const best=readLight(load,relay.city,relay.level,relay.reverse);
+  overlay('results',cityNames[relay.city]+' · Relay',relayResults(buttons,race,best,newRecord,storage),false);
+  return;
+ }
  const a=race.me,first=a.rank===1;
  const standings=race.ladder.map((b,i)=>`<div class="order ${b===a?'me':''}">${i+1}<span>${dot(b.id)}${pilots[b.id].name}</span><span>${b.finish!=null?chrono(b.finish):'−'+b.gap+' m'}</span></div>`).join('');
  const final=mode===1&&cup.round===2;
@@ -489,6 +637,17 @@ function ordinal(n){return n+(['th','st','nd','rd'][n]||'th')}
 function finish(){
  const a=race.me;
  current='finish';view='finish';finishWait=3.65;controls.setActive(false);
+ if(race.relay){
+  const r=race.relay;
+  const previous=readLight(load,relay.city,relay.level,relay.reverse);
+  const run={hits:r.hits,centres:r.centres,time:a.finish,pilot:a.id,ghost};
+  if(betterRun(run,previous))newRecord=save(relayKey(race.course.id,relay.level,relay.reverse),run);
+  audio.cue(medal(r.hits)?'win':'finish');
+  $('hud').hidden=true;$('effect').className='';
+  const award=medals[medal(r.hits)];
+  screen('finish','<div class="line-place">'+r.hits+' / 15</div><div class="line-note">'+(r.hits>=6?award:'Relay')+' · Autopilot</div>'+btn('results','Results '+ico('next'),'primary'));
+  return;
+ }
  audio.cue(a.rank===1?'win':'finish');
  const record=best(runKey());
  if(!record||a.finish<record.time){
@@ -538,7 +697,12 @@ function cycleCamera(){
  if(current==='live'||current==='grid')showBanner(cameraNames[opt.angle],.68);else notify(cameraNames[opt.angle]);
 }
 function back(){
- if(current==='lookout')album();
+ if(current==='review'){results();return}
+ if(current==='show'||current==='rules'||current==='relaygrade')lightMenu();
+ else if(current==='relay')home();
+ else if(current==='souvenir'&&showReturn)showStart(showTime,false);
+ else if(current==='results'&&race?.relay)lightMenu();
+ else if(current==='lookout')album();
  else if(current==='album')records();
  else if(current==='atlas')home();
  else if(current==='rivers')act('destinations');
@@ -563,7 +727,30 @@ async function act(id,tap){
  const [key,x,y]=id.split('-');
  audio.unlock();audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
  switch(key){
-  case 'atlas':atlas(opt.track);break;
+  case 'festival':lightMenu();break;
+  case 'venue':lightMenu(+x);break;
+  case 'rules':overlay('rules','Light Relay',relayRules()+btn('back','Got it','primary relay-dismiss'));break;
+  case 'relaygrade':
+   overlay('relaygrade','Difficulty',difficulties.map((label,i)=>btn('lightlevel-'+i,
+    '<strong>'+label+'</strong><small>'+['Generous gates and forgiving rails','Tighter lines and faster exits','Narrow gates. Brake before tight turns.'][i]+'</small>',
+    'format '+selected(relay.level===i))).join(''));break;
+  case 'lightlevel':relay.level=+x;lightMenu();break;
+  case 'relayflip':relay.reverse=!relay.reverse;lightMenu();break;
+  case 'launch':case 'retrylight':mode=0;start(true,null,true);break;
+  case 'study':{
+   const marks=race.relay.marks;
+   reviewGate(marks.indexOf(Math.min(...marks)));
+   break;
+  }
+  case 'slow':reviewPhase=0;lastUI=performance.now();break;
+  case 'gateprev':case 'gatenext':reviewGate(reviewIndex+(key==='gateprev'?-1:1));break;
+  case 'nextlight':lightMenu((relay.city+1)%3);break;
+  case 'program':showStart(relay.city*24);break;
+  case 'hold':setPlaying(!showPlaying);break;
+  case 'rewind':case 'forward':showStep(key==='forward'?1:-1);break;
+  case 'capture':souvenir();break;
+  case 'curtain':menu.classList.toggle('curtain');break;
+  case 'atlas':atlas(race?.relay?venueIndex[relay.city]:opt.track);break;
   case 'radio':{
    if(!opt.music&&!radio){notify('Turn up Music in Settings first');break}
    radio=!radio;
@@ -589,6 +776,8 @@ async function act(id,tap){
   case 'mode':mode=+x;firstView=0;home();break;
   case 'brisbane':opt.track=13;mode=1;prefsChanged();home();break;
   case 'north':opt.track=13;mode=0;prefsChanged();home();break;
+  case 'chongqing':case 'sf':case 'pacific':
+   opt.track=key==='sf'?17:16;mode=key==='pacific'?1:0;prefsChanged();home();break;
   case 'clock':case 'timecup':opt.track=15;mode=key==='clock'?0:1;prefsChanged();home();break;
   case 'city':opt.track=12;mode=1;prefsChanged();home();break;
   case 'angle':cycleCamera();break;
@@ -635,7 +824,7 @@ async function act(id,tap){
    previous=current;
    overlay('confirm',mode===5?'Leave tour?':key==='retry'?'Restart race?':mode===1?'Leave cup?':'Leave race?',`<p>${mode===5?'Return to the main menu.':key==='quit'&&mode===1?'This ends the current championship.':'Current race progress will be lost.'}</p><div class="row">${btn('back','Stay')}${btn(key==='retry'?'again':'home',key==='retry'?'Restart':'Leave','primary')}</div>`);
    break;
-  case 'again':start();break;
+  case 'again':start(false,null,!!race?.relay);break;
   case 'sound':
    if(opt.music||opt.sfx){opt.music=0;opt.sfx=0}else{opt.music=.48;opt.sfx=.72}
    prefsChanged();menu.querySelector('[data-action=sound]').innerHTML=ico(opt.music||opt.sfx?'sound':'mute');
@@ -676,6 +865,7 @@ $('world').addEventListener('click',e=>{
  else act('clean');
 });
 menu.addEventListener('click',e=>{
+ if(current==='show'&&menu.classList.contains('curtain')){menu.classList.remove('curtain');return}
  const b=e.target.closest('button');if(b)act(b.dataset.action,e.detail?e:null);
 });
 menu.addEventListener('input',e=>{
@@ -684,6 +874,17 @@ menu.addEventListener('input',e=>{
 $('item').onclick=()=>{if(current==='live'&&race?.boxes)race.use()};
 $('pause').onclick=pause;$('angle').innerHTML=ico('camera');$('angle').onclick=cycleCamera;
 function navigate(a){
+ if(current==='review'&&(a==='left'||a==='right')){act(a==='left'?'gateprev':'gatenext');return}
+ if(current==='show'){
+  if(a==='back'){back();return}
+  if(a==='left'||a==='right'){act(a==='left'?'rewind':'forward');return}
+  if((a==='up'||a==='down')&&menu.classList.contains('curtain')){act('curtain');return}
+  if(a==='start'){act('hold');return}
+  if(a==='accept'&&(menu.classList.contains('curtain')||!menu.contains(document.activeElement))){
+   act(menu.classList.contains('curtain')?'curtain':'hold');return;
+  }
+ }
+ if(current==='relay'&&(a==='left'||a==='right')){lightMenu((relay.city+(a==='left'?2:1))%3);return}
  if(current==='photo'){
   if(a==='back'||a==='start')closePhoto?.();
   return;
@@ -707,7 +908,7 @@ function navigate(a){
   act(a==='left'?'prev':'next');return;
  }
  const list=[...menu.querySelectorAll('button:not([disabled]),input,a')].filter(b=>b.offsetWidth);
- const focused=menu.querySelector('[data-focus]')||document.activeElement;
+ const focused=menu.contains(document.activeElement)?document.activeElement:menu.querySelector('[data-focus]');
  const ix=list.indexOf(focused);
  const primary=menu.querySelector('.primary')||list[0];
  if(a==='accept'||a==='start'){(ix<0?primary:focused)?.click();return}
@@ -718,9 +919,16 @@ function navigate(a){
  const i=ix<0?list.indexOf(primary):(ix+(['down','right'].includes(a)?1:-1)+list.length)%list.length;
  const next=list[i];next?.setAttribute('data-focus','');next?.focus();audio.cue('nav');
 }
+menu.addEventListener('focusin',e=>{
+ const previous=menu.querySelector('[data-focus]');
+ if(previous!==e.target)previous?.removeAttribute('data-focus');
+});
 menu.addEventListener('pointerdown',()=>menu.querySelector('[data-focus]')?.removeAttribute('data-focus'));
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!ready)return;
+ if(current==='show'&&(e.code==='KeyH'||e.code==='Space'||e.code==='KeyP')){
+  e.preventDefault();if(!e.repeat)act(e.code==='KeyH'?'curtain':'hold');return;
+ }
  if(current==='watch'){
   if(e.code==='KeyL'&&!e.repeat){changeLights();return}
   const action={ArrowLeft:'earlier',ArrowRight:'later',KeyH:'clean',KeyC:'angle',KeyP:'pause',Escape:race.done?'results':'pause'}[e.code];
@@ -740,7 +948,17 @@ function frame(time){
  // Poll every frame, even when menu animation is throttled or the camera is frozen.
  const dt=clamp((time-nextFrame)/1000,0,.125);nextFrame=time;
  const input=controls.read(dt,current==='live'&&accum+dt>=step);
+ if(current==='relay'||current==='show'){updateShow(time);return}
  if(paused||current==='souvenir')return;
+ if(current==='review'){
+  if(reviewPhase<1&&time-lastUI>=(opt.quality==='saver'?32:15)){
+   const elapsed=Math.min(.125,(time-lastUI)/1000);
+   lastUI=time;
+   reviewPhase=Math.min(1,reviewPhase+elapsed/2.65);
+   draw(elapsed);
+  }
+  return;
+ }
  const saver=opt.quality==='saver';
  const elapsedDraw=present(time,dt,saver);
  if(current==='watch'){
@@ -767,7 +985,13 @@ function frame(time){
  }
  const game=current==='live'||current==='grid';
  const drawDt=game?elapsedDraw:clamp((time-lastUI)/1000,0,.125);
- if(!game&&(time-lastUI)<(opt.motion?saver?65:32:150))return;
+ if(!game){
+  // Sheets and still previews retain their last WebGL frame. Gamepad
+  // polling above and radio metadata updates do not depend on rendering.
+  if(!repaint&&time-lastUI<(opt.motion?saver?65:32:150))return;
+  if(current==='atlas'&&radio)songTitle();
+  if(!repaint&&(!opt.motion||menu.dataset.screen==='overlay')){lastUI=time;return}
+ }
  lastUI=time;
  if(game){
   if(current==='grid'){
@@ -779,7 +1003,7 @@ function frame(time){
   }else if(current==='live'){
    accum+=dt;
    while(accum>=step&&!race.done){
-    if(mode===2&&race.time*10>=ghost.length&&ghost.length<4500){
+    if((mode===2||race.relay)&&race.time*10>=ghost.length&&ghost.length<4500){
      ghost.push([Math.round(race.me.s*100)*.01,Math.round(race.me.x*100)*.01]);
     }
     race.tick(input);accum-=step;
@@ -797,27 +1021,28 @@ function frame(time){
  }
  if(drawDt>=0)draw(drawDt);
 }
-function resize(){
+function resize(force=false){
  if(!vis)return;
- vis.resize();if(ready&&current!=='photo'&&current!=='souvenir')draw(0);
+ const changed=vis.resize();
+ if((changed||force===true)&&ready&&current!=='photo'&&current!=='souvenir')draw(0);
 }
 window.addEventListener('resize',resize);
 window.visualViewport?.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){pause();audio.pause(true)}
- else {nextFrame=performance.now();if(!paused)audio.pause(false)}
+ if(document.hidden){if(current==='show')setPlaying(false);pause();audio.pause(true)}
+ else {nextFrame=performance.now();repaint=true;if(!paused&&current!=='show'&&current!=='souvenir')audio.pause(false)}
 });
 window.addEventListener('blur',()=>{if(ready)pause()});
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();notify('Graphics paused. Waiting for recovery.')});
 $('world').addEventListener('webglcontextrestored',()=>{
  // Repaint after Three has rebuilt its resources, even for a stationary shot.
  vis?.water?.invalidate();
- requestAnimationFrame(resize);notify('Graphics restored');
+ requestAnimationFrame(()=>resize(true));notify('Graphics restored');
 });
 try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the system sans-serif fallback. */ }
 try{
  vis=new Visuals($('world'));
- prefsChanged();selectLink();if(current!=='atlas')home();draw(.001);ready=true;$('loading').hidden=true;
+ prefsChanged();selectLink();if(current==='home')home();draw(.001);ready=true;$('loading').hidden=true;
  if(!storage)notify('Progress cannot be saved in this browser.');
  requestAnimationFrame(frame);
 }catch(e){

@@ -8,12 +8,14 @@ export function backdrop(scene,course){
  const sunlight=new T.DirectionalLight(course.night?0xe3d4ff:0xffeddb,course.night?1.68:2.35);
  sunlight.position.set(-.5,.75,-.45);
  scene.add(sunlight,new T.HemisphereLight(course.night?0xc9cbff:0xfffafa,course.night?0x606cba:0x869ad1,course.night?1.72:1.95));
- scene.fog=new T.FogExp2(course.fog,course.id==='valley'?.00193:course.night?.00285:['brisbane','celje','maribor','chermside'].includes(course.id)?.00185:.00248);
+ scene.fog=new T.FogExp2(course.fog,course.festival?.00205:course.id==='valley'?.00193:course.id==='chongqing'?.002:course.night?.00285:['brisbane','celje','maribor','chermside','sf'].includes(course.id)?.00185:.00248);
  scene.background=new C(course.fog);
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
  uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
- uniforms.sun={value:new V(course.id==='brisbane'?-.96:course.id==='chermside'?-1:-.35,course.id==='brisbane'?.2:course.id==='chermside'?.17:course.night?.34:.43,course.id==='chermside'?.28:-1).normalize()};
+ if(course.festival)uniforms.sunColor.value.multiplyScalar(.38);
+ const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1]};
+ uniforms.sun={value:new V(...(sunPath[course.id]||[-.35,course.night?.34:.43,-1])).normalize()};
  const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,
  vertexShader:`varying vec3 look;
  void main(){look=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -60,6 +62,39 @@ export function backdrop(scene,course){
  return Object.assign((cam,t)=>{mesh.position.copy(cam.position);uniforms.time.value=t},{uniforms});
 }
 
+// City facades contain tens of thousands of already-coloured vertices.
+// Copy their packed triples directly when no conversion or tint is needed.
+const identity=new T.Matrix4();
+function packed3(attr,count){
+ return attr?.itemSize===3&&!attr.normalized&&!attr.isInterleavedBufferAttribute&&
+  attr.array instanceof Float32Array&&attr.count===count&&attr.array.length===count*3;
+}
+function writePacked(mesh,attrs,color,nm,a,c,n,off){
+ const {position,normal}=attrs,count=position.count;
+ const tint=mesh.material.color,matrix=mesh.matrixWorld,e=matrix.elements;
+ if(tint.r!==1||tint.g!==1||tint.b!==1||e[3]!==0||e[7]!==0||e[11]!==0||e[15]!==1||
+    !packed3(position,count)||!packed3(color,count)||(n&&!packed3(normal,count)))return false;
+ c.set(color.array,off);
+ const pos=position.array;
+ if(matrix.equals(identity))a.set(pos,off);
+ else for(let j=0;j<pos.length;j+=3){
+  const x=pos[j],y=pos[j+1],z=pos[j+2];
+  a[off+j]=e[0]*x+e[4]*y+e[8]*z+e[12];
+  a[off+j+1]=e[1]*x+e[5]*y+e[9]*z+e[13];
+  a[off+j+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+ }
+ if(n){
+  const norm=normal.array,m=nm.elements;
+  for(let j=0;j<norm.length;j+=3){
+   const x=norm[j],y=norm[j+1],z=norm[j+2];
+   const dx=m[0]*x+m[3]*y+m[6]*z,dy=m[1]*x+m[4]*y+m[7]*z,dz=m[2]*x+m[5]*y+m[8]*z;
+   const inv=1/(Math.sqrt(dx*dx+dy*dy+dz*dz)||1);
+   n[off+j]=dx*inv;n[off+j+1]=dy*inv;n[off+j+2]=dz*inv;
+  }
+ }
+ return true;
+}
+
 // Combine simple static objects into a small number of vertex-coloured spatial batches.
 export function batch(group,cell=370){
  const buckets=new Map(),gone=[],geos=new Set(),mats=new Set();
@@ -92,6 +127,10 @@ export function batch(group,cell=370){
    nm.getNormalMatrix(o.matrixWorld);
    const count=attrs.position.count, length=g.index?.count??count;
    for(let i=0;i<length;i++)ids[k++]=p+(g.index?g.index.getX(i):i);
+   if(writePacked(o,attrs,color,nm,a,c,n,p*3)){
+    p+=count;
+    continue;
+   }
    for(let i=0;i<count;i++,p++){
     v.fromBufferAttribute(attrs.position,i).applyMatrix4(o.matrixWorld).toArray(a,p*3);
     if(n)v.fromBufferAttribute(attrs.normal,i).applyNormalMatrix(nm).toArray(n,p*3);

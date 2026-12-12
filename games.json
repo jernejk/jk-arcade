@@ -2,14 +2,14 @@
   {
     "id": "vector-tide",
     "title": "Vector Tide",
-    "pitch": "Bank through Brisbane, climb the vineyards of Maribor and dive into Celje. Race seven rivals, challenge one ace or let autopilot fly a scenic tour.",
+    "pitch": "Dive through Chongqing and race across the Golden Gate. Challenge seven rivals, light up three rivers in Light Relay or let autopilot take you on a city tour.",
     "controls": "Steer with touch, tilt, a controller or Arrows. Hold Drift through a bend, release for a kick and use gold boxes for power-ups. Space drifts, Shift boosts and E uses an item.",
     "url": "vector-tide/",
     "shot": "shots/vector-tide.webp",
     "accent": "#67ffe4",
     "playsOn": ["touch", "keyboard", "gamepad"],
     "genre": "Racing",
-    "feature": "Sixteen 3D circuits. Cross two centuries in Second Hand City or tune in to Tide FM."
+    "feature": "18 circuits. Fly from Chongqing to San Francisco or light up three rivers in Light Relay."
   },
   {
     "id": "tideline",

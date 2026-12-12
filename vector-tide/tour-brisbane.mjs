@@ -16,7 +16,7 @@ export const brisbaneStops = {
     {at:0.643, title:'Streets Beach', hint:'Follow the white curl of sand around the turquoise lagoon.',
       eye:[493,105,113], end:[496,93,156], look:[361,22,176], fov:59},
     {at:0.762, title:'South Bank', hint:'The glowing gondolas turn above the treetops.',
-      eye:[297,77,294], end:[256,79,312], look:[162,48,184], fov:56},
+      eye:[297,77,294], end:[256,79,312], look:[162,48,184], fov:56, portraitFov:76},
     {at:0.878, title:'City Hall', hint:'Can you tell the time as the pilot rounds the tower?',
       eye:[75,62,338], end:[49,53,277], look:[-74,48,296], fov:52},
   ],

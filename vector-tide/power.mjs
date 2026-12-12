@@ -36,5 +36,5 @@ export function reflectScenery(quality,adaptive,view,shot){
   if(quality!=='auto'||adaptive<.82)return false
   // The deck hides most of the river from a driver's seat. Keep moving
   // water, wakes and sky highlights there without another render pass.
-  return view==='photo'||view==='atlas'||view==='lookout'||view==='tour'&&shot?.kind==='landmark'
+  return view==='photo'||view==='atlas'||view==='festival'||view==='lookout'||view==='tour'&&shot?.kind==='landmark'
 }

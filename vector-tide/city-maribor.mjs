@@ -21,7 +21,7 @@ function ground(ctx) {
     [116,401,124,193,90], [270,110,116,122,104], [-153,255,111,87,45]
   ]
   const river=x=>-117+212/(1+Math.exp((x+262)/46))
-  function height(x,z) {
+  function height(x,z,nearby=road) {
     const riverDistance=Math.abs(z-river(x))
     if (riverDistance<91) return -8
     let h=7 + Math.sin(x*.024-z*.021)*2.5
@@ -32,7 +32,7 @@ function ground(ctx) {
     if (x>-205 && z<-220 && z>-342) h=Math.min(h,7+(-z-220)*.085)
     h=terrace(x,z,Math.min(h,(riverDistance-91)*.54))
     h=stadiumCut(x,z,h)
-    for (const {p,bank,width} of road) {
+    for (const {p,bank,width} of nearby) {
       const dx=p.x-x, dz=p.z-z
       if (Math.abs(dx)>200 || Math.abs(dz)>200) continue
       const margin=Math.max(0,Math.sqrt(dx*dx+dz*dz)-width/2-14)
@@ -45,9 +45,11 @@ function ground(ctx) {
   for (let i=0;i<=96;i++) {
     const column=grid[i]=[]
     const x=(i-59)*pitch
+    // Every height in this column has the same horizontal clearance bound.
+    const nearby=road.filter(({p})=>Math.abs(p.x-x)<=200)
     for (let j=0;j<=114;j++) {
       const z=(j-60)*pitch
-      const p=column[j]=[x,height(x,z),z]
+      const p=column[j]=[x,height(x,z,nearby),z]
       if (!i || !j) continue
       const a=grid[i-1][j-1],c=grid[i-1][j],d=column[j-1]
       if (Math.max(a[1],c[1],d[1],p[1])<0) continue

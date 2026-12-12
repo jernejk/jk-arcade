@@ -101,6 +101,7 @@ const recordings = {
   brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
   circuit: 'circuit', valley: 'valley', clock: 'valley',
+  chongqing: 'circuit', sf: 'valley', festival: 'prism',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
@@ -551,6 +552,7 @@ export function createAudio() {
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
   let silenceAt = 0
+  let festivalOffset = 0
   const lastCue = new Map()
 
   function wake() {
@@ -570,6 +572,11 @@ export function createAudio() {
   function release(song) {
     if (!song || song.dead) return
     song.dead = true
+    if (song.id === 'festival') {
+      song.request?.abort()
+      stopFestival(song)
+      song.buffer = null
+    }
     if (song.audio) {
       const el = song.audio
       el.onplaying = el.onwaiting = el.onerror = null
@@ -591,7 +598,7 @@ export function createAudio() {
       chase(tail.bus.gain, 0, now, .116)
       tail.until = now + .71
     }
-    chase(song.bus.gain, song.audio ? .81 : 1, now, tail ? .096 : .04)
+    chase(song.bus.gain, song.audio || song.buffer ? .81 : 1, now, tail ? .096 : .04)
   }
 
   function synth(id) {
@@ -621,6 +628,19 @@ export function createAudio() {
   }
 
   function play(song) {
+    if (song.buffer) {
+      if (song.voice || !music || paused || ctx.state !== 'running') return
+      const voice = ctx.createBufferSource()
+      voice.buffer = song.buffer
+      voice.loop = true
+      voice.loopEnd = 72
+      voice.connect(song.bus)
+      const now = ctx.currentTime
+      song.origin = now - festivalOffset
+      voice.start(now, festivalOffset)
+      song.voice = voice
+      return
+    }
     if (!song.audio?.paused || song.starting) return
     // A rejection from a retired element or an intentional pause is harmless.
     song.deadline = ctx.currentTime + 4
@@ -641,6 +661,10 @@ export function createAudio() {
     release(tail)
     tail = null
     const song = pending = { id, bus: gain(ctx, musicBus, 0), attempt: 0 }
+    if (id === 'festival') {
+      loadFestival(song)
+      return
+    }
     try {
       const el = song.audio = new Audio()
       song.source = ctx.createMediaElementSource(el)
@@ -662,6 +686,7 @@ export function createAudio() {
 
   function hold(song) {
     if (song?.schedule) song.held = true
+    if (song?.voice) stopFestival(song)
     if (!song?.audio || song.audio.paused) return
     song.attempt++
     song.starting = false
@@ -787,6 +812,10 @@ export function createAudio() {
     const next = has(scores, id) || has(recordings, id) ? id : 'menu'
     if (next === wanted || disposed) return
     wanted = next
+    if (pending?.id === 'festival') {
+      release(pending)
+      pending = null
+    }
     stopEngine()
     sync()
   }
@@ -856,5 +885,50 @@ export function createAudio() {
     if (!current || current.id !== wanted || pending) return 'tuning'
     return current.score && has(recordings, wanted) ? 'fallback' : 'live'
   }
-  return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose, station }
+  // A media element's currentTime can lead WebKit's audible samples by
+  // a second after a seek. Only decode this one short score, on entering
+  // the show. Its loop and the camera cuts share the same Web Audio clock.
+  async function loadFestival(song) {
+    song.deadline = ctx.currentTime + 5
+    try {
+      song.request = new AbortController()
+      const response = await fetch(new URL('./music/festival.mp3', import.meta.url), {
+        signal: song.request.signal
+      })
+      if (!response.ok) throw Error('Festival recording unavailable')
+      const data = await response.arrayBuffer()
+      if (song.dead) return
+      const buffer = await ctx.decodeAudioData(data)
+      if (song.dead || disposed) return
+      if (buffer.duration < 71.99 || buffer.duration > 72.1) throw Error('Incomplete festival recording')
+      song.request = null
+      song.deadline = 0
+      song.buffer = buffer
+      activate(song)
+      play(song)
+    } catch (error) {
+      failed(song, error)
+    }
+  }
+  function stopFestival(song) {
+    if (!song.voice) return
+    if (current === song) festivalOffset = (ctx.currentTime - song.origin) % 72
+    song.voice.stop()
+    song.voice.disconnect()
+    song.voice = null
+  }
+  function seekFestival(seconds) {
+    const song = pending || current
+    if (song?.buffer) stopFestival(song)
+    festivalOffset = seconds
+    if (wanted === 'festival' && song?.buffer) play(song)
+  }
+  function festivalTime(position) {
+    if (wanted !== 'festival' || !music || paused) return null
+    if (current?.voice && ctx.state === 'running') return (ctx.currentTime - current.origin) % 72
+    // Let a slow or unavailable decoder leave the animation running.
+    if (Number.isFinite(position)) festivalOffset = position
+    return null
+  }
+  return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose, station, seekFestival, festivalTime }
 }
