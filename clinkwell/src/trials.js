@@ -106,6 +106,9 @@ export function step(run) {
     b.vy += ny * impulse;
     // A dead-centre strike rolls off the crown instead of balancing forever.
     if (Math.abs(b.vx) < 28) b.vx = b.x <= 180 ? 58 : -58;
+    // Numbered practice seals still bounce the coin when struck early.
+    // Leave them available for a later return on this same drop.
+    if (p.number && p.number !== run.lit.length + 1) continue;
     if (run.hits.includes(i)) continue;
     run.hits.push(i);
     const fresh = p.seal && !run.lit.includes(i);

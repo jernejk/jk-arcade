@@ -1,4 +1,5 @@
 import { catcher, preview } from './trials.js';
+import { CENTRE, MEDALS, kickPath } from './tricks.js';
 
 const gold = '#ffd276', aqua = '#69ffe2', ink = '#061523';
 const palettes = [
@@ -6,6 +7,34 @@ const palettes = [
   ['#0a243a','#327a8a','#b7fcff'], ['#231939','#833e72','#ffbd74'],
   ['#311831','#a3483a','#ffcf69'], ['#121437','#214e87','#87cdff'],
 ];
+
+// Tiny engraved maps of the real seal positions for the practice tickets.
+export function routeStamp(board) {
+  const [night, sea, sun] = palettes[board.id];
+  const seals = board.pegs.filter(p => p.number);
+  const point = p => [p.x * .45 + 9, p.y * .15 + 2];
+  const id = 'sky-' + board.trick;
+  return `<svg viewBox="0 0 180 70" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="${id}" x2="0" y2="1">
+      <stop stop-color="${night}"/><stop offset=".8" stop-color="${sea}"/><stop offset="1" stop-color="${sun}"/>
+    </linearGradient></defs>
+    <path fill="url(#${id})" d="M0 0H180V70H0z"/>
+    <g fill="none" stroke="#ffecb6" stroke-opacity=".24">
+      <circle cx="90" cy="76" r="39"/><circle cx="90" cy="76" r="43"/><circle cx="90" cy="76" r="66"/>
+    </g>
+    <circle fill="${sun}" cx="90" cy="74" r="23"/>
+    <path fill="${night}" d="M0 29L22 52 32 45 68 66H112L151 42 158 46 180 23V70H0z"/>
+    <path fill="${ink}" d="M0 44L39 61 55 56 74 68 131 64 157 49 164 52 180 42V70H0z"/>
+    <polyline points="${seals.map(point).join(' ')}" fill="none" stroke-dasharray="2 3" stroke-width="2" stroke="#ffedb6"/>
+    ${board.pegs.map(p => {
+      const [x,y] = point(p);
+      return p.number ? `<g transform="translate(${x} ${y})">
+        <circle fill="#081933" stroke="${gold}" stroke-width="2" r="8"/>
+        <path fill="#fff0b8" d="M0 -6L1.6 -1.6 5 0 1.6 1.6 0 6 -1.6 1.6 -5 0 -1.6 -1.6Z"/></g>`
+        : `<circle cx="${x}" cy="${y}" r="2.2" fill="#81cddf" stroke="#142d43"/>`;
+    }).join('')}
+  </svg>`;
+}
 
 function circle(c, x, y, r, fill, stroke, width = 1) {
   c.beginPath();
@@ -39,11 +68,11 @@ function brass(c,y,r) {
 }
 
 // Cache the etched sky, rails, waves and mountains once per table.
-function scenery(board) {
+function scenery(board, scale) {
   const layer = document.createElement('canvas');
-  layer.width = 1080; layer.height = 1500;
+  layer.width = 360 * scale; layer.height = 500 * scale;
   const c = layer.getContext('2d');
-  c.scale(3,3);
+  c.scale(scale,scale);
   const [night, sea, sun] = palettes[board.id];
   const sky = c.createLinearGradient(0,0,0,360);
   sky.addColorStop(0,night); sky.addColorStop(.72,sea); sky.addColorStop(1,sun);
@@ -94,9 +123,13 @@ function scenery(board) {
   return layer;
 }
 
-function peg(c,p,lit,hit) {
+function peg(c,p,lit,hit,next) {
   const { x,y,r,seal }=p;
   const accent = lit ? aqua : seal ? gold : '#8edcee';
+  if (next) {
+    circle(c,x,y,r+7,null,'#ffec9f99',1.5);
+    for (const side of [-1,1]) flare(c,x+side*26,y,5,'#ffefab');
+  }
   if (seal || hit) glow(c,x,y,r*2,accent+'80');
   circle(c,x,y+4,r+2,ink);
   circle(c,x,y,r+1,seal ? brass(c,y,r) : '#467f94',ink,1.5);
@@ -107,21 +140,94 @@ function peg(c,p,lit,hit) {
       circle(c,x+14*Math.cos(a),y+14*Math.sin(a),.9,accent);
     }
     if(lit) path(c,[[x-7,y],[x-2,y+5],[x+8,y-6]],null,aqua,3);
-    else flare(c,x,y,12,gold);
+    else if (p.number) {
+      c.fillStyle = gold;
+      c.font = '900 21px system-ui'; c.textAlign = 'center';
+      c.fillText(p.number,x,y+7);
+    } else flare(c,x,y,12,gold);
   } else {
     circle(c,x,y,5,hit ? aqua : '#327c93','#aeefff');
     circle(c,x-1,y-2,1.7,'#f4ffff');
   }
 }
 
+function chevron(c, x, y, dir, color) {
+  const arrow = [[x-dir*4,y-6],[x+dir*3,y],[x-dir*4,y+6]];
+  path(c,arrow,null,ink,6);
+  path(c,arrow,null,color,3);
+}
+
+function ghost(c, record, tick, color) {
+  c.save();
+  c.globalAlpha = .94;
+  c.setLineDash([6,5]);
+  path(c,record.path,null,ink,3.8);
+  path(c,record.path,null,color,2.1);
+  c.setLineDash([]);
+  const [x, at, dir] = record.input;
+  circle(c,x,41,11,null,color,1.6);
+  if (dir) {
+    const [kx,ky] = record.path[at];
+    circle(c,kx,ky,10,ink,color,1.5);
+    chevron(c,kx,ky,dir,color);
+  }
+  if (record.path[tick]) {
+    const [tx,ty] = record.path[tick];
+    circle(c,tx,ty,10,'#84dfff4a',color,2);
+    flare(c,tx,ty,5,color);
+  }
+  c.restore();
+}
+
+function focusPaths(c, run) {
+  for (const dir of [-1,1]) {
+    const points = kickPath(run,dir);
+    const color = dir < 0 ? '#ffbf80' : '#86edff';
+    path(c,points,null,ink,4);
+    path(c,points,null,color,1.5);
+    for (let i=3;i<points.length;i+=3) circle(c,...points[i],2.6,color,ink,.8);
+    if (points.length > 6) chevron(c,...points[6],dir,color);
+  }
+}
+
+function stamp(c, run, effect, reduced) {
+  const { medal, lit } = run.result;
+  const color = ['#c8eafa','#f6ad73','#c7e5ff',gold][medal];
+  const t = reduced || !effect ? 1 : Math.min(1,effect.time * 4.5);
+  c.save();
+  c.translate(180,42);
+  const scale = 1 + .24 * (1-t) * Math.cos(4*t);
+  c.scale(scale,scale);
+  path(c,[[-92,0],[-77,-19],[77,-19],[92,0],[77,19],[-77,19],[-92,0]],ink,color,2);
+  for (const side of [-1,1]) flare(c,side*68,0,9,color);
+  c.font = '900 19px system-ui'; c.fillStyle = color;
+  c.fillText(medal ? MEDALS[medal].toUpperCase() : 'SEAL ' + (lit+1) + ' NEXT',0,7);
+  c.restore();
+}
+
 export function painter(canvas,board) {
-  const back = scenery(board);
+  // Two samples per unit already cover the largest single-density view.
+  // Keep the full 3x engraving for high-density screens and original trials.
+  const scale = board.trick && window.devicePixelRatio <= 1.5 ? 2 : 3;
+  canvas.width = 360 * scale;
+  canvas.height = 500 * scale;
+  const back = scenery(board, scale);
   const c = canvas.getContext('2d');
   let aim, dots, trail = [];
-  return (run, effects, reduced) => {
-    c.setTransform(3,0,0,3,0,0);
+  return (run, effects, reduced, best) => {
+    const practice = !!board.trick, focused = run.phase === 'focus';
+    c.setTransform(scale,0,0,scale,0,0);
     c.drawImage(back,0,0,360,500);
-    run.board.pegs.forEach((p,i) => peg(c,p,run.lit.includes(i),run.hits.includes(i)));
+    if (practice) {
+      const seals = board.pegs.slice(0,board.seals).map(p=>[p.x,p.y]);
+      path(c,seals,null,'#ffda763d',3);
+      if (run.result) ghost(c,run.result,-1,gold);
+      else if (best && !focused) {
+        const tick = reduced || !run.ball || run.replay ? -1 : run.ball.age;
+        ghost(c,best,tick,'#80deff');
+      }
+    }
+    run.board.pegs.forEach((p,i) => peg(c,p,run.lit.includes(i),run.hits.includes(i),p.number === run.lit.length+1));
     const cup = catcher(run);
     const left = cup.x-cup.width/2, right = left+cup.width;
     glow(c,cup.x,462,54,'#4effe894');
@@ -130,7 +236,12 @@ export function painter(canvas,board) {
     c.textAlign = 'center';
     c.font = 'bold 12px system-ui';
     c.fillStyle = '#ddfff9';
-    c.fillText('+300',cup.x,473);
+    if (practice) {
+      box(c,cup.x-CENTRE,452,CENTRE*2,21,'#573928');
+      box(c,cup.x-CENTRE,451,CENTRE*2,6,gold);
+      flare(c,cup.x,467,8,gold);
+      for (const side of [-1,1]) chevron(c,cup.x+side*21,467,-side,aqua);
+    } else c.fillText('+300',cup.x,473);
     const x = run.aim;
     box(c,x-19,0,38,24,ink);
     box(c,x-17,0,34,21,brass(c,10,11));
@@ -141,26 +252,47 @@ export function painter(canvas,board) {
       for (const [dx,dy] of dots) circle(c,dx,dy,2.4,'#fff8cf',ink,.6);
       trail = [];
     }
-    const b = run.ball || { x, y:41 };
+    if (focused) focusPaths(c, run);
+    if (run.result) stamp(c,run,effects.find(e => e.type === 'medal'),reduced);
+    const end = run.result?.path.at(-1);
+    const b = run.ball || (end ? { x:end[0], y:end[1] } : { x, y:41 });
     const color = [gold,'#c4e8ff','#ff9970','#ecadff'][run.die];
-    if (run.ball && !reduced) {
-      trail.push([b.x,b.y]);
-      if(trail.length>15) trail.shift();
+    if (run.ball && !reduced && !focused) {
+      if (practice) {
+        // Use simulation time so fast and slow displays see the same tail.
+        trail = run.path.slice(-29).filter((_,i) => i%2===0);
+      } else {
+        trail.push([b.x,b.y]);
+        if(trail.length>15) trail.shift();
+      }
       trail.forEach(([tx,ty],i)=>circle(c,tx,ty,1+i*.6,color+'55'));
     }
     glow(c,b.x,b.y,26,color+'bc');
     circle(c,b.x,b.y,11,brass(c,b.y,11),'#fffcd2',1.5);
     circle(c,b.x,b.y,8,'#a95220',color);
-    flare(c,b.x,b.y,7,color);
+    if (practice && run.ball && !reduced) {
+      c.save();
+      c.translate(b.x,b.y);
+      c.rotate((b.x-run.aim)/14 + b.age/50);
+      flare(c,0,0,8,'#fff4b8');
+      c.restore();
+    } else flare(c,b.x,b.y,7,color);
     for (const e of effects) {
+      if (e.type === 'medal') continue;
       const t = e.time;
-      const tint = e.type==='hit' ? '#ffffff' : aqua;
+      const tint = e.type==='hit' ? '#ffffff' : e.type==='kick' ? gold : aqua;
       c.globalAlpha = Math.min(1,(.85-t)*4);
       if (!reduced && t<.42) {
+        if (practice) circle(c,e.x,e.y,14+t*75,null,tint,3-t*7);
         for(let j=0;j<10;j++) {
           const a = j*Math.PI/5, r = 17+t*88;
           flare(c,e.x+r*Math.cos(a),e.y+r*Math.sin(a),5-t*10,tint);
         }
+      }
+      if (practice) {
+        if (e.type === 'kick' && t < .48) chevron(c,e.x,e.y,e.dir,gold);
+        c.globalAlpha = 1;
+        continue;
       }
       c.font = 'bold 17px system-ui';
       c.lineWidth = 4; c.strokeStyle = ink; c.fillStyle = tint;

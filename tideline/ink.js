@@ -19,6 +19,9 @@ const Ink = (() => {
     left:'<path d="M14.5 5L8 12L14.5 19"/>',
     right:'<path d="M9.5 5L16 12L9.5 19"/>',
     copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16V5Q4 3 6 3H15"/>',
+    link:'<path d="M8 10l-3 3a4.2 4.2 0 0 0 6 6l3-3M10 8l3-3a4.2 4.2 0 0 1 6 6l-3 3M9 15l6-6"/>',
+    play:'<path fill="currentColor" d="M6 4l13 8-13 8Z"/>',
+    pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
     star:'<use href="#marker" fill="currentColor"/>',
     unlock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15V17"/>'
   };

@@ -24,9 +24,9 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 function snapshot(ref) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 32 * 1024 * 1024 });
   const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css',
-    'night-train.html', 'rail.css', 'rail.js', 'rail-scene.js',
+    'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
     'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel'];
-  const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--', ...paths])
+  const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...paths])
     .toString().split('\n').filter(file => types[extname(file)]);
   if (!ref) return new Map(files.map(file => [file, readFileSync(new URL(file, root))]));
   const blobs = git(['cat-file', '--batch'], files.map(file => ref + ':' + file + '\n').join(''));
@@ -161,6 +161,28 @@ browserTest('a returning player upgrades from 11 games through #24, then plays o
   assert.ok((await page.goto(url + 'night-train.html')).fromServiceWorker());
   await page.waitForSelector('.stop');
   assert.equal(await page.locator('.stop').count(), 4);
+  // A newly upgraded launcher can build, reload and transfer a line offline
+  // before visiting the railway online for the first time.
+  await page.tap('#build');
+  await page.tap('[data-cell="12"]');
+  const draft = () => page.evaluate(() => Rail.unpack(localStorage.getItem(Rail.key)).draft.path);
+  assert.deepEqual(await draft(), [18, 12]);
+  await page.reload();
+  await page.tap('#build');
+  assert.deepEqual(await draft(), [18, 12]);
+  await page.tap('#collection');
+  await page.tap('#save-book');
+  const [railway] = await Promise.all([page.waitForEvent('download'), page.tap('#export')]);
+  const backup = readFileSync(await railway.path());
+  await page.keyboard.press('Escape');
+  await page.tap('#reset');
+  assert.deepEqual(await draft(), [18]);
+  await page.tap('#collection');
+  await page.tap('#save-book');
+  await page.setInputFiles('#import', { name:'railway.json', mimeType:'application/json', buffer:backup });
+  await page.tap('#restore');
+  assert.deepEqual(await draft(), [18, 12]);
+  assert.equal(await page.evaluate(() => localStorage.getItem('jk-arcade-theme')), theme);
   assert.ok((await page.goto(url + 'piece-by-pixel/?offline#mail@2026-12-12')).fromServiceWorker());
   await page.getByText('Daily · 12 Dec 2026').waitFor();
   assert.ok(!await page.goto(url + 'piece-by-pixel/?offline#mail@4'));

@@ -3,52 +3,200 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#100f29">
+<meta name="theme-color" content="#0d122b">
 <title>Night Train · JK’s Arcade</title>
 <link rel="icon" href="icons/favicon-48.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="rail.css">
+<script defer src="rail-engine.js"></script>
+<script defer src="rail-art.js"></script>
 <script defer src="rail-scene.js"></script>
+<script defer src="rail-post.js"></script>
 <script defer src="rail.js"></script>
 </head>
 <body>
-<header><a href="./" aria-label="Back to the arcade"><span aria-hidden="true">‹</span> Arcade</a>
-<time id="date"></time>
-<button id="collection" aria-haspopup="dialog">Tickets <b id="count">0</b></button></header>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-atlas" viewBox="0 0 24 24"><path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></symbol>
+  <symbol id="i-depot" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="3"/><path d="M5 8h2v4H5zm6 0h2v4h-2zm6 0h2v4h-2z"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="15" rx="2"/><path d="M2 6l10 8 10-8M3 19l6-7m12 7-6-7"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3zM7 3v6h9V3m-9 18v-7h10v7"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h18v5a2 2 0 010 4v5H3v-5a2 2 0 010-4zM15 6v2m0 3v2m0 3v2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 1Q14 10 22 12Q14 14 12 23Q10 14 2 12Q10 10 12 1" fill="currentColor"/></symbol>
+</svg>
+<header>
+  <a id="arcade" href="./"><svg aria-hidden="true"><use href="#i-back"/></svg> Arcade</a>
+  <button id="back" hidden><svg aria-hidden="true"><use href="#i-back"/></svg><span>Home</span></button>
+  <time id="date"></time>
+  <button id="collection" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-book"/></svg> Tickets <b id="count">0</b></button>
+  <button id="motion" class="round" aria-label="Pause the scenery"></button>
+  <button id="how" class="round" aria-label="How to play and sound" aria-haspopup="dialog">?</button>
+</header>
 <main>
-  <section class="window" aria-label="Journey">
-    <canvas aria-hidden="true" id="night"></canvas>
-    <div class="masthead">
-      <div class="railway"><span></span> THE STARLIGHT LINE <span></span></div>
-      <h1>Night Train</h1>
-      <p id="route"></p>
+  <section id="home" class="view" aria-label="Starlight Line station">
+    <div class="poster">
+      <div class="panorama">
+        <canvas id="night" role="img" aria-label="A steam train crossing a viaduct at dusk"></canvas>
+        <div class="masthead">
+          <p class="eyebrow">The Starlight Line</p>
+          <h1 id="title" tabindex="-1">Night Train</h1>
+          <p id="route"></p>
+        </div>
+        <button id="whistle" aria-label="Call the star whale" title="Call the star whale"><svg aria-hidden="true"><use href="#i-spark"/></svg></button>
+      </div>
+      <div class="dispatch">
+        <button id="build" class="primary"><span id="start">Build a route</span><span id="where"></span><span aria-hidden="true">➜</span></button>
+        <nav aria-label="Railway">
+          <button id="atlas"><svg aria-hidden="true"><use href="#i-atlas"/></svg>Map</button>
+          <button id="depot" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-depot"/></svg>Carriages</button>
+          <button id="postcards" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-mail"/></svg>Postcards</button>
+          <button id="saves" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-save"/></svg>Backup</button>
+        </nav>
+      </div>
     </div>
-    <button id="motion" aria-label="Pause the scenery" title="Pause the scenery"></button>
+    <section class="pass" aria-labelledby="journey">
+      <div class="stub">
+        <div><p class="overline" id="grade">DAY RETURN</p><h2 id="journey">Daily stamps</h2></div>
+        <span id="punch" aria-hidden="true"></span>
+      </div>
+      <div class="edge"></div>
+      <div id="stations"></div>
+      <div class="bottom">
+        <p id="message" role="status"></p>
+        <button id="copy">Copy result</button>
+      </div>
+    </section>
   </section>
-  <section class="pass" aria-labelledby="journey">
-    <div class="stub"><div><p class="tiny" id="grade">DAY RETURN</p>
-      <h2 id="journey">Pick any three</h2></div><span id="punch" aria-hidden="true"></span></div>
-    <div class="edge"></div>
-    <div id="stations"></div>
-    <div class="bottom">
-      <p id="message" role="status"></p>
-      <button id="copy">Copy result</button>
+  <section id="world" class="view" hidden aria-labelledby="map-title">
+    <div class="map-heading">
+      <div><p id="climate" class="overline"></p><h2 id="map-title" tabindex="-1">Seven islands</h2></div>
+      <button id="balance" class="funds" aria-label="How to earn sparks"><svg aria-hidden="true"><use href="#i-spark"/></svg><span></span></button>
+    </div>
+    <div id="chart">
+      <canvas id="ocean" aria-hidden="true"></canvas>
+      <div id="places" role="group" aria-label="Choose an island"></div>
+    </div>
+    <div class="map-tools">
+      <p id="progress"></p>
+      <button id="extra" class="primary">Free excursion <span>+1 ✦</span></button>
+    </div>
+  </section>
+  <section id="builder" class="view" aria-labelledby="line-title" hidden>
+    <div class="board-shell">
+      <div class="gauge">
+        <b id="rails"></b><span id="cargo"></span><span id="stars"></span>
+      </div>
+      <div id="board">
+        <canvas id="tiles" aria-hidden="true"></canvas>
+        <div id="track" role="group" aria-label="Railway. Arrow keys lay track. Backspace undoes a step." aria-describedby="tip"></div>
+      </div>
+    </div>
+    <div class="work">
+      <div class="rider">
+        <canvas id="guest" aria-hidden="true" width="168" height="168"></canvas>
+        <div><p class="overline" id="job"></p><h2 id="line-title" tabindex="-1"></h2><p id="gift"></p></div>
+      </div>
+      <button id="couple" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-depot"/></svg><span></span> <b aria-hidden="true">›</b></button>
+      <p id="tip" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p id="directions" class="sr" aria-live="polite" aria-atomic="true"></p>
+      <div class="tools">
+        <button id="undo">Undo</button>
+        <button id="reset">Restart</button>
+        <button id="hint">Hint</button>
+        <button id="depart" class="primary" disabled>Depart</button>
+      </div>
+    </div>
+  </section>
+  <section id="ride" class="view" hidden aria-labelledby="arrival">
+    <div class="panorama">
+      <canvas id="journey-art" role="img" aria-label="Your train passes the island at sunset"></canvas>
+      <div class="masthead">
+        <p class="eyebrow" id="service"></p>
+        <h2 id="arrival" tabindex="-1"></h2>
+        <p id="rating"></p>
+      </div>
+    </div>
+    <div id="letter" class="paper">
+      <div class="rider">
+        <canvas id="sender" width="176" height="176" aria-hidden="true"></canvas>
+        <div><p id="delivered" class="overline"></p><h3 id="from"></h3></div>
+      </div>
+      <p id="note"></p>
+      <p id="reward" role="status"></p>
+      <div class="tools">
+        <button id="again">Replay</button>
+        <button id="post-ride">Postcard</button>
+        <button id="next" class="primary">Next route</button>
+      </div>
     </div>
   </section>
 </main>
-<footer><p>Daily boards change at local midnight. Play in this browser and come back here for your stamps.</p><button id="how" aria-haspopup="dialog">How it works</button></footer>
-<noscript>Enable JavaScript to read the four local game saves.</noscript>
+<footer><p id="status">Choose a route or play a daily game. No streaks to keep.</p><button id="rules">How it works</button></footer>
+<canvas id="comet" aria-hidden="true" hidden></canvas>
+<div id="notice" role="status" aria-live="polite"></div>
+<noscript>Enable JavaScript to play Night Train and read the four local game saves.</noscript>
+<dialog id="lines" aria-labelledby="isle-title">
+  <div class="head"><h2 id="isle-title"></h2><form method="dialog"><button aria-label="Close routes">×</button></form></div>
+  <div class="rider"><canvas id="host" width="160" height="160" aria-hidden="true"></canvas>
+    <div><h3 id="keeper"></h3><p id="ledger"></p></div></div>
+  <div id="list"></div>
+  <p class="fine">Pick a branch. A line costs sparks only on its first departure. Replays are free.</p>
+  <button class="wide" id="outing">Free excursion · Earn 1 spark</button>
+</dialog>
+<dialog id="replace" aria-labelledby="replace-title">
+  <div class="head"><h2 id="replace-title">Start a new line?</h2><form method="dialog"><button aria-label="Close">×</button></form></div>
+  <p id="switch-message"></p>
+  <button id="resume" class="wide">Keep building</button>
+  <button id="switch" class="wide">Start the new line</button>
+</dialog>
+<dialog id="cars" aria-labelledby="car-title">
+  <div class="head"><h2 id="car-title">Carriage shed</h2><form method="dialog"><button aria-label="Close carriage shed">×</button></form></div>
+  <p class="fine" id="car-help">Choose a carriage for your next ride.</p>
+  <div id="stock"></div>
+</dialog>
 <dialog id="tickets" aria-labelledby="ticket-title">
-  <div class="dialog-heading"><h2 id="ticket-title">Ticket book</h2><form method="dialog"><button aria-label="Close ticket book">×</button></form></div>
+  <div class="head"><h2 id="ticket-title">Ticket book</h2><form method="dialog"><button aria-label="Close ticket book">×</button></form></div>
   <p id="totals"></p>
   <div id="days"></div>
-  <p class="key">Last 28 days · Three stamps earn a ticket. Four turn it gold.</p>
+  <p class="fine">Last 28 days · Three different stamps earn a ticket. Four turn it gold.</p>
+  <p id="bank"></p>
+  <button class="wide" id="save-book">Back up or restore</button>
 </dialog>
-<dialog id="instructions" aria-labelledby="rules">
-  <div class="dialog-heading"><h2 id="rules">Last train at midnight</h2><form method="dialog"><button aria-label="Close instructions">×</button></form></div>
-  <p>Choose any stop. Finish its daily puzzle, then use Back to return to your ticket. A finished tide counts at any score. Hints and undo are welcome.</p>
-  <p>Finish three different stops on one puzzle date for a ticket, or all four for gold. No streak resets. Your earlier tickets are already here if the games kept their results.</p>
-  <p>This ticket reads only four game saves on this site. It never edits them. Use the same browser and site for every stop. Clearing game data also clears its stamps. For offline play, first open each game online.</p>
-  <p>Copy result puts just the puzzle date, stamps and arcade link on your clipboard.</p>
+<dialog id="instructions" aria-labelledby="help-title">
+  <div class="head"><h2 id="help-title">Conductor’s guide</h2><form method="dialog"><button aria-label="Close instructions">×</button></form></div>
+  <h3>Build a line</h3>
+  <p>Tap or drag from the train to a glowing neighbour. Pick up the red gift before the flag. Take both gold stars for a three-star ride. Tap a laid rail to rewind.</p>
+  <p>A step costs one rail. Blue water costs two. Follow fixed silver bends. The violet key opens the lock. Rocks block the way. Hints are always free.</p>
+  <p>Use the arrow keys on the board, Backspace to undo and H for a hint. Press Enter on the flag to depart.</p>
+  <h3>Light all seven islands</h3>
+  <p>Choose an island on the map. The first three routes on each island are free. Finish a branch to reach its next stop. Take as long as you like.</p>
+  <p>Every different daily stamp is worth one spark. A ticket and gold each add another. An excursion also earns a spark, as often as you like. Spend sparks to build the last three lines on each island.</p>
+  <p>Each daily game unlocks a special carriage on its first finish. Tickets, gold and visiting all seven islands unlock three more.</p>
+  <h3>Keep your journeys</h3>
+  <p>Finish a daily game and come back here in the same browser and site. Boards change at local midnight. The train reads four game journals without changing them. Open each game online before travelling offline.</p>
+  <p>Copy result copies the puzzle date, stamps and arcade link. Backups include your railway and collected stamps. Individual game saves stay separate.</p>
+  <p>Expand a narrow screen or touch the sparkle in the sky to call a star whale.</p>
+  <button class="wide" id="sound" aria-pressed="false">Sound off</button>
+</dialog>
+<dialog id="backup" aria-labelledby="backup-title">
+  <div class="head"><h2 id="backup-title">Railway backup</h2><form method="dialog"><button aria-label="Close backup">×</button></form></div>
+  <p id="summary"></p>
+  <p>This file holds your routes, draft, stamps and carriages. Your four game saves stay on this device. Keep a copy before clearing browser data.</p>
+  <button id="export" class="wide">Download backup</button>
+  <label class="file">Choose a backup to restore<input type="file" id="import" accept="application/json,.json"></label>
+  <p role="status" id="check"></p>
+  <div id="confirm" hidden>
+    <button id="restore" class="wide">Replace my railway</button>
+    <button id="cancel" class="wide">Cancel</button>
+  </div>
+</dialog>
+<dialog id="post" aria-labelledby="post-title">
+  <div class="head"><h2 id="post-title">Travelling post</h2><form method="dialog"><button aria-label="Close postcards">×</button></form></div>
+  <canvas id="card" width="900" height="600" role="img" aria-label="Your illustrated railway postcard"></canvas>
+  <label>Journey<select id="souvenir"></select></label>
+  <label>Sky<select id="season"></select></label>
+  <div class="tools"><button id="print">Save PNG</button><button id="animate">Save animated PNG</button></div>
+  <p id="printing" class="fine" role="status"></p>
 </dialog>
 </body>
 </html>

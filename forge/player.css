@@ -1,0 +1,241 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --ink: #090f24;
+  --cream: #fff4de;
+  --muted: #c4d2e5;
+  --mint: #7af6d4;
+  --peach: #ffb78b;
+  --line: #b7cced52;
+  --mono: 'Cascadia Mono', Consolas, monospace;
+  --edge: clamp(14px, 3.1vw, 78px);
+  --inset: clamp(12px, 2.5dvh, 44px);
+  --button: max(44px, 2.58em);
+  font: 500 clamp(16px, min(1.38vw, 2.28dvh), 36px)/1.4 'Segoe UI', system-ui, sans-serif;
+  background: var(--ink);
+  color: var(--cream);
+  -webkit-text-size-adjust: 100%;
+}
+body, h1, h2, p, ol { margin: 0 }
+[hidden] { display: none !important }
+.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+button, input {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: .74em;
+  background: #112140dc;
+  min-height: var(--button);
+}
+button, summary { cursor: pointer; touch-action: manipulation }
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .48em;
+  min-width: 44px;
+  padding: .52em 1em;
+  font-weight: 670;
+  letter-spacing: -.018em;
+  line-height: 1.14;
+  transition: color .13s, background .13s, border-color .13s;
+}
+button svg {
+  width: 1.19em;
+  height: 1.19em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.85;
+}
+button.icon { padding: 0; width: var(--button); border-radius: 50%; background: #0d1a35a6 }
+button:disabled { cursor: default }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--peach); outline-offset: 3px }
+button:not(.island):active:enabled { filter: brightness(1.23) }
+#audio[aria-pressed=true] { color: var(--mint); border-color: var(--mint) }
+#guide { font-size: 1.13em; width: max(44px, 2.28em); min-height: max(44px, 2.28em) }
+#enterCode { background: #0d1a359e }
+button.primary, [data-win=true] #reset { color: var(--ink); background: var(--mint); border-color: transparent }
+
+#app {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--inset);
+  padding: max(var(--inset), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+           max(var(--inset), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+}
+#sky, #app::before { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -2 }
+#app::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(#07122d94, transparent 32%, transparent 71%, #061028be);
+}
+header, nav, .brand, #heading, #stats, #foot, #gameTools, .actions { display: flex; align-items: center; gap: .56rem }
+header, #heading, #foot { justify-content: space-between }
+.brand { font-weight: 770; letter-spacing: -.05em; font-size: 1.19rem }
+.brand img { width: 1.65em }
+main { display: flex; flex-direction: column; min-width: 0 }
+#heading { gap: .75em; text-shadow: 0 2px 16px #07122f; padding: .42rem 0 }
+.caption { min-width: 0; overflow-wrap: anywhere }
+.eyebrow {
+  color: var(--mint);
+  font: 700 max(14px, .85rem)/1.34 var(--mono);
+  letter-spacing: .072em;
+  text-transform: uppercase;
+  margin-bottom: .34rem;
+}
+h1, h2 { font-weight: 770; letter-spacing: -.059em; line-height: 1.06; text-wrap: balance }
+h1 { font-size: clamp(30px, min(4.58vw, 7.4dvh), 128px) }
+[data-win=true] h1 { color: var(--mint) }
+[data-win=true] .eyebrow { color: var(--cream); letter-spacing: .025em; text-transform: none }
+#stats {
+  gap: 1.26em;
+  text-align: center;
+  background: #091631c9;
+  border: 1px solid var(--line);
+  padding: .5em 1em;
+  border-radius: .93em;
+  flex: none;
+}
+#stats small { display: block; font-size: max(14px, .85em); font-weight: 630; color: var(--muted) }
+#stats b { font: 660 1.29em/1.32 var(--mono); color: var(--mint) }
+#stats #phase { color: var(--peach) }
+#board { position: relative; flex: 1; min-height: 224px; isolation: isolate; touch-action: manipulation }
+.island {
+  position: absolute;
+  padding: 0;
+  width: calc(1.58 * var(--u));
+  height: calc(1.58 * var(--u));
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transition: none;
+}
+.island span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 66%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1.63em;
+  height: 1.63em;
+  color: #f3e6d3;
+  font: bold clamp(14px, calc(var(--u) * .29), 40px)/1 var(--mono);
+  border-radius: 50%;
+  border: 1.5px solid #b6c7e4aa;
+  background: #0a1735;
+}
+.island.reachable span { background: #ffdd92; color: var(--ink); border-color: #ffe9c5; box-shadow: 0 1px 12px #ffa9427a }
+.island.hint { outline: 3px dashed var(--mint) }
+.island.current span, .island.hint span { background: var(--mint); color: var(--ink); border-color: #d4fff1 }
+[data-win=true] .island { visibility: hidden }
+#foot { gap: 1rem; padding: .65rem 0; text-shadow: 0 2px 6px #06112a }
+#task { font-size: 1.15em; font-weight: 680; line-height: 1.24; letter-spacing: -.018em; text-wrap: balance }
+#choices { font-size: max(14px, .91em); margin-top: .32em; color: #d0dff4; text-wrap: pretty }
+#gameTools { flex: none }
+#gameTools button { padding-inline: .86em }
+#gameTools button:disabled { opacity: .7; color: #cad5e6 }
+dialog {
+  color: var(--cream);
+  background: linear-gradient(143deg, #142443, #0b152e 65%);
+  width: min(calc(100vw - 1.6rem), 32rem);
+  max-width: none;
+  max-height: calc(100dvh - 1.6rem);
+  border: 1px solid #8094b777;
+  border-radius: 1.2rem;
+  padding: clamp(18px, 3.1vw, 2rem);
+  box-shadow: 0 22px 100px #020617ad;
+}
+dialog::backdrop { background: #03081dbd; backdrop-filter: blur(7px) }
+.close { float: right; margin: -.34em -.34em .5em .5em }
+h2 { font-size: clamp(26px, 1.85rem, 64px) }
+dialog p { margin: .85rem 0; color: var(--muted) }
+dialog p:last-child { margin-bottom: 0 }
+dialog strong { color: var(--cream) }
+dialog summary { color: var(--mint); min-height: 44px; padding: .5em 0 }
+dialog ol { padding-left: 1.65em; font-size: .95em }
+dialog li { margin-block: .4em }
+label { font-weight: 660 }
+input {
+  display: block;
+  width: 100%;
+  padding: .55em .67em;
+  margin-top: .3em;
+  background: #101f39;
+  font: normal max(16px, .91rem)/1.3 var(--mono);
+  caret-color: var(--mint);
+}
+input::placeholder { color: #a3b5ce }
+#problem { color: #ffbd9c }
+#problem:empty { display: none }
+.actions { margin-top: 1rem; justify-content: flex-end; flex-wrap: wrap }
+
+@media (hover: hover) {
+  button:not(.island):hover:enabled, #enterCode:hover { color: var(--mint); border-color: var(--mint); background: #1b3554 }
+  button.primary:hover:enabled, [data-win=true] #reset:hover { color: var(--ink); background: var(--cream) }
+  .island.reachable:hover span { background: white }
+}
+@media (max-height: 720px), (max-width: 920px) {
+  :root { --inset: 10px; --edge: clamp(13px, 2.55vw, 30px) }
+  #heading, #foot { padding: 0 }
+  #foot { gap: .8rem }
+  #stats { padding: .44em .85em; gap: 1em }
+  #task { font-size: 1.04em }
+  #gameTools button { padding-inline: .7em }
+}
+@media (max-width: 760px) {
+  #foot { flex-direction: column; text-align: center }
+  #gameTools { width: 100%; justify-content: center }
+  #gameTools button { flex: 1; max-width: 10rem }
+  #stats { gap: .72em }
+  #stats b { font-size: 1.1rem }
+}
+@media (max-width: 540px) {
+  #app { gap: 9px }
+  .brand { font-size: 18px; gap: 6px }
+  .brand img { width: 26px }
+  #full { display: none }
+  nav, #gameTools { gap: 6px }
+  #enterCode, .actions button { padding-inline: .72em }
+  #heading { flex-direction: column; gap: 9px; text-align: center }
+  .caption { width: 100% }
+  .eyebrow { font-size: 13px; margin-bottom: .22rem }
+  h1 { font-size: 26px }
+  #stats { gap: 1.1em; padding: .32em .86em }
+  #stats div { display: flex; align-items: baseline; gap: .36em }
+  #stats b { font-size: 1.05em }
+  #gameTools button { padding-inline: 5px; gap: 4px }
+  #task { font-size: 1em }
+}
+@media (max-width: 540px) and (max-height: 645px) {
+  :root { --inset: 6px }
+  #app, #heading { gap: 5px }
+  #foot { gap: 8px }
+  #stats { padding: .25em .82em }
+}
+@media (max-width: 365px) {
+  .brand img, #gameTools button svg { display: none }
+  #stats { gap: .65em; padding-inline: .6em }
+  .actions button { flex: 1; padding-inline: .45em }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: appear .22s ease-out }
+  [data-win=true] h1 { animation: appear .55s ease-out }
+  @keyframes appear { from { opacity: 0; transform: translateY(10px) } }
+}
+@media (forced-colors: active) {
+  .island { forced-color-adjust: none }
+  .island.reachable span { outline: 3px solid Highlight }
+  .island.current span { outline: 3px dashed CanvasText }
+}

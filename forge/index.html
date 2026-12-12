@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0a1734">
+  <title>Forge</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="player.css">
+  <script defer src="engine.js"></script>
+  <script defer src="sky.js"></script>
+  <script defer src="player.js"></script>
+</head>
+<body>
+  <svg class="sr" aria-hidden="true">
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q3 4 0 8m3-11q6 7 0 14"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 0 6 6m0-6-6 6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  </svg>
+  <div id="app">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header>
+      <div class="brand"><img src="mark.svg" alt="">Forge</div>
+      <nav aria-label="Game tools">
+        <button id="audio" class="icon" aria-label="Sound" title="Sound (M)" aria-pressed="false"><svg aria-hidden="true"><use href="#muted"/></svg></button>
+        <button id="guide" class="icon" aria-label="How to play" title="How to play (?)" aria-haspopup="dialog">?</button>
+        <button id="full" class="icon" aria-label="Full screen" title="Full screen (F)" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m0 8v4h4m8 0h4v-4m0-8V4h-4"/></svg>
+        </button>
+        <button id="enterCode" aria-haspopup="dialog">Enter code</button>
+      </nav>
+    </header>
+    <main>
+      <div id="heading">
+        <div class="caption">
+          <div id="origin" class="eyebrow"></div>
+          <h1 id="gameTitle" dir="auto"></h1>
+        </div>
+        <div id="stats">
+          <div id="phaseBox"><small>Sky</small><b id="phase"></b></div>
+          <div><small>Lit</small><b id="lit"></b></div>
+          <div><small>Hops left</small><b id="left"></b></div>
+        </div>
+      </div>
+      <div id="board" role="group" aria-label="Islands"></div>
+      <div id="foot">
+        <div>
+          <p id="task"></p>
+          <p id="choices"></p>
+        </div>
+        <div id="gameTools">
+          <button id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+          <button id="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg>Hint</button>
+          <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8.5 8.5 0 1 1 1 8M4 4v5h5"/></svg><span>Restart</span></button>
+        </div>
+      </div>
+    </main>
+  </div>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <button class="icon close" aria-label="Close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    <h2 id="helpTitle">How to play</h2>
+    <p id="goal"></p>
+    <p>Tap a glowing island or press its number. Gold numbers show your next hops. The mint number marks where you are.</p>
+    <p id="bridges"></p>
+    <details>
+      <summary>Island map in words</summary>
+      <ol id="mapList"></ol>
+    </details>
+    <p><strong>U</strong> undo · <strong>H</strong> hint · <strong>R</strong> restart · <strong>M</strong> sound</p>
+  </dialog>
+  <dialog id="codes" aria-labelledby="codeTitle" aria-describedby="codeInfo">
+    <button class="icon close" aria-label="Close"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    <h2 id="codeTitle">Play a puzzle</h2>
+    <p id="codeInfo"></p>
+    <label for="code">Game code</label>
+    <input id="code" type="text" placeholder="F1-…" maxlength="140" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="problem">
+    <p id="problem" role="alert"></p>
+    <div class="actions">
+      <button id="starter" hidden>Play Frog Song</button>
+      <button id="play" class="primary">Play code</button>
+    </div>
+  </dialog>
+  <div id="announce" class="sr" role="status" aria-atomic="true"></div>
+  <noscript>Enable JavaScript in your browser to play Forge.</noscript>
+</body>
+</html>

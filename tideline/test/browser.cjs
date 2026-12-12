@@ -7,6 +7,7 @@ const http = require('node:http');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright-core');
 const S = require('../sea.js');
+const Bottle = require('../bottle.js');
 const root=path.resolve(__dirname,'..');
 const output = path.resolve(process.argv[2]||'test-evidence');
 const url=pathToFileURL(path.join(root,'index.html')).href;
@@ -273,6 +274,31 @@ async function offline(browser) {
     await checkBoard(p,S.replay(chart,route.slice(0,2))[2]);
     assert.ok(await p.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('700 16px Bricolage')}));
     report('Scoped service worker, offline reload, named index.html, cached fonts and continued play at '+prefix+' passed.');
+    // Stay offline and stub the clipboard so nothing touches the user's clipboard.
+    await p.evaluate(()=>{
+      window.copies=[];
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copies.push(text)}});
+    });
+    for (let i=2;i<12;i++) await turn(p,route[i],i+1);
+    const normal=await save(p);
+    const code=Bottle.seal(today,route);
+    const link=origin+prefix+'index.html#bottle='+code;
+    await p.locator('[data-cmd=send]').tap();
+    assert.deepEqual(await p.evaluate(()=>window.copies),[]);
+    await p.locator('[data-cmd=link]').tap();
+    assert.deepEqual(await p.evaluate(()=>window.copies),[link]);
+    await p.goto(link);
+    await p.locator('#sheet[data-view=invite][open]').waitFor();
+    await p.locator('[data-cmd=start]').tap();
+    await checkBoard(p,S.start(chart));
+    await turn(p,route[0],1);
+    assert.deepEqual(await save(p),normal);
+    await p.goto(origin+prefix+'#bottle='+code);
+    await p.locator('#sheet[data-view=invite][open]').waitFor();
+    await p.locator('[data-cmd=start]').tap();
+    await checkBoard(p,S.replay(chart,route.slice(0,1))[1]);
+    assert.deepEqual(await save(p),normal);
+    report('Explicit same-game link without query, offline opening, challenge resume and daily stamp isolation passed.');
   } finally {
     if (p) await p.context().close();
     service.closeAllConnections();service.close();

@@ -30,8 +30,9 @@
     <link rel="stylesheet" href="./classic.css">
     <script defer src="./gems.js"></script>
     <script defer src="./garden.js"></script>
-    <script defer src="./classic.js"></script>
+    <script defer src="./guides.js"></script>
     <script defer src="./postcard.js"></script>
+    <script defer src="./classic.js"></script>
   </head>
   <body>
     <canvas id="valley" aria-hidden="true"></canvas>
@@ -47,13 +48,22 @@
       </div>
       <button id="options" class="icon-btn" title="Classic controls and settings" aria-label="Classic controls and settings">?</button>
     </header>
-    <div id="summary"><span id="stats"></span><span id="percentage"></span></div>
+    <div id="summary">
+      <span id="stats"></span>
+      <span id="palette" role="img"></span>
+      <span id="percentage"></span>
+    </div>
     <div id="progress" aria-hidden="true"><i id="progress-fill"></i></div>
-    <div id="stage"><canvas id="canvas" aria-label="Puzzle board"></canvas></div>
-    <canvas id="guides" aria-hidden="true" hidden></canvas>
+    <div id="stage">
+      <canvas id="canvas" aria-label="Puzzle board"></canvas>
+      <canvas id="guides" aria-hidden="true" hidden></canvas>
+    </div>
     <div id="carrying" aria-hidden="true" hidden></div>
     <canvas id="lens" width="192" height="192" hidden aria-hidden="true"></canvas>
-    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="guide-line">
+      <div id="toast" role="status" aria-live="polite"></div>
+      <div id="flow-progress" hidden></div>
+    </div>
     <footer>
       <button id="undo" class="tool" title="Undo the last move">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
@@ -67,7 +77,7 @@
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c2.5-2 4.5-2 7 0s4.5 2 7 0" /><path d="M5 15c2.5-2 4.5-2 7 0s4.5 2 7 0" /></svg>
         <span>Flow</span> <b id="flow-count"></b>
       </button>
-      <button id="lift" hidden title="Lift this group onto the tray">Lift</button>
+      <button id="lift" hidden title="Hold to see which jewels fit on the tray">Lift</button>
       <button id="restart" class="tool" title="Start this picture again">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v5h5" /></svg>
         <span>Restart</span>
@@ -75,9 +85,9 @@
     </footer>
     <dialog id="tips" aria-labelledby="tip-heading">
       <h2 id="tip-heading">Sort the picture</h2>
-      <p>Match each jewel to its background to reveal the picture. Touching jewels of one colour move together, including diagonals. Finishing a colour opens more tray space.</p>
-      <p><strong>Drag a group to the tray</strong> or tap it and press Lift. Tap a glowing empty space to send matching jewels there. Flow sends home everything it can.</p>
-      <p>Drag from the tray to a matching space. Hold on the picture to magnify. Fewer lifts earn more stars. A hint costs the third star.</p>
+      <p>Match jewels to the colours underneath. Neighbours move together, even diagonally. Hold and slide to magnify, then release on a jewel to select its group.</p>
+      <p><strong>Drag a group to the tray</strong> or tap it and press Lift. Hold Lift to see which jewels fit. Drag to a matching socket or tap it. Mint rings show what moves. Gold rings show where it lands.</p>
+      <p>Flow sends home every jewel it can. Each colour you finish lights a star above the picture and opens tray space. Fewer lifts earn more stars. A hint costs the third star.</p>
       <div class="settings">
         <button id="facets"></button><button id="motion"></button>
         <button id="sounds"></button><button id="symbols"></button>
@@ -104,7 +114,12 @@
     </div>
     <dialog id="print" aria-label="Picture postcard">
       <canvas width="1080" height="1350" id="print-art" role="img" aria-label="Your finished jewel picture"></canvas>
-      <div><button id="paper">Change frame</button><a id="save-print" download>Save PNG</a><button id="print-close">Done</button></div>
+      <div id="replay" hidden>
+        <button id="watch" type="button">Watch</button>
+        <input id="timeline" type="range" min="0" step="1" aria-label="Picture restoration">
+        <span id="replay-progress"></span>
+      </div>
+      <div><button id="paper">Change frame</button><a id="save-print" title="Save the finished picture" download>Save PNG</a><button id="print-close">Done</button></div>
     </dialog>
   </body>
 </html>

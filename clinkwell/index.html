@@ -18,7 +18,7 @@
         <p class="kicker">JK’s Arcade &nbsp; / &nbsp; Coin works</p>
         <h1>Clinkwell</h1>
         <button id="pick-mint" type="button"><span>✦ &nbsp; Mint Trials</span><small id="stamp-count"></small></button>
-        <p>Aim six coins. Light the seals, catch rebounds and collect stars on six tables or today’s challenge.</p>
+        <p>Aim six coins for stars on six tables or Daily mint. Practise trick shots with just one coin.</p>
         <button id="pick-classic" class="solid" type="button">Classic</button>
         <p class="progress" id="progress-classic">New</p>
         <p>Coins stay in the pit for good and slowly merge. Up to 50 at once. Upgrades come often.</p>
@@ -38,7 +38,11 @@
           <div id="targets"></div>
           <div id="tray"><div id="reserve" aria-hidden="true"></div><small id="summary"></small></div>
           <div id="glass"><canvas width="1080" height="1500" id="table" aria-label="Drag horizontally to aim. Use the drop button to play."></canvas></div>
-          <div id="prompt" aria-live="polite"></div>
+          <div id="prompt">
+            <button id="replay" hidden>Replay</button>
+            <span id="tip" aria-live="polite" aria-atomic="true"></span>
+            <button id="next-trick" hidden>Next</button>
+          </div>
           <div class="levers">
             <button id="left">◀</button><button id="drop">Drop</button><button id="right">▶</button>
           </div>

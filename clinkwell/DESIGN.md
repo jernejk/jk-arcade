@@ -16,7 +16,15 @@ The six authored tables in `src/trials.js` are short score attacks. Each row in 
 
 **Collection.** Completed trials update `clinkwell-mint-v1`. Each table keeps its best score, three earned bits and a crown flag. The 18 permanent stars unlock Moon at 3 (lower gravity), Comet at 8 (more lateral kick) and Nova at 14 (higher restitution). The starting Sun coin can crown every table. Daily records track the latest played date, its best and badges, and how many daily dates have been played. Trials store their own mute setting and coin selection. Unfinished runs are ephemeral. The campaign keys and payloads stay independent.
 
-**Rendering.** `src/mint-art.js` draws the engraved harbour on a cached canvas per table. The main layer paints seals, a trajectory, score bursts and a coin trail. Reduced motion suppresses trails, sparks and drifting text. `src/mint.js` owns the controls, state transitions, album and sound. The service worker includes all three modules. No external art or network calls are needed during play.
+**Rendering.** `src/mint-art.js` draws the engraved harbour on a cached canvas per table. The main layer paints seals, a trajectory, score bursts and a coin trail. Reduced motion suppresses trails, sparks and drifting text. `src/mint.js` owns the controls, state transitions, album and sound. The service worker includes the game and practice modules. No external art or network calls are needed during play.
+
+### Trick shots
+
+`src/tricks.js` defines six one-coin boards. A UTC day index highlights one for practice, and all six stay open. Each uses the Sun coin and the trial solver. The cup waits at the centre until launch. Touch snaps to the same 51 six-unit aim positions as the arrow keys. A numbered seal always bounces the coin, but it only lights when its turn comes. Returning to an early seal can complete the sequence.
+
+One kick is available. Focus freezes flight and previews the next 112 steps for a kick in either direction. Earlier and Later move four solver steps at a time. Seeking rebuilds the unassisted flight from the launch, so even a backwards seek through an impact returns the correct velocities. The previews and seeks discard sound and scoring events. The practice canvas stops redrawing when there is no movement or new input.
+
+Completing the chain earns bronze. A catch with the chain earns silver. A centre error of at most 12 table units earns gold. A longer chain wins, then a higher medal, then a smaller absolute error. A tie leaves the old shot intact. Only drops that light a seal qualify. `clinkwell-tricks-v1` stores one input triple per board, containing aim coordinate, kick tick and direction. No kick is encoded as tick −1 and direction 0. The reader simulates valid inputs to reconstruct the best paths, medals and landing offsets. Replays never write progress. A change to route order or physics must account for the versioned inputs.
 
 ## Modes
 
