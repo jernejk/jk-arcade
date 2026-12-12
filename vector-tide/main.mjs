@@ -2,12 +2,14 @@ import {tracks,buildCourse,reverseCourse} from './tracks.mjs';
 import {Race,difficulties,items,step,clamp} from './race.mjs';
 import {pilots} from './ships.mjs';
 import {passport} from './pip.mjs';
+import {displayClock} from './power.mjs';
 import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
 import {install} from './install.mjs';
 import {openPhoto} from './photo.mjs';
-import {Guide,guideRoute,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
+import {postcard} from './postcard.mjs';
+import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
 import {bridgeShow,shows} from './bridge-shows.mjs';
 import {$,two,chrono,chart,startHUD,updateHUD} from './instruments.mjs';
 
@@ -23,7 +25,7 @@ const format=()=>mode===4?'duel':mode===5?'tour':mode===3||opt.power==='off'?'pu
 const cameraNames={chase:'Chase',high:'High chase',nose:'Nose'};
 const angles=Object.keys(cameraNames);
 const defaults={continuation:true,power:'manual',pilot:0,track:0,mode:'touch',throttle:'auto',hand:'right',sensitivity:1,angle:'chase',quality:'auto',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,assist:true,music:.48,sfx:.72,level:1,laps:3};
-const choices={power:['manual','auto','off'],angle:angles,quality:['auto','high','low'],hand:['left','right'],throttle:['auto','manual'],level:[0,1,2],laps:[1,2,3,5]};
+const choices={power:['manual','auto','off'],angle:angles,quality:['auto','high','low','saver'],hand:['left','right'],throttle:['auto','manual'],level:[0,1,2],laps:[1,2,3,5]};
 defaults.reverse=false;
 const opt={...defaults};
 const key='vt-v1-';
@@ -110,7 +112,9 @@ const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="
 const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back','back','Go back')}<div class="brand">${title}</div></div>`:logo}<div class="row">${title?'':btn('atlas',ico('pin')+'City tours','tours-link')}${icon('sound',opt.music||opt.sfx?'sound':'mute','Toggle sound')}${icon('setup','settings','Settings')}</div></div>`;
 const dot=i=>`<i class="pilot-dot" style="--pilot:${pilots[i].color}"></i>`;
 const selected=(b)=>b?'on':'';
+let printURL;
 function screen(id,html,layout=id){
+ if(printURL){URL.revokeObjectURL(printURL);printURL=null}
  if(current==='setup'&&id!=='setup'){
   steeringRequest++;
   if(opt.mode==='touch')controls.configure({mode:'touch'});
@@ -123,17 +127,19 @@ function screen(id,html,layout=id){
 // motion permission or interrupt a pilot already on the track.
 const cupLinks=cups.map(name=>name.toLowerCase().replace(' ','-'));
 function linkTarget(){
- const key=location.hash.slice(1).replace(/-reverse$/,'').replace(/^tour-/,'');
+ const [part,slug,...rest]=location.hash.slice(1).split('/');
+ if(rest.length||slug!==undefined&&!part.startsWith('tour-'))return {index:-1};
+ const key=part.replace(/-reverse$/,'').replace(/^tour-/,'');
  const group=cupLinks.indexOf(key);
  const index=group<0?tracks.findIndex(t=>t.id===key):tracks.findIndex((_,i)=>groupOf(i)===group);
- return {index,group};
+ return {index,group,slug,reverse:part.endsWith('-reverse')};
 }
 function selectLink(){
  if(location.hash==='#tours'){opt.reverse=false;atlas(0);return false}
- const {index,group}=linkTarget();
+ const {index,group,slug,reverse}=linkTarget();
  if(index<0)return false;
  if(location.hash.startsWith('#tour-')&&group<0){
-  opt.reverse=location.hash.endsWith('-reverse');atlas(index);return false;
+  opt.reverse=reverse;atlas(index,slug);return false;
  }
  opt.track=index;opt.reverse=location.hash.endsWith('-reverse');mode=group<0?0:1;
  return true;
@@ -175,16 +181,48 @@ function atlas(index,stop=0){
  clearGuide(ico);guide=null;race=null;paused=false;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
  audio.stopEngine();audio.pause(false);audio.theme(radio?tracks[index].id:'menu');
- atlasIndex=index;stopIndex=stop;atlasTime=0;
+ atlasIndex=index;atlasTime=0;
  const c=course(index);
  atlasRoute=guideRoute(c);
+ if(typeof stop==='string')stop=Math.max(0,atlasRoute.findIndex(s=>stopSlug(s.title)===stop));
+ stopIndex=stop;
  view='atlas';vis.load(c);vis.clear();
  const next=shows[Number.isInteger(lastLight)&&shows[lastLight]?(lastLight+1)%shows.length:0];
  vis.lightBridge?.(next.colors);
  screen('atlas',tourBrowser(c,index,atlasRoute[stop],atlasRoute.length,buttons,radio));
  songTitle();
- const hash='#tour-'+c.id+(opt.reverse?'-reverse':'');
+ const hash=tourHash(c,atlasRoute[stop]);
  if(hash!==location.hash)try{history.replaceState(history.state,'',hash)}catch{}
+}
+function souvenir(){
+ if(current!=='atlas')return;
+ const c=course(atlasIndex),stop=atlasRoute[stopIndex];
+ // Read this exact frame synchronously without retaining the WebGL buffer.
+ draw(0);
+ let card;
+ try{
+  card=postcard(vis.canvas,{course:c.id,region:c.region,title:stop.title,index:stopIndex,count:atlasRoute.length});
+ }catch{notify('Couldn’t print this view. Try Fast in Settings.');return}
+ const share=/^https?:$/.test(location.protocol);
+ screen('souvenir',`<div class="row">${icon('back','back','Back to this stop')}<h2>Postcard</h2></div>
+  <div class="print-frame">Developing…</div>
+  <div class="print-note"><strong>${stop.title}</strong><p>${stop.hint}</p></div>
+  <div class="row">
+  <a class="primary" hidden>Save PNG</a>${share?btn('copytour','Copy link'):''}</div>`);
+ const frame=menu.querySelector('.print-frame'),save=menu.querySelector('a');
+ card.toBlob(blob=>{
+  card.width=card.height=0;
+  if(!frame.isConnected)return;
+  if(!blob){frame.textContent='Couldn’t print this view. Try Fast in Settings.';return}
+  printURL=URL.createObjectURL(blob);
+  const image=new Image();image.src=printURL;image.alt=stop.title+' · '+c.region;frame.replaceChildren(image);
+  save.href=printURL;save.download='vector-tide-'+c.id+'-'+stopSlug(stop.title)+'.png';save.hidden=false;
+ },'image/png');
+}
+async function copyTour(){
+ const url=location.origin+location.pathname+tourHash(course(atlasIndex),atlasRoute[stopIndex]);
+ try{await navigator.clipboard.writeText(url);notify('Tour link copied')}
+ catch{if(current==='souvenir')window.prompt('Copy tour link',url)}
 }
 function songTitle(){
  const label=$('tuned');
@@ -328,7 +366,12 @@ function setup(keepScroll=false){
  ${field('Race and Cup items','power',[['Manual','manual'],['Auto use','auto'],['Off','off']],'Applies to the next start. Pure and Duel always remove item boxes.')}
  ${field('Camera','angle',angles.map(k=>[cameraNames[k],k]))}
  ${field('Race distance','laps',[1,2,3,5].map(n=>[n+' lap'+(n>1?'s':''),n]),'Applies to the next single race.')}
- ${field('Graphics','quality',[['Adaptive','auto'],['Fast','low'],['Sharp','high']])}
+ ${field('Graphics','quality',[['Adaptive','auto'],['Fast','low'],['Sharp','high'],['Saver','saver']],{
+  auto:'Reflections in scenic views and photos. Resolution adapts during a race.',
+  high:'Full reflections while racing. Uses more battery.',
+  low:'Lower resolution with sky reflections.',
+  saver:'Up to 30 fps with sky reflections. Steering and physics stay at full speed.'
+ }[opt.quality])}
  ${field('After the finish','continuation',[['Scenic drive',true],['Results',false]],'Your time and points are saved at the line. Open Results whenever you like.')}
  ${field('Extra motion','motion',[['Full',true],['Reduced',false]])}
  ${['music','sfx'].map((k,i)=>`<div class="field"><label for="${k}" class="field-title">${i?'Effects':'Music'}</label><input type="range" id="${k}" min="0" max="100" value="${Math.round(opt[k]*100)}"></div>`).join('')}
@@ -498,7 +541,8 @@ function back(){
  if(current==='lookout')album();
  else if(current==='album')records();
  else if(current==='atlas')home();
- else if(current==='destinations'||current==='stops')atlas(atlasIndex,stopIndex);
+ else if(current==='rivers')act('destinations');
+ else if(current==='souvenir'||current==='destinations'||current==='stops')atlas(atlasIndex,stopIndex);
  else if(current==='pause')resume();
  else if(current==='setup'&&previous==='help')help();
  else if(current==='credits')setup();
@@ -532,6 +576,10 @@ async function act(id,tap){
   }
   case 'destinations':overlay('destinations',radio?'Tide FM · All routes':'All routes',tourDestinations(atlasIndex,btn,radio));break;
   case 'destination':atlas(+x);break;
+  case 'souvenir':souvenir();break;
+  case 'copytour':await copyTour();break;
+  case 'rivers':overlay('rivers','Waterways',riverMenu(btn));break;
+  case 'river':{const {index,stop}=waterways[+x];atlas(index,stopSlug(stop.title));break}
   case 'atlasprev':case 'atlasnext':changeRoute(key==='atlasprev'?-1:1);break;
   case 'stops':overlay('stops',tracks[atlasIndex].name,tourItinerary(atlasRoute,stopIndex,btn));break;
   case 'landmark':atlas(atlasIndex,+x);break;
@@ -684,6 +732,7 @@ document.addEventListener('keydown',e=>{
   if(action){e.preventDefault();if(!e.repeat||action!=='accept')navigate(action)}
  }else if(e.code==='KeyC'&&!e.repeat)cycleCamera();
 });
+const present=displayClock();
 let lastUI=0;
 function frame(time){
  requestAnimationFrame(frame);
@@ -691,13 +740,15 @@ function frame(time){
  // Poll every frame, even when menu animation is throttled or the camera is frozen.
  const dt=clamp((time-nextFrame)/1000,0,.125);nextFrame=time;
  const input=controls.read(dt,current==='live'&&accum+dt>=step);
- if(paused)return;
+ if(paused||current==='souvenir')return;
+ const saver=opt.quality==='saver';
+ const elapsedDraw=present(time,dt,saver);
  if(current==='watch'){
   if(race.done)race.cruise(dt,true);
   else{race.time+=dt;race.flyby(race.me,dt,true)}
   vis.adapt(dt);
   audio.update(dt,{speed:race.me.speed/175,boost:0,near:0,steer:race.me.steer,drift:0});
-  draw(dt);
+  if(elapsedDraw>=0)draw(elapsedDraw);
   return;
  }
  if(current==='finish'||current==='results'){
@@ -710,12 +761,13 @@ function frame(time){
   lastUI=time;
   race.cruise(elapsed);
   if(current!=='results')audio.update(elapsed,{speed:race.me.speed/165,boost:0,near:0,steer:race.me.steer,drift:0});
-  draw(elapsed);
+  if(current==='results')draw(elapsed);
+  else if(elapsedDraw>=0)draw(elapsedDraw);
   return;
  }
  const game=current==='live'||current==='grid';
- const drawDt=game?dt:clamp((time-lastUI)/1000,0,.125);
- if(!game&&(time-lastUI)<(opt.motion?32:150))return;
+ const drawDt=game?elapsedDraw:clamp((time-lastUI)/1000,0,.125);
+ if(!game&&(time-lastUI)<(opt.motion?saver?65:32:150))return;
  lastUI=time;
  if(game){
   if(current==='grid'){
@@ -741,13 +793,13 @@ function frame(time){
    }
    vis.adapt(dt);
   }
-  if(current!=='finish')updateHUD(race,input.source);
+  if(drawDt>=0&&current!=='finish')updateHUD(race,input.source);
  }
- draw(drawDt);
+ if(drawDt>=0)draw(drawDt);
 }
 function resize(){
  if(!vis)return;
- vis.resize();if(ready&&current!=='photo')draw(0);
+ vis.resize();if(ready&&current!=='photo'&&current!=='souvenir')draw(0);
 }
 window.addEventListener('resize',resize);
 window.visualViewport?.addEventListener('resize',resize);
@@ -757,7 +809,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('blur',()=>{if(ready)pause()});
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();notify('Graphics paused. Waiting for recovery.')});
-$('world').addEventListener('webglcontextrestored',()=>{resize();notify('Graphics restored')});
+$('world').addEventListener('webglcontextrestored',()=>{
+ // Repaint after Three has rebuilt its resources, even for a stationary shot.
+ vis?.water?.invalidate();
+ requestAnimationFrame(resize);notify('Graphics restored');
+});
 try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the system sans-serif fallback. */ }
 try{
  vis=new Visuals($('world'));

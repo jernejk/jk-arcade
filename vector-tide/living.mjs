@@ -1,5 +1,6 @@
 import * as T from './three.mjs'
 import { Section, sides, TAU } from './city-geometry.mjs'
+import { wakes } from './wakes.mjs'
 import { rand } from './tracks.mjs'
 
 const { sin, cos, PI } = Math
@@ -58,7 +59,7 @@ export function living(city) {
       updates.push(lorikeets(scene('Park flight',752,64,-455)))
       break
     case 'maribor':
-      updates.push(regatta(scene('Drava regatta',-76,0,-104)))
+      updates.push(regatta(scene('Drava regatta',-76,0,-104),city))
       updates.push(salute(scene('The violet end',-287,6,157,2.25)))
       break
     case 'celje':
@@ -156,7 +157,7 @@ function ducklings(group,radius) {
 
 // Two paddlers circle in the open channel between the raft and the swans.
 // Their paddles pivot about shoulder height with alternate blades immersed.
-function regatta(group) {
+function regatta(group,city) {
   const hull = new Section(), paddle = new Section()
   for (const s of sides) {
     hull.beam(0xff4933,[0,.16,0],[7*s,.58,0],1.34,1.81)
@@ -165,8 +166,6 @@ function regatta(group) {
     hull.beam(0xffdbb1,[.2,2.45,s*.98],[1.71,2.32,s*1.31],.53)
     hull.beam(0x224a84,[0,2.26,s*.74],[.73,2.31,s*.94],.68)
     paddle.beam(0xffb61c,[0,0,3.11*s],[0,0,5.34*s],1.02,.33)
-    hull.beam('#b4faf9',[-2,.18,s*1.5],[-10,.18,s*3.3],.31)
-    hull.beam('#adfbff',[-6,.15,s*3.35],[-13,.15,s*4.4],.18)
   }
   hull.drum(0x274e9a,0,.51,0,.61,1,2.07,7)
   hull.drum(0xf76b42,0,1.26,0,.98,1.07,.87)
@@ -175,11 +174,20 @@ function regatta(group) {
   hull.block(0x2456b2,.6,3.65,0,1.92,.26,1.7)
   paddle.block(0x223756,0,0,0,.29,.29,7)
   const boats=cast(group,hull,2,66), oars=cast(group,paddle,2,66)
+  group.children[0].userData.waterMirror=true
+  function arc(t,i,p){
+    const a=t*.28+i*PI+.41
+    p.x=group.position.x+46*cos(a);p.z=group.position.z+16*sin(a)
+    p.dx=-12.88*sin(a);p.dz=4.48*cos(a)
+  }
+  city.wakes.push(wakes(city.group,2,arc,true))
+  const point={}
   return t=>{
     for (let i=0;i<2;i++) {
-      const a=t*.28+i*PI+.41, stroke=sin(t*4.9+i*4)
-      const x=46*cos(a), z=16*sin(a)
-      const yaw=Math.atan2(-16*cos(a),-46*sin(a))
+      arc(t,i,point)
+      const stroke=sin(t*4.9+i*4)
+      const x=point.x-group.position.x,z=point.z-group.position.z
+      const yaw=Math.atan2(-point.dz,point.dx)
       boats(i,x,.07*stroke,z,yaw,.06*stroke)
       oars(i,x+1.6*cos(yaw),2.28,z-1.6*sin(yaw),yaw+.38*cos(t*4.9+i*4),.46*stroke)
     }

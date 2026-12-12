@@ -1,5 +1,6 @@
 import {Section, TAU, sides, lampGlow} from './city-geometry.mjs'
 import {palm, crown} from './city-bne-gardens.mjs'
+import {wakes} from './wakes.mjs'
 import {cityCat} from './city-brisbane.mjs'
 import {wharfPark,wharves} from './city-bne-wharves.mjs'
 import {storyBridge} from './city-bridges.mjs'
@@ -81,10 +82,17 @@ function pier(ctx){
   }
   lampGlow(ctx.place(b,0,0,0),lamps,6)
   const ferry=cityCat(ctx)
-  return t=>{
+  function crossing(t,i,p){
     const a=t*.086
-    ferry.position.set(469+102*Math.sin(a),.09*Math.sin(2*t),345+36*Math.cos(a))
-    ferry.rotation.y=Math.atan2(36*Math.sin(a),102*Math.cos(a))
+    p.x=469+102*Math.sin(a);p.z=345+36*Math.cos(a)
+    p.dx=8.772*Math.cos(a);p.dz=-3.096*Math.sin(a)
+  }
+  ctx.wakes.push(wakes(ctx.group,1,crossing))
+  const point={}
+  return t=>{
+    crossing(t,0,point)
+    ferry.position.set(point.x,.09*Math.sin(2*t),point.z)
+    ferry.rotation.y=Math.atan2(-point.dz,point.dx)
   }
 }
 

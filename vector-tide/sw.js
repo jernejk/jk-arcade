@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '0301196aa1534f96ce9eb116'
+const appVersion = '0878ea6365a687e7c6539b85'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -71,6 +71,7 @@ const appFiles = [
   "main.mjs",
   "manifest.webmanifest",
   "merge.mjs",
+  "mirror.mjs",
   "music/ALPINE.md",
   "music/MUSIC.md",
   "music/OPEN-MUSIC.md",
@@ -78,9 +79,15 @@ const appFiles = [
   "photo.css",
   "photo.mjs",
   "pip.mjs",
+  "postcard.mjs",
+  "power.mjs",
   "race.mjs",
   "radio.mjs",
   "render.mjs",
+  "river-brisbane.mjs",
+  "river-slovenia.mjs",
+  "river-tokyo.mjs",
+  "river-wild.mjs",
   "ships.mjs",
   "space-grotesk-LICENSE.txt",
   "space-grotesk.woff2",
@@ -94,6 +101,8 @@ const appFiles = [
   "tour-world.mjs",
   "tour.css",
   "tracks.mjs",
+  "wakes.mjs",
+  "water.mjs",
   "wild-canyon.mjs",
   "wild-forge.mjs",
   "wild-frost.mjs",

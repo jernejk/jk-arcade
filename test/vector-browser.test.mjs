@@ -495,3 +495,73 @@ test('Twin Halo wakes fade into both nozzles and the asphalt tile has no cross s
   for(const jet of frame.jets)assert.ok(jet.mouth<24&&jet.trail>100,JSON.stringify(frame));
  }
 });
+
+test('Waterways stop links, postcard export, folding and Saver in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}}));
+ const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
+ const tap=id=>button(id).tap();
+ // Stop zero must still name the landmark after loading and selecting it.
+ const first=base+'#tour-maribor/stari-most';
+ await p.goto(first);
+ assert.match(await button('stops').textContent(),/Stari most/);
+ assert.equal(p.url(),first);
+ await tap('stops');await tap('landmark-1');
+ assert.notEqual(p.url(),first);
+ await tap('stops');await tap('landmark-0');
+ assert.equal(p.url(),first);
+ const stop='tour-maribor-reverse/drava-regatta';
+ await p.goto(base+'#'+stop);
+ await p.waitForFunction(()=>document.querySelector('.travel-code')?.textContent.includes('Reverse'));
+ assert.match(await button('stops').textContent(),/Drava regatta/);
+ assert.match(await p.locator('.travel-code').textContent(),/Reverse/);
+ await tap('souvenir');
+ const image=p.locator('.print-frame img');
+ await image.waitFor();
+ await image.evaluate(el=>el.decode());
+ // Sample only inside the scene. A cleared WebGL buffer could still have
+ // perfectly good borders, a caption and a stamp.
+ const colours=await image.evaluate(el=>{
+  const c=document.createElement('canvas');c.width=c.height=32;
+  const g=c.getContext('2d');
+  g.drawImage(el,el.naturalWidth*.1,el.naturalHeight*.1,el.naturalWidth*.8,el.naturalHeight*.6,0,0,32,32);
+  return new Set(new Uint32Array(g.getImageData(0,0,32,32).data.buffer)).size;
+ });
+ assert.ok(colours>40,'visible scenery on the card');
+ await tap('copytour');
+ assert.equal(await p.evaluate(()=>window.copied),base+'#'+stop);
+ for(const [width,height] of [[320,510],[951,585],[669,867]]){
+  await p.setViewportSize({width,height});
+  const bounds=await p.locator('#menu a[download]').boundingBox();
+  assert.ok(bounds.y+bounds.height<=height+1&&bounds.x+bounds.width<=width+1);
+ }
+ const [file]=await Promise.all([p.waitForEvent('download'),p.locator('#menu a[download]').tap()]);
+ assert.equal(file.suggestedFilename(),'vector-tide-maribor-drava-regatta.png');
+ const bytes=await readFile(await file.path());
+ assert.equal(bytes.subarray(1,4).toString(),'PNG');
+ assert.ok(bytes.readUInt32BE(16)>382&&bytes.readUInt32BE(20)>580);
+ await tap('back');await tap('destinations');await tap('rivers');
+ assert.equal(await p.locator('[data-action^="river-"]').count(),12);
+ await tap('river-5');
+ assert.match(await button('stops').textContent(),/Gregorjevo/);
+ assert.equal(p.url(),base+'#tour-celje-reverse/gregorjevo');
+ await tap('back');await tap('setup');await tap('opt-quality-saver');
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-setup')).quality),'saver');
+ // At 669 × 867 and DPR 1 even Adaptive fits under the Saver pixel cap.
+ await p.setViewportSize({width:1920,height:1080});
+ await p.reload();
+ await button('setup').waitFor();
+ const pixels=await p.locator('#world').evaluate(el=>el.width*el.height);
+ assert.ok(pixels>0&&pixels<=594000,'Saver after reload rendered '+pixels+' pixels');
+ await tap('setup');
+ assert.ok(await button('opt-quality-saver').evaluate(el=>el.classList.contains('on')));
+ await tap('back');
+ await p.goto(base+'#tour-tokyo/carp-in-the-wind');
+ assert.match(await button('stops').textContent(),/Carp in the wind/);
+ await tap('depart');
+ await p.waitForFunction(()=>document.querySelector('#district')?.textContent==='Carp in the wind');
+ assert.deepEqual(errors,[]);
+});

@@ -3,6 +3,8 @@ import { pilots, makeShip } from './ships.mjs';
 import { wrap,rand } from './tracks.mjs';
 import { backdrop, road, batch, texture, dispose } from './world.mjs';
 import { clamp } from './race.mjs';
+import { resolution } from './power.mjs';
+import { water } from './water.mjs';
 import { cities } from './cities.mjs';
 import { clock } from './clock.mjs';
 import { hitchhiker } from './hitchhiker.mjs';
@@ -144,13 +146,13 @@ export class Visuals {
   const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight,c=this.cam;
   this.w=w;this.h=h;c.aspect=w/h;
   this.seam=getComputedStyle(this.canvas).getPropertyValue('--seam').trim();
-  const pixel=quality==='high'?2:quality==='low'?.76:this.pixel;
-  const scale=Math.min(devicePixelRatio||1,pixel*Math.sqrt(1450000/(w*h)),quality==='low'?1:2);
+  const scale=resolution(w,h,devicePixelRatio,quality,this.pixel);
   this.renderer.setPixelRatio(scale);this.renderer.setSize(w,h,false);
   c.clearViewOffset();c.updateProjectionMatrix();
  }
  load(course){
   if(this.course===course)return;
+  this.water?.dispose();
   if(this.scene)dispose(this.scene);
   this.course=course;this.showID=-1;this.race=null;this.fx=null;
   const scene=this.scene=new T.Scene(),group=new T.Group();
@@ -161,9 +163,9 @@ export class Visuals {
   const build=course.id==='clock'?clock:['brisbane','maribor','tokyo','celje','chermside','valley'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
   this.scenery=build(context);
   batch(group);scene.add(group);
+  this.water=water(scene,group,context.course,this.sky,this.renderer);
   this.pip=hitchhiker(scene,context.course);
   this.lightBridge=group.userData.lightBridge;
-  this.bridgeTime=group.userData.bridgeTime;
  }
  clear(){
   dispose(this.crew);this.crew.clear();this.showID=-1;this.race=null;this.fx=null;
@@ -190,7 +192,8 @@ export class Visuals {
  }
  adapt(dt){
   if(this.quality!=='auto'||dt>.18||dt<.001)return;
-  this.slow=clamp(this.slow+(dt>.023?1:-.55),0,31);
+  // A steady 45–48 fps still has headroom to gain from a smaller buffer.
+  this.slow=clamp(this.slow+(dt>.0205?1:-.55),0,31);
   if(this.slow>28&&this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
  }
  draw(dt,view='home',motion=true,shot=null){
@@ -304,9 +307,9 @@ export class Visuals {
   cam.updateProjectionMatrix();
   if(this.fx&&view!=='track'&&view!=='atlas')this.fx(t,dt,cam,this.objects,motion);
   this.sky(cam,idle);
-  if(this.bridgeTime)this.bridgeTime.value=idle;
   this.scenery?.(idle,motion?dt:0,trigger);
   this.pip?.animate(idle,cam);
+  this.water?.update(cam,this.quality,this.pixel,view,shot);
   this.renderer.render(this.scene,cam);
  }
 }
