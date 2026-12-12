@@ -101,8 +101,10 @@
   {
     "id": "tumbleverse",
     "title": "Tumbleverse",
-    "pitch": "Smash endless generated towers, castles and tiny planets. Unlimited ammo, gravity powers, ranks to climb and a daily demolition.",
-    "controls": "Tap or click to fire, hold to keep firing; side buttons for powers and Next; two fingers or right-drag to orbit.",
+    "pitch": "Can you bring down a tower without waking Pip? Land stars, chain sunbursts and flip bells into baskets across 30 Starfall stages. Try today’s stage or return to Classic free play.",
+    "controls": "Tap a support or hold to preview and release. Arrows aim, Space fires, F flips, S charges a Sunball, Z undoes and R retries. Open Stages for the daily.",
+    "playsOn": ["touch", "keyboard", "mouse"],
+    "feature": "Land the stars without waking Pip. Set off a chain reaction in 30 new stages.",
     "url": "tumbleverse/",
     "shot": "shots/tumbleverse.webp",
     "surgeUrl": "https://tumbleverse-jk.surge.sh/",
@@ -161,8 +163,9 @@
   {
     "id": "grokstone",
     "title": "Grokstone",
-    "pitch": "Aim a cannon at a rival keep, crack the stone that holds the banner, and watch the courses come down before yours do. Eight sieges, a mason's yard, and a daily keep.",
-    "controls": "Drag to aim, release to fire; click a crew to switch. Arrows aim, Space fires, M mutes, R retries.",
+    "pitch": "Read six rival captains’ plans. Guard your keep or boost a shot to break theirs. Ring a bell to steal a turn and take a crew down Bell Road each week.",
+    "controls": "Tap a stone then Fire, or drag to aim and release. Arrows aim, Space fires, 1–4 pick a crew, B boosts, G guards and R retries.",
+    "playsOn": ["touch", "keyboard", "mouse"],
     "url": "grokstone/",
     "shot": "shots/grokstone.webp",
     "surgeUrl": "https://grokstone.surge.sh/",
@@ -171,8 +174,9 @@
   {
     "id": "tallywell",
     "title": "Tallywell",
-    "pitch": "Lift carved creek stones, pair their marks, and leave room for the next pour. Ten untimed trays from First bend to Quiet water.",
-    "controls": "Tap or click a well to pick or place. Arrows or WASD move focus, Enter or Space picks or places, P pours, Z undoes, R restarts, Esc cancels, M mutes.",
+    "pitch": "Match carved stones and catch a pour in a blue spring. Grow lilies as you follow the creek across 34 untimed trays and a new puzzle each day.",
+    "controls": "Tap two wells to move or match. Arrows or WASD move focus, Enter or Space lifts or places, P pours, Z undoes and R restarts.",
+    "playsOn": ["touch", "keyboard", "mouse"],
     "url": "tallywell/",
     "shot": "shots/tallywell.webp",
     "genre": "Puzzle"

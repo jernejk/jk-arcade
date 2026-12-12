@@ -18,18 +18,18 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Nap Patch — tuck sleepy bush critters into a patchwork quilt, one per patch, row and column | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Piece by Pixel — plan a Sky Mail delivery or rebuild a pixel-art postcard | [piece-by-pixel/](https://jernejk.github.io/jk-arcade/piece-by-pixel/) |
-| Tumbleverse — smash endless generated towers, castles and tiny planets | [tumbleverse/](https://jernejk.github.io/jk-arcade/tumbleverse/) |
+| Tumbleverse — land stars, protect Pip and flip bells in 30 stages, daily puzzles and Classic free play | [tumbleverse/](https://jernejk.github.io/jk-arcade/tumbleverse/) |
 | Loose Ends — untangle porcelain shapes wrapped in arrow cords | [loose-ends/](https://jernejk.github.io/jk-arcade/loose-ends/) |
 | Jewel Swap — lift a few jewels and let the rest flow home in a chain reaction | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
 | Shiftworks — draft a machine a shift and out-earn a climbing quota | [shiftworks/](https://jernejk.github.io/jk-arcade/shiftworks/) |
 | Block Loop Shooter — drain a bead loop with limited-ammo shooters | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
 | Leadlight — slide stained-glass panes out of a leaded window, one clear path at a time | [leadlight/](https://jernejk.github.io/jk-arcade/leadlight/) |
-| Grokstone — aim a cannon, crack the keep, and ride the collapse | [grokstone/](https://jernejk.github.io/jk-arcade/grokstone/) |
-| Tallywell — pair carved creek stones and leave room for the next pour | [tallywell/](https://jernejk.github.io/jk-arcade/tallywell/) |
+| Grokstone — outwit six captains and take a crew down the weekly Bell Road | [grokstone/](https://jernejk.github.io/jk-arcade/grokstone/) |
+| Tallywell — match stones and grow lilies along 34 creek trays and a daily puzzle | [tallywell/](https://jernejk.github.io/jk-arcade/tallywell/) |
 | Prism Pop Painter — fill in pixel art with jewel bubbles | [prism-pop-painter-20260613.surge.sh](https://prism-pop-painter-20260613.surge.sh/#play) |
 | The Curator of Impossibilities — explore a cosmic museum and choose an ending | [curator-of-impossibilities.surge.sh](https://curator-of-impossibilities.surge.sh/) |
 
-Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
+Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
 
 Each game saves progress in your browser, per site. The [Surge launcher](https://jk-arcade.surge.sh/) keeps existing players on the original game domains using the `surgeUrl` entries in `games.json`. The Piece by Pixel info panel also links to [the original Classic site](https://piece-by-pixel-jk.surge.sh/#gull-harbor@master) for older saves.
 
