@@ -40,7 +40,7 @@ function dressing(root,race){
  const glow=radial('#fff4bd'), green=radial('#00ffe4');
  const list=[];
  for(const [i,g] of race.layout.entries()){
-  if(g.type==='box'&&race.solo)continue;
+  if(race.format==='tour')continue;
   const f=race.course.at(g.s,g.x,.115);
   const n=new T.Group();n.position.copy(f.p);n.quaternion.copy(f.q);marked.add(n);
   if(g.type==='pad'){
@@ -62,6 +62,7 @@ function dressing(root,race){
   list.push({g,i,n,m});
  }
  return (t,s)=>{
+  if(race.done){marked.visible=false;return}
   for(const {g,i,n,m} of list){
    const d=wrap(g.s-s+35,race.course.length)-35;
    n.visible=d<420&&(!m||race.me.collected.get(i)!==Math.round((s-g.s)/race.course.length));
@@ -115,7 +116,7 @@ export class Visuals {
   this.crew=new T.Group();scene.add(this.crew);
   road(scene,course);
   const context={course:course.base||course,group,random:rand(course.seed)};
-  const build=['brisbane','maribor','tokyo'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
+  const build=['brisbane','maribor','tokyo','celje'].includes(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
   this.scenery=build(context);
   batch(group);scene.add(group);
  }
@@ -176,7 +177,8 @@ export class Visuals {
    for(let i=0;i<r.racers.length;i++){
     const b=r.racers[i],o=this.objects[i],isMe=b===a;
     const d=wrap(b.s-a.s+18,c.length)-18;
-    o.group.visible=isMe?this.angle!=='nose':(d<330&&(d>-3||Math.abs(a.x-b.x)>4));
+    const portraitLap=r.done&&(view==='finish'||view==='results');
+    o.group.visible=isMe?(portraitLap||this.angle!=='nose'):(!portraitLap&&d<330&&(d>-3||Math.abs(a.x-b.x)>4));
     if(!o.group.visible)continue;
     const f=c.at(b.s,b.x);
     o.group.position.copy(f.p);o.group.quaternion.copy(f.q);
@@ -190,7 +192,7 @@ export class Visuals {
    if(this.ghost){
     const {ghost,mesh}=this.ghost;
     const ix=Math.floor(r.time*10),u=ghost[ix],v=ghost[ix+1];
-    mesh.visible=!!v&&Math.abs(a.s-u[0])<300&&Math.abs(a.s-u[0])+Math.abs(a.x-u[1])>2;
+    mesh.visible=!r.done&&!!v&&Math.abs(a.s-u[0])<300&&Math.abs(a.s-u[0])+Math.abs(a.x-u[1])>2;
     if(mesh.visible){
      const z=r.time*10-ix,f=c.at(u[0]+(v[0]-u[0])*z,u[1]+(v[1]-u[1])*z,1.32);
      mesh.position.copy(f.p);mesh.quaternion.copy(f.q);
@@ -212,14 +214,27 @@ export class Visuals {
    cam.up.set(0,1,0).lerp(f.up,motion?.64:.33).normalize();
    if(motion&&a.wall>.24)cam.position.y+=Math.sin(t*175)*.076;
    cam.lookAt(target);
-   const demand=(nose?78:portrait?70:60)+intensity*7+(motion?clamp(a.boost*5)*8:0);
+   const demand=(nose?78:portrait?70+clamp((.78-cam.aspect)*30,0,5):60)+intensity*7+(motion?clamp(a.boost*5)*8:0);
    cam.fov=view==='grid'?demand:cam.fov+(demand-cam.fov)*(1-Math.exp(-dt*6));
+   if(r.done&&(view==='finish'||view==='results')){
+    // Swing from the chase position to a low three-quarter tracking shot.
+    // The camera circles in the road's moving frame, even on steep banks.
+    const k=motion?clamp((r.victoryTime-.38)/2.1):0;
+    const arc=2.53*k*k*(3-2*k);
+    const radius=(portrait?10.6:8.6)-1.6*k;
+    const x=clamp(a.x+Math.sin(arc)*radius,-11,11);
+    cam.position.copy(f.p).addScaledVector(f.right,x).addScaledVector(f.forward,-Math.cos(arc)*radius).addScaledVector(f.up,4.25-k*1.2);
+    cam.lookAt(f.p.clone().addScaledVector(f.right,a.x).addScaledVector(f.up,1.62).addScaledVector(f.forward,3.4*(1-k)));
+    cam.fov=(portrait?70:61)-k*14;
+    if(view==='results'&&wide)cam.setViewOffset(this.w,this.h,-this.w*.22,0,this.w,this.h);
+    else if(view==='results')cam.setViewOffset(this.w,this.h,0,this.h*.27,this.w,this.h);
+   }
    if(this.seam==='vertical')cam.setViewOffset(this.w,this.h,this.w*.168,0,this.w,this.h);
    else if(this.seam==='horizontal')cam.setViewOffset(this.w,this.h,0,this.h*.234,this.w,this.h);
-   else if(portrait)cam.setViewOffset(this.w,this.h,0,this.h*.05,this.w,this.h);
+   else if(portrait&&view!=='results')cam.setViewOffset(this.w,this.h,0,this.h*.05,this.w,this.h);
   }
   cam.updateProjectionMatrix();
-  if(this.fx&&view!=='track')this.fx(t,dt,cam,this.objects,motion&&view!=='results');
+  if(this.fx&&view!=='track')this.fx(t,dt,cam,this.objects,motion);
   this.sky(cam,idle);
   this.scenery?.(idle,motion?dt:0);
   this.renderer.render(this.scene,cam);

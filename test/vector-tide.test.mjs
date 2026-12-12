@@ -14,7 +14,7 @@ const cruise = {steer:0,gas:1,brake:0,drift:false};
 
 test('every direction follows a continuous right-handed 3D frame and the same road',()=>{
   assert.equal(new Set(pilots.map(p=>p.id)).size,8);
-  assert.equal(new Set(tracks.map(t=>t.id)).size,12);
+  assert.equal(new Set(tracks.map(t=>t.id)).size,13);
   for(const c of courses){
     const reverse=reverseCourse(c);
     assert.ok(c.length>2100);
@@ -47,7 +47,7 @@ test('the planner, boost gates and rolling power-ups stay in play in both direct
   }
 });
 
-test('all 24 racing routes finish with real steering, gains and rank ordering',()=>{
+test('all 26 racing routes finish with real steering, gains and rank ordering',()=>{
   for(const c of routes){
     const race=new Race(c,pilots,{level:1,laps:1,seed:728,assist:false});
     while(!race.done&&race.time<70)race.tick();
@@ -187,11 +187,86 @@ test('traffic, drafting and items use signed road distance across laps',()=>{
   assert.equal(b.stun,0);
 });
 
+test('Pure and Duel give neither side item boxes, and the duel ace is stable',()=>{
+  for(const c of routes){
+    for(const format of ['pure','duel']){
+      const r=new Race(c,pilots,{format,laps:2});
+      assert.equal(r.racers.length,format==='duel'?2:8);
+      assert.equal(r.layout.some(g=>g.type==='box'),false);
+      assert.ok(r.layout.some(g=>g.type==='spark')&&r.layout.some(g=>g.type==='pad'));
+      for(const a of r.racers)assert.equal(r.use(a),false);
+      if(format==='duel'){
+        const rival=r.racers.find(a=>a!==r.me);
+        assert.equal(rival.s,r.me.s);
+        assert.notEqual(rival.x,r.me.x);
+        assert.equal(rival.id,new Race(c,pilots,{format,seed:981}).racers[0].id);
+        assert.notEqual(rival.id,new Race(c,pilots,{format,pilot:rival.id}).racers[0].id);
+      }
+    }
+  }
+});
+
+test('the item is held until used, or fired once after an opted-in delay',()=>{
+  for(const autoUse of [false,true]){
+    const log=[];
+    const r=new Race(courses[0],pilots,{autoUse,callback:(key,v)=>log.push([key,v])});
+    const a=r.me,boxes=r.layout.filter(g=>g.type==='box');
+    const take=g=>{a.s=g.s;a.x=g.x;r.tick(cruise)};
+    r.getItem=()=> 'comet';
+    take(boxes[0]);
+    assert.equal(a.lastPickup.key,'comet');
+    assert.equal(a.lastPickup.g,boxes[0]);
+    take(boxes[3]);
+    assert.equal(a.pickups,1);
+    assert.equal(log.filter(e=>e[0]==='held').length,1);
+    for(let i=0;i<92;i++)r.tick(cruise);
+    assert.equal(a.item,'comet');
+    for(let i=0;i<18;i++)r.tick(cruise);
+    assert.equal(a.item,autoUse?null:'comet');
+    if(!autoUse)assert.ok(r.use());
+    assert.equal(a.lastUse.key,'comet');
+    assert.ok(a.boost>1.8);
+    assert.equal(r.use(),false);
+    assert.equal(log.filter(e=>e[0]==='use').length,1);
+  }
+});
+
+test('post-finish autopilot keeps moving through bends without changing the result',()=>{
+  for(const c of routes){
+    const r=new Race(c,pilots,{laps:1});
+    const a=r.me;
+    a.s=c.length-.1;a.speed=96;
+    r.tick(cruise);
+    assert.ok(r.done);
+    const frozen=()=>[r.time,...r.ladder.map(b=>[b.id,b.rank,b.finish,b.gap,b.times.slice(),b.charge,b.boosts,b.crashes,b.pickups])];
+    const line=frozen(),start=a.s;
+    for(let i=0;i<480;i++){
+      r.cruise(.125);
+      assert.ok(Math.abs(a.x)<c.at(a.s).width/2-1);
+    }
+    assert.ok(a.s>start+2000);
+    assert.deepEqual(frozen(),line);
+  }
+});
+
+test('Celje crests above the school, dips, climbs again and drops into town',()=>{
+  const c=courses.find(t=>t.id==='celje');
+  const y=t=>c.point(t).p.y;
+  assert.ok(y(.204)>y(.12)+60);
+  assert.ok(y(.25)<y(.204)-17);
+  assert.ok(y(.274)>y(.25)+9);
+  assert.ok(y(.274)>y(.37)+65);
+  const r=new Race(c,pilots,{format:'tour',solo:true});
+  for(let i=0;i<720;i++)r.flyby(r.me,.125);
+  assert.ok(r.me.s>c.length&&r.me.finish===null&&!r.done);
+  assert.deepEqual(r.layout,[]);
+});
+
 test('install identity and versioned offline inventory match this folder',()=>{
   const m=JSON.parse(readFileSync(new URL('manifest.webmanifest',root),'utf8'));
   assert.equal(m.scope,'./');
   assert.equal(m.id,'./');
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
-  assert.equal(state.changed,false);assert.equal(state.music,8);
+  assert.equal(state.changed,false);assert.equal(state.music,9);
 });

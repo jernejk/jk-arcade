@@ -10,7 +10,7 @@ import {createServer} from 'node:http';
 const root=new URL('../vector-tide/',import.meta.url);
 const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
 const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.mp3':'audio/mpeg','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
-const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,669],[382,678],[540,720],[1114,720],[720,1114],[1280,720]];
+const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,669],[382,678],[540,720],[1114,720],[720,1114],[1280,720],[390,844]];
 test('Vector Tide · race controls, rotation, paused camera and records in '+engine,
  {skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000},async t=>{
  const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
@@ -159,11 +159,37 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  await p.keyboard.press('Escape');
  await p.locator('#hud').waitFor();
  await p.waitForFunction(t=>document.querySelector('#timer').textContent!==t,frozen);
+ // A paused race must pick up either change without rebuilding its controls.
+ for(const full of [false,true]){
+  await p.keyboard.press('Escape');await tap('setup');await tap('opt-motion-'+full);
+  await tap('back');await tap('resume');
+  assert.equal(await p.locator('#pad').evaluate(el=>el.classList.contains('motion')),full);
+ }
  await p.keyboard.press('Escape');await tap('quit');await tap('home');
  await p.reload();await b('start').waitFor();
  assert.match(await b('pilot').innerText(),/Qwen/);
  assert.match((await b('track').textContent()).toLowerCase(),/reverse/);
  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-setup')));
  assert.equal(saved.throttle,'manual');assert.equal(saved.laps,1);
+ // The thirteenth circuit and the first reverse circuit must never share a cache entry.
+ await tap('track');await tap('reverse');await tap('pick-12');await tap('choose');
+ assert.match(await b('track').textContent(),/Three Stars/);
+ await tap('more');await tap('mode-5');await tap('angle');
+ assert.match(await p.locator('#toast').textContent(),/chase|nose/i);
+ await tap('start');
+ await p.waitForFunction(()=>document.querySelector('#district').textContent==='Planet Luč');
+ assert.equal(await p.locator('#pad').isVisible(),false);
+ await p.locator('#pause').tap();await tap('photo');
+ assert.equal(await p.locator('.vp-pilot small').textContent(),'Scenic tour');
+ await p.locator('[data-photo=back]').tap();await tap('quit');await tap('home');
+ await tap('more');await tap('mode-4');await tap('start');
+ assert.match(await p.locator('#rank').textContent(),/2$/);
+ assert.equal(await p.locator('[data-drive=use]').isVisible(),false);
+ await p.locator('#pause').tap();await tap('quit');await tap('home');
+ await tap('more');await tap('opt-power-off');await tap('city');
+ assert.match(await b('track').textContent(),/City Cup/);
+ await tap('start');
+ assert.equal(await p.locator('[data-drive=use]').isVisible(),false);
+ assert.equal(await p.locator('[data-drive=boost]').isVisible(),true);
  assert.deepEqual(errors,[]);
 });

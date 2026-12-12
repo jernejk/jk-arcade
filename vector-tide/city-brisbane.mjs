@@ -1,6 +1,10 @@
 import { Section, sides, choose, TAU } from './city-geometry.mjs'
 import { storyBridge } from './city-bridges.mjs'
 import { skyline, tower } from './city-skyline.mjs'
+import { cityCentre } from './city-bne-cbd.mjs'
+import { kangarooPoint } from './city-bne-point.mjs'
+import { parklands } from './city-bne-bank.mjs'
+import { ferryWake } from './city-bne-detail.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
@@ -55,6 +59,7 @@ function wheel(ctx) {
 
 function cityCat(ctx) {
   const b=new Section()
+  ferryWake(b)
   for(const side of sides) {
     const z=side*3.7
     b.block(0x165bb0,0,.6,z,29,2.4,2.4)
@@ -167,6 +172,9 @@ export function brisbane(ctx) {
   southBank(ctx)
   oval(ctx)
   clockTower(ctx)
+  const light=cityCentre(ctx)
+  const glide=kangarooPoint(ctx)
+  parklands(ctx)
   // A high, close group on the city side and a second one on the skyline
   // create an open ribbon of river between the bridge and the cliffs.
   for (const [x,z,w,d,h,style] of [
@@ -184,6 +192,8 @@ export function brisbane(ctx) {
   ])
   suburbs(ctx)
   const update=t=>{
+    light(t)
+    glide(t)
     spin(t)
     west.position.set(15+241*Math.sin(t*.061+.59),.16*Math.cos(2*t),-114)
     east.position.set(118+198*Math.sin(t*.071-1.17),.16*Math.sin(1.82*t),-57)

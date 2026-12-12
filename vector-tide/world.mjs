@@ -8,7 +8,7 @@ export function backdrop(scene,course){
  const sunlight=new T.DirectionalLight(course.night?0xe3d4ff:0xffeddb,course.night?1.68:2.35);
  sunlight.position.set(-.5,.75,-.45);
  scene.add(sunlight,new T.HemisphereLight(course.night?0xc9cbff:0xfffafa,course.night?0x606cba:0x869ad1,course.night?1.72:1.95));
- scene.fog=new T.FogExp2(course.fog,course.night?.00285:.00248);
+ scene.fog=new T.FogExp2(course.fog,course.night?.00285:['brisbane','celje','maribor'].includes(course.id)?.00185:.00248);
  scene.background=new C(course.fog);
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};

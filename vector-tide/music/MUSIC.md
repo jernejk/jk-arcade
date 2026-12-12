@@ -3,7 +3,9 @@
 **Music credit**
 Original music for *Vector Tide*, composed and synthesized with OpenAI Codex.
 
-The five instrumentals were written for the game. A procedural instrument rack generated every sound from oscillators, resonating modes, filters and seeded noise. The music contains no imported recordings, sample packs, borrowed melodies, vocals or game sound effects.
+The six instrumentals were written for the game. A procedural instrument rack generated every sound from oscillators, resonating modes, filters and seeded noise. The music contains no imported recordings, sample packs, borrowed melodies, vocals or game sound effects.
+
+**Three Stars at Dusk** adds a plucked lead, reeds and brass to Celje. The arrangement falls quiet at the crest before the final descent.
 
 ## Tracks and loop points
 
@@ -13,6 +15,7 @@ Every loop starts on frame 0. End frames are exclusive and refer to decoded ster
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `brisbane.mp3` | Glasshouse Sun | 140 | 40 | 68.571438 | 3,291,429 | −13.0 | −1.9 |
 | `maribor.mp3` | Over the Drava | 150 | 44 | 70.400000 | 3,379,200 | −12.9 | −3.3 |
+| `celje.mp3` | Three Stars at Dusk | 156 | 52 | 80.000000 | 3,840,000 | −13.5 | −3.5 |
 | `tokyo.mp3` | Last Train in Blue | 132 | 40 | 72.727271 | 3,490,909 | −13.0 | −3.0 |
 | `cloud.mp3` | Prism Sail | 144 | 48 | 80.000000 | 3,840,000 | −13.0 | −3.4 |
 | `frost.mp3` | Violet Latitude | 166 | 48 | 69.397583 | 3,331,084 | −13.0 | −3.8 |

@@ -70,7 +70,7 @@ const scores = {
 
 // The whitelist also selects a compatible score for missing/offline recordings.
 const recordings = {
-  brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', frost: 'nexus',
+  brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
@@ -380,7 +380,7 @@ function thrusters(ctx, bank, out) {
 
 const spacing = {
   nav: .042, select: .09, count: .18, go: .35, ready: .19,
-  pickup: .082, boost: .15, scrape: .145, bump: .115, pulse: .16,
+  crystal1: .045, crystal2: .045, crystal3: .045, pickup: .082, boost: .15, scrape: .145, bump: .115, pulse: .16,
   shield: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
 }
 
@@ -427,6 +427,11 @@ function effect(ctx, bank, out, key, pan) {
       chime([69,76,81], .041, .23, .177, 'bloom')
       tone('sine', 162, 49, .22, .222)
       sweep(690, 4050, .34, .128, .095)
+      break
+    case 'crystal1':
+    case 'crystal2':
+    case 'crystal3':
+      chime([[76,83],[81,88],[85,92]][Number(key.at(-1))-1], .032, .088, .11, 'tine')
       break
     case 'pickup':
       chime([83,88,92], .044, .069, .12)
@@ -787,5 +792,5 @@ export function createAudio() {
     }
   }
 
-  return { unlock, volumes, theme, update, cue, pause, dispose }
+  return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose }
 }
