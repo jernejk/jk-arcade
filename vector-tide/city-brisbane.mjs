@@ -4,7 +4,7 @@ import { skyline, tower } from './city-skyline.mjs'
 import { cityCentre } from './city-bne-cbd.mjs'
 import { kangarooPoint } from './city-bne-point.mjs'
 import { parklands } from './city-bne-bank.mjs'
-import { ferryWake } from './city-bne-detail.mjs'
+import { wakes } from './wakes.mjs'
 import { wharves, wharfPark } from './city-bne-wharves.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
@@ -60,7 +60,6 @@ function wheel(ctx) {
 
 export function cityCat(ctx) {
   const b=new Section()
-  ferryWake(b)
   for(const side of sides) {
     const z=side*3.7
     b.block(0x165bb0,0,.6,z,29,2.4,2.4)
@@ -81,7 +80,9 @@ export function cityCat(ctx) {
   b.block(ice,1,8.97,0,8.66,.28,7.29)
   b.block(0x334470,0,10,0,.18,4.4,.18)
   b.block('#fff5b2',0,12.24,0,.47,.57,.47)
-  return ctx.place(b,0,0,0,0,true)
+  const ferry=ctx.place(b,0,0,0,0,true)
+  ferry.userData.waterMirror=true
+  return ferry
 }
 
 function gum(b,x,y,z,h,c) {
@@ -149,6 +150,14 @@ export function brisbane(ctx) {
   storyBridge(ctx)
   const spin=wheel(ctx)
   const west=cityCat(ctx), east=cityCat(ctx)
+  function crossing(t,i,p){
+    const phase=i?t*.071-1.17:t*.061+.59
+    p.x=(i?118:15)+(i?198:241)*Math.sin(phase)
+    p.z=i?-57:-114
+    p.dx=(i?198*.071:241*.061)*Math.cos(phase)
+  }
+  const foam=wakes(ctx.group,ctx.camera,2,crossing)
+  const point={}
   riverside(ctx)
   southBank(ctx)
   oval(ctx)
@@ -176,8 +185,11 @@ export function brisbane(ctx) {
     light(t)
     glide(t)
     spin(t)
-    west.position.set(15+241*Math.sin(t*.061+.59),.16*Math.cos(2*t),-114)
-    east.position.set(118+198*Math.sin(t*.071-1.17),.16*Math.sin(1.82*t),-57)
+    crossing(t,0,point)
+    west.position.set(point.x,.16*Math.cos(2*t),point.z)
+    crossing(t,1,point)
+    east.position.set(point.x,.16*Math.sin(1.82*t),point.z)
+    foam(t)
   }
   update(0)
   return update

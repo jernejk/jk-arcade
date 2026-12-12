@@ -50,6 +50,12 @@ Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the
 
 When a race ends, your position, time and cup points lock at the line. The ship keeps flying on autopilot. Select **Results** at any point for standings and the next race. To go straight from celebration to standings, choose **Settings → After the finish → Results**. The results screen also offers **Scenic drive**.
 
+### Waterways
+
+Open **City tours → All routes → Waterways** to visit twelve small scenes. Watch the paddlers under the arches at the [Drava regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor/drava-regatta), follow a floating house at [Gregorjevo](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje/gregorjevo) or look for a mother and calf on [Lantern tide](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley/lantern-tide). In Tokyo, [yakatabune dinner boats](https://www.gotokyo.org/en/see-and-do/nature/waterfront/yakatabune-boat-cruises.html) and [carp streamers in May](https://www.japan.travel/en/guide/may/) inspired the [lantern cruise](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/lantern-cruise) and [Carp in the wind](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/carp-in-the-wind).
+
+Use the **camera** beside **Start at** on any route. Save a PNG of the current view with a circuit stamp, or copy a link that opens the same stop. A link preserves the direction and starting place. The time of day, lighting and position of passing boats can change. Postcards are made locally on demand and work offline.
+
 ### The lights of Story Bridge
 
 Ride across the deck in Riverlight or view it from below in Valley After Dark. The game rotates through five tributes on successive visits and explains each one as you pass. In a tour, tap **↻** beside the caption, press **L** or use D-pad down to see the next one. The game runs offline and has its own rotation. For actual dates see the [Brisbane City Council light-up calendar](https://www.brisbane.qld.gov.au/events-arts-and-culture/creative-programs-and-awards/creative-lighting/asset-light-up-calendar), which explains Brisbane's blue and gold and Christmas red and green. Other inspirations include [Purple Day](https://epilepsyqueensland.com.au/wp-content/uploads/EQ-The-Flame-issue-2-2019_final-1.pdf#page=9), [maroon for State of Origin](https://sydneyspectaculars.net/category/flagship-sydney-spectaculars/state-of-origin/) and [the rainbow for inclusion](https://qnews.com.au/rainbow-flag-to-fly-from-brisbanes-city-hall/).
@@ -107,7 +113,14 @@ Pause, choose **Photo mode** and drag to orbit. Pinch or use the wheel to zoom. 
 
 Play from the link above or install Vector Tide as its own app. In Safari on iPhone, use Share → Add to Home Screen and enable Open as Web App. In a supporting desktop or Android browser, use the install action. Keep the first session online while the worker stores the game and music. Offline play depends on your browser retaining site storage.
 
-WebGL 2 is required. **Adaptive** adjusts rendering resolution when frames run long. **Fast** reduces pixel load. **Reduced** disables extra motion effects. Display orientation is unrestricted.
+WebGL 2 is required. Display orientation is unrestricted. Set **Extra motion → Reduced** for still water and quieter scenery.
+
+Choose **Settings → Graphics** to balance detail and power use.
+
+- **Adaptive** adjusts resolution during play. When there is room in the frame budget, landmark views, lookouts and photos add rippled reflections of the scenery. Racing keeps sky highlights and wakes with no extra scenery pass.
+- **Fast** lowers resolution and keeps sky reflections.
+- **Sharp** adds scenery reflections during racing and uses a higher pixel budget.
+- **Saver** keeps sky reflections, limits races to 30 rendered frames per second and cuts the pixel budget to about 594,000 pixels per frame or less. Input polling and race simulation keep their normal timing.
 
 ## Development
 
@@ -118,7 +131,7 @@ From the repository root, regenerate the offline inventory after editing public 
 ```sh
 node test/vector-cache.cjs
 node test/vector-cache.cjs --check
-node --test test/vector-tide.test.mjs test/vector-tour.test.mjs
+node --test test/vector-tide.test.mjs test/vector-tour.test.mjs test/vector-water.test.mjs test/vector-city-geometry.test.mjs
 ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=chromium node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ```

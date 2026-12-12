@@ -128,17 +128,3 @@ export function poolTerrace(b,w,d,side) {
     b.face(c,pt(j,1),pt(j+.5,1,.83),pt(j+1,1))
   }
 }
-
-// Both ferries shuttle back and forth. Split crests curl along the twin
-// hulls in either direction. Their light mesh already moves with the boat.
-export function ferryWake(b) {
-  for(const side of [-1,1])for(const end of [-1,1]) {
-    const edge=(j,w=0)=>[end*(18-j*3),.06+Math.sin(j*.6)*.12,side*(3.4+Math.sqrt(j)*2.24+w)]
-    const crest=(color,...p)=>b.face(color,...(end===side?p:p.reverse()))
-    for(let j=0;j<6;j++){
-      crest('#76cfd3',edge(j),edge(j+1),edge(j+1,.64),edge(j,.81))
-      crest('#fff4cd',edge(j,.85),edge(j+.68,.82),edge(j+.68,1.12),edge(j,1.2))
-      crest('#60aec5',edge(j,1.86),edge(j+.52,1.97),edge(j+.52,2.35),edge(j,2.51))
-    }
-  }
-}

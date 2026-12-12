@@ -66,7 +66,7 @@ function freezeCrew(vis, race) {
 export function openPhoto(vis, race, onExit) {
   const { canvas, renderer, scene } = vis
   const camera = new PerspectiveCamera(45, 1, .5, vis.cam.far)
-  const skyTime = scene.children.find(o => o.material?.uniforms?.time)?.material.uniforms.time.value ?? vis.clock
+  const skyTime = vis.sky.uniforms.time.value
   const restore = freezeCrew(vis, race)
   const controller = new AbortController()
   const { signal } = controller
@@ -134,7 +134,10 @@ export function openPhoto(vis, race, onExit) {
     if (seam === 'vertical') camera.setViewOffset(w, h, .25 * w, 0, w, h)
     if (seam === 'horizontal') camera.setViewOffset(w, h, 0, .23 * h, w, h)
     camera.updateProjectionMatrix()
-    vis.sky(camera, vis.clock)
+    vis.sky(camera, skyTime)
+    // Recheck distant actors for this pilot without advancing timed events.
+    vis.scenery?.waterfront?.(skyTime,camera)
+    vis.water?.update(camera,vis.quality,vis.pixel,'photo')
     renderer.render(scene, camera)
   }
   function change(dx, dy, factor = 1) {
@@ -212,7 +215,11 @@ export function openPhoto(vis, race, onExit) {
     document.body.classList.remove('vt-photo-open')
     restore()
     vis.sky(vis.cam, skyTime)
-    if (!renderer.getContext().isContextLost()) renderer.render(scene, vis.cam)
+    vis.scenery?.waterfront?.(skyTime,vis.cam)
+    if (!renderer.getContext().isContextLost()) {
+      vis.water?.update(vis.cam,vis.quality,vis.pixel,'photo')
+      renderer.render(scene, vis.cam)
+    }
     onExit()
   }
   const actions = {

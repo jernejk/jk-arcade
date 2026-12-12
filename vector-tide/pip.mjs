@@ -84,7 +84,7 @@ export function passport(load,save,{btn,icon}){
   const ray=new Raycaster(cam.position,direction.normalize(),cam.near,far);
   const hits=[];
   scene.traverseVisible(object=>{
-   if(hits.length||!object.isMesh||object.material.transparent||!object.material.visible)return;
+   if(hits.length||!object.isMesh||object.userData.water||object.material.transparent||!object.material.visible)return;
    ray.intersectObject(object,false,hits);
   });
   return hits.length>0;

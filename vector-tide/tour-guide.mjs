@@ -1,4 +1,8 @@
 import { brisbaneStops } from './tour-brisbane.mjs';
+import { brisbaneStops as riverStops } from './river-brisbane.mjs';
+import { sloveniaStops } from './river-slovenia.mjs';
+import { tokyoStops } from './river-tokyo.mjs';
+import { wildStops } from './river-wild.mjs';
 import { worldStops } from './tour-world.mjs';
 import { tunes } from './radio.mjs';
 import { clockStops } from './clock-stops.mjs';
@@ -8,9 +12,22 @@ import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
 import { $, two } from './instruments.mjs';
 
 const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops};
+const rivers={...riverStops,...sloveniaStops,...wildStops,tokyo:tokyoStops};
+for(const [id,scenes] of Object.entries(rivers)){
+ stops[id]=stops[id].concat(scenes);
+}
 export const destinations=[0,13,14,2,12,4,10,15,1,3,7,8,9,5,6,11];
 export const place=c=>c.region.split(' · ')[0];
 export const guideRoute=c=>itinerary(c,stops[c.id]);
+// A stop keeps the same address even when the order changes in reverse.
+export const stopSlug=title=>title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+export const tourHash=(c,stop)=>'#tour-'+c.id+(c.reverse?'-reverse':'')+(stop?'/'+stopSlug(stop.title):'');
+export const waterways=destinations.flatMap(index=>(rivers[tracks[index].id]||[]).map(stop=>({index,stop})));
+export function riverMenu(btn){
+ return waterways.map(({index,stop},i)=>btn('river-'+i,
+  `<strong>${place(tracks[index])} · ${stop.title}</strong><small>${stop.hint}</small>`,'format')).join('');
+}
 export const isBridge=stop=>stop.title.includes('Story Bridge');
 
 export function tourBrowser(c, index, stop, total, {btn,icon,ico}, radio=false){
@@ -30,12 +47,15 @@ export function tourBrowser(c, index, stop, total, {btn,icon,ico}, radio=false){
     ${btn('depart','Start tour '+ico('play'),'primary')}
     ${icon('atlasnext','next','Next route')}
    </div>
-   ${btn('stops',ico('pin')+'Start at '+stop.title+ico('down'),'travel-stop')}
+   <div class="row travel-pick">
+    ${btn('stops',ico('pin')+'<span>Start at '+stop.title+'</span>'+ico('down'),'travel-stop')}
+    ${icon('souvenir','camera','Make a postcard')}
+   </div>
   </div>`;
 }
 
 export function tourDestinations(index,btn,radio=false){
- return destinations.map(i=>{
+ return btn('rivers',`<strong>Waterways</strong><small>Explore ${waterways.length} riverside and ocean scenes · Make a postcard</small>`,'format')+destinations.map(i=>{
    const c=tracks[i];
    return btn('destination-'+i,`<strong>${place(c)}</strong><small>${c.name} · ${stops[c.id].length} stops</small>${radio?'<small>♪ '+tunes[c.id]+'</small>':''}`,'format '+(i===index?'on':''));
  }).join('');

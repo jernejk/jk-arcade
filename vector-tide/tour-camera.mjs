@@ -51,7 +51,8 @@ export function landmarkCamera(camera,stop,t) {
   camera.position.fromArray(stop.eye).lerp(new Vector3().fromArray(stop.end),ease(t));
   camera.up.set(0,1,0);
   camera.lookAt(...stop.look);
-  camera.fov=stop.fov;
+  const narrow=Math.max(0,Math.min(1,(1-camera.aspect)*3));
+  camera.fov=stop.fov+((stop.portraitFov??stop.fov)-stop.fov)*narrow;
 }
 
 // These rigs travel with the pilot in the banked road frame. Their entire
