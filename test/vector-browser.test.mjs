@@ -47,7 +47,7 @@ test('Brisbane Cup, northside shortcuts and reverse night drive in '+engine,opti
  await p.waitForFunction(()=>document.querySelector('[data-action=track]')?.textContent.includes('Valley After Dark'));
  await tap('track');await tap('reverse');await tap('choose');
  await tap('more');await tap('mode-5');await tap('start');
- await p.waitForFunction(()=>document.getElementById('district').textContent==='Story Bridge');
+ await p.waitForFunction(()=>document.getElementById('district').textContent==='Beneath Story Bridge');
  for(const [width,height] of [[867,669],[669,867],[382,580]]){
    await p.setViewportSize({width,height});
    assert.ok(await p.locator('#pause').isVisible());
@@ -236,5 +236,72 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  await tap('start');
  assert.equal(await p.locator('[data-drive=use]').isVisible(),false);
  assert.equal(await p.locator('[data-drive=boost]').isVisible(),true);
+ assert.deepEqual(errors,[]);
+});
+
+test('City tours, bridge lights and automatic scenic finish in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
+ const tap=id=>button(id).tap();
+ const wait=selector=>p.locator(selector).waitFor({state:'visible'});
+ await p.goto(base+'#tour-brisbane');
+ await tap('destinations');
+ assert.equal(await p.locator('[data-action^=destination-]').count(),15);
+ await tap('destination-0');await tap('stops');
+ await tap('landmark-0');await tap('depart');
+ await wait('#light-next');
+ const change=p.locator('#light-next');
+ const title=()=>p.locator('#light-copy b').textContent();
+ const first=await title();
+ const shows=new Set();
+ // The camera holds on Story Bridge for another five seconds on each tap.
+ for(let i=0;i<5;i++){shows.add(await title());await change.tap()}
+ assert.equal(shows.size,5);
+ assert.equal(await title(),first);
+ await tap('clean');assert.equal(await p.locator('#pause').isVisible(),false);
+ await p.locator('#world').tap();await wait('#pause');
+ await tap('later');assert.equal(await p.locator('#district').textContent(),'Eagle Street');
+ await p.keyboard.press('ArrowLeft');await wait('#light-next');
+ for(const [width,height] of [[320,568],[951,585],[669,867],[382,580]]){
+  await p.setViewportSize({width,height});
+  const bad=await p.evaluate(()=>[...document.querySelectorAll('#hud button')].filter(b=>b.offsetWidth).filter(b=>{
+    const r=b.getBoundingClientRect();
+    return r.x<0||r.y<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||
+      !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }).map(b=>b.outerHTML));
+  assert.deepEqual(bad,[]);
+ }
+ await p.keyboard.press('KeyC');assert.match(await p.locator('#angle').textContent(),/Pilot/);
+ await p.locator('#angle').tap();assert.match(await p.locator('#angle').textContent(),/Landmarks/);
+ await p.locator('#pause').tap();await tap('setup');await tap('opt-motion-false');await tap('back');await tap('resume');
+ await tap('atlas');await tap('back');await tap('mode-0');
+ assert.equal(await p.evaluate(()=>Object.keys(localStorage).some(k=>/record-|win-|cup-/.test(k))),false);
+ // Move only the pilot to the timing line. Let the actual tick, menu clock,
+ // awards, autopilot, photo and results handlers drive the remainder.
+ await p.evaluate(async()=>{
+   const {Race}=await import('./race.mjs');
+   const tick=Race.prototype.tick;
+   Race.prototype.tick=function(...args){
+     if(!this.me.lap){
+       this.me.lap=this.laps-1;this.me.speed=72;this.me.s=this.laps*this.course.length-.01;
+     }
+     return tick.apply(this,args);
+   };
+ });
+ await tap('start');
+ await wait('#menu[data-screen=finish]');
+ const records=()=>p.evaluate(()=>Object.entries(localStorage).filter(([k])=>/record-|win-|cup-/.test(k)));
+ const saved=await records();assert.ok(saved.length>0);
+ await wait('#guide [data-action=results]');
+ assert.equal(await p.locator('#angle').textContent(),'Chase');
+ await p.locator('#pause').tap();await tap('photo');await p.locator('[data-photo=back]').tap();await tap('resume');
+ await tap('later');await tap('results');await tap('watch');await p.keyboard.press('Escape');
+ await wait('#menu.results');
+ assert.deepEqual(await records(),saved);
+ await tap('home');await tap('setup');await tap('opt-continuation-false');await tap('back');
+ await tap('start');await wait('#menu.results');
  assert.deepEqual(errors,[]);
 });

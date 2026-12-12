@@ -39,7 +39,7 @@ function glass(b,point,width,height,seed,warm,depth,near) {
     const u=k*width/bays
     const edge=(k%3===0)?.42:.23
     const c=k%3===0?0x9ba2b8:0x35465e
-    b.face(c,point(u-edge,0,.31),point(u-edge,height,.31),point(u,height,.31),point(u,0,.31))
+    b.face(c,point(u-edge,0,.53),point(u-edge,height,.53),point(u,height,.53),point(u,0,.53))
   }
 }
 
@@ -117,7 +117,7 @@ export function poolTerrace(b,w,d,side) {
     crown(b,x,28.5,side*(edge-2.6),2.5,1.63,2.48,0x348568,x)
     if(s===side)palm(b,x,28,side*(edge-2.6),11+Math.sin(w)*1.53,side*1.1)
     b.block(0xe0a97e,s*(w*.25+2.1),27.9,side*edge,w*.5-4,.96,.65)
-    b.block(0xfdeabd,s*(w*.25+2.1),28.39,side*edge,w*.5-4,.15,.87)
+    b.block(0xfdeabd,s*(w*.25+2.1),28.49,side*edge,w*.5-3.64,.15,1.01)
   }
   for(let j=0;j<3;j++)b.block(0xffd49b,0,26.77-j*.31,side*(edge+.42+j*.89),8,.67,1)
   // Striped awning with a scalloped edge.

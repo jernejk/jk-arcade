@@ -25,7 +25,9 @@ function storeys(b,random,scheme,ring,y,h,style,detail,brisbane,near) {
     const [x,z]=ring[i],[bx,bz]=ring[(i+1)%n]
     const w=Math.hypot(bx-x,bz-z),u=(bx-x)/w,v=(bz-z)/w
     const point=(s,t,d)=>[x+s*u+d*v,y+t,z+s*v-d*u]
-    const stripe=(c,a,f,t,g,d=.1)=>b.face(c,point(a,t,d),point(a,g,d),point(f,g,d),point(f,t,d))
+    // Set the battens, windows and fascia on distinct planes. Even the
+    // distant towers need depth between the glass and these thin details.
+    const stripe=(c,a,f,t,g,d=.18)=>b.face(c,point(a,t,d),point(a,g,d),point(f,g,d),point(f,t,d))
     if(brisbane)sunlight(b,point,w,h,i,near)
     else stripe(glass,0,w,0,h,0)
     stripe(trim,0,w,h-.85,h+.1)
@@ -38,7 +40,7 @@ function storeys(b,random,scheme,ring,y,h,style,detail,brisbane,near) {
     }
     for(let j=0;j<floors;j++) {
       const t=j*dy
-      if (style===1 || (style===3 && !(j%3))) stripe(trim,0,w,t,t+.67,.14)
+      if (style===1 || (style===3 && !(j%3))) stripe(trim,0,w,t,t+.67)
       const a=random()*(w*.6)+.7
       const length=Math.min(w-.75-a,2+random()*w*.58)
       if (length<1 || random()>.68) continue
@@ -46,7 +48,7 @@ function storeys(b,random,scheme,ring,y,h,style,detail,brisbane,near) {
       const bars=detail ? Math.max(1,Math.round(length/3.1)) : 1
       for(let k=0;k<bars;k++) {
         const l=a+k*length/bars
-        stripe(light,l,l+length/bars-.33,t+1.28,t+2.54,.18)
+        stripe(light,l,l+length/bars-.33,t+1.28,t+2.54,.36)
       }
     }
     if(i===0) for(let j=1;j<n-1;j++) {
@@ -64,8 +66,8 @@ export function tower(ctx,x,z,w,d,h,yaw=0,detail=false,style=null) {
   const b=new Section()
   const trim=choose(random,scheme.bands), light=choose(random,scheme.glow)
   const form=style??Math.floor(random()*4)
-  b.block(0x374364,0,1,0,w+2,4,d+2)
-  b.block(trim,0,4,0,w+1.1,2.2,d+1.1)
+  b.block(0x374364,0,1.28,0,w+2,4,d+2)
+  b.block(trim,0,4.14,0,w+1.1,1.72,d+1.1)
   const round=form===3 && detail && w>18
   function ring(a) {
     if(round) return Array.from({length:8},(_,i)=>[
@@ -80,20 +82,20 @@ export function tower(ctx,x,z,w,d,h,yaw=0,detail=false,style=null) {
   storeys(b,random,scheme,ring(1),5,roof-5,form,detail,brisbane,near)
   if (terrace) {
     storeys(b,random,scheme,ring(.78),roof,h-roof,form,detail,brisbane,near)
-    if (!round) b.block(light,0,roof-.65,0,w+.24,.52,d+.24)
+    if (!round) b.block(light,0,roof-.65,0,w+.76,.52,d+.76)
   }
   b.block(trim,0,h+1.5,0,w*.56,3,d*.52)
   b.block(0x374062,0,h+3.7,0,w*.41,1.6,d*.33)
   if (h>66 || random()<.36) {
-    b.block(light,0,h+2.7,0,w*.57,.67,d*.53)
+    b.block(light,0,h+2.82,0,w*.56+.4,.76,d*.52+.4)
     const mast=5+random()*h*.15
     b.block(0x374062,0,h+4+mast/2,0,.55,mast,.55)
     b.block('#ff4761',0,h+4+mast,0,1.05,1.24,1.05)
   }
   if (form===2 && detail) {
     for (const sign of [-1,1]) {
-      b.block(trim,sign*w*.48,h*.5,0,1.9,h,d+.72)
-      b.block(light,sign*w*.48,h*.5,0,.57,h,d+.84)
+      b.block(trim,sign*(w*.5-.21),h*.5+.54,0,1.9,h-.62,d+1.44)
+      b.block(light,sign*(w*.5-.5),h*.5+.54,0,.57,h-1.48,d+1.84)
     }
   }
   if(brisbane && Math.abs(x-511)<47+w*.5 && Math.abs(z-263)<19.5+d*.5)
@@ -106,9 +108,9 @@ export function skyline(ctx,blocks) {
   const {random}=ctx
   for (const [x,z,w,d,rise,step] of blocks) {
     const lot=new Section()
-    lot.block(0x46415c,0,.7,0,w,3.4,d)
+    lot.block(0x46415c,0,.56,0,w,3.4,d)
     const night=ctx.course.id==='tokyo'
-    lot.block(night?0x1d2340:0x9c8e9e,0,2.6,0,w+.16,.68,d+.16)
+    lot.block(night?0x1d2340:0x9c8e9e,0,2.6,0,w,.68,d)
     if(night) {
       for(let x=-w/2+step;x<w/2;x+=step) {
         lot.block(0x3d4764,x,3,0,6,.2,d-.2)

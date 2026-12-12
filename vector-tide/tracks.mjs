@@ -56,7 +56,11 @@ export const tracks=[
  [383,232,7],[270,349,13,31],[137,374,22],[36,301,29,32],[0,160,18]],true)
 ];
 
-export const wrap=(s,l)=>s-l*Math.floor(s/l);
+export function wrap(s,l){
+  // Just below zero, adding a lap can round up to the excluded endpoint.
+  const d=s-l*Math.floor(s/l);
+  return d>=l?0:d;
+}
 export function rand(seed) {
   return ()=>{seed=seed+0x6d2b79f5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
 }

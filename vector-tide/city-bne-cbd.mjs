@@ -57,7 +57,7 @@ function mooney(b,x,z) {
   b.drum(cream,x,y+.65,z,4,3.8,.5,8)
   b.drum(0x775060,x,y+1,z,1.4,1.4,5,8)
   for(const s of sides) for(const k of sides) {
-    b.drum(0x9c655b,x+s*2.22,y+1,z+k*2.22,.45,.43,5.8,7)
+    b.drum(0x9c655b,x+s*2.22,y+1.2,z+k*2.22,.45,.43,5.6,7)
     b.drum(cream,x+s*2.22,y+1,z+k*2.22,.57,.57,.56,7)
     b.drum(cream,x+s*2.22,y+6.8,z+k*2.22,.76,0,3.4,6)
   }
@@ -72,8 +72,8 @@ function mooney(b,x,z) {
 
 function eagle(ctx) {
   const b=new Section(),lights=[]
-  b.block(0x574864,122,6,-409,553,15,283)
-  b.block(0x42394e,122,13.51,-409,553,.1,283)
+  b.block(0x574864,122,5.85,-409,553,14.7,283)
+  b.block(0x42394e,122,13.38,-409,553,.36,283)
   // Y junction. Creek and Elizabeth peel off the western side of Eagle.
   const corners=[[-25,-300],[-105,-426],[15,-454]]
   for(let i=0;i<3;i++){
@@ -109,8 +109,8 @@ function eagle(ctx) {
   for (const [x,z] of [[-26,-290],[29,-303],[82,-397],[99,-392],[114,-412],
       [130,-418],[239,-438],[253,-431],[294,-405],[325,-399],[354,-370]]) {
     const h=13+Math.sin(z)*2
-    b.block(0xb08778,x,14,z,12,1.6,11)
-    b.block(0x51654f,x,14.85,z,11,.2,10)
+    b.block(0xb08778,x,14.1,z,12,1.4,11)
+    b.block(0x51654f,x,14.9,z,11,.2,10)
     b.drum(0x694251,x,15,z,.86,.49,h*.7,6)
     for(const s of sides) {
       b.beam(0x654150,[x,18,z],[x+4*s,14+h-.3,z-2*s],.66)
@@ -134,7 +134,7 @@ function eagle(ctx) {
 function remembrance(ctx) {
   const b=new Section(), x=147,z=-564
   const level=23, hill=12
-  b.block(0x986968,0,-6,0,140,14,112)
+  b.block(0x986968,0,-6.5,0,140,13,112)
   b.block(0x845a5c,0,level*.5,0,140,level,112)
   b.block(0x428055,0,level,0,139,1.1,111)
   b.block(stone,0,level+6,-14,136,12,56)
@@ -154,13 +154,13 @@ function remembrance(ctx) {
     b.block(0x55aaa9,s*17,level+.84,41,13,.31,14)
     b.beam(0xd7ab7c,[s*27,level+.61,30],[s*46,level+.61,55],3.3,.24)
   }
-  b.block(cream,0,level+.46,43,9,.29,24)
+  b.block(cream,0,level+.61,43,9,.29,24)
   for(let i=0;i<19;i++) b.block(0xdaaf89,0,level+12-i*.62,14+i,58,.79,1.14)
   for(let i=0;i<3;i++) b.drum(0xf0c698,0,35.5+i*.85,-12,25-i,25-i,.85,36)
   for(let j=0;j<18;j++) {
     const a=TAU*(j+.5)/18
     const u=19.7*Math.cos(a),v=19.7*Math.sin(a)-12
-    b.drum(0xfce1b4,u,38,v,1.29,1.06,21,8)
+    b.drum(0xfce1b4,u,38.2,v,1.29,1.06,20.8,8)
     b.drum(stone,u,38,v,1.68,1.68,.65,8)
     b.drum(cream,u,58,v,1.19,1.8,.84,8)
     b.drum(cream,u,58.84,v,1.94,1.94,.59,8)
@@ -171,7 +171,7 @@ function remembrance(ctx) {
     for(const [c,r,y,q,h] of [
       [cream,22,59,22,63],[stone,18,59,18,63],[stone,18,59,22,59],
       [0xf9dca7,22.64,63,22.64,63.9],[cream,18,63.9,22.64,63.9],
-      [brass,22.05,60,22.05,60.4]
+      [brass,22.2,60,22.2,60.4]
     ]) b.face(c,p(i,r,y),p(i,q,h),p(i+1,q,h),p(i+1,r,y))
   }
   b.drum(0x684754,0,38,-12,3.86,2.9,4.2,10)
@@ -203,7 +203,7 @@ function office(ctx,pattern,color,x,z,yaw,w,h,sign,glass,form) {
     b.block(0x62607e,0,top,0,width+1,1.17,d+1)
     for(let j=y+3;j<top-2;j+=4.3) {
       if(i===0&&j>sign-8) break
-      b.block(0x768097,0,j,0,width+.2,.45,d+.2)
+      b.block(0x768097,0,j,0,width+.36,.45,d+.36)
       for (const side of sides) {
         const z=side*(d*.5+.18)
         const count=Math.floor(width/4.9)
@@ -215,15 +215,15 @@ function office(ctx,pattern,color,x,z,yaw,w,h,sign,glass,form) {
       }
     }
     for(const side of sides) {
-      b.block(0x847389,side*(width/2-.32),(y+top)/2,0,.46,top-y,d+.62)
-      if(form===1) b.block(0x93bfcf,0,(y+top)/2,side*d*.5,2.1,top-y,.42)
+      b.block(0x847389,side*(width/2-.44),(y+top)/2,0,.46,top-y,d+.74)
+      if(form===1) b.block(0x93bfcf,0,(y+top)/2,side*d*.5,2.1,top-y,.72)
     }
   }
   for(const s of sides) b.block(0x49506e,s*w*.32,h+2,0,w*.08,7,d*.96)
   b.block(0x485571,0,h+2,0,w*.53,3,d*.7)
   b.block(0xcbb293,0,h+3.5,0,w*.54,.7,d*.71)
-  b.block(0x33405b,0,sign,0,w+.87,6.2,d+.94)
-  b.block(0xe2ac8b,0,sign-3.14,0,w+1.1,.31,d+1.27)
+  b.block(0x33405b,0,sign,0,w+1.42,6.2,d+1.42)
+  b.block(0xe2ac8b,0,sign-3.14,0,w+1.78,.31,d+1.78)
   const bays=Math.floor(w/4), pitch=w/bays
   const start=Math.floor((bays-pattern.length)/2)
   for(let i=0;i<bays;i++) {
@@ -231,7 +231,7 @@ function office(ctx,pattern,color,x,z,yaw,w,h,sign,glass,form) {
     for(const row of [1,2]){
       const k=i-start
       const hue=Number(pattern[k])===row?color:(i+row)%4===0?'#827798':'#455272'
-      const z=d*.5+.54, y=sign+(row-1.5)*2.43
+      const z=d*.5+.89, y=sign+(row-1.5)*2.43
       b.face(hue,[x-1.46,y-.8,z],[x+1.46,y-.8,z],[x+1.46,y+.8,z],[x-1.46,y+.8,z])
     }
   }
@@ -250,22 +250,22 @@ function wharf(ctx) {
     strip(i,92,86,110,86,0xbd9b87)
     for(const r of [93,110]) {
       strip(i,r,78,r,86,0xc49d88)
-      const q=r===93?r-.1:r+.1
+      const q=r===93?r-.2:r+.2
       strip(i,q,79,q,80,gold)
       strip(i,q,81,q,84,0x464571)
-      b.beam(0xd5b7af,p(i,r,78),p(i,r,86),.88)
+      b.beam(0xd5b7af,p(i,r,78.18),p(i,r,85.82),.88)
       b.beam('#ffba74',p(i,r,85),p(i+1,r,85),.66)
     }
     if(Math.abs(i+.5)<14) continue
     for(const r of [96,109]) {
       strip(i,r,0,r,78,0x495272)
       for(let y=4;y<78;y+=4) {
-        const a=r===96?r-.1:r+.1
+        const a=r===96?r-.2:r+.2
         strip(i,a,y,a,y+.57,0x94afb7)
         if(Math.cos(i*2.66+y*1.17)>.12) strip(i,a,y+.84,a,y+2.1,i%2?gold:'#f4a395')
       }
       b.beam(0xa197a2,p(i,r,3),p(i,r,78),.86)
-      b.beam('#c3f3ff',p(i,r,3),p(i,r,78),.26,.92)
+      b.beam('#c3f3ff',p(i,r,3.18),p(i,r,77.82),.26,1.24)
     }
   }
   for(const side of sides) {
@@ -276,7 +276,7 @@ function wharf(ctx) {
     ctx.reserve(-47,112+side*93,38)
   }
   b.block(0x605673,25,2,0,78,5,249)
-  b.block(0xb4998a,25,4.56,0,78.6,.63,249)
+  b.block(0xb4998a,25,4.46,0,78.6,.63,249.6)
   ctx.place(b,-88,0,112)
 }
 

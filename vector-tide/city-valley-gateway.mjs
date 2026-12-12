@@ -301,12 +301,13 @@ function arrivals(ctx) {
   }
   return (t,dt,cam)=>{
     if(!cam) {
+      active=sampled=false
       z=426-((t*124+928)%1990)
       plane.visible=true
       flight()
       return
     }
-    if(!dt) return
+    if(!dt){plane.visible=active;return}
     const p=cam.position
     const pace=sampled?T.MathUtils.clamp(p.distanceTo(before)/dt,0,150):0
     if(!active && sampled) {
@@ -314,7 +315,7 @@ function arrivals(ctx) {
       const eastbound=p.x>292&&p.x<346&&p.z>-423&&p.z<-342&&p.x>before.x
       if(northbound||eastbound) {
         ratio=eastbound?1.62:1.76
-        speed=T.MathUtils.clamp(pace,58,111)*ratio
+        speed=T.MathUtils.clamp(pace,cam.touring?30:58,111)*ratio
         active=true
         z=426
       }
@@ -325,7 +326,7 @@ function arrivals(ctx) {
       // Average the fixed-step race camera while the aircraft is distant.
       // Once in sight it flies through at steady speed, even during a skid.
       if(z>-249) speed=T.MathUtils.damp(speed,pace*ratio,3,dt)
-      speed=T.MathUtils.clamp(speed,54*ratio,119*ratio)
+      speed=T.MathUtils.clamp(speed,(cam.touring?30:54)*ratio,119*ratio)
       z-=speed*dt
       flight()
       if(z<-1560) active=false

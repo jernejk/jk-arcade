@@ -12,11 +12,12 @@ function footbridge(ctx) {
   const b=new Section()
   const level=32
   const pylon=282
-  b.block(steel,240,level-1.8,0,384,3.6,12.8)
-  b.block(ivory,240,level-1.3,0,384,2.5,15)
-  b.block(0xab8879,240,level-.09,0,384,.21,14.1)
+  // Stack the girders, fascia and path edge to edge across the span.
+  b.block(steel,240,level-3.075,0,384,1.05,12.8)
+  b.block(ivory,240,level-1.4,0,384,2.3,15)
+  b.block(0xab8879,240,level-.115,0,384,.27,14.1)
   for(const z of sides) {
-    b.block(sun,240,level-.69,7.54*z,384,.43,.2)
+    b.block(sun,240,level-.69,7.54*z,383.6,.43,.32)
     b.block(0x65819f,240,level+1.32,7.21*z,384,.12,.2)
     for(let i=0;i<=96;i++) b.block(rail,48+i*4,level+.67,7.21*z,.15,1.36,.15)
   }
@@ -31,8 +32,8 @@ function footbridge(ctx) {
     // An open arch above the shared path, converging into a fluted blade.
     b.beam(ivory,[pylon,1,z],[pylon,level+16,z],5.8,3.12)
     b.beam(ivory,[pylon,level+16,z],[pylon,level+33,0],5.1,3.17)
-    b.beam(ice,[pylon-2.8,level,z],[pylon-2.8,level+16,z],.51)
-    b.beam(ice,[pylon-2.4,level+16,z],[pylon-2.4,level+33,0],.53)
+    b.beam(ice,[pylon-2.8,level,z],[pylon-2.8,level+15.8,z],.51)
+    b.beam(ice,[pylon-2.5,level+16.2,z],[pylon-2.5,level+32.8,0],.53)
     for(let i=0;i<11;i++) {
       const end=[pylon+(32+i*10)*s,level,0]
       const pin=[pylon,level+40+i*3.3,0]
@@ -60,16 +61,16 @@ function footbridge(ctx) {
   for(const s of sides) for(const k of sides) b.block(steel,103+18*s,25,9*k,1.9,30,2.4)
   b.block(0x526c87,103,44,0,45,8,23)
   for(let i=-5;i<=5;i++) {
-    b.block('#ffb768',103+i*4,44,0,3.6,5.1,23.1)
-    b.block(0x694556,103+i*4,43.8,0,.33,8,23.4)
+    b.block('#ffb768',103+i*4,44,0,3.6,5.1,23.36)
+    b.block(0x694556,103+i*4,43.8,0,.33,8,23.72)
   }
   b.block(ivory,103,40,0,47,2.3,26)
   b.block(ivory,103,48.8,0,50,1.62,28)
-  b.block(sun,103,48.1,0,50.1,.34,28.1)
+  b.block(sun,103,48.1,0,50.36,.34,28.36)
   // A shaded landing at the foot of the cliffs and a lift to the deck.
   b.block(0x847682,408,1,0,41,4,32)
   b.block(0x407883,402,18,-5,8,33,9)
-  b.block(ice,398,18,-5,.27,33,8)
+  b.block(ice,398,18,-5,.4,32.6,7.6)
   b.block(ivory,402,35,-5,10,1.48,11)
   b.block(0x827466,56,1,0,52,4,42)
   b.block(0x7c6c6b,56,16,0,13,31,17)
@@ -139,7 +140,7 @@ function ridge(ctx) {
   }
   b.block(steel,423,39,-144,21,2.2,21)
   b.block(0x968475,421,40.51,-144,23,1,20)
-  b.block(sun,409.4,40.5,-144,.4,.32,20)
+  b.block(sun,409.4,40.5,-144,.4,.32,19.6)
   for(const s of sides) {
     b.beam(steel,[420,23,-144+s*7],[410,39,-144+s*7],1.2)
     b.block(steel,410,42,-144+s*9,.28,2,.28)
@@ -166,7 +167,7 @@ function ridge(ctx) {
   b.block(0x634c67,464,53,-233,36,18,42)
   b.block(0xb7906d,464,49,-233,39,3.8,44)
   b.block('#ffcf85',464,56,-254.12,30,6,.51)
-  b.block(0x6e4d47,464,58,-254.36,.62,10,.4)
+  b.block(0x6e4d47,464,58,-254.36,.62,9.6,.4)
   for(let i=-3;i<=3;i++) b.block(0x624550,464+i*4.7,56,-254.4,.45,8,.35)
   for(let i=1;i<=5;i++) b.block(0x733d43,469,61+i,-233,33,.97,43-i*7)
   for(let i=0;i<8;i++) b.block('#ffbc76',445.85,56,-251+i*5.13,.44,6,4.4)

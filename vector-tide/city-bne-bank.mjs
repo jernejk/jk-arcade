@@ -22,15 +22,21 @@ function arbour(ctx) {
       [w-4,24-flex],[w+3,22-flex],[edge+3,18],
       [edge+5,12],[edge+4,4],[edge+1,-5]
     ].map(v=>frame(...v))
+    // Build both layers in the banked frame so the purple stripe stays
+    // flush with the approach face even as the rib twists overhead.
     for(let j=0;j<curve.length-1;j++) {
-      b.beam(0xc5c0c2,curve[j],curve[j+1],.97)
-      const [x,y,z]=curve[j]
-      b.beam(0x885f8e,[x-.16,y-.38,z],[curve[j+1][0]-.16,curve[j+1][1]-.38,curve[j+1][2]],.42)
+      const a=f.p.clone().fromArray(curve[j]), c=f.p.clone().fromArray(curve[j+1])
+      const side=f.forward.clone().cross(c.clone().sub(a)).normalize()
+      const rib=(p,d,w)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
+        p.clone().addScaledVector(f.forward,d+u*w).addScaledVector(side,v*w).toArray())
+      b.hull(0xc5c0c2,rib(a,0,.49),rib(c,0,.49))
+      const highlight=i%3===2&&(j===3||j===8)
+      b.hull(highlight?'#ffd19d':0x885f8e,rib(a.clone().lerp(c,.03),-.68,.19),rib(c.clone().lerp(a,.03),-.68,.19))
     }
     if(previous) {
       for(let j=4;j<=6;j++) b.face(j===6?honey:0xffac39,curve[j],curve[j+1],previous[j+1],previous[j])
       for(const j of [4,7]) b.beam('#fff08f',curve[j],previous[j],.52)
-      for(const j of [0,2,8,11,12]) b.beam(steel,curve[j],previous[j],.65)
+      for(const j of [0,2,8,12]) b.beam(steel,curve[j],previous[j],.65)
       for(const j of [1,11]) b.beam(pink,curve[j],previous[j],.25)
     }
     for(const j of [2,3,4,7,8,9]) {
@@ -45,26 +51,22 @@ function arbour(ctx) {
           k===0?0xff75b6:k===1?0x992385:0xeb3191,a)
       }
     }
-    if(i%3===2) {
-      b.beam('#ffd19d',curve[3],curve[4],.33)
-      b.beam('#ffd19d',curve[8],curve[9],.33)
-    }
     previous=curve
   }
   ctx.place(b,0,0,0)
   const marker=new Section()
   marker.block(0x174861,0,0,0,30,3.9,.62)
-  marker.block(white,0,-1.91,0,30,.16,.72)
-  type(marker,'STREETS BEACH',0,0,.35,.345,'#fff5c9')
+  marker.block(white,0,-1.91,0,30.36,.27,1)
+  type(marker,'STREETS BEACH',0,0,.48,.345,'#fff5c9')
   for(const side of sides) {
-    marker.block(0xffb354,side*14,0,0,.86,3.9,.76)
+    marker.block(0xffb354,side*14,0,0,.86,3.54,1.02)
     marker.block(steel,side*9,5.55,0,.19,8,.31)
   }
   const frame=ctx.course.point(.5867,0,15.7)
   const sign=ctx.place(marker,...frame.p.toArray())
   sign.quaternion.copy(frame.q)
   const back=new Section()
-  type(back,'SOUTH BANK',0,0,.35,.345,'#fff5c9')
+  type(back,'SOUTH BANK',0,0,.48,.345,'#fff5c9')
   const reverse=ctx.place(back,...frame.p.toArray())
   reverse.quaternion.copy(frame.q)
   reverse.rotateY(Math.PI)
@@ -80,7 +82,7 @@ function parasol(b,x,y,z,r,color) {
   }
   b.block(0xe9b278,x,y+5.6,z,.38,.58,.38)
   b.block(0xfff1d0,x+1.5,y+.25,z+1.9,r*.37,.2,r)
-  b.block(color,x+1.5,y+.37,z+1.9,r*.32,.13,r*.7)
+  b.block(color,x+1.5,y+.42,z+1.9,r*.32,.18,r*.7)
 }
 
 function flag(b,x,y,z,h) {
@@ -98,12 +100,12 @@ function tower(ctx) {
     b.beam(0x934e4d,[a*4,0,c*3.6],[a*4,6,-c*3.6],.37)
   }
   b.block(white,0,6,0,13,1.11,13)
-  b.block(0xffcb34,0,8.8,0,10,5.4,9)
-  b.block(0xcb3e38,0,7,0,10.18,1.31,9.18)
+  b.block(0xffcb34,0,7.85,0,10,3.5,9)
+  b.block(0xcb3e38,0,7,0,10.36,1.31,9.36)
   b.block(0x1c637d,0,10.8,0,10.08,2.4,9.08)
-  for(let i=-2;i<=2;i++) b.block(white,i*2.5,10.8,0,.38,2.4,9.31)
+  for(let i=-2;i<=2;i++) b.block(white,i*2.5,10.8,0,.38,2.04,9.44)
   b.block(0xdd4246,0,12.81,0,14,1.67,13)
-  b.block(0xfed853,0,13.67,0,14.17,.47,13)
+  b.block(0xfed853,0,13.67,0,14.36,.47,13.36)
   b.block(white,0,8.6,4.62,2.74,.45,.3)
   b.block(white,0,8.6,4.62,.51,1.68,.3)
   for(let j=0;j<8;j++) b.block(0xd9b692,-5,j*.72,12-j*.81,2.6,.8,1)
@@ -116,25 +118,25 @@ function tower(ctx) {
 function streets(ctx) {
   const b=new Section(),random=rand(440)
   const y=15.6
-  b.block(0xb17466,350,3.6,151,199,23,187)
+  b.block(0xb17466,350,3.335,151,199,22.47,187)
   // Sandstone wall and a low foreshore path around the north shore.
-  b.block(0x9c705e,350,-.2,52,199,20,13)
+  b.block(0x9c705e,350,-.2,52,198.64,20,13)
   for(let i=0;i<23;i++) {
     const x=263+i*8.1
     b.drum(0x7f665d,x,-3,54,7.6,5.7,15,7)
-    b.drum(i%2===0?0xb78e74:0xb57762,x,8,57,7.94,4.71,7,7)
+    b.drum(i%2===0?0xb78e74:0xb57762,x,8.22+(i%2)*.36,57,7.94,4.71,7,7)
     crown(b,x,15,56,6.7,3.1,5,i%3===1?0x308668:0x286553,i)
   }
   b.block(0x9e694a,451,1,142,5.4,18,157)
   for(let j=0;j<3;j++) b.block(j===2?0xfed599:0xd8986a,449.8,10+j*2.37,140,1.42,.61,167)
   for(let j=0;j<21;j++) {
     const z=62+7.7*j
-    b.block(0xaa816b,450.3,7,z,1.4,16,1.42)
+    b.block(0xaa816b,450.3,6.87,z,1.4,15.74,1.42)
     if(j<7) crown(b,450,11,z,3.74,3.5,5,0x307254,j)
   }
   b.block(0xeecd92,350,y-.5,151,199,.53,187)
-  b.block(0x637c45,271,y,151,41,.9,187)
-  b.block(0x527658,350,y,229,199,.7,29)
+  b.block(0x637c45,271,y,151,40.6,.9,186.6)
+  b.block(0x527658,350,y,229,198.2,.54,29)
   const pt=(k,r,h)=>{
     const a=TAU*k/56, v=r*(1+.077*Math.sin(a*4)+.06*Math.cos(a*5))
     return [373+v*(67*Math.cos(a)+7*Math.sin(2*a)),y+h,149+v*(59*Math.sin(a)+8*Math.cos(2*a))]
@@ -153,7 +155,7 @@ function streets(ctx) {
   for(const [x,z] of [[316,146],[383,210],[307,132],[400,84],[347,78],[292,161]]) {
     for(let i=0;i<6;i++) {
       const r=2+3*random(),u=x+14*random(),v=z+12*random()
-      b.drum(i%2?0x987f7d:0xc49d7b,u,y-.42,v,r,r*.71,r*.73,6,.67*i)
+      b.drum(i%2?0x987f7d:0xc49d7b,u,y-.42-(i%2)*.18,v,r,r*.71,r*.73+(i%2)*.18,6,.67*i)
     }
   }
   for(const [x,z,h] of [[300,88,26],[326,86,24],[352,76,25],[362,73,19],[279,147,33],
@@ -180,12 +182,17 @@ function streets(ctx) {
 function boatPool(ctx) {
   const b=new Section(),random=rand(452)
   const deck=26
-  b.block(0xbb907b,511,12,267,147,27,80)
+  b.block(0xbb907b,511,11.71,267,147,26.42,80)
   b.block(0xffdc9c,511,25.47,267,147,1.1,80)
-  b.block(white,511,26.04,263,99,.1,42)
-  b.block('#5be7f7',511,26.12,263,94,.11,39)
-  b.block('#00b3cd',511,26.19,263,89,.09,34)
-  for(let i=0;i<72;i++) b.block('#a2f5ed',469+85*random(),26.28,246+33*random(),3*random()+.44,.05,.33)
+  // Tile the pool surface instead of drawing three solid sheets over it.
+  for(const s of sides) {
+    b.block(white,511+s*48.25,26.12,263,2.5,.2,42)
+    b.block(white,511,26.12,263+s*20.25,94,.2,1.5)
+    b.block('#5be7f7',511+s*45.75,26.12,263,2.5,.2,39)
+    b.block('#5be7f7',511,26.12,263+s*18.25,89,.2,2.5)
+  }
+  b.block('#00b3cd',511,26.12,263,89,.2,34)
+  for(let i=0;i<72;i++) b.block('#a2f5ed',469+85*random(),26.38,246+33*random(),3*random()+.44,.05,.33)
   for(const [x,z,h] of [[465,288,29],[552,295,34],[570,270,22],[523,300,34],[459,294,21],
       [536,298,25],[497,293,23],[493,297,32],[573,245,32],[462,275,24]]) {
     palm(b,x,deck,z,h,random()*TAU,1.1)

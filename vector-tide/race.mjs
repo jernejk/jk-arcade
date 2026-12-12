@@ -1,4 +1,5 @@
 import {wrap, rand} from './tracks.mjs';
+import {tourSpeed} from './tour-camera.mjs';
 export const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const approach=(x,to,k,dt)=>x+(to-x)*(1-Math.exp(-k*dt));
 // Signed shortest distance on the road. Standings and pace use total progress.
@@ -241,11 +242,11 @@ export class Race {
  }
  // After the timing line, keep pilots gliding on separate lanes. This
  // controller only updates poses. It cannot award energy, laps or places.
- flyby(a,dt){
+ flyby(a,dt,touring=false){
   const c=this.course;
   const i=c.index(a.s+9);
-  a.speed=approach(a.speed,Math.min(50,this.plan.v[i]*.78)+a.skill*3,1.15,dt);
-  const lane=this.racers.length===8
+  a.speed=approach(a.speed,touring?tourSpeed:Math.min(50,this.plan.v[i]*.78)+a.skill*3,1.15,dt);
+  const lane=touring ? clamp(this.plan.line[i]*.28,-1.45,1.45) : this.racers.length===8
     ? (a.grid-3.5)*2.94+this.plan.line[i]*.09
     : (a.grid-(this.racers.length-1)/2)*6+this.plan.line[i]*.38;
   a.vx=approach(a.vx,clamp((lane-a.x)*1.8,-9,9),5,dt);
@@ -255,10 +256,10 @@ export class Race {
   a.drifting=false;
   for(const key of ['boost','guard','wall','pulse','tow','magnet','impact','stun'])a[key]=Math.max(0,a[key]-dt);
  }
- cruise(dt){
+ cruise(dt,touring=false){
   if(!this.done)return;
   this.victoryTime+=dt;
-  for(const a of this.racers)this.flyby(a,dt);
+  for(const a of this.racers)this.flyby(a,dt,touring&&a===this.me);
  }
  tick(input,dt=step){
   if(this.done)return;

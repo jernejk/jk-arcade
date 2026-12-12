@@ -64,7 +64,7 @@ function freezeCrew(vis, race) {
 
 export function openPhoto(vis, race, onExit) {
   const { canvas, renderer, scene } = vis
-  const camera = new PerspectiveCamera(45, 1, .09, vis.cam.far)
+  const camera = new PerspectiveCamera(45, 1, .5, vis.cam.far)
   const skyTime = scene.children.find(o => o.material?.uniforms?.time)?.material.uniforms.time.value ?? vis.clock
   const restore = freezeCrew(vis, race)
   const controller = new AbortController()

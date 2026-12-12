@@ -181,11 +181,14 @@ export function road(scene,c){
   const side=dir*13;
   stripe(side,-2.25,side,.77,i=>Math.floor(i/4)%2===0?edge:beam);
   stripe(side-dir*.045,.16,side-dir*.045,.29,accent);
-  stripe(side,.77,side+dir*.53,1.11,edge);
-  stripe(side+dir*.53,1.11,side+dir*.53,-2.25,beam);
+  stripe(side,.77,side+dir*.53,1.12,edge);
+  // Split the outside face at the neon band. An overlaid stripe
+  // just 1 cm away used to flicker on long approaches.
+  stripe(side+dir*.53,1.12,side+dir*.53,-1.14,beam);
+  stripe(side+dir*.53,-1.54,side+dir*.53,-2.25,beam);
   stripe(side+dir*.53,1.12,side-dir*.04,1.12,c.id==='prism'?spectral:
    i=>Math.abs(frames[i].curve)>.0105&&frames[i].curve*dir<0?i%5<3?warn:white:accent);
-  stripe(side+dir*.54,-1.54,side+dir*.54,-1.14,accent);
+  stripe(side+dir*.53,-1.54,side+dir*.53,-1.14,accent);
  }
  stripe(-13.52,-2.25,13.52,-2.25,beam);
  const geo=new T.BoxGeometry();
@@ -207,7 +210,7 @@ export function road(scene,c){
    if(Math.abs(f.curve)>.006&&side*f.curve<0){
     const shift=side*(f.width/2+1.45);
     beamAt(f,shift,2.9,0,3.3,3.4,.23,beam);
-    for(const k of [-1,1])beamAt(f,shift,2.9+k*.63,-.15,1.93,.46,.11,warn,k*side*.82);
+    for(const k of [-1,1])beamAt(f,shift,2.9+k*.63,-.20,1.93,.46,.17,warn,k*side*.82);
    }
   }
  }

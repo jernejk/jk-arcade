@@ -3,11 +3,13 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '099682fcf44775e360b37ab0'
+const appVersion = 'dbb1554d906d4290f40787ee'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
   "audio.mjs",
+  "bridge-glow.mjs",
+  "bridge-shows.mjs",
   "cities.mjs",
   "city-bne-bank.mjs",
   "city-bne-cbd.mjs",
@@ -46,6 +48,7 @@ const appFiles = [
   "future-prism.mjs",
   "future.mjs",
   "fx.mjs",
+  "guide.css",
   "icons/icon-180.png",
   "icons/icon-192.png",
   "icons/icon-48.png",
@@ -72,6 +75,11 @@ const appFiles = [
   "style.css",
   "three.core.mjs",
   "three.mjs",
+  "tour-brisbane.mjs",
+  "tour-camera.mjs",
+  "tour-guide.mjs",
+  "tour-horizons.mjs",
+  "tour-world.mjs",
   "tour.css",
   "tracks.mjs",
   "wild-canyon.mjs",
