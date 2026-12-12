@@ -127,7 +127,7 @@ function postage(c,id){
   c.scale(1.38,1.38)
   c.save()
   c.beginPath();c.rect(0,0,100,61);c.clip()
-  const night=['tokyo','prism','nexus','circuit','valley','clock','chongqing','melbourne'].includes(id)
+  const night=['tokyo','prism','nexus','circuit','valley','clock','chongqing','melbourne','asgard'].includes(id)
   const sky=c.createLinearGradient(0,0,0,55)
   sky.addColorStop(0,night?'#453484':blue)
   sky.addColorStop(1,night?'#fe6379':ice)
@@ -140,6 +140,31 @@ function postage(c,id){
   for(const [x,y] of [[9,53],[47,56],[60,51],[74,57]])rect(ice,x,y,17,1.5)
 
   switch(id){
+    case 'asgard':{
+      for(const [x,h] of [[52,22],[87,22],[68,10]]){
+        rect(ink,x,h+8,13,39)
+        shape(gold,x-4,h+10,x+6,h,x+16,h+10)
+        rect(gold,x+5,h+13,2,9)
+        star(x+6,h-2,3)
+      }
+      for(const [i,tone] of ['#ef476d',gold,ice,teal,blue].entries()){
+        line(tone,3.6,-6,42+i*3,19,27+i*3,40,26+i*3,57,38+i*3,72,61+i*3)
+      }
+      break
+    }
+    case 'atlantis':{
+      rect(teal,0,0,100,61)
+      for(const x of [9,33,57,81]){
+        shape(blue,x+8,0,x+13,0,x,61,x-17,61)
+        rect(ink,x,34,8,26);rect(paper,x-1,32,11,3)
+      }
+      shape(gold,0,31,47,14,100,31)
+      rect(ink,0,31,100,3)
+      disc(ink,48,21,15);disc(gold,48,21,12);disc(ice,48,21,9)
+      star(48,20,7)
+      for(const [x,y,r] of [[10,9,3],[23,16,2],[78,13,3],[89,7,2]])disc(ice,x,y,r)
+      break
+    }
     case 'melbourne':{
       // A green tram under the Arts Centre lattice.
       line(gold,1.6,63,47,79,11,92,47,63,47,83,27,75,27,92,47)

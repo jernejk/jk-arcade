@@ -15,6 +15,8 @@ export const tunes={
  sf:'Bell on the One · Surf funk',
  melbourne:'Double Ding · Garage house',
  sydney:'Out Through the Heads · Liquid DnB',
+ asgard:'Raven Flight · Nordic trance',
+ atlantis:'Pearl Diver · Electro breaks',
  forge:'Iron Pulse · Industrial',
  prism:'Colour Drift · Trance',
  nexus:'Mind Choir · Machine funk',

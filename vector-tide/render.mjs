@@ -2,6 +2,7 @@ import * as T from './three.mjs';
 import { pilots, makeShip } from './ships.mjs';
 import { wrap,rand } from './tracks.mjs';
 import { backdrop, road, batch, texture, dispose } from './world.mjs';
+import { sunbeams } from './myth-sky.mjs';
 import { clamp } from './race.mjs';
 import { resolution } from './power.mjs';
 import { water } from './water.mjs';
@@ -175,6 +176,7 @@ export class Visuals {
   const build=course.id==='clock'?clock:isCity(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
   this.scenery=build(context);
   batch(group);scene.add(group);
+  if(course.id==='atlantis')sunbeams(scene,this.sky);
   this.water=water(scene,group,context.course,this.sky,this.renderer);
   this.festival=course.festival?buildFestival(scene,context.course):null;
   this.pip=hitchhiker(scene,context.course);
@@ -337,7 +339,7 @@ export class Visuals {
   }
   cam.updateProjectionMatrix();
   if(this.fx&&view!=='track'&&view!=='atlas')this.fx(t,dt,cam,this.objects,motion);
-  this.sky(cam,idle);
+  this.sky(cam,idle,this.quality);
   this.scenery?.(idle,motion?dt:0,trigger);
   if(this.festival){
    const show=view==='festival';

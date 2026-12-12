@@ -27,7 +27,7 @@ test('Light Relay · gates and charge zones line up with the same road on revers
   }
   for(const reverse of [true,false])keys.add(relayKey(c.id,level,reverse));
  }
- assert.equal(keys.size,30);
+ assert.equal(keys.size,42);
 });
 
 test('Light Relay · banked crossings use the cockpit at the exact plane and count once',()=>{
@@ -70,7 +70,7 @@ function player(r){
  return {steer,gas:v>target?0:1,brake:v>target+2?.75:0};
 }
 
-test('Light Relay · gold is attainable in all 30 layouts and throttle alone earns no medals',()=>{
+test('Light Relay · gold is attainable in all 42 layouts and throttle alone earns no medals',()=>{
  for(const c of roads)for(const path of [c,reverseCourse(c)])for(const level of [0,1,2])for(const idle of [false,true]){
   const course=festivalCourse(path),calls=[];
   const callback=(key,value)=>{if(key==='gate')calls.push(value)};

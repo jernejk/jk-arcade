@@ -1,6 +1,34 @@
 // Vector Tide • Four-beat scores, in sixteenths. Each voicing starts with
 // the bass note. Melody entries are [onset, note, length] within that bar.
 const scores = {
+  // Raven Flight. A horn call leaps up a fifth over galloping low strings.
+  asgard: {
+    bpm: 156, swing: 0,
+    chords: [
+      [31,50,55,58,62], [39,51,55,58,65], [34,50,53,58,62], [29,48,53,57,60],
+      [31,50,55,58,62], [36,48,55,60,64], [39,51,55,58,62], [38,50,54,57,62],
+    ],
+    melody: [
+      [[0,67,3],[3,74,3],[6,70,2],[8,67,7]], [[0,70,3],[3,75,3],[6,74,2],[8,70,4],[12,67,3]],
+      [[0,65,3],[3,70,3],[6,74,2],[8,77,7]], [[0,72,6],[6,69,2],[8,65,4],[12,60,3]],
+      [[0,67,3],[3,74,3],[6,70,2],[8,79,7]], [[0,76,5],[6,74,2],[8,72,4],[12,67,3]],
+      [[0,70,5],[6,67,2],[8,63,4],[12,62,3]], [[0,66,3],[3,69,3],[6,74,5],[12,72,2],[14,69,2]],
+    ],
+  },
+  // Pearl Diver. Bent glass notes and short chords in the gaps between kicks.
+  atlantis: {
+    bpm: 144, swing: .07,
+    chords: [
+      [37,52,56,59,63], [33,52,56,59,61], [40,51,56,59,66], [35,51,54,59,64],
+      [37,52,56,59,63], [30,52,58,61,68], [33,52,56,59,61], [32,51,54,60,63],
+    ],
+    melody: [
+      [[1,68,1],[3,73,2],[6,75,1],[7,76,3],[12,73,2]], [[0,71,2],[3,68,3],[9,64,2],[11,68,3]],
+      [[1,68,1],[3,71,2],[6,75,1],[7,78,3],[12,76,2]], [[0,75,2],[3,71,3],[9,66,2],[11,63,3]],
+      [[1,68,1],[3,73,2],[6,75,1],[7,76,3],[12,80,2]], [[0,78,2],[3,76,3],[9,73,2],[11,70,3]],
+      [[1,71,2],[4,68,1],[6,64,3],[11,73,3]], [[0,72,2],[3,68,3],[8,63,2],[12,66,1],[14,68,1]],
+    ],
+  },
   // Double Ding. The tram's two strikes set up the piano's short reply.
   melbourne: {
     bpm: 132, swing: .18,
@@ -135,6 +163,7 @@ const recordings = {
   circuit: 'circuit', valley: 'valley', clock: 'valley',
   chongqing: 'circuit', sf: 'valley', festival: 'prism',
   melbourne: 'melbourne', sydney: 'sydney',
+  asgard: 'asgard', atlantis: 'atlantis',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
@@ -317,6 +346,7 @@ function scorePlayer(ctx, bank, out, id) {
     } else {
       const kick = id === 'forge' ? [0,3,6,10,12].includes(s) :
         id === 'nexus' ? [0,7,10].includes(s) || (s === 14 && n % 2) :
+        id === 'atlantis' ? s === 0 || s === 6 || s === 10 || (s === 13 && n % 2) :
         id === 'sydney' ? s === 0 || s === 10 || (s === 7 && n % 2) : s % 4 === 0
       if (kick) {
         drum('kick', dark ? .43 : .365, id === 'forge' ? .92 : 1)
@@ -331,7 +361,24 @@ function scorePlayer(ctx, bank, out, id) {
       if (fill && s !== 12 && (s % 2 || n === 7)) drum(dark ? 'tom' : 'snap', .17, 1.16 - (s-12)*.12, side)
     }
 
-    if (id === 'melbourne') {
+    if (id === 'asgard') {
+      if (!breakbeat) {
+        if (!s) harmony('choir', 15, .052)
+        if (s % 4 === 2) note('bass', root, 1.6, .213)
+        if (s % 4 === 0 || s % 4 === 3)
+          note('blade', root + (s % 4 ? 19 : 12), s % 4 ? .65 : 1.5, .096, side)
+        if (s === 0 || s === 3 || s === 6) drum('tom', .132, s ? 1.24 : .86, side)
+      }
+      if (bar >= 8 && bar < 12 && !(s % 2)) note('beam', chord[1 + (s / 2) % 4] + 12, 1.6, .086, side)
+      hook('brass', .164, -.68)
+    } else if (id === 'atlantis') {
+      if (!breakbeat && [0,3,6,10,13,15].includes(s))
+        note('bass', root + (s === 3 || s === 15 ? 12 : 0), s % 2 ? .83 : 2.3, .204, 1, .8)
+      if (s === 2 || s === 8 || s === 14) harmony('tine', 1.25, .065)
+      if (s === 5 || s === 11 || (high && s === 15))
+        note('glass', chord[s === 5 ? 2 : 4] + 12, 1.3, .073, side, -5)
+      hook('glass', .155, -1.7)
+    } else if (id === 'melbourne') {
       if (!breakbeat && [2,5,7,10,14].includes(s))
         note('bass', root + (s === 7 ? 12 : 0), s === 2 || s === 10 ? 2 : 1.15, .233)
       if (s === 0 || s === 6 || s === 11) harmony('tine', s ? 1.35 : 3.2, .089)

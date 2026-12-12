@@ -1,7 +1,7 @@
 // Pairs of forward route fraction and lane in metres. Each phrase closes on
 // a harbour, stage or lookout. A reverse relay visits the same physical lights.
-export const relayCities=['brisbane','maribor','celje','melbourne','sydney'];
-export const relayNames=['River overture','Vineyard waltz','Crown of stars','Balloon glow','Whale song'];
+export const relayCities=['brisbane','maribor','celje','melbourne','sydney','asgard','atlantis'];
+export const relayNames=['River overture','Vineyard waltz','Crown of stars','Balloon glow','Whale song','Stag of stars','Golden spiral'];
 const patterns={
  brisbane:[
   [.047,0],[.10,5],[.164,6],[.224,-4],[.285,0],
@@ -31,6 +31,20 @@ const patterns={
   [.039,5],[.093,6],[.153,-6],[.211,4],[.283,-6],
   [.352,5],[.426,-4],[.492,-6],[.554,4],[.618,6],
   [.681,-6],[.743,5],[.815,-5],[.879,6],[.952,0]
+ ],
+ // An ascending weave opens up into a long sweep around the tree.
+ // Switch edges on the descent so the lower crossing plays differently.
+ asgard:[
+  [.042,0],[.097,6],[.155,-5],[.214,5],[.275,-6],
+  [.339,-5],[.403,5],[.473,6],[.536,-6],[.601,5],
+  [.677,-6],[.756,5],[.824,-5],[.893,-6],[.953,4]
+ ],
+ // Skim the inside of the three canal arcs and follow the low wall
+ // before the cutbacks through the archive.
+ atlantis:[
+  [.041,-5],[.09,5],[.158,6],[.217,-4],[.286,5],
+  [.355,-6],[.417,4],[.479,-6],[.545,5],[.617,-4],
+  [.686,-6],[.753,5],[.818,-6],[.884,6],[.953,0]
  ]
 };
 

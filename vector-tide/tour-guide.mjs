@@ -8,6 +8,8 @@ import { stops as chongqing } from './route-chongqing.mjs';
 import { stops as sf } from './route-sf.mjs';
 import { stops as melbourne } from './route-melbourne.mjs';
 import { stops as sydney } from './route-sydney.mjs';
+import { stops as asgard } from './route-asgard.mjs';
+import { stops as atlantis } from './route-atlantis.mjs';
 import { tunes } from './radio.mjs';
 import { clockStops } from './clock-stops.mjs';
 import { horizonStops } from './tour-horizons.mjs';
@@ -15,12 +17,12 @@ import { tracks, wrap } from './tracks.mjs';
 import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
 import { $, two } from './instruments.mjs';
 
-const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf,melbourne,sydney};
+const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf,melbourne,sydney,asgard,atlantis};
 const rivers={...riverStops,...sloveniaStops,...wildStops,tokyo:tokyoStops};
 for(const [id,scenes] of Object.entries(rivers)){
  stops[id]=stops[id].concat(scenes);
 }
-export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19];
+export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21];
 export const place=c=>c.region.split(' · ')[0];
 export const guideRoute=c=>itinerary(c,stops[c.id]);
 // A stop keeps the same address even when the order changes in reverse.
@@ -83,6 +85,14 @@ export function lightNote(show){
 // Its clock starts on entry to Scenic drive, even from the results sheet.
 // Each reverse composition faces the side the pilot has just come from.
 const finishes={
+ asgard:[
+  {eye:[126,143,78],end:[45,161,-34],look:[0,203,-322],fov:57,portraitFov:70},
+  {eye:[-116,184,-175],end:[-86,161,-105],look:[22,142,221],fov:57,portraitFov:68}
+ ],
+ atlantis:[
+  {eye:[74,70,32],end:[41,56,22],look:[0,58,-116],fov:53,portraitFov:72},
+  {eye:[78,95,-237],end:[43,80,-225],look:[0,55,-112],fov:54,portraitFov:71}
+ ],
  melbourne:[
   {eye:[155,35,-41],end:[86,28,-58],look:[-12,26,-134],fov:52,portraitFov:66},
   {eye:[92,45,-22],end:[120,52,23],look:[-74,59,90],fov:51,portraitFov:64}

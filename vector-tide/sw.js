@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '38d7dbcfd4e78da5b0c6fb15'
+const appVersion = '8b316d93edd150a3ecf010e0'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -11,6 +11,18 @@ const appFiles = [
   "bridge-glow.mjs",
   "bridge-shows.mjs",
   "cities.mjs",
+  "city-asg-halls.mjs",
+  "city-asg-life.mjs",
+  "city-asg-river.mjs",
+  "city-asg-tree.mjs",
+  "city-asgard.mjs",
+  "city-atl-canals.mjs",
+  "city-atl-life.mjs",
+  "city-atl-palace.mjs",
+  "city-atl-rays.mjs",
+  "city-atl-reef.mjs",
+  "city-atl-ruins.mjs",
+  "city-atlantis.mjs",
   "city-bne-bank.mjs",
   "city-bne-cbd.mjs",
   "city-bne-detail.mjs",
@@ -90,6 +102,7 @@ const appFiles = [
   "festival-mb-band.mjs",
   "festival-mb-parade.mjs",
   "festival-mb-sky.mjs",
+  "festival-myth.mjs",
   "festival-shows.mjs",
   "festival.css",
   "festival.mjs",
@@ -124,6 +137,7 @@ const appFiles = [
   "music/OPEN-MUSIC.md",
   "music/PACIFIC.md",
   "music/SECOND-SET.md",
+  "myth-sky.mjs",
   "photo.css",
   "photo.mjs",
   "pip.mjs",
@@ -139,6 +153,8 @@ const appFiles = [
   "river-slovenia.mjs",
   "river-tokyo.mjs",
   "river-wild.mjs",
+  "route-asgard.mjs",
+  "route-atlantis.mjs",
   "route-chongqing.mjs",
   "route-melbourne.mjs",
   "route-sf.mjs",
@@ -167,8 +183,10 @@ const appFiles = [
   "wild.mjs",
   "world.mjs"
 ]
-const musicVersion = 'ecb1c47e82a0297ae0f3bd5f'
+const musicVersion = 'da12b7bc01d71b7adcb9601d'
 const musicFiles = [
+  "music/asgard.mp3",
+  "music/atlantis.mp3",
   "music/brisbane.mp3",
   "music/canyon.mp3",
   "music/celje.mp3",
@@ -188,6 +206,8 @@ const musicFiles = [
   "music/valley.mp3"
 ]
 const musicHashes = {
+  "music/asgard.mp3": "3fdaa305c5c4fd99fea87eeba32005118789e14274a2568c13a36f9665fe98a4",
+  "music/atlantis.mp3": "dbf75d2cb29c0d0c44f8d3d1338cb92f0b41d0b3b8eec9f4ba85a3cac6275cc2",
   "music/brisbane.mp3": "4142d2447dbc213ae78b6a34785511977dede4e9b2387d9e547bc4c93a58c9b8",
   "music/canyon.mp3": "a982f61d7bee8c1f867fddc727aaf7be6e0ff8f71a868dfc9bc67d45b585b892",
   "music/celje.mp3": "406ec8fb7308f622ac35d46df6be7b615c303043c442a2f249be81661138eb76",

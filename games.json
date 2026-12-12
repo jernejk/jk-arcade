@@ -2,14 +2,14 @@
   {
     "id": "vector-tide",
     "title": "Vector Tide",
-    "pitch": "Race the last tram through Melbourne or dive under Sydney Harbour Bridge. Take on seven rivals, fly the Light Relay in five cities or let autopilot take you on a tour.",
+    "pitch": "Race trams in Melbourne, dive under Sydney Harbour Bridge, climb the rainbow to Asgard and slip through the sunken city of Atlantis. Fly solo or take on seven rivals.",
     "controls": "Steer with touch, tilt, a controller or Arrows. Hold Drift through a bend, release for a kick and use gold boxes for power-ups. Space drifts, Shift boosts and E uses an item.",
     "url": "vector-tide/",
     "shot": "shots/vector-tide.webp",
     "accent": "#67ffe4",
     "playsOn": ["touch", "keyboard", "gamepad"],
     "genre": "Racing",
-    "feature": "20 circuits. Chase trams through Melbourne and take the figure eight across Sydney Harbour."
+    "feature": "22 circuits. Take the Coast Cup from Melbourne to Sydney or follow the Myth Cup from Asgard to Atlantis."
   },
   {
     "id": "tideline",

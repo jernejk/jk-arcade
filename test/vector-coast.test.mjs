@@ -7,15 +7,22 @@ import {Race} from '../vector-tide/race.mjs'
 import {pilots} from '../vector-tide/ships.mjs'
 import {Guide,guideRoute} from '../vector-tide/tour-guide.mjs'
 import {sightings} from '../vector-tide/hitchhiker.mjs'
-import {skyLights} from '../vector-tide/festival-coast.mjs'
+import {buildFestival} from '../vector-tide/festival-shows.mjs'
+import {festivalCourse} from '../vector-tide/festival.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
-const [melbourne,sydney]=tracks.slice(18,20).map(buildCourse)
-for(const course of [melbourne,sydney]){
+const [melbourne,sydney,asgard,atlantis]=tracks.slice(18,22).map(buildCourse)
+const actors={
+  melbourne:['Fern local','Claret express','River lantern','Coral four','The cygnets'],
+  sydney:['Sunrise wheel','Little Wattle','Banksia','Harbour regatta','Cove Hopper','Eight arms aloft'],
+  asgard:['Star sail','Ratatoskr','Raven'],
+  atlantis:['Starry manta','Armillary 2','Lantern bell']
+}
+for(const course of [melbourne,sydney,asgard,atlantis]){
   test(course.name+' · the full banked road, shoulders and chase cameras clear the city',t=>{
     const group=new Group(),camera=new PerspectiveCamera(),lights=new Group()
     const update=cities({course,group,camera,random:rand(course.seed)})
-    const night=skyLights(lights,course)
+    const night=buildFestival(lights,festivalCourse(course))
     const check=roadClearance(course)
     for(const time of [0,1.3,3.4,6,9.3,11,15,18,23,30,41,48]){
       camera.position.copy(course.at(time*80).p)
@@ -49,12 +56,15 @@ for(const course of [melbourne,sydney]){
   test(course.name+' · traffic and waterfront life move and return to the still pose',()=>{
     const group=new Group(),camera=new PerspectiveCamera()
     const update=cities({course,group,camera,random:rand(course.seed)})
-    const names=course===melbourne?['Fern local','Claret express','River lantern','Coral four','The cygnets']:
-      ['Sunrise wheel','Little Wattle','Banksia','Harbour regatta','Cove Hopper']
+    const names=actors[course.id]
     function sample(t){
       update(t,t?1/60:0,camera)
       group.updateMatrixWorld(true)
-      return names.map(name=>group.getObjectByName(name).matrixWorld.toArray())
+      return names.map(name=>{
+        const pose=[]
+        group.getObjectByName(name).traverse(part=>pose.push(...part.matrixWorld.elements))
+        return pose
+      })
     }
     const still=sample(0),moving=sample(5.2)
     names.forEach((name,i)=>assert.notDeepEqual(moving[i],still[i],name))
@@ -116,4 +126,17 @@ test('Coast Cup · the river dip and the two decks of the figure eight remain di
   assert.ok(crossing)
   assert.ok(sydney.at(243).p.y-crossing.y>35)
   assert.ok(Math.abs(sydney.at(243).forward.dot(sydney.point(.325).forward))<.35)
+})
+
+test('Myth Cup · a high sweeping spiral gives way to a tight slalom below the waves',()=>{
+  const elevation=c=>c.positions.map(p=>p.y)
+  const sheer=c=>Math.max(...elevation(c))-Math.min(...elevation(c))
+  assert.ok(sheer(asgard)>330)
+  assert.ok(sheer(atlantis)<85)
+  const turns=c=>c.curves.filter(v=>Math.abs(v)>.009).length/c.count
+  assert.ok(turns(atlantis)>turns(asgard)*2)
+  // At the centre of the spiral the two roads nearly touch on the map.
+  // Check the gap between the two decks in 3D.
+  const a=asgard.point(.30).p
+  assert.ok(asgard.positions.some(p=>Math.hypot(p.x-a.x,p.z-a.z)<35&&p.y<a.y-85))
 })

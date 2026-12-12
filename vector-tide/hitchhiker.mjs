@@ -4,6 +4,8 @@ import { pip as chongqing } from './route-chongqing.mjs'
 import { pip as sf } from './route-sf.mjs'
 import { pip as melbourne } from './route-melbourne.mjs'
 import { pip as sydney } from './route-sydney.mjs'
+import { pip as asgard } from './route-asgard.mjs'
+import { pip as atlantis } from './route-atlantis.mjs'
 
 // Artwork and its find camera use fixed world positions so reversing a course
 // leaves the hiding place unchanged. Only the clue distance runs backwards.
@@ -12,7 +14,7 @@ function stop(at,name,clue,look,eye,end) {
 }
 
 export const sightings = {
-  chongqing, sf, melbourne, sydney,
+  chongqing, sf, melbourne, sydney, asgard, atlantis,
   brisbane: stop(0.637, 'Chip Thief', 'At Streets Beach, a long beak is closing in on the last chip.',
     [477.69,37.84,211.7], [465.26,39.69,195.95], [458,37.2,207.04]),
   lagoon: stop(0.461, 'Duck Patrol', 'The village on stilts has a very small lifeguard.',
@@ -105,7 +107,7 @@ class Parts {
   }
 }
 
-const coats = {melbourne:0x087458,sydney:0xffca26,chongqing:red,sf:blue,brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
+const coats = {asgard:purple,atlantis:0xb86431,melbourne:0x087458,sydney:0xffca26,chongqing:red,sf:blue,brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
   canyon:0xd5662a,haven:0x44ce57,cloud:blue,nexus:teal,prism:purple,celje:blue,chermside:red,valley:purple,clock:0xb15a39}
 
 // Pip's two-tone shell, luminous face, hover boots and open palm are shared
@@ -173,6 +175,43 @@ function costume(id,b,l) {
   }
 
   switch (id) {
+    case 'asgard': {
+      // Winged postal cap and a sealed scroll for the squirrel.
+      scarf(purple)
+      b.drum(gold,0,1.21,0,.98,.32,.93)
+      b.drum(purple,0,1.5,0,.93,.38,.34)
+      l.star(yellow,0,1.44,.98,.326,4)
+      for(const s of sides){
+        for(let j=0;j<3;j++){
+          b.bulb(j===1?mint:shell,s*(1.22-j*.057),1.94-.264*j,0,.79-.065*j,.196,.29,s*(.86-.22*j))
+        }
+        l.ring(yellow,s*.95,1.35,.33,.18,.06,0)
+      }
+      const paper=0xffefb5
+      b.drum(paper,-1.34,-.74,1.13,.245,1.52,.245,.34)
+      b.drum(red,-1.34,-.74,1.13,.26,.27,.26,.34)
+      l.star(yellow,-1.34,-.74,1.42,.16)
+      for(const s of sides)b.bulb(gold,-1.34-s*.28,-.74+s*.78,1.13,.28,.12,.28,.34)
+      break
+    }
+    case 'atlantis': {
+      // Riveted brass diving suit. Keep the face and waving hand clear.
+      const brass=0xca753b
+      b.bulb(brass,0,.49,-.34,1.65,1.56,1.06)
+      b.drum(brass,0,-.55,0,1.17,.27,1.12)
+      b.ring(gold,0,.43,.83,1.15,.144,0)
+      b.ring(ink,0,.43,.95,1.028,.061,0)
+      for(let i=0;i<12;i++){
+        const a=i*tau/12
+        b.bulb(shell,1.16*Math.sin(a),.43+1.16*Math.cos(a),.97,.073)
+      }
+      for(const s of sides)b.badge(gold,s*1.51,.43,-.32,.35,.75,.8,.08)
+      b.drum(ink,0,1.94,-.06,.42,.28)
+      l.bulb(mint,0,2.13,-.07,.36,.29,.36)
+      for(const [x,y,r] of [[-1.81,.86,.17],[-1.96,1.42,.26],[-1.72,2,.12]])l.ring(mint,x,y,0,r,.04,0)
+      l.star(rose,-1.33,-1.03,.91,.47)
+      break
+    }
     case 'melbourne': {
       // The conductor carries a flat white with a tiny fern in the foam.
       const pine=coats[id]

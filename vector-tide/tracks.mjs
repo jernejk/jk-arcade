@@ -3,6 +3,8 @@ import {route as chongqing} from './route-chongqing.mjs';
 import {route as sf} from './route-sf.mjs';
 import {route as melbourne} from './route-melbourne.mjs';
 import {route as sydney} from './route-sydney.mjs';
+import {route as asgard} from './route-asgard.mjs';
+import {route as atlantis} from './route-atlantis.mjs';
 
 // Each control point is [east,south,height,width].
 const city=[[0,0,20],[0,-125,20],[0,-260,20]];
@@ -71,7 +73,9 @@ export const tracks=[
  track(...chongqing),
  track(...sf),
  track(...melbourne),
- track(...sydney)
+ track(...sydney),
+ track(...asgard),
+ track(...atlantis)
 ];
 
 export function wrap(s,l){

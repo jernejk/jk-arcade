@@ -9,12 +9,14 @@ import { chongqing } from './city-chongqing.mjs'
 import { sf } from './city-sf.mjs'
 import { melbourne } from './city-melbourne.mjs'
 import { sydney } from './city-sydney.mjs'
+import { asgard } from './city-asgard.mjs'
+import { atlantis } from './city-atlantis.mjs'
 import { tokyoLife } from './river-tokyo.mjs'
 import { brisbaneLife } from './river-brisbane.mjs'
 import { sloveniaLife } from './river-slovenia.mjs'
 import { living } from './living.mjs'
 
-const citiesById = {valley, chermside, celje, brisbane, maribor, tokyo, chongqing, sf, melbourne, sydney}
+const citiesById = {valley, chermside, celje, brisbane, maribor, tokyo, chongqing, sf, melbourne, sydney, asgard, atlantis}
 export const isCity = id => Object.hasOwn(citiesById, id)
 
 export function cities(ctx) {

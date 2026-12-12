@@ -30,9 +30,13 @@
 .relay-best{font-weight:700;margin-bottom:1vh}
 .relay-tabs,.relay-options,.metals{display:flex;gap:6px}
 .relay-tabs button,.relay-options button{flex:1;min-width:0;padding:.5em .2em;background-color:#0b1836e6}
-.relay-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-.relay-tabs button{grid-column:span 2;flex-flow:column;gap:.18em;font-size:clamp(13px,1.8vmin,17px)}
-.relay-tabs button:nth-last-child(-n+2){grid-column:span 3}
+.relay-tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+.relay-tabs button{grid-column:span 3;flex-flow:column;gap:.18em;font-size:clamp(12px,1.65vmin,16px)}
+.relay-tabs button:nth-last-child(-n+3){grid-column:span 4}
+@media(max-width:800px){
+ .relay-tabs{gap:4px}
+ .relay-tabs button{padding-inline:0;font-size:clamp(11px,3.2vw,12px)}
+}
 .relay-tabs button[aria-pressed=true]{background:#174254;border-color:var(--aqua)}
 .relay-tabs span{font-size:.9rem}
 button[data-action=launch]{width:100%;max-width:none}

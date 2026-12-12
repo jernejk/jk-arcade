@@ -13,6 +13,15 @@ Choose **More + → [Coast Cup](https://jernejk.github.io/jk-arcade/vector-tide/
 
 Let the camera run after the flag for a river or harbour panorama. Try [Melbourne in reverse](https://jernejk.github.io/jk-arcade/vector-tide/#melbourne-reverse) or [Sydney in reverse](https://jernejk.github.io/jk-arcade/vector-tide/#sydney-reverse) for the view from the other bank. In **City tours**, switch on **Tide FM** for *Double Ding* and *Out Through the Heads*. Pip has taken a coffee break in one city and joined the surf patrol in the other.
 
+## Over the rainbow and under the sea
+
+The [Myth Cup](https://jernejk.github.io/jk-arcade/vector-tide/#myth-cup) starts in Asgard, touches down at Atoll Sprint and ends below the waves in Atlantis. Both worlds have ten stops in City tours. Stay after the finish for a moving view from the far side of the line.
+
+- **21 · [Rainbow Ascent](https://jernejk.github.io/jk-arcade/vector-tide/#asgard)**. Ride the seven colours of Bifröst into the aurora. Carry your speed around the [World Tree](https://jernejk.github.io/jk-arcade/vector-tide/#tour-asgard/yggdrasil), pass beneath your own racing line and catch the sails on the star river. Look for a parcel on its way to Ratatoskr. The rainbow bridge and the stag whose antlers feed the rivers come from [Gylfaginning in the Prose Edda](https://sacred-texts.com/book/the-prose-edda/gylfaginning).
+- **22 · [Below the Blue](https://jernejk.github.io/jk-arcade/vector-tide/#atlantis)**. Dive through the Pearl Engine and bank between coral towers. Follow the ray over the eastern rim. Save a little grip for the turns at the [sunken archive](https://jernejk.github.io/jk-arcade/vector-tide/#tour-atlantis/sunken-archive). The three canals and metal-clad sanctuary take their shapes from [Plato’s Critias](https://classics.mit.edu/Plato/critias.html).
+
+Try [Stag of stars](https://jernejk.github.io/jk-arcade/vector-tide/#relay-asgard) and [Golden spiral](https://jernejk.github.io/jk-arcade/vector-tide/#relay-atlantis) in Light Relay. Listen for *Raven Flight* and *Pearl Diver* on Tide FM.
+
 ## Cross the Pacific
 
 Start the [Pacific Cup](https://jernejk.github.io/jk-arcade/vector-tide/#pacific-cup) in **More**. Two laps in each city take you from Chongqing through Tokyo to San Francisco. Or play each route on its own.
@@ -22,11 +31,11 @@ Start the [Pacific Cup](https://jernejk.github.io/jk-arcade/vector-tide/#pacific
 
 ## Light Relay
 
-Choose [Light Relay](https://jernejk.github.io/jk-arcade/vector-tide/#relay) on the title screen. Take one lap through 15 gates in Brisbane, Maribor, Celje, [Melbourne](https://jernejk.github.io/jk-arcade/vector-tide/#relay-melbourne) or [Sydney](https://jernejk.github.io/jk-arcade/vector-tide/#relay-sydney). The arrow shows the direction of the next opening. Fly the cockpit through a gate to add 15 charge, or take the central gold diamond for 25. Spend 50 to boost. No boxes or rivals.
+Choose [Light Relay](https://jernejk.github.io/jk-arcade/vector-tide/#relay) on the title screen. Take one lap through 15 gates in Brisbane, Maribor, Celje, [Melbourne](https://jernejk.github.io/jk-arcade/vector-tide/#relay-melbourne), [Sydney](https://jernejk.github.io/jk-arcade/vector-tide/#relay-sydney), [Asgard](https://jernejk.github.io/jk-arcade/vector-tide/#relay-asgard) or [Atlantis](https://jernejk.github.io/jk-arcade/vector-tide/#relay-atlantis). The arrow shows the direction of the next opening. Fly the cockpit through a gate to add 15 charge, or take the central gold diamond for 25. Spend 50 to boost. No boxes or rivals.
 
 - Bronze takes six lights, silver takes eleven and gold takes all fifteen. More lights wins. Centre hits break ties, then the faster time wins.
 - **Review gates** on the results screen opens the first miss. Step between gates, see the lateral distance to the centre and tap **Replay** to study the final approach. Only the current run keeps the short clips in memory. The review leaves your finish time and autopilot position alone.
-- Challenge your best ghost and fill the 75 lights on each board. Each difficulty and direction has its own records, separate from ordinary time trials. Your pilot and control settings carry over.
+- Challenge your best ghost and fill the 105 lights on each board. Each difficulty and direction has its own records, separate from ordinary time trials. Your pilot and control settings carry over.
 
 Look up for the lantern fleet inspired by [balloons over the Yarra](https://whatson.melbourne.vic.gov.au/things-to-do/melbourne-cbd-hot-air-balloon-flight) and a blue light sculpture inspired by [migrating humpbacks](https://www.environment.nsw.gov.au/topics/animals-and-plants/native-animals/native-animal-facts/marine-mammals/whales) off Sydney.
 
@@ -47,8 +56,9 @@ Direct show links open paused. Press Space or the play button, move between scen
 | Time | Second Hand City · Meridian | Light Shift · Digital sector | New Intelligence · Nexus |
 | Pacific | Vertical Current · Chongqing | Midnight Loop · Tokyo | Fogline · San Francisco |
 | Coast | Last Tram · Melbourne | Riverlight · Brisbane | Harbour Rush · Sydney |
+| Myth | Rainbow Ascent · Asgard | Atoll Sprint · Pacific islands | Below the Blue · Atlantis |
 
-Select the circuit on the title screen and tap **Forward** to change direction. All twenty routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
+Select the circuit on the title screen and tap **Forward** to change direction. All twenty-two routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
 
 **Race** runs one, two, three or five laps against seven pilots. Choose **Difficulty** next to **Race now**. Your previous choice carries over in the same slot.
 
@@ -76,7 +86,7 @@ Take a [lap through Second Hand City](https://jernejk.github.io/jk-arcade/vector
 
 ## City tours
 
-Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 20 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
+Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 22 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
 
 **Director** alternates landmark views and six moving cameras around your pilot. Use the camera button or **C** for **Pilot**, **Landmarks**, **Chase**, **High chase** or **Nose**. Reduced motion starts with steady chase and holds landmark shots still. The arrows and D-pad skip between stops. Tap the view, press **H** or use controller **A** to hide or restore the instruments. Pause for Photo mode.
 
@@ -84,7 +94,7 @@ When a race ends, your position, time and cup points lock at the line. The ship 
 
 ### Waterways
 
-Open **City tours → All routes → Waterways** to visit 16 small scenes, including the [Yarra sprint](https://jernejk.github.io/jk-arcade/vector-tide/#tour-melbourne/final-sprint) and [Sydney regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-sydney/harbour-regatta). Watch the paddlers under the arches at the [Drava regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor/drava-regatta), follow a floating house at [Gregorjevo](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje/gregorjevo) or look for a mother and calf on [Lantern tide](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley/lantern-tide). In Tokyo, [yakatabune dinner boats](https://www.gotokyo.org/en/see-and-do/nature/waterfront/yakatabune-boat-cruises.html) and [carp streamers in May](https://www.japan.travel/en/guide/may/) inspired the [lantern cruise](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/lantern-cruise) and [Carp in the wind](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/carp-in-the-wind).
+Open **City tours → All routes → Waterways** to visit 20 small scenes, including the [Yarra sprint](https://jernejk.github.io/jk-arcade/vector-tide/#tour-melbourne/final-sprint) and [Sydney regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-sydney/harbour-regatta). Watch the paddlers under the arches at the [Drava regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor/drava-regatta), follow a floating house at [Gregorjevo](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje/gregorjevo) or look for a mother and calf on [Lantern tide](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley/lantern-tide). In Tokyo, [yakatabune dinner boats](https://www.gotokyo.org/en/see-and-do/nature/waterfront/yakatabune-boat-cruises.html) and [carp streamers in May](https://www.japan.travel/en/guide/may/) inspired the [lantern cruise](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/lantern-cruise) and [Carp in the wind](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/carp-in-the-wind).
 
 Use the **camera** beside **Start at** on any route. Save a PNG of the current view with a circuit stamp, or copy a link that opens the same stop. A link preserves the direction and starting place. The time of day, lighting and position of passing boats can change. Postcards are made locally on demand and work offline.
 
@@ -106,7 +116,7 @@ These are compressed routes with fictional shop and venue names. In the Cup pick
 
 Tap **Tide FM** in City tours to hear the featured track. Switch circuits with the arrows to crossfade between stations. Turning the radio off brings back the menu music. The mixer uses your Music volume and can fall back to a live synthesizer if a recording fails.
 
-Choose **Records → Find Pip** for a clue and a searchable view of each stop. Tap the little robot to earn a local stamp. You can also spot Pip during a guided ride. There are 20 outfits to find, one per circuit. For a first sighting, look for someone stealing chips at Streets Beach.
+Choose **Records → Find Pip** for a clue and a searchable view of each stop. Tap the little robot to earn a local stamp. You can also spot Pip during a guided ride. There are 22 outfits to find, one per circuit. For a first sighting, look for someone stealing chips at Streets Beach.
 
 ### Field guide to the City Cup
 

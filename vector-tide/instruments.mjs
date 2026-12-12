@@ -4,6 +4,8 @@ import {stops as cq} from './route-chongqing.mjs';
 import {stops as sf} from './route-sf.mjs';
 import {stops as melbourne} from './route-melbourne.mjs';
 import {stops as sydney} from './route-sydney.mjs';
+import {stops as asgard} from './route-asgard.mjs';
+import {stops as atlantis} from './route-atlantis.mjs';
 
 export const $=id=>document.getElementById(id);
 export const two=n=>String(n).padStart(2,'0');
@@ -54,6 +56,7 @@ let draw,last=0,oldRank,oldLap,powers;
 const districts={
  chongqing:cq.map(s=>[s.at,s.title]),sf:sf.map(s=>[s.at,s.title]),
  melbourne:melbourne.map(s=>[s.at,s.title]),sydney:sydney.map(s=>[s.at,s.title]),
+ asgard:asgard.map(s=>[s.at,s.title]),atlantis:atlantis.map(s=>[s.at,s.title]),
  valley:[[.043,'Brunswick Street'],[.106,'Fortitude Valley'],[.252,'Newstead'],[.388,'Airport Link'],[.554,'Gateway Bridge'],[.701,'River Reach'],[.817,'Howard Smith Wharves'],[.923,'Story Bridge']],
  chermside:[[.038,'Chermside'],[.109,'Westlight'],[.215,'Nova Cinemas'],[.365,'7th Brigade Park'],[.52,'Aquatic Centre'],[.721,'Hamilton Road'],[.873,'Bus Interchange'],[.965,'Gympie Road']],
  brisbane:[[.035,'Story Bridge'],[.141,'Eagle Street'],[.213,'ANZAC Square'],[.267,'Silicon Bend'],[.39,'Kangaroo Point'],[.526,'Grand Arbour'],[.642,'Streets Beach'],[.727,'South Bank'],[.817,'City Hall'],[.885,'Queen’s Wharf']],
