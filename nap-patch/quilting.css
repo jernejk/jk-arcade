@@ -217,6 +217,22 @@ body { font-variation-settings: "wght" 720 }
 }
 .cell[data-single] .press::after { content: "✦"; color: #ffdc7d; font-size: calc(var(--cell) * .51); line-height: 1 }
 .board.hinting .cell[data-single] .press { opacity: 0 }
+.board:not(.hinting,.won) .cell[data-stitch] .press {
+  display:grid; place-items:center; opacity:1; transform:scale(.78);
+  background:#1a2e52; border:2px dashed #ffe397; border-radius:50%;
+  color:white; box-shadow:0 0 0 1px #1a2e52;
+}
+.board:not(.hinting,.won) .cell[data-stitch=cross] .press {
+  border:2px dotted #923939; color:#ad3832; background:#fff3daee; box-shadow:0 1px 3px #52231d55;
+}
+.cell[data-stitch=cross] .press::after { content:"×"; font-size:calc(var(--cell)*.62); font-weight:900; line-height:1 }
+.board:not(.hinting,.won) .cell[data-stitch=warn] .press { background:#df4d4244; border-color:#ae2e30; box-shadow:none }
+.singles-note.deduction { display:flex; align-items:center; justify-content:center; gap:5px; line-height:1.1; font-size:13px }
+.singles-note .more-stitches {
+  position:relative; display:grid; place-items:center; height:24px; width:30px; border-radius:12px;
+  background:#243558; color:#ffdf8f; font-size:21px; font-weight:900; line-height:1;
+}
+.more-stitches::before { content:""; position:absolute; inset:-8px -6px }
 @media (hover:hover) {
   .board:not(.won) .cell:not(.sewn):hover { outline: 2px solid #fffbe2; outline-offset: -4px; border-radius: 7px }
   .tool:enabled:hover, .chip:hover { transform: translateY(-2px) }

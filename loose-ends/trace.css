@@ -1,0 +1,18 @@
+.sheet.result .btn.primary{color:#122036;text-shadow:0 1px #ffffff50}
+.hud .hud-tools{gap:clamp(6px, calc((100vw - 346px) / 4),22px)}
+.hud.dense .hud-tools{gap:clamp(6px,calc((100vw - 292px) / 4),22px)}
+.hud[data-mode="rush"] .trace,.hud.tracing .hud-tools,
+.hud.tracing ~ .tutor,.hud.tracing ~ .toast{display:none}
+.hud .trace{background:radial-gradient(circle at 33% 26%,#fff7da,#ffdc8c);color:#4e3321;box-shadow:0 5px 0 #dc9e60,0 10px 25px #0004}
+.trace-bar:not([hidden]){position:absolute;bottom:calc(14px + var(--safe-b));left:50%;transform:translateX(-50%);width:min(96vw,450px);padding:6px;border:1px solid #ffffff30;border-radius:25px;background:#122536ef;box-shadow:0 9px 22px #0003;display:grid;grid-template-columns:46px 46px 1fr 46px 46px;gap:4px;align-items:center}
+.trace-bar button{border-radius:19px;min-height:50px;color:#fff;font-size:26px;font-weight:800;line-height:1.05;background:#fff2;display:grid;place-content:center}
+.trace-bar button:active{transform:translateY(2px)}
+.trace-bar button:disabled:not([data-trace="act"]){opacity:.36}
+.trace-bar [data-trace="act"]{background:var(--porcelain);color:var(--ink);padding:5px 2px;gap:2px;font-size:16px;cursor:pointer}
+.trace-bar[data-state="pull"] [data-trace="act"]{background:#87f5d1}
+.trace-bar[data-state="follow"] [data-trace="act"]{background:#ffe29d}
+.trace-bar small{font-size:12px;font-weight:650}
+.hud .trace-marker{position:absolute;left:-19px;top:-53px;padding:5px 4px;width:38px;border-radius:15px;background:#15283f;color:#ffeaab;text-align:center;line-height:16px;font-size:13px;font-weight:800;pointer-events:none;box-shadow:0 2px 6px #0004}
+.trace-marker::after{content:"";position:absolute;left:12px;top:100%;border:7px solid transparent;border-top-color:#15283f}
+.trace-marker::before{content:"";position:absolute;left:1px;top:35px;box-sizing:border-box;width:36px;height:36px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 2px #15283f88}
+@media(max-width:364px){.trace-bar:not([hidden]){grid-template-columns:40px 40px 1fr 40px 40px;gap:3px}.trace-bar [data-trace="act"]{font-size:14px}.trace-bar small{font-size:10px}.hud:not(.dense) .tool{width:52px;height:52px}.hud .tool.hint .ring{inset:-4px;width:60px;height:60px}}

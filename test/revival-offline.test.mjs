@@ -1,35 +1,13 @@
 // Test the actual scoped workers, including a fresh install from a deep link.
 // Set ARCADE_SITE to repeat the same checks on a deployed copy.
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
+import {site} from './play-site.mjs';
 import {createRequire} from 'node:module';
-import {extname,resolve} from 'node:path';
-import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+
 import {test} from 'node:test';
 
 const modules=process.env.ARCADE_MODULES;
-const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
-  '.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.json':'application/json',
-  '.webmanifest':'application/manifest+json','.png':'image/png'};
-
-async function site(t) {
-  if (process.env.ARCADE_SITE) return process.env.ARCADE_SITE;
-  const server=createServer(async(req,res)=>{
-    const path=new URL(req.url,'http://localhost').pathname;
-    const file=path.slice('/jk-arcade/'.length)+(path.endsWith('/')?'index.html':'');
-    try {
-      if(!path.startsWith('/jk-arcade/') || !/^[a-z0-9][a-z0-9_./-]*$/i.test(file) ||
-        file.includes('..') || file.includes('node_modules') || !types[extname(file)]) throw Error();
-      const body=await readFile(resolve(import.meta.dirname,'..',file));
-      res.writeHead(200,{'Content-Type':types[extname(file)]});
-      res.end(body);
-    } catch {res.writeHead(404);res.end();}
-  });
-  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
-  t.after(()=>{server.closeAllConnections();server.close();});
-  return 'http://127.0.0.1:'+server.address().port+'/jk-arcade/';
-}
-
 for(const engine of ['chromium','webkit']) test('fresh installs, reloads and classic modes offline · '+engine,
   {skip:!modules && 'Set ARCADE_MODULES to run Playwright'}, async t=>{
     const base=await site(t);
