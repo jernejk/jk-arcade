@@ -8,12 +8,15 @@ import {install} from './install.mjs';
 import {openPhoto} from './photo.mjs';
 import {$,two,chrono,chart,startHUD,updateHUD} from './instruments.mjs';
 
-const modes=['Race','Cup','Time trial'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup'];
+const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12]];
+const groupOf=index=>Math.floor(index/3);
+const format=()=>mode===4?'duel':mode===5?'tour':mode===3||opt.power==='off'?'pure':'race';
 const cameraNames={chase:'Chase',high:'High chase',nose:'Nose'};
 const angles=Object.keys(cameraNames);
-const defaults={pilot:0,track:0,mode:'touch',throttle:'auto',hand:'right',sensitivity:1,angle:'chase',quality:'auto',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,assist:true,music:.48,sfx:.72,level:1,laps:3};
-const choices={angle:angles,quality:['auto','high','low'],hand:['left','right'],throttle:['auto','manual'],level:[0,1,2],laps:[1,2,3,5]};
+const defaults={power:'manual',pilot:0,track:0,mode:'touch',throttle:'auto',hand:'right',sensitivity:1,angle:'chase',quality:'auto',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,assist:true,music:.48,sfx:.72,level:1,laps:3};
+const choices={power:['manual','auto','off'],angle:angles,quality:['auto','high','low'],hand:['left','right'],throttle:['auto','manual'],level:[0,1,2],laps:[1,2,3,5]};
 defaults.reverse=false;
 const opt={...defaults};
 const key='vt-v1-';
@@ -36,8 +39,8 @@ const courseCache=new Map();
 function course(index=opt.track){
  if(!courseCache.has(index))courseCache.set(index,buildCourse(tracks[index]));
  if(opt.reverse){
-  if(!courseCache.has(index+12))courseCache.set(index+12,reverseCourse(courseCache.get(index)));
-  return courseCache.get(index+12);
+  if(!courseCache.has(index+tracks.length))courseCache.set(index+tracks.length,reverseCourse(courseCache.get(index)));
+  return courseCache.get(index+tracks.length);
  }
  return courseCache.get(index);
 }
@@ -49,8 +52,8 @@ let closePhoto=null;
 let steeringRequest=0;
 let newRecord=false,ghost=[],finishWait=0,bannerUntil=0,toastTimer;
 const controls=createControls(pad,{
- pause,boost:()=>{if(current==='live'&&!race.boost(race.me))showBanner(race.me.charge<50?'Fill a boost bar':'Recharging',.5)},
- use:()=>{if(current==='live'&&!race.use())showBanner('Collect a gold box',.6)},
+ pause,boost:()=>{if(current==='live'&&mode!==5&&!race.boost(race.me))showBanner(race.me.charge<50?'Fill a boost bar':'Recharging',.5)},
+ use:()=>{if(current==='live'&&race.boxes&&!race.use())showBanner('Collect a gold box',.6)},
  menu:navigate,notice:notify
 });
 function notify(s){
@@ -95,7 +98,7 @@ function screen(id,html,layout=id){
   steeringRequest++;
   if(opt.mode==='touch')controls.configure({mode:'touch'});
  }
- current=id;menu.hidden=false;menu.dataset.screen=layout;
+ current=id;menu.hidden=false;menu.dataset.screen=layout;menu.classList.toggle('results',id==='results');
  menu.innerHTML=html;
  $('toast').textContent='';
 }
@@ -103,19 +106,29 @@ function home(){
  view='home';race=null;cup=null;paused=false;
  audio.pause(false);audio.theme('menu');
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- const c=course(mode===1?Math.floor(opt.track/3)*3:opt.track);vis.load(c);vis.showroom(opt.pilot);
+ const c=course(mode===1?cupTracks[groupOf(opt.track)][0]:opt.track);vis.load(c);vis.showroom(opt.pilot);
  screen('home',top()+`<div class="panel">
  <div class="wordmark" role="heading" aria-level="1">VECTOR<br> <b>TIDE</b></div>
- <div class="mode">${modes.map((m,i)=>btn('mode-'+i,m,selected(mode===i))).join('')}</div>
+ <div class="mode">${modes.slice(0,3).map((m,i)=>btn('mode-'+i,m,selected(mode===i))).join('')}${btn('more',mode>2?modes[mode]+' ▾':'More +',selected(mode>2),'More race modes')}</div>
  <div class="row">
- ${btn('track','<span class="label">'+(opt.reverse?'Reverse · ':'')+(mode===1?'Cup':'Circuit '+two(opt.track+1))+'</span><strong>'+(mode===1?cups[Math.floor(opt.track/3)]:c.name)+'</strong>','cell')}
+ ${btn('track','<span class="label">'+(opt.reverse?'Reverse · ':'')+(mode===1?'Cup':'Circuit '+two(opt.track+1))+'</span><strong>'+(mode===1?cups[groupOf(opt.track)]:c.name)+'</strong>','cell')}
  ${btn('pilot','<span class="label">Pilot</span><strong>'+dot(opt.pilot)+pilots[opt.pilot].name+'</strong>','cell')}</div>
- <div class="row">${btn('start',(mode===1?'Start cup':mode===2?'Beat the clock':'Race now')+ico('next'),'primary home-go') }
- ${mode===2?btn('records',ico('score')+'Best','level'):btn('level',difficulties[opt.level]+' ↻','level','Change difficulty, '+difficulties[opt.level])}</div>
- <div class="home-caption label">${mode===1?'Three circuits · Two laps each':mode===2?'One lap · Race your fastest ghost':opt.laps+' lap'+(opt.laps>1?'s':'')+' · '+(opt.throttle==='auto'?'Auto':'Manual')+' throttle'}</div>
+ <div class="row">${btn('start',(mode===1?'Start cup':mode===2?'Beat the clock':mode===5?'Start tour':mode===4?'Duel now':'Race now')+ico('next'),'primary home-go') }
+ ${mode===5?btn('angle',ico('camera'),'level','Change camera'):mode===2?btn('records',ico('score')+'Best','level'):btn('level',difficulties[opt.level]+' ↻','level','Change difficulty, '+difficulties[opt.level])}</div>
+ <div class="home-caption label">${mode===5?'Autopilot · Pause for photos':mode===2?'One lap · Race your fastest ghost':mode===4?'Two laps · One rival · No items':(mode===1?'Three circuits · Two laps':opt.laps+' lap'+(opt.laps>1?'s':''))+' · '+(format()==='pure'?'No items':opt.power==='auto'?'Auto items':(opt.throttle==='auto'?'Auto':'Manual')+' throttle')}</div>
  </div>
  <div class="footer"><div class="row">${btn('help',ico('help')+'How to play')}${btn('records',ico('score')+'Records')}${icon('install','down','Install game')}</div>
  <div class="tag"><div><small>${pilots[opt.pilot].ship}</small>${c.region}</div></div></div>`);
+}
+function more(){
+ const entry=(key,name,detail,active)=>btn(key,'<strong>'+name+'</strong><small>'+detail+'</small>','format '+selected(active));
+ overlay('more','Race modes',`
+ ${entry('city','City Cup','Brisbane → Maribor → Celje. Three races, two laps each.',mode===1&&opt.track===12)}
+ ${entry('mode-3','Pure racing','Eight pilots. Draft, drift and boost with no item boxes.',mode===3)}
+ ${entry('mode-4','Rival duel','Just you and one ace. Two laps, side by side. No items.',mode===4)}
+ ${entry('mode-5','Scenic tour','Ride on autopilot with no timer or opponents. Pause anywhere for photos.',mode===5)}
+ ${field('Race and Cup items','power',[['Manual','manual'],['Auto use','auto'],['Off','off']],'Manual holds an item for you. Auto use plays it shortly after pickup. Off removes boxes for everyone.')}
+ <div class="row">${btn('back','Done','primary')}</div>`);
 }
 function pilotMenu(){
  view='pilot';vis.showroom(preview);
@@ -129,18 +142,18 @@ function pilotMenu(){
  </div><span class="home-caption"></span>`);
 }
 function trackMenu(){
- const c=course(preview),group=Math.floor(preview/3);
+ const c=course(preview),group=groupOf(preview);
  view='track';vis.load(c);vis.clear();
  const cupInfo=mode===1;
  screen('track',top(cupInfo?'Select cup':'Select circuit')+`<div class="track-group">
  <div class="direction">${btn('reverse',opt.reverse?'⇄ Reverse':'⇄ Forward',selected(opt.reverse),'Switch race direction. '+(opt.reverse?'Reverse':'Forward'))}</div>
- <div class="track-info"><div class="title"><div class="kicker">${cupInfo?cups[group]+' · Round '+(preview%3+1):c.region}</div>
+ <div class="track-info"><div class="title"><div class="kicker">${cupInfo?cups[group]+' · Round '+(cupTracks[group].indexOf(preview)+1):c.region}</div>
  <h2 class="name">${c.name}</h2>
- <p>${cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
+ <p>${cupInfo&&group===4?'Brisbane → Maribor → Celje':cupInfo?c.region:c.tag} · ${(c.length/1000).toFixed(2)} km</p></div>
  <canvas width="420" height="260" id="course-map" aria-label="Course layout"></canvas>
  <div class="nav">${icon('prev','prev','Previous circuit')}${btn('choose',cupInfo?'Select cup':'Select','primary')}${icon('next','next','Next circuit')}</div>
  </div>
- <div id="track-list">${tracks.map((d,i)=>`<button class="${selected(i===preview)}" data-action="pick-${i}" style="--pilot:${d.accent}" aria-label="${d.name}">${two(i+1)}${cupInfo&&Math.floor(i/3)===group?'<span>●</span>':''}</button>`).join('')}</div></div>`);
+ <div id="track-list">${tracks.map((d,i)=>`<button class="${selected(i===preview)}" data-action="pick-${i}" style="--pilot:${d.accent}" aria-label="${d.name}">${two(i+1)}${cupInfo&&cupTracks[group].includes(i)?'<span>●</span>':''}</button>`).join('')}</div></div>`);
  chart($('course-map'),c);
  const chosen=menu.querySelector('#track-list .on');chosen.parentElement.scrollLeft=chosen.offsetLeft-chosen.parentElement.clientWidth/2+32;
 }
@@ -158,6 +171,7 @@ function setup(keepScroll=false){
  ${field('Steering response','sensitivity',[['Gentle',.7],['Balanced',1],['Sharp',1.4]])}
  ${field('Steering thumb','hand',[['Left','right'],['Right','left']])}
  ${field('Corner assist','assist',[['On',true],['Off',false]])}
+ ${field('Race and Cup items','power',[['Manual','manual'],['Auto use','auto'],['Off','off']],'Applies to the next start. Pure and Duel always remove item boxes.')}
  ${field('Camera','angle',angles.map(k=>[cameraNames[k],k]))}
  ${field('Race distance','laps',[1,2,3,5].map(n=>[n+' lap'+(n>1?'s':''),n]),'Applies to the next single race.')}
  ${field('Graphics','quality',[['Adaptive','auto'],['Fast','low'],['Sharp','high']])}
@@ -169,7 +183,7 @@ function setup(keepScroll=false){
 function help(){
  overlay('help','How to race',`<p>Steer early. Hold the inside line, ride the mint arrows for speed and draft close behind another ship to charge your boost.</p>
  <h3>Make the turn</h3><p>Tap either side of the steering pad or slide your thumb across it. Hold Drift as you turn and release as you straighten to launch out of the bend. Use the brake for a tighter line.</p>
- <h3>Catch the leader</h3><p>Collect cyan crystals to fill your two boost bars. Spend each gold bar on a straight. Gold boxes hold one item at a time. Press Use when the moment is right.</p>
+ <h3>Catch the leader</h3><p>Collect cyan crystals to fill your two boost bars. Spend each gold bar on a straight. Gold boxes give you one item. Tap the glowing item button, press E or use X on a controller. Choose Auto use in Settings to activate items for you.</p>
  <div class="box">${Object.values(items).map(i=>`<p><strong style="color:${i.color}">${i.icon} ${i.label}</strong> · ${i.detail}</p>`).join('')}</div>
  <h3>Keyboard</h3><p>Steer with A/D or ←/→. W or ↑ accelerates, S or ↓ brakes. Space drifts, Shift boosts and E uses your item. C changes camera. P or Escape pauses.</p>
  <h3>Controller</h3><p>Left stick or D-pad to steer. Right trigger for gas, left for brake. A drifts, B boosts and X uses an item. Start pauses. Select menus with A and go back with B. In Photo mode, B or Start returns to pause.</p>
@@ -178,25 +192,35 @@ function help(){
 }
 function records(){
  const entries=tracks.map((c,i)=>best(routeKey('time-'+i)));
- overlay('records','Pilot log',`<div class="row">${btn('reverse',opt.reverse?'⇄ Reverse records':'⇄ Forward records',selected(opt.reverse))}</div><p>${entries.filter(Boolean).length} of 12 time trials complete. Ghosts and records stay on this device.</p>
+ overlay('records','Pilot log',`<div class="row">${btn('reverse',opt.reverse?'⇄ Reverse records':'⇄ Forward records',selected(opt.reverse))}</div><p>${entries.filter(Boolean).length} of ${tracks.length} time trials complete. Ghosts and records stay on this device.</p>
  <h3>Fastest time trials</h3>${entries.map((e,i)=>`<div class="order"><span>${two(i+1)}</span><span>${tracks[i].name}</span><span>${e?dot(e.pilot)+chrono(e.time):'–'}</span></div>`).join('')}
  <h3>Cup trophies</h3>${cups.map((c,i)=>`<div class="order"><span>${two(i+1)}</span>${c}<span>${difficulties.map((d,l)=>load(routeKey('cup-'+i+'-'+l))===1?d:'').filter(Boolean).join(' · ')||'–'}</span></div>`).join('')}
- <h3>Single race wins</h3><p>${tracks.filter((_,i)=>load(routeKey('win-'+i))===1).length} of 12 circuits</p>
+ <h3>Single race wins</h3><p>${tracks.filter((_,i)=>load(routeKey('win-'+i))===1).length} of ${tracks.length} circuits</p>
+ ${[['pure','Pure wins'],['duel','Duel wins']].map(([id,name])=>'<h3>'+name+'</h3><p>'+tracks.filter((_,i)=>load(routeKey(id+'-win-'+i))===1).length+' of '+tracks.length+' circuits</p>').join('')}
  <div class="row">${btn('back','Back','primary')}</div>`);
 }
 
-function showBanner(text,seconds=.9){
- $('banner').textContent=text;bannerUntil=race.time+seconds;
+function showBanner(text,seconds=.9,color=''){
+ $('banner').style.color=color;$('banner').textContent=text;bannerUntil=race.time+seconds;
 }
+let crystal=0,lastCrystal=-2;
 function cue(key,v){
  if(key==='finish')return;
  if(key==='pad'||key==='drift')audio.cue('boost');
- else if(key==='spark')audio.cue('nav');
+ else if(key==='spark'){
+  crystal=race.time-lastCrystal<1.5?(crystal+1)%3:0;
+  lastCrystal=race.time;audio.cue('crystal'+(crystal+1));
+ }
  else if(key==='hit'||key==='blocked')audio.cue('bump');
  else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:0);
  switch(key){
-  case 'use':showBanner(v);break;
-  case 'pickup':showBanner(items[v].detail,1.1);break;
+  case 'use':{
+   const {key,hits}=race.me.lastUse;
+   showBanner(key==='pulse'?(hits?'Ripple · '+hits+' slowed':'Ripple · No hit'):v+' active',1);
+   break;
+  }
+  case 'held':showBanner(items[v].label+' already held',1.05);break;
+  case 'pickup':showBanner(items[v].icon+' '+items[v].label+' · '+items[v].detail,1.4,items[v].color);break;
   case 'hit':showBanner('Caught in a ripple');break;
   case 'blocked':showBanner('Deflected');break;
   case 'lap':showBanner(v===race.laps?'Final lap':'Lap '+v,1.3);break;
@@ -204,59 +228,66 @@ function cue(key,v){
  }
 }
 function runKey(){
- return routeKey(mode===2?'time-'+opt.track:'race-'+race.course.id+'-'+opt.level+'-'+race.laps);
+ return routeKey(mode===2?'time-'+opt.track:race.format+'-'+race.course.id+'-'+opt.level+'-'+race.laps);
 }
 function start(fresh=false){
- if(mode===1&&fresh)cup={n:Math.floor(opt.track/3),round:0,scores:pilots.map(()=>0)};
- const index=mode===1?cup.n*3+cup.round:opt.track;
+ if(mode===1&&fresh)cup={n:groupOf(opt.track),round:0,scores:pilots.map(()=>0)};
+ const index=mode===1?cupTracks[cup.n][cup.round]:opt.track;
  const c=course(index);
  vis.load(c);
- race=new Race(c,pilots,{pilot:opt.pilot,laps:mode===1?2:mode===2?1:opt.laps,solo:mode===2,level:opt.level,callback:cue,assist:opt.assist,seed:Math.floor(Math.random()*999999)});
+ race=new Race(c,pilots,{pilot:opt.pilot,laps:mode===1||mode===4?2:mode===2?1:opt.laps,solo:mode===2||mode===5,format:format(),autoUse:opt.power==='auto',level:opt.level,callback:cue,assist:opt.assist,seed:Math.floor(Math.random()*999999)});
  const pb=mode===2?best(runKey()):null;
  const path=pb?.ghost;
  const ok=Array.isArray(path)&&path.length<=4500&&path.every(u=>Array.isArray(u)&&u.length===2&&u.every(Number.isFinite));
  vis.grid(race,ok?path:null,pb?.pilot);
- ghost=[];newRecord=false;finishWait=0;bannerUntil=0;
+ ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;bannerUntil=0;
  menu.hidden=true;paused=false;audio.pause(false);audio.theme(c.id);
- startHUD(race);$('count').textContent='';
- view='grid';countdown=3.2;current='grid';accum=0;controls.setActive(true);
+ startHUD(race,opt.motion);$('count').textContent='';
+ view=mode===5?'race':'grid';countdown=mode===5?0:3.2;current=mode===5?'live':'grid';accum=0;controls.setActive(true);
  nextFrame=performance.now();
 }
 function results(){
  current='results';controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- // Present one clean finish frame and keep transient effects hidden on resize.
- view='results';vis.draw(0,view,opt.motion);
+ // Race timing is final. The camera can keep following the autopilot.
+ view='results';audio.stopEngine();vis.draw(0,view,opt.motion);
  const a=race.me,first=a.rank===1;
- const standings=race.ladder.map((b,i)=>`<div class="order ${b===a?'me':''}">${i+1}<span>${dot(b.id)}${pilots[b.id].name}</span><span>${b.finish!=null?chrono(b.finish):'−'+Math.ceil(race.laps*race.course.length-b.s)+' m'}</span></div>`).join('');
+ const standings=race.ladder.map((b,i)=>`<div class="order ${b===a?'me':''}">${i+1}<span>${dot(b.id)}${pilots[b.id].name}</span><span>${b.finish!=null?chrono(b.finish):'−'+b.gap+' m'}</span></div>`).join('');
  const final=mode===1&&cup.round===2;
- const leaderboard=mode===1?cup.scores.map((points,id)=>({points,id})).sort((a,b)=>b.points-a.points||race.racers.find(r=>r.id===a.id).rank-race.racers.find(r=>r.id===b.id).rank):[];
+ const leaderboard=mode===1?cup.table:[];
  const cupPlace=leaderboard.findIndex(p=>p.id===opt.pilot)+1;
- if(final&&cupPlace===1)save(routeKey('cup-'+cup.n+'-'+opt.level),1);
  const title=mode===1?cups[cup.n]+' · '+(final?'Final':'Round '+(cup.round+1)):race.course.name;
  const place=mode===2?(newRecord?'New best':'Time trial'):final?(cupPlace===1?'Cup winner':'Cup · '+ordinal(cupPlace)):first?'Victory':ordinal(a.rank)+' place';
  const next=mode===1&&!final;
  overlay('results',title,`<div class="overline"><span class="podium">${place}</span><strong>${chrono(a.finish)}</strong></div>
- <p>${race.course.name} · ${a.boosts} boosts · ${a.crashes} scrapes</p>
+ <p>${race.course.name} · ${a.boosts} boosts · ${a.crashes} scrapes${race.boxes?' · '+a.pickups+(a.pickups===1?' item':' items'):''}</p>
  ${newRecord&&mode!==2?'<span class="badge">New personal best</span>':''}
  ${mode===2?'<p>Best '+chrono(best(runKey())?.time)+' · '+(storage?'Your fastest ghost races you next time.':'Storage unavailable')+'</p>':''}
  <div class="row">${btn('home','Menu')}${btn(next?'advance':'restart',next?'Next race':mode===1?'Race cup again':'Retry','primary')}</div>
  ${mode===1?'<h3>Championship points</h3>'+leaderboard.map(({id,points},i)=>`<div class="order ${id===opt.pilot?'me':''}">${i+1}<span>${dot(id)}${pilots[id].name}</span><span>${points} pts</span></div>`).join('')+'<small>Ties go to the higher finisher in the latest race.</small>':''}
+ <div class="row">${btn('watch','Watch victory lap')}${btn('photo',ico('camera')+'Photo')}</div>
  ${mode!==2?'<h3>At the line</h3>'+standings:''}
  <h3>Lap times</h3>${a.times.map((t,i)=>`<p>${i+1} · ${chrono(t)}</p>`).join('')}`,false);
 }
 function ordinal(n){return n+(['th','st','nd','rd'][n]||'th')}
 function finish(){
  const a=race.me;
- current='finish';finishWait=1.65;controls.setActive(false);
+ current='finish';view='finish';finishWait=3.65;controls.setActive(false);
  audio.cue(a.rank===1?'win':'finish');
  const record=best(runKey());
  if(!record||a.finish<record.time){
   newRecord=save('record-'+runKey(),{time:a.finish,pilot:a.id,ghost:mode===2?ghost:undefined});
  }
- if(mode===1)race.ladder.forEach((p,i)=>cup.scores[p.id]+=[15,12,10,8,6,4,2,1][i]);
- if(mode===0&&a.rank===1)save(routeKey('win-'+opt.track),1);
+ if(mode===1){
+  race.ladder.forEach((p,i)=>cup.scores[p.id]+=[15,12,10,8,6,4,2,1][i]);
+  // Stable sort preserves the finishing order as the championship tiebreaker.
+  cup.table=race.ladder.map(p=>({id:p.id,points:cup.scores[p.id]})).sort((a,b)=>b.points-a.points);
+  if(cup.round===2&&cup.table[0].id===opt.pilot)save(routeKey('cup-'+cup.n+'-'+opt.level),1);
+ }
+ if(mode!==1&&mode!==2&&a.rank===1)save(routeKey((race.format==='race'?'':race.format+'-')+'win-'+opt.track),1);
  $('count').textContent=mode===2?'Finish':ordinal(a.rank);
  $('banner').textContent='';
+ $('hud').hidden=true;$('effect').className='';
+ screen('finish','<div class="line-place">'+(mode===2?chrono(a.finish):ordinal(a.rank))+'</div><div class="line-note">Autopilot</div>'+btn('results','Results '+ico('next'),'primary'),'finish');
 }
 function pause(){
  if(!['grid','live'].includes(current))return;
@@ -264,7 +295,7 @@ function pause(){
  pauseScreen();
 }
 function pauseScreen(){
- overlay('pause','Race paused',`<p>${race.course.name} · ${pilots[opt.pilot].name} · ${chrono(race.time)}</p>
+ overlay('pause',mode===5?'Scenic tour':'Race paused',`<p>${race.course.name} · ${pilots[opt.pilot].name} · ${mode===5?'Autopilot':chrono(race.time)}</p>
  <div class="row">${btn('resume','Resume','primary')}${btn('photo',ico('camera')+'Photo mode')}</div>
  <div class="row">${btn('setup','Settings')}${btn('help','Controls')}</div>
  <div class="row">${btn('retry','Restart race')}${btn('quit',mode===1?'Exit cup':'Exit race')}</div>`,false);
@@ -274,7 +305,8 @@ function resume(){
  $('hud').hidden=false;current=countdown>0?'grid':'live';nextFrame=performance.now();
 }
 function cycleCamera(){
- opt.angle=angles[(angles.indexOf(opt.angle)+1)%angles.length];prefsChanged();showBanner(cameraNames[opt.angle],.68);
+ opt.angle=angles[(angles.indexOf(opt.angle)+1)%angles.length];prefsChanged();
+ if(current==='live'||current==='grid')showBanner(cameraNames[opt.angle],.68);else notify(cameraNames[opt.angle]);
 }
 function back(){
  if(current==='pause')resume();
@@ -285,7 +317,8 @@ function back(){
  else if(paused)pauseScreen();
  else if(current==='help'||current==='setup'||current==='install'||current==='records'||current==='confirm'){
   if(previous==='results'&&cup)results();else home();
- }else if(current==='track'||current==='pilot')home();
+ }else if(current==='finish'||current==='watch')results();
+ else if(current==='track'||current==='pilot'||current==='more')home();
 }
 function pick(delta,n){
  const total=current==='track'?tracks.length:pilots.length;
@@ -297,6 +330,13 @@ async function act(id){
  audio.unlock();audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
  switch(key){
   case 'mode':mode=+x;home();break;
+  case 'city':opt.track=12;mode=1;prefsChanged();home();break;
+  case 'angle':cycleCamera();break;
+  case 'more':more();break;
+  case 'results':results();break;
+  case 'watch':
+   view='race';
+   screen('watch','<div class="line-note">Autopilot</div><div class="row">'+btn('results','Results','primary')+icon('angle','camera','Change camera')+btn('photo','Photo')+'</div>','finish');break;
   case 'home':home();break;
   case 'start':start(true);break;
   case 'restart':start(mode===1);break;
@@ -313,13 +353,16 @@ async function act(id){
   case 'records':previous=current;records();break;
   case 'help':previous=current;help();break;
   case 'resume':resume();break;
-  case 'photo':
-   current='photo';menu.hidden=true;
+  case 'photo':{
+   const from=current;
+   current='photo';menu.hidden=true;paused=true;audio.pause(true);
    closePhoto=openPhoto(vis,race,()=>{
-    closePhoto=null;pauseScreen();
+    closePhoto=null;
+    if(from==='pause')pauseScreen();
+    else{paused=false;audio.pause(false);if(from==='watch')act('watch');else results()}
     menu.querySelector('[data-action="photo"]').focus();
    });
-   break;
+   break;}
   case 'retry':case 'quit':
    previous=current;
    overlay('confirm',key==='retry'?'Restart race?':mode===1?'Leave cup?':'Leave race?',`<p>${key==='quit'&&mode===1?'This ends the current championship.':'Current race progress will be lost.'}</p><div class="row">${btn('back','Stay')}${btn(key==='retry'?'again':'home',key==='retry'?'Restart':'Leave','primary')}</div>`);
@@ -345,7 +388,7 @@ async function act(id){
     if(!ok){opt.mode='touch';const msg=controls.status();prefsChanged(true);setup(true);notify(msg+' · Use touch or controller');return}
    }
    opt[x]=typeof defaults[x]==='boolean'?y==='true':typeof defaults[x]==='number'?+y:y;
-   prefsChanged(x==='mode');setup(true);break;
+   prefsChanged(x==='mode');if(current==='more')more();else setup(true);break;
   }
   case 'credits':overlay('credits','Credits',`<h3>Vector Tide · JK Arcade</h3><p>Original art, drivers, circuits and synth scores made with Astra 6.3. These fictional robot racers are independent of the model providers. City layouts are imagined for racing.</p>
   <h3>Music</h3><p>Jaunty Gumption, Desert of Lost Souls and Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a></div>
@@ -359,6 +402,7 @@ menu.addEventListener('click',e=>{
 menu.addEventListener('input',e=>{
  if(e.target.type==='range'){opt[e.target.id]=+e.target.value/100;prefsChanged()}
 });
+$('item').onclick=()=>{if(current==='live'&&race?.boxes)race.use()};
 $('pause').onclick=pause;$('angle').innerHTML=ico('camera');$('angle').onclick=cycleCamera;
 function navigate(a){
  if(current==='photo'){
@@ -398,7 +442,17 @@ function frame(time){
  // Poll every frame, even when menu animation is throttled or the camera is frozen.
  const dt=clamp((time-nextFrame)/1000,0,.125);nextFrame=time;
  const input=controls.read(dt,current==='live'&&accum+dt>=step);
- if(paused||current==='results')return;
+ if(paused)return;
+ if(current==='finish'||current==='results'||current==='watch'){
+  if(current==='finish'&&(finishWait-=dt)<=0){results();return}
+  if(current==='results'&&(!opt.motion||time-lastUI<33))return;
+  const elapsed=current==='results'?clamp((time-lastUI)/1000,0,.125):dt;
+  lastUI=time;
+  race.cruise(elapsed);
+  if(current!=='results')audio.update(elapsed,{speed:race.me.speed/165,boost:0,near:0,steer:race.me.steer,drift:0});
+  vis.draw(elapsed,view,opt.motion);
+  return;
+ }
  const drawDt=game?dt:clamp((time-lastUI)/1000,0,.125);
  if(!game&&(time-lastUI)<(opt.motion?32:150))return;
  lastUI=time;
@@ -409,6 +463,9 @@ function frame(time){
    if(was!==n&&n>0)audio.cue('count');
    if(countdown<=0){current='live';view='race';audio.cue('go');$('count').textContent='GO'}
    else if(n<=3)$('count').textContent=String(n);
+  }else if(current==='live'&&mode===5){
+   race.time+=dt;race.flyby(race.me,dt);vis.adapt(dt);
+   if(race.time>=bannerUntil)$('banner').textContent='';
   }else if(current==='live'){
    accum+=dt;
    while(accum>=step&&!race.done){
@@ -425,11 +482,8 @@ function frame(time){
     audio.update(dt,{speed:clamp(a.speed/105),boost:clamp(a.boost*4),drift:clamp(a.drift),steer:a.steer,near:clamp(Math.abs(a.x)/12)});
    }
    vis.adapt(dt);
-  }else{
-   finishWait-=dt;
-   if(finishWait<=0){results();return}
   }
-  updateHUD(race);
+  if(current!=='finish')updateHUD(race,input.source);
  }
  vis.draw(drawDt,view,opt.motion);
 }

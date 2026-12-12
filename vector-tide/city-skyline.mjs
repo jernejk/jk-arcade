@@ -1,4 +1,5 @@
 import { Section, choose, TAU } from './city-geometry.mjs'
+import { sunlight,poolTerrace } from './city-bne-detail.mjs'
 
 const sunset={
   glass:[0x475479,0x435f7f,0x627797,0x436780,0x425987,0x4a496d],
@@ -15,7 +16,7 @@ const midnight={
 
 // A face-local coordinate system allows setbacks, chamfered glass corners
 // and different rhythms of open windows without a repeating texture.
-function storeys(b,random,scheme,ring,y,h,style,detail) {
+function storeys(b,random,scheme,ring,y,h,style,detail,brisbane,near) {
   const glass=choose(random,scheme.glass), trim=choose(random,scheme.bands)
   const n=ring.length
   const floors=Math.max(1,Math.round(h/(detail?4.5:7.5)))
@@ -25,7 +26,8 @@ function storeys(b,random,scheme,ring,y,h,style,detail) {
     const w=Math.hypot(bx-x,bz-z),u=(bx-x)/w,v=(bz-z)/w
     const point=(s,t,d)=>[x+s*u+d*v,y+t,z+s*v-d*u]
     const stripe=(c,a,f,t,g,d=.1)=>b.face(c,point(a,t,d),point(a,g,d),point(f,g,d),point(f,t,d))
-    stripe(glass,0,w,0,h,0)
+    if(brisbane)sunlight(b,point,w,h,i,near)
+    else stripe(glass,0,w,0,h,0)
     stripe(trim,0,w,h-.85,h+.1)
     if(style===0 || style===2) {
       stripe(trim,.4,1.46,0,h)
@@ -73,9 +75,11 @@ export function tower(ctx,x,z,w,d,h,yaw=0,detail=false,style=null) {
   }
   const terrace=h>70 && form!==2
   const roof=terrace ? h*(.68+random()*.19) : h
-  storeys(b,random,scheme,ring(1),5,roof-5,form,detail)
+  const brisbane=ctx.course.id==='brisbane'
+  const near=brisbane&&(detail||ctx.course.positions.some((p,i)=>i%10===0&&(p.x-x)**2+(p.z-z)**2<95**2))
+  storeys(b,random,scheme,ring(1),5,roof-5,form,detail,brisbane,near)
   if (terrace) {
-    storeys(b,random,scheme,ring(.78),roof,h-roof,form,detail)
+    storeys(b,random,scheme,ring(.78),roof,h-roof,form,detail,brisbane,near)
     if (!round) b.block(light,0,roof-.65,0,w+.24,.52,d+.24)
   }
   b.block(trim,0,h+1.5,0,w*.56,3,d*.52)
@@ -92,6 +96,8 @@ export function tower(ctx,x,z,w,d,h,yaw=0,detail=false,style=null) {
       b.block(light,sign*w*.48,h*.5,0,.57,h,d+.84)
     }
   }
+  if(brisbane && Math.abs(x-511)<47+w*.5 && Math.abs(z-263)<19.5+d*.5)
+    poolTerrace(b,w,d,z<263?1:-1)
   place(b,x,0,z,yaw)
   return true
 }

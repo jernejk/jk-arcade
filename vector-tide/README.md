@@ -12,14 +12,33 @@ Start with **Riverlight**. Fly through the Story Bridge trusses at sunset. Tuck 
 | Glacier | Polar Echo · Svalbard | Midnight Loop · Tokyo | Cinder Run · Io |
 | Voltage | Light Shift · Digital sector | Copper Wind · Arizona | Evergreen · Hanging gardens |
 | Cosmos | Sun Sail · Venus | New Intelligence · Machine city | Infinite Spectrum · Space |
+| City | Riverlight · Brisbane | Drava Gold · Maribor | Three Stars · Celje |
 
-Select the circuit on the title screen and tap **Forward** to change direction. All twelve routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
+Select the circuit on the title screen and tap **Forward** to change direction. All thirteen routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
 
 **Race** runs one, two, three or five laps against seven pilots. Cruise leaves more margin for mistakes. Sport rewards clean lines. Expert removes the pace adjustment based on the distance to your ship.
 
 **Cup** runs three races of two laps. Finish places pay 15, 12, 10, 8, 6, 4, 2 and 1 point. The last race decides a tie. Leaving the cup ends that attempt.
 
 **Time trial** removes rivals and random items for one flying attempt from a standing start. Race your best local ghost, including the original ship if you change pilots. Forward and reverse records are separate. Clearing browser data erases records. There is no account or cross-device sync.
+
+## More modes
+
+Choose **More +** on the title screen for **City Cup**, **Pure racing**, **Rival duel** or **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
+
+- **Pure** keeps seven rivals, slipstreams, drift boosts, pads and charge crystals. No pilot gets random items. Choose **Off** under Race and Cup items to take those rules into any cup.
+- **Duel** starts you alongside one ace for two laps without item boxes. Each circuit has its own rival. Choosing that pilot brings in the next one. Pure and Duel track their own wins.
+- **Scenic tour** lets autopilot take you around any circuit without interference. Change the camera or pause to frame a photo. It runs until you exit and awards no records.
+
+Your place, lap times and points lock at the line. Autopilot keeps flying. Choose **Results** to skip the celebration, or **Watch victory lap** and **Photo** to enjoy the view. Reduced motion keeps the results background still.
+
+### Field guide to the City Cup
+
+The geography is compressed for racing. Civic landmarks retain their names. Shops and studios are fictional neighbourhood tributes.
+
+- **Brisbane.** Look up at the Story Bridge, the Eagle Street fig trees and Anzac Square. Race past Kangaroo Point, through the [Grand Arbour](https://dentoncorkermarshall.com/projects/south-bank-grand-arbour-pergolas/) to [Streets Beach](https://www.visitsouthbank.com.au/places/streets-beach-at-south-bank-parklands) and the Wheel.
+- **Maribor.** Follow the Drava past Lent to the [FERI campus](https://feri.um.si/en/about-us/faculty-location/), climb through the vineyards and ride beneath the gondolas. Find [Ljudski vrt](https://www.visitmaribor.si/en/offer/cultural-landmarks/7037-ljudski-vrt-stadium/), the two fictional tech studios.
+- **Celje.** Start at Planet Luč. Crest the hill by the cinema, dip past OŠ Frana Roša and rise once more before the plunge into Nova vas. Look for the Grevenbroich sign and the LIFT market at Novi trg, then [Narodni dom](https://www.visitcelje.eu/product/narodni-dom/), [the castle](https://www.visitcelje.eu/product/celje-castle/), [Celjski sejem](https://ce-sejem.si/) and [Golovec](https://www.zpo.si/objekt/zimsko-kopalisce-golovec/).
 
 ## Handling
 
@@ -30,13 +49,13 @@ Select the circuit on the title screen and tap **Forward** to change direction. 
 | Brake | Brake | S or ↓ | Left trigger |
 | Drift | Hold Drift while turning | Space | A |
 | Boost | Boost | Shift | B or RB |
-| Use item | Use | E or X | X or LB |
+| Use item | Tap the glowing item or its name | E or X | X or LB |
 | Pause | Ⅱ | P or Escape | Start |
 | Camera | Camera icon | C | Pause, then Settings |
 
 Steer early. Release a drift as the turn unwinds for a short launch. Riding a rail costs speed. Draft close behind another ship, collect cyan crystals or finish drifts to recharge. A full gold bar buys one boost.
 
-Gold boxes supply one item at a time. Comet gives a speed burst, Ripple slows nearby rivals, Veil protects you, Tractor accelerates you toward the next pilot and Flux attracts pickups.
+Gold boxes supply one item at a time. The button changes to the name, colour and symbol of your pickup. You keep it until you use it. **Auto use** activates it after 0.85 seconds. Comet gives a speed burst, Ripple slows nearby rivals, Veil protects you, Tractor accelerates you toward the next pilot and Flux attracts pickups.
 
 In **Settings**, hold the phone in your preferred position and choose **Tilt** for steering alone. Allow motion access when the browser asks. Lower an edge to turn. Keep automatic throttle for a relaxed ride, or select manual for a touch gas pedal.
 

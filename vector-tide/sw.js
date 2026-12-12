@@ -3,16 +3,26 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '7c1c7ac17ac10441b10f4399'
+const appVersion = 'c26edd57d28b77d161f02b51'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
   "audio.mjs",
   "cities.mjs",
+  "city-bne-bank.mjs",
+  "city-bne-cbd.mjs",
+  "city-bne-detail.mjs",
+  "city-bne-gardens.mjs",
+  "city-bne-point.mjs",
   "city-bridges.mjs",
   "city-brisbane.mjs",
+  "city-celje-streets.mjs",
+  "city-celje.mjs",
   "city-geometry.mjs",
   "city-maribor.mjs",
+  "city-mb-campus.mjs",
+  "city-mb-lent.mjs",
+  "city-mb-stadium.mjs",
   "city-skyline.mjs",
   "city-tokyo.mjs",
   "controls.css",
@@ -37,6 +47,7 @@ const appFiles = [
   "index.html",
   "install.mjs",
   "instruments.mjs",
+  "item-fx.mjs",
   "main.mjs",
   "manifest.webmanifest",
   "merge.mjs",
@@ -52,6 +63,7 @@ const appFiles = [
   "style.css",
   "three.core.mjs",
   "three.mjs",
+  "tour.css",
   "tracks.mjs",
   "wild-canyon.mjs",
   "wild-forge.mjs",
@@ -62,10 +74,11 @@ const appFiles = [
   "wild.mjs",
   "world.mjs"
 ]
-const musicVersion = '8dc403d0ab669643c0e39b09'
+const musicVersion = '4b94c206615aee234ddf8636'
 const musicFiles = [
   "music/brisbane.mp3",
   "music/canyon.mp3",
+  "music/celje.mp3",
   "music/cloud.mp3",
   "music/frost.mp3",
   "music/haven.mp3",

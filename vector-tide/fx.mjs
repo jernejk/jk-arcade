@@ -1,6 +1,7 @@
 import * as T from './three.mjs'
 import { rand } from './tracks.mjs'
 import { clamp } from './race.mjs'
+import { createItemFX } from './item-fx.mjs'
 
 const V=T.Vector3, C=T.Color
 const white=new C('#fffafa'), amber=new C('#ff771f'), gold=new C('#ffdd6a')
@@ -79,13 +80,17 @@ export function createFX(crew,race) {
   const flash=layer(root,'Sparks',4*144,144)
   const finish=layer(root,'Confetti',4*180,180,false)
   const eye=new V(),forward=new V(),right=new V(),up=new V()
-  const point=new V(),span=new V(),axis=new V(),end=new V(),delta=new V(),hot=new C()
+  // Simultaneous pickups, a link, eight hit arcs, a wave and the Flux
+  // field fit in 1,536 quads. Use one draw call only while effects run.
+  const items=createItemFX(race,layer(root,'Power-ups',4*1536,1536),eye,forward,right,up)
+  const point=new V(),span=new V(),axis=new V(),end=new V(),delta=new V(),hot=new C(),rim=new C()
   const depth=p=>delta.subVectors(p,eye).dot(forward)
   const origin=new V(),across=new V(),last=new V()
 
-  function wake(h,jet,o,state,length,strength,boost) {
+  function wake(h,jet,o,state,length,strength,boost,comet) {
     origin.copy(jet).applyMatrix4(o.body.matrixWorld)
     across.setFromMatrixColumn(o.body.matrixWorld,0)
+    rim.copy(state.color).lerp(amber,comet)
     if (h.count && origin.distanceToSquared(h.path[h.start].p)>225) h.count=0
     let previous=-1, distance=0
     function row(p,side) {
@@ -94,12 +99,12 @@ export function createFX(crew,race) {
       const life=clamp(1-distance/length)
       const alpha=strength*life*clamp((z-2.4)*.39)
       const w=(.27+.28*life+.13*boost)*(.42+.58*life)
-      hot.copy(state.color).lerp(state.core,life)
-      const i=wakes.vertex(p,side,-w,state.color,0)
-      wakes.vertex(p,side,-w*.32,state.color,alpha*.53)
+      hot.copy(state.color).lerp(state.core,life).lerp(gold,comet)
+      const i=wakes.vertex(p,side,-w,rim,0)
+      wakes.vertex(p,side,-w*.32,rim,alpha*.53)
       wakes.vertex(p,side,0,hot,alpha)
-      wakes.vertex(p,side,w*.32,state.color,alpha*.53)
-      wakes.vertex(p,side,w,state.color,0)
+      wakes.vertex(p,side,w*.32,rim,alpha*.53)
+      wakes.vertex(p,side,w,rim,0)
       if (previous>=0) wakes.bridge(previous,i,4)
       previous=i
       return true
@@ -251,6 +256,7 @@ export function createFX(crew,race) {
         for (const h of drivers[i].trails) h.count=0
       }
       for (const q of embers) q.ttl=0
+      items.reset()
       boost=me.boost
       rushAt=-Infinity
       return
@@ -264,13 +270,14 @@ export function createFX(crew,race) {
     halfH=1/proj[5]
     offsetX=proj[8]
     offsetY=proj[9]
+    items.draw(objects,cam)
     for (let i=0;i<drivers.length;i++) {
       const d=drivers[i],a=race.racers[i],o=objects[i]
       const wall=a.wall>d.wall+.08
       d.wall=a.wall
       // In nose view the player's object is hidden and its matrix is stale.
       const dist=eye.distanceTo(o.group.position)
-      if (!o.group.visible || a.speed<8 || dist>145 || (race.done && age>.38)) {
+      if (!o.group.visible || a.speed<8 || dist>145) {
         for (const h of d.trails) h.count=0
         continue
       }
@@ -278,10 +285,10 @@ export function createFX(crew,race) {
       if (wall && !race.done && dist<52) scrape(o,a)
       const speed=clamp(a.speed/98),surging=clamp(a.boost*4)
       const length=3+2.8*speed+6*surging
-      let strength=(a===me ? .93 : .66)*clamp((a.speed-8)/27)*clamp((145-dist)/65)
-      if (race.done) strength*=clamp(1-age/.38)
+      const strength=(a===me ? .93 : .66)*clamp((a.speed-8)/27)*clamp((145-dist)/65)
+      const comet=a.lastUse?.key==='comet'?clamp(Math.min(a.boost,2.05+a.lastUse.time-race.time)*4):0
       const jets=o.body.userData.jets
-      for (let j=0;j<jets.length;j++) wake(d.trails[j],jets[j],o,d,length,strength,surging)
+      for (let j=0;j<jets.length;j++) wake(d.trails[j],jets[j],o,d,length,strength,surging,comet)
     }
     if (!race.done && me.boost>boost+.11) rushAt=t
     boost=me.boost

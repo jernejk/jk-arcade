@@ -2,14 +2,14 @@
   {
     "id": "vector-tide",
     "title": "Vector Tide",
-    "pitch": "Bank through Brisbane, climb the hills of Maribor and race giant robots in the machine city. Pick one of eight hover pilots for a quick race, a cup or a time trial against your ghost.",
+    "pitch": "Bank through Brisbane, climb the vineyards of Maribor and dive into Celje. Race seven rivals, challenge one ace or let autopilot fly a scenic tour.",
     "controls": "Steer with touch, tilt, a controller or Arrows. Hold Drift through a bend, release for a kick and use gold boxes for power-ups. Space drifts, Shift boosts and E uses an item.",
     "url": "vector-tide/",
     "shot": "shots/vector-tide.webp",
     "accent": "#67ffe4",
     "playsOn": ["touch", "keyboard", "gamepad"],
     "genre": "Racing",
-    "feature": "Eight hover pilots. Twelve 3D circuits. Take the first bend under Brisbane’s lights."
+    "feature": "Thirteen 3D circuits. Chase the City Cup from Brisbane to Maribor and Celje."
   },
   {
     "id": "tideline",

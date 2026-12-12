@@ -48,7 +48,7 @@ function freezeCrew(vis, race) {
   })
   // Keep the world-space wakes. The streaks and confetti were drawn for the
   // original camera and the time-trial ghost is a driving aid.
-  for (const mesh of [vis.crew.getObjectByName('Sparks'), vis.crew.getObjectByName('Confetti'), vis.ghost?.mesh]) {
+  for (const mesh of [vis.crew.getObjectByName('Sparks'), vis.crew.getObjectByName('Confetti'), vis.crew.getObjectByName('Power-ups'), vis.ghost?.mesh]) {
     if (mesh) mesh.visible = false
   }
   return () => {
@@ -163,7 +163,7 @@ export function openPhoto(vis, race, onExit) {
     })
     name.style.setProperty('--pilot', pilot.color)
     name.querySelector('strong').textContent = pilot.name
-    name.querySelector('small').textContent = order.length > 1 ? `Pilot ${index + 1} / ${order.length}` : 'Time trial'
+    name.querySelector('small').textContent = order.length > 1 ? `Pilot ${index + 1} / ${order.length}` : race.format === 'tour' ? 'Scenic tour' : 'Time trial'
     if (delta) change(0, 0)
     else reset()
   }

@@ -57,16 +57,26 @@ function driver(id,grid,skill,pilots,seed,level) {
 }
 
 export class Race {
- constructor(course,pilots,{pilot=0,laps=3,level=1,solo=false,seed=371,assist=true,callback=()=>{}}={}){
+ constructor(course,pilots,{pilot=0,laps=3,level=1,solo=false,format='race',autoUse=false,seed=371,assist=true,callback=()=>{}}={}){
   Object.assign(this,{course,pilots,laps,level,solo,seed,assist,callback});
-  this.time=0;this.rng=rand(seed);this.layout=layout(course);this.plan=plan(course);
+  this.format=format;
+  this.boxes=!solo&&format==='race';
+  this.autoUse=autoUse;
+  this.time=0;this.rng=rand(seed);this.plan=plan(course);
+  this.layout=format==='tour'?[]:layout(course).filter(g=>this.boxes||g.type!=='box');
   this.racers=[];this.done=false;this.ladder=[];
   const ids=pilots.map((_,i)=>i).filter(i=>i!==pilot);
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(this.rng()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  if(format==='duel'){
+   // Same opponent each retry. Rotate to the next pilot if you picked the ace.
+   const ace=Math.abs(course.seed)%pilots.length;
+   ids.length=0;ids.push(ace===pilot?(ace+1)%pilots.length:ace);
+  }
   ids.splice(solo?0:5,0,pilot);
   if(solo)ids.length=1;
   ids.forEach((id,grid)=>{
    const a=driver(id,grid,clamp(.95-grid*.08+this.rng()*.14),pilots,seed,level);
+   if(format==='duel'){a.s=0;a.wait=0;a.skill=1}
    if(id===pilot){this.me=a;a.wait=0;if(solo)a.x=0}
    this.racers.push(a);
   });
@@ -79,15 +89,16 @@ export class Race {
   a.boosts++;this.event(a,'boost');return true;
  }
  use(a=this.me){
-  if(!a.item||a.finish!=null||this.done)return false;
+  if(!this.boxes||!a.item||a.finish!=null||this.done)return false;
   const key=a.item;a.item=null;a.held=0;
+  a.lastUse={key,time:this.time};
   if(key==='comet'){a.boost=2.05;a.speed=Math.min(114,a.speed+14);this.event(a,'boost')}
   if(key==='veil'){a.guard=6;a.stun=0;this.event(a,'shield')}
   if(key==='pulse'){
-   a.pulse=.56;
+   a.pulse=.56;a.lastUse.hits=0;
    for(const b of this.racers)if(b!==a&&b.finish==null&&Math.abs(roadGap(b.s-a.s,this.course.length))<54){
     if(b.guard>0){this.event(b,'blocked');continue}
-    if(b.stun<=0){b.speed*=.81;b.stun=.74;b.guard=1.7;this.event(b,'hit')}
+    if(b.stun<=0){a.lastUse.hits++;b.speed*=.81;b.stun=.74;b.guard=1.7;this.event(b,'hit')}
    }
    this.event(a,'pulse');
   }
@@ -196,16 +207,25 @@ export class Race {
   this.energy(a,dt*(a.draft*10+(a.magnet>0?3:0)));
   const before=a.s;
   a.s+=a.speed*dt*clamp(1/(1-k*a.x),.89,1.105)*(1-.026*a.steer*a.steer);
-  if(a.item)a.held+=dt;
+  if(a.item){
+   a.held+=dt;
+   if(a===this.me&&this.autoUse&&a.held>=.85)this.use(a);
+  }
   for(let i=0;i<this.layout.length;i++){
    const g=this.layout[i];
-   if(this.solo&&g.type==='box')continue;
    const cycle=Math.round((a.s-g.s)/c.length),diff=g.s+cycle*c.length-a.s;
    if(Math.abs(diff)>(g.type==='pad'?6:1.1)||a.collected.get(i)===cycle||Math.abs(g.x-a.x)>g.radius+(a.magnet>0?5:0))continue;
    a.collected.set(i,cycle);
    if(g.type==='pad'){a.boost=Math.max(a.boost,.73);this.energy(a,9);this.event(a,'pad')}
    if(g.type==='spark'){this.energy(a,10);this.event(a,'spark')}
-   if(g.type==='box'&&!a.item){a.item=this.getItem(a);a.pickups++;this.event(a,'pickup',a.item)}
+   if(g.type==='box'){
+    // A magnet can touch two boxes from the same row in one step.
+    if(a.row===g.s&&a.cycle===cycle)continue;
+    a.row=g.s;a.cycle=cycle;
+    if(a.item){this.event(a,'held',a.item);continue}
+    a.item=this.getItem(a);a.pickups++;this.event(a,'pickup',a.item);
+   }
+   if(a===this.me)a.lastPickup={time:this.time,g,key:g.type==='box'?a.item:g.type};
   }
   if(a.s>=(a.lap+1)*c.length){
    a.lap++;
@@ -219,11 +239,32 @@ export class Race {
   const last=a.charge;a.charge=Math.min(100,last+amount);
   if(last<50&&a.charge>=50)this.event(a,'ready');
  }
+ // After the timing line, keep pilots gliding on separate lanes. This
+ // controller only updates poses. It cannot award energy, laps or places.
+ flyby(a,dt){
+  const c=this.course;
+  const i=c.index(a.s+9);
+  a.speed=approach(a.speed,Math.min(50,this.plan.v[i]*.78)+a.skill*3,1.15,dt);
+  const lane=this.racers.length===8
+    ? (a.grid-3.5)*2.94+this.plan.line[i]*.09
+    : (a.grid-(this.racers.length-1)/2)*6+this.plan.line[i]*.38;
+  a.vx=approach(a.vx,clamp((lane-a.x)*1.8,-9,9),5,dt);
+  a.x=clamp(a.x+a.vx*dt,-10.9,10.9);
+  a.s+=a.speed*dt;
+  a.steer=approach(a.steer,clamp(c.curves[i]*25+a.vx*.045,-1,1),6,dt);
+  a.drifting=false;
+  for(const key of ['boost','guard','wall','pulse','tow','magnet','impact','stun'])a[key]=Math.max(0,a[key]-dt);
+ }
+ cruise(dt){
+  if(!this.done)return;
+  this.victoryTime+=dt;
+  for(const a of this.racers)this.flyby(a,dt);
+ }
  tick(input,dt=step){
   if(this.done)return;
   this.time+=dt;
   for(const a of this.racers){
-   if(a.finish!=null)continue;
+   if(a.finish!=null){this.flyby(a,dt);continue}
    const u=a===this.me&&input?input:this.think(a,dt);
    this.update(a,u,dt);
   }
@@ -250,7 +291,11 @@ export class Race {
    if(i+1<a.rank&&a.pass<=0&&this.time>3){a.pass=.8;this.event(a,'overtake',i+1)}
    a.rank=i+1;
   });
-  if(this.me.finish!=null){this.done=true;this.event(this.me,'finish',this.me.rank)}
+  if(this.me.finish!=null){
+   this.done=true;this.victoryTime=0;
+   for(const a of this.racers)a.gap=Math.ceil(this.laps*this.course.length-a.s);
+   this.event(this.me,'finish',this.me.rank);
+  }
  }
 }
 

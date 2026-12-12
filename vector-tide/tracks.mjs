@@ -1,6 +1,6 @@
 import {Vector3, CatmullRomCurve3, Quaternion, Matrix4} from './three.mjs';
 
-// Each control point is [east,south,height,width]. The city races begin on the river crossing.
+// Each control point is [east,south,height,width].
 const city=[[0,0,20],[0,-125,20],[0,-260,20]];
 function track(id,name,region,tag,colors,nodes,night=false) {
   const [a,b,c,fog,sea,accent]=colors.split(' ').map(s=>'#'+s);
@@ -31,6 +31,13 @@ export const tracks=[
  [0,0,26],[0,-223,18],[80,-347,18],[205,-333,38],[264,-219,59],[397,-155,67],[530,-211,49],[635,-120,30],[597,27,19],[444,61,15],[346,-15,26],[221,55,28],[305,161,48],[449,231,69],[385,354,60],[228,407,33],[136,313,11],[37,228,12]],true),
  track('prism','Infinite Spectrum','Beyond orbit · Prism','Ride the colours to the edge of the sky','100832 503778 ffd1fe 503578 190f3a ff83db',[
  [0,0,61],[0,-175,37],[-110,-293,11],[-255,-202,23],[-251,-42,58],[-146,77,92],[-212,174,87],[-354,152,58],[-449,38,38],[-535,-145,12],[-675,-124,10],[-744,24,47],[-660,185,93],[-525,335,100],[-359,397,60],[-169,351,22],[-59,247,31]],true)
+ ,track('celje','Three Stars','Celje · Slovenia','Ride the double crest above Nova vas','342571 ed8293 ffe3a2 e9abb1 287189 ffc558',[
+ [0,0,13],[0,-149,12],[-19,-275,16],[-142,-363,26,31],
+ // Up over the school, dip, one last rise, then the long drop into town.
+ [-303,-391,94],[-420,-393,70],[-517,-361,82,29],[-658,-292,17],
+ [-732,-179,12,31],[-691,-66,17],[-557,12,22],[-528,150,13],
+ [-666,262,12,30],[-650,391,16],[-468,431,23],[-339,345,34,31],
+ [-307,194,20],[-177,161,14],[-90,263,22,30],[10,201,15],[0,103,13]])
 ];
 
 export const wrap=(s,l)=>s-l*Math.floor(s/l);
