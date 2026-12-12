@@ -1,4 +1,4 @@
-import {colours, names, groups} from './switchyard.mjs';
+import {colours, names, groups, rack} from './switchyard.mjs';
 import {el, calm} from '../../arcade-kit.mjs';
 
 const paints = [
@@ -52,7 +52,8 @@ function pathFor(one, variant) {
     'M169 201C-20 185 28 6 145 49Q210 77 275 49C392 6 440 185 251 201',
     'M169 201C58 130 32 188 39 109C54 -11 377 -6 381 109C385 188 362 130 251 201',
     'M169 201C75 200 -7 85 80 60C151 39 136 97 210 55S375 25 381 116Q383 182 251 201',
-  ][variant%5];
+    'M169 201C66 190 29 162 39 87Q43 27 121 48C199 72 219 72 299 48Q377 27 381 87C391 162 354 190 251 201',
+  ][variant];
 }
 
 export function draw(state,variant) {
@@ -109,11 +110,17 @@ export function draw(state,variant) {
     }
   }
   svg.insertAdjacentHTML('beforeend',blocks);
-  el('ammo').innerHTML = [...state.ammo].map(c=>{
-    const i = (colours+'*').indexOf(c);
-    return `<svg viewBox="-25 -24 50 51" role="img" aria-label="${names[i]||'Wild'}"><use href="#tile${i}"/></svg>`;
-  }).join('');
+  drawRack(state);
   return {positions,station};
+}
+
+export function drawRack(state, reverse=false) {
+  el('rack').classList.toggle('ordered',state.ordered);
+  el('ammo').innerHTML = [...rack(state,reverse)].map((c,position)=>{
+    const i = (colours+'*').indexOf(c);
+    const tag = !state.ordered?'':position ? (position+1)+'. ' : 'Next · ';
+    return `<svg viewBox="-25 -24 50 51" role="img" aria-label="${tag}${names[i]||'Wild'}"><use href="#tile${i}"/></svg>`;
+  }).join('');
 }
 
 export function highlight(hits) {

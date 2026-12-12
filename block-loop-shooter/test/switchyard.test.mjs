@@ -39,3 +39,20 @@ test('glass requires a chain, split obeys first exposed match and wild is spent 
   assert.equal(fire(s,[1,3,false]).spend,'*');
   assert.deepEqual(s.tracks,['Brb','Ryrbr']);
 });
+
+test('Return tickets use the front charge and every Flip station requires a reversal',()=>{
+  const first = create(stages[30]);
+  assert.equal(fire(first,[1,2]),null);
+  assert.equal(fire(first,[0,4,true,true]),null);
+  for (const level of stages.slice(31)) {
+    const state = create(level);
+    assert.equal(solve({...state,reverses:0}),null,level.name);
+    const route = solve(state);
+    assert.equal(route.filter(m=>m[3]).length,1);
+    assert.equal(route.filter(m=>m[2]).length,level.forks);
+    play(level,route);
+  }
+  const state = create(stages[31]);
+  assert.equal(fire(state,[0,2,false,true]).next.ammo,'ry');
+  assert.equal(state.ammo,'yrb');
+});

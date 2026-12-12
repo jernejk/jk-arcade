@@ -2,9 +2,15 @@
 
 Coins drop from a hopper into a riveted well. Every pad strike pays clinks. Two of a kind become a heavier tier, more bumpers open, and clearing the goal changes the well's shape.
 
-Three modes share the cabinet. **Mint Trials** is the hands-on challenge. **Classic** keeps up to 50 coins on the board for good and merges them slowly on its own. **Continuous** fires coins from the hopper and carries the wallet between wells. See `DESIGN.md`.
+Four modes share the cabinet. **Moon Mint** is pinball. **Mint Trials** offers six-drop challenges. **Classic** keeps up to 50 coins on the board for good and merges them slowly on its own. **Continuous** fires coins from the hopper and carries the wallet between wells. See `DESIGN.md`.
 
 No accounts, ads, or real-money shop. Progress stays in this browser. Classic uses `clinkwell-save-classic`, Continuous uses `clinkwell-save`, and completed trials and coin selection use `clinkwell-mint-v1`. Trick shots keep personal bests in `clinkwell-tricks-v1`.
+
+## Moon Mint
+
+For pinball, open [Moon Mint](pinball.html). Use **Lift** (L) once per drop to send every live coin up and inwards. Keep it for a drain rescue or use it in multiball. The sun still needs a return from a fully charged flipper.
+
+Switching tables, pausing and leaving save the active coins. Reloading holds them still until you press Resume or a flipper. Each table has its own active save, with a single rolling daily slot. Restart clears the run and keeps the high score.
 
 ## Try Mint Trials
 

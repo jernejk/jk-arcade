@@ -14,6 +14,8 @@ A stained-glass window, set pane by pane in lead. Each pane has an arrow etched 
 
 There are 24 campaign windows, an endless Trail of generated windows, and a daily window seeded by your local date. A daily window can be shared as `#daily-YYYY-MM-DD`. Progress, sound and Calm mode stay in `localStorage` under `leadlight-v1`. Calm follows `prefers-reduced-motion` until you set it yourself.
 
+[Sun garden](garden.html) adds 30 light puzzles and a separate daily garden. The final six, [Duets](garden.html#garden-25), ask you to match two beams together. A matched pair stays in bloom. Hold a pane to preview the change, or use the arrow keys to inspect it.
+
 ## How windows are made
 
 Every window is built backwards. The generator starts from an empty window shape and keeps setting a new pane in an empty cell, pointing it in a direction whose path is clear of every pane already in place. A keystone is only set where no pane touches it yet, and a leaded pair only where both arrows are clear. Playing those placements in reverse always works, so every window is solvable, and the reversed order is the solution that hints follow. Later windows favour arrows that point across long stretches of glass, so more panes end up waiting on others. A seeded PRNG makes each window id (`window-7`, `trail-12`, `daily-2026-11-22`) deterministic.

@@ -23,7 +23,7 @@ export function loadTides(source) {
   const valid = Number.isInteger(saved?.seed) && saved.seed === (saved.seed >>> 0) &&
     typeof saved.bonus === 'boolean' && Array.isArray(saved.score) && saved.score.length === 2 &&
     saved.score.every(n => n === 0 || n === 1) && saved.score.includes(1) &&
-    Array.isArray(saved.medals) && saved.medals.every(m => ['Untouched','Undertow'].includes(m)) &&
+    Array.isArray(saved.medals) && saved.medals.every(m => ['Untouched','Undertow','Bullseye'].includes(m)) &&
     (saved.day === null || (/^\d{4}-\d\d-\d\d$/.test(saved.day) && tideSeed(saved.day) === saved.seed));
   return {
     untimed: data?.untimed === true,

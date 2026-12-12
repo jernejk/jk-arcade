@@ -49,6 +49,15 @@ export function colour(w,beam,left) {
   return hue;
 }
 function illuminate(w,left,lit=0) {
+  if (w.mode==='duet') {
+    // A chord needs both pigments at once. Once struck, it stays in bloom
+    // while the player borrows panes for the other pair.
+    for (let i=0;i<w.rays.length;i+=2) {
+      const a=w.rays[i],b=w.rays[i+1];
+      if (colour(w,a,left)===a.goal && colour(w,b,left)===b.goal) lit|=3<<i;
+    }
+    return {left,lit};
+  }
   if (w.mode==='together') lit=0;
   for(let i=0;i<w.rays.length;i++) {
     const beam=w.rays[i];

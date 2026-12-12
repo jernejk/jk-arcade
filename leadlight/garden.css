@@ -30,6 +30,14 @@ aside{display:flex;flex-direction:column;align-items:stretch;justify-content:cen
 #flowers button{background:#1e161a;border-color:#98735594;min-width:0;flex-shrink:1;padding:5px 8px;font-size:clamp(13px,3.6vw,16px);border-radius:24px;white-space:nowrap}
 #flowers button:before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;transform:rotate(45deg);background:var(--pigment);border:1px solid #ffefbd}
 #flowers .open{border-color:var(--pigment);background:#443129}
+#flowers.duet button{padding-inline:5px;font-size:clamp(12px,3.45vw,15px)}
+#flowers.duet button:nth-child(odd){border-radius:22px 4px 4px 22px;margin-right:-4px}
+#flowers.duet button:nth-child(even){border-radius:4px 22px 22px 4px}
+#flowers.duet button:nth-child(2){margin-right:5px}
+#flowers .waiting{border-color:var(--pigment);border-style:dashed}
+#flowers [data-effect="open"]{outline:2px solid #afffd3;outline-offset:-3px;background:#164338}
+#flowers [data-effect="close"]{outline:2px dashed #ff946d;outline-offset:-3px;background:#6a302e}
+#flowers [data-effect="mix"]{box-shadow:inset 0 -4px #ffda73}
 #tip{margin:5px auto;min-height:2.65em;max-width:395px;display:grid;place-items:center;text-wrap:balance;color:#f3ddbb;font-size:clamp(15px,4vw,18px)}
 a{display:inline-block;padding:7px;color:#d6bc95;font-size:15px}
 dialog,#result{background:radial-gradient(ellipse at 50% 20%,#493124,#201619);color:inherit;text-align:center;border-radius:20px;border:1px solid #d5b06c;box-shadow:0 10px 45px #0e080a80}

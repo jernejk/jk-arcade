@@ -1,8 +1,11 @@
 import {dispatch} from './dispatch.mjs';
 
 const stop = (name, ammo, a, b, forks=0) => ({name,ammo,tracks:b?[a,b]:[a],forks});
+const ticket = (name, ammo, a, b, forks, reverses=1) => ({
+  ...stop(name,ammo,a,b,forks), ordered:true, reverses,
+});
 export const lines = [
-  'First service', 'The junction', 'Split signal', 'Crystal line', 'Midnight express',
+  'First service', 'The junction', 'Split signal', 'Crystal line', 'Midnight express', 'Return tickets',
 ];
 
 export const stages = [
@@ -40,6 +43,13 @@ export const stages = [
   stop('Super express', 'rvyy*', 'ybybyVYbbyrvrv', 'Ybbryybvbyrryry', 2),
   stop('Last connection', 'bbbrv*', 'YVbrbrvyrbvbr', 'yryByVyvvybvb', 1),
   stop('Aurora terminal', 'rrrrv*', 'vbrbvyvvByryby', 'YvbrrbyVRyryvrv', 1),
+
+  ticket('First call', 'ryr', 'yvryrryvy', 'rvyyvr', 0, 0),
+  ticket('Turnaround', 'yrb', 'ryby'),
+  ticket('Back window', 'byyr', 'rbrRybbRB'),
+  ticket('Tail lights', 'vbbv', 'brvyvyrbybby', 'bvrbbrvRbbrb', 1),
+  ticket('Free transfer', 'yv*ry', 'brVbbvrvbryyr', 'vyrryvbybRBvbr', 1),
+  ticket('Violet loop', 'vvvrb', 'vybvbrbrybrb', 'vrYryrvrvrv', 2),
 ];
 
 export function daily(date) {

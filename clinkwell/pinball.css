@@ -15,7 +15,14 @@ canvas{display:block;aspect-ratio:360/500;width:auto;height:auto;max-width:100%;
 #tip{line-height:1.28;margin:4px auto;min-height:2.56em;display:grid;place-items:center;color:#bbefec;font-size:clamp(13px,3.4vw,16px);text-wrap:balance}
 nav button{flex:1;height:clamp(48px,7vh,75px);font-size:17px;touch-action:none}
 #launch,#daily,#next{font:16px Bungee,system-ui;background:linear-gradient(#fff1ad,#ffb953);border-color:#ffd87a;border-bottom-color:#914d21;color:#402116}
-#launch{min-width:34%}
+#launch{min-width:24%;font-size:clamp(13px,3.8vw,16px)}
+#lift{background:linear-gradient(#7bffe3,#36bea5);color:#082b34;border-color:#a3fff1;border-bottom-color:#14796e}
+#lift:disabled{background:#10283b;color:#9dbbca;border-color:#42667d;border-bottom-color:#041622}
+#field.frozen canvas{outline:2px solid #7ef6db;outline-offset:-3px}
+nav button{white-space:nowrap;padding-inline:3px}
+@media(max-width:369px),(min-aspect-ratio:6/5) and (max-width:890px){
+  nav button{font-size:14px}nav button span{display:none}#launch{font-size:12px;min-width:28%}
+}
 dialog{width:min(420px,94vw);border:1px solid #cc9c5e;border-radius:17px;background:radial-gradient(ellipse at top,#204d60,transparent 55%),#0c1929;color:inherit;max-height:93dvh}
 dialog::backdrop{background:#020f1fc9}
 dialog p{color:#cde3ed;font-size:14px}

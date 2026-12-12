@@ -30,7 +30,11 @@
     </div>
   </section>
   <aside>
-    <div id="rack"><div id="ammo" aria-label="Charges"></div><button id="fork" aria-pressed="false"></button></div>
+    <div id="rack">
+      <button id="reverse" aria-pressed="false" title="Reverse remaining charges (V)" hidden>⇄ Flip</button>
+      <div id="ammo" aria-label="Charges"></div>
+      <button id="fork" aria-pressed="false"></button>
+    </div>
     <p id="prompt" role="status"></p>
     <nav>
       <button id="undo">↶ Undo</button>
@@ -47,6 +51,7 @@
   <p>Fire at a group to spend one matching charge. Neighbours that meet and match explode for free. Striped glass only breaks this way.</p>
   <p>Wild stars cover any missing colour. Arm Split to also hit the first exposed match on the other branch, counting from the arrow.</p>
   <p>Arrows aim · Space fires · F splits · U undoes · H hints · R retries · M mutes. Win without a hint or undo for gold.</p>
+  <p>Return tickets · Use the highlighted charge first. Flip (V) reverses the remaining queue once. Tap again to cancel before you fire.</p>
   <a href="classic.html">Classic</a> · <a href="../">Arcade</a>
 </dialog>
 <script type="module" src="src/main.mjs"></script>

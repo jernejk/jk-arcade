@@ -139,7 +139,14 @@ export function renderer(canvas) {
       if (!e.text) continue;
       const a=(s.t-e.time)/.8;
       c.globalAlpha=Math.max(0,1-a*a);
-      const big=e.type==='passage'||e.type==='save'||e.type==='gold';
+      const big=e.type==='passage'||e.type==='save'||e.type==='gold'||e.type==='lift';
+      if(e.type==='lift' && !calm && a<.64) {
+        for(let j=0;j<3;j++) {
+          const y=e.y-125*a+j*14;
+          line(e.x-16,y+8,e.x,y,3,teal);
+          line(e.x,y,e.x+16,y+8,3,teal);
+        }
+      }
       if (!calm && a<.5) disc(e.x,e.y,15+47*a,null,big?teal:gold,2);
       label(e.x,e.y-15-(calm?0:31*a),e.text,big?18:13,big?teal:ivory);
     }

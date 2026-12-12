@@ -18,9 +18,10 @@ export function groups(track) {
   return out;
 }
 
-export function create({tracks, ammo, forks=0}) {
-  return {tracks:tracks.slice(), ammo, forks};
+export function create({tracks, ammo, forks=0, ordered=false, reverses=0}) {
+  return {tracks:tracks.slice(), ammo, forks, ordered, reverses};
 }
+export const rack = (state, reverse) => reverse ? [...state.ammo].reverse().join('') : state.ammo;
 export const clear = state => state.tracks.every(track => !track);
 function collapse(track, target) {
   const runs = groups(track);
@@ -34,14 +35,17 @@ function collapse(track, target) {
   return { track:track.slice(0,start) + track.slice(end), waves };
 }
 
-export function fire(state, [lane, at, fork=false]) {
-  const {tracks, ammo, forks} = state;
+export function fire(state, [lane, at, fork=false, reverse=false]) {
+  const {tracks, forks, ordered, reverses} = state;
+  if (reverse && (!reverses || !ordered || state.ammo.length<2)) return null;
+  const ammo = rack(state,reverse);
   if (!Number.isInteger(lane) || !tracks[lane] || !Number.isInteger(at)) return null;
   const target = groups(tracks[lane]).find(g => at >= g.first && at < g.first + g.count);
   if (!target || target.glass) return null;
   const colour = target.colour;
-  const spend = ammo.includes(colour) ? colour : '*';
-  if (!ammo.includes(spend)) return null;
+  const available = ordered ? ammo.slice(0,1) : ammo;
+  const spend = available.includes(colour) ? colour : '*';
+  if (!available.includes(spend)) return null;
   const hits = [];
   hits[lane] = collapse(tracks[lane], target);
   if (fork) {
@@ -50,7 +54,7 @@ export function fire(state, [lane, at, fork=false]) {
     if (!twin) return null;
     hits[1-lane] = collapse(tracks[1-lane], twin);
   }
-  const next = { tracks:tracks.map((t,i) => hits[i]?.track ?? t),
+  const next = { ordered, reverses:reverses-Number(reverse), tracks:tracks.map((t,i) => hits[i]?.track ?? t),
     ammo:ammo.replace(spend,''), forks:forks - (fork ? 1 : 0) };
   return {next, hits, spend, depth:Math.max(...hits.filter(Boolean).map(h => h.waves.length))};
 }
@@ -60,9 +64,11 @@ export function moves(state) {
   for (const [lane,track] of state.tracks.entries()) {
     for (const g of groups(track)) {
       for (const fork of (state.forks ? [false,true] : [false])) {
-        const move = [lane,g.first,fork];
-        const shot = fire(state,move);
-        if (shot) out.push({move,...shot});
+        for (const reverse of (state.reverses ? [false,true] : [false])) {
+          const move = reverse ? [lane,g.first,fork,true] : [lane,g.first,fork];
+          const shot = fire(state,move);
+          if (shot) out.push({move,...shot});
+        }
       }
     }
   }
@@ -73,7 +79,7 @@ export function moves(state) {
 export function solve(state, failed = new Set()) {
   if (clear(state)) return [];
   if (!state.ammo) return null;
-  const key = state.tracks.join('/') + ':' + state.ammo + state.forks;
+  const key = state.tracks.join('/') + ':' + state.ammo + state.forks + ':' + state.reverses + ':' + state.ordered;
   if (failed.has(key)) return null;
   const length = shot => shot.next.tracks.join('').length;
   for (const {move,next} of moves(state).sort((a,b) => length(a) - length(b))) {
