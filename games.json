@@ -109,8 +109,8 @@
   {
     "id": "jewel-swap",
     "title": "Jewel Swap",
-    "pitch": "Light 96 gardens with a moth and a handful of jewels. Chain lantern beams, try the daily garden or restore a picture in Classic.",
-    "controls": "Swap neighbouring gems or hold to preview. In Classic, drag jewels to the tray, magnify the picture and use Flow to send them home.",
+    "pitch": "Restore a picture one colour at a time. Lift clusters into the tray, slide jewels into matching sockets and let the colours flow home.",
+    "controls": "Tap a group and press Lift, or drag it straight to the tray. Fill matching gaps from the picture or tray. Hold to magnify. Flow sends home every jewel that fits.",
     "url": "jewel-swap/",
     "shot": "shots/jewel-swap.webp",
     "surgeUrl": "https://jewel-swap-jk.surge.sh/",

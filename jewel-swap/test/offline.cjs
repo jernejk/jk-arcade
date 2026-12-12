@@ -24,10 +24,15 @@ const server=http.createServer((req,res)=>{
     const page=await ctx.newPage(),errors=[];
     page.setDefaultTimeout(10000);
     page.on('pageerror',e=>{errors.push(e.message);console.error(e)});
+    await page.goto(base+'icon.svg');
+    await page.evaluate(async()=>{
+      for(const cache of ['other-game-test','jewel-swap-other','jewel-swap-mothlight-2','jewel-swap-picture-studio-4','jewel-swap-dcf2b12d7c08'])await caches.open(cache);
+    });
     await page.goto(base+'classic.html#home');
-    await page.evaluate(()=>caches.open('other-game-test'));
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-    assert.ok(await page.evaluate(()=>caches.has('other-game-test')));
+    const cachesLeft=await page.evaluate(()=>caches.keys());
+    assert.deepEqual(cachesLeft.filter(k=>!/^jewel-swap-picture-studio-\d+$/.test(k)).sort(),['jewel-swap-other','other-game-test']);
+    assert.equal(cachesLeft.length,3);
     await page.goto(base+'#garden-1');
     const b=await page.locator('#board').boundingBox();
     const point=i=>[b.x+b.width*(74+100*Light.col(i))/748,b.y+b.height*(74+100*Light.row(i))/748];

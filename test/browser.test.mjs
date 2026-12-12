@@ -24,6 +24,7 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 function snapshot(ref) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 32 * 1024 * 1024 });
   const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css',
+    'night-train.html', 'rail.css', 'rail.js', 'rail-scene.js',
     'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel'];
   const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--', ...paths])
     .toString().split('\n').filter(file => types[extname(file)]);
@@ -157,6 +158,9 @@ browserTest('a returning player upgrades from 11 games through #24, then plays o
   assert.ok(await page.evaluate(() => scrollY > 0));
   assert.equal(await page.locator('article').count(), count);
   assert.equal(await page.evaluate(() => localStorage.getItem('jk-arcade-theme')), theme);
+  assert.ok((await page.goto(url + 'night-train.html')).fromServiceWorker());
+  await page.waitForSelector('.stop');
+  assert.equal(await page.locator('.stop').count(), 4);
   assert.ok((await page.goto(url + 'piece-by-pixel/?offline#mail@2026-12-12')).fromServiceWorker());
   await page.getByText('Daily · 12 Dec 2026').waitFor();
   assert.ok(!await page.goto(url + 'piece-by-pixel/?offline#mail@4'));

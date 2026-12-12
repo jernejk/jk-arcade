@@ -363,7 +363,7 @@ function help(){
     '<p><b>Charge the moth</b> with '+CAP+' jewels. Tap it, then a gem to clear that colour for one move. Its first burst does not recharge it.</p>'+
     '<p>Beat or match <b>par '+s.par+'</b> for 3 stars. Hints and undo are free. Unused moves score 100 each.</p></div>'+
     '<div class="row">'+button('sound','Sound '+(data.sound?'on':'off'))+button('motion',prefers.matches?'Motion · system':calm()?'Motion low':'Motion full')+'</div>'+
-    '<div class="row">'+button('retry','Restart')+'<a href="./classic.html">Play Classic</a>'+button('back','Resume','primary')+'</div>'+
+    '<div class="row">'+button('retry','Restart')+'<a href="./">Sort pictures</a>'+button('back','Resume','primary')+'</div>'+
     (!saved?'<p>Storage is unavailable. This session stays in memory.</p>':''),'Flight '+s.wave+' of '+s.waves+' · '+(daily?'Daily':gardens[s.garden]));
 }
 function navigate(id,again=false){

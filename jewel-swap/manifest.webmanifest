@@ -1,7 +1,7 @@
 {
   "name": "Jewel Swap",
   "short_name": "Jewel Swap",
-  "description": "Light lanterns in Mothlight or sort jewels to reveal pictures in Classic.",
+  "description": "Sort sparkling jewels to uncover pixel art, one colour at a time. Explore a daily picture and an endless Journey.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

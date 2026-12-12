@@ -1,12 +1,12 @@
 // Jewel Swap only. Bump on any change, including the editable game scripts.
-const VERSION = 'mothlight-2';
+const VERSION = 'picture-studio-5';
 const CACHE = 'jewel-swap-' + VERSION;
 const PRECACHE = [
-  './', './index.html', './classic.html', './manifest.webmanifest',
+  './', './index.html', './classic.html', './mothlight.html', './manifest.webmanifest',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './icon-maskable.svg', './icon.svg', './assets/index-DYiuu1Jk.js', './assets/index-DrR_EpMN.css',
   './gems.js', './garden.js', './flight.js', './night.css', './light.js', './moth.svg',
-  './classic.js', './classic.css', './fonts/bricolage.woff2'
+  './classic.js', './classic.css', './postcard.js', './fonts/bricolage.woff2'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
@@ -15,7 +15,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys
-    .filter(key => /^jewel-swap-(?:[a-f0-9]{12}|mothlight-\d+)$/.test(key) && key !== CACHE)
+    .filter(key => /^jewel-swap-(?:[a-f0-9]{12}|(?:mothlight|picture-studio)-\d+)$/.test(key) && key !== CACHE)
     .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {

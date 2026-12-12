@@ -283,9 +283,16 @@ function alignCard(card) {
 window.addEventListener('scroll', () => {
   if (jump?.width === innerWidth && Math.abs(scrollY - jump.y) > 60) jump = null;
 }, { passive: true });
-window.addEventListener('resize', () => {
-  if (jump && jump.width !== innerWidth && !jump.card.hidden && jump.hash === location.hash) alignCard(jump.card);
-});
+function followResize() {
+  if (jump && jump.width !== innerWidth && !jump.card.hidden && jump.hash === location.hash) {
+    // A flick can reach the top before the scroll event releases the anchor.
+    if (scrollY === 0 && jump.y > 60) jump = null;
+    else alignCard(jump.card);
+  }
+}
+window.addEventListener('resize', followResize);
+// On a fold the layout viewport can settle before WebKit's resize event.
+if ('ResizeObserver' in window) new ResizeObserver(followResize).observe(document.documentElement);
 
 function followLink() {
   jump = null;
