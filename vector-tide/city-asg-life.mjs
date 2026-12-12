@@ -61,6 +61,15 @@ function messenger(city){
   const fur=['#723043','#b74c31','#eb7333','#ffba5d'],cream=['#ff9660','#ffc77f','#ffe5af','#fff6dc']
   const rock=new Section()
   skerry(rock,26,53,city.random)
+  // A visitor left a foaming tankard by the post. Another?
+  rock.drum('#ad5324',14,0,9,3.1,3.5,7,12)
+  for(const y of [.3,1.2,5.8,6.7])rock.drum(gold,14,y,9,3.62,3.62,.38,12)
+  for(const y of [1.4,5.7])rock.block(gold,18.5,y,9,4,1,1.3)
+  rock.block(gold,20,3.55,9,1,4.5,1.3)
+  rock.drum(ivory,14,7,9,3.45,3.09,.85,12)
+  for(let j=0;j<6;j++)oval(rock,ivory,14+2.1*cos(j),7.75,9+2.1*sin(j),1.43,1.19,1.43,6)
+  rock.face(teal,[12.4,3.1,12.55],[14,5.7,12.55],[15.8,5.7,12.55],[14,3.1,12.55])
+  rock.face(teal,[13.3,1.6,12.57],[14,3.8,12.57],[15.6,3.8,12.57])
   city.place(rock,546,388,-737).name='Ratatoskr perch'
   const ledge=new Section()
   skerry(ledge,8.3,29,city.random,11)

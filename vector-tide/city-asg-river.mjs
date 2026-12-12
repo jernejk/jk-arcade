@@ -8,8 +8,7 @@ const water=['#036a99','#128caf','#2282aa','#209faf','#328bba','#237bb1']
 const foam=['#8cfcff','#defff8','#60e8e2','#4cceda']
 const gold='#ffcd69',amber='#b35734',wood='#5c2a46'
 
-// Paint a continuous gradient across adjoining facets. The river is several
-// hundred metres above the clouds and has two reflective faces.
+// Paint a continuous gradient across adjoining facets on the suspended river.
 function surface(b,points,colors){
   b.face(water[0],...points)
   const rgb=b.lights.colors
@@ -54,20 +53,20 @@ function ship(city){
     oval(b,'#9dffff',-40,25,s*1.4,.87,.87,.52,5)
   }
   b.drum(wood,0,5,0,1,.53,41)
-  const turn=(x,y,z)=>[x*.8+z*.6,y,z*.8-x*.6]
-  b.beam(amber,turn(0,40,-16),turn(0,40,16),1.29)
+  const rig=new Section()
+  rig.beam(amber,[0,40,-16],[0,40,16],1.29)
   b.beam(gold,[0,45,0],[11,45,0],.4)
   b.face('#ff587e',[0,45,0],[13,43,0],[0,41,0])
   b.face('#ff587e',[0,41,0],[13,43,0],[0,45,0])
   const stripes=['#674abc','#7463e6','#638dff','#54d8ff','#45ffe0','#a8ffad','#ffec83']
-  const sail=(i,j)=>turn(-.8-8*sin(j*Math.PI/8)*(1-.24*((i-7)/7)**2),40-j*3.4,(i-7)*2)
+  const sail=(i,j)=>[-.8-8*sin(j*Math.PI/8)*(1-.24*((i-7)/7)**2),40-j*3.4,(i-7)*2]
   for(let i=0;i<14;i++){
     for(let j=0;j<8;j++){
       const c=stripes[(Math.abs(6-i)+Math.floor(j*.48))%7]
       const a=sail(i,j),u=sail(i+1,j),v=sail(i+1,j+1),w=sail(i,j+1)
-      b.face(c,a,u,v,w)
-      b.face(c,w,v,u,a)
-      if(i%2===0||i===13)b.beam(i%2?gold:'#d9ffff',a,w,.17)
+      rig.face(c,a,u,v,w)
+      rig.face(c,a,w,v,u)
+      if(i%2===0||i===13)rig.beam(i%2?gold:'#d9ffff',a,w,.17)
     }
   }
   // A radial sun compass embroidered on both curves of the sail.
@@ -76,22 +75,27 @@ function ship(city){
       const a=i*TAU/8
       const p=(d,t)=>{
         const yy=26.4+d*sin(t),z=d*cos(t)
-        return turn(-.8-8*cos((yy-26.4)*Math.PI/27.2)*(1-.24*(z/14)**2)+k*.44,yy,z)
+        return [-.8-8*cos((yy-26.4)*Math.PI/27.2)*(1-.24*(z/14)**2)+k*.44,yy,z]
       }
-      b.beam('#fff7c5',p(0,0),p(i%2?7:10,a),.76)
-      b.beam('#fff7c5',p(6,a),p(6,a+TAU/8),.76)
+      const d=i%2?7:10
+      for(let j=0;j<3;j++)rig.beam('#fff7c5',p(d*j/3,a),p(d*(j+1)/3,a),.76)
+      rig.beam('#fff7c5',p(6,a),p(6,a+TAU/8),.76)
     }
     for(let i=0;i<7;i++){
       const z=(i*1.35+4)*k
       b.beam(foam[i%4],[20+i*2,.34,z],[38+i*2,.34,z+3*k],.44)
     }
   }
-  const boat=city.place(b,492,24,78,0,true)
+  const boat=city.place(b,459,24,87,0,true)
+  const yard=city.place(rig,0,0,0,0,true)
+  boat.add(yard)
   boat.name='Star sail'
   return t=>{
     boat.position.set(459-51*sin(t*.087),24.45+.36*sin(t*1.28),87+14*cos(t*.087))
     boat.rotation.y=Math.atan2(-14*sin(t*.087),51*cos(t*.087))
     boat.rotation.x=.028*cos(t*.82)
+    // The yard stays trimmed to the wind while the hull comes about.
+    yard.rotation.y=1.23+.14*sin(t*.51)-boat.rotation.y
   }
 }
 
@@ -163,7 +167,8 @@ export function river(city){
   const glints=new Section()
   for(let i=0;i<362;i++){
     const [x,y,z]=point(random()*39,random()*14-7,.26)
-    glints.beam(foam[i%4],[x,y,z],[x-1-random()*12,y,z+random()*.6],.13+random()*.34)
+    const u=x-1-random()*12,v=z+random()*.6,w=.07+random()*.17
+    glints.face(foam[i%4],[x,y,z-w],[u,y,v-w],[u,y,v+w],[x,y,z+w])
   }
   city.place(b,0,0,0).name='Star river'
   const wave=city.place(glints,0,0,0,0,true)

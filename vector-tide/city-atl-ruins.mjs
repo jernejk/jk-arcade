@@ -114,7 +114,7 @@ function archive(city){
     [-245,-104,.67,1],[-287,-100,.53,1.24],[-316,-128,.26,.84],
     [-362,-31,-.27,.82],[-400,-35,-.52,1.24],[-153,-137,1.41,.9]
   ].entries()){
-    const b=new Section()
+    const b=new Section(),matches=i===0||i===2
     b.block(basalt,0,24,0,25,46,12)
     b.block(jade,0,26,0,21,43,13)
     b.block(bronze,0,9,0,26,3,15)
@@ -122,8 +122,8 @@ function archive(city){
       b.block(gold,11*s,26,0,2,45,14)
       b.drum(0x55b4ac,10*s,48,0,3,0,7,6)
       for(let j=0;j<stars.length;j++){
-        const p=k=>[stars[k][0]*([0,4].includes(i)?1:cos(i*5+k)),22+stars[k][1],s*7]
-        if(j)b.beam(night(i),p(j-1),p(j),.71)
+        const p=k=>[stars[k][0]*(matches?1:cos(i*5+k)),22+stars[k][1],s*7]
+        if(j)b.beam(matches?mint:pink,p(j-1),p(j),.71)
         gem(b,flame,...p(j),1.57,1.57,.96,6,4)
       }
     }
@@ -131,7 +131,6 @@ function archive(city){
     node.name='Sunken archive'
     node.scale.y=h
   }
-  function night(i){return i===0||i===4?mint:pink}
 }
 
 export function ruins(city){

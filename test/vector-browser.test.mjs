@@ -634,6 +634,14 @@ test('Coast and Myth Cups, four passport stops and reverse night grids in '+engi
   await tap('pick-'+i);
   assert.equal(await p.locator('.track-info .kicker').textContent(),label);
  }
+ // The last circuits must stay within reach when an open picker folds.
+ for(const [width,height] of [[867,669],[669,867],[382,678]]){
+  await p.setViewportSize({width,height});
+  await p.waitForFunction(w=>{
+   const b=document.querySelector('#track-list .on').getBoundingClientRect();
+   return innerWidth===w&&b.left>=0&&b.right<=w;
+  },width);
+ }
  assert.match(await p.locator('.track-info').textContent(),/Melbourne → Brisbane → Sydney/);
  await tap('reverse');await tap('choose');
  assert.equal(new URL(p.url()).hash,'#coast-cup-reverse');

@@ -1,5 +1,5 @@
 import {Section,TAU,sides} from './city-geometry.mjs'
-import {gem,basalt,jade,flame,mint,pink} from './city-atl-palace.mjs'
+import {gem,basalt,jade,flame,mint} from './city-atl-palace.mjs'
 
 const {sin,cos}=Math
 const corals=[
@@ -12,17 +12,34 @@ const corals=[
 function fan(b,x,y,z,h,k,yaw){
   const [bark,branch,tip]=corals[k]
   const p=(u,v,w=0)=>[x+h*(u*cos(yaw)+w*sin(yaw)),y+h*v,z+h*(w*cos(yaw)-u*sin(yaw))]
-  b.beam(bark,p(0,0),p(.04,.45),h*.155)
-  b.beam(branch,p(.04,.42),p(-.045,.85),h*.098)
-  b.beam(tip,p(-.045,.81),p(0,1),h*.075)
+  // Taper the antlers around the bends and pinch off each growing tip.
+  function sprout(stations){
+    let prev
+    for(let i=0;i<stations.length;i++){
+      const [u,v,w,r,tone]=stations[i]
+      const a=stations[i-1]||stations[i],q=stations[i+1]||stations[i]
+      const axis=Math.atan2(q[1]-a[1],q[0]-a[0])
+      const ring=Array.from({length:5},(_,j)=>{
+        const t=j*TAU/5,d=r*cos(t)
+        return p(u-d*sin(axis),v+d*cos(axis),w+r*sin(t))
+      })
+      if(prev)for(let j=0;j<5;j++){
+        const next=(j+1)%5
+        if(r)b.face(tone,prev[j],ring[j],ring[next],prev[next])
+        else b.face(tone,prev[j],ring[j],prev[next])
+      }
+      prev=ring
+    }
+  }
+  sprout([[0,0,0,.097],[.034,.4,0,.068,bark],[-.035,.82,.03,.051,branch],
+    [0,.974,.05,.033,tip],[.021,1,.04,0,tip]])
   for(const s of sides)for(let i=0;i<3;i++){
     const top=.58+.16*i+.05*s
     const a=s*(.44-.09*i),w=sin(s*2+i)*.124
-    b.beam(i===0?bark:branch,p(0,top-.37),p(a,top-.25,w),h*(.096-.012*i))
-    b.beam(branch,p(a,top-.25,w),p(a*.92,top,w),h*.072)
-    b.beam(tip,p(a*.92,top,w),p(a,top+.09,w),h*.062)
-    b.beam(branch,p(a*.69,top-.29,w*.72),p(a*.57,top-.074,w+.08),h*.05)
-    b.beam(tip,p(a*.57,top-.074,w+.08),p(a*.58,top+.025,w+.07),h*.044)
+    sprout([[0,top-.37,0,.057-.005*i],[a*.92,top-.25,w,.049,i?branch:bark],
+      [a,top-.02,w,.038,branch],[a*.91,top+.074,w,.026,tip],[a*.86,top+.1,w,0,tip]])
+    sprout([[a*.62,top-.29,w*.7,.039],[a*.47,top-.083,w+.08,.031,branch],
+      [a*.58,top+.01,w+.07,.019,tip],[a*.62,top+.03,w+.07,0,tip]])
   }
 }
 
@@ -32,7 +49,9 @@ function cathedral(city){
     for(const s of sides){
       const x=s*(35+i%2*2),h=28+(i*11+3*s)%9
       const k=(i+s+1)%4
-      b.drum(basalt,x,-19,0,6.4,5.76,20.2,7)
+      const foot=f.p.y+22
+      b.drum(basalt,x,-foot,0,9.4,5.76,foot+1,7)
+      b.drum(jade,x*1.55,-foot,10,13,7.45,foot-.7,7)
       fan(b,x,0,0,h,k,.79*s)
       fan(b,x*1.55,-2,10,h*1.31,(k+1)%4,-.34*s)
       if(i%2===0){

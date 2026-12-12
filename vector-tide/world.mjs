@@ -175,15 +175,17 @@ function asphalt(course){
  const map=texture(1024,1024,(p,w,h)=>{
   const base=p.createLinearGradient(0,0,w,0);
   const dark=course.night?'#0b122a':'#242841';
-  base.addColorStop(0,neon+'bb');base.addColorStop(.045,dark);base.addColorStop(.45,course.night?'#25284a':'#424458');
+  base.addColorStop(0,neon+'bb');base.addColorStop(.045,dark);
+  if(course.id!=='asgard')base.addColorStop(.45,course.night?'#25284a':'#424458');
   base.addColorStop(.955,dark);base.addColorStop(1,neon+'bb');
   if(course.id==='asgard'){
    // The seven long inlays follow the deck as it banks, including the
-   // return under the tree. Leave a dark core for boosts and silhouettes.
-   const spectrum=['#b12c50','#ad4c2c','#a57634','#167d72','#16658d','#3749aa','#863b9c'];
+   // return under the tree. Etch thin bright channels into the glass.
+   const spectrum=['#be2549','#b55022','#b88925','#10856a','#1473a6','#3f48b2','#893bb3'];
    for(const [i,ink] of spectrum.entries()){
     const start=.048+i*.904/7,end=start+.904/7;
-    base.addColorStop(start,ink);base.addColorStop(end-.018,ink);
+    base.addColorStop(start,ink);base.addColorStop(start+.007,'#c1c9ed');
+    base.addColorStop(start+.013,ink);base.addColorStop(end-.018,ink);
    }
   }
   if(course.id==='atlantis'){
@@ -261,7 +263,14 @@ export function road(scene,c){
   return geo.attributes.position;
  }
  const spectral=(i,x)=>new C().setHSL((i/count*6+x*.018+1)%1,.86,.56);
- const deck=stripe(-13,0,13,0,c.id==='prism'?spectral:white,true);
+ // Lift the seven colours on the long straight up to the gates. Use the
+ // physical frame so the glow stays on that bridge in reverse and at night.
+ const bifrost=i=>{
+  const p=frames[i].p;
+  const gain=Math.max(0,Math.min(1,(90-Math.abs(p.x))/65,(100-p.z)/100,(570+p.z)/105));
+  return new C().setScalar(1+gain*1.78);
+ };
+ const deck=stripe(-13,0,13,0,c.id==='prism'?spectral:c.id==='asgard'?bifrost:white,true);
  const beam=new C('#121a37'),edge=new C('#3b4768'),warn=new C('#ff8c45');
  for(const dir of [1,-1]){
   const side=dir*13;

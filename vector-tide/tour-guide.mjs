@@ -87,11 +87,11 @@ export function lightNote(show){
 const finishes={
  asgard:[
   {eye:[126,143,78],end:[45,161,-34],look:[0,203,-322],fov:57,portraitFov:70},
-  {eye:[-116,184,-175],end:[-86,161,-105],look:[22,142,221],fov:57,portraitFov:68}
+  {eye:[-132,205,38],end:[-39,157,87],look:[94,151,230],fov:46,portraitFov:61}
  ],
  atlantis:[
-  {eye:[74,70,32],end:[41,56,22],look:[0,58,-116],fov:53,portraitFov:72},
-  {eye:[78,95,-237],end:[43,80,-225],look:[0,55,-112],fov:54,portraitFov:71}
+  {eye:[39,52,54],end:[-9,68,17],look:[0,66,-116],fov:52,portraitFov:73},
+  {eye:[6,136,-220],end:[-37,177,-312],look:[0,66,-105],fov:62,portraitFov:78,stopIndex:0}
  ],
  melbourne:[
   {eye:[155,35,-41],end:[86,28,-58],look:[-12,26,-134],fov:52,portraitFov:66},
@@ -109,8 +109,9 @@ export class Guide {
   this.route=guideRoute(race.course);
   const shots=finishes[race.course.id];
   if(race.done&&shots&&motion&&angle===0){
-   const index=race.course.reverse?1:0;
-   this.opening={index,stop:{...this.route[index],...shots[index]},start:race.victoryTime};
+   const side=race.course.reverse?1:0,shot=shots[side];
+   const index=shot.stopIndex??side;
+   this.opening={index,stop:{...this.route[index],...shot},start:race.victoryTime};
   }
   this.mode=angle;
   this.motion=motion;

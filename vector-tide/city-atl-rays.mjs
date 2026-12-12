@@ -69,8 +69,8 @@ function ray(city){
   const flap=fins(body)
   return t=>{
     const a=.32*t
-    body.position.set(291+24*sin(a),129+4*sin(a*2),-56+19*cos(a))
-    body.rotation.set(.1*cos(a),-.29+.41*sin(a),.073*sin(a*2),'YXZ')
+    body.position.set(285+18*sin(a),119+3.4*sin(a*2),48+16*cos(a))
+    body.rotation.set(.1*cos(a),Math.PI+.14+.38*sin(a),.073*sin(a*2),'YXZ')
     flap(t)
   }
 }
@@ -112,8 +112,8 @@ export function current(city){
   const pink=['#963eea','#fc64be','#fff3be'],blue=['#1b73e9','#39f6ff','#f4ffff']
   const bells=[
     [213,74,-465,1.47,pink],[253,56,-449,.87,blue],[185,58,-435,.73,blue],
-    [277,83,-513,.93,pink],[271,68,-567,.58,blue],[171,96,-492,1.05,pink],
-    [333,70,-430,.74,blue],[134,93,-533,.66,blue]
+    [277,77,-513,.93,pink],[282,44,-580,.58,blue],[171,96,-492,1.05,pink],
+    [333,66,-430,.74,blue],[134,96,-533,.66,blue]
   ].map((row,i)=>jelly(city,...row,i*1.92))
   return t=>{
     manta(t)

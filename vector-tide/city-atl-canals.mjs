@@ -1,5 +1,5 @@
 import {Section,TAU,sides} from './city-geometry.mjs'
-import {basalt,jade,sea,bronze,gold,flame,mint,pink} from './city-atl-palace.mjs'
+import {gem,basalt,jade,sea,bronze,gold,flame,mint,pink} from './city-atl-palace.mjs'
 
 const {cos,sin}=Math
 const point=(a,r,y)=>[r*cos(a),y,r*sin(a)-116]
@@ -50,10 +50,24 @@ function canals(city){
 }
 
 function terrace(city,x,z,h,r,i){
-  const b=new Section(),c=i%3===0?pink:mint
-  const tiers=[[0,.12,1.41,1.17,basalt],[.12,.17,1.21,1.18,gold],[.17,.59,1,.84,sea],
-    [.59,.66,.91,1.09,basalt],[.66,.71,1.12,1.05,bronze],[.71,.74,1.04,1.04,flame],
-    [.74,.82,.86,.85,jade],[.82,.85,.89,.92,gold],[.85,1,.92,0,c]]
+  const b=new Section(),c=i%3===0?pink:mint,shape=i%4
+  const tiers=[[0,.12,1.41,1.17,basalt],[.12,.17,1.21,1.18,gold],[.17,.59,1,.84,shape===1?jade:sea],
+    [.59,.66,.91,1.09,basalt],[.66,.71,1.12,1.05,bronze],[.71,.74,1.04,1.04,flame]]
+  // Small lanterns, domed observatories, open orreries and high beacons
+  // all share the same bronze galleries and fluted stone foundations.
+  if(shape===0)tiers.push([.74,.82,.86,.85,jade],[.82,.85,.89,.92,gold],[.85,1,.92,0,c])
+  if(shape===1)tiers.push([.74,.79,1.23,1.23,gold],[.79,.88,1.19,1.05,sea],
+    [.88,.93,1.05,.84,jade],[.93,.96,.84,.61,c],[.96,1,.61,0,bronze])
+  if(shape===2){
+    tiers.push([.74,.8,1.04,.45,bronze],[.8,.81,.45,0,gold])
+    gem(b,['#338ed0',c,c,'#eafeca','#fffdd7'],0,h*.94,0,r*.72,r*.72,r*.72,10,5)
+    for(const s of sides){
+      b.beam(bronze,[s*r*.63,h*.72,0],[s*r*1.21,h*.95,0],r*.29)
+      b.beam(gold,[s*r*1.21,h*.95,0],[s*r*.78,h*1.09,0],r*.21)
+    }
+  }
+  if(shape===3)tiers.push([.74,.93,.85,.6,basalt],[.93,.97,.73,.69,bronze],
+    [.97,1,.69,.63,c],[1,1.22,.63,.29,jade],[1.22,1.39,.29,0,flame])
   // No buried lids in the tower stack. Faces meet on the neighbouring
   // bands, except at the projecting cornices.
   const ring=(a,y,w)=>[r*w*cos(a*TAU/8),h*y,r*w*sin(a*TAU/8)]
@@ -66,7 +80,14 @@ function terrace(city,x,z,h,r,i){
       last=q
     }
     const a=TAU*j/8
-    b.beam(j%2?gold:flame,[cos(a)*r, .16*h,sin(a)*r],[cos(a)*r*.88,.62*h,sin(a)*r*.88],r*.116)
+    const edge=shape===1?bronze:j%2?gold:flame
+    b.beam(edge,[cos(a)*r, .16*h,sin(a)*r],[cos(a)*r*.88,.62*h,sin(a)*r*.88],r*.116)
+    for(let k=0;k<3;k++){
+      const y=.24+k*.108
+      const pane=(u,v)=>ring(j+u,v,.96-(v-.17)*.36)
+      b.face(k===1&&shape!==0?c:basalt,pane(.25,y),pane(.25,y+.06),pane(.75,y+.06),pane(.75,y))
+    }
+    if(shape===1)b.beam(bronze,ring(j,.79,1.21),ring(j,.944,.78),r*.105)
   }
   city.place(b,x,1,z).name='Orichalcum tower'
 }

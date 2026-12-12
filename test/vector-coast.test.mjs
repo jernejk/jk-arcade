@@ -15,8 +15,8 @@ const [melbourne,sydney,asgard,atlantis]=tracks.slice(18,22).map(buildCourse)
 const actors={
   melbourne:['Fern local','Claret express','River lantern','Coral four','The cygnets'],
   sydney:['Sunrise wheel','Little Wattle','Banksia','Harbour regatta','Cove Hopper','Eight arms aloft'],
-  asgard:['Star sail','Ratatoskr','Raven'],
-  atlantis:['Starry manta','Armillary 2','Lantern bell']
+  asgard:['Star sail','Ratatoskr','Raven','Nine lenses'],
+  atlantis:['Starry manta','Armillary 2','Lantern bell','Organ roll']
 }
 for(const course of [melbourne,sydney,asgard,atlantis]){
   test(course.name+' · the full banked road, shoulders and chase cameras clear the city',t=>{
@@ -126,6 +126,26 @@ test('Coast Cup · the river dip and the two decks of the figure eight remain di
   assert.ok(crossing)
   assert.ok(sydney.at(243).p.y-crossing.y>35)
   assert.ok(Math.abs(sydney.at(243).forward.dot(sydney.point(.325).forward))<.35)
+})
+
+test('The Bifröst opens from either direction and stays still with reduced motion',()=>{
+  const group=new Group(),camera=new PerspectiveCamera()
+  const update=cities({course:asgard,group,camera,random:rand(asgard.seed)})
+  const lenses=group.getObjectByName('Nine lenses'),check=roadClearance(asgard)
+  function aperture(s,t){
+    camera.position.copy(asgard.at(s,0,5).p)
+    update(t,1/60,camera)
+    group.updateMatrixWorld(true)
+    check(lenses)
+    return lenses.scale.x
+  }
+  const open=aperture(272,1)
+  for(const side of [-1,1]){
+    const far=aperture(272+side*185,1)
+    const middle=aperture(272+side*112,1)
+    assert.ok(far<middle&&middle<open)
+    assert.equal(aperture(272,0),aperture(272+side*185,0))
+  }
 })
 
 test('Myth Cup · a high sweeping spiral gives way to a tight slalom below the waves',()=>{

@@ -140,6 +140,9 @@ button:focus-visible,a:focus-visible,[data-focus]{outline:3px solid white;outlin
  .footer{gap:.25rem}.footer button{padding:.65em .76em}
  #banner{top:31%}
 }
+@media(max-width:353px){
+ .cell[data-action=track] strong{font-size:1em}
+}
 @media(min-aspect-ratio:118/100) and (max-height:630px){
  :root{--t:calc(7px + env(safe-area-inset-top));--b:calc(9px + env(safe-area-inset-bottom))}
  #menu .panel{gap:8px}.wordmark{font-size:clamp(40px,10.1vh,59px);line-height:.78}

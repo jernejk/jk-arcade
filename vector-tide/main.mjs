@@ -462,6 +462,11 @@ function pilotMenu(){
  <div class="row">${icon('prev','prev','Previous pilot')}${btn('choose','Select '+p.name,'primary')}${icon('next','next','Next pilot')}</div>
  </div><span class="home-caption"></span>`);
 }
+function centreCircuit(){
+ const list=$('track-list'),chosen=list.querySelector('.on');
+ const box=list.getBoundingClientRect(),item=chosen.getBoundingClientRect();
+ list.scrollLeft+=item.left-box.left+(item.width-box.width)/2;
+}
 function trackMenu(){
  const c=course(preview),group=groupOf(preview);
  view='track';vis.load(c);vis.clear();
@@ -476,7 +481,7 @@ function trackMenu(){
  </div>
  <div id="track-list">${tracks.map((d,i)=>`<button class="${selected(i===preview)}" data-action="pick-${i}" style="--pilot:${d.accent}" aria-label="${d.name}">${two(i+1)}${cupInfo&&cupTracks[group].includes(i)?'<span>●</span>':''}</button>`).join('')}</div></div>`);
  chart($('course-map'),c);
- const chosen=menu.querySelector('#track-list .on');chosen.parentElement.scrollLeft=chosen.offsetLeft-chosen.parentElement.clientWidth/2+32;
+ centreCircuit();
 }
 function overlay(id,title,body,closable=true){
  screen(id,`<div class="sheet"><div class="cap"><h2>${title}</h2>${closable?icon('back','close','Close'):''}</div>${body}</div>`,'overlay');
@@ -1043,6 +1048,7 @@ function frame(time){
 function resize(force=false){
  if(!vis)return;
  const changed=vis.resize();
+ if(changed&&current==='track')centreCircuit();
  if((changed||force===true)&&ready&&current!=='photo'&&current!=='souvenir')draw(0);
 }
 window.addEventListener('resize',resize);
