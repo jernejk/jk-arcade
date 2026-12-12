@@ -6,6 +6,8 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 
 Browse by genre, press `/` to search, or tap a heart to save a favorite in this browser. The info button on a cover opens a gameplay screenshot and controls. **Surprise me** chooses from the games currently visible.
 
+[Try a challenge in each of 15 games](./PLAY.md). Jump straight into a stage, learn a move or find a daily puzzle.
+
 [Night Train](https://jernejk.github.io/jk-arcade/night-train.html) is a railway campaign across seven islands. Draw tracks, deliver gifts to seven residents and collect illustrated postcards. Start straight away on any island. Each daily puzzle in Tideline, Jewel Swap, Sky Mail and Key Pals earns a spark for longer routes. Three different finishes earn a ticket. All four turn it gold. The book shows the last 28 days and missed days cost nothing. See the [conductor’s guide](./NIGHT-TRAIN.md) for controls, offline play and backups.
 
 | Game | Play |
@@ -18,12 +20,12 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Nap Patch — tuck sleepy bush critters into a patchwork quilt, one per patch, row and column | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Piece by Pixel — plan a Sky Mail delivery or rebuild a pixel-art postcard | [piece-by-pixel/](https://jernejk.github.io/jk-arcade/piece-by-pixel/) |
-| Tumbleverse — land stars, protect Pip and flip bells in 30 stages, daily puzzles and Classic free play | [tumbleverse/](https://jernejk.github.io/jk-arcade/tumbleverse/) |
+| Tumbleverse — land stars, protect Pip and flip bells in 42 stages, daily puzzles and Classic free play | [tumbleverse/](https://jernejk.github.io/jk-arcade/tumbleverse/) |
 | Loose Ends — untangle porcelain shapes wrapped in arrow cords | [loose-ends/](https://jernejk.github.io/jk-arcade/loose-ends/) |
 | Jewel Swap — lift a few jewels and let the rest flow home in a chain reaction | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
 | Shiftworks — draft a machine a shift and out-earn a climbing quota | [shiftworks/](https://jernejk.github.io/jk-arcade/shiftworks/) |
-| Block Loop Shooter — chain two tracks at 30 Switchyard stations or drain the original 60 bead loops | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
-| Leadlight — grow flowers with coloured light in 24 gardens or slide panes out of the original windows | [leadlight/](https://jernejk.github.io/jk-arcade/leadlight/) |
+| Block Loop Shooter — chain two tracks at 36 Switchyard stations or drain the original 60 bead loops | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
+| Leadlight — grow flowers with coloured light in 30 gardens or slide panes out of the original windows | [leadlight/](https://jernejk.github.io/jk-arcade/leadlight/) |
 | Grokstone — outwit six captains and take a crew down the weekly Bell Road | [grokstone/](https://jernejk.github.io/jk-arcade/grokstone/) |
 | Tallywell — match stones and grow lilies along 34 creek trays and a daily puzzle | [tallywell/](https://jernejk.github.io/jk-arcade/tallywell/) |
 | Prism Pop Painter — fill in pixel art with jewel bubbles | [prism-pop-painter-20260613.surge.sh](https://prism-pop-painter-20260613.surge.sh/#play) |
