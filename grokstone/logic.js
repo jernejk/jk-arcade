@@ -1,6 +1,7 @@
 // Pure rules for Grokstone. No DOM, no physics engine.
 
 export const SAVE_KEY = "grokstone-v1";
+export const CAMPAIGN_END = 40;
 
 export const WORLD = Object.freeze({
   w: 460,
@@ -354,6 +355,16 @@ export function coerceSave(raw) {
     }
   }
   if (typeof raw.lastWeapon === "string" && d.weapons.includes(raw.lastWeapon)) d.lastWeapon = raw.lastWeapon;
+  const r = raw.road;
+  const count = (n, limit) => Number.isInteger(n) && n >= 0 && n <= limit;
+  if (r && /^\d{4}-\d{2}-\d{2}$/.test(r.week) && [1, 2, 3].includes(r.leg) &&
+      ["harpoon", "keg", "boulder"].includes(r.crew) && count(r.flags, 6) &&
+      count(r.shots, 999) && count(r.stars, 6)) {
+    d.road = { week: r.week, leg: r.leg, crew: r.crew, flags: r.flags, shots: r.shots, stars: r.stars };
+    if (r.best && count(r.best.shots, 999) && count(r.best.stars, 9)) {
+      d.road.best = { shots: r.best.shots, stars: r.best.stars };
+    }
+  }
   if (raw.stats && typeof raw.stats === "object") {
     for (const key of ["wins", "losses", "shots"]) {
       const n = Number(raw.stats[key]);
@@ -1011,7 +1022,9 @@ export function buildLayout({ mode, number = 1, save, seed, date }) {
     const trail = number - LEVELS.length;
     const spec = generateSpec(hashString(`trail-${trail}`));
     spec.hp = Math.min(1.8, spec.hp + trail * 0.05);
-    spec.rows = Math.min(12, spec.rows + Math.floor((trail - 1) / 2));
+    // Higher inner feet can sit entirely behind the lintel in a headwind.
+    // Preserve the seeded silhouettes instead of flattening the trail to 12 rows.
+    spec.rows = Math.min(10, spec.rows + Math.floor((trail - 1) / 10));
     enemy = { ...spec, bannerScale: 1 };
     wind = spec.wind;
     name = `Second siege · ${spec.foe}`;
@@ -1043,17 +1056,33 @@ export function buildLayout({ mode, number = 1, save, seed, date }) {
 
   const pspec = playerSpec(safeSave);
   if (levelNumber === 8) pspec.playerFeet = 340;
+  // Both feet support the standard. capBondStandard sets their HP directly,
+  // so the old multiplier on the top row did nothing for this upgrade.
+  if (safeSave.upgrades.iron) pspec.playerFeet = (pspec.playerFeet || HP.stone) + 85;
   const player = placeCastle(pspec, "player", mulberry32((layoutSeed ^ 0x9e3779b9) >>> 0));
   const foeCastle = placeCastle(enemy, "enemy", mulberry32((layoutSeed ^ 0x85ebca6b) >>> 0));
   const blocks = withNeighbors([...player.blocks, ...foeCastle.blocks]);
   seatBannerKegs(blocks, enemy);
   if (mode !== "campaign") braceDailyStandard(blocks);
+  else if (number > LEVELS.length) {
+    // A banded span keeps its original outline and aim lanes. Even an
+    // upgraded ball needs a second contact unless a pennant is spent.
+    const span = blocks.find(b => b.side === "enemy" && b.arch && b.material === "timber");
+    if (span) {
+      span.hp = span.maxHp = 245;
+      span.heavy = true;
+    }
+  }
   thickenPlayerStandard(blocks);
   const lentCrew = ["keg", "harpoon", "boulder"][(layoutSeed >>> 0) % 3];
   let weapons;
   if (mode === "campaign" && levelNumber <= LEVELS.length) weapons = safeSave.weapons.slice();
   else if (mode === "campaign" || mode === "daily") weapons = ["roundshot", lentCrew];
   else weapons = WEAPONS.map((w) => w.id);
+  // A visitor following an old link, or someone who invested in their walls,
+  // can still practise that keep's specialist move. Hiring keeps the crew.
+  const specialist = { 3: "harpoon", 4: "keg", 6: "boulder", 7: "harpoon", 8: "boulder" }[levelNumber];
+  if (specialist && !weapons.includes(specialist)) weapons.push(specialist);
 
   return {
     mode,
@@ -1175,7 +1204,7 @@ function intendedTarget(points, blocks, radius) {
 
 export function damageOf(weapon, speed, powder) {
   const scale = weapon.id === "roundshot" && powder ? 1.22 : 1;
-  return (weapon.damage + Math.max(0, speed) * weapon.speedDamage) * scale;
+  return (weapon.damage + Math.max(0, speed) * weapon.speedDamage) * scale + (weapon.boost || 0);
 }
 
 function angleRange(side, count) {
@@ -1419,7 +1448,7 @@ export function recordResult(save, layout, outcome, today = null) {
   next.stats.wins += 1;
   const stars = starsFor(outcome.shots, layout.par, true, outcome.clever === true);
   const prev = next.best[layout.id];
-  if (!prev || stars > prev.stars || (stars === prev.stars && outcome.shots < prev.shots)) {
+  if (layout.mode !== "road" && (!prev || stars > prev.stars || (stars === prev.stars && outcome.shots < prev.shots))) {
     next.best = { ...next.best, [layout.id]: { stars, shots: outcome.shots } };
   }
   if (layout.mode === "campaign") {
@@ -1428,7 +1457,7 @@ export function recordResult(save, layout, outcome, today = null) {
       const earned = outcome.rubble | 0;
       next.rubble += layout.number === 1 ? Math.max(earned, FIRST_HIRE) : earned;
     }
-    next.unlocked = Math.max(next.unlocked, (layout.number || 1) + 1);
+    next.unlocked = Math.max(next.unlocked, Math.min(CAMPAIGN_END, (layout.number || 1) + 1));
   } else if (layout.mode === "daily") {
     const played = layout.date;
     const recorded = next.daily;
@@ -1519,7 +1548,7 @@ export function parseHash(hash) {
     if (Number.isFinite(seed)) return { mode: "seed", seed: seed >>> 0 };
   }
   m = /^l=(\d{1,2})$/.exec(h);
-  if (m) return { mode: "campaign", number: clamp(Number(m[1]), 1, 40) };
+  if (m) return { mode: "campaign", number: clamp(Number(m[1]), 1, CAMPAIGN_END) };
   return { mode: "campaign" };
 }
 
@@ -1530,5 +1559,15 @@ export function windLabel(wind) {
 }
 
 export function nextLevelNumber(save) {
-  return clamp(save.unlocked || 1, 1, 40);
+  const next = clamp(save.unlocked || 1, 1, CAMPAIGN_END);
+  if (next < CAMPAIGN_END || !save.cleared?.["trail-" + (CAMPAIGN_END - LEVELS.length)]) return next;
+  // Finish any gaps left by links, then revisit the first missing star.
+  // A new lap never repays rubble or replaces a better score.
+  let improve = null;
+  for (let n = 1; n <= CAMPAIGN_END; n++) {
+    const id = LEVELS[n - 1]?.id ?? "trail-" + (n - LEVELS.length);
+    if (!save.cleared[id]) return n;
+    if (!improve && save.best?.[id]?.stars !== 3) improve = n;
+  }
+  return improve ?? 1;
 }

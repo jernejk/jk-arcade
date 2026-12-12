@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#241428">
-<meta name="description" content="Grokstone: aim a cannon, crack the stone that holds the rival keep, and get your own banner out of the way.">
+<meta name="description" content="Read six rival captains, ring a bell to steal a turn, and bring down a toy keep. A new siege every day.">
 <title>Grokstone</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -36,25 +36,39 @@ try {
     </div>
     <button id="mute" type="button" aria-pressed="false" aria-label="Mute sound">♪</button>
   </header>
+  <div id="opponent" hidden>
+    <canvas id="portrait" width="120" height="120" aria-hidden="true"></canvas>
+    <div><b id="captain"></b><span id="intent"></span></div>
+  </div>
   <p id="callout" hidden></p>
   <footer id="tray" hidden>
     <p id="keep-goal"></p>
-    <div id="weapons" role="group" aria-label="Crews"></div>
-    <p id="hint">Drag to aim.</p>
+    <div id="deck">
+      <div id="weapons" role="group" aria-label="Crews"></div>
+      <div id="orders">
+        <span id="flags" title="Pennants"></span>
+        <button id="boost" type="button" aria-pressed="false"><b>Boost</b><small>+110 hit</small></button>
+        <button id="guard" type="button" aria-pressed="false"><b>Guard</b><small>Block shot</small></button>
+      </div>
+      <button id="fire" class="primary" type="button">Fire</button>
+    </div>
+    <p id="hint">Tap a stone then Fire, or drag and release.</p>
   </footer>
 
   <section id="title" class="sheet">
-    <p class="eyebrow">A keep, a cannon, a bad neighbour</p>
+    <p class="eyebrow">Six captains · One stubborn little keep</p>
     <h1 id="logo">Grokstone</h1>
-    <p class="lede">Aim at the rival keep. The banner only falls when the stone under it does.</p>
+    <p class="lede">Break the stones holding up the red banner. Read your rival’s next move and ring the bell to steal a turn.</p>
     <p id="egg" class="egg" hidden>Don't Panic.</p>
     <div class="actions">
       <button id="continue" class="primary" type="button">Begin the siege</button>
       <button id="daily" type="button">Today's keep</button>
+      <button id="road" type="button">Bell Road · Weekly</button>
       <button id="map" type="button">Siege map</button>
-      <button id="help" type="button">How the stone stands</button>
+      <button id="open-yard" type="button">Mason's yard</button>
     </div>
     <div class="prefs">
+      <button id="help" type="button">How to play</button>
       <button id="title-mute" type="button" aria-pressed="false">Sound on</button>
       <button id="motion" type="button">Motion auto</button>
     </div>
@@ -63,16 +77,17 @@ try {
   <section id="help-sheet" class="sheet" hidden>
     <h2>How the stone stands</h2>
     <ul>
-      <li>Drag across the field and let go. Slide back to where you started to cancel. The mark is the first block you will hit.</li>
-      <li>You take a shot, then the rival answers.</li>
-      <li>A block stands on the block below it. Take that away and the courses above come down.</li>
-      <li>Gold stone, timber, and cinder kegs give up sooner than ashlar. The banner itself is only cloth.</li>
-      <li>Rubble from a fallen keep spends in the yard: thicker walls, and three more crews.</li>
+      <li>Tap a stone then Fire, or drag and release. Slide back to cancel. The outline shows first contact. Loose stones can get in the way.</li>
+      <li>Drop the red banner by breaking the diamond stones. The captain marks the next reply. Protect both supports under your teal flag.</li>
+      <li>From the second keep, spend a pennant on Boost for an extra 110 on a direct hit, or Guard to stop the next shot. Tap again to save it. Guard cannot stop repairs.</li>
+      <li>Hit the brass bell directly to skip one reply and earn a pennant. A bell lost in a collapse is gone for good.</li>
+      <li>Win within par and complete the star task for three stars. Each new campaign win pays rubble. Hire crews or strengthen your keep in the yard.</li>
+      <li>Bell Road changes on Monday. Bring two pennants to three keeps. After each win, take an extra pennant with the same specialist or swap crews. Your choice saves the next stop. Fewest total shots wins, with stars to break ties.</li>
     </ul>
     <h3>Crews</h3>
     <ul id="crew-help"></ul>
     <h3>Keyboard</h3>
-    <p>← → or A/D aim. ↑ ↓ or W/S change power. Space or Enter fires. 1–4 pick a crew. M toggles sound. Esc pauses or resumes. R selects Retry, then Enter confirms.</p>
+    <p>Q/E cycle marked stones. ← → or A/D aim. ↑ ↓ or W/S change power. Space or Enter fires. 1–4 pick a crew. B selects Boost, G selects Guard. M toggles sound. Esc pauses or resumes. R selects Retry, then Enter confirms.</p>
     <button id="help-back" class="primary" type="button">Back</button>
   </section>
 
@@ -88,13 +103,20 @@ try {
     <h2 id="result-title">The banner falls</h2>
     <p id="result-detail"></p>
     <p id="result-stars" class="stars"></p>
+    <div id="convoy" hidden>
+      <p id="road-next"></p>
+      <div class="actions">
+        <button id="stay" class="primary" type="button"></button>
+        <button id="swap" type="button"></button>
+      </div>
+    </div>
     <label class="share-label">Share this result
       <textarea id="share-text" readonly rows="3"></textarea>
     </label>
     <div class="actions">
-      <button id="share" class="primary" type="button">Copy</button>
-      <button id="yard" type="button">Mason's yard</button>
+      <button id="yard" class="primary" type="button">Mason's yard</button>
       <button id="retry" type="button">Retry this keep</button>
+      <button id="share" type="button">Copy result</button>
       <button id="result-title-btn" type="button">Title</button>
     </div>
   </section>
