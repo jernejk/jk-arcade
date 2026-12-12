@@ -55,6 +55,21 @@ test('Saver holds a steady cadence through fractional refresh rates, timestamp j
  assert.ok(tick(83.3,.0166,true)>0);
 });
 
+test('Saver stays in phase across a late WebKit timestamp and its recovery',()=>{
+ // Consecutive callback intervals from a 60 Hz Apple GPU run. A late
+ // callback used to widen its own early-draw window and trigger a short
+ // frame, followed by alternating one- and three-callback gaps.
+ const gaps=[16,19,23,16,17,17,17,16,17,17,16,17,16,17,16,18,16,17,17,17,16,16,17,
+  17,17,17,16,17,16,17,17,16,17,17,15,18,17,16,17,17,16,17,17,16,17,17,16];
+ const tick=displayClock();
+ let now=0;
+ tick(0,0,true);
+ for(const [i,ms] of gaps.entries()){
+  now+=ms;
+  assert.equal(tick(now,ms/1000,true)>=0,i%2===1,'callback '+(i+1));
+ }
+});
+
 test('Saver retains the fractional remainder on uneven display divisors',()=>{
  for(const hz of [40,48,50,75,100,144,165]){
   const tick=displayClock();

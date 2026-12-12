@@ -10,15 +10,14 @@ export function displayClock(){
     }
     elapsed+=dt
     const error=now-deadline
-    // Choose the nearer callback, even if the display drops to 40 or 48 Hz.
-    const tolerance=Math.min(13,dt*500)
-    if(error < -tolerance)return -1
-    // Keep near-divisors like 59.94 Hz in phase with their own scanout.
-    // A rigid 30 Hz deadline gradually drifts across a refresh boundary,
-    // alternating a held frame with two draws on consecutive callbacks.
-    // Other rates (e.g. 144 Hz) still need the fractional remainder.
-    if(!deadline||error>=interval*.45)deadline=now
-    else if(Math.abs(error)<1.1)deadline+=error*.5
+    // Allow up to half a callback of timestamp jitter. Cap this at 6 ms:
+    // a late WebKit callback (e.g. 23 ms) isn't a second display refresh.
+    if(error < -Math.min(6,dt*500))return -1
+    // Follow slow drift (59.94 Hz) without chasing an individual sample.
+    // Larger errors need their fractional remainder on uneven divisors
+    // such as 40 or 144 Hz. After a stall, start fresh with no catch-up.
+    if(!deadline||dt>1/30||error>=interval)deadline=now
+    else if(Math.abs(error)<7)deadline+=error/8
     deadline+=interval
     const seconds=elapsed
     elapsed=0
