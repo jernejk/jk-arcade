@@ -19,6 +19,7 @@ const base='http://127.0.0.1/jk-arcade/jewel-swap/';
     });
     await p.clock.setFixedTime(new Date('2026-12-12T02:00:00Z'));
     await p.goto(base);
+    assert.doesNotMatch(await p.locator('meta[name=viewport]').getAttribute('content'), /maximum-scale|user-scalable/i);
     await p.waitForFunction(()=>window.__game && !__game.screenUp());
     await p.evaluate(()=>document.fonts.ready);
     const shot=async name=>{if(evidence)await p.screenshot({path:resolve(evidence,engine+'-'+name+'.png')})};
