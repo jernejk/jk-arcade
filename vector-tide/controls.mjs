@@ -166,7 +166,8 @@ function gamepadInput(actions) {
         : vertical < -0.55 ? 'up' : vertical > 0.55 ? 'down' : null
       repeat -= dt
       if (pressed & (1 << 1)) actions.menu('back')
-      else if (pressed & (1 | 1 << 9)) actions.menu('accept')
+      else if (pressed & (1 << 9)) actions.menu('start')
+      else if (pressed & 1) actions.menu('accept')
       else if (!waitForRest && move && (direction !== move || repeat <= 0)) {
         repeat = direction === move ? 0.135 : 0.36
         actions.menu(move)

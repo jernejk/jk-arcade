@@ -64,7 +64,7 @@ button:focus-visible,a:focus-visible,[data-focus]{outline:3px solid white;outlin
 @media (max-width:560px){.track-info p{font-size:.84em}.top .brand{max-width:42vw}#track-list button{min-width:48px}}
 .track-group{display:grid;gap:.75rem}
 #menu[data-screen=overlay]{justify-content:center;align-items:center;background:#030920a1}
-.sheet{width:min(100%,610px);max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#0d182ef7;border:1px solid #8bd8ff42;border-radius:20px;padding:clamp(16px,3.7vmin,35px);box-shadow:0 26px 105px #0009}
+.sheet{width:min(100%,610px);max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:manipulation;background:#0d182ef7;border:1px solid #8bd8ff42;border-radius:20px;padding:clamp(16px,3.7vmin,35px);box-shadow:0 26px 105px #0009}
 .sheet .cap{margin-bottom:1rem}
 .sheet h2{font:var(--title);font-size:clamp(25px,5vmin,46px);letter-spacing:-.04em}
 .sheet h3{margin:1em 0 .38em;font-size:1.08em;color:var(--aqua)}

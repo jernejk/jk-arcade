@@ -44,7 +44,7 @@ In **Settings**, hold the phone in your preferred position and choose **Tilt** f
 
 ## Photos
 
-Pause, choose **Photo mode** and drag to orbit. Pinch or use the wheel to zoom. Pick another pilot with the arrows when rivals are present. **Save PNG** captures the world without controls. The keyboard equivalents are arrows, +/−, Q/E, H to hide, R to reset, Enter to save and Escape to return.
+Pause, choose **Photo mode** and drag to orbit. Pinch or use the wheel to zoom. Pick another pilot with the arrows when rivals are present. **Save PNG** captures the world without controls. The keyboard equivalents are arrows, +/−, Q/E, H to hide, R to reset, Enter to save and Escape to return. On a controller, press B or Start to return to the pause menu.
 
 ## Installation
 

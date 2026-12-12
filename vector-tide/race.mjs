@@ -1,6 +1,8 @@
 import {wrap, rand} from './tracks.mjs';
 export const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const approach=(x,to,k,dt)=>x+(to-x)*(1-Math.exp(-k*dt));
+// Signed shortest distance on the road. Standings and pace use total progress.
+const roadGap=(delta,length)=>delta-Math.round(delta/length)*length;
 export const difficulties=['Cruise','Sport','Expert'];
 export const items={
  comet:{label:'Comet',detail:'Burst of speed',icon:'➤',color:'#ffd464'},
@@ -83,7 +85,7 @@ export class Race {
   if(key==='veil'){a.guard=6;a.stun=0;this.event(a,'shield')}
   if(key==='pulse'){
    a.pulse=.56;
-   for(const b of this.racers)if(b!==a&&b.finish==null&&Math.abs(b.s-a.s)<54){
+   for(const b of this.racers)if(b!==a&&b.finish==null&&Math.abs(roadGap(b.s-a.s,this.course.length))<54){
     if(b.guard>0){this.event(b,'blocked');continue}
     if(b.stun<=0){b.speed*=.81;b.stun=.74;b.guard=1.7;this.event(b,'hit')}
    }
@@ -120,7 +122,7 @@ export class Race {
   }
   let nearest=1e3, nearby=false, sideRisk=false;
   for(const b of this.racers)if(b!==a&&b.finish==null) {
-   const ds=b.s-a.s,dx=b.x-a.x;
+   const ds=roadGap(b.s-a.s,c.length),dx=b.x-a.x;
    if(ds>0&&ds<50)nearby=true;
    if(Math.abs(ds)<7&&Math.abs(dx)<5){aim=b.x-Math.sign(dx||a.side)*4.8;sideRisk=true}
    if(ds>0&&ds<28&&ds<nearest&&Math.abs(dx)<4.5&&a.speed>b.speed-2){
@@ -146,7 +148,7 @@ export class Race {
   let drafting=false, tug=false;
   for (const b of this.racers) {
    if(a===b||b.finish!=null)continue;
-   const ds=b.s-a.s;
+   const ds=roadGap(b.s-a.s,c.length);
    if(ds>4.5&&ds<32&&Math.abs(b.x-a.x)<2.7&&v>28)drafting=true;
    if(ds>1&&ds<135)tug=true;
   }
@@ -228,7 +230,7 @@ export class Race {
   for(let i=0;i<this.racers.length;i++)for(let j=0;j<i;j++) {
    const a=this.racers[i],b=this.racers[j];
    if(a.finish!=null||b.finish!=null)continue;
-   const gap=a.s-b.s,dx=a.x-b.x;
+   const gap=roadGap(a.s-b.s,this.course.length),dx=a.x-b.x;
    if(Math.abs(gap)>3.92||Math.abs(dx)>2.65)continue;
    const side=Math.sign(dx||1), contact=1-Math.abs(gap)/4,depth=(2.65-Math.abs(dx))*contact;
    const offset=side*depth*.32;

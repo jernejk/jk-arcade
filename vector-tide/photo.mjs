@@ -245,11 +245,12 @@ export function openPhoto(vis, race, onExit) {
     const code = event.code
     event.stopPropagation()
     if (code === 'Tab') {
-      const buttons = [...tools.querySelectorAll('button:not(:disabled)')]
-      const i = buttons.indexOf(document.activeElement)
       event.preventDefault()
+      const buttons = [...tools.querySelectorAll('button:not(:disabled)')].filter(b => b.getClientRects().length)
+      if (!buttons.length) return
+      const i = buttons.indexOf(document.activeElement)
       const next = event.shiftKey ? Math.max(i, 0) - 1 : i + 1
-      if (!tools.hidden) buttons[(next + buttons.length) % buttons.length]?.focus()
+      buttons[(next + buttons.length) % buttons.length].focus()
       return
     }
     if (code === 'Enter' && event.target.closest?.('button')) return
@@ -264,6 +265,9 @@ export function openPhoto(vis, race, onExit) {
     return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
   }
   panel.addEventListener('pointerdown', e => {
+    // Back closes on touch release. Suppress the follow-up mouse press that
+    // would steal focus from the restored pause menu.
+    if (e.pointerType === 'touch' && e.target.closest('[data-photo="back"]')) e.preventDefault()
     if (e.target !== panel || e.button !== 0 || contacts.size === 2) return
     e.preventDefault()
     panel.focus({ preventScroll: true })

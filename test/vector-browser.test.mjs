@@ -37,9 +37,31 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  const b=id=>p.locator('[data-action="'+id+'"]').first();
  const tap=async id=>b(id).tap();
  p.setDefaultTimeout(15000);
+ await p.addInitScript(()=>{
+   const buttons=Array.from({length:16},()=>({value:0,pressed:false}));
+   window.padButtons=buttons;
+   window.padPolls=0;
+   Object.defineProperty(navigator,'getGamepads',{value:()=>{
+     window.padPolls++;
+     return [{connected:true,axes:[0,0],buttons}];
+   }});
+ });
+ async function gamepadTap(index){
+   for(const down of [true,false]){
+     const before=await p.evaluate(([i,pressed])=>{
+       window.padButtons[i]={pressed,value:Number(pressed)};
+       return window.padPolls;
+     },[index,down]);
+     // Hold across multiple real polls to catch accidental double activation.
+     await p.waitForFunction(n=>window.padPolls>=n+2,before);
+   }
+ }
  await p.goto(base);
  await b('start').waitFor();
- await tap('setup');await tap('opt-throttle-manual');await tap('opt-laps-1');await tap('back');
+ assert.doesNotMatch(await p.locator('meta[name=viewport]').getAttribute('content'),/maximum-scale|user-scalable/i);
+ await tap('setup');
+ assert.match(await p.locator('.sheet').evaluate(el=>getComputedStyle(el).touchAction),/manipulation|pinch-zoom|auto/);
+ await tap('opt-throttle-manual');await tap('opt-laps-1');await tap('back');
  await tap('pilot');await tap('pick-3');await tap('choose');
  assert.match(await b('pilot').innerText(),/Qwen/);
  await tap('track');await tap('reverse');
@@ -71,8 +93,29 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  const frozen=await p.locator('#timer').textContent();
  await tap('photo');await p.locator('[data-photo="plus"]').tap();
  await p.locator('[data-photo="reset"]').tap();
+ for(const [width,height] of [[320,568],[568,320]]){
+   await p.setViewportSize({width,height});
+   await p.locator('.vp-zoom').waitFor({state:'hidden'});
+   await p.locator('[data-photo="back"]').focus();
+   for(const action of ['reset','hide','save','back']){
+     await p.keyboard.press('Tab');
+     assert.equal(await p.evaluate(()=>document.activeElement.dataset.photo),action);
+   }
+   await p.keyboard.press('Shift+Tab');
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.photo),'save');
+ }
  await p.setViewportSize({width:669,height:867});
  await p.locator('[data-photo="back"]').tap();
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.action),'photo');
+ for(const exit of [1,9]){ // B and Start both return to pause, even with photo controls hidden.
+   await gamepadTap(0); // A on the restored Photo mode button
+   await p.locator('.vt-photo').waitFor();
+   await p.keyboard.press('h');
+   await p.locator('.vp-tools').waitFor({state:'hidden'});
+   await gamepadTap(exit);
+   assert.ok(await b('resume').isVisible());
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.action),'photo');
+ }
  assert.equal(await p.locator('#timer').textContent(),frozen);
  await p.keyboard.press('Escape');
  await p.locator('#hud').waitFor();

@@ -104,6 +104,57 @@ test('item defence, cooldowns, immunity and boost charges apply once',()=>{
   assert.ok(a.boost>0&&a.tow>0&&a.magnet>0);
 });
 
+function nearbyPair(lapsApart,gap){
+  const race=new Race(courses[0],pilots,{level:2,laps:4,assist:false});
+  const a=race.me,b=race.racers[0];
+  race.racers=[a,b];race.ladder=race.racers.slice();
+  race.time=4;
+  for(const [racer,lap,offset] of [[a,1,0],[b,1+lapsApart,gap]]){
+    Object.assign(racer,{lap,s:lap*race.course.length+100+offset,x:0,speed:50,charge:0});
+  }
+  return {race,a,b};
+}
+
+test('contact follows physical distance even when race order is a lap or two apart',()=>{
+  for(const offset of [-1,1,2]){
+    const {race,a,b}=nearbyPair(offset,3);
+    a.speed=75;
+    race.tick(cruise);
+    assert.ok(a.impact>0&&b.impact>0);
+    assert.ok(a.speed<72&&b.speed>51,'the physically trailing racer nudges the one ahead');
+    assert.equal(race.ladder[0],offset>0?b:a);
+    assert.equal(a.lap,1);assert.equal(b.lap,1+offset);
+  }
+  const {race,a,b}=nearbyPair(-1,8);
+  race.tick(cruise);
+  assert.equal(a.impact+b.impact,0);
+});
+
+test('traffic, drafting and items use signed road distance across laps',()=>{
+  for(const offset of [-1,0,1,2]){
+    const {race,a,b}=nearbyPair(offset,15);
+    a.tow=1;a.speed=a.top+14;
+    const speed=a.speed;
+    race.update(a,cruise,step);
+    assert.ok(a.draft>0&&a.speed>speed,'draft and Tractor pull toward a racer ahead');
+    a.item='pulse';race.use();
+    assert.ok(b.stun>0,'Ripple reaches adjacent traffic');
+
+    const behind=nearbyPair(offset,-15);
+    behind.a.tow=1;behind.a.speed=speed;
+    behind.race.update(behind.a,cruise,step);
+    assert.ok(!behind.a.draft&&behind.a.speed<speed,'no towing or drafting backwards');
+    const close=nearbyPair(offset,2);
+    close.b.x=3;
+    const avoidRight=close.race.think(close.a,step).steer;
+    close.b.x=-3;
+    assert.ok(avoidRight<close.race.think(close.a,step).steer,'AI steers away from nearby rivals');
+  }
+  const {race,a,b}=nearbyPair(1,55);
+  a.item='pulse';race.use();
+  assert.equal(b.stun,0);
+});
+
 test('install identity and versioned offline inventory match this folder',()=>{
   const m=JSON.parse(readFileSync(new URL('manifest.webmanifest',root),'utf8'));
   assert.equal(m.scope,'./');

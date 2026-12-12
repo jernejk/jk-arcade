@@ -45,6 +45,7 @@ function routeKey(k){return opt.reverse?k+'-reverse':k}
 const audio=createAudio(),menu=$('menu'),pad=$('pad');
 let vis,race,mode=0,cup=null,view='home',previous='home',preview=0;
 let current='home',paused=false,ready=false,countdown=0,accum=0,nextFrame=0;
+let closePhoto=null;
 let newRecord=false,ghost=[],finishWait=0,bannerUntil=0,toastTimer;
 const controls=createControls(pad,{
  pause,boost:()=>{if(current==='live'&&!race.boost(race.me))showBanner(race.me.charge<50?'Fill a boost bar':'Recharging',.5)},
@@ -164,7 +165,7 @@ function help(){
  <h3>Catch the leader</h3><p>Collect cyan crystals to fill your two boost bars. Spend each gold bar on a straight. Gold boxes hold one item at a time. Press Use when the moment is right.</p>
  <div class="box">${Object.values(items).map(i=>`<p><strong style="color:${i.color}">${i.icon} ${i.label}</strong> · ${i.detail}</p>`).join('')}</div>
  <h3>Keyboard</h3><p>Steer with A/D or ←/→. W or ↑ accelerates, S or ↓ brakes. Space drifts, Shift boosts and E uses your item. C changes camera. P or Escape pauses.</p>
- <h3>Controller</h3><p>Left stick or D-pad to steer. Right trigger for gas, left for brake. A drifts, B boosts and X uses an item. Start pauses. Select menus with A and go back with B.</p>
+ <h3>Controller</h3><p>Left stick or D-pad to steer. Right trigger for gas, left for brake. A drifts, B boosts and X uses an item. Start pauses. Select menus with A and go back with B. In Photo mode, B or Start returns to pause.</p>
  <h3>Motion steering</h3><p>In Settings, hold the phone in your playing position and choose Tilt. Lower an edge to turn that way. Choose Tilt + pitch if you also want to control speed. Set manual throttle to coast at neutral. Pause to recalibrate.</p>
  <div class="row">${btn('setup','Settings')}${btn('back','Got it','primary')}</div>`);
 }
@@ -304,7 +305,12 @@ async function act(id){
   case 'help':previous=current;help();break;
   case 'resume':resume();break;
   case 'photo':
-   current='photo';menu.hidden=true;openPhoto(vis,race,pauseScreen);break;
+   current='photo';menu.hidden=true;
+   closePhoto=openPhoto(vis,race,()=>{
+    closePhoto=null;pauseScreen();
+    menu.querySelector('[data-action="photo"]').focus();
+   });
+   break;
   case 'retry':case 'quit':
    previous=current;
    overlay('confirm',key==='retry'?'Restart race?':mode===1?'Leave cup?':'Leave race?',`<p>${key==='quit'&&mode===1?'This ends the current championship.':'Current race progress will be lost.'}</p><div class="row">${btn('back','Stay')}${btn(key==='retry'?'again':'home',key==='retry'?'Restart':'Leave','primary')}</div>`);
@@ -344,6 +350,10 @@ menu.addEventListener('input',e=>{
 });
 $('pause').onclick=pause;$('angle').innerHTML=ico('camera');$('angle').onclick=cycleCamera;
 function navigate(a){
+ if(current==='photo'){
+  if(a==='back'||a==='start')closePhoto?.();
+  return;
+ }
  if(menu.hidden||!ready)return;
  if(a==='back'){back();return}
  if((current==='track'||current==='pilot')&&(a==='left'||a==='right')){
@@ -353,7 +363,7 @@ function navigate(a){
  const focused=menu.querySelector('[data-focus]')||document.activeElement;
  const ix=list.indexOf(focused);
  const primary=menu.querySelector('.primary')||list[0];
- if(a==='accept'){(ix<0?primary:focused)?.click();return}
+ if(a==='accept'||a==='start'){(ix<0?primary:focused)?.click();return}
  if(focused?.type==='range'&&(a==='right'||a==='left')){
   focused.value=Number(focused.value)+(a==='right'?5:-5);focused.dispatchEvent(new Event('input',{bubbles:true}));return;
  }
@@ -372,9 +382,10 @@ document.addEventListener('keydown',e=>{
 let lastUI=0;
 function frame(time){
  requestAnimationFrame(frame);
- if(!ready||document.hidden||current==='photo')return;
+ if(!ready||document.hidden)return;
  const game=current==='live'||current==='grid'||current==='finish';
- if(!game&&(time-lastUI)<(opt.motion?32:150))return;
+ // While paused, including Photo mode, keep reading button edges without drawing or racing.
+ if(!game&&!paused&&(time-lastUI)<(opt.motion?32:150))return;
  lastUI=time;
  const dt=clamp((time-nextFrame)/1000,0,.125);nextFrame=time;
  const input=controls.read(dt);
