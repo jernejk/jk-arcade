@@ -269,6 +269,33 @@ test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+en
  await tap('radio');assert.equal(await p.locator('#fm').isVisible(),false);
  await tap('back');
  await tap('records');await tap('album');await tap('find-0');
+ // Interpose a real opaque mesh between the lookout camera and Pip.
+ // Keep the DOM target available to exercise both activation paths.
+ await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const {Mesh,PlaneGeometry,MeshBasicMaterial}=await import('./three.mjs');
+  const draw=Visuals.prototype.draw;
+  await new Promise(resolve=>{
+   Visuals.prototype.draw=function(...args){
+    Visuals.prototype.draw=draw;
+    draw.apply(this,args);
+    const wall=new Mesh(new PlaneGeometry(20,20),new MeshBasicMaterial());
+    wall.position.lerpVectors(this.cam.position,this.pip.center,.5);
+    wall.lookAt(this.cam.position);
+    this.scene.add(wall);
+    wall.updateMatrixWorld();
+    window.clearSightline=()=>{
+     wall.removeFromParent();wall.geometry.dispose();wall.material.dispose();
+    };
+    resolve();
+   };
+  });
+ });
+ await tap('stamp');
+ await button('stamp').press('Enter');
+ assert.equal(await button('stamp').isVisible(),true);
+ assert.equal(await p.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('vt-v1-pip-'))),false);
+ await p.evaluate(()=>window.clearSightline());
  const rect=await button('stamp').boundingBox();
  await p.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
  assert.match(await button('another').textContent(),/Next/);

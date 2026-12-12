@@ -11,13 +11,13 @@ export function rim(b,color,x,y,z,r,width,depth,n=48,start=0,sweep=TAU){
   const front=depth/2,back=-front
   for(let i=0;i<n;i++){
     const j=i+1
-    b.face(color,p(i,r,front),p(i,r,back),p(j,r,back),p(j,r,front))
+    b.face(color,p(i,r,front),p(j,r,front),p(j,r,back),p(i,r,back))
     for(const sign of sides){
       const a=sign===1?i:j, c=i+j-a, d=sign*front
       if(width===r) b.face(color,[x,y,z+d],p(c,r,d),p(a,r,d))
       else b.face(color,p(c,r,d),p(a,r,d),p(a,r-width,d),p(c,r-width,d))
     }
-    if(width<r) b.face(color,p(j,r-width,front),p(j,r-width,back),p(i,r-width,back),p(i,r-width,front))
+    if(width<r) b.face(color,p(j,r-width,front),p(i,r-width,front),p(i,r-width,back),p(j,r-width,back))
   }
 }
 
@@ -53,7 +53,7 @@ function clockFace(ctx,z,sign,echo){
     const blade=new Section()
     blade.block(c,0,length*.44,0,w,length*.76,.36)
     blade.block(c,0,-1.31,0,w*.68,5.1,.34)
-    blade.face(c,[-w*1.3,length*.81,.14],[0,length,.14],[w*1.3,length*.81,.14])
+    blade.face(c,[-w*1.3,length*.81,.14],[w*1.3,length*.81,.14],[0,length,.14])
     const depth=hands.length?4.82:3.95
     hands.push(ctx.place(blade,x+sign*depth,y,z,yaw,true))
   }

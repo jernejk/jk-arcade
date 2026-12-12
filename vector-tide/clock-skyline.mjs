@@ -8,7 +8,7 @@ const pixels=[mint,'#48bef4','#ffac55','#b193ff',pink]
 
 // Each row follows the four faces of one building. Set the luminous glass a
 // little proud of the masonry so it never shares depth with the exterior.
-function windows(b,color,r,d,h,n,random){
+export function windows(b,color,r,d,h,n,random){
   const step=(h-6)/n
   for(let i=0;i<n;i++){
     const y=5+i*step
@@ -18,7 +18,7 @@ function windows(b,color,r,d,h,n,random){
         const c=random()<.41?color:0x302742
         b.face(c,p(j+.16,y),p(j+.84,y),p(j+.84,y+.51*step),p(j+.16,y+.51*step))
       }
-      const k=(a,v)=>[s*(r+.16),v,s*a*d]
+      const k=(a,v)=>[s*(r+.16),v,-s*a*d]
       b.face(i%4?0x322743:color,k(-.84,y),k(.84,y),k(.84,y+.4*step),k(-.84,y+.4*step))
     }
   }

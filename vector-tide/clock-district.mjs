@@ -57,7 +57,7 @@ function diner(ctx,future){
     b.drum(shell,s*33,0,0,15.8,15.8,13,16)
     b.drum(ink,s*33,3,0,16.12,16.12,7,16)
     for(let j=0;j<8;j++){
-      const p=(a,v)=>[s*(33+16.3*Math.sin(a*Math.PI/8)),v,16.3*Math.cos(a*Math.PI/8)]
+      const p=(a,v)=>[s*(33+16.3*Math.sin(a*Math.PI/8)),v,s*16.3*Math.cos(a*Math.PI/8)]
       b.face(j%2?'#ffbf73':'#ffdf97',p(j+.06,3.5),p(j+.94,3.5),p(j+.94,9.5),p(j+.06,9.5))
     }
     if(!future)b.drum(0x805974,s*29,-y,0,15,16,y,8)

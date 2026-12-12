@@ -515,7 +515,7 @@ function pick(delta,n){
  preview=n??((preview+delta+total)%total);
  if(current==='track')trackMenu();else pilotMenu();
 }
-async function act(id){
+async function act(id,tap){
  const [key,x,y]=id.split('-');
  audio.unlock();audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
  switch(key){
@@ -565,7 +565,9 @@ async function act(id){
   case 'album':album();break;
   case 'find':lookout(+x);break;
   case 'stamp':
-   if(pip.collect(vis.course.id))audio.cue('win');
+   if(current!=='lookout')break;
+   if(!pip.stamp(vis,tap)){notify('Wait for a clear view of Pip');break}
+   audio.cue('win');
    screen('lookout',pip.caption());draw(0);break;
   case 'another':{const next=pip.next();if(next<0)album();else lookout(next);break}
   case 'skip':album();break;
@@ -626,7 +628,7 @@ $('world').addEventListener('click',e=>{
  else act('clean');
 });
 menu.addEventListener('click',e=>{
- const b=e.target.closest('button');if(b)act(b.dataset.action);
+ const b=e.target.closest('button');if(b)act(b.dataset.action,e.detail?e:null);
 });
 menu.addEventListener('input',e=>{
  if(e.target.type==='range'){opt[e.target.id]=+e.target.value/100;prefsChanged()}

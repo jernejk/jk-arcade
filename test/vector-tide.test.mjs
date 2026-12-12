@@ -145,8 +145,10 @@ test('every world has its own station and a single persistent Pip stamp',()=>{
  assert.equal(new Set(tracks.map(c=>tunes[c.id]).filter(Boolean)).size,tracks.length);
  for(const [i,c] of tracks.entries()){
   assert.match(book.start(i),/Find Pip/);
-  assert.equal(book.collect(c.id),true);
-  assert.equal(book.collect(c.id),false);
+  const vis={scene:new Scene(),cam:new PerspectiveCamera(60,1,1,1000),course:c,
+   pip:{center:new Vector3(0,0,-200),radius:3.22},w:720,h:720};
+  assert.equal(book.stamp(vis),true);
+  assert.equal(book.stamp(vis),false);
   assert.equal(book.next(),i===tracks.length-1?-1:i+1);
  }
  assert.equal(memory.size,tracks.length);
@@ -158,11 +160,22 @@ test('a hidden traveller cannot be stamped by tapping the building in front',()=
  const wall=new Mesh(new PlaneGeometry(30,30),new MeshBasicMaterial());
  wall.position.z=-100;scene.add(wall);scene.updateMatrixWorld();
  const vis={scene,cam,course:courses[0],pip:{center:new Vector3(0,0,-200),radius:3.22},w:720,h:720};
- const album=passport(()=>null,()=>true,{});
+ let writes=0;
+ const album=passport(()=>null,()=>{writes++;return true},{});
  const tap={clientX:360,clientY:360};
  assert.equal(album.onTour(vis,tap),undefined);
+ assert.equal(album.stamp(vis,tap),false);
+ assert.equal(album.stamp(vis),false); // keyboard / gamepad
  wall.visible=false;
+ vis.pip.center.x=300;
+ assert.equal(album.stamp(vis),false);
+ vis.pip.center.x=0;
+ assert.equal(album.stamp(vis,{clientX:10,clientY:10}),false);
+ assert.equal(writes,0);
+ assert.equal(album.tally(),'0 / 16');
  assert.match(album.onTour(vis,tap),/1 \/ 16/);
+ assert.equal(album.stamp(vis),false);
+ assert.equal(writes,1);
  assert.equal(album.onTour(vis,tap),undefined);
 });
 

@@ -8,8 +8,13 @@ export function passport(load,save,{btn,icon}){
  const found=new Set(tracks.filter(c=>load('pip-'+c.id)===1).map(c=>c.id));
  let index=0,elapsed=0,reveal=0,persisted=true;
  function tally(){return found.size+' / '+tracks.length}
- function collect(id){
+ function stamp(vis,tap){
+  const {id}=vis.course;
   if(found.has(id))return false;
+  const target=project(vis);
+  if(!target)return false;
+  if(tap&&Math.hypot(tap.clientX-target.x,tap.clientY-target.y)>target.r)return false;
+  if(obscured(vis))return false;
   found.add(id);
   if(!save('pip-'+id,1))persisted=false;
   return true;
@@ -85,10 +90,7 @@ export function passport(load,save,{btn,icon}){
   return hits.length>0;
  }
  function onTour(vis,e){
-  const target=project(vis);
-  if(!target||Math.hypot(e.clientX-target.x,e.clientY-target.y)>target.r)return;
-  const {id}=vis.course;
-  if(!found.has(id)&&!obscured(vis)&&collect(id))return '★ '+sightings[id].name+' · '+tally();
+  if(stamp(vis,e))return '★ '+sightings[vis.course.id].name+' · '+tally();
  }
- return {album,caption,collect,tally,start,next,shot,focus,onTour};
+ return {album,caption,stamp,tally,start,next,shot,focus,onTour};
 }
