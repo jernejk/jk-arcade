@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '8a8794dc5e95ac0ab4b036f9'
+const appVersion = 'bfe6445017826307a449c1e0'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
