@@ -1,18 +1,26 @@
-const status = document.querySelector('#status');
-const template = document.querySelector('#machine-t');
+const $ = selector => document.querySelector(selector);
+const status = $('#status');
+const theme = $('#theme');
+const root = document.documentElement;
+const favoriteKey = 'jk-arcade-favorites';
+const favorites = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(favoriteKey));
+  if (Array.isArray(saved)) saved.forEach(id => favorites.add(id));
+} catch { /* Keep working in memory. */ }
 
-const theme = document.querySelector('#theme');
-const prefersDark = matchMedia('(prefers-color-scheme: dark)');
-function currentTheme() { return document.documentElement.dataset.theme || (prefersDark.matches ? 'dark' : 'light'); }
-function labelTheme() { theme.setAttribute('aria-label', `Switch to ${currentTheme() === 'dark' ? 'light' : 'dark'} theme`); }
+function updateTheme() {
+  const light = root.dataset.theme === 'light';
+  theme.setAttribute('aria-label', 'Switch to ' + (light ? 'dark' : 'light') + ' theme');
+  theme.querySelector('use').setAttribute('href', light ? '#i-moon' : '#i-sun');
+  $('meta[name="theme-color"]').content = light ? '#f4f3fb' : '#10111c';
+}
 theme.addEventListener('click', () => {
-  const next = currentTheme() === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem('jk-arcade-theme', next); } catch {}
-  labelTheme();
+  root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('jk-arcade-theme', root.dataset.theme); } catch {}
+  updateTheme();
 });
-prefersDark.addEventListener('change', labelTheme);
-labelTheme();
+updateTheme();
 
 const KEY = /(WASD|Arrows?|arrows?|Space|Esc|Enter|Shift|Cmd|Ctrl|\d\s?[–-]\s?\d|\b[A-Z]\b)/g;
 function controlsNodes(text) {
@@ -41,90 +49,6 @@ function playsOn(game) {
   return out;
 }
 
-function glowFrom(img) {
-  const w = 32, h = 20;
-  const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0, w, h);
-  const d = ctx.getImageData(0, 0, w, h).data;
-  const buckets = new Map();
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i + 1], b = d[i + 2];
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    if (max < 70 || (max - min) / max < 0.3) continue;
-    const key = (r >> 5) << 6 | (g >> 5) << 3 | (b >> 5);
-    const e = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
-    e.n++; e.r += r; e.g += g; e.b += b;
-    buckets.set(key, e);
-  }
-  let best = null;
-  for (const e of buckets.values()) if (!best || e.n > best.n) best = e;
-  if (!best) return null;
-  const mean = (best.r + best.g + best.b) / (3 * best.n);
-  const vivid = [best.r, best.g, best.b].map(c => Math.min(255, Math.max(0, mean + (c / best.n - mean) * 1.5)));
-  const scale = 225 / Math.max(...vivid);
-  return `rgb(${vivid.map(c => Math.round(c * scale)).join(' ')})`;
-}
-function applyGlow(article, img) {
-  const run = () => { try { const c = article.dataset.accent || glowFrom(img); if (c) article.style.setProperty('--glow', c); } catch {} };
-  if (img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, { once: true });
-}
-
-let shown = 0;
-function machine(game) {
-  const index = shown++;
-  const node = template.content.firstElementChild.cloneNode(true);
-  node.id = game.id;
-  if (game.accent) node.dataset.accent = game.accent;
-  const screen = node.querySelector('.screen');
-  const img = screen.querySelector('img');
-  img.src = game.shot;
-  img.alt = `${game.title} screenshot`;
-  img.loading = index < 2 ? 'eager' : 'lazy';
-  img.addEventListener('error', () => screen.remove(), { once: true });
-  screen.href = game.url;
-  applyGlow(node, img);
-
-  node.querySelector('.marquee').textContent = game.title;
-  node.querySelector('.pitch').textContent = game.pitch;
-  if (game.note) { const note = node.querySelector('.note'); note.textContent = game.note; note.hidden = false; }
-  const controls = node.querySelector('.controls');
-  if (game.controls) controls.append(controlsNodes(game.controls)); else controls.remove();
-
-  const plays = node.querySelector('.plays');
-  const modes = playsOn(game);
-  if (modes.length) {
-    for (const m of modes) {
-      const li = document.createElement('li');
-      li.innerHTML = ICONS[m];
-      li.append(LABELS[m]);
-      plays.append(li);
-    }
-  } else plays.remove();
-
-  const go = node.querySelector('.go');
-  const a = document.createElement('a');
-  a.className = 'play'; a.href = game.url;
-  a.append('Play');
-  const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = ` ${game.title}`;
-  a.append(sr);
-  const where = document.createElement('span'); where.className = 'where';
-  const target = new URL(game.url, location.href);
-  where.textContent = target.origin === location.origin ? 'plays right here' : target.host;
-  go.append(a, where);
-  return node;
-}
-
-function thumb(game) {
-  const li = document.createElement('li');
-  const a = document.createElement('a'); a.href = `#${game.id}`;
-  const img = document.createElement('img'); img.src = game.shot; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-  const span = document.createElement('span'); span.textContent = game.title;
-  a.append(img, span); li.append(a);
-  return li;
-}
-
 const install = document.querySelector('#install');
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let deferredPrompt = null;
@@ -146,25 +70,229 @@ if (iOS && !standalone) document.querySelector('#ios-hint').hidden = false;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+const template = $('#machine-t');
+const modal = $('#info');
+const feature = $('.feature');
+const search = $('#search');
+const onSurge = location.hostname === 'jk-arcade.surge.sh';
+let games = [];
+let featured = [];
+let slide = 0;
+let savedOnly = false;
+let genre = 'All';
+let matches = [];
+
+function destination(game) {
+  // Keep hosted games on their original origins so they can still read old saves.
+  return onSurge && game.surgeUrl ? game.surgeUrl : game.url;
+}
+
+function saveButton(button, game) {
+  button.dataset.game = game.id;
+  const active = favorites.has(game.id);
+  button.setAttribute('aria-pressed', active);
+  button.setAttribute('aria-label', 'Favorite ' + game.title);
+  button.title = active ? 'Remove from favorites' : 'Add to favorites';
+  button.onclick = () => {
+    if (favorites.has(game.id)) favorites.delete(game.id);
+    else favorites.add(game.id);
+    try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch {}
+    document.querySelectorAll('.save').forEach(other => {
+      if (other.dataset.game === game.id) saveButton(other, game);
+    });
+    filterGames();
+    if (!modal.open && savedOnly) focusResult();
+  };
+}
+
+function focusResult() {
+  ($('#ready-list article:not([hidden]) .play') || $('#reset')).focus({ preventScroll: true });
+}
+
+function showInfo(game) {
+  $('#info-title').textContent = game.title;
+  $('.preview').src = game.shot;
+  $('.preview').alt = game.title + ' gameplay';
+  $('.pitch').textContent = game.pitch;
+  $('.note').hidden = !game.note;
+  $('.note').textContent = game.note || '';
+  $('.controls').replaceChildren(controlsNodes(game.controls));
+  const plays = $('.plays');
+  plays.replaceChildren();
+  for (const mode of playsOn(game)) {
+    const item = document.createElement('li');
+    item.innerHTML = ICONS[mode];
+    item.append(LABELS[mode]);
+    plays.append(item);
+  }
+  const url = new URL(destination(game), location.href);
+  $('#play-info').href = url.href;
+  $('#play-info').setAttribute('aria-label', 'Play ' + game.title);
+  $('.where').textContent = url.origin === location.origin ? 'Plays here in your browser.' : 'Opens on ' + url.hostname;
+  $('#classic-saves').hidden = !game.classicUrl;
+  if (game.classicUrl) {
+    $('#classic-saves').href = game.classicUrl;
+    $('.where').textContent = 'Played Classic on Surge before? Your earlier saves are on the original site.';
+  }
+  saveButton($('#info .save'), game);
+  modal.showModal();
+  modal.scrollTop = 0;
+}
+$('#close').onclick = () => modal.close();
+modal.addEventListener('click', event => {
+  if (event.target !== modal) return;
+  const b = modal.getBoundingClientRect();
+  if (event.clientX < b.left || event.clientX > b.right || event.clientY < b.top || event.clientY > b.bottom) modal.close();
+});
+modal.addEventListener('close', () => {
+  if (document.activeElement === document.body && savedOnly) focusResult();
+});
+
+function machine(game, index) {
+  const card = template.content.firstElementChild.cloneNode(true);
+  card.id = game.id;
+  const play = card.querySelector('.play');
+  play.href = destination(game);
+  play.setAttribute('aria-label', 'Play ' + game.title);
+  const image = card.querySelector('img');
+  image.loading = index < 4 ? 'eager' : 'lazy';
+  image.addEventListener('error', () => { image.src = game.shot; }, { once: true });
+  image.src = 'art/covers/' + game.id + '.webp';
+  card.querySelector('.marquee').textContent = game.title;
+  card.querySelector('.genre').textContent = game.genre;
+  saveButton(card.querySelector('.save'), game);
+  const about = card.querySelector('.about');
+  about.setAttribute('aria-label', 'About ' + game.title);
+  about.title = 'Game info';
+  about.onclick = () => showInfo(game);
+  return card;
+}
+
+function showFeature(index) {
+  slide = (index + featured.length) % featured.length;
+  const game = featured[slide];
+  $('.feature-art').style.backgroundImage = 'url("art/' + game.id + '.webp")';
+  feature.classList.toggle('long', game.title.length > 9);
+  $('#featured-title').textContent = game.title;
+  $('#featured-pitch').textContent = game.feature;
+  $('#play-feature').href = destination(game);
+  $('#play-feature').setAttribute('aria-label', 'Play ' + game.title);
+  $('#about-feature').onclick = () => showInfo(game);
+  [...$('#dots').children].forEach((dot, i) => dot.setAttribute('aria-pressed', i === slide));
+}
+
+function setupFeatures() {
+  featured = games.filter(game => game.feature);
+  $('.paging').hidden = featured.length < 2;
+  featured.forEach((game, i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.setAttribute('aria-label', 'Feature ' + game.title);
+    dot.onclick = () => showFeature(i);
+    $('#dots').append(dot);
+  });
+  $('#prev').onclick = () => showFeature(slide - 1);
+  $('#next').onclick = () => showFeature(slide + 1);
+  let swipe;
+  feature.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' && !event.target.closest('a, button')) swipe = event;
+  });
+  feature.addEventListener('pointercancel', () => { swipe = null; });
+  feature.addEventListener('pointerup', event => {
+    if (swipe?.pointerId !== event.pointerId) return;
+    const dx = event.clientX - swipe.clientX;
+    const dy = event.clientY - swipe.clientY;
+    swipe = null;
+    if (Math.abs(dx) > Math.max(50, Math.abs(dy))) showFeature(slide - Math.sign(dx));
+  });
+  if (featured.length) showFeature(0);
+}
+
+function filterGames() {
+  const query = search.value.trim().toLowerCase();
+  feature.hidden = !featured.length || savedOnly || !!query;
+  $('#view-name').textContent = query ? 'Results' : savedOnly ? 'Favorites' : 'All games';
+  $('#library').setAttribute('aria-pressed', !savedOnly);
+  $('#favorites').setAttribute('aria-pressed', savedOnly);
+  document.querySelectorAll('.filters button').forEach(button => {
+    button.setAttribute('aria-pressed', button.textContent === genre);
+  });
+  matches = games.filter(game => {
+    const show = (!savedOnly || favorites.has(game.id)) && (genre === 'All' || game.genre === genre)
+      && (!query || [game.title, game.genre, game.feature].join(' ').toLowerCase().includes(query));
+    document.getElementById(game.id).hidden = !show;
+    return show;
+  });
+  const n = matches.length;
+  $('#count').textContent = n;
+  $('#results').textContent = n + (n === 1 ? ' game' : ' games') + (savedOnly ? ' in favorites' : '');
+  $('#random').disabled = !n;
+  $('.empty').hidden = !!n;
+  if (!n) {
+    const noFavorites = savedOnly && !games.some(game => favorites.has(game.id));
+    $('.empty h3').textContent = noFavorites ? 'No favorites yet' : 'No games found';
+    $('.empty p').textContent = noFavorites ? 'Tap the heart on a game to keep it here.' : 'Try a different title or genre.';
+  }
+}
+
+function view(onlyFavorites, keepHash = false) {
+  savedOnly = onlyFavorites;
+  genre = 'All';
+  search.value = '';
+  $('.filters').scrollLeft = 0;
+  if (location.hash && !keepHash) history.replaceState(null, '', location.pathname + location.search);
+  filterGames();
+}
+function setupLibrary() {
+  games.forEach((game, index) => $('#ready-list').append(machine(game, index)));
+  for (const name of ['All', ...new Set(games.map(game => game.genre))]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.onclick = () => {
+      genre = name;
+      filterGames();
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    $('.filters').append(button);
+  }
+  $('#library').onclick = () => view(false);
+  $('#favorites').onclick = () => view(true);
+  $('#reset').onclick = () => { view(false); $('#library').focus(); };
+  $('#random').onclick = () => {
+    if (matches.length) location.assign(destination(matches[Math.floor(Math.random() * matches.length)]));
+  };
+  search.addEventListener('input', filterGames);
+  document.addEventListener('keydown', event => {
+    if (event.key !== '/' || modal.open || event.target === search || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    search.focus();
+  });
+  filterGames();
+  $('#ready').hidden = false;
+}
+
+// The browser can follow the fragment before the asynchronously loaded cards exist.
+function followLink() {
+  let id;
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  if (!games.some(game => game.id === id)) return;
+  const card = document.getElementById(id);
+  if (modal.open) modal.close();
+  if (card.hidden) view(false, true);
+  card.scrollIntoView({ behavior: 'instant' });
+  card.querySelector('.play').focus({ preventScroll: true });
+}
+
 try {
   const response = await fetch('./games.json', { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`games.json returned ${response.status}`);
-  const games = await response.json();
-  const list = document.querySelector('#ready-list');
-  games.forEach(g => list.append(machine(g)));
-  document.querySelector('#ready').hidden = false;
-  const strip = document.querySelector('#strip');
-  games.forEach(g => strip.append(thumb(g)));
-  strip.parentElement.hidden = games.length < 2;
+  if (!response.ok) throw new Error('games.json returned ' + response.status);
+  games = await response.json();
+  setupFeatures();
+  setupLibrary();
   status.textContent = '';
-  // The browser may have tried to follow this link before the cards existed.
-  let id;
-  try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* Ignore malformed fragments. */ }
-  if (id && games.some(game => game.id === id) && document.activeElement === document.body) {
-    const card = document.getElementById(id);
-    card.scrollIntoView({ behavior: 'instant' });
-    card.querySelector('.play').focus({ preventScroll: true });
-  }
+  if (document.activeElement === document.body) followLink();
+  window.addEventListener('hashchange', followLink);
 } catch (error) {
-  status.textContent = `Couldn't load the game list (${error.message}). Refresh to try again.`;
+  status.textContent = "Couldn't load the game list (" + error.message + "). Refresh to try again.";
 }

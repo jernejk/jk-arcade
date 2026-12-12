@@ -13,6 +13,12 @@ test('each game has a unique entry and an offline preview', () => {
   assert.equal(new Set(games.map(g => g.id)).size, games.length);
   for (const g of games) {
     assert.ok(g.id && g.title && g.pitch && g.controls && g.url, g.id);
+    assert.ok(g.genre, g.id);
+    assert.ok(core.includes('art/covers/' + g.id + '.webp'), g.id);
+    if (g.feature) assert.ok(core.includes('art/' + g.id + '.webp'), g.id);
+    for (const url of [g.surgeUrl, g.classicUrl].filter(Boolean)) {
+      assert.match(url, /^https:\/\/[a-z0-9-]+\.surge\.sh\//);
+    }
     assert.ok(core.includes(g.shot), g.shot);
     if (!g.url.startsWith('https://')) {
       const target = new URL(g.url, root);
@@ -24,4 +30,13 @@ test('each game has a unique entry and an offline preview', () => {
 
 test('the cache can be installed from this checkout', () => {
   for (const path of core) present(path === './' ? 'index.html' : path);
+});
+
+test('the launcher keeps the original Surge game destinations and both new games', () => {
+  const links = new Set(games.flatMap(g => [g.surgeUrl || g.url, g.classicUrl].filter(Boolean)));
+  for (const url of ['tideline/', 'clinkwell/', 'piece-by-pixel/', 'https://piece-by-pixel-jk.surge.sh/#gull-harbor@master',
+    'https://jk-loose-ends.surge.sh/', 'https://prism-pop-painter-20260613.surge.sh/#play']) {
+    assert.ok(links.has(url), url);
+  }
+  assert.ok(games.filter(g => g.feature).length > 1);
 });

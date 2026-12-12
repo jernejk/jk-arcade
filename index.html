@@ -5,10 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JK's Arcade</title>
-<meta name="description" content="Small browser games JK built with AI. Free, no sign-up, and most of them play fine on a phone.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f4f2f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#13112a" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Play JK’s collection of free browser games. Find a new favorite, solve a daily puzzle or jump into an arcade challenge.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#10111c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,66 +16,122 @@
 <meta name="apple-mobile-web-app-title" content="JK's Arcade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/Bungee-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="tideline/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="art/tideline.webp" as="image" fetchpriority="high">
 <meta property="og:type" content="website">
 <meta property="og:title" content="JK's Arcade">
-<meta property="og:description" content="Small browser games by JK. Pick one. Press play.">
+<meta property="og:description" content="Free games from JK’s personal arcade. Pick one and play.">
 <meta property="og:image" content="https://jernejk.github.io/jk-arcade/icons/icon-512.png">
 <link rel="stylesheet" href="launcher.css">
 <script>
-try { const t = localStorage.getItem('jk-arcade-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+try { if (localStorage.getItem('jk-arcade-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
 </script>
 </head>
 <body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.7a5.6 5.6 0 0 0-8 0l-.8.9-.8-.9a5.6 5.6 0 1 0-8 8L12 21l8.8-8.3a5.6 5.6 0 0 0 0-8Z"/></symbol>
+  <symbol id="i-games" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M5 4.2c0-1.6 1.6-2.5 3-1.7l13 7.8c1.3.8 1.3 2.6 0 3.4L8 21.5c-1.4.8-3-.1-3-1.7Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-die" viewBox="0 0 24 24"><g transform="rotate(-12 12 12)"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></g></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+</svg>
 <a class="skip" href="#ready">Skip to the games</a>
-
 <header class="top">
-  <div class="brand">
-    <h1 class="name">JK's Arcade</h1>
-    <p class="intro">I've been building small games on the side, mostly to see how far I can push AI coding tools. These are the ones I'd hand to a friend. They're free, they run in the browser, and most of them play fine on a phone.</p>
-    <p class="ios-hint" id="ios-hint" hidden>To keep the arcade on your Home Screen, tap Share, then Add to Home Screen.</p>
-  </div>
-  <div class="top-actions">
-    <button class="install" id="install" type="button" hidden>Install</button>
-    <button class="theme" id="theme" type="button" aria-label="Switch to dark theme">
-      <svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></g></svg>
-      <svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>
-    </button>
+  <div class="wrap bar">
+    <h1><a class="brand" href="./" aria-label="JK's Arcade home">
+      <svg class="joystick" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#858ab8" d="M7 8h3v9H7z"/><path fill="#e8eeff" d="M7 8h1.5v8H7z"/>
+        <path fill="#c52f62" d="M6 1h5v1h2v2h1v4h-1v2h-2v1H6v-1H4V8H3V4h1V2h2z"/>
+        <path fill="#ff536a" d="M6 1h5v1h1v2h1v2h-1v2h-2v1H6V8H4V4h1V2h1z"/>
+        <path fill="#ffe1b0" d="M6 3h3v1H7v2H5V4h1z"/><path fill="#ffbd32" d="M15 12h5v4h-5z"/><path fill="#ffeb84" d="M15 12h5v1h-5z"/>
+        <path fill="#6b50d6" d="M3 15h18v1h2v6H1v-6h2z"/><path fill="#b4a2ff" d="M3 15h18v1h2v2H1v-2h2z"/>
+        <path fill="#403580" d="M3 22h18v1H3z"/><path fill="#61e7f2" d="M4 19h4v2H4z"/><path fill="#e7e1ff" d="M4 15h10v1H4z"/>
+      </svg>
+      <span>JK's <em>Arcade</em></span>
+    </a></h1>
+    <nav class="views" aria-label="Collection">
+      <button id="library" type="button" aria-pressed="true"><svg class="icon"><use href="#i-games"/></svg>Games</button>
+      <button id="favorites" type="button" aria-pressed="false"><svg class="icon"><use href="#i-heart"/></svg>Favorites</button>
+    </nav>
+    <div class="actions">
+      <label class="search"><svg class="icon"><use href="#i-search"/></svg>
+        <input type="search" id="search" aria-label="Search games" placeholder="Search games…" autocomplete="off" maxlength="80">
+        <kbd>/</kbd>
+      </label>
+      <button class="square" id="install" type="button" aria-label="Install arcade" title="Install arcade" hidden><svg class="icon"><use href="#i-install"/></svg></button>
+      <button class="square" id="theme" type="button" aria-label="Switch to light theme"><svg class="icon"><use href="#i-sun"/></svg></button>
+    </div>
   </div>
 </header>
-
-<main>
-  <p id="status" class="status" role="status">Loading the games…</p>
-  <nav class="strip-wrap" aria-label="Jump to a game" hidden>
-    <ul class="strip" id="strip"></ul>
-  </nav>
-
-  <section class="aisle" id="ready" aria-labelledby="ready-h" hidden>
-    <h2 id="ready-h" class="section-h">Ready to play</h2>
-    <p class="section-p">Tap a screen or hit Play. No accounts, no downloads. Each game keeps its own progress on your device.</p>
-    <div id="ready-list"></div>
-  </section>
-  <noscript><p class="status">This page needs JavaScript to read the game list.</p></noscript>
-</main>
-
-<footer class="foot">
-  <p>Made by JK. The write-ups live at <a href="https://jkdev.me">jkdev.me</a>.</p>
-  <p>Licences and art credits are still being sorted out, so ask before reusing anything. Display font: Bungee, <a href="fonts/OFL-Bungee.txt">SIL Open Font License</a>.</p>
-</footer>
-
-<template id="machine-t">
-  <article class="machine" tabindex="-1">
-    <a class="screen" tabindex="-1" aria-hidden="true"><img alt="" decoding="async" width="960" height="600"></a>
-    <div class="panel">
-      <h3 class="marquee"></h3>
-      <p class="pitch"></p>
-      <p class="note" hidden></p>
-      <p class="controls"></p>
-      <ul class="plays" aria-label="Plays with"></ul>
-      <p class="go"></p>
+<main class="wrap">
+  <p id="status" class="status" role="status">Loading games…</p>
+  <section class="feature" aria-label="Featured games" aria-roledescription="carousel" hidden>
+    <div class="feature-art" aria-hidden="true"></div>
+    <div class="feature-body">
+      <div class="eyebrow"><svg width="18" height="18" viewBox="0 0 17 17" fill="currentColor" aria-hidden="true"><path d="M7 0h3v3h1v2h6v3h-2v2h-2v3h1v3h-3v-1H9v-1H8v1H6v1H3v-3h1v-3H2V8H0V5h6V3h1z"/></svg>Featured game</div>
+      <div aria-live="polite" aria-atomic="true"><h2 id="featured-title"></h2><p id="featured-pitch"></p></div>
+      <div class="feature-actions">
+        <a id="play-feature" class="primary"><svg class="icon"><use href="#i-play"/></svg>Play now</a>
+        <button class="secondary" type="button" id="about-feature"><svg class="icon"><use href="#i-info"/></svg>Game info</button>
+      </div>
     </div>
+    <div class="paging">
+      <button id="prev" type="button" aria-label="Previous featured game"><svg class="icon"><use href="#i-arrow"/></svg></button>
+      <div id="dots"></div>
+      <button id="next" type="button" aria-label="Next featured game"><svg class="icon"><use href="#i-arrow"/></svg></button>
+    </div>
+  </section>
+  <section id="ready" aria-labelledby="ready-h" tabindex="-1" hidden>
+    <div class="toolbar">
+      <h2 id="ready-h"><span id="view-name">All games</span> <span id="count"></span></h2>
+      <div class="filters" aria-label="Filter by genre" role="group"></div>
+      <button type="button" id="random" title="Play a random game"><svg class="icon"><use href="#i-die"/></svg>Surprise me</button>
+    </div>
+    <p class="sr" id="results" role="status"></p>
+    <div id="ready-list"></div>
+    <div class="empty" hidden>
+      <h3></h3><p></p><button class="primary" type="button" id="reset">Browse all games</button>
+    </div>
+  </section>
+  <noscript><p class="status">Enable JavaScript to load the arcade.</p></noscript>
+</main>
+<footer class="wrap foot">
+  <p>Made by <a href="https://jkdev.me/">JK</a> with AI coding tools. Free to play, no account needed.</p>
+  <p id="ios-hint" hidden>Tap Share, then Add to Home Screen to keep the arcade on your device.</p>
+  <p>Ask before reusing games or art. Font licenses for <a href="fonts/OFL-Bungee.txt">Bungee</a> and <a href="tideline/fonts/OFL-Bricolage.txt">Bricolage Grotesque</a>.</p>
+</footer>
+<template id="machine-t">
+  <article class="machine">
+    <a class="play">
+      <div class="cover"><img alt="" decoding="async" width="640" height="400"><span class="launch"><svg class="icon"><use href="#i-play"/></svg></span></div>
+      <div class="caption"><h3 class="marquee"></h3><p class="genre"></p></div>
+    </a>
+    <button type="button" class="save"><svg class="icon"><use href="#i-heart"/></svg></button>
+    <button type="button" class="about"><svg class="icon"><use href="#i-info"/></svg></button>
   </article>
 </template>
-
+<dialog id="info" aria-labelledby="info-title">
+  <button type="button" id="close" aria-label="Close game info"><svg class="icon"><use href="#i-close"/></svg></button>
+  <img class="preview" alt="">
+  <div class="guide">
+    <h2 id="info-title"></h2><p class="pitch"></p>
+    <p class="note" hidden></p>
+    <h3>How to play</h3><p class="controls"></p>
+    <ul class="plays" aria-label="Plays with"></ul>
+    <div class="guide-actions">
+      <a class="primary" id="play-info"><svg class="icon"><use href="#i-play"/></svg>Play now</a>
+      <button class="save" type="button"><svg class="icon"><use href="#i-heart"/></svg></button>
+      <a id="classic-saves" hidden>Open original Classic ↗</a>
+    </div>
+    <p class="where"></p>
+  </div>
+</dialog>
 <script src="launcher.js" type="module"></script>
 </body>
 </html>

@@ -11,7 +11,9 @@
       "touch",
       "keyboard",
       "mouse"
-    ]
+    ],
+    "genre": "Puzzle",
+    "feature": "Sweep up seashells, chain pearls and beat the daily tide in just twelve casts."
   },
   {
     "id": "squash-merge",
@@ -19,7 +21,9 @@
     "pitch": "PRs ride a merge-queue belt past picky desk-bot reviewers, and four of a label squash into one commit. Flip Draft PRs, survive Friday deploys and On-call shifts, and collect 280 commit messages before the belt jams.",
     "controls": "Tap a worktree to send its top PR onto the belt. Revert undoes a tap, Rebase groups one worktree by label and flips its drafts, and +1 Runner adds a seat. Keys: Z, R and +.",
     "url": "squash-merge/",
-    "shot": "shots/squash-merge.webp"
+    "shot": "shots/squash-merge.webp",
+    "surgeUrl": "https://squash-merge.surge.sh/",
+    "genre": "Strategy"
   },
   {
     "id": "clinkwell",
@@ -33,7 +37,9 @@
       "touch",
       "keyboard",
       "mouse"
-    ]
+    ],
+    "genre": "Arcade",
+    "feature": "Aim your drop and kick a coin in midair. Light all the seals in six Mint Trials drops."
   },
   {
     "id": "craterwake",
@@ -41,7 +47,9 @@
     "pitch": "Wind-up tin tanks duel across the Saltpan Twins. Ride each shell across the water, bore through enamel cover, and drop Rivet’s island into the sea.",
     "controls": "Drag or A/D to turn, ↑/↓ for angle and W/S for power. Pick ammo with 1–4 and fire with Space or Enter.",
     "url": "craterwake/",
-    "shot": "shots/craterwake.webp"
+    "shot": "shots/craterwake.webp",
+    "surgeUrl": "https://craterwake.surge.sh/",
+    "genre": "Action"
   },
   {
     "id": "agentic-attack",
@@ -49,7 +57,8 @@
     "pitch": "Claude, Codex, Gemini and GrokBot hold the Harness against a worm of work items. Aim your subagents, watch your model upgrade mid-run, load skills from AGENTS.md, switch accounts when you hit a 429, and call in a community legend. A love letter to the AI community.",
     "controls": "Tap where to shoot; hold and drag to move the aim. ⚡ toggles Fast mode. In Pair Programming, a second finger steers the navigator.",
     "url": "https://agentic-attack-jk.surge.sh/",
-    "shot": "shots/agentic-attack.webp"
+    "shot": "shots/agentic-attack.webp",
+    "genre": "Action"
   },
   {
     "id": "nap-patch",
@@ -57,7 +66,9 @@
     "pitch": "Tuck sleepy bush critters into a patchwork quilt: one per patch, row and column, and no bumping. A daily quilt, plus an endless Quilt Trail of freshly stitched puzzles with five quilt patterns and sewn-on buttons.",
     "controls": "Tap to cross out, tap again to tuck in a critter, or long-press to tuck in one go; drag to cross out lots. Arrows move, Space, X, Enter, Z undo, H hint.",
     "url": "nap-patch/",
-    "shot": "shots/nap-patch.webp"
+    "shot": "shots/nap-patch.webp",
+    "surgeUrl": "https://nap-patch.surge.sh/",
+    "genre": "Puzzle"
   },
   {
     "id": "piece-by-pixel",
@@ -70,7 +81,10 @@
       "touch",
       "keyboard",
       "mouse"
-    ]
+    ],
+    "classicUrl": "https://piece-by-pixel-jk.surge.sh/#gull-harbor@master",
+    "genre": "Puzzle",
+    "feature": "Chart a path through floating islands and deliver Sky Mail to ten pixel-art destinations."
   },
   {
     "id": "tumbleverse",
@@ -78,7 +92,9 @@
     "pitch": "Smash endless generated towers, castles and tiny planets. Unlimited ammo, gravity powers, ranks to climb and a daily demolition.",
     "controls": "Tap or click to fire, hold to keep firing; side buttons for powers and Next; two fingers or right-drag to orbit.",
     "url": "tumbleverse/",
-    "shot": "shots/tumbleverse.webp"
+    "shot": "shots/tumbleverse.webp",
+    "surgeUrl": "https://tumbleverse-jk.surge.sh/",
+    "genre": "Arcade"
   },
   {
     "id": "loose-ends",
@@ -86,7 +102,9 @@
     "pitch": "Untangle porcelain shapes wrapped edge to edge in arrow cords. Endless levels, a daily puzzle, and boards of 200 cords.",
     "controls": "Tap a cord to pull it; drag to turn; pinch or scroll to zoom, two fingers to slide; hold to preview. Undo, hint and zoom buttons.",
     "url": "loose-ends/",
-    "shot": "shots/loose-ends.webp"
+    "shot": "shots/loose-ends.webp",
+    "surgeUrl": "https://jk-loose-ends.surge.sh/",
+    "genre": "Puzzle"
   },
   {
     "id": "jewel-swap",
@@ -94,7 +112,9 @@
     "pitch": "Lift a handful of jewels, then let the rest flow home in a chain reaction. A new picture every day, an endless Journey, and jewel cuts to earn.",
     "controls": "Tap a group of jewels, then the tray or a matching socket; Flow sends home everything that can go. F flow, H hint, R restart, Ctrl+Z undo.",
     "url": "jewel-swap/",
-    "shot": "shots/jewel-swap.webp"
+    "shot": "shots/jewel-swap.webp",
+    "surgeUrl": "https://jewel-swap-jk.surge.sh/",
+    "genre": "Puzzle"
   },
   {
     "id": "shiftworks",
@@ -102,7 +122,9 @@
     "pitch": "Draft one machine a shift, drop it beside a winding conveyor and out-earn a quota that keeps climbing. A new factory floor every run, a daily shift and five grades to climb.",
     "controls": "Tap a card, tap a glowing cell, start the shift. Tap a machine to inspect or upgrade it; 1×, 2× or 4× speed.",
     "url": "shiftworks/",
-    "shot": "shots/shiftworks.webp"
+    "shot": "shots/shiftworks.webp",
+    "surgeUrl": "https://shiftworks-jk.surge.sh/",
+    "genre": "Strategy"
   },
   {
     "id": "block-loop-shooter",
@@ -110,6 +132,44 @@
     "pitch": "Place limited-ammo colour shooters to drain a bead loop without stranding slots.",
     "controls": "Drag shooters to slots; 1–5 place, R restart, M mute, S speed, Esc levels.",
     "url": "block-loop-shooter/",
-    "shot": "shots/block-loop-shooter.webp"
+    "shot": "shots/block-loop-shooter.webp",
+    "surgeUrl": "https://block-loop-shooter.surge.sh/",
+    "genre": "Arcade"
+  },
+  {
+    "id": "leadlight",
+    "title": "Leadlight",
+    "pitch": "Slide stained-glass panes out of a leaded window, one clear path at a time. Tap a pane with nothing in its way and it flies out in a glitter of light; tap a blocked one and the frame cracks. Keystones, leaded pairs and lead-weighted panes make you plan the order. 24 windows, an endless trail and a daily window.",
+    "controls": "Tap or click a pane to slide it along its arrow. U or Z undo, H hint, R restart, M mute, Esc menu.",
+    "url": "https://leadlight.surge.sh/",
+    "shot": "shots/leadlight.webp",
+    "genre": "Puzzle"
+  },
+  {
+    "id": "grokstone",
+    "title": "Grokstone",
+    "pitch": "Aim a cannon at a rival keep, crack the stone that holds the banner, and watch the courses come down before yours do. Eight sieges, a mason's yard, and a daily keep.",
+    "controls": "Drag to aim, release to fire; click a crew to switch. Arrows aim, Space fires, M mutes, R retries.",
+    "url": "https://grokstone.surge.sh/",
+    "shot": "shots/grokstone.webp",
+    "genre": "Action"
+  },
+  {
+    "id": "prism-pop-painter",
+    "title": "Prism Pop Painter",
+    "pitch": "Fill pixel art with glossy jewel bubbles, manage a colour reserve and unlock each section in order.",
+    "controls": "Tap a jewel colour, then tap matching numbered cells.",
+    "url": "https://prism-pop-painter-20260613.surge.sh/#play",
+    "shot": "shots/prism-pop-painter.webp",
+    "genre": "Puzzle"
+  },
+  {
+    "id": "curator-of-impossibilities",
+    "title": "The Curator of Impossibilities",
+    "pitch": "A ten-minute interactive story: unseal a cosmic museum's archive and decide what mercy means. Three endings.",
+    "controls": "Tap a choice to continue; progress saves on the device.",
+    "url": "https://curator-of-impossibilities.surge.sh/",
+    "shot": "shots/curator-of-impossibilities.webp",
+    "genre": "Story"
   }
 ]

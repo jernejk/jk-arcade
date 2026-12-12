@@ -15,7 +15,7 @@ const browserTest = (name, run) => test(name, { skip: modules ? false : 'Set ARC
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const types = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
 };
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -24,7 +24,7 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 function snapshot(ref) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 32 * 1024 * 1024 });
   const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css',
-    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'piece-by-pixel'];
+    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel'];
   const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--', ...paths])
     .toString().split('\n').filter(file => types[extname(file)]);
   if (!ref) return new Map(files.map(file => [file, readFileSync(new URL(file, root))]));
@@ -127,7 +127,7 @@ browserTest('a returning player upgrades from 11 games through #24, then plays o
   site.requests.clear();
   site.files = current;
   await update(page, ['jk-arcade-v11', 'piece-by-pixel-v6']);
-  const affected = ['games.json', 'launcher.js', 'manifest.webmanifest', 'shots/clinkwell.webp', 'shots/piece-by-pixel.webp',
+  const affected = ['index.html', 'launcher.css', 'art/tideline.webp', 'art/covers/nap-patch.webp', 'games.json', 'launcher.js', 'manifest.webmanifest', 'shots/clinkwell.webp', 'shots/piece-by-pixel.webp',
     'piece-by-pixel/js/main.js', 'piece-by-pixel/js/mail.js', 'piece-by-pixel/js/play.js'];
   const hashes = await page.evaluate(async files => {
     const keys = await caches.keys();
@@ -190,6 +190,69 @@ browserTest('fresh launcher links scroll to the requested card after the catalog
     assert.equal(new URL(page.url()).hash, '#' + id);
     await page.close();
   }
+});
+
+browserTest('the game library filters, remembers favorites and opens the right game', async t => {
+  const { browser, url } = await fixture(t);
+  const page = await browser.newPage({ ...phone, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(url);
+  await page.waitForSelector('#ready-list article');
+  const games = JSON.parse(readFileSync(new URL('games.json', root)));
+  const count = () => page.locator('article:visible').count();
+  assert.equal(await count(), games.length);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({width, height: 844});
+    const fits = await page.evaluate(() => {
+      const filters = document.querySelector('.filters');
+      return document.documentElement.scrollWidth <= innerWidth && filters.scrollWidth <= filters.clientWidth + 1;
+    });
+    assert.ok(fits, 'library and filters fit ' + width);
+  }
+  await page.setViewportSize(phone.viewport);
+  const touch = await page.context().newCDPSession(page);
+  const banner = await page.locator('.feature').boundingBox();
+  for (const [type, x] of [['touchStart', 270], ['touchMove', 90], ['touchEnd', null]]) {
+    await touch.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{x, y: banner.y + 100}] : [] });
+  }
+  assert.equal(await page.locator('#featured-title').textContent(), 'Clinkwell');
+  await page.locator('#prev').press('Enter');
+  assert.equal(await page.locator('#featured-title').textContent(), 'Tideline');
+  await page.locator('#next').tap();
+  assert.equal(await page.locator('#play-feature').getAttribute('href'), 'clinkwell/');
+  await page.locator('#about-feature').tap();
+  assert.equal(await page.locator('#info-title').textContent(), 'Clinkwell');
+  assert.equal(await page.locator('#info .preview').getAttribute('src'), 'shots/clinkwell.webp');
+  await page.locator('#info .save').tap();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#clinkwell .save').getAttribute('aria-pressed'), 'true');
+  await page.reload();
+  await page.waitForSelector('article');
+  await page.locator('#favorites').tap();
+  assert.equal(await count(), 1);
+  assert.equal(await page.locator('article:visible').getAttribute('id'), 'clinkwell');
+  await page.goto(url + '#tideline');
+  await page.locator('#tideline .play:focus').waitFor();
+  assert.equal(new URL(page.url()).hash, '#tideline');
+  await page.locator('#favorites').tap();
+  await page.locator('#clinkwell .save').tap();
+  assert.equal(await count(), 0);
+  assert.ok(await page.locator('#random').isDisabled());
+  await page.locator('#reset').tap();
+  await page.locator('.filters').getByText('Puzzle', {exact:true}).tap();
+  assert.equal(await count(), games.filter(g => g.genre === 'Puzzle').length);
+  await page.keyboard.press('/');
+  await page.keyboard.type('sky mail');
+  assert.equal(await count(), 1);
+  assert.equal(await page.locator('article:visible').getAttribute('id'), 'piece-by-pixel');
+  await page.locator('#piece-by-pixel .about').tap();
+  assert.equal(await page.locator('#classic-saves').getAttribute('href'), 'https://piece-by-pixel-jk.surge.sh/#gull-harbor@master');
+  await page.locator('#close').tap();
+  await page.locator('#random').tap();
+  await page.waitForURL(url + 'piece-by-pixel/');
+  assert.deepEqual(errors, []);
 });
 
 browserTest('hash navigation switches views in place, restores progress and dismisses old dialogs', async t => {
