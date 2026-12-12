@@ -36,8 +36,8 @@ Your place, lap times and points lock at the line. Autopilot keeps flying. Choos
 
 The geography is compressed for racing. Civic landmarks retain their names. Shops and studios are fictional neighbourhood tributes.
 
-- **Brisbane.** Look up at the Story Bridge, the Eagle Street fig trees and Anzac Square. Race past Kangaroo Point, through the [Grand Arbour](https://dentoncorkermarshall.com/projects/south-bank-grand-arbour-pergolas/) to [Streets Beach](https://www.visitsouthbank.com.au/places/streets-beach-at-south-bank-parklands) and the Wheel.
-- **Maribor.** Follow the Drava past Lent to the [FERI campus](https://feri.um.si/en/about-us/faculty-location/), climb through the vineyards and ride beneath the gondolas. Find [Ljudski vrt](https://www.visitmaribor.si/en/offer/cultural-landmarks/7037-ljudski-vrt-stadium/), the two fictional tech studios.
+- **Brisbane.** Look up at the Story Bridge, the Eagle Street fig trees and Anzac Square. Race past Kangaroo Point, through the [Grand Arbour](https://dentoncorkermarshall.com/projects/south-bank-grand-arbour-pergolas/) to [Streets Beach](https://www.visitsouthbank.com.au/places/streets-beach-at-south-bank-parklands) and the Wheel. Look for seven small patterns in the city’s lit windows.
+- **Maribor.** Follow the Drava past Lent to the [FERI campus](https://feri.um.si/en/about-us/faculty-location/), climb through the vineyards and ride beneath the gondolas. Fly through [Ljudski vrt stadium](https://www.visitmaribor.si/en/offer/cultural-landmarks/7037-ljudski-vrt-stadium/). Look for NOVA BIT and SEMAFORA, the two fictional tech studios.
 - **Celje.** Start at Planet Luč. Crest the hill by the cinema, dip past OŠ Frana Roša and rise once more before the plunge into Nova vas. Look for the Grevenbroich sign and the LIFT market at Novi trg, then [Narodni dom](https://www.visitcelje.eu/product/narodni-dom/), [the castle](https://www.visitcelje.eu/product/celje-castle/), [Celjski sejem](https://ce-sejem.si/) and [Golovec](https://www.zpo.si/objekt/zimsko-kopalisce-golovec/).
 
 ## Handling
