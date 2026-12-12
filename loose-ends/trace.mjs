@@ -65,7 +65,7 @@ function display(title,status,type) {
   panel.dataset.state=type;
   action.querySelector('b').textContent=title;
   action.querySelector('small').textContent=status;
-  action.disabled=type==='idle' || type==='loop';
+  action.disabled=type!=='follow' && type!=='pull';
   control('back').disabled=trail.length===0;
 }
 function choose(index,turn=true) {
@@ -91,6 +91,8 @@ function choose(index,turn=true) {
   if (check.ok) {
     const flips=check.ray.used.some(id=>state.board.redirectors[id].kind==='purple');
     display('Pull '+number,flips?'Flips purple':trail.length?'Then back to #'+(trail.at(-1)+1):'Clear path','pull');
+  } else if (check.blocker<0 && check.ray.end==='wall') {
+    display('Blocked edge','Try another cord','wall');
   } else if (check.blocker<0 || trail.includes(check.blocker)) {
     display('Path loops','Try a purple tile','loop');
   } else {
