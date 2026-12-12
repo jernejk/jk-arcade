@@ -48,12 +48,15 @@ export class Panels {
   face(paint, corners, reverse = false) {
     const start = this.positions.length / 3
     for (let i = 0; i < corners.length; ++i) {
-      const j = reverse ? corners.length - 1 - i : i
-      const color = Array.isArray(paint) ? paint[j] : paint
+      const color = Array.isArray(paint) ? paint[i] : paint
       if (!this.palette.has(color)) this.palette.set(color, new THREE.Color(color).toArray())
-      this.positions.push(...corners[j])
+      this.positions.push(...corners[i])
       this.colors.push(...this.palette.get(color))
-      if (i > 1) this.indices.push(start, start + i - 1, start + i)
+      if (i > 1) {
+        const end = start + i
+        if (reverse) this.indices.push(start, end, end - 1)
+        else this.indices.push(start, end - 1, end)
+      }
     }
   }
 

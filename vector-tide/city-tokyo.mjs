@@ -61,7 +61,7 @@ function skytree(ctx) {
   b.drum(white,0,192,0,2.5,1,25,10)
   b.drum(pink,0,217,0,1.1,.8,2)
   ctx.place(b,195,0,29)
-  ctx.reserve(195,29,40)
+  ctx.reserve(195,29,70)
 }
 
 function express(ctx) {
@@ -83,7 +83,7 @@ function express(ctx) {
     station.block(0x222849,0,25,0,102,52,32)
     station.block(0x343358,0,64,0,106,3,34)
     for(let j=-3;j<=3;j++) {
-      station.block(0x796eaf,j*16,57,0,1.3,12,29)
+      for(const edge of sides) station.block(0x796eaf,j*16,57,edge*12,1.3,12,2)
       station.block('#ff7fbb',j*16,43,0,13,1.25,32.3)
     }
     station.block('#8755e3',0,62,0,106,1.1,34.5)

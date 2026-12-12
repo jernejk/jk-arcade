@@ -60,6 +60,7 @@ function motionInput(onRotate) {
   function stop() {
     listening?.abort()
     finish?.(false)
+    pending = null
     settling = 0
     listening = sensor = current = neutral = polarity = null
     if (available) message = 'Tilt off'
@@ -103,7 +104,13 @@ function motionInput(onRotate) {
     rotate, stop,
     enable() {
       if (sensor) return Promise.resolve(true)
-      return pending ??= connect().finally(() => { pending = null })
+      if (!pending) {
+        const request = connect().finally(() => {
+          if (pending === request) pending = null
+        })
+        pending = request
+      }
+      return pending
     },
     status: () => message,
     calibrate() {
@@ -121,58 +128,70 @@ function motionInput(onRotate) {
 // W3C standard gamepad mapping. Keep edge detection across menu transitions
 // so the press that starts a race doesn't also drift or pause.
 function gamepadInput(actions) {
-  let last = 0, blocked = 0, direction, repeat = 0, present = false
-  let deflected = false, waitForRest = false
+  // Browsers can return new Gamepad objects each frame. Sample every slot,
+  // even when a different controller owns this frame's actions.
+  const states = new Map()
+  const value = (p, i) => p.buttons[i]?.value || +!!p.buttons[i]?.pressed
+  function reset() {
+    for (const state of states.values()) {
+      state.blocked = state.mask
+      state.direction = null
+      state.waitForRest = state.deflected
+    }
+  }
   function poll(dt, racing, suspended) {
     let pads
     try { pads = navigator.getGamepads?.() } catch { /* Embedded page with gamepad disabled. */ }
-    let pad
-    for (const p of pads || []) {
+    const hadPad = states.size > 0
+    for (const state of states.values()) state.pad = null
+    let first, active
+    for (let slot = 0; slot < (pads?.length ?? 0); slot++) {
+      const p = pads[slot]
       if (!p || p.connected === false) continue
-      pad ??= p
-      if (Math.abs(p.axes[0]) > 0.12 || Math.abs(p.axes[1]) > 0.55 ||
-          p.buttons.some(b => b.pressed || b.value > 0.05)) {
-        pad = p
-        break
+      const index = p.index ?? slot
+      let state = states.get(index)
+      if (!state || state.id !== p.id) {
+        state = { id: p.id, mask: 0, blocked: 0, direction: null, repeat: 0, waitForRest: false }
+        states.set(index, state)
       }
+      state.pad = p
+      let mask = 0
+      for (let i = 0; i < 16; i++) if (value(p, i) >= 0.5) mask |= 1 << i
+      state.pressed = mask & ~state.mask
+      state.mask = mask
+      state.blocked &= mask
+      state.deflected = !!(mask & 0xf000) || Math.abs(p.axes[0]) > 0.55 || Math.abs(p.axes[1]) > 0.55
+      if (!state.deflected) {
+        state.waitForRest = false
+        state.direction = null
+      }
+      first ??= state
+      if (!active && (Math.abs(p.axes[0]) > 0.12 || Math.abs(p.axes[1]) > 0.55 ||
+          p.buttons.some(b => b.pressed || b.value > 0.05))) active = state
     }
-    if (present && !pad && racing) actions.notice?.('Controller disconnected')
-    present = !!pad
-    if (!pad) {
-      last = blocked = 0
-      waitForRest = deflected = false
-      direction = null
-      return
-    }
-    const button = i => pad.buttons[i]?.value || +!!pad.buttons[i]?.pressed
+    for (const [index, state] of states) if (!state.pad) states.delete(index)
+    if (hadPad && !first && racing) actions.notice?.('Controller disconnected')
+    if (!first) return
+    if (suspended) return reset()
+    const state = active || first
+    const { pad, pressed, mask, blocked, direction, waitForRest } = state
+    const button = i => value(pad, i)
     const x = pad.axes[0] || 0, y = pad.axes[1] || 0
-    let mask = 0
-    for (let i = 0; i < 16; i++) if (button(i) >= 0.5) mask |= 1 << i
-    const pressed = mask & ~last
-    last = mask
-    blocked &= mask
-    deflected = !!(mask & 0xf000) || Math.max(Math.abs(x), Math.abs(y)) > 0.55
-    if (!deflected) waitForRest = false
-    if (suspended) {
-      blocked = mask
-      waitForRest = deflected
-      return
-    }
     if (!racing) {
       const horizontal = button(15) - button(14) || x
       const vertical = button(13) - button(12) || y
       const move = Math.abs(horizontal) > Math.abs(vertical)
         ? horizontal < -0.55 ? 'left' : horizontal > 0.55 ? 'right' : null
         : vertical < -0.55 ? 'up' : vertical > 0.55 ? 'down' : null
-      repeat -= dt
+      state.repeat -= dt
+      state.direction = move
       if (pressed & (1 << 1)) actions.menu('back')
       else if (pressed & (1 << 9)) actions.menu('start')
       else if (pressed & 1) actions.menu('accept')
-      else if (!waitForRest && move && (direction !== move || repeat <= 0)) {
-        repeat = direction === move ? 0.135 : 0.36
+      else if (!waitForRest && move && (direction !== move || state.repeat <= 0)) {
+        state.repeat = direction === move ? 0.135 : 0.36
         actions.menu(move)
       }
-      direction = move
       return
     }
     if (pressed & (1 << 9)) return actions.pause()
@@ -183,10 +202,7 @@ function gamepadInput(actions) {
     const drift = !!(mask & ~blocked & 1)
     if (steer || gas || brake || drift || pressed) return { steer, gas, brake, drift }
   }
-  return {
-    poll, present: () => present,
-    reset() { blocked = last; direction = null; waitForRest = deflected }
-  }
+  return { poll, reset, present: () => states.size > 0 }
 }
 
 const icons = {
@@ -210,24 +226,44 @@ function touchInput(container, actions, signal) {
     ).join('')}</div>`
   const rail = container.querySelector('.vt-rail')
   const held = new Map()
-  let active = false, shown = false, cursor = 0, tap
+  let active = false, shown = false, cursor = 0
+  const taps = new Map()
   let touch = matchMedia('(pointer: coarse)').matches ||
     (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches)
   function show() {
     shown = active && touch
     container.hidden = !shown
   }
+  function steerAt(press, x) {
+    press.x = x
+    const { left, width } = press.bounds
+    press.steer = width ? axis((x - left) / width - 0.5, 0.025, 0.35) : 0
+  }
   function track(e) {
     const press = held.get(e.pointerId)
-    if (press?.key !== 'steer') return
-    const { left, width } = press.bounds
-    press.steer = axis((e.clientX - left) / width - 0.5, 0.025, 0.35)
+    if (press?.key === 'steer') steerAt(press, e.clientX)
+  }
+  function refreshBounds() {
+    for (const press of held.values()) if (press.key === 'steer') {
+      press.bounds = press.button.getBoundingClientRect()
+      steerAt(press, press.x)
+    }
+  }
+  window.addEventListener('resize', refreshBounds, { signal })
+  window.visualViewport?.addEventListener('resize', refreshBounds, { signal })
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(refreshBounds)
+    observer.observe(container.querySelector('.vt-steer'))
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true })
   }
   function end(e) {
     const press = held.get(e.pointerId)
     if (!press) return
-    // Preserve a side tap that started and ended between rendered frames.
-    if (e.type === 'pointerup' && !press.sampled && press.steer) tap = press.steer
+    // A short tap can fall entirely between physics steps, even with a render in between.
+    if (e.type === 'pointerup' && !press.sampled) {
+      if (press.steer) taps.set('steer', press.steer)
+      if (press.key === 'brake' || press.key === 'gas') taps.set(press.key, 1)
+    }
     held.delete(e.pointerId)
     if (![...held.values()].some(h => h.button === press.button)) press.button.classList.remove('vt-held')
   }
@@ -237,7 +273,7 @@ function touchInput(container, actions, signal) {
       if (button.hasPointerCapture(id)) button.releasePointerCapture(id)
     }
     held.clear()
-    tap = undefined
+    taps.clear()
     cursor = 0
     rail.style.removeProperty('--vt-turn')
   }
@@ -266,12 +302,15 @@ function touchInput(container, actions, signal) {
     reset,
     setActive(value) { active = value; show() },
     get available() { return touch },
-    read() {
-      const result = { steer: tap }
-      tap = undefined
+    read(consume) {
+      const result = {}
+      if (consume && taps.size) {
+        for (const [key, value] of taps) result[key] = value
+        taps.clear()
+      }
       for (const press of held.values()) {
         result[press.key] = press.key === 'steer' ? press.steer : 1
-        press.sampled = true
+        if (consume) press.sampled = true
       }
       return result
     },
@@ -333,7 +372,7 @@ export function createControls(container, actions) {
   window.addEventListener('keyup', e => keys.delete(e.code), { signal })
 
   function configure(next) {
-    if (next.mode === 'touch' && settings.mode !== 'touch') {
+    if (next.mode === 'touch') {
       tilt.stop()
       if (source === 'tilt') source = touch.available ? 'touch' : 'keyboard'
     }
@@ -346,12 +385,12 @@ export function createControls(container, actions) {
   }
   configure(settings)
 
-  function read(dt = 1 / 60) {
+  function read(dt = 1 / 60, consume = true) {
     dt = limit(dt, 0, 0.1)
     const p = pad.poll(dt, active, suspended)
     if (!active || suspended) return { steer: 0, gas: 0, brake: 0, drift: false, source }
     tilt.rotate()
-    const t = touch.read()
+    const t = touch.read(consume)
     const k = {}
     for (const code of keys) k[bindings[code]] = 1
     const digital = (k.right || 0) - (k.left || 0)

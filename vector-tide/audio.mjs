@@ -642,8 +642,11 @@ export function createAudio() {
       release(pending)
       pending = null
     }
-    if (pending) play(pending)
-    else if (current?.id === wanted) play(current)
+    if (pending) {
+      // Resume the held score until the incoming recording can crossfade.
+      if (current?.audio) play(current)
+      play(pending)
+    } else if (current?.id === wanted) play(current)
     else if (tail?.id === wanted) activate(tail)
     else if (has(recordings, wanted)) stream(wanted)
     else synth(wanted)

@@ -46,6 +46,7 @@ const audio=createAudio(),menu=$('menu'),pad=$('pad');
 let vis,race,mode=0,cup=null,view='home',previous='home',preview=0;
 let current='home',paused=false,ready=false,countdown=0,accum=0,nextFrame=0;
 let closePhoto=null;
+let steeringRequest=0;
 let newRecord=false,ghost=[],finishWait=0,bannerUntil=0,toastTimer;
 const controls=createControls(pad,{
  pause,boost:()=>{if(current==='live'&&!race.boost(race.me))showBanner(race.me.charge<50?'Fill a boost bar':'Recharging',.5)},
@@ -56,8 +57,10 @@ function notify(s){
  clearTimeout(toastTimer);$('toast').textContent=s;
  toastTimer=setTimeout(()=>$('toast').textContent='',2600);
 }
-function prefsChanged(){
- controls.configure({mode:opt.mode,throttle:opt.throttle,hand:opt.hand,sensitivity:opt.sensitivity});
+function prefsChanged(modeChanged=false){
+ const options={throttle:opt.throttle,hand:opt.hand,sensitivity:opt.sensitivity};
+ if(modeChanged)options.mode=opt.mode;
+ controls.configure(options);
  audio.volumes(opt.music,opt.sfx);
  if(vis){vis.angle=opt.angle;if(vis.quality!==opt.quality)vis.resize(opt.quality)}
  if(race)race.assist=opt.assist;
@@ -88,6 +91,10 @@ const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back',
 const dot=i=>`<i class="pilot-dot" style="--pilot:${pilots[i].color}"></i>`;
 const selected=(b)=>b?'on':'';
 function screen(id,html,layout=id){
+ if(current==='setup'&&id!=='setup'){
+  steeringRequest++;
+  if(opt.mode==='touch')controls.configure({mode:'touch'});
+ }
  current=id;menu.hidden=false;menu.dataset.screen=layout;
  menu.innerHTML=html;
  $('toast').textContent='';
@@ -217,6 +224,8 @@ function start(fresh=false){
 }
 function results(){
  current='results';controls.setActive(false);$('hud').hidden=true;$('effect').className='';
+ // Present one clean finish frame and keep transient effects hidden on resize.
+ view='results';vis.draw(0,view,opt.motion);
  const a=race.me,first=a.rank===1;
  const standings=race.ladder.map((b,i)=>`<div class="order ${b===a?'me':''}">${i+1}<span>${dot(b.id)}${pilots[b.id].name}</span><span>${b.finish!=null?chrono(b.finish):'−'+Math.ceil(race.laps*race.course.length-b.s)+' m'}</span></div>`).join('');
  const final=mode===1&&cup.round===2;
@@ -328,13 +337,15 @@ async function act(id){
   case 'setup':previous=current;setup();break;
   case 'center':notify(controls.calibrate()?'Centred here':'Waiting for motion');break;
   case 'opt':{
+   if(x==='mode')steeringRequest++;
    if(x==='mode'&&y!=='touch'){
+    const request=steeringRequest;
     const ok=await controls.enableTilt();
-    if(current!=='setup')return;
-    if(!ok){opt.mode='touch';const msg=controls.status();prefsChanged();setup(true);notify(msg+' · Use touch or controller');return}
+    if(current!=='setup'||request!==steeringRequest)return;
+    if(!ok){opt.mode='touch';const msg=controls.status();prefsChanged(true);setup(true);notify(msg+' · Use touch or controller');return}
    }
    opt[x]=typeof defaults[x]==='boolean'?y==='true':typeof defaults[x]==='number'?+y:y;
-   prefsChanged();setup(true);break;
+   prefsChanged(x==='mode');setup(true);break;
   }
   case 'credits':overlay('credits','Credits',`<h3>Vector Tide · JK Arcade</h3><p>Original art, drivers, circuits and synth scores made with Astra 6.3. These fictional robot racers are independent of the model providers. City layouts are imagined for racing.</p>
   <h3>Music</h3><p>Jaunty Gumption, Desert of Lost Souls and Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a></div>
@@ -384,12 +395,13 @@ function frame(time){
  requestAnimationFrame(frame);
  if(!ready||document.hidden)return;
  const game=current==='live'||current==='grid'||current==='finish';
- // While paused, including Photo mode, keep reading button edges without drawing or racing.
- if(!game&&!paused&&(time-lastUI)<(opt.motion?32:150))return;
- lastUI=time;
+ // Poll every frame, even when menu animation is throttled or the camera is frozen.
  const dt=clamp((time-nextFrame)/1000,0,.125);nextFrame=time;
- const input=controls.read(dt);
+ const input=controls.read(dt,current==='live'&&accum+dt>=step);
  if(paused||current==='results')return;
+ const drawDt=game?dt:clamp((time-lastUI)/1000,0,.125);
+ if(!game&&(time-lastUI)<(opt.motion?32:150))return;
+ lastUI=time;
  if(game){
   if(current==='grid'){
    const was=Math.ceil(countdown);countdown-=dt;
@@ -408,8 +420,10 @@ function frame(time){
    if(race.time>.7)$('count').textContent='';
    if(race.time>=bannerUntil)$('banner').textContent='';
    if(race.done)finish();
-   const a=race.me;
-   audio.update(dt,{speed:clamp(a.speed/105),boost:clamp(a.boost*4),drift:clamp(a.drift),steer:a.steer,near:clamp(Math.abs(a.x)/12)});
+   else{
+    const a=race.me;
+    audio.update(dt,{speed:clamp(a.speed/105),boost:clamp(a.boost*4),drift:clamp(a.drift),steer:a.steer,near:clamp(Math.abs(a.x)/12)});
+   }
    vis.adapt(dt);
   }else{
    finishWait-=dt;
@@ -417,7 +431,7 @@ function frame(time){
   }
   updateHUD(race);
  }
- vis.draw(dt,view,opt.motion);
+ vis.draw(drawDt,view,opt.motion);
 }
 function resize(){
  if(!vis)return;
@@ -432,8 +446,8 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('blur',()=>{if(ready)pause()});
 $('world').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();notify('Graphics paused. Waiting for recovery.')});
 $('world').addEventListener('webglcontextrestored',()=>{resize();notify('Graphics restored')});
+try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the system sans-serif fallback. */ }
 try{
- await document.fonts.load('italic 900 48px "Exo 2"');
  vis=new Visuals($('world'));
  prefsChanged();home();vis.draw(.001,view,opt.motion);ready=true;$('loading').hidden=true;
  if(!storage)notify('Progress cannot be saved in this browser.');

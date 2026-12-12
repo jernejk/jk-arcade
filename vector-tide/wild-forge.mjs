@@ -60,9 +60,10 @@ function crag(m, p, w, h) {
 function lock(m, t, r, direction) {
   const f=m.road(t), hub=f(0,6)
   const g=frame(hub,f.x)
-  hoop(m,g,r+5,8,12,steel,40)
+  // Keep the opening clear of the moving tooth corners (up to r + 2.79).
+  hoop(m,g,r+6.2,5.6,12,steel,40)
   hoop(m,g,r+6,1.5,12.7,fire,40)
-  hoop(m,g,r+2.6,2.2,13.4,iron,40)
+  hoop(m,g,r+4.5,2.2,13.4,iron,40)
   for (const s of both) {
     const u=s*(r+6)
     m.keep(g(u,0),16)

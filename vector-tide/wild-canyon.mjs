@@ -153,7 +153,7 @@ function turbine(m,t,s,r,dist,h) {
     for(const [u,v,w,c] of [[.11,0,.053],[.41,-.014,.13,'#ffefc2'],[.76,-.097,.067,'#fffde6'],
       [.84,-.121,.053,'#ff622c'],[.89,-.14,.039,'#fff5cc'],[.98,-.16,.015,'#ff6325']]) {
       const ring = [b(u*r,(v-w)*r,-.39),b(u*r,v*r,.96),b(u*r,(v+w)*r,.4),b(u*r,v*r,-.8)]
-      if (prev)m.connect(c,ring,prev)
+      if (prev)m.connect(c,prev,ring)
       prev=ring
     }
   }

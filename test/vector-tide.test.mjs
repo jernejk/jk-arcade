@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Race, plan, step, layout } from '../vector-tide/race.mjs';
 import { tracks, buildCourse, reverseCourse } from '../vector-tide/tracks.mjs';
 import { pilots } from '../vector-tide/ships.mjs';
+import { Panels } from '../vector-tide/future-forms.mjs';
 import { generate } from './vector-cache.cjs';
 
 const root = new URL('../vector-tide/',import.meta.url);
@@ -102,6 +103,37 @@ test('item defence, cooldowns, immunity and boost charges apply once',()=>{
     assert.ok(r.use());assert.equal(r.use(),false);
   }
   assert.ok(a.boost>0&&a.tow>0&&a.magnet>0);
+});
+
+test('spending boost during a Comet preserves the longer remaining duration',()=>{
+  const r=new Race(courses[0],pilots);
+  const a=r.me;
+  a.item='comet';
+  assert.ok(r.use());
+  const duration=a.boost;
+  assert.ok(r.boost(a));
+  assert.equal(a.boost,duration);
+  assert.equal(a.charge,0);
+  a.boost=.2;a.cooldown=0;a.charge=50;
+  assert.ok(r.boost(a));
+  assert.equal(a.boost,1.18);
+});
+
+test('thin nonplanar panels share the same triangles and opposite normals',()=>{
+  const panel=new Panels();
+  panel.sheet([0xff0000,0x00ff00,0x0000ff,0xffffff],[0,0,0],[0,1,1],[1,1,0],[1,0,0]);
+  const g=panel.geometry();
+  const {position,color,normal}=g.attributes;
+  for(let i=0;i<6;i+=3){
+    for(let j=0;j<3;j++){
+      const front=g.index.getX(i+j),back=g.index.getX(i+6+(3-j)%3);
+      for(const axis of ['getX','getY','getZ']){
+        assert.equal(position[axis](front),position[axis](back));
+        assert.equal(color[axis](front),color[axis](back));
+        assert.ok(Math.abs(normal[axis](front)+normal[axis](back))<1e-6);
+      }
+    }
+  }
 });
 
 function nearbyPair(lapsApart,gap){

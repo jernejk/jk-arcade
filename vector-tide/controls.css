@@ -144,10 +144,17 @@
 @media (min-aspect-ratio: 118/100) and (max-width: 745px) {
   .vt-controls {
     --vt-pad: calc(40% - var(--vt-left) - var(--vt-right));
-    --vt-keys: calc(41% - var(--vt-left) - var(--vt-right));
+    --vt-keys: max(140px, calc(41% - var(--vt-left) - var(--vt-right)));
   }
 }
 @media (max-height: 340px) and (orientation: landscape) {
+  .vt-controls .vt-pedals {
+    min-height: calc(88px + clamp(4px, 1.2vmin, 8px));
+    grid-template-rows: minmax(44px, 1fr) minmax(44px, 1.14fr);
+  }
   .vt-controls .vt-pedals button { flex-direction: row }
   .vt-controls button svg { width: 14px }
+}
+@media (max-height: 340px) and (max-width: 430px) and (orientation: landscape) {
+  .vt-controls .vt-pedals button { flex-direction: column }
 }

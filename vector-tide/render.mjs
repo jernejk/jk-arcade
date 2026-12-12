@@ -219,7 +219,7 @@ export class Visuals {
    else if(portrait)cam.setViewOffset(this.w,this.h,0,this.h*.05,this.w,this.h);
   }
   cam.updateProjectionMatrix();
-  if(this.fx&&view!=='track')this.fx(t,dt,cam,this.objects,motion);
+  if(this.fx&&view!=='track')this.fx(t,dt,cam,this.objects,motion&&view!=='results');
   this.sky(cam,idle);
   this.scenery?.(idle,motion?dt:0);
   this.renderer.render(this.scene,cam);

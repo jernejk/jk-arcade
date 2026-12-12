@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./controls.css">
 <link rel="stylesheet" href="./photo.css">
+<noscript><style>#engine{display:none}</style></noscript>
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
@@ -34,8 +35,9 @@
 </section>
 <div id="pad" hidden></div>
 <div id="toast" role="status"></div>
-<div id="loading"><div class="wordmark">VECTOR <b>TIDE</b></div><div id="engine">Powering up the grid…</div></div>
-<noscript>This game needs JavaScript and WebGL 2.</noscript>
+<div id="loading"><div class="wordmark">VECTOR <b>TIDE</b></div><div id="engine">Powering up the grid…</div>
+ <noscript>This game needs JavaScript and WebGL 2.</noscript>
+</div>
 <script type="module" src="./main.mjs"></script>
 </body>
 </html>

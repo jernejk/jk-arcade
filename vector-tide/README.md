@@ -62,8 +62,8 @@ From the repository root, regenerate the offline inventory after editing public 
 node test/vector-cache.cjs
 node test/vector-cache.cjs --check
 node --test test/vector-tide.test.mjs
-ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=chromium node --test test/vector-browser.test.mjs
-ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vector-browser.test.mjs
+ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=chromium node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
+ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ```
 
 ## Credits

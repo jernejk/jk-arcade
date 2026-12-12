@@ -30,6 +30,11 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  t.after(async()=>{await browser.close();server.closeAllConnections();server.close()});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port+'/jk-arcade/vector-tide/';
+ const noJS=await browser.newPage({javaScriptEnabled:false,viewport:{width:382,height:580}});
+ await noJS.goto(base);
+ assert.equal(await noJS.locator('#engine').isVisible(),false);
+ assert.match(await noJS.locator('#loading').innerText(),/needs JavaScript and WebGL 2/);
+ await noJS.close();
  const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -38,6 +43,7 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
  const tap=async id=>b(id).tap();
  p.setDefaultTimeout(15000);
  await p.addInitScript(()=>{
+   Object.defineProperty(window,'DeviceOrientationEvent',{configurable:true,value:{requestPermission:()=>Promise.resolve('granted')}});
    const buttons=Array.from({length:16},()=>({value:0,pressed:false}));
    window.padButtons=buttons;
    window.padPolls=0;
@@ -56,11 +62,44 @@ test('Vector Tide · race controls, rotation, paused camera and records in '+eng
      await p.waitForFunction(n=>window.padPolls>=n+2,before);
    }
  }
+ let fontFailures=0;
+ await p.route('**/exo-2.woff2',route=>{fontFailures++;return route.abort()});
  await p.goto(base);
  await b('start').waitFor();
+ assert.ok(fontFailures>0);
+ await p.unroute('**/exo-2.woff2');
  assert.doesNotMatch(await p.locator('meta[name=viewport]').getAttribute('content'),/maximum-scale|user-scalable/i);
  await tap('setup');
  assert.match(await p.locator('.sheet').evaluate(el=>getComputedStyle(el).touchAction),/manipulation|pinch-zoom|auto/);
+ const chooseSteering=choices=>p.evaluate(async modes=>{
+   for(const mode of modes){
+     document.querySelector('[data-action="opt-mode-'+mode+'"]').click();
+     await Promise.resolve();
+   }
+   window.dispatchEvent(Object.assign(new Event('deviceorientation'),{beta:0,gamma:0}));
+   await new Promise(requestAnimationFrame);
+   return document.querySelector('[data-action^="opt-mode-"].on').dataset.action;
+ },choices);
+ assert.equal(await chooseSteering(['tilt','touch']),'opt-mode-touch');
+ assert.equal(await p.locator('#toast').textContent(),'');
+ assert.equal(await chooseSteering(['tilt','touch','tiltBoth']),'opt-mode-tiltBoth');
+ assert.equal(await chooseSteering(['touch','tilt']),'opt-mode-tilt');
+ await tap('opt-mode-touch');
+ await tap('opt-motion-false');
+ // Even a menu with reduced animation must sample a short A press each frame.
+ await b('back').focus();
+ const polls=await p.evaluate(async()=>{
+   await new Promise(requestAnimationFrame);
+   const polls=window.padPolls;
+   window.padButtons[0]={pressed:true,value:1};
+   await new Promise(requestAnimationFrame);
+   window.padButtons[0]={pressed:false,value:0};
+   await new Promise(requestAnimationFrame);
+   return window.padPolls-polls;
+ });
+ assert.equal(polls,2);
+ assert.ok(await b('start').isVisible());
+ await tap('setup');await tap('opt-motion-true');
  await tap('opt-throttle-manual');await tap('opt-laps-1');await tap('back');
  await tap('pilot');await tap('pick-3');await tap('choose');
  assert.match(await b('pilot').innerText(),/Qwen/);

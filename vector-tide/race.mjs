@@ -75,7 +75,7 @@ export class Race {
  event(a,key,value){if(a===this.me)this.callback(key,value)}
  boost(a){
   if(a.charge<49.999||a.cooldown>0||a.finish!=null||this.done)return false;
-  a.charge=Math.max(0,a.charge-50); a.cooldown=1.08; a.boost=1.18;a.speed=Math.min(114,a.speed+10);
+  a.charge=Math.max(0,a.charge-50); a.cooldown=1.08; a.boost=Math.max(a.boost,1.18);a.speed=Math.min(114,a.speed+10);
   a.boosts++;this.event(a,'boost');return true;
  }
  use(a=this.me){
