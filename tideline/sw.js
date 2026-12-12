@@ -1,5 +1,5 @@
 // This cache is independent of the arcade launcher and lives under this game's scope.
-const VERSION = 'tideline-1';
+const VERSION = 'tideline-2';
 const CACHE_PREFIX = 'jk-tideline:' + self.registration.scope + ':';
 const CACHE = CACHE_PREFIX + VERSION;
 const ASSETS = ['index.html','icon.svg','sea.css','sea.js','tokens.js','horizon.js','ink.js','journal.js','game.js','fonts/bricolage.woff2'];

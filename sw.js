@@ -1,4 +1,4 @@
-const CACHE = 'jk-arcade-v16';
+const CACHE = 'jk-arcade-v17';
 const CORE = [
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',
   'fonts/Bungee-Regular.ttf', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/apple-touch-icon.png',

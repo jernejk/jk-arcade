@@ -28,6 +28,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 body {
   position: fixed;
   inset: 0;
+  height: 100dvh;
   font-family: var(--round);
   color: var(--ink);
   -webkit-user-select: none;
@@ -209,7 +210,7 @@ canvas { image-rendering: pixelated; }
 .play[data-tier="hard"] #tray-kicker { color: #d9452a; }
 .play[data-tier="expert"] #tray-kicker { color: var(--violet); }
 .play[data-tier="master"] #tray-kicker { color: #b07d00; }
-.hint-btn { position: relative; width: 42px; height: 42px; background: var(--sun); }
+.hint-btn { position: relative; background: var(--sun); }
 .hint-btn.spent { background: var(--paper-3); color: var(--ink-3); }
 .hint-count {
   position: absolute;
@@ -310,17 +311,20 @@ canvas { image-rendering: pixelated; }
 
 /* Sheets */
 .sheet {
-  position: fixed;
+  position: absolute;
   z-index: 30;
   inset: 0;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: end center;
-  padding: 16px calc(var(--safe-r) + 12px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 12px);
+  padding: calc(var(--safe-t) + 12px) calc(var(--safe-r) + 12px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 12px);
   background: rgba(27, 31, 59, .45);
   animation: fade .2s ease;
 }
 .sheet-card {
   width: min(420px, 100%);
+  overflow-y: auto;
+  max-height: 100%;
   padding: 18px;
   border: 3px solid var(--ink);
   border-radius: 20px;
@@ -402,11 +406,12 @@ canvas { image-rendering: pixelated; }
 .tier-status { flex: none; font-size: 13px; font-weight: 900; color: var(--ink-2); }
 
 .finale {
-  position: fixed;
+  position: absolute;
   z-index: 25;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: safe center;
+  overflow-y: auto;
   padding: calc(var(--safe-t) + 16px) 16px calc(var(--safe-b) + 16px);
   background: rgba(27, 31, 59, .55);
   animation: fade .35s ease;
@@ -439,8 +444,21 @@ canvas { image-rendering: pixelated; }
   75% { transform: rotate(7deg) translateY(-4px); }
 }
 
+@media (max-height: 700px) {
+  .sheet-card { padding: 12px; }
+  .tier-list { gap: 7px; margin-top: 10px; }
+  .tier-row { padding: 7px 10px; gap: 8px; }
+  .tier-body { gap: 3px; }
+  .sheet-actions { margin-top: 12px; }
+  .finale-photo { height: min(32dvh, 200px); }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .tray { --slot: 68px; --slot-small: 52px; gap: 4px; padding-block: 6px calc(var(--safe-b) + 4px); }
+}
+
 /* Unfolded / landscape: the tray becomes a side column */
 @media (min-aspect-ratio: 1/1) and (min-width: 640px) {
+  .play { --side: clamp(200px, 27vw, 264px); --slot: calc((var(--side) - 44px) / 2); }
   .play-top { right: calc(var(--side) + var(--safe-r) + 10px); }
   .toast { right: calc(var(--side) + var(--safe-r) + 16px); }
   .tray {
@@ -469,7 +487,7 @@ canvas { image-rendering: pixelated; }
   }
   .slot { touch-action: pan-y; }
   .slot.gone { width: var(--slot); margin: 0; }
-  .tray.many { --slot-small: 50px; }
+  .tray.many { --slot-small: calc((var(--side) - 48px) / 3); }
   .tray.many .slots {
     grid-auto-flow: row;
     gap: 8px;

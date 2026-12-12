@@ -1,0 +1,346 @@
+/* Nap Patch · evening in the bush. Source order follows the original game. */
+:root {
+  --thread: #fff3cf;
+  --indigo: #1c294e;
+  --quilt-shadow: 0 3px 0 #10193080, 0 10px 24px #0c142c36;
+  --linen: repeating-linear-gradient(0deg, #fff7de0b 0 1px, transparent 1px 3px),
+           repeating-linear-gradient(90deg, #43283008 0 1px, transparent 1px 3px);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #23345b url(assets/evening.svg) center / 100% 100% no-repeat;
+}
+.app { position: relative }
+.static-type { font-family: ui-rounded, "Segoe UI", system-ui, sans-serif }
+/* Explicit axes also work on ports that fail to map variable font weights. */
+body { font-variation-settings: "wght" 720 }
+.quilt-brand, h1, h2, .wordmark, .tool, .btn, .menu-item, strong,
+.hint-card[data-tone=quiet] > p:first-child { font-variation-settings: "wght" 915 }
+.menu-item .sub, .hint-card .cast-cap { font-variation-settings: "wght" 720 }
+.screen { padding: 16px 16px 48px }
+.screen > :is(.topbar, .empty, .foot, .section-title, .chest-stats, .v2-lede, p),
+.screen .wordmark, .screen .wordmark .tagline, .v2-stitching, .v2-stitching p,
+.v2-basket > .v2-chips legend {
+  color: var(--thread) !important;
+  text-shadow: 0 2px 4px #142045;
+}
+.screen .topbar .ibtn, .play-head .ibtn { color: var(--thread); background: #162444b0; border-radius: 50% }
+.topbar { margin-bottom: 10px }
+.wordmark { padding: 0 0 15px }
+.wordmark .hero { filter: drop-shadow(0 6px 2px #100f2560); margin-bottom: -8px }
+.wordmark .patch-word, .quilt-brand .patch-word {
+  position: relative;
+  display: inline-block;
+  color: #fff7d9;
+  background: var(--linen), linear-gradient(#e96f54,#c74939);
+  border-radius: .32em;
+  transform: rotate(-4deg);
+  padding: .08em .29em .13em;
+  outline: 2px dashed #ffe7b9;
+  outline-offset: -.13em;
+  box-shadow: inset 0 2px 2px #ffffff60, 0 4px 0 #922f37, 0 6px 0 #20193588;
+  text-shadow: 0 .055em #913539;
+}
+:is(.menu-item, .tile, .card, .sheet, .tool, .hint-card, .keepsakes) {
+  background-image: var(--linen);
+  box-shadow: var(--quilt-shadow);
+}
+.menu-item > .icon { color: var(--accent) }
+.card.today { outline: 2px dashed var(--binding); outline-offset: -7px; padding: 22px }
+.mini { border-radius: 9%; box-shadow: 0 2px 3px #22152935; transform: rotate(2deg) }
+.screen .menu-list > .menu-item:hover, .tile:hover { outline: 2px solid var(--thread) }
+.screen .stack { gap: 16px }
+.screen:not(:has(.wordmark)) {
+  margin-block: 12px;
+  border-radius: 24px;
+  background: #142342ad;
+}
+@media (min-width: 850px) {
+  .screen:has(.wordmark) { max-width: 960px; padding-top: 3vh }
+  .wordmark { display: grid; grid-template-columns: auto auto; justify-content: center; column-gap: 16px; margin-bottom: 10px }
+  .wordmark .hero { grid-row: span 2; width: 116px; height: 116px }
+  .wordmark .tagline { margin: 0 }
+  .wordmark + .stack { grid-template-columns: 1fr 1fr; align-items: start }
+  .wordmark + .stack > :not(.menu-list) { grid-column: 1 }
+  .wordmark + .stack > .menu-list { grid-column: 2; grid-row: 1 / span 6 }
+}
+
+/* Preserve the native grid and its pointer/keyboard handlers. Enlarge small
+   quilts on roomy screens. The original coordinate tags use these same units. */
+.play {
+  --panel: color-mix(in srgb, var(--surface) 96%, transparent);
+  --binding: #ce4b42;
+  --binding-stitch: #ffe9bb;
+}
+.play[data-layout=wide] {
+  grid-template-areas: "board ." "board logo" "board head" "board hint" "board dock" "board .";
+  grid-template-rows: 1fr auto auto auto auto 1fr;
+  column-gap: clamp(22px, 4vw, 68px);
+  padding: 14px 20px;
+  max-width: 1320px;
+}
+.quilt-brand {
+  display: none;
+  grid-area: logo;
+  font-weight: 1000;
+  color: #fff3cd;
+  text-shadow: 0 4px #172445, 0 7px 14px #12153272;
+  font-size: clamp(35px, 6.8dvh, 54px);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  align-self: center;
+  justify-self: center;
+  white-space: nowrap;
+}
+.quilt-brand::before {
+  content: "";
+  display: inline-block;
+  width: .72em;
+  height: .72em;
+  margin-right: .15em;
+  border-radius: 50%;
+  box-shadow: inset .2em -.1em #ffe69b;
+  transform: rotate(-22deg);
+  filter: drop-shadow(0 0 8px #ffeeaa66);
+}
+.play[data-layout=wide] .quilt-brand { display: block; margin-bottom: 10px }
+.play-head {
+  background: #18294edb;
+  border: 1px solid #fbf1de40;
+  color: var(--thread);
+  border-radius: 24px;
+  padding: 7px;
+  gap: 9px;
+  box-shadow: var(--quilt-shadow);
+}
+.play-head .title h1 { font-size: 20px }
+.play-head .title .meta { color: #fff2d2; margin-top: 3px; font-weight: 800 }
+.play-head .ibtn { background: #fff6e014 }
+.play-head .ibtn:hover { background: #fff6e031 }
+.play-head .title .tier { font-size: 12px }
+.play[data-layout=wide] .board {
+  --size: min(calc(96vw - 378px - var(--safe-l) - var(--safe-r)), calc(100dvh - 76px - var(--safe-t) - var(--safe-b)), 650px, calc(121px * var(--n)));
+  width: max(200px, var(--size));
+  height: max(200px, var(--size));
+  --cell: calc((var(--size) - 2 * var(--bind)) / var(--n)) !important;
+}
+@media (max-width: 820px) {
+  .play[data-layout=wide] { grid-template-columns: auto minmax(0, 292px); column-gap: 18px; padding-inline: 12px }
+  .play[data-layout=wide] .board { --size: min(calc(100vw - 348px), calc(100dvh - 60px), 520px) }
+}
+
+/* Raised piping, hand stitches, warp and weft. Artwork stays below native
+   letters, clues, collision outlines, sewn buttons and moving pieces. */
+.board {
+  border-radius: 20px;
+  background: var(--linen), repeating-linear-gradient(45deg, #eb7357 0 8px, #d95a47 8px 16px);
+  box-shadow: 0 0 0 2px #ffc390, 0 0 0 5px #622e41, 0 5px 0 5px #532a40,
+              0 12px 18px #10182f60, 0 28px 55px #0d173b56;
+}
+.board::before { inset: 2px; border-radius: 18px; border: 2px dashed #ffe1af }
+.quilt-area { border-radius: 12px; box-shadow: 0 1px 1px #fff4b6aa }
+.quilt-area::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--linen);
+  border-radius: inherit;
+  box-shadow: inset 0 2px 7px #4a1e395c;
+  pointer-events: none;
+}
+.quilt-area > .cells, .quilt-area > .stars { z-index: 2 }
+.quilt-area > .threads { z-index: 2 }
+.play .quilt, .play .swatch { filter: saturate(1.25) }
+.quilt > path[stroke-dasharray] {
+  stroke: #fff7df !important;
+  stroke-width: .025;
+  opacity: .88 !important;
+  filter: drop-shadow(0 1px .35px #3f173770);
+}
+.quilt > path[stroke-width="1"] { stroke-width: 1.6 }
+.quilt > path[stroke-width="3"] { stroke-width: 3.3 }
+.quilt { --pattern-alpha: .32 }
+.bold-patterns .quilt { --pattern-alpha: .68 }
+.cell {
+  background: radial-gradient(ellipse at 45% 34%, #ffffff2b 0%, transparent 54%, #5026451b 95%);
+  box-shadow: inset 1px 2px 3px #ffffd873, inset -2px -3px 5px #4a27351f;
+}
+.cell .press { background: #fff5d6 }
+.cell.pressed .press { opacity: .52; box-shadow: inset 0 0 0 3px #fffad9 }
+.cell.blocked:not(.animal, .crossed)::after {
+  width: 8%;
+  height: 8%;
+  box-shadow: 0 1.5px 1px #fffee7;
+  opacity: .45;
+}
+.mark::before, .mark::after {
+  height: 19%;
+  background-image: repeating-linear-gradient(105deg, #ffffff30 0 1px, transparent 2px 4px);
+  box-shadow: 0 1px 1px #fff4d665, inset 0 -2px 1px #271a3350;
+}
+.cell.crossed .mark { opacity: .94 }
+.critter { inset: 3%; filter: drop-shadow(0 3px 1px #42233056) }
+.cell.animal:not(.awake) .critter::before {
+  content: "";
+  position: absolute;
+  inset: 14% 6% 8%;
+  transform: rotate(-6deg);
+  border-radius: 44% 40% 38% 39%;
+  background: #fff9d845;
+  box-shadow: inset 1px 2px 3px #fffbe084, 0 3px 3px #38233330;
+}
+.critter.enter::after {
+  content: "✦";
+  position: absolute;
+  top: 0;
+  right: 2%;
+  color: #fff6c8;
+  font-size: calc(var(--cell) * .32);
+  text-shadow: 0 1px 2px #521e34;
+  opacity: 0;
+  animation: shine .31s ease-out;
+}
+@keyframes shine { from { opacity: 1; transform: translate(-30%,50%) scale(.4) } 60% { opacity: 1 } to { transform: translate(8%,-26%) } }
+.cell[data-single] .press {
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  border-radius: 50%;
+  transform: scale(.65);
+  background: #223259;
+  border: 2px dashed #ffefbd;
+  box-shadow: 0 0 0 3px #223259, 0 4px 6px #33162b66;
+}
+.cell[data-single] .press::after { content: "✦"; color: #ffdc7d; font-size: calc(var(--cell) * .51); line-height: 1 }
+.board.hinting .cell[data-single] .press { opacity: 0 }
+@media (hover:hover) {
+  .board:not(.won) .cell:not(.sewn):hover { outline: 2px solid #fffbe2; outline-offset: -4px; border-radius: 7px }
+  .tool:enabled:hover, .chip:hover { transform: translateY(-2px) }
+}
+
+/* The original hint area and cast remain clickable throughout play. */
+.hint-card, .hint-card[data-tone=quiet] {
+  padding: 14px;
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--linen), var(--panel);
+}
+.hint-card[data-tone=quiet] {
+  text-align: center;
+  box-shadow: var(--quilt-shadow);
+  gap: 9px;
+  outline: 1.5px dashed color-mix(in srgb, var(--ink) 28%, transparent);
+  outline-offset: -6px;
+}
+.hint-card[data-tone=quiet] > p:first-child { font-weight: 900 }
+.hint-card:has(.singles-note) > p:nth-child(2) { display: none }
+.hint-card .cast-cap { margin: 0; font-size: 12px; letter-spacing: 0 }
+.cast { grid-template-columns: repeat(var(--count),minmax(0,52px)); gap: 4px; justify-content: center }
+.chip { border: 0; box-shadow: inset 0 0 0 1px #33243755, 0 2px 2px #34213e30; border-radius: 30% }
+.chip img { inset: 4%; width: 92%; height: 92%; opacity: .76 }
+.chip.in { box-shadow: 0 2px 0 #153933, 0 0 0 2px #29735b }
+.chip.in::after {
+  content: "✓";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border-radius: 8px 0 0;
+  background: #22634b;
+  color: white;
+  font-size: 11px;
+  padding: 0 3px;
+}
+.play .dock:has(.singles) { grid-template-columns: repeat(5,minmax(0,1fr)) }
+.dock .tool { font-size: 12px; font-weight: 900; min-height: 57px; box-shadow: 0 3px 0 #bb997e, 0 6px 6px #14143756 }
+.dock .tool:disabled { opacity: .67 }
+.dock .tool:nth-last-child(2):enabled { background-color: #ffda84; color: #5c3128; box-shadow: 0 3px 0 #d77a43, 0 6px 6px #14143756 }
+.dock .tool:enabled:active { transform: translateY(2px); box-shadow: 0 1px 0 #694235 }
+.spark { font-size: 23px; line-height: 24px }
+.play[data-layout=stack] .dock::before { display: none }
+.play:is([data-layout=rail], [data-layout=stack]) {
+  /* The game's layout detector reads main.clientWidth at every resize. */
+  max-width: none;
+  margin: 0 auto;
+  justify-content: center;
+  grid-template-columns: minmax(0,632px);
+  grid-template-rows: auto 1fr auto auto 1fr auto;
+  grid-template-areas: "head" "." "board" "hint" "." "dock";
+  padding: 10px 14px;
+  gap: 8px;
+}
+.play[data-layout=rail] .dock { grid-area: dock; padding: 0 }
+.play[data-layout=rail] .dock:not(:has(.singles)) { grid-template-columns: repeat(4,1fr) }
+.play:is([data-layout=rail],[data-layout=stack]) .board {
+  --size: min(calc(100vw - 46px - var(--safe-r) - var(--safe-l)), calc(100dvh - 296px - var(--safe-t) - var(--safe-b)), 580px, calc(102px * var(--n)));
+  width: max(174px,var(--size));
+  height: max(174px,var(--size));
+  --cell: calc((max(174px,var(--size)) - 2 * var(--bind)) / var(--n)) !important;
+}
+.play:is([data-layout=rail],[data-layout=stack]) .hint-card { margin-top: 10px }
+@media (min-height: 760px) {
+  .play[data-layout=rail] {
+    grid-template-areas: "logo" "head" "board" "hint" "dock";
+    grid-template-rows: repeat(5, auto);
+    align-content: center;
+    gap: 14px;
+  }
+  .play[data-layout=rail] .quilt-brand { display: block; font-size: 33px; margin-bottom: 4px }
+  .play[data-layout=rail] .board { --size: min(calc(100vw - 50px),calc(100dvh - 405px - var(--safe-t) - var(--safe-b)),580px) }
+}
+@media (max-height: 660px), (max-width: 480px) {
+  .play[data-layout=stack], .play[data-layout=rail] { padding: 6px 12px 9px; gap: 6px }
+  .play-head { padding: 4px; gap: 6px; border-radius: 20px }
+  .play-head .title h1 { font-size: 17px }
+  .play-head .title .meta { font-size: 12px; margin-top: 1px; gap: 2px 5px }
+  .hint-card, .hint-card[data-tone=quiet] { padding: 10px 12px; gap: 4px; font-size: 14px }
+  .hint-card[data-tone=quiet] p { font-size: 14px; line-height: 1.25 }
+  .hint-card[data-tone=quiet] .cast-cap { font-size: 12px }
+  .play[data-layout=stack] .dock { padding: 0 }
+  .cast { grid-template-columns: repeat(var(--count), minmax(0,41px)) }
+  .play[data-layout=stack] .board { --size: min(calc(100vw - 46px), calc(100dvh - 277px - var(--safe-t) - var(--safe-b)), 500px) }
+  .play[data-layout=stack]:has(.hint-card:not([data-tone=quiet])) .board {
+    --size: min(calc(100vw - 46px), calc(100dvh - 309px - var(--safe-t) - var(--safe-b)), 500px);
+  }
+}
+@media (max-height: 500px) {
+  .play[data-layout=wide] .quilt-brand { display: none }
+  .play[data-layout=wide] { row-gap: 5px }
+}
+.keepsakes {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background-color: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 18px;
+  margin: 12px 0;
+}
+.keepsakes small { display: block; color: var(--ink-soft); font-weight: 750 }
+.ribbon { display: flex; flex-wrap: wrap; gap: 7px }
+.badge-patch {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px dashed var(--ink-soft);
+  color: var(--ink-soft);
+  font-weight: 900;
+  font-size: 13px;
+}
+.badge-patch:has(img) { background: var(--linen), #f7b763; border: 2px solid #a44c37; box-shadow: 0 2px #882d35 }
+.badge-patch img { width: 90% }
+.win-card .keepsakes { display: flex; justify-content: center; align-items: center; background-color: var(--surface-2); box-shadow: none }
+.win-card .hero { width: min(18dvh,120px); height: auto }
+.win-card .badge-patch { animation: sew-on .45s ease-out }
+@keyframes sew-on { from { opacity: 0; transform: rotate(-20deg) scale(.45) } 60% { transform: rotate(8deg) scale(1.16) } }
+@media (max-height: 610px) {
+  .win-card .hero { width: 66px }
+  .win-card .keepsakes { padding: 7px; margin: 7px 0 }
+  .win-card .actions { margin-top: 8px }
+}

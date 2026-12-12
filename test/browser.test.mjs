@@ -128,6 +128,7 @@ browserTest('a returning player upgrades from 11 games through #24, then plays o
   site.files = current;
   await update(page, ['jk-arcade-v11', 'piece-by-pixel-v6']);
   const affected = ['index.html', 'launcher.css', 'art/tideline.webp', 'art/covers/nap-patch.webp', 'games.json', 'launcher.js', 'manifest.webmanifest', 'shots/clinkwell.webp', 'shots/piece-by-pixel.webp',
+    'piece-by-pixel/css/style.css', 'piece-by-pixel/css/mail.css',
     'piece-by-pixel/js/main.js', 'piece-by-pixel/js/mail.js', 'piece-by-pixel/js/play.js'];
   const hashes = await page.evaluate(async files => {
     const keys = await caches.keys();

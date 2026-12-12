@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="utf-8" />
+<meta name="robots" content="noindex, nofollow">
+    <title>Jewel Swap · Classic</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#171528" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Jewel Swap" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <!-- iOS reads none of the manifest icons; this link is the home-screen tile. -->
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <script type="module" crossorigin src="./assets/index-DYiuu1Jk.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DrR_EpMN.css">
+    <link rel="stylesheet" href="./classic.css">
+    <script defer src="./gems.js"></script>
+    <script defer src="./garden.js"></script>
+    <script defer src="./classic.js"></script>
+  </head>
+  <body>
+    <canvas id="valley" aria-hidden="true"></canvas>
+    <a id="return" href="./index.html"><img src="moth.svg" alt="">Mothlight</a>
+    <div class="crest"><img src="moth.svg" alt=""><b>Jewel Swap</b><span>Classic</span></div>
+    <header>
+      <button id="home-open" class="icon-btn" aria-label="Home" title="Home">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></svg>
+      </button>
+      <div class="titles">
+        <span id="title">Jewel Swap</span>
+        <span id="subtitle"></span>
+      </div>
+      <button id="options" class="icon-btn" title="Classic controls and settings" aria-label="Classic controls and settings">?</button>
+    </header>
+    <div id="summary"><span id="stats"></span><span id="percentage"></span></div>
+    <div id="progress" aria-hidden="true"><i id="progress-fill"></i></div>
+    <div id="stage"><canvas id="canvas" aria-label="Puzzle board"></canvas></div>
+    <canvas id="lens" width="192" height="192" hidden aria-hidden="true"></canvas>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <footer>
+      <button id="undo" class="tool" title="Undo the last move">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
+        <span>Undo</span>
+      </button>
+      <button id="hint" class="tool" title="Show a strong move">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6" /><path d="M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+        <span>Hint</span>
+      </button>
+      <button id="flow" title="Send home every jewel that can go">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c2.5-2 4.5-2 7 0s4.5 2 7 0" /><path d="M5 15c2.5-2 4.5-2 7 0s4.5 2 7 0" /></svg>
+        <span>Flow</span> <b id="flow-count"></b>
+      </button>
+      <button id="lift" hidden title="Lift this group onto the tray">Lift</button>
+      <button id="restart" class="tool" title="Start this picture again">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v5h5" /></svg>
+        <span>Restart</span>
+      </button>
+    </footer>
+    <dialog id="tips" aria-labelledby="tip-heading">
+      <h2 id="tip-heading">Classic</h2>
+      <p>Match each jewel to its background to reveal the picture. Start with a colour that appears on plenty of other tiles.</p>
+      <p><strong>Drag a group to the tray</strong> or tap it and press Lift. Tap a glowing empty space to send matching jewels there. Flow sends home everything it can.</p>
+      <p>Hold to magnify. Fewer lifts earn more stars. A hint costs the third star.</p>
+      <div class="settings">
+        <button id="facets"></button><button id="motion"></button>
+        <button id="sounds"></button><button id="symbols"></button>
+      </div>
+      <div class="settings"><button id="collection">All pictures</button><button class="primary" id="close-tips">Resume</button></div>
+    </dialog>
+    <div id="home" class="screen" role="dialog" aria-modal="true" aria-label="Home"></div>
+    <div id="gallery" class="screen" role="dialog" aria-modal="true" aria-label="Picture gallery"></div>
+    <div id="cabinet" class="screen" role="dialog" aria-modal="true" aria-label="Jewel box"></div>
+    <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div id="card">
+        <canvas id="win-picture" aria-hidden="true"></canvas>
+        <h2 id="win-title">Complete</h2>
+        <div id="win-stars" aria-hidden="true"></div>
+        <p id="win-sub"></p>
+        <p id="win-unlock"></p>
+        <div class="row">
+          <button id="win-next" class="primary">Next</button>
+          <button id="win-again">Replay</button>
+          <button id="win-home">Home</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

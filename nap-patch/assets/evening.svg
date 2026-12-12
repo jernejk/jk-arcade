@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 900" preserveAspectRatio="none">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#172444"/><stop offset=".35" stop-color="#314575"/><stop offset=".65" stop-color="#886b90"/><stop offset=".83" stop-color="#f5a27d"/><stop offset="1" stop-color="#ffd58b"/>
+  </linearGradient>
+  <pattern id="stars" width="373" height="244" patternUnits="userSpaceOnUse" fill="#fff1ce">
+    <path d="M25 64l1.7 6L32 72l-5.3 1.6L25 81l-1.5-7.4L18 72l5.5-2zM297 161l1 4 4 1-4 1-1 5-1-5-4-1 4-1z"/>
+    <circle cx="107" cy="45" r="1.6"/><circle cx="228" cy="12" r="1.1"/><circle cx="151" cy="159" r="1.7"/><circle cx="263" cy="203" r="1.5"/><circle cx="343" cy="72" r="1.3"/><circle cx="46" cy="218" r="1.8"/>
+    <path opacity=".58" d="M160 19h2v2h-2zM271 98h2v2h-2zM54 119h2v2h-2zM115 168h2v2h-2zM182 209h2v2h-2zM319 21h2v2h-2zM356 192h2v2h-2z"/>
+  </pattern>
+  <g id="gum" fill="currentColor">
+    <path d="M-21 0Q12-78-12-146l-44-34-8-22 13 18 37 23-4-46-28-40 12 3 26 35 7 45q31-13 45-54L68-234l-20 24q-9 37-46 58Q20-100 12-46L23 0Z"/>
+    <g id="tuft">
+      <path d="M-115-188q-20-11-3-23-5-22 25-17 18-23 37-8 22-4 21 14 27 21-6 25-9 18-34 5-19 19-40 4Z"/>
+      <path d="M-92-198q-6 21 9 32l-3-19 10 9-5-25M-52-212q28 4 25 26l-12-12-3 20-9-27"/>
+    </g>
+    <use xlink:href="#tuft" transform="translate(63 -40) scale(1.15 1)"/>
+    <use xlink:href="#tuft" transform="translate(159 -14) scale(1.15 1)"/>
+    <use xlink:href="#tuft" transform="translate(143 -47) scale(.75 .65)"/>
+  </g>
+  <g id="wattle">
+    <path d="M0 0Q38-122 173-200M65-114q-15-36-7-83M113-160q33-5 82-37" fill="none" stroke="#112939" stroke-width="5"/>
+    <path fill="#1b4552" d="M54-168q-36-34-18-68 17 19 18 68M59-160q-9-52 20-69 0 40-20 69M94-144q14-43 11-67-29 22-11 67M141-168q34-34 70-22-17 19-70 22M164-197q35-29 71-20-26 17-71 20M86-130q24-28 92-16-50 0-92 16"/>
+    <g fill="#ffb24f"><circle cx="148" cy="-191" r="9"/><circle cx="159" cy="-212" r="7"/><circle cx="131" cy="-208" r="10"/><circle cx="126" cy="-184" r="7"/><circle cx="61" cy="-135" r="8"/><circle cx="47" cy="-148" r="6"/></g>
+    <g fill="#ffda85"><circle cx="146" cy="-194" r="5"/><circle cx="130" cy="-212" r="5"/><circle cx="57" cy="-138" r="4"/></g>
+  </g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1440v900H0z"/>
+<path fill="url(#stars)" d="M0 0h1440v600H0z"/>
+<path fill="#ffd3bf" opacity=".35" d="M0 595q42-15 92-9 43-21 119 1l103 8H0M1440 561q-87-5-110-20-35 2-73 15l-119 9h302M0 653l144-13 149 17z"/>
+<path fill="#75577a" d="M0 691q161-69 296-33c289 78 526-68 775 8q76 18 202-25l167-28v287H0Z"/>
+<path fill="#493e64" d="M0 654q145 17 231 70c251 95 485-139 695-62q260 115 514 18v220H0Z"/>
+<use xlink:href="#gum" color="#3e3a60" transform="translate(1380 750) scale(.65)"/>
+<use xlink:href="#gum" color="#3e3a60" transform="translate(91 750) scale(.5)"/>
+<path fill="#273453" d="M0 707q242 95 526 34t515 10q271 42 399-56v205H0Z"/>
+<use xlink:href="#gum" color="#152842" transform="translate(36 831) scale(1.1 1.3)"/>
+<use xlink:href="#gum" color="#152842" transform="translate(1425 840) scale(-1.15 1.52)"/>
+<path fill="#12263c" d="M0 757q199 81 434 44t431-5q253 72 575-13v117H0Z"/>
+<path fill="#0b1c32" d="M0 793q330 124 756 63t684-30v74H0Z"/>
+<use xlink:href="#wattle" transform="translate(-16 936) rotate(19) scale(1.26)"/>
+<use xlink:href="#wattle" transform="translate(1450 926) scale(-1.2 1.2) rotate(17)"/>
+</svg>

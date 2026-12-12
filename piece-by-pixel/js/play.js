@@ -130,6 +130,8 @@ export function createPlay({ onExit, onComplete }) {
 
   function resize() {
     if (!active) return;
+    const oldFit = zFit();
+    const oldFocus = current && focusOf(current);
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     const w = root.clientWidth;
     const h = root.clientHeight;
@@ -137,9 +139,25 @@ export function createPlay({ onExit, onComplete }) {
     cvs.height = Math.round(h * dpr);
     const top = root.querySelector('.play-top').getBoundingClientRect().bottom + 6;
     const t = tray.getBoundingClientRect();
-    view = sideQuery.matches ? { x: 0, y: top, w: t.left, h: h - top } : { x: 0, y: top, w, h: Math.max(80, t.top - top) };
-    if (camAnim) camAnim.to = clampCam(camAnim.to);
-    setCam(cam);
+    const style = getComputedStyle(root);
+    const inset = edge => parseFloat(style.getPropertyValue('--safe-' + edge)) || 0;
+    const x = inset('l');
+    const right = sideQuery.matches ? t.left : w - inset('r');
+    const bottom = sideQuery.matches ? h - inset('b') : t.top;
+    view = { x, y: top, w: right - x, h: Math.max(80, bottom - top) };
+
+    // Reframe the same landmark, or preserve a player's zoom relative to the whole postcard.
+    function reframe(camera) {
+      if (oldFocus && ['x', 'y', 'z'].every(k => Math.abs(camera[k] - oldFocus[k]) < 0.001)) return focusOf(current);
+      return clampCam({ ...camera, z: camera.z * zFit() / oldFit });
+    }
+    if (camAnim) {
+      camAnim.from = reframe(camAnim.from);
+      camAnim.to = reframe(camAnim.to);
+    }
+    if (zoomMemory) zoomMemory = reframe(zoomMemory);
+    Object.assign(cam, reframe(cam));
+    if (toastEl.style.top) toastEl.style.top = `${bottom - toastEl.offsetHeight - 14}px`;
     for (const el of slotsEl.querySelectorAll('.slot')) drawSlot(el);
   }
 
@@ -1023,8 +1041,9 @@ export function createPlay({ onExit, onComplete }) {
     close();
     onExit();
   });
-  window.addEventListener('resize', () => requestAnimationFrame(resize));
-  sideQuery.addEventListener('change', () => requestAnimationFrame(resize));
+  const observer = new ResizeObserver(resize);
+  observer.observe(root);
+  observer.observe(tray);
 
   return {
     open,
