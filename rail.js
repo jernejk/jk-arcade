@@ -141,8 +141,7 @@
   function refresh() {
     const now=new Date(),prior=today;
     today=R.dayKey(now);season=R.seasonOf(now);
-    const changed=readRailway(),before=R.account(save);
-    if (changed && prior) setPin(null);
+    const previousDraft=save.draft,changed=readRailway(),before=R.account(save);
     if (prior!==today || changed) newCars=[];
     let unavailable=false,damaged=false;
     const journals=R.stops.map(stop=>{
@@ -157,11 +156,17 @@
       persist();
       if (screen!=='home' && !document.querySelector('dialog[open]')) say('Daily post · +'+plural(earned,'spark'));
     }
+    if (changed && pin && !usablePin(pin)) setPin(null);
     ticket(now,journals,unavailable,damaged);
     report();
     if (screen==='home') home();
     else if (changed && !moving) {
-      close();say('Railway updated in another tab.');go('home');
+      // A stamp can be banked in another tab while this board is in use.
+      if (screen==='builder' && sameTrack(previousDraft,save.draft) && !document.querySelector('dialog[open]')) {
+        build(get('tip').textContent);
+      } else {
+        close();say('Railway updated in another tab.');go('home');
+      }
     } else if(screen==='world' && (earned || today!==prior)) world();
     clearTimeout(midnight);
     midnight=setTimeout(refresh,Math.max(500,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+100));
@@ -307,19 +312,20 @@
       else sessionStorage.removeItem(pinKey);
     } catch { /* Pinning still works in memory. */ }
   }
+  function usablePin(other) {
+    return save.draft && other.id===save.draft.id && Number.isInteger(other.car) &&
+      R.account(save).available[other.car] && R.validPath(R.plan(other.id),other.path,other.car);
+  }
   function restorePin() {
     try {
       const other=JSON.parse(sessionStorage.getItem(pinKey));
       if (!other) return;
-      if (save.draft && other.id===save.draft.id && Number.isInteger(other.car) &&
-          R.account(save).available[other.car] && R.validPath(R.plan(other.id),other.path,other.car)) {
-        setPin(other);return;
-      }
+      if (usablePin(other)) {setPin(other);return;}
     } catch { /* Ignore broken or inaccessible session data. */ }
     setPin(null);
   }
-  const matchesPin=run=>pin && pin.car===run.car && pin.path.length===run.path.length &&
-    pin.path.every((tile,i)=>tile===run.path[i]);
+  const sameTrack=(a,b)=>a && b && a.id===b.id && a.car===b.car && a.path.length===b.path.length &&
+    a.path.every((tile,i)=>tile===b.path[i]);
   function unpin() {
     setPin(null);build('Pin removed. Your track is unchanged.');
   }
@@ -336,7 +342,7 @@
       if (run.path.length<2) return;
       setPin(run);
       build('Track pinned. Rewind a tile to try another way.');
-    } else if (matchesPin(run)) {
+    } else if (sameTrack(pin,run)) {
       unpin();
     } else {
       const other=pin;
@@ -349,7 +355,7 @@
   on('pin',compare);
 
   function drawPin(b,run) {
-    const button=get('pin'),swap=pin && !matchesPin(run);
+    const button=get('pin'),swap=pin && !sameTrack(pin,run);
     get('clear-pin').hidden=!swap;
     button.disabled=moving || (!pin && run.path.length<2);
     const action=swap?'Swap':pin?'Unpin':'Pin track';
@@ -673,7 +679,8 @@
       text('check','Could not write the railway. Your previous progress is unchanged.');
       report();return;
     }
-    setPin(null);newCars=[];cancelImport();go('home');refresh();say('Railway restored.');
+    if (pin && !usablePin(pin)) setPin(null);
+    newCars=[];cancelImport();go('home');refresh();say('Railway restored.');
   });
   window.addEventListener('pageshow',refresh);
   window.addEventListener('focus',refresh);
