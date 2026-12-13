@@ -139,6 +139,27 @@ test('quick taps are cancelled only away from controls, and keep their clicks, i
     await drag(); await p.touchscreen.tap(bx, by);
     assert.deepEqual(ends(await take(p)).map(([, cancelled]) => cancelled), [false, false], 'drag then tap');
   }
+  // The same with cancelable events in both engines (real drag ends often aren't, which would hide
+  // a broken touchmove check): prime with a tap, wander out and back, release, tap again.
+  const wander = distance => p.evaluate(([x, y, distance]) => {
+    const fire = (type, dx, touching) => {
+      const point = {clientX: x + dx, clientY: y, screenX: x + dx, screenY: y};
+      const e = new Event(type, {bubbles: true, cancelable: true});
+      Object.defineProperties(e, {touches: {value: touching ? [point] : []}, changedTouches: {value: [point]}});
+      board.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const tap = () => { fire('touchstart', 0, true); return fire('touchend', 0, false); };
+    const first = tap();
+    fire('touchstart', 0, true); fire('touchmove', distance, true);
+    const back = fire('touchend', 0, false);
+    return [first, back, tap()];
+  }, [...board, distance]);
+  await p.waitForTimeout(600);
+  assert.deepEqual(await wander(13), [false, false, false], 'a 13 px wander is a drag');
+  await p.waitForTimeout(600);
+  assert.deepEqual(await wander(12), [false, true, true], 'a 12 px wander is still a tap');
+  await take(p);
   assert.equal(await p.evaluate(() => visualViewport.scale), 1);
 });
 
