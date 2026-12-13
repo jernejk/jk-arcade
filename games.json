@@ -1,5 +1,17 @@
 [
   {
+    "id": "kitebell",
+    "title": "Kitebell",
+    "pitch": "Catch a bell on the run across 27 rooftops or play a 32-note melody in Chime Rush.",
+    "controls": "Tap Bell or press Space to throw. Flick up to aim high.",
+    "url": "kitebell/",
+    "surgeUrl": "https://kitebell.surge.sh/",
+    "shot": "shots/kitebell.webp",
+    "accent": "#ffb83e",
+    "playsOn": ["touch", "keyboard", "mouse", "gamepad"],
+    "genre": "Arcade"
+  },
+  {
     "id": "wickwake-isles",
     "title": "Wickwake Isles",
     "pitch": "Fly a paper glider through a folded city. Skim rooftops for extra sparks, ride the updrafts and see how far you can get on today’s course.",
