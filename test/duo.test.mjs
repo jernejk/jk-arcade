@@ -145,6 +145,11 @@ test('touch across a live fold in ' + engine, { skip: !modules && 'Set ARCADE_MO
   await t.test('a selected piece stays playable and the framed postcard stays framed', async t => {
     const p = await screen(t, 'piece-by-pixel/');
     await p.tap('.postcard');
+    // The card rises in from 40 px lower; reduced motion makes that instant, but only from the next frame.
+    await p.waitForFunction(() => {
+      const card = document.querySelector('#tiers:not([hidden]) .sheet-card');
+      return card && card.getAnimations().every(a => a.playState === 'finished');
+    });
     const close = await p.locator('#tiers-close').boundingBox();
     assert.ok(close.y + close.height <= 580);
     await p.tap('.tier-row.tier-normal');

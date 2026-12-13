@@ -41,11 +41,13 @@ async function browser(t) {
   return b;
 }
 const phone = {isMobile: true, hasTouch: true, viewport: {width: 390, height: 844}, serviceWorkers: 'block'};
-// Records every touchend (time, cancelled) and click (target id) after the page's own listeners.
+// Records every touchend (time, cancelled) after the guard's listener, and every click (target
+// id, trusted) before any of the page's own listeners can stop it.
 const record = () => {
   window.log = [];
   addEventListener('touchend', e => log.push(['end', e.timeStamp, e.defaultPrevented]), {passive: true});
-  addEventListener('click', e => log.push(['click', e.target.id || e.target.className || e.target.tagName]), {passive: true});
+  addEventListener('click', e => log.push(['click', e.target.id || e.target.className || e.target.tagName, e.isTrusted]),
+    {passive: true, capture: true});
 };
 const take = p => p.evaluate(() => log.splice(0));
 // For each touchend: did it follow the previous one within the guard's 500 ms, and was it cancelled?
@@ -69,7 +71,7 @@ test('quick taps are cancelled only away from controls, and keep their clicks, i
     + '<script>for(const el of [add,edge,board])el.onclick=()=>el.dataset.n=(+el.dataset.n||0)+1</script>'
     + '</body></html>');
   await p.evaluate(record);
-  const count = id => p.locator('#' + id).evaluate(el => +el.dataset.n || 0);
+  const counts = () => p.evaluate(() => Object.fromEntries([add, edge, board].map(el => [el.id, +el.dataset.n || 0])));
   const taps = async (points, gap = 0) => {
     for (const [i, [x, y]] of points.entries()) {
       if (i && gap) await p.waitForTimeout(gap);
@@ -78,48 +80,64 @@ test('quick taps are cancelled only away from controls, and keep their clicks, i
     await p.waitForTimeout(600);
     return take(p);
   };
+  // Retries slow attempts; check(log, delta) sees only the attempt whose taps all came quickly.
   const quick = async (points, check) => {
     for (let attempt = 0; attempt < 4; attempt++) {
+      const before = await counts();
       const log = await taps(points);
-      if (ends(log).slice(1).every(([soon]) => soon)) return check(log);
+      const after = await counts();
+      const delta = Object.fromEntries(Object.keys(after).map(id => [id, after[id] - before[id]]));
+      if (ends(log).length === points.length && ends(log).slice(1).every(([soon]) => soon)) return check(log, delta);
     }
     t.skip('taps never came within 500 ms of each other');
   };
 
   const board = await centre(p, '#board');
-  await quick([board, board, board], log => {
+  await quick([board, board, board], (log, delta) => {
     assert.deepEqual(ends(log), [[false, false], [true, true], [true, true]]);
     assert.deepEqual(clicks(log), ['board', 'board', 'board']);
+    assert.deepEqual(delta, {add: 0, edge: 0, board: 3});
   });
-  assert.equal(await count('board'), 3);
 
   const add = await centre(p, '#add');
-  await quick([add, add], log => assert.deepEqual(ends(log), [[false, false], [true, false]]));
-  assert.equal(await count('add'), 2);
+  await quick([add, add], (log, delta) => {
+    assert.deepEqual(ends(log), [[false, false], [true, false]]);
+    assert.deepEqual(delta, {add: 2, edge: 0, board: 0});
+  });
 
   // One pixel past the button: the browser moves both taps onto it, so they stay native.
   const box = await p.locator('#edge').boundingBox();
   const beside = [Math.round(box.x + box.width) + 1, Math.round(box.y + box.height / 2)];
   assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, beside), 'row');
-  await quick([beside, beside], log => assert.deepEqual(ends(log), [[false, false], [true, false]]));
-  assert.equal(await count('edge'), 2);
+  await quick([beside, beside], (log, delta) => {
+    assert.deepEqual(ends(log), [[false, false], [true, false]]);
+    assert.deepEqual(delta, {add: 0, edge: 2, board: 0});
+  });
 
   await quick([await centre(p, '#name'), await centre(p, '#name')],
     log => assert.deepEqual(ends(log), [[false, false], [true, false]]));
 
   // Slow taps and far-apart taps are single taps.
   assert.deepEqual(ends(await taps([board, board], 700)), [[false, false], [false, false]]);
-  await quick([add, board], log => assert.deepEqual(ends(log), [[false, false], [true, false]]));
-  assert.equal(await count('board'), 6);
+  await quick([add, board], (log, delta) => {
+    assert.deepEqual(ends(log), [[false, false], [true, false]]);
+    assert.deepEqual(delta, {add: 1, edge: 0, board: 1});
+  });
 
-  // A drag is not a tap, so it is left alone even straight after one.
+  // A drag is not a tap, even when it ends where it began: it neither gets cancelled straight
+  // after a tap nor makes the tap straight after it a quick repeat.
   const cdp = engine === 'chromium' && await p.context().newCDPSession(p);
   if (cdp) {
     const [bx, by] = board;
-    await p.touchscreen.tap(bx, by);
     const touch = (type, dx) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x: bx + dx, y: by}]});
-    await touch('touchStart', 0); await touch('touchMove', 40); await touch('touchEnd', 40);
-    assert.deepEqual(ends(await take(p)).map(([, cancelled]) => cancelled), [false, false]);
+    const drag = async () => { await touch('touchStart', 0); await touch('touchMove', 30); await touch('touchMove', 60);
+      await touch('touchMove', 30); await touch('touchMove', 0); await touch('touchEnd', 0); };
+    await p.waitForTimeout(600); await take(p);
+    await p.touchscreen.tap(bx, by); await drag();
+    assert.deepEqual(ends(await take(p)).map(([, cancelled]) => cancelled), [false, false], 'tap then drag');
+    await p.waitForTimeout(600); await take(p);
+    await drag(); await p.touchscreen.tap(bx, by);
+    assert.deepEqual(ends(await take(p)).map(([, cancelled]) => cancelled), [false, false], 'drag then tap');
   }
   assert.equal(await p.evaluate(() => visualViewport.scale), 1);
 });
@@ -153,24 +171,48 @@ async function quickPair(t, p, a, b, check, {prepare = async () => {}, attempts 
   t.skip('too busy for two quick taps');
 }
 
+// A point with no control within 30 px, so the guard must act there, or undefined.
+const openPoint = tappable => {
+  const clear = (x, y) => [0, 10, 20, 30].every(r => [...Array(16)].every((_, i) => {
+    const el = document.elementFromPoint(x + r * Math.cos(i * Math.PI / 8), y + r * Math.sin(i * Math.PI / 8));
+    return !el?.closest(tappable);
+  }));
+  for (let y = 40; y < innerHeight - 40; y += 20) for (let x = 40; x < innerWidth - 40; x += 20) {
+    if (document.elementFromPoint(x, y) && clear(x, y)) return [x, y];
+  }
+};
+
 test('every game page guards a quick double tap away from its controls in ' + engine, options, async t => {
   const b = await browser(t);
   for (const page of pages) {
     await t.test(page, async t => {
       const p = await gamePage(t, b, page);
       assert.equal(await p.evaluate(() => window.jkTapGuard), 2);
-      // A point with no control within 30 px, so the guard must act there.
-      const point = await p.evaluate(tappable => {
-        const clear = (x, y) => [0, 10, 20, 30].every(r => [...Array(16)].every((_, i) => {
-          const el = document.elementFromPoint(x + r * Math.cos(i * Math.PI / 8), y + r * Math.sin(i * Math.PI / 8));
-          return !el?.closest(tappable);
-        }));
-        for (let y = 40; y < innerHeight - 40; y += 20) for (let x = 40; x < innerWidth - 40; x += 20) {
-          if (document.elementFromPoint(x, y) && clear(x, y)) return [x, y];
-        }
-      }, control);
-      if (!point) return t.skip('no open area on this screen');
-      await quickPair(t, p, point, point, log => assert.deepEqual(ends(log), [[false, false], [true, true]]));
+      await p.waitForTimeout(1500); // splash screens and intros settle
+      // Look for the open point again before every pair: the first tap may change the screen.
+      const seen = {open: 0, missing: 0, slow: 0};
+      for (let attempt = 0; attempt < 5; attempt++) {
+        await p.waitForTimeout(600);
+        await take(p);
+        const point = await p.evaluate(openPoint, control);
+        if (!point) continue;
+        seen.open++;
+        await p.touchscreen.tap(...point);
+        await p.touchscreen.tap(...point);
+        await p.waitForTimeout(400);
+        const log = await take(p);
+        if (ends(log).length < 2) { seen.missing++; continue; } // a tapped element left the page mid-touch
+        if (!ends(log)[1][0]) { seen.slow++; continue; }
+        assert.deepEqual(ends(log), [[false, false], [true, true]], 'at ' + point);
+        // The guard's own click stands in for the cancelled tap's (WebKit, like iOS, sends none
+        // for a tap on an element without a click handler, so the first tap may have no click).
+        const second = log.findLastIndex(([kind]) => kind === 'end');
+        const replays = log.filter(([kind, , trusted]) => kind === 'click' && !trusted);
+        assert.equal(replays.length, 1, 'one click from the guard at ' + point);
+        assert.deepEqual(log.slice(second).filter(([kind]) => kind === 'click'), [], 'no native click after the cancelled tap');
+        return;
+      }
+      t.skip(seen.open ? `no quick pair: ${seen.slow} slow, ${seen.missing} missing a touchend` : 'no open area on this screen');
     });
   }
 });
@@ -192,27 +234,64 @@ test('a quick double tap turns a Piece by Pixel tray piece twice in ' + engine, 
   }, {prepare: turn});
 });
 
-test('quick taps on and beside Tallywell wells stay native in ' + engine, options, async t => {
-  const p = await gamePage(t, await browser(t), 'tallywell/');
+async function tallywell(t, b) {
+  const p = await gamePage(t, b, 'tallywell/');
   const wells = p.locator('.well');
   await wells.nth(6).waitFor();
-  const pressed = n => wells.nth(n).getAttribute('aria-pressed');
-  // One pixel past Well 7: the raw point is the grid, and the browser moves both taps onto the well.
-  const box = await wells.nth(6).boundingBox();
-  const beside = [Math.round(box.x + box.width) + 1, Math.round(box.y + box.height / 2)];
-  assert.equal(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('.well'), beside), false);
-  await quickPair(t, p, beside, beside, async log => {
+  // Each click a well receives: [well index, trusted].
+  await p.evaluate(() => document.querySelectorAll('.well').forEach((w, i) =>
+    w.addEventListener('click', e => log.push(['well', i, e.isTrusted]))));
+  // One pixel past a well's right edge: the raw point is the grid, and the browser moves the tap onto the well.
+  const beside = async n => {
+    const box = await wells.nth(n).boundingBox();
+    const point = [Math.round(box.x + box.width) + 1, Math.round(box.y + box.height / 2)];
+    assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, point), 'wells', 'grid at ' + point);
+    return point;
+  };
+  const hits = log => log.filter(([kind]) => kind === 'well').map(([, i, trusted]) => [i, trusted]);
+  const well = n => wells.nth(n).evaluate(el => ({state: el.dataset.state, full: el.dataset.full, pressed: el.getAttribute('aria-pressed')}));
+  return {p, beside, hits, well};
+}
+
+test('quick taps beside a Tallywell well stay native and reach it in ' + engine, options, async t => {
+  const {p, beside, hits, well} = await tallywell(t, await browser(t));
+  const point = await beside(6);
+  await quickPair(t, p, point, point, async log => {
     assert.deepEqual(ends(log), [[false, false], [true, false]]);
-    assert.equal(clicks(log).filter(id => /well/.test(id)).length, 2);
-    assert.equal(await pressed(6), 'false');
+    assert.deepEqual(hits(log), [[6, true], [6, true]]);
+    assert.equal((await well(6)).pressed, 'false');
   });
-  // Select Well 7, then quickly Well 6: the stone moves and Undo wakes up. One attempt only,
-  // since a slow pair moves the stone too.
+});
+
+test('a quick move from beside Well 7 to beside Well 6 moves the stone in ' + engine, options, async t => {
+  const {p, beside, hits, well} = await tallywell(t, await browser(t));
   assert.equal(await p.locator('#undo').isEnabled(), false);
-  await quickPair(t, p, await centre(p, '.well >> nth=6'), await centre(p, '.well >> nth=5'), async log => {
+  const [from, to] = [await well(6), await well(5)];
+  assert.equal(from.state, 'occupied');
+  // One attempt only, since a slow pair moves the stone too.
+  await quickPair(t, p, await beside(6), await beside(5), async log => {
     assert.deepEqual(ends(log), [[false, false], [true, false]]);
+    assert.deepEqual(hits(log), [[6, true], [5, true]]);
     assert.equal(await p.locator('#undo').isEnabled(), true);
-    assert.equal(await pressed(6), 'false');
-    assert.equal(await pressed(5), 'false');
+    const [source, destination] = [await well(6), await well(5)];
+    assert.equal(destination.state, 'occupied');
+    assert.notDeepEqual([source, destination], [from, to]);
+    assert.equal(source.pressed, 'false');
+    assert.equal(destination.pressed, 'false');
   }, {attempts: 1});
+});
+
+test('a quick repeat beside the Grokstone logo reaches the logo in ' + engine, options, async t => {
+  const p = await gamePage(t, await browser(t), 'grokstone/');
+  const logo = p.locator('#logo');
+  await logo.waitFor();
+  await p.waitForTimeout(800);
+  await p.evaluate(() => document.getElementById('logo').addEventListener('click', e => log.push(['logo', e.isTrusted])));
+  const box = await logo.boundingBox();
+  const point = [Math.round(box.x) - 1, Math.round(box.y + box.height / 2)];
+  assert.notEqual(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, point), 'logo');
+  await quickPair(t, p, point, point, async log => {
+    assert.deepEqual(ends(log), [[false, false], [true, false]]);
+    assert.deepEqual(log.filter(([kind]) => kind === 'logo'), [['logo', true], ['logo', true]]);
+  });
 });

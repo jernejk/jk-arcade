@@ -28,11 +28,12 @@
 // controls. Cancelling the later tap's touchend stops the zoom but also drops its click, so the
 // guard only does it where no control is under or near the finger (a tap close to a control is
 // moved onto it by the browser, which a script can't reproduce) and dispatches the click itself.
+// Mark any other element that takes taps, such as a heading with a click listener, with data-tap.
 (() => {
   if (window.jkTapGuard) return;
   window.jkTapGuard = 2;
   const control = 'a[href],area[href],button,input,select,textarea,label,summary,video[controls],audio[controls],' +
-    '[contenteditable]:not([contenteditable="false"]),[onclick],[data-action],' +
+    '[contenteditable]:not([contenteditable="false"]),[onclick],[data-action],[data-tap],' +
     '[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=option]';
   const ring = [[0, 0]];
   for (const r of [12, 24]) for (let i = 0; i < 8; i++) ring.push([r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]);
@@ -47,17 +48,23 @@
   addEventListener('touchstart', e => {
     if (e.defaultPrevented) down = null;
   }, { passive: true });
+  // A finger that wanders is a drag, not a tap, even if it comes back.
+  addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (down && t && !near({ x: t.clientX, y: t.clientY }, down, 12)) down = null;
+  }, { capture: true, passive: true });
   addEventListener('touchcancel', () => { down = last = null; }, { passive: true });
   addEventListener('touchend', e => {
     const t = e.changedTouches[0], start = down;
     down = null;
     if (!t || !start || e.touches.length || e.changedTouches.length > 1) { last = null; return; }
     const tap = { x: t.clientX, y: t.clientY, at: e.timeStamp };
-    if (tap.at - start.at > 500 || !near(tap, start, 12)) { last = null; return; }
+    // An end the page can't cancel means the browser already took the gesture (a scroll, say).
+    if (!e.cancelable || tap.at - start.at > 500 || !near(tap, start, 12)) { last = null; return; }
     const prev = last;
     last = tap;
     // Generous on purpose: a paired tap away from controls only swaps its click for the same one.
-    if (!prev || tap.at - prev.at > 500 || !near(tap, prev, 120) || !e.cancelable || e.defaultPrevented) return;
+    if (!prev || tap.at - prev.at > 500 || !near(tap, prev, 120) || e.defaultPrevented) return;
     const hit = document.elementFromPoint(tap.x, tap.y);
     if (!hit || nearControl(tap.x, tap.y)) return;
     e.preventDefault();
