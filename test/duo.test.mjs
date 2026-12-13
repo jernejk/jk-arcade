@@ -66,6 +66,7 @@ test('touch across a live fold in ' + engine, { skip: !modules && 'Set ARCADE_MO
       // covers the frame button. Wait until every target sits in the safe content box, uncovered,
       // and holds the same box for four frames, even when no screenshot flushes layout.
       await page.evaluate(() => { window.foldSettle = null; });
+      let settled = true;
       await page.waitForFunction(({selectors, top, side, bottom}) => {
         const els = selectors.map(s => document.querySelector(s));
         const rects = els.map(el => el?.getBoundingClientRect());
@@ -77,13 +78,15 @@ test('touch across a live fold in ' + engine, { skip: !modules && 'Set ARCADE_MO
         window.foldSettle = { key, frames: key && last?.key === key ? last.frames + 1 : 1 };
         return Boolean(key) && window.foldSettle.frames >= 4;
       }, {selectors, top, side, bottom}, {timeout: 3000, polling: 'raf'}).catch(e => {
-        if (e.name !== 'TimeoutError') throw e; // The assertions below report the exact failed bounds.
+        if (e.name !== 'TimeoutError') throw e;
+        settled = false; // Reported after the assertions below, which name the exact failed bounds.
       });
       if (evidence) await page.screenshot({ path: resolve(evidence, label + '.png') });
       const bounds = await page.evaluate(selectors => {
         if (window.foldStart !== document) throw Error('Page reloaded');
         return Object.fromEntries(selectors.map(selector => {
           const el = document.querySelector(selector);
+          if (!el) return [selector, { missing: true }];
           const { x, y, width, height } = el.getBoundingClientRect();
           const top = document.elementFromPoint(x + width/2, y + height/2);
           const hit = el.contains(top);
@@ -94,9 +97,13 @@ test('touch across a live fold in ' + engine, { skip: !modules && 'Set ARCADE_MO
         }));
       }, selectors);
       for (const [selector, b] of Object.entries(bounds)) {
+        assert.ok(!b.missing, label + ' ' + selector + ' is missing');
         assert.ok(b.x >= side-1 && b.y >= top-1 && b.x+b.width <= width-side+1 && b.y+b.height <= height-bottom+1
           && b.width >= 43.9 && b.height >= 43.9 && b.hit, label + ' ' + selector + ' ' + JSON.stringify(b));
       }
+      // In bounds but still moving after 3 s: the measurement above may be of a passing frame.
+      assert.ok(settled, label + ' targets never held still for four frames ' +
+        JSON.stringify(await page.evaluate(() => window.foldSettle)));
       await check(bounds, width, label);
     }
   }
