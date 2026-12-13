@@ -12,6 +12,7 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 
 | Game | Play |
 |---|---|
+| Wickwake Isles — fly a paper glider through a folded city and skim the rooftops for sparks | [wickwake-isles/](https://jernejk.github.io/jk-arcade/wickwake-isles/) |
 | Vector Tide — eight hover pilots, twenty-three 3D circuits, Light Relay and local ghosts | [vector-tide/](https://jernejk.github.io/jk-arcade/vector-tide/) |
 | Tideline — twelve casts, shifting tides and pearl chains | [tideline/](https://jernejk.github.io/jk-arcade/tideline/) |
 | Craterwake — two wind-up rivals on the Saltpan Twins | [craterwake/](https://jernejk.github.io/jk-arcade/craterwake/) |
