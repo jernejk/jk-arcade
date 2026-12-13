@@ -14,21 +14,23 @@
 <script defer src="rail-post.js"></script>
 <script defer src="rail.js"></script>
 <script data-jk-tap-guard>
-// JK Arcade tap guard v1. The source is jk-arcade/tap-guard.js; jk-arcade/test/tap-guard.cjs inlines it.
+// JK Arcade tap guard v2. The source is jk-arcade/tap-guard.js; jk-arcade/test/tap-guard.cjs inlines it.
 // iOS Safari can zoom the page when taps land close together in quick succession, even where
-// the CSS asks for touch-action: manipulation or none. Cancelling the later tap's touchend stops
-// the zoom. That also drops the tap's click, so the guard dispatches one in its place.
+// the CSS asks for touch-action: manipulation or none: on canvases, boards and the space between
+// controls. Cancelling the later tap's touchend stops the zoom but also drops its click, so the
+// guard only does it where no control is under or near the finger (a tap close to a control is
+// moved onto it by the browser, which a script can't reproduce) and dispatches the click itself.
 (() => {
   if (window.jkTapGuard) return;
-  window.jkTapGuard = 1;
-  const skip = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
+  window.jkTapGuard = 2;
+  const control = 'a[href],area[href],button,input,select,textarea,label,summary,video[controls],audio[controls],' +
+    '[contenteditable]:not([contenteditable="false"]),[onclick],[data-action],' +
+    '[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=option]';
+  const ring = [[0, 0]];
+  for (const r of [12, 24]) for (let i = 0; i < 8; i++) ring.push([r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]);
+  const nearControl = (x, y) => ring.some(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.closest(control));
   let down = null, last = null;
-  const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
-  const reach = (el, p) => {
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 &&
-      Math.hypot(Math.max(r.left - p.x, 0, p.x - r.right), Math.max(r.top - p.y, 0, p.y - r.bottom)) < 24;
-  };
+  const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
   addEventListener('touchstart', e => {
     const t = e.touches;
     down = t.length === 1 ? { x: t[0].clientX, y: t[0].clientY, at: e.timeStamp } : null;
@@ -38,11 +40,6 @@
     if (e.defaultPrevented) down = null;
   }, { passive: true });
   addEventListener('touchcancel', () => { down = last = null; }, { passive: true });
-  // Remember where the browser sent the last tap's click: a tap just outside a control is
-  // adjusted onto it, and a quick repeat should reach the same control.
-  addEventListener('click', e => {
-    if (last && e.detail > 0 && e.timeStamp >= last.at && e.target instanceof Element) last.clicked = e.target;
-  }, { capture: true, passive: true });
   addEventListener('touchend', e => {
     const t = e.changedTouches[0], start = down;
     down = null;
@@ -51,13 +48,11 @@
     if (tap.at - start.at > 500 || !near(tap, start, 12)) { last = null; return; }
     const prev = last;
     last = tap;
-    if (!prev || tap.at - prev.at > 500 || !near(tap, prev, 64) || !e.cancelable || e.defaultPrevented) return;
-    let hit = document.elementFromPoint(tap.x, tap.y) || e.target;
-    if ([hit, e.target].some(el => el instanceof Element && el.closest(skip))) return;
+    // Generous on purpose: a paired tap away from controls only swaps its click for the same one.
+    if (!prev || tap.at - prev.at > 500 || !near(tap, prev, 120) || !e.cancelable || e.defaultPrevented) return;
+    const hit = document.elementFromPoint(tap.x, tap.y);
+    if (!hit || nearControl(tap.x, tap.y)) return;
     e.preventDefault();
-    const before = prev.clicked;
-    if (before && hit instanceof Element && hit !== before && hit.contains(before) && reach(before, tap)) hit = before;
-    if (!(hit instanceof Element) || hit.closest(':disabled')) return;
     const init = {
       bubbles: true, cancelable: true, composed: true, view: window, detail: 1,
       clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY,
