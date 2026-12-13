@@ -229,7 +229,7 @@ test('taps beside a box-less link or a partly covered button stay native, in ' +
   }
 });
 
-test('only what shows within 24 px counts: a thin strip, a round edge off the ring, a corner a hair inside, not just beyond, in ' + engine, options, async t => {
+test('only what shows within 24 px counts: a thin strip, a round edge off the ring, content spilling from a flat box, a corner a hair inside, not just beyond, in ' + engine, options, async t => {
   const b = await browser(t);
   const p = await b.newPage(phone);
   // strip: an overlay hides the middle of a button, leaving its top 6 px; the tap is 1 px right of it.
@@ -237,6 +237,7 @@ test('only what shows within 24 px counts: a thin strip, a round edge off the ri
   // disc: a round button whose edge is 23.3 px away along a line between the ring's directions,
   // where only the point 24 px towards its centre reaches it.
   // far: a button whose top row sits under an overlay, so its nearest pixel that shows is 24.4 px away.
+  // flat: a link whose only box is 0 px tall, with a 6 px strip spilling out of it.
   // nook, notch: a corner 23.9955 px away (above-left of one box, below-right of another), where
   // any fixed step into the box would carry the probe past 24 px; beyond: one 24.0099 px away.
   await p.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -250,6 +251,8 @@ test('only what shows within 24 px counts: a thin strip, a round edge off the ri
     + 'border-radius:50%;background:#89c"></button>'
     + '<button id="far" style="position:absolute;left:100px;top:350px;width:60px;height:60px;border-radius:0">0</button>'
     + '<div id="lid" style="position:absolute;left:90px;top:340px;width:80px;height:11px;background:#0002"></div>'
+    + '<a id="flat" href="#ribbon" style="display:contents"><span id="sill" style="position:absolute;left:31px;top:501px;'
+    + 'width:44px;height:0"><span id="ribbon" style="display:block;width:44px;height:6px;background:#ddd"></span></span></a>'
     + '<button id="nook" style="position:absolute;left:310px;top:121.8125px;width:44px;height:44px;border:0;padding:0"></button>'
     + '<button id="notch" style="position:absolute;left:246px;top:234.1875px;width:44px;height:44px;border:0;padding:0"></button>'
     + '<button id="beyond" style="position:absolute;left:310px;top:421.828125px;width:44px;height:44px;border:0;padding:0"></button>'
@@ -310,6 +313,12 @@ test('only what shows within 24 px counts: a thin strip, a round edge off the ri
   assert.equal(Math.round(Math.hypot(242 - 200, 617 - 600) - 22), 23);
   assert.ok(!(await ringIds(disc)).includes('disc'), 'no ring sample reaches the disc');
   await native(disc);
+
+  const flat = [30, 500];
+  assert.equal(await p.evaluate(() => document.getElementById('sill').getBoundingClientRect().height), 0);
+  assert.equal(await p.evaluate(() => document.elementFromPoint(50, 504).id), 'ribbon');
+  assert.ok(!(await ringIds(flat)).includes('ribbon'), 'no ring sample reaches the ribbon');
+  await native(flat);
 
   // The distance from a tap to a box, as laid out.
   const gap = (point, id) => p.evaluate(([x, y, id]) => {
@@ -400,20 +409,19 @@ const openPoint = tappable => {
   for (let r = 6; r <= 30; r += 6) for (let i = 0; i < 16; i++) ring.push([r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8)]);
   const grid = [];
   for (let i = -15; i <= 15; i++) for (let j = -15; j <= 15; j++) if (Math.hypot(i, j) <= 15) grid.push([2 * i, 2 * j]);
-  const box = el => {
+  const boxes = el => {
     const r = el.getBoundingClientRect();
-    if (r.width || r.height || !el.children.length) return r;
-    const all = [...el.children].map(box).filter(b => b.width || b.height);
-    if (!all.length) return r;
-    const left = Math.min(...all.map(b => b.left)), top = Math.min(...all.map(b => b.top));
-    const right = Math.max(...all.map(b => b.right)), bottom = Math.max(...all.map(b => b.bottom));
-    return {left, top, right, bottom, width: right - left, height: bottom - top};
+    if ((r.width && r.height) || !el.children.length) return [r];
+    const all = [...el.children].flatMap(boxes).filter(b => b.width && b.height);
+    return all.length ? all : [r];
   };
-  const controls = [...document.querySelectorAll(tappable)].map(el => [el, box(el)]);
+  const controls = [...document.querySelectorAll(tappable)].flatMap(el => boxes(el).map(r => [el, r]));
   const shows = (el, r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom && el.contains(at(x, y));
   const near = (x, y) => ring.some(([dx, dy]) => at(x + dx, y + dy)?.closest(tappable)) || controls.some(([el, r]) => {
-    if (Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) > 30) return false;
-    const nx = Math.min(Math.max(x, r.left + 0.5), r.right - 0.5), ny = Math.min(Math.max(y, r.top + 0.5), r.bottom - 0.5);
+    const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    if (d > 30) return false;
+    const e = Math.min(0.5, (30 - d) / 2, r.width / 2, r.height / 2);
+    const nx = Math.min(Math.max(x, r.left + e), r.right - e), ny = Math.min(Math.max(y, r.top + e), r.bottom - e);
     const cx = r.left + r.width / 2 - x, cy = r.top + r.height / 2 - y, k = Math.min(1, 30 / Math.hypot(cx, cy));
     return shows(el, r, nx, ny) || shows(el, r, x + cx * k, y + cy * k) || grid.some(([dx, dy]) => shows(el, r, x + dx, y + dy));
   });
