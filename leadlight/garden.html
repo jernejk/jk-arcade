@@ -7,6 +7,75 @@
 <title>Sun garden · Leadlight</title>
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="garden.css">
+<script data-jk-tap-guard>
+// JK Arcade tap guard v2. The source is jk-arcade/tap-guard.js; jk-arcade/test/tap-guard.cjs inlines it.
+// iOS Safari can zoom the page when taps land close together in quick succession, even where
+// the CSS asks for touch-action: manipulation or none: on canvases, boards and the space between
+// controls. Cancelling the later tap's touchend stops the zoom but also drops its click, so the
+// guard only does it where no control is under or near the finger (a tap close to a control is
+// moved onto it by the browser, which a script can't reproduce) and dispatches the click itself.
+// Mark any other element that takes taps, such as a heading with a click listener, with data-tap.
+(() => {
+  if (window.jkTapGuard) return;
+  window.jkTapGuard = 2;
+  const control = 'a[href],area[href],button,input,select,textarea,label,summary,video[controls],audio[controls],' +
+    '[contenteditable]:not([contenteditable="false"]),[onclick],[data-action],[data-tap],' +
+    '[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=option]';
+  // Near means a control the finger could reach (not hidden, covered or inert) shows within 24 px:
+  // under one of the ring samples, or, for the corners those miss, under the nearest point of its own
+  // box or 24 px from the tap towards its centre (round buttons), and it is that control there.
+  const at = (x, y) => document.elementFromPoint(x, y);
+  const ring = [[0, 0]];
+  for (const r of [12, 24]) for (let i = 0; i < 8; i++) ring.push([r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]);
+  const nearControl = (x, y) => ring.some(([dx, dy]) => at(x + dx, y + dy)?.closest(control)) ||
+    [...document.querySelectorAll(control)].some(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      if (Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) > 24) return false;
+      const cx = r.left + r.width / 2 - x, cy = r.top + r.height / 2 - y, k = Math.min(1, 24 / Math.hypot(cx, cy));
+      return el.contains(at(Math.min(Math.max(x, r.left + 1), r.right - 1), Math.min(Math.max(y, r.top + 1), r.bottom - 1))) ||
+        el.contains(at(x + cx * k, y + cy * k));
+    });
+  let down = null, last = null;
+  const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
+  addEventListener('touchstart', e => {
+    const t = e.touches;
+    down = t.length === 1 ? { x: t[0].clientX, y: t[0].clientY, at: e.timeStamp } : null;
+    if (t.length > 1) last = null;
+  }, { capture: true, passive: true });
+  addEventListener('touchstart', e => {
+    if (e.defaultPrevented) down = null;
+  }, { passive: true });
+  // A finger that wanders is a drag, not a tap, even if it comes back.
+  addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (down && t && !near({ x: t.clientX, y: t.clientY }, down, 12)) down = null;
+  }, { capture: true, passive: true });
+  addEventListener('touchcancel', () => { down = last = null; }, { passive: true });
+  addEventListener('touchend', e => {
+    const t = e.changedTouches[0], start = down;
+    down = null;
+    if (!t || !start || e.touches.length || e.changedTouches.length > 1) { last = null; return; }
+    const tap = { x: t.clientX, y: t.clientY, at: e.timeStamp };
+    // An end the page can't cancel means the browser already took the gesture (a scroll, say).
+    if (!e.cancelable || tap.at - start.at > 500 || !near(tap, start, 12)) { last = null; return; }
+    const prev = last;
+    last = tap;
+    // Generous on purpose: a paired tap away from controls only swaps its click for the same one.
+    if (!prev || tap.at - prev.at > 500 || !near(tap, prev, 120) || e.defaultPrevented) return;
+    const hit = document.elementFromPoint(tap.x, tap.y);
+    if (!hit || nearControl(tap.x, tap.y)) return;
+    e.preventDefault();
+    const init = {
+      bubbles: true, cancelable: true, composed: true, view: window, detail: 1,
+      clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY,
+    };
+    hit.dispatchEvent(typeof PointerEvent === 'function'
+      ? new PointerEvent('click', { ...init, pointerId: 1, pointerType: 'touch', isPrimary: true })
+      : new MouseEvent('click', init));
+  }, { passive: false });
+})();
+</script>
 </head>
 <body>
 <main>
