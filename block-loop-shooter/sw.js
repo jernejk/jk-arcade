@@ -1,4 +1,4 @@
-const CACHE = 'switchyard-v5';
+const CACHE = 'switchyard-v6';
 const files = ['./','index.html','classic.html','assets/index-DYHAYWJL.js','assets/index-BvcN6C6o.css',
   'switchyard.css','src/main.mjs','src/switchyard.mjs','src/art.mjs','src/lines.mjs','src/dispatch.mjs',
   '../arcade-kit.mjs','../fonts/Bungee-Regular.ttf'];
