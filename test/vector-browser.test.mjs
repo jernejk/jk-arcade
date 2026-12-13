@@ -365,28 +365,37 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  await p.evaluate(async()=>{
    const {Race}=await import('./race.mjs');
    const flyby=Race.prototype.flyby;
-   Race.prototype.flyby=function(...args){window.tour=this;return flyby.apply(this,args)};
+   Race.prototype.flyby=function(...args){Race.prototype.flyby=flyby;window.tour=this;return flyby.apply(this,args)};
  });
- await tap('landmark-0');await tap('depart');
+ await tap('landmark-0');
+ // Stop game time before the pilot leaves, a minute ahead so a slow page can't
+ // overtake it, then let 32 ms through to start the tour.
+ await p.clock.pauseAt(await p.evaluate(()=>Date.now()+60000));
+ await tap('depart');
+ await p.clock.runFor(32);
  await wait('#light-next');
- await p.clock.pauseAt(await p.evaluate(()=>Date.now()+1000));
  const change=p.locator('#light-next');
  const title=()=>p.locator('#light-copy b').textContent();
  const first=await title();
  const shows=new Set();
- // The camera holds on Story Bridge for another five seconds on each tap.
- for(let i=0;i<5;i++){shows.add(await title());await change.tap()}
+ // The camera holds on Story Bridge for another five seconds on each tap. The
+ // last tap comes 0.75 s after the others, so the hold below must be its own.
+ for(let i=0;i<5;i++){
+  if(i===4)for(let j=0;j<6;j++)await p.clock.fastForward(125);
+  shows.add(await title());await change.tap();
+ }
  assert.equal(shows.size,5);
  assert.equal(await title(),first);
- // Carry the pilot 15 s of tour along, past Eagle Street, inside the hold.
- // Next must navigate from the held picture, not from the pilot.
+ // Carry the pilot 9 s of tour along, past Eagle Street (ANZAC Square starts
+ // at 15.5 s), then let 4.75 s of the last tap's hold pass: the picture stays
+ // on Story Bridge, and Next must navigate from it, not from the pilot.
  const pilotStop=await p.evaluate(async()=>{
    const {guideRoute}=await import('./tour-guide.mjs'),{shotAt,tourSpeed}=await import('./tour-camera.mjs');
-   tour.me.s+=15*tourSpeed;
+   tour.me.s+=9*tourSpeed;
    return shotAt(guideRoute(tour.course),tour.course.length,tour.me.s).stop.title;
  });
  assert.equal(pilotStop,'Eagle Street');
- await p.clock.runFor(100);
+ for(let j=0;j<38;j++)await p.clock.fastForward(125);
  assert.equal(await p.locator('#district').textContent(),'Story Bridge');
  await tap('clean');assert.equal(await p.locator('#pause').isVisible(),false);
  await p.locator('#world').tap();await wait('#pause');
