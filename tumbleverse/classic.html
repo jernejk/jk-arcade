@@ -42,21 +42,43 @@
   const control = 'a[href],area[href],button,input,select,textarea,label,summary,video[controls],audio[controls],' +
     '[contenteditable]:not([contenteditable="false"]),[onclick],[data-action],[data-tap],' +
     '[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=option]';
-  // Near means a control the finger could reach (not hidden, covered or inert) shows within 24 px:
-  // under one of the ring samples, or, for the corners those miss, under the nearest point of its own
-  // box or 24 px from the tap towards its centre (round buttons), and it is that control there.
+  // Near means a control the finger could reach (not hidden, covered or inert) shows within 24 px.
+  // The ring samples find any control there, including one with no box of its own (display:
+  // contents). Then each box of a control that comes within 24 px is looked for inside that disc: at
+  // the box's nearest point, at the point 24 px towards its centre (the deepest point of a round
+  // button's edge), and on a 3 px grid (a strip left between overlays), and it must be that control.
   const at = (x, y) => document.elementFromPoint(x, y);
   const ring = [[0, 0]];
   for (const r of [12, 24]) for (let i = 0; i < 8; i++) ring.push([r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]);
-  const nearControl = (x, y) => ring.some(([dx, dy]) => at(x + dx, y + dy)?.closest(control)) ||
-    [...document.querySelectorAll(control)].some(el => {
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) return false;
-      if (Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) > 24) return false;
+  const grid = [];
+  for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) if (Math.hypot(i, j) <= 8) grid.push([3 * i, 3 * j]);
+  grid.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const inside = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
+  // A control with no area of its own (display: contents, or a zero-height wrapper) shows through
+  // each of its children's boxes.
+  const boxes = el => {
+    const r = el.getBoundingClientRect();
+    if ((r.width && r.height) || !el.children.length) return [r];
+    const all = [...el.children].flatMap(boxes).filter(b => b.width && b.height);
+    return all.length ? all : [r];
+  };
+  const nearControl = (x, y) => {
+    if (ring.some(([dx, dy]) => at(x + dx, y + dy)?.closest(control))) return true;
+    // Each grid point is hit-tested once, however many boxes it falls in.
+    const hits = [];
+    const gridAt = i => i in hits ? hits[i] : (hits[i] = at(x + grid[i][0], y + grid[i][1]));
+    return [...document.querySelectorAll(control)].some(el => boxes(el).some(r => {
+      const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      if (d > 24) return false;
+      const shows = (px, py) => inside(r, px, py) && el.contains(at(px, py));
+      // Just inside the box's nearest point: no further in than keeps it within 24 px, nor past the middle.
+      const e = Math.min(0.5, (24 - d) / 2, r.width / 2, r.height / 2);
+      const nx = Math.min(Math.max(x, r.left + e), r.right - e), ny = Math.min(Math.max(y, r.top + e), r.bottom - e);
       const cx = r.left + r.width / 2 - x, cy = r.top + r.height / 2 - y, k = Math.min(1, 24 / Math.hypot(cx, cy));
-      return el.contains(at(Math.min(Math.max(x, r.left + 1), r.right - 1), Math.min(Math.max(y, r.top + 1), r.bottom - 1))) ||
-        el.contains(at(x + cx * k, y + cy * k));
-    });
+      return (Math.hypot(nx - x, ny - y) <= 24 && shows(nx, ny)) || shows(x + cx * k, y + cy * k) ||
+        grid.some(([dx, dy], i) => inside(r, x + dx, y + dy) && el.contains(gridAt(i)));
+    }));
+  };
   let down = null, last = null;
   const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
   addEventListener('touchstart', e => {

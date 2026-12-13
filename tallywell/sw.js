@@ -1,4 +1,4 @@
-const CACHE = 'jk-tallywell-v3';
+const CACHE = 'jk-tallywell-v4';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'assets/icon.svg', 'assets/apple-touch-icon.png', 'assets/grain.svg',

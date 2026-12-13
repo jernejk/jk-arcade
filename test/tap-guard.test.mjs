@@ -229,7 +229,127 @@ test('taps beside a box-less link or a partly covered button stay native, in ' +
   }
 });
 
-test('open board space stays guarded next to a curved Block Loop Shooter rail in ' + engine, options, async t => {
+test('only what shows within 24 px counts: a thin strip, a round edge off the ring, content spilling from a flat box, a corner a hair inside, not just beyond, in ' + engine, options, async t => {
+  const b = await browser(t);
+  const p = await b.newPage(phone);
+  // strip: an overlay hides the middle of a button, leaving its top 6 px; the tap is 1 px right of it.
+  // linked: the same with a link that has no box of its own (display: contents) around the square.
+  // disc: a round button whose edge is 23.3 px away along a line between the ring's directions,
+  // where only the point 24 px towards its centre reaches it.
+  // far: a button whose top row sits under an overlay, so its nearest pixel that shows is 24.4 px away.
+  // flat: a link whose only box is 0 px tall, with a 6 px strip spilling out of it.
+  // nook, notch: a corner 23.9955 px away (above-left of one box, below-right of another), where
+  // any fixed step into the box would carry the probe past 24 px; beyond: one 24.0099 px away.
+  await p.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + snippet() + '</head><body id="page" style="margin:0;height:800px">'
+    + '<button id="strip" style="position:absolute;left:100px;top:100px;width:60px;height:60px">0</button>'
+    + '<div id="veil" style="position:absolute;left:90px;top:106px;width:80px;height:20px;background:#0002"></div>'
+    + '<a id="linked" href="#square" style="display:contents"><span id="square" style="position:absolute;left:100px;'
+    + 'top:200px;width:60px;height:60px;background:#ddd"></span></a>'
+    + '<div id="shade" style="position:absolute;left:90px;top:206px;width:80px;height:20px;background:#0002"></div>'
+    + '<button id="disc" style="position:absolute;left:178px;top:578px;width:44px;height:44px;padding:0;border:0;'
+    + 'border-radius:50%;background:#89c"></button>'
+    + '<button id="far" style="position:absolute;left:100px;top:350px;width:60px;height:60px;border-radius:0">0</button>'
+    + '<div id="lid" style="position:absolute;left:90px;top:340px;width:80px;height:11px;background:#0002"></div>'
+    + '<a id="flat" href="#ribbon" style="display:contents"><span id="sill" style="position:absolute;left:31px;top:501px;'
+    + 'width:44px;height:0"><span id="ribbon" style="display:block;width:44px;height:6px;background:#ddd"></span></span></a>'
+    + '<button id="nook" style="position:absolute;left:310px;top:121.8125px;width:44px;height:44px;border:0;padding:0"></button>'
+    + '<button id="notch" style="position:absolute;left:246px;top:234.1875px;width:44px;height:44px;border:0;padding:0"></button>'
+    + '<button id="beyond" style="position:absolute;left:310px;top:421.828125px;width:44px;height:44px;border:0;padding:0"></button>'
+    + '</body></html>');
+  await p.evaluate(record);
+  const pair = async point => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await p.waitForTimeout(600);
+      await take(p);
+      await p.touchscreen.tap(...point);
+      await p.touchscreen.tap(...point);
+      await p.waitForTimeout(500);
+      const log = await take(p);
+      if (ends(log)[1]?.[0]) return log;
+    }
+    t.skip('taps never came within 500 ms of each other');
+  };
+  // Ids the guard's own ring samples see from a point, and whether an id shows anywhere within r px.
+  const ringIds = point => p.evaluate(([x, y]) => {
+    const ids = [document.elementFromPoint(x, y)?.id];
+    for (const r of [12, 24]) for (let i = 0; i < 8; i++) {
+      ids.push(document.elementFromPoint(x + r * Math.cos(i * Math.PI / 4), y + r * Math.sin(i * Math.PI / 4))?.id);
+    }
+    return ids;
+  }, point);
+  const showsWithin = (point, id, r) => p.evaluate(([x, y, id, r]) => {
+    for (let dx = -r; dx <= r; dx += 0.5) for (let dy = -r; dy <= r; dy += 0.5) {
+      if (Math.hypot(dx, dy) <= r && document.elementFromPoint(x + dx, y + dy)?.id === id) return true;
+    }
+    return false;
+  }, [...point, id, r]);
+  const native = async point => {
+    const log = await pair(point);
+    if (!log) return;
+    assert.deepEqual(ends(log), [[false, false], [true, false]], 'at ' + point);
+    // Native, so the browser decides: WebKit moves a tap onto a nearby button or sends no click to
+    // bare page space. Either way both taps go the same way and no click is the guard's.
+    const got = log.filter(([kind]) => kind === 'click').map(([, id, trusted]) => [id, trusted]);
+    assert.ok(got.length === 0 || got.length === 2, got.length + ' clicks at ' + point);
+    assert.ok(got.every(([, trusted]) => trusted), 'native clicks at ' + point);
+    if (got.length) assert.deepEqual(got[0], got[1], 'both taps at ' + point + ' land alike');
+  };
+
+  const strip = [161, 106];
+  assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, strip), 'veil');
+  assert.equal(await p.evaluate(() => document.elementFromPoint(130, 103).id), 'strip');
+  assert.ok(!(await ringIds(strip)).includes('strip'), 'no ring sample reaches the strip');
+  await native(strip);
+
+  const linked = [161, 206];
+  assert.equal(await p.evaluate(() => document.getElementById('linked').getBoundingClientRect().width), 0);
+  assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, linked), 'shade');
+  assert.equal(await p.evaluate(() => document.elementFromPoint(130, 203).id), 'square');
+  assert.ok(!(await ringIds(linked)).includes('square'), 'no ring sample reaches the linked square');
+  await native(linked);
+
+  const disc = [242, 617];
+  assert.equal(Math.round(Math.hypot(242 - 200, 617 - 600) - 22), 23);
+  assert.ok(!(await ringIds(disc)).includes('disc'), 'no ring sample reaches the disc');
+  await native(disc);
+
+  const flat = [30, 500];
+  assert.equal(await p.evaluate(() => document.getElementById('sill').getBoundingClientRect().height), 0);
+  assert.equal(await p.evaluate(() => document.elementFromPoint(50, 504).id), 'ribbon');
+  assert.ok(!(await ringIds(flat)).includes('ribbon'), 'no ring sample reaches the ribbon');
+  await native(flat);
+
+  // The distance from a tap to a box, as laid out.
+  const gap = (point, id) => p.evaluate(([x, y, id]) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+  }, [...point, id]);
+  for (const [point, id] of [[[300, 100], 'nook'], [[300, 300], 'notch']]) {
+    const d = await gap(point, id);
+    assert.ok(d > 23.995 && d < 23.996, id + ' is ' + d + ' px away');
+    assert.ok(!(await ringIds(point)).includes(id), 'no ring sample reaches ' + id);
+    await native(point);
+  }
+  const guarded = async point => {
+    const log = await pair(point);
+    if (!log) return;
+    assert.deepEqual(ends(log), [[false, false], [true, true]], 'at ' + point);
+    // The cancelled tap's click is the guard's own (WebKit sends no native click to bare page space).
+    assert.equal(log.filter(([kind, , trusted]) => kind === 'click' && !trusted).length, 1, 'at ' + point);
+  };
+  const beyond = [300, 400];
+  const d = await gap(beyond, 'beyond');
+  assert.ok(d > 24.009 && d < 24.011, 'beyond is ' + d + ' px away');
+  await guarded(beyond);
+
+  const far = [180, 337];
+  assert.ok(!(await showsWithin(far, 'far', 24)), 'no pixel of #far within 24 px');
+  assert.ok(await showsWithin(far, 'far', 25), 'but within 25 px');
+  await guarded(far);
+});
+
+test('Block Loop Shooter board space stays guarded by a curved rail, but not beside a block within reach, in ' + engine, options, async t => {
   const p = await gamePage(t, await browser(t), 'block-loop-shooter/');
   await p.locator('#rails').waitFor();
   await p.waitForTimeout(1500);
@@ -237,6 +357,19 @@ test('open board space stays guarded next to a curved Block Loop Shooter rail in
   const point = [30, 198];
   assert.ok(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('#rails'), point));
   await quickPair(t, p, point, point, log => assert.deepEqual(ends(log), [[false, false], [true, true]]));
+  // But a block whose corner shows just inside 24 px (23.96 px) keeps a tap beside it native,
+  // though stepping half a pixel into its box would land 24.4 px away.
+  const edge = [9, 300];
+  const reach = await p.evaluate(([x, y]) => {
+    let best = Infinity;
+    for (let dx = -24; dx <= 24; dx += 0.25) for (let dy = -24; dy <= 24; dy += 0.25) {
+      const d = Math.hypot(dx, dy);
+      if (d <= 24 && d < best && document.elementFromPoint(x + dx, y + dy)?.closest('#b0-0')) best = d;
+    }
+    return best;
+  }, edge);
+  assert.ok(reach > 23 && reach <= 24, '#b0-0 shows ' + reach + ' px away');
+  await quickPair(t, p, edge, edge, log => assert.deepEqual(ends(log), [[false, false], [true, false]]));
 });
 
 async function gamePage(t, b, path) {
@@ -274,13 +407,23 @@ const openPoint = tappable => {
   const at = (x, y) => document.elementFromPoint(x, y);
   const ring = [[0, 0]];
   for (let r = 6; r <= 30; r += 6) for (let i = 0; i < 16; i++) ring.push([r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8)]);
-  const controls = [...document.querySelectorAll(tappable)].map(el => [el, el.getBoundingClientRect()])
-    .filter(([, r]) => r.width >= 2 && r.height >= 2);
+  const grid = [];
+  for (let i = -15; i <= 15; i++) for (let j = -15; j <= 15; j++) if (Math.hypot(i, j) <= 15) grid.push([2 * i, 2 * j]);
+  const boxes = el => {
+    const r = el.getBoundingClientRect();
+    if ((r.width && r.height) || !el.children.length) return [r];
+    const all = [...el.children].flatMap(boxes).filter(b => b.width && b.height);
+    return all.length ? all : [r];
+  };
+  const controls = [...document.querySelectorAll(tappable)].flatMap(el => boxes(el).map(r => [el, r]));
+  const shows = (el, r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom && el.contains(at(x, y));
   const near = (x, y) => ring.some(([dx, dy]) => at(x + dx, y + dy)?.closest(tappable)) || controls.some(([el, r]) => {
-    if (Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) > 30) return false;
+    const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    if (d > 30) return false;
+    const e = Math.min(0.5, (30 - d) / 2, r.width / 2, r.height / 2);
+    const nx = Math.min(Math.max(x, r.left + e), r.right - e), ny = Math.min(Math.max(y, r.top + e), r.bottom - e);
     const cx = r.left + r.width / 2 - x, cy = r.top + r.height / 2 - y, k = Math.min(1, 30 / Math.hypot(cx, cy));
-    return el.contains(at(Math.min(Math.max(x, r.left + 1), r.right - 1), Math.min(Math.max(y, r.top + 1), r.bottom - 1))) ||
-      el.contains(at(x + cx * k, y + cy * k));
+    return shows(el, r, nx, ny) || shows(el, r, x + cx * k, y + cy * k) || grid.some(([dx, dy]) => shows(el, r, x + dx, y + dy));
   });
   for (let y = 40; y < innerHeight - 40; y += 20) for (let x = 40; x < innerWidth - 40; x += 20) {
     if (at(x, y) && !near(x, y)) return [x, y];

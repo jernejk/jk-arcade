@@ -1,4 +1,4 @@
-const CACHE = 'piece-by-pixel-v10';
+const CACHE = 'piece-by-pixel-v11';
 const CORE = [
   './',
   'index.html',

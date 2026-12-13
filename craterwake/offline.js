@@ -1,5 +1,5 @@
 // Keep a visited cabinet playable when the harbour goes offline.
-const CACHE = 'craterwake-static-v3-2';
+const CACHE = 'craterwake-static-v3-3';
 const ROOT = new URL('./', self.location.href);
 const FILES = [
   './',

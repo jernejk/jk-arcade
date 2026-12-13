@@ -1,4 +1,4 @@
-const CACHE = 'jk-arcade-v43';
+const CACHE = 'jk-arcade-v44';
 const CORE = [
   'shots/kitebell.webp', 'art/covers/kitebell.webp',
   'shots/wickwake-isles.webp', 'art/covers/wickwake-isles.webp',

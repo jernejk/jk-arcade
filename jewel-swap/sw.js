@@ -1,5 +1,5 @@
 // Jewel Swap only. Bump on any change, including the editable game scripts.
-const VERSION = 'picture-studio-8';
+const VERSION = 'picture-studio-9';
 const CACHE = 'jewel-swap-' + VERSION;
 const PRECACHE = [
   './', './index.html', './classic.html', './mothlight.html', './manifest.webmanifest',
