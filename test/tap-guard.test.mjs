@@ -15,7 +15,7 @@ const root = new URL('../', import.meta.url);
 const dir = process.env.ARCADE_MODULES, engine = process.env.ARCADE_BROWSER || 'chromium';
 const options = {skip: !dir ? 'Set ARCADE_MODULES for browser tests' : false, timeout: 300000};
 // The guard's own list of controls it never cancels a tap near.
-const control = readFileSync(new URL('tap-guard.js', root), 'utf8').match(/const control = ([\s\S]+?);\n/)[1]
+const control = readFileSync(new URL('tap-guard.js', root), 'utf8').match(/const control = ([\s\S]+?);\r?\n/)[1]
   .split('+').map(part => part.trim().slice(1, -1)).join('');
 
 test('every game page carries one current copy of the tap guard', () => {
@@ -187,6 +187,58 @@ test('quick taps are cancelled only away from controls, and keep their clicks, i
   assert.equal(await p.evaluate(() => visualViewport.scale), 1);
 });
 
+test('taps beside a box-less link or a partly covered button stay native, in ' + engine, options, async t => {
+  const b = await browser(t);
+  const p = await b.newPage(phone);
+  // The link has no box of its own (display: contents); the button's top 45 px sit under a fixed overlay.
+  await p.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + snippet() + '</head><body style="margin:0;height:800px">'
+    + '<a id="link" href="#chip" style="display:contents"><span id="chip" style="position:absolute;left:100px;top:100px;'
+    + 'width:60px;height:60px;background:#ddd"></span></a>'
+    + '<button id="part" style="position:absolute;left:100px;top:300px;width:60px;height:60px">0</button>'
+    + '<div id="cover" style="position:fixed;left:90px;top:290px;width:80px;height:55px;background:#0002"></div>'
+    + '</body></html>');
+  await p.evaluate(record);
+  const pair = async point => {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await p.waitForTimeout(600);
+      await take(p);
+      await p.touchscreen.tap(...point);
+      await p.touchscreen.tap(...point);
+      await p.waitForTimeout(500);
+      const log = await take(p);
+      if (ends(log)[1]?.[0]) return log;
+    }
+    t.skip('taps never came within 500 ms of each other');
+  };
+  assert.equal(await p.evaluate(() => document.getElementById('link').getBoundingClientRect().width), 0);
+  // One pixel right of the chip, and of the button's exposed strip.
+  const beside = [161, 125], strip = [161, 344];
+  assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).tagName, beside), 'BODY');
+  assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, [130, 340]), 'cover');
+  assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, [130, 352]), 'part');
+  for (const [point, target] of [[beside, 'chip'], [strip, null]]) {
+    const log = await pair(point);
+    if (!log) return;
+    assert.deepEqual(ends(log), [[false, false], [true, false]], 'at ' + point);
+    const got = log.filter(([kind]) => kind === 'click').map(([, id, trusted]) => [id, trusted]);
+    assert.equal(got.length, 2, 'two clicks at ' + point);
+    assert.ok(got.every(([, trusted]) => trusted), 'native clicks at ' + point);
+    assert.deepEqual(got[0], got[1], 'both taps at ' + point + ' land alike');
+    if (target) assert.equal(got[0][0], target);
+  }
+});
+
+test('open board space stays guarded next to a curved Block Loop Shooter rail in ' + engine, options, async t => {
+  const p = await gamePage(t, await browser(t), 'block-loop-shooter/');
+  await p.locator('#rails').waitFor();
+  await p.waitForTimeout(1500);
+  // The nearest rail group's box is 16 px away here, but its nearest pixel is about 49 px away.
+  const point = [30, 198];
+  assert.ok(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('#rails'), point));
+  await quickPair(t, p, point, point, log => assert.deepEqual(ends(log), [[false, false], [true, true]]));
+});
+
 async function gamePage(t, b, path) {
   const ctx = await b.newContext(phone);
   t.after(() => ctx.close());
@@ -217,17 +269,21 @@ async function quickPair(t, p, a, b, check, {prepare = async () => {}, attempts 
 }
 
 // A point with no control within 30 px, so the guard must act there, or undefined.
-// Uses the guard's own rule (a reachable control's box within the radius) with 30 px for margin.
+// The guard's own rule with 30 px for margin (and denser rings): no reachable control shows near.
 const openPoint = tappable => {
-  const hits = (x, y) => document.elementFromPoint(x, y)?.closest(tappable);
-  const boxes = [...document.querySelectorAll(tappable)].map(el => el.getBoundingClientRect())
-    .filter(r => r.width >= 2 && r.height >= 2);
-  const near = (x, y) => boxes.some(r =>
-    Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) <= 30 &&
-    (hits(Math.min(Math.max(x, r.left + 1), r.right - 1), Math.min(Math.max(y, r.top + 1), r.bottom - 1)) ||
-      hits(r.left + r.width / 2, r.top + r.height / 2)));
+  const at = (x, y) => document.elementFromPoint(x, y);
+  const ring = [[0, 0]];
+  for (let r = 6; r <= 30; r += 6) for (let i = 0; i < 16; i++) ring.push([r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8)]);
+  const controls = [...document.querySelectorAll(tappable)].map(el => [el, el.getBoundingClientRect()])
+    .filter(([, r]) => r.width >= 2 && r.height >= 2);
+  const near = (x, y) => ring.some(([dx, dy]) => at(x + dx, y + dy)?.closest(tappable)) || controls.some(([el, r]) => {
+    if (Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) > 30) return false;
+    const cx = r.left + r.width / 2 - x, cy = r.top + r.height / 2 - y, k = Math.min(1, 30 / Math.hypot(cx, cy));
+    return el.contains(at(Math.min(Math.max(x, r.left + 1), r.right - 1), Math.min(Math.max(y, r.top + 1), r.bottom - 1))) ||
+      el.contains(at(x + cx * k, y + cy * k));
+  });
   for (let y = 40; y < innerHeight - 40; y += 20) for (let x = 40; x < innerWidth - 40; x += 20) {
-    if (document.elementFromPoint(x, y) && !hits(x, y) && !near(x, y)) return [x, y];
+    if (at(x, y) && !near(x, y)) return [x, y];
   }
 };
 
