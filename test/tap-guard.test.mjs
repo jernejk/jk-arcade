@@ -85,6 +85,13 @@ test('quick taps keep their clicks and only cancel what Safari could zoom in ' +
   assert.deepEqual(await twice('off'), ['end:false', 'end:true']);
   assert.deepEqual(await twice('add', 700), ['end:false', 'click:add', 'end:false', 'click:add']);
   assert.equal(await p.locator('#add').textContent(), '7');
+  // Quick taps far apart are two single taps; Safari only zooms on taps close together.
+  const [far, farY] = await at('board');
+  await p.touchscreen.tap(x, y);
+  await p.touchscreen.tap(far, farY);
+  await p.waitForTimeout(600);
+  assert.deepEqual((await taps()).filter(s => s.startsWith('end')), ['end:false', 'end:false']);
+  assert.equal(await p.locator('#add').textContent(), '8');
   // A drag is not a tap, so it is left alone even straight after one.
   const [bx, by] = await at('board');
   await p.touchscreen.tap(bx, by);
@@ -97,36 +104,73 @@ test('quick taps keep their clicks and only cancel what Safari could zoom in ' +
   assert.equal(await p.evaluate(() => visualViewport.scale), 1);
 });
 
+async function gamePage(t, b, path) {
+  const ctx = await b.newContext(phone);
+  t.after(() => ctx.close());
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  t.after(() => assert.deepEqual(errors, [], path));
+  await p.addInitScript(() => addEventListener('DOMContentLoaded', () => {
+    window.ends = [];
+    addEventListener('touchend', e => ends.push([e.timeStamp, e.defaultPrevented]), {passive: true});
+  }));
+  await p.goto((await site(t)) + path, {waitUntil: 'load'});
+  return p;
+}
+// Each end after the first must be cancelled exactly when it came within 500 ms of the last.
+const quickPairs = ends => ends.reduce((n, [at, cancelled], i) => {
+  const soon = i > 0 && at - ends[i - 1][0] < 500;
+  assert.equal(cancelled, soon, JSON.stringify(ends));
+  return n + soon;
+}, 0);
+
 test('every game page loads with the guard active in ' + engine, options, async t => {
-  const base = await site(t);
   const b = await browser(t);
   for (const page of pages) {
-    const ctx = await b.newContext(phone);
-    const p = await ctx.newPage();
-    const errors = [];
-    p.on('pageerror', e => errors.push(e.message));
-    await p.addInitScript(() => addEventListener('DOMContentLoaded', () => {
-      window.taps = [];
-      addEventListener('touchend', e => taps.push([e.timeStamp, e.defaultPrevented]), {passive: true});
-    }));
-    await p.goto(base + page, {waitUntil: 'load'});
-    assert.equal(await p.evaluate(() => window.jkTapGuard), 1, page);
-    // Pairs of taps on a quiet strip near the top edge. A busy page (software WebGL) can
-    // hold a tap back, so judge each by its real gap: within 500 ms it must be cancelled.
-    let quick = 0;
-    for (let pair = 0; pair < 4 && !quick; pair++) {
-      await p.waitForTimeout(600);
-      await p.touchscreen.tap(195, 4);
-      await p.touchscreen.tap(195, 4);
-      const ends = await p.evaluate(() => window.taps);
-      ends.forEach(([at, cancelled], i) => {
-        const soon = i > 0 && at - ends[i - 1][0] < 500;
-        assert.equal(cancelled, soon, page + ' ' + JSON.stringify(ends));
-        if (soon) quick++;
-      });
-    }
-    if (!quick) t.diagnostic(page + ': the page was too busy for a quick pair of taps');
-    assert.deepEqual(errors, [], page);
-    await ctx.close();
+    await t.test(page, async t => {
+      const p = await gamePage(t, b, page);
+      assert.equal(await p.evaluate(() => window.jkTapGuard), 1);
+      // Pairs of taps on a quiet strip near the top edge. Software WebGL can hold a tap back,
+      // so each is judged by its real gap; a page that never gives a quick pair is skipped.
+      let quick = 0;
+      for (let pair = 0; pair < 4 && !quick; pair++) {
+        await p.waitForTimeout(600);
+        await p.touchscreen.tap(195, 4);
+        await p.touchscreen.tap(195, 4);
+        quick = quickPairs(await p.evaluate(() => ends));
+      }
+      if (!quick) t.skip('too busy for two quick taps');
+    });
   }
+});
+
+test('a quick double tap turns a Piece by Pixel tray piece twice in ' + engine, options, async t => {
+  const p = await gamePage(t, await browser(t), 'piece-by-pixel/#gull-harbor@hard');
+  const slot = p.locator('.slot').first();
+  await slot.waitFor();
+  await p.waitForTimeout(800);
+  const turn = () => slot.evaluate(el => Number(el.dataset.turn));
+  const before = await turn();
+  const box = await slot.boundingBox();
+  await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await p.waitForTimeout(300);
+  assert.equal(await turn(), (before + 2) % 4);
+  assert.equal(quickPairs(await p.evaluate(() => ends)), 1);
+});
+
+test('a quick repeat just outside a Tallywell well still reaches it in ' + engine, options, async t => {
+  const p = await gamePage(t, await browser(t), 'tallywell/');
+  const well = p.locator('.well').nth(6);
+  await well.waitFor();
+  const box = await well.boundingBox();
+  // One pixel past the edge: the browser moves both taps onto the well.
+  const [x, y] = [Math.round(box.x + box.width) + 1, Math.round(box.y + box.height / 2)];
+  await p.touchscreen.tap(x, y);
+  assert.equal(await well.getAttribute('aria-pressed'), 'true');
+  await p.touchscreen.tap(x, y);
+  await p.waitForTimeout(300);
+  assert.equal(await well.getAttribute('aria-pressed'), 'false');
+  assert.equal(quickPairs(await p.evaluate(() => ends)), 1);
 });
