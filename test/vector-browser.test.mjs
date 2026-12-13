@@ -111,7 +111,9 @@ test('Rapid driving taps stay in the race without disabling menu gestures in '+e
  assert.equal(await rootAction(),'none');
 });
 
-test('Vector Tide · race controls, rotation, paused camera and records in '+engine,options,async t=>{
+// About 260 browser steps and 26 WebGL resizes in one flow, ending in a reload
+// that must find the saved setup. That took 115 s at load 65, so allow 6 min.
+test('Vector Tide · race controls, rotation, paused camera and records in '+engine,{...options,timeout:360000},async t=>{
  const {browser,base}=await launch(t);
  const noJS=await browser.newPage({javaScriptEnabled:false,viewport:{width:382,height:580}});
  await noJS.goto(base);
@@ -353,23 +355,52 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
  const tap=id=>button(id).tap();
  const wait=selector=>p.locator(selector).waitFor({state:'visible'});
+ // The tour and its five-second light hold run on game time. Drive that
+ // clock from the test, so a slow machine cannot let the hold lapse early.
+ await p.clock.install();
  await p.goto(base+'#tour-brisbane');
  await tap('destinations');
  assert.equal(await p.locator('[data-action^=destination-]').count(),23);
  await tap('destination-0');await tap('stops');
- await tap('landmark-0');await tap('depart');
+ await p.evaluate(async()=>{
+   const {Race}=await import('./race.mjs');
+   const flyby=Race.prototype.flyby;
+   Race.prototype.flyby=function(...args){Race.prototype.flyby=flyby;window.tour=this;return flyby.apply(this,args)};
+ });
+ await tap('landmark-0');
+ // Stop game time before the pilot leaves, a minute ahead so a slow page can't
+ // overtake it, then let 32 ms through to start the tour.
+ await p.clock.pauseAt(await p.evaluate(()=>Date.now()+60000));
+ await tap('depart');
+ await p.clock.runFor(32);
  await wait('#light-next');
  const change=p.locator('#light-next');
  const title=()=>p.locator('#light-copy b').textContent();
  const first=await title();
  const shows=new Set();
- // The camera holds on Story Bridge for another five seconds on each tap.
- for(let i=0;i<5;i++){shows.add(await title());await change.tap()}
+ // The camera holds on Story Bridge for another five seconds on each tap. The
+ // last tap comes 0.75 s after the others, so the hold below must be its own.
+ for(let i=0;i<5;i++){
+  if(i===4)for(let j=0;j<6;j++)await p.clock.fastForward(125);
+  shows.add(await title());await change.tap();
+ }
  assert.equal(shows.size,5);
  assert.equal(await title(),first);
+ // Carry the pilot 9 s of tour along, past Eagle Street (ANZAC Square starts
+ // at 15.5 s), then let 4.75 s of the last tap's hold pass: the picture stays
+ // on Story Bridge, and Next must navigate from it, not from the pilot.
+ const pilotStop=await p.evaluate(async()=>{
+   const {guideRoute}=await import('./tour-guide.mjs'),{shotAt,tourSpeed}=await import('./tour-camera.mjs');
+   tour.me.s+=9*tourSpeed;
+   return shotAt(guideRoute(tour.course),tour.course.length,tour.me.s).stop.title;
+ });
+ assert.equal(pilotStop,'Eagle Street');
+ for(let j=0;j<38;j++)await p.clock.fastForward(125);
+ assert.equal(await p.locator('#district').textContent(),'Story Bridge');
  await tap('clean');assert.equal(await p.locator('#pause').isVisible(),false);
  await p.locator('#world').tap();await wait('#pause');
  await tap('later');assert.equal(await p.locator('#district').textContent(),'Eagle Street');
+ await p.clock.resume();
  await p.keyboard.press('ArrowLeft');await wait('#light-next');
  for(const [width,height] of [[320,568],[951,585],[669,867],[382,580]]){
   await p.setViewportSize({width,height});
@@ -397,18 +428,22 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
      return tick.apply(this,args);
    };
  });
+ // The grid countdown (3 s) and the finish hold (3.65 s) run on game time,
+ // and the game advances at most 0.125 s per frame: 24 to 53 rendered
+ // frames. A loaded software renderer needs more than 30 s for that.
+ const raceWait=selector=>p.locator(selector).waitFor({state:'visible',timeout:90000});
  await tap('start');
- await wait('#menu[data-screen=finish]');
+ await raceWait('#menu[data-screen=finish]');
  const records=()=>p.evaluate(()=>Object.entries(localStorage).filter(([k])=>/record-|win-|cup-/.test(k)));
  const saved=await records();assert.ok(saved.length>0);
- await wait('#guide [data-action=results]');
+ await raceWait('#guide [data-action=results]');
  assert.equal(await p.locator('#angle').textContent(),'Chase');
  await p.locator('#pause').tap();await tap('photo');await p.locator('[data-photo=back]').tap();await tap('resume');
  await tap('later');await tap('results');await tap('watch');await p.keyboard.press('Escape');
  await wait('#menu.results');
  assert.deepEqual(await records(),saved);
  await tap('home');await tap('setup');await tap('opt-continuation-false');await tap('back');
- await tap('start');await wait('#menu.results');
+ await tap('start');await raceWait('#menu.results');
  assert.deepEqual(errors,[]);
 });
 
@@ -645,7 +680,13 @@ test('Pacific Cup and the two Pacific city tours survive direction, folding and 
  assert.deepEqual(errors,[]);
 });
 
-test('Coast, Myth and Crown Cups, five passport stops and reverse night grids in '+engine,options,async t=>{
+// Saves from earlier versions. No new stamp, record or relay launch may overwrite them.
+const legacy={
+ 'vt-v1-record-time-17-reverse':'{"time":44,"pilot":3,"ghost":[[0,0],[12,0]]}',
+ 'vt-v1-win-16':'1','vt-v1-cup-7-1-reverse':'1','vt-v1-pip-celje':'1',
+ 'vt-v1-relay-v1-brisbane-1':'{"hits":11,"centres":9,"time":40,"pilot":0}'
+};
+async function nightPage(t){
  const {browser,base}=await launch(t);
  const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:678},serviceWorkers:'block',reducedMotion:'reduce'});
  p.setDefaultTimeout(15000);
@@ -653,12 +694,13 @@ test('Coast, Myth and Crown Cups, five passport stops and reverse night grids in
  p.on('pageerror',e=>errors.push(e.message));
  const button=id=>p.locator('[data-action="'+id+'"]:visible').first();
  const tap=id=>button(id).tap();
- const legacy={
-  'vt-v1-record-time-17-reverse':'{"time":44,"pilot":3,"ghost":[[0,0],[12,0]]}',
-  'vt-v1-win-16':'1','vt-v1-cup-7-1-reverse':'1','vt-v1-pip-celje':'1',
-  'vt-v1-relay-v1-brisbane-1':'{"hits":11,"centres":9,"time":40,"pilot":0}'
- };
  await p.addInitScript(legacy=>Object.assign(localStorage,legacy),legacy);
+ const legacyKept=async()=>assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(legacy)),legacy);
+ return {p,base,errors,button,tap,legacyKept};
+}
+
+test('Coast, Myth and Crown Cups, legacy saves and reverse night grids in '+engine,options,async t=>{
+ const {p,base,errors,button,tap,legacyKept}=await nightPage(t);
  await p.goto(base+'#coast-cup');
  assert.match(await button('track').textContent(),/Coast Cup/);
  await tap('track');
@@ -678,13 +720,25 @@ test('Coast, Myth and Crown Cups, five passport stops and reverse night grids in
  assert.match(await p.locator('.track-info').textContent(),/Melbourne → Brisbane → Sydney/);
  await tap('reverse');await tap('choose');
  assert.equal(new URL(p.url()).hash,'#coast-cup-reverse');
- for(const [i,id,title,slug,song] of [
-  [18,'melbourne','Last Tram','under-the-clocks','Double Ding'],
-  [19,'sydney','Harbour Rush','sydney-opera-house','Out Through the Heads'],
-  [20,'asgard','Rainbow Ascent','yggdrasil','Raven Flight'],
-  [21,'atlantis','Below the Blue','the-pearl-engine','Pearl Diver'],
-  [22,'wakanda','Vibranium Rush','seven-falls','Sky Loom']
- ]){
+ await p.goto(base+'#relay-brisbane');
+ await p.waitForFunction(()=>document.querySelector('.relay-total')?.textContent.includes('11 / 120'));
+ await p.keyboard.press('ArrowLeft');await p.waitForURL('**/#relay-wakanda');
+ await p.keyboard.press('ArrowRight');await p.waitForURL('**/#relay-brisbane');
+ await legacyKept();
+ assert.deepEqual(errors,[]);
+});
+
+// One test per passport stop. Each city loads three scenes and a relay, which
+// is enough work on its own for a loaded machine.
+for(const [i,id,title,slug,song] of [
+ [18,'melbourne','Last Tram','under-the-clocks','Double Ding'],
+ [19,'sydney','Harbour Rush','sydney-opera-house','Out Through the Heads'],
+ [20,'asgard','Rainbow Ascent','yggdrasil','Raven Flight'],
+ [21,'atlantis','Below the Blue','the-pearl-engine','Pearl Diver'],
+ [22,'wakanda','Vibranium Rush','seven-falls','Sky Loom']
+])test(title+' passport stop, reverse night tour, postcard and relay in '+engine,options,async t=>{
+  const {p,base,errors,button,tap,legacyKept}=await nightPage(t);
+  await p.goto(base+'#coast-cup-reverse');
   await tap('more');await tap(id);
   assert.ok((await button('track').textContent()).includes(title));
   await tap('records');await tap('album');await tap('find-'+i);await tap('stamp');
@@ -719,25 +773,26 @@ test('Coast, Myth and Crown Cups, five passport stops and reverse night grids in
   await p.locator('#lit-count').waitFor();
   assert.equal(await p.locator('#lap').textContent(),'Light Relay');
   await p.locator('#pause').tap();await tap('quit');await tap('home');
- }
- await p.goto(base+'#relay-brisbane');
- await p.waitForFunction(()=>document.querySelector('.relay-total')?.textContent.includes('11 / 120'));
- await p.keyboard.press('ArrowLeft');await p.waitForURL('**/#relay-wakanda');
- await p.keyboard.press('ArrowRight');await p.waitForURL('**/#relay-brisbane');
- assert.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(legacy)),legacy);
- assert.deepEqual(errors,[]);
+  // An abandoned relay adds nothing to the totals and keeps every old save.
+  await p.goto(base+'#relay-brisbane');
+  await p.waitForFunction(()=>document.querySelector('.relay-total')?.textContent.includes('11 / 120'));
+  await legacyKept();
+  assert.deepEqual(errors,[]);
 });
 
-for(const [cup,first,via,last,index,reverseIndex=index+1] of [
- ['Coast Cup','melbourne','brisbane','sydney',18],
- ['Myth Cup','asgard','lagoon','atlantis',20],
- ['Crown Cup','wakanda','asgard','atlantis',22,22]
-])test(cup+' keeps points across grids and each new time trial reloads its ghost in '+engine,options,async t=>{
+async function cupPage(t){
  const {browser,base}=await launch(t);
  const p=await browser.newPage({hasTouch:true,viewport:{width:867,height:669},serviceWorkers:'block'});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  const tap=id=>p.locator('[data-action="'+id+'"]:visible').first().tap();
+ // The page simulates the whole race before Results appears. On a loaded
+ // machine that CPU work alone can outlast a 30 s action timeout.
+ const results=async()=>{
+  const button=p.locator('[data-action="results"]:visible').first();
+  await button.waitFor({timeout:120000});
+  await button.tap();
+ };
  const observe=()=>p.evaluate(async()=>{
   const {Race}=await import('./race.mjs'),{Visuals}=await import('./render.mjs');
   const tick=Race.prototype.tick,grid=Visuals.prototype.grid;
@@ -752,21 +807,39 @@ for(const [cup,first,via,last,index,reverseIndex=index+1] of [
    for(let i=0;i<(this.solo?10:80)&&!this.done;i++)tick.call(this);
   };
  });
+ return {p,base,errors,tap,results,observe};
+}
+for(const [cup,first,via,last,index,reverseIndex=index+1] of [
+ ['Coast Cup','melbourne','brisbane','sydney',18],
+ ['Myth Cup','asgard','lagoon','atlantis',20],
+ ['Crown Cup','wakanda','asgard','atlantis',22,22]
+]){
+// Each test renders two or three whole races, countdowns included, one frame
+// at a time. With a software renderer at load 100 that took up to 173 s.
+const raceOptions={...options,timeout:360000};
+test(cup+' keeps points across grids in '+engine,raceOptions,async t=>{
+ const {p,base,errors,tap,results,observe}=await cupPage(t);
  await p.goto(base+'#'+cup.toLowerCase().replace(' ','-'));
  await observe();
  for(let round=1;round<=3;round++){
   await tap(round===1?'start':'advance');
-  await tap('results');
+  await results();
   assert.match(await p.locator('#menu.results').textContent(),new RegExp(cup+' · '+(round===3?'Final':'Round '+round)));
   const points=await p.locator('#menu .order span:last-child').allTextContents();
   assert.equal(points.filter(s=>s.endsWith(' pts')).reduce((sum,s)=>sum+parseInt(s),0),58*round);
  }
  assert.deepEqual(await p.evaluate(()=>grids),[[first,2,8,0],[via,2,8,0],[last,2,8,0]]);
  await tap('home');
+ assert.deepEqual(errors,[]);
+});
+test(cup+' time trials on its first circuit each reload their ghost in '+engine,raceOptions,async t=>{
+ const {p,base,errors,tap,results,observe}=await cupPage(t);
+ // Each circuit link below is a hash change, so the hooks stay installed.
+ await p.goto(base);await observe();
  for(const [id,i,dir] of [[first,index,''],[tracks[reverseIndex].id,reverseIndex,'-reverse']]){
   await p.goto(base+'#'+id+dir);
   await p.waitForFunction(n=>document.querySelector('[data-action=track]')?.textContent.includes('Circuit '+n),i+1);
-  await tap('mode-2');await tap('start');await tap('results');
+  await tap('mode-2');await tap('start');await results();
   const record=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),'vt-v1-record-time-'+i+dir);
   assert.ok(record.time>30&&Math.abs(record.time*10-record.ghost.length)<2);
   await tap('home');await p.reload();await observe();
@@ -776,6 +849,7 @@ for(const [cup,first,via,last,index,reverseIndex=index+1] of [
  }
  assert.deepEqual(errors,[]);
 });
+}
 
 test('Light Relay · all 12 camera cuts, clean view, postcard, pause and folds in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
