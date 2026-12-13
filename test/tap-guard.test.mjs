@@ -68,10 +68,13 @@ test('quick taps are cancelled only away from controls, and keep their clicks, i
     + '<canvas id="board" width="240" height="240" style="display:block"></canvas>'
     + '<input id="name" style="display:block;font-size:16px;height:60px;width:240px">'
     + '<div id="row" style="height:80px;padding:10px"><button id="edge" style="width:60px;height:60px">0</button></div>'
-    + '<script>for(const el of [add,edge,board])el.onclick=()=>el.dataset.n=(+el.dataset.n||0)+1</script>'
+    + '<div id="pad" style="position:relative;height:120px"><button id="round" style="position:absolute;left:100px;top:30px;'
+    + 'width:48px;height:48px;padding:0;border:0;border-radius:50%">0</button>'
+    + '<button id="square" style="position:absolute;left:250px;top:30px;width:48px;height:48px">0</button></div>'
+    + '<script>for(const el of [add,edge,round,square,board])el.onclick=()=>el.dataset.n=(+el.dataset.n||0)+1</script>'
     + '</body></html>');
   await p.evaluate(record);
-  const counts = () => p.evaluate(() => Object.fromEntries([add, edge, board].map(el => [el.id, +el.dataset.n || 0])));
+  const counts = () => p.evaluate(() => Object.fromEntries([add, edge, round, square, board].map(el => [el.id, +el.dataset.n || 0])));
   const taps = async (points, gap = 0) => {
     for (const [i, [x, y]] of points.entries()) {
       if (i && gap) await p.waitForTimeout(gap);
@@ -96,13 +99,13 @@ test('quick taps are cancelled only away from controls, and keep their clicks, i
   await quick([board, board, board], (log, delta) => {
     assert.deepEqual(ends(log), [[false, false], [true, true], [true, true]]);
     assert.deepEqual(clicks(log), ['board', 'board', 'board']);
-    assert.deepEqual(delta, {add: 0, edge: 0, board: 3});
+    assert.deepEqual(delta, {add: 0, edge: 0, round: 0, square: 0, board: 3});
   });
 
   const add = await centre(p, '#add');
   await quick([add, add], (log, delta) => {
     assert.deepEqual(ends(log), [[false, false], [true, false]]);
-    assert.deepEqual(delta, {add: 2, edge: 0, board: 0});
+    assert.deepEqual(delta, {add: 2, edge: 0, round: 0, square: 0, board: 0});
   });
 
   // One pixel past the button: the browser moves both taps onto it, so they stay native.
@@ -111,7 +114,28 @@ test('quick taps are cancelled only away from controls, and keep their clicks, i
   assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, beside), 'row');
   await quick([beside, beside], (log, delta) => {
     assert.deepEqual(ends(log), [[false, false], [true, false]]);
-    assert.deepEqual(delta, {add: 0, edge: 2, board: 0});
+    assert.deepEqual(delta, {add: 0, edge: 2, round: 0, square: 0, board: 0});
+  });
+
+  // Off a lone button's corner: 20 px right of and 8 px above it is 21.5 px away, so the tap stays
+  // native and the browser decides; both taps go the same way.
+  const square = await p.locator('#square').boundingBox();
+  const corner = [Math.round(square.x + square.width) + 20, Math.round(square.y) - 8];
+  assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, corner), 'pad');
+  await quick([corner, corner], (log, delta) => {
+    assert.deepEqual(ends(log), [[false, false], [true, false]]);
+    assert.ok(delta.square === 0 || delta.square === 2, 'square ' + delta.square);
+  });
+  // Diagonally off a round button: its box's corner misses the circle, so the centre counts.
+  const disc = await p.locator('#round').boundingBox();
+  const [cx, cy] = [disc.x + disc.width / 2, disc.y + disc.height / 2];
+  const diagonal = [Math.round(cx + 31), Math.round(cy + 31)];
+  assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, diagonal), 'pad');
+  assert.equal(await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id,
+    [Math.floor(disc.x + disc.width) - 1, Math.floor(disc.y + disc.height) - 1]), 'pad', 'box corner outside the circle');
+  await quick([diagonal, diagonal], (log, delta) => {
+    assert.deepEqual(ends(log), [[false, false], [true, false]]);
+    assert.ok(delta.round === 0 || delta.round === 2, 'round ' + delta.round);
   });
 
   await quick([await centre(p, '#name'), await centre(p, '#name')],
@@ -121,7 +145,7 @@ test('quick taps are cancelled only away from controls, and keep their clicks, i
   assert.deepEqual(ends(await taps([board, board], 700)), [[false, false], [false, false]]);
   await quick([add, board], (log, delta) => {
     assert.deepEqual(ends(log), [[false, false], [true, false]]);
-    assert.deepEqual(delta, {add: 1, edge: 0, board: 1});
+    assert.deepEqual(delta, {add: 1, edge: 0, round: 0, square: 0, board: 1});
   });
 
   // A drag is not a tap, even when it ends where it began: it neither gets cancelled straight
@@ -193,13 +217,17 @@ async function quickPair(t, p, a, b, check, {prepare = async () => {}, attempts 
 }
 
 // A point with no control within 30 px, so the guard must act there, or undefined.
+// Uses the guard's own rule (a reachable control's box within the radius) with 30 px for margin.
 const openPoint = tappable => {
-  const clear = (x, y) => [0, 10, 20, 30].every(r => [...Array(16)].every((_, i) => {
-    const el = document.elementFromPoint(x + r * Math.cos(i * Math.PI / 8), y + r * Math.sin(i * Math.PI / 8));
-    return !el?.closest(tappable);
-  }));
+  const hits = (x, y) => document.elementFromPoint(x, y)?.closest(tappable);
+  const boxes = [...document.querySelectorAll(tappable)].map(el => el.getBoundingClientRect())
+    .filter(r => r.width >= 2 && r.height >= 2);
+  const near = (x, y) => boxes.some(r =>
+    Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) <= 30 &&
+    (hits(Math.min(Math.max(x, r.left + 1), r.right - 1), Math.min(Math.max(y, r.top + 1), r.bottom - 1)) ||
+      hits(r.left + r.width / 2, r.top + r.height / 2)));
   for (let y = 40; y < innerHeight - 40; y += 20) for (let x = 40; x < innerWidth - 40; x += 20) {
-    if (document.elementFromPoint(x, y) && clear(x, y)) return [x, y];
+    if (document.elementFromPoint(x, y) && !hits(x, y) && !near(x, y)) return [x, y];
   }
 };
 

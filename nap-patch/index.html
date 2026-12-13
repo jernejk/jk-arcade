@@ -40,9 +40,16 @@
   const control = 'a[href],area[href],button,input,select,textarea,label,summary,video[controls],audio[controls],' +
     '[contenteditable]:not([contenteditable="false"]),[onclick],[data-action],[data-tap],' +
     '[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=option]';
-  const ring = [[0, 0]];
-  for (const r of [12, 24]) for (let i = 0; i < 8; i++) ring.push([r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]);
-  const nearControl = (x, y) => ring.some(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.closest(control));
+  // A control whose box is within 24 px and that a finger could reach there: its nearest point or,
+  // for round corners that point misses, its centre hits a control (not hidden, covered or inert).
+  const hits = (x, y) => document.elementFromPoint(x, y)?.closest(control);
+  const nearControl = (x, y) => [...document.querySelectorAll(control)].some(el => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    if (Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) > 24) return false;
+    return hits(Math.min(Math.max(x, r.left + 1), r.right - 1), Math.min(Math.max(y, r.top + 1), r.bottom - 1)) ||
+      hits(r.left + r.width / 2, r.top + r.height / 2);
+  });
   let down = null, last = null;
   const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
   addEventListener('touchstart', e => {

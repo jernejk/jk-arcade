@@ -25,7 +25,7 @@ const pages = [
   'tumbleverse/index.html', 'tumbleverse/classic.html',
   'vector-tide/index.html',
 ]
-const block = /<script data-jk-tap-guard>[\s\S]*?<\/script>\n?/
+const block = /<script data-jk-tap-guard>[\s\S]*?<\/script>(?:\r?\n)?/
 
 function snippet() {
   const source = fs.readFileSync(path.join(root, 'tap-guard.js'), 'utf8').replace(/\r\n/g, '\n')
@@ -33,12 +33,15 @@ function snippet() {
 }
 
 function apply(html, code = snippet()) {
+  // Keep the page's own line endings, so a current CRLF page stays current.
+  const eol = html.includes('\r\n') ? '\r\n' : '\n'
+  code = code.replace(/\r?\n/g, eol)
   if (block.test(html)) return html.replace(block, () => code)
   let head = html.search(/<\/head>/i)
   if (head < 0) throw new Error('No </head>')
   const line = html.lastIndexOf('\n', head - 1) + 1
   if (!html.slice(line, head).trim()) head = line
-  else code = '\n' + code
+  else code = eol + code
   return html.slice(0, head) + code + html.slice(head)
 }
 
