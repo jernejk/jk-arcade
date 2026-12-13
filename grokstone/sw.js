@@ -1,5 +1,5 @@
 // A standalone install also works when the arcade launcher has never run.
-const CACHE = "grokstone-v4";
+const CACHE = "grokstone-v5";
 const FILES = [
   "./", "index.html", "style.css", "main.js", "logic.js", "duel.js", "road.js",
   "physics.js", "illustration.js", "audio.js", "turnbook.js", "favicon.svg",

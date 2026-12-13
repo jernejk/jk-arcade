@@ -1,5 +1,5 @@
 // Opening a window directly should also work on the next trip offline.
-const CACHE='leadlight-v4';
+const CACHE='leadlight-v5';
 const files=['./','index.html','favicon.svg','style.css','garden.html','garden.css','../arcade-kit.mjs',
   ...['main','inspect','audio','board','game','generator','hex','levels','render','rng','shapes','solver','storage',
     'sun','garden','garden-art','flowers'].map(n=>'src/'+n+'.js')];
