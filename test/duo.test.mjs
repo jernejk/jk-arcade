@@ -60,13 +60,23 @@ test('touch across a live fold in ' + engine, { skip: !modules && 'Set ARCADE_MO
       // Wait for the viewport change and the game's ResizeObserver to paint.
       await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height]);
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-      // WebKit can resize its visual viewport before it updates container units.
-      // Wait for the safe content box, even when no screenshot flushes layout.
-      await page.waitForFunction(({selectors, top, side, bottom}) => selectors.every(s => {
-        const r = document.querySelector(s)?.getBoundingClientRect();
-        return r && r.left >= side-1 && r.top >= top-1 && r.right <= innerWidth-side+1
-          && r.bottom <= innerHeight-bottom+1 && r.width >= 43.9 && r.height >= 43.9;
-      }), {selectors, top, side, bottom}, {timeout: 3000}).catch(e => {
+      // WebKit can resize its visual viewport before it updates container units, and can paint a
+      // frame or two of half-updated layout: Sky Mail's grid at its old size, or Piece by Pixel's
+      // side tray already in place while the header that makes room for it is not, so the tray
+      // covers the frame button. Wait until every target sits in the safe content box, uncovered,
+      // and holds the same box for four frames, even when no screenshot flushes layout.
+      await page.evaluate(() => { window.foldSettle = null; });
+      await page.waitForFunction(({selectors, top, side, bottom}) => {
+        const els = selectors.map(s => document.querySelector(s));
+        const rects = els.map(el => el?.getBoundingClientRect());
+        const ready = rects.every((r, i) => r && r.left >= side-1 && r.top >= top-1 && r.right <= innerWidth-side+1
+          && r.bottom <= innerHeight-bottom+1 && r.width >= 43.9 && r.height >= 43.9
+          && els[i].contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)));
+        const key = ready && rects.map(r => [r.x, r.y, r.width, r.height].map(Math.round).join()).join('|');
+        const last = window.foldSettle;
+        window.foldSettle = { key, frames: key && last?.key === key ? last.frames + 1 : 1 };
+        return Boolean(key) && window.foldSettle.frames >= 4;
+      }, {selectors, top, side, bottom}, {timeout: 3000, polling: 'raf'}).catch(e => {
         if (e.name !== 'TimeoutError') throw e; // The assertions below report the exact failed bounds.
       });
       if (evidence) await page.screenshot({ path: resolve(evidence, label + '.png') });
@@ -75,7 +85,12 @@ test('touch across a live fold in ' + engine, { skip: !modules && 'Set ARCADE_MO
         return Object.fromEntries(selectors.map(selector => {
           const el = document.querySelector(selector);
           const { x, y, width, height } = el.getBoundingClientRect();
-          return [selector, { x, y, width, height, hit: el.contains(document.elementFromPoint(x + width/2, y + height/2)) }];
+          const top = document.elementFromPoint(x + width/2, y + height/2);
+          const hit = el.contains(top);
+          // Name whatever covers the target, so a failure says what was in the way.
+          const over = hit || !top ? undefined : top.tagName.toLowerCase() + (top.id ? '#' + top.id : '') +
+            [...top.classList].map(c => '.' + c).join('');
+          return [selector, { x, y, width, height, hit, over }];
         }));
       }, selectors);
       for (const [selector, b] of Object.entries(bounds)) {
@@ -131,7 +146,7 @@ test('touch across a live fold in ' + engine, { skip: !modules && 'Set ARCADE_MO
     await p.tap('.mail-cell.suggest');
     const targets = ['#mail-grid', '#mail-back', '#mail-help', '#mail-hint', '#mail-reset', '#mail-undo'];
     await fold(p, 'mail', targets, async (b, w, label) => {
-      assert.ok(b['#mail-grid'].width >= (w > 700 ? 380 : 270), label);
+      assert.ok(b['#mail-grid'].width >= (w > 700 ? 380 : 270), label + ' grid ' + JSON.stringify(b['#mail-grid']));
       assert.equal(await p.textContent('#mail-count'), '2 / 36');
       assert.equal(await p.evaluate(() => document.querySelector('#mail').scrollTop), 0);
     });
