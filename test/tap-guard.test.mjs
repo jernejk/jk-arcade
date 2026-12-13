@@ -229,7 +229,7 @@ test('taps beside a box-less link or a partly covered button stay native, in ' +
   }
 });
 
-test('only what shows within 24 px counts: a thin strip, a round edge off the ring, not 24.4 px away, in ' + engine, options, async t => {
+test('only what shows within 24 px counts: a thin strip, a round edge off the ring, a corner a hair inside, not just beyond, in ' + engine, options, async t => {
   const b = await browser(t);
   const p = await b.newPage(phone);
   // strip: an overlay hides the middle of a button, leaving its top 6 px; the tap is 1 px right of it.
@@ -237,6 +237,8 @@ test('only what shows within 24 px counts: a thin strip, a round edge off the ri
   // disc: a round button whose edge is 23.3 px away along a line between the ring's directions,
   // where only the point 24 px towards its centre reaches it.
   // far: a button whose top row sits under an overlay, so its nearest pixel that shows is 24.4 px away.
+  // nook, notch: a corner 23.9955 px away (above-left of one box, below-right of another), where
+  // any fixed step into the box would carry the probe past 24 px; beyond: one 24.0099 px away.
   await p.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
     + snippet() + '</head><body id="page" style="margin:0;height:800px">'
     + '<button id="strip" style="position:absolute;left:100px;top:100px;width:60px;height:60px">0</button>'
@@ -248,6 +250,9 @@ test('only what shows within 24 px counts: a thin strip, a round edge off the ri
     + 'border-radius:50%;background:#89c"></button>'
     + '<button id="far" style="position:absolute;left:100px;top:350px;width:60px;height:60px;border-radius:0">0</button>'
     + '<div id="lid" style="position:absolute;left:90px;top:340px;width:80px;height:11px;background:#0002"></div>'
+    + '<button id="nook" style="position:absolute;left:310px;top:121.8125px;width:44px;height:44px;border:0;padding:0"></button>'
+    + '<button id="notch" style="position:absolute;left:246px;top:234.1875px;width:44px;height:44px;border:0;padding:0"></button>'
+    + '<button id="beyond" style="position:absolute;left:310px;top:421.828125px;width:44px;height:44px;border:0;padding:0"></button>'
     + '</body></html>');
   await p.evaluate(record);
   const pair = async point => {
@@ -306,14 +311,33 @@ test('only what shows within 24 px counts: a thin strip, a round edge off the ri
   assert.ok(!(await ringIds(disc)).includes('disc'), 'no ring sample reaches the disc');
   await native(disc);
 
+  // The distance from a tap to a box, as laid out.
+  const gap = (point, id) => p.evaluate(([x, y, id]) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+  }, [...point, id]);
+  for (const [point, id] of [[[300, 100], 'nook'], [[300, 300], 'notch']]) {
+    const d = await gap(point, id);
+    assert.ok(d > 23.995 && d < 23.996, id + ' is ' + d + ' px away');
+    assert.ok(!(await ringIds(point)).includes(id), 'no ring sample reaches ' + id);
+    await native(point);
+  }
+  const guarded = async point => {
+    const log = await pair(point);
+    if (!log) return;
+    assert.deepEqual(ends(log), [[false, false], [true, true]], 'at ' + point);
+    // The cancelled tap's click is the guard's own (WebKit sends no native click to bare page space).
+    assert.equal(log.filter(([kind, , trusted]) => kind === 'click' && !trusted).length, 1, 'at ' + point);
+  };
+  const beyond = [300, 400];
+  const d = await gap(beyond, 'beyond');
+  assert.ok(d > 24.009 && d < 24.011, 'beyond is ' + d + ' px away');
+  await guarded(beyond);
+
   const far = [180, 337];
   assert.ok(!(await showsWithin(far, 'far', 24)), 'no pixel of #far within 24 px');
   assert.ok(await showsWithin(far, 'far', 25), 'but within 25 px');
-  const log = await pair(far);
-  if (!log) return;
-  assert.deepEqual(ends(log), [[false, false], [true, true]]);
-  // The cancelled tap's click is the guard's own (WebKit sends no native click to bare page space).
-  assert.equal(log.filter(([kind, , trusted]) => kind === 'click' && !trusted).length, 1);
+  await guarded(far);
 });
 
 test('Block Loop Shooter board space stays guarded by a curved rail, but not beside a block within reach, in ' + engine, options, async t => {

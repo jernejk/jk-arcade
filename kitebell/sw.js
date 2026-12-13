@@ -1,5 +1,5 @@
 const prefix='kitebell-'+self.registration.scope+'-'
-const current=prefix+'cf62696b893b5641'
+const current=prefix+'0ee403ca2255779a'
 const assets=["THIRD-PARTY.txt","assets/index-CdarsSLB.js","assets/style-CbVPO2Eg.css","fonts/OFL-lilita-one.txt","fonts/OFL-rubik.txt","fonts/lilita-one.woff2","fonts/rubik-600.woff2","fonts/rubik-800.woff2","icons/icon-180.png","icons/icon-192.png","icons/icon-512-maskable.png","icons/icon-512.png","index.html","manifest.webmanifest","mark.svg"]
 self.addEventListener('install', e=>e.waitUntil(caches.open(current)
   // Revalidate with the server: the HTTP cache may still hold the last release's files.
