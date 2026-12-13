@@ -1,5 +1,6 @@
-const CACHE = 'jk-arcade-v41';
+const CACHE = 'jk-arcade-v42';
 const CORE = [
+  'shots/wickwake-isles.webp', 'art/covers/wickwake-isles.webp',
   'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',
   'fonts/Bungee-Regular.ttf', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/apple-touch-icon.png',

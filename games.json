@@ -1,5 +1,17 @@
 [
   {
+    "id": "wickwake-isles",
+    "title": "Wickwake Isles",
+    "pitch": "Fly a paper glider through a folded city. Skim rooftops for extra sparks, ride the updrafts and see how far you can get on today’s course.",
+    "controls": "Tap, click or press Space to climb. Let the glider fall between taps. Press Escape to pause.",
+    "url": "wickwake-isles/",
+    "surgeUrl": "https://wickwake-isles.surge.sh/",
+    "shot": "shots/wickwake-isles.webp",
+    "accent": "#ff6644",
+    "playsOn": ["touch", "keyboard", "mouse"],
+    "genre": "Arcade"
+  },
+  {
     "id": "vector-tide",
     "title": "Vector Tide",
     "pitch": "Race a Melbourne tram, dive under Sydney Harbour Bridge or fly the Crown Cup from Wakanda to Atlantis via Asgard. Take a city tour or challenge seven rivals.",
