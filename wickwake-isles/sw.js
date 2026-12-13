@@ -1,4 +1,4 @@
-const version='wickwake-1f34cc03a03eb28a'
+const version='wickwake-c881b7385c4b369b'
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(["./","180.png","192.png","512.png","THREE-LICENSE.txt","index.html","manifest.webmanifest","assets/index-Cf0DV36C.js","assets/index-hU4_VCbN.css"]))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const keys=await caches.keys()

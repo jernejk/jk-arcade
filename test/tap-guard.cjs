@@ -14,6 +14,7 @@ const pages = [
   'craterwake/index.html',
   'grokstone/index.html',
   'jewel-swap/index.html', 'jewel-swap/mothlight.html',
+  'kitebell/index.html',
   'leadlight/index.html', 'leadlight/garden.html',
   'loose-ends/index.html',
   'nap-patch/index.html',
@@ -24,6 +25,7 @@ const pages = [
   'tideline/index.html',
   'tumbleverse/index.html', 'tumbleverse/classic.html',
   'vector-tide/index.html',
+  'wickwake-isles/index.html',
 ]
 const block = /<script data-jk-tap-guard>[\s\S]*?<\/script>(?:\r?\n)?/
 
