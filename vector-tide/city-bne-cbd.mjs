@@ -70,6 +70,61 @@ function mooney(b,x,z) {
   b.drum(gold,x,y+13,z,.4,0,2.62,6)
 }
 
+// Mini-Me is a rooftop sign mascot. Both plates and the fingers ride the
+// same elbow pivot, so the grip stays intact throughout the curl.
+function curlingMini(ctx,studio) {
+  const body=new Section(), navy=0x253548, skin=0xf1bd8c, teal=0x229c8a
+  const dark=0x352d37, steel=0xbcd0da, gold='#ffe19a'
+  body.block(navy,0,.24,0,11.4,.5,4.8)
+  body.block('#85e4ca',0,.51,2.2,11,.13,.27)
+  for(const k of sides) {
+    body.block(0xe9e0ce,k*1.08,1.12,.43,1.55,.78,2.35)
+    body.block(dark,k*1.08,2.38,.05,1.37,2.15,1.54)
+    body.block(teal,k*2.13,4.9,0,1.33,1.75,1.74)
+    body.drum(skin,k*2.5,3.43,0,.47,.62,1.58,8)
+    body.block(dark,k*.79,7.57,1.4,1.37,.78,.17)
+    body.block('#9adff4',k*.79,7.58,1.53,1,.47,.1)
+    body.block(dark,k*.75,7.55,1.6,.21,.28,.08)
+    body.block(skin,k*1.66,7.24,0,.4,.65,.65)
+  }
+  body.drum(teal,0,3.42,0,1.52,2.03,2.43,8)
+  body.block(skin,0,5.99,0,1.18,.94,1.24)
+  body.drum(skin,0,6.16,0,1.11,1.53,.65,8)
+  body.drum(skin,0,6.81,0,1.53,1.52,1.52,8)
+  body.drum(dark,0,8.02,-.1,1.63,1.28,.7,8)
+  body.block(dark,0,7.56,1.49,.37,.15,.18)
+  body.block('#915e52',0,6.76,1.43,.78,.18,.11)
+  body.block(gold,0,4.74,1.88,.51,.51,.19)
+  const mascot=ctx.place(body,0,17.42,4.7,0,true)
+  mascot.name='Good Lap curling Mini-Me'
+  studio.add(mascot)
+  const elbows=sides.map(k=>{
+    const arm=new Section()
+    arm.drum(skin,0,-1.59,0,.35,.49,1.61,8)
+    // A common grip-axis: the bar's exposed portions and the knuckles
+    // meet at the hand; the bar does not run through the visible fingers.
+    for(const side of sides){
+      arm.beam(steel,[side*.43,-1.82,.24],[side*1.25,-1.82,.24],.2)
+      for(let j=0;j<8;j++){
+        const rim=(i,x)=>[side*x,-1.82+.61*Math.cos(i*TAU/8),.24+.61*Math.sin(i*TAU/8)]
+        arm.face(gold,rim(j,1.27),rim(j+1,1.27),rim(j+1,.93),rim(j,.93))
+        arm.face(dark,[side*1.275,-1.82,.24],rim(j,1.275),rim(j+1,1.275))
+        arm.face(dark,[side*.925,-1.82,.24],rim(j+1,.925),rim(j,.925))
+      }
+    }
+    arm.block(skin,0,-1.76,-.06,.77,.63,.49)
+    for(let i=-1;i<=1;i++) arm.beam(skin,[i*.22,-2.03,-.02],[i*.22,-1.97,.36],.17)
+    arm.beam(skin,[-k*.26,-1.58,.12],[-k*.29,-1.76,.41],.2)
+    const elbow=ctx.place(arm,k*2.56,3.94,.17,0,true)
+    elbow.name='Mini-Me curl elbow and dumbbell'
+    mascot.add(elbow)
+    return elbow
+  })
+  return t=>elbows.forEach((elbow,i)=>{
+    elbow.rotation.x=-.16-1.9*(.5-.5*Math.cos(t*2.25+i*Math.PI))
+  })
+}
+
 // A riverfront training studio. The stepped terrace and lit canopy echo
 // Eagle Street's sandstone paving without copying an actual storefront.
 function trainingStudio(ctx) {
@@ -94,7 +149,9 @@ function trainingStudio(ctx) {
     b.block('#ffe8af',k*17,10.8,8.68,.34,.95,.24)
   }
   ctx.reserve(-52,-308,23)
-  ctx.place(b,-52,14,-308,.75).name='Good Lap Fitness'
+  const studio=ctx.place(b,-52,14,-308,.75)
+  studio.name='Good Lap Fitness'
+  return curlingMini(ctx,studio)
 }
 
 function eagle(ctx) {
@@ -154,7 +211,7 @@ function eagle(ctx) {
   blade.block(0xffeaca,0,22.39,0,15.88,.19,.32)
   type(blade,'EAGLE ST',0,24,.16,.27,'#ffffea')
   ctx.place(blade,-25,5.8,-341,.5)
-  trainingStudio(ctx)
+  return trainingStudio(ctx)
 }
 
 // A colonnade above the traffic. All eighteen columns surround the bronze
@@ -380,7 +437,7 @@ function wharf(ctx) {
 }
 
 export function cityCentre(ctx) {
-  eagle(ctx)
+  const curl=eagle(ctx)
   const update=remembrance(ctx)
   wharf(ctx)
   codeFair(ctx)
@@ -391,5 +448,5 @@ export function cityCentre(ctx) {
   office(ctx,'OCTOJET',460,-403,-1.91,49,118,54,0x354a73)
   office(ctx,'ANRIX',529,142,-2.5,37,78,33,0x433f86)
   office(ctx,'MICROSKY',-56,130,1.04,44,92,41,0x476178)
-  return update
+  return t=>{ update(t); curl(t) }
 }

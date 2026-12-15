@@ -3,8 +3,8 @@ export const brisbaneStops = {
   brisbane: [
     {at:0, title:'Story Bridge', hint:'Follow the illuminated trusses across the river.',
       eye:[-150,50,-59], end:[-115,38,-86], look:[0,27,-106], fov:51},
-    {at:0.144, title:'Eagle Street', hint:'Follow the gold-lit figs to the little Good Lap Fitness studio.',
-      eye:[8,25,-283], end:[-3,27,-299], look:[-25,34,-356], fov:54},
+    {at:0.144, title:'Eagle Street', hint:'Spot the Mini-Me doing rooftop curls above Good Lap Fitness.',
+      eye:[6,32,-271], end:[-6,33,-279], look:[-46,37,-316], fov:55},
     {at:0.241, title:'ANZAC Square', hint:'A single flame flickers within the ring of columns.',
       eye:[113,64,-469], end:[137,62,-480], look:[147,53,-568], fov:50},
     {at:0.267, title:'Silicon Bend', hint:'MicroSky and Avanova light up the bend. Look for OctoJet on the way out.',
