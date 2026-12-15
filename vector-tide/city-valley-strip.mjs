@@ -163,6 +163,36 @@ function musicHall(ctx) {
   f.finish()
 }
 
+// The launch crew parades along the diner's private marquee balcony,
+// above and to either side of the flight path. Their cargo is decoration.
+function launchBots(ctx,node) {
+  return [-1,1].flatMap(side=>[0,1,2].map(slot=>{
+    const body=new Section()
+    const c=[teal,pink,gold][slot]
+    body.block(ink,0,.35,0,3.7,1,2.7)
+    body.block(c,0,.65,1.33,3.2,.28,.34)
+    body.block(cream,0,2.05,0,2.7,2.7,2.2)
+    body.block(ink,0,3.84,.05,2.45,1.3,1.8)
+    body.block(c,0,3.9,1,1.77,.32,.18)
+    for(const k of sides) {
+      body.block(0x367489,k*1.51,1.9,0,.65,1.8,.75)
+      body.beam(0x367489,[k*1.51,1.9,0],[k*1.28,2.14,1.55],.53)
+    }
+    body.block(slot===1?red:brass,0,1.97,1.61,1.92,1.42,1)
+    body.block(cream,0,2.02,2.14,.24,1.39,.12)
+    body.beam(cream,[.62,4.38,-.4],[.97,4.97,-.45],.16)
+    body.block(c,.97,5.02,-.45,.3,.26,.29)
+    const bot=ctx.place(body,0,0,0,0,true)
+    bot.name='Wonder Bites launch bot'
+    node.add(bot)
+    return t=>{
+      const beat=t*1.45+slot*1.9+side
+      bot.position.set(side*(21+slot*5+1.25*Math.sin(beat)),20.2+.24*Math.sin(beat*2),17-slot*5)
+      bot.rotation.y=side*Math.PI/4+.15*Math.cos(beat)
+    }
+  }))
+}
+
 // A three-dimensional pixel burger bobs above the diner's checkerboard trim.
 function bites(ctx) {
   const f=frontage(ctx,-51,-103,Math.PI/2), {s}=f
@@ -206,7 +236,12 @@ function bites(ctx) {
   top.block(pearl,0,49,22.7,2,1,1)
   const icon=ctx.place(top,0,0,0,0,true)
   node.add(icon)
-  return t=>{ icon.position.y=2.2+2*Math.sin(2*t);icon.rotation.y=.12*Math.sin(1.5*t) }
+  const crew=launchBots(ctx,node)
+  return t=>{
+    icon.position.y=2.2+2*Math.sin(2*t)
+    icon.rotation.y=.12*Math.sin(1.5*t)
+    for (const pose of crew) pose(t)
+  }
 }
 
 function underworld(ctx) {
