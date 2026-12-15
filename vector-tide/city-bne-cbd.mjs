@@ -95,7 +95,7 @@ function curlingMini(ctx,studio) {
   body.block(dark,0,7.56,1.49,.37,.15,.18)
   body.block('#915e52',0,6.76,1.43,.78,.18,.11)
   body.block(gold,0,4.74,1.88,.51,.51,.19)
-  const mascot=ctx.place(body,0,17.42,4.7,0,true)
+  const mascot=ctx.place(body,0,20.72,4.7,0,true)
   mascot.name='Good Lap curling Mini-Me'
   studio.add(mascot)
   const elbows=sides.map(k=>{
@@ -135,8 +135,12 @@ function trainingStudio(ctx) {
   b.block(glass,0,7,5.55,32,10,.35)
   b.block(0xe8be96,0,12.1,6.7,38,1.3,4.2)
   b.block(mint,0,12.25,8.88,37,.28,.32)
-  b.block(ink,0,15.1,5.75,36,4.5,.6)
-  type(b,'GOOD LAP FITNESS',0,15,6.1,.34,mint)
+  // Lift the wordmark above the ornamental street trees for drive-by legibility.
+  b.block(ink,0,18.35,5.75,35.8,4.6,.72)
+  b.block(mint,0,20.62,6.13,35.9,.22,.2)
+  b.block('#337675',0,16.1,6.13,35.9,.22,.2)
+  type(b,'GOOD LAP FITNESS',0,18.22,6.18,.34,mint)
+  for(const k of sides)b.block(ink,k*15.6,16.65,5.85,1.2,3.9,1.08)
   for(let u=-14;u<=14;u+=7) {
     b.block(0x2a525c,u,7,5.85,.45,10,.32)
     // Behind the glazing: silhouettes of treadmills and racked weights.

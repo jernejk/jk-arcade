@@ -50,5 +50,12 @@ test('Eagle Street tour sees the alternating curl without a moving grip seam',()
     const start=new Vector3(...eye)
     const ray=new Raycaster(start,aim.clone().sub(start).normalize(),0,start.distanceTo(aim)-2)
     assert.equal(ray.intersectObject(group,true).filter(hit=>hit.object.isMesh&&!hit.object.material.transparent).length,0)
+    const studio=mascot.parent
+    for(const x of [-14,-9,-4,0,4,9,14]){
+      const letter=studio.localToWorld(new Vector3(x,18.22,6.3))
+      ray.set(start,letter.clone().sub(start).normalize())
+      ray.far=start.distanceTo(letter)-.1
+      assert.equal(ray.intersectObject(group,true).filter(hit=>hit.object.isMesh&&!hit.object.material.transparent).length,0,'marquee sightline')
+    }
   }
 })
