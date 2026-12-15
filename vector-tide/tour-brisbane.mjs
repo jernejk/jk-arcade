@@ -3,7 +3,7 @@ export const brisbaneStops = {
   brisbane: [
     {at:0, title:'Story Bridge', hint:'Follow the illuminated trusses across the river.',
       eye:[-150,50,-59], end:[-115,38,-86], look:[0,27,-106], fov:51},
-    {at:0.144, title:'Eagle Street', hint:'Strings of gold trace the branches over this bend.',
+    {at:0.144, title:'Eagle Street', hint:'Follow the gold-lit figs to the little Good Lap Fitness studio.',
       eye:[8,25,-283], end:[-3,27,-299], look:[-25,34,-356], fov:54},
     {at:0.241, title:'ANZAC Square', hint:'A single flame flickers within the ring of columns.',
       eye:[113,64,-469], end:[137,62,-480], look:[147,53,-568], fov:50},
@@ -41,6 +41,8 @@ export const brisbaneStops = {
   valley: [
     {at:0, title:'Fortune Music Hall', hint:'Gold bulbs pick out the music hall on the lantern walk.',
       eye:[-8,22,-75], end:[-8,22,-111], look:[27,28,-147], fov:64},
+    {at:0.043, title:'Wonder Bites', hint:'Spot the robot crew carrying launch orders above the checkerboard.',
+      eye:[4,23,-92], end:[3,24,-103], look:[-27,25,-104], fov:61},
     {at:0.112, title:'Underworld Arcade', hint:'Look for a giant pinball machine under the neon moon.',
       eye:[6,24,-201], end:[12,26,-236], look:[-45,26,-329], fov:54},
     {at:0.239, title:'Newstead Gasworks', hint:'Red hoops crown the open lattice of the gasometer.',

@@ -70,6 +70,33 @@ function mooney(b,x,z) {
   b.drum(gold,x,y+13,z,.4,0,2.62,6)
 }
 
+// A riverfront training studio. The stepped terrace and lit canopy echo
+// Eagle Street's sandstone paving without copying an actual storefront.
+function trainingStudio(ctx) {
+  const b=new Section()
+  const mint='#86f5d6', ink=0x253e4b, glass=0x467d83
+  b.block(0xa97968,0,.5,0,38,1,16)
+  b.block(ink,0,8,-1,36,16,13)
+  b.block(glass,0,7,5.55,32,10,.35)
+  b.block(0xe8be96,0,12.1,6.7,38,1.3,4.2)
+  b.block(mint,0,12.25,8.88,37,.28,.32)
+  b.block(ink,0,15.1,5.75,36,4.5,.6)
+  type(b,'GOOD LAP FITNESS',0,15,6.1,.34,mint)
+  for(let u=-14;u<=14;u+=7) {
+    b.block(0x2a525c,u,7,5.85,.45,10,.32)
+    // Behind the glazing: silhouettes of treadmills and racked weights.
+    b.beam(ink,[u+.9,3.2,5.82],[u+4.9,4.4,5.82],.64,.26)
+    b.beam(ink,[u+4.9,4.4,5.82],[u+4.9,7,5.82],.47,.26)
+    b.block('#ffc982',u+4.8,7,6,1.32,.54,.18)
+  }
+  for(const k of sides) {
+    b.block(0x536069,k*17,6,8.45,.68,12,.66)
+    b.block('#ffe8af',k*17,10.8,8.68,.34,.95,.24)
+  }
+  ctx.reserve(-52,-308,23)
+  ctx.place(b,-52,14,-308,.75).name='Good Lap Fitness'
+}
+
 function eagle(ctx) {
   const b=new Section(),lights=[]
   b.block(0x574864,122,5.85,-409,553,14.7,283)
@@ -127,6 +154,7 @@ function eagle(ctx) {
   blade.block(0xffeaca,0,22.39,0,15.88,.19,.32)
   type(blade,'EAGLE ST',0,24,.16,.27,'#ffffea')
   ctx.place(blade,-25,5.8,-341,.5)
+  trainingStudio(ctx)
 }
 
 // A colonnade above the traffic. All eighteen columns surround the bronze
