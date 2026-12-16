@@ -39,6 +39,230 @@ async function launch(t){
  return {browser,base,requests};
 }
 
+test('Circuit picker filters every route once and stages the exact race from a cup in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const button=id=>p.locator('#menu [data-action="'+id+'"]');
+ const tap=id=>button(id).tap();
+ await p.addInitScript(()=>{
+  localStorage.setItem('vt-v1-recent','{');
+  localStorage.setItem('vt-v1-setup',JSON.stringify({pilot:2,laps:5,level:2,power:'off'}));
+ });
+ await p.goto(base+'#coast-cup-reverse');
+ await tap('track');
+ assert.equal(await p.locator('.recent').count(),0);
+ const list=p.locator('#track-list');
+ const visible=()=>list.locator('article:visible').evaluateAll(cards=>cards.map(el=>+el.dataset.index));
+ assert.deepEqual(await visible(),tracks.map((_,i)=>i));
+ assert.deepEqual(await list.locator('article').evaluateAll(cards=>cards.map(c=>
+  [...c.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')))),
+  tracks.map(t=>['Preview '+t.name,'Race '+t.name,'Scenic '+t.name]));
+ const seen=[];
+ for(const [i,label] of ['Australia','Around the World','Fictional'].entries()){
+  const b=button('filter-'+(i+1));
+  assert.ok((await b.textContent()).startsWith(label));
+  await b.tap();
+  assert.equal(await b.getAttribute('aria-pressed'),'true');
+  const members=await visible();
+  assert.deepEqual(members,[[0,13,14,18,19],[1,2,3,4,7,12,16,17],[5,6,8,9,10,11,15,20,21,22]][i]);
+  seen.push(...members);
+ }
+ assert.deepEqual(seen.sort((a,b)=>a-b),tracks.map((_,i)=>i));
+ await tap('prev');
+ assert.equal(await list.locator('.on').getAttribute('data-action'),'pick-22');
+ await tap('filter-0');
+ await tap('pick-14');
+ assert.match(await p.locator('.track-info').textContent(),/Valley After Dark/);
+ for(const [width,height] of [[844,390],[375,667],[667,375],[382,678],[867,669],[390,844]]){
+  await p.setViewportSize({width,height});
+  await p.waitForFunction(()=>{
+   const inside=el=>{
+    const b=el.getBoundingClientRect();
+    return b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1;
+   };
+   const list=document.querySelector('#track-list');
+   return list.scrollHeight>list.clientHeight&&inside(list)&&
+    [...document.querySelectorAll('.track-info button,#track-list article:has(.on) button')].every(inside);
+  });
+ }
+ await button('pick-19').focus();
+ await p.keyboard.press('ArrowRight');
+ const focused=()=>p.evaluate(()=>document.activeElement.dataset.action);
+ assert.equal(await focused(),'race-19');
+ await p.keyboard.press('Enter');
+ assert.equal(await focused(),'start');
+ assert.equal(new URL(p.url()).hash,'#sydney-reverse');
+ assert.match(await button('track').textContent(),/Harbour Rush/);
+ assert.equal(await p.evaluate(()=>localStorage.getItem('vt-v1-recent')),'{');
+ await p.keyboard.press('Enter');
+ await p.locator('#hud:visible').waitFor();
+ await p.locator('#pause').tap();
+ assert.match(await p.locator('.sheet').textContent(),/Harbour Rush.*Hard/);
+ const [setup,recent]=await p.evaluate(()=>['setup','recent'].map(k=>JSON.parse(localStorage.getItem('vt-v1-'+k))));
+ assert.deepEqual([setup.track,setup.reverse,setup.pilot,setup.level,setup.laps,setup.power],[19,true,2,2,5,'off']);
+ assert.deepEqual(recent,['sydney']);
+ assert.deepEqual(errors,[]);
+});
+
+test('Circuit picker Scenic goes straight to the guide, preserves race setup and remembers entries in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ const tap=id=>p.locator('[data-action="'+id+'"]:visible').first().tap();
+ await p.goto(base+'#coast-cup-reverse');
+ await p.evaluate(()=>localStorage.setItem('vt-v1-recent','["tokyo","unknown",3,"tokyo","sf","brisbane","celje"]'));
+ await p.reload();
+ await tap('track');
+ const setup=()=>p.evaluate(()=>localStorage.getItem('vt-v1-setup'));
+ const before=await setup();
+ const recent=()=>p.locator('.recent article').evaluateAll(cards=>cards.map(c=>+c.dataset.index));
+ assert.deepEqual(await recent(),[4,17,0]);
+ for(const [width,height] of [[844,390],[568,320],[390,844]]){
+  await p.setViewportSize({width,height});
+  await p.waitForFunction(()=>{
+   const list=document.querySelector('#track-list');
+   const rect=list.getBoundingClientRect();
+   const cards=[...list.children].filter(c=>{
+    const b=c.getBoundingClientRect();
+    return b.top>=rect.top&&b.bottom<=rect.bottom;
+   });
+   return cards.length>=2&&cards.every(c=>[...c.querySelectorAll('button')].every(b=>b.offsetHeight>=40));
+  });
+ }
+ for(const [action,city,order] of [['scenic-13','Chermside',[13,4,17]],['scenic-4-recent','Tokyo',[4,13,17]]]){
+  await tap(action);
+  await p.locator('#hud.tour:visible').waitFor();
+  assert.ok((await p.locator('.guide-line').textContent()).includes(city+' · Tour'));
+  assert.equal(await p.locator('#count').textContent(),'');
+  assert.equal(await p.locator('#pad').isVisible(),false);
+  await p.keyboard.press('Escape');
+  await tap('quit');await tap('home');
+  assert.equal(await setup(),before);
+  assert.equal(new URL(p.url()).hash,'#coast-cup-reverse');
+  await p.reload();await tap('track');
+  assert.deepEqual(await recent(),order);
+ }
+ await tap('filter-3');await tap('recent-13');
+ assert.equal(await p.locator('#track-list .on').getAttribute('data-action'),'pick-13');
+ await tap('race-4-recent');
+ assert.equal(new URL(p.url()).hash,'#tokyo-reverse');
+ assert.deepEqual(errors,[]);
+});
+
+test('Circuit picker D-pad moves between visible cards and arms a time trial in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:667,height:375},serviceWorkers:'block',reducedMotion:'reduce'});
+ await p.goto(base);
+ await p.locator('[data-action=mode-2]').click();
+ await p.locator('[data-action=track]').click();
+ const actions=await p.evaluate(async()=>{
+  const buttons=Array.from({length:16},()=>({value:0,pressed:false}));
+  Object.defineProperty(navigator,'getGamepads',{value:()=>[{axes:[0,0],buttons}]});
+  const frame=()=>new Promise(requestAnimationFrame);
+  const actions=[];
+  for(const i of [12,15,0,13,15,13,12,13,0]){
+   buttons[i]={value:1,pressed:true};await frame();
+   buttons[i]={value:0,pressed:false};await frame();
+   actions.push([...document.querySelectorAll('#menu [data-focus]')].map(b=>b.dataset.action).join());
+  }
+  return actions;
+ });
+ assert.deepEqual(actions,['filter-0','filter-1','filter-1','pick-0','race-0','race-13','race-0','race-13','start']);
+ assert.match(await p.locator('[data-action=start][data-focus]').textContent(),/Beat the clock/);
+ assert.match(await p.locator('[data-action=track]').textContent(),/Northside Rush/);
+ assert.equal(await p.evaluate(()=>localStorage.getItem('vt-v1-recent')),null);
+});
+
+test('Circuit picker keeps session history when storage throws in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({serviceWorkers:'block',reducedMotion:'reduce'});
+ await p.addInitScript(()=>{
+  Object.defineProperty(window,'localStorage',{get(){throw new Error('Unavailable')}});
+ });
+ await p.goto(base);
+ const click=id=>p.locator('#menu [data-action="'+id+'"]').click();
+ await click('track');await click('scenic-1');
+ await p.locator('#pause').click();await click('quit');await click('home');await click('track');
+ assert.equal(await p.locator('.recent article').getAttribute('data-index'),'1');
+});
+
+test('Keep cruising retains the finished cup route, media clock, loop and points in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base+'#coast-cup-reverse');
+ await p.locator('[data-action=start]').waitFor();
+ const supported=await p.evaluate(async()=>{
+  const {Race}=await import('./race.mjs'),{Visuals}=await import('./render.mjs');
+  const grid=Visuals.prototype.grid,tick=Race.prototype.tick;
+  window.grids=[];
+  Visuals.prototype.grid=function(r,...rest){
+   grids.push([r.course.id,!!r.course.reverse]);
+   return grid.call(this,r,...rest);
+  };
+  // Cross the real finish line on the first tick after the normal countdown.
+  Race.prototype.tick=function(...args){
+   this.me.lap=this.laps-1;this.me.speed=72;this.me.s=this.laps*this.course.length-.01;
+   return tick.apply(this,args);
+  };
+  if(!window.AudioParam)return false;
+  window.streams=[];window.returns=[];
+  const play=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(...args){
+   streams.push(this);
+   return play.apply(this,args);
+  };
+  const target=AudioParam.prototype.setTargetAtTime;
+  AudioParam.prototype.setTargetAtTime=function(value,time,...rest){
+   if(value===.34)window.duck=this;
+   if(this===window.duck&&value===1)returns.push(time);
+   return target.call(this,value,time,...rest);
+  };
+  return true;
+ });
+ if(!supported){t.skip('Web Audio unavailable');return}
+ await p.locator('[data-action=start]').click();
+ await p.waitForFunction(()=>streams.some(s=>s.src.endsWith('/melbourne.mp3')&&s.currentTime>.1));
+ await p.locator('#menu[data-screen=finish] [data-action=results]').waitFor({timeout:90000});
+ // Go straight through both buttons inside the finish duck, even on a slow GPU.
+ const before=await p.evaluate(()=>{
+  const music=window.song=streams.at(-1);
+  window.interruptions=[];
+  for(const event of ['pause','emptied','seeking'])music.addEventListener(event,()=>interruptions.push(event));
+  document.querySelector('#menu [data-action=results]').click();
+  const button=document.querySelector('#menu [data-action=watch]');
+  const state={title:button.textContent,standings:document.querySelector('.results').innerText,
+   clock:music.currentTime,plays:streams.length,restores:returns.length};
+  button.click();
+  return state;
+ });
+ assert.equal(before.title,'Keep cruising');
+ assert.match(before.standings,/Coast Cup · Round 1/);
+ await p.waitForFunction(clock=>song.currentTime>clock+.3,before.clock);
+ const after=await p.evaluate(()=>({
+  grids,interruptions,plays:streams.length,src:song.src,loop:song.loop,paused:song.paused,
+  gain:duck.value,restores:returns.length,count:document.querySelector('#count').textContent,
+  recent:JSON.parse(localStorage.getItem('vt-v1-recent'))
+ }));
+ assert.deepEqual(after.grids,[['melbourne',true]]);
+ assert.deepEqual(after.interruptions,[]);
+ assert.equal(after.plays,before.plays);
+ assert.equal(after.src,base+'music/melbourne.mp3');
+ assert.equal(after.loop,true);assert.equal(after.paused,false);
+ assert.equal(after.restores,before.restores+1);assert.ok(after.gain>.95);
+ assert.equal(after.count,'');assert.deepEqual(after.recent,['melbourne']);
+ assert.match(await p.locator('#hud.tour .guide-line').textContent(),/Melbourne · Finish/);
+ await p.keyboard.press('Escape');
+ assert.equal(await p.locator('.results').innerText(),before.standings);
+ await p.locator('[data-action=advance]').click();
+ assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-recent'))),['brisbane','melbourne']);
+ assert.deepEqual(errors,[]);
+});
+
 test('Brisbane Cup, northside shortcuts and reverse night drive in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({hasTouch:true,viewport:{width:382,height:580},serviceWorkers:'block'});

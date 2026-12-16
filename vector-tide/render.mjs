@@ -254,7 +254,10 @@ export class Visuals {
    const f=c.at(10),target=c.at(140);
    cam.position.copy(f.p).addScaledVector(f.up,8.7).addScaledVector(f.right,3.7*Math.sin(idle*.19));
    cam.up.set(0,1,0);cam.lookAt(target.p);cam.fov=59;
-   cam.setViewOffset(this.w,this.h,0,this.h*.109,this.w,this.h);
+   // Leave the vanishing point in the open part of the circuit picker.
+   const split=this.w>=760||this.w>=540&&this.w>this.h;
+   const offset=this.h<=500&&this.w>=540?.26:.23;
+   cam.setViewOffset(this.w,this.h,split?-this.w*offset:0,this.h*(split?.109:.32),this.w,this.h);
   }else{
    const r=this.race,review=view==='review'?shot:null,a=review?review.pilot:r.me;
    const angle=shot?shot.kind:this.angle;

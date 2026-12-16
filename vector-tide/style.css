@@ -14,7 +14,6 @@ button:focus-visible,a:focus-visible,[data-focus]{outline:3px solid white;outlin
 html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud button,#pad{touch-action:none}
 #menu{z-index:4;padding:var(--t) var(--r) var(--b) var(--l);display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,#060d23f7 0%,#081025e0 20%,#08102480 42%,transparent 64%),linear-gradient(0deg,#071028a6,transparent 32%)}
 #menu[data-screen="pilot"]{background:linear-gradient(90deg,#050c20f7,#091328da 27%,transparent 60%),linear-gradient(0deg,#07102899,transparent 39%)}
-#menu[data-screen="track"]{background:linear-gradient(0deg,#070d1ff7 0%,#070f24bd 28%,transparent 58%),linear-gradient(180deg,#060c20b5,transparent 21%)}
 .top,.row,.footer,.nav,.tile-top,.cap,.spread{display:flex;align-items:center;gap:.6rem}
 .top,.spread,.cap,.footer,.tile-top{justify-content:space-between}
 .top{position:relative;z-index:1;flex:none;text-shadow:0 2px 5px #080e23}
@@ -55,19 +54,7 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
 .stat i{background:#314059;height:8px;transform:skew(-17deg)}.stat i.filled{background:var(--pilot)}
 .dots{display:flex;gap:.38em}
 .dots button{padding:0;flex:1;color:var(--pilot);font:var(--title);font-size:1.1em;border-bottom:3px solid var(--pilot);min-height:40px}
-.track-info{display:flex;align-items:center;gap:1.9rem;text-shadow:0 2px 8px #09122b}
-.track-info .title{flex:1;min-width:0}
-.title .name{margin:7px 0}
-.track-info p{color:#daeafe}
-#course-map{width:min(20vw,260px);max-height:21vh}
-#track-list{display:flex;align-items:stretch;overflow:auto;scrollbar-width:thin;gap:.5rem;padding:6px 5px}
-#track-list button{font:var(--title);font-size:1.06rem;min-width:54px;flex:1;border-bottom:3px solid var(--pilot);gap:.35em}
-#track-list button.on{background:var(--paper);color:var(--ink)}
-#track-list span{font:600 .7em Space,sans-serif}
-.direction button{padding:.54em .9em;border-radius:30px;min-height:38px}
-@media (max-height:440px){.direction{position:absolute;right:var(--r);top:calc(var(--t) + 47px)}}
-@media (max-width:560px){.track-info p{font-size:.84em}.top .brand{max-width:42vw}#track-list button{min-width:48px}}
-.track-group{display:grid;gap:.75rem}
+@media (max-width:560px){.top .brand{max-width:42vw}}
 #menu[data-screen=overlay]{justify-content:center;align-items:center;background:#030920a1}
 .sheet{width:min(100%,610px);max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:manipulation;background:#0d182ef7;border:1px solid #8bd8ff42;border-radius:20px;padding:clamp(16px,3.7vmin,35px);box-shadow:0 26px 105px #0009}
 .sheet .cap{margin-bottom:1rem}
@@ -119,8 +106,6 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
  #menu[data-screen=home] .panel{margin-top:auto}
  .panel .home-caption,.tag{display:none}.footer{justify-content:center;margin-top:1.2vh}
  .top .brand{font-size:.77em}.pilot{gap:8px}.pilot .name{font-size:clamp(33px,5.4vh,67px)}
- .track-info{flex-wrap:wrap;gap:12px}.track-info .nav{width:100%}.track-info .primary{flex:1}
- #course-map{width:24vw}.track-info p{font-size:.9em}
  .name{font-size:clamp(24px,6.4vw,55px)}
  .cell{min-height:59px}.home-go,.level{min-height:53px}
  #dash{bottom:calc(env(safe-area-inset-bottom) + min(34vh,175px) + 17px)}
@@ -150,7 +135,7 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
  .top button,.footer button{min-height:37px}.cell{min-height:49px;padding:.35em .75em}
  .home-go,.level{min-height:45px}.home-caption{display:none}
  .pilot{gap:6px}.pilot .name{font-size:2.6rem}
- .name{font-size:2.05rem}.track-group{gap:7px}
+ .name{font-size:2.05rem}
  #map{width:115px}
 }
 @media(min-aspect-ratio:118/100) and (max-height:440px){
@@ -174,25 +159,12 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
  #menu[data-screen=home] .cell{padding:.35em .55em}
 }
 @media(max-height:440px) and (max-width:650px){
- #menu:is([data-screen=pilot],[data-screen=track]){overflow-y:auto;gap:5px}
- #menu:is([data-screen=pilot],[data-screen=track])>*{flex-shrink:0}
+ #menu[data-screen=pilot]{overflow-y:auto;gap:5px}
+ #menu[data-screen=pilot]>*{flex-shrink:0}
  #menu[data-screen=pilot] .panel{width:min(100%,max(284px,51vw))}
- #menu[data-screen=pilot] .primary,.track-info .primary{min-height:40px;padding:.45em;font-size:1.05em}
+ #menu[data-screen=pilot] .primary{min-height:40px;padding:.45em;font-size:1.05em}
  #menu[data-screen=pilot] .stats{width:min(165px,100%)}
  #menu[data-screen=pilot]>.home-caption{display:none}
- .track-group{grid-template-columns:minmax(0,1fr);gap:1px}
- .track-info{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
- .track-info .nav{grid-column:1/-1}
- .track-info .primary{flex:1}
- .direction{position:static;grid-area:1/1;place-self:start end;z-index:1}
- .track-info{grid-area:1/1}
- .track-info .title{padding-right:108px;grid-column:1/-1}
- .track-info .kicker{font-size:.68rem}
- .track-info .name{font-size:1.38rem;margin:2px 0}
- .track-info p{font-size:.83rem}
- #course-map{display:none}
- #track-list{padding:3px 2px}
- #track-list button{min-height:36px}
 }
 @media(max-aspect-ratio:118/100) and (max-height:726px){
  #hud:not(.no-touch) #dash{top:calc(var(--t) + 50px);bottom:auto;left:44%;min-width:87px;font-size:21px}
@@ -207,13 +179,12 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
  #world{--seam:vertical}#chronos{left:35%}#dash{left:69%}#banner,#count,#toast{left:32%}
  #menu[data-screen=overlay]{align-items:start}.sheet{max-width:45vw}
  #menu .panel,#menu[data-screen=pilot] .panel{margin-left:0;max-width:43vw}
- #track-list{max-width:42vw}#course-map{display:none}.track-info .title{max-width:41vw}
  #menu .panel .wordmark{width:45vw;font-size:5.6vw}
 }
 @media(vertical-viewport-segments:2){
  #world{--seam:horizontal}
  #menu[data-screen=overlay]{justify-content:end}.sheet{max-height:44vh}
- #menu .panel{max-height:42vh;overflow:auto}.track-group{max-height:41vh;overflow:auto}
+ #menu .panel{max-height:42vh;overflow:auto}
  #dash{bottom:33vh}#count{top:17%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
