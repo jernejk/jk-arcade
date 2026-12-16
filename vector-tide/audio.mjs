@@ -693,6 +693,15 @@ export function createAudio() {
     engine = null
   }
 
+  // An early exit from the podium can beat the scheduled finish fade.
+  // Restore the bus alone so the live score and streaming loop keep time.
+  function releaseDuck() {
+    if (!duck || disposed) return
+    const now = ctx.currentTime
+    duck.gain.cancelScheduledValues(now)
+    chase(duck.gain, 1, now)
+  }
+
   function release(song) {
     if (!song || song.dead) return
     song.dead = true
@@ -1093,5 +1102,5 @@ export function createAudio() {
     if (Number.isFinite(position)) festivalOffset = position
     return null
   }
-  return { unlock, volumes, theme, update, cue, pause, stopEngine, dispose, station, seekFestival, festivalTime }
+  return { unlock, volumes, theme, update, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
 }

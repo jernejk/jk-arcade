@@ -66,7 +66,9 @@ Direct show links open paused. Press Space or the play button, move between scen
 | Myth | Rainbow Ascent · Asgard | Atoll Sprint · Pacific islands | Below the Blue · Atlantis |
 | Crown | Vibranium Rush · Wakanda | Rainbow Ascent · Asgard | Below the Blue · Atlantis |
 
-Select the circuit on the title screen and tap **Forward** to change direction. All twenty-three routes support reverse racing. City landmarks share imagined layouts designed for the tracks.
+Open the circuit on the title screen to browse **All**, **Australia**, **Around the World** or **Fictional**. **Recently played** keeps the last three distinct circuits you entered on this device. Tap a name or map to preview the road. **Forward** switches direction on all 23 routes.
+
+**Race** stages that circuit and focuses the start button. You can still change pilot or settings. Time trial, Pure and Duel keep their rules. In Cup, use **Select cup** for the championship or **Race** for just that circuit. **Scenic** starts the guided ride immediately and leaves your race selection in place. Use Tab or the D-pad to move between controls and Enter or A to choose.
 
 **Race** runs one, two, three or five laps against seven pilots. Choose **Difficulty** next to **Race now**. Your previous choice carries over in the same slot.
 
@@ -98,7 +100,7 @@ Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the
 
 **Director** alternates landmark views and six moving cameras around your pilot. Use the camera button or **C** for **Pilot**, **Landmarks**, **Chase**, **High chase** or **Nose**. Reduced motion starts with steady chase and holds landmark shots still. The arrows and D-pad skip between stops. Tap the view, press **H** or use controller **A** to hide or restore the instruments. Pause for Photo mode.
 
-When a race ends, your position, time and cup points lock at the line. The ship keeps flying on autopilot. Select **Results** at any point for standings and the next race. To go straight from celebration to standings, choose **Settings → After the finish → Results**. The results screen also offers **Scenic drive**.
+When a race ends, your position, time and cup points lock at the line. The ship keeps flying on autopilot. Select **Results** at any point for standings and the next race. To go straight from celebration to standings, choose **Settings → After the finish → Results**. Choose **Keep cruising** from the results to follow the scenery on that same circuit while the music keeps playing.
 
 ### Waterways
 
