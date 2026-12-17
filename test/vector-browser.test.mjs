@@ -8,6 +8,7 @@ import {createRequire} from 'node:module';
 import {resolve,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {tracks} from '../vector-tide/tracks.mjs';
+import {tunes} from '../vector-tide/radio.mjs';
 
 const root=new URL('../vector-tide/',import.meta.url);
 const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
@@ -525,7 +526,7 @@ test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+en
   assert.deepEqual(clipped,[],width+'×'+height);
  }
  await tap('destinations');
- assert.match(await button('destination-15').textContent(),/Half Past Never/);
+ assert.ok((await button('destination-15').textContent()).includes(tunes.clock));
  await tap('destination-15');
  await tap('stops');await tap('landmark-2');
  assert.match(await button('stops').textContent(),/midnight/);
@@ -884,8 +885,8 @@ test('Pacific Cup and the two Pacific city tours survive direction, folding and 
   await button('depart').waitFor();
   assert.match(await button('stops').textContent(),new RegExp(name));
   await tap('radio');await tap('destinations');
-  assert.match(await button('destination-16').textContent(),/Switchback Lanterns/);
-  assert.match(await button('destination-17').textContent(),/Bell on the One/);
+  assert.ok((await button('destination-16').textContent()).includes(tunes.chongqing));
+  assert.ok((await button('destination-17').textContent()).includes(tunes.sf));
   await tap('back');await tap('souvenir');
   await p.locator('.print-frame img').waitFor();
   assert.ok(await p.locator('.print-frame img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}));
@@ -954,12 +955,12 @@ test('Coast, Myth and Crown Cups, legacy saves and reverse night grids in '+engi
 
 // One test per passport stop. Each city loads three scenes and a relay, which
 // is enough work on its own for a loaded machine.
-for(const [i,id,title,slug,song] of [
- [18,'melbourne','Last Tram','under-the-clocks','Double Ding'],
- [19,'sydney','Harbour Rush','sydney-opera-house','Out Through the Heads'],
- [20,'asgard','Rainbow Ascent','yggdrasil','Raven Flight'],
- [21,'atlantis','Below the Blue','the-pearl-engine','Pearl Diver'],
- [22,'wakanda','Vibranium Rush','seven-falls','Sky Loom']
+for(const [i,id,title,slug] of [
+ [18,'melbourne','Last Tram','under-the-clocks'],
+ [19,'sydney','Harbour Rush','sydney-opera-house'],
+ [20,'asgard','Rainbow Ascent','yggdrasil'],
+ [21,'atlantis','Below the Blue','the-pearl-engine'],
+ [22,'wakanda','Vibranium Rush','seven-falls']
 ])test(title+' passport stop, reverse night tour, postcard and relay in '+engine,options,async t=>{
   const {p,base,errors,button,tap,legacyKept}=await nightPage(t);
   await p.goto(base+'#coast-cup-reverse');
@@ -973,7 +974,7 @@ for(const [i,id,title,slug,song] of [
   await button('depart').waitFor();
   assert.match(await p.locator('.travel-code').textContent(),/Reverse/);
   await tap('radio');await tap('destinations');
-  assert.ok((await button('destination-'+i).textContent()).includes(song));
+  assert.ok((await button('destination-'+i).textContent()).includes(tunes[id]));
   await tap('back');await tap('souvenir');
   await p.locator('.print-frame img').waitFor();
   assert.match(await p.locator('#menu a').getAttribute('download'),new RegExp('vector-tide-'+id+'-'));
@@ -1242,7 +1243,7 @@ test('Cold offline reloads serve all three new cups from the exact installed sna
   await p.goto(base+'#tour-'+id);
   await p.reload();
   await tap('radio');
-  await p.waitForFunction(()=>/Double Ding|Out Through the Heads|Raven Flight|Pearl Diver|Sky Loom/.test(document.querySelector('#tuned')?.textContent),null,{timeout:9000});
+  await p.waitForFunction(title=>document.querySelector('#tuned')?.textContent?.includes(title),tunes[id],{timeout:9000});
   await tap('back');await p.goto(base+'#'+id+'-reverse');await p.reload();
   assert.ok((await p.locator('[data-action=track]').textContent()).includes(title));
   await tap('mode-2');await tap('start');

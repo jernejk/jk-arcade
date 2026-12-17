@@ -377,5 +377,5 @@ test('install identity and versioned offline inventory match this folder',()=>{
   assert.equal(m.id,'./');
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
-  assert.equal(state.changed,false);assert.equal(state.music,20);
+  assert.equal(state.changed,false);assert.equal(state.music,25);
 });

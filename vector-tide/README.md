@@ -194,6 +194,6 @@ ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vect
 
 An original JK Arcade game made with Astra 6.3. The eight fictional robot racers have original shapes and liveries. The assistant names are used for identification. No endorsement is implied.
 
-- [Original score and loop notes](music/MUSIC.md) and [Pacific and festival cue sheet](music/PACIFIC.md). Chermside, the machine city, caldera and space finale use live Web Audio synthesis.
-- [Desert of Lost Souls and Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
+- [Original score and loop notes](music/MUSIC.md) and [Pacific and festival cue sheet](music/PACIFIC.md). The original procedural arrangements remain the Web Audio fallback for the current soundtrack.
+- [Evergreen’s Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
 - [Three.js license](THREE-LICENSE.txt) including the geometry utility. [Exo 2](exo-2-LICENSE.txt) and [Space Grotesk](space-grotesk-LICENSE.txt) use the SIL Open Font License.
