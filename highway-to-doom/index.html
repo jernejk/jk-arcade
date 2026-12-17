@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Highway to Doom | Lap One</title><style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0d1119;color:#eef5ff;font:15px system-ui,sans-serif}body{display:grid;place-items:center}main{width:min(100%,1200px);padding:10px}header{display:flex;justify-content:space-between;align-items:end;gap:8px;margin:2px 3px 8px}h1{margin:0;font-size:clamp(20px,4vw,32px);letter-spacing:-.05em}small{color:#a5b7d0}.stage{position:relative;height:clamp(260px,68svh,650px);background:#101722;border:1px solid #334255;border-radius:12px;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:absolute;inset:10px 10px auto;display:flex;justify-content:space-between;pointer-events:none;gap:8px}#hud span{background:#0d1420d9;color:#eaf3ff;padding:6px 9px;border-radius:8px;font-weight:740;font-variant-numeric:tabular-nums}#cue{position:absolute;left:50%;top:52px;max-width:85%;width:max-content;transform:translateX(-50%);background:#131b27dc;border:1px solid #7b91a8;border-radius:7px;padding:7px 11px;text-align:center;pointer-events:none}#results{position:absolute;top:36%;left:50%;transform:translateX(-50%);text-align:center;border:1px solid #a2e2c0;border-radius:12px;background:#131b27ef;padding:14px;min-width:200px}#results[hidden]{display:none}.bar,.touch{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.touch button{flex:1;touch-action:none}button{min-height:44px;padding:4px 11px;border:1px solid #56677f;border-radius:8px;background:#1a2432;color:#eef5ff;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#b9e4d1;color:#14251d;border-color:#b9e4d1}button:focus-visible{outline:3px solid #ffd082;outline-offset:2px}#map{display:flex;gap:4px;margin-top:5px}progress{width:100%;height:8px;accent-color:#79dac1}#map span{flex:1;color:#a5b7d0;font-size:10px}footer{margin:3px 0;color:#aebdd0;font-size:12px}@media(max-width:480px){.stage{height:52svh}main{padding:7px}#hud{font-size:12px}#cue{top:46px;font-size:12px}.bar button{flex:1 0 auto;padding:4px 7px}}
+
+:root{color-scheme:dark}
+html,body{background:#090f15}
+header small{font-size:10px;letter-spacing:.065em;text-transform:uppercase}
+.stage{background:#111c25;border-color:#445760}
+#intro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:18px;background:linear-gradient(135deg,#080d14db,#0d1a1ae8 68%,#112b2ce0)}
+#intro[hidden],#chapter[hidden]{display:none}
+#intro-inner{width:min(450px,100%);border:1px solid #7dc5ad72;border-radius:14px;padding:17px 13px;background:#0e1821e0}
+#intro-kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#95ddc9;font-weight:800}
+#intro h2{font-size:clamp(24px,5vw,42px);margin:.25em 0;line-height:1.04;letter-spacing:-.04em}
+#intro p{max-width:290px;margin:.6em auto .8em;color:#bdccd7;font-size:13px;line-height:1.48}
+#intro>div button{margin:2px 1px}
+#demo{background:#b8edd2;color:#12241d;border-color:#d3ffe5;font-weight:750}
+#demo-quiet{background:#192836}
+#chapter{pointer-events:none;position:absolute;bottom:7px;left:9px;max-width:78%;padding:7px 10px;background:#08101ee6;border-radius:6px;border-left:2px solid #9ee6c6}
+#chapter-title{display:block;color:#eafff2;font-weight:770;font-size:13px}
+#chapter-note{display:block;color:#d6e3e3;font-size:11px}
+body[data-mode=demo] #cue,body[data-mode=demo] .touch{display:none}
+body[data-mode=demo] #hud span{font-size:10px;color:#d2e3de;background:#091219c7}
+#map span{font-size:11px}#map #distance{flex:0 0 auto;min-width:74px;padding-top:2px;text-align:right}.disclaimer{margin:.30em 0 .65em;color:#b5c5cf}
+footer{margin:.45em 0}.source-note{font-size:12px;color:#adbfcc}
+a{color:#b4e9da}
+#doom-denied{width:min(90%,34rem);padding:24px}#doom-denied[hidden],#doom-scene[hidden]{display:none}
+@media(min-width:481px){#chapter{bottom:12px;left:12px;padding:9px 12px}#chapter-title{font-size:15px}#chapter-note{font-size:13px}}
+@media(max-height:500px) and (orientation:landscape){.stage{height:66svh}#intro-inner{padding:9px 12px}#intro p{margin:.35em auto .5em}}
+</style></head><body><section id="doom-denied"><h1>Arcade preview</h1><p>Open this playtest from its exact invitation link.</p><a href="../">Back to JK Arcade</a></section><main id="doom-scene" hidden>
+<header><h1>Highway to Doom</h1><small>WORK IN PROGRESS • LAP 1</small></header>
+<div class="stage"><canvas id="road" aria-label="Scenic driving track"></canvas><div id="hud"><span id="lap">Lap 1</span><span id="pace">Ready</span></div><div id="cue" role="status">Ready for Scenic</div><div id="chapter" hidden><span id="chapter-title"></span><span id="chapter-note"></span></div><div id="intro"><div id="intro-inner"><div id="intro-kicker">Highway to Doom · One playable lap</div><h2>From New York<br>to the Snap</h2><p>Drive the story from the Avengers assembling to Endgame’s first spark of hope. No Doomsday plot spoilers.</p><button id="demo">Start Scenic · sound</button><button id="demo-quiet">Start Scenic · muted</button></div></div><div id="results" hidden><strong>A new hope</strong><p id="score"></p><button id="again">Drive Lap 1 again</button></div></div>
+<div id="map"><span><strong>Lap 1 · From assembly to aftermath</strong><progress id="m0" value="0" max="10920"></progress></span><span id="distance">0.0 / 10.9 km</span></div>
+<div class="bar"><button id="scenic">Restart Scenic</button><button id="pause">Pause</button><button id="motion" aria-pressed="false">Reduce motion</button><button id="sound" aria-pressed="false">Sound off</button></div>
+<div class="touch"><button id="left" aria-label="Steer left">← Left</button><button id="right" aria-label="Steer right">Right →</button></div>
+<details><summary>Track map and story beats</summary><ol><li>New York: the team assembles.</li><li>Sokovia: the city falls. Tony’s fear follows him.</li><li>Civil War: the airport stand-off breaks the team apart.</li><li>Infinity War: Wakanda, Vision’s fall, the Snap and the drive under Wanda’s slab.</li><li>Five years of dust and loss. Scott Lang returns and gives the survivors an idea.</li></ol></details><p class="source-note">Fan-made road staging of released MCU moments. This first playable lap ends at the beginning of Endgame’s time-heist plan; no Doomsday plot is included.</p>
+<footer>Scenic runs about 2:45. Sit back or steer with arrows, A/D or touch. Space pauses. Original sound; no film audio.</footer>
+</main><script>
+(async()=>{
+ const url=new URL(location.href);
+ // Link-only feature gate, not authentication. Do not load game assets by
+ // default, including from near-miss tokens, extra arguments or fragments.
+ if(url.search!=='?preview=highway-to-doom'||url.hash)return;
+ const denied=document.getElementById('doom-denied');
+ try{
+  history.replaceState(history.state,'',url.pathname);
+  const stage=document.getElementById('doom-scene');
+  stage.hidden=false;
+  denied.hidden=true;
+  document.documentElement.dataset.lapOne='';
+  for(const file of ['course.js','storyboard.js','drive.js']){
+   await new Promise((yes,no)=>{
+    const script=document.createElement('script');
+    script.src=file;script.onload=yes;script.onerror=no;
+    document.head.append(script);
+   });
+  }
+ }catch{
+  document.getElementById('doom-scene').hidden=true;
+  denied.hidden=false;
+  denied.querySelector('p').textContent='The preview couldn’t load. Reopen the original invitation link to retry.';
+  delete document.documentElement.dataset.lapOne;
+ }
+})();
+</script></body></html>
