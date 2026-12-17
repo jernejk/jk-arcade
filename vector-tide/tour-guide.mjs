@@ -120,6 +120,7 @@ export class Guide {
   }
   this.mode=angle;
   this.motion=motion;
+  this.moonScenic=race.format==='tour'&&race.course.id==='moon';
  }
  get shot(){
   if(this.opening&&this.motion&&this.mode===0){
@@ -127,14 +128,19 @@ export class Guide {
    const t=(this.race.victoryTime-start)/4;
    if(t<1)return {index,stop,kind:'landmark',t,progress:t};
   }
-  return shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion);
+  const shot=shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion||this.moonScenic&&this.mode===0);
+  if(!this.moonScenic||this.mode!==0)return shot;
+  // Preserve the bespoke landmark compositions. Between them, look along the
+  // route instead of rotating around the pilot or cutting to its cockpit.
+  if(shot.kind==='landmark')return this.motion?shot:{...shot,t:.5};
+  return {...shot,kind:'horizon',t:0};
  }
  get label(){
-  return !this.motion && this.mode<2?'Chase':views[this.mode];
+  return this.moonScenic&&this.mode===0?'Director':!this.motion && this.mode<2?'Chase':views[this.mode];
  }
  cycle(){
   this.opening=null;
-  do { this.mode=(this.mode+1)%views.length; } while(!this.motion && this.mode<2);
+  do { this.mode=(this.mode+1)%views.length; } while(!this.motion && (this.moonScenic?this.mode===1:this.mode<2));
  }
  jump(index){
   this.opening=null;

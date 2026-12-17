@@ -325,3 +325,40 @@ test('Crescent Court · the express crosses once in front on each approach and h
  assert.ok(latest>=70&&earliest<=100&&gap<1e-6&&minHeight>16)
  t.diagnostic(`${passes} approaches with clear passenger sightlines · midpoint ${latest}–${earliest} m ahead, minimum height ${minHeight.toFixed(2)} m above bank, hanger error ${gap.toFixed(8)} m`)
 })
+
+test('Crescent Court · Scenic Director keeps the horizon close and the ship low',async()=>{
+ const {Guide}=await import('../vector-tide/tour-guide.mjs')
+ const {pilotCamera}=await import('../vector-tide/tour-camera.mjs')
+ for(const c of [course,reverseCourse(course)]){
+  for(const motion of [true,false]){
+   const r={course:c,format:'tour',me:{s:0,x:.8}}
+   const g=new Guide(r,motion)
+   assert.equal(g.label,'Director')
+   const shots=new Set()
+   for(const aspect of [.462,1.777]){
+    const cam=new PerspectiveCamera(50,aspect,.55,1100)
+    for(let s=0;s<c.length;s+=5){
+     r.me.s=s
+     const shot=g.shot
+     shots.add(shot.kind)
+     if(shot.kind==='landmark'){
+      if(!motion)assert.equal(shot.t,.5)
+      continue
+     }
+     pilotCamera(cam,c,r.me,shot)
+     cam.updateMatrixWorld()
+     cam.updateProjectionMatrix()
+     const aim=cam.getWorldDirection(new Vector3())
+     assert.ok(aim.y>-.047&&aim.y<.19,`downward composition at ${s}`)
+     const ship=c.at(s,.8,1.5).p.project(cam)
+     assert.ok(ship.y<.08&&ship.y>-.91&&Math.abs(ship.x)<.92,`ship outside lower frame at ${s}: ${ship.toArray()}`)
+    }
+   }
+   assert.deepEqual([...shots].sort(),['horizon','landmark'])
+   g.cycle()
+   assert.equal(g.label,motion?'Pilot':'Landmarks')
+   r.format='race'
+   assert.notEqual(new Guide(r,true).shot.kind,'horizon')
+  }
+ }
+})

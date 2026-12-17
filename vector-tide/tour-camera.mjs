@@ -59,6 +59,7 @@ export function landmarkCamera(camera,stop,t) {
 // sweep fits inside the same overhead and shoulder margins as the vehicles.
 export function pilotCamera(camera, course, pilot, shot) {
   const {kind,t,index}=shot;
+  if(kind==='horizon')return horizonCamera(camera,course,pilot);
   const u=ease(t), sign=index%2 ? -1 : 1;
   const f=course.at(pilot.s,pilot.x);
   const portrait=camera.aspect<1;
@@ -94,4 +95,21 @@ export function pilotCamera(camera, course, pilot, shot) {
   camera.lookAt(f.p.addScaledVector(f.forward,look).addScaledVector(f.up,1.5));
   // Allow a broadside's full wing-to-wing silhouette in portrait.
   camera.fov=portrait?Math.min(94,angle+Math.max(0,1-camera.aspect)*66):angle;
+}
+
+// Crescent Court's traveling transition: a level forward composition. Use
+// real sampled road points (including on reverse laps) so the dolly stays on
+// the track through bends. The ship is a small foreground reference, not the aim.
+function horizonCamera(camera,course,pilot){
+  const portrait=camera.aspect<1;
+  const trailing=course.at(pilot.s-(portrait?19:16),pilot.x*.25);
+  const ahead=course.at(pilot.s+44);
+  camera.position.copy(trailing.p).addScaledVector(trailing.up,5.4);
+  const target=ahead.p.clone();
+  const distance=Math.hypot(target.x-camera.position.x,target.z-camera.position.z);
+  const rise=target.y+6-camera.position.y;
+  target.y=camera.position.y+Math.max(-.045*distance,Math.min(.19*distance,rise));
+  camera.up.set(0,1,0);
+  camera.lookAt(target);
+  camera.fov=portrait?72:59;
 }

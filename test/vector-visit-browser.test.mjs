@@ -42,7 +42,8 @@ async function fixture(t,previous=false){
  t.after(()=>{server.closeAllConnections();server.close()})
  const base='http://127.0.0.1:'+server.address().port+prefix
  const browser=await createRequire(import.meta.url)(resolve(modules,'playwright'))[engine].launch(
-  engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{})
+  {...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
+   ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})})
  t.after(()=>browser.close())
  const context=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}})
  const p=await context.newPage()
