@@ -8,11 +8,14 @@ const table = /^\/\/ BEGIN GENERATED ASSETS\n[\s\S]*?^\/\/ END GENERATED ASSETS$
 const assets = /\.(?:html?|m?js|css|json|webmanifest|svg|ico|png|jpe?g|gif|webp|avif|woff2?|ttf|otf|mp3|aac|ogg|wav|flac|m4a|mp4|webm|glb|gltf|bin|wasm|txt|md)$/i
 const ignored = /^(?:\.|node_modules$|__tests__$|evidence$)|(?:^|[-_.])(?:tests?|spec)(?:[-_.]|$)/i
 
+// The story-only art is dynamically imported after its exact invitation.
+const onDemand = new Set(['doom-visit.mjs','route-doom.mjs','world-doom.mjs','doom-characters.mjs'])
 function scan(dir, base = '') {
   const files = []
   for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
     if (ignored.test(item.name)) continue
     const file = base + item.name
+    if (onDemand.has(file)) continue
     if (item.isDirectory()) files.push(...scan(path.join(dir, item.name), file + '/'))
     if (item.isFile() && file !== 'sw.js' && assets.test(file)) files.push(file)
   }

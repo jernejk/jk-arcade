@@ -1,6 +1,30 @@
 // Vector Tide • Four-beat scores, in sixteenths. Each voicing starts with
 // the bass note. Melody entries are [onset, note, length] within that bar.
 const scores = {
+  // Original motifs for the Doom scenic visit, not film recordings. The
+  // motif loses its pulse at the Snap and returns one interval brighter.
+  doomrise: {
+    bpm: 124, swing:.045,
+    chords:[[36,48,55,60,63],[39,51,58,63,67],[32,48,55,60,67],[34,50,57,62,65]],
+    melody:[[[0,60,2],[4,67,3],[8,70,2],[12,67,3]],[[0,63,3],[5,67,2],[9,74,4]],
+      [[0,60,4],[6,63,2],[8,67,3],[13,72,2]],[[0,62,3],[5,65,3],[10,67,5]]],
+  },
+  doomsnap: {
+    bpm:72,swing:0,
+    chords:[[29,41,48,53,56],[29,41,46,50,56],[26,38,45,50,53],[29,41,46,53,55]],
+    melody:[[],[[10,56,5]],[],[[9,53,5]]],
+  },
+  doomafter: {
+    bpm:86,swing:.017,
+    chords:[[36,48,51,55,58],[32,44,51,55,60],[29,41,48,55,57],[34,46,53,57,60]],
+    melody:[[[0,60,7],[11,55,4]],[[3,55,6]],[[2,57,7],[11,60,3]],[[8,58,7]]],
+  },
+  doomhope: {
+    bpm:113,swing:0,
+    chords:[[36,48,55,60,64],[33,45,52,57,60],[29,41,48,53,57],[31,43,50,55,62]],
+    melody:[[[0,60,2],[4,67,3],[8,72,2],[12,67,3]],[[0,64,3],[5,69,2],[9,72,4]],
+      [[0,60,4],[6,65,2],[8,69,3],[13,72,2]],[[0,62,3],[5,67,3],[10,74,5]]],
+  },
   // Sky Loom. Three thumb-piano strokes in the space of two kick drums.
   wakanda: {
     bpm: 144, swing: .08,
@@ -305,7 +329,7 @@ function scorePlayer(ctx, bank, out, id) {
 
   let index = 0, next = ctx.currentTime + .025
   function play(t, step) {
-    const s = step % 16, bar = (step >> 4) % 32, n = bar % 8
+    const s = step % 16, bar = (step >> 4) % 32, n = bar % chords.length
     const chord = chords[n], root = chord[0]
     const breakbeat = bar === 14 || bar === 15
     const high = bar >= 16 && bar < 24
@@ -341,6 +365,27 @@ function scorePlayer(ctx, bank, out, id) {
         note(voice, key, length, vol, 1, glide)
         if (high) note('tine', key - 12.06, length, vol * .61, side)
       }
+    }
+
+    if (id.startsWith('doom')) {
+      if (id === 'doomsnap') {
+        if (bar > 0 && s === 7) note('choir', root + 12, 6, .035)
+        hook('glass', .029, -.15)
+      } else if (id === 'doomafter') {
+        if (s === 0) harmony('choir', 14, .038)
+        if (s === 2) note('bass', root, 8, .071)
+        hook('tine', .072, 0)
+      } else {
+        if (s === 0 || s === 9) drum('kick', .16, .78)
+        if (s === 5 || s === 13) drum('snap', .075, .93)
+        if (s === 0) {
+          harmony('choir', 12, .046)
+          note('bass', root, 7, .12)
+        }
+        if (s === 9) note('bass', root + 7, 5, .085)
+        hook(id === 'doomhope' ? 'glass' : 'brass', .094, -.14)
+      }
+      return
     }
 
     if (id === 'menu') {

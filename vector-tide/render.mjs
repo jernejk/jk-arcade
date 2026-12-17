@@ -179,7 +179,7 @@ export class Visuals {
   if(course.id==='atlantis')sunbeams(scene,this.sky);
   this.water=water(scene,group,context.course,this.sky,this.renderer);
   this.festival=course.festival?buildFestival(scene,context.course):null;
-  this.pip=hitchhiker(scene,context.course);
+  this.pip=course.noPassport?null:hitchhiker(scene,context.course);
   this.lightBridge=group.userData.lightBridge;
  }
  clear(){
@@ -319,7 +319,7 @@ export class Visuals {
     cam.up.copy(f.up);cam.lookAt(target);cam.fov=portrait?74:57;
    }else if(shot){
     // Keep the airport approach tied to the pilot, even on a skyline cut.
-    trigger={touring:true,position:f.p.clone().addScaledVector(f.forward,-9.65).addScaledVector(f.up,4.24)};
+    trigger={touring:true,s:a.s,position:f.p.clone().addScaledVector(f.forward,-9.65).addScaledVector(f.up,4.24)};
     if(angle==='landmark')landmarkCamera(cam,shot.stop,shot.t);
     else if(shot.t!=null)pilotCamera(cam,c,a,shot);
     else cam.fov=demand;

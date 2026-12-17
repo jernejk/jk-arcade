@@ -26,7 +26,13 @@ for(const [id,scenes] of Object.entries(rivers)){
 }
 export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22,23];
 export const place=c=>c.region.split(' · ')[0];
-export const guideRoute=c=>itinerary(c,c.tourStops?.(c.base||c)??stops[c.id]);
+export function guideRoute(c){
+ const route=itinerary(c,c.tourStops?.(c.base||c)??stops[c.id]);
+ // A one-shot story begins at zero, never in the closing scene just because
+ // its first real landmark lies beyond the normal establishing-shot lead.
+ if(c.storyFinish){route[0].span+=route[0].start;route[0].lead=route[0].s;route[0].start=0;}
+ return route;
+}
 // A stop keeps the same address even when the order changes in reverse.
 export const stopSlug=title=>title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
  .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -122,6 +128,8 @@ export class Guide {
   this.mode=angle;
   this.motion=motion;
   this.moonScenic=race.format==='tour'&&race.course.id==='moon';
+  this.storyScenic=race.format==='tour'&&!!race.course.storyFinish;
+  this.framed=this.moonScenic||this.storyScenic;
  }
  get shot(){
   if(this.opening&&this.motion&&this.mode===0){
@@ -129,26 +137,28 @@ export class Guide {
    const t=(this.race.victoryTime-start)/4;
    if(t<1)return {index,stop,kind:'landmark',t,progress:t};
   }
-  const shot=shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion||this.moonScenic&&this.mode===0);
-  if(!this.moonScenic||this.mode!==0)return shot;
+  const shot=shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion||this.framed&&this.mode===0);
+  if(!this.framed||this.mode!==0)return shot;
+  const hero=this.storyScenic&&this.race.course.heroShot?.(this.race.course,this.race.me.s);
+  if(hero)return {...shot,kind:'landmark',stop:{...shot.stop,...hero},t:this.motion?hero.t:.5};
   // Preserve the bespoke landmark compositions. Between them, look along the
   // route instead of rotating around the pilot or cutting to its cockpit.
-  if(shot.kind==='landmark')return this.motion?shot:{...shot,t:.5};
-  return {...shot,kind:'horizon',t:0,reveals:this.motion?moonReveals:null};
+  if(shot.kind==='landmark'&&!shot.stop.travel)return this.motion?shot:{...shot,t:.5};
+  return {...shot,kind:'horizon',t:0,reveals:this.motion?(this.moonScenic?moonReveals:this.race.course.scenicReveals):null};
  }
  get label(){
-  return this.moonScenic&&this.mode===0?'Director':!this.motion && this.mode<2?'Chase':views[this.mode];
+  return this.framed&&this.mode===0?'Director':!this.motion && this.mode<2?'Chase':views[this.mode];
  }
  cycle(){
   this.opening=null;
-  do { this.mode=(this.mode+1)%views.length; } while(!this.motion && (this.moonScenic?this.mode===1:this.mode<2));
+  do { this.mode=(this.mode+1)%views.length; } while(!this.motion && (this.framed?this.mode===1:this.mode<2));
  }
  jump(index){
   this.opening=null;
   const {me,course}=this.race;
-  const next=this.route[wrap(index,this.route.length)];
+  const next=this.route[this.storyScenic?Math.max(0,Math.min(index,this.route.length-1)):wrap(index,this.route.length)];
   // Travel only changes the pose. Results use the frozen timing table.
-  me.s=Math.round((me.s-next.start)/course.length)*course.length+next.start+.01;
+  me.s=this.storyScenic?Math.max(0,next.start+.01):Math.round((me.s-next.start)/course.length)*course.length+next.start+.01;
   me.speed=tourSpeed;
   me.x=me.vx=me.steer=0;
  }
@@ -160,7 +170,7 @@ export class Guide {
   hud.classList.add('tour');
   hud.classList.remove('clean');
   $('guide').innerHTML=`<div id="guide-actions">
-    ${done?btn('results','Results '+ico('next'),'primary'):btn('atlas',ico('pin')+'Tours')}
+    ${done?btn('results','Results '+ico('next'),'primary'):btn('atlas',ico('pin')+(this.storyScenic?'Chapters':'Tours'))}
     ${icon('clean','hide','Hide controls. Tap the view to restore.')}
    </div>
    <div class="guide-caption">

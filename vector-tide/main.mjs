@@ -8,7 +8,7 @@ import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
 import {install} from './install.mjs';
-import {upgradeCrescentLink} from './visit.mjs';
+import {upgradeCrescentLink,openDoomVisit} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
 import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
@@ -43,11 +43,16 @@ defaults.reverse=false;
 const opt={...defaults};
 const key='vt-v1-';
 upgradeCrescentLink(new URL(location.href),url=>history.replaceState(history.state,'',url));
+let story=null,storyUnavailable=false,storyStop=0,storyPhase='';
+try{story=await openDoomVisit(new URL(location.href),url=>history.replaceState(history.state,'',url))}
+catch{storyUnavailable=true}
+
 let storage=true;
 function load(name){
  try{return JSON.parse(localStorage.getItem(key+name))}catch{return null}
 }
 function save(name,v){
+ if(story)return false;
  try{localStorage.setItem(key+name,JSON.stringify(v));return true}catch{storage=false;return false}
 }
 const prefs=load('setup')||{};
@@ -198,9 +203,34 @@ function syncLink(){
  }
 }
 window.addEventListener('hashchange',()=>{
+ if(story){location.reload();return}
  if(ready&&['home','atlas','relay','show'].includes(current)&&selectLink())home();
 });
+function stageStory(){
+ clearGuide(ico);guide=null;race=null;bridge=null;paused=false;
+ controls.setActive(false);$('hud').hidden=true;$('effect').className='';
+ audio.stopEngine();audio.pause(false);audio.theme('doomrise');
+ mode=5;firstView=0;storyPhase='';atlasTime=0;view='atlas';
+ atlasRoute=guideRoute(story);stopIndex=storyStop;
+ vis.load(story);vis.clear();
+ screen('story',`<div class="top"><div class="row">${btn('storyexit',ico('back')+'Arcade')}</div>
+  <div class="row">${icon('help','help','Controls')}${icon('setup','settings','Settings')}</div></div>
+  <div class="travel-poster" style="--local:${story.accent}">
+   <div class="travel-code"><b>Scenic · Lap 1</b> &nbsp; Unlisted work in progress</div>
+   <h2>Highway to Doom</h2><p>The Avengers assemble. Thanos snaps. The road carries on.</p>
+   <p>12 scenes · about 2m 40s · Original fan staging, no Doomsday plot</p>
+   <div class="row travel-start">${btn('storystart','Start Scenic '+ico('play'),'primary')}</div>
+   <div class="row travel-pick">${btn('storystops',ico('pin')+'Start at '+atlasRoute[stopIndex].title,'travel-stop')}</div>
+  </div>`,'atlas');
+}
+function storyEnd(){
+ paused=true;audio.pause(true);audio.stopEngine();$('hud').hidden=true;
+ screen('story-finish',`<div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 1</div>
+  <h2>A new hope</h2><p>Scott is back. There’s a way forward.</p>
+  <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Arcade')}</div></div>`,'atlas');
+}
 function home(){
+ if(story){stageStory();return}
  showPlaying=false;
  radio=false;
  clearGuide(ico);guide=null;bridge=null;
@@ -636,9 +666,9 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  if(mode===1&&fresh)cup={n:groupOf(opt.track),round:0,scores:pilots.map(()=>0)};
  // A direct tour borrows the direction and pilot without changing the staged race.
  const index=scenicIndex??(lights?venueIndex[relay.city]:mode===1?cupTracks[cup.n][cup.round]:opt.track);
- const c=lights?festivalCourse(course(index,relay.reverse)):course(index);
+ const c=story??(lights?festivalCourse(course(index,relay.reverse)):course(index));
  vis.load(c);
- const options=scenicIndex!==null?{solo:true,format:'tour',level:opt.level}:
+ const options=story||scenicIndex!==null?{solo:true,format:'tour',level:opt.level}:
   lights?{laps:1,solo:true,format:'relay',level:relay.level}:
   {laps:mode===1||mode===4?2:mode===2?1:opt.laps,solo:mode===2||mode===5,format:format(),level:opt.level};
  race=new Race(c,pilots,{...options,pilot:opt.pilot,autoUse:opt.power==='auto',callback:cue,assist:opt.assist,seed:Math.floor(Math.random()*999999)});
@@ -646,12 +676,12 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  const path=pb?.ghost;
  const ok=Array.isArray(path)&&path.length<=4500&&path.every(u=>Array.isArray(u)&&u.length===2&&u.every(Number.isFinite));
  vis.grid(race,ok?path:null,pb?.pilot);
- recent=recentCircuits([tracks[index].id,...recent]);
- save('recent',recent);
+ if(!story){recent=recentCircuits([tracks[index].id,...recent]);save('recent',recent)}
  bridge=bridgeShow(c,lastLight,index=>{lastLight=index;save('bridge',index)});
  lit=null;$('light-note').hidden=true;
  ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;bannerUntil=0;
- menu.hidden=true;paused=false;audio.pause(false);audio.theme(c.id);
+ menu.hidden=true;paused=false;audio.pause(false);audio.theme(story?'doomrise':c.id);
+ if(story){storyPhase='rise';race.me.s=0;race.me.speed=34;}
  startHUD(race);$('count').textContent='';
  if(race.format==='tour'){watch(fromStop);return}
  view='grid';countdown=3.2;current='grid';accum=0;
@@ -758,6 +788,8 @@ function cycleCamera(){
  if(current==='live'||current==='grid')showBanner(cameraNames[opt.angle],.68);else notify(cameraNames[opt.angle]);
 }
 function back(){
+ if(story&&(current==='story'||current==='story-finish')){location.reload();return}
+ if(story&&current==='stops'){stageStory();return}
  if(current==='review'){results();return}
  if(current==='show'||current==='rules'||current==='relaygrade')lightMenu();
  else if(current==='relay')home();
@@ -791,6 +823,19 @@ function pick(delta,n){
 }
 async function act(id,tap){
  const [key,x,y]=id.split('-');
+ if(story){
+  if(key==='storyexit'){location.reload();return}
+  if(key==='storystart'||key==='storyagain'){
+   audio.unlock();
+   if(key==='storyagain')storyStop=0;
+   start({fromStop:storyStop||null});return;
+  }
+  if(key==='atlas'){stageStory();return}
+  if(key==='storystops'){
+   overlay('stops','Highway to Doom chapters',tourItinerary(atlasRoute,storyStop,btn));return;
+  }
+  if(key==='landmark'){storyStop=+x;stageStory();return}
+ }
  if(key!=='watch'&&key!=='results')audio.unlock();
  audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
 
@@ -950,7 +995,7 @@ $('guide').addEventListener('click',e=>{
 });
 $('world').addEventListener('click',e=>{
  if(current!=='watch')return;
- const stamp=pip.onTour(vis,e);
+ const stamp=story?null:pip.onTour(vis,e);
  if(stamp){audio.cue('win');notify(stamp)}
  else act('clean');
 });
@@ -1083,8 +1128,16 @@ function frame(time){
  if(current==='watch'){
   if(race.done)race.cruise(dt,true);
   else{race.time+=dt;race.flyby(race.me,dt,true)}
+  if(story){
+   const phase=story.storyBeat(race.me.s,story.length);
+   if(phase!==storyPhase){storyPhase=phase;audio.theme('doom'+phase)}
+   if(race.me.s>=story.storyFinish*story.length){
+    race.me.s=story.storyFinish*story.length;draw(0);storyEnd();return;
+   }
+  }
   vis.adapt(dt);
-  audio.update(dt,{speed:race.me.speed/175,boost:0,near:0,steer:race.me.steer,drift:0});
+  if(story&&storyPhase==='snap')audio.stopEngine();
+  else audio.update(dt,{speed:race.me.speed/175,boost:0,near:0,steer:race.me.steer,drift:0});
   if(elapsedDraw>=0)draw(elapsedDraw);
   return;
  }
@@ -1163,7 +1216,8 @@ try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the syste
 try{
  vis=new Visuals($('world'));
  prefsChanged();
- selectLink();if(current==='home')home()
+ if(story)stageStory();else {selectLink();if(current==='home')home()}
+ if(storyUnavailable)notify('Scenic preview unavailable. Reopen its link when online.');
  draw(.001);ready=true;$('loading').hidden=true;
  if(!storage)notify('Progress cannot be saved in this browser.');
  requestAnimationFrame(frame);

@@ -123,7 +123,7 @@ function horizonCamera(camera,course,pilot,reveals){
   const drift=rig?-travelSign*Math.sign(rig.cue.side||1)*rig.cue.drift*rig.weight:0;
   const trailing=course.at(pilot.s-(portrait?19:16),pilot.x*.25+drift);
   const ahead=course.at(pilot.s+44);
-  camera.position.copy(trailing.p).addScaledVector(trailing.up,5.4+(rig?.weight??0)*1.3);
+  camera.position.copy(trailing.p).addScaledVector(trailing.up,5.4+(rig?.weight??0)*(1.3+(rig?.cue.lift??0)));
   const target=ahead.p.clone().add(new Vector3(0,6,0));
   if(rig){
     const {cue,weight}=rig;
