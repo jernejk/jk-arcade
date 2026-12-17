@@ -113,9 +113,9 @@ const coats = {wakanda:0xc75c25,asgard:purple,atlantis:0xb86431,melbourne:0x0874
 
 // Pip's two-tone shell, luminous face, hover boots and open palm are shared
 // across the collection. The right sleeve pivots from the shoulder.
-function traveller(id,root) {
+function traveller(id,root,item) {
   const body = new Parts(), leds = new Parts(), eyes = new Parts(), hand = new Parts()
-  const coat = coats[id]
+  const coat = item.coat ?? coats[id]
   body.badge(coat,0,.39,-.06,2.29,1.64,1.55,.45)
   body.badge(shell,0,.39,.33,2.34,1.62,1.06,.44)
   body.badge(ink,0,.39,.76,2.09,1.34,.35,.38)
@@ -144,7 +144,7 @@ function traveller(id,root) {
   for (let i=-1;i<=1;i++) hand.badge(shell,1.15+i*.235,.8-Math.abs(i)*.085,.71,.202,.46,.26,.075,-.21-i*.12)
   hand.bulb(gold,1.08,.4,.875,.17,.17,.07)
   hand.bulb(shell,.76,.445,.76,.115,.23,.136,.55)
-  costume(id,body,leds)
+  costume(id,body,leds,item.costume)
   body.bake(root)
   leds.bake(root,true)
   const pupils = eyes.bake(root,true)
@@ -157,7 +157,7 @@ function traveller(id,root) {
 
 // Each costume is a pair of props. A tall silhouette catches the pilot's eye
 // from the road, while the second joke is easier to see on a tour.
-function costume(id,b,l) {
+function costume(id,b,l,custom) {
   const orange = 0xff712f, leaf = 0x35c162, yellow = 0xffdf4e
   function leafPair(x,y,z) {
     for (const s of sides) b.bulb(leaf,x+s*.22,y,z,.31,.12,.2,s*.45)
@@ -175,6 +175,7 @@ function costume(id,b,l) {
     b.box(c,-.484,-.78,.749,.235,.734,.132,-.24)
   }
 
+  if (custom) return custom(b,l,{scarf,purple,mint,blue,rose})
   switch (id) {
     case 'wakanda': {
       // A geologist with a lamp on the brim and a luminous crystal sample.
@@ -516,7 +517,7 @@ function costume(id,b,l) {
 
 export function hitchhiker(scene,forwardCourse) {
   const {id} = forwardCourse
-  const item = sightings[id]
+  const item = forwardCourse.cameo ?? sightings[id]
   const center = new T.Vector3(...item.look)
   const group = new T.Group()
   group.name = 'Pip · '+item.name
@@ -524,7 +525,7 @@ export function hitchhiker(scene,forwardCourse) {
   const root = new T.Group()
   group.add(root)
   root.scale.setScalar(1.19)
-  const {wave,pupils} = traveller(id,root)
+  const {wave,pupils} = traveller(id,root,item)
   const inward = forwardCourse.point(item.at).p.sub(center).setY(0).normalize()
   const yaw = Math.atan2(inward.x,inward.z)
   const phase = item.at*20

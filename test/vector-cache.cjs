@@ -8,11 +8,19 @@ const table = /^\/\/ BEGIN GENERATED ASSETS\n[\s\S]*?^\/\/ END GENERATED ASSETS$
 const assets = /\.(?:html?|m?js|css|json|webmanifest|svg|ico|png|jpe?g|gif|webp|avif|woff2?|ttf|otf|mp3|aac|ogg|wav|flac|m4a|mp4|webm|glb|gltf|bin|wasm|txt|md)$/i
 const ignored = /^(?:\.|node_modules$|__tests__$|evidence$)|(?:^|[-_.])(?:tests?|spec)(?:[-_.]|$)/i
 
+// Unlisted assets load directly from the server during one explicit visit.
+// They must never join either shared offline cache, even after a preview.
+const onDemand = new Set([
+  'moon-visit.mjs', 'route-moon.mjs', 'world-moon.mjs', 'moon-forms.mjs',
+  'moon-gardens.mjs', 'moon-court.mjs', 'moon-post.mjs', 'music/moon.mp3',
+])
+
 function scan(dir, base = '') {
   const files = []
   for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
     if (ignored.test(item.name)) continue
     const file = base + item.name
+    if (onDemand.has(file)) continue
     if (item.isDirectory()) files.push(...scan(path.join(dir, item.name), file + '/'))
     if (item.isFile() && file !== 'sw.js' && assets.test(file)) files.push(file)
   }

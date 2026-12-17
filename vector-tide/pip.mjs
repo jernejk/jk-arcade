@@ -10,7 +10,7 @@ export function passport(load,save,{btn,icon}){
  function tally(){return found.size+' / '+tracks.length}
  function stamp(vis,tap){
   const {id}=vis.course;
-  if(found.has(id))return false;
+  if(found.has(id)||!tracks.some(c=>c.id===id))return false;
   const target=project(vis);
   if(!target)return false;
   if(tap&&Math.hypot(tap.clientX-target.x,tap.clientY-target.y)>target.r)return false;

@@ -672,7 +672,8 @@ function effect(ctx, bank, out, key, pan) {
   }
 }
 
-export function createAudio() {
+export function createAudio(extraRecordings) {
+  const playlist = extraRecordings ? {...recordings,...extraRecordings} : recordings
   let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
@@ -738,7 +739,7 @@ export function createAudio() {
   function synth(id) {
     // Wait for the next scheduling pass to create any instruments. Several
     // course changes in one frame then cost a single score startup.
-    const score = has(recordings, id) ? recordings[id] : id
+    const score = has(playlist, id) ? playlist[id] : id
     if (current?.score && !current.schedule) {
       current.id = id
       current.score = score
@@ -868,7 +869,7 @@ export function createAudio() {
       play(pending)
     } else if (current?.id === wanted) play(current)
     else if (tail?.id === wanted) activate(tail)
-    else if (has(recordings, wanted)) stream(wanted)
+    else if (has(playlist, wanted)) stream(wanted)
     else synth(wanted)
   }
 
@@ -943,7 +944,7 @@ export function createAudio() {
   }
 
   function theme(id) {
-    const next = has(scores, id) || has(recordings, id) ? id : 'menu'
+    const next = has(scores, id) || has(playlist, id) ? id : 'menu'
     if (next === wanted || disposed) return
     wanted = next
     if (pending?.id === 'festival') {
@@ -1017,7 +1018,7 @@ export function createAudio() {
     if (!music || paused) return 'off'
     if (!ctx || ctx.state !== 'running') return 'silent'
     if (!current || current.id !== wanted || pending) return 'tuning'
-    return current.score && has(recordings, wanted) ? 'fallback' : 'live'
+    return current.score && has(playlist, wanted) ? 'fallback' : 'live'
   }
   // A media element's currentTime can lead WebKit's audible samples by
   // a second after a seek. Only decode this one short score, on entering

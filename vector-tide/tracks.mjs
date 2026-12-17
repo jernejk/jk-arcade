@@ -9,7 +9,7 @@ import {route as atlantis} from './route-atlantis.mjs';
 
 // Each control point is [east,south,height,width].
 const city=[[0,0,20],[0,-125,20],[0,-260,20]];
-function track(id,name,region,tag,colors,nodes,night=false) {
+export function track(id,name,region,tag,colors,nodes,night=false) {
   const [a,b,c,fog,sea,accent]=colors.split(' ').map(s=>'#'+s);
   return {id,name,region,tag,sky:[a,b,c],fog,sea,accent,nodes,night,seed:id.split('').reduce((s,c)=>Math.imul(31,s)+c.charCodeAt(0)|0,0)};
 }

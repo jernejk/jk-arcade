@@ -25,7 +25,7 @@ for(const [id,scenes] of Object.entries(rivers)){
 }
 export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22];
 export const place=c=>c.region.split(' · ')[0];
-export const guideRoute=c=>itinerary(c,stops[c.id]);
+export const guideRoute=c=>itinerary(c,c.tourStops?.(c.base||c)??stops[c.id]);
 // A stop keeps the same address even when the order changes in reverse.
 export const stopSlug=title=>title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
  .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

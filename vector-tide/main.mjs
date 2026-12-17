@@ -8,6 +8,7 @@ import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
 import {install} from './install.mjs';
+import {openVisit} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
 import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
@@ -41,11 +42,16 @@ const choices={power:['manual','auto','off'],angle:angles,quality:['auto','high'
 defaults.reverse=false;
 const opt={...defaults};
 const key='vt-v1-';
+// The one-off course has no public index. A missing on-demand file (for
+// example offline) must not interfere with the installed game.
+let visit=null,unavailable=false;
+try{visit=await openVisit()}catch{unavailable=true}
 let storage=true;
 function load(name){
  try{return JSON.parse(localStorage.getItem(key+name))}catch{return null}
 }
 function save(name,v){
+ if(visit)return false;
  try{localStorage.setItem(key+name,JSON.stringify(v));return true}catch{storage=false;return false}
 }
 const prefs=load('setup')||{};
@@ -67,7 +73,7 @@ function course(index=opt.track,reverse=opt.reverse){
  return courseCache.get(index);
 }
 function routeKey(k){return opt.reverse?k+'-reverse':k}
-const audio=createAudio(),menu=$('menu'),pad=$('pad');
+const audio=createAudio(visit?.recordings),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
@@ -196,9 +202,25 @@ function syncLink(){
  }
 }
 window.addEventListener('hashchange',()=>{
+ if(visit){location.reload();return}
  if(ready&&['home','atlas','relay','show'].includes(current)&&selectLink())home();
 });
+// A page restored from the back/forward cache can still hold the old scene.
+window.addEventListener('pageshow',e=>{if(visit&&e.persisted)location.reload()});
+function stageVisit(){
+ clearGuide(ico);guide=null;race=null;paused=false;
+ controls.setActive(false);$('hud').hidden=true;$('effect').className='';
+ audio.stopEngine();audio.pause(false);audio.theme('menu');
+ const c=visit.course;
+ mode=visit.tour?5:0;
+ view='atlas';atlasTime=0;
+ atlasRoute=guideRoute(c);
+ vis.resetBudget();vis.load(c);vis.clear();
+ stopIndex=visit.opening(atlasRoute,stopIndex);
+ screen('visit',visit.poster(buttons,atlasRoute[stopIndex],pilots[opt.pilot].name,difficulties[opt.level],opt.laps),'atlas');
+}
 function home(){
+ if(visit){stageVisit();return}
  showPlaying=false;
  radio=false;
  clearGuide(ico);guide=null;bridge=null;
@@ -551,7 +573,7 @@ function setup(keepScroll=false){
   low:'Lower resolution with sky reflections.',
   saver:'Up to 30 fps with sky reflections. Steering and physics stay at full speed.'
  }[opt.quality])}
- ${field('After the finish','continuation',[['Scenic drive',true],['Results',false]],'Your time and points are saved at the line. Open Results whenever you like.')}
+ ${field('After the finish','continuation',[['Scenic drive',true],['Results',false]],visit?'This preview won’t save settings or records.':'Your time and points are saved at the line. Open Results whenever you like.')}
  ${field('Extra motion','motion',[['Full',true],['Reduced',false]])}
  ${['music','sfx'].map((k,i)=>`<div class="field"><label for="${k}" class="field-title">${i?'Effects':'Music'}</label><input type="range" id="${k}" min="0" max="100" value="${Math.round(opt[k]*100)}"></div>`).join('')}
  <div class="row">${btn('credits','Credits') }${btn('back','Done','primary')}</div>`);
@@ -633,7 +655,7 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  if(mode===1&&fresh)cup={n:groupOf(opt.track),round:0,scores:pilots.map(()=>0)};
  // A direct tour borrows the direction and pilot without changing the staged race.
  const index=scenicIndex??(lights?venueIndex[relay.city]:mode===1?cupTracks[cup.n][cup.round]:opt.track);
- const c=lights?festivalCourse(course(index,relay.reverse)):course(index);
+ const c=visit?.course??(lights?festivalCourse(course(index,relay.reverse)):course(index));
  vis.load(c);
  const options=scenicIndex!==null?{solo:true,format:'tour',level:opt.level}:
   lights?{laps:1,solo:true,format:'relay',level:relay.level}:
@@ -643,8 +665,10 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  const path=pb?.ghost;
  const ok=Array.isArray(path)&&path.length<=4500&&path.every(u=>Array.isArray(u)&&u.length===2&&u.every(Number.isFinite));
  vis.grid(race,ok?path:null,pb?.pilot);
- recent=recentCircuits([tracks[index].id,...recent]);
- save('recent',recent);
+ if(!visit){
+  recent=recentCircuits([tracks[index].id,...recent]);
+  save('recent',recent);
+ }
  bridge=bridgeShow(c,lastLight,index=>{lastLight=index;save('bridge',index)});
  lit=null;$('light-note').hidden=true;
  ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;bannerUntil=0;
@@ -707,8 +731,8 @@ function finish(){
   return;
  }
  audio.cue(a.rank===1?'win':'finish');
- const record=best(runKey());
- if(!record||a.finish<record.time){
+ const record=!visit&&best(runKey());
+ if(!visit&&(!record||a.finish<record.time)){
   newRecord=save('record-'+runKey(),{time:a.finish,pilot:a.id,ghost:mode===2?ghost:undefined});
  }
  if(mode===1){
@@ -717,7 +741,7 @@ function finish(){
   cup.table=race.ladder.map(p=>({id:p.id,points:cup.scores[p.id]})).sort((a,b)=>b.points-a.points);
   if(cup.round===2&&cup.table[0].id===opt.pilot)save(routeKey('cup-'+cup.n+'-'+opt.level),1);
  }
- if(mode!==1&&mode!==2&&a.rank===1)save(routeKey((race.format==='race'?'':race.format+'-')+'win-'+opt.track),1);
+ if(!visit&&mode!==1&&mode!==2&&a.rank===1)save(routeKey((race.format==='race'?'':race.format+'-')+'win-'+opt.track),1);
  $('count').textContent=mode===2?'Finish':ordinal(a.rank);
  $('banner').textContent='';
  $('hud').hidden=true;$('effect').className='';
@@ -755,6 +779,8 @@ function cycleCamera(){
  if(current==='live'||current==='grid')showBanner(cameraNames[opt.angle],.68);else notify(cameraNames[opt.angle]);
 }
 function back(){
+ if(visit&&(current==='visit'||current==='results')){location.reload();return}
+ if(visit&&current==='stops'){stageVisit();return}
  if(current==='review'){results();return}
  if(current==='show'||current==='rules'||current==='relaygrade')lightMenu();
  else if(current==='relay')home();
@@ -788,8 +814,18 @@ function pick(delta,n){
 }
 async function act(id,tap){
  const [key,x,y]=id.split('-');
+ if(visit&&key==='home'){location.reload();return}
  if(key!=='watch'&&key!=='results')audio.unlock();
  audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
+ if(visit){
+  switch(key){
+   case 'flip':visit.flip();stopIndex=0;stageVisit();return;
+   case 'atlas':stageVisit();return;
+   case 'stops':overlay('stops',visit.course.name,tourItinerary(atlasRoute,stopIndex,btn));return;
+   case 'landmark':stopIndex=+x;stageVisit();return;
+   case 'depart':start({fromStop:stopIndex});return;
+  }
+ }
  switch(key){
   case 'festival':lightMenu();break;
   case 'venue':lightMenu(+x);break;
@@ -1157,7 +1193,11 @@ $('world').addEventListener('webglcontextrestored',()=>{
 try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the system sans-serif fallback. */ }
 try{
  vis=new Visuals($('world'));
- prefsChanged();selectLink();if(current==='home')home();draw(.001);ready=true;$('loading').hidden=true;
+ prefsChanged();
+ if(visit)stageVisit();
+ else{selectLink();if(current==='home')home()}
+ draw(.001);ready=true;$('loading').hidden=true;
+ if(unavailable)notify('Preview unavailable. Open the link again when online.');
  if(!storage)notify('Progress cannot be saved in this browser.');
  requestAnimationFrame(frame);
 }catch(e){

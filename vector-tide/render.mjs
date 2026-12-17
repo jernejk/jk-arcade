@@ -173,7 +173,7 @@ export class Visuals {
   this.crew=new T.Group();scene.add(this.crew);
   this.roadSurface=road(scene,course);
   const context={course:course.base||course,group,camera:this.cam,sky:this.sky.uniforms,random:rand(course.seed)};
-  const build=course.id==='clock'?clock:isCity(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future;
+  const build=course.scenery??(course.id==='clock'?clock:isCity(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future);
   this.scenery=build(context);
   batch(group);scene.add(group);
   if(course.id==='atlantis')sunbeams(scene,this.sky);
