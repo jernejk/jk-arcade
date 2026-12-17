@@ -933,7 +933,7 @@ async function act(id,tap){
    prefsChanged(x==='mode');if(current==='more')more();else setup(true);break;
   }
   case 'credits':overlay('credits','Credits',`<h3>Vector Tide · JK Arcade</h3><p>Original art, drivers, circuits and synth scores made with Astra 6.3. These fictional robot racers are independent of the model providers. City layouts are imagined for racing.</p>
-  <h3>Music</h3><p>Desert of Lost Souls and Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a></div>
+  <h3>Music</h3><p>Evergreen’s Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a></div>
   <h3>Tools and type</h3><div class="row"><a href="./THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a><a href="./exo-2-LICENSE.txt" target="_blank" rel="noopener">Exo 2</a><a href="./space-grotesk-LICENSE.txt" target="_blank" rel="noopener">Space Grotesk</a></div>
   <div class="row">${btn('back','Done','primary')}</div>`);break;
  }

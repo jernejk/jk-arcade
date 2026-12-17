@@ -172,6 +172,7 @@ const scores = {
 
 // The whitelist also selects a compatible score for missing/offline recordings.
 const recordings = {
+  menu: 'menu', forge: 'forge', prism: 'prism', nexus: 'nexus', chermside: 'chermside',
   brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
   circuit: 'circuit', valley: 'valley', clock: 'valley',
@@ -713,7 +714,6 @@ export function createAudio() {
     if (song.audio) {
       const el = song.audio
       el.onplaying = el.onwaiting = el.onerror = el.ontimeupdate = null
-      stopEcho(song)
       el.pause?.()
       el.removeAttribute?.('src')
       el.load?.()
@@ -789,40 +789,6 @@ export function createAudio() {
     }
   }
 
-  // Some media elements deliver a short run of zeroes as an MP3 loops.
-  // Carry a quiet echo of the preceding beat across the join. Only patch
-  // in the delay for the last two seconds, using the media clock so a
-  // streamed track needs neither a polling timer nor a full decoded copy.
-  function stopEcho(song) {
-    if (!song.echo) return
-    const { delay, send } = song.echo
-    song.source.disconnect(delay)
-    delay.disconnect()
-    send.disconnect()
-    song.echo = null
-  }
-
-  function loopEcho(song) {
-    const el = song.audio
-    if (song.dead || paused || !music || el.paused || !Number.isFinite(el.duration)) return
-    const left = el.duration - el.currentTime
-    if (left > 2) {
-      if (el.currentTime > .42) stopEcho(song)
-      return
-    }
-    if (song.echo || left < .55) return
-    const delay = ctx.createDelay(.5), send = gain(ctx, song.bus, 0)
-    delay.delayTime.value = 60 / scores[song.id].bpm
-    song.source.connect(delay)
-    delay.connect(send)
-    song.echo = { delay, send }
-    const join = ctx.currentTime + left
-    send.gain.setValueAtTime(0, join - .18)
-    send.gain.linearRampToValueAtTime(.4, join - .025)
-    send.gain.setValueAtTime(.4, join + .16)
-    send.gain.linearRampToValueAtTime(0, join + .34)
-  }
-
   function stream(id) {
     // Streaming keeps the decoded PCM for several minutes of stereo music
     // out of the JS heap. Keep the old score playing until 'playing' arrives.
@@ -838,9 +804,6 @@ export function createAudio() {
       song.source = ctx.createMediaElementSource(el)
       song.source.connect(song.bus)
       el.loop = true
-      if (ctx.createDelay && ['melbourne','sydney','asgard','atlantis','wakanda'].includes(id)) {
-        el.ontimeupdate = () => loopEcho(song)
-      }
       el.onplaying = () => {
         song.starting = false
         song.deadline = 0
@@ -856,7 +819,6 @@ export function createAudio() {
   }
 
   function hold(song) {
-    if (song) stopEcho(song)
     if (song?.schedule) song.held = true
     if (song?.voice) stopFestival(song)
     if (!song?.audio || song.audio.paused) return

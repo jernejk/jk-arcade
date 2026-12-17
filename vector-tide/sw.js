@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '78e2580464f50dc35afe822a'
+const appVersion = '40709277f5c17d2df631315b'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -196,23 +196,28 @@ const appFiles = [
   "wild.mjs",
   "world.mjs"
 ]
-const musicVersion = '36585afac09cfef19b9c205c'
+const musicVersion = 'cd78aa586c16e11fc0e415ec'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
   "music/brisbane.mp3",
   "music/canyon.mp3",
   "music/celje.mp3",
+  "music/chermside.mp3",
   "music/chongqing.mp3",
   "music/circuit.mp3",
   "music/clock.mp3",
   "music/cloud.mp3",
   "music/festival.mp3",
+  "music/forge.mp3",
   "music/frost.mp3",
   "music/haven.mp3",
   "music/lagoon.mp3",
   "music/maribor.mp3",
   "music/melbourne.mp3",
+  "music/menu.mp3",
+  "music/nexus.mp3",
+  "music/prism.mp3",
   "music/sf.mp3",
   "music/sydney.mp3",
   "music/tokyo.mp3",
@@ -220,26 +225,31 @@ const musicFiles = [
   "music/wakanda.mp3"
 ]
 const musicHashes = {
-  "music/asgard.mp3": "3fdaa305c5c4fd99fea87eeba32005118789e14274a2568c13a36f9665fe98a4",
-  "music/atlantis.mp3": "dbf75d2cb29c0d0c44f8d3d1338cb92f0b41d0b3b8eec9f4ba85a3cac6275cc2",
-  "music/brisbane.mp3": "4142d2447dbc213ae78b6a34785511977dede4e9b2387d9e547bc4c93a58c9b8",
-  "music/canyon.mp3": "a982f61d7bee8c1f867fddc727aaf7be6e0ff8f71a868dfc9bc67d45b585b892",
-  "music/celje.mp3": "406ec8fb7308f622ac35d46df6be7b615c303043c442a2f249be81661138eb76",
-  "music/chongqing.mp3": "0c9fc7f79d810d1a40db2478545ae4172e677c1057ad824f868bc60c68ce4a38",
-  "music/circuit.mp3": "ccdadb7fb9fe4f594790a190fdf737c7df2eb23ca7c2657099c28328ae2406c6",
-  "music/clock.mp3": "a60d5b8523b1696f3be8dbc223f6700669f5354152b828e8c3a55d4c81af91d6",
-  "music/cloud.mp3": "aebaa2c6b12a11fc23115f16a62c0f64ecd8aba15bee688cdbe58b041cbc8a6b",
+  "music/asgard.mp3": "0d901a86011068a6026412fa6214a8f2b2ea4c424fad7eaa16f54f464e55a1c8",
+  "music/atlantis.mp3": "69816d9edec1ba14f8c2f6050dbbd43e1bde433db381bc3fb50c653359f35e00",
+  "music/brisbane.mp3": "cccb36dc5f40b1f3e930967380e41b0427649680cfe460abc51b8b92a2049d2b",
+  "music/canyon.mp3": "7b7b4474bed2dc33e37548a8011d882fdd65c68f7391f3ba90ea411e45259722",
+  "music/celje.mp3": "336149d7f8e86ccadbe9b4338e880e85204c9f866b2e73c877483c3437e8130c",
+  "music/chermside.mp3": "5296274286cc3ffbe62d4e9b0d2743f1ac944ae7edae730c77781e896b787999",
+  "music/chongqing.mp3": "04086bbd94317d32f96f5f3b1c3b1eb81839fb7759366a80d090ee120b4a016c",
+  "music/circuit.mp3": "d76aa37bbd35162793a9b3e754c423e6da2b7b8a6e32c844dacfbf11227b80d8",
+  "music/clock.mp3": "6de78acdcdb2c834b6a1c3d190422a0ab912923d24f73005ea094779fa08413d",
+  "music/cloud.mp3": "ff2aab8becc47be54a399533dc9267e13688cd698a005a4882ba2b6f5015a61b",
   "music/festival.mp3": "55f11cda054b238f239565303c09b521dbc8b2e30b16894ac81a2af90e81790f",
-  "music/frost.mp3": "825173b18e35cd4a57ffeeab7a4abeb51370e11df13b6004d4d5fbcb24616d68",
+  "music/forge.mp3": "e72e3e7d19ad2a25ab09c7c60db41b4311e90e24385bdf8fb2b8d38d170be2ad",
+  "music/frost.mp3": "0318e16daccbf6e80370a908d75246d90f0285d46c5011de17a8c8292c422da5",
   "music/haven.mp3": "49179e69203ffb28dd14dbfab8cda09e24246a6a0cf7d7869181250d18b35787",
-  "music/lagoon.mp3": "ecf3131d3fc1c2a52b759ca46cc4dd50ab63e9f4f0500813f4302b8f04646666",
-  "music/maribor.mp3": "4ade5225510f9b3e80850e3f7b29727c131cef7821bf89742251d51d15e515f7",
-  "music/melbourne.mp3": "6f34f69959cc3eea0b6fef810dd18fea09c1509091eaccb2ec16d97aa24b2f5c",
+  "music/lagoon.mp3": "4ddba9efbad9e29bae605c2e148c8120c4f6f9564ed2d3834948753cfdba6324",
+  "music/maribor.mp3": "f0014c3e83412b8cbc2e69b0c21a992e57e7abce459787edb054c2c1486925bd",
+  "music/melbourne.mp3": "f5652f3e5541e551e8b5967f1ba44335d87eb67b3fba8037beb0e2fd94138297",
+  "music/menu.mp3": "005b4706d0152c0f250d69d27cf85b23b5b68845fe97265356ba265c04397c0c",
+  "music/nexus.mp3": "bffc396fe0f1c32be79d4d529159ebaf65a75583a0698ffd3551cb34e3a85136",
+  "music/prism.mp3": "21e608be9aa61c53151831d550f44b0242df232a40fbeabc14fc240b522e448c",
   "music/sf.mp3": "6e2f16622f62e1af6e0f02deb119c627514c967781ca8cfa23d7f03abd693e5b",
-  "music/sydney.mp3": "c0153cffda37fdcc2f20f2e609fd1b6c508ed79b8f4c50e3c3b8a1f14ec18203",
-  "music/tokyo.mp3": "dca67c58ecf631979f53ddd4496cc1e9364ff0ab7e4aff42855974e8db363ade",
-  "music/valley.mp3": "67ae1d80118b5ece6669debe9b71355a4e2eec538181d73157ac425e01271cb2",
-  "music/wakanda.mp3": "15b324c5e5ebfdfacbd763f41bba118317148c3551ba366b725c76fcf020a1c8"
+  "music/sydney.mp3": "8699111e8dadb94129cd6da06e2c97a3ec6371b57e2b1b21437c2e331b42d8ac",
+  "music/tokyo.mp3": "f4713c40eb2bed310a71d9e2be3b054d8338829845badf0cbcaf83d3e4c4c39c",
+  "music/valley.mp3": "113d474956576db316229f981fe8009eab0c2cc04dd5509429735a2668d15ba9",
+  "music/wakanda.mp3": "2679d5effbcd42cec0515a36ecb3d2c4257704a5aa72a6a7e1b1f3f20aa26aee"
 }
 // END GENERATED ASSETS
 

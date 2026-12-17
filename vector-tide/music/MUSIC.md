@@ -2,6 +2,17 @@
 
 Open **City tours → Tide FM** and choose **All routes** to browse the tracks. Use the arrows to listen before you ride. Your Music slider sets the level in tours and races.
 
+## Current soundtrack
+
+The main menu and 21 circuits have newly selected mastered loops. Tide FM labels
+these circuit recordings “New Mix”. Evergreen and Fogline retain their existing
+recordings, and the Light Relay show is unchanged.
+
+The original synthesized arrangements remain available as a playback fallback.
+The historical score and session notes below describe the original mixes, not
+their replacements. Evergreen’s licensed recording and the previous Copper Wind
+recording are documented separately under [licensed music](OPEN-MUSIC.md).
+
 ## Original scores
 
 These twenty-two instrumentals were composed and synthesized with OpenAI Codex for Vector Tide. The instruments use oscillators, resonant modes, filters and seeded noise. No outside samples were used in these pieces.
