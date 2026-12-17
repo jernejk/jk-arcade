@@ -17,6 +17,7 @@ const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,66
 const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
 async function launch(t){
  const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
+   ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{}),
    ...(engine==='chromium'?process.env.ARCADE_METAL==='1'&&process.platform==='darwin'
      ?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']}
      :{args:['--enable-unsafe-swiftshader']}:{} )
@@ -67,12 +68,12 @@ test('Circuit picker filters every route once and stages the exact race from a c
   await b.tap();
   assert.equal(await b.getAttribute('aria-pressed'),'true');
   const members=await visible();
-  assert.deepEqual(members,[[0,13,14,18,19],[1,2,3,4,7,12,16,17],[5,6,8,9,10,11,15,20,21,22]][i]);
+  assert.deepEqual(members,[[0,13,14,18,19],[1,2,3,4,7,12,16,17],[5,6,8,9,10,11,15,20,21,22,23]][i]);
   seen.push(...members);
  }
  assert.deepEqual(seen.sort((a,b)=>a-b),tracks.map((_,i)=>i));
  await tap('prev');
- assert.equal(await list.locator('.on').getAttribute('data-action'),'pick-22');
+ assert.equal(await list.locator('.on').getAttribute('data-action'),'pick-23');
  await tap('filter-0');
  await tap('pick-14');
  assert.match(await p.locator('.track-info').textContent(),/Valley After Dark/);
@@ -568,7 +569,7 @@ test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+en
  await tap('another');await tap('skip');await tap('back');await tap('back');
  await p.reload();await button('start').waitFor();
  await tap('records');
- assert.match(await button('album').textContent(),/1 \/ 23/);
+ assert.match(await button('album').textContent(),/1 \/ 24/);
  assert.deepEqual(errors,[]);
 });
 
@@ -585,7 +586,7 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  await p.clock.install();
  await p.goto(base+'#tour-brisbane');
  await tap('destinations');
- assert.equal(await p.locator('[data-action^=destination-]').count(),23);
+ assert.equal(await p.locator('[data-action^=destination-]').count(),24);
  await tap('destination-0');await tap('stops');
  await p.evaluate(async()=>{
    const {Race}=await import('./race.mjs');

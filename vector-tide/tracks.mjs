@@ -6,6 +6,8 @@ import {route as sydney} from './route-sydney.mjs';
 import {route as asgard} from './route-asgard.mjs';
 import {route as wakanda} from './route-wakanda.mjs';
 import {route as atlantis} from './route-atlantis.mjs';
+import {route as moonRoute,moonViews,moonPost} from './route-moon.mjs';
+import {moon} from './world-moon.mjs';
 
 // Each control point is [east,south,height,width].
 const city=[[0,0,20],[0,-125,20],[0,-260,20]];
@@ -77,7 +79,8 @@ export const tracks=[
  track(...sydney),
  track(...asgard),
  track(...atlantis),
- track(...wakanda)
+ track(...wakanda),
+ {...track(...moonRoute),scenery:moon,tourStops:moonViews,fogDensity:.00106,cameo:moonPost}
 ];
 
 export function wrap(s,l){

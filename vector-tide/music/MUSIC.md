@@ -6,7 +6,8 @@ Open **City tours → Tide FM** and choose **All routes** to browse the tracks. 
 
 The main menu and 21 circuits have newly selected mastered loops. Tide FM labels
 these circuit recordings “New Mix”. Evergreen and Fogline retain their existing
-recordings, and the Light Relay show is unchanged.
+recordings, and the Light Relay show is unchanged. Crescent Court uses its
+original theme, **A Light Over Earth**.
 
 The original synthesized arrangements remain available as a playback fallback.
 The historical score and session notes below describe the original mixes, not

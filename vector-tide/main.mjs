@@ -8,7 +8,7 @@ import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
 import {install} from './install.mjs';
-import {openVisit} from './visit.mjs';
+import {upgradeCrescentLink} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
 import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
@@ -22,14 +22,14 @@ import {festivalCourse} from './festival.mjs';
 import {sceneAt,showCities,relayPreview} from './festival-shows.mjs';
 
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup','Crown Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21],[22,20,21]];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup','Crown Cup','Moon Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21],[22,20,21],[23,9,11]];
 const itineraries={
  4:'Brisbane → Maribor → Celje',5:'Chermside → Riverlight → Valley',
  6:'Second Hand City → Light Shift → New Intelligence',
  7:'Chongqing → Tokyo → San Francisco',8:'Melbourne → Brisbane → Sydney',
  9:'Asgard → Atoll Sprint → Atlantis',
- 10:'Wakanda → Asgard → Atlantis'
+ 10:'Wakanda → Asgard → Atlantis',11:'Crescent Court → Sun Sail → Infinite Spectrum'
 };
 // Each bonus cup is selected by its distinctive circuit. Shared courses
 // keep opening their original championship and preserve saved trophies.
@@ -42,16 +42,12 @@ const choices={power:['manual','auto','off'],angle:angles,quality:['auto','high'
 defaults.reverse=false;
 const opt={...defaults};
 const key='vt-v1-';
-// The one-off course has no public index. A missing on-demand file (for
-// example offline) must not interfere with the installed game.
-let visit=null,unavailable=false;
-try{visit=await openVisit()}catch{unavailable=true}
+upgradeCrescentLink(new URL(location.href),url=>history.replaceState(history.state,'',url));
 let storage=true;
 function load(name){
  try{return JSON.parse(localStorage.getItem(key+name))}catch{return null}
 }
 function save(name,v){
- if(visit)return false;
  try{localStorage.setItem(key+name,JSON.stringify(v));return true}catch{storage=false;return false}
 }
 const prefs=load('setup')||{};
@@ -73,7 +69,7 @@ function course(index=opt.track,reverse=opt.reverse){
  return courseCache.get(index);
 }
 function routeKey(k){return opt.reverse?k+'-reverse':k}
-const audio=createAudio(visit?.recordings),menu=$('menu'),pad=$('pad');
+const audio=createAudio(),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
@@ -202,25 +198,9 @@ function syncLink(){
  }
 }
 window.addEventListener('hashchange',()=>{
- if(visit){location.reload();return}
  if(ready&&['home','atlas','relay','show'].includes(current)&&selectLink())home();
 });
-// A page restored from the back/forward cache can still hold the old scene.
-window.addEventListener('pageshow',e=>{if(visit&&e.persisted)location.reload()});
-function stageVisit(){
- clearGuide(ico);guide=null;race=null;paused=false;
- controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- audio.stopEngine();audio.pause(false);audio.theme('menu');
- const c=visit.course;
- mode=visit.tour?5:0;
- view='atlas';atlasTime=0;
- atlasRoute=guideRoute(c);
- vis.resetBudget();vis.load(c);vis.clear();
- stopIndex=visit.opening(atlasRoute,stopIndex);
- screen('visit',visit.poster(buttons,atlasRoute[stopIndex],pilots[opt.pilot].name,difficulties[opt.level],opt.laps),'atlas');
-}
 function home(){
- if(visit){stageVisit();return}
  showPlaying=false;
  radio=false;
  clearGuide(ico);guide=null;bridge=null;
@@ -247,7 +227,7 @@ function atlas(index,stop=0){
  showPlaying=false;
  clearGuide(ico);guide=null;race=null;paused=false;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- audio.stopEngine();audio.pause(false);audio.theme(radio?tracks[index].id:'menu');
+ audio.stopEngine();audio.pause(false);audio.theme(radio||tracks[index].id==='moon'?tracks[index].id:'menu');
  atlasIndex=index;atlasTime=0;
  const c=course(index);
  atlasRoute=guideRoute(c);
@@ -474,6 +454,7 @@ function more(){
  ${entry('asgard','Rainbow Ascent','Climb Bifröst under the aurora and spiral down the World Tree.',mode===0&&opt.track===20)}
  ${entry('atlantis','Below the Blue','Dive into Atlantis and ride the current through coral and gold.',mode===0&&opt.track===21)}
  ${entry('crown','Crown Cup',itineraries[10]+'.',mode===1&&groupOf(opt.track)===10)}
+ ${entry('mooncup','Moon Cup',itineraries[11]+'.',mode===1&&groupOf(opt.track)===11)}
  ${entry('wakanda','Vibranium Rush','Race the waterfalls and climb above Wakanda’s skyrail.',mode===0&&opt.track===22)}
  ${entry('pacific','Pacific Cup',itineraries[7]+'.',mode===1&&groupOf(opt.track)===7)}
  ${entry('chongqing','Vertical Current','Follow Line 2 into the neon rooftops of Chongqing.',mode===0&&opt.track===16)}
@@ -573,7 +554,7 @@ function setup(keepScroll=false){
   low:'Lower resolution with sky reflections.',
   saver:'Up to 30 fps with sky reflections. Steering and physics stay at full speed.'
  }[opt.quality])}
- ${field('After the finish','continuation',[['Scenic drive',true],['Results',false]],visit?'This preview won’t save settings or records.':'Your time and points are saved at the line. Open Results whenever you like.')}
+ ${field('After the finish','continuation',[['Scenic drive',true],['Results',false]],'Your time and points are saved at the line. Open Results whenever you like.')}
  ${field('Extra motion','motion',[['Full',true],['Reduced',false]])}
  ${['music','sfx'].map((k,i)=>`<div class="field"><label for="${k}" class="field-title">${i?'Effects':'Music'}</label><input type="range" id="${k}" min="0" max="100" value="${Math.round(opt[k]*100)}"></div>`).join('')}
  <div class="row">${btn('credits','Credits') }${btn('back','Done','primary')}</div>`);
@@ -655,7 +636,7 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  if(mode===1&&fresh)cup={n:groupOf(opt.track),round:0,scores:pilots.map(()=>0)};
  // A direct tour borrows the direction and pilot without changing the staged race.
  const index=scenicIndex??(lights?venueIndex[relay.city]:mode===1?cupTracks[cup.n][cup.round]:opt.track);
- const c=visit?.course??(lights?festivalCourse(course(index,relay.reverse)):course(index));
+ const c=lights?festivalCourse(course(index,relay.reverse)):course(index);
  vis.load(c);
  const options=scenicIndex!==null?{solo:true,format:'tour',level:opt.level}:
   lights?{laps:1,solo:true,format:'relay',level:relay.level}:
@@ -665,10 +646,8 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  const path=pb?.ghost;
  const ok=Array.isArray(path)&&path.length<=4500&&path.every(u=>Array.isArray(u)&&u.length===2&&u.every(Number.isFinite));
  vis.grid(race,ok?path:null,pb?.pilot);
- if(!visit){
-  recent=recentCircuits([tracks[index].id,...recent]);
-  save('recent',recent);
- }
+ recent=recentCircuits([tracks[index].id,...recent]);
+ save('recent',recent);
  bridge=bridgeShow(c,lastLight,index=>{lastLight=index;save('bridge',index)});
  lit=null;$('light-note').hidden=true;
  ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;bannerUntil=0;
@@ -731,8 +710,8 @@ function finish(){
   return;
  }
  audio.cue(a.rank===1?'win':'finish');
- const record=!visit&&best(runKey());
- if(!visit&&(!record||a.finish<record.time)){
+ const record=best(runKey());
+ if(!record||a.finish<record.time){
   newRecord=save('record-'+runKey(),{time:a.finish,pilot:a.id,ghost:mode===2?ghost:undefined});
  }
  if(mode===1){
@@ -741,7 +720,7 @@ function finish(){
   cup.table=race.ladder.map(p=>({id:p.id,points:cup.scores[p.id]})).sort((a,b)=>b.points-a.points);
   if(cup.round===2&&cup.table[0].id===opt.pilot)save(routeKey('cup-'+cup.n+'-'+opt.level),1);
  }
- if(!visit&&mode!==1&&mode!==2&&a.rank===1)save(routeKey((race.format==='race'?'':race.format+'-')+'win-'+opt.track),1);
+ if(mode!==1&&mode!==2&&a.rank===1)save(routeKey((race.format==='race'?'':race.format+'-')+'win-'+opt.track),1);
  $('count').textContent=mode===2?'Finish':ordinal(a.rank);
  $('banner').textContent='';
  $('hud').hidden=true;$('effect').className='';
@@ -779,8 +758,6 @@ function cycleCamera(){
  if(current==='live'||current==='grid')showBanner(cameraNames[opt.angle],.68);else notify(cameraNames[opt.angle]);
 }
 function back(){
- if(visit&&(current==='visit'||current==='results')){location.reload();return}
- if(visit&&current==='stops'){stageVisit();return}
  if(current==='review'){results();return}
  if(current==='show'||current==='rules'||current==='relaygrade')lightMenu();
  else if(current==='relay')home();
@@ -814,18 +791,9 @@ function pick(delta,n){
 }
 async function act(id,tap){
  const [key,x,y]=id.split('-');
- if(visit&&key==='home'){location.reload();return}
  if(key!=='watch'&&key!=='results')audio.unlock();
  audio.cue(key==='next'||key==='prev'||key==='pick'?'nav':'select');
- if(visit){
-  switch(key){
-   case 'flip':visit.flip();stopIndex=0;stageVisit();return;
-   case 'atlas':stageVisit();return;
-   case 'stops':overlay('stops',visit.course.name,tourItinerary(atlasRoute,stopIndex,btn));return;
-   case 'landmark':stopIndex=+x;stageVisit();return;
-   case 'depart':start({fromStop:stopIndex});return;
-  }
- }
+
  switch(key){
   case 'festival':lightMenu();break;
   case 'venue':lightMenu(+x);break;
@@ -878,6 +846,7 @@ async function act(id,tap){
   case 'north':opt.track=13;mode=0;prefsChanged();home();break;
   case 'coast':opt.track=18;mode=1;prefsChanged();home();break;
   case 'myth':opt.track=20;mode=1;prefsChanged();home();break;
+  case 'mooncup':opt.track=23;mode=1;prefsChanged();home();break;
   case 'crown':opt.track=22;mode=1;prefsChanged();home();break;
   case 'asgard':case 'atlantis':case 'wakanda':
   case 'melbourne':case 'sydney':case 'chongqing':case 'sf':
@@ -1194,10 +1163,8 @@ try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the syste
 try{
  vis=new Visuals($('world'));
  prefsChanged();
- if(visit)stageVisit();
- else{selectLink();if(current==='home')home()}
+ selectLink();if(current==='home')home()
  draw(.001);ready=true;$('loading').hidden=true;
- if(unavailable)notify('Preview unavailable. Open the link again when online.');
  if(!storage)notify('Progress cannot be saved in this browser.');
  requestAnimationFrame(frame);
 }catch(e){

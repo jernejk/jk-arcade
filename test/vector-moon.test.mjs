@@ -2,14 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group, Vector3, Raycaster, Line3, PerspectiveCamera} from '../vector-tide/three.mjs'
 import {rand, reverseCourse} from '../vector-tide/tracks.mjs'
-import {createVisit} from '../vector-tide/moon-visit.mjs'
+import {buildCourse,tracks} from '../vector-tide/tracks.mjs'
 import {moonScenery} from '../vector-tide/world-moon.mjs'
 import {supports} from './vector-moon-support.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 import {guideRoute} from '../vector-tide/tour-guide.mjs'
 import {batch} from '../vector-tide/world.mjs'
 
-const {course}=createVisit('race')
+const course=buildCourse(tracks.find(t=>t.id==='moon'))
 function build(camera){
  const group=new Group()
  const update=moonScenery({course,group,camera,random:rand(course.seed)})
@@ -328,7 +328,7 @@ test('Crescent Court · the express crosses once in front on each approach and h
 
 test('Crescent Court · Scenic Director keeps the horizon close and the ship low',async()=>{
  const {Guide}=await import('../vector-tide/tour-guide.mjs')
- const {pilotCamera}=await import('../vector-tide/tour-camera.mjs')
+ const {pilotCamera,horizonCue}=await import('../vector-tide/tour-camera.mjs')
  for(const c of [course,reverseCourse(course)]){
   for(const motion of [true,false]){
    const r={course:c,format:'tour',me:{s:0,x:.8}}
@@ -349,9 +349,10 @@ test('Crescent Court · Scenic Director keeps the horizon close and the ship low
      cam.updateMatrixWorld()
      cam.updateProjectionMatrix()
      const aim=cam.getWorldDirection(new Vector3())
-     assert.ok(aim.y>-.047&&aim.y<.19,`downward composition at ${s}`)
+     const move=horizonCue(c,s,shot.reveals)
+     assert.ok(aim.y>-.047&&aim.y<(move?.weight>.01?.436:.19),`downward composition at ${s}`)
      const ship=c.at(s,.8,1.5).p.project(cam)
-     assert.ok(ship.y<.08&&ship.y>-.91&&Math.abs(ship.x)<.92,`ship outside lower frame at ${s}: ${ship.toArray()}`)
+     if(!move)assert.ok(ship.y<.08&&ship.y>-.91&&Math.abs(ship.x)<.92,`ship outside lower frame at ${s}: ${ship.toArray()}`)
     }
    }
    assert.deepEqual([...shots].sort(),['horizon','landmark'])
@@ -359,6 +360,28 @@ test('Crescent Court · Scenic Director keeps the horizon close and the ship low
    assert.equal(g.label,motion?'Pilot':'Landmarks')
    r.format='race'
    assert.notEqual(new Guide(r,true).shot.kind,'horizon')
+  }
+ }
+})
+
+test('Crescent Court · the reveal eases into the real landmark in both directions',async()=>{
+ const {moonReveals}=await import('../vector-tide/route-moon.mjs')
+ const {horizonCue,pilotCamera}=await import('../vector-tide/tour-camera.mjs')
+ for(const c of [course,reverseCourse(course)]){
+  for(const cue of moonReveals){
+   const at=(c.reverse?-1:1)*cue.at*c.length
+   assert.equal(horizonCue(c,at-cue.enter-1,[cue]),null)
+   assert.equal(horizonCue(c,at+cue.exit+1,[cue]),null)
+   assert.ok(horizonCue(c,at-cue.enter+1,[cue]).weight<.01)
+   const s=at-cue.enter*.46
+   assert.ok(horizonCue(c,s,[cue]).weight>.98)
+   const cam=new PerspectiveCamera(50,.462,.55,1100),base=cam.clone()
+   pilotCamera(cam,c,{s,x:0},{kind:'horizon',reveals:[cue]})
+   pilotCamera(base,c,{s,x:0},{kind:'horizon'})
+   const landmark=course.point(cue.at,cue.side).p.add(new Vector3(0,cue.height,0))
+   const alignment=x=>x.getWorldDirection(new Vector3()).dot(landmark.clone().sub(x.position).normalize())
+   assert.ok(alignment(cam)>alignment(base),cue.id)
+   assert.ok(cam.position.distanceTo(base.position)>1,cue.id)
   }
  }
 })

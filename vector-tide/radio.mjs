@@ -18,6 +18,7 @@ export const tunes={
  asgard:'Rainbow Ascent · New Mix',
  atlantis:'Below the Blue · New Mix',
  wakanda:'Vibranium Rush · New Mix',
+ moon:'A Light Over Earth',
  forge:'Cinder Run · New Mix',
  prism:'Infinite Spectrum · New Mix',
  nexus:'New Intelligence · New Mix',

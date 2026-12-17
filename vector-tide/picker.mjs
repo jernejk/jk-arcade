@@ -7,7 +7,7 @@ import {chart,two} from './instruments.mjs';
 const groups=[
  ['Australia',['brisbane','chermside','valley','melbourne','sydney']],
  ['Around the World',['lagoon','maribor','frost','tokyo','canyon','celje','chongqing','sf']],
- ['Fictional',['forge','circuit','haven','cloud','nexus','prism','clock','asgard','atlantis','wakanda']]
+ ['Fictional',['forge','circuit','haven','cloud','nexus','prism','clock','asgard','atlantis','wakanda','moon']]
 ];
 const ids=tracks.map(t=>t.id);
 const regions=ids.map(id=>groups.findIndex(([,members])=>members.includes(id))+1);
@@ -42,7 +42,7 @@ export function picker({btn,ico},recent){
  </section>`;
 }
 
-// Sample the same closed spline as the road without building 23 physics grids.
+// Sample the same closed spline as the road without building every physics grid.
 const plots=new Map();
 export function drawCards(list){
  for(const canvas of list.querySelectorAll('canvas')){

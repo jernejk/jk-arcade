@@ -16,7 +16,7 @@ const prefix='/jk-arcade/vector-tide/'
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css',
  '.webmanifest':'application/manifest+json','.mp3':'audio/mpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png'}
 const lunar=file=>/^(?:moon-|world-moon|route-moon)|^music\/moon\.mp3/.test(file)
-const race='?preview=crescent-court#moon',tour='?preview=crescent-court#tour-moon'
+const race='#moon',tour='#tour-moon';
 const title=/Crescent Court|Moon Castle|Moon Gardens|A Light Over Earth/i
 
 async function fixture(t,previous=false){
@@ -82,7 +82,7 @@ async function fixture(t,previous=false){
    const version=sw.match(new RegExp("const "+group+"Version = '([a-f0-9]+)'"))[1]
    const list=JSON.parse(sw.match(new RegExp('const '+group+'Files = (\\[[^\\]]*\\])'))[1])
    assert.deepEqual(entries[group+'-'+version],list.map(f=>base+f).sort())
-   assert.deepEqual(list.filter(lunar),[])
+   assert.ok(list.some(lunar),group+' must cache the public track')
   }
   return entries
  }
@@ -97,192 +97,58 @@ async function fixture(t,previous=false){
  return {p,base,button,tap,state,ready,cache,inventory,drain,errors,upgrade:()=>{old=false}}
 }
 
-test('fresh public installation rejects unlisted links and keeps every browsing surface public',options,async t=>{
- const {p,base,button,tap,ready,inventory,drain,errors}=await fixture(t)
- const menu=p.locator('#menu')
+test('the 24th circuit appears in the public picker and works through canonical and old links',options,async t=>{
+ const {p,base,button,tap,ready,inventory,errors}=await fixture(t)
  await p.goto(base)
  await ready()
- const installed=await inventory()
- assert.deepEqual(drain('fresh install'),[])
- // A stale pre-release save must not activate the old appended track.
- await p.evaluate(()=>{
-  localStorage.setItem('vt-v1-setup',JSON.stringify({track:23,preview:'crescent-court'}))
-  localStorage.setItem('vt-v1-recent',JSON.stringify(['moon','clock','moon']))
-  localStorage.setItem('vt-v1-pip-moon','1')
-  localStorage.setItem('vt-v1-record-time-23',JSON.stringify({time:21,pilot:0}))
- })
- for(const bad of ['#moon','#tour-moon','?preview=crescent-cour#moon','?preview=other#tour-moon',
-  '?preview=crescent-court','?preview=crescent-court#another',race+'-reverse',tour+'/moon-gardens']){
-  await p.goto(base+bad)
-  await p.reload()
-  await button('track').waitFor()
-  assert.doesNotMatch(await menu.textContent(),title)
-  assert.equal(new URL(p.url()).search,'')
- }
- assert.equal(await p.evaluate(()=>JSON.parse(localStorage['vt-v1-setup']).track),0)
- await tap('mode-1');await tap('track')
+ await inventory()
+ await tap('track')
+ assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits')
  assert.equal(await p.locator('#track-list article').count(),tracks.length)
- assert.equal(await p.locator('#circuit-count').textContent(),'23 circuits')
- assert.equal(await p.locator('.recent article').count(),1)
- await tap('prev')
- assert.equal(await p.locator('#track-list .on').getAttribute('data-action'),'pick-22')
- await tap('next')
- assert.equal(await p.locator('#track-list .on').getAttribute('data-action'),'pick-0')
- assert.doesNotMatch(await menu.textContent(),title)
- await tap('back');await tap('mode-2');await tap('records')
- assert.match(await menu.textContent(),/0 of 23 time trials/)
- await tap('album')
- assert.equal(await p.locator('[data-action^="find-"]').count(),23)
- assert.doesNotMatch(await menu.textContent(),title)
- await tap('back');await tap('back');await tap('atlas');await tap('atlasprev')
- assert.match(await p.locator('.travel-code').textContent(),/23 \/ 23/)
- await tap('atlasnext');await tap('radio');await tap('destinations')
- assert.equal(await p.locator('[data-action^="destination-"]').count(),23)
- assert.doesNotMatch(await menu.textContent(),title)
- await tap('back');await tap('back')
- assert.deepEqual(await inventory(),installed)
- assert.deepEqual(drain('invalid links, saves, Cup, records, passport, Scenic and radio'),[])
- assert.deepEqual(errors,[])
-})
-
-test('a cold preview never grants access to a sibling tab, a new hash or a reload',options,async t=>{
- const {p,base,button,ready,inventory,drain,errors}=await fixture(t)
- await p.goto(base+tour)
- await ready()
+ await tap('filter-3')
+ assert.equal(await p.locator('article[data-index="23"]').isVisible(),true)
+ await tap('race-23')
+ assert.match(await button('track').textContent(),/Crescent Court/)
+ await tap('track')
+ await tap('scenic-23')
+ await p.locator('#guide').waitFor()
+ await p.waitForFunction(()=>streams.some(({el,ctx})=>el.src.endsWith('/music/moon.mp3')&&!el.paused&&el.currentTime>.2&&ctx.state==='running'))
+ await p.goto(base+'?preview=crescent-court'+tour)
  await button('depart').waitFor()
- assert.equal(p.url(),base)
- assert.ok(drain('first visit directly to Scenic').includes('moon-visit.mjs'))
- const installed=await inventory()
- const other=await p.context().newPage()
- await other.goto(base+'#moon')
- await other.locator('[data-action=track]').waitFor()
- assert.doesNotMatch(await other.locator('#menu').textContent(),title)
- await other.close()
- // Same-document fragment navigation used to leave the opt-in active.
- await p.evaluate(()=>location.hash='sydney')
- await button('track').waitFor()
- assert.match(await button('track').textContent(),/Harbour Rush/)
- assert.deepEqual(drain('sibling tab and public hash'),[])
+ assert.equal(new URL(p.url()).search,'')
+ assert.match(await p.locator('.travel-poster').textContent(),/Crescent Court/)
  await p.goto(base+race)
- await p.locator('.travel-poster').waitFor()
- assert.equal(p.url(),base)
- assert.ok(drain('explicit Race').includes('moon-visit.mjs'))
- await p.reload();await button('track').waitFor()
- assert.doesNotMatch(await p.locator('#menu').textContent(),title)
- assert.deepEqual(await inventory(),installed)
- assert.deepEqual(drain('plain reload'),[])
+ await button('start').waitFor()
+ assert.match(await button('track').textContent(),/Crescent Court/)
+ await p.goto(base+'#moon-cup')
+ await button('start').waitFor()
+ assert.match(await button('track').textContent(),/Moon Cup/)
  assert.deepEqual(errors,[])
 })
 
-test('a public destination wins if selected while optional geometry is loading',options,async t=>{
- const {p,base,button,errors}=await fixture(t)
- let changed=false
- await p.route('**/moon-visit.mjs',async route=>{
-  await p.evaluate(()=>location.hash='melbourne')
-  changed=true
-  await route.continue()
- })
- await p.goto(base+race)
- await button('track').waitFor()
- assert.equal(changed,true)
- assert.equal(p.url(),base+'#melbourne')
- assert.match(await button('track').textContent(),/Last Tram/)
- assert.deepEqual(errors,[])
-})
-
-test('warm worker upgrade, one-off Race and Scenic, then public reloads preserve the profile',options,async t=>{
- const {p,base,button,tap,state,ready,cache,inventory,drain,errors,upgrade}=await fixture(t,true)
+test('warm upgrade retains existing saves and runs the public moon tour with the original audio offline',options,async t=>{
+ const {p,base,button,tap,ready,cache,inventory,upgrade,errors}=await fixture(t,true)
  await p.goto(base)
  await ready()
- const old=await cache()
- assert.deepEqual(drain('previous installation'),[])
- await p.evaluate(()=>{
-  const setup=JSON.parse(localStorage['vt-v1-setup'])
-  Object.assign(setup,{track:19,reverse:true,pilot:2,laps:1,continuation:false})
-  localStorage['vt-v1-setup']=JSON.stringify(setup)
-  localStorage['vt-v1-recent']='["sydney","sf"]'
-  localStorage['vt-v1-pip-sf']='1'
-  localStorage['vt-v1-win-19-reverse']='1'
-  localStorage['vt-v1-record-time-19']='{"time":40,"pilot":2}'
-  localStorage['vt-v1-cup-8-1']='1'
- })
- const initial=await state()
+ const old=Object.keys(await cache()).sort()
+ await p.evaluate(()=>localStorage.setItem('vt-v1-record-time-19',JSON.stringify({time:42,pilot:2})))
  upgrade()
  await p.evaluate(async()=>{
-  const changed=new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',()=>resolve(),{once:true}))
+  const changed=new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}))
   await (await navigator.serviceWorker.getRegistration()).update()
   await changed
  })
  await ready()
- const installed=await inventory()
- const versions=o=>Object.entries(o).map(([k,v])=>k+' ('+v.length+')').sort().join(', ')
- t.diagnostic(versions(old)+' -> '+versions(installed))
- assert.notDeepEqual(Object.keys(old).sort(),Object.keys(installed).sort())
- await p.reload();await ready()
- assert.match(await button('track').textContent(),/Harbour Rush/)
- assert.deepEqual(await state(),initial)
- assert.deepEqual(drain('upgraded public game'),[])
- for(const [path,action] of [[race,'start'],[tour,'depart']]){
-  await p.goto(base+path)
-  await button(action).waitFor()
-  assert.equal(p.url(),base)
-  assert.match(await p.locator('.travel-poster').textContent(),title)
-  assert.equal(await p.locator('#hud').isVisible(),false)
-  assert.equal(await p.locator('[data-action=install],[data-action=track],[data-action=destinations],[data-action^=mode-]').count(),0)
-  assert.equal(await p.evaluate(()=>streams.length),0)
-  const requested=drain(action+' staged')
-  assert.ok(requested.includes('world-moon.mjs')&&requested.includes('route-moon.mjs'))
-  assert.ok(!requested.includes('music/moon.mp3'))
-  if(action==='start'){
-   await tap('level');await tap('grade-0')
-   await p.evaluate(async()=>{
-    const {Race}=await import('./race.mjs')
-    const tick=Race.prototype.tick
-    // Exercise the real finish and persistence code with the normal planner.
-    Race.prototype.tick=function(){
-     for(let i=0;i<50&&!this.done;i++)tick.call(this)
-     if(this.done)window.finish=[this.course.id,this.racers.length,this.me.lap]
-    }
-   })
-  }else{
-   await tap('flip');await tap('stops')
-   assert.equal(await p.locator('[data-action^="landmark-"]').count(),4)
-   await tap('landmark-1')
-  }
-  await tap(action)
-  await p.waitForFunction(()=>streams.some(({el,ctx})=>el.src.endsWith('/music/moon.mp3')&&el.loop&&el.currentTime>.1&&ctx.state==='running'))
-  if(action==='start'){
-   await p.locator('#menu.results').waitFor({timeout:60000})
-   assert.deepEqual(await p.evaluate(()=>finish),['moon',8,1])
-   assert.doesNotMatch(await p.locator('#menu').textContent(),/New personal best/)
-  }else{
-   await p.locator('#guide [data-action=later]').tap()
-   await p.locator('#world').tap({position:{x:140,y:240}})
-   await p.locator('#world').tap({position:{x:140,y:240}})
-   await p.locator('#pause').tap()
-   await tap('quit')
-  }
-  assert.deepEqual(await p.evaluate(()=>writes),[])
-  assert.deepEqual(await state(),initial)
-  assert.deepEqual(await inventory(),installed)
-  assert.ok(drain(action+' played').includes('music/moon.mp3'))
-  if(action==='start')await tap('home')
-  else await p.reload()
-  await button('track').waitFor()
-  assert.equal(p.url(),base)
-  assert.match(await button('track').textContent(),/Harbour Rush/)
-  await tap('track')
-  assert.equal(await p.locator('#track-list article').count(),23)
-  assert.equal(await p.locator('.recent article').count(),2)
-  assert.doesNotMatch(await p.locator('#menu').textContent(),title)
-  await tap('back')
-  assert.deepEqual(await state(),initial)
-  assert.deepEqual(await inventory(),installed)
-  assert.deepEqual(drain(action+' returned to public game'),[])
- }
+ assert.notDeepEqual(Object.keys(await inventory()).sort(),old)
  await p.context().setOffline(true)
- await p.reload();await button('track').waitFor()
- assert.match(await button('track').textContent(),/Harbour Rush/)
- assert.deepEqual(await state(),initial)
+ await p.goto(base+tour+'-reverse/lantern-court')
+ await p.reload()
+ await button('depart').waitFor()
+ assert.match(await p.locator('.travel-poster').textContent(),/Crescent Court.*Reverse/s)
+ assert.match(await button('stops').textContent(),/Lantern Court/)
+ await tap('depart')
+ assert.equal(await p.locator('#guide').isVisible(),true)
+ await p.waitForFunction(()=>streams.some(({el,ctx})=>el.src.endsWith('/music/moon.mp3')&&!el.paused&&el.currentTime>.2&&ctx.state==='running'))
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage['vt-v1-record-time-19']).time),42)
  assert.deepEqual(errors,[])
 })

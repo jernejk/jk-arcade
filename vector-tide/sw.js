@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '46e7e69d59cadf7f4c1789f6'
+const appVersion = '4c42e03b9af2c2c1079dda10'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -142,6 +142,10 @@ const appFiles = [
   "manifest.webmanifest",
   "merge.mjs",
   "mirror.mjs",
+  "moon-court.mjs",
+  "moon-forms.mjs",
+  "moon-gardens.mjs",
+  "moon-post.mjs",
   "music/ALPINE.md",
   "music/MUSIC.md",
   "music/OPEN-MUSIC.md",
@@ -169,6 +173,7 @@ const appFiles = [
   "route-atlantis.mjs",
   "route-chongqing.mjs",
   "route-melbourne.mjs",
+  "route-moon.mjs",
   "route-sf.mjs",
   "route-sydney.mjs",
   "route-wakanda.mjs",
@@ -195,9 +200,10 @@ const appFiles = [
   "wild-shapes.mjs",
   "wild-stone.mjs",
   "wild.mjs",
+  "world-moon.mjs",
   "world.mjs"
 ]
-const musicVersion = 'cd78aa586c16e11fc0e415ec'
+const musicVersion = '950b420b263a08e40444e32c'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -217,6 +223,7 @@ const musicFiles = [
   "music/maribor.mp3",
   "music/melbourne.mp3",
   "music/menu.mp3",
+  "music/moon.mp3",
   "music/nexus.mp3",
   "music/prism.mp3",
   "music/sf.mp3",
@@ -244,6 +251,7 @@ const musicHashes = {
   "music/maribor.mp3": "f0014c3e83412b8cbc2e69b0c21a992e57e7abce459787edb054c2c1486925bd",
   "music/melbourne.mp3": "f5652f3e5541e551e8b5967f1ba44335d87eb67b3fba8037beb0e2fd94138297",
   "music/menu.mp3": "005b4706d0152c0f250d69d27cf85b23b5b68845fe97265356ba265c04397c0c",
+  "music/moon.mp3": "d88fe442f14c7f4820a31942ffd80a6cfdad63b2c30fcab754334317f0a7078a",
   "music/nexus.mp3": "bffc396fe0f1c32be79d4d529159ebaf65a75583a0698ffd3551cb34e3a85136",
   "music/prism.mp3": "21e608be9aa61c53151831d550f44b0242df232a40fbeabc14fc240b522e448c",
   "music/sf.mp3": "6e2f16622f62e1af6e0f02deb119c627514c967781ca8cfa23d7f03abd693e5b",

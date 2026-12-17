@@ -59,7 +59,7 @@ export function landmarkCamera(camera,stop,t) {
 // sweep fits inside the same overhead and shoulder margins as the vehicles.
 export function pilotCamera(camera, course, pilot, shot) {
   const {kind,t,index}=shot;
-  if(kind==='horizon')return horizonCamera(camera,course,pilot);
+  if(kind==='horizon')return horizonCamera(camera,course,pilot,shot.reveals);
   const u=ease(t), sign=index%2 ? -1 : 1;
   const f=course.at(pilot.s,pilot.x);
   const portrait=camera.aspect<1;
@@ -100,16 +100,42 @@ export function pilotCamera(camera, course, pilot, shot) {
 // Crescent Court's traveling transition: a level forward composition. Use
 // real sampled road points (including on reverse laps) so the dolly stays on
 // the track through bends. The ship is a small foreground reference, not the aim.
-function horizonCamera(camera,course,pilot){
+export function horizonCue(course,s,reveals){
+  let best=null;
+  for(const cue of reveals||[]){
+    const at=(course.reverse?-cue.at:cue.at)*course.length;
+    const delta=wrap(s-at+course.length/2,course.length)-course.length/2;
+    if(delta<=-cue.enter||delta>=cue.exit)continue;
+    // Peak while the landmark is still ahead, then let the road take over.
+    const inWeight=ease(Math.min(1,(delta+cue.enter)/(cue.enter*.47)));
+    const outWeight=1-ease(Math.max(0,(delta+cue.enter*.47)/(cue.exit+cue.enter*.47)));
+    const weight=inWeight*outWeight;
+    if(!best||weight>best.weight)best={cue,weight};
+  }
+  return best;
+}
+
+function horizonCamera(camera,course,pilot,reveals){
   const portrait=camera.aspect<1;
-  const trailing=course.at(pilot.s-(portrait?19:16),pilot.x*.25);
+  const rig=horizonCue(course,pilot.s,reveals);
+  const travelSign=course.reverse?-1:1;
+  // Dollying toward the far rail gives the eye room to follow the point of interest.
+  const drift=rig?-travelSign*Math.sign(rig.cue.side||1)*rig.cue.drift*rig.weight:0;
+  const trailing=course.at(pilot.s-(portrait?19:16),pilot.x*.25+drift);
   const ahead=course.at(pilot.s+44);
-  camera.position.copy(trailing.p).addScaledVector(trailing.up,5.4);
-  const target=ahead.p.clone();
+  camera.position.copy(trailing.p).addScaledVector(trailing.up,5.4+(rig?.weight??0)*1.3);
+  const target=ahead.p.clone().add(new Vector3(0,6,0));
+  if(rig){
+    const {cue,weight}=rig;
+    const scenery=(course.base||course).point(cue.at,cue.side).p.add(new Vector3(0,cue.height,0));
+    target.lerp(scenery,weight*cue.blend);
+  }
   const distance=Math.hypot(target.x-camera.position.x,target.z-camera.position.z);
-  const rise=target.y+6-camera.position.y;
-  target.y=camera.position.y+Math.max(-.045*distance,Math.min(.19*distance,rise));
+  const rise=target.y-camera.position.y;
+  const pitchMax=.19+(rig?.weight??0)*.29;
+  target.y=camera.position.y+Math.max(-.045*distance,Math.min(pitchMax*distance,rise));
   camera.up.set(0,1,0);
   camera.lookAt(target);
-  camera.fov=portrait?72:59;
+  if(rig)camera.rotateZ(Math.sign(drift)*.026*rig.weight);
+  camera.fov=(portrait?72:59)+(rig?.weight??0)*(portrait?5:4);
 }

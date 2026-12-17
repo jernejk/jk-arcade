@@ -26,3 +26,27 @@ export function moonViews(base){
   return {...s,eye:offset(side,height,distance),end:offset(side*.65,height*.84,distance*.54),look:offset(targetSide,targetUp,15),fov:53,portraitFov:63};
  });
 }
+
+
+export const moonPost={
+ at:.087,name:'Moon Post',clue:'Look for the little courier above the last reflecting pool.',look:[-12,32,-287],eye:[2,35,-265],end:[4,34,-288],fov:55,
+ coat:0xb694dc,
+ costume(b,l,{scarf,purple,mint,blue,rose}){
+  scarf(0xb699dc);
+  b.drum(0xece6ff,0,1.58,0,1.22,.44,1.2);
+  b.bulb(purple,0,1.77,.08,1.05,.39,.86);
+  l.star(mint,0,1.69,.98,.29,4);
+  b.drum(blue,-1.17,-.76,.93,.19,.71,.17);
+  l.bulb(rose,-1.17,-.34,.93,.23,.29,.23);
+ }
+};
+
+// Camera cues track scenery that already exists at these exact road anchors.
+// Metre windows are measured in the direction of travel (forward or reverse).
+export const moonReveals=[
+ {id:'lunar-quarter',at:.215,side:79,height:37,enter:163,exit:24,drift:2.4,blend:.78},
+ {id:'rose-express',at:.29,side:0,height:38,enter:124,exit:18,drift:1.8,blend:.94},
+ {id:'evening-bell',at:.531,side:-33,height:13,enter:122,exit:13,drift:3.3,blend:1},
+ {id:'quartz-mill',at:.78,side:-38,height:27,enter:126,exit:16,drift:3,blend:.95},
+ {id:'answering-mill',at:.903,side:39,height:23,enter:127,exit:17,drift:3,blend:.88}
+];

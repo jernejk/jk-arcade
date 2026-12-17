@@ -12,18 +12,19 @@ import { stops as asgard } from './route-asgard.mjs';
 import { stops as wakanda } from './route-wakanda.mjs';
 import { stops as atlantis } from './route-atlantis.mjs';
 import { tunes } from './radio.mjs';
+import { stops as moon,moonReveals } from './route-moon.mjs';
 import { clockStops } from './clock-stops.mjs';
 import { horizonStops } from './tour-horizons.mjs';
 import { tracks, wrap } from './tracks.mjs';
 import { itinerary, shotAt, tourSpeed, views } from './tour-camera.mjs';
 import { $, two } from './instruments.mjs';
 
-const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf,melbourne,sydney,asgard,atlantis,wakanda};
+const stops={...brisbaneStops,...worldStops,...horizonStops,clock:clockStops,chongqing,sf,melbourne,sydney,asgard,atlantis,wakanda,moon};
 const rivers={...riverStops,...sloveniaStops,...wildStops,tokyo:tokyoStops};
 for(const [id,scenes] of Object.entries(rivers)){
  stops[id]=stops[id].concat(scenes);
 }
-export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22];
+export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22,23];
 export const place=c=>c.region.split(' · ')[0];
 export const guideRoute=c=>itinerary(c,c.tourStops?.(c.base||c)??stops[c.id]);
 // A stop keeps the same address even when the order changes in reverse.
@@ -133,7 +134,7 @@ export class Guide {
   // Preserve the bespoke landmark compositions. Between them, look along the
   // route instead of rotating around the pilot or cutting to its cockpit.
   if(shot.kind==='landmark')return this.motion?shot:{...shot,t:.5};
-  return {...shot,kind:'horizon',t:0};
+  return {...shot,kind:'horizon',t:0,reveals:this.motion?moonReveals:null};
  }
  get label(){
   return this.moonScenic&&this.mode===0?'Director':!this.motion && this.mode<2?'Chase':views[this.mode];

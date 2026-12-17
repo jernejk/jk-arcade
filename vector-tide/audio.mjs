@@ -179,7 +179,7 @@ const recordings = {
   chongqing: 'circuit', sf: 'valley', festival: 'prism',
   melbourne: 'melbourne', sydney: 'sydney',
   asgard: 'asgard', atlantis: 'atlantis',
-  wakanda: 'wakanda',
+  wakanda: 'wakanda', moon: 'prism',
 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0

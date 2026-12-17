@@ -7,6 +7,7 @@ import { pip as sydney } from './route-sydney.mjs'
 import { pip as asgard } from './route-asgard.mjs'
 import { pip as wakanda } from './route-wakanda.mjs'
 import { pip as atlantis } from './route-atlantis.mjs'
+import { moonPost } from './route-moon.mjs'
 
 // Artwork and its find camera use fixed world positions so reversing a course
 // leaves the hiding place unchanged. Only the clue distance runs backwards.
@@ -15,7 +16,7 @@ function stop(at,name,clue,look,eye,end) {
 }
 
 export const sightings = {
-  chongqing, sf, melbourne, sydney, asgard, atlantis, wakanda,
+  chongqing, sf, melbourne, sydney, asgard, atlantis, wakanda, moon:moonPost,
   brisbane: stop(0.637, 'Chip Thief', 'At Streets Beach, a long beak is closing in on the last chip.',
     [477.69,37.84,211.7], [465.26,39.69,195.95], [458,37.2,207.04]),
   lagoon: stop(0.461, 'Duck Patrol', 'The village on stilts has a very small lifeguard.',
