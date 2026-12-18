@@ -1,3 +1,4 @@
+import {Vector3} from './three.mjs';
 import {Section,TAU,lampGlow} from './city-geometry.mjs';
 import {carve,disc,limb,oval} from './doom-cast-forms.mjs';
 
@@ -113,12 +114,11 @@ function gauntlet(){
   s.beam(honey,[0,7.92,3.05],[d*2.33,7.61,2.63],.24);
   s.beam(gilt,[0,7.71,3.09],[d*2.39,7.45,2.7],.16);
  }
- oval(s,honey,2.06,6.87,2.57,.77,.84,.83);
- oval(s,honey,.56,8.83,2.58,.56,.53,.74);
- for(const [x,y,dx] of [[-1.68,8.51,-2.34],[-.56,8.72,-1.16]]){
-  limb(s,brass,[x,y,2.02],[dx,y+1.6,1.83],.54,.49);
-  limb(s,gilt,[dx,y+1.6,1.83],[dx+.26,y+1.67,.55],.51,.39);
- }
+ // Broad metacarpal plates and a flared thenar pad anchor the digits
+ // under the palm, rather than floating off the gem bezels.
+ oval(s,honey,2.06,6.87,2.44,.77,.84,.89);
+ for(const [x,y,r] of [[-1.74,8.6,.48],[-.58,8.83,.56],[.56,8.93,.57],[1.69,8.75,.51]])
+  oval(s,brass,x,y,2.04,r,.48,.62);
  // Four knuckle bezels, thumb and the larger central stone sit on one
  // armature. Facet highlights leave the saturated centres easy to count.
  for(const [i,[x,y,z,color]] of stones.entries()){
@@ -131,29 +131,39 @@ function gauntlet(){
  return s;
 }
 
-function digit(s,l,r){
- carve(s,[honey,gilt,brass,gilt],[[0,r*.8,r*.81],[.13*l,r,r],[.22*l,r,r],
-  [.89*l,r*.87,r*.87],[l,r*.58,r*.58]],7);
- s.beam(rim,[-r*.54,.26*l,r*.72],[-r*.48,.86*l,r*.67],.075);
+function digit(s,l,r,tip=false){
+ carve(s,[honey,gilt,brass,gilt],[[0,r*.86,r*.83],[.15*l,r,r*.9],[.34*l,r*.99,r*.93],
+  [.72*l,r*.91,r*.83],[.94*l,r*.78,r*.69],[l,r*.58,r*.53]],9);
+ // Bevelled plates share the rounded hinge width. The darker seam suggests
+ // the third phalanx without introducing another visibly detached joint.
+ s.beam(rim,[-r*.43,.22*l,r*.82],[-r*.36,.74*l,r*.78],.055);
+ if(tip)s.beam(honey,[-r*.44,.59*l,r*.805],[r*.44,.59*l,r*.805],.075,.07);
 }
 
-// Two links meet at one analytically solved knuckle. Authoring fingertip
-// paths makes contact independent of frame rate, restarts and chapter jumps.
-function finger(k,hand,name,x,y,z,upper,lower,bend,r){
+const digitAxis=new Vector3(0,1,0),palmward=new Vector3(0,0,-1);
+// Model the bend in depth, toward the palm. Solving it in the image plane
+// made the fingers look broken sideways even when the fingertips met.
+function finger(k,hand,name,x,y,z,upper,lower,r,pole=palmward){
  const proximal=new Section(),distal=new Section();
- digit(proximal,upper,r);digit(distal,lower,r*.91);
- oval(proximal,honey,0,upper,0,r*.87,r*.85,r*.88);
- const hinge=k.node(hand,x,y,z);
- const first=k.actor(hinge,name,0,0,0,proximal);
- const second=k.actor(first,name+' tip',0,upper,0,distal);
+ digit(proximal,upper,r);digit(distal,lower,r*.92,true);
+ oval(proximal,honey,0,upper,0,r*.86,r*.76,r*.85);
+ oval(distal,brass,0,0,0,r*.75,r*.55,r*.76);
+ const first=k.actor(hand,name,x,y,z,proximal);
+ const second=k.actor(hand,name+' tip',x,y+upper,z,distal);
  k.node(second,0,lower,0,name+' contact');
- return (u,v,curl=0)=>{
-  hinge.rotation.x=curl;
-  const dx=u-x,dy=v-y;
-  const cos=(dx*dx+dy*dy-upper*upper-lower*lower)/(2*upper*lower);
-  const angle=bend*Math.acos(Math.max(-1,Math.min(1,cos)));
-  first.rotation.z=Math.atan2(-dx,dy)-Math.atan2(lower*Math.sin(angle),upper+lower*Math.cos(angle));
-  second.rotation.z=angle;
+ const base=new Vector3(x,y,z),axis=new Vector3(),side=new Vector3(),direction=new Vector3();
+ return (u,v,w)=>{
+  axis.set(u-x,v-y,w-z);
+  const length=axis.length();
+  axis.divideScalar(length);
+  const reach=Math.min(length,upper+lower-.002);
+  const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
+  side.copy(pole).addScaledVector(axis,-pole.dot(axis)).normalize();
+  second.position.copy(base).addScaledVector(axis,along)
+   .addScaledVector(side,Math.sqrt(Math.max(0,upper*upper-along*along)));
+  first.quaternion.setFromUnitVectors(digitAxis,direction.subVectors(second.position,base).normalize());
+  second.quaternion.setFromUnitVectors(digitAxis,direction.copy(base).addScaledVector(axis,reach)
+   .sub(second.position).normalize());
  };
 }
 
@@ -180,9 +190,11 @@ export function thanos(kit,anchor){
  const head=kit.actor(stage,'Titan body and mask',0,16.67,.21,titanHead());
  const hand=kit.actor(stage,'Six stones on a moving gold Gauntlet',6.8,10.75,1.7,gauntlet());
  lampGlow(hand,stones.map(([x,y,z,c])=>[x,y,z+.05,c]),1.53);
- const thumb=finger(kit,hand,'Thumb',2.3,6.81,3.2,2.11,1.86,1,.57);
- const middle=finger(kit,hand,'Middle',.56,9,3.2,1.64,1.51,-1,.48);
- const index=finger(kit,hand,'Index',1.68,8.73,2.03,1.89,1.52,1,.48);
+ const thumb=finger(kit,hand,'Thumb',2.25,6.81,2.85,2.04,1.83,.59,new Vector3(.76,0,-.65));
+ const middle=finger(kit,hand,'Middle',.56,8.97,2.13,1.83,1.58,.52);
+ const index=finger(kit,hand,'Index',1.69,8.79,2.02,1.72,1.43,.49);
+ const ring=finger(kit,hand,'Ring',-.58,8.83,2.02,1.55,1.27,.48);
+ const pinky=finger(kit,hand,'Pinky',-1.74,8.59,2.02,1.27,1.12,.42);
  const spark=flash(kit,hand);
  return (p,m,smooth)=>{
   stage.visible=p>=.492&&p<.76;
@@ -192,9 +204,16 @@ export function thanos(kit,anchor){
   head.rotation.set(.11-.15*turn+.085*pinch-.065*release,-.34+.52*turn-.13*release,.025*pinch);
   hand.rotation.set(.84*(1-raise)+.087*release-.067*settle,-.17*(1-raise),
    -1.44*(1-raise)+.08*(raise-pinch)+.164*release-.098*settle,'ZXY');
-  thumb(4.85-1.93*pinch+1.17*release-.34*settle,9.02+1.41*pinch-.53*release-.36*settle);
-  middle(.16+2.76*pinch-2.41*release-.32*settle,11.82-1.39*pinch+.86*release,-1.84*release+.27*settle);
-  index(2.79-1.31*pinch+1.39*release-.51*settle,11.85+.19*pinch-.65*release+.24*settle);
+  thumb(4.81-1.89*pinch+1.03*release-.26*settle,
+   9.18+1.25*pinch-.64*release-.22*settle,2.97+.23*pinch-.24*release);
+  middle(.52+2.4*pinch-1.65*release-.46*settle,
+   12.12-1.69*pinch+1.52*release-.43*settle,2.24+.96*pinch-1.89*release);
+  index(2.01+.11*pinch+.2*release-.18*settle,
+   11.59-.46*pinch+.48*release-.23*settle,1.90-1.03*pinch+.82*release-.17*settle);
+  ring(-.74-.17*pinch+.13*release,
+   11.38-.37*pinch+.37*release-.22*settle,1.95-.48*pinch+.35*release);
+  pinky(-2.01-.26*pinch+.11*release,
+   10.73-.27*pinch+.22*release-.15*settle,1.94-.39*pinch+.26*release);
   spark.visible=dt>=0&&dt<.0019;
   spark.scale.setScalar(.12+1.04*(1-smooth(dt/.0019)));
  };
