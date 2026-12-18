@@ -107,10 +107,21 @@ function head(k,g){
  for(let i=-1;i<=1;i++)s.beam(ink,[i*.46,2.33,3.12],[i*.46,2.89,3.21],.12);
  k.faces(g,s);
 }
+// Worn faces meet the sea below the elevated road, not a floating prop's
+// arbitrary cut line. Shores are intentionally absent from Battleworld.
+function foundation(s,x,y,z,w,d,drop){
+ const stone=[ink,shade,0x504559,0x57495d,0x393c59];
+ const p=(i,b)=>[x+Math.sin((i+.44)*TAU/6)*(w+(b?4:0)),b?y-drop:y,z+Math.cos((i+.44)*TAU/6)*(d+(b?5:0))];
+ for(let i=0;i<6;i++){
+  s.face(stone[i%stone.length],p(i,true),p(i,false),p(i+1,false),p(i+1,true));
+  s.face(0x54515e,[x,y,z],p(i,false),p(i+1,false));
+ }
+}
 function sovereign(k,q,x,h,size){
  const g=k.site(q,x,h),s=new Section();
  g.name='Doom · sovereign of the branch';
  g.userData.dynamic=true;g.scale.setScalar(size);
+ foundation(s,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
  s.drum(shade,0,0,0,6.4,5.5,2.4,9);s.drum(green,0,2.4,0,5.6,4.7,.6,9);
  carve(s,[ink,cloth,green,metal],[[2.7,4.5,2.4],[5.4,4.3,2.52],[10.82,3.48,1.9],[15.21,5.26,2.76],[16.93,3.56,2.37]],10);
  for(const d of sides){
@@ -143,8 +154,8 @@ function globe(k){
   for(let i=0;i<b;i++)for(let k=0;k<n;k++){
    const lat=-1.28+2.56*(i+.5)/b,lon=(j+((k+.5)/n))*TAU/3;
    const land=(Math.sin(lon*2.73+lat*4.6)+.72*Math.cos(lon*5.1-lat*5.2)+Math.cos(lon*1.23+lat*2.1))>.63;
-   const c=i<1||i>b-2?0x97b5b7:land?[0x648075,0x6e9387,0x586d5d,0x748672][(k+i)%4]
-    :[0x375374,0x465d81,0x536887,0x486384][(k+i)%4];
+   const c=i<1||i>b-2?0xc2cbd0:land?[0x74927b,0x7ea485,0x657c5d,0x82995f][(k+i)%4]
+    :[0x335b8e,0x386996,0x487bb0,0x416b96][(k+i)%4];
    s.face(c,point(i,k),point(i+1,k),point(i+1,k+1),point(i,k+1));
   }
   for(const side of [0,n])for(let i=0;i<b;i++){
@@ -199,6 +210,7 @@ function shields(k,q,x){
 function tower(k){
  const g=k.site(.515,48,-3),s=new Section();
  g.name='Stark Tower · abandoned';g.userData.dynamic=true;g.rotation.y-=.36;
+ foundation(s,3,0,3,19,21,Math.max(12,g.position.y));
  s.block(ink,0,19,0,33,39,26);s.block(shade,-1.2,50,0,28,33,24);
  s.block(metal,1.6,63.8,2.7,25,3.8,20);s.block(ink,1.4,76.5,2.8,19,25,18);
  s.face(shade,[-12,65.5,12],[-8,88.8,9],[8,88.8,9],[14,65.5,12]);
@@ -222,8 +234,8 @@ function islands(k,q,count,start){
  g.name='Battleworld · assembled horizon';g.userData.dynamic=true;
  for(let i=0;i<count;i++){
   const side=sides[i%2],j=(i/2)|0;
-  const x=side*(start+j*23+(i%3)*7),y=41+(i*29)%47,z=-36-j*36;
-  const r=18+(i*13)%12,d=r*.68;
+  const x=side*(start+j*16+(i%3)*5),y=41+(i*17)%47,z=-24-j*26;
+  const r=22+(i*13)%14,d=r*.71;
   const p=(k,f=1)=>[x+Math.cos(TAU*k/6)*r*f,y,z+Math.sin(TAU*k/6)*d*f];
   const tip=[x+side*r*.29,y-r*(.65+(i%3)*.22),z-d*.1];
   for(let j=0;j<6;j++){
@@ -309,6 +321,7 @@ export function lap3Scene(k,{sky,scene}={}){
  const fracture=globe(k);
  const ruins=k.site(.308,42,-3),masonry=new Section();
  ruins.name='Fallen city · empty silhouettes';ruins.userData.dynamic=true;
+ foundation(masonry,13,0,-11,31,35,Math.max(12,ruins.position.y));
  for(let i=0;i<8;i++){
   const a=i*2.399,x=10+Math.cos(a)*(11+i*2.5),z=-19+Math.sin(a)*(13+i*2.21);
   building(masonry,Math.max(-12,x),0,z,6+i%4,15+i*3,7+i%3,i,.27);
