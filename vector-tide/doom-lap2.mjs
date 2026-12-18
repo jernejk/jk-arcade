@@ -63,19 +63,25 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
    k.faces(g,s);g.visible=false;sites.push(g);
   }
  }
- // The next confrontation is only a silhouette in this cut. Establish
- // his position above the fallen team without replaying the Snap.
+ // Readable helmet, chin and shoulder armour against the rim-lit summit.
+ // The outline is staged at the same anchor as the original witness shot.
  const ridge=memorial,summit=k.node(ridge,39,41.1,-5,'Thanos waiting at the summit');
  summit.userData.dynamic=true;summit.visible=false;summit.scale.setScalar(1.45);
- const silhouette=new Section(),night=0x25203a,metal=0x95619e,visor=0xc98bc6;
+ const silhouette=new Section(),night=0x25203a,iron=0x554252,goldTrim=0xc19562,skin=0x82567f;
  silhouette.block(0x534461,0,-.3,0,5.4,.8,4.4);
- silhouette.block(night,-.55,1,0,.76,2,1);
- silhouette.block(night,.55,1,0,.76,2,1);
- silhouette.block(night,0,2.64,0,2.05,1.9,1.23);
- silhouette.block(metal,0,3.39,.12,2.65,.45,1.36);
- silhouette.block(visor,0,4.04,.05,1.14,1.05,.98);
- silhouette.block(night,-1.21,2.32,0,.55,1.62,.8);
- silhouette.block(metal,1.33,2.39,.1,.63,1.61,.9);
+ silhouette.block(night,0,2.58,0,1.98,1.68,1.22);
+ silhouette.block(iron,0,3.26,0,2.67,.46,1.38);
+ silhouette.block(skin,0,3.97,.04,1.08,1.10,.90);
+ for(const d of [-1,1]){
+  silhouette.block(night,d*.55,1,0,.76,2,1);
+  silhouette.block(d===1?iron:night,d*1.25,2.23,.03,.60,1.51,.83);
+  silhouette.face(goldTrim,[d*.72,3.39,.70],[d*1.55,3.24,.73],
+   [d*1.24,3.07,.73],[d*.84,3.15,.70]);
+  silhouette.face('#654065',[d*.50,3.88,.504],[d*.30,3.48,.54],[d*.22,3.72,.52]);
+ }
+ silhouette.face(goldTrim,[-.48,4.21,.42],[0,4.43,.49],[.48,4.21,.42],[0,4.08,.535]);
+ silhouette.face('#dab6a0',[-.36,4.038,.521],[-.09,3.985,.574],[-.08,4.025,.581],[-.34,4.086,.518]);
+ silhouette.face('#dab6a0',[.085,3.985,.574],[.36,4.038,.521],[.34,4.086,.518],[.08,4.025,.581]);
  k.faces(summit,silhouette);
  // Use the same body, shield and planted front boot. The second visit is
  // an acting beat, not a second copy of the mountain or an outro title.
