@@ -3,7 +3,7 @@
 import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
-import {funeralAt,funeralRaft} from './doom-funeral.mjs';
+import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {stageKeeper,timelineSky} from './doom-loki-tree.mjs';
 
@@ -86,15 +86,15 @@ const takes=[
  [1.549,1.606,places.hammer,33,[25,13,38],[34,15,30],[34,13,3],37,67],
  [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
  [1.817,1.889,places.tony],
- [1.889,1.917,funeralAt,28,[10,11,29],[15,9,23],[29,.6,-3],41,58],
+ [1.889,1.922,funeralAt],
  [1.922,1.951,places.tree,0,[2,14,133],[-4,18,89],[-7,32,0],54,80]
 ];
 function pose(course,take,p){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
  const r=new Vector3(f.right.x,0,f.right.z).normalize(),d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
- if(at===places.tony){
-  const shot=lastShot(p);
+ if(at===places.tony||at===funeralAt){
+  const shot=at===funeralAt?farewellShot(p):lastShot(p);
   return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
  }
  const aim=look.slice();
@@ -108,8 +108,6 @@ function pose(course,take,p){
   const incoming=ramp(p,1.554,1.565)*(1-ramp(p,1.566,1.576)),lift=ramp(p,1.578,1.591);
   aim[0]+=3*incoming+lift;aim[1]+=3.3*incoming+3.1*lift;
  }
- if(at===funeralAt){const drift=ramp(p,1.885,1.919);aim[0]=25+8*drift;aim[1]=-1;aim[2]=3-14*drift;}
-
  if(at===places.relay){
   const {i,u}=relayTime(p),a=runnerMarks[i],b=runnerMarks[i+1];
   const arc=Math.sin(Math.PI*u);
@@ -860,7 +858,7 @@ function stages(k,{group,course,scene}){
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(escarpment,1.329,1.889);
   on(line,1.329,1.395);on(relay,1.367,1.509);on(hammer,1.477,1.613);
-  on(field,1.556,1.708);on(snap,1.67,1.893);on(memorial,1.88,1.921);on(tree,1.91,2.044);
+  on(field,1.556,1.708);on(snap,1.67,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);keep(p);
   veilUniform.wake.value=ramp(p,1.973,1.995)*(1-ramp(p,2.0,2.027));
