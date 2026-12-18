@@ -61,29 +61,27 @@ const colors={blue:0x456fbd,ice:0x90f6ef,rust:0xb23a44,rose:0xe77b8a,amber:0xffb
 const hue=[0x68ec8b,0xa989ff,0x88e9ff,0xffbb6d,0xff7771,0xfff4a2];
 function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
  const g=k.node(parent,x,y,z,label),p=new Section(),limbs=[];
+ const titan=c===colors.purple,uniform=titan?0x313450:c;
+ const skin=label==='Valkyrie'?0xae7c67:label==='Wanda'?0xe4b39c:label==='Captain Marvel'?0xe6bf9d:label==='Shuri'?0x9e6e55:c;
  g.userData.dynamic=true;g.scale.setScalar(s);
  // Faceted bevels establish knees, boots, shoulder plates and helmet; this
  // is actual shallow 3-D geometry, not character sprites over the road.
- if(!articulate){p.block(c,-.66,1.6,.08,1.04,3.2,1.38);p.block(c,.66,1.67,-.11,1.04,3.34,1.38);}
- p.hull(c,[[-1.21,3,-.83],[1.21,3,-.83],[1.21,3,.84],[-1.21,3,.84]],
+ if(!articulate&&!titan){p.block(c,-.66,1.6,.08,1.04,3.2,1.38);p.block(c,.66,1.67,-.11,1.04,3.34,1.38);}
+ if(!titan)p.hull(uniform,[[-1.21,3,-.83],[1.21,3,-.83],[1.21,3,.84],[-1.21,3,.84]],
   [[-1.8,5.68,-.8],[1.8,5.68,-.8],[1.8,5.68,.9],[-1.8,5.68,.9]]);
  if(c===colors.purple){
-  carve(p,[0x754570,0xb471a0,0xb471a0,0x935483],[
-    [5.52,.68,.7,.13],[5.77,.97,.79,.12],[6.23,1.03,.89,.12],[6.83,.95,.81,.07],[7.14,.62,.64,.03]
-  ],8);
-  p.beam(0x663b60,[-.74,6.45,.93],[.74,6.45,.93],.12,.12);
-  for(const q of [-1,1]){
-   p.beam(0xc38cae,[q*.1,6.33,.975],[q*.54,6.4,.887],.075,.054);
-   p.beam(0x6d4366,[q*.21,5.76,.83],[q*.3,6.12,.96],.08,.079);
-   p.beam(colors.amber,[q*1.28,5.59,-.13],[q*2.27,4.88,.12],.47,.41);
-  }
-  p.beam(0x553747,[-.47,6.04,.94],[.46,6.02,.95],.073,.072);
+  drawTitan(p,label==='Thanos after Tony’s snap');
  }else{
-  carve(p,c,[[5.55,.72,.67,.13],[5.82,.95,.83,.13],[6.58,1.02,.81,.08],[6.95,.75,.65,.05]],7);
-  p.face(0x322e3b,[-.63,6.52,.86],[.64,6.52,.86],[.55,6.23,.94],[-.56,6.27,.94]);
+  carve(p,skin,[[5.55,.72,.67,.13],[5.82,.95,.83,.13],[6.58,1.02,.81,.08],[6.95,.75,.65,.05]],7);
+  if(!articulate)p.face(0x322e3b,[-.63,6.52,.86],[.64,6.52,.86],[.55,6.23,.94],[-.56,6.27,.94]);
+  else {
+   for(const d of [-1,1])p.face(0x39263e,[d*.13,6.42,.93],[d*.66,6.48,.839],[d*.42,6.35,.916]);
+   if(label!=='Wanda')p.face(0x654339,[-.37,6.02,.89],[.36,6.03,.89],[.18,5.97,.92]);
+  }
  }
 
  for(const side of [-1,1]){
+  if(titan)continue;
   if(!articulate){
    p.beam(c,[side*1.64,5.09,.27],[side*2.39,3.58,.44],.95,.74);
    p.block(colors.ink,side*.65,.34,.36,1.03,.62,1.54);
@@ -93,7 +91,7 @@ function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
   const elbow=[side*.43,-1.32,.35],wrist=[-side*.23,-2.24,.78];
   upper.beam(c,[0,0,0],elbow,.96,.73);
   lower.beam(c,[0,0,0],wrist.map((v,i)=>v-elbow[i]),.68,.58);
-  stride.beam(colors.ink,[0,0,0],[side*.28,-1.41,.30],.91,.76);
+  stride.beam(label==='Captain Marvel'?0x304883:colors.ink,[0,0,0],[side*.28,-1.41,.30],.91,.76);
   stride.beam(c,[side*.28,-1.41,.30],[side*.17,-2.86,.05],.72,.56);
   stride.block(colors.ink,side*.17,-2.87,.24,.75,.52,1.13);
   const arm=k.actor(g,label+' shoulder '+side,side*1.59,5.12,.17,upper);
@@ -104,6 +102,42 @@ function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
  }
  k.faces(g,p);g.userData.limbs=limbs;return g;
 }
+function polygon(s,c,...pts){
+ if(pts.length<=4){s.face(c,...pts);return;}
+ // All faceted trim here is planar and convex or has a known fan root.
+ for(let i=1;i<pts.length-1;i++)s.face(c,pts[0],pts[i],pts[i+1]);
+}
+// Aged battlefield armor: gold wraps the shoulders, with a heavy gorget,
+// broad sleeveless silhouette and a purple chin below cheek guards.
+function drawTitan(s,detail){
+ const dark=0x25263a,suit=0x3c3b52,oldGold=0x956840,gold=0xc59556,lit=0xd9a96d,skin=0xaa6c96;
+ const quads=(c,...verts)=>polygon(s,c,...verts);
+ carve(s,[0x754666,0xa45d8c,skin,0x90517c],[
+  [5.36,.54,.58,.27],[5.69,.88,.74,.20],[6.11,1.07,.90,.12],
+  [6.79,.99,.83,.07],[7.23,.64,.61,.02]
+ ],detail?7:5);
+ carve(s,[dark,suit,suit],[[2.83,1.02,.65],[3.73,1.31,.74],[4.95,1.92,.96],[5.47,1.29,.76]],detail?6:5);
+ carve(s,gold,[[6.57,1.17,.91,-.04],[6.94,1.13,.91,-.04],[7.40,.73,.69,.02]],detail?6:5);
+ for(const d of [-1,1]){
+  quads(oldGold,[d*.82,5.43,.34],[d*2.35,5.48,.31],[d*2.20,4.73,.68],[d*1.16,4.71,.98]);
+  quads(gold,[d*1.06,5.29,-.61],[d*2.40,5.14,-.48],[d*2.35,5.48,.31],[d*.82,5.43,.34]);
+  quads(lit,[d*.82,5.43,.34],[d*2.35,5.48,.31],[d*2.17,5.31,.52],[d*.74,5.22,.68]);
+  quads(oldGold,[d*.83,5.37,.58],[d*1.16,4.7,.98],[d*.51,4.02,.925],[0,4.11,1.08],[0,5.27,.88]);
+  quads(gold,[d*.76,5.23,.67],[d*1.07,4.73,1.005],[d*.46,4.38,1.075],[0,4.52,1.11],[0,5.11,.99]);
+  quads(lit,[0,4.53,1.13],[d*.52,4.65,1.075],[d*.42,4.75,1.10],[0,4.65,1.14]);
+  quads(gold,[d*.76,6.87,.576],[d*1.10,6.60,.664],[d*.93,5.93,.726],[d*.71,5.76,.81],[d*.73,6.34,.87]);
+  quads(0x583349,[d*.11,6.405,.964],[d*.739,6.54,.91],[d*.654,6.30,.948],[d*.17,6.26,.97]);
+  quads(0xe1bdc8,[d*.22,6.363,1.003],[d*.63,6.41,.965],[d*.54,6.34,.99],[d*.24,6.30,1.005]);
+  quads(0xc187ad,[d*.06,6.35,1.04],[d*.17,6.14,1.046],[0,5.99,1.043]);
+  quads(0x4f2e42,[0,5.925,.99],[d*.53,5.99,.964],[d*.46,5.884,.98],[0,5.856,1.015]);
+  if(detail)for(let i=1;i<=3;i++){const x=d*i*.135;quads(0x764762,[x-.026,5.82,.993],[x+.018,5.82,.997],[x+.044,5.56,.939],[x+.001,5.58,.944]);}
+  s.beam(skin,[d*1.82,4.98,.03],[d*2.35,3.76,.39],1.13,.91);
+  s.beam(oldGold,[d*2.35,3.91,.40],[d*2.53,2.73,.67],.81,.78);
+  s.beam(dark,[d*.60,3.09,.07],[d*.86,1.64,.29],1.12,.98);
+  s.beam(suit,[d*.86,1.76,.27],[d*.91,.32,.34],.87,.92);
+  quads(lit,[d*.52,1.73,.759],[d*1.19,1.71,.762],[d*1.13,1.12,.826],[d*.66,.91,.807]);
+ }
+}
 function armoredGauntlet(k,g,name,x,y,z,scale=1){
  const palm=new Section(),ochre=0xbf7c46,dark=0x572b27,gold=0xffc475;
  palm.hull(gold,[[-.48,-1,-.37],[.46,-1,-.37],[.47,-1,.31],[-.5,-1,.31]],
@@ -113,8 +147,10 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1){
  palm.face(ochre,[-.58,-.54,.322],[.55,-.54,.322],[.7,.5,.322],[-.63,.5,.322]);
  for(let i=0;i<6;i++){
   const xx=-.5+i%3*.49,yy=-.11+Math.floor(i/3)*.39;
-  palm.block(gold,xx,yy,.339,.3,.28,.14);
-  palm.block(hue[i],xx,yy,.39,.25,.24,.17);
+  const socket=[[xx-.145,yy-.13,.345],[xx+.145,yy-.13,.345],[xx+.145,yy+.13,.345],[xx-.145,yy+.13,.345]];
+  palm.face(dark,...socket);
+  const gem=[[xx,yy-.108,.376],[xx+.115,yy,.387],[xx,yy+.108,.383],[xx-.115,yy,.387]];
+  for(let j=0;j<4;j++)palm.face(j===2?gold:hue[i],gem[j],gem[(j+1)%4],[xx,yy,.472]);
  }
  const glove=k.actor(g,name,x,y,z,palm);glove.scale.setScalar(scale);
  const fingers=[];
@@ -135,6 +171,42 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1){
 function plinth(k,g,c,x,z,w,h=3){
  const q=new Section();q.block(c,x,-h*.5,z,w,h,20);k.faces(g,q);
 }
+function ruinedDeck(k,g,name,x,z,width,tone){
+ const s=new Section(),u=width/2;
+ const cut=[[-u+1,-10],[-u,-5],[-u+1.1,6],[-u+5.2,9.6],[u-4,10],[u-.8,7],[u,2],[u,-9]];
+ const deck=(y,shift)=>cut.map(([a,b])=>[x+a*(1-shift),y,z+b*(1-shift)]);
+ const top=deck(0,0),bottom=deck(-2.5,.12);
+ for(let i=0;i<cut.length;i++){
+  const j=(i+1)%cut.length;
+  s.face(i%3?0x303346:0x4b4653,[x,0,z],top[i],top[j]);
+  s.face(i%2?0x242a3a:tone,bottom[i],top[i],top[j],bottom[j]);
+ }
+ // Tapered foundations connect the elevated deck to the dark bank below.
+ for(const [side,depth] of [[-.46,-3.4],[.54,1.8]]){
+  const f=x+side*u,j=z+depth;
+  s.hull(0x222a39,[[f-2.9,-45,j-2],[f+3.1,-45,j-1.8],[f+3.2,-45,j+2],[f-3.2,-45,j+2.2]],
+   [[f-3.9,-1.9,j-3.08],[f+3.6,-1.9,j-2.5],[f+3.26,-1.9,j+2.28],[f-3.2,-1.9,j+2.47]],false);
+ }
+ const scratch=[
+  [[-11,-5],[-3,-4.0],[.7,-1.5],[5.5,-.9],[13,3.9]],
+  [[-.7,-2.3],[-1.5,1.9],[-5,6.1],[-4.6,9.1]],
+  [[-11.0,.7],[-7.6,2.2],[-7.0,4.3],[-4.6,5.7]],
+  [[11.5,-7],[9.8,-3.6],[5.2,-.6]],
+ ];
+ for(const [pathIndex,path] of scratch.entries())for(let i=1;i<path.length;i++){
+  const [[a,b],[c,d]]=[path[i-1],path[i]],scale=u/16;
+  s.face(0x171e30,[x+a*scale,.022,z+b],[x+c*scale,.023,z+d],[x+c*scale+.26,.029,z+d+.26],[x+a*scale+.22,.025,z+b+.14]);
+  if(pathIndex===0)s.face(0x78564e,[x+a*scale+.22,.025,z+b+.14],[x+c*scale+.26,.028,z+d+.26],[x+c*scale+.47,.029,z+d+.41],[x+a*scale+.34,.027,z+b+.19]);
+ }
+ // Broken concrete vanes are recessed below the actors' silhouette and
+ // backed by the ships' dark water, never by an opaque backdrop.
+ for(const [side,depth,h] of [[-7,-7,1.7],[9,-7.3,3.6],[13,-5,2.7],[-10,3.3,.87]]){
+  const f=x+side*u/16,j=z+depth;
+  const a=[f-2,0,j-1.2],b=[f+2,0,j-1.2],c=[f+1.3,0,j+1.2],d=[f-1.8,h,j-1.02];
+  s.face(0x3e3d4b,a,b,d);s.face(0x4a4855,b,c,d);s.face(0x575560,c,a,d);
+ }
+ k.actor(g,name,0,0,0,s);
+}
 function stages(k,{group,course}){
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
@@ -148,23 +220,33 @@ function stages(k,{group,course}){
   const silhouette=actor(k,relay,name,runnerMarks[i][0],0,runnerMarks[i][1],c,1.55,true);silhouette.rotation.y=-Math.sign(x)*.7;runners.push(silhouette);
   const traits=new Section();
   if(name==='Valkyrie'){
-   traits.block(0x7181ad,0,4.8,.94,1.9,.37,.13);
+   polygon(traits,0xb1bacb,[-1.48,5.37,.91],[-.42,5.38,.94],[0,4.35,1.06],[.47,5.38,.94],[1.48,5.38,.91],[.64,4.41,1.03],[0,3.96,1.05],[-.78,4.48,1.02]);
+   carve(traits,0x2a2034,[[5.98,.93,.42,-.20],[6.68,1.05,.86,-.07],[7.21,.76,.68,-.06]],5);
    traits.beam(colors.white,[-2.6,3.2,-.02],[-3.1,7.66,1.26],.36,.31);
    traits.hull(0x4f5479,[[-1.7,2,-1.1],[1.4,2,-1.1],[.1,5.8,-.7]],
     [[-1.7,2,-1.3],[1.4,2,-1.3],[.1,5.8,-.9]]);
   }else if(name==='Wanda'){
-   traits.face(0xa62949,[-1.09,6.92,.99],[-.65,7.76,1],[0,7.31,1.25],[.67,7.76,1],[1.11,6.92,1]);
+   polygon(traits,0xff5367,[-1.09,6.92,.99],[-.65,7.76,1],[0,7.31,1.25],[.67,7.76,1],[1.11,6.92,1],[.52,7.16,1.19],[0,7.0,1.21],[-.52,7.16,1.19]);
+   carve(traits,0x683847,[[5.13,1.23,.50,-.28],[6.37,1.09,.65,-.28],[7.18,.85,.62,-.15]],5);
+   polygon(traits,0xba5667,[-1.44,5.43,.96],[0,5.03,1.03],[1.44,5.43,.96],[.73,4.27,1.02],[0,4.07,1.03],[-.73,4.27,1.02]);
    traits.hull(0x7f253f,[[-1.73,1,-1.05],[1.7,1,-1.05],[0,5.68,-.8]],
     [[-1.73,1,-1.2],[1.7,1,-1.2],[0,5.68,-.95]]);
    traits.drum('#ffa1b3',-2.2,4.6,1.1,.81,.81,.13,6);
   }else if(name==='Captain Marvel'){
-   traits.face(0xd6ac59,[-1.6,5.78,1],[1.58,5.78,1],[0,4.36,1]);
-   traits.block(0xaa383c,0,3.21,.9,2.63,.3,.25);
-   traits.block(0xd6ac59,0,6.81,.18,1.5,.47,1.54);
+   const star=Array.from({length:8},(_,j)=>[(j%2?.26:.81)*Math.sin(j*TAU/8),4.66+(j%2?.26:.79)*Math.cos(j*TAU/8),1.01]);
+   for(let j=0;j<8;j++)traits.face(j%2?0xfdd988:0xffe8bd,[0,4.66,1.035],star[j],star[(j+1)%8]);
+   polygon(traits,0xb94f50,[-1.65,5.43,.90],[-.34,5.28,.92],[0,5.07,1.00],[.34,5.28,.92],[1.65,5.43,.90],[1.24,5.68,.95],[-1.24,5.68,.95]);
+   polygon(traits,0xb94f50,[-1.2,3.38,.88],[1.2,3.38,.88],[1.24,3.69,.91],[0,3.58,.94],[-1.24,3.69,.91]);
+   carve(traits,[0xc79155,0xdfaf6c,0xe8c27b],[[5.53,.58,.52,-.41],[6.43,1.1,.66,-.2],[7.0,1.04,.78,-.1],[7.23,.77,.69,.19]],5);
   }else{
+   carve(traits,0x291f32,[[6.44,.93,.78,.05],[6.88,1.01,.78,.06],[7.49,.56,.54,.07]],5);
    for(const sign of [-1,1]){
-    traits.block(0x817fa8,sign*2.2,3.54,.89,.91,.88,.93);
-    traits.drum('#96f3fa',sign*2.24,3.16,1.35,.47,.47,.2,6);
+    traits.face(0xccbdd5,[sign*.21,5.21,.955],[sign*1.51,5.57,.95],[sign*.87,4.54,1.0]);
+    traits.face(0xede6ed,[sign*.12,6.24,.96],[sign*.70,6.45,.866],[sign*.49,6.27,.949]);
+    const wrist=silhouette.userData.limbs.find(j=>j.side===sign).fore,cuff=new Section();
+    cuff.hull(0x66618f,[[-.36,-.72,.49],[.36,-.72,.49],[.36,-.72,.9],[-.36,-.72,.9]],
+     [[-.43,-1.04,.39],[.43,-1.04,.39],[.43,-1.04,1.01],[-.43,-1.04,1.01]]);
+    cuff.face('#86e6fc',[-.19,-.74,.925],[.19,-.74,.925],[.12,-1.02,1.03],[-.12,-1.02,1.03]);k.faces(wrist,cuff);
    }
   }
   k.faces(silhouette,traits);
@@ -198,9 +280,23 @@ function stages(k,{group,course}){
  const surge=k.actor(club,'Lightning answers Mjolnir',0,0,0,surgeShape);
 
  const field=make(places.field,'The team holds the field');
- plinth(k,field,0x403950,34,0,28);plinth(k,field,0x394150,-34,0,28);
- const team=[[-35,colors.rust],[-28,colors.blue],[28,colors.ice],[38,colors.teal]].map(([x,c],i)=>
-  actor(k,field,'Team holds the line',x,0,(i-2)*5,c,1.7));
+ ruinedDeck(k,field,'Broken battlefield approach',34,0,29,0x3f4758);plinth(k,field,0x394150,-34,0,28);
+ const team=[[-35,colors.rust,'Thor'],[-28,colors.blue,'Captain America'],[28,0x505d71,'War Machine'],[38,colors.teal,'Hulk']].map(([x,c,name],i)=>{
+  const figure=actor(k,field,name+' holds the line',x,0,(i-2)*5,c,1.7),badge=new Section();
+  if(i===0)badge.face(0xa03a48,[-1.4,5.3,-.8],[1.4,5.3,-.8],[2.2,.5,-2],[-.95,.33,-2]);
+  if(i===1)badge.face('#eae9e6',[0,5.27,.95],[1.34,4.66,.92],[0,3.63,.91],[-1.34,4.66,.92]);
+  if(i===2){
+   badge.beam(0x2b3348,[-1.28,5.8,-1.25],[-1.4,6.06,.87],.59,.52);
+   badge.face('#9ef6ff',[-.64,6.53,.84],[.64,6.53,.84],[.57,6.37,.917],[-.55,6.36,.917]);
+   badge.face('#85d8f0',[0,5.12,1.032],[.32,4.78,1.04],[0,4.44,1.04],[-.32,4.78,1.04]);
+  }
+  if(i===3){
+   figure.scale.x*=1.24;
+   badge.face(0x4b3b65,[-1.09,3.42,.897],[1.09,3.42,.897],[1.1,2.31,.828],[-1.1,2.31,.828]);
+   badge.face(0x28343c,[-.68,6.8,.75],[.69,6.8,.75],[.43,7.09,.52],[-.43,7.09,.52]);
+  }
+  k.faces(figure,badge);return figure;
+ });
  const giant=actor(k,field,'Ant-Man towers over the field',48,0,-16,colors.red,3.8);
  const suit=new Section();
  suit.beam(colors.ice,[-.72,6.35,.88],[-.12,6.24,.97],.23,.12);
@@ -212,7 +308,7 @@ function stages(k,{group,course}){
  const foe=actor(k,field,'Thanos held back',35,0,4,colors.purple,1.75);
 
  const snap=make(places.tony,'Tony’s last snap');
- plinth(k,snap,0x4c4554,33,2,32);
+ ruinedDeck(k,snap,'Ruined command deck with fractured copper seams',34,2,34,0x48424e);
  const tonyMount=k.node(snap,29,0,4);
  const tony=hero(k,tonyMount,'snap',1.42);
  const {hinge:tonyArm,grip:tonyGrip}=tony.userData.actingArm;
@@ -237,9 +333,7 @@ function stages(k,{group,course}){
  const vertices=new Section();
  for(let j=0;j<25;j++){const a=j*2.39,r=j%7*.57; vertices.face(j%2?colors.amber:colors.rose,
   [Math.cos(a)*r,j%8*1.48,Math.sin(a)*r],[Math.cos(a)*r+.36,j%8*1.48+.16,Math.sin(a)*r],[Math.cos(a)*r,j%8*1.48+.53,Math.sin(a)*r+.27]);}
- const brass=new Section();
- brass.block(colors.amber,0,5.45,.86,3.1,.53,.22);brass.block(colors.amber,0,3.28,.86,1.7,.38,.25);
- k.faces(vanishing,brass);
+
  const ash=k.actor(snap,'Thanos breaks into ash',45,2,-1,vertices);
 
  const tree=make(places.tree,'Loki’s branching road');
