@@ -522,7 +522,10 @@ function leviathan(k,gate){
  const fins=k.actor(craft,'Swept fins',0,0,0,wing);
  return (t,p)=>{
   const u=rise((p-.059)/.046);
-  craft.position.set(-4*u,2.7*Math.sin(t*1.13)+3-9*u,-17+94*u);
+  // The fangs reach about 15 m forward. Start the whole creature behind
+  // the dark throat, not in front of it, and keep the original exit pose.
+  craft.visible=p>=.059;
+  craft.position.set(-4*u,2.7*Math.sin(t*1.13)+3-9*u,-35+112*u);
   craft.rotation.set(.11+.07*Math.sin(t*.9),.03+.11*u,.13*Math.sin(t*1.7));
   fins.rotation.x=.1*Math.sin(t*2.2+.6);
  };

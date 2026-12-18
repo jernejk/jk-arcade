@@ -259,6 +259,25 @@ test('both visits share the skyline, the town rises, and the airport beam lands 
  }
 });
 
+test('the Leviathan waits behind the Manhattan breach and comes through it',()=>{
+ const {find,pose}=stage();
+ const rift=find('Manhattan sky portal'),ship=find('Leviathan');
+ const throat=-14;
+ for(const p of [0,.033,.058]){
+  pose(p);
+  assert.ok(rift.visible&&!ship.visible,'the reveal belongs to the breach, not a parked ship');
+  assert.ok(ship.position.z+16<throat,'even the nose starts behind the throat');
+ }
+ pose(.059);
+ assert.ok(ship.visible&&ship.position.z+16<throat,'mesh starts animating fully covered');
+ pose(.078);
+ assert.ok(ship.position.z+15>0,'nose advances through the mouth during the shot');
+ pose(.105);
+ assert.equal(ship.position.z,77,'keeps the original exit position');
+ pose(.05);
+ assert.equal(ship.visible,false,'rewind restores the empty breach');
+});
+
 test('banked canopy posts, rib ends and the actual glass vertices share their sockets',()=>{
  const {find}=stage(),stations=find('Prior timeline scenery').children.filter(g=>g.name==='Shield station');
  const panel=find('Woven shield').children[0],skin=panel.geometry.attributes.position;
