@@ -2,6 +2,7 @@
 // leaves from Loki's branch without restarting the renderer or audio.
 import {Color,Vector3,Mesh,PlaneGeometry,ShaderMaterial,AdditiveBlending,DoubleSide} from './three.mjs';
 import {Section} from './city-geometry.mjs';
+import {titanRig} from './doom-endgame.mjs';
 import {doomMarks as m,ramp} from './route-doom.mjs';
 
 export const lap2Finish=1.329;
@@ -50,7 +51,7 @@ export function detourCamera(camera,course,pilot,reveals){
  camera.lookAt(old.lerp(next,weight));
  camera.fov+=((portrait?74:62)-camera.fov)*weight;
 }
-export function lap2Scene(k,{sky,scene,group,memorial}){
+export function lap2Scene(k,{sky,scene,group,course,memorial}){
  const sites=[];
  // Three sets of in-world field markers: gone from the dramatic first
  // pass, these direct the quiet heist without a subtitle or arrow wall.
@@ -86,35 +87,50 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
  for(const x of [2.6,8.9,12.1])yard.face(ochre,[x,1,-3.46],[x+.7,1,-3.46],[x+.7,5.7,-3.46],[x,5.7,-3.46]);
  yard.face('#e5bd85',[-7,.15,12],[-6,.15,12],[.96,.15,-6],[0,.15,-6]);
  k.faces(dock,yard);
- const tray=new Section();
+ // The crane stays at the dock. The load and tray share a moving frame
+ // which starts exactly on the crane's banked foundation.
+ const carrier=k.site(1.112,31,0,true),tray=new Section();
+ carrier.name='Loaded sled on the heist road';carrier.userData.dynamic=true;
  tray.block(steel,0,.62,0,5.5,.85,4.1);
  tray.face(lit,[-2.54,.68,2.07],[2.54,.68,2.07],[2.54,.92,2.07],[-2.54,.92,2.07]);
- const sled=k.actor(dock,'Quiet extraction sled',-2,.09,8,tray);
+ const sled=k.actor(carrier,'Quiet extraction sled',-2,.09,8,tray);
  cabinet.beam(0x536c83,[0,0,0],[0,1.9,0],2.43,1.62);
  cabinet.face('#f8c879',[-.72,.38,.835],[.72,.38,.835],[.72,1.58,.835],[-.72,1.58,.835]);
  cabinet.face('#ffe0a7',[-.92,.54,-.5],[-.92,.54,.56],[-.92,1.43,.56],[-.92,1.43,-.5]);
- const cargo=k.actor(dock,'Heist canister · loading',-2,8,8,cabinet);
+ const cargo=k.actor(carrier,'Heist canister · loading',-2,8,8,cabinet);
  const hook=k.block(dock,steel,-2,12,8,.17,1,.17);
- // Readable helmet, chin and shoulder armour against the rim-lit summit.
- // The outline is staged at the same anchor as the original witness shot.
- const ridge=memorial,summit=k.node(ridge,39,41.1,-5,'Thanos waiting at the summit');
- summit.userData.dynamic=true;summit.visible=false;summit.scale.setScalar(1.45);
- const silhouette=new Section(),night=0x25203a,iron=0x554252,goldTrim=0xc19562,skin=0x82567f;
- silhouette.block(0x534461,0,-.3,0,5.4,.8,4.4);
- silhouette.block(night,0,2.58,0,1.98,1.68,1.22);
- silhouette.block(iron,0,3.26,0,2.67,.46,1.38);
- silhouette.block(skin,0,3.97,.04,1.08,1.10,.90);
- for(const d of [-1,1]){
-  silhouette.block(night,d*.55,1,0,.76,2,1);
-  silhouette.block(d===1?iron:night,d*1.25,2.23,.03,.60,1.51,.83);
-  silhouette.face(goldTrim,[d*.72,3.39,.70],[d*1.55,3.24,.73],
-   [d*1.24,3.07,.73],[d*.84,3.15,.70]);
-  silhouette.face('#654065',[d*.50,3.88,.504],[d*.30,3.48,.54],[d*.22,3.72,.52]);
+ const jets=new Section();
+ for(const x of [-2,2]){
+  jets.beam('#7cd7ed',[x,0,0],[x,-.92,2.2],.58,.36);
+  jets.beam('#e2ffff',[x,0,0],[x,-.40,1.32],.36,.31);
  }
- silhouette.face(goldTrim,[-.48,4.21,.42],[0,4.43,.49],[.48,4.21,.42],[0,4.08,.535]);
- silhouette.face('#dab6a0',[-.36,4.038,.521],[-.09,3.985,.574],[-.08,4.025,.581],[-.34,4.086,.518]);
- silhouette.face('#dab6a0',[.085,3.985,.574],[.36,4.038,.521],[.34,4.086,.518],[.08,4.025,.581]);
- k.faces(summit,silhouette);
+ const wake=k.actor(sled,'Sled lift jets',0,.52,2,jets);
+ function extraction(p){
+  const load=ramp(p,1.080,1.092),depart=ramp(p,1.093,1.109),lift=ramp(p,1.093,1.105);
+  sled.position.set(-2+4.8*depart,.08,10-17*depart);
+  cargo.position.copy(sled.position);cargo.position.y=8.3-7.19*load;
+  const bottom=load<1?cargo.position.y+1.9:3.01+10.4*lift;
+  hook.position.y=(bottom+13.8)*.5;
+  hook.scale.y=13.8-bottom;
+
+  // Slip through the back of the shelter, climb clear of the rail, then
+  // cross the pilot's sightline. Break right over the last amber beacon.
+  const clear=ramp(p,1.114,1.129),join=ramp(p,1.115,1.142);
+  const cross=ramp(p,1.144,1.177),turn=ramp(p,1.18,1.215);
+  const climb=ramp(p,1.212,1.24),leave=ramp(p,1.242,1.27);
+  const at=1.112+(p-1.109)*ramp(p,1.109,1.118);
+  const side=31-30*join-11*cross+16*turn-12*climb+32*leave;
+  const height=15*clear-cross+5*climb-42*ramp(p,1.259,1.274);
+  const f=course.at(at*course.length+10*join-12*cross+14*turn+44*leave,side,height);
+  carrier.position.copy(f.p);carrier.quaternion.copy(f.q);
+  carrier.rotateZ(.24*Math.sin(Math.PI*join)-.19*Math.sin(Math.PI*turn)-.34*Math.sin(Math.PI*leave));
+  wake.visible=clear>0;
+  wake.scale.set(1,clear,clear*(1.25+.8*leave));
+ }
+ const {figure:summit,arm:challenge,grip}=titanRig(k,memorial,'Thanos waiting at the summit',39,41.1,-5,1.86);
+ summit.visible=false;
+ k.block(grip,0x9d628a,0,-.16,.08,.91,.73,.87);
+ k.block(summit,0x534461,0,-.22,0,4.4,1.24,3.7);
  // Use the same body, shield and planted front boot. The second visit is
  // an acting beat, not a second copy of the mountain or an outro title.
  const witness=memorial.getObjectByName('Tony beneath the mountain');
@@ -171,16 +187,13 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
  return (t,p)=>{
   const signalled=p>1.014&&p<=lap2Finish;
   dock.visible=p>=1.035&&p<1.158;
-  if(dock.visible){
-   const load=ramp(p,1.080,1.092),depart=ramp(p,1.093,1.109),lift=ramp(p,1.093,1.105);
-   sled.position.set(-2+4.8*depart,.08,10-17*depart);
-   cargo.position.set(sled.position.x,8.3-7.19*load,sled.position.z);
-   const bottom=load<1?cargo.position.y+1.9:3.01+10.4*lift;
-   hook.position.y=(bottom+13.8)*.5;
-   hook.scale.y=(13.8-bottom);
-  }
+  carrier.visible=p>=1.035&&p<1.274;
+  if(carrier.visible)extraction(p);
   stationLayer.visible=p>=1&&p<2;
   summit.visible=p>=1.264&&p<=lap2Finish;
+  const watch=ramp(p,1.279,1.302),raise=ramp(p,1.293,1.315);
+  summit.rotation.y=-.91+.63*watch;
+  challenge.rotation.set(-.38-.32*watch,0,-.16-2.35*raise);
   const remembering=ramp(p,1.281,1.295)*(1-ramp(p,1.302,1.312));
   const committing=ramp(p,1.301,1.318);
   if(p>=1.274&&p<1.363){

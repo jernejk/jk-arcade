@@ -284,7 +284,7 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
   if(p===.681)assert.equal(wanda.visible,true);
   if(p===.704){assert.equal(wanda.visible,false);assert.equal(vision.visible,true);}
  }
- for(const p of [1.02,1.106,1.206,1.305,1.366,1.444,1.454,1.47,1.484,1.57,1.58,1.64,1.847,1.875,1.942,1.997,2.015]){
+ for(const p of [1.02,1.106,1.206,1.305,1.351,1.366,1.444,1.454,1.47,1.484,1.57,1.58,1.64,1.691,1.733,1.764,1.788,1.804,1.808,1.818,1.847,1.875,1.942,1.997,2.015]){
   refresh(p*161,.016,{s:p*c.length});group.updateMatrixWorld(true);
   assert.ok(altCheck(detour,true)>1000);
  }

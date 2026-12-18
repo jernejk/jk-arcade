@@ -142,7 +142,7 @@ export function hero(kit,anchor,pose,scale=1){
  s.drum(plate,0,11.38,.22,.95,.9,1.4,7);
  s.drum(giant?trim:ink,0,6.27,0,2.02,2.08,.65,9);
  s.block(trim,0,6.68,1.57,1.28,.43,.27);
- const helmet=witness?new Section():s;
+ const helmet=witness||snap?new Section():s;
  mask(helmet,kind,plate);
  if(captain)star(s,0,10.15,1.62,1.07);
  if(armor){
@@ -253,6 +253,11 @@ export function hero(kit,anchor,pose,scale=1){
   else shield(s,-3.9,7.6,3.31,3.31);
  }
  const figure=kit.actor(anchor,pose,0,0,0,s);
+ if(snap){
+  const head=kit.node(figure,0,12.3,0,'Tony sights the gauntlet');
+  kit.actor(head,'Flight helmet',0,-12.3,0,helmet);
+  figure.userData.helmet=head;
+ }
  if(witness){
   const head=kit.node(figure,0,12.3,0,'Tony looks toward the fallen');
   head.rotation.set(-.47,-.81,-.10);
