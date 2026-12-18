@@ -99,3 +99,31 @@ test('Doom flies to the assembly without teleporting, and stops outside the new 
  assert.ok(doom.visible);
  at(2.655);assert.deepEqual(doom.position.toArray(),first.toArray());
 });
+
+test('the existing copper shard and city island carry the sightline across both quiet stretches',()=>{
+ const c=createDoomVisit(),group=new Group(),camera=new PerspectiveCamera();
+ const draw=c.scenery({course:c,group,camera,random:rand(c.seed)});
+ const at=p=>{draw(p*170,1/60,{s:p*c.length});group.updateMatrixWorld(true)};
+ const shard=group.getObjectByName('Copper fork · shared Earth crust');
+ const island=group.getObjectByName('Assembling horizon island 0');
+ const effective=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
+ const center=o=>new Box3().setFromObject(o).getCenter(new Vector3());
+ const a=()=>center(shard),b=()=>center(island);
+ at(2.17);
+ assert.ok(effective(shard));
+ const earthOrigin=a();
+ at(2.232);
+ assert.ok(effective(shard));
+ const mid=a();
+ assert.ok(mid.distanceTo(earthOrigin)>100);
+ at(2.272);assert.equal(effective(shard),false);
+ at(2.378);
+ assert.equal(effective(shard),false);
+ assert.equal(effective(island),false);
+ for(const p of [2.775,2.801,2.839]){
+  at(p);assert.ok(effective(island));
+  assert.ok(b().y>c.at(p*c.length).p.y+15);
+ }
+ at(2.877);assert.equal(effective(island),false);
+ at(2.232);assert.deepEqual(a().toArray(),mid.toArray());
+});

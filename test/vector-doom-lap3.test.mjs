@@ -23,7 +23,7 @@ test('Branch story uses chronological single-pass chapters, real slowdowns, and 
 
 test('Lap 3 scenery is hidden in both prior laps and leaves the physical road clear',t=>{
  const course=createDoomVisit(),group=new Group(),paint=lap3Scene(forms({course,group}));
- const check=roadClearance(course),poses=[1.22,2,2.05,2.165,2.3,2.396,2.515,2.682,2.727,2.868,2.9,2.978,lap3Finish];
+ const check=roadClearance(course),poses=[1.22,2,2.05,2.165,2.20,2.229,2.254,2.3,2.396,2.515,2.682,2.727,2.755,2.786,2.809,2.842,2.859,2.868,2.9,2.978,lap3Finish];
  paint(0,1.22);assert.ok(group.children.every(n=>!n.visible));
  let worst=0;
  for(const p of poses){

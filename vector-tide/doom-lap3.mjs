@@ -311,7 +311,9 @@ function islands(k,q,count,start){
   building(s,x,y,z,7+i%3,14+(i*9)%16,8,i,.37);
   building(s,x+side*11,y,z-4,6,9+(i*4)%17,7,i+6,.26);
   s.drum(i%2?green:bronze,x-side*9,y,z+1,3.8,2.3,7+i%6,6);
-  pieces.push(k.actor(g,'Assembling horizon island '+i,0,0,0,s));
+  const island=k.actor(g,'Assembling horizon island '+i,0,0,0,s);
+  island.userData.stageCenter=v(x,y,z);
+  pieces.push(island);
  }
  return {g,pieces};
 }
@@ -402,7 +404,8 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  const echoLift=v(0,0,0),flightArc=v(0,0,0);
  echoFar.removeFromParent(); // a pose reference, not a scene object
  const hand=echoAct.arms[1].forearm,source=v(0,0,0);
- const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)));
+ const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),course);
+ const drawnStage=v(0,0,0);
  for(const [i,q] of [.096,.107,.214,.245,.331,.454,.575,.609,.755,.797,.832,.854,.943,.990].entries()){
   const side=sides[i%2],g=k.site(q,side*(28+i%3*4)),wreck=new Section();
   const h=14+i%4*5,w=5+i%3*2,off=side*4;
@@ -468,11 +471,23 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
   }
   stark.base.visible=p>=2.31&&p<2.68;
   stark.building.position.y=-112*(1-ramp(p,2.415,2.501));
-  battle.g.visible=p>=2.601&&p<2.845;
+  const leadIsland=!!course&&p>=2.736&&p<2.865;
+  battle.g.visible=p>=2.601&&(p<2.845||leadIsland);
   if(battle.g.visible)battle.pieces.forEach((island,i)=>{
    const stage=window(p,2.603+i*.012,2.682+i*.009,2.796+i*.003,2.839+i*.001);
-   island.position.y=(i%2?1:-1)*(56+i*6)*(1-stage);
+   island.visible=p<2.845||(leadIsland&&i===0);
+   island.position.set(0,(i%2?1:-1)*(56+i*6)*(1-stage),0);
    island.rotation.z=(i%2?1:-1)*(1-stage)*.14;
+   if(leadIsland&&i===0){
+    // One recognizable island swings up and ahead as the rest settle.
+    // Its lower rock tip keeps clear of the physical road.
+    const carry=ramp(p,2.736,2.765),depart=ramp(p,2.844,2.865);
+    const frame=course.at(p*course.length+105+22*depart,16+60*depart,0);
+    drawnStage.copy(frame.p);drawnStage.y+=39+4*Math.sin((p-2.76)*43)+67*depart;
+    battle.g.worldToLocal(drawnStage).sub(island.userData.stageCenter);
+    island.position.lerp(drawnStage,carry);
+    island.rotation.z*=1-carry;
+   }
   });
   const flight=ramp(p,2.654,2.701);
   echoes.visible=p>=2.603&&p<2.783;

@@ -50,7 +50,7 @@ function plate(k,parent,slot,index){
  return {actor,midpoint};
 }
 
-export function battleworldAssembly(k,earth,anchor){
+export function battleworldAssembly(k,earth,anchor,course){
  const g=k.site(.724,-65,59),core=new Section();
  g.name='Battleworld · assembly';
  g.userData.dynamic=true;
@@ -79,7 +79,8 @@ export function battleworldAssembly(k,earth,anchor){
  const target=v(0,0,0),pull=v(0,0,0),root=v(0,0,0),curve=v(0,0,0),next=v(0,0,0),edge=v(0,0,0),up=v(0,1,0);
  return p=>{
   const broken=p>=2.10&&p<2.23,assembly=p>=2.654&&p<2.798;
-  g.visible=broken||assembly;
+  const crossing=!!course&&p>=2.176&&p<2.272;
+  g.visible=broken||assembly||crossing;
   if(!g.visible)return;
   globe.visible=assembly;
   g.position.y=home+(assembly?-101*(1-ramp(p,2.654,2.707))-94*ramp(p,2.767,2.798):0);
@@ -90,10 +91,19 @@ export function battleworldAssembly(k,earth,anchor){
   ring.scale.setScalar(.80+.20*ramp(p,2.735,2.756));
   for(const [i,{actor,midpoint}] of tiles.entries()){
    const {from,offset,turn,first,last}=slots[i];
-   if(broken){
+   actor.visible=assembly||broken||(crossing&&i===1);
+   if(broken||crossing){
     earth.localToWorld(target.set(...from));
+    if(crossing&&i===1){
+     // Follow the same copper plate between the establishing shot and
+     // the shields. It crosses the windshield high, then climbs left.
+     const carry=ramp(p,2.176,2.201),depart=ramp(p,2.251,2.272);
+     const f=course.at(p*course.length+78+52*depart,-9-52*depart,0);
+     pull.copy(f.p);pull.y+=25+63*depart;
+     target.lerp(pull,carry);
+    }
     g.worldToLocal(actor.position.copy(target));
-    actor.rotation.set(-.22+.35*ramp(p,2.109,2.22),.19+i*.22,.42-i*.89);
+    actor.rotation.set(-.22+.35*ramp(p,2.109,2.22),.19+i*.22+.59*ramp(p,2.195,2.252),.42-i*.89);
     actor.scale.setScalar(.91+(.19+i*.07)*ramp(p,2.126,2.228));
     lines[i].forEach(x=>x.visible=false);
    }else{
