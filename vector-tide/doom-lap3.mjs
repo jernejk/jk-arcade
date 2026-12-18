@@ -5,6 +5,7 @@ import {carve,limb,disc} from './doom-cast-forms.mjs';
 import {v} from './moon-forms.mjs';
 import {warningMountainProfile} from './doom-ascent.mjs';
 import {throneFinale} from './doom-throne-finale.mjs';
+import {battleworldAssembly} from './doom-battleworld-assembly.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -136,7 +137,9 @@ function sovereign(k,q,x,h,size,summit=null){
  const g=summit||k.site(q,x,h),pedestal=new Section(),s=new Section();
  g.name='Doom · sovereign of the branch';
  g.userData.dynamic=true;g.scale.setScalar(size);
- if(!summit)foundation(pedestal,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
+ const foot=new Section();
+ if(!summit)foundation(foot,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
+ const deepAnchor=!summit?k.actor(g,'Doom deep anchor',0,0,0,foot):null;
  pedestal.drum(shade,0,0,0,6.4,5.5,2.4,9);pedestal.drum(green,0,2.4,0,5.6,4.7,.6,9);
  k.faces(g,pedestal);
  // Pivot at the planted stance so the uphill lean has weight without
@@ -177,7 +180,7 @@ function sovereign(k,q,x,h,size,summit=null){
   field=k.actor(arms[1].forearm,'Doom gauntlet · edict light',.64,1.61,3.27,crest);
   field.visible=false;
  }
- return {g,stance,arms,panels,mask,field};
+ return {g,stance,arms,panels,mask,field,deepAnchor};
 }
 function globe(k){
  const g=k.site(.167,-86,66);g.name='Earth split into drifting pieces';g.userData.dynamic=true;
@@ -203,7 +206,7 @@ function globe(k){
   }
   chunks.push(k.actor(g,'Earth fragment '+j,0,0,0,s));
  }
- return p=>{
+ return {g,update:p=>{
   const amount=.32+.68*ramp(p,2.123,2.195);
  
   if(g.userData.yaw===undefined)g.userData.yaw=g.rotation.y;
@@ -214,7 +217,7 @@ function globe(k){
    part.rotation.z=(j-1)*.07*amount;
   }
   g.visible=p>=2.08&&p<2.25;
- };
+ }};
 }
 function building(s,x,y,z,w,h,d,id,lit=.65){
  const cut=h*.48,front=z+d/2+.04;
@@ -348,11 +351,18 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
  warningMountainProfile(ridge);k.faces(mountain,ridge);
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
- const stark=tower(k),battle=islands(k,.724,8,58),throne=throneFinale(k,.977,lap3Finish);
+ const stark=tower(k),battle=islands(k,.724,6,58),throne=throneFinale(k,.977,lap3Finish);
  const rails=[];
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let q=a;q<b;q+=.0161)
   for(const side of sides)rails.push([q,rail(k,q,side)]);
- const echoes=sovereign(k,.681,36,1.5,.92).g,remnants=[];
+ // He is first seen opposite the roadway during the second grip, then
+ // as the same figure in the assembly composition (outside the first cut).
+ const echoAct=sovereign(k,.681,36,1.5,.92),echoes=echoAct.g,remnants=[];
+ const echoFar=k.site(.724,-40,40.9),echoStart=echoes.position.clone(),echoYaw=echoes.rotation.y;
+ echoFar.translateZ(-16);
+ echoFar.removeFromParent(); // a pose reference, not a scene object
+ const hand=echoAct.arms[1].forearm,source=v(0,0,0);
+ const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)));
  for(const [i,q] of [.096,.107,.214,.245,.331,.454,.575,.609,.755,.797,.832,.854,.943,.990].entries()){
   const side=sides[i%2],g=k.site(q,side*(28+i%3*4)),wreck=new Section();
   const h=14+i%4*5,w=5+i%3*2,off=side*4;
@@ -378,7 +388,7 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
    if(scene?.fog){scene.fog.color.copy(tones[3]);scene.fog.density=.00159+mix*.00020-exit*.00055;}
   }
   rift.visible=p>=2&&p<2.107;
-  fracture(p);
+  fracture.update(p);
   // Start below the land before each reveal, and keep the deep roots
   // fixed while the abandoned buildings climb past their own footings.
   ruins.visible=p>=2.164&&p<2.47;
@@ -412,7 +422,18 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
   stark.base.visible=p>=2.31&&p<2.68;
   stark.building.position.y=-112*(1-ramp(p,2.415,2.501));
   battle.visible=p>=2.601&&p<2.845;
-  echoes.visible=p>=2.603&&p<2.735;
+  const binds=p>=2.674;
+  echoes.visible=p>=2.603&&p<2.756;
+  if(echoes.visible){
+   echoes.position.copy(binds?echoFar.position:echoStart);
+   echoAct.deepAnchor.visible=!binds;
+   echoes.rotation.y=binds?echoFar.rotation.y-.64:echoYaw;
+   const reach=window(p,2.672,2.689,2.727,2.744);
+   echoAct.arms[1].arm.rotation.set(-.72*reach,-.42*reach,-.78*reach);
+   hand.rotation.set(.32*reach,0,-.32*reach);
+   echoAct.mask.rotation.y=-.35*reach;
+  }
+  assemble(p);
   throne(p);
   for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
   for(const [q,g] of remnants)g.visible=p>=2&&Math.abs(p-2-q)<.105;
