@@ -72,7 +72,7 @@ export function lap3Camera(camera,course,pilot){
  if(!gain)return false;
  const original=camera.quaternion.clone(),fov=camera.fov;
  const base=v(0,0,-1).applyQuaternion(original);
- const target=first?[2.396,[-36,21,8]]:second?[2.681,[36,19,2]]:[2.977,[0,49-35*ramp(p,2.961,2.982),-33]];
+ const target=first?[2.396,[43,45,-8]]:second?[2.681,[36,19,2]]:[2.977,[0,49-35*ramp(p,2.961,2.982),-33]];
  const aim=v(...frame(course,target[0],target[1])).sub(camera.position).normalize();
  const ship=course.at(pilot.s,pilot.x||0,1.35).p.sub(camera.position),local=v(0,0,0);
  // Retain the ship under full left/right steering, including at slow
@@ -81,7 +81,7 @@ export function lap3Camera(camera,course,pilot){
  const apply=effort=>{
   camera.lookAt(base.clone().lerp(aim,effort*(portrait?.43:.61)).normalize().add(camera.position));
   camera.rotateZ((first-second)*.056*effort/gain);
-  camera.fov=fov+(portrait?9:5)*effort;
+  camera.fov=fov+((portrait?9:5)+5*first)*effort;
   local.copy(ship).applyQuaternion(camera.quaternion.clone().invert());
   const h=Math.tan(camera.fov*Math.PI/360)*-local.z;
   return h>0&&Math.abs(local.x)<.805*h*camera.aspect&&Math.abs(local.y)<.87*h;
