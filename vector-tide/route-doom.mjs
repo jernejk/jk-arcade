@@ -103,10 +103,14 @@ export function travelCamera(camera,course,pilot,reveals){
   const w=1-ramp(Math.abs(p-at),0,span);
   x+=w*drift;rise+=w*height;side+=w*dx;lift+=w*dy;
  }
- const dive=ramp(p,.641,.672)*(1-ramp(p,.69,.706));
- const approach=ramp(p,.647,.672)*(1-ramp(p,.687,.699));
- const tunnel=ramp(p,.703,.715)*(1-ramp(p,.763,.777));
- const exit=ramp(p,.761,.773)*(1-ramp(p,.783,.793));
+ // Lap 3 revisits the spline, not Wanda’s set. Replaying this sightline
+ // at the same wrapped distance pulled the Battleworld camera into a
+ // vanished slab and pinched its lens just as the branch opened.
+ const slabLap=absolute<2;
+ const dive=slabLap?ramp(p,.641,.672)*(1-ramp(p,.69,.706)):0;
+ const approach=slabLap?ramp(p,.647,.672)*(1-ramp(p,.687,.699)):0;
+ const tunnel=slabLap?ramp(p,.703,.715)*(1-ramp(p,.763,.777)):0;
+ const exit=slabLap?ramp(p,.761,.773)*(1-ramp(p,.783,.793)):0;
  // Wait for the doors to be wide before panning to the skyline.
  side+=exit*(portrait?6:14);
  lift+=exit*4+tunnel*1.3;

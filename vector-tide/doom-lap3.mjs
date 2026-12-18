@@ -84,8 +84,10 @@ export function lap3Camera(camera,course,pilot){
   return h>0&&Math.abs(local.x)<.805*h*camera.aspect&&Math.abs(local.y)<.87*h;
  };
  if(!apply(gain)){
-  for(let i=0;i<5;i++){const mid=(low+high)/2;if(apply(mid))low=mid;else high=mid}
-  if(low<.01){camera.quaternion.copy(original);camera.fov=fov}
+  // Solve the framing limit to subpixel precision instead of snapping
+  // between 32 discrete gaze and lens positions as the pilot moves.
+  for(let i=0;i<12;i++){const mid=(low+high)/2;if(apply(mid))low=mid;else high=mid}
+  if(!low){camera.quaternion.copy(original);camera.fov=fov}
   else apply(low);
  }
  return true;
