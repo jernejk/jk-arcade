@@ -304,10 +304,8 @@ function shadow(s,x,z,w,d){
 
 // The silhouette and its local anchors are independent of track distance:
 // another lap can plant the same monument in its own road frame.
-function fallenAvengers(k,stage){
- const bodies=k.node(stage,0,0,0,'Fallen Avengers on the crest');
- bodies.userData.dynamic=true;
- const rubble=new Section();
+// Both timelines use the same ridge profile, down to its faceted outline.
+export function warningMountainProfile(rubble){
  const profiles=[[43,0,0,22,16],[44,4,0,20,15],[43,9,-.6,18,13],
   [42,15,-2.2,15,11],[46,22,-4,13,9],[44,29,-6.5,10,7],[44,36,-7,7,4.8],[43,40,-8,3.8,2.6]];
  const shades=[0x343046,0x42435c,0x333448,0x494355,0x41364c,0x474057,0x51495e];
@@ -323,6 +321,13 @@ function fallenAvengers(k,stage){
   rubble.face(shades[(i*2+j+1)%shades.length],b,d,c);
   if(j===profiles.length-2)rubble.face(0x51495e,[43,41,-8],d,c);
  }
+}
+
+function fallenAvengers(k,stage){
+ const bodies=k.node(stage,0,0,0,'Fallen Avengers on the crest');
+ bodies.userData.dynamic=true;
+ const rubble=new Section();
+ warningMountainProfile(rubble);
  for(let i=0;i<19;i++){
   const a=i*2.39,x=43+(10+i%6)*Math.cos(a),z=(6+i%5)*Math.sin(a);
   rubble.drum(i%3?0x494356:0x655567,x,.02,z,.9+i%4*.47,.55,.5+i%5*.32,5,a);

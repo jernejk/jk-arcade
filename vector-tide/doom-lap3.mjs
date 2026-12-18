@@ -3,6 +3,7 @@ import {Color} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
 import {v} from './moon-forms.mjs';
+import {warningMountainProfile} from './doom-ascent.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -24,10 +25,10 @@ const story=[
 ];
 export const lap3Beat=p=>p>=2.665?'throne':p>=2.341?'dominion':'split';
 export function lap3Drive(p){
- const grip=window(p,2.359,2.378,2.405,2.438)
+ const grip=window(p,2.359,2.366,2.395,2.42)
    +.76*window(p,2.641,2.659,2.678,2.708)
    +.42*window(p,2.886,2.899,2.922,2.943);
- return 1.24-.83*grip+.12*ramp(p,2.945,2.984);
+ return 1.24-.88*grip+.12*ramp(p,2.945,2.984);
 }
 const cues=[[2.031,'branch'],[2.164,'break'],[2.359,'edict'],[2.501,'echo'],[2.853,'ascend'],[2.973,'crown']];
 export const lap3Cues=(from,to)=>cues.filter(([at])=>from<at&&at<=to).map(([,key])=>key);
@@ -40,7 +41,7 @@ const shots=[
  [2.027,2.063,2.053,[-10,14,88],[14,16,64],[2,31,0],55,76],
  [2.143,2.184,2.167,[4,32,150],[17,35,134],[-71,65,-3],53,82],
  [2.281,2.319,2.305,[-6,19,112],[13,24,74],[37,22,4],54,76],
- [2.372,2.414,2.396,[-8,12,86],[7,16,67],[-28,28,3],53,77],
+ [2.372,2.414,2.396,[-6,21,92],[7,24,70],[36,48,2],54,82],
  [2.487,2.538,2.515,[-1,15,119],[-15,25,93],[44,52,-3],54,83],
  [2.687,2.748,2.724,[4,22,168],[-20,29,132],[-74,52,-1],56,82],
  [2.865,2.931,2.963,[5,13,158],[-5,23,126],[0,45,0],49,82]
@@ -56,7 +57,9 @@ export function lap3Views(course){
 }
 export function lap3Shot(course,p){
  const take=shots.find(([a,b])=>p>=a&&p<b);
- return take?shot(course,p,take):null;
+ // Doom's drag is a driving beat: show how the road itself slows instead
+ // of hiding the speed change inside a separate, anchored close-up.
+ return take&&take!==shots[3]?shot(course,p,take):null;
 }
 // Called after the ordinary moving camera. Leave the road in the foreground
 // and let the gaze, not a large roll or violent shake, carry Doom's pull.
@@ -104,7 +107,7 @@ function head(k,g){
  s.face(metal,[-2.15,2.20,2.96],[2.76,4.54,2.64],[2.15,2.20,2.96],[0,1.18,3.33]);
  for(const d of sides){
   s.face('#172d30',[d*1.78,4.10,3.08],[d*.54,3.87,3.31],[d*.48,3.45,3.35],[d*1.70,3.65,3.13]);
-  s.beam(seam,[d*1.64,3.83,3.15],[d*.64,3.66,3.37],.11);
+  s.beam(seam,[d*1.76,3.84,3.18],[d*.58,3.65,3.40],.23);
  }
  for(let i=-1;i<=1;i++)s.beam(ink,[i*.46,2.33,3.12],[i*.46,2.89,3.21],.12);
  k.faces(g,s);
@@ -119,11 +122,11 @@ function foundation(s,x,y,z,w,d,drop){
   s.face(0x54515e,[x,y,z],p(i,false),p(i+1,false));
  }
 }
-function sovereign(k,q,x,h,size){
- const g=k.site(q,x,h),s=new Section();
+function sovereign(k,q,x,h,size,summit=null){
+ const g=summit||k.site(q,x,h),s=new Section();
  g.name='Doom · sovereign of the branch';
  g.userData.dynamic=true;g.scale.setScalar(size);
- foundation(s,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
+ if(!summit)foundation(s,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
  s.drum(shade,0,0,0,6.4,5.5,2.4,9);s.drum(green,0,2.4,0,5.6,4.7,.6,9);
  carve(s,[ink,cloth,green,metal],[[2.7,4.5,2.4],[5.4,4.3,2.52],[10.82,3.48,1.9],[15.21,5.26,2.76],[16.93,3.56,2.37]],10);
  for(const d of sides){
@@ -210,18 +213,26 @@ function shields(k,q,x){
  k.faces(g,s);return g;
 }
 function tower(k){
- const g=k.site(.515,48,-3),s=new Section();
- g.name='Stark Tower · abandoned';g.userData.dynamic=true;g.rotation.y-=.36;
- foundation(s,3,0,3,19,21,Math.max(12,g.position.y));
+ const base=k.site(.515,48,-3),rock=new Section();
+ base.name='Stark Tower · anchored foundation';base.userData.dynamic=true;base.rotation.y-=.27;
+ foundation(rock,3,0,3,19,21,Math.max(12,base.position.y));k.faces(base,rock);
+ const g=k.node(base,0,0,0,'Stark Tower · abandoned'),s=new Section();
+ s.block(ink,1,-55,0,28,110,22);
  s.block(ink,0,19,0,33,39,26);s.block(shade,-1.2,50,0,28,33,24);
  s.block(metal,1.6,63.8,2.7,25,3.8,20);s.block(ink,1.4,76.5,2.8,19,25,18);
  s.face(shade,[-12,65.5,12],[-8,88.8,9],[8,88.8,9],[14,65.5,12]);
- s.block(0x85828b,4,88.5,2,17,2,15);
- s.beam(metal,[8,89,4],[8,108,1],1.05);s.beam(hot,[8,105,1.4],[8,107.4,1.06],.32);
+ // Its stepped top, landing platform and fractured A stay legible at
+ // phone size. A torn-away antenna segment makes the broken roof clear.
+ s.face(0x898290,[-6,88,8],[-4,91,-4],[7,89,-5],[11,87,8]);
+ s.face(shade,[10,89,2],[15,84,-4],[8,88,-4]);
+ s.beam(metal,[8,89,4],[10.6,97,2],1.4);s.beam(hot,[10.6,97,2],[11.5,99,1.95],.4);
+ s.beam(metal,[12,87,5],[28,78,13],1.55);
+ s.beam(earth,[7,87,1],[24,80,8],.62);
  s.face(0x5e697e,[-1.5,70,9],[-7.9,68,12],[-20.1,62.5,27.9],[6.2,65.4,25.1]);
  s.face(ink,[-7.9,68,12],[-20.1,62.5,27.9],[-20.1,59.7,27.9],[-7.9,65.4,12]);
  s.beam('#e3afd3',[-8.7,67,12.15],[-4.8,79.5,11.85],.91);
- s.beam('#e3afd3',[-4.8,79.5,11.85],[-.9,67,12.15],.91);
+ s.beam('#e3afd3',[-4.8,79.5,11.85],[-2.9,74.3,12.04],.91);
+ s.beam('#e3afd3',[-2.1,71.6,12.15],[-.9,67,12.15],.91);
  s.beam('#e3afd3',[-7.6,71.5,12.05],[-2,71.5,12.05],.91);
  for(let i=-4;i<=4;i++)for(let j=0;j<10;j++){
   if((i*7+j*5+39)%11>3||i===-2&&j>3)continue;
@@ -229,7 +240,7 @@ function tower(k){
   s.face(j%5?'#6e738c':'#b78c94',[x-.55,y,13.04],[x+.55,y,13.04],[x+.55,y+2.62,13.04],[x-.55,y+2.62,13.04]);
  }
  s.beam(earth,[-13,58,12.22],[5,37,13.03],1.03);s.beam(earth,[5,37,13.03],[2,22,13.03],.78);
- k.faces(g,s);return g;
+ k.faces(g,s);return {base,building:g};
 }
 function islands(k,q,count,start){
  const g=k.site(q),s=new Section();
@@ -308,7 +319,7 @@ function rail(k,q,side){
  }
  k.faces(g,s);return g;
 }
-export function lap3Scene(k,{sky,scene}={}){
+export function lap3Scene(k,{sky,scene,camera,course}={}){
  const lead=scene?.children.find(o=>o.isDirectionalLight);
  const grade=(colors)=>colors.map(c=>new Color(c));
  const palettes=[
@@ -321,15 +332,23 @@ export function lap3Scene(k,{sky,scene}={}){
 
  const rift=arch(k,.053,23,31,'Emerald branch threshold');
  const fracture=globe(k);
- const ruins=k.site(.308,42,-3),masonry=new Section();
- ruins.name='Fallen city · empty silhouettes';ruins.userData.dynamic=true;
- foundation(masonry,13,0,-11,31,35,Math.max(12,ruins.position.y));
+ const ruins=k.site(.308,42,-3),foundationStone=new Section(),masonry=new Section();
+ ruins.name='Fallen city · rooted rock';ruins.userData.dynamic=true;
+ foundation(foundationStone,13,0,-11,31,35,Math.max(12,ruins.position.y));k.faces(ruins,foundationStone);
+ const risingCity=k.node(ruins,0,0,0,'Fallen city · empty silhouettes');
  for(let i=0;i<8;i++){
   const a=i*2.399,x=10+Math.cos(a)*(11+i*2.5),z=-19+Math.sin(a)*(13+i*2.21);
   building(masonry,Math.max(-12,x),0,z,6+i%4,15+i*3,7+i%3,i,.27);
  }
- k.faces(ruins,masonry);
- const tomb=shields(k,.303,37),armor=sovereign(k,.396,-36,1.8,1.72);
+ k.faces(risingCity,masonry);
+ const tomb=shields(k,.303,37);
+ const mountain=k.site(.396),ridge=new Section();
+ mountain.name='Tony’s warning · same mountain, occupied by Doom';mountain.userData.dynamic=true;
+ foundation(ridge,43,-.06,-2,23,18,Math.max(12,mountain.position.y));
+ warningMountainProfile(ridge);k.faces(mountain,ridge);
+ const armor=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
+ const mask=armor.getObjectByName('Face within the green hood');
+ const bearing=v(0,0,0);
  const stark=tower(k),battle=islands(k,.724,8,58),endWorld=islands(k,.988,6,51),throne=jury(k,.977);
  const rails=[];
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let q=a;q<b;q+=.0161)
@@ -361,9 +380,21 @@ export function lap3Scene(k,{sky,scene}={}){
   }
   rift.visible=p>=2&&p<2.107;
   fracture(p);
-  ruins.visible=tomb.visible=p>=2.232&&p<2.358;
-  armor.visible=p>=2.306&&p<2.466;
-  stark.visible=p>=2.388&&p<2.635;
+  // Start below the land before each reveal, and keep the deep roots
+  // fixed while the abandoned buildings climb past their own footings.
+  ruins.visible=p>=2.164&&p<2.47;
+  risingCity.position.y=-47*(1-ramp(p,2.239,2.305));
+  tomb.visible=p>=2.232&&p<2.358;
+  mountain.visible=p>=2.275&&p<2.482;
+  if(mountain.visible&&(camera||course)){
+   bearing.copy(camera?camera.position:course.point(p%1,0,5).p);
+   armor.worldToLocal(bearing).sub(mask.position);
+   const face=ramp(p,2.350,2.370)*(1-ramp(p,2.421,2.45));
+   mask.rotation.y=Math.max(-1.02,Math.min(1.02,Math.atan2(bearing.x,bearing.z)))*face;
+   mask.rotation.x=Math.max(-.2,Math.min(.4,-Math.atan2(bearing.y,Math.hypot(bearing.x,bearing.z))))*face;
+  }
+  stark.base.visible=p>=2.31&&p<2.68;
+  stark.building.position.y=-112*(1-ramp(p,2.415,2.501));
   battle.visible=p>=2.601&&p<2.845;
   echoes.visible=p>=2.603&&p<2.735;
   endWorld.visible=p>=2.804&&p<3;
