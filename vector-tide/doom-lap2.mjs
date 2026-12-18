@@ -172,7 +172,7 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
   const signalled=p>1.014&&p<=lap2Finish;
   dock.visible=p>=1.035&&p<1.158;
   if(dock.visible){
-   const load=ramp(p,1.082,1.103),depart=ramp(p,1.104,1.122),lift=ramp(p,1.104,1.118);
+   const load=ramp(p,1.080,1.092),depart=ramp(p,1.093,1.109),lift=ramp(p,1.093,1.105);
    sled.position.set(-2+4.8*depart,.08,10-17*depart);
    cargo.position.set(sled.position.x,8.3-7.19*load,sled.position.z);
    const bottom=load<1?cargo.position.y+1.9:3.01+10.4*lift;

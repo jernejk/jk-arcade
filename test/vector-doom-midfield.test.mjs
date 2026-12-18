@@ -10,7 +10,7 @@ test('the dock lowers a canister into a moving sled before the heist road leaves
  const cargo=find('Heist canister · loading'),sled=find('Quiet extraction sled');
  pose(1.080);
  assert.ok(dock.visible && cargo.position.y>6);
- pose(1.103);
+ pose(1.092);
  assert.ok(cargo.position.y-sled.position.y<1.1);
  const loaded=sled.position.clone();
  pose(1.120);
