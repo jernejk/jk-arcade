@@ -16,7 +16,7 @@ export const strips=[
 
 const clip=(v,b=1)=>Math.min(b,Math.max(-b,v));
 const smooth=(v,to,k,dt)=>to+(v-to)*Math.exp(-k*dt);
-export function drive(a,dt,length){
+export function drive(a,dt,length,lap3Drive){
  const p=a.s/length;
  const ride=a.ride??={base:tourPace(p),gap:0,follow:0};
  const pilot=a.helm;
@@ -34,7 +34,9 @@ export function drive(a,dt,length){
  const power=ride.hit?ramp(d,0,strip.attack)*(1-ramp(d,strip.attack+strip.hold,strip.attack+strip.hold+strip.release)):0;
  ride.factor=ride.hit?1+power*(strip.factor-1):1;
  ride.power=power;
- const pace=p>1?34-4*ramp(p,1.02,1.12)+9*ramp(p,1.08,1.2)-22*ramp(p,1.24,1.3):tourPace(p);
+ const pace=p>=2?34*(lap3Drive?.(p)??1):p>=1.329
+  ? 17+21*ramp(p,1.329,1.407)-17*ramp(p,1.775,1.834)+24*ramp(p,1.885,1.952)
+  : p>1?34-4*ramp(p,1.02,1.12)+9*ramp(p,1.08,1.2)-22*ramp(p,1.24,1.3):tourPace(p);
  ride.base=smooth(ride.base,pace*(1+(pilot?.throttle||0)*.21),2.3,dt);
  ride.speed=ride.base*ride.factor;
  a.boost=power*.24;

@@ -1,3 +1,6 @@
+import {endgameScene} from './doom-endgame.mjs';
+import {lap3Scene} from './doom-lap3.mjs';
+import {batch} from './world.mjs';
 import {lap2Scene} from './doom-lap2.mjs';
 import {Color,Vector3,PointLight} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
@@ -163,16 +166,25 @@ export function highwayToDoom(context){
  const k=forms(context);
  const city=manhattan(k,context,m),lift=ascent(k,context,m);
  const hills=valley(k,context,m),returning=returnHome(k,context,m);
- const mine=cavern(k,context,m),exit=vanExit(k,context,m);
+ // First-lap rock and van remain real geometry, but no other pass
+ // replays the mine. Batch them together before marking the layer dynamic.
+ const mineLayer=k.node(context.group,0,0,0,'First-lap cavern'),
+  mineContext={...context,group:mineLayer},mineKit=forms(mineContext);
+ const mine=cavern(mineKit,mineContext,m),exit=vanExit(mineKit,mineContext,m);
+ if(context.scene)batch(mineLayer);
+ mineLayer.userData.dynamic=true;
  const gesture=thanos(k,hills.anchor);
  const slab=k.site(m.slab,0,19,true);
  const dissolve=suspendedSlab(k,slab,m);
  const air=effects(k,context),grade=atmosphere(context),pulse=shock(k,context,hills.anchor,gesture);
- const lapse=lap2Scene(k,context);
+ const lapse=lap2Scene(k,context),battle=endgameScene(k,context),doom=lap3Scene(k,context);
  piers(k,context);
  return (t,dt,trigger)=>{
   const absolute=Math.max(0,(trigger?.s??0)/context.course.length),p=absolute%1;
-  city(t,p);lift(t,p);hills.update(t,p);mine(t,p);exit(t,p);returning(t,p);
-  gesture(p,m,smooth);dissolve(p,smooth);pulse(p,t!==0);grade(p,t!==0,absolute);air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);
+  city(t,p);lift(t,p);hills.update(t,p);
+  mineLayer.visible=absolute<1;
+  if(mineLayer.visible){mine(t,p);exit(t,p);}
+  returning(t,absolute<1?p:0);
+  gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);grade(p,t!==0,absolute);air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);doom(t,absolute);
  };
 }

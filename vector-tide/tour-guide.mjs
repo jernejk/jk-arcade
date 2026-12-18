@@ -34,7 +34,7 @@ export function guideRoute(c){
   stop.start=stop.begin*c.length;
   stop.lead=stop.s-stop.start;
  }
- if(c.lap2Stops)route.push(...c.lap2Stops(c.base||c).map(stop=>({...stop,s:stop.at*c.length,start:stop.begin*c.length,lead:(stop.at-stop.begin)*c.length})));
+ for(const part of [c.lap2Stops,c.lap3Stops])if(part)route.push(...part(c.base||c).map(stop=>({...stop,s:stop.at*c.length,start:stop.begin*c.length,lead:(stop.at-stop.begin)*c.length})));
  return route;
 }
 // A stop keeps the same address even when the order changes in reverse.
@@ -160,10 +160,10 @@ export class Guide {
   if(this.storyScenic&&course.lap2Stops){
    const i=this.route.findLastIndex(stop=>me.s>=stop.start),stop=this.route[Math.max(0,i)];
    const next=this.route[i+1]?.start??course.storyFinish*course.length;
-   if(stop.lap===2){
+   if(stop.lap>1){
     const p=Math.max(0,Math.min(1,(me.s-stop.start)/(next-stop.start)));
     shot={index:i,stop,kind:'horizon',t:p,progress:p};
-   }else shot=shotAt(this.route.filter(stop=>stop.lap!==2),course.length,me.s,this.mode,this.motion||this.framed&&this.mode===0);
+   }else shot=shotAt(this.route.filter(stop=>!stop.lap),course.length,me.s,this.mode,this.motion||this.framed&&this.mode===0);
   }else shot=shotAt(this.route,course.length,me.s,this.mode,this.motion||this.framed&&this.mode===0);
   if(this.storyScenic&&course.continuous(me.s/course.length)){
    return {...shot,kind:'horizon',t:0,reveals:this.motion?course.scenicReveals:null};
@@ -229,9 +229,9 @@ export class Guide {
    $('district').textContent=shot.stop.title;
    const laps=this.storyScenic&&this.race.course.lap2Stops;
    const currentLap=shot.stop.lap??1;
-   const firstLap=this.route.filter(stop=>stop.lap!==2).length;
-   const sections=laps?(currentLap===2?this.route.length-firstLap:firstLap):this.route.length;
-   $('guide-step').textContent=(laps?'L'+currentLap+' · ':'')+two(shot.index+1-(currentLap===2?firstLap:0))+' / '+two(sections);
+   const first=this.route.findIndex(stop=>(stop.lap??1)===currentLap);
+   const sections=laps?this.route.filter(stop=>(stop.lap??1)===currentLap).length:this.route.length;
+   $('guide-step').textContent=(laps?'L'+currentLap+' · ':'')+two(shot.index+1-(laps?first:0))+' / '+two(sections);
    $('guide-hint').textContent=shot.stop.hint;
    const progress=$('guide-progress');
    for(const [i,p] of [...progress.children].entries()){

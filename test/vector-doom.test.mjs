@@ -35,7 +35,7 @@ test('Doom has one exact invitation and no public registry or cache entries',()=
  assert.doesNotMatch(worker,/(?:world-doom|route-doom|doom-[\w-]+)\.mjs/);
 });
 
-test('story runs into Lap 2 on one Scenic route, with dedicated Thanos/Snap and continuous underpass',()=>{
+test('story runs through three Scenic acts, with dedicated Thanos/Snap and continuous underpass',()=>{
  assert.ok(c.length>5400&&c.length<5600);
  const race=new Race(c,pilots,{laps:1,format:'tour',solo:true}),g=new Guide(race,true);
  race.me.s=0;race.me.speed=tourSpeed;
@@ -43,7 +43,7 @@ test('story runs into Lap 2 on one Scenic route, with dedicated Thanos/Snap and 
  assert.equal(g.shot.index,0,'story opens in New York, not its closing scene');
  const states=[],scenes=[],camera=new PerspectiveCamera(60,.46,1,1100);
  for(let i=0;race.me.s<c.storyFinish*c.length;i++){
-  assert.ok(i<17000);
+  assert.ok(i<46000);
   race.flyby(race.me,1/60,true);
   const {s}=race.me,p=s/c.length,beat=c.storyBeat(s,c.length),shot=g.shot;
   if(states.at(-1)!==beat)states.push(beat);
@@ -56,8 +56,9 @@ test('story runs into Lap 2 on one Scenic route, with dedicated Thanos/Snap and 
    assert.ok(camera.position.toArray().every(Number.isFinite));
   }
  }
- assert.deepEqual(states,['rise','rift','defence','titan','hold','snap','deep','after','hope','heist','recognition']);
- assert.deepEqual(scenes,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]);
+ assert.deepEqual(states.slice(0,15),['rise','rift','defence','titan','hold','snap','deep','after','hope','heist','recognition','battle','laststand','sacrifice','branches']);
+ assert.equal(states[15],'split');
+ assert.deepEqual(scenes,g.route.map((_,i)=>i));
  assert.ok(guideRoute(c).some(stop=>stop.title.includes('Thanos')));
  for(const [index,stop] of g.route.entries()){
   g.jump(index);
@@ -94,6 +95,27 @@ test('Lap 2 crosses the actual spline join without a pilot, camera, or chapter r
   assert.ok(cam.position.toArray().every(Number.isFinite));
  }
  assert.deepEqual(c.storyCues(.99,1.33),['arrive','recognize']);
+});
+
+test('Endgame takes the gauntlet across the field, returns the hammer, and exits by Loki rather than the mine',()=>{
+ const {group,pose}=stage();
+ const act=c.lap2Stops(c),titles=act.map(ch=>ch.title);
+ assert.deepEqual(titles.slice(3),['The mountain','The line holds','Pass the gauntlet','Worthier than he knew','Hold the field','I am Iron Man','The tree of time']);
+ const node=n=>group.getObjectByName(n);
+ pose(.736);assert.equal(node('First-lap cavern').visible,true);
+ pose(1.736);assert.equal(node('First-lap cavern').visible,false);
+ pose(1.434);const a=node('The stones change hands').position.x;
+ pose(1.451);const b=node('The stones change hands').position.x;
+ pose(1.466);const back=node('The stones change hands').position.x;
+ assert.ok(a<0&&b>0&&back<0);
+ pose(1.554);const before=node('Mjolnir comes to Steve').position.clone();
+ pose(1.578);assert.ok(node('Mjolnir comes to Steve').position.distanceTo(before)>22);
+ pose(1.843);assert.equal(node('Thanos after Tony’s snap').visible,true);
+ pose(1.873);assert.equal(node('Thanos after Tony’s snap').visible,false);
+ assert.equal(node('Thanos breaks into ash').visible,true);
+ pose(1.982);assert.equal(node('Loki’s branching road').visible,true);
+ pose(2.001);assert.equal(node('Loki’s branching road').visible,true);
+ assert.deepEqual(c.storyCues(1.33,1.999),['rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
 });
 
 test('reduced-motion Director keeps the story moving without the full camera sweep',()=>{
@@ -140,7 +162,7 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  assert.equal(doors.length,2);
  refresh(122,.016,{s:.762*c.length});
  group.updateMatrixWorld(true);
- const faces=check(group);assert.ok(faces>0&&faces<=170000);
+ const faces=check(group);assert.ok(faces>0&&faces<=184000,'all three authored acts stay inside the expanded geometry budget: '+faces);
  for(const door of doors)door.removeFromParent();
  const poses=[.019,.068,.09,.18,.22,.39,.55,.59,.614,.626,.629,.645,.67,.681,.69,.698,.704,.71,.715,.72,.728,.737,.749,.753,.762,.765,.77,.821,.906,.915,.934,.956,.976];
  for(const p of poses){
@@ -152,6 +174,22 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
   if(p===.704){assert.equal(wanda.visible,false);assert.equal(vision.visible,true);}
  }
  t.diagnostic(`${c.count} cross-sections, ${faces} triangles, ${poses.length} sampled animated poses`);
+});
+
+test('visible geometry keeps a separate budget from all hidden, resident acts',()=>{
+ const {group,pose}=stage();
+ let peak=0;
+ for(let i=0;i<=Math.floor(c.storyFinish*1000);i++){
+  pose(i/1000);
+  let visible=0;
+  group.traverseVisible(o=>{
+   if(!o.isMesh||o.userData.opticalOnly)return;
+   const g=o.geometry;
+   visible+=(g.index?.count??g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);
+  });
+  peak=Math.max(peak,visible);
+ }
+ assert.ok(peak>0&&peak<=142000,'visible geometry peak '+peak);
 });
 
 test('each cue belongs to one forward interval, including a slow or dropped frame across contact',()=>{
@@ -420,7 +458,7 @@ test('steering and the four acceleration grades retain the road and ship at both
   race.me.helm={steer,throttle:steer};
   let furthest=0;
   for(let i=0;race.me.s<c.storyFinish*c.length;i++){
-   assert.ok(i<10500);
+   assert.ok(i<27000);
    race.flyby(race.me,1/30,true);
    const {s,x}=race.me,shot=g.shot;
    if(shot.kind!=='horizon')continue;

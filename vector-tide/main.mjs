@@ -218,9 +218,9 @@ function stageStory(){
  screen('story',`<div class="top"><div class="row">${btn('storyexit',ico('back')+'Arcade')}</div>
   <div class="row">${icon('help','help','Controls')}${icon('setup','settings','Settings')}</div></div>
   <div class="travel-poster" style="--local:${story.accent}">
-   <div class="travel-code"><b>Scenic · Laps 1–2</b> &nbsp; A fan tribute</div>
-   <h2>Highway to Doom</h2><p>From New York to the first half of the time heist.</p>
-   <p>17 chapters · Original staging · Drag to steer</p>
+   <div class="travel-code"><b>Scenic · Three laps</b> &nbsp; A fan tribute</div>
+   <h2>Highway to Doom</h2><p>Through the time heist and into a fractured future.</p>
+   <p>${atlasRoute.length} chapters · Original staging · Drag to steer</p>
    <div class="row travel-start">${btn('storystart','Start Scenic '+ico('play'),'primary')}</div>
    <div class="row travel-pick">${btn('storystops',ico('pin')+'Start at '+atlasRoute[stopIndex].title,'travel-stop')}</div>
   </div>`,'atlas');
@@ -228,8 +228,8 @@ function stageStory(){
 function storyEnd(){
  stopIndex=atlasRoute.length-1;
  paused=true;audio.pause(true);audio.stopEngine();$('hud').hidden=true;
- screen('story-finish',`<div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 2</div>
-  <h2>The mountain</h2><p>Tony recognizes the future he is trying to undo. Someone is waiting at the summit.</p>
+ screen('story-finish',`<div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 3</div>
+  <h2>${atlasRoute[stopIndex].title}</h2><p>${atlasRoute[stopIndex].hint}</p>
   <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Arcade')}</div></div>`,'atlas');
 }
 function home(){
