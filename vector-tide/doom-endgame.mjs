@@ -55,18 +55,18 @@ function trackingShot(course,p){
 }
 // Each throw has airtime and a hand-to-hand hold before the next one.
 const tosses=[[1.431,1.447],[1.451,1.465],[1.469,1.483]];
-const runnerMarks=[[-29,16],[28,10],[-28,-8],[30,-14]];
+const runnerMarks=[[-37,14],[37,10],[-30,-12],[30,-16]];
 const eased=u=>u*u*(3-2*u);
 function relayTime(p){
  const i=p<tosses[1][0]?0:p<tosses[2][0]?1:2;
- const [a,b]=tosses[i],u=ramp(p,a,b);
- return {i,u,move:eased(u)};
+ const [a,b]=tosses[i];
+ return {i,u:ramp(p,a,b)};
 }
 const takes=[
- [1.342,1.379,places.line,37,[10,10,54],[15,12,41],[35,9,0],50,77],
- [1.423,1.485,places.relay,0,[1,19,103],[-2,16,79],[0,12,0],48,76],
+ [1.337,1.381,places.line,37,[22,10,50],[30,11,44],[34.5,9,1],33,76],
+ [1.419,1.493,places.relay,0,[-4,21,76],[2,18,45],[0,10,0],31,58],
  [1.549,1.606,places.hammer,33,[25,13,38],[34,15,30],[34,13,3],37,67],
- [1.628,1.67,places.field,38,[10,11,57],[11,14,52],[36,11,0],52,80],
+ [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
  [1.803,1.889,places.tony,33,[9,13,46],[14,12,40],[34,12,2],46,76],
  [1.889,1.917,funeralAt,28,[10,11,29],[15,9,23],[29,.6,-3],41,58],
  [1.922,1.951,places.tree,0,[2,14,133],[-4,18,89],[-7,32,0],54,80]
@@ -76,6 +76,12 @@ function pose(course,take,p){
  const r=new Vector3(f.right.x,0,f.right.z).normalize(),d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
  const aim=look.slice();
+ let widen=0;
+ if(at===places.line)aim[1]+=4*(1-ramp(p,1.344,1.364));
+ if(at===places.field){
+  const turn=ramp(p,1.628,1.652);
+  aim[0]=40+1.85*turn;aim[1]+=1.5*(1-turn);
+ }
  if(at===places.hammer){
   const incoming=ramp(p,1.554,1.565)*(1-ramp(p,1.566,1.576)),lift=ramp(p,1.578,1.591);
   aim[0]+=3*incoming+lift;aim[1]+=3.3*incoming+3.1*lift;
@@ -86,10 +92,14 @@ function pose(course,take,p){
   const fall=ramp(p,1.852,1.879);aim[0]-=2*fall;aim[1]-=6.4*fall;
  }
  if(at===places.relay){
-  const {i,move}=relayTime(p),x=runnerMarks[i][0]*(1-move)+runnerMarks[i+1][0]*move;
-  aim[0]=x*.47;
+  const {i,u}=relayTime(p),a=runnerMarks[i],b=runnerMarks[i+1];
+  const arc=Math.sin(Math.PI*u);
+  aim[0]=(a[0]*(1-u)+b[0]*u)*.92;
+  aim[1]=10+8.5*arc+2*ramp(p,1.45,1.469);
+  aim[2]=a[1]*(1-u)+b[1]*u;
+  widen=arc*arc;
  }
- return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov,portraitFov};
+ return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*widen};
 }
 export function endgameShot(course,p){
  if(p>=1.736&&p<1.817)return trackingShot(course,p);
@@ -109,17 +119,22 @@ const sockets=[[-.54,.4,.125,'#be4aff'],[-.18,.42,.125,'#259aff'],[.18,.42,.125,
 function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
  const g=k.node(parent,x,y,z,label),p=new Section(),limbs=[];
  const titan=c===colors.purple,uniform=titan?0x313450:c;
- const skin=label==='Valkyrie'?0xae7c67:label==='Wanda'?0xe4b39c:label==='Captain Marvel'?0xe6bf9d:label==='Shuri'?0x9e6e55:c;
+ const skin=label==='Valkyrie'?0xae7c67:label==='Wanda'?0xe4b39c:label==='Captain Marvel'?0xe6bf9d:label==='Shuri'?0x9e6e55:label==='Thor with Stormbreaker'?0xde966d:c;
  g.userData.dynamic=true;g.scale.setScalar(s);
  // Faceted bevels establish knees, boots, shoulder plates and helmet; this
  // is actual shallow 3-D geometry, not character sprites over the road.
  if(!articulate&&!titan){p.block(c,-.66,1.6,.08,1.04,3.2,1.38);p.block(c,.66,1.67,-.11,1.04,3.34,1.38);}
- if(!titan)p.hull(uniform,[[-1.21,3,-.83],[1.21,3,-.83],[1.21,3,.84],[-1.21,3,.84]],
+ if(articulate){
+  carve(p,[c,c],[[2.95,1.14,.79],[4.94,1.84,1],[5.57,1.43,.91]],6);
+  for(const d of [-1,1]){
+   p.face(0x292539,[d*1.06,3.4,.52],[d*1.41,4.53,.62],[d*.83,4.18,.845],[d*.68,3.3,.77]);
+  }
+ }else if(!titan)p.hull(uniform,[[-1.21,3,-.83],[1.21,3,-.83],[1.21,3,.84],[-1.21,3,.84]],
   [[-1.8,5.68,-.8],[1.8,5.68,-.8],[1.8,5.68,.9],[-1.8,5.68,.9]]);
  if(c===colors.purple){
   drawTitan(p,false);
  }else{
-  carve(p,skin,[[5.55,.72,.67,.13],[5.82,.95,.83,.13],[6.58,1.02,.81,.08],[6.95,.75,.65,.05]],7);
+  carve(p,skin,[[5.55,.72,.67,.13],[5.82,.95,.83,.13],[6.58,1.02,.81,.08],[6.95,.75,.65,.05]],articulate?5:7);
   if(!articulate)p.face(0x322e3b,[-.63,6.52,.86],[.64,6.52,.86],[.55,6.23,.94],[-.56,6.27,.94]);
   else {
    for(const d of [-1,1])p.face(0x39263e,[d*.13,6.42,.93],[d*.66,6.48,.839],[d*.42,6.35,.916]);
@@ -135,19 +150,37 @@ function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
    continue;
   }
   const upper=new Section(),lower=new Section(),stride=new Section();
-  const elbow=[side*.43,-1.32,.35],wrist=[-side*.23,-2.24,.78];
-  upper.beam(c,[0,0,0],elbow,.96,.73);
-  lower.beam(c,[0,0,0],wrist.map((v,i)=>v-elbow[i]),.68,.58);
-  stride.beam(label==='Captain Marvel'?0x304883:colors.ink,[0,0,0],[side*.28,-1.41,.30],.91,.76);
-  stride.beam(c,[side*.28,-1.41,.30],[side*.17,-2.86,.05],.72,.56);
-  stride.block(colors.ink,side*.17,-2.87,.24,.75,.52,1.13);
-  const arm=k.actor(g,label+' shoulder '+side,side*1.59,5.12,.17,upper);
+  const elbow=[side*.53,-1.28,.25],wrist=[-side*.19,-1.14,.54];
+  // Open ends inside the next joint. Taper out to a separate cuff and
+  // bring the shin forward over the toe, leaving a distinct boot profile.
+  const ring=([x,y,z],w,d)=>[[x-w,y,z-d],[x+w,y,z-d],[x+w,y,z+d],[x-w,y,z+d]];
+  const shoulder=ring([0,.39,0],.56,.5);
+  upper.hull(c,ring(elbow,.36,.36),shoulder,false);
+  upper.face(c,...shoulder);
+  const cuff=ring(wrist,.34,.36);
+  lower.hull(c,cuff,ring([0,.2,0],.41,.43),false);
+  lower.face(colors.ink,...cuff);
+  const knee=ring([side*.33,-1.4,.36],.44,.46);
+  stride.hull(label==='Captain Marvel'?0x304883:colors.ink,knee,ring([0,.23,0],.51,.54),false);
+  stride.hull(c,ring([side*.33,-2.88,.05],.36,.34),knee,false);
+  stride.hull(colors.ink,ring([side*.33,-3.1,.29],.43,.63),ring([side*.33,-2.54,.21],.38,.53));
+  const arm=k.actor(g,label+' shoulder '+side,side*1.56,5.12,.17,upper);
   const fore=k.actor(arm,label+' elbow '+side,...elbow,lower);
-  const grip=k.node(fore,...wrist.map((v,i)=>v-elbow[i]),label+' relay grip '+side);
-  const leg=k.actor(g,label+' stride '+side,side*.51,3.1,0,stride);
+  const grip=k.node(fore,...wrist,label+' relay grip '+side);
+  const leg=k.actor(g,label+' stride '+side,side*.57,3.1,0,stride);
   limbs.push({arm,fore,grip,leg,side});
  }
  k.faces(g,p);g.userData.limbs=limbs;return g;
+}
+// Project local gravity onto each boot's sole. Both feet can carry weight
+// through an upper-body lean, or one foot can lift during a stride.
+function plant(g,step=0){
+ const n=up.clone().applyQuaternion(g.quaternion.clone().invert()).multiply(g.scale);
+ for(const {leg,side} of g.userData.limbs){
+  const v=n.clone().applyQuaternion(leg.quaternion.clone().invert());
+  const floor=side*.33*v.x-3.1*v.y+.29*v.z-.43*Math.abs(v.x)-.63*Math.abs(v.z);
+  leg.position.y=(Math.max(0,step*side)-floor-leg.position.x*n.x)/n.y;
+ }
 }
 function polygon(s,c,...pts){
  if(pts.length<=4){s.face(c,...pts);return;}
@@ -199,6 +232,19 @@ export function titanRig(k,parent,name,x,y,z,scale){
  const grip=k.node(arm,...wrist.map((v,i)=>v-elbow[i]),'Thanos wrist');
  return {figure,arm,grip};
 }
+function battleTitan(k,...args){
+ const rig=titanRig(k,...args),s=new Section();
+ for(const d of [-1,1]){
+  const x=.91*d;
+  s.hull(0x332c42,[[x-.53,0,-.17],[x+.53,0,-.17],[x+.53,0,1.17],[x-.53,0,1.17]],
+   [[x-.41,.58,-.12],[x+.41,.58,-.12],[x+.41,.58,.87],[x-.41,.58,.87]],false);
+  s.face(0xd6a04d,[x-.48,.13,1.12],[x+.48,.13,1.12],[x+.43,.26,1.06],[x-.43,.26,1.06]);
+  s.face(0xf4bb61,[0,3.97,1.03],[d*1.42,4.54,.75],[d*1.31,4.32,.83],[0,3.8,1.04]);
+  s.face('#fff3cc',[d*.18,6.37,1.028],[d*.63,6.43,.981],[d*.52,6.32,1.02],[d*.22,6.3,1.03]);
+ }
+ k.faces(rig.figure,s);
+ return rig;
+}
 function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
  const palm=new Section(),ochre=0xbf7c46,dark=0x572b27,gold=0xffc475;
  palm.hull(gold,[[-.48,-1,-.37],[.46,-1,-.37],[.47,-1,.31],[-.5,-1,.31]],
@@ -243,8 +289,28 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
  const fingerPad=k.node(fingers[1],0,.87,.23,'Tony middle contact');
  return {glove,grip,fingers,thumbPad,fingerPad};
 }
-function plinth(k,g,c,x,z,w,h=3){
- const q=new Section();q.block(c,x,-h*.5,z,w,h,20);k.faces(g,q);
+function landingBank(k,g,name,x,z,w,depth){
+ const s=new Section(),l=x-w/2,r=x+w/2,a=z-depth/2,b=z+depth/2;
+ const lip=[[l,0,a+2],[l+2,0,b-2],[r-3,0,b],[r,0,a]];
+ s.face([0x544553,0x675259,0x444157,0x403848],...lip);
+ for(let i=0;i<4;i++){
+  const u=lip[i],v=lip[(i+1)%4],drop=([x,,z],y)=>[x,y,z];
+  s.face(0x956656,u,v,drop(v,-.61),drop(u,-.61));
+  s.face(0x2c2a3a,drop(u,-.61),drop(v,-.61),drop(v,-16),drop(u,-16));
+ }
+ for(const t of [-1,1]){
+  const xx=x+t*w*.26;
+  s.face(0x342e41,[xx,.03,a+4],[xx+2,.03,z],[xx-3,.03,b-2],[xx+.51,.03,z]);
+  s.face(0x463947,[xx+1,.04,z-2],[xx+7,.04,z+1],[xx+2,.04,z]);
+ }
+ k.actor(g,name,0,0,0,s);
+}
+function shadows(k,g,...marks){
+ const s=new Section();
+ for(const [x,z,w] of marks){
+  s.face(0x221f31,[x-w,.063,z],[x-w*.55,.063,z+w*.37],[x+w,.063,z],[x+w*.48,.063,z-w*.51]);
+ }
+ k.faces(g,s);
 }
 function ruinedDeck(k,g,name,x,z,width,tone){
  const s=new Section(),u=width/2;
@@ -282,25 +348,119 @@ function ruinedDeck(k,g,name,x,z,width,tone){
  }
  k.actor(g,name,0,0,0,s);
 }
+// A cut through the same shelf all the way from the ridge to the lake.
+// The lip stays below the driving surface. Both the scree and the more
+// distant firelit ridge share its cross sections, even through the bend.
+function battlefield(k,course,group){
+ const bank=k.node(group,0,0,0,'Battlefield · the broken escarpment');
+ bank.userData.dynamic=true;
+ const stations=[1.312,1.338,1.359,1.38,1.397,1.423,1.441,1.459,1.478,1.502,1.52,1.544,
+  1.565,1.583,1.599,1.619,1.632,1.648,1.666,1.691,1.714,1.735,1.757,1.776,1.791,1.811,1.832,1.852,1.869,1.887];
+ for(const side of [-1,1]){
+  let s=new Section(),last;
+  for(const [i,at] of stations.entries()){
+   const f=course.point(at),r=new Vector3(-f.forward.z,0,f.forward.x).normalize();
+   const point=(x,h)=>f.p.clone().addScaledVector(r,side*x).addScaledVector(up,h).toArray();
+   const j=i*7+side*3+4,crag=(j*17%23),height=32+(j*43%97);
+   const section=[point(20,-55),point(20,-7),point(56,-3),point(78+crag,4+crag),
+    point(133+crag,crag*.4),point(210+j*19%62,height)];
+   if(last){
+    const shale=j%3?0x3c384b:0x494051,earth=j%2?0x28283b:0x353346;
+    s.face(0x232739,last[0],last[1],section[1],section[0]);
+    s.face([earth,shale,shale,earth],last[1],last[2],section[2],section[1]);
+    s.face(shale,last[2],last[3],section[2]);
+    s.face(j%2?0x655061:0x504358,last[3],section[3],section[2]);
+    s.face(0x352f46,last[3],last[4],section[4],section[3]);
+    s.face([0x443849,0x976670,0x574561],last[4],last[5],section[4]);
+    s.face([0x835969,0xc27976,0x574561],last[5],section[5],section[4]);
+   }
+   last=section;
+   if(i%6===5){k.faces(bank,s);s=new Section();}
+  }
+ }
+ // Shattered bays of the compound, alternating close to the rail and
+ // against the far slope. The cut ends expose hot copper and bent spars.
+ for(const [at,side,x,h,lean] of [
+  [1.37,-1,56,29,11],[1.416,1,35,23,-11],
+  [1.47,-1,77,20,9],[1.495,-1,24,14,8],
+  [1.549,-1,36,33,-15],[1.573,1,32,13,8],
+  [1.616,-1,27,21,-13],[1.667,1,63,21,9],
+  [1.715,1,38,19,-17],[1.746,-1,43,46,19],
+  [1.796,-1,26,20,-12],[1.827,1,36,21,9]
+ ]){
+  const g=k.site(at),s=new Section();
+  bank.add(g);
+  const v=(u,y,z=0)=>[side*(x+u+Math.max(y,0)*.19),y,z];
+  const foot=v(0,-11),cap=v(0,h),tip=v(lean,h*.68,-2);
+  const a=v(-3.4,-10,3),b=v(4,-10,3),c=v(1.5,h-3,2),d=v(-2,h,2);
+  s.face([0x242333,0x392c3b,0x735360,0x514356],a,b,c,d);
+  s.face(0x242637,a,d,v(0,h,-3),v(0,-10,-5));
+  s.face(0x473847,b,c,v(0,h,-3),v(0,-10,-5));
+  s.face(0x996556,c,d,v(0,h,-3));
+  s.face('#f79358',v(-2,h-1,2.3),v(1.6,h-4,2.3),v(1.5,h-4.53,2.3),v(-2,h-1.47,2.3));
+  s.face(0x3b3349,cap,tip,v(lean,h*.68-2,-2),v(0,h-4));
+  s.face(0x91605a,v(0,h-1,1),v(lean,h*.68,-2),v(lean,h*.68,-4),v(0,h-1,-2));
+  s.face(0x77505a,foot,v(lean*.63,h*.74,-2),v(0,-9,2));
+  k.faces(g,s);
+ }
+ // The collapsed spans still meet their piers. Each torn end has an
+ // exposed zigzag web and a thin strip of daylight between its chords.
+ for(const [at,x,z,w,h,sag] of [
+  [1.359,61,-37,-33,27,-16],[1.397,-29,0,18,28,-8],
+  [1.459,-57,-46,44,25,-4],[1.459,45,-56,-35,29,-10],
+  [1.51,34,6,-27,31,-7],[1.583,69,-35,-34,21,-15],
+  [1.648,82,-40,-51,29,-21],[1.692,-34,0,30,37,-8],
+  [1.756,47,0,-31,29,-6],[1.852,61,-29,-43,20,-17]
+ ]){
+  const g=k.site(at),s=new Section();
+  bank.add(g);
+  const p=(t,dy=0,dz=0)=>[x+w*t,h+sag*t+dy,z+dz];
+  const top=p(0),bottom=p(0,-h-14);
+  s.face(0x252738,bottom,p(0,0,-5),p(0,0,4));
+  s.face(0x503949,p(0,1,3),p(.14,.6,3),p(.22,-h-11,3),p(0,-h-11,3));
+  s.face(0x846059,top,p(.72,0),p(.72,0,-4),p(0,0,-4));
+  s.face(0x34283a,top,p(1),p(1,-1.4),p(0,-1.4));
+  s.face(0x3a3042,p(0,-5),p(.83,-5),p(.83,-6),p(0,-6));
+  s.face('#ffab6a',p(.15,-1.4,.06),p(1,-1.4,.06),p(.41,-1.73,.06));
+  for(let i=1;i<=4;i++){
+   const a=i*.166,b=a+.166,y=i%2?-5:-1;
+   s.face(0x9b6959,p(a,y),p(b,-6-y),p(b+.037,-6-y),p(a+.037,y));
+  }
+  k.faces(g,s);
+ }
+ return bank;
+}
 function stages(k,{group,course}){
+ const escarpment=battlefield(k,course,group);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
  ruinedDeck(k,line,'Broken field stones under the line',35,2,32,0x414057);
- const {figure:titan,arm:lineGuard}=titanRig(k,line,'Thanos descends',43,0,1,2.28);
- const captain=actor(k,line,'Captain America holds the line',26,0,1,colors.blue,1.48);
+ shadows(k,line,[25,1,4],[34,5,4],[45,0,5]);
+ const {figure:titan,arm:lineGuard}=battleTitan(k,line,'Thanos descends',45,0,0,2.4);
+ const captain=actor(k,line,'Captain America holds the line',25,0,1,0x3965a4,1.86,true);
  const cap=new Section();
  for(const [shade,size,z] of [[0xaa3b42,1.73,1.15],[0xd5dbe7,1.39,1.17],[0xaa3b42,1.08,1.19],[0x315387,.71,1.21]])
-  disc(cap,shade,-1.85,4.12,z,size,size,10);
+  disc(cap,shade,0,0,z-.82,size,size,14);
  for(let i=0;i<10;i++){
   const a=i*TAU/10,b=(i+1)*TAU/10,r=i%2?.17:.4,s=i%2?.4:.17;
-  cap.face(0xe8eefa,[-1.85,4.12,1.23],[-1.85+r*Math.sin(a),4.12+r*Math.cos(a),1.23],[-1.85+s*Math.sin(b),4.12+s*Math.cos(b),1.23]);
+  cap.face(0xe8eefa,[0,0,.41],[r*Math.sin(a),r*Math.cos(a),.41],[s*Math.sin(b),s*Math.cos(b),.41]);
  }
- cap.face(0xc4cbd9,[-.46,6.86,.83],[0,7.18,.83],[.46,6.86,.83],[0,6.98,.85]);
- k.faces(captain,cap);
- const thor=actor(k,line,'Thor with Stormbreaker',34,0,6,0x425275,1.55,true);
+ const shieldHand=captain.userData.limbs[0],shield=k.actor(captain,'Shield against the descent',0,0,0,cap);
+ const stripes=new Section();
+ stripes.face(0xe4a782,[-.47,5.89,.88],[.47,5.89,.88],[.59,6.23,.95],[-.59,6.23,.95]);
+ for(const d of [-1,1]){
+  stripes.face('#f4faff',[d*.03,7.05,.85],[d*.33,6.6,.935],[d*.17,6.6,.935],[0,6.91,.86]);
+  stripes.face(0xffffff,[0,4.07,.99],[d*.2,4.98,1],[d*.91,4.96,.93],[0,4.57,1]);
+  stripes.face(0xc24249,[d*.14,3.28,.79],[d*.38,3.28,.79],[d*.46,4.01,.9],[d*.14,4.01,.92]);
+ }
+ stripes.face(0xffffff,[0,5.48,.97],[-.59,4.25,.97],[.59,4.25,.97]);
+ k.faces(captain,stripes);
+ const thor=actor(k,line,'Thor with Stormbreaker',34,0,5,0x425275,1.99,true);
  const thunder=new Section();
  carve(thunder,0xb98558,[[5.93,.88,.69,-.11],[6.59,1.07,.91,-.14],[7.13,.76,.66,-.12]],6);
- thunder.face(0x9e223b,[-1.52,5.53,-.94],[1.51,5.53,-.91],[1.28,1.09,-1.37],[-1.43,1.33,-1.39]);
+ thunder.face(0x8a243c,[-1.52,5.53,-.94],[1.51,5.53,-.91],[1.62,.54,-1.57],[-2.47,.69,-2.19]);
+ thunder.face(0x724238,[-.69,6.21,.85],[.65,6.21,.85],[.4,5.55,.93],[0,5.27,1.02]);
+ for(const d of [-1,1])thunder.face(0xc9945b,[d*.6,6.88,.63],[d*1.04,6.69,.16],[d*1.49,5.18,.68],[d*.82,5.62,.58]);
  for(const x of [-.67,.67])for(const y of [4.29,5.1])disc(thunder,0xb2b9ce,x,y,1.03,.28,.28,6);
  k.faces(thor,thunder);
  const thorArm=thor.userData.limbs.find(j=>j.side===1),axe=new Section();
@@ -310,15 +470,21 @@ function stages(k,{group,course}){
  k.faces(thorArm.grip,axe);
 
  const relay=make(places.relay,'Gauntlet relay across the landing');
- plinth(k,relay,0x29374b,-32,0,22);plinth(k,relay,0x29374b,32,0,22);
+ for(const d of [-1,1])landingBank(k,relay,'Fractured relay bank',34*d,0,30,50);
+ shadows(k,relay,...runnerMarks.map(([x,z])=>[x,z,5]));
  const runners=[];
- for(const [i,[x,z,c,name]] of [[-29,16,colors.teal,'Valkyrie'],[28,10,colors.red,'Wanda'],[-28,-8,colors.blue,'Captain Marvel'],[30,-14,colors.ink,'Shuri']].entries()){
-  const silhouette=actor(k,relay,name,runnerMarks[i][0],0,runnerMarks[i][1],c,1.55,true);silhouette.rotation.y=-Math.sign(x)*.7;runners.push(silhouette);
+ for(const [i,[c,name]] of [[colors.teal,'Valkyrie'],[colors.red,'Wanda'],[colors.blue,'Captain Marvel'],[colors.ink,'Shuri']].entries()){
+  const [x,z]=runnerMarks[i];
+  const silhouette=actor(k,relay,name,x,0,z,c,i<2?2.12:2.46,true);runners.push(silhouette);
   const traits=new Section();
   if(name==='Valkyrie'){
    polygon(traits,0xb1bacb,[-1.48,5.37,.91],[-.42,5.38,.94],[0,4.35,1.06],[.47,5.38,.94],[1.48,5.38,.91],[.64,4.41,1.03],[0,3.96,1.05],[-.78,4.48,1.02]);
    carve(traits,0x2a2034,[[5.98,.93,.42,-.20],[6.68,1.05,.86,-.07],[7.21,.76,.68,-.06]],5);
-   traits.beam(colors.white,[-2.6,3.2,-.02],[-3.1,7.66,1.26],.36,.31);
+   const blade=new Section();
+   blade.face('#cdedff',[-.23,-.2,0],[0,-.5,0],[.27,.15,0],[.4,4.75,0]);
+   blade.face(0x8299b8,[-.23,-.2,0],[.4,4.75,0],[-.32,.68,0]);
+   blade.beam(0xd09b69,[-.65,.23,0],[.64,.23,0],.19);
+   k.faces(silhouette.userData.limbs[1].grip,blade);
    traits.hull(0x4f5479,[[-1.7,2,-1.1],[1.4,2,-1.1],[.1,5.8,-.7]],
     [[-1.7,2,-1.3],[1.4,2,-1.3],[.1,5.8,-.9]]);
   }else if(name==='Wanda'){
@@ -327,7 +493,13 @@ function stages(k,{group,course}){
    polygon(traits,0xba5667,[-1.44,5.43,.96],[0,5.03,1.03],[1.44,5.43,.96],[.73,4.27,1.02],[0,4.07,1.03],[-.73,4.27,1.02]);
    traits.hull(0x7f253f,[[-1.73,1,-1.05],[1.7,1,-1.05],[0,5.68,-.8]],
     [[-1.73,1,-1.2],[1.7,1,-1.2],[0,5.68,-.95]]);
-   traits.drum('#ffa1b3',-2.2,4.6,1.1,.81,.81,.13,6);
+   for(const d of [-1,1]){
+    traits.face(0x883345,[d*.58,7.02,.73],[d*1.06,6.66,.33],[d*1.46,4.83,.65],[d*.87,5.54,.79]);
+   }
+   const magic=new Section();
+   disc(magic,'#ff4565',0,0,.15,.54,.57,7);
+   disc(magic,'#ffc4aa',0,.1,.19,.29,.34,6);
+   k.faces(silhouette.userData.limbs[0].grip,magic);
   }else if(name==='Captain Marvel'){
    const star=Array.from({length:8},(_,j)=>[(j%2?.26:.81)*Math.sin(j*TAU/8),4.66+(j%2?.26:.79)*Math.cos(j*TAU/8),1.01]);
    for(let j=0;j<8;j++)traits.face(j%2?0xfdd988:0xffe8bd,[0,4.66,1.035],star[j],star[(j+1)%8]);
@@ -348,10 +520,11 @@ function stages(k,{group,course}){
   k.faces(silhouette,traits);
 
  }
- const {glove:gauntlet}=armoredGauntlet(k,relay,'The stones change hands',-28,8,14,1.9);
+ const {glove:gauntlet}=armoredGauntlet(k,relay,'The stones change hands',-37,8,14,2.4);
 
  const hammer=make(places.hammer,'Steve catches Mjolnir');
- plinth(k,hammer,0x38475a,33,0,25);
+ landingBank(k,hammer,'Shattered hammer landing',34,0,32,27);
+ shadows(k,hammer,[32,1,6]);
  const steveMount=k.node(hammer,32,0,1);
  const steve=hero(k,steveMount,'catch',1.33);
  const {hinge:steveArm,grip:steveGrip}=steve.userData.actingArm;
@@ -389,11 +562,13 @@ function stages(k,{group,course}){
 
  const field=make(places.field,'The team holds the field');
  ruinedDeck(k,field,'Broken battlefield approach',38,0,42,0x3f4758);
+ shadows(k,field,[24,-5,4],[33,4,5],[48,2,4],[64,-11.6,6]);
  const rear=new Section();
  rear.hull(0x3b354d,[[14,-36,-16],[78,-36,-16],[78,-36,-8],[14,-36,-8]],
   [[20,0,-19],[75,0,-19],[74,0,-8],[18,0,-8]],false);
+ rear.face(0x414254,[20,0,-19],[75,0,-19],[74,0,-8],[18,0,-8]);
  k.faces(field,rear);
- const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x74a263,1.82,true);
+ const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x80b568,2.17,true);
  hulk.scale.x*=1.16;
  const smash=new Section();
  smash.face(0x574365,[-1.2,3.05,.85],[1.2,3.05,.85],[1.31,3.52,.91],[-1.31,3.52,.91]);
@@ -407,7 +582,7 @@ function stages(k,{group,course}){
   k.faces(hulk.userData.limbs.find(j=>j.side===d).grip,fist);
  }
  k.faces(hulk,smash);
- const rhodey=actor(k,field,'Rhodey · War Machine covers Hulk',24,0,-4,0x525d70,1.48);
+ const rhodey=actor(k,field,'Rhodey · War Machine covers Hulk',24,0,-4,0x525d70,1.86,true);
  const rhodeyArmor=new Section();
  rhodeyArmor.face(0xadb2ba,[-.69,6.61,.89],[.67,6.61,.89],[.57,5.90,.92],[-.53,5.90,.92]);
  rhodeyArmor.face('#e99a92',[-.57,6.45,.925],[.57,6.45,.925],[.48,6.34,.95],[-.48,6.34,.95]);
@@ -425,8 +600,15 @@ function stages(k,{group,course}){
  suit.face('#eba490',[-.56,6.50,.959],[-.12,6.44,1.017],[-.19,6.35,1.022],[-.52,6.38,.975]);
  suit.face('#eba490',[.56,6.50,.959],[.12,6.44,1.017],[.19,6.35,1.022],[.52,6.38,.975]);
  suit.face(0x343648,[-1.40,5.21,.93],[1.42,5.21,.93],[.82,3.67,.91],[-.83,3.67,.91]);
+ for(const d of [-1,1]){
+  suit.beam(0x9cb1c2,[d*.89,6.42,.18],[d*1.12,7.41,.09],.14);
+  suit.face(0xbacabf,[d*.77,6.29,.91],[d*.23,5.77,.97],[d*.3,6.12,.98]);
+  suit.face(0x9f3041,[d*1.21,5.07,1],[d*.7,4.39,1.01],[d*.47,4.63,1.02]);
+ }
+ disc(suit,0x211f38,0,6,.98,.23,.21,6);
+ disc(suit,0xc8dae4,0,6,1,.135,.13,6);
  k.faces(giant,suit);
- const foe=actor(k,field,'Thanos held back',47.5,0,2,colors.purple,1.84);
+ const {figure:foe,arm:counter}=battleTitan(k,field,'Thanos held back',47.5,0,2,2.14);
 
  const snap=make(places.tony,'Tony’s last snap');
  ruinedDeck(k,snap,'Ruined command deck with fractured copper seams',34,2,34,0x48424e);
@@ -448,8 +630,10 @@ function stages(k,{group,course}){
  const thrust=new Section();
  for(const d of [-1,1]){
   const x=d*2.6,z=d*1.25+.33;
-  thrust.drum('#a5f5ff',x,-3.9,z,.02,.69,4,7);
-  thrust.drum('#ffffff',x,-1.9,z,.35,.75,2,7);
+  for(let i=0;i<6;i++){
+   const bell=a=>[x+.72*Math.cos(a*TAU/6),.12,z+.72*Math.sin(a*TAU/6)];
+   thrust.face(['#97cfff','#faffff','#ffffff'],[x,-4.6,z],bell(i),bell(i+1));
+  }
  }
  const jets=k.actor(tony,'Tony’s boot jets',0,0,0,thrust);
  const pulse={value:0};
@@ -468,7 +652,7 @@ function stages(k,{group,course}){
  }));
  impulse.name='Arc of Tony’s snap';impulse.userData.opticalOnly=true;impulse.raycast=()=>{};
  tonyGrip.add(impulse);
- const {figure:vanishing,arm:guard,grip:titanGrip}=titanRig(k,snap,'Thanos after Tony’s snap',45,0,-1,2.3);
+ const {figure:vanishing,arm:guard,grip:titanGrip}=battleTitan(k,snap,'Thanos after Tony’s snap',45,0,-1,2.3);
  const disintegrate={value:0};
  vanishing.traverse(o=>{
   if(!o.isMesh)return;
@@ -598,41 +782,63 @@ function stages(k,{group,course}){
  const inStage=(obj,stage)=>stage.worldToLocal(obj.getWorldPosition(new Vector3()));
  return (t,p)=>{
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
-  on(line,1.333,1.395);on(relay,1.413,1.491);on(hammer,1.547,1.608);
-  on(field,1.573,1.708);on(snap,1.67,1.893);on(memorial,1.88,1.921);on(tree,1.91,2.044);
+  on(escarpment,1.329,1.889);
+  on(line,1.329,1.395);on(relay,1.367,1.509);on(hammer,1.477,1.613);
+  on(field,1.556,1.708);on(snap,1.67,1.893);on(memorial,1.88,1.921);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);keep(p);
   veilUniform.wake.value=ramp(p,1.973,1.995)*(1-ramp(p,2.0,2.027));
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
   veilUniform.destination.value=ramp(p,1.980,1.994)*(1-ramp(p,2.0,2.010));
   if(line.visible){
-   const descent=ramp(p,1.346,1.363),brace=ramp(p,1.351,1.373);
-   titan.position.y=7*(1-descent);titan.rotation.y=-.32-.36*descent;
-   lineGuard.rotation.x=-1.05*brace;captain.rotation.set(.12*brace,-.15+.53*brace,-.08*brace);
-   thor.rotation.y=.23+.45*brace;thorArm.arm.rotation.x=-.7*brace;
+   const descent=ramp(p,1.34,1.358),brace=ramp(p,1.344,1.361);
+   const land=ramp(p,1.355,1.359)*(1-ramp(p,1.359,1.366)),advance=ramp(p,1.361,1.378);
+   titan.position.set(46-descent-1.5*advance,9*(1-descent)-.45*land,-4+4*descent+2*advance);
+   titan.rotation.set(.14*land,-.32-.42*descent,-.09*advance);
+   lineGuard.rotation.set(-.87-1.1*advance,.2,-.33*brace);
+   captain.rotation.set(.12*brace,.06+.38*brace,-.085*land);
+   shieldHand.arm.rotation.set(-.09-.78*brace+.24*land,0,-.41*brace);
+   shieldHand.fore.rotation.x=-.33-.39*brace;
+   captain.userData.limbs[1].arm.rotation.x=-.65+.47*brace;
+   shield.position.copy(inStage(shieldHand.grip,captain));
+   shield.rotation.y=-.44*brace;
+   plant(captain);
+   const lift=ramp(p,1.351,1.367);
+   thor.rotation.set(.08*land,-.13+.46*lift,.06*lift);
+   thorArm.arm.rotation.set(-.68-1.14*lift,0,-.24-.34*lift);
+   thorArm.fore.rotation.x=-.45-.6*lift;
+   thorArm.grip.rotation.set(1.11+1.71*lift,-.41*lift,-.65+.72*lift);
+   thor.userData.limbs[0].arm.rotation.x=-.26-.64*land-.3*advance;
+   plant(thor);
   }
   if(relay.visible){
-   const {i,u,move}=relayTime(p),grips=[];
+   const {i,u}=relayTime(p),grips=[];
+   // Each receiver anticipates their own catch and absorbs its weight
+   // while the previous thrower is still following through.
    for(const [j,runner] of runners.entries()){
-    const receiving=j===i+1,throwing=j===i;
-    const gather=receiving?ramp(u,.36,.94):throwing?1-ramp(u,.04,.47):0;
-    const load=j===i+1?ramp(u,.76,1):throwing?1-ramp(u,.18,.54):0;
-    const side=Math.sign(runnerMarks[j][0]);
-    runner.position.x=runnerMarks[j][0]-side*1.05*load;
-    runner.rotation.z=side*.17*gather;
-    runner.rotation.y=-side*(.44+.19*gather);
-    for(const joint of runner.userData.limbs){
-     const lead=side===joint.side?1:.56;
-     joint.arm.rotation.set(-.26-.98*lead*gather,0,-joint.side*(.23+.37*lead*gather));
-     joint.fore.rotation.x=-.36-.87*lead*gather;
-     joint.leg.rotation.x=-joint.side*side*.31*load;
-     if(lead===1)grips[j]=joint.grip;
+    const arrival=tosses[j-1]?.[1]??1.423,release=tosses[j]?.[0]??1.494;
+    const reach=ramp(p,arrival-.014,arrival-.001)*(1-ramp(p,release+.002,release+.011));
+    const tuck=ramp(p,arrival-.002,arrival+.0015)*(1-ramp(p,arrival+.0015,release));
+    const send=j===runners.length-1?0:ramp(p,release-.003,release+.001)*(1-ramp(p,release+.001,release+.008));
+    const [x,z]=runnerMarks[j],side=Math.sign(x);
+    runner.position.set(x-side*(reach+.63*send),0,z+.72*reach);
+    runner.rotation.z=side*(.11*reach-.16*tuck+.07*send);
+    runner.rotation.y=-side*(.24+.18*reach+.18*send);
+    for(const {side:d,arm,fore,leg,grip} of runner.userData.limbs){
+     const lead=side===d,weight=lead?1:.53;
+     arm.rotation.set(-.21-weight*(.8*reach-.58*tuck+.6*send),0,d*(.17+.22*weight*reach-.29*send));
+     fore.rotation.x=-.21-weight*(.38*reach+.5*tuck-.26*send);
+     leg.rotation.x=-d*side*(.16+.17*reach);
+     if(lead)grips[j]=grip;
+     if(j===0&&!lead)grip.rotation.x=-arm.rotation.x-fore.rotation.x;
     }
+    plant(runner,side*.46*send);
    }
-   gauntlet.position.copy(inStage(grips[i],relay)).lerp(inStage(grips[i+1],relay),move);
-   gauntlet.position.y+=5.8*Math.sin(Math.PI*u);
-   gauntlet.rotation.set(.7+.55*Math.sin(u*TAU),.18+Math.sin(u*Math.PI)*1.32,-.21*Math.cos((i+u)*Math.PI));
-   gauntlet.scale.setScalar(1.85+.25*Math.sin(Math.PI*u));
+   const arc=Math.sin(Math.PI*u);
+   gauntlet.position.copy(inStage(grips[i],relay)).lerp(inStage(grips[i+1],relay),u);
+   gauntlet.position.y+=10.6*arc;
+   gauntlet.rotation.set(.21+.4*Math.sin(u*TAU),.08+.42*arc,-.37*Math.cos((i+u)*Math.PI));
+   gauntlet.scale.setScalar(2.4+.19*arc);
   }
   if(hammer.visible){
    const incoming=ramp(p,1.552,1.576),catching=ramp(p,1.559,1.575),lift=ramp(p,1.579,1.590);
@@ -655,7 +861,7 @@ function stages(k,{group,course}){
     yieldBack=eased(ramp(p,1.645,1.670)),
     resume=eased(ramp(p,1.670,1.690)),
     stride=Math.sin(enter*Math.PI);
-   hulk.position.set(28+5*enter+1.2*impact,.29*stride,4.8-.9*enter);
+   hulk.position.set(28+5*enter+1.2*impact,0,4.8-.9*enter);
    hulk.rotation.set(-.08-.13*brace,.48+.22*brace-.13*resume,-.12*stride-.10*impact);
    for(const {arm,fore,leg,side} of hulk.userData.limbs){
     const hit=side<0?1:.65;
@@ -663,15 +869,26 @@ function stages(k,{group,course}){
     fore.rotation.x=-.24-.73*brace+.63*impact*hit;
     leg.rotation.x=side*.48*stride-.14*brace;
    }
-   rhodey.position.set(23.1+1.2*enter,0,-5.6);
+   plant(hulk,.8*stride);
+   const cover=ramp(p,1.612,1.638)*(1-ramp(p,1.654,1.674));
+   rhodey.position.set(22.1+1.2*enter,0,-5.6);
    rhodey.rotation.set(-.07*brace,.26+.31*brace,.09*impact);
-   giant.position.set(69.2-.4*impact,0,-14.3+.68*enter);
+   const support=rhodey.userData.limbs[1];
+   support.arm.rotation.x=-.17-1.18*cover;
+   support.fore.rotation.x=-.67+.42*cover;
+   rhodey.userData.limbs[0].arm.rotation.x=-.28-.53*cover;
+   plant(rhodey);
+   const grow=ramp(p,1.605,1.639),guardRear=ramp(p,1.631,1.646);
+   giant.scale.setScalar(2.53+.83*grow);
+   giant.position.set(64.7-.61*impact,0,-11.9+.68*enter);
    giant.rotation.set(.11-.13*impact,-.43-.24*brace,.06+.09*impact);
    for(const {arm,fore,side} of giant.userData.limbs){
-    arm.rotation.set(-.19-.54*brace,.14*side,-side*(.32+.22*brace));
-    fore.rotation.x=-.43-.38*impact;
+    arm.rotation.set(-.19-.54*guardRear,.14*side,-side*(.32+.39*guardRear));
+    fore.rotation.x=-.43-.46*impact-.62*guardRear;
    }
-   foe.rotation.set(.21*yieldBack,-.63+.33*yieldBack,-.18*yieldBack);
+   plant(giant);
+   counter.rotation.set(-.41-1.54*brace+.68*yieldBack,.15,-.35*impact);
+   foe.rotation.set(.13*brace-.24*yieldBack,-.63+.33*yieldBack,-.18*yieldBack);
    foe.position.set(47.5+2.7*yieldBack,0,2.3-2.7*yieldBack);
   }
   if(snap.visible){
