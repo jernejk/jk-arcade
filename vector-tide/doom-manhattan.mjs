@@ -1,6 +1,8 @@
 import {Section,sides,TAU} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
+import {forms} from './moon-forms.mjs';
+import {batch} from './world.mjs';
 
 const onyx=0x182035,slate=0x37475e,glass=0x214560,teal=0x2f727d;
 const copper=0xb17256,stone=0x958c8f,brass=0xd7a66d,steel=0x718699;
@@ -634,7 +636,13 @@ export function manhattan(k,context,m){
  const first=.055,after=m.aftermath;
  const assembly=steps(k,m.arrival,false);
  steps(k,after-(first-m.arrival),true);
- const avenues=city(k,first,false),silent=city(k,after,true);
+ const banks=[first,after].map((at,i)=>{
+  const group=k.node(context.group,0,0,0,'Receding Manhattan skyline · '+(i+1));
+  const motion=city(forms({...context,group}),at,i===1);
+  if(context.scene)batch(group);
+  group.userData.dynamic=true;
+  return {group,motion};
+ });
  const storm=portal(k,m.portal);
  const traffic=avenue(k,context,first,false);
  avenue(k,context,after,true);
@@ -642,7 +650,12 @@ export function manhattan(k,context,m){
  crossing(k,context,.863,.884,true);
  return (t,p)=>{
   assembly(t,p);
-  avenues(p);silent(p);traffic(p);
+  for(const [i,{group,motion}] of banks.entries()){
+   const sink=rise((p-(.981+i*.002))/.014);
+   group.position.y=-240*sink;group.visible=sink<1;
+   motion(p);
+  }
+  traffic(p);
   storm(t,p);
  };
 }
