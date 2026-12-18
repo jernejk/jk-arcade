@@ -318,6 +318,7 @@ export function lap2Scene(k,{sky,scene,group,course,memorial}){
  const witness=memorial.getObjectByName('Tony beneath the mountain');
  const armor=witness.getObjectByName('warning'),helmet=witness.getObjectByName('Tony looks toward the fallen');
  const seated=witness.rotation.clone(),seatedAt=witness.position.clone(),lookBack=helmet.rotation.clone();
+ const mountainY=memorial.position.y,rest=lookBack.clone().reorder('YXZ');
  const frontBoot=new Vector3(-2.45,3.44,7.46).multiplyScalar(armor.scale.x);
  const savedFoot=frontBoot.clone().applyEuler(seated),movedFoot=new Vector3();
  const reactor={value:0};
@@ -370,11 +371,14 @@ export function lap2Scene(k,{sky,scene,group,course,memorial}){
   climb(p);
   extraction(p);
   stationLayer.visible=p>=1&&p<2;
-  summit.visible=p>=1.264&&p<=lap2Finish;
+  // The return shot starts before the original rise would have finished.
+  // Bring the entire shared set up together while still on the approach.
+  if(p>1.252&&p<1.296)memorial.position.y=mountainY-168*(1-ramp(p,1.252,1.275));
+  summit.visible=p>1.252&&p<=lap2Finish;
   const watch=ramp(p,1.279,1.302),raise=ramp(p,1.293,1.315);
   summit.rotation.y=-.91+.63*watch;
   challenge.rotation.set(-.38-.32*watch,0,-.16-2.35*raise);
-  const remembering=ramp(p,1.281,1.295)*(1-ramp(p,1.302,1.312));
+  const remembering=ramp(p,1.282,1.295)*(1-ramp(p,1.302,1.315));
   const committing=ramp(p,1.301,1.318);
   if(p>=1.274&&p<1.363){
    // Let the spectator read 'sees the shield' before 'chooses to face
@@ -382,7 +386,12 @@ export function lap2Scene(k,{sky,scene,group,course,memorial}){
    witness.rotation.set(seated.x+.19*remembering+.31*committing,seated.y+.17*remembering-.17*committing,seated.z-.08*committing);
    movedFoot.copy(frontBoot).applyEuler(witness.rotation);
    witness.position.copy(seatedAt).add(savedFoot).sub(movedFoot);
-   helmet.rotation.set(lookBack.x+.84*remembering-.35*committing,lookBack.y+.59*remembering-.49*committing,lookBack.z+.09*remembering);
+   // Pitch about the turned head's local right axis. A world-axis nod
+   // reads as a sideways roll once he turns toward the summit.
+   const glance=ramp(p,1.274,1.282),up=ramp(p,1.302,1.315);
+   const fallen=glance-remembering-up;
+   helmet.rotation.set(rest.x*(1-glance)-.48*fallen+.79*remembering-.95*up,
+    rest.y*(1-glance)-1.36*fallen-.06*remembering-1.71*up,rest.z*(1-glance)-.06*fallen,'YXZ');
    reactor.value=.31*committing+.67*ramp(p,1.305,1.317)*(1-ramp(p,1.319,1.326));
    resolve.visible=reactor.value>0;
   }else{
