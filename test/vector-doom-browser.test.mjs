@@ -105,7 +105,7 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
   await p.locator('[data-action=storyagain]').waitFor({timeout:65000})
   assert.match(await p.locator('#menu').textContent(),/LAP 3/)
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before)
-  assert.deepEqual((await p.evaluate(()=>accents)).slice(0,32),['breach','uplift','fracture','clash','push','canopy','charge','finger','embers',
+  assert.deepEqual((await p.evaluate(()=>accents)).slice(0,33),['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
    'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','recognize',
    'rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
   assert.deepEqual(await cache(),installed);
