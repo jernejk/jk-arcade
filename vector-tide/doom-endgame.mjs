@@ -887,6 +887,8 @@ function stages(k,{group,course,scene}){
   }
   if(relay.visible){
    const {i,u}=relayTime(p),grips=[];
+   // Lift the gold above the rail, then settle into the first throw.
+   const show=ramp(p,1.382,1.395)*(1-ramp(p,1.402,1.417));
    // Each receiver anticipates their own catch and absorbs its weight
    // while the previous thrower is still following through.
    for(const [j,runner] of runners.entries()){
@@ -901,6 +903,7 @@ function stages(k,{group,course,scene}){
     for(const {side:d,arm,fore,leg,grip} of runner.userData.limbs){
      const lead=side===d,weight=lead?1:.53;
      arm.rotation.set(-.21-weight*(.8*reach-.58*tuck+.6*send),0,d*(.17+.22*weight*reach-.29*send));
+     if(j===0&&lead)arm.rotation.x-=2.3*show;
      fore.rotation.x=-.21-weight*(.38*reach+.5*tuck-.26*send);
      leg.rotation.x=-d*side*(.16+.17*reach);
      if(lead)grips[j]=grip;
@@ -913,6 +916,10 @@ function stages(k,{group,course,scene}){
    gauntlet.position.y+=10.6*arc;
    gauntlet.rotation.set(.21+.4*Math.sin(u*TAU),.08+.42*arc,-.37*Math.cos((i+u)*Math.PI));
    gauntlet.scale.setScalar(2.4+.19*arc);
+   if(practical&&show){
+    gauntlet.localToWorld(practical.position.set(0,.5,1.6));
+    practical.color.set(0xffbc70);practical.intensity=140*show;
+   }
   }
   if(hammer.visible){
    const incoming=ramp(p,1.552,1.576),catching=ramp(p,1.559,1.575),lift=ramp(p,1.579,1.590);
@@ -921,6 +928,13 @@ function stages(k,{group,course,scene}){
    steve.userData.helmet.rotation.set(-.38+.6*catching-.54*lift+.47*lower,.58-.32*catching-.38*lower,.08*recoil);
    steveArm.rotation.set(-.12-.98*catching-1.45*lift+.52*recoil+.45*lower,.05,.29+.17*lift);
    club.position.set(57,28,14).lerp(inStage(steveGrip,hammer),incoming);
+   // Follow the broken span down the right shoulder to the original catch mark.
+   const pass=ramp(p,1.493,1.499)*(1-ramp(p,1.519,1.548));
+   if(pass){
+    const drop=ramp(p,1.498,1.532);
+    const lead=course.at(p*course.length+92,22,54-31*drop).p;
+    club.position.lerp(hammer.worldToLocal(lead),pass);
+   }
    club.rotation.set(.30*(1-incoming)-.19*lift,.3,(1-incoming)*TAU-.31+.26*lift-.4*recoil);
    const charge=ramp(p,1.586,1.591)*(1-ramp(p,1.593,1.600));
    surge.visible=charge>.01;
