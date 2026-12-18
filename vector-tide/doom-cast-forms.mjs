@@ -143,6 +143,7 @@ export function hero(kit,anchor,pose,scale=1){
  const [plate,trim]=wardrobe[kind],Plates=snap||catching?BattlePlate:Section,s=new Plates();
  const scott=kind==='scott',stride=[];
  let sleeve,actingArm;
+ const knees=[];
  const giant=kind==='giant',armor=kind==='armor',captain=kind==='captain';
  const arm=giant?1.22:.88,armorBand=armor||kind==='scott';
  const wide=charge||defend;
@@ -181,27 +182,28 @@ export function hero(kit,anchor,pose,scale=1){
   s.beam(silver,[-7.6,10.4,2.43],[3,10.4,2.43],.18);
  }
  for(const d of sides){
-  const leg=scott?new Section():s;
+  const leg=scott||snap?new Plates():s,shin=snap?new Plates():leg;
   if(scott)stride.push(leg);
   const x=d*(witness?2.45:wide?2.6:hover?1.76:2.03);
   const z=witness?(d<0?7.46:6.19):wide?(charge?d:-d)*1.25:0;
   const y=witness?(d<0?3.44:3.74):0;
   const knee=witness?[d*2.3,d<0?6.03:6.87,d<0?4.35:3.24]:[x,3.43,z+(.68+(wide?.41:0))];
+  if(snap)knees.push({d,knee,leg,shin});
   limb(leg,giant?trim:plate,[d*1.12,5.98,0],knee,1.16,.76);
-  limb(leg,giant?plate:armor?red:ink,knee,[x,y+.52,z],.85,.62);
-  oval(leg,trim,...knee,.85,.76,.85);
-  carve(leg,giant?plate:armor?red:ink,[[y,.94,1.4,z+.33,x],[y+.55,.97,1.37,z+.31,x],[y+1.24,.72,.83,z,x]],6);
+  limb(shin,giant?plate:armor?red:ink,knee,[x,y+.52,z],.85,.62);
+  oval(shin,trim,...knee,.85,.76,.85);
+  carve(shin,giant?plate:armor?red:ink,[[y,.94,1.4,z+.33,x],[y+.55,.97,1.37,z+.31,x],[y+1.24,.72,.83,z,x]],6);
   if(armor||captain||scott){
    const shade=armor?0x8b222c:captain?0x253459:0x481e39;
    s.face(shade,[d*1.56,6.88,.89],[d*2.57,8.73,.68],[d*2.38,9.92,1.12],[d*1.44,8.31,1.49]);
    s.beam(shade,[d*1.02,6.92,1.31],[d*1.85,8.36,1.24],.18);
-   leg.beam(armor?gold:silver,[x,witness?knee[1]-.40:2.83,knee[2]+.67],[x,y+.98,z+.79],.16);
-   leg.beam(shade,[x-.59,y+.49,z+1.54],[x+.59,y+.49,z+1.54],.14);
+   shin.beam(armor?gold:silver,[x,witness?knee[1]-.40:2.83,knee[2]+.67],[x,y+.98,z+.79],.16);
+   shin.beam(shade,[x-.59,y+.49,z+1.54],[x+.59,y+.49,z+1.54],.14);
    if(scott)s.beam(ink,[d*1.54,7.15,1.13],[d*2.41,9.8,1.06],.53);
    if(armor){
     s.face(0xd43638,[d*2.9,10.44,.99],[d*2.63,11.39,.99],[d*.21,11.46,1.45],[d*1.13,10.33,1.6]);
     s.beam(0xff6454,[d*1.3,11.26,1.38],[d*2.7,11.14,1.16],.16);
-    s.beam(gold,[x,witness?knee[1]+.38:3.81,knee[2]+.74],[d*1.26,5.51,witness?.99:.99+z*.23],.27);
+    (snap?leg:s).beam(gold,[x,witness?knee[1]+.38:3.81,knee[2]+.74],[d*1.26,5.51,witness?.99:.99+z*.23],.27);
    }
    s.beam(trim,[d*.84,9.58,1.64],[d*2.41,10.7,.99],.28,.21);
    s.beam(armor?gold:silver,[d*.93,8.53,1.54],[d*2.33,9.07,.97],.46,.25);
@@ -273,6 +275,13 @@ export function hero(kit,anchor,pose,scale=1){
   const head=kit.node(figure,0,12.3,0,'Tony sights the gauntlet');
   kit.actor(head,'Flight helmet',0,-12.3,0,helmet);
   figure.userData.helmet=head;
+  figure.userData.legs=knees.map(({d,knee,leg,shin})=>{
+   const hip=kit.node(figure,d*1.12,5.98,0,'Tony hip '+d);
+   kit.actor(hip,'Thigh plate',-hip.position.x,-hip.position.y,0,leg);
+   const hinge=kit.node(hip,knee[0]-hip.position.x,knee[1]-hip.position.y,knee[2],'Tony knee '+d);
+   kit.actor(hinge,'Boot and greave',...knee.map(n=>-n),shin);
+   return {hip,hinge};
+  });
  }
  if(witness){
   const head=kit.node(figure,0,12.3,0,'Tony looks toward the fallen');

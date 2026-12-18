@@ -1,6 +1,6 @@
 // The battle is a sequence of practical, original low-poly tableaux. These
 // don't add track forks or a second simulation; each has its own literal staging.
-import {Color,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
+import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {funeralAt,funeralRaft} from './doom-funeral.mjs';
@@ -22,7 +22,7 @@ export function endgameBeat(p){
  return p>=1.9?'branches':p>=1.846?'sacrifice':p>=1.775?'laststand':'battle';
 }
 const places={line:1.359,relay:1.459,hammer:1.583,field:1.648,tony:1.852,tree:1.947};
-const up=new Vector3(0,1,0),landing=new Vector3(29,0,4);
+const up=new Vector3(0,1,0),landing=new Vector3(26.5,0,1.55);
 // The tracking shot and the flying suit follow one path, expressed in
 // the command deck's upright frame. The pilot keeps driving underneath.
 function approach(course,p){
@@ -42,16 +42,34 @@ function approach(course,p){
   turn:facing*(1-brake)+(1.34-TAU)*brake};
 }
 function trackingShot(course,p){
- const {base,yaw,pos}=approach(course,p),arc=ramp(p,1.741,1.791);
- const close=ramp(p,1.79,1.804),out=ramp(p,1.808,1.817);
+ const {base,yaw,pos,pitch,turn,roll}=approach(course,p);
+ const arc=ramp(p,1.735,1.787),land=ramp(p,1.781,1.798),close=ramp(p,1.796,1.805);
+ const orbit=-1.87+2.06*arc,radius=32+8*arc;
+ // Orbit the shoulder line on a constant-radius arc. A linear chord
+ // through the turn used to fly past the suit and lose it below frame.
+ const chest=new Vector3(0,14,0).applyEuler(new Euler(pitch,turn,roll,'YXZ')).add(pos);
+ const settle=ramp(p,1.789,1.798);
+ const look=chest.clone().lerp(new Vector3(36,15.55,2),settle);
+ const eye=chest.add(new Vector3(radius*Math.sin(orbit),6+8*arc,radius*Math.cos(orbit)))
+  .lerp(new Vector3(34,17.5,35-5*close),settle);
  const world=v=>v.applyAxisAngle(up,yaw).add(base);
- const eye=world(pos.clone().add(new Vector3(-36+43*arc,3+13*arc,-12+47*arc-6*close)));
- const look=world(pos.clone().add(new Vector3(-10+17*arc,8+5*arc,-5+2*arc)));
- const snap=pose(course,takes[4],p);
- const blend=(v,target)=>v.clone().lerp(new Vector3(...target),out).toArray();
- const lens=39-4*close;
- return {t:snap.t,eye:blend(eye,snap.eye),end:blend(eye,snap.end),look:blend(look,snap.look),
-  fov:lens+(snap.fov-lens)*out,portraitFov:76};
+ const mix=ramp(p,1.81,1.817),snap=pose(course,takes[4],p);
+ const blend=(v,target)=>world(v).lerp(new Vector3(...target),mix).toArray();
+ const lens=39-6*land-5*close;
+ return {t:snap.t,eye:blend(eye.clone(),snap.eye),end:blend(eye,snap.end),look:blend(look,snap.look),
+  fov:lens+(snap.fov-lens)*mix,portraitFov:72+9*land+(snap.portraitFov-81)*mix};
+}
+// Transfer two-shot → eyes and fingertips → the space he leaves behind.
+// Keep the optical centre on the chest as the suit buckles.
+function lastShot(p){
+ const study=ramp(p,1.819,1.84),open=ramp(p,1.847,1.854);
+ const sink=ramp(p,1.857,1.877),quiet=ramp(p,1.874,1.889);
+ const mix=(a,b,c,d,e)=>a+(b-a)*study+(c-b)*open+(d-c)*sink+(e-d)*quiet;
+ return {
+  eye:[mix(31,19,20,26,29),mix(17.5,17,16,12,10),mix(35,26.8,38.5,30,23)],
+  look:[mix(34.5,27.8,35.1,32.5,32),mix(15.2,17.6,13.9,8.5,8.9),mix(3,7,4,4,4)],
+  fov:mix(31,29.5,36,36,32),portraitFov:mix(79,61,76,62,55)
+ };
 }
 // Each throw has airtime and a hand-to-hand hold before the next one.
 const tosses=[[1.431,1.447],[1.451,1.465],[1.469,1.483]];
@@ -67,7 +85,7 @@ const takes=[
  [1.419,1.493,places.relay,0,[-4,21,76],[2,18,45],[0,10,0],31,58],
  [1.549,1.606,places.hammer,33,[25,13,38],[34,15,30],[34,13,3],37,67],
  [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
- [1.803,1.889,places.tony,33,[9,13,46],[14,12,40],[34,12,2],46,76],
+ [1.817,1.889,places.tony],
  [1.889,1.917,funeralAt,28,[10,11,29],[15,9,23],[29,.6,-3],41,58],
  [1.922,1.951,places.tree,0,[2,14,133],[-4,18,89],[-7,32,0],54,80]
 ];
@@ -75,6 +93,10 @@ function pose(course,take,p){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
  const r=new Vector3(f.right.x,0,f.right.z).normalize(),d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
+ if(at===places.tony){
+  const shot=lastShot(p);
+  return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
+ }
  const aim=look.slice();
  let widen=0;
  if(at===places.line)aim[1]+=4*(1-ramp(p,1.344,1.364));
@@ -88,9 +110,6 @@ function pose(course,take,p){
  }
  if(at===funeralAt){const drift=ramp(p,1.885,1.919);aim[0]=25+8*drift;aim[1]=-1;aim[2]=3-14*drift;}
 
- if(at===places.tony){
-  const fall=ramp(p,1.852,1.879);aim[0]-=2*fall;aim[1]-=6.4*fall;
- }
  if(at===places.relay){
   const {i,u}=relayTime(p),a=runnerMarks[i],b=runnerMarks[i+1];
   const arc=Math.sin(Math.PI*u);
@@ -102,7 +121,7 @@ function pose(course,take,p){
  return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*widen};
 }
 export function endgameShot(course,p){
- if(p>=1.736&&p<1.817)return trackingShot(course,p);
+ if(p>=1.721&&p<1.817)return trackingShot(course,p);
  const take=takes.find(([a,b])=>p>=a&&p<b);
  return take?pose(course,take,p):null;
 }
@@ -430,7 +449,61 @@ function battlefield(k,course,group){
  }
  return bank;
 }
-function stages(k,{group,course}){
+// Fold over the right knee, keeping both greaves on the deck. Solve
+// the second thigh from the first hip height and the roll of the pelvis.
+function kneel(tony,fold){
+ const [left,right]=tony.userData.legs;
+ const toe=.33+1.4*Math.cos(Math.PI/6)-1.09;
+ const height=a=>3.43*Math.cos(a)+toe*Math.sin(a);
+ const pelvis=new Vector3(left.hip.position.x,0,0).applyQuaternion(tony.quaternion);
+ const lead=-1.02*fold,shin=.69*fold,trail=1.43*fold;
+ const lift=height(shin)-left.hinge.position.y*Math.cos(lead)+left.hinge.position.z*Math.sin(lead);
+ const back=right.hinge.position,length=Math.hypot(back.y,back.z);
+ const drop=lift-2*pelvis.y-height(trail);
+ const bend=Math.atan2(back.z,-back.y)-Math.acos(Math.max(-1,Math.min(1,drop/length)));
+ const vertical=tony.quaternion.clone().invert().multiply(new Quaternion().setFromAxisAngle(up,tony.rotation.y));
+ for(const [{hip,hinge},thigh,boot] of [[left,lead,shin],[right,bend,trail]]){
+  hip.quaternion.copy(vertical);hip.rotateX(thigh);
+  hinge.rotation.x=boot-thigh;
+ }
+ const center=new Vector3(0,left.hip.position.y,0).applyQuaternion(tony.quaternion);
+ tony.position.set(-.53*fold,lift-pelvis.y,-.32*fold).sub(center).multiplyScalar(tony.scale.x);
+}
+// Seed the flakes on actual armour facets. The upper rows break first,
+// like the grain test on the figure. Progress alone drives the wind so a
+// backwards seek restores the same silhouette and the same cloud.
+function fallingAsh(k,stage,figure){
+ const body=figure.children.find(o=>o.isMesh).geometry;
+ const {position}=body.attributes,flakes=new Section(),drift=[];
+ for(let i=0;i<108;i++){
+  const j=3*((i*83)%(body.index.count/3)),point=new Vector3();
+  for(let n=0;n<3;n++)point.add(new Vector3().fromBufferAttribute(position,body.index.getX(j+n)));
+  point.multiplyScalar(figure.scale.x/3).applyAxisAngle(up,-.22);
+  const size=.13+.29*(i*29%23)/23;
+  const tint=[0x5b4960,0xc5a09a,0x9e8893,0xc38061,0x544757][i%5];
+  flakes.face(tint,[0,0,0],[size,0,0],[0,size,size]);
+  drift.push({point,size,start:1.847+(1-point.y/17)*.006+(i*31%37)*.00014,spin:i*2.4});
+ }
+ const ash=k.actor(stage,'Thanos breaks into ash',...figure.position.toArray(),flakes);
+ const mesh=ash.children[0],attr=mesh.geometry.attributes.position;
+ mesh.frustumCulled=false;
+ return p=>{
+  ash.visible=p>=1.847&&p<1.881;
+  if(!ash.visible)return;
+  for(const [i,{point,size,start,spin}] of drift.entries()){
+   const t=Math.max(0,Math.min(1,(p-start)/(.017+.002*(i%4))));
+   const a=spin+t*10,r=size*Math.min(1,t*20)*(1-t*t);
+   const x=point.x-t*(4+i%11)+1.4*Math.sin(a)*t;
+   const y=point.y+t*(7+i%13),z=point.z+t*(i%9-3);
+   attr.setXYZ(3*i,x,y,z);
+   attr.setXYZ(3*i+1,x+r*Math.cos(a),y-r,z+r*Math.sin(a));
+   attr.setXYZ(3*i+2,x+r*Math.sin(a),y+r*.9,z+r*Math.cos(a));
+  }
+  attr.needsUpdate=true;
+ };
+}
+function stages(k,{group,course,scene}){
+ const practical=scene?.children.find(o=>o.isPointLight);
  const escarpment=battlefield(k,course,group);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
@@ -612,13 +685,15 @@ function stages(k,{group,course}){
 
  const snap=make(places.tony,'Tony’s last snap');
  ruinedDeck(k,snap,'Ruined command deck with fractured copper seams',34,2,34,0x48424e);
+ shadows(k,snap,[26.5,1.55,6]);
  const tonyMount=k.node(snap,...landing.toArray(),'Tony’s approach');
  const tony=hero(k,tonyMount,'snap',1.42);
  tonyMount.rotation.order='YXZ';
  const armor=[];
  tony.traverse(o=>{
   const colours=o.geometry?.attributes?.color;
-  if(colours)armor.push({colours,original:colours.array.slice()});
+  if(colours)armor.push({colours,original:colours.array.slice(),lamp:o.material.isMeshBasicMaterial,
+   eyes:o.parent.name==='Flight helmet'});
  });
  let lastWear=-1;
  const {hinge:tonyArm,grip:tonyGrip}=tony.userData.actingArm;
@@ -646,13 +721,16 @@ function stages(k,{group,course}){
     vec2 d=(sparkUV-.5)*2.;float angle=atan(d.y,d.x);
     float rim=1.-smoothstep(.011,.072,abs(length(d)-.75));
     float breaks=.36+.64*pow(.5+.5*sin(angle*8.+.4),8.);
-    float crack=(1.-smoothstep(.02,.071,length(d)))*2.3;
-    gl_FragColor=vec4(1.,.72,.4,pulse*(rim*breaks*.77+crack));
+    float rays=pow(abs(cos(angle*3.+.4)),14.);
+    float spark=1.-smoothstep(.02,.15+.62*rays,length(d));
+    float crack=spark*pulse*pulse+exp(-16.*dot(d,d))*.66;
+    gl_FragColor=vec4(mix(vec3(1.,.55,.19),vec3(1.,.98,.83),spark),pulse*(rim*breaks*.72+crack));
    }`
  }));
  impulse.name='Arc of Tony’s snap';impulse.userData.opticalOnly=true;impulse.raycast=()=>{};
  tonyGrip.add(impulse);
  const {figure:vanishing,arm:guard,grip:titanGrip}=battleTitan(k,snap,'Thanos after Tony’s snap',45,0,-1,2.3);
+ const {glove:gauntletShell}=armoredGauntlet(k,titanGrip,'Thanos retains the gauntlet',0,.84,.23,1,null);
  const disintegrate={value:0};
  vanishing.traverse(o=>{
   if(!o.isMesh)return;
@@ -669,14 +747,13 @@ function stages(k,{group,course}){
     #include <opaque_fragment>`);
   };
  });
- const {glove:gauntletShell}=armoredGauntlet(k,titanGrip,'Thanos retains the gauntlet',0,.84,.23,1,null);
  // Keep Tony's red armour distinct from the heavy glove across the gap.
  const plates=[];
  fist.traverse(o=>{
   if(!o.isMesh)return;
   o.material=o.material.clone();plates.push(o.material);
  });
- function reach(p){
+ function reach(p,resolve,after){
   const withdraw=ramp(p,1.81,1.817),ready=1-withdraw;
   const extend=ramp(p,1.797,1.805),take=ramp(p,1.805,1.81);
   if(p<1.817){
@@ -685,24 +762,24 @@ function stages(k,{group,course}){
    tonyMount.rotation.set(pitch,turn,roll);
    tony.rotation.y=.38*withdraw;
    tonyMount.rotation.y=(turn+TAU)*ready;
-   tony.userData.helmet.rotation.x=-.83*pitch+.33*brake*ready;
+   tony.userData.helmet.rotation.set(-.83*pitch+.33*brake*ready,.52*withdraw,-.12*roll);
    tonyArm.rotation.set((-1.32+2.3*brake-.36*extend)*ready+.48*withdraw,
     -.19-.23*extend*ready,-.37*withdraw);
    fist.rotation.y=-1.12*extend*ready;
-   jets.scale.y=(1-brake)*(1+.8*ramp(p,1.721,1.75));
+   jets.scale.set(1,(1-brake)*(1+.8*ramp(p,1.721,1.75)),1);
   }else{
-   tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);
-   tony.userData.helmet.rotation.x=0;
+   tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);jets.scale.setScalar(0);
+   tony.userData.helmet.rotation.set(.19*Math.sin(resolve*Math.PI)+.51*after,
+    .52*(1-resolve)+.24*resolve-.34*after,.06*resolve+.2*after);
   }
   jets.visible=p<1.798;
   for(const plate of plates)plate.color.setRGB(1,1-.88*ready,1-.72*ready);
 
-  const hold=ramp(p,1.766,1.798)*ready;
+  const inspect=ramp(p,1.812,1.826)*(1-ramp(p,1.846,1.861));
+  const hold=ramp(p,1.766,1.798)*ready+.74*inspect;
   guard.rotation.set(-2.1*hold,.28*hold,-.32*hold);
   titanGrip.quaternion.copy(guard.quaternion).invert();
-  gauntletShell.visible=p<1.817;
-  gauntletShell.scale.setScalar(ready);
-  gauntletShell.position.y=.84*ready;
+  gauntletShell.rotation.z=.57*inspect;
   // One set of six stones. Only the inlay crosses the touching wrists.
   const target=fist.getWorldQuaternion(new Quaternion());
   stones.position.copy(inStage(fist,snap));
@@ -714,13 +791,12 @@ function stages(k,{group,course}){
    stones.scale.lerp(vanishing.scale,1-take);
   }
   stones.quaternion.premultiply(snap.getWorldQuaternion(target).invert());
-  facets.material.color.setScalar(1+ready*(4+9*Math.sin(Math.PI*take)));
+  const crossing=Math.sin(Math.PI*take);
+  stones.position.z+=1.25*crossing;
+  stones.position.y+=.54*crossing;
+  facets.material.color.setScalar(1+.8*crossing);
  }
- const vertices=new Section();
- for(let j=0;j<25;j++){const a=j*2.39,r=j%7*.57; vertices.face(j%2?0x98919a:0x665f76,
-  [Math.cos(a)*r,j%8*1.48,Math.sin(a)*r],[Math.cos(a)*r+.36,j%8*1.48+.16,Math.sin(a)*r],[Math.cos(a)*r,j%8*1.48+.53,Math.sin(a)*r+.27]);}
-
- const ash=k.actor(snap,'Thanos breaks into ash',45,2,-1,vertices);
+ const driftAsh=fallingAsh(k,snap,vanishing);
 
  const memorial=make(funeralAt,'Tony’s lakeside farewell');
  const floatRaft=funeralRaft(k,memorial);
@@ -850,6 +926,10 @@ function stages(k,{group,course}){
    club.rotation.set(.30*(1-incoming)-.19*lift,.3,(1-incoming)*TAU-.31+.26*lift-.4*recoil);
    const charge=ramp(p,1.586,1.591)*(1-ramp(p,1.593,1.600));
    surge.visible=charge>.01;
+   if(practical&&charge>0){
+    surge.getWorldPosition(practical.position);practical.position.y+=1.6;
+    practical.color.set(0x77ddff);practical.intensity=210*charge;
+   }
    surge.scale.set(charge*(1+.14*Math.sin(charge*15)),charge,charge);
   }
   if(field.visible){
@@ -894,27 +974,36 @@ function stages(k,{group,course}){
   if(snap.visible){
    const u=ramp(p,1.847,1.866);
    const press=ramp(p,1.837,1.847),release=ramp(p,1.847,1.851),tension=press*(1-release);
-   const resolve=eased(ramp(p,1.817,1.839)),after=eased(ramp(p,1.853,1.879));
+   const resolve=ramp(p,1.817,1.839),after=ramp(p,1.853,1.879);
    tony.rotation.y=.38*(1-resolve)-.16*resolve+.08*after;
-   tony.rotation.z=.042*resolve-.96*after;
+   tony.rotation.z=.022*resolve-.96*after;
    tony.rotation.x=.18*after;
-   tony.position.set(-3.1*after,0,1.35*after);
-   if(lastWear!==after){
-    lastWear=after;
-    for(const {colours,original} of armor){
+   if(p>=1.817)kneel(tony,after);
+   else{
+    tony.position.set(0,0,0);
+    for(const {hip,hinge} of tony.userData.legs){hip.quaternion.identity();hinge.quaternion.identity();}
+   }
+   const dim=ramp(p,1.866,1.885);
+   const wear=after+dim;
+   if(lastWear!==wear){
+    lastWear=wear;
+    for(const {colours,original,lamp,eyes} of armor){
      for(let i=0;i<original.length;i+=3){
       const gray=(original[i]*.30+original[i+1]*.50+original[i+2]*.20)*.78+.07;
-      for(let j=0;j<3;j++)colours.array[i+j]=original[i+j]+(gray-original[i+j])*after;
+      for(let j=0;j<3;j++)colours.array[i+j]=lamp?original[i+j]*(1-dim*(eyes?.96:.62)):
+       original[i+j]+(gray-original[i+j])*after;
      }
      colours.needsUpdate=true;
     }
    }
-   tonyArm.rotation.set(.48-.69*resolve+.23*after,-.19*(1-resolve),-.37*(1-resolve)+.19*after);
+   const spent=ramp(p,1.849,1.866);
+   tonyArm.rotation.set(.48-.69*resolve+1.34*spent,-.19*(1-resolve)-.39*after,-.37*(1-resolve)+.19*after);
+   fist.scale.setScalar(1.11+.24*resolve);
    fist.rotation.set(-.31*press,.18*release,-.14*press);
    const arc=ramp(p,1.847,1.858);
    impulse.visible=p>=1.847&&p<1.858;
    pulse.value=(1-.87*arc);
-   impulse.scale.setScalar(.54+1.04*arc);
+   impulse.scale.setScalar(.87+1.08*arc);
    for(const [i,joint] of hand.fingers.entries()){
     joint.rotation.x=[.2,.32,.24,.55][i]*press+[.26,1.27,.32,.2][i]*tension;
     joint.rotation.z=(i-.9)*.105*(1-press)+.23*tension*(i===1?1:0);
@@ -930,22 +1019,28 @@ function stages(k,{group,course}){
     const contact=inStage(hand.fingerPad,tonyGrip);
     impulse.position.copy(contact).add(new Vector3(0,0,.29));
    }
-   disintegrate.value=eased(ramp(p,1.847,1.863));
+   disintegrate.value=ramp(p,1.847,1.863);
    vanishing.visible=p<1.863;
-   vanishing.rotation.set(.19*u,-.22-.30*u,-.31*u);
+   vanishing.rotation.set(.19*u,-.22-.30*u,-.14*u);
    vanishing.position.y=-2*u;
    vanishing.scale.setScalar(2.3);
-   reach(p);
-   ash.visible=p>=1.847;ash.scale.setScalar(.5+1.82*u);
-   ash.position.set(45+u*10,2+u*6,-1-u*5);
-   ash.visible=ash.visible&&p<1.881;
-   ash.rotation.y=1.14*u;
+   reach(p,resolve,after);
+   driftAsh(p);
+   if(practical&&p>=1.798){
+    stones.getWorldPosition(practical.position);
+    practical.position.y+=1.25;
+    practical.color.set(0xffb056);
+    practical.intensity=14*ramp(p,1.798,1.805)*(1-ramp(p,1.809,1.816))+
+     (7*press+87*arc)*(1-ramp(p,1.855,1.862));
+   }
   }
  };
 }
 
 export function endgameScene(k,context){
  const run=stages(k,context),{sky,scene}=context,treeSky=timelineSky(context);
+ const sun=scene?.children.find(o=>o.isDirectionalLight),fill=scene?.children.find(o=>o.isHemisphereLight);
+ const warm=new Color(0xffddc8),cool=new Color(0xcddfff),smoke=new Color(0x6b4b63);
  const cold=new Color(0x291b38),red=new Color(0xeb7258), jade=new Color(0x3ca89b), ivory=new Color(0xffedce);
  return (t,p)=>{
   run(t,p);treeSky(p);
@@ -957,6 +1052,18 @@ export function endgameScene(k,context){
   sky.haze.value.lerp(cold,battle*.5).lerp(jade,branch*.55);
   const lens=ramp(p,1.982,2)*(1-ramp(p,2,2.031));
   sky.topColor.value.lerp(jade,lens*.3);sky.midColor.value.lerp(ivory,lens*.11);
-  if(scene?.fog){scene.fog.color.copy(sky.haze.value);scene.fog.density+=battle*.00045;}
+  // This section crosses the first circuit's blackout. Keep the key on
+  // the flying suit without changing the grade before or after the battle.
+  const flight=ramp(p,1.68,1.71)*(1-ramp(p,1.76,1.791));
+  if(flight&&sun&&fill){
+   sun.color.lerp(warm,flight);fill.color.lerp(cool,flight);
+   sun.intensity+=(2.55-sun.intensity)*flight;
+   fill.intensity+=(2.12-fill.intensity)*flight;
+   sky.haze.value.lerp(smoke,flight*.83);
+  }
+  if(scene?.fog){
+   scene.fog.color.copy(sky.haze.value);scene.fog.density+=battle*.00045;
+   scene.fog.density+=(.0028-scene.fog.density)*flight;
+  }
  };
 }
