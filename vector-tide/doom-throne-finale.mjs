@@ -2,7 +2,7 @@
 // far side. All are original fan staging, separate from the broken Earth.
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {disc} from './doom-cast-forms.mjs';
-import {dressWorldRock} from './doom-battleworld-assembly.mjs';
+import {completedWorld,dressWorldRock} from './doom-battleworld-assembly.mjs';
 
 const obsidian=0x1b212c,stone=0x49465a,slate=0x6a6485,jade=0x305c52,metal=0x929daa,bronze=0x997257;
 const gold='#ffcd83',mint='#a7f1cf',lavender='#d595d6';
@@ -19,15 +19,15 @@ function mountain(s){
  // Cross-section rings are joined in world space, including the vault
  // underside. The shoulder columns are outside the real banked road.
  const depth=[45,22,-8,-35],profiles=[
-  [25,28,33,68,68],[26,29,38,78,81],[26,30,42,84,92],[29,32,40,75,79]
+  [25,28,33,68,62],[26,29,38,78,68],[26,30,42,84,72],[29,32,40,75,71]
  ];
  const bore=(i,z)=>{
   const [base,shoulder,top]=profiles[z];
-  return [[-base,-2],[-base,18],[-shoulder+8,top-4],[0,top],
-   [shoulder-8,top-4],[base,18],[base,-2]][i].concat(depth[z]);
+  return [[-base,-53],[-base,18],[-shoulder+8,top-4],[0,top],
+   [shoulder-8,top-4],[base,18],[base,-53]][i].concat(depth[z]);
  };
  const rim=(i,z)=>{
-  const [base,,,wide,peak]=profiles[z];
+  const [,,,wide,peak]=profiles[z];
   return [[-wide,-49],[-wide+3,19],[-wide+15,peak-23],[5,peak],
    [wide-15,peak-15],[wide-2,31],[wide,-46]][i].concat(depth[z]+(i%2?0:-2));
  };
@@ -55,73 +55,41 @@ function mountain(s){
   s.beam(stone,[d*51,-44,17],[d*61,42,2],20,16);
   s.face(slate,[d*34,-39,50],[d*68,-47,28],[d*54,31,35],[d*36,41,44]);
   s.face(stone,[d*46,3,45],[d*68,15,26],[d*59,42,17],[d*45,56,29]);
-  s.beam(bronze,[d*32,1,46],[d*34,27,46],3.1,.9);
-  s.beam(gold,[d*32,2,46.6],[d*34,26,46.6],.35,.28);
-  s.beam(lavender,[d*55,8,38],[d*67,20,20],.22);
+  stripe(s,bronze,[d*32,1,46],[d*34,27,46],3.1);
+  stripe(s,gold,[d*32,2,46.6],[d*34,26,46.6],.56);
+  stripe(s,lavender,[d*55,8,38],[d*67,20,20],.48);
   for(let z=0;z<depth.length-1;z++){
    const h=profiles[z][2]-4,hh=profiles[z+1][2]-4;
    stripe(s,mint,[d*(profiles[z][1]-8),h-.55,depth[z]],[d*(profiles[z+1][1]-8),hh-.55,depth[z+1]],.36);
   }
  }
- // Metallic chamfers hang from a solid slab, never over the ship envelope.
- for(const z of [42,21,-7,-33]){
-  for(const d of sides){
-   s.beam(metal,[d*25,3,z],[d*24.5,19,z],1.7,1.8);
-   s.beam(bronze,[d*24.5,19,z],[d*19,29,z],1.5,1.6);
-   stripe(s,gold,[d*24,12,z+.91],[d*24,19,z+.91],.24);
+ // Each arch is cut from the bore at that exact depth. One edge
+ // enters the rock, the other steps into the vault. The resulting
+ // soffits continue down the jambs to the waterline.
+ for(let j=0;j<depth.length;j++){
+  const frame=(i,u,d)=>{
+   const [x,y,z]=bore(i,j);
+   return [x-Math.sign(x)*u,y-(i>=2&&i<=4?u:0),z+d];
+  };
+  const ring=i=>[frame(i,-1.4,-1.6),frame(i,-1.4,1.6),frame(i,2,1.6),frame(i,2,-1.6)];
+  for(let i=0;i<6;i++){
+   s.hull(i===0||i===5?slate:bronze,ring(i),ring(i+1),false);
+   const foot=(i,u)=>i===0||i===6?[frame(i,u,1.72)[0],-.8,depth[j]+1.72]:frame(i,u,1.72);
+   s.face(j<2?mint:gold,foot(i,.65),foot(i,1.35),foot(i+1,1.35),foot(i+1,.65));
   }
-  s.beam(stone,[-19,29,z],[0,33,z],1.4,1.1);
-  s.beam(stone,[0,33,z],[19,29,z],1.4,1.1);
+  const h=profiles[j][2]-2,z=depth[j];
+  // A pendant keystone repeats the lozenge on the entrance crest.
+  for(const d of sides){
+   s.face([bronze,metal,obsidian],[d*4,h-.6,z+1.6],[0,h+.9,z+1.6],[0,h-4.8,z+1.6]);
+   s.face(j<2?mint:gold,[d*2,h-.65,z+1.73],[0,h+.4,z+1.73],[0,h-3.2,z+1.73]);
+  }
  }
 }
 
 function makePlanet(k,parent){
- const s=new Section(),n=24,m=10,r=66;
- // Terrain districts stitched around a complete globe, deliberately not
- // Earth's blue oceans and fractured continental silhouette. All terrain
- // is actual spherical geometry; changing camera angle preserves the limb.
- const land=[[39,85,76],[91,55,96],[160,98,71],[60,79,117],[148,108,94],[62,97,72]];
- const seeds=[[0,.1,2],[.55,-.49,4],[1.08,.56,1],[1.44,-.21,3],[2.4,.01,5],[2.84,.76,2],[3.01,-.48,4],
-  [3.88,.28,5],[4.58,-.53,3],[4.85,.36,0],[5.32,-.24,2],[5.58,.73,1],[5.94,-.21,0]];
- const pt=(a,b,rr=r)=>[rr*Math.cos(b)*Math.sin(a),rr*Math.sin(b),rr*Math.cos(b)*Math.cos(a)];
- const rgb=(c,f)=>'#'+c.map(x=>Math.round(Math.max(0,Math.min(255,x*f))).toString(16).padStart(2,'0')).join('');
- for(let j=0;j<m;j++)for(let i=0;i<n;i++){
-  const a=i*TAU/n,b=(i+1)*TAU/n,lo=(j/m-.5)*Math.PI,hi=((j+1)/m-.5)*Math.PI;
-  const u=(a+b)/2,v=(lo+hi)/2;
-  let patch=0,best=-10;
-  for(const [lon,lat,id] of seeds){
-   const d=Math.cos(lon-u)*Math.cos(lat)*Math.cos(v)+Math.sin(v)*Math.sin(lat)
-    +.074*Math.cos(i*2.399+j*1.31+id*5.83);
-   if(d>best){best=d;patch=id;}
-  }
-  const polar=Math.max(0,Math.min(.42,(Math.abs(v)-.96)*.95));
-  const tint=([lon,lat])=>{
-   const sun=.89*Math.cos(lon+.77)*Math.cos(lat)+.43*Math.sin(lat);
-   const relief=.94+.08*Math.sin(lon*11+lat*15)*Math.cos(lat*21-lon*3);
-   const facets=.97+.07*Math.cos(i*2.65+j*1.37+patch);
-   const shade=.46+.90*Math.max(0,sun)+.13*Math.max(0,-sun)**3;
-   const stone=land[patch].map((x,c)=>x+([170,142,150][c]-x)*polar);
-   return rgb(stone,shade*relief*facets);
-  };
-  const corners=[[a,lo],[b,lo],[b,hi],[a,hi]];
-  s.face(corners.map(tint),...corners.map(([x,y])=>pt(x,y)));
- }
- // Three latitude-like sutures drift across the luminous patchwork. They
- // sit just clear of the surface, not on a billboard in front of the room.
- for(const [base,drift,c] of [[-.38,.115,'#a67261'],[.29,.137,'#609b89']]){
-  for(let i=0;i<24;i++){
-   const a=i*TAU/24,b=(i+1)*TAU/24,v=x=>base+drift*Math.sin(3*x+.25)+.045*Math.sin(x*7);
-   s.face(c,pt(a,v(a),r*1.006),pt(b,v(b),r*1.006),pt(b,v(b)+.010,r*1.006),pt(a,v(a)+.010,r*1.006));
-  }
- }
- // A sparse debris belt with separated inside/outside lanes gives the
- // full silhouette a wholly different read from the earlier broken Earth.
- for(const [radius,width,c] of [[88,.62,'#b07d97']]){
-  const point=(q,dr)=>{const a=q*TAU/28,x=(radius+dr)*Math.cos(a),z=(radius+dr)*Math.sin(a);
-   return [x,.31*z+.13*x,z*.90];};
-  for(let i=0;i<28;i++)if(i%13!==0)s.face(c,point(i,0),point(i+1,0),point(i+1,width),point(i,width));
- }
+ const s=new Section(),radius=completedWorld(s);
  const world=k.actor(parent,'Battleworld · intact world behind the crown',45,179,-228,s);
+ world.children[0].geometry.scale(66/radius,66/radius,66/radius);
  world.userData.opticalOnly=true; // purely celestial; well outside and above the route
  dressWorldRock(world);
  // Celestial paint belongs in the far sky, not the dust fog at the road.
@@ -132,6 +100,14 @@ function makePlanet(k,parent){
 function throne(s){
  // Furniture scale is intentionally architectural: a pair of jutting arms,
  // a seat platform, a deep high back and the green face on the crown.
+ // The moving plinth remains bedded in the flattened crown even at
+ // full lift. The bronze steps form a single silhouette with the arms.
+ s.block(obsidian,0,47,4,49,16,31);
+ for(let j=0;j<3;j++){
+  const y=47+j*3,z=27-j*3;
+  s.block(j===2?bronze:stone,0,y,z-6,51-j*3,3,12);
+  stripe(s,j===2?gold:bronze,[-24+j*1.5,y+.9,z+.12],[24-j*1.5,y+.9,z+.12],.56);
+ }
  s.block(obsidian,0,56,7,42,7,19);
  s.block(bronze,0,60,4,36,2.4,19);
  s.block(jade,0,75,-4,31,26,6);
@@ -141,8 +117,12 @@ function throne(s){
  for(const d of sides){
   s.block(stone,d*20,66,5,8,13,19);
   s.beam(metal,[d*22,72,12],[d*15,79,-2],4.27);
-  s.beam(gold,[d*16,67,12],[d*19,73,5],.50);
-  s.beam(bronze,[d*13,79,-.68],[d*17,90,-.68],.58);
+  stripe(s,gold,[d*16.5,62,14.7],[d*22.5,71,14.7],.72);
+  stripe(s,bronze,[d*13,79,-.68],[d*17,90,-.68],.74);
+  const a=[d*22,56,1],b=[d*30,100,-6],c=[d*13,81,-1];
+  s.face([stone,metal,jade],a,b,c);
+  s.face([obsidian,bronze,slate],b,a,[d*28,63,-8]);
+  stripe(s,gold,[d*22,56,1.24],[d*30,100,-5.76],.63);
  }
  disc(s,'#ffe0a5',0,98,-.35,1.52,1.52,8);
 }
@@ -152,14 +132,19 @@ function throne(s){
 function seatActor(k,parent){
  const coat=new Section(),hood=new Section(),sceptre=new Section();
  for(const d of sides){
-  coat.face(jade,[0,4,5],[d*10,2,5],[d*12,16,1],[d*6,22,-1],[0,15,3]);
+  coat.face([jade,obsidian,jade,stone],[0,4,5],[d*10,2,5],[d*12,16,1],[0,15,3]);
   coat.face(obsidian,[d*10,2,5],[d*11,3,-5],[d*12,16,-4],[d*12,16,1]);
   coat.face(stone,[0,15,3],[d*12,16,1],[d*6,22,-1],[0,19,4]);
   coat.face(stone,[d*2,4,5.08],[d*7,4,5.08],[d*6,9,4.5],[d*3,8,4.7]);
   coat.face(metal,[d*6,5,5.4],[d*9,5,5.1],[d*10,2,5.8],[d*6,1.4,5.85]);
   hood.face(obsidian,[0,11,-1],[d*7,3,-2],[d*6,-4,-1],[0,-5,3]);
   hood.face(jade,[0,11,-1],[d*6,5,2],[d*6,-4,1],[0,3,4]);
-  hood.face(metal,[0,8,2.8],[d*4.1,3,4.05],[d*3,-3,4.05],[0,-4,4.55]);
+  hood.face([metal,slate,stone,metal],[0,8,2.8],[d*4.1,3,4.05],[d*3,-3,4.05],[0,-4,4.55]);
+  hood.face([0xd5dadd,metal,slate],[0,5.1,4.41],[d*.87,.32,4.65],[0,-.32,5.27]);
+  hood.face([metal,slate,0xacc5ca],[d*3.68,1.31,4.18],[d*2.25,-2.3,4.49],[d*.84,-.35,4.87]);
+  stripe(hood,obsidian,[d*.66,-1,4.84],[d*.66,-2.6,4.74],.41);
+  disc(coat,gold,d*4.7,15.47,4.24,1.08,1.08,6);
+  stripe(coat,bronze,[d*4.7,15,4.17],[0,12.7,4.65],.45);
   hood.face(obsidian,[d*3.4,3.45,4.15],[d*.55,3.2,4.55],[d*.55,1.35,4.7],[d*3.17,1.6,4.25]);
   stripe(hood,mint,[d*3.1,2.48,4.27],[d*.63,2.28,4.77],.26);
  }
@@ -190,15 +175,15 @@ export function throneFinale(k,q,finish){
  // the crossbar behind the travelling lens before the new world reveal.
  const beacon=new Section();
  for(const d of sides){
-  beacon.block(obsidian,15+d*24,9,-91,6,22,7);
+  beacon.block(obsidian,15+d*24,-14,-91,6,72,7);
   beacon.beam(bronze,[15+d*24,7,-88],[15+d*20,21,-88],1.1);
-  beacon.beam(gold,[15+d*24,8,-87.65],[15+d*20.1,20.8,-87.65],.41);
+  stripe(beacon,gold,[15+d*24,8,-87.32],[15+d*20.1,20.8,-87.32],.52);
  }
  beacon.beam(metal,[-9,23,-91],[39,23,-91],2.7,2.6);
- beacon.beam(gold,[-8,22.4,-89.61],[38,22.4,-89.61],.37);
+ stripe(beacon,gold,[-8,22.4,-89.61],[38,22.4,-89.61],.53);
  for(const d of sides){
   beacon.beam(0x634851,[15+d*1.2,25,-90],[15+d*10,30,-91],2.2);
-  beacon.beam(gold,[15+d*2.3,25.4,-89.1],[15+d*9.75,29.7,-89.9],.35);
+  stripe(beacon,gold,[15+d*2.3,25.4,-88.91],[15+d*9.75,29.7,-89.76],.52);
  }
  beacon.face(mint,[12.6,25.25,-89.02],[15,28.85,-89.02],[17.4,25.25,-89.02],[15,22.8,-89.02]);
  k.faces(k.node(g,-5.8,0,35,'Crown exit beacon'),beacon);
@@ -207,11 +192,25 @@ export function throneFinale(k,q,finish){
  const rising=k.actor(g,'Throne rising like a sun',0,18,0,seat);
  const occupant=seatActor(k,rising);
  const planet=makePlanet(k,g);
- return p=>{
+ return (p,light)=>{
   const t=Math.max(0,Math.min(1,(p-2.846)/.086)),rise=t*t*(3-2*t);
   rising.position.y=18+9*rise;
   occupant(p,rise);
-  planet.rotation.y=.16+.37*rise;
+  planet.rotation.set(.28,.16+.37*rise,0);
+  // The crown catches the key on the rise. Below it the same light
+  // sweeps along the vault and warms at the exit, before open sky.
+  if(light&&p>2.846&&p<2.992){
+   if(p<2.95){
+    const fade=Math.min(1,(2.95-p)/.018);
+    g.localToWorld(light.position.set(-9,93+9*rise,33));
+    light.color.set(0xffc987);light.intensity=465*rise*fade;
+   }else{
+    const u=Math.min(1,(p-2.95)/.04);
+    g.localToWorld(light.position.set(0,14,57-110*u));
+    light.color.setRGB(.24+.76*u,1-.34*u,.78-.46*u);
+    light.intensity=505*Math.sin(Math.PI*u);
+   }
+  }
   g.visible=p>=2.793&&p<=finish;
  };
 }

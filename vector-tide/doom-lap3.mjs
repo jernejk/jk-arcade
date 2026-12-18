@@ -46,17 +46,23 @@ function frame(course,at,xyz){
 }
 const shots=[
  [2.027,2.063,2.053,[-10,14,88],[14,16,64],[2,31,0],55,76],
- [2.143,2.184,2.167,[4,32,150],[17,35,134],[-71,65,-3],53,82],
- [2.281,2.319,2.305,[-6,19,112],[13,24,74],[37,22,4],54,76],
+ [2.143,2.184,2.167,[4,32,150],[17,35,134],[-84,65,-3],53,82],
+ [2.281,2.319,2.305,[-4,13,104],[10,18,78],[41,16,8],49,76],
  [2.372,2.414,2.396,[-6,21,92],[7,24,70],[36,48,2],54,82],
- [2.487,2.538,2.515,[-1,15,119],[-15,25,93],[44,52,-3],54,83],
- [2.687,2.748,2.724,[4,22,168],[-20,29,132],[-74,52,-1],56,82],
- [2.865,2.931,2.963,[5,16,182],[-5,26,154],[3,70,-2],51,82]
+ [2.487,2.538,2.515,[2,16,116],[-16,32,91],[44,52,-3],50,80],
+ [2.687,2.748,2.724,[4,22,168],[-20,29,132],[-60,52,-1],52,78],
+ [2.865,2.931,2.977,[30,12,226],[44,29,163],[27,67,0],49,79]
 ];
 function shot(course,p,take){
  const [a,b,at,eye,end,look,fov,portraitFov]=take;
+ // Tilt from the broken span down to the shields as the last floors
+ // settle. On the next skyline take, trace the crack up to the lost deck.
+ const focus=look.slice();
+ if(at===2.305)focus[1]+=6-10*ramp(p,a,b);
+ if(at===2.515)focus[1]+=15*ramp(p,a,b)-7;
+ if(at===2.977)focus[1]+=15*ramp(p,a,b);
  return {t:clamp((p-a)/(b-a)),eye:frame(course,at,eye),end:frame(course,at,end),
-  look:frame(course,at,look),fov,portraitFov};
+  look:frame(course,at,focus),fov,portraitFov};
 }
 export function lap3Views(course){
  return story.map(([begin,at,preview,title,hint,transition],i)=>({begin,at,preview,title,hint,transition,lap:3,
@@ -95,9 +101,11 @@ export function lap3Camera(camera,course,pilot){
  // speed in a bank. Back off the gaze instead of forcing a cut or roll.
  let low=0,high=gain;
  const apply=effort=>{
-  camera.lookAt(base.clone().lerp(aim,effort*((portrait?.43:.61)+.22*emergence)).normalize().add(camera.position));
+  camera.lookAt(base.clone().lerp(aim,effort*((portrait?.43+.13*first:.61)+.22*emergence)).normalize().add(camera.position));
   camera.rotateZ((first-second)*.056*effort/gain);
-  camera.fov=fov+((portrait?9:5)+5*first)*effort+(portrait?19:28)*emergence;
+  // Leave room for the far edge of the orbit as the road bends left.
+  if(portrait&&emergence)camera.rotateY(-.057*emergence*(1-(pilot.x||0)/12));
+  camera.fov=fov+((portrait?9:5)+5*first)*effort+(portrait?22:32)*emergence;
   local.copy(ship).applyQuaternion(camera.quaternion.clone().invert());
   const h=Math.tan(camera.fov*Math.PI/360)*-local.z;
   return h>0&&Math.abs(local.x)<.805*h*camera.aspect&&Math.abs(local.y)<.87*h;
@@ -112,9 +120,12 @@ export function lap3Camera(camera,course,pilot){
  return true;
 }
 
-function ring(s,rx,ry,z,thick,color,n=24){
- const p=(i,k)=>[(rx-k)*Math.cos(i*TAU/n),(ry-k)*Math.sin(i*TAU/n),z];
- for(let i=0;i<n;i++)s.face(color,p(i,0),p(i+1,0),p(i+1,thick),p(i,thick));
+// Narrow strips on the road-facing plane. Both ends use the same
+// surface samples as the masonry, even on the sloping glass.
+function trim(s,c,a,b,w){
+ const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1;
+ const edge=([x,y,z],k)=>[x-k*dy/d,y+k*dx/d,z];
+ s.face(c,edge(a,-w/2),edge(a,w/2),edge(b,w/2),edge(b,-w/2));
 }
 function head(k,g){
  const s=new Section();
@@ -199,119 +210,341 @@ function sovereign(k,q,x,h,size,summit=null){
 function globe(k){
  const g=k.site(.167,-86,66);g.name='Earth split into drifting pieces';g.userData.dynamic=true;
  const chunks=[],home=g.position.y;
- // Curved wedges reveal glowing fracture faces where the old world splits.
+ // Equal longitude cells, north to south. The break between plates
+ // 0 and 1 runs down the Atlantic, between Africa and the Americas.
+ // White caps, steppe, ochre desert and deep water survive the split.
+ const atlas=[
+  'iiiiiiiiiiiiiiiiiiiiiiii',
+  'ggggggg..ii.gggggg...ggg',
+  'gggggggg....gggggg....gg',
+  'ggggg.gg....ggggg......g',
+  '.g.g.dddd....gg.........',
+  '....ggggg..ggg..........',
+  '....ggg....gggg.........',
+  '.....gg.....gg.......dd.',
+  '.....d......gg.......g..',
+  '............g...........',
+  'iiiiiiiiiiiiiiiiiiiiiiii'
+ ];
+ const paint={i:[0xd9f3ff,0xaecce5],g:[0x74ad80,0x96b479],d:[0xd9b177,0xe2c98d],'.':[0x23598e,0x327cb4]};
+ const n=8,b=atlas.length;
+ const point=(i,k)=>{
+  const lat=Math.PI*(i/b-.5)+(i&&i<b?.054*Math.sin(k*2.1+i):0),
+   lon=k*TAU/24+.079*Math.sin(i*2.24+k*TAU/8);
+  return [39*Math.cos(lat)*Math.cos(lon),39*Math.sin(lat),39*Math.cos(lat)*Math.sin(lon)];
+ };
  for(let j=0;j<3;j++){
-  const s=new Section(),n=8,b=10;
-  const point=(i,k)=>{
-   const lat=-1.28+2.56*i/b,lon=(j+(k/n))*TAU/3+.06*Math.sin(i*2.24+j);
-   return [39*Math.cos(lat)*Math.cos(lon),39*Math.sin(lat),39*Math.cos(lat)*Math.sin(lon)];
-  };
-  for(let i=0;i<b;i++)for(let k=0;k<n;k++){
-   const lat=-1.28+2.56*(i+.5)/b,lon=(j+((k+.5)/n))*TAU/3;
-   const land=(Math.sin(lon*2.73+lat*4.6)+.72*Math.cos(lon*5.1-lat*5.2)+Math.cos(lon*1.23+lat*2.1))>.63;
-   const c=i<1||i>b-2?0xc2cbd0:land?[0x74927b,0x7ea485,0x657c5d,0x82995f][(k+i)%4]
-    :[0x335b8e,0x386996,0x487bb0,0x416b96][(k+i)%4];
-   s.face(c,point(i,k),point(i+1,k),point(i+1,k+1),point(i,k+1));
+  const s=new Section();
+  for(let i=0;i<b;i++)for(let k=j*n;k<(j+1)*n;k++){
+   const c=paint[atlas[b-i-1][k]][(i*3+k)%2];
+   const a=point(i,k),l=point(i+1,k),r=point(i+1,k+1),d=point(i,k+1);
+   if(!i)s.face(c,a,l,r);
+   else if(i===b-1)s.face(c,a,l,d);
+   else s.face(c,a,l,r,d);
   }
-  for(const side of [0,n])for(let i=0;i<b;i++){
-   const a=point(i,side),b=point(i+1,side),inside=p=>[p[0]*.48,p[1],p[2]*.48];
-   s.face(i%3?0x713d4d:earth,a,b,inside(b),inside(a));
-   if(i%2===0)s.beam(i%3?hot:gold,a,b,.68);
+  // The wedges close all the way to their axes. Cut the hot rim
+  // directly into each fault face, including around the poles.
+  for(const side of [j*n,j*n+n])for(let i=0;i<b;i++){
+   const a=point(i,side),d=point(i+1,side),inset=([x,y,z],t)=>[x*t,y,z*t];
+   const u=inset(a,.94),w=inset(d,.94);
+   s.face([hot,gold,'#db5a45','#ff8754'],a,d,w,u);
+   s.face([0x773744,0x9b4c46,ink,earth],u,w,inset(d,0),inset(a,0));
   }
   chunks.push(k.actor(g,'Earth fragment '+j,0,0,0,s));
  }
  return {g,update:p=>{
-  const amount=.32+.68*ramp(p,2.123,2.195);
+  const amount=.10+.90*ramp(p,2.134,2.186);
   // The old world flies in from above the framed horizon, then sinks
   // out of the next sightline instead of appearing at its final mark.
   g.position.y=home+137*(1-ramp(p,2.082,2.148))-156*ramp(p,2.194,2.25);
   if(g.userData.yaw===undefined)g.userData.yaw=g.rotation.y;
-  g.rotation.set(-.25,g.userData.yaw+.42+(p-2.16)*1.65,-.24);
+  g.rotation.set(.14,g.userData.yaw+.69+(p-2.16)*1.65,-.21);
   for(let j=0;j<3;j++){
-   const a=(j+.58)*TAU/3,part=chunks[j];
+   const a=(j+.5)*TAU/3,part=chunks[j];
    part.position.set(12*amount*Math.cos(a),-j*5.4*amount,12*amount*Math.sin(a));
    part.rotation.z=(j-1)*.07*amount;
   }
   g.visible=p>=2.08&&p<2.25;
  }};
 }
-function building(s,x,y,z,w,h,d,id,lit=.65){
- const cut=h*.48,front=z+d/2+.04;
- const wall=[shade,ink,0x545265,0x47475e][id%4];
- s.block(wall,x,y+cut/2,z,w,cut,d);
- s.block(wall,x+w*.16,y+cut+(h-cut)/2,z,w*.65,h-cut,d*.83);
- s.face(metal,[x+w*.45,y+cut,z-d*.37],[x+w*.49,y+cut,z+d*.45],[x+w*.34,y+h*.78,z+d*.37]);
- for(let i=0;i<3;i++)for(let j=0;j<6;j++){
-  if(((i*11+j*7+id)%13)/13>lit)continue;
-  const dx=x+(i-1)*w*.25,dy=y+2+j*cut/6;
-  s.face(i===1&&j===1?gold:'#755e71',[dx-w*.073,dy,front],[dx+w*.073,dy,front],
-   [dx+w*.073,dy+1.8,front],[dx-w*.073,dy+1.8,front]);
+// Shattered office blocks. The slab edge, window bands and exposed
+// mullions all lean with the same facade. Repeat the silhouette on
+// the pieces of city that are lifted into the new world.
+function building(s,x,y,z,w,h,d,id){
+ const lean=[-.22,.04,.13,-.05][id%4]*h;
+ const wall=[0x39465b,0x4e4a5d,0x42556a,0x56415a][id%4];
+ const pt=(u,t,v=.5)=>[x+w*u+lean*t,y+h*t,z+v*d];
+ const ring=(a,b)=>[pt(-.5,a,-.5),pt(.5,b,-.5),pt(.5,b),pt(-.5,a)];
+ const cut=id%2?.68:.89,top=ring(cut,1);
+ s.hull([ink,wall,wall,ink],ring(0,0),top,false);
+ s.face(0x826477,...top);
+ s.face(0x232638,pt(-.5,cut,.501),pt(.15,.73,.501),pt(.5,1,.501));
+ for(let j=1;j<=3;j++){
+  const t=j*.18;
+  s.face([0x162439,0x182035,0x273d51,0x475775],pt(-.48,t,.51),pt(.48,t,.51),pt(.48,t+.1,.51),pt(-.48,t+.1,.51));
+  if((j+id)%3===0)trim(s,id%3?'#778ea1':'#df996f',pt(-.42,t+.04,.52),pt(.04,t+.04,.52),.52);
+ }
+ trim(s,metal,pt(.39,0,.515),pt(.39,1.08,.515),.42);
+ trim(s,bronze,pt(-.36,.53,.515),pt(-.36,cut+.09,.515),.49);
+}
+
+// The wreck of the East River crossing. Cut the pointed arch short,
+// keep one brass coping and drop its remaining stay onto the footing.
+function brokenGate(s,x,y,z,side,high,roadside=false){
+ const at=(u,t,v=0)=>[x+side*u,y+t,z+v];
+ const front=(u,t)=>at(u,t,5.1),h=high?41:24;
+ s.block(shade,x,y+h/2,z,9,h,10);
+ for(const [w,c] of [[6,bronze],[4,ink],[2.4,metal],[.5,high?gold:'#985b4f']])
+  trim(s,c,at(0,0,5.4-w*.05),at(0,h-1,5.4-w*.05),w);
+ s.block(0x887376,x,y+h-2,z,11,3.2,12);
+ if(high){
+  s.drum(bronze,x,y+h-.5,z,6,0,6.5,4,Math.PI/4);
+  const edge=[[4,15],[8,24],[14,29],[18,31]];
+  for(let i=1;i<edge.length;i++){
+   const [a,b]=edge[i-1],[u,t]=edge[i];
+   for(const v of [-4,4])s.face(v>0?0x677086:shade,at(a,b,v),at(a,37,v),at(u,37,v),at(u,t,v));
+   s.face(ink,at(a,b,-4),at(a,b,4),at(u,t,4),at(u,t,-4));
+   trim(s,bronze,at(a,b,4.09),at(u,t,4.09),1);
+  }
+ }
+ if(roadside){
+  // A ripped suspension cable folds back down the outside of the
+  // river pier. Give it a side face as the pilot passes underneath.
+  const cable=[[0,h-2,5],[-1,14,20],[-1,4,23],[0,0,12]];
+  for(let j=1;j<cable.length;j++){
+   const a=at(...cable[j-1]),b=at(...cable[j]);
+   trim(s,metal,a,b,.64);
+   s.face(bronze,a,b,[b[0],b[1],b[2]+.65],[a[0],a[1],a[2]+.65]);
+  }
+ }else{
+  const cable=high?[[0,h-2],[7,19],[16,6],[25,0]]:[[0,h-2],[-3,8],[-9,0]];
+  for(let i=1;i<cable.length;i++)trim(s,0xb68c72,front(...cable[i-1]),front(...cable[i]),.58);
  }
 }
+
+// Work in upright local banks. The front row passes close to the rail,
+// the setbacks move more slowly behind it. Leave a low horizon behind
+// the fracture, the hilltop command and the two incoming crust plates.
+function skyline(k){
+ const banks=[];
+ function add(q,g,s){
+  const home=g.position.y;
+  g.userData.dynamic=true;
+  k.faces(g,s);banks.push({q,g,home});
+ }
+ for(const [q,x,high] of [[.111,-38,true],[.141,26,false]]){
+  const g=k.site(q,x,-2),s=new Section(),depth=g.position.y+7;
+  g.name='East River · severed crossing';
+  s.block(ink,0,-depth/2,5,13,depth,21);
+  s.block(0x585467,0,-1,5,15,2,23);
+  brokenGate(s,0,0,0,-Math.sign(x),high,true);
+  add(q,g,s);
+ }
+ // Distance, lateral offset, then roof heights from near to far.
+ // The spires lean and go dark after the loss of the tower. Beyond
+ // the assembly the silhouettes resolve into aligned copper gables.
+ const blocks=[
+  [.067,66,23,53,35,71],[.106,-95,25,22,45,14],[.167,76,16,35,27,46],
+  [.205,-65,14,26,18,39],[.244,78,28,52,32,42],[.281,-59,20,36,57,31],
+  [.321,157,43,79,36,61],[.356,-70,51,29,37,22],
+  [.411,123,23,35,16,29],[.443,-56,18,46,30,52],[.474,67,32,46,56,23],
+  [.512,-88,51,26,44,22],[.536,139,35,54,29,73],
+  [.561,-55,18,36,54,29],[.593,57,23,61,34,24],[.623,-78,26,44,26,9],
+  [.769,86,19,31,38,26],[.818,-63,23,47,28,37],[.864,75,21,42,53,32],
+  [.914,-63,36,62,48,31],[.954,94,45,74,53,35],[.976,-129,55,96,74,49]
+ ];
+ for(const [q,offset,...heights] of blocks){
+  const g=k.site(q,offset),s=new Section(),side=Math.sign(offset),crown=q>.7;
+  g.name=crown?'Battleworld · ramparts':'Drowned avenues';
+  const floor=-g.position.y-9;
+  for(const [i,h] of heights.entries()){
+   const x=side*[-8,47,4,88][i],z=[46,14,-36,-50][i],w=[17,26,21,30][i];
+   const color=crown?[0x495165,0x66506a,0x483647,0x75586b][i]:[0x344356,0x4a4054,0x35405b,0x485768][i];
+   const ring=(y,r)=>[[x-r,y,z-r],[x+r,y,z-r],[x+r,y,z+r],[x-r,y,z+r]];
+   const roof=ring(h,w);
+   s.hull([ink,color,color,ink],ring(floor,w),roof,false);
+   if(crown){
+    const peak=[x,h+w*.86,z];
+    for(let j=0;j<4;j++)s.face(j%2?bronze:green,roof[j],roof[(j+1)%4],peak);
+    trim(s,i%2?gold:mint,[x,0,z+w+.14],[x,h,z+w+.14],1.35);
+   }else{
+    s.face(0x675867,...roof);
+    for(const y of [h*.36,h*.71]){
+     const a=x-w*.87,b=x+w*.87,f=z+w+.16;
+     s.face([ink,ink,0x527487,0x263144],[a,y,f],[b,y,f],[b,y+3,f],[a,y+3,f]);
+    }
+    if(i===1){
+     const d=z+w+.3;
+     trim(s,'#aa796f',[x-w*.76,h*.71,d],[x+w*.27,h*.71,d],1.2);
+     s.hull(shade,ring(h,w*.77),ring(h+11,w*.57),false);
+     s.face(0x5e657a,...ring(h+11,w*.57));
+     s.face(metal,[x-1,h+11,z],[x+1,h+11,z],[x+side*6,h+26,z]);
+    }
+   }
+  }
+  add(q,g,s);
+ }
+ return p=>{
+  for(const {q,g,home} of banks){
+   const lead=q+2-p;
+   g.visible=p>=2&&lead<.184&&lead>-.115;
+   if(g.visible)g.position.y=home-162*(1-ramp(p,2+Math.max(0,q-.184),2+Math.max(.036,q-.126)));
+  }
+ };
+}
+function fallenCity(k){
+ const g=k.site(.308,42,-3),quay=new Section(),s=new Section();
+ g.name='Fallen city · rooted rock';g.userData.dynamic=true;
+ const depth=g.position.y+6;
+ quay.block(ink,30,-depth/2,-22,94,depth,82);
+ quay.block(shade,30,-1.6,-22,96,3.2,84);
+ for(let i=0;i<6;i++){
+  const x=-12+i*16;
+  quay.face([0x25233b,0x494052,0x615267,0x282842],[x-3,-depth,20],[x-3,0,20.1],[x+3,0,20.1],[x+5,-depth,20]);
+ }
+ k.faces(g,quay);
+ const city=k.node(g,0,0,0,'Fallen city · empty silhouettes');
+ // Two intact bridge shoes, a missing span, the elevated line buckled
+ // down to the wharf between them. The skyline rises behind that gap.
+ brokenGate(s,-10,0,9,1,true);
+ brokenGate(s,39,0,9,-1,false);
+ const girder=[[-11,11],[3,10],[16,1],[26,0],[38,5],[62,7]];
+ for(let i=1;i<girder.length;i++){
+  const [x,y]=girder[i-1],[a,b]=girder[i];
+  s.face(ink,[x,y,15],[x,y-2.6,15],[a,b-2.6,15],[a,b,15]);
+  s.face(metal,[x,y,15],[x,y,7],[a,b,7],[a,b,15]);
+  trim(s,bronze,[x,y-.5,15.1],[a,b-.5,15.1],.53);
+ }
+ const lots=[[-6,-27,15,29],[5,-51,18,46],[15,-14,15,23],[31,-36,17,41],
+  [48,-51,13,30],[48,-12,14,18],[63,-26,19,52]];
+ for(const [i,[x,z,w,h]] of lots.entries())building(s,x,0,z,w,h,17,i);
+ k.faces(city,s);
+ return {g,city};
+}
 function shields(k,q,x){
- const g=k.site(q,x,1.3),s=new Section();
+ const g=k.site(q,x,-1.2),s=new Section(),ledge=new Section();
  g.name='Fallen shields';g.userData.dynamic=true;
- for(const [i,[bx,by,bz,r]] of [[0,1.7,2,5.1],[12,2,9,3.8],[-8,1.35,16,2.8]].entries()){
-  const p=(j,m)=>[bx+r*m*Math.cos(j*TAU/16),by+r*m*Math.sin(j*TAU/16)*.55,bz+r*m*Math.sin(j*TAU/16)*.64];
-  for(let j=0;j<16;j++){
+ const depth=g.position.y+6;
+ ledge.block(ink,3,-depth/2,9,34,depth,26);
+ ledge.block(0x525268,3,-1.3,9,35,2.6,27);
+ trim(ledge,bronze,[-14.5,-.7,22.6],[20.5,-.7,22.6],.56);
+ for(let i=0;i<3;i++){
+  const x=-11+i*12;
+  ledge.face(shade,[x,0,14],[x+6,0,15],[x+2,1.6,18],[x,0,21]);
+  ledge.face(earth,[x+6,0,15],[x+6,0,19],[x,0,21],[x+2,1.6,18]);
+ }
+ k.faces(k.node(g,0,0,0,'Shattered bridge landing'),ledge);
+ for(const [i,[bx,bz,r]] of [[0,4,7],[12,9,4.6],[-9,15,3.6]].entries()){
+  const n=i?12:16,tilt=[.86,.69,.46][i];
+  // The low rim touches the landing at exactly y=0. The crest is
+  // canted back into the rubble rather than hanging over the water.
+  const p=(j,m)=>[bx+r*m*Math.cos(j*TAU/n),r*tilt*(1+m*Math.sin(j*TAU/n)),
+   bz-r*m*Math.sin(j*TAU/n)*Math.sqrt(1-tilt*tilt)];
+  for(let j=0;j<n;j++){
    if(j===1+i||j===2+i)continue;
-   for(const [a,b,c] of [[0,.35,0x2d566b],[.35,.66,0x734356],[.66,.82,0x9f9a9d],[.82,1,0xa06365]])
+   s.face(0x274e69,p(j,0),p(j,.4),p(j+1,.4));
+   for(const [a,b,c] of [[.4,.64,0x953747],[.64,.81,0xc5c6be],[.81,1,0xb74d49]])
     s.face(c,p(j,a),p(j,b),p(j+1,b),p(j+1,a));
   }
-  const star=j=>[bx+r*(j%2?.13:.30)*Math.sin(j*TAU/10),by+r*(j%2?.13:.30)*Math.cos(j*TAU/10)*.55+.04,
-   bz+r*(j%2?.13:.30)*Math.cos(j*TAU/10)*.64+.04];
-  for(let j=0;j<10;j++)s.face('#e2cfd6',[bx,by+.04,bz+.04],star(j),star(j+1));
+  const star=j=>{const a=p(n*(.25-j/10),j%2?.15:.36);a[2]+=.08;return a};
+  for(let j=0;j<10;j++)s.face('#f3e0cc',[bx,r*tilt,bz+.08],star(j),star(j+1));
  }
  k.faces(g,s);return g;
 }
 function tower(k){
  const base=k.site(.515,48,-3),rock=new Section();
  base.name='Stark Tower · anchored foundation';base.userData.dynamic=true;base.rotation.y-=.27;
- foundation(rock,3,0,3,19,21,Math.max(12,base.position.y));k.faces(base,rock);
- const g=k.node(base,0,0,0,'Stark Tower · abandoned'),s=new Section();
- s.block(ink,1,-55,0,28,110,22);
- s.block(ink,0,19,0,33,39,26);s.block(shade,-1.2,50,0,28,33,24);
- s.block(metal,1.6,63.8,2.7,25,3.8,20);s.block(ink,1.4,76.5,2.8,19,25,18);
- s.face(shade,[-12,65.5,12],[-8,88.8,9],[8,88.8,9],[14,65.5,12]);
- // Its stepped top, landing platform and fractured A stay legible at
- // phone size. A torn-away antenna segment makes the broken roof clear.
- s.face(0x898290,[-6,88,8],[-4,91,-4],[7,89,-5],[11,87,8]);
- s.face(shade,[10,89,2],[15,84,-4],[8,88,-4]);
- s.beam(metal,[8,89,4],[10.6,97,2],1.4);s.beam(hot,[10.6,97,2],[11.5,99,1.95],.4);
- s.beam(metal,[12,87,5],[28,78,13],1.55);
- s.beam(earth,[7,87,1],[24,80,8],.62);
- s.face(0x5e697e,[-1.5,70,9],[-7.9,68,12],[-20.1,62.5,27.9],[6.2,65.4,25.1]);
- s.face(ink,[-7.9,68,12],[-20.1,62.5,27.9],[-20.1,59.7,27.9],[-7.9,65.4,12]);
- s.beam('#e3afd3',[-8.7,67,12.15],[-4.8,79.5,11.85],.91);
- s.beam('#e3afd3',[-4.8,79.5,11.85],[-2.9,74.3,12.04],.91);
- s.beam('#e3afd3',[-2.1,71.6,12.15],[-.9,67,12.15],.91);
- s.beam('#e3afd3',[-7.6,71.5,12.05],[-2,71.5,12.05],.91);
- for(let i=-4;i<=4;i++)for(let j=0;j<10;j++){
-  if((i*7+j*5+39)%11>3||i===-2&&j>3)continue;
-  const x=i*2.61,y=5+4.7*j;
-  s.face(j%5?'#6e738c':'#b78c94',[x-.55,y,13.04],[x+.55,y,13.04],[x+.55,y+2.62,13.04],[x-.55,y+2.62,13.04]);
+ foundation(rock,3,0,0,23,22,base.position.y+6);k.faces(base,rock);
+ const g=k.node(base,0,0,0,'Stark Tower · abandoned'),s=new Section(),sign=new Section();
+ // Match Manhattan's flared glass, steel spine and round, cantilevered
+ // flight deck. Every sill and crack follows the two real facade planes.
+ const left=y=>-16+Math.max(y-38,0)*.28;
+ const depth=y=>13-Math.max(y-38,0)*.08;
+ const pane=(x,y,d=.08)=>[x,y,depth(y)+d];
+ const ring=y=>[[left(y),y,-depth(y)],[17,y,-depth(y)],pane(17,y,0),pane(left(y),y,0)];
+ for(const [a,b] of [[-3,38],[38,84]]){
+  s.hull([0x20203a,0x23455b,0x36556b,ink],ring(a),ring(b),false);
+  for(const x of [y=>left(y)+1,()=>15.8]){
+   trim(s,metal,pane(x(a),a,.16),pane(x(b),b,.16),1.6);
+   trim(s,0x395878,pane(x(a),a,.24),pane(x(b),b,.24),.71);
+  }
  }
- s.beam(earth,[-13,58,12.22],[5,37,13.03],1.03);s.beam(earth,[5,37,13.03],[2,22,13.03],.78);
- k.faces(g,s);return {base,building:g};
+ s.face(metal,...ring(84));
+ s.block(ink,16,65,0,5,62,22);
+ s.beam(0x778596,[15,40,11],[15,96,11],1.6);
+ for(let j=0;j<15;j++){
+  const y=2+4.6*j;
+  const band=(a,b,h=2.88)=>s.face([0x111729,0x161e36,0x293e54,0x334f60],
+   pane(a,y),pane(b,y),pane(b,y+h),pane(Math.max(left(y+h),a),y+h));
+  band(left(y)+1.5,12.9);
+  const side=(z,y)=>[left(y)-.09,y,z];
+  s.face(0x1a243d,side(-9,y),side(10,y),side(10,y+2.8),side(-9,y+2.8));
+  if(j%3!==1)trim(s,'#577998',pane(6,y+.5,.17),pane(12.8,y+.5,.17),.43);
+ }
+ // A torn wedge exposes the black service core behind a bright,
+ // irregular lip. The split continues through the right leg of the A.
+ const fault=[[-6,4],[1,17],[-2,26],[5,33],[2,38],[7,51],[3,56],[8,64],[5,72],[10,81],[8,84]];
+ for(let i=1;i<fault.length;i++){
+  const [x,y]=fault[i-1],[a,b]=fault[i],w=i%3?1:2.7;
+  s.face(0x0d1322,pane(x,y,.31),pane(a,b,.31),pane(a+w,b-2,.31),pane(x+.4,y,.31));
+  trim(s,'#ac7980',pane(x,y,.39),pane(a,b,.39),.31);
+  if(i%3===0)s.face(ink,pane(a,b,.32),pane(a-7,b+1,.32),pane(a-2,b-1,.32));
+ }
+ const letter=(a,b)=>trim(sign,'#b4e4f2',pane(...a,.62),pane(...b,.62),1.42);
+ letter([-3,66],[2,81]);letter([2,81],[4.3,74.1]);
+ letter([5.8,70.1],[7.1,66]);letter([-.96,71.4],[3.9,71.4]);
+ const emblem=k.actor(g,'Fractured A · last current',0,0,0,sign);
+ const glow=emblem.children[0].material=emblem.children[0].material.clone();
+ const deck=new Section();
+ const rim=(i,r,y)=>{const a=i*TAU/16;return [-13+r*Math.cos(a),y+1.45*Math.cos(a),r*Math.sin(a)]};
+ // Both cut ends are capped. The sagging rim and its braces share
+ // their end points so the deck stays attached on the side approach.
+ for(let i=0;i<16;i++){
+  if(i===5||i===6)continue;
+  deck.face(0x496077,[-13,63,0],rim(i,16,63),rim(i+1,16,63));
+  deck.face(ink,[-13,59,0],rim(i,14,59),rim(i+1,14,59));
+  deck.face([ink,shade,metal,0x486075],rim(i,14,59),rim(i+1,14,59),rim(i+1,16,63),rim(i,16,63));
+  deck.face(i<5?'#79b2bf':0x45647b,rim(i,16,63),rim(i+1,16,63),rim(i+1,16,62.3),rim(i,16,62.3));
+ }
+ for(const i of [5,7]){
+  deck.face(earth,[-13,59,0],rim(i,14,59),rim(i,16,63),[-13,63,0]);
+  deck.beam(0x536075,[-6,45,1],rim(i,14,59),2.2);
+ }
+ k.faces(k.node(g,0,0,0,'Stark Tower · empty flight deck'),deck);
+ s.block(0x354459,5,86,0,19,4,19);
+ s.block(ink,9,90,0,12,4,15);
+ s.beam(metal,[8,91,4],[10.6,100,2],1.4);
+ s.beam(metal,[16,94,4],[31,81,13],1.55);
+ s.beam(earth,[15,91,1],[26,80,8],.76);
+ trim(s,hot,[10.6,100,2],[11.5,102,1.95],.49);
+ k.faces(g,s);
+ return {base,building:g,glow};
 }
-function islands(k,q,count,start){
- const g=k.site(q),pieces=[];
+function islands(k){
+ const g=k.site(.724),pieces=[];
  g.name='Battleworld · assembled horizon';g.userData.dynamic=true;
- for(let i=0;i<count;i++){
-  const s=new Section(),side=sides[i%2],j=(i/2)|0;
-  const x=side*(start+j*16+(i%3)*5),y=41+(i*17)%47,z=-24-j*26;
-  const r=22+(i*13)%14,d=r*.71;
-  const p=(k,f=1)=>[x+Math.cos(TAU*k/6)*r*f,y,z+Math.sin(TAU*k/6)*d*f];
-  const tip=[x+side*r*.29,y-r*(.65+(i%3)*.22),z-d*.1];
+ // The assembly occupies (-65, 59, -15). Leave a clear volume for
+ // the rising core and its orbit. The first island carries a whole
+ // surviving span of the ruined bridge out of the shot.
+ const sites=[[-143,28,-60,25],[67,58,-36,32],[-98,57,-118,27],
+  [74,45,-112,24],[-182,92,-143,33],[112,83,-183,34]];
+ for(const [i,[x,y,z,r]] of sites.entries()){
+  const s=new Section(),side=sides[i%2],d=r*.75;
+  const p=(j,t=1,h=0)=>[Math.cos(TAU*j/6)*r*t,h,Math.sin(TAU*j/6)*d*t];
+  const tip=[side*r*.29,-r*(.64+(i%3)*.17),-d*.1];
   for(let j=0;j<6;j++){
    s.face([earth,shade,0x54435d,0x6d4e64][(i+j)%4],p(j),p(j+1),tip);
-   s.face(0x4d5165,[x,y,z],p(j),p(j+1));
-   if(j%2===0)s.beam(i%3?hot:gold,p(j,.99),p(j+1,.99),.42);
+   s.face(0x4d5165,[0,0,0],p(j),p(j+1));
+   s.face(j%3?hot:gold,p(j),p(j+1),p(j+1,.96,.12),p(j,.96,.12));
   }
-  building(s,x,y,z,7+i%3,14+(i*9)%16,8,i,.37);
-  building(s,x+side*11,y,z-4,6,9+(i*4)%17,7,i+6,.26);
-  s.drum(i%2?green:bronze,x-side*9,y,z+1,3.8,2.3,7+i%6,6);
-  const island=k.actor(g,'Assembling horizon island '+i,0,0,0,s);
+  if(!i){
+   brokenGate(s,-11,0,1,1,true);
+   building(s,7,0,-5,12,20,10,2);
+  }else{
+   building(s,-side*7,0,2,11,14+(i*9)%19,10,i);
+   building(s,side*8,0,-4,10,11+(i*4)%17,9,i+6);
+  }
+  const island=k.actor(g,'Assembling horizon island '+i,x,y,z,s);
   island.userData.stageCenter=v(x,y,z);
   pieces.push(island);
  }
@@ -324,22 +557,64 @@ function arch(k,q,w,h,mark){
  for(let i=0;i<n;i++){
   s.face(i%3?shade:metal,p(i,w,h,2),p(i+1,w,h,2),p(i+1,w+3,h+3,2),p(i,w+3,h+3,2));
   s.face(ink,p(i,w,h,2),p(i+1,w,h,2),p(i+1,w,h,-2),p(i,w,h,-2));
-  if(i>1&&i<n-2)s.beam(i%3?mint:seam,p(i,w-.32,h-.32,2.2),p(i+1,w-.32,h-.32,2.2),.26);
+  s.face(i%3?mint:seam,p(i,w,h,2.12),p(i+1,w,h,2.12),p(i+1,w+.55,h+.55,2.12),p(i,w+.55,h+.55,2.12));
  }
- for(const side of sides)s.block(ink,side*(w+1.5),1,0,3.5,6.4,5.4);
+ const depth=g.position.y+8;
+ for(const side of sides){
+  s.block(ink,side*(w+1.5),(4-depth)/2,0,5,depth+4,7);
+  s.block(green,side*(w+1.5),2,0,6,3,8);
+  trim(s,bronze,[side*(w+1.5),-depth,3.6],[side*(w+1.5),1,3.6],1.7);
+ }
  k.faces(g,s);return g;
 }
 function rail(k,q,side){
- const g=k.site(q,side*22,0,true),s=new Section();
+ const g=k.site(q,0,0,true),s=new Section();
  g.name='Green pressure rail';g.userData.dynamic=true;
- s.block(shade,-side*1.1,1,0,2.3,2,18);
- s.block(green,-side*1.55,2.13,0,1.23,.35,16.75);
- for(let j=0;j<3;j++){
-  const z=5.3-j*4.9;
-  s.face(mint,[side*.32,2.37,z+1.75],[-side*1.48,2.38,z],[-side*1.80,2.38,z],[side*.02,2.37,z+1.75]);
-  s.face(mint,[-side*1.48,2.38,z],[side*.32,2.37,z-1.55],[side*.02,2.37,z-1.55],[-side*1.80,2.38,z]);
+ // A triangular knee reaches under the banked shoulder. The luminous
+ // chevron faces the pilot on the inner wall instead of lying on top.
+ const at=(x,y,z)=>[side*x,y,z],section=z=>[at(14,-1.3,z),at(21,-3.2,z),at(21,3.4,z),at(19,3.4,z),at(19,-.9,z)];
+ const a=section(-10),b=section(10);
+ s.hull(ink,a,b,false);
+ for(const row of [a,b]){
+  s.face(shade,row[0],row[1],row[4]);
+  s.face(green,row[1],row[2],row[3],row[4]);
  }
+ s.face(mint,at(18.94,2.95,10),at(18.94,3.4,10),at(18.94,3.4,-10),at(18.94,2.95,-10));
+ for(const u of sides)s.face(seam,at(18.92,1.5,7),at(18.92,1.5+u*1.34,1),at(18.92,1.5+u*1.34,-2),at(18.92,1.5,4));
  k.faces(g,s);return g;
+}
+// Transfer the same edict from the moving wrist, around the exposed
+// face of the crest, to a socket on the first right-hand brake rail.
+function edict(k,mountain,field,rail){
+ const knots=[v(),v(41,41,16),v(26,19,20),v()];
+ const down=v(0,1,0),axis=v(),tip=v();
+ const lines=knots.slice(1).map(()=>{
+  const line=k.block(mountain,mint,...knots[2].toArray(),1,1,1);
+  line.name='Edict · summit to road';return line;
+ });
+ return (p,light)=>{
+  if(p<=2.357||p>=2.41){
+   for(const line of lines)line.visible=false;
+   return;
+  }
+  mountain.worldToLocal(field.getWorldPosition(knots[0]));
+  mountain.worldToLocal(rail.localToWorld(knots[3].set(20,3.4,0)));
+  const sweep=3*ramp(p,2.359,2.366),force=1-ramp(p,2.391,2.41);
+  for(const [i,line] of lines.entries()){
+   const t=clamp(sweep-i),a=knots[i],w=(.36+.65*t)*force;
+   line.visible=t>0&&w>.01;
+   if(!line.visible)continue;
+   tip.copy(a).lerp(knots[i+1],t);
+   axis.subVectors(tip,a);
+   line.position.copy(a).lerp(tip,.5);line.scale.set(w,axis.length(),w);
+   line.quaternion.setFromUnitVectors(down,axis.normalize());
+  }
+  if(light&&force>.01){
+   if(!sweep)tip.copy(knots[0]);
+   mountain.localToWorld(light.position.copy(tip));
+   light.color.set(0x5affb1);light.intensity=345*ramp(p,2.357,2.363)*force;
+  }
+ };
 }
 // Bright braking bands are laid on the banked driving surface, with their
 // chevrons facing back toward the pilot, unlike the forward booster strips.
@@ -359,7 +634,10 @@ function dragBand(k,course,q){
  return g;
 }
 export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
- const lead=scene?.children.find(o=>o.isDirectionalLight);
+ const lead=scene?.children.find(o=>o.isDirectionalLight),up=v(0,1,0);
+ // The prior timeline resets this one practical to zero before every
+ // frame. Keep the same light and shader count across all three laps.
+ const light=scene?.children.find(o=>o.isPointLight);
  const grade=(colors)=>colors.map(c=>new Color(c));
  const palettes=[
   grade([0x101e2a,0x4f877c,0x9fe7b5,0x314555,0xa5d8b5]),
@@ -371,15 +649,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
 
  const rift=arch(k,.053,23,31,'Emerald branch threshold');
  const fracture=globe(k);
- const ruins=k.site(.308,42,-3),foundationStone=new Section(),masonry=new Section();
- ruins.name='Fallen city · rooted rock';ruins.userData.dynamic=true;
- foundation(foundationStone,13,0,-11,31,35,Math.max(12,ruins.position.y));k.faces(ruins,foundationStone);
- const risingCity=k.node(ruins,0,0,0,'Fallen city · empty silhouettes');
- for(let i=0;i<8;i++){
-  const a=i*2.399,x=10+Math.cos(a)*(11+i*2.5),z=-19+Math.sin(a)*(13+i*2.21);
-  building(masonry,Math.max(-12,x),0,z,6+i%4,15+i*3,7+i%3,i,.27);
- }
- k.faces(risingCity,masonry);
+ const {g:ruins,city:risingCity}=fallenCity(k);
  const tomb=shields(k,.303,37),tombHome=tomb.position.y;
  const mountain=k.site(.396),ridge=new Section();
  mountain.name='Tony’s warning · same mountain, occupied by Doom';mountain.userData.dynamic=true;
@@ -390,43 +660,46 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  const mountainHome=mountain.position.y;
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
- const stark=tower(k),battle=islands(k,.724,6,58),throne=throneFinale(k,.977,lap3Finish);
+ const stark=tower(k),battle=islands(k),throne=throneFinale(k,.977,lap3Finish);
  const rails=[],bands=[];
- for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let q=a;q<b;q+=.0161)
-  for(const side of sides)rails.push([q,rail(k,q,side)]);
+ let socket;
+ for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let j=0;a+j*.0161<b;j++){
+  const q=a+j*.0161;
+  for(const side of sides){
+   const g=rail(k,q,side);
+   if(a===.347&&j===3&&side===1)socket=g;
+   rails.push([q,g]);
+  }
+ }
+ const commandLight=edict(k,mountain,sovereignAct.field,socket);
  if(course)for(const [a,b,c,d] of dragZones)
   for(let p=a;p<d;p+=.0031)bands.push([p,a,d,dragBand(k,course,p-2)]);
  // He is first seen opposite the roadway during the second grip, then
  // as the same figure in the assembly composition (outside the first cut).
- const echoAct=sovereign(k,.681,36,1.5,.92),echoes=echoAct.g,remnants=[];
- const echoFar=k.site(.724,-22,47),echoStart=echoes.position.clone(),echoYaw=echoes.rotation.y;
+ const echoAct=sovereign(k,.681,36,1.5,.92),echoes=echoAct.g;
+ const echoFar=k.site(.724,-26,47),echoStart=echoes.position.clone(),echoYaw=echoes.rotation.y;
  echoFar.translateZ(13);
  const echoLift=v(0,0,0),flightArc=v(0,0,0);
  echoFar.removeFromParent(); // a pose reference, not a scene object
  const hand=echoAct.arms[1].forearm,source=v(0,0,0);
  const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),course);
- const drawnStage=v(0,0,0);
- for(const [i,q] of [.096,.107,.214,.245,.331,.454,.575,.609,.755,.797,.832,.854,.943,.990].entries()){
-  const side=sides[i%2],g=k.site(q,side*(28+i%3*4)),wreck=new Section();
-  const h=14+i%4*5,w=5+i%3*2,off=side*4;
-  g.name='Fragmented road margin';g.userData.dynamic=true;
-  wreck.block(shade,0,2,0,9,4,11);
-  wreck.beam(0x535468,[0,4,0],[off,h,0],w,w*.77);
-  wreck.face(earth,[-3.4,4,4],[3.4,4,4],[off+2.32,h,2.6]);
-  wreck.face(i%3===0?gold:mint,[off-1,h-2,2.6],[off+.5,h-2.6,2.6],[off+2,h+.5,2.6]);
-  // Off-axis pieces make room for the road but carry the fault's color.
-  wreck.face(shade,[off+side*5,h+5,-5],[off+side*12,h+1,-6],[off+side*10,h+12,-4]);
-  k.faces(g,wreck);remnants.push([q,g]);
- }
-
+ const drawnStage=v(0,0,0),banks=skyline(k);
  return (t,p)=>{
   if(tones&&p>=2){
    const split=ramp(p,2.066,2.129),grip=ramp(p,2.306,2.362)*(1-ramp(p,2.541,2.655));
    const exit=ramp(p,2.66,2.895),mix=Math.max(split,grip,exit);
    for(let i=0;i<tones.length;i++)tones[i].copy(palettes[0][i])
     .lerp(palettes[1][i],split).lerp(palettes[2][i],grip).lerp(palettes[3][i],exit);
-   if(lead)lead.color.copy(palettes[0][4]).lerp(palettes[1][4],split)
-    .lerp(palettes[2][4],grip).lerp(palettes[3][4],exit);
+   if(lead){
+    lead.color.copy(palettes[0][4]).lerp(palettes[1][4],split)
+     .lerp(palettes[2][4],grip).lerp(palettes[3][4],exit);
+    // Continue Lap 1's travelling key past the spline seam. Leaving it
+    // parked at the finish would backlight the entire tower facade.
+    if(course){
+     lead.position.copy(course.point(p%1).forward).negate().applyAxisAngle(up,-.65);
+     lead.position.y=.96;
+    }
+   }
    sky.dark.value=.93-.42*exit;
    if(scene?.fog){scene.fog.color.copy(tones[3]);scene.fog.density=.00159+mix*.00020-exit*.00055;}
   }
@@ -469,22 +742,30 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
    mask.rotation.y=Math.max(-1.12,Math.min(1.12,Math.atan2(bearing.x,bearing.z)))*locked;
    mask.rotation.x=.15*(1-sense)+Math.max(-.25,Math.min(.40,-Math.atan2(bearing.y,Math.hypot(bearing.x,bearing.z))))*locked;
   }
+  commandLight(p,light);
   stark.base.visible=p>=2.31&&p<2.68;
   stark.building.position.y=-112*(1-ramp(p,2.415,2.501));
+  const outage=ramp(p,2.501,2.524);
+  stark.glow.color.setRGB(1-.57*outage,1-.76*outage,1-.70*outage);
+  if(light&&p>2.478&&p<2.524){
+   stark.building.localToWorld(light.position.set(3,71,18));
+   light.color.set(0x97eaff);light.intensity=219*ramp(p,2.478,2.493)*(1-outage);
+  }
   const leadIsland=!!course&&p>=2.736&&p<2.865;
   battle.g.visible=p>=2.601&&(p<2.845||leadIsland);
   if(battle.g.visible)battle.pieces.forEach((island,i)=>{
    const stage=window(p,2.603+i*.012,2.682+i*.009,2.796+i*.003,2.839+i*.001);
    island.visible=p<2.845||(leadIsland&&i===0);
-   island.position.set(0,(i%2?1:-1)*(56+i*6)*(1-stage),0);
+   island.position.copy(island.userData.stageCenter);
+   island.position.y+=(i%2?1:-1)*(56+i*6)*(1-stage);
    island.rotation.z=(i%2?1:-1)*(1-stage)*.14;
    if(leadIsland&&i===0){
     // One recognizable island swings up and ahead as the rest settle.
     // Its lower rock tip keeps clear of the physical road.
-    const carry=ramp(p,2.736,2.765),depart=ramp(p,2.844,2.865);
-    const frame=course.at(p*course.length+105+22*depart,16+60*depart,0);
-    drawnStage.copy(frame.p);drawnStage.y+=39+4*Math.sin((p-2.76)*43)+67*depart;
-    battle.g.worldToLocal(drawnStage).sub(island.userData.stageCenter);
+    const carry=ramp(p,2.739,2.776),drift=ramp(p,2.775,2.836),depart=ramp(p,2.841,2.865);
+    const frame=course.at(p*course.length+156-41*drift+38*depart,-31+50*drift+172*depart,0);
+    drawnStage.copy(frame.p);drawnStage.y+=46-9*drift+112*depart;
+    battle.g.worldToLocal(drawnStage);
     island.position.lerp(drawnStage,carry);
     island.rotation.z*=1-carry;
    }
@@ -508,9 +789,9 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
    echoAct.mask.rotation.y=-.35*reach;
   }
   assemble(p);
-  throne(p);
+  throne(p,light);
   for(const [center,entry,exit,g] of bands)g.visible=p>=entry-.017&&p<exit+.003&&Math.abs(p-center)<.031;
   for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
-  for(const [q,g] of remnants)g.visible=p>=2&&Math.abs(p-2-q)<.105;
+  banks(p);
  };
 }

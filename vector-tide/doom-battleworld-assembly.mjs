@@ -20,31 +20,75 @@ const point=(i,j)=>{
  return v(r*Math.cos(b)*Math.sin(a),r*Math.sin(b),r*Math.cos(b)*Math.cos(a));
 };
 const pigment=new Color(),paint=(c,p)=>{
- const key=.88*p.z/r+.40*p.y/r-.24*p.x/r;
- return '#'+pigment.set(c).multiplyScalar(.44+.80*Math.max(0,key)).getHexString();
+ const key=(.82*p.z+.43*p.y-.37*p.x)/r;
+ return '#'+pigment.set(c).multiplyScalar(.23+1.32*Math.max(0,key)).getHexString();
 };
-const face=(i,j)=>[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];
 const key=([i,j])=>i+'/'+j;
 const tessellation=slots.map(({cells})=>new Set(cells.map(key)));
+const face=(i,j,w=1)=>[[i,j],[i+w,j],[i+w,j+1],[i,j+1]];
+const midOcean=['#a4634c','#654984','#55846e','#3d6270'];
+const poles=['#554470','#834e70','#c5887e','#aa8395'];
+
+// One set of districts at both distances. Subdivide the longitude
+// on the large final limb without moving a single border or socket.
+function crust(s,closed){
+ const steps=closed?2:1;
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+  if(tessellation.some(slot=>slot.has(key([i,j]))))continue;
+  const patch=Math.floor((i+1.12*Math.sin(j*1.8))/2.8)+Math.floor((j+.74*Math.cos(i*2))/2.9)*3;
+  const color=j<3?poles[(i+j)%2]:j>7?poles[2+(i+j)%2]:midOcean[(patch+4)%4];
+  for(let t=0;t<steps;t++){
+   const cell=face(i+t/steps,j,1/steps);
+   if(j===0)cell.splice(1,1);
+   if(j===m-1)cell.pop();
+   const points=cell.map(([a,b])=>point(a,b));
+   s.face(points.map(p=>paint(color,p)),...points.map(p=>p.toArray()));
+  }
+ }
+}
+
+// Cancel internal edges so each whole plate gets one uninterrupted
+// weld. Run it on the outward face so it still reads after docking.
+function inlay(s,slot,index,midpoint,closed){
+ const rim=new Map(),steps=closed?2:1;
+ for(const [k,[i,j]] of slot.cells.entries())for(let t=0;t<steps;t++){
+  const cell=face(i+t/steps,j,1/steps),points=cell.map(([a,b])=>point(a,b));
+  s.face(points.map(p=>paint(slot.colors[k%slot.colors.length],p)),...points.map(p=>p.sub(midpoint).toArray()));
+  for(let e=0;e<4;e++){
+   const a=cell[e],b=cell[(e+1)%4],id=[key(a),key(b)].sort().join('-');
+   if(rim.has(id))rim.delete(id);else rim.set(id,[a,b,cell[(e+3)%4],cell[(e+2)%4]]);
+  }
+ }
+ for(const [a,b,c,d] of rim.values()){
+  const f=([i,j],scale)=>point(i,j).multiplyScalar(scale).sub(midpoint).toArray();
+  const lip=([i,j],[u,v])=>f([i+(u-i)*.065,j+(v-j)*.065],1.009);
+  if(!closed)s.face(index?'#8d5459':'#44747d',f(a,1),f(b,1),f(b,.84),f(a,.84));
+  s.face(index?warm:mint,f(a,1.009),f(b,1.009),lip(b,d),lip(a,c));
+ }
+}
+function orbit(s){
+ const rim=(j,radius)=>{
+  const a=j*TAU/28,x=radius*Math.cos(a),z=radius*Math.sin(a);
+  return [x,.31*z+.13*x,z*.90];
+ };
+ for(let i=0;i<28;i++){
+  if(i%14!==3)s.face(['#b47384',warm,warm,'#b47384'],rim(i,39),rim(i+1,39),rim(i+1,40.1),rim(i,40.1));
+  if(i%7<4)s.face(mint,rim(i,41),rim(i+1,41),rim(i+1,41.4),rim(i,41.4));
+ }
+}
+export function completedWorld(s){
+ crust(s,true);
+ slots.forEach((slot,i)=>inlay(s,slot,i,v(),true));
+ orbit(s);
+ return r;
+}
 
 function plate(k,parent,slot,index){
  const terrain=slot.cells.map(([i,j])=>face(i,j));
  const vertices=terrain.flat().map(([i,j])=>point(i,j));
  const midpoint=vertices.reduce((p,x)=>p.add(x),v(0,0,0)).multiplyScalar(1/vertices.length);
- const sect=new Section(),rim=new Map();
- for(const [k,cell] of terrain.entries()){
-  const points=cell.map(([i,j])=>point(i,j));
-  sect.face(points.map(p=>paint(slot.colors[k%slot.colors.length],p)),...points.map(p=>p.sub(midpoint).toArray()));
-  for(let j=0;j<4;j++){
-   const a=cell[j],b=cell[(j+1)%4],id=[key(a),key(b)].sort().join('-');
-   if(rim.has(id))rim.delete(id);else rim.set(id,[a,b]);
-  }
- }
- for(const [a,b] of rim.values()){
-  const f=([i,j],scale)=>point(i,j).multiplyScalar(scale).sub(midpoint).toArray();
-  sect.face(index?'#8d5459':'#44747d',f(a,1),f(b,1),f(b,.84),f(a,.84));
-  sect.face(warm,f(a,1.002),f(b,1.002),f(b,.987),f(a,.987));
- }
+ const sect=new Section();
+ inlay(sect,slot,index,midpoint,false);
  const actor=k.actor(parent,index?'Copper fork · shared Earth crust':'Teal ridge · shared Earth crust',0,0,0,sect);
  dressWorldRock(actor,midpoint.toArray());
  return {actor,midpoint};
@@ -54,20 +98,11 @@ export function battleworldAssembly(k,earth,anchor,course){
  const g=k.site(.724,-65,59),core=new Section();
  g.name='Battleworld · assembly';
  g.userData.dynamic=true;
- for(let i=0;i<n;i++)for(let j=0;j<m;j++){
-  if(tessellation.some(slot=>slot.has(key([i,j]))))continue;
-  const colors=j<3?['#605678','#7c566e']:j>7?['#b28b89','#8f758d']:['#9f634f','#655785','#577d70','#436871'];
-  const patch=Math.floor((i+1.12*Math.sin(j*1.8))/2.8)+Math.floor((j+.74*Math.cos(i*2))/2.9)*3;
-  const points=face(i,j).map(([a,b])=>point(a,b));
-  const color=colors[(patch%colors.length+colors.length)%colors.length];
-  core.face(points.map(p=>paint(color,p)),...points.map(p=>p.toArray()));
- }
+ crust(core,false);
  const globe=k.actor(g,'New globe · two open crust sockets',0,0,-15,core);
  dressWorldRock(globe);
  const belt=new Section();
- const rim=(j,r)=>{const a=j*TAU/20,x=r*Math.cos(a),z=r*Math.sin(a);return [x,.31*z+.13*x,z*.90];};
- for(let i=0;i<20;i++)if(i%9!==0)
-  belt.face('#d390a4',rim(i,39),rim(i+1,39),rim(i+1,39.46),rim(i,39.46));
+ orbit(belt);
  const ring=k.actor(globe,'Orbital signature of the new Battleworld',0,0,0,belt);
  const tiles=slots.map((slot,i)=>plate(k,g,slot,i));
  const lines=tiles.map(()=>Array.from({length:3},()=>{
@@ -87,8 +122,8 @@ export function battleworldAssembly(k,earth,anchor,course){
   globe.scale.setScalar(.81+.19*ramp(p,2.685,2.737));
   const spin=ramp(p,2.738,2.78)*.28;
   globe.rotation.y=spin;
-  ring.visible=p>=2.735;
-  ring.scale.setScalar(.80+.20*ramp(p,2.735,2.756));
+  ring.visible=assembly&&p>=2.735;
+  ring.scale.setScalar(.81+.19*ramp(p,2.735,2.750));
   for(const [i,{actor,midpoint}] of tiles.entries()){
    const {from,offset,turn,first,last}=slots[i];
    actor.visible=assembly||broken||(crossing&&i===1);
