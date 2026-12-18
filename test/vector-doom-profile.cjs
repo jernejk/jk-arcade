@@ -1,7 +1,8 @@
 // Natural-speed Scenic QA. Example:
 // ARCADE_MODULES=/path/to/node_modules node test/vector-doom-profile.cjs
 // Optional: DOOM_BASE_URL, DOOM_START_CHAPTER (zero-based), ARCADE_BROWSER,
-// ARCADE_BROWSER_EXECUTABLE, DOOM_WIDTH, DOOM_HEIGHT, DOOM_DPR, DOOM_FAIL_BELOW_20.
+// ARCADE_BROWSER_EXECUTABLE, DOOM_WIDTH, DOOM_HEIGHT, DOOM_DPR,
+// DOOM_SAMPLE_SECONDS to stop early, and DOOM_FAIL_BELOW_20.
 const assert = require('node:assert/strict');
 const {createServer} = require('node:http');
 const {readFile} = require('node:fs/promises');
@@ -91,7 +92,12 @@ async function run(){
    };
   });
   await page.locator('[data-action=storystart]').tap();
-  await page.locator('[data-action=storyagain]').waitFor({timeout:16*60*1000});
+  if(process.env.DOOM_SAMPLE_SECONDS){
+   const seconds=+process.env.DOOM_SAMPLE_SECONDS;
+   assert.ok(Number.isFinite(seconds)&&seconds>=2&&seconds<=960,'Use a sample of 2 to 960 seconds');
+   await page.waitForFunction(()=>window.doomProfileRows.length>0);
+   await new Promise(done=>setTimeout(done,seconds*1000));
+  }else await page.locator('[data-action=storyagain]').waitFor({timeout:16*60*1000});
   assert.deepEqual(errors,[]);
   const rows=await page.evaluate(()=>window.doomProfileRows);
   assert.ok(rows.length>=60,'No useful rendered frames recorded');
