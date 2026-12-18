@@ -1,6 +1,6 @@
 import {endgameScene} from './doom-endgame.mjs';
 import {lap3Scene} from './doom-lap3.mjs';
-import {batch} from './world.mjs';
+import {batch,road} from './world.mjs';
 import {lap2Scene} from './doom-lap2.mjs';
 import {Color,Vector3,PointLight} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
@@ -168,6 +168,14 @@ export function highwayToDoom(context){
  const rootKit=forms(context),oldLayer=rootKit.node(context.group,0,0,0,'Prior timeline scenery'),
   earlier={...context,group:oldLayer},k=forms(earlier);
  const city=manhattan(k,earlier,m),lift=ascent(k,earlier,m);
+ const memorial=oldLayer.getObjectByName('Tony’s warning');
+ // Preserve the one deliberate callback by moving the unchanged mountain
+ // out of the background set when the heist takes its own route.
+ memorial.removeFromParent();
+ const originalDeck=context.scene?.getObjectByName('Race deck')?.parent;
+ const originalMarkers=context.scene?.getObjectByName('Road markers');
+ const branchRoad=originalDeck?rootKit.node(context.scene,0,0,0,'Time heist road'):null;
+ if(branchRoad){road(branchRoad,context.course.lap2Road);branchRoad.visible=false;}
  const hills=valley(k,earlier,m),returning=returnHome(k,earlier,m);
  // First-lap rock and van remain real geometry, but no other pass
  // replays the mine. Batch them together before marking the layer dynamic.
@@ -180,13 +188,22 @@ export function highwayToDoom(context){
  const slab=k.site(m.slab,0,19,true);
  const dissolve=suspendedSlab(k,slab,m);
  const air=effects(k,earlier),grade=atmosphere(earlier),pulse=shock(k,earlier,hills.anchor,gesture);
- const lapse=lap2Scene(k,earlier),battle=endgameScene(rootKit,context),doom=lap3Scene(rootKit,context);
+ context.group.add(memorial);
+ const branchLayer=rootKit.node(context.group,0,0,0,'Heist timeline scenery'),
+  heist={...context,group:branchLayer},branchKit=forms(heist);
+ const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,context);
  piers(k,earlier);
  if(context.scene)batch(oldLayer);
  oldLayer.userData.dynamic=true;
  return (t,dt,trigger)=>{
   const absolute=Math.max(0,(trigger?.s??0)/context.course.length),p=absolute%1;
-  oldLayer.visible=absolute<2;
+  const isHeist=absolute>=1&&absolute<2;
+  branchLayer.visible=absolute>=1&&absolute<2.044;
+  oldLayer.visible=absolute<1;
+  memorial.visible=Math.abs(p-m.warning)<.063&&absolute<1.404;
+  if(branchRoad){branchRoad.visible=isHeist;originalDeck.visible=!isHeist;originalMarkers.visible=!isHeist;}
+  if(isHeist&&memorial.visible)lift(t,p);
+
   mineLayer.visible=absolute<1;
   if(oldLayer.visible){
    city(t,p);lift(t,p);hills.update(t,p);

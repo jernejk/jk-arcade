@@ -1,9 +1,10 @@
+import {doomDetour} from './doom-detour.mjs';
 import {drive,steering,rumble} from './doom-drive.mjs';
 import {soundtrack} from './doom-score.mjs';
 import {track,buildCourse} from './tracks.mjs';
 import {doomRoute,doomViews,doomReveals,doomBeat,doomMarks,doomHeroShot,travelCamera,grades,storyCues} from './route-doom.mjs';
 import {highwayToDoom} from './world-doom.mjs';
-import {lap2Views,lap2Shot} from './doom-lap2.mjs';
+import {lap2Views,lap2Shot,detourCamera} from './doom-lap2.mjs';
 import {endgameViews,endgameShot,endgameBeat,endgameCues} from './doom-endgame.mjs';
 import * as third from './doom-lap3.mjs';
 
@@ -26,15 +27,18 @@ function deckDetail(p,w,h){
 }
 
 export function createDoomVisit(){
- return buildCourse({...track(...doomRoute),scenery:highwayToDoom,deckDetail,
+ const base=buildCourse({...track(...doomRoute),scenery:highwayToDoom,deckDetail,
   tourStops:doomViews,lap2Stops:c=>[...lap2Views(c),...endgameViews(c)],lap3Stops:third.lap3Views,
   scenicReveals:doomReveals,
   storyBeat:(s,len)=>{const p=s/len;return p>=2?(third.lap3Beat?.(p)??'split'):p>=1.329?endgameBeat(p):doomBeat(s,len)},
   heroShot:(course,s)=>{const p=s/course.length;return p>=2?third.lap3Shot?.(course,p):p>=1.329?endgameShot(course,p):p>=1?lap2Shot(course,p):doomHeroShot(course,s)},
-  travelCamera:(camera,course,pilot,reveals)=>{travelCamera(camera,course,pilot,reveals);if(pilot.s/course.length>=2)third.lap3Camera?.(camera,course,pilot,reveals)},
+  travelCamera:(camera,course,pilot,reveals)=>{travelCamera(camera,course,pilot,reveals);const p=pilot.s/course.length;if(p>=2)third.lap3Camera?.(camera,course,pilot,reveals);else if(p>=1)detourCamera(camera,course,pilot,reveals)},
   tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive),
   steering,rumble,grades,soundtrack,
   storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b)??[])],
   continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.276||p>=1.968&&p<2.028,
   lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true});
+ const detour=doomDetour(base);
+ const at=(s,x,y)=>s>=base.length&&s<2*base.length?detour.at(s,x,y):base.at(s,x,y);
+ return {...base,lap2Road:detour,at,point:(p,x,y)=>at(p*base.length,x,y)};
 }

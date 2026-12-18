@@ -37,9 +37,10 @@ export function roadClearance(course){
     }
   }
   const m=new Matrix4(),instance=new Matrix4()
-  return (group,movingOnly=false)=>{
+  return (group,movingOnly=false,include=()=>true)=>{
     let count=0
     function visitNode(node,moving){
+      if(!include(node))return
       moving ||= node.userData.dynamic||node.isInstancedMesh
       for(const child of node.children)visitNode(child,moving)
       if(!node.isMesh||node.userData.opticalOnly||movingOnly&&!moving)return

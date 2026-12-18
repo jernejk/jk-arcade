@@ -127,7 +127,7 @@ const wardrobe={
  spy:[0x343043,0xaf4e45],archer:[0x453649,0xc38ca7],hammer:[0x526085,silver],scott:[0x9a2436,silver]
 };
 export function hero(kit,anchor,pose,scale=1){
- const charge=pose==='charge',hover=pose==='hover',defend=pose==='defend';
+ const snap=pose==='snap',charge=pose==='charge'||snap,hover=pose==='hover',defend=pose==='defend';
  const witness=pose==='warning';
  const kind=charge||hover||witness?'armor':defend?'captain':pose;
  const [plate,trim]=wardrobe[kind],s=new Section();
@@ -235,7 +235,7 @@ export function hero(kit,anchor,pose,scale=1){
   }
   limb(forearm,armorBand?trim:giant?plate:ink,elbow,hand,arm,arm*.71);
   oval(forearm,giant||armor?plate:ink,...hand,arm*1.07,arm*1.06,arm*.97);
-  if(charge&&d>0){
+  if(charge&&d>0&&!snap){
    for(let i=0;i<4;i++){
     const dx=i-1.5;
     limb(s,red,[2.8+dx*.33,11.31,5.81],[2.8+dx*.58,12.27-.24*Math.abs(dx),5.96],.22,.17);

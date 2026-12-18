@@ -1,20 +1,20 @@
-// Scenic chronology stays on a single measured spline. Lap 2's distance
-// never wraps the pilot or restarts the renderer/audio after the gateway.
+// Alternate time-heist causeway. The pilot joins it continuously, then
+// leaves from Loki's branch without restarting the renderer or audio.
 import {Color,Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {doomMarks as m,ramp} from './route-doom.mjs';
 
 export const lap2Finish=1.329;
 export const lap2Chapters=[
- [1,1.023,'Through the gate','The same city. The heist has begun.', 'Lap 2 · New York, 2012'],
+ [1,1.023,'Through the gate','The gate opens onto a service causeway. The heist has begun.', 'Lap 2 · Off the old route'],
  [1.071,1.094,'Borrowed time','Stay low and follow the signals. This time we came for the Stones.', 'The time heist · Stay unseen'],
- [1.154,1.21,'The warning returns','The city rises again, but the route is no longer the mission.', 'A familiar warning · Something is wrong'],
+ [1.154,1.21,'The warning returns','The heist road climbs out of the docks. The mountain on the horizon is all too familiar.', 'A familiar warning · The mountain ahead'],
  [1.274,1.304,'The mountain','Tony recognizes the future he is trying to undo. Someone is waiting at the summit.', 'Tony’s vision · Now he knows the cost'],
 ];
 
 export function lap2Shot(course,p){
  if(p<1.276||p>lap2Finish)return null;
- const f=course.point(m.warning),r=new Vector3(f.right.x,0,f.right.z).normalize();
+ const f=course.point(1+m.warning),r=new Vector3(f.right.x,0,f.right.z).normalize();
  const d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=(x,y,z)=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
  // Keep both foreground hands and the distant summit in a narrow phone
@@ -33,13 +33,29 @@ export function lap2Views(course){
  });
 }
 
-export function lap2Scene(k,{sky,scene,group}){
+export function detourCamera(camera,course,pilot,reveals){
+ const p=pilot.s/course.length-1;
+ if(p<=.019||p>=.986)return;
+ const portrait=camera.aspect<1,back=portrait?19:20,lag=reveals?(pilot.ride?.gap??0):0;
+ const f=course.at(pilot.s-back-lag,pilot.x*.9);
+ const ship=course.at(pilot.s,pilot.x,1.35).p;
+ const target=course.at(pilot.s+34,pilot.x*.57,5.5).p.lerp(ship,.38);
+ const eye=f.p.addScaledVector(f.up,6.1+Math.min(lag,8)*.15);
+ const weight=ramp(p,.019,.034)*(1-ramp(p,.969,.986));
+ const old=camera.position.clone().addScaledVector(camera.getWorldDirection(new Vector3()),40);
+ const next=eye.clone().addScaledVector(target.sub(eye).normalize(),40);
+ camera.position.lerp(eye,weight);
+ camera.up.set(0,1,0);
+ camera.lookAt(old.lerp(next,weight));
+ camera.fov+=((portrait?74:62)-camera.fov)*weight;
+}
+export function lap2Scene(k,{sky,scene,group,memorial}){
  const sites=[];
  // Three sets of in-world field markers: gone from the dramatic first
  // pass, these direct the quiet heist without a subtitle or arrow wall.
  for(const [at,side,hue] of [[.034,-1,0x6ec8eb],[.075,1,0x9cfff0],[.109,-1,0x8fd6ff],[.143,1,0x9cfff0],[.223,-1,0xb2a8ff],[.263,1,0xffbe87]]){
   for(let i=0;i<3;i++){
-   const g=k.site(at+i*.002,side*(20+i*.4),-2,true),s=new Section();
+   const g=k.site(1+at+i*.002,side*(20+i*.4),-2,true),s=new Section();
    g.userData.dynamic=true;
    const h=3+i*.8;
    s.block(0x182c44,0,h*.5,0,1.5,h,1.4);
@@ -49,7 +65,7 @@ export function lap2Scene(k,{sky,scene,group}){
  }
  // The next confrontation is only a silhouette in this cut. Establish
  // his position above the fallen team without replaying the Snap.
- const ridge=group.getObjectByName('Tony’s warning'),summit=k.node(ridge,39,41.1,-5,'Thanos waiting at the summit');
+ const ridge=memorial,summit=k.node(ridge,39,41.1,-5,'Thanos waiting at the summit');
  summit.userData.dynamic=true;summit.visible=false;summit.scale.setScalar(1.45);
  const silhouette=new Section(),night=0x25203a,metal=0x95619e,visor=0xc98bc6;
  silhouette.block(0x534461,0,-.3,0,5.4,.8,4.4);
@@ -61,10 +77,36 @@ export function lap2Scene(k,{sky,scene,group}){
  silhouette.block(night,-1.21,2.32,0,.55,1.62,.8);
  silhouette.block(metal,1.33,2.39,.1,.63,1.61,.9);
  k.faces(summit,silhouette);
+ // Low river terraces and lantern towers give the alternate deck a
+ // legible horizon. Architecture transitions into the contested field.
+ const stationLayer=k.node(group,0,0,0,'Detour banks and terraces');stationLayer.userData.dynamic=true;
+ const moss=0x244654,deep=0x182b3b,leadMetal=0x526572;
+ for(const [i,p] of [1.015,1.039,1.069,1.099,1.128,1.159,1.192,1.223,1.25,1.348,1.374,1.416,1.447,1.493,1.531,1.576,1.624,1.665,1.715,1.753,1.798,1.84,1.885,1.92].entries()){
+  const field=p>=1.33,side=i%2?-1:1;
+  const g=k.site(p,side*(field?50:43),-6,true);
+  stationLayer.attach(g);
+  const s=new Section(),h=7+((i*7)%11);
+  s.hull(i%3?deep:moss,[[-20,-28,-11],[22,-28,-11],[22,-28,11],[-20,-28,11]],
+   [[-16,0,-12],[24,0,-12],[19,0,12],[-19,0,12]]);
+  s.block(leadMetal,-2,-.35,0,42,.7,24);
+  if(!field)for(const shift of [-8,8]){
+   s.block(deep,shift,h*.5,0,4,h,4);
+   s.block(leadMetal,shift,h+.22,0,5,.62,5);
+   s.face(shift<0?'#4ac6c9':'#95f2cc',[shift-1.76,h*.74,2.03],[shift+1.76,h*.74,2.03],
+    [shift+1.76,h*.84,2.03],[shift-1.76,h*.84,2.03]);
+  }
+  else{
+   s.block(i%2?0x5b4c57:0x3a424c,-9,1.35,-3,14,2.7,5.1);
+   s.block(0x485361,5,3.2,3,4,6.4,4.9);
+   s.face(i%2?'#fba57a':'#a0afcb',[3.1,4.8,5.47],[6.9,4.8,5.47],[6.9,5.8,5.47],[3.1,5.8,5.47]);
+  }
+  k.faces(g,s);
+ }
  const navy=new Color(0x19294a),teal=new Color(0x5facc2),violet=new Color(0x302344);
  const gold=new Color(0xffaf89),lead=scene?.children.find(o=>o.isDirectionalLight);
  return (t,p)=>{
   const signalled=p>1.014&&p<=lap2Finish;
+  stationLayer.visible=p>=1&&p<2;
   summit.visible=p>=1.264&&p<=lap2Finish;
   for(const g of sites)g.visible=signalled;
   if(!sky||p<.983)return;

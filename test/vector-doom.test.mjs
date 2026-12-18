@@ -68,6 +68,24 @@ test('story runs through three Scenic acts, with dedicated Thanos/Snap and conti
  }
 });
 
+test('the heist physically follows a separate deck and rejoins the same seams',()=>{
+ for(const p of [0,.008,.303,.941,.997])assert.ok(c.point(p).p.distanceTo(c.point(p+1).p)<.0001);
+ assert.ok(c.point(.1).p.distanceTo(c.point(1.1).p)>85);
+ assert.ok(c.point(.6).p.distanceTo(c.point(1.6).p)>145);
+ const {pose,find}=stage();
+ pose(.1);assert.equal(find('Prior timeline scenery').visible,true);
+ assert.equal(find('Heist timeline scenery').visible,false);
+ pose(1.1);assert.equal(find('Prior timeline scenery').visible,false);
+ assert.equal(find('Heist timeline scenery').visible,true);
+ assert.equal(find('Tony’s warning').visible,false);
+ pose(1.301);assert.equal(find('Tony’s warning').visible,true);
+ pose(1.84);const glove=find('Tony’s six Stones'),hand=glove.getObjectByName('Articulated thumb'),before=hand.rotation.z;
+ const distance=()=>glove.getObjectByName('Tony thumb contact').getWorldPosition(new Vector3()).distanceTo(glove.getObjectByName('Tony middle contact').getWorldPosition(new Vector3()));
+ assert.ok(distance()>.15);
+ pose(1.847);assert.ok(hand.rotation.z<before-.2&&distance()<.0001);
+ pose(1.853);assert.ok(hand.rotation.z>-.1&&distance()>.15);
+});
+
 test('Lap 2 crosses the actual spline join without a pilot, camera, or chapter reset',()=>{
  const race=new Race(c,pilots,{laps:1,format:'tour',solo:true}),guide=new Guide(race,true);
  const a=race.me,cam=new PerspectiveCamera(60,.6,1,1100);
@@ -179,18 +197,28 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  assert.equal(doors.length,2);
  refresh(122,.016,{s:.762*c.length});
  group.updateMatrixWorld(true);
- const faces=check(group);assert.ok(faces>0&&faces<=184000,'all three authored acts stay inside the expanded geometry budget: '+faces);
+ const detour=group.getObjectByName('Heist timeline scenery'),onlyOriginal=node=>node!==detour;
+ const trunk=check(group,false,onlyOriginal);
+ const altCheck=roadClearance(c.lap2Road);
+ const faces=trunk+altCheck(detour);
+ assert.ok(faces>0&&faces<=187500,'all three authored acts stay inside the expanded geometry budget: '+faces);
+
  for(const door of doors)door.removeFromParent();
  const poses=[.019,.068,.09,.18,.22,.39,.55,.59,.614,.626,.629,.645,.67,.681,.69,.698,.704,.71,.715,.72,.728,.737,.749,.753,.762,.765,.77,.821,.906,.915,.934,.956,.976];
  for(const p of poses){
   if(p===.762)cabin.add(...doors);
   refresh(p*161,.016,{s:p*c.length});group.updateMatrixWorld(true);
-  assert.ok(check(group,true)>2000);
+  assert.ok(check(group,true,onlyOriginal)>2000);
   if(p===.626)assert.ok(hand.rotation.z>initial+1.2);
   if(p===.681)assert.equal(wanda.visible,true);
   if(p===.704){assert.equal(wanda.visible,false);assert.equal(vision.visible,true);}
  }
- t.diagnostic(`${c.count} cross-sections, ${faces} triangles, ${poses.length} sampled animated poses`);
+ for(const p of [1.02,1.106,1.206,1.305,1.366,1.444,1.454,1.47,1.484,1.57,1.58,1.64,1.847,1.875,1.942,1.997,2.015]){
+  refresh(p*161,.016,{s:p*c.length});group.updateMatrixWorld(true);
+  assert.ok(altCheck(detour,true)>1000);
+ }
+ t.diagnostic(`${c.count} cross-sections per road, ${faces} triangles, ${poses.length} sampled animated poses`);
+
 });
 
 test('visible geometry keeps a separate budget from all hidden, resident acts',()=>{
@@ -339,7 +367,8 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
  function clear(eye,direction,distance,at){
   ray.set(eye,direction);
   ray.far=distance;
-  const hit=ray.intersectObject(group,true).find(h=>h.object.isMesh);
+  const objects=[];group.traverseVisible(o=>{if(o.isMesh)objects.push(o);});
+  const hit=ray.intersectObjects(objects,false)[0];
   if(hit)assert.fail('camera obstruction at '+at+' by '+(hit.object.name||hit.object.parent.name));
  }
  for(const [width,height] of [[390,844],[844,390]]){
