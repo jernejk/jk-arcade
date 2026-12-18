@@ -128,8 +128,12 @@ function tower(k,g,quiet,id,w,d,h,tone,detail,x=g.position.x){
     const seed=(r*(i+7)+i*3+j*17)%47;
     // Keep the occupied rooms warm on one side of the avenue. On the
     // other side the same rooms are visible only as dark glass.
-    if(seed>31||(quiet&&(shuttered?seed%2:seed%5===1)))continue;
-    const color=shuttered?0x1b2a43:quiet
+    // A few occupied rooms survive on the dark side: two homes in the
+    // spire and a light in a lower block. Use the road-facing wall only.
+    const survivor=shuttered&&side===1&&(detail&&j===8&&(i===2||i===3)
+     ||detail&&j===12&&i===2||!detail&&id%4===0&&j===4&&i===2);
+    if(!survivor&&(seed>31||(quiet&&(shuttered?seed%2:seed%5===1))))continue;
+    const color=survivor?lastGold:shuttered?0x1b2a43:quiet
      ?seed<5?lastGold:seed<11?'#d28c60':seed<20?lastBlue:'#577596'
      :seed<5?lit:seed<11?honey:seed<20?'#91c6dc':'#487898';
     const y=-8+(j+.32)*pitch,a=n*((i+.29)/nx-.5),b=a+n*.46/nx;
@@ -333,7 +337,7 @@ function avenue(k,{group,course},at,quiet){
    if(i===start||i===32)s.face(slate,row[0],row[1],row[3],row[4]);
    last=row;
    if(i%4!==0||i===16||(side>0&&i<13))continue;
-   const lamp=blackout(quiet,side)?night:quiet?i%8?lastGold:night:i%8?honey:lit;
+   const lamp=blackout(quiet,side)?(i===8||i===20?lastGold:night):quiet?i%8?lastGold:night:i%8?honey:lit;
    const x=side*22.53;
    const g=k.site(p,x,height,true),post=new Section();
    post.block(slate,0,5.48,0,.36,11.1,.36);
