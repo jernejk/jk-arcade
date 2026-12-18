@@ -102,7 +102,19 @@ function crossing(plate,earth,course,landing){
  const peel=new Quaternion().setFromUnitVectors(normal,origin.clone().normalize());
  const flat=new Quaternion().setFromUnitVectors(normal,forward);
  const local=actor.parent.quaternion.clone().invert(),flight=new Quaternion(),tilt=new Quaternion();
- const target=v(),impact=v();
+ const target=v(),impact=v(),restPoint=v(),vertex=v();
+ const restScale=.54;
+ const restLocal=new Quaternion().setFromAxisAngle(axis,-.18)
+  .multiply(new Quaternion().setFromAxisAngle(forward,-.37)).multiply(flat);
+ const rest=landing.parent.quaternion.clone().multiply(restLocal);
+ // Set the actual lowest corner on the moving wharf, rather than
+ // leaving the recognizable sheet balanced at the height of its pivot.
+ let floor=0;
+ for(const mesh of actor.children){
+  const positions=mesh.geometry?.attributes.position;
+  if(!positions)continue;
+  for(let i=0;i<positions.count;i++)floor=Math.min(floor,vertex.fromBufferAttribute(positions,i).applyQuaternion(restLocal).y*restScale);
+ }
  return (p,light)=>{
   const release=ramp(p,2.130,2.165),carry=ramp(p,2.172,2.184);
   earth.localToWorld(target.copy(origin).multiplyScalar(.80+.55*release));
@@ -111,7 +123,7 @@ function crossing(plate,earth,course,landing){
    const catchUp=ramp(p,2.187,2.222),surge=ramp(p,2.222,2.250);
    const fall=ramp(p,2.247,2.268),bank=ramp(p,2.194,2.219)*(1-ramp(p,2.227,2.249));
    const f=course.at(p*course.length+76-74*catchUp+97*surge,-10*(1-catchUp)+9*surge,30-11*catchUp+16*surge);
-   landing.localToWorld(impact.set(0,3-27*ramp(p,2.266,2.272),0));
+   landing.localToWorld(impact.set(0,3,0));
    target.lerp(f.p.lerp(impact,fall),carry);
    target.y+=68*fall*(1-fall); // clear the outside rail before descending
    flight.copy(f.q).slerp(landing.parent.quaternion,fall)
@@ -123,9 +135,15 @@ function crossing(plate,earth,course,landing){
     light.color.set(warm);light.intensity=690*carry*(1-ramp(p,2.257,2.266));
    }
   }
+  const settle=ramp(p,2.266,2.291),airScale=.91+.26*ramp(p,2.126,2.212);
+  if(settle){
+   landing.localToWorld(restPoint.set(12,-floor+.025,-7.1));
+   target.lerp(restPoint,settle);
+   actor.quaternion.slerp(rest,settle);
+  }
   actor.quaternion.premultiply(local);
   actor.parent.worldToLocal(actor.position.copy(target));
-  actor.scale.setScalar(.91+.26*ramp(p,2.126,2.212));
+  actor.scale.setScalar(airScale+(restScale-airScale)*settle);
  };
 }
 
@@ -190,7 +208,7 @@ export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne}){
  }
  return (p,light)=>{
   const broken=p>=2.10&&p<2.23,assembly=p>=2.654&&p<2.798;
-  const airborne=!!fly&&p>=2.10&&p<2.272,stitching=!!course&&p>2.745&&p<2.953;
+  const airborne=!!fly&&p>=2.10&&p<2.358,stitching=!!course&&p>2.745&&p<2.953;
   g.visible=broken||assembly||airborne||stitching;
   if(!g.visible)return;
   globe.visible=assembly;

@@ -119,7 +119,8 @@ test('the existing copper shard and city island carry the sightline across both 
  assert.ok(effective(shard));
  const mid=a();
  assert.ok(mid.distanceTo(earthOrigin)>100);
- at(2.272);assert.equal(effective(shard),false);
+ at(2.305);assert.equal(effective(shard),true);
+ at(2.359);assert.equal(effective(shard),false);
  at(2.378);
  assert.equal(effective(shard),false);
  assert.equal(effective(island),false);

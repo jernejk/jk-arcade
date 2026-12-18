@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Group,PointLight,Scene,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Group,PointLight,Scene,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {lap3Scene} from '../vector-tide/doom-lap3.mjs';
 import {forms} from '../vector-tide/moon-forms.mjs';
@@ -32,7 +32,11 @@ test('the same copper fork leaves Earth, clears the racing surface and lights th
   pose(i/10000);if(visible(fork))check(fork);
  }
  pose(2.305);
- assert.ok(!visible(fork)&&landing.children.some(visible));
+ assert.ok(visible(fork)&&landing.children.some(visible));
+ assert.ok(Math.abs(new Box3().setFromObject(fork,true).min.y-center(landing).y-.025)<.005,'the lowest rendered vertex rests on the wharf');
+ const landed=landing.worldToLocal(center(fork));
+ pose(2.315);assert.ok(visible(fork)&&landing.worldToLocal(center(fork)).distanceTo(landed)<1e-6);
+ pose(2.305);check(fork);
  assert.ok(practical.intensity>100&&practical.position.distanceTo(center(landing))<25);
  assert.equal(scene.children.filter(n=>n.isPointLight).length,1);
  pose(2.135);assert.ok(Math.abs(center(fork).distanceTo(center(earth))-attached)<1e-6);
