@@ -620,21 +620,24 @@ function edict(k,mountain,field,rail){
   }
  };
 }
-// Bright braking bands are laid on the banked driving surface, with their
-// chevrons facing back toward the pilot, unlike the forward booster strips.
+// A ribbed arrestor gate, not another V-shaped accelerator arrow. The
+// cross-lane jaws bite only when the drive curve starts dragging the pilot.
 function dragBand(k,course,q){
- const g=k.site(q),s=new Section();
+ const g=k.site(q),teeth=new Section(),lock=new Section();
  g.name='On-track pressure band';g.userData.dynamic=true;
- const mark=(x,z)=>g.worldToLocal(course.at((q+z)*course.length,x,.11).p).toArray();
+ const mark=(x,z)=>g.worldToLocal(course.at((q+z)*course.length,x,.108).p).toArray();
+ const band=(s,c,a,b,near,far)=>s.face(c,mark(a,near),mark(b,near),mark(b,far),mark(a,far));
+ band(teeth,0x231b2c,-10.3,10.3,-.00139,.00064);
+ band(teeth,0x583437,-10.2,10.2,-.00138,-.00106);
  for(const side of sides){
-  const f=x=>x*side;
-  s.face(gold,mark(f(3.6),-.0013),mark(f(8.8),.00085),mark(f(10.1),.00055),mark(f(3.6),-.0019));
-  s.face(mint,mark(f(3.6),-.0019),mark(f(10.1),.00055),mark(f(10.1),.00015),mark(f(3.6),-.00225));
+  const x=j=>side*j;
+  band(lock,'#f45757',x(2.6),x(10.4),-.0009,-.00056);
  }
- // Painted marks have no collision volume. Keep their visibility and
- // transform in the scene, but not in the road-obstruction test.
- const band=k.actor(g,'Painted amber and green reverse chevrons',0,0,0,s);
- band.traverse(o=>{o.userData.opticalOnly=true;o.raycast=()=>{};});
+ const plate=k.actor(g,'Recessed steel arrestor gate',0,0,0,teeth);
+ const glow=k.actor(g,'Red arrestor jaws · engaged',0,0,0,lock);
+ glow.position.y=.015;
+ for(const piece of [plate,glow])piece.traverse(o=>{o.userData.opticalOnly=true;o.raycast=()=>{};});
+ g.userData.jaws=glow;
  return g;
 }
 export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
@@ -794,7 +797,11 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
   }
   assemble(p);
   throne(p,light);
-  for(const [center,entry,exit,g] of bands)g.visible=p>=entry-.017&&p<exit+.003&&Math.abs(p-center)<.031;
+  const gripping=gripAt(p)>.12;
+  for(const [center,entry,exit,g] of bands){
+   g.visible=p>=entry-.017&&p<exit+.003&&Math.abs(p-center)<.031;
+   g.userData.jaws.visible=g.visible&&gripping;
+  }
   for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
   banks(p);
  };

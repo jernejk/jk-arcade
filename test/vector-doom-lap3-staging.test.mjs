@@ -67,7 +67,10 @@ test('the third lap uses exactly the original fallen heroes and visibly marks re
  assert.ok(bodies.every(o=>o.parent===heroes));
  assert.ok(peak.visible&&heroes.visible);
  const bands=group.children.filter(o=>o.name==='On-track pressure band');
- assert.ok(bands.some(x=>x.visible),'track displays its braking strips while the ship slows');
+ assert.ok(bands.some(x=>x.visible&&x.userData.jaws.visible),'braking displays its active red jaws while the ship slows');
+ at(2.352);
+ assert.ok(bands.some(x=>x.visible));
+ assert.ok(bands.every(x=>!x.userData.jaws.visible),'anticipation shows cold steel, not an early accelerator glow');
  at(2.43);assert.ok(!bands.some(x=>x.visible));
  at(.308);
  assert.equal(heroes.parent,memorial);
