@@ -14,6 +14,10 @@ export const strips=[
  [.980,4,4,14,21,26]
 ].map(([at,grade,factor,attack,hold,release])=>({at,grade,factor,attack,hold,release}));
 
+// The workshop run is one rising launch, not five independent speed
+// blips. Keep the peak through the last ring at .993 and the Lap 2 seam;
+// only release back toward cruise once the camera is through.
+export const launchAt=.92,launchClear=1.006,launchRelease=1.034;
 const clip=(v,b=1)=>Math.min(b,Math.max(-b,v));
 const smooth=(v,to,k,dt)=>to+(v-to)*Math.exp(-k*dt);
 export function drive(a,dt,length,lap3Drive){
@@ -24,15 +28,27 @@ export function drive(a,dt,length,lap3Drive){
  ride.lane=smooth(ride.lane||0,steering*10,4,dt);
  // A strip has a single entry. An intentional miss cannot be converted
  // into a late hit by steering back across its trailing edge.
+ const chain=p>=launchAt&&p<launchRelease;
+ if(!chain||p<ride.chainP){
+  ride.chainFactor=ride.chainFrom=1;
+ }
+ ride.chainP=p;
  const strip=strips.find(s=>p>=s.at&&(p-s.at)*length<s.attack+s.hold+s.release);
  if(strip!==ride.strip){
   ride.strip=strip;
   ride.hit=!!strip&&Math.abs(a.x)<7.9;
+  ride.chainFrom=ride.chainFactor??1;
  }
  ride.grade=ride.hit?strip.grade:0;
  const d=strip?(p-strip.at)*length:0;
  const power=ride.hit?ramp(d,0,strip.attack)*(1-ramp(d,strip.attack+strip.hold,strip.attack+strip.hold+strip.release)):0;
- ride.factor=ride.hit?1+power*(strip.factor-1):1;
+ if(chain&&ride.hit&&strip.at>=launchAt){
+  const from=ride.chainFrom??1;
+  ride.chainFactor=from+(Math.max(from,strip.factor)-from)*ramp(d,0,strip.attack);
+ }
+ const carried=ride.chainFactor??1;
+ ride.factor=chain?1+(carried-1)*(1-ramp(p,launchClear,launchRelease))
+  :ride.hit?1+power*(strip.factor-1):1;
  ride.power=power;
  const pace=p>=2?34*(lap3Drive?.(p)??1):p>=1.329
   ? 17+21*ramp(p,1.329,1.407)+16*ramp(p,1.669,1.704)*(1-ramp(p,1.749,1.788))-17*ramp(p,1.775,1.834)+24*ramp(p,1.885,1.952)

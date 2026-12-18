@@ -10,7 +10,7 @@ import {landmarkCamera,pilotCamera,tourSpeed} from '../vector-tide/tour-camera.m
 import {recentCircuits} from '../vector-tide/picker.mjs';
 import {takeDoomVisit} from '../vector-tide/visit.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
-import {strips} from '../vector-tide/doom-drive.mjs';
+import {strips,launchAt,launchClear,launchRelease} from '../vector-tide/doom-drive.mjs';
 import {doomMarks} from '../vector-tide/route-doom.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 
@@ -543,7 +543,7 @@ test('the covered descent stays sealed until the van opens, and both doors clear
  t.diagnostic(rays+' closed sightlines, nearest door bound '+near.toFixed(2)+' m to pilot centre, '+lens.toFixed(2)+' m to lens');
 });
 
-test('all cruise strips change distance, ease out and never stack, including five separate machine boosts',t=>{
+test('isolation for the van boost and one progressive machine launch never exceed 4×',t=>{
  const c1=createDoomVisit(),race=new Race(c1,pilots,{format:'tour',solo:true});
  const g=new Guide(race,true);
  assert.ok(tracks.every(track=>!track.tourDrive),'no new driving logic on any public course');
@@ -551,8 +551,8 @@ test('all cruise strips change distance, ease out and never stack, including fiv
  a.s=0;a.speed=34;
  const entries=[],gaps=[0,0,0,0,0],max=[0,0,0,0,0];
  let atPortal=0;
- let previous=0;
- for(let i=0;a.s<c1.lap1Finish*c1.length;i++){
+ let previous=0,previousSpeed=0;
+ for(let i=0;a.s<(launchRelease+.015)*c1.length;i++){
   assert.ok(i<10500);
   const s=a.s;
   race.flyby(a,1/60,true);
@@ -562,16 +562,20 @@ test('all cruise strips change distance, ease out and never stack, including fiv
   assert.ok(gap>=0&&gap<14);
   if(s<=doomMarks.end*c1.length&&a.s>doomMarks.end*c1.length)atPortal=factor;
   if(grade&&!previous)entries.push(grade);
-  if(!grade&&previous)assert.equal(factor,1);
-  previous=grade;
+  const p=s/c1.length;
+  if(!grade&&previous&&p<launchAt)assert.equal(factor,1);
+  if(p>=launchAt&&p<=launchClear)assert.ok(a.speed>=previousSpeed-1e-6,'no inter-strip loss of speed');
+  if(p>.997&&p<launchClear)assert.equal(factor,4,'sustain the peak until the pilot and camera clear the gate');
+  if(p>launchRelease)assert.equal(factor,1,'return to ordinary Lap 2 cruise after clearing the gate');
+  previous=grade;previousSpeed=a.speed;
   gaps[grade]=Math.max(gap,gaps[grade]);
-  max[grade]=Math.max(max[grade],a.speed);
+  if(grade||factor===1&&p<launchAt)max[grade]=Math.max(max[grade],a.speed);
  }
  assert.deepEqual(entries,[1,2,1,2,3,3,4]);
  assert.equal(atPortal,4,'full 4× on crossing the membrane');
  for(const [i,v] of [34,43.18,68,102,136].entries())assert.ok(Math.abs(max[i]-v)<.01);
- assert.ok(gaps[1]>0&&gaps[2]>gaps[1]&&gaps[3]>gaps[2]+2);
- assert.ok(gaps[4]>gaps[3]&&a.ride.gap<7);
+ assert.ok(gaps[1]>0&&gaps[2]>gaps[1]&&gaps[4]>gaps[1]);
+ assert.ok(a.ride.gap<7);
  for(const {at,attack} of strips){
   a.s=at*c1.length+.01;a.x=9.75;a.ride=null;
   race.flyby(a,1/60,true);

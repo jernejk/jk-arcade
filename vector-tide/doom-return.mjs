@@ -4,6 +4,7 @@ import {point,v} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {disc} from './doom-cast-forms.mjs';
 import {ramp} from './route-doom.mjs';
+import {batch} from './world.mjs';
 import {DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 
 const ink=0x171e34,navy=0x2b3855,steel=0x5c718a,trim=0xb3bcd0,brass=0xd3934f;
@@ -238,11 +239,13 @@ function gateway(k,{group,course},m){
  };
 }
 
-function yard(k){
+function yard(k,{group,scene}){
+ const banks=Array.from({length:3},(_,i)=>k.node(group,0,0,0,'Sinking workshop skyline · '+(i+1)));
  for(const side of sides)for(let j=0;j<10;j++){
   const p=.891+j*.0104;
   if(side>0&&j>=1&&j<=3)continue;
   const g=k.site(p,side*(54+9*(j%3)),-4),s=new Section();
+  banks[Math.min(2,Math.floor(j/3.5))].add(g);
   const base=g.position.y+12,h=13+(j*13)%23;
   const roof=j<4?steel:trim,light=j<3?'#547596':sun;
   s.block(navy,0,(h-base)*.5,0,40,h+base,45);
@@ -262,9 +265,22 @@ function yard(k){
   }
   k.faces(g,s);
  }
+ // Batch each skyline band while still at ground level; all the
+ // existing buildings then sink together without a per-building draw.
+ for(const bank of banks){
+  if(scene)batch(bank);
+  bank.userData.dynamic=true;
+ }
+ return p=>{
+  for(const [i,bank] of banks.entries()){
+   const sunk=ramp(p,.974+.004*i,.992+.003*i);
+   bank.position.y=-185*sunk;
+   bank.visible=sunk<1;
+  }
+ };
 }
 export function returnHome(k,context,m){
- yard(k);
+ const skyline=yard(k,context);
  const start=workshop(k,m),finish=gateway(k,context,m);
- return (t,p)=>{start(p,t!==0);finish(t,p)};
+ return (t,p)=>{start(p,t!==0);skyline(p);finish(t,p)};
 }
