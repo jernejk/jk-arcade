@@ -12,12 +12,40 @@ test('Tony’s vision holds the fallen heroes, broken shield and invading ships 
  const mound=group.getObjectByName('Fallen Avengers on the crest');
  const shield=group.getObjectByName('Broken shield omen');
  const breach=group.getObjectByName('Ominous vision breach');
+ const tony=group.getObjectByName('Tony beneath the mountain');
+ const holder=tony.getObjectByName('warning');
+ const helmet=holder.getObjectByName('Tony looks toward the fallen');
+ const left=holder.getObjectByName('Left shield grip'),right=holder.getObjectByName('Right shield grip');
  const ships=Array.from({length:4},(_,i)=>group.getObjectByName('Ship crossing the vision breach '+(i+1)));
  assert.deepEqual(mound.children.filter(x=>x.isGroup).map(x=>x.name),['Captain America','Black Widow','Hawkeye','Hulk','Thor']);
  step(.25);
  assert.ok(!mound.visible&&!breach.visible&&ships.every(x=>!x.visible));
  step(.304);
  assert.ok(mound.visible&&shield.visible&&breach.visible&&ships.every(x=>x.visible));
+ assert.equal(shield.parent,holder,'shield follows Tony, not the terrain');
+ assert.ok(helmet.rotation.x<-.45,'Tony lifts his face toward the crest');
+ assert.ok(mound.getObjectByName('Thor').position.y>tony.scale.y*34,'mountain towers over Tony');
+ const point=node=>node.getWorldPosition(new Vector3());
+ // Both grip centres intersect their corresponding animated shard rim.
+ function nearestSurface(grip,shard){
+  const target=point(grip),vertex=new Vector3();
+  let nearest=Infinity;
+  shard.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   const positions=mesh.geometry.attributes.position;
+   for(let i=0;i<positions.count;i++){
+    vertex.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+    nearest=Math.min(nearest,target.distanceTo(vertex));
+   }
+  });
+  return nearest;
+ }
+ for(const p of [.288,.301,.304,.315]){
+  step(p);
+  assert.ok(nearestSurface(left,shield.children[0])<.95,'left grip rests on its shard');
+  assert.ok(nearestSurface(right,shield.children[1])<.95,'right grip rests on its shard');
+ }
+ step(.304);
  const before=ships.map(x=>x.position.z);
  for(const aspect of [390/844,844/390]){
   const camera=new PerspectiveCamera(60,aspect,1,1100);

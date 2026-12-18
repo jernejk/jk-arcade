@@ -128,7 +128,8 @@ const wardrobe={
 };
 export function hero(kit,anchor,pose,scale=1){
  const charge=pose==='charge',hover=pose==='hover',defend=pose==='defend';
- const kind=charge||hover?'armor':defend?'captain':pose;
+ const witness=pose==='warning';
+ const kind=charge||hover||witness?'armor':defend?'captain':pose;
  const [plate,trim]=wardrobe[kind],s=new Section();
  const scott=kind==='scott',stride=[];
  let sleeve;
@@ -141,7 +142,8 @@ export function hero(kit,anchor,pose,scale=1){
  s.drum(plate,0,11.38,.22,.95,.9,1.4,7);
  s.drum(giant?trim:ink,0,6.27,0,2.02,2.08,.65,9);
  s.block(trim,0,6.68,1.57,1.28,.43,.27);
- mask(s,kind,plate);
+ const helmet=witness?new Section():s;
+ mask(helmet,kind,plate);
  if(captain)star(s,0,10.15,1.62,1.07);
  if(armor){
   disc(s,ink,0,10,1.66,1.07);
@@ -197,6 +199,7 @@ export function hero(kit,anchor,pose,scale=1){
   const sh=[d*2.8*width,10.8,.02];
   let elbow=[d*3.86*width,8.48,.77],hand=[d*3.47*width,6.44,1.38];
   if(charge&&d>0){elbow=[2.86,10.66,2.93];hand=[2.8,11,5.84]}
+  if(witness){elbow=[d*3.66,7.8,2.2];hand=[d*3.38,8.1-d*.31,5.2]}
   if(hover)hand=[d*4.86,6.42,1.42];
   if(defend&&d<0){elbow=[-3.24,8.47,1.93];hand=[-1.7,9.4,4.52]}
   if(pose==='captain'&&d<0)hand=[-3.9,7.6,2.42];
@@ -246,6 +249,13 @@ export function hero(kit,anchor,pose,scale=1){
   else shield(s,-3.9,7.6,3.31,3.31);
  }
  const figure=kit.actor(anchor,pose,0,0,0,s);
+ if(witness){
+  const head=kit.node(figure,0,12.3,0,'Tony looks toward the fallen');
+  head.rotation.set(-.59,-.18,0);
+  kit.actor(head,'Upturned helmet',0,-12.3,0,helmet);
+  for(const d of sides)kit.node(figure,d*3.38,8.1-d*.31,5.2,
+   d<0?'Left shield grip':'Right shield grip');
+ }
  figure.scale.setScalar(scale*(giant?1.12:1));
  if(scott){
   const hinge=(name,point,shape)=>{
