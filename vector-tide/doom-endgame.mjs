@@ -5,6 +5,7 @@ import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {funeralAt,funeralRaft} from './doom-funeral.mjs';
 import {hero,carve} from './doom-cast-forms.mjs';
+import {stageKeeper,timelineSky} from './doom-loki-tree.mjs';
 
 export const endgameChapters=[
  [1.329,1.359,'The line holds','Thanos comes down from the summit.', 'The battle · One line against Thanos'],
@@ -37,7 +38,7 @@ const takes=[
  [1.628,1.67,places.field,38,[10,11,57],[11,14,52],[36,11,0],52,80],
  [1.803,1.889,places.tony,33,[9,13,46],[14,12,40],[34,12,2],46,76],
  [1.889,1.917,funeralAt,28,[10,11,29],[15,9,23],[29,.6,-3],41,58],
- [1.922,1.951,places.tree,0,[2,14,133],[-4,18,89],[0,29,0],54,80]
+ [1.922,1.951,places.tree,0,[2,14,133],[-4,18,89],[-7,32,0],54,80]
 ];
 function pose(course,take,p){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
@@ -423,21 +424,26 @@ function stages(k,{group,course}){
  // branches braid over the roof, never obstruct the racing surface.
  for(const side of [-1,1]){
   const stem=[new Vector3(side*29,-15,12),new Vector3(side*24,5,7),new Vector3(side*32,16,2),new Vector3(side*26,29,-8),new Vector3(side*15,39,-15),new Vector3(0,45,-19)];
-  k.rail(trunk,0x326b67,stem,2.6,undefined,4);k.rail(trunk,jade,stem,.88,undefined,4);
-  for(let j=0;j<4;j++){
+  k.rail(trunk,'#529c82',stem,1.74,undefined,4);
+  for(let j=0;j<3;j++){
    const start=stem[j+2],end=start.clone().add(new Vector3(side*(24-j*2),13+j*3,-14-j*2));
    k.rail(trunk,j%2?mint:jade,[start,start.clone().lerp(end,.52).add(new Vector3(0,4,-4)),end],.81,undefined,3);
   }
  }
- const loki=actor(k,tree,'Loki tending the branches',-28,34,-18,colors.teal,1.5);
- const horns=new Section();for(const side of [-1,1])horns.beam(colors.amber,[side*.53,6.7,.15],[side*1.12,8.73,.12],.42,.13);k.faces(loki,horns);
+ const loki=actor(k,tree,'Loki tending the branches',-28,34,-18,colors.teal,1.95);
+ for(const side of [-1,1]){
+  const crest=[[.48,6.58,.67],[.76,7.28,.55],[1.18,7.83,.34],[1.38,8.43,.16],[1.28,8.86,.09]]
+   .map(([x,y,z])=>new Vector3(side*x,y,z));
+  k.rail(loki,'#d9af67',crest,.16,undefined,4);
+ }
+ const keep=stageKeeper(k,loki);
  const inStage=(obj,stage)=>stage.worldToLocal(obj.getWorldPosition(new Vector3()));
  return (t,p)=>{
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(line,1.333,1.395);on(relay,1.413,1.491);on(hammer,1.547,1.608);
   on(field,1.573,1.708);on(snap,1.785,1.893);on(memorial,1.88,1.921);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
-  on(threshold,1.973,2.043);
+  on(threshold,1.973,2.043);keep(p);
   veilUniform.wake.value=ramp(p,1.973,1.995)*(1-ramp(p,2.0,2.027));
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
   veilUniform.destination.value=ramp(p,1.980,1.994)*(1-ramp(p,2.0,2.010));
@@ -558,10 +564,10 @@ function stages(k,{group,course}){
 }
 
 export function endgameScene(k,context){
- const run=stages(k,context),{sky,scene}=context;
+ const run=stages(k,context),{sky,scene}=context,treeSky=timelineSky(context);
  const cold=new Color(0x291b38),red=new Color(0xeb7258), jade=new Color(0x3ca89b), ivory=new Color(0xffedce);
  return (t,p)=>{
-  run(t,p);
+  run(t,p);treeSky(p);
   if(!sky||p<1.329||p>=2.044)return;
   const battle=ramp(p,1.329,1.39)*(1-ramp(p,1.891,1.931)),branch=ramp(p,1.898,1.96),
    flash=.26*ramp(p,1.842,1.85)*(1-ramp(p,1.852,1.877));
