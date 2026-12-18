@@ -1,0 +1,330 @@
+// An original fan-staged ending. The third lap is a broken branch, not a film synopsis.
+import {Color} from './three.mjs';
+import {Section,TAU,sides} from './city-geometry.mjs';
+import {carve,limb,disc} from './doom-cast-forms.mjs';
+import {v} from './moon-forms.mjs';
+
+const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
+const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
+const seam='#aaf9ce',mint='#73e8be',gold='#ffd0a0',hot='#fa9a8b';
+const clamp=x=>Math.max(0,Math.min(1,x));
+const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)};
+const ramp=(p,a,b)=>smooth((p-a)/(b-a));
+const window=(p,a,b,c,d)=>ramp(p,a,b)*(1-ramp(p,c,d));
+export const lap3Finish=2.996;
+
+const story=[
+ [2,2.053,2.052,'An unfamiliar branch','The road stays. The world on either side does not.','LOKI’S BRANCH  →  BROKEN HISTORY'],
+ [2.12,2.167,2.16,'Earth, in pieces','Familiar continents drift apart along a glowing fracture.','THE BRANCH  →  A BROKEN EARTH'],
+ [2.255,2.305,2.305,'What fell here','The same shields lie scattered beside a city that no longer remembers them.','THE BROKEN EARTH  →  THE FALLEN CITY'],
+ [2.34,2.396,2.398,'Doom takes notice','The pull is real. Watch the green lines close in.','THE FALLEN CITY  →  DOOM'],
+ [2.459,2.515,2.518,'A familiar tower','The tower is still standing, but what it used to protect is gone.','DOOM  →  STARK TOWER'],
+ [2.67,2.724,2.725,'Battleworld takes shape','A new horizon assembles from the pieces of the old one.','THE LOST CITY  →  BATTLEWORLD'],
+ [2.865,2.963,2.965,'Beneath the throne','A throne rises like a sun. Drive beneath it and close the branch.','BATTLEWORLD  →  THE THRONE']
+];
+export const lap3Beat=p=>p>=2.665?'throne':p>=2.341?'dominion':'split';
+export function lap3Drive(p){
+ const grip=window(p,2.359,2.378,2.405,2.438)
+   +.76*window(p,2.641,2.659,2.678,2.708)
+   +.42*window(p,2.886,2.899,2.922,2.943);
+ return 1.24-.83*grip+.12*ramp(p,2.945,2.984);
+}
+const cues=[[2.031,'branch'],[2.164,'break'],[2.359,'edict'],[2.501,'echo'],[2.853,'ascend'],[2.973,'crown']];
+export const lap3Cues=(from,to)=>cues.filter(([at])=>from<at&&at<=to).map(([,key])=>key);
+
+function frame(course,at,xyz){
+ const [x,y,z]=xyz,f=course.point(at%1),h=Math.hypot(f.forward.x,f.forward.z);
+ return [f.p.x-(x*f.forward.z+z*f.forward.x)/h,f.p.y+y,f.p.z+(x*f.forward.x-z*f.forward.z)/h];
+}
+const shots=[
+ [2.027,2.063,2.053,[-10,14,88],[14,16,64],[2,31,0],55,76],
+ [2.143,2.184,2.167,[4,30,134],[21,34,107],[-51,68,-3],55,81],
+ [2.281,2.319,2.305,[-6,19,112],[13,24,74],[37,22,4],54,76],
+ [2.372,2.414,2.396,[-8,12,86],[7,16,67],[-28,28,3],53,77],
+ [2.487,2.538,2.515,[-1,15,119],[-15,25,93],[44,52,-3],54,83],
+ [2.687,2.748,2.724,[4,22,168],[-20,29,132],[-74,52,-1],56,82],
+ [2.865,2.931,2.963,[5,13,158],[-5,23,126],[0,45,0],49,82]
+];
+function shot(course,p,take){
+ const [a,b,at,eye,end,look,fov,portraitFov]=take;
+ return {t:clamp((p-a)/(b-a)),eye:frame(course,at,eye),end:frame(course,at,end),
+  look:frame(course,at,look),fov,portraitFov};
+}
+export function lap3Views(course){
+ return story.map(([begin,at,preview,title,hint,transition],i)=>({begin,at,preview,title,hint,transition,lap:3,
+  ...shot(course,preview,shots[i]),travel:true}));
+}
+export function lap3Shot(course,p){
+ const take=shots.find(([a,b])=>p>=a&&p<b);
+ return take?shot(course,p,take):null;
+}
+// Called after the ordinary moving camera. Leave the road in the foreground
+// and let the gaze, not a large roll or violent shake, carry Doom's pull.
+export function lap3Camera(camera,course,pilot){
+ const p=pilot.s/course.length,portrait=camera.aspect<1;
+ const first=window(p,2.346,2.362,2.407,2.435);
+ const second=window(p,2.635,2.651,2.683,2.709);
+ const portal=window(p,2.90,2.942,2.974,2.997);
+ const gain=Math.max(first,second,portal);
+ if(!gain)return false;
+ const base=v(0,0,-1).applyQuaternion(camera.quaternion);
+ const target=first?[2.396,[-36,21,8]]:second?[2.681,[36,19,2]]:[2.977,[0,49,-21]];
+ const aim=v(...frame(course,target[0],target[1])).sub(camera.position).normalize();
+ camera.lookAt(base.lerp(aim,gain*(portrait?.43:.61)).normalize().add(camera.position));
+ camera.rotateZ((first-second)*.056);
+ camera.fov+=(portrait?9:5)*gain;
+ return true;
+}
+
+function ring(s,rx,ry,z,thick,color,n=24){
+ const p=(i,k)=>[(rx-k)*Math.cos(i*TAU/n),(ry-k)*Math.sin(i*TAU/n),z];
+ for(let i=0;i<n;i++)s.face(color,p(i,0),p(i+1,0),p(i+1,thick),p(i,thick));
+}
+function head(k,g){
+ const s=new Section();
+ carve(s,[cloth,green,cloth,green],[[0,3.2,3.1],[2,3.8,3.05],[5,3.4,2.70],[7.5,2.1,2.33],[8,.90,1.35]],8);
+ s.face(silver,[-2.15,2.20,2.95],[-2.76,4.54,2.63],[0,6.08,3.10],[2.76,4.54,2.63]);
+ s.face(metal,[-2.15,2.20,2.96],[2.76,4.54,2.64],[2.15,2.20,2.96],[0,1.18,3.33]);
+ for(const d of sides){
+  s.face('#172d30',[d*1.78,4.10,3.08],[d*.54,3.87,3.31],[d*.48,3.45,3.35],[d*1.70,3.65,3.13]);
+  s.beam(seam,[d*1.64,3.83,3.15],[d*.64,3.66,3.37],.11);
+ }
+ for(let i=-1;i<=1;i++)s.beam(ink,[i*.46,2.33,3.12],[i*.46,2.89,3.21],.12);
+ k.faces(g,s);
+}
+function sovereign(k,q,x,h,size){
+ const g=k.site(q,x,h),s=new Section();
+ g.name='Doom · sovereign of the branch';
+ g.userData.dynamic=true;g.scale.setScalar(size);
+ s.drum(shade,0,0,0,6.4,5.5,2.4,9);s.drum(green,0,2.4,0,5.6,4.7,.6,9);
+ carve(s,[ink,cloth,green,metal],[[2.7,4.5,2.4],[5.4,4.3,2.52],[10.82,3.48,1.9],[15.21,5.26,2.76],[16.93,3.56,2.37]],10);
+ for(const d of sides){
+  s.face(cloth,[d*3.7,16.1,-2.2],[d*7.2,3.04,-4.4],[d*3,2.83,1.05],[d*1.4,13.1,2.74]);
+  s.beam(green,[d*3.73,15.88,-2.18],[d*7.17,3.24,-4.42],.22);
+  const shoulder=[d*4.1,15.8,.42],elbow=[d*5.3,11.55,1.66],fist=[d*5.9,d>0?13:8.88,d>0?4.2:3.17];
+  limb(s,cloth,shoulder,elbow,1.78,1.32);limb(s,metal,elbow,fist,1.37,.90);
+  carve(s,[ink,metal,silver],[[fist[1]-.7,1.04,.72,fist[2],fist[0]],
+   [fist[1]-.15,1.18,.77,fist[2],fist[0]],[fist[1]+.81,1.1,.72,fist[2],fist[0]],
+   [fist[1]+1.1,.82,.65,fist[2],fist[0]]],6);
+  disc(s,gold,d*1.95,15.21,2.77,.51,.51,7);
+ }
+ s.face(metal,[-2.05,13.43,2.70],[0,14.3,3],[2.05,13.43,2.70],[0,11.66,2.78]);
+ s.beam(ink,[-2.4,10.96,2.3],[2.4,10.96,2.3],.64);
+ disc(s,bronze,0,10.9,2.54,.67,.66,7);
+ k.faces(g,s);
+ head(k,k.node(g,0,16.7,.30,'Face within the green hood'));
+ return g;
+}
+function globe(k){
+ const g=k.site(.167,-86,66);g.name='Earth split into drifting pieces';g.userData.dynamic=true;
+ const chunks=[];
+ // Curved wedges reveal glowing fracture faces where the old world splits.
+ for(let j=0;j<3;j++){
+  const s=new Section(),n=8,b=10;
+  const point=(i,k)=>{
+   const lat=-1.28+2.56*i/b,lon=(j+(k/n))*TAU/3+.06*Math.sin(i*2.24+j);
+   return [39*Math.cos(lat)*Math.cos(lon),39*Math.sin(lat),39*Math.cos(lat)*Math.sin(lon)];
+  };
+  for(let i=0;i<b;i++)for(let k=0;k<n;k++){
+   const lat=-1.28+2.56*(i+.5)/b,lon=(j+((k+.5)/n))*TAU/3;
+   const land=(Math.sin(lon*2.73+lat*4.6)+.72*Math.cos(lon*5.1-lat*5.2)+Math.cos(lon*1.23+lat*2.1))>.63;
+   const c=i<1||i>b-2?0x97b5b7:land?[0x648075,0x6e9387,0x586d5d,0x748672][(k+i)%4]
+    :[0x375374,0x465d81,0x536887,0x486384][(k+i)%4];
+   s.face(c,point(i,k),point(i+1,k),point(i+1,k+1),point(i,k+1));
+  }
+  for(const side of [0,n])for(let i=0;i<b;i++){
+   const a=point(i,side),b=point(i+1,side),inside=p=>[p[0]*.48,p[1],p[2]*.48];
+   s.face(i%3?0x713d4d:earth,a,b,inside(b),inside(a));
+   if(i%2===0)s.beam(i%3?hot:gold,a,b,.68);
+  }
+  chunks.push(k.actor(g,'Earth fragment '+j,0,0,0,s));
+ }
+ return p=>{
+  const amount=.32+.68*ramp(p,2.123,2.195);
+ 
+  if(g.userData.yaw===undefined)g.userData.yaw=g.rotation.y;
+  g.rotation.set(-.25,g.userData.yaw+.42+(p-2.16)*1.65,-.24);
+  for(let j=0;j<3;j++){
+   const a=(j+.58)*TAU/3,part=chunks[j];
+   part.position.set(12*amount*Math.cos(a),-j*5.4*amount,12*amount*Math.sin(a));
+   part.rotation.z=(j-1)*.07*amount;
+  }
+  g.visible=p>=2.08&&p<2.25;
+ };
+}
+function building(s,x,y,z,w,h,d,id,lit=.65){
+ const cut=h*.48,front=z+d/2+.04;
+ const wall=[shade,ink,0x545265,0x47475e][id%4];
+ s.block(wall,x,y+cut/2,z,w,cut,d);
+ s.block(wall,x+w*.16,y+cut+(h-cut)/2,z,w*.65,h-cut,d*.83);
+ s.face(metal,[x+w*.45,y+cut,z-d*.37],[x+w*.49,y+cut,z+d*.45],[x+w*.34,y+h*.78,z+d*.37]);
+ for(let i=0;i<3;i++)for(let j=0;j<6;j++){
+  if(((i*11+j*7+id)%13)/13>lit)continue;
+  const dx=x+(i-1)*w*.25,dy=y+2+j*cut/6;
+  s.face(i===1&&j===1?gold:'#755e71',[dx-w*.073,dy,front],[dx+w*.073,dy,front],
+   [dx+w*.073,dy+1.8,front],[dx-w*.073,dy+1.8,front]);
+ }
+}
+function shields(k,q,x){
+ const g=k.site(q,x,1.3),s=new Section();
+ g.name='Fallen shields';g.userData.dynamic=true;
+ for(const [i,[bx,by,bz,r]] of [[0,1.7,2,5.1],[12,2,9,3.8],[-8,1.35,16,2.8]].entries()){
+  const p=(j,m)=>[bx+r*m*Math.cos(j*TAU/16),by+r*m*Math.sin(j*TAU/16)*.55,bz+r*m*Math.sin(j*TAU/16)*.64];
+  for(let j=0;j<16;j++){
+   if(j===1+i||j===2+i)continue;
+   for(const [a,b,c] of [[0,.35,0x2d566b],[.35,.66,0x734356],[.66,.82,0x9f9a9d],[.82,1,0xa06365]])
+    s.face(c,p(j,a),p(j,b),p(j+1,b),p(j+1,a));
+  }
+  const star=j=>[bx+r*(j%2?.13:.30)*Math.sin(j*TAU/10),by+r*(j%2?.13:.30)*Math.cos(j*TAU/10)*.55+.04,
+   bz+r*(j%2?.13:.30)*Math.cos(j*TAU/10)*.64+.04];
+  for(let j=0;j<10;j++)s.face('#e2cfd6',[bx,by+.04,bz+.04],star(j),star(j+1));
+ }
+ k.faces(g,s);return g;
+}
+function tower(k){
+ const g=k.site(.515,48,-3),s=new Section();
+ g.name='Stark Tower · abandoned';g.userData.dynamic=true;g.rotation.y-=.36;
+ s.block(ink,0,19,0,33,39,26);s.block(shade,-1.2,50,0,28,33,24);
+ s.block(metal,1.6,63.8,2.7,25,3.8,20);s.block(ink,1.4,76.5,2.8,19,25,18);
+ s.face(shade,[-12,65.5,12],[-8,88.8,9],[8,88.8,9],[14,65.5,12]);
+ s.block(0x85828b,4,88.5,2,17,2,15);
+ s.beam(metal,[8,89,4],[8,108,1],1.05);s.beam(hot,[8,105,1.4],[8,107.4,1.06],.32);
+ s.face(0x5e697e,[-1.5,70,9],[-7.9,68,12],[-20.1,62.5,27.9],[6.2,65.4,25.1]);
+ s.face(ink,[-7.9,68,12],[-20.1,62.5,27.9],[-20.1,59.7,27.9],[-7.9,65.4,12]);
+ s.beam('#e3afd3',[-8.7,67,12.15],[-4.8,79.5,11.85],.91);
+ s.beam('#e3afd3',[-4.8,79.5,11.85],[-.9,67,12.15],.91);
+ s.beam('#e3afd3',[-7.6,71.5,12.05],[-2,71.5,12.05],.91);
+ for(let i=-4;i<=4;i++)for(let j=0;j<10;j++){
+  if((i*7+j*5+39)%11>3||i===-2&&j>3)continue;
+  const x=i*2.61,y=5+4.7*j;
+  s.face(j%5?'#6e738c':'#b78c94',[x-.55,y,13.04],[x+.55,y,13.04],[x+.55,y+2.62,13.04],[x-.55,y+2.62,13.04]);
+ }
+ s.beam(earth,[-13,58,12.22],[5,37,13.03],1.03);s.beam(earth,[5,37,13.03],[2,22,13.03],.78);
+ k.faces(g,s);return g;
+}
+function islands(k,q,count,start){
+ const g=k.site(q),s=new Section();
+ g.name='Battleworld · assembled horizon';g.userData.dynamic=true;
+ for(let i=0;i<count;i++){
+  const side=sides[i%2],j=(i/2)|0;
+  const x=side*(start+j*23+(i%3)*7),y=41+(i*29)%47,z=-36-j*36;
+  const r=18+(i*13)%12,d=r*.68;
+  const p=(k,f=1)=>[x+Math.cos(TAU*k/6)*r*f,y,z+Math.sin(TAU*k/6)*d*f];
+  const tip=[x+side*r*.29,y-r*(.65+(i%3)*.22),z-d*.1];
+  for(let j=0;j<6;j++){
+   s.face([earth,shade,0x54435d,0x6d4e64][(i+j)%4],p(j),p(j+1),tip);
+   s.face(0x4d5165,[x,y,z],p(j),p(j+1));
+   if(j%2===0)s.beam(i%3?hot:gold,p(j,.99),p(j+1,.99),.42);
+  }
+  building(s,x,y,z,7+i%3,14+(i*9)%16,8,i,.37);
+  building(s,x+side*11,y,z-4,6,9+(i*4)%17,7,i+6,.26);
+  s.drum(i%2?green:bronze,x-side*9,y,z+1,3.8,2.3,7+i%6,6);
+ }
+ k.faces(g,s);return g;
+}
+function arch(k,q,w,h,mark){
+ const g=k.site(q,0,0,true),s=new Section(),n=16;
+ g.name=mark;g.userData.dynamic=true;
+ const p=(i,a,b,z)=>[a*Math.cos(i*Math.PI/n),b*Math.sin(i*Math.PI/n)+3,z];
+ for(let i=0;i<n;i++){
+  s.face(i%3?shade:metal,p(i,w,h,2),p(i+1,w,h,2),p(i+1,w+3,h+3,2),p(i,w+3,h+3,2));
+  s.face(ink,p(i,w,h,2),p(i+1,w,h,2),p(i+1,w,h,-2),p(i,w,h,-2));
+  if(i>1&&i<n-2)s.beam(i%3?mint:seam,p(i,w-.32,h-.32,2.2),p(i+1,w-.32,h-.32,2.2),.26);
+ }
+ for(const side of sides)s.block(ink,side*(w+1.5),1,0,3.5,6.4,5.4);
+ k.faces(g,s);return g;
+}
+function jury(k,q){
+ const g=k.site(q,0,0,true),s=new Section();
+ g.name='Seat above the road';g.userData.dynamic=true;
+ for(const d of sides){
+  s.block(0x4c4359,d*28,12,-1,10,24,15);
+  s.block(silver,d*26,23,0,9,2.8,16);
+  s.beam(metal,[d*28,19,-3],[d*20,27,-3],2.1,3);
+  s.beam(gold,[d*27.9,3.8,6.7],[d*24.2,24.25,6.7],.85);
+ }
+ s.block(shade,0,27,0,58,3.2,14);s.block(bronze,0,29.1,0,53,1.8,12);s.block(ink,0,30.8,-1,22,2.6,13);
+ k.faces(g,s);
+ const seat=new Section();
+ seat.block(ink,0,34.2,-1,18,4.3,13);seat.block(bronze,0,37,-.4,15,1.2,10);
+ seat.block(shade,0,47,-5.2,14,23,3.8);
+ seat.face(metal,[-7,53,-3.22],[0,64,-3.22],[7,53,-3.22],[0,39,-3.22]);
+ seat.face(0x523f63,[-4,51,-3.11],[0,58,-3.11],[4,51,-3.11],[0,42,-3.11]);
+ disc(seat,gold,0,52,-3.04,1.8,1.8,8);
+ for(const d of sides){
+  seat.block(shade,d*9.46,40,-.7,3,8,10.5);
+  seat.beam(bronze,[d*9.46,44,3.8],[d*9.46,47,-4.01],1.72);
+  seat.beam(gold,[d*5.97,46,-3.12],[d*4.38,54,-3.12],.36);
+  seat.beam(metal,[d*14.6,34,0],[d*8.8,48,-5],2.3,1.72);
+ }
+ const rising=k.actor(g,'Throne rising like a sun',0,-7,0,seat);
+ const halo=new Section();
+ for(const [rx,ry,dx,color] of [[22,22,1.2,hot],[25,25,.80,gold],[28,27,.17,'#dc7991']])ring(halo,rx,ry,-.02,dx,color);
+ const sun=k.actor(g,'Unfamiliar sunrise',0,44,-10,halo);
+ return p=>{
+  const progress=ramp(p,2.839,2.927);
+  rising.position.y=-7+7*progress;sun.position.y=39+9.8*progress;
+  sun.scale.setScalar(.66+.34*progress);g.visible=p>=2.758&&p<=lap3Finish;
+ };
+}
+function rail(k,q,side){
+ const g=k.site(q,side*22,0,true),s=new Section();
+ g.name='Green pressure rail';g.userData.dynamic=true;
+ s.block(shade,-side*1.1,1,0,2.3,2,18);
+ s.block(green,-side*1.55,2.13,0,1.23,.35,16.75);
+ for(let j=0;j<3;j++){
+  const z=5.3-j*4.9;
+  s.beam(mint,[side*.06,2.13,z+1.75],[-side*1.48,2.15,z],.25);
+  s.beam(mint,[-side*1.48,2.15,z],[side*.06,2.13,z-1.55],.25);
+ }
+ k.faces(g,s);return g;
+}
+export function lap3Scene(k,{sky,scene}={}){
+ const lead=scene?.children.find(o=>o.isDirectionalLight);
+ const grade=(colors)=>colors.map(c=>new Color(c));
+ const palettes=[
+  grade([0x101e2a,0x4f877c,0x9fe7b5,0x314555,0xa5d8b5]),
+  grade([0x201937,0x7b506d,0xcb8d9d,0x433a59,0xe4b6c7]),
+  grade([0x102b30,0x49796c,0x8fc790,0x344a53,0xcae4b7]),
+  grade([0x2a1931,0x9d5366,0xffac87,0x654256,0xffc79e])
+ ];
+ const tones=sky&&[sky.topColor.value,sky.midColor.value,sky.sunColor.value,sky.haze.value];
+
+ const rift=arch(k,.053,23,31,'Emerald branch threshold');
+ const fracture=globe(k);
+ const ruins=k.site(.308,42,-3),masonry=new Section();
+ ruins.name='Fallen city · empty silhouettes';ruins.userData.dynamic=true;
+ for(let i=0;i<8;i++){
+  const a=i*2.399,x=10+Math.cos(a)*(11+i*2.5),z=-19+Math.sin(a)*(13+i*2.21);
+  building(masonry,Math.max(-12,x),0,z,6+i%4,15+i*3,7+i%3,i,.27);
+ }
+ k.faces(ruins,masonry);
+ const tomb=shields(k,.303,37),armor=sovereign(k,.396,-36,1.8,1.72);
+ const stark=tower(k),battle=islands(k,.724,8,58),endWorld=islands(k,.988,6,51),throne=jury(k,.977);
+ const rails=[];
+ for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let q=a;q<b;q+=.0161)
+  for(const side of sides)rails.push([q,rail(k,q,side)]);
+ const echoes=sovereign(k,.681,36,1.5,.92);
+ return (t,p)=>{
+  if(tones&&p>=2){
+   const split=ramp(p,2.066,2.129),grip=ramp(p,2.306,2.362)*(1-ramp(p,2.541,2.655));
+   const exit=ramp(p,2.66,2.895),mix=Math.max(split,grip,exit);
+   for(let i=0;i<tones.length;i++)tones[i].copy(palettes[0][i])
+    .lerp(palettes[1][i],split).lerp(palettes[2][i],grip).lerp(palettes[3][i],exit);
+   if(lead)lead.color.copy(palettes[0][4]).lerp(palettes[1][4],split)
+    .lerp(palettes[2][4],grip).lerp(palettes[3][4],exit);
+   sky.dark.value=.93-.42*exit;
+   if(scene?.fog){scene.fog.color.copy(tones[3]);scene.fog.density=.00159+mix*.00020-exit*.00055;}
+  }
+  rift.visible=p>=2&&p<2.107;
+  fracture(p);
+  ruins.visible=tomb.visible=p>=2.232&&p<2.358;
+  armor.visible=p>=2.306&&p<2.466;
+  stark.visible=p>=2.388&&p<2.635;
+  battle.visible=p>=2.601&&p<2.845;
+  echoes.visible=p>=2.603&&p<2.735;
+  endWorld.visible=p>=2.804&&p<3;
+  throne(p);
+  for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
+ };
+}
