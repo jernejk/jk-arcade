@@ -147,8 +147,7 @@ function head(k,g){
  }
  k.faces(g,s);
 }
-// Worn faces meet the sea below the elevated road, not a floating prop's
-// arbitrary cut line. Shores are intentionally absent from Battleworld.
+// Broad, battered stone feet carry the near landmarks down to the sea.
 function foundation(s,x,y,z,w,d,drop){
  const stone=[ink,shade,0x504559,0x57495d,0x393c59];
  const p=(i,b)=>[x+Math.sin((i+.44)*TAU/6)*(w+(b?4:0)),b?y-drop:y,z+Math.cos((i+.44)*TAU/6)*(d+(b?5:0))];
@@ -161,12 +160,25 @@ function sovereign(k,q,x,h,size,summit=null){
  const g=summit||k.site(q,x,h),pedestal=new Section(),s=new Section();
  g.name='Doom · sovereign of the branch';
  g.userData.dynamic=true;g.scale.setScalar(size);
- const foot=new Section();
- if(!summit)foundation(foot,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
- const deepAnchor=!summit?k.actor(g.parent,'Doom deep anchor',...g.position.toArray(),foot):null;
- if(deepAnchor){deepAnchor.rotation.copy(g.rotation);deepAnchor.scale.setScalar(size);deepAnchor.visible=false;}
- pedestal.drum(shade,0,0,0,6.4,5.5,2.4,9);pedestal.drum(green,0,2.4,0,5.6,4.7,.6,9);
- k.faces(g,pedestal);
+ pedestal.drum(shade,0,0,0,6.4,5.5,2.4,9);
+ pedestal.drum(green,0,2.4,0,5.6,4.7,.6,9);
+ let deepAnchor;
+ if(summit)k.faces(g,pedestal);
+ else{
+  // The second pedestal belongs to the bank. Split fluted uprights
+  // frame the takeoff and remain behind when the cape lifts clear.
+  foundation(pedestal,0,.15,0,15,15,(g.position.y+8)/size);
+  for(const d of sides){
+   const x=d*9,h=d>0?32:19;
+   pedestal.block(ink,x,h/2,-5,5,h,7);
+   pedestal.face([metal,green,bronze],[x-2.5,h,-1.5],[x+2.5,h,-1.5],[x+4*d,h+6,-6]);
+   trim(pedestal,bronze,[x,0,-1.4],[x,h,-1.4],2);
+   trim(pedestal,mint,[x,0,-1.28],[x,h,-1.28],.61);
+   pedestal.face(green,[x,0,8],[x,11,-2],[x,0,-2]);
+  }
+  deepAnchor=k.actor(g.parent,'Doom deep anchor',...g.position.toArray(),pedestal);
+  deepAnchor.rotation.copy(g.rotation);deepAnchor.scale.setScalar(size);
+ }
  // Pivot at the planted stance so the uphill lean has weight without
  // sliding the model across the matched Tony/Thanos summit.
  const stance=k.node(g,0,4.7,0,'Doom stance'),body=k.node(stance,0,-4.7,0),arms=[],panels=[];
@@ -247,8 +259,15 @@ function globe(k){
   for(const side of [j*n,j*n+n])for(let i=0;i<b;i++){
    const a=point(i,side),d=point(i+1,side),inset=([x,y,z],t)=>[x*t,y,z*t];
    const u=inset(a,.94),w=inset(d,.94);
-   s.face([hot,gold,'#db5a45','#ff8754'],a,d,w,u);
-   s.face([0x773744,0x9b4c46,ink,earth],u,w,inset(d,0),inset(a,0));
+   const l=inset(a,0),h=inset(d,0);
+   if(i===0){
+    s.face(gold,a,d,w);s.face(earth,a,w,h);
+   }else if(i===b-1){
+    s.face(hot,a,d,u);s.face(earth,u,d,l);
+   }else{
+    s.face([hot,gold,'#db5a45','#ff8754'],a,d,w,u);
+    s.face([0x773744,0x9b4c46,ink,earth],u,w,h,l);
+   }
   }
   chunks.push(k.actor(g,'Earth fragment '+j,0,0,0,s));
  }
@@ -564,7 +583,17 @@ function arch(k,q,w,h,mark){
   s.face(i%3?mint:seam,p(i,w,h,2.12),p(i+1,w,h,2.12),p(i+1,w+.55,h+.55,2.12),p(i,w+.55,h+.55,2.12));
  }
  const depth=g.position.y+8;
+ // The gate first shows the lozenge that crowns the final vault.
+ // Prongs branch from the arch itself, with the light on the arris.
+ s.face(seam,[-4,h+4,2.25],[0,h+12,2.25],[4,h+4,2.25],[0,h,2.25]);
  for(const side of sides){
+  for(const [i,length] of [[2,19],[4,15],[6,10]]){
+   const j=side>0?i:n-i;
+   const a=p(j,w+1,h+1,0),b=[a[0]+side*length*.37,a[1]+length,0];
+   s.beam(green,a,b,2.6,3);
+   trim(s,bronze,[a[0],a[1],1.58],[b[0],b[1],1.58],.94);
+   trim(s,mint,[a[0],a[1],1.7],[b[0],b[1],1.7],.32);
+  }
   s.block(ink,side*(w+1.5),(4-depth)/2,0,5,depth+4,7);
   s.block(green,side*(w+1.5),2,0,6,3,8);
   trim(s,bronze,[side*(w+1.5),-depth,3.6],[side*(w+1.5),1,3.6],1.7);
@@ -711,6 +740,10 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
    if(scene?.fog){scene.fog.color.copy(tones[3]);scene.fog.density=.00159+mix*.00020-exit*.00055;}
   }
   rift.visible=p>=2&&p<2.107;
+  if(light&&p>2.015&&p<2.067){
+   rift.localToWorld(light.position.set(0,29,9));
+   light.color.set(0x6cfdd0);light.intensity=655*window(p,2.015,2.031,2.047,2.067);
+  }
   fracture.update(p);
   // Start below the land before each reveal, and keep the deep roots
   // fixed while the abandoned buildings climb past their own footings.
@@ -779,10 +812,12 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
   });
   const flight=ramp(p,2.654,2.701);
   echoes.visible=p>=2.603&&p<2.783;
-  echoAct.deepAnchor.visible=echoes.visible&&p<=2.718&&p>=2.62;
+  echoAct.deepAnchor.visible=echoes.visible&&p<=2.718;
   if(echoes.visible){
+   const entry=70*(1-ramp(p,2.603,2.634));
+   echoAct.deepAnchor.position.y=echoStart.y-entry;
    echoLift.copy(echoStart).lerp(echoFar.position,flight);
-   flightArc.set(0,49*Math.sin(Math.PI*flight)-70*(1-ramp(p,2.603,2.634))-117*ramp(p,2.746,2.782),0);
+   flightArc.set(0,49*Math.sin(Math.PI*flight)-entry-117*ramp(p,2.746,2.782),0);
    echoes.position.copy(echoLift).add(flightArc);
    const heading=Math.atan2(Math.sin(echoFar.rotation.y-.64-echoYaw),Math.cos(echoFar.rotation.y-.64-echoYaw));
    echoes.rotation.y=echoYaw+heading*flight;
@@ -794,6 +829,10 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
    echoAct.arms[1].arm.rotation.set(-.72*reach,-.42*reach,-.78*reach);
    hand.rotation.set(.32*reach,0,-.32*reach);
    echoAct.mask.rotation.y=-.35*reach;
+   if(light&&p>2.641&&p<2.74){
+    echoes.localToWorld(light.position.set(3,9+5*reach,8));
+    light.color.set(0x61ffcf);light.intensity=(105+150*airborne)*window(p,2.641,2.658,2.728,2.74);
+   }
   }
   assemble(p);
   throne(p,light);
