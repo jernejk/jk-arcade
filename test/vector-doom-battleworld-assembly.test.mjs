@@ -13,6 +13,15 @@ test('Doom binds the same two Earth pieces into the new globe, then the complete
  const belt=find('Orbital signature of the new Battleworld');
  const earth=find('Earth split into drifting pieces');
  const tiles=[find('Teal ridge · shared Earth crust'),find('Copper fork · shared Earth crust')];
+ const finish=find('Battleworld · intact world behind the crown');
+ const terrain=[...tiles,core,finish].map(o=>o.children.find(child=>child.isMesh));
+ assert.ok(terrain[0].material.map?.isDataTexture,'the terrain has a baked rock surface');
+ for(const mesh of terrain){
+  assert.equal(mesh.material.map,terrain[0].material.map,'the same rock carries into the finished world');
+  const uv=mesh.geometry.getAttribute('uv');
+  assert.equal(uv.count,mesh.geometry.getAttribute('position').count);
+  assert.ok(uv.array.every(Number.isFinite),'no singular UVs on the fracture or globe poles');
+ }
  const strands=stage.children.filter(o=>o.name==='Doom’s binding thread');
  assert.equal(strands.length,6);
  const where=o=>o.getWorldPosition(new Vector3());
