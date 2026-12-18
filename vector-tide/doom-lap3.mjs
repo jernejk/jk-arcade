@@ -19,10 +19,10 @@ const story=[
  [2,2.053,2.052,'An unfamiliar branch','The road stays. The world on either side does not.','LOKI’S BRANCH  →  BROKEN HISTORY'],
  [2.12,2.167,2.16,'Earth, in pieces','Familiar continents drift apart along a glowing fracture.','THE BRANCH  →  A BROKEN EARTH'],
  [2.255,2.305,2.305,'What fell here','The same shields lie scattered beside a city that no longer remembers them.','THE BROKEN EARTH  →  THE FALLEN CITY'],
- [2.34,2.396,2.398,'Doom takes notice','The pull is real. Watch the green lines close in.','THE FALLEN CITY  →  DOOM'],
+ [2.34,2.396,2.398,'Doom takes notice','Doom raises his gauntlet. The green rails pull the ship back.','THE FALLEN CITY  →  DOOM'],
  [2.459,2.515,2.518,'A familiar tower','The tower is still standing, but what it used to protect is gone.','DOOM  →  STARK TOWER'],
- [2.67,2.724,2.725,'Battleworld takes shape','A new horizon assembles from the pieces of the old one.','THE LOST CITY  →  BATTLEWORLD'],
- [2.865,2.963,2.965,'Beneath the throne','Cross beneath the crown mountain. Find Battleworld on the far side.','BATTLEWORLD  →  THE THRONE']
+ [2.67,2.724,2.725,'Battleworld takes shape','Pieces of the broken world gather into a new one.','THE LOST CITY  →  BATTLEWORLD'],
+ [2.865,2.963,2.965,'Beneath the throne','Doom claims the throne. Pass beneath him into the assembled world.','BATTLEWORLD  →  THE THRONE']
 ];
 export const lap3Beat=p=>p>=2.665?'throne':p>=2.341?'dominion':'split';
 export function lap3Drive(p){
@@ -133,28 +133,51 @@ function foundation(s,x,y,z,w,d,drop){
  }
 }
 function sovereign(k,q,x,h,size,summit=null){
- const g=summit||k.site(q,x,h),s=new Section();
+ const g=summit||k.site(q,x,h),pedestal=new Section(),s=new Section();
  g.name='Doom · sovereign of the branch';
  g.userData.dynamic=true;g.scale.setScalar(size);
- if(!summit)foundation(s,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
- s.drum(shade,0,0,0,6.4,5.5,2.4,9);s.drum(green,0,2.4,0,5.6,4.7,.6,9);
+ if(!summit)foundation(pedestal,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
+ pedestal.drum(shade,0,0,0,6.4,5.5,2.4,9);pedestal.drum(green,0,2.4,0,5.6,4.7,.6,9);
+ k.faces(g,pedestal);
+ // Pivot at the planted stance so the uphill lean has weight without
+ // sliding the model across the matched Tony/Thanos summit.
+ const stance=k.node(g,0,4.7,0,'Doom stance'),body=k.node(stance,0,-4.7,0),arms=[],panels=[];
  carve(s,[ink,cloth,green,metal],[[2.7,4.5,2.4],[5.4,4.3,2.52],[10.82,3.48,1.9],[15.21,5.26,2.76],[16.93,3.56,2.37]],10);
  for(const d of sides){
-  s.face(cloth,[d*3.7,16.1,-2.2],[d*7.2,3.04,-4.4],[d*3,2.83,1.05],[d*1.4,13.1,2.74]);
-  s.beam(green,[d*3.73,15.88,-2.18],[d*7.17,3.24,-4.42],.22);
+  const cape=new Section(),at=[d*3.7,16.1,-2.2];
+  const relative=(x,p)=>x.map((n,i)=>n-p[i]);
+  cape.face(cloth,[0,0,0],relative([d*7.2,3.04,-4.4],at),relative([d*3,2.83,1.05],at),relative([d*1.4,13.1,2.74],at));
+  cape.beam(green,[.03*d,-.22,.02],relative([d*7.17,3.24,-4.42],at),.22);
+  panels.push(k.actor(body,'Doom cape '+d,...at,cape));
   const shoulder=[d*4.1,15.8,.42],elbow=[d*5.3,11.55,1.66],fist=[d*5.9,d>0?13:8.88,d>0?4.2:3.17];
-  limb(s,cloth,shoulder,elbow,1.78,1.32);limb(s,metal,elbow,fist,1.37,.90);
-  carve(s,[ink,metal,silver],[[fist[1]-.7,1.04,.72,fist[2],fist[0]],
-   [fist[1]-.15,1.18,.77,fist[2],fist[0]],[fist[1]+.81,1.1,.72,fist[2],fist[0]],
-   [fist[1]+1.1,.82,.65,fist[2],fist[0]]],6);
+  const upper=new Section(),lower=new Section();
+  limb(upper,cloth,[0,0,0],relative(elbow,shoulder),1.78,1.32);
+  const arm=k.actor(body,'Doom arm '+d,...shoulder,upper),hand=relative(fist,elbow);
+  limb(lower,metal,[0,0,0],hand,1.37,.90);
+  carve(lower,[ink,metal,silver],[[hand[1]-.7,1.04,.72,hand[2],hand[0]],
+   [hand[1]-.15,1.18,.77,hand[2],hand[0]],[hand[1]+.81,1.1,.72,hand[2],hand[0]],
+   [hand[1]+1.1,.82,.65,hand[2],hand[0]]],6);
+  const forearm=k.actor(arm,'Doom gauntlet '+d,...relative(elbow,shoulder),lower);
+  arms.push({arm,forearm});
   disc(s,gold,d*1.95,15.21,2.77,.51,.51,7);
  }
  s.face(metal,[-2.05,13.43,2.70],[0,14.3,3],[2.05,13.43,2.70],[0,11.66,2.78]);
  s.beam(ink,[-2.4,10.96,2.3],[2.4,10.96,2.3],.64);
  disc(s,bronze,0,10.9,2.54,.67,.66,7);
- k.faces(g,s);
- head(k,k.node(g,0,16.7,.30,'Face within the green hood'));
- return g;
+ k.faces(body,s);
+ const mask=k.node(body,0,16.7,.30,'Face within the green hood');
+ head(k,mask);
+ let field;
+ if(summit){
+  // Small self-lit crest on the same forearm that casts the edict.
+  // It arrives ahead of the green carriageway pull, then goes dark.
+  const crest=new Section();
+  disc(crest,mint,0,0,0,.60,.51,7);
+  disc(crest,seam,0,0,.02,.25,.21,7);
+  field=k.actor(arms[1].forearm,'Doom gauntlet · edict light',.64,1.61,3.27,crest);
+  field.visible=false;
+ }
+ return {g,stance,arms,panels,mask,field};
 }
 function globe(k){
  const g=k.site(.167,-86,66);g.name='Earth split into drifting pieces';g.userData.dynamic=true;
@@ -323,14 +346,13 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
  mountain.name='Tony’s warning · same mountain, occupied by Doom';mountain.userData.dynamic=true;
  foundation(ridge,43,-.06,-2,23,18,Math.max(12,mountain.position.y));
  warningMountainProfile(ridge);k.faces(mountain,ridge);
- const armor=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
- const mask=armor.getObjectByName('Face within the green hood');
+ const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
  const stark=tower(k),battle=islands(k,.724,8,58),throne=throneFinale(k,.977,lap3Finish);
  const rails=[];
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let q=a;q<b;q+=.0161)
   for(const side of sides)rails.push([q,rail(k,q,side)]);
- const echoes=sovereign(k,.681,36,1.5,.92),remnants=[];
+ const echoes=sovereign(k,.681,36,1.5,.92).g,remnants=[];
  for(const [i,q] of [.096,.107,.214,.245,.331,.454,.575,.609,.755,.797,.832,.854,.943,.990].entries()){
   const side=sides[i%2],g=k.site(q,side*(28+i%3*4)),wreck=new Section();
   const h=14+i%4*5,w=5+i%3*2,off=side*4;
@@ -363,12 +385,29 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
   risingCity.position.y=-47*(1-ramp(p,2.239,2.305));
   tomb.visible=p>=2.232&&p<2.358;
   mountain.visible=p>=2.275&&p<2.482;
-  if(mountain.visible&&(camera||course)){
-   bearing.copy(camera?camera.position:course.point(p%1,0,5).p);
-   armor.worldToLocal(bearing).sub(mask.position);
-   const face=ramp(p,2.350,2.370)*(1-ramp(p,2.421,2.45));
-   mask.rotation.y=Math.max(-1.02,Math.min(1.02,Math.atan2(bearing.x,bearing.z)))*face;
-   mask.rotation.x=Math.max(-.2,Math.min(.4,-Math.atan2(bearing.y,Math.hypot(bearing.x,bearing.z))))*face;
+  if(mountain.visible){
+   const {stance,arms,panels,mask,field}=sovereignAct;
+   // Intent precedes the field: a small weight shift and a cocked arm,
+   // then a short decisive strike just as the real brake starts to bite.
+   const sense=ramp(p,2.331,2.359),wind=ramp(p,2.339,2.359),
+    strike=ramp(p,2.358,2.378),clear=ramp(p,2.405,2.44);
+   const locked=sense*(1-clear),draw=wind*(1-strike),command=strike*(1-clear);
+   stance.rotation.set(-.11*draw+.18*command,.21*locked-.095*command,-.073*draw+.031*command);
+   arms[1].arm.rotation.set(.54-1.10*draw-.96*command, .08*draw-.23*command,-.13+.21*draw-.48*command);
+   arms[1].forearm.rotation.set(.12+1.08*draw-.44*command,0,-.08*draw-.11*command);
+   const pulse=window(p,2.357,2.366,2.380,2.411);
+   field.visible=pulse>.012;
+   field.scale.setScalar(.5+1.94*pulse);
+   arms[0].arm.rotation.x=-.27*draw+.13*command;
+   arms[0].forearm.rotation.z=-.15*command;
+   panels[0].rotation.set(-.08*locked+.12*command,0,-.16*command);
+   panels[1].rotation.set(.06*draw+.28*command,0,.13*command);
+   if(camera)bearing.copy(camera.position);
+   else if(course)bearing.copy(course.at(p*course.length,0,5).p);
+   else mask.parent.localToWorld(bearing.set(0,18,60));
+   mask.parent.worldToLocal(bearing).sub(mask.position);
+   mask.rotation.y=Math.max(-1.12,Math.min(1.12,Math.atan2(bearing.x,bearing.z)))*locked;
+   mask.rotation.x=.15*(1-sense)+Math.max(-.25,Math.min(.40,-Math.atan2(bearing.y,Math.hypot(bearing.x,bearing.z))))*locked;
   }
   stark.base.visible=p>=2.31&&p<2.68;
   stark.building.position.y=-112*(1-ramp(p,2.415,2.501));

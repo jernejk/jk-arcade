@@ -129,13 +129,45 @@ function throne(s){
  for(const d of sides){
   s.block(stone,d*20,66,5,8,13,19);
   s.beam(metal,[d*22,72,12],[d*15,79,-2],4.27);
-  s.face(metal,[d*8,82,-.45],[d*5.5,91,-.45],[0,96,-.45],[d*.3,81,-.45]);
-  s.face(obsidian,[d*6.7,86.7,-.35],[d*1.1,86.1,-.35],[d*1,83.9,-.35],[d*5.8,84.8,-.35]);
-  s.beam(mint,[d*5.72,86,-.23],[d*1.45,85.2,-.23],.31);
   s.beam(gold,[d*16,67,12],[d*19,73,5],.50);
   s.beam(bronze,[d*13,79,-.68],[d*17,90,-.68],.58);
  }
  disc(s,'#ffe0a5',0,98,-.35,1.52,1.52,8);
+}
+
+// Seat the ruler in front of the existing high back, not painted onto
+// it. A separate face and forearm give the throne rise one motivated beat.
+function seatActor(k,parent){
+ const coat=new Section(),hood=new Section(),sceptre=new Section();
+ for(const d of sides){
+  coat.face(jade,[0,4,5],[d*10,2,5],[d*12,16,1],[d*6,22,-1],[0,15,3]);
+  coat.face(obsidian,[d*10,2,5],[d*11,3,-5],[d*12,16,-4],[d*12,16,1]);
+  coat.face(stone,[0,15,3],[d*12,16,1],[d*6,22,-1],[0,19,4]);
+  coat.face(stone,[d*2,4,5.08],[d*7,4,5.08],[d*6,9,4.5],[d*3,8,4.7]);
+  coat.face(metal,[d*6,5,5.4],[d*9,5,5.1],[d*10,2,5.8],[d*6,1.4,5.85]);
+  hood.face(obsidian,[0,11,-1],[d*7,3,-2],[d*6,-4,-1],[0,-5,3]);
+  hood.face(jade,[0,11,-1],[d*6,5,2],[d*6,-4,1],[0,3,4]);
+  hood.face(metal,[0,8,2.8],[d*4.1,3,4.05],[d*3,-3,4.05],[0,-4,4.55]);
+  hood.face(obsidian,[d*3.4,3.45,4.15],[d*.55,3.2,4.55],[d*.55,1.35,4.7],[d*3.17,1.6,4.25]);
+  stripe(hood,mint,[d*3.1,2.48,4.27],[d*.63,2.28,4.77],.26);
+ }
+ const sitter=k.actor(parent,'Doom seated above the vault',0,61,13,coat);
+ const face=k.actor(sitter,'Throne occupant · green hood',0,23,0,hood);
+ sceptre.face(obsidian,[-1.6,-1.6,0],[1.75,-1.6,0],[1.4,8,3.5],[-1.13,8.1,3.6]);
+ sceptre.face(metal,[-1.75,-1.6,.13],[1.66,-1.6,.13],[1.4,8,3.62],[-1.22,8.1,3.72]);
+ sceptre.face(metal,[-1.24,8.08,3.77],[1.41,7.96,3.77],[2,10.8,4.4],[-1.45,11.2,4.4]);
+ stripe(sceptre,gold,[.02,1,1.4],[.1,10.25,4.52],.31);
+ const hand=k.actor(sitter,'Throne occupant · resting gauntlet',10,6,1.6,sceptre);
+ return (p,rising)=>{
+  const soft=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+  const inhale=soft((p-2.858)/.018),recognize=soft((p-2.872)/.038),settle=soft((p-2.910)/.021);
+  sitter.rotation.set(.13*(1-inhale)-.26*(recognize-settle),-.19*(1-recognize),.095*(recognize-settle));
+  face.rotation.set(.20*(1-recognize)-.26*recognize+.15*settle,.35*(1-recognize)-.04*settle,0);
+  hand.rotation.set(.89-.70*recognize+.57*settle,.09+.30*(recognize-settle),-.31+.48*(recognize-settle));
+  // The throne carries the actor; this small shift only settles the weight
+  // onto the seat as the stage finishes moving.
+  sitter.position.y=61+.63*(recognize-settle)*rising;
+ };
 }
 
 export function throneFinale(k,q,finish){
@@ -161,10 +193,12 @@ export function throneFinale(k,q,finish){
  k.faces(g,base);
  const seat=new Section();throne(seat);
  const rising=k.actor(g,'Throne rising like a sun',0,18,0,seat);
+ const occupant=seatActor(k,rising);
  const planet=makePlanet(k,g);
  return p=>{
   const t=Math.max(0,Math.min(1,(p-2.846)/.086)),rise=t*t*(3-2*t);
   rising.position.y=18+9*rise;
+  occupant(p,rise);
   planet.rotation.y=.16+.37*rise;
   g.visible=p>=2.793&&p<=finish;
  };
