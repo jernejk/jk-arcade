@@ -147,7 +147,9 @@ export class Guide {
   }
   if(!this.framed||this.mode!==0)return shot;
   const hero=this.storyScenic&&this.race.course.heroShot?.(this.race.course,this.race.me.s);
-  if(hero)return {...shot,kind:'landmark',stop:{...shot.stop,...hero},t:this.motion?hero.t:.5};
+  // Reduced motion keeps a small, distance-driven dolly. Holding the midpoint
+  // for an entire hero shot looks like playback froze while the pilot moves.
+  if(hero)return {...shot,kind:'landmark',stop:{...shot.stop,...hero},t:this.motion?hero.t:.4+.2*hero.t};
   // Preserve the bespoke landmark compositions. Between them, look along the
   // route instead of rotating around the pilot or cutting to its cockpit.
   if(shot.kind==='landmark'&&!shot.stop.travel)return this.motion?shot:{...shot,t:.5};

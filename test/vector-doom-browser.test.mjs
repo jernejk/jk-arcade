@@ -129,3 +129,49 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
   t.diagnostic(engine+' · gate, 24 circuits, 19 cues, pause, jump, finish, reload, unchanged cache and unavailable preview passed.')
  } finally{await b.close()}
 });
+
+
+test('Doom Director keeps the rendered Thanos shot moving with Reduce Motion',
+ {skip:!modules?'Set ARCADE_MODULES for browser tests':false,timeout:90000},async t=>{
+ const server=createServer(async(req,res)=>{
+  const file=new URL(req.url,'http://localhost').pathname.slice(prefix.length)||'index.html';
+  if(!/^\w[\w./-]*$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  try{
+   const bytes=await readFile(new URL(file,root));
+   res.writeHead(200,{'Cache-Control':'no-store','Content-Type':types[extname(file)]||'application/octet-stream'});
+   res.end(bytes);
+  }catch{res.writeHead(404).end();}
+ });
+ await new Promise(done=>server.listen(0,'127.0.0.1',done));
+ t.after(()=>{server.closeAllConnections();server.close();});
+ const base='http://127.0.0.1:'+server.address().port+prefix;
+ const browser=createRequire(import.meta.url)(resolve(modules,'playwright'))[engine];
+ const b=await browser.launch({...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
+  ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})});
+ try {
+  const p=await b.newPage({viewport:{width:390,height:650},hasTouch:true,reducedMotion:'reduce',deviceScaleFactor:3});
+  // Check the rendered camera, not merely the HUD or the pilot's distance.
+  // Safari's OS-level motion preference used to turn a seven-second hero take into one pose.
+  await p.goto(base+invitation);
+  await p.locator('[data-action=storystops]').tap();
+  await p.locator('[data-action=landmark-6]').tap();
+  await p.evaluate(async()=>{
+   const {Visuals}=await import('./render.mjs');
+   const draw=Visuals.prototype.draw;
+   window.quietCamera=[];
+   Visuals.prototype.draw=function(dt,view,motion,shot){
+    const result=draw.call(this,dt,view,motion,shot);
+    const p=this.race?.me?.s/this.course.length;
+    if(view==='tour'&&p>=.6&&p<=.63&&shot?.kind==='landmark')
+     window.quietCamera.push({p,motion,position:this.cam.position.toArray()});
+    return result;
+   };
+  });
+  await p.locator('[data-action=storystart]').tap();
+  await p.waitForFunction(()=>quietCamera.at(-1)?.p>.612,null,{timeout:30000});
+  const samples=await p.evaluate(()=>quietCamera);
+  assert.ok(samples.length>4&&samples.every(f=>!f.motion),'runs in reduced motion');
+  const delta=samples[0].position.map((v,i)=>samples.at(-1).position[i]-v);
+  assert.ok(Math.hypot(...delta)>.2,'Thanos camera visibly advances as the scene plays');
+ }finally{await b.close();}
+});

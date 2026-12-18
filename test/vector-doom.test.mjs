@@ -67,6 +67,30 @@ test('story runs one connected Scenic lap, with dedicated Thanos/Snap and contin
  }
 });
 
+test('reduced-motion Director keeps the story moving without the full camera sweep',()=>{
+ const race=new Race(c,pilots,{laps:1,format:'tour',solo:true});
+ const reduced=new Guide(race,false),full=new Guide(race,true);
+ const cam=new PerspectiveCamera(60,.46,1,1100);
+ for(const [start,end] of [[.072,.09],[.187,.21],[.498,.513],[.601,.631],[.897,.922]]){
+  const pose=(guide,p)=>{
+   race.me.s=p*c.length;
+   const shot=guide.shot;
+   assert.equal(shot.kind,'landmark');
+   landmarkCamera(cam,shot.stop,shot.t);
+   return cam.position.clone();
+  };
+  const quiet=pose(reduced,start).distanceTo(pose(reduced,end));
+  const normal=pose(full,start).distanceTo(pose(full,end));
+  assert.ok(quiet>.2,'quiet shot does not turn into a still frame at '+start);
+  assert.ok(quiet<normal*.5,'reduced mode keeps a much smaller camera move at '+start);
+ }
+ for(const p of [.64,.67,.71,.754,.772,.83]){
+  race.me.s=p*c.length;
+  assert.equal(reduced.shot.kind,'horizon','preserves the continuous underpass');
+  assert.equal(reduced.shot.reveals,null,'preserves reduced decorative motion');
+ }
+});
+
 test('scenery and sampled actors leave the track clear, and the key actors are physically present',t=>{
  const group=new Group(),context={course:c,camera:new PerspectiveCamera(),group,random:rand(c.seed)};
  const refresh=c.scenery(context),check=roadClearance(c);
