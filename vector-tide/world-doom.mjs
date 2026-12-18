@@ -191,7 +191,7 @@ export function highwayToDoom(context){
  context.group.add(memorial);
  const branchLayer=rootKit.node(context.group,0,0,0,'Heist timeline scenery'),
   heist={...context,group:branchLayer},branchKit=forms(heist);
- const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,context);
+ const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial});
  piers(k,earlier);
  if(context.scene)batch(oldLayer);
  oldLayer.userData.dynamic=true;

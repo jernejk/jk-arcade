@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Group,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Group,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
@@ -49,4 +49,53 @@ test('the ruined city and Stark Tower rise from deep, fixed foundations without 
   assert.ok(mesh.scale.equals(new Vector3(1,1,1)));
   at(start);assert.equal(mesh.position.y,y,'a chapter jump rewinds the physical rise deterministically');
  }
+});
+
+test('the third lap uses exactly the original fallen heroes and visibly marks real braking territory',()=>{
+ const c=createDoomVisit(),group=new Group(),camera=new PerspectiveCamera();
+ const draw=c.scenery({course:c,group,camera,random:rand(c.seed)});
+ const at=p=>draw(p*170,1/60,{s:p*c.length});
+ const heroes=group.getObjectByName('Fallen Avengers on the crest');
+ const peak=group.getObjectByName('Tony’s warning · same mountain, occupied by Doom');
+ const memorial=group.getObjectByName('Tony’s warning');
+ const bodies=heroes.children.filter(x=>!x.isMesh);
+ at(.308);
+ assert.equal(heroes.parent,memorial);
+ const old=bodies.map(o=>o.getWorldPosition(new Vector3()).toArray());
+ at(2.375);
+ assert.equal(heroes.parent,peak);
+ assert.ok(bodies.every(o=>o.parent===heroes));
+ assert.ok(peak.visible&&heroes.visible);
+ const bands=group.children.filter(o=>o.name==='On-track pressure band');
+ assert.ok(bands.some(x=>x.visible),'track displays its braking strips while the ship slows');
+ at(2.43);assert.ok(!bands.some(x=>x.visible));
+ at(.308);
+ assert.equal(heroes.parent,memorial);
+ assert.deepEqual(bodies.map(o=>o.getWorldPosition(new Vector3()).toArray()),old);
+ assert.ok(!bands.some(x=>x.visible));
+});
+
+test('Doom flies to the assembly without teleporting, and stops outside the new globe',()=>{
+ const c=createDoomVisit(),group=new Group(),camera=new PerspectiveCamera();
+ const draw=c.scenery({course:c,group,camera,random:rand(c.seed)});
+ const at=p=>{draw(p*170,1/60,{s:p*c.length});group.updateMatrixWorld(true);};
+ const earth=group.getObjectByName('Earth split into drifting pieces');
+ at(2.09);const high=earth.position.y;
+ at(2.16);assert.ok(earth.position.y<high-100);
+ const doom=group.children.filter(x=>x.name==='Doom · sovereign of the branch').at(-1);
+ const globe=group.getObjectByName('New globe · two open crust sockets');
+ at(2.655);const first=doom.position.clone();
+ const pit=globe.parent.position.y;
+ let prev=first;
+ for(let i=2660;i<=2724;i+=2){
+  at(i/1000);
+  assert.ok(prev.distanceTo(doom.position)<27,'translation remains bounded through the old teleport cue');
+  assert.ok(new Box3().setFromObject(doom).distanceToPoint(globe.getWorldPosition(new Vector3()))>35,
+   'actor envelope remains beyond the 30m planet, including while binding');
+  prev=doom.position.clone();
+ }
+ assert.ok(prev.distanceTo(first)>180);
+ assert.ok(globe.parent.position.y>pit+92,'the new globe rises in from below');
+ assert.ok(doom.visible);
+ at(2.655);assert.deepEqual(doom.position.toArray(),first.toArray());
 });

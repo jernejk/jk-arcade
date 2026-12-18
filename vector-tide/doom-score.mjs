@@ -268,5 +268,11 @@ export const soundtrack={
   return 1-.965*ease(d,-.007,-.0025)*(1-ease(d,0,.004));
  },
  themes:{doomdefence:'doomrift'},
- transition:(from,to)=>from==='doomrift'&&to==='doomtitan'?{out:.46,in:.37,duration:2.8}:null
+ transition:(from,to)=>{
+  const segue=from+':'+to;
+  if(segue==='doomrift:doomtitan')return {out:.46,in:.37,duration:2.8};
+  if(segue==='doombranches:doomsplit'||segue==='doomsplit:doomdominion'||segue==='doomdominion:doomthrone')
+   return {out:.81,in:.68,duration:4.1};
+  return null;
+ }
 };

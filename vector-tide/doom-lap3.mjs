@@ -26,11 +26,16 @@ const story=[
  [2.865,2.963,2.965,'Beneath the throne','Doom claims the throne. Pass beneath him into the assembled world.','BATTLEWORLD  →  THE THRONE']
 ];
 export const lap3Beat=p=>p>=2.665?'throne':p>=2.341?'dominion':'split';
+const dragZones=[
+ [2.359,2.366,2.395,2.42,1],
+ [2.641,2.659,2.678,2.708,.76],
+ [2.886,2.899,2.922,2.943,.42],
+];
+function gripAt(p){
+ return dragZones.reduce((v,[a,b,c,d,strength])=>v+window(p,a,b,c,d)*strength,0);
+}
 export function lap3Drive(p){
- const grip=window(p,2.359,2.366,2.395,2.42)
-   +.76*window(p,2.641,2.659,2.678,2.708)
-   +.42*window(p,2.886,2.899,2.922,2.943);
- return 1.24-.88*grip+.12*ramp(p,2.945,2.984);
+ return 1.24-.88*gripAt(p)+.12*ramp(p,2.945,2.984);
 }
 const cues=[[2.031,'branch'],[2.164,'break'],[2.359,'edict'],[2.501,'echo'],[2.853,'ascend'],[2.973,'crown']];
 export const lap3Cues=(from,to)=>cues.filter(([at])=>from<at&&at<=to).map(([,key])=>key);
@@ -147,7 +152,8 @@ function sovereign(k,q,x,h,size,summit=null){
  g.userData.dynamic=true;g.scale.setScalar(size);
  const foot=new Section();
  if(!summit)foundation(foot,0,.15,0,6.5,7.8,Math.max(10,g.position.y/size));
- const deepAnchor=!summit?k.actor(g,'Doom deep anchor',0,0,0,foot):null;
+ const deepAnchor=!summit?k.actor(g.parent,'Doom deep anchor',...g.position.toArray(),foot):null;
+ if(deepAnchor){deepAnchor.rotation.copy(g.rotation);deepAnchor.scale.setScalar(size);deepAnchor.visible=false;}
  pedestal.drum(shade,0,0,0,6.4,5.5,2.4,9);pedestal.drum(green,0,2.4,0,5.6,4.7,.6,9);
  k.faces(g,pedestal);
  // Pivot at the planted stance so the uphill lean has weight without
@@ -192,7 +198,7 @@ function sovereign(k,q,x,h,size,summit=null){
 }
 function globe(k){
  const g=k.site(.167,-86,66);g.name='Earth split into drifting pieces';g.userData.dynamic=true;
- const chunks=[];
+ const chunks=[],home=g.position.y;
  // Curved wedges reveal glowing fracture faces where the old world splits.
  for(let j=0;j<3;j++){
   const s=new Section(),n=8,b=10;
@@ -216,7 +222,9 @@ function globe(k){
  }
  return {g,update:p=>{
   const amount=.32+.68*ramp(p,2.123,2.195);
- 
+  // The old world flies in from above the framed horizon, then sinks
+  // out of the next sightline instead of appearing at its final mark.
+  g.position.y=home+137*(1-ramp(p,2.082,2.148))-156*ramp(p,2.194,2.25);
   if(g.userData.yaw===undefined)g.userData.yaw=g.rotation.y;
   g.rotation.set(-.25,g.userData.yaw+.42+(p-2.16)*1.65,-.24);
   for(let j=0;j<3;j++){
@@ -287,10 +295,10 @@ function tower(k){
  k.faces(g,s);return {base,building:g};
 }
 function islands(k,q,count,start){
- const g=k.site(q),s=new Section();
+ const g=k.site(q),pieces=[];
  g.name='Battleworld · assembled horizon';g.userData.dynamic=true;
  for(let i=0;i<count;i++){
-  const side=sides[i%2],j=(i/2)|0;
+  const s=new Section(),side=sides[i%2],j=(i/2)|0;
   const x=side*(start+j*16+(i%3)*5),y=41+(i*17)%47,z=-24-j*26;
   const r=22+(i*13)%14,d=r*.71;
   const p=(k,f=1)=>[x+Math.cos(TAU*k/6)*r*f,y,z+Math.sin(TAU*k/6)*d*f];
@@ -303,8 +311,9 @@ function islands(k,q,count,start){
   building(s,x,y,z,7+i%3,14+(i*9)%16,8,i,.37);
   building(s,x+side*11,y,z-4,6,9+(i*4)%17,7,i+6,.26);
   s.drum(i%2?green:bronze,x-side*9,y,z+1,3.8,2.3,7+i%6,6);
+  pieces.push(k.actor(g,'Assembling horizon island '+i,0,0,0,s));
  }
- k.faces(g,s);return g;
+ return {g,pieces};
 }
 function arch(k,q,w,h,mark){
  const g=k.site(q,0,0,true),s=new Section(),n=16;
@@ -325,12 +334,29 @@ function rail(k,q,side){
  s.block(green,-side*1.55,2.13,0,1.23,.35,16.75);
  for(let j=0;j<3;j++){
   const z=5.3-j*4.9;
-  s.beam(mint,[side*.06,2.13,z+1.75],[-side*1.48,2.15,z],.25);
-  s.beam(mint,[-side*1.48,2.15,z],[side*.06,2.13,z-1.55],.25);
+  s.face(mint,[side*.32,2.37,z+1.75],[-side*1.48,2.38,z],[-side*1.80,2.38,z],[side*.02,2.37,z+1.75]);
+  s.face(mint,[-side*1.48,2.38,z],[side*.32,2.37,z-1.55],[side*.02,2.37,z-1.55],[-side*1.80,2.38,z]);
  }
  k.faces(g,s);return g;
 }
-export function lap3Scene(k,{sky,scene,camera,course}={}){
+// Bright braking bands are laid on the banked driving surface, with their
+// chevrons facing back toward the pilot, unlike the forward booster strips.
+function dragBand(k,course,q){
+ const g=k.site(q),s=new Section();
+ g.name='On-track pressure band';g.userData.dynamic=true;
+ const mark=(x,z)=>g.worldToLocal(course.at((q+z)*course.length,x,.11).p).toArray();
+ for(const side of sides){
+  const f=x=>x*side;
+  s.face(gold,mark(f(3.6),-.0013),mark(f(8.8),.00085),mark(f(10.1),.00055),mark(f(3.6),-.0019));
+  s.face(mint,mark(f(3.6),-.0019),mark(f(10.1),.00055),mark(f(10.1),.00015),mark(f(3.6),-.00225));
+ }
+ // Painted marks have no collision volume. Keep their visibility and
+ // transform in the scene, but not in the road-obstruction test.
+ const band=k.actor(g,'Painted amber and green reverse chevrons',0,0,0,s);
+ band.traverse(o=>{o.userData.opticalOnly=true;o.raycast=()=>{};});
+ return g;
+}
+export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  const lead=scene?.children.find(o=>o.isDirectionalLight);
  const grade=(colors)=>colors.map(c=>new Color(c));
  const palettes=[
@@ -352,22 +378,28 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
   building(masonry,Math.max(-12,x),0,z,6+i%4,15+i*3,7+i%3,i,.27);
  }
  k.faces(risingCity,masonry);
- const tomb=shields(k,.303,37);
+ const tomb=shields(k,.303,37),tombHome=tomb.position.y;
  const mountain=k.site(.396),ridge=new Section();
  mountain.name='Tony’s warning · same mountain, occupied by Doom';mountain.userData.dynamic=true;
  foundation(ridge,43,-.06,-2,23,18,Math.max(12,mountain.position.y));
- warningMountainProfile(ridge);k.faces(mountain,ridge);
+ const fallen=memorial?.getObjectByName('Fallen Avengers on the crest');
+ if(!fallen)warningMountainProfile(ridge);
+ k.faces(mountain,ridge);
+ const mountainHome=mountain.position.y;
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
  const stark=tower(k),battle=islands(k,.724,6,58),throne=throneFinale(k,.977,lap3Finish);
- const rails=[];
+ const rails=[],bands=[];
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let q=a;q<b;q+=.0161)
   for(const side of sides)rails.push([q,rail(k,q,side)]);
+ if(course)for(const [a,b,c,d] of dragZones)
+  for(let p=a;p<d;p+=.0031)bands.push([p,a,d,dragBand(k,course,p-2)]);
  // He is first seen opposite the roadway during the second grip, then
  // as the same figure in the assembly composition (outside the first cut).
  const echoAct=sovereign(k,.681,36,1.5,.92),echoes=echoAct.g,remnants=[];
- const echoFar=k.site(.724,-40,40.9),echoStart=echoes.position.clone(),echoYaw=echoes.rotation.y;
- echoFar.translateZ(-16);
+ const echoFar=k.site(.724,-22,47),echoStart=echoes.position.clone(),echoYaw=echoes.rotation.y;
+ echoFar.translateZ(13);
+ const echoLift=v(0,0,0),flightArc=v(0,0,0);
  echoFar.removeFromParent(); // a pose reference, not a scene object
  const hand=echoAct.arms[1].forearm,source=v(0,0,0);
  const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)));
@@ -402,7 +434,14 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
   ruins.visible=p>=2.164&&p<2.47;
   risingCity.position.y=-47*(1-ramp(p,2.239,2.305));
   tomb.visible=p>=2.232&&p<2.358;
+  tomb.position.y=tombHome-21*(1-ramp(p,2.231,2.275))-30*ramp(p,2.335,2.358);
   mountain.visible=p>=2.275&&p<2.482;
+  mountain.position.y=mountainHome-56*(1-ramp(p,2.275,2.345))-57*ramp(p,2.428,2.482);
+  if(fallen){
+   const parent=mountain.visible?mountain:memorial;
+   if(fallen.parent!==parent)parent.add(fallen);
+   if(mountain.visible)fallen.visible=true;
+  }
   if(mountain.visible){
    const {stance,arms,panels,mask,field}=sovereignAct;
    // Intent precedes the field: a small weight shift and a cocked arm,
@@ -429,13 +468,25 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
   }
   stark.base.visible=p>=2.31&&p<2.68;
   stark.building.position.y=-112*(1-ramp(p,2.415,2.501));
-  battle.visible=p>=2.601&&p<2.845;
-  const binds=p>=2.674;
-  echoes.visible=p>=2.603&&p<2.756;
+  battle.g.visible=p>=2.601&&p<2.845;
+  if(battle.g.visible)battle.pieces.forEach((island,i)=>{
+   const stage=window(p,2.603+i*.012,2.682+i*.009,2.796+i*.003,2.839+i*.001);
+   island.position.y=(i%2?1:-1)*(56+i*6)*(1-stage);
+   island.rotation.z=(i%2?1:-1)*(1-stage)*.14;
+  });
+  const flight=ramp(p,2.654,2.701);
+  echoes.visible=p>=2.603&&p<2.783;
+  echoAct.deepAnchor.visible=echoes.visible&&p<=2.718&&p>=2.62;
   if(echoes.visible){
-   echoes.position.copy(binds?echoFar.position:echoStart);
-   echoAct.deepAnchor.visible=!binds;
-   echoes.rotation.y=binds?echoFar.rotation.y-.64:echoYaw;
+   echoLift.copy(echoStart).lerp(echoFar.position,flight);
+   flightArc.set(0,49*Math.sin(Math.PI*flight)-70*(1-ramp(p,2.603,2.634))-117*ramp(p,2.746,2.782),0);
+   echoes.position.copy(echoLift).add(flightArc);
+   const heading=Math.atan2(Math.sin(echoFar.rotation.y-.64-echoYaw),Math.cos(echoFar.rotation.y-.64-echoYaw));
+   echoes.rotation.y=echoYaw+heading*flight;
+   const airborne=Math.sin(Math.PI*flight);
+   echoAct.stance.rotation.set(-.22*airborne,.13*airborne,-.24*airborne);
+   echoAct.panels[0].rotation.set(-.54*airborne,0,-.12*airborne);
+   echoAct.panels[1].rotation.set(-.47*airborne,0,.13*airborne);
    const reach=window(p,2.672,2.689,2.727,2.744);
    echoAct.arms[1].arm.rotation.set(-.72*reach,-.42*reach,-.78*reach);
    hand.rotation.set(.32*reach,0,-.32*reach);
@@ -443,6 +494,7 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
   }
   assemble(p);
   throne(p);
+  for(const [center,entry,exit,g] of bands)g.visible=p>=entry-.017&&p<exit+.003&&Math.abs(p-center)<.031;
   for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
   for(const [q,g] of remnants)g.visible=p>=2&&Math.abs(p-2-q)<.105;
  };

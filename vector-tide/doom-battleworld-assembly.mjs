@@ -75,12 +75,14 @@ export function battleworldAssembly(k,earth,anchor){
   strand.userData.opticalOnly=true;strand.visible=false;
   return strand;
  }));
+ const home=g.position.y;
  const target=v(0,0,0),pull=v(0,0,0),root=v(0,0,0),curve=v(0,0,0),next=v(0,0,0),edge=v(0,0,0),up=v(0,1,0);
  return p=>{
-  const broken=p>=2.10&&p<2.23,assembly=p>=2.674&&p<2.798;
+  const broken=p>=2.10&&p<2.23,assembly=p>=2.654&&p<2.798;
   g.visible=broken||assembly;
   if(!g.visible)return;
   globe.visible=assembly;
+  g.position.y=home+(assembly?-101*(1-ramp(p,2.654,2.707))-94*ramp(p,2.767,2.798):0);
   globe.scale.setScalar(.81+.19*ramp(p,2.685,2.737));
   const spin=ramp(p,2.738,2.78)*.28;
   globe.rotation.y=spin;

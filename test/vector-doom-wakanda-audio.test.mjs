@@ -51,6 +51,15 @@ test('Thanos gets one entrance impact and a short, seekable score breath separat
  assert.deepEqual(storyCues(doomMarks.snap-.001,doomMarks.snap),['finger']);
 });
 
+test('the Doom lap crossfades its live scores without modifying earlier silences',()=>{
+ const scoreNames=['doombranches','doomsplit','doomdominion','doomthrone'];
+ for(let i=1;i<scoreNames.length;i++){
+  const a=scoreNames[i-1],b=scoreNames[i],t=soundtrack.transition(a,b);
+  assert.ok(t.in>.5&&t.out>.5&&t.duration>=3.75,'both musical beds can breathe during '+b);
+  assert.ok(soundtrack.scores[a].arrange&&soundtrack.scores[b].arrange);
+ }
+ assert.equal(soundtrack.transition('doomhold','doomsnap'),null);
+});
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const root=new URL('../vector-tide/',import.meta.url);
 const path='/vector-tide/';
