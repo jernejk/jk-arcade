@@ -398,3 +398,29 @@ test('controller feedback increases with grade and missing or denied actuators a
   assert.ok(c<=(field==='duration'?200:1));
  }
 });
+
+test('the boost shader warms invisibly, sleeps between strips and has a stable reduced cue',async()=>{
+ const {forms}=await import('../vector-tide/moon-forms.mjs');
+ const {effects}=await import('../vector-tide/doom-effects.mjs');
+ const context={course:c,group:new Group(),scene:new Group(),random:rand(c.seed)};
+ const step=effects(forms(context),context);
+ const layer=context.scene.getObjectByName('Speed at the edges'),u=layer.material.uniforms;
+ step(0,0);
+ assert.equal(layer.visible,true);
+ assert.equal(u.strength.value,0);
+ step(1,.01);
+ assert.equal(layer.visible,false);
+ for(const {at,grade} of strips){
+  step(2,at,{grade,power:1});
+  assert.equal(layer.visible,true);
+  assert.equal(u.grade.value,grade);
+  assert.equal(u.strength.value,1);
+  assert.equal(u.still.value,0);
+  step(0,at,{grade,power:1});
+  assert.equal(u.grade.value,grade);
+  assert.equal(u.still.value,1);
+  assert.ok(u.strength.value>0&&u.strength.value<.5);
+  step(3,at+.03,{grade:0,power:0});
+  assert.equal(layer.visible,false);
+ }
+});

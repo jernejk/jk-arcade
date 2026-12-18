@@ -141,11 +141,16 @@ function peripheral(scene){
    }`
  }));
  layer.name='Speed at the edges';layer.frustumCulled=false;layer.renderOrder=120;scene.add(layer);
+ // Submit this program once at zero opacity behind the invitation.
+ // The first live strip should never have to compile a new shader.
+ let ready=false;
  return (t,ride)=>{
-  layer.visible=!!ride?.power;
+  const power=ride?.power||0;
+  layer.visible=!ready||power>0;
   if(!layer.visible)return;
-  uniforms.grade.value=ride.grade;uniforms.time.value=t;
-  uniforms.strength.value=ride.power*(t?1:.42);
+  ready=true;
+  uniforms.grade.value=ride?.grade||0;uniforms.time.value=t;
+  uniforms.strength.value=power*(t?1:.42);
   uniforms.still.value=t?0:1;
  };
 }
