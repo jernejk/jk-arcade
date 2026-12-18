@@ -1,6 +1,7 @@
 import {Section,sides,TAU} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
+import {carve,limb,disc} from './doom-cast-forms.mjs';
 
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
 const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
@@ -249,8 +250,9 @@ function pass(k,{course,group}){
 // Cut the five rings of the supplied shield along one lightning-shaped
 // seam. Both pieces use the same cut and retain their own exposed edges.
 function brokenShield(k,stage){
- const plate=k.node(stage,47,18,10,'Broken shield omen');
- plate.rotation.y=-.61;
+ const plate=k.node(stage,44,4,18,'Broken shield omen');
+ plate.rotation.set(-.34,-.52,.09);
+ plate.scale.setScalar(.36);
  const chips=[];
  for(const side of sides){
   const s=new Section();
@@ -300,6 +302,128 @@ function shadow(s,x,z,w,d){
  }
 }
 
+// A ruined hill, not an altar: the broken shield lies in the foreground,
+// while the familiar silhouettes are draped face-up over stepped rock.
+function fallenAvengers(k,stage){
+ const bodies=k.node(stage,0,0,0,'Fallen Avengers on the crest');
+ bodies.userData.dynamic=true;
+ const rubble=new Section();
+ for(const [x,y,z,w,d] of [[43,0,0,16,11],[43,4,-1,13,9],[44,8,-3,10,8],[46,12,-6,7,5]]){
+  const rim=(i,r,h)=>[x+Math.cos(TAU*(i+.5)/6)*w*r,h,z+Math.sin(TAU*(i+.5)/6)*d*r];
+  const shades=[0x343046,0x42435c,0x333448,0x494355,0x41364c,0x474057];
+  for(let i=0;i<6;i++){
+   rubble.face(shades[i],rim(i,1,y),rim(i,1,y+1.2),rim(i+1,1,y+1.2),rim(i+1,1,y));
+   rubble.face(shades[(i+1)%6],rim(i,1,y+1.2),rim(i,.84,y+4),rim(i+1,.84,y+4),rim(i+1,1,y+1.2));
+   rubble.face(0x51495e,[x,y+4,z],rim(i,.84,y+4),rim(i+1,.84,y+4));
+  }
+ }
+ for(let i=0;i<19;i++){
+  const a=i*2.39,x=43+(10+i%6)*Math.cos(a),z=(6+i%5)*Math.sin(a);
+  rubble.drum(i%3?0x494356:0x655567,x,.02,z,.9+i%4*.47,.55,.5+i%5*.32,5,a);
+ }
+ k.faces(bodies,rubble);
+ const cast=[
+  ['Captain America',42,6.4,11.9,.83,-1.39,-.49,0x416cb4,0xc44653],
+  ['Black Widow',35.7,9.5,4.4,.73,-1.38,-.71,0x39334d,0xcc7764],
+  ['Hawkeye',49.6,9.7,7,.82,-1.48,.43,0x63517e,0xad91ba],
+  ['Hulk',42,13.8,3,1.08,-1.44,-.64,0x79a763,0x625172],
+  ['Thor',45,17.0,-1,.86,-1.41,1.02,0x6b819d,0xb64a57]
+ ];
+ for(const [name,x,y,z,scale,pitch,yaw,body,accent] of cast){
+  const g=k.node(bodies,x,y,z,name),form=new Section();
+  const hulk=name==='Hulk',captain=name==='Captain America',thor=name==='Thor';
+  const w=hulk?1.20: name==='Black Widow'?.81:1;
+  g.rotation.order='YXZ';
+  g.rotation.set(pitch,yaw,0);
+  g.scale.setScalar(scale);
+  // Folded silhouettes keep the actual shoulder/hip contact and identities
+  // apparent from a distance; no facial or injury detail is needed.
+  form.block(hulk?accent:body,0,5.25,0,3.35*w,2.10,2.3);
+  carve(form,body,[[5.90,1.48*w,1.12],[7,1.68*w,1.26],[9.63,2.45*w,1.31],[10.19,1.88*w,1.12]],6);
+  carve(form,captain?body:thor?0xb5adc0:hulk?body:0xc89488,[[10.1,.84*w,.82,.10],[10.8,1.25*w,1.10,.16],[11.89,1.29*w,1.06,.08],[12.42,.88*w,.83,0]],6);
+  form.block(captain?0x202e50:hulk?0x304845:thor?0x474d63:0x55374c,0,12.12,-.12,2.64*w,.64,2.4);
+  for(const d of sides){
+   const knee=[d*(1.65+(d>0?.42:0)),2.92,d*.35], boot=[d*1.72,.54,d*.32+.26];
+   const upper=[d*2.23*w,9.71,0],elbow=[d*(3.55*w+(d>0?.72:0)),7.23,.45],hand=[d*(4.14*w-(d>0?.11:.65)),6.6,1.13];
+   limb(form,hulk?accent:body,[d*1.17*w,5.93,0],knee,1.05*w,.81*w,5);
+   limb(form,hulk?body:accent,knee,boot,.76*w,.64*w,5);
+   form.block(hulk?body:0x383242,boot[0],.54,boot[2]+.34,w*1.44,1,1.72);
+   limb(form,body,upper,elbow,1.12*w,.78*w,5);
+   limb(form,hulk?body:accent,elbow,hand,.78*w,.61*w,5);
+   form.block(hulk?body:0xc08a81,hand[0],hand[1],hand[2],w*1.42,1.26,1.17);
+   if(thor)for(let i=0;i<3;i++)disc(form,'#b8c5d4',d*1.08,9.44-i*1.10,1.36,.39,.39,6);
+  }
+  if(captain){
+   const shape=i=>[Math.sin(i*TAU/10)*(i%2?.43:1),9.2+Math.cos(i*TAU/10)*(i%2?.43:1),1.36];
+   for(let i=0;i<10;i++)form.face('#f6f2ee',[0,9.2,1.36],shape(i),shape(i+1));
+   form.block(accent,0,7.02,1.32,2.85,.55,.20);
+  }
+  if(thor){
+   form.face(accent,[-2.1,10.3,-1.25],[2.1,10.3,-1.25],[3.15,1,-2.6],[-2.92,1,-2.33]);
+   form.beam(0x775e4f,[3.9,6.6,1.12],[4.74,10.4,.92],.43);
+   form.block(0xaeb3c1,4.77,10.39,.95,3,1.66,1.31);
+  }
+  if(name==='Hawkeye'){
+   form.beam(0x806688,[-2.7,9.6,1.53],[1.4,6.1,1.42],.46,.3);
+   form.beam('#c6acca',[-4.4,5.5,.77],[-4.86,8.1,.94],.14);
+   form.beam('#c6acca',[-4.86,8.1,.94],[-3.8,10.24,1.08],.14);
+  }
+  k.faces(g,form);
+ }
+ return bodies;
+}
+
+function visionPortal(k,stage){
+ // The warning breach is smaller, tilted and jagged. Its bruise-orange
+ // inner rim and dark centre distinguish it from the earlier blue sky portal.
+ const gate=k.node(stage,48,35,-23,'Ominous vision breach');
+ gate.userData.dynamic=true;
+ gate.rotation.y=-.27;
+ const ring=new Section(),facets=60;
+ const warp=i=>1+.061*Math.sin(i*TAU/facets*7)+.048*Math.sin(i*TAU/facets*11+.7);
+ const p=(i,r,z=0)=>[14*r*warp(i)*Math.cos(TAU*i/facets),11*r*warp(i)*Math.sin(TAU*i/facets),z];
+ for(let i=0;i<facets;i++){
+  ring.face('#221b34',[0,0,-1.1],p(i,.90,-.55),p(i+1,.90,-.55));
+  for(const [lo,hi,z,c] of [[.73,.92,-.5,'#482540'],[.91,1.01,0,i%4?'#d16a76':'#f1a279'],
+    [1.01,1.14,.05,i%5?'#6f395a':'#a04358']]){
+   ring.face(c,p(i,lo,z),p(i+1,lo,z),p(i+1,hi,z),p(i,hi,z));
+  }
+  if(i%3===0)ring.beam(i%2?'#ffb17d':'#d69abe',p(i,1.09,.25),p(i+2,1.29,.3),.10);
+ }
+ k.faces(gate,ring);
+ const fleet=[],hull=new Section();
+ for(const d of sides){
+  const q=(x,y,z)=>[d*x,y,z];
+  const tip=q(11,.05,-3.2),shoulder=q(3.9,.65,1),root=q(1.02,.18,3.6),tail=q(3,-.2,-4.4);
+  hull.face(0x302a46,tip,shoulder,root,tail);
+  hull.face('#6e4a63',tip,shoulder,root);
+  hull.face('#42374f',tail,tip,q(3.8,-.52,-.92),root);
+  hull.beam('#dc8190',q(2.5,.18,-3.9),q(8,.11,-2.8),.18);
+  hull.beam('#b477a3',q(1.1,.44,2.4),q(3.3,.56,.55),.13);
+ }
+ hull.drum(0x26253c,0,-.6,0,1.74,1.27,1.52,7);
+ hull.face('#f6b591',[-.55,.84,-.4],[0,.88,1.5],[.55,.84,-.4]);
+ for(let n=0;n<4;n++){
+  const ship=k.actor(stage,'Ship crossing the vision breach '+(n+1),0,0,0,hull);
+  const spawn=[[-.004,-.84,.72],[.002,.77,.82],[.010,.94,.58],[.017,-.60,.58]][n];
+  fleet.push({ship,spawn});
+ }
+ return d=>{
+  // Ground the invasion in distance so skips and reduced motion use the
+  // same silhouettes, births and departure paths as a continuous watch.
+  gate.visible=d>-.041&&d<.035;
+  for(const {ship,spawn:[begin,side,scale]} of fleet){
+   const u=(d-begin+.019)/.032;
+   ship.visible=gate.visible&&u>=0&&u<1.44;
+   // Always park out-of-shot meshes next to the breach, never on the road.
+   const spread=ease(u);
+   ship.position.set(48+side*(4+26*spread),35+side*3+(4+5*side)*spread,-23+48*Math.min(1.44,Math.max(0,u)));
+   ship.rotation.set(-.12-side*.16,-.22+side*.56*spread,-side*.21);
+   ship.scale.setScalar(scale*(.71+.28*spread));
+  }
+ };
+}
+
 function warning(k,m){
  const stage=k.site(m.warning),ground=new Section();
  stage.name='Tony’s warning';
@@ -315,19 +439,11 @@ function warning(k,m){
   ground.block(metal,x,h-.8,z,5.4,1.15,5.4);
   if(h<12)ground.beam(brass,[x-1,h-1,z],[x-1.5,h+3,z],.41);
  }
- ground.drum(ink,47,0,10,8,7.4,1.4,16);
- ground.drum(ice,47,1.4,10,6.9,6.5,.4,16);
- ground.drum(blue,47,1.8,10,5.6,3.2,.8,16);
- ground.drum(ice,47,2.6,10,2,1.6,.6,10);
- for(let i=0;i<10;i++){
-  const a=i*TAU/10;
-  ground.beam('#67bbd9',[47+Math.cos(a),3,10+Math.sin(a)],[47+5*Math.cos(a),10,10+4*Math.sin(a)],.12);
- }
  k.faces(stage,ground);
- const figure=k.node(stage,28,0,4);
+ const figure=k.node(stage,28,0,12);
  figure.rotation.y=.41;
- hero(k,figure,'charge',1.75).userData.dynamic=false;
- const split=brokenShield(k,stage);
+ hero(k,figure,'charge',1.08).userData.dynamic=false;
+ const bodies=fallenAvengers(k,stage),split=brokenShield(k,stage),breach=visionPortal(k,stage);
  // Pairs of masonry vaults along the failing causeway. Copper lining
  // continues up the broken edges and gives way to the runway lights.
  for(const side of sides)for(let j=0;j<5;j++){
@@ -348,7 +464,7 @@ function warning(k,m){
   }
   k.faces(g,s);
  }
- return p=>split(p-m.warning);
+ return p=>{const d=p-m.warning;bodies.visible=d>-.039&&d<.048;split(d);breach(d)};
 }
 
 // Cross sections of the fuselage and nacelles, nose along +X. The wing
