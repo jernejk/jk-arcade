@@ -38,7 +38,7 @@ function frame(course,at,xyz){
 }
 const shots=[
  [2.027,2.063,2.053,[-10,14,88],[14,16,64],[2,31,0],55,76],
- [2.143,2.184,2.167,[4,30,134],[21,34,107],[-51,68,-3],55,81],
+ [2.143,2.184,2.167,[4,32,150],[17,35,134],[-71,65,-3],53,82],
  [2.281,2.319,2.305,[-6,19,112],[13,24,74],[37,22,4],54,76],
  [2.372,2.414,2.396,[-8,12,86],[7,16,67],[-28,28,3],53,77],
  [2.487,2.538,2.515,[-1,15,119],[-15,25,93],[44,52,-3],54,83],
@@ -69,7 +69,7 @@ export function lap3Camera(camera,course,pilot){
  if(!gain)return false;
  const original=camera.quaternion.clone(),fov=camera.fov;
  const base=v(0,0,-1).applyQuaternion(original);
- const target=first?[2.396,[-36,21,8]]:second?[2.681,[36,19,2]]:[2.977,[0,49,-21]];
+ const target=first?[2.396,[-36,21,8]]:second?[2.681,[36,19,2]]:[2.977,[0,49-35*ramp(p,2.961,2.982),-33]];
  const aim=v(...frame(course,target[0],target[1])).sub(camera.position).normalize();
  const ship=course.at(pilot.s,pilot.x||0,1.35).p.sub(camera.position),local=v(0,0,0);
  // Retain the ship under full left/right steering, including at slow
@@ -319,7 +319,20 @@ export function lap3Scene(k,{sky,scene}={}){
  const rails=[];
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let q=a;q<b;q+=.0161)
   for(const side of sides)rails.push([q,rail(k,q,side)]);
- const echoes=sovereign(k,.681,36,1.5,.92);
+ const echoes=sovereign(k,.681,36,1.5,.92),remnants=[];
+ for(const [i,q] of [.096,.107,.214,.245,.331,.454,.575,.609,.755,.797,.832,.854,.943,.990].entries()){
+  const side=sides[i%2],g=k.site(q,side*(28+i%3*4)),wreck=new Section();
+  const h=14+i%4*5,w=5+i%3*2,off=side*4;
+  g.name='Fragmented road margin';g.userData.dynamic=true;
+  wreck.block(shade,0,2,0,9,4,11);
+  wreck.beam(0x535468,[0,4,0],[off,h,0],w,w*.77);
+  wreck.face(earth,[-3.4,4,4],[3.4,4,4],[off+2.32,h,2.6]);
+  wreck.face(i%3===0?gold:mint,[off-1,h-2,2.6],[off+.5,h-2.6,2.6],[off+2,h+.5,2.6]);
+  // Off-axis pieces make room for the road but carry the fault's color.
+  wreck.face(shade,[off+side*5,h+5,-5],[off+side*12,h+1,-6],[off+side*10,h+12,-4]);
+  k.faces(g,wreck);remnants.push([q,g]);
+ }
+
  return (t,p)=>{
   if(tones&&p>=2){
    const split=ramp(p,2.066,2.129),grip=ramp(p,2.306,2.362)*(1-ramp(p,2.541,2.655));
@@ -341,5 +354,6 @@ export function lap3Scene(k,{sky,scene}={}){
   endWorld.visible=p>=2.804&&p<3;
   throne(p);
   for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
+  for(const [q,g] of remnants)g.visible=p>=2&&Math.abs(p-2-q)<.105;
  };
 }
