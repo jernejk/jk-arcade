@@ -1,9 +1,9 @@
 // An original fan-staged road, not a film-frame reconstruction. Distances are
 // fractions of the measured spline and bind all art, cameras and story cues.
 export const doomMarks={arrival:.023,portal:.092,sokovia:.207,warning:.305,
- airport:.392,wakanda:.511,thanos:.606,snap:.626,slab:.698,aftermath:.815,van:.94,end:.983};
+ airport:.392,wakanda:.511,thanos:.606,snap:.626,slab:.698,van:.765,aftermath:.815,scott:.911,end:.983};
 const m=doomMarks;
-export const doomRoute=['doom','Highway to Doom','Infinity War · Lap 1',
+export const doomRoute=['doom','Highway to Doom','Scenic · Lap 1',
  'Fly from the Battle of New York to the Snap and the first spark of Endgame',
  '100d21 554672 eea77d 2b2a46 142837 8fead8',[
  [0,0,37,31],[-31,-212,46,29],[-120,-449,49,31],[-74,-660,56,30],
@@ -14,52 +14,160 @@ export const doomRoute=['doom','Highway to Doom','Infinity War · Lap 1',
  [635,785,62,28],[420,825,33,28],[202,798,21,29],
  [25,674,30,30],[-78,489,37,31],[-103,274,34,31],[-64,111,37,31]
  ],true];
+
+// The first frame of a chapter is its approach. The atlas can show a later
+// representative pose without playing a cue or moving the actual pilot.
 export const doomChapters=[
- {at:m.arrival,title:'01 · The Avengers assemble',hint:'New York. Six heroes become a team while the city looks up.',travel:true,side:32,y:15,pull:100},
- {at:m.portal,title:'02 · The sky opens',hint:'A portal hangs over Manhattan. Look up as the road carries you beneath it.',side:0,y:48,pull:103},
- {at:m.sokovia,title:'03 · A city rises',hint:'Ultron lifts Sokovia. The stone below the rooftops is no longer connected to the ground.',side:-55,y:72,pull:118},
- {at:m.warning,title:'04 · Tony sees a warning',hint:'The broken shield is a vision of what could happen, not a memory.',side:28,y:14,pull:85},
- {at:m.airport,title:'05 · The airport divide',hint:'Two teams face each other across the runway. The Avengers are no longer united.',side:5,y:17,pull:118},
- {at:m.wakanda,title:'06 · Wakanda holds the line',hint:'The shields glow through the trees as the road climbs into the hills.',side:-36,y:25,pull:98},
- {at:m.thanos,title:'07 · Thanos raises the Gauntlet',hint:'Six lights. One decision. The Titan turns toward the road.',side:-30,y:23,pull:81},
- {at:m.snap,title:'08 · The Snap',hint:'The sound drops out. Half of all life is gone.',travel:true,side:-19,y:17,pull:72},
- {at:m.slab-.016,title:'09 · Wanda turns to dust',hint:'Fan staging: Vision remains on the slab. The road dives underneath with no cut.',travel:true,side:0,y:34,pull:100},
- {at:m.aftermath,title:'10 · Five years later',hint:'The same skyline, fewer lights, and one train alone.',travel:true,side:23,y:29,pull:125},
- {at:m.van,title:'11 · The first spark of Endgame',hint:'Scott returns. The van turns the quiet road into a possibility.',side:28,y:17,pull:106},
- {at:m.end,title:'12 · A new hope',hint:'The time-heist idea is born. End of Lap 1.',travel:true,side:0,y:12,pull:76}
+ [m.arrival,0,'The Avengers assemble','New York · Six defenders face the opening sky.'],
+ [m.portal,.055,'The sky opens','Something is coming through the breach.'],
+ [m.sokovia,.152,'A city rises','Sokovia · Ultron lifts a city and the rock beneath it.'],
+ [m.warning,.268,'Tony’s warning','Flashback · Before Sokovia rose, Tony feared a future where his friends had fallen.'],
+ [m.airport,.332,'The airport divide','Leipzig · The team takes sides.'],
+ [m.wakanda,.446,'Wakanda','The shield closes over the valley.'],
+ [m.thanos,.566,'Thanos','The last stone is in place.'],
+ [m.snap,.617,'The Snap','Half of all life vanishes.'],
+ [m.slab,.647,'Wanda and Vision','Wanda holds Vision in Wakanda. The suspended road crossing is our invention.'],
+ [m.van,.699,'Cavern of Despair','A fan-staged descent into the dark. The van is the way out.'],
+ [m.aftermath,.767,'Five years later','New York · One train runs where two used to cross.'],
+ [m.scott,.887,'Scott returns','Scott Lang brings back an idea from the Quantum Realm.'],
+ [m.end,.929,'A new hope','What if they could go back for the Stones?']
+].map(([at,begin,title,hint])=>({at,begin,title,hint,travel:true}));
+
+const clamp=x=>Math.min(1,Math.max(0,x));
+export function ramp(p,a,b){
+ const t=clamp((p-a)/(b-a));
+ return t*t*(3-2*t);
+}
+
+// Camera units are metres, in an upright landmark's own frame. Positive Z
+// faces the approaching ship. Keep the same lens move on both train passes.
+const firstJunction=.055;
+const steps=at=>[Math.max(0,at-m.arrival),at+.01,at,[-6,10,71],[8,9,43],[39,13,0],35,75];
+const junction=at=>[at-.022,at-.005,at,[0,13,134],[1,8,96],[0,33,0],46,84];
+const titan=m.thanos+.006;
+const takes=[
+ steps(m.arrival),
+ [.068,.095,m.portal,[0,13,111],[1,16,91],[0,62,10],53,89],
+ [.179,.219,m.sokovia,[2,17,174],[-9,38,118],[-90,30,0],47,82],
+ [.288,.317,m.warning,[5,11,61],[11,15,50],[37,15,7],43,81],
+ [.363,.401,m.airport,[0,10,129],[0,6,85],[0,23,0],43,98],
+ [.492,.517,m.wakanda,[7,20,128],[-5,14,75],[-20,33,0],49,79],
+ [.593,.638,titan,[-4,18,44],[-15,24,23],[-26,26,1],34,69],
+
+ [.891,.928,m.scott,[-3,10,56],[11,9,40],[39,9,0],34,76]
 ];
-export const doomReveals=[
- {id:'assembly',at:m.arrival,side:32,height:12,enter:101,exit:14,drift:2.3,blend:.80},
- {id:'portal',at:m.portal,side:0,height:57,enter:154,exit:25,drift:3,blend:.92},
- {id:'sokovia',at:m.sokovia,side:-67,height:67,enter:184,exit:20,drift:3,blend:.90},
- {id:'thanos',at:m.thanos,side:-31,height:21,enter:98,exit:23,drift:2.8,blend:.93},
- {id:'underpass',at:m.slab,side:0,height:38,enter:152,exit:7,drift:0,blend:.97,lift:20},
- {id:'after',at:m.aftermath,side:23,height:16,enter:128,exit:15,drift:2.5,blend:.56},
- {id:'van',at:m.van,side:27,height:14,enter:105,exit:12,drift:2.2,blend:.86}
-];
+
+function compose(course,take,p){
+ const [a,b,at,eye,end,look,fov,portraitFov]=take;
+ const f=course.point(at),h=Math.hypot(f.forward.x,f.forward.z);
+ const offset=([x,y,z])=>[f.p.x-(x*f.forward.z+z*f.forward.x)/h,
+  f.p.y+y,f.p.z+(x*f.forward.x-z*f.forward.z)/h];
+ // Follow the spire up out of the crater, then settle on the revealed roots.
+ let target=look;
+ if(at===m.sokovia)target=[-90,-7+67*ramp(p,.171,.214),0];
+ return {t:clamp((p-a)/(b-a)),eye:offset(eye),end:offset(end),look:offset(target),fov,portraitFov};
+}
+export function doomHeroShot(course,s){
+ const p=s/course.length,take=takes.find(([a,b])=>p>=a&&p<b);
+ return take?compose(course,take,p):null;
+}
 export function doomViews(base){
- return doomChapters.map(s=>{
-  const f=base.point(s.at);
-  const offset=(x,y,z)=>f.p.clone().addScaledVector(f.right,x).addScaledVector(f.forward,z).addScaledVector(f.up,y).toArray();
-  return {...s,eye:offset(s.side*.17+5,15,-s.pull),end:offset(s.side*.17-3,12,-s.pull*.63),
-   look:offset(s.side,s.y,2),fov:52,portraitFov:61};
+ const previews=[.024,.076,.21,.307,.389,.505,.616,.623,.676,.753,.802,.917,.969];
+ const slab=[.65,.7,m.slab,[3,28,70],[-6,27,49],[0,24,7],31,55];
+ const doors=[.74,.765,m.van,[0,8,72],[0,9,55],[0,11,0],36,72];
+ const exit=[.95,1,m.end,[3,8,95],[-5,12,57],[0,15,4],43,72];
+ return doomChapters.map((s,i)=>{
+  const preview=previews[i];
+  const take=takes.find(([a,b])=>preview>=a&&preview<b)??(i===8?slab:i===9?doors:i===10?junction(m.aftermath):exit);
+  return {...s,...compose(base,take,preview),preview};
  });
 }
-// Across the Snap, hold one composition on the actual Gauntlet long enough
-// to see the gesture, then hand back to the continuous underpass travel shot.
-export function doomHeroShot(course,s){
- const p=s/course.length,begin=m.thanos-.011,end=m.snap+.011;
- if(p<begin||p>=end)return null;
- const f=course.point(m.thanos+.006);
- const p0=(p-begin)/(end-begin);
- const offset=(x,y,z)=>f.p.clone().addScaledVector(f.right,x).addScaledVector(f.forward,z).addScaledVector(f.up,y).toArray();
- return {t:p0,eye:offset(-2,12,-67),end:offset(-11,14,-52),
-  look:offset(-31,22,0),fov:48,portraitFov:58};
+
+// The approach speed eases down under the trees. The vehicle keeps moving
+// under its own simulation clock throughout the fall.
+export const tourPace=p=>34-15*ramp(p,.663,.675)*(1-ramp(p,.696,.705))
+ -11*ramp(p,.709,.731)*(1-ramp(p,.742,.753));
+export const doomReveals=[
+ // center, duration either side, camera drift, lift, look to side, look up
+ [.065,.018,-2,1,0,14],[.125,.035,3,3,-4,8],[.173,.029,3,4,-13,5],
+ [.24,.023,-3,4,6,2],[.282,.027,-4,0,12,5],[.351,.028,3,1,0,11],
+ [.454,.037,-3,2,5,4],[.485,.023,4,4,-7,9],[.548,.037,-3,2,6,11],
+ [.59,.028,3,0,-11,6],[.781,.022,0,2,3,7],
+ [.863,.035,-3,1,5,3],[.914,.024,-4,0,10,4],[.973,.023,2,1,0,7]
+];
+export function travelCamera(camera,course,pilot,reveals){
+ const p=pilot.s/course.length,portrait=camera.aspect<1;
+ let x=0,rise=0,side=0,lift=0;
+ for(const [at,span,drift,height,dx,dy] of reveals||[]){
+  const w=1-ramp(Math.abs(p-at),0,span);
+  x+=w*drift;rise+=w*height;side+=w*dx;lift+=w*dy;
+ }
+ const dive=ramp(p,.641,.672)*(1-ramp(p,.69,.706));
+ const approach=ramp(p,.647,.672)*(1-ramp(p,.687,.699));
+ const tunnel=ramp(p,.703,.715)*(1-ramp(p,.763,.777));
+ const exit=ramp(p,.761,.773)*(1-ramp(p,.783,.793));
+ // Wait for the doors to be wide before panning to the skyline.
+ side+=exit*(portrait?6:14);
+ lift+=exit*4+tunnel*1.3;
+ const lag=reveals?pilot.ride?.gap||0:0;
+ // Repeat the junction framing while tracking the moving car. Both cities
+ // share the same relative timing, glass and train height.
+ const cross=p<.5?firstJunction:m.aftermath;
+ const approachEl=ramp(p,cross-.031,cross-.016)*(1-ramp(p,cross-.01,cross+.002));
+ const back=(portrait?19:21)+dive*(portrait?10:9)+lag-tunnel*1.6+8*approachEl;
+ const f=course.at(pilot.s-back,Math.max(-11.6,Math.min(11.6,pilot.x*.89+x+dive*1.2)));
+ const target=course.at(pilot.s+53,side+.83*pilot.x).p;
+ target.y+=6+lift*(portrait?1:.67);
+ if(approachEl)target.lerp(course.point(cross,pilot.x*.8,portrait?26:21).p,approachEl);
+ const height=5.4+2.1*approachEl+tunnel*.82+lag*.08+rise*(portrait?1:.56)-dive*(portrait?1.9:2.64);
+ camera.position.copy(f.p).addScaledVector(f.up,height);
+ if(approach){
+  // Keep the vehicle at the foot of the frame. Both rays are in the
+  // moving camera's frame, so the head never locks to the slab as we pass.
+  const pair=course.point(m.slab,0,26.5);
+  const point=pair.p.addScaledVector(pair.forward,-8);
+  const ship=course.at(pilot.s,pilot.x,1.4).p;
+  const ray=point.sub(camera.position).normalize();
+  const forward=ship.sub(camera.position).normalize();
+  const aim=forward.lerp(ray,portrait?.52:.555).normalize();
+  target.lerp(aim.multiplyScalar(70).add(camera.position),approach);
+ }
+ camera.up.set(0,1,0);camera.lookAt(target);
+ camera.fov=(portrait?70:55)+approachEl*(portrait?10:2)-tunnel*(portrait?5:7)+lag*.48-(portrait?29:31)*approach+17*ramp(p,.681,.692)*dive;
+ if(portrait){
+  // Near either rail, turn with the pilot before its outside engine clips.
+  const local=course.at(pilot.s,pilot.x,1.35).p.sub(camera.position)
+   .applyQuaternion(camera.quaternion.clone().invert());
+  const limit=Math.tan(camera.fov*Math.PI/360)*camera.aspect;
+  const offset=local.x/(-local.z*limit),excess=Math.abs(offset)-.48;
+  if(excess>0){
+   const bounded=Math.sign(offset)*(.48+.23*Math.tanh(excess/.23));
+   camera.rotateY(Math.atan(bounded*limit)-Math.atan(offset*limit));
+  }
+ }
 }
+
 export function doomBeat(s,length){
  const p=s/length;
- if(p>=m.snap&&p<m.slab+.025)return 'snap';
- if(p>=m.slab+.025&&p<m.van-.012)return 'after';
- if(p>=m.van-.012)return 'hope';
+ if(p>=m.snap&&p<.699)return 'snap';
+ if(p>=.699&&p<.751)return 'deep';
+ if(p>=.751&&p<.892)return 'after';
+ if(p>=.892)return 'hope';
+ if(p>=.621)return 'hold';
+ if(p>=.593)return 'titan';
+ if(p>=.446)return 'defence';
+ if(p>=.269)return 'rift';
  return 'rise';
+}
+
+const accents=[[.063,'breach'],[.182,'uplift'],[.30,'fracture'],[.387,'clash'],[.426,'push'],
+ [.552,'canopy'],[.614,'charge'],[m.snap,'finger'],[.678,'embers'],[.702,'rock'],[.715,'crack'],
+ [.728,'rock'],[.744,'glint'],[.751,'latch'],[.754,'launch'],[.763,'air'],[.91,'turn'],[.938,'launch'],[.963,'leap']];
+export const grades={push:1,launch:2,leap:3};
+export function storyCues(from,to,pilot){
+ const fired=[];
+ for(const [at,key] of accents){
+  if(from<at&&at<=to&&(!grades[key]||!pilot||Math.abs(pilot.x)<7.9))fired.push(key);
+ }
+ return fired;
 }

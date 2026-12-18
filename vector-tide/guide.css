@@ -65,6 +65,13 @@
 #light-note small{display:block;font-size:.98em;font-weight:500;color:#e2f1ff;margin-top:.16em}
 #hud:not(.tour):has(#light-note:not([hidden])) #district{display:none}
 #hud.tour #light-note{top:calc(var(--t) + 52px);left:max(2.4vw,12px,env(safe-area-inset-left));max-width:min(310px,80vw)}
+/* Keep the film beats in the chapter picker. The ride only needs the
+   heading and progress bar, even on a short phone in landscape. */
+#hud.story-tour #guide-hint,#hud.story-tour .guide-line span{display:none}
+#hud.story-tour #guide #district{font-size:clamp(17px,3.8vmin,34px)}
+#hud.story-tour .wide-shot .guide-line{margin-bottom:0}
+#hud.story-tour #guide-controls{bottom:calc(var(--b) + 13px)}
+#hud.story-tour .guide-caption{right:calc(max(var(--side),env(safe-area-inset-right)) + 104px)}
 #hud.tour.clean{visibility:hidden}
 @media(max-width:460px){
  #menu[data-screen=home] .top .row{gap:6px}

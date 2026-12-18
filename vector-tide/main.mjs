@@ -55,6 +55,7 @@ function save(name,v){
  if(story)return false;
  try{localStorage.setItem(key+name,JSON.stringify(v));return true}catch{storage=false;return false}
 }
+if(story)opt.rumble=defaults.rumble=true;
 const prefs=load('setup')||{};
 let recent=recentCircuits(load('recent'));
 for(const [k,v] of Object.entries(defaults)){
@@ -74,7 +75,7 @@ function course(index=opt.track,reverse=opt.reverse){
  return courseCache.get(index);
 }
 function routeKey(k){return opt.reverse?k+'-reverse':k}
-const audio=createAudio(),menu=$('menu'),pad=$('pad');
+const audio=createAudio(undefined,story?.soundtrack),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
@@ -84,6 +85,7 @@ let guide,bridge,lit,lightingHold=0,atlasRoute,atlasIndex=0,stopIndex=0,atlasTim
 let lastLight=load('bridge');
 let vis,race,mode=0,cup=null,view='home',previous='home',preview=0;
 let current='home',paused=false,ready=false,countdown=0,accum=0,nextFrame=0;
+const helm=story?.steering($('world'),()=>current==='watch'&&!paused);
 let repaint=true;
 let closePhoto=null;
 let steeringRequest=0;
@@ -216,9 +218,9 @@ function stageStory(){
  screen('story',`<div class="top"><div class="row">${btn('storyexit',ico('back')+'Arcade')}</div>
   <div class="row">${icon('help','help','Controls')}${icon('setup','settings','Settings')}</div></div>
   <div class="travel-poster" style="--local:${story.accent}">
-   <div class="travel-code"><b>Scenic · Lap 1</b> &nbsp; Unlisted work in progress</div>
-   <h2>Highway to Doom</h2><p>The Avengers assemble. Thanos snaps. The road carries on.</p>
-   <p>12 scenes · about 2m 40s · Original fan staging, no Doomsday plot</p>
+   <div class="travel-code"><b>Scenic · Lap 1</b> &nbsp; A fan tribute</div>
+   <h2>Highway to Doom</h2><p>From New York to the first spark of Endgame.</p>
+   <p>13 chapters · Original staging · Drag to steer</p>
    <div class="row travel-start">${btn('storystart','Start Scenic '+ico('play'),'primary')}</div>
    <div class="row travel-pick">${btn('storystops',ico('pin')+'Start at '+atlasRoute[stopIndex].title,'travel-stop')}</div>
   </div>`,'atlas');
@@ -226,7 +228,7 @@ function stageStory(){
 function storyEnd(){
  paused=true;audio.pause(true);audio.stopEngine();$('hud').hidden=true;
  screen('story-finish',`<div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 1</div>
-  <h2>A new hope</h2><p>Scott is back. There’s a way forward.</p>
+  <h2>A new hope</h2><p>Scott is back. The time heist begins with an idea.</p>
   <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Arcade')}</div></div>`,'atlas');
 }
 function home(){
@@ -586,11 +588,18 @@ function setup(keepScroll=false){
  }[opt.quality])}
  ${field('After the finish','continuation',[['Scenic drive',true],['Results',false]],'Your time and points are saved at the line. Open Results whenever you like.')}
  ${field('Extra motion','motion',[['Full',true],['Reduced',false]])}
+ ${story?field('Controller rumble','rumble',[['On',true],['Off',false]]):''}
  ${['music','sfx'].map((k,i)=>`<div class="field"><label for="${k}" class="field-title">${i?'Effects':'Music'}</label><input type="range" id="${k}" min="0" max="100" value="${Math.round(opt[k]*100)}"></div>`).join('')}
  <div class="row">${btn('credits','Credits') }${btn('back','Done','primary')}</div>`);
  if(scroll)menu.querySelector('.sheet').scrollTop=scroll;
 }
 function help(){
+ if(story){
+  overlay('help','Scenic controls',`<p>The pilot cruises automatically. Drag sideways, hold A or D, or move the controller’s right stick to steer. W and S adjust the cruise speed.</p>
+   <p>Cross the marked strips for a lift. Double chevrons double your speed. Triple chevrons triple it.</p>
+   <p>Skip chapters with the arrows. Press H or tap the picture to hide the controls. C changes the camera between story sequences.</p>`);
+  return;
+ }
  overlay('help','How to race',`<p>Steer early. Hold the inside line, ride the mint arrows for speed and draft close behind another ship to charge your boost.</p>
  <h3>Race difficulty</h3><p>Choose Easy, Normal or Hard beside the start button. On Hard, the arrow under your speed shows the next tight turn and its target speed in km/h. Brake when it turns red, then power out. The brake works with automatic throttle too.</p>
  <h3>Make the turn</h3><p>Tap either side of the steering pad or slide your thumb across it. Hold Drift as you turn and release as you straighten to launch out of the bend. Use the brake for a tighter line.</p>
@@ -762,11 +771,11 @@ function pause(){
  pauseScreen();
 }
 function pauseScreen(){
- overlay('pause',guide?'Scenic tour':'Race paused',`<p>${race.course.name} · ${pilots[opt.pilot].name} · ${guide?'Autopilot':(race.solo?'':difficulties[race.level]+' · ')+chrono(race.time)}</p>
+ overlay('pause',guide?'Scenic tour':'Race paused',`<p>${race.course.name} · ${pilots[opt.pilot].name} · ${story?'Scenic · Drag to steer':guide?'Autopilot':(race.solo?'':difficulties[race.level]+' · ')+chrono(race.time)}</p>
  <div class="row">${btn('resume','Resume','primary')}${btn('photo',ico('camera')+'Photo mode')}</div>
  <div class="row">${btn('setup','Settings')}${btn('help','Controls')}</div>
  ${guide?'<p>Skip with ← or →. Press C to switch cameras, H to hide controls.</p>':''}
- <div class="row">${guide&&race.done?btn('results','Results'):guide?btn('atlas','City tours')+btn('quit','Exit tour'):btn('retry','Restart race')+btn('quit',mode===1?'Exit cup':'Exit race')}</div>`,false);
+ <div class="row">${guide&&race.done?btn('results','Results'):guide?btn('atlas',story?'Chapters':'City tours')+btn('quit','Exit tour'):btn('retry','Restart race')+btn('quit',mode===1?'Exit cup':'Exit race')}</div>`,false);
 }
 function resume(){
  if(guide){watch();return}
@@ -1113,7 +1122,7 @@ function frame(time){
  const dt=clamp((time-nextFrame)/1000,0,.125);nextFrame=time;
  const input=controls.read(dt,current==='live'&&accum+dt>=step);
  if(current==='relay'||current==='show'){updateShow(time);return}
- if(paused||current==='souvenir')return;
+ if(paused||current==='souvenir'){helm?.();return}
  if(current==='review'){
   if(reviewPhase<1&&time-lastUI>=(opt.quality==='saver'?32:15)){
    const elapsed=Math.min(.125,(time-lastUI)/1000);
@@ -1126,18 +1135,24 @@ function frame(time){
  const saver=opt.quality==='saver';
  const elapsedDraw=present(time,dt,saver);
  if(current==='watch'){
+  const from=race.me.s;
+  if(story)race.me.helm=helm();
   if(race.done)race.cruise(dt,true);
   else{race.time+=dt;race.flyby(race.me,dt,true)}
   if(story){
    const phase=story.storyBeat(race.me.s,story.length);
    if(phase!==storyPhase){storyPhase=phase;audio.theme('doom'+phase)}
+   for(const accent of story.storyCues(from/story.length,race.me.s/story.length,race.me)){
+    audio.cue(accent);
+    if(story.grades[accent]&&opt.motion&&opt.rumble)story.rumble(story.grades[accent]);
+   }
    if(race.me.s>=story.storyFinish*story.length){
     race.me.s=story.storyFinish*story.length;draw(0);storyEnd();return;
    }
   }
   vis.adapt(dt);
-  if(story&&storyPhase==='snap')audio.stopEngine();
-  else audio.update(dt,{speed:race.me.speed/175,boost:0,near:0,steer:race.me.steer,drift:0});
+  if(story&&(storyPhase==='hold'||storyPhase==='snap'||storyPhase==='deep'))audio.stopEngine();
+  else audio.update(dt,{speed:race.me.speed/175,boost:race.me.ride?.power||0,near:0,steer:race.me.steer,drift:0});
   if(elapsedDraw>=0)draw(elapsedDraw);
   return;
  }

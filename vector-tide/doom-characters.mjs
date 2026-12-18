@@ -1,162 +1,201 @@
-import {Section} from './city-geometry.mjs';
-import {v} from './moon-forms.mjs';
+import {Section,TAU,lampGlow} from './city-geometry.mjs';
+import {carve,disc,limb,oval} from './doom-cast-forms.mjs';
 
-const violet=0x765478, purple=0xa46c9a, dusk=0x402940;
-const brass=0xb6803b, gilt=0xefbc69, seams=0x271f32, midnight=0x232331;
-const six=['#94e492','#ac7ef9','#eef281','#e77e89','#88c9ff','#ffac5e'];
+export {hero} from './doom-cast-forms.mjs';
+export {suspendedSlab} from './doom-cast-slab.mjs';
 
-function bulb(s,c,x,y,z,w,h,d){
- const ring=[[x-w,y,z],[x,y,z-d],[x+w,y,z],[x,y,z+d]];
- for(let i=0;i<4;i++){
-  s.face(c,ring[i],ring[(i+1)%4],[x,y+h,z]);
-  s.face(c,ring[(i+1)%4],ring[i],[x,y-h,z]);
- }
-}
-function limb(s,color,a,b,w,d=w){s.beam(color,a,b,w,d)}
-function torso(s,skin,plate,trim,scale=1){
- const local=(x,y,z)=>[x*scale,y*scale,z*scale];
- const ring=(r,y,d)=>[[-r,-d],[r,-d],[r,d],[-r,d]].map(([x,z])=>local(x,y,z));
- s.hull(midnight,ring(2.1,4.6,1.1),ring(3.25,10.6,1.49));
- s.hull(plate,ring(2.6,7.3,1.45),ring(3.72,11.9,1.56));
- s.block(trim,0,6.15*scale,1.40*scale,3.28*scale,.68*scale,.35*scale);
- for(const side of [-1,1]){
-  s.face(trim,local(side*.4,10.3,1.57),local(side*3.12,11.57,1.52),
-   local(side*2.69,10.81,1.62),local(side*.8,9.49,1.62));
-  limb(s,midnight,local(side*1.22,4.95,.03),local(side*1.63,2.13,.04),1.78*scale);
-  limb(s,plate,local(side*1.62,2.43,.02),local(side*1.84,.69,.12),1.48*scale);
-  s.block(trim,side*1.84*scale,.37*scale,.29*scale,1.65*scale,.72*scale,2.07*scale);
-  s.block(plate,side*3.22*scale,11.18*scale,.11*scale,2.01*scale,1.37*scale,2.75*scale);
- }
- s.drum(skin,0,12.04*scale,.15*scale,1.23*scale,.88*scale,1.47*scale,8);
-}
-export function thanos(kit,anchor){
- const {node,actor,oval}=kit;
- const stage=node(anchor,0,0,0,'Thanos · Infinity Gauntlet');
- stage.rotation.y=.59;
- const body=new Section();
- torso(body,purple,brass,gilt,1.15);
- body.drum(purple,0,14.54,.24,1.51,1.79,2.70,12);
- body.drum(violet,0,17.13,.23,1.79,.75,1.36,12);
- body.drum(dusk,0,14.40,.33,1.22,1.51,1.60,10);
- body.block(purple,0,14.65,1.31,2.38,1.06,.52);
- for(let i=-2;i<=2;i++)body.block(violet,i*.36,14.52,1.61,.09,.48,.08);
- for(const side of [-1,1]){
-  body.block(brass,side*1.55,16.29,.36,.60,2.13,2.26);
-  body.beam(gilt,[side*1.40,16.71,1.40],[side*.48,16.36,1.84],.35,.23);
-  body.block(seams,side*.57,16.01,1.89,.65,.24,.23);
-  body.block('#dce2f9',side*.61,16.015,2.01,.24,.085,.09);
-  body.block(violet,side*1.24,15.38,1.44,.42,.61,.44);
- }
- body.block(dusk,0,15.20,1.60,.83,.09,.09);
- for(const side of [-1,1]){
+const violet=0x91528c,purple=0xd78cc7,dusk=0x693859,lip=0x512340;
+const brass=0xd18b3b,gilt=0xffcb65,honey=0x965130,ink=0x291c2f,midnight=0x292539;
+const rim='#ffe1a0',sides=[-1,1];
+
+function titanBody(){
+ const s=new Section();
+ carve(s,[midnight,ink,midnight,ink,midnight],[
+  [6.12,2.76,1.65],[7.53,3.23,1.92],[8.29,3.11,1.85],
+  [10.31,3.41,1.94],[14.18,5.76,2.5],[15.03,4.12,1.64]
+ ],10);
+ carve(s,[honey,gilt,brass,gilt],[[7.25,3.3,2],[7.53,3.58,2.11],[7.8,3.59,2.15],[8.36,3.34,2.04],[8.47,3.32,2]],10);
+ carve(s,[brass,gilt,brass,ink,gilt],[[12.66,3.65,2.34],[13.47,5.57,2.88],[14.01,6.28,3.04],
+  [15.53,5.58,2.55],[16.23,3.82,2.21],[16.58,3.5,2.21]],12);
+ s.drum(violet,0,15.58,.19,2.19,1.91,2.28,10);
+ for(const d of sides){
+  // A dark undercut under the massive collar marks out the jaw in backlight.
+  const p=(x,y,z)=>[d*x,y,z];
+  const knee=p(2.59,3.71,d*.69+.45),foot=p(2.79,.86,d*.69);
+  limb(s,midnight,p(1.78,6.81,0),knee,1.69,1.22);
+  limb(s,brass,knee,foot,1.27,1.06);
+  oval(s,honey,...knee,1.39,1.13,1.31);
+  carve(s,[ink,brass,midnight],[[0,1.51,1.93,foot[2]+.58,foot[0]],
+   [.31,1.49,1.93,foot[2]+.58,foot[0]],[.78,1.4,1.87,foot[2]+.52,foot[0]],[1.52,1.08,1.09,foot[2],foot[0]]]);
+  oval(s,brass,d*5.33,14.33,.14,2.26,1.51,2.21);
+  limb(s,ink,p(5.24,14.01,0),p(6.69,10.74,1.64),1.87,1.4);
+  limb(s,purple,p(5.68,13.71,.32),p(6.8,10.75,1.7),1.7,1.39);
+  oval(s,violet,d*6.8,10.75,1.7,1.43,1.34,1.4);
+  s.beam(rim,p(5.87,14.31,2.11),p(6.71,13.82,1.51),.093);
   for(let j=0;j<3;j++){
-   body.block(j===0?gilt:brass,side*(3.85-.23*j),12.9-.38*j,.28,1.2,.45,2.6-.20*j);
-   body.beam(gilt,[side*(.8+.16*j),11.45-.37*j,1.78],
-    [side*(2.31+.13*j),11.99-.32*j,1.80],.105,.15);
+   const edge=p(6.87-j*.32,14.29-.53*j,1.31),inner=p(3.59,14.87-.44*j,2.21);
+   s.beam(j?brass:gilt,inner,edge,.51,.52);
+   s.beam(j?honey:rim,p(3.59,15.1-.44*j,2.38),p(6.87-j*.32,14.52-.53*j,1.5),.1,.16);
+   s.beam(j===1?brass:gilt,p(.37,11.97-.45*j,2.41),p(3.74,13.55-.47*j,2.3-j*.21),.24,.17);
+   s.beam(honey,p(.91+j*.52,8.4,1.91),p(1.48+j*.52,10.6+j*.43,1.92),.18);
   }
-  body.block(brass,side*2.4,8.6,1.58,.32,1.16,.16);
+  s.face(brass,p(.27,12.5,2.89),p(4.37,14.21,2.51),p(3.63,15.31,2.45),p(.53,14.52,2.79));
+  s.beam(ink,p(.16,14.37,3.11),p(4.2,15.88,2.59),.4,.22);
+  s.beam(rim,p(.13,14.58,3.19),p(4.3,16.14,2.5),.115,.115);
+  s.beam(gilt,p(2.81,1.14,foot[2]+.97),p(2.57,3.09,knee[2]+1.12),.25);
+  s.face(gilt,[0,12.02,2.7],p(.92,13.26,3.13),[0,14.26,3.3]);
  }
- body.block(gilt,0,6.91,1.81,1.24,.39,.22);
- limb(body,brass,[-4.08,12.9,.22],[-5.43,9.5,.86],1.66);
- limb(body,violet,[-5.43,9.5,.86],[-5.42,6.6,1.55],1.38);
- body.drum(brass,-5.43,8.04,1.15,1.1,1.05,1.4,8);
- actor(stage,'Titan body and mask',0,0,0,body);
- // Separate local pivots keep the hand's gems attached through the whole
- // lift, including reduced motion and direct chapter jumps.
- const arm=new Section();
- arm.beam(brass,[0,0,0],[1.13,-2.83,.22],1.62);
- arm.beam(purple,[1.13,-2.83,.22],[-.08,-5.25,1.56],1.45);
- arm.drum(brass,.01,-4.45,1.12,1.28,1.02,1.95,9);
- arm.drum(gilt,0,-5.09,1.49,1.36,1.17,1.02,10);
- arm.block(brass,0,-5.82,1.54,2.32,1.74,1.19);
- arm.block(gilt,0,-5.97,2.14,2.04,1.31,.29);
- for(let i=0;i<4;i++){
-  const x=(i-1.5)*.48;
-  arm.block(gilt,x,-6.82+.10*Math.abs(i-1.5),2.10,.38,1.11,.57);
-  bulb(arm,six[i],x,-6.38,2.48,.177,.14,.085);
+ s.face(gilt,[0,7.05,2.13],[1.05,7.72,2.16],[0,8.65,2.23],[-1.05,7.72,2.16]);
+ s.face(honey,[0,7.35,2.19],[.61,7.76,2.21],[0,8.37,2.26],[-.61,7.76,2.21]);
+ const elbow=[-6.8,10.75,1.7],wrist=[-7.36,6.9,2.1];
+ limb(s,violet,elbow,wrist,1.48,1.1);
+ limb(s,brass,[-7,9.46,1.83],wrist,1.67,1.21);
+ oval(s,purple,-7.38,6.23,2.12,1.49,1.52,1.37);
+ for(let i=0;i<4;i++)oval(s,violet,-8.19+i*.56,5.64,2.99,.34,.69,.48);
+ return s;
+}
+
+function titanHead(){
+ // The pivot is at the nape. The brow casts a hard graphic shadow over the
+ // sockets, and the irregular jaw ridges remain distinct in the long shot.
+ const s=new Section();
+ carve(s,[violet,purple,purple,purple,purple,purple],[
+  [-.65,1.42,1.39,.78],[-.11,2.04,1.86,.62],[1.45,2.47,2.06,.47],
+  [2.93,2.64,2.19,.29],[4.05,2.39,2.02,.2],[4.93,1.65,1.4,.18],[5.22,.71,.69,.18]
+ ],12);
+ carve(s,[dusk,violet,purple],[
+  [-.74,1.36,.73,1.91],[-.39,1.87,.83,1.91],[.42,1.93,.77,1.98],[.85,1.48,.66,2.08]
+ ],10);
+ for(let i=-4;i<=4;i++){
+  const x=i*.36,z=2.75-.125*x*x;
+  s.beam(i%2?dusk:0x7b406f,[x*.87,-.37+.04*x*x,z-.047],[x,.34+.026*x*x,z+.024],.104,.089);
  }
- arm.block(gilt,-1.18,-5.87,2.26,.49,.78,.66);
- bulb(arm,six[4],-.89,-5.71,2.50,.24,.19,.09);
- bulb(arm,six[5],0,-5.65,2.50,.29,.22,.12);
- const hand=actor(stage,'Six stones on a moving gold Gauntlet',4.07,12.91,.24,arm);
- const glint=oval(hand,'#e6adfb',0,-5.65,2.67,.20,.18,.20);
- return (p,m,smooth)=>{
-  const raise=smooth((p-(m.thanos-.056))/.067);
-  const snap=smooth((p-(m.snap-.006))/.012);
-  hand.rotation.set(-.14-raise*1.05-snap*.25,raise*-.45,.14+raise*1.75-snap*.08);
-  glint.scale.setScalar(.20+snap*.30);
+ for(const d of sides){
+  const p=(x,h,z)=>[x*d,h,z];
+  oval(s,violet,d*2.37,1.95,.34,.46,.84,.59);
+  s.face(violet,p(.72,1.86,2.4),p(1.73,2.15,1.98),p(2.33,1.74,1.48),p(1.29,.91,2.17));
+  s.face(0xefaae0,p(.6,1.89,2.42),p(1.84,2.18,1.93),p(2.24,1.84,1.6),p(1.19,1.62,2.33));
+  s.face(dusk,p(.11,2.67,2.68),p(2.08,3.07,1.81),p(1.62,2.07,2.14),p(.34,2.03,2.57));
+  s.face(ink,p(.27,2.42,2.66),p(1.89,2.78,2.04),p(1.63,2.24,2.16),p(.34,2.12,2.64));
+  s.beam('#fff0ce',p(.44,2.28,2.68),p(1.47,2.44,2.28),.164,.109);
+  // Look toward the fingertips instead of straight out of the frame.
+  const eye=.89+d*.13;
+  s.beam(ink,p(eye,2.19,2.57-.06*d),p(eye,2.52,2.57-.06*d),.176,.14);
+  s.face(violet,p(.03,2.42,2.84),p(1.82,2.87,2.17),p(2.21,3.31,1.66),p(.38,3.26,2.52));
+  s.face(purple,p(.03,2.42,2.85),p(.38,3.26,2.53),p(0,3.89,2.24));
+  s.beam(0xe49fd5,p(.22,2.78,2.81),p(1.93,3.15,2.08),.096);
+  s.face(violet,p(0,2.56,2.64),p(.59,1.53,2.7),p(0,1.35,3.18));
+  s.face(dusk,p(0,1.35,3.18),p(.56,1.54,2.75),p(.48,1.25,2.61),p(0,1.24,2.71));
+  s.beam(lip,p(0,.79,2.89),p(1.11,.64+.08*d,2.61),.17,.12);
+  s.beam(violet,p(.76,1.42,2.45),p(1.43,.61,2.33),.123);
+ }
+ return s;
+}
+
+const stones=[
+ [-1.68,8.45,3.09,'#be4aff'],[-.56,8.64,3.15,'#259aff'],
+ [.56,8.49,3.36,'#ff2141'],[1.68,8.45,3.09,'#ff8411'],
+ [1.46,6.81,3.33,'#30fa79'],[0,6.93,3.38,'#fff22a']
+];
+
+function gauntlet(){
+ const s=new Section();
+ carve(s,[violet,brass,honey,gilt,brass,gilt,ink,brass,gilt,brass],[
+  [-.6,1.22,1.42],[.43,1.63,1.62,.16],[1.04,2.06,1.82,.32],
+  [1.38,2.1,1.86,.42],[1.64,2.07,1.79,.58],[4.22,1.38,1.42,1.42],
+  [4.54,1.51,1.36,1.61],[4.9,1.44,1.2,1.81],[5.63,2.14,1.02,2.01],
+  [7.26,2.59,.94,2.04],[8.94,2.33,.83,2.02]
+ ],10);
+ for(const d of sides){
+  for(let j=0;j<3;j++)s.beam(j===1?brass:gilt,[d*(.35+.5*j),1.52,2.31-.18*j],[d*(.29+.31*j),4.24,2.89-.13*j],.2,.21);
+  s.beam(ink,[0,5.27,3.04],[d*2.09,6.27,2.79],.25,.21);
+  s.beam(rim,[0,5.55,3.08],[d*2.09,6.49,2.83],.11,.15);
+  s.beam(honey,[0,7.92,3.05],[d*2.33,7.61,2.63],.24);
+  s.beam(gilt,[0,7.71,3.09],[d*2.39,7.45,2.7],.16);
+ }
+ oval(s,honey,2.06,6.87,2.57,.77,.84,.83);
+ oval(s,honey,.56,8.83,2.58,.56,.53,.74);
+ for(const [x,y,dx] of [[-1.68,8.51,-2.34],[-.56,8.72,-1.16]]){
+  limb(s,brass,[x,y,2.02],[dx,y+1.6,1.83],.54,.49);
+  limb(s,gilt,[dx,y+1.6,1.83],[dx+.26,y+1.67,.55],.51,.39);
+ }
+ // Four knuckle bezels, thumb and the larger central stone sit on one
+ // armature. Facet highlights leave the saturated centres easy to count.
+ for(const [i,[x,y,z,color]] of stones.entries()){
+  const r=i===5?.68:.39;
+  limb(s,ink,[x,y,2.26],[x,y,z-.06],r*1.4,r*1.38,8);
+  disc(s,rim,x,y,z-.04,r*1.17,r*1.17,8);
+  disc(s,color,x,y,z,r,r,8);
+  s.face('#fffbea',[x-.67*r,y+.12*r,z+.01],[x-.43*r,y+.67*r,z+.01],[x+.21*r,y+.61*r,z+.01]);
+ }
+ return s;
+}
+
+function digit(s,l,r){
+ carve(s,[honey,gilt,brass,gilt],[[0,r*.8,r*.81],[.13*l,r,r],[.22*l,r,r],
+  [.89*l,r*.87,r*.87],[l,r*.58,r*.58]],7);
+ s.beam(rim,[-r*.54,.26*l,r*.72],[-r*.48,.86*l,r*.67],.075);
+}
+
+// Two links meet at one analytically solved knuckle. Authoring fingertip
+// paths makes contact independent of frame rate, restarts and chapter jumps.
+function finger(k,hand,name,x,y,z,upper,lower,bend,r){
+ const proximal=new Section(),distal=new Section();
+ digit(proximal,upper,r);digit(distal,lower,r*.91);
+ oval(proximal,honey,0,upper,0,r*.87,r*.85,r*.88);
+ const hinge=k.node(hand,x,y,z);
+ const first=k.actor(hinge,name,0,0,0,proximal);
+ const second=k.actor(first,name+' tip',0,upper,0,distal);
+ k.node(second,0,lower,0,name+' contact');
+ return (u,v,curl=0)=>{
+  hinge.rotation.x=curl;
+  const dx=u-x,dy=v-y;
+  const cos=(dx*dx+dy*dy-upper*upper-lower*lower)/(2*upper*lower);
+  const angle=bend*Math.acos(Math.max(-1,Math.min(1,cos)));
+  first.rotation.z=Math.atan2(-dx,dy)-Math.atan2(lower*Math.sin(angle),upper+lower*Math.cos(angle));
+  second.rotation.z=angle;
  };
 }
 
-export function hero(kit,anchor,kind,scale=1){
- const {actor}=kit;
- const colors={armor:[0xb65d4e,0xd9a457,'#9ee6ff'],captain:[0x264d77,0x8c9fb2,'#d3eaf1'],
-  wanda:[0x732337,0xba4a65,'#f09cb6'],vision:[0x80545c,0x669a92,'#f5d891']};
- const [plate,trim,em]=colors[kind];
- const s=new Section(),x=(a)=>a*scale;
- torso(s,0xa27668,plate,trim,scale);
- s.drum(kind==='wanda'?0x4d2431:plate,0,x(12.9),0,x(1.56),x(1.88),x(2.07),10);
- s.block(kind==='wanda'?0xb58d7f:trim,0,x(13.7),x(1.05),x(1.97),x(.92),x(.73));
- s.block(em,0,x(13.84),x(1.46),x(1.48),x(.14),x(.15));
- bulb(s,em,0,x(9.73),x(1.72),x(.55),x(.49),x(.26));
- for(const side of [-1,1]){
-  limb(s,plate,[x(side*3.37),x(11.05),0],[x(side*4.05),x(8.62),x(.61)],x(1.26));
-  limb(s,trim,[x(side*4.05),x(8.62),x(.61)],[x(side*3.59),x(6.22),x(1.05)],x(.99));
+function flash(k,hand){
+ const light=new Section();
+ for(let j=0;j<12;j++){
+  const a=j*TAU/12,l=j%3===0?3.3:1.36;
+  light.face(j%3===0?'#fffbe4':'#fed6ff',[Math.cos(a)*l,Math.sin(a)*l,0],
+   [-Math.sin(a)*.31,Math.cos(a)*.31,0],[Math.sin(a)*.31,-Math.cos(a)*.31,0]);
  }
- if(kind==='captain'){
-  s.block(0x7d333b,x(-4.74),x(8.3),x(.42),x(3.46),x(3.46),x(.39));
-  s.block(trim,x(-4.74),x(8.3),x(.65),x(2.65),x(2.65),x(.13));
-  s.block(0x395a81,x(-4.74),x(8.3),x(.75),x(1.77),x(1.77),x(.16));
- }
- if(kind==='wanda'){
-  s.face(plate,[x(-2.74),x(11.1),x(-1.15)],[x(2.74),x(11.1),x(-1.15)],
-   [x(2.01),x(.68),x(-2.53)],[x(-3.07),x(.68),x(-2.53)]);
- }
- return actor(anchor,kind,0,0,0,s);
+ const origin=k.node(hand,2.92,10.43,3.2,'Snap contact');
+ const spark=k.actor(origin,'Finger strike',0,0,.81,light);
+ lampGlow(spark,[[0,0,.14,'#fff0bc']],12);
+ return spark;
 }
 
-export function suspendedSlab(kit,base,timeP,m){
- const {node,block,gem,oval,rail,actor}=kit;
- // Both carved rims are attached to the same trench-spanning rock. Energy
- // filaments start on its sockets, not arbitrary world coordinates.
- const rock=node(base,0,0,0,'Suspended slab and unbroken underpass');
- block(rock,0x3d2e46,0,0,0,42,4.3,21);
- block(rock,0x59415c,0,1.88,0,37,1.1,18);
- for(const side of [-1,1]){
-  rail(rock,'#a878b5',[v(side*20,.28,-10),v(side*20,.40,10)],.22,v(0,1));
-  for(let j=0;j<5;j++)gem(rock,j%2?0x51385e:0x403044,side*(10+j*2),-.62,-8+j*4,1.78,1.4,1.7);
-  for(const z of [-7.3,7.3]){
-   const socket=node(rock,side*17.3,-1.52,z,'Rock tether socket');
-   oval(socket,'#e6abea',0,0,0,.55,.5,.55);
-   rail(socket,'#805cb9',[v(0,0,0),v(side*1.4,-7,1.3),v(side*3.8,-12,1)],.12,v(0,0,1));
-  }
- }
- rock.rotation.x=.16;
- const w=node(rock,-2.8,2.28,5.45,'Wanda before the Snap');
- const wBody=hero(kit,w,'wanda',.67);wBody.rotation.y=.60;wBody.rotation.x=.21;wBody.scale.y=.78;
- // Form an arm silhouette around Vision rather than leaving the pair
- // standing apart on the platform. Both sleeves belong to her fade group.
- const cradle=new Section();
- for(const side of [-1,1]){
-  cradle.beam(0xa73e59,[side*1.41,5.31,.55],[side*1.17,3.74,2.47],.57);
-  cradle.beam(0xb97578,[side*1.17,3.74,2.47],[side*.66,3.20,3.72],.38);
- }
- actor(w,'Wanda cradles Vision',0,0,0,cradle);
- const vBody=hero(kit,rock,'vision',.61);vBody.rotation.z=-Math.PI*.5;vBody.position.set(-5.4,3.78,6.93);
- const dust=new Section();
- for(let j=0;j<48;j++){
-  const a=j*2.3999,r=1+(j%9)*.49;
-  const x=Math.cos(a)*r,y=(j%16)*.63,z=Math.sin(a)*r;
-  const w=.055+(j%4)*.034;
-  bulb(dust,j%5===0?'#b5a9d2':j%2?'#ae697e':'#eac4d0',x,y,z,w,w*1.3,w);
- }
- const ash=actor(rock,'Wanda’s rose dust',-2.8,3.02,5.45,dust);
- return (p,t,smooth)=>{
-  const breakUp=smooth((p-(m.slab-.028))/.029);
-  w.visible=breakUp<.92;w.scale.setScalar(Math.max(.08,1-breakUp*.56));
-  ash.visible=breakUp>.04&&p<m.slab+.102;
-  ash.scale.setScalar(.7+breakUp*2.3);
-  ash.position.set(-2.8+breakUp*9,3.02-breakUp*7.5,5.45+breakUp*7);
-  ash.rotation.y=(t?.13*t:0)+breakUp*.9;
+export function thanos(kit,anchor){
+ const stage=kit.node(anchor,0,0,0,'Thanos · Infinity Gauntlet');
+ // Keep body and fingers together when the camera looks across the
+ // airfield into the mountains. The valley cut brings the Titan onstage.
+ stage.userData.dynamic=true;
+ stage.rotation.y=.5;
+ kit.faces(stage,titanBody());
+ const head=kit.actor(stage,'Titan body and mask',0,16.67,.21,titanHead());
+ const hand=kit.actor(stage,'Six stones on a moving gold Gauntlet',6.8,10.75,1.7,gauntlet());
+ lampGlow(hand,stones.map(([x,y,z,c])=>[x,y,z+.05,c]),1.53);
+ const thumb=finger(kit,hand,'Thumb',2.3,6.81,3.2,2.11,1.86,1,.57);
+ const middle=finger(kit,hand,'Middle',.56,9,3.2,1.64,1.51,-1,.48);
+ const index=finger(kit,hand,'Index',1.68,8.73,2.03,1.89,1.52,1,.48);
+ const spark=flash(kit,hand);
+ return (p,m,smooth)=>{
+  stage.visible=p>=.492&&p<.76;
+  const dt=p-m.snap,raise=smooth((dt+.028)/.016),pinch=smooth((dt+.012)/.008);
+  const release=smooth(dt/.00092),settle=smooth((dt-.001)/.005);
+  const turn=smooth((dt+.032)/.019);
+  head.rotation.set(.11-.15*turn+.085*pinch-.065*release,-.34+.52*turn-.13*release,.025*pinch);
+  hand.rotation.set(.84*(1-raise)+.087*release-.067*settle,-.17*(1-raise),
+   -1.44*(1-raise)+.08*(raise-pinch)+.164*release-.098*settle,'ZXY');
+  thumb(4.85-1.93*pinch+1.17*release-.34*settle,9.02+1.41*pinch-.53*release-.36*settle);
+  middle(.16+2.76*pinch-2.41*release-.32*settle,11.82-1.39*pinch+.86*release,-1.84*release+.27*settle);
+  index(2.79-1.31*pinch+1.39*release-.51*settle,11.85+.19*pinch-.65*release+.24*settle);
+  spark.visible=dt>=0&&dt<.0019;
+  spark.scale.setScalar(.12+1.04*(1-smooth(dt/.0019)));
  };
 }

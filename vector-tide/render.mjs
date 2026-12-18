@@ -172,7 +172,7 @@ export class Visuals {
   this.sky=backdrop(scene,course);
   this.crew=new T.Group();scene.add(this.crew);
   this.roadSurface=road(scene,course);
-  const context={course:course.base||course,group,camera:this.cam,sky:this.sky.uniforms,random:rand(course.seed)};
+  const context={course:course.base||course,group,scene,camera:this.cam,sky:this.sky.uniforms,random:rand(course.seed)};
   const build=course.scenery??(course.id==='clock'?clock:isCity(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future);
   this.scenery=build(context);
   batch(group);scene.add(group);
@@ -236,7 +236,7 @@ export class Visuals {
   }else if(view==='atlas'){
    landmarkCamera(cam,shot.stop,shot.t);
    cam.setViewOffset(this.w,this.h,this.seam==='vertical'?this.w*.25:0,this.h*(this.seam==='horizontal'?.24:.10),this.w,this.h);
-   trigger=undefined;
+   trigger=c.storyFinish?{s:(shot.stop.preview??shot.stop.at)*c.length}:undefined;
   }else if(view==='home'||view==='pilot'){
    const f=c.at(13),hero=this.hero;
    hero.group.position.copy(f.p);
@@ -319,7 +319,7 @@ export class Visuals {
     cam.up.copy(f.up);cam.lookAt(target);cam.fov=portrait?74:57;
    }else if(shot){
     // Keep the airport approach tied to the pilot, even on a skyline cut.
-    trigger={touring:true,s:a.s,position:f.p.clone().addScaledVector(f.forward,-9.65).addScaledVector(f.up,4.24)};
+    trigger={touring:true,s:a.s,ride:a.ride,position:f.p.clone().addScaledVector(f.forward,-9.65).addScaledVector(f.up,4.24)};
     if(angle==='landmark')landmarkCamera(cam,shot.stop,shot.t);
     else if(shot.t!=null)pilotCamera(cam,c,a,shot);
     else cam.fov=demand;

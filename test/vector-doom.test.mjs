@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {Group,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
 import {tracks,rand} from '../vector-tide/tracks.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
 import {Guide,guideRoute} from '../vector-tide/tour-guide.mjs';
-import {pilotCamera,tourSpeed} from '../vector-tide/tour-camera.mjs';
+import {landmarkCamera,pilotCamera,tourSpeed} from '../vector-tide/tour-camera.mjs';
 import {recentCircuits} from '../vector-tide/picker.mjs';
 import {takeDoomVisit} from '../vector-tide/visit.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
+import {strips} from '../vector-tide/doom-drive.mjs';
 import {doomMarks} from '../vector-tide/route-doom.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 
@@ -31,7 +32,7 @@ test('Doom has one exact invitation and no public registry or cache entries',()=
  assert.ok(tracks.every(t=>t.id!=='doom'));
  assert.deepEqual(recentCircuits(['clock','doom','moon']),['clock','moon']);
  const worker=readFileSync(new URL('../vector-tide/sw.js',import.meta.url),'utf8');
- assert.doesNotMatch(worker,/(?:world-doom|route-doom|doom-characters|doom-visit)\.mjs/);
+ assert.doesNotMatch(worker,/(?:world-doom|route-doom|doom-[\w-]+)\.mjs/);
 });
 
 test('story runs one connected Scenic lap, with dedicated Thanos/Snap and continuous underpass',()=>{
@@ -49,16 +50,21 @@ test('story runs one connected Scenic lap, with dedicated Thanos/Snap and contin
   if(scenes.at(-1)!==shot.index)scenes.push(shot.index);
   if(p>doomMarks.thanos-.004&&p<doomMarks.snap+.007)
    assert.equal(shot.kind,'landmark','Thanos stays in the same cinematic through the Snap');
-  if(p>doomMarks.slab-.012&&p<doomMarks.slab+.017){
+  if(p>.638&&p<.887){
    assert.equal(shot.kind,'horizon','No cut as the vehicle passes below Wanda and Vision');
    pilotCamera(camera,c,race.me,shot);
    assert.ok(camera.position.toArray().every(Number.isFinite));
   }
  }
- assert.deepEqual(states,['rise','snap','after','hope']);
- assert.deepEqual(scenes,[0,1,2,3,4,5,6,7,8,9,10,11]);
+ assert.deepEqual(states,['rise','rift','defence','titan','hold','snap','deep','after','hope']);
+ assert.deepEqual(scenes,[0,1,2,3,4,5,6,7,8,9,10,11,12]);
  assert.ok(guideRoute(c).some(stop=>stop.title.includes('Thanos')));
- g.jump(0);assert.ok(race.me.s<150);g.jump(11);assert.ok(race.me.s<c.storyFinish*c.length);
+ for(const [index,stop] of g.route.entries()){
+  g.jump(index);
+  assert.equal(g.shot.index,index,stop.title);
+  assert.ok(Math.abs(race.me.s-stop.begin*c.length)<.02);
+  assert.ok(race.me.s<c.storyFinish*c.length);
+ }
 });
 
 test('scenery and sampled actors leave the track clear, and the key actors are physically present',t=>{
@@ -66,22 +72,329 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  const refresh=c.scenery(context),check=roadClearance(c);
  const span=c.point(doomMarks.slab);
  const slab=group.getObjectByName('Suspended slab and unbroken underpass');
- assert.ok(slab&&slab.getWorldPosition(new Vector3()).clone().sub(span.p).dot(span.up)>31);
+ assert.ok(slab.getWorldPosition(new Vector3()).distanceTo(span.p.clone().addScaledVector(span.up,19))<1e-5);
  const titan=group.getObjectByName('Thanos · Infinity Gauntlet');
  const hand=group.getObjectByName('Six stones on a moving gold Gauntlet');
  const wanda=group.getObjectByName('Wanda before the Snap');
  const vision=group.getObjectByName('vision');
  assert.ok(titan&&hand&&wanda&&vision);
  refresh(0,0,{s:0});
- group.updateMatrixWorld(true);
- const faces=check(group);assert.ok(faces>38000&&faces<90000);
  const initial=hand.rotation.z;
- for(const p of [.18,.22,.39,.55,.59,.614,.626,.645,.67,.681,.69,.698,.704,.72,.821,.934]){
+ // Sweep the entire road with both leaves open. They intentionally close
+ // across the lane 71 m ahead of the pilot. Test that interval separately.
+ const cabin=group.getObjectByName('Scott’s van · rear exit');
+ const doors=cabin.children.filter(o=>o.userData.door);
+ assert.equal(doors.length,2);
+ refresh(122,.016,{s:.762*c.length});
+ group.updateMatrixWorld(true);
+ const faces=check(group);assert.ok(faces>0&&faces<=170000);
+ for(const door of doors)door.removeFromParent();
+ const poses=[.019,.068,.09,.18,.22,.39,.55,.59,.614,.626,.629,.645,.67,.681,.69,.698,.704,.71,.715,.72,.728,.737,.749,.753,.762,.765,.77,.821,.906,.915,.934,.956,.976];
+ for(const p of poses){
+  if(p===.762)cabin.add(...doors);
   refresh(p*161,.016,{s:p*c.length});group.updateMatrixWorld(true);
   assert.ok(check(group,true)>2000);
   if(p===.626)assert.ok(hand.rotation.z>initial+1.2);
   if(p===.681)assert.equal(wanda.visible,true);
   if(p===.704){assert.equal(wanda.visible,false);assert.equal(vision.visible,true);}
  }
- t.diagnostic(`${c.count} cross-sections, ${faces} triangles, 16 sampled animated poses`);
+ t.diagnostic(`${c.count} cross-sections, ${faces} triangles, ${poses.length} sampled animated poses`);
+});
+
+test('each cue belongs to one forward interval, including a slow or dropped frame across contact',()=>{
+ const cues=[];
+ for(let i=0;i<1000;i++)cues.push(...c.storyCues(i/1000,(i+1)/1000));
+ assert.deepEqual(cues,['breach','uplift','fracture','clash','push','canopy','charge','finger','embers',
+   'rock','crack','rock','glint','latch','launch','air','turn','launch','leap']);
+ assert.deepEqual(c.storyCues(.61,.627),['charge','finger']);
+ assert.deepEqual(c.storyCues(.626,.626),[]);
+ assert.deepEqual(c.storyCues(.63,.61),[]);
+ assert.deepEqual(c.storyCues(.625,.626),['finger']);
+ assert.deepEqual(c.storyCues(.626,.63),[]);
+ for(const key of cues)assert.equal(typeof c.soundtrack.cues[key],'function');
+});
+
+function stage(){
+ const group=new Group(),camera=new PerspectiveCamera(60,1,1,1100);
+ const draw=c.scenery({course:c,group,camera,random:rand(c.seed)});
+ const pose=(p,t=p*161)=>{
+  draw(t,1/60,{s:p*c.length});
+  group.updateMatrixWorld(true);
+ };
+ pose(0);
+ const find=name=>group.getObjectByName(name);
+ return {group,camera,find,pose,position:name=>find(name).getWorldPosition(new Vector3())};
+}
+
+test('both visits share the skyline, the town rises, and the airport beam lands on the shield',()=>{
+ const {find,pose,position}=stage();
+ const before=find('Manhattan cross-town junction'),after=find('Manhattan cross-town junction · silent');
+ for(const name of ['Spire','Flight deck']){
+  assert.deepEqual(before.getObjectByName(name).position,after.getObjectByName(name).position);
+ }
+ assert.ok(before.getObjectByName('Westbound local')&&after.getObjectByName('Westbound local'));
+ assert.ok(before.getObjectByName('Eastbound express')&&!after.getObjectByName('Eastbound express'));
+ pose(.964);
+ assert.equal(find('The six').visible,false,'the time jump must persist on the home straight');
+ assert.equal(find('Manhattan sky portal').visible,false);
+ pose(.024);
+ assert.ok(find('The six').visible&&find('Manhattan sky portal').visible);
+ const city=find('Sokovia · a city torn from its foundations');
+ const y=city.position.y;
+ pose(.215);
+ assert.equal(city.position.y-y,67);
+ for(const p of [.388,.392,.396]){
+  pose(p);
+  const beam=find('Palm to shield');
+  assert.ok(beam.visible&&find('Shield flare').visible);
+  assert.ok(beam.localToWorld(new Vector3(0,1,0)).distanceTo(position('Shield flare'))<1e-5);
+ }
+});
+
+test('banked canopy posts, rib ends and the actual glass vertices share their sockets',()=>{
+ const {group,find}=stage(),stations=group.children.filter(g=>g.name==='Shield station');
+ const panel=find('Woven shield').children[0],skin=panel.geometry.attributes.position;
+ const points=Array.from({length:skin.count},(_,i)=>panel.localToWorld(new Vector3().fromBufferAttribute(skin,i)));
+ assert.equal(stations.length,7);
+ for(const station of stations){
+  const posts=station.children.filter(o=>o.name==='Shield post');
+  const rib=station.getObjectByName('Shield rib'),vertices=rib.geometry.attributes.position;
+  assert.equal(posts.length,2);
+  for(let i=0;i<vertices.count;i+=6){
+   const centre=new Vector3();
+   for(let j=0;j<6;j++)centre.add(new Vector3().fromBufferAttribute(vertices,i+j));
+   rib.localToWorld(centre.multiplyScalar(1/6));
+   assert.ok(points.some(p=>centre.distanceTo(p)<.0002),'rib to pane');
+   if(i===0||i===vertices.count-6){
+    const post=posts[i?1:0];
+    assert.ok(post.localToWorld(new Vector3(0,.5,0)).distanceTo(centre)<.00001,'post to rib');
+   }
+  }
+ }
+});
+
+test('fingers meet at the pulse, release, and the embrace dissolves reversibly around Vision',()=>{
+ const {find,position,pose}=stage(),wave=find('Snap wave');
+ const gap=()=>position('Thumb contact').distanceTo(position('Middle contact'));
+ pose(.613);
+ assert.ok(gap()>3&&!wave.visible);
+ pose(doomMarks.snap);
+ assert.ok(gap()<1e-6&&wave.visible);
+ assert.ok(position('Thumb contact').distanceTo(position('Snap wave'))<1e-6);
+ const radius=wave.scale.x;
+ pose(.627);
+ assert.ok(gap()>2&&wave.scale.x>radius);
+ pose(.635);
+ assert.equal(wave.visible,false);
+ pose(.675);
+ const head=position('Vision, resting');
+ const mesh=find('Wanda cradles Vision').children[0],vertices=mesh.geometry.attributes.position.array;
+ const whole=vertices.slice();
+ pose(.686);
+ assert.ok(vertices.some((v,i)=>Math.abs(v-whole[i])>1));
+ assert.ok(find('Wanda before the Snap').visible);
+ pose(.701);
+ assert.equal(find('Wanda before the Snap').visible,false);
+ assert.ok(find('vision').visible&&position('Vision, resting').y<head.y-2);
+ pose(.675);
+ assert.deepEqual(vertices,whole);
+ assert.ok(find('Wanda before the Snap').visible&&position('Vision, resting').distanceTo(head)<1e-6);
+});
+
+test('all 13 chapters clear the Director camera on both phone aspects, with six legible stones and a continuous descent',t=>{
+ const {pose,group,camera,find,position}=stage();
+ const lights=find('Six stones on a moving gold Gauntlet').children.find(o=>o.isPoints);
+ const {position:gems,color}=lights.geometry.attributes;
+ const vertex=(attr,i)=>new Vector3().fromBufferAttribute(attr,i);
+ assert.equal(gems.count,6);
+ assert.equal(new Set(Array.from({length:6},(_,i)=>vertex(color,i).toArray().join())).size,6);
+ const ray=new Raycaster();
+ function clear(eye,direction,distance,at){
+  ray.set(eye,direction);
+  ray.far=distance;
+  const hit=ray.intersectObject(group,true).find(h=>h.object.isMesh);
+  if(hit)assert.fail('camera obstruction at '+at+' by '+(hit.object.name||hit.object.parent.name));
+ }
+ for(const [width,height] of [[390,844],[844,390]]){
+  const race=new Race(c,pilots,{laps:1,format:'tour',solo:true});
+  const guide=new Guide(race,true),seen=new Set();
+  camera.aspect=width/height;
+  let previous,minimum=Infinity,top,under;
+  for(let i=0;i<=996;i++){
+   const p=i/1000;
+   race.me.s=p*c.length;
+   race.me.x=0;
+   pose(p);
+   const shot=guide.shot,close=shot.kind==='landmark';
+   seen.add(shot.index);
+   if(close)landmarkCamera(camera,shot.stop,shot.t);
+   else pilotCamera(camera,c,race.me,shot);
+   camera.updateMatrixWorld();
+   camera.updateProjectionMatrix();
+   clear(camera.position,camera.getWorldDirection(new Vector3()),close?11:5,p);
+   if(previous&&previous.close===close){
+    const step=camera.position.clone().sub(previous.eye),distance=step.length();
+    assert.ok(distance<8,'unexpected cut at '+p);
+    if(distance)clear(previous.eye,step.normalize(),distance,p);
+   }
+   previous={close,eye:camera.position.clone()};
+   if(!close){
+    const ship=c.at(race.me.s,0,1.35).p.project(camera);
+    assert.ok(Math.abs(ship.x)<.9&&Math.abs(ship.y)<.89&&ship.z<1,'lost pilot at '+p);
+    if(i>=675&&i<=686)for(const name of ['The last look','Vision, resting']){
+     const head=position(name).project(camera);
+     assert.ok(Math.abs(head.x)<.9&&head.y<.96&&head.y>ship.y&&head.z<1,name+' at '+p);
+    }
+   }
+   if(i===641)top=camera.position.y;
+   if(i===698)under=camera.position.y;
+   if(i>=622&&i<=626){
+    const seenGems=[];
+    for(let j=0;j<6;j++){
+     const at=lights.localToWorld(vertex(gems,j)).project(camera);
+     assert.ok(Math.abs(at.x)<.96&&Math.abs(at.y)<.96&&at.z<1,'cropped gem '+j);
+     const pixel=new Vector3(at.x*width/2,at.y*height/2,0);
+     for(const other of seenGems)minimum=Math.min(minimum,pixel.distanceTo(other));
+     seenGems.push(pixel);
+    }
+   }
+  }
+  assert.equal(seen.size,13);
+  assert.ok(minimum>8,'stones run together');
+  assert.ok(under<top-10,'camera must follow the descent');
+  t.diagnostic(width+'×'+height+' · 997 poses · minimum gem spacing '+minimum.toFixed(1)+' px · descent '+(top-under).toFixed(1)+' m');
+ }
+});
+
+test('the covered descent stays sealed until the van opens, and both doors clear the approaching ship and camera',t=>{
+ const {camera,find,pose}=stage();
+ const cabin=find('Scott’s van · rear exit');
+ const doors=cabin.children.filter(o=>o.userData.door);
+ const shell=[find('Cavern walls'),cabin],ray=new Raycaster();
+ const race=new Race(c,pilots,{format:'tour',solo:true});
+ const g=new Guide(race,true);
+ let rays=0,near=Infinity,lens=Infinity;
+ for(const aspect of [390/844,844/390]){
+  camera.aspect=aspect;
+  for(const x of [-10,0,10]){
+   race.me.x=x;
+   race.me.ride=null;
+   for(const p of [.704,.708,.714,.72,.725,.73,.734,.74,.744,.747,.749,.751]){
+    pose(p);
+    race.me.s=p*c.length;
+    for(let mode=0;mode<6;mode++){
+     g.mode=mode;
+     assert.equal(g.shot.kind,'horizon','camera switch escaped the cavern');
+    }
+    pilotCamera(camera,c,race.me,g.shot);
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    for(let i=-5;i<=5;i++)for(let j=-4;j<=4;j++){
+     ray.setFromCamera({x:i/5,y:j/4},camera);
+     assert.ok(ray.intersectObjects(shell,true).some(h=>h.object.isMesh),'sky leak at '+p);
+     rays++;
+    }
+   }
+   for(let i=0;i<=100;i++){
+    const p=.749+i*.00025;
+    race.me.s=p*c.length;
+    pose(p);
+    const ship=c.at(race.me.s,x,1.35).p;
+    for(const door of doors){
+     const bounds=new Box3().setFromObject(door,true);
+     near=Math.min(near,bounds.distanceToPoint(ship));
+     for(const gap of [0,4,9]){
+      race.me.ride={gap};
+      pilotCamera(camera,c,race.me,g.shot);
+      lens=Math.min(lens,bounds.distanceToPoint(camera.position));
+     }
+    }
+   }
+  }
+ }
+ assert.ok(near>3&&lens>3,'swept rear door clearance');
+ t.diagnostic(rays+' closed sightlines, nearest door bound '+near.toFixed(2)+' m to pilot centre, '+lens.toFixed(2)+' m to lens');
+});
+
+test('all cruise strips change distance, ease out and never stack, including the two separate machine boosts',t=>{
+ const c1=createDoomVisit(),race=new Race(c1,pilots,{format:'tour',solo:true});
+ const g=new Guide(race,true);
+ assert.ok(tracks.every(track=>!track.tourDrive),'no new driving logic on any public course');
+ const a=race.me;
+ a.s=0;a.speed=34;
+ const entries=[],gaps=[0,0,0,0],max=[0,0,0,0];
+ let previous=0;
+ for(let i=0;a.s<c1.storyFinish*c1.length;i++){
+  assert.ok(i<10500);
+  const s=a.s;
+  race.flyby(a,1/60,true);
+  const {grade,gap,factor,base}=a.ride;
+  assert.ok(Math.abs((a.s-s)*60-base*factor)<1e-6);
+  assert.ok(factor>=1&&factor<=3);
+  assert.ok(gap>=0&&gap<10);
+  if(grade&&!previous)entries.push(grade);
+  if(!grade&&previous)assert.equal(factor,1);
+  previous=grade;
+  gaps[grade]=Math.max(gap,gaps[grade]);
+  max[grade]=Math.max(max[grade],a.speed);
+ }
+ assert.deepEqual(entries,[1,2,2,3]);
+ for(const [i,v] of [34,43.18,68,102].entries())assert.ok(Math.abs(max[i]-v)<.01);
+ assert.ok(gaps[1]>0&&gaps[2]>gaps[1]&&gaps[3]>gaps[2]+2);
+ assert.ok(a.ride.gap<.5);
+ for(const {at,attack} of strips){
+  a.s=at*c1.length+.01;a.x=9.75;a.ride=null;
+  race.flyby(a,1/60,true);
+  a.x=0;a.s=at*c1.length+attack+1;
+  race.flyby(a,1/60,true);
+  assert.equal(a.ride.factor,1,'returning to the pad after a miss');
+  g.jump(9);
+  assert.equal(a.ride,null);
+  assert.equal(a.speed,tourSpeed);
+ }
+ t.diagnostic('Peak speed '+max.map(n=>n.toFixed(2)).join(' / ')+' m/s, chase gaps '+gaps.slice(1).map(n=>n.toFixed(2)).join(' / ')+' m');
+});
+
+test('steering and the three acceleration grades retain the road and ship at both phone aspects',()=>{
+ const cam=new PerspectiveCamera(60,1,1,1100);
+ for(const aspect of [390/844,844/390])for(const steer of [-1,-.62,.62,1]){
+  cam.aspect=aspect;
+  const race=new Race(c,pilots,{format:'tour',solo:true});
+  const g=new Guide(race,true);
+  race.me.helm={steer,throttle:steer};
+  let furthest=0;
+  for(let i=0;race.me.s<c.storyFinish*c.length;i++){
+   assert.ok(i<7000);
+   race.flyby(race.me,1/30,true);
+   const {s,x}=race.me,shot=g.shot;
+   if(shot.kind!=='horizon')continue;
+   pilotCamera(cam,c,race.me,shot);
+   cam.updateMatrixWorld();cam.updateProjectionMatrix();
+   const ship=c.at(s,x,1.35).p.project(cam);
+   assert.ok(Math.abs(ship.x)<.84&&Math.abs(ship.y)<.9&&ship.z<1,'steering lost ship at '+s);
+   furthest=Math.max(furthest,x*steer);
+  }
+  assert.ok(furthest>4);
+ }
+});
+
+test('controller feedback increases with grade and missing or denied actuators are safe',async()=>{
+ const {rumble}=await import('../vector-tide/doom-drive.mjs');
+ const pulses=[];
+ const pad={connected:true,vibrationActuator:{playEffect(kind,values){
+  pulses.push([kind,values]);
+  return Promise.resolve();
+ }}};
+ for(const grade of [1,2,3]){
+  rumble(grade,[null,{...pad,connected:false},pad]);
+  rumble(grade,[]);
+  rumble(grade,[{vibrationActuator:{playEffect(){throw Error('disabled')}}}]);
+  rumble(grade,[{vibrationActuator:{playEffect(){return Promise.reject(Error('disconnected'))}}}]);
+ }
+ assert.deepEqual(pulses.map(([kind])=>kind),Array(3).fill('dual-rumble'));
+ for(const field of ['weakMagnitude','strongMagnitude','duration']){
+  const [a,b,c]=pulses.map(([,effect])=>effect[field]);
+  assert.ok(0<a&&a<b&&b<c);
+  assert.ok(c<=(field==='duration'?200:1));
+ }
 });

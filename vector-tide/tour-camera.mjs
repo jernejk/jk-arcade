@@ -59,7 +59,7 @@ export function landmarkCamera(camera,stop,t) {
 // sweep fits inside the same overhead and shoulder margins as the vehicles.
 export function pilotCamera(camera, course, pilot, shot) {
   const {kind,t,index}=shot;
-  if(kind==='horizon')return horizonCamera(camera,course,pilot,shot.reveals);
+  if(kind==='horizon')return (course.travelCamera??horizonCamera)(camera,course,pilot,shot.reveals);
   const u=ease(t), sign=index%2 ? -1 : 1;
   const f=course.at(pilot.s,pilot.x);
   const portrait=camera.aspect<1;

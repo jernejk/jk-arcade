@@ -1,0 +1,219 @@
+// The little dial in the workshop becomes a machine big enough to drive through.
+import {Section,TAU,sides,lampGlow} from './city-geometry.mjs';
+import {point,v} from './moon-forms.mjs';
+import {hero} from './doom-characters.mjs';
+import {disc} from './doom-cast-forms.mjs';
+import {ramp} from './route-doom.mjs';
+
+const ink=0x171e34,navy=0x2b3855,steel=0x5c718a,trim=0xb3bcd0,brass=0xd3934f;
+const ice='#92f9ff',sun='#ffde8e',pearl='#fff5dd',indigo='#837ffc';
+const spectrum=['#c473ff','#42afff','#ff464e','#ff9838','#ffe561','#4eff9f'];
+const circle=(r,i,n,z=0)=>[Math.sin(TAU*i/n)*r,Math.cos(TAU*i/n)*r,z];
+
+function dial(k,parent,x,y,z,scale){
+ const frame=k.node(parent,x,y,z,'Quantum clock');
+ frame.scale.setScalar(scale);
+ const face=new Section();
+ disc(face,ink,0,0,-.06,4,4,32);
+ for(let j=0;j<48;j++){
+  const hour=j%4===0;
+  face.beam(hour?pearl:brass,circle(hour?3.06:3.37,j,48),circle(3.64,j,48),hour?.18:.078);
+ }
+ for(const i of [0,1,2,3,4,5]){
+  const [u,w]=circle(4.42,i,6);
+  disc(face,ink,u,w,.26,.67,.67,8);
+  disc(face,spectrum[i],u,w,.32,.47,.47,8);
+  disc(face,pearl,u-.105,w+.12,.35,.13,.13,6);
+ }
+ k.faces(frame,face);
+ for(const [r,color,width] of [[4,brass,.36],[3.8,sun,.116],[4.5,steel,.16],[2.91,indigo,.079]]){
+  k.hoop(frame,color,0,0,-.14,r,width,40);
+ }
+ // The big copy stays folded flat against the crossbar until the
+ // workshop mechanism awakens. Keep the whole dial under one placement.
+ frame.userData.dynamic=true;
+ const hands=[0,1].map(i=>{
+  const s=new Section(),h=i?2.78:1.79;
+  s.beam(i?ice:sun,[0,-.59,.12+i*.17],[0,h,.12+i*.17],i?.17:.29);
+  if(i)disc(s,pearl,0,0,.46,.33,.33,12);
+  return k.actor(frame,i?'Minute hand':'Hour hand',0,0,0,s);
+ });
+ const rotor=new Section();
+ for(let i=0;i<6;i++)for(let j=0;j<5;j++){
+  const n=i*8+j;
+  rotor.beam(i%2?ice:pearl,circle(2.5,n,48,.05),circle(2.5,n+1,48,.05),.08+.021*j);
+ }
+ const crown=k.actor(frame,'Reversing escapement',0,0,0,rotor);
+ return (u,awake=1)=>{
+  frame.scale.set(scale,scale*(.035+.965*awake),scale);
+  frame.visible=awake>0;
+  // Viewed along -Z, positive rotation unwinds the clock.
+  hands[0].rotation.z=-1+u*TAU/12;
+  hands[1].rotation.z=2.37+u*TAU;
+  crown.rotation.z=-u*2.34;
+ };
+}
+
+function workshop(k,m){
+ const site=k.site(m.scott,39,0),g=k.node(site,0,0,0,'Scott’s workshop');
+ g.rotation.y=-.57;
+ const deck=new Section(),depth=site.position.y+9;
+ // Tie the standing area into a low service wharf. Amber edge markers
+ // recede behind the return, leaving the hand clear of the lamps.
+ deck.block(ink,21,-depth/2-3,-13,64,depth-6,52);
+ deck.block(navy,21,-6,-13,65,1.23,53);
+ for(let j=0;j<=9;j++){
+  const x=-7+j*6.43;
+  deck.block(steel,x,-3.8,-20,.67,3.4,.7);
+  deck.block(sun,x,-2.06,-20,.77,.47,.84);
+ }
+ deck.block(steel,21.84,-3,-20,58.17,.54,.35);
+ deck.drum(ink,0,-depth,0,15,16,depth-2,12);
+ deck.drum(navy,0,-3,0,16,19.2,2,12);
+ deck.drum(sun,0,-1,0,19.2,19.2,.31,12);
+ deck.drum(steel,0,-.69,0,19.2,19,.69,12);
+ for(let i=-2;i<=2;i++){
+  const x=i*5.4;
+  deck.block(ink,x,1.42,-11,5.3,2.84,2.1);
+  deck.block(brass,x,2.64,-11,5.3,.49,2.31);
+  deck.block(sun,x,2.06,-9.91,3.46,.16,.15);
+ }
+ // The outer light standard stands on the lower wharf, leaving a clean
+ // patch of dawn behind the waving hand in either aspect.
+ deck.block(navy,23.5,-2.8,-9,4.8,5.6,3.3);
+ deck.block(brass,23.5,-.16,-9,4.95,.35,3.4);
+ for(const side of sides){
+  for(const i of [-1,1]){
+   const x=side>0?23.5+i:-16+i,z=side>0?-9:-3.1;
+   deck.beam(steel,[x,0,z],[x,18,z],.6);
+   deck.beam(trim,[x,18,z],[x-side*2.2,19.9,z],.58);
+   deck.beam(ink,[x-side*2.1,19.9,z],[x-side*3.55,19.9,z],.62);
+   deck.beam(sun,[x-side*2.1,19.55,z],[x-side*3.55,19.55,z],.25);
+  }
+ }
+ k.faces(g,deck);
+ // The hand-built experiment repeats the six sockets from the glove.
+ // Each key has a path from the table to its place on the large dial.
+ const bench=new Section();
+ bench.drum(ink,-5,0,2,9.1,8.4,1.2,20);
+ bench.drum(brass,-5,1.2,2,8.4,8.4,.4,20);
+ bench.drum(steel,-5,1.6,2,8.42,5.7,1.8,20);
+ bench.drum(ice,-5,3.4,2,5.7,5.68,.48,20);
+ bench.drum(navy,-5,3.88,2,5.6,4.2,1.2,20);
+ for(const side of sides){
+  const a=[-5+side*7.6,1.52,1.6],b=[-5+side*7.6,11.7,1.6];
+  bench.beam(navy,a,b,1.46);
+  bench.beam(brass,[-5+side*7.6,2.33,2.38],[-5+side*7.6,10.2,2.38],.49);
+  bench.beam(steel,b,[-5,11.7,1.6],1.3);
+  bench.beam(ice,b,[-5+side*5.4,11.7,1.6],.41);
+ }
+ for(let i=0;i<6;i++){
+  const a=TAU*(i-2.5)/16;
+  const x=-5+7.83*Math.sin(a),z=2+7.83*Math.cos(a);
+  bench.drum(ink,x,1.26,z,.91,.84,.96,8);
+  bench.drum(spectrum[i],x,2.22,z,.73,.63,.64,8);
+ }
+ k.faces(g,bench);
+ const clock=dial(k,g,-5,11.7,3.46,1.46);
+ const scott=k.node(g,8.55,0,-3.8,'The return');
+ scott.userData.dynamic=true;
+ const figure=hero(k,scott,'scott',.96);
+ k.oval(scott,navy,0,.024,.45,3.6,.055,1.92);
+ // The clock picks up the amber work lamps as it wakes.
+ lampGlow(g,[[-5,3.6,7.8,ice],[-12.6,11.7,2,sun],[20.5,19.46,-9,sun],[-13,19.46,-3.1,sun]],9);
+ return (p,motion)=>{
+  const step=ramp(p,.895,.913);
+  scott.visible=p>.863;
+  scott.position.set(7.55+step*1.46,0,-3.8+step*8.7);
+  scott.rotation.y=-1.09+.92*step;
+  figure.userData.greet(step,p,motion);
+  clock(3.6*ramp(p,.903,.929),ramp(p,.892,.902));
+ };
+}
+
+// From the dark hangars to the end of the road, the same machine opens
+// from small prototype to giant arch. Each successive hoop has its own
+// grounded pedestal, concentric hub, and six keyed, faceted sockets.
+function gateway(k,{group,course},m){
+ const station=k.site(m.end,0,0,true);
+ station.name='Time heist';
+ const ticks=dial(k,station,0,31,0,3.6);
+ const wheels=[];
+ for(const [i,p] of [.958,.968,m.end,.993].entries()){
+  const g=k.site(p,0,0,true),r=i===2?42:31,h=i===2?31:19;
+  const frame=course.point(p),s=new Section();
+  for(const side of sides){
+   const x=r*side;
+   const foot=point(frame,x,-1);
+   k.drum(group,navy,foot.x,-12,foot.z,5.4,foot.y+12.6,5.4,8,.72,true);
+   s.drum(steel,x,-2,0,3.8,2.8,h+2,8);
+   s.drum(brass,x,h-5,0,3.61,3.81,4.9);
+   s.drum(ice,x,h-4.2,0,3.79,3.84,.54);
+   s.drum(navy,x,h-.6,0,4.3,3.5,3.5);
+   s.beam(trim,[x,-.5,0],[x,h*.72,0],2);
+   if(i===2)s.beam(brass,[x,h,-2.2],[0,h,-2.2],2.7);
+  }
+  if(i===2)s.block(steel,0,h,-1.25,2,2,2.6);
+  k.faces(g,s);
+  const arc=Array.from({length:33},(_,j)=>v(Math.cos(j*Math.PI/32)*r,h+Math.sin(j*Math.PI/32)*r));
+  k.rail(g,navy,arc,2.43,v(0,0,1),8);
+  k.rail(g,sun,arc.map(p=>v(p.x,p.y,2.4)),.4);
+  k.rail(g,ice,arc.map(p=>v(.93*p.x,h+(p.y-h)*.93,1.56)),.28);
+  const rail=new Section();
+  for(let j=0;j<=30;j++){
+   const q=j*Math.PI/30,point=(r,z)=>[r*Math.cos(q),r*Math.sin(q),z];
+   rail.beam(j%5?trim:sun,point(r-2.5,1.3),point(r+(j%5?1.1:4.6),2.94),j%5?.53:1.34);
+  }
+  k.faces(k.node(g,0,h,0),rail);
+  const needles=new Section();
+  for(let j=0;j<6;j++){
+   const a=-Math.PI*j/3,x=Math.sin(a)*r,y=Math.cos(a)*r;
+   disc(needles,brass,x,y,0,2.02,2.02,8);
+   disc(needles,spectrum[j],x,y,.2,1.42,1.42,8);
+   disc(needles,pearl,x-.43,y+.27,.25,.48,.42,6);
+  }
+  // A full machine wheel runs through the foundations, clear of the lane.
+  const wheel=k.actor(g,'Stone carousel',0,h,3.5,needles);
+  k.hoop(wheel,brass,0,0,-.12,r,.37,48);
+  wheels.push(wheel);
+ }
+ return p=>{
+  const u=ramp(p,.916,1);
+  ticks(3.71*u,ramp(p,.912,.925));
+  for(const [i,wheel] of wheels.entries()){
+   wheel.visible=p>.863;
+   wheel.rotation.z=u*(1.5+i*.33);
+  }
+ };
+}
+
+function yard(k){
+ for(const side of sides)for(let j=0;j<10;j++){
+  const p=.891+j*.0104;
+  if(side>0&&j>=1&&j<=3)continue;
+  const g=k.site(p,side*(54+9*(j%3)),-4),s=new Section();
+  const base=g.position.y+12,h=13+(j*13)%23;
+  const roof=j<4?steel:trim,light=j<3?'#547596':sun;
+  s.block(navy,0,(h-base)*.5,0,40,h+base,45);
+  for(let z=-18;z<=18;z+=9){
+   const x=-side*20;
+   s.block(ink,x,h*.47,z,.44,h*.77,7.6);
+   s.block(light,x-side*.27,h*.72,z,.27,h*.12,6.36);
+   s.block(steel,x-side*.54,h*.5,z-4,.96,h,1.21);
+   s.block(brass,x-side*.67,h-1,z-4,1.67,1.31,1.56);
+  }
+  for(let i=-1;i<=1;i++){
+   const z=i*15;
+   s.hull(roof,[[-21,h-.12,z-7.5],[21,h-.12,z-7.5],[21,h-.12,z+7.5],[-21,h-.12,z+7.5]],
+    [[-21,h+.23,z-7.5],[21,h+.23,z-7.5],[21,h+6.7,z+7.5],[-21,h+6.7,z+7.5]]);
+   s.block(light,0,h+3.55,z+7.59,37,4.4,.27);
+   for(const x of [-13,-5,5,13])s.block(steel,x,h+3.45,z+7.83,1.13,5,.62);
+  }
+  k.faces(g,s);
+ }
+}
+export function returnHome(k,context,m){
+ yard(k);
+ const start=workshop(k,m),finish=gateway(k,context,m);
+ return (t,p)=>{start(p,t!==0);finish(p)};
+}

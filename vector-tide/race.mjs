@@ -308,8 +308,9 @@ export class Race {
  flyby(a,dt,touring=false){
   const c=this.course;
   const i=c.index(a.s+9);
-  a.speed=approach(a.speed,touring?tourSpeed:Math.min(50,this.plan.v[i]*.78)+a.skill*3,1.15,dt);
-  const lane=touring ? clamp(this.plan.line[i]*.28,-1.45,1.45) : this.racers.length===8
+  const ride=touring?c.tourDrive?.(a,dt,c.length):null;
+  a.speed=ride?.speed??approach(a.speed,touring?tourSpeed:Math.min(50,this.plan.v[i]*.78)+a.skill*3,1.15,dt);
+  const lane=touring ? clamp(this.plan.line[i]*.28,-1.45,1.45)+(ride?.lane||0) : this.racers.length===8
     ? (a.grid-3.5)*2.94+this.plan.line[i]*.09
     : (a.grid-(this.racers.length-1)/2)*6+this.plan.line[i]*.38;
   a.vx=approach(a.vx,clamp((lane-a.x)*1.8,-9,9),5,dt);

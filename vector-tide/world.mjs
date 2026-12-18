@@ -221,6 +221,7 @@ function asphalt(course){
     p.beginPath();p.moveTo(x,y);p.lineTo(x+25,y+64);p.lineTo(x,y+128);p.lineTo(x-25,y+64);p.closePath();p.stroke();
    }
   }
+  course.deckDetail?.(p,w,h);
   // Carry grain across the texture repeat instead of cutting it at the seam.
   for(let i=0;i<3900;i++){
    const x=20+r()*984,y=r()*h,width=1+r()*2,length=r()*110;
@@ -322,6 +323,11 @@ export function road(scene,c){
     for(const k of [-1,1])beamAt(f,shift,2.9+k*.63,-.20,1.93,.46,.17,warn,k*side*.82);
    }
   }
+ }
+ if(c.storyFinish){
+  posts.name='Road markers';
+  batch(posts,450);batch(group,400);
+  return {deck,count,step:L/count};
  }
  const start=frames[0],paint=new C('#dddde8');
  for(let n=0;n<26;n++)for(let i=0;i<2;i++)if((n+i)%2)beamAt(start,n-12.5,.036,i-1,1,.055,1,paint);

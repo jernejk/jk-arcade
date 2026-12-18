@@ -1,0 +1,625 @@
+import {Section,sides,TAU} from './city-geometry.mjs';
+import {v,point} from './moon-forms.mjs';
+import {hero} from './doom-characters.mjs';
+
+const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
+const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
+const ice='#82e7ff',sun='#ffd797',burn='#ff784a',snow='#f3fdff';
+const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+const polar=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
+
+// A peaked roof and its gable share the ridge. Window shapes are drawn
+// directly on the two street elevations.
+function house(s,x,y,z,w,h,d,n){
+ const wall=[0xb9867c,0xe3c2ac,0xbc947b,0x8589a4][n%4],roof=[wine,clay,0x365268][n%3];
+ const a=x-w/2,b=x+w/2,f=z+d/2,k=z-d/2,e=y+h,r=e+w*.39;
+ s.block(wall,x,y+h/2,z,w,h,d);
+ s.face(wall,[a,e,f],[b,e,f],[x,r,f]);
+ s.face(wall,[b,e,k],[a,e,k],[x,r,k]);
+ for(const u of [a,b]){
+  s.face(roof,[u,e,k-.3],[u,e,f+.3],[x,r,f+.3],[x,r,k-.3]);
+  s.beam(brass,[u,e,f+.3],[x,r,f+.3],.21);
+ }
+ if(n%3!==1)s.block(wine,x-w*.31,e+w*.235,z-.17*d,w*.15,w*.43,w*.17);
+ s.face(brass,[a,e-.5,f+.04],[b,e-.5,f+.04],[b,e,f+.04],[a,e,f+.04]);
+ s.face(wine,[x-w*.09,e+.4,f+.04],[x,e+w*.24,f+.04],[x+w*.09,e+.4,f+.04]);
+ s.face(0x835765,[a,y,f+.04],[b,y,f+.04],[b,y+h*.10,f+.04],[a,y+h*.10,f+.04]);
+ for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+  const c=(i+3*j+n)%5?(n%4?sun:burn):ink;
+  const u=x+(i-1)*w*.29,l=y+(.14+j*.43)*h,t=l+.25*h;
+  const plane=(u,v)=>[u,v,f+.03];
+  if(i===1&&!j){
+   s.face(ink,[u-w*.09,y,f+.08],[u+w*.09,y,f+.08],[u+w*.09,t,f+.08],[u-w*.09,t,f+.08]);
+   s.face(sun,plane(u-w*.09,t),plane(u+w*.09,t),plane(u,t+h*.093));
+  }else{
+   s.face(c,plane(u-w*.064,l),plane(u+w*.064,l),plane(u+w*.064,t),plane(u-w*.064,t));
+  }
+  const side=(u,v)=>[b+.03,v,z+u*d];
+  s.face(c,side((i-1)*.3-.065,l),side((i-1)*.3+.065,l),side((i-1)*.3+.065,t),side((i-1)*.3-.065,t));
+ }
+}
+
+function basilica(s){
+ s.drum(0x725967,0,-.5,-3,24,21,7,12);
+ s.drum(brass,0,5,-3,22,22,1.3,12);
+ s.block(pearl,0,13,-3,23,14,20);
+ // Copper cupolas over a clerestory of warm arched openings.
+ for(const [x,z,y,r,h] of [[0,-3,19,10,13],[-14,5,4,5.1,18],[14,5,4,5.1,18]]){
+  const n=10;
+  s.drum(0xe9be94,x,y,z,r,r*.94,h,n);
+  for(let i=0;i<n;i++){
+   const a=TAU*(i+.5)/n;
+   const p=(u,l,d=.95)=>[x+r*(d*Math.cos(a)-u*Math.sin(a)),y+h*l,z+r*(d*Math.sin(a)+u*Math.cos(a))];
+   for(const side of sides){
+    s.face(wine,p(0,.90,.973),p(.19*side,.72,.973),p(.19*side,.23,.973),p(0,.23,.973));
+    s.face(sun,p(0,.82,.98),p(.11*side,.69,.98),p(.11*side,.27,.98),p(0,.27,.98));
+   }
+  }
+  const cap=y+h;
+  s.drum(brass,x,cap-1,z,r*1.08,r*1.08,1.35,n);
+  s.drum(teal,x,cap,z,r*.98,r*.91,r*.57,n);
+  s.drum(0x4fa2a6,x,cap+r*.57,z,r*.91,r*.45,r*.52,n);
+  s.drum(brass,x,cap+r*1.09,z,r*.45,r*.13,r*.24,n);
+  s.drum(sun,x,cap+r*1.33,z,r*.13,0,r*.86,6);
+  for(let i=0;i<n;i++){
+   const a=i*TAU/n;
+   const boss=(d,u)=>[x+r*d*Math.cos(a),cap+u*r,z+r*d*Math.sin(a)];
+   s.beam('#eeae68',boss(.98,0),boss(.91,.57),.22);
+   s.beam('#eeae68',boss(.91,.57),boss(.45,1.09),.22);
+  }
+ }
+ for(const side of sides){
+  s.face(wine,[side*9,19,7.1],[0,27,7.1],[0,19,7.1]);
+  s.beam(brass,[side*9,19,7.4],[0,27,7.4],.76);
+ }
+ for(let i=-1;i<=1;i++)s.block(sun,i*4.4,12,7,2.55,9,.3);
+}
+
+function valley(k){
+ // Two rows of folded peaks. Keep the saddle behind the airborne town low.
+ for(const side of sides)for(let j=0;j<10;j++){
+  const t=.139+.023*j,high=j%4===0||j===5;
+  const g=k.site(t,side*(high?353:248));
+  g.position.y=-10;
+  const range=new Section(),h=side<0&&j>=3&&j<=5?102+j*4:high?272:123+j%4*21;
+  const tip=[0,h,0];
+  const ridge=Array.from({length:9},(_,i)=>{
+   const a=i*TAU/9,r=135+22*Math.cos(a*3+j);
+   return [polar(r,a,0),polar(r*.58,a+.15,h*(.28+.06*(i%3))),polar(r*.25,a,h*(.64+.16*(i%2)))];
+  });
+  for(let i=0;i<ridge.length;i++){
+   const [a,b,c]=ridge[i],[d,e,f]=ridge[(i+1)%ridge.length];
+   range.face(0x3e466a,a,d,b);range.face(0x444669,b,d,e);
+   range.face(high?0x77728d:0x495072,b,e,c);range.face(high?0x9b8fa7:0x685b7b,c,e,f);
+   range.face(high?0xc6afbb:0x8a7896,c,f,tip);
+  }
+  k.faces(g,range);
+ }
+ // The same gabled neighbourhood that will break away from its foundations.
+ for(const [i,t] of [.15,.159,.168,.181,.195,.211,.224,.236].entries()){
+  for(const side of sides){
+   if(side<0&&i>=2&&i<6)continue;
+   const g=k.site(t,side*(53+(i%3)*7),side<0?-23:-8);
+   const town=new Section();
+   town.drum(0x53495a,0,-125,0,43,31,125,8);
+   town.drum(0x806363,0,-3,0,32,31,3,8);
+   for(let j=0;j<4;j++){
+    const x=side*(j%2?9:-9),z=j<2?-9:9;
+    house(town,x,0,z,12+(i+j)%4,10+(3*i+5*j)%14,14,i+j);
+   }
+   k.faces(g,town);
+  }
+ }
+}
+
+function sokovia(k,m){
+ const site=k.site(m.sokovia,-90);
+ site.name='Sokovia · crater';
+ const chunk=new Section(),crater=new Section(),shards=new Section(),jets=new Section();
+ // The rim, the matching socket below and the underside of the rock share
+ // an irregular perimeter. The moving mass starts nested inside the socket.
+ const cliff=Array.from({length:32},(_,i)=>{
+  const a=TAU*i/32,w=1-Math.max(0,Math.cos(a));
+  return [polar(59,a,-14),polar(67+8*w*Math.sin(i*4),a,-13-i%4),
+    polar(68+24*w,a+.03,-32-i%3*5),polar(64+(65+22*Math.sin(i*4))*w,a,-117)];
+ });
+ const lip=Array.from({length:32},(_,i)=>{
+  const a=TAU*i/32,r=54+3*Math.sin(i*2.4);
+  return [polar(r,a,0),polar(r*.98,a,-5-i%3),polar(r*.78,a+.03,-15-i%4*2),
+   polar(r*.31,a,-28-(i*7)%10)];
+ });
+ for(const [i,row] of lip.entries()){
+  const j=(i+1)%lip.length,next=lip[j],a=TAU*i/32,b=TAU*j/32;
+  chunk.face(0x9c7765,[0,0,0],row[0],next[0]);
+  for(let l=0;l<3;l++){
+   const c=[0x69525a,0x594153,0x393149][l];
+   chunk.face(c,row[l],row[l+1],next[l]);
+   chunk.face([0x876255,0x735460,0x4a3a50][l],row[l+1],next[l+1],next[l]);
+  }
+  chunk.face(ink,row[3],[0,-37,0],next[3]);
+  const [rim,crown,ledge,root]=cliff[i],[rimB,crownB,ledgeB,rootB]=cliff[j];
+  crater.face(0x856572,rim,crown,crownB,rimB);
+  crater.face(0x51435a,crown,ledge,ledgeB);
+  crater.face(0x6e566b,crown,crownB,ledgeB);
+  crater.face(0x3d344a,ledge,ledgeB,root);
+  crater.face(0x534259,ledgeB,rootB,root);
+  if(i%3===0){
+   crater.beam('#b57362',rim,crown,.84);
+   crater.beam('#b57362',crown,ledge,.73);
+  }
+  crater.face(ink,polar(59,a,-14),polar(34,a,-54),polar(34,b,-54),polar(59,b,-14));
+  if(i%2===0){
+   const nozzle=polar(39,a,-18),tip=polar(43,a,-31-(i*11)%21);
+   chunk.drum(ink,nozzle[0],-21,nozzle[2],3.6,3.9,10,7);
+   chunk.drum(ice,nozzle[0],-22,nozzle[2],3,3.7,1.8,7);
+   for(const side of sides){
+    jets.face(side>0?ice:'#398dbf',polar(39,a+side*.068,-21.5),polar(39,a,-21.5),tip);
+   }
+  }
+  // Small outcrops split away from the slower skirt of the city.
+  const r=49+8*Math.sin(i*1.2),x=r*Math.cos(a),z=r*Math.sin(a);
+  const h=-17-i%7*3,w=.86+(i*5)%7*.33;
+  const top=[x+w,h+w,z],base=[x-w,h-w*1.37,z+w*.81];
+  const points=[[x-w,h+w*.6,z],[x+w*.2,h,z+w],[x+w,h-.43*w,z-w],[x-w*.8,h,z-w]];
+  for(let l=0;l<4;l++){
+   const a=points[l],b=points[(l+1)%4];
+   shards.face(i%3?0x956a68:0x755f76,a,b,top);
+   shards.face(0x493951,b,a,base);
+  }
+ }
+ crater.drum(ink,0,-108,0,35,36,55,12);
+ k.faces(site,crater);
+ chunk.drum(ink,0,-38,0,11,20,15,12);
+ chunk.drum(ice,0,-39,0,10,11,2.3,12);
+ chunk.drum(teal,0,-40,0,7,10,1.6,12);
+ for(let j=0;j<12;j++)jets.face(j%2?'#3892dc':'#5abbfa',polar(7,j*TAU/12,-39),polar(7,(j+1)*TAU/12,-39),[0,-68,0]);
+ basilica(chunk);
+ for(let i=0;i<15;i++){
+  const a=i*TAU/15,[x,y,z]=polar(i%3===0?36:41,a,-.2);
+  house(chunk,x,y,z,10+i%4,7+(i*7)%12*(i<5?.62:1),10+i%5,i);
+  const [u,,w]=polar(43,a+TAU/30,0);
+  chunk.drum(0x235457,u,0,w,2.55,0,6+i%8,5);
+ }
+ const city=k.actor(site,'Sokovia · a city torn from its foundations',0,-14,0,chunk);
+ const rock=k.actor(city,'Falling masonry',0,0,0,shards);
+ const current=k.actor(city,'Sokovia · lift current',0,0,0,jets);
+ return (t,p)=>{
+  city.visible=p<.446;
+  const lift=ease((p-m.sokovia+.036)/.043);
+  city.position.y=-14+67*lift;
+  city.rotation.y=.09*lift;
+  rock.position.y=-34*lift;
+  rock.rotation.y=-.12*lift;
+  current.visible=lift>.02;
+  current.scale.y=.98+.035*Math.sin(t*6);
+ };
+}
+
+// A sequence of iron viaducts carries the eye from the intact arch to the
+// fractured one. Upper and lower chords share the same springing points.
+function pass(k,{course,group}){
+ const span=new Section();
+ for(let i=0;i<4;i++){
+  const t=.23+i*.011,root=k.site(t,0,0,true),s=new Section();
+  root.name='High pass';
+  for(const side of sides){
+   const x=side*23;
+   s.block(slate,x,-58,0,7,126,8);
+   s.block(blue,x,9,0,5.8,20,6);
+   for(const y of [0,16]){
+    s.block(brass,x,y,0,7,2.5,7);
+    s.block(sun,x,y,0,7.2,.4,7.1);
+   }
+   s.block(ink,x,8,3,3,11,1.1);
+   s.block(ice,x,8,3.61,.7,9,.22);
+   const end=i===3?5:i===2?7:8;
+   const arch=(j,r)=>[side*23*Math.cos(j*Math.PI/16),17+r*Math.sin(j*Math.PI/16),0];
+   for(let j=1;j<=end;j++){
+    const from=arch(j-1,16),to=arch(j,16),a=arch(j-1,12),b=arch(j,12);
+    s.beam(metal,from,to,1.5,4.6);s.beam(brass,a,b,1.15,4.4);
+    s.beam(blue,j%2?from:a,j%2?b:to,.82,3);
+    s.beam(sun,[a[0],a[1],2.25],[b[0],b[1],2.25],.34);
+   }
+   if(end<8)s.beam(burn,arch(end,12),arch(end,16),.8,4.7);
+   if(i){
+    const pin=u=>point(course.point(t-.011+.011*u),x,16-24*u*(1-u)).toArray();
+    let a=pin(0);
+    for(let j=1;j<=12;j++){
+     const b=pin(j/12);
+     span.beam(i===3?burn:sun,a,b,.42);
+     if(j%3===0&&j!==12){
+      const f=course.point(t-.011+.011*j/12),foot=point(f,side*18,-1.89);
+      span.beam(brass,b,foot.toArray(),.33);
+      span.beam(slate,point(f,side*f.width*.5,-1.89).toArray(),foot.toArray(),.61);
+     }
+     a=b;
+    }
+   }
+  }
+  if(i<2){
+   s.drum(brass,0,27,0,1.2,3,6,6);
+   s.drum(sun,0,26,0,2,1.6,1.8,6);
+   s.drum(ice,0,21,0,.04,1.77,5,6);
+  }
+  k.faces(root,s);
+ }
+ k.faces(group,span);
+}
+
+// Cut the five rings of the supplied shield along one lightning-shaped
+// seam. Both pieces use the same cut and retain their own exposed edges.
+function brokenShield(k,stage){
+ const plate=k.node(stage,47,18,10,'Broken shield omen');
+ plate.rotation.y=-.61;
+ const chips=[];
+ for(const side of sides){
+  const s=new Section();
+  const bands=[[0,0],[.424,.15],[.631,-.15],[.792,.085],[.965,-.13],[1,-.13]];
+  const colors=['#295da1','#ee3741','#e7f2ff','#e33c44','#ffae63'];
+  const p=(j,i,d=0)=>{
+   const [r,w]=bands[j],a=i*Math.PI/20*side+w;
+   return [10*r*Math.sin(a),10*r*Math.cos(a),.8-1.75*r*r-d];
+  };
+  for(let i=0;i<20;i++){
+   for(let j=0;j<5;j++){
+    if(!j)s.face(colors[0],p(0,i),p(1,i),p(1,i+1));
+    else s.face(colors[j],p(j,i),p(j+1,i),p(j+1,i+1),p(j,i+1));
+    if(!j)s.face(ink,p(0,i,.76),p(1,i+1,.76),p(1,i,.76));
+    else s.face(ink,p(j,i,.76),p(j,i+1,.76),p(j+1,i+1,.76),p(j+1,i,.76));
+   }
+   s.face(metal,p(5,i),p(5,i+1),p(5,i+1,.76),p(5,i,.76));
+  }
+  for(const edge of [0,20])for(let j=0;j<5;j++){
+   s.face(burn,p(j,edge),p(j+1,edge),p(j+1,edge,.76),p(j,edge,.76));
+   s.beam(sun,p(j,edge),p(j+1,edge),.14);
+  }
+  const star=i=>{
+   const r=i%2?1.66:3.8,a=i*TAU/10*side+.15;
+   return [r*Math.sin(a),r*Math.cos(a),.92];
+  };
+  for(let i=0;i<5;i++)s.face(snow,[0,0,.94],star(i),star(i+1));
+  chips.push(k.actor(plate,'Fracture',0,0,0,s));
+ }
+ return p=>{
+  // A hairline opens before the fracture cue. The halves spring apart
+  // on the hit, recoil and hold their silhouettes for the departure.
+  plate.visible=p>-.21&&p<.21;
+  const split=.13*ease((p+.013)/.008)+ease((p+.005)/.0028)-.13*ease((p+.0022)/.004);
+  for(let i=0;i<2;i++){
+   const sign=sides[i],piece=chips[i];
+   piece.position.set(sign*(.08+1.49*split),-sign*split*1.36,sign*split*.48);
+   piece.rotation.set(0,sign*split*.25,-sign*split*.084);
+  }
+ };
+}
+
+function shadow(s,x,z,w,d){
+ for(let i=0;i<14;i++){
+  const p=j=>[x+Math.cos(TAU*j/14)*w,.03,z+Math.sin(TAU*j/14)*d];
+  s.face(0x1e263b,[x,.03,z],p(i),p(i+1));
+ }
+}
+
+function warning(k,m){
+ const stage=k.site(m.warning),ground=new Section();
+ stage.name='Tony’s warning';
+ ground.block(ink,40,-58,4,35,113,35);
+ ground.block(slate,40,-1.7,4,39,3.4,39);
+ ground.block(brass,40,-1.6,4,39.5,.42,39.5);
+ shadow(ground,29,3,8,5);
+ shadow(ground,47,10,8.6,8.6);
+ // Leaving only half the gallery standing lets the sky show through
+ // behind the first separation. The projector is seated in the stone.
+ for(const [x,z,h] of [[24,-13,10],[32,-13,7],[55,-13,22],[57,0,13],[56,19,6]]){
+  ground.block(blue,x,h*.47,z,5,h,5);
+  ground.block(metal,x,h-.8,z,5.4,1.15,5.4);
+  if(h<12)ground.beam(brass,[x-1,h-1,z],[x-1.5,h+3,z],.41);
+ }
+ ground.drum(ink,47,0,10,8,7.4,1.4,16);
+ ground.drum(ice,47,1.4,10,6.9,6.5,.4,16);
+ ground.drum(blue,47,1.8,10,5.6,3.2,.8,16);
+ ground.drum(ice,47,2.6,10,2,1.6,.6,10);
+ for(let i=0;i<10;i++){
+  const a=i*TAU/10;
+  ground.beam('#67bbd9',[47+Math.cos(a),3,10+Math.sin(a)],[47+5*Math.cos(a),10,10+4*Math.sin(a)],.12);
+ }
+ k.faces(stage,ground);
+ const figure=k.node(stage,28,0,4);
+ figure.rotation.y=.41;
+ hero(k,figure,'charge',1.75).userData.dynamic=false;
+ const split=brokenShield(k,stage);
+ // Pairs of masonry vaults along the failing causeway. Copper lining
+ // continues up the broken edges and gives way to the runway lights.
+ for(const side of sides)for(let j=0;j<5;j++){
+  if(side>0&&j===3)continue;
+  const g=k.site(.27+j*.012,side*(42+6*(j%3)),-8);
+  const s=new Section(),h=[29,23,15,9,6][j],x=-side*7;
+  s.block(ink,0,-55,0,28,110,46);
+  s.block(slate,0,-1,0,31,2,49);
+  for(const z of [-17,0,17]){
+   s.block(blue,x,h*.5,z,5,h,5);
+   s.block(brass,x,h-.5,z,6,2.2,6);
+   s.block(sun,x,h-.2,z,6.3,.31,6.2);
+   if(z<17){
+    const a=[x,h,z],b=[x,h,z+17],c=[x,h+4,z+8.5];
+    s.beam(metal,a,c,1.2);s.beam(metal,b,c,1.2);
+    s.beam(brass,a,b,.58);
+   }
+  }
+  k.faces(g,s);
+ }
+ return p=>split(p-m.warning);
+}
+
+// Cross sections of the fuselage and nacelles, nose along +X. The wing
+// box enters the fuselage and the pylons start inside their wing panels.
+function airliner(){
+ const s=new Section(),n=16;
+ const section=(x,h,r,z=0)=>Array.from({length:n},(_,i)=>[x,h+r*Math.cos(i*TAU/n),z+r*Math.sin(i*TAU/n)]);
+ const rows=[[-34,3,.35],[-23,1.4,2.7],[-17,.5,4],[20,.5,4],[25,.36,3.72],[28,-.24,2.93],[31,-.57,1.48],[32,-.6,.13]];
+ let last;
+ for(const [j,row] of rows.entries()){
+  const ring=section(...row);
+  if(j)for(let i=0;i<n;i++){
+   const band=Math.min(i,n-1-i),window=j===5&&band<4;
+   const color=window?ink:band>=5?blue:band===4?teal:pearl;
+   const a=(i+1)%n;
+   s.face(color,last[i],last[a],ring[a],ring[i]);
+  }
+  last=ring;
+ }
+ for(const side of sides){
+  for(let i=0;i<19;i++){
+   const x=i*1.98-16;
+   s.face(ink,[x,1.1,side*3.93],[x+.94,1.1,side*3.93],[x+.94,2.21,side*3.7],[x,2.21,side*3.7]);
+  }
+  const arrow=(a,b,c,d,r,y,dy)=>{
+   const wing=h=>[[a,h,0],[b,h,0],[c,h+dy,side*r],[d,h+dy,side*r]];
+   s.hull(metal,wing(y-.56),wing(y+.25));
+   s.beam(teal,wing(y)[3],wing(y)[0],.68);
+   s.beam(side<0?burn:ice,wing(y)[3],wing(y)[2],.78);
+  };
+  arrow(-9,10,-12,-17,32,-.7,2.5);
+  arrow(-31,-22,-30,-34,11,2.15,1.3);
+  const z=side*13;
+  s.beam(blue,[-.5,.23,z],[4,-3.15,z],2);
+  const rear=section(-2,-3.2,1.62,z),front=section(6,-3.2,2.46,z),rim=section(6.24,-3.2,2.1,z);
+  s.hull(pearl,rear,front,false);s.hull(teal,front,rim,false);
+  for(let i=0;i<n;i++){
+   s.face(ink,[6.26,-3.2,z],rim[i],rim[(i+1)%n]);
+   s.face(ink,[-2,-3.2,z],rear[i],rear[(i+1)%n]);
+  }
+  s.beam(metal,[6,-3.2,z],[6.6,-3.2,z],.88);
+ }
+ const tail=z=>[[-21,3,z],[-31,3,z],[-34,16,z],[-30,16,z]];
+ s.hull(teal,tail(-.57),tail(.57));
+ for(const d of sides)s.face(sun,[-30.7,11,d*.6],[-31,14,d*.6],[-26.8,10.7,d*.6],[-25.7,8.9,d*.6]);
+ return s;
+}
+
+// The bridge screens the far runway during the warning. Its first floor
+// continues over the carriageway. Crossing it reveals the waiting pair.
+function airbridge(k){
+ const g=k.site(.325,0,0,true),s=new Section();
+ g.name='Transfer hall';
+ s.block(ink,0,24,0,154,20,23);
+ s.block(slate,0,14,0,158,1.3,24);
+ s.block(blue,0,34,0,158,2,24);
+ s.block(brass,0,32,11.6,154,.6,.4);
+ for(const side of sides){
+  s.block(ink,side*50,-41,0,56,110,23);
+  s.block(blue,side*24,7,0,4.5,16,24);
+  s.block(brass,side*21.78,6,0,.48,14,24.24);
+  s.block(ice,side*19,13.3,0,.77,.3,23);
+  s.block(sun,side*24,11,0,5.3,.46,24.5);
+  for(let i=0;i<8;i++){
+   const x=side*i*9;
+   s.block(0x254461,x+side*4.5,23,11.6,8.52,13,.38);
+   s.beam(slate,[x,i%2?16:30,11.9],[x+side*9,i%2?30:16,11.9],1);
+   s.block(i%2?ice:sun,x+side*4.5,15.35,11.65,6,.38,.4);
+  }
+  for(let j=-8;j<=8;j+=4)s.beam(j===0?ice:metal,[0,13.28,j],[side*22,13.28,j],.5);
+ }
+ k.faces(g,s);
+}
+
+const deckHeight=z=>Math.sign(z)*Math.max(0,Math.abs(z)-16)*.037;
+function runway(k,course,site,m){
+ // Sweep the inner kerbs along the real spline. The outer hardstands are
+ // straight. They meet halfway across the apron in each cross section.
+ site.updateWorldMatrix(true,false);
+ for(const side of sides){
+  const s=new Section();
+  let prev;
+  for(let i=0;i<=60;i++){
+   const t=m.airport+(i-34)*.0019;
+   const f=course.point(t);
+   const curb=site.worldToLocal(point(f,side*(f.width/2+3.5),-1.2));
+   const z=curb.z,y=deckHeight(z);
+   const p=(u,h=0)=>[curb.x+side*u,y+h,z];
+   if(prev){
+    const join=(c,u,w,h)=>s.face(c,prev(u,h),p(u,h),p(w,h),prev(w,h));
+    const end=[side*196,y,z],far=[side*196,...prev(0).slice(1)];
+    s.face(0x364156,prev(0),p(0),end,far);
+    s.face(ink,p(0),prev(0),prev(0,-112),p(0,-112));
+    s.face(slate,far,end,[side*196,y-112,z],[side*196,far[1]-112,far[2]]);
+    join('#f3bd69',.7,1.24,.035);
+    join(0x928666,15,15.74,.035);
+    if(i%3===0)join(metal,9,10.3,.035);
+    if(i===13||i===46)for(let j=0;j<5;j++)join(pearl,1.8+j*2.7,3.52+j*2.7,.036);
+   }
+   if(i%2===0){
+    s.block(slate,...p(.5,.2),1,.62,1);
+    s.block(i%8===0?burn:ice,...p(.5,.66),.9,.47,.94);
+   }
+   if(i%3===0&&(i<13||i>46)){
+    // Approach bars step down to the painted runway thresholds.
+    const h=2.5+.16*Math.abs(i<13?i-13:i-46);
+    s.block(slate,...p(8,h*.5),.6,h,.8);
+    s.block(brass,...p(8,h),5,.5,.5);
+    for(const dx of [-1.85,0,1.85])s.block(i%2?sun:burn,...p(8+dx,h+.52),.87,.62,.6);
+   }
+   if(i===0||i===60)s.face(slate,p(0),p(0,-112),[side*196,y-112,z],[side*196,y,z]);
+   prev=p;
+  }
+  k.faces(site,s);
+ }
+}
+
+function terminal(k,site,side){
+ const g=k.node(site,side*113,0,3,'Terminal concourse');
+ const s=new Section(),cool=side<0;
+ const x=u=>side*u;
+ const bay=24;
+ s.block(ink,x(25),4,0,50,25,10*bay);
+ s.block(slate,x(25),20,0,50,9,10*bay);
+ s.block(brass,x(22),11,0,59,1.2,10*bay);
+ for(let j=0;j<10;j++){
+  const z=(j-5)*bay;
+  const panel=(u,h,t)=>[x(u),h,z+t*bay];
+  // Sloping blue glass, a bright mullion and one diagonal reflection.
+  const top=t=>panel(-4,25,t),bottom=t=>panel(-.8,11,t);
+  s.face(cool?'#2a6388':'#886462',top(0),top(1),bottom(1),bottom(0));
+  s.face(cool?'#3c82a2':'#ad8267',panel(-4.12,25,0),panel(-4.12,25,.38),panel(-.92,11,.79),panel(-.92,11,.56));
+  for(let a=0;a<4;a++){
+   const t=a/4;
+   s.beam(blue,bottom(t),top(t),.45);
+   s.beam(cool?ice:sun,panel(-1.52,13,t+.025),panel(-1.52,13,t+.21),.58);
+  }
+  const color=j%2?pearl:metal;
+  const tooth=(t,y)=>[panel(-14,y,t),panel(51,y+4,t)];
+  const [a,b]=tooth(0,25),[c,d]=tooth(.5,30),[e,f]=tooth(1,25);
+  s.face(color,a,b,d,c);s.face(0x7187a4,c,d,f,e);
+  s.beam(metal,a,c,1.08);s.beam(metal,c,e,1.08);
+  const foot=panel(-9,-9,.5),fork=panel(-9,15,.5);
+  s.beam(slate,foot,fork,2.2);s.beam(brass,fork,a,1.4);s.beam(brass,fork,e,1.4);
+  s.beam(snow,panel(-14,24.6,0),panel(-14,24.6,1),.48);
+  if(j%3===0){
+   s.block(blue,x(-15),8,z+12,31,5,5);
+   s.block(metal,x(-15),10.6,z+12,32,.5,5.6);
+   s.block(slate,x(-29),2,z+12,2,12,3.7);
+   s.block(ice,x(-15),8,z+14.6,29,1.05,.26);
+  }
+ }
+ k.faces(g,s);
+}
+
+function tower(k,site){
+ const g=k.node(site,-45,deckHeight(175),175,'Air traffic control');
+ const s=new Section();
+ s.drum(blue,0,-4,0,14,8,10,10);
+ s.drum(metal,0,5,0,7,4.1,39,10);
+ for(let i=0;i<10;i++){
+  const a=TAU*i/10,b=TAU*(i+1)/10;
+  s.beam(blue,polar(7,a,5),polar(4.4,a,43),1.24);
+  s.face(i%3?'#366b91':'#59b6ce',polar(10,a,47),polar(10,b,47),polar(14,b,55),polar(14,a,55));
+  s.beam(metal,polar(10,a,47),polar(14,a,55),.6);
+ }
+ s.drum(blue,0,39,0,5.9,12,7,10);
+ s.drum(sun,0,45.9,0,12,12,1.2,10);
+ s.drum(ink,0,47,0,9,9,9,10);
+ s.drum(metal,0,55,0,15,13,2.5,10);
+ s.drum(ink,0,57.5,0,10,8,1.5,10);
+ s.drum(blue,0,59,0,1.7,.84,7,8);
+ s.drum(burn,0,63,0,2,2,.86,8);
+ k.faces(g,s);
+ const radar=new Section();
+ radar.block(ink,0,0,0,15,3,1.4);
+ radar.block(ice,0,0,.73,14.7,1.45,.18);
+ radar.block(burn,0,0,-.73,14.7,1.45,.18);
+ return k.actor(g,'Sweep radar',0,66,0,radar);
+}
+
+function confrontation(k,site){
+ const armor=k.node(site,-44,12,0,'Runway · repulsors');
+ const cap=k.node(site,32,0,0,'Runway · shield');
+ armor.userData.dynamic=cap.userData.dynamic=true;
+ const charge=hero(k,armor,'charge',3);
+ const defend=hero(k,cap,'defend',3);
+ const shade=new Section();
+ shadow(shade,33,-1,13.2,7.6);
+ k.faces(site,shade);
+ // The two boot jets run directly down from the soles in figure space.
+ const sparks=new Section(),ray=new Section(),flare=new Section();
+ for(const side of sides){
+  const x=side*7.8,z=side*3.75;
+  sparks.drum('#3ca0f2',x,-11,z,.05,1.94,11.1,8);
+  sparks.drum(snow,x,-5,z,1.15,2.17,5.12,8);
+ }
+ k.actor(armor,'Boot jets',0,0,0,sparks);
+ ray.drum(snow,0,0,0,.91,1.31,1,9);
+ for(let j=0;j<15;j++){
+  const a=TAU*j/15;
+  const p=(r,h)=>[r*Math.cos(a),r*Math.sin(a),h];
+  const l=5+((j*7)%10);
+  flare.face(j%2?sun:ice,p(0,0),p(l,2.3),[2.5*Math.cos(a+.58),2.5*Math.sin(a+.58),.56]);
+  if(j%3===0)ray.beam(ice,polar(1.33,a,0),polar(1.8,a,1),.25,.2);
+ }
+ const bolt=k.actor(site,'Palm to shield',0,0,0,ray);
+ const impact=k.actor(site,'Shield flare',0,0,0,flare);
+ const palm=v(0,0),shield=v(0,0),axis=v(0,0),up=v(0,1);
+ return (t,d)=>{
+  const approach=ease((d+.075)/.046),rush=ease((d+.029)/.024);
+  const strike=d+.005,contact=ease(strike/.0007),release=1-ease((d-.002)/.006);
+  const reach=ease((strike+.001)/.001),fire=contact*release,beam=reach*release;
+  armor.rotation.set(0,.44+.47*rush,-.15*rush+.052*fire,'ZXY');
+  armor.position.set(-68+24*approach+11*rush-2*fire,24-9*approach-9*rush+.63*Math.sin(t*2.6),-54+48*approach+6*rush);
+  cap.rotation.y=-.6-.34*rush+.06*fire;
+  // Sample the white disc and the raised centre of the star on the
+  // supplied sculptures after the lunge and recoil. Both are expressed
+  // in the runway frame so no camera or road banking enters the beam.
+  palm.set(2.8,11,6.58).multiply(charge.scale).applyQuaternion(armor.quaternion).add(armor.position);
+  shield.set(-1.7,9.4,5.41).multiply(defend.scale).applyQuaternion(cap.quaternion).add(cap.position);
+  axis.subVectors(shield,palm);
+  bolt.visible=beam>.001;
+  impact.visible=fire>.001;
+  bolt.position.copy(palm);
+  bolt.scale.set(beam,axis.length()*reach,beam);
+  bolt.quaternion.setFromUnitVectors(up,axis.normalize());
+  impact.position.copy(shield);
+  impact.rotation.set(0,cap.rotation.y*.6,t*1.2);
+  impact.scale.setScalar(fire*(.81+.16*Math.sin(t*14)));
+ };
+}
+
+function airport(k,{course},m){
+ const site=k.site(m.airport);
+ site.name='Airport · two teams';
+ airbridge(k);
+ runway(k,course,site,m);
+ const plane=airliner(),gear=new Section();
+ for(const [x,z] of [[21,0],[-5,4],[-5,-4]]){
+  gear.beam(blue,[x,-2,z*.68],[x,-7,z],.8);
+  gear.block(ink,x,-7.03,z,2.81,2.54,1.63);
+ }
+ for(const side of sides){
+  terminal(k,site,side);
+  const stand=k.node(site,side*67,deckHeight(side*67),side*67);
+  stand.rotation.x=-Math.atan(.037);
+  const parked=k.node(stand,0,.69*8.3,0,'Parked jet');
+  parked.rotation.y=side>0?2.63:.42;
+  parked.scale.setScalar(.69);
+  k.faces(parked,plane);
+  k.faces(parked,gear);
+  const shade=new Section();
+  shadow(shade,0,0,20,6);
+  k.faces(stand,shade);
+ }
+ const radar=tower(k,site);
+ const jet=k.actor(site,'Crossing transport plane',0,0,0,plane);
+ jet.scale.setScalar(1.21);
+ const duel=confrontation(k,site);
+ return (t,p)=>{
+  radar.rotation.y=t*1.45;
+  const d=p-m.airport,u=(d+.040)/.024;
+  jet.position.set(470*u,59+44*Math.max(-.5,u),108-33*u);
+  jet.rotation.set(-.17*Math.sin(u*3),.08,.14);
+  duel(t,d);
+ };
+}
+
+export function ascent(k,context,m){
+ valley(k);pass(k,context);
+ const lift=sokovia(k,m),vision=warning(k,m),teams=airport(k,context,m);
+ return (t,p)=>{lift(t,p);vision(p);teams(t,p)};
+}

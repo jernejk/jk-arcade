@@ -30,7 +30,10 @@ export function guideRoute(c){
  const route=itinerary(c,c.tourStops?.(c.base||c)??stops[c.id]);
  // A one-shot story begins at zero, never in the closing scene just because
  // its first real landmark lies beyond the normal establishing-shot lead.
- if(c.storyFinish){route[0].span+=route[0].start;route[0].lead=route[0].s;route[0].start=0;}
+ if(c.storyFinish)for(const stop of route){
+  stop.start=stop.begin*c.length;
+  stop.lead=stop.s-stop.start;
+ }
  return route;
 }
 // A stop keeps the same address even when the order changes in reverse.
@@ -138,6 +141,10 @@ export class Guide {
    if(t<1)return {index,stop,kind:'landmark',t,progress:t};
   }
   const shot=shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion||this.framed&&this.mode===0);
+  const {course,me}=this.race;
+  if(this.storyScenic&&course.continuous(me.s/course.length)){
+   return {...shot,kind:'horizon',t:0,reveals:this.motion?course.scenicReveals:null};
+  }
   if(!this.framed||this.mode!==0)return shot;
   const hero=this.storyScenic&&this.race.course.heroShot?.(this.race.course,this.race.me.s);
   if(hero)return {...shot,kind:'landmark',stop:{...shot.stop,...hero},t:this.motion?hero.t:.5};
@@ -159,6 +166,7 @@ export class Guide {
   const next=this.route[this.storyScenic?Math.max(0,Math.min(index,this.route.length-1)):wrap(index,this.route.length)];
   // Travel only changes the pose. Results use the frozen timing table.
   me.s=this.storyScenic?Math.max(0,next.start+.01):Math.round((me.s-next.start)/course.length)*course.length+next.start+.01;
+  if(course.tourDrive)me.ride=null;
   me.speed=tourSpeed;
   me.x=me.vx=me.steer=0;
  }
@@ -168,6 +176,7 @@ export class Guide {
   const hud=$('hud');
   hud.hidden=false;
   hud.classList.add('tour');
+  hud.classList.toggle('story-tour',this.storyScenic);
   hud.classList.remove('clean');
   $('guide').innerHTML=`<div id="guide-actions">
     ${done?btn('results','Results '+ico('next'),'primary'):btn('atlas',ico('pin')+(this.storyScenic?'Chapters':'Tours'))}
@@ -213,7 +222,7 @@ export function clearGuide(ico){
  const hud=$('hud');
  if(!$('guide').contains($('district')))return;
  hud.insertBefore($('district'),$('banner'));
- hud.classList.remove('tour','clean');
+ hud.classList.remove('tour','clean','story-tour');
  $('guide').replaceChildren();
  $('angle').innerHTML=ico('camera');
  $('angle').setAttribute('aria-label','Change camera');

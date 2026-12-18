@@ -1,30 +1,6 @@
 // Vector Tide • Four-beat scores, in sixteenths. Each voicing starts with
 // the bass note. Melody entries are [onset, note, length] within that bar.
 const scores = {
-  // Original motifs for the Doom scenic visit, not film recordings. The
-  // motif loses its pulse at the Snap and returns one interval brighter.
-  doomrise: {
-    bpm: 124, swing:.045,
-    chords:[[36,48,55,60,63],[39,51,58,63,67],[32,48,55,60,67],[34,50,57,62,65]],
-    melody:[[[0,60,2],[4,67,3],[8,70,2],[12,67,3]],[[0,63,3],[5,67,2],[9,74,4]],
-      [[0,60,4],[6,63,2],[8,67,3],[13,72,2]],[[0,62,3],[5,65,3],[10,67,5]]],
-  },
-  doomsnap: {
-    bpm:72,swing:0,
-    chords:[[29,41,48,53,56],[29,41,46,50,56],[26,38,45,50,53],[29,41,46,53,55]],
-    melody:[[],[[10,56,5]],[],[[9,53,5]]],
-  },
-  doomafter: {
-    bpm:86,swing:.017,
-    chords:[[36,48,51,55,58],[32,44,51,55,60],[29,41,48,55,57],[34,46,53,57,60]],
-    melody:[[[0,60,7],[11,55,4]],[[3,55,6]],[[2,57,7],[11,60,3]],[[8,58,7]]],
-  },
-  doomhope: {
-    bpm:113,swing:0,
-    chords:[[36,48,55,60,64],[33,45,52,57,60],[29,41,48,53,57],[31,43,50,55,62]],
-    melody:[[[0,60,2],[4,67,3],[8,72,2],[12,67,3]],[[0,64,3],[5,69,2],[9,72,4]],
-      [[0,60,4],[6,65,2],[8,69,3],[13,72,2]],[[0,62,3],[5,67,3],[10,74,5]]],
-  },
   // Sky Loom. Three thumb-piano strokes in the space of two kick drums.
   wakanda: {
     bpm: 144, swing: .08,
@@ -310,8 +286,8 @@ function envelope(ctx, out, t, level, duration, attack, sustain, release) {
 
 // A separate clock per score lets the outgoing band keep time through a fade.
 // The delay taps are feed-forward so everything decays after the last note.
-function scorePlayer(ctx, bank, out, id) {
-  const { bpm, swing, chords, melody } = scores[id]
+function scorePlayer(ctx, bank, out, id, score = scores[id]) {
+  const { bpm, swing, chords, melody, arrange } = score
   const beat = 15 / bpm // one sixteenth
   const band = gain(ctx, out)
   const sides = [stereo(ctx, band, -.48), band, stereo(ctx, band, .48)]
@@ -320,7 +296,7 @@ function scorePlayer(ctx, bank, out, id) {
     const send = filter(ctx, null, 'lowpass', dark ? 2200 : 4200)
     band.connect(send)
     for (const [pan, steps, level] of [[-.65,3,.23],[.65,6,.125]]) {
-      const echo = ctx.createDelay(1)
+      const echo = ctx.createDelay(Math.max(1,beat * 6))
       echo.delayTime.value = beat * steps
       send.connect(echo)
       echo.connect(gain(ctx, stereo(ctx, out, pan), dark ? level * .65 : level))
@@ -367,24 +343,8 @@ function scorePlayer(ctx, bank, out, id) {
       }
     }
 
-    if (id.startsWith('doom')) {
-      if (id === 'doomsnap') {
-        if (bar > 0 && s === 7) note('choir', root + 12, 6, .035)
-        hook('glass', .029, -.15)
-      } else if (id === 'doomafter') {
-        if (s === 0) harmony('choir', 14, .038)
-        if (s === 2) note('bass', root, 8, .071)
-        hook('tine', .072, 0)
-      } else {
-        if (s === 0 || s === 9) drum('kick', .16, .78)
-        if (s === 5 || s === 13) drum('snap', .075, .93)
-        if (s === 0) {
-          harmony('choir', 12, .046)
-          note('bass', root, 7, .12)
-        }
-        if (s === 9) note('bass', root + 7, 5, .085)
-        hook(id === 'doomhope' ? 'glass' : 'brass', .094, -.14)
-      }
+    if (arrange) {
+      arrange({s, bar, n, chord, root, high, side, drum, note, harmony, hook})
       return
     }
 
@@ -604,7 +564,7 @@ const spacing = {
   shield: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
 }
 
-function effect(ctx, bank, out, key, pan) {
+function effect(ctx, bank, out, key, pan, custom) {
   const start = ctx.currentTime + .004
   const path = stereo(ctx, out, pan)
   function tone(voice, pitch, end, length, vol, delay = 0, attack = .006, release = .065) {
@@ -628,6 +588,7 @@ function effect(ctx, bank, out, key, pan) {
     notes.forEach((note, i) => tone(voice, hz(note), hz(note), length, vol, i * interval, .007, .18))
   }
 
+  if (custom) return custom({tone, sweep, chime})
   switch (key) {
     case 'nav':
       tone('tine', 690, 572, .045, .148, 0, .004, .04)
@@ -717,7 +678,7 @@ function effect(ctx, bank, out, key, pan) {
   }
 }
 
-export function createAudio(extraRecordings) {
+export function createAudio(extraRecordings, live) {
   const playlist = extraRecordings ? {...recordings,...extraRecordings} : recordings
   let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
   let current, pending, tail
@@ -893,7 +854,7 @@ export function createAudio(extraRecordings) {
     if (pending?.deadline && t >= pending.deadline) failed(pending)
     if (current?.deadline && t >= current.deadline) failed(current)
     if (current?.score) {
-      current.schedule ??= scorePlayer(ctx, bank, current.bus, current.score)
+      current.schedule ??= scorePlayer(ctx, bank, current.bus, current.score, live?.scores?.[current.score])
       current.schedule(t, current.held)
       current.held = false
     }
@@ -989,7 +950,7 @@ export function createAudio(extraRecordings) {
   }
 
   function theme(id) {
-    const next = has(scores, id) || has(playlist, id) ? id : 'menu'
+    const next = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
     if (next === wanted || disposed) return
     wanted = next
     if (pending?.id === 'festival') {
@@ -1017,11 +978,12 @@ export function createAudio(extraRecordings) {
   }
 
   function cue(key, pan = 0) {
-    if (disposed || !ctx || !sfx || !has(spacing, key)) return
+    const custom = live && has(live.cues, key) && live.cues[key]
+    if (disposed || !ctx || !sfx || (!custom && !has(spacing, key))) return
     const menu = key === 'nav' || key === 'select'
     if (paused && !menu) return
     const t = ctx.currentTime
-    if (t - lastCue.get(key) < spacing[key]) return
+    if (!custom && t - lastCue.get(key) < spacing[key]) return
     lastCue.set(key, t)
     const finish = key === 'win' || key === 'finish'
     if (finish) stopEngine()
@@ -1030,7 +992,7 @@ export function createAudio(extraRecordings) {
       chase(duck.gain, finish ? .34 : .69, t, .026)
       chase(duck.gain, 1, t + (finish ? 1.15 : .35), .18)
     }
-    effect(ctx, bank, menu ? sfxBus : raceBus, key, clamp(pan, -1))
+    effect(ctx, bank, menu ? sfxBus : raceBus, key, clamp(pan, -1), custom)
   }
 
   function update(dt, data) {
