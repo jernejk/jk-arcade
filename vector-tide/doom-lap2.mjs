@@ -17,8 +17,10 @@ export function lap2Shot(course,p){
  const f=course.point(m.warning),r=new Vector3(f.right.x,0,f.right.z).normalize();
  const d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=(x,y,z)=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
- return {t:ramp(p,1.276,lap2Finish),eye:point(8,12,57),end:point(13,22,43),look:point(42,27,-3),
-  fov:52,portraitFov:81};
+ // Keep both foreground hands and the distant summit in a narrow phone
+ // frame: arc across the scene, rather than pushing in toward the mound.
+ return {t:ramp(p,1.276,lap2Finish),eye:point(9,14,59),end:point(14,20,58),look:point(47,22,7),
+  fov:61,portraitFov:82};
 }
 
 export function lap2Views(course){
