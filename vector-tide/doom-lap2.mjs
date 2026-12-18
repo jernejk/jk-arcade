@@ -47,9 +47,10 @@ export function lap2Scene(k,{sky,scene,group}){
  }
  // The next confrontation is only a silhouette in this cut. Establish
  // his position above the fallen team without replaying the Snap.
- const ridge=group.getObjectByName('Tony’s warning'),summit=k.node(ridge,43,40.1,-8,'Thanos waiting at the summit');
- summit.userData.dynamic=true;summit.visible=false;
- const silhouette=new Section(),night=0x25203a,metal=0x69527b,visor=0xa078a6;
+ const ridge=group.getObjectByName('Tony’s warning'),summit=k.node(ridge,39,41.1,-5,'Thanos waiting at the summit');
+ summit.userData.dynamic=true;summit.visible=false;summit.scale.setScalar(1.45);
+ const silhouette=new Section(),night=0x25203a,metal=0x95619e,visor=0xc98bc6;
+ silhouette.block(0x534461,0,-.3,0,5.4,.8,4.4);
  silhouette.block(night,-.55,1,0,.76,2,1);
  silhouette.block(night,.55,1,0,.76,2,1);
  silhouette.block(night,0,2.64,0,2.05,1.9,1.23);
