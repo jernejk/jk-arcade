@@ -568,8 +568,8 @@ function tower(k){
  k.faces(g,s);
  return {base,building:g,glow};
 }
-function islands(k){
- const g=k.site(.724),pieces=[];
+function islands(k,course){
+ const g=k.site(.724),pieces=[],pair=[];
  g.name='Battleworld · assembled horizon';g.userData.dynamic=true;
  // The assembly occupies (-65, 59, -15). Leave a clear volume for
  // the rising core and its orbit. The first island carries a whole
@@ -593,10 +593,51 @@ function islands(k){
    building(s,side*8,0,-4,10,11+(i*4)%17,9,i+6);
   }
   const island=k.actor(g,'Assembling horizon island '+i,x,y,z,s);
-  island.userData.stageCenter=v(x,y,z);
-  pieces.push(island);
+  const piece={island,start:v(x,y,z)};
+  pieces.push(piece);
+  if(i===0||i===2){
+   // Opposing edges of two hexagons. Keep both actual corners and
+   // the hanging tip for the lacing, even while the rocks roll.
+   const a=i?3:0,b=i?4:1;
+   piece.joint={island,side:i?1:-1,r,mid:v(...p(a)).lerp(v(...p(b)),.5),
+    corner:v(...p(i?a:b)),tip:v(...tip)};
+   pair.push(piece.joint);
+  }
  }
- return {g,pieces};
+ const target=v(),center=v();
+ return {pair,update(p){
+  const binding=course&&p>=2.729&&p<2.865;
+  g.visible=p>=2.601&&(p<2.845||binding);
+  if(!g.visible)return;
+  const close=ramp(p,2.760,2.853),loose=1-close,depart=ramp(p,2.853,2.865);
+  let yaw;
+  if(binding){
+   const frame=course.at(p*course.length+174-54*close+90*depart,-9+86*depart,0);
+   g.worldToLocal(center.copy(frame.p));
+   center.y+=54-11*close+48*depart;
+   yaw=Math.atan2(-frame.forward.x,-frame.forward.z)-g.rotation.y-.21;
+  }
+  for(const [i,{island,start,joint}] of pieces.entries()){
+   const stage=window(p,2.603+i*.012,2.682+i*.009,2.796+i*.003,2.839+i*.001);
+   island.visible=p<2.845||!!joint;
+   island.position.copy(start);
+   island.position.y+=(i%2?1:-1)*(56+i*6)*(1-stage);
+   island.rotation.set(0,0,(i%2?1:-1)*(1-stage)*.14,'YXZ');
+   island.scale.setScalar(1);
+   if(!binding||!joint)continue;
+   // Pull the rims together. Once seated, both corners coincide and
+   // the joined skyline turns towards the crown as a single piece.
+   const {side,r,mid}=joint,carry=ramp(p,2.732-side*.003,2.756-side*.003);
+   island.scale.setScalar(1+(25/r-1)*carry);
+   island.rotation.y=yaw*carry;
+   island.rotation.z=side*.21*loose*carry;
+   target.copy(mid).multiplyScalar(-25/r);
+   target.x+=side*26*loose;
+   target.y+=side*9*loose;
+   target.applyQuaternion(island.quaternion).add(center);
+   island.position.lerp(target,carry);
+  }
+ }};
 }
 function arch(k,q,w,h,mark){
  const g=k.site(q,0,0,true),s=new Section(),n=16;
@@ -721,7 +762,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  const mountainHome=mountain.position.y;
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
- const stark=tower(k),battle=islands(k),throne=throneFinale(k,.977,lap3Finish);
+ const stark=tower(k),battle=islands(k,course),throne=throneFinale(k,.977,lap3Finish);
  const rails=[],bands=[];
  let socket;
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let j=0;a+j*.0161<b;j++){
@@ -743,8 +784,9 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  const echoLift=v(0,0,0),flightArc=v(0,0,0);
  echoFar.removeFromParent(); // a pose reference, not a scene object
  const hand=echoAct.arms[1].forearm,source=v(0,0,0);
- const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),course,impact);
- const drawnStage=v(0,0,0),banks=skyline(k);
+ const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),
+  {course,impact,pair:battle.pair,throne});
+ const banks=skyline(k);
  return (t,p)=>{
   if(tones&&p>=2){
    const split=ramp(p,2.066,2.129),grip=ramp(p,2.306,2.362)*(1-ramp(p,2.541,2.655));
@@ -816,25 +858,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
    stark.building.localToWorld(light.position.set(3,71,18));
    light.color.set(0x97eaff);light.intensity=219*ramp(p,2.478,2.493)*(1-outage);
   }
-  const leadIsland=!!course&&p>=2.736&&p<2.865;
-  battle.g.visible=p>=2.601&&(p<2.845||leadIsland);
-  if(battle.g.visible)battle.pieces.forEach((island,i)=>{
-   const stage=window(p,2.603+i*.012,2.682+i*.009,2.796+i*.003,2.839+i*.001);
-   island.visible=p<2.845||(leadIsland&&i===0);
-   island.position.copy(island.userData.stageCenter);
-   island.position.y+=(i%2?1:-1)*(56+i*6)*(1-stage);
-   island.rotation.z=(i%2?1:-1)*(1-stage)*.14;
-   if(leadIsland&&i===0){
-    // One recognizable island swings up and ahead as the rest settle.
-    // Its lower rock tip keeps clear of the physical road.
-    const carry=ramp(p,2.739,2.776),drift=ramp(p,2.775,2.836),depart=ramp(p,2.841,2.865);
-    const frame=course.at(p*course.length+156-41*drift+38*depart,-31+50*drift+172*depart,0);
-    drawnStage.copy(frame.p);drawnStage.y+=46-9*drift+112*depart;
-    battle.g.worldToLocal(drawnStage);
-    island.position.lerp(drawnStage,carry);
-    island.rotation.z*=1-carry;
-   }
-  });
+  battle.update(p);
   const flight=ramp(p,2.654,2.701);
   echoes.visible=p>=2.603&&p<2.783;
   echoAct.deepAnchor.visible=echoes.visible&&p<=2.718;
@@ -859,9 +883,9 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
     light.color.set(0x61ffcf);light.intensity=(105+150*airborne)*window(p,2.641,2.658,2.728,2.74);
    }
   }
+  throne.update(p,light);
   assemble(p,light);
   settle(p,light);
-  throne(p,light);
   const gripping=gripAt(p)>.12;
   for(const [center,entry,exit,g] of bands){
    g.visible=p>=entry-.017&&p<exit+.003&&Math.abs(p-center)<.031;

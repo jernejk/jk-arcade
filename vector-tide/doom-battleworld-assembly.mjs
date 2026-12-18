@@ -129,7 +129,7 @@ function crossing(plate,earth,course,landing){
  };
 }
 
-export function battleworldAssembly(k,earth,anchor,course,landing){
+export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne}){
  const g=k.site(.724,-65,59),core=new Section();
  g.name='Battleworld · assembly';
  g.userData.dynamic=true;
@@ -140,7 +140,7 @@ export function battleworldAssembly(k,earth,anchor,course,landing){
  orbit(belt);
  const ring=k.actor(globe,'Orbital signature of the new Battleworld',0,0,0,belt);
  const tiles=slots.map((slot,i)=>plate(k,g,slot,i));
- const fly=course&&crossing(tiles[1],earth,course,landing);
+ const fly=course&&crossing(tiles[1],earth,course,impact);
  const lines=tiles.map(()=>Array.from({length:3},()=>{
   const strand=k.block(g,mint,0,0,0,1,1,1);strand.name='Doom’s binding thread';
   strand.userData.opticalOnly=true;strand.visible=false;
@@ -148,10 +148,50 @@ export function battleworldAssembly(k,earth,anchor,course,landing){
  }));
  const home=g.position.y;
  const target=v(0,0,0),pull=v(0,0,0),root=v(0,0,0),curve=v(0,0,0),next=v(0,0,0),edge=v(0,0,0),up=v(0,1,0);
+ function bind(i,end,width){
+  edge.copy(root);
+  for(const [j,strand] of lines[i].entries()){
+   strand.visible=width>.01;
+   if(!strand.visible)continue;
+   const t=(j+1)/3;
+   next.copy(root).multiplyScalar((1-t)**2).addScaledVector(curve,2*t*(1-t)).addScaledVector(end,t*t);
+   strand.position.copy(edge).lerp(next,.5);
+   pull.subVectors(next,edge);
+   strand.scale.set(width,pull.length(),width);
+   strand.quaternion.setFromUnitVectors(up,pull.normalize());
+   edge.copy(next);
+  }
+ }
+ const wrist=v(),socket=v();
+ function lace(p){
+  // Cross from each keel to the opposite rim. The two upper knots
+  // coincide when the edges meet. Draw that knot to the moving hand,
+  // then cinch the loose ends along the gold lines of the vault.
+  const lift=ramp(p,2.853,2.862),seat=ramp(p,2.858,2.865),seal=ramp(p,2.879,2.950);
+  const width=(1.65-.61*seat)*ramp(p,2.745,2.753)*(1-ramp(p,2.94,2.953));
+  if(lift)throne.hand.localToWorld(wrist.set(0,10.6,4.2));
+  for(const [i,{island,tip,side}] of pair.entries()){
+   if(seat<1){
+    island.localToWorld(root.copy(tip));
+    const other=pair[1-i];
+    other.island.localToWorld(target.copy(other.corner));
+    if(lift)target.lerp(wrist,lift);
+   }else target.copy(wrist);
+   if(seat){
+    throne.g.localToWorld(socket.set(side*44*(1-seal),36.5+18*seal,46.56));
+    if(seat<1)root.lerp(socket,seat);else root.copy(socket);
+   }
+   curve.copy(root).lerp(target,.5);
+   if(seat<1)curve.add(pull.set(0,-17,24).applyQuaternion(island.parent.quaternion).multiplyScalar(1-seat));
+   if(seat)curve.add(pull.set(side*18*(1-seal),9,25).applyQuaternion(throne.g.quaternion).multiplyScalar(seat));
+   g.worldToLocal(root);g.worldToLocal(curve);g.worldToLocal(target);
+   bind(i,target,width);
+  }
+ }
  return (p,light)=>{
   const broken=p>=2.10&&p<2.23,assembly=p>=2.654&&p<2.798;
-  const airborne=fly&&p>=2.10&&p<2.272;
-  g.visible=broken||assembly||airborne;
+  const airborne=!!fly&&p>=2.10&&p<2.272,stitching=!!course&&p>2.745&&p<2.953;
+  g.visible=broken||assembly||airborne||stitching;
   if(!g.visible)return;
   globe.visible=assembly;
   g.position.y=home+(assembly?-101*(1-ramp(p,2.654,2.707))-94*ramp(p,2.767,2.798):0);
@@ -170,30 +210,20 @@ export function battleworldAssembly(k,earth,anchor,course,landing){
     g.worldToLocal(actor.position.copy(target));
     actor.rotation.set(-.22+.35*ramp(p,2.109,2.22),.19+i*.22+.59*ramp(p,2.195,2.252),.42-i*.89);
     actor.scale.setScalar(.91+(.19+i*.07)*ramp(p,2.126,2.228));
-   }else{
+   }else if(assembly){
     const progress=ramp(p,first,last),loose=1-progress;
     globe.localToWorld(target.copy(midpoint));g.worldToLocal(target);
     actor.position.copy(target).addScaledVector(pull.set(...offset),loose);
     actor.rotation.set(turn[0]*loose,spin+turn[1]*loose,turn[2]*loose);
     actor.scale.setScalar(globe.scale.x*(.84+.16*progress));
-    // Each luminous line is tied to the raised hand, not to the sky or
-    // camera. Its curve shortens with the moving crust and cuts at docking.
+    if(stitching)continue;
     root.copy(anchor());g.worldToLocal(root);
     curve.copy(root).lerp(actor.position,.54);curve.y+=14-i*3;
-    edge.copy(root);
     const tension=ramp(p,2.676,2.686)*(1-ramp(progress,.83,1));
-    for(const [j,strand] of lines[i].entries()){
-     strand.visible=tension>.018;
-     const t=(j+1)/3;
-     next.copy(root).multiplyScalar((1-t)**2).addScaledVector(curve,2*t*(1-t)).addScaledVector(actor.position,t*t);
-     strand.position.copy(edge).lerp(next,.5);
-     pull.subVectors(next,edge);
-     strand.scale.set(.25+.27*tension,pull.length()+.02,.25+.27*tension);
-     strand.quaternion.setFromUnitVectors(up,pull.normalize());
-     edge.copy(next);
-    }
+    bind(i,actor.position,tension>.018?.25+.27*tension:0);
    }
   }
+  if(stitching)lace(p);
  };
 }
 

@@ -155,7 +155,7 @@ function seatActor(k,parent){
  sceptre.face(metal,[-1.24,8.08,3.77],[1.41,7.96,3.77],[2,10.8,4.4],[-1.45,11.2,4.4]);
  stripe(sceptre,gold,[.02,1,1.4],[.1,10.25,4.52],.31);
  const hand=k.actor(sitter,'Throne occupant · resting gauntlet',10,6,1.6,sceptre);
- return (p,rising)=>{
+ function update(p,rising){
   const soft=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
   const inhale=soft((p-2.858)/.018),recognize=soft((p-2.872)/.038),settle=soft((p-2.910)/.021);
   sitter.rotation.set(.13*(1-inhale)-.26*(recognize-settle),-.19*(1-recognize),.095*(recognize-settle));
@@ -164,7 +164,8 @@ function seatActor(k,parent){
   // The throne carries the actor; this small shift only settles the weight
   // onto the seat as the stage finishes moving.
   sitter.position.y=61+.63*(recognize-settle)*rising;
- };
+ }
+ return {hand,update};
 }
 
 export function throneFinale(k,q,finish){
@@ -192,10 +193,10 @@ export function throneFinale(k,q,finish){
  const rising=k.actor(g,'Throne rising like a sun',0,18,0,seat);
  const occupant=seatActor(k,rising);
  const planet=makePlanet(k,g);
- return (p,light)=>{
+ function update(p,light){
   const t=Math.max(0,Math.min(1,(p-2.846)/.086)),rise=t*t*(3-2*t);
   rising.position.y=18+9*rise;
-  occupant(p,rise);
+  occupant.update(p,rise);
   planet.rotation.set(.28,.16+.37*rise,0);
   // The crown catches the key on the rise. Below it the same light
   // sweeps along the vault and warms at the exit, before open sky.
@@ -212,5 +213,6 @@ export function throneFinale(k,q,finish){
    }
   }
   g.visible=p>=2.793&&p<=finish;
- };
+ }
+ return {update,hand:occupant.hand,g};
 }
