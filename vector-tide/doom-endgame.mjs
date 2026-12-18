@@ -244,12 +244,12 @@ function stages(k,{group,course}){
 
  const tree=make(places.tree,'Loki’s branching road');
  const threshold=make(2.0,'The unfamiliar branch threshold');
- const veilUniform={wake:{value:0},flow:{value:0}};
+ const veilUniform={wake:{value:0},flow:{value:0},destination:{value:0}};
  const veil=new Mesh(new PlaneGeometry(35,31),new ShaderMaterial({
   uniforms:veilUniform,transparent:true,depthWrite:false,side:DoubleSide,
   vertexShader:`varying vec2 windowUV; void main(){windowUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`
-   varying vec2 windowUV;uniform float wake,flow;
+   varying vec2 windowUV;uniform float wake,flow,destination;
    void main(){
     vec2 uv=windowUV;
     float ring=length((uv-vec2(.5,.22))*vec2(1.63,1.04));
@@ -257,7 +257,22 @@ function stages(k,{group,course}){
     float loom=sin(uv.x*22.+sin(uv.y*16.+flow)*1.91+flow*2.1);
     float waves=.42+.45*smoothstep(-.2,.82,loom);
     float side=smoothstep(.34,.51,abs(uv.x-.5));
-    gl_FragColor=vec4(mix(vec3(.04,.18,.35),vec3(.6,.97,.82),waves),wake*arch*(.25+.22*waves+side*.2)*smoothstep(0.,.09,uv.y));
+    // A destination glimpsed through glass, not a second obstacle. The split
+    // warm Earth in this window anticipates the same landmark beyond the seam.
+    vec2 w=(uv-vec2(.53,.57))*vec2(1.15,1.);
+    float fault=.040*sin(w.y*25.)+.022*sin(w.y*51.)+.020;
+    float sideOfFault=w.x-fault;
+    vec2 shard=w-vec2(sideOfFault<0.?-.026:.026,0.);
+    float planet=1.-smoothstep(.198,.213,length(shard));
+    float crack=(1.-smoothstep(.006,.021,abs(sideOfFault)))*planet;
+    float lit=.23+.77*max(0.,1.-length(shard+vec2(.09,-.09))*3.8);
+    vec3 jade=mix(vec3(.04,.18,.35),vec3(.6,.97,.82),waves);
+    float land=smoothstep(.24,.39,sin(shard.x*31.+shard.y*14.)+.56*cos(shard.y*38.-shard.x*7.)+.47*cos(shard.x*43.));
+    vec3 farSide=mix(vec3(.16,.32,.56),vec3(.37,.60,.42),land)*lit;
+    farSide=mix(farSide,vec3(1.,.73,.43),crack);
+    vec3 colour=mix(jade,mix(vec3(.23,.10,.23),farSide,planet),destination*.93);
+    float alpha=wake*arch*(.25+.22*waves+side*.2+destination*(.17+.23*planet))*smoothstep(0.,.09,uv.y);
+    gl_FragColor=vec4(colour,alpha);
    }`
  }));
  veil.name='Loki’s visible timeline membrane';veil.position.set(0,15.5,0);veil.userData.opticalOnly=true;veil.raycast=()=>{};
@@ -285,6 +300,7 @@ function stages(k,{group,course}){
   on(threshold,1.973,2.043);
   veilUniform.wake.value=ramp(p,1.973,1.995)*(1-ramp(p,2.0,2.027));
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
+  veilUniform.destination.value=ramp(p,1.980,1.994)*(1-ramp(p,2.0,2.010));
   if(line.visible)titan.position.y=7*(1-ramp(p,1.346,1.363));
   if(relay.visible){
    const {i,u,move}=relayTime(p),grips=[];
