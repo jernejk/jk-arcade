@@ -3,6 +3,7 @@
 import {Color,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
+import {funeralAt,funeralRaft} from './doom-funeral.mjs';
 import {hero,carve} from './doom-cast-forms.mjs';
 
 export const endgameChapters=[
@@ -11,7 +12,8 @@ export const endgameChapters=[
  [1.503,1.583,'Worthier than he knew','Steve catches Mjolnir and calls lightning.', 'Steve Rogers · Mjolnir answers'],
  [1.60,1.648,'Hold the field','The team keeps Thanos pinned long enough for Tony to reach him.', 'No retreat · Give Tony a moment'],
  [1.78,1.852,'I am Iron Man','He takes the Stones, turns to Thanos, and snaps.', 'Tony’s choice · One last snap'],
- [1.899,1.943,'The tree of time','A door opens between timelines. Loki keeps the branches alive.', 'Loki · There is more than one future'],
+ [1.886,funeralAt,'A quiet farewell','Proof That Tony Stark Has a Heart.', 'Proof That Tony Stark Has a Heart'],
+ [1.924,1.943,'The tree of time','A door opens between timelines. Loki keeps the branches alive.', 'Loki · There is more than one future'],
 ];
 const cues=[[1.351,'rally'],[1.438,'pass'],[1.458,'pass'],[1.479,'pass'],[1.576,'mjolnir'],[1.632,'rally'],[1.847,'ironsnap'],[1.945,'roots']];
 export const endgameCues=(from,to)=>cues.filter(([at])=>from<at&&at<=to).map(([,key])=>key);
@@ -33,14 +35,20 @@ const takes=[
  [1.423,1.485,places.relay,0,[1,19,103],[-2,16,79],[0,12,0],48,76],
  [1.552,1.602,places.hammer,33,[11,19,61],[13,22,55],[34,17,1],45,75],
  [1.628,1.67,places.field,38,[10,11,57],[11,14,52],[36,11,0],52,80],
- [1.819,1.889,places.tony,33,[9,13,46],[14,12,40],[34,12,2],46,76],
- [1.91,1.951,places.tree,0,[2,14,133],[-4,18,89],[0,29,0],54,80]
+ [1.803,1.889,places.tony,33,[9,13,46],[14,12,40],[34,12,2],46,76],
+ [1.889,1.917,funeralAt,28,[10,11,29],[15,9,23],[29,.6,-3],41,58],
+ [1.922,1.951,places.tree,0,[2,14,133],[-4,18,89],[0,29,0],54,80]
 ];
 function pose(course,take,p){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
  const r=new Vector3(f.right.x,0,f.right.z).normalize(),d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
  const aim=look.slice();
+ if(at===funeralAt){const drift=ramp(p,1.885,1.919);aim[0]=25+8*drift;aim[1]=-1;aim[2]=3-14*drift;}
+
+ if(at===places.tony){
+  const fall=ramp(p,1.852,1.879);aim[0]-=2*fall;aim[1]-=6.4*fall;
+ }
  if(at===places.relay){
   const {i,move}=relayTime(p),x=runnerMarks[i][0]*(1-move)+runnerMarks[i+1][0]*move;
   aim[0]=x*.47;
@@ -311,6 +319,12 @@ function stages(k,{group,course}){
  ruinedDeck(k,snap,'Ruined command deck with fractured copper seams',34,2,34,0x48424e);
  const tonyMount=k.node(snap,29,0,4);
  const tony=hero(k,tonyMount,'snap',1.42);
+ const armor=[];
+ tony.traverse(o=>{
+  const colours=o.geometry?.attributes?.color;
+  if(colours)armor.push({colours,original:colours.array.slice()});
+ });
+ let lastWear=-1;
  const {hinge:tonyArm,grip:tonyGrip}=tony.userData.actingArm;
  const hand=armoredGauntlet(k,tonyGrip,'Tony’s six Stones',.06,.43,.68,1.08),fist=hand.glove;
  const pulse={value:0};
@@ -330,12 +344,30 @@ function stages(k,{group,course}){
  impulse.name='Arc of Tony’s snap';impulse.userData.opticalOnly=true;impulse.raycast=()=>{};
  tonyGrip.add(impulse);
  const vanishing=actor(k,snap,'Thanos after Tony’s snap',45,0,-1,colors.purple,2.3);
+ const disintegrate={value:0};
+ vanishing.traverse(o=>{
+  if(!o.isMesh)return;
+  o.material=o.material.clone();
+  o.material.onBeforeCompile=sh=>{
+   sh.uniforms.disintegrate=disintegrate;
+   sh.vertexShader='varying vec3 dustPos;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n dustPos=position;');
+   sh.fragmentShader='uniform float disintegrate;varying vec3 dustPos;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 cell=floor(dustPos*6.);
+    float grain=fract(sin(dot(cell,vec3(17.7,67.2,43.4)))*43158.55);
+    float gate=grain*.43+.56*(1.-clamp(dustPos.y/8.7,0.,1.));
+    if(disintegrate>gate)discard;
+    outgoingLight=mix(outgoingLight,vec3(.31,.27,.3),disintegrate*.76);
+    #include <opaque_fragment>`);
+  };
+ });
  const vertices=new Section();
- for(let j=0;j<25;j++){const a=j*2.39,r=j%7*.57; vertices.face(j%2?colors.amber:colors.rose,
+ for(let j=0;j<25;j++){const a=j*2.39,r=j%7*.57; vertices.face(j%2?0x98919a:0x665f76,
   [Math.cos(a)*r,j%8*1.48,Math.sin(a)*r],[Math.cos(a)*r+.36,j%8*1.48+.16,Math.sin(a)*r],[Math.cos(a)*r,j%8*1.48+.53,Math.sin(a)*r+.27]);}
 
  const ash=k.actor(snap,'Thanos breaks into ash',45,2,-1,vertices);
 
+ const memorial=make(funeralAt,'Tony’s lakeside farewell');
+ const floatRaft=funeralRaft(k,memorial);
  const tree=make(places.tree,'Loki’s branching road');
  const threshold=make(2.0,'The unfamiliar branch threshold');
  const veilUniform={wake:{value:0},flow:{value:0},destination:{value:0}};
@@ -390,7 +422,8 @@ function stages(k,{group,course}){
  return (t,p)=>{
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(line,1.333,1.395);on(relay,1.413,1.491);on(hammer,1.547,1.608);
-  on(field,1.605,1.68);on(snap,1.803,1.894);on(tree,1.855,2.044);
+  on(field,1.605,1.68);on(snap,1.785,1.893);on(memorial,1.88,1.921);on(tree,1.91,2.044);
+  if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);
   veilUniform.wake.value=ramp(p,1.973,1.995)*(1-ramp(p,2.0,2.027));
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
@@ -446,7 +479,19 @@ function stages(k,{group,course}){
    const press=ramp(p,1.837,1.847),release=ramp(p,1.847,1.851),tension=press*(1-release);
    const resolve=eased(ramp(p,1.817,1.839)),after=eased(ramp(p,1.853,1.879));
    tony.rotation.y=.38*(1-resolve)-.16*resolve+.08*after;
-   tony.rotation.z=.042*resolve+.13*after;
+   tony.rotation.z=.042*resolve-.96*after;
+   tony.rotation.x=.18*after;
+   tony.position.set(-3.1*after,0,1.35*after);
+   if(lastWear!==after){
+    lastWear=after;
+    for(const {colours,original} of armor){
+     for(let i=0;i<original.length;i+=3){
+      const gray=(original[i]*.30+original[i+1]*.50+original[i+2]*.20)*.78+.07;
+      for(let j=0;j<3;j++)colours.array[i+j]=original[i+j]+(gray-original[i+j])*after;
+     }
+     colours.needsUpdate=true;
+    }
+   }
    tonyArm.rotation.set(.48-.69*resolve+.23*after,-.19*(1-resolve),-.37*(1-resolve)+.19*after);
    fist.rotation.set(-.31*press,.18*release,-.14*press);
    const arc=ramp(p,1.847,1.858);
@@ -468,12 +513,14 @@ function stages(k,{group,course}){
     const contact=inStage(hand.fingerPad,tonyGrip);
     impulse.position.copy(contact).add(new Vector3(0,0,.29));
    }
+   disintegrate.value=eased(ramp(p,1.847,1.863));
    vanishing.visible=p<1.863;
    vanishing.rotation.set(.19*u,-.22-.30*u,-.31*u);
    vanishing.position.y=-2*u;
-   vanishing.scale.setScalar(2.3-.71*u);
+   vanishing.scale.setScalar(2.3);
    ash.visible=p>=1.847;ash.scale.setScalar(.5+1.82*u);
-   ash.position.set(45+u*3.8,2+u*8,-1-u*2.7);
+   ash.position.set(45+u*10,2+u*6,-1-u*5);
+   ash.visible=ash.visible&&p<1.881;
    ash.rotation.y=1.14*u;
   }
  };

@@ -35,7 +35,7 @@ export function drive(a,dt,length,lap3Drive){
  ride.factor=ride.hit?1+power*(strip.factor-1):1;
  ride.power=power;
  const pace=p>=2?34*(lap3Drive?.(p)??1):p>=1.329
-  ? 17+21*ramp(p,1.329,1.407)-17*ramp(p,1.775,1.834)+24*ramp(p,1.885,1.952)
+  ? 17+21*ramp(p,1.329,1.407)+16*ramp(p,1.669,1.704)*(1-ramp(p,1.749,1.788))-17*ramp(p,1.775,1.834)+24*ramp(p,1.885,1.952)
   : p>1?34-4*ramp(p,1.02,1.12)+9*ramp(p,1.08,1.2)-22*ramp(p,1.24,1.3):tourPace(p);
  ride.base=smooth(ride.base,pace*(1+(pilot?.throttle||0)*.21),2.3,dt);
  ride.speed=ride.base*ride.factor;

@@ -86,6 +86,27 @@ test('the heist physically follows a separate deck and rejoins the same seams',(
  pose(1.853);assert.ok(hand.rotation.z>-.1&&distance()>.15);
 });
 
+test('Tony’s last snap leaves scorched armour and a physical, drifting arc reactor',()=>{
+ const {pose,find}=stage();
+ const glove=find('Tony’s six Stones'),tony=glove.parent.parent.parent;
+ const plate=tony.children.find(o=>o.geometry?.attributes.color);
+ const intact=[...plate.geometry.attributes.color.array];
+ const ashes=find('Thanos breaks into ash');
+ const titan=find('Thanos after Tony’s snap');
+ const raft=find('Proof That Tony Stark Has a Heart · floating arc reactor');
+ pose(1.842);assert.equal(ashes.visible,false);
+ pose(1.852);assert.ok(ashes.visible&&titan.visible);
+ pose(1.883);
+ assert.ok(tony.rotation.z<-.85&&!titan.visible&&!ashes.visible);
+ assert.notDeepEqual([...plate.geometry.attributes.color.array],intact);
+ pose(1.897);const departure=raft.position.clone();
+ assert.ok(raft.parent.visible);
+ pose(1.911);assert.ok(raft.position.distanceTo(departure)>5);
+ pose(1.842);
+ assert.equal(raft.parent.visible,false);
+ assert.deepEqual([...plate.geometry.attributes.color.array],intact);
+});
+
 test('the same Tony plants his boot, recognizes the shield and turns to act only on Lap 2',()=>{
  const {pose,find}=stage();
  const witness=find('Tony beneath the mountain'),helmet=find('Tony looks toward the fallen');
@@ -154,7 +175,7 @@ test('Loki’s gate hands off to the third lap without a teleport or camera cut'
 test('Endgame takes the gauntlet across the field, returns the hammer, and exits by Loki rather than the mine',()=>{
  const {group,pose}=stage();
  const act=c.lap2Stops(c),titles=act.map(ch=>ch.title);
- assert.deepEqual(titles.slice(3),['The mountain','The line holds','Pass the gauntlet','Worthier than he knew','Hold the field','I am Iron Man','The tree of time']);
+ assert.deepEqual(titles.slice(3),['The mountain','The line holds','Pass the gauntlet','Worthier than he knew','Hold the field','I am Iron Man','A quiet farewell','The tree of time']);
  const node=n=>group.getObjectByName(n);
  pose(.736);assert.equal(node('First-lap cavern').visible,true);
  pose(1.736);assert.equal(node('First-lap cavern').visible,false);
