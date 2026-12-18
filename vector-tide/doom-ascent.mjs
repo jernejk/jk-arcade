@@ -285,7 +285,7 @@ function brokenShield(k,holder){
  return p=>{
   // Keep daylight between the two held shards even before the cue. The
   // impulse and tilt make the fracture read without reassembling Steve’s shield.
-  plate.visible=p>-.039&&p<.048;
+  plate.visible=p>-.053&&p<.055;
   const split=.13*ease((p+.013)/.008)+ease((p+.005)/.0028)-.13*ease((p+.0022)/.004);
   for(let i=0;i<2;i++){
    const sign=sides[i],piece=chips[i];
@@ -401,6 +401,10 @@ function visionPortal(k,stage){
   if(i%3===0)ring.beam(i%2?'#ffb17d':'#d69abe',p(i,1.09,.25),p(i+2,1.29,.3),.10);
  }
  k.faces(gate,ring);
+ const membrane=gate.children[0];
+ const glass=membrane.material=membrane.material.clone();
+ glass.transparent=true;glass.forceSinglePass=true;glass.depthWrite=false;
+ glass.opacity=0;
  const fleet=[],hull=new Section();
  for(const d of sides){
   const q=(x,y,z)=>[d*x,y,z];
@@ -421,10 +425,14 @@ function visionPortal(k,stage){
  return d=>{
   // Ground the invasion in distance so skips and reduced motion use the
   // same silhouettes, births and departure paths as a continuous watch.
-  gate.visible=d>-.041&&d<.035;
+  // It is a separate light cue. The mountain can rise under a clear sky
+  // before the breach gradually comes into focus; neither cue needs a clock.
+  const clarity=ease((d+.034)/.020)*(1-ease((d-.025)/.014));
+  glass.opacity=clarity;
+  gate.visible=clarity>.001;
   for(const {ship,spawn:[begin,side,scale]} of fleet){
    const u=(d-begin+.019)/.032;
-   ship.visible=gate.visible&&u>=0&&u<1.44;
+   ship.visible=clarity>.54&&u>=0&&u<1.44;
    // Always park out-of-shot meshes next to the breach, never on the road.
    const spread=ease(u);
    ship.position.copy(gate.position);
@@ -440,6 +448,13 @@ function visionPortal(k,stage){
 export function warningMonument(k,at){
  const stage=k.site(at),ground=new Section();
  stage.name='Tony’s warning';
+ // Keep this complete tableau as one moving set. Static batching would
+ // otherwise leave its stone base behind while the sculpted actors rise.
+ stage.userData.dynamic=true;
+ const stageHome=stage.position.y;
+ const skyMark=k.site(at);
+ skyMark.name='Tony’s warning sky cues';
+ skyMark.userData.dynamic=true;
  ground.block(ink,40,-58,4,35,113,35);
  ground.block(slate,40,-1.7,4,39,3.4,39);
  ground.block(brass,40,-1.6,4,39.5,.42,39.5);
@@ -462,8 +477,17 @@ export function warningMonument(k,at){
  figure.rotation.order='YXZ';
  figure.rotation.set(-.195,-.12,-.059);
  const holder=hero(k,figure,'warning',1.20);
- const bodies=fallenAvengers(k,stage),split=brokenShield(k,holder),breach=visionPortal(k,stage);
- return p=>{const d=p-at;figure.visible=bodies.visible=d>-.039&&d<.048;split(d);breach(d)};
+ const bodies=fallenAvengers(k,stage),split=brokenShield(k,holder),breach=visionPortal(k,skyMark);
+ return p=>{
+  const d=p-at;
+  // Switch visibility only while the crest is well below the horizon; all
+  // geometry in the readable approach is physically lifted, not toggled.
+  // Distance binding also makes direct chapters and Reduce Motion agree.
+  const lift=ease((d+.053)/.044)*(1-ease((d-.031)/.024));
+  stage.position.y=stageHome-156*(1-lift);
+  figure.visible=bodies.visible=stage.visible=d>-.053&&d<.055;
+  split(d);breach(d);
+ };
 }
 
 function warning(k,m){

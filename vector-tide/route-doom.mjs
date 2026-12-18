@@ -65,6 +65,7 @@ function compose(course,take,p){
  // Follow the spire up out of the crater, then settle on the revealed roots.
  let target=look;
  if(at===m.sokovia)target=[-90,-7+67*ramp(p,.171,.214),0];
+ if(at===m.warning)target=[look[0],look[1]-5*(1-ramp(p,.285,.298)),look[2]];
  return {t:clamp((p-a)/(b-a)),eye:offset(eye),end:offset(end),look:offset(target),fov,portraitFov};
 }
 export function doomHeroShot(course,s){

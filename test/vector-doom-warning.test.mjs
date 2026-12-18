@@ -81,3 +81,22 @@ test('Tony’s vision holds the fallen heroes, broken shield and invading ships 
  step(.368);
  assert.ok(!mound.visible&&!breach.visible&&ships.every(x=>!x.visible));
 });
+
+test('the warning tableau rises before its fixed composition; the portal fades separately by distance',()=>{
+ const course=createDoomVisit(),group=new Group(),refresh=course.scenery({course,group,random:rand(course.seed)});
+ const stage=group.getObjectByName('Tony’s warning');
+ const breach=group.getObjectByName('Ominous vision breach');
+ const membrane=breach.children.find(node=>node.isMesh).material;
+ const step=(p,t=0)=>{
+  refresh(t,0,{s:p*course.length});
+  return {y:stage.position.y,alpha:membrane.opacity,stage:stage.visible};
+ };
+ const p=[.250,.253,.265,.274,.281,.288,.296,.304],samples=p.map(x=>step(x));
+ assert.ok(!samples[0].stage&&samples[1].stage&&samples[1].y+41<0,'visibility starts below the waterline');
+ for(let i=2;i<samples.length;i++)assert.ok(samples[i].y>=samples[i-1].y,'the whole stage rises continuously');
+ assert.ok(samples[2].y<67&&samples[2].alpha===0,'body movement precedes the separate portal cue');
+ assert.ok(samples[4].alpha>0&&samples[4].alpha<1&&samples[6].alpha===1);
+ assert.equal(samples.at(-1).y,course.point(.305).p.y,'the final pose and camera anchors are untouched');
+ assert.deepEqual(step(.274,8),samples[3],'replaying, seeking, and reduced motion share distance-bound poses');
+ assert.deepEqual(step(.304,0),samples.at(-1),'a chapter jump never inherits an old stage height or opacity');
+});
