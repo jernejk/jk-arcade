@@ -66,6 +66,90 @@ function mountain(k,{course,group},mouth,lip){
  k.faces(g,s);
 }
 
+// Paint into the same two wall bands as the stone, cutting each ochre
+// silhouette at the actual rock creases. No flat decals, extra lights,
+// particles, or figures free-standing inside the clearance.
+function wallPaint(k,g,rows){
+ const ochre='#cc906e',ghost='#ab7470',chalk='#dfb094';
+ const drawings=[
+  [8,-1,'Shield bearer',0],
+  [10,1,'Winged defender',1],
+  [13,-1,'Archer',2],
+ ];
+ for(const [start,side,name,kind] of drawings){
+  const art=new Section(),panel=k.node(g,0,0,0,'Cave painting · '+name);
+  // Mark only the intended fine art batch, not the tunnel wall.
+  const orient=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const wall=(i,j)=>{
+   const [lo,hi]=side<0?[1+j,2+j]:[11-j,10-j];
+   const A=[[i,j],rows[i][lo]],B=[[i+1,j],rows[i+1][lo]],C=[[i+1,j+1],rows[i+1][hi]],D=[[i,j+1],rows[i][hi]];
+   return side<0?[[A,B,C],[A,C,D]]:[[A,B,D],[B,C,D]];
+  };
+  const clip=(poly,a,b)=>{
+   const out=[];
+   for(let i=0;i<poly.length;i++){
+    const p=poly[i],q=poly[(i+1)%poly.length],x=orient(a,b,p),y=orient(a,b,q);
+    if(x>=-1e-7)out.push(p);
+    if((x>=-1e-7)!==(y>=-1e-7)){
+     const t=x/(x-y);
+     out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
+    }
+   }
+   return out;
+  };
+  const patch=(color,points)=>{
+   const uv=points.map(([x,y])=>[start+1.65+(side<0?x:-x)*1.45,1+y*.85]);
+   for(let i=start;i<start+4;i++)for(let j=0;j<2;j++)for(const faces of wall(i,j)){
+    const [[a,A],[b,B],[c,C]]=faces;
+    let poly=uv;
+    for(const [u,v] of [[a,b],[b,c],[c,a]])if(poly.length)poly=clip(poly,u,v);
+    const ab=A.map((n,index)=>B[index]-n),ac=A.map((n,index)=>C[index]-n);
+    const normal=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+    const sign=side<0?1:-1,f=.055*sign/Math.hypot(...normal),denom=orient(a,b,c);
+    const xyz=poly.map(p=>{
+     const w=orient(p,b,c)/denom,h=orient(a,p,c)/denom;
+     return A.map((v,n)=>w*v+h*B[n]+(1-w-h)*C[n]+normal[n]*f);
+    });
+    for(let j=1;j+1<xyz.length;j++)if(Math.abs(orient(poly[0],poly[j],poly[j+1]))>1e-7)
+     art.face(color,xyz[0],xyz[j],xyz[j+1]);
+   }
+  };
+  const fill=(color,ps)=>{for(let i=1;i+1<ps.length;i++)patch(color,[ps[0],ps[i],ps[i+1]])};
+  const oval=(color,x,y,w,h,n=6)=>fill(color,Array.from({length:n},(_,i)=>[x+w*Math.sin(TAU*i/n),y+h*Math.cos(TAU*i/n)]));
+  const limb=(color,[x,y],[u,v],w)=>{
+   const angle=Math.atan2(v-y,u-x),a=Math.sin(angle)*w,b=Math.cos(angle)*w;
+   fill(color,[[x+a,y-b],[u+a,v-b],[u-a,v+b],[x-a,y+b]]);
+  };
+  // Silhouettes are angular, with the same ruptured edge in all three
+  // paintings. Isolated chips trail along the stone rather than off it.
+  oval(chalk,-.13,.66,.17,.19);
+  fill(ochre,[[-.43,.47],[.15,.43],[.09,.17],[-.14,-.16],[-.32,-.2],[-.4,.05]]);
+  limb(ochre,[-.34,.36],[-.71,.04],.09);
+  limb(ghost,[-.26,-.11],[-.46,-.59],.075);
+  limb(ochre,[-.37,-.51],[-.64,-.76],.06);
+  limb(ochre,[-.1,-.12],[.16,-.4],.082);
+  limb(ghost,[.16,-.4],[.19,-.71],.062);
+  if(kind===0){
+   oval(ghost,-.57,.03,.33,.32);
+   oval(chalk,-.57,.03,.25,.25);
+   oval(ochre,-.57,.03,.13,.13);
+  }else if(kind===1){
+   fill(ghost,[[-.33,.42],[-.92,.55],[-.76,.31],[-.94,.2],[-.64,.13],[-.33,.05]]);
+   fill(chalk,[[-.35,.38],[-.79,.43],[-.66,.28],[-.38,.24]]);
+  }else{
+   limb(chalk,[-.36,.29],[-.79,.43],.062);
+   for(const [a,b] of [[[-.82,.76],[-.98,.54]],[[-.98,.54],[-1,.25]],[[-1,.25],[-.86,.02]]])limb(ochre,a,b,.041);
+   limb(chalk,[-.82,.76],[-.86,.02],.027);
+  }
+  for(let i=0;i<7;i++){
+   const x=.16+(i%5)*.16+.04*Math.sin(i*7),y=.49-Math.floor(i/5)*.37+.22*Math.sin(i*9+kind);
+   const h=.12-.014*(i%5);
+   patch(i<3?chalk:i%3?ghost:ochre,[[x,y],[x+h,y+h*.37],[x-h*.19,y+h]]);
+  }
+  k.faces(panel,art);
+ }
+}
+
 function tunnel(k,context,mouth){
  const {course,group}=context;
  const g=k.node(group,0,0,0,'Cavern walls'),rock=new Section();
@@ -113,6 +197,7 @@ function tunnel(k,context,mouth){
   }
  }
  k.faces(g,rock);
+ wallPaint(k,g,rows);
 }
 
 // Bent sleepers, service rails and a sagging power line on the downhill side.
