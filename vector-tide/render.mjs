@@ -137,6 +137,20 @@ function animate(obj,t,v,boost,steer,height){
  obj.glow.material.opacity=.35+.2*boost;
 }
 
+// Three still recomposes invisible objects during its whole-scene update.
+// Cull the transform walk at a story actor's hidden root, just as the
+// renderer culls its draws. Showing the same actor again updates the whole
+// branch, and explicit queries (getWorldPosition, etc.) are unaffected.
+export function skipHiddenStoryTransforms(group){
+ group.traverse(o=>{
+  if(!o.userData.dynamic||!o.children.length)return;
+  const update=o.updateMatrixWorld;
+  o.updateMatrixWorld=function(force){
+   if(this.visible)return update.call(this,force);
+  };
+ });
+}
+
 export class Visuals {
  constructor(canvas){
   const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:true,stencil:false});
@@ -176,6 +190,7 @@ export class Visuals {
   const build=course.scenery??(course.id==='clock'?clock:isCity(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future);
   this.scenery=build(context);
   batch(group);scene.add(group);
+  if(course.storyFinish)skipHiddenStoryTransforms(group);
   if(course.id==='atlantis')sunbeams(scene,this.sky);
   this.water=water(scene,group,context.course,this.sky,this.renderer);
   this.festival=course.festival?buildFestival(scene,context.course):null;
