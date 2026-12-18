@@ -48,8 +48,8 @@ function flight(course,p){
  const launch=ramp(p,1.094,1.101),fly=ramp(p,1.095,1.107),lift=ramp(p,1.099,1.118);
  const join=ramp(p,1.115,1.146),cross=ramp(p,1.143,1.178),turn=ramp(p,1.178,1.216);
  const climb=ramp(p,1.212,1.24),leave=ramp(p,1.242,1.268);
- const side=quay-24*join-12*cross+19*turn-11*climb+46*leave;
- const height=3.2+12.8*lift+3*climb-42*ramp(p,1.254,1.273);
+ const side=quay-24*join-12*cross+19*turn-11*climb+60*leave;
+ const height=3.2+12.8*lift+3*climb+6*ramp(p,1.246,1.255)-84*ramp(p,1.258,1.274);
  const at=berth+(p-berth+.003)*fly;
  const frame=course.at(at*course.length+9*join-16*cross+18*turn+41*leave,side,height);
  const bank=.24*Math.sin(Math.PI*join)-.21*Math.sin(Math.PI*turn)-.42*Math.sin(Math.PI*leave);
@@ -64,11 +64,12 @@ export function detourCamera(camera,course,pilot,reveals){
  // hoist. Keep looking down the deck as the load passes over the rail.
  const dock=ramp(p,.055,.081)*(1-ramp(p,.114,.144));
  const escort=ramp(p,.103,.135)*(1-ramp(p,.226,.259));
+ const crossing=ramp(p,.146,.176)*(1-ramp(p,.18,.206));
  const ridge=ramp(p,.238,.27)*(1-ramp(p,.276,.298));
  const trail=portrait?20+Math.max(0,-pilot.x)*1.55:13;
  const f=course.at(pilot.s-back-lag-trail*dock,pilot.x*(.9-.57*dock)-8*dock);
  const ship=course.at(pilot.s,pilot.x,1.35).p;
- const target=course.at(pilot.s+34,pilot.x*.57+(portrait?4:7)*ridge,5.5+4*escort+3*ridge).p.lerp(ship,.38);
+ const target=course.at(pilot.s+34,pilot.x*.57+(portrait?4:7)*ridge-3*crossing,5.5+4*escort+3*ridge).p.lerp(ship,.38);
  const eye=f.p.addScaledVector(f.up,6.1+Math.min(lag,8)*.15+2*dock+1.4*ridge);
  if(dock){
   const {frame,run}=flight(course,p+1);
@@ -80,13 +81,22 @@ export function detourCamera(camera,course,pilot,reveals){
   const aim=pilotRay.lerp(route,right*.06).lerp(focus.sub(eye).normalize(),.49-(portrait?.014*right:0));
   target.lerp(aim,dock).add(eye);
  }
+ // While the sled disappears behind the gallery, start looking into
+ // the next eye-line. At the bend we can see the rising mountain silhouette,
+ // before the witness shot takes over, without taking the deck away.
+ const handoff=ramp(p,.253,.267)*(1-ramp(p,.276,.289));
+ if(handoff){
+  const f=course.point(1+m.warning,36,29);
+  const early=.33*handoff*Math.max(0,1-Math.abs(pilot.x)/4.4);
+  target.sub(eye).normalize().lerp(f.p.sub(eye).normalize(),early).add(eye);
+ }
  const weight=ramp(p,.019,.034)*(1-ramp(p,.969,.986));
  const old=camera.position.clone().addScaledVector(camera.getWorldDirection(new Vector3()),40);
  const next=eye.clone().addScaledVector(target.sub(eye).normalize(),40);
  camera.position.lerp(eye,weight);
  camera.up.set(0,1,0);
  camera.lookAt(old.lerp(next,weight));
- camera.fov+=((portrait?74+12*dock:62-10*dock-4*escort-6*ridge)-camera.fov)*weight;
+ camera.fov+=((portrait?74+12*dock+20*handoff:62-10*dock-4*escort-6*ridge)-camera.fov)*weight;
 }
 
 // An open cantilever keeps the pick in silhouette. All distances here
@@ -98,6 +108,13 @@ function transfer(k,course){
  const edge=y=>[[-6.5,y,28],[38.5,y,28],[38.5,y,-48],[-6.5,y,-48]];
  yard.hull(ink,edge(-depth),edge(0),false);
  yard.face(steel,...edge(0));
+ // Rubber fenders and a striped coping on the leading wall.
+ yard.face(copper,[-6.5,-3,28.04],[38.5,-3,28.04],[38.5,0,28.04],[-6.5,0,28.04]);
+ for(let i=0;i<8;i++){
+  const x=-6+5.5*i;
+  yard.face(i%2?ink:warm,[x,-3,28.1],[x+2.7,-3,28.1],[x+4.7,0,28.1],[x+2,0,28.1]);
+ }
+ for(const z of [22,4,-14,-32])yard.face(steel,[-6.54,-14,z],[-6.54,-.5,z],[-6.54,-.5,z-2],[-6.54,-14,z-2]);
  for(const d of sides){
   const x=d*4.3;
   yard.face(ink,[x-.8,.03,14],[x+.8,.03,14],[x+.8,.03,-48],[x-.8,.03,-48]);
@@ -155,9 +172,13 @@ function transfer(k,course){
   const rim=(z,w,y)=>[[x-w,0,z],[x-w,y,z],[x+w,y,z],[x+w,0,z]];
   const nose=rim(-7,.58,1.1),tail=rim(5,1.24,2.4);
   tray.hull(steel,nose,tail);
+  tray.face(copper,[x+d*.5,1,-5],[x+d*1.17,2.3,4.9],[x+d*1.9,3.95,5.2]);
+  tray.face(ice,[x+d*.5,1,-5],[x+d*1.9,3.95,5.2],[x+d*1.86,4.1,5.2]);
+  tray.face(alloy,[x-d*.56,.22,-7],[x-d*.9,.24,-3],[d*2,.24,-4]);
+  tray.face('#3d91ac',[x-d*.3,-.02,-5],[x+d*.29,-.02,-5],[x+d*.31,-.02,4],[x-d*.31,-.02,4]);
   tray.face(ink,[x-1.1,.18,5.04],[x+1.1,.18,5.04],[x+1.1,2.24,5.04],[x-1.1,2.24,5.04]);
   tray.face(ice,[x-.81,.73,5.07],[x+.81,.73,5.07],[x+.81,1.64,5.07],[x-.81,1.64,5.07]);
-  const tip=[x,-.76,8];
+  const tip=[x,.32,8];
   for(const sign of sides){
    jets.face(['#f3ffff',ice,'#3381c2'],[x,1.74,0],[x+sign*.92,1.1,0],tip);
    jets.face([ice,'#50caff','#356493'],[x+sign*.92,1.1,0],[x,.54,0],tip);
@@ -173,7 +194,9 @@ function transfer(k,course){
  for(let i=0;i<8;i++){
   const a=i*Math.PI/4,u=Math.cos(a),v=Math.sin(a);
   const pane=(x,y)=>[u*x+3.11*v,y,3.11*u-v*x];
-  casework.face(['#f18236','#ffcf63','#fff4bc','#ffbc49'],pane(-.94,1.47),pane(.94,1.47),pane(.94,4.93),pane(-.94,4.93));
+  casework.face(['#f18236','#ffcf63','#fff4bc','#ffbc49'],pane(-.94,3.23),pane(.94,3.23),pane(.94,4.93),pane(-.94,4.93));
+  casework.face('#fff6be',pane(-.55,1.47),pane(.55,1.47),pane(.42,2.87),pane(-.42,2.87));
+  casework.face(steel,pane(-.96,2.87),pane(.96,2.87),pane(.96,3.23),pane(-.96,3.23));
  }
  const cargo=k.actor(carrier,'Heist canister · loading',0,13,0,casework);
  return p=>{
@@ -218,9 +241,12 @@ function crossing(s,course,p,h,signal){
  for(const dir of sides)for(let j=0;j<3;j++){
   const tie=course.point(p+dir*(.006+.0048*j));
   const end=d=>point(tie,d*22,-3.2);
-  s.beam(ink,end(-1).toArray(),end(1).toArray(),1.88,2.6);
+  const beam=d=>[[0,-1.3],[0,1.3],[-2,0]].map(([y,z])=>point(tie,d*22,-2.15+y,z).toArray());
+  const a=beam(-1),b=beam(1);
+  s.hull(ink,a,b,false);
+  s.face(steel,...a);s.face(steel,...b);
   for(const d of sides){
-   const top=point(f,d*(22-4*j),29+j*(h-31)*.46);
+   const u=.12+j*.38,top=point(f,d*(24-14*u),25+(h-25)*u);
    const cord=v=>[v.clone().addScaledVector(f.right,-.31).toArray(),v.clone().addScaledVector(f.right,.31).toArray(),
     v.clone().addScaledVector(f.forward,.52).toArray()];
    s.hull(j===2?signal:alloy,cord(end(d)),cord(top),false);
@@ -263,7 +289,7 @@ function approach(k,course,group){
   const roof=deck(h,34);
   harbor.hull(0x24354b,deck(-f.p.y-10,34),roof,false);
   harbor.face(steel,...roof);
-  harbor.face(0x4c677a,v(0,h,34),v(37,h,34),v(37,h-5,34),v(0,h-5,34));
+  harbor.face(0x4c677a,v(0,h,34.04),v(37,h,34.04),v(37,h-5,34.04),v(0,h-5,34.04));
   harbor.face('#66bdd5',v(0,h-1,34.08),v(34,h-1,34.08),v(34,h-2,34.08),v(0,h-2,34.08));
   for(let j=0;j<4;j++){
    const z=32-16*j;
@@ -278,24 +304,29 @@ function approach(k,course,group){
   [1.244,35,19,103],[1.262,55,-12,43],[1.283,87,-16,30],[1.321,132,-65,9]]);
  banks(gorge,course,1,[[1.088,98,-23,27],[1.115,82,7,41],[1.136,55,2,24],[1.164,43,13,68],
   [1.178,35,4,38],[1.19,71,-18,4],[1.213,42,18,54],[1.23,55,2,26],[1.248,42,-13,14],
-  [1.264,64,-22,4],[1.29,98,-62,-22]]);
+  [1.264,64,-22,4],[1.29,98,-55,-15],[1.299,80,2,30],[1.31,64,-6,13],
+  [1.318,69,7,31],[1.328,55,-16,8],[1.34,81,-21,27],[1.365,109,-35,4]]);
  crossing(gorge,course,1.152,54,ice);
  crossing(gorge,course,1.207,64,warm);
  const span=k.actor(group,'Cable crossings over the inlet',0,0,0,gorge);
  const ruins=new Section();
  // The same blue masonry and copper crowns as the old warning road.
  // The arch on the right breaks off where the sled dives out of sight.
- for(const [p,d,h] of [[1.233,1,25],[1.25,-1,20],[1.268,1,13]]){
-  const f=course.point(p),v=(y,z)=>point(f,27*d,y,z).toArray();
+ for(const [p,d,h] of [[1.233,1,25],[1.25,-1,20],[1.268,1,11]]){
+  const f=course.point(p),v=(x,y,z)=>point(f,(27+x)*d,y,z).toArray();
   for(const z of [-18,0,18]){
-   const crown=v(h,z);
-   ruins.beam(0x436081,v(-f.p.y-12,z),crown,6);
-   ruins.beam(0xc08754,v(h-2,z),v(h+.4,z),7.1);
-   ruins.beam('#ffd797',v(h-.52,z),v(h-.16,z),7.3);
-   if(z===18)continue;
-   const apex=v(h+5,z+9);
-   ruins.beam(alloy,crown,apex,1.5);
-   ruins.beam(alloy,apex,v(h,z+18),1.5);
+   const ring=(y,r)=>[v(-r,y,z-r),v(r,y,z-r),v(r,y,z+r),v(-r,y,z+r)];
+   const ledge=ring(h-2,3.2),top=ring(h,4);
+   ruins.hull(0x436081,ring(-f.p.y-12,6),ledge,false);
+   ruins.hull(0xc08754,ledge,top,false);
+   ruins.face(alloy,...top);
+   const band=ring(h-.5,3.85);
+   for(const i of [2,3])ruins.face('#ffd797',band[i],band[(i+1)%4],top[(i+1)%4],top[i]);
+   if(z===18||p===1.268&&z===0)continue;
+   const rib=(y,dz)=>[v(-.95,y,z+dz),v(0,y+1.8,z+dz),v(.95,y,z+dz)];
+   const apex=rib(h+4,9);
+   ruins.hull(alloy,rib(h-.2,0),apex,false);
+   ruins.hull(alloy,apex,rib(h-.2,18),false);
   }
  }
  const arches=k.actor(group,'Broken gallery on the approach',0,0,0,ruins);
