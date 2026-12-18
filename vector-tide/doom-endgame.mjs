@@ -309,16 +309,16 @@ function stages(k,{group,course}){
  }
  k.faces(hulk,smash);
  const rhodey=actor(k,field,'Rhodey · War Machine covers Hulk',24,0,-4,0x525d70,1.48);
- const armor=new Section();
- armor.face(0xadb2ba,[-.69,6.61,.89],[.67,6.61,.89],[.57,5.90,.92],[-.53,5.90,.92]);
- armor.face('#e99a92',[-.57,6.45,.925],[.57,6.45,.925],[.48,6.34,.95],[-.48,6.34,.95]);
- armor.face(0xa3afbd,[-1.53,5.25,.93],[1.53,5.25,.93],[.88,4.27,.94],[-.88,4.27,.94]);
- armor.face('#e8ebed',[0,5.04,.96],[.24,4.74,.98],[0,4.46,.98],[-.24,4.74,.98]);
+ const rhodeyArmor=new Section();
+ rhodeyArmor.face(0xadb2ba,[-.69,6.61,.89],[.67,6.61,.89],[.57,5.90,.92],[-.53,5.90,.92]);
+ rhodeyArmor.face('#e99a92',[-.57,6.45,.925],[.57,6.45,.925],[.48,6.34,.95],[-.48,6.34,.95]);
+ rhodeyArmor.face(0xa3afbd,[-1.53,5.25,.93],[1.53,5.25,.93],[.88,4.27,.94],[-.88,4.27,.94]);
+ rhodeyArmor.face('#e8ebed',[0,5.04,.96],[.24,4.74,.98],[0,4.46,.98],[-.24,4.74,.98]);
  // Receiver, strut and barrel share a visible mount through the rear shoulder.
- armor.beam(0x293146,[-1.04,4.92,-.67],[-1.36,5.95,-.75],.56);
- armor.beam(0x424954,[-1.36,5.95,-.80],[-1.52,6.12,.86],.53);
- armor.beam(0x9da5af,[-1.50,6.10,.61],[-1.61,6.14,1.39],.34);
- k.faces(rhodey,armor);
+ rhodeyArmor.beam(0x293146,[-1.04,4.92,-.67],[-1.36,5.95,-.75],.56);
+ rhodeyArmor.beam(0x424954,[-1.36,5.95,-.80],[-1.52,6.12,.86],.53);
+ rhodeyArmor.beam(0x9da5af,[-1.50,6.10,.61],[-1.61,6.14,1.39],.34);
+ k.faces(rhodey,rhodeyArmor);
  const giant=actor(k,field,'Ant-Man braces the rear line',48,0,-15,0xa23451,2.55,true);
  const suit=new Section();
  suit.face(0x899cac,[-.87,6.73,.879],[.87,6.73,.879],[.60,5.90,.98],[-.60,5.90,.98]);
