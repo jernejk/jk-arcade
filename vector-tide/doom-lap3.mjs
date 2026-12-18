@@ -68,21 +68,30 @@ export function lap3Camera(camera,course,pilot){
  const p=pilot.s/course.length,portrait=camera.aspect<1;
  const first=window(p,2.346,2.362,2.407,2.435);
  const second=window(p,2.635,2.651,2.683,2.709);
- const portal=window(p,2.90,2.942,2.974,2.997);
+ const crown=window(p,2.90,2.942,2.974,2.997);
+ // The travelling lens clears the rear lintel near 2.987. Ease up
+ // out of the road rather than pretending the distant world is in the room.
+ const emergence=ramp(p,2.981,2.994);
+ const portal=crown+(1-crown)*emergence;
  const gain=Math.max(first,second,portal);
  if(!gain)return false;
  const original=camera.quaternion.clone(),fov=camera.fov;
  const base=v(0,0,-1).applyQuaternion(original);
  const target=first?[2.396,[43,45,-8]]:second?[2.681,[36,19,2]]:[2.977,[0,49-35*ramp(p,2.961,2.982),-33]];
  const aim=v(...frame(course,target[0],target[1])).sub(camera.position).normalize();
+ if(emergence&&portal){
+  const sky=course.point(.977);
+  const planet=v(45,179,-228).applyQuaternion(sky.q).add(sky.p).sub(camera.position).normalize();
+  aim.lerp(planet,emergence).normalize();
+ }
  const ship=course.at(pilot.s,pilot.x||0,1.35).p.sub(camera.position),local=v(0,0,0);
  // Retain the ship under full left/right steering, including at slow
  // speed in a bank. Back off the gaze instead of forcing a cut or roll.
  let low=0,high=gain;
  const apply=effort=>{
-  camera.lookAt(base.clone().lerp(aim,effort*(portrait?.43:.61)).normalize().add(camera.position));
+  camera.lookAt(base.clone().lerp(aim,effort*((portrait?.43:.61)+.22*emergence)).normalize().add(camera.position));
   camera.rotateZ((first-second)*.056*effort/gain);
-  camera.fov=fov+((portrait?9:5)+5*first)*effort;
+  camera.fov=fov+((portrait?9:5)+5*first)*effort+(portrait?19:28)*emergence;
   local.copy(ship).applyQuaternion(camera.quaternion.clone().invert());
   const h=Math.tan(camera.fov*Math.PI/360)*-local.z;
   return h>0&&Math.abs(local.x)<.805*h*camera.aspect&&Math.abs(local.y)<.87*h;
