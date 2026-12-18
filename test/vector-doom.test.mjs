@@ -86,6 +86,26 @@ test('the heist physically follows a separate deck and rejoins the same seams',(
  pose(1.853);assert.ok(hand.rotation.z>-.1&&distance()>.15);
 });
 
+test('the same Tony plants his boot, recognizes the shield and turns to act only on Lap 2',()=>{
+ const {pose,find}=stage();
+ const witness=find('Tony beneath the mountain'),helmet=find('Tony looks toward the fallen');
+ const armor=witness.getObjectByName('warning'),glow=find('Resolve lights Tony’s arc reactor');
+ const boot=()=>witness.parent.worldToLocal(armor.localToWorld(new Vector3(-2.45,3.44,7.46)));
+ const transforms=()=>[...witness.position,...witness.rotation.toArray(),...helmet.rotation.toArray()];
+ pose(.308);const first=transforms();
+ assert.equal(glow.visible,false);
+ pose(1.28);const bootBefore=boot(),firstPitch=helmet.rotation.x;
+ pose(1.295);assert.ok(helmet.rotation.x>firstPitch+.64,'looks down and sees his fear made real');
+ assert.ok(bootBefore.distanceTo(boot())<1e-5);
+ pose(1.318);
+ assert.ok(helmet.rotation.y<-1.21&&helmet.rotation.x<-.72&&witness.rotation.x>.09,'shifts his weight forward and faces the summit');
+ assert.ok(bootBefore.distanceTo(boot())<1e-5);
+ assert.equal(glow.visible,true);
+ pose(.308);
+ assert.deepEqual(transforms(),first,'replaying Lap 1 restores every original transform');
+ assert.equal(glow.visible,false);
+});
+
 test('Lap 2 crosses the actual spline join without a pilot, camera, or chapter reset',()=>{
  const race=new Race(c,pilots,{laps:1,format:'tour',solo:true}),guide=new Guide(race,true);
  const a=race.me,cam=new PerspectiveCamera(60,.6,1,1100);

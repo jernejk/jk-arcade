@@ -1,6 +1,6 @@
 // Alternate time-heist causeway. The pilot joins it continuously, then
 // leaves from Loki's branch without restarting the renderer or audio.
-import {Color,Vector3} from './three.mjs';
+import {Color,Vector3,Mesh,PlaneGeometry,ShaderMaterial,AdditiveBlending,DoubleSide} from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {doomMarks as m,ramp} from './route-doom.mjs';
 
@@ -77,6 +77,31 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
  silhouette.block(night,-1.21,2.32,0,.55,1.62,.8);
  silhouette.block(metal,1.33,2.39,.1,.63,1.61,.9);
  k.faces(summit,silhouette);
+ // Use the same body, shield and planted front boot. The second visit is
+ // an acting beat, not a second copy of the mountain or an outro title.
+ const witness=memorial.getObjectByName('Tony beneath the mountain');
+ const armor=witness.getObjectByName('warning'),helmet=witness.getObjectByName('Tony looks toward the fallen');
+ const seated=witness.rotation.clone(),seatedAt=witness.position.clone(),lookBack=helmet.rotation.clone();
+ const frontBoot=new Vector3(-2.45,3.44,7.46).multiplyScalar(armor.scale.x);
+ const savedFoot=frontBoot.clone().applyEuler(seated),movedFoot=new Vector3();
+ const reactor={value:0};
+ const resolve=new Mesh(new PlaneGeometry(5.2,5.2),new ShaderMaterial({
+  uniforms:{reactor},transparent:true,depthWrite:false,side:DoubleSide,blending:AdditiveBlending,
+  vertexShader:`varying vec2 lightUV;void main(){lightUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`
+   varying vec2 lightUV;uniform float reactor;
+   void main(){
+    float r=length((lightUV-.5)*2.);
+    float glow=exp(-4.1*r*r)*(1.-smoothstep(.62,1.,r));
+    float reactorEdge=1.-smoothstep(.03,.11,abs(r-.30));
+    gl_FragColor=vec4(mix(vec3(.22,.65,1.),vec3(.85,.99,1.),reactorEdge),reactor*(.38*glow+.88*reactorEdge));
+   }`
+ }));
+ resolve.name='Resolve lights Tony’s arc reactor';
+ resolve.position.set(0,10,1.77);resolve.visible=false;
+ resolve.userData.opticalOnly=true;resolve.raycast=()=>{};
+ armor.add(resolve);
+
  // Low river terraces and lantern towers give the alternate deck a
  // legible horizon. Architecture transitions into the contested field.
  const stationLayer=k.node(group,0,0,0,'Detour banks and terraces');stationLayer.userData.dynamic=true;
@@ -108,6 +133,21 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
   const signalled=p>1.014&&p<=lap2Finish;
   stationLayer.visible=p>=1&&p<2;
   summit.visible=p>=1.264&&p<=lap2Finish;
+  const remembering=ramp(p,1.281,1.295)*(1-ramp(p,1.302,1.312));
+  const committing=ramp(p,1.301,1.318);
+  if(p>=1.274&&p<1.363){
+   // Let the spectator read 'sees the shield' before 'chooses to face
+   // the summit'. Heel-to-toe weight transfer is tied to the front sole.
+   witness.rotation.set(seated.x+.19*remembering+.31*committing,seated.y+.17*remembering-.17*committing,seated.z-.08*committing);
+   movedFoot.copy(frontBoot).applyEuler(witness.rotation);
+   witness.position.copy(seatedAt).add(savedFoot).sub(movedFoot);
+   helmet.rotation.set(lookBack.x+.84*remembering-.35*committing,lookBack.y+.59*remembering-.49*committing,lookBack.z+.09*remembering);
+   reactor.value=.31*committing+.67*ramp(p,1.305,1.317)*(1-ramp(p,1.319,1.326));
+   resolve.visible=reactor.value>0;
+  }else{
+   witness.rotation.copy(seated);witness.position.copy(seatedAt);
+   helmet.rotation.copy(lookBack);resolve.visible=false;
+  }
   for(const g of sites)g.visible=signalled;
   if(!sky||p<.983)return;
   const shear=ramp(p,.983,1.019),recognition=ramp(p,1.233,1.305);
