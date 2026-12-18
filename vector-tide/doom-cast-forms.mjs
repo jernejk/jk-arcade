@@ -59,10 +59,10 @@ function star(s,x,y,z,r){
  const p=i=>[x+Math.sin(i*TAU/10)*r*(i%2?.43:1),y+Math.cos(i*TAU/10)*r*(i%2?.43:1),z];
  for(let i=0;i<10;i++)s.face('#edfaff',[x,y,z+.08],p(i+1),p(i));
 }
-function shield(s,x,y,z,r){
- const surface=(t,i,back=0)=>[x+Math.cos(TAU*i/28)*r*t,y+Math.sin(TAU*i/28)*r*t,z-.8*t*t-back];
+function shield(s,x,y,z,r,n=28){
+ const surface=(t,i,back=0)=>[x+Math.cos(TAU*i/n)*r*t,y+Math.sin(TAU*i/n)*r*t,z-.8*t*t-back];
  const rings=[[.424,blue],[.631,red],[.792,'#e0eeff'],[.965,red],[1,silver]];
- for(let i=0;i<28;i++){
+ for(let i=0;i<n;i++){
   let t=0;
   for(const [next,color] of rings){
    if(!t)s.face(color,[x,y,z],surface(next,i),surface(next,i+1));
@@ -126,11 +126,21 @@ const wardrobe={
  armor:[red,gold],captain:[blue,red],giant:[0x649b56,0x38354a],
  spy:[0x343043,0xaf4e45],archer:[0x453649,0xc38ca7],hammer:[0x526085,silver],scott:[0x9a2436,silver]
 };
+// Only the catch and the last snap use this armour. Their fine seams are
+// embossed on solid plates, so the buried back and end faces can go.
+class BattlePlate extends Section {
+ beam(c,a,b,w,d=w){
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+  if(w>.46||len<.01)return super.beam(c,a,b,w,d);
+  const edge=([x,y,z],side)=>[x+side*dy*w/(2*len),y-side*dx*w/(2*len),z+(side?0:d*.52)];
+  for(const side of sides)this.face(c,edge(a,side),edge(b,side),edge(b,0),edge(a,0));
+ }
+}
 export function hero(kit,anchor,pose,scale=1){
  const snap=pose==='snap',catching=pose==='catch',charge=pose==='charge'||snap,hover=pose==='hover',defend=pose==='defend'||catching;
  const witness=pose==='warning';
  const kind=charge||hover||witness?'armor':defend?'captain':pose;
- const [plate,trim]=wardrobe[kind],s=new Section();
+ const [plate,trim]=wardrobe[kind],Plates=snap||catching?BattlePlate:Section,s=new Plates();
  const scott=kind==='scott',stride=[];
  let sleeve,actingArm;
  const giant=kind==='giant',armor=kind==='armor',captain=kind==='captain';
@@ -142,7 +152,7 @@ export function hero(kit,anchor,pose,scale=1){
  s.drum(plate,0,11.38,.22,.95,.9,1.4,7);
  s.drum(giant?trim:ink,0,6.27,0,2.02,2.08,.65,9);
  s.block(trim,0,6.68,1.57,1.28,.43,.27);
- const helmet=witness||snap?new Section():s;
+ const helmet=witness||snap||catching?new Plates():s;
  mask(helmet,kind,plate);
  if(captain)star(s,0,10.15,1.62,1.07);
  if(armor){
@@ -204,7 +214,7 @@ export function hero(kit,anchor,pose,scale=1){
   if(witness){elbow=[d*3.92,7.1,1.84];hand=[d*4.32,7.62-d*.60,d<0?4.30:5.15]}
   if(hover)hand=[d*4.86,6.42,1.42];
   if(catching&&d>0){elbow=[3.78,9.95,1.03];hand=[4.89,8.02,1.80]}
-  if(defend&&d<0){elbow=[-3.24,8.47,1.93];hand=[-1.7,9.4,4.52]}
+  if(defend&&d<0){elbow=[-3.24,8.47,1.93];hand=catching?[-3.47,7.64,4.18]:[-1.7,9.4,4.52]}
   if(pose==='captain'&&d<0)hand=[-3.9,7.6,2.42];
   if(kind==='archer'){
    elbow=d<0?[-4.13,10.28,1.44]:[4.22,10,1.71];
@@ -249,10 +259,16 @@ export function hero(kit,anchor,pose,scale=1){
   if(kind==='spy')s.beam(ice,[d*3.24,9.85,3.08],[d*5.58,12.15,3.51],.28);
  }
  if(captain){
-  if(defend)shield(s,-1.7,9.4,5.3,3.95);
+  if(catching)shield(s,-3.47,7.64,4.96,3.64,18);
+  else if(defend)shield(s,-1.7,9.4,5.3,3.95);
   else shield(s,-3.9,7.6,3.31,3.31);
  }
  const figure=kit.actor(anchor,pose,0,0,0,s);
+ if(catching){
+  const head=kit.node(figure,0,12.3,0,'Steve follows the hammer');
+  kit.actor(head,'Cowl',0,-12.3,0,helmet);
+  figure.userData.helmet=head;
+ }
  if(snap){
   const head=kit.node(figure,0,12.3,0,'Tony sights the gauntlet');
   kit.actor(head,'Flight helmet',0,-12.3,0,helmet);

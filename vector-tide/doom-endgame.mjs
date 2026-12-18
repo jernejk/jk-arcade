@@ -65,7 +65,7 @@ function relayTime(p){
 const takes=[
  [1.342,1.379,places.line,37,[10,10,54],[15,12,41],[35,9,0],50,77],
  [1.423,1.485,places.relay,0,[1,19,103],[-2,16,79],[0,12,0],48,76],
- [1.552,1.602,places.hammer,33,[11,19,61],[13,22,55],[34,17,1],45,75],
+ [1.549,1.606,places.hammer,33,[25,13,38],[34,15,30],[34,13,3],37,67],
  [1.628,1.67,places.field,38,[10,11,57],[11,14,52],[36,11,0],52,80],
  [1.803,1.889,places.tony,33,[9,13,46],[14,12,40],[34,12,2],46,76],
  [1.889,1.917,funeralAt,28,[10,11,29],[15,9,23],[29,.6,-3],41,58],
@@ -76,6 +76,10 @@ function pose(course,take,p){
  const r=new Vector3(f.right.x,0,f.right.z).normalize(),d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
  const aim=look.slice();
+ if(at===places.hammer){
+  const incoming=ramp(p,1.554,1.565)*(1-ramp(p,1.566,1.576)),lift=ramp(p,1.578,1.591);
+  aim[0]+=3*incoming+lift;aim[1]+=3.3*incoming+3.1*lift;
+ }
  if(at===funeralAt){const drift=ramp(p,1.885,1.919);aim[0]=25+8*drift;aim[1]=-1;aim[2]=3-14*drift;}
 
  if(at===places.tony){
@@ -99,7 +103,9 @@ export function endgameViews(course){
 }
 const colors={blue:0x456fbd,ice:0x90f6ef,rust:0xb23a44,rose:0xe77b8a,amber:0xffbc70,purple:0x905486,
  ink:0x231d32,teal:0x39765c,red:0x892a4c,white:0xf9ecda};
-const hue=[0x68ec8b,0xa989ff,0x88e9ff,0xffbb6d,0xff7771,0xfff4a2];
+// The same order and larger centre stone as the first-lap hand.
+const sockets=[[-.54,.4,.125,'#be4aff'],[-.18,.42,.125,'#259aff'],[.18,.42,.125,'#ff2141'],
+ [.54,.4,.125,'#ff8411'],[.4,-.1,.13,'#30fa79'],[-.1,-.09,.22,'#fff22a']];
 function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
  const g=k.node(parent,x,y,z,label),p=new Section(),limbs=[];
  const titan=c===colors.purple,uniform=titan?0x313450:c;
@@ -200,13 +206,26 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
  palm.block(dark,0,-.74,0,1.2,.19,.77);
  palm.block(ochre,0,.68,0,1.51,.38,.76);
  palm.face(ochre,[-.58,-.54,.322],[.55,-.54,.322],[.7,.5,.322],[-.63,.5,.322]);
- for(let i=0;i<6;i++){
-  const xx=-.5+i%3*.49,yy=-.11+Math.floor(i/3)*.39;
-  const socket=[[xx-.145,yy-.13,.345],[xx+.145,yy-.13,.345],[xx+.145,yy+.13,.345],[xx-.145,yy+.13,.345]];
-  palm.face(dark,...socket);
-  const gem=[[xx,yy-.108,.376],[xx+.115,yy,.387],[xx,yy+.108,.383],[xx-.115,yy,.387]];
+ for(const [xx,yy,r,tint] of sockets){
+  const bezel=size=>[[xx,yy-size,.405],[xx+size,yy,.406],[xx,yy+size,.405],[xx-size,yy,.406]];
+  palm.face(dark,...bezel(r+.055));
+  const gem=bezel(r).map(([x,y])=>[x,y,.425]);
   const inlay=stones===undefined?palm:stones;
-  if(inlay)for(let j=0;j<4;j++)inlay.face(j===2?gold:hue[i],gem[j],gem[(j+1)%4],[xx,yy,.472]);
+  if(inlay)for(let j=0;j<4;j++)inlay.face([tint,j===2?'#fff8ed':tint,tint],gem[j],gem[(j+1)%4],[xx,yy,.53]);
+ }
+ // The two travelling shells have a fixed grasp. Batch their fluted
+ // knuckles into the palm. Only the striking hand needs five live joints.
+ if(!stones){
+  for(let i=0;i<4;i++){
+   const x=(i-1.5)*.37,h=[1.22,1.45,1.49,1.28][i];
+   const ring=(y,z,r)=>[[x-r,y,z-.16],[x+r,y,z-.16],[x+r,y,z+.16],[x-r,y,z+.16]];
+   const tip=ring(h,-.21,.142);
+   palm.hull(gold,ring(.79,0,.17),tip,false);
+   palm.face(ochre,...tip);
+  }
+  palm.beam(ochre,[-.54,-.23,.04],[-.98,.55,.01],.39,.46);
+  const glove=k.actor(g,name,x,y,z,palm);glove.scale.setScalar(scale);
+  return {glove};
  }
  const glove=k.actor(g,name,x,y,z,palm);glove.scale.setScalar(scale);
  const fingers=[];
@@ -344,17 +363,29 @@ function stages(k,{group,course}){
   iron.beam(colors.ice,[d*1.78,3.70,.786],[d*.87,4.63,.77],.125,.085);
  }
  iron.block(0x674246,0,1.23,0,.72,4.25,.64);
- for(let i=0;i<7;i++)iron.block(i%2?0x956c60:0x45364a,0,-.59+i*.53,0,.76,.15,.69);
+ for(let i=0;i<7;i++){
+  const y=-.59+i*.53;
+  iron.face(0xc48960,[-.36,y,.33],[.36,y+.14,.33],[.36,y+.28,.33],[-.36,y+.14,.33]);
+ }
  iron.beam(0x63444e,[0,-.90,0],[.90,-1.42,.32],.21,.11);
  iron.beam(0x63444e,[.90,-1.42,.32],[.28,-1.78,.26],.21,.11);
  const club=k.actor(hammer,'Mjolnir comes to Steve',44,13,0,iron);
  const surgeShape=new Section();
- const bolt=[[.3,4.6,.38],[2.2,9.2,.24],[-.3,12.5,.41],[1.9,17.5,.35],[.6,21.7,.47],[3.5,27.5,.38]];
- for(let i=1;i<bolt.length;i++){
-  surgeShape.beam(colors.ice,bolt[i-1],bolt[i],.31*(1-i*.11));
-  if(i%2)surgeShape.beam(colors.white,bolt[i],bolt[i].map((n,k)=>n+[-3.8,3.2,1.43][k]),.13);
+ // Scale the bolt about its contact on the hammer, never about the hand.
+ const bolt=[[0,0,0],[.94,1.9,.12],[.23,2.24,.37],[2.1,4.16,.14],[1.4,5.1,.19],
+  [3.74,7.2,.24],[1,10.5,.41],[2.9,15.5,.35],[1.6,20.7,.47],[4.5,26,.38]];
+ function fork(path,width,tint){
+  const edge=([x,y,z],d)=>[x+width*d,y,z];
+  for(let i=1;i<path.length;i++){
+   const a=path[i-1],b=path[i];
+   surgeShape.face(tint,edge(a,-1),edge(a,1),edge(b,1),edge(b,-1));
+  }
  }
- const surge=k.actor(club,'Lightning answers Mjolnir',0,0,0,surgeShape);
+ fork(bolt,.19,'#83eaff');
+ fork(bolt.map(([x,y,z])=>[x,y,z+.032]),.075,'#ffffff');
+ fork([bolt[2],[-1.9,3.1,.35],[-1.3,3.45,.24],[-5.6,5,.35]],.085,'#a1ebff');
+ fork([bolt[3],[4.1,3.8,.2],[3.5,3.36,.18],[6.2,2.2,.26]],.09,'#bffaff');
+ const surge=k.actor(club,'Lightning answers Mjolnir',0,4.93,0,surgeShape);
 
  const field=make(places.field,'The team holds the field');
  ruinedDeck(k,field,'Broken battlefield approach',38,0,42,0x3f4758);
@@ -454,10 +485,7 @@ function stages(k,{group,course}){
     #include <opaque_fragment>`);
   };
  });
- const gauntletGuard=armoredGauntlet(k,titanGrip,'Thanos retains the gauntlet',0,.84,.23,1,null);
- const gauntletShell=gauntletGuard.glove;
- for(const finger of gauntletGuard.fingers)finger.rotation.x=-1.3;
- gauntletGuard.grip.rotation.z=-.84;
+ const {glove:gauntletShell}=armoredGauntlet(k,titanGrip,'Thanos retains the gauntlet',0,.84,.23,1,null);
  // Keep Tony's red armour distinct from the heavy glove across the gap.
  const plates=[];
  fist.traverse(o=>{
@@ -607,16 +635,16 @@ function stages(k,{group,course}){
    gauntlet.scale.setScalar(1.85+.25*Math.sin(Math.PI*u));
   }
   if(hammer.visible){
-   const incoming=ramp(p,1.557,1.576),catching=ramp(p,1.563,1.576),lift=eased(ramp(p,1.578,1.589));
-   const recoil=.19*ramp(p,1.575,1.579)*(1-ramp(p,1.579,1.584));
-   steve.rotation.y=-.24+.42*catching-.17*lift;
-   steve.rotation.z=.08*catching-.1*lift;
-   steveArm.rotation.set(-.12-.98*catching-1.45*lift+recoil,.05,.29+.17*lift);
-   club.position.set(58,31,18).lerp(inStage(steveGrip,hammer),eased(incoming));
-   club.rotation.set(.30*(1-incoming)-.19*lift,.3,(1-incoming)*3.64-.31+.26*lift);
+   const incoming=ramp(p,1.552,1.576),catching=ramp(p,1.559,1.575),lift=ramp(p,1.579,1.590);
+   const recoil=ramp(p,1.575,1.579)*(1-ramp(p,1.579,1.584)),lower=ramp(p,1.595,1.607);
+   steve.rotation.y=-.06+.26*catching-.21*lift;
+   steve.userData.helmet.rotation.set(-.38+.6*catching-.54*lift+.47*lower,.58-.32*catching-.38*lower,.08*recoil);
+   steveArm.rotation.set(-.12-.98*catching-1.45*lift+.52*recoil+.45*lower,.05,.29+.17*lift);
+   club.position.set(57,28,14).lerp(inStage(steveGrip,hammer),incoming);
+   club.rotation.set(.30*(1-incoming)-.19*lift,.3,(1-incoming)*TAU-.31+.26*lift-.4*recoil);
    const charge=ramp(p,1.586,1.591)*(1-ramp(p,1.593,1.600));
    surge.visible=charge>.01;
-   surge.scale.set(.8+charge*.23,.33+.67*charge,.82+charge*.3);
+   surge.scale.set(charge*(1+.14*Math.sin(charge*15)),charge,charge);
   }
   if(field.visible){
    // Hulk moves from cover, plants both feet, then checks Thanos short of
