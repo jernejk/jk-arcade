@@ -163,28 +163,38 @@ function shock(k,context,anchor,gesture){
 }
 
 export function highwayToDoom(context){
- const k=forms(context);
- const city=manhattan(k,context,m),lift=ascent(k,context,m);
- const hills=valley(k,context,m),returning=returnHome(k,context,m);
+ // Keep the prior flight's art in its own spatial batch. At Loki's seam
+ // remove it from the render tree: Lap 3 owns the skyline and sightlines.
+ const rootKit=forms(context),oldLayer=rootKit.node(context.group,0,0,0,'Prior timeline scenery'),
+  earlier={...context,group:oldLayer},k=forms(earlier);
+ const city=manhattan(k,earlier,m),lift=ascent(k,earlier,m);
+ const hills=valley(k,earlier,m),returning=returnHome(k,earlier,m);
  // First-lap rock and van remain real geometry, but no other pass
  // replays the mine. Batch them together before marking the layer dynamic.
- const mineLayer=k.node(context.group,0,0,0,'First-lap cavern'),
-  mineContext={...context,group:mineLayer},mineKit=forms(mineContext);
+ const mineLayer=k.node(oldLayer,0,0,0,'First-lap cavern'),
+  mineContext={...earlier,group:mineLayer},mineKit=forms(mineContext);
  const mine=cavern(mineKit,mineContext,m),exit=vanExit(mineKit,mineContext,m);
  if(context.scene)batch(mineLayer);
  mineLayer.userData.dynamic=true;
  const gesture=thanos(k,hills.anchor);
  const slab=k.site(m.slab,0,19,true);
  const dissolve=suspendedSlab(k,slab,m);
- const air=effects(k,context),grade=atmosphere(context),pulse=shock(k,context,hills.anchor,gesture);
- const lapse=lap2Scene(k,context),battle=endgameScene(k,context),doom=lap3Scene(k,context);
- piers(k,context);
+ const air=effects(k,earlier),grade=atmosphere(earlier),pulse=shock(k,earlier,hills.anchor,gesture);
+ const lapse=lap2Scene(k,earlier),battle=endgameScene(rootKit,context),doom=lap3Scene(rootKit,context);
+ piers(k,earlier);
+ if(context.scene)batch(oldLayer);
+ oldLayer.userData.dynamic=true;
  return (t,dt,trigger)=>{
   const absolute=Math.max(0,(trigger?.s??0)/context.course.length),p=absolute%1;
-  city(t,p);lift(t,p);hills.update(t,p);
+  oldLayer.visible=absolute<2;
   mineLayer.visible=absolute<1;
-  if(mineLayer.visible){mine(t,p);exit(t,p);}
-  returning(t,absolute<1?p:0);
-  gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);grade(p,t!==0,absolute);air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);doom(t,absolute);
+  if(oldLayer.visible){
+   city(t,p);lift(t,p);hills.update(t,p);
+   if(mineLayer.visible){mine(t,p);exit(t,p);}
+   returning(t,absolute<1?p:0);
+   gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);
+  }
+  grade(absolute>=2?1:p,t!==0,absolute);
+  air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);doom(t,absolute);
  };
 }

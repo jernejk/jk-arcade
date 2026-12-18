@@ -131,6 +131,7 @@ test('Endgame takes the gauntlet across the field, returns the hammer, and exits
  assert.equal(node('Thanos breaks into ash').visible,true);
  pose(1.982);assert.equal(node('Loki’s branching road').visible,true);
  pose(2.001);assert.equal(node('Loki’s branching road').visible,true);
+ assert.equal(node('Prior timeline scenery').visible,false,'Lap 3 skyline has no prior-lap sets behind it');
  assert.deepEqual(c.storyCues(1.33,1.999),['rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
 });
 
@@ -259,7 +260,7 @@ test('both visits share the skyline, the town rises, and the airport beam lands 
 });
 
 test('banked canopy posts, rib ends and the actual glass vertices share their sockets',()=>{
- const {group,find}=stage(),stations=group.children.filter(g=>g.name==='Shield station');
+ const {find}=stage(),stations=find('Prior timeline scenery').children.filter(g=>g.name==='Shield station');
  const panel=find('Woven shield').children[0],skin=panel.geometry.attributes.position;
  const points=Array.from({length:skin.count},(_,i)=>panel.localToWorld(new Vector3().fromBufferAttribute(skin,i)));
  assert.equal(stations.length,7);
