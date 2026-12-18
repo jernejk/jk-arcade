@@ -2,7 +2,8 @@
 // openings in the new globe; these are not arbitrary props in the next scene.
 import {Section,TAU} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
-import {Color} from './three.mjs';
+import {Color,DataTexture,RGBAFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter,
+ Float32BufferAttribute} from './three.mjs';
 
 const ease=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
 const ramp=(p,a,b)=>ease((p-a)/(b-a));
@@ -45,6 +46,7 @@ function plate(k,parent,slot,index){
   sect.face(warm,f(a,1.002),f(b,1.002),f(b,.987),f(a,.987));
  }
  const actor=k.actor(parent,index?'Copper fork · shared Earth crust':'Teal ridge · shared Earth crust',0,0,0,sect);
+ dressWorldRock(actor,midpoint.toArray());
  return {actor,midpoint};
 }
 
@@ -61,6 +63,7 @@ export function battleworldAssembly(k,earth,anchor){
   core.face(points.map(p=>paint(color,p)),...points.map(p=>p.toArray()));
  }
  const globe=k.actor(g,'New globe · two open crust sockets',0,0,-15,core);
+ dressWorldRock(globe);
  const belt=new Section();
  const rim=(j,r)=>{const a=j*TAU/20,x=r*Math.cos(a),z=r*Math.sin(a);return [x,.31*z+.13*x,z*.90];};
  for(let i=0;i<20;i++)if(i%9!==0)
@@ -116,4 +119,45 @@ export function battleworldAssembly(k,earth,anchor){
    }
   }
  };
+}
+
+// Fine ridgelines and eroded rock, baked once into a small repeating map.
+// Shared by the assembly fragments and the finished world; no new surfaces.
+let patina;
+function terrainMap(){
+ if(patina)return patina;
+ const w=256,h=128,data=new Uint8Array(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const a=x/w*Math.PI*2,b=y/h*Math.PI-Math.PI/2,
+   X=Math.cos(a)*Math.cos(b),Y=Math.sin(b),Z=Math.sin(a)*Math.cos(b);
+  const relief=Math.sin(19*X+9*Y+Math.sin(11*Y-8*Z)*2.4)*Math.cos(16*Z-16*Y+Math.sin(X*13)*1.9);
+  const ridge=Math.pow(Math.abs(Math.sin(28*X+31*Y+11*Z+Math.sin(12*Z-X*5)*2.2)),10);
+  const wear=Math.sin(59*Z-41*X+12*Y)*Math.cos(43*Y+19*X);
+  const s=Math.round(219+17*relief-38*ridge+10*wear);
+  const i=(y*w+x)*4;data.set([s,s,s,255],i);
+ }
+ patina=new DataTexture(data,w,h,RGBAFormat);
+ patina.wrapS=RepeatWrapping;
+ patina.magFilter=LinearFilter;patina.minFilter=LinearMipmapLinearFilter;
+ patina.generateMipmaps=true;patina.needsUpdate=true;
+ return patina;
+}
+
+export function dressWorldRock(group,center=[0,0,0]){
+ const mesh=group.children.find(o=>o.isMesh),g=mesh.geometry,pos=g.getAttribute('position');
+ const indices=g.getIndex().array,uv=new Float32Array(pos.count*2);
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i)+center[0],y=pos.getY(i)+center[1],z=pos.getZ(i)+center[2];
+  uv[i*2]=Math.atan2(x,z)/(Math.PI*2)+.5;
+  uv[i*2+1]=Math.asin(y/Math.hypot(x,y,z))/Math.PI+.5;
+ }
+ // A span across the texture seam must sample over the wrap, not across
+ // the entire planet. Section vertices are private to each face.
+ for(let i=0;i<indices.length;i+=3){
+  const tri=[indices[i]*2,indices[i+1]*2,indices[i+2]*2];
+  if(Math.max(...tri.map(j=>uv[j]))-Math.min(...tri.map(j=>uv[j]))>.5)
+   tri.forEach(j=>{if(uv[j]<.5)uv[j]+=1});
+ }
+ g.setAttribute('uv',new Float32BufferAttribute(uv,2));
+ mesh.material=mesh.material.clone();mesh.material.map=terrainMap();
 }

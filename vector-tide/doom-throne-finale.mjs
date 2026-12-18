@@ -2,6 +2,7 @@
 // far side. All are original fan staging, separate from the broken Earth.
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {disc} from './doom-cast-forms.mjs';
+import {dressWorldRock} from './doom-battleworld-assembly.mjs';
 
 const obsidian=0x1b212c,stone=0x49465a,slate=0x6a6485,jade=0x305c52,metal=0x929daa,bronze=0x997257;
 const gold='#ffcd83',mint='#a7f1cf',lavender='#d595d6';
@@ -93,13 +94,14 @@ function makePlanet(k,parent){
     +.074*Math.cos(i*2.399+j*1.31+id*5.83);
    if(d>best){best=d;patch=id;}
   }
-  const polar=Math.abs(v)>1.18;
+  const polar=Math.max(0,Math.min(.42,(Math.abs(v)-.96)*.95));
   const tint=([lon,lat])=>{
    const sun=.89*Math.cos(lon+.77)*Math.cos(lat)+.43*Math.sin(lat);
    const relief=.94+.08*Math.sin(lon*11+lat*15)*Math.cos(lat*21-lon*3);
    const facets=.97+.07*Math.cos(i*2.65+j*1.37+patch);
    const shade=.46+.90*Math.max(0,sun)+.13*Math.max(0,-sun)**3;
-   return rgb(polar?[170,142,150]:land[patch],shade*relief*facets);
+   const stone=land[patch].map((x,c)=>x+([170,142,150][c]-x)*polar);
+   return rgb(stone,shade*relief*facets);
   };
   const corners=[[a,lo],[b,lo],[b,hi],[a,hi]];
   s.face(corners.map(tint),...corners.map(([x,y])=>pt(x,y)));
@@ -121,6 +123,7 @@ function makePlanet(k,parent){
  }
  const world=k.actor(parent,'Battleworld · intact world behind the crown',45,179,-228,s);
  world.userData.opticalOnly=true; // purely celestial; well outside and above the route
+ dressWorldRock(world);
  // Celestial paint belongs in the far sky, not the dust fog at the road.
  world.traverse(mesh=>{if(mesh.material){mesh.material=mesh.material.clone();mesh.material.fog=false;}});
  return world;
