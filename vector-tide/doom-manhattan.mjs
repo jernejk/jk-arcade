@@ -6,6 +6,9 @@ const onyx=0x182035,slate=0x37475e,glass=0x214560,teal=0x2f727d;
 const copper=0xb17256,stone=0x958c8f,brass=0xd7a66d,steel=0x718699;
 const lit='#ffe2a4',honey='#ffb05d',blue='#6fe2ff',porcelain='#dff9ff';
 const dim='#577ba3',night='#334766',lastGold='#ecc18e',lastBlue='#7fbed7';
+// After the return, show a block-wide break in occupancy rather than a
+// uniformly dim city. The architecture and footprint remain recognizable.
+const blackout=(quiet,x)=>quiet&&x<0;
 function rise(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 
 // Six figures take the steps in two ranks, with one last arrival by air.
@@ -104,8 +107,9 @@ function steps(k,at,quiet){
 // setbacks, beacon positions and window seed.
 function tower(k,g,quiet,id,w,d,h,tone,detail,x=g.position.x){
  const s=new Section(),base=-g.getWorldPosition(v()).y-7;
+ const shuttered=blackout(quiet,x);
  const fascia=quiet?slate:stone;
- const edge=quiet?id%2?lastBlue:lastGold:id%2?blue:lit;
+ const edge=shuttered?night:quiet?id%2?lastBlue:lastGold:id%2?blue:lit;
  s.block(tone,0,(base+h)/2,0,w,h-base,d);
  s.block(fascia,0,h,0,w+.9,1.5,d+.9);
  s.block(slate,0,h+2,0,w*.72,3,d*.7);
@@ -113,7 +117,7 @@ function tower(k,g,quiet,id,w,d,h,tone,detail,x=g.position.x){
   const face=(u,y,depth)=>side===1?[u,y,d/2+depth]:[Math.sign(-x)*(w/2+depth),y,u];
   const nx=detail?6:5,ny=Math.min(detail?16:13,Math.ceil((h+8)/5));
   const pane=(color,u,w,v,h,r)=>s.face(color,face(u,v,r),face(u+w,v,r),face(u+w,v+h,r),face(u,v+h,r));
-  for(let i=0;i<6;i++)pane(quiet?glass:side===1?teal:0x689599,(i-2.85)*n/6,n*.114,-4.32,2.46,1.32);
+  for(let i=0;i<6;i++)pane(shuttered?0x152137:quiet?glass:side===1?teal:0x689599,(i-2.85)*n/6,n*.114,-4.32,2.46,1.32);
   const pitch=(h+8)/ny;
   for(let j=0;j<ny;j++){
    const r=j*13+id*11+side*7+23;
@@ -122,10 +126,10 @@ function tower(k,g,quiet,id,w,d,h,tone,detail,x=g.position.x){
    pane(quiet?0x38425a:0x8a7d80,-n*.47,n*.94,sill-.16,.23,.17);
    for(let i=0;i<nx;i++){
     const seed=(r*(i+7)+i*3+j*17)%47;
-    // Retain half of the occupied windows, in the same exact rooms.
-    // Let the warm ones survive all the way back to the van threshold.
-    if(seed>31||(quiet&&seed%2))continue;
-    const color=quiet
+    // Keep the occupied rooms warm on one side of the avenue. On the
+    // other side the same rooms are visible only as dark glass.
+    if(seed>31||(quiet&&(shuttered?seed%2:seed%5===1)))continue;
+    const color=shuttered?0x1b2a43:quiet
      ?seed<5?lastGold:seed<11?'#d28c60':seed<20?lastBlue:'#577596'
      :seed<5?lit:seed<11?honey:seed<20?'#91c6dc':'#487898';
     const y=-8+(j+.32)*pitch,a=n*((i+.29)/nx-.5),b=a+n*.46/nx;
@@ -168,7 +172,7 @@ function tower(k,g,quiet,id,w,d,h,tone,detail,x=g.position.x){
  // Deep fluted storefronts break the repeating windows at road level.
  s.block(onyx,0,-3.1,0,w+2.3,3.85,d+2.3);
  s.block(quiet?slate:stone,0,-1.19,0,w+3.61,.6,d+3.61);
- s.block(quiet?id%2?dim:night:id%2?lit:blue,0,-1.46,0,w+3.72,.21,d+3.72);
+ s.block(shuttered?night:quiet?lastGold:id%2?lit:blue,0,-1.46,0,w+3.72,.21,d+3.72);
  if(detail){
   for(const side of sides){
    s.block(copper,side*(w*.5-2),h*.5,d/2+.3,.92,h,1.66);
@@ -329,7 +333,7 @@ function avenue(k,{group,course},at,quiet){
    if(i===start||i===32)s.face(slate,row[0],row[1],row[3],row[4]);
    last=row;
    if(i%4!==0||i===16||(side>0&&i<13))continue;
-   const lamp=quiet?i%8?'#b58b6e':night:i%8?honey:lit;
+   const lamp=blackout(quiet,side)?night:quiet?i%8?lastGold:night:i%8?honey:lit;
    const x=side*22.53;
    const g=k.site(p,x,height,true),post=new Section();
    post.block(slate,0,5.48,0,.36,11.1,.36);
@@ -382,7 +386,7 @@ function city(k,at,quiet){
    }
   }
   station.block(steel,x,33.8,0,44,1.86,39);
-  station.block(quiet?dim:lit,x,34.82,0,44,.24,39);
+  station.block(blackout(quiet,side)?night:quiet?lastGold:lit,x,34.82,0,44,.24,39);
   station.block(slate,x,38,0,40,6.3,34);
   k.faces(hub,station);
  }
@@ -416,12 +420,12 @@ function city(k,at,quiet){
   s.block(hue,0,h+5,0,r*.75,11,32);
   if(j%2===0){
    s.block(hue,0,h+14,0,r*.5,9,28);
-   s.block(quiet?night:j%3===0?honey:dim,0,h+18.6,0,r*.5+.25,.47,28.1);
+   s.block(blackout(quiet,side)?night:quiet?lastGold:j%3===0?honey:dim,0,h+18.6,0,r*.5+.25,.47,28.1);
    s.face(hue,[.5,h+17,0],[1.5,h+17,0],[1.5,h+29,0],[.5,h+29,0]);
    s.face(hue,[1,h+17,-.5],[1,h+17,.5],[1,h+29,.5],[1,h+29,-.5]);
   }
   for(let y=12;y<h-5;y+=quiet?24:12){
-   s.face(quiet?y%36===0?'#b38d76':'#445f83':y%36===0?'#ce9067':'#4e7196',[-r*.4,y,20.6],[r*.4,y,20.6],[r*.4,y+2,20.6],[-r*.4,y+2,20.6]);
+   s.face(blackout(quiet,side)?0x22314a:quiet?y%36===0?lastGold:'#587caa':y%36===0?'#ce9067':'#4e7196',[-r*.4,y,20.6],[r*.4,y,20.6],[r*.4,y+2,20.6],[-r*.4,y+2,20.6]);
   }
   k.faces(g,s);
  }
