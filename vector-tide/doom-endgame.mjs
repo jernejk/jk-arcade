@@ -5,7 +5,7 @@ import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
-import {stageKeeper,timelineSky} from './doom-loki-tree.mjs';
+import {keeperRise,stageKeeper,timelineSky} from './doom-loki-tree.mjs';
 
 export const endgameChapters=[
  [1.329,1.359,'The line holds','Thanos comes down from the summit.', 'The battle · One line against Thanos'],
@@ -87,7 +87,7 @@ const takes=[
  [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
  [1.817,1.889,places.tony],
  [1.889,1.922,funeralAt],
- [1.922,1.951,places.tree,0,[2,14,133],[-4,18,89],[-7,32,0],54,80]
+ [1.922,1.951,places.tree,0,[-2,27,76],[-6,40,54],[-15,29,-4],45,68]
 ];
 function pose(course,take,p){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
@@ -99,6 +99,13 @@ function pose(course,take,p){
  }
  const aim=look.slice();
  let widen=0;
+ if(at===places.tree){
+  // Rise with the hand, then open back out along the deck under the arch.
+  widen=ramp(p,1.941,1.951);
+  aim[0]+=4*widen;
+  aim[1]+=11*keeperRise(p)-5*widen;
+  return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov:fov+11*widen,portraitFov:portraitFov+10*widen};
+ }
  if(at===places.line)aim[1]+=4*(1-ramp(p,1.344,1.364));
  if(at===places.field){
   const turn=ramp(p,1.628,1.652);
@@ -836,6 +843,7 @@ function stages(k,{group,course,scene}){
 
  const trunk=k.node(tree,0,0,-16,'Yggdrasil timeline frame');
  const jade='#73f5c8',mint='#bbffe9';
+ let keep;
  // The twin roots leave the road as clear as a real gateway; artery
  // branches braid over the roof, never obstruct the racing surface.
  for(const side of [-1,1]){
@@ -843,16 +851,10 @@ function stages(k,{group,course,scene}){
   k.rail(trunk,'#529c82',stem,1.74,undefined,4);
   for(let j=0;j<3;j++){
    const start=stem[j+2],end=start.clone().add(new Vector3(side*(24-j*2),13+j*3,-14-j*2));
-   k.rail(trunk,j%2?mint:jade,[start,start.clone().lerp(end,.52).add(new Vector3(0,4,-4)),end],.81,undefined,3);
+   const fork=k.rail(trunk,j%2?mint:jade,[start,start.clone().lerp(end,.52).add(new Vector3(0,4,-4)),end],.81,undefined,3);
+   if(side===-1&&j===2)keep=stageKeeper(k,tree,fork,start,end);
   }
  }
- const loki=actor(k,tree,'Loki tending the branches',-28,34,-18,colors.teal,1.95);
- for(const side of [-1,1]){
-  const crest=[[.48,6.58,.67],[.76,7.28,.55],[1.18,7.83,.34],[1.38,8.43,.16],[1.28,8.86,.09]]
-   .map(([x,y,z])=>new Vector3(side*x,y,z));
-  k.rail(loki,'#d9af67',crest,.16,undefined,4);
- }
- const keep=stageKeeper(k,loki);
  const inStage=(obj,stage)=>stage.worldToLocal(obj.getWorldPosition(new Vector3()));
  return (t,p)=>{
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
