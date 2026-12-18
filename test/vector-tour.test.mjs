@@ -5,7 +5,7 @@ import {PerspectiveCamera, Vector3} from '../vector-tide/three.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
 import {bridgeShow, shows} from '../vector-tide/bridge-shows.mjs';
-import {Guide, destinations, guideRoute, isBridge} from '../vector-tide/tour-guide.mjs';
+import {Guide, destinations, guideRoute, isBridge, storyTransition} from '../vector-tide/tour-guide.mjs';
 import {pilotCamera, landmarkCamera, shotAt} from '../vector-tide/tour-camera.mjs';
 
 const courses=tracks.map(buildCourse);
@@ -116,4 +116,14 @@ test('post-finish camera controls and skipped stops cannot alter a race result',
   }
   assert.deepEqual(snapshot(),saved);
  }
+});
+
+
+test('story transitions briefly orient the viewer without labelling every shot',()=>{
+ const cue=(title,progress)=>storyTransition({stop:{title},progress});
+ assert.match(cue('Tony’s warning',0),/Flashback/);
+ assert.equal(cue('Tony’s warning',.43),'');
+ assert.match(cue('Five years later',.15),/Back in New York/);
+ assert.match(cue('A new hope',.1),/time heist/);
+ assert.equal(cue('Wakanda',.1),'');
 });

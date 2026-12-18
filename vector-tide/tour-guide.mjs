@@ -118,6 +118,20 @@ const finishes={
  ]
 };
 
+// Only label edits that need a time or place change explained. The labels
+// follow distance, so chapter jumps and paused playback show the right cue.
+const storyCues={
+ 'Tony’s warning':'Flashback · A future Tony fears',
+ 'The airport divide':'Years later · The team turns on itself',
+ 'Cavern of Despair':'After the Snap · Beneath Wakanda',
+ 'Five years later':'Back in New York · Half the city is gone',
+ 'Scott returns':'Scott’s idea · Turn back the clock',
+ 'A new hope':'The time heist · Through the gate',
+};
+export function storyTransition({stop,progress}){
+ return progress>=0&&progress<.43?storyCues[stop.title]||'':'';
+}
+
 export class Guide {
  constructor(race, motion, angle=0){
   this.race=race;
@@ -187,6 +201,7 @@ export class Guide {
    <div class="guide-caption">
     <div class="guide-line"><b id="guide-step"></b><span>${place(course)} · ${done?'Finish':'Tour'}</span></div>
     <div id="guide-name"></div><p id="guide-hint"></p>
+    ${this.storyScenic?'<p id="story-transition" hidden></p>':''}
    </div>
    <div id="guide-controls">
     ${icon('earlier','prev','Previous landmark')}${icon('later','next','Next landmark')}
@@ -212,6 +227,13 @@ export class Guide {
    this.segment=progress.children[shot.index];
   }
   this.segment.style.setProperty('--u',shot.progress.toFixed(3));
+  if(this.storyScenic){
+   const caption=storyTransition(shot),label=$('story-transition');
+   if(label.textContent!==caption){
+    label.textContent=caption;
+    label.hidden=!caption;
+   }
+  }
   $('guide').classList.toggle('wide-shot',shot.kind==='landmark'||!this.motion);
   if(this.lastLabel!==this.label){
    this.lastLabel=this.label;
