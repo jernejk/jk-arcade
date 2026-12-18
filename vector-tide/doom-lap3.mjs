@@ -67,12 +67,27 @@ export function lap3Camera(camera,course,pilot){
  const portal=window(p,2.90,2.942,2.974,2.997);
  const gain=Math.max(first,second,portal);
  if(!gain)return false;
- const base=v(0,0,-1).applyQuaternion(camera.quaternion);
+ const original=camera.quaternion.clone(),fov=camera.fov;
+ const base=v(0,0,-1).applyQuaternion(original);
  const target=first?[2.396,[-36,21,8]]:second?[2.681,[36,19,2]]:[2.977,[0,49,-21]];
  const aim=v(...frame(course,target[0],target[1])).sub(camera.position).normalize();
- camera.lookAt(base.lerp(aim,gain*(portrait?.43:.61)).normalize().add(camera.position));
- camera.rotateZ((first-second)*.056);
- camera.fov+=(portrait?9:5)*gain;
+ const ship=course.at(pilot.s,pilot.x||0,1.35).p.sub(camera.position),local=v(0,0,0);
+ // Retain the ship under full left/right steering, including at slow
+ // speed in a bank. Back off the gaze instead of forcing a cut or roll.
+ let low=0,high=gain;
+ const apply=effort=>{
+  camera.lookAt(base.clone().lerp(aim,effort*(portrait?.43:.61)).normalize().add(camera.position));
+  camera.rotateZ((first-second)*.056*effort/gain);
+  camera.fov=fov+(portrait?9:5)*effort;
+  local.copy(ship).applyQuaternion(camera.quaternion.clone().invert());
+  const h=Math.tan(camera.fov*Math.PI/360)*-local.z;
+  return h>0&&Math.abs(local.x)<.805*h*camera.aspect&&Math.abs(local.y)<.87*h;
+ };
+ if(!apply(gain)){
+  for(let i=0;i<5;i++){const mid=(low+high)/2;if(apply(mid))low=mid;else high=mid}
+  if(low<.01){camera.quaternion.copy(original);camera.fov=fov}
+  else apply(low);
+ }
  return true;
 }
 
