@@ -97,6 +97,22 @@ test('Lap 2 crosses the actual spline join without a pilot, camera, or chapter r
  assert.deepEqual(c.storyCues(.99,1.33),['arrive','recognize']);
 });
 
+test('Loki’s gate hands off to the third lap without a teleport or camera cut',()=>{
+ const race=new Race(c,pilots,{laps:1,format:'tour',solo:true}),g=new Guide(race,true);
+ const a=race.me,cam=new PerspectiveCamera(60,.6,1,1100);
+ a.s=2*c.length-.2;a.speed=43;
+ const left=g.shot;
+ assert.equal(left.stop.title,'The tree of time');assert.equal(left.kind,'horizon');
+ pilotCamera(cam,c,a,left);const eye=cam.position.clone();
+ race.flyby(a,1/60,true);
+ assert.ok(a.s>2*c.length);
+ const right=g.shot;
+ assert.equal(right.stop.lap,3);assert.equal(right.kind,'horizon');
+ pilotCamera(cam,c,a,right);
+ assert.ok(eye.distanceTo(cam.position)<1.7,'second seam keeps the mounted camera on the same path');
+ assert.ok(c.storyFinish>2.9);
+});
+
 test('Endgame takes the gauntlet across the field, returns the hammer, and exits by Loki rather than the mine',()=>{
  const {group,pose}=stage();
  const act=c.lap2Stops(c),titles=act.map(ch=>ch.title);
