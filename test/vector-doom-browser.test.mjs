@@ -103,10 +103,10 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
   await p.setViewportSize({width:844,height:390})
   await p.evaluate(()=>window.proofSpeed=true)
   await p.locator('[data-action=storyagain]').waitFor({timeout:35000})
-  assert.match(await p.locator('#menu').textContent(),/A new hope/)
+  assert.match(await p.locator('#menu').textContent(),/The mountain/)
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before)
   assert.deepEqual(await p.evaluate(()=>accents),['breach','uplift','fracture','clash','push','canopy','charge','finger','embers',
-   'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through']);
+   'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','recognize']);
   assert.deepEqual(await cache(),installed);
   requests.length=0;
   await p.reload()
@@ -126,7 +126,7 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
   assert.deepEqual(await cache(),installed);
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before);
   assert.deepEqual(errors,[]);
-  t.diagnostic(engine+' · gate, 24 circuits, 22 cues, pause, jump, finish, reload, unchanged cache and unavailable preview passed.')
+  t.diagnostic(engine+' · gate, 24 circuits, 24 cues, pause, jump, finish, reload, unchanged cache and unavailable preview passed.')
  } finally{await b.close()}
 });
 

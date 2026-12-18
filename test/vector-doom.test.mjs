@@ -35,7 +35,7 @@ test('Doom has one exact invitation and no public registry or cache entries',()=
  assert.doesNotMatch(worker,/(?:world-doom|route-doom|doom-[\w-]+)\.mjs/);
 });
 
-test('story runs one connected Scenic lap, with dedicated Thanos/Snap and continuous underpass',()=>{
+test('story runs into Lap 2 on one Scenic route, with dedicated Thanos/Snap and continuous underpass',()=>{
  assert.ok(c.length>5400&&c.length<5600);
  const race=new Race(c,pilots,{laps:1,format:'tour',solo:true}),g=new Guide(race,true);
  race.me.s=0;race.me.speed=tourSpeed;
@@ -43,7 +43,7 @@ test('story runs one connected Scenic lap, with dedicated Thanos/Snap and contin
  assert.equal(g.shot.index,0,'story opens in New York, not its closing scene');
  const states=[],scenes=[],camera=new PerspectiveCamera(60,.46,1,1100);
  for(let i=0;race.me.s<c.storyFinish*c.length;i++){
-  assert.ok(i<10500);
+  assert.ok(i<17000);
   race.flyby(race.me,1/60,true);
   const {s}=race.me,p=s/c.length,beat=c.storyBeat(s,c.length),shot=g.shot;
   if(states.at(-1)!==beat)states.push(beat);
@@ -56,8 +56,8 @@ test('story runs one connected Scenic lap, with dedicated Thanos/Snap and contin
    assert.ok(camera.position.toArray().every(Number.isFinite));
   }
  }
- assert.deepEqual(states,['rise','rift','defence','titan','hold','snap','deep','after','hope']);
- assert.deepEqual(scenes,[0,1,2,3,4,5,6,7,8,9,10,11,12]);
+ assert.deepEqual(states,['rise','rift','defence','titan','hold','snap','deep','after','hope','heist','recognition']);
+ assert.deepEqual(scenes,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]);
  assert.ok(guideRoute(c).some(stop=>stop.title.includes('Thanos')));
  for(const [index,stop] of g.route.entries()){
   g.jump(index);
@@ -65,6 +65,35 @@ test('story runs one connected Scenic lap, with dedicated Thanos/Snap and contin
   assert.ok(Math.abs(race.me.s-stop.begin*c.length)<.02);
   assert.ok(race.me.s<c.storyFinish*c.length);
  }
+});
+
+test('Lap 2 crosses the actual spline join without a pilot, camera, or chapter reset',()=>{
+ const race=new Race(c,pilots,{laps:1,format:'tour',solo:true}),guide=new Guide(race,true);
+ const a=race.me,cam=new PerspectiveCamera(60,.6,1,1100);
+ a.s=c.length-.2;a.speed=34;
+ const first=guide.shot;
+ assert.equal(first.stop.title,'A new hope');
+ assert.equal(first.kind,'horizon');
+ pilotCamera(cam,c,a,first);const eye=cam.position.clone();
+ race.flyby(a,1/60,true);
+ assert.ok(a.s>c.length);
+ const crossed=guide.shot;
+ assert.equal(crossed.stop.title,'Through the gate');
+ assert.equal(crossed.kind,'horizon');
+ pilotCamera(cam,c,a,crossed);
+ assert.ok(eye.distanceTo(cam.position)<1.5,'camera remains continuous through wrap');
+ const g2=new Guide(race,false);
+ g2.jump(16);
+ assert.equal(g2.shot.stop.title,'The mountain');
+ for(const p of [1.281,1.311,1.328]){
+  a.s=p*c.length;
+  const shot=g2.shot;
+  assert.equal(shot.kind,'landmark');
+  assert.ok(shot.t>=.4&&shot.t<=.6);
+  landmarkCamera(cam,shot.stop,shot.t);
+  assert.ok(cam.position.toArray().every(Number.isFinite));
+ }
+ assert.deepEqual(c.storyCues(.99,1.33),['arrive','recognize']);
 });
 
 test('reduced-motion Director keeps the story moving without the full camera sweep',()=>{
@@ -349,7 +378,7 @@ test('all cruise strips change distance, ease out and never stack, including fiv
  const entries=[],gaps=[0,0,0,0,0],max=[0,0,0,0,0];
  let atPortal=0;
  let previous=0;
- for(let i=0;a.s<c1.storyFinish*c1.length;i++){
+ for(let i=0;a.s<c1.lap1Finish*c1.length;i++){
   assert.ok(i<10500);
   const s=a.s;
   race.flyby(a,1/60,true);
@@ -391,7 +420,7 @@ test('steering and the four acceleration grades retain the road and ship at both
   race.me.helm={steer,throttle:steer};
   let furthest=0;
   for(let i=0;race.me.s<c.storyFinish*c.length;i++){
-   assert.ok(i<7000);
+   assert.ok(i<10500);
    race.flyby(race.me,1/30,true);
    const {s,x}=race.me,shot=g.shot;
    if(shot.kind!=='horizon')continue;

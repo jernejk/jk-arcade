@@ -34,7 +34,8 @@ export function drive(a,dt,length){
  const power=ride.hit?ramp(d,0,strip.attack)*(1-ramp(d,strip.attack+strip.hold,strip.attack+strip.hold+strip.release)):0;
  ride.factor=ride.hit?1+power*(strip.factor-1):1;
  ride.power=power;
- ride.base=smooth(ride.base,tourPace(p)*(1+(pilot?.throttle||0)*.21),2.3,dt);
+ const pace=p>1?34-4*ramp(p,1.02,1.12)+9*ramp(p,1.08,1.2)-22*ramp(p,1.24,1.3):tourPace(p);
+ ride.base=smooth(ride.base,pace*(1+(pilot?.throttle||0)*.21),2.3,dt);
  ride.speed=ride.base*ride.factor;
  a.boost=power*.24;
  // The camera has its own velocity. The pilot leaves it behind, then the

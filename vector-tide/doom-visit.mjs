@@ -3,6 +3,7 @@ import {soundtrack} from './doom-score.mjs';
 import {track,buildCourse} from './tracks.mjs';
 import {doomRoute,doomViews,doomReveals,doomBeat,doomMarks,doomHeroShot,travelCamera,grades,storyCues} from './route-doom.mjs';
 import {highwayToDoom} from './world-doom.mjs';
+import {lap2Views,lap2Shot,lap2Finish} from './doom-lap2.mjs';
 
 // A copper inlay along each shoulder carries the six sockets from the
 // opening bridge to the machine at the finish. It shares the deck map.
@@ -24,7 +25,9 @@ function deckDetail(p,w,h){
 
 export function createDoomVisit(){
  return buildCourse({...track(...doomRoute),scenery:highwayToDoom,deckDetail,
-  tourStops:doomViews,scenicReveals:doomReveals,storyBeat:doomBeat,heroShot:doomHeroShot,
+  tourStops:doomViews,lap2Stops:lap2Views,scenicReveals:doomReveals,storyBeat:doomBeat,
+  heroShot:(course,s)=>s>=course.length?lap2Shot(course,s/course.length):doomHeroShot(course,s),
   travelCamera,tourDrive:drive,steering,rumble,grades,storyCues,soundtrack,
-  continuous:p=>p>=.638&&p<.887||p>=.928,storyFinish:doomMarks.end+.013,fogDensity:.00172,noPassport:true});
+  continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.276,
+  lap1Finish:doomMarks.end+.013,storyFinish:lap2Finish,fogDensity:.00172,noPassport:true});
 }

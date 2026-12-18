@@ -93,9 +93,40 @@ scores.doomhope.arrange=({s,bar,root,chord,side,note,drum,harmony,hook})=>{
  hook('glass',.115,-.09);
 };
 
+// Lap 2 arranges the same shape in reverse: muted keys, off-beat pulse
+// and an unresolved chord at the mountain. Keep this separate from Lap 1.
+scores.doomheist={
+ ...scores.doomhope,bpm:104,
+ chords:[[33,45,52,57,60],[29,41,48,53,57],[36,48,55,60,63],[31,43,50,55,58]],
+ melody:[[[1,72,2],[5,67,2],[10,64,3],[14,60,1]],[[1,69,3],[6,65,2],[11,60,4]],[[1,67,3],[7,63,3],[12,60,2]],[[1,62,4],[10,58,4]]],
+ arrange({s,root,chord,side,note,drum,harmony,hook}){
+  if(s===0){harmony('glass',14,.043);note('bass',root,8,.1)}
+  if(s===3||s===11)drum('tom',.11,.52,side);
+  if(s%4===2)note('tine',chord[(s>>2)+1]+12,1.4,.041,side);
+  hook('glass',.073,-.11);
+ }
+};
+scores.doomrecognition={
+ ...scores.doomsnap,bpm:66,
+ chords:[[29,41,48,53,56],[28,40,47,52,55],[29,41,48,53,56],[28,40,47,52,55]],
+ melody:[[[1,72,4],[10,67,4]],[[4,63,5]],[[1,60,8]],[]],
+ arrange({s,root,note,harmony,hook}){
+  if(!s){harmony('choir',15,.07);note('bass',root,12,.104);}
+  hook('tine',.071,-.14);
+ }
+};
+
 // Effects run on the native, separately muted SFX bus. A real crossing
 // fires each accent once. No timers survive a pause or a chapter seek.
 const cues={
+ arrive({chime,sweep}){
+  sweep(2250,180,.65,.13,.42);
+  chime([76,72,67,60],.09,.58,.063,'glass');
+ },
+ recognize({tone,chime}){
+  tone('bass',73,43,1.7,.114,0,.33,.7);
+  chime([67,63,60],.22,.93,.08,'glass');
+ },
  breach({tone,sweep}){
   sweep(240,3200,1.05,.23,.51);
   tone('beam',104,41,.92,.17,.4,.12,.28);

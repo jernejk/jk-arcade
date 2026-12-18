@@ -96,7 +96,7 @@ export const doomReveals=[
  [.863,.035,-3,1,5,3],[.914,.024,-4,0,10,4],[.973,.023,2,1,0,7]
 ];
 export function travelCamera(camera,course,pilot,reveals){
- const p=pilot.s/course.length,portrait=camera.aspect<1;
+ const absolute=pilot.s/course.length,p=absolute%1,portrait=camera.aspect<1;
  let x=0,rise=0,side=0,lift=0;
  for(const [at,span,drift,height,dx,dy] of reveals||[]){
   const w=1-ramp(Math.abs(p-at),0,span);
@@ -113,13 +113,13 @@ export function travelCamera(camera,course,pilot,reveals){
  // Repeat the junction framing while tracking the moving car. Both cities
  // share the same relative timing, glass and train height.
  const cross=p<.5?firstJunction:m.aftermath;
- const approachEl=ramp(p,cross-.031,cross-.016)*(1-ramp(p,cross-.01,cross+.002));
+ const approachEl=ramp(p,cross-.031,cross-.016)*(1-ramp(p,cross-.01,cross+.002))*(absolute<1?1:.45);
  const back=(portrait?19:21)+dive*(portrait?10:9)+lag-tunnel*1.6+8*approachEl;
  const f=course.at(pilot.s-back,Math.max(-11.6,Math.min(11.6,pilot.x*.89+x+dive*1.2)));
  const target=course.at(pilot.s+53,side+.83*pilot.x).p;
  target.y+=6+lift*(portrait?1:.67);
  if(approachEl)target.lerp(course.point(cross,pilot.x*.8,portrait?26:21).p,approachEl);
- const height=5.4+2.1*approachEl+tunnel*.82+lag*.08+rise*(portrait?1:.56)-dive*(portrait?1.9:2.64);
+ const height=5.4+2.1*approachEl+2.3*ramp(absolute,1.01,1.07)*(1-ramp(absolute,1.22,1.275))+tunnel*.82+lag*.08+rise*(portrait?1:.56)-dive*(portrait?1.9:2.64);
  camera.position.copy(f.p).addScaledVector(f.up,height);
  if(approach){
   // Keep the vehicle at the foot of the frame. Both rays are in the
@@ -149,6 +149,8 @@ export function travelCamera(camera,course,pilot,reveals){
 
 export function doomBeat(s,length){
  const p=s/length;
+ if(p>=1.268)return 'recognition';
+ if(p>=1.004)return 'heist';
  if(p>=m.snap&&p<.699)return 'snap';
  if(p>=.699&&p<.751)return 'deep';
  if(p>=.751&&p<.892)return 'after';
@@ -162,7 +164,7 @@ export function doomBeat(s,length){
 
 const accents=[[.063,'breach'],[.182,'uplift'],[.30,'fracture'],[.387,'clash'],[.426,'push'],
  [.552,'canopy'],[.614,'charge'],[m.snap,'finger'],[.678,'embers'],[.702,'rock'],[.715,'crack'],
- [.728,'rock'],[.744,'glint'],[.751,'latch'],[.754,'launch'],[.763,'air'],[.91,'turn'],[.92,'push'],[.939,'launch'],[.955,'leap'],[.969,'leap'],[.98,'through']];
+ [.728,'rock'],[.744,'glint'],[.751,'latch'],[.754,'launch'],[.763,'air'],[.91,'turn'],[.92,'push'],[.939,'launch'],[.955,'leap'],[.969,'leap'],[.98,'through'],[1.004,'arrive'],[1.277,'recognize']];
 export const grades={push:1,launch:2,leap:3,through:4};
 export function storyCues(from,to,pilot){
  const fired=[];

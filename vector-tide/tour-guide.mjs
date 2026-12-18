@@ -34,6 +34,7 @@ export function guideRoute(c){
   stop.start=stop.begin*c.length;
   stop.lead=stop.s-stop.start;
  }
+ if(c.lap2Stops)route.push(...c.lap2Stops(c.base||c).map(stop=>({...stop,s:stop.at*c.length,start:stop.begin*c.length,lead:(stop.at-stop.begin)*c.length})));
  return route;
 }
 // A stop keeps the same address even when the order changes in reverse.
@@ -129,7 +130,7 @@ const storyCues={
  'A new hope':'The time heist · Through the gate',
 };
 export function storyTransition({stop,progress}){
- return progress>=0&&progress<.43?storyCues[stop.title]||'':'';
+ return progress>=0&&progress<.43?(stop.transition??storyCues[stop.title]??''):'';
 }
 
 export class Guide {
@@ -154,8 +155,16 @@ export class Guide {
    const t=(this.race.victoryTime-start)/4;
    if(t<1)return {index,stop,kind:'landmark',t,progress:t};
   }
-  const shot=shotAt(this.route,this.race.course.length,this.race.me.s,this.mode,this.motion||this.framed&&this.mode===0);
   const {course,me}=this.race;
+  let shot;
+  if(this.storyScenic&&course.lap2Stops){
+   const i=this.route.findLastIndex(stop=>me.s>=stop.start),stop=this.route[Math.max(0,i)];
+   const next=this.route[i+1]?.start??course.storyFinish*course.length;
+   if(stop.lap===2){
+    const p=Math.max(0,Math.min(1,(me.s-stop.start)/(next-stop.start)));
+    shot={index:i,stop,kind:'horizon',t:p,progress:p};
+   }else shot=shotAt(this.route.filter(stop=>stop.lap!==2),course.length,me.s,this.mode,this.motion||this.framed&&this.mode===0);
+  }else shot=shotAt(this.route,course.length,me.s,this.mode,this.motion||this.framed&&this.mode===0);
   if(this.storyScenic&&course.continuous(me.s/course.length)){
    return {...shot,kind:'horizon',t:0,reveals:this.motion?course.scenicReveals:null};
   }
@@ -218,7 +227,11 @@ export class Guide {
   if(this.lastTitle!==shot.stop.title){
    this.lastTitle=shot.stop.title;
    $('district').textContent=shot.stop.title;
-   $('guide-step').textContent=two(shot.index+1)+' / '+two(this.route.length);
+   const laps=this.storyScenic&&this.race.course.lap2Stops;
+   const currentLap=shot.stop.lap??1;
+   const firstLap=this.route.filter(stop=>stop.lap!==2).length;
+   const sections=laps?(currentLap===2?this.route.length-firstLap:firstLap):this.route.length;
+   $('guide-step').textContent=(laps?'L'+currentLap+' · ':'')+two(shot.index+1-(currentLap===2?firstLap:0))+' / '+two(sections);
    $('guide-hint').textContent=shot.stop.hint;
    const progress=$('guide-progress');
    for(const [i,p] of [...progress.children].entries()){

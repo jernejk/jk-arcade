@@ -1,3 +1,4 @@
+import {lap2Scene} from './doom-lap2.mjs';
 import {Color,Vector3,PointLight} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {forms,point,v} from './moon-forms.mjs';
@@ -64,16 +65,17 @@ function atmosphere({sky,scene,course,group}){
  const beam=group.getObjectByName('Shield flare');
  const empty=group.getObjectByName('Empty steps');
  const clock=group.getObjectByName('Quantum clock');
- return (p,motion)=>{
+ return (p,motion,absolute=p)=>{
   const time=!motion&&p>m.snap&&p<.636?.636:p;
   const i=grades.findIndex(g=>g.at>=time)||1,a=grades[i-1],b=grades[i];
   const mix=ramp(time,a.at,b.at),power=a.strength+(b.strength-a.strength)*mix;
-  tones.forEach((tone,j)=>tone.copy(a.colors[j]).lerp(b.colors[j],mix));
+  const seam=absolute>=1&&absolute<1.036?1-ramp(absolute,1,1.036):0;
+  tones.forEach((tone,j)=>tone.copy(a.colors[j]).lerp(b.colors[j],mix).lerp(grades.at(-1).colors[j],seam));
   const fade=ramp(p,.626,.632)*(1-ramp(p,.89,.926));
-  sky.dark.value=1-ramp(p,.321,.364)+ramp(p,.45,.515)-ramp(p,.899,.939);
+  sky.dark.value=(1-ramp(p,.321,.364)+ramp(p,.45,.515)-ramp(p,.899,.939))*(1-seam);
   const f=course.point(p);
   key.copy(f.forward).negate().applyAxisAngle(axis,-.65);key.y=.96;
-  sun.position.copy(key);sun.intensity=2.23*power;fill.intensity=1.94*power;
+  sun.position.copy(key);sun.intensity=2.23*(power+(grades.at(-1).strength-power)*seam);fill.intensity=1.94*(power+(grades.at(-1).strength-power)*seam);
   scene.fog.color.copy(sky.haze.value);
   const mine=ramp(p,.695,.712)*(1-ramp(p,.749,.763));
   const black=ramp(p,.718,.737)*(1-ramp(p,.742,.755));
@@ -166,10 +168,11 @@ export function highwayToDoom(context){
  const slab=k.site(m.slab,0,19,true);
  const dissolve=suspendedSlab(k,slab,m);
  const air=effects(k,context),grade=atmosphere(context),pulse=shock(k,context,hills.anchor,gesture);
+ const lapse=lap2Scene(k,context);
  piers(k,context);
  return (t,dt,trigger)=>{
-  const p=Math.max(0,Math.min(1,(trigger?.s??0)/context.course.length));
+  const absolute=Math.max(0,(trigger?.s??0)/context.course.length),p=absolute%1;
   city(t,p);lift(t,p);hills.update(t,p);mine(t,p);exit(t,p);returning(t,p);
-  gesture(p,m,smooth);dissolve(p,smooth);pulse(p,t!==0);grade(p,t!==0);air(t,p,trigger?.ride);
+  gesture(p,m,smooth);dissolve(p,smooth);pulse(p,t!==0);grade(p,t!==0,absolute);air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);
  };
 }
