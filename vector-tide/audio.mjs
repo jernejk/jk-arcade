@@ -286,7 +286,7 @@ function envelope(ctx, out, t, level, duration, attack, sustain, release) {
 
 // A separate clock per score lets the outgoing band keep time through a fade.
 // The delay taps are feed-forward so everything decays after the last note.
-function scorePlayer(ctx, bank, out, id, score = scores[id]) {
+function scorePlayer(ctx, bank, out, id, score = scores[id], readProgress) {
   const { bpm, swing, chords, melody, arrange } = score
   const beat = 15 / bpm // one sixteenth
   const band = gain(ctx, out)
@@ -344,7 +344,7 @@ function scorePlayer(ctx, bank, out, id, score = scores[id]) {
     }
 
     if (arrange) {
-      arrange({s, bar, n, chord, root, high, side, drum, note, harmony, hook})
+      arrange({s, bar, n, chord, root, high, side, drum, note, harmony, hook, progress:readProgress?.()})
       return
     }
 
@@ -683,7 +683,7 @@ export function createAudio(extraRecordings, live) {
   let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
-  let silenceAt = 0
+  let silenceAt = 0, scoreProgress
   let festivalOffset = 0
   const lastCue = new Map()
 
@@ -735,11 +735,12 @@ export function createAudio(extraRecordings, live) {
     pending = null
     current = song
     const now = ctx.currentTime
+    const transition = tail && live?.transition?.(tail.id, song.id)
     if (tail) {
-      chase(tail.bus.gain, 0, now, .116)
-      tail.until = now + .71
+      chase(tail.bus.gain, 0, now, transition?.out ?? .116)
+      tail.until = now + (transition?.duration ?? .71)
     }
-    chase(song.bus.gain, song.audio || song.buffer ? .81 : 1, now, tail ? .096 : .04)
+    chase(song.bus.gain, song.audio || song.buffer ? .81 : 1, now, tail ? (transition?.in ?? .096) : .04)
   }
 
   function synth(id) {
@@ -854,7 +855,8 @@ export function createAudio(extraRecordings, live) {
     if (pending?.deadline && t >= pending.deadline) failed(pending)
     if (current?.deadline && t >= current.deadline) failed(current)
     if (current?.score) {
-      current.schedule ??= scorePlayer(ctx, bank, current.bus, current.score, live?.scores?.[current.score])
+      current.schedule ??= scorePlayer(ctx, bank, current.bus, current.score, live?.scores?.[current.score],
+        live && (() => scoreProgress))
       current.schedule(t, current.held)
       current.held = false
     }
@@ -949,7 +951,9 @@ export function createAudio(extraRecordings, live) {
     sync()
   }
 
-  function theme(id) {
+  function theme(id, progress) {
+    scoreProgress = Number.isFinite(progress) ? progress : undefined
+    id = live?.themes?.[id] ?? id
     const next = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
     if (next === wanted || disposed) return
     wanted = next

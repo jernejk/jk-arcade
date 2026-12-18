@@ -39,17 +39,36 @@ scores.doomrise.arrange=({s,bar,chord,root,side,drum,note,harmony,hook})=>{
  if(bar%8>=2&&!(s%2))note('tine',chord[[2,4,3,4][s/2%4]],1.6,.047,side);
  hook(thin?'tine':'brass',.095,-.14);
 };
+const ease=(p,a,b)=>{
+ const t=Math.max(0,Math.min(1,(p-a)/(b-a)));
+ return t*t*(3-2*t);
+};
+
+// The shield valley grows underneath the same 104 BPM motif. Use the
+// local synth's tom/iron/tine voices and the 3+3+2 hand-drum feel already
+// associated with the Wakanda circuit; do not switch to its recording.
+// The rise from p=.405 to .504 is about 16 seconds at Scenic cruise.
+const valleyDrums=p=>ease(p,.405,.504)*(1-ease(p,.553,.594));
 scores.doomrift={
  ...scores.doomrise,bpm:104,
  chords:[[32,44,51,59,63],[36,48,55,58,63],[31,46,50,55,61],[29,41,48,56,60]],
- arrange({s,root,side,note,drum,harmony,hook}){
+ arrange({s,bar,chord,root,side,note,drum,harmony,hook,progress}){
+  const valley=Number.isFinite(progress)?valleyDrums(progress):0;
   if(!s)harmony('choir',12,.051);
   if(s===0||s===6||s===10){
-   drum('tom',.16,s===6?1.14:.67,side);
+   drum('tom',.16-valley*.056,s===6?1.14:.67,side);
    note('bass',root+(s===10?7:0),2.75,.135);
   }
   if(s===3||s===13)drum('iron',.054,.66,side);
   hook('beam',.069,-.25);
+  if(valley<=.002)return;
+  // Low lead followed by syncopated upper answers and small shaker strokes.
+  // The negative space stays between phrases; louder is not the only change.
+  if(s===0||s===7||s===11)drum('tom',valley*(s===0?.263:.151),s===0?.69:s===7?.81:.87);
+  if(s===3||s===6||s===10||s===13||s===15&&bar%2===1)
+   drum('tom',valley*(s===6?.219:.142),s===6?1.32:s===13?1.22:1.09,side);
+  if(s===2||s===5||s===9||s===14)drum('hat',valley*(s===9?.063:.047),.86,side);
+  if(s===2||s===9)note('tine',chord[s===2?3:2]+12,1.43,valley*.063,side,0,.024);
  }
 };
 scores.doomdefence={
@@ -230,4 +249,9 @@ function lift(grade){
   if(grade>1)chime(grade>=3?[60,64,67,72,76,79,...(grade===4?[84]:[])]:[55,62,67],.103,.21,.062+.012*grade,'tine');
  };
 }
-export const soundtrack={scores,cues};
+// Do not reopen the synth clock when the Wakanda chapter starts. Its
+// narrow crossfade to Thanos gives the drum tails room before the silence.
+export const soundtrack={
+ scores,cues,themes:{doomdefence:'doomrift'},
+ transition:(from,to)=>from==='doomrift'&&to==='doomtitan'?{out:.46,in:.37,duration:2.8}:null
+};

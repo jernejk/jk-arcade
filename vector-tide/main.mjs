@@ -1141,8 +1141,8 @@ function frame(time){
   if(race.done)race.cruise(dt,true);
   else{race.time+=dt;race.flyby(race.me,dt,true)}
   if(story){
-   const phase=story.storyBeat(race.me.s,story.length);
-   if(phase!==storyPhase){storyPhase=phase;audio.theme('doom'+phase)}
+   storyPhase=story.storyBeat(race.me.s,story.length);
+   audio.theme('doom'+storyPhase,race.me.s/story.length);
    for(const accent of story.storyCues(from/story.length,race.me.s/story.length,race.me)){
     audio.cue(accent);
     if(story.grades[accent]&&opt.motion&&opt.rumble)story.rumble(story.grades[accent]);
