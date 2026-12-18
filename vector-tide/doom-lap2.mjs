@@ -39,7 +39,8 @@ export function detourCamera(camera,course,pilot,reveals){
  const portrait=camera.aspect<1,back=portrait?19:20,lag=reveals?(pilot.ride?.gap??0):0;
  const f=course.at(pilot.s-back-lag,pilot.x*.9);
  const ship=course.at(pilot.s,pilot.x,1.35).p;
- const target=course.at(pilot.s+34,pilot.x*.57,5.5).p.lerp(ship,.38);
+ const dock=ramp(p,.074,.088)*(1-ramp(p,.112,.134));
+ const target=course.at(pilot.s+34,pilot.x*.57+3*dock*(1-Math.min(1,Math.abs(pilot.x)/9)),5.5+1.2*dock).p.lerp(ship,.38);
  const eye=f.p.addScaledVector(f.up,6.1+Math.min(lag,8)*.15);
  const weight=ramp(p,.019,.034)*(1-ramp(p,.969,.986));
  const old=camera.position.clone().addScaledVector(camera.getWorldDirection(new Vector3()),40);
@@ -53,7 +54,7 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
  const sites=[];
  // Three sets of in-world field markers: gone from the dramatic first
  // pass, these direct the quiet heist without a subtitle or arrow wall.
- for(const [at,side,hue] of [[.034,-1,0x6ec8eb],[.075,1,0x9cfff0],[.109,-1,0x8fd6ff],[.143,1,0x9cfff0],[.223,-1,0xb2a8ff],[.263,1,0xffbe87]]){
+ for(const [at,side,hue] of [[.034,-1,0x6ec8eb],[.223,-1,0xb2a8ff],[.263,1,0xffbe87]]){
   for(let i=0;i<3;i++){
    const g=k.site(1+at+i*.002,side*(20+i*.4),-2,true),s=new Section();
    g.userData.dynamic=true;
@@ -63,6 +64,37 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
    k.faces(g,s);g.visible=false;sites.push(g);
   }
  }
+ // A quiet heist happening at the docks: the lit canister is lowered
+ // into a sled that slips behind the shelter. No tourist statue or captions
+ // are needed to distinguish this from the open road on the first lap.
+ const dock=k.site(1.112,31,0,true),yard=new Section(),cabinet=new Section();
+ dock.name='Borrowed time · clandestine dock transfer';dock.userData.dynamic=true;
+ yard.hull(0x213346,[[-10,-47,-15],[16,-47,-15],[16,-47,15],[-10,-47,15]],
+  [[-11,0,-19],[17,0,-19],[17,0,16],[-11,0,16]],false);
+ yard.face(0x49536d,[-11,0,-19],[-11,0,16],[17,0,16],[17,0,-19]);
+ const steel=0x455c6d,nightBlue=0x293b50,lit='#83c9ce',ochre=0x916a48;
+ for(const z of [-18,14]){
+  yard.beam(steel,[10,0,z],[10,14,z],1.35);
+  yard.beam(steel,[-8,0,z],[-8,14,z],1.35);
+  yard.beam(steel,[-8.5,13.5,z],[11,13.5,z],1.2);
+ }
+ yard.beam(steel,[-1,14,-18],[-1,14,15],1.55);
+ yard.face(lit,[-8.6,12.65,14.71],[10.6,12.65,14.71],[10.6,12.84,14.71],[-8.6,12.84,14.71]);
+ yard.face('#eaba81',[-8.69,2,14.70],[-7.91,2,14.70],[-7.91,11.2,14.70],[-8.69,11.2,14.70]);
+ yard.block(nightBlue,8,3.6,-10,13.5,7.1,13);
+ yard.face(0x56667d,[1.2,7.15,-16.5],[14.8,7.15,-16.5],[14.8,8.3,-4],[1.2,8.3,-4]);
+ for(const x of [2.6,8.9,12.1])yard.face(ochre,[x,1,-3.46],[x+.7,1,-3.46],[x+.7,5.7,-3.46],[x,5.7,-3.46]);
+ yard.face('#e5bd85',[-7,.15,12],[-6,.15,12],[.96,.15,-6],[0,.15,-6]);
+ k.faces(dock,yard);
+ const tray=new Section();
+ tray.block(steel,0,.62,0,5.5,.85,4.1);
+ tray.face(lit,[-2.54,.68,2.07],[2.54,.68,2.07],[2.54,.92,2.07],[-2.54,.92,2.07]);
+ const sled=k.actor(dock,'Quiet extraction sled',-2,.09,8,tray);
+ cabinet.beam(0x536c83,[0,0,0],[0,1.9,0],2.43,1.62);
+ cabinet.face('#f8c879',[-.72,.38,.835],[.72,.38,.835],[.72,1.58,.835],[-.72,1.58,.835]);
+ cabinet.face('#ffe0a7',[-.92,.54,-.5],[-.92,.54,.56],[-.92,1.43,.56],[-.92,1.43,-.5]);
+ const cargo=k.actor(dock,'Heist canister · loading',-2,8,8,cabinet);
+ const hook=k.block(dock,steel,-2,12,8,.17,1,.17);
  // Readable helmet, chin and shoulder armour against the rim-lit summit.
  // The outline is staged at the same anchor as the original witness shot.
  const ridge=memorial,summit=k.node(ridge,39,41.1,-5,'Thanos waiting at the summit');
@@ -114,6 +146,7 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
  const moss=0x244654,deep=0x182b3b,leadMetal=0x526572;
  for(const [i,p] of [1.015,1.039,1.069,1.099,1.128,1.159,1.192,1.223,1.25,1.348,1.374,1.416,1.447,1.493,1.531,1.576,1.624,1.665,1.715,1.753,1.798,1.84,1.885,1.92].entries()){
   const field=p>=1.33,side=i%2?-1:1;
+  if(p===1.099||p===1.128)continue;
   const g=k.site(p,side*(field?50:43),-6,true);
   stationLayer.attach(g);
   const s=new Section(),h=7+((i*7)%11);
@@ -137,6 +170,15 @@ export function lap2Scene(k,{sky,scene,group,memorial}){
  const gold=new Color(0xffaf89),lead=scene?.children.find(o=>o.isDirectionalLight);
  return (t,p)=>{
   const signalled=p>1.014&&p<=lap2Finish;
+  dock.visible=p>=1.035&&p<1.158;
+  if(dock.visible){
+   const load=ramp(p,1.082,1.103),depart=ramp(p,1.104,1.122),lift=ramp(p,1.104,1.118);
+   sled.position.set(-2+4.8*depart,.08,10-17*depart);
+   cargo.position.set(sled.position.x,8.3-7.19*load,sled.position.z);
+   const bottom=load<1?cargo.position.y+1.9:3.01+10.4*lift;
+   hook.position.y=(bottom+13.8)*.5;
+   hook.scale.y=(13.8-bottom);
+  }
   stationLayer.visible=p>=1&&p<2;
   summit.visible=p>=1.264&&p<=lap2Finish;
   const remembering=ramp(p,1.281,1.295)*(1-ramp(p,1.302,1.312));

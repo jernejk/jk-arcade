@@ -288,32 +288,45 @@ function stages(k,{group,course}){
  const surge=k.actor(club,'Lightning answers Mjolnir',0,0,0,surgeShape);
 
  const field=make(places.field,'The team holds the field');
- ruinedDeck(k,field,'Broken battlefield approach',34,0,29,0x3f4758);plinth(k,field,0x394150,-34,0,28);
- const team=[[-35,colors.rust,'Thor'],[-28,colors.blue,'Captain America'],[28,0x505d71,'War Machine'],[38,colors.teal,'Hulk']].map(([x,c,name],i)=>{
-  const figure=actor(k,field,name+' holds the line',x,0,(i-2)*5,c,1.7),badge=new Section();
-  if(i===0)badge.face(0xa03a48,[-1.4,5.3,-.8],[1.4,5.3,-.8],[2.2,.5,-2],[-.95,.33,-2]);
-  if(i===1)badge.face('#eae9e6',[0,5.27,.95],[1.34,4.66,.92],[0,3.63,.91],[-1.34,4.66,.92]);
-  if(i===2){
-   badge.beam(0x2b3348,[-1.28,5.8,-1.25],[-1.4,6.06,.87],.59,.52);
-   badge.face('#9ef6ff',[-.64,6.53,.84],[.64,6.53,.84],[.57,6.37,.917],[-.55,6.36,.917]);
-   badge.face('#85d8f0',[0,5.12,1.032],[.32,4.78,1.04],[0,4.44,1.04],[-.32,4.78,1.04]);
-  }
-  if(i===3){
-   figure.scale.x*=1.24;
-   badge.face(0x4b3b65,[-1.09,3.42,.897],[1.09,3.42,.897],[1.1,2.31,.828],[-1.1,2.31,.828]);
-   badge.face(0x28343c,[-.68,6.8,.75],[.69,6.8,.75],[.43,7.09,.52],[-.43,7.09,.52]);
-  }
-  k.faces(figure,badge);return figure;
- });
- const giant=actor(k,field,'Ant-Man towers over the field',48,0,-16,colors.red,3.8);
+ ruinedDeck(k,field,'Broken battlefield approach',38,0,42,0x3f4758);
+ const rear=new Section();
+ rear.hull(0x3b354d,[[14,-36,-16],[78,-36,-16],[78,-36,-8],[14,-36,-8]],
+  [[20,0,-19],[75,0,-19],[74,0,-8],[18,0,-8]],false);
+ k.faces(field,rear);
+ const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x74a263,1.82,true);
+ hulk.scale.x*=1.16;
+ const smash=new Section();
+ smash.face(0x574365,[-1.2,3.05,.85],[1.2,3.05,.85],[1.31,3.52,.91],[-1.31,3.52,.91]);
+ smash.face(0x303b33,[-.86,6.62,.69],[.86,6.62,.69],[.72,7.03,.58],[-.69,7.12,.58]);
+ smash.face(0x60783f,[-.79,6.48,.86],[.80,6.48,.86],[.61,6.25,.925],[-.61,6.25,.925]);
+ for(const d of [-1,1]){
+  smash.face(0x9ab66b,[d*.08,5.27,.93],[d*1.51,5.46,.93],[d*.85,4.63,.87],[0,4.52,.93]);
+  const fist=new Section();
+  fist.hull(0x79a863,[[-.41,-.43,-.32],[.41,-.43,-.32],[.41,-.43,.39],[-.41,-.43,.39]],
+   [[-.47,.24,-.40],[.47,.24,-.40],[.47,.24,.41],[-.47,.24,.41]]);
+  k.faces(hulk.userData.limbs.find(j=>j.side===d).grip,fist);
+ }
+ k.faces(hulk,smash);
+ const rhodey=actor(k,field,'Rhodey · War Machine covers Hulk',24,0,-4,0x525d70,1.48);
+ const armor=new Section();
+ armor.face(0xadb2ba,[-.69,6.61,.89],[.67,6.61,.89],[.57,5.90,.92],[-.53,5.90,.92]);
+ armor.face('#e99a92',[-.57,6.45,.925],[.57,6.45,.925],[.48,6.34,.95],[-.48,6.34,.95]);
+ armor.face(0xa3afbd,[-1.53,5.25,.93],[1.53,5.25,.93],[.88,4.27,.94],[-.88,4.27,.94]);
+ armor.face('#e8ebed',[0,5.04,.96],[.24,4.74,.98],[0,4.46,.98],[-.24,4.74,.98]);
+ // Receiver, strut and barrel share a visible mount through the rear shoulder.
+ armor.beam(0x293146,[-1.04,4.92,-.67],[-1.36,5.95,-.75],.56);
+ armor.beam(0x424954,[-1.36,5.95,-.80],[-1.52,6.12,.86],.53);
+ armor.beam(0x9da5af,[-1.50,6.10,.61],[-1.61,6.14,1.39],.34);
+ k.faces(rhodey,armor);
+ const giant=actor(k,field,'Ant-Man braces the rear line',48,0,-15,0xa23451,2.55,true);
  const suit=new Section();
- suit.beam(colors.ice,[-.72,6.35,.88],[-.12,6.24,.97],.23,.12);
- suit.beam(colors.ice,[.72,6.35,.88],[.12,6.24,.97],.23,.12);
- for(const side of [-1,1])suit.beam(0x9eafc5,[side*.73,6.62,.48],[side*.91,7.50,.21],.31,.22);
- suit.block(0x343648,0,4.42,.88,2.47,1.15,.37);
- suit.beam(colors.rose,[-.78,4.29,1.10],[.78,4.29,1.10],.15,.09);
+ suit.face(0x899cac,[-.87,6.73,.879],[.87,6.73,.879],[.60,5.90,.98],[-.60,5.90,.98]);
+ suit.face(0x36334e,[-.69,6.60,.915],[.70,6.60,.915],[.51,6.24,1.013],[-.51,6.24,1.013]);
+ suit.face('#eba490',[-.56,6.50,.959],[-.12,6.44,1.017],[-.19,6.35,1.022],[-.52,6.38,.975]);
+ suit.face('#eba490',[.56,6.50,.959],[.12,6.44,1.017],[.19,6.35,1.022],[.52,6.38,.975]);
+ suit.face(0x343648,[-1.40,5.21,.93],[1.42,5.21,.93],[.82,3.67,.91],[-.83,3.67,.91]);
  k.faces(giant,suit);
- const foe=actor(k,field,'Thanos held back',35,0,4,colors.purple,1.75);
+ const foe=actor(k,field,'Thanos held back',47.5,0,2,colors.purple,1.84);
 
  const snap=make(places.tony,'Tony’s last snap');
  ruinedDeck(k,snap,'Ruined command deck with fractured copper seams',34,2,34,0x48424e);
@@ -422,7 +435,7 @@ function stages(k,{group,course}){
  return (t,p)=>{
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(line,1.333,1.395);on(relay,1.413,1.491);on(hammer,1.547,1.608);
-  on(field,1.605,1.68);on(snap,1.785,1.893);on(memorial,1.88,1.921);on(tree,1.91,2.044);
+  on(field,1.573,1.708);on(snap,1.785,1.893);on(memorial,1.88,1.921);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);
   veilUniform.wake.value=ramp(p,1.973,1.995)*(1-ramp(p,2.0,2.027));
@@ -465,14 +478,32 @@ function stages(k,{group,course}){
    surge.scale.set(.8+charge*.23,.33+.67*charge,.82+charge*.3);
   }
   if(field.visible){
-   const surge=ramp(p,1.626,1.643),yielding=ramp(p,1.641,1.662);
-   giant.rotation.z=.04+.13*surge;
-   for(const [i,g] of team.entries()){
-    g.rotation.y=(i<2?1:-1)*(.52+.32*surge);
-    g.rotation.z=(i<2?-1:1)*.19*surge;
+   // Hulk moves from cover, plants both feet, then checks Thanos short of
+   // contact. Thanos yields away into depth, never crossing Hulk's stance.
+   const enter=eased(ramp(p,1.597,1.625)),
+    brace=eased(ramp(p,1.627,1.642)),
+    impact=ramp(p,1.642,1.649)*(1-ramp(p,1.650,1.662)),
+    yieldBack=eased(ramp(p,1.645,1.670)),
+    resume=eased(ramp(p,1.670,1.690)),
+    stride=Math.sin(enter*Math.PI);
+   hulk.position.set(28+5*enter+1.2*impact,.29*stride,4.8-.9*enter);
+   hulk.rotation.set(-.08-.13*brace,.48+.22*brace-.13*resume,-.12*stride-.10*impact);
+   for(const {arm,fore,leg,side} of hulk.userData.limbs){
+    const hit=side<0?1:.65;
+    arm.rotation.set(-.20-.79*brace-.39*impact*hit,.13*side,-side*(.21+.15*brace));
+    fore.rotation.x=-.24-.73*brace+.63*impact*hit;
+    leg.rotation.x=side*.48*stride-.14*brace;
    }
-   foe.rotation.set(.25*yielding, -.33*surge,-.21*yielding);
-   foe.position.z=4-2.9*yielding;
+   rhodey.position.set(23.1+1.2*enter,0,-5.6);
+   rhodey.rotation.set(-.07*brace,.26+.31*brace,.09*impact);
+   giant.position.set(69.2-.4*impact,0,-14.3+.68*enter);
+   giant.rotation.set(.11-.13*impact,-.43-.24*brace,.06+.09*impact);
+   for(const {arm,fore,side} of giant.userData.limbs){
+    arm.rotation.set(-.19-.54*brace,.14*side,-side*(.32+.22*brace));
+    fore.rotation.x=-.43-.38*impact;
+   }
+   foe.rotation.set(.21*yieldBack,-.63+.33*yieldBack,-.18*yieldBack);
+   foe.position.set(47.5+2.7*yieldBack,0,2.3-2.7*yieldBack);
   }
   if(snap.visible){
    const u=ramp(p,1.847,1.866);
