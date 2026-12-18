@@ -106,7 +106,7 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
   assert.match(await p.locator('#menu').textContent(),/A new hope/)
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before)
   assert.deepEqual(await p.evaluate(()=>accents),['breach','uplift','fracture','clash','push','canopy','charge','finger','embers',
-   'rock','crack','rock','glint','latch','launch','air','turn','launch','leap']);
+   'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through']);
   assert.deepEqual(await cache(),installed);
   requests.length=0;
   await p.reload()
@@ -126,7 +126,7 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
   assert.deepEqual(await cache(),installed);
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before);
   assert.deepEqual(errors,[]);
-  t.diagnostic(engine+' · gate, 24 circuits, 19 cues, pause, jump, finish, reload, unchanged cache and unavailable preview passed.')
+  t.diagnostic(engine+' · gate, 24 circuits, 22 cues, pause, jump, finish, reload, unchanged cache and unavailable preview passed.')
  } finally{await b.close()}
 });
 

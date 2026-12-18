@@ -162,8 +162,8 @@ export function doomBeat(s,length){
 
 const accents=[[.063,'breach'],[.182,'uplift'],[.30,'fracture'],[.387,'clash'],[.426,'push'],
  [.552,'canopy'],[.614,'charge'],[m.snap,'finger'],[.678,'embers'],[.702,'rock'],[.715,'crack'],
- [.728,'rock'],[.744,'glint'],[.751,'latch'],[.754,'launch'],[.763,'air'],[.91,'turn'],[.938,'launch'],[.963,'leap']];
-export const grades={push:1,launch:2,leap:3};
+ [.728,'rock'],[.744,'glint'],[.751,'latch'],[.754,'launch'],[.763,'air'],[.91,'turn'],[.92,'push'],[.939,'launch'],[.955,'leap'],[.969,'leap'],[.98,'through']];
+export const grades={push:1,launch:2,leap:3,through:4};
 export function storyCues(from,to,pilot){
  const fired=[];
  for(const [at,key] of accents){

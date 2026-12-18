@@ -129,7 +129,7 @@ test('each cue belongs to one forward interval, including a slow or dropped fram
  const cues=[];
  for(let i=0;i<1000;i++)cues.push(...c.storyCues(i/1000,(i+1)/1000));
  assert.deepEqual(cues,['breach','uplift','fracture','clash','push','canopy','charge','finger','embers',
-   'rock','crack','rock','glint','latch','launch','air','turn','launch','leap']);
+   'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through']);
  assert.deepEqual(c.storyCues(.61,.627),['charge','finger']);
  assert.deepEqual(c.storyCues(.626,.626),[]);
  assert.deepEqual(c.storyCues(.63,.61),[]);
@@ -340,13 +340,14 @@ test('the covered descent stays sealed until the van opens, and both doors clear
  t.diagnostic(rays+' closed sightlines, nearest door bound '+near.toFixed(2)+' m to pilot centre, '+lens.toFixed(2)+' m to lens');
 });
 
-test('all cruise strips change distance, ease out and never stack, including the two separate machine boosts',t=>{
+test('all cruise strips change distance, ease out and never stack, including five separate machine boosts',t=>{
  const c1=createDoomVisit(),race=new Race(c1,pilots,{format:'tour',solo:true});
  const g=new Guide(race,true);
  assert.ok(tracks.every(track=>!track.tourDrive),'no new driving logic on any public course');
  const a=race.me;
  a.s=0;a.speed=34;
- const entries=[],gaps=[0,0,0,0],max=[0,0,0,0];
+ const entries=[],gaps=[0,0,0,0,0],max=[0,0,0,0,0];
+ let atPortal=0;
  let previous=0;
  for(let i=0;a.s<c1.storyFinish*c1.length;i++){
   assert.ok(i<10500);
@@ -354,18 +355,20 @@ test('all cruise strips change distance, ease out and never stack, including the
   race.flyby(a,1/60,true);
   const {grade,gap,factor,base}=a.ride;
   assert.ok(Math.abs((a.s-s)*60-base*factor)<1e-6);
-  assert.ok(factor>=1&&factor<=3);
-  assert.ok(gap>=0&&gap<10);
+  assert.ok(factor>=1&&factor<=4);
+  assert.ok(gap>=0&&gap<14);
+  if(s<=doomMarks.end*c1.length&&a.s>doomMarks.end*c1.length)atPortal=factor;
   if(grade&&!previous)entries.push(grade);
   if(!grade&&previous)assert.equal(factor,1);
   previous=grade;
   gaps[grade]=Math.max(gap,gaps[grade]);
   max[grade]=Math.max(max[grade],a.speed);
  }
- assert.deepEqual(entries,[1,2,2,3]);
- for(const [i,v] of [34,43.18,68,102].entries())assert.ok(Math.abs(max[i]-v)<.01);
+ assert.deepEqual(entries,[1,2,1,2,3,3,4]);
+ assert.equal(atPortal,4,'full 4× on crossing the membrane');
+ for(const [i,v] of [34,43.18,68,102,136].entries())assert.ok(Math.abs(max[i]-v)<.01);
  assert.ok(gaps[1]>0&&gaps[2]>gaps[1]&&gaps[3]>gaps[2]+2);
- assert.ok(a.ride.gap<.5);
+ assert.ok(gaps[4]>gaps[3]&&a.ride.gap<7);
  for(const {at,attack} of strips){
   a.s=at*c1.length+.01;a.x=9.75;a.ride=null;
   race.flyby(a,1/60,true);
@@ -379,7 +382,7 @@ test('all cruise strips change distance, ease out and never stack, including the
  t.diagnostic('Peak speed '+max.map(n=>n.toFixed(2)).join(' / ')+' m/s, chase gaps '+gaps.slice(1).map(n=>n.toFixed(2)).join(' / ')+' m');
 });
 
-test('steering and the three acceleration grades retain the road and ship at both phone aspects',()=>{
+test('steering and the four acceleration grades retain the road and ship at both phone aspects',()=>{
  const cam=new PerspectiveCamera(60,1,1,1100);
  for(const aspect of [390/844,844/390])for(const steer of [-1,-.62,.62,1]){
   cam.aspect=aspect;
@@ -409,18 +412,41 @@ test('controller feedback increases with grade and missing or denied actuators a
   pulses.push([kind,values]);
   return Promise.resolve();
  }}};
- for(const grade of [1,2,3]){
+ for(const grade of [1,2,3,4]){
   rumble(grade,[null,{...pad,connected:false},pad]);
   rumble(grade,[]);
   rumble(grade,[{vibrationActuator:{playEffect(){throw Error('disabled')}}}]);
   rumble(grade,[{vibrationActuator:{playEffect(){return Promise.reject(Error('disconnected'))}}}]);
  }
- assert.deepEqual(pulses.map(([kind])=>kind),Array(3).fill('dual-rumble'));
+ assert.deepEqual(pulses.map(([kind])=>kind),Array(4).fill('dual-rumble'));
  for(const field of ['weakMagnitude','strongMagnitude','duration']){
-  const [a,b,c]=pulses.map(([,effect])=>effect[field]);
-  assert.ok(0<a&&a<b&&b<c);
-  assert.ok(c<=(field==='duration'?200:1));
+  const [a,b,c,d]=pulses.map(([,effect])=>effect[field]);
+  assert.ok(0<a&&a<b&&b<c&&c<d);
+  assert.ok(d<=(field==='duration'?200:1));
  }
+});
+
+test('the time machine opens a depth-tested optical membrane on the physical 4x crossing',()=>{
+ const group=new Group(),scenery=c.scenery({course:c,camera:new PerspectiveCamera(),group,random:rand(c.seed)});
+ const skin=group.getObjectByName('See-through quantum membrane'),u=skin.material.uniforms;
+ assert.ok(skin.userData.opticalOnly&&skin.material.transparent);
+ assert.equal(skin.material.depthWrite,false);
+ assert.equal(skin.material.depthTest,true);
+ scenery(0,0,{s:0});
+ assert.equal(skin.visible,true,'warm shader with zero opacity');
+ assert.equal(u.wake.value,0);
+ scenery(1,.016,{s:.91*c.length});
+ assert.equal(skin.visible,false);
+ scenery(1,.016,{s:.974*c.length});
+ assert.ok(skin.visible&&u.wake.value>.8);
+ scenery(0,0,{s:doomMarks.end*c.length});
+ assert.equal(u.motion.value,0);
+ assert.equal(u.wake.value,1);
+ group.updateMatrixWorld(true);
+ const axis=new Vector3(0,0,1).applyQuaternion(skin.getWorldQuaternion(skin.quaternion.clone()));
+ const center=skin.getWorldPosition(new Vector3());
+ const distance=p=>axis.dot(c.point(p).p.sub(center));
+ assert.ok(distance(doomMarks.end-.001)*distance(doomMarks.end+.001)<0,'ship physically crosses the same plane');
 });
 
 test('the boost shader warms invisibly, sleeps between strips and has a stable reduced cue',async()=>{

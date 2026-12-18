@@ -4,6 +4,7 @@ import {point,v} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {disc} from './doom-cast-forms.mjs';
 import {ramp} from './route-doom.mjs';
+import {DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 
 const ink=0x171e34,navy=0x2b3855,steel=0x5c718a,trim=0xb3bcd0,brass=0xd3934f;
 const ice='#92f9ff',sun='#ffde8e',pearl='#fff5dd',indigo='#837ffc';
@@ -131,13 +132,62 @@ function workshop(k,m){
  };
 }
 
+// A clear temporal membrane lives on the same road-crossing plane as the
+// machine frame. Alpha stays low near the driving line: the road on the
+// other side remains a real view, not a texture or a full-screen cut.
+function membrane(station){
+ const uniforms={wake:{value:0},clock:{value:0},motion:{value:0}};
+ const skin=new Mesh(new PlaneGeometry(84,75),new ShaderMaterial({
+  uniforms,transparent:true,depthWrite:false,side:DoubleSide,
+  vertexShader:`
+   varying vec2 aperture;
+   void main(){aperture=position.xy+vec2(0.,37.5);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+  `,
+  fragmentShader:`
+   varying vec2 aperture;
+   uniform float wake,clock,motion;
+   void main(){
+    vec2 p=aperture;
+    float span=length(vec2(p.x,max(0.,p.y-31.)));
+    if(span>41. || p.y<.2)discard;
+    float radius=length((p-vec2(0.,31.))*vec2(1.,.85));
+    float edge=smoothstep(30.,41.,span);
+    float pulse=sin(radius*.53+sin(p.x*.16+p.y*.23)*1.17-clock*4.);
+    float folds=smoothstep(.32,.98,pulse);
+    float cross=sin(p.x*.25-p.y*.37+clock*1.9+sin(p.y*.35)*2.1);
+    float gleam=smoothstep(.6,1.,cross)*folds;
+    float ripples=mix(.27,folds,motion);
+    float belt=smoothstep(33.,39.,span)*(1.-smoothstep(40.,41.,span));
+    float opacity=(.19+.095*ripples+.105*gleam*motion+edge*.15+belt*.08)*wake;
+    vec3 cool=vec3(.12,.62,.96), hot=vec3(.88,.83,1.);
+    gl_FragColor=vec4(mix(cool,hot,edge*.58+ripples*.17+gleam*.24),opacity);
+   }
+  `
+ }));
+ skin.name='See-through quantum membrane';
+ skin.userData.opticalOnly=true;
+ skin.raycast=()=>{};
+ skin.position.set(0,37.5,.27);
+ // Submit once during the invitation at alpha zero, not at the 4x crossing.
+ station.add(skin);
+ let warm=false;
+ return (t,p)=>{
+  uniforms.wake.value=ramp(p,.933,.976);
+  uniforms.clock.value=t;
+  uniforms.motion.value=t?1:0;
+  skin.visible=!warm||uniforms.wake.value>0;
+  skin.frustumCulled=warm;
+  warm=true;
+ };
+}
+
 // From the dark hangars to the end of the road, the same machine opens
 // from small prototype to giant arch. Each successive hoop has its own
 // grounded pedestal, concentric hub, and six keyed, faceted sockets.
 function gateway(k,{group,course},m){
  const station=k.site(m.end,0,0,true);
  station.name='Time heist';
- const ticks=dial(k,station,0,31,0,3.6);
+ const ticks=dial(k,station,0,31,0,3.6),skin=membrane(station);
  const wheels=[];
  for(const [i,p] of [.958,.968,m.end,.993].entries()){
   const g=k.site(p,0,0,true),r=i===2?42:31,h=i===2?31:19;
@@ -177,7 +227,8 @@ function gateway(k,{group,course},m){
   k.hoop(wheel,brass,0,0,-.12,r,.37,48);
   wheels.push(wheel);
  }
- return p=>{
+ return (t,p)=>{
+  skin(t,p);
   const u=ramp(p,.916,1);
   ticks(3.71*u,ramp(p,.912,.925));
   for(const [i,wheel] of wheels.entries()){
@@ -215,5 +266,5 @@ function yard(k){
 export function returnHome(k,context,m){
  yard(k);
  const start=workshop(k,m),finish=gateway(k,context,m);
- return (t,p)=>{start(p,t!==0);finish(p)};
+ return (t,p)=>{start(p,t!==0);finish(t,p)};
 }

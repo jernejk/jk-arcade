@@ -42,7 +42,7 @@ export function roadClearance(course){
     function visitNode(node,moving){
       moving ||= node.userData.dynamic||node.isInstancedMesh
       for(const child of node.children)visitNode(child,moving)
-      if(!node.isMesh||movingOnly&&!moving)return
+      if(!node.isMesh||node.userData.opticalOnly||movingOnly&&!moving)return
       const {index,attributes:{position}}=node.geometry
       const n=index?.count??position.count
       owner=node.name||node.parent.name||course.name

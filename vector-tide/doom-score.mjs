@@ -163,14 +163,14 @@ const cues={
   sweep(280,2100,.96,.16,.41);
   chime([55,62,67],.124,.63,.083,'bloom');
  },
- push:lift(1),launch:lift(2),leap:lift(3)
+ push:lift(1),launch:lift(2),leap:lift(3),through:lift(4)
 };
 function lift(grade){
  return ({sweep,tone,chime})=>{
   const peak=grade*grade*265+820;
   sweep(217,peak,.24+.117*grade,.07+.063*grade,.123);
   tone('beam',102,160+99*grade,.23+.089*grade,.061+.022*grade,0,.059,.18);
-  if(grade>1)chime(grade===3?[60,64,67,72,76,79]:[55,62,67],.103,.21,.062+.012*grade,'tine');
+  if(grade>1)chime(grade>=3?[60,64,67,72,76,79,...(grade===4?[84]:[])]:[55,62,67],.103,.21,.062+.012*grade,'tine');
  };
 }
 export const soundtrack={scores,cues};

@@ -5,8 +5,8 @@ import {ramp} from './route-doom.mjs';
 import {strips} from './doom-drive.mjs';
 
 // Each stripe bends with the deck. Its outside ends correspond to the
-// edge of the live pad. One, two, or three arrowheads survive greyscale.
-const colors=['#6cffe6','#ffc55a','#e6a1ff'];
+// edge of the live pad. One to four arrowheads survive greyscale.
+const colors=['#6cffe6','#ffc55a','#e6a1ff','#fff0a9'];
 function markers(k,{scene,course}){
  const displays=[];
  for(const {at,grade} of strips){
@@ -133,11 +133,11 @@ function peripheral(scene){
     float offset=fract(sin(lane*43.13)*1726.2);
     float trail=fract(radius*1.65-time*(1.+grade*.37)+offset);
     float rays=step(.68,offset)*smoothstep(.26,.93,trail)*(1.-smoothstep(.93,1.,trail));
-    vec3 tint=grade<1.5?vec3(.36,.96,.94):grade<2.5?vec3(1.,.71,.32):vec3(.83,.58,1.);
+    vec3 tint=grade<1.5?vec3(.36,.96,.94):grade<2.5?vec3(1.,.71,.32):grade<3.5?vec3(.83,.58,1.):vec3(1.,.87,.57);
     float shade=(1.-still)*.22*(1.-smoothstep(.01,.16,abs(edge-.69-.25*strength)));
     float a=smoothstep(.64,1.,edge)*strength;
     float light=.065+.048*grade+rays*(1.-still)*.19*grade;
-    gl_FragColor=vec4(mix(vec3(.026,.018,.083),tint,light/(shade+light)),a*(light+shade));
+    gl_FragColor=vec4(mix(vec3(.026,.018,.083),tint,light/(shade+light)),min(.55,a*(light+shade)));
    }`
  }));
  layer.name='Speed at the edges';layer.frustumCulled=false;layer.renderOrder=120;scene.add(layer);

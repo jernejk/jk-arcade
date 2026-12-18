@@ -7,8 +7,11 @@ export const strips=[
  // position, grade, factor, attack, sustained distance, release (metres)
  [.426,1,1.27,8,22,22],
  [.754,2,2,12,49,42],
- [.938,2,2,14,52,44],
- [.963,3,3,21,66,66]
+ [.92,1,1.27,8,14,21],
+ [.939,2,2,11,17,29],
+ [.955,3,2.45,12,15,30],
+ [.969,3,3,12,13,29],
+ [.980,4,4,14,21,26]
 ].map(([at,grade,factor,attack,hold,release])=>({at,grade,factor,attack,hold,release}));
 
 const clip=(v,b=1)=>Math.min(b,Math.max(-b,v));
@@ -86,7 +89,7 @@ export function rumble(grade,pads){
  try{
   const pad=Array.from(pads??navigator.getGamepads?.()??[]).find(p=>p?.connected!==false&&p?.vibrationActuator?.playEffect);
   if(!pad)return;
-  const [duration,weakMagnitude,strongMagnitude]=[[55,.18,.07],[100,.41,.22],[152,.64,.45]][grade-1];
+  const [duration,weakMagnitude,strongMagnitude]=[[55,.18,.07],[100,.41,.22],[152,.64,.45],[190,.86,.67]][grade-1];
   const pulse=pad.vibrationActuator.playEffect('dual-rumble',{duration,weakMagnitude,strongMagnitude});
   pulse?.catch(()=>{});
  }catch{ /* Some engines expose an actuator but reject output. */ }
