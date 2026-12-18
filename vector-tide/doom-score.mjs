@@ -1,3 +1,5 @@
+import {doomMarks} from './route-doom.mjs';
+
 const scores = {
   // Original motifs for the Doom scenic visit, not film recordings. The
   // motif loses its pulse at the Snap and returns one interval brighter.
@@ -153,6 +155,11 @@ scores.doomthrone={...scores.doomrecognition,bpm:60};
 // Effects run on the native, separately muted SFX bus. A real crossing
 // fires each accent once. No timers survive a pause or a chapter seek.
 const cues={
+ titanReveal({tone,sweep}){
+  // One impact: a short dark-brass strike and its simultaneous air transient.
+  tone('brass',151,53,.42,.19,0,.008,.19);
+  sweep(2700,185,.2,.10,.013);
+ },
  rally({tone,chime}){tone('brass',110,165,.58,.116,0,.07,.69);chime([60,64,67],.12,.3,.067,'bloom');},
  pass({tone,sweep}){tone('tine',587,881,.23,.09,0,.04,.09);sweep(440,1580,.24,.06,.28);},
  mjolnir({tone,sweep}){tone('brass',81,159,.49,.17,0,.02,.88);sweep(4800,210,.86,.17,.008);},
@@ -252,6 +259,14 @@ function lift(grade){
 // Do not reopen the synth clock when the Wakanda chapter starts. Its
 // narrow crossfade to Thanos gives the drum tails room before the silence.
 export const soundtrack={
- scores,cues,themes:{doomdefence:'doomrift'},
+ scores,cues,
+ // Score clock keeps running through the breath. Position-keying lets a
+ // chapter seek restore the correct level with no timers or replayed hits.
+ level:(id,p)=>{
+  if(id!=='doomtitan'||!Number.isFinite(p))return 1;
+  const d=p-doomMarks.thanos;
+  return 1-.965*ease(d,-.007,-.0025)*(1-ease(d,0,.004));
+ },
+ themes:{doomdefence:'doomrift'},
  transition:(from,to)=>from==='doomrift'&&to==='doomtitan'?{out:.46,in:.37,duration:2.8}:null
 };

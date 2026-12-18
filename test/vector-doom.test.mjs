@@ -290,7 +290,7 @@ test('visible geometry keeps a separate budget from all hidden, resident acts',(
 test('each cue belongs to one forward interval, including a slow or dropped frame across contact',()=>{
  const cues=[];
  for(let i=0;i<1000;i++)cues.push(...c.storyCues(i/1000,(i+1)/1000));
- assert.deepEqual(cues,['breach','uplift','fracture','clash','push','canopy','charge','finger','embers',
+ assert.deepEqual(cues,['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
    'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through']);
  assert.deepEqual(c.storyCues(.61,.627),['charge','finger']);
  assert.deepEqual(c.storyCues(.626,.626),[]);

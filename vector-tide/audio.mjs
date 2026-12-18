@@ -683,7 +683,7 @@ export function createAudio(extraRecordings, live) {
   let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
-  let silenceAt = 0, scoreProgress
+  let silenceAt = 0, scoreProgress, scoreLevel = 1
   let festivalOffset = 0
   const lastCue = new Map()
 
@@ -902,7 +902,7 @@ export function createAudio(extraRecordings, live) {
           output = limiter
         }
         duck = gain(ctx, output)
-        musicBus = gain(ctx, duck, paused ? 0 : music)
+        musicBus = gain(ctx, duck, paused ? 0 : music * scoreLevel)
         sfxBus = gain(ctx, output, sfx)
         raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
         bank = makeBank(ctx)
@@ -941,7 +941,7 @@ export function createAudio(extraRecordings, live) {
     sfx = clamp(sfx01)
     if (!ctx || disposed) return
     const now = ctx.currentTime
-    chase(musicBus.gain, paused ? 0 : music, now, .017)
+    chase(musicBus.gain, paused ? 0 : music * scoreLevel, now, .017)
     chase(sfxBus.gain, sfx, now, .017)
     if (!music) {
       silenceAt = now + .085
@@ -955,7 +955,13 @@ export function createAudio(extraRecordings, live) {
     scoreProgress = Number.isFinite(progress) ? progress : undefined
     id = live?.themes?.[id] ?? id
     const next = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
-    if (next === wanted || disposed) return
+    if (disposed) return
+    const level = live?.level?.(next, scoreProgress) ?? 1
+    if (level !== scoreLevel) {
+      scoreLevel = level
+      if (ctx && !paused) chase(musicBus.gain, music * scoreLevel, ctx.currentTime, .026)
+    }
+    if (next === wanted) return
     wanted = next
     if (pending?.id === 'festival') {
       release(pending)
@@ -976,7 +982,7 @@ export function createAudio(extraRecordings, live) {
       wake()
     }
     chase(raceBus.gain, paused ? 0 : 1, now, .012)
-    chase(musicBus.gain, paused ? 0 : music, now, .017)
+    chase(musicBus.gain, paused ? 0 : music * scoreLevel, now, .017)
     sync()
     if (!paused) tick()
   }

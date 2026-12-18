@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
+import {doomMarks,storyCues} from '../vector-tide/route-doom.mjs';
 import {soundtrack} from '../vector-tide/doom-score.mjs';
 
 function score(at){
@@ -35,6 +36,21 @@ test('Wakanda percussion comes in gradually over one score clock and recedes bef
   assert.equal(soundtrack.transition(a,b),null,'keep all intentional silence and other routes untouched');
 });
 
+test('Thanos gets one entrance impact and a short, seekable score breath separate from his snap',()=>{
+ const at=doomMarks.thanos;
+ const level=p=>soundtrack.level('doomtitan',p);
+ assert.equal(level(at-.008),1);
+ assert.ok(level(at-.004)<1&&level(at-.004)>level(at-.002));
+ assert.ok(level(at-.001)<.05&&level(at)<.05);
+ assert.ok(level(at+.002)>.35);
+ assert.equal(level(at+.005),1);
+ assert.equal(level(1+at),1);
+ assert.equal(soundtrack.level('doomsnap',at),1);
+ assert.deepEqual(storyCues(at-.001,at),['titanReveal']);
+ assert.deepEqual(storyCues(at,at+.001),[]);
+ assert.deepEqual(storyCues(doomMarks.snap-.001,doomMarks.snap),['finger']);
+});
+
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const root=new URL('../vector-tide/',import.meta.url);
 const path='/vector-tide/';
@@ -55,7 +71,7 @@ test('Wakanda Scenic keeps playing through the real mixer without a recording or
  });
  await new Promise(done=>server.listen(0,'127.0.0.1',done));
  t.after(()=>{server.closeAllConnections();server.close();});
- const browser=createRequire(import.meta.url)(resolve(modules,'playwright'))[engine];
+ const browser=createRequire(import.meta.url)(resolve(modules,process.env.ARCADE_BROWSER_MODULE||'playwright'))[engine];
  const b=await browser.launch({...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
   ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})});
  try {
@@ -116,6 +132,11 @@ test('Wakanda Scenic keeps playing through the real mixer without a recording or
   await p.waitForFunction(()=>window.rms?.()>.001&&steps.some(s=>Math.abs(s.progress-.51)<1e-8&&s.power>.32));
   await p.evaluate(()=>window.mixPose=.596);
   await p.waitForFunction(()=>window.rms?.()>.001&&steps.some(s=>s.id==='doomtitan'));
+  const full=await p.evaluate(()=>window.rms());
+  await p.evaluate(()=>window.mixPose=.604);
+  await p.waitForFunction(limit=>window.rms?.()<limit,full*.16);
+  await p.evaluate(()=>window.mixPose=.61);
+  await p.waitForFunction(()=>window.rms?.()>.001);
   await p.locator('#pause').tap();
   await p.waitForFunction(()=>window.rms?.()<.0001);
   assert.deepEqual(recordings,[],'original synthesized mix needs no music downloads');
