@@ -24,6 +24,7 @@ test('Tony’s vision holds the fallen heroes, broken shield and invading ships 
  assert.ok(mound.visible&&shield.visible&&breach.visible&&ships.every(x=>x.visible));
  assert.equal(shield.parent,holder,'shield follows Tony, not the terrain');
  assert.ok(helmet.rotation.x<-.45,'Tony lifts his face toward the crest');
+ assert.ok(tony.position.y< -5&&tony.rotation.x<-.15,'Tony is seated and leaning into the rock');
  assert.ok(mound.getObjectByName('Thor').position.y>tony.scale.y*34,'mountain towers over Tony');
  const point=node=>node.getWorldPosition(new Vector3());
  // Both grip centres intersect their corresponding animated shard rim.
@@ -56,6 +57,21 @@ test('Tony’s vision holds the fallen heroes, broken shield and invading ships 
   function project(node,y=0,z=0){
    return new Vector3(0,y,z).applyMatrix4(node.matrixWorld).project(camera);
   }
+  // Test the silhouette gap and not just the two group origins: two
+  // shifted meshes could still read as one joined disc from the camera.
+  const silhouette=shield.children.map(shard=>{
+   let left=Infinity,right=-Infinity;
+   shard.traverse(mesh=>{if(mesh.isMesh){
+    const positions=mesh.geometry.attributes.position,vertex=new Vector3();
+    for(let i=0;i<positions.count;i++){
+     const x=vertex.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld).project(camera).x;
+     left=Math.min(left,x);right=Math.max(right,x);
+    }
+   }});
+   return {left,right};
+  });
+  const pixels=(silhouette[1].left-silhouette[0].right)*(aspect<1?390:844)/2;
+  assert.ok(pixels>5,'two shield silhouettes remain separated by visible space');
   const upper=project(breach),middle=project(mound.getObjectByName('Hulk'),2),lower=project(shield);
   for(const {x,y,z} of [upper,middle,lower])assert.ok(Math.abs(x)<.90&&Math.abs(y)<.92&&z<1);
   assert.ok(upper.y>middle.y&&middle.y>lower.y,'breach, crest, shield read in descending screen order');

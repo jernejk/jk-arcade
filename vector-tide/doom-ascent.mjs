@@ -250,9 +250,9 @@ function pass(k,{course,group}){
 // Cut the five rings of the supplied shield along one lightning-shaped
 // seam. Both pieces use the same cut and retain their own exposed edges.
 function brokenShield(k,holder){
- const plate=k.node(holder,0,8.12,5.3,'Broken shield omen');
- plate.rotation.set(-.24,.10,.015);
- plate.scale.setScalar(.35);
+ const plate=k.node(holder,0,7.70,5.25,'Broken shield omen');
+ plate.rotation.set(-.04,-.12,.015);
+ plate.scale.setScalar(.36);
  const chips=[];
  for(const side of sides){
   const s=new Section();
@@ -283,14 +283,14 @@ function brokenShield(k,holder){
   chips.push(k.actor(plate,'Fracture',0,0,0,s));
  }
  return p=>{
-  // A hairline opens before the fracture cue. The halves spring apart
-  // on the hit, recoil and hold their silhouettes for the departure.
+  // Keep daylight between the two held shards even before the cue. The
+  // impulse and tilt make the fracture read without reassembling Steve’s shield.
   plate.visible=p>-.039&&p<.048;
   const split=.13*ease((p+.013)/.008)+ease((p+.005)/.0028)-.13*ease((p+.0022)/.004);
   for(let i=0;i<2;i++){
    const sign=sides[i],piece=chips[i];
-   piece.position.set(sign*(.63+.57*split),-sign*(.51+.22*split),sign*split*.20);
-   piece.rotation.set(0,sign*split*.11,-sign*split*.054);
+   piece.position.set(sign*(3.82+.24*split),-sign*(1.75+.21*split),sign*(.26+.11*split));
+   piece.rotation.set(sign*.06,sign*(.04+split*.09),-sign*(.092+split*.036));
   }
  };
 }
@@ -445,6 +445,11 @@ export function warningMonument(k,at){
  ground.block(brass,40,-1.6,4,39.5,.42,39.5);
  shadow(ground,29,3,8,5);
  shadow(ground,47,10,8.6,8.6);
+ // An exposed spur of the same rock links his seated silhouette to the
+ // mountain. Its slanted face supports the armor rather than hiding it.
+ const a=[46.4,.04,9.3],b=[54.0,.04,9.4],c=[53.2,7.7,11.1],d=[46.9,9.9,7.3],e=[54.5,.04,12.0],f=[47.3,.04,14.9];
+ ground.face(0x494355,a,b,c,d);ground.face(0x414053,c,b,e);ground.face(0x55495d,d,c,e,f);ground.face(0x3a374c,a,d,f);
+ shadow(ground,51.6,16.7,6.0,4.3);
  // Leaving only half the gallery standing lets the sky show through
  // behind the first separation. The projector is seated in the stone.
  for(const [x,z,h] of [[24,-13,10],[32,-13,7],[55,-13,22],[57,0,13],[56,19,6]]){
@@ -453,8 +458,9 @@ export function warningMonument(k,at){
   if(h<12)ground.beam(brass,[x-1,h-1,z],[x-1.5,h+3,z],.41);
  }
  k.faces(stage,ground);
- const figure=k.node(stage,54,0,18,'Tony beneath the mountain');
- figure.rotation.y=-1.72;
+ const figure=k.node(stage,51.1,-5.68,14.1,'Tony beneath the mountain');
+ figure.rotation.order='YXZ';
+ figure.rotation.set(-.195,-.12,-.059);
  const holder=hero(k,figure,'warning',1.20);
  const bodies=fallenAvengers(k,stage),split=brokenShield(k,holder),breach=visionPortal(k,stage);
  return p=>{const d=p-at;figure.visible=bodies.visible=d>-.039&&d<.048;split(d);breach(d)};
