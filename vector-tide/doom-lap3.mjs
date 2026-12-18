@@ -468,7 +468,32 @@ function shields(k,q,x){
   const star=j=>{const a=p(n*(.25-j/10),j%2?.15:.36);a[2]+=.08;return a};
   for(let j=0;j<10;j++)s.face('#f3e0cc',[bx,r*tilt,bz+.08],star(j),star(j+1));
  }
- k.faces(g,s);return g;
+ k.faces(g,s);
+ // The fork drives into the lip, throwing two fans of hot grit past
+ // the shields. Both start on the moving landing at the impact point.
+ const impact=k.node(g,5,0,17,'Copper impact · shield landing');
+ const dust=sides.map(side=>{
+  const grit=new Section();
+  for(let j=1;j<=26;j++){
+   const x=side*(1+12*(j*.618%1)),y=1+10*(j*.414%1),z=4-8*(j*.726%1);
+   const w=.12+.26*(j*.31%1);
+   grit.face([j%4?'#c37e59':gold,'#ad6250','#f9ba76'],[x-w,y,z],[x+w,y,z],[x+side*w,y+w*2,z+w]);
+  }
+  return k.actor(impact,'Landing dust',0,0,0,grit);
+ });
+ return {g,impact,settle(p,light){
+  for(const [i,fan] of dust.entries()){
+   const u=clamp((p-2.265-i*.006)/(.037+i*.005));
+   fan.visible=u>0&&u<1;
+   fan.scale.set(.1+u,4*u*(1-u),.5+u);
+   fan.position.y=-4*u**5;
+  }
+  if(light&&p>=2.264&&p<2.316){
+   const wash=ramp(p,2.266,2.305);
+   impact.localToWorld(light.position.set(-5*wash,7+3*wash,3-9*wash));
+   light.color.set(0xffad62);light.intensity=(580+420*(1-wash))*window(p,2.264,2.268,2.296,2.316);
+  }
+ }};
 }
 function tower(k){
  const base=k.site(.515,48,-3),rock=new Section();
@@ -686,7 +711,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  const rift=arch(k,.053,23,31,'Emerald branch threshold');
  const fracture=globe(k);
  const {g:ruins,city:risingCity}=fallenCity(k);
- const tomb=shields(k,.303,37),tombHome=tomb.position.y;
+ const {g:tomb,impact,settle}=shields(k,.303,37),tombHome=tomb.position.y;
  const mountain=k.site(.396),ridge=new Section();
  mountain.name='Tony’s warning · same mountain, occupied by Doom';mountain.userData.dynamic=true;
  foundation(ridge,43,-.06,-2,23,18,Math.max(12,mountain.position.y));
@@ -718,7 +743,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  const echoLift=v(0,0,0),flightArc=v(0,0,0);
  echoFar.removeFromParent(); // a pose reference, not a scene object
  const hand=echoAct.arms[1].forearm,source=v(0,0,0);
- const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),course);
+ const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),course,impact);
  const drawnStage=v(0,0,0),banks=skyline(k);
  return (t,p)=>{
   if(tones&&p>=2){
@@ -834,7 +859,8 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
     light.color.set(0x61ffcf);light.intensity=(105+150*airborne)*window(p,2.641,2.658,2.728,2.74);
    }
   }
-  assemble(p);
+  assemble(p,light);
+  settle(p,light);
   throne(p,light);
   const gripping=gripAt(p)>.12;
   for(const [center,entry,exit,g] of bands){

@@ -2,7 +2,7 @@
 // openings in the new globe; these are not arbitrary props in the next scene.
 import {Section,TAU} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
-import {Color,DataTexture,RGBAFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter,
+import {Color,Quaternion,DataTexture,RGBAFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter,
  Float32BufferAttribute} from './three.mjs';
 
 const ease=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
@@ -94,7 +94,42 @@ function plate(k,parent,slot,index){
  return {actor,midpoint};
 }
 
-export function battleworldAssembly(k,earth,anchor,course){
+// Peel the fork off the near limb. Turn its amber face down as the
+// pilot catches up, then pitch it into the front of the shield landing.
+function crossing(plate,earth,course,landing){
+ const {actor,midpoint}=plate,origin=v(...slots[1].from);
+ const normal=midpoint.clone().normalize(),forward=v(0,0,1),axis=v(1,0,0);
+ const peel=new Quaternion().setFromUnitVectors(normal,origin.clone().normalize());
+ const flat=new Quaternion().setFromUnitVectors(normal,forward);
+ const local=actor.parent.quaternion.clone().invert(),flight=new Quaternion(),tilt=new Quaternion();
+ const target=v(),impact=v();
+ return (p,light)=>{
+  const release=ramp(p,2.130,2.165),carry=ramp(p,2.172,2.184);
+  earth.localToWorld(target.copy(origin).multiplyScalar(.80+.55*release));
+  actor.quaternion.copy(earth.quaternion).multiply(peel);
+  if(carry){
+   const catchUp=ramp(p,2.187,2.222),surge=ramp(p,2.222,2.250);
+   const fall=ramp(p,2.247,2.268),bank=ramp(p,2.194,2.219)*(1-ramp(p,2.227,2.249));
+   const f=course.at(p*course.length+76-74*catchUp+97*surge,-10*(1-catchUp)+9*surge,30-11*catchUp+16*surge);
+   landing.localToWorld(impact.set(0,3-27*ramp(p,2.266,2.272),0));
+   target.lerp(f.p.lerp(impact,fall),carry);
+   target.y+=68*fall*(1-fall); // clear the outside rail before descending
+   flight.copy(f.q).slerp(landing.parent.quaternion,fall)
+    .multiply(tilt.setFromAxisAngle(axis,.48+1.09*bank+.33*fall))
+    .multiply(tilt.setFromAxisAngle(forward,-.40+.72*catchUp-.56*surge)).multiply(flat);
+   actor.quaternion.slerp(flight,carry);
+   if(light&&p<2.266){
+    light.position.copy(target);light.position.y-=8;
+    light.color.set(warm);light.intensity=690*carry*(1-ramp(p,2.257,2.266));
+   }
+  }
+  actor.quaternion.premultiply(local);
+  actor.parent.worldToLocal(actor.position.copy(target));
+  actor.scale.setScalar(.91+.26*ramp(p,2.126,2.212));
+ };
+}
+
+export function battleworldAssembly(k,earth,anchor,course,landing){
  const g=k.site(.724,-65,59),core=new Section();
  g.name='Battleworld · assembly';
  g.userData.dynamic=true;
@@ -105,6 +140,7 @@ export function battleworldAssembly(k,earth,anchor,course){
  orbit(belt);
  const ring=k.actor(globe,'Orbital signature of the new Battleworld',0,0,0,belt);
  const tiles=slots.map((slot,i)=>plate(k,g,slot,i));
+ const fly=course&&crossing(tiles[1],earth,course,landing);
  const lines=tiles.map(()=>Array.from({length:3},()=>{
   const strand=k.block(g,mint,0,0,0,1,1,1);strand.name='Doom’s binding thread';
   strand.userData.opticalOnly=true;strand.visible=false;
@@ -112,10 +148,10 @@ export function battleworldAssembly(k,earth,anchor,course){
  }));
  const home=g.position.y;
  const target=v(0,0,0),pull=v(0,0,0),root=v(0,0,0),curve=v(0,0,0),next=v(0,0,0),edge=v(0,0,0),up=v(0,1,0);
- return p=>{
+ return (p,light)=>{
   const broken=p>=2.10&&p<2.23,assembly=p>=2.654&&p<2.798;
-  const crossing=!!course&&p>=2.176&&p<2.272;
-  g.visible=broken||assembly||crossing;
+  const airborne=fly&&p>=2.10&&p<2.272;
+  g.visible=broken||assembly||airborne;
   if(!g.visible)return;
   globe.visible=assembly;
   g.position.y=home+(assembly?-101*(1-ramp(p,2.654,2.707))-94*ramp(p,2.767,2.798):0);
@@ -126,21 +162,14 @@ export function battleworldAssembly(k,earth,anchor,course){
   ring.scale.setScalar(.81+.19*ramp(p,2.735,2.750));
   for(const [i,{actor,midpoint}] of tiles.entries()){
    const {from,offset,turn,first,last}=slots[i];
-   actor.visible=assembly||broken||(crossing&&i===1);
-   if(broken||crossing){
+   actor.visible=assembly||broken||(airborne&&i===1);
+   if(broken||airborne){
+    lines[i].forEach(x=>x.visible=false);
+    if(airborne&&i===1){fly(p,light);continue;}
     earth.localToWorld(target.set(...from));
-    if(crossing&&i===1){
-     // Follow the same copper plate between the establishing shot and
-     // the shields. It crosses the windshield high, then climbs left.
-     const carry=ramp(p,2.176,2.201),depart=ramp(p,2.251,2.272);
-     const f=course.at(p*course.length+78+52*depart,-9-52*depart,0);
-     pull.copy(f.p);pull.y+=25+63*depart;
-     target.lerp(pull,carry);
-    }
     g.worldToLocal(actor.position.copy(target));
     actor.rotation.set(-.22+.35*ramp(p,2.109,2.22),.19+i*.22+.59*ramp(p,2.195,2.252),.42-i*.89);
     actor.scale.setScalar(.91+(.19+i*.07)*ramp(p,2.126,2.228));
-    lines[i].forEach(x=>x.visible=false);
    }else{
     const progress=ramp(p,first,last),loose=1-progress;
     globe.localToWorld(target.copy(midpoint));g.worldToLocal(target);
