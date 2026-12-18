@@ -1,6 +1,6 @@
 // The battle is a sequence of practical, original low-poly tableaux. These
 // don't add track forks or a second simulation; each has its own literal staging.
-import {Color,Vector3,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
+import {Color,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {hero,carve} from './doom-cast-forms.mjs';
@@ -19,19 +19,33 @@ export function endgameBeat(p){
  return p>=1.9?'branches':p>=1.846?'sacrifice':p>=1.775?'laststand':'battle';
 }
 const places={line:1.359,relay:1.459,hammer:1.583,field:1.648,tony:1.852,tree:1.947};
+// Each throw has airtime and a hand-to-hand hold before the next one.
+const tosses=[[1.431,1.447],[1.451,1.465],[1.469,1.483]];
+const runnerMarks=[[-29,16],[28,10],[-28,-8],[30,-14]];
+const eased=u=>u*u*(3-2*u);
+function relayTime(p){
+ const i=p<tosses[1][0]?0:p<tosses[2][0]?1:2;
+ const [a,b]=tosses[i],u=ramp(p,a,b);
+ return {i,u,move:eased(u)};
+}
 const takes=[
  [1.342,1.379,places.line,37,[10,10,54],[15,12,41],[35,9,0],50,77],
- [1.423,1.485,places.relay,0,[1,17,104],[-2,14,78],[0,11,0],48,71],
- [1.552,1.602,places.hammer,33,[11,17,65],[13,17,59],[32,15,0],45,74],
+ [1.423,1.485,places.relay,0,[1,19,103],[-2,16,79],[0,12,0],48,76],
+ [1.552,1.602,places.hammer,33,[11,19,61],[13,22,55],[34,17,1],45,75],
  [1.628,1.67,places.field,38,[10,11,57],[11,14,52],[36,11,0],52,80],
- [1.819,1.889,places.tony,33,[7,11,49],[13,13,45],[32,11,1],48,77],
+ [1.819,1.889,places.tony,33,[9,13,46],[14,12,40],[34,12,2],46,76],
  [1.91,1.951,places.tree,0,[2,14,133],[-4,18,89],[0,29,0],54,80]
 ];
 function pose(course,take,p){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
  const r=new Vector3(f.right.x,0,f.right.z).normalize(),d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
- return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(look),fov,portraitFov};
+ const aim=look.slice();
+ if(at===places.relay){
+  const {i,move}=relayTime(p),x=runnerMarks[i][0]*(1-move)+runnerMarks[i+1][0]*move;
+  aim[0]=x*.47;
+ }
+ return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov,portraitFov};
 }
 export function endgameShot(course,p){
  const take=takes.find(([a,b])=>p>=a&&p<b);
@@ -45,12 +59,12 @@ export function endgameViews(course){
 const colors={blue:0x456fbd,ice:0x90f6ef,rust:0xb23a44,rose:0xe77b8a,amber:0xffbc70,purple:0x905486,
  ink:0x231d32,teal:0x39765c,red:0x892a4c,white:0xf9ecda};
 const hue=[0x68ec8b,0xa989ff,0x88e9ff,0xffbb6d,0xff7771,0xfff4a2];
-function actor(k,parent,label,x,y,z,c,s=1){
- const g=k.node(parent,x,y,z,label),p=new Section();
+function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
+ const g=k.node(parent,x,y,z,label),p=new Section(),limbs=[];
  g.userData.dynamic=true;g.scale.setScalar(s);
  // Faceted bevels establish knees, boots, shoulder plates and helmet; this
  // is actual shallow 3-D geometry, not character sprites over the road.
- p.block(c,-.66,1.6,.08,1.04,3.2,1.38);p.block(c,.66,1.67,-.11,1.04,3.34,1.38);
+ if(!articulate){p.block(c,-.66,1.6,.08,1.04,3.2,1.38);p.block(c,.66,1.67,-.11,1.04,3.34,1.38);}
  p.hull(c,[[-1.21,3,-.83],[1.21,3,-.83],[1.21,3,.84],[-1.21,3,.84]],
   [[-1.8,5.68,-.8],[1.8,5.68,-.8],[1.8,5.68,.9],[-1.8,5.68,.9]]);
  if(c===colors.purple){
@@ -70,10 +84,25 @@ function actor(k,parent,label,x,y,z,c,s=1){
  }
 
  for(const side of [-1,1]){
-  p.beam(c,[side*1.64,5.09,.27],[side*2.39,3.58,.44],.95,.74);
-  p.block(colors.ink,side*.65,.34,.36,1.03,.62,1.54);
+  if(!articulate){
+   p.beam(c,[side*1.64,5.09,.27],[side*2.39,3.58,.44],.95,.74);
+   p.block(colors.ink,side*.65,.34,.36,1.03,.62,1.54);
+   continue;
+  }
+  const upper=new Section(),lower=new Section(),stride=new Section();
+  const elbow=[side*.43,-1.32,.35],wrist=[-side*.23,-2.24,.78];
+  upper.beam(c,[0,0,0],elbow,.96,.73);
+  lower.beam(c,[0,0,0],wrist.map((v,i)=>v-elbow[i]),.68,.58);
+  stride.beam(colors.ink,[0,0,0],[side*.28,-1.41,.30],.91,.76);
+  stride.beam(c,[side*.28,-1.41,.30],[side*.17,-2.86,.05],.72,.56);
+  stride.block(colors.ink,side*.17,-2.87,.24,.75,.52,1.13);
+  const arm=k.actor(g,label+' shoulder '+side,side*1.59,5.12,.17,upper);
+  const fore=k.actor(arm,label+' elbow '+side,...elbow,lower);
+  const grip=k.node(fore,...wrist.map((v,i)=>v-elbow[i]),label+' relay grip '+side);
+  const leg=k.actor(g,label+' stride '+side,side*.51,3.1,0,stride);
+  limbs.push({arm,fore,grip,leg,side});
  }
- k.faces(g,p);return g;
+ k.faces(g,p);g.userData.limbs=limbs;return g;
 }
 function armoredGauntlet(k,g,name,x,y,z,scale=1){
  const palm=new Section(),ochre=0xbf7c46,dark=0x572b27,gold=0xffc475;
@@ -116,7 +145,7 @@ function stages(k,{group,course}){
  plinth(k,relay,0x29374b,-32,0,22);plinth(k,relay,0x29374b,32,0,22);
  const runners=[];
  for(const [i,[x,z,c,name]] of [[-29,16,colors.teal,'Valkyrie'],[28,10,colors.red,'Wanda'],[-28,-8,colors.blue,'Captain Marvel'],[30,-14,colors.ink,'Shuri']].entries()){
-  const silhouette=actor(k,relay,name,x,0,z,c,1.65);silhouette.rotation.y=-Math.sign(x)*.7;runners.push(silhouette);
+  const silhouette=actor(k,relay,name,runnerMarks[i][0],0,runnerMarks[i][1],c,1.55,true);silhouette.rotation.y=-Math.sign(x)*.7;runners.push(silhouette);
   const traits=new Section();
   if(name==='Valkyrie'){
    traits.block(0x7181ad,0,4.8,.94,1.9,.37,.13);
@@ -139,35 +168,75 @@ function stages(k,{group,course}){
    }
   }
   k.faces(silhouette,traits);
-  const g=silhouette;
-  const hand=new Section();hand.beam(c,[Math.sign(x)*1.55,4.8,0],[-Math.sign(x)*.8,6.24,1.38],.69,.49);k.faces(g,hand);
+
  }
  const {glove:gauntlet}=armoredGauntlet(k,relay,'The stones change hands',-28,8,14,1.9);
 
  const hammer=make(places.hammer,'Steve catches Mjolnir');
  plinth(k,hammer,0x38475a,33,0,25);
  const steveMount=k.node(hammer,32,0,1);
- const steve=hero(k,steveMount,'defend',1.33);
- const lift=new Section();lift.beam(colors.blue,[2.55,10.32,.55],[5.45,13.37,2.13],.9,.64);k.faces(steve,lift);
- const iron=new Section();iron.block(0x99c9df,0,3.04,0,2.8,1.62,1.35);iron.block(0x704545,0,1.71,0,.52,2.05,.57);
+ const steve=hero(k,steveMount,'catch',1.33);
+ const {hinge:steveArm,grip:steveGrip}=steve.userData.actingArm;
+ const iron=new Section();
+ iron.hull(0xa8b7cc,[[-2.25,3.35,-.76],[2.25,3.35,-.76],[2.25,3.35,.76],[-2.25,3.35,.76]],
+  [[-1.99,5.02,-.67],[1.99,5.02,-.67],[1.99,5.02,.67],[-1.99,5.02,.67]]);
+ for(const d of [-1,1]){
+  iron.block(0xd6e7ef,d*2.09,4.19,0,.31,1.53,1.47);
+  iron.beam(colors.ice,[d*1.78,3.70,.786],[d*.87,4.63,.77],.125,.085);
+ }
+ iron.block(0x674246,0,1.23,0,.72,4.25,.64);
+ for(let i=0;i<7;i++)iron.block(i%2?0x956c60:0x45364a,0,-.59+i*.53,0,.76,.15,.69);
+ iron.beam(0x63444e,[0,-.90,0],[.90,-1.42,.32],.21,.11);
+ iron.beam(0x63444e,[.90,-1.42,.32],[.28,-1.78,.26],.21,.11);
  const club=k.actor(hammer,'Mjolnir comes to Steve',44,13,0,iron);
+ const surgeShape=new Section();
+ const bolt=[[.3,4.6,.38],[2.2,9.2,.24],[-.3,12.5,.41],[1.9,17.5,.35],[.6,21.7,.47],[3.5,27.5,.38]];
+ for(let i=1;i<bolt.length;i++){
+  surgeShape.beam(colors.ice,bolt[i-1],bolt[i],.31*(1-i*.11));
+  if(i%2)surgeShape.beam(colors.white,bolt[i],bolt[i].map((n,k)=>n+[-3.8,3.2,1.43][k]),.13);
+ }
+ const surge=k.actor(club,'Lightning answers Mjolnir',0,0,0,surgeShape);
 
  const field=make(places.field,'The team holds the field');
  plinth(k,field,0x403950,34,0,28);plinth(k,field,0x394150,-34,0,28);
- for(const [i,[x,c]] of [[-35,colors.rust],[-28,colors.blue],[28,colors.ice],[38,colors.teal]].entries())
-  actor(k,field,'Team in silhouette',x,0,(i-2)*5,c,1.7);
+ const team=[[-35,colors.rust],[-28,colors.blue],[28,colors.ice],[38,colors.teal]].map(([x,c],i)=>
+  actor(k,field,'Team holds the line',x,0,(i-2)*5,c,1.7));
  const giant=actor(k,field,'Ant-Man towers over the field',48,0,-16,colors.red,3.8);
+ const suit=new Section();
+ suit.beam(colors.ice,[-.72,6.35,.88],[-.12,6.24,.97],.23,.12);
+ suit.beam(colors.ice,[.72,6.35,.88],[.12,6.24,.97],.23,.12);
+ for(const side of [-1,1])suit.beam(0x9eafc5,[side*.73,6.62,.48],[side*.91,7.50,.21],.31,.22);
+ suit.block(0x343648,0,4.42,.88,2.47,1.15,.37);
+ suit.beam(colors.rose,[-.78,4.29,1.10],[.78,4.29,1.10],.15,.09);
+ k.faces(giant,suit);
  const foe=actor(k,field,'Thanos held back',35,0,4,colors.purple,1.75);
 
  const snap=make(places.tony,'Tony’s last snap');
  plinth(k,snap,0x4c4554,33,2,32);
  const tonyMount=k.node(snap,29,0,4);
  const tony=hero(k,tonyMount,'snap',1.42);
- const hand=armoredGauntlet(k,tony,'Tony’s six Stones',2.86,11.43,6.52,.81),fist=hand.glove;
+ const {hinge:tonyArm,grip:tonyGrip}=tony.userData.actingArm;
+ const hand=armoredGauntlet(k,tonyGrip,'Tony’s six Stones',.06,.43,.68,1.08),fist=hand.glove;
+ const pulse={value:0};
+ const impulse=new Mesh(new PlaneGeometry(5.4,5.4),new ShaderMaterial({
+  uniforms:{pulse},transparent:true,depthWrite:false,side:DoubleSide,blending:AdditiveBlending,
+  vertexShader:`varying vec2 sparkUV; void main(){sparkUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`
+   varying vec2 sparkUV;uniform float pulse;
+   void main(){
+    vec2 d=(sparkUV-.5)*2.;float angle=atan(d.y,d.x);
+    float rim=1.-smoothstep(.011,.072,abs(length(d)-.75));
+    float breaks=.36+.64*pow(.5+.5*sin(angle*8.+.4),8.);
+    float crack=(1.-smoothstep(.02,.071,length(d)))*2.3;
+    gl_FragColor=vec4(1.,.72,.4,pulse*(rim*breaks*.77+crack));
+   }`
+ }));
+ impulse.name='Arc of Tony’s snap';impulse.userData.opticalOnly=true;impulse.raycast=()=>{};
+ tonyGrip.add(impulse);
  const vanishing=actor(k,snap,'Thanos after Tony’s snap',45,0,-1,colors.purple,2.3);
  const vertices=new Section();
  for(let j=0;j<25;j++){const a=j*2.39,r=j%7*.57; vertices.face(j%2?colors.amber:colors.rose,
-  [Math.cos(a)*r,j%8*1.48,Math.sin(a)*r],[Math.cos(a)*r+.22,j%8*1.48+.1,Math.sin(a)*r],[Math.cos(a)*r,j%8*1.48+.32,Math.sin(a)*r+.18]);}
+  [Math.cos(a)*r,j%8*1.48,Math.sin(a)*r],[Math.cos(a)*r+.36,j%8*1.48+.16,Math.sin(a)*r],[Math.cos(a)*r,j%8*1.48+.53,Math.sin(a)*r+.27]);}
  const brass=new Section();
  brass.block(colors.amber,0,5.45,.86,3.1,.53,.22);brass.block(colors.amber,0,3.28,.86,1.7,.38,.25);
  k.faces(vanishing,brass);
@@ -208,6 +277,7 @@ function stages(k,{group,course}){
  }
  const loki=actor(k,tree,'Loki tending the branches',-28,34,-18,colors.teal,1.5);
  const horns=new Section();for(const side of [-1,1])horns.beam(colors.amber,[side*.53,6.7,.15],[side*1.12,8.73,.12],.42,.13);k.faces(loki,horns);
+ const inStage=(obj,stage)=>stage.worldToLocal(obj.getWorldPosition(new Vector3()));
  return (t,p)=>{
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(line,1.333,1.395);on(relay,1.413,1.491);on(hammer,1.547,1.608);
@@ -217,19 +287,62 @@ function stages(k,{group,course}){
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
   if(line.visible)titan.position.y=7*(1-ramp(p,1.346,1.363));
   if(relay.visible){
-   const q=Math.min(2.999,3*ramp(p,1.433,1.484)),i=Math.floor(q),u=q-i;
-   gauntlet.position.copy(runners[i].position).lerp(runners[i+1].position,u);
-   gauntlet.position.y=12+9*Math.sin(Math.PI*u);gauntlet.rotation.y=t?u*TAU:0;
+   const {i,u,move}=relayTime(p),grips=[];
+   for(const [j,runner] of runners.entries()){
+    const receiving=j===i+1,throwing=j===i;
+    const gather=receiving?ramp(u,.36,.94):throwing?1-ramp(u,.04,.47):0;
+    const load=j===i+1?ramp(u,.76,1):throwing?1-ramp(u,.18,.54):0;
+    const side=Math.sign(runnerMarks[j][0]);
+    runner.position.x=runnerMarks[j][0]-side*1.05*load;
+    runner.rotation.z=side*.17*gather;
+    runner.rotation.y=-side*(.44+.19*gather);
+    for(const joint of runner.userData.limbs){
+     const lead=side===joint.side?1:.56;
+     joint.arm.rotation.set(-.26-.98*lead*gather,0,-joint.side*(.23+.37*lead*gather));
+     joint.fore.rotation.x=-.36-.87*lead*gather;
+     joint.leg.rotation.x=-joint.side*side*.31*load;
+     if(lead===1)grips[j]=joint.grip;
+    }
+   }
+   gauntlet.position.copy(inStage(grips[i],relay)).lerp(inStage(grips[i+1],relay),move);
+   gauntlet.position.y+=5.8*Math.sin(Math.PI*u);
+   gauntlet.rotation.set(.7+.55*Math.sin(u*TAU),.18+Math.sin(u*Math.PI)*1.32,-.21*Math.cos((i+u)*Math.PI));
+   gauntlet.scale.setScalar(1.85+.25*Math.sin(Math.PI*u));
   }
   if(hammer.visible){
-   const u=ramp(p,1.557,1.576);club.position.set(57-17.7*u,31-13.1*u,14-11.1*u);
-   club.rotation.z=t?(1-u)*2.29:.12;club.rotation.y=.31;
+   const incoming=ramp(p,1.557,1.576),catching=ramp(p,1.563,1.576),lift=eased(ramp(p,1.578,1.589));
+   const recoil=.19*ramp(p,1.575,1.579)*(1-ramp(p,1.579,1.584));
+   steve.rotation.y=-.24+.42*catching-.17*lift;
+   steve.rotation.z=.08*catching-.1*lift;
+   steveArm.rotation.set(-.12-.98*catching-1.45*lift+recoil,.05,.29+.17*lift);
+   club.position.set(58,31,18).lerp(inStage(steveGrip,hammer),eased(incoming));
+   club.rotation.set(.30*(1-incoming)-.19*lift,.3,(1-incoming)*3.64-.31+.26*lift);
+   const charge=ramp(p,1.586,1.591)*(1-ramp(p,1.593,1.600));
+   surge.visible=charge>.01;
+   surge.scale.set(.8+charge*.23,.33+.67*charge,.82+charge*.3);
   }
-  if(field.visible){giant.rotation.z=.06*ramp(p,1.625,1.664);foe.rotation.x=.09*ramp(p,1.638,1.663);}
+  if(field.visible){
+   const surge=ramp(p,1.626,1.643),yielding=ramp(p,1.641,1.662);
+   giant.rotation.z=.04+.13*surge;
+   for(const [i,g] of team.entries()){
+    g.rotation.y=(i<2?1:-1)*(.52+.32*surge);
+    g.rotation.z=(i<2?-1:1)*.19*surge;
+   }
+   foe.rotation.set(.25*yielding, -.33*surge,-.21*yielding);
+   foe.position.z=4-2.9*yielding;
+  }
   if(snap.visible){
    const u=ramp(p,1.847,1.866);
    const press=ramp(p,1.837,1.847),release=ramp(p,1.847,1.851),tension=press*(1-release);
+   const resolve=eased(ramp(p,1.817,1.839)),after=eased(ramp(p,1.853,1.879));
+   tony.rotation.y=.38*(1-resolve)-.16*resolve+.08*after;
+   tony.rotation.z=.042*resolve+.13*after;
+   tonyArm.rotation.set(.48-.69*resolve+.23*after,-.19*(1-resolve),-.37*(1-resolve)+.19*after);
    fist.rotation.set(-.31*press,.18*release,-.14*press);
+   const arc=ramp(p,1.847,1.858);
+   impulse.visible=p>=1.847&&p<1.858;
+   pulse.value=(1-.87*arc);
+   impulse.scale.setScalar(.54+1.04*arc);
    for(const [i,joint] of hand.fingers.entries()){
     joint.rotation.x=[.2,.32,.24,.55][i]*press+[.26,1.27,.32,.2][i]*tension;
     joint.rotation.z=(i-.9)*.105*(1-press)+.23*tension*(i===1?1:0);
@@ -241,8 +354,17 @@ function stages(k,{group,course}){
     const offset=hand.thumbPad.position.clone().applyEuler(hand.grip.rotation);
     hand.grip.position.lerp(contact.sub(offset),tension);
    }
-   vanishing.visible=p<1.859;vanishing.scale.setScalar(2.3-.45*u);
-   ash.visible=p>=1.847;ash.scale.setScalar(.5+1.6*u);ash.position.y=2+u*8;
+   if(impulse.visible){
+    const contact=inStage(hand.fingerPad,tonyGrip);
+    impulse.position.copy(contact).add(new Vector3(0,0,.29));
+   }
+   vanishing.visible=p<1.863;
+   vanishing.rotation.set(.19*u,-.22-.30*u,-.31*u);
+   vanishing.position.y=-2*u;
+   vanishing.scale.setScalar(2.3-.71*u);
+   ash.visible=p>=1.847;ash.scale.setScalar(.5+1.82*u);
+   ash.position.set(45+u*3.8,2+u*8,-1-u*2.7);
+   ash.rotation.y=1.14*u;
   }
  };
 }

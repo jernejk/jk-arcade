@@ -153,6 +153,36 @@ test('Endgame takes the gauntlet across the field, returns the hammer, and exits
  assert.deepEqual(c.storyCues(1.33,1.999),['rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
 });
 
+test('relay, hammer and snap play as connected actions, not disconnected prop motion',()=>{
+ const {pose,find}=stage();
+ const position=name=>{
+  const owner=name==='Steve hammer grip'?'Steve catches Mjolnir':name.endsWith(' contact')?'Tony’s six Stones':null;
+  return (owner?find(owner).getObjectByName(name):find(name)).getWorldPosition(new Vector3());
+ };
+ const distance=(a,b)=>position(a).distanceTo(position(b));
+ const glove='The stones change hands';
+ for(const [p,who,side] of [[1.430,'Valkyrie',-1],[1.449,'Wanda',1],[1.467,'Captain Marvel',-1],[1.484,'Shuri',1]]){
+  pose(p);assert.ok(distance(glove,who+' relay grip '+side)<1e-5,who+' visibly holds it');
+ }
+ pose(1.44);assert.ok(distance(glove,'Wanda relay grip 1')>10);
+ pose(1.561);assert.ok(distance('Mjolnir comes to Steve','Steve hammer grip')>15);
+ pose(1.576);assert.ok(distance('Mjolnir comes to Steve','Steve hammer grip')<1e-5, 'Hammer grip and handle meet');
+ assert.equal(find('Lightning answers Mjolnir').visible,false);
+ const catchHeight=position('Steve hammer grip').y;
+ pose(1.592);
+ assert.ok(distance('Mjolnir comes to Steve','Steve hammer grip')<1e-5, 'Hammer grip and handle meet');
+ assert.ok(position('Steve hammer grip').y>catchHeight+1,'The grip visibly rises after catching the hammer');
+ assert.equal(find('Lightning answers Mjolnir').visible,true);
+ pose(1.83);const raised=position('Tony glove mount');
+ assert.equal(find('Arc of Tony’s snap').visible,false);
+ pose(1.847);assert.ok(raised.distanceTo(position('Tony glove mount'))>.3);
+ assert.ok(distance('Tony thumb contact','Tony middle contact')<1e-5);
+ assert.equal(find('Arc of Tony’s snap').visible,true);
+ pose(1.864);assert.equal(find('Arc of Tony’s snap').visible,false);
+ assert.equal(find('Thanos after Tony’s snap').visible,false);
+ assert.equal(find('Thanos breaks into ash').visible,true);
+});
+
 test('reduced-motion Director keeps the story moving without the full camera sweep',()=>{
  const race=new Race(c,pilots,{laps:1,format:'tour',solo:true});
  const reduced=new Guide(race,false),full=new Guide(race,true);

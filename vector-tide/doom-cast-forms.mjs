@@ -127,12 +127,12 @@ const wardrobe={
  spy:[0x343043,0xaf4e45],archer:[0x453649,0xc38ca7],hammer:[0x526085,silver],scott:[0x9a2436,silver]
 };
 export function hero(kit,anchor,pose,scale=1){
- const snap=pose==='snap',charge=pose==='charge'||snap,hover=pose==='hover',defend=pose==='defend';
+ const snap=pose==='snap',catching=pose==='catch',charge=pose==='charge'||snap,hover=pose==='hover',defend=pose==='defend'||catching;
  const witness=pose==='warning';
  const kind=charge||hover||witness?'armor':defend?'captain':pose;
  const [plate,trim]=wardrobe[kind],s=new Section();
  const scott=kind==='scott',stride=[];
- let sleeve;
+ let sleeve,actingArm;
  const giant=kind==='giant',armor=kind==='armor',captain=kind==='captain';
  const arm=giant?1.22:.88,armorBand=armor||kind==='scott';
  const wide=charge||defend;
@@ -203,6 +203,7 @@ export function hero(kit,anchor,pose,scale=1){
   if(charge&&d>0){elbow=[2.86,10.66,2.93];hand=[2.8,11,5.84]}
   if(witness){elbow=[d*3.92,7.1,1.84];hand=[d*4.32,7.62-d*.60,d<0?4.30:5.15]}
   if(hover)hand=[d*4.86,6.42,1.42];
+  if(catching&&d>0){elbow=[3.78,9.95,1.03];hand=[4.89,8.02,1.80]}
   if(defend&&d<0){elbow=[-3.24,8.47,1.93];hand=[-1.7,9.4,4.52]}
   if(pose==='captain'&&d<0)hand=[-3.9,7.6,2.42];
   if(kind==='archer'){
@@ -223,8 +224,9 @@ export function hero(kit,anchor,pose,scale=1){
    s.face(0x77ae63,[d*.12,9.31,1.56],[d*2.65,9.42,1.23],[d*3.22,10.7,1.14],[d*.63,11.36,1.23]);
    s.beam(0x417c4a,[d*.24,9.24,1.53],[d*2.64,9.34,1.26],.17);
   }
-  const greeting=scott&&d>0;
-  const forearm=greeting?new Section():s;
+  const greeting=scott&&d>0, acting=(snap||catching)&&d>0;
+  const forearm=greeting||acting?new Section():s;
+  if(acting)actingArm={elbow,hand,forearm};
   if(greeting){
    sleeve={elbow,forearm};
    for(let i=0;i<4;i++){
@@ -257,6 +259,13 @@ export function hero(kit,anchor,pose,scale=1){
   kit.actor(head,'Upturned helmet',0,-12.3,0,helmet);
   for(const d of sides)kit.node(figure,d*4.32,7.62-d*.60,d<0?4.30:5.15,
    d<0?'Left shield grip':'Right shield grip');
+ }
+ if(actingArm){
+  const {elbow,hand,forearm}=actingArm;
+  const hinge=kit.node(figure,...elbow,snap?'Tony draws up his Stones':'Steve raises his catching arm');
+  kit.actor(hinge,'Articulated forearm plate',-elbow[0],-elbow[1],-elbow[2],forearm);
+  const grip=kit.node(hinge,...hand.map((value,i)=>value-elbow[i]),snap?'Tony glove mount':'Steve hammer grip');
+  figure.userData.actingArm={hinge,grip};
  }
  figure.scale.setScalar(scale*(giant?1.12:1));
  if(scott){
