@@ -142,20 +142,22 @@ export function throneFinale(k,q,finish){
  const g=k.site(q,0,0,true),base=new Section();
  g.name='Seat above the road';g.userData.dynamic=true;
  mountain(base);
- // Exit beacon sits well past the tunnel. The nearby road bends to
- // the driver's right; center the gate over its measured exit lane.
+ // Keep the beacon on the exit lane just past the vault. This puts
+ // the crossbar behind the travelling lens before the new world reveal.
+ const beacon=new Section();
  for(const d of sides){
-  base.block(obsidian,15+d*24,9,-91,6,22,7);
-  base.beam(bronze,[15+d*24,7,-88],[15+d*20,21,-88],1.1);
-  base.beam(gold,[15+d*24,8,-87.65],[15+d*20.1,20.8,-87.65],.41);
+  beacon.block(obsidian,15+d*24,9,-91,6,22,7);
+  beacon.beam(bronze,[15+d*24,7,-88],[15+d*20,21,-88],1.1);
+  beacon.beam(gold,[15+d*24,8,-87.65],[15+d*20.1,20.8,-87.65],.41);
  }
- base.beam(metal,[-9,23,-91],[39,23,-91],2.7,2.6);
- base.beam(gold,[-8,22.4,-89.61],[38,22.4,-89.61],.37);
+ beacon.beam(metal,[-9,23,-91],[39,23,-91],2.7,2.6);
+ beacon.beam(gold,[-8,22.4,-89.61],[38,22.4,-89.61],.37);
  for(const d of sides){
-  base.beam(0x634851,[15+d*1.2,25,-90],[15+d*10,30,-91],2.2);
-  base.beam(gold,[15+d*2.3,25.4,-89.1],[15+d*9.75,29.7,-89.9],.35);
+  beacon.beam(0x634851,[15+d*1.2,25,-90],[15+d*10,30,-91],2.2);
+  beacon.beam(gold,[15+d*2.3,25.4,-89.1],[15+d*9.75,29.7,-89.9],.35);
  }
- base.face(mint,[12.6,25.25,-89.02],[15,28.85,-89.02],[17.4,25.25,-89.02],[15,22.8,-89.02]);
+ beacon.face(mint,[12.6,25.25,-89.02],[15,28.85,-89.02],[17.4,25.25,-89.02],[15,22.8,-89.02]);
+ k.faces(k.node(g,-5.8,0,35,'Crown exit beacon'),beacon);
  k.faces(g,base);
  const seat=new Section();throne(seat);
  const rising=k.actor(g,'Throne rising like a sun',0,18,0,seat);

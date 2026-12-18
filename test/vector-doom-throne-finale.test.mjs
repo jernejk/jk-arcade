@@ -39,5 +39,18 @@ test('the finale sends the actual road under a solid crown vault into the Battle
    assert.ok(Math.abs(p.x)<.9&&Math.abs(p.y)<.9&&p.z>0&&p.z<1,name+' framed together');
   }
  }
+ // The lens follows behind the pilot. The exit beacon must clear the
+ // picture before the last frame, not bisect the intact world's silhouette.
+ paint(2.993);
+ const structure=throne.children.filter(o=>o!==world);
+ for(const x of [-8,0,8]){
+  const eye=course.at(2.993*course.length-19,x,5.4).p;
+  for(const local of [[0,0,0],[-48,0,0],[48,0,0],[0,-48,0],[0,48,0]]){
+   const to=world.localToWorld(new Vector3(...local)).sub(eye);
+   const ray=new Raycaster(eye,to.clone().normalize(),0,to.length());
+   assert.equal(ray.intersectObjects(structure,true).length,0,
+    'unoccluded globe beyond the gate at lane '+x);
+  }
+ }
  paint(lap3Finish);assert.equal(throne.visible,true);
 });
