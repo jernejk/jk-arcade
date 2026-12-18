@@ -1,0 +1,169 @@
+// The crown mountain, a real road cut, and a living new world on the
+// far side. All are original fan staging, separate from the broken Earth.
+import {Section,TAU,sides} from './city-geometry.mjs';
+import {disc} from './doom-cast-forms.mjs';
+
+const obsidian=0x242637,stone=0x45445b,slate=0x5b5781,jade=0x28564e,metal=0x8c939c,bronze=0x976452;
+const gold='#ffcd83',mint='#a7f1cf',lavender='#d595d6';
+
+// Flat inlay rather than a full beam: fewer hidden faces on dense stone.
+function stripe(s,c,a,b,width){
+ const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1;
+ const x=-dy*width/(2*d),y=dx*width/(2*d);
+ s.face(c,[a[0]+x,a[1]+y,a[2]],[b[0]+x,b[1]+y,b[2]],
+   [b[0]-x,b[1]-y,b[2]],[a[0]-x,a[1]-y,a[2]]);
+}
+
+function mountain(s){
+ // Cross-section rings are joined in world space, including the vault
+ // underside. The shoulder columns are outside the real banked road.
+ const depth=[45,22,-8,-35],profiles=[
+  [25,28,33,68,68],[26,29,38,78,81],[26,30,42,84,92],[29,32,40,75,79]
+ ];
+ const bore=(i,z)=>{
+  const [base,shoulder,top]=profiles[z];
+  return [[-base,-2],[-base,18],[-shoulder+8,top-4],[0,top],
+   [shoulder-8,top-4],[base,18],[base,-2]][i].concat(depth[z]);
+ };
+ const rim=(i,z)=>{
+  const [base,,,wide,peak]=profiles[z];
+  return [[-wide,-49],[-wide+3,19],[-wide+15,peak-23],[5,peak],
+   [wide-15,peak-15],[wide-2,31],[wide,-46]][i].concat(depth[z]+(i%2?0:-2));
+ };
+ for(let j=0;j<depth.length-1;j++)for(let i=0;i<6;i++){
+  s.face([stone,obsidian,jade,jade,obsidian,stone][i],bore(i,j),bore(i+1,j),bore(i+1,j+1),bore(i,j+1));
+  s.face([obsidian,stone,slate,stone,slate,stone][i],rim(i,j),rim(i+1,j),rim(i+1,j+1),rim(i,j+1));
+ }
+ for(const z of [0,3])for(let i=0;i<6;i++)
+  s.face([stone,metal,slate,stone,slate,stone][i],bore(i,z),bore(i+1,z),rim(i+1,z),rim(i,z));
+ // Pick out the faceted gable with an inset flared crown and a
+ // second line framing the rough-cut entrance. This isn't a tunnel portal.
+ for(const d of sides){
+  stripe(s,0x2b2e44,[d*51,35,45.4],[0,57,45.4],3.8);
+  stripe(s,bronze,[d*48,35.8,46.1],[0,55.4,46.1],1.45);
+  stripe(s,gold,[d*44,36.5,46.56],[0,54.5,46.56],.35);
+ }
+ s.face('#7fd5af',[-3.6,52.5,46.65],[0,58,46.65],[3.6,52.5,46.65],[0,48,46.65]);
+ for(const d of sides){
+  // Forward buttresses and inward inlays make the entrance readable even
+  // against the planet. The solid crust slopes up behind the paving stones.
+  s.beam(obsidian,[d*36,-50,43],[d*40,52,33],13,15);
+  s.beam(stone,[d*51,-44,17],[d*61,42,2],20,16);
+  s.face(slate,[d*34,-39,50],[d*68,-47,28],[d*54,31,35],[d*36,41,44]);
+  s.face(stone,[d*46,3,45],[d*68,15,26],[d*59,42,17],[d*45,56,29]);
+  s.beam(bronze,[d*32,1,46],[d*34,27,46],3.1,.9);
+  s.beam(gold,[d*32,2,46.6],[d*34,26,46.6],.35,.28);
+  s.beam(lavender,[d*55,8,38],[d*67,20,20],.22);
+  for(let z=0;z<depth.length-1;z++){
+   const h=profiles[z][2]-4,hh=profiles[z+1][2]-4;
+   stripe(s,mint,[d*(profiles[z][1]-8),h-.55,depth[z]],[d*(profiles[z+1][1]-8),hh-.55,depth[z+1]],.36);
+  }
+ }
+ // Metallic chamfers hang from a solid slab, never over the ship envelope.
+ for(const z of [42,21,-7,-33]){
+  for(const d of sides){
+   s.beam(metal,[d*25,3,z],[d*24.5,19,z],1.7,1.8);
+   s.beam(bronze,[d*24.5,19,z],[d*19,29,z],1.5,1.6);
+   stripe(s,gold,[d*24,12,z+.91],[d*24,19,z+.91],.24);
+  }
+  s.beam(stone,[-19,29,z],[0,33,z],1.4,1.1);
+  s.beam(stone,[0,33,z],[19,29,z],1.4,1.1);
+ }
+}
+
+function makePlanet(k,parent){
+ const s=new Section(),n=24,m=10,r=66;
+ // Terrain districts stitched around a complete globe, deliberately not
+ // Earth's blue oceans and fractured continental silhouette. All terrain
+ // is actual spherical geometry; changing camera angle preserves the limb.
+ const land=[[39,85,76],[91,55,96],[160,98,71],[60,79,117],[148,108,94],[62,97,72]];
+ const seeds=[[0,.1,2],[.55,-.49,4],[1.08,.56,1],[1.44,-.21,3],[2.4,.01,5],[2.84,.76,2],[3.01,-.48,4],
+  [3.88,.28,5],[4.58,-.53,3],[4.85,.36,0],[5.32,-.24,2],[5.58,.73,1],[5.94,-.21,0]];
+ const pt=(a,b,rr=r)=>[rr*Math.cos(b)*Math.sin(a),rr*Math.sin(b),rr*Math.cos(b)*Math.cos(a)];
+ const rgb=(c,f)=>'#'+c.map(x=>Math.round(Math.max(0,Math.min(255,x*f))).toString(16).padStart(2,'0')).join('');
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+  const a=i*TAU/n,b=(i+1)*TAU/n,lo=(j/m-.5)*Math.PI,hi=((j+1)/m-.5)*Math.PI;
+  const u=(a+b)/2,v=(lo+hi)/2;
+  let patch=0,best=-10;
+  for(const [lon,lat,id] of seeds){
+   const d=Math.cos(lon-u)*Math.cos(lat)*Math.cos(v)+Math.sin(v)*Math.sin(lat)
+    +.074*Math.cos(i*2.399+j*1.31+id*5.83);
+   if(d>best){best=d;patch=id;}
+  }
+  const polar=Math.abs(v)>1.18;
+  const light=.68+.67*Math.max(-.55,Math.cos(u+.81)*Math.cos(v)+Math.sin(v)*.29);
+  const texture=.87+.25*((i*7+j*11+i*j*3)%19)/19;
+  s.face(rgb(polar?[170,142,150]:land[patch],light*texture),pt(a,lo),pt(b,lo),pt(b,hi),pt(a,hi));
+ }
+ // Three latitude-like sutures drift across the luminous patchwork. They
+ // sit just clear of the surface, not on a billboard in front of the room.
+ for(const [base,drift,c] of [[-.38,.115,'#ca896f'],[.29,.137,'#8dc6ad']]){
+  for(let i=0;i<24;i++){
+   const a=i*TAU/24,b=(i+1)*TAU/24,v=x=>base+drift*Math.sin(3*x+.25)+.045*Math.sin(x*7);
+   s.face(c,pt(a,v(a),r*1.006),pt(b,v(b),r*1.006),pt(b,v(b)+.010,r*1.006),pt(a,v(a)+.010,r*1.006));
+  }
+ }
+ // A sparse debris belt with separated inside/outside lanes gives the
+ // full silhouette a wholly different read from the earlier broken Earth.
+ for(const [radius,width,c] of [[88,.62,'#d390a4']]){
+  const point=(q,dr)=>{const a=q*TAU/28,x=(radius+dr)*Math.cos(a),z=(radius+dr)*Math.sin(a);
+   return [x,.31*z+.13*x,z*.90];};
+  for(let i=0;i<28;i++)if(i%13!==0)s.face(c,point(i,0),point(i+1,0),point(i+1,width),point(i,width));
+ }
+ const world=k.actor(parent,'Battleworld · intact world behind the crown',45,179,-228,s);
+ world.userData.opticalOnly=true; // purely celestial; well outside and above the route
+ // Celestial paint belongs in the far sky, not the dust fog at the road.
+ world.traverse(mesh=>{if(mesh.material){mesh.material=mesh.material.clone();mesh.material.fog=false;}});
+ return world;
+}
+
+function throne(s){
+ // Furniture scale is intentionally architectural: a pair of jutting arms,
+ // a seat platform, a deep high back and the green face on the crown.
+ s.block(obsidian,0,56,7,42,7,19);
+ s.block(bronze,0,60,4,36,2.4,19);
+ s.block(jade,0,75,-4,31,26,6);
+ s.block(obsidian,0,90,-4.2,32,6,6.6);
+ s.face(slate,[-17,87,-.83],[0,111,-.83],[17,87,-.83],[0,66,-.83]);
+ s.face(jade,[-11,86,-.72],[0,103,-.72],[11,86,-.72],[0,73,-.72]);
+ for(const d of sides){
+  s.block(stone,d*20,66,5,8,13,19);
+  s.beam(metal,[d*22,72,12],[d*15,79,-2],4.27);
+  s.face(metal,[d*8,82,-.45],[d*5.5,91,-.45],[0,96,-.45],[d*.3,81,-.45]);
+  s.face(obsidian,[d*6.7,86.7,-.35],[d*1.1,86.1,-.35],[d*1,83.9,-.35],[d*5.8,84.8,-.35]);
+  s.beam(mint,[d*5.72,86,-.23],[d*1.45,85.2,-.23],.31);
+  s.beam(gold,[d*16,67,12],[d*19,73,5],.50);
+  s.beam(bronze,[d*13,79,-.68],[d*17,90,-.68],.58);
+ }
+ disc(s,'#ffe0a5',0,98,-.35,1.52,1.52,8);
+}
+
+export function throneFinale(k,q,finish){
+ const g=k.site(q,0,0,true),base=new Section();
+ g.name='Seat above the road';g.userData.dynamic=true;
+ mountain(base);
+ // Exit beacon sits well past the tunnel. The nearby road bends to
+ // the driver's right; center the gate over its measured exit lane.
+ for(const d of sides){
+  base.block(obsidian,15+d*24,9,-91,6,22,7);
+  base.beam(bronze,[15+d*24,7,-88],[15+d*20,21,-88],1.1);
+  base.beam(gold,[15+d*24,8,-87.65],[15+d*20.1,20.8,-87.65],.41);
+ }
+ base.beam(metal,[-9,23,-91],[39,23,-91],2.7,2.6);
+ base.beam(gold,[-8,22.4,-89.61],[38,22.4,-89.61],.37);
+ for(const d of sides){
+  base.beam(0x634851,[15+d*1.2,25,-90],[15+d*10,30,-91],2.2);
+  base.beam(gold,[15+d*2.3,25.4,-89.1],[15+d*9.75,29.7,-89.9],.35);
+ }
+ base.face(mint,[12.6,25.25,-89.02],[15,28.85,-89.02],[17.4,25.25,-89.02],[15,22.8,-89.02]);
+ k.faces(g,base);
+ const seat=new Section();throne(seat);
+ const rising=k.actor(g,'Throne rising like a sun',0,18,0,seat);
+ const planet=makePlanet(k,g);
+ return p=>{
+  const t=Math.max(0,Math.min(1,(p-2.846)/.086)),rise=t*t*(3-2*t);
+  rising.position.y=18+9*rise;
+  planet.rotation.y=.16+.37*rise;
+  g.visible=p>=2.793&&p<=finish;
+ };
+}

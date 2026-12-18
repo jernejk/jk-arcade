@@ -4,6 +4,7 @@ import {Section,TAU,sides} from './city-geometry.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
 import {v} from './moon-forms.mjs';
 import {warningMountainProfile} from './doom-ascent.mjs';
+import {throneFinale} from './doom-throne-finale.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -21,7 +22,7 @@ const story=[
  [2.34,2.396,2.398,'Doom takes notice','The pull is real. Watch the green lines close in.','THE FALLEN CITY  →  DOOM'],
  [2.459,2.515,2.518,'A familiar tower','The tower is still standing, but what it used to protect is gone.','DOOM  →  STARK TOWER'],
  [2.67,2.724,2.725,'Battleworld takes shape','A new horizon assembles from the pieces of the old one.','THE LOST CITY  →  BATTLEWORLD'],
- [2.865,2.963,2.965,'Beneath the throne','A throne rises like a sun. Drive beneath it and close the branch.','BATTLEWORLD  →  THE THRONE']
+ [2.865,2.963,2.965,'Beneath the throne','Cross beneath the crown mountain. Find Battleworld on the far side.','BATTLEWORLD  →  THE THRONE']
 ];
 export const lap3Beat=p=>p>=2.665?'throne':p>=2.341?'dominion':'split';
 export function lap3Drive(p){
@@ -44,7 +45,7 @@ const shots=[
  [2.372,2.414,2.396,[-6,21,92],[7,24,70],[36,48,2],54,82],
  [2.487,2.538,2.515,[-1,15,119],[-15,25,93],[44,52,-3],54,83],
  [2.687,2.748,2.724,[4,22,168],[-20,29,132],[-74,52,-1],56,82],
- [2.865,2.931,2.963,[5,13,158],[-5,23,126],[0,45,0],49,82]
+ [2.865,2.931,2.963,[5,16,182],[-5,26,154],[3,70,-2],51,82]
 ];
 function shot(course,p,take){
  const [a,b,at,eye,end,look,fov,portraitFov]=take;
@@ -274,39 +275,6 @@ function arch(k,q,w,h,mark){
  for(const side of sides)s.block(ink,side*(w+1.5),1,0,3.5,6.4,5.4);
  k.faces(g,s);return g;
 }
-function jury(k,q){
- const g=k.site(q,0,0,true),s=new Section();
- g.name='Seat above the road';g.userData.dynamic=true;
- for(const d of sides){
-  s.block(0x4c4359,d*28,12,-1,10,24,15);
-  s.block(silver,d*26,23,0,9,2.8,16);
-  s.beam(metal,[d*28,19,-3],[d*20,27,-3],2.1,3);
-  s.beam(gold,[d*27.9,3.8,6.7],[d*24.2,24.25,6.7],.85);
- }
- s.block(shade,0,27,0,58,3.2,14);s.block(bronze,0,29.1,0,53,1.8,12);s.block(ink,0,30.8,-1,22,2.6,13);
- k.faces(g,s);
- const seat=new Section();
- seat.block(ink,0,34.2,-1,18,4.3,13);seat.block(bronze,0,37,-.4,15,1.2,10);
- seat.block(shade,0,47,-5.2,14,23,3.8);
- seat.face(metal,[-7,53,-3.22],[0,64,-3.22],[7,53,-3.22],[0,39,-3.22]);
- seat.face(0x523f63,[-4,51,-3.11],[0,58,-3.11],[4,51,-3.11],[0,42,-3.11]);
- disc(seat,gold,0,52,-3.04,1.8,1.8,8);
- for(const d of sides){
-  seat.block(shade,d*9.46,40,-.7,3,8,10.5);
-  seat.beam(bronze,[d*9.46,44,3.8],[d*9.46,47,-4.01],1.72);
-  seat.beam(gold,[d*5.97,46,-3.12],[d*4.38,54,-3.12],.36);
-  seat.beam(metal,[d*14.6,34,0],[d*8.8,48,-5],2.3,1.72);
- }
- const rising=k.actor(g,'Throne rising like a sun',0,-7,0,seat);
- const halo=new Section();
- for(const [rx,ry,dx,color] of [[22,22,1.2,hot],[25,25,.80,gold],[28,27,.17,'#dc7991']])ring(halo,rx,ry,-.02,dx,color);
- const sun=k.actor(g,'Unfamiliar sunrise',0,44,-10,halo);
- return p=>{
-  const progress=ramp(p,2.839,2.927);
-  rising.position.y=-7+7*progress;sun.position.y=39+9.8*progress;
-  sun.scale.setScalar(.66+.34*progress);g.visible=p>=2.758&&p<=lap3Finish;
- };
-}
 function rail(k,q,side){
  const g=k.site(q,side*22,0,true),s=new Section();
  g.name='Green pressure rail';g.userData.dynamic=true;
@@ -349,7 +317,7 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
  const armor=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const mask=armor.getObjectByName('Face within the green hood');
  const bearing=v(0,0,0);
- const stark=tower(k),battle=islands(k,.724,8,58),endWorld=islands(k,.988,6,51),throne=jury(k,.977);
+ const stark=tower(k),battle=islands(k,.724,8,58),throne=throneFinale(k,.977,lap3Finish);
  const rails=[];
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let q=a;q<b;q+=.0161)
   for(const side of sides)rails.push([q,rail(k,q,side)]);
@@ -397,7 +365,6 @@ export function lap3Scene(k,{sky,scene,camera,course}={}){
   stark.building.position.y=-112*(1-ramp(p,2.415,2.501));
   battle.visible=p>=2.601&&p<2.845;
   echoes.visible=p>=2.603&&p<2.735;
-  endWorld.visible=p>=2.804&&p<3;
   throne(p);
   for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
   for(const [q,g] of remnants)g.visible=p>=2&&Math.abs(p-2-q)<.105;
