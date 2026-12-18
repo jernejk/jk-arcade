@@ -3,7 +3,7 @@
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {disc} from './doom-cast-forms.mjs';
 
-const obsidian=0x242637,stone=0x45445b,slate=0x5b5781,jade=0x28564e,metal=0x8c939c,bronze=0x976452;
+const obsidian=0x1b212c,stone=0x49465a,slate=0x6a6485,jade=0x305c52,metal=0x929daa,bronze=0x997257;
 const gold='#ffcd83',mint='#a7f1cf',lavender='#d595d6';
 
 // Flat inlay rather than a full beam: fewer hidden faces on dense stone.
@@ -35,7 +35,10 @@ function mountain(s){
   s.face([obsidian,stone,slate,stone,slate,stone][i],rim(i,j),rim(i+1,j),rim(i+1,j+1),rim(i,j+1));
  }
  for(const z of [0,3])for(let i=0;i<6;i++)
-  s.face([stone,metal,slate,stone,slate,stone][i],bore(i,z),bore(i+1,z),rim(i+1,z),rim(i,z));
+  s.face([
+    [obsidian,stone,slate,stone,metal,stone][i],[stone,slate,stone,slate,stone,obsidian][i],
+    [jade,stone,metal,slate,stone,obsidian][i],[obsidian,jade,slate,metal,slate,stone][i]
+  ],bore(i,z),bore(i+1,z),rim(i+1,z),rim(i,z));
  // Pick out the faceted gable with an inset flared crown and a
  // second line framing the rough-cut entrance. This isn't a tunnel portal.
  for(const d of sides){
@@ -91,13 +94,19 @@ function makePlanet(k,parent){
    if(d>best){best=d;patch=id;}
   }
   const polar=Math.abs(v)>1.18;
-  const light=.68+.67*Math.max(-.55,Math.cos(u+.81)*Math.cos(v)+Math.sin(v)*.29);
-  const texture=.87+.25*((i*7+j*11+i*j*3)%19)/19;
-  s.face(rgb(polar?[170,142,150]:land[patch],light*texture),pt(a,lo),pt(b,lo),pt(b,hi),pt(a,hi));
+  const tint=([lon,lat])=>{
+   const sun=.89*Math.cos(lon+.77)*Math.cos(lat)+.43*Math.sin(lat);
+   const relief=.94+.08*Math.sin(lon*11+lat*15)*Math.cos(lat*21-lon*3);
+   const facets=.97+.07*Math.cos(i*2.65+j*1.37+patch);
+   const shade=.46+.90*Math.max(0,sun)+.13*Math.max(0,-sun)**3;
+   return rgb(polar?[170,142,150]:land[patch],shade*relief*facets);
+  };
+  const corners=[[a,lo],[b,lo],[b,hi],[a,hi]];
+  s.face(corners.map(tint),...corners.map(([x,y])=>pt(x,y)));
  }
  // Three latitude-like sutures drift across the luminous patchwork. They
  // sit just clear of the surface, not on a billboard in front of the room.
- for(const [base,drift,c] of [[-.38,.115,'#ca896f'],[.29,.137,'#8dc6ad']]){
+ for(const [base,drift,c] of [[-.38,.115,'#a67261'],[.29,.137,'#609b89']]){
   for(let i=0;i<24;i++){
    const a=i*TAU/24,b=(i+1)*TAU/24,v=x=>base+drift*Math.sin(3*x+.25)+.045*Math.sin(x*7);
    s.face(c,pt(a,v(a),r*1.006),pt(b,v(b),r*1.006),pt(b,v(b)+.010,r*1.006),pt(a,v(a)+.010,r*1.006));
@@ -105,7 +114,7 @@ function makePlanet(k,parent){
  }
  // A sparse debris belt with separated inside/outside lanes gives the
  // full silhouette a wholly different read from the earlier broken Earth.
- for(const [radius,width,c] of [[88,.62,'#d390a4']]){
+ for(const [radius,width,c] of [[88,.62,'#b07d97']]){
   const point=(q,dr)=>{const a=q*TAU/28,x=(radius+dr)*Math.cos(a),z=(radius+dr)*Math.sin(a);
    return [x,.31*z+.13*x,z*.90];};
   for(let i=0;i<28;i++)if(i%13!==0)s.face(c,point(i,0),point(i+1,0),point(i+1,width),point(i,width));

@@ -2,6 +2,7 @@
 // openings in the new globe; these are not arbitrary props in the next scene.
 import {Section,TAU} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
+import {Color} from './three.mjs';
 
 const ease=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
 const ramp=(p,a,b)=>ease((p-a)/(b-a));
@@ -17,6 +18,10 @@ const point=(i,j)=>{
  const a=(i/n-.5)*TAU,b=(j/m-.5)*Math.PI;
  return v(r*Math.cos(b)*Math.sin(a),r*Math.sin(b),r*Math.cos(b)*Math.cos(a));
 };
+const pigment=new Color(),paint=(c,p)=>{
+ const key=.88*p.z/r+.40*p.y/r-.24*p.x/r;
+ return '#'+pigment.set(c).multiplyScalar(.44+.80*Math.max(0,key)).getHexString();
+};
 const face=(i,j)=>[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];
 const key=([i,j])=>i+'/'+j;
 const tessellation=slots.map(({cells})=>new Set(cells.map(key)));
@@ -27,7 +32,8 @@ function plate(k,parent,slot,index){
  const midpoint=vertices.reduce((p,x)=>p.add(x),v(0,0,0)).multiplyScalar(1/vertices.length);
  const sect=new Section(),rim=new Map();
  for(const [k,cell] of terrain.entries()){
-  sect.face(slot.colors[k%slot.colors.length],...cell.map(([i,j])=>point(i,j).sub(midpoint).toArray()));
+  const points=cell.map(([i,j])=>point(i,j));
+  sect.face(points.map(p=>paint(slot.colors[k%slot.colors.length],p)),...points.map(p=>p.sub(midpoint).toArray()));
   for(let j=0;j<4;j++){
    const a=cell[j],b=cell[(j+1)%4],id=[key(a),key(b)].sort().join('-');
    if(rim.has(id))rim.delete(id);else rim.set(id,[a,b]);
@@ -50,7 +56,9 @@ export function battleworldAssembly(k,earth,anchor){
   if(tessellation.some(slot=>slot.has(key([i,j]))))continue;
   const colors=j<3?['#605678','#7c566e']:j>7?['#b28b89','#8f758d']:['#9f634f','#655785','#577d70','#436871'];
   const patch=Math.floor((i+1.12*Math.sin(j*1.8))/2.8)+Math.floor((j+.74*Math.cos(i*2))/2.9)*3;
-  core.face(colors[(patch%colors.length+colors.length)%colors.length],...face(i,j).map(([a,b])=>point(a,b).toArray()));
+  const points=face(i,j).map(([a,b])=>point(a,b));
+  const color=colors[(patch%colors.length+colors.length)%colors.length];
+  core.face(points.map(p=>paint(color,p)),...points.map(p=>p.toArray()));
  }
  const globe=k.actor(g,'New globe · two open crust sockets',0,0,-15,core);
  const belt=new Section();

@@ -14,18 +14,25 @@ class Surfaces {
   palette = new Map()
 
   face(color, vertices) {
+    const gradient = Array.isArray(color)
+    const rgb = gradient ? color.map(c => this.rgb(c)) : this.rgb(color)
+    const i = this.positions.length / 3
+    for (const [j, v] of vertices.entries()) {
+      this.positions.push(v[0], v[1], v[2])
+      const c = gradient ? rgb[j] : rgb
+      this.colors.push(c[0], c[1], c[2])
+    }
+    this.indices.push(i, i+1, i+2)
+    if (vertices.length === 4) this.indices.push(i, i+2, i+3)
+  }
+
+  rgb(color) {
     let rgb = this.palette.get(color)
     if (!rgb) {
       rgb = new THREE.Color(color).toArray()
       this.palette.set(color, rgb)
     }
-    const i = this.positions.length / 3
-    for (const v of vertices) {
-      this.positions.push(v[0], v[1], v[2])
-      this.colors.push(rgb[0], rgb[1], rgb[2])
-    }
-    this.indices.push(i, i+1, i+2)
-    if (vertices.length === 4) this.indices.push(i, i+2, i+3)
+    return rgb
   }
 
   mesh(group, material) {
@@ -43,8 +50,10 @@ export class Section {
   lit = new Surfaces()
   lights = new Surfaces()
 
+  // An optional color per corner shades an existing face without extra geometry.
+  // All samples must use the same lit/unlit convention as a solid color.
   face(color, ...vertices) {
-    const batch = typeof color === 'string' ? this.lights : this.lit
+    const batch = typeof (Array.isArray(color) ? color[0] : color) === 'string' ? this.lights : this.lit
     batch.face(color, vertices)
   }
 

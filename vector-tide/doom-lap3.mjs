@@ -114,13 +114,21 @@ function ring(s,rx,ry,z,thick,color,n=24){
 function head(k,g){
  const s=new Section();
  carve(s,[cloth,green,cloth,green],[[0,3.2,3.1],[2,3.8,3.05],[5,3.4,2.70],[7.5,2.1,2.33],[8,.90,1.35]],8);
- s.face(silver,[-2.15,2.20,2.95],[-2.76,4.54,2.63],[0,6.08,3.10],[2.76,4.54,2.63]);
- s.face(metal,[-2.15,2.20,2.96],[2.76,4.54,2.64],[2.15,2.20,2.96],[0,1.18,3.33]);
+ // Brow and cheek chamfers, iron nose ridge and nested respirator.
+ // Keep the face inside its existing hood and let stage light catch the iron.
  for(const d of sides){
-  s.face('#172d30',[d*1.78,4.10,3.08],[d*.54,3.87,3.31],[d*.48,3.45,3.35],[d*1.70,3.65,3.13]);
-  s.beam(seam,[d*1.76,3.84,3.18],[d*.58,3.65,3.40],.23);
+  const p=(x,y,z)=>[d*x,y,z];
+  s.face([0xc4d1d3,0x919daa,0x4d6069,0x9eabb4],p(0,6.06,3.19),p(2.68,4.53,2.67),p(2.14,3.98,3.12),p(.49,4.24,3.59));
+  s.face([0x38474c,0x546366,0x172328,0x142124],p(.49,4.24,3.59),p(2.14,3.98,3.12),p(1.86,3.58,3.23),p(.49,3.45,3.68));
+  s.face([0x717f89,0x8899a3,0x5c6b74,0xb4c3c6],p(1.86,3.58,3.23),p(2.68,4.29,2.79),p(2.15,2.18,3.04),p(.78,2.83,3.57));
+  s.face([0x8a9ba6,0x46565e,0x53656e,0xbac8ca],p(.77,2.80,3.57),p(2.15,2.18,3.04),p(0,1.14,3.42),p(0,2.38,3.76));
+  s.face([0xbdc8cc,0xa5b8bd,0x53636d,0x87999e],p(0,4.91,3.66),p(.49,4.24,3.59),p(.60,3.13,3.60),p(0,3.02,4.02));
+  s.face('#75ad93',p(.69,3.72,3.65),p(1.68,3.77,3.37),p(1.64,3.68,3.43),p(.70,3.62,3.67));
  }
- for(let i=-1;i<=1;i++)s.beam(ink,[i*.46,2.33,3.12],[i*.46,2.89,3.21],.12);
+ for(let i=-1;i<=1;i++){
+  const x=i*.36,z=3.80-Math.abs(x)*.19;
+  s.face(0x26363c,[x-.067,2.30,z],[x+.067,2.30,z],[x+.076,2.73,z+.115],[x-.076,2.73,z+.115]);
+ }
  k.faces(g,s);
 }
 // Worn faces meet the sea below the elevated road, not a floating prop's
