@@ -490,9 +490,13 @@ function tower(k){
   trim(s,'#ac7980',pane(x,y,.39),pane(a,b,.39),.31);
   if(i%3===0)s.face(ink,pane(a,b,.32),pane(a-7,b+1,.32),pane(a-2,b-1,.32));
  }
- const letter=(a,b)=>trim(sign,'#b4e4f2',pane(...a,.62),pane(...b,.62),1.42);
- letter([-3,66],[2,81]);letter([2,81],[4.3,74.1]);
- letter([5.8,70.1],[7.1,66]);letter([-.96,71.4],[3.9,71.4]);
+ // Project all four corners of each stroke onto the glass. At the
+ // peak the two bevels share a vertical edge, not overlapping caps.
+ const letter=(...points)=>sign.face('#b4e4f2',...points.map(([x,y])=>pane(x,y,.62)));
+ letter([-4,66],[-2.2,66],[2,78.6],[2,81]);
+ letter([2,81],[2,78.6],[3.5,74.1],[5,73.5]);
+ letter([5.04,69.48],[6.34,70.15],[8,66],[6.2,66]);
+ letter([-.7,70.5],[-.2,72],[4,72],[4.5,70.5]);
  const emblem=k.actor(g,'Fractured A · last current',0,0,0,sign);
  const glow=emblem.children[0].material=emblem.children[0].material.clone();
  const deck=new Section();
