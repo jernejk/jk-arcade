@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Group,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs';
+import {Color,Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {endgameShot} from '../vector-tide/doom-endgame.mjs';
-import {landmarkCamera} from '../vector-tide/tour-camera.mjs';
+import {landmarkCamera,pilotCamera} from '../vector-tide/tour-camera.mjs';
 import {rand} from '../vector-tide/tracks.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 
@@ -31,6 +31,65 @@ test('cover fire precedes a sustained block, then the fists separate on the retr
  }
  pose(1.665);assert.ok(gap()>3&&!guard.visible);
  pose(1.649);assert.ok(gap()<1e-5&&guard.visible,'the same contact survives a backwards seek');
+});
+
+test('the throw clears every carrier’s eyes as they watch, catch and turn',()=>{
+ const {course,pose,find}=stage();
+ const names=['Valkyrie','Wanda','Captain Marvel','Shuri'];
+ const heads=names.map(name=>find(name+' head'));
+ const glove=find('The stones change hands'),ray=new Raycaster();
+ const cameras=[390/844,844/390].map(aspect=>new PerspectiveCamera(60,aspect,1,1100));
+ for(let i=14190;i<14930;i++){
+  const p=i/10000,shot=endgameShot(course,p);
+  pose(p);
+  for(const camera of cameras){
+   landmarkCamera(camera,shot,shot.t);
+   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+   for(const head of heads)for(const side of [-1,1]){
+    const eye=head.localToWorld(new Vector3(.41*side,6.4,.97));
+    ray.far=camera.position.distanceTo(eye);
+    ray.set(camera.position,eye.sub(camera.position).normalize());
+    assert.equal(ray.intersectObject(glove,true).length,0,head.name+' obscured at '+p);
+   }
+  }
+ }
+ for(const [j,p] of [[1,1.447],[2,1.465],[3,1.483]]){
+  pose(p-.003);
+  const incoming=heads[j].matrixWorld.clone(),neck=heads[j].parent;
+  assert.ok(neck.rotation.x<-.2,'looks up for the catch');
+  pose(p+.0015);assert.ok(neck.rotation.x>.1,'looks down as the arm absorbs the catch');
+  pose(p-.003);assert.deepEqual(heads[j].matrixWorld,incoming);
+ }
+});
+
+test('the spinning hammer clears the broken span and stays in view before the close-up',()=>{
+ const {course,pose,find}=stage(),hammer=find('Mjolnir comes to Steve');
+ const cameras=[390/844,844/390].map(aspect=>new PerspectiveCamera(60,aspect,1,1100));
+ pose(1.499);const start=hammer.rotation.z;
+ for(let i=1499;i<1549;i++){
+  const s=i*course.length/1000;
+  pose(i/1000);
+  for(const camera of cameras){
+   pilotCamera(camera,course,{s,x:0,speed:34},{kind:'horizon',reveals:[]});
+   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+   const v=hammer.localToWorld(new Vector3(0,4.2,0)).project(camera);
+   assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y))<.9&&Math.abs(v.z)<1,'hammer cropped at '+i/1000);
+  }
+ }
+ assert.ok(start-hammer.rotation.z>6,'one turn before the throw to Steve');
+});
+
+test('the clenched block carries the same six stone colors as the relay glove',()=>{
+ const {find,pose}=stage();
+ pose(1.657);
+ const wrist=find('Thanos held back').getObjectByName('Thanos wrist');
+ const palette=o=>{
+  const colors=o.children.find(x=>x.material?.isMeshBasicMaterial).geometry.attributes.color;
+  return new Set(Array.from({length:colors.count},(_,i)=>new Color().fromBufferAttribute(colors,i).getHex()));
+ };
+ const guard=palette(wrist),relay=palette(find('The stones change hands'));
+ assert.equal(guard.size,6);
+ for(const color of guard)assert.ok(relay.has(color));
 });
 
 test('the relay and incoming hammer stay inside the Director frame at both phone aspects',()=>{

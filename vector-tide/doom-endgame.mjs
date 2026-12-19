@@ -76,7 +76,7 @@ function lastShot(p){
  };
 }
 // Each throw has airtime and a hand-to-hand hold before the next one.
-const tosses=[[1.431,1.447],[1.451,1.465],[1.469,1.483]];
+const tosses=[[1.431,1.447],[1.451,1.465],[1.469,1.483]],throwHeight=17;
 const runnerMarks=[[-37,14],[37,10],[-30,-12],[30,-16]];
 const eased=u=>u*u*(3-2*u);
 function relayTime(p){
@@ -127,7 +127,7 @@ function pose(course,take,p){
   const {i,u}=relayTime(p),a=runnerMarks[i],b=runnerMarks[i+1];
   const arc=Math.sin(Math.PI*u);
   aim[0]=(a[0]*(1-u)+b[0]*u)*1.02;
-  aim[1]=10+8.5*arc+2*ramp(p,1.45,1.469);
+  aim[1]=10+(throwHeight-1)*arc+2*ramp(p,1.45,1.469);
   aim[2]=a[1]*(1-u)+b[1]*u;
   widen=arc*arc;
  }
@@ -148,7 +148,7 @@ const colors={blue:0x456fbd,ice:0x90f6ef,rust:0xb23a44,rose:0xe77b8a,amber:0xffb
 // The same order and larger centre stone as the first-lap hand.
 const sockets=[[-.54,.4,.125,'#be4aff'],[-.18,.42,.125,'#259aff'],[.18,.42,.125,'#ff2141'],
  [.54,.4,.125,'#ff8411'],[.4,-.1,.13,'#30fa79'],[-.1,-.09,.22,'#fff22a']];
-function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
+function actor(k,parent,label,x,y,z,c,s=1,articulate=false,head){
  const g=k.node(parent,x,y,z,label),p=new Section(),limbs=[];
  const titan=c===colors.purple,uniform=titan?0x313450:c;
  const skin=label==='Valkyrie'?0xae7c67:label==='Wanda'?0xe4b39c:label==='Captain Marvel'?0xe6bf9d:label==='Shuri'?0x9e6e55:label==='Thor with Stormbreaker'?0xde966d:c;
@@ -166,11 +166,12 @@ function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
  if(c===colors.purple){
   drawTitan(p,false);
  }else{
-  carve(p,skin,[[5.55,.72,.67,.13],[5.82,.95,.83,.13],[6.58,1.02,.81,.08],[6.95,.75,.65,.05]],articulate?5:7);
-  if(!articulate)p.face(0x322e3b,[-.63,6.52,.86],[.64,6.52,.86],[.55,6.23,.94],[-.56,6.27,.94]);
+  const features=head??p;
+  carve(features,skin,[[5.55,.72,.67,.13],[5.82,.95,.83,.13],[6.58,1.02,.81,.08],[6.95,.75,.65,.05]],articulate?5:7);
+  if(!articulate)features.face(0x322e3b,[-.63,6.52,.86],[.64,6.52,.86],[.55,6.23,.94],[-.56,6.27,.94]);
   else {
-   for(const d of [-1,1])p.face(0x39263e,[d*.13,6.42,.93],[d*.66,6.48,.839],[d*.42,6.35,.916]);
-   if(label!=='Wanda')p.face(0x654339,[-.37,6.02,.89],[.36,6.03,.89],[.18,5.97,.92]);
+   for(const d of [-1,1])features.face(0x39263e,[d*.13,6.42,.93],[d*.66,6.48,.839],[d*.42,6.35,.916]);
+   if(label!=='Wanda')features.face(0x654339,[-.37,6.02,.89],[.36,6.03,.89],[.18,5.97,.92]);
   }
  }
 
@@ -710,30 +711,31 @@ function stages(k,{group,course,scene,sky}){
  const relay=make(places.relay,'Gauntlet relay across the landing');
  for(const d of [-1,1])landingBank(k,relay,'Fractured relay bank',34*d,0,30,50);
  shadows(k,relay,...runnerMarks.map(([x,z])=>[x,z,5]));
- const runners=[],mantles=[];
+ const runners=[],mantles=[],heads=[];
  for(const [i,[c,name]] of [[colors.teal,'Valkyrie'],[colors.red,'Wanda'],[colors.blue,'Captain Marvel'],[colors.ink,'Shuri']].entries()){
   const [x,z]=runnerMarks[i];
-  const silhouette=actor(k,relay,name,x,0,z,c,i<2?2.12:2.46,true);runners.push(silhouette);
-  const traits=new Section();
+  const features=new Section(),traits=new Section();
+  const silhouette=actor(k,relay,name,x,0,z,c,i<2?2.12:2.46,true,features);
+  runners.push(silhouette);
   if(name==='Valkyrie'){
    polygon(traits,0xb1bacb,[-1.48,5.37,.91],[-.42,5.38,.94],[0,4.35,1.06],[.47,5.38,.94],[1.48,5.38,.91],[.64,4.41,1.03],[0,3.96,1.05],[-.78,4.48,1.02]);
-   carve(traits,0x2a2034,[[5.98,.93,.42,-.20],[6.68,1.05,.86,-.07],[7.21,.76,.68,-.06]],5);
+   carve(features,0x2a2034,[[5.98,.93,.42,-.20],[6.68,1.05,.86,-.07],[7.21,.76,.68,-.06]],5);
    const blade=new Section();
    blade.face('#cdedff',[-.23,-.2,0],[0,-.5,0],[.27,.15,0],[.4,4.75,0]);
    blade.face(0x8299b8,[-.23,-.2,0],[.4,4.75,0],[-.32,.68,0]);
    blade.beam(0xd09b69,[-.65,.23,0],[.64,.23,0],.19);
    k.faces(silhouette.userData.limbs[1].grip,blade);
    for(const d of [-1,1]){
-    traits.face(0xf2e9df,[.3*d,6.32,.96],[.67*d,6.32,.91],[.63*d,6.17,.94],[.29*d,6.24,.95]);
+    features.face(0xf2e9df,[.3*d,6.32,.96],[.67*d,6.32,.91],[.63*d,6.17,.94],[.29*d,6.24,.95]);
     traits.face(0xb1bacb,[1.6*d,5.51,.73],[1.35*d,5.69,.44],[1.84*d,5.33,.56],[2.18*d,4.99,.46]);
    }
-   carve(traits,0x2a2034,[[6.93,.32,.34,-.42],[7.49,.63,.58,-.49],[7.82,.38,.41,-.48]],5);
+   carve(features,0x2a2034,[[6.93,.32,.34,-.42],[7.49,.63,.58,-.49],[7.82,.38,.41,-.48]],5);
   }else if(name==='Wanda'){
-   polygon(traits,0xff5367,[-1.09,6.92,.99],[-.65,7.76,1],[0,7.31,1.25],[.67,7.76,1],[1.11,6.92,1],[.52,7.16,1.19],[0,7.0,1.21],[-.52,7.16,1.19]);
-   carve(traits,0x683847,[[5.13,1.23,.50,-.28],[6.37,1.09,.65,-.28],[7.18,.85,.62,-.15]],5);
+   polygon(features,0xff5367,[-1.09,6.92,.99],[-.65,7.76,1],[0,7.31,1.25],[.67,7.76,1],[1.11,6.92,1],[.52,7.16,1.19],[0,7.0,1.21],[-.52,7.16,1.19]);
+   carve(features,0x683847,[[5.13,1.23,.50,-.28],[6.37,1.09,.65,-.28],[7.18,.85,.62,-.15]],5);
    polygon(traits,0xba5667,[-1.44,5.43,.96],[0,5.03,1.03],[1.44,5.43,.96],[.73,4.27,1.02],[0,4.07,1.03],[-.73,4.27,1.02]);
    for(const d of [-1,1]){
-    traits.face(0x883345,[d*.58,7.02,.73],[d*1.06,6.66,.33],[d*1.46,4.83,.65],[d*.87,5.54,.79]);
+    features.face(0x883345,[d*.58,7.02,.73],[d*1.06,6.66,.33],[d*1.46,4.83,.65],[d*.87,5.54,.79]);
    }
    const magic=new Section();
    disc(magic,'#ff4565',0,0,.15,.54,.57,7);
@@ -748,16 +750,16 @@ function stages(k,{group,course,scene,sky}){
    for(let j=0;j<8;j++)traits.face(j%2?0xfdd988:0xffe8bd,[0,4.66,1.035],star[j],star[(j+1)%8]);
    polygon(traits,0xb94f50,[-1.65,5.43,.90],[-.34,5.28,.92],[0,5.07,1.00],[.34,5.28,.92],[1.65,5.43,.90],[1.24,5.68,.95],[-1.24,5.68,.95]);
    polygon(traits,0xb94f50,[-1.2,3.38,.88],[1.2,3.38,.88],[1.24,3.69,.91],[0,3.58,.94],[-1.24,3.69,.91]);
-   carve(traits,[0xc79155,0xdfaf6c,0xe8c27b],[[5.53,.58,.52,-.41],[6.43,1.1,.66,-.2],[7.0,1.04,.78,-.1],[7.23,.77,.69,.19]],5);
+   carve(features,[0xc79155,0xdfaf6c,0xe8c27b],[[5.53,.58,.52,-.41],[6.43,1.1,.66,-.2],[7.0,1.04,.78,-.1],[7.23,.77,.69,.19]],5);
    for(const d of [-1,1]){
     traits.face(0xe4ae55,[d*.1,4.8,1.06],[d*1.49,5.32,.98],[d*1.45,5.16,1.02],[d*.1,4.63,1.05]);
-    traits.face('#fff9b2',[d*.16,6.41,.96],[d*.62,6.47,.88],[d*.4,6.35,.94]);
+    features.face('#fff9b2',[d*.16,6.41,.96],[d*.62,6.47,.88],[d*.4,6.35,.94]);
    }
   }else{
-   carve(traits,0x291f32,[[6.44,.93,.78,.05],[6.88,1.01,.78,.06],[7.49,.56,.54,.07]],5);
+   carve(features,0x291f32,[[6.44,.93,.78,.05],[6.88,1.01,.78,.06],[7.49,.56,.54,.07]],5);
    for(const sign of [-1,1]){
     traits.face(0xccbdd5,[sign*.21,5.21,.955],[sign*1.51,5.57,.95],[sign*.87,4.54,1.0]);
-    traits.face(0xede6ed,[sign*.12,6.24,.96],[sign*.70,6.45,.866],[sign*.49,6.27,.949]);
+    features.face(0xede6ed,[sign*.12,6.24,.96],[sign*.70,6.45,.866],[sign*.49,6.27,.949]);
     const wrist=silhouette.userData.limbs.find(j=>j.side===sign).fore,cuff=new Section();
     cuff.hull(0x66618f,[[-.36,-.72,.49],[.36,-.72,.49],[.36,-.72,.9],[-.36,-.72,.9]],
      [[-.43,-1.04,.39],[.43,-1.04,.39],[.43,-1.04,1.01],[-.43,-1.04,1.01]]);
@@ -773,6 +775,11 @@ function stages(k,{group,course,scene,sky}){
    for(let j=0;j<4;j++)cloth.face(dyes[j%2],seam(j),seam(j+1),hem(j+1),hem(j));
    mantles.push(k.actor(silhouette,name+' mantle',0,5.24,-.58,cloth));
   }
+  // Reuse the authored face and headgear around the neck seam. One
+  // shared pivot keeps the crown, eyes and hair together through a nod.
+  const neck=k.node(silhouette,0,5.55,0,name+' follows the gold');
+  k.actor(neck,name+' head',0,-5.55,0,features);
+  heads.push(neck);
   k.faces(silhouette,traits);
  }
  const {glove:gauntlet}=armoredGauntlet(k,relay,'The stones change hands',-37,8,14,2.7);
@@ -904,8 +911,15 @@ function stages(k,{group,course,scene,sky}){
  const distant=distantBattle(k,{course,bank:escarpment,field,giant,portalShip});
  const {figure:foe,arm:counter,grip:block}=battleTitan(k,field,'Thanos held back',47.5,0,2,2.14);
  const guardHand=new Section();
- carve(guardHand,[0x6e3f63,0x9d5982],[[0,.46,.46],[.43,.61,.54],[.93,.49,.48]],6);
- for(let i=0;i<3;i++)guardHand.face(0x71405e,[-.53,.19+.19*i,.34],[-.37,.24+.19*i,.49],[-.37,.31+.19*i,.49],[-.53,.28+.19*i,.34]);
+ // A clenched version of the travelling gold shell. Reuse its six
+ // sockets on the back of the fist and leave the contact knuckle clear.
+ carve(guardHand,[0x9a5127,0xffbd62,0xda8a44],[[-.29,.53,.51],[0,.49,.48],[.43,.61,.54],[.93,.49,.48]],6);
+ for(let i=0;i<3;i++)guardHand.face(0x7c3927,[-.53,.19+.19*i,.34],[-.37,.24+.19*i,.49],[-.37,.31+.19*i,.49],[-.53,.28+.19*i,.34]);
+ guardHand.face(0x6f3425,[-.45,-.1,.45],[.45,-.1,.45],[.57,.73,.51],[-.57,.73,.51]);
+ for(const [x,y,r,color] of sockets){
+  const u=x*.8,h=.24+y*.86,w=r*.87;
+  guardHand.face(color,[u-w,h,.53],[u,h-w,.53],[u+w,h,.53],[u,h+w,.55]);
+ }
  k.faces(block,guardHand);
  const knuckle=k.node(hulk.userData.limbs[1].grip,.41,-.43,-.11,'Hulk knuckle');
  const palm=k.node(block,-.245,.93,.48*Math.cos(Math.PI/6),'Thanos guard contact');
@@ -1157,32 +1171,46 @@ function stages(k,{group,course,scene,sky}){
     const send=j===runners.length-1?0:ramp(p,release-.003,release+.001)*(1-ramp(p,release+.001,release+.008));
     const [x,z]=runnerMarks[j],side=Math.sign(x);
     runner.position.set(x-side*(reach+.63*send),0,z+.72*reach);
+    // Catch high before tucking the cuff against the shoulder. Lift it
+    // over the head again on release so it never flies through the face.
+    const meet=j?ramp(p,arrival-.01,arrival-.003)*(1-ramp(p,arrival-.002,arrival+.0015)):0;
     runner.rotation.z=side*(.11*reach-.16*tuck+.07*send);
-    runner.rotation.y=-side*(.24+.18*reach+.18*send);
+    runner.rotation.y=-side*(.24+.26*reach+.17*send+.12*meet);
+    const watch=ramp(p,arrival-.032,arrival-.015)*(1-ramp(p,arrival-.004,arrival+.001));
+    const follow=j===runners.length-1?0:ramp(p,release-.002,release+.007)*(1-ramp(p,release+.02,release+.032));
+    heads[j].rotation.set(-.31*meet+.18*tuck-.22*send-.13*follow,
+     side*(.48*tuck-.31*watch-.33*follow),-.56*runner.rotation.z,'YXZ');
     if(mantles[j]){
      const swing=ramp(p,release-.001,release+.004)*(1-ramp(p,release+.004,release+.013));
      mantles[j].rotation.set(.09*reach+.34*swing,-side*(.28*reach+.47*swing),side*(-.27+.25*tuck-.21*send));
     }
+    const support=j===0?0:.67*meet+.56*tuck;
     for(const {side:d,arm,fore,leg,grip} of runner.userData.limbs){
      const lead=side===d,weight=lead?1:.53;
-     arm.rotation.set(-.21-weight*(.8*reach-.58*tuck+.6*send),0,d*(.17+.22*weight*reach-.29*send));
+     const lift=lead?1.24*meet+send:support;
+     arm.rotation.set(-.21-weight*(.8*reach-.58*tuck+.6*send)-lift,0,d*(.17+.22*weight*reach-.29*send));
      if(j===0&&lead)arm.rotation.x-=2.3*show;
      fore.rotation.x=-.21-weight*(.38*reach+.5*tuck-.26*send);
      leg.rotation.x=-d*side*(.16+.17*reach);
      if(lead)grips[j]=grip;
-     if(j===0&&!lead)grip.rotation.x=-arm.rotation.x-fore.rotation.x;
+     else{
+      if(j)fore.rotation.x-=.51*tuck;
+      // Keep the sword upright and Wanda’s palm light facing the pass.
+      if(j<2)grip.rotation.x=-arm.rotation.x-fore.rotation.x;
+      if(j===1)grip.scale.setScalar(.7+.5*meet+.56*send);
+     }
     }
     plant(runner,side*.46*send);
    }
    const arc=Math.sin(Math.PI*u),from=inStage(grips[i],relay),to=inStage(grips[i+1],relay);
    gauntlet.position.copy(from).lerp(to,u);
-   gauntlet.position.y+=10.6*arc;
+   gauntlet.position.y+=throwHeight*arc;
    gauntlet.rotation.set(-.13+.19*Math.sin(u*TAU),-.011*gauntlet.position.x,-.27*Math.cos((i+u)*Math.PI),'YXZ');
    gauntlet.scale.setScalar(2.7+.36*arc);
    trail.visible=arc>.01;
    if(trail.visible){
     trail.position.copy(gauntlet.position);
-    const back=from.sub(to);back.y-=10.6*Math.PI*Math.cos(Math.PI*u);
+    const back=from.sub(to);back.y-=throwHeight*Math.PI*Math.cos(Math.PI*u);
     trail.quaternion.setFromUnitVectors(new Vector3(1,0,0),back.normalize());
     trail.scale.setScalar(arc);
    }
@@ -1200,13 +1228,17 @@ function stages(k,{group,course,scene,sky}){
    steveArm.rotation.set(-.12-.98*catching-1.45*lift+.52*recoil+.45*lower,.05,.29+.17*lift);
    club.position.set(57,28,14).lerp(inStage(steveGrip,hammer),incoming);
    // Follow the broken span down the right shoulder to the original catch mark.
-   const pass=ramp(p,1.493,1.499)*(1-ramp(p,1.519,1.548));
+   const pass=ramp(p,1.493,1.499)*(1-ramp(p,1.525,1.549));
+   const spin=ramp(p,1.495,1.547);
    if(pass){
     const drop=ramp(p,1.498,1.532);
-    const lead=course.at(p*course.length+92,22,54-31*drop).p;
+    // Sweep in over the broken span, spinning once before the close-up.
+    const sweep=Math.sin(Math.PI*spin);
+    const offset=22-16*sweep-20*ramp(p,1.522,1.54);
+    const lead=course.at(p*course.length+92-33*sweep,offset,54-31*drop-4*sweep).p;
     club.position.lerp(hammer.worldToLocal(lead),pass);
    }
-   club.rotation.set(.30*(1-incoming)-.19*lift,.3,(1-incoming)*TAU-.31+.26*lift-.4*recoil);
+   club.rotation.set(.30*(1-incoming)-.19*lift,.3,(2-spin-incoming)*TAU-.31+.26*lift-.4*recoil);
    loop.rotation.z=.71*Math.sin((p-1.552)*290)*(1-lift)+.32*lift-.23*lower;
    const charge=ramp(p,1.586,1.591)*(1-ramp(p,1.593,1.600));
    surge.visible=charge>.01;

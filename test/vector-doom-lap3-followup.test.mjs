@@ -61,5 +61,18 @@ test('the same strands pull two islands together and end at the enthroned gauntl
   const end=threads[i].localToWorld(new Vector3(0,.5,0));
   assert.ok(hand.distanceTo(end)<.025);
  }
+ // At the crest the midpoint bows below the arm. By the seal, all
+ // three segments should be taut without releasing the moving wrist.
+ for(const [p,lo,hi] of [[2.865,4,9],[2.915,2,4.5],[2.946,0,.2]]){
+  pose(p);
+  for(const i of [0,3]){
+   const start=threads[i].localToWorld(new Vector3(0,-.5,0));
+   const knot=threads[i+1].localToWorld(new Vector3(0,.5,0));
+   const end=threads[i+2].localToWorld(new Vector3(0,.5,0));
+   const sag=start.lerp(end,2/3).y-knot.y;
+   assert.ok(sag>=lo&&sag<hi,'thread height at '+p);
+   assert.ok(end.distanceTo(goalie.localToWorld(new Vector3(0,10.6,4.2)))<.025);
+  }
+ }
  pose(2.953);assert.ok(threads.every(x=>!visible(x)));
 });

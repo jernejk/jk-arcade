@@ -283,7 +283,9 @@ export function battleworldAssembly(k,earth,anchor,{course,camera,impact,pair,th
    }
    curve.copy(root).lerp(target,.5);
    if(seat<1)curve.add(pull.set(0,-17,24).applyQuaternion(island.parent.quaternion).multiplyScalar(1-seat));
-   if(seat)curve.add(pull.set(side*18*(1-seal),9,25).applyQuaternion(throne.g.quaternion).multiplyScalar(seat));
+   // The loose threads sag beneath the raised forearm. Pull them taut
+   // as the crown closes, keeping both tips fixed to the moving wrist.
+   if(seat)curve.add(pull.set(side*18,-15,25).applyQuaternion(throne.g.quaternion).multiplyScalar(seat*(1-seal)));
    g.worldToLocal(root);g.worldToLocal(curve);g.worldToLocal(target);
    bind(i,target,width);
   }
