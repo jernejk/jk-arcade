@@ -1,6 +1,7 @@
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {point,v} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';
+import {wakandaInvasion} from './doom-wakanda-invasion.mjs';
 
 const ink=0x1e273b,deep=0x114154,teal=0x26817e,copper=0xc27654,bronze=0x93513b,
  gilt=0xffbf71,cream='#ffda90',violet='#bd96ff',mint='#86ffe0',jade=0x276355;
@@ -257,6 +258,6 @@ export function valley(k,context,m){
   [.516,-78,106,18],[.524,-119,72,20],[.527,52,76,12],[.534,80,119,15],
   [.551,-68,72,14],[.567,102,88,18],[.58,-100,48,14],[.593,79,62,17],
   [.64,-112,45,13],[.65,89,64,14]])citadel(k,at,x,h,r);
- const update=[falls(k),gallery(k,context),skimmers(k)];
+ const update=[falls(k),gallery(k,context),skimmers(k),wakandaInvasion(k)];
  return {anchor:ridge(k,m.thanos+.006),update:(time,p)=>{for(const fn of update)fn(time,p)}};
 }
