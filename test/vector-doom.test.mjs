@@ -95,7 +95,10 @@ test('Tony’s last snap leaves scorched armour and a physical, drifting arc rea
  const titan=find('Thanos after Tony’s snap');
  const raft=find('Proof That Tony Stark Has a Heart · floating arc reactor');
  pose(1.842);assert.equal(ashes.visible,false);
- pose(1.852);assert.ok(ashes.visible&&titan.visible);
+ pose(1.852);assert.ok(!ashes.visible&&titan.visible);
+ pose(1.857);assert.ok(!ashes.visible&&titan.visible,'hold the Titan after the army vanishes');
+ pose(1.863);assert.ok(ashes.visible&&titan.visible);
+ pose(1.871);assert.ok(ashes.visible&&!titan.visible);
  pose(1.883);
  assert.ok(tony.rotation.z<-.85&&!titan.visible&&!ashes.visible);
  assert.notDeepEqual([...plate.geometry.attributes.color.array],intact);
@@ -220,7 +223,8 @@ test('relay, hammer and snap play as connected actions, not disconnected prop mo
  assert.ok(distance('Tony thumb contact','Tony middle contact')<1e-5);
  assert.equal(find('Arc of Tony’s snap').visible,true);
  pose(1.864);assert.equal(find('Arc of Tony’s snap').visible,false);
- assert.equal(find('Thanos after Tony’s snap').visible,false);
+ assert.equal(find('Thanos after Tony’s snap').visible,true);
+ pose(1.871);assert.equal(find('Thanos after Tony’s snap').visible,false);
  assert.equal(find('Thanos breaks into ash').visible,true);
 });
 
@@ -273,8 +277,8 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  const altCheck=roadClearance(c.lap2Road);
  const faces=trunk+altCheck(detour);
  // This is the resident allocation across hidden and visible scenes, not
- // the per-frame draw limit checked below. The dressed route, battle rigs,
- // and shoreline measure 188,544 versus 186,527 on the previous release.
+ // the per-frame draw limit checked below. Shared actors count once even
+ // when they cross between two non-overlapping scenes.
  const residentGeometryBudget=189000;
  assert.ok(faces>0&&faces<=residentGeometryBudget,'all three authored acts stay inside the resident geometry budget: '+faces);
 

@@ -13,6 +13,31 @@ const dim='#577ba3',night='#334766',lastGold='#ecc18e',lastBlue='#7fbed7';
 const blackout=(quiet,x)=>quiet&&x<0;
 function rise(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 
+// Adjoining masonry keeps its street faces and exposed ledges. Skip only
+// the named face buried in its neighbour, or both end caps of a through piece.
+function clad(s,hidden,color,x,y,z,w,h,d){
+ const a=x-w/2,b=x+w/2,k=z-d/2,f=z+d/2;
+ const ring=t=>[[a,t,k],[b,t,k],[b,t,f],[a,t,f]];
+ const bottom=ring(y-h/2),top=ring(y+h/2);
+ for(let i=0;i<4;i++){
+  if((i===0&&hidden==='back')||(i===2&&hidden==='front'))continue;
+  const j=(i+1)%4;
+  s.face(color,bottom[i],top[i],top[j],bottom[j]);
+ }
+ if(hidden!=='top'&&hidden!=='caps')s.face(color,...top.reverse());
+ if(hidden!=='bottom'&&hidden!=='caps')s.face(color,...bottom);
+}
+function band(s,hidden,color,x,y,z,r,top,h,n=8){
+ const ring=(radius,t)=>Array.from({length:n+1},(_,i)=>[x+radius*Math.cos(i*TAU/n),t,z+radius*Math.sin(i*TAU/n)]);
+ const a=ring(r,y),b=ring(top,y+h);
+ for(let i=0;i<n;i++){
+  const j=i+1;
+  s.face(color,a[i],b[i],b[j],a[j]);
+  if(hidden==='bottom')s.face(color,[x,y+h,z],b[j],b[i]);
+  if(hidden==='top')s.face(color,[x,y,z],a[i],a[j]);
+ }
+}
+
 // Six figures take the steps in two ranks, with one last arrival by air.
 // The same steps, perfectly empty, greet the driver on the way home.
 function steps(k,at,quiet){
@@ -20,15 +45,15 @@ function steps(k,at,quiet){
  plaza.rotation.y-=.60;
  plaza.name=quiet?'Empty steps':'Assembly steps';
  const s=new Section(),edge=quiet?lastGold:lit,ext=plaza.position.y+12;
- s.drum(onyx,0,-ext,0,17.2,17.2,ext,12);
+ band(s,'top',onyx,0,-ext,0,17.2,17.2,ext,12);
  for(let j=0;j<12;j++){
   const a=TAU*j/12;
   s.block(slate,17.2*Math.cos(a),-ext/2,17.2*Math.sin(a),2.7,ext+1,2.7);
  }
- s.drum(copper,0,-2,0,17.2,19.1,2.3,16);
- s.drum(edge,0,.3,0,19.1,19.1,.38,16);
- s.drum(slate,0,.68,0,19.1,18,1.92,16);
- s.drum(steel,0,2.6,0,18,18,.4,16);
+ band(s,'top',copper,0,-2,0,17.2,19.1,2.3,16);
+ band(s,'caps',edge,0,.3,0,19.1,19.1,.38,16);
+ band(s,'caps',slate,0,.68,0,19.1,18,1.92,16);
+ band(s,'bottom',steel,0,2.6,0,18,18,.4,16);
  // A curved back row, joined to the landing at z=0.
  for(let j=0;j<10;j++){
   const lip=(v,h,r=17)=>[Math.cos(Math.PI*v/10)*r,h,-Math.sin(Math.PI*v/10)*r];
@@ -42,7 +67,7 @@ function steps(k,at,quiet){
    const x=side*(17-j*1.6),h=10+j*2;
    s.block(onyx,x,h*.5,-9,1.56,h,2);
    s.block(quiet?slate:brass,x,h-.4,-9,1.6,.76,2.1);
-   s.block(quiet?j===1?lastGold:night:honey,x,h-3.45,-7.94,.4,5,.15);
+   clad(s,'back',quiet?j===1?lastGold:night:honey,x,h-3.45,-7.94,.4,5,.15);
   }
  }
  // The lower apron picks up the brass ribs and chevrons of the el.
@@ -112,9 +137,9 @@ function tower(k,g,quiet,id,w,d,h,tone,detail,x=g.position.x){
  const shuttered=blackout(quiet,x);
  const fascia=quiet?slate:stone;
  const edge=shuttered?night:quiet?id%2?lastBlue:lastGold:id%2?blue:lit;
- s.block(tone,0,(base+h)/2,0,w,h-base,d);
+ clad(s,'top',tone,0,(base+h)/2,0,w,h-base,d);
  s.block(fascia,0,h,0,w+.9,1.5,d+.9);
- s.block(slate,0,h+2,0,w*.72,3,d*.7);
+ clad(s,'bottom',slate,0,h+2,0,w*.72,3,d*.7);
  for(const [side,n] of [[1,w],[-1,d]]){
   const face=(u,y,depth)=>side===1?[u,y,d/2+depth]:[Math.sign(-x)*(w/2+depth),y,u];
   const nx=detail?6:5,ny=Math.min(detail?16:13,Math.ceil((h+8)/5));
@@ -162,7 +187,7 @@ function tower(k,g,quiet,id,w,d,h,tone,detail,x=g.position.x){
   const count=Math.max(2,Math.floor(h/7)),dy=h/count;
   for(let j=0;j<=count;j++){
    const y=j*dy;
-   s.block(onyx,x0,y,front+1.36,9,.43,2.97);
+   clad(s,'back',onyx,x0,y,front+1.36,9,.43,2.97);
    s.face(steel,[x0-4.48,y+1.39,z],[x0-4.48,y+1.58,z],[x0+4.48,y+1.58,z],[x0+4.48,y+1.39,z]);
    for(const a of sides){
     const x=x0+a*4.38;
@@ -176,19 +201,19 @@ function tower(k,g,quiet,id,w,d,h,tone,detail,x=g.position.x){
   }
  }
  // Deep fluted storefronts break the repeating windows at road level.
- s.block(onyx,0,-3.1,0,w+2.3,3.85,d+2.3);
- s.block(quiet?slate:stone,0,-1.19,0,w+3.61,.6,d+3.61);
+ clad(s,'top',onyx,0,-3.1,0,w+2.3,3.85,d+2.3);
+ clad(s,'bottom',quiet?slate:stone,0,-1.19,0,w+3.61,.6,d+3.61);
  s.block(shuttered?night:quiet?lastGold:id%2?lit:blue,0,-1.46,0,w+3.72,.21,d+3.72);
  if(detail){
   for(const side of sides){
    s.block(copper,side*(w*.5-2),h*.5,d/2+.3,.92,h,1.66);
-   s.block(edge,side*(w*.5-2),h*.77,d/2+1.17,.41,h*.42,.16);
+   clad(s,'back',edge,side*(w*.5-2),h*.77,d/2+1.17,.41,h*.42,.16);
   }
-  for(const y of [-3,h*.52,h-2])s.block(slate,0,y,0,w+1.7,1,d+1.7);
+  for(const y of [h*.52,h-2])s.block(slate,0,y,0,w+1.7,1,d+1.7);
  }else if(id%3===0){
   // Rooftop water tanks, fixed to the parapet by a four-legged cradle.
   for(const x of sides)for(const z of sides)s.beam(copper,[x*3.4,h+3,z*3.4],[x*2.2,h+8,z*2.2],.56);
-  s.drum(0x814d49,0,h+7,0,4.3,4.3,6);
+  band(s,'top',0x814d49,0,h+7,0,4.3,4.3,6);
   s.drum(onyx,0,h+13,0,4.7,0,3);
  }
  k.faces(g,s);
@@ -198,16 +223,16 @@ function spire(k,g,h,quiet){
  const s=new Section(),edge=quiet?lastGold:lit;
  for(let j=0;j<4;j++){
   const y=h+j*5,w=28-j*5;
-  s.block(j%2?slate:steel,0,y+2.5,0,w,5,w);
+  clad(s,'bottom',j%2?slate:steel,0,y+2.5,0,w,5,w);
   s.block(edge,0,y+4.77,0,w+.1,.44,w+.1);
   for(const x of sides){
    s.block(quiet?slate:copper,x*w*.43,y+2.7,w/2,.8,5.5,.92);
    s.face(edge,[x*.48,y+.35,w*.5+.09],[x*(w*.34),y+.35,w*.5+.09],[x*w*.21,y+4,w*.5+.09]);
   }
  }
- s.drum(stone,0,h+20,0,6,2.2,12,8);
+ band(s,'top',stone,0,h+20,0,6,2.2,12,8);
  s.drum(edge,0,h+31,0,2.5,2.5,1.33,8);
- s.drum(steel,0,h+32,0,1.5,.65,15);
+ band(s,'caps',steel,0,h+32,0,1.5,.65,15);
  s.drum(quiet?'#ff9b7d':'#ff7b68',0,h+47,0,.9,.84,1.8);
  k.faces(g,s);
 }
@@ -216,7 +241,7 @@ function deck(k,g,h,quiet){
  const s=new Section(),edge=quiet?lastBlue:blue;
  // The stepped glass flank tilts inwards beneath a cantilevered flight deck.
  const ring=(x,y,w,d)=>[[x-w,y,-d],[x+w,y,-d],[x+w,y,d],[x-w,y,d]];
- s.hull(glass,ring(0,h,19,19),ring(7,h+35,11,13));
+ s.hull(glass,ring(0,h,19,19),ring(7,h+35,11,13),false);
  for(const z of sides){
   s.beam(steel,[-19,h,19*z],[-4,h+35,13*z],2.8,2.8);
   s.beam(edge,[-20.5,h,19*z],[-5.5,h+35,13*z],.75,.9);
@@ -227,14 +252,14 @@ function deck(k,g,h,quiet){
   }
  }
  s.beam(steel,[5,h+12,0],[-28,h+28,0],4.1,4.1);
- s.drum(onyx,-18,h+27,0,18,21,2.8,16);
- s.drum(edge,-18,h+29.75,0,21,21,.8,16);
- s.drum(teal,-18,h+30.55,0,21,18.5,1.2,16);
+ band(s,'top',onyx,-18,h+27,0,18,21,2.8,16);
+ band(s,'top',edge,-18,h+29.75,0,21,21,.8,16);
+ band(s,'bottom',teal,-18,h+30.55,0,21,18.5,1.2,16);
  s.block(onyx,6,h+36,0,24,3,27);
  s.block(steel,16,h+39,0,5.4,21,27);
  for(let j=0;j<3;j++){
-  s.block(quiet?slate:brass,6,h+38+j*3,0,16-4*j,2.3,24-j*5);
-  s.block(edge,6,h+39.3+j*3,0,16-4*j,.39,24-j*5);
+  clad(s,'top',quiet?slate:brass,6,h+38+j*3,0,16-4*j,2.3,24-j*5);
+  clad(s,'bottom',edge,6,h+39.3+j*3,0,16-4*j,.39,24-j*5);
  }
  k.faces(g,s);
 }
@@ -245,12 +270,12 @@ function train(k,g,quiet,upper){
  const s=new Section(),stripe=upper?honey:quiet?'#ffd480':blue;
  for(const j of [-1,0,1]){
   const x=j*18.8;
-  s.block(onyx,x,.61,0,18.4,1.22,4.55);
+  clad(s,'top',onyx,x,.61,0,18.4,1.22,4.55);
   s.block(quiet?0xc1c8ca:0xc9ccb9,x,3,0,18.4,4.08,5.1);
-  s.block(steel,x,5.13,0,17.45,.45,4.28);
+  clad(s,'bottom',steel,x,5.13,0,17.45,.45,4.28);
   for(const side of sides){
-   s.block(stripe,x,1.63,side*2.585,18.36,.59,.14);
-   s.block(onyx,x,3.36,side*2.573,18,1.71,.13);
+   clad(s,side>0?'back':'front',stripe,x,1.63,side*2.585,18.36,.59,.14);
+   clad(s,side>0?'back':'front',onyx,x,3.36,side*2.573,18,1.71,.13);
    for(let bay=-3;bay<=3;bay++){
     const a=x+bay*2.42;
     const color=quiet?Math.abs(bay-j)===2?'#547194':'#ffe9b9':upper?lit:'#a2edff';
@@ -275,12 +300,12 @@ function junction(k,g,quiet){
    s.block(steel,x,h-5,z,7.4,1.1,7.8);
    s.beam(steel,[side*25,h-11,z],[side*17.75,h-2.6,z],1.55,3.1);
    s.beam(steel,[side*25,h-11,z],[side*38,h-2.6,z],1.55,3.1);
-   s.block(quiet?slate:brass,x,h-8,z+3,2.9,11,.8);
+   clad(s,'back',quiet?slate:brass,x,h-8,z+3,2.9,11,.8);
   }
   s.block(slate,x,12,-1,4.9,3,15);
   // The signal plate mounts on the face of the deck, wholly in front
   // of the carriage envelope rather than through the line.
-  s.block(onyx,x,19,9.59,7,9,.99);
+  clad(s,'top',onyx,x,19,9.59,7,9,.99);
   s.block(copper,x,23.3,9.59,7.6,.83,1.21);
   for(let j=0;j<3;j++)for(const d of sides){
    const y=22.6-j*1.45,tip=x+2.8*d;
@@ -386,14 +411,14 @@ function city(k,at,quiet){
   station.block(onyx,x,(13.8-depth)/2,0,42,13.8+depth,38);
   station.block(steel,x,13.07,0,44,1.28,40);
   for(const z of [-16,-1,15]){
-   station.block(glass,x,23.4,z,42,19.5,4);
+   clad(station,'caps',glass,x,23.4,z,42,19.5,4);
    for(const i of [-1,0,1]){
-    station.block(slate,x+i*19,23.4,z,2.4,19.5,5);
+    clad(station,'caps',slate,x+i*19,23.4,z,2.4,19.5,5);
    }
   }
   station.block(steel,x,33.8,0,44,1.86,39);
   station.block(blackout(quiet,side)?night:quiet?lastGold:lit,x,34.82,0,44,.24,39);
-  station.block(slate,x,38,0,40,6.3,34);
+  clad(station,'bottom',slate,x,38,0,40,6.3,34);
   k.faces(hub,station);
  }
  const lots=[
@@ -423,9 +448,9 @@ function city(k,at,quiet){
   const s=new Section(),r=32+j*7%14,h=41+(j*37+side*15+22)%94,base=-g.position.y-8;
   const hue=[0x242e47,0x443555,0x2f4861][j%3];
   s.block(hue,0,(h+base)/2,0,r,h-base,41);
-  s.block(hue,0,h+5,0,r*.75,11,32);
+  clad(s,'bottom',hue,0,h+5,0,r*.75,11,32);
   if(j%2===0){
-   s.block(hue,0,h+14,0,r*.5,9,28);
+   clad(s,'caps',hue,0,h+14,0,r*.5,9,28);
    s.block(blackout(quiet,side)?night:quiet?lastGold:j%3===0?honey:dim,0,h+18.6,0,r*.5+.25,.47,28.1);
    s.face(hue,[.5,h+17,0],[1.5,h+17,0],[1.5,h+29,0],[.5,h+29,0]);
    s.face(hue,[1,h+17,-.5],[1,h+17,.5],[1,h+29,.5],[1,h+29,-.5]);
@@ -560,18 +585,18 @@ function crossing(k,{group,course},start,end,quiet){
    const x=sign*width;
    const a=point(f,x,-2.8);
    k.drum(group,slate,a.x,-8,a.z,6,a.y+8,6,8,.84);
-   arch.block(slate,x,17.8,0,8.4,42,10);
-   arch.block(0x9f7770,x,17,0,6,42,11.4);
+   clad(arch,'top',slate,x,17.8,0,8.4,42,10);
+   clad(arch,'top',0x9f7770,x,17,0,6,42,11.4);
    arch.block(copper,x,5,0,9,3.1,11);
    arch.block(stone,x,35.7,0,9.4,2.3,11.8);
-   arch.block(slate,x,39,0,9,4.1,11.4);
+   clad(arch,'top',slate,x,39,0,9,4.1,11.4);
    arch.block(edge,x,41,0,9.2,.54,11.7);
-   arch.block(stone,x,42,0,9,1.6,11.4);
+   clad(arch,'bottom',stone,x,42,0,9,1.6,11.4);
    arch.drum(copper,x,42.8,0,3.9,0,6,4,Math.PI/4);
    for(const z of [-5.78,5.78]){
-    arch.block(slate,x,20,z,4,26,.48);
-    arch.block(stone,x,20,z,3.55,25,.74);
-    arch.block(edge,x,20,z,.58,22,.9);
+    clad(arch,z>0?'back':'front',slate,x,20,z,4,26,.48);
+    clad(arch,z>0?'back':'front',stone,x,20,z,3.55,25,.74);
+    clad(arch,z>0?'back':'front',edge,x,20,z,.58,22,.9);
     arch.beam(copper,[x+sign*2,29,z],[x,34,z],.72);
     arch.beam(copper,[x-sign*2,29,z],[x,34,z],.72);
    }
@@ -598,7 +623,7 @@ function crossing(k,{group,course},start,end,quiet){
     arch.face(quiet?steel:lit,q,socket[(i+1)%4],[0,35,z+d*1.43]);
    }
   }
-  arch.block(copper,0,37.75,0,width*2,1.6,9.6);
+  clad(arch,'top',copper,0,37.75,0,width*2,1.6,9.6);
   arch.block(edge,0,38.7,0,width*2,.32,9.8);
   k.faces(g,arch);
   return f;

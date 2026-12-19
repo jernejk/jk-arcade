@@ -16,12 +16,20 @@ const polar=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
 function house(s,x,y,z,w,h,d,n){
  const wall=[0xb9867c,0xe3c2ac,0xbc947b,0x8589a4][n%4],roof=[wine,clay,0x365268][n%3];
  const a=x-w/2,b=x+w/2,f=z+d/2,k=z-d/2,e=y+h,r=e+w*.39;
- s.block(wall,x,y+h/2,z,w,h,d);
+ // The ground closes the base and the gable closes the top.
+ const floor=h=>[[a,h,k],[b,h,k],[b,h,f],[a,h,f]];
+ s.hull(wall,floor(y),floor(e),false);
  s.face(wall,[a,e,f],[b,e,f],[x,r,f]);
  s.face(wall,[b,e,k],[a,e,k],[x,r,k]);
  for(const u of [a,b]){
   s.face(roof,[u,e,k-.3],[u,e,f+.3],[x,r,f+.3],[x,r,k-.3]);
-  s.beam(brass,[u,e,f+.3],[x,r,f+.3],.21);
+  // Fold the fascia across the exposed lip of the roof. The two
+  // returns meet the roof, with no internal back or end plates.
+  const scale=.105/Math.hypot(x-u,r-e),dx=(e-r)*scale,dy=(x-u)*scale;
+  const edge=(l,h)=>[[l-dx,h-dy,f+.195],[l-dx,h-dy,f+.405],
+   [l+dx,h+dy,f+.405],[l+dx,h+dy,f+.195]];
+  const from=edge(u,e),to=edge(x,r);
+  for(let i=0;i<3;i++)s.face(brass,from[i],to[i],to[i+1],from[i+1]);
  }
  if(n%3!==1)s.block(wine,x-w*.31,e+w*.235,z-.17*d,w*.15,w*.43,w*.17);
  s.face(brass,[a,e-.5,f+.04],[b,e-.5,f+.04],[b,e,f+.04],[a,e,f+.04]);
@@ -66,9 +74,16 @@ function basilica(s){
   s.drum(sun,x,cap+r*1.33,z,r*.13,0,r*.86,6);
   for(let i=0;i<n;i++){
    const a=i*TAU/n;
-   const boss=(d,u)=>[x+r*d*Math.cos(a),cap+u*r,z+r*d*Math.sin(a)];
-   s.beam('#eeae68',boss(.98,0),boss(.91,.57),.22);
-   s.beam('#eeae68',boss(.91,.57),boss(.45,1.09),.22);
+   // The feet of each raised rib sit on the adjoining decagon
+   // facets. Both sections meet on the same shoulder of the dome.
+   const rib=(d,u)=>[-.11,0,.11].map(t=>{
+    const radius=r*d+(t===0?.11:-Math.abs(t)*Math.tan(Math.PI/n));
+    return [x+radius*Math.cos(a)-t*Math.sin(a),cap+u*r,z+radius*Math.sin(a)+t*Math.cos(a)];
+   });
+   const foot=rib(.98,0),shoulder=rib(.91,.57),tip=rib(.45,1.09);
+   for(const [lo,hi] of [[foot,shoulder],[shoulder,tip]]){
+    for(let j=0;j<2;j++)s.face('#eeae68',lo[j],hi[j],hi[j+1],lo[j+1]);
+   }
   }
  }
  for(const side of sides){
@@ -102,7 +117,8 @@ function valley(k){
  for(const [i,t] of [.15,.159,.168,.181,.195,.211,.224,.236].entries()){
   for(const side of sides){
    if(side<0&&i>=2&&i<6)continue;
-   const g=k.site(t,side*(53+(i%3)*7),side<0?-23:-8);
+   // Set the nearest roofs back from the forward edge of the keep.
+   const g=k.site(t,side*(side<0&&i===1?101:53+(i%3)*7),side<0?-23:-8);
    const town=new Section();
    town.drum(0x53495a,0,-125,0,43,31,125,8);
    town.drum(0x806363,0,-3,0,32,31,3,8);
@@ -188,7 +204,7 @@ function sokovia(k,m){
  const current=k.actor(city,'Sokovia · lift current',0,0,0,jets);
  return (t,p)=>{
   city.visible=p<.446;
-  const lift=ease((p-m.sokovia+.036)/.043);
+  const lift=ease((p-m.sokovia+.025)/.032);
   city.position.y=-14+67*lift;
   city.rotation.y=.09*lift;
   rock.position.y=-34*lift;
@@ -657,13 +673,18 @@ function terminal(k,site,side){
   const z=(j-5)*bay;
   const panel=(u,h,t)=>[x(u),h,z+t*bay];
   // Sloping blue glass, a bright mullion and one diagonal reflection.
-  const top=t=>panel(-4,25,t),bottom=t=>panel(-.8,11,t);
+  const glass=(h,t)=>panel(-.8-3.2*(h-11)/14,h,t);
+  const top=t=>glass(25,t),bottom=t=>glass(11,t);
   s.face(cool?'#2a6388':'#886462',top(0),top(1),bottom(1),bottom(0));
   s.face(cool?'#3c82a2':'#ad8267',panel(-4.12,25,0),panel(-4.12,25,.38),panel(-.92,11,.79),panel(-.92,11,.56));
   for(let a=0;a<4;a++){
    const t=a/4;
    s.beam(blue,bottom(t),top(t),.45);
-   s.beam(cool?ice:sun,panel(-1.52,13,t+.025),panel(-1.52,13,t+.21),.58);
+   // Inlay the light at the glass slope with the same bright ridge
+   // and the same gap either side of each mullion.
+   const strip=u=>[glass(12.71,u),panel(-1.81,12.71,u),panel(-1.81,13.29,u),glass(13.29,u)];
+   const left=strip(t+.025),right=strip(t+.21);
+   for(let j=0;j<3;j++)s.face(cool?ice:sun,left[j],right[j],right[j+1],left[j+1]);
   }
   const color=j%2?pearl:metal;
   const tooth=(t,y)=>[panel(-14,y,t),panel(51,y+4,t)];

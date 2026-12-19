@@ -57,7 +57,7 @@ export function createDoomVisit(){
   tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive),
   steering,rumble,grades,soundtrack,
   storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b)??[])],
-  continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.276||p>=1.968&&p<2.028,
+  continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.22||p>=1.269&&p<1.276||p>=1.968&&p<2.028,
   lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true});
  const detour=doomDetour(base);
  const at=(s,x,y)=>s>=base.length&&s<2*base.length?detour.at(s,x,y):base.at(s,x,y);

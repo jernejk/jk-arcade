@@ -34,6 +34,31 @@ test('Doom claims the recognizable summit, turns to follow the lens and brakes t
  assert.ok(slowest>10&&slowest<speedy/3,'the actual pilot loses at least two-thirds of cruise speed');
 });
 
+test('Doom holds the pilot through his gaze and releases it just beyond the summit',()=>{
+ const c=createDoomVisit(),stops=c.lap3Stops(c);
+ const mountain=stops.findIndex(stop=>stop.title==='Doom takes notice');
+ const {begin,at}=stops[mountain],tower=stops[mountain+1].begin;
+ for(const hz of [30,60]){
+  const race=new Race(c,pilots,{format:'tour',solo:true}),pilot=race.me;
+  pilot.s=begin*c.length;
+  const advance=until=>{
+   for(let i=0;i<30*hz&&pilot.s<until*c.length;i++)race.flyby(pilot,1/hz,true);
+   assert.ok(pilot.s>=until*c.length);
+   return pilot.speed;
+  };
+  const cruise=advance(2.358);
+  assert.ok(advance(2.390)<cruise/3,'hold while Doom looks down');
+  assert.ok(advance(at)<cruise*.4,'pass the summit still under the spell');
+  for(let frame=0;frame<hz*2;frame++){
+   const before=pilot.speed;
+   race.flyby(pilot,1/hz,true);
+   assert.ok(pilot.speed>=before&&pilot.speed-before<24/hz,'accelerate smoothly');
+  }
+  assert.ok(pilot.speed>=cruise*.95,'recover 95% of cruise within two seconds of the pass');
+  assert.ok(tower*c.length-pilot.s>6*cruise,'leave six seconds of clear road before the tower');
+ }
+});
+
 test('the ruined city and Stark Tower rise from deep, fixed foundations without scaling',()=>{
  const c=createDoomVisit(),group=new Group(),camera=new PerspectiveCamera();
  const draw=c.scenery({course:c,group,camera,random:rand(c.seed)});

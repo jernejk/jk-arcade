@@ -2,9 +2,11 @@
 // leaves from Loki's branch without restarting the renderer or audio.
 import {Color,Vector3,Mesh,PlaneGeometry,ShaderMaterial,AdditiveBlending,DoubleSide} from './three.mjs';
 import {Section,sides} from './city-geometry.mjs';
-import {drawbridge,pressureYard,specimens,transferClock} from './doom-heist.mjs';
+import {drawbridge,pressureYard,transferClock} from './doom-heist.mjs';
+import {collector,heistPan} from './doom-heist-flight.mjs';
 import {point} from './moon-forms.mjs';
 import {carve} from './doom-cast-forms.mjs';
+import {restorationShot} from './doom-restoration.mjs';
 import {titanRig} from './doom-endgame.mjs';
 import {doomMarks as m,ramp} from './route-doom.mjs';
 
@@ -13,14 +15,15 @@ const berth=1.096,quay=25;
 const ink=0x192b43,steel=0x516683,alloy=0x9db6c4,copper=0xb06440;
 const ice='#91efff',warm='#ffc473';
 export const lap2Chapters=[
- [1,1.023,'Through the gate','The gate opens onto a service causeway. The heist has begun.', 'Lap 2 · Off the old route'],
- [1.071,1.094,'Borrowed time','Stay low and follow the signals. This time we came for the Stones.', 'The time heist · Stay unseen'],
- [1.154,1.21,'The warning returns','The heist road climbs out of the docks. The mountain on the horizon is all too familiar.', 'A familiar warning · The mountain ahead'],
- [1.274,1.304,'The mountain','Tony recognizes the future he is trying to undo. Someone is waiting at the summit.', 'Tony’s vision · Now he knows the cost'],
+ [1,1.023,'Through the gate','The clock runs backward. Six Stones are waiting across time.', 'Time Heist · Six Stones'],
+ [1.071,1.094,'Borrowed time','Follow the empty carrier. First stop, New York in 2012.', 'First stop · New York, 2012'],
+ [1.22,1.241,'Reversing the Snap','The Stones can bring everyone back. But a shadow falls across the compound.', 'The snap · A shadow overhead'],
+ [1.274,1.304,'The mountain','Echo of Tony’s vision. Before the battle, he sees his friends fallen on that mountain again.', 'Echo of Tony’s vision · Before the battle'],
 ];
 
 export function lap2Shot(course,p){
- if(p<1.276||p>lap2Finish)return null;
+ if(p<1.276)return restorationShot(course,p);
+ if(p>lap2Finish)return null;
  const f=course.point(1+m.warning);
  const d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const r=new Vector3(-d.z,0,d.x);
@@ -38,7 +41,7 @@ export function lap2Views(course){
   const f=course.point(preview),eye=f.p.clone().addScaledVector(f.forward,-29).addScaledVector(f.up,8);
   const end=f.p.clone().addScaledVector(f.forward,-18).addScaledVector(f.up,11);
   const look=i===1?course.point(berth,quay*.69,9).p:course.point(preview+.017,0,8).p;
-  const pose=i===3?lap2Shot(course,preview):{t:.5,eye:eye.toArray(),end:end.toArray(),look:look.toArray(),fov:55,portraitFov:72};
+  const pose=lap2Shot(course,preview)??{t:.5,eye:eye.toArray(),end:end.toArray(),look:look.toArray(),fov:55,portraitFov:72};
   return {...pose,begin,at:preview,preview,title,hint,transition,travel:true,lap:2};
  });
 }
@@ -46,15 +49,17 @@ export function lap2Views(course){
 // The camera follows the same runout as the skids. Measure the first
 // sixteen metres on the apron, then pick up the service road's bank.
 function flight(course,p){
- const launch=ramp(p,1.094,1.101),fly=ramp(p,1.095,1.107),lift=ramp(p,1.099,1.118);
- const join=ramp(p,1.115,1.146),cross=ramp(p,1.143,1.178),turn=ramp(p,1.178,1.216);
- const climb=ramp(p,1.212,1.24),leave=ramp(p,1.242,1.268);
- const side=quay-24*join-12*cross+19*turn-11*climb+60*leave;
- const height=3.2+12.8*lift+3*climb+6*ramp(p,1.246,1.255)-84*ramp(p,1.258,1.274);
+ const launch=ramp(p,1.094,1.101),fly=ramp(p,1.095,1.107),lift=ramp(p,1.098,1.113);
+ const join=ramp(p,1.104,1.12),cross=ramp(p,1.168,1.182),turn=ramp(p,1.182,1.202);
+ // As the last blue window lights, dip a wing and pull out of escort.
+ const dash=ramp(p,1.209,1.22),climb=ramp(p,1.212,1.24);
+ const crest=dash*(1-ramp(p,1.22,1.238));
+ const side=quay-24*join-5*cross+12*turn-15*crest-11*climb;
+ const height=3.2+12.8*lift+13*crest+3*climb;
  const at=berth+(p-berth+.003)*fly;
- const frame=course.at(at*course.length+9*join-16*cross+18*turn+41*leave,side,height);
- const bank=.24*Math.sin(Math.PI*join)-.21*Math.sin(Math.PI*turn)-.42*Math.sin(Math.PI*leave);
- return {frame,run:16*launch,fly,bank,thrust:launch*(.64+.38*lift+.7*leave)};
+ const frame=course.at(at*course.length+9*join-8*cross+6*turn+24*dash,side,height);
+ const bank=.24*Math.sin(Math.PI*join)-.21*Math.sin(Math.PI*turn)+.43*Math.sin(Math.PI*dash);
+ return {frame,run:16*launch,fly,bank,thrust:launch*(.64+.38*lift+1.34*ramp(p,1.209,1.215))};
 }
 
 export function detourCamera(camera,course,pilot,reveals){
@@ -82,9 +87,14 @@ export function detourCamera(camera,course,pilot,reveals){
   const aim=pilotRay.lerp(route,right*.06).lerp(focus.sub(eye).normalize(),.49-(portrait?.014*right:0));
   target.lerp(aim,dock).add(eye);
  }
- // While the sled disappears behind the gallery, start looking into
- // the next eye-line. At the bend we can see the rising mountain silhouette,
- // before the witness shot takes over, without taking the deck away.
+ // Turn with each pickup while keeping the flight deck in view.
+ const sweep=ramp(p,.106,.119)*(1-ramp(p,.205,.222));
+ if(sweep){
+  const pan=heistPan(p+1)*(1-.75*Math.min(Math.abs(pilot.x)/10,1));
+  target.sub(eye).normalize().addScaledVector(f.right,pan*(portrait?.162:.1)*sweep).add(eye);
+  target.y+=.058*sweep;
+ }
+ // Pick up the mountain silhouette as the road comes back into view.
  const handoff=ramp(p,.253,.267)*(1-ramp(p,.276,.289));
  if(handoff){
   const f=course.point(1+m.warning,36,29);
@@ -114,7 +124,7 @@ export function detourCamera(camera,course,pilot,reveals){
  camera.position.lerp(eye,weight);
  camera.up.set(0,1,0);
  camera.lookAt(old.lerp(next,weight));
- camera.fov+=((portrait?74+12*dock+20*handoff:62-10*dock-4*escort-6*ridge)-camera.fov)*weight;
+ camera.fov+=((portrait?74+12*dock+20*handoff+17*sweep:62-10*dock-4*escort-6*ridge+2*sweep)-camera.fov)*weight;
 }
 
 // An open cantilever keeps the pick in silhouette. All distances here
@@ -196,10 +206,11 @@ function transfer(k,course){
   tray.face('#3d91ac',[x-d*.3,-.02,-5],[x+d*.29,-.02,-5],[x+d*.31,-.02,4],[x-d*.31,-.02,4]);
   tray.face(ink,[x-1.1,.18,5.04],[x+1.1,.18,5.04],[x+1.1,2.24,5.04],[x-1.1,2.24,5.04]);
   tray.face(ice,[x-.81,.73,5.07],[x+.81,.73,5.07],[x+.81,1.64,5.07],[x-.81,1.64,5.07]);
-  const tip=[x,.32,8];
+  const tip=[x,-.7,9];
   for(const sign of sides){
    jets.face(['#f3ffff',ice,'#3381c2'],[x,1.74,0],[x+sign*.92,1.1,0],tip);
    jets.face([ice,'#50caff','#356493'],[x+sign*.92,1.1,0],[x,.54,0],tip);
+   jets.face(['#ffffff','#e7ffff','#39caff'],[x,1.08,.06],[x+sign*.72,1.1,.06],[x,.08,4]);
   }
  }
  const sled=k.actor(carrier,'Quiet extraction sled',0,0,0,tray);
@@ -208,21 +219,6 @@ function transfer(k,course){
  carve(casework,[steel,alloy,ink,copper,alloy],[
   [0,2.7,2.7],[.65,3.35,3.35],[1.15,3.35,3.35],[5.25,3.35,3.35],[5.8,3.35,3.35],[cap,2.7,2.7]
  ],8);
- // Recessed, flashed windows between the ribs of the octagonal jacket.
- for(let i=0;i<8;i++){
-  const a=i*Math.PI/4,u=Math.cos(a),v=Math.sin(a);
-  const pane=(x,y)=>[u*x+3.11*v,y,3.11*u-v*x];
-  // One distinct colour behind each port on the forward and side arcs.
-  // Two service shutters at the back leave six cargo cells.
-  const index=[2,3,4,-1,-1,5,0,1][i];
-  casework.face(ink,pane(-1.17,1.37),pane(1.17,1.37),pane(1.17,5.1),pane(-1.17,5.1));
-  if(index>=0){
-   const crystal=(x,y)=>[u*x+3.15*v,y,3.15*u-v*x];
-   const color=specimens[index];
-   casework.face([color,'#fffdeb',color,color],crystal(-1.02,3.33),crystal(0,4.99),crystal(1.02,3.33),crystal(0,1.7));
-  }
-  casework.face(warm,pane(-1.03,1.19),pane(1.03,1.19),pane(1.03,1.35),pane(-1.03,1.35));
- }
  const clamps=sides.map(d=>{
   const s=new Section();
   s.beam(copper,[0,0,0],[d*.12,2.9,0],.58,1.5);
@@ -231,10 +227,16 @@ function transfer(k,course){
   return k.actor(sled,'Cradle latch '+d,4.1*d,1.16,0,s);
  });
  const cargo=k.actor(carrier,'Heist canister · loading',0,13,0,casework);
+ const collect=collector(k,cargo);
  return p=>{
   dock.visible=p>=1&&p<1.125;
-  carrier.visible=p>=1&&p<1.274;
-  if(!carrier.visible)return;
+  if(p<1||p>=1.244){
+   // Release the roadside sets once, before the compound fills the shot.
+   if(carrier.visible)collect(p);
+   carrier.visible=false;
+   return;
+  }
+  carrier.visible=true;
   const lower=ramp(p,1.08,1.092),release=ramp(p,1.092,1.102);
   hoist.position.x=10*(1-ramp(p,1.066,1.081));
   head.position.y=bed+cap+seat+(13-seat)*(1-lower+release);
@@ -253,6 +255,7 @@ function transfer(k,course){
   carrier.rotateZ(bank);
   wake.visible=thrust>0;
   wake.scale.z=thrust;
+  collect(p);
  };
 }
 // Tension fans pick up transverse beams under the *banked* deck. The
@@ -318,7 +321,7 @@ function approach(k,course,group){
  const outer=drawbridge(k,course,1.207,1.169,1.19);
  let index=0;
  for(const [p,side,w,h] of [[1.036,-1,28,15],[1.05,1,40,5],[1.061,-1,31,24],
-  [1.074,1,35,0],[1.086,-1,52,9],[1.111,-1,32,20],[1.125,1,55,12]]){
+  [1.074,1,35,0],[1.086,-1,52,9],[1.111,-1,32,20],[1.123,1,66,-5]]){
   const f=course.point(p),near=side*w;
   const v=(x,y,z)=>point(f,near+side*x,y,z).toArray();
   const deck=(y,r)=>[v(0,y,r),v(37,y,r),v(37,y,-r),v(0,y,-r)];
@@ -336,11 +339,11 @@ function approach(k,course,group){
  }
  const coast=k.actor(group,'Tide doors along the cut',0,0,0,harbor);
  const gorge=new Section();
- banks(gorge,course,-1,[[1.063,121,-30,12],[1.109,66,-8,44],[1.13,42,7,20],[1.148,38,21,92],
-  [1.163,63,-3,55],[1.18,28,12,32],[1.194,34,26,69],[1.21,79,-7,22],[1.227,42,8,73],
-  [1.244,35,19,103],[1.262,55,-12,43],[1.283,87,-16,30],[1.321,132,-65,9]]);
- banks(gorge,course,1,[[1.088,98,-23,27],[1.115,82,7,41],[1.136,55,2,24],[1.164,43,13,68],
-  [1.178,35,4,38],[1.19,71,-18,4],[1.213,42,18,54],[1.23,55,2,26],[1.248,42,-13,14],
+ banks(gorge,course,-1,[[1.063,121,-30,12],[1.109,66,-8,44],[1.13,72,-6,27],[1.148,59,-6,48],
+  [1.163,63,-3,55],[1.18,57,-6,39],[1.194,58,-2,54],[1.21,79,-7,22],[1.227,57,-2,73],
+  [1.244,62,-3,103],[1.262,55,-12,43],[1.283,87,-16,30],[1.321,132,-65,9]]);
+ banks(gorge,course,1,[[1.088,98,-23,27],[1.115,82,7,41],[1.136,75,-4,24],[1.164,63,-5,37],
+  [1.178,56,-4,38],[1.19,71,-18,4],[1.213,65,-3,54],[1.23,55,2,26],[1.248,42,-13,14],
   [1.264,64,-22,4],[1.29,98,-55,-15],[1.299,80,2,30],[1.31,64,-6,13],
   [1.318,69,7,31],[1.328,55,-16,8],[1.34,81,-21,27],[1.365,109,-35,4]]);
  crossing(gorge,course,1.152,54,ice);
@@ -348,7 +351,7 @@ function approach(k,course,group){
  const span=k.actor(group,'Cable crossings over the inlet',0,0,0,gorge);
  const ruins=new Section();
  // The same blue masonry and copper crowns as the old warning road.
- // The arch on the right breaks off where the sled dives out of sight.
+ // A broken bay on the right opens the view onto the approach.
  for(const [p,d,h] of [[1.233,1,25],[1.25,-1,20],[1.268,1,11]]){
   const f=course.point(p),v=(x,y,z)=>point(f,(27+x)*d,y,z).toArray();
   for(const z of [-18,0,18]){

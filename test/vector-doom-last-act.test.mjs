@@ -35,7 +35,7 @@ test('Tony folds his fingers into the palm, leaving all six dorsal stones in vie
     const point=gems.localToWorld(new Vector3().fromBufferAttribute(vertices,12*i+2));
     assert.ok(hand.worldToLocal(point.clone()).z>.5,'gem is above the back plate');
     ray.set(cam.position,point.clone().sub(cam.position).normalize());
-    assert.equal(ray.intersectObjects([gems,hand],true)[0].object,gems,'no finger crosses a stone');
+    assert.ok(ray.intersectObjects([gems,hand],true)[0].object===gems,'finger crosses stone '+i+' at '+p);
     const projected=point.project(cam);
     assert.ok(Math.abs(projected.x)<.96&&Math.abs(projected.y)<.96);
     for(const c of centres)assert.ok(c.distanceTo(projected)>.022,'six distinct gems');

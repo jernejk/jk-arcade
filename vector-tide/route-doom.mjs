@@ -21,11 +21,11 @@ export const doomRoute=['doom','Highway to Doom','Scenic · Lap 1',
 export const doomChapters=[
  [m.arrival,0,'The Avengers assemble','New York · Six defenders face the opening sky.'],
  [m.portal,.055,'The sky opens','Something is coming through the breach.'],
- [m.sokovia,.152,'A city rises','Sokovia · Strucker’s HYDRA fortress falls. Later Ultron lifts the city.'],
+ [m.sokovia,.152,'A city rises','Sokovia · Strucker’s shield breaks, exposing the scepter. Later Ultron lifts the city.'],
  [m.warning,.268,'Tony’s warning','Flashback · Before Sokovia rose, Tony feared a future where his friends had fallen.'],
  [m.airport,.332,'The airport divide','Leipzig · The team takes sides.'],
- [m.wakanda,.446,'Wakanda','The shield closes over the valley.'],
- [m.thanos,.566,'Thanos','The last stone is in place.'],
+ [m.wakanda,.446,'Wakanda','The shield closes over the valley. The guard forms up as the first ships land.'],
+ [m.thanos,.589,'Thanos','The last stone is in place.'],
  [m.snap,.617,'The Snap','Half of all life vanishes.'],
  [m.slab,.647,'Wanda and Vision','Wanda holds Vision in Wakanda. The suspended road crossing is our invention.'],
  [m.van,.699,'Cavern of Despair','A fan-staged descent into the dark. The van is the way out.'],
@@ -45,15 +45,16 @@ export function ramp(p,a,b){
 const firstJunction=.055;
 const steps=at=>[Math.max(0,at-m.arrival),at+.01,at,[-6,10,71],[8,9,43],[39,13,0],35,75];
 const junction=at=>[at-.022,at-.005,at,[0,13,134],[1,8,96],[0,33,0],46,84];
-const titan=m.thanos+.006;
+const titan=m.thanos+.006,defense=.597;
 const takes=[
  steps(m.arrival),
  [.068,.095,m.portal,[0,13,111],[1,16,91],[0,62,10],53,89],
- [.150,.179,hydraAt,[-8,21,64],[-11,25,55],[-53,15,4],41,70],
- [.179,.219,m.sokovia,[2,17,174],[-9,38,118],[-90,30,0],47,82],
+ [.148,.187,hydraAt,[-36,23,92],[-48,14,47],[-53,15,4],38,76],
+ [.187,.219,m.sokovia,[4,12,228],[-9,38,118],[-90,30,0],47,82],
  [.285,.32,m.warning,[0,22,97],[4,26,85],[43,30,1],54,79],
  [.363,.401,m.airport,[0,10,129],[0,6,85],[0,23,0],43,98],
  [.492,.517,m.wakanda,[7,20,128],[-5,14,75],[-20,33,0],49,79],
+ [.553,.589,defense,[-14,19,137],[-30,4,24],[-43,5,-5],42,68],
  [.593,.638,titan,[-4,18,44],[-15,24,23],[-26,26,1],34,69],
 
  [.891,.928,m.scott,[-3,10,56],[11,9,40],[39,9,0],34,76]
@@ -66,8 +67,17 @@ function compose(course,take,p){
   f.p.y+y,f.p.z+(x*f.forward.x-z*f.forward.z)/h];
  // Follow the spire up out of the crater, then settle on the revealed roots.
  let target=look;
- if(at===m.sokovia)target=[-90,-7+67*ramp(p,.171,.214),0];
- if(at===hydraAt)target=[-43-10*ramp(p,.152,.164)+8*ramp(p,.166,.174),18-3*ramp(p,.165,.175),6];
+ if(at===m.sokovia)target=[-90,-7+67*ramp(p,.182,.214),0];
+ if(at===hydraAt){
+  const arc=ramp(p,.148,.162),vault=ramp(p,.162,.174);
+  target=[-42-13*arc+2*vault,19-8*vault,12-3*vault];
+ }
+ if(at===defense){
+  // Stay above the end of the canopy and track one descending hull.
+  // Reveal the spear files first, then settle behind their captains.
+  const land=ramp(p,.537,.57),front=ramp(p,.578,.586);
+  target=[-65+24*front,14+135*(1-land)-6*ramp(p,.566,.575)-5.6*front,-35+37*front];
+ }
  if(at===m.warning)target=[look[0],look[1]-5*(1-ramp(p,.285,.298)),look[2]];
  return {t:clamp((p-a)/(b-a)),eye:offset(eye),end:offset(end),look:offset(target),fov,portraitFov};
 }
@@ -75,12 +85,27 @@ export function doomHeroShot(course,s){
  const p=s/course.length,take=takes.find(([a,b])=>p>=a&&p<b);
  if(!take)return null;
  const shot=compose(course,take,p);
- if(take[2]!==hydraAt||p<.158)return shot;
- const city=compose(course,takes.find(t=>t[2]===m.sokovia),.179);
- const u=clamp((p-.158)/.021);
- const eye=shot.eye.map((v,i)=>(v+(shot.end[i]-v)*shot.t)*(1-u)+city.eye[i]*u);
- return {...shot,t:0,eye,end:eye,look:shot.look.map((v,i)=>v*(1-u)+city.look[i]*u),
-  fov:shot.fov+(city.fov-shot.fov)*u,portraitFov:shot.portraitFov+(city.portraitFov-shot.portraitFov)*u};
+ if(take[2]===defense){
+  const lift=11*ramp(p,.554,.572)*(1-ramp(p,.574,.586));
+  shot.eye[1]+=lift;shot.end[1]+=lift;
+ }
+ if(take[2]!==hydraAt)return shot;
+ // Keep the dome in frame until the fracture has crossed it. Move
+ // in on the seated scepter, then lift above the right battlement.
+ const advance=ramp(p,.16,.175),pan=ramp(p,.175,.187);
+ const city=compose(course,takes.find(t=>t[2]===m.sokovia),.187);
+ const lerp=(a,b,u)=>a.map((x,i)=>x+(b[i]-x)*u);
+ const eye=lerp(lerp(shot.eye,shot.end,advance),city.eye,pan);
+ // Interpolate equal-length sightlines. Blending raw targets lets the
+ // far city's much greater distance steal the start of the close-up.
+ const direction=(from,to)=>{
+  const d=to.map((x,i)=>x-from[i]),l=Math.hypot(...d);
+  return d.map(x=>x/l);
+ };
+ const facing=lerp(direction(lerp(shot.eye,shot.end,advance),shot.look),direction(city.eye,city.look),pan);
+ const lens=shot.fov-9*advance,narrow=shot.portraitFov-19*advance;
+ return {...shot,t:0,eye,end:eye,look:eye.map((v,i)=>v+facing[i]*50),
+  fov:lens+(city.fov-lens)*pan,portraitFov:narrow+(city.portraitFov-narrow)*pan};
 }
 export function doomViews(base){
  const previews=[.024,.076,.21,.307,.389,.505,.616,.623,.676,.753,.802,.917,.969];

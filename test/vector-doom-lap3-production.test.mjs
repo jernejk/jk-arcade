@@ -54,12 +54,12 @@ test('the banked road stays clear during the bridge reveal, assembly flight and 
  }
 });
 
-test('each shield lands on the wharf and the fractured sign stays in front of the rising glass',()=>{
- const {camera,at,find}=stage(),shields=find('Fallen shields'),ledge=find('Shattered bridge landing');
+test('the single shield lands on the wharf and the fractured sign stays in front of the rising glass',()=>{
+ const {camera,at,find}=stage(),shield=find('Fallen shield'),ledge=find('Shattered bridge landing');
  for(const p of [2.25,2.305,2.349]){
   at(p);
-  const rim=vertices(shields.children.find(o=>o.isMesh)).filter(v=>Math.abs(v.y-shields.position.y)<1e-5);
-  assert.equal(new Set(rim.map(v=>Math.round(v.x))).size,3);
+  const rim=vertices(shield.children.find(o=>o.isMesh)).filter(v=>Math.abs(v.y-shield.position.y)<1e-5);
+  assert.equal(new Set(rim.map(v=>Math.round(v.x))).size,1);
   for(const v of rim){
    const ray=new Raycaster(v.add(new Vector3(0,.25,0)),new Vector3(0,-1,0));
    assert.ok(Math.abs(ray.intersectObject(ledge)[0].distance-.25)<1e-5);

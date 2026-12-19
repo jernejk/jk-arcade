@@ -76,3 +76,91 @@ test('both travel laps retain the pilot and approaching turn at full steering lo
   }
  }
 });
+
+test('each heist stop releases one stone into the moving case, with Space last at Camp Lehigh',()=>{
+ const group=new Group(),update=course.scenery({course,group,random:rand(course.seed)});
+ const pilot={s:0,x:0},guide=new Guide({format:'tour',course,me:pilot},true);
+ const camera=new PerspectiveCamera(60,1,1,1100);
+ const find=name=>group.getObjectByName(name),center=o=>o.getWorldPosition(new Vector3());
+ const cargo=find('Heist canister · loading'),jets=find('Sled lift jets');
+ const pose=p=>{
+  pilot.s=p*course.length;update(160*p,1/60,{s:pilot.s});
+  group.updateMatrixWorld(true);
+ };
+ const stops=[
+  ['Stark Tower','Mind',0xffe561,1.116],
+  ['Sanctum','Time',0x4eff9f,1.131],
+  ['Asgard','Reality',0xff464e,1.152],
+  ['Morag','Power',0xc473ff,1.166],
+  ['Vormir','Soul',0xff9838,1.180],
+  ['Camp Lehigh','Space',0x42afff,1.198]
+ ];
+ // Bound each jewel by a sphere and test the actual moving triangles,
+ // including the retracting gates and the plumes below the lower row.
+ const obstacles=[];
+ for(const name of ['Quiet extraction sled','Cable crossings over the inlet',
+  'Sled clearance · 1.152','Sled clearance · 1.207']){
+  find(name).traverse(o=>{if(o.isMesh)obstacles.push(o)});
+ }
+ const tri=new Triangle(),nearest=new Vector3();
+ function checkClearance(v,r,p){
+  for(const mesh of obstacles){
+   const {index,attributes:{position}}=mesh.geometry;
+   const sample=(point,j)=>point.fromBufferAttribute(position,index.getX(j)).applyMatrix4(mesh.matrixWorld);
+   for(let i=0;i<index.count;i+=3){
+    sample(tri.a,i);sample(tri.b,i+1);sample(tri.c,i+2);
+    if(tri.closestPointToPoint(v,nearest).distanceTo(v)<r)assert.fail('stone crosses '+mesh.parent.name+' at '+p);
+   }
+  }
+ }
+ const sockets=stops.map(([,name])=>find(name+' socket'));
+ const lit=()=>sockets.map(o=>o.visible);
+ const expect=n=>assert.deepEqual(lit(),stops.map((_,i)=>i<n));
+ pose(1.094);expect(0);
+ for(const [i,[location,name,color,start]] of stops.entries()){
+  const gem=find(name+' stone'),lamp=sockets[i];
+  assert.equal(gem.parent.name,'Time Heist · '+location);
+  assert.ok(lamp.parent===cargo);
+  assert.equal(lamp.material.color.getHex(),color);
+  const tint=gem.children[0].geometry.attributes.color;
+  assert.ok(lamp.material.color.toArray().every((v,j)=>Math.abs(tint.array[j]-v)<1e-5));
+  pose(start-.002);expect(i);
+  const from=center(gem);
+  pose(start);assert.ok(center(gem).distanceTo(from)<1e-5);
+  assert.ok(gem.visible&&gem.parent.visible);
+  // Sample the physical transfer in both phone orientations. The gem
+  // has to leave its stop and get behind the skids before it docks.
+  for(let j=0;j<100;j++){
+   const p=start+.0001*j;
+   pose(p);expect(i);
+   const v=center(gem);
+   checkClearance(v,gem.scale.x,p);
+   if(j===60){
+    assert.ok(v.distanceTo(from)>20);
+    assert.ok(cargo.worldToLocal(v.clone()).z>7,'stone approaches the rear of the case');
+   }
+   for(const aspect of [390/844,844/390]){
+    camera.aspect=aspect;
+    pilotCamera(camera,course,pilot,guide.shot);
+    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    for(const target of [v.clone(),center(lamp)]){
+     target.project(camera);
+     assert.ok(Math.abs(target.x)<.94&&Math.abs(target.y)<.89&&Math.abs(target.z)<1,name+' outside frame at '+p);
+    }
+   }
+  }
+  assert.ok(center(gem).distanceTo(center(lamp))<.03,'contact at '+location);
+  pose(start+.0101);expect(i+1);
+  assert.ok(!gem.visible&&lamp.scale.x>1.2);
+ }
+ const range=p=>{
+  pose(p);expect(6);
+  return center(cargo).distanceTo(course.at(pilot.s,0,1.35).p);
+ };
+ const first=range(1.2085),thrust=jets.scale.z;
+ assert.ok(range(1.219)>first+18&&jets.scale.z>thrust*2);
+ pose(1.245);assert.ok(!cargo.parent.visible,'carrier clears the restoration scene');
+ pose(1.136);expect(1);
+ assert.ok(find('Time stone').visible&&find('Time trail').visible);
+ pose(1.094);expect(0);
+});

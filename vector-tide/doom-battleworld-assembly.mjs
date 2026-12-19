@@ -7,13 +7,14 @@ import {Color,Quaternion,DataTexture,RGBAFormat,RepeatWrapping,LinearFilter,Line
 
 const ease=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
 const ramp=(p,a,b)=>ease((p-a)/(b-a));
+const arc=(p,a,b,c,d)=>ramp(p,a,b)*(1-ramp(p,c,d));
 const mint='#73e8be',warm='#ffc687';
 const r=30,n=14,m=10;
 const slots=[
  {cells:[[5,5],[5,6],[5,7],[6,5],[6,6]],color:'#adffdc',from:[-35,22,27],
-  offset:[-42,39,21],turn:[.32,-.68,-.73],first:2.683,last:2.722},
+  cradle:[-41,57,14],roll:.64,first:2.698,last:2.722},
  {cells:[[8,3],[9,3],[8,4],[9,4],[9,5]],color:'#ffcf94',from:[28,-14,34],
-  offset:[-5,-24,44],turn:[-.50,.60,.92],first:2.696,last:2.735}
+  cradle:[20,-36,47],roll:-.39,first:2.709,last:2.735}
 ];
 // Every torn edge, including the close-up weld, samples the same fault.
 // Keep the poles closed and the longitude seam periodic.
@@ -60,7 +61,8 @@ function inlay(s,slot,index,midpoint,closed){
  }
  for(const [a,b,c,d] of rim.values()){
   const f=([i,j],scale)=>point(i,j).multiplyScalar(scale).sub(midpoint).toArray();
-  const lip=([i,j],[u,v])=>f([i+(u-i)*.065,j+(v-j)*.065],1.009);
+  const edge=index?.065:.108;
+  const lip=([i,j],[u,v])=>f([i+(u-i)*edge,j+(v-j)*edge],1.009);
   if(!closed)s.face(index?'#8d5459':'#44747d',f(a,1),f(b,1),f(b,.84),f(a,.84));
   s.face(index?warm:mint,f(a,1.009),f(b,1.009),lip(b,d),lip(a,c));
  }
@@ -90,7 +92,57 @@ function plate(k,parent,slot,index){
  inlay(sect,slot,index,midpoint,false);
  const actor=k.actor(parent,index?'Copper fork · shared Earth crust':'Teal ridge · shared Earth crust',0,0,0,sect);
  dressWorldRock(actor,midpoint.toArray());
- return {actor,midpoint};
+ // Land each loose plate on its lowest corner, keeping the painted
+ // face turned towards the road until the final rotation into its socket.
+ const forward=v(0,0,1),normal=midpoint.clone().normalize();
+ const flat=new Quaternion().setFromUnitVectors(normal,forward);
+ const dock=new Quaternion().setFromAxisAngle(v(0,1,0),.29)
+  .multiply(new Quaternion().setFromAxisAngle(forward,slot.roll)).multiply(flat);
+ const position=actor.children[0].geometry.attributes.position,vertex=v();
+ let floor=0;
+ for(let j=0;j<position.count;j++)
+  floor=Math.min(floor,vertex.fromBufferAttribute(position,j).applyQuaternion(dock).y);
+ const base=new Section(),ring=(j,w,y)=>[w*Math.cos(j*TAU/6),y,w*.72*Math.sin(j*TAU/6)];
+ for(let j=0;j<6;j++){
+  const a=ring(j,17,0),b=ring(j+1,17,0),u=ring(j,16,-1.5),w=ring(j+1,16,-1.5);
+  base.face(['#677d87','#273043','#455162'],[0,0,0],a,b);
+  base.face([slot.color,slot.color,'#624c60','#624c60'],a,b,w,u);
+  base.face(['#34435b',j%2?'#435369':'#122235','#16142c'],u,w,[1,-10,-2]);
+ }
+ const shelf=k.actor(parent,index?'Copper landing':'Teal landing',0,0,0,base);
+ return {actor,midpoint,flat,dock,floor,shelf,cradle:v(...slot.cradle)};
+}
+
+// The ridge stays in the sky through the edits from the broken Earth to
+// the wharf, summit and tower. Carry the arc in the current sky frame:
+// the road turns through more than half a circle between these views.
+// Blend into and out of that frame with the actual crust, never a proxy.
+function drift({actor,flat},camera,course){
+ const local=actor.parent.quaternion.clone().invert(),spin=new Quaternion(),pose=new Quaternion();
+ const forward=v(0,0,1),up=v(0,1,0),sky=v();
+ return p=>{
+  const free=ramp(p,2.17,2.183)*(1-ramp(p,2.687,2.695));
+  const view=camera||course.at(p*course.length);
+  const q=camera?view.quaternion:view.q;
+  const time=(p-2.17)/.517,phase=time*TAU;
+  const distance=185+185*ramp(p,2.174,2.648)-95*ramp(p,2.659,2.686);
+  // Clear the bridge tower and the lifted train. Dip beneath Doom's
+  // cape as the binding thread tightens, then land on the empty shelf.
+  const x=-.15-.049*Math.cos(phase*1.7)-.025*Math.sin(phase*2.2)
+   +.15*arc(p,2.24,2.30,2.317,2.367)+.085*arc(p,2.55,2.586,2.597,2.641)
+   +.081*arc(p,2.675,2.682,2.683,2.691);
+  const y=.31+.044*Math.cos(phase*1.35)+.045*(1-ramp(p,2.183,2.204))
+   -.15*arc(p,2.195,2.213,2.233,2.245)+.09*arc(p,2.259,2.30,2.32,2.36)
+   +.07*arc(p,2.55,2.58,2.595,2.62)-.19*arc(p,2.646,2.669,2.678,2.687)
+   +.12*ramp(p,2.679,2.687);
+  sky.set(x,y,-1).multiplyScalar(distance).applyQuaternion(q).add(camera?view.position:view.p);
+  actor.parent.worldToLocal(sky);
+  pose.copy(local).multiply(q).multiply(spin.setFromAxisAngle(up,.33*Math.cos(phase*1.6)))
+   .multiply(spin.setFromAxisAngle(forward,.55+.28*Math.sin(phase*1.46))).multiply(flat);
+  actor.position.lerp(sky,free);
+  actor.quaternion.slerp(pose,free);
+  actor.scale.setScalar(actor.scale.x+(1.12-actor.scale.x)*free);
+ };
 }
 
 // Peel the fork off the near limb. Turn its amber face down as the
@@ -120,8 +172,13 @@ function crossing(plate,earth,course,landing){
   actor.quaternion.copy(earth.quaternion).multiply(peel);
   if(carry){
    const catchUp=ramp(p,2.187,2.222),surge=ramp(p,2.222,2.250);
-   const fall=ramp(p,2.247,2.268),bank=ramp(p,2.194,2.219)*(1-ramp(p,2.227,2.249));
-   const f=course.at(p*course.length+76-74*catchUp+97*surge,-10*(1-catchUp)+9*surge,30-11*catchUp+16*surge);
+   const fall=ramp(p,2.247,2.268),bank=arc(p,2.194,2.219,2.227,2.249);
+   // Bank across the right shoulder before crossing overhead. Leave a
+   // window on the left for the other, slower fragment behind it.
+   const sweep=arc(p,2.189,2.208,2.21,2.222);
+   const rise=arc(p,2.202,2.214,2.231,2.245);
+   const f=course.at(p*course.length+76-74*catchUp+97*surge,
+    5*(1-catchUp)+10*sweep+13*surge,30-11*catchUp+16*surge+2.7*rise);
    landing.localToWorld(impact.set(0,3,0));
    target.lerp(f.p.lerp(impact,fall),carry);
    target.y+=68*fall*(1-fall); // clear the outside rail before descending
@@ -164,7 +221,7 @@ function dais(k,smith){
  return k.actor(smith,'Doom · lifted basalt dais',0,2.73,0,s);
 }
 
-export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne,smith}){
+export function battleworldAssembly(k,earth,anchor,{course,camera,impact,pair,throne,smith}){
  const pedestal=smith&&dais(k,smith);
  const g=k.site(.724,-65,59),core=new Section();
  g.name='Battleworld · assembly';
@@ -182,6 +239,7 @@ export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne,sm
  orbit(belt);
  const ring=k.actor(globe,'Orbital signature of the new Battleworld',0,0,0,belt);
  const tiles=slots.map((slot,i)=>plate(k,g,slot,i));
+ const carry=course&&drift(tiles[0],camera,course);
  const fly=course&&crossing(tiles[1],earth,course,impact);
  const lines=tiles.map(()=>Array.from({length:3},()=>{
   const strand=k.block(g,mint,0,0,0,1,1,1);strand.name='Doom’s binding thread';
@@ -238,7 +296,8 @@ export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne,sm
   }
   const broken=p>=2.10&&p<2.23,assembly=p>=2.654&&p<2.798;
   const airborne=!!fly&&p>=2.10&&p<2.358,stitching=!!course&&p>2.745&&p<2.953;
-  g.visible=broken||assembly||airborne||stitching;
+  const aloft=!!carry&&p>2.17&&p<2.695;
+  g.visible=broken||assembly||airborne||aloft||stitching;
   if(!g.visible)return;
   globe.visible=assembly;
   g.position.y=home+(assembly?-101*(1-ramp(p,2.654,2.707))-94*ramp(p,2.767,2.798):0);
@@ -250,32 +309,47 @@ export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne,sm
   ring.visible=assembly&&seal>0;
   // Expand the belt through the crust like a shock front.
   ring.scale.setScalar(.67+.33*seal);
-  for(const [i,{actor,midpoint}] of tiles.entries()){
-   const {from,offset,turn,first,last}=slots[i];
-   actor.visible=assembly||broken||(airborne&&i===1);
-   if(broken||airborne){
+  for(const [i,{actor,midpoint,dock,floor,shelf,cradle}] of tiles.entries()){
+   const {from,first,last}=slots[i];
+   actor.visible=assembly||broken||(i?airborne:aloft);
+   shelf.visible=assembly;
+   if(!assembly){
     lines[i].forEach(x=>x.visible=false);
+    if(!actor.visible)continue;
     if(airborne&&i===1){fly(p,light);continue;}
     // Unfold the teal shelf above the western limb, then roll it away
     // from the copper plate's flight path as the driver catches up.
-    const peel=ramp(p,2.128,2.175),drift=ramp(p,2.168,2.228);
+    const peel=ramp(p,2.128,2.175);
     target.set(...from);
     if(!i){
-     target.multiplyScalar(.68+.74*peel+.5*drift);
-     target.x-=5*peel;
+     target.multiplyScalar(.68+.74*peel);
+     target.x-=2.7*peel;
      target.z-=13*peel;
      target.y-=6*peel;
     }
     earth.localToWorld(target);
     g.worldToLocal(actor.position.copy(target));
-    actor.rotation.set(-.22+.35*peel,-.52-.83*peel+1.44*drift,.21+.57*peel-.42*drift);
+    actor.rotation.set(-.22+.35*peel,-.52-.83*peel,.21+.57*peel);
     actor.scale.setScalar(.91+(.19+i*.07)*ramp(p,2.126,2.228));
-   }else if(assembly){
-    const progress=ramp(p,first,last),loose=1-progress;
+    if(aloft)carry(p);
+   }else{
+    const progress=ramp(p,first,last),arc=4*progress*(1-progress);
+    const release=ramp(p,first+.004,last),size=arrive*.89;
+    shelf.position.copy(cradle);
+    // The ridge turns broadside on descent. Draw the empty landing
+    // out of its path so the lower corner clears the inner rim.
+    if(!i)shelf.position.x-=6*release;
+    shelf.position.y+=floor*size-7*release;
+    shelf.rotation.z=(i?1:-1)*.18*release;
+    shelf.scale.setScalar(arrive);
     globe.localToWorld(target.copy(midpoint));g.worldToLocal(target);
-    actor.position.copy(target).addScaledVector(pull.set(...offset),loose);
-    actor.rotation.set(turn[0]*loose,spin+turn[1]*loose,turn[2]*loose);
-    actor.scale.setScalar(globe.scale.x*(.84+.16*progress));
+    actor.position.copy(cradle).lerp(target,progress);
+    actor.position.y+=arc*(i?7:23);
+    if(!i)actor.position.x+=arc*7;
+    actor.position.z+=arc*11;
+    actor.quaternion.copy(dock).slerp(globe.quaternion,progress);
+    actor.scale.setScalar(size+(globe.scale.x-size)*progress);
+    if(!i&&aloft)carry(p);
     if(stitching)continue;
     root.copy(anchor());g.worldToLocal(root);
     curve.copy(root).lerp(actor.position,.54);curve.y+=14-i*3;

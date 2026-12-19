@@ -6,6 +6,7 @@ import {v} from './moon-forms.mjs';
 import {warningMountainProfile} from './doom-ascent.mjs';
 import {throneFinale} from './doom-throne-finale.mjs';
 import {battleworldAssembly} from './doom-battleworld-assembly.mjs';
+import {cityPatrol} from './doom-patrol.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -19,7 +20,7 @@ export const lap3Finish=2.996;
 const story=[
  [2,2.053,2.052,'An unfamiliar branch','The road stays. The world on either side does not.','LOKI’S BRANCH  →  BROKEN HISTORY'],
  [2.12,2.167,2.16,'Earth, in pieces','Familiar continents drift apart along a glowing fracture.','THE BRANCH  →  A BROKEN EARTH'],
- [2.255,2.305,2.305,'What fell here','The same shields lie scattered beside a city that no longer remembers them.','THE BROKEN EARTH  →  THE FALLEN CITY'],
+ [2.255,2.305,2.305,'What fell here','A familiar shield lies beside a city that no longer remembers it.','THE BROKEN EARTH  →  THE FALLEN CITY'],
  [2.34,2.396,2.398,'Doom takes notice','Doom raises his gauntlet. The green rails pull the ship back.','THE FALLEN CITY  →  DOOM'],
  [2.459,2.515,2.518,'A familiar tower','The tower is still standing, but what it used to protect is gone.','DOOM  →  STARK TOWER'],
  [2.67,2.724,2.725,'Battleworld takes shape','Pieces of the broken world gather into a new one.','THE LOST CITY  →  BATTLEWORLD'],
@@ -27,7 +28,9 @@ const story=[
 ];
 export const lap3Beat=p=>p>=2.665?'throne':p>=2.341?'dominion':'split';
 const dragZones=[
- [2.359,2.366,2.395,2.42,1],
+ // Start easing off at the crest. The pilot's speed filter carries
+ // the release about two seconds past the summit at 2.396.
+ [2.359,2.366,2.394,2.402,1],
  [2.641,2.659,2.678,2.708,.76],
  [2.886,2.899,2.922,2.943,.42],
 ];
@@ -55,7 +58,7 @@ const shots=[
 ];
 function shot(course,p,take){
  const [a,b,at,eye,end,look,fov,portraitFov]=take;
- // Tilt from the broken span down to the shields as the last floors
+ // Tilt from the broken span down to the shield as the last floors
  // settle. On the next skyline take, trace the crack up to the lost deck.
  const focus=look.slice();
  if(at===2.305)focus[1]+=6-10*ramp(p,a,b);
@@ -158,12 +161,23 @@ function foundation(s,x,y,z,w,d,drop){
   s.face(0x54515e,[x,y,z],p(i,false),p(i+1,false));
  }
 }
+// Leave submerged bases and the two mating faces of the raised plinths
+// open. Keep the stone lip and walking surfaces on exposed upper levels.
+function shaft(s,color,x,y,z,w,h,d,top=true){
+ const ring=t=>[[x-w/2,t,z-d/2],[x+w/2,t,z-d/2],[x+w/2,t,z+d/2],[x-w/2,t,z+d/2]];
+ const rim=ring(y+h);
+ s.hull(color,ring(y),rim,false);
+ if(top)s.face(color,...rim.reverse());
+}
 function sovereign(k,q,x,h,size,summit=null){
  const g=summit||k.site(q,x,h),pedestal=new Section(),s=new Section();
  g.name='Doom · sovereign of the branch';
  g.userData.dynamic=true;g.scale.setScalar(size);
- pedestal.drum(shade,0,0,0,6.4,5.5,2.4,9);
- pedestal.drum(green,0,2.4,0,5.6,4.7,.6,9);
+ const rim=(r,y)=>Array.from({length:9},(_,i)=>[r*Math.cos(i*TAU/9),y,r*Math.sin(i*TAU/9)]);
+ const step=rim(5.6,2.4),top=rim(4.7,3);
+ pedestal.hull(shade,rim(6.4,0),step,false);
+ pedestal.hull(green,step,top,false);
+ for(let i=0;i<9;i++)pedestal.face(green,[0,3,0],top[(i+1)%9],top[i]);
  let deepAnchor;
  if(summit)k.faces(g,pedestal);
  else{
@@ -172,7 +186,7 @@ function sovereign(k,q,x,h,size,summit=null){
   foundation(pedestal,0,.15,0,15,15,(g.position.y+8)/size);
   for(const d of sides){
    const x=d*9,h=d>0?32:19;
-   pedestal.block(ink,x,h/2,-5,5,h,7);
+   shaft(pedestal,ink,x,0,-5,5,h,7);
    pedestal.face([metal,green,bronze],[x-2.5,h,-1.5],[x+2.5,h,-1.5],[x+4*d,h+6,-6]);
    trim(pedestal,bronze,[x,0,-1.4],[x,h,-1.4],2);
    trim(pedestal,mint,[x,0,-1.28],[x,h,-1.28],.61);
@@ -372,7 +386,7 @@ function building(s,x,y,z,w,h,d,id){
 function brokenGate(s,x,y,z,side,high,roadside=false){
  const at=(u,t,v=0)=>[x+side*u,y+t,z+v];
  const front=(u,t)=>at(u,t,5.1),h=high?41:24;
- s.block(shade,x,y+h/2,z,9,h,10);
+ shaft(s,shade,x,y,z,9,h,10);
  for(const [w,c] of [[6,bronze],[4,ink],[2.4,metal],[.5,high?gold:'#985b4f']])
   trim(s,c,at(0,0,5.4-w*.05),at(0,h-1,5.4-w*.05),w);
  s.block(0x887376,x,y+h-2,z,11,3.2,12);
@@ -433,6 +447,7 @@ function avenueGlass(){
 // the fracture, the hilltop command and the two incoming crust plates.
 function skyline(k){
  const banks=[],glaze=avenueGlass();
+ let patrol;
  function add(q,g,s){
   const home=g.position.y;
   g.userData.dynamic=true;
@@ -442,7 +457,7 @@ function skyline(k){
  for(const [q,x,high] of [[.111,-38,true],[.141,26,false]]){
   const g=k.site(q,x,-2),s=new Section(),depth=g.position.y+7;
   g.name='East River · severed crossing';
-  s.block(ink,0,-depth/2,5,13,depth,21);
+  shaft(s,ink,0,-depth,5,13,depth,21,false);
   s.block(0x585467,0,-1,5,15,2,23);
   brokenGate(s,0,0,0,-Math.sign(x),high,true);
   add(q,g,s);
@@ -464,8 +479,10 @@ function skyline(k){
   const g=k.site(q,offset),s=new Section(),side=Math.sign(offset),crown=q>.7;
   g.name=crown?'Battleworld · ramparts':'Drowned avenues';
   const floor=-g.position.y-9;
+  let front;
   for(const [i,h] of heights.entries()){
    const x=side*[-8,47,4,88][i],z=[46,14,-36,-50][i],w=[17,26,21,30][i];
+   if(!i)front=[x,z+w];
    const color=crown?[0x495165,0x66506a,0x483647,0x75586b][i]:[0x687990,0x876376,0x5e7491,0x827995][i];
    const ring=(y,r)=>[[x-r,y,z-r],[x+r,y,z-r],[x+r,y,z+r],[x-r,y,z+r]];
    const roof=ring(h,w);
@@ -511,8 +528,10 @@ function skyline(k){
    }
   }
   add(q,g,s);
+  if(q===.593)patrol=cityPatrol(k,g,...front);
  }
  return p=>{
+  patrol(p);
   for(const {q,g,home} of banks){
    const lead=q+2-p;
    g.visible=p>=2&&lead<.184&&lead>-.115;
@@ -590,7 +609,7 @@ function fallenCity(k){
  const g=k.site(.308,42,-3),quay=new Section(),s=new Section();
  g.name='Fallen city · rooted rock';g.userData.dynamic=true;
  const depth=g.position.y+6;
- quay.block(ink,30,-depth/2,-22,94,depth,82);
+ shaft(quay,ink,30,-depth,-22,94,depth,82,false);
  quay.block(shade,30,-1.6,-22,96,3.2,84);
  for(let i=0;i<6;i++){
   const x=-12+i*16;
@@ -617,9 +636,9 @@ function fallenCity(k){
 }
 function shields(k,q,x){
  const g=k.site(q,x,-1.2),s=new Section(),ledge=new Section();
- g.name='Fallen shields';g.userData.dynamic=true;
+ g.name='Fallen shield';g.userData.dynamic=true;
  const depth=g.position.y+6;
- ledge.block(ink,3,-depth/2,9,34,depth,26);
+ shaft(ledge,ink,3,-depth,9,34,depth,26,false);
  ledge.block(0x525268,3,-1.3,9,35,2.6,27);
  trim(ledge,bronze,[-14.5,-.7,22.6],[20.5,-.7,22.6],.56);
  for(let i=0;i<3;i++){
@@ -627,25 +646,48 @@ function shields(k,q,x){
   ledge.face(shade,[x,0,14],[x+6,0,15],[x+2,1.6,18],[x,0,21]);
   ledge.face(earth,[x+6,0,15],[x+6,0,19],[x,0,21],[x+2,1.6,18]);
  }
+ // A slumped slab props up the back. Two chipped corners catch
+ // the lowest arc in front without covering its contact with the deck.
+ ledge.face(ink,[-12,0,3],[-4,9,6],[3,0,4]);
+ ledge.face(shade,[-12,0,3],[-8,8,2],[-4,9,6]);
+ for(const side of sides){
+  const chip=(x,y,z)=>[-4+side*x,y,z];
+  ledge.face(ink,chip(1,0,12),chip(6,2.5,11),chip(7,0,15),chip(3,0,16));
+  ledge.face(0x655965,chip(1,0,12),chip(2,1,12),chip(6,2.5,11));
+  ledge.face(earth,chip(1,0,12),chip(2,1,12),chip(3,0,16));
+ }
  k.faces(k.node(g,0,0,0,'Shattered bridge landing'),ledge);
- for(const [i,[bx,bz,r]] of [[0,4,7],[12,9,4.6],[-9,15,3.6]].entries()){
-  const n=i?12:16,tilt=[.86,.69,.46][i];
-  // The low rim touches the landing at exactly y=0. The crest is
-  // canted back into the rubble rather than hanging over the water.
-  const p=(j,m)=>[bx+r*m*Math.cos(j*TAU/n),r*tilt*(1+m*Math.sin(j*TAU/n)),
-   bz-r*m*Math.sin(j*TAU/n)*Math.sqrt(1-tilt*tilt)];
-  for(let j=0;j<n;j++){
-   if(j===1+i||j===2+i)continue;
-   s.face(0x274e69,p(j,0),p(j,.4),p(j+1,.4));
-   for(const [a,b,c] of [[.4,.64,0x953747],[.64,.81,0xc5c6be],[.81,1,0xb74d49]])
-    s.face(c,p(j,a),p(j,b),p(j+1,b),p(j+1,a));
+ // One bent shield rests to the left of the copper fork. Keep the
+ // centre intact and repeat the missing wedge only in the outer bands.
+ const n=24,r=10.25,tilt=.87,lean=Math.sqrt(1-tilt*tilt);
+ const point=(x,y,z)=>[-4+r*x,r*tilt*(1+y)+z*lean,7-r*lean*y+z*tilt];
+ const rim=(j,m,z)=>point(m*Math.cos(j*TAU/n),m*Math.sin(j*TAU/n),z);
+ for(let j=0;j<n;j++){
+  s.face('#203956',point(0,0,.8),rim(j,.52,.8),rim(j+1,.52,.8));
+  if(j===2||j===3)continue;
+  for(const [a,b,z,w,c] of [[.52,.68,.8,.62,0x993441],[.68,.82,.62,.4,0xccc9bd],
+   [.82,.96,.4,.21,0xb84148],[.96,1,.21,0,metal]])
+   s.face(c,rim(j,a,z),rim(j,b,w),rim(j+1,b,w),rim(j+1,a,z));
+ }
+ const ivory='#f3e0cc',star=j=>rim(n*(.25-j/10),j%2?.244:.496,.86);
+ for(let j=0;j<10;j++)s.face(ivory,point(0,0,.86),star(j),star(j+1));
+ // Echo the vault shutters' split HYDRA seal in the enamel of the star.
+ // Broader cuts keep the six hooked arms distinct at phone width.
+ for(const side of sides){
+  const stamp=(x,y,z=.93)=>point(x*side*.052,y*.052,z),ruby='#862b3b';
+  s.face(ruby,stamp(0,4.38),stamp(2.28,3.6),stamp(1.93,1.12),stamp(0,.56));
+  s.face(ruby,stamp(0,1.25),stamp(1.34,1.28),stamp(1.04,-.18),stamp(0,-.18));
+  s.face(ivory,stamp(.26,2.22,1),stamp(1.81,2.84,1),stamp(1.52,1.67,1),stamp(.56,1.46,1));
+  for(let j=0;j<3;j++){
+   const x=.16+j*.68,y=-4.27+j*1.26,end=1.83+j*1.18;
+   s.face(ruby,stamp(x,.68),stamp(x+.58,.68),stamp(end-.46,y+.94),stamp(end-.98,y+.36));
+   s.face(ruby,stamp(end-.98,y+.36),stamp(end-.46,y+.94),stamp(end+.12,y+.93),stamp(end+.16,y));
+   s.face(ruby,stamp(end+.16,y),stamp(end+.12,y+.93),stamp(end+.7,y+2.25),stamp(end+.84,y+.82));
   }
-  const star=j=>{const a=p(n*(.25-j/10),j%2?.15:.36);a[2]+=.08;return a};
-  for(let j=0;j<10;j++)s.face('#f3e0cc',[bx,r*tilt,bz+.08],star(j),star(j+1));
  }
  k.faces(g,s);
  // The fork drives into the lip, throwing two fans of hot grit past
- // the shields. Both start on the moving landing at the impact point.
+ // the shield. Both start on the moving landing at the impact point.
  const impact=k.node(g,5,0,17,'Copper impact · shield landing');
  const dust=sides.map(side=>{
   const grit=new Section();
@@ -864,7 +906,7 @@ function arch(k,q,w,h,mark){
    trim(s,bronze,[a[0],a[1],1.58],[b[0],b[1],1.58],.94);
    trim(s,mint,[a[0],a[1],1.7],[b[0],b[1],1.7],.32);
   }
-  s.block(ink,side*(w+1.5),(4-depth)/2,0,5,depth+4,7);
+  shaft(s,ink,side*(w+1.5),-depth,0,5,depth+4,7);
   s.block(green,side*(w+1.5),2,0,6,3,8);
   trim(s,bronze,[side*(w+1.5),-depth,3.6],[side*(w+1.5),1,3.6],1.7);
  }
@@ -1004,7 +1046,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  echoFar.removeFromParent(); // a pose reference, not a scene object
  const hand=echoAct.arms[1].forearm,source=v(0,0,0);
  const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),
-  {course,impact,pair:battle.pair,throne,smith:echoes});
+  {course,camera,impact,pair:battle.pair,throne,smith:echoes});
  const banks=skyline(k),stranded=brokenExpress(k,.435,false),depart=brokenExpress(k,.601,true);
  return (t,p)=>{
   if(tones&&p>=2){

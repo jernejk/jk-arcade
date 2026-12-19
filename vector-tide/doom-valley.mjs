@@ -7,6 +7,35 @@ const ink=0x1e273b,deep=0x114154,teal=0x26817e,copper=0xc27654,bronze=0x93513b,
  gilt=0xffbf71,cream='#ffda90',violet='#bd96ff',mint='#86ffe0',jade=0x276355;
 const colors=[0x243146,0x30505c,0x496067,0x3c5655];
 
+// Match Section.beam's rectangular cross section. A strut socketed at
+// both ends needs only the four long faces. Keep any exposed end solid.
+function strut(s,color,a,b,width,depth=width,exposed){
+ const axis=b.clone().sub(a).normalize();
+ const u=(Math.abs(axis.z)>.99?v(0,1):v(0,0,1)).cross(axis).normalize().multiplyScalar(width/2);
+ const w=u.clone().cross(axis).normalize().multiplyScalar(depth/2);
+ const ring=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>
+  p.clone().addScaledVector(u,i).addScaledVector(w,j).toArray());
+ const start=ring(a),end=ring(b);
+ s.hull(color,start,end,false);
+ if(exposed==='start')s.face(color,...start);
+ if(exposed==='end')s.face(color,...end.reverse());
+}
+
+// The stacked drums share a vertical axis. Seal only the side of each
+// joint that projects beyond its neighbour, including the thin ledges.
+function collar(s,color,y,r,top,h,n,exposed){
+ const point=(i,r,y)=>[r*Math.cos(i*TAU/n),y,r*Math.sin(i*TAU/n)];
+ let a=point(0,r,y),b=point(0,top,y+h);
+ for(let i=1;i<=n;i++){
+  const c=point(i,r,y),d=point(i,top,y+h);
+  if(top)s.face(color,a,b,d,c);
+  else s.face(color,a,b,c);
+  if(exposed==='top')s.face(color,[0,y+h,0],d,b);
+  if(exposed==='bottom')s.face(color,[0,y,0],a,c);
+  a=c;b=d;
+ }
+}
+
 // Stepped basalt escarpments. Each split upper edge is also the next
 // face's lower edge. The highlands sit behind the close cultivated shelves.
 function highlands(k,{course,random,group}){
@@ -45,10 +74,10 @@ function grove(k,context){
   const r=3+random()*7,h=r*(1.22+random());
   at.name='Grove '+t;const dark=t>.65||i%3===0;
   s.drum(colors[1],0,-at.position.y-12,0,r*.90,r*1.3,at.position.y+9,6);
-  s.drum(0x5f4340,0,-3.2,0,r*.24,r*.085,h*.86+3.3,6);
+  collar(s,0x5f4340,-3.2,r*.24,r*.085,h*.86+3.3,6,'top');
   for(let j=-1;j<=1;j++){
    const x=j*r*.7,y=h-(j?2:0),z=j*j*r*.46,w=r*(.64+random()*.34);
-   s.beam(0x77504b,[0,h*.56,0],[x,y,z],r*.11);
+   strut(s,0x77504b,v(0,h*.56),v(x,y,z),r*.11);
    const rim=n=>[x+w*Math.cos(n*TAU/6),y+.35*(n%2),z+.85*w*Math.sin(n*TAU/6)];
    for(let n=0;n<6;n++){
     s.face(dark?0x1f4849:0x2f554a,[x,y-w*.36,z],rim(n),rim(n+1));
@@ -64,12 +93,12 @@ function citadel(k,t,x,h,r){
  g.name='Copper crown';
  const base=g.position.y+12;
  s.drum(ink,0,-base,0,r*1.34,r,base+h*.32,10);
- s.drum(deep,0,h*.31,0,r,r*.72,h*.63,10);
+ collar(s,deep,h*.31,r,r*.72,h*.63,10,'top');
  const ring=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
  for(let j=0;j<10;j++){
   const a=j*TAU/10,u=ring(a,r*.82,h*.87);
   // Each rib, sill, and inset pane shares a meridian on the shell.
-  s.beam(j%2?bronze:copper,ring(a,r*1.05,0),u,r*.11,r*.16);
+  strut(s,j%2?bronze:copper,v(...ring(a,r*1.05,0)),v(...u),r*.11,r*.16,'end');
   const p=(y,a)=>ring(a,r*(1.16-y*.43),h*y);
   // Copper skirt with two nested lozenges, continuous around the base.
   const b=a+TAU/10;
@@ -85,13 +114,13 @@ function citadel(k,t,x,h,r){
    s.face(b===3&&j%2?cream:mint,p(y,a+.07),p(y+.063,a+.07),p(y+.063,a+.26),p(y,a+.26));
   }
  }
- s.drum(copper,0,h*.73,0,r*.91,r*1.27,h*.09,10);
+ collar(s,copper,h*.73,r*.91,r*1.27,h*.09,10,'bottom');
  s.drum(gilt,0,h*.82,0,r*1.28,r*1.27,h*.022,10);
- s.drum(ink,0,h*.842,0,r*1.26,r*.85,h*.055,10);
- s.drum(cream,0,h*.895,0,r*.86,r*.86,h*.016,10);
- s.drum(teal,0,h*.91,0,r*.88,r*.55,h*.055,10);
+ collar(s,ink,h*.842,r*1.26,r*.85,h*.055,10);
+ collar(s,cream,h*.895,r*.86,r*.86,h*.016,10,'bottom');
+ collar(s,teal,h*.91,r*.88,r*.55,h*.055,10,'bottom');
  s.drum(gilt,0,h*.965,0,r*.57,0,h*.09,10);
- s.drum(cream,0,h,0,r*.065,0,r*.96,6);
+ collar(s,cream,h,r*.065,0,r*.96,6);
  k.faces(g,s);
 }
 
@@ -195,11 +224,13 @@ function gallery(k,{course,group}){
      const u=corners[r],w=corners[(r+1)%4];
      skin.face(tones[r],u.toArray(),w.toArray(),mid.toArray());
     }
-    traces.beam(j%4?gilt:cream,a.toArray(),d.toArray(),j%4?.36:.72);
-    traces.beam(j%2?cream:mint,a.toArray(),mid.toArray(),.18);
-    traces.beam(j%2?cream:mint,mid.toArray(),c.toArray(),.18);
+    // Station ends land inside the copper ribs. Keep the caps where
+    // the two diagonals change direction at the luminous centre.
+    strut(traces,j%4?gilt:cream,a,d,j%4?.36:.72);
+    strut(traces,j%2?cream:mint,a,mid,.18,.18,'end');
+    strut(traces,j%2?cream:mint,mid,c,.18,.18,'start');
    }
-   traces.beam(cream,last[n].toArray(),row[n].toArray(),.48);
+   strut(traces,cream,last[n],row[n],.48);
   }
   stations.push(row);
  }

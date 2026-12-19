@@ -1,4 +1,4 @@
-import {Sphere,DynamicDrawUsage} from './three.mjs';
+import {CanvasTexture,DynamicDrawUsage,Float32BufferAttribute,Sphere,SRGBColorSpace} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';
@@ -66,88 +66,136 @@ function mountain(k,{course,group},mouth,lip){
  k.faces(g,s);
 }
 
-// Paint into the same two wall bands as the stone, cutting each ochre
-// silhouette at the actual rock creases. No flat decals, extra lights,
-// particles, or figures free-standing inside the clearance.
-function wallPaint(k,g,rows){
- const ochre='#cc906e',ghost='#ab7470',chalk='#dfb094';
- const drawings=[
-  [8,-1,'Shield bearer',0],
-  [10,1,'Winged defender',1],
-  [13,-1,'Archer',2],
- ];
- for(const [start,side,name,kind] of drawings){
-  const art=new Section(),panel=k.node(g,0,0,0,'Cave painting · '+name);
-  // Mark only the intended fine art batch, not the tunnel wall.
-  const orient=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
-  const wall=(i,j)=>{
-   const [lo,hi]=side<0?[1+j,2+j]:[11-j,10-j];
-   const A=[[i,j],rows[i][lo]],B=[[i+1,j],rows[i+1][lo]],C=[[i+1,j+1],rows[i+1][hi]],D=[[i,j+1],rows[i][hi]];
-   return side<0?[[A,B,C],[A,C,D]]:[[A,B,D],[B,C,D]];
-  };
-  const clip=(poly,a,b)=>{
-   const out=[];
-   for(let i=0;i<poly.length;i++){
-    const p=poly[i],q=poly[(i+1)%poly.length],x=orient(a,b,p),y=orient(a,b,q);
-    if(x>=-1e-7)out.push(p);
-    if((x>=-1e-7)!==(y>=-1e-7)){
-     const t=x/(x-y);
-     out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
-    }
-   }
-   return out;
-  };
-  const patch=(color,points)=>{
-   const uv=points.map(([x,y])=>[start+1.65+(side<0?x:-x)*1.45,1+y*.85]);
-   for(let i=start;i<start+4;i++)for(let j=0;j<2;j++)for(const faces of wall(i,j)){
-    const [[a,A],[b,B],[c,C]]=faces;
-    let poly=uv;
-    for(const [u,v] of [[a,b],[b,c],[c,a]])if(poly.length)poly=clip(poly,u,v);
-    const ab=A.map((n,index)=>B[index]-n),ac=A.map((n,index)=>C[index]-n);
-    const normal=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
-    const sign=side<0?1:-1,f=.055*sign/Math.hypot(...normal),denom=orient(a,b,c);
-    const xyz=poly.map(p=>{
-     const w=orient(p,b,c)/denom,h=orient(a,p,c)/denom;
-     return A.map((v,n)=>w*v+h*B[n]+(1-w-h)*C[n]+normal[n]*f);
-    });
-    for(let j=1;j+1<xyz.length;j++)if(Math.abs(orient(poly[0],poly[j],poly[j+1]))>1e-7)
-     art.face(color,xyz[0],xyz[j],xyz[j+1]);
-   }
-  };
-  const fill=(color,ps)=>{for(let i=1;i+1<ps.length;i++)patch(color,[ps[0],ps[i],ps[i+1]])};
-  const oval=(color,x,y,w,h,n=6)=>fill(color,Array.from({length:n},(_,i)=>[x+w*Math.sin(TAU*i/n),y+h*Math.cos(TAU*i/n)]));
-  const limb=(color,[x,y],[u,v],w)=>{
-   const angle=Math.atan2(v-y,u-x),a=Math.sin(angle)*w,b=Math.cos(angle)*w;
-   fill(color,[[x+a,y-b],[u+a,v-b],[u-a,v+b],[x-a,y+b]]);
-  };
-  // Silhouettes are angular, with the same ruptured edge in all three
-  // paintings. Isolated chips trail along the stone rather than off it.
-  oval(chalk,-.13,.66,.17,.19);
-  fill(ochre,[[-.43,.47],[.15,.43],[.09,.17],[-.14,-.16],[-.32,-.2],[-.4,.05]]);
-  limb(ochre,[-.34,.36],[-.71,.04],.09);
-  limb(ghost,[-.26,-.11],[-.46,-.59],.075);
-  limb(ochre,[-.37,-.51],[-.64,-.76],.06);
-  limb(ochre,[-.1,-.12],[.16,-.4],.082);
-  limb(ghost,[.16,-.4],[.19,-.71],.062);
-  if(kind===0){
-   oval(ghost,-.57,.03,.33,.32);
-   oval(chalk,-.57,.03,.25,.25);
-   oval(ochre,-.57,.03,.13,.13);
-  }else if(kind===1){
-   fill(ghost,[[-.33,.42],[-.92,.55],[-.76,.31],[-.94,.2],[-.64,.13],[-.33,.05]]);
-   fill(chalk,[[-.35,.38],[-.79,.43],[-.66,.28],[-.38,.24]]);
-  }else{
-   limb(chalk,[-.36,.29],[-.79,.43],.062);
-   for(const [a,b] of [[[-.82,.76],[-.98,.54]],[[-.98,.54],[-1,.25]],[[-1,.25],[-.86,.02]]])limb(ochre,a,b,.041);
-   limb(chalk,[-.82,.76],[-.86,.02],.027);
-  }
-  for(let i=0;i<7;i++){
-   const x=.16+(i%5)*.16+.04*Math.sin(i*7),y=.49-Math.floor(i/5)*.37+.22*Math.sin(i*9+kind);
-   const h=.12-.014*(i%5);
-   patch(i<3?chalk:i%3?ghost:ochre,[[x,y],[x+h,y+h*.37],[x-h*.19,y+h]]);
-  }
-  k.faces(panel,art);
+// The three original figures and their crests share one sheet of pigment.
+// Paint their strokes once so the shield rings and bowstring have a definite
+// layer order even at the grazing angle of the moving camera.
+function pigment(){
+ if(typeof document==='undefined')return null;
+ const sheet=document.createElement('canvas'),tile=256;
+ sheet.width=3*tile;sheet.height=2*tile;
+ const c=sheet.getContext('2d');
+ const chalk='#fff2ca',ochre='#ffb36c',red='#d16449',coal='#6a3540';
+ function stroke(color,...points){
+  c.fillStyle=color;c.beginPath();
+  for(const [x,y] of points)c.lineTo(x,y);
+  c.closePath();c.fill();
  }
+ function limb(color,[x,y],[u,v],w){
+  const angle=Math.atan2(v-y,u-x),a=Math.sin(angle)*w,b=Math.cos(angle)*w;
+  stroke(color,[x+a,y-b],[u+a,v-b],[u-a,v+b],[x-a,y+b]);
+ }
+ function disc(color,x,y,w,h,n=8){
+  stroke(color,...Array.from({length:n},(_,i)=>[x+w*Math.sin(TAU*i/n),y+h*Math.cos(TAU*i/n)]));
+ }
+ function shield(x,y,r){
+  for(const [color,size] of [[red,1],[chalk,.81],[red,.61],[coal,.47]])disc(color,x,y,r*size,r*size,12);
+  stroke(chalk,...Array.from({length:10},(_,i)=>{
+   const t=TAU*i/10,w=(i%2?.21:.46)*r;
+   return [x+w*Math.sin(t),y+w*Math.cos(t)];
+  }));
+ }
+ function wings(){
+  for(const d of sides){
+   const p=(x,y)=>[d*x,y];
+   stroke(ochre,p(.12,.14),p(.98,.72),p(.83,.28),p(.16,-.11));
+   stroke(chalk,p(.09,-.16),p(.8,.21),p(.6,-.17),p(.14,-.37));
+   stroke(red,p(.09,-.46),p(.56,-.24),p(.32,-.58),p(.04,-.74));
+  }
+ }
+ function bow(){
+  const tip=[.35,.91],grip=[-.42,0],heel=[.35,-.91];
+  for(const d of sides){
+   limb(ochre,[.38,d*.92],[-.23,d*.6],.08);
+   limb(ochre,[-.21,d*.65],grip,.08);
+   limb(chalk,d>0?tip:heel,[.75,0],.032);
+  }
+  limb(chalk,[-.81,0],[.81,0],.055);
+  stroke(chalk,[-.98,0],[-.59,.28],[-.64,0],[-.59,-.28]);
+ }
+ for(let kind=0;kind<3;kind++)for(let crest=0;crest<2;crest++){
+  c.save();
+  c.translate(tile*(kind+.5),tile*(crest+.5));c.scale(119,-119);
+  if(crest){
+   c.scale(.67,.91);
+   if(kind===0)shield(0,0,.88);
+   else if(kind===1){wings();disc(chalk,0,.26,.16,.24,6);}
+   else bow();
+  }else{
+   // Strong negative space between the running legs. A broken shoulder
+   // trails off into separate chips, as in the first three wall paintings.
+   if(kind===1)wings();
+   limb(red,[-.15,-.16],[-.33,-.56],.126);
+   limb(ochre,[-.32,-.51],[-.68,-.82],.097);
+   limb(ochre,[.04,-.13],[.4,-.44],.115);
+   limb(chalk,[.36,-.4],[.51,-.85],.09);
+   stroke(ochre,[-.38,.43],[.13,.46],[.28,.2],[.1,-.06],[.17,-.27],[-.23,-.28],[-.34,.01]);
+   disc(chalk,-.11,.7,.21,.22);
+   limb(chalk,[-.28,.32],[-.68,.05],.09);
+   if(kind===0)shield(-.53,.08,.44);
+   if(kind===1)stroke(chalk,[-.26,.32],[.18,.31],[-.04,-.06]);
+   if(kind===2){
+    c.save();c.translate(-.47,.14);c.scale(.52,.79);bow();c.restore();
+   }
+   for(let i=0;i<10;i++){
+    const x=.26+(i%5)*.147,y=.47-Math.floor(i/5)*.35+.16*Math.sin(i*9+kind);
+    const h=.159-.019*(i%5);
+    stroke(i<3?chalk:i%3?red:ochre,[x,y],[x+h,y+h*.37],[x-h*.19,y+h]);
+   }
+  }
+  c.restore();
+ }
+ // Faint dry-brush gaps break up the solid fills without moving noise.
+ c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.31)';
+ for(let i=0;i<3600;i++)c.fillRect(i*479%sheet.width,i*313%sheet.height,1+i%5,1+i%2);
+ const map=new CanvasTexture(sheet);
+ map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ return map;
+}
+
+// Wrap the same three pigments over both walls and the underside of the
+// roof. The overhead crests are visible between the props in portrait,
+// where both walls leave the frame well before the pilot passes them.
+function wallPaint(k,g,rows){
+ const map=pigment(),panels=[];
+ // Each pair is the first rock row and the side. Zero marks the vault.
+ const drawings=[
+  ['Shield bearer',[[7,-1],[16,1],[28,-1],[37,1],[9,0],[28,0]]],
+  ['Winged defender',[[9,1],[21,-1],[30,1],[14,0],[32,0]]],
+  ['Archer',[[14,-1],[23,1],[36,-1],[23,0]]]
+ ];
+ let paint;
+ for(const [kind,[name,locations]] of drawings.entries()){
+  const art=new Section(),uv=[];
+  for(const [start,side] of locations){
+   const count=side?5:4,first=side<0?1:side>0?9:4,bands=side?2:4;
+   const tint=start<23?'#fff6ea':start<34?'#f6d4c8':'#c59d99';
+   for(let i=0;i<count;i++)for(let j=0;j<bands;j++){
+    // The diagonal matches join() exactly on twisted facets. Depth
+    // bias separates the pigment without lifting it off the rock.
+    const corner=(u,v)=>{
+     const x=side<0?u/count:side>0?1-u/count:v/bands;
+     const y=side<0?v/bands:side>0?1-v/bands:1-u/count;
+     uv.push((kind+x)/3,((side?1:0)+y)/2);
+     return rows[start+u][first+v];
+    };
+    art.face(tint,corner(i,j),corner(i+1,j),corner(i+1,j+1),corner(i,j+1));
+   }
+  }
+  const panel=k.actor(g,'Cave painting · '+name,0,0,0,art);
+  const mesh=panel.children[0];
+  mesh.geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
+  if(!paint){
+   paint=mesh.material.clone();
+   Object.assign(paint,{map,transparent:true,depthWrite:false,forceSinglePass:true,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  }
+  mesh.material=paint;panels.push(panel);
+ }
+ return p=>{
+  const light=ramp(p,.695,.702)*(1-ramp(p,.718,.736));
+  paint.opacity=.96*light;
+  for(const panel of panels)panel.visible=light>0;
+ };
 }
 
 function tunnel(k,context,mouth){
@@ -197,7 +245,7 @@ function tunnel(k,context,mouth){
   }
  }
  k.faces(g,rock);
- wallPaint(k,g,rows);
+ return wallPaint(k,g,rows);
 }
 
 // Bent sleepers, service rails and a sagging power line on the downhill side.
@@ -441,12 +489,13 @@ function shoring(k,context,interior){
 }
 
 export function cavern(k,context,m){
- tunnel(k,context,m.slab+.0005);
+ const paintings=tunnel(k,context,m.slab+.0005);
  const interior=[],actions=shoring(k,context,interior);
  // Bake the fixed trusses with the terrain. The animated shoring and
  // lamps are occluded by the mountain until the turn after the Snap.
  for(const animate of actions)animate(0,false);
  return (t,p)=>{
+  paintings(p);
   for(const part of interior)part.visible=p>=.626;
   for(const animate of actions)animate(p,t!==0);
  };

@@ -1,3 +1,4 @@
+import {specimens,portColors} from './doom-heist-flight.mjs';
 import {Color} from './three.mjs';
 // From the reversing clock to the six windows on the stolen load. The
 // second causeway has its own metalwork, so the player can tell where
@@ -7,7 +8,6 @@ import {ramp} from './route-doom.mjs';
 import {point} from './moon-forms.mjs';
 
 const ink=0x15243a,steel=0x425b71,brass=0xbb7445,pearl='#ffedbd',mint='#83ffda';
-export const specimens=['#c473ff','#42afff','#ff464e','#ff9838','#ffe561','#4eff9f'];
 
 export function serviceDeck(ctx,w,h){
  for(const edge of [0,w]){
@@ -41,7 +41,16 @@ export function pressureYard(s,v,h,index){
  for(const x of [4,20,34]){
   s.face(steel,v(x,h,34.15),v(x+1,h,34.15),v(x+1,h-23,34.15),v(x,h-23,34.15));
  }
- for(let j=0;j<5;j++){
+ // The exit wharf carries the same six empty ports as the load.
+ // The rewinding dial picks up their colours in the next bay.
+ if(index===0){
+  for(const [i,color] of portColors.entries()){
+   const x=26-9*(i%3),y=h-8-9*Math.floor(i/3);
+   const port=(r,z)=>[v(x-r,y,z),v(x,y+r,z),v(x+r,y,z),v(x,y-r,z)];
+   s.hull(color,port(4.2,34.24),port(3.2,34.33),false);
+   s.face('#0b1726',...port(3.2,34.33));
+  }
+ }else for(let j=0;j<5;j++){
   const y=h-8-2.5*j;
   s.face(steel,v(5,y,34.1),v(18,y,34.1),v(18,y-.65,34.1),v(5,y-.65,34.1));
  }

@@ -76,7 +76,7 @@ test('the continuous chase keeps the deck, pilot and transfer readable on both p
   camera.aspect=w/h;
   for(const x of [-10,0,10]){
    let prev;
-   for(let i=10200;i<12760;i+=2){
+   for(let i=10200;i<12200;i+=2){
     const p=i/10000;
     assert.equal(frame(p,x),'horizon');
     if(prev)assert.ok(prev.angleTo(camera.quaternion)<.014,'camera jump at '+p);
@@ -87,7 +87,7 @@ test('the continuous chase keeps the deck, pilot and transfer readable on both p
     assert.ok(Math.abs(road.x)<.98&&Math.abs(road.y)<.9&&road.z<1,'road at '+p);
    }
   }
-  for(const p of [1.08,1.086,1.092,1.096,1.114,1.15,1.18,1.21,1.237]){
+  for(const p of [1.08,1.086,1.092,1.096,1.114,1.15,1.18,1.21,1.219]){
    pose(p);frame(p);
    const target=cargo.localToWorld(new Vector3(0,3.2,0));
    const ray=new Raycaster(camera.position,target.clone().sub(camera.position).normalize());
