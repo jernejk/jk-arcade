@@ -2,6 +2,7 @@
 // leaves from Loki's branch without restarting the renderer or audio.
 import {Color,Vector3,Mesh,PlaneGeometry,ShaderMaterial,AdditiveBlending,DoubleSide} from './three.mjs';
 import {Section,sides} from './city-geometry.mjs';
+import {drawbridge,pressureYard,specimens,transferClock} from './doom-heist.mjs';
 import {point} from './moon-forms.mjs';
 import {carve} from './doom-cast-forms.mjs';
 import {titanRig} from './doom-endgame.mjs';
@@ -89,6 +90,23 @@ export function detourCamera(camera,course,pilot,reveals){
   const f=course.point(1+m.warning,36,29);
   const early=.33*handoff*Math.max(0,1-Math.abs(pilot.x)/4.4);
   target.sub(eye).normalize().lerp(f.p.sub(eye).normalize(),early).add(eye);
+ }
+ // Bring each approaching action into the same half of the frame as
+ // its close shot. On the climb, tilt up with the overtaking suit and
+ // give the raised wing room before cutting across to the tracking rig.
+ if(reveals){
+  const nudge=(at,span)=>1-ramp(Math.abs(p-at),0,span);
+  const dial=nudge(.041,.014),line=nudge(.334,.019),pass=nudge(.414,.03);
+  const reserve=nudge(.527,.031),hammer=nudge(.55,.021),block=nudge(.616,.023);
+  const chase=ramp(p,.673,.689)*(1-ramp(p,.715,.731));
+  const dx=-9*dial+7*line-8*pass-8*reserve+7*hammer+8*block;
+  const dy=8*dial+4*line+4*pass+5*reserve+6*hammer+4*block+11*chase;
+  if(dx||dy){
+   const f=course.at(pilot.s);
+   const room=1-.72*Math.min(1,Math.abs(pilot.x)*.1);
+   target.addScaledVector(f.right,dx*room*(portrait?.6:1));
+   target.y+=dy*(portrait?.76:.63);
+  }
  }
  const weight=ramp(p,.019,.034)*(1-ramp(p,.969,.986));
  const old=camera.position.clone().addScaledVector(camera.getWorldDirection(new Vector3()),40);
@@ -194,10 +212,24 @@ function transfer(k,course){
  for(let i=0;i<8;i++){
   const a=i*Math.PI/4,u=Math.cos(a),v=Math.sin(a);
   const pane=(x,y)=>[u*x+3.11*v,y,3.11*u-v*x];
-  casework.face(['#f18236','#ffcf63','#fff4bc','#ffbc49'],pane(-.94,3.23),pane(.94,3.23),pane(.94,4.93),pane(-.94,4.93));
-  casework.face('#fff6be',pane(-.55,1.47),pane(.55,1.47),pane(.42,2.87),pane(-.42,2.87));
-  casework.face(steel,pane(-.96,2.87),pane(.96,2.87),pane(.96,3.23),pane(-.96,3.23));
+  // One distinct colour behind each port on the forward and side arcs.
+  // Two service shutters at the back leave six cargo cells.
+  const index=[2,3,4,-1,-1,5,0,1][i];
+  casework.face(ink,pane(-1.17,1.37),pane(1.17,1.37),pane(1.17,5.1),pane(-1.17,5.1));
+  if(index>=0){
+   const crystal=(x,y)=>[u*x+3.15*v,y,3.15*u-v*x];
+   const color=specimens[index];
+   casework.face([color,'#fffdeb',color,color],crystal(-1.02,3.33),crystal(0,4.99),crystal(1.02,3.33),crystal(0,1.7));
+  }
+  casework.face(warm,pane(-1.03,1.19),pane(1.03,1.19),pane(1.03,1.35),pane(-1.03,1.35));
  }
+ const clamps=sides.map(d=>{
+  const s=new Section();
+  s.beam(copper,[0,0,0],[d*.12,2.9,0],.58,1.5);
+  s.beam(alloy,[d*.12,2.9,0],[-d*1.06,3.45,0],.55,1.6);
+  s.face(ice,[-d*.2,2.22,.76],[d*.32,2.22,.76],[d*.32,2.62,.76],[-d*.2,2.62,.76]);
+  return k.actor(sled,'Cradle latch '+d,4.1*d,1.16,0,s);
+ });
  const cargo=k.actor(carrier,'Heist canister · loading',0,13,0,casework);
  return p=>{
   dock.visible=p>=1&&p<1.125;
@@ -210,6 +242,7 @@ function transfer(k,course){
   lines.scale.y=24-head.position.y;
   const {frame,run,fly,bank,thrust}=flight(course,p);
   sled.position.set(0,bed,-run);
+  for(const [i,clamp] of clamps.entries())clamp.rotation.z=-sides[i]*(.025+.61*(1-ramp(p,1.091,1.098)));
   cargo.position.copy(sled.position);
   cargo.position.x=hoist.position.x;
   cargo.position.y+=seat+(13-seat)*(1-lower);
@@ -280,13 +313,17 @@ function banks(s,course,d,profile){
 function approach(k,course,group){
  // The tide doors face the road. Keep the right bank low where the
  // moving load first appears above it.
- const harbor=new Section();
+ const harbor=new Section(),clock=transferClock(k,course);
+ const inner=drawbridge(k,course,1.152,1.119,1.137);
+ const outer=drawbridge(k,course,1.207,1.169,1.19);
+ let index=0;
  for(const [p,side,w,h] of [[1.036,-1,28,15],[1.05,1,40,5],[1.061,-1,31,24],
   [1.074,1,35,0],[1.086,-1,52,9],[1.111,-1,32,20],[1.125,1,55,12]]){
   const f=course.point(p),near=side*w;
   const v=(x,y,z)=>point(f,near+side*x,y,z).toArray();
   const deck=(y,r)=>[v(0,y,r),v(37,y,r),v(37,y,-r),v(0,y,-r)];
   const roof=deck(h,34);
+  pressureYard(harbor,v,h,index++);
   harbor.hull(0x24354b,deck(-f.p.y-10,34),roof,false);
   harbor.face(steel,...roof);
   harbor.face(0x4c677a,v(0,h,34.04),v(37,h,34.04),v(37,h-5,34.04),v(0,h-5,34.04));
@@ -320,6 +357,13 @@ function approach(k,course,group){
    ruins.hull(0x436081,ring(-f.p.y-12,6),ledge,false);
    ruins.hull(0xc08754,ledge,top,false);
    ruins.face(alloy,...top);
+   // Copper uprights and split lancets carry the arches down to the
+   // water. Even the broken bay retains its rebate and stone springer.
+   for(const u of [-1,1]){
+    const r=(x,y)=>v(x,y,z+3.71+.011*(h-2-y));
+    ruins.face(0x1e314b,r(u*.6,h-3),r(u*2.82,h-6),r(u*2.82,-3),r(u*.6,-3));
+    ruins.face(copper,v(-3.77,h-2,z+u*.8),v(-3.77,h-2,z+u*1.6),v(-4.35,-7,z+u*1.6),v(-4.35,-7,z+u*.8));
+   }
    const band=ring(h-.5,3.85);
    for(const i of [2,3])ruins.face('#ffd797',band[i],band[(i+1)%4],top[(i+1)%4],top[i]);
    if(z===18||p===1.268&&z===0)continue;
@@ -332,6 +376,7 @@ function approach(k,course,group){
  const arches=k.actor(group,'Broken gallery on the approach',0,0,0,ruins);
  return p=>{
   coast.visible=p>=1&&p<1.147;
+  clock(p);inner(p);outer(p);
   span.visible=p>=1&&p<1.329;
   arches.visible=p>=1&&p<1.276;
  };

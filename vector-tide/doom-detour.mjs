@@ -2,6 +2,7 @@
 // It meets the shared spline with zero offset and zero derivative at both
 // lap seams, and briefly shares the original mountain sightline by design.
 import {Matrix4,Quaternion,Vector3} from './three.mjs';
+import {serviceDeck} from './doom-heist.mjs';
 import {ramp} from './route-doom.mjs';
 
 export function doomDetour(base){
@@ -23,5 +24,5 @@ export function doomDetour(base){
   const q=new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right,up,forward.clone().negate()));
   return {...f,p:center.addScaledVector(right,x).addScaledVector(up,y),right,up,forward,q};
  };
- return {...base,at,point:(p,x,y)=>at(p*length,x,y),accent:'#72e7b8',deckDetail:null};
+ return {...base,at,point:(p,x,y)=>at(p*length,x,y),accent:'#72e7b8',deckDetail:serviceDeck};
 }

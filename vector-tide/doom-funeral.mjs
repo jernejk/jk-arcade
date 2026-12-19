@@ -1,6 +1,7 @@
 import {Vector2} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
+import {carve} from './doom-cast-forms.mjs';
 
 export const funeralAt=1.902;
 const waterline=-1.8,pier=-.65;
@@ -15,9 +16,9 @@ function crossing(p){
 export function farewellShot(p){
  const [x,z]=crossing(p),reveal=ramp(p,1.889,1.901),follow=ramp(p,1.902,1.921);
  return {
-  eye:[37-5*reveal-5*follow,7+2.7*follow,14+11*reveal+2*follow],
-  look:[x+(40.6-x)*.43*reveal*(1-follow),-.29+1.17*reveal-1.78*follow,z-(z+3)*.29*reveal*(1-follow)],
-  fov:42-2*reveal-8*follow,portraitFov:58+7*reveal-11*follow
+  eye:[37-5*reveal-5*follow,6.7+2.7*follow,15+10*reveal-.8*follow],
+  look:[x+(.97+(.43*(40.6-x)-.97)*reveal)*(1-follow),.89-1.79*follow,z-(z+3)*.29*reveal*(1-follow)],
+  fov:43-5*reveal-10*follow,portraitFov:65-3*reveal+2*follow
  };
 }
 
@@ -50,6 +51,11 @@ function lake(k,site){
    vec2 dock=abs(vec2(x-41.,z+8.));
    water*=.47+.53*smoothstep(4.,7.,max(dock.x,dock.y)+.37*chop);
    water*=.39+.61*smoothstep(2.4,4.6,r);
+   // Cool light trailing on the water follows the same timbers as
+   // the blue coil. Break the reflection on the little bow waves.
+   float beam=(q.x+.23*q.y)+.53*chop;
+   float blue=exp(-.8*beam*beam-.055*(q.y-3.)*(q.y-3.));
+   water+=vec3(.09,.4,.57)*blue*(.22+.78*smoothstep(.16,1.35,chop));
    outgoingLight=max(water,vec3(.002));
    #include <opaque_fragment>`);
  };
@@ -89,7 +95,16 @@ function shoreline(k,site){
   bank.face([0x263d45,0x658070,0x354f4e],fold,crown,right);
   bank.face(0x385455,[x-h*.18,h*.43,z+.56],crown,[x+1,h*.37,z+1.23]);
  }
+ // Eaves, timber posts and garden steps lead from the warm windows
+ // to the pier. Their dark bands break up the silhouette of the house.
  bank.block(0x574143,55,1,-21,10,7,5);
+ bank.block(0x392e36,58,6,-21,1.03,4.45,1.18);
+ bank.block(0x332834,58,8.26,-21,1.28,.3,1.39);
+ bank.block(0x795249,55,.06,-17.6,10.5,.48,2.2);
+ for(const x of [50.3,56.8,59.7])bank.beam(0x49313b,[x,.28,-16.77],[x,3.56,-16.77],.31);
+ bank.face(0x322b37,[49,4.59,-18.5],[61,4.59,-18.5],[61,3.55,-16.3],[49,3.55,-16.3]);
+ bank.face(0x302b37,[61,4.5,-18],[61,4.5,-24],[55,7.5,-24],[55,7.5,-18]);
+ for(let i=0;i<3;i++)bank.block(0x6a4c42,53,-.22-.49*i,-16.25+.68*i,4,.53,.77);
  bank.face(0x313340,[49,4.5,-18],[55,7.5,-18],[61,4.5,-18]);
  bank.face(0x424052,[49,4.5,-18],[49,4.5,-24],[55,7.5,-24],[55,7.5,-18]);
  for(const x of [52,54,58])bank.face('#ffcd91',[x,1.4,-18.46],[x+1,1.4,-18.46],[x+1,3.3,-18.46],[x,3.3,-18.46]);
@@ -130,11 +145,15 @@ function family(k,site){
  const heads=[];
  for(const [x,s,c] of [[small,.64,0x553733],[tall,1,hair]]){
   const head=new Section();
-  head.hull(skin,ring(0,.02,.13,.31,.43),ring(0,1.12,.02,.57,.55));
-  head.hull(c,ring(0,-.18,-.32,.61,.45),ring(0,1.3,-.14,.56,.52));
+  carve(head,skin,[[.01,.26,.32,.23],[.35,.54,.53,.15],[1,.57,.54,.12],[1.11,.29,.43,.06]],6);
+  carve(head,c,[[-.19,.52,.4,-.38],[.57,.69,.55,-.21],[1.17,.65,.61,-.11],[1.4,.31,.37,-.06]],6);
   head.face(0x91604a,[-.62,.7,.62],[.61,1,.6],[.56,1.3,.37],[-.56,1.3,.37]);
   for(const d of [-1,1])head.face(c,[d*.61,.96,.61],[d*.56,1.3,.36],[d*.63,-.23,.22],[d*.47,.6,.58]);
-  for(const d of [-1,1])head.face(0x543638,[d*.1,.57,.62],[d*.41,.58,.61],[d*.24,.49,.62]);
+  for(const d of [-1,1]){
+   head.face(0x543638,[d*.08,.57,.704],[d*.43,.59,.58],[d*.24,.50,.69]);
+   head.face(0x96654e,[d*.46,.74,.61],[d*.63,1.01,.36],[d*.56,.46,.57],[d*.44,-.14,.42]);
+  }
+  head.face(0x925457,[-.14,.25,.659],[.14,.25,.659],[0,.22,.667]);
   const face=k.actor(site,'Bowed head',x,pier+3.83*s,z,head);
   face.scale.setScalar(s);heads.push(face);
  }
@@ -145,6 +164,7 @@ function family(k,site){
  return p=>{
   const release=ramp(p,1.891,1.902),watch=ramp(p,1.894,1.914);
   hand.rotation.x=-1.04+.92*release;
+  hand.rotation.z=-.23*Math.sin(Math.PI*release);
   heads[0].rotation.set(.31+.23*release,-.46*watch,.05);
   heads[1].rotation.set(.24+.23*watch,-.43-.15*watch,.17);
  };
@@ -169,20 +189,38 @@ export function funeralRaft(k,site){
    const [x,,z]=v(a,2,.94),bud=[x,1.19,z];
    for(let j=0;j<5;j++){
     const t=TAU*j/5;
+    const tip=[x+.45*Math.cos(t+.33),1.26+.14*Math.cos(3*t),z+.45*Math.sin(t+.33)];
+    wood.face(['#dfa77d','#fff8e5','#ffe1be'],bud,tip,[x+.25*Math.cos(t+.97),1.34,z+.25*Math.sin(t+.97)]);
     wood.face(i%4?'#ffba95':'#fff2ce',bud,[x+.48*Math.cos(t),1.34,z+.48*Math.sin(t)],
      [x+.29*Math.cos(t+.95),1.07,z+.29*Math.sin(t+.95)]);
    }
   }
   wood.face(0x513e3b,v(a,1.37,.55),v(b,1.37,.55),v(b,1.27,.95),v(a,1.27,.95));
   wood.face(i%2?0xf3c380:0x996246,v(a,1.27,.95),v(b,1.27,.95),v(b,.93,1.02),v(a,.93,1.02));
-  wood.face('#80dbf8',v(a,.92,1),v(b,.92,1),[0,1,0]);
+  // Match the dark ring and blue-white core that just faded on his
+  // chest. Copper windings stand proud of the cooler inner collar.
+  wood.face(0x253647,v(a,.95,1.05),v(b,.95,1.05),v(b,.79,1.15),v(a,.79,1.15));
+  wood.face(['#acffff','#80dbf8','#fafcff'],v(a,.8,1.15),v(b,.8,1.15),[0,1.15,0]);
+  const l=a+.075,r=b-.075;
+  wood.face([0xe5a86c,0x9b5936,0x945741,0xf4c188],v(l,1.32,.91),v(r,1.32,.91),v(r,1.27,1.12),v(l,1.27,1.12));
+  wood.face(0xf8c889,v(l,1.27,1.12),v(r,1.27,1.12),v(r,.96,1.14),v(l,.96,1.14));
+  wood.face('#96e7ff',v(l,.916,1.107),v(r,.916,1.107),v(r,.864,1.137),v(l,.864,1.137));
  }
- wood.face('#f3feff',[-.72,1.03,-.44],[.72,1.03,-.44],[0,1.03,.82]);
+ wood.face('#f3feff',[-.63,1.16,-.38],[.63,1.16,-.38],[0,1.16,.73]);
+ // A single loose blossom stays on the surface as the wreath drifts.
+ const flower=new Section();
+ for(let j=0;j<6;j++){
+  const a=j*TAU/6;
+  flower.face(['#ffb56f','#fff2ce','#ffeccd'],[0,.035,0],v(a,.38,.078),v(a+.87,.32,.044));
+ }
+ const petals=k.actor(site,'A blossom in the wake',40,waterline,0,flower);
  const raft=k.actor(site,'Proof That Tony Stark Has a Heart · floating arc reactor',40,waterline,1.35,wood);
  return (t,p)=>{
   const u=drift(p),[x,z]=crossing(p);
   raft.position.set(x,waterline+.055*Math.sin(u*9),z);
   raft.rotation.set(.017*Math.cos(8*u),-.09+.34*u,.02*Math.sin(11*u));
+  petals.position.set(43.44-4*u,waterline,1.81+6.7*u);
+  petals.rotation.y=2.54*u;
   watch(p);wave(x,z);
  };
 }

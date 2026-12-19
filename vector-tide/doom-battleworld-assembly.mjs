@@ -3,46 +3,45 @@
 import {Section,TAU} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
 import {Color,Quaternion,DataTexture,RGBAFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter,
- Float32BufferAttribute} from './three.mjs';
+ SRGBColorSpace,Float32BufferAttribute} from './three.mjs';
 
 const ease=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
 const ramp=(p,a,b)=>ease((p-a)/(b-a));
 const mint='#73e8be',warm='#ffc687';
 const r=30,n=14,m=10;
 const slots=[
- {cells:[[5,5],[5,6],[5,7],[6,5],[6,6]],colors:['#55848c','#648c75','#82a184','#6d9586'],from:[-35,22,27],
+ {cells:[[5,5],[5,6],[5,7],[6,5],[6,6]],color:'#adffdc',from:[-35,22,27],
   offset:[-42,39,21],turn:[.32,-.68,-.73],first:2.683,last:2.722},
- {cells:[[8,3],[9,3],[8,4],[9,4],[9,5]],colors:['#bd845d','#b35f73','#cd9269','#b87482'],from:[28,-14,34],
+ {cells:[[8,3],[9,3],[8,4],[9,4],[9,5]],color:'#ffcf94',from:[28,-14,34],
   offset:[-5,-24,44],turn:[-.50,.60,.92],first:2.696,last:2.735}
 ];
+// Every torn edge, including the close-up weld, samples the same fault.
+// Keep the poles closed and the longitude seam periodic.
 const point=(i,j)=>{
- const a=(i/n-.5)*TAU,b=(j/m-.5)*Math.PI;
+ const u=i*TAU/n,vary=Math.sin(j*Math.PI/m);
+ const a=u-Math.PI+.098*vary*Math.sin(u*4+j*2.5);
+ const b=(j/m-.5)*Math.PI+.061*vary*Math.sin(u*5-j*1.2);
  return v(r*Math.cos(b)*Math.sin(a),r*Math.sin(b),r*Math.cos(b)*Math.cos(a));
 };
-const pigment=new Color(),paint=(c,p)=>{
- const key=(.82*p.z+.43*p.y-.37*p.x)/r;
- return '#'+pigment.set(c).multiplyScalar(.23+1.32*Math.max(0,key)).getHexString();
+const pigment=new Color(),paint=(c,p,ambient=.17)=>{
+ const key=(.78*p.z+.46*p.y-.41*p.x)/r;
+ return '#'+pigment.set(c).multiplyScalar(ambient+1.11*Math.max(0,key)).getHexString();
 };
 const key=([i,j])=>i+'/'+j;
 const tessellation=slots.map(({cells})=>new Set(cells.map(key)));
 const face=(i,j,w=1)=>[[i,j],[i+w,j],[i+w,j+1],[i,j+1]];
-const midOcean=['#a4634c','#654984','#55846e','#3d6270'];
-const poles=['#554470','#834e70','#c5887e','#aa8395'];
-
 // One set of districts at both distances. Subdivide the longitude
 // on the large final limb without moving a single border or socket.
 function crust(s,closed){
  const steps=closed?2:1;
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){
   if(tessellation.some(slot=>slot.has(key([i,j]))))continue;
-  const patch=Math.floor((i+1.12*Math.sin(j*1.8))/2.8)+Math.floor((j+.74*Math.cos(i*2))/2.9)*3;
-  const color=j<3?poles[(i+j)%2]:j>7?poles[2+(i+j)%2]:midOcean[(patch+4)%4];
   for(let t=0;t<steps;t++){
    const cell=face(i+t/steps,j,1/steps);
    if(j===0)cell.splice(1,1);
    if(j===m-1)cell.pop();
    const points=cell.map(([a,b])=>point(a,b));
-   s.face(points.map(p=>paint(color,p)),...points.map(p=>p.toArray()));
+   s.face(points.map(p=>paint(0xffffff,p)),...points.map(p=>p.toArray()));
   }
  }
 }
@@ -51,9 +50,9 @@ function crust(s,closed){
 // weld. Run it on the outward face so it still reads after docking.
 function inlay(s,slot,index,midpoint,closed){
  const rim=new Map(),steps=closed?2:1;
- for(const [k,[i,j]] of slot.cells.entries())for(let t=0;t<steps;t++){
+ for(const [i,j] of slot.cells)for(let t=0;t<steps;t++){
   const cell=face(i+t/steps,j,1/steps),points=cell.map(([a,b])=>point(a,b));
-  s.face(points.map(p=>paint(slot.colors[k%slot.colors.length],p)),...points.map(p=>p.sub(midpoint).toArray()));
+  s.face(points.map(p=>paint(slot.color,p,.43)),...points.map(p=>p.sub(midpoint).toArray()));
   for(let e=0;e<4;e++){
    const a=cell[e],b=cell[(e+1)%4],id=[key(a),key(b)].sort().join('-');
    if(rim.has(id))rim.delete(id);else rim.set(id,[a,b,cell[(e+3)%4],cell[(e+2)%4]]);
@@ -147,11 +146,36 @@ function crossing(plate,earth,course,landing){
  };
 }
 
-export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne}){
+// A shard of the fluted pedestal breaks free with the figure. Its top
+// meets the hem of the existing costume, even as the assembly rises.
+function dais(k,smith){
+ const s=new Section();
+ const edge=(j,y,t=1)=>{
+  const a=j*TAU/9,radius=(7.4+.65*Math.sin(3*a))*t;
+  return [radius*Math.cos(a),y,radius*Math.sin(a)];
+ };
+ for(let j=0;j<9;j++){
+  const peak=[-1.1,-10,1.6],a=edge(j,0),b=edge(j+1,0);
+  s.face([0x242435,0x465368,0x242435],[0,0,0],a,b);
+  s.face([mint,'#489679','#306759',mint],a,b,edge(j+1,-.5),edge(j,-.5));
+  s.face([0x63717e,0x282937,0x141729],edge(j,-.5),edge(j+1,-.5),peak);
+  if(j%3===1)s.face([mint,'#4a997f','#154539'],edge(j,-.5,1.01),edge(j+.22,-.5,1.01),peak);
+ }
+ return k.actor(smith,'Doom · lifted basalt dais',0,2.73,0,s);
+}
+
+export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne,smith}){
+ const pedestal=smith&&dais(k,smith);
  const g=k.site(.724,-65,59),core=new Section();
  g.name='Battleworld · assembly';
  g.userData.dynamic=true;
  crust(core,false);
+ // Show a hot mantle deep inside each empty socket. The arriving crust
+ // occludes the light at contact, so the weld is driven by geometry.
+ for(const [i,slot] of slots.entries())for(const [a,b] of slot.cells){
+  const c=i?'#f27744':'#37c7aa';
+  core.face([c,'#53213d','#301e44',c],...face(a,b).map(([x,y])=>point(x,y).multiplyScalar(.76).toArray()));
+ }
  const globe=k.actor(g,'New globe · two open crust sockets',0,0,-15,core);
  dressWorldRock(globe);
  const belt=new Section();
@@ -207,26 +231,44 @@ export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne}){
   }
  }
  return (p,light)=>{
+  if(pedestal){
+   const lift=ramp(p,2.653,2.665);
+   pedestal.visible=lift>0;
+   pedestal.scale.setScalar(lift);
+  }
   const broken=p>=2.10&&p<2.23,assembly=p>=2.654&&p<2.798;
   const airborne=!!fly&&p>=2.10&&p<2.358,stitching=!!course&&p>2.745&&p<2.953;
   g.visible=broken||assembly||airborne||stitching;
   if(!g.visible)return;
   globe.visible=assembly;
   g.position.y=home+(assembly?-101*(1-ramp(p,2.654,2.707))-94*ramp(p,2.767,2.798):0);
-  globe.scale.setScalar(.81+.19*ramp(p,2.685,2.737));
+  const arrive=ramp(p,2.654,2.674);
+  globe.scale.setScalar(arrive*(.86+.14*ramp(p,2.685,2.737)));
   const spin=ramp(p,2.738,2.78)*.28;
   globe.rotation.y=spin;
-  ring.visible=assembly&&p>=2.735;
-  ring.scale.setScalar(.81+.19*ramp(p,2.735,2.750));
+  const seal=ramp(p,2.730,2.746);
+  ring.visible=assembly&&seal>0;
+  // Expand the belt through the crust like a shock front.
+  ring.scale.setScalar(.67+.33*seal);
   for(const [i,{actor,midpoint}] of tiles.entries()){
    const {from,offset,turn,first,last}=slots[i];
    actor.visible=assembly||broken||(airborne&&i===1);
    if(broken||airborne){
     lines[i].forEach(x=>x.visible=false);
     if(airborne&&i===1){fly(p,light);continue;}
-    earth.localToWorld(target.set(...from));
+    // Unfold the teal shelf above the western limb, then roll it away
+    // from the copper plate's flight path as the driver catches up.
+    const peel=ramp(p,2.128,2.175),drift=ramp(p,2.168,2.228);
+    target.set(...from);
+    if(!i){
+     target.multiplyScalar(.68+.74*peel+.5*drift);
+     target.x-=5*peel;
+     target.z-=13*peel;
+     target.y-=6*peel;
+    }
+    earth.localToWorld(target);
     g.worldToLocal(actor.position.copy(target));
-    actor.rotation.set(-.22+.35*ramp(p,2.109,2.22),.19+i*.22+.59*ramp(p,2.195,2.252),.42-i*.89);
+    actor.rotation.set(-.22+.35*peel,-.52-.83*peel+1.44*drift,.21+.57*peel-.42*drift);
     actor.scale.setScalar(.91+(.19+i*.07)*ramp(p,2.126,2.228));
    }else if(assembly){
     const progress=ramp(p,first,last),loose=1-progress;
@@ -238,42 +280,60 @@ export function battleworldAssembly(k,earth,anchor,{course,impact,pair,throne}){
     root.copy(anchor());g.worldToLocal(root);
     curve.copy(root).lerp(actor.position,.54);curve.y+=14-i*3;
     const tension=ramp(p,2.676,2.686)*(1-ramp(progress,.83,1));
-    bind(i,actor.position,tension>.018?.25+.27*tension:0);
+    bind(i,actor.position,(.43+.47*progress)*tension);
    }
   }
   if(stitching)lace(p);
  };
 }
 
-// Fine ridgelines and eroded rock, baked once into a small repeating map.
-// Shared by the assembly fragments and the finished world; no new surfaces.
+// One small spherical atlas follows the loose plates into their sockets
+// and onto the world behind the throne. Bake the sea, desert, ice and
+// weather here so the high skyline view costs no additional draw calls.
 let patina;
 function terrainMap(){
  if(patina)return patina;
- const w=256,h=128,data=new Uint8Array(w*h*4);
+ const w=512,h=256,data=new Uint8ClampedArray(w*h*4);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const a=x/w*Math.PI*2,b=y/h*Math.PI-Math.PI/2,
-   X=Math.cos(a)*Math.cos(b),Y=Math.sin(b),Z=Math.sin(a)*Math.cos(b);
-  const relief=Math.sin(19*X+9*Y+Math.sin(11*Y-8*Z)*2.4)*Math.cos(16*Z-16*Y+Math.sin(X*13)*1.9);
-  const ridge=Math.pow(Math.abs(Math.sin(28*X+31*Y+11*Z+Math.sin(12*Z-X*5)*2.2)),10);
+  const a=((x+.5)/w-.5)*TAU,b=((y+.5)/h-.5)*Math.PI,
+   X=Math.sin(a)*Math.cos(b),Y=Math.sin(b),Z=Math.cos(a)*Math.cos(b);
+  const folds=Math.sin(19*X+9*Y+Math.sin(11*Y-8*Z)*2.4)*Math.cos(16*Z-16*Y+Math.sin(X*13)*1.9);
+  const ridge=Math.abs(Math.sin(28*X+31*Y+11*Z+Math.sin(12*Z-X*5)*2.2))**10;
   const wear=Math.sin(59*Z-41*X+12*Y)*Math.cos(43*Y+19*X);
-  const s=Math.round(219+17*relief-38*ridge+10*wear);
-  const i=(y*w+x)*4;data.set([s,s,s,255],i);
+  // A dry ochre basin marks the fork that crosses the road.
+  const basin=ramp(.68-X*X-(Y+.32)**2-(Z-.74)**2,-.24,.1)*ramp(X,.28,.59);
+  const height=Math.sin(6*X+2*Z+2*Math.sin(4*Y-Z))+.73*Math.cos(7*Y+5*Z-2*X)
+    +.24*folds+.095*wear-.22+basin;
+  const frost=ramp(Math.abs(Y)+.045*folds,.78,.94);
+  const cloud=ramp(Math.sin(Y*29+4*X+2*Math.sin(5*Z+X))+.39*folds+.18*wear,.91,1.47);
+  const mist=Math.max(frost,cloud*.83);
+  const relief=1+.08*folds+.07*wear-.12*ridge;
+  const shelf=ramp(height,-.53,-.04),desert=ramp(height+.18*folds+basin,.4,1.19);
+  const land=height>0,i=(y*w+x)*4;
+  const tone=(n,day)=>n*relief*(1-mist)+day*mist;
+  data[i]=tone(land?71+136*desert:25+21*shelf,241);
+  data[i+1]=tone(land?149+21*desert:60+91*shelf,251);
+  data[i+2]=tone(land?105+4*desert:112+66*shelf,255);
+  data[i+3]=255;
  }
- patina=new DataTexture(data,w,h,RGBAFormat);
+ patina=new DataTexture(new Uint8Array(data.buffer),w,h,RGBAFormat);
+ patina.colorSpace=SRGBColorSpace;
  patina.wrapS=RepeatWrapping;
  patina.magFilter=LinearFilter;patina.minFilter=LinearMipmapLinearFilter;
  patina.generateMipmaps=true;patina.needsUpdate=true;
  return patina;
 }
 
-export function dressWorldRock(group,center=[0,0,0]){
+export function dressWorldRock(group,center=[0,0,0],radius=r){
  const mesh=group.children.find(o=>o.isMesh),g=mesh.geometry,pos=g.getAttribute('position');
  const indices=g.getIndex().array,uv=new Float32Array(pos.count*2);
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i)+center[0],y=pos.getY(i)+center[1],z=pos.getZ(i)+center[2];
-  uv[i*2]=Math.atan2(x,z)/(Math.PI*2)+.5;
-  uv[i*2+1]=Math.asin(y/Math.hypot(x,y,z))/Math.PI+.5;
+  const length=Math.hypot(x,y,z);
+  uv[i*2]=Math.atan2(x,z)/TAU+.5;
+  // Inlays and the orbit sample the white polar cap. Their gold and
+  // mint colours must not inherit the sea beneath them.
+  uv[i*2+1]=Math.abs(length-radius)<.001?Math.asin(y/length)/Math.PI+.5:1;
  }
  // A span across the texture seam must sample over the wrap, not across
  // the entire planet. Section vertices are private to each face.

@@ -96,9 +96,20 @@ export const doomReveals=[
  [.59,.028,3,0,-11,6],[.781,.022,0,2,3,7],
  [.863,.035,-3,1,5,3],[.914,.024,-4,0,10,4],[.973,.023,2,1,0,7]
 ];
+// The third lap returns to the spline with a different skyline. Anticipate
+// the Earth cut on the left, the landing and tower on the right, then
+// trace the elevated line up to the islands. The actual braking and
+// emergence shots take over on their own unmodified travel rig.
+const branchReveals=[
+ [.028,.026,1,1,1,7],[.139,.056,3,2,-12,10],
+ [.212,.033,-1,1,2,10],[.273,.041,-3,2,9,4],
+ [.478,.039,-2,2,10,10],[.583,.045,-3,2,9,4],
+ [.793,.043,3,1,-5,12],[.855,.028,-2,2,3,7]
+];
 export function travelCamera(camera,course,pilot,reveals){
  const absolute=pilot.s/course.length,p=absolute%1,portrait=camera.aspect<1;
  let x=0,rise=0,side=0,lift=0;
+ if(absolute>=2&&reveals)reveals=branchReveals;
  for(const [at,span,drift,height,dx,dy] of reveals||[]){
   const w=1-ramp(Math.abs(p-at),0,span);
   x+=w*drift;rise+=w*height;side+=w*dx;lift+=w*dy;
@@ -106,7 +117,7 @@ export function travelCamera(camera,course,pilot,reveals){
  // Lap 3 revisits the spline, not Wanda’s set. Replaying this sightline
  // at the same wrapped distance pulled the Battleworld camera into a
  // vanished slab and pinched its lens just as the branch opened.
- const slabLap=absolute<2;
+ const slabLap=absolute<1;
  const dive=slabLap?ramp(p,.641,.672)*(1-ramp(p,.69,.706)):0;
  const approach=slabLap?ramp(p,.647,.672)*(1-ramp(p,.687,.699)):0;
  const tunnel=slabLap?ramp(p,.703,.715)*(1-ramp(p,.763,.777)):0;
@@ -118,7 +129,7 @@ export function travelCamera(camera,course,pilot,reveals){
  // Repeat the junction framing while tracking the moving car. Both cities
  // share the same relative timing, glass and train height.
  const cross=p<.5?firstJunction:m.aftermath;
- const approachEl=ramp(p,cross-.031,cross-.016)*(1-ramp(p,cross-.01,cross+.002))*(absolute<1?1:.45);
+ const approachEl=ramp(p,cross-.031,cross-.016)*(1-ramp(p,cross-.01,cross+.002))*(absolute<1?1:0);
  const back=(portrait?19:21)+dive*(portrait?10:9)+lag-tunnel*1.6+8*approachEl;
  const f=course.at(pilot.s-back,Math.max(-11.6,Math.min(11.6,pilot.x*.89+x+dive*1.2)));
  const target=course.at(pilot.s+53,side+.83*pilot.x).p;

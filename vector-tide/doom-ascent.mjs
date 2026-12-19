@@ -333,6 +333,14 @@ function fallenAvengers(k,stage){
   rubble.drum(i%3?0x494356:0x655567,x,.02,z,.9+i%4*.47,.55,.5+i%5*.32,5,a);
  }
  for(const [x,y,z,w,d] of [[41,11,12,12,4],[33,21,5,9,4],[52,23,6,8,4],[44,31,1,11,4],[45,36,-3,8,4]]){
+  // Each resting ledge has a rock spur running back into the slope.
+  // The undersides are particularly exposed on the two return passes.
+  const root=[43,y-6,-4],toe=[x,y-2,z+d*.48];
+  const a=[x-w*.45,y+.3,z],b=[x+w*.45,y+.3,z];
+  const lip=[x,y+.32,z+d*.8];
+  rubble.face(0x3f394e,a,lip,toe);rubble.face(0x51475b,b,toe,lip);
+  rubble.face(0x44374e,root,a,toe);rubble.face(0x362e44,root,toe,b);
+  rubble.face(0x4d4155,root,b,a);
   rubble.drum(0x454058,x,y,z,w*.51,w*.42,2,6,.28);
   rubble.face(0x504655,[x-w/2,y+1.5,z-d],[x+w/2,y+1.5,z-d],[x+w/3,y+1.5,z+d],[x-w/3,y+1.5,z+d]);
  }

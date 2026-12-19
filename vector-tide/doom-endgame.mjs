@@ -5,7 +5,7 @@ import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
-import {keeperRise,stageKeeper,timelineSky} from './doom-loki-tree.mjs';
+import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
 
 export const endgameChapters=[
  [1.329,1.359,'The line holds','Thanos comes down from the summit.', 'The battle · One line against Thanos'],
@@ -68,7 +68,7 @@ function lastShot(p){
  return {
   eye:[mix(31,19,20,26,29),mix(17.5,17,16,12,10),mix(35,26.8,38.5,30,23)],
   look:[mix(34.5,27.8,35.1,32.5,32),mix(15.2,17.6,13.9,8.5,8.9),mix(3,7,4,4,4)],
-  fov:mix(31,29.5,36,36,32),portraitFov:mix(79,61,76,62,55)
+  fov:mix(31,29.5,37,39,34),portraitFov:mix(79,66,81,70,58)
  };
 }
 // Each throw has airtime and a hand-to-hand hold before the next one.
@@ -83,7 +83,7 @@ function relayTime(p){
 const takes=[
  [1.337,1.381,places.line,37,[22,10,50],[30,11,44],[34.5,9,1],33,76],
  [1.419,1.493,places.relay,0,[-4,21,76],[2,18,45],[0,10,0],31,58],
- [1.549,1.606,places.hammer,33,[25,13,38],[34,15,30],[34,13,3],37,67],
+ [1.549,1.606,places.hammer,33,[26,14,46],[34,15,31],[35,13,3],38,72],
  [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
  [1.817,1.889,places.tony],
  [1.889,1.922,funeralAt],
@@ -108,17 +108,21 @@ function pose(course,take,p){
  }
  if(at===places.line)aim[1]+=4*(1-ramp(p,1.344,1.364));
  if(at===places.field){
-  const turn=ramp(p,1.628,1.652);
+  const turn=ramp(p,1.628,1.652),check=ramp(p,1.632,1.648)*(1-ramp(p,1.653,1.672));
   aim[0]=40+1.85*turn;aim[1]+=1.5*(1-turn);
+  return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov:fov-10*check,portraitFov:portraitFov-18*check};
  }
  if(at===places.hammer){
-  const incoming=ramp(p,1.554,1.565)*(1-ramp(p,1.566,1.576)),lift=ramp(p,1.578,1.591);
-  aim[0]+=3*incoming+lift;aim[1]+=3.3*incoming+3.1*lift;
+  // Open on both ends of the throw. Close on the catch, then give the
+  // answering bolt headroom without losing Steve's eyes or the shield.
+  const incoming=1-ramp(p,1.552,1.571),lift=ramp(p,1.578,1.591);
+  aim[0]+=11*incoming+lift;aim[1]+=7*incoming+3.1*lift;
+  widen=incoming;
  }
  if(at===places.relay){
   const {i,u}=relayTime(p),a=runnerMarks[i],b=runnerMarks[i+1];
   const arc=Math.sin(Math.PI*u);
-  aim[0]=(a[0]*(1-u)+b[0]*u)*.92;
+  aim[0]=(a[0]*(1-u)+b[0]*u)*1.02;
   aim[1]=10+8.5*arc+2*ramp(p,1.45,1.469);
   aim[2]=a[1]*(1-u)+b[1]*u;
   widen=arc*arc;
@@ -181,12 +185,32 @@ function actor(k,parent,label,x,y,z,c,s=1,articulate=false){
   const shoulder=ring([0,.39,0],.56,.5);
   upper.hull(c,ring(elbow,.36,.36),shoulder,false);
   upper.face(c,...shoulder);
+  // Give the line a stepped shoulder profile, a visible hand beyond
+  // each cuff and a knee plate that follows the stride. Keep trim in
+  // each limb's existing batch so the camera move costs no extra draws.
+  const heavy=label==='Hulk holds the line';
+  const trim=heavy?0x709d58:label==='Captain Marvel'?0xc54b4a:label==='Wanda'?0xb12f50:
+   label==='Shuri'?0x806e9c:label==='Valkyrie'?0x9faec6:label.includes('Ant-Man')?0x373046:
+   label.startsWith('Captain America')?0x395793:0x838eaa;
+  const pad=(x,y,z)=>[x*side,y,z];
+  upper.face(trim,pad(-.42,.38,.5),pad(.11,.61,.32),pad(.67,.33,.45),pad(.79,-.38,.57));
+  upper.face(trim,pad(.11,.61,.32),pad(.18,.47,-.45),pad(.82,-.43,-.37),pad(.79,-.38,.57));
+  upper.face(trim,pad(.11,.61,.32),pad(.79,-.38,.57),pad(.67,.33,.45));
+  upper.face(trim,pad(.79,-.38,.57),pad(.82,-.43,-.37),pad(.69,-.56,.49));
   const cuff=ring(wrist,.34,.36);
   lower.hull(c,cuff,ring([0,.2,0],.41,.43),false);
   lower.face(colors.ink,...cuff);
+  if(!heavy){
+   const palm=ring([wrist[0],-1.51,.65],.26,.26);
+   lower.hull(label==='Wanda'||label==='Valkyrie'?skin:colors.ink,palm,cuff,false);
+   lower.face(colors.ink,...palm);
+   lower.face(trim,pad(-.51,-.99,.84),pad(.16,-.99,.84),pad(.22,-.65,.72),pad(-.49,-.73,.73));
+  }
   const knee=ring([side*.33,-1.4,.36],.44,.46);
   stride.hull(label==='Captain Marvel'?0x304883:colors.ink,knee,ring([0,.23,0],.51,.54),false);
   stride.hull(c,ring([side*.33,-2.88,.05],.36,.34),knee,false);
+  stride.face(trim,pad(-.07,-1.3,.84),pad(.33,-1.02,.83),pad(.74,-1.3,.84),pad(.33,-1.86,.72));
+  stride.face(trim,pad(.07,-2.19,.61),pad(.64,-2.35,.57),pad(.64,-2.53,.55),pad(.07,-2.38,.56));
   stride.hull(colors.ink,ring([side*.33,-3.1,.29],.43,.63),ring([side*.33,-2.54,.21],.38,.53));
   const arm=k.actor(g,label+' shoulder '+side,side*1.56,5.12,.17,upper);
   const fore=k.actor(arm,label+' elbow '+side,...elbow,lower);
@@ -274,7 +298,15 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
  palm.hull(gold,[[-.48,-1,-.37],[.46,-1,-.37],[.47,-1,.31],[-.5,-1,.31]],
   [[-.77,.47,-.35],[.72,.47,-.35],[.79,.47,.32],[-.74,.47,.32]]);
  palm.block(dark,0,-.74,0,1.2,.19,.77);
- palm.block(ochre,0,.68,0,1.51,.38,.76);
+ if(stones){
+  // Four separate knuckle guards leave a readable valley at each joint.
+  for(let i=0;i<4;i++){
+   const x=-.59+i*.387;
+   const row=(y,w,d)=>[[x-w,y,-d],[x+w,y,-d],[x+w,y,d],[x-w,y,d]];
+   palm.hull(i%2?0x97262e:0xb63034,row(.43,.196,.32),row(.81,.153,.18));
+   palm.face(gold,[x-.156,.81,.19],[x+.156,.81,.19],[x+.17,.73,.225],[x-.17,.73,.225]);
+  }
+ }else palm.block(ochre,0,.68,0,1.51,.38,.76);
  palm.face(ochre,[-.58,-.54,.322],[.55,-.54,.322],[.7,.5,.322],[-.63,.5,.322]);
  for(const [xx,yy,r,tint] of sockets){
   const bezel=size=>[[xx,yy-size,.405],[xx+size,yy,.406],[xx,yy+size,.405],[xx-size,yy,.406]];
@@ -297,20 +329,42 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
   const glove=k.actor(g,name,x,y,z,palm);glove.scale.setScalar(scale);
   return {glove};
  }
+ // The sockets face +Z. Wrap the backs of the metacarpals with red
+ // armour and let the fingertips fold away, onto the bare palm at -Z.
+ const red=0xbe3035,seam=0x582338,edge=0xffd780;
+ for(const d of [-1,1]){
+  const v=(x,y,z)=>[x*d,y,z];
+  palm.face([seam,red,red,seam],v(.51,-.62,.36),v(.84,.47,.38),v(.76,.46,-.24),v(.48,-.62,-.31));
+  palm.face(red,v(.01,-.61,.35),v(.54,-.61,.36),v(.7,.57,.387),v(.01,.58,.394));
+  palm.face(edge,v(0,-.62,.37),v(.55,-.52,.38),v(.55,-.44,.38),v(0,-.55,.37));
+  palm.face(red,v(.58,-.85,.39),v(.75,-.7,.39),v(.54,-.61,.37),v(.14,-.85,.39));
+ }
+ for(const [x,y,r] of sockets){
+  for(let j=0;j<4;j++){
+   const corner=(i,w,z)=>[x+w*Math.cos(i*TAU/4),y+w*Math.sin(i*TAU/4),z];
+   palm.face(j<2?edge:ochre,corner(j,r+.05,.41),corner(j+1,r+.05,.41),
+    corner(j+1,r+.009,.422),corner(j,r+.009,.422));
+  }
+ }
  const glove=k.actor(g,name,x,y,z,palm);glove.scale.setScalar(scale);
  const fingers=[];
+ let fingerPad;
  for(let i=0;i<4;i++){
-  const xx=-.59+i*.387, length=[.61,.87,.9,.67][i],tech=new Section();
-  tech.beam(gold,[0,0,0],[0,length*.64,.04],.23,.205);
-  tech.beam(ochre,[0,length*.60,.04],[0,length,.23],.21,.17);
-  tech.beam(dark,[0,length*.57,.17],[0,length*.69,.25],.185,.12);
-  fingers.push(k.actor(glove,'Articulated finger '+i,xx,.76,0,tech));
+  const xx=-.59+i*.387, length=[.72,.94,.86,.67][i],tech=new Section();
+  const upper=[0,length*.64,-.04],tip=[0,length,-.23];
+  tech.beam(red,[0,0,0],upper,.276,.24);
+  tech.beam(ochre,upper,tip,.244,.205);
+  tech.beam(seam,[0,length*.52,-.04],upper,.295,.27);
+  tech.face([edge,gold,gold,edge],[-.13,.1,.129],[.13,.1,.129],[.09,length*.45,.107],[-.09,length*.45,.107]);
+  const digit=k.actor(glove,'Articulated finger '+i,xx,.76,0,tech);
+  if(i===1)fingerPad=k.node(digit,...tip,'Tony middle contact');
+  fingers.push(digit);
  }
- const thumb=new Section();thumb.beam(gold,[0,0,0],[-.48,.49,.13],.29,.25);
- thumb.beam(ochre,[-.47,.48,.12],[-.48,.85,.33],.25,.20);
- const grip=k.actor(glove,'Articulated thumb',-.66,.22,.04,thumb);
- const thumbPad=k.node(grip,-.48,.85,.33,'Tony thumb contact');
- const fingerPad=k.node(fingers[1],0,.87,.23,'Tony middle contact');
+ const thumb=new Section(),thumbTip=[-.48,.85,-.33];
+ thumb.beam(red,[0,0,0],[-.48,.49,-.13],.32,.31);
+ thumb.beam(ochre,[-.47,.48,-.12],thumbTip,.26,.25);
+ const grip=k.actor(glove,'Articulated thumb',-.66,.22,-.04,thumb);
+ const thumbPad=k.node(grip,...thumbTip,'Tony thumb contact');
  return {glove,grip,fingers,thumbPad,fingerPad};
 }
 function landingBank(k,g,name,x,z,w,depth){
@@ -454,6 +508,118 @@ function battlefield(k,course,group){
  }
  return bank;
 }
+// Reinforcements arrive in waves on the empty shoulders between takes.
+// A warm opening, a line of spear tips and the glint on the shields read
+// from the driving line even when the driver never sees a Director shot.
+function reinforcements(k,bank){
+ const aperture=new Section(),rank=new Section(),horizon=new Section();
+ const rim=(i,r,z=0)=>[Math.cos(i*TAU/24)*r,Math.sin(i*TAU/24)*r,z];
+ for(let i=0;i<24;i++){
+  horizon.face(['#ffad71','#6d3151','#6d3151'],[0,-.31,-.056],rim(i,1,-.056),rim(i+1,1,-.056));
+  aperture.face(i%4?'#ffbf55':'#fffacf',rim(i,.957,.04),rim(i+1,.957,.04),rim(i+1,1),rim(i,1));
+  aperture.face(['#fff2b7','#ffc43c','#e35733'],rim(i,1.02),rim(i+.11,1.02),rim(i+.64,1.08+(i%5)*.045));
+  if(i%4)aperture.face('#ff9859',rim(i,.907),rim(i+.84,.915),rim(i+.51,.941));
+ }
+ // The opposite ridge and its spires stay upright inside the turning rim.
+ for(let i=0;i<13;i++){
+  const x=(i-6)*.124,h=(i*5%7)*.072+.06;
+  horizon.face('#542547',[x-.063,-.49,0],[x-.049,h-.19,0],[x+.04,h-.21,0],[x+.063,-.49,0]);
+  horizon.face('#ffc78e',[x-.052,h-.19,0],[x-.01,h-.074,0],[x+.04,h-.21,0]);
+ }
+ for(let i=13;i<=22;i++)horizon.face('#42203a',[0,-.21,.01],rim(i,.98,.01),rim(i+1,.98,.01));
+ for(const [x,z,s] of [[-7,2,.83],[-3.7,4,.94],[.3,6,1.14],[4,3,.95],[7,1,.91]]){
+  const v=(dx,y,dz=0)=>[x+dx*s,y*s,z+dz];
+  const dark=0x302336;
+  rank.face(dark,v(-1,5),v(-.65,3),v(.9,3),v(1.27,5.06));
+  rank.face(dark,v(-.48,4.89),v(-.66,5.86),v(.66,5.86),v(.45,5));
+  rank.face(dark,v(-.66,5.86),v(-.32,6.31),v(.32,6.37),v(.66,5.86));
+  rank.face(0xc36c45,v(-1.14,5,.1),v(-.03,3.19,.12),v(1.28,5,.1));
+  for(const d of [-1,1]){
+   rank.face(dark,v(.7*d,3.2),v(1.32*d,0,.5*d),v(.54*d,0,.5*d),v(-.18*d,3));
+  }
+  rank.face(0x775368,v(-1.66,4.48,.3),v(-.42,4.87,.43),v(-.41,3.08,.38),v(-1.11,2.37,.4));
+  rank.face('#fbc28d',v(-1.66,4.48,.36),v(-.42,4.87,.48),v(-1,4.48,.57));
+  rank.face(0x211c32,v(.7,3.27),v(1.7,4.12),v(1.63,4.68),v(.85,4.65));
+  rank.face(0x302336,v(.79,0),v(.95,0),v(2.39,8.72),v(2.22,8.7));
+  rank.face('#ffe3a3',v(2.02,8.47),v(2.42,9.96),v(2.62,8.39),v(2.25,7.93));
+ }
+ // The passing sites never overlap. Reuse the rig and move it only in
+ // the interval between waves, keeping a seek independent of frame time.
+ const waves=[[1.412,-37,16,1.379],[1.537,-42,20,1.491],[1.632,-34,13,1.594],[1.708,42,19,1.67]]
+  .map(([at,x,r,begin])=>{
+   const marker=k.site(at,x);marker.removeFromParent();
+   return {marker,at,r,begin,side:Math.sign(x)};
+  });
+ const ledge=new Section();
+ ledge.face(0x453c4d,[-12,0,-4],[12,0,-4],[12,0,16],[-12,0,16]);
+ ledge.face(0x342b40,[-12,0,16],[12,0,16],[11,-12,14],[-11,-12,14]);
+ for(const d of [-1,1])ledge.face(0x493d4a,[12*d,0,-4],[12*d,0,16],[11*d,-12,14],[11*d,-12,-3]);
+ const g=k.actor(bank,'Reinforcement ledge',...waves[0].marker.position.toArray(),ledge);
+ g.rotation.y=waves[0].marker.rotation.y-waves[0].side*.38;
+ const opening=k.actor(g,'Beyond the breach',0,12,0,horizon);
+ const gate=k.actor(opening,'Reinforcement portal',0,0,0,aperture);
+ const squad=k.actor(g,'Vanguard through the breach',0,0,0,rank);
+ return p=>{
+  const wave=waves.find(({begin,at})=>p>begin-.015&&p<at+.021);
+  g.visible=!!wave;
+  if(!wave)return;
+  const {marker,side,at,r,begin}=wave;
+  g.position.copy(marker.position);
+  g.rotation.y=marker.rotation.y-side*.38;
+  const open=ramp(p,begin,begin+.011),march=ramp(p,begin+.009,at+.002);
+  opening.position.y=r*.8;
+  opening.scale.setScalar(Math.max(.001,open*r));
+  gate.rotation.z=side*(p-begin)*47;
+  squad.visible=march>0;
+  squad.scale.setScalar(.03+1.09*ramp(p,begin+.009,begin+.014));
+  squad.position.z=8*march;
+ };
+}
+
+// The swept wings from the mountain warning return above the battlefield.
+// Use the same silhouette in pairs on the approach and in a diving attack.
+function raiders(k,bank){
+ const wing=new Section();
+ for(const d of [-1,1]){
+  const v=(x,y,z)=>[d*x,y,z],tip=v(11,.05,-3.2),joint=v(3.9,.65,1),nose=v(1.02,.18,3.6),tail=v(3,-.2,-4.4);
+  wing.face(0x282032,tip,joint,nose,tail);
+  wing.face(0x603648,tip,joint,nose);
+  wing.face(0x34233f,tail,tip,v(3.8,-.92,-.92),nose);
+  wing.face(0x473045,[0,1.48,-2],tail,nose,[0,-.49,4.3]);
+  wing.face(0x221a32,[0,-1.48,-2],tail,nose,[0,-.49,4.3]);
+  wing.face('#f7a272',v(1.11,.38,3.44),v(3.84,.71,1.07),v(3.7,.49,.84));
+  wing.face('#e97db0',tail,v(4,-.03,-4.16),v(3.7,.23,-4.29),v(3,.07,-4.41));
+  wing.face(['#ffb288','#ca487f','#72345f'],tail,v(4,-.03,-4.16),v(3.8,.22,-11));
+ }
+ const formation=k.node(bank,0,0,0,'The breach ships return');
+ const dive=k.actor(formation,'Diving breach ship',0,0,0,wing);
+ const escort=k.actor(formation,'Banking wingman',0,0,0,wing);
+ return {dive,fly:(course,p)=>{
+  const run=p<1.476?1.354:p<1.605?1.489:1.605;
+  const u=(p-run)/(run===1.605?.095:.084);
+  formation.visible=u>=0&&u<=1;
+  if(!formation.visible)return;
+  const scale=ramp(u,0,.13)*(1-ramp(u,.85,1));
+  for(const [i,ship] of [dive,escort].entries()){
+   const side=i?1:-1,hit=run===1.605&&!i?ramp(p,1.636,1.654):0;
+   const turn=Math.sin(1.37*Math.PI*u);
+   const pos=course.at(p*course.length+206-273*u+i*25,side*(70-119*u)-hit*41,54-34*turn+12*i+hit*53);
+   ship.position.copy(pos.p);
+   ship.quaternion.copy(pos.q);
+   ship.rotateY(side*.51);
+   if(run===1.605&&!i){
+    const target=course.point(places.field);
+    const frame=new Quaternion().setFromAxisAngle(up,Math.atan2(-target.forward.x,-target.forward.z));
+    const arc=new Vector3(-43+182*u,35-13*turn+hit*51,-55+37*u);
+    ship.position.lerp(arc.applyQuaternion(frame).add(target.p),ramp(u,0,.16));
+    ship.quaternion.slerp(frame.multiply(new Quaternion().setFromAxisAngle(up,1.1)),ramp(u,0,.16));
+   }
+   ship.rotateZ(side*.63*turn+hit*4.2);
+   ship.scale.setScalar((i?.84:1.19)*scale);
+  }
+ }};
+}
+
 // Fold over the right knee, keeping both greaves on the deck. Solve
 // the second thigh from the first hip height and the roll of the pelvis.
 function kneel(tony,fold){
@@ -480,12 +646,12 @@ function kneel(tony,fold){
 function fallingAsh(k,stage,figure){
  const body=figure.children.find(o=>o.isMesh).geometry;
  const {position}=body.attributes,flakes=new Section(),drift=[];
- for(let i=0;i<108;i++){
+ for(let i=0;i<196;i++){
   const j=3*((i*83)%(body.index.count/3)),point=new Vector3();
   for(let n=0;n<3;n++)point.add(new Vector3().fromBufferAttribute(position,body.index.getX(j+n)));
   point.multiplyScalar(figure.scale.x/3).applyAxisAngle(up,-.22);
-  const size=.13+.29*(i*29%23)/23;
-  const tint=[0x5b4960,0xc5a09a,0x9e8893,0xc38061,0x544757][i%5];
+  const size=.115+.41*(i*29%23)/23;
+  const tint=[0x453346,0xa88376,0x6c5061,0xdc9265,0x433648][i%5];
   flakes.face(tint,[0,0,0],[size,0,0],[0,size,size]);
   drift.push({point,size,start:1.847+(1-point.y/17)*.006+(i*31%37)*.00014,spin:i*2.4});
  }
@@ -498,8 +664,8 @@ function fallingAsh(k,stage,figure){
   for(const [i,{point,size,start,spin}] of drift.entries()){
    const t=Math.max(0,Math.min(1,(p-start)/(.017+.002*(i%4))));
    const a=spin+t*10,r=size*Math.min(1,t*20)*(1-t*t);
-   const x=point.x-t*(4+i%11)+1.4*Math.sin(a)*t;
-   const y=point.y+t*(7+i%13),z=point.z+t*(i%9-3);
+   const x=point.x+t*(6+i%16)+2.9*Math.sin(a)*t;
+   const y=point.y+t*(3+i%13)+t*Math.cos(a)*1.7,z=point.z+t*(i%9-3);
    attr.setXYZ(3*i,x,y,z);
    attr.setXYZ(3*i+1,x+r*Math.cos(a),y-r,z+r*Math.sin(a));
    attr.setXYZ(3*i+2,x+r*Math.sin(a),y+r*.9,z+r*Math.cos(a));
@@ -510,6 +676,7 @@ function fallingAsh(k,stage,figure){
 function stages(k,{group,course,scene}){
  const practical=scene?.children.find(o=>o.isPointLight);
  const escarpment=battlefield(k,course,group);
+ const assemble=reinforcements(k,escarpment),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
  ruinedDeck(k,line,'Broken field stones under the line',35,2,32,0x414057);
@@ -550,7 +717,7 @@ function stages(k,{group,course,scene}){
  const relay=make(places.relay,'Gauntlet relay across the landing');
  for(const d of [-1,1])landingBank(k,relay,'Fractured relay bank',34*d,0,30,50);
  shadows(k,relay,...runnerMarks.map(([x,z])=>[x,z,5]));
- const runners=[];
+ const runners=[],mantles=[];
  for(const [i,[c,name]] of [[colors.teal,'Valkyrie'],[colors.red,'Wanda'],[colors.blue,'Captain Marvel'],[colors.ink,'Shuri']].entries()){
   const [x,z]=runnerMarks[i];
   const silhouette=actor(k,relay,name,x,0,z,c,i<2?2.12:2.46,true);runners.push(silhouette);
@@ -563,20 +730,25 @@ function stages(k,{group,course,scene}){
    blade.face(0x8299b8,[-.23,-.2,0],[.4,4.75,0],[-.32,.68,0]);
    blade.beam(0xd09b69,[-.65,.23,0],[.64,.23,0],.19);
    k.faces(silhouette.userData.limbs[1].grip,blade);
-   traits.hull(0x4f5479,[[-1.7,2,-1.1],[1.4,2,-1.1],[.1,5.8,-.7]],
-    [[-1.7,2,-1.3],[1.4,2,-1.3],[.1,5.8,-.9]]);
+   for(const d of [-1,1]){
+    traits.face(0xf2e9df,[.3*d,6.32,.96],[.67*d,6.32,.91],[.63*d,6.17,.94],[.29*d,6.24,.95]);
+    traits.face(0xb1bacb,[1.6*d,5.51,.73],[1.35*d,5.69,.44],[1.84*d,5.33,.56],[2.18*d,4.99,.46]);
+   }
+   carve(traits,0x2a2034,[[6.93,.32,.34,-.42],[7.49,.63,.58,-.49],[7.82,.38,.41,-.48]],5);
   }else if(name==='Wanda'){
    polygon(traits,0xff5367,[-1.09,6.92,.99],[-.65,7.76,1],[0,7.31,1.25],[.67,7.76,1],[1.11,6.92,1],[.52,7.16,1.19],[0,7.0,1.21],[-.52,7.16,1.19]);
    carve(traits,0x683847,[[5.13,1.23,.50,-.28],[6.37,1.09,.65,-.28],[7.18,.85,.62,-.15]],5);
    polygon(traits,0xba5667,[-1.44,5.43,.96],[0,5.03,1.03],[1.44,5.43,.96],[.73,4.27,1.02],[0,4.07,1.03],[-.73,4.27,1.02]);
-   traits.hull(0x7f253f,[[-1.73,1,-1.05],[1.7,1,-1.05],[0,5.68,-.8]],
-    [[-1.73,1,-1.2],[1.7,1,-1.2],[0,5.68,-.95]]);
    for(const d of [-1,1]){
     traits.face(0x883345,[d*.58,7.02,.73],[d*1.06,6.66,.33],[d*1.46,4.83,.65],[d*.87,5.54,.79]);
    }
    const magic=new Section();
    disc(magic,'#ff4565',0,0,.15,.54,.57,7);
    disc(magic,'#ffc4aa',0,.1,.19,.29,.34,6);
+   for(let i=0;i<12;i++){
+    const v=(j,r)=>[r*Math.cos(j*TAU/12),r*Math.sin(j*TAU/12),.17];
+    magic.face('#ff567d',v(i,.76),v(i+.75,.83),v(i+1,.72),v(i,.69));
+   }
    k.faces(silhouette.userData.limbs[0].grip,magic);
   }else if(name==='Captain Marvel'){
    const star=Array.from({length:8},(_,j)=>[(j%2?.26:.81)*Math.sin(j*TAU/8),4.66+(j%2?.26:.79)*Math.cos(j*TAU/8),1.01]);
@@ -584,6 +756,10 @@ function stages(k,{group,course,scene}){
    polygon(traits,0xb94f50,[-1.65,5.43,.90],[-.34,5.28,.92],[0,5.07,1.00],[.34,5.28,.92],[1.65,5.43,.90],[1.24,5.68,.95],[-1.24,5.68,.95]);
    polygon(traits,0xb94f50,[-1.2,3.38,.88],[1.2,3.38,.88],[1.24,3.69,.91],[0,3.58,.94],[-1.24,3.69,.91]);
    carve(traits,[0xc79155,0xdfaf6c,0xe8c27b],[[5.53,.58,.52,-.41],[6.43,1.1,.66,-.2],[7.0,1.04,.78,-.1],[7.23,.77,.69,.19]],5);
+   for(const d of [-1,1]){
+    traits.face(0xe4ae55,[d*.1,4.8,1.06],[d*1.49,5.32,.98],[d*1.45,5.16,1.02],[d*.1,4.63,1.05]);
+    traits.face('#fff9b2',[d*.16,6.41,.96],[d*.62,6.47,.88],[d*.4,6.35,.94]);
+   }
   }else{
    carve(traits,0x291f32,[[6.44,.93,.78,.05],[6.88,1.01,.78,.06],[7.49,.56,.54,.07]],5);
    for(const sign of [-1,1]){
@@ -595,10 +771,36 @@ function stages(k,{group,course,scene}){
     cuff.face('#86e6fc',[-.19,-.74,.925],[.19,-.74,.925],[.12,-1.02,1.03],[-.12,-1.02,1.03]);k.faces(wrist,cuff);
    }
   }
+  if(i<2){
+   // A split hem trails the shoulder turn. Pivot at the neck seam so
+   // the fabric can lift behind the planted feet on the follow-through.
+   const cloth=new Section(),dyes=i?[0x7c1537,0xbc3352]:[0x405b8a,0x9db5e1];
+   const hem=j=>[(j-2)*1.19,-4.48+(j%2)*.37,-1.9-(j%2)*.61];
+   const seam=j=>[(j-2)*.71,0,0];
+   for(let j=0;j<4;j++)cloth.face(dyes[j%2],seam(j),seam(j+1),hem(j+1),hem(j));
+   mantles.push(k.actor(silhouette,name+' mantle',0,5.24,-.58,cloth));
+  }
   k.faces(silhouette,traits);
-
  }
- const {glove:gauntlet}=armoredGauntlet(k,relay,'The stones change hands',-37,8,14,2.4);
+ const {glove:gauntlet}=armoredGauntlet(k,relay,'The stones change hands',-37,8,14,2.7);
+ const cuff=new Section();
+ carve(cuff,[0x803928,0xe9a14b,0x884527],[[-1.24,.82,.54],[-1.13,.85,.57],[-.89,.65,.46],[-.8,.62,.43]],8);
+ for(const d of [-1,1]){
+  cuff.face('#ffe798',[d*.68,-1.06,.34],[d*.39,-.52,.38],[d*.23,-.48,.37],[d*.58,-1.06,.42]);
+  cuff.face('#ffd281',[d*.71,.59,.39],[d*.12,.63,.39],[d*.3,.69,.39],[d*.68,.72,.39]);
+ }
+ k.faces(gauntlet,cuff);
+ // The grip is on the inside lining. Leave the runner's fingers inside
+ // the shell even as the recipient folds their wrist on the catch.
+ for(const shell of gauntlet.children)shell.position.z=.37;
+ // Three tapered gold streaks start on the flying cuff. They collapse
+ // into each new grip rather than persisting through the catch.
+ const streaks=new Section();
+ for(const d of [-1,0,1]){
+  const base=d*.83;
+  streaks.face(['#fff5b4','#ffc668','#be6041'],[0,base-.14,0],[0,base+.12,0],[d?8:11,base*1.65,0]);
+ }
+ const trail=k.actor(relay,'Gauntlet flight streaks',-37,8,14,streaks);
 
  const hammer=make(places.hammer,'Steve catches Mjolnir');
  landingBank(k,hammer,'Shattered hammer landing',34,0,32,27);
@@ -611,16 +813,27 @@ function stages(k,{group,course,scene}){
   [[-1.99,5.02,-.67],[1.99,5.02,-.67],[1.99,5.02,.67],[-1.99,5.02,.67]]);
  for(const d of [-1,1]){
   iron.block(0xd6e7ef,d*2.09,4.19,0,.31,1.53,1.47);
-  iron.beam(colors.ice,[d*1.78,3.70,.786],[d*.87,4.63,.77],.125,.085);
+  for(const face of [-1,1]){
+   const p=(x,y,h=0)=>[d*x,y,face*(.786-.052*(y-3.35)+h)];
+   iron.face(0x506181,p(1.87,3.54),p(1.87,4.81),p(.61,4.81));
+   iron.face('#8ee3ff',p(1.78,3.69,.018),p(.79,4.64,.018),p(1.05,4.64,.018));
+   iron.face(0x5e7092,p(0,3.57),p(.72,4.2),p(0,4.78));
+   iron.face('#cbf6fe',p(0,3.85,.018),p(.38,4.2,.018),p(0,4.57,.018));
+  }
  }
  iron.block(0x674246,0,1.23,0,.72,4.25,.64);
  for(let i=0;i<7;i++){
   const y=-.59+i*.53;
   iron.face(0xc48960,[-.36,y,.33],[.36,y+.14,.33],[.36,y+.28,.33],[-.36,y+.14,.33]);
  }
- iron.beam(0x63444e,[0,-.90,0],[.90,-1.42,.32],.21,.11);
- iron.beam(0x63444e,[.90,-1.42,.32],[.28,-1.78,.26],.21,.11);
  const club=k.actor(hammer,'Mjolnir comes to Steve',44,13,0,iron);
+ const strap=new Section();
+ const cord=i=>[.57*Math.sin(i*TAU/10),.85*(Math.cos(i*TAU/10)-1),.1*Math.sin(i*TAU/5)];
+ for(let i=0;i<10;i++){
+  const edge=j=>cord(j).map((x,k)=>k===0?x*1.29:k===1?x*1.13-.09:x);
+  strap.face(0x754333,cord(i),cord(i+1),edge(i+1),edge(i));
+ }
+ const loop=k.actor(club,'Mjolnir wrist loop',0,-.87,0,strap);
  const surgeShape=new Section();
  // Scale the bolt about its contact on the hammer, never about the hand.
  const bolt=[[0,0,0],[.94,1.9,.12],[.23,2.24,.37],[2.1,4.16,.14],[1.4,5.1,.19],
@@ -653,7 +866,11 @@ function stages(k,{group,course,scene}){
  smash.face(0x303b33,[-.86,6.62,.69],[.86,6.62,.69],[.72,7.03,.58],[-.69,7.12,.58]);
  smash.face(0x60783f,[-.79,6.48,.86],[.80,6.48,.86],[.61,6.25,.925],[-.61,6.25,.925]);
  for(const d of [-1,1]){
-  smash.face(0x9ab66b,[d*.08,5.27,.93],[d*1.51,5.46,.93],[d*.85,4.63,.87],[0,4.52,.93]);
+  smash.face(0x9ab66b,[d*.08,5.27,.93],[d*1.51,5.46,.93],[d*1.07,4.62,1.06],[0,4.52,1.08]);
+  smash.face(0x648f4a,[d*.08,4.49,1.08],[d*1.07,4.62,1.06],[d*.62,4.29,.99],[0,4.21,.98]);
+  smash.face(0x628646,[d*.18,4.05,.97],[d*.71,4.17,.96],[d*.53,3.84,.89],[d*.19,3.78,.92]);
+  smash.face(0x303b33,[d*.26,6.73,.67],[d*.67,7.07,.58],[d*1.03,6.65,.43],[d*.91,6.16,.38]);
+  smash.face(0x293930,[d*.11,6.32,.957],[d*.68,6.46,.934],[d*.51,6.31,.954],[d*.16,6.24,.97]);
   const fist=new Section();
   fist.hull(0x79a863,[[-.41,-.43,-.32],[.41,-.43,-.32],[.41,-.43,.39],[-.41,-.43,.39]],
    [[-.47,.24,-.40],[.47,.24,-.40],[.47,.24,.41],[-.47,.24,.41]]);
@@ -682,11 +899,35 @@ function stages(k,{group,course,scene}){
   suit.beam(0x9cb1c2,[d*.89,6.42,.18],[d*1.12,7.41,.09],.14);
   suit.face(0xbacabf,[d*.77,6.29,.91],[d*.23,5.77,.97],[d*.3,6.12,.98]);
   suit.face(0x9f3041,[d*1.21,5.07,1],[d*.7,4.39,1.01],[d*.47,4.63,1.02]);
+  suit.face(0x8c98ad,[d*.77,4.61,1.01],[d*1.38,5.28,.98],[d*.68,4.08,1.03],[d*.24,3.95,1.04]);
+  suit.face(0x343648,[d*.17,3.64,.97],[d*1.08,3.65,.84],[d*1.19,3.28,.77],[d*.17,3.26,.88]);
  }
+ disc(suit,0xc5c8d2,0,3.47,.98,.31,.31,8);
+ disc(suit,'#f87b64',0,3.47,1,.2,.2,8);
  disc(suit,0x211f38,0,6,.98,.23,.21,6);
  disc(suit,0xc8dae4,0,6,1,.135,.13,6);
  k.faces(giant,suit);
- const {figure:foe,arm:counter}=battleTitan(k,field,'Thanos held back',47.5,0,2,2.14);
+ const {figure:foe,arm:counter,grip:block}=battleTitan(k,field,'Thanos held back',47.5,0,2,2.14);
+ const guardHand=new Section();
+ carve(guardHand,[0x6e3f63,0x9d5982],[[0,.46,.46],[.43,.61,.54],[.93,.49,.48]],6);
+ for(let i=0;i<3;i++)guardHand.face(0x71405e,[-.53,.19+.19*i,.34],[-.37,.24+.19*i,.49],[-.37,.31+.19*i,.49],[-.53,.28+.19*i,.34]);
+ k.faces(block,guardHand);
+ const knuckle=k.node(hulk.userData.limbs[1].grip,.41,-.43,-.11,'Hulk knuckle');
+ const palm=k.node(block,-.245,.93,.48*Math.cos(Math.PI/6),'Thanos guard contact');
+ const sparks=new Section(),flare=new Section();
+ for(let i=0;i<10;i++){
+  const ray=(j,r)=>[Math.cos(j*TAU/10)*r,Math.sin(j*TAU/10)*r,0];
+  sparks.face(['#ffc678','#fff0bd','#ff8d45'],ray(i-.37,.74),ray(i+.19,.74),ray(i,i%2?2.6:3.9));
+ }
+ const clash=k.actor(field,'Hulk stops the gauntlet',40,11,3,sparks);
+ const repulsor=rhodey.userData.limbs[1].grip;
+ disc(flare,'#ff9062',0,0,.12,.54,.59,8);disc(flare,'#ffffde',0,0,.17,.34,.38,8);
+ const muzzle=k.actor(repulsor,'War Machine palm cannon',0,0,0,flare);
+ const streak=new Section();
+ for(const d of [-1,1]){
+  streak.face(['#ff804b','#fff3a6','#ffbe59'],[d*.15,0,0],[0,.11,1],[0,-.11,1]);
+ }
+ const tracer=k.actor(field,'Cover fire',24,9,-5,streak);
 
  const snap=make(places.tony,'Tony’s last snap');
  ruinedDeck(k,snap,'Ruined command deck with fractured copper seams',34,2,34,0x48424e);
@@ -700,7 +941,7 @@ function stages(k,{group,course,scene}){
   if(colours)armor.push({colours,original:colours.array.slice(),lamp:o.material.isMeshBasicMaterial,
    eyes:o.parent.name==='Flight helmet'});
  });
- let lastWear=-1;
+ let lastWear=-1,lastDim=-1;
  const {hinge:tonyArm,grip:tonyGrip}=tony.userData.actingArm;
  const inlay=new Section();
  const hand=armoredGauntlet(k,tonyGrip,'Tony’s six Stones',.06,.43,.68,1.08,inlay),fist=hand.glove;
@@ -736,19 +977,25 @@ function stages(k,{group,course,scene}){
  tonyGrip.add(impulse);
  const {figure:vanishing,arm:guard,grip:titanGrip}=battleTitan(k,snap,'Thanos after Tony’s snap',45,0,-1,2.3);
  const {glove:gauntletShell}=armoredGauntlet(k,titanGrip,'Thanos retains the gauntlet',0,.84,.23,1,null);
- const disintegrate={value:0};
+ const disintegrate={value:0},deckHeight={value:snap.position.y};
  vanishing.traverse(o=>{
   if(!o.isMesh)return;
   o.material=o.material.clone();
   o.material.onBeforeCompile=sh=>{
    sh.uniforms.disintegrate=disintegrate;
-   sh.vertexShader='varying vec3 dustPos;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n dustPos=position;');
-   sh.fragmentShader='uniform float disintegrate;varying vec3 dustPos;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+   // Compare all parts in one vertical frame, including the moving
+   // forearm and the empty shell. Keep the grain glued to its own facets.
+   sh.uniforms.deckHeight=deckHeight;
+   sh.vertexShader='varying vec3 dustPos; varying float ashHeight; uniform float deckHeight;\n'+
+    sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n dustPos=position; ashHeight=(modelMatrix*vec4(position,1.)).y-deckHeight;');
+   sh.fragmentShader='uniform float disintegrate;varying vec3 dustPos; varying float ashHeight;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 cell=floor(dustPos*6.);
     float grain=fract(sin(dot(cell,vec3(17.7,67.2,43.4)))*43158.55);
-    float gate=grain*.43+.56*(1.-clamp(dustPos.y/8.7,0.,1.));
+    float gate=grain*.43+.56*(1.-clamp(ashHeight/20.,0.,1.));
     if(disintegrate>gate)discard;
-    outgoingLight=mix(outgoingLight,vec3(.31,.27,.3),disintegrate*.76);
+    // A thin hot edge on surviving facets marks the advancing break.
+    float ember=(1.-smoothstep(.005,.065,gate-disintegrate))*smoothstep(.01,.18,disintegrate);
+    outgoingLight=mix(outgoingLight,vec3(.09,.05,.08),disintegrate*.8)+vec3(1.,.39,.1)*ember;
     #include <opaque_fragment>`);
   };
  });
@@ -778,7 +1025,7 @@ function stages(k,{group,course,scene}){
     .52*(1-resolve)+.24*resolve-.34*after,.06*resolve+.2*after);
   }
   jets.visible=p<1.798;
-  for(const plate of plates)plate.color.setRGB(1,1-.88*ready,1-.72*ready);
+  for(const plate of plates)plate.color.setRGB(1,1-.88*ready,1-.72*ready).multiplyScalar(1-.67*after);
 
   const inspect=ramp(p,1.812,1.826)*(1-ramp(p,1.846,1.861));
   const hold=ramp(p,1.766,1.798)*ready+.74*inspect;
@@ -799,7 +1046,8 @@ function stages(k,{group,course,scene}){
   const crossing=Math.sin(Math.PI*take);
   stones.position.z+=1.25*crossing;
   stones.position.y+=.54*crossing;
-  facets.material.color.setScalar(1+.8*crossing);
+  const charge=ramp(p,1.831,1.847),burnout=ramp(p,1.849,1.861);
+  facets.material.color.setScalar((1+.8*crossing+.68*charge)*(1-.97*burnout));
  }
  const driftAsh=fallingAsh(k,snap,vanishing);
 
@@ -816,7 +1064,11 @@ function stages(k,{group,course,scene}){
    void main(){
     vec2 uv=windowUV;
     float ring=length((uv-vec2(.5,.22))*vec2(1.63,1.04));
-    float arch=1.-smoothstep(.75,.88,ring);
+    // A seam opens from the centre. Once the branch is chosen, pull the
+    // luminous border apart and let the pilot see clean road beyond.
+    float aperture=abs(uv.x-.5)-wake*.53;
+    float seam=1.-smoothstep(.005,.033,abs(aperture));
+    float arch=(1.-smoothstep(.75,.88,ring))*(1.-smoothstep(.0,.05,aperture));
     float loom=sin(uv.x*22.+sin(uv.y*16.+flow)*1.91+flow*2.1);
     float waves=.42+.45*smoothstep(-.2,.82,loom);
     float side=smoothstep(.34,.51,abs(uv.x-.5));
@@ -834,8 +1086,10 @@ function stages(k,{group,course,scene}){
     vec3 farSide=mix(vec3(.16,.32,.56),vec3(.37,.60,.42),land)*lit;
     farSide=mix(farSide,vec3(1.,.73,.43),crack);
     vec3 colour=mix(jade,mix(vec3(.23,.10,.23),farSide,planet),destination*.93);
-    float alpha=wake*arch*(.25+.22*waves+side*.2+destination*(.17+.23*planet))*smoothstep(0.,.09,uv.y);
-    gl_FragColor=vec4(colour,alpha);
+    colour=mix(colour,vec3(1.,.82,.41),seam);
+    float alpha=arch*smoothstep(0.,.27,wake)*(.22+.19*waves+side*.2+destination*(.14+.34*planet)+seam*.57)*smoothstep(0.,.09,uv.y);
+    float edge=smoothstep(0.,.073,min(uv.x,1.-uv.x))*(1.-smoothstep(.95,1.,uv.y));
+    gl_FragColor=vec4(colour,alpha*edge);
    }`
  }));
  veil.name='Loki’s visible timeline membrane';veil.position.set(0,15.5,0);veil.userData.opticalOnly=true;veil.raycast=()=>{};
@@ -843,12 +1097,14 @@ function stages(k,{group,course,scene}){
 
  const trunk=k.node(tree,0,0,-16,'Yggdrasil timeline frame');
  const jade='#73f5c8',mint='#bbffe9';
- let keep;
+ let keep,branch;
  // The twin roots leave the road as clear as a real gateway; artery
  // branches braid over the roof, never obstruct the racing surface.
  for(const side of [-1,1]){
   const stem=[new Vector3(side*29,-15,12),new Vector3(side*24,5,7),new Vector3(side*32,16,2),new Vector3(side*26,29,-8),new Vector3(side*15,39,-15),new Vector3(0,45,-19)];
-  k.rail(trunk,'#529c82',stem,1.74,undefined,4);
+  k.rail(trunk,'#1c674f',stem,1.74,undefined,4);
+  livingBoughs(k,trunk,stem,side);
+  if(side===-1)branch=newBranch(course,tree,stem.at(-1).clone().add(trunk.position));
   for(let j=0;j<3;j++){
    const start=stem[j+2],end=start.clone().add(new Vector3(side*(24-j*2),13+j*3,-14-j*2));
    const fork=k.rail(trunk,j%2?mint:jade,[start,start.clone().lerp(end,.52).add(new Vector3(0,4,-4)),end],.81,undefined,3);
@@ -859,13 +1115,15 @@ function stages(k,{group,course,scene}){
  return (t,p)=>{
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(escarpment,1.329,1.889);
+  if(escarpment.visible){assemble(p);fly(course,p);}
   on(line,1.329,1.395);on(relay,1.367,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.67,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
-  on(threshold,1.973,2.043);keep(p);
-  veilUniform.wake.value=ramp(p,1.973,1.995)*(1-ramp(p,2.0,2.027));
+  on(threshold,1.973,2.043);keep(p);branch(p);
+  veilUniform.wake.value=ramp(p,1.973,1.991)*(1-ramp(p,2.0,2.027));
+  veil.scale.x=1+.86*ramp(p,1.997,2.004);
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
-  veilUniform.destination.value=ramp(p,1.980,1.994)*(1-ramp(p,2.0,2.010));
+  veilUniform.destination.value=ramp(p,1.980,1.992)*(1-ramp(p,1.997,2.004));
   if(line.visible){
    const descent=ramp(p,1.34,1.358),brace=ramp(p,1.344,1.361);
    const land=ramp(p,1.355,1.359)*(1-ramp(p,1.359,1.366)),advance=ramp(p,1.361,1.378);
@@ -902,6 +1160,10 @@ function stages(k,{group,course,scene}){
     runner.position.set(x-side*(reach+.63*send),0,z+.72*reach);
     runner.rotation.z=side*(.11*reach-.16*tuck+.07*send);
     runner.rotation.y=-side*(.24+.18*reach+.18*send);
+    if(mantles[j]){
+     const swing=ramp(p,release-.001,release+.004)*(1-ramp(p,release+.004,release+.013));
+     mantles[j].rotation.set(.09*reach+.34*swing,-side*(.28*reach+.47*swing),side*(-.27+.25*tuck-.21*send));
+    }
     for(const {side:d,arm,fore,leg,grip} of runner.userData.limbs){
      const lead=side===d,weight=lead?1:.53;
      arm.rotation.set(-.21-weight*(.8*reach-.58*tuck+.6*send),0,d*(.17+.22*weight*reach-.29*send));
@@ -913,14 +1175,22 @@ function stages(k,{group,course,scene}){
     }
     plant(runner,side*.46*send);
    }
-   const arc=Math.sin(Math.PI*u);
-   gauntlet.position.copy(inStage(grips[i],relay)).lerp(inStage(grips[i+1],relay),u);
+   const arc=Math.sin(Math.PI*u),from=inStage(grips[i],relay),to=inStage(grips[i+1],relay);
+   gauntlet.position.copy(from).lerp(to,u);
    gauntlet.position.y+=10.6*arc;
-   gauntlet.rotation.set(.21+.4*Math.sin(u*TAU),.08+.42*arc,-.37*Math.cos((i+u)*Math.PI));
-   gauntlet.scale.setScalar(2.4+.19*arc);
-   if(practical&&show){
+   gauntlet.rotation.set(-.13+.19*Math.sin(u*TAU),-.011*gauntlet.position.x,-.27*Math.cos((i+u)*Math.PI),'YXZ');
+   gauntlet.scale.setScalar(2.7+.36*arc);
+   trail.visible=arc>.01;
+   if(trail.visible){
+    trail.position.copy(gauntlet.position);
+    const back=from.sub(to);back.y-=10.6*Math.PI*Math.cos(Math.PI*u);
+    trail.quaternion.setFromUnitVectors(new Vector3(1,0,0),back.normalize());
+    trail.scale.setScalar(arc);
+   }
+   const catchLight=ramp(p,1.417,1.425)*(1-ramp(p,1.488,1.501))*(1-arc);
+   if(practical&&(show||catchLight)){
     gauntlet.localToWorld(practical.position.set(0,.5,1.6));
-    practical.color.set(0xffbc70);practical.intensity=140*show;
+    practical.color.set(0xffbc70);practical.intensity=140*show+68*catchLight;
    }
   }
   if(hammer.visible){
@@ -938,6 +1208,7 @@ function stages(k,{group,course,scene}){
     club.position.lerp(hammer.worldToLocal(lead),pass);
    }
    club.rotation.set(.30*(1-incoming)-.19*lift,.3,(1-incoming)*TAU-.31+.26*lift-.4*recoil);
+   loop.rotation.z=.71*Math.sin((p-1.552)*290)*(1-lift)+.32*lift-.23*lower;
    const charge=ramp(p,1.586,1.591)*(1-ramp(p,1.593,1.600));
    surge.visible=charge>.01;
    if(practical&&charge>0){
@@ -945,23 +1216,26 @@ function stages(k,{group,course,scene}){
     practical.color.set(0x77ddff);practical.intensity=210*charge;
    }
    surge.scale.set(charge*(1+.14*Math.sin(charge*15)),charge,charge);
+   surge.quaternion.copy(club.quaternion).invert();
   }
   if(field.visible){
-   // Hulk moves from cover, plants both feet, then checks Thanos short of
-   // contact. Thanos yields away into depth, never crossing Hulk's stance.
+   // The forward fist arrests the guard. Hold the contact through the
+   // change of weight, then let the two silhouettes separate again.
    const enter=eased(ramp(p,1.597,1.625)),
     brace=eased(ramp(p,1.627,1.642)),
     impact=ramp(p,1.642,1.649)*(1-ramp(p,1.650,1.662)),
     yieldBack=eased(ramp(p,1.645,1.670)),
     resume=eased(ramp(p,1.670,1.690)),
     stride=Math.sin(enter*Math.PI);
-   hulk.position.set(28+5*enter+1.2*impact,0,4.8-.9*enter);
+   const windup=ramp(p,1.624,1.635)*(1-ramp(p,1.641,1.648));
+   hulk.position.set(28+5*enter-2.36*windup+.57*impact,0,4.8-.9*enter);
    hulk.rotation.set(-.08-.13*brace,.48+.22*brace-.13*resume,-.12*stride-.10*impact);
    for(const {arm,fore,leg,side} of hulk.userData.limbs){
-    const hit=side<0?1:.65;
+    const hit=side<0?.32:.65;
     arm.rotation.set(-.20-.79*brace-.39*impact*hit,.13*side,-side*(.21+.15*brace));
+    if(side<0)arm.rotation.z-=.61*brace;
     fore.rotation.x=-.24-.73*brace+.63*impact*hit;
-    leg.rotation.x=side*.48*stride-.14*brace;
+    leg.rotation.x=side*(.48*stride+.21*windup)-.14*brace;
    }
    plant(hulk,.8*stride);
    const cover=ramp(p,1.612,1.638)*(1-ramp(p,1.654,1.674));
@@ -972,6 +1246,17 @@ function stages(k,{group,course,scene}){
    support.fore.rotation.x=-.67+.42*cover;
    rhodey.userData.limbs[0].arm.rotation.x=-.28-.53*cover;
    plant(rhodey);
+   const salvo=ramp(p,1.619,1.623)*(1-ramp(p,1.636,1.639));
+   muzzle.visible=tracer.visible=salvo>0;
+   if(salvo){
+    const u=((p-1.619)/.006)%1;
+    const start=inStage(repulsor,field),end=inStage(dive,field);
+    const aim=end.clone().sub(start);
+    muzzle.scale.setScalar(salvo*(1.34-u));
+    tracer.position.lerpVectors(start,end,.78*u);
+    tracer.scale.set(salvo,salvo,.22*aim.length());
+    tracer.quaternion.setFromUnitVectors(new Vector3(0,0,1),aim.normalize());
+   }
    const grow=ramp(p,1.605,1.639),guardRear=ramp(p,1.631,1.646);
    giant.scale.setScalar(2.53+.83*grow);
    giant.position.set(64.7-.61*impact,0,-11.9+.68*enter);
@@ -983,28 +1268,54 @@ function stages(k,{group,course,scene}){
    plant(giant);
    counter.rotation.set(-.41-1.54*brace+.68*yieldBack,.15,-.35*impact);
    foe.rotation.set(.13*brace-.24*yieldBack,-.63+.33*yieldBack,-.18*yieldBack);
-   foe.position.set(47.5+2.7*yieldBack,0,2.3-2.7*yieldBack);
+   // Rotate the guard out of the bracer, then solve the contact in the
+   // deck plane. Only the hand flexes vertically so the boots stay down.
+   const normal=up.clone().applyQuaternion(foe.quaternion.clone().invert());
+   const sole=1.44*Math.abs(normal.x)-.5*normal.z+.67*Math.abs(normal.z);
+   foe.position.set(47.5+3.3*yieldBack,sole*foe.scale.y,2.3-2.7*yieldBack);
+   block.quaternion.copy(counter.quaternion).invert();
+   block.rotateX(Math.PI*(1-brace));
+   block.scale.y=1;
+   const lock=ramp(p,1.642,1.648)*(1-ramp(p,1.652,1.662));
+   const contact=inStage(knuckle,field);
+   if(lock){
+    block.scale.y+=lock*(contact.y-inStage(palm,field).y)/(.93*normal.y*foe.scale.y);
+    const offset=contact.clone().sub(inStage(palm,field));
+    offset.y=0;
+    foe.position.addScaledVector(offset,lock);
+   }
+   const burst=ramp(p,1.646,1.648)*(1-ramp(p,1.648,1.653));
+   clash.visible=burst>0;
+   if(clash.visible){
+    clash.position.copy(contact);clash.position.z+=1.34;
+    clash.scale.setScalar(burst);
+    if(practical){
+     clash.localToWorld(practical.position.set(0,0,1));
+     practical.color.set(0xffc67b);practical.intensity=100*burst;
+    }
+   }
   }
   if(snap.visible){
    const u=ramp(p,1.847,1.866);
    const press=ramp(p,1.837,1.847),release=ramp(p,1.847,1.851),tension=press*(1-release);
-   const resolve=ramp(p,1.817,1.839),after=ramp(p,1.853,1.879);
+   // After the blast he catches himself once, then the knees give out.
+   const resolve=ramp(p,1.817,1.839),buckling=ramp(p,1.853,1.862);
+   const after=.33*buckling-.08*ramp(p,1.862,1.866)+.75*ramp(p,1.866,1.878);
    tony.rotation.y=.38*(1-resolve)-.16*resolve+.08*after;
    tony.rotation.z=.022*resolve-.96*after;
-   tony.rotation.x=.18*after;
+   tony.rotation.x=.18*after-.12*Math.sin(Math.PI*buckling);
    if(p>=1.817)kneel(tony,after);
    else{
     tony.position.set(0,0,0);
     for(const {hip,hinge} of tony.userData.legs){hip.quaternion.identity();hinge.quaternion.identity();}
    }
-   const dim=ramp(p,1.866,1.885);
-   const wear=after+dim;
-   if(lastWear!==wear){
-    lastWear=wear;
+   const dim=.58*ramp(p,1.865,1.872)-.14*ramp(p,1.872,1.875)+.56*ramp(p,1.875,1.888);
+   if(lastWear!==after||lastDim!==dim){
+    lastWear=after;lastDim=dim;
     for(const {colours,original,lamp,eyes} of armor){
      for(let i=0;i<original.length;i+=3){
       const gray=(original[i]*.30+original[i+1]*.50+original[i+2]*.20)*.78+.07;
-      for(let j=0;j<3;j++)colours.array[i+j]=lamp?original[i+j]*(1-dim*(eyes?.96:.62)):
+      for(let j=0;j<3;j++)colours.array[i+j]=lamp?original[i+j]*(1-dim*(eyes?.99:.86)):
        original[i+j]+(gray-original[i+j])*after;
      }
      colours.needsUpdate=true;
@@ -1012,26 +1323,31 @@ function stages(k,{group,course,scene}){
    }
    const spent=ramp(p,1.849,1.866);
    tonyArm.rotation.set(.48-.69*resolve+1.34*spent,-.19*(1-resolve)-.39*after,-.37*(1-resolve)+.19*after);
-   fist.scale.setScalar(1.11+.24*resolve);
-   fist.rotation.set(-.31*press,.18*release,-.14*press);
+   fist.scale.setScalar(1.11+.42*resolve);
+   // Keep the dorsal plates square to the camera through the release.
+   fist.rotation.set(.19*resolve-.14*press,-.17*resolve+.23*press-.17*release,-.14*press);
    const arc=ramp(p,1.847,1.858);
    impulse.visible=p>=1.847&&p<1.858;
    pulse.value=(1-.87*arc);
    impulse.scale.setScalar(.87+1.08*arc);
    for(const [i,joint] of hand.fingers.entries()){
-    joint.rotation.x=[.2,.32,.24,.55][i]*press+[.26,1.27,.32,.2][i]*tension;
+    joint.rotation.x=-[.12,.72,.44,.67][i]*press-[.18,.72,.32,.2][i]*tension-.38*after;
     joint.rotation.z=(i-.9)*.105*(1-press)+.23*tension*(i===1?1:0);
    }
-   hand.grip.rotation.set(.24*tension,-.43*tension,-1.37*tension+.17*release);
-   hand.grip.position.set(-.66,.22,.04);
+   hand.grip.rotation.set(-.47*tension,.665*tension,-1.13*tension+.17*release);
+   hand.grip.position.set(-.66,.22,-.04);
    if(tension){
     const middle=hand.fingers[1],contact=hand.fingerPad.position.clone().applyEuler(middle.rotation).add(middle.position);
     const offset=hand.thumbPad.position.clone().applyEuler(hand.grip.rotation);
-    hand.grip.position.lerp(contact.sub(offset),tension);
+    // Only correct the final millimetres of travel at contact.
+    hand.grip.position.lerp(contact.sub(offset),ramp(tension,.92,1));
    }
    if(impulse.visible){
     const contact=inStage(hand.fingerPad,tonyGrip);
-    impulse.position.copy(contact).add(new Vector3(0,0,.29));
+    // The point of contact is on the palm side. Carry its flash
+    // up the outside edge so the armour cannot hide the strike.
+    impulse.position.copy(contact);
+    impulse.position.z=Math.max(impulse.position.z,fist.position.z+fist.scale.z*.76);
    }
    disintegrate.value=ramp(p,1.847,1.863);
    vanishing.visible=p<1.863;

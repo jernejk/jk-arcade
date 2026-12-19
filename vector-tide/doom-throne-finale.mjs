@@ -1,7 +1,7 @@
 // The crown mountain, a real road cut, and a living new world on the
 // far side. All are original fan staging, separate from the broken Earth.
 import {Section,TAU,sides} from './city-geometry.mjs';
-import {disc} from './doom-cast-forms.mjs';
+import {carve,disc,limb} from './doom-cast-forms.mjs';
 import {completedWorld,dressWorldRock} from './doom-battleworld-assembly.mjs';
 
 const obsidian=0x1b212c,stone=0x49465a,slate=0x6a6485,jade=0x305c52,metal=0x929daa,bronze=0x997257;
@@ -13,6 +13,28 @@ function stripe(s,c,a,b,width){
  const x=-dy*width/(2*d),y=dx*width/(2*d);
  s.face(c,[a[0]+x,a[1]+y,a[2]],[b[0]+x,b[1]+y,b[2]],
    [b[0]-x,b[1]-y,b[2]],[a[0]-x,a[1]-y,a[2]]);
+}
+
+// Crown the vault with the same slanted iron brows and green slits as
+// the seated mask. From road level the opening becomes its mouth.
+function visor(s,d){
+ const p=(x,y,z)=>[x*d,y,z];
+ s.face([metal,stone,obsidian,stone],p(0,54,47),p(32,40,47),p(9,39,49),p(0,42,51));
+ s.face([obsidian,stone,jade,obsidian],p(3,43,51),p(32,40,47.4),p(20,33,48),p(4,36,51));
+ s.face(['#52a28b',mint,'#51a28b'],p(5,40,51.3),p(24,39,48.9),p(6,37.6,51.3));
+ s.face([metal,stone,obsidian],p(0,49,51),p(4,36,51.2),p(0,34,54));
+ s.face([stone,obsidian,metal],p(22,32,47.4),p(33,40,47),p(27,19,48.6));
+ // Two pennants hang from the fluted outer piers.
+ const x=d*49;
+ s.beam(bronze,[x-9,40,46],[x+9,40,46],1.8);
+ s.beam(stone,[x,40,46],[x,36,28],5);
+ for(const side of sides){
+  const u=x+side*7.5;
+  s.face([0x51765c,0x1f453d,0x092731,0x2c5951],[x,40,47],[u,40,47],[u,7,49],[x,-2,51]);
+  stripe(s,gold,[x,30,47.95],[x+side*4.2,23,48.7],.57);
+  stripe(s,gold,[x+side*4.2,23,48.7],[x,14,49.7],.57);
+ }
+ s.face(mint,[x,26,48.6],[x+1.7,22.7,48.95],[x,18.2,49.42],[x-1.7,22.7,48.95]);
 }
 
 function mountain(s){
@@ -49,6 +71,7 @@ function mountain(s){
  }
  s.face('#7fd5af',[-3.6,52.5,46.65],[0,58,46.65],[3.6,52.5,46.65],[0,48,46.65]);
  for(const d of sides){
+  visor(s,d);
   // Forward buttresses and inward inlays make the entrance readable even
   // against the planet. The solid crust slopes up behind the paving stones.
   s.beam(obsidian,[d*36,-50,43],[d*40,52,33],13,15);
@@ -59,6 +82,16 @@ function mountain(s){
   stripe(s,gold,[d*32,2,46.6],[d*34,26,46.6],.56);
   stripe(s,lavender,[d*55,8,38],[d*67,20,20],.48);
   for(let z=0;z<depth.length-1;z++){
+   // Recessed galleries climb out of the dark as the pilot passes.
+   // Follow the bore's taper through every span to avoid floating windows.
+   const panel=(t,y,inset=.14)=>[d*(profiles[z][0]*(1-t)+profiles[z+1][0]*t-inset),y,
+    depth[z]*(1-t)+depth[z+1]*t];
+   s.face([obsidian,stone,stone,obsidian],panel(.09,1),panel(.09,17),panel(.91,17),panel(.91,1));
+   for(const t of [.24,.5,.76]){
+    s.face([jade,obsidian,obsidian,jade],panel(t-.085,3,.24),panel(t-.085,13,.24),
+     panel(t+.085,13,.24),panel(t+.085,3,.24));
+    s.face(z===2?gold:mint,panel(t-.04,9,.31),panel(t,15,.31),panel(t+.04,9,.31),panel(t,6,.31));
+   }
    const h=profiles[z][2]-4,hh=profiles[z+1][2]-4;
    stripe(s,mint,[d*(profiles[z][1]-8),h-.55,depth[z]],[d*(profiles[z+1][1]-8),hh-.55,depth[z+1]],.36);
   }
@@ -91,7 +124,7 @@ function makePlanet(k,parent){
  const world=k.actor(parent,'Battleworld · intact world behind the crown',45,179,-228,s);
  world.children[0].geometry.scale(66/radius,66/radius,66/radius);
  world.userData.opticalOnly=true; // purely celestial; well outside and above the route
- dressWorldRock(world);
+ dressWorldRock(world,[0,0,0],66);
  // Celestial paint belongs in the far sky, not the dust fog at the road.
  world.traverse(mesh=>{if(mesh.material){mesh.material=mesh.material.clone();mesh.material.fog=false;}});
  return world;
@@ -115,6 +148,11 @@ function throne(s){
  s.face(slate,[-17,87,-.83],[0,111,-.83],[17,87,-.83],[0,66,-.83]);
  s.face(jade,[-11,86,-.72],[0,103,-.72],[11,86,-.72],[0,73,-.72]);
  for(const d of sides){
+  // Raised fins continue the chair back above the sitter's shoulders.
+  const tip=[d*19,110,-7],root=[d*15,73,-1],rim=[d*23,80,-3];
+  s.face([jade,obsidian,bronze],root,rim,tip);
+  s.face([slate,stone,metal],root,tip,[d*11,97,-6]);
+  stripe(s,gold,[d*15,73,-.8],[d*19,110,-6.8],.64);
   s.block(stone,d*20,66,5,8,13,19);
   s.beam(metal,[d*22,72,12],[d*15,79,-2],4.27);
   stripe(s,gold,[d*16.5,62,14.7],[d*22.5,71,14.7],.72);
@@ -130,13 +168,22 @@ function throne(s){
 // Seat the ruler in front of the existing high back, not painted onto
 // it. A separate face and forearm give the throne rise one motivated beat.
 function seatActor(k,parent){
- const coat=new Section(),hood=new Section(),sceptre=new Section();
+ const coat=new Section(),hood=new Section(),legs=new Section(),sceptre=new Section();
  for(const d of sides){
   coat.face([jade,obsidian,jade,stone],[0,4,5],[d*10,2,5],[d*12,16,1],[0,15,3]);
   coat.face(obsidian,[d*10,2,5],[d*11,3,-5],[d*12,16,-4],[d*12,16,1]);
   coat.face(stone,[0,15,3],[d*12,16,1],[d*6,22,-1],[0,19,4]);
-  coat.face(stone,[d*2,4,5.08],[d*7,4,5.08],[d*6,9,4.5],[d*3,8,4.7]);
-  coat.face(metal,[d*6,5,5.4],[d*9,5,5.1],[d*10,2,5.8],[d*6,1.4,5.85]);
+  // Both knees project over the seat. Armoured boots meet the top step.
+  const knee=[d*6,5.3,6.64],heel=[d*6,-4.1,6.9];
+  limb(legs,jade,[d*4,5,-1],knee,4.5,3.4,4);
+  limb(legs,metal,knee,heel,3.3,2.4,5);
+  stripe(legs,obsidian,[d*6,5.2,9.93],[d*6,-4.1,9.35],1.4);
+  limb(legs,obsidian,heel,[d*6,-4.3,10.8],2.6,2.3,5);
+  limb(coat,stone,[d*8,16,.1],[d*10,6,1.6],3.3,2.4,4);
+  if(d<0){
+   limb(coat,metal,[d*10,6,1.6],[d*14.7,9.2,5.4],2.4,1.9,4);
+   limb(coat,slate,[d*14.7,9.2,5.4],[d*17,9.2,5.9],2.2,1.8,4);
+  }
   hood.face(obsidian,[0,11,-1],[d*7,3,-2],[d*6,-4,-1],[0,-5,3]);
   hood.face(jade,[0,11,-1],[d*6,5,2],[d*6,-4,1],[0,3,4]);
   hood.face([metal,slate,stone,metal],[0,8,2.8],[d*4.1,3,4.05],[d*3,-3,4.05],[0,-4,4.55]);
@@ -148,24 +195,76 @@ function seatActor(k,parent){
   hood.face(obsidian,[d*3.4,3.45,4.15],[d*.55,3.2,4.55],[d*.55,1.35,4.7],[d*3.17,1.6,4.25]);
   stripe(hood,mint,[d*3.1,2.48,4.27],[d*.63,2.28,4.77],.26);
  }
+ // Hood depth and a raised cowl keep the neck in shadow during the lean.
+ carve(hood,[0x1c463b,jade,0x49826b],[[-4,6.1,3,-1],[3,7.4,4.5,-1],[8,5.6,3.2,-1],[11,1.6,2,-1]],7);
+ // Let the coat move over the thighs without the boots sliding. Seat
+ // the lowest bevel of both heels on the bronze tread at full lift.
+ const sole=Math.min(...legs.lit.positions.filter((_,i)=>i%3===1));
+ k.actor(parent,'Doom · boots on bronze tread',0,54.5-sole,13,legs);
  const sitter=k.actor(parent,'Doom seated above the vault',0,61,13,coat);
  const face=k.actor(sitter,'Throne occupant · green hood',0,23,0,hood);
- sceptre.face(obsidian,[-1.6,-1.6,0],[1.75,-1.6,0],[1.4,8,3.5],[-1.13,8.1,3.6]);
- sceptre.face(metal,[-1.75,-1.6,.13],[1.66,-1.6,.13],[1.4,8,3.62],[-1.22,8.1,3.72]);
- sceptre.face(metal,[-1.24,8.08,3.77],[1.41,7.96,3.77],[2,10.8,4.4],[-1.45,11.2,4.4]);
- stripe(sceptre,gold,[.02,1,1.4],[.1,10.25,4.52],.31);
+ const wrist=[0,7.8,3.4];
+ limb(sceptre,metal,[0,0,0],wrist,2.6,1.9,6);
+ limb(sceptre,bronze,[0,6.8,3],wrist,2.2,2.15,5);
+ limb(sceptre,slate,wrist,[0,10.7,4.2],2.2,1.96,6);
+ for(let i=-1;i<=1;i++)stripe(sceptre,metal,[i,8.7,5.87],[i,10.5,6.1],.65);
+ disc(sceptre,mint,0,9.2,6.32,.86,.78,6);
  const hand=k.actor(sitter,'Throne occupant · resting gauntlet',10,6,1.6,sceptre);
  function update(p,rising){
   const soft=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
   const inhale=soft((p-2.858)/.018),recognize=soft((p-2.872)/.038),settle=soft((p-2.910)/.021);
-  sitter.rotation.set(.13*(1-inhale)-.26*(recognize-settle),-.19*(1-recognize),.095*(recognize-settle));
-  face.rotation.set(.20*(1-recognize)-.26*recognize+.15*settle,.35*(1-recognize)-.04*settle,0);
+  sitter.rotation.set(.06*(1-inhale)-.115*(recognize-settle),-.12*(1-recognize),.045*(recognize-settle));
+  face.rotation.set(.44-.42*recognize+.23*settle,.35*(1-recognize)-.12*settle,.06*(recognize-settle));
   hand.rotation.set(.89-.70*recognize+.57*settle,.09+.30*(recognize-settle),-.31+.48*(recognize-settle));
   // The throne carries the actor; this small shift only settles the weight
   // onto the seat as the stage finishes moving.
-  sitter.position.y=61+.63*(recognize-settle)*rising;
+  sitter.position.y=61-.61*(recognize-settle)*rising;
  }
  return {hand,update};
+}
+
+// Beyond the beacon the shards are land again. Two asymmetrical rocky
+// shores flank the turn. Their needle-like keep roofs echo the seat fins.
+// All tower roots sit inside the headlands, below the crest of the rock.
+function citadels(k,g){
+ const s=new Section();
+ for(const d of sides){
+  const x=d<0?-84:143,z=d<0?-182:-213;
+  const top=d<0?11:23;
+  const edge=(i,base)=>{
+   const a=i*TAU/8,spread=base?1.78:1;
+   return [x+Math.cos(a)*spread*40,base?-75:top+Math.sin(3*a)*4,z+Math.sin(a)*spread*26];
+  };
+  for(let i=0;i<8;i++){
+   const a=edge(i,false),b=edge(i+1,false);
+   s.face([jade,stone,obsidian,obsidian],a,b,edge(i+1,true),edge(i,true));
+   s.face(stone,[x,top,z],a,b);
+  }
+  for(const [dx,dz,width,height] of [[-24,0,8,23],[2,-8,13,d<0?41:62],[22,4,9,34]]){
+   const foot=(j,y,t=1)=>{
+    const a=j*TAU/4;
+    return [x+d*dx+width*t*Math.cos(a),top+y,z+dz+width*t*Math.sin(a)];
+   };
+   const spire=[x+d*dx,top+height+width*1.87,z+dz];
+   for(let j=0;j<4;j++){
+    const a=foot(j,height,.74),b=foot(j+1,height,.74);
+    s.face([obsidian,slate,stone,obsidian],foot(j,-5),a,b,foot(j+1,-5));
+    s.face([jade,stone,bronze],a,b,spire);
+    if(j<2){
+     s.face(gold,a,b,foot(j+1,height-.83,.78),foot(j,height-.83,.78));
+     // Inset lancets follow the actual flat between adjacent corners.
+     const light=(t,y)=>{
+      const r=1.012-.26*(y+5)/(height+5),l=foot(j,y,r),h=foot(j+1,y,r);
+      return [l[0]+t*(h[0]-l[0]),l[1],l[2]+t*(h[2]-l[2])];
+     };
+     for(const [start,end,color] of [[5,height*.43,gold],[height*.54,height-4,mint]]){
+      s.face(color,light(.42,start),light(.42,end-1),light(.58,end),light(.58,start));
+     }
+    }
+   }
+  }
+ }
+ return k.actor(g,'Battleworld · two citadels beyond the passage',0,0,0,s);
 }
 
 export function throneFinale(k,q,finish){
@@ -192,12 +291,17 @@ export function throneFinale(k,q,finish){
  const seat=new Section();throne(seat);
  const rising=k.actor(g,'Throne rising like a sun',0,18,0,seat);
  const occupant=seatActor(k,rising);
- const planet=makePlanet(k,g);
+ const planet=makePlanet(k,g),banks=citadels(k,g);
  function update(p,light){
   const t=Math.max(0,Math.min(1,(p-2.846)/.086)),rise=t*t*(3-2*t);
   rising.position.y=18+9*rise;
   occupant.update(p,rise);
   planet.rotation.set(.28,.16+.37*rise,0);
+  // The last keystone opens onto the new coast, already settled before
+  // the travelling lens emerges. Keep the view of the globe clear.
+  const shore=Math.max(0,Math.min(1,(p-2.923)/.048));
+  banks.position.y=-154*(1-shore*shore*(3-2*shore));
+  banks.visible=shore>0;
   // The crown catches the key on the rise. Below it the same light
   // sweeps along the vault and warms at the exit, before open sky.
   if(light&&p>2.846&&p<2.992){

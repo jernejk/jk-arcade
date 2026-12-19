@@ -26,13 +26,34 @@ function deckDetail(p,w,h){
  }
 }
 
+function storyCamera(camera,course,pilot,reveals){
+ const p=pilot.s/course.length;
+ travelCamera(camera,course,pilot,reveals);
+ if(p>=2){
+  third.lap3Camera(camera,course,pilot,reveals);
+  // A full lock on the inside rail can keep both the pilot and the
+  // landmark visible yet lose the bend between them. Ease the centre
+  // of the near road back inside the portrait frame in camera space.
+  if(camera.aspect<1){
+   const road=course.at(pilot.s+28,0,1).p.sub(camera.position)
+    .applyQuaternion(camera.quaternion.clone().invert());
+   const half=Math.tan(camera.fov*Math.PI/360)*camera.aspect;
+   const x=road.x/(-road.z*half),excess=Math.abs(x)-.78;
+   if(excess>0){
+    const bounded=Math.sign(x)*(.78+.16*Math.tanh(excess/.16));
+    camera.rotateY(Math.atan(bounded*half)-Math.atan(x*half));
+   }
+  }
+ }else if(p>=1)detourCamera(camera,course,pilot,reveals);
+}
+
 export function createDoomVisit(){
  const base=buildCourse({...track(...doomRoute),scenery:highwayToDoom,deckDetail,
   tourStops:doomViews,lap2Stops:c=>[...lap2Views(c),...endgameViews(c)],lap3Stops:third.lap3Views,
   scenicReveals:doomReveals,
   storyBeat:(s,len)=>{const p=s/len;return p>=2?(third.lap3Beat?.(p)??'split'):p>=1.329?endgameBeat(p):doomBeat(s,len)},
   heroShot:(course,s)=>{const p=s/course.length;return p>=2?third.lap3Shot?.(course,p):p>=1.329?endgameShot(course,p):p>=1?lap2Shot(course,p):doomHeroShot(course,s)},
-  travelCamera:(camera,course,pilot,reveals)=>{travelCamera(camera,course,pilot,reveals);const p=pilot.s/course.length;if(p>=2)third.lap3Camera?.(camera,course,pilot,reveals);else if(p>=1)detourCamera(camera,course,pilot,reveals)},
+  travelCamera:storyCamera,
   tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive),
   steering,rumble,grades,soundtrack,
   storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b)??[])],

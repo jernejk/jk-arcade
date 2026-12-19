@@ -48,7 +48,28 @@ const grades=[
  [.905,0x1c1b44,0xfa8172,0xffcb8b,0x925967,0xffd595,0xe6dcff,1],
  [.975,0x21598a,0xffbf82,0xffe2a7,0xd68778,0xffe0aa,0xf1efff,1.18],
  [1,0x214a7a,0xffac7c,0xfff0bf,0xb47477,0xffebd0,0xf1efff,1.16]
-].map(([at,...values])=>({at,strength:values.pop(),colors:values.map(c=>new Color(c))}));
+].map(makeGrade);
+function makeGrade([at,...values]){
+ return {at,strength:values.pop(),colors:values.map(c=>new Color(c))};
+}
+
+// These are *absolute* distances. Wrapping the script with the road used
+// to fire the first Snap flash at 1.6275 and the mine blackout at 1.736.
+// Hold the firelit key between the relay and the suit's arrival, then
+// let it cool while the wreath drifts. The next lap owns its own sky.
+const secondSky=[grades.at(-1),...[
+ [1.067,0x091226,0x344566,0x9fd7fb,0x293954,0xffc99a,0xcee1fe,.98],
+ [1.184,0x1a213d,0x605578,0xffcd87,0x494461,0xffe0bd,0xbddef7,1.03],
+ [1.277,0x170e29,0xaa3c5c,0xff6935,0x54334e,0xffad86,0xe1c6f2,.94],
+ [1.328,0x20102c,0xa34555,0xff8142,0x573849,0xffbf94,0xe8c9ef,.98],
+ [1.418,0x241733,0x955053,0xff944a,0x654655,0xffdfc0,0xffe3ef,1.10],
+ [1.581,0x151935,0x544a73,0xe8996f,0x394460,0xcddfff,0xd1edff,1.02],
+ [1.696,0x301936,0xa64f50,0xffad6c,0x5e415f,0xffd4b6,0xfadaeb,1.10],
+ [1.839,0x20142c,0x804450,0xef975e,0x56344a,0xffdac8,0xd7e5fc,1.07],
+ [1.878,0x13162c,0x596078,0xc59876,0x354056,0xe3c3ae,0xc3d4f5,.82],
+ [1.917,0x141c33,0x63708a,0xffbf86,0x43516c,0xffe3c5,0xbfeaff,.93],
+ [2,0x101e2a,0x4f877c,0x9fe7b5,0x314555,0xa5d8b5,0xd4ecf2,1.16]
+].map(makeGrade)];
 
 function atmosphere({sky,scene,course,group}){
  if(!sky||!scene)return ()=>{};
@@ -69,16 +90,19 @@ function atmosphere({sky,scene,course,group}){
  const empty=group.getObjectByName('Empty steps');
  const clock=group.getObjectByName('Quantum clock');
  return (p,motion,absolute=p)=>{
-  const time=!motion&&p>m.snap&&p<.636?.636:p;
-  const i=grades.findIndex(g=>g.at>=time)||1,a=grades[i-1],b=grades[i];
+  const heist=absolute>=1&&absolute<2;
+  const palette=heist?secondSky:grades;
+  const time=heist?absolute:!motion&&p>m.snap&&p<.636?.636:p;
+  const i=palette.findIndex(g=>g.at>=time)||1,a=palette[i-1],b=palette[i];
   const mix=ramp(time,a.at,b.at),power=a.strength+(b.strength-a.strength)*mix;
-  const seam=absolute>=1&&absolute<1.036?1-ramp(absolute,1,1.036):0;
-  tones.forEach((tone,j)=>tone.copy(a.colors[j]).lerp(b.colors[j],mix).lerp(grades.at(-1).colors[j],seam));
+  tones.forEach((tone,j)=>tone.copy(a.colors[j]).lerp(b.colors[j],mix));
+  // The old guide, practicals and mine dimmer finish with their lap.
+  if(heist)p=1;
   const fade=ramp(p,.626,.632)*(1-ramp(p,.89,.926));
-  sky.dark.value=(1-ramp(p,.321,.364)+ramp(p,.45,.515)-ramp(p,.899,.939))*(1-seam);
-  const f=course.point(p);
+  sky.dark.value=heist?.9*ramp(absolute,1,1.042):1-ramp(p,.321,.364)+ramp(p,.45,.515)-ramp(p,.899,.939);
+  const f=course.point(heist?absolute:p);
   key.copy(f.forward).negate().applyAxisAngle(axis,-.65);key.y=.96;
-  sun.position.copy(key);sun.intensity=2.23*(power+(grades.at(-1).strength-power)*seam);fill.intensity=1.94*(power+(grades.at(-1).strength-power)*seam);
+  sun.position.copy(key);sun.intensity=2.23*power;fill.intensity=1.94*power;
   scene.fog.color.copy(sky.haze.value);
   const mine=ramp(p,.695,.712)*(1-ramp(p,.749,.763));
   const black=ramp(p,.718,.737)*(1-ramp(p,.742,.755));
@@ -117,6 +141,16 @@ function atmosphere({sky,scene,course,group}){
 // A beam under the actual banked deck meets two capstones. The piers go
 // straight down from those capstones, even on the heavily banked approach.
 function piers(k,{course,group}){
+ // The ends of these members are inside the crosshead, inside the
+ // column or below the water. Only their four long faces can be seen.
+ function member(s,c,a,b,w,d){
+  const axis=b.clone().sub(a).normalize();
+  const u=v(0,0,1).cross(axis).normalize().multiplyScalar(w*.5);
+  const z=u.clone().cross(axis).normalize().multiplyScalar(d*.5);
+  const ring=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>
+   p.clone().addScaledVector(u,i).addScaledVector(z,j).toArray());
+  s.hull(c,ring(a),ring(b),false);
+ }
  for(let s=28;s<course.length;s+=68){
   const t=s/course.length,f=course.at(s),w=f.width/2;
   const span=k.site(t,0,0,true);
@@ -125,10 +159,10 @@ function piers(k,{course,group}){
   const stone=new Section();
   for(const side of sides){
    const p=point(f,side*(w-4),-3.1);
-   stone.beam(0x334463,[p.x,-12,p.z],p.toArray(),4.24,4.5);
+   member(stone,0x334463,v(p.x,-12,p.z),p,4.24,4.5);
    for(const dx of [4,w]){
     const head=point(f,side*dx,-3.28);
-    stone.beam(0x586180,[p.x,p.y-9,p.z],head.toArray(),1.58,3.28);
+    member(stone,0x586180,v(p.x,p.y-9,p.z),head,1.58,3.28);
    }
   }
   k.faces(group,stone);
@@ -191,6 +225,8 @@ export function highwayToDoom(context){
  context.group.add(memorial);
  const branchLayer=rootKit.node(context.group,0,0,0,'Heist timeline scenery'),
   heist={...context,group:branchLayer},branchKit=forms(heist);
+ const branchTones=[0x101e2a,0x4f877c,0x9fe7b5,0x314555].map(c=>new Color(c));
+ const skies=context.sky&&['topColor','midColor','sunColor','haze'].map(id=>context.sky[id].value);
  const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial});
  piers(k,earlier);
  if(context.scene)batch(oldLayer);
@@ -212,6 +248,18 @@ export function highwayToDoom(context){
    gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);
   }
   grade(absolute>=2?1:p,t!==0,absolute);
-  air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);doom(t,absolute);
+  air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);
+  // Cross the first seam in the machine's wake. The near rails remain
+  // clear while the far bank resolves behind the receding city.
+  if(context.scene&&absolute>.992&&absolute<1.018)
+   context.scene.fog.density+=.013*ramp(absolute,.992,1)*(1-ramp(absolute,1,1.018));
+  if(skies&&absolute>=1.962&&absolute<2){
+   const mix=ramp(absolute,1.962,2);
+   skies.forEach((color,i)=>color.lerp(branchTones[i],mix));
+   context.sky.dark.value+=(.93-context.sky.dark.value)*mix;
+   context.scene.fog.color.copy(skies[3]);
+   context.scene.fog.density+=(.00159-context.scene.fog.density)*mix;
+  }
+  doom(t,absolute);
  };
 }

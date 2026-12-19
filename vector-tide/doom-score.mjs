@@ -263,7 +263,15 @@ export const soundtrack={
  // Score clock keeps running through the breath. Position-keying lets a
  // chapter seek restore the correct level with no timers or replayed hits.
  level:(id,p)=>{
-  if(id!=='doomtitan'||!Number.isFinite(p))return 1;
+  if(!Number.isFinite(p))return 1;
+  // Both players share the music bus. Keep the hand release quiet on
+  // either side of the 1.900 change, then open up as the tree appears.
+  if(id==='doomsacrifice'||id==='doombranches')
+   return 1-.86*ease(p,1.889,1.9)*(1-ease(p,1.909,1.935));
+  // Resolve under the final reveal before the results pause at 2.996.
+  // The crown chime rings out independently on the effects bus.
+  if(id==='doomthrone')return 1-ease(p,2.981,2.995);
+  if(id!=='doomtitan')return 1;
   const d=p-doomMarks.thanos;
   return 1-.965*ease(d,-.007,-.0025)*(1-ease(d,0,.004));
  },

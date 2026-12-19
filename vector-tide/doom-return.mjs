@@ -12,6 +12,14 @@ const ice='#92f9ff',sun='#ffde8e',pearl='#fff5dd',indigo='#837ffc';
 const spectrum=['#c473ff','#42afff','#ff464e','#ff9838','#ffe561','#4eff9f'];
 const circle=(r,i,n,z=0)=>[Math.sin(TAU*i/n)*r,Math.cos(TAU*i/n)*r,z];
 
+// Printed ticks and escapement stripes, on the front of the dial.
+// Keep the face width of each old extrusion without the buried sides.
+function inlay(s,color,[x,y,z],[u,w],width){
+ const half=width/(2*Math.hypot(x-u,y-w)),dx=(y-w)*half,dy=(u-x)*half;
+ const h=z+width/2;
+ s.face(color,[x-dx,y-dy,h],[x+dx,y+dy,h],[u+dx,w+dy,h],[u-dx,w-dy,h]);
+}
+
 function dial(k,parent,x,y,z,scale){
  const frame=k.node(parent,x,y,z,'Quantum clock');
  frame.scale.setScalar(scale);
@@ -19,7 +27,7 @@ function dial(k,parent,x,y,z,scale){
  disc(face,ink,0,0,-.06,4,4,32);
  for(let j=0;j<48;j++){
   const hour=j%4===0;
-  face.beam(hour?pearl:brass,circle(hour?3.06:3.37,j,48),circle(3.64,j,48),hour?.18:.078);
+  inlay(face,hour?pearl:brass,circle(hour?3.06:3.37,j,48),circle(3.64,j,48),hour?.18:.078);
  }
  for(const i of [0,1,2,3,4,5]){
   const [u,w]=circle(4.42,i,6);
@@ -43,7 +51,7 @@ function dial(k,parent,x,y,z,scale){
  const rotor=new Section();
  for(let i=0;i<6;i++)for(let j=0;j<5;j++){
   const n=i*8+j;
-  rotor.beam(i%2?ice:pearl,circle(2.5,n,48,.05),circle(2.5,n+1,48,.05),.08+.021*j);
+  inlay(rotor,i%2?ice:pearl,circle(2.5,n,48,.05),circle(2.5,n+1,48,.05),.08+.021*j);
  }
  const crown=k.actor(frame,'Reversing escapement',0,0,0,rotor);
  return (u,awake=1)=>{
@@ -251,8 +259,11 @@ function yard(k,{group,scene}){
   s.block(navy,0,(h-base)*.5,0,40,h+base,45);
   for(let z=-18;z<=18;z+=9){
    const x=-side*20;
-   s.block(ink,x,h*.47,z,.44,h*.77,7.6);
-   s.block(light,x-side*.27,h*.72,z,.27,h*.12,6.36);
+   // Flush glazing on solid walls. Keep the same outward planes and
+   // raised mullions without enclosing each pane in its own box.
+   const pane=(c,u,y,a,b)=>s.face(c,[u,y-a,z-b],[u,y+a,z-b],[u,y+a,z+b],[u,y-a,z+b]);
+   pane(ink,x-side*.22,h*.47,h*.385,3.8);
+   pane(light,x-side*.405,h*.72,h*.06,3.18);
    s.block(steel,x-side*.54,h*.5,z-4,.96,h,1.21);
    s.block(brass,x-side*.67,h-1,z-4,1.67,1.31,1.56);
   }
@@ -260,7 +271,8 @@ function yard(k,{group,scene}){
    const z=i*15;
    s.hull(roof,[[-21,h-.12,z-7.5],[21,h-.12,z-7.5],[21,h-.12,z+7.5],[-21,h-.12,z+7.5]],
     [[-21,h+.23,z-7.5],[21,h+.23,z-7.5],[21,h+6.7,z+7.5],[-21,h+6.7,z+7.5]]);
-   s.block(light,0,h+3.55,z+7.59,37,4.4,.27);
+   const window=z+7.725;
+   s.face(light,[-18.5,h+1.35,window],[18.5,h+1.35,window],[18.5,h+5.75,window],[-18.5,h+5.75,window]);
    for(const x of [-13,-5,5,13])s.block(steel,x,h+3.45,z+7.83,1.13,5,.62);
   }
   k.faces(g,s);
