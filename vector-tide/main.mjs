@@ -8,7 +8,7 @@ import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
 import {install} from './install.mjs';
-import {upgradeCrescentLink,openDoomVisit} from './visit.mjs';
+import {isPreviewIndex,previewMaps,upgradeCrescentLink,openDoomVisit} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
 import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
@@ -231,6 +231,14 @@ function storyEnd(){
  screen('story-finish',`<div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 3</div>
   <h2>${atlasRoute[stopIndex].title}</h2><p>${atlasRoute[stopIndex].hint}</p>
   <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Arcade')}</div></div>`,'atlas');
+}
+function showPreviewIndex(){
+ home();
+ screen('preview-maps',`<div class="travel-poster preview-index">
+  <h2>Hidden maps</h2><p>Unlisted circuits and earlier playable builds.</p>
+  <ul>${previewMaps.map(map=>`<li><a class="cell" href="${map.href}"><strong>${map.title}</strong><span>${map.detail}</span></a></li>`).join('')}</ul>
+  <a class="cell" href="./">Back to Vector Tide</a>
+ </div>`,'atlas');
 }
 function home(){
  if(story){stageStory();return}
@@ -1232,7 +1240,7 @@ try{await document.fonts.load('italic 900 48px "Exo 2"')}catch{ /* Use the syste
 try{
  vis=new Visuals($('world'));
  prefsChanged();
- if(story)stageStory();else {selectLink();if(current==='home')home()}
+ if(story)stageStory();else if(isPreviewIndex(new URL(location.href)))showPreviewIndex();else {selectLink();if(current==='home')home()}
  if(storyUnavailable)notify('Scenic preview unavailable. Reopen its link when online.');
  draw(.001);ready=true;$('loading').hidden=true;
  if(!storage)notify('Progress cannot be saved in this browser.');

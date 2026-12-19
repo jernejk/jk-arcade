@@ -1,3 +1,12 @@
+// A bookmarkable index of unlisted maps already hosted by the Arcade.
+export function isPreviewIndex(url){
+ return !url.hash&&(url.search==='?preview'||url.search==='?preview=all');
+}
+export const previewMaps=Object.freeze([
+ Object.freeze({title:'Highway to Doom',detail:'Final cut · 3 laps · 31 Scenic chapters',href:'?preview=highway-to-doom#tour-doom'}),
+ Object.freeze({title:'Highway to Doom: Lap One',detail:'Original playable prototype · 1 lap',href:'../highway-to-doom/?preview=highway-to-doom'})
+]);
+
 // Old playtest links remain bookmarks for the now-public course.
 export function upgradeCrescentLink(url,replace){
  if(url.search!=='?preview=crescent-court')return false;

@@ -63,12 +63,20 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
    await p.locator('[data-action=track]').waitFor();
    assert.deepEqual(requests,[],bad);
   }
-  await p.goto('about:blank');
+  for(const query of ['?preview','?preview=all']){
+   await p.goto(base+query);
+   await p.getByRole('heading',{name:'Hidden maps'}).waitFor();
+   assert.equal(await p.locator('.preview-index li').count(),2);
+   assert.equal(await p.locator('.preview-index li a').last().getAttribute('href'),'../highway-to-doom/?preview=highway-to-doom');
+   assert.deepEqual(requests,[],'preview index must not preload story');
+  }
   await p.addInitScript(()=>{
    window.notesStarted=0;
    const old=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.notesStarted++;return old.apply(this,args)}
   });
-  await p.goto(base+invitation);
+  await p.goto('about:blank');
+  await p.goto(base+'?preview=all');
+  await p.locator('.preview-index li a').first().tap();
   await p.locator('[data-action=storystart]').waitFor();
   assert.equal(p.url(),base);
   assert.ok(requests.includes('doom-score.mjs'));
