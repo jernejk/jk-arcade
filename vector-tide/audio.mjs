@@ -290,6 +290,7 @@ function scorePlayer(ctx, bank, out, id, score = scores[id], readProgress) {
   const { bpm, swing, chords, melody, arrange } = score
   const beat = 15 / bpm // one sixteenth
   const band = gain(ctx, out)
+  const ensemble = score.ensemble?.(ctx, bank, out)
   const sides = [stereo(ctx, band, -.48), band, stereo(ctx, band, .48)]
   const dark = id === 'circuit' || id === 'forge'
   if (ctx.createDelay) {
@@ -344,7 +345,8 @@ function scorePlayer(ctx, bank, out, id, score = scores[id], readProgress) {
     }
 
     if (arrange) {
-      arrange({s, bar, n, chord, root, high, side, drum, note, harmony, hook, progress:readProgress?.()})
+      arrange({s, bar, n, chord, root, high, side, drum, note, harmony, hook, progress:readProgress?.(),
+        ensemble, time:t, beat})
       return
     }
 
@@ -483,7 +485,7 @@ function scorePlayer(ctx, bank, out, id, score = scores[id], readProgress) {
     }
   }
 
-  return (now, resumed) => {
+  const schedule = (now, resumed) => {
     if (resumed) next = now + .018
     // Skip missed notes after tab throttling. Never play a backlog at once.
     if (next < now) {
@@ -496,6 +498,8 @@ function scorePlayer(ctx, bank, out, id, score = scores[id], readProgress) {
       next += beat
     }
   }
+  schedule.cross = ensemble?.cross
+  return schedule
 }
 
 function chase(param, value, t, time = .044) {
@@ -523,7 +527,7 @@ function thrusters(ctx, bank, out) {
   noise.start()
   let last = -1, previousSpeed = 0
   return {
-    update(t, dt, data) {
+    update(t, dt, data, level = 1) {
       if (t - last < .023) return
       const speed = clamp(data.speed), boost = clamp(data.boost)
       const elapsed = Math.max(t - last, clamp(dt))
@@ -546,7 +550,7 @@ function thrusters(ctx, bank, out) {
       if (image.pan) chase(image.pan, steer * (.18 + drift * .4), t)
       // Release even if the caller leaves a race without any final update.
       bus.gain.cancelScheduledValues(t)
-      chase(bus.gain, 1, t, .024)
+      chase(bus.gain, level, t, .024)
       chase(bus.gain, 0, t + .24, .073)
     },
     stale: t => t - last > .76,
@@ -952,6 +956,7 @@ export function createAudio(extraRecordings, live) {
   }
 
   function theme(id, progress) {
+    const previous = scoreProgress
     scoreProgress = Number.isFinite(progress) ? progress : undefined
     id = live?.themes?.[id] ?? id
     const next = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
@@ -961,7 +966,19 @@ export function createAudio(extraRecordings, live) {
       scoreLevel = level
       if (ctx && !paused) chase(musicBus.gain, music * scoreLevel, ctx.currentTime, .026)
     }
-    if (next === wanted) return
+    if (next === wanted) {
+      // Scene accents belong on the music bus, even with effects off. A
+      // chapter jump discards the old voicing instead of playing missed hits.
+      const song = current
+      if (song?.id === next && song.schedule?.cross && ctx.state === 'running' && music && !paused) {
+        const delta = scoreProgress - previous
+        if (delta < 0 || delta > .01) {
+          song.schedule = () => {}
+          synth(next)
+        } else if (delta > 0) song.schedule.cross(previous, scoreProgress)
+      }
+      return
+    }
     wanted = next
     if (pending?.id === 'festival') {
       release(pending)
@@ -1011,7 +1028,7 @@ export function createAudio(extraRecordings, live) {
       engine = thrusters(ctx, bank, raceBus)
       wake()
     }
-    engine.update(ctx.currentTime, dt, data)
+    engine.update(ctx.currentTime, dt, data, live?.engineLevel?.(scoreProgress))
   }
 
   function dispose() {
