@@ -1,3 +1,5 @@
+import {hydraFort} from './doom-hydra.mjs';
+import {hydraAt} from './route-doom.mjs';
 import {Section,sides,TAU} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
@@ -797,6 +799,7 @@ function airport(k,{course},m){
 
 export function ascent(k,context,m){
  valley(k);pass(k,context);
+ const hydra=hydraFort(k,hydraAt);
  const lift=sokovia(k,m),vision=warning(k,m),teams=airport(k,context,m);
- return (t,p)=>{lift(t,p);vision(p);teams(t,p)};
+ return (t,p)=>{hydra(t,p);lift(t,p);vision(p);teams(t,p)};
 }

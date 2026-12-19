@@ -3,6 +3,7 @@
 export const doomMarks={arrival:.023,portal:.092,sokovia:.207,warning:.305,
  airport:.392,wakanda:.511,thanos:.606,snap:.626,slab:.698,van:.765,aftermath:.815,scott:.911,end:.983};
 const m=doomMarks;
+export const hydraAt=.166;
 export const doomRoute=['doom','Highway to Doom','Scenic · Lap 1',
  'Fly from the Battle of New York to the Snap and the first spark of Endgame',
  '100d21 554672 eea77d 2b2a46 142837 8fead8',[
@@ -20,7 +21,7 @@ export const doomRoute=['doom','Highway to Doom','Scenic · Lap 1',
 export const doomChapters=[
  [m.arrival,0,'The Avengers assemble','New York · Six defenders face the opening sky.'],
  [m.portal,.055,'The sky opens','Something is coming through the breach.'],
- [m.sokovia,.152,'A city rises','Sokovia · Ultron lifts a city and the rock beneath it.'],
+ [m.sokovia,.152,'A city rises','Sokovia · Strucker’s HYDRA fortress falls. Later Ultron lifts the city.'],
  [m.warning,.268,'Tony’s warning','Flashback · Before Sokovia rose, Tony feared a future where his friends had fallen.'],
  [m.airport,.332,'The airport divide','Leipzig · The team takes sides.'],
  [m.wakanda,.446,'Wakanda','The shield closes over the valley.'],
@@ -48,6 +49,7 @@ const titan=m.thanos+.006;
 const takes=[
  steps(m.arrival),
  [.068,.095,m.portal,[0,13,111],[1,16,91],[0,62,10],53,89],
+ [.150,.179,hydraAt,[-8,21,64],[-11,25,55],[-53,15,4],41,70],
  [.179,.219,m.sokovia,[2,17,174],[-9,38,118],[-90,30,0],47,82],
  [.285,.32,m.warning,[0,22,97],[4,26,85],[43,30,1],54,79],
  [.363,.401,m.airport,[0,10,129],[0,6,85],[0,23,0],43,98],
@@ -65,12 +67,20 @@ function compose(course,take,p){
  // Follow the spire up out of the crater, then settle on the revealed roots.
  let target=look;
  if(at===m.sokovia)target=[-90,-7+67*ramp(p,.171,.214),0];
+ if(at===hydraAt)target=[-43-10*ramp(p,.152,.164)+8*ramp(p,.166,.174),18-3*ramp(p,.165,.175),6];
  if(at===m.warning)target=[look[0],look[1]-5*(1-ramp(p,.285,.298)),look[2]];
  return {t:clamp((p-a)/(b-a)),eye:offset(eye),end:offset(end),look:offset(target),fov,portraitFov};
 }
 export function doomHeroShot(course,s){
  const p=s/course.length,take=takes.find(([a,b])=>p>=a&&p<b);
- return take?compose(course,take,p):null;
+ if(!take)return null;
+ const shot=compose(course,take,p);
+ if(take[2]!==hydraAt||p<.158)return shot;
+ const city=compose(course,takes.find(t=>t[2]===m.sokovia),.179);
+ const u=clamp((p-.158)/.021);
+ const eye=shot.eye.map((v,i)=>(v+(shot.end[i]-v)*shot.t)*(1-u)+city.eye[i]*u);
+ return {...shot,t:0,eye,end:eye,look:shot.look.map((v,i)=>v*(1-u)+city.look[i]*u),
+  fov:shot.fov+(city.fov-shot.fov)*u,portraitFov:shot.portraitFov+(city.portraitFov-shot.portraitFov)*u};
 }
 export function doomViews(base){
  const previews=[.024,.076,.21,.307,.389,.505,.616,.623,.676,.753,.802,.917,.969];

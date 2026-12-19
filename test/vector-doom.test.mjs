@@ -685,3 +685,20 @@ test('the boost shader warms invisibly, sleeps between strips and has a stable r
   assert.equal(layer.visible,false);
  }
 });
+
+test('Strucker’s shield fails before the scepter appears and before the floating city shot',()=>{
+ const {pose,find}=stage();
+ const fort=find('Strucker’s HYDRA fortress');
+ const suit=find('Iron Man circles the HYDRA shield');
+ const stone=find('Loki’s scepter · the Mind Stone');
+ const shield=find('HYDRA energy shield fractures');
+ pose(.155);const start=suit.position.clone();
+ assert.ok(fort.visible&&!stone.visible);
+ assert.equal(shield.material.uniforms.shatter.value,0);
+ pose(.167);
+ assert.ok(suit.position.distanceTo(start)>10);
+ assert.ok(shield.material.uniforms.shatter.value>0&&shield.material.uniforms.shatter.value<1);
+ pose(.173);assert.ok(stone.visible);
+ assert.equal(shield.material.uniforms.shatter.value,1);
+ pose(.207);assert.equal(fort.visible,false);
+});
