@@ -1,0 +1,13 @@
+{
+  "name": "Coinworks",
+  "short_name": "Coinworks",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#133750",
+  "theme_color": "#133750",
+  "icons": [
+    {"src":"art/icon-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"art/icon-512.png","type":"image/png","sizes":"512x512"}
+  ]
+}

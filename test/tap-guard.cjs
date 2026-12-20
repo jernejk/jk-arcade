@@ -11,6 +11,7 @@ const pages = [
   'night-train.html',
   'block-loop-shooter/index.html', 'block-loop-shooter/classic.html',
   'clinkwell/index.html', 'clinkwell/pinball.html',
+  'coinworks/index.html',
   'craterwake/index.html',
   'grokstone/index.html',
   'jewel-swap/index.html', 'jewel-swap/mothlight.html',

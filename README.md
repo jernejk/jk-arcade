@@ -6,12 +6,13 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 
 Browse by genre, press `/` to search, or tap a heart to save a favorite in this browser. The info button on a cover opens a gameplay screenshot and controls. **Surprise me** chooses from the games currently visible.
 
-[Try a challenge in each of 15 games](./PLAY.md). Jump straight into a stage, learn a move or find a daily puzzle.
+[Try a challenge in each of 16 games](./PLAY.md). Jump straight into a stage, learn a move or find a daily puzzle.
 
 [Night Train](https://jernejk.github.io/jk-arcade/night-train.html) is a railway campaign across seven islands. Draw tracks, deliver gifts to seven residents and collect illustrated postcards. Start straight away on any island. Each daily puzzle in Tideline, Jewel Swap, Sky Mail and Key Pals earns a spark for longer routes. Three different finishes earn a ticket. All four turn it gold. The book shows the last 28 days and missed days cost nothing. See the [conductor’s guide](./NIGHT-TRAIN.md) for controls, offline play and backups.
 
 | Game | Play |
 |---|---|
+| Coinworks — tap out a cascade of coins and build a factory that runs itself | [coinworks/](https://jernejk.github.io/jk-arcade/coinworks/) |
 | Kitebell — catch a returning bell across 27 rooftops or play a 32-note melody in Chime Rush | [kitebell/](https://jernejk.github.io/jk-arcade/kitebell/) |
 | Wickwake Isles — fly a paper glider through a folded city and skim the rooftops for sparks | [wickwake-isles/](https://jernejk.github.io/jk-arcade/wickwake-isles/) |
 | Vector Tide — eight hover pilots, twenty-three 3D circuits, Light Relay and local ghosts | [vector-tide/](https://jernejk.github.io/jk-arcade/vector-tide/) |
@@ -33,7 +34,7 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Prism Pop Painter — fill in pixel art with jewel bubbles | [prism-pop-painter-20260613.surge.sh](https://prism-pop-painter-20260613.surge.sh/#play) |
 | The Curator of Impossibilities — explore a cosmic museum and choose an ending | [curator-of-impossibilities.surge.sh](https://curator-of-impossibilities.surge.sh/) |
 
-Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Block Loop Shooter Switchyard, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
+[Coinworks](./coinworks/README.md), Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Block Loop Shooter Switchyard, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
 
 ## Three new campaigns
 

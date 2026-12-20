@@ -1,5 +1,6 @@
-const CACHE = 'jk-arcade-v44';
+const CACHE = 'jk-arcade-v45';
 const CORE = [
+  'shots/coinworks.webp', 'art/covers/coinworks.webp',
   'shots/kitebell.webp', 'art/covers/kitebell.webp',
   'shots/wickwake-isles.webp', 'art/covers/wickwake-isles.webp',
   'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',

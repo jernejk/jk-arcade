@@ -1,5 +1,16 @@
 [
   {
+    "id": "coinworks",
+    "title": "Coinworks",
+    "pitch": "Send gold tumbling through a clockwork factory. Build a self-running mint and earn a new coin stamp in each of 12 stages.",
+    "controls": "Tap the machine or press Space to drop a coin. Spend 20 gold on Auto drop. Starting at Stage 4, tap the robot to automate upgrades.",
+    "url": "coinworks/",
+    "shot": "shots/coinworks.webp",
+    "accent": "#ffbd29",
+    "playsOn": ["touch", "keyboard", "mouse"],
+    "genre": "Arcade"
+  },
+  {
     "id": "kitebell",
     "title": "Kitebell",
     "pitch": "Catch a bell on the run across 27 rooftops or play a 32-note melody in Chime Rush.",
