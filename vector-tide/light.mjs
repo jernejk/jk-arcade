@@ -173,10 +173,17 @@ basic.fragmentShader=`${shared}
 	 gl_FragColor.a=1.-soaked;
 	#endif`);
 
-// At the rim of a sliver a colour is guessed from outside the triangle and may
-// come out negative. A canvas cuts that off by itself. A buffer that remembers
-// more than white would remember this too, as a dark speck.
-ShaderChunk.fog_fragment+='\n\tgl_FragColor=clamp(gl_FragColor,vec4(0.),vec4(4.,4.,4.,1.));';
+// At the rim of a sliver a colour is guessed from outside the triangle. It may
+// come out negative, or, from a root of something negative, as no number at
+// all. A canvas cuts that off by itself. A buffer that remembers more than white
+// would remember this too, as a dark speck. Three's shaders end with the fog, and
+// must reach it with the same numbers as ever. Our own end with the colour space.
+const cut='gl_FragColor=clamp(gl_FragColor,vec4(0.),vec4(4.,4.,4.,1.));';
+ShaderChunk.fog_fragment+='\n\t'+cut;
+ShaderChunk.colorspace_fragment+=`
+#ifndef USE_FOG
+	${cut}
+#endif`;
 
 // Lit surfaces. Each scene has one sun, and it is the first directional light.
 for(const kind of ['lambert','phong','standard','physical','toon'])inputs(ShaderLib[kind]);

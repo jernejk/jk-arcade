@@ -5,6 +5,7 @@
 import * as T from './three.mjs';
 import {Air,space,spaceOf,measure} from './air.mjs';
 import {Wet} from './wet.mjs';
+import {grading} from './grade.mjs';
 
 // One triangle that covers the screen. Two would shade their shared edge twice.
 const eye=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -13,8 +14,13 @@ const vertexShader=`varying vec2 at;
 void main(){at=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`;
 
 // The buffer holds display values. Light adds up only after they are decoded.
+// Above white the curve goes on as a straight line: glows lie on each other in
+// display values, and on a curve that steep three soft ones made a searchlight.
 const maths=`
-vec3 decode(vec3 c){c=max(c,0.);return mix(pow((c+.055)/1.055,vec3(2.4)),c/12.92,vec3(lessThanEqual(c,vec3(.04045))));}
+vec3 decode(vec3 c){
+ c=max(c,0.);
+ return mix(pow((min(c,1.)+.055)/1.055,vec3(2.4)),c/12.92,vec3(lessThanEqual(c,vec3(.04045))))+max(c-1.,0.)*2.27;
+}
 vec3 encode(vec3 c){return mix(1.055*pow(max(c,0.),vec3(1./2.4))-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));}
 float top(vec3 c){return max(c.r,max(c.g,c.b));}
 `;
@@ -122,9 +128,9 @@ export class Picture{
   this.contact=this.shafts=this.gloss=0;
   this.finish=pass(`varying vec2 at;
 uniform sampler2D scene,spill,nearby,beams,mirror;uniform highp sampler2D depth;
-uniform vec2 shoulder;uniform float bloom,contact,gloss;
-uniform vec4 haze,glare,over,beam;uniform vec3 toSun;
-${space}
+uniform float bloom,contact,gloss;
+uniform vec4 haze,glare,over,beam,tone;uniform vec3 toSun,low,light;
+${space}${grading}
 // Contact shading and reflections come at half size. Take them from the
 // neighbours at the same distance, or what lies behind a ship would leave a rim
 // around it.
@@ -151,16 +157,10 @@ vec3 breathe(vec3 c,float z){
  toward*=toward;toward*=toward;
  return mix(c,mix(haze.rgb,glare.rgb,toward*glare.a),1.-exp(-thick*haze.a));
 }
-// Below the knee nothing changes. Above it a colour approaches full brightness
-// without arriving, all three channels by one factor, so that it keeps its hue.
-// White paint stays white. Only a very strong lamp whitens at its core, as a
-// tube does.
-vec3 roll(vec3 c){
- float v=top(c),knee=shoulder.x;
- if(v<=knee)return c;
- float room=1.-knee,over=(v-knee)/room,to=knee+room*over*inversesqrt(over*over+1.);
- return mix(c*to/v,vec3(to),shoulder.y*smoothstep(3.,14.,v));
-}
+// A sky has far more shades than a screen. A fixed pattern, too fine and too
+// faint to see, decides which of the two nearest ones a pixel gets, and hides
+// the steps between them.
+float grain(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;}
 void main(){
  ivec2 pixel=ivec2(gl_FragCoord.xy);
  vec4 own=texelFetch(scene,pixel,0);
@@ -182,8 +182,9 @@ void main(){
  }
  c+=texture2D(spill,at).rgb*bloom;
  if(beam.a>0.)c+=beam.rgb*(beam.a*air*texture2D(beams,at).r);
- gl_FragColor=vec4(encode(roll(c)),1.);
-}`,{scene:{value:null},spill:{value:null},bloom:{value:0},shoulder:{value:new T.Vector2(.8,.5)},
+ gl_FragColor=vec4(develop(c,tone,low,light,length(at-.5)*1.4142)+grain()/255.,1.);
+}`,{scene:{value:null},spill:{value:null},bloom:{value:0},
+  tone:{value:new T.Vector4(1,1,1,0)},low:{value:new T.Vector3(1,1,1)},light:{value:new T.Vector3(1,1,1)},
   nearby:{value:null},beams:{value:null},mirror:{value:null},depth:{value:null},contact:{value:0},gloss:{value:0},
   haze:{value:new T.Vector4()},glare:{value:new T.Vector4()},over:{value:new T.Vector4()},beam:{value:new T.Vector4()},
   toSun:{value:new T.Vector3()},...spaceOf()});
@@ -240,6 +241,11 @@ void main(){
   haze.value.set(colour.r,colour.g,colour.b,thick);
   glare.value.set(sun.r,sun.g,sun.b,spread);
   beam.value.set(sun.r,sun.g,sun.b,beam.value.w);
+ }
+ grade(look){
+  const {tone,low,light}=this.finish.uniforms;
+  tone.value.set(look.exposure,look.contrast,look.colour,look.edge);
+  low.value.fromArray(look.low);light.value.fromArray(look.light);
  }
  // Draw where nobody looks, but into the same kind of buffer: a graphics
  // pipeline is built for one format and one number of samples.

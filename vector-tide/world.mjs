@@ -1,7 +1,7 @@
 import * as T from './three.mjs';
 import {rand} from './tracks.mjs';
 import {asgardSky,atlantisSky,oceanFunctions,bubbles} from './myth-sky.mjs';
-import {glow,glowValue} from './tune.mjs';
+import {glow} from './tune.mjs';
 import {lookOf} from './looks.mjs';
 const {Vector3:V,Color:C}=T;
 const white=new C('#ffffff');
@@ -21,8 +21,8 @@ export function backdrop(scene,course){
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
  uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
- // The disc in the sky is the brightest lamp of all.
- uniforms.heat=glowValue;
+ // The disc in the sky is the brightest lamp of all. The hotter, the whiter.
+ uniforms.heat={value:1};
  if(course.festival)uniforms.sunColor.value.multiplyScalar(.38);
  const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1],
   melbourne:[-1,.245,.02],sydney:[.9,.32,-.74],asgard:[-.34,.41,-1],atlantis:[.32,.96,-.51],wakanda:[-.36,.36,-1]};
@@ -65,7 +65,7 @@ export function backdrop(scene,course){
   col+=sunColor*(.38*exp(-dist*6.)+.27*exp(-dist*18.));
   float disc=(1.-smoothstep(.09,.092,dist))*smoothstep(-.003,.01,h);
   if(d.y<sun.y)disc*=smoothstep(.0,.09,fract(d.y*65.))+.1;
-  col=mix(col,sunColor*1.35*heat,min(1.,disc));
+  col=mix(col,(sunColor+.12*(heat-1.))*1.35*heat,min(1.,disc));
  }
  `}
  gl_FragColor=vec4(col,1.);
