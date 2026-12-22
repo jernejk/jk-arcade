@@ -159,7 +159,15 @@ export function createFX(crew,race) {
 
   // --- Boost ------------------------------------------------------------------
   // The punch: a ring in the shape of the ship leaves the nozzles and opens up.
-  const punchLook={angle:0,white:.55,share:1,solid:.3}
+  const punchLook={angle:0,white:.55,share:1,solid:.3,high:1.25}
+  // A ship that rears up lowers its tail. What it leaves behind, `z` metres back,
+  // comes level with the road again as `u` runs to 1.
+  function level(p,a,z,u) {
+    place(g,a.s-z,a.x)
+    const h=at.subVectors(p,g.p).dot(g.up),rise=(1.25-h)*u
+    p.addScaledVector(g.up,rise)
+    punchLook.high=Math.max(.02,h+rise)
+  }
   function punch(d,a,o,now,dist) {
     const age=now-d.e.kick-pinch
     if (age<0||age>.62||dist>120) return
@@ -171,9 +179,11 @@ export function createFX(crew,race) {
       punchLook.angle=a.id===5?u*2.4:a.id===2?u*.5:0
       if (a.id===6) for (let s=-1;s<=1;s+=2) {
         local(p,o,s*(1.04+.9*out),0,z)
+        level(p,a,z,out)
         halos.ring(p,side,up,(.5+(1.25-.35*k)*out)*force,.16+.10*u,a.id,d.push,alpha,punchLook)
       } else {
         local(p,o,0,-.05,z)
+        level(p,a,z,out)
         halos.ring(p,side,up,(.6+(2.5-.8*k)*out)*force,.17+.16*u,a.id,d.push,alpha,punchLook)
       }
     }
@@ -261,6 +271,7 @@ export function createFX(crew,race) {
         if (u>=1) continue
         axes(o)
         local(p,o,0,.1,1.2-1.6*u)
+        level(p,a,1.2-1.6*u,0)
         punchLook.angle=u*1.1
         halos.ring(p,side,up,1.1+(1.5+.4*q.step)*(1-(1-u)**2.6),.24+.05*q.step,shapes.star,stepHue[q.step-1],(1-u)**1.3*smooth(0,.05,u),punchLook)
       } else if (q.kind==='knock') {
@@ -350,7 +361,7 @@ export function createFX(crew,race) {
     d.impact=a.impact
   }
 
-  const hoop={angle:0,white:.55,share:1,solid:.3}
+  const hoop={angle:0,white:.55,share:1,solid:.3,high:1.25}
   let last=null,waiting=null,finishAt=Infinity,rush=0
   return draw
   function draw(t,dt,cam,objects,motion=true) {

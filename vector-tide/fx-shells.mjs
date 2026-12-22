@@ -47,11 +47,14 @@ export function comets(root,capacity=8) {
         float blunt=exp(-back*.95),open=1.92*sqrt(1.-blunt)+.055*back;
         // The hem flutters, the cap in front stands still.
         float r=open*(1.+.05*u*sin(a*3.+z*1.1-time*8.+state.w))*(1.+.30*state.y);
-        vec3 p=stand(vec3(c*r,.10+s*r*.74,z));
+        float high=.10+s*r*.74;
+        vec3 p=stand(vec3(c*r,high,z));
         vec3 normal=normalize(turnBy(vec3(c,s/.74,-.9*blunt/max(.12,sqrt(1.-blunt))-.05)));
         vec3 eye=cameraPosition-p;
         rim=1.-abs(dot(normal,normalize(eye)));
-        near=smoothstep(1.6,4.4,length(eye));
+        // Its middle flies 1.3 m above the deck. It fades out before it gets there,
+        // or the road would cut a hard edge into the fire.
+        near=smoothstep(1.6,4.4,length(eye))*smoothstep(.05,.85,1.3+high);
         spot=vec4(u,position.y,0.,z);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
@@ -83,12 +86,15 @@ export function comets(root,capacity=8) {
         float lit=fall(fire-.06,fire,u),spark=exp(-square((u-fire+.03)/.040))*step(fire,1.05);
         // At the end it slips off backwards and burns up from the front.
         float gone=state.y*1.2,kept=smoothstep(gone-.12,gone+.02,u);
-        // A shock front glows where you look along it.
-        float shock=pow(max(0.,rim),3.5)*exp(-u*4.5);
-        float cover=((hem*.95+vein*1.05+outer*.12)*(.50+.50*rim)+(hem2*.75+inner*.10)*(.35+.65*rim)+shock*.8)*lit+spark*(.30+.70*rim);
-        float hot=clamp(max(hem2,shock)+spark*.8,0.,1.);
-        vec3 c=mix(mix(gold,ember,smoothstep(.15,.95,lick.y)*(1.-inner*.7)),pale,hot*.72);
-        glaze(c,max(hot,hem*.5)*.8,cover*kept*state.z*near,.40);
+        // In front of the nose the fire is one smooth shell that glows where you
+        // look along it. The tongues only tear off it at the shoulders of the ship.
+        float torn=smoothstep(.10,.42,u),shock=pow(max(0.,rim),2.)*exp(-u*3.4);
+        float gust=.5+.5*sin(spot.w*2.6-time*11.+6.*sin(spot.y*6.28318+state.w));
+        float tongue=(hem*.95+vein*1.15+outer*.22)*(.50+.50*rim)+(hem2*.75+inner*.20)*(.35+.65*rim);
+        float cover=(tongue*torn+shock*1.05+(.13+.13*gust)*(1.-torn))*lit+spark*(.30+.70*rim);
+        float hot=clamp(max(hem2*torn,shock*1.1)+spark*.8,0.,1.);
+        vec3 c=mix(mix(gold,ember,max(smoothstep(.15,.95,lick.y)*(1.-inner*.7),(1.-torn)*(1.-shock)*.75)),pale,hot*.72);
+        glaze(c,max(hot,hem*.5)*.8,cover*kept*state.z*near,.34);
       }`,
     ...paint
   })

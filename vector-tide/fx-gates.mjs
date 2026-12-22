@@ -16,13 +16,15 @@ const gilt=matter('#fffbe6','#ffd257',{weight:.25,bounce:.4,drag:2.4,kind:kinds.
 export function gateLight(race,{place,halos,embers}) {
   const {relay,me}=race,hue=tints[race.course.id]??'#76fff4',tone=display(hue)
   const chips=matter('#ffffff',hue,{weight:.25,bounce:.4,drag:2.4,kind:kinds.glint,solid:.5,heat:.5})
-  const f=frame(),wide=new Vector3(),tall=new Vector3(),look={angle:0,white:.55,share:1,solid:.35}
+  const f=frame(),wide=new Vector3(),tall=new Vector3(),look={angle:0,white:.55,share:1,solid:.35,high:1.35}
   let seen=relay.marks.length,at=-9,mark=0,gate=null,streak=0
   // The arch is an ellipse: as wide as the gate and 3.1 m high.
   function outline(s,x,h,k,color,alpha,band) {
     place(f,s,x,h)
     wide.copy(f.right).multiplyScalar(gate.radius*k);tall.copy(f.up).multiplyScalar(3.1*k)
+    look.high=Math.max(.02,h)
     halos.ring(f.p,wide,tall,1,band,shapes.plain,color,alpha,look)
+    look.high=1.35
   }
   return (now,motion,nose)=>{
     if (relay.marks.length!==seen) {

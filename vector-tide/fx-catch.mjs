@@ -20,7 +20,7 @@ export function catching(root,race,{place,halos,world,embers}) {
   const hold=race.layout.some(g=>g.type!=='pad')?treasures(root,'Caught',6):null
   const slots=Array.from({length:6},()=>({at:-9,kind:'box',s:0,side:1,r:1,start:0,tone:tones.box,rung:true}))
   const f=frame(),g=frame(),p=new Vector3(),q=new Vector3()
-  const look={angle:0,white:.6,share:1,solid:.35}
+  const look={angle:0,white:.6,share:1,solid:.35,high:1.3}
   let seen=me.lastPickup,next=0
   // Where the thing is at the moment `u` of its flight, around the ship.
   function path(out,c,u,nose) {
@@ -52,7 +52,7 @@ export function catching(root,race,{place,halos,world,embers}) {
         if (!motion) {
           // One still ring in the colour of the thing.
           place(f,me.s,me.x,1.3)
-          look.angle=0
+          look.angle=0;look.high=1.3
           halos.ring(f.p,f.right,f.up,2.1,.16,shapes.plain,c.tone,smooth(life,.1,age)*.8,look)
           continue
         }
@@ -62,7 +62,7 @@ export function catching(root,race,{place,halos,world,embers}) {
             const u=(age-.055*k)/life
             if (u<=0||u>=1) continue
             place(f,me.s+4.6-8.5*u,me.x,.10)
-            look.angle=0
+            look.angle=0;look.high=.1
             halos.ring(f.p,f.right,f.up,2.2+.35*k,.12,7,c.tone,Math.sin(Math.PI*u)*.75,look)
           }
           continue
@@ -99,7 +99,7 @@ export function catching(root,race,{place,halos,world,embers}) {
         const v=(age-life)/.34,prize=c.kind==='box'
         place(f,me.s+(nose?5:-.2),me.x,nose?.5:1.35)
         const wide=nose?.45:1
-        look.angle=now*4
+        look.angle=now*4;look.high=nose?.5:1.35
         halos.ring(f.p,f.right,f.up,wide*((prize?2.0:1.6)*(1-smooth(0,.70,v))+.35),.22*wide,shapes.arcs,c.tone,smooth(1,.45,v)*smooth(0,.10,v),look)
         look.angle=0
         halos.ring(f.p,f.right,f.up,wide*(.7+(prize?1.9:1.1)*(1-(1-v)**2.4)),.12*wide,shapes.plain,c.tone,(1-v)**1.6*.75,look)

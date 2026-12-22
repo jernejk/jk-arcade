@@ -188,10 +188,10 @@ function enamel() {
             float side=max(abs(q.x),abs(q.y)),soft=fwidth(side)*1.2+.004,d=question(q*1.12);
             c=mix(c*1.55,c*.72,side);
             float frame=smoothstep(.80-soft,.80,side)+.55*(smoothstep(.70-soft,.70,side)-smoothstep(.735,.735+soft,side));
-            float sign=fall(-soft,soft,d),halo=exp(-max(0.,d)*9.)*.35;
+            float glyph=fall(-soft,soft,d),halo=exp(-max(0.,d)*9.)*.35;
             c=mix(c,vec3(1.,.81,.30),clamp(frame+halo,0.,1.));
-            c=mix(c,vec3(1.,.98,.80),sign);
-            own=mix(own,.95,max(sign,frame*.8));
+            c=mix(c,vec3(1.,.98,.80),glyph);
+            own=mix(own,.95,max(glyph,frame*.8));
           }
           c*=mix(.50+.70*sun,1.,own);
           c+=(vec3(.55)*spark+c*rim*.55)*(1.-.4*own);

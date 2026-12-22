@@ -194,7 +194,7 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
       }
     }
   }
-  const flat={angle:0,white:.45,share:1,solid:.35},hoop={angle:0,white:.55,share:1,solid:.35}
+  const flat={angle:0,white:.45,share:1,solid:.35},hoop={angle:0,white:.55,share:1,solid:.35},clasp={...hoop,high:1.35}
   // The wave climbs over a ship it reaches, and two loose rings stay on it while
   // the engine coughs.
   function dizzy(b,w,now,motion,dist) {
@@ -269,10 +269,10 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
     // A ring snaps shut around the ship ahead and opens again at the end.
     const grip=motion?smooth(.20,.46,since):1,near=smooth(150,110,view.eye.distanceTo(f.p))
     place(f,target.s-.4,target.x,1.35)
-    hoop.angle=motion?now*1.5:0
-    halos.ring(f.p,f.right,f.up,3.9-1.75*grip+1.6*free,.20,shapes.dashes,tint.tow,grip*(1-free)*near,hoop)
-    hoop.angle=motion?-now*2.1:0
-    halos.ring(f.p,f.right,f.up,3.0-1.25*grip+1.2*free,.09,shapes.arcs,white,grip*(1-free)*near*.8,hoop)
+    clasp.angle=motion?now*1.5:0
+    halos.ring(f.p,f.right,f.up,3.9-1.75*grip+1.6*free,.20,shapes.dashes,tint.tow,grip*(1-free)*near,clasp)
+    clasp.angle=motion?-now*2.1:0
+    halos.ring(f.p,f.right,f.up,3.0-1.25*grip+1.2*free,.09,shapes.arcs,white,grip*(1-free)*near*.8,clasp)
   }
 
   // --- Flux -------------------------------------------------------------------
@@ -294,7 +294,7 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
         // Below the ship the lines spread out on the deck instead of piercing it.
         p.copy(f.p).addScaledVector(f.right,side*(nose?out+1.9*sin:out)).addScaledVector(f.dir,along*out)
           .addScaledVector(f.up,high<-.7?-.7-.58*(1-Math.exp((high+.7)/.58)):high)
-        cord.point(p,.085+.055*sin,i%2?tint.flux:leaf,alpha*(nose?.8*sin**8:.35+.65*sin*sin)*(1-.08*i),j/steps*1.5-(motion?now*1.1:0)+i*.21+(s>0?0:.5))
+        cord.point(p,.115+.065*sin,i%2?tint.flux:leaf,alpha*(nose?.8*sin**8:.35+.65*sin*sin)*(1-.08*i),j/steps*1.5-(motion?now*1.1:0)+i*.21+(s>0?0:.5))
       }
       cord.end()
     }

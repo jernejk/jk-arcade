@@ -206,15 +206,16 @@ const fragmentShader=`${glaze}
       float wall=form.z>0.?sqrt(max(0.,B*B-A*(C+1.-inner*inner)))/A:0.;
       for (float i=0.;i<steps;i++) {
         float k=(i+.5)/steps*2.-1.;
-        float at=middle+k*abs(k)*(k<0.?middle-from:to-middle),step=(to-from)*(abs(k)+.12)/steps;
+        float at=middle+k*abs(k)*(k<0.?middle-from:to-middle),stride=(to-from)*(abs(k)+.12)/steps;
         if (wall>0.) {
-          float side=mod(i,3.)-1.,q=(floor(i/3.)+.5)/ceil(steps/3.)*2.-1.;
-          step=(side==0.?.4:1.)*min(wall*.55+size.w*.4,size.w*2.4);
-          at=clamp(-B/A+side*wall+q*step,from,to);
-          step*=3./steps;
+          // Counted by hand, because mod() may round the wrong way on a phone.
+          float lap=floor((i+.5)/3.),side=i-3.*lap-1.,q=(lap+.5)/ceil(steps/3.)*2.-1.;
+          stride=(abs(side)<.5?.4:1.)*min(wall*.55+size.w*.4,size.w*2.4);
+          at=clamp(-B/A+side*wall+q*stride,from,to);
+          stride*=3./steps;
         }
         vec2 s=plasma(eye+dir*at);
-        if (s.x>peak) {peak=s.x;best=at;reach=step;}
+        if (s.x>peak) {peak=s.x;best=at;reach=stride;}
         haze=max(haze,s.y);
       }
       // Close in on the hottest point, so that no edge shows the steps.
@@ -344,8 +345,10 @@ export function deckLight(mesh,jets,color) {
       uniform float power, time, count;
       varying vec2 deck;
       void main() {
-        vec2 q=deck/vec2(1.75,2.5);
-        vec3 light=mix(hull,tint.rgb,min(1.,tint.a*1.2))*exp(-dot(q,q)*1.9)*.62;
+        // A boost is brighter than daylight: it washes out the shadow of the hull.
+        float heat=clamp(drive.z,0.,1.);
+        vec2 q=deck/vec2(1.75,2.5+1.3*heat);
+        vec3 light=mix(hull,mix(burn,tint.rgb,min(1.,tint.a*1.2)),max(heat*.75,min(1.,tint.a*1.2)))*exp(-dot(q,q)*1.9)*(.62+.85*heat);
         for (int i=0;i<3;i++) {
           if (float(i)>=count) break;
           float z=deck.y-ports[i].y, u=z/drive.x;
@@ -361,7 +364,7 @@ export function deckLight(mesh,jets,color) {
         }
         // Mostly added light. On snow it has to tint what lies beneath as well.
         float full=max(light.r,max(light.g,light.b));
-        glaze(light/max(full,.001),0.,1.-exp(-full*power),.38);
+        glaze(light/max(full,.001),0.,1.-exp(-full*power),.38+.30*heat);
       }`,
     ...paint
   })

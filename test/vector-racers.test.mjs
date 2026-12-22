@@ -367,7 +367,7 @@ test('a gate of the Light Relay gives its light away',()=>{
   relay.marks.push(mark);if(mark)relay.streak=1;
   s.frame(0);
   s.race.time+=.45;s.frame(.45);
-  const rings=Array.from({length:s.count('Rings')},(_,k)=>s.row('Rings',k)),stars=rings.filter(r=>r[11]===shapes.star).length;
+  const rings=Array.from({length:s.count('Rings')},(_,k)=>s.row('Rings',k)),stars=rings.filter(r=>Math.floor(r[11])===shapes.star).length;
   assert.equal(quiet,0);
   if(!motion)assert.deepEqual([rings.length,stars],mark?[1,mark===2?1:0]:[0,0],'still, mark '+mark);
   else assert.deepEqual([rings.length>0,stars],[!!mark||rings.length>0,mark===2?1:0],'mark '+mark);

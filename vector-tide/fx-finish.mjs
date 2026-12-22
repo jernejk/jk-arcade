@@ -36,7 +36,7 @@ export function lens() {
 // A win adds gold.
 export function crossing({place,halos,world}) {
   const f=frame(),a=new Vector3(),b=new Vector3(),white=display('#ffffff'),gold=display('#ffd257')
-  const look={angle:0,white:.25,share:1,solid:.55},flash={angle:0,white:.8,share:1,solid:.2}
+  const look={angle:0,white:.25,share:1,solid:.55,high:1.25},flash={angle:0,white:.8,share:1,solid:.2,high:1.2}
   return (over,me,d)=>{
     const first=me.rank===1,s=me.s-1.6
     for (let k=0;k<2;k++) {

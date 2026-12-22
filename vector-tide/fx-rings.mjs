@@ -22,7 +22,7 @@ export function rings(root,name,capacity) {
     vertexShader:`
       attribute vec4 centre;   // place and radius
       attribute vec4 across;   // first axis and half the width of the band
-      attribute vec4 over;     // second axis and the shape
+      attribute vec4 over;     // second axis, the shape, and behind the point its height above the deck
       attribute vec4 tone;     // colour in display values, opacity
       attribute vec4 turn;     // angle, how white it is, share of the circle, how solid
       varying vec4 color, extra;
@@ -34,7 +34,7 @@ export function rings(root,name,capacity) {
       }
       void main() {
         float a=(position.x-.5)*6.28318*turn.z,r=1.;
-        look=over.w;
+        look=floor(over.w);
         if (look==0.) r=corners(a,6.);
         else if (look==1.) r=1.+.13*(abs(fract(position.x*12.)*2.-1.)-.5);
         else if (look==3.) r=1./(abs(cos(a))/1.06+abs(sin(a))/(a>0.?.92:1.34));   // short above, long below
@@ -49,6 +49,9 @@ export function rings(root,name,capacity) {
         at=vec2(position.x,position.y);size=centre.w/max(.01,across.w);
         // A ring that rolls past the lens dissolves before it fills the view.
         color=vec4(tone.rgb,tone.a*smoothstep(1.5,5.,-view.z));
+        // One that stands on the road melts into it. The deck would cut it off.
+        float high=(over.w-look)*4.;
+        if (high>0.) color.a*=smoothstep(.0,.75,high+dir.y*far*length(over.xyz));
         extra=turn;
         gl_Position=projectionMatrix*view;
       }`,
@@ -59,17 +62,18 @@ export function rings(root,name,capacity) {
       float soft(float d,float w) {return exp(-d*d/(w*w));}
       void main() {
         float x=at.y,a=at.x,line=soft(x,.20),body=.46*(1.-x*x)*(1.-x*x),shine=-1.,solid=extra.w,alpha=color.a;
+        int kind=int(look+.5);
         vec3 tone=color.rgb;
-        if (look==0.) line=soft(x-.30,.17)+.8*soft(x+.40,.11);                    // two ruled hexagons
-        else if (look==1.) {line=soft(x,.24);body*=1.5;}                           // teeth
-        else if (look==2.) {                                                       // a corona
+        if (kind==0) line=soft(x-.30,.17)+.8*soft(x+.40,.11);                     // two ruled hexagons
+        else if (kind==1) {line=soft(x,.24);body*=1.5;}                            // teeth
+        else if (kind==2) {                                                        // a corona
           float ray=.5+.5*cos(a*6.28318*20.);
           line=.85*soft(x+.3,.22)+.75*ray*ray*fall(-.2,1.,x)*step(-.3,x);body*=1.8;
-        } else if (look==3.) {                                                     // a kite on two strings
+        } else if (kind==3) {                                                      // a kite on two strings
           float q=abs(fract(a*4.+.5)-.5);
           line=(soft(x-.18,.19)+.60*soft(x+.55,.12))*mix(1.,.62,smoothstep(.0,.5,q))+soft(q,.045)*soft(x-.1,.6);
           body*=.7+1.2*fall(.0,.34,q);
-        } else if (look==4.) {                                                     // gumballs in two flavours
+        } else if (kind==4) {                                                      // gumballs in two flavours
           // The light on each ball comes from the upper left, wherever it hangs.
           float n=14.,t=(a-.5)*6.28318*extra.z+extra.x;
           vec2 q=vec2((fract(a*n)-.5)*size*6.28318/n,x),lamp=vec2(.36*sin(t)+.42*cos(t),-.36*cos(t)+.42*sin(t));
@@ -79,16 +83,16 @@ export function rings(root,name,capacity) {
           if (mod(floor(a*n),2.)>.5) tone=mix(tone.rbg,tone,.2);
           shine=fall(.14,.40,far);
           tone=mix(tone,vec3(1.),.18*fall(.2,1.,far))*(1.-.30*smoothstep(.7,1.5,far));
-        } else if (look==5.) {                                                     // two arms of a whirlpool
+        } else if (kind==5) {                                                      // two arms of a whirlpool
           float f=fract(a*2.),arm=smoothstep(0.,.45,f)*fall(.90,1.,f);
           line=soft(x,.22)*arm*1.1;body*=arm;
         }
-        else if (look==6.) {line=soft(x-.45,.10)+soft(x+.45,.10);body*=1.3;}       // two halos
-        else if (look==7.) line=soft(abs(fract(x*1.5+.25)-.5)-.0,.16)*(1.-x*x);    // combed
-        else if (look==9.) {line=soft(x,.30);body*=1.6;}
-        else if (look==10.) line=soft(x,.20)*smoothstep(.02,.10,abs(fract(a*3.)-.5));
-        else if (look==11.) line=soft(x,.22)*smoothstep(.18,.24,abs(fract(a*12.)-.5));
-        else if (look==12.) {float r=max(0.,.5-.5*x);line=pow(r,7.);body=r*r*(.55+.45*r);}
+        else if (kind==6) {line=soft(x-.45,.10)+soft(x+.45,.10);body*=1.3;}        // two halos
+        else if (kind==7) line=soft(abs(fract(x*1.5+.25)-.5),.16)*(1.-x*x);        // combed
+        else if (kind==9) {line=soft(x,.30);body*=1.6;}
+        else if (kind==10) line=soft(x,.20)*smoothstep(.02,.10,abs(fract(a*3.)-.5));
+        else if (kind==11) line=soft(x,.22)*smoothstep(.18,.24,abs(fract(a*12.)-.5));
+        else if (kind==12) {float r=max(0.,.5-.5*x);line=pow(r,7.);body=r*r*(.55+.45*r);}
         // An open ring thins out towards its ends.
         float ends=extra.z<.999?smoothstep(0.,.22,.5-abs(a-.5)):1.;
         line=clamp(line,0.,1.);
@@ -98,14 +102,15 @@ export function rings(root,name,capacity) {
     ...paint
   })
   const all=batch(root,name,{position:[position,3],index},['centre','across','over','tone','turn'],capacity,material),{mesh,data}=all
-  // `right` and `up` span the ring. `band` is half its width in metres.
-  function ring(p,right,up,radius,band,shape,color,alpha,{angle=0,white=.7,share=1,solid=.3}=plain) {
+  // `right` and `up` span the ring. `band` is half its width in metres, `high` the
+  // height of the middle of a standing ring above the deck.
+  function ring(p,right,up,radius,band,shape,color,alpha,{angle=0,white=.7,share=1,solid=.3,high=0}=plain) {
     if (alpha<.004) return
     let k=all.next()
     if (k<0) return
     data[k++]=p.x;data[k++]=p.y;data[k++]=p.z;data[k++]=radius
     data[k++]=right.x;data[k++]=right.y;data[k++]=right.z;data[k++]=band
-    data[k++]=up.x;data[k++]=up.y;data[k++]=up.z;data[k++]=shape
+    data[k++]=up.x;data[k++]=up.y;data[k++]=up.z;data[k++]=shape+(high?Math.min(.99,Math.max(.004,high/4)):0)
     data[k++]=color.r;data[k++]=color.g;data[k++]=color.b;data[k++]=alpha
     data[k++]=angle;data[k++]=white;data[k++]=share;data[k++]=solid
   }
