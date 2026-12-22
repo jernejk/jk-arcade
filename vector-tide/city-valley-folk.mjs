@@ -10,9 +10,10 @@
 // `people.stand(…)` itself. `cast` is how many of those there are.
 import { crowd, figure, skeleton, clips, keys } from './crowd.mjs'
 import { rand } from './tracks.mjs'
-import { stage } from './city-valley-kit.mjs'
+import { tune } from './tune.mjs'
+import { passed, stage, within } from './city-valley-kit.mjs'
 
-const { sin, cos, max, abs, PI, floor, atan2, hypot } = Math
+const { sin, cos, max, min, abs, PI, floor, atan2, hypot } = Math
 const TAU=PI*2
 
 const seated={hip:[0,-.43,-.12],footL:[.12,0,.34],footR:[.12,0,.34],torso:[.06,0,0]}
@@ -169,38 +170,53 @@ export function gather(ctx,{name,at,near=170,far=390,size=2.7,seed=7,wear=['dark
       speed:pace*tall*(.84+.32*r()),tall:tall*(.92+.16*r())}))
   })
   const poses=spots.map((spot,i)=>({clip:'idle',yaw:0,...spot,index:dressed[i],phase:spot.phase??r(),tempo:spot.tempo??.88+.24*r(),tall:(spot.size??size)*(spot.exact?1:.93+.14*r())}))
-  const {position,rotation,scale}=people.at
+  const {mesh,at:{position,rotation,scale}}=people
+  let put=0, close=0, whole=0
   // Direct one actor by hand. `u` counts cycles of the clip.
   people.stand=(id,x,y,z,yaw,clip,u,tall=size,pitch=0)=>{
     position.set(x,y,z); rotation.set(pitch,yaw,0); scale.setScalar(tall)
-    people.put(id,clip,u)
+    if(people.put(id,clip,u))put++
   }
   people.number=number
   people.wardrobe=wardrobe
+  // Only the front rows of the list throw a shadow: see below who stands there.
+  mesh.onBeforeShadow=()=>{ whole=mesh.count; mesh.count=min(whole,close) }
+  mesh.onAfterShadow=()=>{ mesh.count=whole }
   stage(ctx,{at,near,far,cast:[people],act(time,d) {
     // Beyond `near` a crowd gathers one by one instead of all at once.
     const here=d<near?1:max(0,(far-d)/(far-near)), away=i=>(i*.618034+.31)%1>here
+    // On High the lens decides who comes: first those close enough to see their
+    // shadows, then the others, and nobody who is behind it. The lighter modes
+    // draw the first few of the list, and those must always be the same few.
+    const listed=tune.crowd<1, absent=(x,y,z,round)=>!listed&&(passed(x,y,z)||within(x,z,110)!==(round===0))
     people.begin()
+    put=0
     // The directed actors come first: a thinned crowd keeps them.
     act?.(time,people)
-    for(let i=0;i<poses.length;i++) {
-      if(away(i))continue
-      const {at:[x,y,z],yaw,clip,phase,tempo,tall,index}=poses[i]
-      people.stand(index??(i*7+3)%looks,x,y,z,yaw,clip,phase+people.beat(clip,time*tempo),tall)
+    for(let round=listed?1:0;round<2;round++) {
+      for(let i=0;i<poses.length;i++) {
+        const {at:[x,y,z],yaw,clip,phase,tempo,tall,index}=poses[i]
+        if(away(i)||absent(x,y,z,round))continue
+        people.stand(index??(i*7+3)%looks,x,y,z,yaw,clip,phase+people.beat(clip,time*tempo),tall)
+      }
+      for(let i=0;i<routes.length;i++) {
+        if(away(i+.5))continue
+        const {round:path,marks,ways,length,start,way,speed,tall,clip}=routes[i], n=ways.length
+        const run=start+way*speed*time, d=run-floor(run/length)*length
+        let j=1
+        while(j<n&&marks[j]<d)j++
+        const a=path[j-1], b=path[j], span=marks[j]-marks[j-1]||1, u=(d-marks[j-1])/span
+        const px=a[0]+(b[0]-a[0])*u, py=a[1]+(b[1]-a[1])*u, pz=a[2]+(b[2]-a[2])*u
+        if(absent(px,py,pz,round))continue
+        // Turn through a corner over a step, half before it and half after.
+        const [x,z]=ways[j-1], left=u*span, right=span-left, near=left<right?ways[(j-2+n)%n]:ways[j%n]
+        const k=max(0,1-(left<right?left:right)/(tall*.8))*.5
+        people.stand((i*5+1)%looks,px,py,pz,
+          atan2(way*(x*(1-k)+near[0]*k),way*(z*(1-k)+near[1]*k)),clip,people.steps(clip,start*way+time*speed,tall),tall)
+      }
+      if(round===0)close=put
     }
-    for(let i=0;i<routes.length;i++) {
-      if(away(i+.5))continue
-      const {round,marks,ways,length,start,way,speed,tall,clip}=routes[i], n=ways.length
-      const run=start+way*speed*time, d=run-floor(run/length)*length
-      let j=1
-      while(j<n&&marks[j]<d)j++
-      const a=round[j-1], b=round[j], span=marks[j]-marks[j-1]||1, u=(d-marks[j-1])/span
-      // Turn through a corner over a step, half before it and half after.
-      const [x,z]=ways[j-1], left=u*span, right=span-left, near=left<right?ways[(j-2+n)%n]:ways[j%n]
-      const k=max(0,1-(left<right?left:right)/(tall*.8))*.5
-      people.stand((i*5+1)%looks,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,
-        atan2(way*(x*(1-k)+near[0]*k),way*(z*(1-k)+near[1]*k)),clip,people.steps(clip,start*way+time*speed,tall),tall)
-    }
+    if(listed)close=put
     people.end()
   }})
   return people

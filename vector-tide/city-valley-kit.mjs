@@ -342,25 +342,47 @@ export function pools(lamps,shade) {
   }
 }
 
+// Where the lens is and which way it looks. The street is long, and half of it
+// is always behind the ship: whatever has `passed` need not be drawn. A lens
+// that has never been turned belongs to a test, which wants to see everything.
+const lens={x:0,y:0,z:0,u:0,v:0,w:0}
+function through({position:p,quaternion:{x,y,z,w}}) {
+  const still=w===1
+  lens.x=p.x; lens.y=p.y; lens.z=p.z
+  lens.u=still?0:-2*(x*z+w*y); lens.v=still?0:-2*(y*z-w*x); lens.w=still?0:2*(x*x+y*y)-1
+}
+// Ten metres to spare keep the shadows of those who have just gone by.
+export const passed=(x,y,z,size=0)=>(x-lens.x)*lens.u+(y-lens.y)*lens.v+(z-lens.z)*lens.w<-size-10
+export const within=(x,z,reach)=>(x-lens.x)**2+(z-lens.z)**2<reach*reach
+
 // A scene of people or machines keeps time only as well as anyone can see it:
 // every frame near the lens, five times a second far off, and not at all once
 // the haze has it. The pose stays a function of the time and the lens alone,
 // so a paused photo from any place shows the same frame.
 export function stage(ctx,{at:[x,y,z],near=260,far=470,shade=150,cast=[],act}) {
-  let last=NaN, shown=true
+  const eye=new T.Vector3(), turn=new T.Quaternion()
+  let last=NaN, seen=NaN, shown=true
   ctx.wakes.push((time,camera)=>{
-    const p=camera.position, d=sqrt((p.x-x)**2+(p.y-y)**2+(p.z-z)**2)
-    // From further away nobody can see whose shadow lies on the pavement.
-    for(const {mesh} of cast)if(mesh)mesh.castShadow=d<shade
+    const p=camera.position, q=camera.quaternion, d=sqrt((p.x-x)**2+(p.y-y)**2+(p.z-z)**2)
+    for(const {mesh} of cast)if(mesh) {
+      // From further away nobody can see whose shadow lies on the pavement. And as
+      // with the ships, whatever moves stays out of the wide map (shade.mjs), which
+      // is there for the houses.
+      mesh.castShadow=d<shade
+      mesh.layers.disable(1)
+    }
     if(d>far) {
       if(shown)for(const one of cast)one.hide()
       shown=false; last=NaN
       return
     }
-    const t=d<near?time:Math.floor(time*5)/5
-    if(shown&&t===last)return
-    shown=true; last=t
-    act(t,d,camera)
+    // A photo may move the lens while the clock stands still.
+    const close=d<near, t=close?time:Math.floor(time*5)/5, from=close?d:Math.round(d/12)*12
+    if(shown&&t===last&&from===seen&&(close?eye.equals(p)&&turn.equals(q):abs(turn.dot(q))>.9995))return
+    shown=true; last=t; seen=from
+    eye.copy(p); turn.copy(q)
+    through(camera)
+    act(t,from,camera)
     for(const one of cast)one.show?.()
   })
 }

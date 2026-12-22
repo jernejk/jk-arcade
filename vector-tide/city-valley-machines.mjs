@@ -12,7 +12,7 @@
 // machines carry their own key light, because a night sky alone paints them blue,
 // and `shine` (0–1) gives a part the sheen of lacquer or metal.
 import * as T from './three.mjs'
-import { Mason, tone } from './city-valley-kit.mjs'
+import { Mason, passed, tone } from './city-valley-kit.mjs'
 import { glowValue } from './tune.mjs'
 
 const row=64
@@ -91,7 +91,9 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       s.at()
       s.part=parts.length
       s.shine=shine
+      node.from=s.lit.k
       draw(s)
+      node.to=s.lit.k
       parts.push(node)
       return node
     },
@@ -101,6 +103,7 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       const {material,shadow}=finishOf(moves,{key:{value:new T.Vector3(...key)},fill:{value:new T.Vector3(...fill)},
         keyWay:{value:new T.Vector3(...from).normalize()}})
       rest()
+      if(reach[3]>100&&!yaw&&!at.some(Boolean))acts=chart()
       const geometry=s.lit.geometry()
       geometry.boundingSphere=new T.Sphere(new T.Vector3(reach[0],reach[1],reach[2]),reach[3])
       mesh=crew.mesh=new T.Mesh(geometry,material)
@@ -116,6 +119,7 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
     },
     show() {
       mesh.visible=true
+      if(acts)sweep()
       root.updateMatrixWorld(true)
       const out=moves.image.data
       for(let i=0;i<parts.length;i++) {
@@ -128,6 +132,33 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       moves.needsUpdate=true
     },
     hide() { mesh.visible=false }
+  }
+  // Some crews play along half a mile of road. Everything that hangs on one joint
+  // of the root lies together in the list of triangles, in the order of the lap,
+  // so the acts the lens has passed are cut off at either end of that list.
+  let acts=null
+  function chart() {
+    const {xyz,tag,n}=s.lit, of=new Map(), list=root.children.map(node=>({node,from:Infinity,to:0,size:0}))
+    list.forEach(act=>act.node.traverse(node=>{
+      of.set(node,act)
+      if(node.to>node.from) { act.from=Math.min(act.from,node.from); act.to=Math.max(act.to,node.to) }
+    }))
+    for(let i=0;i<n*3;i+=3) {
+      const act=of.get(parts[tag[i]]), {x,y,z}=act.node.position
+      act.size=Math.max(act.size,Math.hypot(xyz[i]-x,xyz[i+1]-y,xyz[i+2]-z))
+    }
+    // An arm may reach further than it does in the first pose.
+    for(const act of list)act.size=act.size*1.4+4
+    return list
+  }
+  function sweep() {
+    let first=Infinity, last=0
+    for(const {node:{position:{x,y,z}},from,to,size} of acts) {
+      if(to<=from||passed(x,y,z,size))continue
+      if(from<first)first=from
+      if(to>last)last=to
+    }
+    mesh.geometry.setDrawRange(first<last?first:0,Math.max(0,last-first))
   }
   // The shape is stored in its first pose, every part where it belongs, so the
   // tests and tools that read plain triangles see the machine and not a heap of
