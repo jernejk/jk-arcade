@@ -256,7 +256,7 @@ function yard(k,{group,scene}){
   banks[Math.min(2,Math.floor(j/3.5))].add(g);
   const base=g.position.y+12,h=13+(j*13)%23;
   const roof=j<4?steel:trim,light=j<3?'#547596':sun;
-  s.block(navy,0,(h-base)*.5,0,40,h+base,45);
+  s.block(navy,0,(h-base)*.5,0,40,h+base,44.8);
   for(let z=-18;z<=18;z+=9){
    const x=-side*20;
    // Flush glazing on solid walls. Keep the same outward planes and

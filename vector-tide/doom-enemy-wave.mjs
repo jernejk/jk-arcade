@@ -66,8 +66,8 @@ function enemyRank(k,parent,x,y,z,count){
    const v=(a,b,c=0)=>at(side*a,b,c);
    guards.face(dark,v(.12,2.14),v(.8,2.15),v(1.15,0),v(.68,0));
    guards.face(dark,v(.66,3.52),v(1.39,3.98),v(1.67,2.68),v(1.15,1.97,.6));
-   guards.face(plate,v(.31,3.41),v(1.75,4.14),v(1.19,4.61),v(.33,3.79));
-   guards.face(dark,v(.68,3.73),v(1.37,4.27),v(1.55+.16*side,5.45+.28*(i%3)+side*.26*(i%2)));
+   guards.face(plate,v(.31,3.41,.1),v(1.75,4.14,.1),v(1.19,4.61,.1),v(.33,3.79,.1));
+   guards.face(dark,v(.68,3.73,.05),v(1.37,4.27,.05),v(1.55+.16*side,5.45+.28*(i%3)+side*.26*(i%2),.05));
    guards.face(0x9e725c,v(.02,3.25,.2),v(.97,3.68,.12),v(.19,2.61,.13));
   }
  }
@@ -87,8 +87,8 @@ export function enemyWave(k,snap){
    const pier=(dx,h,dz=0)=>[a+d*dx,h,z+dz];
    deck.face(0x34283c,pier(0,y),pier(2,y),pier(3,-11),pier(-1,-11));
    deck.face(0x493849,pier(0,y),pier(-1,-11),pier(-1,-11,-3),pier(0,y,-3));
-   deck.face(0x543e4e,pier(2,y-1),pier(6,y-1),pier(2,y-6));
-   deck.face(0x896055,pier(2,y-5),pier(5,y-1),pier(5.74,y-1),pier(2,y-5.5));
+   deck.face(0x543e4e,pier(2,y-1,.07),pier(6,y-1,.07),pier(2,y-6,.07));
+   deck.face(0x896055,pier(2,y-5,.14),pier(5,y-1,.14),pier(5.74,y-1,.14),pier(2,y-5.5,.14));
   }
   ranks.push(enemyRank(k,army,x,y,z,n));
  }

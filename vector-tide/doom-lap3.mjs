@@ -1,5 +1,6 @@
 // An original fan-staged ending. The third lap is a broken branch, not a film synopsis.
-import {Color,DataTexture,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,SRGBColorSpace} from './three.mjs';
+import {AdditiveBlending,Color,DataTexture,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,Mesh,PlaneGeometry,
+ RepeatWrapping,ShaderMaterial,SRGBColorSpace,Vector3} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
 import {v} from './moon-forms.mjs';
@@ -18,13 +19,16 @@ const window=(p,a,b,c,d)=>ramp(p,a,b)*(1-ramp(p,c,d));
 export const lap3Finish=2.996;
 
 const story=[
- [2,2.053,2.052,'An unfamiliar branch','The road stays. The world on either side does not.','LOKI’S BRANCH  →  BROKEN HISTORY'],
- [2.12,2.167,2.16,'Earth, in pieces','Familiar continents drift apart along a glowing fracture.','THE BRANCH  →  A BROKEN EARTH'],
- [2.255,2.305,2.305,'What fell here','A familiar shield lies beside a city that no longer remembers it.','THE BROKEN EARTH  →  THE FALLEN CITY'],
- [2.34,2.396,2.398,'Doom takes notice','Doom raises his gauntlet. The green rails pull the ship back.','THE FALLEN CITY  →  DOOM'],
- [2.459,2.515,2.518,'A familiar tower','The tower is still standing, but what it used to protect is gone.','DOOM  →  STARK TOWER'],
- [2.67,2.724,2.725,'Battleworld takes shape','Pieces of the broken world gather into a new one.','THE LOST CITY  →  BATTLEWORLD'],
- [2.865,2.963,2.965,'Beneath the throne','Doom claims the throne. Pass beneath him into the assembled world.','BATTLEWORLD  →  THE THRONE']
+ // The last text is the line on screen. It says what to look at, like the
+ // first two laps, instead of naming the previous chapter a second time.
+ [2,2.053,2.052,'An unfamiliar branch','The road stays. The world on either side does not.','Loki’s branch · History breaks off here'],
+ [2.12,2.167,2.16,'Earth, in pieces','Worlds collide. Familiar continents spill out along glowing fractures.','Two Earths · Room for only one'],
+ [2.255,2.305,2.305,'What fell here','A familiar shield lies beside a city that no longer remembers it.','A broken shield · Nobody left to lift it'],
+ [2.34,2.396,2.398,'Doom takes notice','Doom raises his gauntlet. The green rails pull the ship back.','Doom · Even the road obeys'],
+ [2.459,2.515,2.518,'A familiar tower','The tower is still standing, but what it used to protect is gone.','Stark Tower · The lights go out'],
+ // Begin with the second pull. The tower is long gone by the time he rises.
+ [2.636,2.724,2.725,'Battleworld takes shape','Fragments from the collisions gather into a new world.','Doom · A new world from the pieces'],
+ [2.865,2.963,2.965,'Beneath the throne','Doom claims the throne. Pass beneath him into the assembled world.','Doom’s throne · The road runs beneath it']
 ];
 export const lap3Beat=p=>p>=2.665?'throne':p>=2.341?'dominion':'split';
 const dragZones=[
@@ -56,26 +60,45 @@ const shots=[
  [2.687,2.748,2.724,[4,22,168],[-20,29,132],[-60,52,-1],52,78],
  [2.865,2.931,2.977,[30,12,226],[44,29,163],[27,67,0],49,79]
 ];
-function shot(course,p,take){
+// One crane in three parts instead of eleven seconds on one framing. Open on
+// the gate, climb its face, then hold on the seat with the new world behind.
+// With spoilers on the opening is a closer look at who is held there.
+// Reduced motion cuts between the two framings and only drifts within them.
+function throneShot(course,[a,b,at,,end,look,fov,portraitFov],p,spoilers,motion){
+ const u=clamp((p-a)/(b-a)),climb=motion?ramp(p,2.8815,2.9085):p<2.893?0:1;
+ const near=clamp((p-a)/(2.9085-a)),far=clamp((p-2.8815)/(b-2.8815));
+ // Aim below the crest. The seat must not be cut off along the top edge
+ // before the climb is there to reveal it.
+ // A phone also sees the sky above the gable, so it starts lower still, on
+ // the road and the mouth of the gate, and tilts up to the seat.
+ const low=spoilers?[[12+7*near,24+3*near,109-12*near],[26,28.5,55],35,63,[28,16,55]]:[[8-5*near,13+3*near,130-20*near],[0,27,46],37,68,[0,4.5,46]];
+ const high=[[end[0]-3+6*far,end[1]-3+6*far,end[2]+5+9*far],[look[0],look[1]+9+4*far,look[2]],fov,portraitFov];
+ const mix=(x,y)=>x+(y-x)*climb,blend=(x,y)=>x.map((n,i)=>mix(n,y[i]));
+ const eye=frame(course,at,blend(low[0],high[0]));
+ return {t:u,eye,end:eye,look:frame(course,at,blend(low[1],high[1])),portraitLook:frame(course,at,blend(low[4],high[1])),
+  fov:mix(low[2],high[2]),portraitFov:mix(low[3],high[3])};
+}
+function shot(course,p,take,spoilers=false,motion=true){
  const [a,b,at,eye,end,look,fov,portraitFov]=take;
+ if(at===2.977)return throneShot(course,take,p,spoilers,motion);
  // Tilt from the broken span down to the shield as the last floors
  // settle. On the next skyline take, trace the crack up to the lost deck.
  const focus=look.slice();
  if(at===2.305)focus[1]+=6-10*ramp(p,a,b);
  if(at===2.515)focus[1]+=15*ramp(p,a,b)-7;
- if(at===2.977)focus[1]+=15*ramp(p,a,b);
  return {t:clamp((p-a)/(b-a)),eye:frame(course,at,eye),end:frame(course,at,end),
   look:frame(course,at,focus),fov,portraitFov};
 }
-export function lap3Views(course){
- return story.map(([begin,at,preview,title,hint,transition],i)=>({begin,at,preview,title,hint,transition,lap:3,
-  ...shot(course,preview,shots[i]),travel:true}));
+export function lap3Views(course,spoilers=false){
+ return story.map(([begin,at,preview,title,hint,transition],i)=>({begin,at,preview,title,hint:spoilers&&i===6?'Doom keeps his captives in stasis. Pass beneath the ivory throne.':hint,
+  transition:spoilers&&i===6?'Held in stasis · The ivory throne above':transition,lap:3,
+  ...shot(course,preview,shots[i],spoilers),travel:true}));
 }
-export function lap3Shot(course,p){
+export function lap3Shot(course,p,spoilers=false,motion=true){
  const take=shots.find(([a,b])=>p>=a&&p<b);
  // Doom's drag is a driving beat: show how the road itself slows instead
  // of hiding the speed change inside a separate, anchored close-up.
- return take&&take!==shots[3]?shot(course,p,take):null;
+ return take&&take!==shots[3]?shot(course,p,take,spoilers,motion):null;
 }
 // Called after the ordinary moving camera. Leave the road in the foreground
 // and let the gaze, not a large roll or violent shake, carry Doom's pull.
@@ -90,6 +113,15 @@ export function lap3Camera(camera,course,pilot){
  const portal=crown+(1-crown)*emergence;
  const gain=Math.max(first,second,portal);
  if(!gain)return false;
+ if(portrait&&first){
+  // A phone is too narrow to hold the ship and the summit from the usual
+  // distance. Give ground along the road instead of cropping either one.
+  // Keep giving it as the ship draws level, or he leaves by the right edge
+  // just as the pull is strongest.
+  const back=13*first+15*first*ramp(p,2.374,2.391);
+  const near=course.at(pilot.s-19,pilot.x||0).p,far=course.at(pilot.s-19-back,pilot.x||0).p;
+  camera.position.add(far.sub(near));camera.position.y+=1.6*first+1.4*first*ramp(p,2.374,2.391);
+ }
  const original=camera.quaternion.clone(),fov=camera.fov;
  const base=v(0,0,-1).applyQuaternion(original);
  const target=first?[2.396,[43,45,-8]]:second?[2.681,[36,19,2]]:[2.977,[0,49-35*ramp(p,2.961,2.982),-33]];
@@ -108,10 +140,16 @@ export function lap3Camera(camera,course,pilot){
   camera.rotateZ((first-second)*.056*effort/gain);
   // Leave room for the far edge of the orbit as the road bends left.
   if(portrait&&emergence)camera.rotateY(-.057*emergence*(1-(pilot.x||0)/12));
-  camera.fov=fov+((portrait?9:5)+5*first)*effort+(portrait?22:32)*emergence;
+  // Open the lens as the ship draws level, so the summit and the brakes
+  // stay in one picture.
+  const level=first*ramp(p,2.372,2.390);
+  camera.fov=fov+((portrait?9:5)+5*first+(portrait?6:13)*level)*effort+(portrait?22:32)*emergence;
   local.copy(ship).applyQuaternion(camera.quaternion.clone().invert());
   const h=Math.tan(camera.fov*Math.PI/360)*-local.z;
-  return h>0&&Math.abs(local.x)<.805*h*camera.aspect&&Math.abs(local.y)<.87*h;
+  // Hold the ship above the caption while he pulls. Only the final
+  // climb to the new world may let it slip towards the foot of the frame.
+  // A phone also needs room for the outside engine, not only the cockpit.
+  return h>0&&Math.abs(local.x)<(portrait?.805-.165*Math.max(first,second):.805)*h*camera.aspect&&Math.abs(local.y)<(.70+.17*emergence)*h;
  };
  if(!apply(gain)){
   // Solve the framing limit to subpixel precision instead of snapping
@@ -346,18 +384,70 @@ function globe(k){
   skin.material=skin.material.clone();skin.material.map=atlas;
   chunks.push(chunk);
  }
+ // Reuse the actual coastline/inner crust as two distant Earths, not moons.
+ // Shared geometry/materials keep the incursion cheap and a short visibility
+ // window keeps the later copper fork hand-off on the unchanged anchor.
+ const worlds=[-1,1].map((side,i)=>{
+  const body=k.node(g,0,0,0);
+  body.name='Incursion Earth '+(i+2);
+  body.scale.setScalar(i?.60:.75);
+  const wedges=chunks.map((_,j)=>{
+   const crust=new Section(),tex=[],rows=[0,2,5,8,11];
+   const pointUV=(lat,lon,u=lon)=>{
+    const q=point(lat,lon);
+    tex.push(.75-u/24,Math.asin(q[1]/39)/Math.PI+.5);
+    return q;
+   };
+   for(let r=0;r<4;r++)for(let l=8*j;l<8*j+8;l+=2){
+    const a=rows[r],b=rows[r+1],mid=l+1;
+    if(!r)crust.face(0xffffff,pointUV(a,l,mid),pointUV(b,l),pointUV(b,l+2));
+    else if(r===3)crust.face(0xffffff,pointUV(a,l),pointUV(b,l,mid),pointUV(a,l+2));
+    else crust.face(0xffffff,pointUV(a,l),pointUV(b,l),pointUV(b,l+2),pointUV(a,l+2));
+   }
+   for(const l of [8*j,8*j+8])for(let r=0;r<4;r++){
+    const a=point(rows[r],l),b=point(rows[r+1],l);
+    if(r){crust.face(hot,a,b,[0,a[1],0]);}
+    if(r!==3){crust.face(0xef704e,b,[0,b[1],0],[0,a[1],0]);}
+   }
+   const wedge=k.actor(body,'Incursion shard '+(i+2)+'.'+(j+1),0,0,0,crust),skin=wedge.children[0];
+   const uv=new Float32Array(skin.geometry.attributes.position.count*2);
+   uv.set(tex);
+   skin.geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
+   skin.material=chunks[0].children[0].material;
+   return wedge;
+  });
+  return {body,wedges,side,i};
+ });
  return {g,update:p=>{
   const amount=.17*ramp(p,2.124,2.157)+.83*ramp(p,2.154,2.181);
   // The old world flies in from above the framed horizon, then sinks
   // out of the next sightline instead of appearing at its final mark.
   g.position.y=home+137*(1-ramp(p,2.082,2.148))-156*ramp(p,2.194,2.25);
+  // It starts as one more star over the harbour and grows on approach.
+  g.scale.setScalar(.02+.98*ramp(p,2.064,2.116));
   g.rotation.set(.18,yaw+1.04+(p-2.16)*2.3,-.18);
   for(let j=0;j<3;j++){
    const a=(j+.5)*TAU/3,part=chunks[j];
    part.position.set(15*amount*Math.cos(a),-j*7*amount,15*amount*Math.sin(a));
    part.rotation.set((1-j)*.15*amount,0,(j-1)*.12*amount);
   }
-  g.visible=p>=2.08&&p<2.25;
+  for(const {body,wedges,side,i} of worlds){
+   const meet=2.151+.008*i,arrival=ramp(p,2.112+.004*i,meet);
+   const tear=ramp(p,meet,2.183+.004*i),retreat=ramp(p,2.178,2.213+.005*i);
+   // Both globes visibly touch before the hot wedge faces pull apart.
+   body.visible=p>=2.098+.004*i&&p<2.214+.005*i;
+   body.scale.setScalar((i?.60:.75)*(.02+.98*ramp(p,2.098+.004*i,2.136+.004*i)));
+   body.position.set(side*(112-(50+15*i)*arrival+24*retreat),
+    7+18*i+30*(1-arrival)-(52-10*i)*retreat,-12-15*i-21*retreat);
+   body.rotation.set(.21*side,.69*side+.48*arrival,-.25*side);
+   wedges.forEach((w,j)=>{
+    const a=(j+.5)*TAU/3;
+    w.position.set((17*Math.cos(a)+side*(j===i?24:0))*tear,
+     (j===i?-26:11-j*4)*tear,18*Math.sin(a)*tear);
+    w.rotation.set((j-1)*.22*tear,.12*side*tear,j*.24*side*tear);
+   });
+  }
+  g.visible=p>=2.064&&p<2.25;
  }};
 }
 // Shattered office blocks. The slab edge, window bands and exposed
@@ -385,7 +475,7 @@ function building(s,x,y,z,w,h,d,id){
 // keep one brass coping and drop its remaining stay onto the footing.
 function brokenGate(s,x,y,z,side,high,roadside=false){
  const at=(u,t,v=0)=>[x+side*u,y+t,z+v];
- const front=(u,t)=>at(u,t,5.1),h=high?41:24;
+ const front=(u,t)=>at(u,t,5.15),h=high?41:24;
  shaft(s,shade,x,y,z,9,h,10);
  for(const [w,c] of [[6,bronze],[4,ink],[2.4,metal],[.5,high?gold:'#985b4f']])
   trim(s,c,at(0,0,5.4-w*.05),at(0,h-1,5.4-w*.05),w);
@@ -440,6 +530,30 @@ function avenueGlass(){
   if(!material){material=wall.material.clone();material.map=map}
   wall.material=material;
  };
+}
+
+// Give the keeps a scale that reads at speed: string courses, pilasters,
+// paired lancets and a toothed parapet below the copper gable. Only the
+// front and the road-side wall are dressed, inside the bank's own batches.
+function rampart(s,x,z,w,h,side,id){
+ const walls=[(u,y,d)=>[x+u*w,y,z+w+d],(u,y,d)=>[x-side*(w+d),y,z+u*w]];
+ for(const [n,wall] of walls.entries()){
+  const slab=(c,a,b,y,t,d)=>s.face(c,wall(a,y,d),wall(b,y,d),wall(b,t,d),wall(a,t,d));
+  for(const t of [.31,.63])slab(0x8a6a62,-1,1,h*t,h*t+1.1,.18);
+  slab(bronze,-1.02,1.02,h-2.3,h-.4,.22);
+  for(const u of [-.92,.92])slab([shade,shade,0x6b6478,0x6b6478],u-.08,u+.08,-6,h-2.3,.30);
+  for(let j=0;j<7;j++)slab(0x6d5a6b,-1+j*.3,-.82+j*.3,h-.4,h+2.1,.12);
+  for(const [row,[a,b]] of [[.07,.26],[.37,.58],[.69,.88]].entries())for(const [j,u] of [-.62,-.34,.34,.62].entries()){
+   const y=h*a,t=h*b,spring=y+(t-y)*.72,r=.085;
+   slab(ink,u-r,u+r,y,spring,.2);
+   s.face(ink,wall(u-r,spring,.2),wall(u+r,spring,.2),wall(u,t,.2));
+   const lit=(id*5+j*3+row*7+n*2)%5;
+   if(lit>2)continue;
+   const c=lit?'#e9a76c':'#5fc9a4',q=r*.46;
+   slab([c,c,lit?'#8d5a52':'#2f6d63',lit?'#8d5a52':'#2f6d63'],u-q,u+q,y+1,spring,.36);
+   s.face(lit?'#8d5a52':'#2f6d63',wall(u-q,spring,.36),wall(u+q,spring,.36),wall(u,spring+(t-spring)*.62,.36));
+  }
+ }
 }
 
 // Work in upright local banks. The front row passes close to the rail,
@@ -500,6 +614,7 @@ function skyline(k){
     const peak=[x,h+w*.86,z];
     for(let j=0;j<4;j++)s.face(j%2?bronze:green,roof[j],roof[(j+1)%4],peak);
     trim(s,i%2?gold:mint,[x,0,z+w+.14],[x,h,z+w+.14],1.35);
+    rampart(s,x,z,w,h,side,Math.round(q*1000)+i);
    }else{
     const id=(Math.round(q*1000)+i)%5;
     const skew=i===1?0:(id-2)*.115*w,cut=i===1?0:Math.min(h*.56,w*(.2+.17*id));
@@ -626,7 +741,7 @@ function fallenCity(k){
   const [x,y]=girder[i-1],[a,b]=girder[i];
   s.face(ink,[x,y,15],[x,y-2.6,15],[a,b-2.6,15],[a,b,15]);
   s.face(metal,[x,y,15],[x,y,7],[a,b,7],[a,b,15]);
-  trim(s,bronze,[x,y-.5,15.1],[a,b-.5,15.1],.53);
+  trim(s,bronze,[x,y-.5,15.2],[a,b-.5,15.2],.53);
  }
  const lots=[[-6,-27,15,29],[5,-51,18,46],[15,-14,15,23],[31,-36,17,41],
   [48,-51,13,30],[48,-12,14,18],[63,-26,19,52]];
@@ -643,8 +758,8 @@ function shields(k,q,x){
  trim(ledge,bronze,[-14.5,-.7,22.6],[20.5,-.7,22.6],.56);
  for(let i=0;i<3;i++){
   const x=-11+i*12;
-  ledge.face(shade,[x,0,14],[x+6,0,15],[x+2,1.6,18],[x,0,21]);
-  ledge.face(earth,[x+6,0,15],[x+6,0,19],[x,0,21],[x+2,1.6,18]);
+  ledge.face(shade,[x+2,1.6,18],[x,0,21],[x,0,14],[x+6,0,15]);
+  ledge.face(earth,[x+2,1.6,18],[x+6,0,15],[x+6,0,19],[x,0,21]);
  }
  // A slumped slab props up the back. Two chipped corners catch
  // the lowest arc in front without covering its contact with the deck.
@@ -652,7 +767,7 @@ function shields(k,q,x){
  ledge.face(shade,[-12,0,3],[-8,8,2],[-4,9,6]);
  for(const side of sides){
   const chip=(x,y,z)=>[-4+side*x,y,z];
-  ledge.face(ink,chip(1,0,12),chip(6,2.5,11),chip(7,0,15),chip(3,0,16));
+  ledge.face(ink,chip(6,2.5,11),chip(7,0,15),chip(3,0,16),chip(1,0,12));
   ledge.face(0x655965,chip(1,0,12),chip(2,1,12),chip(6,2.5,11));
   ledge.face(earth,chip(1,0,12),chip(2,1,12),chip(3,0,16));
  }
@@ -853,14 +968,17 @@ function islands(k,course){
  const target=v(),center=v();
  return {pair,update(p){
   const binding=course&&p>=2.729&&p<2.865;
-  g.visible=p>=2.601&&(p<2.845||binding);
+  g.visible=p>=2.586&&(p<2.845||binding);
   if(!g.visible)return;
   const close=ramp(p,2.760,2.853),loose=1-close,depart=ramp(p,2.853,2.865);
   let yaw;
   if(binding){
-   const frame=course.at(p*course.length+174-54*close+90*depart,-9+86*depart,0);
+   // Bring the pair in from high on the left and well ahead. Holding one
+   // offset from the ship pinned it to the same spot on screen all the way.
+   const inbound=1-ramp(p,2.750,2.829);
+   const frame=course.at(p*course.length+174+118*inbound-54*close+90*depart,-9-46*inbound+86*depart,0);
    g.worldToLocal(center.copy(frame.p));
-   center.y+=54-11*close+48*depart;
+   center.y+=54+37*inbound-11*close+48*depart;
    yaw=Math.atan2(-frame.forward.x,-frame.forward.z)-g.rotation.y-.21;
   }
   for(const [i,{island,start,joint}] of pieces.entries()){
@@ -869,7 +987,7 @@ function islands(k,course){
    island.position.copy(start);
    island.position.y+=(i%2?1:-1)*(56+i*6)*(1-stage);
    island.rotation.set(0,0,(i%2?1:-1)*(1-stage)*.14,'YXZ');
-   island.scale.setScalar(1);
+   island.scale.setScalar(.02+.98*ramp(p,2.586+i*.004,2.644+i*.004));
    if(!binding||!joint)continue;
    // Pull the rims together. Once seated, both corners coincide and
    // the joined skyline turns towards the crown as a single piece.
@@ -962,15 +1080,65 @@ function edict(k,mountain,field,rail){
   }
  };
 }
+// A break in the cloud behind him. The cloth and the sky are the same green,
+// so from the road he had no outline until the ship was underneath. The light
+// stays on the far side of him from the lens, wherever the road puts it, and
+// depth does the rest: rock and cloak cut their own shapes out of it.
+function backlight(scene){
+ const level={value:0},size={value:new Vector3()},tone={value:new Color()},turn={value:0};
+ const sheet=new Mesh(new PlaneGeometry(1,1),new ShaderMaterial({
+  uniforms:{level,size,tone,turn},transparent:true,depthWrite:false,blending:AdditiveBlending,
+  vertexShader:`
+   uniform vec3 size;varying vec2 at;
+   void main(){
+    at=position.xy*2.;
+    vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);
+    mv.xy+=position.xy*size.xy;
+    gl_Position=projectionMatrix*mv;
+   }`,
+  fragmentShader:`
+   uniform float level,turn;uniform vec3 tone;varying vec2 at;
+   float hash(float n){return fract(sin(n*91.7)*4375.5);}
+   float run(float x){float i=floor(x),f=x-i;f=f*f*(3.-2.*f);return mix(hash(i),hash(i+1.),f);}
+   void main(){
+    float r=length(at),fall=max(0.,1.-r);
+    // A soft core, and long uneven shafts that turn very slowly.
+    float a=atan(at.y,at.x)*2.8648+turn;
+    float shaft=.62+.38*run(a+40.)*run(a*2.3+90.)*2.;
+    float light=.62*pow(fall,3.)+.38*pow(fall,1.55)*shaft;
+    gl_FragColor=vec4(tone,level*light*smoothstep(0.,.12,fall));
+    #include <colorspace_fragment>
+   }`
+ }));
+ sheet.name='Break in the cloud';sheet.frustumCulled=false;scene.add(sheet);
+ const away=new Vector3();
+ let warm=false;
+ return (at,eye,amount,width,height,color,p)=>{
+  level.value=amount;
+  // Draw once at zero strength behind the title. No shader compiles mid-ride.
+  sheet.visible=!warm||amount>.004;warm=true;
+  if(!at)return;
+  away.subVectors(at,eye).normalize();
+  sheet.position.copy(at).addScaledVector(away,64);
+  size.value.set(width,height,1);tone.value.set(color);turn.value=p*9;
+ };
+}
 // A ribbed arrestor gate, not another V-shaped accelerator arrow. The
 // cross-lane jaws bite only when the drive curve starts dragging the pilot.
 function dragBand(k,course,q){
  const g=k.site(q),teeth=new Section(),lock=new Section();
  g.name='On-track pressure band';g.userData.dynamic=true;
- const mark=(x,z)=>g.worldToLocal(course.at((q+z)*course.length,x,.108).p).toArray();
- const band=(s,c,a,b,near,far)=>s.face(c,mark(a,near),mark(b,near),mark(b,far),mark(a,far));
+ const mark=(x,z,h)=>g.worldToLocal(course.at((q+z)*course.length,x,h).p).toArray();
+ // Follow the banked deck in short lengths. One flat sheet from rail to rail
+ // cut through the crown of the road, and level strips traded pixels.
+ const band=(s,c,a,b,near,far,h=.108)=>{
+  for(let i=0;i<4;i++){
+   const u=a+(b-a)*i/4,w=a+(b-a)*(i+1)/4;
+   s.face(c,mark(u,near,h),mark(w,near,h),mark(w,far,h),mark(u,far,h));
+  }
+ };
  band(teeth,0x231b2c,-10.3,10.3,-.00139,.00064);
- band(teeth,0x583437,-10.2,10.2,-.00138,-.00106);
+ band(teeth,0x583437,-10.2,10.2,-.00138,-.00106,.137);
  for(const side of sides){
   const x=j=>side*j;
   band(lock,'#f45757',x(2.6),x(10.4),-.0009,-.00056);
@@ -979,10 +1147,14 @@ function dragBand(k,course,q){
  const glow=k.actor(g,'Red arrestor jaws · engaged',0,0,0,lock);
  glow.position.y=.015;
  for(const piece of [plate,glow])piece.traverse(o=>{o.userData.opticalOnly=true;o.raycast=()=>{};});
- g.userData.jaws=glow;
+ // Every plate owns its lamp. At rest the jaws match the cold steel around
+ // them, so they can warm and cool instead of switching on and off.
+ const lamp=glow.children[0];
+ lamp.material=lamp.material.clone();
+ g.userData.jaws=glow;g.userData.lamp=lamp.material.color;
  return g;
 }
-export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
+export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}){
  const lead=scene?.children.find(o=>o.isDirectionalLight),up=v(0,1,0);
  // The prior timeline resets this one practical to zero before every
  // frame. Keep the same light and shader count across all three laps.
@@ -1023,8 +1195,12 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
  const mountainHome=mountain.position.y;
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
- const stark=tower(k),battle=islands(k,course),throne=throneFinale(k,.977,lap3Finish);
+ const stark=tower(k),battle=islands(k,course),throne=throneFinale(k,.977,lap3Finish,spoilers);
  const rails=[],bands=[];
+ // The lamp multiplies the red baked into the jaws. Cold divides that red
+ // back out, which leaves the plate's own steel.
+ const steel=new Color(0x231b2c),red=new Color('#f45757'),hotJaw=new Color(1,1,1);
+ const coldJaw=new Color(steel.r/red.r,steel.g/red.g,steel.b/red.b);
  let socket;
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let j=0;a+j*.0161<b;j++){
   const q=a+j*.0161;
@@ -1035,6 +1211,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
   }
  }
  const commandLight=edict(k,mountain,sovereignAct.field,socket);
+ const halo=scene&&camera?backlight(scene):null,crest=v(0,0,0);
  if(course)for(const [a,b,c,d] of dragZones)
   for(let p=a;p<d;p+=.0031)bands.push([p,a,d,dragBand(k,course,p-2)]);
  // He is first seen opposite the roadway during the second grip, then
@@ -1158,13 +1335,27 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial}={}){
     light.color.set(0x61ffcf);light.intensity=(105+150*airborne)*window(p,2.641,2.658,2.728,2.74);
    }
   }
+  if(halo){
+   const summit=.44*window(p,2.343,2.364,2.396,2.412),second=.27*window(p,2.638,2.656,2.722,2.744);
+   if(summit)sovereignAct.mask.getWorldPosition(crest);
+   else if(second)echoAct.mask.getWorldPosition(crest);
+   if(summit)crest.y-=5;
+   halo(summit||second?crest:null,camera.position,summit||second,summit?150:120,summit?118:104,summit?0xc4f3cf:0xf6c9cf,p);
+  }
   throne.update(p,light);
   assemble(p,light);
   settle(p,light);
-  const gripping=gripAt(p)>.12;
+  const bite=ramp(gripAt(p),.02,.26);
+  // The assembly take looks back over the second brake. Leave it lying
+  // there until the cut; elsewhere wait for the lens to pass over.
+  const beyond=p>=2.687&&p<2.748;
   for(const [center,entry,exit,g] of bands){
-   g.visible=p>=entry-.017&&p<exit+.003&&Math.abs(p-center)<.031;
-   g.userData.jaws.visible=g.visible&&gripping;
+   // Each plate comes up on its own from the far end of the road. The
+   // bite then runs forward from the ship, and cools as the grip lets go.
+   g.visible=p<exit+(beyond?.05:.008)&&p-center<(beyond?.09:.031)&&center-p<.046;
+   const heat=bite*smooth((p+.002+3.2*Math.max(0,p-entry)-center)/.007);
+   g.userData.jaws.visible=g.visible&&heat>.003;
+   g.userData.lamp.copy(coldJaw).lerp(hotJaw,heat);
   }
   for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
   banks(p);stranded(p);depart(p);

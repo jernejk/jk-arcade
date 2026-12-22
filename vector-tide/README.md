@@ -4,6 +4,14 @@
 
 Start with **Riverlight**. Fly through the Story Bridge trusses at sunset. Tuck in behind another racer to charge the two bars, take the mint launch strip and spend your boost on the next straight. Pause on the bridge and open **Photo mode** for a view of the river.
 
+## Stories
+
+Open [Stories](https://jernejk.github.io/jk-arcade/vector-tide/#stories) on the title screen for Scenic rides with their own score and chapters. There is no race and no timer.
+
+- **[Highway to Doom](https://jernejk.github.io/jk-arcade/vector-tide/#story-doom)**. Three laps and 31 chapters, from a city under attack through a time heist to a sky full of broken Earths. Let the director hold the camera, or drag to steer. **Chapters** jumps to any scene. **Show Doomsday film spoilers** is off until you tick it. The [original Lap One sketch](https://jernejk.github.io/jk-arcade/highway-to-doom/) is still there to play.
+
+Highway to Doom is an unofficial, non-commercial fan tribute. It is not affiliated with or endorsed by Marvel or Disney. The staging and score are original, and it uses no film audio or footage.
+
 ## Catch the last tram
 
 Choose **More + → [Coast Cup](https://jernejk.github.io/jk-arcade/vector-tide/#coast-cup)** for two laps each in Melbourne, Brisbane and Sydney. Or choose a circuit for a single race. Both cities have ten tour stops. The laps fold real places together, with fictional shops and signs.
@@ -28,6 +36,12 @@ Take the [Crown Cup](https://jernejk.github.io/jk-arcade/vector-tide/#crown-cup)
 
 - **23 · [Vibranium Rush](https://jernejk.github.io/jk-arcade/vector-tide/#wakanda)**. Chase the Sunbird train between copper towers. Skim the [seven falls](https://jernejk.github.io/jk-arcade/vector-tide/#tour-wakanda/seven-falls), climb through the water gallery and cross the racing line high above the city. Look for a trail of paw prints at the [Remembrance grove](https://jernejk.github.io/jk-arcade/vector-tide/#tour-wakanda/remembrance-grove).
 - Find Pip in the violet garden, listen to *Sky Loom* on Tide FM and look up at the leopard in [Moonlit leap](https://jernejk.github.io/jk-arcade/vector-tide/#relay-wakanda).
+
+## Over the Moon
+
+The [Moon Cup](https://jernejk.github.io/jk-arcade/vector-tide/#moon-cup) starts among lunar gardens, falls towards Venus at Sun Sail and ends on Infinite Spectrum.
+
+- **24 · [Crescent Court](https://jernejk.github.io/jk-arcade/vector-tide/#moon)**. Skim the reflecting pools in the [Moon Gardens](https://jernejk.github.io/jk-arcade/vector-tide/#tour-moon/moon-gardens), climb the violet bank of the causeway and pass under the stained glass of [Lantern Court](https://jernejk.github.io/jk-arcade/vector-tide/#tour-moon/lantern-court). Save a boost for [Earthrise Descent](https://jernejk.github.io/jk-arcade/vector-tide/#tour-moon/earthrise-descent), where two silver crescents open on a blue Earth. Listen for *A Light Over Earth* on Tide FM.
 
 ## Cross the Pacific
 
@@ -65,8 +79,9 @@ Direct show links open paused. Press Space or the play button, move between scen
 | Coast | Last Tram · Melbourne | Riverlight · Brisbane | Harbour Rush · Sydney |
 | Myth | Rainbow Ascent · Asgard | Atoll Sprint · Pacific islands | Below the Blue · Atlantis |
 | Crown | Vibranium Rush · Wakanda | Rainbow Ascent · Asgard | Below the Blue · Atlantis |
+| Moon | Crescent Court · The Moon | Sun Sail · Venus | Infinite Spectrum · Space |
 
-Open the circuit on the title screen to browse **All**, **Australia**, **Around the World** or **Fictional**. **Recently played** keeps the last three distinct circuits you entered on this device. Tap a name or map to preview the road. **Forward** switches direction on all 23 routes.
+Open the circuit on the title screen to browse **All**, **Australia**, **Around the World**, **Fictional** or **Stories**. **Recently played** keeps the last three distinct circuits you entered on this device. Tap a name or map to preview the road. **Forward** switches direction on all 24 routes.
 
 **Race** stages that circuit and focuses the start button. You can still change pilot or settings. Time trial, Pure and Duel keep their rules. In Cup, use **Select cup** for the championship or **Race** for just that circuit. **Scenic** starts the guided ride immediately and leaves your race selection in place. Use Tab or the D-pad to move between controls and Enter or A to choose.
 
@@ -96,7 +111,7 @@ Take a [lap through Second Hand City](https://jernejk.github.io/jk-arcade/vector
 
 ## City tours
 
-Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 23 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
+Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 24 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
 
 **Director** alternates landmark views and six moving cameras around your pilot. Use the camera button or **C** for **Pilot**, **Landmarks**, **Chase**, **High chase** or **Nose**. Reduced motion starts with steady chase and holds landmark shots still. The arrows and D-pad skip between stops. Tap the view, press **H** or use controller **A** to hide or restore the instruments. Pause for Photo mode.
 
@@ -126,7 +141,7 @@ These are compressed routes with fictional shop and venue names. In the Cup pick
 
 Tap **Tide FM** in City tours to hear the featured track. Switch circuits with the arrows to crossfade between stations. Turning the radio off brings back the menu music. The mixer uses your Music volume and can fall back to a live synthesizer if a recording fails.
 
-Choose **Records → Find Pip** for a clue and a searchable view of each stop. Tap the little robot to earn a local stamp. You can also spot Pip during a guided ride. There are 23 outfits to find, one per circuit. For a first sighting, look for someone stealing chips at Streets Beach.
+Choose **Records → Find Pip** for a clue and a searchable view of each stop. Tap the little robot to earn a local stamp. You can also spot Pip during a guided ride. There are 24 outfits to find, one per circuit. For a first sighting, look for someone stealing chips at Streets Beach.
 
 ### Field guide to the City Cup
 

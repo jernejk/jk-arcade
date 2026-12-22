@@ -48,10 +48,13 @@ export function shotAt(route, length, s, mode = 0, motion = true) {
 }
 
 export function landmarkCamera(camera,stop,t) {
-  camera.position.fromArray(stop.eye).lerp(new Vector3().fromArray(stop.end),ease(t));
-  camera.up.set(0,1,0);
-  camera.lookAt(...stop.look);
   const narrow=Math.max(0,Math.min(1,(1-camera.aspect)*3));
+  // A tall frame sees far more above and below, and less to the sides. A stop
+  // may end its move and aim separately for it.
+  const fit=(wide,tall=wide)=>wide.map((n,i)=>n+(tall[i]-n)*narrow);
+  camera.position.fromArray(stop.eye).lerp(new Vector3().fromArray(fit(stop.end,stop.portraitEnd)),ease(t));
+  camera.up.set(0,1,0);
+  camera.lookAt(...fit(stop.look,stop.portraitLook));
   camera.fov=stop.fov+((stop.portraitFov??stop.fov)-stop.fov)*narrow;
 }
 

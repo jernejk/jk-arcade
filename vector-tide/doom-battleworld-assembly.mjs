@@ -125,13 +125,16 @@ function drift({actor,flat},camera,course){
   const view=camera||course.at(p*course.length);
   const q=camera?view.quaternion:view.q;
   const time=(p-2.17)/.517,phase=time*TAU;
-  const distance=185+185*ramp(p,2.174,2.648)-95*ramp(p,2.659,2.686);
+  // After the wharf the crust is carried off ahead of the ship. It thins
+  // into the haze behind the skyline, then swings back for the binding.
+  const away=arc(p,2.312,2.42,2.548,2.645);
+  const distance=185+185*ramp(p,2.174,2.30)+330*away-95*ramp(p,2.659,2.686);
   // Clear the bridge tower and the lifted train. Dip beneath Doom's
   // cape as the binding thread tightens, then land on the empty shelf.
   const x=-.15-.049*Math.cos(phase*1.7)-.025*Math.sin(phase*2.2)
    +.15*arc(p,2.24,2.30,2.317,2.367)+.085*arc(p,2.55,2.586,2.597,2.641)
-   +.081*arc(p,2.675,2.682,2.683,2.691);
-  const y=.31+.044*Math.cos(phase*1.35)+.045*(1-ramp(p,2.183,2.204))
+   +.11*arc(p,2.675,2.682,2.683,2.691);
+  const y=.31-.11*away+.044*Math.cos(phase*1.35)+.045*(1-ramp(p,2.183,2.204))
    -.15*arc(p,2.195,2.213,2.233,2.245)+.09*arc(p,2.259,2.30,2.32,2.36)
    +.07*arc(p,2.55,2.58,2.595,2.62)-.19*arc(p,2.646,2.669,2.678,2.687)
    +.12*ramp(p,2.679,2.687);

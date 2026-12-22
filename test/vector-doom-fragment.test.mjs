@@ -31,16 +31,21 @@ test('one unbroken teal silhouette recedes through the wharf, summit and tower, 
  const ray=new Raycaster(),direction=new Vector3();
  for(const aspect of [390/844,844/390]){
   camera.aspect=aspect;
-  let depth=0,previous=null;
+  let depth=0,near=Infinity,previous=null;
   for(let i=2160;i<=2722;i++){
    pose(i/1000);
    assert.ok(tile.visible&&tile.parent.visible&&tile.children[0]===mesh);
    const centre=tile.getWorldPosition(new Vector3()).applyMatrix4(camera.matrixWorldInverse);
-   if(i>=2184&&i<=2648){
+   // Out past the skyline and into the haze, then back for the binding.
+   if(i>=2184&&i<=2546){
     assert.ok(-centre.z>=depth-1e-6,'the fragment recedes at '+i);
     depth=-centre.z;
    }
-   if(i===2686)assert.ok(-centre.z<depth-70,'the pull begins before the cut to the globe');
+   if(i>2548&&i<=2648){
+    assert.ok(-centre.z<=near+1e-6,'the fragment swings back at '+i);
+    near=-centre.z;
+   }
+   if(i===2686)assert.ok(-centre.z<near-70,'the pull begins before the cut to the globe');
    centre.applyMatrix4(camera.projectionMatrix);
    if(previous)assert.ok(centre.distanceTo(previous)<.2,'visible jump at '+i);
    previous=centre;
@@ -56,9 +61,11 @@ test('one unbroken teal silhouette recedes through the wharf, summit and tower, 
     assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&v.z>0&&v.z<1,'inside the frame at '+i+' '+aspect);
     left=Math.min(left,v.x);right=Math.max(right,v.x);
    }
-   assert.ok((right-left)*(aspect<1?390:844)/2>26,'readable at '+i);
+   // Behind the skyline it is a small, distant shape. Elsewhere it reads as land.
+   const distant=i>=2345&&i<=2602;
+   assert.ok((right-left)*(aspect<1?390:844)/2>(distant?12:26),'readable at '+i);
   }
-  assert.ok(depth>350);
+  assert.ok(depth>650&&near<400);
   pose(2.693);
   const contact=tile.matrixWorld.clone();
   pose(2.737);pose(2.169);pose(2.693);

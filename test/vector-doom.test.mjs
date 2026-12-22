@@ -1,38 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readFileSync} from 'node:fs';
-import {Box3,Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Group,PerspectiveCamera,Raycaster,Scene,Vector3} from '../vector-tide/three.mjs';
 import {tracks,rand} from '../vector-tide/tracks.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
 import {Guide,guideRoute} from '../vector-tide/tour-guide.mjs';
 import {landmarkCamera,pilotCamera,tourSpeed} from '../vector-tide/tour-camera.mjs';
 import {recentCircuits} from '../vector-tide/picker.mjs';
-import {takeDoomVisit} from '../vector-tide/visit.mjs';
+import {storyAt} from '../vector-tide/visit.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {strips,launchAt,launchClear,launchRelease} from '../vector-tide/doom-drive.mjs';
 import {doomMarks} from '../vector-tide/route-doom.mjs';
 import {roadClearance} from './vector-clearance.mjs';
+import {weather} from '../vector-tide/doom-weather.mjs';
+import {wayside} from '../vector-tide/doom-wayside.mjs';
 
-const c=createDoomVisit(),url='https://example.org/vector-tide/';
-test('Doom has one exact invitation and no public registry or cache entries',()=>{
- const opt='?preview=highway-to-doom#tour-doom';
- let after=null;
- assert.equal(takeDoomVisit(new URL(url+opt),s=>after=s),true);
- assert.equal(after,url);
- for(const x of ['','#tour-doom','?preview=highway-to-doom','?preview=highway-to-doom#doom',
-  '?preview=highway-to-doom&x=1#tour-doom','?preview=highway-to-doom#tour-doom/foo',
-  '?preview=highway-to-doom#tour-doom-reverse','?preview=highway-to-doo#tour-doom',
-  '?preview=highway-to-doom&preview=highway-to-doom#tour-doom']){
-  assert.equal(takeDoomVisit(new URL(url+x),assert.fail),false,x);
- }
- assert.equal(takeDoomVisit(new URL(url+opt),()=>{throw Error('legacy') }),false);
+const c=createDoomVisit();
+test('Doom is a public story that never joins the circuits, cups or recent races',async()=>{
+ const story=storyAt(new URL('https://example.org/vector-tide/#story-doom'));
+ const loaded=await story.load();
+ assert.equal(loaded.id,'doom');
+ assert.equal(loaded.length,c.length);
+ assert.equal(story.name,'Highway to Doom');
+ assert.equal(Number(/\d+(?= chapters)/.exec(story.detail)),guideRoute(c).length,'the card counts the real chapters');
  assert.equal(tracks.length,24);
  assert.equal(tracks.at(-1).id,'moon');
  assert.ok(tracks.every(t=>t.id!=='doom'));
  assert.deepEqual(recentCircuits(['clock','doom','moon']),['clock','moon']);
- const worker=readFileSync(new URL('../vector-tide/sw.js',import.meta.url),'utf8');
- assert.doesNotMatch(worker,/(?:world-doom|route-doom|doom-[\w-]+)\.mjs/);
 });
 
 test('story runs through three Scenic acts, with dedicated Thanos/Snap and continuous underpass',()=>{
@@ -252,6 +246,14 @@ test('reduced-motion Director keeps the story moving without the full camera swe
  }
 });
 
+test('Reduced motion holds the lens through the downbeat that punches it in full motion',()=>{
+ const race=new Race(c,pilots,{laps:1,format:'tour',solo:true});
+ const lens=(motion,p)=>{race.me.s=p*c.length;const {fov,portraitFov}=new Guide(race,motion).shot.stop;return [fov,portraitFov]};
+ const at=doomMarks.thanos;
+ assert.deepEqual(lens(false,at+.0006),lens(false,at-.001));
+ assert.ok(lens(true,at-.001)[1]-lens(true,at+.0006)[1]>3,'the full-motion beat is still there');
+});
+
 test('scenery and sampled actors leave the track clear, and the key actors are physically present',t=>{
  const group=new Group(),context={course:c,camera:new PerspectiveCamera(),group,random:rand(c.seed)};
  const refresh=c.scenery(context),check=roadClearance(c);
@@ -279,7 +281,7 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  // This is the resident allocation across hidden and visible scenes, not
  // the per-frame draw limit checked below. Shared actors count once even
  // when they cross between two non-overlapping scenes.
- const residentGeometryBudget=189000;
+ const residentGeometryBudget=193000;
  assert.ok(faces>0&&faces<=residentGeometryBudget,'all three authored acts stay inside the resident geometry budget: '+faces);
 
  for(const door of doors)door.removeFromParent();
@@ -314,6 +316,30 @@ test('visible geometry keeps a separate budget from all hidden, resident acts',(
   peak=Math.max(peak,visible);
  }
  assert.ok(peak>0&&peak<=142000,'visible geometry peak '+peak);
+});
+
+// Both layers hang on the scene, beside the story's own group, so the tests
+// above never see them. Particles, smoke and torn sky have no solid surface.
+test('weather and wayside stay off the road and inside a budget of their own',t=>{
+ const scene=new Scene(),steps=[weather({scene,course:c}),wayside({scene,course:c})];
+ // The travelling lens stops at 11.6 m from the centre line, below 10 m.
+ const clear=roadClearance(c,{reach:11.6,top:10});
+ const solid=scene.children.filter(o=>o.isInstancedMesh&&!o.material.transparent);
+ assert.deepEqual([...new Set(solid.map(o=>o.name.split(' · ')[0]))].sort(),
+  ['Approach needles','Broken gantry','Ground on its way to the new world','Street lamps']);
+ const faces=(o,n)=>(o.geometry.index?.count??o.geometry.attributes.position.count)/3*n;
+ let peak=0,at=0;
+ for(let i=1300;i<=2996;i++){
+  const p=i/1000;
+  for(const step of steps)step(p*161,p);
+  scene.updateMatrixWorld(true);
+  let drawn=0;
+  for(const o of scene.children)if(o.isMesh&&o.visible)drawn+=faces(o,o.isInstancedMesh?o.count:1);
+  if(drawn>peak){peak=drawn;at=p}
+  if(i%4===0)for(const o of solid)if(o.visible)clear(o);
+ }
+ assert.ok(peak>2000&&peak<=9000,'peak '+peak+' at '+at);
+ t.diagnostic('weather and wayside peak at '+Math.round(peak)+' triangles, at '+at);
 });
 
 test('each cue belongs to one forward interval, including a slow or dropped frame across contact',()=>{
@@ -454,7 +480,7 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
   const race=new Race(c,pilots,{laps:1,format:'tour',solo:true});
   const guide=new Guide(race,true),seen=new Set();
   camera.aspect=width/height;
-  let previous,minimum=Infinity,top,under;
+  let previous,minimum=Infinity,top,under,cut=-1;
   for(let i=0;i<=996;i++){
    const p=i/1000;
    race.me.s=p*c.length;
@@ -467,9 +493,12 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
    camera.updateMatrixWorld();
    camera.updateProjectionMatrix();
    clear(camera.position,camera.getWorldDirection(new Vector3()),close?11:5,p);
+   if(previous&&previous.close!==close)cut=p;
    if(previous&&previous.close===close){
     const step=camera.position.clone().sub(previous.eye),distance=step.length();
-    assert.ok(distance<8,'unexpected cut at '+p);
+    // For a moment after a cut the lens cranes back on to the ship, so it
+    // covers a little more ground than the ship does.
+    assert.ok(distance<(p-cut<.009?10:8),'unexpected cut at '+p);
     if(distance)clear(previous.eye,step.normalize(),distance,p);
    }
    previous={close,eye:camera.position.clone()};

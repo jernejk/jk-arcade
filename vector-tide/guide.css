@@ -7,6 +7,9 @@
 @media(max-height:360px){#menu[data-screen=lookout] p{max-width:60ch;font-size:12px}}
 /* Guided driving keeps the whole centre of the glass clear. */
 .top .tours-link{border-color:#ffda7970;color:#ffe4a6;gap:.42em}
+.top .stories-link{border-color:#ffb36b78;color:#ffd9b4;gap:.42em}
+.tours-link b{font-weight:inherit}
+.tours-link .tight{display:none}
 #menu[data-screen=atlas]{background:linear-gradient(#040d23b3,transparent 23%,transparent 49%,#050b20e8),linear-gradient(50deg,#081326a8,transparent 55%);text-shadow:0 2px 10px #050c24}
 #menu .top [data-action=radio][aria-pressed=true]{background:var(--yellow);color:var(--ink)}
 #fm:not([hidden]){display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;color:#fff4d0;background:#061431e0;border-radius:6px;font-size:clamp(12px,1.86vmin,18px);padding:.52em .72em;margin-bottom:1em}
@@ -124,8 +127,5 @@
  .travel-poster{max-height:43vh;overflow:auto}
 }
 
-.preview-index{max-width:min(34rem,100%)}
-.preview-index ul{list-style:none;margin:1rem 0;padding:0;display:grid;gap:.55rem}
-.preview-index a.cell{min-height:44px;display:grid;align-content:center;gap:.2rem;padding:.65rem .85rem;color:inherit;text-decoration:none}
-.preview-index a.cell span{font-size:.875rem;font-weight:650}
-.preview-index a.cell:hover,.preview-index a.cell:focus-visible{outline:2px solid var(--aqua)}
+.doom-spoiler-option{display:flex;align-items:center;gap:.5rem;min-height:44px;width:max-content;max-width:100%;font-size:clamp(.875rem,2.2vmin,1rem);cursor:pointer}
+.doom-spoiler-option input{width:1.1em;height:1.1em;accent-color:var(--aqua)}

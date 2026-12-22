@@ -112,6 +112,9 @@ const cues={
   // One impact: a short dark-brass strike and its simultaneous air transient.
   tone('brass',151,53,.42,.19,0,.008,.19);
   sweep(2700,185,.2,.10,.013);
+  // The weight arrives under the strike: a falling floor and moved air.
+  tone('sine',76,30,1.2,.31,.008,.004,.5);
+  sweep(410,72,1.0,.17,.012,.02,.8);
  },
  rally({tone,chime}){tone('brass',110,165,.58,.116,0,.07,.69);chime([60,64,67],.12,.3,.067,'bloom');},
  pass({tone,sweep}){tone('tine',587,881,.23,.09,0,.04,.09);sweep(440,1580,.24,.06,.28);},
@@ -213,10 +216,19 @@ function lift(grade){
   if(grade>1)chime(grade>=3?[60,64,67,72,76,79,...(grade===4?[84]:[])]:[55,62,67],.103,.21,(.062+.012*grade)*level,'tine');
  };
 }
+// The held breath before the first lap's heaviest hit. Everything falls away
+// for close to a second, the strike lands alone, then the score comes back
+// in underneath its tail. Position-keyed, so a chapter seek is safe.
+const breath=p=>{
+ const d=p-doomMarks.thanos;
+ return ease(d,-.0115,-.0055)*(1-ease(d,.001,.0065));
+};
 // Do not reopen the synth clock when the Wakanda chapter starts. Its
 // narrow crossfade to Thanos gives the drum tails room before the silence.
 export const soundtrack={
- scores,cues,engineLevel,
+ scores,cues,
+ // A thruster hum under the pause would fill the very gap it is there for.
+ engineLevel:p=>engineLevel(p)*(Number.isFinite(p)?1-.94*breath(p):1),
  // Score clock keeps running through the breath. Position-keying lets a
  // chapter seek restore the correct level with no timers or replayed hits.
  level:(id,p)=>{
@@ -226,8 +238,7 @@ export const soundtrack={
   // The crown chime rings out independently on the effects bus.
   if(id==='doomthrone')return 1-ease(p,2.981,2.995);
   if(id!=='doomtitan')return 1;
-  const d=p-doomMarks.thanos;
-  return 1-.965*ease(d,-.007,-.0025)*(1-ease(d,0,.004));
+  return 1-.975*breath(p);
  },
  // Each visual beat keeps its own name in the Director. The van, launch,
  // battle and farewell keep a single pulse through the first branch.

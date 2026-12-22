@@ -1,6 +1,7 @@
 import {tracks} from './tracks.mjs';
 import {CatmullRomCurve3,Vector3} from './three.mjs';
 import {chart,two} from './instruments.mjs';
+import {stories} from './visit.mjs';
 
 // Keep the catalogue in save-file order, independent of cup membership.
 // The Pacific islands, Svalbard and Arizona are real-world settings.
@@ -11,7 +12,9 @@ const groups=[
 ];
 const ids=tracks.map(t=>t.id);
 const regions=ids.map(id=>groups.findIndex(([,members])=>members.includes(id))+1);
-const filters=['All',...groups.map(([name])=>name)];
+// Stories are rides, not circuits. They keep a category of their own at the end.
+const filters=[['All',tracks.length],...groups.map(([name,members])=>[name,members.length]),['Stories',stories.length]];
+export const storyFilter=filters.length-1;
 
 export function recentCircuits(saved){
  if(!Array.isArray(saved))return [];
@@ -32,13 +35,20 @@ export function picker({btn,ico},recent){
    ${btn('scenic-'+suffix,ico('camera')+'Scenic','scenic','Scenic '+name)}
   </article>`;
  }
+ const tale=({id,name,region,detail,poster,sketch})=>`<article class="circuit story" data-story="${id}" data-region="${storyFilter}" aria-label="${name}">
+   <img src="${poster}" width="960" height="540" alt="" decoding="async">
+   <div class="trace"><span><strong>${name}</strong><small>${region}</small></span></div>
+   <p>${detail}</p>
+   ${btn('story-'+id,ico('play')+'Watch','race','Watch '+name)}
+   ${sketch?`<a href="${sketch.href}">${sketch.label}</a>`:''}
+  </article>`;
  return `<section class="catalogue" aria-label="Circuit picker">
   ${recent.length?`<div class="recent"><h2>Recently played</h2>
    <div class="recent-strip">${recent.map(id=>card(ids.indexOf(id),true)).join('')}</div></div>`:''}
   <div class="filters" role="group" aria-label="Filter circuits">
-   ${filters.map((name,i)=>`<button data-action="filter-${i}" aria-pressed="${!i}">${name}<small>${i?groups[i-1][1].length:tracks.length}</small></button>`).join('')}
+   ${filters.map(([name,count],i)=>`<button data-action="filter-${i}" aria-pressed="${!i}">${name}<small>${count}</small></button>`).join('')}
   </div>
-  <div id="track-list" aria-label="Circuits">${tracks.map((_,i)=>card(i)).join('')}</div>
+  <div id="track-list" aria-label="Circuits">${tracks.map((_,i)=>card(i)).join('')}${stories.map(tale).join('')}</div>
  </section>`;
 }
 
@@ -55,14 +65,19 @@ export function drawCards(list){
  }
 }
 
+// Returns the circuits on show. Stories have none to preview or race.
 export function filterCircuits(menu,filter){
  for(const b of menu.querySelectorAll('.filters button')){
-  b.setAttribute('aria-pressed',b.dataset.action==='filter-'+filter);
+  const on=b.dataset.action==='filter-'+filter,strip=b.parentElement;
+  b.setAttribute('aria-pressed',on);
+  // The last category can sit past the edge of a small phone.
+  if(on)strip.scrollLeft=b.offsetLeft-strip.offsetLeft-(strip.clientWidth-b.offsetWidth)/2;
  }
  const list=menu.querySelector('#track-list');
- for(const card of list.children)card.hidden=!!filter&&+card.dataset.region!==filter;
+ for(const card of list.children)card.hidden=filter?+card.dataset.region!==filter:!!card.dataset.story;
  list.scrollTop=0;
- const visible=[...list.children].filter(card=>!card.hidden).map(card=>+card.dataset.index);
- menu.querySelector('#circuit-count').textContent=visible.length+' circuits';
+ const visible=[...list.children].filter(card=>!card.hidden&&!card.dataset.story).map(card=>+card.dataset.index);
+ menu.querySelector('#circuit-count').textContent=filter===storyFilter?
+  stories.length+(stories.length===1?' story':' stories'):visible.length+' circuits';
  return visible;
 }

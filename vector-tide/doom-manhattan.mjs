@@ -256,7 +256,7 @@ function deck(k,g,h,quiet){
  band(s,'top',edge,-18,h+29.75,0,21,21,.8,16);
  band(s,'bottom',teal,-18,h+30.55,0,21,18.5,1.2,16);
  s.block(onyx,6,h+36,0,24,3,27);
- s.block(steel,16,h+39,0,5.4,21,27);
+ s.block(steel,16,h+39,0,5.4,21,27.4);
  for(let j=0;j<3;j++){
   clad(s,'top',quiet?slate:brass,6,h+38+j*3,0,16-4*j,2.3,24-j*5);
   clad(s,'bottom',edge,6,h+39.3+j*3,0,16-4*j,.39,24-j*5);
@@ -270,7 +270,7 @@ function train(k,g,quiet,upper){
  const s=new Section(),stripe=upper?honey:quiet?'#ffd480':blue;
  for(const j of [-1,0,1]){
   const x=j*18.8;
-  clad(s,'top',onyx,x,.61,0,18.4,1.22,4.55);
+  clad(s,'top',onyx,x,.61,0,18.2,1.22,4.55);
   s.block(quiet?0xc1c8ca:0xc9ccb9,x,3,0,18.4,4.08,5.1);
   clad(s,'bottom',steel,x,5.13,0,17.45,.45,4.28);
   for(const side of sides){
@@ -589,7 +589,7 @@ function crossing(k,{group,course},start,end,quiet){
    clad(arch,'top',0x9f7770,x,17,0,6,42,11.4);
    arch.block(copper,x,5,0,9,3.1,11);
    arch.block(stone,x,35.7,0,9.4,2.3,11.8);
-   clad(arch,'top',slate,x,39,0,9,4.1,11.4);
+   clad(arch,'top',slate,x,39,0,9,4.1,11.56);
    arch.block(edge,x,41,0,9.2,.54,11.7);
    clad(arch,'bottom',stone,x,42,0,9,1.6,11.4);
    arch.drum(copper,x,42.8,0,3.9,0,6,4,Math.PI/4);

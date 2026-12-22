@@ -226,8 +226,8 @@ function pass(k,{course,group}){
    s.block(slate,x,-58,0,7,126,8);
    s.block(blue,x,9,0,5.8,20,6);
    for(const y of [0,16]){
-    s.block(brass,x,y,0,7,2.5,7);
-    s.block(sun,x,y,0,7.2,.4,7.1);
+    s.block(brass,x,y,0,7.14,2.5,7);
+    s.block(sun,x,y,0,7.3,.4,7.1);
    }
    s.block(ink,x,8,3,3,11,1.1);
    s.block(ice,x,8,3.61,.7,9,.22);
@@ -529,7 +529,7 @@ function warning(k,m){
   if(side>0&&j===3)continue;
   const g=k.site(.27+j*.012,side*(42+6*(j%3)),-8);
   const s=new Section(),h=[29,23,15,9,6][j],x=-side*7;
-  s.block(ink,0,-55,0,28,110,46);
+  s.block(ink,0,-56,0,28,110,46);
   s.block(slate,0,-1,0,31,2,49);
   for(const z of [-17,0,17]){
    s.block(blue,x,h*.5,z,5,h,5);
@@ -598,7 +598,7 @@ function airbridge(k){
  const g=k.site(.325,0,0,true),s=new Section();
  g.name='Transfer hall';
  s.block(ink,0,24,0,154,20,23);
- s.block(slate,0,14,0,158,1.3,24);
+ s.block(slate,0,14,0,158,1.3,24.2);
  s.block(blue,0,34,0,158,2,24);
  s.block(brass,0,32,11.6,154,.6,.4);
  for(const side of sides){
@@ -667,8 +667,8 @@ function terminal(k,site,side){
  const x=u=>side*u;
  const bay=24;
  s.block(ink,x(25),4,0,50,25,10*bay);
- s.block(slate,x(25),20,0,50,9,10*bay);
- s.block(brass,x(22),11,0,59,1.2,10*bay);
+ s.block(slate,x(25),20,0,50.4,9,10*bay+.4);
+ s.block(brass,x(22),11,0,59,1.2,10*bay+.8);
  for(let j=0;j<10;j++){
   const z=(j-5)*bay;
   const panel=(u,h,t)=>[x(u),h,z+t*bay];

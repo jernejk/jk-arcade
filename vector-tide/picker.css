@@ -62,6 +62,19 @@
 .recent .trace small{font-size:12px}
 .recent .trace b,.recent .circuit svg{display:none}
 .recent .race{grid-column:1;font-size:1em}
+/* A story card is a poster with one way in. */
+.circuit[data-region="4"]{--edge:#ffb36b}
+#track-list .story{grid-template-columns:minmax(0,1fr);align-items:start;padding:0 16px 14px;gap:10px}
+.story img{width:calc(100% + 32px);max-width:none;height:auto;max-height:44vh;object-fit:cover;margin:0 -16px;border-radius:10px 13px 0 0}
+#track-list .story .trace{grid-column:1;padding:0}
+#track-list .story strong{font-size:clamp(23px,3.4vmin,36px)}
+#track-list .story small{display:block;font-size:clamp(12px,1.6vmin,16px)}
+.story p{color:#cde2f9;font-size:clamp(14px,1.8vmin,18px);line-height:1.4;text-wrap:pretty}
+.story .race{grid-column:1;background:var(--edge);min-height:48px}
+.story a{padding:.35em 0;color:var(--aqua);font-size:clamp(13px,1.6vmin,16px);font-weight:600}
+.story a:is(:focus-visible,[data-focus]){outline:3px solid var(--yellow);outline-offset:1px}
+@media(hover:hover){.circuit.story button.race:hover{background:#ffd3a8}}
+.track-info.told :is(.nav,#course-map){display:none}
 .track-info{min-width:0;align-self:end;display:grid;grid-template-columns:1fr auto;align-items:center;gap:1.4rem .6rem;text-shadow:0 2px 6px #030a1e,0 0 18px #030a1e}
 .track-info .name{margin:.15em 0;font-size:clamp(30px,4.2vw,80px)}
 .track-info p{color:#e4f0ff;text-wrap:balance}
@@ -129,6 +142,13 @@
  #track-list .trace small{font-size:11px}
  #track-list .trace b,#track-list button svg{display:none}
  #track-list .race,#track-list .scenic{font-size:14px}
+ #track-list .story{grid-template-columns:46% minmax(0,1fr);grid-template-rows:auto auto auto 1fr;padding:0 12px 10px 0;gap:6px 12px}
+ #track-list .story>*{grid-column:2}
+ #track-list .story img{grid-area:1/1/-1/2;align-self:stretch;width:100%;max-height:none;margin:0;border-radius:6px 0 0 6px}
+ #track-list .story .trace{grid-column:2;margin-top:10px;min-height:0}
+ #track-list .story strong{font-size:19px}
+ .story p{font-size:13px}
+ .story .race{min-height:40px}
 }
 @media(max-width:360px),(max-width:740px) and (orientation:landscape){
  #menu[data-screen=track] .brand{font-size:17px}
