@@ -254,5 +254,5 @@ export function studio({ course, group: world, random: rand }) {
   }
 
   return { world, course, rand, range, pick, mesh, panels, box, hull, drum, oval, rock, beam, hoop, pipe,
-    clear, position, place, site, fleet, animate: time => { for (const fn of animations) fn(time) } }
+    clear, position, place, site, fleet, every: fn => animations.push(fn), animate: time => { for (const fn of animations) fn(time) } }
 }
