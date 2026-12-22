@@ -1,479 +1,626 @@
-import { Mill, WIDTH, HEIGHT, UPGRADES, CHARGE, MECHANIC_STAGE, STAMPS, compact } from './mill.mjs';
-import { View } from './view.mjs';
-import { Sound } from './sound.mjs';
-import { coinSprite } from './art.mjs';
+import {Mill, WIDTH, HEIGHT} from './mill.mjs';
+import {METALS, coinSprite, icon} from './art.mjs';
+import {GADGETS, POLISH_CARD, SHOWER_PERFECTS, UPGRADES, WORKSHOP, compact, hasCapsule, workPrice} from './economy.mjs';
+import {View} from './view.mjs';
+import {Sound} from './sound.mjs';
+import {h, panels} from './panels.mjs';
 
 const $ = id => document.getElementById(id);
-const key = 'jk.coinworks.v1';
-const menu = $('menu');
-const sound = new Sound();
+const key = 'jk.coinworks.v2', firstEdition = 'jk.coinworks.v1';
+const menu = $('menu'), sound = new Sound(), view = new View($('mill'));
+
+// ---- Saves -----------------------------------------------------------------
 let persistent = true;
-function readSave() {
+function read(name) {
   let text;
-  try { text = localStorage.getItem(key); }
+  try { text = localStorage.getItem(name); }
   catch { persistent = false; return null; }
   try { return JSON.parse(text); }
   catch { return null; }
 }
-const saved = readSave();
-let game = new Mill(saved);
-let lastSave = 0, dirty = false;
+const saved = read(key) ?? read(firstEdition);
+let mill = new Mill(saved);
+let lastSave = 0, asleep = false, melting = null;
 function save() {
   if (!persistent || document.hidden && asleep) return;
   try {
     lastSave = Date.now();
-    localStorage.setItem(key,JSON.stringify(game.snapshot(lastSave)));
-    dirty=false;
+    localStorage.setItem(key, JSON.stringify(mill.snapshot(lastSave)));
   } catch { persistent = false; }
 }
 
-const view = new View($('mill'));
-const moneyIcon = coinSprite().toDataURL();
-const targets = [];
-for(const [i,id] of UPGRADES.entries()) {
-  const b = document.createElement('button');
-  targets.push(b);
-  b.id=id;
-  const money = '<span class="money"><img alt="" src="'+moneyIcon+'"><b></b></span>';
-  if(i<3) {
-    b.className='item';
-    b.innerHTML='<img alt="" class="item-icon" src="./art/'+id+'.webp"><span class="item-name"></span>'+
-      '<span class="item-info"><span class="now"></span><span class="next"></span></span><span class="cost">'+money+'</span>';
-    $('shop').append(b);
-  } else {
-    b.className='motor';
-    b.innerHTML='<span class="face"><svg aria-hidden="true"><use href="#up"/></svg>'+money+'</span><span class="level"></span>';
-    $('motors').append(b);
-  }
-  b.onclick = () => purchase(id);
-}
-const lamps = Array.from({length:CHARGE},()=>document.querySelector('.cells').appendChild(document.createElement('i')));
-
-let noticeTimer;
-function notice(title,detail='',party=false,duration=1750) {
-  const el=$('notice');
-  el.replaceChildren(title);
-  if (detail) {
-    const sub=document.createElement('small');
-    sub.textContent=detail;
-    el.append(sub);
-  }
-  el.hidden=false;
-  el.className=party?'party':'';
+// ---- Notices, tips and flourishes ------------------------------------------
+let noticeTimer, noticeWeight = 0;
+function notice(title, detail = '', {time = 1800, weight = 1, party = false} = {}) {
+  const el = $('notice');
+  if (!el.hidden && weight < noticeWeight) return;
+  el.replaceChildren(title, ...(detail ? [h('small', {}, detail)] : []));
+  el.className = party ? 'party' : '';
+  el.hidden = false;
+  noticeWeight = weight;
   clearTimeout(noticeTimer);
-  noticeTimer=setTimeout(()=>{ el.hidden=true; },duration);
+  noticeTimer = setTimeout(() => { el.hidden = true; }, time);
 }
-function explain(spec) {
-  if (spec.index===0) return spec.level ? 'Drops '+spec.next+' automatically' : 'Starts dropping a coin every 2 seconds';
-  if (spec.index===1) return 'Base value rises to '+spec.next+' gold';
-  if (spec.index===2) return 'Drop '+spec.next.slice(1)+' coins with each tap';
-  return 'Faster motion and '+spec.next+' gold per coin';
+// Each lesson appears once, when it first matters.
+const TIPS = {hold: 1, bell: 2, auto: 4, capsule: 8, vault: 16, ingots: 32, floors: 64, piggy: 128, tenth: 256, legacy: 512, metal: 1024, finale: 2048};
+const taught = name => Boolean(mill.ever.tips & TIPS[name]), lessons = [];
+function tip(name, title, detail, time = 5200) {
+  if (taught(name)) return;
+  mill.ever.tips |= TIPS[name];
+  lessons.push([title, detail, time]);
+}
+// Lessons take turns, and wait behind an open dialog.
+function teach() {
+  if (!lessons.length || menu.open || !$('notice').hidden && noticeWeight > 2) return;
+  const [title, detail, time] = lessons.shift();
+  notice(title, detail, {time, weight: 3});
+}
+let bannerTimer;
+function banner(title, detail, kind = '') {
+  const el = $('banner');
+  el.className = kind;
+  el.replaceChildren(h('b', {}, title), h('small', {}, detail));
+  el.hidden = true;
+  void el.offsetWidth;
+  el.hidden = false;
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { el.hidden = true; }, kind === 'vault' ? 2600 : 1700);
+}
+// Browsers refuse to buzz, and complain about it, until someone has touched the page.
+const buzz = pattern => { if (mill.ever.buzz && !view.calm.matches && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(pattern); };
+// Winnings hop out of the cabinet and into the button that holds them.
+function fly(id, count, target) {
+  if (view.calm.matches || !target.animate) return;
+  const from = $('field').getBoundingClientRect(), to = target.getBoundingClientRect();
+  for (let i = 0; i < Math.min(6, count); i++) {
+    const el = icon(id), x = from.x + from.width * (.5 + .09 * (i % 3 - 1)), y = from.y + from.height * .5;
+    el.classList.add('flyer');
+    document.body.append(el);
+    const spot = (px, py, s) => `translate(${px}px,${py}px) translate(-50%,-50%) scale(${s})`;
+    const lift = Math.min(y, to.y) - from.height * .16;
+    const move = el.animate([{transform: spot(x, y, .2), opacity: 0}, {transform: spot(x, y - 22, 1.25), opacity: 1, offset: .25},
+      {transform: spot((x + to.x + to.width / 2) / 2, Math.max(20, lift), 1.05), offset: .6, easing: 'ease-in'},
+      {transform: spot(to.x + to.width / 2, to.y + to.height / 2, .5), opacity: .9}], {duration: 900, delay: i * 90, fill: 'both', easing: 'ease-out'});
+    move.onfinish = move.oncancel = () => {
+      el.remove();
+      target.classList.add('caught');
+      setTimeout(() => target.classList.remove('caught'), 260);
+    };
+  }
 }
 
-function purchase(id) {
-  if(menu.open) return;
-  sound.enable(!game.state.muted);
-  const spec=game.upgrade(id);
-  if (!game.buy(id)) {
-    sound.play('click');
-    const message = spec.price===null?'Fully upgraded':compact(spec.price-game.state.gold)+' more gold needed';
-    notice(spec.name+' · '+message,spec.price===null?'':explain(spec));
-    return;
-  }
-  processEvents();
+// ---- Dialogs ---------------------------------------------------------------
+let frozen = false, afterClose = null;
+function open(title, content, {freeze = false, style = '', keep = false, onclose = null} = {}) {
+  const focus = keep && menu.open && document.activeElement?.dataset.id, top = menu.scrollTop;
+  letGo(true);
+  $('notice').hidden = true;
+  $('heading').textContent = title;
+  $('panel').replaceChildren(...content.flat(3).filter(Boolean));
+  menu.className = style;
+  frozen = freeze;
+  afterClose = onclose;
+  if (!menu.open) menu.showModal();
+  menu.scrollTop = keep ? top : 0;
+  (focus && menu.querySelector('[data-id="' + focus + '"]') || $('heading')).focus({preventScroll: true});
+}
+menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });
+menu.addEventListener('close', () => {
+  const after = afterClose;
+  afterClose = null;
+  frozen = false;
+  lastFrame = performance.now();
+  after?.();
   sync();
+  save();
+});
+$('close-menu').onclick = () => menu.close();
+const settle = () => { processEvents(); sync(); save(); };
+const panel = panels({
+  get mill() { return mill; },
+  get persistent() { return persistent; },
+  sound, open, save, settle,
+  close: () => menu.close(),
+  sync: () => { sound.enable(!mill.ever.muted); sync(); },
+  melt: meltDown,
+  start: () => banner('Run ' + (mill.ever.melts + 1), 'Stage ' + mill.run.stage + ' · ' + mill.board.name),
+  wipe: () => {
+    const {muted, buzz: feel} = mill.ever;
+    mill = new Mill();
+    Object.assign(mill.ever, {muted, buzz: feel});
+    lessons.length = 0;
+    view.reset();
+    position();
+    menu.close();
+  },
+});
+
+function meltDown(keep) {
+  menu.close();
+  letGo(true);
+  melting = {keep, t: 0, bars: 0};
+  $('game').classList.add('melting');
+  view.startMelt(mill.ingots);
+  sound.play('melt');
+  buzz([30, 40, 60, 40, 200]);
+}
+function stepMelt(dt) {
+  const m = melting;
+  m.t += dt;
+  const bars = Math.floor((m.t - 1.34) / .12) + 1;
+  if (bars > m.bars && bars <= Math.min(6, Math.ceil(Math.log2(mill.ingots + 1)))) { m.bars = bars; sound.play('ingot'); }
+  if (m.t < (view.calm.matches ? 1.4 : 3)) return;
+  mill.melt(m.keep);
+  mill.events.length = 0;
+  melting = null;
+  view.molten.done = true;
+  view.reset();
+  $('game').classList.remove('melting');
+  position();
+  sync();
+  panel.workshop();
   save();
 }
 
-function refreshUpgrades() {
-  for(const [i,b] of targets.entries()) {
-    const spec=game.upgrade(b.id);
-    const max=spec.price===null;
-    const header=spec.name+(spec.level?' level '+spec.level:'');
-    const label=max ? header+' at maximum' : header+'. '+explain(spec)+' for '+spec.price.toLocaleString('en-US')+' gold';
-    if (b.title !== label) {
-      b.title=label;
-      b.setAttribute('aria-label',label);
-      if(i<3) {
-        b.querySelector('.item-name').textContent=spec.name;
-        b.querySelector('.now').textContent=spec.now;
-        b.querySelector('.next').textContent=max?'':'→ '+spec.next;
-        b.querySelector('.item-info').classList.toggle('long',!max && spec.now.length+spec.next.length>8);
-        b.classList.toggle('first',spec.index===0 && !spec.level);
-        b.querySelector('.cost').classList.toggle('long',compact(spec.price??0).length>4);
-      } else {
-        b.querySelector('.level').textContent='LV. '+spec.level;
-        b.querySelector('svg').style.display=max?'none':'';
-      }
-      b.classList.toggle('max',max);
-      b.querySelector('.money b').textContent=max?'MAX':compact(spec.price);
-      b.querySelector('.money img').hidden=max;
-    }
-    b.classList.toggle('ready', spec.canBuy);
+// ---- Upgrades --------------------------------------------------------------
+const moneyIcon = coinSprite().toDataURL();
+const targets = UPGRADES.map((id, i) => {
+  const money = h('span', {class: 'money'}, h('img', {alt: '', src: moneyIcon}), h('b'));
+  const b = i < 3 ? h('button', {id, class: 'item'}, id === 'press' ? icon('press') : h('img', {alt: '', class: 'item-icon', src: './art/' + id + '.webp'}),
+    h('span', {class: 'item-name'}), h('span', {class: 'item-info'}, h('span', {class: 'now'}), h('span', {class: 'next'})), h('span', {class: 'cost'}, money))
+    : h('button', {id, class: 'motor'}, h('span', {class: 'face'}, money), h('span', {class: 'level'}, h('span')));
+  if (id === 'press') b.firstChild.classList.add('item-icon');
+  $(i < 3 ? 'shop' : 'motors').append(b);
+  // One tap buys once. Holding keeps buying, faster and faster.
+  let timer, repeated = false;
+  const stop = () => clearTimeout(timer);
+  b.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    let wait = 150;
+    repeated = false;
+    const again = () => {
+      repeated = true;
+      purchase(id, true);
+      wait = Math.max(40, wait * .92);
+      timer = setTimeout(again, wait);
+    };
+    stop();
+    timer = setTimeout(again, 400);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'contextmenu']) b.addEventListener(type, stop);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.onclick = () => { if (!repeated) purchase(id); repeated = false; };
+  return b;
+});
+function explain(spec) {
+  if (spec.key === 'auto') return spec.level ? 'Drops ' + spec.next.slice(0, -2) + ' coins a second' : 'Drops a coin every 2 seconds';
+  if (spec.key === 'value') return 'Every coin starts at ' + spec.next + ' gold';
+  if (spec.key === 'press') return 'Coins you drop by hand are worth ' + spec.next;
+  return 'Each coin that lands here gains ' + spec.next.slice(1);
+}
+function purchase(id, quiet = false) {
+  if (menu.open || melting || document.hidden) return;
+  sound.enable(!mill.ever.muted);
+  const spec = mill.upgrade(id);
+  if (!mill.buy(id)) {
+    if (quiet) return;
+    sound.play('dry');
+    notice(compact(spec.price - mill.run.gold) + ' more gold needed', explain(spec), {weight: 4});
+    return;
   }
+  // The first motor is running, so its lesson can go.
+  if (id === 'auto' && !spec.level) $('notice').hidden = true;
+  settle();
 }
 
+// ---- Layout ----------------------------------------------------------------
 function position() {
-  const rect=$('mill').getBoundingClientRect(), unit=rect.width/WIDTH;
-  for(const [i,row] of game.board.rows.entries()){
-    const b=targets[i+3];
-    b.style.left=(row.dir===1 ? row.width*.48 : WIDTH-row.width*.48)*unit+'px';
-    b.style.top=(row.y/HEIGHT)*rect.height+unit*39+'px';
+  const rect = $('mill').getBoundingClientRect(), unit = rect.width / WIDTH;
+  for (const [i, row] of mill.board.rows.entries()) {
+    const b = targets[i + 3];
+    b.style.left = (row.dir === 1 ? row.width * .48 : WIDTH - row.width * .48) * unit + 'px';
+    b.style.top = row.y / HEIGHT * rect.height + unit * 39 + 'px';
   }
-  $('field').classList.toggle('reverse', game.board.pipe>WIDTH/2);
+  $('field').classList.toggle('reverse', mill.board.pipe > WIDTH / 2);
 }
-
 function fit() {
-  const {width:w,height:h} = document.body.getBoundingClientRect();
-  const root=document.documentElement;
-  const wide=(w>=690 && w/h>1) || (h<550 && w/h>1.2);
-  const low=wide && h<550;
-  const unit=wide ? (low ? Math.min((w-16)/75,(h-18)/52)
-    : Math.min((w-30)/94,(h-42)/75,15.5)) : Math.min(w/39,h/57,16);
-  root.style.fontSize=unit+'px';
-  root.classList.toggle('wide',wide);
-  root.classList.toggle('compact', !wide && h/w < 1.82);
-  root.classList.toggle('low',low);
+  const {width: w, height: tall} = document.body.getBoundingClientRect();
+  const root = document.documentElement;
+  const wide = (w >= 690 && w / tall > 1) || (tall < 550 && w / tall > 1.2);
+  const low = wide && tall < 550;
+  const unit = wide ? (low ? Math.min((w - 16) / 75, (tall - 18) / 52) : Math.min((w - 30) / 94, (tall - 42) / 75, 15.5)) : Math.min(w / 39, tall / 57, 16);
+  root.style.fontSize = unit + 'px';
+  root.classList.toggle('wide', wide);
+  root.classList.toggle('compact', !wide && tall / w < 1.82);
+  root.classList.toggle('low', low);
   view.resize();
   position();
-  view.draw(game);
+  view.draw(mill);
 }
 new ResizeObserver(fit).observe(document.body);
-window.addEventListener('resize',fit);
+window.addEventListener('resize', fit);
 
-let shown = {};
-function sync(force=false){
-  const s=game.state;
-  if(force) shown={};
-  if (shown.started!==s.started) {
-    $('game').classList.toggle('waiting',!s.started);
-    shown.started=s.started;
+// ---- Dashboard -------------------------------------------------------------
+const shown = {};
+function show(name, value, apply) {
+  if (shown[name] === value) return;
+  shown[name] = value;
+  apply(value);
+}
+const cells = $('cells'), lamps = Array.from({length: SHOWER_PERFECTS}, () => $('lamps').appendChild(h('i')));
+function sync() {
+  const {run, ever, bonus, board} = mill, gold = compact(run.gold);
+  show('gold', gold, () => {
+    $('gold').textContent = gold;
+    $('gold').classList.toggle('small', gold.length > 4);
+  });
+  show('stage', [run.stage, board.name].join(), () => {
+    $('stage-no').textContent = 'Stage ' + compact(run.stage);
+    $('stage').setAttribute('aria-label', 'Stage ' + run.stage + ', ' + board.name + '. Stages and stamps');
+  });
+  const leaking = board.vault && !mill.shift, full = Math.min(1, run.progress / mill.goal);
+  show('vault', board.vault, on => $('stage').classList.toggle('vault', on));
+  show('progress', Math.round(full * 500), () => { $('progress-fill').style.width = full * 100 + '%'; });
+  show('count', compact(run.progress) + ' / ' + compact(mill.goal), text => { $('progress-count').textContent = text; });
+  show('pace', leaking && run.stageTime > 3 ? Math.round(Math.min(1, mill.pace * bonus.drain / mill.goal) * 100) : -1, at => {
+    $('pace').hidden = at < 0;
+    $('pace').style.left = at + '%';
+  });
+  upgrades(run.gold);
+
+  const held = mill.loading?.n ?? 0, ready = Math.floor(run.hopper + 1e-6);
+  if (cells.childElementCount !== bonus.capacity) cells.replaceChildren(...Array.from({length: bonus.capacity}, () => h('i')));
+  show('hopper', [bonus.capacity, held, ready].join(), () => {
+    [...cells.children].forEach((el, i) => { el.className = i < held ? 'hot' : i < held + ready ? 'on' : ''; });
+    $('hopper').setAttribute('aria-valuemax', bonus.capacity);
+    $('hopper').setAttribute('aria-valuenow', held + ready);
+    $('hopper').classList.toggle('full', held + ready >= bonus.capacity);
+  });
+  show('lamps', run.perfects, n => {
+    lamps.forEach((el, i) => el.classList.toggle('on', i < n));
+    $('lamps').setAttribute('aria-label', n + ' of ' + SHOWER_PERFECTS + ' perfect strikes towards a coin shower');
+  });
+
+  show('tray', [bonus.slots, ...run.gadgets.map(g => g.id + g.level), run.polish].join(), () => {
+    $('gadgets').replaceChildren(...Array.from({length: bonus.slots}, (_, i) => {
+      const g = run.gadgets[i];
+      return h('span', {class: 'socket' + (g ? ' fitted' : '')}, g && [icon(g.id), h('b', {}, g.level)]);
+    }));
+    $('gadgets').setAttribute('aria-label', 'Gadgets: ' + (run.gadgets.map(g => GADGETS[g.id].name + ' level ' + g.level).join(', ') || 'none yet'));
+  });
+  let next = run.stage;
+  while (!hasCapsule(next)) next++;
+  show('capsules', run.capsules + ':' + next, () => {
+    const some = run.capsules > 0;
+    $('capsule').classList.toggle('ready', some);
+    $('capsule-text').textContent = some ? 'Open' : 'Stage ' + compact(next + 1);
+    $('capsule-count').textContent = run.capsules;
+    $('capsule-count').hidden = run.capsules < 2;
+    $('capsule').setAttribute('aria-label', some ? 'Open a capsule. ' + run.capsules + ' waiting' : 'Clear Stage ' + next + ' for the next capsule');
+  });
+  const haul = mill.ingots;
+  show('ingots', haul + ':' + ever.ingots, () => {
+    $('ingots').textContent = haul ? '+' + compact(haul) : compact(ever.ingots);
+    $('foundry').classList.toggle('earned', haul > 0);
+    const some = Object.keys(WORKSHOP).some(id => ever.work[id] < WORKSHOP[id].max && workPrice(id, ever.work[id]) <= ever.ingots);
+    $('foundry').classList.toggle('spend', some);
+    $('foundry').setAttribute('aria-label', 'Workshop. ' + compact(ever.ingots) + ' ingots to spend' + (haul ? ', ' + compact(haul) + ' more if you melt down' : ''));
+  });
+  show('stuck', mill.stuck, on => $('foundry').classList.toggle('urgent', on));
+  show('mechanic', ever.work.mechanic ? String(ever.autoBuy) : 'none', () => {
+    $('mechanic').hidden = !ever.work.mechanic;
+    $('mechanic').classList.toggle('enabled', ever.autoBuy);
+    $('mechanic').setAttribute('aria-pressed', String(ever.autoBuy));
+    $('buy-status').textContent = ever.autoBuy ? 'On' : 'Off';
+  });
+  show('waiting', !ever.started, on => $('game').classList.toggle('waiting', on));
+  show('shifting', Boolean(mill.shift), on => $('field').classList.toggle('shifting', on));
+}
+function upgrades(gold) {
+  for (const [i, b] of targets.entries()) {
+    const spec = mill.upgrade(b.id);
+    show(b.id, [spec.name, spec.level, spec.price].join(), () => {
+      const label = spec.name + (spec.level ? ' level ' + spec.level : '') + '. ' + explain(spec) + ' for ' + compact(spec.price) + ' gold';
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.querySelector('.money b').textContent = compact(spec.price);
+      b.style.setProperty('--step', (spec.milestone ?? 0) * 100 + '%');
+      if (i < 3) {
+        b.querySelector('.item-name').textContent = spec.name;
+        b.querySelector('.now').textContent = spec.now;
+        b.querySelector('.next').textContent = '→ ' + spec.next;
+        b.classList.toggle('long', spec.now.length + spec.next.length > 9);
+        b.classList.toggle('steps', spec.milestone !== null);
+      } else b.querySelector('.level span').textContent = 'LV. ' + spec.level;
+      b.classList.toggle('big', spec.big);
+    });
+    show(b.id + '-ready', spec.canBuy, on => b.classList.toggle('ready', on));
+    show(b.id + '-fill', spec.canBuy ? 100 : Math.floor(gold / spec.price * 25) * 4, n => b.style.setProperty('--fill', n + '%'));
   }
-  if (shown.stage!==s.stage || shown.autoBuy!==s.autoBuy) {
-    $('mechanic').hidden = s.stage<MECHANIC_STAGE;
-    $('mechanic').classList.toggle('enabled',s.autoBuy);
-    $('mechanic').setAttribute('aria-label','Auto-buy is '+(s.autoBuy?'on':'off')+'. Manage the mechanic.');
-    $('buy-status').textContent=s.autoBuy?'On':'Off';
-    $('field').classList.toggle('staffed',s.stage>=MECHANIC_STAGE);
-    shown.autoBuy=s.autoBuy;
-  }
-  if(shown.stage!==s.stage) {
-    $('stage-no').textContent='Stage '+compact(s.stage);
-    $('stage').title=game.board.name+' · Grind '+game.goal+' coins to clear this stage. View your stamp book.';
-    $('stage').setAttribute('aria-label','Stage '+s.stage+', '+game.board.name+'. Open stamp book');
-    position();
-  }
-  if(shown.stage!==s.stage || shown.gold!==s.gold || shown.levels!==s.levels.join(',')) {
-    const value=compact(s.gold);
-    $('gold').textContent=value;
-    $('gold').classList.toggle('small',value.length>4);
-    $('gold').title=s.gold.toLocaleString('en-US')+' gold';
-    refreshUpgrades();
-    shown.levels=s.levels.join(',');
-    shown.gold=s.gold;
-  }
-  if(shown.stage!==s.stage || shown.progress!==s.progress) {
-    $('progress-fill').style.width=(100*s.progress/game.goal)+'%';
-    $('progress-count').textContent=compact(s.progress)+' / '+compact(game.goal);
-    shown.stage=s.stage;
-    shown.progress=s.progress;
-  }
-  if(shown.taps!==s.taps) {
-    const charge = s.taps%CHARGE;
-    $('shower-count').textContent=charge+'/'+CHARGE;
-    $('charge').setAttribute('aria-valuenow',charge);
-    lamps.forEach((item,i)=>item.classList.toggle('on',i<charge));
-    shown.taps=s.taps;
-  }
-  if(shown.muted!==s.muted) {
-    $('audio').querySelector('use').setAttribute('href',s.muted?'#sound-off':'#sound-on');
-    $('audio').setAttribute('aria-label',s.muted?'Enable sound':'Mute sound');
-    shown.muted=s.muted;
-  }
+  show('nudge', !mill.run.levels[0] && gold >= mill.upgrade('auto').price, on => targets[0].classList.toggle('nudge', on));
 }
 
+// ---- What just happened ----------------------------------------------------
 function processEvents() {
-  for (const e of game.events) {
-    view.emit(e);
-    if(e.type==='grind') {
-      document.querySelector('.wallet').classList.add('pop');
-      sound.play('grind',e.kind);
-    }
-    if(e.type==='bounce') sound.play('bounce');
-    if(e.type==='bump') sound.play('bump');
-    if(e.type==='pulse' && game.coins.length && game.board.rows[e.i].type==='punch') sound.play('punch');
-    if(e.type==='stage') {
-      sound.play('stage');
-      const stamp = STAMPS[e.stage-1];
-      const message=e.stage===MECHANIC_STAGE ? 'Mechanic unlocked! Tap the robot to set up auto-buy.'
-        : e.stage===3 ? 'Star bumpers turn gold coins blue and blue coins red.'
-        : stamp ? stamp+' stamp earned! Tap the stage to equip it.' : 'All upgrades carried over';
-      notice('Stage '+e.stage+' · '+game.board.name,message,true,2700);
-    }
-    if(e.type==='shower') {
-      sound.play('shower');
-      notice('Coin shower!', '10 blue coins · Triple value',true,1300);
-    }
-    if(e.type==='upgrade') {
-      if(e.automatic) {
-        sound.play('click');
-        const label=e.spec.name+' · '+compact(e.spec.price);
-        $('buy-status').textContent=label;
-        $('speak').textContent='Mechanic bought '+e.spec.name+' for '+e.spec.price+' gold.';
-        const b=$(e.key);
-        b.classList.add('bought');
-        setTimeout(()=>{
-          b.classList.remove('bought');
-          if ($('buy-status').textContent===label) $('buy-status').textContent=game.state.autoBuy?'On':'Off';
-        },1600);
-      } else {
-        sound.play('upgrade');
-        notice(e.spec.name+(e.spec.level?' upgraded':' on'),explain(e.spec),false,1300);
+  const {bonus, ever} = mill;
+  for (const e of mill.events) {
+    view.emit(e, mill);
+    switch (e.type) {
+      case 'load':
+        sound.play('load', e.n / bonus.capacity);
+        if (e.full && e.n > 1) { sound.play('ready'); buzz(14); }
+        break;
+      case 'dry': sound.play('dry'); notice('The hopper is empty', 'It refills by itself. A full one is worth the wait.'); break;
+      case 'strike':
+        sound.play('strike', e.size);
+        if (e.perfect) { sound.play('perfect', e.streak); buzz([20, 30, 30]); }
+        if (e.n < 3 && ever.perfects === 0) tip('hold', 'Hold the button down', 'Loaded coins fuse into one heavy coin worth far more.');
+        else if (e.n >= bonus.capacity && !e.perfect && ever.perfects === 0) tip('bell', 'So close!', 'Let go as the bell rings for a perfect strike.');
+        break;
+      case 'grind':
+        document.querySelector('.wallet').classList.add('pop');
+        sound.play('grind', Math.max(0, (e.r - 14) / 18));
+        if (e.golden) sound.play('golden');
+        if (e.again) sound.play('encore');
+        break;
+      case 'bounce': sound.play(e.r > 21 ? 'thud' : 'bounce'); if (e.r > 26) buzz(8); break;
+      case 'bump': sound.play('bump'); break;
+      case 'knockout': sound.play('knockout'); break;
+      case 'double': sound.play('double'); break;
+      case 'beat': sound.play('beat'); break;
+      case 'pulse': if (mill.coins.length && mill.board.rows[e.i].type === 'punch') sound.play('punch'); break;
+      case 'shower': sound.play(e.cause === 'storm' ? 'storm' : 'shower'); if (e.cause !== 'storm') buzz(60); break;
+      case 'piggy': sound.play('piggy'); tip('piggy', 'A piggy bank!', 'Tap it before it leaves.'); break;
+      case 'smash': sound.play('smash'); buzz(40); break;
+      case 'upgrade':
+        sound.play(e.metal !== null ? 'metal' : e.automatic ? 'click' : 'upgrade');
+        if (e.metal !== null) tip('metal', METALS[e.metal % METALS.length][0] + ' coins!', 'Ten levels of Coin value mint a new metal worth twice as much.');
+        else if (e.spec.big && e.spec.index > 2) tip('tenth', 'Bonus doubled!', 'Every tenth level of a floor doubles its bonus.');
+        if (e.automatic) {
+          const b = $(e.key);
+          b.classList.add('bought');
+          setTimeout(() => b.classList.remove('bought'), 500);
+        }
+        break;
+      case 'gadget': {
+        sound.play('gadget');
+        buzz(25);
+        const spec = e.id === 'polish' ? POLISH_CARD : GADGETS[e.id];
+        notice(spec.name + (e.id === 'polish' ? ' applied' : e.level > 1 ? ' level ' + e.level : ' fitted'), '', {time: 1500});
+        position();
+        break;
       }
+      case 'work': sound.play('work'); buzz(20); break;
+      case 'clear':
+        sound.play(e.vault ? 'vault' : 'stage');
+        buzz(e.vault ? [60, 40, 60, 40, 220] : 35);
+        if (e.ingots) setTimeout(() => fly('ingot', Math.min(6, 2 + Math.log2(e.ingots)), $('foundry')), 700);
+        if (e.capsules) setTimeout(() => { fly('capsule', e.capsules, $('capsule')); sound.play('capsule'); }, e.vault ? 1150 : 150);
+        break;
+      case 'stage':
+        position();
+        if (mill.board.vault) banner(mill.board.name, 'Fill the meter faster than it leaks', 'vault');
+        else banner('Stage ' + compact(mill.run.stage), mill.board.name);
+        if (mill.board.vault) setTimeout(() => tip('vault', 'Vaults leak', 'The white notch shows how far your pace can fill the meter.'), 2700);
+        else if (mill.ever.vault) setTimeout(() => tip('ingots', 'You earned ingots!', 'Melt the factory down whenever you like to spend them on permanent boosts.', 6500), 1800);
+        else if (mill.run.capsules) setTimeout(() => tip('capsule', 'A capsule!', 'Tap it below to choose a gadget for your factory.'), 1800);
+        break;
+      case 'stuck':
+        sound.play('stuck');
+        notice('This vault is too strong for now', 'Upgrade what you can, or melt down and come back stronger.', {time: 7000, weight: 4});
+        break;
     }
   }
-  game.events.length=0;
+  mill.events.length = 0;
 }
-document.querySelector('.wallet').addEventListener('animationend',e=>e.currentTarget.classList.remove('pop'));
+document.querySelector('.wallet').addEventListener('animationend', e => e.currentTarget.classList.remove('pop'));
 
-function tap() {
-  if(menu.open || document.hidden) return;
-  sound.enable(!game.state.muted);
-  sound.play('tap');
-  game.tap();
+// ---- The press -------------------------------------------------------------
+let holder = null;
+function press(source) {
+  if (holder !== null || menu.open || melting || document.hidden) return;
+  sound.enable(!mill.ever.muted);
+  holder = source;
+  const first = !mill.ever.started;
+  mill.press();
+  $('drop').classList.add('held');
+  processEvents();
+  if (first) { sync(); save(); }
+}
+function letGo(forget = false) {
+  if (holder === null) return;
+  holder = null;
+  $('drop').classList.remove('held');
+  if (forget) mill.cancel();
+  else mill.release();
   processEvents();
   sync();
-  view.draw(game);
-  if(game.state.taps===1) save();
 }
-for (const el of [$('mill'),$('drop')]) {
-  el.addEventListener('pointerdown',e=>{
-    if(e.button!==0) return;
+for (const el of [$('mill'), $('drop')]) {
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
     e.preventDefault();
-    tap();
+    if (melting) { melting.t = Math.max(melting.t, 2.9); return; }
+    try { el.setPointerCapture(e.pointerId); } catch { /* A synthetic pointer has nothing to capture. */ }
+    press(e.pointerId);
   });
-  // Some touch browsers only grant audio playback at the end of the gesture.
-  el.addEventListener('pointerup',()=>{
-    if(!menu.open && !game.state.muted && sound.context?.state==='suspended') sound.enable(true);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, e => {
+    if (holder === e.pointerId) letGo();
+    // Some touch browsers only grant audio playback at the end of the gesture.
+    if (!menu.open && !mill.ever.muted && sound.context?.state === 'suspended') sound.enable(true);
   });
-  // VoiceOver, a switch device and native keyboard activation produce click only.
-  el.addEventListener('click',e=>{if (e.detail===0) tap();});
-  el.addEventListener('contextmenu',e=>e.preventDefault());
+  // VoiceOver, a switch device and native keyboard activation produce click only, so one click empties the hopper.
+  el.addEventListener('click', e => {
+    if (e.detail !== 0 || holder !== null || menu.open || melting) return;
+    sound.enable(!mill.ever.muted);
+    mill.strike();
+    settle();
+  });
+  el.addEventListener('contextmenu', e => e.preventDefault());
 }
+// The label follows the press, so the timing can be read as well as heard.
+function pressLabel() {
+  const l = mill.loading, whole = l && l.n >= mill.bonus.capacity, ready = whole && l.full <= mill.bonus.window;
+  show('drop', !l ? 'Hold to load' : ready ? 'Let go!' : '×' + l.n, text => { $('drop-text').textContent = text; });
+  show('drop-ready', Boolean(ready), on => $('drop').classList.toggle('ready', on));
+}
+function piggyBank() {
+  const p = mill.piggy, el = $('piggy');
+  if (el.hidden !== !p) el.hidden = !p;
+  if (!p) return;
+  el.style.left = p.x / WIDTH * 100 + '%';
+  el.style.top = p.y / HEIGHT * 100 + '%';
+  el.style.rotate = 7 * Math.sin(p.t * 3.1) + 'deg';
+}
+$('piggy').append(icon('piggy'));
+$('piggy').onclick = () => {
+  sound.enable(!mill.ever.muted);
+  if (mill.smash()) settle();
+};
+
+// ---- Buttons and keys ------------------------------------------------------
 function toggleAudio() {
-  game.state.muted = !game.state.muted;
-  sound.enable(!game.state.muted);
+  mill.ever.muted = !mill.ever.muted;
+  sound.enable(!mill.ever.muted);
   sound.play('click');
+  notice(mill.ever.muted ? 'Sound off' : 'Sound on', '', {weight: 4});
+  save();
+}
+const visit = page => () => {
+  if (melting) return;
+  sound.enable(!mill.ever.muted);
+  sound.play('click');
+  page();
+};
+const capsule = visit(() => mill.run.capsules ? panel.capsule() : panel.gadgets());
+$('capsule').onclick = capsule;
+$('gadgets').onclick = visit(panel.gadgets);
+$('foundry').onclick = visit(() => mill.stuck ? panel.melt() : panel.workshop());
+$('stage').onclick = visit(panel.route);
+$('pause').onclick = visit(panel.paused);
+$('foundry').prepend(icon('ingot'));
+$('capsule').prepend(icon('capsule'));
+$('hopper').prepend(icon('hopper'));
+$('mechanic').prepend(icon('mechanic'));
+$('mechanic').onclick = () => {
+  mill.ever.autoBuy = !mill.ever.autoBuy;
+  sound.play('click');
+  notice('Mechanic ' + (mill.ever.autoBuy ? 'on' : 'off'), mill.ever.autoBuy ? 'The robot buys the cheapest upgrade.' : 'You choose every upgrade.', {weight: 4});
   sync();
   save();
-}
-$('audio').onclick=toggleAudio;
-
-function action(label,fn,style='menu-button') {
-  const b=document.createElement('button');
-  b.className=style;
-  b.textContent=label;
-  b.onclick=fn;
-  $('panel').append(b);
-  return b;
-}
-
-function openScreen(title,html) {
-  $('notice').hidden=true;
-  $('panel').innerHTML=html;
-  $('heading').textContent=title;
-  if (!menu.open) {
-    sound.enable(false);
-    menu.showModal();
-  }
-  menu.scrollTop=0;
-  $('close-menu').focus({preventScroll:true});
-}
-
-function paused() {
-  const s=game.state;
-  const stats = [
-    ['Gold earned',compact(s.earned)],['Coins ground',compact(s.collected)],
-    ['Auto drop',game.rate ? game.rate+'/s' : 'Off'],['Manual taps',compact(s.taps)],
-  ];
-  openScreen('Paused','<div class="stats">'+stats.map(([label,n])=>'<span>'+label+'<b>'+n+'</b></span>').join('')+'</div>');
-  action('Resume',()=>menu.close(),'menu-button go');
-  if(s.stage>=MECHANIC_STAGE) action('Auto-buy · '+(s.autoBuy?'On':'Off'),mechanic);
-  action('Stamp book',book);
-  action('How to play',help);
-  const back=document.createElement('a');
-  back.className='menu-button';
-  back.textContent='Back to JK’s Arcade';
-  back.href='../#coinworks';
-  $('panel').append(back);
-  const note=document.createElement('small');
-  note.textContent=persistent?'Progress saves automatically in this browser.':'Storage is unavailable. Progress lasts for this visit.';
-  $('panel').append(note);
-  action('Start over',confirmReset,'under');
-}
-
-function mechanic() {
-  const on=game.state.autoBuy;
-  const next=game.cheapest();
-  openScreen('The mechanic',
-    '<img class="bot" src="./art/mechanic.webp" alt="">'+
-    '<p>Auto-buy is <b>'+(on?'on':'off')+'</b>. Every four seconds, the mechanic can spend your gold on the cheapest press or floor upgrade you can afford.</p>'+
-    '<p>You can still buy upgrades yourself. The mechanic only spends while you play.</p>'+
-    (next ? '<p>Next up · '+next.name+' for '+next.price.toLocaleString('en-US')+' gold</p>' : '<p>All upgrades complete!</p>'));
-  if(next || on) action('Turn auto-buy '+(on?'off':'on'),()=>{
-    game.setAutoBuy(!on);
-    sync();
-    save();
-    menu.close();
-    notice('Auto-buy '+(!on?'on':'off'),on?'You choose every upgrade.':'The mechanic will buy the cheapest upgrade.');
-  },'menu-button go');
-  action('Back to game',()=>menu.close());
-}
-$('mechanic').onclick=mechanic;
-
-function confirmReset() {
-  openScreen('Start over?', '<p>Clear your gold, stamps and upgrades on this device and start at Stage 1?</p>');
-  action('Keep playing',()=>menu.close(),'menu-button go');
-  action('Clear my factory',()=>{
-    const muted=game.state.muted;
-    game=new Mill();
-    game.state.muted=muted;
-    view.fx=[]; view.recoil=-1; view.flashes.fill(-2);
-    sync(true); save(); view.draw(game);
-    menu.close();
-  },'menu-button danger');
-}
-
-function help() {
-  openScreen('How to play',
-    '<p>Tap the machine or <b>Drop coin</b> to mint coins. Your first tap releases the starter pile. The grinders turn it into gold.</p>'+
-    '<p>Spend 20 gold on <b>Auto drop</b> to keep the press running. Upgrade the three floors to speed them up and add gold to each coin they touch.</p>'+
-    '<p><b>Coin value</b> pays more for every new coin. <b>Multi-drop</b> releases extra coins with each tap. Tap 20 times for a blue coin shower.</p>'+
-    '<p>Star bumpers turn gold coins blue and blue coins red. Blue pays triple and red pays eight times as much. Clear a stage by grinding coins, even if you spend all your gold. Each of the first 12 stages earns a stamp.</p>'+
-    '<p>Starting at Stage 4, tap the robot to let the mechanic buy upgrades automatically.</p>'+
-    '<p>Auto drop earns up to two hours of ordinary gold while you’re away. Stage progress waits for you.</p>'+
-    '<p>Press Space to drop, 1–3 for press upgrades and 4–6 for floors. M toggles sound and Esc pauses.</p>');
-  action('Back',paused);
-}
-
-function book() {
-  const s=game.state;
-  openScreen('Stamp book',
-    '<p>Stage '+s.stage+' · '+game.board.name+'<br>Grind '+(game.goal-s.progress)+' more coins to '+
-    (STAMPS[s.stage] ? 'earn the '+STAMPS[s.stage]+' stamp.' : 'reach the next factory.')+'</p>'+
-    '<div class="stamps"></div><small id="selection" role="status">Choose an earned stamp for your coins.</small>');
-  const grid=document.querySelector('.stamps');
-  STAMPS.forEach((name,i)=>{
-    const b=document.createElement('button');
-    const locked=i>=s.stage;
-    b.append(coinSprite(locked?0:1,i),document.createTextNode(locked?'Stage '+i:name));
-    b.setAttribute('aria-pressed',String(s.stamp===i));
-    b.setAttribute('aria-disabled',String(locked));
-    b.setAttribute('aria-label',name+(locked?' · Complete Stage '+i:' stamp'));
-    b.onclick=()=>{
-      if(locked) { $('selection').textContent='Finish Stage '+i+' to earn the '+name+' stamp.'; return; }
-      s.stamp=i;
-      grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
-      b.setAttribute('aria-pressed','true');
-      view.draw(game);
-      $('selection').textContent=name+' stamp selected.';
-      save();
-    };
-    grid.append(b);
-  });
-  action('Play',()=>menu.close(),'menu-button go');
-}
-$('stage').onclick=book;
-$('pause').onclick=paused;
-$('close-menu').onclick=()=>menu.close();
-menu.addEventListener('click',ev=>{ if(ev.target===menu) menu.close(); });
-menu.addEventListener('close',()=>{
-  lastFrame=performance.now();
-  sound.enable(!game.state.muted);
-  save();
-});
+};
 // Space belongs to the press after pointer input, even if a browser left
 // keyboard focus on a just-used upgrade. Preserve native Tab / Space navigation.
-let tabbed=false;
-document.addEventListener('pointerdown',()=>{tabbed=false;},{capture:true});
-document.addEventListener('keydown',e=>{
-  if(e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-  if(e.key==='Tab') tabbed=true;
+let tabbed = false;
+document.addEventListener('pointerdown', () => { tabbed = false; }, {capture: true});
+const native = e => tabbed && e.target.closest?.('#game button') && e.target !== $('drop');
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'Tab') tabbed = true;
   if (menu.open) {
-    if(e.key==='Escape' || e.code==='KeyP') { e.preventDefault(); menu.close(); }
+    if (!e.repeat && (e.key === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); menu.close(); }
     return;
   }
-  if(e.code==='Space') {
-    if(tabbed && e.target.closest('#game button') && e.target!==$('drop')) return;
-    e.preventDefault(); $('drop').classList.add('held'); tap();
+  if (e.code === 'Space') {
+    if (native(e)) return;
+    e.preventDefault();
+    if (!e.repeat) press('Space');
+    return;
   }
-  if(e.key==='Escape' || e.code==='KeyP') {e.preventDefault(); paused();}
-  if(e.code==='KeyM') toggleAudio();
-  if(/^[1-6]$/.test(e.key)) {e.preventDefault(); purchase(UPGRADES[Number(e.key)-1]);}
+  if (e.repeat) return;
+  if (e.key === 'Escape' || e.code === 'KeyP') { e.preventDefault(); $('pause').onclick(); }
+  if (e.code === 'KeyM') toggleAudio();
+  if (e.code === 'KeyC') capsule();
+  if (e.code === 'KeyW') $('foundry').onclick();
+  if (/^[1-6]$/.test(e.key)) { e.preventDefault(); purchase(UPGRADES[Number(e.key) - 1]); }
 });
-window.addEventListener('keyup',e=>{ if(e.code==='Space') $('drop').classList.remove('held'); });
+document.addEventListener('keyup', e => {
+  if (e.code !== 'Space') return;
+  if (!menu.open && !native(e)) e.preventDefault();
+  if (holder === 'Space') letGo();
+});
+window.addEventListener('blur', () => { if (holder === 'Space') letGo(true); });
 
-let lastFrame=performance.now(), lastDraw=-Infinity, asleep=false, raf;
+// ---- Time ------------------------------------------------------------------
+let lastFrame = performance.now(), lastDraw = -Infinity, lastSync = -Infinity, raf;
 function frame(now) {
-  if(asleep) return;
-  const elapsed=Math.max(0,(now-lastFrame)*.001);
-  lastFrame=now;
-  if (!menu.open) {
-    if(game.state.started && (game.coins.length || game.rate || game.state.shower || game.state.autoBuy)) dirty=true;
-    game.advance(Math.min(.4,elapsed));
-    if (elapsed>.4) game.away(elapsed-.4);
-    if(game.events.length || elapsed>.4) {
-      processEvents(); sync();
+  if (asleep) return;
+  const elapsed = Math.max(0, (now - lastFrame) * .001), still = menu.open && frozen;
+  lastFrame = now;
+  if (melting) stepMelt(Math.min(.1, elapsed));
+  else if (!still) {
+    mill.advance(Math.min(.4, elapsed));
+    if (elapsed > .4) mill.away(elapsed - .4);
+    if (mill.events.length) processEvents();
+    if (now - lastSync > 60) { lastSync = now; sync(); }
+    pressLabel();
+    piggyBank();
+    if (mill.ever.started) {
+      if (!mill.run.levels[0] && mill.run.gold >= mill.upgrade('auto').price && !mill.ever.melts) tip('auto', 'Switch on Auto drop', 'It keeps coins coming while you think.');
+      else if (mill.run.levels[0] && mill.run.gold >= mill.upgrade('bottom').price) tip('floors', 'Upgrade a floor', 'Tap a price on the machine. Each coin that lands there gains gold.');
     }
-    // Keep a full frame rate for the pile. Spend less battery on an idle machine.
-    const busy=game.state.started && (game.coins.length || view.fx.length);
-    if (busy || now-lastDraw>=1000/24) {
-      view.draw(game);
-      lastDraw=now;
+    teach();
+    if (mill.ever.finished && !taught('finale') && !mill.shift && mill.run.stageTime > 1.5 && !menu.open) {
+      mill.ever.tips |= TIPS.finale;
+      panel.finale();
     }
-    if (dirty && Date.now()-lastSave>1500) save();
+    if (mill.ever.started && Date.now() - lastSave > 4000) save();
   }
-  raf=requestAnimationFrame(frame);
+  // Keep a full frame rate for the pile. Spend less battery on an idle machine.
+  if (!still || view.molten) {
+    if (mill.ever.started || melting || view.molten || now - lastDraw >= 1000 / 24) {
+      view.draw(mill, Math.min(.1, (now - Math.max(lastDraw, now - 100)) * .001));
+      lastDraw = now;
+    }
+  }
+  raf = requestAnimationFrame(frame);
 }
 function collectAway(old) {
-  if (!Number.isFinite(old) || old<=0) return;
-  const amount=game.away((Date.now()-old)/1000);
-  if(amount && Date.now()-old>12000) notice('Welcome back!', 'Auto drop earned '+compact(amount)+' gold',true,3200);
+  if (!Number.isFinite(old) || old <= 0 || mill.fresh) return;
+  const seconds = (Date.now() - old) / 1000, gold = mill.away(seconds);
+  if (!gold) return;
+  if (seconds > 600 && !menu.open) panel.welcome(gold, seconds);
+  else if (seconds > 12) notice('Welcome back!', 'Auto drop earned ' + compact(gold) + ' gold', {time: 3200, weight: 2});
 }
 function sleepGame() {
-  if(asleep) return;
+  if (asleep) return;
+  letGo(true);
   save();
-  asleep=true;
+  asleep = true;
   cancelAnimationFrame(raf);
   sound.enable(false);
-  $('drop').classList.remove('held');
 }
 function wakeGame() {
-  if(!asleep || document.hidden) return;
-  asleep=false;
+  if (!asleep || document.hidden) return;
+  asleep = false;
   // A different window may have played the same cabinet in the meantime.
-  const latest=readSave();
-  if (latest?.time>lastSave) {
-    game=new Mill(latest);
-    view.fx=[];
-    if(menu.open) menu.close();
-    lastSave=latest.time;
+  const latest = read(key);
+  if (latest?.time > lastSave && !melting) {
+    mill = new Mill(latest);
+    view.reset();
+    position();
+    lastSave = latest.time;
+    if (menu.open) menu.close();
   }
-  if(!menu.open) {
-    collectAway(lastSave);
-    sound.enable(!game.state.muted);
-  }
-  sync(true);
+  if (!melting) collectAway(lastSave);
+  sound.enable(!mill.ever.muted);
+  sync();
   save();
-  lastFrame=performance.now();
-  raf=requestAnimationFrame(frame);
+  lastFrame = performance.now();
+  raf = requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>document.hidden?sleepGame():wakeGame());
-window.addEventListener('pagehide',sleepGame);
-window.addEventListener('pageshow',wakeGame);
-collectAway(saved?.time);
+document.addEventListener('visibilitychange', () => document.hidden ? sleepGame() : wakeGame());
+window.addEventListener('pagehide', sleepGame);
+window.addEventListener('pageshow', wakeGame);
+
 fit();
-sync(true);
+sync();
+if (mill.ever.legacy && !taught('legacy')) {
+  mill.ever.tips |= TIPS.legacy;
+  panel.legacy();
+} else if (mill.fresh && mill.ever.melts) panel.workshop();
+else collectAway(saved?.time);
+sync();
 save();
-raf=requestAnimationFrame(frame);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+raf = requestAnimationFrame(frame);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

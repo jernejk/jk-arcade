@@ -95,15 +95,28 @@ const stamps = [
   'M-8 -5 L-4 -1 L0 -7 L4 -1 L8 -5 L6 4 L-6 4Z M-6 5 L6 5 L6 7 L-6 7Z',
 ].map(d => new Path2D(d));
 
-const alloys = {
-  1: ['#832a07','#cb5005','#ff9200','#ffbf0b','#ffe741','#fff586','#fffef8'],
-  3: ['#182181','#2633c9','#2b63ff','#13baff','#49e4ff','#bcffff','#fff'],
-  8: ['#871447','#be1057','#f02765','#ff4766','#ff8e95','#ffcfca','#fff'],
-  0: ['#233553','#334663','#44617c','#6588a0','#90b4ce','#b1ccd8','#d7eef8'],
-};
+// Every ten levels of Coin value mints the next metal. Each ramp runs from the
+// outline to the highlight: edge, shade, dark, mid, light, shine, white.
+export const METALS = [
+  ['Gold', '#832a07','#cb5005','#ff9200','#ffbf0b','#ffe741','#fff586','#fffef8'],
+  ['Sapphire', '#182181','#2633c9','#2b63ff','#13baff','#49e4ff','#bcffff','#fff'],
+  ['Ruby', '#871447','#be1057','#f02765','#ff4766','#ff8e95','#ffcfca','#fff'],
+  ['Emerald', '#05492c','#077a3c','#0fae4e','#2fd75f','#8ff57c','#dbffb8','#fcfff2'],
+  ['Amethyst', '#3b1180','#5b20b4','#7f38e6','#a566ff','#cd9cff','#efd9ff','#fff'],
+  ['Copper', '#5b1a10','#93301a','#cd5427','#f58145','#ffb07a','#ffdcbd','#fffaf4'],
+  ['Turquoise', '#054a55','#04757b','#06a7a2','#25d8c6','#80f7e0','#d6fff6','#fff'],
+  ['Rose', '#83144f','#bb1f75','#ec43a2','#ff7ac2','#ffb2dd','#ffe3f2','#fff'],
+  ['Silver', '#35456a','#5b7499','#86a1c2','#b5cee4','#def0fb','#f7fdff','#fff'],
+  ['Obsidian', '#070c20','#131a36','#232c50','#39466f','#5d6fa6','#ffd24a','#fff6bf'],
+  ['Opal', '#55539c','#8b86d8','#a9b7f5','#b5ece9','#ffd9f1','#fff3cf','#fff'],
+  ['Ember', '#3a0713','#86121b','#d23414','#ff7a17','#ffd04a','#fff6a8','#fff'],
+];
+const slate = ['Slate', '#233553','#334663','#44617c','#6588a0','#90b4ce','#b1ccd8','#d7eef8'];
+export const ramp = metal => metal < 0 ? slate : METALS[metal % METALS.length];
 
-export function token(c, kind, stamp=0, tilt=1) {
-  const [edge,shade,dark,mid,light,shine,white] = alloys[kind];
+export function token(c, metal, stamp=0, tilt=1) {
+  const [, edge,shade,dark,mid,light,shine,white] = ramp(metal);
+  const lap = metal < 0 ? 0 : Math.min(3, Math.floor(metal / METALS.length));
   const w = Math.max(0.12,tilt), depth = 2 + 4*(1-w);
   c.save();
   c.translate(-depth*0.42,-0.65);
@@ -120,6 +133,8 @@ export function token(c, kind, stamp=0, tilt=1) {
   const rim = grad(c,-10,-11,9,12,white,shine,mid,white,light,dark,light);
   disc(c,0,0,13.6,rim,edge,0.8);
   disc(c,0,0,12.65,null,shine,0.9);
+  // Metals come round again after Ember, with a beaded rim.
+  for (let i=0;i<lap*8;i++) disc(c,Math.cos(TAU*i/lap/8)*11.95,Math.sin(TAU*i/lap/8)*11.95,1.15,white,shade,.6);
   disc(c,0,0,10.3,vgrad(c,-10,20,shade,dark,mid,light),shade,0.95);
   c.beginPath(); c.arc(0,0.5,10,0.27,2.8);
   c.strokeStyle=shine; c.lineWidth=1.1; c.stroke();
@@ -141,12 +156,49 @@ export function token(c, kind, stamp=0, tilt=1) {
   c.restore();
 }
 
-// A handful of pre-drawn edge views keep the legible stamped faces cheap at high rates.
-export function coinSprite(kind=1,stamp=0,tilt=1,scale=3) {
-  return sprite(36,36,scale,c=>{ c.translate(18,18); token(c,kind,stamp,tilt); });
+export function coinSprite(metal=0,stamp=0,tilt=1,scale=3) {
+  return sprite(36,36,scale,c=>{ c.translate(18,18); token(c,metal,stamp,tilt); });
+}
+// A handful of pre-drawn edge views keep the stamped faces cheap at high rates.
+// Heavy coins get their own, sharper set.
+const FRAMES = 10;
+export class Faces {
+  constructor(stamp) { this.stamp = stamp; this.sets = new Map(); }
+  get(metal, frame, big) {
+    const key = metal * 2 + big;
+    let set = this.sets.get(key);
+    if (!set) {
+      if (this.sets.size > 9) this.sets.delete(this.sets.keys().next().value);
+      this.sets.set(key, set = []);
+    }
+    return set[frame] ??= coinSprite(metal, this.stamp, .15 + .85 * frame / (FRAMES - 1), big ? 6 : 3);
+  }
 }
 
-export function blade() {
+// ---- Icon atlas ----------------------------------------------------------
+const icons = [
+  'boxing', 'belts', 'wind', 'bass', 'stars', 'blade',
+  'encore', 'lucky', 'hammer', 'kick', 'oil', 'storm',
+  'haggle', 'pick', 'polish', 'capsule', 'ingot', 'vault',
+  'twin', 'hopper', 'feed', 'steady', 'alloy', 'luck',
+  'dividend', 'furnace', 'spring', 'floors', 'head', 'bracket',
+  'choice', 'shelf', 'night', 'press', 'piggy', 'mechanic',
+];
+export const atlas = new Image();
+atlas.src = './art/icons.webp';
+export function icon(id) {
+  const el = document.createElement('i'), n = icons.indexOf(id);
+  el.className = 'icon';
+  el.style.setProperty('--x', n % 6);
+  el.style.setProperty('--y', Math.floor(n / 6));
+  return el;
+}
+export function drawIcon(c, id, x, y, size) {
+  const n = icons.indexOf(id), cell = atlas.naturalWidth / 6;
+  if (cell) c.drawImage(atlas, n % 6 * cell, Math.floor(n / 6) * cell, cell, cell, x - size / 2, y - size / 2, size, size);
+}
+
+export function blade(gold=false) {
   return sprite(82,82,3,c=>{
     c.translate(41,41);
     for (let pass=0;pass<2;pass++) {
@@ -157,15 +209,17 @@ export function blade() {
         c.quadraticCurveTo(36,1,29,8);
       }
       c.closePath();
-      const surface = grad(c,-22,-29,25,27,'#385074','#adc5de','#fff','#90a7c3','#516588','#eff9ff','#7096b3');
-      paint(c,pass?surface:'#213049',pass?'#f7fcff':ink,pass?0.9:3);
+      const surface = gold ? grad(c,-22,-29,25,27,'#a64a0a','#ffc62e','#fffbe0','#ffb01c','#c96a0c','#fff3a0','#e98b16')
+        : grad(c,-22,-29,25,27,'#385074','#adc5de','#fff','#90a7c3','#516588','#eff9ff','#7096b3');
+      paint(c,pass?surface:gold?'#5b2509':'#213049',pass?gold?'#fff7c2':'#f7fcff':ink,pass?0.9:3);
       c.translate(0,-1.7);
     }
     const brushed = c.createConicGradient?.(0,0,0);
     if (brushed) {
-      ['#9bb8d5','#f9feff','#7a8dab','#e5edf6','#7993b8','#526581','#d8e7f3','#9bb8d5'].forEach((k,i)=>brushed.addColorStop(i/7,k));
+      (gold ? ['#ffc534','#fffbd9','#d9820f','#ffe887','#eb9a18','#b05c08','#fff0a3','#ffc534']
+        : ['#9bb8d5','#f9feff','#7a8dab','#e5edf6','#7993b8','#526581','#d8e7f3','#9bb8d5']).forEach((k,i)=>brushed.addColorStop(i/7,k));
     }
-    disc(c,0,0,28,brushed || '#a5bbd3','#7183a9',1);
+    disc(c,0,0,28,brushed || (gold ? '#ffc534' : '#a5bbd3'),gold ? '#b86d10' : '#7183a9',1);
     disc(c,0,0,23,null,'#ffffff8f',0.85);
     disc(c,0,0,16,'#314869','#eefbff',1.4);
     disc(c,0,0,12,vgrad(c,-12,24,'#45597b','#172540','#465773'),ink,1.4);
