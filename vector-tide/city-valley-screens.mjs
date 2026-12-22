@@ -38,6 +38,37 @@ export function glyph(sign) {
 }
 export const measure=text=>[...text].reduce((sum,sign)=>sum+glyph(sign).wide+1,-1)
 
+// The same letters as bricks of light, for a sign with some depth. One dot is
+// w by h metres, the rows are shaded from the top down, and `back` colours the
+// sides. `both` gives the word a second face that reads from behind.
+const sunset=['#fff8cf','#fff09a','#ffe063','#ffc94a','#ffa64a','#ff7f58','#ff5f86']
+export function pixelWord(s,text,x,y,z,w,h,d,colors=sunset,back='#a3246a',both=false) {
+  const start=x-measure(text)*w/2, end=x*2-start
+  x=start
+  for(const sign of text) {
+    const {rows,left,wide}=glyph(sign)
+    rows.forEach((row,j)=>{
+      const color=typeof colors==='string'?colors:colors[j]
+      for(let i=0;i<wide;i++) {
+        if(!(row&16>>left+i))continue
+        let n=1
+        while(i+n<wide&&row&16>>left+i+n)n++
+        const l=x+i*w, r=l+n*w, t=y+(3.5-j)*h, b=t-h
+        s.quad(color,l,b,z+d,r,b,z+d,r,t,z+d,l,t,z+d)
+        if(both)s.quad(color,start+end-l,b,z-.01,start+end-r,b,z-.01,start+end-r,t,z-.01,start+end-l,t,z-.01)
+        else {
+          s.quad(back,l,b,z,r,b,z,r,b,z+d,l,b,z+d)
+          s.quad(back,l,t,z+d,r,t,z+d,r,t,z,l,t,z)
+          s.quad(back,r,b,z+d,r,b,z,r,t,z,r,t,z+d)
+          s.quad(back,l,b,z,l,b,z+d,l,t,z+d,l,t,z)
+        }
+        i+=n-1
+      }
+    })
+    x+=(wide+1)*w
+  }
+}
+
 const wide=512, inks=[[0,0,0]], known=new Map([['#000000',0]])
 function ink(color) {
   if(!known.has(color)) { known.set(color,inks.length); inks.push(new T.Color(color).toArray()) }

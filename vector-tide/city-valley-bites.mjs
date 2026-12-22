@@ -12,7 +12,7 @@ import { Mason, stage, tone, ease, beat, mix } from './city-valley-kit.mjs'
 import { machines } from './city-valley-machines.mjs'
 import { deck, deckEnd, kerb, chip, nugget, hoshi, jokeSeconds, rollo, stride, swirl, shake, kioskLoop, burgerCrew, launchBot } from './city-valley-bots.mjs'
 import { gather } from './city-valley-folk.mjs'
-import { book, strip, glyph, measure } from './city-valley-screens.mjs'
+import { book, strip, glyph, measure, pixelWord } from './city-valley-screens.mjs'
 import { rand } from './tracks.mjs'
 
 const { PI, sin, cos, SQRT2, floor, abs, hypot, atan2 } = Math
@@ -43,29 +43,6 @@ function ledge(s,color,from,to,y0,y1,{face=color,below=color,top=true}={}) {
 }
 const run=(s,color,d,y,w)=>{ const p=rim(d); for(let i=0;i<3;i++)s.beam(color,[p[i][0],y,p[i][1]],[p[i+1][0],y,p[i+1][1]],w) }
 
-// Letters built from bricks of light, rows shaded from the top down.
-const sunset=['#fff8cf','#fff09a','#ffe063','#ffc94a','#ffa64a','#ff7f58','#ff5f86']
-function pixelWord(s,text,x,y,z,w,h,d,colors=sunset,back='#a3246a') {
-  x-=measure(text)*w/2
-  for(const sign of text) {
-    const {rows,left,wide}=glyph(sign)
-    rows.forEach((row,j)=>{
-      for(let i=0;i<wide;i++) {
-        if(!(row&16>>left+i))continue
-        let n=1
-        while(i+n<wide&&row&16>>left+i+n)n++
-        const l=x+i*w, r=l+n*w, t=y+(3.5-j)*h, b=t-h
-        s.quad(colors[j],l,b,z+d,r,b,z+d,r,t,z+d,l,t,z+d)
-        s.quad(back,l,b,z,r,b,z,r,b,z+d,l,b,z+d)
-        s.quad(back,l,t,z+d,r,t,z+d,r,t,z,l,t,z)
-        s.quad(back,r,b,z+d,r,b,z,r,t,z,r,t,z+d)
-        s.quad(back,l,b,z,l,b,z+d,l,t,z+d,l,t,z)
-        i+=n-1
-      }
-    })
-    x+=(wide+1)*w
-  }
-}
 // The glow those letters throw on the wall behind them.
 const aura=(text,w,h,plate,colors=['#ff2f8e','#ffb13d'])=>(pen,width,height)=>{
   const k=width/w, cell=height/h

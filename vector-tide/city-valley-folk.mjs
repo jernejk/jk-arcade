@@ -144,7 +144,7 @@ export function looksFor(shape,count,seed,{some=[],every=[],tops=nightOut,legs=d
   })
 }
 
-export function gather(ctx,{name,at,near=260,far=430,size=2.7,seed=7,wear=['dark','long','fair'],some=[],every=[],tops,legs,looks=30,plain=false,
+export function gather(ctx,{name,at,near=170,far=390,size=2.7,seed=7,wear=['dark','long','fair'],some=[],every=[],tops,legs,looks=30,plain=false,
   loops=[],spots=[],cast=0,act,tint=[1.75,1.5,1.42],reach=1.6}) {
   const r=rand(seed*31+5), shape=folk(wear,plain), {number}=shape
   const walkers=loops.reduce((sum,{walkers:n=0})=>sum+n,0)
@@ -177,15 +177,19 @@ export function gather(ctx,{name,at,near=260,far=430,size=2.7,seed=7,wear=['dark
   }
   people.number=number
   people.wardrobe=wardrobe
-  stage(ctx,{at,near,far,cast:[people],act(time) {
+  stage(ctx,{at,near,far,cast:[people],act(time,d) {
+    // Beyond `near` a crowd gathers one by one instead of all at once.
+    const here=d<near?1:max(0,(far-d)/(far-near)), away=i=>(i*.618034+.31)%1>here
     people.begin()
     // The directed actors come first: a thinned crowd keeps them.
     act?.(time,people)
     for(let i=0;i<poses.length;i++) {
+      if(away(i))continue
       const {at:[x,y,z],yaw,clip,phase,tempo,tall,index}=poses[i]
       people.stand(index??(i*7+3)%looks,x,y,z,yaw,clip,phase+people.beat(clip,time*tempo),tall)
     }
     for(let i=0;i<routes.length;i++) {
+      if(away(i+.5))continue
       const {round,marks,ways,length,start,way,speed,tall,clip}=routes[i], n=ways.length
       const run=start+way*speed*time, d=run-floor(run/length)*length
       let j=1

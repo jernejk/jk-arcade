@@ -1,4 +1,5 @@
 import {Section, TAU, sides, lampGlow} from './city-geometry.mjs'
+import {brunswick} from './city-valley-shops.mjs'
 import {Vector3} from './three.mjs'
 
 // The houses stand level with the road, so that a racer looks into the shops.
@@ -222,41 +223,10 @@ function chinatown(ctx) {
   gate.finish()
 }
 
-// Upstairs sash windows, verandas, ironwork, finials and strips of neon over
-// the ground-floor bars. The small gaps between shops are service laneways.
-function terraces(ctx) {
+// Lantern strings across the road, a row of street lamps on either side, and the
+// raised ground that carries the whole street.
+function overhead(ctx) {
   const s=new Section()
-  for(const [a,start,n] of [[1,-46,4],[-1,-169,2],[1,-278,6]]) {
-    for(let j=0;j<n;j++) {
-      const z=start-j*26, x=a*(46+6*(j%2)), h=25+4*(j%3)
-      const c=[0xb34933,0xbb835c,0xe3b790,0xb75342][(n+j)%4]
-      const lamp=[pink,gold,teal,fire][(n+j)%4]
-      s.block(c,x+a*28,h/2,z,56,h,25)
-      for(const y of [8,18,h-.8,h+.6])s.block(cream,x+a*16,y,z,35,1.05,25.5)
-      s.block(ink,x,12,z,2,10,24.9)
-      for(let i=-2;i<=2;i++) {
-        const v=z+i*4.85
-        s.block(i%3?gold:lamp,x-a,12.3,v,.3,7.5,3.8)
-        s.block(ink,x-a*1.28,12.3,v,.3,7.6,.2)
-        s.block(cream,x-a,22,v,1,6,3.45)
-        s.block(ink,x-a*1.58,22,v,.31,5,2.7)
-        s.block(i%2?pearl:gold,x-a*1.76,22,v,.3,4.4,1.9)
-        s.block(ink,x-a*2,22.2,v,.26,.21,2.1)
-        s.block(cream,x-a*2,26,v,1.8,1.3,1.8)
-      }
-      s.block(ink,x-a*5,17.5,z,12,1.6,25)
-      s.block(lamp,x-a*11.1,17.8,z,.55,.6,25)
-      for(const k of sides) {
-        s.block(cream,x-a*9,15,z+k*11,.68,17,.68)
-        s.beam(cream,[x-a*9,20,z+k*11],[x-a*9,24,z+k*7],.55)
-        s.block(cream,x-a*2,h+.9,z+k*11.5,3.3,3.2,2.7)
-        s.drum(cream,x-a*2,h+2.5,z+k*11.5,1.5,.4,2.1,6)
-      }
-      s.block(red,x-a*5,24.5,z,11,1.36,24)
-      s.block(ink,x-a*10.8,20.7,z,.4,.4,23)
-      for(let i=-8;i<=8;i++)s.block(ink,x-a*10.8,19.4,z+i*1.38,.25,2.6,.24)
-    }
-  }
   // The lantern strings hang well above the road and out of the racing line.
   for(let j=0;j<3;j++) {
     const z=-225-18*j
@@ -269,8 +239,8 @@ function terraces(ctx) {
     }
   }
   for(const a of sides) {
-    s.block(0x6b4752,a*72,4.4-rise/2,-232,89,8.7+rise,398)
-    s.block(0xb39391,a*72,8.7,-232,89.4,.48,398.4)
+    // Everything stands on this, a hand below the paving in city-valley-shops.mjs.
+    s.block(0x4a3550,a*72,5.55-rise,-119.5,89,15.1,623)
     for(let i=0;i<12;i++) {
       const z=-54-31*i, x=a*29
       // Nothing stands between the road and the kitchen window.
@@ -286,7 +256,8 @@ function terraces(ctx) {
 
 export function strip(ctx) {
   const street={...ctx,glow:[]}
-  terraces(street)
+  overhead(street)
+  brunswick(ctx)
   musicHall(street)
   chinatown(street)
   const arcade=underworld(street)
