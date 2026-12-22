@@ -7,6 +7,7 @@ import { parklands } from './city-bne-bank.mjs'
 import { wakes } from './wakes.mjs'
 import { wharves, wharfPark } from './city-bne-wharves.mjs'
 import { Mason, placer } from './city-valley-kit.mjs'
+import { parcels, quarters } from './city-bne-parcels.mjs'
 import { signwriter } from './city-signs.mjs'
 import { screens } from './city-valley-screens.mjs'
 import { vapour } from './city-valley-air.mjs'
@@ -163,7 +164,7 @@ function southBank(ctx) {
 export function brisbane(outer) {
   // One sheet of lettering, one of moving dots and one cloud of steam serve the
   // whole circuit, as in the Valley: a new shop costs no extra draw.
-  const ctx={...outer,place:placer(outer.group),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
+  const ctx={...outer,place:parcels(placer(outer.group)),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
   // Everybody with a door on the road chooses a site before the skyline does.
   reserveEagle(ctx)
   reserveMile(ctx)
@@ -212,7 +213,10 @@ export function brisbane(outer) {
   suburbs(ctx)
   for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
   ctx.wakes.push(t=>{ ctx.boards.tick(t); ctx.air.tick(t) })
+  let poured=false
   const update=t=>{
+    // The renderer hangs the group in its scene once the city is poured into sheets.
+    if(!poured&&outer.group.parent) { poured=true; quarters(outer.group) }
     light(t)
     glide(t)
     spin(t)
