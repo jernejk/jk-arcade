@@ -295,7 +295,7 @@ export class Visuals {
    // This card has no such buffer to draw into. Better a plain picture than a black
    // one: go on without any of the effects, as on Low.
    this.device.flat=true;this.extras.set(0);this.equip();
-   this.shine(this.along);this.raise();
+   this.shine(this.along);this.raise();this.surfaces.update(this.idle,0,camera);
    this.renderer.render(this.scene,camera);
    return;
   }
@@ -319,7 +319,7 @@ export class Visuals {
   if(this.extras.fade(dt))this.equip();
   const t=this.clock,cam=this.cam,c=this.course;
   const wide=this.w/this.h>1.18;
-  const idle=motion?t:0;
+  const idle=this.idle=motion?t:0;
   // A handspan near plane consumed almost all available precision in
   // the first few metres. Keep the depth range tight on long city shots.
   cam.near=view==='atlas'||view==='lookout'||shot?.kind==='landmark'?1.5:1;
