@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const invitation='?preview=highway-to-doom#tour-doom';
-const storyFile=/^(?:world-doom|route-doom|doom-[\w-]+)\.mjs$/;
+const storyFile=/^(?:world-doom|route-doom|doom-[\w-]+|war(?:-[\w-]+)?)\.mjs$/;
 const root=new URL('../vector-tide/',import.meta.url);
 const prefix='/vector-tide/';
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css',

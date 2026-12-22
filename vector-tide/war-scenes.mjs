@@ -66,6 +66,8 @@ function lines(stage){
  // with their crews leaning in.
  d.column({path:[[1.3346,-25],[1.3480,-24.5],[1.3640,-26]],files:3,ranks:9,at:-2.5,seed:5,role:r=>r%3?'poles':'wardens'});
  d.wagon(3,{path:[[1.3362,26],[1.3440,26.5]],at:-1.4,crew:3,seed:2});
+ // A narrow screen sees only the rail ahead, so a squad runs there too.
+ d.column({path:[[1.3462,22.5],[1.3488,23]],files:2,ranks:6,at:-.4,seed:16,role:r=>r%2?'poles':'wardens'});
  d.wagon(1,{path:[[1.3338,39],[1.3436,41]],at:-1,crew:2,seed:3});
  d.column({path:[[1.3392,60],[1.3478,62]],files:4,ranks:7,at:-2,seed:9,role:r=>r%2?'poles':'wardens'});
  d.column({path:[[1.3420,-62],[1.3560,-58]],files:4,ranks:8,at:-2,seed:14,clip:'march'});
@@ -233,7 +235,8 @@ function belfryFalls(stage){
  const late=d.column({path:[[1.4975,-24],[1.5150,-25]],files:2,ranks:6,clip:'storm',at:24.2,seed:110,role:r=>r%2?'haulers':'wardens'});
  // Further on they have seen it lean. They stand and look.
  const crowd=[...d.watch({at:[1.5440,-29],rows:3,files:8,seed:111,clip:'ready',to:[1.5310,-45],role:'poles'}),...d.watch({at:[1.5395,-52],rows:2,files:8,seed:112,clip:'ready',to:[1.5310,-45],role:'wardens'}),
-  ...d.watch({at:[1.5478,28],rows:3,files:7,seed:113,clip:'ready',to:[1.5310,-45],role:'poles'}),...d.watch({at:[1.5535,-27],rows:2,files:7,seed:119,clip:'ready',to:[1.5310,-45],role:'wardens'})];
+  ...d.watch({at:[1.5478,28],rows:3,files:7,seed:113,clip:'ready',to:[1.5310,-45],role:'poles'}),...d.watch({at:[1.5535,-27],rows:2,files:7,seed:119,clip:'ready',to:[1.5310,-45],role:'wardens'}),
+  ...d.watch({at:[1.5574,25],rows:2,files:5,seed:120,clip:'ready',to:[1.5310,-45],role:'poles'})];
  stop(stage,[...fights,...guard],T+.3,114);stop(stage,slopes,T+.8,115,{away:60});
  stop(stage,[...crew,...ring.wardens,...ring.poles,ring.chief,...late,...crowd],T+.5,116,{shout:1.7});
  d.aid({at:[1.5392,-24],face:0,T:34.9,seed:117});d.aid({at:[1.5300,25],face:90,T:34.3,seed:118});
@@ -307,6 +310,8 @@ function lastPush(stage){
  belfry(stage,{path:[[1.7112,-31.4],[1.6976,-30.9]],at:43.2,face:180,look:1,scale:1.3});
  // Close to the rail there are still a few who have not seen what is coming.
  for(const [q,x,deep,wide,count,from,until,seed] of [[1.6994,30,8,16,4,53.4,59.2,201],[1.6958,-50,10,18,4,53,59.4,202],[1.7092,-27,6,14,3,54.2,60.4,203],[1.7122,25,5,12,2,54.6,60.6,204]])d.melee({at:[q,x],face:x<0?100:80,deep,wide,count,from,until,seed});
+ // Hard by the rail, ahead of those who run.
+ for(const [q,x,face,from,until,seed,role] of [[1.6866,-23,160,53.6,57.4,207,'poles'],[1.6908,-21.5,200,53.9,57.9,208,'wardens'],[1.6868,21.5,150,53.4,57.4,209,'poles']])d.bout({at:[q,x],face,from,until,seed,role,far:14});
  d.aid({at:[1.7062,-24],face:0,T:57.4,seed:205});d.aid({at:[1.6938,24],face:0,T:56.7,seed:206,off:[1.6900,40]});
  for(const [q,x,s] of [[1.6815,-31,1.3],[1.6880,31,1.1],[1.6935,-54,1.5],[1.6990,66,1.4],[1.7045,-74,1.6],[1.7125,-24,1.2],[1.7150,64,1.5],[1.7230,27,1.2],[1.7310,-42,1.5],[1.7395,72,1.6],[1.7470,31,1.3],[1.7560,60,1.4],[1.7640,92,1.5]])stage.event('fire',40,q,x,{until:90,size:s});
  // Then a great light goes over their heads, and the bells forget what they
