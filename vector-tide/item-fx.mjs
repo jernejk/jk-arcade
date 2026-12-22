@@ -34,7 +34,7 @@ export const crest=age=>age<roll?2.2+(reach-2.2)*(age/roll)*(1.12-.12*age/roll):
 // The warning of a Veil: two slow dips in its last second.
 export const warning=left=>left<=0||left>=1?1:1-.74*(.5-.5*Math.cos(tau*2*(1-left)))
 
-export function createItemFX(race,{root,road,place,halos,world,embers,view,drivers,shake}) {
+export function createItemFX(race,{root,road,place,halos,world,embers,view,drivers,lamp,shake}) {
   const {me}=race,L=road.length
   const comet=comets(root),veil=veils(root),ripple=ripples(root,road,4),cord=cords(root,'Cords',760)
   const f=frame(),g=frame(),p=new Vector3(),q=new Vector3()
@@ -43,8 +43,12 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
     used:a.lastUse,guard:0,wall:0,impact:0,stun:0,tow:0,magnet:0,
     fire:-9,burning:false,gone:1,veilAt:-9,full:false,blow:{x:0,y:0,z:1,age:-1,at:-9},
     wash:-9,from:1,marks:new Uint8Array(race.racers.length),rolled:-9,
-    hold:-9,lock:-9,target:null,free:-9,field:-9,cinders:0
+    hold:-9,lock:-9,target:null,free:-9,field:-9,cinders:0,lamp:lamp(48)
   }))
+  // A crest lights up the road it rolls over, and your own Veil the ship inside.
+  const veilLamp=lamp(17)
+  veilLamp.color.set('#5ff0e2')
+  for (const w of shows) w.lamp.color.set('#ff5fae')
 
   // --- What happened since the last frame -------------------------------------
   function blow(w,x,y,z,now) {
@@ -126,9 +130,15 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
     pose.inside=nose?1:0
     const far=smooth(170,130,dist)
     if (w.full) {
-      const open=motion?Math.min(1-(1-clamp(age/.90))**1.7,smooth(0,.30,left)):1
+      const open=motion?Math.min(1-(1-clamp(age/.90))**1.7,smooth(0,.30,left)):1,strong=motion?warning(left):1
       pose.pink=0;pose.share=motion||left>1?1:.55
-      veil.bubble(f,open,far*(motion?warning(left):1),a.grid*.13,b,pose)
+      veil.bubble(f,open,far*strong,a.grid*.13,b,pose)
+      if (a===me) {
+        // A blow that it takes makes it flare up once.
+        const blown=now-b.at,flare=motion&&blown>0?smooth(0,.05,blown)*Math.max(0,1-blown/.6)**2:0
+        veilLamp.position.copy(f.p).addScaledVector(f.up,1.7)
+        veilLamp.power=open*(.36*strong+1.1*flare)
+      }
     } else {
       // Whoever was hit is safe for a moment: a few rosy panels say so.
       pose.pink=1;pose.share=.36
@@ -148,7 +158,13 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
   // --- Ripple -----------------------------------------------------------------
   function rolling(a,w,now,motion) {
     const age=now-w.rolled
+    w.lamp.power=0
     if (age<0||age>1.15) return
+    if (motion) {
+      const way=a===me||gap(a,me)>0?1:-1
+      w.lamp.position.copy(place(f,a.s+way*crest(age)*.94,a.x,1.7).p)
+      w.lamp.power=1.5*smooth(0,.10,age)*smooth(1,.50,age)
+    }
     if (!motion) {
       // Three still rings around the ship say it as well.
       const alpha=Math.min(smooth(0,.12,age),smooth(.9,.6,age))
@@ -221,9 +237,18 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
     const shot=motion?smooth(0,.38,since):1,free=motion?smooth(.52,0,left):0
     // The hook flies out, the strands pull tight, and at the end they let go.
     const tense=motion?clamp(spring(since-.16,.62),0,1.25):1,mine=a===me
-    const start=nose?2.6:-2.6,length=Math.max(1,range-start-1.2)
+    const start=nose?2.6:-1.5,length=Math.max(1,range-start-1.2)
     const count=Math.round(clamp(length/.75,16,mine?70:24)),strands=mine?3:2
-    const fade=smooth(150,100,dist)*(motion?1:smooth(0,.3,left))
+    const fade=smooth(150,100,dist)*(motion?1:smooth(0,.3,left)),run=motion?now*1.5:0
+    // The beam itself. Its pulses run towards you, which is what pulling looks
+    // like. It swells while the strands tighten and thins out when they let go.
+    const parts=mine?20:9,from=nose?3.4:1.4,far=Math.max(1,range-from-1.6)*shot
+    for (let j=0;j<=parts;j++) {
+      const u=j/parts,ds=from+far*u
+      place(f,a.s+ds,a.x+(target.x-a.x)*smooth(4,range,ds),1.22)
+      cord.point(f.p,(.62-.16*u)*Math.min(1,tense)*(1-.6*free)+.004*view.eye.distanceTo(f.p),tint.tow,fade*(1-free)*.9,ds*.055+run)
+    }
+    cord.end()
     for (let k=0;k<strands;k++) {
       for (let j=0;j<=count;j++) {
         // Points sit closer together near the ship, where the turns are wide.
@@ -231,14 +256,13 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
         // The strands wind around the hull and draw together to one thin beam.
         const cone=smooth(17,-1,ds),body=Math.sin(Math.PI*clamp(.08+.90*u))
         place(f,a.s+ds,a.x+(target.x-a.x)*smooth(4,range,ds),1.18+.25*body*(1-cone))
-        const wide=.34+cone*(nose?1.5:1.95)+(1.5-1.5*tense)*body+free*(1.7*body+.5)
-        const angle=k*tau/strands+ds*(.14+.26*Math.min(1,tense))-(motion?now*5.2:0)
+        const wide=.46+cone*(nose?1.4:1.75)+(1.5-1.5*tense)*body+free*(1.7*body+.5)
+        const angle=k*tau/strands+ds*(.16+.36*Math.min(1,tense))-(motion?now*5.2:0)
         const whip=motion?(1-Math.min(1,tense))*.9*body*Math.sin(u*10-now*15):0
         p.copy(f.p).addScaledVector(f.right,Math.cos(angle)*wide+whip).addScaledVector(f.up,Math.sin(angle)*wide*.68)
         // The strands tear from the far end back to the ship.
-        const alpha=fade*smooth(0,.07,v+.01)*(1-smooth(1-free*1.25,1.12-free*1.25,u))
-        const far=view.eye.distanceTo(p)
-        cord.point(p,.10+.0036*far,k===0?tint.tow:violet,alpha,ds*.075+(motion?now*1.5:0)+k*.33)
+        const alpha=fade*smooth(0,.12,v+.01)*(1-smooth(1-free*1.25,1.12-free*1.25,u))
+        cord.point(p,.17+.0045*view.eye.distanceTo(p),k===0?tint.tow:violet,alpha,ds*.075+run+k*.33)
       }
       cord.end()
     }
@@ -309,6 +333,7 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
   return {
     // Everything that happens to a racer, then its picture.
     draw(now,passed,motion,nose) {
+      veilLamp.power=0
       for (const [i,a] of race.racers.entries()) {
         const w=shows[i],mine=a===me
         w.ended=w.guard>0&&a.guard<=0

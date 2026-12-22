@@ -16,14 +16,17 @@ import { catching } from './fx-catch.mjs'
 import { confetti, crossing, lens } from './fx-finish.mjs'
 import { launching, stagger } from './fx-launch.mjs'
 import { gateLight } from './fx-gates.mjs'
+import { lamps } from './fx-light.mjs'
 import { engine, drive, pose, revs, comet, pinch } from './fx-engine.mjs'
 import { follow, frame, smooth } from './fx-road.mjs'
 
 const V=T.Vector3
 // A drift charges in three steps. The first one is where the reward starts.
 export const charge=[.48,1.5,2.8]
-const stepHue=['#59dcff','#ffcc47','#ff5ccc'].map(display),gold=display('#ffab33')
-const metal=matter('#ffe08a','#ff6a1c',{weight:1.1,bounce:.55,blur:.052,heat:.75})
+const stepHue=['#59dcff','#ffcc47','#ff5ccc'].map(display),gold=display('#ffab33'),amber=new T.Color('#ff9a24')
+// Sparks fly in front of rails that burn themselves. They cover what is behind
+// them more than other light does, or cyan and orange would add up to white.
+const metal=matter('#ffecb0','#ff7f24',{weight:1.1,bounce:.55,blur:.058,solid:.8,heat:.7})
 const grit=matter('#ffd9a0','#8f94a8',{weight:1.3,bounce:.40,drag:.8,kind:kinds.shard,solid:.97,heat:0})
 const blade=stepHue.map((_,i)=>matter(['#d8f8ff','#fff0c0','#ffd6f2'][i],['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.75,bounce:.35,blur:.042,heat:.6}))
 const coin=stepHue.map((_,i)=>matter(['#c4f3ff','#ffeeb5','#ffc6ee'][i],['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.35,bounce:.5,drag:2.2,kind:kinds.glint,solid:.5,heat:.4}))
@@ -35,6 +38,8 @@ export function createFX(crew,race) {
   const root=new T.Group()
   root.name='Race effects'
   crew.add(root)
+  // The scenes of the story bring their own light and need all of it.
+  const lamp=lamps(root,!road.storyFinish)
 
   const extra=[]
   let lane=0
@@ -43,6 +48,7 @@ export function createFX(crew,race) {
     const d={e:engine(),jets:ports.length,first:lane,skid:0,vapour:-1,step:0,charged:0,wall:0,impact:0,scrape:0,blade:0,shed:0,
       // `push` is the colour of a boost: the ship's own, or the gold of a Comet.
       color:display(tone),burn:display(p.burn),mouth:display(p.mouth),push:display(p.burn),
+      lamp:lamp(46),light:new T.Color(p.burn),
       ember:matter(p.mouth,p.burn,{weight:.16,bounce:.5,drag:1.1,blur:.018}),
       chips:matter(tone,tone,{weight:1.15,bounce:.42,drag:.7,kind:kinds.shard,solid:.97,heat:0})}
     lane+=ports.length
@@ -63,7 +69,7 @@ export function createFX(crew,race) {
   const embers=sparks(road,world)
   const speed=speedLines(road,world)
   const paper=confetti(party,rand(race.course.seed^0x63cd8c1e))
-  const items=createItemFX(race,{root,road,place,halos,world,embers,view,drivers,shake:(now,a)=>{
+  const items=createItemFX(race,{root,road,place,halos,world,embers,view,drivers,lamp,shake:(now,a)=>{
     shockAt=now;place(f,a.s,a.x,1.2);shockFrom.copy(f.p)
   }})
   const caught=catching(root,race,{place,halos,world,embers})
@@ -119,6 +125,36 @@ export function createFX(crew,race) {
       embers.emit(d.ember,a.s-jet.z-embers.roll(1.5,5),a.x+jet.x+s*.3,1.15+jet.y+embers.roll(-.2,.2),
         a.speed*embers.roll(.30,.62),s*embers.roll(.6,2.6+2.4*heat),embers.roll(-.4,2.2),embers.roll(.32,.75),embers.roll(.016,.030))
     }
+  }
+
+  // --- Light ------------------------------------------------------------------
+  // The flame lights the road, the rails and whoever is near. A boost lights up
+  // everything around it. `rev` is the engine on the start line.
+  function shine(d,a,o,now,motion,dist,rev) {
+    const {lamp:l}=d,fire=comet(a,now),mine=a===me
+    const idle=mine?(.06+.18*clamp(a.speed/90))*(motion?.4+.6*d.e.gas:1):0
+    const heat=motion?clamp(d.e.heat,0,1.2):clamp(a.boost*4)
+    l.power=Math.max(idle+(1.7+.6*fire)*heat,.8*rev)*smooth(150,90,dist)
+    if (l.power<.002) return
+    // It hangs well behind the hull, which would lose its shading otherwise.
+    if (o.group.visible) local(l.position,o,0,1.7,4.4+1.4*heat)
+    else l.position.copy(place(f,a.s-3.4,a.x,1.6).p)
+    l.color.copy(d.light).lerp(amber,fire)
+  }
+  // Metal on metal. Hits that follow each other quickly share one flash.
+  const weldLamp=lamp(20),hitLamp=lamp(34)
+  weldLamp.color.set('#ff9a3c');hitLamp.color.set('#ffb066')
+  let struckAt=-9,struckS=0,struckX=0
+  function struck(now,s,x) {
+    if (now-struckAt<.5) return
+    struckAt=now;struckS=s;struckX=x
+  }
+  function flash(now,motion) {
+    const age=now-struckAt
+    hitLamp.power=0
+    if (!motion||age<0||age>.45) return
+    hitLamp.power=2.2*smooth(-.02,.03,age)*(1-age/.45)**2
+    hitLamp.position.copy(place(f,struckS+me.speed*.94*age,struckX,1.6).p)
   }
 
   // --- Boost ------------------------------------------------------------------
@@ -255,35 +291,42 @@ export function createFX(crew,race) {
     const x=s*(half-.52),from=a.s+(nose?6.5:-.9)
     if (a.wall>d.wall+.08) {
       const count=mine?34:10
+      if (mine) struck(now,from,x-s)
       for (let k=0;k<count;k++) embers.emit(metal,from+embers.roll(-1.3,1.1),x,embers.roll(.35,1.15),
-        a.speed*embers.roll(.62,1.02),-s*embers.roll(1.5,12),embers.roll(1,10),embers.roll(.45,1.05),embers.roll(.016,.030))
+        a.speed*embers.roll(.66,1.04),-s*embers.roll(1.5,15),embers.roll(1,12),embers.roll(.45,1.05),embers.roll(.026,.054))
       if (mine) for (let k=0;k<8;k++) embers.emit(k%3?d.chips:grit,from+embers.roll(-1,1),x,embers.roll(.4,1.2),
         a.speed*embers.roll(.72,.98),-s*embers.roll(1.5,8),embers.roll(3,8.5),embers.roll(.6,1),embers.roll(.05,.095))
     }
     // Leaning on the rail keeps a stream going.
     const lean=a.speed>16?Math.max(smooth(0,.3,a.wall),clamp((a.rub||0)/.4)*clamp(1-(half-1.48-Math.abs(a.x))*2)):0
     if (lean>.05) {
-      d.scrape+=passed*lean*(mine?150:34)*smooth(90,45,dist)
+      d.scrape+=passed*lean*(mine?210:40)*smooth(90,45,dist)
       while (d.scrape>=1) {
         d.scrape-=1
+        // Most of them fly along with the ship for a moment. That is what makes a
+        // fountain: sparks that stand still are behind the lens at once.
         embers.emit(metal,from+embers.roll(-1.5,-.4),x,embers.roll(.35,.9),
-          a.speed*embers.roll(.52,.94),-s*embers.roll(.6,9),embers.roll(-.5,7.5),embers.roll(.3,.9),embers.roll(.013,.026))
+          a.speed*embers.roll(.66,1),-s*embers.roll(.6,13),embers.roll(-.5,10),embers.roll(.28,.72),embers.roll(.022,.048))
       }
       weld(from-.9,x,s,lean*smooth(90,45,dist),now)
+      if (mine) {
+        weldLamp.power=.95*lean
+        weldLamp.position.copy(place(f,from-1.2,x-s*.9,1.1).p)
+      }
     }
     d.wall=a.wall
   }
   // Where metal meets metal: a small sun, and the rail glows behind it.
   function weld(s,x,side,power,now) {
-    const live=power*(.86+.14*Math.sin(now*17+x)),r=.70*live
-    place(f,s,x+side*.05,.58)
-    place(g,s-4.6,x+side*.10,.50)
-    world.dart(f.p,g.p,.12*live,.03,metal.cool,.95*live,0,kinds.streak,.35,.75)
-    world.dart(f.p,f.p,r,r,metal.cool,.80*live,.80*live,kinds.light,.3,.95)
+    const live=power*(.86+.14*Math.sin(now*17+x)),r=1.05*live
+    place(f,s,x+side*.05,.62)
+    place(g,s-6.2,x+side*.10,.50)
+    world.dart(f.p,g.p,.17*live,.03,metal.cool,.95*live,0,kinds.streak,.8,.55)
+    world.dart(f.p,f.p,r,r,metal.cool,.85*live,.85*live,kinds.light,.75,.85)
     for (let k=0;k<4;k++) {
-      const a=k*Math.PI*.5+.5+.3*Math.sin(now*2.1),reach=(k%2?.85:1.35)*live
+      const a=k*Math.PI*.5+.5+.3*Math.sin(now*2.1),reach=(k%2?1.2:1.9)*live
       at.copy(f.p).addScaledVector(view.right,Math.cos(a)*reach).addScaledVector(view.up,Math.sin(a)*reach)
-      world.dart(f.p,at,.05*live,.004,metal.hot,.9*live,0,kinds.streak,.3,.9)
+      world.dart(f.p,at,.06*live,.004,metal.hot,.9*live,0,kinds.streak,.7,.8)
     }
   }
   function knock(d,a,i,now,dist) {
@@ -301,7 +344,7 @@ export function createFX(crew,race) {
           a.speed*embers.roll(.70,1.12),embers.roll(-13,13),embers.roll(-1,11),embers.roll(.35,.9),embers.roll(.015,.030))
         for (let k=0;k<(mine?12:4);k++) embers.emit(k%2?d.chips:drivers[other.grid].chips,s,x,embers.roll(.8,1.5),
           a.speed*embers.roll(.80,1.02),embers.roll(-6,6),embers.roll(2,8),embers.roll(.55,1),embers.roll(.045,.085))
-        if (mine) {shockAt=now;place(f,s,x,1.2);shockFrom.copy(f.p)}
+        if (mine) {shockAt=now;place(f,s,x,1.2);shockFrom.copy(f.p);struck(now,s,x)}
       }
     }
     d.impact=a.impact
@@ -327,6 +370,7 @@ export function createFX(crew,race) {
       else if (now<3.4) start.go(now,nose)
     }
 
+    weldLamp.power=0
     // Only the cameras of the race look ahead from your ship.
     place(g,me.s,me.x)
     const racing=!race.done&&view.forward.dot(g.dir)>.4&&eye.distanceTo(g.p)<24
@@ -337,7 +381,10 @@ export function createFX(crew,race) {
       const dist=eye.distanceTo(o.group.position),seen=o.group.visible
       // A driver who misses the lights keeps the engine up for a moment.
       const held=count<0?0:race.time===0?1:a.speed===0?smooth(1.5,.8,now):0
-      if (seen) pose(d.e,o,a,a.id,t,now,motion,held>0?held*revs(count,stagger(i)):0)
+      const rev=held>0?held*revs(count,stagger(i)):0
+      if (seen) {pose(d.e,o,a,a.id,t,now,motion,rev);o.body.updateWorldMatrix(true,false)}
+      if (seen||mine) shine(d,a,o,now,motion,mine?0:dist,motion?rev:0)
+      else d.lamp.power=0
       if (motion&&!race.done&&(seen||mine)) {
         scrape(d,a,now,passed,mine?0:dist,mine&&nose)
         knock(d,a,i,now,mine?0:dist)
@@ -349,7 +396,6 @@ export function createFX(crew,race) {
         d.step=0;d.charged=a.drift
         continue
       }
-      o.body.updateWorldMatrix(true,false)
       axes(o)
       trail(d,a,o,now,dist)
       if (motion) {
@@ -388,6 +434,7 @@ export function createFX(crew,race) {
       if (over>=0&&over<2.2&&!nose) arrive(over,me,own)
       rush+=((race.done?0:.30*smooth(64,92,me.speed)+.70*heat)-rush)*(1-Math.exp(-passed*9))
     } else {embers.clear();rush=0}
+    flash(now,motion)
     screen.rush=clamp(rush)
     const shock=(now-shockAt)/.55
     screen.shock=0
