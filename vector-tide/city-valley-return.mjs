@@ -269,20 +269,22 @@ function striker(s,site,crew,ctx) {
   const u=36.6, v=38, [x,y,z]=site.world(u,0,v), yaw=site.yaw-.1
   s.at(x,y,z,yaw)
   s.stand(night,0,0,0,5,29,1.2); for(const k of both)s.block(k<0?pink:teal,k*2.6,14.6,.2,.4,29,.9,false)
-  s.stand(0x8c2f4a,0,0,1.6,7,1.2,5); s.drum(gold,0,29,0,1.9,.5,1.5,12); s.ball(gold,0,30.7,0,.5,8,3)
+  s.stand(0x8c2f4a,0,0,1.6,7,2.7,5); s.stand(0x5a2f6a,-6.2,0,2.6,3.2,1.5,3.2); s.drum(gold,0,29,0,1.9,.5,1.5,12); s.ball(gold,0,30.7,0,.5,8,3)
   const frame=new T.Matrix4().makeRotationY(yaw).setPosition(x,y,z)
   ctx.signs.add({frame,at:[0,14.8,.66],w:4.6,h:26,px:16,lines:['NEVER','NUMBER','STRING','NULL','ANY'].map((text,i)=>({text,font:'round',size:.062,y:.05+i*.2,color:['#ff6a5a','#ffb347','#ffe06a','#9dff6a','#8fe0ff'][i],width:.96}))})
   ctx.signs.add({frame,at:[0,33.4,0],w:19,h:3.2,px:16,back:.4,lines:[{text:'STRONGLY TYPED',font:'round',size:.84,color:'#fff6de',halo:pink}]})
   const on=crew.joint({at:[x,y,z],turn:[0,yaw,0]})
-  const puck=crew.part(m=>{ m.block('#ffe9a0',0,0,1.1,3.4,1,.6); m.block('#ff8a3a',0,0,1.44,2.4,.4,.1,false) },{on,at:[0,2,0]})
-  const body=crew.part(m=>{ m.drum(0x2b3148,0,0,0,.8,1,.5,10); m.drum(0x35a8b8,0,.5,0,1,1.25,2,12); m.block(0xf4ead8,0,1.7,1.12,1,.8,.2) },{on,at:[-4.4,0,4.6],turn:[0,.9,0],shine:.6})
+  const puck=crew.part(m=>{ m.block('#ffe9a0',0,0,1.1,3.4,1,.6); m.block('#ff8a3a',0,0,1.44,2.4,.4,.1,false) },{on,at:[0,3.4,0]})
+  // On a box beside the tower, so that it shows over the rail, and swinging across
+  // the front of it, so that the mallet never comes near the road.
+  const body=crew.part(m=>{ m.drum(0x2b3148,0,0,0,.8,1,.5,10); m.drum(0x35a8b8,0,.5,0,1,1.25,2,12); m.block(0xf4ead8,0,1.7,1.12,1,.8,.2) },{on,at:[-6.2,1.5,2.6],turn:[0,PI/2,0],shine:.6})
   const head=crew.part(m=>{ m.ball(0xf4ead8,0,.7,0,1,12,5,.8); for(const k of both)m.block('#41fff0',k*.4,.8,.88,.28,.36,.2) },{on:body,at:[0,2.7,0],shine:.6})
   const arms=crew.part(m=>{ for(const k of both)m.beam(0x2b3148,[k*1.1,0,0],[k*.2,2.4,.4],.4); m.beam(0xb07a4a,[0,1.8,.4],[0,6.2,.4],.34); m.wheel(0xd9434a,0,6.4,.4,1.05,2.6,10,'z',0xffd98a) },{on:body,at:[0,2,0],shine:.4})
   return time=>{
-    const t=beat(time,6)*6, go=floor(time/6)%4, best=[6.5,12.2,17.6,22.8][go], w=t-2.05
-    arms.rotation.x=visit([[0,.35],[.7,.35],[1.6,-.7],[2.05,1.5],[3,1.4],[4.2,.35],[6,.35]],t,.05)
+    const t=beat(time,6)*6, go=floor(time/6)%4, best=[5.1,10.8,16.2,21.4][go], w=t-2.05
+    arms.rotation.x=visit([[0,.35],[.7,.35],[1.6,-.7],[2.05,1.34],[3,1.3],[4.2,.35],[6,.35]],t,.05)
     body.rotation.x=.1*pulse(t,1.8,2.05,3,3.6); head.rotation.x=-.5*pulse(t,2.1,2.4,3.3,3.9)
-    puck.position.y=2+(w>0&&w<.8?best*(1-(1-w/.8)**2):w>=.8&&w<1.9?best*(1-((w-.8)/1.1)**2):0)
+    puck.position.y=3.4+(w>0&&w<.8?best*(1-(1-w/.8)**2):w>=.8&&w<1.9?best*(1-((w-.8)/1.1)**2):0)
     head.rotation.z=.3*pulse(t,3.4,3.8,5,5.6)*sin(t*5)
   }
 }
@@ -718,9 +720,10 @@ function lane(s,ctx,crew) {
 
 function neighbours(ctx,fair) {
   const r=rand(5), spots=[]
-  for(let i=0;i<9;i++)spots.push({at:fair.world(-36+i*9+2*r(),.05,43.4),yaw:fair.yaw+[PI,PI+.4,PI-.3,0][i%4],clip:['point','eat','talk','cheer'][i%4]})
+  // The far end of the hill lies under the banked road, so nobody goes there.
+  for(let i=0;i<9;i++)spots.push({at:fair.world(-36+i*7.6+2*r(),.05,43.4),yaw:fair.yaw+[PI,PI+.4,PI-.3,0][i%4],clip:['point','eat','talk','cheer'][i%4]})
   gather(ctx,{name:'Show day crowd',at:fair.world(0,2,44),near:190,far:380,seed:52,plain:true,wear:['dark'],
-    loops:[{points:[[-40,45.4],[38,45.4],[38,48],[-40,48]].map(([u,v])=>fair.world(u,.05,v)),walkers:10}],spots})
+    loops:[{points:[[-40,45.4],[28,45.4],[28,48],[-40,48]].map(([u,v])=>fair.world(u,.05,v)),walkers:10}],spots})
   const y=13.25, home=[]
   const stand=(x,z,yaw,clip,look)=>home.push({at:[x,y,z],yaw,clip,look})
   stand(-25.4,140,PI*.92,'photo',{wear:['long','phone']}); stand(-23.6,138,PI*.98,'point'); stand(-26.8,117,-PI/2,'talk'); stand(-24.6,116.6,PI/2,'talk')

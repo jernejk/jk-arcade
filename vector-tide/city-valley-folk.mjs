@@ -173,8 +173,8 @@ export function gather(ctx,{name,at,near=170,far=390,size=2.7,seed=7,wear=['dark
   const {mesh,at:{position,rotation,scale}}=people
   let put=0, close=0, whole=0
   // Direct one actor by hand. `u` counts cycles of the clip.
-  people.stand=(id,x,y,z,yaw,clip,u,tall=size,pitch=0)=>{
-    position.set(x,y,z); rotation.set(pitch,yaw,0); scale.setScalar(tall)
+  people.stand=(id,x,y,z,yaw,clip,u,tall=size,pitch=0,lean=0)=>{
+    position.set(x,y,z); rotation.set(pitch,yaw,lean); scale.setScalar(tall)
     if(people.put(id,clip,u))put++
   }
   people.number=number
