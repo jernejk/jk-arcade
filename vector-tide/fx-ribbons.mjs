@@ -1,0 +1,242 @@
+// Ribbons of light that stay where a ship has been: the trails of all racers,
+// the vapour off the wing tips and the charge a drift leaves on the deck.
+//
+// Every lane is a ring of samples on the GPU. A frame only moves the newest one,
+// and one instanced draw joins each sample to the next. The width, the pattern
+// and the fade all happen in the shader, so a ribbon also faces the camera of
+// photo mode, and a paused race shows exactly the same picture.
+import * as T from './three.mjs'
+import { glowValue } from './tune.mjs'
+import { plumes } from './plasma.mjs'
+
+const samples=48, floats=16, spacing=.86, jump=15
+
+// The pattern of a lane. The first eight belong to the ships.
+export const looks={ vapour:8, skid:9 }
+// Half width in metres and how fast the pattern runs back along the ribbon.
+export const trails=[
+  { width:.30, flow:7 },   // Slipstream: ruled hairlines
+  { width:.62, flow:9 },   // Overbite: a torn strip with teeth
+  { width:.60, flow:4 },   // Sunspot: soft light with embers in it
+  { width:.40, flow:5 },   // Night Kite: a string with bows
+  { width:.40, flow:5 },   // Sugar Rush: a row of beads
+  { width:.50, flow:6 },   // Undertow: two strands that cross
+  { width:.56, flow:4 },   // Twin Halo: a chain of hoops
+  { width:.86, flow:8 }    // Crosswind: a wide comb
+]
+
+export function ribbons(root,racers,extra=[]) {
+  // `extra` lists more lanes as { racer, look, width }.
+  const lanes=[]
+  racers.forEach(({pilot,jets},racer)=>{
+    for (let j=0;j<jets;j++) lanes.push({racer,look:pilot,width:trails[pilot].width,flow:trails[pilot].flow})
+  })
+  for (const lane of extra) lanes.push({flow:6,...lane})
+  const row=samples+1
+  const data=new Float32Array(lanes.length*row*floats)
+  const buffer=new T.InstancedInterleavedBuffer(data,floats,1).setUsage(T.DynamicDrawUsage)
+  const geo=new T.InstancedBufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0, 1,0,0, -1,1,0, 1,1,0],3))
+  geo.setIndex([0,1,2,2,1,3])
+  for (const [name,start] of [['a',0],['b',floats]]) for (let k=0;k<4;k++)
+    geo.setAttribute(name+k,new T.InterleavedBufferAttribute(buffer,4,start+4*k))
+  geo.instanceCount=lanes.length*row-1
+  const display=hex=>new T.Color(hex).convertLinearToSRGB()
+  const live=lanes.map(()=>new T.Vector4()), style=lanes.map(l=>new T.Vector4(l.racer,l.look,l.width,l.flow))
+  const hues=racers.flatMap(({pilot})=>['mouth','sheath','burn'].map(key=>display(plumes[pilot][key])))
+  const uniforms={
+    now:{value:0},still:{value:0},glow:glowValue,live:{value:live},style:{value:style},hues:{value:hues},
+    finale:{value:0},home:{value:-1}
+  }
+  const material=new T.ShaderMaterial({
+    uniforms,defines:{LANES:lanes.length,HUES:hues.length},
+    vertexShader:`
+      // Position and distance driven; side and strength; direction and heat;
+      // time of birth and number of the lane. One set for each end.
+      attribute vec4 a0, a1, a2, a3, b0, b1, b2, b3;
+      uniform vec4 live[LANES];   // distance now, length of the flame, opacity, spare
+      uniform vec4 style[LANES];  // racer, look, half width, flow
+      uniform vec3 hues[HUES];
+      uniform float now, still, finale, home;
+      varying vec4 place;         // across, metres behind, age, half width
+      varying vec4 state;         // opacity, heat, look, pattern metres
+      varying vec3 mouth, sheath, burn;
+      void main() {
+        bool newer=position.y>.5;
+        vec4 p=newer?b0:a0,q=newer?b1:a1,d=newer?b2:a2;
+        vec2 born=newer?b3.xy:a3.xy;
+        int lane=int(born.y+.5);
+        vec4 l=live[lane],s=style[lane];
+        int racer=int(s.x+.5);
+        mouth=hues[racer*3];sheath=hues[racer*3+1];burn=hues[racer*3+2];
+        float behind=l.x-p.w,age=max(0.,now-born.x),heat=d.w,look=s.y;
+        bool ship=look<7.5;
+        float win=ship&&(home<0.||abs(home-s.x)<.5)?finale:0.;
+        float life=ship?mix(.40+.34*heat,2.4,win):look<8.5?.55:.95;
+        float fade=1.-smoothstep(life*.15,life,age);
+        // Each trail grows out of the end of its own flame.
+        float start=ship?smoothstep(l.y*.42,l.y*.95+.7,behind):smoothstep(.0,1.6,behind);
+        float girth=s.z*(ship?(.50+.50*smoothstep(0.,5.,behind))*(1.+.95*heat+.35*age):1.+(look<8.5?2.2*age:.35*heat));
+        girth=mix(girth,max(girth,.85),win);
+        vec3 up=normalize(cross(q.xyz,d.xyz));
+        vec3 at=p.xyz;
+        float ride=still>.5?0.:now;
+        // Tails that move: a kite string swings, beads bounce, silk rolls.
+        if (look==3.) at+=q.xyz*sin(behind*.62-ride*8.)*.30*smoothstep(1.,9.,behind);
+        if (look==4.) at+=up*abs(sin(behind*.70-ride*7.))*.28*smoothstep(1.,8.,behind);
+        if (win>0.) at+=(up*sin(behind*.42-ride*4.2+s.x)*.50+q.xyz*sin(behind*.23-ride*2.6)*.34)*win*smoothstep(1.,12.,behind);
+        vec3 eye=cameraPosition-at;
+        // A flattened tube: wide from above, thin but never gone from the side.
+        vec3 axis=normalize(cross(d.xyz,eye)+1e-5);
+        float wide=girth*sqrt(pow(dot(axis,q.xyz),2.)+.05);
+        bool cut=abs(a3.y-b3.y)>.5||abs(a0.w-b0.w)>12.||b1.w<0.||a1.w<0.;
+        vec4 view=viewMatrix*vec4(at+axis*position.x*wide,1.);
+        // Never lay a bright sheet right in front of the lens.
+        float near=smoothstep(1.8,4.6,-(viewMatrix*vec4(at,1.)).z);
+        state=vec4(l.z*q.w*fade*start*near*mix(1.,1.25,win),max(heat,win*.35),look,behind-ride*s.w);
+        place=vec4(position.x,behind,win,girth);
+        gl_Position=cut||state.x<.003&&fade<=0.?vec4(0.,0.,2.,1.):projectionMatrix*view;
+      }`,
+    fragmentShader:`
+      uniform float glow;
+      varying vec4 place, state;
+      varying vec3 mouth, sheath, burn;
+      float hash(float n) {return fract(sin(n*91.345)*47453.5453);}
+      float soft(float d,float w) {return exp(-d*d/(w*w));}
+      void main() {
+        float x=place.x,ax=abs(x),q=state.w,girth=place.w,heat=state.y,win=place.z;
+        int look=int(state.z+.5);
+        float line=0.,body=0.;            // bright lines, and the light between them
+        // Far away a pattern turns into its own average instead of shimmering.
+        float blur=clamp(fwidth(x)*2.2,0.,1.);
+        if (look==0) {
+          float tick=smoothstep(.10,.02,abs(fract(q/1.6)-.5)*1.6)*step(ax,.62);
+          line=soft(x,.13)+.55*soft(ax-.62,.07)+.35*tick;body=.16;
+        } else if (look==1) {
+          float teeth=.92-.62*abs(fract(q*.62+(x>0.?.0:.5))*2.-1.);
+          float cloth=smoothstep(teeth,teeth-.14,ax);
+          line=soft(x,.20)*.9+.7*cloth*smoothstep(teeth-.30,teeth-.02,ax);body=.42*cloth;
+        } else if (look==2) {
+          vec2 cell=vec2(x*2.6,q*1.5),id=floor(cell);
+          vec2 f=fract(cell)-.5-.3*(vec2(hash(id.x+id.y*7.),hash(id.x*3.+id.y))-.5);
+          float ember=step(.62,hash(id.x*13.+id.y*5.))*smoothstep(.30,.05,length(f));
+          line=soft(x,.22)*.55+ember*.85*(1.-ax);body=.52*(1.-ax*ax);
+        } else if (look==3) {
+          float z=(fract(q/2.6)-.5)*2.6;
+          float bow=smoothstep(.07,.0,abs(z)-.50*ax*girth*1.6)*smoothstep(.95,.80,ax)*step(.05,ax);
+          line=soft(x,.10)+bow*1.1;body=.08;
+        } else if (look==4) {
+          float k=q/1.15,id=mod(floor(k),2.),r=id<.5?.33:.19;
+          float d=length(vec2(x*girth,(fract(k)-.5)*1.15));
+          line=smoothstep(r,r-.09,d)*(.55+.75*smoothstep(r*.7,.0,d));body=.10*(1.-ax);
+        } else if (look==5) {
+          float a=.66*sin(q*1.9);
+          line=soft(x-a,.17)*(.72+.38*cos(q*1.9))+soft(x+a,.17)*(.72-.38*cos(q*1.9));body=.20*(1.-ax);
+        } else if (look==6) {
+          float z=(fract(q/1.45)-.5)*1.45;
+          float d=length(vec2(x*girth,z));
+          line=soft(d-min(.62*girth,.60),.075)*1.15+.55*soft(x,.07);body=.05;
+        } else if (look==7) {
+          float gust=.62+.38*sin(q*1.3+floor((x+1.)*2.5)*1.9);
+          line=pow(.5+.5*cos(x*3.1416*5.),5.)*gust*step(ax,.96)*.95;body=.13*(1.-ax);
+        } else if (look==8) {
+          line=0.;body=(1.-ax*ax)*(.62+.38*sin(q*.9)*sin(q*2.3+x));
+        } else {
+          // The charge of a drift: one, two, three jagged arcs on the deck.
+          float n=floor(heat*3.+.5);
+          for (float i=0.;i<3.;i++) {
+            if (i>=n) break;
+            float off=(i-(n-1.)*.5)*.56;
+            float zig=off+.16*(abs(fract(q*.55+i*.37)*2.-1.)-.5)+.07*(abs(fract(q*1.7+i*.6)*2.-1.)-.5);
+            line+=soft(x-zig,.075);
+          }
+          body=.30*(1.-ax*ax);
+        }
+        float mean=look==9?.35:.40;
+        float light=mix(line,mean*(1.-ax*ax),blur)+body;
+        vec3 color=mix(mix(sheath,burn,heat*.55),mouth,clamp(line*(.20+.45*heat),0.,.8)*(1.-blur*.5));
+        if (look==8) color=vec3(.90,.96,1.);
+        if (look==9) {
+          float n=heat*3.;
+          color=n<1.5?vec3(.35,.86,1.):n<2.5?vec3(1.,.80,.28):vec3(1.,.36,.80);
+          color=mix(color,vec3(1.),clamp(line,0.,1.)*.55);
+        }
+        // Under boost a veil opens around the ribbon, with a bright hem.
+        if (look<8) {
+          float veil=heat*(.30*(1.-ax)+.55*soft(ax-.86,.10));
+          light+=veil;color=mix(color,burn,.5*veil);
+        }
+        if (win>0.) {
+          // The finish line turns light into silk: folds with a sheen.
+          float fold=.5+.5*sin(q*1.15+x*1.4)*cos(q*.46-x*.8);
+          float silk=smoothstep(1.,.93,ax)*(.44+.46*fold)+.75*soft(ax-.93,.05);
+          color=mix(color,mix(sheath*(.55+.75*fold),vec3(1.),pow(fold,7.)*.65),win*.9);
+          light=mix(light,silk,win*.85);
+        }
+        float a=clamp(light*state.x,0.,1.);
+        if (a<.004) discard;
+        gl_FragColor=vec4(pow(min(color*(1.+.30*line),vec3(1.)),vec3(2.2))*mix(1.,glow,clamp(line*heat*.8,0.,.7)),1.);
+        #include <colorspace_fragment>
+        gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.45,.80,win));
+      }`,
+    transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.NormalBlending,toneMapped:false,side:T.DoubleSide
+  })
+  material.forceSinglePass=true
+  const mesh=new T.Mesh(geo,material)
+  mesh.name='Wakes'
+  mesh.frustumCulled=false
+  mesh.renderOrder=3
+  root.add(mesh)
+
+  const track=lanes.map(()=>({head:0,far:0,begun:false,x:0,y:0,z:0}))
+  function put(lane,i,p,far,side,strength,dir,heat,time) {
+    let n=(lane*row+i)*floats
+    for (let copy=0;copy<(i===0?2:1);copy++,n+=samples*floats) {
+      data[n]=p.x;data[n+1]=p.y;data[n+2]=p.z;data[n+3]=far
+      data[n+4]=side.x;data[n+5]=side.y;data[n+6]=side.z;data[n+7]=strength
+      data[n+8]=dir.x;data[n+9]=dir.y;data[n+10]=dir.z;data[n+11]=heat
+      data[n+12]=time;data[n+13]=lane
+    }
+  }
+  const dir=new T.Vector3()
+  let changed=false
+  // Forget a lane, for instance after a jump or when its ship leaves the view.
+  function cut(lane) {
+    const h=track[lane]
+    if (!h.begun) return
+    h.begun=false
+    for (let i=0;i<row;i++) data[(lane*row+i)*floats+7]=-1
+    changed=true
+  }
+  // Move the head of a lane to where its ship is now.
+  function lay(lane,p,side,forward,strength,heat,time,reach,opacity=1) {
+    const h=track[lane]
+    let dx=p.x-h.x,dy=p.y-h.y,dz=p.z-h.z,d=Math.hypot(dx,dy,dz)
+    if (h.begun&&d>jump) cut(lane)
+    if (!h.begun) {
+      h.begun=true;h.head=0;h.far=0;h.x=p.x;h.y=p.y;h.z=p.z
+      put(lane,0,p,0,side,strength,forward,heat,time)
+      h.head=1;d=0
+    }
+    if (d>.02) dir.set(dx/d,dy/d,dz/d)
+    else dir.copy(forward)
+    put(lane,h.head,p,h.far+d,side,strength,dir,heat,time)
+    live[lane].set(h.far+d,reach,opacity,0)
+    if (d>=spacing) {
+      h.far+=d;h.x=p.x;h.y=p.y;h.z=p.z
+      h.head=(h.head+1)%samples
+      put(lane,h.head,p,h.far,side,strength,dir,heat,time)
+    }
+    changed=true
+  }
+  function commit(now,motion,finale=0,home=-1) {
+    uniforms.now.value=now
+    uniforms.still.value=motion?0:1
+    uniforms.finale.value=finale
+    uniforms.home.value=home
+    if (changed) buffer.needsUpdate=true
+    changed=false
+  }
+  for (let i=0;i<lanes.length*row;i++) data[i*floats+7]=-1
+  return {mesh,lanes,lay,cut,commit}
+}
