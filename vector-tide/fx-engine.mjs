@@ -7,7 +7,9 @@ import { smooth } from './fx-road.mjs'
 
 const tau=Math.PI*2
 export const pinch=.09        // the breath before the kick, in seconds
-const gold=[1,.78,.30], shy=[1,.45,.80]
+const gold=[1,.64,.17], shy=[1,.45,.80]
+// How much of a Comet is on a ship: it colours the flame and the boost.
+export const comet=(a,now)=>a.lastUse?.key==='comet'?smooth(0,.5,Math.min(a.boost,2.05+a.lastUse.time-now)):0
 
 export function engine() {
   return {gas:1,heat:0,armed:false,kick:-9,force:1,lift:-9,hit:-9,jolt:0,launch:-9,
@@ -30,8 +32,8 @@ export function drive(e,a,now,passed) {
     // A pad gives a shorter shove than the button, a Comet a longer one.
     e.force=clamp(.55+a.boost*.42,.6,1.25)
   }
+  // (A Ripple sets the same marks when its wave gets here, see item-fx.)
   if (a.impact>e.impact+.3) {e.hit=now;e.jolt=1}
-  else if (a.stun>e.stun+.3) {e.hit=now;e.jolt=.7}
   // The lights go out: every engine opens up at once.
   if (v>0&&e.speed===0&&now<2) e.launch=now
   if (passed>0) {
@@ -80,7 +82,7 @@ export function pose(e,o,a,id,t,now,motion,rev=0) {
     // Without motion the flame is a steady sign: long and hot means boost.
     burnPlasma(flame,id,2+id,v,clamp(a.boost*4),0)
     body.scale.set(1,1,1);body.position.x=body.position.z=0
-    tint(u,a,now)
+    tint(u,a,e,now)
     return
   }
   const age=now-e.kick,heat=e.heat
@@ -91,7 +93,7 @@ export function pose(e,o,a,id,t,now,motion,rev=0) {
     const k=kicked/.42
     u.burst.value.set(.5+6.5*k,(1.15+1.1*k)*Math.min(1.1,e.force),1.5*Math.pow(1-k,.7))
   } else if (now-e.lift<.62) backfire(flame,now-e.lift,v)
-  tint(u,a,now)
+  tint(u,a,e,now)
   // The hull leans into it: squash, stretch, and a short lunge.
   const s=clamp(heat,-.4,1.3)
   body.scale.set(1-.035*s,1-.045*s,1+.105*s)
@@ -108,8 +110,8 @@ export function pose(e,o,a,id,t,now,motion,rev=0) {
   body.position.x=slide
   tilt(e,body,.030*s,yaw,roll)
 }
-function tint(u,a,now) {
-  const comet=a.lastUse?.key==='comet'?smooth(0,.5,Math.min(a.boost,2.05+a.lastUse.time-now)):0
-  if (comet>0) u.tint.value.set(gold[0],gold[1],gold[2],.72*comet)
-  else if (a.stun>0) u.tint.value.set(shy[0],shy[1],shy[2],.6*smooth(0,.3,a.stun))
+function tint(u,a,e,now) {
+  const fire=comet(a,now),washed=now-e.hit
+  if (fire>0) u.tint.value.set(gold[0],gold[1],gold[2],.80*fire)
+  else if (a.stun>0&&washed<.9) u.tint.value.set(shy[0],shy[1],shy[2],.7*smooth(.9,.4,washed))
 }

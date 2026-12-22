@@ -12,69 +12,19 @@ import { darts, ink, kinds } from './fx-darts.mjs'
 import { rings, shapes } from './fx-rings.mjs'
 import { sparks, matter, display } from './fx-sparks.mjs'
 import { speedLines } from './fx-speed.mjs'
+import { catching } from './fx-catch.mjs'
 import { confetti, lens } from './fx-finish.mjs'
-import { engine, drive, pose, revs, pinch } from './fx-engine.mjs'
+import { engine, drive, pose, revs, comet, pinch } from './fx-engine.mjs'
 import { follow, frame, smooth } from './fx-road.mjs'
 
 const V=T.Vector3
 // A drift charges in three steps. The first one is where the reward starts.
 export const charge=[.48,1.5,2.8]
-const stepHue=['#59dcff','#ffcc47','#ff5ccc'].map(display)
+const stepHue=['#59dcff','#ffcc47','#ff5ccc'].map(display),gold=display('#ffab33')
 const metal=matter('#ffe08a','#ff6a1c',{weight:1.1,bounce:.55,blur:.052,heat:.75})
 const grit=matter('#ffd9a0','#8f94a8',{weight:1.3,bounce:.40,drag:.8,kind:kinds.shard,solid:.97,heat:0})
 const blade=stepHue.map((_,i)=>matter(['#d8f8ff','#fff0c0','#ffd6f2'][i],['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.75,bounce:.35,blur:.042,heat:.6}))
 const coin=stepHue.map((_,i)=>matter(['#c4f3ff','#ffeeb5','#ffc6ee'][i],['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.35,bounce:.5,drag:2.2,kind:kinds.glint,solid:.5,heat:.4}))
-
-// Fixed stores for translucent, vertex-coloured quads. Upload just the live
-// prefix and draw each layer in a single pass, even on the eight-ship grid.
-function layer(root,name,vertices,quads) {
-  const geo=new T.BufferGeometry()
-  const pos=new T.BufferAttribute(new Float32Array(3*vertices),3).setUsage(T.DynamicDrawUsage)
-  const rgba=new T.BufferAttribute(new Uint8Array(4*vertices),4,true).setUsage(T.DynamicDrawUsage)
-  const ids=new T.BufferAttribute(new Uint16Array(6*quads),1).setUsage(T.DynamicDrawUsage)
-  geo.setAttribute('position',pos)
-  geo.setAttribute('color',rgba)
-  geo.setIndex(ids)
-  geo.setDrawRange(0,0)
-  const mat=new T.MeshBasicMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,vertexColors:true,
-    blending:T.AdditiveBlending,toneMapped:false,fog:false
-  })
-  mat.forceSinglePass=true
-  const mesh=new T.Mesh(geo,mat)
-  mesh.name=name
-  mesh.frustumCulled=false
-  mesh.renderOrder=3
-  mesh.visible=false
-  root.add(mesh)
-  let n=0,k=0
-  function vertex(p,axis,d,color,opacity) {
-    pos.setXYZ(n,p.x+d*axis.x,p.y+d*axis.y,p.z+d*axis.z)
-    rgba.setXYZW(n,color.r,color.g,color.b,opacity)
-    return n++
-  }
-  function bridge(a,b,count=1) {
-    for (let j=0;j<count;j++,a++,b++) {
-      ids.array[k++]=a
-      ids.array[k++]=a+1
-      ids.array[k++]=b
-      ids.array[k++]=b
-      ids.array[k++]=a+1
-      ids.array[k++]=b+1
-    }
-  }
-  function commit() {
-    mesh.visible=k>0
-    geo.setDrawRange(0,k)
-    if (k) for (const attr of [pos,rgba,ids]) {
-      attr.clearUpdateRanges()
-      attr.addUpdateRange(0,attr===ids?k:n*attr.itemSize)
-      attr.needsUpdate=true
-    }
-    n=k=0
-  }
-  return {vertex,bridge,commit}
-}
 
 export function createFX(crew,race) {
   const road=race.course,me=race.me,place=follow(road),view=lens()
@@ -89,7 +39,8 @@ export function createFX(crew,race) {
   const drivers=race.racers.map((a,i)=>{
     const p=plumes[a.id],ports=hulls[i].userData.ports,tone=race.pilots[a.id].color
     const d={e:engine(),jets:ports.length,first:lane,skid:0,vapour:-1,step:0,charged:0,wall:0,impact:0,scrape:0,blade:0,shed:0,
-      color:display(tone),burn:display(p.burn),mouth:display(p.mouth),
+      // `push` is the colour of a boost: the ship's own, or the gold of a Comet.
+      color:display(tone),burn:display(p.burn),mouth:display(p.mouth),push:display(p.burn),
       ember:matter(p.mouth,p.burn,{weight:.16,bounce:.5,drag:1.1,blur:.018}),
       chips:matter(tone,tone,{weight:1.15,bounce:.42,drag:.7,kind:kinds.shard,solid:.97,heat:0})}
     lane+=ports.length
@@ -110,7 +61,11 @@ export function createFX(crew,race) {
   const embers=sparks(road,world)
   const speed=speedLines(road,world)
   const paper=confetti(party,rand(race.course.seed^0x63cd8c1e))
-  const items=createItemFX(race,layer(root,'Power-ups',4*1536,1536),view.eye,view.forward,view.right,view.up)
+  const items=createItemFX(race,{root,road,place,halos,world,embers,view,drivers,shake:(now,a)=>{
+    shockAt=now;place(f,a.s,a.x,1.2);shockFrom.copy(f.p)
+  }})
+  const caught=catching(root,race,{place,halos,world,embers})
+  const magnet={s:0,x:0,h:1.3,power:0}
 
   const p=new V(),side=new V(),ahead=new V(),up=new V(),at=new V(),f=frame(),g=frame()
   const local=(out,o,x,y,z)=>out.set(x,y,z).applyMatrix4(o.body.matrixWorld)
@@ -123,7 +78,8 @@ export function createFX(crew,race) {
   // --- Trails -----------------------------------------------------------------
   function trail(d,a,o,now,dist) {
     const reach=o.body.userData.flame.material.uniforms.drive.value.x
-    const strength=smooth(8,40,a.speed)*(a===me?.92:.80),opacity=smooth(210,150,dist)
+    // A slow ship writes a pale line, a fast one a bright one.
+    const strength=smooth(8,62,a.speed)*(a===me?.92:.80),opacity=smooth(210,150,dist)
     const heat=clamp(d.e.heat),jets=o.body.userData.jets
     for (let j=0;j<jets.length;j++) {
       p.copy(jets[j]).applyMatrix4(o.body.matrixWorld)
@@ -161,10 +117,10 @@ export function createFX(crew,race) {
       punchLook.angle=a.id===5?u*2.4:a.id===2?u*.5:0
       if (a.id===6) for (let s=-1;s<=1;s+=2) {
         local(p,o,s*(1.04+.9*out),0,z)
-        halos.ring(p,side,up,(.5+(1.25-.35*k)*out)*force,.16+.10*u,a.id,d.burn,alpha,punchLook)
+        halos.ring(p,side,up,(.5+(1.25-.35*k)*out)*force,.16+.10*u,a.id,d.push,alpha,punchLook)
       } else {
         local(p,o,0,-.05,z)
-        halos.ring(p,side,up,(.6+(2.5-.8*k)*out)*force,.17+.16*u,a.id,d.burn,alpha,punchLook)
+        halos.ring(p,side,up,(.6+(2.5-.8*k)*out)*force,.17+.16*u,a.id,d.push,alpha,punchLook)
       }
     }
   }
@@ -342,14 +298,16 @@ export function createFX(crew,race) {
     last=now
     if (race.time===0&&!race.done) waiting??=t
     view.read(cam)
-    items.draw(objects,cam)
     const {eye}=view,nose=!objects[me.grid].group.visible
+    items.draw(now,passed,motion,nose)
+    caught.draw(now,passed,motion,nose)
     if (race.done&&finishAt===Infinity) finishAt=now-(race.victoryTime||0)
     const over=now-finishAt
 
     for (let i=0;i<drivers.length;i++) {
       const d=drivers[i],a=race.racers[i],o=objects[i],mine=a===me
       drive(d.e,a,now,passed)
+      d.push.copy(d.burn).lerp(gold,comet(a,now))
       const dist=eye.distanceTo(o.group.position),seen=o.group.visible
       if (seen) pose(d.e,o,a,a.id,t,now,motion,waiting!==null&&race.time===0?revs(t-waiting,(i*.37)%1*.16):0)
       if (motion&&!race.done&&(seen||mine)) {
@@ -383,13 +341,14 @@ export function createFX(crew,race) {
       const heat=clamp(own.e.heat),along=nose?me.s+1.9:me.s-9.2
       if (!race.done) {
         const tour=race.format==='tour'?.5:1,pace=smooth(26,92,me.speed)*tour
-        speed.marks(me,along,pace,heat,own.burn)
-        if (!road.storyFinish) speed.wind(me,along,pace*pace,heat,own.burn)
+        speed.marks(me,along,pace,heat,own.push)
+        if (!road.storyFinish) speed.wind(me,along,pace*pace,heat,own.push)
         speed.motes(me,along,pace)
-        speed.kick(me,now-own.e.kick-pinch,Math.min(1,own.e.force),own.burn)
+        speed.kick(me,now-own.e.kick-pinch,Math.min(1,own.e.force),own.push)
         draught(now)
       }
-      embers.update(passed)
+      magnet.s=me.s;magnet.x=me.x;magnet.power=race.done?0:Math.min(1,me.magnet*2)
+      embers.update(passed,magnet)
       embers.draw(me.speed)
       paper(over,view)
       rush+=((race.done?0:.30*smooth(64,92,me.speed)+.70*heat)-rush)*(1-Math.exp(-passed*9))
@@ -402,6 +361,8 @@ export function createFX(crew,race) {
       screen.shock=shock;screen.x=clamp(at.x,-1,1);screen.y=clamp(at.y,-1,1)
     }
     wakes.commit(now,motion,race.done?smooth(.05,.9,over):0,race.done?me.grid:-1)
+    items.commit(now,motion)
+    caught.commit()
     world.commit()
     halos.commit()
     party.commit()
@@ -423,8 +384,8 @@ export function createFX(crew,race) {
     for (let k=0;k<3;k++) {
       const u=(now*.62+k/3)%1,ds=(gap-2)*(1-u)-3.2*u,q=clamp(ds/gap),open=smooth(gap*.6,-1,ds)
       place(f,me.s+ds,me.x+(rival.x-me.x)*q,1.25)
-      halos.ring(f.p,f.right,f.up,.95+1.25*open,.10+.05*open,shapes.arcs,color,power*Math.sin(Math.PI*u)**.8*.62,hoop)
       hoop.angle=u*2.2+k*2.1
+      halos.ring(f.p,f.right,f.up,.95+1.25*open,.10+.05*open,shapes.arcs,color,power*Math.sin(Math.PI*u)**.8*.62,hoop)
     }
   }
 }

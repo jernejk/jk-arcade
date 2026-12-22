@@ -29,13 +29,24 @@ export function sparks(road,layer,capacity=280) {
     q.ttl=q.life=life;q.width=width;q.turn=hash(seed^next)*6.3
   }
   // `passed` is simulation time. Zero leaves every spark hanging in the air.
-  function update(passed) {
+  // A magnet ({ s, x, h, power }) bends whatever flies near it.
+  function update(passed,magnet) {
     if (passed<=0) return
     for (const q of pool) {
       if (q.ttl<=0) continue
       q.ttl-=passed
       if (q.ttl<=0) continue
       const {weight,bounce,drag}=q.of,air=Math.exp(-drag*passed)
+      if (magnet.power>0) {
+        let ds=magnet.s-q.s
+        ds-=Math.round(ds/road.length)*road.length
+        const pull=magnet.power*passed*(1-Math.abs(ds)/12)
+        if (pull>0) {
+          q.vx+=(magnet.x-q.x)*22*pull
+          q.vh+=(magnet.h-q.h)*22*pull
+          q.vs+=ds*12*pull
+        }
+      }
       q.vs*=air;q.vx*=air
       q.vh-=gravity*weight*passed
       q.s+=q.vs*passed;q.x+=q.vx*passed;q.h+=q.vh*passed
@@ -56,10 +67,11 @@ export function sparks(road,layer,capacity=280) {
       tone.copy(of.cool).lerp(of.hot,left*left)
       const alpha=Math.min(1,left*2.2)
       if (of.kind===kinds.shard||of.kind===kinds.glint) {
-        // Chips tumble: the turn shows as a changing length and lean.
-        const a=q.turn+(q.life-q.ttl)*13,w=q.width,flip=w*(.3+.7*Math.abs(Math.sin(a*.83+q.turn)))
+        // Chips tumble: the turn shows as a changing length and lean. They get
+        // smaller at the end, because a chip you can see through looks like dust.
+        const a=q.turn+(q.life-q.ttl)*13,w=q.width*Math.min(1,left*2.4),flip=w*(.3+.7*Math.abs(Math.sin(a*.83+q.turn)))
         tail.copy(f.p).addScaledVector(f.right,Math.cos(a)*w*1.5).addScaledVector(f.up,Math.sin(a)*w*1.5)
-        layer.dart(f.p,tail,flip,flip,tone,alpha,alpha,of.kind,of.solid,of.heat*left)
+        layer.dart(f.p,tail,flip,flip,tone,1,1,of.kind,of.solid,of.heat*left)
         continue
       }
       const reach=of.blur*(.35+.65*left)

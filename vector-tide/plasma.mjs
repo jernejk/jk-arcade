@@ -227,14 +227,16 @@ const fragmentShader=`
       // Thin out in front of the lens instead of filling it.
       float near=smoothstep(1.1,3.6,best),place=(eye.z+dir.z*best)/drive.x;
       peak*=near;haze*=near;
-      vec3 skin=mix(mouth,mix(sheath,burn,.85*drive.z*smoothstep(.85,.0,place)),smoothstep(-.02,.24,place+.20*(.7-peak)));
-      skin=mix(skin,tint.rgb,tint.a*(.45+.55*smoothstep(0.,.5,place)));
+      // An item lends its colour to the whole flame, the bright end included.
+      vec3 port=mix(mouth,mix(tint.rgb,vec3(1.),.25),min(1.,tint.a*1.2));
+      vec3 skin=mix(port,mix(sheath,burn,.85*drive.z*smoothstep(.85,.0,place)),smoothstep(-.02,.24,place+.20*(.7-peak)));
+      skin=mix(skin,tint.rgb,tint.a*(.60+.40*smoothstep(0.,.5,place)));
       // Haze, sheath, bright inner flame and white core, each with a clear edge.
       float body=smoothstep(.02,.18,peak);
       color=skin*(.64+.48*smoothstep(.12,.55,peak));
-      color=mix(color,mix(skin,mouth,.55)+.10,smoothstep(.50,.68,peak));
+      color=mix(color,mix(skin,port,.55)+.10,smoothstep(.50,.68,peak));
       hot=smoothstep(.70,.88,peak);
-      color=mix(color,mix(mouth,vec3(1.),.86),hot);
+      color=mix(color,mix(port,vec3(1.),.86),hot);
       cover=max(body*(.80+.20*smoothstep(.1,.5,peak)),haze*.42);
       color*=cover;
       cover*=power;color*=power;hot*=power;
@@ -346,7 +348,7 @@ export function deckLight(mesh,jets,color) {
       varying vec2 deck;
       void main() {
         vec2 q=deck/vec2(1.75,2.5);
-        vec3 light=mix(hull,tint.rgb,tint.a*.8)*exp(-dot(q,q)*1.9)*.62;
+        vec3 light=mix(hull,tint.rgb,min(1.,tint.a*1.2))*exp(-dot(q,q)*1.9)*.62;
         for (int i=0;i<3;i++) {
           if (float(i)>=count) break;
           float z=deck.y-ports[i].y, u=z/drive.x;
@@ -356,7 +358,7 @@ export function deckLight(mesh,jets,color) {
           float x=(deck.x-ports[i].x-bend.x*u*u)/wide;
           float pool=exp(-x*x*1.25)*along*(1.+.12*sin(z*2.6-time*17.+float(i)*2.));
           vec3 tone=mix(mix(mouth,sheath,smoothstep(-.5,.12,u)),burn,.6*drive.z*(1.-u));
-          light+=mix(tone,tint.rgb,tint.a*.7)*pool*(.42+.10*drive.w+.42*drive.z);
+          light+=mix(tone,tint.rgb,min(1.,tint.a*1.15))*pool*(.42+.10*drive.w+.42*drive.z);
           float d=length(vec2(x,(z-burst.x)/.95));
           light+=mix(mouth,sheath,.6)*exp(-d*d*1.4)*burst.z*.55;
         }

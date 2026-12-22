@@ -4,23 +4,18 @@
 // the same moment always gives the same picture.
 import * as T from './three.mjs'
 import { glowValue } from './tune.mjs'
+import { batch, paint } from './fx-batch.mjs'
 
-const floats=20, segments=48
+const segments=48
 // The first eight belong to the ships, in the order of `pilots`.
 export const shapes={ plain:8, star:9, arcs:10, dashes:11 }
 
 export function rings(root,name,capacity) {
-  const data=new Float32Array(capacity*floats)
-  const buffer=new T.InstancedInterleavedBuffer(data,floats,1).setUsage(T.DynamicDrawUsage)
-  const geo=new T.InstancedBufferGeometry(),position=[],ids=[]
+  const position=[],index=[]
   for (let i=0;i<=segments;i++) {
     position.push(i/segments,-1,0,i/segments,1,0)
-    if (i) {const k=i*2;ids.push(k-2,k-1,k,k,k-1,k+1)}
+    if (i) {const k=i*2;index.push(k-2,k-1,k,k,k-1,k+1)}
   }
-  geo.setAttribute('position',new T.Float32BufferAttribute(position,3))
-  geo.setIndex(ids)
-  ;['centre','across','over','tone','turn'].forEach((key,i)=>geo.setAttribute(key,new T.InterleavedBufferAttribute(buffer,4,4*i)))
-  geo.instanceCount=0
   const material=new T.ShaderMaterial({
     uniforms:{glow:glowValue},
     vertexShader:`
@@ -94,29 +89,20 @@ export function rings(root,name,capacity) {
         #include <colorspace_fragment>
         gl_FragColor=vec4(gl_FragColor.rgb*k,k*extra.w);
       }`,
-    transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.NormalBlending,toneMapped:false,side:T.DoubleSide
+    ...paint
   })
-  material.forceSinglePass=true
-  const mesh=new T.Mesh(geo,material)
-  mesh.name=name;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.visible=false
-  root.add(mesh)
-  let n=0
+  const all=batch(root,name,{position:[position,3],index},['centre','across','over','tone','turn'],capacity,material),{mesh,data}=all
   // `right` and `up` span the ring. `band` is half its width in metres.
   function ring(p,right,up,radius,band,shape,color,alpha,{angle=0,white=.7,share=1,solid=.3}=plain) {
-    if (n>=capacity||alpha<.004) return
-    let k=n++*floats
+    if (alpha<.004) return
+    let k=all.next()
+    if (k<0) return
     data[k++]=p.x;data[k++]=p.y;data[k++]=p.z;data[k++]=radius
     data[k++]=right.x;data[k++]=right.y;data[k++]=right.z;data[k++]=band
     data[k++]=up.x;data[k++]=up.y;data[k++]=up.z;data[k++]=shape
     data[k++]=color.r;data[k++]=color.g;data[k++]=color.b;data[k++]=alpha
     data[k++]=angle;data[k++]=white;data[k++]=share;data[k++]=solid
   }
-  function commit() {
-    mesh.visible=n>0
-    geo.instanceCount=n
-    if (n) {buffer.clearUpdateRanges();buffer.addUpdateRange(0,n*floats);buffer.needsUpdate=true}
-    n=0
-  }
-  return {mesh,ring,commit}
+  return {mesh,ring,commit:all.commit}
 }
 const plain={}

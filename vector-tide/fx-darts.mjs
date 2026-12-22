@@ -3,8 +3,8 @@
 // towards whichever camera looks at it.
 import * as T from './three.mjs'
 import { glowValue } from './tune.mjs'
+import { batch, paint } from './fx-batch.mjs'
 
-const floats=16
 export function ink() {
   return new T.ShaderMaterial({
     uniforms:{glow:glowValue,rows:{value:400}},
@@ -50,55 +50,35 @@ export function ink() {
         a*=shape.x;
         if (a<.004) discard;
         vec3 c=mix(color.rgb,vec3(1.),shape.z*a);
+        // A cut stone: one side takes the light, the other keeps the colour.
+        if (shape.y>1.5&&shape.y<2.5) c=mix(color.rgb*.62,c,smoothstep(.12,-.12,at.x-at.y*.25));
         gl_FragColor=vec4(pow(c,vec3(2.2))*mix(1.,glow,shape.z*.8),1.);
         #include <colorspace_fragment>
         gl_FragColor=vec4(gl_FragColor.rgb*a,a*color.a);
       }`,
-    transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.NormalBlending,toneMapped:false,side:T.DoubleSide,
-    forceSinglePass:true
+    ...paint
   })
 }
 export const kinds={ streak:0, light:1, glint:2, paper:3, shard:4 }
 
 const size=new T.Vector2()
+const quad={position:[[-1,0,0, 1,0,0, -1,1,0, 1,1,0],3],index:[0,1,2,2,1,3]}
 export function darts(root,name,capacity,material=ink(),order=3) {
-  const data=new Float32Array(capacity*floats)
-  const buffer=new T.InstancedInterleavedBuffer(data,floats,1).setUsage(T.DynamicDrawUsage)
-  const geo=new T.InstancedBufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0, 1,0,0, -1,1,0, 1,1,0],3))
-  geo.setIndex([0,1,2,2,1,3])
-  ;['head','tail','tone','ends'].forEach((key,i)=>geo.setAttribute(key,new T.InterleavedBufferAttribute(buffer,4,4*i)))
-  geo.instanceCount=0
-  const mesh=new T.Mesh(geo,material)
-  mesh.name=name
-  mesh.frustumCulled=false
-  mesh.renderOrder=order
-  mesh.visible=false
+  const all=batch(root,name,quad,['head','tail','tone','ends'],capacity,material,order),{mesh,data}=all
   mesh.onBeforeRender=renderer=>{
     const rows=renderer.getDrawingBufferSize(size).y*.5
     if (material.uniforms.rows.value!==rows) {material.uniforms.rows.value=rows;material.uniformsNeedUpdate=true}
   }
-  root.add(mesh)
-  let n=0
   // Head `a` and tail `b`, half widths, a colour in display values, opacities.
   // `solid` 0 only adds light, 1 covers what is behind. `heat` whitens the middle.
   function dart(a,b,wide,thin,color,alpha,end=0,kind=0,solid=.3,heat=0) {
-    if (n>=capacity||alpha<.004&&end<.004) return
-    let k=n++*floats
+    if (alpha<.004&&end<.004) return
+    let k=all.next()
+    if (k<0) return
     data[k++]=a.x;data[k++]=a.y;data[k++]=a.z;data[k++]=wide
     data[k++]=b.x;data[k++]=b.y;data[k++]=b.z;data[k++]=thin
     data[k++]=color.r;data[k++]=color.g;data[k++]=color.b;data[k++]=solid
     data[k++]=alpha;data[k++]=end;data[k++]=kind;data[k++]=heat
   }
-  function commit() {
-    mesh.visible=n>0
-    geo.instanceCount=n
-    if (n) {
-      buffer.clearUpdateRanges()
-      buffer.addUpdateRange(0,n*floats)
-      buffer.needsUpdate=true
-    }
-    n=0
-  }
-  return {mesh,dart,commit,get count() {return n}}
+  return {mesh,dart,commit:all.commit,get count() {return all.count}}
 }
