@@ -151,20 +151,21 @@ export const doomReveals=[
 // The third lap returns to the spline with a different skyline. Anticipate
 // the Earth cut on the left, the landing and tower on the right, then
 // trace the elevated line up to the islands. The actual braking and
-// emergence shots take over on their own unmodified travel rig.
+// emergence shots take over on their own unmodified travel rig. A seventh number
+// is the side look of a phone, whose narrow lens has to turn further.
 const branchReveals=[
  [.0205,.0145,-2,0,10,-1],[.028,.026,1,1,1,7],[.139,.056,3,2,-12,10],
  [.212,.033,-1,1,2,10],[.2725,.0225,5,2,-17,2],[.341,.0185,4,1,-15,9],
  [.478,.039,-2,2,10,10],[.583,.045,-3,2,9,4],
- [.793,.043,3,1,-5,12],[.855,.028,-2,2,3,7]
+ [.793,.043,3,1,-7,12,-11],[.855,.028,-2,2,3,7,-1]
 ];
 export function travelCamera(camera,course,pilot,reveals){
  const absolute=pilot.s/course.length,p=absolute%1,portrait=camera.aspect<1;
  let x=0,rise=0,side=0,lift=0;
  if(absolute>=2&&reveals)reveals=branchReveals;
- for(const [at,span,drift,height,dx,dy] of reveals||[]){
+ for(const [at,span,drift,height,dx,dy,narrow=dx] of reveals||[]){
   const w=1-ramp(Math.abs(p-at),0,span);
-  x+=w*drift;rise+=w*height;side+=w*dx;lift+=w*dy;
+  x+=w*drift;rise+=w*height;side+=w*(portrait?narrow:dx);lift+=w*dy;
  }
  // Lap 3 revisits the spline, not Wanda’s set. Replaying this sightline
  // at the same wrapped distance pulled the Battleworld camera into a

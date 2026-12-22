@@ -8,6 +8,7 @@ import {Section,TAU} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
 import {ramp} from './route-doom.mjs';
 import {lap3Shot} from './doom-lap3.mjs';
+import {shadeless} from './realm-kit.mjs';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const span=(p,a,b,c,d)=>ramp(p,a,b)*(1-ramp(p,c,d));
@@ -265,7 +266,7 @@ function stream(scene,course){
   return holder.children.map(({geometry,material})=>{
    const mesh=new InstancedMesh(geometry,material,count);
    mesh.name='Ground on its way to the new world';mesh.frustumCulled=false;scene.add(mesh);
-   return mesh;
+   return shadeless(mesh);
   });
  };
  const plates=56,crags=26,total=plates+crags,r=rand(6151);

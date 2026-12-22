@@ -301,7 +301,10 @@ export function puppets(k,parent,name){
 
 // ── Many of one small thing ────────────────────────────────────────────────
 // One Section, drawn `count` times in at most two draws. Set `at`, then put(i).
-export function flock(k,parent,section,count,name,{shadow=false}={}){
+// `tinted` says that copies get a colour with tint(): a shader of its own, which
+// the renderer should know about before the ride begins.
+const away=new T.Matrix4().makeTranslation(0,-900,0);
+export function flock(k,parent,section,count,name,{shadow=false,tinted=false}={}){
  const hold=new T.Group(),meshes=[];
  k.faces(hold,section);if(!shadow)shadeless(hold,true);
  for(const {geometry,material,customDepthMaterial} of hold.children){
@@ -309,12 +312,17 @@ export function flock(k,parent,section,count,name,{shadow=false}={}){
   if(!shadow)mesh.customDepthMaterial=customDepthMaterial;
   mesh.name=name;mesh.userData.dynamic=true;mesh.frustumCulled=false;mesh.castShadow=shadow;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  // Nobody has been put anywhere yet, least of all at the start of the road.
+  for(let i=0;i<count;i++)mesh.setMatrixAt(i,away);
+  if(tinted)mesh.setColorAt(0,new T.Color(1,1,1));
   parent.add(mesh);meshes.push(mesh);
  }
  const at=new T.Object3D();at.rotation.order='YXZ';
  return {at,meshes,
   put(i){at.updateMatrix();for(const mesh of meshes)mesh.setMatrixAt(i,at.matrix)},
-  done(n=count){for(const mesh of meshes){mesh.count=n;mesh.instanceMatrix.needsUpdate=true}}};
+  // A colour of its own, laid over whatever the thing is made of.
+  tint(i,color){for(const mesh of meshes)mesh.setColorAt(i,color)},
+  done(n=count){for(const mesh of meshes){mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true}}};
 }
 
 // ── Patterns ───────────────────────────────────────────────────────────────

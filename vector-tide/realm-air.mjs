@@ -184,6 +184,46 @@ export function steam(parent,sources,name,{light=0xe6c4bb,shade=0x4b3a55,wind=[5
  return {mesh,uniforms,count,gate:uniforms.gate.value,set(time){material.uniforms.time.value=time;g.instanceCount=max(1,Math.ceil(count*tune.crowd))}};
 }
 
+// ── Dust that is thrown up once ────────────────────────────────────────────
+// Where something heavy comes down: {at,when,life,half,yaw,out,high,size,n}. The
+// puffs start along the edge of a square of twice `half` and go outwards. `when`
+// and `life` are story distances, so it is the same dust every time you pass.
+export function bursts(parent,list,name,{light=0xe0bca4,shade=0x5a4258,thick=.6}={}){
+ const at=[],way=[],born=[],r=rand(41);
+ for(const {at:[x,y,z],when,life=.013,half=20,yaw=0,out=9,high=5,size=6,n=16} of list)for(let i=0;i<n;i++){
+  const a=(i+.8*r())/n*Math.PI*2+yaw,d=half/max(Math.abs(Math.sin(a-yaw)),Math.abs(Math.cos(a-yaw))),far=out*(.6+.8*r());
+  at.push(x+Math.sin(a)*d,y,z+Math.cos(a)*d,r());way.push(Math.sin(a)*far,high*(.3+r()),Math.cos(a)*far);born.push(when+r()*life*.06,life*(.7+.5*r()),size*(.6+.7*r()));
+ }
+ const count=at.length/4,g=cards(count,[['at',4,at],['way',3,way],['born',3,born]]);
+ const uniforms={now:{value:0},light:{value:new T.Color(light)},shade:{value:new T.Color(shade)},thicker:{value:thick},haze:{value:new T.Color(0x433a59)}};
+ const material=airy('Thrown dust',`
+  attribute vec4 at;attribute vec3 way,born;uniform float now,time;
+  varying vec2 vAt;varying vec2 vLife;varying float vFar;
+  void main(){
+   float age=clamp((now-born.x)/born.y,0.,1.),left=1.-age,go=1.-left*left*left;
+   vec3 p=at.xyz+vec3(way.x*go,way.y*go*(1.4-.7*age),way.z*go);
+   float size=born.z*(.25+.75*sqrt(age))*step(.0001,age)*step(.0001,left),turn=at.w*6.3+age*(at.w-.5)*2.;
+   vec4 mv=viewMatrix*modelMatrix*vec4(p,1.);
+   mat2 spin=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+   mv.xy+=spin*position.xy*size;
+   vLife=vec2(age,at.w);vFar=-mv.z;vAt=spin*position.xy;
+   gl_Position=projectionMatrix*mv;
+  }`,`
+  uniform vec3 light,shade;uniform float thicker;${hazy}varying vec2 vAt;varying vec2 vLife;varying float vFar;${noise}
+  void main(){
+   float d=length(vAt),n=noise(vAt*1.9+vLife.y*37.+vLife.x*.7)*.62+noise(vAt*4.6+vLife.y*11.)*.38;
+   float body=1.-smoothstep(.24,.96,d+(n-.4)*.7);
+   float a=body*thicker*smoothstep(0.,.05,vLife.x)*(1.-vLife.x)*(1.-.5*vLife.x)*smoothstep(4.,14.,vFar);
+   if(a<.004)discard;
+   vec3 c=mix(shade,light,clamp(.4+.5*vAt.y+.24*vAt.x+.5*(n-.5),0.,1.));
+   gl_FragColor=vec4(mix(c,haze,thick(vFar)*.85)*a,a);
+   #include <colorspace_fragment>
+  }`,uniforms);
+ const mesh=quiet(new T.Mesh(g,material));mesh.name=name;mesh.renderOrder=5;parent.add(mesh);
+ const first=Math.min(...list.map(one=>one.when)),last=Math.max(...list.map(one=>one.when+(one.life??.013)*1.3));
+ return {mesh,uniforms,set(p){uniforms.now.value=p;mesh.visible=p>first&&p<last;g.instanceCount=max(1,Math.ceil(count*tune.crowd))}};
+}
+
 // ── Water that has lost its river ──────────────────────────────────────────
 // Falls: {a,b} the two ends of the lip, tall, out:[x,z] how far it is thrown.
 export function falls(parent,list,name,{deep=0x1c6f74,foam=0xd8fff2}={}){

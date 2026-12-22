@@ -2,6 +2,7 @@
 // openings in the new globe; these are not arbitrary props in the next scene.
 import {Section,TAU} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
+import {shadeless} from './realm-kit.mjs';
 import {Color,Quaternion,DataTexture,RGBAFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter,
  SRGBColorSpace,Float32BufferAttribute} from './three.mjs';
 
@@ -249,6 +250,8 @@ export function battleworldAssembly(k,earth,anchor,{course,camera,impact,pair,th
   strand.userData.opticalOnly=true;strand.visible=false;
   return strand;
  }));
+ // Light throws no shadow, and the globe hangs far from anything it could fall on.
+ for(const node of [globe,...tiles.map(tile=>tile.shelf),...lines.flat()])shadeless(node,true);
  const home=g.position.y;
  const target=v(0,0,0),pull=v(0,0,0),root=v(0,0,0),curve=v(0,0,0),next=v(0,0,0),edge=v(0,0,0),up=v(0,1,0);
  function bind(i,end,width){

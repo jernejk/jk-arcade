@@ -953,7 +953,7 @@ function islands(k,course){
    building(s,-side*7,0,2,11,14+(i*9)%19,10,i);
    building(s,side*8,0,-4,10,11+(i*4)%17,9,i+6);
   }
-  const island=k.actor(g,'Assembling horizon island '+i,x,y,z,s);
+  const island=shadeless(k.actor(g,'Assembling horizon island '+i,x,y,z,s));
   const piece={island,start:v(x,y,z)};
   pieces.push(piece);
   if(i===0||i===2){
