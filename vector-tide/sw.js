@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'c54f6766b3b0f2450a1af79c'
+const appVersion = '75069e57e334c089183ebc9a'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -272,6 +272,8 @@ const appFiles = [
   "shine-faces.mjs",
   "shine.mjs",
   "ships.mjs",
+  "sounds.mjs",
+  "sounds/foley.json",
   "space-grotesk-LICENSE.txt",
   "space-grotesk.woff2",
   "spots.mjs",
@@ -318,7 +320,7 @@ const appFiles = [
   "world-moon.mjs",
   "world.mjs"
 ]
-const musicVersion = '950b420b263a08e40444e32c'
+const musicVersion = '29068ad4a3ec85db3bfadc2c'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -345,7 +347,30 @@ const musicFiles = [
   "music/sydney.mp3",
   "music/tokyo.mp3",
   "music/valley.mp3",
-  "music/wakanda.mp3"
+  "music/wakanda.mp3",
+  "sounds/block.mp3",
+  "sounds/boost.mp3",
+  "sounds/burn.mp3",
+  "sounds/cheer.mp3",
+  "sounds/crowd.mp3",
+  "sounds/fireworks.mp3",
+  "sounds/knock-1.mp3",
+  "sounds/knock-2.mp3",
+  "sounds/knock-3.mp3",
+  "sounds/knock-4.mp3",
+  "sounds/motor.mp3",
+  "sounds/pass-1.mp3",
+  "sounds/pass-2.mp3",
+  "sounds/ripple.mp3",
+  "sounds/roar.mp3",
+  "sounds/scrape-1.mp3",
+  "sounds/scrape-2.mp3",
+  "sounds/scrape-3.mp3",
+  "sounds/shield.mp3",
+  "sounds/tow.mp3",
+  "sounds/turbine.mp3",
+  "sounds/wind.mp3",
+  "sounds/zapped.mp3"
 ]
 const musicHashes = {
   "music/asgard.mp3": "0d901a86011068a6026412fa6214a8f2b2ea4c424fad7eaa16f54f464e55a1c8",
@@ -373,7 +398,30 @@ const musicHashes = {
   "music/sydney.mp3": "8699111e8dadb94129cd6da06e2c97a3ec6371b57e2b1b21437c2e331b42d8ac",
   "music/tokyo.mp3": "f4713c40eb2bed310a71d9e2be3b054d8338829845badf0cbcaf83d3e4c4c39c",
   "music/valley.mp3": "113d474956576db316229f981fe8009eab0c2cc04dd5509429735a2668d15ba9",
-  "music/wakanda.mp3": "2679d5effbcd42cec0515a36ecb3d2c4257704a5aa72a6a7e1b1f3f20aa26aee"
+  "music/wakanda.mp3": "2679d5effbcd42cec0515a36ecb3d2c4257704a5aa72a6a7e1b1f3f20aa26aee",
+  "sounds/block.mp3": "ef245d8e6d299458d2faec8f612cc88eafe43b8fd34ca17893b181cdd61bb3a9",
+  "sounds/boost.mp3": "cc8f0ec0bf4c68d9e9833b95891148c119292b37829a23c3542590656bd9fc4a",
+  "sounds/burn.mp3": "f2804047ccf3520ce851fc04300e41902bdf1a96ecd4161613ae1fd7dd1a11e8",
+  "sounds/cheer.mp3": "4aeb301b17e2723007ec97e4833987098b84f833dfc53be3bb3ea05a1da2ffa2",
+  "sounds/crowd.mp3": "88a4ebc49beee1fa64cd920275fc8cbedef79f67b44e9cd493c63856ce56e7b8",
+  "sounds/fireworks.mp3": "a94979c07033f815c9217ee13ee3efba281d8a9fca22ef8b7f41c96c91f390e1",
+  "sounds/knock-1.mp3": "a5ae1ed848225599eb6079745c8ad6690ccf1fc4306a71458d572301826e8b87",
+  "sounds/knock-2.mp3": "a7ac503b2ae5a1ce5b0d00c81a69858f736e1233412766007e70767152b5da6e",
+  "sounds/knock-3.mp3": "85db8cd02a70a6b4e0bd1960304be9cc31da1fb22f1304e5af5363b40cf3d705",
+  "sounds/knock-4.mp3": "2684b7a92d14d9d99c7c450b4a56009c87f4e9afe2c0d237600b753e79249bf8",
+  "sounds/motor.mp3": "5f97f8b9ffd28b12612a9bd3bf3e0fa6c700b0cdf77bfdaff5f104452c5e1302",
+  "sounds/pass-1.mp3": "1c2aab9afacd25bba2f7aa987ecc498e1f95630132cff653a9a21885ad9c84e2",
+  "sounds/pass-2.mp3": "8a6530a0c9a2169fc3b3d187c4e66fb0d94783dea160fbd848d4365f396a2d1e",
+  "sounds/ripple.mp3": "e003dadea9c8d515c07bd40a68fe7dcdbd25913ab68b4419eea066a8d515cae6",
+  "sounds/roar.mp3": "d2b9d6a8417067f2a4780d72cb3fa0187392e445b4ad875a4d5430a1a25dea37",
+  "sounds/scrape-1.mp3": "81a0a56e96ee1f113055890d8aff730ffa7cd0ee7812bc95170a280ab8c69b7e",
+  "sounds/scrape-2.mp3": "e358e2ca07f6248ac482cb1dc20fa0f7a74a8742898705672d2ea8b036eaeb16",
+  "sounds/scrape-3.mp3": "699b2efa1f319915c6cf10a92b8807fde5f6601b836b6b0299c5028089d3ad9b",
+  "sounds/shield.mp3": "ade7c34b23854c35e2dfc167953ac11ce260739c5783a20108a0235f2a9e30b2",
+  "sounds/tow.mp3": "7265b4235aa50e05f91bed2dbab9aa38e68780ca45ea53ca7feda446e155914c",
+  "sounds/turbine.mp3": "c02a54fe4c6d0a450bcb06396497c324e7555fc98504b9d66d8a1d8ef6bfb3c7",
+  "sounds/wind.mp3": "f418215a386c0d221f19ad6699b9bab3a22995f11b17fd65ad4637852123515b",
+  "sounds/zapped.mp3": "13791698c23d4bbcb1c5199030781d77136797f68ddcbb41c0b9f959032453bd"
 }
 // END GENERATED ASSETS
 

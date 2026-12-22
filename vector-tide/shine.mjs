@@ -330,7 +330,7 @@ const deckText = `
 varying vec3 vPlace,vUp;
 uniform sampler2D shineSpeckle;
 uniform vec3 shineAccent;
-uniform float shineTime,shineWet,shineFlow,shineRain;
+uniform float shineTime,shineWet,shineFlow,shineInlay,shineRain;
 ${noise}
 ${around}
 // Rings where drops land: two layers of cells, one drop at a time in each.
@@ -373,10 +373,23 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
   if(near>0.)add+=(neonAt(vPlace+n*2.)*.4+skyMid*.12+.02)*rings(vPlace.xz*1.25)*near*(.35+.65*wet);
  }
  // Two lines of light in the road, with pulses that run ahead of the pack.
- float u=abs(lane.x-.5),line=1.-smoothstep(.0012,.0012+max(fwidth(u)*1.4,.0004),abs(u-.1705));
+ float u=abs(lane.x-.5),fine=fwidth(u),line=1.-smoothstep(.0012,.0012+max(fine*1.4,.0004),abs(u-.1705));
  if(shineFlow>0.){
   float run=fract(lane.y*.21-shineTime*1.6);
   add+=shineAccent*tint*line*shineFlow*surfaceLight.x*(.16+1.5*run*run*run*(1.-smoothstep(.97,1.,run)));
+ }
+ // Seven inlays of glass with a light of their own. Long waves run through each at its
+ // own pace, dust drifts along with them, and the channels between never go out.
+ if(shineInlay>0.){
+  float at=(lane.x-.048)*7.7434,own=floor(at),rim=.5-abs(fract(at)-.5),soft=fine*7.7434;
+  float glass=smoothstep(0.,.02,lane.x-.048)*smoothstep(0.,.02,.952-lane.x);
+  float run=fract(lane.y*.075+own*.37-shineTime*(.1+.035*fract(own*.618)));
+  float swell=smoothstep(0.,.6,run)*(1.-smoothstep(.8,1.,run)),seam=1.-smoothstep(.018,.03+soft,rim);
+  float dust=texture2D(shineSpeckle,vec2(lane.x*2.6+own*.21,lane.y*.34-shineTime*.05)).b;
+  dust=smoothstep(.9,1.,dust)*(1.-smoothstep(.002,.012,fine));
+  // On the long straight the paint burns by itself already. More would bleach it.
+  glass*=shineInlay/(1.+3.*max(0.,max(c.r,max(c.g,c.b))-.75));
+  add+=(paint*(.2+.9*swell*swell)+(paint*.7+.12)*seam*(.35+.65*swell)+(paint*1.6+.25)*dust*(.3+.7*swell))*glass;
  }
  return c+add;
 }`
@@ -419,7 +432,7 @@ const deckBrief = `
 varying vec3 vPlace,vUp;
 uniform sampler2D shineSpeckle;
 uniform vec3 shineAccent;
-uniform float shineTime,shineWet,shineFlow;
+uniform float shineTime,shineWet,shineFlow,shineInlay;
 ${around}
 vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
  vec3 n=normalize(vUp),v=normalize(cameraPosition-vPlace),paint=min(c,vec3(1.));
@@ -433,6 +446,12 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
   float u=abs(lane.x-.5),run=fract(lane.y*.21-shineTime*1.6);
   add+=shineAccent*tint*(1.-smoothstep(.0012,.003,abs(u-.1705)))*shineFlow*(.16+1.5*run*run*run*(1.-smoothstep(.97,1.,run)));
  }
+ if(shineInlay>0.){
+  float at=(lane.x-.048)*7.7434,own=floor(at),run=fract(lane.y*.075+own*.37-shineTime*(.1+.035*fract(own*.618)));
+  float swell=smoothstep(0.,.6,run)*(1.-smoothstep(.8,1.,run)),glass=smoothstep(0.,.02,lane.x-.048)*smoothstep(0.,.02,.952-lane.x);
+  glass*=shineInlay/(1.+3.*max(0.,max(c.r,max(c.g,c.b))-.75));
+  add+=paint*(.12+.55*swell*swell+.4*(1.-smoothstep(.018,.05,.5-abs(fract(at)-.5))))*glass;
+ }
  return c+add;
 }`
 
@@ -440,7 +459,7 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
 // ships keep their materials between races, so these objects must stay the same.
 const number = () => ({ value:0 }), color = () => ({ value:new T.Color() })
 const shared = {
-  shineTime:number(), shineFlow:number(), shineWet:number(), shineSheen:number(), shineGlint:number(), shineMetal:number(),
+  shineTime:number(), shineFlow:number(), shineInlay:number(), shineWet:number(), shineSheen:number(), shineGlint:number(), shineMetal:number(),
   shineGlass:number(), shineRooms:number(), shineBand:number(), shineAccent:color(), shineGem:number(), shineHeat:number(), shineRain:number(),
   shineLantern:number(), shineSpeckle:{ value:speckle() }, shineBelow:color(), shineSun:{ value:new T.Vector3(0, 1, 0) }, shineSunTint:color(),
   neonMap:{ value:null }, neonFrom:{ value:new T.Vector3() }, neonScale:{ value:new T.Vector3(1, 1, 1) },
@@ -550,7 +569,8 @@ function patch(material, key) {
 // gloss   how clearly walls and road mirror it
 // wet     water on the road
 // flow    pulses of light through every tube, and two lines of it in the road
-// sheen   sky at a flat angle
+// inlay   how much the seven inlays of the rainbow road glow from inside
+// sheen  sky at a flat angle
 // glint   how much armour, stone and cloth catch the sun
 // metal   how much gold, brass and bronze mirror the sky and the horizon
 // glass   panes on big flat walls. skin: on painted (self-lit) walls too
@@ -561,12 +581,12 @@ function patch(material, key) {
 // heat    moving cells in everything red hot: lava, steel
 // below   [colour, strength] of light from a glowing sea
 // lantern how much big pale things are shaded like a paper lantern. Clouds are not
-const day = { neon:.35, gloss:.25, wet:.12, flow:0, sheen:.3, glint:.8, metal:0, glass:0, skin:false, rooms:0, panels:false, band:0, gem:0, heat:0, below:null, lantern:1 }
+const day = { neon:.35, gloss:.25, wet:.12, flow:0, inlay:0, sheen:.3, glint:.8, metal:0, glass:0, skin:false, rooms:0, panels:false, band:0, gem:0, heat:0, below:null, lantern:1 }
 const dusk = { ...day, neon:.85, gloss:.55, wet:.3, sheen:.34, metal:.5, glass:.6, panels:true }
 const night = { ...day, neon:1.25, gloss:1, wet:.6, metal:.6, glass:1, rooms:.1, panels:true, band:1 }
 export const finish = {
   brisbane:dusk, chermside:dusk, maribor:dusk, celje:dusk, melbourne:dusk, sydney:dusk, sf:dusk,
-  lagoon:day, canyon:day, haven:day, cloud:{ ...day, lantern:0 }, wakanda:{ ...dusk, gem:.7, metal:1 }, asgard:{ ...dusk, gem:.5, metal:1 }, atlantis:{ ...dusk, wet:0, glass:0 },
+  lagoon:day, canyon:day, haven:day, cloud:{ ...day, lantern:0 }, wakanda:{ ...dusk, gem:.7, metal:1 }, asgard:{ ...dusk, inlay:1, wet:.15, gem:.5, metal:1 }, atlantis:{ ...dusk, wet:0, glass:0 },
   frost:{ ...night, wet:.75, neon:1, glass:0, panels:false, gem:1 },
   forge:{ ...night, neon:.6, gloss:.7, wet:.2, sheen:.14, glass:0, panels:false, heat:1, below:['#ff5216', .8] },
   moon:{ ...night, neon:1, wet:.35, glass:0, panels:false, gem:.8 }, clock:{ ...night, neon:1.1, wet:.45, metal:1 },
@@ -603,7 +623,7 @@ export function shine(scene, course, sky, short = false) {
   }
   bake(short)
   const count = { tubes:0, bands:0, panels:0, round:0, split:0, walls:0, materials:0 }
-  shared.shineFlow.value = look.flow; shared.shineWet.value = look.wet; shared.shineSheen.value = look.sheen
+  shared.shineFlow.value = look.flow; shared.shineInlay.value = look.inlay; shared.shineWet.value = look.wet; shared.shineSheen.value = look.sheen
   shared.shineRooms.value = look.rooms; shared.shineBand.value = look.band
   shared.shineGem.value = look.gem; shared.shineHeat.value = look.heat; shared.shineRain.value = 0; shared.shineLantern.value = look.lantern
   shared.shineBelow.value.set(look.below?.[0] ?? '#000000').multiplyScalar(look.below?.[1] ?? 0)

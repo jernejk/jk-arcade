@@ -8,6 +8,7 @@ import { Panels } from '../vector-tide/future-forms.mjs';
 import { passport } from '../vector-tide/pip.mjs';
 import { Mesh, Scene, PerspectiveCamera, PlaneGeometry, MeshBasicMaterial, Vector3 } from '../vector-tide/three.mjs';
 import { tunes } from '../vector-tide/radio.mjs';
+import { recordedFiles } from '../vector-tide/sounds.mjs';
 import { generate } from './vector-cache.cjs';
 
 const root = new URL('../vector-tide/',import.meta.url);
@@ -377,5 +378,6 @@ test('install identity and versioned offline inventory match this folder',()=>{
   assert.equal(m.id,'./');
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
-  assert.equal(state.changed,false);assert.equal(state.music,26);
+  assert.equal(state.changed,false);
+  assert.equal(state.music,26+recordedFiles.length,'26 pieces of music, and every recorded sound');
 });

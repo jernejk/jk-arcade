@@ -55,8 +55,8 @@ const table={
  melbourne:{heat:1.8,spill:.22,wet:.45,pools:.5,low:[.97,.92,1.11],light:[1.05,1,.94]},
  // Turned so that the sails of the opera house shine.
  sydney:{turn:-75,wet:.12,haze:.5,contrast:1.16,low:[.92,.98,1.08]},
- // The road is a rainbow under glass.
- asgard:{heat:1.4,spill:.24,deck:.1,road:[1.15,1.15,1.15],wet:.5,pools:0,exposure:1.08,contrast:1.14,colour:1.06,light:[1.04,1.01,.95]},
+ // The road is a rainbow under glass, with a light of its own. A strong mirror would turn it grey.
+ asgard:{heat:1.4,spill:.24,deck:.1,road:[1.25,1.25,1.25],wet:.22,pools:0,exposure:1.08,contrast:1.14,colour:1.1,light:[1.04,1.01,.95]},
  // The water has sunbeams of its own.
  atlantis:{heat:1.7,spill:.24,shafts:0,wet:.4,pools:.1,low:[.82,1,1.1],light:[.99,1.02,1]},
  wakanda:{heat:1.5,spill:.16,colour:1.1,low:[.97,.94,1.08],light:[1.05,1.01,.94]},

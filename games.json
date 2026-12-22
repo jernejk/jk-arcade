@@ -1,5 +1,21 @@
 [
   {
+    "id": "nap-patch",
+    "title": "Nap Patch",
+    "pitch": "Tuck felt cats into a patchwork quilt without waking anybody. There are 120 quilts in ten rooms, a new one every night and a candle to race.",
+    "controls": "One cat in every row, column and patch, and no two may touch. Tap a square to sew a cross, tap it again to call a cat, or drag to sew a whole row. Every hint tells you where to look and why.",
+    "url": "nap-patch/",
+    "shot": "shots/nap-patch.webp",
+    "surgeUrl": "https://nap-patch.surge.sh/",
+    "genre": "Puzzle",
+    "feature": "Every cat wants a patch to itself. Find where all of them can sleep.",
+    "accent": "#f3b24c",
+    "playsOn": ["touch", "keyboard", "mouse"],
+    "video": "videos/nap-patch.mp4",
+    "poster": "videos/nap-patch.webp",
+    "v1": true
+  },
+  {
     "id": "coinworks",
     "title": "Coinworks",
     "pitch": "Load the press, let go on the bell and send gold tumbling through a clockwork factory. When a leaking vault stops you, melt it all down for boosts that last forever.",
@@ -106,16 +122,6 @@
     "url": "https://agentic-attack-jk.surge.sh/",
     "shot": "shots/agentic-attack.webp",
     "genre": "Action"
-  },
-  {
-    "id": "nap-patch",
-    "title": "Nap Patch",
-    "pitch": "Tuck sleepy bush critters into a quilt at dusk. Collect eleven stitched patches on the daily quilt and Quilt Trail.",
-    "controls": "One per patch, row and column. No touching. Tap to cross out, tap again to tuck in, or drag to mark. Clues shows why a square fits or can be crossed out.",
-    "url": "nap-patch/",
-    "shot": "shots/nap-patch.webp",
-    "surgeUrl": "https://nap-patch.surge.sh/",
-    "genre": "Puzzle"
   },
   {
     "id": "piece-by-pixel",
