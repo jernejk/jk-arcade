@@ -1,5 +1,5 @@
 // The save. Every value is checked on the way in, so an old or damaged one can't break the game.
-import {amount, best, flag, gain, isDay, listOf, mapOf, marks, oneOf, openStore, own, plain, union, whole} from './kit/store.js';
+import {amount, best, both, either, flag, gain, isDay, listOf, mapOf, marks, oneOf, openStore, plain, union, whole} from './kit/store.js';
 import {CATS, PER_ROOM, ROOMS} from './cast.js';
 
 export const FIRST = CATS.filter(cat => cat.by === 0).map(cat => cat.id);
@@ -23,8 +23,9 @@ export function mend(raw) {
     open: mapOf(open, id => id.length < 24, v => { const o = plain(v); return Array.isArray(o.cats) ? {cats: listOf(o.cats, cell, 40), crosses: listOf(o.crosses, cell, 144), time: amount(o.time, 0, 1e6), woke: flag(o.woke, false), hinted: flag(o.hinted, false)} : undefined; }, 60),
   };
 }
-// Two open tabs: moons and cats add up, an unfinished quilt belongs to whoever moved in it last.
-export const RULES = {quilts: {'*': marks}, nights: {'*': marks}, candle: {best, runs: gain, total: gain}, met: union, naps: {'*': gain}, told: union, open: {'*': own}};
+// Two open tabs: moons and cats add up, and an unfinished quilt keeps what either of them did.
+export const QUILT = {cats: both, crosses: both, time: best, woke: either, hinted: either};
+export const RULES = {quilts: {'*': marks}, nights: {'*': marks}, candle: {best, runs: gain, total: gain}, met: union, naps: {'*': gain}, told: union, open: {'*': QUILT}};
 export const openSave = () => openStore('nap-patch.v2', {mend, rules: RULES, version: 2});
 export const moonsIn = v => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1);
 export function totals(data) {

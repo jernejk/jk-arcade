@@ -155,8 +155,11 @@ export class Scene {
   }
   // Without a connection a painting may be missing. Its quilt stays plain linen until next time.
   async setRoom(id) {
-    try { this.roomArt = await this.loadRoom(id); this.roomId = id; }
-    catch { this.roomArt = this.linen ??= texture(this.gl, 1, 1, {data: new Uint8Array([146, 122, 160, 255])}); this.roomId = ''; }
+    this.wants = id;
+    const art = await this.loadRoom(id).catch(() => null);
+    if (this.wants !== id) return;
+    this.roomArt = art ?? (this.linen ??= texture(this.gl, 1, 1, {data: new Uint8Array([146, 122, 160, 255])}));
+    this.roomId = art ? id : '';
   }
   // After the graphics card forgets everything, paint it all again.
   async repaint() {

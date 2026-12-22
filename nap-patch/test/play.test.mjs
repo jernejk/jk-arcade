@@ -197,11 +197,48 @@ for (const engine of engines) {
     await tap(page, spare);
     const kept = (await stored(page)).open['hallway-1'];
     assert.deepEqual([kept.cats.sort((a, b) => a - b), kept.crosses], [s.slice(0, 2), [spare]]);
+    // Both windows move before either has saved.
+    const sorted = async p => { const {cats, crosses} = await board(p); return [cats.sort((a, b) => a - b), crosses]; };
+    await other.waitForFunction(c => __nap.play.crosses.has(c), spare);
+    for (const p of [page, other]) await p.evaluate(() => { __nap.save.save = () => {}; });
+    await other.bringToFront();
+    await call(other, s[2]);
+    await page.bringToFront();
+    const second = await page.evaluate(([spare, s]) => { const {play} = __nap; return [...play.shut].findIndex((shut, c) => !shut && !play.cats.has(c) && c !== spare && !s.includes(c)); }, [spare, s]);
+    await tap(page, second);
+    await stored(other);
+    await page.waitForFunction(() => __nap.play.cats.size === 3);
+    await stored(page);
+    await other.waitForFunction(c => __nap.play.crosses.has(c), second);
+    for (const p of [page, other]) assert.deepEqual(await sorted(p), [s.slice(0, 3), [spare, second].sort((a, b) => a - b)]);
+    // A cat goes to bed over there while this window is still flying to the quilt.
+    await page.evaluate(() => { __nap.home(); });
+    await view(page, 'home');
+    await other.bringToFront();
+    await page.evaluate(() => { __nap.playRoom(4, 0); });
+    await page.waitForFunction(() => __nap.moving && __nap.play.job?.id === 'hallway-1' && __nap.play.cats.size === 3);
+    await call(other, s[3]);
+    await stored(other);
+    await page.bringToFront();
+    await view(page, 'play');
+    await page.waitForFunction(() => __nap.play.cats.size === 4);
+    // A quilt that arrives late doesn't replace the one opened after it.
+    await page.evaluate(async () => {
+      const {play, scene, levels} = __nap, {loadCats} = scene, job = i => ({id: levels.journey.cupboard[i].id, p: levels.journey.cupboard[i], mode: 'room', title: 'x'});
+      let let_ = null;
+      scene.loadCats = () => new Promise(done => { let_ = done; });
+      const slow = play.open(job(2));
+      scene.loadCats = loadCats;
+      await play.open(job(5));
+      let_();
+      await slow;
+      if (play.job.id !== 'cupboard-6') throw Error(play.job.id);
+    });
     // Back home, the room shows what the other window finished.
     await page.evaluate(() => { __nap.home(); });
     await view(page, 'home');
     await other.bringToFront();
-    await other.waitForFunction(c => __nap.play.crosses.has(c), spare);
+    await other.evaluate(() => { delete __nap.save.save; __nap.save.save = () => setTimeout(__nap.save.flush, 50); });
     await solve(other);
     await other.waitForSelector('#done:not([hidden])');
     await page.bringToFront();
@@ -458,16 +495,18 @@ for (const engine of engines) {
     await page.evaluate(() => { __nap.playRoom(0, 1); });
     await page.waitForFunction(() => __nap.play.job?.id === 'cupboard-2');
     await view(page, 'play');
-    assert.deepEqual((await board(page)).cats, [], 'cats that would touch are not restored');
+    assert.deepEqual((await board(page)).cats, [0], 'cats that would touch are not restored');
     await page.tap('#gear-play');
     await page.locator('.switch', {hasText: 'First tap calls a cat'}).tap();
     await page.locator('.switch', {hasText: 'Grey out taken squares'}).tap();
     await page.getByRole('button', {name: 'Close'}).tap();
     const {s} = await board(page);
-    await tap(page, s[0]);
+    await tap(page, 0);
+    await settled(page);
+    await tap(page, s.at(-1));
     await settled(page);
     const now = await board(page);
-    assert.deepEqual([now.cats, now.shut], [[s[0]], []]);
+    assert.deepEqual([now.cats, now.shut], [[s.at(-1)], []]);
     const kept = await stored(page);
     assert.deepEqual([kept.set.tap, kept.set.dim, kept.set.sfx], ['cat', false, true]);
   });

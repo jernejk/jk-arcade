@@ -63,9 +63,9 @@ export function openStore(key, {mend, rules = {}, version = Infinity, storage = 
   }
   return box;
 }
-const isMap = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const same = (a, b) => a === b || (Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((v, i) => same(v, b[i]))
+export const same = (a, b) => a === b || (Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((v, i) => same(v, b[i]))
   : isMap(a) && isMap(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.hasOwn(b, k) && same(a[k], b[k])));
+const isMap = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 // Fills an object with another one's values and keeps every inner object the game may hold on to.
 function adopt(into, from) {
   for (const k of Object.keys(into)) if (!Object.hasOwn(from, k)) delete into[k];
@@ -88,6 +88,9 @@ export const gain = (theirs = 0, mine = 0, was = 0) => theirs + Math.max(0, mine
 export const best = (theirs = 0, mine = 0) => Math.max(theirs, mine);
 export const marks = (theirs = 0, mine = 0, was = 0) => theirs | mine & ~was;
 export const union = (theirs = [], mine = [], was = []) => [...new Set([...theirs, ...mine.filter(v => !was.includes(v))])];
+// A list both may add to and take from.
+export const both = (theirs = [], mine = [], was = []) => [...new Set([...theirs.filter(v => mine.includes(v) || !was.includes(v)), ...mine.filter(v => !was.includes(v))])];
+export const either = (theirs = false, mine = false) => theirs || mine;
 export const own = (_, mine) => mine;
 function safeStorage() { try { return globalThis.localStorage ?? null; } catch { return null; } }
 

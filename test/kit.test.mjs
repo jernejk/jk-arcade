@@ -7,7 +7,7 @@ import {join as path} from 'node:path';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {Timeline, chase, seeded} from '../kit/motion.js';
-import {best, dayFrom, dayNumber, flag, gain, isDay, listOf, mapOf, marks, openStore, own, plain, union, whole} from '../kit/store.js';
+import {best, blend, both, dayFrom, dayNumber, either, flag, gain, isDay, listOf, mapOf, marks, openStore, own, plain, union, whole} from '../kit/store.js';
 
 const root = path(import.meta.dirname, '..'), games = readdirSync(root).filter(name => name !== 'kit' && existsSync(path(root, name, 'kit', 'sw-kit.js')));
 
@@ -100,6 +100,12 @@ test('two tabs: each one only writes what it changed', () => {
   two.data.set.sfx = false;
   two.flush();
   assert.deepEqual(stored(shared), {v: 1, record: 9, games: 15, moons: {a: 7, b: 7}, met: ['x', 'y', 'z'], open: {two: [2, 5, 6], three: [3]}, set: {sfx: false, music: false}});
+});
+test('a list both may add to and take from', () => {
+  assert.deepEqual(both([1, 2, 9], [1, 5], [1, 2]), [1, 9, 5]);
+  assert.deepEqual(both(undefined, [3], undefined), [3]);
+  const rule = {cats: both, woke: either, time: best};
+  assert.deepEqual(blend({cats: [2, 9], woke: false, time: 8}, {cats: [2], woke: true, time: 5}, {cats: [2], woke: false, time: 4}, rule), {cats: [2, 9], woke: true, time: 8});
 });
 test('starting over holds, even with the game open twice', () => {
   const shared = memory({k: JSON.stringify({v: 1, record: 30, games: 5, moons: {a: 7}})}), one = open(shared), two = open(shared);

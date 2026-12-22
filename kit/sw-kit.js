@@ -60,7 +60,7 @@ function serveGame({name, version, core, rest = [], first = []}) {
       if (hit) return ranged(event.request, hit);
       // Ask the server, not the browser's own cache: that one may still hold the release before this.
       const got = await fetch(key, {cache: 'no-cache'}).catch(() => Response.error());
-      if (got.status !== 200) return got;
+      if (got.status !== 200 || got.redirected) return got;
       cache.put(key, got.clone()).catch(() => {});
       return ranged(event.request, got);
     })());

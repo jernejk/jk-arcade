@@ -18,6 +18,13 @@ const KEYS = [0, 2, -2, 1, 3, -1, -3, 2, 0, 3];       // each room hums in its o
 let scene, play, levels, box, size = 7, view = 'wait', moving = false, hurry = 1, candle = null, door = 4;
 
 // ---------------------------------------------------------------- places
+// Another window saved something. It shows here as soon as nothing is on the move.
+let behind = false;
+function catchUp() {
+  if (!behind || moving) return;
+  behind = false;
+  if (view === 'play') play.sync(); else if (view === 'home') setRoom(data.room);
+}
 const show = name => { view = ui.dataset.view = name; if (play) play.on = name === 'play'; };
 const put = (el, r) => Object.assign(el.style, {left: r.x + 'px', top: r.y + 'px', width: r.width + 'px', height: r.height === undefined ? '' : r.height + 'px'});
 function layout() {
@@ -87,6 +94,7 @@ async function turnTo(i) {
   lullaby.shift = KEYS[i];
   await moves.tween(.42, t => { scene.roomSlide = -way * 1.1 * (1 - t); }, {curve: ease.out});
   moving = false;
+  catchUp();
 }
 const zoom = (to, seconds) => { const from = scene.zoom; return moves.tween(seconds, t => { scene.zoom = from + (to - from) * t; }); };
 async function home({quick = false} = {}) {
@@ -108,6 +116,7 @@ async function home({quick = false} = {}) {
   history.replaceState(null, '', location.pathname + location.search);
   show('home');
   moving = false;
+  catchUp();
 }
 // Fly from the room into one patch of it.
 async function enter(job, {from = 4} = {}) {
@@ -124,6 +133,7 @@ async function enter(job, {from = 4} = {}) {
   scene.zoom = 1;
   show('play');
   moving = false;
+  catchUp();
   for (const twist of twistsOf(job.p)) if (!data.told.includes(twist)) { data.told.push(twist); save.save(); await twistCard(twist); }
 }
 // ---------------------------------------------------------------- the rooms
@@ -431,7 +441,7 @@ async function start() {
   }
   addEventListener('hashchange', () => { if (location.hash) location.reload(); });
   save.onnewer = outdated;
-  save.onchange = () => { if (view === 'play' && !moving) play.sync(); else if (view === 'home' && !moving) setRoom(data.room); };
+  save.onchange = () => { behind = true; catchUp(); };
   if (save.newer) outdated();
   if (debug) globalThis.__nap = {
     data, save, scene, play, sound, lullaby, levels, moves, home, setRoom, playRoom, playNight, lightCandle, ROOMS, CATS, TWISTS, dayFrom,

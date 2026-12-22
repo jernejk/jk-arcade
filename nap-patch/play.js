@@ -4,6 +4,8 @@ import {$, buzz, calm, h} from './kit/page.js';
 import {Timeline} from './kit/motion.js';
 import {hint as nextStep, look, model} from './rules.js';
 import {catBy, dress} from './cast.js';
+import {QUILT} from './save.js';
+import {blend, same} from './kit/store.js';
 import {DONE, clock, explain, groupName, number, quarrelText} from './words.js';
 import {ambience, hear, lullaby} from './sounds.js';
 
@@ -24,15 +26,17 @@ export class Play {
   // job: {id, p, mode: 'room' | 'night' | 'candle', title, note, known}
   async open(job) {
     const {scene, data} = this, m = model(job.p), known = job.known ?? data.met, style = dress(job.p, m, known);
+    const latest = this.opening = {};
     await scene.loadCats(style.coats);
+    // Somebody opened another one while the cats were on their way.
+    if (this.opening !== latest) return;
     this.clock.clear();
-    const kept = job.mode === 'candle' ? null : data.open[job.id], right = c => Number.isInteger(c) && c >= 0 && c < m.size && !m.shut[c];
-    const cats = new Set([...m.given, ...(kept?.cats ?? []).filter(right)]);
-    // A saved board that breaks the rules can only come from a damaged save. Start that quilt over.
-    if (look(m, cats).quarrels.length) { cats.clear(); for (const c of m.given) cats.add(c); }
+    const kept = job.mode === 'candle' ? null : data.open[job.id], right = c => Number.isInteger(c) && c >= 0 && c < m.size && !m.shut[c], cats = new Set(m.given);
+    // A damaged save, or two windows that disagreed, can hold cats who would quarrel. The later one stays in the basket.
+    for (const c of (kept?.cats ?? []).filter(right)) { cats.add(c); if (look(m, cats).quarrels.length) cats.delete(c); }
     Object.assign(this, {
       job, m, p: job.p, style, cats, crosses: new Set((kept?.crosses ?? []).filter(c => right(c) && !cats.has(c))), past: [], over: false, shown: false, lock: false, press: null, step: null, lesson: null,
-      time: kept?.time ?? 0, woke: kept?.woke ?? false, hinted: kept?.hinted ?? false, idle: 0, landed: new Map(), cursor: -1, coats: new Map(),
+      time: kept?.time ?? 0, woke: kept?.woke ?? false, hinted: kept?.hinted ?? false, idle: 0, landed: new Map(), cursor: -1, coats: new Map(), base: kept && structuredClone(kept),
     });
     scene.setPuzzle(m, style, job.p);
     scene.cursor = -1;
@@ -57,13 +61,14 @@ export class Play {
     ambience.asleep(cats.size);
     $('#speak').textContent = this.brief();
   }
-  // Another window moved on with this quilt. Show it as it is there, or the next stitch here would undo that.
-  sync() {
-    const {job, data, over} = this, kept = job && job.mode !== 'candle' && !over && data.open[job.id];
-    if (!kept) return;
-    const alike = (list, own) => list.length === own.size && list.every(c => own.has(c)), {given} = this.m;
-    if (!alike([...given, ...kept.cats], this.cats) || !alike(kept.crosses, this.crosses)) this.open(job);
-    else Object.assign(this, {woke: this.woke || kept.woke, hinted: this.hinted || kept.hinted});
+  // Another window moved on with this quilt. Show what is there now, once no cat is in anybody's hand.
+  async sync() {
+    const {job, data, lesson} = this, kept = this.on && !this.over && !this.press && !this.lock && job.mode !== 'candle' && data.open[job.id];
+    if (!kept || same(kept, this.base)) return;
+    const alike = (list, own) => list.length === own.size && list.every(c => own.has(c));
+    if (alike([...this.m.given, ...kept.cats], this.cats) && alike(kept.crosses, this.crosses)) { Object.assign(this, {woke: kept.woke, hinted: kept.hinted, base: structuredClone(kept)}); return; }
+    await this.open(job);
+    if (lesson && this.job === job) this.learn();
   }
   get name() { return cat => catBy[cat.coat].name; }
   // ------------------------------------------------------------ what follows from the board
@@ -102,8 +107,11 @@ export class Play {
   remember(was = this.board()) { this.past.push(was); if (this.past.length > 400) this.past.shift(); }
   keep() {
     if (this.job.mode === 'candle' || this.over) return;
-    const {data, job, m} = this;
-    data.open[job.id] = {cats: [...this.cats].filter(c => !m.given.includes(c)), crosses: [...this.crosses], time: Math.round(this.time * 10) / 10, woke: this.woke, hinted: this.hinted};
+    const {data, job, m} = this, mine = {cats: [...this.cats].filter(c => !m.given.includes(c)), crosses: [...this.crosses], time: Math.round(this.time * 10) / 10, woke: this.woke, hinted: this.hinted}, {[job.id]: theirs = mine} = data.open;
+    const news = theirs !== mine && !same(theirs, this.base);
+    // What another window did since this one last looked stays in.
+    data.open[job.id] = blend(theirs, mine, this.base, QUILT);
+    if (news) queueMicrotask(() => this.sync()); else this.base = structuredClone(data.open[job.id]);
     // Only the last few unfinished quilts are worth keeping.
     const ids = Object.keys(data.open);
     for (const id of ids.slice(0, Math.max(0, ids.length - 40))) if (id !== job.id) delete data.open[id];
@@ -190,7 +198,7 @@ export class Play {
       this.say(quarrelText({kind}, [cat ? this.name(cat) : 'That cat', near[0] ? this.name(near[0]) : 'Somebody']), 2.6);
     };
     if (cat) { hear.hop(cat.x); scene.hop(cat, c, () => { hear.settle(x); grumble(); }); } else grumble();
-    this.clock.after(cat ? cat.long + 1.0 : .9, () => { this.lock = false; if (cat) this.putBack(cat, from); });
+    this.clock.after(cat ? cat.long + 1.0 : .9, () => { this.lock = false; if (cat) this.putBack(cat, from); this.sync(); });
   }
   // To the basket, or onto the square it had before.
   putBack(cat, from = -1) {
@@ -275,6 +283,7 @@ export class Play {
       this.press = null;
       if (e.pointerType !== 'mouse') scene.pointer = null;
       if (!this.on) return;
+      queueMicrotask(() => this.sync());
       if (press.kind === 'carry') return this.drop(press, press.over, e.type !== 'pointerup' || this.over);
       // The phone took the finger away, for a swipe home say. Whatever it sewed goes with it.
       if (e.type !== 'pointerup' && press.kept) return this.undo();
