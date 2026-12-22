@@ -164,18 +164,23 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   await s.locator('[data-action=storyexit]').tap({timeout:35000});
   await s.locator('[data-action=track]').waitFor({timeout:35000});
   assert.equal(s.url(),base);
-  // Changing the address while the story downloads opens the new address.
-  const slow=await visitor.newPage();
-  let release;
-  const held=new Promise(done=>release=done);
-  await slow.route('**/doom-visit.mjs',async route=>{await held;await route.continue()});
-  await slow.goto(base+'#story-doom',{waitUntil:'commit'});
-  await slow.waitForRequest(r=>r.url().endsWith('/doom-visit.mjs'),{timeout:35000});
-  await slow.evaluate(()=>{location.hash='#tokyo'});
-  release();
-  await slow.locator('[data-action=start]').waitFor({timeout:35000});
-  assert.equal(slow.url(),base+'#tokyo');
-  assert.equal(await slow.locator('[data-action=storystart]').count(),0,'a stale story never takes the page');
+  // Changing the address while the story downloads opens the new address, also
+  // when an old invitation is stuck in front of it.
+  for(const [visit,address] of [[visitor,'#story-doom'],[boxed,invitation]]){
+   const slow=await visit.newPage();
+   let release;
+   const held=new Promise(done=>release=done);
+   await slow.route('**/doom-visit.mjs',async route=>{await held;await route.continue()});
+   const asked=slow.waitForRequest(r=>r.url().endsWith('/doom-visit.mjs'),{timeout:35000});
+   await slow.goto(base+address,{waitUntil:'commit'});
+   await asked;
+   await slow.evaluate(()=>{location.hash='#tokyo'});
+   release();
+   await slow.locator('[data-action=start]').waitFor({timeout:35000});
+   assert.equal(new URL(slow.url()).hash,'#tokyo');
+   assert.equal(await slow.locator('[data-action=storystart]').count(),0,'a stale story never takes the page');
+   await slow.close();
+  }
   t.diagnostic(engine+' · category, old links, 24 circuits, Endgame cues, pause, jump, finish, exit, installed copy and a failed load passed.')
  } finally{await b.close()}
 });
