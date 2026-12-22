@@ -133,7 +133,7 @@ function drift({actor,flat},camera,course){
   // cape as the binding thread tightens, then land on the empty shelf.
   const x=-.15-.049*Math.cos(phase*1.7)-.025*Math.sin(phase*2.2)
    +.15*arc(p,2.24,2.30,2.317,2.367)+.085*arc(p,2.55,2.586,2.597,2.641)
-   +.081*arc(p,2.675,2.682,2.683,2.691);
+   +.11*arc(p,2.675,2.682,2.683,2.691);
   const y=.31-.11*away+.044*Math.cos(phase*1.35)+.045*(1-ramp(p,2.183,2.204))
    -.15*arc(p,2.195,2.213,2.233,2.245)+.09*arc(p,2.259,2.30,2.32,2.36)
    +.07*arc(p,2.55,2.58,2.595,2.62)-.19*arc(p,2.646,2.669,2.678,2.687)

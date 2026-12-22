@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readFileSync} from 'node:fs';
 import {Box3,Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
 import {tracks,rand} from '../vector-tide/tracks.mjs';
 import {Race} from '../vector-tide/race.mjs';
@@ -8,31 +7,24 @@ import {pilots} from '../vector-tide/ships.mjs';
 import {Guide,guideRoute} from '../vector-tide/tour-guide.mjs';
 import {landmarkCamera,pilotCamera,tourSpeed} from '../vector-tide/tour-camera.mjs';
 import {recentCircuits} from '../vector-tide/picker.mjs';
-import {takeDoomVisit} from '../vector-tide/visit.mjs';
+import {storyAt} from '../vector-tide/visit.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {strips,launchAt,launchClear,launchRelease} from '../vector-tide/doom-drive.mjs';
 import {doomMarks} from '../vector-tide/route-doom.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 
-const c=createDoomVisit(),url='https://example.org/vector-tide/';
-test('Doom has one exact invitation and no public registry or cache entries',()=>{
- const opt='?preview=highway-to-doom#tour-doom';
- let after=null;
- assert.equal(takeDoomVisit(new URL(url+opt),s=>after=s),true);
- assert.equal(after,url);
- for(const x of ['','#tour-doom','?preview=highway-to-doom','?preview=highway-to-doom#doom',
-  '?preview=highway-to-doom&x=1#tour-doom','?preview=highway-to-doom#tour-doom/foo',
-  '?preview=highway-to-doom#tour-doom-reverse','?preview=highway-to-doo#tour-doom',
-  '?preview=highway-to-doom&preview=highway-to-doom#tour-doom']){
-  assert.equal(takeDoomVisit(new URL(url+x),assert.fail),false,x);
- }
- assert.equal(takeDoomVisit(new URL(url+opt),()=>{throw Error('legacy') }),false);
+const c=createDoomVisit();
+test('Doom is a public story that never joins the circuits, cups or recent races',async()=>{
+ const story=storyAt(new URL('https://example.org/vector-tide/#story-doom'));
+ const loaded=await story.load();
+ assert.equal(loaded.id,'doom');
+ assert.equal(loaded.length,c.length);
+ assert.equal(story.name,'Highway to Doom');
+ assert.equal(Number(/\d+(?= chapters)/.exec(story.detail)),guideRoute(c).length,'the card counts the real chapters');
  assert.equal(tracks.length,24);
  assert.equal(tracks.at(-1).id,'moon');
  assert.ok(tracks.every(t=>t.id!=='doom'));
  assert.deepEqual(recentCircuits(['clock','doom','moon']),['clock','moon']);
- const worker=readFileSync(new URL('../vector-tide/sw.js',import.meta.url),'utf8');
- assert.doesNotMatch(worker,/(?:world-doom|route-doom|doom-[\w-]+)\.mjs/);
 });
 
 test('story runs through three Scenic acts, with dedicated Thanos/Snap and continuous underpass',()=>{
@@ -279,7 +271,7 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  // This is the resident allocation across hidden and visible scenes, not
  // the per-frame draw limit checked below. Shared actors count once even
  // when they cross between two non-overlapping scenes.
- const residentGeometryBudget=189000;
+ const residentGeometryBudget=193000;
  assert.ok(faces>0&&faces<=residentGeometryBudget,'all three authored acts stay inside the resident geometry budget: '+faces);
 
  for(const door of doors)door.removeFromParent();
@@ -454,7 +446,7 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
   const race=new Race(c,pilots,{laps:1,format:'tour',solo:true});
   const guide=new Guide(race,true),seen=new Set();
   camera.aspect=width/height;
-  let previous,minimum=Infinity,top,under;
+  let previous,minimum=Infinity,top,under,cut=-1;
   for(let i=0;i<=996;i++){
    const p=i/1000;
    race.me.s=p*c.length;
@@ -467,9 +459,12 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
    camera.updateMatrixWorld();
    camera.updateProjectionMatrix();
    clear(camera.position,camera.getWorldDirection(new Vector3()),close?11:5,p);
+   if(previous&&previous.close!==close)cut=p;
    if(previous&&previous.close===close){
     const step=camera.position.clone().sub(previous.eye),distance=step.length();
-    assert.ok(distance<8,'unexpected cut at '+p);
+    // For a moment after a cut the lens cranes back on to the ship, so it
+    // covers a little more ground than the ship does.
+    assert.ok(distance<(p-cut<.009?10:8),'unexpected cut at '+p);
     if(distance)clear(previous.eye,step.normalize(),distance,p);
    }
    previous={close,eye:camera.position.clone()};

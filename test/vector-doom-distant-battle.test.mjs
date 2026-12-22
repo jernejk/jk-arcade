@@ -76,7 +76,9 @@ test('both distant passes clear the road, relief portal and hammer approach',()=
   if(p>=1.549)assert.ok(!formation.visible,'clear the catch and lightning');
   if(!formation.visible)continue;
   clear(formation);
-  if(p<1.381||p>1.419&&p<1.493)continue;
+  // The chase camera cranes back on to the ship after the cut at 1.381.
+  // Judge the silhouettes once it has settled.
+  if(p<1.39||p>1.419&&p<1.493)continue;
   const targets=[portal.getWorldPosition(new Vector3()),portal.localToWorld(new Vector3(0,12,0))];
   if(p>1.493)targets.push(hammer.localToWorld(new Vector3(0,4.2,0)));
   for(const camera of cameras){

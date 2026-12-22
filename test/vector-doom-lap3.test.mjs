@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Group,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs';
 import {forms} from '../vector-tide/moon-forms.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
-import {landmarkCamera} from '../vector-tide/tour-camera.mjs';
+import {landmarkCamera,pilotCamera} from '../vector-tide/tour-camera.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 import {lap3Views,lap3Shot,lap3Scene,lap3Camera,lap3Drive,lap3Cues,lap3Beat,lap3Finish} from '../vector-tide/doom-lap3.mjs';
 
@@ -29,7 +29,8 @@ test('Lap 3 scenery is hidden in both prior laps and leaves the physical road cl
  for(const p of poses){
   paint(0,p);group.updateMatrixWorld(true);worst=Math.max(worst,check(group));
  }
- assert.ok(worst>0&&worst<9000,'triangles '+worst);
+ // The two incoming Earths and the dressed ramparts are most of this.
+ assert.ok(worst>0&&worst<14000,'triangles '+worst);
  t.diagnostic(worst+' additional geometry triangles with '+poses.length+' sampled states');
  const king=group.getObjectByName('Throne rising like a sun');
  assert.ok(king&&king.parent.visible);
@@ -50,9 +51,12 @@ test('landmarks compose at both phone aspects and Doom modifies the moving gaze'
    point.set(i===5?-58:0,[26,2,25,19,53,55,44][i],i===5?-36:0).applyMatrix4(anchor.matrixWorld).project(camera);
    assert.ok(Math.abs(point.x)<.95&&Math.abs(point.y)<.94&&point.z>0&&point.z<1,view.title+' '+aspect+' '+point.toArray());
   }
-  camera.position.copy(course.point(.36,0,7).p);camera.lookAt(course.point(.375,0,5).p);
+  // Compare the chase camera the game uses with and without the pull.
+  const pilot={s:2.38*course.length,x:0,speed:34},chase={kind:'horizon',reveals:[]};
+  pilotCamera(camera,{...course,travelCamera(){}},pilot,chase);
   const before=camera.quaternion.clone();
-  assert.equal(lap3Camera(camera,course,{s:2.363*course.length}),true);
-  assert.ok(before.angleTo(camera.quaternion)>.02);
+  assert.equal(lap3Camera(camera.clone(),course,pilot),true);
+  pilotCamera(camera,course,pilot,chase);
+  assert.ok(before.angleTo(camera.quaternion)>.05,'the pull turns the lens at '+aspect);
  }
 });

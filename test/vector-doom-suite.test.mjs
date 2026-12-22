@@ -17,7 +17,9 @@ test('van, machine, field, choice and lake use one player even on a chapter seek
   const id='doom'+c.storyBeat(p*c.length,c.length);
   assert.equal(score.scores[score.themes[id]??id],suite);
  }
- assert.equal(score.engineLevel(.606),1);
+ assert.equal(score.engineLevel(.59),1);
+ assert.ok(score.engineLevel(.606)<.1,'the engine hushes for the held breath before the strike');
+ assert.equal(score.engineLevel(.62),1);
  assert.ok(score.engineLevel(1.902)<.2);
  assert.equal(score.engineLevel(1.96),1);
  assert.equal(score.transition('doombranches','doomsplit').duration,5);

@@ -24,7 +24,10 @@ test('Wakanda’s distant pods drop into the valley before its defense line give
  assert.ok(pods.every(p=>p.position.y===0));
  assert.ok(heroes.every(h=>h.visible&&h.parent.visible)&&ranks.every(r=>r.parent.visible));
  assert.ok(find('Six-limbed Outrider').some(h=>h.visible));
+ // The line holds until the Snap, then goes inside its white flash.
  pose(.626);
+ assert.ok(pods.every(p=>p.parent.visible)&&ranks.every(r=>r.parent.visible));
+ pose(.63);
  assert.ok(pods.every(p=>!p.parent.visible)&&ranks.every(r=>!r.parent.visible)&&heroes.every(h=>!h.parent.visible));
  pose(.548);assert.deepEqual(pods.map(p=>p.position.y),high,'chapter seeking restores the approach');
 });

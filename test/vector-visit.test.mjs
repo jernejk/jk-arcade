@@ -1,28 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {isPreviewIndex,previewMaps,takeDoomVisit,upgradeCrescentLink} from '../vector-tide/visit.mjs'
+import {publicLink,stories,storyAt,storyHash} from '../vector-tide/visit.mjs'
 import {tracks,buildCourse,reverseCourse} from '../vector-tide/tracks.mjs'
 import {guideRoute,destinations} from '../vector-tide/tour-guide.mjs'
 import {tunes} from '../vector-tide/radio.mjs'
 import {sightings} from '../vector-tide/hitchhiker.mjs'
-import {recentCircuits} from '../vector-tide/picker.mjs'
+import {recentCircuits,storyFilter} from '../vector-tide/picker.mjs'
 
 const scope='https://example.org/jk-arcade/vector-tide/'
 const root=new URL('../vector-tide/',import.meta.url)
 const read=file=>readFileSync(new URL(file,root),'utf8')
+const open=rest=>publicLink(new URL(scope+rest)).href
 
-test('old preview bookmarks become the public Race and Scenic routes',()=>{
- for(const hash of ['#moon','#tour-moon','#tour-moon-reverse/lantern-court']){
-  const link=new URL(scope+'?preview=crescent-court'+hash)
-  let result
-  assert.equal(upgradeCrescentLink(link,url=>result=url),true)
-  assert.equal(result,scope+hash)
-  assert.equal(upgradeCrescentLink(new URL(result),assert.fail),false)
-  assert.equal(upgradeCrescentLink(link,()=>{throw Error('sandboxed')}),false)
- }
- assert.equal(upgradeCrescentLink(new URL(scope+'?preview=other#moon'),assert.fail),false)
+test('old preview addresses open the same places in public, without the query',()=>{
+ for(const hash of ['','#moon','#tour-moon','#tour-moon-reverse/lantern-court'])assert.equal(open('?preview=crescent-court'+hash),scope+hash)
+ for(const hash of ['','#tour-doom','#doom'])assert.equal(open('?preview=highway-to-doom'+hash),scope+'#story-doom')
+ for(const query of ['?preview','?preview=all'])assert.equal(open(query),scope+'#stories')
+ // Anything else is somebody else's address. Leave it exactly as it came.
+ for(const rest of ['','#moon','#stories','#story-doom','?preview=other#moon','?preview=all&x=1','?ref=friend#tour-moon'])
+  assert.equal(open(rest),scope+rest)
 })
 
 test('Crescent Court is appended without renumbering the existing routes',()=>{
@@ -46,14 +44,26 @@ test('the public archive caches Crescent Court and the unchanged original theme'
  assert.equal(createHash('sha256').update(bytes).digest('hex'),'d88fe442f14c7f4820a31942ffd80a6cfdad63b2c30fcab754334317f0a7078a')
 })
 
-test('bare and all preview queries open the unlisted index without starting a map',()=>{
- for(const query of ['?preview','?preview=all'])assert.equal(isPreviewIndex(new URL(scope+query)),true)
- for(const query of ['','#preview','?preview=highway-to-doom','?preview=all&x=1','?preview=all#tour-doom'])
-  assert.equal(isPreviewIndex(new URL(scope+query)),false)
- const [final,original]=previewMaps.map(x=>new URL(x.href,scope))
- assert.equal(isPreviewIndex(final),false)
- assert.equal(takeDoomVisit(final,()=>{}),true)
- assert.equal(original.search,'?preview=highway-to-doom')
- assert.equal(original.hash,'')
- assert.equal(original.pathname,'/jk-arcade/highway-to-doom/')
+test('each story has one public address, a poster and all of its files in the offline archive',()=>{
+ const sw=read('sw.js'),cached=file=>sw.includes(JSON.stringify(file))
+ assert.deepEqual(stories.map(story=>story.id),['doom'])
+ assert.equal(storyFilter,4,'Stories stays the last category')
+ for(const story of stories){
+  const url=new URL(scope+storyHash(story.id))
+  assert.equal(storyAt(url),story)
+  assert.equal(storyAt(publicLink(url)),story)
+  assert.ok(!tracks.some(track=>track.id===story.id),'a story is never a circuit')
+  assert.ok(cached(story.poster.replace('./','')))
+  assert.equal(new URL(story.sketch.href,scope).href,'https://example.org/jk-arcade/highway-to-doom/')
+ }
+ for(const hash of ['','#stories','#story','#story-','#story-doom/2','#tour-doom','#doom'])assert.equal(storyAt(new URL(scope+hash)),null,hash)
+ const files=readdirSync(root).filter(file=>/^(?:world-doom|route-doom|doom-[\w-]+)\.mjs$/.test(file))
+ assert.ok(files.length>30)
+ for(const file of files)assert.ok(cached(file),file)
+})
+
+test('the Lap One sketch opens without an invitation and points to the full story',()=>{
+ const page=readFileSync(new URL('../highway-to-doom/index.html',import.meta.url),'utf8')
+ assert.doesNotMatch(page,/invitation link|preview=/)
+ assert.match(page,/href="\.\.\/vector-tide\/#story-doom"/)
 })

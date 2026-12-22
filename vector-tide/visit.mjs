@@ -1,30 +1,21 @@
-// A bookmarkable index of unlisted maps already hosted by the Arcade.
-export function isPreviewIndex(url){
- return !url.hash&&(url.search==='?preview'||url.search==='?preview=all');
-}
-export const previewMaps=Object.freeze([
- Object.freeze({title:'Highway to Doom',detail:'Final cut · 3 laps · 31 Scenic chapters',href:'?preview=highway-to-doom#tour-doom'}),
- Object.freeze({title:'Highway to Doom: Lap One',detail:'Original playable prototype · 1 lap',href:'../highway-to-doom/?preview=highway-to-doom'})
+// Stories are Scenic-only rides with their own score and controls. Each one
+// loads when it is opened, so the racing game never waits for its art.
+export const stories=Object.freeze([
+ Object.freeze({id:'doom',name:'Highway to Doom',region:'Unofficial fan tribute · 3 laps',
+  detail:'A time heist, a fractured future and 31 chapters. Sit back, or drag to steer.',
+  poster:'./story-doom.jpg',
+  sketch:Object.freeze({href:'../highway-to-doom/',label:'Play the original Lap One sketch'}),
+  load:async()=>(await import('./doom-visit.mjs')).createDoomVisit()})
 ]);
+export const storyHash=id=>'#story-'+id;
+export const storyAt=url=>stories.find(story=>url.hash===storyHash(story.id))??null;
 
-// Old playtest links remain bookmarks for the now-public course.
-export function upgradeCrescentLink(url,replace){
- if(url.search!=='?preview=crescent-court')return false;
- const clean=new URL(url);
- clean.search='';
- try{replace(clean.href);return true}catch{return false}
-}
-
-// Explicit opt-in to the scenic-only story circuit. Not an authentication
-// boundary. Do not retain the flag in history, bookmarks or public storage.
-export function takeDoomVisit(url,replace){
- if(url.search!=='?preview=highway-to-doom'||url.hash!=='#tour-doom')return false;
- const clean=new URL(url);clean.search='';clean.hash='';
- try{replace(clean.href);return true}catch{return false}
-}
-export async function openDoomVisit(url,replace){
- if(!takeDoomVisit(url,replace))return null;
- const address=location.href;
- const {createDoomVisit}=await import('./doom-visit.mjs');
- return location.href===address?createDoomVisit():null;
+// Everything that once needed a preview address is public now. Old invitations
+// stay good as bookmarks and open the same place.
+export function publicLink(url){
+ const clean=new URL(url);clean.search='';
+ if(url.search==='?preview=crescent-court')return clean;
+ if(url.search==='?preview=highway-to-doom'){clean.hash=storyHash('doom');return clean}
+ if(url.search==='?preview'||url.search==='?preview=all'){clean.hash=url.hash||'#stories';return clean}
+ return url;
 }

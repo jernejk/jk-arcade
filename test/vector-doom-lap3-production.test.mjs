@@ -112,13 +112,16 @@ test('the docked crust matches the world beyond the throne, including its full o
   assert.ok(crust.length>10&&crust.every(v=>far.some(q=>q.distanceTo(v)<1e-4)),name);
  }
  for(const aspect of aspects){
-  for(const p of [2.866,2.895,2.93]){
+  // The shot opens low on the gate and climbs its face. From the top of the
+  // climb to the last frame the new world stands clear of the throne.
+  for(const p of [2.909,2.92,2.93]){
    at(p,aspect);
    const meshes=[];
    group.traverseVisible(o=>{if(o.isMesh)meshes.push(o)});
    const target=planet.getWorldPosition(new Vector3()).sub(camera.position);
    const ray=new Raycaster(camera.position,target.normalize());
-   assert.equal(ray.intersectObjects(meshes,false)[0].object.parent,planet,'planet clears the rising throne');
+   // Not assert.equal: a failure would print two whole scene graphs for minutes.
+   assert.ok(ray.intersectObjects(meshes,false)[0].object.parent===planet,'planet clears the rising throne at '+p+' '+aspect);
   }
   for(const lane of [-10,0,10])for(const p of [2.993,2.9945,2.996]){
    at(p,aspect,lane);

@@ -77,7 +77,8 @@ export function tourBrowser(c, index, stop, total, {btn,icon,ico}, radio=false){
 }
 
 export function tourDestinations(index,btn,radio=false){
- return btn('rivers',`<strong>Waterways</strong><small>Explore ${waterways.length} riverside and ocean scenes · Make a postcard</small>`,'format')+destinations.map(i=>{
+ return btn('rivers',`<strong>Waterways</strong><small>Explore ${waterways.length} riverside and ocean scenes · Make a postcard</small>`,'format')+
+  (radio?'':btn('stories','<strong>Stories</strong><small>Highway to Doom · Three Scenic laps with their own score</small>','format'))+destinations.map(i=>{
    const c=tracks[i];
    return btn('destination-'+i,`<strong>${place(c)}</strong><small>${c.name} · ${stops[c.id].length} stops</small>${radio?'<small>♪ '+tunes[c.id]+'</small>':''}`,'format '+(i===index?'on':''));
  }).join('');

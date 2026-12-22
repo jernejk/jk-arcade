@@ -10,8 +10,8 @@ const storyFile=/^(?:world-doom|route-doom|doom-[\w-]+)\.mjs$/;
 const root=new URL('../vector-tide/',import.meta.url);
 const prefix='/vector-tide/';
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css',
- '.webmanifest':'application/manifest+json','.mp3':'audio/mpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png'};
-test('native Doom Scenic is a one-shot visit; the public install stays unchanged',
+ '.webmanifest':'application/manifest+json','.mp3':'audio/mpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg'};
+test('Highway to Doom opens from the public Stories category, plays through and leaves every save alone',
  {skip:!modules?'Set ARCADE_MODULES for browser tests':false,timeout:180000},async t=>{
  const requests=[];
  let enabled=true;
@@ -19,10 +19,7 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
   const {pathname}=new URL(req.url,'http://localhost');
   const file=pathname.slice(prefix.length)||'index.html';
   if(!pathname.startsWith(prefix)||!/^\w[\w./-]*$/.test(file)||file.includes('..'))return res.writeHead(404).end();
-  if(storyFile.test(file)){
-   requests.push(file);
-   if(!enabled)return res.writeHead(404).end();
-  }
+  if(storyFile.test(file)&&!enabled)return res.writeHead(404).end();
   try{
    const bytes=await readFile(new URL(file,root));
    res.writeHead(200,{'Cache-Control':'no-store','Content-Type':types[extname(file)]||'application/octet-stream'});
@@ -46,39 +43,52 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
    return files.sort();
   });
   p.on('pageerror',e=>errors.push(e.message));
+  // Story modules the page itself asked for. The worker's own install is separate.
+  p.on('request',r=>{const file=new URL(r.url()).pathname.slice(prefix.length);if(storyFile.test(file))requests.push(file)});
+  const shown=()=>p.locator('#track-list article:visible');
   await p.goto(base);
   await p.locator('[data-action=track]').waitFor({timeout:35000});
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
   await p.locator('[data-action=track]').tap()
   assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits')
-  assert.equal(await p.locator('[aria-label*="Highway to Doom"]').count(),0)
+  assert.equal(await shown().count(),24,'All means circuits');
+  await p.locator('[data-action=filter-4]').tap();
+  assert.equal(await p.locator('#circuit-count').textContent(),'1 story');
+  assert.deepEqual(await shown().evaluateAll(list=>list.map(card=>card.getAttribute('aria-label'))),['Highway to Doom']);
+  assert.equal(await p.locator('.track-info [data-action=choose]').isVisible(),false,'a story has nothing to select or reverse');
+  await p.waitForFunction(()=>document.querySelector('.story img').naturalWidth>0);
+  await p.locator('[data-action=filter-0]').tap();
+  assert.equal(await shown().count(),24);
+  assert.equal(await p.locator('.track-info [data-action=choose]').isVisible(),true);
+  assert.match(await p.locator('.track-info .title').textContent(),/Riverlight/);
   const before=await p.evaluate(()=>({...localStorage}));
   const installed=await cache();
-  assert.ok(installed.length>0);
-  assert.ok(!installed.some(s=>storyFile.test(s.split('/').at(-1))));
-  assert.deepEqual(requests,[],'plain install cannot preload story');
-  for(const bad of ['#tour-doom','?preview=highway-to-doo#tour-doom','?preview=highway-to-doom&x=1#tour-doom','?preview=highway-to-doom#doom']){
-   await p.goto('about:blank');requests.length=0;
-   await p.goto(base+bad);
+  assert.ok(installed.some(s=>storyFile.test(s.split('/').at(-1))),'the story is part of the offline install');
+  assert.deepEqual(requests,[],'racing and browsing never load a story');
+  for(const other of ['#tour-doom','#story-other','?preview=highway-to-doo#tour-doom','?preview=highway-to-doom&x=1#tour-doom']){
+   await p.goto('about:blank');
+   await p.goto(base+other);
    await p.locator('[data-action=track]').waitFor();
-   assert.deepEqual(requests,[],bad);
+   assert.deepEqual(requests,[],other);
   }
-  for(const query of ['?preview','?preview=all']){
-   await p.goto(base+query);
-   await p.getByRole('heading',{name:'Hidden maps'}).waitFor();
-   assert.equal(await p.locator('.preview-index li').count(),2);
-   assert.equal(await p.locator('.preview-index li a').last().getAttribute('href'),'../highway-to-doom/?preview=highway-to-doom');
-   assert.deepEqual(requests,[],'preview index must not preload story');
+  for(const address of ['?preview','?preview=all','#stories']){
+   await p.goto('about:blank');
+   await p.goto(base+address);
+   await p.locator('.story').waitFor();
+   assert.equal(p.url(),base+'#stories');
+   assert.equal(await shown().count(),1);
+   assert.deepEqual(requests,[],'the category must not preload the story');
   }
   await p.addInitScript(()=>{
    window.notesStarted=0;
    const old=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.notesStarted++;return old.apply(this,args)}
   });
   await p.goto('about:blank');
-  await p.goto(base+'?preview=all');
-  await p.locator('.preview-index li a').first().tap();
+  await p.goto(base);
+  await p.locator('.top [data-action=stories]').tap();
+  await p.locator('[data-action=story-doom]').tap();
   await p.locator('[data-action=storystart]').waitFor();
-  assert.equal(p.url(),base);
+  assert.equal(p.url(),base+'#story-doom');
   assert.ok(requests.includes('doom-score.mjs'));
   assert.ok(requests.includes('doom-cast-slab.mjs'));
   assert.equal(await p.locator('[data-action="start"]').count(),0)
@@ -117,25 +127,36 @@ test('native Doom Scenic is a one-shot visit; the public install stays unchanged
    'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','recognize',
    'rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
   assert.deepEqual(await cache(),installed);
-  requests.length=0;
   await p.reload()
+  await p.locator('[data-action=storystart]').waitFor();
+  requests.length=0;
+  await p.locator('[data-action=storyexit]').tap();
   await p.locator('[data-action=track]').waitFor()
+  assert.equal(p.url(),base);
   assert.equal(await p.locator('[data-action=storystart]').count(),0)
-  assert.deepEqual(requests,[],'clean reload cannot load any story modules');
+  assert.deepEqual(requests,[],'leaving goes back to the racing game');
   await p.locator('[data-action=track]').tap();
   assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits');
-  // A rolled-back host can still serve the public client from the warm worker.
+  // The installed copy no longer needs the host.
   enabled=false;
   await p.goto('about:blank');
   await p.goto(base+invitation);
-  await p.locator('[data-action=track]').waitFor();
-  assert.equal(p.url(),base);
-  assert.deepEqual(requests,['doom-visit.mjs']);
-  assert.equal(await p.locator('[data-action=storystart]').count(),0);
-  assert.deepEqual(await cache(),installed);
+  await p.locator('[data-action=storystart]').waitFor();
+  assert.equal(p.url(),base+'#story-doom');
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before);
   assert.deepEqual(errors,[]);
-  t.diagnostic(engine+' · gate, 24 circuits, Endgame cues, pause, jump, finish, reload, unchanged cache and unavailable preview passed.')
+  // Without a copy the racing game still opens, says why, and keeps the address to retry.
+  const visitor=await b.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  const q=await visitor.newPage();
+  await q.goto(base+'#story-doom');
+  await q.locator('#loading[hidden]').waitFor({state:'attached',timeout:35000});
+  assert.equal(await q.locator('[data-action=track]').isVisible(),true);
+  await q.waitForFunction(()=>/could not load/.test(document.getElementById('toast').textContent),null,{timeout:9000});
+  assert.equal(q.url(),base+'#story-doom');
+  enabled=true;
+  await q.reload();
+  await q.locator('[data-action=storystart]').waitFor({timeout:35000});
+  t.diagnostic(engine+' · category, old links, 24 circuits, Endgame cues, pause, jump, finish, exit, installed copy and a failed load passed.')
  } finally{await b.close()}
 });
 

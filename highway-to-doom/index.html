@@ -25,23 +25,20 @@ a{color:#b4e9da}
 #doom-denied{width:min(90%,34rem);padding:24px}#doom-denied[hidden],#doom-scene[hidden]{display:none}
 @media(min-width:481px){#chapter{bottom:12px;left:12px;padding:9px 12px}#chapter-title{font-size:15px}#chapter-note{font-size:13px}}
 @media(max-height:500px) and (orientation:landscape){.stage{height:66svh}#intro-inner{padding:9px 12px}#intro p{margin:.35em auto .5em}}
-</style></head><body><section id="doom-denied"><h1>Arcade preview</h1><p>Open this playtest from its exact invitation link.</p><a href="../">Back to JK Arcade</a></section><main id="doom-scene" hidden>
-<header><h1>Highway to Doom</h1><small>WORK IN PROGRESS • LAP 1</small></header>
+</style></head><body><section id="doom-denied"><h1>Highway to Doom</h1><p>Loading Lap One…</p><a href="../vector-tide/#story-doom">Watch the full three-lap version</a></section><main id="doom-scene" hidden>
+<header><h1>Highway to Doom</h1><small>ORIGINAL SKETCH • LAP 1</small></header>
 <div class="stage"><canvas id="road" aria-label="Scenic driving track"></canvas><div id="hud"><span id="lap">Lap 1</span><span id="pace">Ready</span></div><div id="cue" role="status">Ready for Scenic</div><div id="chapter" hidden><span id="chapter-title"></span><span id="chapter-note"></span></div><div id="intro"><div id="intro-inner"><div id="intro-kicker">Highway to Doom · One playable lap</div><h2>From New York<br>to the Snap</h2><p>Drive the story from the Avengers assembling to Endgame’s first spark of hope. No Doomsday plot spoilers.</p><button id="demo">Start Scenic · sound</button><button id="demo-quiet">Start Scenic · muted</button></div></div><div id="results" hidden><strong>A new hope</strong><p id="score"></p><button id="again">Drive Lap 1 again</button></div></div>
 <div id="map"><span><strong>Lap 1 · From assembly to aftermath</strong><progress id="m0" value="0" max="10920"></progress></span><span id="distance">0.0 / 10.9 km</span></div>
 <div class="bar"><button id="scenic">Restart Scenic</button><button id="pause">Pause</button><button id="motion" aria-pressed="false">Reduce motion</button><button id="sound" aria-pressed="false">Sound off</button></div>
 <div class="touch"><button id="left" aria-label="Steer left">← Left</button><button id="right" aria-label="Steer right">Right →</button></div>
 <details><summary>Track map and story beats</summary><ol><li>New York: the team assembles.</li><li>Sokovia: the city falls. Tony’s fear follows him.</li><li>Civil War: the airport stand-off breaks the team apart.</li><li>Infinity War: Wakanda, Vision’s fall, the Snap and the drive under Wanda’s slab.</li><li>Five years of dust and loss. Scott Lang returns and gives the survivors an idea.</li></ol></details><p class="source-note">Fan-made road staging of released MCU moments. This first playable lap ends at the beginning of Endgame’s time-heist plan; no Doomsday plot is included.</p>
-<footer>Scenic runs about 2:45. Sit back or steer with arrows, A/D or touch. Space pauses. Original sound; no film audio.</footer>
+<footer>Scenic runs about 2:45. Sit back or steer with arrows, A/D or touch. Space pauses. Original sound; no film audio. <a href="../vector-tide/#story-doom">Watch the full three-lap version in Vector Tide</a>.</footer>
 </main><script>
 (async()=>{
- const url=new URL(location.href);
- // Link-only feature gate, not authentication. Do not load game assets by
- // default, including from near-miss tokens, extra arguments or fragments.
- if(url.search!=='?preview=highway-to-doom'||url.hash)return;
  const denied=document.getElementById('doom-denied');
+ // Old invitations carried a preview query. Leave a clean address to share.
+ if(location.search)try{history.replaceState(history.state,'',location.pathname)}catch{}
  try{
-  history.replaceState(history.state,'',url.pathname);
   const stage=document.getElementById('doom-scene');
   stage.hidden=false;
   denied.hidden=true;
@@ -56,7 +53,7 @@ a{color:#b4e9da}
  }catch{
   document.getElementById('doom-scene').hidden=true;
   denied.hidden=false;
-  denied.querySelector('p').textContent='The preview couldn’t load. Reopen the original invitation link to retry.';
+  denied.querySelector('p').textContent='Lap One couldn’t load. Check your connection and reload.';
   delete document.documentElement.dataset.lapOne;
  }
 })();
