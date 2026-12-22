@@ -19,20 +19,20 @@ export function realms(shared,context){
  const layer=shared.node(context.group,0,0,0,'Pieces of six cities');
  layer.userData.dynamic=true;layer.visible=false;
  // Whoever holds up a lamp puts its light into the one set of glows.
- const kit={k:forms({...context,group:layer}),layer,course:context.course,glow:glows(layer,150,'Lamps in many hands')};
- // From the fourth city on their people mix: one crowd for each city, from the
- // terraces of Hivecourt to the last lamp in front of the throne.
+ const kit={k:forms({...context,group:layer}),layer,course:context.course,camera:context.camera,glow:glows(layer,150,'Lamps in many hands')};
+ // Behind the third city their people mix: one crowd for each city, from the roof of
+ // the last express to the last lamp in front of the throne.
  const last=kit.k.node(layer,0,0,0,'Neighbours');last.userData.dynamic=true;
  const folk=Object.fromEntries(cities.map((city,i)=>[city,troupe(last,city,{name:'Neighbours from '+city,seed:71+i,cast:false})]));
  const hive=hivecourt(kit,folk),land=seams(kit,folk);
- const places=[tidewall(kit),loomgate(kit),kettleRow(kit),hive,stitchers(kit,folk,(q,x)=>hive.nearest(q,x).top),paperlight(kit,folk),undertow(kit,folk),land,throne(kit,folk,land),sightings(kit)];
+ const places=[tidewall(kit),loomgate(kit),kettleRow(kit),hive,stitchers(kit,folk,(q,x)=>hive.nearest(q,x).top),paperlight(kit,folk),undertow(kit,folk),land,throne(kit,folk,land),sightings(kit,folk)];
  for(const city of cities)folk[city].build();
  return (t,p,haze)=>{
   layer.visible=p>=realmSpan[0]&&p<realmSpan[1];
   if(!layer.visible)return;
   kit.glow.begin();
   for(const place of places)place.update(t,p,haze);
-  last.visible=p>=2.36;
+  last.visible=p>=2.335;
   if(last.visible)for(const city of cities)folk[city].update(t,p);
   kit.glow.done(t);
  };

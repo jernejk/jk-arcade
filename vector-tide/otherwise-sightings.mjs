@@ -3,7 +3,8 @@
 // floats off with its lamp still going, and the last one, behind the last gate.
 import {Color,Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
-import {ease,lamp,mix,puppets,settle,shadeless,slab} from './realm-kit.mjs';
+import {ease,hang,lamp,mix,puppets,rope,settle,shadeless,slab} from './realm-kit.mjs';
+import {busy,handOf} from './realm-folk.mjs';
 import {gripOf,keepers,keeperWear as wear} from './otherwise-people.mjs';
 import {leverForm,paint as c,signalArm,signalBox,signalEye,signalPost} from './otherwise-boxes.mjs';
 import {spot} from './spots.mjs';
@@ -13,7 +14,7 @@ const size=2.5;
 export const posts=[
  {name:'TIDEWALL',q:.0965,x:30.4,y:2.2,yaw:-.62,from:2,to:2.106,clear:.0125,legs:true},
  // This one has no ground left under it. It is still on duty.
- {name:'ELSEWHERE',q:.4005,x:-31,y:1.6,yaw:.5,from:2.31,to:2.408,clear:.0165,legs:false},
+ {name:'ELSEWHERE',q:.4005,x:-31,y:1.6,yaw:.5,from:2.31,to:2.408,clear:.0165,legs:false,rope:true},
  // The end of the line, on stilts, so that the whole shore can see it. Everybody who
  // has got this far may stay: the keeper stamps the paper for it, and then puts up
  // the last lamp of the story.
@@ -52,13 +53,40 @@ function little(s,{name,legs,sea,last}){
  return {...box,deck,arm:[arm,deck+14.4,-1.3],eye:[arm+1.4,deck+12.2,-1.2]};
 }
 
-export function sightings({k,layer,glow}){
+// The express behind ELSEWHERE will not run again. A rope goes from the end of its
+// roof to the signal post, and the passengers come over one after the other.
+const express=.381,sag=4.6,across=[2.336,2.387];
+function rescue(k,layer,people,hold,s,deck){
+ const train=k.site(express),free=k.node(layer,0,0,0,'Along the rope'),away={from:across[0],to:across[1],first:true},spare=[0,0,0];
+ train.name='Passengers of the last express';
+ for(const one of [train,hold])one.updateWorldMatrix(true,false);
+ const from=train.localToWorld(new Vector3(-19.4,27.7,.4)),to=hold.localToWorld(new Vector3(-9.8,deck+14.9,-1.6)),a=from.toArray(),b=to.toArray();
+ rope(s,0xe2c49a,hold.worldToLocal(from.clone()).toArray(),hold.worldToLocal(to.clone()).toArray(),sag,.2,14);
+ // On the roof they wait their turn. The rider passes with their lamps against the sky.
+ for(const [x,z,yaw,clip,beat,lit,size] of [[-21.6,.3,1.2,'beckon',1.25,0,2.7],[-24.6,.5,.4,'aloft',4,1,2.7],[-28.2,-.2,.5,'wave',1.2,0,2.6],[-32.2,.2,.9,'hug',3.2,0,2.7],[-33.35,-.3,-2.24,'hug',3.2,0,2.5],[-36.6,.4,.3,'aloft',4.3,1,2.5]])
+  people.stand(train,[x,28.02,z],yaw,(t,p,act,me)=>{act.look=lit;act.glow=lit*.3;act.do(clip,(clip==='hug'?x*.43:me.phase)+t/beat)},{...away,size});
+ for(const [x,z,yaw,clip,beat] of [[-43.4,2.4,.5,'wave',1.25],[-46.4,1.6,.3,'point',2.6],[-49.6,2.6,.6,'aloft',4.1]])people.stand(train,[x,20,z],yaw,busy(clip,beat),{...away,wear:clip==='aloft'?[1]:[]});
+ // One hand on the rope, one lamp in the other. The distance moves them along.
+ const course=Math.atan2(b[0]-a[0],b[2]-a[2]),size=2.6;
+ for(let i=0;i<6;i++)people.stand(free,[0,0,0],0,(t,p,act,me)=>{
+  const u=(p-2.294)*7.4-i*.155;
+  if(u<.012||u>.965){act.hide();return}
+  const yaw=course-1.15+.3*Math.sin(t*.9+i*1.7),beat=me.phase+t/1.5,[x,y,z]=handOf('cling',beat,13,spare),point=hang(a,b,sag,u);
+  act.at.position.set(point[0]-size*(x*Math.cos(yaw)+z*Math.sin(yaw)),point[1]-size*y,point[2]-size*(z*Math.cos(yaw)-x*Math.sin(yaw)));
+  act.at.rotation.y=yaw;act.look=1;act.glow=.2;act.do('cling',beat);
+ },{...away,size});
+ // Whoever has made it holds a lamp for the next.
+ people.stand(hold,[-7.4,deck,-.6],-2.4,busy('beckon',1.25),{...away,size:2.4});people.stand(hold,[-10.2,deck,1.2],-2.7,busy('aloft',4),{...away,wear:[1],size:2.3});
+}
+
+export function sightings({k,layer,glow},folk){
  const props=puppets(k,layer,'Signals further on'),at=props.at,cast=[],spots=[],held=new Vector3(),warm=new Color('#ffd08a'),light=spot('#ffc07a',62,layer);
  const arms=props.add(signalArm,posts.length),stop=props.add(s=>signalEye(s,'#ff3a1c'),posts.length),go=props.add(s=>signalEye(s,'#7dffd2'),posts.length),levers=props.add(leverForm,posts.length*2);
  posts.forEach((post,i)=>{
   const g=k.site(post.q,post.x,post.y);g.name='Signal box '+post.name;g.userData.dynamic=true;
   const hold=k.node(g,0,0,0,'Signal box');hold.rotation.y=post.yaw;
   const s=new Section(),box=little(s,{...post,sea:-g.position.y-6});
+  if(post.rope)rescue(k,layer,folk.kettle,hold,s,box.deck);
   k.faces(hold,s);shadeless(g);
   g.updateWorldMatrix(true,true);
   const world=p=>hold.localToWorld(new Vector3(...p)),yaw=g.rotation.y+post.yaw;

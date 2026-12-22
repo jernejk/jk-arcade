@@ -26,7 +26,7 @@ const high=41;
 const off=t=>{const s=[0,1.9,0,-1.9,0],m=[0,.23,.5,.77,1];let i=1;while(i<4&&t>m[i])i++;return mix(s[i-1],s[i],(t-m[i-1])/(m[i]-m[i-1]))};
 const rim=(x,way)=>way<0?-(span/2+off((x+span/2)/span)):span/2+off((span/2-x)/span);
 
-export function seams({k,layer,course},folk){
+export function seams({k,layer,course,camera},folk){
  const road=beside(course),world=k.node(layer,0,0,0,'The world being put together'),r=rand(733);
  world.userData.dynamic=true;
  // The spot `metres` further along a line x metres beside the road.
@@ -219,10 +219,23 @@ export function seams({k,layer,course},folk){
  const drift=[[.664,-96,20],[.671,-58,44],[.683,-124,52],[.69,-74,14],[.7,-168,30],[.707,-92,62],[.72,-138,18],[.672,132,40],[.69,176,64],[.71,140,24],[.655,-190,70],[.735,-60,40]];
  const sky=drift.map(([q,x,y],i)=>({q,x,y,name:cities[i%6],turn:i*2.4,phase:i*1.7})),used=Object.fromEntries(cities.map(name=>[name,0]));
  // Families in their baskets, near enough to wave to: [q at 2.64, x, y, how fast, sideways].
- const homes=[[.6365,-25,21,.42,3],[.6475,-39,13,.5,0],[.6545,27,24,.46,-6],[.661,-23,27,.5,8],[.672,-46,18,.52,0],[.6795,-30,31,.55,0],[.688,30,34,.5,0],[.627,34,17,.4,0],[.699,-22,24,.5,0]];
+ const homes=[[.6365,-25,21,.42,3],[.6475,-39,13,.5,0],[.6545,27,24,.46,-6],[.661,-23,27,.5,8],[.672,-46,18,.52,0],[.6795,-30,31,.55,0],[.671,23,27,.52,0],[.627,34,17,.4,0],[.699,-22,24,.5,0]];
  const baskets=homes.map((_,i)=>k.node(world,0,0,0,'Basket '+i)),crews=['tidewall','loomgate','kettle','hive','paper','under'];
+ // One family is close by while somebody else puts a planet together, and looks on.
+ // As the last piece goes in, the two old ones hold each other. Where they hang in
+ // the frame of that shot, first and last: at the edge of a wide screen, below the
+ // globe on a tall one.
+ const watching=3,closed=2.731,wide=[[-60,23,124],[-78,31,90]],tall=[[-45,-2,96],[-62,5,57]];
  homes.forEach((_,i)=>{const people=folk[crews[(i*5+1)%6]],face=homes[i][1]<0?1:-1;
-  for(const [x,z,yaw,clip,beat,size] of [[.7,.9,face*.6,'wave',1.2+.03*i,2.5],[-1,.5,face*.2,i%2?'aloft':'cheer',i%2?4:1.15,2.4],[.2,-1,face*1.1,'wave',1.3,1.9]])people.stand(baskets[i],[x,-8.6,z],yaw,busy(clip,beat),{from:2.59,to:2.8655,wear:clip==='aloft'?[1]:[],size,first:true})});
+  for(const [j,[x,z,yaw,clip,beat,size]] of [[.7,.9,face*.6,'wave',1.2+.03*i,2.5],[-1,.5,face*.2,i%2?'aloft':'cheer',i%2?4:1.15,2.4],[.2,-1,face*1.1,'wave',1.3,1.9]].entries()){
+   const usual=busy(clip,beat),[X,Z,turn,first,pace,then,after]=[[.36,-.52,2.64,'point',2.6,'hug',3.2],[-.36,.52,-.5,'aloft',4,'hug',3.2],[.85,.45,.2,'cheer',1.2,'wave',1.25]][j];
+   people.stand(baskets[i],[x,-8.6,z],yaw,i!==watching?usual:(t,p,act,me)=>{
+    if(p<2.687||p>=2.748){usual(t,p,act,me);return}
+    const near=ease((p-closed-.0006*j)/.0045);
+    act.at.position.set(X,-8.6,Z);act.at.rotation.y=PI-.1+near*turn;
+    act.do(first,me.phase+t/pace,then,.5*j+t/after,near);
+   },{from:2.59,to:2.8655,wear:clip==='aloft'?[1]:[],size,first:true});
+  }});
  const rows=[[.6425,-30,9,.62],[.665,-34,6,.6],[.695,36,12,.6]],keels=rows.map((_,i)=>k.node(world,0,0,0,'Boat '+i));
  rows.forEach((_,i)=>{const people=folk[['tidewall','hive','paper'][i]],turn=rows[i][1]>0?-1.9:0;for(const [x,yaw,clip,beat,wear] of [[4.4,-.4,'aloft',4,[1]],[-3.2,-1.1,'wave',1.2,[]],[1.6,-.7,'cup',4.6,[1]]])people.stand(keels[i],[x,3.4,.6],yaw+turn,busy(clip,beat),{from:2.59,to:2.8655,wear,size:2.3,first:true})});
  // The last of them travel on, towards the throne, as the rider does: [q at 2.855, x, y].
@@ -335,6 +348,9 @@ export function seams({k,layer,course},folk){
    if(shot){
     const u=(p-2.687)*420;far=guests.length;
     guests.forEach(([x,y,z,who],i)=>{road.set(bags.at.position,G,x+u,y+u*.05+.7*sin(t*.6+i*2),z-u*.8);lifted(seen+i,who,G.yaw+.9,t)});
+    const e=ease((p-2.687)/.058),[a,b]=camera?.aspect<1?tall:wide,at=bags.at.position;
+    road.set(at,G,mix(a[0],b[0],e),mix(a[1],b[1],e)+.5*sin(t*.55),mix(a[2],b[2],e));lifted(seen+far++,watching,G.yaw,t);
+    road.set(glint.position,G,mix(a[0],b[0],e)+6,mix(a[1],b[1],e)-3,mix(a[2],b[2],e)+5);glint.power=.24;
    }else{
     far=homes.length;
     homes.forEach(([q,x,y,speed,side],i)=>{float(bags.at.position,q+go*speed,x+side*go*60,y+9.2+.9*sin(t*.55+i*1.9));lifted(seen+i,i,heading,t)});

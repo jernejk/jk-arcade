@@ -654,6 +654,8 @@ function brokenExpress(k,q,depart){
  // Both girders sit flush with the surviving span at rest.
  k.faces(g,works);
  const carRoot=k.actor(g,'Stranded carriage and girder',side*29,22.6,0,bed);
+ // Below the stranded one there is nothing a shadow could fall on.
+ if(!depart)shadeless(g,true);
  return p=>{
   const at=q+2;
   // The stranded one is of no use to anybody once it is behind the lens.
@@ -1010,7 +1012,8 @@ function edict(k,mountain,field,rail){
  const knots=[v(),v(32,47,14),v(21,24,21),v()];
  const down=v(0,1,0),axis=v(),tip=v();
  const lines=knots.slice(1).map(()=>{
-  const line=k.block(mountain,mint,...knots[2].toArray(),1,1,1);
+  // Light throws no shadow.
+  const line=shadeless(k.block(mountain,mint,...knots[2].toArray(),1,1,1));
   line.name='Edict · summit to road';return line;
  });
  return (p,light)=>{
@@ -1170,7 +1173,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  }
  const star=i=>{const p=shard(4-1.6*i,i%2?.16:.38);p[2]+=.07;return p};
  for(let i=0;i<10;i++)ridge.face('#d2d6d9',[39,8,17.87],star(i),star(i+1));
- k.faces(mountain,ridge);
+ k.faces(mountain,ridge);shadeless(mountain);
  const mountainHome=mountain.position.y;
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
