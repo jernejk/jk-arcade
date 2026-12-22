@@ -493,6 +493,9 @@ export function gateway(ctx) {
   ctx.place(terminal,0,0,0)
   ctx.place(land,0,0,0)
   lampGlow(ctx.group,lamps,14)
+  // The lid of the motorway tunnel lies right under the landing planes. Somebody
+  // had a bucket of white paint and an idea.
+  ctx.signs.add({at:[751,19.65,-517],pitch:-Math.PI/2,w:36,h:22,px:8,tone:.42,lines:[{text:'WELCOME TO',size:.28,y:.25,color:'#fff6de'},{text:'PERTH',size:.56,y:.68,color:'#fff6de'}]})
   const cars=traffic(ctx,west)
   const jet=arrivals(ctx)
   return (t,dt,cam)=>{

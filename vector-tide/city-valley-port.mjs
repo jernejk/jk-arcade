@@ -347,6 +347,16 @@ function market(s,ctx,crew) {
   for(let i=0;i<4;i++)lights(s,air,[posts[i],9.2,21],[posts[i+1],9.2,21],5,[gold,pink,teal,orange],3,.07)
   for(const [u,v] of tables) { s.drum(0x8a5a3c,u,0,v,1,1.1,1.9,8,0,0); s.drum(0xf6efe4,u,1.9,v,1.7,1.7,.2,9,0,1); s.block(amber,u-.4,2.4,v+.2,.6,.6,.6,false); s.block('#ff9ac4',u+.6,2.5,v-.3,.4,.8,.4,false) }
   for(const u of [-36,-12,12,36])air.halo(world(u,6,0),'#ffb27a',46,.16)
+
+  // The yard in front has one rule and two lines of paint. Somebody missed both.
+  const yard=-19.9
+  for(const k of both) { s.block(gold,-14+k*15.6,yard,42,.7,.2,14,false); s.block(gold,-14,yard,42+k*6.7,31.9,.2,.7,false) }
+  sign({at:[-14,yard+.05,42],pitch:-PI/2,w:29,h:11.6,px:9,tone:.6,lines:[{text:'DROP BOX HERE',font:'sans',size:.5,color:gold}]})
+  const lost=world(-30,yard+3.3,31), askew=facing+.42
+  s.at(...lost,askew); s.block(0x2a9f96,0,0,0,13,6.6,6.2,false); for(let i=0;i<6;i++)s.block(0x1f7a74,-5.4+i*2.16,0,3.15,.5,5.6,.2,false)
+  ctx.signs.add({frame:new T.Matrix4().makeRotationY(askew).multiply(new T.Matrix4().makeRotationZ(PI)).setPosition(...lost),at:[0,0,3.3],w:10.6,h:4.6,px:12,plate:'#fff3dc',rim:'#c22f4e',lines:[{text:'THIS WAY UP',font:'sans',size:.44,y:.64,color:'#c22f4e'},{text:'▲   ▲',font:'sans',size:.3,y:.26,color:'#c22f4e'}]})
+  s.at(...site,facing)
+  air.halo(world(-14,yard+4,42),'#ffc98a',42,.17)
   return {world,pose:time=>{ spit.rotation.y=time*.7 }}
 }
 const tables=[[-37,13],[-25,18],[-12,12],[1,18],[14,12],[27,18],[38,13]]
