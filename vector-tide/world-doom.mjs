@@ -231,6 +231,9 @@ export function highwayToDoom(context,spoilers=false){
  const gateLight=new Color(0xf0cba8),sea=context.sky?.seaColor?.value,seaHome=sea?.clone();
  const skies=context.sky&&['topColor','midColor','sunColor','haze'].map(id=>context.sky[id].value);
  const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial,spoilers});
+ // The battlefield has a ground of its own. It buries the terraces that used to
+ // stand in for one, so they need not be built, drawn or carried.
+ branchLayer.getObjectByName('Detour banks and terraces')?.children.slice(1,15).forEach(terrace=>terrace.removeFromParent());
  piers(k,earlier);
  const front=context.scene?weather(context):null,verge=context.scene?wayside(context):null;
  if(context.scene)batch(oldLayer);

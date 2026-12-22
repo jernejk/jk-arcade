@@ -1,0 +1,57 @@
+// The war between the Ferrylights and the Rust Choir: everything together.
+// Hand it a distance and it draws that second of the battle.
+import {PerspectiveCamera,Vector3} from './three.mjs';
+import {Stage,act,draw,look,measure,pose,troupe} from './war-field.mjs';
+import {scenes,stills} from './war-scenes.mjs';
+import {effects,enlight} from './war-effects.mjs';
+import {ramp} from './route-doom.mjs';
+
+export function raise(ground,length){
+ const stage=new Stage(ground,length);
+ for(const [name,when,build] of scenes)stage.play(name,when,build);
+ for(const scene of stage.scenes)for(const part of scene.parts)measure(part);
+ return stage;
+}
+// The second that the field stands at when the rider is at `p`.
+export function secondAt(stage,t,p){
+ if(t)return stage.clock.at(p);
+ let i=stills.length-1;while(i>0&&p<stills[i][0])i--;
+ return stills[i][1];
+}
+export function war({parent,ground,light,course,scene,camera,sky}){
+ const stage=raise(ground,course.length),practical=scene?.children.find(o=>o.isPointLight);
+ const pools=troupe(parent,stage),crowds=Object.values(pools),fx=effects(parent,stage,light,practical);
+ for(const {mesh} of crowds)enlight(mesh.material,light);
+ const flyers=stage.scenes.flatMap(one=>one.parts.filter(part=>part.shadow).map(part=>[one,part])),under=new Vector3(),level=new Vector3(0,1,0);
+ // Without a lens (tests, previews) look from where the rider would.
+ const spare=new PerspectiveCamera(74,16/9,1,1100),from=new Vector3(),to=new Vector3();
+ let awake=true;
+ return (t,p)=>{
+  let any=false;
+  for(const one of stage.scenes){one.live=p>=one.from&&p<one.to;any||=one.live}
+  if(!any){
+   if(awake){for(const crowd of crowds)crowd.hide();fx.hide(stage.scenes);awake=false}
+   return;
+  }
+  awake=true;
+  let lens=camera;
+  if(!lens){
+   from.copy(course.at(p*course.length-20,0,6).p);to.copy(course.at(p*course.length+20,0,4).p);
+   lens=spare;lens.position.copy(from);lens.lookAt(to);
+  }
+  const S=secondAt(stage,t,p),zoom=look(lens),night=ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
+  for(const crowd of crowds)crowd.begin();
+  fx.begin(S,t,scene?.fog?.color??sky?.haze?.value,night);
+  for(const one of stage.scenes)if(one.live)draw(one,pools,S,t,lens,zoom,fx.halo,fx.shade);
+  // What flies low over the road throws its shadow on it.
+  for(const [one,part] of flyers)if(one.live&&act(part,S,t)){
+   const {q,x}=part.over(S),deck=stage.flat(q,x,under).y;
+   let n=level;
+   if(Math.abs(x)>ground.edge(q))n=ground.place(q,x,under);else under.y=deck+.06;
+   const high=pose.position.y-under.y;
+   fx.cast(under.x,under.y,under.z,part.scale*(1.5+high*.012),n,.62*Math.max(0,1-high/60));
+  }
+  for(const crowd of crowds)crowd.end();
+  fx.end(stage.scenes,S,t,lens.position);
+ };
+}

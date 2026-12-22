@@ -7,6 +7,8 @@ import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeo
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
+import {escarpment as battleground} from './war-ground.mjs';
+import {war} from './war.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
@@ -453,89 +455,6 @@ function ruinedDeck(k,g,name,x,z,width,tone){
  }
  k.actor(g,name,0,0,0,s);
 }
-// A cut through the same shelf all the way from the ridge to the lake.
-// The lip stays below the driving surface. Both the scree and the more
-// distant firelit ridge share its cross sections, even through the bend.
-function battlefield(k,course,group){
- const bank=k.node(group,0,0,0,'Battlefield · the broken escarpment');
- bank.userData.dynamic=true;
- const stations=[1.312,1.338,1.359,1.38,1.397,1.423,1.441,1.459,1.478,1.502,1.52,1.544,
-  1.565,1.583,1.599,1.619,1.632,1.648,1.666,1.691,1.714,1.735,1.757,1.776,1.791,1.811,1.832,1.852,1.869,1.887];
- for(const side of [-1,1]){
-  let s=new Section(),last;
-  for(const [i,at] of stations.entries()){
-   const f=course.point(at),r=new Vector3(-f.forward.z,0,f.forward.x).normalize();
-   const point=(x,h)=>f.p.clone().addScaledVector(r,side*x).addScaledVector(up,h).toArray();
-   const j=i*7+side*3+4,crag=(j*17%23),height=32+(j*43%97);
-   const section=[point(20,-55),point(20,-7),point(56,-3),point(78+crag,4+crag),
-    point(133+crag,crag*.4),point(210+j*19%62,height)];
-   if(last){
-    const shale=j%3?0x3c384b:0x494051,earth=j%2?0x28283b:0x353346;
-    s.face(0x232739,last[0],last[1],section[1],section[0]);
-    s.face([earth,shale,shale,earth],last[1],last[2],section[2],section[1]);
-    s.face(shale,last[2],last[3],section[2]);
-    s.face(j%2?0x655061:0x504358,last[3],section[3],section[2]);
-    s.face(0x352f46,last[3],last[4],section[4],section[3]);
-    s.face([0x443849,0x976670,0x574561],last[4],last[5],section[4]);
-    s.face([0x835969,0xc27976,0x574561],last[5],section[5],section[4]);
-   }
-   last=section;
-   if(i%6===5){k.faces(bank,s);s=new Section();}
-  }
- }
- // Shattered bays of the compound, alternating close to the rail and
- // against the far slope. The cut ends expose hot copper and bent spars.
- for(const [at,side,x,h,lean] of [
-  [1.37,-1,56,29,11],[1.416,1,35,23,-11],
-  [1.47,-1,77,20,9],[1.495,-1,24,14,8],
-  [1.549,-1,36,33,-15],[1.573,1,32,13,8],
-  [1.616,-1,27,21,-13],[1.667,1,63,21,9],
-  [1.715,1,38,19,-17],[1.746,-1,43,46,19],
-  [1.796,-1,26,20,-12],[1.827,1,36,21,9]
- ]){
-  const g=k.site(at),s=new Section();
-  bank.add(g);
-  const v=(u,y,z=0)=>[side*(x+u+Math.max(y,0)*.19),y,z];
-  const foot=v(0,-11),cap=v(0,h),tip=v(lean,h*.68,-2);
-  const a=v(-3.4,-10,3),b=v(4,-10,3),c=v(1.5,h-3,2),d=v(-2,h,2);
-  s.face([0x242333,0x392c3b,0x735360,0x514356],a,b,c,d);
-  s.face(0x242637,a,d,v(0,h,-3),v(0,-10,-5));
-  s.face(0x473847,b,c,v(0,h,-3),v(0,-10,-5));
-  s.face(0x996556,c,d,v(0,h,-3));
-  s.face('#f79358',v(-2,h-1,2.3),v(1.6,h-4,2.3),v(1.5,h-4.53,2.3),v(-2,h-1.47,2.3));
-  s.face(0x3b3349,cap,tip,v(lean,h*.68-2,-2),v(0,h-4));
-  s.face(0x91605a,v(0,h-1,1),v(lean,h*.68,-2),v(lean,h*.68,-4),v(0,h-1,-2));
-  s.face(0x77505a,foot,v(lean*.63,h*.74,-2),v(0,-9,2));
-  k.faces(g,s);
- }
- // The collapsed spans still meet their piers. Each torn end has an
- // exposed zigzag web and a thin strip of daylight between its chords.
- for(const [at,x,z,w,h,sag] of [
-  [1.359,61,-37,-33,27,-16],[1.397,-29,0,18,28,-8],
-  [1.459,-57,-46,44,25,-4],[1.459,45,-56,-35,29,-10],
-  [1.51,34,6,-27,31,-7],[1.583,69,-35,-34,21,-15],
-  [1.648,82,-40,-51,29,-21],[1.692,-34,0,30,37,-8],
-  [1.756,47,0,-31,29,-6],[1.852,61,-28.6,-43,20,-17]
- ]){
-  const g=k.site(at),s=new Section();
-  bank.add(g);
-  const p=(t,dy=0,dz=0)=>[x+w*t,h+sag*t+dy,z+dz];
-  const top=p(0),bottom=p(0,-h-14);
-  s.face(0x252738,bottom,p(0,0,-5),p(0,0,4));
-  s.face(0x503949,p(0,1,3),p(.14,.6,3),p(.22,-h-11,3),p(0,-h-11,3));
-  s.face(0x846059,top,p(.72,0),p(.72,0,-4),p(0,0,-4));
-  s.face(0x34283a,top,p(1),p(1,-1.4),p(0,-1.4));
-  s.face(0x3a3042,p(0,-5),p(.83,-5),p(.83,-6),p(0,-6));
-  s.face('#ffab6a',p(.15,-1.4,.06),p(1,-1.4,.06),p(.41,-1.73,.06));
-  for(let i=1;i<=4;i++){
-   const a=i*.166,b=a+.166,y=i%2?-5:-1;
-   const back=-.08-.04*(i%2);
-   s.face(0x9b6959,p(a,y,back),p(b,-6-y,back),p(b+.037,-6-y,back),p(a+.037,y,back));
-  }
-  k.faces(g,s);
- }
- return bank;
-}
 // Reinforcements arrive in waves on the empty shoulders between takes.
 // A warm opening, a line of spear tips and the glint on the shields read
 // from the driving line even when the driver never sees a Director shot.
@@ -691,9 +610,9 @@ function fallingAsh(k,stage,figure){
   attr.needsUpdate=true;
  };
 }
-function stages(k,{group,course,scene,sky}){
+function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
- const escarpment=battlefield(k,course,group);
+ const {bank:escarpment,ground,light}=battleground(k,course,group),armies=war({parent:escarpment,ground,light,course,scene,camera,sky});
  const assemble=reinforcements(k,escarpment),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
@@ -1153,7 +1072,7 @@ function stages(k,{group,course,scene,sky}){
   on(escarpment,1.329,1.889);
   distant.fly(p);
   if(escarpment.visible){assemble(p);fly(course,p);}
-  on(line,1.329,1.395);on(relay,1.367,1.509);on(hammer,1.477,1.613);
+  on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);keep(p);branch(p);
@@ -1410,6 +1329,7 @@ function stages(k,{group,course,scene,sky}){
      (7*press+87*arc)*(1-ramp(p,1.855,1.862));
    }
   }
+  armies(t,p);
  };
 }
 
