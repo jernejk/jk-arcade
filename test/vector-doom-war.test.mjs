@@ -259,6 +259,18 @@ test('every drive has a fight beside the road and one on the hills, on a wide sc
  t.diagnostic(notes.join(' · '));
 });
 
+test('an upright screen has people close to the lens where a wide one would cut them in half',()=>{
+ const close=aspect=>{
+  const {bank,camera,show}=theatre(aspect);let n=0;show(1.645);
+  bank.traverseVisible(o=>{
+   if(!o.isInstancedMesh||!o.geometry.attributes.play)return;
+   for(let i=0,e=o.instanceMatrix.array;i<o.count;i++)if(Math.hypot(e[i*16+12]-camera.position.x,e[i*16+14]-camera.position.z)<34)n++;
+  });
+  return n;
+ };
+ assert.equal(close(16/9),0);assert.equal(close(1),0);assert.equal(close(390/844),5);
+});
+
 test('one frame of the battle stays inside its budget of draws and triangles',t=>{
  const {group,camera,show}=theatre();
  let most=0,faces=0,where=0;

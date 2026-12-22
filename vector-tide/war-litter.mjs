@@ -90,6 +90,10 @@ const old=some(['bell','bell','bell','shard','shield','shield','pole','fork','fo
 const stretches=[[1.334,1.398,14,fresh],[1.4,1.44,16,fresh],[1.44,1.5,42,old],[1.5,1.56,44,old],[1.56,1.645,58,old],[1.645,1.77,122,old],[1.77,1.884,70,old]];
 // What was there before keeps its room: [q, x from, x to, half length in metres].
 const kept=[[1.359,14,56,20],[1.459,14,54,32],[1.459,-54,-14,32],[1.583,14,54,22],[1.648,14,66,22],[1.852,14,54,22],[1.412,-60,-20,22],[1.537,22,62,22],[1.632,-52,-18,22],[1.708,24,62,22]];
+// Right under the lens of a standing shot. The edge of the picture would cut in
+// half whatever lies here by chance.
+const underLens=[[1.6421,18,72,26]];
+const within=(places,q,x,length)=>places.some(([a,b,c,half])=>x>b&&x<c&&abs(q-a)*length<half);
 
 export function litter(store,stage){
  const {ground,length}=stage,next=rand(4711),up=new T.Vector3(0,1,0),at=new T.Vector3(),turn=new T.Quaternion(),own=new T.Quaternion(),scale=new T.Vector3(),matrix=new T.Matrix4();
@@ -105,11 +109,12 @@ export function litter(store,stage){
   things[name](section,next);
   const normal=ground.place(q,x,at);
   turn.setFromUnitVectors(up,normal);turn.multiply(own.setFromAxisAngle(up,next()*TAU));
-  store.stamp(q,section,matrix.compose(at,turn,scale.setScalar(size*(.9+.25*next()))));
+  matrix.compose(at,turn,scale.setScalar(size*(.9+.25*next())));
+  if(!within(underLens,q,x,length))store.stamp(q,section,matrix);
  };
  for(const [from,to,count,pick] of stretches)for(let i=0,tries=0;i<count&&tries<count*12;tries++){
   const side=next()<.5?-1:1,near=next()<.5,q=from+(to-from)*next(),x=side*(near?ground.edge(q)+5+26*next():48+70*next()*next());
-  if(kept.some(([a,b,c,half])=>x>b&&x<c&&abs(q-a)*length<half))continue;
+  if(within(kept,q,x,length))continue;
   stage.flat(q,x,p);
   if(taken.has(key(p.x,p.z)))continue;
   taken.add(key(p.x,p.z));

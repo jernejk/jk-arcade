@@ -36,8 +36,8 @@ export function war({parent,ground,light,course,scene,camera,sky,stage=raise(gro
  const spare=new PerspectiveCamera(74,16/9,1,1100),from=new Vector3(),to=new Vector3();
  let awake=true;
  return (t,p)=>{
-  let any=false;
-  for(const one of stage.scenes){one.live=p>=one.from&&p<one.to;any||=one.live}
+  const upright=camera?.aspect<.75;let any=false;
+  for(const one of stage.scenes){one.live=p>=one.from&&p<one.to&&(upright||!one.tall);any||=one.live}
   great(t,p);
   if(!any){
    if(awake){for(const crowd of crowds)crowd.hide();fx.hide(stage.scenes);awake=false}

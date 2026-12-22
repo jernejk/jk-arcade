@@ -342,8 +342,8 @@ export class Stage{
   if(place[1]*s<edge)place[1]=s*edge;
   return place;
  }
- play(name,{from,to},build){
-  const scene={name,from,to,parts:[],events:[],chains:[],bells:[]};
+ play(name,{from,to,tall=false},build){
+  const scene={name,from,to,tall,parts:[],events:[],chains:[],bells:[]};
   this.scenes.push(scene);this.scene=scene;
   build(this);
   for(const part of scene.parts)part.close();

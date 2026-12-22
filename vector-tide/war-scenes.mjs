@@ -358,6 +358,20 @@ function lastPush(stage){
  // One of the big ones has lain down. Somebody stays with it.
  const [q,x]=[1.7932,66],beast=stage.add('clapper',1,0,q,x,stage.facing(q,x,60));beast.idle(-99);beast.act(61.4,'fold');beast.dark=63;
  for(const [ahead,left] of [[3,6.4],[-4,7]]){const at=stage.from(q,x,beast.yaw,ahead,left),p=stage.add('ferry','haulers',ahead+7,...at,stage.bearing(...at,q,x));p.idle(-99,'lend')}
+ // While the great ones hold the middle of the picture, one shield beside them
+ // still has its hands full.
+ d.bout({at:[1.6500,70],face:-140,from:46.6,until:54.6,seed:240,role:'wardens',far:16,open:.7});
+}
+// The same shot on a tall screen has a third of its picture below the great ones.
+// Down here, close to the lens, two bring a friend out of the fight to where a
+// small light burns. A wide screen would only see the tops of their hats.
+function underTheLens(stage){
+ const d=drill(stage),[q,x]=[1.6426,42.6];
+ stage.event('fire',40,q,x,{until:56,size:.55,bare:true,clean:true});
+ d.carry({from:[1.6431,29.8],to:[1.6429,37.4],at:47,seed:241});
+ for(const [i,[ahead,left]] of [[3.4,1.4],[-1.2,3.8]].entries()){
+  const at=stage.from(q,x,stage.heading(q),ahead,left),p=stage.add('ferry','haulers',i+3,...at,stage.bearing(...at,q,x));p.idle(-99,'lend');
+ }
 }
 // Friends round a fire, with a gap where one more could sit.
 function hearth(stage,q,x,n,seed){
@@ -393,7 +407,7 @@ function quietField(stage){
 // --- all seven --------------------------------------------------------------------
 
 // The stretch of the ride in which each of them is there. They come and go on a
-// cut of the camera, or out of sight.
+// cut of the camera, or out of sight. A `tall` one is for upright screens only.
 export const scenes=[
  ['The two lines',{from:1.329,to:1.397},lines],
  ['First contact',{from:1.337,to:1.42},firstContact],
@@ -401,7 +415,8 @@ export const scenes=[
  ['The cantor falls',{from:1.419,to:1.549},belfryFalls],
  ['Night of lanterns',{from:1.493,to:1.69},lanterns],
  ['The last push',{from:1.606,to:1.79},lastPush],
- ['Around the finale',{from:1.721,to:1.8935},quietField]
+ ['Around the finale',{from:1.721,to:1.8935},quietField],
+ ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens]
 ];
 // With reduced motion every beat is one picture: from this distance on, the
 // field stands at this second.

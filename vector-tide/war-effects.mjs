@@ -239,7 +239,7 @@ class Kitchen{
     for(let i=0;i<6;i++){const w=i/6,r=.95*s*sqrt(w);this.sprite(this.glow,p.x+cos(i*2.4)*r,p.y-.2,p.z+sin(i*2.4)*r,at,0,.5,0,-(.8+.5*next()),(1.9-.9*w+.4*next())*s,(1.1-.5*w)*s,0,[1,.3,.05],2,hold)}
     this.sprite(this.glow,p.x,p.y+.9*s,p.z,at,0,0,0,-3,5*s,5.2*s,0,[.3,.105,.025],5,hold);
     for(let i=0;i<4;i++)this.sprite(this.glow,p.x+this.spread(.9*s),p.y+.6*s,p.z+this.spread(.9*s),at,this.spread(.6)+.8,2.4+1.8*next(),this.spread(.6)+.4,-(1.5+1.3*next()),.075*s,.03,-.3,gold,3,hold);
-    for(let i=0;i<6;i++)this.sprite(this.dust,p.x+this.spread(.5*s),p.y+1.2*s,p.z+this.spread(.5*s),at,.7,2.6+1.1*next(),.45,-(4.2+2.4*next()),1.1*s,5*s,-.22,ash,.62,hold);
+    if(!e.clean)for(let i=0;i<6;i++)this.sprite(this.dust,p.x+this.spread(.5*s),p.y+1.2*s,p.z+this.spread(.5*s),at,.7,2.6+1.1*next(),.45,-(4.2+2.4*next()),1.1*s,5*s,-.22,ash,.62,hold);
     if(!e.dark)this.light(p,at,1,15*s,[.95,.4,.13],.5,{until:e.until,seed:next()*9});
     break;
    }
