@@ -9,6 +9,10 @@ import {bolts,pace} from '../vector-tide/bolts.mjs'
 import {meadow,sway} from '../vector-tide/meadow.mjs'
 import {skeleton,figure,crowd} from '../vector-tide/crowd.mjs'
 import {thin} from '../vector-tide/tune.mjs'
+import {clouds,spill} from '../vector-tide/clouds.mjs'
+import {future} from '../vector-tide/future.mjs'
+import {tracks,buildCourse,rand} from '../vector-tide/tracks.mjs'
+import {roadClearance} from './vector-clearance.mjs'
 import {compiled,sound} from './vector-glsl.mjs'
 
 const lambert=(side=T.FrontSide)=>new T.MeshLambertMaterial({vertexColors:true,side})
@@ -138,6 +142,39 @@ test('arcs of energy are one draw, writhe without a flicker and switch off',()=>
   assert.ok(pace.run<3&&pace.writhe<3,'nothing pulses more than three times a second')
   for(const speed of Object.values(pace))assert.ok((vertexShader+fragmentShader).includes(speed.toFixed(2)))
   assert.notEqual(arcs.mesh.geometry.attributes.position,other.mesh.geometry.attributes.position,'one may be thrown away while the other goes on')
+})
+
+test('clouds leave the road clear, what spills over it stays low, and no number is broken',()=>{
+  const course=buildCourse(tracks.find(t=>t.id==='cloud')),group=new T.Group()
+  future({course,group,random:rand(course.seed)})(3)
+  const solid=new Set(['Cloud banks','Clouds beside the road']),banks=[]
+  group.traverse(o=>{if(o.isInstancedMesh&&solid.has(o.name))banks.push(o)})
+  assert.ok(banks.length>6,'one draw for each part of the sky, so that what lies behind the eye costs nothing')
+  assert.ok(banks.every(o=>o.boundingSphere?.radius>0&&o.customDepthMaterial===noShadow))
+  // The heads of the folds rise above the ball by this much.
+  const m=new T.Matrix4(),grow=new T.Vector3().setScalar(1+.38*.17)
+  for(const o of banks)for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);o.setMatrixAt(i,m.scale(grow))}
+  group.updateMatrixWorld(true)
+  assert.ok(roadClearance(course)(group,false,o=>!o.isMesh||solid.has(o.name))>20000)
+  const mist=group.getObjectByName('Cloud on the road'),{position,across}=mist.geometry.attributes,p=new T.Vector3()
+  assert.ok([...position.array,...across.array].every(Number.isFinite),'one broken number is a black band across the road')
+  let ends=0
+  for(let i=0;i<position.count;i++){
+    const f=course.at(across.getW(i)),h=p.fromBufferAttribute(position,i).sub(f.p).dot(f.up)
+    assert.ok(h>.2&&h<1.2,'it lies '+h.toFixed(2)+' m above the deck')
+    assert.ok(across.getY(i)>=0&&across.getY(i)<=1);ends+=across.getY(i)<1e-4
+  }
+  assert.equal(ends,2*2*3*5,'five spans, and every layer of each begins and ends with nothing')
+  assert.ok(mist.material.transparent&&!mist.material.depthWrite)
+  const one=clouds(new T.Group(),[0,0,0,9,7,8,500,0,0,9,7,8]),two=spill(new T.Group(),course,[[.1,.12]])
+  assert.equal(one.root.children.length,2);assert.deepEqual(one.material.userData.sky,['sun','sunColor'],'it asks for the sun of its sky')
+  for(const [part,material] of [[one,one.material],[two,two.mesh.material]]){
+    part.set(9);const at=material.uniforms.time.value;part.set(0);assert.equal(material.uniforms.time.value,0);part.set(9);assert.equal(material.uniforms.time.value,at)
+    for(const text of [material.vertexShader,material.fragmentShader]){
+      sound(text,'clouds')
+      for(const [,names] of text.matchAll(/uniform\s+(?:highp\s+)?\w+\s+([^;]+);/g))for(const name of names.split(','))assert.ok(name.trim().replace(/\[.*/,'') in material.uniforms,name+' is never handed over')
+    }
+  }
 })
 
 test('grass thins evenly, knows two shocks at most, and cloth is held where it is held',()=>{

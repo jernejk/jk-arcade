@@ -9,14 +9,47 @@
 //  · dark paint, lit walls, ships and people catch the light of the neon around
 //    them, and big upright walls turn into glass with rooms behind it,
 //  · the road takes on the colours of the signs it passes.
-// It works in every quality mode. Where the renderer draws light brighter than
-// white, light.mjs makes lamps burn, and this file says which part of one does.
+// Where the renderer draws light brighter than white, light.mjs makes lamps burn,
+// and this file says which part of one does. Each material comes in two versions:
+// the full one, and a brief one for Low, Saver and devices without a graphics
+// card. There a tube keeps its hot core and a street its colours, for little more
+// than plain paint costs.
 import * as T from './three.mjs'
 import './light.mjs'
+import { rand } from './tracks.mjs'
 import { neonLight, peak } from './neon-light.mjs'
 import { strips, walls } from './shine-faces.mjs'
 import { nightShow } from './nights.mjs'
 import { spotUniforms, spotText, pickSpots, clearSpots } from './spots.mjs'
+
+// ── A speckle ─────────────────────────────────────────────────────────────
+// Soft random light and dark that repeats without a seam. Reading it costs a
+// small part of what working it out for every pixel would, and far away it calms
+// down by itself. Red: patches of 8 and 2 metres if one tile covers 123. Green:
+// the grain of asphalt if it covers 12. Blue: another grain, for a direction.
+function speckle(size = 128) {
+  const random = rand(4711), data = new Uint8Array(size * size * 4)
+  const layer = cells => {
+    const grid = Float32Array.from({ length:cells * cells }, random), k = cells / size
+    return (x, y) => {
+      const u = x * k, v = y * k, i = Math.floor(u), j = Math.floor(v), a = i % cells, b = j % cells, c = (a + 1) % cells, d = (b + 1) % cells
+      const fx = (u - i) ** 2 * (3 - 2 * (u - i)), fy = (v - j) ** 2 * (3 - 2 * (v - j))
+      const top = grid[b * cells + a] + (grid[b * cells + c] - grid[b * cells + a]) * fx, low = grid[d * cells + a] + (grid[d * cells + c] - grid[d * cells + a]) * fx
+      return top + (low - top) * fy
+    }
+  }
+  const [big, mid, coarse, fine, turn] = [16, 64, 32, 64, 28].map(layer)
+  for (let y = 0, o = 0; y < size; y++) for (let x = 0; x < size; x++, o += 4) {
+    data[o] = 255 * (big(x, y) * .6 + mid(x, y) * .4)
+    data[o + 1] = 255 * (coarse(x, y) * .5 + fine(x, y) * .5)
+    data[o + 2] = 255 * turn(x, y); data[o + 3] = 255
+  }
+  const texture = new T.DataTexture(data, size, size)
+  texture.wrapS = texture.wrapT = T.RepeatWrapping
+  texture.magFilter = T.LinearFilter; texture.minFilter = T.LinearMipmapLinearFilter
+  texture.generateMipmaps = true; texture.needsUpdate = true
+  return texture
+}
 
 // ── Shaders ───────────────────────────────────────────────────────────────
 const noise = `
@@ -31,7 +64,8 @@ uniform float neonGain,neonGloss;
 // The byte map holds square roots. Right beside a sign the light levels off, or
 // it would bleach whatever stands there.
 vec3 neonAt(vec3 p){
- vec3 l=texture(neonMap,(p-neonFrom)*neonScale).rgb;
+ if(neonGain<=0.)return vec3(0.);
+ vec3 l=textureLod(neonMap,(p-neonFrom)*neonScale,0.).rgb;
  l*=l*neonGain;
  return l/(1.+.55*max(l.r,max(l.g,l.b)));
 }
@@ -151,7 +185,7 @@ vec3 caught(vec3 paint,vec3 n,vec3 at,vec3 v){
 const lampText = `
 varying vec4 vStrip;
 varying vec3 vPlace,vRound;
-uniform float shineFlow,shineBand,shineHeat;
+uniform float shineFlow,shineBand,shineHeat,shineLantern;
 ${surface}
 // Two notes for later: how much of a lamp's heat belongs to this pixel, and the
 // light that a painted wall catches from others. That must never burn itself.
@@ -186,7 +220,7 @@ vec3 lampLight(vec3 c){
  // Big pale things, like a statue or a mascot, glow the way a paper lantern does:
  // bright where they face the eye, darker where they turn away, and with a tint
  // of whatever burns next to them. With all their heat they would be white holes.
- float pale=(1.-smoothstep(.34,.66,vivid))*live,lantern=mix(1.,.3+.45*abs(dot(n,v)),pale),calm=1.-.78*pale,taken=pale;
+ float pale=(1.-smoothstep(.34,.66,vivid))*live,lantern=mix(1.,.58+.34*abs(dot(n,v)),pale*shineLantern),calm=1.-.78*pale,taken=pale;
  if(dot(vRound,vRound)>.1){
   // A round tube is hottest where it faces the eye.
   float core=pow(abs(dot(normalize(vRound),v)),5.);
@@ -223,7 +257,10 @@ vec3 lampLight(vec3 c){
   // A pale sign is bright enough. More heat would only flatten it to white.
   c*=mix(lantern,1.,window);taken*=1.-window;
   lampShare=mix(.62*calm,.42*(.5+.5*vivid),window);
- }else{c*=mix(1.,power,live*.5)*lantern;lampShare=.7*calm;}
+ }else{
+  // A body, not a sign. With more heat than this an orange fox would turn yellow.
+  c*=mix(1.,power,live*.5)*lantern;lampShare=mix(.38,1.6,pale)*calm;
+ }
  if(tube<.5||wide>1.5){
   if(shineHeat>0.)c=molten(c,vPlace,live);
   if(shineGem>0.)c=gem(c,n,vPlace,v);
@@ -288,6 +325,7 @@ vec3 litLight(vec3 normal,vec3 toEye){
 
 const deckText = `
 varying vec3 vPlace,vUp;
+uniform sampler2D shineSpeckle;
 uniform vec3 shineAccent;
 uniform float shineTime,shineWet,shineFlow,shineRain;
 ${noise}
@@ -313,10 +351,10 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
  // The finishing passes mirror the whole picture in a wet road. Without them it
  // gets a sheen of sky, broken up by puddles, and the glint of an engine.
  if(surfaceWet.x<=0.){
-  float puddle=smoothstep(.36,.66,shineNoise(vPlace.xz*.13)*.6+shineNoise(vPlace.xz*.53)*.4);
-  float grain=shineNoise(vPlace.xz*2.7)*.5+shineNoise(vPlace.xz*7.1)*.5;
+  vec3 fine=texture2D(shineSpeckle,vPlace.xz*.0843).rgb;
+  float puddle=smoothstep(.36,.66,texture2D(shineSpeckle,vPlace.xz*.00813).r),grain=fine.g;
   float f=.03+.97*pow(1.-clamp(dot(n,v),0.,1.),4.6);
-  vec3 r=normalize(reflect(-v,n)+vec3(grain-.5,0.,shineNoise(vPlace.zx*2.3+7.)-.5)*.09*(1.-.6*puddle));
+  vec3 r=normalize(reflect(-v,n)+vec3(grain-.5,0.,fine.b-.5)*.09*(1.-.6*puddle));
   wet=shineWet*(.62+.38*puddle)*(1.-.35*(1.-puddle)*grain);
   add+=skyAt(r)*f*wet*.2+spotsIn(vPlace,r)*(.05+f)*(.2+wet);
  }
@@ -333,13 +371,64 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
  return c+add;
 }`
 
+// ── The same in brief ─────────────────────────────────────────────────────
+// What a weak device can carry: the hot core of a tube, the light of the neon on
+// everything around it, and a sheen on the road. No panes, no rooms, no metal.
+const lampBrief = `
+varying vec4 vStrip;
+varying vec3 vPlace,vRound;
+uniform float shineBand;
+${around}
+float lampShare=1.;
+vec3 lampCaught=vec3(0.);
+vec3 lampLight(vec3 c){
+ vec3 v=normalize(cameraPosition-vPlace);
+ float fine=fwidth(vStrip.x),top=max(c.r,max(c.g,c.b)),vivid=(top-min(c.r,min(c.g,c.b)))/max(top,.001),live=smoothstep(.07,.42,top);
+ float wide=vStrip.z*8.,hot=vivid*live;
+ // The side one sees faces the eye, more or less. That will do for its direction.
+ if(live<.98&&(neonGain>0.||shineSpots>0))lampCaught=(1.-live)*(c+.008)*(neonAt(vPlace+v*3.)*1.6+spotsAt(vPlace,v)*2.4);
+ if(dot(vRound,vRound)>.1)c=mix(c*(1.-.26*vivid),mix(c,vec3(1.),.62),pow(abs(dot(normalize(vRound),v)),5.)*hot);
+ else if(vStrip.w>.5&&wide>1.5){
+  float d=(.5-abs(vStrip.x-.5))*wide;
+  c=mix(c*mix(1.,.6+.2*exp(-d*1.5),shineBand*vivid),mix(c,vec3(1.),.55)*(1.+.25*vivid),exp(-d*d*22.)*(1.-smoothstep(.1,.5,fine))*shineBand*hot);
+ }else if(vStrip.w>.5&&wide>.01){
+  float edge=abs(vStrip.x-.5)*2.,thin=1.-smoothstep(.12,.5,fine),thick=smoothstep(.25,.8,wide);
+  c=mix(c*(1.-.2*thin*vivid),mix(c,vec3(1.),mix(.7,.5,thick)),exp(-edge*edge*mix(8.,15.,thick))*thin*hot);
+ }
+ return c;
+}`
+const litBrief = `
+${around}
+vec3 litLight(vec3 paint,vec3 normal,vec3 toEye){
+ if(neonGain<=0.&&shineSpots<1)return vec3(0.);
+ vec3 at=cameraPosition-(vec4(toEye,0.)*viewMatrix).xyz,n=inverseTransformDirection(normal,viewMatrix);
+ return (mix(paint,vec3(dot(paint,vec3(.3,.5,.2))),.3)+.008)*(neonAt(at+n*3.4)*1.7+spotsAt(at,n)*2.6);
+}`
+const deckBrief = `
+varying vec3 vPlace,vUp;
+uniform sampler2D shineSpeckle;
+uniform vec3 shineAccent;
+uniform float shineTime,shineWet,shineFlow;
+${around}
+vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
+ vec3 n=normalize(vUp),v=normalize(cameraPosition-vPlace),paint=min(c,vec3(1.));
+ vec3 add=(neonAt(vPlace+n*2.6)*1.1+spotsAt(vPlace,n)*1.4)*(paint+.4*dot(paint,vec3(.3,.5,.2))+.01);
+ float f=.03+.97*pow(1.-clamp(dot(n,v),0.,1.),4.6),puddle=smoothstep(.36,.66,texture2D(shineSpeckle,vPlace.xz*.00813).r);
+ add+=skyAt(reflect(-v,n))*f*shineWet*(.55+.45*puddle)*.2;
+ if(shineFlow>0.){
+  float u=abs(lane.x-.5),run=fract(lane.y*.21-shineTime*1.6);
+  add+=shineAccent*tint*(1.-smoothstep(.0012,.003,abs(u-.1705)))*shineFlow*(.16+1.5*run*run*run*(1.-smoothstep(.97,1.,run)));
+ }
+ return c+add;
+}`
+
 // One set of values for everything on screen, whichever circuit is loaded. The
 // ships keep their materials between races, so these objects must stay the same.
 const number = () => ({ value:0 }), color = () => ({ value:new T.Color() })
 const shared = {
   shineTime:number(), shineFlow:number(), shineWet:number(), shineSheen:number(), shineGlint:number(), shineMetal:number(),
   shineGlass:number(), shineRooms:number(), shineBand:number(), shineAccent:color(), shineGem:number(), shineHeat:number(), shineRain:number(),
-  shineBelow:color(), shineSun:{ value:new T.Vector3(0, 1, 0) }, shineSunTint:color(),
+  shineLantern:number(), shineSpeckle:{ value:speckle() }, shineBelow:color(), shineSun:{ value:new T.Vector3(0, 1, 0) }, shineSunTint:color(),
   neonMap:{ value:null }, neonFrom:{ value:new T.Vector3() }, neonScale:{ value:new T.Vector3(1, 1, 1) },
   neonGain:number(), neonGloss:number(), skyTop:color(), skyMid:color(), skyHaze:color(), ...spotUniforms
 }
@@ -375,21 +464,22 @@ const unfold = `
   #endif
   vRound=normalize(mat3(modelMatrix)*shineN);
  }`
-const kinds = {
-  lamp:{ text:lampText,
-    vertex:vertex('attribute vec4 strip,pane;varying vec4 vStrip,vPane;varying vec3 vPlace,vRound;', unfold + place + panes),
-    // A material may bring the shared glow as its colour. That is heat, not paint.
-    fragment:[
-      ['#include <common>', '', lampText],
-      ['#include <color_fragment>', '', `
+const lamp = (text, vertex) => ({ text, vertex,
+  // A material may bring the shared glow as its colour. That is heat, not paint.
+  fragment:[
+    ['#include <common>', '', text],
+    ['#include <color_fragment>', '', `
  float shineOwn=max(1.,max(diffuse.r,max(diffuse.g,diffuse.b)));
  diffuseColor.rgb=lampLight(diffuseColor.rgb/shineOwn)*shineOwn;`],
-      ['#include <opaque_fragment>', 'outgoingLight+=lampCaught;\n']] },
-  deck:{ text:deckText,
-    vertex:vertex('varying vec3 vPlace,vUp;', 'vUp=mat3(modelMatrix)*normal;' + place),
-    fragment:[
-      ['void main() {', deckText + '\n'],
-      ['#include <opaque_fragment>', 'outgoingLight=deckLight(outgoingLight,vMapUv,vColor);\n']] },
+    ['#include <opaque_fragment>', 'outgoingLight+=lampCaught;\n']] })
+const deck = text => ({ text,
+  vertex:vertex('varying vec3 vPlace,vUp;', 'vUp=mat3(modelMatrix)*normal;' + place),
+  fragment:[
+    ['void main() {', text + '\n'],
+    ['#include <opaque_fragment>', 'outgoingLight=deckLight(outgoingLight,deckUv,vColor);\n']] })
+const full = {
+  lamp:lamp(lampText, vertex('attribute vec4 strip,pane;varying vec4 vStrip,vPane;varying vec3 vPlace,vRound;', unfold + place + panes)),
+  deck:deck(deckText),
   // Its helpers need the declarations of Three's own lights, so they go last.
   lit:{ text:litText,
     vertex:vertex('attribute vec4 pane;varying vec4 vPane;', panes),
@@ -401,25 +491,38 @@ const kinds = {
  diffuseColor.rgb=coated(facade(diffuseColor.rgb));`],
       ['#include <opaque_fragment>', 'outgoingLight+=litLight(normal,vViewPosition);\n']] }
 }
+const brief = {
+  lamp:lamp(lampBrief, vertex('attribute vec4 strip;varying vec4 vStrip;varying vec3 vPlace,vRound;', unfold + place)),
+  deck:deck(deckBrief),
+  lit:{ text:litBrief, vertex:[], fragment:[
+    ['void main() {', litBrief + '\n'],
+    ['#include <opaque_fragment>', 'outgoingLight+=litLight(diffuseColor.rgb,normal,vViewPosition);\n']] }
+}
 
-// Chain behind whatever the material already does to its shader.
-const patched = new WeakSet()
+// Chain behind whatever the material already does to its shader. All of them are
+// in the same version, full or brief. One that is still in the other builds anew.
+let versions = full
+const patched = new WeakMap()
+function renew(material) {
+  if (!patched.has(material) || patched.get(material) === versions) return
+  patched.set(material, versions); material.needsUpdate = true
+}
 function patch(material, key) {
-  if (patched.has(material)) return false
-  patched.add(material)
-  const kind = kinds[key], before = material.onBeforeCompile
+  if (patched.has(material)) { renew(material); return false }
+  const before = material.onBeforeCompile
   const plain = before === T.Material.prototype.onBeforeCompile
   const base = plain ? '' : material.customProgramCacheKey()
   material.onBeforeCompile = function (shader, renderer) {
     if (!plain) before.call(this, shader, renderer)
+    const kind = versions[key]
     const vertexText = splice(shader.vertexShader, ...kind.vertex), fragmentText = splice(shader.fragmentShader, ...kind.fragment)
     if (!vertexText || !fragmentText) return
     shader.vertexShader = vertexText; shader.fragmentShader = fragmentText
     for (const name in shared) if (new RegExp('uniform[^;]*\\b' + name + '\\b').test(kind.text)) shader.uniforms[name] = shared[name]
   }
-  material.customProgramCacheKey = () => base + '|' + key
+  material.customProgramCacheKey = () => base + (versions === full ? '|' : '|brief ') + key
   if (key === 'lamp') material.defines = { ...material.defines, LAMP_SHARE:'' }
-  material.needsUpdate = true
+  patched.set(material, null); renew(material)
   return true
 }
 
@@ -438,12 +541,13 @@ function patch(material, key) {
 // gem     depth and glints in everything cold and blue: ice, crystal
 // heat    moving cells in everything red hot: lava, steel
 // below   [colour, strength] of light from a glowing sea
-const day = { neon:.35, gloss:.25, wet:.12, flow:0, sheen:.3, glint:.8, metal:0, glass:0, skin:false, rooms:0, panels:false, band:0, gem:0, heat:0, below:null }
+// lantern how much big pale things are shaded like a paper lantern. Clouds are not
+const day = { neon:.35, gloss:.25, wet:.12, flow:0, sheen:.3, glint:.8, metal:0, glass:0, skin:false, rooms:0, panels:false, band:0, gem:0, heat:0, below:null, lantern:1 }
 const dusk = { ...day, neon:.85, gloss:.55, wet:.3, sheen:.34, metal:.5, glass:.6, panels:true }
 const night = { ...day, neon:1.25, gloss:1, wet:.6, metal:.6, glass:1, rooms:.1, panels:true, band:1 }
 export const finish = {
   brisbane:dusk, chermside:dusk, maribor:dusk, celje:dusk, melbourne:dusk, sydney:dusk, sf:dusk,
-  lagoon:day, canyon:day, haven:day, cloud:day, wakanda:{ ...dusk, gem:.7, metal:1 }, asgard:{ ...dusk, gem:.5, metal:1 }, atlantis:{ ...dusk, wet:0, glass:0 },
+  lagoon:day, canyon:day, haven:day, cloud:{ ...day, lantern:0 }, wakanda:{ ...dusk, gem:.7, metal:1 }, asgard:{ ...dusk, gem:.5, metal:1 }, atlantis:{ ...dusk, wet:0, glass:0 },
   frost:{ ...night, wet:.75, neon:1, glass:0, panels:false, gem:1 },
   forge:{ ...night, neon:.6, gloss:.7, wet:.2, sheen:.14, glass:0, panels:false, heat:1, below:['#ff5216', .8] },
   moon:{ ...night, neon:1, wet:.35, glass:0, panels:false, gem:.8 }, clock:{ ...night, neon:1.1, wet:.45, metal:1 },
@@ -457,17 +561,19 @@ export const finishOf = course => finish[course.base?.id ?? course.id] ?? (cours
 
 // Dress a finished scene. Returns what the renderer needs afterwards:
 //  dress(root)  for objects that arrive later, such as the ships of a race
-//  update(time, quality, camera)
+//  update(time, rich, camera)  rich is 1 with everything on, and 0 without the
+//                              panes, metal, gloss and weather
+//  brief(on)    changes to the other version of all materials
 //  dispose()
-export function shine(scene, course, sky, quality = 'high') {
+export function shine(scene, course, sky, short = false) {
   const look = finishOf(course), sizes = new Map(), size = new T.Vector3()
+  versions = short ? brief : full
   // A phone on Saver should not spend its loading time on a fine map of light.
-  const small = quality === 'low' || quality === 'saver'
-  const light = look.neon > 0 ? neonLight(scene, course.base ?? course, small ? { limit:150000 } : {}) : null
+  const light = look.neon > 0 ? neonLight(scene, course.base ?? course, short ? { limit:150000 } : {}) : null
   const count = { tubes:0, bands:0, panels:0, round:0, split:0, walls:0, materials:0 }
   shared.shineFlow.value = look.flow; shared.shineWet.value = look.wet; shared.shineSheen.value = look.sheen
   shared.shineRooms.value = look.rooms; shared.shineBand.value = look.band
-  shared.shineGem.value = look.gem; shared.shineHeat.value = look.heat; shared.shineRain.value = 0
+  shared.shineGem.value = look.gem; shared.shineHeat.value = look.heat; shared.shineRain.value = 0; shared.shineLantern.value = look.lantern
   shared.shineBelow.value.set(look.below?.[0] ?? '#000000').multiplyScalar(look.below?.[1] ?? 0)
   shared.shineAccent.value.set(course.id === 'prism' ? '#ffffff' : course.accent)
   shared.neonMap.value = light?.texture ?? null
@@ -496,6 +602,8 @@ export function shine(scene, course, sky, quality = 'high') {
     root.updateMatrixWorld(true)
     root.traverse(o => {
       const m = o.material
+      // Clouds and the like look where the sun is by themselves.
+      if (m?.userData.sky) for (const key of m.userData.sky) m.uniforms[key] = sky[key]
       if (!m || Array.isArray(m) || !o.isMesh || m.transparent || m.wireframe || m.fog === false) return
       let still = !o.isInstancedMesh
       for (let p = o; p; p = p.parent) if (p.userData.dynamic) still = false
@@ -519,20 +627,25 @@ export function shine(scene, course, sky, quality = 'high') {
   dress(scene)
   return {
     look, light, count, dress,
-    update(time, quality, camera) {
-      const rich = quality !== 'saver' && quality !== 'low'
+    update(time, rich, camera) {
       shared.shineTime.value = time
       shared.shineRain.value = show?.(time, camera, rich) ?? 0
       pickSpots(camera.position)
-      shared.neonGloss.value = light && rich ? look.gloss : 0
-      shared.shineGlass.value = rich ? look.glass : 0
-      shared.shineGlint.value = rich ? look.glint : 0; shared.shineMetal.value = rich ? look.metal : 0
+      shared.neonGloss.value = light ? rich * look.gloss : 0
+      shared.shineGlass.value = rich * look.glass
+      shared.shineGlint.value = rich * look.glint; shared.shineMetal.value = rich * look.metal
       // A story turns its sky as it goes. Reflections follow.
       shared.skyTop.value.copy(sky.topColor.value)
       shared.skyMid.value.copy(sky.midColor.value)
       shared.skyHaze.value.copy(sky.haze.value)
       shared.shineSun.value.copy(sky.sun.value)
       shared.shineSunTint.value.copy(sky.sunColor.value)
+    },
+    brief(on) {
+      const next = on ? brief : full
+      if (versions === next) return
+      versions = next
+      scene.traverse(o => { if (o.material) renew(o.material) })
     },
     // Call this before the next scene is built: its scenery brings its own lights.
     dispose() { light?.texture.dispose(); shared.neonMap.value = null; shared.neonGain.value = 0; clearSpots() }

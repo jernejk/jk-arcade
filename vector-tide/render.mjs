@@ -5,7 +5,7 @@ import { wrap,rand } from './tracks.mjs';
 import { backdrop, road, batch, dispose } from './world.mjs';
 import { sunbeams } from './myth-sky.mjs';
 import { clamp } from './race.mjs';
-import { resolution } from './power.mjs';
+import { resolution,allowance,Extras } from './power.mjs';
 import { water } from './water.mjs';
 import { cities, isCity } from './cities.mjs';
 import { clock } from './clock.mjs';
@@ -20,7 +20,7 @@ import { thin,burn } from './tune.mjs';
 import { Picture } from './post.mjs';
 import { light,LAMPS,SUN,SKY,shadeTint,deckSun,deckWet } from './light.mjs';
 import { Shade,solid } from './shade.mjs';
-import { lookOf,eveningOf,blend,chapter } from './looks.mjs';
+import { lookOf,eveningOf,blend,chapter,plain,copy } from './looks.mjs';
 import { shine } from './shine.mjs';
 import { startLine } from './start-line.mjs';
 
@@ -75,6 +75,13 @@ function rehearsal(renderer,picture,scene,parts){
 
 const ahead=new T.Vector3();
 
+// Who paints: a finger-sized device, or a processor without a graphics card.
+function deviceOf(gpu){
+ const gl=gpu.getContext(),card=gl.getExtension('WEBGL_debug_renderer_info');
+ const name=String(gl.getParameter(card?card.UNMASKED_RENDERER_WEBGL:gl.RENDERER));
+ return {touch:matchMedia('(pointer: coarse)').matches,software:/swiftshader|llvmpipe|software|basic render/i.test(name)};
+}
+
 export class Visuals {
  constructor(canvas){
   const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:true,stencil:false});
@@ -89,8 +96,22 @@ export class Visuals {
    else paint(scene,camera);
   };
   this.close={centre:new T.Vector3(),reach:40};this.wide={centre:new T.Vector3(),reach:200};
+  // Metres to the subject of a portrait, and how soft the world behind it is.
+  this.portrait={focus:0,soft:0};this.backdrop=0;
   this.canvas=canvas;this.pixel=1;this.quality='auto';this.slow=0;
-  this.clock=0;this.resize();
+  this.device=deviceOf(gpu);this.extras=new Extras(allowance('auto',this.device));
+  // The look of this moment while the glow and the grade fade out.
+  this.faded=copy(plain);
+  // Whether the next picture shows the same moment as the last one.
+  this.still=false;
+  canvas.addEventListener('webglcontextlost',()=>this.picture.lose());
+  canvas.addEventListener('webglcontextrestored',()=>this.picture.restore());
+  this.clock=0;this.resize();this.equip();
+ }
+ equip(){
+  const {depth,shade,glow}=this.extras;
+  this.picture.equip(glow>0,depth>0);
+  if(!glow||!shade)this.shade.free();
  }
  resize(quality=this.quality){
   const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight,c=this.cam;
@@ -98,9 +119,11 @@ export class Visuals {
   const scale=resolution(w,h,devicePixelRatio,quality,this.pixel);
   const resize=w!==this.w||h!==this.h||this.scale!==scale;
   if(!resize&&this.seam===seam&&this.quality===quality)return false;
+  if(this.quality!==quality){
+   this.extras.set(allowance(quality,this.device));this.equip();
+   this.surfaces?.brief(!this.extras.count);
+  }
   this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);
-  this.picture.on=quality!=='low'&&quality!=='saver';
-  if(!this.picture.on){this.picture.free();this.shade.free()}
   this.w=w;this.h=h;c.aspect=w/h;
   // Window and visualViewport often report the same fold. Assigning the
   // canvas dimensions again clears the image, even if the size is unchanged.
@@ -110,6 +133,11 @@ export class Visuals {
  }
  resetBudget(){
   this.slow=0;
+  if(this.quality==='auto'){
+   // The next circuit may be lighter. Try one effect more than the last one
+   // could carry, not all of them again.
+   this.extras.set(Math.min(allowance('auto',this.device),this.extras.count+1));this.equip();
+  }
   if(this.pixel!==1){this.pixel=1;this.resize()}
  }
  load(course){
@@ -117,7 +145,7 @@ export class Visuals {
   this.resetBudget();
   this.water?.dispose();this.surfaces?.dispose();
   if(this.scene)dispose(this.scene);
-  this.course=course;this.showID=-1;this.race=null;this.fx=null;
+  this.course=course;this.forget();
   this.look=lookOf(course);this.evening=eveningOf(course);this.night=lookOf(course);
   // Scenery bakes its colours while it is built. Bake plain paint: the last
   // circuit's glow would stay in this one's walls.
@@ -139,8 +167,9 @@ export class Visuals {
   this.lightBridge=group.userData.lightBridge;
   this.sun=scene.children.find(o=>o.isDirectionalLight);
   this.sunPlain=this.sun.position.clone();
-  // Everything is in place: turn plain faces into neon, glass and metal.
-  this.surfaces=shine(scene,course,this.sky.uniforms,this.quality);
+  // Everything is in place: turn plain faces into neon, glass and metal. A device
+  // that has nothing to spare for light gets the brief version of all three.
+  this.surfaces=shine(scene,course,this.sky.uniforms,!this.extras.count);
   solid(scene);this.shade.renew();
   // A story meets most of its materials mid-ride, and a first draw waits for
   // its shader. Prepare them all now, while the title card is up.
@@ -150,8 +179,12 @@ export class Visuals {
    this.storyRehearsal=rehearsal(this.renderer,this.picture,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
   }
  }
- clear(){
-  dispose(this.crew);this.crew.clear();this.showID=-1;this.race=null;this.fx=null;this.shipRehearsal=null;
+ clear(){dispose(this.crew);this.crew.clear();this.forget()}
+ // Let go of everybody in the crew. One ship that is still held here would keep
+ // its parents in memory as well, and those are the whole scene.
+ forget(){
+  this.showID=-1;this.objects=[];
+  this.race=this.fx=this.hero=this.ghost=this.pickups=this.shipRehearsal=null;
  }
  showroom(id){
   if(this.showID===id)return;
@@ -182,33 +215,46 @@ export class Visuals {
  }
  adapt(dt){
   if(this.quality!=='auto'||dt>.18||dt<.001||this.rehearsing)return;
+  // An effect that fades out costs as much as before. Judge again once it is gone.
+  if(this.extras.fading){this.slow=0;return}
   // A steady 45–48 fps still has headroom to gain from a smaller buffer.
   this.slow=clamp(this.slow+(dt>.0205?1:-.55),0,31);
-  if(this.slow>28&&this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
+  if(this.slow<=28)return;
+  // First give up effects, one at a time. Only then make the picture smaller.
+  if(this.extras.shed()){this.slow=0;return}
+  if(this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
  }
  // Hand the look of this moment to everything that shades with it. The story
  // changes its light along the road, and so does a circuit that drives into the
  // night.
  shine(along){
-  const {look,evening,course,picture:{on}}=this;
+  const {look,evening,course,extras:{depth,shade,glow,full}}=this;
+  this.along=along;
   if(course.storyFinish)chapter(look,along/course.length);
   else if(evening)blend(look,evening,this.night,this.sky.uniforms.dark.value);
-  const heat=on?look.heat:1;
-  light[LAMPS]=heat;burn(heat,on?look.exposure:1);
-  this.sky.uniforms.heat.value=on?look.disc:1;
-  light[SUN]=on?look.sun:0;light[SKY]=on?look.sky:0;
-  shadeTint.set(look.tint);deckSun.set(look.road);
-  deckWet[0]=on?look.wet:0;deckWet[1]=look.pools;
-  this.picture.spill=look.spill;
+  const seen=this.seen=glow<1?blend(this.faded,plain,look,glow):look;
+  const heat=this.picture.deep?seen.heat:1;
+  light[LAMPS]=heat;burn(heat,seen.exposure);
+  this.sky.uniforms.heat.value=this.picture.deep?seen.disc:1;this.sky.uniforms.below.value=glow;
+  light[SUN]=seen.sun;light[SKY]=seen.sky;
+  // Paint that nothing shades keeps its colour.
+  for(let i=0;i<3;i++){shadeTint[i]=1+(seen.tint[i]-1)*shade;deckSun[i]=1+(seen.road[i]-1)*shade}
+  // A road that never had a mirror gets a sheen of sky from shine.mjs, which looks
+  // for a plain 0 here. One whose mirror Auto has faded out stays dry instead, or
+  // that sheen would come on from one frame to the next.
+  deckWet[0]=full&&this.picture.deep?Math.max(1e-6,seen.wet*depth):0;deckWet[1]=seen.pools;
+  this.picture.spill=seen.spill;
  }
  // Shadows fall away from the sun one sees, though that sun stands lower: it
  // would leave whole streets dark. The story moves its own.
  raise(){
-  const {sun,look}=this;
+  const {sun,look,extras:{glow}}=this;
   if(this.course.storyFinish)return;
-  if(!this.picture.on){sun.position.copy(this.sunPlain);return}
+  sun.position.copy(this.sunPlain);
+  if(!glow)return;
   const {x,z}=this.sky.uniforms.sun.value,turn=look.turn*Math.PI/180,c=Math.cos(turn),s=Math.sin(turn);
-  sun.position.set(x*c-z*s,Math.hypot(x,z)*Math.tan(look.high*Math.PI/180),x*s+z*c);
+  ahead.set(x*c-z*s,Math.hypot(x,z)*Math.tan(look.high*Math.PI/180),x*s+z*c);
+  if(glow<1)sun.position.normalize().lerp(ahead.normalize(),glow);else sun.position.copy(ahead);
  }
  // What the two shadow maps cover: the road ahead of the camera, or the subject
  // of a composed shot, which stands still while the camera moves around it.
@@ -225,24 +271,60 @@ export class Visuals {
   close.reach=posing?12:40;close.centre.copy(cam.position).addScaledVector(ahead,posing?8:28);
   wide.reach=200;wide.centre.copy(cam.position).addScaledVector(ahead,150);
  }
+ // What the racer effects ask of the lens: a smear of speed, a shock wave. It is
+ // meant for the camera of the race, not for a photo of the same moment. A
+ // portrait has a subject and something softer behind it.
+ glass(camera){
+  const {lens}=this.picture,{portrait}=this,ask=camera===this.cam?this.screen:null;
+  lens.focus=portrait.soft>0?portrait.focus:0;lens.soft=portrait.soft;
+  lens.rush=clamp(ask?.rush||0);lens.shock=clamp(ask?.shock||0);lens.x=ask?.x||0;lens.y=ask?.y||0;
+  if(!lens.rush)return;
+  lens.forget();
+  const p=camera.projectionMatrix.elements;
+  for(const {group} of this.objects){
+   if(!group.visible)continue;
+   ahead.copy(group.up).applyQuaternion(group.quaternion).multiplyScalar(1.3).add(group.position).applyMatrix4(camera.matrixWorldInverse);
+   const z=-ahead.z;
+   // One further away is small and stands where the picture is clear anyway.
+   if(z>1&&z<45)lens.keep(.5+.5*(ahead.x*p[0]/z-p[8]),.5+.5*(ahead.y*p[5]/z-p[9]),1.6*p[5]/z);
+  }
+ }
  finish(camera){
-  const {look,scene,picture}=this;
-  picture.contact=look.contact;picture.shafts=look.shafts;picture.gloss=look.wet>0?1:0;
-  picture.breathe(scene.fog.color,look.haze/1000,this.sky.uniforms.sunColor.value,look.glare);
-  picture.grade(look);
+  if(this.picture.lost)return;
+  if(!this.picture.fit()){
+   // This card has no such buffer to draw into. Better a plain picture than a black
+   // one: go on without any of the effects, as on Low.
+   this.device.flat=true;this.extras.set(0);this.equip();
+   this.shine(this.along);this.raise();this.surfaces.update(this.idle,0,camera);
+   this.renderer.render(this.scene,camera);
+   return;
+  }
+  const {seen,scene,picture,extras:{depth,shade}}=this;
+  picture.contact=seen.contact*depth;picture.shafts=seen.shafts*depth;picture.gloss=seen.wet>0?depth:0;
+  picture.breathe(scene.fog.color,seen.haze/1000,this.sky.uniforms.sunColor.value,seen.glare);
+  picture.grade(seen);
   this.through=camera;
-  this.shade.aim(camera,this.sun.position,this.close,this.wide,2048);
-  this.shade.with(scene,look.shade,this.develop);
+  camera.updateMatrixWorld();
+  this.glass(camera);
+  if(!shade){this.develop();return}
+  // The wide shadows are a few frames old while the race runs. Another picture of
+  // the same moment, a photo or a pause, stays on screen: give it fresh ones.
+  if(this.still)this.shade.renew();
+  this.still=true;
+  this.shade.aim(camera,this.sun.position,this.close,this.wide,this.device.touch?1024:2048);
+  this.shade.with(scene,seen.shade*shade,this.develop);
  }
  draw(dt,view='home',motion=true,shot=null){
-  this.clock+=dt;
+  this.clock+=dt;this.still=!dt;
+  if(this.extras.fade(dt))this.equip();
   const t=this.clock,cam=this.cam,c=this.course;
   const wide=this.w/this.h>1.18;
-  const idle=motion?t:0;
+  const idle=this.idle=motion?t:0;
   // A handspan near plane consumed almost all available precision in
   // the first few metres. Keep the depth range tight on long city shots.
   cam.near=view==='atlas'||view==='lookout'||shot?.kind==='landmark'?1.5:1;
   cam.clearViewOffset();
+  this.portrait.soft=0;
   let trigger=cam,along=0;
   if(view==='festival'){
    landmarkCamera(cam,shot.stop,shot.t);
@@ -270,6 +352,11 @@ export class Visuals {
    animate(hero,idle,0,0,0,1.55+.16*Math.sin(idle*1.85));
    const focus=f.p.clone().addScaledVector(f.up,1.43);
    const dist=wide?Math.max(6.9,10.6/cam.aspect):Math.max(7.9,5.6/cam.aspect);
+   // On the first screen the circuit is a star as well. Where one picks a pilot it
+   // steps back.
+   const soft=view==='pilot'?.6:0;
+   this.backdrop=motion?this.backdrop+(soft-this.backdrop)*(1-Math.exp(-dt*7)):soft;
+   this.portrait.focus=dist;this.portrait.soft=this.backdrop<.02?0:this.backdrop;
    cam.position.copy(focus).addScaledVector(f.forward,-dist).addScaledVector(f.up,wide?1.73:1.94);
    cam.up.set(0,1,0);cam.lookAt(focus);
    cam.fov=wide?42:51;
@@ -366,7 +453,9 @@ export class Visuals {
    else if(portrait&&view!=='results'&&!shot)cam.setViewOffset(this.w,this.h,0,this.h*.05,this.w,this.h);
   }
   cam.updateProjectionMatrix();
-  if(this.fx&&view!=='track'&&view!=='atlas')this.fx(t,dt,cam,this.objects,motion);
+  const effects=this.fx&&view!=='track'&&view!=='atlas';
+  if(effects)this.fx(t,dt,cam,this.objects,motion);
+  this.screen=effects&&motion?this.fx.screen:null;
   this.sky(cam,idle,this.quality);
   this.scenery?.(idle,motion?dt:0,trigger);
   if(this.festival){
@@ -379,7 +468,7 @@ export class Visuals {
   this.pip?.animate(idle,cam);
   this.line?.update(t,motion,view,this.race);
   this.shine(along);this.raise();this.cover(view,shot);
-  this.surfaces.update(idle,this.quality,cam);
+  this.surfaces.update(idle,this.extras.glow,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
   // Whoever starts early finishes the rehearsal in the opening shot, one part
   // a frame. Those frames say nothing about the device, so adapt() skips them.
