@@ -10,6 +10,7 @@ import {paperlight} from './realm-paper.mjs';
 import {undertow} from './realm-under.mjs';
 import {seams} from './realm-seams.mjs';
 import {throne} from './realm-throne.mjs';
+import {horizon} from './realm-horizon.mjs';
 import {sightings} from './otherwise-sightings.mjs';
 import {glows} from './realm-air.mjs';
 import {cities,troupe} from './realm-folk.mjs';
@@ -25,7 +26,7 @@ export function realms(shared,context){
  const last=kit.k.node(layer,0,0,0,'Neighbours');last.userData.dynamic=true;
  const folk=Object.fromEntries(cities.map((city,i)=>[city,troupe(last,city,{name:'Neighbours from '+city,seed:71+i,cast:false})]));
  const hive=hivecourt(kit,folk),land=seams(kit,folk);
- const places=[tidewall(kit),loomgate(kit),kettleRow(kit),hive,stitchers(kit,folk,(q,x)=>hive.nearest(q,x).top),paperlight(kit,folk),undertow(kit,folk),land,throne(kit,folk,land),sightings(kit,folk)];
+ const places=[tidewall(kit),loomgate(kit),kettleRow(kit),hive,stitchers(kit,folk,(q,x)=>hive.nearest(q,x).top),paperlight(kit,folk),undertow(kit,folk),land,throne(kit,folk,land),sightings(kit,folk),horizon(kit)];
  for(const city of cities)folk[city].build();
  return (t,p,haze)=>{
   layer.visible=p>=realmSpan[0]&&p<realmSpan[1];
