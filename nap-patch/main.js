@@ -429,6 +429,8 @@ async function start() {
   lullaby.start({shift: KEYS[data.room], pace: .42, parts: .1});
   last = performance.now();
   requestAnimationFrame(frame);
+  save.onnewer = outdated;
+  save.onchange = () => { behind = true; catchUp(); };
   const where = location.hash.slice(1), night = /^night-(.+)$/.exec(where)?.[1];
   if (!totals(data).sewn && !data.told.includes('learn') && !where) await playRoom(0, 0);
   else {
@@ -440,8 +442,6 @@ async function start() {
     else if (isQuilt(where)) { const [id, n] = where.split('-'), room = ROOMS.findIndex(r => r.id === id); if (roomOpen(data, room)) { await setRoom(room); playRoom(room, n - 1); } }
   }
   addEventListener('hashchange', () => { if (location.hash) location.reload(); });
-  save.onnewer = outdated;
-  save.onchange = () => { behind = true; catchUp(); };
   if (save.newer) outdated();
   if (debug) globalThis.__nap = {
     data, save, scene, play, sound, lullaby, levels, moves, home, setRoom, playRoom, playNight, lightCandle, ROOMS, CATS, TWISTS, dayFrom,

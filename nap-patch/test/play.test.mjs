@@ -222,6 +222,19 @@ for (const engine of engines) {
     await page.bringToFront();
     await view(page, 'play');
     await page.waitForFunction(() => __nap.play.cats.size === 4);
+    // A line the phone takes away goes, even when the other window saved something in the middle of it.
+    const lined = await page.evaluate(s => { const {play} = __nap, {n} = play.m, free = c => !play.shut[c] && !play.cats.has(c) && !play.crosses.has(c) && !s.includes(c); return [...play.shut.keys()].find(c => c % n < n - 1 && free(c) && free(c + 1)); }, s);
+    if (lined !== undefined) {
+      const had = (await board(page)).crosses, extra = await other.evaluate(([s, lined]) => { const {play} = __nap; return [...play.shut.keys()].find(c => !play.shut[c] && !play.cats.has(c) && !play.crosses.has(c) && !s.includes(c) && c !== lined && c !== lined + 1); }, [s, lined]);
+      await page.evaluate(() => { delete __nap.save.save; });
+      await finger(page, 'pointerdown', await spot(page, lined));
+      if (extra !== undefined) { await tap(other, extra); await stored(other); await page.waitForFunction(([id, c]) => __nap.data.open[id].crosses.includes(c), ['hallway-1', extra]); }
+      await finger(page, 'pointermove', await spot(page, lined + 1));
+      await finger(page, 'pointercancel', await spot(page, lined + 1));
+      const want = [...had, ...extra === undefined ? [] : [extra]].sort((a, b) => a - b);
+      await page.waitForFunction(want => JSON.stringify([...__nap.play.crosses].sort((a, b) => a - b)) === JSON.stringify(want), want);
+      assert.deepEqual((await stored(page)).open['hallway-1'].crosses.sort((a, b) => a - b), want);
+    }
     // A quilt that arrives late doesn't replace the one opened after it.
     await page.evaluate(async () => {
       const {play, scene, levels} = __nap, {loadCats} = scene, job = i => ({id: levels.journey.cupboard[i].id, p: levels.journey.cupboard[i], mode: 'room', title: 'x'});
@@ -243,6 +256,23 @@ for (const engine of engines) {
     await other.waitForSelector('#done:not([hidden])');
     await page.bringToFront();
     await page.waitForFunction(() => /^1 of 12 sewn/.test(document.querySelector('#room-count').textContent));
+    // The last two cats, one from each window, before either has saved. The quilt counts.
+    for (const p of [page, other]) { await p.goto(base + 'nap-patch/?debug=2#hallway-2'); await ready(p); await view(p, 'play'); }
+    const end = (await board(page)).s;
+    for (const c of end.slice(0, -2)) await call(other, c);
+    await settled(other);
+    await stored(other);
+    await page.waitForFunction(n => __nap.play.cats.size === n, end.length - 2);
+    for (const p of [page, other]) await p.evaluate(() => { __nap.save.save = () => {}; });
+    await call(other, end.at(-1));
+    await page.bringToFront();
+    await call(page, end.at(-2));
+    await stored(other);
+    await stored(page);
+    // Whichever window hears of the other one first shows the end.
+    await Promise.any([page, other].map(p => p.waitForSelector('#done:not([hidden])', {state: 'attached'})));
+    const done = await stored(page);
+    assert.deepEqual([done.quilts['hallway-2'], done.open['hallway-2']], [7, undefined]);
   });
 
   test(engine + ' · leaving early loses nothing and leaves nothing behind', options, async t => {

@@ -40,7 +40,7 @@ function serveGame({name, version, core, rest = [], first = []}) {
     for (const file of rest) {
       const url = full(file);
       if (await cache.match(url)) continue;
-      try { const got = await fetch(url, {cache: 'reload'}); if (got.ok) await cache.put(url, got); } catch { return; }
+      try { const got = await fetch(url, {cache: 'reload'}); if (got.ok && !got.redirected) await cache.put(url, got); } catch { return; }
     }
   }
   self.addEventListener('message', event => { if (event.data === 'fill') event.waitUntil(filling ??= fill().finally(() => { filling = null; })); });

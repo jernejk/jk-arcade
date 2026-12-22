@@ -24,12 +24,13 @@ export class Play {
     this.listen();
   }
   // job: {id, p, mode: 'room' | 'night' | 'candle', title, note, known}
-  async open(job) {
+  // `again` shows the same quilt afresh, unless a finger or a quarrel got there first.
+  async open(job, again = false) {
     const {scene, data} = this, m = model(job.p), known = job.known ?? data.met, style = dress(job.p, m, known);
     const latest = this.opening = {};
     await scene.loadCats(style.coats);
     // Somebody opened another one while the cats were on their way.
-    if (this.opening !== latest) return;
+    if (this.opening !== latest || again && (this.press || this.lock || this.over)) return;
     this.clock.clear();
     const kept = job.mode === 'candle' ? null : data.open[job.id], right = c => Number.isInteger(c) && c >= 0 && c < m.size && !m.shut[c], cats = new Set(m.given);
     // A damaged save, or two windows that disagreed, can hold cats who would quarrel. The later one stays in the basket.
@@ -60,6 +61,8 @@ export class Play {
     this.refresh(-1);
     ambience.asleep(cats.size);
     $('#speak').textContent = this.brief();
+    // The last cats came from two windows. That counts too.
+    if (this.now.done) { this.complete(); this.clock.after(.7, () => this.finish()); }
   }
   // Another window moved on with this quilt. Show what is there now, once no cat is in anybody's hand.
   async sync() {
@@ -67,8 +70,8 @@ export class Play {
     if (!kept || same(kept, this.base)) return;
     const alike = (list, own) => list.length === own.size && list.every(c => own.has(c));
     if (alike([...this.m.given, ...kept.cats], this.cats) && alike(kept.crosses, this.crosses)) { Object.assign(this, {woke: kept.woke, hinted: kept.hinted, base: structuredClone(kept)}); return; }
-    await this.open(job);
-    if (lesson && this.job === job) this.learn();
+    await this.open(job, true);
+    if (lesson && this.job === job && !this.over) this.learn();
   }
   get name() { return cat => catBy[cat.coat].name; }
   // ------------------------------------------------------------ what follows from the board
@@ -108,10 +111,10 @@ export class Play {
   keep() {
     if (this.job.mode === 'candle' || this.over) return;
     const {data, job, m} = this, mine = {cats: [...this.cats].filter(c => !m.given.includes(c)), crosses: [...this.crosses], time: Math.round(this.time * 10) / 10, woke: this.woke, hinted: this.hinted}, {[job.id]: theirs = mine} = data.open;
-    const news = theirs !== mine && !same(theirs, this.base);
-    // What another window did since this one last looked stays in.
+    // What another window did since this one last looked stays in. `base` is what this one had.
     data.open[job.id] = blend(theirs, mine, this.base, QUILT);
-    if (news) queueMicrotask(() => this.sync()); else this.base = structuredClone(data.open[job.id]);
+    this.base = structuredClone(mine);
+    if (!same(data.open[job.id], mine)) queueMicrotask(() => this.sync());
     // Only the last few unfinished quilts are worth keeping.
     const ids = Object.keys(data.open);
     for (const id of ids.slice(0, Math.max(0, ids.length - 40))) if (id !== job.id) delete data.open[id];
