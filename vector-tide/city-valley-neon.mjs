@@ -11,6 +11,9 @@ import { pixelWord } from './city-valley-screens.mjs'
 const { sin, cos, abs, PI, max } = Math
 const both=[-1,1]
 const night='#1a1430', pearl='#fff6be', milk='#fff3dc', gold='#ffc23d', pink='#ff4e9c', teal='#41fff0', red='#ff4436', leaf='#6fe04a'
+// Colour glows, white does not: a white this large would burn out and lose its
+// shape. It is painted instead and takes the light of the crew and the street.
+const plaster=0xfff6ea, china=0xffe9cc
 
 const show=(node,k=1)=>node.scale.setScalar(max(0,k))
 // Something flat that both ends of the street can see.
@@ -22,10 +25,10 @@ export const acts={
   coffee(crew,on) {
     crew.part(s=>{
       s.drum('#ff7a4a',0,.3,0,2.2,3.4,5.2,14,0,0)
-      s.drum(milk,0,1.8,0,2.66,3.1,1.7,14,0,0)
+      s.drum(plaster,0,1.8,0,2.66,3.1,1.7,14,0,0)
       s.drum('#5a2a1c',0,5.3,0,0,3.3,.1,14,0,1)
       s.tube('#ff7a4a',[[2.9,4.6,0],[4.7,4.4,0],[4.9,2.8,0],[2.6,1.9,0]],.6)
-      s.drum(milk,0,0,0,3.1,4.2,.32,16,0,1)
+      s.drum(china,0,0,0,3.1,4.2,.32,16,0,1)
     },{on})
     const eyes=crew.part(s=>{ for(const k of both)s.ball('#ffffff',k*1.2,0,0,1.12,10,6) },{on})
     const look=crew.part(s=>{ for(const k of both)disc(s,night,k*1.2,0,1.08,.52,10) },{on:eyes})
@@ -123,8 +126,8 @@ export const acts={
   // Good luck, one plate at a time.
   sushi(crew,on) {
     const cat=crew.part(s=>{
-      s.ball('#fffaf0',0,2.6,0,2.2,12,6,2.6)
-      s.ball('#fffaf0',0,6,0,1.9,12,6,1.6)
+      s.ball(plaster,0,2.6,0,2.2,12,6,2.6)
+      s.ball(plaster,0,6,0,1.9,12,6,1.6)
       for(const k of both) {
         s.hull('#ff8a5c',[[k*1.2-.6,7,-.35],[k*1.2+.6,7,-.35],[k*1.2+.6,7,.35],[k*1.2-.6,7,.35]],[[k*1.5-.05,8.3,-.05],[k*1.5+.05,8.3,-.05],[k*1.5+.05,8.3,.05],[k*1.5-.05,8.3,.05]])
         smile(s,night,k*.75,6.6,1.78,.36,.14,PI-1.2,PI+1.2)
@@ -135,12 +138,12 @@ export const acts={
       s.drum(red,0,4.55,0,1.55,1.5,.42,14,0,0)
       disc(s,gold,0,4.3,1.75,.42,10)
       // A coin would be ordinary. This is salmon.
-      for(const f of both) { s.block('#fffaf0',-1.1,2.6,f*2.2,1.9,.7,.8); s.block('#ff7a4a',-1.1,3.1,f*2.2,2.1,.36,.9); for(let i=0;i<3;i++)s.block('#ffc2a0',-1.7+i*.6,3.3,f*2.2,.12,.05,.92) }
+      for(const f of both) { s.block(china,-1.1,2.6,f*2.2,1.9,.7,.8); s.block('#ff7a4a',-1.1,3.1,f*2.2,2.1,.36,.9); for(let i=0;i<3;i++)s.block('#ffc2a0',-1.7+i*.6,3.3,f*2.2,.12,.05,.92) }
     },{on})
-    const paw=crew.part(s=>{ s.beam('#fffaf0',[0,0,0],[.4,2.6,0],.95); s.ball('#fffaf0',.42,2.9,0,.78,8,5); disc(s,'#ff9a8a',.42,2.9,.7,.3,8) },{on:cat,at:[1.75,4,0]})
+    const paw=crew.part(s=>{ s.beam(plaster,[0,0,0],[.4,2.6,0],.95); s.ball(plaster,.42,2.9,0,.78,8,5); disc(s,'#ff9a8a',.42,2.9,.7,.3,8) },{on:cat,at:[1.75,4,0]})
     const plates=[0,1,2,3,4,5].map(i=>crew.part(s=>{
       s.drum([red,teal,gold][i%3],0,0,0,.6,.95,.2,10)
-      s.block('#fffaf0',0,.42,0,.95,.44,.55)
+      s.block(china,0,.42,0,.95,.44,.55)
       s.block(['#ff7a4a','#ffd45e','#ff5f86'][i%3],0,.72,0,1.05,.2,.62)
     },{on}))
     return time=>{
@@ -153,7 +156,7 @@ export const acts={
   // The tiger never burns its tongue. It says.
   ramen(crew,on) {
     crew.part(s=>{
-      s.drum(red,0,.4,0,1.9,3.7,2.5,16,0,0); s.drum(milk,0,2,0,3.2,3.6,.35,16,0,0); s.drum(milk,0,0,0,1.7,1.5,.45,12)
+      s.drum(red,0,.4,0,1.9,3.7,2.5,16,0,0); s.drum(china,0,2,0,3.2,3.6,.35,16,0,0); s.drum(china,0,0,0,1.7,1.5,.45,12)
       s.drum('#ffcf6a',0,2.7,0,0,3.6,.08,16,0,1)
       for(const f of both) { s.wheel(milk,-2,2.95,f*1.9,.66,.3,10,'z',pink); s.drum('#ffb02e',1.9,2.8,f*1.7,.55,.55,.25,8) }
       s.block('#2f7a4a',2.7,3.7,0,1.2,2.2,.16)
@@ -208,8 +211,8 @@ export const acts={
   papers(crew,on) {
     const fighters=both.map(k=>{
       const body=crew.part(s=>{
-        s.drum('#f2ecdc',0,.6,0,1.25,1.25,5.4,12,0,1)
-        s.drum('#d9cfb8',0,5.98,0,.8,.8,.06,10,0,1)
+        s.drum(plaster,0,.6,0,1.25,1.25,5.4,12,0,1)
+        s.drum(0xd9cfb8,0,5.98,0,.8,.8,.06,10,0,1)
         for(const f of both) {
           s.block('#4a4458',0,4.95,f*1.24,1.6,.4,.1)
           for(let i=0;i<4;i++)s.block('#a9a0a8',k*-.05,1.2+i*.34,f*1.24,1.5-(i%2)*.4,.13,.08)
@@ -219,7 +222,7 @@ export const acts={
         s.drum(k<0?'#3fa9ff':red,0,2.2,0,1.32,1.32,.5,12,0,0)
         for(const j of both)s.beam(night,[j*.5,.7,0],[j*.6,0,.1],.3)
       },{on,at:[k*2.7,0,0]})
-      const arms=[0,1].map(i=>crew.part(s=>{ s.beam('#d9cfb8',[0,0,0],[-k*1.5,0,0],.34); s.ball(k<0?'#3fa9ff':red,-k*2,0,0,.82,9,5) },{on:body,at:[-k*.9,3.2-i*.5,i?-.7:.7]}))
+      const arms=[0,1].map(i=>crew.part(s=>{ s.beam(0xd9cfb8,[0,0,0],[-k*1.5,0,0],.34); s.ball(k<0?'#3fa9ff':red,-k*2,0,0,.82,9,5) },{on:body,at:[-k*.9,3.2-i*.5,i?-.7:.7]}))
       return {body,arms,k}
     })
     return time=>{
@@ -266,11 +269,11 @@ export const acts={
   cows(crew,on) {
     const herd=both.map((k,i)=>{
       const head=crew.part(s=>{
-        s.hull(i?'#b8683a':'#fbf4ea',[[-1,-1.6,-1.1],[1,-1.6,-1.1],[1,-1.6,1.1],[-1,-1.6,1.1]],[[-1.35,1.5,-1.2],[1.35,1.5,-1.2],[1.35,1.5,1.2],[-1.35,1.5,1.2]])
+        s.hull(i?0xe08a50:plaster,[[-1,-1.6,-1.1],[1,-1.6,-1.1],[1,-1.6,1.1],[-1,-1.6,1.1]],[[-1.35,1.5,-1.2],[1.35,1.5,-1.2],[1.35,1.5,1.2],[-1.35,1.5,1.2]])
         for(const f of both) {
           s.block('#ff9ab0',0,-1.2,f*1.25,2.1,1.1,.6)
           for(const j of both) { s.block(night,j*.5,-1.1,f*1.58,.26,.34,.1); s.wheel('#ffffff',j*.72,.55,f*1.22,.4,.16,9,'z'); s.wheel(night,j*.68,.5,f*1.34,.2,.1,8,'z') }
-          s.block(i?'#fbf4ea':'#4a2c3c',i?0:.95,1,f*1.18,i?.7:.8,1.05,.12)
+          s.block(i?plaster:'#4a2c3c',i?0:.95,1,f*1.18,i?.7:.8,1.05,.12)
         }
         for(const j of both) { s.beam('#e8d3a0',[j*.9,1.5,0],[j*1.6,2.5,0],.34) }
         s.drum(red,0,-2,0,1.05,1.05,.32,10,0,0); s.drum(gold,0,-2.75,1.05,.5,.25,.7,8)
@@ -297,7 +300,7 @@ export const acts={
   chipper(crew,on) {
     crew.part(s=>{
       const cone=(i,r,y)=>[r*cos(i*TAU/12),y,r*sin(i*TAU/12)]
-      for(let i=0;i<12;i++)s.face(i%2?'#3fa9ff':'#fffaf0',cone(i,.7,0),cone(i,2.5,4.2),cone(i+1,2.5,4.2),cone(i+1,.7,0))
+      for(let i=0;i<12;i++)s.face(i%2?'#3fa9ff':plaster,cone(i,.7,0),cone(i,2.5,4.2),cone(i+1,2.5,4.2),cone(i+1,.7,0))
       for(let i=0;i<20;i++) { const a=i*2.4, r=.45*Math.sqrt(i); s.beam(i%2?gold:'#ffdc74',[r*cos(a),3.4,r*sin(a)],[r*1.35*cos(a+.3),5.1+.9*abs(sin(i*2.1)),r*1.35*sin(a+.3)],.42) }
     },{on})
     const fish=crew.part(s=>{
@@ -323,7 +326,7 @@ export const acts={
   // Socks go in as pairs. Nobody asks.
   laundry(crew,on) {
     const box=crew.part(s=>{
-      s.block('#f4f7ff',0,3.6,0,6.6,7.2,3.6)
+      s.block(0xeef4ff,0,3.6,0,6.6,7.2,3.6)
       for(const f of both) {
         s.block('#9fd8ff',0,6.4,f*1.84,6.2,1,.1); s.block(night,1.7,6.4,f*1.92,2,.55,.08)
         for(let i=0;i<3;i++)s.wheel([pink,gold,teal][i],-2.5+i*.85,6.4,f*1.92,.26,.1,8,'z')
