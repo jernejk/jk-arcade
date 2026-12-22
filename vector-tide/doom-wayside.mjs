@@ -123,12 +123,12 @@ function lamp(){
 }
 // A gantry that used to carry signs across the whole road. The arm is torn
 // off past the middle. Its soffit clears the ship and the lens by a storey.
-function gantry(long){
+function gantry(){
  const s=new Section(),box=(x,y,w,d)=>[[x-w,y,-d],[x+w,y,-d],[x+w,y,d],[x-w,y,d]];
  s.beam(shade,[-13.4,-1.4,0],[-18.6,-1.4,0],1.7,3.2);
  s.hull(ink,box(-18.4,-5,1.9,2.1),box(-18.4,.4,1.6,1.8));
  s.hull([shade,shade,stone,stone],box(-18.4,.4,1.15,1.3),box(-17.7,15.6,.78,.95));
- const rail=long?[[-17.7,15.2],[-11,16.7],[-4,17.3],[2.6,16.7],[6.4,15.3]]:[[-17.7,15.2],[-12.4,16.4],[-8.0,16.1],[-5.4,14.7]];
+ const rail=[[-17.7,15.2],[-11,16.7],[-4,17.3],[2.6,16.7],[6.4,15.3]];
  for(let i=1;i<rail.length;i++){
   const [x,y]=rail[i-1],[a,b]=rail[i],t=i/rail.length;
   for(const z of [-1.05,1.05]){
@@ -224,31 +224,22 @@ function row(scene,course,name,section,posts,{ahead,rise,light,hinge}){
 
 export function wayside({scene,course,sky}){
  const r=rand(4417);
- const streets=[[.1885,.272,2.184,2.281],[.4085,.4835,2.319,2.487],[.5405,.629,2.538,2.687]];
- const lamps=streets.flatMap(([a,b,from,to],run)=>{
-  const out=[];
-  for(let q=a,i=0;q<b;q+=.0056,i++){
-   const side=i%2?1:-1;
-   // The torn plate dips across the right shoulder here. Leave it the space.
-   if(side>0&&q>.200&&q<.240)continue;
-   out.push({q,side,from,to,run,dead:r(),size:.94+.12*r()});
-  }
-  return out;
- });
- // Arms reach in from the left only. The summit, the tower, the patrol and
- // the second summit all stand on the right.
- const spans=[[.4470,1],[.4585,0],[.4705,1],[.5475,1],[.5610,0],[.5745,1],[.5905,0],[.6070,1],[.6215,0]]
-  .map(([q,long])=>({q,long,side:1,from:q<.5?2.319:2.538,to:q<.5?2.487:2.687}));
+ // Old lamps stand along the torn plate only. The six cities bring their own.
+ const lamps=[];
+ for(let q=.1885,i=0;q<.272;q+=.0056,i++){
+  const side=i%2?1:-1;
+  // The plate dips across the right shoulder here. Leave it the space.
+  if(side>0&&q>.200&&q<.240)continue;
+  lamps.push({q,side,from:2.184,to:2.281,dead:r(),size:.94+.12*r()});
+ }
+ // One last gantry behind the ceiling of Undertow. Its arm reaches in from the
+ // left, because the second summit stands on the right.
+ const spans=[{q:.6262,side:1,from:2.538,to:2.687}];
  const needles=[];
  for(let q=.7585;q<.861;q+=.0102)for(const side of [-1,1])needles.push({q,side,from:2.748,to:2.865});
 
- const amber=new Color(0xffc184),cold=new Color(0x86e6c2),off=new Color(0x2c2f45),ember=new Color(0xb9764f),mint=new Color(0x8ff5cf);
- const streetLight=(c,{run,dead})=>{
-  if(run===0)c.copy(dead<.14?off:amber);
-  else if(run===1)c.copy(dead<.42?off:cold);
-  else c.copy(dead<.76?off:ember);
- };
- const spanLight=(c,{q})=>c.copy(q<.5?cold:off).multiplyScalar(q<.5?.8:1);
+ const amber=new Color(0xffc184),off=new Color(0x2c2f45),mint=new Color(0x8ff5cf);
+ const streetLight=(c,{dead})=>c.copy(dead<.14?off:amber),spanLight=c=>c.copy(off);
  // Each pair wakes about four seconds before the ship arrives, in order, so
  // the light always runs ahead towards the last gate.
  const wake=(c,{q},lead)=>{
@@ -258,8 +249,7 @@ export function wayside({scene,course,sky}){
  const sheet=tornSky(scene,course,sky?.haze?.value);
  const rows=[
   row(scene,course,'Street lamps',lamp(),lamps,{ahead:.062,rise:.016,light:streetLight,hinge:[16.1,-1.1]}),
-  row(scene,course,'Broken gantry · long',gantry(true),spans.filter(s=>s.long),{ahead:.056,rise:.018,light:spanLight,hinge:[-18.4,-1.4]}),
-  row(scene,course,'Broken gantry · short',gantry(false),spans.filter(s=>!s.long),{ahead:.056,rise:.018,light:spanLight,hinge:[-18.4,-1.4]}),
+  row(scene,course,'Broken gantry',gantry(),spans,{ahead:.056,rise:.018,light:spanLight,hinge:[-18.4,-1.4]}),
   row(scene,course,'Approach needles',needle(),needles,{ahead:.066,rise:.018,light:wake})
  ];
  return (t,p)=>{sheet(t,p);for(const update of rows)update(t,p)};

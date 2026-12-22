@@ -10,7 +10,9 @@ import {leverForm,paint as c,signalArm,signalBox,signalEye,signalPost} from './o
 const size=2.5;
 // Where each box stands, and how early its arm drops for the rider.
 export const posts=[
- {name:'TIDEWALL',q:.0965,x:30.4,y:2.2,yaw:-.62,from:2,to:2.106,clear:.0125,legs:true}
+ {name:'TIDEWALL',q:.0965,x:30.4,y:2.2,yaw:-.62,from:2,to:2.106,clear:.0125,legs:true},
+ // This one has no ground left under it. It is still on duty.
+ {name:'ELSEWHERE',q:.4005,x:-31,y:1.6,yaw:.5,from:2.31,to:2.408,clear:.0165,legs:false}
 ];
 
 // A box for two, with a gallery on the side of the road and a tall post.
@@ -51,7 +53,7 @@ export function sightings({k,layer}){
  });
  // One long pull that is done exactly when the arm falls.
  const lever=({q,clear},p)=>Math.max(0,Math.min(.62,(p-2-q+clear)/.007+.36));
- props.build();
+ props.build();shadeless(props.node,true);
  const crew=keepers(layer,cast.length,{name:'Keepers further on',seed:23,carry:cast.map(one=>one.carry)});
  return {posts:spots,crew,update(t,p){
   let any=false;

@@ -245,7 +245,7 @@ const closet={
  kettle:{a:[0xdb5a3e,0xf3e2c0,0x5f93a8,0xeda850,0xc8785c,0x7fb0a0],b:[0x4a4454,0x7a5846,0x3f5068],heads:[[3],[3],[3,4],[10],[10,4]],on:[[5],[8],[6],[5,16],[]]},
  hive:{a:[0xf4c868,0xf7e6bf,0xd98a34,0xe9b44c],b:[0x4a3226,0x6a4a30,0x3a2a2a],heads:[[3],[3],[4],[3]],on:[[5,16],[16],[5],[16]]},
  paper:{a:[0xffd2c6,0xfff4ec,0xc6f0e0,0xd9ccff,0xffe2a8],b:[0x8f6f92,0x6f7fa8,0xa86f7f],heads:[[3],[4],[3],[4]],on:[[5],[5,7],[],[7]]},
- under:{a:[0x7a5bd0,0x4a3f96,0x9a5bb8,0x3f6fb0,0xb8a8ea],b:[0x2a2450,0x3a2f5c,0x24304c],heads:[[3],[4],[3]],on:[[5],[6,16],[5,6],[16]]}
+ under:{a:[0xd8f2ff,0xffc4e6,0xa8ecdf,0xf2e6ff,0xffe0a4,0xb49cff],b:[0x2a2450,0x3a2f5c,0x24304c],heads:[[3],[4],[3]],on:[[5],[6,16],[5,6],[16]]}
 };
 export const cities=Object.keys(closet);
 export function looksOf(city,count,seed=5,extra=[]){

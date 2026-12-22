@@ -97,7 +97,7 @@ function mass(s,seed,{w=20,d=18,h=40,foot=-26,tone=plum,faces=[0]}={}){
 // ── The tram ───────────────────────────────────────────────────────────────
 // Nose along +z, wheels on y 0. Boiler in front, people behind. S is its size.
 const S=1.25;
-function tram(s){
+export function tram(s){
  const W=2.3,ring=(z,r)=>Array.from({length:8},(_,i)=>{const a=(i+.5)/8*TAU;return [r*cos(a),3.1+r*sin(a),z]});
  s.block(coal,0,1.15,0,3.8,.7,12.6);
  for(const z of [-5.2,-2.9,3.4,5.6])for(const d of [-1,1])wall(s,d*1.95,1,z,d*PI/2).disc(iron,0,0,1,8,.1,.5).disc(stone,0,0,.4,4,.16);

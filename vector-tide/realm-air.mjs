@@ -264,6 +264,95 @@ export function falls(parent,list,name,{deep=0x1c6f74,foam=0xd8fff2}={}){
  return {mesh,uniforms,set(time){material.uniforms.time.value=time}};
 }
 
+// ── A stream ───────────────────────────────────────────────────────────────
+// Water along any line, also upwards. `rows` are [left bank, right bank, wild]:
+// 0 is calm in its bed, 1 is falling, 2 has become spray. set(time,reach) lets it
+// run in from its spring, `reach` metres far.
+export function stream(parent,rows,name,{deep=0x12405c,glint=0x5fd0e8,foam=0xd4f6ff}={}){
+ const cols=6,xyz=[],at=[],index=[];
+ let run=0,before=null;
+ rows.forEach(([a,b,wild],j)=>{
+  const mid=a.map((v,i)=>(v+b[i])/2),wide=hypot(...a.map((v,i)=>b[i]-v));
+  if(before)run+=hypot(...mid.map((v,i)=>v-before[i]));before=mid;
+  for(let i=0;i<=cols;i++){
+   const u=i/cols;xyz.push(...a.map((v,n)=>v+(b[n]-v)*u));at.push((u-.5)*wide,run,wild,u);
+   if(i&&j){const q=j*(cols+1)+i;index.push(q-cols-2,q-1,q,q-cols-2,q,q-cols-1)}
+  }
+ });
+ const g=new T.BufferGeometry().setIndex(index);
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('at',new T.Float32BufferAttribute(at,4));
+ const uniforms={reach:{value:run},deep:{value:new T.Color(deep)},glint:{value:new T.Color(glint)},foam:{value:new T.Color(foam)},haze:{value:new T.Color(0x433a59)}};
+ const material=airy('Running water',`
+  attribute vec4 at;varying vec4 vAt;varying float vFar;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vAt=at;vFar=-mv.z;gl_Position=projectionMatrix*mv;}`,`
+  uniform float time,reach;uniform vec3 deep,glint,foam;${hazy}varying vec4 vAt;varying float vFar;${noise}
+  void main(){
+   float wild=min(vAt.z,1.),run=vAt.y-time*mix(4.5,13.,wild),x=vAt.x+.8*noise(vec2(vAt.x*.2,run*.05));
+   // In its bed it carries long glints. Where it falls they tear into threads.
+   float slow=noise(vec2(x*.42,run*.075)),fine=noise(vec2(x*1.5,run*.16+9.));
+   float shine=smoothstep(.56,.82,slow*.55+fine*.45),thread=smoothstep(.3,.68,slow*.5+fine*.5);
+   float bank=1.-smoothstep(.0,.07,min(vAt.w,1.-vAt.w)),head=smoothstep(reach-15.,reach-3.,vAt.y);
+   float white=mix(.7*bank+.16*shine,.25+.75*thread,wild);white=max(white,.9*head);
+   float ragged=min(vAt.w,1.-vAt.w)+.16*wild*(noise(vec2(run*.12,step(.5,vAt.w)*9.+3.))-.45);
+   float a=mix(1.,smoothstep(0.,.16,ragged)*(.35+.65*white),wild);
+   a*=1.-smoothstep(1.,2.,vAt.z+.35*(slow-.5)*wild);
+   a*=1.-smoothstep(reach-5.,reach,vAt.y+3.*slow);
+   vec3 c=mix(mix(deep,glint,shine),foam*.86,white);
+   gl_FragColor=vec4(mix(c,haze,thick(vFar)*.75)*a,a);
+   #include <colorspace_fragment>
+  }`,uniforms);
+ const mesh=quiet(new T.Mesh(g,material));mesh.name=name;mesh.renderOrder=1;parent.add(mesh);
+ return {mesh,uniforms,long:run,set(time,reach=run+20){material.uniforms.time.value=time;uniforms.reach.value=reach}};
+}
+
+// ── Swarms of small lights ─────────────────────────────────────────────────
+// They follow a line through the air the way starlings would: a ribbon that
+// swells, thins and turns over. `way` is that line, up to fourteen points in the
+// world. `head` and `tail` say how much of it they have flown, and the scene ties
+// them to the distance. Close by, each one is a spark with two soft wings.
+export function swarm(parent,way,name,{n=600,light=0xffb13a,core=0xfff0c4,size=.3,wide=4,speed=.03,seed=3,loose=.5}={}){
+ const at=[],r=rand(seed);
+ for(let i=0;i<n;i++)at.push(r(),r(),r(),r());
+ const g=cards(n,[['at',4,at]]),last=way.length-1;
+ const uniforms={way:{value:Array.from({length:14},(_,i)=>new T.Vector3(...way[Math.min(i,last)]))},span:{value:last},ends:{value:new T.Vector2(0,1)},
+  form:{value:new T.Vector4(wide,speed,size,loose)},light:{value:new T.Color(light)},core:{value:new T.Color(core)}};
+ const material=airy('Swarm',`
+  attribute vec4 at;uniform float time,span;uniform vec3 way[14];uniform vec2 ends;uniform vec4 form;
+  varying vec2 vAt;varying vec3 vLife;varying float vFar;
+  vec3 line(float u){
+   float f=clamp(u,0.,.9999)*span,i=floor(f);f-=i;int n=int(i);
+   vec3 a=way[max(n-1,0)],b=way[n],c=way[n+1],d=way[min(n+2,13)];
+   return .5*(2.*b+(c-a)*f+(2.*a-5.*b+4.*c-d)*f*f+(3.*b-a-3.*c+d)*f*f*f);
+  }
+  void main(){
+   float u=fract(at.x+time*form.y*(.88+.24*at.w)),a=at.y*6.2832+u*21.+time*(.5+.5*at.z);
+   vec3 p=line(u),ahead=line(u+.004)-p;
+   vec3 side=normalize(cross(ahead,vec3(0.,1.,0.))+vec3(1e-4,0.,0.));
+   // Two slow waves run along the ribbon, so it is never the same width twice.
+   float far=form.x*sqrt(at.z)*(.55+.27*sin(u*19.-time*.43)+.18*sin(u*43.+time*.31));
+   p+=side*cos(a)*far+vec3(0.,sin(a)*far*.62,0.);
+   p+=form.w*vec3(sin(time*1.7+at.y*40.),cos(time*1.3+at.z*50.),sin(time*1.1+at.w*60.));
+   float on=smoothstep(ends.x,ends.x+.02,u)*(1.-smoothstep(ends.y-.02,ends.y,u));
+   vec4 mv=viewMatrix*vec4(p,1.);vFar=-mv.z;
+   mv.xy+=position.xy*max(form.z*(.7+.6*at.w),vFar*.0021)*step(.001,on);
+   vAt=position.xy;vLife=vec3(on*(.62+.38*sin(time*1.9+at.x*90.)),at.w,sin(time*8.+at.y*60.));
+   gl_Position=projectionMatrix*mv;
+  }`,`
+  uniform vec3 light,core;uniform float flare;varying vec2 vAt;varying vec3 vLife;varying float vFar;
+  void main(){
+   float d=length(vAt);
+   // Wings open and shut a little more than once a second. Far away there is only the glow.
+   float wing=(1.-smoothstep(.3,.62,length(vec2(abs(vAt.x)-.42,(vAt.y-.16)*(1.6+.5*vLife.z)))))*(1.-smoothstep(30.,90.,vFar));
+   float heart=exp(-d*d*16.),halo=max(0.,exp(-d*d*3.4)-.035);
+   vec3 c=light*(halo*.62+wing*.3)+core*heart*1.15;
+   float k=vLife.x*exp(-vFar*vFar*1.5e-6);
+   gl_FragColor=vec4(c*k*flare,(heart*.6+wing*.1)*k);
+   #include <colorspace_fragment>
+  }`,uniforms);
+ const mesh=quiet(new T.Mesh(g,material));mesh.name=name;mesh.renderOrder=4;parent.add(mesh);
+ return {mesh,uniforms,set(time,tail=0,head=1){material.uniforms.time.value=time;uniforms.ends.value.set(tail,head);mesh.visible=head-tail>.02;g.instanceCount=max(1,Math.ceil(n*(.4+.6*tune.crowd)))}};
+}
+
 // ── The arms of a lighthouse ───────────────────────────────────────────────
 // {at,color,long,speed,phase}: two beams that turn slowly round the lamp.
 export function beacons(parent,list,name='Lighthouse beams'){

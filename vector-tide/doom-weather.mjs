@@ -300,6 +300,20 @@ function stream(scene,course){
   for(let step=0;step<8&&throughRoad(piece);step++)from.addScaledVector(beside,-22);
   pieces.push(piece);i++;tries=0;
  }
+ // Hivecourt brings down a stitcher here. Take away what would drift across that,
+ // instead of rolling again, so that every other piece keeps its place.
+ const tall=course.point(2.4635,-50,34).p,seen=new Vector3();
+ const hides=piece=>{
+  for(let p=2.402;p<2.456;p+=.003){
+   const u=(p-piece.launch)/piece.length;if(u<=0||u>=1)continue;
+   const eye=course.point(p-.0038,5,7.5).p,ray=seen.copy(tall).sub(eye),reach=ray.length();ray.divideScalar(reach);
+   place(at,piece,u);at.sub(eye);
+   const along=at.dot(ray);
+   if(along>0&&along<reach+90&&at.addScaledVector(ray,-along).length()<piece.size+44*(.35+.65*along/reach))return true;
+  }
+  return false;
+ };
+ for(let i=pieces.length;i--;)if(hides(pieces[i]))pieces[i].size=0;
  const pose=new Object3D();
  const rose=new Color(0xff9c86),mint=new Color(0x6af0b6),amber=new Color(0xffc487);
  let warm=false;
