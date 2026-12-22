@@ -111,7 +111,8 @@ export function bolts(parent, count, { core = '#ffffff', body = '#86ccff', edge 
     // far it strays as a share of its length (0 is a straight beam), `fork` how many
     // side arms (0 to 2), `run` how clearly light runs along it, `sag` how far it hangs.
     put(ax, ay, az, bx, by, bz, { width = .4, power = 1, seed = 0, sway = .1, fork = 0, run = 1, sag = 0 } = {}) {
-      if (n >= count || !(power > 0)) return false
+      // An arc from a point to itself has no direction, and a shader no answer to that.
+      if (n >= count || !(power > 0) || !(Math.hypot(bx - ax, by - ay, bz - az) > 1e-3)) return false
       from.setXYZW(n, ax, ay, az, width); to.setXYZW(n, bx, by, bz, power)
       mood.setXYZW(n, fork, run, seed % 97 / 97, sway); hang.setX(n, sag)
       n++

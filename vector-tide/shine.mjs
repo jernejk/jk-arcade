@@ -17,7 +17,7 @@
 import * as T from './three.mjs'
 import './light.mjs'
 import { rand } from './tracks.mjs'
-import { neonLight, peak } from './neon-light.mjs'
+import { lamps, neonLight, peak } from './neon-light.mjs'
 import { strips, walls } from './shine-faces.mjs'
 import { nightShow } from './nights.mjs'
 import { spotUniforms, spotText, pickSpots, clearSpots } from './spots.mjs'
@@ -413,8 +413,11 @@ ${around}
 vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
  vec3 n=normalize(vUp),v=normalize(cameraPosition-vPlace),paint=min(c,vec3(1.));
  vec3 add=(neonAt(vPlace+n*2.6)*1.1+spotsAt(vPlace,n)*1.4)*(paint+.4*dot(paint,vec3(.3,.5,.2))+.01);
- float f=.03+.97*pow(1.-clamp(dot(n,v),0.,1.),4.6),puddle=smoothstep(.36,.66,texture2D(shineSpeckle,vPlace.xz*.00813).r);
- add+=skyAt(reflect(-v,n))*f*shineWet*(.55+.45*puddle)*.2;
+ // A road that has lost its mirror on the way stays dry, as in the full version.
+ if(surfaceWet.x<=0.){
+  float f=.03+.97*pow(1.-clamp(dot(n,v),0.,1.),4.6),puddle=smoothstep(.36,.66,texture2D(shineSpeckle,vPlace.xz*.00813).r);
+  add+=skyAt(reflect(-v,n))*f*shineWet*(.55+.45*puddle)*.2;
+ }
  if(shineFlow>0.){
   float u=abs(lane.x-.5),run=fract(lane.y*.21-shineTime*1.6);
   add+=shineAccent*tint*(1.-smoothstep(.0012,.003,abs(u-.1705)))*shineFlow*(.16+1.5*run*run*run*(1.-smoothstep(.97,1.,run)));
@@ -499,8 +502,14 @@ const brief = {
     ['#include <opaque_fragment>', 'outgoingLight+=litLight(diffuseColor.rgb,normal,vViewPosition);\n']] }
 }
 
+// Three keeps every program that a material has had, but only the values of the last
+// one it built. On the way back to an earlier version it builds nothing. So each
+// version hands over what the other one needs as well, or that would stand still.
+const needs = Object.fromEntries(Object.keys(full).map(key => [key,
+  Object.keys(shared).filter(name => new RegExp('uniform[^;]*\\b' + name + '\\b').test(full[key].text + brief[key].text))]))
+
 // Chain behind whatever the material already does to its shader. All of them are
-// in the same version, full or brief. One that is still in the other builds anew.
+// in the same version, full or brief. One that is still in the other changes over.
 let versions = full
 const patched = new WeakMap()
 function renew(material) {
@@ -518,7 +527,7 @@ function patch(material, key) {
     const vertexText = splice(shader.vertexShader, ...kind.vertex), fragmentText = splice(shader.fragmentShader, ...kind.fragment)
     if (!vertexText || !fragmentText) return
     shader.vertexShader = vertexText; shader.fragmentShader = fragmentText
-    for (const name in shared) if (new RegExp('uniform[^;]*\\b' + name + '\\b').test(kind.text)) shader.uniforms[name] = shared[name]
+    for (const name of needs[key]) shader.uniforms[name] = shared[name]
   }
   material.customProgramCacheKey = () => base + (versions === full ? '|' : '|brief ') + key
   if (key === 'lamp') material.defines = { ...material.defines, LAMP_SHARE:'' }
@@ -563,22 +572,32 @@ export const finishOf = course => finish[course.base?.id ?? course.id] ?? (cours
 //  dress(root)  for objects that arrive later, such as the ships of a race
 //  update(time, rich, camera)  rich is 1 with everything on, and 0 without the
 //                              panes, metal, gloss and weather
-//  brief(on)    changes to the other version of all materials
+//  brief(on, calm)  changes to the other version of all materials. While somebody
+//               races it is not calm: then the map of light stays the one there is
+//  prepare(compile)  gets the brief version of a few more materials ready ahead of
+//               such a change, and says whether there are any left
 //  dispose()
 export function shine(scene, course, sky, short = false) {
   const look = finishOf(course), sizes = new Map(), size = new T.Vector3()
   versions = short ? brief : full
+  const found = look.neon > 0 ? lamps(scene) : []
+  let light = null, coarse, waiting = null
   // A phone on Saver should not spend its loading time on a fine map of light.
-  const light = look.neon > 0 ? neonLight(scene, course.base ?? course, short ? { limit:150000 } : {}) : null
+  function bake(rough) {
+    light?.texture.dispose()
+    coarse = rough
+    light = found.length ? neonLight(found, course.base ?? course, rough ? { limit:150000 } : {}) : null
+    shared.neonMap.value = light?.texture ?? null
+    shared.neonGain.value = light ? peak * look.neon : 0
+    if (light) { shared.neonFrom.value.copy(light.from); shared.neonScale.value.copy(light.scale) }
+  }
+  bake(short)
   const count = { tubes:0, bands:0, panels:0, round:0, split:0, walls:0, materials:0 }
   shared.shineFlow.value = look.flow; shared.shineWet.value = look.wet; shared.shineSheen.value = look.sheen
   shared.shineRooms.value = look.rooms; shared.shineBand.value = look.band
   shared.shineGem.value = look.gem; shared.shineHeat.value = look.heat; shared.shineRain.value = 0; shared.shineLantern.value = look.lantern
   shared.shineBelow.value.set(look.below?.[0] ?? '#000000').multiplyScalar(look.below?.[1] ?? 0)
   shared.shineAccent.value.set(course.id === 'prism' ? '#ffffff' : course.accent)
-  shared.neonMap.value = light?.texture ?? null
-  shared.neonGain.value = light ? peak * look.neon : 0
-  if (light) { shared.neonFrom.value.copy(light.from); shared.neonScale.value.copy(light.scale) }
 
   function selfLit(o, still) {
     let scale
@@ -599,6 +618,7 @@ export function shine(scene, course, sky, short = false) {
     if (still && look.glass && look.skin) count.walls += walls(o.geometry)
   }
   function dress(root) {
+    waiting = null
     root.updateMatrixWorld(true)
     root.traverse(o => {
       const m = o.material
@@ -625,8 +645,20 @@ export function shine(scene, course, sky, short = false) {
   const { neonMap, neonFrom, neonScale, neonGain, skyMid } = shared
   const show = nightShow({ scene, course:course.base ?? course, sky, light:{ neonMap, neonFrom, neonScale, neonGain, skyMid } })
   dress(scene)
+  // One mesh for every program that the brief version will need: Three builds another
+  // one of the same material for a crowd.
+  function line() {
+    const seen = new Set(), list = []
+    scene.traverse(o => {
+      if (!o.material || !patched.has(o.material)) return
+      const key = [o.material.id, !!o.isInstancedMesh, !!o.instanceColor].join()
+      if (!seen.has(key)) { seen.add(key); list.push(o) }
+    })
+    return list
+  }
   return {
-    look, light, count, dress,
+    look, count, dress,
+    get light() { return light },
     update(time, rich, camera) {
       shared.shineTime.value = time
       shared.shineRain.value = show?.(time, camera, rich) ?? 0
@@ -641,11 +673,25 @@ export function shine(scene, course, sky, short = false) {
       shared.shineSun.value.copy(sky.sun.value)
       shared.shineSunTint.value.copy(sky.sunColor.value)
     },
-    brief(on) {
+    brief(on, calm = true) {
       const next = on ? brief : full
+      if (calm && coarse !== on) bake(on)
       if (versions === next) return
       versions = next
       scene.traverse(o => { if (o.material) renew(o.material) })
+    },
+    prepare(compile) {
+      if (versions === brief) return false
+      waiting ??= line()
+      for (const o of waiting.splice(-3)) {
+        // Its children wait for their own turn, or they would keep the wrong version.
+        const { children } = o
+        o.children = []
+        versions = brief; renew(o.material); compile(o)
+        versions = full; renew(o.material)
+        o.children = children
+      }
+      return waiting.length > 0
     },
     // Call this before the next scene is built: its scenery brings its own lights.
     dispose() { light?.texture.dispose(); shared.neonMap.value = null; shared.neonGain.value = 0; clearSpots() }

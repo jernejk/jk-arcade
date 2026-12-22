@@ -299,7 +299,10 @@ function atlas(index,stop=0){
  atlasRoute=guideRoute(c);
  if(typeof stop==='string')stop=Math.max(0,atlasRoute.findIndex(s=>stopSlug(s.title)===stop));
  stopIndex=stop;
- view='atlas';vis.resetBudget();vis.load(c);vis.clear();
+ view='atlas';
+ // Another circuit starts with a fresh budget anyway.
+ if(vis.course===c)vis.resetBudget();else vis.load(c);
+ vis.clear();
  const next=shows[Number.isInteger(lastLight)&&shows[lastLight]?(lastLight+1)%shows.length:0];
  vis.lightBridge?.(next.colors);
  screen('atlas',tourBrowser(c,index,atlasRoute[stop],atlasRoute.length,buttons,radio));

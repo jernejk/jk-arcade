@@ -134,7 +134,8 @@ export function clouds(parent, puffs, { shades = ['#8f93bd', '#b3b6d8', '#d9d6ea
     const mesh = new T.InstancedMesh(geometry, material, list.length)
     list.forEach((from, i) => mesh.setMatrixAt(i, at.compose(place.fromArray(puffs, from), still, size.fromArray(puffs, from + 3))))
     mesh.name = name; mesh.userData.dynamic = true; mesh.customDepthMaterial = noShadow
-    mesh.computeBoundingSphere()
+    // The heads of the folds stand out from the balls, by .38 of the .17 in the shader.
+    mesh.computeBoundingSphere(); mesh.boundingSphere.radius *= 1.07
     root.add(mesh)
   }
   parent.add(root)
@@ -143,10 +144,12 @@ export function clouds(parent, puffs, { shades = ['#8f93bd', '#b3b6d8', '#d9d6ea
 
 // Low cloud that flows across the deck from one rail to the other, in a few thin
 // layers. Between them the ships leave their shadows. `spans` are places round the lap.
+// One that ends before it begins, like [.95, .05], runs over the start line.
 export function spill(parent, course, spans, { colour = '#ffffff', layers = 3, high = .95, power = .5, name = 'Cloud on the road' } = {}) {
   const position = [], across = [], index = [], base = course.base ?? course
   for (let layer = 0; layer < layers; layer++) for (const [from, to] of spans) {
-    const a = from * base.length, long = (to - from) * base.length, steps = Math.ceil(long / 4)
+    const a = from * base.length, long = (to < from ? to + 1 - from : to - from) * base.length, steps = Math.ceil(long / 4)
+    if (!(steps > 0)) continue
     for (let i = 0; i <= steps; i++) {
       const f = base.at(a + long * i / steps), h = .28 + (high - .28) * layer / Math.max(1, layers - 1)
       for (const side of [-1, 1]) {

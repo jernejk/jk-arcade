@@ -71,13 +71,14 @@ export function lamps(root) {
   return [...found.values()]
 }
 
-// The box of light around a circuit. `limit` is the largest number of cells.
+// The box of light around a circuit. `limit` is the largest number of cells. In place
+// of a scene it also takes the lamps that somebody has found in one before.
 export function neonLight(root, course, { limit = 620000, margin = 46 } = {}) {
   const box = new T.Box3()
   for (let s = 0; s < course.length; s += 9) box.expandByPoint(course.at(s).p)
   box.min.x -= margin; box.max.x += margin; box.min.z -= margin; box.max.z += margin
   box.min.y -= 14; box.max.y += 52
-  const sources = lamps(root).filter(lamp => box.distanceToPoint(new T.Vector3(lamp.x, lamp.y, lamp.z)) < 30)
+  const sources = (Array.isArray(root) ? root : lamps(root)).filter(lamp => box.distanceToPoint(new T.Vector3(lamp.x, lamp.y, lamp.z)) < 30)
   if (!sources.length) return null
   const size = box.getSize(new T.Vector3())
   let cell = 6

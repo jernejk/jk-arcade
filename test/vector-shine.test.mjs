@@ -18,7 +18,7 @@ import {glow,glowValue,flareValue,burn} from '../vector-tide/tune.mjs'
 import {develop} from '../vector-tide/grade.mjs'
 import {chapters,lookOf} from '../vector-tide/looks.mjs'
 import {roadClearance} from './vector-clearance.mjs'
-import {compiled,sound,backwards,shaky} from './vector-glsl.mjs'
+import {compiled,sound,backwards,shaky,guessed,uniformsIn} from './vector-glsl.mjs'
 
 const course=id=>buildCourse(tracks.find(t=>t.id===id))
 const skyColors=()=>({
@@ -102,56 +102,117 @@ test('a sign lights the street in its own colour and paint gives no light at all
   for(const [short,most] of [[false,640000],[true,160000]]){
     const kit=shine(scene,c,skyColors(),short)
     assert.ok(cells(kit.light)<=most,(short?'brief':'full')+' bakes '+cells(kit.light)+' cells')
-    kit.dispose()
+    // Another quality on the same scene brings the map that belongs to it, and lets go
+    // of the last one. In the middle of a race the map stays.
+    const first=kit.light,size=cells(first)
+    // All the light around the sign. In a coarse map one spot alone may be off.
+    const around=box=>{const sum=[0,0,0];for(let x=-24;x<=24;x+=3)for(let y=-12;y<=24;y+=3)for(let z=-24;z<=36;z+=3)lightAt(box,...sign.localToWorld(new T.Vector3(x,y,z)).toArray()).forEach((v,i)=>{sum[i]+=v});return sum}
+    const before=around(first)
+    let freed=0;first.texture.addEventListener('dispose',()=>freed++)
+    kit.brief(!short,false);assert.ok(kit.light===first&&!freed)
+    kit.brief(!short);assert.equal(freed,1)
+    assert.ok(short?cells(kit.light)>size:cells(kit.light)<=160000,cells(kit.light)+' cells after '+size)
+    const {neonMap,neonFrom,neonScale}=compiled(sign.material,'basic').uniforms
+    assert.ok(neonMap.value===kit.light.texture&&neonFrom.value.equals(kit.light.from)&&neonScale.value.equals(kit.light.scale))
+    around(kit.light).forEach((value,i)=>assert.ok(Math.abs(value-before[i])<.3*Math.max(...before),`it is the same light: ${value} after ${before[i]}`))
+    kit.brief(short);assert.equal(cells(kit.light),size);kit.dispose()
   }
   clearSpots()
 })
 
-// The same sum as onRoad() in light.mjs: from a point on the flat triangle to the point
-// of the twisted road behind or in front of it, seen from the eye at the origin.
-test('a painted lane runs straight over a road whose banking changes',()=>{
+// onRoad() of light.mjs in plain numbers: from a point on the flat triangle to the point
+// of the twisted road behind or in front of it, seen from the eye at the origin. `lane` is
+// how far across the point is, and how far along its piece.
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},kept=(x,most)=>Math.max(-most,Math.min(most,x))
+function onRoad([x,y],{at,mid,half,way}){
+  const off=at.clone().sub(mid).addScaledVector(half,1-2*x),side=way.clone().cross(at),height=half.dot(side),clear=smooth(4,40,Math.abs(height))
+  if(clear<=0)return [x,y]
+  const go=[off.dot(side)*.5/height,off.dot(at.clone().cross(half))/height]
+  return [x+kept(go[0],.08)*clear,y+kept(go[1],1)*clear]
+}
+test('a painted lane runs straight over a road whose banking changes, from above, from below and at its own level',()=>{
   const c=course('circuit'),count=Math.ceil(c.length/3.1),points=[]
   for(let i=0;i<=count;i++){
     const f=c.at(i*c.length/count)
     for(const side of [-1,1])points.push(...f.p.clone().addScaledVector(f.right,side*f.width/2).toArray())
   }
-  const {laneMid,laneHalf,laneWay}=laneData(points,count),v=(list,i)=>new T.Vector3().fromArray(list,i*3)
+  const lanes=laneData(points,count),v=(list,i)=>new T.Vector3().fromArray(list,i*3)
   const mixed=(list,[a,b,d],[i,j,k])=>v(list,i).multiplyScalar(a).addScaledVector(v(list,j),b).addScaledVector(v(list,k),d)
-  const random=rand(5);let worst=0,folded=0
-  for(let n=0;n<4000;n++){
-    const i=1+Math.floor(random()*(count-1)),t=random(),corners=random()<.5?[2*i-2,2*i-1,2*i]:[2*i,2*i-1,2*i+1]
-    let a=random(),b=random();if(a+b>1){a=1-a;b=1-b}
-    const part=[a,b,1-a-b],across=corners.reduce((sum,k,j)=>sum+part[j]*(k%2),0)
-    // The camera of a race: a few metres up and some way back.
-    const f=c.at((i-1)*c.length/count-10-60*t,(random()-.5)*12,4+3*random())
-    const at=mixed(points,part,corners).sub(f.p),off=at.clone().sub(mixed(laneMid,part,corners).sub(f.p)).addScaledVector(mixed(laneHalf,part,corners),1-2*across)
-    const half=mixed(laneHalf,part,corners),side=mixed(laneWay,part,corners).cross(at),height=half.dot(side)
-    if(Math.abs(height)<40)continue
-    const u=across+off.dot(side)/height*.5
-    // Where the line of sight really meets the twisted piece: halve the way until it does.
-    const [L0,R0,L1,R1]=[2*i-2,2*i-1,2*i,2*i+1].map(k=>v(points,k).sub(f.p))
-    const miss=(x,y)=>{const p=L0.clone().lerp(R0,x).lerp(L1.clone().lerp(R1,x),y);return [p,p.clone().cross(at).length()/at.length()]}
-    let x=u,y=corners.reduce((sum,k,j)=>sum+part[j]*(k>=2*i?1:0),0),step=.2
-    for(let k=0;k<60;k++){
-      let best=miss(x,y)[1],go=null
-      for(const [dx,dy] of [[1,0],[-1,0],[0,4],[0,-4],[1,4],[-1,-4],[1,-4],[-1,4]]){const m=miss(x+dx*step*.1,y+dy*step*.1)[1];if(m<best){best=m;go=[dx,dy]}}
-      if(go){x+=go[0]*step*.1;y+=go[1]*step*.1}else step/=2
+  // One point of one triangle of piece i, as the shader gets it for an eye at `eye`.
+  const seen=(i,corners,part,eye)=>({
+    lane:[corners.reduce((sum,k,j)=>sum+part[j]*(k%2),0),corners.reduce((sum,k,j)=>sum+part[j]*(k>=2*i?1:0),0)],
+    at:mixed(points,part,corners).sub(eye),mid:mixed(lanes.laneMid,part,corners).sub(eye),half:mixed(lanes.laneHalf,part,corners),way:mixed(lanes.laneWay,part,corners)
+  })
+  const height=({at,half,way})=>half.dot(way.clone().cross(at)),triangles=i=>[[2*i-2,2*i-1,2*i],[2*i,2*i-1,2*i+1]]
+  // Where the line of sight really meets the twisted piece.
+  function truth(i,{at},eye,[x,y]){
+    const [a,b,d,e]=[2*i-2,2*i-1,2*i,2*i+1].map(k=>v(points,k).sub(eye)),across=b.clone().sub(a),along=d.clone().sub(a),twist=e.clone().sub(d).sub(across)
+    let far=1
+    for(let k=0;k<12;k++){
+      const miss=a.clone().addScaledVector(across,x).addScaledVector(along,y).addScaledVector(twist,x*y).addScaledVector(at,-far)
+      if(miss.length()<1e-7)return [x,y]
+      const dx=across.clone().addScaledVector(twist,y),dy=along.clone().addScaledVector(twist,x)
+      const step=miss.applyMatrix3(new T.Matrix3(dx.x,dy.x,-at.x,dx.y,dy.y,-at.y,dx.z,dy.z,-at.z).invert())
+      x-=step.x;y-=step.y;far-=step.z
     }
-    if(miss(x,y)[1]>.01)continue
-    worst=Math.max(worst,Math.abs(u-x)*26);folded=Math.max(folded,Math.abs(across-x)*26)
+    return null
   }
-  assert.ok(folded>.3,'the flat triangles alone push a line aside by '+folded.toFixed(2)+' m')
-  assert.ok(worst<.08&&worst<folded/5,'and corrected by '+worst.toFixed(3)+' m')
+  const random=rand(5),piece=c.length/count
+  for(const [where,low,high] of [['above',4,7],['below',-7,-4]]){
+    let folded=0,n=0,before=0,after=0,bent=0,left=0
+    for(let k=0;k<4000;k++){
+      // The last piece closes the lap. Every tenth look is at that one or at the first.
+      const i=k%10?1+Math.floor(random()*count):k%20?1:count,corners=triangles(i)[random()<.5?0:1]
+      let a=random(),b=random();if(a+b>1){a=1-a;b=1-b}
+      // The camera of a race: a few metres up and some way back.
+      const eye=c.at((i-1)*piece-10-60*random(),(random()-.5)*12,low+(high-low)*random()).p,point=seen(i,corners,[a,b,1-a-b],eye)
+      const now=onRoad(point.lane,point),real=truth(i,point,eye,now)
+      if(!real)continue
+      const [was,off]=[point.lane,now].map(lane=>lane.map((x,j)=>Math.abs(x-real[j])*[26,piece][j]))
+      assert.ok(off[0]<was[0]+.03&&off[1]<was[1]+.1,`never worse than before: ${off} m after ${was} m, piece ${i} from ${where}`)
+      // From about the height of the camera, three metres and more.
+      if(Math.abs(height(point))<120)continue
+      folded=Math.max(folded,was[0]);before+=was[0];after+=off[0];bent+=was[0]>.1;left+=off[0]>.1;n++
+    }
+    assert.ok(n>2500,n+' looks from '+where)
+    assert.ok(folded>.6&&bent>n*.03,`the flat triangles alone push ${bent} of ${n} looks aside, by up to ${folded.toFixed(2)} m`)
+    assert.ok(after<before/8&&left<bent/12&&left<n*.005,`from ${where} ${(after/n*100).toFixed(2)} cm are left of ${(before/n*100).toFixed(2)}, and ${left} looks of ${bent} are still more than 10 cm off`)
+  }
+  // An eye that sinks through the level of the road. There no surface is left to follow:
+  // the lines neither jump nor run away.
+  for(const i of [1,40,Math.floor(count/2),count]){
+    let last=null
+    for(let up=3;up>-3;up-=.01){
+      const point=seen(i,triangles(i)[0],[.3,.4,.3],c.at((i-1)*piece-14,2,up).p),now=onRoad(point.lane,point)
+      assert.ok(Math.abs(now[0]-point.lane[0])<=.08&&Math.abs(now[1]-point.lane[1])<=1)
+      if(last)assert.ok(Math.abs(now[0]-last[0])*26<.25&&Math.abs(now[1]-last[1])*piece<.6,`piece ${i} at ${up.toFixed(2)} m: ${now} after ${last}`)
+      if(Math.abs(height(point))<4)assert.deepEqual(now,point.lane)
+      last=now
+    }
+  }
+  const text=T.ShaderLib.basic.fragmentShader
+  for(const line of ['clear=smoothstep(4.,40.,abs(height))','if(clear<=0.)return uv;','vec2(-.08,-LANE_PIECE),vec2(.08,LANE_PIECE))*clear'])assert.ok(text.includes(line),'the shader does the same sum: '+line)
 })
 
 test('no shader of the game leans on maths that GLSL leaves undefined',()=>{
   assert.deepEqual(backwards('smoothstep(.9,.4,x)+smoothstep(.1,.4,y)'),['smoothstep(.9,.4,'])
   assert.deepEqual(shaky('pow(a-b,2.)*pow(1.-f,3.)*pow(max(dot(a,b),0.),8.)*pow(sin(x),2.)'),['pow(a-b,2.)','pow(sin(x),2.)'])
-  const folder=new URL('../vector-tide/',import.meta.url),wrong=[]
-  for(const name of readdirSync(folder).filter(n=>n.endsWith('.mjs')&&!n.startsWith('three')))
-    readFileSync(new URL(name,folder),'utf8').split('\n').forEach((line,i)=>{
+  // A texture read, or a slope, where the pixels next to this one may have gone another
+  // way. A branch on a uniform is the same for all of them.
+  const ask=body=>guessed(`uniform float on;uniform sampler2D m;varying vec2 at;float edge(float x){return fwidth(x);}\nvoid main(){${body}}`)
+  for(const fine of ['vec4 c=texture2D(m,at);if(at.x>.5)c*=2.;','if(on>0.)c=texture2D(m,at);','if(at.x>.5)c=textureLod(m,at,0.);','for(int i=0;i<4;i++)c+=texture2D(m,at);','if(on<=0.)return;float w=edge(at.x);'])
+    assert.deepEqual(ask(fine),[],fine)
+  for(const open of ['if(at.x>.5)c=texture2D(m,at);','if(at.x>.5)return;c=texture2D(m,at);','if(on>0.){if(at.y<0.)return;}c=texture2D(m,at);','if(at.x>.5)c*=2.;else c=vec4(fwidth(at.x));','if(at.x>.5)c*=edge(at.y);','float k=at.x;if(k>.5){c=dFdx(c);}'])
+    assert.equal(ask(open).length,1,open)
+  const folder=new URL('../vector-tide/',import.meta.url),wrong=[],read=name=>readFileSync(new URL(name,folder),'utf8')
+  const shared=new Set(['light.mjs','shine.mjs','spots.mjs','tune.mjs'].flatMap(name=>[...uniformsIn(read(name))]))
+  for(const name of readdirSync(folder).filter(n=>n.endsWith('.mjs')&&!n.startsWith('three'))){
+    const text=read(name)
+    text.split('\n').forEach((line,i)=>{
       if(!/^\s*\/\//.test(line))for(const text of [...backwards(line),...shaky(line)])wrong.push(`${name}:${i+1} ${text}`)
     })
+    for(const place of guessed(text,shared))wrong.push(name+' '+place)
+  }
   assert.deepEqual(wrong,[])
 })
 
@@ -177,8 +238,15 @@ test('the kit finds every hook in this version of Three and hands over every val
     return sum+shader.fragmentShader.length-own.fragmentShader.length
   },0)
   const long=check(),before=all.map(([m])=>[m.version,m.customProgramCacheKey()])
+  // Three keeps the values of one version only, the last one it has built. Whichever
+  // that is, it has to bring all the values of the other one as well.
+  const given=()=>all.map(([m,lib])=>compiled(m,lib).uniforms),rich=given()
   // Low, Saver and devices without a graphics card get a version that does far less.
   kit.brief(true)
+  given().forEach((values,i)=>{
+    assert.deepEqual(Object.keys(values).sort(),Object.keys(rich[i]).sort(),all[i][1])
+    for(const key in values)assert.ok(values[key]===rich[i][key],key+' is one and the same')
+  })
   all.forEach(([m],i)=>{
     assert.ok(m.version>before[i][0],'it is built anew')
     assert.notEqual(m.customProgramCacheKey(),before[i][1],'and not taken for the other one')

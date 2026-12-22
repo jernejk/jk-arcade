@@ -42,7 +42,10 @@ function tuft(random, tall, blades) {
 }
 
 export function meadow(parent, places, { tones = [0x8f9c4a, 0xb9ab56, 0x6d8a45], tall = 1.7, blades = 4, wind = [1, 0, .45], bend = .5, seed = 5, name = 'Meadow' } = {}) {
-  const count = places.length / 5, random = rand(seed), geometry = tuft(random, tall, blades)
+  // A tuft without a size cannot be bent. Leave it out.
+  const grown = []
+  for (let i = 0; i + 4 < places.length; i += 5) if (places[i + 3] > 0) grown.push(i)
+  const count = grown.length, random = rand(seed), geometry = tuft(random, tall, blades)
   const uniforms = {
     grassTime:{ value:0 }, grassWind:{ value:new T.Vector3(...wind).normalize() }, grassBend:{ value:bend }, grassGust:{ value:0 }, grassTall:{ value:tall },
     grassWave:{ value:[new T.Vector4(0, 0, -99, 0), new T.Vector4(0, 0, -99, 0)] }
@@ -84,18 +87,20 @@ export function meadow(parent, places, { tones = [0x8f9c4a, 0xb9ab56, 0x6d8a45],
   const mesh = new T.InstancedMesh(geometry, material, count), at = new T.Object3D(), tone = new T.Color(), other = new T.Color(), box = new T.Box3(), p = new T.Vector3()
   const palette = tones.map(t => new T.Color(t))
   // Shuffled, so that a share of the list is the same field, only thinner.
-  const order = Array.from({ length:count }, (_, i) => i)
-  for (let i = count - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
-  order.forEach((from, i) => {
-    const [x, y, z, size, hue] = places.slice(from * 5, from * 5 + 5)
+  for (let i = count - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [grown[i], grown[j]] = [grown[j], grown[i]] }
+  let biggest = 1
+  grown.forEach((from, i) => {
+    const [x, y, z, size, hue] = places.slice(from, from + 5)
+    biggest = Math.max(biggest, size)
     at.position.set(x, y, z); at.rotation.set(0, random() * 6.283, 0); at.scale.setScalar(size); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix)
     const slot = Math.min(palette.length - 1, Math.max(0, hue * (palette.length - 1))), low = Math.floor(slot)
     tone.copy(palette[low]).lerp(other.copy(palette[Math.min(palette.length - 1, low + 1)]), slot - low)
     mesh.setColorAt(i, tone.multiplyScalar(.86 + .28 * random()))
     box.expandByPoint(p.set(x, y, z))
   })
-  mesh.name = name; mesh.userData.dynamic = true
-  mesh.boundingSphere = box.getBoundingSphere(new T.Sphere()); mesh.boundingSphere.radius += tall * 4
+  mesh.name = name; mesh.userData.dynamic = true; mesh.visible = count > 0
+  // Two shocks at once throw a tip about five times its height to the side.
+  mesh.boundingSphere = box.getBoundingSphere(new T.Sphere()); mesh.boundingSphere.radius += tall * biggest * 6
   mesh.customDepthMaterial = noShadow
   parent.add(mesh)
   return {
@@ -104,7 +109,7 @@ export function meadow(parent, places, { tones = [0x8f9c4a, 0xb9ab56, 0x6d8a45],
     set(time, { waves = [], gust = 0 } = {}) {
       uniforms.grassTime.value = time; uniforms.grassGust.value = gust
       uniforms.grassWave.value.forEach((v, i) => { const w = waves[i]; if (w) v.set(w.x, w.z, w.r, w.power); else v.set(0, 0, -99, 0) })
-      mesh.count = Math.max(1, Math.ceil(count * tune.crowd))
+      mesh.count = Math.ceil(count * tune.crowd)
     }
   }
 }
@@ -123,7 +128,9 @@ export function sway(mesh, { from = [0, 1, 0], to = [0, 0, 0], wind = [1, 0, 0],
   // The folds come after the normals are made. Take the light from the slope one sees.
   const folds = mesh.material.isMeshBasicMaterial ? [] : [['fragmentShader', '#include <normal_fragment_begin>', `#include <normal_fragment_begin>
  {vec3 slope=cross(dFdx(vViewPosition),dFdy(vViewPosition));if(dot(slope,slope)>1e-20)normal=normalize(slope);}`]]
-  mesh.userData.dynamic = true
+  // The wind may blow it out of the space that it takes up when it hangs still. It is
+  // small: draw it whenever its owner is there.
+  mesh.userData.dynamic = true; mesh.frustumCulled = false
   mesh.material = patch(twin(mesh.material), uniforms, 'sway' + folds.length, [...folds,
     ['vertexShader', 'void main() {', `uniform float swayTime,swayPower,swayRipple,swayBeat;uniform vec3 swayWind,swayFrom,swayWay;${gusts}\nvoid main() {`],
     ['vertexShader', '#include <begin_vertex>', `#include <begin_vertex>

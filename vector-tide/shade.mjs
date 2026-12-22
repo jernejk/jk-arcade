@@ -11,7 +11,8 @@ const range=900;
 // crowds and their moving limbs. It would only do so for lights of the scene,
 // and a light with shadows is another shader for every material. These lights
 // are not in the scene, so nothing is compiled again when shadows come or go.
-const depth=()=>new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,colorWrite:false});
+// Every scene uses the same three materials. One that is cleared away leaves them.
+const depth=()=>Object.assign(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,colorWrite:false}),{dispose(){}});
 const plain=depth(),pictured=depth(),instanced=depth();
 
 // Things that race past stay out of the wide map, which is not drawn anew for

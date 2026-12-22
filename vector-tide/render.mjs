@@ -137,13 +137,14 @@ export class Visuals {
    // The next circuit may be lighter. Try one effect more than the last one
    // could carry, not all of them again.
    this.extras.set(Math.min(allowance('auto',this.device),this.extras.count+1));this.equip();
+   this.surfaces?.brief(!this.extras.count);
   }
   if(this.pixel!==1){this.pixel=1;this.resize()}
  }
  load(course){
   if(this.course===course)return;
+  this.water?.dispose();this.surfaces?.dispose();this.surfaces=null;
   this.resetBudget();
-  this.water?.dispose();this.surfaces?.dispose();
   if(this.scene)dispose(this.scene);
   this.course=course;this.forget();
   this.look=lookOf(course);this.evening=eveningOf(course);this.night=lookOf(course);
@@ -224,6 +225,15 @@ export class Visuals {
   if(this.extras.shed()){this.slow=0;return}
   if(this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
  }
+ // Without any of the effects the brief materials do as well, for far less. From the
+ // first effect that Auto gives up they are prepared, a few a frame, and with the last
+ // one gone they take over. Nobody has to wait for a program in the middle of a race.
+ simplify(){
+  const {extras,surfaces,renderer}=this;
+  if(this.quality!=='auto'||this.picture.lost||extras.count===allowance('auto',this.device))return;
+  if(surfaces.prepare(o=>renderer.compile(o,this.cam,this.scene)))return;
+  if(!extras.count&&!extras.fading&&renderer.info.programs.every(program=>program.isReady()))surfaces.brief(true,false);
+ }
  // Hand the look of this moment to everything that shades with it. The story
  // changes its light along the road, and so does a circuit that drives into the
  // night.
@@ -294,7 +304,7 @@ export class Visuals {
   if(!this.picture.fit()){
    // This card has no such buffer to draw into. Better a plain picture than a black
    // one: go on without any of the effects, as on Low.
-   this.device.flat=true;this.extras.set(0);this.equip();
+   this.device.flat=true;this.extras.set(0);this.equip();this.surfaces.brief(true,false);
    this.shine(this.along);this.raise();this.surfaces.update(this.idle,0,camera);
    this.renderer.render(this.scene,camera);
    return;
@@ -317,6 +327,7 @@ export class Visuals {
  draw(dt,view='home',motion=true,shot=null){
   this.clock+=dt;this.still=!dt;
   if(this.extras.fade(dt))this.equip();
+  this.simplify();
   const t=this.clock,cam=this.cam,c=this.course;
   const wide=this.w/this.h>1.18;
   const idle=this.idle=motion?t:0;
