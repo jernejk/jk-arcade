@@ -216,6 +216,9 @@ test('no light of a racer flashes more than three times in a second',()=>{
  assert.equal(flashes(seconds(3,t=>.5+.04*Math.sin(t*10*Math.PI)),rate),0);
  for(const [i,p] of plumes.entries()){
   assert.ok(p.rate<3,pilots[i].ship);
+  // What streams past one point: the beads, and the finest waves of the gas (see
+  // `wisp` in plasma.mjs). The browser test measures the picture itself.
+  assert.ok(p.beads[2]<3&&p.rags[2]*p.rags[3]*1.45*1.37/(2*Math.PI)<3,pilots[i].ship);
   for(const v of [0,.6,1]){
    const beat=seconds(4,t=>steady(i,t,v).length),middle=beat.reduce((a,b)=>a+b)/beat.length;
    assert.ok(flashes(beat.map(b=>b/middle),rate)<=3,pilots[i].ship);
@@ -342,6 +345,27 @@ test('the light on the road never flashes more than three times in a second',()=
  s.run(1,{input});s.me.charge=100;s.race.boost(s.me);s.run(.2,{input});
  s.run(.6,{input,each:race=>{s.me.impact=race.time%.2<.1?.6:0},after:()=>level.push(lit(s))});
  assert.ok(Math.max(...level)/Math.min(...level)<1.06,Math.min(...level)+' to '+Math.max(...level));
+});
+
+test('a row of crystals is one catch, with one flash and one ring',()=>{
+ for(const speed of [60,90,104]){
+  const s=stage(),row=s.race.layout.filter(g=>g.type==='spark').slice(0,3);
+  const input={steer:0,gas:1,brake:0,drift:false},white=[],rings=[],caught=[];
+  // Fly from one to the next, as fast as it goes.
+  const each=()=>Object.assign(s.me,{speed,vx:0,x:(row.find(g=>g.s>s.me.s-1)??row[2]).x});
+  s.alone(speed).race.layout.push(...row);
+  s.me.s=row[0].s-speed*.4;
+  s.run(.2,{input,each}).run(.2+30/speed+1.2,{input,each,after(){
+   const n=s.count('Caught crystals');
+   caught.push(n);rings.push(s.count('Rings'));
+   white.push(Math.max(0,...Array.from({length:n},(_,i)=>s.row('Caught crystals',i,16)[11])));
+  }});
+  const starts=list=>list.filter((v,i)=>v&&!list[i-1]).length;
+  assert.equal(s.me.collected.size,3,'all three were caught');
+  assert.equal(flashes(white,60),1,`${speed} m/s: white`);
+  assert.equal(starts(rings),1,`${speed} m/s: rings`);
+  assert.ok(Math.max(...caught)>=2,'they fly around the ship together');
+ }
 });
 
 test('only the pickups close to you throw a shadow',()=>{

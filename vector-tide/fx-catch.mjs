@@ -18,7 +18,11 @@ const gilt=matter('#fffbe6','#ffd464',{weight:.25,bounce:.4,drag:2.6,kind:kinds.
 export function catching(root,race,{place,halos,world,embers}) {
   const {me}=race,L=race.course.length
   const hold=race.layout.some(g=>g.type!=='pad')?treasures(root,'Caught',6):null
-  const slots=Array.from({length:6},()=>({at:-9,kind:'box',s:0,side:1,r:1,start:0,tone:tones.box,rung:true}))
+  // Crystals stand in rows, and at full speed you catch six in a second. That would
+  // flash six times, so a row is one long catch: the first one snaps, the next come
+  // in over the top and from the other side, and the last one closes with the ring.
+  const slots=Array.from({length:6},()=>({at:-9,kind:'box',s:0,side:1,r:1,start:0,tone:tones.box,rung:true,first:true,ring:true}))
+  let caughtAt=-9,row=0,side=1
   const f=frame(),g=frame(),p=new Vector3(),q=new Vector3()
   const look={angle:0,white:.6,share:1,solid:.35,high:1.3}
   let seen=me.lastPickup,next=0
@@ -42,9 +46,16 @@ export function catching(root,race,{place,halos,world,embers}) {
         const ds=seen.g.s-me.s
         c.s=Math.max(-2.5,Math.min(2.5,ds-Math.round(ds/L)*L))
         c.side=x<0?-1:1
-        c.r=Math.hypot(Math.max(1.7,Math.abs(x)),.6)
-        c.start=Math.atan2(.6,x<0?-Math.max(1.7,-x):Math.max(1.7,x))
         c.rung=false
+        if (c.kind!=='pad') {
+          row=c.kind==='box'||c.at-caughtAt>.6?0:(row+1)%3
+          caughtAt=c.at
+          if (row===0) side=c.side
+          else c.side=row===1?side:-side
+        }
+        c.first=row===0
+        c.r=Math.hypot(Math.max(1.7,Math.abs(x)),.6)
+        c.start=row===1?Math.PI/2:Math.atan2(.6,c.side*Math.max(1.7,Math.abs(x)))
       }
       for (const c of slots) {
         const life=lives[c.kind],age=now-c.at
@@ -57,13 +68,13 @@ export function catching(root,race,{place,halos,world,embers}) {
           continue
         }
         if (c.kind==='pad') {
-          // A pad has nothing to hold: three hoops run over the ship instead.
-          for (let k=0;k<3;k++) {
-            const u=(age-.055*k)/life
+          // A pad has nothing to hold: two gates of light run over the ship instead.
+          for (let k=0;k<2;k++) {
+            const u=(age-.15*k)/life
             if (u<=0||u>=1) continue
             place(f,me.s+4.6-8.5*u,me.x,.10)
             look.angle=0;look.high=.1
-            halos.ring(f.p,f.right,f.up,2.2+.35*k,.12,7,c.tone,Math.sin(Math.PI*u)*.75,look)
+            halos.ring(f.p,f.right,f.up,2.2+.5*k,.15,shapes.gate,c.tone,Math.sin(Math.PI*u)*.8,look)
           }
           continue
         }
@@ -73,8 +84,8 @@ export function catching(root,race,{place,halos,world,embers}) {
           path(f,c,w,nose)
           // It shrinks as it is caught, or it would hide the ship that caught it.
           const jump=age<snap?1.25-.25*smooth(0,snap,age):1-.72*smooth(.15,1,w)
-          const flash=age<snap?.85*(1-age/snap)**2:.55*smooth(.80,1,w)
-          hold?.put(f,prize,jump*(nose?.34:prize?.64:.50),4*age+15*age*age,flash,now*2.2+w*9)
+          const flash=!c.first?0:age<snap?.85*(1-age/snap)**2:prize?.55*smooth(.80,1,w):0
+          hold?.put(f,prize,jump*(nose?.34:prize?.64:.50),3*age+5*age*age,flash,now*2.2+w*4)
           // A comet's tail of its own, along the path it came.
           for (let k=0;k<4;k++) {
             const a=w-.045*k,b=a-.055
@@ -82,7 +93,7 @@ export function catching(root,race,{place,halos,world,embers}) {
             path(f,c,a,nose);path(g,c,b,nose)
             world.dart(f.p,g.p,(prize?.20:.14)*(1-k*.18)*(nose?.4:1),(prize?.16:.11)*(1-k*.2)*(nose?.4:1),c.tone,.75*(1-k*.22),.75*(1-k*.22)-.16,kinds.streak,.35,.7)
           }
-          if (age<snap+.16) {
+          if (c.first&&age<snap+.16) {
             // The snap: four short rays, a cross that opens and is gone.
             path(f,c,0,nose)
             const o=age/(snap+.16),far=(prize?2.6:1.9)*(1-(1-o)**3)*(nose?.4:1)
@@ -95,15 +106,21 @@ export function catching(root,race,{place,halos,world,embers}) {
           }
           continue
         }
-        // Absorbed: a ring closes on the hull, a second one leaves, stars fly.
-        const v=(age-life)/.34,prize=c.kind==='box'
-        place(f,me.s+(nose?5:-.2),me.x,nose?.5:1.35)
-        const wide=nose?.45:1
-        look.angle=now*4;look.high=nose?.5:1.35
-        halos.ring(f.p,f.right,f.up,wide*((prize?2.0:1.6)*(1-smooth(0,.70,v))+.35),.22*wide,shapes.arcs,c.tone,smooth(1,.45,v)*smooth(0,.10,v),look)
-        look.angle=0
-        halos.ring(f.p,f.right,f.up,wide*(.7+(prize?1.9:1.1)*(1-(1-v)**2.4)),.12*wide,shapes.plain,c.tone,(1-v)**1.6*.75,look)
-        if (!c.rung) {
+        // Absorbed: a ring closes on the hull behind a box, one leaves, stars fly.
+        const v=(age-life)/.34,prize=c.kind==='box',fresh=!c.rung
+        if (fresh) {
+          c.ring=true
+          if (!prize) for (const o of slots) if (o.kind==='spark'&&o.at>c.at) c.ring=false
+        }
+        if (c.ring) {
+          place(f,me.s+(nose?5:-.2),me.x,nose?.5:1.35)
+          const wide=nose?.45:1
+          look.angle=now*4;look.high=nose?.5:1.35
+          if (prize) halos.ring(f.p,f.right,f.up,wide*(2.0*(1-smooth(0,.70,v))+.35),.22*wide,shapes.arcs,c.tone,smooth(1,.45,v)*smooth(0,.10,v),look)
+          look.angle=0
+          halos.ring(f.p,f.right,f.up,wide*(.7+(prize?1.9:1.1)*(1-(1-v)**2.4)),.12*wide,shapes.plain,c.tone,(1-v)**1.6*.75,look)
+        }
+        if (fresh) {
           c.rung=true
           for (let k=0;k<(prize?16:8);k++) {
             const t=embers.roll(0,6.28)

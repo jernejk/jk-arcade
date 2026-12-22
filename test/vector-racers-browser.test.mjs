@@ -87,6 +87,73 @@ test('Each power-up is there to see, with and without motion, and a frozen race 
  assert.deepEqual(errors,[]);
 });
 
+test('No flame and no trail flashes more than three times in a second in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:320,height:200},serviceWorkers:'block'}),errors=listen(p);
+ await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:'<canvas style="width:100vw;height:100vh"></canvas>'}));
+ await p.goto(base+'pose.html');
+ const found=await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const {buildCourse,tracks}=await import('./tracks.mjs');
+  const {Race,step}=await import('./race.mjs');
+  const {pilots}=await import('./ships.mjs');
+  const v=new Visuals(document.querySelector('canvas')),gl=v.renderer.getContext(),{renderer}=v;
+  const c=buildCourse(tracks.find(t=>t.id==='valley')),found=[];
+  v.quality='low';v.resize('low'); // straight to the canvas, without a glow around it
+  v.load(c);
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,bytes=new Uint8Array(w*h*4),render=renderer.render;
+  const linear=Float32Array.from({length:256},(_,i)=>{const s=i/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
+  // Nothing in the picture but the flames and the trails, on black.
+  const only=new Set(['Plasma','Wakes']);
+  const film=()=>{
+   const off=[],keep=new Set(),{background}=v.scene;
+   v.scene.traverse(o=>{if(only.has(o.name))for(let q=o;q;q=q.parent)keep.add(q)});
+   v.scene.traverse(o=>{if(!keep.has(o)&&o.visible&&!o.isLight){o.visible=false;off.push(o)}});
+   v.scene.background=null;render.call(renderer,v.scene,v.cam);v.scene.background=background;
+   for(const o of off)o.visible=true;
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+   if(gl.isContextLost()||gl.getError())throw Error('WebGL read failed');
+   const light=new Float32Array(w*h);
+   for(let i=0;i<light.length;i++)light[i]=.2126*linear[bytes[4*i]]+.7152*linear[bytes[4*i+1]]+.0722*linear[bytes[4*i+2]];
+   return light;
+  };
+  const rate=40;
+  for(const pilot of pilots.keys())for(const boost of [0,.9]){
+   const race=new Race(c,pilots,{pilot,solo:true,format:'trial'}),{me}=race,frames=[];
+   v.grid(race);race.time=8;race.layout.length=0;
+   Object.assign(me,{s:c.length*.55,x:0,wait:0});
+   renderer.render=()=>{};
+   for(let i=0;i<3.2*rate;i++){
+    for(let k=0;k<120/rate;k++){race.tick({steer:0,gas:1,brake:0,drift:false});Object.assign(me,{x:0,vx:0,boost,speed:boost?104:86})}
+    v.draw(120/rate*step,'race',true);
+    if(i>=1.2*rate)frames.push(film());
+   }
+   renderer.render=render;
+   // A flash is a rise and a fall of a tenth of full light.
+   let over=0,lit=0;
+   for(let i=0;i<w*h;i++){
+    const peaks=[];let extreme=frames[0][i],rising=null,top=extreme;
+    for(let n=1;n<frames.length;n++){
+     const s=frames[n][i];top=Math.max(top,s);
+     if(rising!==false&&s>extreme||rising===false&&s<extreme)extreme=s;
+     else if(rising!==false&&extreme-s>.1){if(rising)peaks.push(n);rising=false;extreme=s}
+     else if(rising===false&&s-extreme>.1){rising=true;extreme=s}
+     if(rising===null&&s-frames[0][i]>.1)rising=true;
+    }
+    if(top>.1)lit++;
+    if(peaks.some(a=>peaks.filter(b=>b>=a&&b<a+rate).length>3))over++;
+   }
+   found.push({ship:pilots[pilot].ship,boost:boost>0,lit:100*lit/w/h,over:100*over/w/h});
+  }
+  return found;
+ });
+ t.diagnostic(found.map(f=>`${f.ship}${f.boost?' boost':''} ${f.over.toFixed(2)} of ${f.lit.toFixed(1)}`).join(', ')+' % of the picture');
+ // Single pixels on a moving edge don't count, an area does. One percent is what
+ // a patch of 25 by 26 points takes up here.
+ for(const f of found)assert.ok(f.lit>1&&f.over<.25,JSON.stringify(f));
+ assert.deepEqual(errors,[]);
+});
+
 for(const motion of [true,false])test('The race HUD '+(motion?'moves only when something happens':'shows the same without moving')+' in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block',reducedMotion:motion?'no-preference':'reduce'}),errors=listen(p);

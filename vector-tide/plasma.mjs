@@ -11,7 +11,10 @@ const ease=v=>{v=clamp(v);return v*v*(3-2*v)}
 
 // One signature per pilot, in the order of `pilots`. Lengths are in metres,
 // widths in sizes of the port, and `rate` is the heartbeat in beats a second.
-// Stay below three: the whole flame may breathe, but it must never flash.
+// Nothing here may flash: at any one point behind the ship, light and dark take
+// turns less than three times a second. That goes for the heartbeat and for all
+// that streams or swings past, taken together. Longer shapes look faster, higher
+// numbers only flicker.
 //   section   diamond, round and square share of the cross-section
 //   tube      0 is a solid flame, more than 0 the radius of a hollow one
 //   petals    lobes around the flame [count, depth, twist per metre, spin]
@@ -24,13 +27,13 @@ const ease=v=>{v=clamp(v);return v*v*(3-2*v)}
 export const plumes=[
   // Slipstream: two needles, dead straight, with evenly ruled shock diamonds.
   { length:1.34, girth:.94, taper:.60, swell:.0, core:-.16, tube:0, hoops:0, comb:0,
-    section:[.35,.65,0], petals:[6,.05,0,0], beads:[1,0,0,1], wave:[.012,.010,2.2,9],
-    rags:[.06,1.5,1.3,15], shocks:[.66,1], rate:2.2, breath:.025,
+    section:[.35,.65,0], petals:[6,.05,0,0], beads:[1,0,0,1], wave:[.012,.010,2.2,4.5],
+    rags:[.06,1.5,1.2,6], shocks:[.66,1], rate:1.3, breath:.025,
     mouth:'#8df3ff', sheath:'#00b9ff', burn:'#2f62ff' },
   // Overbite: one wide blowtorch that bares its teeth.
   { length:1.22, girth:1.18, taper:.40, swell:.26, core:-.17, tube:0, hoops:0, comb:0,
-    section:[0,1,0], petals:[5,.46,.5,1.3], beads:[1,0,0,1], wave:[.05,.05,1.8,7],
-    rags:[.46,1.9,1.5,17], shocks:[.86,.9], rate:1.4, breath:.10,
+    section:[0,1,0], petals:[5,.46,.5,1.3], beads:[1,0,0,1], wave:[.05,.05,1.8,4],
+    rags:[.46,1.9,1.4,5.5], shocks:[.86,.9], rate:1.1, breath:.10,
     mouth:'#ff9a74', sheath:'#ff1f45', burn:'#ff3fb4' },
   // Sunspot: a broad, slow corona. Three ports melt into one warm fan.
   { length:.90, girth:1.62, taper:.74, swell:.40, core:-.14, tube:0, hoops:0, comb:0,
@@ -39,28 +42,28 @@ export const plumes=[
     mouth:'#fff0a0', sheath:'#ff6a1a', burn:'#ff9d1c' },
   // Night Kite: thin blades that end in a fluttering tail of little bows.
   { length:1.46, girth:1.0, taper:.44, swell:-.12, core:.0, tube:0, hoops:0, comb:0,
-    section:[1,0,0], petals:[4,0,0,0], beads:[.70,.78,3.1,.30], wave:[.22,.09,1.9,8.5],
-    rags:[.12,1.4,1.2,12], shocks:[.70,.5], rate:1.1, breath:.05,
+    section:[1,0,0], petals:[4,0,0,0], beads:[.70,.78,1.1,.30], wave:[.22,.09,1.9,3.6],
+    rags:[.12,1.4,1.2,6], shocks:[.70,.5], rate:1.1, breath:.05,
     mouth:'#8bfff0', sheath:'#8f4dff', burn:'#4f7dff' },
   // Sugar Rush: a bouncing string of gumballs.
   { length:1.16, girth:1.30, taper:.34, swell:.06, core:-.03, tube:0, hoops:0, comb:0,
-    section:[0,1,0], petals:[4,0,0,0], beads:[.88,.66,2.4,.05], wave:[.03,.12,2.1,7.5],
-    rags:[.10,1.3,1.2,9], shocks:[.80,0], rate:2.5, breath:.09,
+    section:[0,1,0], petals:[4,0,0,0], beads:[.88,.66,1.5,.05], wave:[.03,.12,2.1,4],
+    rags:[.10,1.3,1.2,6], shocks:[.80,0], rate:1.5, breath:.09,
     mouth:'#e4ff7a', sheath:'#ff2f9d', burn:'#ff8a5c' },
   // Undertow: two currents that wind around each other like a whirlpool.
   { length:1.24, girth:1.24, taper:.50, swell:.14, core:-.04, tube:0, hoops:0, comb:0,
-    section:[0,1,0], petals:[2,.80,4.4,7.2], beads:[1,0,0,1], wave:[.06,.06,1.5,4.5],
-    rags:[.18,1.3,1.1,10], shocks:[.90,0], rate:.8, breath:.06,
+    section:[0,1,0], petals:[2,.80,4.4,6.4], beads:[1,0,0,1], wave:[.06,.06,1.5,3.6],
+    rags:[.18,1.3,1.1,6], shocks:[.90,0], rate:.8, breath:.06,
     mouth:'#7cffd6', sheath:'#1f6cff', burn:'#16cfd0' },
   // Twin Halo: open rings that throw off hoops of light around a thin thread.
   { length:1.10, girth:1.06, taper:.20, swell:.10, core:.0, tube:.80, hoops:2.6, comb:0,
-    section:[0,1,0], petals:[6,0,0,0], beads:[.62,0,2.4,0], wave:[.015,.015,1.4,4],
-    rags:[.08,1.5,1.2,9], shocks:[.86,0], rate:.9, breath:.05,
+    section:[0,1,0], petals:[6,0,0,0], beads:[.70,0,.72,0], wave:[.015,.015,1.4,3],
+    rags:[.08,1.5,1.2,5], shocks:[.86,0], rate:.6, breath:.05,
     mouth:'#b18cff', sheath:'#ffc51f', burn:'#a866ff' },
   // Crosswind: wide combed sheets that lean and roll like a flag.
   { length:1.02, girth:1.02, taper:.26, swell:.04, core:.0, tube:0, hoops:0, comb:4,
-    section:[0,.2,.8], petals:[4,0,0,0], beads:[1,0,0,1], wave:[.10,.20,1.7,6.5],
-    rags:[.30,1.1,1.3,14], shocks:[.82,.2], rate:1.7, breath:.06,
+    section:[0,.2,.8], petals:[4,0,0,0], beads:[1,0,0,1], wave:[.10,.20,1.7,3.8],
+    rags:[.30,1.1,1.1,6], shocks:[.82,.2], rate:1.2, breath:.06,
     mouth:'#ffb45c', sheath:'#86e81c', burn:'#d2f21e' }
 ]
 
@@ -141,7 +144,8 @@ const fragmentShader=`${glaze}
     // A square or oval port relaxes into a rounder tail, except for the comb.
     vec2 n=c/mix(mouthSize.xy,vec2(size.w),comb>0.?.12*u:.8*smoothstep(0.,.6,u));
     float flow=(p.z-time*rags.w)*rags.z+phase*5.;
-    float a=wisp(vec3(n*rags.y,flow)),b=wisp(vec3(n*rags.y*2.3+a,flow*2.1));
+    // Fine across the flame but long along it, so that it streaks and doesn't boil.
+    float a=wisp(vec3(n*rags.y,flow)),b=wisp(vec3(n*rags.y*2.3+a,flow*1.45));
     float rho=dot(section.xyz,vec3(abs(n.x)+abs(n.y),length(n),max(abs(n.x),abs(n.y))));
     rho*=1.+rags.x*(.12+u)*(a+.6*b);
     if (petals.y>0.) rho/=1.-petals.y*smoothstep(0.,.32,u)*(.5-.5*cos(atan(n.y,n.x+1e-4)*petals.x+p.z*petals.z-time*petals.w+phase));

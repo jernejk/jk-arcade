@@ -9,7 +9,7 @@ import { batch, glaze, paint } from './fx-batch.mjs'
 const segments=48
 // The first eight belong to the ships, in the order of `pilots`.
 // A pool is a filled disc of light: give it a band as wide as its radius.
-export const shapes={ plain:8, star:9, arcs:10, dashes:11, pool:12 }
+export const shapes={ plain:8, star:9, arcs:10, dashes:11, pool:12, gate:13 }
 
 export function rings(root,name,capacity) {
   const position=[],index=[]
@@ -39,7 +39,7 @@ export function rings(root,name,capacity) {
         else if (look==1.) r=1.+.13*(abs(fract(position.x*12.)*2.-1.)-.5);
         else if (look==3.) r=1./(abs(cos(a))/1.06+abs(sin(a))/(a>0.?.92:1.34));   // short above, long below
         else if (look==5.) r=1.+.34*(fract(position.x*2.)-.5);
-        else if (look==7.) r=mix(1.,min(1.25,1./max(abs(cos(a)),abs(sin(a)))),.75);
+        else if (look==7.||look==13.) r=mix(1.,min(1.25,1./max(abs(cos(a)),abs(sin(a)))),.75);
         else if (look==9.) r=1.+.34*pow(abs(cos(a*2.5)),6.);
         a+=turn.x;
         vec2 dir=vec2(cos(a),sin(a));

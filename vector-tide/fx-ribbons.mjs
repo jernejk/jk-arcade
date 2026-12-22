@@ -14,16 +14,17 @@ const samples=48, floats=16, spacing=.86, jump=15
 
 // The pattern of a lane. The first eight belong to the ships.
 export const looks={ vapour:8, skid:9 }
-// Half width in metres and how fast the pattern runs back along the ribbon.
+// Half width in metres, and how fast the pattern runs back along the ribbon. As in
+// the flames, no point behind the ship may flash more than three times a second.
 export const trails=[
-  { width:.30, flow:7 },   // Slipstream: ruled hairlines
-  { width:.62, flow:9 },   // Overbite: a torn strip with teeth
-  { width:.60, flow:4 },   // Sunspot: soft light with embers in it
-  { width:.40, flow:5 },   // Night Kite: a string with bows
-  { width:.40, flow:5 },   // Sugar Rush: a row of beads
-  { width:.50, flow:6 },   // Undertow: two strands that cross
-  { width:.56, flow:4 },   // Twin Halo: a chain of hoops
-  { width:.86, flow:8 }    // Crosswind: a wide comb
+  { width:.30, flow:3.6 }, // Slipstream: ruled hairlines
+  { width:.62, flow:2.8 }, // Overbite: a torn strip with teeth
+  { width:.60, flow:1.8 }, // Sunspot: soft light with embers in it
+  { width:.40, flow:2.8 }, // Night Kite: a string with bows
+  { width:.40, flow:2 },   // Sugar Rush: a row of beads
+  { width:.50, flow:2.4 }, // Undertow: two strands that cross
+  { width:.56, flow:1.2 }, // Twin Halo: a chain of hoops
+  { width:.86, flow:6 }    // Crosswind: a wide comb
 ]
 
 export function ribbons(root,racers,extra=[]) {
@@ -85,8 +86,8 @@ export function ribbons(root,racers,extra=[]) {
         vec3 at=p.xyz;
         float ride=still>.5?0.:now;
         // Tails that move: a kite string swings, beads bounce, silk rolls.
-        if (look==3.) at+=q.xyz*sin(behind*.62-ride*8.)*.30*smoothstep(1.,9.,behind);
-        if (look==4.) at+=up*abs(sin(behind*.70-ride*7.))*.28*smoothstep(1.,8.,behind);
+        if (look==3.) at+=q.xyz*sin(behind*.62-ride*3.6)*.30*smoothstep(1.,9.,behind);
+        if (look==4.) at+=up*abs(sin(behind*.70-ride*3.2))*.28*smoothstep(1.,8.,behind);
         float strand=born.y*2.3,twist=behind*.36-ride*1.9+strand;
         if (win>0.) at+=(up*(.55+.62*sin(behind*.33-ride*3.0+strand))+q.xyz*.80*sin(behind*.20-ride*1.9+strand))*win*smoothstep(1.,13.,behind);
         vec3 eye=cameraPosition-at;
@@ -126,7 +127,7 @@ export function ribbons(root,racers,extra=[]) {
           float tick=fall(.02,.10,abs(fract(q/1.6)-.5)*1.6)*step(ax,.62);
           line=soft(x,.13)+.55*soft(ax-.62,.07)+.35*tick;body=.16;
         } else if (look==1) {
-          float teeth=.92-.62*abs(fract(q*.62+(x>0.?.0:.5))*2.-1.);
+          float teeth=.92-.62*abs(fract(q*.5+(x>0.?.0:.5))*2.-1.);
           float cloth=fall(teeth-.14,teeth,ax);
           line=soft(x,.20)*.9+.7*cloth*smoothstep(teeth-.30,teeth-.02,ax);body=.42*cloth;
         } else if (look==2) {

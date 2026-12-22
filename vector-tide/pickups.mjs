@@ -330,7 +330,7 @@ function pads(root,race,list) {
         float fade=fall(330.,420.,far),blur=smoothstep(60.,150.,far);
         if (lane.w<.5) {
           // Four arrows run ahead, brighter towards the front.
-          float v=y*4.+abs(x)*.92-time*.95-(burst<.6?burst*9.:0.),c=abs(fract(v)-.5)*2.;
+          float v=y*4.+abs(x)*.92-time*.95-min(burst,.6)*2.,c=abs(fract(v)-.5)*2.;
           float soft=fwidth(v)*2.+.03,arrow=fall(.46-soft,.46+soft,c)*fall(.84,.90,abs(x));
           arrow=mix(arrow,.42,blur);
           float ax=1.-abs(x),ay=min(y,1.-y)*4.5,edge=fall(.03,.055+fwidth(x),ax)+fall(.05,.09+fwidth(ay),ay);

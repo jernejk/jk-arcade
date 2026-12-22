@@ -245,7 +245,7 @@ export function createFX(crew,race) {
     const count=4+3*step,open=smooth(.03,.22,a.drift)*smooth(90,55,dist),hue=stepHue[Math.max(0,step-1)]
     place(f,a.s-.75,a.x+s*1.42,.05)
     for (let k=0;k<count;k++) {
-      const q=k/(count-1),live=motion?.80+.20*Math.sin(now*(23+k*3.1)+k*2.4):.9
+      const q=k/(count-1),live=motion?.80+.20*Math.sin(now*(9+k*.7)+k*2.4):.9
       const reach=(1.15+.62*step)*(.62+.38*Math.sin(Math.PI*(.15+.75*q)))*live*open,rise=.16+1.02*q
       at.copy(f.p).addScaledVector(f.right,s*Math.cos(rise)*reach).addScaledVector(f.up,Math.sin(rise)*reach*.92)
         .addScaledVector(f.dir,-(1.35-.55*q)*reach)
