@@ -82,12 +82,11 @@ export function cloths(parent,name,{wind=[1.1,.25,.7],ripple=.5,own=.05,through=
  }`],
     ['fragmentShader','void main() {','varying vec4 vCloth;uniform float clothUndone,clothOwn,clothThrough;\nvoid main() {'],
     ['fragmentShader','#include <color_fragment>',`#include <color_fragment>
+ float clothStrand=vCloth.y*1.9,clothOver=vCloth.z-mix(1.3,-.3,clothUndone)+.16*sin(clothStrand*2.7)*sin(clothStrand*.9+1.);
  {
-  float strand=vCloth.y*1.9,over=vCloth.z-mix(1.3,-.3,clothUndone)+.16*sin(strand*2.7)*sin(strand*.9+1.);
-  if(over>0.&&(abs(fract(strand)-.5)>.17*(1.-over*1.5)))discard;
   // The weave: a thread over, a thread under, as long as it can be made out.
-  vec2 w=vec2(strand*3.,vCloth.x*40.);float near=1.-smoothstep(.2,.6,fwidth(w.x));
-  diffuseColor.rgb*=1.-.1*near*step(.5,fract(w.x));
+  float w=clothStrand*3.,near=1.-smoothstep(.2,.6,fwidth(w));
+  diffuseColor.rgb*=1.-.1*near*step(.5,fract(w));
  }`],
     ['fragmentShader','#include <normal_fragment_begin>',`#include <normal_fragment_begin>
  {vec3 slope=cross(dFdx(vViewPosition),dFdy(vViewPosition));if(dot(slope,slope)>1e-20)normal=normalize(slope);}`],
@@ -96,7 +95,9 @@ export function cloths(parent,name,{wind=[1.1,.25,.7],ripple=.5,own=.05,through=
   outgoingLight+=diffuseColor.rgb*directionalLights[0].color*max(0.,-dot(normal,directionalLights[0].direction))*clothThrough;
  #endif
  outgoingLight+=diffuseColor.rgb*clothOwn;
-#include <opaque_fragment>`]]);
+#include <opaque_fragment>
+ // The weft that has gone. Left out only here: behind a discard no slope is certain.
+ if(clothOver>0.&&abs(fract(clothStrand)-.5)>.17*(1.-clothOver*1.5))discard;`]]);
    const mesh=new T.Mesh(g,material);
    mesh.name=name;mesh.userData.dynamic=true;mesh.frustumCulled=false;parent.add(mesh);
    return {mesh,uniforms,set(time,undone=0,power=1){uniforms.clothTime.value=time;uniforms.clothUndone.value=undone;uniforms.clothPower.value=power;mesh.castShadow=undone<.45}};

@@ -249,8 +249,8 @@ export function stretch(at,a,b,thick=1){
  return d;
 }
 // Light throws no shadow, and small things need none. shade.mjs leaves whoever
-// brings a depth material alone.
-const unseen=new T.MeshDepthMaterial();
+// brings a depth material alone. It outlives the ride: every ride uses the same one.
+const unseen=Object.assign(new T.MeshDepthMaterial(),{dispose(){}});
 export function shadeless(node,all=false){
  node.traverse(o=>{if(o.isMesh&&(all||!o.material.isMeshLambertMaterial)){o.customDepthMaterial=unseen;o.castShadow=false}});
  return node;

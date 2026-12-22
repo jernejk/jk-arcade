@@ -248,7 +248,7 @@ export function loomgate({k,layer,course}){
  const beams=things.add((h,i)=>{h.block(wood,0,0,0,bars[i].w,.7,.55);h.block(ivory,0,-.5,.2,bars[i].w-.6,.3,.12)},bars.length);
 
  k.faces(city,s);shadeless(city);things.build();shadeless(kite);shadeless(gone);
- const spread=cloth.build();shadeless(spread.mesh,true);
+ const spread=cloth.build();
  // Every roof gives two or three threads to the sky, and the slope gives its own
  // to the crack in the globe.
  const globe=road.at(.167,-86,56),dye=['#ff7f92','#ffcf7a','#fff1dc','#97a2ff','#ffb0bd'];
