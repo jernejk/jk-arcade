@@ -1,13 +1,15 @@
 // Tidewall, 2.04–2.13. A harbour that climbed: every time the water rose, its
 // people set one more boat on top of the last one and moved in. Sails are roofs,
-// lighthouses stand on stilts, and the nets are full of lamps. The ferrymen of
-// the Lantern Fields come from here.
-import {Vector3} from './three.mjs';
+// lighthouses stand on stilts, and the nets are full of lamps. The Ferrylights of
+// the battle come from here.
+import {Quaternion,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {crust,flock,lamp,lampRope,mix,puppets,put,rope,shadeless,slab,wall} from './realm-kit.mjs';
+import {crowd} from './crowd.mjs';
+import {clamp,crust,ease,flock,lamp,lampRope,mix,puppets,put,rope,shadeless,slab,wall} from './realm-kit.mjs';
 import {beacons,cloths,falls} from './realm-air.mjs';
 import {busy,troupe} from './realm-folk.mjs';
 import {rand} from './tracks.mjs';
+import {armies,wardrobe} from './war-cast.mjs';
 
 const {sin,cos,min,max,PI}=Math;
 export const tidewallSpan=[1.978,2.176];
@@ -162,7 +164,7 @@ export function tidewall({k,layer,course}){
  sail(A,[72,50,-2],[72.2,50,-2.2],[84,37,-8],[62,38,8],[cream,cream,0xf2b6a0],{loose:[0,0,.3,.8],belly:3.2});
  for(const [x,y,z,h] of [[47,low,34,17.4],[60,8.6,-8,25.8],[72,19,-2,31.6]])on(A,[x,y,z],0,b=>mast(b,0,0,0,h));
  people.walk(A,[[24,low,38],[25,low,-46]],{count:9,lane:2.2});people.walk(A,[[49,8.6,18],[50,8.6,-44]],{count:4,lane:1});
- for(const [x,y,z,yaw,clip,beat,wear] of [[22.6,low,33,-.4,'wave',1.2,[1]],[23,low,22,-.7,'aloft',4,[1]],[23.5,low,19.6,-1,'talk',3.2,[8]],[22.8,low,5,-.7,'wave',1.15,[]],[23,low,-10,-.8,'aloft',4.2,[1]],[23,low,-24,-.6,'wave',1.25,[8]],
+ for(const [x,y,z,yaw,clip,beat,wear] of [[22.6,low,33,-.4,'wave',1.2,[1]],[23,low,22,-.7,'aloft',4,[1]],[23.5,low,19.6,-1,'talk',3.2,[8]],
   [48,8.6,20,-.7,'aloft',4.4,[1]],[47,8.6,6,-.9,'wave',1.3,[]],[59.4,19,-8,-.9,'aloft',4.1,[1]],[63,19,6,-.7,'wave',1.2,[]]])people.stand(A,[x,y,z],yaw,busy(clip,beat),{wear});
  people.stand(A,[29,low,30],2.4,busy('dance',1.04));people.stand(A,[31.4,low,31.4],-.8,busy('dance',1.04));people.stand(A,[27.6,low,33.6],2.2,busy('clap',.92));
 
@@ -258,7 +260,7 @@ export function tidewall({k,layer,course}){
   h.block(tar,0,11.6,0,3.4,.8,.7);for(const d of [-1,1])h.drum(coral,d*1.1,11.9,-.3,.5,.5,.6,6);
   lamp(h,7.4,5.8,0,.62,'#ffe9a8',1.2);lamp(h,-6.6,5.4,0,.5,'#8ff2df',1.2);
   for(let i=0;i<5;i++)lamp(h,-4.4+i*2.2,8.6-Math.abs(i-2)*1.5,.1,.3,['#ffe9a8','#ffb27a'][i%2],1);
- },2),decks=[0,1].map(i=>k.node(city,0,0,0,'Ferry '+i)),spare=new Vector3();
+ },2),decks=[0,1].map(i=>k.node(city,0,0,0,'Ferry '+i)),spare=new Vector3(),ahead=[0,PI].map(yaw=>new Quaternion().setFromAxisAngle(new Vector3(0,1,0),yaw-.45));
  const [from,to]=[[B,[-25,low+30,-25]],[D,[25,low+30,31]]].map(([g,p])=>new Vector3(...world(g,p))),way=Math.atan2(-(to.z-from.z),to.x-from.x);
  for(const [g,x,z] of [[B,-25,-25],[D,25,31]])on(g,[x,low,z],way-g.rotation.y,h=>{
   for(const d of [-1,1]){h.beam(timber,[0,0,d*4.6],[0,31,d*2.6],.8);h.beam(timber,[d*4,0,0],[0,29,0],.5)}
@@ -273,9 +275,32 @@ export function tidewall({k,layer,course}){
   boats.put(hull+i);decks[i].position.copy(at.position);decks[i].rotation.copy(at.rotation);
  };
  people.when(2.05,2.114);
- for(const deck of decks)for(const [x,yaw,clip,beat,wear] of [[5.4,-.5,'aloft',4,[1]],[1.6,-.7,'wave',1.2,[]],[-1.8,.5,'talk',3.2,[]],[-4.6,-.4,'wave',1.35,[]]])
-  people.stand(deck,[x,3.4,.9],yaw,busy(clip,beat),{wear,size:2.3});
+ for(const [i,deck] of decks.entries())for(const [x,yaw,clip,beat] of [[2.8,-.7,'wave',1.2],[-2.6,-.4,'wave',1.35]])
+  people.stand(deck,[x,3.4,i?-.9:.9],yaw+i*PI,busy(clip,beat),{size:2.3});
 
+ // ── The Ferrylights. Some of them got home. Eight stand on the quay in one rank, as
+ // they did in the battle, six are back on their ferries. They lift their lamps to the
+ // rider one after the other, and hold them. ──
+ const w=wardrobe,{ferry}=armies(),home=new Vector3(...world(B,[-42,low,0])),post=k.node(city,...home.toArray(),'Ferrylights at home');
+ const guard=crowd(post,ferry.near,8,{name:'Ferrylights on the quay',cast:false,looks:[w.wardens[1],w.poles[0],w.poles[3],w.leaders[1],w.poles[6],w.wardens[4],w.poles[8],w.wardens[7]]});
+ const crew=crowd(post,ferry.mid,6,{name:'Ferrylights on the ferries',cast:false,looks:[w.poles[1],w.leaders[0],w.poles[4],w.poles[2],w.leaders[2],w.poles[7]]});
+ const rank=[8,3,-6.5,-11.5,-20.5,-25.5,-34.5,-39.5].map(z=>({at:new Vector3(...world(A,[21.8,low,z])).sub(home),up:2.0695-z/course.length-.0185}));
+ const lift=(who,i,t,u)=>{
+  const phase=t/3.4+i*.13;
+  if(u<.5)who.put(i,'raise',u,'stand',phase,1-ease(u*4));else who.put(i,'raise',u,'held',phase,ease((u-.6)/.4));
+ };
+ const salute=(t,p)=>{
+  guard.begin();crew.begin();
+  if(p>=2.022&&p<2.086)rank.forEach(({at,up},i)=>{
+   guard.at.position.copy(at);guard.at.rotation.set(0,A.rotation.y-.9,0);guard.at.scale.setScalar(i===3?3.1:2.9);lift(guard,i,t,clamp((p-up)/.013));
+  });
+  if(p>=2.05&&p<2.114)for(let i=0;i<6;i++){
+   const n=i%3,deck=decks[i<3?0:1],turn=i<3?1:-1,{at}=crew;
+   at.position.set([5.6,.6,-4.8][n]*turn,3.4,turn*.4).applyQuaternion(deck.quaternion).add(deck.position).sub(home);
+   at.quaternion.copy(deck.quaternion).multiply(ahead[i<3?0:1]);at.scale.setScalar(n===1?2.8:2.6);lift(crew,i,t,clamp((p-2.066-n*.003-(i<3?0:.006))/.014));
+  }
+  guard.end();crew.end();
+ };
  // Gulls. They were here first and will be here last.
  const wing=new Section();for(const d of [-1,1]){wing.face(foam,[0,0,-.5],[0,0,.6],[d*1.15,.5,.25],[d*1.1,.5,-.25]);wing.face(0xb9c8cc,[d*1.1,.5,-.25],[d*1.15,.5,.25],[d*2.3,.15,-.45])}wing.face(foam,[0,.12,.95],[.22,0,-.2],[0,0,-1],[-.22,0,-.2]);
  const flight=[[world(A,[70,58,0]),26],[world(B,[-60,36,0]),22],[world(C,[-50,44,26]),16]],gulls=flock(k,city,wing,18,'Gulls');
@@ -294,7 +319,7 @@ export function tidewall({k,layer,course}){
    // A few beats, then a glide.
    const beat=max(0,sin(t*.7+i*1.9));at.scale.set(1,1+1.7*beat*sin(t*8+i),1);gulls.put(i);
   }
-  gulls.done();people.update(t,p);
+  gulls.done();people.update(t,p);salute(t,p);
  }};
 }
 // Two walls, a table, a lamp. The other half of the house is in another world.
