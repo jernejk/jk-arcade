@@ -253,10 +253,11 @@ export function looksOf(city,count,seed=5,extra=[]){
  return Array.from({length:count},(_,i)=>({a:pick(a),b:pick(b),c:pick(skins),wear:[...pick(heads),...pick(on),...(extra[i]??[])]}));
 }
 // Where a hand is in a clip, in figure units: [across, up, forward].
-export function handOf(clip,u,joint=13){
+export function handOf(clip,u,joint=13,out=[0,0,0]){
  const {clips,rows}=bones(),c=clips[clip],f=c.frames*(c.loop?u-floor(u):clamp(u)),i=floor(f),t=f-i;
  const a=rows[c.start+i][joint].elements,b=rows[c.start+min(i+1,c.frames)][joint].elements;
- return [12,13,14].map(j=>a[j]+(b[j]-a[j])*t);
+ for(let j=0;j<3;j++)out[j]=a[12+j]+(b[12+j]-a[12+j])*t;
+ return out;
 }
 
 // ── A cast ─────────────────────────────────────────────────────────────────

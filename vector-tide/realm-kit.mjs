@@ -196,6 +196,53 @@ export function crust(s,outline,y,{paving=0x6a7280,kerb=0x9aa3ad,earth=0x5a4453,
  for(const [i,tone] of [kerb,[rock,earth,earth,rock],[rock,rock,earth,rock],[deep,rock,rock,deep]].entries())s.hull(tone,rows[i+1],rows[i],false);
  return {top,rows,centre:[cx,y,cz]};
 }
+// The road climbs, bends and leans; a city beside it stands upright. Everything
+// is asked in the road's own terms: q laps along, x metres to the right of the
+// middle, y over the deck. The answers are places in the world.
+export function beside(course){
+ const seen=new Map(),frame=q=>{
+  const id=Math.round(q*1e7);
+  if(!seen.has(id)){
+   const {p,forward:f}=course.point(q-floor(q)),h=hypot(f.x,f.z);
+   seen.set(id,{x:p.x,y:p.y,z:p.z,fx:f.x/h,fz:f.z/h,yaw:Math.atan2(-f.x,-f.z)});
+  }
+  return seen.get(id);
+ };
+ return {frame,yaw:q=>frame(q).yaw,
+  at(q,x,y=0,back=0){const f=frame(q);return [f.x-x*f.fz-back*f.fx,f.y+y,f.z+x*f.fx-back*f.fz]},
+  // The same without making anything, for what moves.
+  set(v,f,x,y,back=0){v.x=f.x-x*f.fz-back*f.fx;v.y=f.y+y;v.z=f.z+x*f.fx-back*f.fz;return v}};
+}
+// A street along the road from q0 to q1, `near` to `far` metres beside it. It
+// climbs and bends with the deck; its ends and its underside are torn. `glow`
+// names the sides ('near','far') where the tear is still hot.
+export function verge(s,road,[q0,q1],[near,far],{y=-1,tones=[0x8a7a86,0x776874],kerb=0xd9ccc4,earth=0x5a4453,rock=0x3f3448,deep=0x1d1828,down=18,step=14,ragged=2.4,seed=1,glow=''}={}){
+ const from=road.at(q0,0),n=max(2,Math.round(hypot(...road.at(q1,0).map((c,i)=>c-from[i]))/step)),mid=(near+far)/2,qm=(q0+q1)/2;
+ const wild=(i,j)=>{const v=sin(i*12.9898+j*78.233+seed*37.7)*43758.5453;return v-floor(v)-.5};
+ const line=(x,j,rough)=>Array.from({length:n+1},(_,i)=>[mix(q0,q1,i/n)+((i===0||i===n)?wild(i,j)*ragged*.00025:0),x+wild(i,j+3)*rough]);
+ const a=line(near,1,glow==='near'?ragged:0),b=line(far,2,ragged);
+ const ring=(dy,pinch,rough)=>[...a.map(([q,x],i)=>[q,x,i]),...b.map(([q,x],i)=>[q,x,i+40]).reverse()].map(([q,x,i])=>road.at(mix(q,qm,pinch*.35),mix(x,mid,pinch)+wild(i,dy)*rough,y-dy+wild(i,dy+5)*rough));
+ for(let i=0;i<n;i++)s.face(tones[i%tones.length],road.at(...a[i],y),road.at(...a[i+1],y),road.at(...b[i+1],y),road.at(...b[i],y));
+ const rows=[ring(0,0,0),ring(1.1,.01,0),ring(down*.32,.07,1.2),ring(down*.68,.34,3),ring(down,.74,5)];
+ for(const [i,tone] of [kerb,[rock,earth,earth,rock],[rock,rock,earth,rock],[deep,rock,rock,deep]].entries())s.hull(tone,rows[i+1],rows[i],false);
+ // Where it broke off it is still hot: a thin line along the edge, a glow that
+ // reaches down unevenly, and here and there a vein through the dark earth.
+ for(const [side,x,way] of [['near',a,Math.sign(near-far)],['far',b,Math.sign(far-near)]])if(glow===side)for(let i=0;i<n;i++){
+  const p=(e,h,out=.12)=>road.at(mix(x[i][0],x[i+1][0],e),mix(x[i][1],x[i+1][1],e)+out*way,y-h),deep=j=>.4+1.5*(wild(i*3+j,22)+.5)**2;
+  s.face(['#ffb27a','#ffb27a','#7a4050','#7a4050'],p(0,-.05),p(1,-.05),p(1,-.05,-.25),p(0,-.05,-.25));
+  for(let j=0;j<3;j++)s.face(['#f0905f','#f0905f','#3c1c2c','#3c1c2c'],p(j/3,0),p((j+1)/3,0),p((j+1)/3,deep(j+1)),p(j/3,deep(j)));
+  if(wild(i,23)>0){const e=.5+.5*wild(i,24),l=3+5*(wild(i,25)+.5),k=.1*wild(i,26);s.face(['#e88058','#e88058','#4a2034'],p(e-.02,.2,.16),p(e+.02,.2,.16),p(e+k,l,-.4))}
+ }
+ return {near:a,far:b};
+}
+// Point `at` from a to b, as long as the way between them: for a rope whose ends
+// both move. The thing it is put on is drawn along +z and one metre long.
+const ahead=new T.Vector3(0,0,1),reach=new T.Vector3();
+export function stretch(at,a,b,thick=1){
+ reach.subVectors(b,a);const d=max(.001,reach.length());
+ at.position.copy(a);at.quaternion.setFromUnitVectors(ahead,reach.multiplyScalar(1/d));at.scale.set(thick,thick,d);
+ return d;
+}
 // Light throws no shadow, and small things need none. shade.mjs leaves whoever
 // brings a depth material alone.
 const unseen=new T.MeshDepthMaterial();

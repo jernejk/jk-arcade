@@ -38,7 +38,8 @@ export function cloths(parent,name,{wind=[1.1,.25,.7],ripple=.5,own=.05,through=
  const xyz=[],tone=[],data=[],index=[],c=new T.Color(),p=new T.Vector3(),q=new T.Vector3(),n=new T.Vector3();
  let sheets=0;
  return {
-  sheet({a,b,c:e,d,loose=[0,0,1,1],nu=6,nv=6,paint,sag=0,belly=0,ravel=false,scale=1}){
+  // `ravel` is how much later than the first this sheet comes undone, from d to a.
+  sheet({a,b,c:e,d,loose=[0,0,1,1],nu=6,nv=6,paint,sag=0,belly=0,ravel=null,scale=1}){
    const [A,B,C,D]=[a,b,e,d].map(v=>new T.Vector3(...v)),seed=(sheets++*.618)%1;
    n.crossVectors(p.subVectors(B,A),q.subVectors(D,A)).normalize();
    const wide=hypot(B.x-A.x,B.y-A.y,B.z-A.z);
@@ -52,7 +53,7 @@ export function cloths(parent,name,{wind=[1.1,.25,.7],ripple=.5,own=.05,through=
     const first=xyz.length/3;
     for(const [x,y] of [[i,j],[i,j+1],[i+1,j+1],[i+1,j]]){
      const u=x/nu,v=y/nv;spot(u,v);xyz.push(p.x,p.y,p.z);tone.push(c.r,c.g,c.b);
-     data.push(scale*((loose[0]*(1-u)+loose[1]*u)*(1-v)+(loose[3]*(1-u)+loose[2]*u)*v),u*wide,ravel?v:-9,seed);
+     data.push(scale*((loose[0]*(1-u)+loose[1]*u)*(1-v)+(loose[3]*(1-u)+loose[2]*u)*v),u*wide,ravel===null?-9:v-ravel,seed);
     }
     index.push(first,first+1,first+2,first,first+2,first+3);
    }
