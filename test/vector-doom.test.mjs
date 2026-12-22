@@ -281,7 +281,7 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  // This is the resident allocation across hidden and visible scenes, not
  // the per-frame draw limit checked below. Shared actors count once even
  // when they cross between two non-overlapping scenes.
- const residentGeometryBudget=193000;
+ const residentGeometryBudget=420000;
  assert.ok(faces>0&&faces<=residentGeometryBudget,'all three authored acts stay inside the resident geometry budget: '+faces);
 
  for(const door of doors)door.removeFromParent();
@@ -315,7 +315,8 @@ test('visible geometry keeps a separate budget from all hidden, resident acts',(
   });
   peak=Math.max(peak,visible);
  }
- assert.ok(peak>0&&peak<=142000,'visible geometry peak '+peak);
+ // Crowds count at the size they are drawn. Saver and Low thin them out.
+ assert.ok(peak>0&&peak<=260000,'visible geometry peak '+peak);
 });
 
 // Both layers hang on the scene, beside the story's own group, so the tests
