@@ -12,7 +12,7 @@
 //   crowd.stand(quay,[x,y,z],yaw,(t,p,act)=>act.do('wave',t/1.2))
 //   crowd.walk(quay,[[0,0,0],[30,0,0]],{count:6})
 //   crowd.build(); … crowd.update(t,p)
-import {Matrix4,Object3D} from './three.mjs';
+import {Matrix4,Object3D,Vector3} from './three.mjs';
 import {crowd,figure,keys,skeleton} from './crowd.mjs';
 import {rand} from './tracks.mjs';
 
@@ -260,16 +260,24 @@ export function handOf(clip,u,joint=13,out=[0,0,0]){
  return out;
 }
 
+// The lamp in the left hand, wherever the two clips together have brought it.
+const one=[0,0,0],two=[0,0,0];
+function lampOf({clip,u,second,v,blend},out){
+ handOf(clip,u,14,one);const k=second?clamp(blend):0;
+ if(k)handOf(second,v,14,two);
+ return out.set(one[0]+(two[0]-one[0])*k,one[1]+(two[1]-one[1])*k,one[2]+(two[2]-one[2])*k);
+}
+
 // ── A cast ─────────────────────────────────────────────────────────────────
 // People with a place on something that may itself move. Every frame is worked
 // out from the clock and the distance alone. Whoever is added with `first` stays
 // when a slow machine thins the crowd.
 export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=true}={}){
- const list=[],r=rand(seed*77+3),frames=new Map(),home=new Matrix4();
- let people=null,looks=null,stamp=0,span=[-1,9];
+ const list=[],r=rand(seed*77+3),frames=new Map(),home=new Matrix4(),lamp=new Vector3();
+ let people=null,looks=null,stamp=0,span=[-1,9],halo=null,lit=[];
  // Where a node stands for the crowd, worked out once a frame however many are on it.
  const frameOf=node=>{if(!frames.has(node))frames.set(node,{m:new Matrix4(),yaw:0,stamp:-1});return frames.get(node)};
- const act={at:new Object3D(),clip:'idle',u:0,second:null,v:0,blend:0,look:0,shown:true,
+ const act={at:new Object3D(),clip:'idle',u:0,second:null,v:0,blend:0,look:0,glow:0,shown:true,
   do(clip,u,second=null,v=0,blend=0){act.clip=clip;act.u=u;act.second=second;act.v=v;act.blend=blend;return act},
   hide(){act.shown=false}};
  function stand(node,[x,y,z],yaw,play,{from=span[0],to=span[1],wear=[],look=null,size:tall=size*(.93+.14*r()),first=false,flip=false}={}){
@@ -279,6 +287,9 @@ export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=
  return {act,list,stand,
   // Everybody added from here on is only there between these two distances.
   when(from,to){span=[from,to]},
+  // Who sets act.glow has a lamp that throws light: `where` is told the place and
+  // how strong, once a frame for each of them who is really drawn.
+  shine(where){halo=where},
   // Along a path. `back` walks there and back; without it people arrive, leave at
   // the far end and come again, so both ends must be out of sight.
   walk(node,points,{count=6,clip='walk',pace=1.35,lane=1,back=true,wear=[],from=span[0],to=span[1],tall=size}={}){
@@ -304,9 +315,11 @@ export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=
    list.forEach((one,i)=>{if(one.look)Object.assign(looks[i],one.look)});
    // Each person twice: with the lamp alight and with the lamp out.
    people=crowd(parent,body(city),list.length,{name,cast,looks:looks.flatMap(look=>[look,{...look,wear:[...look.wear.filter(n=>n!==2),1]}])});
+   lit=new Float32Array(halo?list.length*5:0);
    return people;
   },
   update(t,p){
+   let drawn=0,shining=0;
    people.begin();stamp++;
    parent.updateWorldMatrix(true,false);home.copy(parent.matrixWorld).invert();
    for(let i=0;i<list.length;i++){
@@ -317,14 +330,21 @@ export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=
      const e=frame.m.elements;frame.yaw=atan2(e[8],e[10]);
     }
     const {at}=act;
-    at.position.set(one.x,one.y,one.z);at.rotation.set(0,one.yaw,0);at.scale.setScalar(one.tall);act.look=0;act.shown=true;
+    at.position.set(one.x,one.y,one.z);at.rotation.set(0,one.yaw,0);at.scale.setScalar(one.tall);act.look=act.glow=0;act.shown=true;
     one.play(t,p,act,one);
     if(!act.shown)continue;
     people.at.position.copy(at.position).applyMatrix4(frame.m);
     people.at.rotation.set(at.rotation.x,at.rotation.y+frame.yaw,at.rotation.z+(one.flip?PI:0));people.at.scale.copy(at.scale);
     people.put(i*2+act.look,act.clip,act.u,act.second,act.v,act.blend);
+    if(halo&&act.glow>.01){
+     lampOf(act,lamp).applyMatrix4(people.at.matrix);
+     lit[shining++]=drawn;lit[shining++]=lamp.x;lit[shining++]=lamp.y;lit[shining++]=lamp.z;lit[shining++]=act.glow;
+    }
+    drawn++;
    }
    people.end();
+   // A slow machine leaves some of them out. Their lamps must go with them.
+   for(let i=0;i<shining;i+=5)if(lit[i]<people.mesh.count)halo(lit[i+1],lit[i+2],lit[i+3],lit[i+4]);
   },
   hide(){people.hide()},
   get crew(){return people}};

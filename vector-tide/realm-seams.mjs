@@ -70,7 +70,7 @@ export function seams({k,layer,course},folk){
  const count=Object.fromEntries(cities.map(name=>[name,0]));
  for(const one of pieces)count[one.name]++;
  const families=9,boats=3;
- const earth=make(ground,n,'Torn ground',true),rims=make(seam,n,'Golden seams',true),built=Object.fromEntries(cities.map(name=>[name,make(towns[name],count[name],'A piece of '+name)]));
+ const earth=make(ground,n,'Torn ground',true),rims=make(seam,n,'Golden seams',true),built=Object.fromEntries(cities.map(name=>[name,make(towns[name],count[name],'A piece of '+name,true)]));
  const bags=make(balloon,n+families,'Balloons',true),slings=make(s=>sling(s,high-1),n,'Slings');
  const lines=make(s=>s.beam('#c9b190',[0,0,0],[0,0,1],1),70,'Ropes in many hands'),beads=make(s=>lamp(s,0,0,0,1,'#ffd590',1.25),20,'Lamps on the line');
  const hulls=make(s=>{
@@ -243,8 +243,27 @@ export function seams({k,layer,course},folk){
   keels[i].position.copy(at.position);keels[i].quaternion.copy(at.quaternion);keels[i].visible=true;
   for(let j=0;j<4;j++){const d=j%2?1:-1;o.position.set(j<2?2.4:-1.6,3.6,d*2.3).applyQuaternion(at.quaternion).add(at.position);o.rotation.set(.34+.2*cos(stroke),heading+PI/2+(d>0?0:PI)+d*.45*sin(stroke),0);oars.put(i*4+j)}
  };
+ // How many of the windows of a piece are lit. Only what shines knows about it.
+ const windows=(name,i,light)=>built[name].meshes[1].setColorAt(i,hue.setScalar(light));
  k.faces(world,s);shadeless(world);things.build();
- return {root:world,pieces,update(t,p,haze){
+ return {root:world,pieces,
+ // The same pieces once more, joined for good. realm-throne.mjs says where each of
+ // them lies, how warm its seam is and how many lights are on.
+ settled(list,balloons,t){
+  world.visible=true;dust.mesh.visible=things.node.visible=false;glint.power=0;
+  for(const mesh of world.children)if(mesh.isMesh&&!mesh.isInstancedMesh)mesh.visible=false;
+  for(const node of baskets)node.visible=false;for(const node of keels)node.visible=false;for(const name of cities)used[name]=0;
+  list.forEach(({name,home,yaw,heat,light},i)=>{
+   const town=built[name];
+   for(const {at} of [earth,rims,town]){at.position.copy(home);at.rotation.set(0,yaw,0);at.scale.setScalar(1)}
+   earth.put(i);earth.tint(i,hue.set(soil[name]));rims.put(i);rims.tint(i,hue.copy(ember).lerp(gold,heat));
+   windows(name,used[name],light);town.put(used[name]++);
+  });
+  balloons.forEach(({home,turn,rise,size=1},i)=>{const {at}=bags;at.position.copy(home);at.position.y+=rise+.9*sin(t*.5+i*1.9);at.rotation.set(.03*sin(t*.6+i),turn+t*.02,.04*sin(t*.5+i*2));at.scale.setScalar(size);bags.put(i);bags.tint(i,cloth[(i*5+1)%6])});
+  earth.done(list.length);rims.done(list.length);bags.done(balloons.length);for(const name of cities)built[name].done(used[name]);
+  for(const set of [slings,lines,beads,hulls,oars])set.done(0);
+ },
+ update(t,p,haze){
   world.visible=p>=seamsSpan[0]&&p<seamsSpan[1];
   if(!world.visible)return;
   const valley=p>=2.748,shot=p>=2.687&&!valley;
@@ -255,7 +274,7 @@ export function seams({k,layer,course},folk){
    pieces.forEach((one,i)=>{
     const {at}=earth,w=p-one.land;pose(one,p,t,at);earth.put(i);
     rims.at.position.copy(at.position);rims.at.quaternion.copy(at.quaternion);rims.put(i);
-    const town=built[one.name];town.at.position.copy(at.position);town.at.quaternion.copy(at.quaternion);town.put(used[one.name]++);
+    const town=built[one.name];town.at.position.copy(at.position);town.at.quaternion.copy(at.quaternion);windows(one.name,used[one.name],1);town.put(used[one.name]++);
     if(one.node){one.node.position.copy(at.position);one.node.quaternion.copy(at.quaternion);one.node.updateMatrixWorld(true)}
     earth.tint(i,hue.set(soil[one.name]));
     // The seam flares up when the edges touch, and stays warm.
@@ -309,7 +328,7 @@ export function seams({k,layer,course},folk){
     else float(at.position,q+go*.36,x-go*220*sign(x)*(i%3-1)*.4,y+1.2*sin(t*.45+phase));
     at.rotation.set(.05*sin(t*.4+phase),heading+turn,.05*sin(t*.33+phase*2));at.scale.setScalar(1);earth.put(i);earth.tint(i,hue.set(soil[name]));
     rims.at.position.copy(at.position);rims.at.quaternion.copy(at.quaternion);rims.put(i);rims.tint(i,ember);
-    const town=built[name];town.at.position.copy(at.position);town.at.quaternion.copy(at.quaternion);town.put(used[name]++);
+    const town=built[name];town.at.position.copy(at.position);town.at.quaternion.copy(at.quaternion);windows(name,used[name],1);town.put(used[name]++);
     bags.at.position.copy(at.position);bags.at.position.y+=high+1;bags.at.rotation.set(0,turn+t*.03,.05*sin(t*.5+phase));bags.at.scale.setScalar(1.15);bags.put(i);
     slings.at.position.copy(at.position);slings.at.quaternion.copy(at.quaternion);slings.at.scale.setScalar(1);slings.put(i);
    }

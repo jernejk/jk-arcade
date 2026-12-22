@@ -353,6 +353,68 @@ export function swarm(parent,way,name,{n=600,light=0xffb13a,core=0xfff0c4,size=.
  return {mesh,uniforms,set(time,tail=0,head=1){material.uniforms.time.value=time;uniforms.ends.value.set(tail,head);mesh.visible=head-tail>.02;g.instanceCount=max(1,Math.ceil(n*(.4+.6*tune.crowd)))}};
 }
 
+// ── Lamplight ──────────────────────────────────────────────────────────────
+// The soft light round a lamp that somebody holds. Without it a lamp in a hand is
+// two pixels from the road; with it you see a whole hillside of them. Every frame:
+// begin(), put() one wherever a lamp is, done(time).
+export function glows(parent,count,name='Lamplight'){
+ const g=cards(1,[['at',4,new Array(count*4).fill(0)],['tint',4,new Array(count*4).fill(0)]]),{at,tint}=g.attributes;
+ at.setUsage(T.DynamicDrawUsage);tint.setUsage(T.DynamicDrawUsage);
+ const material=airy('Lamplight',`
+  attribute vec4 at,tint;uniform float time;varying vec2 vAt;varying vec4 vTint;varying float vFar;
+  void main(){
+   vec4 mv=modelViewMatrix*vec4(at.xyz,1.);vFar=-mv.z;
+   // Never less than a few pixels wide, or a far one would come and go.
+   mv.xy+=position.xy*max(at.w,vFar*.0055);
+   vAt=position.xy;
+   vTint=vec4(tint.rgb,tint.a*(1.+.08*sin(time*2.3+at.x*3.1)+.06*sin(time*3.9+at.z*2.3)));
+   gl_Position=projectionMatrix*mv;
+  }`,`
+  uniform float flare;varying vec2 vAt;varying vec4 vTint;varying float vFar;
+  void main(){
+   float d=dot(vAt,vAt),halo=max(0.,exp(-d*4.6)-.012),heart=exp(-d*70.);
+   float k=vTint.a*exp(-vFar*vFar*1.4e-6);
+   gl_FragColor=vec4((vTint.rgb*halo*.5+mix(vTint.rgb,vec3(1.),.5)*heart*.9)*k*flare,0.);
+   #include <colorspace_fragment>
+  }`,{});
+ const mesh=quiet(new T.Mesh(g,material));mesh.name=name;mesh.renderOrder=4;mesh.visible=false;parent.add(mesh);
+ let n=0;
+ return {mesh,begin(){n=0},
+  put(x,y,z,size,{r,g:green,b},power){if(n>=count||power<.01)return;at.setXYZW(n,x,y,z,size);tint.setXYZW(n,r,green,b,power);n++},
+  done(time){mesh.visible=n>0;if(!n)return;g.instanceCount=n;material.uniforms.time.value=time;at.needsUpdate=tint.needsUpdate=true},
+  get count(){return n}};
+}
+
+// ── Beams that search ──────────────────────────────────────────────────────
+// From a lamp to the place it lights up. Both ends may move, so they are put
+// anew every frame: put(from, to, how wide it is where it lands, power).
+export function rays(parent,count,name='Searching beams',{color='#8affc4'}={}){
+ const g=cards(1,[['from',3,new Array(count*3).fill(0)],['to',3,new Array(count*3).fill(0)],['form',2,new Array(count*2).fill(0)]]),{from,to,form}=g.attributes;
+ for(const a of [from,to,form])a.setUsage(T.DynamicDrawUsage);
+ const material=airy('Searching beams',`
+  attribute vec3 from,to;attribute vec2 form;varying vec2 vAt;varying float vPower,vFar;
+  void main(){
+   float y=.5+.5*position.y;vec3 way=to-from,axis=way/max(length(way),.01),spot=mix(from,to,y),eye=cameraPosition-spot,side=cross(axis,eye);
+   side/=max(length(side),.001);
+   vec4 mv=viewMatrix*vec4(spot+side*position.x*mix(.5,form.x,y),1.);
+   // Looking straight along a beam it would turn into a bright bar.
+   vPower=form.y*smoothstep(.08,.45,length(cross(axis,normalize(eye))));
+   vAt=vec2(position.x,y);vFar=-mv.z;gl_Position=projectionMatrix*mv;
+  }`,`
+  uniform float time,flare;uniform vec3 light;varying vec2 vAt;varying float vPower,vFar;${noise}
+  void main(){
+   float x=vAt.x*vAt.x,soft=(1.-x)*(1.-x),dust=.72+.28*noise(vec2(vAt.x*1.7+3.,vAt.y*7.-time*.5));
+   float a=soft*(.1+.3*exp(-x*7.))*mix(1.,.5,vAt.y)*(1.-smoothstep(.8,1.,vAt.y))*dust;
+   gl_FragColor=vec4(light*a*vPower*flare*exp(-vFar*vFar*1.1e-6),0.);
+   #include <colorspace_fragment>
+  }`,{light:{value:new T.Color(color)}});
+ const mesh=quiet(new T.Mesh(g,material));mesh.name=name;mesh.renderOrder=3;mesh.visible=false;parent.add(mesh);
+ let n=0;
+ return {mesh,begin(){n=0},
+  put(a,b,wide,power){if(n>=count||power<.01)return;from.setXYZ(n,a.x,a.y,a.z);to.setXYZ(n,b.x,b.y,b.z);form.setXY(n,wide,power);n++},
+  done(time){mesh.visible=n>0;if(!n)return;g.instanceCount=n;material.uniforms.time.value=time;from.needsUpdate=to.needsUpdate=form.needsUpdate=true}};
+}
+
 // ── The arms of a lighthouse ───────────────────────────────────────────────
 // {at,color,long,speed,phase}: two beams that turn slowly round the lamp.
 export function beacons(parent,list,name='Lighthouse beams'){

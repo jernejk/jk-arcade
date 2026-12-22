@@ -312,8 +312,10 @@ export function flock(k,parent,section,count,name,{shadow=false,tinted=false}={}
   if(!shadow)mesh.customDepthMaterial=customDepthMaterial;
   mesh.name=name;mesh.userData.dynamic=true;mesh.frustumCulled=false;mesh.castShadow=shadow;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  // Nobody has been put anywhere yet, least of all at the start of the road.
+  // Nobody has been put anywhere yet, least of all at the start of the road. Until
+  // done() says how many there are it is one copy, out of sight, like a crowd.
   for(let i=0;i<count;i++)mesh.setMatrixAt(i,away);
+  mesh.count=1;mesh.visible=false;
   if(tinted)mesh.setColorAt(0,new T.Color(1,1,1));
   parent.add(mesh);meshes.push(mesh);
  }

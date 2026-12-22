@@ -1,28 +1,36 @@
 // The Office of Otherwise after the tree. Its keepers stay at their posts for as
 // long as there is somebody on the line: a signal box in the harbour, one that
-// floats off with its lamp still going, and whoever is needed further on.
-import {Vector3} from './three.mjs';
+// floats off with its lamp still going, and the last one, behind the last gate.
+import {Color,Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
-import {lamp,puppets,settle,shadeless,slab} from './realm-kit.mjs';
-import {keepers,keeperWear as wear} from './otherwise-people.mjs';
+import {ease,lamp,mix,puppets,settle,shadeless,slab} from './realm-kit.mjs';
+import {gripOf,keepers,keeperWear as wear} from './otherwise-people.mjs';
 import {leverForm,paint as c,signalArm,signalBox,signalEye,signalPost} from './otherwise-boxes.mjs';
+import {spot} from './spots.mjs';
 
 const size=2.5;
 // Where each box stands, and how early its arm drops for the rider.
 export const posts=[
  {name:'TIDEWALL',q:.0965,x:30.4,y:2.2,yaw:-.62,from:2,to:2.106,clear:.0125,legs:true},
  // This one has no ground left under it. It is still on duty.
- {name:'ELSEWHERE',q:.4005,x:-31,y:1.6,yaw:.5,from:2.31,to:2.408,clear:.0165,legs:false}
+ {name:'ELSEWHERE',q:.4005,x:-31,y:1.6,yaw:.5,from:2.31,to:2.408,clear:.0165,legs:false},
+ // The end of the line, on stilts, so that the whole shore can see it. Everybody who
+ // has got this far may stay: the keeper stamps the paper for it, and then puts up
+ // the last lamp of the story.
+ {name:'HERE',q:1.0003,x:27,y:12.6,yaw:-.62,from:2.9525,to:3,clear:.0081,legs:false,last:2.9905}
 ];
 
 // A box for two, with a gallery on the side of the road and a tall post.
-function little(s,{name,legs,sea}){
- const box=signalBox(s,{w:12,d:7,bay:2.4,high:4.2,name,size:1.12}),deck=box.floor;
- s.hull(c.navy,slab(-11.4,-6,-3,4.4,0),slab(-11.4,-6,-3,4.4,deck));
- s.face(c.rim,[-11.4,deck-.3,4.46],[-6,deck-.3,4.46],[-6,deck,4.46],[-11.4,deck,4.46]);
- for(const y of [1.2,2.4]){s.block(c.porcelain,-8.7,deck+y,4.2,5.4,.18,.18);s.block(c.porcelain,-11.2,deck+y,.7,.18,.18,7)}
- for(const x of [-11.2,-9.4,-7.6])s.block(c.porcelain,x,deck+1.2,4.2,.18,2.4,.18);
- signalPost(s,-9.8,deck,-1.6,15);
+function little(s,{name,legs,sea,last}){
+ // The last keeper has a longer gallery, out where only the sky is behind them. The
+ // signal stands on the other side of that box, so that the lamp has the air to itself.
+ const box=signalBox(s,{w:12,d:7,bay:2.4,high:4.2,name,size:1.12}),deck=box.floor,rim=last?-14.6:-11.4,arm=last?8.6:-9.8;
+ s.hull(c.navy,slab(rim,-6,-3,4.4,0),slab(rim,-6,-3,4.4,deck));
+ s.face(c.rim,[rim,deck-.3,4.46],[-6,deck-.3,4.46],[-6,deck,4.46],[rim,deck,4.46]);
+ for(const y of [1.2,2.4]){s.block(c.porcelain,(rim-6)/2,deck+y,4.2,-6-rim,.18,.18);s.block(c.porcelain,rim+.2,deck+y,.7,.18,.18,7)}
+ for(let x=rim+.2;x<-7;x+=1.8)s.block(c.porcelain,x,deck+1.2,4.2,.18,2.4,.18);
+ if(last)s.hull(c.navy,slab(6,10,-3,1,0),slab(6,10,-3,1,deck));
+ signalPost(s,arm,deck,-1.6,15);
  if(legs){
   for(const x of [-10.4,6])for(const z of [-3.4,3.4]){
    s.beam(c.blue,[x*1.12,sea,z*1.4],[x,.2,z],.95);
@@ -30,13 +38,22 @@ function little(s,{name,legs,sea}){
   }
   for(const z of [-3.6,3.6])for(let i=0;i<2;i++){const y=-13+i*6.4;s.beam(c.navy,[-10.6,y,z],[6.1,y+6.4,z],.4);s.beam(c.navy,[6.1,y,z],[-10.6,y+6.4,z],.4)}
  }
+ if(last){
+  // A desk outdoors, with the last sheet of a very tall pile on it.
+  s.block(c.navy,-11.8,deck+1.25,3.3,2.6,2.5,.9);s.block(0xe9e2d2,-11.8,deck+2.56,3.3,2.8,.14,1.1);
+  s.face('#f3efe4',[-12.4,deck+2.66,2.9],[-11.2,deck+2.66,2.9],[-11.2,deck+2.66,3.7],[-12.4,deck+2.66,3.7]);
+  s.block(0xe9e2d2,-8,deck+1.7,1.2,1.3,3.4,1);
+  for(const x of [-4,4])for(const z of [-2.6,2.6])s.beam(c.blue,[x*1.1,-15,z*1.1],[x,.2,z],.8);
+  for(const z of [-2.8,2.8])for(let i=0;i<2;i++){const y=-14+i*7;s.beam(c.navy,[-4.3,y,z],[4.2,y+7,z],.36);s.beam(c.navy,[4.3,y,z],[-4.2,y+7,z],.36);s.beam(0x5a6ea8,[-4.2,y+7,z],[4.2,y+7,z],.34)}
+  for(const z of [3.2,-2])s.beam(c.navy,[-4,-7.4,z*.8],[-12.6,-.1,z],.4);
+ }
  for(let i=0;i<4;i++)lamp(s,-5+i*3.3,-.5,3.9,.26,c.ember,1);
- lamp(s,-11.2,deck+3,4.2,.55,c.red,1.1);
- return {...box,deck,arm:[-9.8,deck+14.4,-1.3],eye:[-8.4,deck+12.2,-1.2]};
+ if(!last)lamp(s,rim+.2,deck+3,4.2,.55,c.red,1.1);
+ return {...box,deck,arm:[arm,deck+14.4,-1.3],eye:[arm+1.4,deck+12.2,-1.2]};
 }
 
-export function sightings({k,layer}){
- const props=puppets(k,layer,'Signals further on'),at=props.at,cast=[],spots=[];
+export function sightings({k,layer,glow}){
+ const props=puppets(k,layer,'Signals further on'),at=props.at,cast=[],spots=[],held=new Vector3(),warm=new Color('#ffd08a'),light=spot('#ffc07a',62,layer);
  const arms=props.add(signalArm,posts.length),stop=props.add(s=>signalEye(s,'#ff3a1c'),posts.length),go=props.add(s=>signalEye(s,'#7dffd2'),posts.length),levers=props.add(leverForm,posts.length*2);
  posts.forEach((post,i)=>{
   const g=k.site(post.q,post.x,post.y);g.name='Signal box '+post.name;g.userData.dynamic=true;
@@ -47,7 +64,12 @@ export function sightings({k,layer}){
   const world=p=>hold.localToWorld(new Vector3(...p)),yaw=g.rotation.y+post.yaw;
   spots.push({post,g,yaw,arm:world(box.arm),eye:world(box.eye),levers:[-1.2,1].map(x=>world([x,box.deck,2.6]))});
   const add=(p,turn,play,carry=[],tall=size)=>cast.push({post,spot:world(p),yaw:yaw+turn,play,carry,tall});
-  add([-8.8,box.deck,2.9],.1,t=>['signal',t/2.6],[wear.lamp],2.7);
+  if(post.last)add([-11.8,box.deck,2],0,(t,p)=>{
+   // Two sheets, two stamps. Then there is nothing left to do but wave them in.
+   const w=(p-post.last)/.0046;
+   return w<0?['stamp',Math.max(0,(p-post.last+.0104)/.0052),'nod',t/1.9,1-ease((p-post.last+.0112)/.001)]:['hail',w,'stamp',2,1-ease(w*5)];
+  },[wear.lamp,wear.stamp],2.9);
+  else add([-8.8,box.deck,2.9],.1,t=>['signal',t/2.6],[wear.lamp],2.7);
   add([-1.2,box.deck,1.5],0,(t,p)=>['lever',lever(post,p)]);
   add([3.6,box.deck,1.6],-.5,t=>['pour',t/4.4],[wear.pot]);
  });
@@ -56,7 +78,7 @@ export function sightings({k,layer}){
  props.build();shadeless(props.node,true);
  const crew=keepers(layer,cast.length,{name:'Keepers further on',seed:23,carry:cast.map(one=>one.carry)});
  return {posts:spots,crew,update(t,p){
-  let any=false;
+  let any=false;light.power=0;
   spots.forEach(({post,g,yaw,arm,eye,levers:feet},i)=>{
    const seen=g.visible=p>=post.from&&p<post.to;
    if(!seen){for(const n of [arms,stop,go,levers,levers+posts.length])props.hide(n+i);return}
@@ -72,10 +94,16 @@ export function sightings({k,layer}){
   if(!any){crew.hide();return}
   props.done();
   crew.begin();
-  cast.forEach(({post,spot,yaw,play,tall},i)=>{
+  cast.forEach(({post,spot,yaw,play,tall,carry},i)=>{
    if(p<post.from||p>=post.to)return;
    crew.at.position.copy(spot);crew.at.rotation.set(0,yaw,0);crew.at.scale.setScalar(tall);
    const [clip,u,second,v,blend]=play(t,p);crew.put(i,clip,u,second,v,blend);
+   // The lamp that ends the story shines further than all the others.
+   if(!post.last||carry[0]!==wear.lamp)return;
+   const up=ease((p-post.last-.0008)/.0036);
+   held.set(...gripOf(clip,u,14)).applyMatrix4(crew.at.matrix);
+   glow.put(held.x,held.y,held.z,mix(1,7,up),warm,mix(.1,.6,up));glow.put(held.x,held.y,held.z,mix(.7,2.2,up),warm,mix(.2,1.5,up));
+   light.position.copy(held);light.position.y+=5;light.power=.35*up;
   });
   crew.end();
  }};

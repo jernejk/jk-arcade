@@ -71,6 +71,12 @@ export const keeperClips={
   [.66,{handR:[.02,.22,.14],elbowR:[1,-.1,0],torso:[-.05,0,0],head:[-.06,0,0]}],[.84,{}]],true)},
  // The lamp swung in a wide arc at arm's length: the line is clear.
  signal:{seconds:2.2,pose:u=>{const a=sin(TAU*u);return {...level,handL:[.2+.3*a,.36-.1*a*a,.16],elbowL:[1,.1,-.2],itemL:[.25*a,-1,.12],torso:[-.03,0,.07*a],head:[-.06,.1*a,0],hip:[.03*a,-.01,0]}}},
+ // From the desk to as high as an arm goes, and there it stays: this line is open.
+ hail:{seconds:2.4,loop:false,frames:34,pose:keys([
+  [0,{handL:[-.06,-.32,.38],itemL:[0,-.2,1],torso:[.16,.1,0],head:[.2,0,0]}],
+  [.28,{handL:[-.02,-.1,.42],itemL:[0,-.7,.7],torso:[.05,0,0],hip:[0,-.06,0]}],
+  [.74,{handL:[.03,.55,.08],itemL:[0,-1,.15],torso:[-.12,0,.05],head:[-.26,.06,0],hip:[0,.01,0],toeL:[.1],toeR:[.1]}],
+  [1,{handL:[.04,.53,.1],itemL:[0,-1,.12],torso:[-.07,0,.04],head:[-.22,.06,0]}]],false)},
  // Bent double over something very small, hands on the knees. `lean` does the
  // same with the great seal upright in the right hand like a staff.
  peer:{seconds:3,pose:keys([[0,{}],[.5,{head:[-.36,.1,.14]}]],true,{...low(),handL:[-.04,-.42,.16],handR:[-.04,-.42,.16]})},
@@ -170,9 +176,9 @@ export function keepers(parent,count,{name='Points-keepers',seed=11,carry=[],cas
  return crowd(parent,keeper(),count,{name,looks:keeperLooks(count,seed,carry),cast});
 }
 // Where the right hand is in a clip, so that a lever or a pump can follow it
-// exactly: [across, up, forward] in figure units.
-export function gripOf(clip,u){
+// exactly: [across, up, forward] in figure units. Joint 14 is the left hand.
+export function gripOf(clip,u,joint=13){
  const {rig}=keeper(),c=rig.clips[clip],f=c.frames*(c.loop?u-Math.floor(u):max(0,Math.min(1,u))),i=Math.floor(f),t=f-i;
- const a=rig.rows[c.start+i][13].elements,b=rig.rows[c.start+Math.min(i+1,c.frames)][13].elements;
+ const a=rig.rows[c.start+i][joint].elements,b=rig.rows[c.start+Math.min(i+1,c.frames)][joint].elements;
  return [12,13,14].map(j=>a[j]+(b[j]-a[j])*t);
 }
