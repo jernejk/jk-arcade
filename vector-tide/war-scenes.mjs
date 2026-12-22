@@ -362,17 +362,6 @@ function lastPush(stage){
  // still has its hands full.
  d.bout({at:[1.6500,70],face:-140,from:46.6,until:54.6,seed:240,role:'wardens',far:16,open:.7});
 }
-// The same shot on a tall screen has a third of its picture below the great ones.
-// Down here, close to the lens, two bring a friend out of the fight to where a
-// small light burns. A wide screen would only see the tops of their hats.
-function underTheLens(stage){
- const d=drill(stage),[q,x]=[1.6426,42.6];
- stage.event('fire',40,q,x,{until:56,size:.55,bare:true,clean:true});
- d.carry({from:[1.6431,29.8],to:[1.6429,37.4],at:47,seed:241});
- for(const [i,[ahead,left]] of [[3.4,1.4],[-1.2,3.8]].entries()){
-  const at=stage.from(q,x,stage.heading(q),ahead,left),p=stage.add('ferry','haulers',i+3,...at,stage.bearing(...at,q,x));p.idle(-99,'lend');
- }
-}
 // Friends round a fire, with a gap where one more could sit.
 function hearth(stage,q,x,n,seed){
  const next=rand(seed),turn=next()*6.3;
@@ -404,7 +393,28 @@ function quietField(stage){
  for(const [q,x] of [[1.8800,136],[1.8790,-128]])stage.add('cantor',2,0,q,x,deck,1.5).idle(-99,'mute');
 }
 
-// --- all seven --------------------------------------------------------------------
+// --- and two that belong to one shot ---------------------------------------------------
+
+// Behind the three of the first standing shot the slope would be bare. A squad
+// runs up it to its place in the line, past a Breakwater that needs a push.
+function upTheSlope(stage){
+ const d=drill(stage);
+ d.column({path:[[1.3585,73],[1.3640,76],[1.3722,84]],files:3,ranks:7,at:1.6,seed:251,role:r=>r%3?'poles':'wardens'});
+ d.wagon(0,{path:[[1.3646,89],[1.3694,97]],at:1,crew:3,seed:252});
+}
+// The shot of the field on a tall screen has a third of its picture below the
+// great ones. Down here, close to the lens, two bring a friend out of the fight to
+// where a small light burns. A wide screen would only see the tops of their hats.
+function underTheLens(stage){
+ const d=drill(stage),[q,x]=[1.6426,42.6];
+ stage.event('fire',40,q,x,{until:56,size:.55,bare:true,clean:true});
+ d.carry({from:[1.6431,29.8],to:[1.6429,37.4],at:47,seed:241});
+ for(const [i,[ahead,left]] of [[3.4,1.4],[-1.2,3.8]].entries()){
+  const at=stage.from(q,x,stage.heading(q),ahead,left),p=stage.add('ferry','haulers',i+3,...at,stage.bearing(...at,q,x));p.idle(-99,'lend');
+ }
+}
+
+// --- all of them --------------------------------------------------------------------
 
 // The stretch of the ride in which each of them is there. They come and go on a
 // cut of the camera, or out of sight. A `tall` one is for upright screens only.
@@ -416,6 +426,7 @@ export const scenes=[
  ['Night of lanterns',{from:1.493,to:1.69},lanterns],
  ['The last push',{from:1.606,to:1.79},lastPush],
  ['Around the finale',{from:1.721,to:1.8935},quietField],
+ ['Up the slope',{from:1.3365,to:1.3812},upTheSlope],
  ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens]
 ];
 // With reduced motion every beat is one picture: from this distance on, the
