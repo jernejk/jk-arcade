@@ -1,0 +1,125 @@
+// The racer effects through the real renderer, and the race HUD on the real page.
+// Supply ARCADE_MODULES as an absolute path to node_modules containing Playwright.
+// ARCADE_BROWSER=webkit or chromium.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {site} from './play-site.mjs';
+
+const dir=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
+const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:240000};
+async function launch(t){
+ const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
+  ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{}),
+  ...(engine==='chromium'?process.env.ARCADE_METAL==='1'&&process.platform==='darwin'
+   ?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']}
+   :{args:['--enable-unsafe-swiftshader']}:{})
+ });
+ t.after(()=>browser.close());
+ return {browser,base:await site(t)+'vector-tide/'};
+}
+function listen(p){
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ return errors;
+}
+
+test('Each power-up is there to see, with and without motion, and a frozen race repeats its pixels in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:480,height:300},serviceWorkers:'block'}),errors=listen(p);
+ await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:'<canvas style="width:100vw;height:100vh"></canvas>'}));
+ await p.goto(base+'pose.html');
+ const shots=await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const {buildCourse,tracks}=await import('./tracks.mjs');
+  const {Race,items,step}=await import('./race.mjs');
+  const {pilots}=await import('./ships.mjs');
+  const v=new Visuals(document.querySelector('canvas')),gl=v.renderer.getContext();
+  const c=buildCourse(tracks.find(t=>t.id==='valley')),shots=[];
+  v.load(c);
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  const read=()=>{
+   const a=new Uint8Array(w*h*4);
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
+   if(gl.isContextLost()||gl.getError())throw Error('WebGL read failed');
+   return a;
+  };
+  const differ=(a,b,least)=>{
+   let n=0;
+   for(let i=0;i<a.length;i+=4)if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>=least)n++;
+   return n;
+  };
+  // Which draw belongs to a power-up. Without motion a Ripple is three rings.
+  const mesh={comet:'Comet',veil:'Veil',pulse:'Ripple',tow:'Cords',flux:'Cords'};
+  for(const [pilot,key] of Object.keys(items).entries())for(const motion of [true,false]){
+   const race=new Race(c,pilots,{pilot}),{me}=race;
+   v.grid(race);race.time=8;race.layout.length=0;
+   const rivals=race.racers.filter(a=>a!==me);
+   Object.assign(me,{s:c.length*.55,x:0,speed:78,wait:0});
+   // Twenty pictures a second are plenty here: software rendering is slow.
+   const run=n=>{for(;n--;){
+    for(let k=0;k<6;k++){
+     race.tick({steer:0,gas:1,brake:0,drift:false});
+     rivals.forEach((a,i)=>Object.assign(a,{s:me.s+[24,42,-20,-40,-60,-80,-100][i],x:i%2?-3:3,vx:0,speed:me.speed}));
+     me.x=0;me.vx=0;
+    }
+    v.draw(6*step,'race',motion);
+   }};
+   run(4);
+   me.item=key;race.use(me);
+   run(8);
+   v.draw(0,'race',motion);const first=read();
+   v.draw(0,'race',motion);const again=read();
+   v.renderer.render(v.scene,v.cam);const on=read();
+   const show=v.crew.getObjectByName(key==='pulse'&&!motion?'Rings':mesh[key]),drawn=show.visible;
+   show.visible=false;v.renderer.render(v.scene,v.cam);const off=read();
+   shots.push({key,motion,drawn,changed:differ(first,again,1),seen:differ(on,off,24)});
+  }
+  return shots;
+ });
+ t.diagnostic(shots.map(s=>`${s.key}${s.motion?'':' still'} ${s.seen}`).join(', ')+' of 144000 pixels');
+ for(const s of shots){
+  assert.equal(s.changed,0,JSON.stringify(s));
+  assert.ok(s.drawn&&s.seen>700,JSON.stringify(s));
+ }
+ assert.deepEqual(errors,[]);
+});
+
+for(const motion of [true,false])test('The race HUD '+(motion?'moves only when something happens':'shows the same without moving')+' in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block',reducedMotion:motion?'no-preference':'reduce'}),errors=listen(p);
+ // Hand the pilot an item and energy at fixed moments of the race.
+ await p.addInitScript(()=>{window.moves=[];const animate=Element.prototype.animate;
+  Element.prototype.animate=function(...a){window.moves.push(this.id||this.parentElement?.id||this.className?.baseVal||this.className||this.tagName);return animate.apply(this,a)}});
+ await p.goto(base);
+ await p.evaluate(async()=>{
+  const {Race}=await import('./race.mjs'),tick=Race.prototype.tick;
+  Race.prototype.tick=function(...args){
+   window.race=this;
+   this.layout.length=0;
+   if(window.gift){const {me}=this;me.item='comet';me.held=0;me.charge=100;window.gift=false}
+   return tick.apply(this,args);
+  };
+ });
+ await p.locator('#menu [data-action=start]').tap();
+ await p.locator('#hud:visible').waitFor();
+ await p.waitForFunction(()=>window.race?.time>.9,null,{timeout:120000});
+ const card=p.locator('#item'),moved=()=>p.evaluate(()=>window.moves.splice(0));
+ assert.equal(await card.isVisible(),false);
+ const start=await moved();
+ assert.equal(start.includes('count'),motion,start.join());
+ await p.evaluate(()=>{window.gift=true});
+ await card.waitFor();
+ assert.equal(await card.locator('b').textContent(),'Comet');
+ assert.equal((await moved()).includes('item'),motion);
+ // Without an animation the card is at rest in the very first picture of it.
+ if(!motion)assert.equal(await p.evaluate(()=>document.getAnimations().filter(a=>document.querySelector('#hud').contains(a.effect.target)).length),0);
+ // Once the turn is over it lies flat, inside the screen and clear of the map.
+ await p.waitForFunction(()=>document.querySelector('#item').getAnimations({subtree:true}).length===0,null,{timeout:60000});
+ const box=await card.evaluate(e=>{const r=e.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();
+  return {inside:r.left>=0&&r.right<=innerWidth,clear:r.left>=m.right||r.top>=m.bottom||r.bottom<=m.top,flat:getComputedStyle(e).transform==='none'}});
+ assert.deepEqual(box,{inside:true,clear:true,flat:true});
+ assert.deepEqual(errors,[]);
+});
