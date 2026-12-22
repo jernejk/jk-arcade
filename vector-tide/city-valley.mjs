@@ -1,4 +1,4 @@
-import {TAU, sides, lampGlow} from './city-geometry.mjs'
+import {sides, lampGlow} from './city-geometry.mjs'
 import {Mason, placer} from './city-valley-kit.mjs'
 import {palm, crown} from './city-bne-gardens.mjs'
 import {wakes} from './wakes.mjs'
@@ -10,6 +10,8 @@ import {gateway} from './city-valley-gateway.mjs'
 import {strip} from './city-valley-strip.mjs'
 import {wonderBites} from './city-valley-bites.mjs'
 import {works} from './city-valley-works.mjs'
+import {rollingRelease} from './city-valley-disco.mjs'
+import {airfield} from './city-valley-airfield.mjs'
 import {screens} from './city-valley-screens.mjs'
 import {vapour} from './city-valley-air.mjs'
 import {signwriter} from './city-signs.mjs'
@@ -34,32 +36,6 @@ function crossing(ctx){
     }
   }
   ctx.place(b,0,0,0)
-}
-
-// The open lattice of the Newstead gasometer. Build each ring and its
-// cross-bracing into one pair of static meshes, then light the top gallery.
-function gasworks(ctx){
-  const b=new Mason(8000),n=24,r=59
-  const p=(i,y,radius=r)=>[radius*Math.sin(i*TAU/n),y,radius*Math.cos(i*TAU/n)]
-  b.drum(0x26213e,0,1,0,70,70,3,24)
-  b.drum('#2d696a',0,4,0,53,53,.2,24)
-  for(let i=0;i<n;i++){
-    b.beam(0xbc4141,p(i,4),p(i,56),1.86)
-    b.beam('#fd6154',p(i,4,r+.83),p(i,57,r+.83),.68)
-    b.drum(honey,p(i,0)[0],57,p(i,0)[2],1.13,1.13,1,6)
-    for(let j=0;j<3;j++){
-      const y=6+16*j
-      b.beam(0xa45451,p(i,y),p(i+1,y+16),.59)
-      b.beam(0xaf5249,p(i+1,y),p(i,y+16),.59)
-      b.beam(0xe56049,p(i,y),p(i+1,y),1.2)
-    }
-    b.beam('#ff5545',p(i,55),p(i+1,55),1.15)
-    b.beam(honey,p(i,52),p(i+1,52),.41)
-    b.beam(0x964036,p(i,53),p(i+1,53),1.17)
-    b.beam(ice,p(i,4.3,32),p(i+1,4.3,32),.53)
-  }
-  ctx.place(b,312,0,-495)
-  ctx.reserve(312,-495,72)
 }
 
 // Warm trailing lights pick out the riverside bend from either end.
@@ -161,7 +137,8 @@ export function valley(outer){
   const shows=[strip(ctx),gateway(ctx),pier(ctx)]
   wonderBites(ctx)
   works(ctx)
-  gasworks(ctx)
+  rollingRelease(ctx)
+  airfield(ctx)
   city(ctx)
   wharves(ctx,442,0,147,.51)
   wharfPark(ctx,244,0,181)

@@ -1,11 +1,12 @@
 // What hangs in the night air: steam, sparks, fireworks and the soft edge of
 // every lamp. All of it is one additive draw, moved in the vertex shader from the
-// time alone.
+// time alone. Searchlights are a second one.
 //
 //   const air=vapour(ctx.group)
 //   air.halo([x,y,z],'#ffac36',6)
 //   air.steam([x,y,z],{rise:7,size:3,puffs:9,during:[16,2,6]})   // born from second 2 to 6 of every 16
 //   air.shell([x,y,z],{color:'#ff4e9c',radius:30,every:7,phase:.3})
+//   air.ray([x,y,z],{color:'#ff8ad0',pitch:1.1,yaw:.4,swing:[.2,.4],seconds:16})
 //   air.finish(); air.tick(time)
 import * as T from './three.mjs'
 import { tone } from './city-valley-kit.mjs'
@@ -15,7 +16,7 @@ import { glowValue } from './tune.mjs'
 const { sin, cos, sqrt, PI } = Math
 
 export function vapour(parent,{name='Night air',seed=88}={}) {
-  const at=[],color=[],way=[],life=[],gate=[], r=rand(seed), tick={value:0}
+  const at=[],color=[],way=[],life=[],gate=[], rays=[], r=rand(seed), tick={value:0}
   const push=(p,rgb,power,w,l,g)=>{ at.push(...p); color.push(rgb[0]*power,rgb[1]*power,rgb[2]*power); way.push(...w); life.push(...l); gate.push(...g) }
   const air={
     halo(p,c,size=6,power=.85) { push(p,tone(c),power,[0,0,0,0],[1,0,size,size],[0,0,0,3]) },
@@ -44,8 +45,14 @@ export function vapour(parent,{name='Night air',seed=88}={}) {
       // The climb: a short streak that ends where the ball opens.
       for(let i=0;i<5;i++)push([x,y+from,z],tone('#ffe9b0'),.7,[0,-from,0,0],[every,phase+(1.15-i*.05)/every,size*(.6-i*.07),size*.2],[0,1.15,0,1.5])
     },
+    // A searchlight aimed `pitch` above the horizon towards `yaw`. It sways up to
+    // `swing` [up, round] to either side, there and back in `seconds`.
+    ray(p,{color:c='#ff8ad0',power=.34,pitch=1.1,yaw=0,swing=[.16,.3],seconds=16,phase=0,length=90,from=.7,to=8}={}) {
+      rays.push({p,rgb:tone(c).map(v=>v*power),aim:[pitch,yaw,...swing],beam:[length,from,to,seconds],phase})
+    },
     get count() { return at.length/3 },
     finish() {
+      if(rays.length)parent.add(searchlights(rays,tick))
       if(!at.length)return null
       const dots=new Uint8Array(32*32*4).fill(255)
       for(let i=0;i<1024;i++)dots[i*4+3]=Math.round(255*Math.max(0,1-Math.hypot(i%32-15.5,Math.floor(i/32)-15.5)/16)**2.5)
@@ -97,4 +104,45 @@ export function vapour(parent,{name='Night air',seed=88}={}) {
     tick(time) { tick.value=time }
   }
   return air
+}
+
+// Every beam is one flat strip that always turns its broad side to the lens. All
+// four corners start at the lamp, and the shader pulls the strip out from there.
+function searchlights(rays,tick) {
+  const xyz=[],rgb=[],aim=[],beam=[],corner=[],ids=[]
+  rays.forEach((ray,i)=>{
+    for(const [side,along] of [[-1,0],[1,0],[1,1],[-1,1]]) {
+      xyz.push(...ray.p); rgb.push(...ray.rgb); aim.push(...ray.aim); beam.push(...ray.beam); corner.push(side,along,ray.phase)
+    }
+    ids.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)
+  })
+  const geometry=new T.BufferGeometry().setIndex(ids)
+  for(const [key,list,n] of [['position',xyz,3],['color',rgb,3],['aim',aim,4],['beam',beam,4],['corner',corner,3]])geometry.setAttribute(key,new T.Float32BufferAttribute(list,n))
+  const material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending,side:T.DoubleSide})
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{tick,airGlow:glowValue})
+    shader.vertexShader=shader.vertexShader
+      .replace('void main() {','attribute vec4 aim,beam;attribute vec3 corner;uniform float tick;varying vec3 vRay;varying float vHaze;\nvoid main() {')
+      .replace('#include <project_vertex>',`
+ float sway=6.28318*(tick/beam.w+corner.z);
+ float pitch=aim.x+aim.z*sin(sway),turn=aim.y+aim.w*sin(sway*.73+1.3);
+ vec4 low=modelViewMatrix*vec4(position,1.),high=modelViewMatrix*vec4(position+beam.x*vec3(cos(pitch)*sin(turn),sin(pitch),cos(pitch)*cos(turn)),1.);
+ vec4 mvPosition=mix(low,high,corner.y);
+ float girth=mix(beam.y,beam.z,corner.y);
+ mvPosition.xyz+=normalize(cross(high.xyz-low.xyz,mvPosition.xyz)+1e-5)*corner.x*girth;
+ vRay=vec3(corner.x*girth,girth,corner.y);
+ vHaze=exp(-dot(low.xyz,low.xyz)*3.2e-6);
+ gl_Position=projectionMatrix*mvPosition;`)
+    shader.fragmentShader=shader.fragmentShader
+      .replace('void main() {','varying vec3 vRay;varying float vHaze;uniform float airGlow;\nvoid main() {')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+ float side=1.-min(1.,abs(vRay.x)/vRay.y),out_=1.-vRay.z;
+ diffuseColor.a*=side*side*(3.-2.*side)*out_*sqrt(out_)*vHaze;diffuseColor.rgb*=mix(1.,airGlow,.4);`)
+  }
+  material.customProgramCacheKey=()=>'valley-rays'
+  const mesh=new T.Mesh(geometry,material)
+  mesh.name='Searchlights'
+  mesh.frustumCulled=false
+  mesh.userData.dynamic=true
+  return mesh
 }

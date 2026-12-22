@@ -216,7 +216,7 @@ function wayfinding(ctx,s,race) {
     s.block(steel,x,y+18,z,42,1.21,1.4)
     panel(x,y+18,z,33,8.25,false)
   }
-  panel(717,37,-650,59,14.75,true,-.65)
+  panel(548,33,-482,59,14.75,true,-1.35)
   panel(903,43,-519,65,16.25,true,-1.23)
   const g=new T.BufferGeometry().setIndex(ids)
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
@@ -224,8 +224,9 @@ function wayfinding(ctx,s,race) {
   ctx.group.add(new T.Mesh(g,new T.MeshBasicMaterial({map})))
 }
 
-function airliner() {
-  const s=new Mason()
+// The airline is Virgo Australia: a pale hull, and a tail as dark as the sky
+// with the stars drawn in. Nose towards -Z, wheels 9.72 m below the axis.
+export function airliner(s=new Mason()) {
   function tyre(x,z) {
     const wheel=(i,side,r=1.08)=>[x+side*.47,-8.64+r*Math.cos(i*TAU/10),z+r*Math.sin(i*TAU/10)]
     for(let i=0;i<10;i++) {
@@ -251,7 +252,7 @@ function airliner() {
   }
   tube(0,0,[[-38,.06,-1],[-37,2.1,-.8,concrete],[-34,4.1,-.34,0xf4fbff],
     [-30,5.17,0,0xf4fbff],[-25,5.38,0,0xeef4ff],[20,5.38,0,0xeef4ff],
-    [25,4.92,.4,0xeef4ff],[36,2.34,1.6,0xff923f],[41,.07,2.66,0xff672b]])
+    [25,4.92,.4,0x6a4fd0],[36,2.34,1.6,0x4b34a8],[41,.07,2.66,0x3a2788]])
   for(const d of sides) {
     const wing=(color,outline,h)=>{
       const a=outline.map(([x,y,z])=>[d*x,y,z])
@@ -260,7 +261,7 @@ function airliner() {
     }
     wing(concrete,[[3,-2.47,-12],[42,1.99,11],[42,2.21,15.5],[3,-2.27,7]],1.19)
     wing(0x738abf,[[5,-2.59,3.64],[36,1.28,13],[36,1.1,14.24],[5,-2.6,8.13]],.68)
-    wing('#fd693f',[[41,1.96,10.95],[44.1,6.88,14],[44.1,6.9,16.13],[41,2.27,15.69]],.66)
+    wing('#7a5cf0',[[41,1.96,10.95],[44.1,6.88,14],[44.1,6.9,16.13],[41,2.27,15.69]],.66)
     wing(0xbcc4e8,[[1,1.72,23],[17,3.59,35],[17,3.71,38],[1,1.77,33]],.88)
     const x=15.7*d
     s.block(steel,x,-2.18,-3,1.45,4.86,8.16)
@@ -272,7 +273,7 @@ function airliner() {
     s.beam(steel,[0,1.39,-36],[d*3.72,1.65,-32.25],1.79,1.05)
     s.beam(steel,[d*3.72,1.65,-32.25],[d*4.57,1.84,-29],1.79,1.05)
     for(let i=-25;i<=23;i+=1.83) s.block(cream,5.24*d,1.14,i,.27,.74,.87)
-    s.block('#2a73d7',d*5.28,-.9,-2,.23,.51,44.32)
+    s.block('#8f6dff',d*5.28,-.9,-2,.23,.51,44.32)
     s.beam(steel,[d*5.7,-1.38,2],[d*6.7,-8.44,2],.79)
     s.block(steel,d*6.66,-8.42,2,.5,.61,3.16)
     for(const z of [.68,3.4]) for(const offset of [-.66,.66]) tyre(d*6.66+offset,z)
@@ -280,8 +281,15 @@ function airliner() {
   }
   s.block(steel,0,-6.24,-24,.62,5.02,.75)
   s.block(white,0,-7.48,-24.49,1.75,.61,.36)
-  s.hull('#ff653c',ring(0,3,29,1.02,9.3),ring(0,18.66,37,.38,3.05))
-  s.hull('#ffaf37',ring(0,12,33.6,.74,5.72),ring(0,14,34.63,.66,4.96))
+  s.hull('#33238f',ring(0,3,29,1.02,9.3),ring(0,18.66,37,.38,3.05))
+  // Somebody lying down with an ear of wheat, if you know where to look.
+  const stars=[[24,5],[29,7.4],[32.6,6],[35.6,8.8],[34.4,12],[37.6,12.6],[38.6,16.6]], thick=y=>1.02-.64*(y-3)/15.66
+  for(const d of sides) {
+    const dots=stars.map(([z,y])=>[d*(thick(y)+.1),y,z])
+    s.tube('#ffe9b0',dots.slice(0,6),.2)
+    s.beam('#ffe9b0',dots[4],dots[6],.2,.2,false)
+    dots.forEach(([x,y,z],i)=>{ const k=i===4?1.7:1; s.block('#ffd23d',x,y,z,.3,k,k*.36); s.block('#ffd23d',x,y,z,.3,k*.36,k) })
+  }
   s.block(red,0,5.47,5,1.33,.48,1.04)
   return s
 }
@@ -397,14 +405,9 @@ function airport(s,lamps) {
       lamps.push([927,32,z,white])
     }
   }
-  for(const [x,z,y] of [[717,-650,37],[903,-519,43]]) {
+  for(const [x,z,y] of [[548,-482,33],[903,-519,43]]) {
     s.block(steel,x,(y-7)/2,z,3,y-7,3)
     s.block(ice,x,8,z,3.47,5,3.47)
-  }
-  for(let i=0;i<3;i++) {
-    s.block(violet,673,9,-742-53*i,72,14,42)
-    s.block(steel,674,10,-720-53*i,53,13,2)
-    s.block(cream,674,16,-718-53*i,56,.68,2)
   }
 }
 
