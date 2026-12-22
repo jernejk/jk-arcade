@@ -308,11 +308,19 @@ export function puppets(k,parent,name){
 // `tinted` says that copies get a colour with tint(): a shader of its own, which
 // the renderer should know about before the ride begins.
 const away=new T.Matrix4().makeTranslation(0,-900,0);
+// Plain walls, copies and dyed copies each need a program of their own. If they
+// shared one material, the renderer would look its program up again at every change
+// from one kind to the next, many times in every frame.
+const kinds=new WeakMap();
+function kindOf(material,tinted){
+ if(!kinds.has(material))kinds.set(material,[]);
+ return kinds.get(material)[+tinted]??=material.clone();
+}
 export function flock(k,parent,section,count,name,{shadow=false,tinted=false}={}){
  const hold=new T.Group(),meshes=[];
  k.faces(hold,section);if(!shadow)shadeless(hold,true);
  for(const {geometry,material,customDepthMaterial} of hold.children){
-  const mesh=new T.InstancedMesh(geometry,material,count);
+  const mesh=new T.InstancedMesh(geometry,kindOf(material,tinted),count);
   if(!shadow)mesh.customDepthMaterial=customDepthMaterial;
   mesh.name=name;mesh.userData.dynamic=true;mesh.frustumCulled=false;mesh.castShadow=shadow;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -329,6 +337,20 @@ export function flock(k,parent,section,count,name,{shadow=false,tinted=false}={}
   // A colour of its own, laid over whatever the thing is made of.
   tint(i,color){for(const mesh of meshes)mesh.setColorAt(i,color)},
   done(n=count){for(const mesh of meshes){mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true}}};
+}
+// Strands of light between points that move. Each is an empty node, one metre of
+// light long, for whoever stretches and hides it; draw() then shows all of them that
+// are visible in a single draw.
+export function strands(k,parent,color,count,name,drawn){
+ const section=new Section();section.block(color,0,0,0,1,1,1);
+ const {meshes,done}=flock(k,parent,section,count,drawn);
+ const nodes=Array.from({length:count},()=>{const node=k.node(parent,0,0,0,name);node.visible=false;return node});
+ return {nodes,meshes,draw(){
+  let n=0;
+  for(const node of nodes)if(node.visible){node.updateMatrix();for(const mesh of meshes)mesh.setMatrixAt(n,node.matrix);n++}
+  for(const mesh of meshes)mesh.boundingSphere=null;
+  done(n);
+ }};
 }
 
 // ── Patterns ───────────────────────────────────────────────────────────────

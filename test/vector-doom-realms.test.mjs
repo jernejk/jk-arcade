@@ -68,10 +68,19 @@ test('a jump, a pause and a replay show the same streets, and a still is the sam
 });
 
 test('the cities stay within their share of draws, shadows and triangles',t=>{
- const {layer,at}=show;let most={draws:0,shadows:0,triangles:0},where={};
+ const {group,layer,at}=show;let most={draws:0,shadows:0,triangles:0},where={};
  for(let p=realmSpan[0]+.001;p<realmSpan[1];p+=.004){at(p);const now=cost(layer);for(const key in most)if(now[key]>most[key]){most[key]=now[key];where[key]=p.toFixed(3)}}
  t.diagnostic(Object.keys(most).map(key=>Math.round(most[key])+' '+key+' at '+where[key]).join(', '));
  assert.ok(most.draws<=60&&most.shadows<=12&&most.triangles<=150000,JSON.stringify(most));
+ // Plain things, copies and dyed copies need a program each. A material they share is
+ // looked up again at every change from one to the other, in every frame.
+ const kinds=new Map(),kindOf=o=>o.isInstancedMesh?o.instanceColor?'dyed copies':'copies':'plain';
+ group.traverse(o=>{
+  if(!o.isMesh)return;
+  if(!kinds.has(o.material))kinds.set(o.material,[kindOf(o),o.name||o.parent.name]);
+  const [kind,first]=kinds.get(o.material);
+  assert.equal(kindOf(o),kind,(o.name||o.parent.name)+' shares a material with '+first);
+ });
 });
 
 test('the last lap has people in the picture all the way, on a wide and on a tall screen',t=>{

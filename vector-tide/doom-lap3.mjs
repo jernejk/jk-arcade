@@ -11,7 +11,7 @@ import {cityPatrol} from './doom-patrol.mjs';
 import {lastHouse} from './realm-under.mjs';
 import {veil} from './veil.mjs';
 import {spot} from './spots.mjs';
-import {pour,shadeless} from './realm-kit.mjs';
+import {pour,shadeless,strands} from './realm-kit.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -1011,14 +1011,11 @@ function rail(s,side){
 function edict(k,mountain,field,rail){
  const knots=[v(),v(32,47,14),v(21,24,21),v()];
  const down=v(0,1,0),axis=v(),tip=v();
- const lines=knots.slice(1).map(()=>{
-  // Light throws no shadow.
-  const line=shadeless(k.block(mountain,mint,...knots[2].toArray(),1,1,1));
-  line.name='Edict · summit to road';return line;
- });
+ const strand=strands(k,mountain,mint,knots.length-1,'Edict · summit to road','Light of the edict'),lines=strand.nodes;
  return (p,light)=>{
   if(p<=2.357||p>=2.41){
    for(const line of lines)line.visible=false;
+   strand.draw();
    return;
   }
   mountain.worldToLocal(field.getWorldPosition(knots[0]));
@@ -1033,6 +1030,7 @@ function edict(k,mountain,field,rail){
    line.position.copy(a).lerp(tip,.5);line.scale.set(w,axis.length(),w);
    line.quaternion.setFromUnitVectors(down,axis.normalize());
   }
+  strand.draw();
   if(light&&force>.01){
    if(!sweep)tip.copy(knots[0]);
    mountain.localToWorld(light.position.copy(tip));
