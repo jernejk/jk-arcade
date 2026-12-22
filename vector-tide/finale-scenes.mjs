@@ -10,7 +10,7 @@ import {stands} from './finale-ground.mjs';
 import {rand} from './tracks.mjs';
 import {drill} from './war-drill.mjs';
 
-const {atan2,floor}=Math;
+const {atan2,cos,sin}=Math;
 const script=(stage,stand)=>{
  // A place in the frame of the stand, as (lap, metres from the centre line).
  const to=(x,z)=>stage.from(stand.at,0,stage.heading(stand.at),-z,-x);
@@ -111,7 +111,49 @@ function theRelay(stage){
   d.bout({at:to(x,z),face:x<0?100:80,from,until,seed,role,far:13,open:.8});
 }
 
+// --- 1.549 · The storm answers ---------------------------------------------------------------
+
+const ice=[.62,.84,1];
+function theStorm(stage){
+ const d=drill(stage),{put,to,way}=script(stage,stands[5]),next=rand(411),cx=32,cz=.6,him=to(cx,cz);
+ const round=(angle,r)=>[cx+r*cos(angle),cz+r*sin(angle)];
+ // It comes home, and it does not stop at the hand.
+ put('clang',at.caught,42.2,-.2,{h:15.6,yaw:way(-1,-.2),size:.95,n:30,chips:12,rgb:ice,hot:[.4,.7,1],power:1.6});
+ put('gouge',at.caught+.04,29.4,2.8,{to:to(26.6,1.4),until:41.4,n:16,size:.8});put('gouge',at.caught+.04,37.2,-1.4,{to:to(35.2,-2.6),until:41.4,n:16,size:.8});
+ put('quake',41.36,28.6,-.6,{n:9,size:.7,clods:6,life:1.3});
+ for(const [S,x,z,size] of [[39.9,37.2,-1.2,.9],[41.9,27.2,2.8,.9],[42.2,36.6,-.4,1],[44.56,36.4,5,1.1],[45.3,27.4,8.4,1.1]])put('thud',S,x,z,{n:7,size,clods:3});
+ // Down it comes: light in the hand and at the feet, the earth jumps, and a ring runs
+ // out through the dust and both armies.
+ put('clang',at.answer,38.4,-2,{h:22.6,yaw:way(0,1),size:1.7,n:26,chips:16,rgb:ice,hot:[.35,.62,1],power:1.5,life:1.3});
+ put('clang',at.answer+.05,32,2.4,{h:1.2,yaw:way(0,1),size:1.2,n:40,chips:18,rgb:[.3,.58,1],hot:[.3,.55,1],power:.9,life:1.5});
+ put('quake',at.answer+.05,32,-1,{n:13,size:1.15,clods:24,life:1.1});put('ring',at.answer+.03,32,1,{power:1.5,n:6,rgb:[.12,.25,.5]});
+ for(const [dx,dz] of [[1,.3],[-.3,-1],[.8,-.8]])put('fan',at.answer+.08,32+8*dx,1+8*dz,{yaw:way(dx,dz),arc:.8,n:7,size:.7,clods:5,speed:24,life:1});
+ // Then it jumps over to whatever stands up out of the field.
+ for(const [S,x,z,h] of [[43.02,24.3,-3.4,9.4],[43.38,48,7,9.8],[43.76,52.4,-15,9.6],[44.14,37,-11,9]])put('clang',S,x,z,{h:h-.4,yaw:way(1,0),size:.6,n:15,chips:9,rgb:ice,hot:[.35,.62,1],power:1.1});
+ // A pack of the Choir has seen him standing there alone. They come from the slope and
+ // from behind, and they are nearly there.
+ for(let i=0;i<22;i++){
+  // Most from behind and from the right, a few come round in front of him.
+  const angle=-1.62+2.5*(i+.5*next())/22,near=11.5+(i%3)*3.6+2.4*next(),far=near+23+15*next(),big=i%7===3,p=stage.add('choir',big?'leaders':i%3===1?'chains':'forks',i*3+1,...to(...round(angle+.18*(next()-.5),far)),him);
+  p.idle(-99,i%4?'loom':'ring');
+  p.arrive(41.9+.055*(near-11)+.3*next(),i%3?'rush':'swarm',...to(...round(angle,near)),{ease:1.4});
+  const T=at.answer+.04+(near-9)/42,out=near+8+7*next();
+  if(i%5===4){ // thrown back on their feet, and off they go
+   p.act(T,'toll',{to:to(...round(angle,near+4)),span:.8,face:him});p.go(44.1+.5*next(),'limp',...to(...round(angle+.2,far+6)),{});continue;
+  }
+  p.act(T,'hurled',{to:to(...round(angle+.12*(next()-.5),out)),span:1.3+.2*next(),face:him});d.down(T+1.5,p);
+ }
+ // Four with their backs to him who would not leave. They go down on one knee, the shields
+ // ring, and then they get up and walk where he walks.
+ for(const [i,[x,z,role]] of [[22.6,-8.2,'wardens'],[27.6,-11.6,'poles'],[45,-6.8,'wardens'],[47.6,-1.4,'poles']].entries()){
+  const p=stage.add('ferry',role,i*3+2,...to(x,z),to(cx+(x-cx)*3,cz+(z-cz)*3));
+  p.idle(-99,'ready');p.idle(40.4+.2*i,'brace',{over:.6});p.idle(43.7+.15*i,'ready',{over:.8,face:to(cx,40)});
+  p.go(44.3+.13*i,'march',...to(x+(x<cx?1:-1),z+13),{});
+ }
+}
+
 export const contacts=[
  ['The line holds',{from:1.337,to:1.397},theLine],
- ['The relay',{from:1.4187,to:1.4945},theRelay]
+ ['The relay',{from:1.4187,to:1.4945},theRelay],
+ ['The storm answers',{from:1.5475,to:1.6135},theStorm]
 ];

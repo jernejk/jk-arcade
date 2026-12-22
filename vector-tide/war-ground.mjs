@@ -127,7 +127,7 @@ export function groundMaterial(){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const uniforms={
   pool:{value:Array.from({length:pools},()=>new T.Vector4(0,0,0,1))},tint:{value:Array.from({length:pools},()=>new T.Color(0,0,0))},
-  ring:{value:[new T.Vector4(0,0,-99,0),new T.Vector4(0,0,-99,0)]}
+  ring:{value:[new T.Vector4(0,0,-99,0),new T.Vector4(0,0,-99,0)]},ringTone:{value:[new T.Color(0,0,0),new T.Color(0,0,0)]}
  };
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
@@ -138,6 +138,7 @@ varying vec3 onField;
 uniform vec4 pool[${pools}];
 uniform vec3 tint[${pools}];
 uniform vec4 ring[2];
+uniform vec3 ringTone[2];
 float grain(vec2 p){
  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  vec4 h=fract(sin(vec4(dot(i,vec2(12.71,31.17)),dot(i+vec2(1.,0.),vec2(12.71,31.17)),dot(i+vec2(0.,1.),vec2(12.71,31.17)),dot(i+vec2(1.),vec2(12.71,31.17))))*437.585);
@@ -162,7 +163,7 @@ float grain(vec2 p){
  for(int i=0;i<2;i++){
   float d=distance(onField.xz,ring[i].xy)-ring[i].z;
   float front=(1.-smoothstep(0.,5.,d))*smoothstep(-16.,0.,d),lip=1.-smoothstep(0.,1.3,abs(d));
-  outgoingLight+=ring[i].w*(front*vec3(.1,.075,.07)+lip*vec3(.42,.27,.15));
+  outgoingLight+=ring[i].w*(front*mix(vec3(.08),ringTone[i],.15)+lip*ringTone[i]);
  }
 }
 #include <opaque_fragment>`);

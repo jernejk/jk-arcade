@@ -82,6 +82,10 @@ export function scars(parent,stage,course){
    [two,[{print:[21.47,32.8,8.6,-.4]},{print:[21.79,34.8,11.2,-.4]},{print:[22.6,38.8,9.4,-.5],w:1.3,l:1.8}]],
    [three,[{crown:[at.down,-31,-12,3.7],n:9,high:1.5}]],
    [four,[{furrow:[30.4,-14.6,34.4,-14.9],when:slide(27.64,28.1),w:.85},{furrow:[29.8,-17.6,33.8,-18],when:slide(27.64,28.1),w:.85}]]
-  ])
+  ]),
+  storm:marks(parent,stage,course,'Earth split by the storm',[[storm,[
+   {print:[39.9,37.2,-1.3,0],w:1.4,l:2},{furrow:[29,2.7,26.4,1.4],when:slide(at.caught+.02,41.39),w:.95},{furrow:[37.6,-1.3,35.2,-2.6],when:slide(at.caught+.02,41.39),w:.95},
+   {print:[42.2,36.6,-.3,0],w:1.4,l:2},{crown:[at.answer+.02,32,1.2,7.6],n:13,high:1.5},{print:[44.56,36.4,5.2,0],w:1.4,l:2},{print:[45.3,27.4,8.6,0],w:1.4,l:2}
+  ]]])
  };
 }

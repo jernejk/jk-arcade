@@ -311,7 +311,7 @@ class Kitchen{
    case 'burst':this.burst(p,at,q,size,e.rgb??gold,e.clods??5);break;
    case 'ring': // the note of a great bell runs through the dust
     {const {speed,life}=note,power=e.power??1,b=new T.Vector3(),c=new T.Vector3();
-     this.rings.push({at,x:p.x,z:p.z,speed,life,power});
+     this.rings.push({at,x:p.x,z:p.z,speed,life,power,rgb:e.rgb??[.42,.27,.15]});
      this.ring({x:p.x,y:ground,z:p.z},at,e.n??22,20,2.2,6,2.2,.7);
      // The front itself: the ground jumps where it passes, and only there.
      for(let r=12;r<speed*life*.82;r+=5.5){
@@ -564,7 +564,7 @@ export function effects(parent,stage,light,practical){
   let n=0;
   for(const scene of scenes)if(scene.live)for(const r of scene.rings){
    const s=S-r.at;if(s<0||s>r.life||n>1)continue;
-   light.ring.value[n++].set(r.x,r.z,s*r.speed,r.power*(1-s/r.life)*min(1,s*6));
+   light.ringTone.value[n].setRGB(...r.rgb);light.ring.value[n++].set(r.x,r.z,s*r.speed,r.power*(1-s/r.life)*min(1,s*6));
   }
   for(;n<2;n++)light.ring.value[n].set(0,0,-99,0);
   // The mouth of a great bell. Its light swings with it, over the field and

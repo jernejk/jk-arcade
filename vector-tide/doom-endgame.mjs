@@ -14,6 +14,7 @@ import {plot,second as earthSecond,stands} from './finale-ground.mjs';
 import {jolt,scars,shocks} from './finale-blows.mjs';
 import {holdTheLine,lineShot} from './finale-line.mjs';
 import {marks as runnerMarks,passOn,relayShot} from './finale-relay.mjs';
+import {gloom,stormShot,struck,theStorm} from './finale-storm.mjs';
 import {clockwork} from './war-field.mjs';
 import {corona} from './breach.mjs';
 import {jets} from './jets.mjs';
@@ -106,7 +107,7 @@ const eased=u=>u*u*(3-2*u);
 const takes=[
  [1.337,1.381,places.line],
  [1.419,1.493,places.relay],
- [1.549,1.606,places.hammer,33,[26,14,46],[34,15,31],[35,13,3],38,72],
+ [1.549,1.606,places.hammer],
  [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
  [1.817,1.889,places.tony],
  [1.889,1.922,funeralAt],
@@ -123,15 +124,15 @@ function pose(course,take,p){
   const shot=at===funeralAt?farewellShot(p):lastShot(p);
   return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
  }
- if(at===places.line||at===places.relay){
-  const shot=(at===places.line?lineShot:relayShot)(second(course,p));
+ const ours=at===places.line?lineShot:at===places.relay?relayShot:at===places.hammer?stormShot:null;
+ if(ours){
+  const shot=ours(second(course,p));
   return {...shot,t:u,eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),portraitLook:point(shot.portraitLook??shot.look)};
  }
  const aim=look.slice();
- let widen=0;
  if(at===places.tree){
   // Rise with the hand, then open back out along the deck under the arch.
-  widen=ramp(p,1.941,1.951);
+  const widen=ramp(p,1.941,1.951);
   aim[0]+=4*widen;
   aim[1]+=11*keeperRise(p)-5*widen;
   return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+11*widen,portraitFov:portraitFov+10*widen};
@@ -141,14 +142,7 @@ function pose(course,take,p){
   aim[0]=40+1.85*turn;aim[1]+=1.5*(1-turn);
   return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov-10*check,portraitFov:portraitFov-18*check};
  }
- if(at===places.hammer){
-  // Open on both ends of the throw. Close on the catch, then give the
-  // answering bolt headroom without losing Steve's eyes or the shield.
-  const incoming=1-ramp(p,1.552,1.571),lift=ramp(p,1.578,1.591);
-  aim[0]+=11*incoming+lift;aim[1]+=7*incoming+3.1*lift;
-  widen=incoming;
- }
- return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*widen};
+ return {t:u,eye:point(eye),end:point(end),look:point(aim),fov,portraitFov};
 }
 // The second of the ride at p, as the armies count it.
 const clocks=new Map();
@@ -702,7 +696,6 @@ function stages(k,{group,course,scene,sky,camera}){
  const hammer=make(places.hammer,'Steve catches Mjolnir');
  const steveMount=k.node(hammer,32,0,1);
  const steve=hero(k,steveMount,'catch',1.33);
- const {hinge:steveArm,grip:steveGrip}=steve.userData.actingArm;
  const iron=new Section();
  iron.hull(0xa8b7cc,[[-2.25,3.35,-.76],[2.25,3.35,-.76],[2.25,3.35,.76],[-2.25,3.35,.76]],
   [[-1.99,5.02,-.67],[1.99,5.02,-.67],[1.99,5.02,.67],[-1.99,5.02,.67]]);
@@ -729,22 +722,7 @@ function stages(k,{group,course,scene,sky,camera}){
   strap.face(0x754333,cord(i),cord(i+1),edge(i+1),edge(i));
  }
  const loop=k.actor(club,'Mjolnir wrist loop',0,-.87,0,strap);
- const surgeShape=new Section();
- // Scale the bolt about its contact on the hammer, never about the hand.
- const bolt=[[0,0,0],[.94,1.9,.12],[.23,2.24,.37],[2.1,4.16,.14],[1.4,5.1,.19],
-  [3.74,7.2,.24],[1,10.5,.41],[2.9,15.5,.35],[1.6,20.7,.47],[4.5,26,.38]];
- function fork(path,width,tint){
-  const edge=([x,y,z],d)=>[x+width*d,y,z];
-  for(let i=1;i<path.length;i++){
-   const a=path[i-1],b=path[i];
-   surgeShape.face(tint,edge(a,-1),edge(a,1),edge(b,1),edge(b,-1));
-  }
- }
- fork(bolt,.19,'#83eaff');
- fork(bolt.map(([x,y,z])=>[x,y,z+.032]),.075,'#ffffff');
- fork([bolt[2],[-1.9,3.1,.35],[-1.3,3.45,.24],[-5.6,5,.35]],.085,'#a1ebff');
- fork([bolt[3],[4.1,3.8,.2],[3.5,3.36,.18],[6.2,2.2,.26]],.09,'#bffaff');
- const surge=k.actor(club,'Lightning answers Mjolnir',0,4.93,0,surgeShape);
+ const storm=theStorm(k,hammer,{steve,mount:steveMount,club,loop,course,place:plot(course,stage,stands[5])});
 
  const field=make(places.field,'The team holds the field');
  const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x80b568,2.17,true);
@@ -1012,11 +990,12 @@ function stages(k,{group,course,scene,sky,camera}){
   if(escarpment.visible){
    assemble(t,p);fly(course,p);
    // Whatever is loose moves in the same wind, and lies down under the same blows.
-   const air=shock(S);
+   const air=shock(S),gale=gloom(S);
+   air.gust=.8*gale;
    for(const field of meadows)field.set(t,air);
-   flags.set(t);for(const cloth of capes)cloth.set(t);
+   flags.set(t,1+.5*gale);for(const cloth of capes)cloth.set(t);
    earthSecond.value=S;
-   earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;
+   earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;earth.storm.visible=p>=1.545&&p<1.615;
   }
   on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
@@ -1034,35 +1013,7 @@ function stages(k,{group,course,scene,sky,camera}){
     practical.color.set(0xffbc70);practical.intensity=seen*(104-60*high);
    }
   }
-  if(hammer.visible){
-   const incoming=ramp(p,1.552,1.576),catching=ramp(p,1.559,1.575),lift=ramp(p,1.579,1.590);
-   const recoil=ramp(p,1.575,1.579)*(1-ramp(p,1.579,1.584)),lower=ramp(p,1.595,1.607);
-   steve.rotation.y=-.06+.26*catching-.21*lift;
-   steve.userData.helmet.rotation.set(-.38+.6*catching-.54*lift+.47*lower,.58-.32*catching-.38*lower,.08*recoil);
-   steveArm.rotation.set(-.12-.98*catching-1.45*lift+.52*recoil+.45*lower,.05,.29+.17*lift);
-   club.position.set(57,28,14).lerp(inStage(steveGrip,hammer),incoming);
-   // Follow the broken span down the right shoulder to the original catch mark.
-   const pass=ramp(p,1.493,1.499)*(1-ramp(p,1.525,1.549));
-   const spin=ramp(p,1.495,1.547);
-   if(pass){
-    const drop=ramp(p,1.498,1.532);
-    // Sweep in over the broken span, spinning once before the close-up.
-    const sweep=Math.sin(Math.PI*spin);
-    const offset=22-16*sweep-20*ramp(p,1.522,1.54);
-    const lead=course.at(p*course.length+92-33*sweep,offset,54-31*drop-4*sweep).p;
-    club.position.lerp(hammer.worldToLocal(lead),pass);
-   }
-   club.rotation.set(.30*(1-incoming)-.19*lift,.3,(2-spin-incoming)*TAU-.31+.26*lift-.4*recoil);
-   loop.rotation.z=.71*Math.sin((p-1.552)*290)*(1-lift)+.32*lift-.23*lower;
-   const charge=ramp(p,1.586,1.591)*(1-ramp(p,1.593,1.600));
-   surge.visible=charge>.01;
-   if(practical&&charge>0){
-    surge.getWorldPosition(practical.position);practical.position.y+=1.6;
-    practical.color.set(0x77ddff);practical.intensity=210*charge;
-   }
-   surge.scale.set(charge*(1+.14*Math.sin(charge*15)),charge,charge);
-   surge.quaternion.copy(club.quaternion).invert();
-  }
+  if(hammer.visible)storm(S,t,p,practical);
   if(field.visible){
    // The forward fist arrests the guard. Hold the contact through the
    // change of weight, then let the two silhouettes separate again.
@@ -1232,6 +1183,7 @@ export function endgameScene(k,context){
  const sun=scene?.children.find(o=>o.isDirectionalLight),fill=scene?.children.find(o=>o.isHemisphereLight);
  const warm=new Color(0xffddc8),cool=new Color(0xcddfff),smoke=new Color(0x6b4b63);
  const cold=new Color(0x291b38),red=new Color(0xeb7258), jade=new Color(0x3ca89b), ivory=new Color(0xffedce);
+ const night=[0x060a18,0x24344f,0x1b2740].map(c=>new Color(c)),bright=new Color(0x9fc6ff);
  return (t,p)=>{
   run(t,p);treeSky(p);
   if(!sky||p<1.329||p>=2.044)return;
@@ -1252,6 +1204,12 @@ export function endgameScene(k,context){
    sky.haze.value.lerp(smoke,flight*.83);
   }
   overField(sky,p);
+  // The day goes out before the storm answers, and what comes down lights all of it.
+  const S=p>1.55&&p<1.61?second(context.course,p):0,dusk=S?gloom(S):0,strike=S?struck(S,3):0;
+  if(dusk||strike){
+   for(const [id,tone,k] of [['topColor',night[0],.72],['midColor',night[1],.74],['haze',night[2],.6],['sunColor',night[1],.66]])sky[id].value.lerp(tone,dusk*k).lerp(bright,strike*.2);
+   if(sun&&fill){sun.intensity*=1-.74*dusk;fill.intensity*=(1-.5*dusk)*(1+1.3*strike);fill.color.lerp(bright,.6*strike)}
+  }
   if(scene?.fog){
    scene.fog.color.copy(sky.haze.value);scene.fog.density+=battle*.00045;
    scene.fog.density+=(.0028-scene.fog.density)*flight;
