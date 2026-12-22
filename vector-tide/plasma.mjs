@@ -143,15 +143,18 @@ const fragmentShader=`${glaze}
     c+=wave.xy*tail*vec2(sin(p.z*wave.z-time*wave.w+phase),cos(p.z*wave.z*.87-time*wave.w*.83+phase*2.));
     // A square or oval port relaxes into a rounder tail, except for the comb.
     vec2 n=c/mix(mouthSize.xy,vec2(size.w),comb>0.?.12*u:.8*smoothstep(0.,.6,u));
-    float flow=(p.z-time*rags.w)*rags.z+phase*5.;
-    // Fine across the flame but long along it, so that it streaks and doesn't boil.
-    float a=wisp(vec3(n*rags.y,flow)),b=wisp(vec3(n*rags.y*2.3+a,flow*1.45));
-    float rho=dot(section.xyz,vec3(abs(n.x)+abs(n.y),length(n),max(abs(n.x),abs(n.y))));
-    rho*=1.+rags.x*(.12+u)*(a+.6*b);
-    if (petals.y>0.) rho/=1.-petals.y*smoothstep(0.,.32,u)*(.5-.5*cos(atan(n.y,n.x+1e-4)*petals.x+p.z*petals.z-time*petals.w+phase));
     float beat=max(0.,.5+.5*cos(6.2832*(p.z/beads.x-time*beads.z)+phase));
     float wide=drive.y*(.86+form.y*4.*u*(1.-u))*pow(max(0.,1.-u),form.x);
     wide=max(.002,wide*(1.-beads.y*smoothstep(beads.w,beads.w+.18,u)*beat));
+    float rho=dot(section.xyz,vec3(abs(n.x)+abs(n.y),length(n),max(abs(n.x),abs(n.y))));
+    // Most steps of most rays end here: whatever the gas does, it never gets this far.
+    float torn=rags.x*(.12+u);
+    if (burst.z<=0.&&rho*(1.-1.5*torn)>wide*1.55+.02) return vec2(0.);
+    float flow=(p.z-time*rags.w)*rags.z+phase*5.;
+    // Fine across the flame but long along it, so that it streaks and doesn't boil.
+    float a=wisp(vec3(n*rags.y,flow)),b=wisp(vec3(n*rags.y*2.3+a,flow*1.45));
+    rho*=1.+torn*max(-1.5,a+.6*b);
+    if (petals.y>0.) rho/=1.-petals.y*smoothstep(0.,.32,u)*(.5-.5*cos(atan(n.y,n.x+1e-4)*petals.x+p.z*petals.z-time*petals.w+phase));
     float x=1.-rho/wide;
     if (form.z>0.) {
       // The wall of a tube, cut into hoops, and a thread through its middle.
