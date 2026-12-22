@@ -2,8 +2,8 @@
   {
     "id": "coinworks",
     "title": "Coinworks",
-    "pitch": "Send gold tumbling through a clockwork factory. Build a self-running mint and earn a new coin stamp in each of 12 stages.",
-    "controls": "Tap the machine or press Space to drop a coin. Spend 20 gold on Auto drop. Starting at Stage 4, tap the robot to automate upgrades.",
+    "pitch": "Load the press, let go on the bell and send gold tumbling through a clockwork factory. When a leaking vault stops you, melt it all down for boosts that last forever.",
+    "controls": "Hold the button or Space to load coins, then let go as the bell rings. Tap a price or press 1–6 to upgrade. Open capsules for gadgets and spend ingots in the workshop.",
     "url": "coinworks/",
     "shot": "shots/coinworks.webp",
     "accent": "#ffbd29",

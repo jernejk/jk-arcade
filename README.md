@@ -12,7 +12,7 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 
 | Game | Play |
 |---|---|
-| Coinworks — tap out a cascade of coins and build a factory that runs itself | [coinworks/](https://jernejk.github.io/jk-arcade/coinworks/) |
+| Coinworks — crack leaking vaults, then melt your coin factory down for boosts that last | [coinworks/](https://jernejk.github.io/jk-arcade/coinworks/) |
 | Kitebell — catch a returning bell across 27 rooftops or play a 32-note melody in Chime Rush | [kitebell/](https://jernejk.github.io/jk-arcade/kitebell/) |
 | Wickwake Isles — fly a paper glider through a folded city and skim the rooftops for sparks | [wickwake-isles/](https://jernejk.github.io/jk-arcade/wickwake-isles/) |
 | Vector Tide — eight hover pilots, twenty-four 3D circuits, Light Relay, local ghosts and a three-lap story | [vector-tide/](https://jernejk.github.io/jk-arcade/vector-tide/) |
@@ -47,6 +47,10 @@ Each mode has a daily challenge based on the local date. Use the top-left button
 Run the new game logic checks with `node --test block-loop-shooter/test/switchyard.test.mjs clinkwell/test/moon.test.js leadlight/test/garden.test.js`. With `ARCADE_MODULES` set as below, run `node --test test/revival.test.mjs test/revival-offline.test.mjs`. Set `ARCADE_BROWSER=webkit` to run the campaign playthroughs in WebKit. The offline suite always checks both browsers.
 
 Each game saves progress in your browser, per site. The [Surge launcher](https://jk-arcade.surge.sh/) keeps existing players on the original game domains using the `surgeUrl` entries in `games.json`. The Piece by Pixel info panel also links to [the original Classic site](https://piece-by-pixel-jk.surge.sh/#gull-harbor@master) for older saves.
+
+## Target phones
+
+The arcade is built for an iPhone Duo and an iPhone 18 Pro, in Safari and from the Home Screen. `node test/device-shots.mjs coinworks/` takes a picture of a game in every way you can hold them. It marks the safe areas in red and lists controls that are too small, covered or out of reach. Leave out the folder to check the launcher, or add `--tap '#pause'` to open something first. It uses a desktop browser engine, so check on a real phone too. [AGENTS.md](AGENTS.md) and the [jk-arcade skill](.agents/skills/jk-arcade/SKILL.md) tell Claude and Codex the same.
 
 ## Launcher checks
 
