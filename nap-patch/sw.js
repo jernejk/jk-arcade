@@ -4,7 +4,7 @@ const COATS = ['ginger', 'smoke', 'tuxedo', 'calico', 'tabby', 'snow', 'siamese'
 const ROOMS = ['cupboard', 'kitchen', 'bay', 'garden', 'hallway', 'attic', 'library', 'harbour', 'rooftops', 'moon'];
 const takes = (name, n) => Array.from({length: n}, (_, i) => `sounds/${name}-${i + 1}.mp3`);
 serveGame({
-  name: 'nap-patch', version: '2.0.0', forget: [/nap-patch:[1-4]$/], takeOver: true,
+  name: 'nap-patch', version: '2.0.0', first: [/^nap-patch:[1-4]$/],
   core: [
     'style.css', 'main.js', 'play.js', 'scene.js', 'quilt.js', 'rules.js', 'cast.js', 'words.js', 'save.js', 'layout.js', 'nights.js', 'sheets.js', 'sounds.js', 'levels.json', 'manifest.webmanifest',
     'kit/gl.js', 'kit/motion.js', 'kit/page.js', 'kit/sound.js', 'kit/sprites.js', 'kit/store.js',

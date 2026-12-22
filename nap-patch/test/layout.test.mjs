@@ -24,8 +24,8 @@ for (const [name, pose] of Object.entries(POSES)) {
       for (const [what, r] of Object.entries({quilt, head: at.head, tray: at.tray, basket})) assert.ok(inside(r, box), `${n}: ${what} leaves the screen ${JSON.stringify(r)}`);
       assert.ok(!meet(quilt, at.head) && !meet(quilt, at.tray) && !meet(at.head, at.tray) && !meet(quilt, basket), `${n}: something overlaps`);
       const edge = at.board.size * BINDING / n / 2;
-      if (!(n >= 9 && box.width < 440)) assert.ok(inside({x: quilt.x - edge, y: quilt.y - edge, width: quilt.width + 2 * edge, height: quilt.height + 2 * edge}, box, 1), `${n}: the binding is cut off`);
-      assert.ok(at.board.size / n >= 36, `${n}: squares of ${(at.board.size / n).toFixed(1)}`);
+      if (!(n >= 9 && Math.min(box.width, box.height) < 440)) assert.ok(inside({x: quilt.x - edge, y: quilt.y - edge, width: quilt.width + 2 * edge, height: quilt.height + 2 * edge}, box, 1), `${n}: the binding is cut off`);
+      assert.ok(at.board.size / n >= 38, `${n}: squares of ${(at.board.size / n).toFixed(1)}`);
       assert.ok(basket.width >= 140 && at.tray.width >= 200, 'room for the basket and two buttons');
       if (crease) for (const r of [quilt, at.tray, at.head]) assert.ok(r.x + r.width <= crease - 11 || r.x >= crease + 11, `${n}: on the crease ${JSON.stringify(r)}`);
     }

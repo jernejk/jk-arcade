@@ -74,7 +74,8 @@ export class Sound {
   audible(bus) { return bus === 'sfx' ? this.on.sfx : this.on.music; }
   turn(kind, on) {
     this.on[kind] = on;
-    if (this.ctx) for (const [name, gain] of Object.entries(this.bus)) gain.gain.setTargetAtTime(this.audible(name) ? this.levels[name] : 0, this.ctx.currentTime, .05);
+    // A duck may still have its way back up planned. Drop that first, or it would undo the switch.
+    if (this.ctx) for (const [name, {gain}] of Object.entries(this.bus)) { gain.cancelScheduledValues(this.ctx.currentTime); gain.setTargetAtTime(this.audible(name) ? this.levels[name] : 0, this.ctx.currentTime, .05); }
   }
   get running() { return this.ctx?.state === 'running'; }
   now() { return this.ctx?.currentTime ?? 0; }

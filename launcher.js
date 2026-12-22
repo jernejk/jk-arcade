@@ -110,9 +110,12 @@ function focusResult() {
   ($('#ready-list article:not([hidden]) .play') || $('#reset')).focus({ preventScroll: true });
 }
 
+// For a few minutes after a release a browser can pair this script with the page it had before.
+// Whatever that page lacks is left out.
 // A trailer starts by itself, without sound, unless the player asked for less motion or less data.
 const trailer = $('.trailer');
 function stopTrailer() {
+  if (!trailer) return;
   trailer.pause();
   trailer.removeAttribute('src');
   trailer.controls = false;
@@ -122,8 +125,10 @@ function stopTrailer() {
 }
 function showTrailer(game, loud) {
   stopTrailer();
-  if (!game.video) return;
+  // Without a connection the screenshot does the job.
+  if (!trailer || !game.video || navigator.onLine === false) return;
   trailer.poster = game.poster || game.shot;
+  trailer.style.backgroundImage = 'url("' + game.shot + '")';
   trailer.src = game.video;
   trailer.setAttribute('aria-label', game.title + ' trailer');
   trailer.muted = !loud;
@@ -133,8 +138,8 @@ function showTrailer(game, loud) {
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
   if (loud || !quiet) trailer.play().catch(() => {});
 }
-// Offline, the screenshot takes its place.
-trailer.addEventListener('error', () => { if (trailer.getAttribute('src')) stopTrailer(); });
+// When it can't be fetched, the screenshot takes its place.
+trailer?.addEventListener('error', () => { if (trailer.getAttribute('src')) stopTrailer(); });
 
 function showInfo(game, { loud = false } = {}) {
   $('#info-title').textContent = game.title;
@@ -163,8 +168,9 @@ function showInfo(game, { loud = false } = {}) {
     $('.where').textContent = 'Played Classic on Surge before? Your earlier saves are on the original site.';
   }
   // The first edition of a remade game lives in its v1 folder, next to the new one, saves included.
-  $('#version-1').hidden = !game.v1;
-  if (game.v1) $('#version-1').href = new URL('v1/', new URL(destination(game), location.href)).href;
+  const first = $('#version-1');
+  if (first) first.hidden = !game.v1;
+  if (first && game.v1) first.href = new URL('v1/', url).href;
   saveButton($('#info .save'), game);
   modal.showModal();
   $('.guide').scrollTop = 0;
@@ -196,7 +202,7 @@ function machine(game, index) {
   const about = card.querySelector('.about');
   about.setAttribute('aria-label', 'About ' + game.title);
   about.title = game.video ? 'Trailer and game info' : 'Game info';
-  if (game.video) about.querySelector('use').setAttribute('href', '#i-film');
+  if (game.video && $('#i-film')) about.querySelector('use').setAttribute('href', '#i-film');
   about.onclick = () => showInfo(game);
   return card;
 }
@@ -210,8 +216,11 @@ function showFeature(index) {
   $('#featured-pitch').textContent = game.feature;
   $('#play-feature').href = destination(game);
   $('#play-feature').setAttribute('aria-label', 'Play ' + game.title);
-  $('#about-feature span').textContent = game.video ? 'Watch trailer' : 'Game info';
-  $('#about-feature use').setAttribute('href', game.video ? '#i-film' : '#i-info');
+  const label = $('#about-feature span');
+  if (label) {
+    label.textContent = game.video ? 'Watch trailer' : 'Game info';
+    $('#about-feature use').setAttribute('href', game.video ? '#i-film' : '#i-info');
+  }
   $('#about-feature').onclick = () => showInfo(game, { loud: true });
   [...$('#dots').children].forEach((dot, i) => dot.setAttribute('aria-pressed', i === slide));
 }

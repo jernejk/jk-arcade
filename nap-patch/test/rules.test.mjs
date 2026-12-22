@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {CATS, FABRICS, PER_ROOM, ROOMS, dress, twistsOf} from '../cast.js';
-import {dayFrom, dayNumber} from '../kit/store.js';
+import {blend, dayFrom, dayNumber} from '../kit/store.js';
 import {FIRST_NIGHT, nightQuilt, streak, weekday} from '../nights.js';
 import {hint, look, model, rate, solutions, turn} from '../rules.js';
-import {arrivals, join, mend, roomOpen, totals} from '../save.js';
+import {RULES, arrivals, mend, roomOpen, totals} from '../save.js';
 import {explain} from '../words.js';
 
 const levels = JSON.parse(readFileSync(new URL('../levels.json', import.meta.url), 'utf8'));
@@ -50,6 +50,8 @@ test('hints alone finish any quilt, always with words', () => {
       const step = hint(p, cats, crosses);
       assert.ok(step && step.why !== 'gift', p.id + ' runs out of reasons');
       assert.ok(explain(step, m, style).length > 12 && !/undefined|NaN/.test(explain(step, m, style)), p.id + ': ' + step.why);
+      // Words about how many cats still need a place have to count them.
+      if (step.left) { const g = m.groups[step.group], own = g.cells.filter(c => cats.has(c) || step.why === 'starve' && c === step.shut[0]).length; if (step.why !== 'inside' && step.why !== 'chain') assert.equal(step.left, g.need - own, p.id + ' miscounts: ' + explain(step, m, style)); }
       for (const c of step.cats) { assert.ok(p.s.includes(c), p.id + ' hints at a wrong square'); cats.add(c); }
       for (const c of step.shut) { assert.ok(!p.s.includes(c), p.id + ' crosses out the answer'); crosses.add(c); }
     }
@@ -91,8 +93,18 @@ test('the save survives anything', () => {
   }
   const mixed = mend({quilts: {'cupboard-1': 7, 'cupboard-99': 7, 'attic-2': 8}, nights: {'2026-12-01': 3, '2026-13-01': 3}});
   assert.deepEqual([mixed.quilts, mixed.nights], [{'cupboard-1': 7}, {'2026-12-01': 3}]);
-  const both = join(mend({quilts: {'cupboard-1': 1, 'cupboard-2': 7}, candle: {best: 9}}), mend({quilts: {'cupboard-1': 6}, candle: {best: 4}}));
-  assert.deepEqual([both.quilts, both.candle.best], [{'cupboard-1': 7, 'cupboard-2': 7}, 9]);
+  // Two tabs start from the same evening. One finishes a quilt, the other plays the candle.
+  const was = {quilts: {'cupboard-1': 1}, candle: {best: 9, runs: 2, total: 20}, naps: {ginger: 4}, open: {'cupboard-2': {cats: [3], crosses: []}, 'cupboard-3': {cats: [1], crosses: []}}};
+  const theirs = mend(was), mine = mend(was);
+  Object.assign(theirs.quilts, {'cupboard-1': 5, 'cupboard-2': 7});
+  delete theirs.open['cupboard-2'];
+  theirs.naps.ginger = 6;
+  Object.assign(mine.candle, {best: 14, runs: 3, total: 34});
+  Object.assign(mine.naps, {ginger: 5, snow: 1});
+  mine.quilts['cupboard-1'] = 3;
+  const both = blend(theirs, mine, mend(was), RULES);
+  assert.deepEqual([both.quilts, both.candle, both.naps, Object.keys(both.open)], [{'cupboard-1': 7, 'cupboard-2': 7}, {best: 14, runs: 3, total: 34}, {ginger: 7, snow: 1}, ['cupboard-3']]);
+  assert.deepEqual(mend(both), both);
   // Eight quilts open the next room, and every cat can be earned.
   const some = many => mend({quilts: Object.fromEntries(journey.slice(0, many).map(p => [p.id, 7]))});
   assert.deepEqual([roomOpen(some(7), 1), roomOpen(some(8), 1), roomOpen(some(8), 2)], [false, true, false]);

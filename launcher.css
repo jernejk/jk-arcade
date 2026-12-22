@@ -268,7 +268,7 @@ body:has(dialog[open]) { overflow: hidden; }
 /* The picture and the buttons stay in sight, the words between them scroll. */
 #info[open] { display: flex; flex-direction: column; overflow: hidden; }
 #info:has(.trailer:not([hidden])) { width: 760px; max-width: min(760px, 100% - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
-.preview, .trailer { display: block; flex: none; width: 100%; background: #080916; }
+.preview, .trailer { display: block; flex: none; width: 100%; background: #080916 center / contain no-repeat; }
 .preview { aspect-ratio: 16/10; max-height: 32dvh; object-fit: contain; }
 .trailer { aspect-ratio: 16/9; max-height: 50dvh; }
 #info header { flex: none; display: flex; align-items: center; gap: 12px; padding: 18px 18px 0 28px; }

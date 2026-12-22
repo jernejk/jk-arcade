@@ -9,8 +9,8 @@ import { readFile, writeFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
-import { extname, resolve } from 'node:path';
-import { existsSync } from 'node:fs';
+import { extname, isAbsolute, relative, resolve } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
 
 const modules = process.env.ARCADE_MODULES;
 if (!modules) throw new Error('Set ARCADE_MODULES to a node_modules directory that has playwright.');
@@ -111,6 +111,10 @@ export async function camera({ url, width = 390, height = 844, scale = 3, fps = 
   return cam;
 }
 
+// Is this file inside that folder? Links in between count for where they lead.
+export function within(folder, file) {
+  try { const way = relative(realpathSync(folder), realpathSync(file)); return !!way && !way.startsWith('..') && !isAbsolute(way); } catch { return false; }
+}
 // A small server for the repository, so a script can film the checkout it lives in.
 export async function serve(root = resolve(import.meta.dirname, '../..')) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg',
@@ -118,7 +122,8 @@ export async function serve(root = resolve(import.meta.dirname, '../..')) {
   const server = createServer(async (req, res) => {
     let file = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (file.endsWith('/')) file += 'index.html';
-    try { const body = await readFile(resolve(root, '.' + file)); res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }); res.end(body); } catch { res.writeHead(404); res.end(); }
+    file = resolve(root, '.' + file);
+    try { if (!within(root, file)) throw Error('outside'); const body = await readFile(file); res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }); res.end(body); } catch { res.writeHead(404); res.end(); }
   });
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   return { url: `http://127.0.0.1:${server.address().port}/`, close() { server.closeAllConnections(); server.close(); } };

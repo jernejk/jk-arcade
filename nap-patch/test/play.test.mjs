@@ -40,6 +40,9 @@ const stored = page => page.evaluate(k => { __nap.save.flush(); return JSON.pars
 // Cross, then cat: the two taps everybody makes.
 const call = async (page, c) => { await tap(page, c); await tap(page, c); };
 async function solve(page) { for (const c of await page.evaluate(() => __nap.left())) { if (!(await board(page)).crosses.includes(c)) await tap(page, c); await tap(page, c); } }
+// A finger the test can take away half way, as a phone does for a call or a swipe home.
+const finger = (page, type, [x, y]) => page.evaluate(([type, x, y]) => document.querySelector('#stage').dispatchEvent(new PointerEvent(type, {pointerId: 9, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, isPrimary: true})), [type, x, y]);
+const waiting = page => page.evaluate(() => { const cat = __nap.scene.cats.filter(cat => cat.state === 'basket').at(-1); return [cat.x, cat.y]; });
 async function drag(page, points) {
   await page.mouse.move(...points[0]);
   await page.mouse.down();
@@ -97,6 +100,163 @@ for (const engine of engines) {
     await page.click('#undo');
     await settled(page);
     assert.deepEqual((await board(page)).cats, [s[0]]);
+  });
+
+  test(engine + ' · a drag that goes nowhere changes nothing', options, async t => {
+    const {page} = await session(t, engine, {save: veteran(4), hash: '#cupboard-5'});
+    await view(page, 'play');
+    const {s, n} = await board(page), [a, b] = s;
+    await call(page, a);
+    await call(page, b);
+    await settled(page);
+    const steps = () => page.evaluate(() => __nap.play.past.length), now = async () => { const seen = await board(page); return {...seen, cats: seen.cats.sort((x, y) => x - y)}; }, before = await now(), depth = await steps();
+    const same = async what => { await settled(page); assert.deepEqual([await now(), await steps()], [before, depth], what); assert.deepEqual(await page.evaluate(() => __nap.scene.cats.map(cat => cat.cell).filter(c => c >= 0).sort((a, b) => a - b)), [a, b], what); };
+    // Onto somebody else, from the basket and from the quilt.
+    await drag(page, [await waiting(page), await spot(page, a)]);
+    await same('two cats never share a square');
+    assert.match(await page.textContent('#tag'), /got there first/);
+    await drag(page, [await spot(page, b), await spot(page, a)]);
+    await same('a cat dropped on another one goes back');
+    // Picked up and put down again.
+    const [x, y] = await spot(page, a), far = await page.evaluate(() => __nap.scene.cell);
+    await drag(page, [[x, y], [x + far, y + far], [x, y]]);
+    await same('back on its own square');
+    // Taken away by the phone, over a free square.
+    const free = [...Array(n * n).keys()].find(c => !before.shut.includes(c) && !before.cats.includes(c));
+    for (const from of [await spot(page, a), await waiting(page)]) {
+      await finger(page, 'pointerdown', from);
+      await finger(page, 'pointermove', [from[0] + 20, from[1] - 20]);
+      await finger(page, 'pointermove', await spot(page, free));
+      assert.equal(await page.evaluate(() => __nap.play.press.kind), 'carry');
+      // Undo and hints wait until the cat is down.
+      await page.keyboard.press('z');
+      await page.keyboard.press('h');
+      await finger(page, 'pointercancel', await spot(page, free));
+      await same('a cancelled drag');
+      assert.ok(await page.locator('#coach').isHidden());
+    }
+    await finger(page, 'pointerdown', await spot(page, free));
+    assert.deepEqual((await board(page)).crosses, [free]);
+    await finger(page, 'pointercancel', await spot(page, free));
+    await same('a stitch the phone interrupted');
+    // Too close to somebody: a moon is gone, but the cat keeps the square it had.
+    const near = before.shut.find(c => Math.max(Math.abs(c % n - a % n), Math.abs(Math.floor(c / n) - Math.floor(a / n))) === 1 && c !== b);
+    await drag(page, [await spot(page, b), await spot(page, near)]);
+    await page.waitForFunction(() => __nap.play.lock);
+    const {cats, woke} = (await stored(page)).open['cupboard-5'];
+    assert.deepEqual([cats.sort((x, y) => x - y), woke], [[a, b], true], 'saved before the fuss is over');
+    await settled(page);
+    assert.deepEqual([(await now()).cats, await steps()], [[a, b], depth]);
+    await page.click('#undo');
+    await settled(page);
+    assert.deepEqual((await board(page)).cats, [a]);
+  });
+
+  test(engine + ' · leaving early loses nothing and leaves nothing behind', options, async t => {
+    const {page} = await session(t, engine, {save: veteran(5), hash: '#cupboard-6'});
+    await view(page, 'play');
+    const {s} = await board(page);
+    for (const c of s.slice(0, -1)) await call(page, c);
+    await settled(page);
+    await call(page, s.at(-1));
+    // The last cat is still in the air.
+    await page.evaluate(() => { if (!__nap.scene.cats.some(cat => cat.state === 'air')) throw Error('too late'); document.querySelector('#leave').click(); });
+    await view(page, 'home');
+    const kept = await stored(page);
+    assert.deepEqual([kept.quilts['cupboard-6'], kept.open], [7, {}]);
+    await page.waitForTimeout(900);
+    assert.ok(await page.locator('#done').isHidden(), 'no applause for an empty room');
+    assert.deepEqual(await page.evaluate(() => [__nap.scene.lampGoal, __nap.scene.moonGoal, __nap.lullaby.on]), [1, 0, true]);
+    assert.match(await page.textContent('#room-count'), /^6 of 12 sewn/);
+  });
+
+  test(engine + ' · boxes: the number that matters is on screen and in words', options, async t => {
+    const {page} = await session(t, engine, {save: veteran(48), hash: '#hallway-3', insets: true});
+    await view(page, 'play');
+    const p = await page.evaluate(() => __nap.play.p), boxed = p.s.filter(c => p.boxes.includes(c)), open = p.s.filter(c => !p.boxes.includes(c));
+    assert.equal(await page.textContent('#boxes'), 'Boxes 0 of ' + p.boxed);
+    await call(page, boxed[0]);
+    await settled(page);
+    assert.equal(await page.textContent('#boxes'), 'Boxes 1 of ' + p.boxed);
+    for (const c of boxed.slice(1)) await call(page, c);
+    await settled(page);
+    assert.match(await page.getAttribute('#boxes', 'class'), /full/);
+    await page.keyboard.press('h');
+    for (const target of TARGETS) {
+      const inset = await setPose(page, target);
+      await page.waitForTimeout(60);
+      const r = await page.locator('#boxes').boundingBox(), size = page.viewportSize();
+      assert.ok(await page.locator('#boxes').evaluate(el => el.scrollWidth <= el.clientWidth && getComputedStyle(el).fontSize >= '12'), target.name + ': the number is cut off');
+      assert.ok(r.width > 80 && r.x >= inset.left && r.y >= inset.top && r.x + r.width <= size.width - inset.right && r.y + r.height <= size.height - inset.bottom, target.name);
+      for (const other of ['#coach', '#where-name', '#leave', '#gear-play']) { const o = await page.locator(other).boundingBox(); assert.ok(!o || o.x >= r.x + r.width - .5 || r.x >= o.x + o.width - .5 || o.y >= r.y + r.height - .5 || r.y >= o.y + o.height - .5, `${target.name}: ${other} covers the label`); }
+    }
+    await page.evaluate(c => { __nap.play.cursor = c; __nap.play.read(); }, boxed[0]);
+    assert.match(await page.textContent('#speak'), /asleep, box, (\d) of \1 taken/);
+    for (const c of open) await call(page, c);
+    await page.waitForSelector('#done:not([hidden])');
+  });
+
+  test(engine + ' · the first lesson survives an undo and a cat in the wrong place', options, async t => {
+    const {page} = await session(t, engine);
+    await view(page, 'play');
+    const says = async pattern => { await page.waitForFunction(pattern => new RegExp(pattern).test(document.querySelector('#coach p').textContent) && !document.querySelector('#coach').hidden, pattern.source); };
+    const {s} = await board(page), single = await page.evaluate(() => __nap.play.m.groups.find(g => g.kind === 'patch' && g.cells.length === 1).cells[0]);
+    await call(page, single);
+    await says(/is down!/);
+    await page.click('#undo');
+    await says(/Tap once more/);
+    await page.click('#undo');
+    await says(/Tap it\./);
+    await call(page, single);
+    await says(/is down!/);
+    await page.getByRole('button', {name: 'Got it'}).tap();
+    await says(/Tap twice/);
+    // A cat where the answer has none.
+    await settled(page);
+    const wrong = await page.evaluate(() => { const {play} = __nap; return [...play.shut].findIndex((shut, c) => !shut && !play.cats.has(c) && !play.p.s.includes(c)); });
+    await call(page, wrong);
+    await says(/no way to finish/);
+    await settled(page);
+    await tap(page, wrong);
+    await says(/Tap twice/);
+    await tap(page, s.find(c => c !== single));
+    await page.click('#undo');
+    await solve(page);
+    await page.waitForSelector('#done:not([hidden])');
+  });
+
+  test(engine + ' · the graphics card forgets everything, at home and in a quilt', options, async t => {
+    const {page} = await session(t, engine, {save: veteran(3)});
+    await view(page, 'home');
+    const lose = async () => {
+      if (!await page.evaluate(() => { globalThis.lost = __nap.scene.gl.getExtension('WEBGL_lose_context'); return !!lost; })) return false;
+      await page.evaluate(async () => { lost.loseContext(); await new Promise(done => setTimeout(done, 80)); lost.restoreContext(); });
+      await page.waitForFunction(() => !__nap.scene.lost && __nap.scene.bed && __nap.scene.roomArt);
+      await page.waitForTimeout(120);
+      return true;
+    };
+    if (!await lose()) return t.skip('no way to lose a context here');
+    await page.tap('#go');
+    await view(page, 'play');
+    const {s} = await board(page);
+    await call(page, s[0]);
+    await settled(page);
+    await lose();
+    assert.equal(await page.evaluate(() => __nap.scene.gl.getError()), 0);
+    await call(page, s[1]);
+    await settled(page);
+    assert.deepEqual((await board(page)).cats, s.slice(0, 2));
+  });
+
+  test(engine + ' · a save from a later release is left alone', options, async t => {
+    const later = JSON.stringify({...veteran(6), v: 3, dreams: ['fish']}), {page} = await session(t, engine, {save: later});
+    await page.getByRole('heading', {name: 'Nap Patch has moved on'}).waitFor();
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { __nap.playRoom(0, 6); });
+    await view(page, 'play');
+    await call(page, (await board(page)).s[0]);
+    await settled(page);
+    assert.equal(await page.evaluate(k => { __nap.save.flush(); return localStorage.getItem(k); }, key), later);
   });
 
   test(engine + ' · crowding a cat wakes it, a grey square explains itself, and a reload keeps the quilt', options, async t => {

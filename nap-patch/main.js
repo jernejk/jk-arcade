@@ -1,16 +1,16 @@
 // Starts the game and moves between its places: the room, a quilt, tonight, the candle.
 import {$, calm, debug, h, offline, share, watchSafeBox} from './kit/page.js';
 import {Timeline, clamp, ease, seeded} from './kit/motion.js';
-import {dayFrom, dayKey, isDay} from './kit/store.js';
+import {dayFrom, dayKey, dayNumber, isDay} from './kit/store.js';
 import {turn} from './rules.js';
 import {CATS, PER_ROOM, ROOMS, TWISTS, twistsOf} from './cast.js';
-import {DAYS, NIGHTLY, clock} from './words.js';
+import {DAYS, NIGHTLY} from './words.js';
 import {arrivals, isQuilt, moonsIn, openSave, roomOpen, totals} from './save.js';
 import {homePlaces, playPlaces} from './layout.js';
 import {Scene} from './scene.js';
 import {Play} from './play.js';
 import {FIRST_NIGHT, nightQuilt, weekday} from './nights.js';
-import {album, calendar, howToPlay, longDay, newCat, roomDone, settings, sheet, twistCard} from './sheets.js';
+import {album, calendar, howToPlay, longDay, newCat, outdated, roomDone, settings, sheet, twistCard} from './sheets.js';
 import {ambience, hear, loadSounds, lullaby, sound} from './sounds.js';
 
 const save = openSave(), {data} = save, ui = $('#ui'), stage = $('#stage'), moves = new Timeline();
@@ -194,7 +194,7 @@ async function welcome() {
 // ---------------------------------------------------------------- tonight
 const shareNight = async day => {
   const mask = data.nights[day], text = `Nap Patch · ${longDay(day)}\n${[1, 2, 4].map(bit => mask & bit ? '🌙' : '▫️').join('')} ${mask & 2 ? 'Nobody woke up' : 'Somebody woke up'}`;
-  const how = await share({title: 'Nap Patch', text, url: location.origin + location.pathname + '#tonight'});
+  const how = await share({title: 'Nap Patch', text, url: location.origin + location.pathname + '#night-' + day});
   if (how === 'copied') toast('Copied. Paste it anywhere.');
   else if (how === 'failed') toast('Couldn’t share from this browser.');
 };
@@ -207,13 +207,19 @@ async function playNight(day) {
     result: () => ({buttons: [['Share', () => shareNight(day)], ['Good night', async () => { await home(); await welcome(); layout(); }, true]]}),
   });
 }
-async function tonight() { if (moving) return; const day = await calendar(data, {result: shareNight}); if (isDay(day)) playNight(day); }
+async function tonight() {
+  if (moving) return;
+  // Midnight can pass while the calendar is open.
+  let day;
+  do day = await calendar(data, {result: shareNight}); while (day === 'midnight');
+  if (isDay(day)) playNight(day);
+}
 // ---------------------------------------------------------------- the candle
 const WAX = 90, BONUS = {5: 8, 6: 11, 7: 15};
 async function lightCandle() {
   if (moving) return;
   const random = seeded(String(Math.random()));
-  candle = {left: 75, cats: 0, quilts: 0, lists: levels.candle.map(list => random.shuffle(list)), ways: random, running: false};
+  candle = {left: 75, cats: 0, quilts: 0, best: data.candle.best, lists: levels.candle.map(list => random.shuffle(list)), ways: random, running: false};
   if (!data.told.includes('candle')) {
     data.told.push('candle');
     save.save();
@@ -243,7 +249,6 @@ async function candleQuilt() {
   if (candle) candle.running = true;
 }
 async function nextCandle() {
-  candle.running = false;
   await play.clock.after(.85);
   if (!candle) return;
   moving = true;
@@ -254,12 +259,10 @@ async function nextCandle() {
 }
 function endCandle() { $('#wax').hidden = true; $('#where').hidden = false; ambience.fire(false); }
 function burnOut() {
-  const {cats, quilts} = candle, best = data.candle.best;
+  const {cats, quilts, best} = candle;
   candle.running = false;
   candle = null;
-  data.candle.best = Math.max(best, cats);
   data.candle.runs++;
-  data.candle.total += cats;
   save.flush();
   play.over = true;
   play.quiet();
@@ -278,17 +281,19 @@ function burnOut() {
   });
 }
 // ---------------------------------------------------------------- finishing a quilt
-function finished(mask, {seconds}) {
-  const {job} = play;
+function finished(mask) {
+  const {job} = play, {length} = scene.cats;
   for (const cat of scene.cats) data.naps[cat.coat] = (data.naps[cat.coat] ?? 0) + 1;
   if (job.mode === 'candle') {
     if (!candle) return;
+    // The flame holds its breath until the next quilt.
+    candle.running = false;
     candle.quilts++;
-    candle.cats += scene.cats.length;
+    candle.cats += length;
     candle.left = Math.min(WAX, candle.left + BONUS[job.p.n]);
-    // The last cat curls up first. Then the stars go up.
-    play.clock.after(.34, () => { lullaby.moon((candle?.quilts ?? 0) % 3); for (const cat of scene.cats) scene.risingStar(cat.x, cat.y - cat.size * .2); });
-    nextCandle();
+    data.candle.best = Math.max(data.candle.best, candle.cats);
+    data.candle.total += length;
+    save.flush();
     return;
   }
   const kept = job.mode === 'night' ? data.nights : data.quilts, id = job.mode === 'night' ? job.day : job.id;
@@ -296,6 +301,12 @@ function finished(mask, {seconds}) {
   kept[id] = (kept[id] ?? 0) | mask;
   if (!data.told.includes('learn')) data.told.push('learn');
   save.flush();
+}
+// Candle: the last cat curls up first. Then the stars go up.
+function landed() {
+  if (!candle) return;
+  play.clock.after(.34, () => { lullaby.moon((candle?.quilts ?? 0) % 3); for (const cat of scene.cats) scene.risingStar(cat.x, cat.y - cat.size * .2); });
+  nextCandle();
 }
 // ---------------------------------------------------------------- fingers on the room
 function listen() {
@@ -346,10 +357,12 @@ function listen() {
   });
 }
 async function openSettings() {
-  const was = data.set.dim, then = await settings({data, save, turn: (kind, on) => sound.turn(kind, on), reset: () => { save.reset(); location.reload(); }});
+  const then = await settings({data, save, turn: (kind, on) => sound.turn(kind, on), reset: () => { save.reset(); location.reload(); }});
   if (then === 'how') await howToPlay();
-  if (view === 'play' && (was !== data.set.dim || true)) play.refresh(-1);
+  if (view === 'play') play.refresh(-1);
 }
+// On a Home Screen the game stays open for days. Coming back, it checks which night it is.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home' && !moving) labels(); });
 // ---------------------------------------------------------------- the clock
 let last = 0, resting = 0, skip = false;
 function frame(now) {
@@ -381,12 +394,12 @@ function frame(now) {
 async function start() {
   sound.turn('sfx', data.set.sfx);
   sound.turn('music', data.set.music);
-  try { scene = new Scene(stage, {onrestore: () => play?.refresh(-1)}); } catch (error) {
+  try { scene = new Scene(stage, {onrestore: () => { if (play?.m) play.refresh(-1); }}); } catch (error) {
     if (debug) console.error(error);
     $('#wait').replaceChildren(h('span', {style: 'max-width:300px;text-align:center'}, 'This browser can’t draw the quilts. Version 1 of Nap Patch still works here.'), h('a', {class: 'felt gold', href: 'v1/', style: 'pointer-events:auto;text-decoration:none'}, 'Play version 1'));
     return;
   }
-  play = new Play({scene, data, save, onfinish: finished});
+  play = new Play({scene, data, save, onfinish: finished, onlanded: landed});
   play.onwake = () => { if (candle?.running) candle.left -= 3; };
   watchSafeBox(next => { box = next; layout(); });
   try {
@@ -410,11 +423,14 @@ async function start() {
   else {
     show('home');
     if (where === 'tonight') playNight(dayKey());
-    else if (night && isDay(night) && night >= FIRST_NIGHT && night <= dayKey()) playNight(night);
+    // A shared quilt can come from somewhere that is already a day ahead.
+    else if (night && isDay(night) && night >= FIRST_NIGHT && dayNumber(night) <= dayNumber(dayKey()) + 1) playNight(night);
     else if (where === 'candle') lightCandle();
     else if (isQuilt(where)) { const [id, n] = where.split('-'), room = ROOMS.findIndex(r => r.id === id); if (roomOpen(data, room)) { await setRoom(room); playRoom(room, n - 1); } }
   }
   addEventListener('hashchange', () => { if (location.hash) location.reload(); });
+  save.onnewer = outdated;
+  if (save.newer) outdated();
   if (debug) globalThis.__nap = {
     data, save, scene, play, sound, lullaby, levels, moves, home, setRoom, playRoom, playNight, lightCandle, ROOMS, CATS, TWISTS, dayFrom,
     get view() { return view; }, get moving() { return moving; }, get candle() { return candle; }, get box() { return box; },

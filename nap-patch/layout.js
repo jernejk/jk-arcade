@@ -28,7 +28,8 @@ function arrange(box, n) {
   }
   // With a crease, the quilt takes the roomier half and the basket the other.
   const crease = fold(box), after = W - crease, swap = crease && after > crease + 20, big = swap ? after : crease, small = W - big;
-  const side = Math.min((H - 10) / full, (crease ? big - 24 : W - 236) / full, 820), quilt = side * full;
+  // On a low screen a quilt of nine lets its edging run off, top and bottom.
+  const side = Math.min(n >= 9 && H < 440 ? H - 6 : (H - 10) / full, (crease ? big - 24 : W - 236) / full, 820), quilt = side * full;
   const col = Math.min(crease ? small - 32 : W - quilt - 28, 430), gap = 20, spare = W - quilt - gap - col;
   const inHalf = (from, size, wide) => from + (size - wide) / 2;
   const bx = crease ? (swap ? crease + 12 : 0) + (big - 12) / 2 : spare / 2 + quilt / 2, cx = crease ? inHalf(swap ? 4 : crease + 20, small - 24, col) : spare / 2 + quilt + gap;

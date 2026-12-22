@@ -24,6 +24,14 @@ export const newCat = coat => { const cat = catBy[coat]; return sheet(`${cat.nam
 export const twistCard = kind => { const twist = TWISTS[kind]; return sheet(twist.title, close => [prop(twist.art, true), h('p', {}, twist.text), felt('Right', () => { hear.tap(); close(); }, 'gold')], {bare: true}); };
 export const roomDone = (room, next) => sheet(`${room.name} is finished`, close => [puss('ginger', 'sleep', 150), h('p', {}, 'Twelve quilts, one picture, and not a sound.'), next ? h('p', {class: 'soft'}, `Next door: ${next.name}. ${next.line}`) : h('p', {class: 'soft'}, 'That was the last room. Tonight’s quilt and the candle never run out.'), felt(next ? 'Next door' : 'Good night', () => { hear.tap(); close(); }, 'gold')], {bare: true});
 
+// This page is older than the one that saved last. It keeps its hands off that save.
+export const outdated = () => sheet('Nap Patch has moved on', close => [puss('ginger', 'sit', 150), h('p', {}, 'A newer version of the game saved your quilts. Reload to carry on with them.'), h('p', {class: 'soft'}, 'Until then nothing you do here is kept.'), felt('Reload', async () => {
+  hear.tap();
+  // The old page may still come from the cache, so fetch the new worker first.
+  try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* Offline. */ }
+  setTimeout(() => location.reload(), 500);
+}, 'gold')], {bare: true});
+
 export function howToPlay() {
   return sheet('How to play', [h('ul', {class: 'rules'},
     h('li', {}, puss('ginger', 'sleep', 56), h('span', {}, 'Tuck in one cat for every row, every column and every patch.')),
@@ -55,12 +63,13 @@ export function album(data) {
   grid.firstElementChild.setAttribute('aria-pressed', 'true');
   return sheet(`Cats · ${met.size} of ${CATS.length}`, [grid, about], {wide: true});
 }
-// Picks a night. Resolves with its date, or '' when closed.
+// Picks a night. Resolves with its date, '' when closed, or 'midnight' when a new night began meanwhile.
 export function calendar(data, {today = dayKey(), result} = {}) {
   let [year, month] = today.split('-').map(Number);
   const first = FIRST_NIGHT.slice(0, 7), last = today.slice(0, 7), key = () => `${year}-${String(month).padStart(2, '0')}`;
+  let watch;
   return sheet('Tonight', close => {
-    const done = data.nights[today], left = 24 * 60 - (new Date().getHours() * 60 + new Date().getMinutes()), run = streak(data.nights, today), many = totals(data).nights;
+    const done = data.nights[today], next = h('span'), run = streak(data.nights, today), many = totals(data).nights;
     const name = h('span'), grid = h('div', {class: 'month'}), back = h('button', {class: 'round', 'aria-label': 'Earlier month', html: '<svg><use href="#i-back"/></svg>', onclick: () => { hear.tap(); if (--month < 1) { month = 12; year--; } draw(); }}), on = h('button', {class: 'round', 'aria-label': 'Later month', html: '<svg><use href="#i-next"/></svg>', onclick: () => { hear.tap(); if (++month > 12) { month = 1; year++; } draw(); }});
     const draw = () => {
       const start = dayNumber(key() + '-01'), blank = weekday(key() + '-01'), long = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -72,14 +81,22 @@ export function calendar(data, {today = dayKey(), result} = {}) {
         return h('button', {class: (moons ? 'sewn' : '') + (day === today ? ' today' : ''), disabled: day > today || day < FIRST_NIGHT, 'aria-label': `${longDay(day)}, ${DAYS[weekday(day)]}${moons ? `, sewn, ${moonsIn(moons)} moons` : ''}`, style: moons ? `background-position:${pos(tile % 4, 5.6, 4)}% ${pos(Math.floor(tile / 4), 4.2, 3)}%` : undefined, onclick: () => { hear.tap(); close(day); }}, i + 1, moons && h('small', {'aria-hidden': 'true'}, '•'.repeat(moonsIn(moons))));
       }));
     };
+    // Counts to the next local midnight, which isn't always 24 hours after the last one.
+    const count = () => {
+      if (dayKey() !== today) { close('midnight'); return; }
+      const now = new Date(), left = Math.max(1, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 6e4));
+      next.textContent = `${left >= 60 ? Math.floor(left / 60) + ' h ' : ''}${left % 60} min`;
+    };
     draw();
+    count();
+    watch = setInterval(count, 5000);
     return [
       h('p', {style: 'text-align:center'}, h('b', {}, `${DAYS[weekday(today)]}, ${longDay(today)}`), h('br'), NIGHTLY[weekday(today)]),
       h('div', {class: 'links', style: 'margin:12px 0 16px'}, done ? [result && felt('Share', () => result(today)), felt('Play again', () => { hear.tap(); close(today); }, 'gold')] : felt('Tuck in tonight’s cats', () => { hear.tap(); close(today); }, 'gold')),
-      done && h('p', {class: 'soft', style: 'text-align:center;margin-bottom:8px'}, `The next quilt comes in ${left >= 60 ? Math.floor(left / 60) + ' h ' : ''}${left % 60} min.`),
+      done && h('p', {class: 'soft', style: 'text-align:center;margin-bottom:8px'}, 'The next quilt comes in ', next, '.'),
       h('div', {class: 'monthly'}, back, name, on), grid,
       h('p', {class: 'soft', style: 'text-align:center'}, many ? `${many} night${many === 1 ? '' : 's'} sewn${run > 1 ? ` · ${run} in a row` : ''}. Missed one? Any night you see here can still be played.` : 'A new quilt every night, the same one for everybody.'),
     ];
-  });
+  }).finally(() => clearInterval(watch));
 }
 export {clock, puss};

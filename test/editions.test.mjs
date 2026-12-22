@@ -56,9 +56,18 @@ for (const [id, first] of Object.entries(FIRST)) for (const engine of process.en
     release = 'now';
     await page.goto(home);
     await page.waitForSelector(first.ready);
-    assert.ok((await caches()).every(name => !name.startsWith('jk-game:' + home + id + ':1') || name.includes('/v1/')), 'the old cache is gone');
+    assert.equal((await caches()).filter(name => !name.includes('/v1/')).length, 1, 'the old cache is gone');
     const after = await page.evaluate(() => ({...localStorage}));
     for (const [key, value] of Object.entries(before)) assert.equal(after[key], value, key);
+
+    // What the first edition had stored moves with it, so it still opens without a connection.
+    await ruled(home);
+    await context.setOffline(true);
+    await page.goto(home + 'v1/' + first.where);
+    await first.still(page);
+    await context.setOffline(false);
+    await page.goto(home);
+    await page.waitForSelector(first.ready);
 
     // Old links and the link in Settings lead to the first edition.
     await page.goto(home + 'v1/' + first.where);

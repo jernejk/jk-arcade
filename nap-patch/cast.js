@@ -59,7 +59,7 @@ export const TWISTS = {
   given: {title: 'Early sleepers', text: 'Some cats are already tucked in under a blanket. They stay put, so work around them.', art: 4},
   bowls: {title: 'Goldfish bowls', text: 'The number says how many cats sleep in the squares right around the bowl.', art: 0},
   cukes: {title: 'Cucumbers', text: 'No cat will sleep next to a cucumber. Not even at the corner.', art: 1},
-  boxes: {title: 'Cardboard boxes', text: 'A box is a good place for a cat. The label says how many of the boxes are taken.', art: 2},
+  boxes: {title: 'Cardboard boxes', text: 'A box is a good place for a cat. The label at the top says how many of the boxes get one.', art: 2},
   twins: {title: 'Twin patches', text: 'A patch with a 2 on it wants two cats. They still can’t touch.', art: 7},
   pairs: {title: 'A full house', text: 'Every row, column and patch wants two cats. No touching, as ever.', art: 6},
 };

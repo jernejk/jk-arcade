@@ -1,5 +1,5 @@
 // The save. Every value is checked on the way in, so an old or damaged one can't break the game.
-import {amount, flag, isDay, listOf, mapOf, oneOf, openStore, plain, whole} from './kit/store.js';
+import {amount, best, flag, gain, isDay, listOf, mapOf, marks, oneOf, openStore, own, plain, union, whole} from './kit/store.js';
 import {CATS, PER_ROOM, ROOMS} from './cast.js';
 
 export const FIRST = CATS.filter(cat => cat.by === 0).map(cat => cat.id);
@@ -23,17 +23,9 @@ export function mend(raw) {
     open: mapOf(open, id => id.length < 24, v => { const o = plain(v); return Array.isArray(o.cats) ? {cats: listOf(o.cats, cell, 40), crosses: listOf(o.crosses, cell, 144), time: amount(o.time, 0, 1e6), woke: flag(o.woke, false), hinted: flag(o.hinted, false)} : undefined; }, 60),
   };
 }
-const both = (a, b, pick) => { const out = {...a}; for (const [k, v] of Object.entries(b)) out[k] = k in out ? pick(out[k], v) : v; return out; };
-export const join = (theirs, mine) => ({
-  ...mine,
-  quilts: both(theirs.quilts, mine.quilts, (a, b) => a | b),
-  nights: both(theirs.nights, mine.nights, (a, b) => a | b),
-  candle: {best: Math.max(theirs.candle.best, mine.candle.best), runs: Math.max(theirs.candle.runs, mine.candle.runs), total: Math.max(theirs.candle.total, mine.candle.total)},
-  met: [...new Set([...theirs.met, ...mine.met])],
-  naps: both(theirs.naps, mine.naps, Math.max),
-  told: [...new Set([...theirs.told, ...mine.told])],
-});
-export const openSave = () => openStore('nap-patch.v2', {mend, join});
+// Two open tabs: moons and cats add up, an unfinished quilt belongs to whoever moved in it last.
+export const RULES = {quilts: {'*': marks}, nights: {'*': marks}, candle: {best, runs: gain, total: gain}, met: union, naps: {'*': gain}, told: union, open: {'*': own}};
+export const openSave = () => openStore('nap-patch.v2', {mend, rules: RULES, version: 2});
 export const moonsIn = v => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1);
 export function totals(data) {
   const quilts = Object.keys(data.quilts).length, nights = Object.keys(data.nights).length;

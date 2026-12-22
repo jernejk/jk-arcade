@@ -54,7 +54,7 @@ export class Scene {
     this.pictures = new Map();
     this.rooms = new Map();
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.begin(); this.repaint(); onrestore?.(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.begin(); this.repaint().then(() => onrestore?.(), () => {}); });
     this.begin();
   }
   begin() {
@@ -66,7 +66,7 @@ export class Scene {
     this.quilt = quiltMaker(gl, this.pass);
     this.batch = spriteBatch(gl, this.art);
     this.rooms = new Map();
-    this.bed = this.linen = null;
+    this.bed = this.linen = this.roomArt = null;
     this.drawn = new Set();
   }
   // ------------------------------------------------------------ art

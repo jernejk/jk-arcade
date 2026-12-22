@@ -144,7 +144,7 @@ function must(pos) {
     const free = pos.free(g.id);
     if (free.length > pos.left[g.id] * 4) continue;
     const cats = free.filter(c => !fits(m, free.filter(d => d !== c), pos.left[g.id]));
-    if (cats.length) return {why: 'must', group: g.id, cats, shut: []};
+    if (cats.length) return {why: 'must', group: g.id, left: pos.left[g.id], cats, shut: []};
   }
   return null;
 }
@@ -158,7 +158,7 @@ function inside(pos) {
     for (const b of m.of[free[0]]) {
       if (b === a.id || pos.left[b] !== pos.left[a.id] || !free.every(c => m.of[c].includes(b))) continue;
       const shut = pos.free(b).filter(c => !free.includes(c));
-      if (shut.length && (!best || shut.length > best.shut.length)) best = {why: 'inside', group: a.id, other: b, evidence: free, cats: [], shut};
+      if (shut.length && (!best || shut.length > best.shut.length)) best = {why: 'inside', group: a.id, other: b, left: pos.left[b], evidence: free, cats: [], shut};
     }
   }
   return best;
@@ -174,7 +174,7 @@ function touch(pos) {
     const seen = new Map();
     for (const c of free) for (const d of m.near[c]) if (pos.open[d] && !free.includes(d)) seen.set(d, (seen.get(d) ?? 0) + 1);
     const shut = [...seen.keys()].filter(x => !fits(m, free.filter(c => !touching(m.n, c, x)), left));
-    if (shut.length) return {why: 'touch', group: g.id, evidence: free, cats: [], shut};
+    if (shut.length) return {why: 'touch', group: g.id, left, evidence: free, cats: [], shut};
   }
   return null;
 }
@@ -185,7 +185,7 @@ function starve(pos) {
     const next = new Position(m, pos);
     next.place(c);
     const g = next.starving();
-    if (g >= 0) return {why: 'starve', group: g, evidence: pos.free(g), cats: [], shut: [c]};
+    if (g >= 0) return {why: 'starve', group: g, left: next.left[g], evidence: pos.free(g), cats: [], shut: [c]};
   }
   return null;
 }
@@ -235,15 +235,18 @@ function chain(pos, limit = 8) {
   for (let c = 0; c < m.size; c++) {
     if (!pos.open[c]) continue;
     const next = new Position(m, pos), path = [];
+    let asked = null;
     next.place(c);
     for (let i = 0; i < limit; i++) {
       const g = next.starving();
       if (g >= 0 || next.broken) {
-        if (!best || path.length < best.path.length) best = {why: 'chain', group: Math.max(g, 0), path: path.slice(), evidence: [], cats: [], shut: [c]};
+        // Either a group has no room, or the cats it was about to seat would touch.
+        if (!best || path.length < best.path.length) best = {why: 'chain', ...(g >= 0 ? {group: g, left: next.left[g]} : asked), path: path.slice(), evidence: [], cats: [], shut: [c]};
         break;
       }
       const step = only(next) ?? must(next);
       if (!step) break;
+      asked = {group: step.group, left: next.left[step.group]};
       for (const d of step.cats) { next.place(d); path.push(d); }
     }
   }

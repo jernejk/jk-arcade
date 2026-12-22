@@ -12,7 +12,7 @@ import {createRequire} from 'node:module';
 import {homedir, tmpdir} from 'node:os';
 import {extname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {run} from './film.mjs';
+import {run, within} from './film.mjs';
 
 const [,, storyboard, clips, target, ...more] = process.argv, tall = more.includes('tall'), stills = more.includes('--stills') && more[more.indexOf('--stills') + 1].split(',').map(Number);
 const board = (await import(pathToFileURL(resolve(storyboard)))).default, root = resolve(import.meta.dirname, '../..'), fps = 60, [width, height] = tall ? [1080, 1920] : [1920, 1080];
@@ -23,10 +23,10 @@ for (const clip of new Set(board.shots.map(s => s.clip).filter(Boolean))) {
   await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(clips, clip + '.mp4'), '-q:v', '2', '-start_number', '1', join(work, clip, '%05d.jpg')]);
   count[clip] = (await readdir(join(work, clip))).length;
 }
-// `/site/` is the repository; a path that starts with a slash inside it is read as is.
+// `/site/` is the repository, `/frames/` the clips in pieces. Nothing else on this machine is served.
 const server = createServer(async (req, res) => {
-  const url = decodeURIComponent(new URL(req.url, 'http://x').pathname), file = url.startsWith('/frames/') ? join(work, url.slice(8)) : url.startsWith('/site//') ? url.slice(6) : join(root, url.startsWith('/site/') ? url.slice(6) : 'tools/film/promo.html');
-  try { const body = await readFile(file); res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(body); } catch { res.writeHead(404); res.end(); }
+  const url = decodeURIComponent(new URL(req.url, 'http://x').pathname), [folder, file] = url.startsWith('/frames/') ? [work, join(work, url.slice(8))] : [root, join(root, url.startsWith('/site/') ? url.slice(6) : 'tools/film/promo.html')];
+  try { if (!within(folder, file)) throw Error('outside'); const body = await readFile(file); res.writeHead(200, {'content-type': types[extname(file)] ?? 'application/octet-stream'}); res.end(body); } catch { res.writeHead(404); res.end(); }
 });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const {chromium} = createRequire(resolve(process.env.ARCADE_MODULES, '../package.json'))('playwright');

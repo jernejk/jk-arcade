@@ -92,6 +92,24 @@ async function update(page, obsolete) {
   }, obsolete);
 }
 
+browserTest('the page before trailers still works with the script that brought them', async t => {
+  const { browser, url, site } = await fixture(t), before = snapshot('c84f735');
+  for (const file of ['index.html', 'launcher.css']) site.files.set(file, before.get(file));
+  const page = await (await browser.newContext(phone)).newPage(), errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(url);
+  await page.waitForSelector('article');
+  assert.equal(await page.locator('#status').textContent(), '');
+  await page.locator('#about-feature').tap();
+  assert.ok(await page.locator('.preview').isVisible());
+  await page.locator('#close').tap();
+  await page.locator('#nap-patch .about').tap();
+  assert.equal(await page.locator('#info-title').textContent(), 'Nap Patch');
+  await page.locator('#close').tap();
+  assert.ok(await page.locator('#info').isHidden());
+  assert.deepEqual(errors, []);
+});
+
 browserTest('a returning player upgrades from 11 games through #24, then plays offline', async t => {
   // No Playwright interception here. It would disable the browser HTTP cache.
   const { browser, url, site } = await fixture(t);

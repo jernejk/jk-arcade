@@ -1,7 +1,8 @@
 // The offline worker of a game, copied into its folder. The game's own sw.js sets the list:
-//   importScripts('kit/sw-kit.js'); serveGame({name, version, core: […], rest: […], forget: […]});
+//   importScripts('kit/sw-kit.js'); serveGame({name, version, core: […], rest: […], first: […]});
 // `core` must be cached before the game counts as installed. `rest` follows in the background.
-function serveGame({name, version, core, rest = [], forget = [], takeOver = false}) {
+// `first` matches the cache names of the first edition, less the scope some of them start with.
+function serveGame({name, version, core, rest = [], first = []}) {
   const scope = self.registration.scope, prefix = 'jk-game:' + scope + name + ':', cacheName = prefix + version;
   const full = file => new URL(file, scope).href;
   const wanted = new Set(['index.html', ...core, ...rest].map(full));
@@ -11,22 +12,35 @@ function serveGame({name, version, core, rest = [], forget = [], takeOver = fals
     await self.skipWaiting();
   })()));
   self.addEventListener('activate', event => event.waitUntil((async () => {
-    // The first edition keeps its own worker and cache in v1/.
-    const keys = await caches.keys(), old = keys.filter(key => key !== cacheName && !key.includes(scope + 'v1/') && (key.startsWith(prefix) || forget.some(pattern => pattern.test(key))));
-    await Promise.all(old.map(key => caches.delete(key)));
+    const keys = await caches.keys();
+    let moved = 0;
+    for (const key of keys) if (first.some(pattern => pattern.test(key.replace('jk-game:' + scope, '')))) moved += await moveIn(key).catch(() => 0);
+    await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key)));
     await self.clients.claim();
     // Someone with the first edition open sees it once more from its old cache. Bring them over.
-    if (takeOver && old.some(key => !key.startsWith(prefix) || forget.some(pattern => pattern.test(key)))) {
-      for (const page of await self.clients.matchAll({type: 'window'})) if (!new URL(page.url).pathname.includes('/v1/')) page.navigate(page.url).catch(() => {});
-    }
+    if (moved) for (const page of await self.clients.matchAll({type: 'window'})) if (!page.url.startsWith(scope + 'v1/')) page.navigate(page.url).catch(() => {});
   })()));
+  // The first edition lives in v1/ now. Whatever it had stored for playing offline moves with it.
+  async function moveIn(key) {
+    const from = await caches.open(key), home = key.replace(scope, scope + 'v1/'), to = await caches.open(home);
+    let moved = 0;
+    for (const request of await from.keys()) {
+      if (!request.url.startsWith(scope) || request.url.startsWith(scope + 'v1/')) continue;
+      const file = scope + 'v1/' + request.url.slice(scope.length), kept = await from.match(request, {ignoreVary: true});
+      if (kept && !await to.match(file)) await to.put(file, kept);
+      await from.delete(request, {ignoreVary: true});
+      moved++;
+    }
+    if (home !== key) await caches.delete(key);
+    return moved;
+  }
   let filling = null;
   async function fill() {
     const cache = await caches.open(cacheName);
     for (const file of rest) {
       const url = full(file);
       if (await cache.match(url)) continue;
-      try { const got = await fetch(url); if (got.ok) await cache.put(url, got); } catch { return; }
+      try { const got = await fetch(url, {cache: 'reload'}); if (got.ok) await cache.put(url, got); } catch { return; }
     }
   }
   self.addEventListener('message', event => { if (event.data === 'fill') event.waitUntil(filling ??= fill().finally(() => { filling = null; })); });
@@ -34,6 +48,11 @@ function serveGame({name, version, core, rest = [], forget = [], takeOver = fals
     if (event.request.method !== 'GET') return;
     const url = new URL(event.request.url);
     url.search = url.hash = '';
+    if (first.length && url.href.startsWith(scope + 'v1/')) {
+      // The first edition brings its own worker once it has been opened. Until then this one helps.
+      event.respondWith(fetch(event.request).catch(async () => await caches.match(url.href) ?? await caches.match(url.href + 'index.html') ?? Response.error()));
+      return;
+    }
     const key = url.href === scope ? full('index.html') : url.href;
     if (!wanted.has(key)) return;
     event.respondWith((async () => {
