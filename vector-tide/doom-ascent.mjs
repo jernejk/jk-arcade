@@ -4,6 +4,8 @@ import {Section,sides,TAU} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
+import {jets,pool} from './jets.mjs';
+import {spot} from './spots.mjs';
 
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
 const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
@@ -134,7 +136,7 @@ function valley(k){
 function sokovia(k,m){
  const site=k.site(m.sokovia,-90);
  site.name='Sokovia · crater';
- const chunk=new Section(),crater=new Section(),shards=new Section(),jets=new Section();
+ const chunk=new Section(),crater=new Section(),shards=new Section(),ring=[];
  // The rim, the matching socket below and the underside of the rock share
  // an irregular perimeter. The moving mass starts nested inside the socket.
  const cliff=Array.from({length:32},(_,i)=>{
@@ -168,12 +170,10 @@ function sokovia(k,m){
   }
   crater.face(ink,polar(59,a,-14),polar(34,a,-54),polar(34,b,-54),polar(59,b,-14));
   if(i%2===0){
-   const nozzle=polar(39,a,-18),tip=polar(43,a,-31-(i*11)%21);
+   const nozzle=polar(39,a,-18);
    chunk.drum(ink,nozzle[0],-21,nozzle[2],3.6,3.9,10,7);
    chunk.drum(ice,nozzle[0],-22,nozzle[2],3,3.7,1.8,7);
-   for(const side of sides){
-    jets.face(side>0?ice:'#398dbf',polar(39,a+side*.068,-21.5),polar(39,a,-21.5),tip);
-   }
+   ring.push({from:polar(39,a,-21.6),to:polar(41,a,-51-(i*11)%17),radius:3.1});
   }
   // Small outcrops split away from the slower skirt of the city.
   const r=49+8*Math.sin(i*1.2),x=r*Math.cos(a),z=r*Math.sin(a);
@@ -191,7 +191,6 @@ function sokovia(k,m){
  chunk.drum(ink,0,-38,0,11,20,15,12);
  chunk.drum(ice,0,-39,0,10,11,2.3,12);
  chunk.drum(teal,0,-40,0,7,10,1.6,12);
- for(let j=0;j<12;j++)jets.face(j%2?'#3892dc':'#5abbfa',polar(7,j*TAU/12,-39),polar(7,(j+1)*TAU/12,-39),[0,-68,0]);
  basilica(chunk);
  for(let i=0;i<15;i++){
   const a=i*TAU/15,[x,y,z]=polar(i%3===0?36:41,a,-.2);
@@ -201,7 +200,14 @@ function sokovia(k,m){
  }
  const city=k.actor(site,'Sokovia · a city torn from its foundations',0,-14,0,chunk);
  const rock=k.actor(city,'Falling masonry',0,0,0,shards);
- const current=k.actor(city,'Sokovia · lift current',0,0,0,jets);
+ // Sixteen small engines hold the rim. The big one in the middle reaches down
+ // to the crater floor, where its plasma spreads out in a pool.
+ const rim=jets(ring,{name:'Lift engines'}),main=jets([{from:[0,-40,0],to:[0,-112,0],radius:11}],{name:'Main lift engine'});
+ const floor=pool(35,{name:'Crater glow'});
+ floor.mesh.position.y=-52.5;
+ city.add(rim.mesh,main.mesh);site.add(floor.mesh);
+ const under=spot('#74dcff',104),below=spot('#4fc4ff',88);
+ site.updateWorldMatrix(true,false);
  return (t,p)=>{
   city.visible=p<.446;
   const lift=ease((p-m.sokovia+.025)/.032);
@@ -209,8 +215,13 @@ function sokovia(k,m){
   city.rotation.y=.09*lift;
   rock.position.y=-34*lift;
   rock.rotation.y=-.12*lift;
-  current.visible=lift>.02;
-  current.scale.y=.98+.035*Math.sin(t*6);
+  // The engines light well before the town breaks free, then settle.
+  const fire=city.visible?ease((p-m.sokovia+.034)/.014)*(1-.24*ease((p-m.sokovia)/.03)):0;
+  const breath=1+.05*Math.sin(t*1.9)+.03*Math.sin(t*4.7);
+  rim.set(t,fire*breath);main.set(t,fire*breath);floor.set(t,fire*breath*(1-.35*lift));
+  under.position.set(0,city.position.y-47,0).applyMatrix4(site.matrixWorld);
+  below.position.set(0,-43,0).applyMatrix4(site.matrixWorld);
+  under.power=2.3*fire*breath;below.power=1.7*fire*breath;
  };
 }
 

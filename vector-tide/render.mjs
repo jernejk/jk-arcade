@@ -17,6 +17,7 @@ import { arches } from './relay-arches.mjs';
 import { buildFestival } from './festival-shows.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
 import { thin } from './tune.mjs';
+import { shine } from './shine.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -91,7 +92,7 @@ export class Visuals {
  load(course){
   if(this.course===course)return;
   this.resetBudget();
-  this.water?.dispose();
+  this.water?.dispose();this.shine?.dispose();
   if(this.scene)dispose(this.scene);
   this.course=course;this.showID=-1;this.race=null;this.fx=null;
   const scene=this.scene=new T.Scene(),group=new T.Group();
@@ -108,6 +109,8 @@ export class Visuals {
   this.festival=course.festival?buildFestival(scene,context.course):null;
   this.pip=course.noPassport?null:hitchhiker(scene,context.course);
   this.lightBridge=group.userData.lightBridge;
+  // Everything is in place: turn plain faces into neon, glass and wet road.
+  this.shine=shine(scene,course,this.sky.uniforms);
   // A story meets most of its materials mid-ride, and a first draw waits for
   // its shader. Prepare them all now, while the title card is up.
   this.storyRehearsal=null;
@@ -123,6 +126,7 @@ export class Visuals {
   if(this.showID===id)return;
   this.clear();this.showID=id;
   this.hero=vehicle(pilots[id].color,id,this.roadSurface);this.crew.add(this.hero.group);
+  this.shine.dress(this.crew);
  }
  grid(race,ghost,ghostPilot=race.me.id){
   this.clear();this.race=race;this.cameraX=race.me.x;
@@ -138,6 +142,7 @@ export class Visuals {
   }
   this.pickups=race.relay?arches(this.crew,race):dressing(this.crew,race);
   this.fx=createFX(this.crew,race);
+  this.shine.dress(this.crew);
   if(this.course.storyFinish){
    // The ship first appears a few seconds in.
    this.renderer.compile(this.crew,this.cam,this.scene);
@@ -291,6 +296,7 @@ export class Visuals {
    });
   }
   this.pip?.animate(idle,cam);
+  this.shine.update(idle,this.quality,cam.position);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
   // Whoever starts early finishes the rehearsal in the opening shot, one part
   // a frame. Those frames say nothing about the device, so adapt() skips them.
