@@ -4,7 +4,7 @@
 // cold under the green sky, are mostly dead past the tower, and then a new
 // set comes alight one pair at a time on the last approach.
 // Everything is placed by distance, so a seek or a pause is always exact.
-import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Group,InstancedMesh,Mesh,MeshBasicMaterial,
+import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Group,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,
  MeshLambertMaterial,Object3D,ShaderMaterial,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
@@ -174,7 +174,9 @@ function needle(){
 // One draw for the stone of each kind and one for its lights, however many
 // stand along the road. A post climbs out from under the deck well ahead of
 // the ship, and is only ever switched on or off at a cut or out of sight.
-function row(scene,course,name,section,posts,{ahead,rise,light}){
+// One that reaches over the road swings up from outside the rail instead: a
+// straight climb would push its arm through the deck. `hinge` is that foot.
+function row(scene,course,name,section,posts,{ahead,rise,light,hinge}){
  const holder=new Group();
  section.lit.mesh(holder,new MeshLambertMaterial({vertexColors:true,side:DoubleSide}));
  section.lights.mesh(holder,new MeshBasicMaterial({vertexColors:true,side:DoubleSide}));
@@ -185,6 +187,7 @@ function row(scene,course,name,section,posts,{ahead,rise,light}){
  });
  const pose=new Object3D(),tint=new Color(),turn=new Object3D();
  turn.rotation.y=Math.PI;turn.updateMatrix();
+ const swing=new Matrix4(),scale=new Vector3();
  const homes=posts.map(post=>{
   const f=course.at(post.q*course.length);
   // Turn a piece round rather than mirroring it, which would light it inside out.
@@ -199,8 +202,14 @@ function row(scene,course,name,section,posts,{ahead,rise,light}){
    if(p<home.from||p>=home.to||lead>ahead||lead<-.012)continue;
    const up=ramp(ahead-lead,0,rise);
    if(up<.004)continue;
-   pose.position.copy(home.p).addScaledVector(home.up,-24*(1-up));
+   pose.position.copy(home.p).addScaledVector(home.up,hinge?0:-24*(1-up));
    pose.quaternion.copy(home.q4);pose.scale.setScalar(home.size??1);pose.updateMatrix();
+   if(hinge){
+    const [x,y]=hinge,a=-Math.sign(x)*1.9*(1-up),grow=ramp(up,0,.3);
+    swing.makeRotationZ(a).scale(scale.setScalar(grow));
+    swing.setPosition(x-grow*(x*Math.cos(a)-y*Math.sin(a)),y-grow*(x*Math.sin(a)+y*Math.cos(a)),0);
+    pose.matrix.multiply(swing);
+   }
    for(const mesh of parts)mesh.setMatrixAt(n,pose.matrix);
    light(tint,home,lead,p,t);
    parts[1].setColorAt(n++,tint);
@@ -248,9 +257,9 @@ export function wayside({scene,course,sky}){
  };
  const sheet=tornSky(scene,course,sky?.haze?.value);
  const rows=[
-  row(scene,course,'Street lamps',lamp(),lamps,{ahead:.062,rise:.016,light:streetLight}),
-  row(scene,course,'Broken gantry · long',gantry(true),spans.filter(s=>s.long),{ahead:.056,rise:.018,light:spanLight}),
-  row(scene,course,'Broken gantry · short',gantry(false),spans.filter(s=>!s.long),{ahead:.056,rise:.018,light:spanLight}),
+  row(scene,course,'Street lamps',lamp(),lamps,{ahead:.062,rise:.016,light:streetLight,hinge:[16.1,-1.1]}),
+  row(scene,course,'Broken gantry · long',gantry(true),spans.filter(s=>s.long),{ahead:.056,rise:.018,light:spanLight,hinge:[-18.4,-1.4]}),
+  row(scene,course,'Broken gantry · short',gantry(false),spans.filter(s=>!s.long),{ahead:.056,rise:.018,light:spanLight,hinge:[-18.4,-1.4]}),
   row(scene,course,'Approach needles',needle(),needles,{ahead:.066,rise:.018,light:wake})
  ];
  return (t,p)=>{sheet(t,p);for(const update of rows)update(t,p)};

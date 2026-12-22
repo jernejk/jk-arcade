@@ -68,7 +68,7 @@ export function createDoomVisit(spoilers=false){
   tourStops:doomViews,lap2Stops:c=>[...lap2Views(c),...endgameViews(c)],lap3Stops:spoilers?course=>third.lap3Views(course,true):third.lap3Views,
   scenicReveals:doomReveals,
   storyBeat:(s,len)=>{const p=s/len;return p>=2?(third.lap3Beat?.(p)??'split'):p>=1.329?endgameBeat(p):doomBeat(s,len)},
-  heroShot:(course,s,motion=true)=>{const p=s/course.length;return p>=2?third.lap3Shot?.(course,p,spoilers,motion):p>=1.329?endgameShot(course,p):p>=1?lap2Shot(course,p):doomHeroShot(course,s)},
+  heroShot:(course,s,motion=true)=>{const p=s/course.length;return p>=2?third.lap3Shot?.(course,p,spoilers,motion):p>=1.329?endgameShot(course,p):p>=1?lap2Shot(course,p):doomHeroShot(course,s,motion)},
   travelCamera:storyCamera,
   tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive),
   steering,rumble,grades,soundtrack,

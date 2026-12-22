@@ -37,7 +37,7 @@ a{color:#b4e9da}
 (async()=>{
  const denied=document.getElementById('doom-denied');
  // Old invitations carried a preview query. Leave a clean address to share.
- if(location.search)try{history.replaceState(history.state,'',location.pathname)}catch{}
+ if(/^\?preview(=|$)/.test(location.search))try{history.replaceState(history.state,'',location.pathname+location.hash)}catch{}
  try{
   const stage=document.getElementById('doom-scene');
   stage.hidden=false;

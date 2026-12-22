@@ -46,8 +46,15 @@ const address=publicLink(new URL(location.href));
 if(address.href!==location.href)try{history.replaceState(history.state,'',address.href)}catch{ /* sandboxed launch */ }
 // A story owns the whole page: its score, controls and saves differ from a race.
 let story=null,storyUnavailable=false,storyStop=0,storyPhase='';
-try{story=await storyAt(address)?.load()??null}
-catch{storyUnavailable=true}
+const askedStory=()=>storyAt(publicLink(new URL(location.href)));
+try{
+ // The address can change while a story downloads. Open the one it names now.
+ for(let wanted=askedStory();wanted&&!story;){
+  const loaded=await wanted.load(),now=askedStory();
+  if(now===wanted)story=loaded;
+  wanted=now;
+ }
+}catch{storyUnavailable=!!askedStory()}
 
 let storage=true;
 function load(name){
@@ -209,18 +216,17 @@ function syncLink(){
  }
 }
 window.addEventListener('hashchange',()=>{
- if(story){location.reload();return}
+ // A story asked for while the game was still starting has no screen to interrupt.
+ if(story||!ready&&askedStory()){location.reload();return}
  if(!ready||!['home','track','atlas','relay','show'].includes(current))return;
  if(storyAt(new URL(location.href))){location.reload();return}
  if(selectLink())home();
 });
-function leaveStory(){
- try{history.replaceState(history.state,'',location.pathname);location.reload()}
- catch{location.hash=''} // the hashchange reloads instead
-}
+// A plain address without a fragment is a real page load, and it also drops an
+// old preview query that a sandboxed launch could not rewrite.
+function leaveStory(){location.replace(location.pathname)}
 function showStories(){
- home();trackMenu(storyFilter);
- if(location.hash!=='#stories')try{history.replaceState(history.state,'','#stories')}catch{}
+ home();preview=opt.track;trackMenu(storyFilter);
 }
 function stageStory(){
  clearGuide(ico);guide=null;race=null;bridge=null;paused=false;
@@ -564,11 +570,13 @@ function showCategory(filter){
  info.classList.toggle('told',told);
  if(told){
   info.querySelector('.title').innerHTML='<div class="kicker">Stories</div><h2 class="name">Sit back</h2><p>Scenic rides with their own score and chapters. No race and no timer.</p>';
+  if(location.hash!=='#stories')try{history.replaceState(history.state,'','#stories')}catch{}
   return;
  }
  const moved=!visibleTracks.includes(preview);
  if(moved)preview=visibleTracks[0];
  if(moved||back)previewCircuit();
+ if(back)syncLink();
 }
 function previewCircuit(){
  const c=course(preview),group=groupOf(preview);
@@ -958,7 +966,7 @@ async function act(id,tap){
   case 'stories':showStories();break;
   case 'story':location.hash=storyHash(x);break;
   case 'recent':
-   if(!visibleTracks.includes(+x))visibleTracks=filterCircuits(menu,0);
+   if(!visibleTracks.includes(+x)){preview=+x;showCategory(0)}
    pick(0,+x);break;
   case 'race':{
    // A cup always starts at round one. Race on a card always stages that circuit.

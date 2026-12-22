@@ -156,6 +156,26 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   enabled=true;
   await q.reload();
   await q.locator('[data-action=storystart]').waitFor({timeout:35000});
+  // A sandboxed launch cannot rewrite the address. Leaving must still leave.
+  const boxed=await b.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+  await boxed.addInitScript(()=>{history.replaceState=()=>{throw new DOMException('Denied','SecurityError')}});
+  const s=await boxed.newPage();
+  await s.goto(base+invitation);
+  await s.locator('[data-action=storyexit]').tap({timeout:35000});
+  await s.locator('[data-action=track]').waitFor({timeout:35000});
+  assert.equal(s.url(),base);
+  // Changing the address while the story downloads opens the new address.
+  const slow=await visitor.newPage();
+  let release;
+  const held=new Promise(done=>release=done);
+  await slow.route('**/doom-visit.mjs',async route=>{await held;await route.continue()});
+  await slow.goto(base+'#story-doom',{waitUntil:'commit'});
+  await slow.waitForRequest(r=>r.url().endsWith('/doom-visit.mjs'),{timeout:35000});
+  await slow.evaluate(()=>{location.hash='#tokyo'});
+  release();
+  await slow.locator('[data-action=start]').waitFor({timeout:35000});
+  assert.equal(slow.url(),base+'#tokyo');
+  assert.equal(await slow.locator('[data-action=storystart]').count(),0,'a stale story never takes the page');
   t.diagnostic(engine+' · category, old links, 24 circuits, Endgame cues, pause, jump, finish, exit, installed copy and a failed load passed.')
  } finally{await b.close()}
 });

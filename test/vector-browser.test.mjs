@@ -58,7 +58,7 @@ test('Circuit picker filters every route once and stages the exact race from a c
  const list=p.locator('#track-list');
  const visible=()=>list.locator('article:visible').evaluateAll(cards=>cards.map(el=>+el.dataset.index));
  assert.deepEqual(await visible(),tracks.map((_,i)=>i));
- assert.deepEqual(await list.locator('article').evaluateAll(cards=>cards.map(c=>
+ assert.deepEqual(await list.locator('article[data-index]').evaluateAll(cards=>cards.map(c=>
   [...c.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')))),
   tracks.map(t=>['Preview '+t.name,'Race '+t.name,'Scenic '+t.name]));
  const seen=[];
@@ -151,6 +151,43 @@ test('Circuit picker Scenic goes straight to the guide, preserves race setup and
  assert.equal(await p.locator('#track-list .on').getAttribute('data-action'),'pick-13');
  await tap('race-4-recent');
  assert.equal(new URL(p.url()).hash,'#tokyo-reverse');
+ assert.deepEqual(errors,[]);
+});
+
+test('Stories keeps its own address and hands the picker back to the staged circuit in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.addInitScript(()=>{
+  localStorage.setItem('vt-v1-recent','["tokyo","sf"]');
+  localStorage.setItem('vt-v1-setup',JSON.stringify({track:23}));
+ });
+ const tap=id=>p.locator('#menu [data-action="'+id+'"]').first().tap();
+ const hash=()=>new URL(p.url()).hash;
+ const chosen=()=>p.locator('#track-list .on').getAttribute('data-action');
+ const controls=()=>p.locator('.track-info [data-action=choose],.track-info [data-action=reverse],.track-info [data-action=prev],.track-info [data-action=next],#course-map')
+  .evaluateAll(list=>list.map(el=>el.offsetWidth>0));
+ await p.goto(base+'#stories');
+ await p.locator('.story').waitFor();
+ assert.ok((await controls()).every(shown=>!shown),'a story has no circuit controls');
+ // The recent strip leaves Stories and brings every circuit control back.
+ await tap('recent-4');
+ assert.equal(await chosen(),'pick-4');
+ assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits');
+ assert.deepEqual(await controls(),[true,true,true,true,true]);
+ assert.match(await p.locator('.track-info .title').textContent(),/Tokyo|Neon/);
+ assert.equal(hash(),'#moon','the address returns to the staged circuit');
+ // The filter button and the shortcut share one address.
+ await tap('filter-4');assert.equal(hash(),'#stories');
+ await tap('filter-0');assert.equal(hash(),'#moon');
+ await tap('back');
+ await tap('stories');assert.equal(hash(),'#stories');
+ await tap('filter-0');
+ assert.equal(await chosen(),'pick-23','the shortcut keeps the staged circuit selected');
+ await p.reload();
+ await p.locator('#menu [data-action=start]').waitFor();
+ assert.equal(await p.locator('.story').count(),0,'a reload does not reopen Stories');
  assert.deepEqual(errors,[]);
 });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Group,PerspectiveCamera,Raycaster,Scene,Vector3} from '../vector-tide/three.mjs';
 import {tracks,rand} from '../vector-tide/tracks.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
@@ -12,6 +12,8 @@ import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {strips,launchAt,launchClear,launchRelease} from '../vector-tide/doom-drive.mjs';
 import {doomMarks} from '../vector-tide/route-doom.mjs';
 import {roadClearance} from './vector-clearance.mjs';
+import {weather} from '../vector-tide/doom-weather.mjs';
+import {wayside} from '../vector-tide/doom-wayside.mjs';
 
 const c=createDoomVisit();
 test('Doom is a public story that never joins the circuits, cups or recent races',async()=>{
@@ -244,6 +246,14 @@ test('reduced-motion Director keeps the story moving without the full camera swe
  }
 });
 
+test('Reduced motion holds the lens through the downbeat that punches it in full motion',()=>{
+ const race=new Race(c,pilots,{laps:1,format:'tour',solo:true});
+ const lens=(motion,p)=>{race.me.s=p*c.length;const {fov,portraitFov}=new Guide(race,motion).shot.stop;return [fov,portraitFov]};
+ const at=doomMarks.thanos;
+ assert.deepEqual(lens(false,at+.0006),lens(false,at-.001));
+ assert.ok(lens(true,at-.001)[1]-lens(true,at+.0006)[1]>3,'the full-motion beat is still there');
+});
+
 test('scenery and sampled actors leave the track clear, and the key actors are physically present',t=>{
  const group=new Group(),context={course:c,camera:new PerspectiveCamera(),group,random:rand(c.seed)};
  const refresh=c.scenery(context),check=roadClearance(c);
@@ -306,6 +316,30 @@ test('visible geometry keeps a separate budget from all hidden, resident acts',(
   peak=Math.max(peak,visible);
  }
  assert.ok(peak>0&&peak<=142000,'visible geometry peak '+peak);
+});
+
+// Both layers hang on the scene, beside the story's own group, so the tests
+// above never see them. Particles, smoke and torn sky have no solid surface.
+test('weather and wayside stay off the road and inside a budget of their own',t=>{
+ const scene=new Scene(),steps=[weather({scene,course:c}),wayside({scene,course:c})];
+ // The travelling lens stops at 11.6 m from the centre line, below 10 m.
+ const clear=roadClearance(c,{reach:11.6,top:10});
+ const solid=scene.children.filter(o=>o.isInstancedMesh&&!o.material.transparent);
+ assert.deepEqual([...new Set(solid.map(o=>o.name.split(' · ')[0]))].sort(),
+  ['Approach needles','Broken gantry','Ground on its way to the new world','Street lamps']);
+ const faces=(o,n)=>(o.geometry.index?.count??o.geometry.attributes.position.count)/3*n;
+ let peak=0,at=0;
+ for(let i=1300;i<=2996;i++){
+  const p=i/1000;
+  for(const step of steps)step(p*161,p);
+  scene.updateMatrixWorld(true);
+  let drawn=0;
+  for(const o of scene.children)if(o.isMesh&&o.visible)drawn+=faces(o,o.isInstancedMesh?o.count:1);
+  if(drawn>peak){peak=drawn;at=p}
+  if(i%4===0)for(const o of solid)if(o.visible)clear(o);
+ }
+ assert.ok(peak>2000&&peak<=9000,'peak '+peak+' at '+at);
+ t.diagnostic('weather and wayside peak at '+Math.round(peak)+' triangles, at '+at);
 });
 
 test('each cue belongs to one forward interval, including a slow or dropped frame across contact',()=>{

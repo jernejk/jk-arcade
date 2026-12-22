@@ -92,7 +92,7 @@ function compose(course,take,p){
  const tall=at===m.wakanda?{portraitEnd:offset([.5,18,102]),portraitLook:offset([-26,33,0])}:null;
  return {t:clamp((p-a)/(b-a)),eye:offset(eye),end:offset(end),look:offset(target),fov,portraitFov,...tall};
 }
-export function doomHeroShot(course,s){
+export function doomHeroShot(course,s,motion=true){
  const p=s/course.length,take=takes.find(([a,b])=>p>=a&&p<b);
  if(!take)return null;
  const shot=compose(course,take,p);
@@ -100,8 +100,9 @@ export function doomHeroShot(course,s){
   const lift=11*ramp(p,.554,.572)*(1-ramp(p,.574,.586));
   shot.eye[1]+=lift;shot.end[1]+=lift;
  }
- if(take[2]===titan){
+ if(take[2]===titan&&motion){
   // The lens takes the blow with the downbeat, then gives the space back.
+  // Reduced motion holds the lens still.
   const hit=ramp(p,m.thanos,m.thanos+.0005)*(1-ramp(p,m.thanos+.0007,m.thanos+.0065));
   shot.fov-=2.8*hit;shot.portraitFov-=3.6*hit;
  }

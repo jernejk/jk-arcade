@@ -3,7 +3,9 @@ import {Box3,Matrix4,Triangle,Vector3} from '../vector-tide/three.mjs'
 
 // Test static geometry once, then resample actors, including instanced meshes,
 // at different times. Both directions use this same physical road.
-export function roadClearance(course){
+// The default box is generous. `reach` and `top` narrow it to the space a ship
+// and its lens can really enter, for furniture that leans over the rails.
+export function roadClearance(course,{reach,top=11}={}){
   // Hash road cross sections in the horizontal plane. In each candidate
   // section, transform each scenery triangle into the banked road frame.
   const cells=new Map(),key=(x,z)=>x+512*z
@@ -15,8 +17,8 @@ export function roadClearance(course){
   }
   for(let i=0;i<course.count;i++){
     const s=i*course.step,{width,p,q}=course.at(s)
-    const radius=width/2+1.38
-    const box=new Box3(new Vector3(-radius,-.5,-1.85),new Vector3(radius,11,1.85))
+    const radius=reach??width/2+1.38
+    const box=new Box3(new Vector3(-radius,-.5,-1.85),new Vector3(radius,top,1.85))
     const frame=new Matrix4().makeRotationFromQuaternion(q).setPosition(p)
     const bounds=box.clone().applyMatrix4(frame)
     const section={s,bounds,box,inv:frame.invert()}

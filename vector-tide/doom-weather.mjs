@@ -274,6 +274,17 @@ function stream(scene,course){
  wakes.name='Dust behind the ground';wakes.frustumCulled=false;wakes.renderOrder=109;scene.add(wakes);
  const core=course.point(2.724,-65,59).p,pieces=[],clear=sightlines(course);
  const at=new Vector3(),next=new Vector3();
+ // The road bends ahead of the launch, so ground lifted beside it can come up
+ // underneath it. Start such a piece further out.
+ const deck=Array.from({length:150},(_,i)=>course.point(2.12+i*.0045).p);
+ const throughRoad=piece=>{
+  for(let u=.02;u<.6;u+=.02){
+   const room=piece.size*1.3;
+   place(at,piece,u);
+   if(deck.some(p=>Math.abs(p.y-at.y)<room+10&&Math.hypot(p.x-at.x,p.z-at.z)<room+16))return true;
+  }
+  return false;
+ };
  for(let i=0,tries=0;i<total;){
   // Leave the larger crags out until the copper fork has gone over.
   const crag=i>=plates,t=(i*.618034+tries*.137)%1,launch=crag?2.245+.351*t:2.128+.468*t,side=i%2?1:-1;
@@ -284,6 +295,8 @@ function stream(scene,course){
    arch:44+66*r(),size:(crag?6.5:5)+(crag?9:11)*r()**1.6,spin:[r()*TAU,r()*TAU,(r()-.5)*46,(r()-.5)*30]};
   // Re-roll anything that would cross in front of a landmark's own shot.
   if(tries++<40&&!clear(p=>place(at,piece,(p-piece.launch)/piece.length),piece))continue;
+  const beside=course.point(launch).p.sub(from).setY(0).normalize();
+  for(let step=0;step<8&&throughRoad(piece);step++)from.addScaledVector(beside,-22);
   pieces.push(piece);i++;tries=0;
  }
  const pose=new Object3D();
