@@ -3,6 +3,7 @@
 // everything that moves or glows on a racer lives here, in ships and in fx.
 import * as T from './three.mjs';
 import { makeShip } from './ships.mjs';
+import { deckLight } from './plasma.mjs';
 import { wrap } from './tracks.mjs';
 import { texture } from './world.mjs';
 import { clamp } from './race.mjs';
@@ -71,17 +72,18 @@ export function dressing(root,race){
 // Clip the same triangles as the road to the footprint of each ship.
 // Sampling only the centreline lets a flat decal cut through a bank or crest.
 // One reusable strip supports both shadow and light, even across the lap seam.
+// It reaches further back than forward: that is where the flames shine.
 function contactPatch(group,{deck,count,step}){
- const strips=7; // centre strip plus three on either side on the inside of a bend
+ const ahead=3,behind=5,strips=ahead+behind+1;
  const geometry=new T.PlaneGeometry(1,1,1,2*strips);
  const {position,uv}=geometry.attributes;
  position.setUsage(T.DynamicDrawUsage);uv.setUsage(T.DynamicDrawUsage);
- geometry.boundingSphere=new T.Sphere(new V(),5);
+ geometry.boundingSphere=new T.Sphere(new V(0,0,3),10);
  const inv=new T.Quaternion(),left=new V(),right=new V(),p=new V();
  let n;
  function edge(){
   for(let i=0;i<2;i++){
-   const x=i?2.7:-2.7;
+   const x=i?3.4:-3.4;
    p.lerpVectors(left,right,clamp((x-left.x)/(right.x-left.x)));
    position.setXYZ(n,p.x,p.y+.075,p.z); // above the painted start line
    uv.setXY(n++,.5+p.x/5.4,.5-p.z/6.4);
@@ -89,7 +91,7 @@ function contactPatch(group,{deck,count,step}){
  }
  function ground(s){
   inv.copy(group.quaternion).invert();
-  const first=Math.floor(s/step)-Math.floor(strips/2);
+  const first=Math.floor(s/step)-behind;
   n=0;
   for(let i=first;i<=first+strips;i++){
    const j=2*wrap(i,count);
@@ -108,13 +110,14 @@ export function vehicle(color,id,roadSurface){
  group.add(body);
  const {geometry,ground}=contactPatch(group,roadSurface);
  const shade=decal(geometry,radial('#000116'),.82);
- const glow=decal(geometry,radial(color),.43,T.AdditiveBlending);
- for(const mesh of [shade,glow]){
-  // UVs outside the disc sample its transparent border, even at a distance.
-  mesh.material.map.generateMipmaps=false;
-  mesh.material.map.minFilter=T.LinearFilter;
-  group.add(mesh);
- }
+ // UVs outside the disc sample its transparent border, even at a distance.
+ shade.material.map.generateMipmaps=false;
+ shade.material.map.minFilter=T.LinearFilter;
+ // Photo mode and the pace of the ship both work through the opacity.
+ const glow=new T.Mesh(geometry,deckLight(body.userData.flame,body.userData.ports,color));
+ glow.name='Deck light';
+ glow.onBeforeRender=()=>{glow.material.uniforms.power.value=glow.material.opacity*2;glow.material.uniformsNeedUpdate=true};
+ group.add(shade,glow);
  const veil=new T.Mesh(new T.IcosahedronGeometry(2.45,1),new T.MeshBasicMaterial({color:0x62fff9,transparent:true,wireframe:true,opacity:.27,depthWrite:false,blending:T.AdditiveBlending}));
  veil.position.y=1.5;veil.visible=false;group.add(veil);
  const ring=new T.Mesh(new T.TorusGeometry(1,.023,6,46),new T.MeshBasicMaterial({color:0xff85d4,transparent:true}));
