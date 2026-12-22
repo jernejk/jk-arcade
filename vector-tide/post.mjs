@@ -3,6 +3,7 @@
 // that buffer on the canvas. Low and Saver never come here: they draw straight
 // to the canvas, as they always have.
 import * as T from './three.mjs';
+import {Air,space,spaceOf,measure} from './air.mjs';
 
 // One triangle that covers the screen. Two would shade their shared edge twice.
 const eye=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -38,6 +39,9 @@ export function buffer(gpu,width,height){
  if(!deep(gpu))target.texture.internalFormat='RGBA8';
  return target;
 }
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+// How fast the haze thins with height, per metre.
+const thin='.028';
 const sheet=(gpu,width,height)=>new T.WebGLRenderTarget(Math.max(1,width),Math.max(1,height),
  {type:deep(gpu)?T.HalfFloatType:T.UnsignedByteType,depthBuffer:false});
 
@@ -112,9 +116,37 @@ export class Picture{
    paint(this.quad,eye);
    gpu.autoClear=true;
   };
-  this.bloom=new Bloom(this.run);
+  this.bloom=new Bloom(this.run);this.air=new Air(this.run,pass);
+  // How strong each effect is right now. At 0 an effect costs nothing.
+  this.contact=this.shafts=0;
   this.finish=pass(`varying vec2 at;
-uniform sampler2D scene,spill;uniform vec2 shoulder;uniform float bloom;
+uniform sampler2D scene,spill,nearby,beams;uniform highp sampler2D depth;
+uniform vec2 shoulder;uniform float bloom,contact;
+uniform vec4 haze,glare,over,beam;uniform vec3 toSun;
+${space}
+// Contact shading comes at half size. Take it from the neighbours at the same
+// distance, or the shade behind a ship would leave a rim around it.
+float open(float z){
+ vec2 p=at*vec2(textureSize(nearby,0))-.5,f=fract(p);
+ ivec2 low=ivec2(floor(p)),end=textureSize(nearby,0)-1;
+ float sum=0.,all=0.;
+ for(int i=0;i<4;i++){
+  ivec2 o=ivec2(i&1,i>>1);
+  vec2 t=texelFetch(nearby,clamp(low+o,ivec2(0),end),0).rg,w=mix(1.-f,f,vec2(o));
+  float k=(w.x*w.y+.001)/(.01+abs(t.g-z)/z);
+  sum+=t.r*k;all+=k;
+ }
+ return sum/all;
+}
+// Air is thick near the ground and thins out above it. Toward the sun it glows.
+vec3 breathe(vec3 c,float z){
+ vec3 p=place(at,z);
+ float far=length(p),rise=dot(p,over.xyz)*${thin},thick=far*exp(-max(0.,over.w)*${thin});
+ if(abs(rise)>.001)thick*=(1.-exp(-rise))/rise;
+ float toward=max(0.,dot(p,toSun)/far);
+ toward*=toward;toward*=toward;
+ return mix(c,mix(haze.rgb,glare.rgb,toward*glare.a),1.-exp(-thick*haze.a));
+}
 // Below the knee nothing changes. Above it a colour approaches full brightness
 // without arriving, all three channels by one factor, so that it keeps its hue.
 // White paint stays white. Only a very strong lamp whitens at its core, as a
@@ -126,10 +158,24 @@ vec3 roll(vec3 c){
  return mix(c*to/v,vec3(to),shoulder.y*smoothstep(3.,14.,v));
 }
 void main(){
- vec3 c=decode(texelFetch(scene,ivec2(gl_FragCoord.xy),0).rgb);
+ ivec2 pixel=ivec2(gl_FragCoord.xy);
+ vec3 c=decode(texelFetch(scene,pixel,0).rgb);
+ float d=texelFetch(depth,pixel,0).r,air=1.;
+ if(d<1.){
+  float z=metres(d);
+  // A shaft is lit dust. Between the lens and the road just ahead there is none.
+  air-=exp(-z*.012);
+  // Light of its own fills a corner. Only what is lit from outside darkens.
+  if(contact>0.)c*=mix(vec3(1.),mix(vec3(.16,.17,.26),vec3(1.),open(z)),contact*(1.-smoothstep(.55,1.15,top(c))));
+  if(haze.a>0.)c=breathe(c,z);
+ }
  c+=texture2D(spill,at).rgb*bloom;
+ if(beam.a>0.)c+=beam.rgb*(beam.a*air*texture2D(beams,at).r);
  gl_FragColor=vec4(encode(roll(c)),1.);
-}`,{scene:{value:null},spill:{value:null},bloom:{value:.16},shoulder:{value:new T.Vector2(.8,.5)}});
+}`,{scene:{value:null},spill:{value:null},bloom:{value:0},shoulder:{value:new T.Vector2(.8,.5)},
+  nearby:{value:null},beams:{value:null},depth:{value:null},contact:{value:0},
+  haze:{value:new T.Vector4()},glare:{value:new T.Vector4()},over:{value:new T.Vector4()},beam:{value:new T.Vector4()},
+  toSun:{value:new T.Vector3()},...spaceOf()});
  }
  // Take the size of the canvas, whatever it is by now. A buffer of the right
  // size is left alone.
@@ -139,21 +185,48 @@ void main(){
    this.main=buffer(this.gpu,x,y);
    this.corner=buffer(this.gpu,4,4);
    this.finish.uniforms.scene.value=this.main.texture;
+   this.finish.uniforms.depth.value=this.main.depthTexture;
   }else if(this.main.width!==x||this.main.height!==y)this.main.setSize(x,y);
   else return;
   this.bloom.fit(this.gpu,x,y);
+  if(deep(this.gpu))this.air.fit(this.gpu,x,y);
  }
- draw(scene,cam){
-  const {gpu}=this,{info}=gpu;
+ draw(scene,cam,sun){
+  const {gpu,air,finish:{uniforms}}=this,{info}=gpu;
   this.fit();
   // Count the whole picture, not only its last pass.
   info.autoReset=false;info.reset();
   gpu.setRenderTarget(this.main);
   this.paint(scene,cam);
-  this.finish.uniforms.bloom.value=this.spill;
-  this.finish.uniforms.spill.value=this.bloom.draw(this.main);
+  uniforms.bloom.value=this.spill;
+  uniforms.spill.value=this.bloom.draw(this.main);
+  measure(uniforms,cam);
+  // The sky's own up and its sun, as this camera sees them.
+  const view=cam.matrixWorldInverse.elements;
+  uniforms.over.value.set(view[4],view[5],view[6],cam.matrixWorld.elements[13]);
+  const to=uniforms.toSun.value.copy(sun).transformDirection(cam.matrixWorldInverse);
+  let beams=0;
+  if(this.shafts>0&&to.z<0){
+   // Where the sun stands in the picture. Its shafts leave with it.
+   const p=cam.projectionMatrix.elements,x=(p[0]*to.x+p[8]*to.z)/-to.z,y=(p[5]*to.y+p[9]*to.z)/-to.z;
+   air.sun.set(x*.5+.5,y*.5+.5,0,0);
+   beams=this.shafts*(1-smooth(.9,1.7,Math.max(Math.abs(x),Math.abs(y))));
+  }
+  const near=air.half&&(this.contact>0||beams>0)?air.draw(this.main,cam,this.contact,beams):null;
+  uniforms.contact.value=near?this.contact:0;
+  uniforms.nearby.value=near?.texture??null;
+  uniforms.beam.value.w=near?beams:0;
+  uniforms.beams.value=near&&beams?air.quarter[0].texture:null;
   this.run(this.finish,null);
   info.autoReset=true;
+ }
+ // The air of this moment: its colour, how thick it is per metre, the colour of
+ // the sun and how far that spreads through it.
+ breathe(colour,thick,sun,spread){
+  const {haze,glare,beam}=this.finish.uniforms;
+  haze.value.set(colour.r,colour.g,colour.b,thick);
+  glare.value.set(sun.r,sun.g,sun.b,spread);
+  beam.value.set(sun.r,sun.g,sun.b,beam.value.w);
  }
  // Draw where nobody looks, but into the same kind of buffer: a graphics
  // pipeline is built for one format and one number of samples.
@@ -166,6 +239,6 @@ void main(){
  free(){
   this.main?.dispose();this.corner?.dispose();
   this.main=this.corner=null;
-  this.bloom.free();
+  this.bloom.free();this.air.free();
  }
 }

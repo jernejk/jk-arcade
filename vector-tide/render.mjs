@@ -213,8 +213,11 @@ export class Visuals {
   wide.reach=200;wide.centre.copy(cam.position).addScaledVector(ahead,150);
  }
  finish(camera){
+  const {look,scene,picture,sky:{uniforms:{sun,sunColor}}}=this;
+  picture.contact=look.contact;picture.shafts=look.shafts;
+  picture.breathe(scene.fog.color,look.haze/1000,sunColor.value,look.glare);
   this.shade.aim(camera,this.sun.position,this.close,this.wide,2048);
-  this.shade.with(this.scene,this.look.shade,()=>this.picture.draw(this.scene,camera));
+  this.shade.with(scene,look.shade,()=>picture.draw(scene,camera,sun.value));
  }
  draw(dt,view='home',motion=true,shot=null){
   this.clock+=dt;

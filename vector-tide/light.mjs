@@ -142,6 +142,11 @@ basic.fragmentShader=`${shared}
 	float burning(vec3 paint){return smoothstep(${lampLow},${lampHigh},top3(paint));}
 `+replace(basic.fragmentShader,own,own+lift);
 
+// At the rim of a sliver a colour is guessed from outside the triangle and may
+// come out negative. A canvas cuts that off by itself. A buffer that remembers
+// more than white would remember this too, as a dark speck.
+ShaderChunk.fog_fragment+='\n\tgl_FragColor=clamp(gl_FragColor,vec4(0.),vec4(4.,4.,4.,1.));';
+
 // Lit surfaces. Each scene has one sun, and it is the first directional light.
 for(const kind of ['lambert','phong','standard','physical','toon'])inputs(ShaderLib[kind]);
 ShaderChunk.lights_pars_begin=shared+ShaderChunk.lights_pars_begin;
