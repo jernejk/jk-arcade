@@ -6,7 +6,8 @@
 // and the fade all happen in the shader, so a ribbon also faces the camera of
 // photo mode, and a paused race shows exactly the same picture.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue } from './tune.mjs'
+import { glaze, paint } from './fx-batch.mjs'
 import { plumes } from './plasma.mjs'
 
 const samples=48, floats=16, spacing=.86, jump=15
@@ -45,7 +46,7 @@ export function ribbons(root,racers,extra=[]) {
   const live=lanes.map(()=>new T.Vector4()), style=lanes.map(l=>new T.Vector4(l.racer,l.look,l.width,l.flow))
   const hues=racers.flatMap(({pilot})=>['mouth','sheath','burn'].map(key=>display(plumes[pilot][key])))
   const uniforms={
-    now:{value:0},still:{value:0},glow:glowValue,live:{value:live},style:{value:style},hues:{value:hues},
+    now:{value:0},still:{value:0},glow:flareValue,live:{value:live},style:{value:style},hues:{value:hues},
     home:{value:-1},line:{value:1e9},prize:{value:0}
   }
   const material=new T.ShaderMaterial({
@@ -91,7 +92,7 @@ export function ribbons(root,racers,extra=[]) {
         vec3 eye=cameraPosition-at;
         // A flattened tube: wide from above, thin but never gone from the side.
         vec3 axis=normalize(cross(d.xyz,eye)+1e-5);
-        float wide=girth*sqrt(pow(dot(axis,q.xyz),2.)+.05);
+        float lean=dot(axis,q.xyz),wide=girth*sqrt(lean*lean+.05);
         bool cut=abs(a3.y-b3.y)>.5||abs(a0.w-b0.w)>12.||b1.w<0.||a1.w<0.;
         // Silk has a real width that turns as it flies, so you see both sides.
         vec3 weft=q.xyz*cos(twist)+up*sin(twist),face=normalize(cross(weft,d.xyz));
@@ -104,8 +105,8 @@ export function ribbons(root,racers,extra=[]) {
         place=vec4(position.x,behind,win,girth);
         gl_Position=cut||state.x<.003&&fade<=0.?vec4(0.,0.,2.,1.):projectionMatrix*view;
       }`,
-    fragmentShader:`
-      uniform float glow, prize;
+    fragmentShader:`${glaze}
+      uniform float prize;
       varying vec4 place, state;
       varying vec2 cloth;
       varying vec3 mouth, sheath, burn;
@@ -118,25 +119,25 @@ export function ribbons(root,racers,extra=[]) {
         // Far away a pattern turns into its own average instead of shimmering.
         float blur=clamp(fwidth(x)*2.2,0.,1.);
         if (look==0) {
-          float tick=smoothstep(.10,.02,abs(fract(q/1.6)-.5)*1.6)*step(ax,.62);
+          float tick=fall(.02,.10,abs(fract(q/1.6)-.5)*1.6)*step(ax,.62);
           line=soft(x,.13)+.55*soft(ax-.62,.07)+.35*tick;body=.16;
         } else if (look==1) {
           float teeth=.92-.62*abs(fract(q*.62+(x>0.?.0:.5))*2.-1.);
-          float cloth=smoothstep(teeth,teeth-.14,ax);
+          float cloth=fall(teeth-.14,teeth,ax);
           line=soft(x,.20)*.9+.7*cloth*smoothstep(teeth-.30,teeth-.02,ax);body=.42*cloth;
         } else if (look==2) {
           vec2 cell=vec2(x*2.6,q*1.5),id=floor(cell);
           vec2 f=fract(cell)-.5-.3*(vec2(hash(id.x+id.y*7.),hash(id.x*3.+id.y))-.5);
-          float ember=step(.62,hash(id.x*13.+id.y*5.))*smoothstep(.30,.05,length(f));
+          float ember=step(.62,hash(id.x*13.+id.y*5.))*fall(.05,.30,length(f));
           line=soft(x,.22)*.55+ember*.85*(1.-ax);body=.52*(1.-ax*ax);
         } else if (look==3) {
           float z=(fract(q/2.6)-.5)*2.6;
-          float bow=smoothstep(.07,.0,abs(z)-.50*ax*girth*1.6)*smoothstep(.95,.80,ax)*step(.05,ax);
+          float bow=fall(.0,.07,abs(z)-.50*ax*girth*1.6)*fall(.80,.95,ax)*step(.05,ax);
           line=soft(x,.10)+bow*1.1;body=.08;
         } else if (look==4) {
           float k=q/1.15,id=mod(floor(k),2.),r=id<.5?.33:.19;
           float d=length(vec2(x*girth,(fract(k)-.5)*1.15));
-          line=smoothstep(r,r-.09,d)*(.55+.75*smoothstep(r*.7,.0,d));body=.10*(1.-ax);
+          line=fall(r-.09,r,d)*(.55+.75*fall(.0,r*.7,d));body=.10*(1.-ax);
         } else if (look==5) {
           float a=.66*sin(q*1.9);
           line=soft(x-a,.17)*(.72+.38*cos(q*1.9))+soft(x+a,.17)*(.72-.38*cos(q*1.9));body=.20*(1.-ax);
@@ -146,7 +147,7 @@ export function ribbons(root,racers,extra=[]) {
           line=soft(d-min(.62*girth,.60),.075)*1.15+.55*soft(x,.07);body=.05;
         } else if (look==7) {
           float gust=.62+.38*sin(q*1.3+floor((x+1.)*2.5)*1.9);
-          line=pow(.5+.5*cos(x*3.1416*5.),5.)*gust*step(ax,.96)*.95;body=.13*(1.-ax);
+          line=pow(max(0.,.5+.5*cos(x*3.1416*5.)),5.)*gust*step(ax,.96)*.95;body=.13*(1.-ax);
         } else if (look==8) {
           // Vapour: a crisp white thread that frays into a soft veil.
           line=soft(x,.20)*(.75+.25*sin(q*1.3));body=.22*(1.-ax*ax)*(1.-ax*ax);
@@ -184,17 +185,12 @@ export function ribbons(root,racers,extra=[]) {
           float hem=smoothstep(.76,.82,ax),end=36.5-3.4*(1.-ax);
           silk=mix(silk,prize>.5?vec3(1.,.80,.27)*(.72+.42*sun):vec3(.86+.2*sun),hem);
           color=mix(color,silk,win);line*=1.-win;
-          light=mix(light,smoothstep(1.,.95,ax)*smoothstep(end,end-.4,place.y),win);
+          light=mix(light,fall(.95,1.,ax)*fall(end-.4,end,place.y),win);
         }
-        float a=clamp(light*state.x,0.,1.);
-        if (a<.004) discard;
-        gl_FragColor=vec4(pow(min(color*(1.+.30*line),vec3(1.)),vec3(2.2))*mix(1.,glow,clamp(line*heat*.8,0.,.7)),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.45,.96,win));
+        glaze(color*(1.+.30*line),line*heat*.8,light*state.x,mix(.45,.96,win));
       }`,
-    transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.NormalBlending,toneMapped:false,side:T.DoubleSide
+    ...paint
   })
-  material.forceSinglePass=true
   const mesh=new T.Mesh(geo,material)
   mesh.name='Wakes'
   mesh.frustumCulled=false

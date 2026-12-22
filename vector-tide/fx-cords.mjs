@@ -2,8 +2,8 @@
 // is a chain of points. One instanced draw joins every point to the next, and the
 // shader turns the band towards the camera.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
-import { paint } from './fx-batch.mjs'
+import { flareValue } from './tune.mjs'
+import { glaze, paint } from './fx-batch.mjs'
 
 const floats=12
 
@@ -18,7 +18,7 @@ export function cords(root,name,capacity) {
     geo.setAttribute(key+k,new T.InterleavedBufferAttribute(buffer,4,start+4*k))
   geo.instanceCount=1
   const material=new T.ShaderMaterial({
-    uniforms:{glow:glowValue},
+    uniforms:{glow:flareValue},
     vertexShader:`
       attribute vec4 a0, a1, a2, b0, b1, b2; // place and half width, colour and opacity, direction and pulse
       varying vec4 color;
@@ -37,21 +37,15 @@ export function cords(root,name,capacity) {
         at=vec2(position.x,d.w);
         gl_Position=gap?vec4(0.,0.,2.,1.):projectionMatrix*view;
       }`,
-    fragmentShader:`
-      uniform float glow;
+    fragmentShader:`${glaze}
       varying vec4 color;
       varying vec2 at;
       void main() {
         float x=at.x,q=1.-x*x;
         // Drops of light run along the cord and swell it a little.
-        float drop=pow(.5+.5*cos(at.y*6.28318),7.);
+        float drop=pow(max(0.,.5+.5*cos(at.y*6.28318)),7.);
         float core=exp(-x*x/(.022+.05*drop)),haze=q*q*(.26+.34*drop);
-        float k=clamp((core*(.78+.22*drop)+haze)*color.a,0.,1.);
-        if (k<.004) discard;
-        vec3 c=mix(color.rgb,vec3(1.),core*(.42+.5*drop));
-        gl_FragColor=vec4(pow(c,vec3(2.2))*mix(1.,glow,core*.75),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*k,k*.35);
+        glaze(mix(color.rgb,vec3(1.),core*(.42+.5*drop)),core*.75,(core*(.78+.22*drop)+haze)*color.a,.35);
       }`,
     ...paint
   })

@@ -2,7 +2,8 @@
 // steps along each view ray. It therefore holds up from straight behind, from
 // the side, from above in photo mode and beside a rival in nose view.
 import * as T from './three.mjs'
-import { glowValue, tune } from './tune.mjs'
+import { flareValue, tune } from './tune.mjs'
+import { glaze, paint } from './fx-batch.mjs'
 
 const tau=2*Math.PI
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v))
@@ -30,7 +31,7 @@ export const plumes=[
   { length:1.22, girth:1.18, taper:.40, swell:.26, core:-.17, tube:0, hoops:0, comb:0,
     section:[0,1,0], petals:[5,.46,.5,1.3], beads:[1,0,0,1], wave:[.05,.05,1.8,7],
     rags:[.46,1.9,1.5,17], shocks:[.86,.9], rate:1.4, breath:.10,
-    mouth:'#ffb59a', sheath:'#ff1f45', burn:'#ff3fb4' },
+    mouth:'#ff9a74', sheath:'#ff1f45', burn:'#ff3fb4' },
   // Sunspot: a broad, slow corona. Three ports melt into one warm fan.
   { length:.90, girth:1.62, taper:.74, swell:.40, core:-.14, tube:0, hoops:0, comb:0,
     section:[0,1,0], petals:[3,.14,-.5,.8], beads:[1.1,.10,1.6,.1], wave:[.04,.05,1.3,2.6],
@@ -55,7 +56,7 @@ export const plumes=[
   { length:1.10, girth:1.06, taper:.20, swell:.10, core:.0, tube:.80, hoops:2.6, comb:0,
     section:[0,1,0], petals:[6,0,0,0], beads:[.62,0,2.4,0], wave:[.015,.015,1.4,4],
     rags:[.08,1.5,1.2,9], shocks:[.86,0], rate:.9, breath:.05,
-    mouth:'#cdb6ff', sheath:'#ffc51f', burn:'#b57dff' },
+    mouth:'#b18cff', sheath:'#ffc51f', burn:'#a866ff' },
   // Crosswind: wide combed sheets that lean and roll like a flag.
   { length:1.02, girth:1.02, taper:.26, swell:.04, core:.0, tube:0, hoops:0, comb:4,
     section:[0,.2,.8], petals:[4,0,0,0], beads:[1,0,0,1], wave:[.10,.20,1.7,6.5],
@@ -112,8 +113,8 @@ const vertexShader=`
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p+port.xyz,1.);
   }`
 
-const fragmentShader=`
-  uniform float time, power, glow, steps, comb;
+const fragmentShader=`${glaze}
+  uniform float time, power, steps, comb;
   uniform vec4 drive;       // length, girth, heat of the boost, shock diamonds
   uniform vec4 form;        // taper, swell, tube, hoops
   uniform vec4 section;     // diamond, round, square, extra heat in the core
@@ -144,7 +145,7 @@ const fragmentShader=`
     float rho=dot(section.xyz,vec3(abs(n.x)+abs(n.y),length(n),max(abs(n.x),abs(n.y))));
     rho*=1.+rags.x*(.12+u)*(a+.6*b);
     if (petals.y>0.) rho/=1.-petals.y*smoothstep(0.,.32,u)*(.5-.5*cos(atan(n.y,n.x+1e-4)*petals.x+p.z*petals.z-time*petals.w+phase));
-    float beat=.5+.5*cos(6.2832*(p.z/beads.x-time*beads.z)+phase);
+    float beat=max(0.,.5+.5*cos(6.2832*(p.z/beads.x-time*beads.z)+phase));
     float wide=drive.y*(.86+form.y*4.*u*(1.-u))*pow(max(0.,1.-u),form.x);
     wide=max(.002,wide*(1.-beads.y*smoothstep(beads.w,beads.w+.18,u)*beat));
     float x=1.-rho/wide;
@@ -155,13 +156,13 @@ const fragmentShader=`
       wall*=mix(1.,1.25*pow(beat,form.w),min(1.,form.w*smoothstep(0.,.10,u)))*(1.-.75*smoothstep(.62,.95,u));
       x=max(wall*mix(.86,.54,smoothstep(0.,.12,u)),(1.-rho/(wide*.15))*.9);
     }
-    if (comb>0.) x-=(.34+.4*u)*pow(.5-.5*cos(n.x*3.1416*comb+a*1.5*u),1.5);
+    if (comb>0.) x-=(.34+.4*u)*pow(max(0.,.5-.5*cos(n.x*3.1416*comb+a*1.5*u)),1.5);
     // Hot at the port and cooler, thinner and torn towards the end.
     float heat=x*(1.06+section.w+.10*drive.z-.62*u)-.16*tail*(1.+a+b)*step(.05,rags.x);
     // Diamonds stand still behind the port while the gas rushes through.
     float cell=abs(fract(p.z/shock.x+.34)-.5)*2.;
     float gem=max(0.,1.-cell*1.25-rho/(wide*.86));
-    heat+=min(gem*2.2,.62)*drive.w*shock.y*(1.-.55*u)*step(.16*shock.x,p.z);
+    heat+=.64*(1.-exp(-gem*3.4))*drive.w*shock.y*(1.-.55*u)*step(.16*shock.x,p.z);
     float haze=max(0.,1.-rho/(wide*1.55+.02));
     haze*=haze*(1.-u);
     if (burst.z>0.) {
@@ -175,13 +176,12 @@ const fragmentShader=`
     vec3 color;
     float cover,hot;
     if (flare>.5) {
-      float r=dot(disc,disc);
-      if (r>1.) discard;
-      float fall=(1.-r)*(1.-r)*(1.-r);
-      hot=1.-exp(-pow(1.-r,16.)*(.25+.4*drive.z)*power);
-      vec3 light=mix(mix(mouth,sheath,.35),tint.rgb,tint.a*.7)*(.16+.22*drive.z+.45*burst.z*max(0.,1.-burst.x))*fall*power;
-      cover=max(hot,1.-exp(-max(light.r,max(light.g,light.b))));
-      color=mix(1.-exp(-light),mix(mouth,vec3(1.),.82),hot);
+      float r=max(0.,1.-dot(disc,disc));
+      if (r<=0.) discard;
+      hot=1.-exp(-pow(r,16.)*(.25+.4*drive.z)*power);
+      float light=1.-exp(-(.16+.22*drive.z+.45*burst.z*max(0.,1.-burst.x))*r*r*r*power);
+      cover=max(hot,light);
+      color=mix(mix(mix(mouth,sheath,.35),tint.rgb,tint.a*.7),mix(mouth,vec3(1.),.45),hot);
     } else {
       vec3 dir=normalize(ray);
       // Undo the lean, scale the hull to a unit cylinder and find both walls.
@@ -229,24 +229,20 @@ const fragmentShader=`
       peak*=near;haze*=near;
       // An item lends its colour to the whole flame, the bright end included.
       vec3 port=mix(mouth,mix(tint.rgb,vec3(1.),.25),min(1.,tint.a*1.2));
-      vec3 skin=mix(port,mix(sheath,burn,.85*drive.z*smoothstep(.85,.0,place)),smoothstep(-.02,.24,place+.20*(.7-peak)));
+      vec3 skin=mix(port,mix(sheath,burn,.85*drive.z*fall(.0,.85,place)),smoothstep(-.02,.24,place+.20*(.7-peak)));
       skin=mix(skin,tint.rgb,tint.a*(.60+.40*smoothstep(0.,.5,place)));
-      // Haze, sheath, bright inner flame and white core, each with a clear edge.
+      // Haze, sheath, then a bright inner flame in the colour of the port. Only the
+      // very middle of it burns white, or the picture on High would turn it all
+      // into one pale blot.
       float body=smoothstep(.02,.18,peak);
       color=skin*(.64+.48*smoothstep(.12,.55,peak));
       color=mix(color,mix(skin,port,.55)+.10,smoothstep(.50,.68,peak));
-      hot=smoothstep(.70,.88,peak);
-      color=mix(color,mix(port,vec3(1.),.86),hot);
-      cover=max(body*(.80+.20*smoothstep(.1,.5,peak)),haze*.42);
-      color*=cover;
-      cover*=power;color*=power;hot*=power;
+      hot=smoothstep(.68,.90,peak);
+      color=mix(color,mix(port,vec3(1.),.08+.80*smoothstep(.86+.22*drive.z,1.14+.30*drive.z,peak)),hot);
+      cover=max(body*(.80+.20*smoothstep(.1,.5,peak)),haze*.42)*power;
     }
-    if (cover<.004) discard;
-    // Worked out in display values. Premultiplied: it adds light in the dark
-    // and still covers bright snow.
-    gl_FragColor=vec4(pow(min(color,vec3(1.)),vec3(2.2))*mix(1.,glow,hot),1.);
-    #include <colorspace_fragment>
-    gl_FragColor.a=cover*(flare>.5?.2:.70);
+    // It adds light in the dark and still covers bright snow.
+    glaze(color,hot,cover,flare>.5?.2:.70);
   }`
 
 const corners=[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]
@@ -275,7 +271,7 @@ export function plasma(jets,index) {
   const size=Math.sqrt(jets[0].w*jets[0].r)
   const color=hex=>new T.Color(hex).convertLinearToSRGB() // display values, see the shader
   const u={
-    time:{value:0},power:{value:1},glow:glowValue,steps:{value:14},comb:{value:p.comb},
+    time:{value:0},power:{value:1},glow:flareValue,steps:{value:14},comb:{value:p.comb},
     drive:{value:new T.Vector4(1,1,0,0)},bend:{value:new T.Vector2()},
     form:{value:new T.Vector4(p.taper,p.swell,p.tube,p.hoops)},
     section:{value:new T.Vector4(...p.section,p.core)},
@@ -286,8 +282,7 @@ export function plasma(jets,index) {
     burst:{value:new T.Vector3()},tint:{value:new T.Vector4()}
   }
   const material=new T.ShaderMaterial({
-    uniforms:u,vertexShader,fragmentShader,
-    transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.NormalBlending,toneMapped:false
+    uniforms:u,vertexShader,fragmentShader,...paint,side:T.FrontSide
   })
   const mesh=new T.Mesh(geo,material)
   mesh.name='Plasma'
@@ -334,7 +329,7 @@ export function deckLight(mesh,jets,color) {
   const {drive,bend,burst,mouth,sheath,burn,tint,time}=mesh.material.uniforms
   const ports=[0,1,2].map(i=>jets[i]?new T.Vector3(jets[i].x,jets[i].z,jets[i].w):new T.Vector3(0,0,0))
   const material=new T.ShaderMaterial({
-    uniforms:{drive,bend,burst,mouth,sheath,burn,tint,time,power:{value:1},ports:{value:ports},
+    uniforms:{drive,bend,burst,mouth,sheath,burn,tint,time,glow:flareValue,power:{value:1},ports:{value:ports},
       hull:{value:new T.Color(color).convertLinearToSRGB()},count:{value:jets.length}},
     vertexShader:`
       varying vec2 deck;
@@ -342,7 +337,7 @@ export function deckLight(mesh,jets,color) {
         deck=position.xz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
-    fragmentShader:`
+    fragmentShader:`${glaze}
       uniform vec4 drive, tint;
       uniform vec3 mouth, sheath, burn, burst, hull, ports[3];
       uniform vec2 bend;
@@ -364,17 +359,11 @@ export function deckLight(mesh,jets,color) {
           float d=length(vec2(x,(z-burst.x)/.95));
           light+=mix(mouth,sheath,.6)*exp(-d*d*1.4)*burst.z*.55;
         }
-        light*=power;
-        float full=max(light.r,max(light.g,light.b)), cover=1.-exp(-full);
-        if (cover<.004) discard;
-        gl_FragColor=vec4(pow(light*cover/full,vec3(2.2)),1.);
-        #include <colorspace_fragment>
         // Mostly added light. On snow it has to tint what lies beneath as well.
-        gl_FragColor.a=cover*.38;
+        float full=max(light.r,max(light.g,light.b));
+        glaze(light/max(full,.001),0.,1.-exp(-full*power),.38);
       }`,
-    transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.NormalBlending,toneMapped:false,
-    side:T.DoubleSide
+    ...paint
   })
-  material.forceSinglePass=true
   return material
 }

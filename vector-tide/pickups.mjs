@@ -2,9 +2,9 @@
 // crystal with its satellites, and the boost pad. All boxes are one draw, all
 // crystals another, and so are the pads and the lights on the deck.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue } from './tune.mjs'
 import { wrap } from './tracks.mjs'
-import { batch, paint } from './fx-batch.mjs'
+import { batch, edges, glaze, paint } from './fx-batch.mjs'
 import { display } from './fx-sparks.mjs'
 import { follow, frame, smooth } from './fx-road.mjs'
 
@@ -13,7 +13,8 @@ const seen=420
 
 // --- Shapes -------------------------------------------------------------------
 // Flat faces with a colour, a share of light of their own and a part that turns
-// by itself. `glyph` faces carry the question mark.
+// by itself. A `glyph` of 1 carries the question mark, 2 is a facet with four
+// corners and 3 one with three.
 function sculpture() {
   const position=[],normal=[],tone=[],part=[],face=[],index=[]
   const a=new V(),b=new V()
@@ -76,68 +77,85 @@ function box() {
 
 function crystal() {
   const s=sculpture(),n=6
-  const gem=(cx,r,top,low,waist,id,hexes,lit)=>{
+  const gem=(cx,r,top,low,waist,id,hexes,lit,cut)=>{
     const at=(j,k=1,y=0)=>new V(cx+Math.cos((j+k*.0)/n*tau)*r*k,y,Math.sin(j/n*tau)*r*k)
     for (let j=0;j<n;j++) {
       const a=at(j,1,waist),b=at(j+1,1,waist),c=at(j,.52,top*.62),d=at(j+1,.52,top*.62)
-      s.add([b,a,c,d],hexes[j%2],lit,id)
-      s.add([d,c,new V(cx,top,0)],hexes[(j+1)%2],lit+.1,id)
-      s.add([a,b,new V(cx,-low,0)],hexes[2+j%2],lit*.8,id)
+      s.add([b,a,c,d],hexes[j%2],lit,id,cut?2:0)
+      s.add([d,c,new V(cx,top,0)],hexes[(j+1)%2],lit+.1,id,cut?3:0)
+      s.add([a,b,new V(cx,-low,0)],hexes[2+j%2],lit*.8,id,cut?3:0)
     }
   }
-  gem(0,.80,1.30,1.35,.12,0,['#7dfff0','#38dfd6','#1fb9c4','#4ff0e2'],.42)
+  gem(0,.80,1.30,1.35,.12,0,['#7dfff0','#38dfd6','#1fb9c4','#4ff0e2'],.42,true)
   // Three splinters circle it, each with its own part number.
-  for (let i=0;i<3;i++) gem(1.34,.15,.34,.34,0,3+i,['#ffffff','#aafff4','#6df5ea','#c9fffa'],.8)
+  for (let i=0;i<3;i++) gem(1.34,.15,.34,.34,0,3+i,['#ffffff','#aafff4','#6df5ea','#c9fffa'],.8,false)
   return s.shape()
 }
 
 // --- Paint --------------------------------------------------------------------
+// Every piece turns on its own hinge, for the eye and for the sun alike.
+const hinges=`
+  attribute float part;     // which piece turns with which hinge
+  attribute vec4 place, across, over, along; // + size, turn, flash, phase
+  vec3 spin(vec3 v,vec3 k,float a) {return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}
+  // A corner of the shape in the world, and the way its face looks.
+  void stand(inout vec3 p,inout vec3 m) {
+    vec3 k=vec3(0.,1.,0.);
+    float turn=across.w,phase=along.w;
+    if (part<.5) {
+      p=spin(p,vec3(0.,0.,1.),.16);m=spin(m,vec3(0.,0.,1.),.16);
+    } else if (part<1.5) {
+      p=spin(p,vec3(1.,0.,0.),phase*1.25);m=spin(m,vec3(1.,0.,0.),phase*1.25);
+    } else if (part<2.5) {
+      p=spin(p,k,-phase*.9+.8);m=spin(m,k,-phase*.9+.8);
+      p=spin(p,vec3(1.,0.,0.),1.2+.25*sin(phase*.7));m=spin(m,vec3(1.,0.,0.),1.2+.25*sin(phase*.7));
+    } else {
+      float a=phase*1.9+part*2.0944;
+      p.y+=.42*sin(a*1.0+part);
+      p=spin(p,k,a);m=spin(m,k,a);
+    }
+    if (part<1.5||part>2.5) {p=spin(p,k,turn);m=spin(m,k,turn);}
+    p*=place.w;
+    p=place.xyz+across.xyz*p.x+over.xyz*p.y-along.xyz*p.z;
+    m=across.xyz*m.x+over.xyz*m.y-along.xyz*m.z;
+  }`
+// What the sun sees of it, for the shadow on the deck.
+const shadow=new T.ShaderMaterial({
+  colorWrite:false,
+  vertexShader:`${hinges}
+    void main() {
+      vec3 p=position,m=normal;
+      stand(p,m);
+      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+    }`,
+  fragmentShader:'void main() {gl_FragColor=vec4(1.);}'
+})
 function enamel() {
   return new T.ShaderMaterial({
     fog:true,
-    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),glow:glowValue},
-    vertexShader:`
+    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),glow:flareValue},
+    vertexShader:`${hinges}
       attribute vec3 face;
       attribute vec4 tone;      // colour in display values, and its own light
-      attribute float part;     // which piece turns with which hinge
-      attribute vec4 place, across, over, along; // + size, turn, flash, phase
       varying vec4 color;
-      varying vec3 mark, n, eye;
+      varying vec3 mark, n, eye, mid;
       varying float flash;
       #include <fog_pars_vertex>
-      vec3 spin(vec3 v,vec3 k,float a) {return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}
       void main() {
-        vec3 p=position,m=normal;
-        float turn=across.w,phase=along.w;
-        if (part<.5) {
-          p=spin(p,vec3(0.,0.,1.),.16);m=spin(m,vec3(0.,0.,1.),.16);
-        } else if (part<1.5) {
-          p=spin(p,vec3(1.,0.,0.),phase*1.25);m=spin(m,vec3(1.,0.,0.),phase*1.25);
-        } else if (part<2.5) {
-          vec3 k=vec3(0.,1.,0.);
-          p=spin(p,k,-phase*.9+.8);m=spin(m,k,-phase*.9+.8);
-          p=spin(p,vec3(1.,0.,0.),1.2+.25*sin(phase*.7));m=spin(m,vec3(1.,0.,0.),1.2+.25*sin(phase*.7));
-        } else {
-          float a=phase*1.9+part*2.0944;
-          vec3 k=vec3(0.,1.,0.);
-          p.y+=.42*sin(a*1.0+part);
-          p=spin(p,k,a);m=spin(m,k,a);
-        }
-        vec3 k=vec3(0.,1.,0.);
-        if (part<1.5||part>2.5) {p=spin(p,k,turn);m=spin(m,k,turn);}
-        p*=place.w;
-        vec3 at=place.xyz+across.xyz*p.x+over.xyz*p.y-along.xyz*p.z;
-        n=normalize(across.xyz*m.x+over.xyz*m.y-along.xyz*m.z);
+        vec3 at=position,m=normal;
+        stand(at,m);
+        n=normalize(m);
         color=tone;mark=face;flash=over.w;
         eye=cameraPosition-at;
+        mid=(place.xyz-at)/max(.01,place.w);
         vec4 mvPosition=viewMatrix*vec4(at,1.);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader:`
+    fragmentShader:`${edges}
       uniform float glow;
       varying vec4 color;
-      varying vec3 mark, n, eye;
+      varying vec3 mark, n, eye, mid; // mid leads to the middle of the thing
       varying float flash;
       #include <fog_pars_fragment>
       // A question mark out of an arc, a stem and a dot, leaning forward a little.
@@ -151,24 +169,36 @@ function enamel() {
       }
       void main() {
         vec3 v=normalize(eye),m=normalize(n);
-        float sun=max(0.,dot(m,normalize(vec3(.35,.85,.40)))),rim=pow(1.-abs(dot(m,v)),3.);
+        float sun=max(0.,dot(m,normalize(vec3(.35,.85,.40)))),rim=pow(max(0.,1.-abs(dot(m,v))),3.);
         vec3 c=color.rgb;
-        float own=color.a;
-        if (mark.z>.5) {
-          vec2 q=mark.xy;
-          float side=max(abs(q.x),abs(q.y)),soft=fwidth(side)*1.2+.004,d=question(q*1.12);
-          c=mix(c*1.55,c*.72,side);
-          float frame=smoothstep(.80-soft,.80,side)+.55*(smoothstep(.70-soft,.70,side)-smoothstep(.735,.735+soft,side));
-          float sign=smoothstep(soft,-soft,d),halo=exp(-max(0.,d)*9.)*.35;
-          c=mix(c,vec3(1.,.81,.30),clamp(frame+halo,0.,1.));
-          c=mix(c,vec3(1.,.98,.80),sign);
-          own=mix(own,.95,max(sign,frame*.8));
-        }
+        float own=color.a,burns=0.;
         float spark=pow(max(0.,dot(reflect(-v,m),normalize(vec3(.25,.75,.60)))),18.);
-        c*=mix(.50+.70*sun,1.,own);
-        c+=(vec3(.55)*spark+c*rim*.55)*(1.-.4*own);
+        if (mark.z>1.5) {
+          // A cut stone with a light in its heart. Each facet bends the view a little
+          // differently, so that the light breaks up and sparkles as the stone turns.
+          float b=mark.z<2.5?min(1.-abs(mark.x),1.-abs(mark.y)):min(min(1.+mark.y,1.-mark.x),mark.x-mark.y);
+          vec3 bent=refract(-v,m,.70),miss=mid-bent*dot(mid,bent);
+          float heart=exp(-dot(miss,miss)*6.),line=fall(.0,.06+min(fwidth(b)*1.3,.16),b);
+          c*=.42+.55*sun+.55*heart;
+          c=mix(c,vec3(.84,1.,.97),clamp(heart*heart*.95+line*.60+rim*.55+spark*.5,0.,1.));
+          burns=max(heart*heart,line*.5);
+        } else {
+          if (mark.z>.5) {
+            vec2 q=mark.xy;
+            float side=max(abs(q.x),abs(q.y)),soft=fwidth(side)*1.2+.004,d=question(q*1.12);
+            c=mix(c*1.55,c*.72,side);
+            float frame=smoothstep(.80-soft,.80,side)+.55*(smoothstep(.70-soft,.70,side)-smoothstep(.735,.735+soft,side));
+            float sign=fall(-soft,soft,d),halo=exp(-max(0.,d)*9.)*.35;
+            c=mix(c,vec3(1.,.81,.30),clamp(frame+halo,0.,1.));
+            c=mix(c,vec3(1.,.98,.80),sign);
+            own=mix(own,.95,max(sign,frame*.8));
+          }
+          c*=mix(.50+.70*sun,1.,own);
+          c+=(vec3(.55)*spark+c*rim*.55)*(1.-.4*own);
+          burns=smoothstep(.55,1.,own)*.35;
+        }
         c=mix(c,vec3(1.),flash);
-        gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(2.2))*mix(1.,glow,max(flash,smoothstep(.55,1.,own)*.35)),1.);
+        gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(2.2))*mix(1.,glow,max(flash,burns)),1.);
         #include <colorspace_fragment>
         #include <fog_fragment>
       }`
@@ -185,22 +215,34 @@ function write(all,f,size,turn,flash,phase) {
   data[k++]=dir.x;data[k++]=dir.y;data[k++]=dir.z;data[k++]=phase
 }
 
-// The two things that float, as many as needed, in two draws.
+// The two things that float, as many as needed, in two draws. The ones that were
+// put before `ground` throw a shadow.
 export function treasures(root,name,capacity) {
   const material=enamel()
-  const boxes=batch(root,name+' boxes',box(),fields,capacity,material,0)
-  const gems=batch(root,name+' crystals',crystal(),fields,capacity,material,0)
+  const kinds=[box,crystal].map((shape,i)=>{
+    const all=batch(root,name+(i?' crystals':' boxes'),shape(),fields,capacity,material,0)
+    all.low=0
+    return all
+  })
+  for (const all of kinds) {
+    const {mesh}=all,{geometry}=mesh
+    let drawn=1
+    mesh.customDepthMaterial=shadow
+    mesh.onBeforeShadow=()=>{drawn=geometry.instanceCount;geometry.instanceCount=all.low}
+    mesh.onAfterShadow=()=>{geometry.instanceCount=drawn}
+  }
   return {
-    meshes:[boxes.mesh,gems.mesh],
-    put(f,prize,size,turn,flash,phase) {write(prize?boxes:gems,f,size,turn,flash,phase)},
-    commit() {boxes.commit();gems.commit()}
+    meshes:kinds.map(all=>all.mesh),
+    put(f,prize,size,turn,flash,phase) {write(kinds[prize?0:1],f,size,turn,flash,phase)},
+    ground() {for (const all of kinds) {all.low=all.count;all.mesh.castShadow=all.low>0}},
+    commit() {for (const all of kinds) all.commit()}
   }
 }
 
 // Light on the deck under everything that floats: a square under a box and a
 // diamond under a crystal, so they differ from afar without their colour.
 function lamps(root,capacity) {
-  const uniforms={time:{value:0},glow:glowValue,gold:{value:display('#ffd25c')},teal:{value:display('#39f5e4')}}
+  const uniforms={time:{value:0},glow:flareValue,gold:{value:display('#ffd25c')},teal:{value:display('#39f5e4')}}
   const material=new T.ShaderMaterial({
     uniforms,
     vertexShader:`
@@ -212,8 +254,8 @@ function lamps(root,capacity) {
         vec4 view=viewMatrix*vec4(place.xyz+(across.xyz*position.x+along.xyz*position.y)*place.w,1.);
         gl_Position=projectionMatrix*view;
       }`,
-    fragmentShader:`
-      uniform float time, glow;
+    fragmentShader:`${glaze}
+      uniform float time;
       uniform vec3 gold, teal;
       varying vec2 at;
       varying vec3 trait;
@@ -224,14 +266,9 @@ function lamps(root,capacity) {
         float shape=prize?max(abs(q.x),abs(q.y)):(abs(at.x)+abs(at.y)*.72)*.92;
         // A ring in the shape of the thing, and one that opens from it now and then.
         float wide=.028+fwidth(shape),wave=fract(time*.55+trait.z*.35);
-        float line=smoothstep(wide,.0,abs(shape-.52))+.6*smoothstep(wide*1.3,.0,abs(shape-.52-.40*wave))*(1.-wave)*step(.001,time);
+        float line=fall(.0,wide,abs(shape-.52))+.6*fall(.0,wide*1.3,abs(shape-.52-.40*wave))*(1.-wave)*step(.001,time);
         float pool=pow(max(0.,1.-r),2.)*.55;
-        float k=clamp((line*.75+pool)*trait.y,0.,1.)*smoothstep(1.,.9,r);
-        if (k<.004) discard;
-        vec3 tint=prize?gold:teal;
-        gl_FragColor=vec4(pow(mix(tint,vec3(1.),line*.35),vec3(2.2))*mix(1.,glow,line*.4),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*k,k*.5);
+        glaze(mix(prize?gold:teal,vec3(1.),line*.35),line*.4,(line*.75+pool)*trait.y*fall(.9,1.,r),.5);
       }`,
     ...paint
   })
@@ -262,7 +299,7 @@ function pads(root,race,list) {
     strip(id,g,[[-1,.22,-1,0],[1,.22,1,0]])
     for (const s of [-1,1]) strip(id,g,[[s,.22,s,1],[s*1.05,.95,s,2]])
   })
-  const uniforms={time:{value:0},glow:glowValue,eye:{value:new V()},hit:{value:new T.Vector2(-1,9)},
+  const uniforms={time:{value:0},glow:flareValue,eye:{value:new V()},hit:{value:new T.Vector2(-1,9)},
     base:{value:display('#1fe0cf')},pale:{value:display('#f2fffd')}}
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(position,3))
@@ -283,20 +320,20 @@ function pads(root,race,list) {
         far=length(view.xyz);
         gl_Position=projectionMatrix*view;
       }`,
-    fragmentShader:`
-      uniform float time, glow;
+    fragmentShader:`${glaze}
+      uniform float time;
       uniform vec3 base, pale;
       varying vec4 lane;
       varying float far, burst;
       void main() {
         float x=lane.x,y=lane.y,hot=burst<.6?pow(1.-burst/.6,1.6):0.,k,white;
-        float fade=smoothstep(420.,330.,far),blur=smoothstep(60.,150.,far);
+        float fade=fall(330.,420.,far),blur=smoothstep(60.,150.,far);
         if (lane.w<.5) {
           // Four arrows run ahead, brighter towards the front.
           float v=y*4.+abs(x)*.92-time*.95-(burst<.6?burst*9.:0.),c=abs(fract(v)-.5)*2.;
-          float soft=fwidth(v)*2.+.03,arrow=smoothstep(.46+soft,.46-soft,c)*smoothstep(.90,.84,abs(x));
+          float soft=fwidth(v)*2.+.03,arrow=fall(.46-soft,.46+soft,c)*fall(.84,.90,abs(x));
           arrow=mix(arrow,.42,blur);
-          float ax=1.-abs(x),ay=min(y,1.-y)*4.5,edge=smoothstep(.055+fwidth(x),.03,ax)+smoothstep(.09+fwidth(ay),.05,ay);
+          float ax=1.-abs(x),ay=min(y,1.-y)*4.5,edge=fall(.03,.055+fwidth(x),ax)+fall(.05,.09+fwidth(ay),ay);
           // The corners are brackets, not a box.
           edge*=.45+.55*step(.62,max(abs(x)*step(ay,.09),abs(y*2.-1.)*step(ax,.055)));
           float wave=.72+.28*cos((y-time*.95*.25)*6.28318*2.);
@@ -305,16 +342,13 @@ function pads(root,race,list) {
         } else {
           float h=lane.w-1.;
           float dash=.45+.55*smoothstep(.2,.5,fract(y*5.-time*1.2));
-          k=(1.-h)*(1.-h)*.55*dash*smoothstep(0.,.12,y)*smoothstep(1.,.88,y)*(1.-blur*.7);
+          k=(1.-h)*(1.-h)*.55*dash*smoothstep(0.,.12,y)*fall(.88,1.,y)*(1.-blur*.7);
           white=.25*(1.-h);
         }
         // A hit lights the arrows and the frame, not the whole sheet.
         k=clamp(k*(1.+hot*(.25+.9*white))+hot*.10,0.,1.)*fade;
-        if (k<.004) discard;
         vec3 c=mix(base,pale,clamp(white*(1.+hot)+hot*.10,0.,1.));
-        gl_FragColor=vec4(pow(c,vec3(2.2))*mix(1.,glow,clamp(white*(.45+.55*hot),0.,1.)*.7),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*k,k*(lane.w<.5?.72:.25));
+        glaze(c,white*(.45+.55*hot)*.7,k,lane.w<.5?.72:.25);
       }`,
     ...paint
   })
@@ -352,9 +386,11 @@ export function dressing(root,race) {
     floating.visible=true
     if (last!==me.lastPickup) {last=me.lastPickup;pad=last.key==='pad'?runways.findIndex(({g})=>g===last.g):-1}
     runway?.(t,pad,pad>=0&&t>0?race.time-last.time:9)
-    for (const {g,i} of list) {
-      const ahead=wrap(g.s-s+35,L)-35
-      if (ahead>=seen||me.collected.get(i)===Math.round((s-g.s)/L)) continue
+    // The near ones come first: those throw a shadow.
+    for (let k=0;k<2*list.length;k++) {
+      if (k===list.length) catches.ground()
+      const {g,i}=list[k%list.length],ahead=wrap(g.s-s+35,L)-35
+      if (ahead>=seen||ahead<62!==k<list.length||me.collected.get(i)===Math.round((s-g.s)/L)) continue
       const prize=g.type==='box',phase=t+i*1.3
       // With a power-up in hand you can't take the next box: it ducks into the
       // deck before you touch it.

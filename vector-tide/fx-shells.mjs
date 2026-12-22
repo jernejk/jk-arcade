@@ -2,13 +2,13 @@
 // Each is one draw for the whole grid. They follow the road frame of a racer, not
 // its model, so nose view and photo mode show them for a hidden ship as well.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
-import { batch, paint } from './fx-batch.mjs'
+import { flareValue } from './tune.mjs'
+import { batch, edges, glaze, paint } from './fx-batch.mjs'
 import { display } from './fx-sparks.mjs'
 import { hash } from './fx-road.mjs'
 
 const color=hex=>({value:display(hex)})
-const frameOf=`
+const frameOf=`${edges}
   attribute vec4 place, across, over, along;
   vec3 stand(vec3 p) {return place.xyz+across.xyz*p.x+over.xyz*p.y-along.xyz*p.z;}
   vec3 turnBy(vec3 v) {return across.xyz*v.x+over.xyz*v.y-along.xyz*v.z;}`
@@ -32,7 +32,7 @@ export function comets(root,capacity=8) {
     position.push(i/rows,j/columns,0)
     if (i&&j) {const k=i*(columns+1)+j;index.push(k-columns-2,k-columns-1,k-1,k-1,k-columns-1,k)}
   }
-  const uniforms={time:{value:0},glow:glowValue,ember:color('#ff4d16'),gold:color('#ffbe35'),pale:color('#fff4cc')}
+  const uniforms={time:{value:0},glow:flareValue,ember:color('#ff4d16'),gold:color('#ffbe35'),pale:color('#fff4cc')}
   const material=new T.ShaderMaterial({
     uniforms,
     vertexShader:`${frameOf}
@@ -55,8 +55,8 @@ export function comets(root,capacity=8) {
         spot=vec4(u,position.y,0.,z);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
-    fragmentShader:`
-      uniform float time, glow;
+    fragmentShader:`${glaze}
+      uniform float time;
       uniform vec3 ember, gold, pale;
       varying vec4 spot, state;
       varying float rim, near;
@@ -68,7 +68,7 @@ export function comets(root,capacity=8) {
         float far=shortest+spare*h+.07*sin(time*(4.+3.*h)+h*40.);
         float c=fract(cell)-.5+.20*spot.x*sin(z*1.25-time*(8.+3.*h)+h*20.);
         float tip=clamp(spot.x/far,0.,1.);
-        return vec2(.53*pow(1.-tip,.62)-abs(c),tip);
+        return vec2(.53*pow(max(0.,1.-tip),.62)-abs(c),tip);
       }
       void main() {
         float u=spot.x,fire=state.x;
@@ -76,23 +76,19 @@ export function comets(root,capacity=8) {
         // Bright along the edges and nearly empty inside: a dim orange would be
         // brown, and you want to see the ship.
         float soft=.035+fwidth(lick.x)*.7,soft2=.045+fwidth(stub.x)*.7;
-        float outer=smoothstep(0.,soft,lick.x),hem=outer*smoothstep(.20,.03,lick.x);
-        float inner=smoothstep(0.,soft2,stub.x),hem2=inner*smoothstep(.24,.03,stub.x);
-        float vein=outer*smoothstep(.10,.34,lick.x)*pow(lick.y,.7)*(1.-lick.y)*2.2;
+        float outer=smoothstep(0.,soft,lick.x),hem=outer*fall(.03,.20,lick.x);
+        float inner=smoothstep(0.,soft2,stub.x),hem2=inner*fall(.03,.24,stub.x);
+        float vein=outer*smoothstep(.10,.34,lick.x)*pow(max(0.,lick.y),.7)*(1.-lick.y)*2.2;
         // It catches fire from the nose back, and the edge of the fire runs ahead.
-        float lit=smoothstep(fire,fire-.06,u),spark=exp(-pow((u-fire+.03)/.040,2.))*step(fire,1.05);
+        float lit=fall(fire-.06,fire,u),spark=exp(-square((u-fire+.03)/.040))*step(fire,1.05);
         // At the end it slips off backwards and burns up from the front.
         float gone=state.y*1.2,kept=smoothstep(gone-.12,gone+.02,u);
         // A shock front glows where you look along it.
-        float shock=pow(rim,3.5)*exp(-u*4.5);
+        float shock=pow(max(0.,rim),3.5)*exp(-u*4.5);
         float cover=((hem*.95+vein*1.05+outer*.12)*(.50+.50*rim)+(hem2*.75+inner*.10)*(.35+.65*rim)+shock*.8)*lit+spark*(.30+.70*rim);
-        float k=clamp(cover*kept*state.z*near,0.,1.);
-        if (k<.004) discard;
         float hot=clamp(max(hem2,shock)+spark*.8,0.,1.);
         vec3 c=mix(mix(gold,ember,smoothstep(.15,.95,lick.y)*(1.-inner*.7)),pale,hot*.72);
-        gl_FragColor=vec4(pow(c,vec3(2.2))*mix(1.,glow,max(hot,hem*.5)*.8),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*k,k*.40);
+        glaze(c,max(hot,hem*.5)*.8,cover*kept*state.z*near,.40);
       }`,
     ...paint
   })
@@ -138,7 +134,7 @@ function panels() {
 }
 
 export function veils(root,capacity=8) {
-  const uniforms={time:{value:0},glow:glowValue,tint:color('#5ff3ea'),pale:color('#eafffc')}
+  const uniforms={time:{value:0},glow:flareValue,tint:color('#5ff3ea'),pale:color('#eafffc')}
   const material=new T.ShaderMaterial({
     uniforms,
     vertexShader:`${frameOf}
@@ -158,14 +154,14 @@ export function veils(root,capacity=8) {
         c=c*cos(swing)+cross(hinge,c)*sin(swing)+hinge*dot(hinge,c)*(1.-cos(swing));
         // A hit runs around the glass and lifts one panel after the other.
         float angle=acos(clamp(dot(hub,blow.xyz),-1.,1.)),age=blow.w;
-        float wave=age>=0.&&age<1.?exp(-pow((angle-.15-age*3.6)/.42,2.))*(1.-age):0.;
+        float wave=age>=0.&&age<1.?exp(-square((angle-.15-age*3.6)/.42))*(1.-age):0.;
         float first=age>=0.&&age<1.?exp(-angle*angle*3.)*pow(1.-age,3.):0.;
         vec3 at=hub*(1.+.10*wave-.06*first-.16*(1.-k))+c*smoothstep(0.,.30,k);
         vec3 size=vec3(2.30,1.78,3.05);
         vec3 p=stand(at*size),n=normalize(turnBy(hub/size)),eye=cameraPosition-p;
         rim=1.-abs(dot(n,normalize(eye)));
         // Whole panels catch the light, one row after another.
-        float glint=exp(-pow((dot(hub,vec3(.45,.78,.43))-mix(-1.9,1.9,fract(time*.26+along.w)))/.20,2.));
+        float glint=exp(-square((dot(hub,vec3(.45,.78,.43))-mix(-1.9,1.9,fract(time*.26+along.w)))/.20));
         pane=vec4(trait.x,min(1.4,wave*1.2+first*1.5),glint,over.w*smoothstep(0.,.25,k)*step(trait.z,look.x));
         vec4 clip=projectionMatrix*viewMatrix*vec4(p,1.);
         // From the cockpit you sit in the middle of it, and the view ahead stays free.
@@ -173,8 +169,7 @@ export function veils(root,capacity=8) {
         hue=vec3(across.w,0.,0.);
         gl_Position=clip;
       }`,
-    fragmentShader:`
-      uniform float glow;
+    fragmentShader:`${glaze}
       uniform vec3 tint, pale;
       varying vec4 pane;
       varying float rim;
@@ -182,15 +177,11 @@ export function veils(root,capacity=8) {
       void main() {
         float edge=1.-pane.x,wide=max(.055,fwidth(pane.x)*1.4);
         // Clear glass in the middle, light that gathers along the outline.
-        float line=smoothstep(wide,wide*.35,edge),glass=.035+.34*pow(rim,2.6)*(.55+.45*pane.x);
+        float line=fall(wide*.35,wide,edge),glass=.035+.34*pow(max(0.,rim),2.6)*(.55+.45*pane.x);
         float light=.30*pane.z+.60*pane.y;
-        float k=clamp((line*(.62+.36*rim+.4*pane.y)+glass+light*(.35+.65*pane.x))*pane.w,0.,1.);
-        if (k<.004) discard;
         vec3 c=mix(tint,pale,clamp(line*.40+light*.9,0.,1.));
         c=mix(c,vec3(1.,.55,.80),hue.x*(1.-line*.5));
-        gl_FragColor=vec4(pow(c,vec3(2.2))*mix(1.,glow,clamp(line*.5+pane.y,0.,1.)*.7),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*k,k*.42);
+        glaze(c,(line*.5+pane.y)*.7,(line*(.62+.36*rim+.4*pane.y)+glass+light*(.35+.65*pane.x))*pane.w,.42);
       }`,
     ...paint
   })

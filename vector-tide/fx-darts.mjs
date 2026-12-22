@@ -2,12 +2,12 @@
 // with a width, a colour and an opacity at either end. The shader turns it
 // towards whichever camera looks at it.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
-import { batch, paint } from './fx-batch.mjs'
+import { flareValue } from './tune.mjs'
+import { batch, glaze, paint } from './fx-batch.mjs'
 
 export function ink() {
   return new T.ShaderMaterial({
-    uniforms:{glow:glowValue,rows:{value:400}},
+    uniforms:{glow:flareValue,rows:{value:400}},
     vertexShader:`
       attribute vec4 head, tail; // place and half width of both ends
       attribute vec4 tone;       // colour in display values, and how solid it is
@@ -36,25 +36,21 @@ export function ink() {
         at=vec2(position.x,position.y*2.-1.);
         gl_Position=projectionMatrix*vec4(p,1.);
       }`,
-    fragmentShader:`
-      uniform float glow;
+    fragmentShader:`${glaze}
       varying vec4 color, shape;
       varying vec2 at;
       void main() {
         float a;
         if (shape.y<.5) {float k=1.-at.x*at.x;a=k*k*smoothstep(-1.,-.80,at.y);} // streak
         else if (shape.y<1.5) {float k=max(0.,1.-dot(at,at));a=k*k;}  // round light
-        else if (shape.y<2.5) a=smoothstep(1.,.86,abs(at.x)+abs(at.y)); // faceted glint
-        else if (shape.y<3.5) a=smoothstep(1.02,.96,max(abs(at.x),abs(at.y))); // paper
-        else a=smoothstep(1.,.93,max(max(-at.y,at.y*.55+at.x*.9),at.y*.35-at.x*1.1)); // shard
+        else if (shape.y<2.5) a=fall(.86,1.,abs(at.x)+abs(at.y)); // faceted glint
+        else if (shape.y<3.5) a=fall(.96,1.02,max(abs(at.x),abs(at.y))); // paper
+        else a=fall(.93,1.,max(max(-at.y,at.y*.55+at.x*.9),at.y*.35-at.x*1.1)); // shard
         a*=shape.x;
-        if (a<.004) discard;
         vec3 c=mix(color.rgb,vec3(1.),shape.z*a);
         // A cut stone: one side takes the light, the other keeps the colour.
-        if (shape.y>1.5&&shape.y<2.5) c=mix(color.rgb*.62,c,smoothstep(.12,-.12,at.x-at.y*.25));
-        gl_FragColor=vec4(pow(c,vec3(2.2))*mix(1.,glow,shape.z*.8),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*a,a*color.a);
+        if (shape.y>1.5&&shape.y<2.5) c=mix(color.rgb*.62,c,fall(-.12,.12,at.x-at.y*.25));
+        glaze(c,shape.z*.8,a,color.a);
       }`,
     ...paint
   })

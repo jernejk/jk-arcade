@@ -2,8 +2,8 @@
 // surface is laid on the real road, so it climbs a crest, leans into a bank and
 // runs under the ships it reaches.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
-import { paint } from './fx-batch.mjs'
+import { flareValue } from './tune.mjs'
+import { glaze, paint } from './fx-batch.mjs'
 import { display } from './fx-sparks.mjs'
 import { follow, frame } from './fx-road.mjs'
 
@@ -24,7 +24,7 @@ export function ripples(root,road,capacity=3) {
   geo.setAttribute('position',position)
   geo.setAttribute('tide',tide)
   geo.setIndex(ids)
-  const uniforms={glow:glowValue,body:{value:display('#ff5fae')},deep:{value:display('#a23cff')},foam:{value:display('#ffe3f2')}}
+  const uniforms={glow:flareValue,body:{value:display('#ff5fae')},deep:{value:display('#a23cff')},foam:{value:display('#ffe3f2')}}
   const material=new T.ShaderMaterial({
     uniforms,
     vertexShader:`
@@ -36,8 +36,7 @@ export function ripples(root,road,capacity=3) {
         wave.z*=smoothstep(2.2,6.5,-view.z);
         gl_Position=projectionMatrix*view;
       }`,
-    fragmentShader:`
-      uniform float glow;
+    fragmentShader:`${glaze}
       uniform vec3 body, deep, foam;
       varying vec4 wave;
       void main() {
@@ -46,16 +45,12 @@ export function ripples(root,road,capacity=3) {
         float broken=.72+.28*sin(q*3.1+sin(q*1.3)*1.6);
         // Far away the crest keeps a width that the eye can follow.
         float wide=fwidth(o)*1.1,fine=max(.17,wide);
-        float crest=exp(-pow((o-.02)/fine,2.))*mix(broken,.9,clamp(wide*2.,0.,1.))+.35*exp(-pow((o+.55)/max(.10,wide),2.));
-        float back=smoothstep(.9,-.1,o)*exp(min(0.,o)*.62);
-        float rings=pow(.5+.5*cos(o*2.55+.4),5.)*exp(o*.24)*step(o,-1.1);
-        float sides=smoothstep(1.,.86,abs(wave.w)),tail=smoothstep(-9.5,-6.,o);
-        float k=clamp((crest*.95+back*.50+rings*.62)*sides*tail*wave.z,0.,1.);
-        if (k<.004) discard;
+        float crest=exp(-square((o-.02)/fine))*mix(broken,.9,clamp(wide*2.,0.,1.))+.35*exp(-square((o+.55)/max(.10,wide)));
+        float back=fall(-.1,.9,o)*exp(min(0.,o)*.62);
+        float rings=pow(max(0.,.5+.5*cos(o*2.55+.4)),5.)*exp(o*.24)*step(o,-1.1);
+        float sides=fall(.86,1.,abs(wave.w)),tail=smoothstep(-9.5,-6.,o);
         vec3 c=mix(mix(deep,body,smoothstep(-6.,-.6,o)),foam,clamp(crest+rings*.35,0.,1.));
-        gl_FragColor=vec4(pow(c,vec3(2.2))*mix(1.,glow,crest*.75),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*k,k*.45);
+        glaze(c,crest*.75,(crest*.95+back*.50+rings*.62)*sides*tail*wave.z,.45);
       }`,
     ...paint
   })

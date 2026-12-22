@@ -3,8 +3,8 @@
 // shape through the air. A ring is described anew every frame from its age, so
 // the same moment always gives the same picture.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
-import { batch, paint } from './fx-batch.mjs'
+import { flareValue } from './tune.mjs'
+import { batch, glaze, paint } from './fx-batch.mjs'
 
 const segments=48
 // The first eight belong to the ships, in the order of `pilots`.
@@ -18,7 +18,7 @@ export function rings(root,name,capacity) {
     if (i) {const k=i*2;index.push(k-2,k-1,k,k,k-1,k+1)}
   }
   const material=new T.ShaderMaterial({
-    uniforms:{glow:glowValue},
+    uniforms:{glow:flareValue},
     vertexShader:`
       attribute vec4 centre;   // place and radius
       attribute vec4 across;   // first axis and half the width of the band
@@ -37,7 +37,7 @@ export function rings(root,name,capacity) {
         look=over.w;
         if (look==0.) r=corners(a,6.);
         else if (look==1.) r=1.+.13*(abs(fract(position.x*12.)*2.-1.)-.5);
-        else if (look==3.) r=corners(a,4.)*.94;
+        else if (look==3.) r=1./(abs(cos(a))/1.06+abs(sin(a))/(a>0.?.92:1.34));   // short above, long below
         else if (look==5.) r=1.+.34*(fract(position.x*2.)-.5);
         else if (look==7.) r=mix(1.,min(1.25,1./max(abs(cos(a)),abs(sin(a)))),.75);
         else if (look==9.) r=1.+.34*pow(abs(cos(a*2.5)),6.);
@@ -52,28 +52,35 @@ export function rings(root,name,capacity) {
         extra=turn;
         gl_Position=projectionMatrix*view;
       }`,
-    fragmentShader:`
-      uniform float glow;
+    fragmentShader:`${glaze}
       varying vec4 color, extra;
       varying vec2 at;
       varying float look, size;
       float soft(float d,float w) {return exp(-d*d/(w*w));}
       void main() {
-        float x=at.y,a=at.x,line=soft(x,.20),body=.46*(1.-x*x)*(1.-x*x);
+        float x=at.y,a=at.x,line=soft(x,.20),body=.46*(1.-x*x)*(1.-x*x),shine=-1.,solid=extra.w,alpha=color.a;
+        vec3 tone=color.rgb;
         if (look==0.) line=soft(x-.30,.17)+.8*soft(x+.40,.11);                    // two ruled hexagons
         else if (look==1.) {line=soft(x,.24);body*=1.5;}                           // teeth
         else if (look==2.) {                                                       // a corona
           float ray=.5+.5*cos(a*6.28318*20.);
-          line=.85*soft(x+.3,.22)+.75*ray*ray*smoothstep(1.,-.2,x)*step(-.3,x);body*=1.8;
-        } else if (look==3.) {                                                     // a kite with bows
-          float corner=.5+.5*cos(a*6.28318*4.);
-          line=soft(x,.15)+smoothstep(.12,.0,abs(abs(fract(a*4.+.5)-.5)-abs(x)*.13)-.015)*step(abs(fract(a*4.+.5)-.5),.13)*.9;
-          body*=.4+.6*corner;
-        } else if (look==4.) {                                                     // gumballs
-          float n=14.,d=length(vec2((fract(a*n)-.5)*size*6.28318/n,x));
-          line=smoothstep(.92,.62,d)*(.62+.38*smoothstep(.2,.6,d));body*=.35;
+          line=.85*soft(x+.3,.22)+.75*ray*ray*fall(-.2,1.,x)*step(-.3,x);body*=1.8;
+        } else if (look==3.) {                                                     // a kite on two strings
+          float q=abs(fract(a*4.+.5)-.5);
+          line=(soft(x-.18,.19)+.60*soft(x+.55,.12))*mix(1.,.62,smoothstep(.0,.5,q))+soft(q,.045)*soft(x-.1,.6);
+          body*=.7+1.2*fall(.0,.34,q);
+        } else if (look==4.) {                                                     // gumballs in two flavours
+          // The light on each ball comes from the upper left, wherever it hangs.
+          float n=14.,t=(a-.5)*6.28318*extra.z+extra.x;
+          vec2 q=vec2((fract(a*n)-.5)*size*6.28318/n,x),lamp=vec2(.36*sin(t)+.42*cos(t),-.36*cos(t)+.42*sin(t));
+          // They get smaller at the end: a ball you can see through looks like mud.
+          float grow=sqrt(alpha),d=length(q)/max(grow,.05),far=length(q/max(grow,.05)-lamp);
+          line=fall(.84,.96,d);body=0.;alpha=min(1.,alpha*6.);solid=max(solid,.9);
+          if (mod(floor(a*n),2.)>.5) tone=mix(tone.rbg,tone,.2);
+          shine=fall(.14,.40,far);
+          tone=mix(tone,vec3(1.),.18*fall(.2,1.,far))*(1.-.30*smoothstep(.7,1.5,far));
         } else if (look==5.) {                                                     // two arms of a whirlpool
-          float f=fract(a*2.),arm=smoothstep(0.,.45,f)*smoothstep(1.,.90,f);
+          float f=fract(a*2.),arm=smoothstep(0.,.45,f)*fall(.90,1.,f);
           line=soft(x,.22)*arm*1.1;body*=arm;
         }
         else if (look==6.) {line=soft(x-.45,.10)+soft(x+.45,.10);body*=1.3;}       // two halos
@@ -81,15 +88,12 @@ export function rings(root,name,capacity) {
         else if (look==9.) {line=soft(x,.30);body*=1.6;}
         else if (look==10.) line=soft(x,.20)*smoothstep(.02,.10,abs(fract(a*3.)-.5));
         else if (look==11.) line=soft(x,.22)*smoothstep(.18,.24,abs(fract(a*12.)-.5));
-        else if (look==12.) {float r=.5-.5*x;line=pow(r,7.);body=r*r*(.55+.45*r);}
+        else if (look==12.) {float r=max(0.,.5-.5*x);line=pow(r,7.);body=r*r*(.55+.45*r);}
         // An open ring thins out towards its ends.
         float ends=extra.z<.999?smoothstep(0.,.22,.5-abs(a-.5)):1.;
-        float k=clamp((line+body)*color.a*ends,0.,1.);
-        if (k<.004) discard;
-        vec3 c=mix(color.rgb,vec3(1.),clamp(line,0.,1.)*extra.y);
-        gl_FragColor=vec4(pow(c,vec3(2.2))*mix(1.,glow,clamp(line,0.,1.)*.7),1.);
-        #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*k,k*extra.w);
+        line=clamp(line,0.,1.);
+        float white=shine<0.?line*extra.y:shine;
+        glaze(mix(tone,vec3(1.),white),max(line*.7,white),(line+body)*alpha*ends,solid);
       }`,
     ...paint
   })
