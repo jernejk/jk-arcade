@@ -360,7 +360,7 @@ export function stage(ctx,{at:[x,y,z],near=260,far=470,shade=150,cast=[],act}) {
     const t=d<near?time:Math.floor(time*5)/5
     if(shown&&t===last)return
     shown=true; last=t
-    act(t,d)
+    act(t,d,camera)
     for(const one of cast)one.show?.()
   })
 }

@@ -11,6 +11,7 @@ import { floor as tiles } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lights } from './city-valley-shops.mjs'
 import { lot, plinth } from './city-valley-works.mjs'
+import { spot as lamp } from './spots.mjs'
 import { rand } from './tracks.mjs'
 
 const { PI, sin, cos, abs, max, floor, atan } = Math
@@ -102,7 +103,7 @@ function canopy(s,air) {
 
 function glitterBall(crew,on) {
   const ball=crew.part(m=>{
-    const n=22, k=11, r=7.4, c=rand(12), tint=['#f4f0ff','#b9aef0','#7f74c0','#ff9ad2','#8fe8ff',0xdfe4ff,0xb8b4e0,0xdfe4ff,0x9f9ad0,0xf6f2ff]
+    const n=22, k=11, r=7.4, c=rand(12), tint=[0xe8e4ff,0x8a80d0,0x5a4fa0,0xff8acc,0x7fe0ff,0xb8b4ec,0x6f66b8,'#d8c8ff',0x9088d4,0xcfc8f6]
     for(let j=0;j<k;j++)for(let i=0;i<n;i++) {
       const p=(i,j)=>{ const u=i*TAU/n, v=-PI/2+PI*j/k; return [r*cos(v)*cos(u),r*sin(v),r*cos(v)*sin(u)] }
       const a=p(i,j),b=p(i,j+1),d=p(i+1,j+1),e=p(i+1,j), color=tint[floor(c()*tint.length)]
@@ -119,8 +120,15 @@ function glitterBall(crew,on) {
     }
   },{on})
   const comets=Array.from({length:6},(_,i)=>crew.part(m=>{ for(let j=0;j<7;j++)m.block(j<2?'#ffffff':hue(i/6),0,0,-j*1.15,.55-.05*j,.55-.05*j,1,false) },{on}))
+  // Its light gets out through the iron and wanders over the road, the trucks and
+  // whoever passes: two colours, half a turn apart.
+  const stray=[['#ff5fc0',0],['#4fc8ff',PI]].map(([color,from])=>({light:lamp(color,62),from}))
   return time=>{
     ball.rotation.y=time*.3; dots.rotation.y=-time*.09
+    for(const {light,from} of stray) {
+      const a=from-time*.27, d=112+14*sin(time*.4+from)
+      light.position.set(X+d*cos(a),44,Z+d*sin(a)); light.power=1.1; light.owner=crew.mesh
+    }
     comets.forEach((g,i)=>{ const a=i*TAU/6+time*.42; g.position.set(...spot(a,45.4,1.4)); g.rotation.set(-atan(5*sin(2*a)/45),-a,0) })
   }
 }
@@ -258,10 +266,10 @@ function skaters(ctx) {
   })
   const dancers=[]
   for(let i=0;i<14;i++) { const a=i*TAU/14+.2, d=9+(i*7)%13; dancers.push({at:[X+d*cos(a),5.2,Z+d*sin(a)],yaw:i*2.1,clip:['dance','clap','dance','cheer'][i%4]}) }
-  dancers.push({at:[X,6.7,Z-1.4],yaw:0,clip:'mix',look:{a:0x1f2438,wear:['dark','shades']}})
+  dancers.push({at:[X,6.7,Z-1.4],yaw:0,clip:'mix',look:{a:0x1f2438,wear:['dark','cap']}})
   // Two who have never done this before, one hand on the kerb.
-  for(const a of [2.5,2.62]) { const [x,y,z]=spot(a,44.4); dancers.push({at:[X+x,y,Z+z],yaw:-a,clip:'idle',tempo:2.4,look:{a:0xffc94a,wear:['fair','skates']}}) }
-  gather(ctx,{name:'Rolling Release skaters',at:[X,38,Z],near:240,far:520,seed:21,wear:['dark','long','fair','pink','cap','skirt','shades','skates'],some:['cap','skirt','shades'],every:['skates'],spots:dancers,cast:crowdSize,tint:[1.9,1.55,1.75],
+  for(const a of [2.5,2.62]) { const [x,y,z]=spot(a,44.4); dancers.push({at:[X+x,y,Z+z],yaw:-a,clip:'idle',tempo:2.4,look:{a:0xffc94a,wear:['long','skates']}}) }
+  gather(ctx,{name:'Rolling Release skaters',at:[X,38,Z],near:240,far:520,seed:21,wear:['dark','long','cap','skirt','skates'],some:['cap','skirt'],every:['skates'],spots:dancers,cast:crowdSize,tint:[1.42,1.18,1.32],
     act(time,people) {
       const {position,rotation,scale}=people.at
       for(let i=0;i<crowdSize;i++) {

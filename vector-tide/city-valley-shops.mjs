@@ -222,9 +222,9 @@ function pavement(ctx,lamps) {
     if(x<0) {
       const u=-103-z, v=x+51
       if(v<17&&v<33-abs(u)&&abs(u)<45||u>-13&&u<30&&v<30&&v>0)return true
-      return x<-44&&(z<-156&&z>-208)
+      return x<-44&&(z<-156&&z>-208)||x<-33&&z>66&&z<128
     }
-    return x>44&&(z<-34&&z>-136||z<-266&&z>-420)
+    return x>44&&(z<-34&&z>-136||z<-266&&z>-420)||x>35&&z>68&&z<126
   }
 }
 
@@ -252,7 +252,7 @@ function crowds(ctx) {
     loops:[{points:round(-20.5,-25,-160,-232),walkers:10}]})
   gather(ctx,{name:'Late shift',at:[30,level,-345],seed:5,wear,some,spots:diners(shops.slice(6),6),
     // The road swings right at the end of the street, and the walkers with it.
-    loops:[{points:[[20,-262],[20,-390],[26,-414],[30,-414],[25,-390],[25,-262]].map(([x,z])=>[x,level,z]),walkers:16},{points:round(29.5,32,-268,-412),walkers:11}]})
+    loops:[{points:[[20,-262],[20,-390],[26,-414],[30,-414],[25,-390],[25,-262]].map(([x,z])=>[x,level,z]),walkers:12},{points:round(29.5,32,-268,-412),walkers:7}]})
 
   // Market, music hall and the two queues.
   const queue=[]
@@ -265,18 +265,20 @@ function crowds(ctx) {
     shoppers.push({at:[-48.6,level,z],yaw:PI/2,clip:i%2?'talk':'serve',look:{a:0xf6efe4,wear:['dark','apron']}},{at:[-59.4,level,z+.8],yaw:-PI/2,clip:'idle'})
   }
   gather(ctx,{name:'Market and queues',at:[-20,level,-262],seed:6,wear:['dark','long','pink','coat','phone','apron'],some:['coat','phone'],spots:[...queue,...shoppers],
-    loops:[{points:round(-39.5,-36.5,-250,-304),walkers:10},{points:round(-56,-53.4,-252,-302),walkers:6}]})
+    loops:[{points:round(-39.5,-36.5,-250,-304),walkers:8},{points:round(-56,-53.4,-252,-302),walkers:4}]})
 
   // The band on the corner, and everyone who should have been home by now.
-  const band=[]
-  const spot=(x,z,yaw,clip,more)=>band.push({at:[x,level,z],yaw,clip,phase:0,tempo:1,...more})
+  const band=[], bar=[]
+  const spot=(x,z,yaw,clip,more)=>(more?.at?bar:band).push({at:[x,level,z],yaw,clip,phase:0,tempo:1,...more})
   spot(27,-141,-PI/2-.35,'strum',{look:{a:0xd1475c,wear:['long','guitar']}}); spot(29.4,-145,-PI/2,'drum',{look:{a:0x2c3350,wear:['dark','shades']}}); spot(26.4,-147.6,-PI/2+.3,'phone',{look:{a:0xffc94a,wear:['pink','skirt']},tempo:.8})
-  for(let i=0;i<9;i++) { const a=-PI*.78+i*PI*.07+(i%2)*.1, d=8+1.6*(i%3); spot(27.6+d*sin(a),-144.6+d*cos(a)*1.15,a+PI,['dance','clap','dance','cheer','photo'][i%5],{phase:i*.31,look:i%5===4?{wear:['fair','phone']}:undefined}) }
+  for(let i=0;i<9;i++) { const a=-PI*.78+i*PI*.07+(i%2)*.1, d=8+1.6*(i%3); spot(27.6+d*sin(a),-144.6+d*cos(a)*1.15,a+PI,['dance','clap','dance','cheer','photo'][i%5],{phase:i*.31,look:i%5===4?{wear:['long','phone']}:undefined}) }
   const roof=level+26
-  ;[[-116,'toast',0],[-118.4,'talk',.7],[-121.6,'cheer',0],[-127.4,'toast',0],[-130,'talk',-.8],[-133.4,'toast',.2]].forEach(([z,clip,turn],i)=>spot(0,0,-PI/2+turn,clip,{at:[53.2,roof,z],phase:i*.21,look:{wear:[i%2?'long':'dark','glass']}}))
+  ;[[-116,'toast',0],[-118.4,'talk',.7],[-121.6,'cheer',0],[-127.4,'toast',0],[-130,'talk',-.8],[-133.4,'toast',.2]].forEach(([z,clip,turn],i)=>spot(0,0,-PI/2+turn,clip,{at:[53.2,roof,z],phase:i*.21,look:{wear:['glass']}}))
   for(let i=0;i<7;i++)spot(0,0,i*1.7,'dance',{at:[58+(i%3)*2.6,roof,-116-i*2.4],phase:i*.13})
-  spot(0,0,-PI/2,'mix',{at:[68,roof,-122],look:{a:0x1f2438,wear:['dark','phones']}}); spot(0,0,-PI/2,'serve',{at:[67.5,roof,-130],look:{a:0xf6efe4,wear:['dark','apron']}})
-  gather(ctx,{name:'Band and roof bar',at:[36,level+8,-135],seed:8,wear:['dark','long','fair','pink','skirt','shades','guitar','phones','glass','phone','apron'],some:['skirt'],spots:band,tint:[1.8,1.5,1.5]})
+  spot(0,0,-PI/2,'mix',{at:[68,roof,-122],look:{a:0x1f2438}}); spot(0,0,-PI/2,'serve',{at:[67.5,roof,-130],look:{a:0xf6efe4}})
+  gather(ctx,{name:'Street band',at:[27,level,-144],seed:8,wear:['dark','long','pink','skirt','shades','guitar','phone'],some:['skirt'],spots:band})
+  // Forty metres above the road nobody can make out a face.
+  gather(ctx,{name:'Roof bar',at:[58,roof,-126],seed:10,plain:true,wear:['glass'],spots:bar})
 
   // The grid: both sides, four deep in spirit.
   const fans=[]
@@ -309,6 +311,9 @@ export function brunswick(ctx) {
   lamps.push([-36,-60,'#ffc890',1.05,22],[-28,-84,'#ffb0b8',.75,16],[-38,-152,'#ff9ad0',.6,16],
     [35,-178,'#ffb347',.95,22],[29,-200,'#ffb347',1,20],[35,-222,'#ffb347',.95,22],[-34,-352,'#b06aff',.9,24],[-40,-326,pink,.8,18],[-40,-378,teal,.55,18],
     [-41,-262,'#ffbf80',.95,17],[-41,-280,'#ff9ab0',.85,17],[-41,-298,'#ffbf80',.95,17],[-40,-240,'#ff6a4a',.8,18],[27,-144,'#ffd9a0',.9,13],[0,8,'#ff9ac8',.45,30],[20,20,teal,.3,18],[-20,20,pink,.3,18])
+  // And, on the way home, the post office, the department store and the lane.
+  for(let i=0;i<5;i++)lamps.push([-27,66+i*13,'#ffbe70',.8,17],[27,66+i*13,'#ff7ec4',.8,17])
+  lamps.push([-28,146,'#ff8ab8',.8,19],[-30,166,'#ffb070',.6,18],[32,140,'#ff9ad0',.55,18])
   pavement(ctx,lamps)
   crowds(ctx)
 

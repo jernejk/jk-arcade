@@ -13,6 +13,7 @@ import {works} from './city-valley-works.mjs'
 import {rollingRelease} from './city-valley-disco.mjs'
 import {airfield} from './city-valley-airfield.mjs'
 import {port} from './city-valley-port.mjs'
+import {homeStretch} from './city-valley-return.mjs'
 import {screens} from './city-valley-screens.mjs'
 import {vapour} from './city-valley-air.mjs'
 import {signwriter} from './city-signs.mjs'
@@ -99,7 +100,8 @@ function city(ctx){
   for(const [x,z,height] of [[226,134,33],[418,76,28],[36,188,48]]){
     for(let j=0;j<15;j++){
       const h=height*(1+.19*Math.sin(j*.5)),u=x+j*11
-      if(!ctx.free(u,z,9))continue
+      // Shops, not cliffs, where the road drops back into the Valley.
+      if(u<118||!ctx.free(u,z,9))continue
       land.drum(0x644464,u,0,z,10,9,h,6)
       land.drum(0x8a5366,u,8,z,10.2,10,1.2,6)
       land.drum(0x306059,u,h,z,12,10,2.6,6)
@@ -142,6 +144,7 @@ export function valley(outer){
   rollingRelease(ctx)
   airfield(ctx)
   port(ctx)
+  homeStretch(ctx)
   city(ctx)
   wharves(ctx,442,0,147,.51)
   wharfPark(ctx,244,0,181)

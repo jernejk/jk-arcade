@@ -87,7 +87,7 @@ const outfits={
   phones:(part,o)=>part('head',s=>{ s.beam(0x20263a,[-.13,.12,0],[-.09,.3,0],.03); s.beam(0x20263a,[-.09,.3,0],[.09,.3,0],.03); s.beam(0x20263a,[.09,.3,0],[.13,.12,0],.03); for(const k of [-1,1])s.block('#41fff0',.135*k,.12,0,.04,.1,.09) },o),
   shades:(part,o)=>part('head',s=>s.face(0x141826,[-.098,.12,.112],[.098,.12,.112],[.098,.168,.112],[-.098,.168,.112]),o),
   tray:(part,o)=>part('itemR',s=>{ s.block(0x9aa3b6,0,.03,.02,.5,.022,.36); s.block('#ffcf7a',-.12,.09,.02,.14,.1,.13); s.block(0xfaf5ea,.12,.1,.02,.1,.12,.1) },o),
-  skates:(part,o)=>{ for(const side of ['L','R'])part('foot'+side,s=>{ s.block('#ff4e9c',0,-.115,.05,.05,.035,.24); s.block('#fff6be',0,-.12,.15,.08,.06,.05); s.block('#fff6be',0,-.12,-.04,.08,.06,.05) },o) },
+  skates:(part,o)=>{ for(const side of ['L','R'])part('foot'+side,s=>{ s.block('#ff4e9c',0,-.1,.05,.09,.035,.25,false); s.block('#fff6be',0,-.14,.05,.06,.05,.22,false) },o) },
   wands:(part,o)=>{ for(const side of ['L','R'])part('item'+side,s=>s.beam('#ff7a2e',[0,0,.02],[0,0,.42],.045),o) },
   stick:(part,o)=>part('itemR',s=>s.beam('#7dffb2',[0,0,.02],[0,0,.32],.035),o),
   balloon:(part,o)=>part('itemL',s=>{ s.beam(0xf4f1ea,[0,0,0],[.02,-.02,1.1],.008); s.beam('#ff5f7e',[.02,-.02,1.1],[.02,-.02,1.42],.26) },o),

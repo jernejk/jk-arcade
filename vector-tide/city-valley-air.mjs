@@ -34,13 +34,14 @@ export function vapour(parent,{name='Night air',seed=88}={}) {
         push([x,y,z],tone(c),power,[cos(a)*d,up*(.7+.5*r()),sin(a)*d,fall],[seconds*(.8+.4*r()),(i+r())/n,size,size*.4],during?[during[0],during[1],during[2],2]:[0,0,0,2])
       }
     },
-    // A rocket that climbs and opens into a ball, a ring or a willow.
-    shell([x,y,z],{color:c='#ff4e9c',second=c,radius=26,every=8,phase=0,n=70,shape='ball',from=-50,size=5}={}) {
+    // A rocket that climbs and opens into a ball, a ring or a willow. Every star
+    // draws a tail: the same way again, a moment later and fainter.
+    shell([x,y,z],{color:c='#ff4e9c',second=c,radius=26,every=8,phase=0,n=70,shape='ball',from=-50,size=5,tail=4}={}) {
       for(let i=0;i<n;i++) {
         const h=1-2*(i+.5)/n, a=i*2.39996, k=sqrt(1-h*h)
         const [dx,dy,dz]=shape==='ring'?[cos(i/n*PI*2),.28*sin(i/n*PI*2),sin(i/n*PI*2)]:[k*cos(a),h,k*sin(a)]
         const far=radius*(shape==='willow'?.75+.25*r():.9+.16*r())
-        push([x,y,z],tone(i%3?c:second),1,[dx*far,dy*far,dz*far,shape==='willow'?radius*.9:radius*.3],[every,phase,size,size*.35],[0,shape==='willow'?3.4:2.6,0,1])
+        for(let j=0;j<tail;j++)push([x,y,z],tone(i%3?c:second),1/(1+.9*j),[dx*far,dy*far,dz*far,shape==='willow'?radius*.9:radius*.3],[every,phase,size*(1-.14*j),size*.35],[0,shape==='willow'?3.4:2.6,j*(shape==='willow'?.05:.034),1])
       }
       // The climb: a short streak that ends where the ball opens.
       for(let i=0;i<5;i++)push([x,y+from,z],tone('#ffe9b0'),.7,[0,-from,0,0],[every,phase+(1.15-i*.05)/every,size*(.6-i*.07),size*.2],[0,1.15,0,1.5])
@@ -73,10 +74,13 @@ export function vapour(parent,{name='Night air',seed=88}={}) {
  if(gate.w<.5){                 // steam: slows as it climbs, and curls
   transformed+=way.xyz*(1.-(1.-age)*(1.-age))+vec3(sin(age*5.+life.y*40.),0.,cos(age*4.+life.y*70.))*life.w*.3*age;
   vFade=smoothstep(0.,.2,age)*pow(1.-age,1.3);
- }else if(gate.w<1.25){         // a shell opens fast and hangs
-  age=age*life.x/gate.y;
-  if(age<1.)transformed+=way.xyz*(1.-exp(-3.6*age))*1.03-vec3(0.,way.w*age*age,0.);
-  vFade=age<1.?pow(1.-age,1.1):0.;
+ }else if(gate.w<1.25){         // a shell opens fast and hangs; while its stars lie on top of each other they hold back
+  age=age*life.x/gate.y-gate.z;
+  vFade=0.;
+  if(age>0.&&age<1.){
+   transformed+=way.xyz*(1.-exp(-3.6*age))*1.03-vec3(0.,way.w*age*age,0.);
+   vFade=pow(1.-age,1.1)*(1.-.62*exp(-9.*age))*(.4+.6*lampGlow);
+  }
  }else if(gate.w<1.75){         // its rocket on the way up
   age=age*life.x/gate.y;
   if(age<1.)transformed+=way.xyz*(1.-(1.-age)*(1.-age));

@@ -44,10 +44,10 @@ export function highrise(s,x,z,w,d,h,yaw,r) {
 // A Queenslander: up on stilts for the breeze, a veranda all along the front,
 // a tin roof, and the porch light on.
 const paints=[0xf0e4d0,0xbcd8cc,0xf2c9a8,0xc9c3e6,0xe8b4a8,0xd6e2b4], tins=[0x8c4a48,0x5a7a86,0x9aa3b8,0x5f4a6e]
-export function queenslander(s,x,y,z,yaw,r) {
+export function queenslander(s,x,y,z,yaw,r,stilts=true) {
   const paint=paints[floor(r()*6)], tin=tins[floor(r()*4)], w=15+r()*4, white=0xf7f0e6
   s.at(x,y,z,yaw)
-  for(let i=0;i<4;i++)for(const k of [3,-9])s.beam(0x4d3a52,[-w/2+.8+i*(w-1.6)/3,-6,k],[-w/2+.8+i*(w-1.6)/3,3.4,k],.5,.5,false)
+  if(stilts)for(let i=0;i<4;i++)for(const k of [3,-9])s.beam(0x4d3a52,[-w/2+.8+i*(w-1.6)/3,-6,k],[-w/2+.8+i*(w-1.6)/3,3.4,k],.5,.5,false)
   s.block(0x8a6a5a,0,3.6,-2.6,w+1,.5,13.4)
   s.block(paint,0,6.6,-4.4,w-1.4,5.6,9,false)
   s.quad('#ffcf8a',-1.1,3.9,.16,1.1,3.9,.16,1.1,8,.16,-1.1,8,.16)
@@ -56,7 +56,7 @@ export function queenslander(s,x,y,z,yaw,r) {
   s.block(white,0,5.7,3.6,w,.3,.3,false); s.block(white,0,4.8,3.62,w,1.3,.08,false); s.block(white,0,9.1,3.6,w,.6,.4,false)
   const a=w/2+1.2
   s.hull(tin,[[-a,9.3,-10],[a,9.3,-10],[a,9.3,4.8],[-a,9.3,4.8]],[[-a*.45,13.6,-4.6],[a*.45,13.6,-4.6],[a*.45,13.6,-1.4],[-a*.45,13.6,-1.4]])
-  s.beam(white,[2.4,3.8,3.8],[4.6,-6,11],2.6,.3)
+  if(stilts)s.beam(white,[2.4,3.8,3.8],[4.6,-6,11],2.6,.3)
 }
 
 // Side streets as the racers see them from above: a thread of light with a lamp
