@@ -334,8 +334,8 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
     // Everything that happens to a racer, then its picture.
     draw(now,passed,motion,nose) {
       veilLamp.power=0
-      for (const [i,a] of race.racers.entries()) {
-        const w=shows[i],mine=a===me
+      for (let i=0;i<shows.length;i++) {
+        const a=race.racers[i],w=shows[i],mine=a===me
         w.ended=w.guard>0&&a.guard<=0
         watch(a,w,now)
         // The road frame is enough to know how far away the show is.

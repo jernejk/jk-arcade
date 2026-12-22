@@ -326,7 +326,7 @@ function pads(root,race,list) {
       varying vec4 lane;
       varying float far, burst;
       void main() {
-        float x=lane.x,y=lane.y,hot=burst<.6?pow(1.-burst/.6,1.6):0.,k,white;
+        float x=lane.x,y=lane.y,hot=pow(max(0.,1.-burst/.6),1.6),k,white;
         float fade=fall(330.,420.,far),blur=smoothstep(60.,150.,far);
         if (lane.w<.5) {
           // Four arrows run ahead, brighter towards the front.

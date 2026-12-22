@@ -4,7 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {Color,Group,PerspectiveCamera} from '../vector-tide/three.mjs';
+import {Color,Group,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs';
+import {flareValue} from '../vector-tide/tune.mjs';
+import {pickSpots,spotUniforms} from '../vector-tide/spots.mjs';
 import {buildCourse,tracks,wrap} from '../vector-tide/tracks.mjs';
 import {Race,clamp,items,step} from '../vector-tide/race.mjs';
 import {makeShip,pilots} from '../vector-tide/ships.mjs';
@@ -23,8 +25,8 @@ function road(id){
  return roads.get(id);
 }
 // A race with its ships and effects, posed the way the renderer poses it.
-function stage({id='valley',pilot=0,format='race',motion=true}={}){
- const course=road(id),race=new Race(course,pilots,{pilot,format}),{me}=race;
+function stage({id='valley',course=road(id),pilot=0,format='race',motion=true}={}){
+ const race=new Race(course,pilots,{pilot,format}),{me}=race;
  const crew=new Group(),cam=new PerspectiveCamera(66,16/9,1,1100);
  const objects=race.racers.map(a=>{
   const group=new Group(),body=makeShip(a.id);
@@ -66,7 +68,7 @@ function stage({id='valley',pilot=0,format='race',motion=true}={}){
   // Me alone on a straight, with nobody and nothing around.
   alone(speed=78){
    race.time=8;race.layout.length=0;
-   for(const a of race.racers)if(a!==me)Object.assign(a,{s:me.s+course.length/2+a.grid*30,wait:0,speed:60});
+   for(const a of race.racers)if(a!==me)Object.assign(a,{s:course.length*.05+a.grid*30,wait:0,speed:60});
    Object.assign(me,{s:course.length*.55,x:0,vx:0,speed,wait:0});
    return s;
   },
@@ -108,6 +110,64 @@ function mayhem(race){
   if(!(a.boost>0)){a.charge=100;a.cooldown=0;race.boost(a)}
   if(!a.item&&Math.round(race.time*120+i*17)%130===0){a.item=keys[(i+Math.floor(race.time))%5];race.use(a)}
  }
+}
+
+// The lamps the renderer would choose for this moment, and how bright they make the
+// road right behind your ship, with the same sums as the shader (spots.mjs).
+function lamps(s){
+ pickSpots(s.cam.position);
+ return spotUniforms.shineSpot.value.map((v,i)=>({at:new Vector3(v.x,v.y,v.z),reach:v.w,tint:spotUniforms.shineTint.value[i].toArray()})).filter(l=>l.reach>0);
+}
+function lit(s){
+ const f=s.race.course.at(s.me.s-4,s.me.x);
+ return lamps(s).reduce((sum,{at,reach,tint})=>{
+  const d=at.sub(f.p),q=d.lengthSq(),k=q/reach**2;
+  return k<1?sum+(tint[0]+tint[1]+tint[2])/3*(1-k)**2*(.16+.84*Math.max(0,d.dot(f.up)/Math.sqrt(q+.01)))/(1+22*k):sum;
+ },0);
+}
+
+// What one graphics card forgives and the next one doesn't: a shader that looks
+// right on this Mac can draw black, or nothing at all, on a phone.
+const taken=new Set((
+ 'abs acos all any asin atan ceil clamp cos cross degrees determinant distance dot equal exp floor fract fwidth inverse inversesqrt length log max min mix mod normalize not pow radians reflect refract round sign sin smoothstep sqrt step tan texture transpose trunc '+
+ 'active asm cast class common enum extern external filter fixed flat goto half inline input interface invariant long namespace noinline output packed partition precise public resource sample short sizeof static superp template this typedef union unsigned using volatile'
+).split(' '));
+// From an opening bracket to the one that closes it.
+function closing(code,i){for(let depth=0;;i++){if(code[i]==='(')depth++;else if(code[i]===')'&&!--depth)return i}}
+function declared(code){
+ const names=[],types='float|int|bool|vec[234]|mat[234]',type=new RegExp(`^(?:${types})$`);
+ for(const m of code.matchAll(new RegExp(`\\b(?:${types})\\s+(\\w+)`,'g'))){
+  names.push(m[1]);
+  // And the ones that follow after a comma.
+  let depth=0;
+  for(let i=m.index+m[0].length;i<code.length;i++){
+   const c=code[i];
+   if('([{'.includes(c))depth++;
+   else if(')]}'.includes(c)&&--depth<0||c===';'&&!depth)break;
+   else if(c===','&&!depth){const next=/^\s*(\w+)/.exec(code.slice(i+1))?.[1];if(next&&!type.test(next))names.push(next)}
+  }
+ }
+ return names;
+}
+function doubts(source,fragment=true){
+ const code=source.replace(/\/\/.*$/gm,''),found=[];
+ // A step whose first edge is the higher one.
+ for(const [all,a,b] of code.matchAll(/\b(?:smoothstep|fall)\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/g))if(+a>=+b)found.push(all);
+ // A power of something that may be below zero.
+ const bare=text=>{
+  const m=/\b(?:max|clamp|abs|fract|length|distance|smoothstep|fall|step|exp|sqrt)\(/.exec(text);
+  return m?text.slice(0,m.index)+'1'+bare(text.slice(closing(text,m.index+m[0].length-1)+1)):text;
+ };
+ for(const m of code.matchAll(/\bpow\(/g)){
+  const all=code.slice(m.index,closing(code,m.index+3)+1);
+  let end=4,depth=0;
+  for(;depth||all[end]!==',';end++)depth+=all[end]==='('?1:all[end]===')'?-1:0;
+  if(/-|\b(?:sin|cos|dot)\(/.test(bare(all.slice(4,end))))found.push(all);
+ }
+ // A number that was blended across a triangle is hardly ever exactly 3.
+ if(fragment)for(const [all] of code.matchAll(/[!=]=\s*-?(?:\d+\.\d*|\.\d+)/g))found.push(all);
+ for(const name of declared(code))if(taken.has(name))found.push('a variable called '+name);
+ return found;
 }
 
 // A flash is a rise and a fall of more than a tenth of full light. This returns
@@ -185,10 +245,12 @@ test('a paused race draws exactly the same picture again',()=>{
  const s=stage();
  s.run(4).run(1.2,{each:mayhem});
  Object.assign(s.me,{charge:100,cooldown:0});s.race.boost(s.me);s.run(.25);
- const before=s.picture(),names=new Set(before.map(o=>o.name));
+ const before=s.picture(),light=lamps(s),names=new Set(before.map(o=>o.name));
  for(const name of ['Plasma','Wakes','Speed','Rings','Comet','Veil','Cords','Pickup lights'])assert.ok(names.has(name),name+' is on');
+ assert.ok(light.length>0);
  for(let i=0;i<30;i++)s.frame(0);
  assert.deepEqual(s.picture(),before);
+ assert.deepEqual(lamps(s),light);
  // And it goes on from there.
  s.run(.1);
  assert.notDeepEqual(s.picture(),before);
@@ -197,9 +259,108 @@ test('a paused race draws exactly the same picture again',()=>{
 test('the same race always looks the same: no dice, no wall clock',async()=>{
  const play=()=>stage({pilot:3}).run(3).run(1.5,{each:mayhem}).picture();
  assert.deepEqual(play(),play());
- for(const file of ['plasma','fx','fx-batch','fx-catch','fx-cords','fx-darts','fx-engine','fx-finish','fx-gates','fx-launch','fx-ribbons','fx-rings','fx-ripple','fx-road','fx-shells','fx-sparks','fx-speed','item-fx','pickups','vehicle','relay-arches']){
+ for(const file of ['plasma','fx','fx-batch','fx-catch','fx-cords','fx-darts','fx-engine','fx-finish','fx-gates','fx-launch','fx-light','fx-ribbons','fx-rings','fx-ripple','fx-road','fx-shells','fx-sparks','fx-speed','item-fx','pickups','vehicle','relay-arches']){
   const code=await readFile(new URL('../vector-tide/'+file+'.mjs',import.meta.url),'utf8');
   assert.doesNotMatch(code,/Math\.random|Date\.now|performance\.now|setTimeout|https?:/,file);
+ }
+});
+
+test('every shader of the racers means the same on every graphics card',async()=>{
+ // The meter itself.
+ assert.equal(doubts('float a=smoothstep(.9,.4,x),b=pow(sin(x),2.),c=pow(1.-x,3.),step=1.;if(a==1.)a=0.;').length,5);
+ assert.deepEqual(doubts('float a=1.-smoothstep(.4,.9,x),b=pow(max(0.,sin(x)),2.),wide=1.;if(int(a+.5)==1)a=0.;'),[]);
+ const seen=new Set();
+ for(const s of [stage(),stage({id:'brisbane',format:'relay'})])s.crew.traverse(o=>{
+  for(const m of [o.material,o.customDepthMaterial]){
+   if(!m?.isShaderMaterial||seen.has(m))continue;
+   seen.add(m);
+   assert.deepEqual(doubts(m.vertexShader,false),[],o.name+', corners');
+   assert.deepEqual(doubts(m.fragmentShader),[],o.name+', surface');
+   if(m===o.customDepthMaterial)continue;
+   // The last step cuts off impossible values, which the bloom would spread.
+   assert.match(m.fragmentShader,/#include <colorspace_fragment>/,o.name);
+   // With the full heat of a lamp every flame would bleach to white.
+   assert.equal(m.uniforms.glow,flareValue,o.name);
+  }
+ });
+ // Sixteen for the flames and the light under them, and ten for all the rest.
+ assert.ok(seen.size>=26,seen.size+' shaders');
+ for(const file of ['plasma','pickups','item-fx','relay-arches','vehicle','fx','fx-batch','fx-catch','fx-cords','fx-darts','fx-finish','fx-gates','fx-launch','fx-light','fx-ribbons','fx-rings','fx-ripple','fx-shells','fx-sparks','fx-speed'])
+  assert.doesNotMatch(await readFile(new URL('../vector-tide/'+file+'.mjs',import.meta.url),'utf8'),/glowValue/,file);
+});
+
+test('a boost lights up the road, and no lamp outlives its race',()=>{
+ const input={steer:0,gas:1,brake:0,drift:false};
+ const boost=(s,seconds)=>{s.me.charge=100;s.race.boost(s.me);return s.run(seconds,{input})};
+ const s=stage().alone().run(1,{input}),cruise=lit(s);
+ boost(s,.3);
+ const full=lit(s);
+ assert.ok(cruise>0&&full>cruise*4,cruise+' and '+full);
+ s.run(2.5,{input});
+ assert.ok(lit(s)<full*.3,'it goes out again');
+ // Another race on the same course keeps its road, so it has to put them out.
+ boost(s,.3);
+ stage();
+ assert.deepEqual(lamps(s),[]);
+ // The same goes for a race that is taken off the screen.
+ const gone=boost(stage().alone(),.3);
+ assert.ok(lamps(gone).length>0);
+ gone.crew.clear();
+ assert.deepEqual(lamps(gone),[]);
+ // The scenes of the story need all four for themselves.
+ const story=boost(stage({course:{...road('valley'),storyFinish:.9}}).alone(),.3);
+ assert.ok(story.count('Rings')>0);
+ assert.deepEqual(lamps(story),[]);
+});
+
+test('the light on the road never flashes more than three times in a second',()=>{
+ const input={steer:0,gas:1,brake:0,drift:false},keys=Object.keys(items);
+ const steadily=(level,rate,what)=>{
+  const most=Math.max(...level),worst=flashes(level.map(v=>v/most),rate);
+  assert.ok(most>.5,what+': at most '+most);
+  assert.ok(worst<=3,`${what}: ${worst} in a second`);
+ };
+ for(const [id,pilot] of [['valley',1],['circuit',1],['circuit',4]]){
+  // Half a minute of a race with the eight drivers of the game.
+  const race=[],s=stage({id,pilot}).run(4);
+  s.run(30,{after:()=>race.push(lit(s))});
+  steadily(race,60,`a race on ${id}, ship ${pilot}`);
+  // And everything that one ship can do, without a pause: boost after boost, one
+  // power-up after the other, and a knock on the rail every half a second.
+  const own=[],busy=stage({id,pilot}).alone().run(1,{input});
+  busy.run(12,{fps:120,input,each(r){
+   const n=Math.round(r.time*120),a=busy.me;
+   a.x=0;
+   if(!(a.boost>0)){a.charge=100;a.cooldown=0;r.boost(a)}
+   if(n%60===0)a.wall=.4;
+   if(n%130===0){a.item=keys[Math.floor(r.time)%5];r.use(a)}
+  },after:()=>own.push(lit(busy))});
+  steadily(own,120,`ship ${pilot} alone on ${id}`);
+ }
+ // Reduced motion: it comes on, stays as it is, and goes.
+ const s=stage({motion:false}).alone(),level=[];
+ s.run(1,{input});s.me.charge=100;s.race.boost(s.me);s.run(.2,{input});
+ s.run(.6,{input,each:race=>{s.me.impact=race.time%.2<.1?.6:0},after:()=>level.push(lit(s))});
+ assert.ok(Math.max(...level)/Math.min(...level)<1.06,Math.min(...level)+' to '+Math.max(...level));
+});
+
+test('only the pickups close to you throw a shadow',()=>{
+ for(const at of [.2,.5,.8]){
+  const s=stage(),{race,me}=s,L=race.course.length;
+  s.run(.1);
+  me.s=L*at;s.frame(0);
+  let near=0;
+  for(const name of ['Floating boxes','Floating crystals']){
+   const m=s.mesh(name),all=m.geometry.instanceCount;
+   m.onBeforeShadow();
+   const low=m.geometry.instanceCount;
+   m.onAfterShadow();
+   assert.equal(m.geometry.instanceCount,all,'the picture itself keeps them all');
+   assert.equal(m.castShadow,low>0,name);
+   near+=low;
+  }
+  const waiting=race.layout.filter(g=>g.type!=='pad'&&wrap(g.s-me.s+35,L)-35<62).length;
+  assert.equal(near,waiting,'at '+at);
  }
 });
 

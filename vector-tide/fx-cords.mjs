@@ -69,7 +69,7 @@ export function cords(root,name,capacity) {
     // The direction at a point comes from its neighbours, so a bend has no seams.
     for (let i=start;i<n;i++) {
       const a=points[Math.max(start,i-1)],b=points[Math.min(n-1,i+1)],k=i*floats+8
-      const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=Math.hypot(x,y,z)||1
+      const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,l=Math.sqrt(x*x+y*y+z*z)||1
       data[k]=x/l;data[k+1]=y/l;data[k+2]=z/l
     }
     if (n-start<2) n=start

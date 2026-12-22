@@ -94,6 +94,10 @@ export function ribbons(root,racers,extra=[]) {
         vec3 axis=normalize(cross(d.xyz,eye)+1e-5);
         float lean=dot(axis,q.xyz),wide=girth*sqrt(lean*lean+.05);
         bool cut=abs(a3.y-b3.y)>.5||abs(a0.w-b0.w)>12.||b1.w<0.||a1.w<0.;
+        // A piece goes when its younger end has faded out. Both ends decide this
+        // together, or the one that is gone would pull its corners across the view.
+        bool silk=ship&&abs(home-s.x)<.5&&b3.x>line-.04;
+        cut=cut||!silk&&now-b3.x>(ship?.40+.34*max(a2.w,b2.w):life);
         // Silk has a real width that turns as it flies, so you see both sides.
         vec3 weft=q.xyz*cos(twist)+up*sin(twist),face=normalize(cross(weft,d.xyz));
         cloth=vec2(dot(face,vec3(.349,.848,.399)),dot(face,normalize(eye)));
@@ -103,7 +107,7 @@ export function ribbons(root,racers,extra=[]) {
         float near=smoothstep(1.8,4.6,-(viewMatrix*vec4(at,1.)).z);
         state=vec4(l.z*mix(q.w,1.,win)*fade*start*near,heat,look,behind-ride*s.w);
         place=vec4(position.x,behind,win,girth);
-        gl_Position=cut||state.x<.003&&fade<=0.?vec4(0.,0.,2.,1.):projectionMatrix*view;
+        gl_Position=cut?vec4(0.,0.,2.,1.):projectionMatrix*view;
       }`,
     fragmentShader:`${glaze}
       uniform float prize;
@@ -219,7 +223,7 @@ export function ribbons(root,racers,extra=[]) {
   // Move the head of a lane to where its ship is now.
   function lay(lane,p,side,forward,strength,heat,time,reach,opacity=1) {
     const h=track[lane],{dir}=h
-    let dx=p.x-h.x,dy=p.y-h.y,dz=p.z-h.z,d=Math.hypot(dx,dy,dz)
+    let dx=p.x-h.x,dy=p.y-h.y,dz=p.z-h.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)
     if (h.begun&&d>jump) cut(lane)
     if (!h.begun) {
       h.begun=true;h.head=0;h.far=0;h.x=p.x;h.y=p.y;h.z=p.z

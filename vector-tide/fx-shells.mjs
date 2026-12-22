@@ -44,12 +44,12 @@ export function comets(root,capacity=8) {
         float u=position.x,a=position.y*6.28318,c=cos(a),s=sin(a);
         state=vec4(place.w,across.w,over.w,along.w);
         float back=8.8*pow(u,1.25),z=-3.35+back+state.y*5.*u;
-        float blunt=exp(-back*.95),open=1.92*sqrt(1.-blunt)+.055*back;
+        float blunt=exp(-back*.95),cap=sqrt(max(0.,1.-blunt)),open=1.92*cap+.055*back;
         // The hem flutters, the cap in front stands still.
         float r=open*(1.+.05*u*sin(a*3.+z*1.1-time*8.+state.w))*(1.+.30*state.y);
         float high=.10+s*r*.74;
         vec3 p=stand(vec3(c*r,high,z));
-        vec3 normal=normalize(turnBy(vec3(c,s/.74,-.9*blunt/max(.12,sqrt(1.-blunt))-.05)));
+        vec3 normal=normalize(turnBy(vec3(c,s/.74,-.9*blunt/max(.12,cap)-.05)));
         vec3 eye=cameraPosition-p;
         rim=1.-abs(dot(normal,normalize(eye)));
         // Its middle flies 1.3 m above the deck. It fades out before it gets there,
@@ -67,7 +67,8 @@ export function comets(root,capacity=8) {
       // One row of pointed tongues around the hem: how deep inside a tongue we
       // are (x, below zero is outside) and how close to its tip (y).
       vec2 tongues(float n,float seed,float shortest,float spare) {
-        float z=spot.w,cell=spot.y*n,id=mod(floor(cell),n),h=hash(id+seed+state.w);
+        // The last tongue meets the first one. The half keeps mod() off its edge.
+        float z=spot.w,cell=spot.y*n,id=floor(mod(floor(cell)+.5,n)),h=hash(id+seed+state.w);
         float far=shortest+spare*h+.07*sin(time*(4.+3.*h)+h*40.);
         float c=fract(cell)-.5+.20*spot.x*sin(z*1.25-time*(8.+3.*h)+h*20.);
         float tip=clamp(spot.x/far,0.,1.);
@@ -161,7 +162,7 @@ export function veils(root,capacity=8) {
         // A hit runs around the glass and lifts one panel after the other.
         float angle=acos(clamp(dot(hub,blow.xyz),-1.,1.)),age=blow.w;
         float wave=age>=0.&&age<1.?exp(-square((angle-.15-age*3.6)/.42))*(1.-age):0.;
-        float first=age>=0.&&age<1.?exp(-angle*angle*3.)*pow(1.-age,3.):0.;
+        float first=age>=0.&&age<1.?exp(-angle*angle*3.)*pow(max(0.,1.-age),3.):0.;
         vec3 at=hub*(1.+.10*wave-.06*first-.16*(1.-k))+c*smoothstep(0.,.30,k);
         vec3 size=vec3(2.30,1.78,3.05);
         vec3 p=stand(at*size),n=normalize(turnBy(hub/size)),eye=cameraPosition-p;

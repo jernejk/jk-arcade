@@ -48,7 +48,7 @@ export function createFX(crew,race) {
     const d={e:engine(),jets:ports.length,first:lane,skid:0,vapour:-1,step:0,charged:0,wall:0,impact:0,scrape:0,blade:0,shed:0,
       // `push` is the colour of a boost: the ship's own, or the gold of a Comet.
       color:display(tone),burn:display(p.burn),mouth:display(p.mouth),push:display(p.burn),
-      lamp:lamp(46),light:new T.Color(p.burn),
+      lamp:lamp(46),light:new T.Color(p.burn),glow:0,near:0,
       ember:matter(p.mouth,p.burn,{weight:.16,bounce:.5,drag:1.1,blur:.018}),
       chips:matter(tone,tone,{weight:1.15,bounce:.42,drag:.7,kind:kinds.shard,solid:.97,heat:0})}
     lane+=ports.length
@@ -100,8 +100,9 @@ export function createFX(crew,race) {
   // The renderer leaves out the ships behind you. Their trails go on, laid from
   // the road, so that one that overtakes you, or poses for a photo, has its own.
   function unseen(d,a,o,now) {
-    const reach=o.body.userData.flame.material.uniforms.drive.value.x,heat=clamp(d.e.heat)
-    for (const [j,jet] of o.body.userData.jets.entries()) {
+    const {flame,jets}=o.body.userData,reach=flame.material.uniforms.drive.value.x,heat=clamp(d.e.heat)
+    for (let j=0;j<jets.length;j++) {
+      const jet=jets[j]
       place(f,a.s-jet.z,a.x+jet.x,1.29+jet.y)
       wakes.lay(d.first+j,f.p,f.right,f.dir,smooth(8,62,a.speed)*.80,heat,now,reach,1)
     }
@@ -130,15 +131,20 @@ export function createFX(crew,race) {
   // --- Light ------------------------------------------------------------------
   // The flame lights the road, the rails and whoever is near. A boost lights up
   // everything around it. `rev` is the engine on the start line.
-  function shine(d,a,o,now,motion,dist,rev) {
-    const {lamp:l}=d,fire=comet(a,now),mine=a===me
-    const idle=mine?(.06+.18*clamp(a.speed/90))*(motion?.4+.6*d.e.gas:1):0
-    const heat=motion?clamp(d.e.heat,0,1.2):clamp(a.boost*4)
-    l.power=Math.max(idle+(1.7+.6*fire)*heat,.8*rev)*smooth(150,90,dist)
-    if (l.power<.002) return
+  function shine(d,a,o,now,passed,motion,dist,rev) {
+    const {lamp:l}=d,mine=a===me,seen=o.group.visible
+    // The light has a memory of its own, or the road would flicker: it comes up with
+    // the flame and lingers a little. It does not follow the breath an engine takes
+    // before a kick, and a ship that leaves the picture takes its light along slowly.
+    const heat=motion?clamp(d.e.heat,0,1.2):clamp(a.boost*4),held=now-d.e.kick<.22&&heat<d.glow
+    if (!held) d.glow+=(heat-d.glow)*(1-Math.exp(-passed*(heat>d.glow?26:3.4)))
+    d.near+=((seen||mine?1:0)-d.near)*(1-Math.exp(-passed*9))
+    const fire=comet(a,now),idle=mine?(.06+.18*clamp(a.speed/90))*(motion?.4+.6*d.e.gas:1):0
+    l.power=Math.max(idle+(1.7+.6*fire)*d.glow,.8*rev)*smooth(150,90,dist)*d.near
+    if (l.power<.002) {l.power=0;return}
     // It hangs well behind the hull, which would lose its shading otherwise.
-    if (o.group.visible) local(l.position,o,0,1.7,4.4+1.4*heat)
-    else l.position.copy(place(f,a.s-3.4,a.x,1.6).p)
+    if (seen) local(l.position,o,0,1.7,4.4+1.4*d.glow)
+    else l.position.copy(place(f,a.s-4.4-1.4*d.glow,a.x,3).p)
     l.color.copy(d.light).lerp(amber,fire)
   }
   // Metal on metal. Hits that follow each other quickly share one flash.
@@ -394,8 +400,7 @@ export function createFX(crew,race) {
       const held=count<0?0:race.time===0?1:a.speed===0?smooth(1.5,.8,now):0
       const rev=held>0?held*revs(count,stagger(i)):0
       if (seen) {pose(d.e,o,a,a.id,t,now,motion,rev);o.body.updateWorldMatrix(true,false)}
-      if (seen||mine) shine(d,a,o,now,motion,mine?0:dist,motion?rev:0)
-      else d.lamp.power=0
+      shine(d,a,o,now,passed,motion,mine?0:eye.distanceTo(place(f,a.s,a.x).p),motion?rev:0)
       if (motion&&!race.done&&(seen||mine)) {
         scrape(d,a,now,passed,mine?0:dist,mine&&nose)
         knock(d,a,i,now,mine?0:dist)
