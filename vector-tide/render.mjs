@@ -16,7 +16,12 @@ import { createFX } from './fx.mjs';
 import { arches } from './relay-arches.mjs';
 import { buildFestival } from './festival-shows.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
-import { thin } from './tune.mjs';
+import { thin,burn } from './tune.mjs';
+import { Picture } from './post.mjs';
+import { light,LAMPS,SUN,SKY,shadeTint,deckSun,deckWet } from './light.mjs';
+import { Shade,solid } from './shade.mjs';
+import { lookOf,eveningOf,blend,chapter } from './looks.mjs';
+import { shine } from './shine.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -35,9 +40,10 @@ export function skipHiddenStoryTransforms(group){
 // A ready shader still waits for its first draw to build the pipeline and send
 // the geometry. Behind the title card, draw every part of the story once into
 // a corner that the card's own picture then covers, and put every flag back.
+// Where the picture has a buffer of its own, a tiny one like it is that corner.
 // The budget is in milliseconds a frame; with none left, draw a single part.
 // Returns true while there is more to do.
-function rehearsal(renderer,scene,parts){
+function rehearsal(renderer,picture,scene,parts){
  let ready=false,next=0;
  function once(part,camera){
   const hidden=[],culled=[],unmeasured=[];
@@ -46,9 +52,12 @@ function rehearsal(renderer,scene,parts){
    if(o.frustumCulled){o.frustumCulled=false;culled.push(o)}
    for(const shape of [o,o.geometry])if(shape?.boundingSphere===null)unmeasured.push(shape);
   });
-  renderer.setScissor(0,0,2,2);renderer.setScissorTest(true);
-  renderer.render(scene,camera);
-  renderer.setScissorTest(false);
+  if(picture.on)picture.rehearse(scene,camera);
+  else{
+   renderer.setScissor(0,0,2,2);renderer.setScissorTest(true);
+   renderer.render(scene,camera);
+   renderer.setScissorTest(false);
+  }
   for(const o of hidden)o.visible=false;
   for(const o of culled)o.frustumCulled=true;
   for(const shape of unmeasured)shape.boundingSphere=null;
@@ -63,10 +72,22 @@ function rehearsal(renderer,scene,parts){
  };
 }
 
+const ahead=new T.Vector3();
+
 export class Visuals {
  constructor(canvas){
   const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:true,stencil:false});
   this.renderer=gpu;this.cam=new T.PerspectiveCamera(60,1,1,1100);
+  // Photo mode and the river draw with a plain render call too. Whoever draws
+  // this scene to the canvas gets the finished picture.
+  const paint=gpu.render.bind(gpu);
+  this.picture=new Picture(gpu,paint);this.shade=new Shade(gpu);
+  this.develop=()=>this.picture.draw(this.scene,this.through,this.sky.uniforms.sun.value);
+  gpu.render=(scene,camera)=>{
+   if(this.picture.on&&scene===this.scene&&!gpu.getRenderTarget())this.finish(camera);
+   else paint(scene,camera);
+  };
+  this.close={centre:new T.Vector3(),reach:40};this.wide={centre:new T.Vector3(),reach:200};
   this.canvas=canvas;this.pixel=1;this.quality='auto';this.slow=0;
   this.clock=0;this.resize();
  }
@@ -77,6 +98,8 @@ export class Visuals {
   const resize=w!==this.w||h!==this.h||this.scale!==scale;
   if(!resize&&this.seam===seam&&this.quality===quality)return false;
   this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);
+  this.picture.on=quality!=='low'&&quality!=='saver';
+  if(!this.picture.on){this.picture.free();this.shade.free()}
   this.w=w;this.h=h;c.aspect=w/h;
   // Window and visualViewport often report the same fold. Assigning the
   // canvas dimensions again clears the image, even if the size is unchanged.
@@ -91,9 +114,13 @@ export class Visuals {
  load(course){
   if(this.course===course)return;
   this.resetBudget();
-  this.water?.dispose();
+  this.water?.dispose();this.surfaces?.dispose();
   if(this.scene)dispose(this.scene);
   this.course=course;this.showID=-1;this.race=null;this.fx=null;
+  this.look=lookOf(course);this.evening=eveningOf(course);this.night=lookOf(course);
+  // Scenery bakes its colours while it is built. Bake plain paint: the last
+  // circuit's glow would stay in this one's walls.
+  burn(1);
   const scene=this.scene=new T.Scene(),group=new T.Group();
   this.sky=backdrop(scene,course);
   this.crew=new T.Group();scene.add(this.crew);
@@ -108,12 +135,17 @@ export class Visuals {
   this.festival=course.festival?buildFestival(scene,context.course):null;
   this.pip=course.noPassport?null:hitchhiker(scene,context.course);
   this.lightBridge=group.userData.lightBridge;
+  this.sun=scene.children.find(o=>o.isDirectionalLight);
+  this.sunPlain=this.sun.position.clone();
+  // Everything is in place: turn plain faces into neon, glass and metal.
+  this.surfaces=shine(scene,course,this.sky.uniforms);
+  solid(scene);this.shade.renew();
   // A story meets most of its materials mid-ride, and a first draw waits for
   // its shader. Prepare them all now, while the title card is up.
   this.storyRehearsal=null;
   if(course.storyFinish){
    this.renderer.compile(scene,this.cam);
-   this.storyRehearsal=rehearsal(this.renderer,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
+   this.storyRehearsal=rehearsal(this.renderer,this.picture,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
   }
  }
  clear(){
@@ -123,6 +155,7 @@ export class Visuals {
   if(this.showID===id)return;
   this.clear();this.showID=id;
   this.hero=vehicle(pilots[id].color,id,this.roadSurface);this.crew.add(this.hero.group);
+  this.surfaces.dress(this.crew);solid(this.crew,true);
  }
  grid(race,ghost,ghostPilot=race.me.id){
   this.clear();this.race=race;this.cameraX=race.me.x;
@@ -138,10 +171,11 @@ export class Visuals {
   }
   this.pickups=race.relay?arches(this.crew,race):dressing(this.crew,race);
   this.fx=createFX(this.crew,race);
+  this.surfaces.dress(this.crew);solid(this.crew,true);
   if(this.course.storyFinish){
    // The ship first appears a few seconds in.
    this.renderer.compile(this.crew,this.cam,this.scene);
-   this.shipRehearsal=rehearsal(this.renderer,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
+   this.shipRehearsal=rehearsal(this.renderer,this.picture,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
   }
  }
  adapt(dt){
@@ -149,6 +183,54 @@ export class Visuals {
   // A steady 45–48 fps still has headroom to gain from a smaller buffer.
   this.slow=clamp(this.slow+(dt>.0205?1:-.55),0,31);
   if(this.slow>28&&this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
+ }
+ // Hand the look of this moment to everything that shades with it. The story
+ // changes its light along the road, and so does a circuit that drives into the
+ // night.
+ shine(along){
+  const {look,evening,course,picture:{on}}=this;
+  if(course.storyFinish)chapter(look,along/course.length);
+  else if(evening)blend(look,evening,this.night,this.sky.uniforms.dark.value);
+  const heat=on?look.heat:1;
+  light[LAMPS]=heat;burn(heat,on?look.exposure:1);
+  this.sky.uniforms.heat.value=on?look.disc:1;
+  light[SUN]=on?look.sun:0;light[SKY]=on?look.sky:0;
+  shadeTint.set(look.tint);deckSun.set(look.road);
+  deckWet[0]=on?look.wet:0;deckWet[1]=look.pools;
+  this.picture.spill=look.spill;
+ }
+ // Shadows fall away from the sun one sees, though that sun stands lower: it
+ // would leave whole streets dark. The story moves its own.
+ raise(){
+  const {sun,look}=this;
+  if(this.course.storyFinish)return;
+  if(!this.picture.on){sun.position.copy(this.sunPlain);return}
+  const {x,z}=this.sky.uniforms.sun.value,turn=look.turn*Math.PI/180,c=Math.cos(turn),s=Math.sin(turn);
+  sun.position.set(x*c-z*s,Math.hypot(x,z)*Math.tan(look.high*Math.PI/180),x*s+z*c);
+ }
+ // What the two shadow maps cover: the road ahead of the camera, or the subject
+ // of a composed shot, which stands still while the camera moves around it.
+ cover(view,shot){
+  const {close,wide,cam}=this,stop=shot?.stop;
+  if(stop?.look&&(view==='festival'||view==='lookout'||view==='atlas'||shot.kind==='landmark')){
+   close.centre.fromArray(stop.look);wide.centre.copy(close.centre);
+   const away=close.centre.distanceTo(ahead.fromArray(stop.eye));
+   close.reach=clamp(Math.round(away*.45),30,150);wide.reach=clamp(Math.round(away*1.6),160,420);
+   return;
+  }
+  const posing=view==='home'||view==='pilot';
+  cam.getWorldDirection(ahead).setY(0).normalize();
+  close.reach=posing?12:40;close.centre.copy(cam.position).addScaledVector(ahead,posing?8:28);
+  wide.reach=200;wide.centre.copy(cam.position).addScaledVector(ahead,150);
+ }
+ finish(camera){
+  const {look,scene,picture}=this;
+  picture.contact=look.contact;picture.shafts=look.shafts;picture.gloss=look.wet>0?1:0;
+  picture.breathe(scene.fog.color,look.haze/1000,this.sky.uniforms.sunColor.value,look.glare);
+  picture.grade(look);
+  this.through=camera;
+  this.shade.aim(camera,this.sun.position,this.close,this.wide,2048);
+  this.shade.with(scene,look.shade,this.develop);
  }
  draw(dt,view='home',motion=true,shot=null){
   this.clock+=dt;
@@ -159,7 +241,7 @@ export class Visuals {
   // the first few metres. Keep the depth range tight on long city shots.
   cam.near=view==='atlas'||view==='lookout'||shot?.kind==='landmark'?1.5:1;
   cam.clearViewOffset();
-  let trigger=cam;
+  let trigger=cam,along=0;
   if(view==='festival'){
    landmarkCamera(cam,shot.stop,shot.t);
    const x=this.seam==='vertical'?.25:shot.preview&&wide?-.19:0;
@@ -175,7 +257,8 @@ export class Visuals {
   }else if(view==='atlas'){
    landmarkCamera(cam,shot.stop,shot.t);
    cam.setViewOffset(this.w,this.h,this.seam==='vertical'?this.w*.25:0,this.h*(this.seam==='horizontal'?.24:.10),this.w,this.h);
-   trigger=c.storyFinish?{s:(shot.stop.preview??shot.stop.at)*c.length}:undefined;
+   along=(shot.stop.preview??shot.stop.at)*c.length;
+   trigger=c.storyFinish?{s:along}:undefined;
   }else if(view==='home'||view==='pilot'){
    const f=c.at(13),hero=this.hero;
    hero.group.position.copy(f.p);
@@ -200,6 +283,7 @@ export class Visuals {
   }else{
    const r=this.race,review=view==='review'?shot:null,a=review?review.pilot:r.me;
    const angle=shot?shot.kind:this.angle;
+   along=a.s;
    this.pickups(idle,a.s,motion,review);
    for(let i=0;i<r.racers.length;i++){
     const b=review?a:r.racers[i],o=this.objects[i],isMe=b===a;
@@ -291,6 +375,8 @@ export class Visuals {
    });
   }
   this.pip?.animate(idle,cam);
+  this.shine(along);this.raise();this.cover(view,shot);
+  this.surfaces.update(idle,this.quality,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
   // Whoever starts early finishes the rehearsal in the opening shot, one part
   // a frame. Those frames say nothing about the device, so adapt() skips them.
