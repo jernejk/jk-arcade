@@ -918,7 +918,7 @@ function stages(k,{group,course,scene,sky,camera}){
    void main(){
     vec2 d=(sparkUV-.5)*2.;float angle=atan(d.y,d.x);
     float rim=1.-smoothstep(.011,.072,abs(length(d)-.75));
-    float breaks=.36+.64*pow(.5+.5*sin(angle*8.+.4),8.);
+    float breaks=.36+.64*pow(max(0.,.5+.5*sin(angle*8.+.4)),8.);
     float rays=pow(abs(cos(angle*3.+.4)),14.);
     float spark=1.-smoothstep(.02,.15+.62*rays,length(d));
     float crack=spark*pulse*pulse+exp(-16.*dot(d,d))*.66;

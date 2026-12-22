@@ -77,10 +77,10 @@ void main(){
  float r=length(at);
  if(r>1.)discard;
  // Round lobes on a round body: the edge of a cloud, not of a mist.
- float n=noise(at*1.55+puff*37.)*.72+noise(at*3.7-puff*19.)*.28,k=atan(at.y,at.x);
+ float n=noise(at*1.55+puff*37.)*.72+noise(at*3.7-puff*19.)*.28,k=atan(at.y,at.x+1e-5);
  float lobes=.5+.5*abs(sin(k*2.5+puff*23.));
  float edge=r*(1.22-.26*lobes)+(n-.5)*.55+.8*age*age*age;
- float body=smoothstep(.86,.86-lip,edge)*smoothstep(0.,.26,above);
+ float body=(1.-smoothstep(.86-lip,.86,edge))*smoothstep(0.,.26,above);
  float top=smoothstep(-lip,lip*1.3,flat_.y*.75+flat_.x*.22-.05+(n-.5)*1.1+.12*lobes);
  // The hour of the day is in the haze. Each billow has a tone of its own, or
  // many of them together turn into one flat wall.
@@ -107,7 +107,7 @@ void main(){
   float w=max(size,px*.8);
   mv.xy+=way*position.y*(w+speed*.035)+vec2(-way.y,way.x)*position.x*w;
  }else if(kind>1.5&&kind<2.5){ // a flame stands on its foot
-  fade=smoothstep(0.,.16,a)*pow(1.-a,.7);
+  fade=smoothstep(0.,.16,a)*pow(max(0.,1.-a),.7);
   mv.xy+=vec2(position.x*size*.55,(position.y*.5+.5)*size*1.5);
  }else if(kind>5.5&&kind<6.5){ // steel on glass: a small star, turned its own way
   float s=sin(seed*6.3),c=cos(seed*6.3);
@@ -130,15 +130,15 @@ void main(){
   float w=(1.-p.y)*.8*smoothstep(0.,.12,p.y)+.05;
   float edge=abs(p.x+(n-.5)*.9*p.y);
   // Two clear tones: a red tongue with a yellow heart.
-  k=smoothstep(w,w*.62,edge)*(1.-smoothstep(.62,.9,p.y+(n-.5)*.5));
-  float heart=smoothstep(w*.62,w*.3,edge)*(1.-smoothstep(.26,.5,p.y+(n-.5)*.4));
+  k=(1.-smoothstep(w*.62,w,edge))*(1.-smoothstep(.62,.9,p.y+(n-.5)*.5));
+  float heart=(1.-smoothstep(w*.3,w*.62,edge))*(1.-smoothstep(.26,.5,p.y+(n-.5)*.4));
   c=mix(c,vec3(1.,.5,.1)*1.7,heart);k*=.94;hide=.9;
  }else if(kind>.5&&kind<1.5){k=pow(max(0.,1.-r),1.2)*1.5;hide=.8;}
  else if(kind>5.5&&kind<6.5){float f=max(0.,1.-r);k=min(1.4,f*exp(-abs(at.x*at.y)*85.)*1.7+pow(f,7.)*2.);c=mix(c,vec3(1.,.97,.9),f*f);hide=.7;}
  else{ // a lamp has a hard core, a glow has none
-  float f=max(0.,1.-r),hard=(kind>3.5&&kind<4.5)||(kind>6.5&&kind<7.5)?1.:0.,glow=kind>4.5&&hard<.5?1.:0.,core=hard*smoothstep(.34,.12,r);
+  float f=max(0.,1.-r),hard=(kind>3.5&&kind<4.5)||(kind>6.5&&kind<7.5)?1.:0.,glow=kind>4.5&&hard<.5?1.:0.,core=hard*(1.-smoothstep(.12,.34,r));
   k=f*f*mix(1.,f,glow)*(.9+.35*hard)+core;
-  c=mix(c,vec3(1.,.96,.86),smoothstep(.42,.05,r)*.8*(1.-glow));
+  c=mix(c,vec3(1.,.96,.86),(1.-smoothstep(.05,.42,r))*.8*(1.-glow));
   hide=mix(mix(.6,.95,core),.22,glow);
  }
  gl_FragColor=shone(c*burn,tone.a*k,hide);
@@ -374,7 +374,7 @@ void main(){
  mv.xy+=position.xy*size;at=position.xy;c=tone.rgb;
  k=(.93+.07*sin(t*3.1+tone.w*41.))*exp(-pow(d*mix(.0019,.0012,night),2.))*mix(mix(.42,.62,smoothstep(30.,120.,d)),1.,night)*smoothstep(2.,8.,d);
  // Near by, a lamp that blooms has a glow already.
- wide=.42*(1.-.65*smoothstep(1.,1.3,lamp)*smoothstep(150.,50.,d));
+ wide=.42*(1.-.65*smoothstep(1.,1.3,lamp)*(1.-smoothstep(50.,150.,d)));
  pale=smoothstep(.5,.85,tone.g/max(tone.r,.001));
  gl_Position=projectionMatrix*mv;
 }`,

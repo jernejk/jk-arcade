@@ -154,7 +154,7 @@ float grain(vec2 p){
  outgoingLight+=(diffuseColor.rgb*2.+.02)*lamp;
  for(int i=0;i<2;i++){
   float d=distance(onField.xz,ring[i].xy)-ring[i].z;
-  float front=smoothstep(5.,0.,d)*smoothstep(-16.,0.,d),lip=smoothstep(1.3,0.,abs(d));
+  float front=(1.-smoothstep(0.,5.,d))*smoothstep(-16.,0.,d),lip=1.-smoothstep(0.,1.3,abs(d));
   outgoingLight+=ring[i].w*(front*vec3(.1,.075,.07)+lip*vec3(.42,.27,.15));
  }
 }
