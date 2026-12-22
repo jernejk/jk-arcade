@@ -112,6 +112,17 @@ export function boat(s,{hull=0x2f6f8f,rim=0xffe2a8,long=2.2,lantern=true,sail=nu
  if(sail){s.beam(wood,[0,.2,.3],[0,4.2,.3],.09);s.face(sail,[0,.9,.25],[0,4.1,.3],[.15,.95,-long]);}
 }
 
+// A rowing boat under a paper lantern. The flame sits low, so the paper is bright there
+// and dark at the crown.
+export function lanternBoat(s){
+ boat(s,{hull:0xa8545c,rim:0xffe2a8,long:1.9,lantern:false});
+ const band=(low,high)=>[low,high,high,low];
+ turned(s,[band('#ffdf9c','#ffc268'),band('#ffbd60','#ef8c40'),band('#e88740','#c25a35'),band('#b95233','#7c3437'),0x5a2f3c],0,2.45,0,[[.4,0],[1.2,.55],[1.48,1.45],[1.2,2.4],[.42,3.05],[0,3.1]],9,.2);
+ s.drum('#fff3cc',0,2.12,0,.2,.1,.34,5);
+ for(const [x,z] of [[-1,-1],[1,-1],[1,1],[-1,1]])s.stick(0x6a4a3a,[x*.3,2.5,z*.3],[x*.6,.56,z*1.15],.07);
+ s.block('#ffd98c',0,.98,1.86,.14,.2,.14);s.stick(ink,[0,.5,1.9],[0,1.1,1.86],.05);
+}
+
 // --- ground -------------------------------------------------------------------------------------
 
 // A raised pavement along the road from p0 to p1, between x0 and x1. With `piers` it

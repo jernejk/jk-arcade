@@ -199,10 +199,14 @@ export function airs(parent,course,{seed=5,name=parent.name}={}){
    }
   },
   flash(where,at,{size=5,life=.6,rgb=tones.white,last=size*1.4,late=0}={}){const p=spot(where);add(glow,p.x,p.y,p.z,when(at)+late,0,0,0,life,size,last,0,rgb,0)},
-  // A window that comes down: splinters that turn over and catch the light.
-  glass(where,at,{n=40,wide=6,high=5,deep=1,rgb=tones.ice,out=[0,0,0],size=.26,life=1.9,late=0}={}){
-   const p=spot(where),s=when(at)+late;
-   for(let i=0;i<n;i++)add(glow,p.x+spread(wide/2),p.y+spread(high/2),p.z+spread(deep),s+next()*.25,out[0]*(.4+next())+spread(1.8),out[1]+spread(1.6),out[2]*(.4+next())+spread(1.8),life*(.6+.5*next()),size*(.5+next()),size*.5,9.5,rgb,8);
+  // A window that comes down: splinters that turn over and catch the light. `yaw` is
+  // where the wall looks, `out` how hard they fly off it.
+  glass(where,at,{n=40,wide=6,high=5,deep=1,rgb=tones.ice,out=2,yaw=0,size=.26,life=1.9,late=0}={}){
+   const p=spot(where),s=when(at)+late,c=cos(yaw),e=sin(yaw);
+   for(let i=0;i<n;i++){
+    const w=spread(wide/2),d=spread(deep),v=out*(.3+next());
+    add(glow,p.x+w*c+d*e,p.y+spread(high/2),p.z-w*e+d*c,s+next()*.25,v*e+spread(1.8),.4*out+spread(1.6),v*c+spread(1.8),life*(.6+.5*next()),size*(.5+next()),size*.5,9.5,rgb,8);
+   }
   },
   // Something heavy that drops from `where` for `span` seconds, with its own dust.
   streak(where,to,at,{span=1.2,size=.5,rgb=tones.stone,late=0,n=5}={}){

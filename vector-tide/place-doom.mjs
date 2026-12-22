@@ -3,7 +3,9 @@
 // hidden and costs nothing.
 import {quietCity} from './place-quiet.mjs';
 import {clockmakersRow} from './place-clocks.mjs';
+import {nightFerries} from './place-isles.mjs';
+import {theMuster,theReturn} from './place-muster.mjs';
 
 const all=(context,...places)=>{const list=places.map(build=>build(context));return (t,p)=>{for(const place of list)place(t,p)}};
 export const firstLapPlaces=context=>all(context,quietCity);
-export const secondLapPlaces=context=>all(context,clockmakersRow);
+export const secondLapPlaces=context=>all(context,clockmakersRow,nightFerries,theReturn,theMuster);

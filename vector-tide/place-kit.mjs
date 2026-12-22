@@ -319,7 +319,6 @@ function where(a,S){
  return here;
 }
 const nearest=(a,b,w)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return a+d*w};
-const was={at:new T.Vector3(),yaw:0,metres:0};
 
 // Everybody in one draw. `people` is a list of
 //   {at:[p,x,h], yaw, size, look, phase, acts:[{p, do, to:[[p,x,h],…], speed, yaw, once, u}, …]}
@@ -331,19 +330,23 @@ const was={at:new T.Vector3(),yaw:0,metres:0};
 // A group that comes and goes together is a crew: {when:[from,to], looks:[…], people:[…]}.
 // Its people name their look by its place in `looks`. Crews and single people can be
 // mixed in one list, and whoever is not there costs nothing.
+//
+// Whoever stands on something of its own, a roof, a landing or a boat, gets `on`: the
+// matrix of that thing, in metres. Their places are then [x,y,z] on it, and yaw 0 is its
+// front. The matrix may move, and they move with it. `home` is its story distance.
 export function troupe(parent,course,name,list,{size=2.7,shape=folk(),wardrobe=looks(24,7),cast=true,seed=3}={}){
  const all=[...wardrobe],people=list.flatMap(one=>{
   if(!one.people)return [one];
-  const first=all.length;all.push(...(one.looks??[]));
-  return one.people.map((who,i)=>({when:one.when,...who,look:one.looks?first+(who.look??i)%one.looks.length:who.look}));
+  const first=all.length,{when,on,home}=one;all.push(...(one.looks??[]));
+  return one.people.map((who,i)=>({when,on,home,...who,look:one.looks?first+(who.look??i)%one.looks.length:who.look}));
  });
- const r=rand(seed),draw=crowd(parent,shape,people.length,{name,looks:all,cast}),{rig,at}=draw,point=([p,x,h=0])=>ground(course,p,x,h);
- const everybody=people.map(({at:spot,yaw=0,size:own,look,phase=r(),tempo=.88+.24*r(),acts=[{do:'idle'}],world,when=null},id)=>{
-  const tall=(own??size)*(own?1:.94+.12*r()),list=[];
+ const r=rand(seed),draw=crowd(parent,shape,people.length,{name,looks:all,cast}),{rig,at}=draw;
+ const everybody=people.map(({at:spot,yaw=0,size:own,look,phase=r(),tempo=.88+.24*r(),acts=[{do:'idle'}],world,when=null,on=null,home},id)=>{
+  const tall=(own??size)*(own?1:.94+.12*r()),list=[],point=on?q=>new T.Vector3(...q):([p,x,h=0])=>ground(course,p,x,h);
   for(const {p=-1,to,yaw:own,speed,round:way,start,...rest} of acts){
    // An act takes over wherever the one before it has got to.
    const last=list.at(-1),now=last&&where(last,(p-last.p)*lapTime),from=now?now.at.clone():world?.clone()??point(spot);
-   const road=spot?heading(course,to?to.at(-1)[0]:spot[0]):0,{stride,seconds}=rig.clips[rest.do];
+   const road=spot&&!on?heading(course,to?to.at(-1)[0]:spot[0]):0,{stride,seconds}=rig.clips[rest.do];
    const a={p,size:tall,from,yaw:own!==undefined?own+road:now?now.yaw:yaw+road,speed:speed??stride*tall/seconds,round:way,start,...rest};
    if(to){
     a.path=route([from,...to.map(point)],way==='loop');
@@ -351,7 +354,7 @@ export function troupe(parent,course,name,list,{size=2.7,shape=folk(),wardrobe=l
    }
    list.push(a);
   }
-  return {id:look??id,tall,phase,tempo,list,when};
+  return {id:look??id,tall,phase,tempo,list,when,on,home:home??(on?0:spot?.[0]??0)};
  });
  const phaseOf=(a,one,S,t,metres)=>a.u!==undefined?a.u:a.path&&rig.clips[a.do].stride?draw.steps(a.do,metres,one.tall)+one.phase
   :a.once?S/rig.clips[a.do].seconds:one.phase+draw.beat(a.do,t*one.tempo);
@@ -359,26 +362,23 @@ export function troupe(parent,course,name,list,{size=2.7,shape=folk(),wardrobe=l
   const {list}=one;let i=list.length-1;
   while(i>0&&list[i].p>p)i--;
   const a=list[i],S=(p-a.p)*lapTime,fade=a.fade??.4;
-  const now=where(a,S);
-  at.position.copy(now.at);at.scale.setScalar(one.tall);
+  const now=where(a,S),{on}=one,turned=on?atan2(on.elements[8],on.elements[10]):0;
+  at.position.copy(now.at);at.scale.setScalar(one.tall);if(on)at.position.applyMatrix4(on);
   let yaw=now.yaw,u=phaseOf(a,one,S,t,now.metres),clip=a.do;
   // Whoever has arrived stands and looks. The last act of a runner is to stop.
   if(a.path&&!a.round&&now.metres>=a.path.long-.01&&a.then){clip=a.then;u=one.phase+draw.beat(clip,t*one.tempo)}
   if(i&&S<fade){
    const w=ramp(S,0,fade),b=list[i-1],T0=(a.p-b.p)*lapTime;
-   was.at.copy(now.at);
    const old=where(b,T0),v=phaseOf(b,one,T0,t,old.metres);
-   at.rotation.set(0,nearest(old.yaw,yaw,w),0);
-   at.position.copy(was.at);
+   at.rotation.set(0,turned+nearest(old.yaw,yaw,w),0);
    draw.put(one.id,clip,u,b.do,v,1-w);
    return;
   }
-  at.rotation.set(0,yaw,0);
+  at.rotation.set(0,turned+yaw,0);
   draw.put(one.id,clip,u);
  }
  // The lighter quality modes draw only the first part of a crowd. Then those near the
  // rider go first.
- for(const one of everybody)one.home=people[everybody.indexOf(one)].at[0];
  const step=(t,p)=>{
   if(tune.crowd<1&&everybody.length>12)everybody.sort((a,b)=>abs(a.home-p-.01)-abs(b.home-p-.01));
   draw.begin();for(const one of everybody)if(!one.when||p>=one.when[0]&&p<one.when[1])put(one,t,p);draw.end();
