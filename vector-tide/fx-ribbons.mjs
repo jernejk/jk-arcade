@@ -201,7 +201,7 @@ export function ribbons(root,racers,extra=[]) {
   mesh.renderOrder=3
   root.add(mesh)
 
-  const track=lanes.map(()=>({head:0,far:0,begun:false,x:0,y:0,z:0}))
+  const track=lanes.map(()=>({head:0,far:0,begun:false,x:0,y:0,z:0,dir:new T.Vector3()}))
   function put(lane,i,p,far,side,strength,dir,heat,time) {
     let n=(lane*row+i)*floats
     for (let copy=0;copy<(i===0?2:1);copy++,n+=samples*floats) {
@@ -211,7 +211,6 @@ export function ribbons(root,racers,extra=[]) {
       data[n+12]=time;data[n+13]=lane
     }
   }
-  const dir=new T.Vector3()
   let changed=false
   // Forget a lane, for instance after a jump or when its ship leaves the view.
   function cut(lane) {
@@ -223,16 +222,18 @@ export function ribbons(root,racers,extra=[]) {
   }
   // Move the head of a lane to where its ship is now.
   function lay(lane,p,side,forward,strength,heat,time,reach,opacity=1) {
-    const h=track[lane]
+    const h=track[lane],{dir}=h
     let dx=p.x-h.x,dy=p.y-h.y,dz=p.z-h.z,d=Math.hypot(dx,dy,dz)
     if (h.begun&&d>jump) cut(lane)
     if (!h.begun) {
       h.begun=true;h.head=0;h.far=0;h.x=p.x;h.y=p.y;h.z=p.z
-      put(lane,0,p,0,side,strength,forward,heat,time)
+      dir.copy(forward)
+      put(lane,0,p,0,side,strength,dir,heat,time)
       h.head=1;d=0
     }
+    // A ship that stands still keeps the direction it came from, so that a paused
+    // race can be drawn again without the smallest change.
     if (d>.02) dir.set(dx/d,dy/d,dz/d)
-    else dir.copy(forward)
     put(lane,h.head,p,h.far+d,side,strength,dir,heat,time)
     live[lane].set(h.far+d,reach,opacity,0)
     if (d>=spacing) {

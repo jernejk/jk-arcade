@@ -45,7 +45,12 @@ export function drive(e,a,now,passed) {
     if (!crash||a.stun>0) e.gas+=(gas-e.gas)*(1-Math.exp(-passed*(gas>e.gas?11:8)))
     if (crash) e.armed=false
     else if (e.gas>.86) e.armed=true
-    else if (e.gas<.34&&e.armed&&v>24) {e.armed=false;e.lift=now}
+    else if (e.gas<.34&&e.armed&&v>24) {
+      // Two pops belong to a lift. Whoever plays with the throttle gets no more
+      // than three in a second, so the flame never flickers.
+      e.armed=false
+      if (now-e.lift>.72) e.lift=now
+    }
     // Hold while the boost lasts, then let go slowly.
     const since=now-e.launch
     const start=since<1.3?.72*surge(since+pinch)*smooth(1.3,.45,since):0
