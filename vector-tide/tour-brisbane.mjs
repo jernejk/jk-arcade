@@ -41,9 +41,11 @@ export const brisbaneStops = {
   valley: [
     {at:0, title:'Fortune Music Hall', hint:'Gold bulbs pick out the music hall on the lantern walk.',
       eye:[-8,22,-75], end:[-8,22,-111], look:[27,28,-147], fov:64},
-    {at:0.043, title:'Wonder Bites', hint:'Robots cook, serve and dance here. One of them is after an ibis.',
+    {at:0.036, title:'Wonder Bites', hint:'HOSHI-10 tells the jokes. STRIDE is only here to walk the dog.',
       eye:[8,25,-54], end:[-9,20,-86], look:[-37,23.5,-104], fov:61, portraitFov:74},
-    {at:0.112, title:'Underworld Arcade', hint:'Look for a giant pinball machine under the neon moon.',
+    {at:0.075, title:'Robot kitchen', hint:'CHIP fries, NUGGET scoops and ROLLO serves. The ibis takes away.',
+      eye:[-34,20.4,-57], end:[-24,19.8,-75], look:[-56.5,19,-71.5], fov:50, portraitFov:66, portraitEnd:[-25,19.8,-80]},
+    {at:0.115, title:'Underworld Arcade', hint:'Look for a giant pinball machine under the neon moon.',
       eye:[6,24,-201], end:[12,26,-236], look:[-45,26,-329], fov:54},
     {at:0.175, title:'Newstead start-ups', hint:'Halfbaked is stuck at 99%. The koala next door tests it between naps.',
       eye:[2,33,-424], end:[38,33,-452], look:[63,32,-551], fov:62, portraitFov:80, portraitEnd:[14,33,-434]},
