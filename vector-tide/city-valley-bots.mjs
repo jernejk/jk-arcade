@@ -506,7 +506,7 @@ const strideKeys=[[0,0],[4.2,onto],[6,onto],[10,pose1],[19.4,pose1],[28.4,pitch*
 const strideAt=t=>errand(strideKeys,t,.09)
 
 export function stride(crew,street) {
-  const dark=0x4a5578, trim=mint, glow='#7dffd2'
+  const dark=0x8b9ac6, trim=mint, glow='#7dffd2'
   const root=crew.joint({on:street})
   const pelvis=crew.part(s=>{ s.block(dark,0,0,0,1,.5,.62); s.block(trim,0,.02,.33,.5,.22,.05); for(const k of sides)s.wheel(graphite,k*.48,-.12,0,.3,.26,10,'x',trim) },{on:root,shine:.7})
   const torso=crew.part(s=>{
@@ -565,7 +565,8 @@ export function stride(crew,street) {
     root.rotation.y=spot.yaw
     // What it does when it is not walking.
     const wobble=ease(4.1,4.5,t)*(1-ease(5.2,6.1,t)), stand=ease(10.2,11.4,t)*(1-ease(14.6,15.4,t)), wave=ease(15.4,16,t)*(1-ease(18.6,19.3,t)), pat=ease(35.8,36.8,t)*(1-ease(39.4,40.2,t))
-    const face=ease(10,11.2,t)*(1-ease(18.8,19.8,t))
+    // Its feet stay where they are, and the rest turns right round to the racers.
+    const face=ease(9.8,11.5,t)*(1-ease(18.6,20.2,t))
     const swayed=wobble*sin((t-4.1)*7.5)
     // Where both feet are, in the walk's own frame.
     const planted=k%2===0?0:1, e=ease(.1,.92,w), tall=2.66+terraceMean(s)-.1*going*cos(w*TAU)**2*.6-.55*pat
@@ -588,8 +589,8 @@ export function stride(crew,street) {
       const toes=on?.5*ease(.72,1,w)*going:-.42*ease(.7,.95,w)*(1-ease(.95,1,w))*going+.7*(1-ease(.05,.5,w))*going
       foot.rotation.set(aim-bendAt+toes,0,-thigh.rotation.z-pelvis.rotation.z)
     }
-    torso.rotation.set(.07*going-.05*stand+.1*wobble*cos((t-4.1)*6)+.5*pat,-.2*sin(phi*PI)*going+.5*face,.2*swayed-.05*stand)
-    head.rotation.set(-.05*going+.25*pat,.35*sin(time*.7)*(1-face)+.45*face,-.1*swayed)
+    torso.rotation.set(.07*going-.05*stand+.1*wobble*cos((t-4.1)*6)+.5*pat,-.2*sin(phi*PI)*going-1.25*face,.2*swayed-.05*stand)
+    head.rotation.set(-.05*going+.25*pat,.35*sin(time*.7)*(1-face)-(.7+.2*sin(time*.9))*face,-.1*swayed)
     gaze.scale.y=beat(time,3.7)<.04?.12:1
     const pulse=beat(time,1.1)
     heart.scale.setScalar(1+.18*sin(pulse*PI)**2)
