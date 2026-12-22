@@ -255,8 +255,12 @@ export class Mason {
           const f=fade*fade*max(.12,facing*.72+.28)
           r+=light[0]*f; g+=light[1]*f; b+=light[2]*f
         }
-        // Stay just under white, so a bright room never washes out.
-        rgb[i]=min(.86,rgb[i]*r); rgb[i+1]=min(.86,rgb[i+1]*g); rgb[i+2]=min(.86,rgb[i+2]*b)
+        // A lit room is paint, not a lamp. It levels out below the brightness that
+        // burns and blooms, all three colours alike, so that no wall fades to white
+        // and whoever works in front of it stands out.
+        r*=rgb[i]; g*=rgb[i+1]; b*=rgb[i+2]
+        const most=max(r,g,b), k=most>.2?(.44-.24*Math.exp((.2-most)/.24))/most:1
+        rgb[i]=r*k; rgb[i+1]=g*k; rgb[i+2]=b*k
       }
       const first=out.n
       out.xyz.set(xyz.subarray(0,n*3),first*3)
@@ -342,10 +346,12 @@ export function pools(lamps,shade) {
 // every frame near the lens, five times a second far off, and not at all once
 // the haze has it. The pose stays a function of the time and the lens alone,
 // so a paused photo from any place shows the same frame.
-export function stage(ctx,{at:[x,y,z],near=260,far=470,cast=[],act}) {
+export function stage(ctx,{at:[x,y,z],near=260,far=470,shade=150,cast=[],act}) {
   let last=NaN, shown=true
   ctx.wakes.push((time,camera)=>{
     const p=camera.position, d=sqrt((p.x-x)**2+(p.y-y)**2+(p.z-z)**2)
+    // From further away nobody can see whose shadow lies on the pavement.
+    for(const {mesh} of cast)if(mesh)mesh.castShadow=d<shade
     if(d>far) {
       if(shown)for(const one of cast)one.hide()
       shown=false; last=NaN

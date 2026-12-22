@@ -145,7 +145,7 @@ export function looksFor(shape,count,seed,{some=[],every=[],tops=nightOut,legs=d
 }
 
 export function gather(ctx,{name,at,near=170,far=390,size=2.7,seed=7,wear=['dark','long','fair'],some=[],every=[],tops,legs,looks=30,plain=false,
-  loops=[],spots=[],cast=0,act,tint=[1.75,1.5,1.42],reach=1.6}) {
+  loops=[],spots=[],cast=0,act,tint=[1.32,1.16,1.12],reach=1.6}) {
   const r=rand(seed*31+5), shape=folk(wear,plain), {number}=shape
   const walkers=loops.reduce((sum,{walkers:n=0})=>sum+n,0)
   const wardrobe=looksFor(shape,looks,seed,{some,every,tops,legs})

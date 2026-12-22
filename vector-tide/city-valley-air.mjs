@@ -11,7 +11,7 @@
 import * as T from './three.mjs'
 import { tone } from './city-valley-kit.mjs'
 import { rand } from './tracks.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue, glowValue } from './tune.mjs'
 
 const { sin, cos, sqrt, PI } = Math
 
@@ -63,9 +63,9 @@ export function vapour(parent,{name='Night air',seed=88}={}) {
       for(const [key,list,n] of [['position',at,3],['color',color,3],['way',way,4],['life',life,4],['gate',gate,4]])geometry.setAttribute(key,new T.Float32BufferAttribute(list,n))
       const material=new T.PointsMaterial({map,size:1,vertexColors:true,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending})
       material.onBeforeCompile=shader=>{
-        Object.assign(shader.uniforms,{tick,airGlow:glowValue})
+        Object.assign(shader.uniforms,{tick,airGlow:flareValue,lampGlow:glowValue})
         shader.vertexShader=shader.vertexShader
-          .replace('void main() {','attribute vec4 way,life,gate;uniform float tick;varying float vFade;\nvoid main() {')
+          .replace('void main() {','attribute vec4 way,life,gate;uniform float tick,lampGlow;varying float vFade;\nvoid main() {')
           .replace('#include <begin_vertex>',`
  float age=fract(tick/life.x+life.y);
  vec3 transformed=position;
@@ -84,6 +84,8 @@ export function vapour(parent,{name='Night air',seed=88}={}) {
  }else if(gate.w<2.5){          // sparks and splashes
   transformed+=way.xyz*age-vec3(0.,way.w*age*age,0.);
   vFade=smoothstep(0.,.06,age)*(1.-age*age);
+ }else{                         // a halo steps back where the renderer draws bloom itself
+  vFade=1./(.3+.7*lampGlow*lampGlow);
  }
  // Some of it is only born during a part of a longer act.
  if(gate.x>0.&&gate.w<2.5&&(gate.w<.5||gate.w>1.75)){float born=mod(tick-age*life.x,gate.x);vFade*=step(gate.y,born)*step(born,gate.z);}
@@ -91,7 +93,7 @@ export function vapour(parent,{name='Night air',seed=88}={}) {
           .replace('gl_PointSize = size;','if(gate.w<2.5)vFade*=exp(-dot(mvPosition.xyz,mvPosition.xyz)*3.2e-6);\n gl_PointSize = vFade>.002?girth:0.;')
         shader.fragmentShader=shader.fragmentShader
           .replace('void main() {','varying float vFade;uniform float airGlow;\nvoid main() {')
-          .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=vFade;diffuseColor.rgb*=mix(1.,airGlow,.5);')
+          .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=vFade;diffuseColor.rgb*=airGlow;')
       }
       material.customProgramCacheKey=()=>'valley-air'
       const points=new T.Points(geometry,material)
@@ -120,7 +122,7 @@ function searchlights(rays,tick) {
   for(const [key,list,n] of [['position',xyz,3],['color',rgb,3],['aim',aim,4],['beam',beam,4],['corner',corner,3]])geometry.setAttribute(key,new T.Float32BufferAttribute(list,n))
   const material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending,side:T.DoubleSide})
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{tick,airGlow:glowValue})
+    Object.assign(shader.uniforms,{tick,airGlow:flareValue})
     shader.vertexShader=shader.vertexShader
       .replace('void main() {','attribute vec4 aim,beam;attribute vec3 corner;uniform float tick;varying vec3 vRay;varying float vHaze;\nvoid main() {')
       .replace('#include <project_vertex>',`
@@ -137,7 +139,7 @@ function searchlights(rays,tick) {
       .replace('void main() {','varying vec3 vRay;varying float vHaze;uniform float airGlow;\nvoid main() {')
       .replace('#include <color_fragment>',`#include <color_fragment>
  float side=1.-min(1.,abs(vRay.x)/vRay.y),out_=1.-vRay.z;
- diffuseColor.a*=side*side*(3.-2.*side)*out_*sqrt(out_)*vHaze;diffuseColor.rgb*=mix(1.,airGlow,.4);`)
+ diffuseColor.a*=side*side*(3.-2.*side)*out_*sqrt(out_)*vHaze;diffuseColor.rgb*=airGlow;`)
   }
   material.customProgramCacheKey=()=>'valley-rays'
   const mesh=new T.Mesh(geometry,material)

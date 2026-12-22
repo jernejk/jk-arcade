@@ -42,14 +42,22 @@ function finishOf(moves,light) {
       .replace('void main() {','varying vec2 vPart;\nvarying vec3 vKey,vSky;\nuniform vec3 key,fill;\nuniform float machineGlow;\nvoid main() {')
       .replace('#include <opaque_fragment>',`
       vec3 lens=normalize(vViewPosition),keyed=normalize(vKey);
-      outgoingLight+=diffuseColor.rgb*(fill+key*max(0.,dot(normal,keyed)*.7+.3));
+      outgoingLight=outgoingLight*.8+diffuseColor.rgb*(fill*.6+key*.62*max(0.,dot(normal,keyed)*.82+.18));
       // Lacquer and metal mirror a warm ceiling and a dark street.
       float above=dot(reflect(-lens,normal),normalize(vSky)),edge=1.-max(0.,dot(normal,lens));
       vec3 room=mix(vec3(.05,.03,.12),vec3(.9,.72,.62),smoothstep(-.25,.75,above));
-      outgoingLight+=vPart.y*(mix(vec3(1.),diffuseColor.rgb,.45)*room*(.16+.5*edge*edge*edge)
-       +key*.8*pow(max(0.,dot(normal,normalize(lens+keyed))),30.));
-      outgoingLight=mix(outgoingLight,diffuseColor.rgb*machineGlow,vPart.x);
-      #include <opaque_fragment>`)
+      outgoingLight+=vPart.y*mix(vec3(1.),diffuseColor.rgb,.45)*room*(.12+.42*edge*edge*edge);
+      #include <opaque_fragment>
+      // By now shine.mjs has added what the signs near by throw on it. But paint is
+      // no lamp: however many lights meet on a white robot, it stops short of the
+      // brightness that blooms. Only the glint on its lacquer may sparkle.
+      float bright=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
+      if(bright>.3)gl_FragColor.rgb*=(.7-.4*exp((.3-bright)/.4))/bright;
+      gl_FragColor.rgb+=vPart.y*key*.7*pow(max(0.,dot(normal,normalize(lens+keyed))),30.);
+      // What does glow burns the way every lamp of the city does: pale or vivid
+      // colours do, dark ones stay paint.
+      float vivid=max(vColor.r,max(vColor.g,vColor.b));
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,vColor.rgb*mix(1.,machineGlow,.8*smoothstep(.13,.56,vivid)),vPart.x);`)
   }
   material.customProgramCacheKey=()=>'valley-machine'
   const shadow=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})

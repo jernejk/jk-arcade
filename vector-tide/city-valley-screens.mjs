@@ -176,6 +176,11 @@ export function screens(parent,{name='Screens'}={}) {
           .replace('void main() {',`
 uniform highp sampler2D sheet,tones;uniform float tick;
 varying vec2 vSpot;flat varying vec4 vCell,vRun;
+#ifdef LAMP_SHARE
+ // shine.mjs asks every lamp how much of its heat it wants. A dot is small and
+ // stands in a word: at full heat the letters would run together.
+ float lampShare=.5;
+#endif
 int inkAt(int x,int y){return int(texelFetch(sheet,ivec2(x,y),0).r*255.+.5);}
 int pageAt(ivec2 at,int page){int row=int(vCell.w+.5);return inkAt(page%row*int(vCell.y+.5)+at.x,int(vCell.x+.5)+page/row*int(vCell.z+.5)+at.y);}
 vec3 toneOf(int i){return texelFetch(tones,ivec2(i,0),0).rgb;}

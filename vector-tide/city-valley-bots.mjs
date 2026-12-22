@@ -19,7 +19,7 @@ import { rand } from './tracks.mjs'
 const { sin, cos, PI, floor, abs, atan2, hypot, max, min, sqrt } = Math
 const sides=[-1,1]
 const orange=0xff7a1c, sunny=0xffcf33, graphite=0x272d46, steel=0xc4cee2, white=0xfbf6ee
-const chipGold='#ffc23d', chipLight='#ffdc74', raw='#fff1bf', mint=0x7ff0cb, pearl=0xfdf3e6, vermilion=0xe8402a, copper=0xe08a52, teal=0x1fa7a0
+const chipGold=0xffc02f, chipLight=0xffd868, raw=0xfff1bf, mint=0x7ff0cb, pearl=0xe9d6c4, vermilion=0xe8402a, copper=0xe08a52, teal=0x1fa7a0
 
 // The restaurant floor and its terrace lie one kerb above the pavement.
 export const deck=.6, kerb=15, deckEnd=32
@@ -103,8 +103,8 @@ export function chip(crew,kitchen) {
     }
     s.block(0x8a93aa,0,-h,3.3,w*1.76,.08,d*1.76)
   },{on:wrist,at:[0,0,.8],shine:.7})
-  const pale=crew.part(s=>sticks(s,[raw,'#ffe9a4'],17,2.5,2,1.5,11,-1.8),{on:basket,at:[0,0,3.3]})
-  const golden=crew.part(s=>sticks(s,[chipGold,chipLight,'#ffb02e'],19,2.6,2.1,1.7,12,-1.8),{on:basket,at:[0,0,3.3]})
+  const pale=crew.part(s=>sticks(s,[raw,0xffe9a4],17,2.5,2,1.5,11,-1.8),{on:basket,at:[0,0,3.3]})
+  const golden=crew.part(s=>sticks(s,[chipGold,chipLight,0xffaa24],19,2.6,2.1,1.7,12,-1.8),{on:basket,at:[0,0,3.3]})
   const falling=Array.from({length:12},(_,i)=>crew.part(s=>s.beam(i%2?chipGold:chipLight,[0,-.55,0],[0,.55,0],.3),{on:kitchen}))
   const drops=Array.from({length:7},()=>crew.part(s=>s.beam(raw,[0,-.5,0],[0,.5,0],.28),{on:kitchen}))
 
@@ -115,12 +115,12 @@ export function chip(crew,kitchen) {
     const a=k*PI/2, node=crew.part(s=>{
       s.drum(graphite,0,.2,0,.75,.85,.7,10)
       for(let i=0;i<10;i++) {
-        const p=(j,r,y)=>[r*cos(j*TAU/10),y,r*sin(j*TAU/10)], c=i%2?'#ff4a3d':'#fff6e6'
+        const p=(j,r,y)=>[r*cos(j*TAU/10),y,r*sin(j*TAU/10)], c=i%2?0xff3d30:0xfff6e6
         s.face(c,p(i,.42,.3),p(i,1.4,3.5),p(i+1,1.4,3.5),p(i+1,.42,.3))
       }
       s.drum(0x4a2230,0,3.1,0,0,1.2,.1,10,0,1)
     },{on:tray,at:[-2.6*cos(a),.2,-2.6*sin(a)],shine:.1})
-    const pile=crew.part(s=>sticks(s,[chipGold,chipLight,'#ffb02e'],15,1.5,1.5,1.9,30+k,0),{on:node,at:[0,2.5,0]})
+    const pile=crew.part(s=>sticks(s,[chipGold,chipLight,0xffaa24],15,1.5,1.5,1.9,30+k,0),{on:node,at:[0,2.5,0]})
     return {node,pile}
   })
 
@@ -178,9 +178,9 @@ export function chip(crew,kitchen) {
 const scoopLoop=chipLoop/2
 const chuteTop=[12.4,7.1,-4.6], chuteEnd=[6.7,3.9,-2.3], beltEnd=20.4
 function nuggetShape(s,seed) {
-  const r=rand(seed), g=['#ffb53a','#f79a24','#ffc65a'][seed%3]
+  const r=rand(seed), g=[0xffb02a,0xf28c14,0xffc65a][seed%3]
   s.ball(g,0,0,0,.56,6,3,.4+.08*r())
-  s.block('#ffe09a',.16,.3,.08,.18,.14,.18)
+  s.block(0xffe09a,.16,.3,.08,.18,.14,.18)
 }
 export function nugget(crew,kitchen) {
   const base=crew.part(s=>{ s.drum(graphite,0,0,0,1.7,1.4,2.6,10); s.drum('#41fff0',0,2.2,0,1.52,1.5,.16,10,0,0) },{on:kitchen,at:[9.2,0,-9.4],shine:.5})
@@ -399,9 +399,9 @@ export function rollo(crew,hall) {
   const left=arm(1), right=arm(-1)
   const tray=crew.part(s=>s.drum(steel,0,0,0,1.25,1.4,.12,16),{on:hall,shine:.9})
   const meal=crew.part(s=>{
-    s.drum('#ffb747',-.4,.12,.1,.5,.5,.2,10); s.drum('#7ee834',-.4,.3,.1,.56,.56,.09,10); s.drum('#c0462f',-.4,.38,.1,.5,.5,.18,10); s.ball('#ffb747',-.4,.55,.1,.5,10,3,.36,.5,1)
+    s.drum(0xffab3a,-.4,.12,.1,.5,.5,.2,10); s.drum(0x7ee834,-.4,.3,.1,.56,.56,.09,10); s.drum(0xa83c26,-.4,.38,.1,.5,.5,.18,10); s.ball(0xffab3a,-.4,.55,.1,.5,10,3,.36,.5,1)
     s.drum('#ff4e9c',.52,.12,-.2,.24,.3,.8,8); s.beam('#fff6be',[.55,.9,-.2],[.75,1.4,-.2],.07)
-    s.drum('#ff4a3d',.45,.12,.55,.2,.3,.45,8); sticks(s,[chipGold,chipLight],6,.4,.3,.5,3,.4)
+    s.drum(0xff3d30,.45,.12,.55,.2,.3,.45,8); sticks(s,[chipGold,chipLight],6,.4,.3,.5,3,.4)
   },{on:tray})
 
   // The ibis, a bird with a plan.
@@ -632,15 +632,17 @@ function terraceMean(s) {
 export const kioskLoop=12
 export function swirl(crew,kiosk) {
   const base=crew.part(s=>{ s.drum(white,0,0,0,1.2,1,3.1,12); s.drum('#ff8ac2',0,2.4,0,1.08,1.06,.2,12,0,0) },{on:kiosk,at:[-8,0,-4.6],shine:.7})
-  const turret=crew.part(s=>s.drum(0xff9ccb,0,0,0,.95,.8,.8,12),{on:base,at:[0,3.1,0],shine:.7})
-  const upper=crew.part(s=>{ limb(s,white,3.6,1.1,.85,0xff9ccb); s.block(0xff9ccb,0,1.8,.5,.3,1.8,.1) },{on:turret,at:[0,.7,0],shine:.75})
-  const fore=crew.part(s=>limb(s,white,3.5,.9,.6,0xff9ccb),{on:upper,at:[0,3.6,0],shine:.75})
-  const wrist=crew.part(s=>{ s.wheel(0xff9ccb,0,0,0,.45,.9,10,'x',white); for(const k of sides)s.beam(steel,[k*.2,-.1,.2],[k*.42,-.1,.95],.16) },{on:fore,at:[0,3.5,0],shine:.7})
+  // Strawberry pink, because everything around it is as white as its ice cream.
+  const berry=0xf03a8c
+  const turret=crew.part(s=>s.drum(berry,0,0,0,.95,.8,.8,12),{on:base,at:[0,3.1,0],shine:.7})
+  const upper=crew.part(s=>{ limb(s,berry,3.6,1.1,.85,white,berry); s.block(white,0,1.8,.5,.3,1.8,.1) },{on:turret,at:[0,.7,0],shine:.75})
+  const fore=crew.part(s=>limb(s,berry,3.5,.9,.6,white,berry),{on:upper,at:[0,3.6,0],shine:.75})
+  const wrist=crew.part(s=>{ s.wheel(white,0,0,0,.45,.9,10,'x',berry); for(const k of sides)s.beam(steel,[k*.2,-.1,.2],[k*.42,-.1,.95],.16) },{on:fore,at:[0,3.5,0],shine:.7})
   const eyes=crew.part(s=>{ for(const k of sides)s.wheel('#ff5fae',k*.28,0,0,.17,.1,10,'z') },{on:wrist,at:[0,.42,.3]})
   const cone=crew.part(s=>{ s.drum(0xe0a25c,0,-1.35,0,0,.52,1.35,8,0,1); s.drum(0xc98743,0,-.12,0,.57,.57,.22,8) },{on:kiosk,shine:.05})
-  const curls=[0,1,2,3].map(i=>crew.part(s=>{ const r=.62-.14*i; s.drum(i%2?'#fff6f0':'#ffb3d6',0,0,0,r,r*.82,.36,10); s.drum(i%2?'#ffe6f1':'#ff9ac8',0,-.12,0,r*.8,r,.12,10,0,0) },{on:cone,at:[.05*(i%2?1:-1),.1+.34*i,0]}))
-  const tipOf=crew.part(s=>s.drum('#ffb3d6',0,0,0,.2,0,.45,8),{on:cone,at:[0,1.42,0]})
-  const stream=crew.part(s=>s.drum('#ffd6e8',0,-1,0,.14,.2,1,8),{on:kiosk,at:[-12.4,6.7,-3.6]})
+  const curls=[0,1,2,3].map(i=>crew.part(s=>{ const r=.62-.14*i; s.drum(i%2?0xfff2ea:0xff94c4,0,0,0,r,r*.82,.36,10); s.drum(i%2?0xffd9ea:0xff78b4,0,-.12,0,r*.8,r,.12,10,0,0) },{on:cone,at:[.05*(i%2?1:-1),.1+.34*i,0],shine:.25}))
+  const tipOf=crew.part(s=>s.drum(0xff94c4,0,0,0,.2,0,.45,8),{on:cone,at:[0,1.42,0],shine:.25})
+  const stream=crew.part(s=>s.drum(0xffc4de,0,-1,0,.14,.2,1,8),{on:kiosk,at:[-12.4,6.7,-3.6]})
   // Where the hand is: under the tap, up for a look, out to the child, back for a cone.
   const px=[[0,-12.4],[3.7,-12.4],[4.5,-10.6],[6.2,-8.2],[8,-8.2],[9.6,-5.2],[10.2,-5.2],[11.6,-12.4],[kioskLoop,-12.4]]
   const py=[[0,4.7],[3.7,4.3],[4.5,6.6],[6.2,4.9],[7.2,4.4],[8,4.6],[9.3,5.6],[9.9,4.6],[10.4,5.4],[11.6,4.7],[kioskLoop,4.7]]
@@ -708,13 +710,13 @@ export const roofLoop=11
 export function burgerCrew(crew) {
   const layer=(draw,y)=>crew.part(draw,{at:[0,y,0]})
   const stack=[
-    layer(s=>{ s.block('#ff9d2d',0,0,0,20,2,18); s.block('#ffbd4f',0,2,0,24,2,21) },1),
-    layer(s=>{ s.block('#b84435',0,0,0,26,2,22); for(const k of sides)s.block('#d85a45',k*9,0,11.1,3,1,.4) },5),
-    layer(s=>{ s.block('#fff35a',0,0,0,26,2,22); s.block('#ffef4e',6,-1.6,11,3,3,.8); s.block('#ffef4e',-7,-1.2,11,2.4,2.4,.8); s.block('#ffef4e',13,-1.4,3,.8,3,2.6) },7),
-    layer(s=>{ s.block('#eb4633',0,0,0,24,2,20.5); s.block('#7ee834',0,2,0,26,2,22.4); for(const k of sides) { s.block('#98ff68',9*k,1.2,11.3,4,1.6,.9); s.block('#98ff68',2*k,1.4,11.3,2,1.2,.9) } },9)
+    layer(s=>{ s.block(0xf08a26,0,0,0,20,2,18); s.block(0xffae42,0,2,0,24,2,21) },1),
+    layer(s=>{ s.block(0x9c3a28,0,0,0,26,2,22); for(const k of sides)s.block(0xc04e38,k*9,0,11.1,3,1,.4) },5),
+    layer(s=>{ s.block(0xffe23a,0,0,0,26,2,22); s.block(0xffd92e,6,-1.6,11,3,3,.8); s.block(0xffd92e,-7,-1.2,11,2.4,2.4,.8); s.block(0xffd92e,13,-1.4,3,.8,3,2.6) },7),
+    layer(s=>{ s.block(0xf03a28,0,0,0,24,2,20.5); s.block(0x66d42a,0,2,0,26,2,22.4); for(const k of sides) { s.block(0x8af05a,9*k,1.2,11.3,4,1.6,.9); s.block(0x8af05a,2*k,1.4,11.3,2,1.2,.9) } },9)
   ]
   const bun=crew.part(s=>{
-    for(const [y,w,d] of [[1,24,21],[3,24,21],[5,20,18],[7,14,13]])s.block('#ffb747',0,y,0,w,2,d)
+    for(const [y,w,d] of [[1,24,21],[3,24,21],[5,20,18],[7,14,13]])s.block(0xffa838,0,y,0,w,2,d)
     for(const k of sides) {
       s.block('#39184d',4*k,3,10.7,2,4,.8); s.block('#fff6be',4*k,4,11.2,1,1,.4)
       for(const j of sides) { s.block('#39184d',12.2*k,3,j*4,.8,4,2); s.block('#fff6be',12.7*k,4,j*4,.4,1,1) }
@@ -774,8 +776,8 @@ export function launchBot(crew,color,slot) {
   const dish=crew.part(s=>s.drum(steel,0,0,0,1.1,1.25,.12,14),{on:body,at:[1.72,3.3,.55],shine:.9})
   const dome=crew.part(s=>{ s.ball(steel,0,0,0,1,12,4,.95,.5,1); s.ball(color,0,1.02,0,.17,8,3) },{on:dish,at:[0,.12,0],shine:1})
   const food=crew.part(s=>{ [
-    ()=>{ s.drum('#ffb747',0,0,0,.6,.6,.25,10); s.drum('#7ee834',0,.25,0,.68,.68,.1,10); s.ball('#ffb747',0,.35,0,.6,10,3,.45,.5,1) },
-    ()=>{ s.drum('#ff4a3d',0,0,0,.4,.6,.5,8); sticks(s,[chipGold,chipLight],7,.7,.6,.6,5,.4) },
+    ()=>{ s.drum(0xffab3a,0,0,0,.6,.6,.25,10); s.drum(0x7ee834,0,.25,0,.68,.68,.1,10); s.ball(0xffab3a,0,.35,0,.6,10,3,.45,.5,1) },
+    ()=>{ s.drum(0xff3d30,0,0,0,.4,.6,.5,8); sticks(s,[chipGold,chipLight],7,.7,.6,.6,5,.4) },
     ()=>{ for(let i=0;i<5;i++) { s.at(.4*cos(i*1.26),.2+.05*(i%2),.4*sin(i*1.26)); nuggetShape(s,i) } s.at() }
   ][slot%3]() },{on:dish,at:[0,.12,0]})
   return (time,phase)=>{
