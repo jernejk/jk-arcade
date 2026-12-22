@@ -245,17 +245,18 @@ function paintWax() {
   $('#wax').classList.toggle('low', candle.left < 10);
 }
 async function candleQuilt() {
+  const run = candle;
   await enter(candleJob());
-  if (candle) candle.running = true;
+  if (candle === run) run.running = true;
 }
 async function nextCandle() {
-  await play.clock.after(.85);
-  if (!candle) return;
+  // Leaving drops the wait, and by then another candle may be alight.
+  const run = candle;
+  if (!await play.clock.after(.85) || candle !== run) return;
   moving = true;
   hear.scene();
   await zoom(.70, .16);
-  if (!candle) return;
-  await candleQuilt();
+  if (candle === run) await candleQuilt();
 }
 function endCandle() { $('#wax').hidden = true; $('#where').hidden = false; ambience.fire(false); }
 function burnOut() {
@@ -430,6 +431,7 @@ async function start() {
   }
   addEventListener('hashchange', () => { if (location.hash) location.reload(); });
   save.onnewer = outdated;
+  save.onchange = () => { if (view === 'play' && !moving) play.sync(); else if (view === 'home' && !moving) setRoom(data.room); };
   if (save.newer) outdated();
   if (debug) globalThis.__nap = {
     data, save, scene, play, sound, lullaby, levels, moves, home, setRoom, playRoom, playNight, lightCandle, ROOMS, CATS, TWISTS, dayFrom,

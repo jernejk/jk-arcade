@@ -1,7 +1,8 @@
 // The shared kit: every copy is fresh, saves hold up, and each game's offline list is complete.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
+import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {join as path} from 'node:path';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
@@ -11,6 +12,37 @@ import {best, dayFrom, dayNumber, flag, gain, isDay, listOf, mapOf, marks, openS
 const root = path(import.meta.dirname, '..'), games = readdirSync(root).filter(name => name !== 'kit' && existsSync(path(root, name, 'kit', 'sw-kit.js')));
 
 test('every game has the current kit', () => { execFileSync(process.execPath, [path(root, 'kit/copy.mjs'), '--check'], {stdio: 'pipe'}); });
+test('a game without its kit is noticed, and copying brings it', t => {
+  const place = mkdtempSync(path(tmpdir(), 'kit-')), copy = (...more) => execFileSync(process.execPath, [path(place, 'kit/copy.mjs'), ...more], {stdio: 'pipe', encoding: 'utf8'});
+  t.after(() => rmSync(place, {recursive: true}));
+  cpSync(path(root, 'kit'), path(place, 'kit'), {recursive: true});
+  mkdirSync(path(place, 'game'));
+  writeFileSync(path(place, 'game/main.js'), "import {h} from './kit/page.js';");
+  assert.throws(() => copy('--check'), error => /game\/kit\/page\.js is missing/.test(error.stderr));
+  assert.match(copy(), /copied game\/kit\/page\.js/);
+  copy('--check');
+});
+// The worker, with a cache, a network and a page of our own.
+async function worker(files, {cached = {}} = {}) {
+  const scope = 'https://play.test/game/', on = {}, asked = [], store = new Map(Object.entries(cached).map(([file, body]) => [scope + file, new Response(body)]));
+  const cache = {match: async key => store.get(key.url ?? key)?.clone(), put: async (key, r) => { store.set(key.url ?? key, r); }, addAll: async () => {}, keys: async () => []};
+  const self = {registration: {scope}, addEventListener: (type, run) => { on[type] = run; }, clients: {}, skipWaiting() {}};
+  runInNewContext(readFileSync(path(root, 'kit/sw-kit.js'), 'utf8') + ';serveGame({name: "game", version: "1.0.0", core: ["a.js"], rest: ["song.mp3"]});', {self, URL, Set, Response, Request, Promise, caches: {open: async () => cache, match: cache.match, keys: async () => []},
+    fetch: async (url, options = {}) => { asked.push([url.url ?? url, options.cache]); const file = String(url.url ?? url).slice(scope.length); return file in files ? new Response(files[file]) : new Response('', {status: 404}); }});
+  const get = (file, headers = {}) => new Promise(done => { let answered = false; on.fetch({request: new Request(scope + file, {headers}), respondWith: answer => { answered = true; done(answer); }}); if (!answered) done(undefined); });
+  return {get, asked, store, scope};
+}
+test('a file the worker is missing comes from the server, not from the browser’s own cache', async () => {
+  const {get, asked, store, scope} = await worker({'song.mp3': '0123456789'}, {cached: {'a.js': 'kept'}});
+  assert.equal(await (await get('a.js?v=2')).text(), 'kept');
+  assert.deepEqual(asked, []);
+  // Safari asks for a piece. The whole file is stored and the piece is what it gets.
+  const piece = await get('song.mp3', {range: 'bytes=2-4'});
+  assert.deepEqual([piece.status, piece.headers.get('content-range'), await piece.text()], [206, 'bytes 2-4/10', '234']);
+  assert.deepEqual(asked, [[scope + 'song.mp3', 'no-cache']]);
+  assert.equal(await store.get(scope + 'song.mp3').text(), '0123456789');
+  assert.equal(await get('other.js'), undefined, 'not its business');
+});
 
 for (const game of games) test(game + ' lists every file it needs offline', () => {
   const folder = path(root, game), scripts = [];
@@ -94,6 +126,24 @@ test('a save from a later release is read, never written', () => {
   page.flush();
   page.flush();
   assert.deepEqual([later.getItem('k'), told], [text, 1]);
+  // Starting over looks first, too.
+  const third = memory({k: '{"v":1,"record":1}'}), last = open(third);
+  last.onnewer = () => told++;
+  third.setItem('k', text);
+  last.reset();
+  assert.deepEqual([third.getItem('k'), last.newer, told], [text, true, 2]);
+});
+test('a tab hears when another one saved something, and only then', () => {
+  const shared = memory(), one = open(shared), two = open(shared), heard = [];
+  two.onchange = () => heard.push(two.data.games);
+  two.flush();
+  one.data.games = 3;
+  one.flush();
+  two.flush();
+  two.flush();
+  two.data.games = 4;
+  two.flush();
+  assert.deepEqual(heard, [3]);
 });
 test('days survive the trip to a number and back', () => {
   for (const day of ['2026-12-01', '2026-12-31', '2027-02-28', '2028-02-29']) assert.equal(dayFrom(dayNumber(day)), day);

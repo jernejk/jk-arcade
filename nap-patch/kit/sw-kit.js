@@ -58,9 +58,11 @@ function serveGame({name, version, core, rest = [], first = []}) {
     event.respondWith((async () => {
       const cache = await caches.open(cacheName), hit = await cache.match(key);
       if (hit) return ranged(event.request, hit);
-      const got = await fetch(event.request).catch(() => Response.error());
-      if (got.status === 200) cache.put(key, got.clone()).catch(() => {});
-      return got;
+      // Ask the server, not the browser's own cache: that one may still hold the release before this.
+      const got = await fetch(key, {cache: 'no-cache'}).catch(() => Response.error());
+      if (got.status !== 200) return got;
+      cache.put(key, got.clone()).catch(() => {});
+      return ranged(event.request, got);
     })());
   });
   // Safari asks for media in pieces and refuses a plain 200.

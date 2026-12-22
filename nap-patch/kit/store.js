@@ -4,9 +4,11 @@
 //   rules       how two open tabs come together, by key. '*' stands for every key of a map.
 //               Without a rule a tab only writes the values it changed itself.
 //   version     the `v` this release writes. A save from a later release is never written over.
+//
+// `onchange` hears that another tab saved something and `data` now has it.
 export function openStore(key, {mend, rules = {}, version = Infinity, storage = safeStorage()}) {
   const parse = text => { try { return JSON.parse(text ?? 'null'); } catch { return null; } };
-  const later = raw => plain(raw).v > version, box = {data: {}, works: true, newer: false, onnewer: null};
+  const later = raw => plain(raw).v > version, box = {data: {}, works: true, newer: false, onnewer: null, onchange: null};
   // `seen` is the text in storage when we last looked, `was` the same save as this tab reads it.
   let seen = null, timer = 0;
   try { seen = storage?.getItem(key) ?? null; } catch { box.works = false; }
@@ -18,6 +20,7 @@ export function openStore(key, {mend, rules = {}, version = Infinity, storage = 
     clearTimeout(timer);
     timer = 0;
     if (box.newer) return;
+    let changed = false;
     try {
       const now = storage?.getItem(key) ?? null;
       if (now !== seen) {
@@ -26,21 +29,27 @@ export function openStore(key, {mend, rules = {}, version = Infinity, storage = 
         adopt(box.data, blend(mend(raw), box.data, was, rules));
         was = mend(raw);
         seen = now;
+        changed = true;
       }
-      if (same(box.data, was)) return;
-      const text = JSON.stringify(box.data);
-      storage.setItem(key, text);
-      seen = text;
-      was = JSON.parse(text);
-      box.works = true;
+      if (!same(box.data, was)) {
+        const text = JSON.stringify(box.data);
+        storage.setItem(key, text);
+        seen = text;
+        was = JSON.parse(text);
+        box.works = true;
+      }
     } catch { box.works = false; }
+    if (changed) box.onchange?.();
   };
   box.save = () => { timer ||= setTimeout(box.flush, 250); };
   box.reset = () => {
     clearTimeout(timer);
     timer = 0;
     if (box.newer) return;
-    try { storage?.removeItem(key); } catch { /* Private browsing. */ }
+    try {
+      if (later(parse(storage?.getItem(key)))) { box.newer = true; box.onnewer?.(); return; }
+      storage?.removeItem(key);
+    } catch { /* Private browsing. */ }
     seen = null;
     was = mend(null);
     adopt(box.data, mend(null));
@@ -49,6 +58,8 @@ export function openStore(key, {mend, rules = {}, version = Infinity, storage = 
     addEventListener('pagehide', box.flush);
     // Coming back, a tab that changed nothing picks up what the others did.
     globalThis.document?.addEventListener('visibilitychange', box.flush);
+    // Two windows side by side hear of each other at once.
+    addEventListener('storage', e => { if (e.key === key || e.key === null) box.flush(); });
   }
   return box;
 }

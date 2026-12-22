@@ -1,5 +1,5 @@
 // node kit/copy.mjs [--check]   Copies the kit into every game that uses it.
-import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 const root = new URL('../', import.meta.url), kit = new URL('kit/', root), check = process.argv.includes('--check');
 const files = readdirSync(kit).filter(name => name.endsWith('.js'));
 // Every kit module a game's own scripts ask for, and the ones those ask for in turn.
@@ -10,10 +10,11 @@ function wanted(game) {
 }
 let wrong = 0;
 for (const game of readdirSync(root, {withFileTypes: true})) {
-  const home = new URL(game.name + '/', root), folder = new URL('kit/', home);
-  if (!game.isDirectory() || game.name === 'kit' || !existsSync(folder)) continue;
-  const names = wanted(home);
-  for (const name of readdirSync(folder)) if (files.includes(name) && !names.has(name)) { wrong++; console.error(`${game.name}/kit/${name} is not used`); }
+  if (!game.isDirectory() || game.name === 'kit' || game.name.startsWith('.')) continue;
+  const home = new URL(game.name + '/', root), folder = new URL('kit/', home), names = wanted(home), there = existsSync(folder);
+  if (!names.size && !there) continue;
+  if (!there && !check) mkdirSync(folder);
+  for (const name of there ? readdirSync(folder) : []) if (files.includes(name) && !names.has(name)) { wrong++; console.error(`${game.name}/kit/${name} is not used`); }
   for (const name of names) {
     if (!files.includes(name)) { wrong++; console.error(`${game.name} asks for kit/${name}, which does not exist`); continue; }
     const from = readFileSync(new URL(name, kit), 'utf8'), to = new URL(name, folder);

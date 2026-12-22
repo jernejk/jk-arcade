@@ -57,6 +57,14 @@ export class Play {
     ambience.asleep(cats.size);
     $('#speak').textContent = this.brief();
   }
+  // Another window moved on with this quilt. Show it as it is there, or the next stitch here would undo that.
+  sync() {
+    const {job, data, over} = this, kept = job && job.mode !== 'candle' && !over && data.open[job.id];
+    if (!kept) return;
+    const alike = (list, own) => list.length === own.size && list.every(c => own.has(c)), {given} = this.m;
+    if (!alike([...given, ...kept.cats], this.cats) || !alike(kept.crosses, this.crosses)) this.open(job);
+    else Object.assign(this, {woke: this.woke || kept.woke, hinted: this.hinted || kept.hinted});
+  }
   get name() { return cat => catBy[cat.coat].name; }
   // ------------------------------------------------------------ what follows from the board
   refresh(from = -1) {
@@ -254,7 +262,7 @@ export class Play {
         else if (press.c < 0 || this.cats.has(press.c) || this.m.shut[press.c]) return;
         else { press.kind = this.crosses.has(press.c) ? 'unpick' : 'sew'; press.many = 0; this.pull(press.c); }
       }
-      if (press.kind === 'carry') { scene.hold(press.cat, x, y - (press.touch ? scene.cell * .55 : 0)); const over = scene.cellAt(x, y - (press.touch ? scene.cell * .3 : 0)); scene.cursor = over >= 0 && !this.m.shut[over] ? over : -1; return; }
+      if (press.kind === 'carry') { scene.hold(press.cat, x, y - (press.touch ? scene.cell * .55 : 0)); const over = press.over = scene.cellAt(x, y - (press.touch ? scene.cell * .3 : 0)); scene.cursor = over >= 0 && !this.m.shut[over] ? over : -1; return; }
       if (c < 0 || c === press.last) return;
       // A quick finger skips squares. Fill in the ones it crossed.
       const {n} = this.m, x0 = press.last % n, y0 = Math.floor(press.last / n), x1 = c % n, y1 = Math.floor(c / n), steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
@@ -267,9 +275,9 @@ export class Play {
       this.press = null;
       if (e.pointerType !== 'mouse') scene.pointer = null;
       if (!this.on) return;
-      if (press.kind === 'carry') return this.drop(press, scene.cursor, e.type !== 'pointerup' || this.over);
-      // The phone took the finger away, for a swipe home say. One stray stitch goes with it.
-      if (e.type !== 'pointerup' && press.kept && press.many < 2) return this.undo();
+      if (press.kind === 'carry') return this.drop(press, press.over, e.type !== 'pointerup' || this.over);
+      // The phone took the finger away, for a swipe home say. Whatever it sewed goes with it.
+      if (e.type !== 'pointerup' && press.kept) return this.undo();
       if (!press.kind && press.c >= 0 && e.type === 'pointerup') this.tap(press.c);
       else if (!press.kind && press.cat && e.type === 'pointerup') { press.cat.squash.set(.84).goal = 1; hear.purr(press.cat.x); this.say(`${this.name(press.cat)} is waiting for a spot`); }
     };
@@ -302,6 +310,7 @@ export class Play {
     cat.state = 'back';
     if (cancelled || taken || c >= 0 && (c === from || m.shut[c])) {
       if (taken && !cancelled) this.say(`${this.name(scene.onCell(c))} got there first`);
+      else if (m.shut[c] && !cancelled) { scene.cells[c].lift = 1; this.say(m.shut[c] === 1 ? 'The goldfish live there' : 'No cat sleeps next to a cucumber'); }
       return this.putBack(cat, from);
     }
     if (c >= 0) return this.tuck(c, cat, {from, was});
@@ -331,7 +340,7 @@ export class Play {
   }
   // What the keyboard cursor is on, in words.
   read() {
-    const {m, cursor: c, scene, now, style} = this, cat = this.cats.has(c) && scene.onCell(c), patch = m.groups[2 * m.n + m.patchOf[c]], box = m.groups.find(g => g.kind === 'box' && g.cells.includes(c));
+    const {m, cursor: c, scene, style} = this, now = look(m, this.cats), cat = this.cats.has(c) && scene.onCell(c), patch = m.groups[2 * m.n + m.patchOf[c]], box = m.groups.find(g => g.kind === 'box' && g.cells.includes(c));
     const here = cat ? `${this.name(cat)} asleep${m.given.includes(c) ? ' under a blanket, stays put' : ''}` : m.shut[c] === 2 ? 'cucumber, no cat sleeps next to it' : this.crosses.has(c) ? 'cross' : this.shut[c] ? 'taken' : 'free';
     const bowl = m.shut[c] === 1 && m.groups.find(g => g.kind === 'bowl' && g.at === c);
     $('#speak').textContent = `Row ${Math.floor(c / m.n) + 1}, column ${c % m.n + 1}, ${groupName(patch, style).slice(4)}${patch.need > 1 ? `, ${now.count[patch.id]} of ${patch.need} cats` : ''}: ${bowl ? `goldfish bowl, ${now.count[bowl.id]} of ${bowl.need} cats around it` : here}${box ? `, box, ${now.count[box.id]} of ${box.need} taken` : ''}`;

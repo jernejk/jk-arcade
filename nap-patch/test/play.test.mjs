@@ -139,6 +139,13 @@ for (const engine of engines) {
     assert.deepEqual((await board(page)).crosses, [free]);
     await finger(page, 'pointercancel', await spot(page, free));
     await same('a stitch the phone interrupted');
+    // A whole line of them, too.
+    const line = [...Array(n * n).keys()].filter(c => !before.shut.includes(c) && !before.cats.includes(c)), start = line.find(c => c % n < n - 1 && line.includes(c + 1));
+    await finger(page, 'pointerdown', await spot(page, start));
+    await finger(page, 'pointermove', await spot(page, start + 1));
+    assert.deepEqual((await board(page)).crosses, [start, start + 1]);
+    await finger(page, 'pointercancel', await spot(page, start + 1));
+    await same('a line the phone interrupted');
     // Too close to somebody: a moon is gone, but the cat keeps the square it had.
     const near = before.shut.find(c => Math.max(Math.abs(c % n - a % n), Math.abs(Math.floor(c / n) - Math.floor(a / n))) === 1 && c !== b);
     await drag(page, [await spot(page, b), await spot(page, near)]);
@@ -150,6 +157,55 @@ for (const engine of engines) {
     await page.click('#undo');
     await settled(page);
     assert.deepEqual((await board(page)).cats, [a]);
+  });
+
+  test(engine + ' · a cat dropped on a goldfish bowl goes back, and nobody minds', options, async t => {
+    const {page} = await session(t, engine, {save: veteran(24), hash: '#bay-1'});
+    await view(page, 'play');
+    const {s} = await board(page), bowl = await page.evaluate(() => __nap.play.p.bowls[0][0]);
+    await call(page, s[0]);
+    await settled(page);
+    // Long enough that moving this cat for real would cost the moon.
+    await page.evaluate(() => { __nap.play.time += 9; });
+    const before = await board(page), depth = await page.evaluate(() => __nap.play.past.length);
+    await drag(page, [await spot(page, s[0]), await spot(page, bowl)]);
+    assert.match(await page.textContent('#tag'), /goldfish live there/);
+    await settled(page);
+    assert.deepEqual([await board(page), await page.evaluate(() => __nap.play.past.length)], [before, depth]);
+    assert.equal(before.woke, false);
+    await drag(page, [await waiting(page), await spot(page, bowl)]);
+    await settled(page);
+    assert.deepEqual(await board(page), before);
+  });
+
+  test(engine + ' · one quilt in two windows', options, async t => {
+    const {page, context, base} = await session(t, engine, {save: veteran(48), hash: '#hallway-1'});
+    await view(page, 'play');
+    const {s} = await board(page), other = await context.newPage();
+    await other.goto(base + 'nap-patch/?debug#hallway-1');
+    await ready(other);
+    await view(other, 'play');
+    // Cats go to bed in the second window. The first one sees them, and its next stitch keeps them.
+    for (const c of s.slice(0, 2)) await call(other, c);
+    await settled(other);
+    await stored(other);
+    await page.bringToFront();
+    await page.waitForFunction(() => __nap.play.cats.size === 2);
+    await settled(page);
+    const free = (await board(page)).shut.length, spare = await page.evaluate(() => { const {play} = __nap; return [...play.shut].findIndex((shut, c) => !shut && !play.cats.has(c) && !play.crosses.has(c) && !play.p.s.includes(c)); });
+    assert.ok(free > 0);
+    await tap(page, spare);
+    const kept = (await stored(page)).open['hallway-1'];
+    assert.deepEqual([kept.cats.sort((a, b) => a - b), kept.crosses], [s.slice(0, 2), [spare]]);
+    // Back home, the room shows what the other window finished.
+    await page.evaluate(() => { __nap.home(); });
+    await view(page, 'home');
+    await other.bringToFront();
+    await other.waitForFunction(c => __nap.play.crosses.has(c), spare);
+    await solve(other);
+    await other.waitForSelector('#done:not([hidden])');
+    await page.bringToFront();
+    await page.waitForFunction(() => /^1 of 12 sewn/.test(document.querySelector('#room-count').textContent));
   });
 
   test(engine + ' · leaving early loses nothing and leaves nothing behind', options, async t => {
@@ -190,7 +246,12 @@ for (const engine of engines) {
       assert.ok(r.width > 80 && r.x >= inset.left && r.y >= inset.top && r.x + r.width <= size.width - inset.right && r.y + r.height <= size.height - inset.bottom, target.name);
       for (const other of ['#coach', '#where-name', '#leave', '#gear-play']) { const o = await page.locator(other).boundingBox(); assert.ok(!o || o.x >= r.x + r.width - .5 || r.x >= o.x + o.width - .5 || o.y >= r.y + r.height - .5 || r.y >= o.y + o.height - .5, `${target.name}: ${other} covers the label`); }
     }
-    await page.evaluate(c => { __nap.play.cursor = c; __nap.play.read(); }, boxed[0]);
+    // With keys, the count is spoken as the cat takes its place, not a moment later.
+    await page.tap('#undo');
+    await settled(page);
+    const last = await page.evaluate(list => list.find(c => !__nap.play.cats.has(c)), boxed);
+    await page.evaluate(c => { document.activeElement.blur(); __nap.play.cursor = c; }, last);
+    await page.keyboard.press('Enter');
     assert.match(await page.textContent('#speak'), /asleep, box, (\d) of \1 taken/);
     for (const c of open) await call(page, c);
     await page.waitForSelector('#done:not([hidden])');
@@ -345,7 +406,21 @@ for (const engine of engines) {
     await page.evaluate(() => __nap.burn(.2));
     await page.waitForSelector('#done:not([hidden])');
     assert.match(await page.textContent('#done h2'), /5 cats tucked in/);
-    assert.deepEqual((await stored(page)).candle, {best: 5, runs: 1, total: 5});
+    // Out through the door while the next quilt is on its way. The candle after that starts from its own first quilt.
+    await page.getByRole('button', {name: 'Another candle'}).tap();
+    await page.waitForFunction(() => __nap.candle?.running && !__nap.moving);
+    await solve(page);
+    await page.waitForFunction(() => __nap.candle.quilts === 1 && __nap.play.clock.busy && !__nap.moving);
+    await page.evaluate(() => document.querySelector('#leave').click());
+    await view(page, 'home');
+    await page.tap('#candle');
+    await page.waitForFunction(() => __nap.candle?.running && !__nap.moving);
+    const job = await page.evaluate(() => { globalThis.job = __nap.play.job; return __nap.candle.quilts; });
+    await page.waitForTimeout(1600);
+    assert.deepEqual([job, await page.evaluate(() => __nap.candle.quilts), await page.evaluate(() => __nap.play.job === job)], [0, 0, true]);
+    await page.evaluate(() => __nap.burn(.2));
+    await page.waitForSelector('#done:not([hidden])');
+    assert.deepEqual((await stored(page)).candle, {best: 5, runs: 2, total: 10});
   });
 
   test(engine + ' · a room door, a fold in the middle of a drag, and a quilt on every pose', options, async t => {
