@@ -22,32 +22,12 @@ import { machines } from './city-valley-machines.mjs'
 import { book, strip, pixelWord } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lot } from './city-valley-works.mjs'
-import { river, roadside, verge, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda, hedge, shade } from './city-bne-life.mjs'
+import { river, roadside, verge, court, ribbons, cluster, show, lamp, bench, bike, bin, parasol, flowerbed, jacaranda, shade } from './city-bne-life.mjs'
 import { rand } from './tracks.mjs'
 
 const { PI, sin, cos, abs, max, min, floor, hypot, atan2 }=Math
 const TAU=PI*2, both=[-1,1]
-const show=(node,k=1)=>node.scale.setScalar(max(0,k))
-const cream=0xfff3dc, sand=0xe6c49c, pave=0xd9b48e, amber='#ffd9a0', gold=0xffc02e
-
-// The forecourt of a company: sandstone all the way down to the street, and paving.
-function court(s,w,front,back,deep,paving=pave) {
-  const d=front-back, z=(front+back)/2
-  s.block(0xb98d70,0,-deep/2-.25,z,w,deep-.5,d,false)
-  s.block(paving,0,-.25,z,w+.8,.5,d+.8,false)
-  s.block(0xf0d9b6,0,-.9,front+.35,w+.6,.5,.4,false)
-}
-// Ribbons of glass around a block, and a few panes where somebody is still at work.
-function ribbons(s,x,y,z,w,h,d,floors,glass,seed=1,lit=.3) {
-  const r=rand(seed), f=h/floors, n=max(2,Math.round(w/4.6)), m=max(1,Math.round(d/5))
-  for(let i=0;i<floors;i++) {
-    const v=y+(i+.56)*f, tall=f*.56
-    s.block(glass,x,v,z,w+.3,tall,d+.3,false)
-    for(let k=0;k<n;k++)if(r()<lit) { const u=x-w/2+(k+.5)*w/n, q=z+d/2+.2; s.quad(amber,u-w/n*.4,v-tall*.38,q,u+w/n*.4,v-tall*.38,q,u+w/n*.4,v+tall*.38,q,u-w/n*.4,v+tall*.38,q) }
-    for(const side of both)for(let k=0;k<m;k++)if(r()<lit) { const q=z-d/2+(k+.5)*d/m, u=x+side*(w/2+.2), e=side*d/m*.38; s.quad(amber,u,v-tall*.38,q+e,u,v-tall*.38,q-e,u,v+tall*.38,q-e,u,v+tall*.38,q+e) }
-  }
-}
-const cluster=(m,color,list,n=9)=>{ for(const [x,y,z,r,k=.8] of list)m.ball(color,x,y,z,r,n,5,r*k) }
+const sand=0xe6c49c, amber='#ffd9a0', gold=0xffc02e
 
 // ── MicroSky ────────────────────────────────────────────────────────────────
 function microsky(s,ctx,crew,site) {

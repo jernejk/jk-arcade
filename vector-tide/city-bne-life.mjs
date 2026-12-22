@@ -11,9 +11,9 @@ import { crown } from './city-bne-gardens.mjs'
 import { ease, mix } from './city-valley-kit.mjs'
 import { rand } from './tracks.mjs'
 
-const { sin, cos, abs, max, PI, floor, hypot, atan2, ceil } = Math
+const { sin, cos, max, min, PI, floor, hypot, atan2, ceil } = Math
 const TAU=PI*2, both=[-1,1], white=0xffffff
-const { box, limb, ring, shell }=cloth
+const { limb, ring, shell }=cloth
 
 // ── Moves ───────────────────────────────────────────────────────────────────
 const calm=keys([[0,{}],[.5,{}]])(0), over=(...poses)=>Object.assign({},calm,...poses)
@@ -54,6 +54,8 @@ const moves={
   // Elbows on the rail, watching the river go by.
   lean:{seconds:5,frames:6,pose:keys([[0,{}],[.5,{head:[-.24,.3,0],torso:[.44,.05,0]}]],true,
     {hip:[0,-.05,-.2],torso:[.48,0,0],head:[-.3,-.16,0],handL:[.0,-.16,.36],handR:[.02,-.2,.34],elbowL:[1,-.4,.1],elbowR:[1,-.4,.1],footL:[.11,0,.08],footR:[.12,0,-.2]})},
+  // Hands folded, head down, for as long as it takes.
+  mourn:{seconds:6,frames:4,pose:keys([[0,{}],[.5,{head:[.5,.05,0],torso:[.08,0,0]}]],true,{handL:[-.07,-.32,.18],handR:[-.07,-.32,.18],head:[.4,0,0],torso:[.05,0,0]})},
   // Arms out for a passing gust, or a picture.
   embrace:{seconds:3.4,frames:6,pose:keys([[0,{}],[.5,{torso:[-.1,.05,.03]}]],true,{handL:[.44,.16,.12],handR:[.44,.16,.12],torso:[-.04,0,0],head:[-.14,0,0]})}
 }
@@ -78,12 +80,14 @@ const clothes={
   violin:(part,o)=>{ part('torso',s=>{ s.beam(0xa8521f,[.05,.42,.1],[.2,.4,.28],.15,.05); s.beam(0x2b1720,[.2,.4,.28],[.34,.39,.42],.035) },o); part('itemR',s=>s.beam(0xf4e4c8,[0,0,-.06],[0,0,.52],.018),o) },
   baton:(part,o)=>part('itemR',s=>s.beam('#fff2cf',[0,0,0],[0,0,.34],.02),o),
   scull:(part,o)=>part('itemR',s=>{ s.beam(0xe9eef6,[0,0,-.5],[0,0,1.02],.03); for(const k of [-.62,1.12])s.block(0xffc23a,0,0,k,.02,.16,.26) },o),
-  buoy:(part,o)=>part('torso',s=>{ limb(s,0xff7a2e,[.17,.13],[.2,.14],.04,.34) },o)
+  buoy:(part,o)=>part('torso',s=>{ limb(s,0xff7a2e,[.17,.13],[.2,.14],.04,.34) },o),
+  tie:(part,o)=>part('torso',s=>s.face(0xd8402e,[-.012,.06,.128],[.05,.1,.128],[.03,.44,.086],[-.03,.44,.086]),o),
+  case:(part,o)=>part('itemL',s=>{ s.block(0x7a4428,0,-.17,.02,.1,.24,.36); s.block(0xffc23a,0,-.05,.02,.11,.03,.1) },o)
 }
 
 export const river={
   moves,clothes,
-  uses:['walk','idle','talk','phone','cheer','wave','clap','dance','sit','eat','point','jog','photo','toast','toastsit','serve','strum','drum','ride','bow'],
+  uses:['walk','idle','talk','phone','cheer','wave','clap','dance','sit','eat','point','jog','photo','toast','toastsit','serve','strum','drum','ride','bow','balance'],
   hair:['dark','long','fair'],
   tops:[0xff7a5c,0x2fb5c4,0xffcf5a,0xfbf4ea,0x8fd0b4,0x4e8ae8,0xf27aa6,0x68b86a,0xffa24a,0xc9b4f0,0xd9485a,0xffe7c2],
   legs:[0x3c4a78,0x5b78a8,0xe4d3b0,0xb98f66,0x33405f,0xf2ead8,0x6d8a7a],
@@ -138,6 +142,51 @@ export function verge(s,course,{from,to,side,ground=0,wide=14,bands=promenade,wa
 const shade=color=>{ const c=v=>Math.round(v*.72); return c(color>>16&255)<<16|c(color>>8&255)<<8|c(color&255) }
 // Warm sandstone, a kerb the racers' lights catch, and a lilac line at the wall.
 export const promenade=[[2.1,0xfff0d2],[99,0xd9b48e,0xcba47e]]
+
+// The forecourt of a house: sandstone all the way down to the street, and paving.
+const pave=0xd9b48e, amber='#ffd9a0'
+export function court(s,w,front,back,deep,paving=pave) {
+  const d=front-back, z=(front+back)/2
+  s.block(0xb98d70,0,-deep/2-.25,z,w,deep-.5,d,false)
+  s.block(paving,0,-.25,z,w+.8,.5,d+.8,false)
+  s.block(0xf0d9b6,0,-.9,front+.35,w+.6,.5,.4,false)
+}
+// Ribbons of glass around a block, and a few panes where somebody is still at work.
+export function ribbons(s,x,y,z,w,h,d,floors,glass,seed=1,lit=.3) {
+  const r=rand(seed), f=h/floors, n=max(2,Math.round(w/4.6)), m=max(1,Math.round(d/5))
+  for(let i=0;i<floors;i++) {
+    const v=y+(i+.56)*f, tall=f*.56
+    s.block(glass,x,v,z,w+.3,tall,d+.3,false)
+    for(let k=0;k<n;k++)if(r()<lit) { const u=x-w/2+(k+.5)*w/n, q=z+d/2+.2; s.quad(amber,u-w/n*.4,v-tall*.38,q,u+w/n*.4,v-tall*.38,q,u+w/n*.4,v+tall*.38,q,u-w/n*.4,v+tall*.38,q) }
+    for(const side of both)for(let k=0;k<m;k++)if(r()<lit) { const q=z-d/2+(k+.5)*d/m, u=x+side*(w/2+.2), e=side*d/m*.38; s.quad(amber,u,v-tall*.38,q+e,u,v-tall*.38,q-e,u,v+tall*.38,q-e,u,v+tall*.38,q+e) }
+  }
+}
+// Clouds, foam and anything else that is made of balls.
+export const cluster=(m,color,list,n=9)=>{ for(const [x,y,z,r,k=.8] of list)m.ball(color,x,y,z,r,n,5,r*k) }
+export const show=(node,k=1)=>node.scale.setScalar(max(0,k))
+
+// A closed walk for somebody who is directed by hand: metres in, place and heading out.
+export function circuit(points) {
+  const n=points.length, marks=[0], ways=[]
+  for(let i=0;i<n;i++) {
+    const a=points[i], b=points[(i+1)%n]
+    marks.push(marks[i]+hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]))
+    ways.push(atan2(b[0]-a[0],b[2]-a[2]))
+  }
+  const length=marks[n]
+  return {length,at(d,out) {
+    const m=d-floor(d/length)*length
+    let i=0
+    while(i<n-1&&marks[i+1]<=m)i++
+    const a=points[i], b=points[(i+1)%n], span=marks[i+1]-marks[i]||1, left=m-marks[i], right=span-left, u=left/span
+    out.x=mix(a[0],b[0],u); out.y=mix(a[1],b[1],u); out.z=mix(a[2],b[2],u)
+    // Round a corner over two steps, half before it and half after.
+    let turn=ways[left<right?(i+n-1)%n:(i+1)%n]-ways[i]
+    turn-=TAU*Math.round(turn/TAU)
+    out.yaw=ways[i]+turn*max(0,1-min(left,right)/2)*.5
+    return out
+  }}
+}
 
 // ── Furniture. Every piece stands on the origin of the mason's frame and faces +z.
 export function lamp(s,air,h=10) {

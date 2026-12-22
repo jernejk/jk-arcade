@@ -160,8 +160,8 @@ function trainingStudio(ctx) {
 
 function eagle(ctx) {
   const b=new Section(),lights=[]
-  b.block(0x574864,122,5.85,-409,553,14.7,283)
-  b.block(0x42394e,122,13.38,-409,553,.36,283)
+  b.block(0x8a6a6c,122,5.85,-409,553,14.7,283)
+  b.block(0xa98676,122,13.38,-409,553,.36,283)
   // Y junction. Creek and Elizabeth peel off the western side of Eagle.
   const corners=[[-25,-300],[-105,-426],[15,-454]]
   for(let i=0;i<3;i++){
@@ -173,7 +173,7 @@ function eagle(ctx) {
   }
   fig(b,lights,-38,-361,48,44,19)
   fig(b,lights,-68,-404,54,36,21)
-  fig(b,lights,-17,-424,51,48,157)
+  fig(b,lights,-27,-418,49,40,157)
   mooney(b,-30,-327)
   // A bough over the bend. Warm pin lights echo the river lighting.
   const branch=[[-30,34,-363],[-10,40,-365],[6,41,-371],[30,48,-367]]
@@ -192,20 +192,6 @@ function eagle(ctx) {
   crown(b,26,48,-377,19,9,15,0x387054)
   crown(b,5,49,-361,13,7,12,0x3d8158)
   ctx.reserve(122,-409,36)
-  // A few jacarandas break up the larger paved islands between office
-  // terraces, low enough to keep the colonnade in view from both directions.
-  for (const [x,z] of [[-26,-290],[29,-303],[82,-397],[99,-392],[114,-412],
-      [130,-418],[239,-438],[253,-431],[294,-405],[325,-399],[354,-370]]) {
-    const h=13+Math.sin(z)*2
-    b.block(0xb08778,x,14.1,z,12,1.4,11)
-    b.block(0x51654f,x,14.9,z,11,.2,10)
-    b.drum(0x694251,x,15,z,.86,.49,h*.7,6)
-    for(const s of sides) {
-      b.beam(0x654150,[x,18,z],[x+4*s,14+h-.3,z-2*s],.66)
-      crown(b,x+4*s,14+h,z-2*s,6.5,4.4,6,0x7955a3,z*.21)
-      crown(b,x+2*s,16+h,z+3*s,6.6,3.9,5,0xb276c9,z*.12)
-    }
-  }
   ctx.reserve(-40,-385,83)
   const node=ctx.place(b,0,0,0)
   lampGlow(node,lights,4.6)
@@ -214,7 +200,7 @@ function eagle(ctx) {
   blade.block(0x18626b,0,24,0,15.8,3.4,.29)
   blade.block(0xffeaca,0,22.39,0,15.88,.19,.32)
   type(blade,'EAGLE ST',0,24,.16,.27,'#ffffea')
-  ctx.place(blade,-25,5.8,-341,.5)
+  ctx.place(blade,-17,9.5,-381,.75)
   return trainingStudio(ctx)
 }
 
@@ -445,8 +431,6 @@ export function cityCentre(ctx) {
   const update=remembrance(ctx)
   wharf(ctx)
   codeFair(ctx)
-  office(ctx,'SSWAVE',45,-340,-.75,39,88,41,0x3d4d72)
-  office(ctx,'TRICODE',-69,-498,.78,46,143,52,0x3b426f,1)
   office(ctx,'ANRIX',529,142,-2.5,37,78,33,0x433f86)
   return t=>{ update(t); curl(t) }
 }
