@@ -151,7 +151,7 @@ function crossdocks(s,ctx,crew) {
   // The next box waits in here.
   s.stand(0x7a4a8c,depot,0,-8,17,15,15); s.block('#fff0c8',depot,8,-.4,14,8.6,.2,false); s.block(orange,depot,14,-.3,17,1,.3,false)
   s.block(ink,0,50.4,0,48,9,1); s.tube(orange,[[-24,46,.7],[24,46,.7],[24,54.8,.7],[-24,54.8,.7]],.4,true)
-  board({at:[0,50.4,.7],w:46.6,h:7.8,seconds:game/14,art:book(66,11,14,(g,f)=>{ if(f>11)g.text('A DRAW','middle',2,'#fff6be'); else if(f%4<2)g.text('WINS 0','middle',2,'#ff8a5c'); else g.text('DRAWS 4096','middle',2,'#7dffe8') })})
+  board({at:[0,50.4,.7],w:46.6,h:7.8,seconds:game/14,phase:7,art:book(66,11,14,(g,f)=>{ if(f>11)g.text('A DRAW','middle',2,'#fff6be'); else if(f%4<2)g.text('WINS 0','middle',2,'#ff8a5c'); else g.text('DRAWS 4096','middle',2,'#7dffe8') })})
   sign({at:[0,60,0],w:62,h:7.6,px:9,back:.6,lines:[{text:'NOUGHTS & CROSSDOCKS',font:'sans',size:.86,color:milk,halo:orange}]})
   for(const x of [-20,20])s.beam(0x4a4f7c,[x,54,-.6],[x,57,-.6],.8)
   ctx.air.halo(world(0,26,6),'#9db4ff',95,.15)
@@ -160,11 +160,12 @@ function crossdocks(s,ctx,crew) {
   const lift=crew.part(m=>{ m.block(gold,0,-4.9,-1,18.4,1.1,5.4); m.block(0x3b4270,11.2,-1.6,0,3.6,5,3.6); m.block('#8fe6ff',11.2,-.8,1.9,2.6,2.2,.2) },{on:mast})
   const boxes=moves.map((_,i)=>crew.part(m=>{
     m.block(i%2?0x23a09a:0xff7038,0,0,0,13.2,8.6,8)
-    if(i%2)for(let j=0;j<12;j++) { const p=(k,q)=>[k*sin(q*TAU/12),k*cos(q*TAU/12),4.06]; m.face(milk,p(2.1,j+1),p(2.1,j),p(3.3,j),p(3.3,j+1)) }
+    if(i%2)for(let j=0;j<12;j++) { const p=(k,q)=>[k*sin(q*TAU/12),k*cos(q*TAU/12),4.06]; m.face(milk,p(2.1,j),p(2.1,j+1),p(3.3,j+1),p(3.3,j)) }
     else { const bar=k=>[[-3.6,-2.9*k,4.06],[-2.1,-2.9*k,4.06],[3.6,2.9*k,4.06],[2.1,2.9*k,4.06]]; m.face(milk,...bar(1)); m.face(milk,...bar(-1).reverse()) }
   },{on,shine:.25}))
   return time=>{
-    const t=beat(time,game)*game, playing=t<moves.length*turn, n=playing?floor(t/turn):moves.length, u=playing?(t-n*turn)/turn:0
+    // It begins in the middle of a game, so that a still picture shows one.
+    const t=beat(time,game,.5)*game, playing=t<moves.length*turn, n=playing?floor(t/turn):moves.length, u=playing?(t-n*turn)/turn:0
     const [x,y]=playing?cell(moves[n]):[depot,9], go=u<.7?ease(.2,.5,u):1-ease(.72,1,u)
     mast.position.x=mix(depot,x,go); lift.position.y=mix(9,y,go)
     boxes.forEach((box,i)=>{

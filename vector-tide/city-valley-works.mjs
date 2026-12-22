@@ -322,8 +322,9 @@ function megaPortal(s,ctx,crew) {
 }
 
 // ── Atlasagna ───────────────────────────────────────────────────────────────
-// A sheet of pasta with ruffled edges, w by d metres, standing on y.
-function sheet(s,color,y,w,d,h,out=.9) {
+// A sheet of pasta with ruffled edges, w by d metres, standing on y. `under` is
+// the colour of its lower side, for the one that is lifted.
+function sheet(s,color,y,w,d,h,under=null,out=.9) {
   const edge=[], along=(ax,az,bx,bz,n)=>{ for(let i=0;i<n;i++)edge.push([mix(ax,bx,i/n),mix(az,bz,i/n)]) }
   along(-w/2,0,w/2,0,16); along(w/2,0,w/2,-d,12); along(w/2,-d,-w/2,-d,16); along(-w/2,-d,-w/2,0,12)
   const ring=low=>edge.map(([x,z],i)=>{ const k=i%2?1:-1, cx=x/(w/2), cz=(z+d/2)/(d/2); return [x+out*(abs(cx)>.99?cx*(1+.5*k):0),low+.75*k,z+out*(abs(cz)>.99?cz*(1+.5*k):0)] })
@@ -331,6 +332,7 @@ function sheet(s,color,y,w,d,h,out=.9) {
   for(let i=0;i<n;i++) { const j=(i+1)%n; s.face(color,a[i],a[j],b[j],b[i]) }
   // Close the top from the middle: the waves run out towards it.
   for(let i=0;i<n;i++) { const j=(i+1)%n; s.face(color,[0,y+h+.4,-d/2],b[i],b[j]) }
+  if(under)for(let i=0;i<n;i++) { const j=(i+1)%n; s.face(under,[0,y,-d/2],a[j],a[i]) }
 }
 const lunch=16
 function atlasagna(s,ctx,crew) {
@@ -363,11 +365,13 @@ function atlasagna(s,ctx,crew) {
   // The rail the tickets hang from, and the three places they can go.
   for(const {y,h} of rows)s.beam(0xd8dcec,[-w/2,y+h*.93,2.1],[w/2,y+h*.93,2.1],.24)
   const top=y
-  // The top sheet comes up on a fork whenever somebody looks for a ticket.
+  // The top sheet comes up on a fork whenever somebody looks for a ticket. The
+  // sauce under it is hot and lights the sheet from below.
+  s.quad('#c9562a',-w/2+1,top-.1,-1,w/2-1,top-.1,-1,w/2-1,top-.1,-d+1,-w/2+1,top-.1,-d+1)
   const lid=crew.part(m=>{
     // It turns about its back edge, like the lid of a box.
     m.at(0,0,d)
-    sheet(m,0xffc858,0,w,d,2.8)
+    sheet(m,0xffc858,0,w,d,2.8,'#a8551f')
     for(const [u,l] of [[-19,3.6],[-12,2.2],[-3,4.4],[6,2.6],[13,3.8],[20,2]])m.hull('#ffe39a',[[u-.5,-l,1.3],[u+.5,-l,1.3],[u+.5,-l,1.9],[u-.5,-l,1.9]],[[u-1.5,1.4,1],[u+1.5,1.4,1],[u+1.5,1.4,2.2],[u-1.5,1.4,2.2]])
     for(let i=0;i<11;i++)m.ball(['#ff6a3a','#7ed957','#fff3dc'][i%3],-19+i*3.9,2.6,-6-(i*7)%25,1.3,7,3,.8)
   },{on,at:[0,top,-d],shine:.15})

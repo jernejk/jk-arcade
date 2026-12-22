@@ -70,10 +70,9 @@ function marquee(f,name,y,h,c,rim) {
       }
     }
     for(let j=0;j<6;j++) {
-      const u=a*(18.4+5*j), v=16.15-5*j
+      const u=a*(18.4+5*j), v=16.15-5*j, pane=[[u-1.65*a,10,v+2.7],[u+2.7*a,10,v-1.65],[u+2.7*a,18,v-1.65],[u-1.65*a,18,v+2.7]]
       s.beam(ink,[u-2.3*a,15,v+2.3],[u+2.3*a,15,v-2.3],10,1)
-      s.face(j%2?gold:'#eb6857',[u-1.65*a,10,v+2.7],[u+2.7*a,10,v-1.65],
-        [u+2.7*a,18,v-1.65],[u-1.65*a,18,v+2.7])
+      s.face(j%2?gold:'#eb6857',...(a>0?pane:pane.reverse()))
       s.block(c,u,14,v+3,1.1,12,1.1)
     }
   }
@@ -96,8 +95,8 @@ function musicHall(ctx) {
   for(const k of sides) {
     for(let j=-15;j<15;j++) {
       const edge=(i,d)=>[k*(31+i+d),21.4+.85*Math.cos((i+15)*Math.PI/3),8-i+d]
-      const [x,y,z]=edge(j,.5), [u,h,v]=edge(j+1,.5)
-      s.face(brass,[x,y,z],[u,h,v],[u,22.6,v],[x,22.6,z])
+      const [x,y,z]=edge(j,.5), [u,h,v]=edge(j+1,.5), scallop=[[x,y,z],[u,h,v],[u,22.6,v],[x,22.6,z]]
+      s.face(brass,...(k>0?scallop:scallop.reverse()))
       lamp(x,y,z)
       if(j%2===0)lamp(...edge(j,-1.7))
     }
@@ -209,7 +208,8 @@ function chinatown(ctx) {
     const p=(j,d,y)=>[a*j*3,40+y+8*Math.pow(j/11,5),d]
     for(let i=0;i<11;i++) {
       for(const k of sides) {
-        s.face(i%2?jade:0x127666,p(i,0,8),p(i+1,0,8),p(i+1,k*9,0),p(i,k*9,0))
+        const tile=[p(i,0,8),p(i,k*9,0),p(i+1,k*9,0),p(i+1,0,8)]
+        s.face(i%2?jade:0x127666,...(a*k>0?tile:tile.reverse()))
         s.beam(brass,p(i,0,8),p(i,9*k,0),.39)
         s.beam(gold,p(i,9*k,0),p(i+1,9*k,0),.63)
       }

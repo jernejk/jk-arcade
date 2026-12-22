@@ -211,7 +211,7 @@ export const acts={
   papers(crew,on) {
     const fighters=both.map(k=>{
       const body=crew.part(s=>{
-        s.drum(plaster,0,.6,0,1.25,1.25,5.4,12,0,1)
+        s.drum(plaster,0,.6,0,1.25,1.25,5.4,12)
         s.drum(0xd9cfb8,0,5.98,0,.8,.8,.06,10,0,1)
         for(const f of both) {
           s.block('#4a4458',0,4.95,f*1.24,1.6,.4,.1)

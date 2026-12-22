@@ -94,7 +94,7 @@ function boing(s,ctx,crew) {
         m.block(0xe4eaf8,0,-.4,0,5,.6,2.6)
         for(const line of strokes[key]) {
           m.tube(gold,line.map(([u,v])=>[u,v+1,.18]),2.3); m.tube('#e0701e',line.map(([u,v])=>[u,v+1,-.9]),2.2)
-          for(const [u,v] of line)m.block(gold,u,v+1,.2,2.3,2.3,2.26,false)
+          for(const [u,v] of line)m.block(gold,u,v+1,.2,2.3,2.3,2.26)
         }
       },{on,at:[x,y+7,-3]})}
   })
@@ -117,7 +117,7 @@ function boing(s,ctx,crew) {
     wing(m,'#ff7a2e',k,[[27.6,1.7,-11.6],[29.4,5.4,-12.6],[29.4,5.4,-10],[27.6,1.7,-7.4]],.5)
     m.block(k>0?'#2bffae':'#ff405d',k*28.6,2.4,-7.2,.8,.6,.6)
   },{on:plane,at:[k*4.4,-1.6,2],shine:.3}))
-  const pods=both.map((k,i)=>crew.part(m=>{ m.beam(0x8a92b4,[0,0,-.6],[0,-1.8,0],.8,2.4); m.at(0,-3.6,0); spindle(m,[[-4,1.2,0],[-1,2.1,0,0xfbf7ff],[2.8,2.3,0,0xfbf7ff],[3.2,1.9,0,'#ff8a3a'],[1.8,1.5,0,0x20264a]],12); m.at() },{on:flex[i],at:[k*12,.4,.6],shine:.4}))
+  const pods=both.map((k,i)=>crew.part(m=>{ m.beam(0x8a92b4,[0,0,-.6],[0,-1.8,0],.8,2.4); m.at(0,-3.6,0); spindle(m,[[-4,1.2,0],[-1,2.1,0,0xfbf7ff],[2.8,2.3,0,0xfbf7ff],[3.2,1.9,0,'#ff8a3a'],[1.8,1.5,0,0x20264a]],12); m.wheel(0x20264a,0,0,1.7,1.5,.2,12,'z',0x4a558c); m.wheel('#ffb45a',0,0,-3.95,1.2,.1,12,'z'); m.at() },{on:flex[i],at:[k*12,.4,.6],shine:.4}))
   return time=>{
     for(const {i,x,y,spring,letter} of hops) {
       const d=3.4*ringing(time,boings,-i*.05,7.2,1.25)

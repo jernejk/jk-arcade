@@ -9,6 +9,7 @@
 // A scene that directs its own actors passes `act(time,people)` and calls
 // `people.stand(…)` itself. `cast` is how many of those there are.
 import { crowd, figure, skeleton, clips, keys } from './crowd.mjs'
+import { BackSide, DoubleSide } from './three.mjs'
 import { rand } from './tracks.mjs'
 import { tune } from './tune.mjs'
 import { passed, stage, within } from './city-valley-kit.mjs'
@@ -159,6 +160,10 @@ export function gather(ctx,{name,at,near=170,far=390,size=2.7,seed=7,wear=['dark
   })
   const people=crowd(ctx.group,shape,walkers+spots.length+cast,{name,looks:wardrobe,reach})
   people.mesh.material.color.setRGB(...tint)
+  // Whoever looks down an open sleeve sees the inside of the cloth and not the
+  // wall behind it. The shadows stay as they were.
+  people.mesh.material.side=DoubleSide
+  people.mesh.material.shadowSide=BackSide
   const routes=loops.flatMap(({points,walkers:n=0,pace=1.35,clip='walk',both=true,size:tall=size})=>{
     const marks=[0], ways=[], round=[...points,points[0]]
     for(let i=1;i<round.length;i++) {

@@ -341,7 +341,7 @@ function interior(s,signs,boards) {
   s.stand(0x2b1a3c,11.6,0,-13,17.4,top-deck,.7)
   // Its back is the hall's own mural: a pink sun over a sea of noodles.
   s.face(0x1b8a92,[20.2,0,-13.45],[3,0,-13.45],[3,top-deck,-13.45],[20.2,top-deck,-13.45])
-  for(let i=0;i<9;i++) { const a=i*PI/9, b=(i+1)*PI/9; s.face(i%2?'#ff7fae':'#ffb06a',[11.6,3.4,-13.5],[11.6-5.4*cos(a+PI),3.4+5.4*sin(a),-13.5],[11.6-5.4*cos(b+PI),3.4+5.4*sin(b),-13.5]) }
+  for(let i=0;i<9;i++) { const a=i*PI/9, b=(i+1)*PI/9; s.face(i%2?'#ff7fae':'#ffb06a',[11.6,3.4,-13.5],[11.6-5.4*cos(b+PI),3.4+5.4*sin(b),-13.5],[11.6-5.4*cos(a+PI),3.4+5.4*sin(a),-13.5]) }
   for(let j=0;j<3;j++)s.tube(['#ffe6b4','#7de9ff','#ffe6b4'][j],Array.from({length:18},(_,i)=>[20-i*.99,2.9-j*.8+.3*sin(i*1.1+j),-13.52]),.26)
   for(let j=0;j<3;j++) {
     const y=3.4+j*1.75

@@ -193,6 +193,8 @@ export function nugget(crew,kitchen) {
     s.beam(steel,[0,0,0],[0,0,1.7],.24)
     s.ball(steel,0,0,2.9,1.35,10,3,1.1,0,.5)
     s.drum(0x8a93aa,0,-.04,2.9,1.2,1.35,.06,10,0,0)
+    // Drawn downwards from the rim, a drum shows its inside.
+    s.drum(0x8a93aa,0,0,2.9,1.3,.7,-.85,10,0,1)
   },{on:wrist,at:[0,0,.8],shine:.75})
   const heap=crew.part(s=>{ for(let i=0;i<6;i++) { s.at(.62*cos(i*1.9)*(i?1:0),.1+(i%2)*.2,2.9+.62*sin(i*1.9)*(i?1:0)); nuggetShape(s,i) } s.at() },{on:scoop})
   const nuggets=Array.from({length:12},(_,i)=>crew.part(s=>nuggetShape(s,i),{on:kitchen}))

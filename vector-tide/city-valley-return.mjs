@@ -25,9 +25,11 @@ const ink=0x211b33, white=0xf4eee2, night=0x2a2150
 const show=(node,k=1)=>node.scale.setScalar(max(0,k))
 const pulse=(t,a,b,c,d)=>ease(a,b,t)*(1-ease(c,d,t))
 
-// A flat shape with some thickness. Corners run anticlockwise for the reader.
+// A flat shape with some thickness, for a reader in front of it. The corners may
+// run either way round.
 function cut(m,color,points,z=0,d=.5,edge=color) {
-  const f=z+d
+  const f=z+d, area=points.reduce((sum,[a,b],i)=>{ const [c,e]=points[(i+1)%points.length]; return sum+a*e-b*c },0)
+  if(area<0)points=[points[0],...points.slice(1).reverse()]
   for(let i=1;i<points.length-1;i++)m.face(color,[...points[0],f],[...points[i],f],[...points[i+1],f])
   points.forEach(([a,b],i)=>{ const [c,e]=points[(i+1)%points.length]; m.face(edge,[a,b,z],[c,e,z],[c,e,f],[a,b,f]) })
 }
@@ -316,7 +318,7 @@ function mural(s,ctx,crew) {
   // Hills, rays of the sun, and the bank the dragon walks on.
   const flat=(color,points,z)=>{ for(let i=1;i<points.length-1;i++)s.face(color,[...points[0],z],[...points[i],z],[...points[i+1],z]) }
   const [cx,cy,cr]=[-16,25,9.4]
-  for(let i=0;i<12;i++) { const a=i*TAU/12+.13, b=a+.17, q=(r,c)=>[cx+r*sin(c),cy+r*cos(c)], far=min(16,i%2?16:13.4); flat(0x8fe8d0,[q(cr+.9,b),q(cr+.9,a),q(far,a),q(far,b)].map(([x,y])=>[max(-w,x),min(top,y)]),.06) }
+  for(let i=0;i<12;i++) { const a=i*TAU/12+.13, b=a+.17, q=(r,c)=>[cx+r*sin(c),cy+r*cos(c)], far=min(16,i%2?16:13.4); flat(0x8fe8d0,[q(cr+.9,a),q(cr+.9,b),q(far,b),q(far,a)].map(([x,y])=>[max(-w,x),min(top,y)]),.06) }
   flat(0x1f9a94,[[-w,6],[-6,6],[-14,11],[-24,13.4],[-w,10]],.08); flat(0x26a898,[[2,6],[w,6],[w,15],[24,16.6],[13,11.6]],.08)
   s.open()
   s.tube(amber,[[-w,-8,.2],[w,-8,.2],[w,top,.2],[-w,top,.2]],.5,true)
