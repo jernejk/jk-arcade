@@ -130,8 +130,9 @@ const lift=`
 	   float lie=.65*rise(p*vec2(.21,.085))+.35*rise(p*vec2(.55,.23)+7.),far=-vAtSurface.z;
 	   // Far away a puddle is thinner than a pixel. Fade to what they add up to.
 	   float pool=mix(smoothstep(.47,.55,lie),.5,smoothstep(50.,170.,far));
-	   // Between the puddles the grain of the road breaks the mirror up.
-	   float film=.34*mix(.4+1.2*rise(p*vec2(6.5,1.3)),1.,smoothstep(20.,70.,far));
+	   // Between the puddles lies a thin film of water, here a little thicker, there
+	   // a little thinner. A strong grain would look like dirt in a bright mirror.
+	   float film=.34*mix(.8+.4*rise(p*vec2(1.7,.6)+3.),1.,smoothstep(20.,70.,far));
 	   soaked=surfaceWet.x*mix(1.,mix(film,1.,pool),surfaceWet.y);
 	   // Water fills the pores of the asphalt and darkens it.
 	   outgoingLight*=1.-.38*soaked*(1.-lamp);
