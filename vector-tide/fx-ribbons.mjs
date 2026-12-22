@@ -46,7 +46,7 @@ export function ribbons(root,racers,extra=[]) {
   const hues=racers.flatMap(({pilot})=>['mouth','sheath','burn'].map(key=>display(plumes[pilot][key])))
   const uniforms={
     now:{value:0},still:{value:0},glow:glowValue,live:{value:live},style:{value:style},hues:{value:hues},
-    finale:{value:0},home:{value:-1}
+    home:{value:-1},line:{value:1e9},prize:{value:0}
   }
   const material=new T.ShaderMaterial({
     uniforms,defines:{LANES:lanes.length,HUES:hues.length},
@@ -57,9 +57,10 @@ export function ribbons(root,racers,extra=[]) {
       uniform vec4 live[LANES];   // distance now, length of the flame, opacity, spare
       uniform vec4 style[LANES];  // racer, look, half width, flow
       uniform vec3 hues[HUES];
-      uniform float now, still, finale, home;
-      varying vec4 place;         // across, metres behind, age, half width
+      uniform float now, still, home, line; // the winner's number, and when it crossed the line
+      varying vec4 place;         // across, metres behind, share of silk, half width
       varying vec4 state;         // opacity, heat, look, pattern metres
+      varying vec2 cloth;         // how the silk faces the sun and the eye
       varying vec3 mouth, sheath, burn;
       void main() {
         bool newer=position.y>.5;
@@ -71,35 +72,42 @@ export function ribbons(root,racers,extra=[]) {
         mouth=hues[racer*3];sheath=hues[racer*3+1];burn=hues[racer*3+2];
         float behind=l.x-p.w,age=max(0.,now-born.x),heat=d.w,look=s.y;
         bool ship=look<7.5;
-        float win=ship&&(home<0.||abs(home-s.x)<.5)?finale:0.;
-        float life=ship?mix(.40+.34*heat,2.4,win):look<8.5?.42:.95;
-        float fade=1.-smoothstep(life*.15,life,age);
+        // What the ship lays after the finish line is silk, not light.
+        float win=ship&&abs(home-s.x)<.5?smoothstep(-.04,.12,born.x-line):0.;
+        float life=ship?.40+.34*heat:look<8.5?.42:.95;
+        float fade=mix(1.-smoothstep(life*.15,life,age),1.,win);
         // Each trail grows out of the end of its own flame.
         float start=ship?smoothstep(l.y*.42,l.y*.95+.7,behind):smoothstep(.0,1.6,behind);
         float girth=s.z*(ship?(.50+.50*smoothstep(0.,5.,behind))*(1.+.95*heat+.35*age):1.+(look<8.5?1.4*age:.35*heat));
-        girth=mix(girth,max(girth,.85),win);
+        girth=mix(girth,.26+.62*smoothstep(1.,9.,behind),win);
         vec3 up=normalize(cross(q.xyz,d.xyz));
         vec3 at=p.xyz;
         float ride=still>.5?0.:now;
         // Tails that move: a kite string swings, beads bounce, silk rolls.
         if (look==3.) at+=q.xyz*sin(behind*.62-ride*8.)*.30*smoothstep(1.,9.,behind);
         if (look==4.) at+=up*abs(sin(behind*.70-ride*7.))*.28*smoothstep(1.,8.,behind);
-        if (win>0.) at+=(up*sin(behind*.42-ride*4.2+s.x)*.50+q.xyz*sin(behind*.23-ride*2.6)*.34)*win*smoothstep(1.,12.,behind);
+        float strand=born.y*2.3,twist=behind*.36-ride*1.9+strand;
+        if (win>0.) at+=(up*(.55+.62*sin(behind*.33-ride*3.0+strand))+q.xyz*.80*sin(behind*.20-ride*1.9+strand))*win*smoothstep(1.,13.,behind);
         vec3 eye=cameraPosition-at;
         // A flattened tube: wide from above, thin but never gone from the side.
         vec3 axis=normalize(cross(d.xyz,eye)+1e-5);
         float wide=girth*sqrt(pow(dot(axis,q.xyz),2.)+.05);
         bool cut=abs(a3.y-b3.y)>.5||abs(a0.w-b0.w)>12.||b1.w<0.||a1.w<0.;
-        vec4 view=viewMatrix*vec4(at+axis*position.x*wide,1.);
+        // Silk has a real width that turns as it flies, so you see both sides.
+        vec3 weft=q.xyz*cos(twist)+up*sin(twist),face=normalize(cross(weft,d.xyz));
+        cloth=vec2(dot(face,vec3(.349,.848,.399)),dot(face,normalize(eye)));
+        vec3 spread=mix(axis*wide,weft*girth+axis*.05*sign(dot(axis,weft)),win);
+        vec4 view=viewMatrix*vec4(at+spread*position.x,1.);
         // Never lay a bright sheet right in front of the lens.
         float near=smoothstep(1.8,4.6,-(viewMatrix*vec4(at,1.)).z);
-        state=vec4(l.z*q.w*fade*start*near*mix(1.,1.25,win),max(heat,win*.35),look,behind-ride*s.w);
+        state=vec4(l.z*mix(q.w,1.,win)*fade*start*near,heat,look,behind-ride*s.w);
         place=vec4(position.x,behind,win,girth);
         gl_Position=cut||state.x<.003&&fade<=0.?vec4(0.,0.,2.,1.):projectionMatrix*view;
       }`,
     fragmentShader:`
-      uniform float glow;
+      uniform float glow, prize;
       varying vec4 place, state;
+      varying vec2 cloth;
       varying vec3 mouth, sheath, burn;
       float hash(float n) {return fract(sin(n*91.345)*47453.5453);}
       float soft(float d,float w) {return exp(-d*d/(w*w));}
@@ -168,17 +176,21 @@ export function ribbons(root,racers,extra=[]) {
           light+=veil;color=mix(color,burn,.5*veil);
         }
         if (win>0.) {
-          // The finish line turns light into silk: folds with a sheen.
-          float fold=.5+.5*sin(q*1.15+x*1.4)*cos(q*.46-x*.8);
-          float silk=smoothstep(1.,.93,ax)*(.44+.46*fold)+.75*soft(ax-.93,.05);
-          color=mix(color,mix(sheath*(.55+.75*fold),vec3(1.),pow(fold,7.)*.65),win*.9);
-          light=mix(light,silk,win*.85);
+          // Two sides, soft folds, a sheen where it meets the sun, and a hem:
+          // gold for the winner. It ends in a swallowtail.
+          float sun=abs(cloth.x),fold=sin(place.y*1.7+x*1.1);
+          vec3 silk=(cloth.y>0.?sheath:mix(burn,mouth,.30))*(.50+.56*sun+.09*fold);
+          silk+=(.10+.60*pow(sun,7.))*(1.-.5*ax);
+          float hem=smoothstep(.76,.82,ax),end=36.5-3.4*(1.-ax);
+          silk=mix(silk,prize>.5?vec3(1.,.80,.27)*(.72+.42*sun):vec3(.86+.2*sun),hem);
+          color=mix(color,silk,win);line*=1.-win;
+          light=mix(light,smoothstep(1.,.95,ax)*smoothstep(end,end-.4,place.y),win);
         }
         float a=clamp(light*state.x,0.,1.);
         if (a<.004) discard;
         gl_FragColor=vec4(pow(min(color*(1.+.30*line),vec3(1.)),vec3(2.2))*mix(1.,glow,clamp(line*heat*.8,0.,.7)),1.);
         #include <colorspace_fragment>
-        gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.45,.80,win));
+        gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.45,.96,win));
       }`,
     transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.NormalBlending,toneMapped:false,side:T.DoubleSide
   })
@@ -230,11 +242,13 @@ export function ribbons(root,racers,extra=[]) {
     }
     changed=true
   }
-  function commit(now,motion,finale=0,home=-1) {
+  // `home` crossed the line at the time `line`; `first` gives it gold hems.
+  function commit(now,motion,home=-1,line=1e9,first=false) {
     uniforms.now.value=now
     uniforms.still.value=motion?0:1
-    uniforms.finale.value=finale
     uniforms.home.value=home
+    uniforms.line.value=Math.min(line,1e9)
+    uniforms.prize.value=first?1:0
     if (changed) buffer.needsUpdate=true
     changed=false
   }

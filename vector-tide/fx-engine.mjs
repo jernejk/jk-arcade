@@ -55,15 +55,19 @@ export function drive(e,a,now,passed) {
   e.speed=v;e.boost=a.boost;e.impact=a.impact;e.stun=a.stun
 }
 
-// Revs on the start line, one blip per count, each a little higher.
+// Revs on the start line: one blip per count, each a little higher. After the
+// last one the engine stays up until the lights go out.
+export const blip=(i,offset=0)=>.22+i+offset
 export function revs(t,offset=0) {
-  let rev=.10+.10*smooth(0,3,t)
+  let rev=.08+.05*smooth(0,3,t)
   for (let i=0;i<3;i++) {
-    const age=t-(.22+i+offset)
-    if (age>0) rev+=(.34+.13*i)*smooth(0,.10,age)*Math.exp(-3.1*age)
+    const age=t-blip(i,offset)
+    if (age>0) rev+=(.42+.15*i)*smooth(0,.11,age)*Math.exp(-2.7*age)
   }
-  return clamp(rev,0,.85)
+  return clamp(rev+.40*smooth(2.40,3.05,t-offset)*smooth(5.2,4.4,t))
 }
+// The leap off the line: the nose comes up at once and sinks slowly.
+export const leap=since=>since<0||since>1.1?0:smooth(0,.17,since)*smooth(1.1,.24,since)
 
 // Add a lean to the pose of the race. In a view that does not pose the ship
 // again, the lean replaces the one of the last frame instead of piling up.
@@ -76,17 +80,19 @@ function tilt(e,body,x,y,z) {
 
 // Put the engine's state on the ship. `t` drives the gas inside the flame.
 export function pose(e,o,a,id,t,now,motion,rev=0) {
-  const {body}=o,flame=body.userData.flame,u=flame.material.uniforms
-  const v=clamp(a.speed/101)
+  const {body}=o,flame=body.userData.flame,u=flame.material.uniforms,since=now-e.launch
+  const pace=clamp(a.speed/101)
   if (!motion) {
     // Without motion the flame is a steady sign: long and hot means boost.
-    burnPlasma(flame,id,2+id,v,clamp(a.boost*4),0)
+    burnPlasma(flame,id,2+id,pace,clamp(a.boost*4),0)
     body.scale.set(1,1,1);body.position.x=body.position.z=0
     tint(u,a,e,now)
     return
   }
   const age=now-e.kick,heat=e.heat
-  burnPlasma(flame,id,t,Math.max(v,rev),Math.max(-.45,heat),a.steer,rev?1:e.gas)
+  // The revs of the grid carry over into the first metres.
+  const v=Math.max(pace,since>=0&&since<2?.86*Math.exp(-1.9*since):0)
+  burnPlasma(flame,id,t,Math.max(v,rev),rev?.62*rev*rev:Math.max(-.45,heat),a.steer,rev?1:e.gas)
   const kicked=age-pinch
   if (kicked>0&&kicked<.42) {
     // The kick tears a ball of fire off the port.
@@ -94,8 +100,9 @@ export function pose(e,o,a,id,t,now,motion,rev=0) {
     u.burst.value.set(.5+6.5*k,(1.15+1.1*k)*Math.min(1.1,e.force),1.5*Math.pow(1-k,.7))
   } else if (now-e.lift<.62) backfire(flame,now-e.lift,v)
   tint(u,a,e,now)
-  // The hull leans into it: squash, stretch, and a short lunge.
-  const s=clamp(heat,-.4,1.3)
+  // The hull leans into it: squash, stretch, and a short lunge. On the grid it
+  // sits down on its engines instead.
+  const s=rev?-.62*rev:clamp(heat,-.4,1.3)
   body.scale.set(1-.035*s,1-.045*s,1+.105*s)
   body.position.z=-.34*s
   // A knock shakes the ship and dies away within half a second.
@@ -108,7 +115,7 @@ export function pose(e,o,a,id,t,now,motion,rev=0) {
     slide=.10*f*Math.sin(knock*tau*5.2+.6)
   }
   body.position.x=slide
-  tilt(e,body,.030*s,yaw,roll)
+  tilt(e,body,rev?.030*rev:.030*s+.075*leap(since),yaw,roll)
 }
 function tint(u,a,e,now) {
   const fire=comet(a,now),washed=now-e.hit

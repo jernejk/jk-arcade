@@ -13,7 +13,8 @@ import { rings, shapes } from './fx-rings.mjs'
 import { sparks, matter, display } from './fx-sparks.mjs'
 import { speedLines } from './fx-speed.mjs'
 import { catching } from './fx-catch.mjs'
-import { confetti, lens } from './fx-finish.mjs'
+import { confetti, crossing, lens } from './fx-finish.mjs'
+import { launching, stagger } from './fx-launch.mjs'
 import { engine, drive, pose, revs, comet, pinch } from './fx-engine.mjs'
 import { follow, frame, smooth } from './fx-road.mjs'
 
@@ -65,6 +66,8 @@ export function createFX(crew,race) {
     shockAt=now;place(f,a.s,a.x,1.2);shockFrom.copy(f.p)
   }})
   const caught=catching(root,race,{place,halos,world,embers})
+  const start=race.format==='tour'?null:launching(race,{place,halos,world,embers,drivers,jets:hulls.map(h=>h.userData.jets)})
+  const arrive=crossing({place,halos,world})
   const magnet={s:0,x:0,h:1.3,power:0}
 
   const p=new V(),side=new V(),ahead=new V(),up=new V(),at=new V(),f=frame(),g=frame()
@@ -302,14 +305,20 @@ export function createFX(crew,race) {
     items.draw(now,passed,motion,nose)
     caught.draw(now,passed,motion,nose)
     if (race.done&&finishAt===Infinity) finishAt=now-(race.victoryTime||0)
-    const over=now-finishAt
+    const over=now-finishAt,count=waiting===null||race.done?-1:t-waiting
+    if (motion&&start&&count>=0) {
+      if (race.time===0) start.grid(count,nose)
+      else if (now<3.4) start.go(now,nose)
+    }
 
     for (let i=0;i<drivers.length;i++) {
       const d=drivers[i],a=race.racers[i],o=objects[i],mine=a===me
       drive(d.e,a,now,passed)
       d.push.copy(d.burn).lerp(gold,comet(a,now))
       const dist=eye.distanceTo(o.group.position),seen=o.group.visible
-      if (seen) pose(d.e,o,a,a.id,t,now,motion,waiting!==null&&race.time===0?revs(t-waiting,(i*.37)%1*.16):0)
+      // A driver who misses the lights keeps the engine up for a moment.
+      const held=count<0?0:race.time===0?1:a.speed===0?smooth(1.5,.8,now):0
+      if (seen) pose(d.e,o,a,a.id,t,now,motion,held>0?held*revs(count,stagger(i)):0)
       if (motion&&!race.done&&(seen||mine)) {
         scrape(d,a,now,passed,mine?0:dist,mine&&nose)
         knock(d,a,i,now,mine?0:dist)
@@ -320,7 +329,7 @@ export function createFX(crew,race) {
       trail(d,a,o,now,dist)
       if (motion) {
         punch(d,a,o,now,dist)
-        pop(d,a,o,now,passed,dist)
+        if (!race.done) pop(d,a,o,now,passed,dist)
         if (passed>0&&dist<60) shed(d,a,passed)
       }
       drift(d,a,i,now,passed,dist,motion)
@@ -351,6 +360,7 @@ export function createFX(crew,race) {
       embers.update(passed,magnet)
       embers.draw(me.speed)
       paper(over,view)
+      if (over>=0&&over<2.2&&!nose) arrive(over,me,own)
       rush+=((race.done?0:.30*smooth(64,92,me.speed)+.70*heat)-rush)*(1-Math.exp(-passed*9))
     } else {embers.clear();rush=0}
     screen.rush=clamp(rush)
@@ -360,7 +370,8 @@ export function createFX(crew,race) {
       at.copy(shockFrom).project(cam)
       screen.shock=shock;screen.x=clamp(at.x,-1,1);screen.y=clamp(at.y,-1,1)
     }
-    wakes.commit(now,motion,race.done?smooth(.05,.9,over):0,race.done?me.grid:-1)
+    // From the line on, your trail is silk.
+    wakes.commit(now,motion,race.done?me.grid:-1,finishAt,me.rank===1)
     items.commit(now,motion)
     caught.commit()
     world.commit()
