@@ -23,6 +23,8 @@ export function ground(course,p,x=0,h=0,out=new T.Vector3()){
 export const tilt=(course,p,x)=>course.point(p,x,0).p.y-ground(course,p,x).y;
 // Local +Z looks at the rider who is coming, +X is to the right of the ride.
 export const heading=(course,p)=>{const {forward:f}=course.point(p);return atan2(-f.x,-f.z)};
+// The upright frame in which doom-*.mjs draws a landmark, on the leaning plane of the road.
+export const site=(course,p,x=0,h=0)=>new T.Matrix4().compose(course.point(p,x,h).p,new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),heading(course,p)),new T.Vector3(1,1,1));
 // The way somebody at `a` has to face to look at `b`, both given as [p,x].
 export const toward=(course,[p,x],[q,y])=>atan2(y-x,(p-q)*course.length);
 // A direction beside the road as the world sees it: x to the right, z towards the rider.

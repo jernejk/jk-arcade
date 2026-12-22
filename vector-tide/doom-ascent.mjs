@@ -1,5 +1,5 @@
 import {hydraFort} from './doom-hydra.mjs';
-import {hydraAt} from './route-doom.mjs';
+import {doomMarks,hydraAt} from './route-doom.mjs';
 import {Section,sides,TAU} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
@@ -14,9 +14,12 @@ const ice='#82e7ff',sun='#ffd797',burn='#ff784a',snow='#f3fdff';
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const polar=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
 
+// How far the city has come out of the ground, 0 to 1.
+export const risen=p=>ease((p-doomMarks.sokovia+.025)/.032);
 // A peaked roof and its gable share the ridge. Window shapes are drawn
-// directly on the two street elevations.
-function house(s,x,y,z,w,h,d,n){
+// directly on the two street elevations: the front, and the side `out` that
+// looks at the road.
+function house(s,x,y,z,w,h,d,n,out=1){
  const wall=[0xb9867c,0xe3c2ac,0xbc947b,0x8589a4][n%4],roof=[wine,clay,0x365268][n%3];
  const a=x-w/2,b=x+w/2,f=z+d/2,k=z-d/2,e=y+h,r=e+w*.39;
  // The ground closes the base and the gable closes the top.
@@ -48,7 +51,7 @@ function house(s,x,y,z,w,h,d,n){
   }else{
    s.face(c,plane(u-w*.064,l),plane(u+w*.064,l),plane(u+w*.064,t),plane(u-w*.064,t));
   }
-  const side=(u,v)=>[b+.03,v,z+u*d];
+  const side=(u,v)=>[out<0?a-.03:b+.03,v,z+u*d];
   s.face(c,side((i-1)*.3-.065,l),side((i-1)*.3+.065,l),side((i-1)*.3+.065,t),side((i-1)*.3-.065,t));
  }
 }
@@ -127,7 +130,7 @@ function valley(k){
    town.drum(0x806363,0,-3,0,32,31,3,8);
    for(let j=0;j<4;j++){
     const x=side*(j%2?9:-9),z=j<2?-9:9;
-    house(town,x,0,z,12+(i+j)%4,10+(3*i+5*j)%14,14,i+j);
+    house(town,x,0,z,12+(i+j)%4,10+(3*i+5*j)%14,14,i+j,-side);
    }
    k.faces(g,town);
   }
@@ -187,6 +190,15 @@ function sokovia(k,m){
    shards.face(0x493951,b,a,base);
   }
  }
+ // What the town was torn out of the ground with: roots that hang down, and
+ // the ends of its old water pipes.
+ for(let i=0;i<16;i++){
+  const a=TAU*(i+.3)/16,w=.62+.2*(i%3),to=[polar(47,a,-8),polar(49+i%3,a+.05,-15-i%4),polar(46+i%4,a+.13,-22-(i*7)%11)];
+  const ring=([x,y,z],q)=>[0,1,2].map(k=>[x+q*Math.cos(k*TAU/3+a),y,z+q*Math.sin(k*TAU/3+a)]);
+  const top=ring(to[0],w*1.5),mid=ring(to[1],w);
+  for(let k=0;k<3;k++){const l=(k+1)%3;chunk.face(0x4a3038,top[k],top[l],mid[l],mid[k]);chunk.face(0x6b4742,mid[k],mid[l],to[2])}
+  if(i%4===1)chunk.beam(0x8f6a5a,polar(44,a+.2,-7),polar(57,a+.2,-7.6),1.9);
+ }
  crater.drum(ink,0,-108,0,35,36,55,12);
  k.faces(site,crater);
  chunk.drum(ink,0,-38,0,11,20,15,12);
@@ -211,7 +223,7 @@ function sokovia(k,m){
  site.updateWorldMatrix(true,false);
  return (t,p)=>{
   city.visible=p<.446;
-  const lift=ease((p-m.sokovia+.025)/.032);
+  const lift=risen(p);
   city.position.y=-14+67*lift;
   city.rotation.y=.09*lift;
   rock.position.y=-34*lift;
