@@ -1,5 +1,6 @@
 import * as T from './three.mjs'
-import { Section, sides, TAU, lampGlow } from './city-geometry.mjs'
+import { sides, TAU, lampGlow } from './city-geometry.mjs'
+import { Mason } from './city-valley-kit.mjs'
 import { texture } from './world.mjs'
 
 const concrete=0xe1deeb, violet=0x706791, steel=0x414266, navy=0x202247
@@ -135,7 +136,7 @@ function span(s,at,onCourse,lamps) {
 // One batch of lamp pairs and vehicle bodies follows the height of the
 // motorway. Cars recycle out of sight inside the two covered ends.
 function traffic(ctx,at) {
-  const s=new Section()
+  const s=new Mason(256)
   s.block('#2d315e',0,.96,0,3.1,1.28,6.7)
   s.block('#7382b2',0,1.75,.26,2.67,.77,4)
   s.block('#1c2246',0,1.84,.19,2.77,.48,4.1)
@@ -224,7 +225,7 @@ function wayfinding(ctx,s,race) {
 }
 
 function airliner() {
-  const s=new Section()
+  const s=new Mason()
   function tyre(x,z) {
     const wheel=(i,side,r=1.08)=>[x+side*.47,-8.64+r*Math.cos(i*TAU/10),z+r*Math.sin(i*TAU/10)]
     for(let i=0;i<10;i++) {
@@ -480,7 +481,7 @@ function waterfront(s,lamps) {
 
 export function gateway(ctx) {
   const {race,west}=profiles(ctx.course.base||ctx.course)
-  const bridge=new Section(), terminal=new Section(), land=new Section(), lamps=[]
+  const bridge=new Mason(16000), terminal=new Mason(8000), land=new Mason(8000), lamps=[]
   span(bridge,race,true,lamps)
   span(bridge,west,false,lamps)
   airport(terminal,lamps)

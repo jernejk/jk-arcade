@@ -64,7 +64,7 @@ function finishOf(moves,light) {
 }
 
 export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,30],key=[.95,.76,.58],fill=[.2,.17,.2],from=[.35,.75,.55],size=2048}={}) {
-  const s=new Mason(size,true), root=new T.Object3D(), parts=[]
+  const s=new Mason(size,true), root=new T.Object3D(), parts=[], back=[], way=new T.Matrix4()
   let mesh, moves
   const crew={
     root,parts,
@@ -92,6 +92,7 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       moves=new T.DataTexture(new Float32Array(row*4*lines*4),row*4,lines,T.RGBAFormat,T.FloatType)
       const {material,shadow}=finishOf(moves,{key:{value:new T.Vector3(...key)},fill:{value:new T.Vector3(...fill)},
         keyWay:{value:new T.Vector3(...from).normalize()}})
+      rest()
       const geometry=s.lit.geometry()
       geometry.boundingSphere=new T.Sphere(new T.Vector3(reach[0],reach[1],reach[2]),reach[3])
       mesh=crew.mesh=new T.Mesh(geometry,material)
@@ -110,7 +111,7 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       root.updateMatrixWorld(true)
       const out=moves.image.data
       for(let i=0;i<parts.length;i++) {
-        const {matrixWorld:{elements:e},tint}=parts[i], k=i*16
+        const {matrixWorld,tint}=parts[i], {elements:e}=way.multiplyMatrices(matrixWorld,back[i]), k=i*16
         out[k]=e[0]; out[k+1]=e[4]; out[k+2]=e[8]; out[k+3]=e[12]
         out[k+4]=e[1]; out[k+5]=e[5]; out[k+6]=e[9]; out[k+7]=e[13]
         out[k+8]=e[2]; out[k+9]=e[6]; out[k+10]=e[10]; out[k+11]=e[14]
@@ -119,6 +120,19 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       moves.needsUpdate=true
     },
     hide() { mesh.visible=false }
+  }
+  // The shape is stored in its first pose, every part where it belongs, so the
+  // tests and tools that read plain triangles see the machine and not a heap of
+  // parts. What travels to the shader is the way each part has come since.
+  function rest() {
+    root.updateMatrixWorld(true)
+    for(const {matrixWorld} of parts)back.push(matrixWorld.clone().invert())
+    const {xyz,nor,tag,n}=s.lit
+    for(let i=0;i<n*3;i+=3) {
+      const e=parts[tag[i]].matrixWorld.elements, x=xyz[i],y=xyz[i+1],z=xyz[i+2], u=nor[i],v=nor[i+1],w=nor[i+2]
+      xyz[i]=e[0]*x+e[4]*y+e[8]*z+e[12]; xyz[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; xyz[i+2]=e[2]*x+e[6]*y+e[10]*z+e[14]
+      nor[i]=e[0]*u+e[4]*v+e[8]*w; nor[i+1]=e[1]*u+e[5]*v+e[9]*w; nor[i+2]=e[2]*u+e[6]*v+e[10]*w
+    }
   }
   return crew
 }

@@ -100,6 +100,13 @@ class Page {
 export function book(w,h,frames,draw) {
   return {w,h,frames,pages:Array.from({length:frames},(_,f)=>{ const page=new Page(w,h); draw(page,f); return page })}
 }
+// A floor of w by h tiles that light up at random in one of the colours. Name a
+// colour twice and it comes up twice as often.
+export function floor(colors,w,h) {
+  const page=new Page(colors.length,1)
+  colors.forEach((color,i)=>page.dot(i,0,color))
+  return {w,h,frames:colors.length,pages:[page]}
+}
 // One long line for a ticker, as [words, colour] pairs or plain words.
 export function strip(parts,color='#ffcf4a',h=9) {
   const list=typeof parts==='string'?[[parts,color]]:parts
@@ -123,10 +130,12 @@ export function screens(parent,{name='Screens'}={}) {
     },
     finish() {
       const data=new Uint8Array(wide*Math.max(1,height))
+      // A long ticker line wraps onto the next rows of the sheet. Pages lie side by side.
       for(const {art,row,y,run} of list)art.pages.forEach((page,f)=>{
-        for(let j=0;j<page.h;j++)for(let i=0;i<page.w;i++) {
-          const x=run[0]===1?i%wide:f%row*art.w+i, down=run[0]===1?Math.floor(i/wide)*art.h:Math.floor(f/row)*art.h
-          data[(y+down+j)*wide+x]=page.dots[j*page.w+i]
+        for(let j=0;j<page.h;j++) {
+          const from=j*page.w
+          if(run[0]!==1)data.set(page.dots.subarray(from,from+page.w),(y+Math.floor(f/row)*art.h+j)*wide+f%row*art.w)
+          else for(let i=0;i<page.w;i+=wide)data.set(page.dots.subarray(from+i,from+Math.min(page.w,i+wide)),(y+i/wide*art.h+j)*wide)
         }
       })
       const sheet=new T.DataTexture(data,wide,Math.max(1,height),T.RedFormat,T.UnsignedByteType)

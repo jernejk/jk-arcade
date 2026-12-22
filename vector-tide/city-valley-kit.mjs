@@ -236,6 +236,11 @@ export class Mason {
     }
   }
 
+  // An upright wall between two points on the ground, left to right as seen from outside.
+  wall(color,[ax,az],[bx,bz],low,high,n=1,m=1,checked=color) {
+    this.tiles(color,[ax,low,az],[bx-ax,0,bz-az],[0,high-low,0],n,m,checked)
+  }
+
   // Work out the lamplight of every room and hang the finished walls in the city.
   place(ctx) {
     for(const {store,lamps,shade} of this.rooms) {
@@ -263,28 +268,73 @@ export class Mason {
     }
     this.rooms.length=0
     this.room=null
-    const node=new T.Group()
-    if(this.lit.k)node.add(new T.Mesh(this.lit.geometry(),new T.MeshLambertMaterial({vertexColors:true})))
-    if(this.lights.k)node.add(new T.Mesh(this.lights.geometry(),new T.MeshBasicMaterial({vertexColors:true})))
-    ctx.group.add(node)
-    return node
+    return ctx.place(this,0,0,0)
   }
   get triangles() { return (this.lit.k+(this.whole?0:this.lights.k)+this.rooms.reduce((sum,r)=>sum+r.store.k,0))/3 }
 }
 
-// Pools of light on a pavement: the shares of every lamp that reach a point.
-export function pools(lamps,shade,limit=.8) {
-  const base=tone(shade), list=lamps.map(([x,z,color,power,reach])=>({x,z,rgb:tone(color),power,reach}))
-  return (x,z,albedo,out)=>{
-    let r=base[0],g=base[1],b=base[2]
+// `place` for the whole circuit, for a Section or a Mason alike. Every face has
+// corners of its own, so its normal and the bounds follow from one quick pass.
+export function placer(group) {
+  const lit=new T.MeshLambertMaterial({vertexColors:true}), bright=new T.MeshBasicMaterial({vertexColors:true})
+  function sheet(surface,facing) {
+    if(surface instanceof Store)return surface.k?surface.geometry():null
+    const {positions,colors,indices}=surface
+    if(!indices.length)return null
+    const p=new Float32Array(positions), ids=new Uint32Array(indices), g=new T.BufferGeometry()
+    g.setAttribute('position',new T.BufferAttribute(p,3))
+    g.setAttribute('color',new T.BufferAttribute(new Float32Array(colors),3))
+    if(facing) {
+      const n=new Float32Array(p.length)
+      for(let k=0;k<ids.length;) {
+        const four=k+3<ids.length&&ids[k+3]===ids[k], i=ids[k]*3
+        const ux=p[i+3]-p[i],uy=p[i+4]-p[i+1],uz=p[i+5]-p[i+2], vx=p[i+6]-p[i],vy=p[i+7]-p[i+1],vz=p[i+8]-p[i+2]
+        const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx, l=1/(sqrt(x*x+y*y+z*z)||1)
+        for(let j=i;j<i+(four?12:9);j+=3) { n[j]=x*l; n[j+1]=y*l; n[j+2]=z*l }
+        k+=four?6:3
+      }
+      g.setAttribute('normal',new T.BufferAttribute(n,3))
+    }
+    g.setIndex(new T.BufferAttribute(ids,1))
+    return g
+  }
+  return (s,x,y,z,yaw=0,dynamic=false)=>{
+    const node=new T.Group()
+    node.position.set(x,y,z)
+    node.rotation.y=yaw
+    if(dynamic)node.userData.dynamic=true
+    for(const [surface,material] of [[s.lit,lit],[s.lights,bright]]) {
+      const g=sheet(surface,material===lit)
+      if(g)node.add(new T.Mesh(bounded(g),material))
+    }
+    group.add(node)
+    return node
+  }
+}
+// The sphere around a shape, without a function call for every corner.
+function bounded(g) {
+  const p=g.attributes.position.array, low=[Infinity,Infinity,Infinity], high=[-Infinity,-Infinity,-Infinity]
+  for(let i=0;i<p.length;i+=3)for(let j=0;j<3;j++) { const v=p[i+j]; if(v<low[j])low[j]=v; if(v>high[j])high[j]=v }
+  const [x,y,z]=low.map((v,j)=>(v+high[j])/2)
+  let far=0
+  for(let i=0;i<p.length;i+=3) { const d=(p[i]-x)**2+(p[i+1]-y)**2+(p[i+2]-z)**2; if(d>far)far=d }
+  g.boundingSphere=new T.Sphere(new T.Vector3(x,y,z),sqrt(far))
+  return g
+}
+
+// Pools of light on the ground: how much red, green and blue every lamp together
+// throws on a point. Multiply it by the colour of the stone.
+export function pools(lamps,shade) {
+  const base=tone(shade), list=lamps.map(([x,z,color,power,reach])=>({x,z,rgb:tone(color),power,reach:reach*reach}))
+  return (x,z)=>{
+    let [r,g,b]=base
     for(const lamp of list) {
-      const dx=lamp.x-x,dz=lamp.z-z,f=1-(dx*dx+dz*dz)/(lamp.reach*lamp.reach)
+      const dx=lamp.x-x,dz=lamp.z-z,f=1-(dx*dx+dz*dz)/lamp.reach
       if(f<=0)continue
       const w=f*f*lamp.power
       r+=lamp.rgb[0]*w; g+=lamp.rgb[1]*w; b+=lamp.rgb[2]*w
     }
-    out[0]=min(limit,albedo[0]*r); out[1]=min(limit,albedo[1]*g); out[2]=min(limit,albedo[2]*b)
-    return out
+    return [r,g,b]
   }
 }
 

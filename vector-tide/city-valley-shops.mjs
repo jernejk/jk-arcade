@@ -12,7 +12,7 @@ import { gather } from './city-valley-folk.mjs'
 import { palm } from './city-bne-gardens.mjs'
 import { rand } from './tracks.mjs'
 
-const { PI, sin, cos, abs, hypot } = Math
+const { PI, sin, cos, abs, min, hypot } = Math
 const TAU=PI*2, both=[-1,1]
 export const level=13.2
 const cream=0xf2e2c8, dark=0x1a1430
@@ -187,23 +187,24 @@ function market(s,ctx) {
 // It follows the banked road along its inner edge and lies level at the doors.
 // Its light is worked out once: every shop, lamp and sign leaves its own pool.
 function pavement(ctx,lamps) {
-  const {course}=ctx, s=new Mason(24000), glowAt=pools(lamps,0x33284a,.78), L=course.length
-  const stone=[tone(0xb7a6b8),tone(0xa596aa),tone(0xc6b4c0)], rgb=[0,0,0], store=s.lights
+  const {course}=ctx, s=new Mason(24000), glowAt=pools(lamps,0x33284a), L=course.length
+  const stone=[tone(0xb7a6b8),tone(0xa596aa),tone(0xc6b4c0)], kerb=tone(0xe9d9dc), store=s.lights
   const rows=[], step=4.2
   for(let d=-.0565*L;d<=.1235*L;d+=step)rows.push(d)
   for(const side of both) {
     const flat=[27.6,31.5,35.5,39.5,43.5,48], grid=rows.map(d=>{
       const {width,p:c}=course.at(d), {x,y,z}=course.at(d,side*(width/2+.96),-.75).p
-      return [[x,y,z],...[.33,.67].map(u=>[x+(side*flat[0]-x)*u,y+(level-y)*u,z]),...flat.map(v=>[side*v,level,z])]
+      // Each corner with the light that falls on it, once for the four tiles that share it.
+      return [[x,y,z],...[.33,.67].map(u=>[x+(side*flat[0]-x)*u,y+(level-y)*u,z]),...flat.map(v=>[side*v,level,z])].map(p=>[...p,...glowAt(p[0],p[2])])
     })
     for(let i=0;i<grid.length-1;i++)for(let j=0;j<grid[0].length-1;j++) {
       const a=grid[i][j], b=grid[i][j+1], c=grid[i+1][j+1], e=grid[i+1][j]
       const quad=side>0?[a,b,c,e]:[b,a,e,c], n=store.n
       if(under(quad))continue
-      const albedo=stone[(i*7+j*13+(i*j)%5)%3]
+      const albedo=j===0?kerb:stone[(i*7+j*13+(i*j)%5)%3]
       store.room(4,6)
       s.bare=1
-      for(const [x,y,z] of quad) { glowAt(x,z,j===0?tone(0xe9d9dc):albedo,rgb); s.corner(store,rgb,x,y,z,0,1,0) }
+      for(const [x,y,z,r,g,b] of quad)s.corner(store,[min(.78,albedo[0]*r),min(.78,albedo[1]*g),min(.78,albedo[2]*b)],x,y,z,0,1,0)
       store.ids.set([n,n+2,n+1,n,n+3,n+2],store.k)
       store.k+=6
     }
