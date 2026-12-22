@@ -30,7 +30,7 @@ export const plumes=[
   { length:1.22, girth:1.18, taper:.40, swell:.26, core:-.17, tube:0, hoops:0, comb:0,
     section:[0,1,0], petals:[5,.46,.5,1.3], beads:[1,0,0,1], wave:[.05,.05,1.8,7],
     rags:[.46,1.9,1.5,17], shocks:[.86,.9], rate:1.4, breath:.10,
-    mouth:'#a6faff', sheath:'#ff1f45', burn:'#ff3fb4' },
+    mouth:'#ffb59a', sheath:'#ff1f45', burn:'#ff3fb4' },
   // Sunspot: a broad, slow corona. Three ports melt into one warm fan.
   { length:.90, girth:1.62, taper:.74, swell:.40, core:-.14, tube:0, hoops:0, comb:0,
     section:[0,1,0], petals:[3,.14,-.5,.8], beads:[1.1,.10,1.6,.1], wave:[.04,.05,1.3,2.6],

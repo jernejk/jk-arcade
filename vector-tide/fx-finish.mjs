@@ -56,7 +56,7 @@ export function confetti(layer,random) {
       b.copy(a).sub(axis);a.add(axis)
       const wide=w*.57*(.12+.88*Math.abs(Math.sin(t*q.flip)))
       const alpha=clamp((1-fall)*6)*clamp(t*21)*clamp((Math.abs(x)+Math.abs(y)-clearance)*3)
-      layer.dart(a,b,wide,wide,q.color,alpha,alpha,kinds.chip,.97,0)
+      layer.dart(a,b,wide,wide,q.color,alpha,alpha,kinds.paper,.97,0)
     }
   }
 }

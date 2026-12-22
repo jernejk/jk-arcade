@@ -75,10 +75,10 @@ export function speedLines(road,layer) {
       const a=i*2.39996+u*1.9,r=1.05+1.35*open,h=1.25+Math.sin(a)*r*.86
       if (h<.10) continue
       const q=Math.max(0,Math.min(1,ds/gap)),x=me.x+(rival.x-me.x)*q
-      const reach=1.6+2.6*open,alpha=power*Math.sin(Math.PI*u)**.7*(.34+.38*hash(i+8))
-      hue.copy(air).lerp(color,.75*(1-open))
+      const reach=2.2+3.4*open,alpha=power*Math.sin(Math.PI*u)**.6*(.50+.45*hash(i+8))
+      hue.copy(air).lerp(color,.85-.55*open)
       place(f,me.s+ds,x+Math.cos(a)*r*1.2,h);place(g,me.s+ds+reach,x+Math.cos(a-.22)*r*1.12,1.25+Math.sin(a-.22)*r*.80)
-      layer.dart(f.p,g.p,.020,.006,hue,alpha,0,kinds.streak,.3,.5)
+      layer.dart(f.p,g.p,.030+.014*open,.010,hue,alpha,0,kinds.streak,.3,.5)
     }
   }
   return {marks,wind,motes,kick,tunnel}

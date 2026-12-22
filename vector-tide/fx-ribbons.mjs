@@ -72,11 +72,11 @@ export function ribbons(root,racers,extra=[]) {
         float behind=l.x-p.w,age=max(0.,now-born.x),heat=d.w,look=s.y;
         bool ship=look<7.5;
         float win=ship&&(home<0.||abs(home-s.x)<.5)?finale:0.;
-        float life=ship?mix(.40+.34*heat,2.4,win):look<8.5?.55:.95;
+        float life=ship?mix(.40+.34*heat,2.4,win):look<8.5?.42:.95;
         float fade=1.-smoothstep(life*.15,life,age);
         // Each trail grows out of the end of its own flame.
         float start=ship?smoothstep(l.y*.42,l.y*.95+.7,behind):smoothstep(.0,1.6,behind);
-        float girth=s.z*(ship?(.50+.50*smoothstep(0.,5.,behind))*(1.+.95*heat+.35*age):1.+(look<8.5?2.2*age:.35*heat));
+        float girth=s.z*(ship?(.50+.50*smoothstep(0.,5.,behind))*(1.+.95*heat+.35*age):1.+(look<8.5?1.4*age:.35*heat));
         girth=mix(girth,max(girth,.85),win);
         vec3 up=normalize(cross(q.xyz,d.xyz));
         vec3 at=p.xyz;
@@ -140,7 +140,8 @@ export function ribbons(root,racers,extra=[]) {
           float gust=.62+.38*sin(q*1.3+floor((x+1.)*2.5)*1.9);
           line=pow(.5+.5*cos(x*3.1416*5.),5.)*gust*step(ax,.96)*.95;body=.13*(1.-ax);
         } else if (look==8) {
-          line=0.;body=(1.-ax*ax)*(.62+.38*sin(q*.9)*sin(q*2.3+x));
+          // Vapour: a crisp white thread that frays into a soft veil.
+          line=soft(x,.20)*(.75+.25*sin(q*1.3));body=.22*(1.-ax*ax)*(1.-ax*ax);
         } else {
           // The charge of a drift: one, two, three jagged arcs on the deck.
           float n=floor(heat*3.+.5);
@@ -150,7 +151,7 @@ export function ribbons(root,racers,extra=[]) {
             float zig=off+.16*(abs(fract(q*.55+i*.37)*2.-1.)-.5)+.07*(abs(fract(q*1.7+i*.6)*2.-1.)-.5);
             line+=soft(x-zig,.075);
           }
-          body=.30*(1.-ax*ax);
+          body=.24*(1.-ax*ax)*(1.-ax*ax);
         }
         float mean=look==9?.35:.40;
         float light=mix(line,mean*(1.-ax*ax),blur)+body;

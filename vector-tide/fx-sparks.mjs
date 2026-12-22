@@ -55,11 +55,11 @@ export function sparks(road,layer,capacity=280) {
       place(f,q.s,q.x,q.h)
       tone.copy(of.cool).lerp(of.hot,left*left)
       const alpha=Math.min(1,left*2.2)
-      if (of.kind===kinds.chip||of.kind===kinds.glint) {
+      if (of.kind===kinds.shard||of.kind===kinds.glint) {
         // Chips tumble: the turn shows as a changing length and lean.
-        const a=q.turn+(q.life-q.ttl)*13,w=q.width
-        tail.copy(f.p).addScaledVector(f.right,Math.cos(a)*w*1.7).addScaledVector(f.up,Math.sin(a)*w*1.7)
-        layer.dart(f.p,tail,w*(.35+.65*Math.abs(Math.sin(a*.83+q.turn))),w*(.35+.65*Math.abs(Math.sin(a*.83+q.turn))),tone,alpha,alpha,of.kind,of.solid,of.heat*left)
+        const a=q.turn+(q.life-q.ttl)*13,w=q.width,flip=w*(.3+.7*Math.abs(Math.sin(a*.83+q.turn)))
+        tail.copy(f.p).addScaledVector(f.right,Math.cos(a)*w*1.5).addScaledVector(f.up,Math.sin(a)*w*1.5)
+        layer.dart(f.p,tail,flip,flip,tone,alpha,alpha,of.kind,of.solid,of.heat*left)
         continue
       }
       const reach=of.blur*(.35+.65*left)

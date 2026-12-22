@@ -7,11 +7,12 @@ import { glowValue } from './tune.mjs'
 const floats=16
 export function ink() {
   return new T.ShaderMaterial({
-    uniforms:{glow:glowValue},
+    uniforms:{glow:glowValue,rows:{value:400}},
     vertexShader:`
       attribute vec4 head, tail; // place and half width of both ends
       attribute vec4 tone;       // colour in display values, and how solid it is
       attribute vec4 ends;       // opacity at the head and the tail, look, heat
+      uniform float rows;        // half the height of the picture in pixels
       varying vec4 color;
       varying vec4 shape;
       varying vec2 at;
@@ -24,11 +25,14 @@ export function ink() {
         // Seen end on, or without a length, a dart is simply round.
         side=l>1e-5?side/l:vec3(1.,0.,0.);
         vec3 dir=l>1e-5?normalize(cross(p,side)):vec3(0.,1.,0.);
+        // A line thinner than a pixel would shimmer: keep its width, thin its light.
+        float pixels=max(1e-4,w*projectionMatrix[1][1]*rows/max(.2,-p.z)),fine=1.;
+        if (ends.z<.5) {fine=min(1.,pixels/1.1);w/=fine;}
         p+=side*position.x*w+dir*(position.y*2.-1.)*w*(ends.z>.5?1.:.0);
         if (ends.z>.5&&dot(dir,along)<0.) p-=2.*dir*(position.y*2.-1.)*w;
         // Nothing may fill the view: a dart dissolves as it reaches the lens.
         float near=smoothstep(.9,2.9,-p.z);
-        color=tone;shape=vec4(mix(ends.x,ends.y,position.y)*near,ends.z,ends.w,0.);
+        color=tone;shape=vec4(mix(ends.x,ends.y,position.y)*near*fine,ends.z,ends.w,0.);
         at=vec2(position.x,position.y*2.-1.);
         gl_Position=projectionMatrix*vec4(p,1.);
       }`,
@@ -38,10 +42,11 @@ export function ink() {
       varying vec2 at;
       void main() {
         float a;
-        if (shape.y<.5) {float k=1.-at.x*at.x;a=k*k;}                 // streak
+        if (shape.y<.5) {float k=1.-at.x*at.x;a=k*k*smoothstep(-1.,-.80,at.y);} // streak
         else if (shape.y<1.5) {float k=max(0.,1.-dot(at,at));a=k*k;}  // round light
         else if (shape.y<2.5) a=smoothstep(1.,.86,abs(at.x)+abs(at.y)); // faceted glint
-        else a=smoothstep(1.02,.96,max(abs(at.x),abs(at.y)));         // chip
+        else if (shape.y<3.5) a=smoothstep(1.02,.96,max(abs(at.x),abs(at.y))); // paper
+        else a=smoothstep(1.,.93,max(max(-at.y,at.y*.55+at.x*.9),at.y*.35-at.x*1.1)); // shard
         a*=shape.x;
         if (a<.004) discard;
         vec3 c=mix(color.rgb,vec3(1.),shape.z*a);
@@ -53,8 +58,9 @@ export function ink() {
     forceSinglePass:true
   })
 }
-export const kinds={ streak:0, light:1, glint:2, chip:3 }
+export const kinds={ streak:0, light:1, glint:2, paper:3, shard:4 }
 
+const size=new T.Vector2()
 export function darts(root,name,capacity,material=ink(),order=3) {
   const data=new Float32Array(capacity*floats)
   const buffer=new T.InstancedInterleavedBuffer(data,floats,1).setUsage(T.DynamicDrawUsage)
@@ -68,6 +74,10 @@ export function darts(root,name,capacity,material=ink(),order=3) {
   mesh.frustumCulled=false
   mesh.renderOrder=order
   mesh.visible=false
+  mesh.onBeforeRender=renderer=>{
+    const rows=renderer.getDrawingBufferSize(size).y*.5
+    if (material.uniforms.rows.value!==rows) {material.uniforms.rows.value=rows;material.uniformsNeedUpdate=true}
+  }
   root.add(mesh)
   let n=0
   // Head `a` and tail `b`, half widths, a colour in display values, opacities.

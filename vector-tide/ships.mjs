@@ -136,6 +136,8 @@ export function makeShip(index) {
   const c=spec.color, a=spec.accent
   const deep=['#036ba9','#97082d','#d44516','#6236d6','#c6196d','#1c40aa','#ef8412','#519720'][index]
   const glow=[c,a,a,a,a,a,a,'#ff8734'][index]
+  // The inside of a nozzle glows like the flame that leaves it.
+  const fire=index===1 ? '#ff5b45' : glow
   const b=batch(body,paint()), l=batch(body,lights())
   const h=batch(head,paint()), g=batch(head,lights()), e=batch(head,lights())
   const jets=[]
@@ -151,14 +153,14 @@ export function makeShip(index) {
     b.skin(steel,shroud,rim)
     b.skin(alloy,rim,ring(.89,.012))
     b.skin(graphite,ring(.89,.012),inside)
-    l.skin(glow,inside,ring(.66,.018))
+    l.skin(fire,inside,ring(.66,.018))
     if (open) {
       b.skin(ink,ring(.66,.018),ring(.66,-.22))
-      l.skin(glow,ring(.66,-.22),ring(.81,-.22))
+      l.skin(fire,ring(.66,-.22),ring(.81,-.22))
       b.skin(steel,ring(.81,-.22),shroud)
     } else {
       b.skin(ink,ring(.66,.018),ring(.57,-.022))
-      l.skin(glow,ring(.57,-.022),ring(.37,-.017))
+      l.skin(fire,ring(.57,-.022),ring(.37,-.017))
       l.face(hot,ring(.37,-.017).reverse())
     }
     jets.push({x,y,z,w,r,open})

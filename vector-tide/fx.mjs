@@ -20,10 +20,10 @@ const V=T.Vector3
 // A drift charges in three steps. The first one is where the reward starts.
 export const charge=[.48,1.5,2.8]
 const stepHue=['#59dcff','#ffcc47','#ff5ccc'].map(display)
-const metal=matter('#fff6cf','#ff7a22',{weight:1.15,bounce:.52,blur:.022})
-const grit=matter('#ffd9a0','#8f94a8',{weight:1.3,bounce:.40,drag:.8,kind:kinds.chip,solid:.97,heat:0})
-const blade=stepHue.map((_,i)=>matter('#f4ffff',['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.75,bounce:.35,blur:.026}))
-const coin=stepHue.map((_,i)=>matter('#ffffff',['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.35,bounce:.5,drag:2.2,kind:kinds.glint,solid:.5}))
+const metal=matter('#ffe08a','#ff6a1c',{weight:1.1,bounce:.55,blur:.052,heat:.75})
+const grit=matter('#ffd9a0','#8f94a8',{weight:1.3,bounce:.40,drag:.8,kind:kinds.shard,solid:.97,heat:0})
+const blade=stepHue.map((_,i)=>matter(['#d8f8ff','#fff0c0','#ffd6f2'][i],['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.75,bounce:.35,blur:.042,heat:.6}))
+const coin=stepHue.map((_,i)=>matter(['#c4f3ff','#ffeeb5','#ffc6ee'][i],['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.35,bounce:.5,drag:2.2,kind:kinds.glint,solid:.5,heat:.4}))
 
 // Fixed stores for translucent, vertex-coloured quads. Upload just the live
 // prefix and draw each layer in a single pass, even on the eight-ship grid.
@@ -91,7 +91,7 @@ export function createFX(crew,race) {
     const d={e:engine(),jets:ports.length,first:lane,skid:0,vapour:-1,step:0,charged:0,wall:0,impact:0,scrape:0,blade:0,shed:0,
       color:display(tone),burn:display(p.burn),mouth:display(p.mouth),
       ember:matter(p.mouth,p.burn,{weight:.16,bounce:.5,drag:1.1,blur:.018}),
-      chips:matter(tone,tone,{weight:1.15,bounce:.42,drag:.7,kind:kinds.chip,solid:.97,heat:0})}
+      chips:matter(tone,tone,{weight:1.15,bounce:.42,drag:.7,kind:kinds.shard,solid:.97,heat:0})}
     lane+=ports.length
     return d
   })
@@ -112,7 +112,7 @@ export function createFX(crew,race) {
   const paper=confetti(party,rand(race.course.seed^0x63cd8c1e))
   const items=createItemFX(race,layer(root,'Power-ups',4*1536,1536),view.eye,view.forward,view.right,view.up)
 
-  const p=new V(),side=new V(),ahead=new V(),up=new V(),at=new V(),f=frame()
+  const p=new V(),side=new V(),ahead=new V(),up=new V(),at=new V(),f=frame(),g=frame()
   const local=(out,o,x,y,z)=>out.set(x,y,z).applyMatrix4(o.body.matrixWorld)
   function axes(o) {
     side.setFromMatrixColumn(o.body.matrixWorld,0).normalize()
@@ -169,7 +169,25 @@ export function createFX(crew,race) {
     }
   }
 
+  // Lifting off pops twice: a small hoop and a handful of embers each time.
+  function pop(d,a,o,now,passed,dist) {
+    const age=now-d.e.lift
+    if (age>1||dist>70) return
+    for (let k=0;k<2;k++) {
+      const at=k?.36:.05,u=(age-at)/.26
+      if (u<0||u>=1) continue
+      const fresh=age-passed<at
+      for (const jet of o.body.userData.jets) {
+        local(p,o,jet.x,jet.y,jet.z+.5+2.2*u)
+        halos.ring(p,side,up,.20+(k?.40:.58)*(1-(1-u)**2.4),.10+.06*u,shapes.plain,d.mouth,(1-u)**1.2*(k?.7:1),plainRing)
+        if (fresh) for (let n=0;n<(a===me?5:2);n++) embers.emit(d.ember,a.s-jet.z-.6,a.x+jet.x,1.2+jet.y,
+          a.speed*embers.roll(.62,.86),embers.roll(-3.2,3.2),embers.roll(-1,3.4),embers.roll(.28,.55),embers.roll(.018,.032))
+      }
+    }
+  }
+
   // --- Drift ------------------------------------------------------------------
+  const plainRing={angle:0,white:.7,share:1,solid:.3}
   const flat={angle:0,white:.45,share:1,solid:.35}
   let snaps=0
   const events=Array.from({length:16},()=>({at:-9,kind:'',driver:0,step:0,s:0,x:0}))
@@ -195,13 +213,25 @@ export function createFX(crew,race) {
     place(f,a.s-.5,a.x+s*.95,.07)
     const on=a.drifting?smooth(.02,.30,a.drift):0
     wakes.lay(d.skid,f.p,f.right,f.dir,on*(step?1:.55),Math.max(1,step)/3,now,1,smooth(150,90,dist))
-    if (!a.drifting||!motion||dist>70) return
-    d.blade+=passed*(a===me?74+34*step:22)
+    if (!a.drifting||dist>90) return
+    // The blade: a fan of light that the inner fin cuts out of the deck. It
+    // grows with every step, so the charge also reads without its colour.
+    const count=4+3*step,open=smooth(.03,.22,a.drift)*smooth(90,55,dist),hue=stepHue[Math.max(0,step-1)]
+    place(f,a.s-.75,a.x+s*1.42,.05)
+    for (let k=0;k<count;k++) {
+      const q=k/(count-1),live=motion?.80+.20*Math.sin(now*(23+k*3.1)+k*2.4):.9
+      const reach=(1.15+.62*step)*(.62+.38*Math.sin(Math.PI*(.15+.75*q)))*live*open,rise=.16+1.02*q
+      at.copy(f.p).addScaledVector(f.right,s*Math.cos(rise)*reach).addScaledVector(f.up,Math.sin(rise)*reach*.92)
+        .addScaledVector(f.dir,-(1.35-.55*q)*reach)
+      world.dart(f.p,at,.085+.012*step,.012,hue,.95*open,.10,kinds.streak,.35,step?.75:.95)
+    }
+    if (!motion) return
+    d.blade+=passed*(a===me?86+44*step:24)
     while (d.blade>=1) {
       d.blade-=1
       const u=embers.roll()
-      embers.emit(blade[Math.max(0,step-1)],a.s-.7-embers.roll(0,.5),a.x+s*1.5,.06,
-        a.speed*(.72-.30*u),s*(2.5+(6.5+2*step)*u),1.6+(4.6+1.1*step)*u,embers.roll(.20,.34+.05*step),.018+.012*embers.roll()+.004*step)
+      embers.emit(blade[Math.max(0,step-1)],a.s-.8-embers.roll(0,.6),a.x+s*1.5,.06,
+        a.speed*(.80-.34*u),s*(3+(8+2.4*step)*u),2+(5.4+1.5*step)*u,embers.roll(.24,.42+.07*step),.016+.012*embers.roll()+.004*step)
     }
   }
   function moments(now,objects) {
@@ -224,11 +254,19 @@ export function createFX(crew,race) {
         punchLook.angle=u*1.1
         halos.ring(p,side,up,1.1+(1.5+.4*q.step)*(1-(1-u)**2.6),.24+.05*q.step,shapes.star,stepHue[q.step-1],(1-u)**1.3*smooth(0,.05,u),punchLook)
       } else if (q.kind==='knock') {
-        const u=age/.38
+        // Two ships touch: a spark of light at the point of contact, on the move
+        // with them, and a thin star that snaps open around it.
+        const u=age/.5
         if (u>=1) continue
-        place(f,q.s,q.x,1.15)
-        punchLook.angle=q.step
-        halos.ring(f.p,view.right,view.up,.25+1.25*(1-(1-u)**2.4),.22*(1-u)+.05,shapes.star,metal.hot,(1-u)**1.5*.95,punchLook)
+        const out=1-(1-u)**3,fade=(1-u)**1.5
+        place(f,q.s+a.speed*.94*age,q.x,1.45)
+        world.dart(f.p,f.p,1.35*fade,1.35*fade,metal.cool,.9*fade,.9*fade,kinds.light,.3,1)
+        for (let k=0;k<10;k++) {
+          const t=k*Math.PI*.2+q.step,far=.45+(k%2?1.8:3.2)*out
+          at.copy(f.p).addScaledVector(view.right,Math.cos(t)*far).addScaledVector(view.up,Math.sin(t)*far)
+          p.copy(f.p).addScaledVector(view.right,Math.cos(t)*far*u*.9).addScaledVector(view.up,Math.sin(t)*far*u*.9)
+          world.dart(p,at,.055*(1-u*.6),.006,k%2?metal.hot:d.color,fade,.1*fade,kinds.streak,.35,.8)
+        }
       }
     }
   }
@@ -237,27 +275,42 @@ export function createFX(crew,race) {
   const {screen}=Object.assign(draw,{screen:{rush:0,shock:0,x:0,y:0}})
   let shockAt=-9
   const shockFrom=new V()
-  function scrape(d,a,passed,dist,nose) {
+  function scrape(d,a,now,passed,dist,nose) {
     const s=Math.sign(a.x)||1,half=road.widths[road.index(a.s)]*.5,mine=a===me
-    const x=s*(half-.12),from=a.s+(nose?6.5:0)
+    // Just inside the parapet, beside the tail of the ship, where you can see it.
+    const x=s*(half-.52),from=a.s+(nose?6.5:-.9)
     if (a.wall>d.wall+.08) {
-      const count=mine?26:9
+      const count=mine?34:10
       for (let k=0;k<count;k++) embers.emit(metal,from+embers.roll(-1.3,1.1),x,embers.roll(.35,1.15),
-        a.speed*embers.roll(.35,.95),-s*embers.roll(1,9),embers.roll(.5,8),embers.roll(.35,.95),embers.roll(.016,.034))
-      if (mine) for (let k=0;k<9;k++) embers.emit(k%3?d.chips:grit,from+embers.roll(-1,1),x,embers.roll(.4,1.2),
-        a.speed*embers.roll(.45,.85),-s*embers.roll(1.5,7),embers.roll(2.5,7.5),embers.roll(.5,.95),embers.roll(.045,.10))
+        a.speed*embers.roll(.62,1.02),-s*embers.roll(1.5,12),embers.roll(1,10),embers.roll(.45,1.05),embers.roll(.016,.030))
+      if (mine) for (let k=0;k<8;k++) embers.emit(k%3?d.chips:grit,from+embers.roll(-1,1),x,embers.roll(.4,1.2),
+        a.speed*embers.roll(.72,.98),-s*embers.roll(1.5,8),embers.roll(3,8.5),embers.roll(.6,1),embers.roll(.05,.095))
     }
-    // Leaning on the rail keeps a thin stream going.
-    const lean=a.speed>16?Math.max(a.wall>0?.5:0,clamp((a.rub||0)/.4)*clamp(1-(half-1.48-Math.abs(a.x))*2)):0
+    // Leaning on the rail keeps a stream going.
+    const lean=a.speed>16?Math.max(smooth(0,.3,a.wall),clamp((a.rub||0)/.4)*clamp(1-(half-1.48-Math.abs(a.x))*2)):0
     if (lean>.05) {
-      d.scrape+=passed*lean*(mine?95:26)*smooth(90,45,dist)
+      d.scrape+=passed*lean*(mine?150:34)*smooth(90,45,dist)
       while (d.scrape>=1) {
         d.scrape-=1
         embers.emit(metal,from+embers.roll(-1.5,-.4),x,embers.roll(.35,.9),
-          a.speed*embers.roll(.30,.8),-s*embers.roll(.4,5),embers.roll(-.5,5),embers.roll(.25,.7),embers.roll(.012,.028))
+          a.speed*embers.roll(.52,.94),-s*embers.roll(.6,9),embers.roll(-.5,7.5),embers.roll(.3,.9),embers.roll(.013,.026))
       }
+      weld(from-.9,x,s,lean*smooth(90,45,dist),now)
     }
     d.wall=a.wall
+  }
+  // Where metal meets metal: a small sun, and the rail glows behind it.
+  function weld(s,x,side,power,now) {
+    const live=power*(.86+.14*Math.sin(now*17+x)),r=.70*live
+    place(f,s,x+side*.05,.58)
+    place(g,s-4.6,x+side*.10,.50)
+    world.dart(f.p,g.p,.12*live,.03,metal.cool,.95*live,0,kinds.streak,.35,.75)
+    world.dart(f.p,f.p,r,r,metal.cool,.80*live,.80*live,kinds.light,.3,.95)
+    for (let k=0;k<4;k++) {
+      const a=k*Math.PI*.5+.5+.3*Math.sin(now*2.1),reach=(k%2?.85:1.35)*live
+      at.copy(f.p).addScaledVector(view.right,Math.cos(a)*reach).addScaledVector(view.up,Math.sin(a)*reach)
+      world.dart(f.p,at,.05*live,.004,metal.hot,.9*live,0,kinds.streak,.3,.9)
+    }
   }
   function knock(d,a,i,now,dist) {
     if (a.impact>d.impact+.3) {
@@ -270,16 +323,17 @@ export function createFX(crew,race) {
       if (other&&(a===me||other!==me&&other.grid>a.grid)&&dist<80) {
         const s=(a.s+other.s)*.5,x=(a.x+other.x)*.5,mine=a===me
         event('knock',i,i*.7,now,s,x)
-        for (let k=0;k<(mine?20:8);k++) embers.emit(metal,s+embers.roll(-.4,.4),x,embers.roll(.8,1.5),
-          a.speed*embers.roll(.72,1.08),embers.roll(-9,9),embers.roll(0,8),embers.roll(.25,.7),embers.roll(.016,.032))
+        for (let k=0;k<(mine?34:9);k++) embers.emit(metal,s+embers.roll(-.4,.4),x,embers.roll(.8,1.5),
+          a.speed*embers.roll(.70,1.12),embers.roll(-13,13),embers.roll(-1,11),embers.roll(.35,.9),embers.roll(.015,.030))
         for (let k=0;k<(mine?12:4);k++) embers.emit(k%2?d.chips:drivers[other.grid].chips,s,x,embers.roll(.8,1.5),
-          a.speed*embers.roll(.76,1.02),embers.roll(-6,6),embers.roll(2,7.5),embers.roll(.55,1),embers.roll(.05,.11))
+          a.speed*embers.roll(.80,1.02),embers.roll(-6,6),embers.roll(2,8),embers.roll(.55,1),embers.roll(.045,.085))
         if (mine) {shockAt=now;place(f,s,x,1.2);shockFrom.copy(f.p)}
       }
     }
     d.impact=a.impact
   }
 
+  const hoop={angle:0,white:.55,share:1,solid:.3}
   let last=null,waiting=null,finishAt=Infinity,rush=0
   return draw
   function draw(t,dt,cam,objects,motion=true) {
@@ -298,8 +352,8 @@ export function createFX(crew,race) {
       drive(d.e,a,now,passed)
       const dist=eye.distanceTo(o.group.position),seen=o.group.visible
       if (seen) pose(d.e,o,a,a.id,t,now,motion,waiting!==null&&race.time===0?revs(t-waiting,(i*.37)%1*.16):0)
-      if (motion&&!race.done&&passed>0&&(seen||mine)) {
-        scrape(d,a,passed,mine?0:dist,mine&&nose)
+      if (motion&&!race.done&&(seen||mine)) {
+        scrape(d,a,now,passed,mine?0:dist,mine&&nose)
         knock(d,a,i,now,mine?0:dist)
       } else {d.wall=a.wall;d.impact=a.impact}
       if (!seen||a.speed<8||dist>230) {cut(d);d.step=0;d.charged=a.drift;continue}
@@ -308,6 +362,7 @@ export function createFX(crew,race) {
       trail(d,a,o,now,dist)
       if (motion) {
         punch(d,a,o,now,dist)
+        pop(d,a,o,now,passed,dist)
         if (passed>0&&dist<60) shed(d,a,passed)
       }
       drift(d,a,i,now,passed,dist,motion)
@@ -361,6 +416,15 @@ export function createFX(crew,race) {
       const ds=wrap(b.s-me.s,road.length)
       if (ds>4&&ds<gap&&Math.abs(b.x-me.x)<3.4) {gap=ds;rival=b}
     }
-    if (rival) speed.tunnel(me,rival,gap,smooth(.04,.8,me.draft),drivers[rival.grid].color,now)
+    if (!rival) return
+    const power=smooth(.04,.8,me.draft),{color}=drivers[rival.grid]
+    speed.tunnel(me,rival,gap,power,color,now)
+    // Three hoops roll out of the wake and open around your ship.
+    for (let k=0;k<3;k++) {
+      const u=(now*.62+k/3)%1,ds=(gap-2)*(1-u)-3.2*u,q=clamp(ds/gap),open=smooth(gap*.6,-1,ds)
+      place(f,me.s+ds,me.x+(rival.x-me.x)*q,1.25)
+      halos.ring(f.p,f.right,f.up,.95+1.25*open,.10+.05*open,shapes.arcs,color,power*Math.sin(Math.PI*u)**.8*.62,hoop)
+      hoop.angle=u*2.2+k*2.1
+    }
   }
 }
