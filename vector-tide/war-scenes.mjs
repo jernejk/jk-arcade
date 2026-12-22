@@ -105,6 +105,14 @@ function firstContact(stage){
  toll(stage,caller,13.05,.9);
  // Runners along the right rail, for the end of the wall.
  d.column({path:[[1.3838,22],[1.3925,22.5],[1.3968,31]],files:2,ranks:7,clip:'storm',at:12.2,seed:55,role:r=>r%3?'poles':'haulers'});
+ // The first few were faster than the note. On the left the reserve sets off.
+ d.melee({at:[1.3902,37],face:80,deep:8,wide:24,count:5,from:12.6,until:15.8,seed:56});
+ d.column({path:[[1.3940,-27],[1.4006,-28]],files:3,ranks:4,clip:'storm',at:13.7,seed:57,role:r=>r%2?'poles':'wardens'});
+ // And where the road leaves the wall behind, the next ones come over the hill.
+ d.melee({at:[1.4238,37],face:90,deep:11,wide:30,count:7,from:15.2,until:20,seed:58});
+ d.storm(d.mob({at:[1.4300,112],face:-100,count:34,deep:18,wide:40,seed:59,leaders:2}),{at:15.6,to:[1.4262,66],seed:60,lag:1.3,limp:6,fight:false});
+ d.aid({at:[1.4206,24],face:0,T:17.3,seed:47});
+ d.melee({at:[1.4262,-29],face:170,deep:7,wide:30,count:6,from:15.4,until:20,seed:48});
  stage.event('roll',13.4,1.4120,-52,{to:[1.4052,-44],until:15.6,wide:20,n:40,scale:1.6,dense:.42});
  stage.event('roll',14.2,1.4200,-80,{to:[1.4100,-64],until:20,wide:30,n:60,scale:1.9,dense:.36});
  // One of the big ones goes for the middle of the wall, and over it.
@@ -246,8 +254,11 @@ function lanterns(stage){
  d.melee({at:[1.6090,-62],face:80,deep:22,wide:26,count:7,from:36,until:47.6,seed:135});
  d.skirmish({at:[1.6210,-112],face:140,deep:44,wide:60,count:18,seed:136});
  // Shells and slow flares light the ground for a moment at a time.
- d.mortar({at:[1.5866,60],seed:137,shots:[[37.6,[1.6115,130],3.6],[41.9,[1.6070,152],3.7],[45.4,[1.6180,110],3.6]]});
- d.mortar({at:[1.5960,-72],seed:138,shots:[[39.6,[1.6230,-122],3.7],[43.7,[1.6270,-88],3.5]]});
+ d.mortar({at:[1.5866,60],seed:137,shots:[[37.6,[1.6115,130],3.6],[42.3,[1.6240,64],3.7],[45.4,[1.6180,110],3.6]]});
+ d.mortar({at:[1.5960,-72],seed:138,shots:[[39.6,[1.6230,-122],3.7],[43.1,[1.6292,-60],3.5]]});
+ // By the rail, for the first second after the cut.
+ d.melee({at:[1.6106,27],face:80,deep:5,wide:16,count:3,from:42.6,until:47,seed:148,role:'poles'});
+ d.aid({at:[1.6100,-25],face:0,T:44.9,seed:149});d.bout({at:[1.6126,-28],face:170,from:43.6,until:47.4,seed:159,role:'wardens'});
  for(const [S,q,x,h] of [[38.6,1.6010,112,46],[43.4,1.6150,-78,50],[47.4,1.6820,-74,52],[51.2,1.6920,-128,56],[49.4,1.6630,96,46]])stage.event('flare',S,q,x,{h});
  // The clappers come down the hill at the road, one, two, three. Lamp-poles.
  for(const [i,[q,x,from,T]] of [[1.6176,-26,[1.6285,-70],46.1],[1.6190,-35,[1.6300,-86],46.5],[1.6206,-26.5,[1.6318,-66],46.9]].entries()){
@@ -362,5 +373,5 @@ export const scenes=[
 ];
 // With reduced motion every beat is one picture: from this distance on, the
 // field stands at this second.
-export const stills=[[1.329,1.2],[1.337,9.6],[1.381,14.6],[1.4,16.1],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,28.3],[1.493,32.7],[1.531,36.2],
- [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.2],[1.721,61],[1.75,64],[1.775,67.4],[1.817,76],[1.862,88.8]];
+export const stills=[[1.329,1.2],[1.337,9.6],[1.381,14.6],[1.4,16.1],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,28.3],[1.493,30.9],[1.511,32],[1.522,34],[1.5325,36.2],
+ [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.2],[1.721,61],[1.75,64],[1.775,67.4],[1.817,76],[1.862,88.8],[1.8765,91.4]];

@@ -354,7 +354,7 @@ const lampPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:f
 attribute vec4 spot,tone;uniform float t,tall,night;varying vec2 at;varying vec3 c;varying float k;
 void main(){
  vec4 mv=viewMatrix*vec4(spot.xyz,1.);float d=length(mv.xyz),px=2.*d/(projectionMatrix[1][1]*tall);
- float size=max(spot.w,px*(2.1+1.3*night));
+ float size=max(spot.w,px*(2.4+1.5*night));
  mv.xyz*=1.-min(.5,.7/d);
  mv.xy+=position.xy*size;at=position.xy;c=tone.rgb;
  k=(.93+.07*sin(t*3.1+tone.w*41.))*exp(-pow(d*mix(.0019,.0012,night),2.))*mix(mix(.3,.55,smoothstep(30.,120.,d)),1.,night)*smoothstep(2.,8.,d);
@@ -362,8 +362,10 @@ void main(){
 }`,
  fragmentShader:`
 uniform float burn;varying vec2 at;varying vec3 c;varying float k;
-void main(){float f=max(0.,1.-length(at)),core=smoothstep(.5,1.,f);
- gl_FragColor=vec4(mix(c,vec3(1.,.95,.84)*max(c.r,max(c.g,c.b)),core)*(.55+.45*burn),k*(f*f*f*.85+core*.75));
+// A small hard flame in a wide weak glow. A thousand of them must still look
+// like a thousand lamps and not like one white cloud.
+void main(){float f=max(0.,1.-length(at)),core=smoothstep(.64,.9,f);
+ gl_FragColor=vec4(mix(c,vec3(1.,.9,.68)*max(c.r,max(c.g,c.b)),core)*(.55+.45*burn),k*(f*f*f*.42+core*.8));
  #include <colorspace_fragment>
 }`});
 // The dark patch under a body. It keeps feet on the ground where no shadow map
