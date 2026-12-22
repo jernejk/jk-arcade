@@ -18,11 +18,16 @@
 //   }
 //   army.end()
 //
+// A crowd made with {unmake:{wind:[9,3,-4]}} can crumble. After put(), gone(u) says
+// how far the figure that was just put has come apart, from 0 (whole) to 1. See
+// unmake.mjs for the wind, the colours and the size of the flakes.
+//
 // Units: a person is 1.8 tall, stands on y=0 and faces +Z. Left is +X.
 // Section's rule holds inside a part: numbers are lit, hex strings glow.
 import * as T from './three.mjs'
 import { Section, TAU } from './city-geometry.mjs'
 import { glowValue, tune } from './tune.mjs'
+import { going, chips, noShadow, bodyVertex, bodyPlace, bodyFragment, bodyLight, bodyShade, flakeVertex, flakeFly, flakeFragment, flakeLight } from './unmake.mjs'
 
 const { sin, cos, max, min, floor, abs, PI } = Math
 const V = T.Vector3
@@ -384,34 +389,55 @@ void pose(){
   rigX=mix(rigX,bone(play.y,0),play.z);rigY=mix(rigY,bone(play.y,1),play.z);rigZ=mix(rigZ,bone(play.y,2),play.z);
  }
 }
+bool worn(){int wear=int(rig.w+.5);return wear<1||((int(play.w+.5)>>(wear-1))&1)==1;}
 vec3 placed(){
- int wear=int(rig.w+.5);
- if(wear>0&&((int(play.w+.5)>>(wear-1))&1)==0)return vec3(0.);
+ if(!worn())return vec3(0.);
  vec4 at=vec4(position,1.);
  return vec3(dot(rigX,at),dot(rigY,at),dot(rigZ,at));
 }
 `
-function dress(material, bones, lit) {
+// How a figure in a crowd answers what unmake.mjs asks. The front runs through
+// each of them against the wind of the world, whichever way they face.
+const inCrowd = `
+#define UN_TO (modelMatrix*instanceMatrix)
+#define UN_SEAT placed()
+#define UN_FACE vec3(dot(rigX.xyz,normal),dot(rigY.xyz,normal),dot(rigZ.xyz,normal))
+#define UN_GRIT (position+rig.x*3.7)
+#define UN_GONE gone
+#define UN_ALONG(p,to) (.5+.53*dot(p-vec3(0.,.9,0.),normalize(transpose(mat3(to))*unWay.xyz)))
+attribute float gone;
+`
+// `kind` is lit, depth or flakes. `loose` holds the values of a crowd that can crumble.
+function dress(material, bones, kind, loose = null) {
+  const flakes = kind === 'flakes', lit = kind !== 'depth'
   material.bones = bones   // released with the material
   material.onBeforeCompile = shader => {
     shader.uniforms.bones = {value:bones}
-    let vertex = shader.vertexShader.replace('#include <common>', '#include <common>' + lookup)
+    let vertex = shader.vertexShader.replace('#include <common>', '#include <common>' + lookup), fragment = shader.fragmentShader
+    if (loose) {
+      Object.assign(shader.uniforms, loose)
+      vertex = vertex.replace('void main() {', inCrowd + (flakes ? flakeVertex : bodyVertex) + '\nvoid main() {')
+      fragment = fragment.replace('void main() {', (flakes ? flakeFragment : bodyFragment) + '\nvoid main() {' + (lit ? '' : bodyShade))
+    }
+    const start = 'void main() {\n pose();' + (flakes ? flakeFly + '\n if(!worn())unSpot=vec3(0.);' : '')
     if (lit) {
       shader.uniforms.crowdGlow = glowValue
-      vertex = vertex.replace('void main() {', 'attribute vec3 dyeA,dyeB,dyeC;\nvarying float vBare;\nvoid main() {\n pose();')
+      vertex = vertex.replace('void main() {', 'attribute vec3 dyeA,dyeB,dyeC;\nvarying float vBare;\n' + start)
         .replace('#include <color_vertex>', 'vColor=color*(rig.z<.5?vec3(1.):rig.z<1.5?dyeA:rig.z<2.5?dyeB:dyeC);vBare=rig.y;')
-        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(dot(rigX.xyz,normal),dot(rigY.xyz,normal),dot(rigZ.xyz,normal));')
-      shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', 'varying float vBare;\nuniform float crowdGlow;\nvoid main() {')
-        .replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*crowdGlow,vBare);\n#include <opaque_fragment>')
-    } else vertex = vertex.replace('void main() {', 'void main() {\n pose();')
-    shader.vertexShader = vertex.replace('#include <begin_vertex>', 'vec3 transformed=placed();')
+        .replace('#include <beginnormal_vertex>', flakes ? 'vec3 objectNormal=unLook;'
+          : 'vec3 objectNormal=vec3(dot(rigX.xyz,normal),dot(rigY.xyz,normal),dot(rigZ.xyz,normal));')
+      fragment = fragment.replace('void main() {', 'varying float vBare;\nuniform float crowdGlow;\nvoid main() {')
+        .replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*crowdGlow,vBare);' +
+          (flakes ? flakeLight : loose ? bodyLight : '\n') + '#include <opaque_fragment>')
+    } else vertex = vertex.replace('void main() {', start)
+    shader.vertexShader = vertex.replace('#include <begin_vertex>', flakes ? 'vec3 transformed=unSpot;' : 'vec3 transformed=placed();' + (loose ? bodyPlace : ''))
+    shader.fragmentShader = fragment
   }
-  material.customProgramCacheKey = () => lit ? 'crowd' : 'crowd-depth'
+  material.customProgramCacheKey = () => (lit ? flakes ? 'crowd-flakes' : 'crowd' : 'crowd-depth') + (loose && !flakes ? '-loose' : '')
   return material
 }
 
-export function crowd(parent, shape, count, {name = 'Crowd', looks = [{}], cast = true, reach = 1.6} = {}) {
+export function crowd(parent, shape, count, {name = 'Crowd', looks = [{}], cast = true, reach = 1.6, unmake = null} = {}) {
   const {rig, geometry:body} = shape, geometry = new T.BufferGeometry()
   geometry.setIndex(body.index)
   for (const [key, attribute] of Object.entries(body.attributes)) geometry.setAttribute(key, attribute)
@@ -422,25 +448,41 @@ export function crowd(parent, shape, count, {name = 'Crowd', looks = [{}], cast 
     return attribute
   }
   const play = spread('play', 4), dyes = ['dyeA', 'dyeB', 'dyeC'].map(key => spread(key, 3))
+  const loose = unmake && going({crumb:.16 * 3, size:.4, flakes:26, ...unmake}), gone = loose && spread('gone', 1)
   geometry.boundingSphere = new T.Sphere(new V(0, .9, 0), reach)
-  const mesh = new T.InstancedMesh(geometry, dress(new T.MeshLambertMaterial({vertexColors:true}), rig.bones, true), count)
+  const mesh = new T.InstancedMesh(geometry, dress(new T.MeshLambertMaterial({vertexColors:true, side:loose ? T.DoubleSide : T.FrontSide}), rig.bones, 'lit', loose?.uniforms), count)
   mesh.name = name
   mesh.userData.dynamic = true
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  mesh.customDepthMaterial = dress(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}), rig.bones, false)
+  mesh.customDepthMaterial = dress(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}), rig.bones, 'depth', loose?.uniforms)
   mesh.castShadow = cast
+  // The flakes of everybody are one more draw, and only while somebody crumbles.
+  // They stand on the same matrices and the same poses as the figures.
+  let dust = null
+  if (loose) {
+    const chaff = chips(body, unmake.flakes ?? 26, 11, ['color', 'rig'])
+    for (const [key, attribute] of [['play', play], ['gone', gone], ...dyes.map((d, i) => ['dye' + 'ABC'[i], d])]) chaff.setAttribute(key, attribute)
+    dust = new T.InstancedMesh(chaff, dress(new T.MeshLambertMaterial({vertexColors:true, side:T.DoubleSide}), rig.bones, 'flakes', loose.uniforms), count)
+    dust.instanceMatrix = mesh.instanceMatrix
+    dust.name = name + ' · flakes'
+    dust.userData.dynamic = dust.userData.opticalOnly = true
+    dust.raycast = () => {}
+    dust.frustumCulled = false; dust.visible = false; dust.count = 1
+    dust.customDepthMaterial = noShadow
+  }
   mesh.boundingSphere = new T.Sphere()
   // Hidden until somebody stands in it. The one collapsed figure lets a story's
   // rehearsal draw it once and so build the pipeline early.
   mesh.visible = false; mesh.count = 1
   mesh.setMatrixAt(0, new T.Matrix4().makeScale(0, 0, 0))
   parent.add(mesh)
+  if (dust) parent.add(dust)
   const wardrobe = looks.map(({a = 0xffffff, b = a, c = 0xffffff, wear = []}) => ({
     dyes:[a, b, c].map(tone => new T.Color(tone)), worn:wear.reduce((bits, n) => bits | 1 << n - 1, 0)
   }))
   const at = new T.Object3D(), low = new V(), high = new V()
   at.rotation.order = 'YXZ'
-  let n = 0, size = 0
+  let n = 0, size = 0, flying = 0
   function row(clip, u) {
     const c = rig.clips[clip]
     if (!c) throw new Error('No clip called ' + clip)
@@ -452,7 +494,7 @@ export function crowd(parent, shape, count, {name = 'Crowd', looks = [{}], cast 
     steps:(clip, metres, scale = 1) => metres / (rig.clips[clip].stride * scale),
     // The same for time, in seconds.
     beat:(clip, seconds) => seconds / rig.clips[clip].seconds,
-    begin() { n = 0; size = 0; low.setScalar(Infinity); high.setScalar(-Infinity) },
+    begin() { n = 0; size = 0; flying = 0; low.setScalar(Infinity); high.setScalar(-Infinity) },
     put(id, clip, u, second = null, v = 0, blend = 0) {
       if (n >= count) return false
       at.updateMatrix()
@@ -461,16 +503,26 @@ export function crowd(parent, shape, count, {name = 'Crowd', looks = [{}], cast 
       play.setXYZW(n, row(clip, u), second ? row(second, v) : 0, second ? clamp(blend) : 0, look.worn)
       look.dyes.forEach(({r, g, b}, i) => dyes[i].setXYZ(n, r, g, b))
       low.min(at.position); high.max(at.position); size = max(size, at.scale.x, at.scale.y)
+      if (gone) gone.setX(n, 0)
       n++
       return true
+    },
+    // How far the figure that was just put has come apart, 0 to 1. `still` leaves
+    // out what flies: with Reduce Motion a figure goes without a storm.
+    gone(u, still = false) {
+      if (!gone || !n) return
+      gone.setX(n - 1, u > 0 ? min(u, 1) * (1 + loose.life) : 0)
+      if (u > 0 && u < 1 && !still) flying = n
     },
     // The lighter quality modes draw a share of the crowd and keep whoever was
     // put first. A handful of figures is a scene, not a crowd, and stays whole.
     end() {
       mesh.visible = n > 0
+      if (dust) dust.visible = false
       if (!n) return
       mesh.count = min(n, max(12, Math.ceil(n * tune.crowd)))
-      for (const attribute of [mesh.instanceMatrix, play, ...dyes]) {
+      if (dust) { dust.visible = flying > 0; dust.count = min(mesh.count, max(1, flying)) }
+      for (const attribute of [mesh.instanceMatrix, play, ...dyes, ...(gone ? [gone] : [])]) {
         attribute.clearUpdateRanges()
         attribute.addUpdateRange(0, mesh.count * attribute.itemSize)
         attribute.needsUpdate = true
@@ -479,6 +531,6 @@ export function crowd(parent, shape, count, {name = 'Crowd', looks = [{}], cast 
       mesh.boundingSphere.radius = low.distanceTo(high) / 2 + size * (reach + .9)
     },
     // Put the crowd away without touching its buffers.
-    hide() { mesh.visible = false }
+    hide() { mesh.visible = false; if (dust) dust.visible = false }
   }
 }
