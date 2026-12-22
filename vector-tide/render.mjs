@@ -163,7 +163,7 @@ export class Visuals {
   this.sun=scene.children.find(o=>o.isDirectionalLight);
   this.sunPlain=this.sun.position.clone();
   // Everything is in place: turn plain faces into neon, glass and metal.
-  this.surfaces=shine(scene,course,this.sky.uniforms);
+  this.surfaces=shine(scene,course,this.sky.uniforms,this.quality);
   solid(scene);this.shade.renew();
   // A story meets most of its materials mid-ride, and a first draw waits for
   // its shader. Prepare them all now, while the title card is up.

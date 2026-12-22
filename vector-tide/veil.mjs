@@ -42,7 +42,7 @@ void main(){
  float hide=clamp(.08+.2*cloth+.22*rim+thread*.5,0.,.8);
  // It opens around the riders. The cut edge burns and flutters.
  float gap=length(vec2(vAt.x,(vAt.y+${down.toFixed(2)}-2.)*.82))/(size.x*1.12)+(cloth-.5)*.14,open=part*1.7;
- float cut=smoothstep(open-.02,open+.05,gap+.001),burned=exp(-pow((gap-open-.03)*17.,2.))*smoothstep(0.,.08,part)*(1.-smoothstep(.75,1.,part));
+ float cut=smoothstep(open-.02,open+.05,gap+.001),away=(gap-open-.03)*17.,burned=exp(-away*away)*smoothstep(0.,.08,part)*(1.-smoothstep(.75,1.,part));
  c=c*cut+(core*.4+body*.7)*burned;hide=hide*cut+burned*.5;
  float on=power*exp(-fogDensity*fogDensity*vFar*vFar)*(1.-smoothstep(.985,1.,reach));
  gl_FragColor=vec4(c*on*burn,hide*on);

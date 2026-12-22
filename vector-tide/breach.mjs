@@ -70,9 +70,9 @@ void main(){
   float z=clamp(-s*d.z/depth,0.,1.),u=-log(1.-z*.985);
   vec2 hit=normalize(vAt+s*d.xy+vec2(.00001));
   float n=wall(hit,u),near=1.-z;
-  float rib=pow(.5+.5*sin(atan(hit.y,hit.x)*5.+turn*(u*3.4-time*.85)+n*3.4),5.);
+  float rib=pow(max(0.,.5+.5*sin(atan(hit.y,hit.x)*5.+turn*(u*3.4-time*.85)+n*3.4)),5.);
   c=mix(edge*.3,deep,smoothstep(.0,.42,z));
-  c+=edge*pow(n,2.)*1.1*near*near+body*pow(n,3.6)*2.1*near*near*near;
+  c+=edge*n*n*1.1*near*near+body*pow(max(n,0.),3.6)*2.1*near*near*near;
   c+=mix(body,core,.2)*rib*(.25+n)*near*(.14+.5*near);
   // Every few seconds a ring of light climbs up from below.
   float climb=u-3.6+mod(time*.62,5.2);
@@ -110,7 +110,7 @@ void main(){
   float ring=(r-lip-wave*(1.-mouth))*26.;
   c+=mix(core,body,wave)*exp(-ring*ring)*(1.-wave)*(1.-wave)*1.4;
  }
- float rim=smoothstep(1.,.84,r)*lit,air=clearAir();
+ float rim=(1.-smoothstep(.84,1.,r))*lit,air=clearAir();
  gl_FragColor=vec4(c*rim*air*burn,clamp(hide,0.,1.)*rim*mix(1.,air,.5));
  #include <colorspace_fragment>
 }`, { core, body, edge, deep }, { mouth:{ value:mouth }, depth:{ value:depth }, turn:{ value:turn }, arcs:{ value:arcs }, wave:{ value:0 } }, name)
@@ -158,7 +158,7 @@ void main(){
  c+=mix(body,edge,smoothstep(0.,.2,past))*(crown*exp(-past*8.5/grown)*.95+exp(-past*13./grown)*.3)*outer;
  // The air in the opening is hot at the rim and clear in the middle.
  c+=mix(edge,body,n)*exp(-inside*15./grown)*(1.-outer)*(.1+.75*n*n);
- float rim=smoothstep(1.,.7,r)*smoothstep(0.,.12,power),air=clearAir();
+ float rim=(1.-smoothstep(.7,1.,r))*smoothstep(0.,.12,power),air=clearAir();
  float hide=clamp(max(c.r,max(c.g,c.b))*.92,0.,1.);
  gl_FragColor=vec4(c*rim*air*burn,hide*rim*air);
  #include <colorspace_fragment>
