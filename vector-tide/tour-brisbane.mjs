@@ -44,7 +44,7 @@ export const brisbaneStops = {
     {at:0.036, title:'Wonder Bites', hint:'HOSHI-10 tells the jokes. STRIDE is only here to walk the dog.',
       eye:[8,25,-54], end:[-9,20,-86], look:[-37,23.5,-104], fov:61, portraitFov:74},
     {at:0.075, title:'Robot kitchen', hint:'CHIP fries, NUGGET scoops and ROLLO serves. The ibis takes away.',
-      eye:[-34,20.4,-57], end:[-24,19.8,-75], look:[-56.5,19,-71.5], fov:50, portraitFov:66, portraitEnd:[-25,19.8,-80]},
+      eye:[-34,20.4,-57], end:[-24,19.8,-75], look:[-56.5,19,-71.5], fov:50, portraitFov:75, portraitEnd:[-27,19.8,-77]},
     {at:0.115, title:'Underworld Arcade', hint:'Look for a giant pinball machine under the neon moon.',
       eye:[6,24,-201], end:[12,26,-236], look:[-45,26,-329], fov:54},
     {at:0.175, title:'Newstead start-ups', hint:'Halfbaked is stuck at 99%. The koala next door tests it between naps.',
