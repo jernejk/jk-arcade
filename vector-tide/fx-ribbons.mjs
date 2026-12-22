@@ -80,7 +80,8 @@ export function ribbons(root,racers,extra=[]) {
         float fade=mix(1.-smoothstep(life*.15,life,age),1.,win);
         // Each trail grows out of the end of its own flame.
         float start=ship?smoothstep(l.y*.42,l.y*.95+.7,behind):smoothstep(.0,1.6,behind);
-        float girth=s.z*(ship?(.50+.50*smoothstep(0.,5.,behind))*(1.+.95*heat+.35*age):1.+(look<8.5?1.4*age:.35*heat));
+        // Heat widens it, but the bows of three kite strings must not overlap.
+        float girth=s.z*(ship?(.50+.50*smoothstep(0.,5.,behind))*(1.+(abs(look-3.)<.5?.35:.95)*heat+.35*age):1.+(look<8.5?1.4*age:.35*heat));
         girth=mix(girth,.26+.62*smoothstep(1.,9.,behind),win);
         vec3 up=normalize(cross(q.xyz,d.xyz));
         vec3 at=p.xyz;
@@ -104,8 +105,9 @@ export function ribbons(root,racers,extra=[]) {
         cloth=vec2(dot(face,vec3(.349,.848,.399)),dot(face,normalize(eye)));
         vec3 spread=mix(axis*wide,weft*girth+axis*.05*sign(dot(axis,weft)),win);
         vec4 view=viewMatrix*vec4(at+spread*position.x,1.);
-        // Never lay a bright sheet right in front of the lens.
-        float near=smoothstep(1.8,4.6,-(viewMatrix*vec4(at,1.)).z);
+        // Never lay a bright sheet right in front of the lens, least of all a hot one:
+        // on an upright phone it would fill the lower third of the picture.
+        float near=smoothstep(1.8,4.6+(ship?2.4*heat:0.),-(viewMatrix*vec4(at,1.)).z);
         state=vec4(l.z*mix(q.w,1.,win)*fade*start*near,heat,look,behind-ride*s.w);
         place=vec4(position.x,behind,win,girth);
         gl_Position=cut?vec4(0.,0.,2.,1.):projectionMatrix*view;
@@ -136,9 +138,11 @@ export function ribbons(root,racers,extra=[]) {
           float ember=step(.62,hash(id.x*13.+id.y*5.))*fall(.05,.30,length(f));
           line=soft(x,.22)*.55+ember*.85*(1.-ax);body=.52*(1.-ax*ax);
         } else if (look==3) {
-          float z=(fract(q/2.6)-.5)*2.6;
-          float bow=fall(.0,.07,abs(z)-.50*ax*girth*1.6)*fall(.80,.95,ax)*step(.05,ax);
-          line=soft(x,.10)+bow*1.1;body=.08;
+          // Cloth with a bright hem. Filled to the brim with light it would be a slab.
+          float z=(fract(q/2.6)-.5)*2.6,rim=abs(z)-.80*ax*girth;
+          float bow=fall(.0,.07,rim)*fall(.80,.95,ax)*step(.05,ax);
+          float hem=bow*max(smoothstep(-.14,-.05,rim),smoothstep(.62,.78,ax));
+          line=soft(x,.10)+bow*(.70-.45*heat)+hem*(.45+.75*heat);body=.08;
         } else if (look==4) {
           float k=q/1.15,id=mod(floor(k),2.),r=id<.5?.33:.19;
           float d=length(vec2(x*girth,(fract(k)-.5)*1.15));
