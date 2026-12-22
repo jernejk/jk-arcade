@@ -98,6 +98,7 @@ await sheet.setContent('<body style="margin:16px;background:#1b1d26;color:#fff;f
   [[i.top, 'left:0;right:0;top:0;height:'], [i.bottom, 'left:0;right:0;bottom:0;height:'], [i.left, 'top:0;bottom:0;left:0;width:'], [i.right, 'top:0;bottom:0;right:0;width:']]
     .filter(([n]) => n).map(([n, css]) => `<i style="position:absolute;background:#ff2d5559;${css}${n / 2}px"></i>`).join('') +
   `</div><figcaption style="padding-top:5px">${name}${estimate ? ' *' : ''}<br><span style="opacity:.6">${width} × ${height}</span></figcaption></figure>`).join(''));
+await sheet.evaluate(() => Promise.all([...document.images].map(image => image.decode())));
 await writeFile(resolve(out, 'sheet.png'), await sheet.screenshot({fullPage: true}));
 console.log(resolve(out, 'sheet.png'));
 await browser.close();

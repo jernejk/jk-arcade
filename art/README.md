@@ -4,6 +4,19 @@ The launcher uses original illustrations created with the built-in image generat
 
 The following prompts generated the original source images. Keep the text and controls in the launcher separate from the artwork.
 
+## Nap Patch
+
+[nap-patch.webp](nap-patch.webp) · [covers/nap-patch.webp](covers/nap-patch.webp). One picture at 1536×1024 from Codex image generation, kept in [tools/film/art](../tools/film/art/nap-patch.webp) for the trailer. The cover is a 16:10 crop. The banner fades its left side into the dark for the launcher’s title. The earlier pixel-art koala cover is in the Git history.
+
+<details>
+<summary>Generation prompt</summary>
+
+```text
+Key art for a cosy puzzle game, landscape. Seen from above at a slight angle: a big puffy patchwork quilt with large square patches in many different fabrics (gingham, polka dots, stripes, little flowers, stars, in warm red, mustard, teal, cream, plum and navy), stitched seams. Six chubby needle-felted wool cats from the reference image (ginger tabby, blue-grey, tuxedo, calico, cream siamese, a midnight-blue cat with embroidered stars) each fast asleep, curled into a round ball, spaced well apart on separate patches. Warm lamp glow from the upper left, deep indigo night around the edges, small soft floating letter-free dream sparkles. Rich colour, crisp felt fibres, shallow depth of field. No text, no letters, no people, no border.
+```
+
+</details>
+
 ## Starfall banner
 
 [Tumbleverse](tumbleverse.webp) uses the game's own 3D scene and the space panorama. The illustration captures stage 30 just after a Sunball lights the left tower. The camera frames the table on the right with room on the left for the launcher title. The Tumbleverse, Grokstone and Tallywell info panels show play from A sky full of stars, Pantry Fuse and Bell pool.
@@ -38,7 +51,7 @@ LOWER HALF: A magical old-fashioned cream airmail envelope with a red and blue s
 
 ## First cover sheet
 
-[tideline.webp](covers/tideline.webp) · [squash-merge.webp](covers/squash-merge.webp) · [clinkwell.webp](covers/clinkwell.webp) · [craterwake.webp](covers/craterwake.webp) · [agentic-attack.webp](covers/agentic-attack.webp) · [nap-patch.webp](covers/nap-patch.webp)
+[tideline.webp](covers/tideline.webp) · [squash-merge.webp](covers/squash-merge.webp) · [clinkwell.webp](covers/clinkwell.webp) · [craterwake.webp](covers/craterwake.webp) · [agentic-attack.webp](covers/agentic-attack.webp)
 
 <details>
 <summary>Generation prompt</summary>

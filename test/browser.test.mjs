@@ -17,7 +17,7 @@ const types = {
   '.mjs': 'text/javascript',
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
-  '.svg': 'image/svg+xml',
+  '.svg': 'image/svg+xml', '.mp4': 'video/mp4',
 };
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -27,7 +27,7 @@ function snapshot(ref) {
   const git = (args, input) => execFileSync('git', args, { cwd: root, input, maxBuffer: 32 * 1024 * 1024 });
   const paths = ['index.html', 'games.json', 'sw.js', 'launcher.js', 'launcher.css', 'arcade-kit.mjs',
     'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
-    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'tideline/fonts', 'piece-by-pixel', 'leadlight'];
+    'manifest.webmanifest', 'icons', 'fonts', 'shots', 'art', 'videos', 'tideline/fonts', 'piece-by-pixel', 'leadlight'];
   const files = git(ref ? ['ls-tree', '-r', '--name-only', ref, '--', ...paths] : ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...paths])
     .toString().split('\n').filter(file => types[extname(file)]);
   if (!ref) return new Map(files.map(file => [file, readFileSync(new URL(file, root))]));
@@ -91,6 +91,24 @@ async function update(page, obsolete) {
       && regs.every(reg => !reg.installing && !reg.waiting && reg.active?.state === 'activated');
   }, obsolete);
 }
+
+browserTest('the page before trailers still works with the script that brought them', async t => {
+  const { browser, url, site } = await fixture(t), before = snapshot('c84f735');
+  for (const file of ['index.html', 'launcher.css']) site.files.set(file, before.get(file));
+  const page = await (await browser.newContext(phone)).newPage(), errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(url);
+  await page.waitForSelector('article');
+  assert.equal(await page.locator('#status').textContent(), '');
+  await page.locator('#about-feature').tap();
+  assert.ok(await page.locator('.preview').isVisible());
+  await page.locator('#close').tap();
+  await page.locator('#nap-patch .about').tap();
+  assert.equal(await page.locator('#info-title').textContent(), 'Nap Patch');
+  await page.locator('#close').tap();
+  assert.ok(await page.locator('#info').isHidden());
+  assert.deepEqual(errors, []);
+});
 
 browserTest('a returning player upgrades from 11 games through #24, then plays offline', async t => {
   // No Playwright interception here. It would disable the browser HTTP cache.
@@ -271,10 +289,17 @@ browserTest('the game library filters, remembers favorites and opens the right g
   const games = JSON.parse(readFileSync(new URL('games.json', root)));
   const count = () => page.locator('article:visible').count();
   assert.equal(await count(), games.length);
-  assert.equal(await page.locator('#featured-title').textContent(), 'Vector Tide');
-  assert.equal(await page.locator('#play-feature').getAttribute('href'), 'vector-tide/');
+  // Swipe through the banner from the game before Clinkwell to the one after it and back.
+  const banners = games.filter(g => g.feature), at = banners.findIndex(g => g.id === 'clinkwell');
+  const featured = async i => {
+    assert.equal(await page.locator('#featured-title').textContent(), banners[i].title);
+    assert.equal(await page.locator('#play-feature').getAttribute('href'), banners[i].url);
+  };
+  assert.equal(await page.locator('#dots button').count(), banners.length);
+  await featured(0);
   await page.locator('#next').tap();
-  assert.equal(await page.locator('#featured-title').textContent(), 'Tideline');
+  await featured(1);
+  while (await page.locator('#featured-title').textContent() !== banners[at - 1].title) await page.locator('#next').tap();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({width, height: 844});
@@ -290,17 +315,28 @@ browserTest('the game library filters, remembers favorites and opens the right g
   for (const [type, x] of [['touchStart', 270], ['touchMove', 90], ['touchEnd', null]]) {
     await touch.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{x, y: banner.y + 100}] : [] });
   }
-  assert.equal(await page.locator('#featured-title').textContent(), 'Clinkwell');
+  await featured(at);
   await page.locator('#prev').press('Enter');
-  assert.equal(await page.locator('#featured-title').textContent(), 'Tideline');
+  await featured(at - 1);
   await page.locator('#next').tap();
-  assert.equal(await page.locator('#play-feature').getAttribute('href'), 'clinkwell/');
+  await featured(at);
   await page.locator('#about-feature').tap();
   assert.equal(await page.locator('#info-title').textContent(), 'Clinkwell');
   assert.equal(await page.locator('#info .preview').getAttribute('src'), 'shots/clinkwell.webp');
   await page.locator('#info .save').tap();
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#clinkwell .save').getAttribute('aria-pressed'), 'true');
+  // A remade game shows its trailer, waits for a tap when motion is reduced, and links to its first edition.
+  for (const game of games.filter(g => g.video)) {
+    await page.locator('#' + game.id + ' .about').tap();
+    const trailer = page.locator('#info .trailer');
+    assert.ok(await trailer.isVisible());
+    assert.ok(!await page.locator('#info .preview').isVisible());
+    assert.deepEqual(await trailer.evaluate(v => [v.getAttribute('src'), v.getAttribute('poster'), v.paused, v.muted]), [game.video, game.poster, true, true]);
+    assert.equal(await page.locator('#version-1').evaluate(a => a.hidden || a.href), game.v1 ? url + game.url + 'v1/' : true);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#info .trailer:not([src])', {state: 'hidden'});
+  }
   await page.reload();
   await page.waitForSelector('article');
   await page.locator('#favorites').tap();
