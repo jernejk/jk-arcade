@@ -26,17 +26,29 @@ const burning=['#ffe3a0','#ffbe5c','#f08a3c'],paper=burning;
 // The same paper with nothing behind it.
 const cold=[0xd9c7a0,0xb89c72,0x8a6f52];
 
+// A thin round thing: three sides and open ends. There are hundreds of people, and
+// nobody sees the end of a stalk.
+export function stick(s,color,a,b,w,w1=w){
+ const d=b.map((x,i)=>x-a[i]),l=Math.hypot(...d),e=d.map(x=>x/l),u=Math.abs(e[1])>.9?[1,0,0]:[0,1,0];
+ const p=[u[1]*e[2]-u[2]*e[1],u[2]*e[0]-u[0]*e[2],u[0]*e[1]-u[1]*e[0]],k=Math.hypot(...p),x=p.map(c=>c/k),y=[e[1]*x[2]-e[2]*x[1],e[2]*x[0]-e[0]*x[2],e[0]*x[1]-e[1]*x[0]];
+ const at=(o,r,i)=>o.map((c,j)=>c+r*.62*(cos(i*TAU/3)*x[j]+sin(i*TAU/3)*y[j]));
+ for(let i=0;i<3;i++)s.face(color,at(a,w,i),at(a,w,i+1),at(b,w1,i+1),at(b,w1,i));
+}
 // A round paper lamp on its string, hung at (x,y,z). An unlit one is a little smaller,
-// so that a lit one can be worn over it: a lamp goes out when its look changes.
+// so that a lit one can be worn over it: a lamp goes out when its look changes. The lit
+// one is only the glow, the frame belongs to the other.
 export function lantern(s,x,y,z,r=.12,h=.15,n=6,lit=true){
  const paper=lit?burning:cold;if(!lit){r*=.93;h*=.95}
  const ring=(q,v)=>Array.from({length:n},(_,i)=>[x+q*sin(-(i+.5)/n*TAU),v,z+q*cos(-(i+.5)/n*TAU)]);
  const top=ring(r*.45,y+h),mid=ring(r,y),low=ring(r*.45,y-h);
  for(let i=0;i<n;i++){const j=(i+1)%n;s.face([paper[0],paper[1],paper[1],paper[0]],mid[i],top[i],top[j],mid[j]);s.face([paper[2],paper[0],paper[0],paper[2]],low[i],mid[i],mid[j],low[j])}
+ if(lit)return;
  // Closed at both ends: it swings on its pole and shows every side.
- s.hull(rim,ring(r*.5,y+h),ring(r*.4,y+h*1.25));
+ for(let i=0;i<n;i++)s.face(rim,[x,y+h*1.35,z],top[(i+1)%n],top[i]);
  for(let i=1;i<n-1;i++)s.face(paper[2],low[0],low[i],low[i+1]);
 }
+// The same light from further away: eight faces.
+function spark(s,x,y,z,r,h){for(let i=0;i<4;i++){const at=j=>[x+r*sin(j*TAU/4),y,z+r*cos(j*TAU/4)];s.face([burning[1],burning[0],burning[0]],[x,y+h,z],at(i),at(i+1));s.face([burning[2],burning[0],burning[0]],[x,y-h,z],at(i+1),at(i))}}
 // One tier of reed: it runs round the back from one shoulder to the other and ends in
 // loose tips. Seen from both sides.
 function thatch(s,y0,r0,y1,r1,n,{open=.62,tip=.09,dz=0,dy=0,squash=.8}={}){
@@ -70,19 +82,18 @@ function tray(s,n,fine){
 // The comb that takes water out of the air: a bamboo pole, a bow at its end and five
 // wires in it. The lamp hangs where a Ferrylight has the prism.
 function comb(s,fine){
- s.beam(bamboo,[0,0,-.9],[0,0,1.35],fine?.045:.06);
- if(fine)for(const z of [-.5,.1,.7])s.beam(cane,[0,0,z],[0,0,z+.05],.062);
- const bow=[[-.34,0,1.86],[-.3,0,1.5],[0,0,1.32],[.3,0,1.5],[.34,0,1.86]];
- for(let i=1;i<bow.length;i++)s.beam(cane,bow[i-1],bow[i],fine?.05:.07);
- for(let i=0;i<(fine?5:3);i++){const x=fine?-.24+.12*i:-.18+.18*i;s.beam(0xdfe9ea,[x,0,1.4+Math.abs(x)*.5],[x,0,1.98-Math.abs(x)*.25],fine?.022:.04)}
- if(fine)s.beam(rim,[0,0,1.2],[0,.12,1.2],.02);
- lantern(s,0,.2,1.2,.12,.15,fine?6:4,false);
+ stick(s,bamboo,[0,0,-.9],[0,0,1.35],fine?.05:.07);
+ if(fine)for(const z of [-.5,.5])stick(s,cane,[0,0,z],[0,0,z+.06],.075);
+ const bow=fine?[[-.34,0,1.86],[-.3,0,1.5],[0,0,1.32],[.3,0,1.5],[.34,0,1.86]]:[[-.36,0,1.8],[0,0,1.32],[.36,0,1.8]];
+ for(let i=1;i<bow.length;i++)stick(s,cane,bow[i-1],bow[i],fine?.06:.085);
+ for(let i=0;i<(fine?5:3);i++){const x=fine?-.24+.12*i:-.18+.18*i;stick(s,0xdfe9ea,[x,0,1.4+Math.abs(x)*.5],[x,0,1.98-Math.abs(x)*.25],fine?.028:.05)}
+ if(fine){stick(s,rim,[0,0,1.2],[0,.08,1.2],.02);lantern(s,0,.2,1.2,.12,.15,6,false)}
 }
 function sickle(s,fine){
- s.beam(cane,[0,0,-.32],[0,0,.55],fine?.05:.065);
- const p=[[0,.0,.55],[0,.14,.78],[0,.36,.88],[0,.58,.8],[0,.7,.6]],q=[[0,-.04,.62],[0,.12,.9],[0,.38,1.02],[0,.64,.9],[0,.7,.6]];
- for(let i=1;i<p.length;i++)cloth(s,0xdfe6e4,0x93a0a4,p[i-1],q[i-1],q[i],p[i]);
- if(fine)s.beam(red,[0,0,.42],[0,0,.5],.07);
+ stick(s,cane,[0,0,-.32],[0,0,.55],fine?.055:.075);
+ const p=[[0,.0,.55],[0,.14,.78],[0,.36,.88],[0,.58,.8],[0,.7,.6]],q=[[0,-.04,.62],[0,.12,.9],[0,.38,1.02],[0,.64,.9],[0,.7,.6]],step=fine?1:2;
+ for(let i=step;i<p.length;i+=step)cloth(s,0xdfe6e4,0x93a0a4,p[i-step],q[i-step],q[i],p[i]);
+ if(fine)stick(s,red,[0,0,.42],[0,0,.5],.085);
 }
 
 function near(part,k){
@@ -99,14 +110,14 @@ function near(part,k){
   s.face(0xffffff,[-.02,.08,.108],[.02,.08,.108],[0,.09,.145]);s.face(0xffffff,[.02,.08,.108],[0,.145,.104],[0,.09,.145]);s.face(0xffffff,[0,.145,.104],[-.02,.08,.108],[0,.09,.145]);
   for(const d of [-1,1])s.face(0x241d2b,[d*.042-.019,.124,.112],[d*.042+.019,.124,.108],[d*.042,.15,.11]);
  },{dye:3});
- part('head',s=>hat(s,10,true),{dye:2,wear:gear.hat});part('head',s=>glass(s,6),{wear:gear.hat});
+ part('head',s=>hat(s,8,true),{dye:2,wear:gear.hat});part('head',s=>glass(s,6),{wear:gear.hat});
  // A knotted scarf, or a hood of reed, for those who left the hat at home.
  part('head',s=>{skin(s,0xffffff,round(6,.13,.13,-.015),round(6,.135,.2,-.02),round(6,.08,.29,-.03));lid(s,0xffffff,round(6,.08,.29,-.03));cloth(s,0xffffff,0x8d93a6,[-.05,.17,-.14],[-.1,-.02,-.22],[.06,.0,-.24],[.05,.17,-.14])},{dye:1,wear:gear.scarf});
- part('head',s=>{thatch(s,.3,.06,.03,.19,8,{open:.7,tip:.05,squash:1});skin(s,0xffffff,round(8,.1,.26,-.01),round(8,.03,.36,-.03))},{dye:2,wear:gear.hood});
+ part('head',s=>{thatch(s,.3,.06,.03,.19,6,{open:.7,tip:.05,squash:1});skin(s,0xffffff,round(6,.1,.26,-.01),round(6,.03,.36,-.03))},{dye:2,wear:gear.hood});
  // Three tiers of reed. The lowest hangs from the back joint and swings.
- part('torso',s=>thatch(s,.47,.1,.27,.29,9,{open:.5}),{dye:2,wear:gear.cloak});
- part('torso',s=>thatch(s,.31,.23,.04,.34,9,{open:.62,tip:.1}),{dye:2,wear:gear.cloak});
- part('back',s=>thatch(s,.1,.25,-.3,.43,9,{open:.8,tip:.15,dz:.11,dy:-.42+.1}),{dye:2,wear:gear.cloak});
+ part('torso',s=>thatch(s,.47,.1,.27,.29,7,{open:.5}),{dye:2,wear:gear.cloak});
+ part('torso',s=>thatch(s,.31,.23,.04,.34,7,{open:.62,tip:.1}),{dye:2,wear:gear.cloak});
+ part('back',s=>thatch(s,.1,.25,-.3,.43,8,{open:.8,tip:.15,dz:.11,dy:-.42+.1}),{dye:2,wear:gear.cloak});
  for(const side of ['L','R']){
   part('arm'+side,s=>s.hull(0xffffff,box(.055,.058,-k.upper),box(.072,.074,.05),false),cloth1);
   part('fore'+side,s=>{s.hull(0xffffff,box(.085,.088,-.15),box(.056,.058,-.0),false);s.face(0x4a4f68,...box(.085,.088,-.15))},cloth1);
@@ -118,50 +129,52 @@ function near(part,k){
  }
  // A fog net, rolled, over one shoulder.
  part('torso',s=>{const n=9,at=(i,r,z)=>{const a=i*TAU/n;return [.03+r*.8*cos(a),.2+r*sin(a),z+.03*sin(a)]};for(let i=0;i<n;i++){s.face(i%3?0xcfdad6:0x3b8f74,at(i+1,.27,.13),at(i,.27,.13),at(i,.19,.18),at(i+1,.19,.18));s.face(0x8a9a98,at(i+1,.19,.18),at(i,.19,.18),at(i,.17,.12),at(i+1,.17,.12))}},{wear:gear.net});
- part('back',s=>{skin(s,[0xb08a48,0xd2ae66],round(8,.13,-.42,-.12),round(8,.19,-.18,-.13),round(8,.2,.06,-.13));for(let i=0;i<8;i++){const r=round(8,.2,.06,-.13);s.face(0x4f3d25,[0,-.1,-.13],r[i],r[(i+1)%8])}s.beam(rim,[0,.02,-.13],[0,.42,-.2],.025);lantern(s,0,.36,-.32,.12,.15,6,false)},{wear:gear.basket});
- part('back',s=>lantern(s,0,.36,-.32,.12,.15),{wear:gear.basketLit});part('itemR',s=>lantern(s,0,.2,1.2,.12,.15),{wear:gear.combLit});part('itemR',s=>lantern(s,0,-.3,.62,.15,.19,7),{wear:gear.slingLit});
+ part('back',s=>{const r=round(6,.2,.06,-.13);skin(s,[0xb08a48,0xd2ae66],round(6,.13,-.42,-.12),round(6,.19,-.18,-.13),r);for(let i=0;i<6;i++)s.face(0x4f3d25,[0,-.1,-.13],r[i],r[(i+1)%6]);stick(s,rim,[0,.02,-.13],[0,.42,-.2],.03);lantern(s,0,.36,-.32,.12,.15,6,false)},{wear:gear.basket});
+ part('back',s=>lantern(s,0,.36,-.32,.12,.15),{wear:gear.basketLit});part('itemR',s=>lantern(s,0,.2,1.2,.12,.15),{wear:gear.combLit});part('itemR',s=>lantern(s,0,-.3,.62,.15,.19,6),{wear:gear.slingLit});
  part('back',s=>{ // a sheaf, tied with red
-  for(let i=0;i<7;i++){const a=i*TAU/7,c=cos(a),n=sin(a);s.beam(i%2?0xe6c878:0xc79f4a,[c*.05,-.5,-.14+n*.05],[c*.03,.0,-.14+n*.03],.05);s.beam(i%2?0xf0d890:0xcfa850,[c*.03,.0,-.14+n*.03],[c*.2,.46,-.16+n*.14],.055)}
-  s.hull(red,round(6,.085,-.03,-.14),round(6,.085,.04,-.14),false);
+  for(let i=0;i<7;i++){const a=i*TAU/7,c=cos(a),n=sin(a);stick(s,i%2?0xe6c878:0xc79f4a,[c*.05,-.5,-.14+n*.05],[c*.03,.0,-.14+n*.03],.06);stick(s,i%2?0xf0d890:0xcfa850,[c*.03,.0,-.14+n*.03],[c*.2,.46,-.16+n*.14],.05,.09)}
+  s.hull(red,round(5,.09,-.03,-.14),round(5,.09,.04,-.14),false);
  },{wear:gear.sheaf});
  // Three mirrors on a bamboo, and two streamers: the one everybody looks for.
  part('back',s=>{
-  s.beam(bamboo,[0,-.35,-.12],[0,1.75,-.22],.045);
-  for(const [y,r] of [[1.72,.15],[1.4,.11],[1.14,.08]]){const c=[0,y,-.15],at=(i,q)=>[q*cos(i*TAU/7),y+q*sin(i*TAU/7),-.155];for(let i=0;i<7;i++){s.face([mirror,0xb9dcf0,0xffffff],c,at(i,r),at(i+1,r));s.face(brass,at(i,r),at(i,r*1.25),at(i+1,r*1.25),at(i+1,r));s.face(cane,[0,y,-.17],at(i+1,r*1.25),at(i,r*1.25))}}
+  stick(s,bamboo,[0,-.35,-.12],[0,1.75,-.22],.055);
+  for(const [y,r] of [[1.72,.15],[1.4,.11],[1.14,.08]]){const c=[0,y,-.15],at=(i,q)=>[q*cos(i*TAU/6),y+q*sin(i*TAU/6),-.155];for(let i=0;i<6;i++){s.face([mirror,0xb9dcf0,0xffffff],c,at(i,r),at(i+1,r));s.face(brass,at(i,r),at(i,r*1.25),at(i+1,r*1.25),at(i+1,r));s.face(cane,[0,y,-.17],at(i+1,r*1.25),at(i,r*1.25))}}
   for(const d of [-1,1]){const t=d>0?0x3c4f96:0x3b8f74;cloth(s,t,0x26335f,[d*.02,1.56,-.2],[d*.46,1.4,-.4],[d*.5,1.22,-.44],[d*.02,1.4,-.2]);cloth(s,t,0x26335f,[d*.46,1.4,-.4],[d*.82,1.12,-.7],[d*.5,1.22,-.44])}
  },{wear:gear.standard});
- part('itemL',s=>tray(s,10,true),{wear:gear.tray});
+ part('itemL',s=>tray(s,8,true),{wear:gear.tray});
  part('itemR',s=>comb(s,true),{wear:gear.comb});part('itemR',s=>sickle(s,true),{wear:gear.sickle});
- part('itemR',s=>{s.beam(cane,[0,0,-.4],[0,0,.8],.05);s.hull(0xa07a42,round(7,.16,-.26,.85),round(7,.16,.26,.85));for(const y of [-.2,.16])s.hull(red,round(7,.168,y,.85),round(7,.168,y+.04,.85),false)},{wear:gear.mallet});
+ part('itemR',s=>{stick(s,cane,[0,0,-.4],[0,0,.8],.06);s.hull(0xa07a42,round(6,.16,-.26,.85),round(6,.16,.26,.85));s.hull(red,round(6,.168,-.06,.85),round(6,.168,.06,.85),false)},{wear:gear.mallet});
  // A lamp on a cord, for the ones who only bring light.
- part('itemR',s=>{s.beam(cane,[0,0,-.1],[0,.05,.62],.035);s.beam(rim,[0,.05,.6],[0,-.12,.62],.015);lantern(s,0,-.3,.62,.15,.19,7,false)},{wear:gear.sling});
+ part('itemR',s=>{stick(s,cane,[0,0,-.1],[0,.05,.62],.045);stick(s,rim,[0,.05,.6],[0,-.12,.62],.02);lantern(s,0,-.3,.62,.15,.19,6,false)},{wear:gear.sling});
 }
 function mid(part,k){
  part('root',s=>s.hull(0xffffff,box(.22,.19,-.36),box(.15,.12,.12),false),{dye:1});
  part('torso',s=>{skin(s,0xffffff,box(.14,.11,0),box(.2,.13,.33),box(.08,.07,.47));lid(s,0xffffff,box(.08,.07,.47))},{dye:1});
- part('root',s=>s.hull(red,box(.165,.135,.04),box(.16,.13,.09),false));
+ part('root',s=>{for(const d of [-1,1])s.face(red,[d*.165,.03,d*.136],[d*-.165,.03,d*.136],[d*-.16,.1,d*.131],[d*.16,.1,d*.131])});
  part('head',s=>s.hull(0xffffff,box(.08,.085,-.02),box(.095,.1,.2),false),{dye:3});
- part('head',s=>hat(s,6,false),{dye:2,wear:gear.hat});part('head',s=>glass(s,4),{wear:gear.hat});
- part('head',s=>{s.hull(0xffffff,round(5,.14,.1,-.01),round(5,.07,.29,-.02))},{dye:1,wear:gear.scarf});
- part('head',s=>{s.hull(0xffffff,round(5,.2,.02,-.02),round(5,.03,.36,-.02))},{dye:2,wear:gear.hood});
- part('torso',s=>thatch(s,.47,.1,.1,.34,5,{open:.55,tip:.1}),{dye:2,wear:gear.cloak});
+ part('head',s=>hat(s,6,false),{dye:2,wear:gear.hat});
+ part('head',s=>s.face([mirror,0xb9dcf0,mirror,0xffffff],[.13,.42,.02],[0,.49,-.09],[-.13,.42,.02],[0,.36,.13]),{wear:gear.hat});
+ part('head',s=>{const top=round(5,.07,.29,-.02);s.hull(0xffffff,round(5,.14,.1,-.01),top,false);lid(s,0xffffff,top)},{dye:1,wear:gear.scarf});
+ part('head',s=>s.hull(0xffffff,round(5,.2,.02,-.02),round(5,.03,.36,-.02),false),{dye:2,wear:gear.hood});
+ part('torso',s=>thatch(s,.47,.1,.1,.34,4,{open:.55,tip:.1}),{dye:2,wear:gear.cloak});
  part('back',s=>thatch(s,.1,.26,-.32,.43,5,{open:.8,tip:.15,dz:.11,dy:-.32}),{dye:2,wear:gear.cloak});
  for(const side of ['L','R']){
   part('arm'+side,s=>s.hull(0xffffff,box(.055,.055,-k.upper),box(.08,.08,.06),false),{dye:1});
   part('fore'+side,s=>s.hull(wrap,box(.045,.045,-k.fore-.07),box(.075,.075,0),false));
   part('thigh'+side,s=>s.hull(dark,box(.08,.08,-k.thigh-.03),box(.095,.1,.03),false));
   part('shin'+side,s=>s.hull(wrap,box(.05,.055,-k.shin),box(.075,.075,0),false));
-  part('foot'+side,s=>s.hull(sandal,[[-.055,-k.sole,-.09],[.055,-k.sole,-.09],[.055,-k.sole,.18],[-.055,-k.sole,.18]],box(.045,.06,.03),false));
+  part('foot'+side,s=>{const a=[-.055,-k.sole,-.09],b=[.055,-k.sole,-.09],c=[.055,-k.sole,.18],d=[-.055,-k.sole,.18],t=[0,.03,0];s.face(sandal,d,c,t);s.face(sandal,c,b,t);s.face(sandal,a,d,t)});
  }
- part('back',s=>{s.hull(0xb08a48,round(5,.13,-.42,-.12),round(5,.2,.06,-.13));lantern(s,0,.3,-.3,.13,.16,4,false)},{wear:gear.basket});
- part('back',s=>lantern(s,0,.3,-.3,.13,.16,4),{wear:gear.basketLit});part('itemR',s=>lantern(s,0,.2,1.2,.12,.15,4),{wear:gear.combLit});part('itemR',s=>lantern(s,0,-.3,.62,.16,.2,4),{wear:gear.slingLit});
- part('back',s=>{s.hull(0xe0bf6e,round(5,.07,-.5,-.14),round(5,.08,.0,-.14),false);s.hull(0xf0d890,round(5,.08,.0,-.14),round(5,.22,.46,-.16))},{wear:gear.sheaf});
- part('back',s=>{s.beam(bamboo,[0,-.2,-.12],[0,1.75,-.22],.06);const at=(i,q)=>[q*cos(i*TAU/5),1.66+q*sin(i*TAU/5),-.16];for(let i=0;i<5;i++){s.face(mirror,[0,1.66,-.14],at(i,.18),at(i+1,.18));s.face(cane,[0,1.66,-.17],at(i+1,.18),at(i,.18))}
+ // From here on a lamp that is out is too small to see.
+ part('back',s=>{const r=round(5,.2,.06,-.13);s.hull(0xb08a48,round(5,.13,-.42,-.12),r,false);lid(s,0x4f3d25,r)},{wear:gear.basket});
+ part('back',s=>spark(s,0,.3,-.3,.15,.19),{wear:gear.basketLit});part('itemR',s=>spark(s,0,.2,1.2,.15,.18),{wear:gear.combLit});part('itemR',s=>spark(s,0,-.3,.62,.18,.23),{wear:gear.slingLit});
+ part('back',s=>{const top=round(5,.22,.46,-.16);s.hull(0xe0bf6e,round(5,.07,-.5,-.14),round(5,.08,.0,-.14),false);s.hull(0xf0d890,round(5,.08,.0,-.14),top,false);lid(s,0xf8e6a8,top)},{wear:gear.sheaf});
+ part('back',s=>{stick(s,bamboo,[0,-.2,-.12],[0,1.75,-.22],.075);const at=(i,q)=>[q*cos(i*TAU/5),1.66+q*sin(i*TAU/5),-.16];for(let i=0;i<5;i++){s.face(mirror,[0,1.66,-.14],at(i,.18),at(i+1,.18));s.face(cane,[0,1.66,-.17],at(i+1,.18),at(i,.18))}
   for(const d of [-1,1])cloth(s,d>0?0x3c4f96:0x3b8f74,0x26335f,[d*.02,1.5,-.2],[d*.8,1.14,-.66],[d*.02,1.24,-.2])},{wear:gear.standard});
  part('itemL',s=>tray(s,6,false),{wear:gear.tray});
  part('itemR',s=>comb(s,false),{wear:gear.comb});part('itemR',s=>sickle(s,false),{wear:gear.sickle});
- part('itemR',s=>{s.beam(cane,[0,0,-.4],[0,0,.8],.07);s.hull(0xa07a42,round(5,.16,-.26,.85),round(5,.16,.26,.85))},{wear:gear.mallet});
- part('itemR',s=>{s.beam(cane,[0,0,-.1],[0,.05,.62],.05);lantern(s,0,-.3,.62,.16,.2,4,false)},{wear:gear.sling});
+ part('itemR',s=>{stick(s,cane,[0,0,-.4],[0,0,.8],.08);s.hull(0xa07a42,round(4,.17,-.26,.85),round(4,.17,.26,.85))},{wear:gear.mallet});
+ part('itemR',s=>stick(s,cane,[0,0,-.1],[0,.05,.62],.06),{wear:gear.sling});
 }
 // From far away they are a straw cone, a wide hat and a light.
 function far(part,k){
