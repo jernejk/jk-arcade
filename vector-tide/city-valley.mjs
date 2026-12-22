@@ -12,6 +12,7 @@ import {wonderBites} from './city-valley-bites.mjs'
 import {works} from './city-valley-works.mjs'
 import {rollingRelease} from './city-valley-disco.mjs'
 import {airfield} from './city-valley-airfield.mjs'
+import {port} from './city-valley-port.mjs'
 import {screens} from './city-valley-screens.mjs'
 import {vapour} from './city-valley-air.mjs'
 import {signwriter} from './city-signs.mjs'
@@ -83,13 +84,14 @@ function city(ctx){
   // Split the channel in two around the wharves. Leave the reflective
   // water plane free underneath the east and south spans.
   for(const [x,z,w,d] of [[112,-530,1046,646],[56,-50,934,314],
-    [31,142,810,70],[-136,313,415,322],[525,512,550,193]]){
+    [31,142,810,70],[-136,313,415,322],[405,512,310,193],[680,540,240,136]]){
     land.block(0x1e203a,x,-2,z,w,6,d)
   }
   streets(land,[128,500,-330,60],62,65)
   streets(land,[-330,-130,-420,440],50,86)
   streets(land,[-120,250,-800,-620],74,60)
-  streets(land,[300,780,452,592],60,46)
+  streets(land,[300,540,452,592],60,46)
+  streets(land,[580,780,490,592],50,34)
   for(const [x,z,w] of [[542,-207,181],[209,175,278],[115,104,252]]){
     land.block(slate,x,.9,z,w,5,7)
     land.block(honey,x,3,z,w,.37,7.35)
@@ -139,6 +141,7 @@ export function valley(outer){
   works(ctx)
   rollingRelease(ctx)
   airfield(ctx)
+  port(ctx)
   city(ctx)
   wharves(ctx,442,0,147,.51)
   wharfPark(ctx,244,0,181)

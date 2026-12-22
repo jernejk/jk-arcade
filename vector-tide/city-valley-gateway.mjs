@@ -9,7 +9,7 @@ const white='#f2fbff', lilac='#9788ff'
 
 // Sample by river coordinate so both spans share the same pier stations,
 // independent of the race direction or the length of the rest of the lap.
-function profiles(course) {
+export function profiles(course) {
   const pts=course.positions.filter(p=>p.x>780 && p.z>-452 && p.z<228)
     .sort((a,b)=>a.z-b.z)
   const first=Math.ceil(pts[0].z), last=Math.floor(pts.at(-1).z)
@@ -206,7 +206,8 @@ function wayfinding(ctx,s,race) {
       ids.push(i,i+1,i+2,i,i+2,i+3)
     }
   }
-  for(const z of [-358,151]) {
+  // One at the foot of the climb. The other end keeps its view of the port.
+  for(const z of [-358]) {
     const {x,y}=race(z)
     for(const d of sides) {
       s.block(steel,x+20.5*d,y+8,z,1.22,21,1.34)
@@ -413,7 +414,8 @@ function airport(s,lamps) {
 
 function waterfront(s,lamps) {
   s.block(0x283952,903,.35,-550,536,3.3,686)
-  s.block(0x283952,903,.35,287.5,536,3.3,385)
+  // The south bank ends at the wharf, so a big ship can lie across the view.
+  s.block(0x283952,903,.35,240,536,3.3,290)
   s.block(0x283952,813,.35,-1216,132,3.3,648)
   // Tidal edge, wharf lighting and the broken reflections below the piers.
   for(const [z,d] of [[-207,-1],[95,1]]) {
@@ -432,8 +434,9 @@ function waterfront(s,lamps) {
       s.block(i%3===0?'#966095':'#5c51aa',x+5*Math.sin(i),.1,-170+i*8,6+5*Math.sin(i*3),.075,2.17)
     }
   }
-  // Lit port cranes on the downstream side of the crossing.
-  for(const x of [933,1035,1137]) {
+  // Lit port cranes on the downstream side of the crossing. What hangs from
+  // them and moves is in the port module.
+  for(const x of [945,1060]) {
     const z=137
     for(const d of sides) {
       const a=x+d*12
@@ -449,16 +452,12 @@ function waterfront(s,lamps) {
       lamps.push([a,76,z-15,red])
       for(let j=0;j<6;j++)s.block(cream,a,41,z-94+j*26,3.4,.71,3)
     }
-    s.block(steel,x,42,z-41,29,6.1,10)
-    s.block('#49afdd',x,41,z-46.5,23,3.57,1.1)
-    s.block(violet,x,40,z+39,32,10,17)
-    for(const d of sides) s.beam(steel,[x+d*7,42,z-41],[x+d*7,24,z-41],.41)
-    s.block(amber,x,23,z-41,22,1.72,5)
+    s.block(violet,x,47.5,z+39,32,8,17)
   }
   // Bulk storage and container stacks. Keep the low approach behind
   // the bridge open, especially the turn back towards the Valley.
   for(const x of [877,944,1011,1078]) {
-    for(const z of [-276,-350,333]) {
+    for(const z of [-276,-350]) {
       const h=22+(x+z)%9
       s.drum(0xcecae2,x,2,z,26,26,h,16)
       s.drum(0x8889bc,x,h+2,z,26,19,4,16)
@@ -468,11 +467,11 @@ function waterfront(s,lamps) {
     }
   }
   const hues=[0xe86a68,0x5782aa,0xe1aa5a,0x27859c,0xbfc0df,0x604282]
-  for(let i=0;i<10;i++)for(let j=0;j<6;j++) {
-    const x=856+i*28,z=181+j*13
+  for(let i=0;i<8;i++)for(let j=0;j<5;j++) {
+    const x=884+i*28,z=181+j*13
     for(let k=0;k<1+(7*i+4*j)%3;k++) s.block(hues[(i*7+j*5+k*2)%6],x,5.34+k*6.82,z,26,6.61,10.73)
   }
-  for(const z of [-336,151,395]) {
+  for(const z of [-336,151]) {
     for(let i=0;i<3;i++) {
       const x=657+i*29
       s.block(steel,x,7,z,27,10,69)

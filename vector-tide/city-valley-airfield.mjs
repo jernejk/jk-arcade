@@ -22,7 +22,7 @@ const show=(node,k=1)=>node.scale.setScalar(max(0,k))
 
 // A body turned on a lathe that lies along z: [z, radius, height, colour] from
 // the tail forward. A colour can differ from side to side: (i,n)=>…
-function spindle(m,list,n=14) {
+export function spindle(m,list,n=14) {
   const ring=([z,r,h=0])=>Array.from({length:n},(_,i)=>[r*cos(i*TAU/n),h+r*sin(i*TAU/n),z])
   for(let j=1;j<list.length;j++) {
     const a=ring(list[j-1]), b=ring(list[j]), color=list[j][3]
