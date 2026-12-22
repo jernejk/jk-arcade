@@ -109,7 +109,7 @@ export function spoilerCourt(k,g,rising){
  return p=>{
   // From the approach they are a few grey dots in the haze. They step in with
   // the cut to the throne itself.
-  for(const actor of small)actor.visible=p>=2.8645;
+  for(const actor of small)actor.visible=p>=2.865;
   field.phase.value=p*210;
   for(const [i,actor] of prisoners.entries()){
    actor.position.y=1.6+.32*Math.sin(p*108+i*2);

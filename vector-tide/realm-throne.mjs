@@ -144,7 +144,9 @@ export function throne({k,layer,course,glow},folk,land){
  person('hive',world,left.at(childAt-.0004,0,-.4),facing(childAt,-1,-.3),(t,p,act,me)=>act.do('kneel',me.phase+t/2.4),{from:2.94,to:3,first:true,size:2.6});
  // From there it goes both ways, slowly at first, then faster than the ship.
  const spread=(q,side)=>first+(side<0?.0016+.0105*clamp(abs(q-childAt)/.0085)**.8:.0062+.0125*clamp((q-.9894)/.0248)**.85);
- for(const [place,span,side,count] of [[left,after[0],-1,17],[right,after[1],1,34]])crowded(place,span,side,count,(q,i)=>({from:2.9445,to:3,first:i%2===0}),(i,q)=>i%9===7?plain[i%4]:rises(spread(q,side)));
+ // They have been seen before: through the gate, from the lens in front of it.
+ const waits=play=>(t,p,act,me)=>{if(p>=2.899&&p<2.9445)act.hide();else play(t,p,act,me)};
+ for(const [place,span,side,count] of [[left,after[0],-1,17],[right,after[1],1,34]])crowded(place,span,side,count,(q,i)=>({from:throneSpan[0],to:3,first:i%2===0}),(i,q)=>waits(i%9===7?plain[i%4]:rises(spread(q,side))));
  // On the rim of the near shore, among the spires that were there before them.
  // The rock comes up out of the sea, and they come with it.
  const cliff=k.site(.977,0,0,true),rim=i=>{const a=i*TAU/8;return [-84+cos(a)*40,11+4*sin(3*a),-182+sin(a)*26]};cliff.name='Near shore';
