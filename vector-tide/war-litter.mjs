@@ -10,7 +10,7 @@ import {Section} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
 import {lamp as burning,mouth} from './war-cast.mjs';
 
-const {sin,cos,abs,PI,floor}=Math,TAU=PI*2;
+const {sin,cos,abs,min,PI,floor}=Math,TAU=PI*2;
 const rust=[0x8a4329,0x6d3828,0x9c5332,0x5a3029],verdigris=0x4f7a70,soot=0x2a2028,iron=0x43363f,wood=0x5b3d31,brass=0xb98d48,rope=0x7d6750;
 const glass=[0x123f4b,0x17616c,0x23858a,0x4fbcae,0xbdeede];
 const loop=(n,r,z,y=0,from=.5)=>Array.from({length:n},(_,i)=>[r*cos((i+from)/n*TAU),y+r*sin((i+from)/n*TAU),z]);
@@ -60,8 +60,18 @@ export const things={
  wreck(s,next){
   const n=.5+.3*next(),r=([x,y,z])=>[x*cos(n)-y*sin(n),x*sin(n)+y*cos(n)-.1,z],box=(w,d,y)=>[[-w,y,-d],[w,y,-d],[w,y,d],[-w,y,d]].map(r);
   const a=box(1,1.6,.35),b=box(1.08,1.7,.72);
-  band(s,[0x1a5a62,0x236f74],a,b);cap(s,0x4c342c,b);cap(s,0x2c3a42,a);
-  for(let i=0;i<3;i++){const y=.55+i*.5,z=1.75+i*i*.09,w=1.35-.1*i-.35*i*next();s.face(glass[i+1],r([-w,y,z]),r([w*.8,y,z]),r([w*.72,y+.5,z+.12]),r([-w*.9,y+.5,z+.12]))}
+  band(s,[0x1a5a62,0x236f74],a,b);cap(s,0x2c3a42,a);
+  // The deck, plank by plank. One is gone.
+  for(let i=0;i<5;i++)if(i!==3){const x=-1.02+i*.41;s.face([0x5b3d31,0x4c342c,0x694838][i%3],r([x,.74,-1.62]),r([x,.74,1.62]),r([x+.37,.74,1.62]),r([x+.37,.74,-1.62]))}
+  // What is left of the wall: panes between brass ribs. The high ones broke first
+  // and left teeth.
+  const wall=(x,h)=>r([x,.55+h*1.5,1.75+h*h*.36]),rib=i=>-1.3+i*.52;
+  for(let i=0;i<5;i++)for(let k=0;k<3;k++){
+   const gone=next()<[.06,.34,.66][k],x=rib(i)+.03,w=.46,y=k/3,h=1/3;
+   if(!gone)s.face(glass[min(4,k+1+(i%2))],wall(x,y),wall(x+w,y),wall(x+w,y+h*.97),wall(x,y+h*.97));
+   else{s.face(glass[k+1],wall(x,y),wall(x+w*.55,y),wall(x,y+h*(.4+.5*next())));s.face(glass[k+1],wall(x+w*.5,y),wall(x+w,y),wall(x+w,y+h*(.3+.6*next())))}
+  }
+  for(let i=0;i<6;i++){const top=.5+.5*next();s.beam(brass,wall(rib(i),-.03),wall(rib(i),top*.5),.05);s.beam(brass,wall(rib(i),top*.5),wall(rib(i),top),.045)}
   s.beam(wood,r([0,.7,-.2]),r([.3,1.9,-.5]),.09);s.beam(wood,[1.2,.05,-1.9],[2.6,.12,-.6],.08);s.beam(rope,r([.9,.8,-1.5]),[2.1,.02,-1.8],.05);
   for(const z of [-1,.95]){const c=r([-1.15,.45,z]);for(let i=0;i<6;i++){const p=(j,k)=>[c[0]+.05,c[1]+k*sin(j/6*TAU),c[2]+k*cos(j/6*TAU)];s.face(i%2?0x8a6334:wood,p(i,.56),p(i+1,.56),p(i+1,.3),p(i,.3))}}
  },

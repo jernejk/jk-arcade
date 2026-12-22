@@ -67,7 +67,9 @@ void main(){
  lip=clamp(.55/size,.03,.12);
  lamp=vec3(0.);
  for(int i=0;i<${pools};i++){float e=distance(centre,pool[i].xyz)/(pool[i].w*1.2),k=max(0.,1.-e*e);lamp+=glim[i]*k*k;}
- tone=vec4(tint.rgb,tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.55,1.,a))*there*smoothstep(3.,12.+size*.6,d));
+ // Dust thins out in front of the eye. A big billow does so from further away,
+ // so that what lies in it comes out as the rider passes.
+ tone=vec4(tint.rgb,tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.55,1.,a))*there*smoothstep(3.+max(0.,size-6.)*1.4,12.+size*.6+max(0.,size-6.)*3.,d));
  far=1.-exp(-pow(d*.0021,2.));
  gl_Position=projectionMatrix*mv;
 }`,

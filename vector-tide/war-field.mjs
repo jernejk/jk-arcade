@@ -78,6 +78,12 @@ function stand(a,S){
 }
 const round=(a,S,t,w)=>a.mode===IDLE?a.u+t*a.beat:a.mode===ACT?a.u+(S-a.at)*a.beat:a.mode===GAIT?a.u+w*a.laps:w;
 
+// How long so many metres take with clip `c` for somebody of this size.
+export function spend(c,scale,metres,rate=tempo,how=0){
+ const s=metres/(abs(c.stride)*scale)*c.seconds/rate,slow=(how&1)+(how>>1);
+ return max(.05,min(s/(1-.15*slow),s+settling*slow/2));
+}
+
 // How far from the rail a body stays, in metres.
 const room={ferry:2.7,choir:2.7,clapper:4.4,wagon:5.6,cantor:7.5};
 class Part{
@@ -119,10 +125,7 @@ class Part{
   return this;
  }
  // How long a walk of so many metres takes.
- takes(clip,metres,rate=tempo,how=0){
-  const c=this.clips[clip],s=metres/(abs(c.stride)*this.scale)*c.seconds/rate,slow=(how&1)+(how>>1);
-  return max(.05,min(s/(1-.15*slow),s+settling*slow/2));
- }
+ takes(clip,metres,rate,how){return spend(this.clips[clip],this.scale,metres,rate,how)}
  // Go somewhere on your own feet. Returns the second of arrival.
  go(at,clip,q,x,options={}){
   const c=this.clips[clip],{rate=tempo,ease:how=0,end}=options;
@@ -213,6 +216,47 @@ class Flight{
  over(S){const f=min((S-this.at)*rate,this.track.length/2-1.001),i=floor(f),w=f-i,{track:t}=this;spot.q=t[i*2]+(t[i*2+2]-t[i*2])*w;spot.x=t[i*2+1]+(t[i*2+3]-t[i*2+1])*w;return spot}
 }
 
+// --- how far they reach ----------------------------------------------------------
+
+// A lamp-pole is longer than its owner is tall. So what counts beside the rail is
+// not where somebody stands, but how far the pole goes: for every frame of a
+// move, how far the body and what it carries come in each of sixteen directions,
+// from straight ahead round to the left.
+const rays=16,sines=Array.from({length:rays},(_,i)=>[sin(i*TAU/rays),cos(i*TAU/rays)]),hulls=new Map(),spans=new Map();
+function hull(part){
+ const id=part.kind+part.look;let boxes=hulls.get(id);
+ if(boxes)return boxes;
+ const shape=part.stage.shapes[part.kind],{position,rig}=(shape.near).geometry.attributes,worn=(shape.looks??looks[part.kind])[part.look].wear??[];
+ boxes=[];
+ for(let i=0;i<position.count;i++){
+  const wear=rig.getW(i),j=rig.getX(i);
+  if(wear&&!worn.includes(wear))continue;
+  const b=boxes[j]??=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity],p=[position.getX(i),position.getY(i),position.getZ(i)];
+  for(let k=0;k<3;k++){b[k]=min(b[k],p[k]);b[k+3]=max(b[k+3],p[k])}
+ }
+ hulls.set(id,boxes);return boxes;
+}
+function span(part,clip){
+ const id=part.kind+part.look+clip;let frames=spans.get(id);
+ if(frames)return frames;
+ const {rows}=part.stage.rigs[part.kind],c=part.clips[clip],boxes=hull(part),all=new Float32Array(rays);
+ frames=[];
+ for(let i=0;i<=c.frames;i++){
+  const most=new Float32Array(rays);
+  boxes.forEach((b,j)=>{
+   const e=rows[c.start+i][j].elements;
+   for(let k=0;k<8;k++){
+    const x=b[k&1?3:0],y=b[k&2?4:1],z=b[k&4?5:2],px=e[0]*x+e[4]*y+e[8]*z+e[12],pz=e[2]*x+e[6]*y+e[10]*z+e[14];
+    for(let r=0;r<rays;r++)most[r]=max(most[r],px*sines[r][0]+pz*sines[r][1]);
+   }
+  });
+  for(let r=0;r<rays;r++)all[r]=max(all[r],most[r]);
+  frames.push(most);
+ }
+ frames.all=all;spans.set(id,frames);
+ return frames;
+}
+
 // --- the stage -----------------------------------------------------------------
 
 const roles={ferry:wardrobe,choir:score},starts={};
@@ -297,8 +341,38 @@ export class Stage{
   this.scenes.push(scene);this.scene=scene;
   build(this);
   for(const part of scene.parts)part.close();
+  this.settle(scene);
   this.scene=null;
   return scene;
+ }
+ // Nobody holds anything over the rail. Whoever would, moves out by as much as it
+ // takes, and whoever fights them comes along: a `knot` is a list of parts, with
+ // the sparks between them, that only makes sense together.
+ settle(scene){
+  const first=this.clock.at(scene.from),last=this.clock.at(scene.to),short=new Map();
+  for(const part of scene.parts){
+   if(part.flight||part.kind==='cantor')continue;
+   const {list}=part,knot=part.knot??part;let need=short.get(knot)??0;
+   for(const [i,a] of list.entries()){
+    const next=list[i+1],until=min(next?next.at+next.mix:last,last);
+    if(min(abs(a.x),abs(a.x+a.dx*(a.n||1)))>32+need)continue;
+    for(let s=max(a.at,first);s<=until;s+=.1){
+     stand(a,s);
+     const {q,x,yaw}=spot,free=abs(x)-this.ground.edge(q)+.15;
+     if(free<11+need){
+      const frames=span(part,a.clip),n=frames.length-1,f=wrapped(this.heading(q)+part.side*PI/2-yaw)/TAU*rays+rays,k=floor(f),w=f-k;
+      const most=reach=>{need=max(need,1.02*part.scale*(reach[k%rays]*(1-w)+reach[(k+1)%rays]*w)-free)};
+      // A blow is exact. Whoever walks or waits may be anywhere in their round.
+      if(a.mode!==ACT)most(frames.all);
+      else for(let i=floor(((s-a.at)*a.beat+a.u)*n),end=i+2+.1*a.beat*n;i<end;i++)most(frames[part.clips[a.clip].loop?i%n:min(i,n)]);
+     }
+     if(a.mode===IDLE&&s>=a.at+a.over)break;
+    }
+   }
+   short.set(knot,need);
+  }
+  for(const part of scene.parts){const need=short.get(part.knot??part);if(need>0)for(const a of part.list)a.x+=part.side*need}
+  for(const [knot,need] of short)if(need>0)for(const e of knot.events??[]){const s=Math.sign(e.x);e.x+=s*need;if(e.to)e.to=[e.to[0],e.to[1]+s*need]}
  }
  // Looks come in lists per role: add('ferry','poles',3, …). Beasts have a number.
  add(kind,role,index,q,x,face=0,scale=3.3){

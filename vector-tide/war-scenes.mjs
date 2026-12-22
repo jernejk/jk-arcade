@@ -90,7 +90,7 @@ function firstContact(stage){
  const d=drill(stage);
  // Right: a wall along the rail with its back to the rider. The charge runs
  // down the slope and the blows walk along the shields with the ride.
- const rail=d.wall({at:[1.4004,21],face:90,n:15,seed:3,gap:2.95});
+ const rail=d.wall({at:[1.4004,24.4],face:90,n:15,seed:3,gap:2.95,leader:[-1.5,25]});
  d.charge(rail,{crash:i=>13.95+(rail.n-1-i)*.082,shove:15.3,steps:2,far:40,seed:11,holes:.1,flying:.45});
  const second=d.mob({at:[1.4012,74],face:-90,count:26,deep:13,wide:36,seed:51});
  d.storm(second,{at:14.1,to:[1.4006,33],seed:52,lag:.9});
@@ -132,7 +132,7 @@ function firstContact(stage){
  d.bout({at:[1.4195,-31],face:160,from:15.4,until:19.6,seed:68,role:'poles'});
  d.melee({at:[1.4215,-52],face:180,deep:22,wide:28,count:6,from:12.8,until:19.6,seed:69});
  // Across the road, right over the bow of the ship.
- stage.fly('rasp',0,3.9,[[12.2,1.3990,84,44],[13.1,1.3950,40,22],[13.75,1.3925,8,15],[14.35,1.3912,-26,17],[15.4,1.3960,-70,36],[16.6,1.4060,-104,52]],[[0,'glide'],[13,'stoop'],[14.4,'flap']]).shadow=true;
+ stage.fly('rasp',0,3.9,[[12.2,1.3990,84,44],[13.1,1.3950,40,22],[13.75,1.3925,8,16],[14.35,1.3912,-26,17.6],[15.4,1.3960,-70,36],[16.6,1.4060,-104,52]],[[0,'glide'],[13,'stoop'],[14.4,'flap']]).shadow=true;
  stage.fly('kite',0,3.6,[[12.7,1.3975,92,52],[13.8,1.3945,42,29],[14.5,1.3922,6,21.5],[15.1,1.3915,-28,22],[16.2,1.3965,-68,40],[17.4,1.4062,-98,56]],[[0,'swoop'],[14.6,'heel'],[16,'soar']]).shadow=true;
 }
 
@@ -207,8 +207,9 @@ function belfryFalls(stage){
   stage.scene.chains.push({from:{part:w,name:'drum',x:0,y:.5,z:0},to:{part:c,name:'frame',x:hook[0],y:-.2,z:hook[1]},at:thrown,until,throw:1.1,slack,links:30,size:1.3});
   crew.push(...w.crew);
   if(i<2){
+   // Hands on the rope, on the side of the road, where there is room for them.
    const pull=stage.bearing(w.q,w.x,...place);
-   for(let k=0;k<4;k++){const h=stage.add('ferry','haulers',k+3*i,...stage.from(w.q,w.x,pull,-9.5-2.7*k,k%2?1.2:-1.2),pull);h.idle(-99,'ready');h.idle(25.4+.1*k,'haul',{u:k*.23});crew.push(h)}
+   for(let k=0;k<4;k++){const h=stage.add('ferry','haulers',k+3*i,...stage.from(w.q,w.x,w.yaw,5.4-3.4*k,k%2?-7.4:-6.2),pull);h.idle(-99,'ready');h.idle(25.4+.1*k,'haul',{u:k*.23});crew.push(h)}
   }
  }
  stage.event('throw',31.3,1.5290,-88,{h:19,kind:3,speed:12});stage.event('spark',31.3,1.5290,-88,{h:19,size:2.8,n:16});
@@ -303,7 +304,7 @@ function lastPush(stage){
  for(const [q,x,count,seed] of [[1.7290,-34,6,185],[1.7300,30,6,186],[1.7100,60,5,187],[1.7060,-50,5,188]])d.melee({at:[q,x],face:x<0?100:80,deep:18,wide:24,count,from:54,until:65.4,seed});
  for(const [q,x,count,seed] of [[1.7040,-112,18,191],[1.7000,112,16,192],[1.7220,136,16,193],[1.7260,-150,16,194],[1.7480,-66,12,195]])d.skirmish({at:[q,x],face:x<0?160:140,deep:44,wide:60,count,seed});
  // Another belfry has come down to the road. It walks right past the rail.
- belfry(stage,{path:[[1.7112,-30],[1.6976,-29.5]],at:43.2,face:180,look:1,scale:1.3});
+ belfry(stage,{path:[[1.7112,-31.4],[1.6976,-30.9]],at:43.2,face:180,look:1,scale:1.3});
  // Close to the rail there are still a few who have not seen what is coming.
  for(const [q,x,deep,wide,count,from,until,seed] of [[1.6994,30,8,16,4,53.4,59.2,201],[1.6958,-50,10,18,4,53,59.4,202],[1.7092,-27,6,14,3,54.2,60.4,203],[1.7122,25,5,12,2,54.6,60.6,204]])d.melee({at:[q,x],face:x<0?100:80,deep,wide,count,from,until,seed});
  d.aid({at:[1.7062,-24],face:0,T:57.4,seed:205});d.aid({at:[1.6938,24],face:0,T:56.7,seed:206,off:[1.6900,40]});

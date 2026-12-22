@@ -5,7 +5,7 @@
 // so that their contact frames meet there. The sparks and the dust hang on that
 // same moment. Groups are clumps with leaders and stragglers, never a fence.
 import {rand} from './tracks.mjs';
-import {tempo} from './war-field.mjs';
+import {spend,tempo} from './war-field.mjs';
 
 const {max,min,abs,floor,round,sin,cos,sqrt,PI}=Math;
 export const size=3.3;
@@ -20,6 +20,21 @@ export function drill(stage){
  const land=(part,clip,T,options={})=>part.act(T-lead(part,clip,options.rate),clip,options);
  const between=(a,b,w=.5)=>[a.q+(b.q-a.q)*w,a.x+(b.x-a.x)*w];
  const close=x=>abs(x)<72;
+ // What belongs together stays together: if one of them would reach over the
+ // rail, all of them make room, with the sparks between them (see `settle`).
+ const tied=(build,which=()=>({events:[]}))=>(...given)=>{
+  const {parts,events}=stage.scene,a=parts.length,b=events.length,knot=which(...given),made=build(...given);
+  for(let i=a;i<parts.length;i++)parts[i].knot=knot;
+  knot.events.push(...events.slice(b));
+  return Object.assign(made,{knot});
+ };
+ // A place where nobody else waits. `make(n)` offers one after another.
+ function room(make,want=12,tries=16){
+  const spots=stage.scene.spots??=[];let place,at;
+  for(let n=0;n<tries;n++){place=make(n);at=stage.flat(...place);if(!spots.some(o=>o.distanceToSquared(at)<want))break}
+  spots.push(at);
+  return place;
+ }
  // A mass of people. Lighter quality modes leave a share of it out, evenly.
  const mass=parts=>{for(const part of parts)part.rank=part.seed;return parts};
  // Sparks where glass meets iron. Far fights only glint.
@@ -40,14 +55,14 @@ export function drill(stage){
  // One Ferrylight against whoever comes next, from second `from` to `until`.
  // The opponents arrive one at a time and overlap, so nobody waits for long,
  // and the fight turns on the spot. `falls` lets the last of them win.
- function bout({at:[q,x],face=0,from,until,seed=1,role='poles',foes='forks',far=20,open=1.1,falls=false,scale=size}){
+ const bout=tied(({at:[q,x],face=0,from,until,seed=1,role='poles',foes='forks',far=20,open=1.1,falls=false,scale=size})=>{
   const next=rand(seed),yaw=stage.facing(q,x,face),hero=stage.add('ferry',role,floor(next()*12),q,x,yaw,scale);
   const shield=role==='wardens',blows=shield?['spear','spear','spear']:['reap','spear','beacon'];
   hero.rest=shield?'lock':'ready';hero.idle(-99);
   const all=[],drift=(next()<.5?-1:1)*(.3+.25*next());let free=from,turn=next()<.5?1:-1;
   const foe=i=>all[i]??=(()=>{
    turn=-turn;
-   const a=yaw+drift*i+turn*(.2+open*.4*next()),d=apart*(.94+.14*next()),spot=stage.from(q,x,a,d),start=stage.from(q,x,a+(next()-.5)*.5,d+far*(.7+.7*next()));
+   const a=yaw+drift*i+turn*(.2+open*.4*next()),d=apart*(.94+.14*next()),spot=stage.from(q,x,a,d),start=room(n=>stage.from(q,x,a+(next()-.5)*(.5+.06*n),d+far*(.7+.7*next())+.7*n));
    const part=stage.add('choir',next()<.32?'chains':foes,floor(next()*12),...start,[q,x],scale*(.95+.12*next()));
    part.idle(-99,next()<.5?'loom':'ring');
    return {part,spot,free:null,blow:part.look>=12&&part.look<20?'whirl':next()<.55?'fell':'prod'};
@@ -81,7 +96,7 @@ export function drill(stage){
   }
   if(falls){const T=free+.7;hero.act(T,'fall');down(T+.6,hero)}
   return {hero,foes:all.filter(Boolean).map(o=>o.part),free};
- }
+ });
  // A knot of bouts with room to swing, all in one place.
  function melee({at:[q,x],face=0,deep=24,wide=34,count=6,from,until,seed=1,role,...more}){
   const next=rand(seed),f=stage.frame(q,x,face),spots=[],bouts=[];
@@ -106,31 +121,43 @@ export function drill(stage){
  // A field of such pairs with stragglers between them.
  function skirmish({at:[q,x],face=0,deep=40,wide=70,count=16,seed=1,loose=.5}){
   const next=rand(seed),f=stage.frame(q,x,face),parts=[],heart=Array.from({length:max(1,round(count/5))},()=>[(next()-.5)*1.5*deep,(next()-.5)*1.6*wide]);
+  const taken=[];
   for(let i=0;i<count;i++){
-   const [a,b]=heart[i%heart.length],u=a+(next()+next()-1)*deep*.55,v=b+(next()+next()-1)*wide*.36;
+   const [a,b]=heart[i%heart.length];let u,v,n=0,place;
+   // Room to swing, and nobody with their back against the rail.
+   do{const more=1+n*.05;u=a+(next()+next()-1)*deep*.55*more;v=b+(next()+next()-1)*wide*.36*more;place=stage.from(q,x,f.yaw,u,v);n++}
+   while(n<24&&(taken.some(([c,d])=>(c-u)**2+(d-v)**2<74)||place[1]*Math.sign(x)<stage.ground.edge(place[0])+9));
+   taken.push([u,v]);
    parts.push(...duel(...f.at(u,v),face+(next()-.5)*140,floor(next()*6),floor(next()*1e6)));
    if(next()<loose){
-    const bell=next()<.5,c=stage.add(bell?'choir':'ferry',bell?'forks':'poles',floor(next()*12),...f.at(u+(next()-.5)*18,v+(next()-.5)*18),next()*6);
+    let w,y;for(n=0;n<16;n++){w=u+(next()-.5)*(18+n);y=v+(next()-.5)*(18+n);if(!taken.some(([c,d])=>(c-w)**2+(d-y)**2<42))break}
+    taken.push([w,y]);
+    const bell=next()<.5,c=stage.add(bell?'choir':'ferry',bell?'forks':'poles',floor(next()*12),...f.at(w,y),next()*6);
     c.idle(-99,bell?(next()<.5?'ring':'loom'):'ready');c.rank=c.seed;parts.push(c);
    }
   }
   return parts;
  }
 
- // Shield to shield. Wardens in front, long poles over their shoulders. With
+ // Shield to shield. Wardens in front, long poles over their shoulders. `leader`
+ // may name a place: metres ahead of the line and to the left of its middle. With
  // `enter` they come running in a column and lock where they are needed.
- function wall({at:[q,x],face,n,gap=2.95,seed=1,bow=0,second=true,leader=true,enter}){
+ const wall=tied(({at:[q,x],face,n,gap=2.95,seed=1,bow=0,second=true,leader=true,enter})=>{
   const next=rand(seed),f=stage.frame(q,x,face),half=(n-1)/2,wardens=[],poles=[],line=i=>bow*(1-((i-half)/max(1,half))**2),left=i=>(half-i)*gap;
-  const road=enter&&stage.bearing(...enter.from,q,x);let k=0;
+  const road=enter&&stage.bearing(...enter.from,q,x),clip=enter?.clip??'bulwark';let k=0;
+  // All of them arrive together, so the column opens like a fan and nobody has to
+  // run through somebody else.
+  const T=enter&&enter.at+spend(stage.rigs.ferry.clips[clip],size,stage.stretch(...enter.from,q,x),tempo,3);
   function stand(part,spot,rest,look){
    part.rest=rest;
    if(!enter){part.idle(-99,look);return part}
    part.idle(-99,'ready');
-   const T=part.go(enter.at+.03*k,enter.clip??'bulwark',...spot,{ease:3,mix:.3});
-   part.idle(T-.05,look,{face:f.yaw,over:.45,mix:.3});part.done=T;
+   part.done=T+.015*k;
+   part.go(enter.at+.02*k,clip,...spot,{end:part.done,ease:3,mix:.3});
+   part.idle(part.done-.05,look,{face:f.yaw,over:.45,mix:.3});
    return part;
   }
-  const post=spot=>{if(!enter)return spot;const place=stage.from(...enter.from,road,-floor(k/3)*4.5+(next()-.5)*.8,(k%3-1)*3.3);k++;return place};
+  const post=spot=>{if(!enter)return spot;const place=stage.from(...enter.from,road,-floor(k/3)*4.5+(next()-.5)*.8,(1-k%3)*3.3);k++;return place};
   for(let i=0;i<n;i++){
    const spot=f.at(line(i)+(next()-.5)*.25,left(i));
    wardens.push(stand(stage.add('ferry','wardens',i+seed,...post(spot),enter?road:f.yaw,size*(.98+.06*next())),spot,'lock'));
@@ -141,9 +168,9 @@ export function drill(stage){
    poles.push(stand(stage.add('ferry','poles',i*3+seed,...post(spot),enter?road:f.yaw,size*(1+.05*next())),spot,'ready'));
   }
   let chief=null;
-  if(leader){const spot=f.at(-9,(next()-.5)*n);chief=stand(stage.add('ferry','leaders',seed,...post(spot),enter?road:f.yaw),spot,'ready','through')}
+  if(leader){const spot=f.at(...(leader===true?[-9,(next()-.5)*n]:leader));chief=stand(stage.add('ferry','leaders',seed,...post(spot),enter?road:f.yaw),spot,'ready','through')}
   return {f,wardens,poles,chief,n,gap,left,line};
- }
+ });
  // A mortar on wheels. Each shot is [second, [q, x], seconds in the air].
  function mortar({at,face,shots,seed=1,size:weight=1}){
   const w=stage.add('wagon',2,0,...at,face??shots[0][1]),next=rand(seed);
@@ -157,14 +184,16 @@ export function drill(stage){
  }
  // The charge that breaks on it. `crash(i)` is the second of the impact on
  // shield i. The wall gives nothing, then steps forward and throws it back.
- function charge(w,{crash,shove,steps=2,far=38,seed=1,holes=.16,flying=.36,reply=true}){
+ const charge=tied((w,{crash,shove,steps=2,far=38,seed=1,holes=.16,flying=.36,reply=true})=>{
   const next=rand(seed),{f}=w,foes=[],back=f.yaw+PI;
   for(const [i,warden] of w.wardens.entries()){
    const T=crash(i),v=w.left(i),front=w.line(i)+1.2*size;
    warden.idle(max(T-1.1-.3*next(),warden.done??-99),'brace');
    land(warden,'parry',T);
    if(next()<holes)continue;
-   const foe=stage.add('choir',next()<.26?'chains':'forks',floor(next()*12),...f.at(front+far*(.8+.5*next()),v*1.35+(next()-.5)*11),back,size*(.95+.14*next()));
+   // A start of their own, also where the rail pushes several into one line.
+   const ahead=front+far*(.8+.5*next()),aside=v*1.35+(next()-.5)*11,start=room(n=>f.at(ahead+2.6*n,aside));
+   const foe=stage.add('choir',next()<.26?'chains':'forks',floor(next()*12),...start,back,size*(.95+.14*next()));
    foe.idle(-99,next()<.6?'ring':'loom');
    // The last stride and the blow are one movement.
    const blow=foe.look<12?'fell':'whirl',wind=lead(foe,blow)*.6;
@@ -200,9 +229,9 @@ export function drill(stage){
    }
   }
   return foes;
- }
+ },w=>w.knot);
  // Somebody fell. Somebody stops for them.
- function aid({at:[q,x],face=0,T,seed=1,since=-99,off,far=16,role='poles'}){
+ const aid=tied(({at:[q,x],face=0,T,seed=1,since=-99,off,far=16,role='poles'})=>{
   const next=rand(seed),f=stage.frame(q,x,face),hurt=stage.add('ferry',role,floor(next()*12),q,x,f.yaw+PI),friend=stage.add('ferry',seed%2?'wardens':'haulers',floor(next()*12),...f.at(-far,far*(next()-.5)),f.yaw);
   hurt.idle(-100);hurt.act(since,'fall');
   friend.idle(-99);friend.arrive(T,'jogging',...f.at(-2.6,2.6),{ease:2});
@@ -211,9 +240,9 @@ export function drill(stage){
   if(off){friend.go(go,'jogging',...stage.from(...off,f.yaw,0,3),{ease:1});hurt.go(go+.25,'jogging',...off,{ease:1})}
   else{friend.idle(go,'ready');hurt.idle(go,'ready')}
   return [hurt,friend];
- }
+ });
  // Two drag a third one out of it, backwards.
- function carry({from,to,at,seed=1}){
+ const carry=tied(({from,to,at,seed=1})=>{
   const next=rand(seed),yaw=stage.bearing(...to,...from),parts=[];
   for(const d of [-1,1]){
    const h=stage.add('ferry','haulers',floor(next()*6),...stage.from(...from,yaw,0,d*1.35),yaw);
@@ -222,17 +251,20 @@ export function drill(stage){
   const {span}=parts[0].list.at(-1),hurt=stage.add('ferry','poles',floor(next()*12),...stage.from(...from,yaw,2.2),yaw);
   hurt.act(-99,'fall');hurt.act(at,'fall',{u:1,to:stage.from(...to,yaw,2.2),span,ease:0});
   return [...parts,hurt];
- }
+ });
  // Files behind a leader, along a path. The Ferrylights keep step.
  function column({path,files=3,ranks=8,clip='jogging',at,role='poles',gap=[3.3,4.7],seed=1,leader=true,army='ferry',ease=0,rest,dust=true}){
   const next=rand(seed),parts=[],step=army==='ferry',yaws=path.map((p,i)=>i?stage.bearing(...path[i-1],...p):stage.bearing(...p,...path[1]));
-  const place=(i,u,v)=>stage.from(...path[i],yaws[i],-u,v);
+  const place=(i,u,v)=>stage.from(...path[i],yaws[i],-u,v),how=i=>i===1?1:ease&&i===path.length-1?2:0;
+  // Everybody gets as long for a leg as the first of them. The tall take fewer
+  // steps, and nobody runs through whoever is in front.
+  const legs=path.map((p,i)=>i?spend(stage.rigs[army].clips[clip],size,stage.stretch(...path[i-1],...p),tempo,how(i)):0);
   const add=(kind,u,v,delay)=>{
    const part=stage.add(army,kind,floor(next()*12),...place(0,u,v),yaws[0],size*(.97+.08*next()));
    if(rest)part.rest=rest;
    part.idle(-99,step&&next()<.2?'stand':undefined);
    let T=at+delay;
-   for(let i=1;i<path.length;i++)T=part.go(T,clip,...place(i,u,v),{ease:i===1?1:ease&&i===path.length-1?2:0,u:step?.02*next():next(),mix:.3});
+   for(let i=1;i<path.length;i++)T=part.go(T,clip,...place(i,u,v),{end:T+legs[i],ease:how(i),u:step?.02*next():next(),mix:.3});
    part.done=T;parts.push(part);
   };
   if(leader)add('leaders',-3.6,0,0);
@@ -244,7 +276,7 @@ export function drill(stage){
   if(dust){
    let T=at;
    for(let i=1;i<path.length;i++){
-    const e=parts[0].takes(clip,stage.stretch(...path[i-1],...path[i]));
+    const e=legs[i];
     if(abs(path[i][1])<120)stage.event('roll',T,...path[i-1],{to:path[i],until:T+e,wide:files*gap[0]*.5,n:min(60,round(e*5)),scale:clip==='march'?.6:1});
     T+=e;
    }
@@ -264,24 +296,29 @@ export function drill(stage){
   return Object.assign(mass(parts),{f});
  }
  // The way the Choir does it: they stagger on, they ring one after another, and
- // then all of them run at once.
+ // then all of them run at once. Those in front go first and all keep the same
+ // pace, so the pack draws out and nobody has to run through anybody.
  function storm(parts,{at,to,seed=1,clip='swarm',spread=1,lag=.5,limp=0,fight=true}){
-  const next=rand(seed),{f}=parts;
+  const next=rand(seed),{f}=parts,us=parts.map(p=>p.u),low=min(...us),deep=max(1,max(...us)-low),pace=spend(stage.rigs.choir.clips[clip],size,stage.stretch(...f.at(limp*1.5),...to),tempo,1);
   for(const part of parts){
-   const [q,x]=typeof to==='function'?to(part,next):stage.from(...to,f.yaw,part.u*.5*spread,part.v*spread);
-   if(limp)part.go(at-limp-2,'limp',...stage.from(part.q,part.x,part.yaw,limp*1.5));
+   const [q,x]=stage.from(...to,f.yaw,part.u*.74*spread,part.v*spread),on=at+lag*(.25*next()+.6*(1-(part.u-low)/deep));
+   if(limp)part.go(at-limp-2,'limp',...stage.from(part.q,part.x,f.yaw+(part.yaw-f.yaw)*.2,limp*1.5));
    part.act(at-.95-lag*next(),'ring',{u:.12,rate:1});
-   part.done=part.go(at+lag*.7*next(),next()<.7?clip:'rush',q,x,{ease:1});
+   part.done=part.go(on,next()<.7?clip:'rush',q,x,{end:on+pace,ease:1});
    if(fight)part.idle(part.done,next()<.5?'fell':'prod',{rate:.7+.2*next()});
   }
   return parts;
  }
  // A company that stands and looks, or raises its lamps one after another.
- function watch({at:[q,x],face,rows=3,files=8,gap=[3.6,4.6],seed=1,army='ferry',role='poles',clip='stand',raise,holes=.12,to}){
-  const next=rand(seed),f=stage.frame(q,x,face),parts=[];
+ const watch=tied(({at:[q,x],face,rows=3,files=8,gap=[3.6,4.6],seed=1,army='ferry',role='poles',clip='stand',raise,holes=.12,to})=>{
+  const next=rand(seed),parts=[],side=Math.sign(x),yaw=stage.facing(q,x,face??0);
+  // The whole block stands clear of the rail, or its flank would be one crush.
+  let over=0;
+  for(const r of [0,rows-1])for(const c of [-.5,files-.5]){const [a,b]=stage.from(q,x,yaw,-r*gap[1],(c-(files-1)/2)*gap[0]);over=max(over,stage.ground.edge(a)+3-b*side)}
+  const f=stage.frame(q,x+side*over,face);
   for(let r=0;r<rows;r++)for(let c=0;c<files;c++){
    if(next()<holes)continue;
-   const [a,b]=f.at(-r*gap[1]+(next()-.5)*2.2,(c-(files-1)/2)*gap[0]+(next()-.5)*1.9+(r%2)*gap[0]*.5);
+   const [a,b]=f.at(-r*gap[1]+(next()-.5)*2.2,(c-(files-1)/2)*gap[0]+(next()-.5)*1.4+(r%2)*gap[0]*.5);
    const part=stage.add(army,r===0&&c===floor(files/2)&&!raise?'leaders':role,floor(next()*12),a,b,to??f.yaw+(next()-.5)*.3,size*(.95+.1*next()));
    part.idle(-99,clip);
    const T=raise?.(r,c,next);
@@ -289,7 +326,7 @@ export function drill(stage){
    parts.push(part);
   }
   return mass(parts);
- }
+ });
  // A Breakwater on its wheels, with its crew leaning in behind.
  function wagon(look,{path,at,crew=2,seed=1,lock,rest='parked',push='jogging'}){
   const next=rand(seed),yaw=stage.bearing(...path[0],...path[1]),w=stage.add('wagon',look,0,...path[0],yaw),last=path.length-1,ease=i=>(i===1?1:0)+(i===last?2:0);
@@ -306,12 +343,12 @@ export function drill(stage){
   return Object.assign(w,{crew:pushers,done:T});
  }
  // Hooks in a row, and something large that didn't see them.
- function trip({from,to,T,poles=[],look=0}){
+ const trip=tied(({from,to,T,poles=[],look=0})=>{
   const yaw=stage.bearing(...from,...to),c=stage.add('clapper',look,0,...from,yaw),on=n=>stage.from(...to,yaw,n);
   c.idle(-99);c.arrive(T,'bound',...on(-10.5),{ease:1});c.act(T,'tumble',{face:yaw,rate:.9});
   for(const [i,p] of poles.entries())land(p,'reap',T+.12+.05*i,{face:yaw+PI});
   stage.event('spark',T+.1,...on(-6),{h:1.4,size:2,n:14});stage.event('quake',T+.85,...on(-3.5),{n:12,size:.8,clods:6});stage.event('thud',T+1.35,...on(-2.5),{n:8,size:1.5});
   return c;
- }
+ },({poles=[]})=>{const knot={events:[]};for(const p of poles)p.knot=knot;return knot});
  return {bout,melee,duel,skirmish,wall,mortar,charge,aid,carry,column,mob,storm,watch,wagon,trip,land,strike,down,lead,tail,between};
 }
