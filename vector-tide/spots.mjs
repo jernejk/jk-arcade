@@ -2,10 +2,12 @@
 // surface dressed by shine.mjs is lit by the four that matter most right now,
 // including the road and painted walls, which Three's own lights never reach.
 //
-//   const light = spot('#7fe9ff', 60)      // colour, reach in metres
-//   light.position.set(x, y, z)            // in world space
-//   light.power = 1                        // 0 is off, 1 a strong lamp, 3 a blast
+//   const light = spot('#7fe9ff', 60, lamp) // colour, reach in metres, whose light it is
+//   light.position.set(x, y, z)             // in world space
+//   light.power = 1                         // 0 is off, 1 a strong lamp, 3 a blast
 //
+// The third argument is any object in the scene. While it, or anything it is part
+// of, is hidden, the light is out, so a jump to another chapter leaves none behind.
 // Ease the power up and down. Nothing may flash faster than three times a second.
 import { Color, Vector3, Vector4 } from './three.mjs'
 
@@ -16,12 +18,13 @@ export const spotUniforms = {
   shineTint:{ value:Array.from({ length:spotCount }, () => new Color(0, 0, 0)) }
 }
 
-export function spot(color = '#ffffff', reach = 40) {
-  const light = { position:new Vector3(), color:new Color(color), reach, power:0, remove:() => spots.delete(light) }
+export function spot(color = '#ffffff', reach = 40, owner = null) {
+  const light = { position:new Vector3(), color:new Color(color), reach, power:0, owner, remove:() => spots.delete(light) }
   spots.add(light)
   return light
 }
 export const clearSpots = () => spots.clear()
+const shown = node => { for (; node; node = node.parent) if (!node.visible) return false; return true }
 
 // Pick the strongest lights as seen from the eye. The one that just misses the
 // list sets the level the others are measured from, so nothing pops.
@@ -29,7 +32,7 @@ const ranked = []
 export function pickSpots(eye) {
   ranked.length = 0
   for (const light of spots) {
-    if (!(light.power > .001)) continue
+    if (!(light.power > .001) || !shown(light.owner)) continue
     const distance = light.position.distanceTo(eye)
     light.score = light.power * light.reach / (15 + Math.max(0, distance - light.reach * .5))
     ranked.push(light)
