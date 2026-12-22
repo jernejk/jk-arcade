@@ -491,7 +491,9 @@ export function bone(part,joint){
 // modes and drops whoever was put last. Here that would leave a lamp in the air
 // and a blow without a target, so `draw` chooses instead: masses far from the
 // road lose a fixed share of their people, with their light, shade and opponent.
-const sizes={near:[46,42],mid:[170,170],far:[620,620]},levels=['near','mid','far'];
+// Whoever finds a pool full is drawn from the next one, so only the last has to
+// hold everybody who is left.
+const sizes={near:[46,42],mid:[170,170],far:[720,680]},levels=['near','mid','far'];
 export function troupe(parent,stage){
  const {shapes}=stage,pools={};
  const pool=(key,shape,size,options)=>{
@@ -513,8 +515,9 @@ export function troupe(parent,stage){
  return pools;
 }
 
-// Reach of a figure around its feet, in its own units, for the frustum.
-const girth={ferry:2.6,choir:2.6,clapper:3,cantor:28,wagon:4.6,rasp:2.6,kite:2.8};
+// The ball that holds a figure in every pose, in its own units, for the frustum.
+// Any smaller, and a wing or a pole goes out while it is still in the picture.
+export const girth={ferry:3.3,choir:4,clapper:3.9,cantor:29.8,wagon:4.2,rasp:3.2,kite:4};
 // The ball a part stays in, so whoever is behind the lens costs one test. And
 // whoever ever comes near the road is never left out.
 const beside=40;
@@ -529,22 +532,42 @@ export function measure(part){
  part.ball=new T.Sphere(low.clone().add(high).multiplyScalar(.5),low.distanceTo(high)/2+part.reach);
 }
 
-const planes=new T.Frustum(),view=new T.Matrix4(),point=new T.Sphere();
+const planes=new T.Frustum(),view=new T.Matrix4(),point=new T.Sphere(),wide=new T.Sphere();
+// How far the sun carries a shadow over the ground, per metre of height.
+const cast=new T.Vector3();let slope=0;
 // Look through this lens. Returns its length against the travelling one.
-export function look(camera){
+export function look(camera,sun){
  camera.updateMatrixWorld();
  view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
  planes.setFromProjectionMatrix(view);
+ slope=0;
+ if(sun){const {x,y,z}=sun.position,far=hypot(x,z),k=1/max(y,.4*far);cast.set(-x*k,-1,-z*k);slope=far*k}
  return camera.projectionMatrix.elements[5]/1.664;
 }
+// The large ones throw a shadow that still crosses the picture when they have left
+// it. How high above the ground is what throws it?
+function lofty(part,S){
+ if(!slope)return 0;
+ if(part.flight){if(!part.shadow)return 0;const {q,x}=part.over(S);return max(0,pose.position.y-part.stage.flat(q,x,cold).y)}
+ return part.upright?0:part.reach*.55;
+}
+const cold=new T.Vector3();
 export function draw(scene,pools,S,t,camera,lens,halo,shade){
  const fine=lens*(.4+.6*tune.crowd),eye=camera.position,near=(70*fine)**2,mid=(190*fine)**2,none=(1500*lens)**2;
  for(let i=0;i<scene.parts.length;i++){
   const part=scene.parts[i];
-  if(part.rank>=tune.crowd||!planes.intersectsSphere(part.ball)||!act(part,S,t))continue;
+  if(part.rank>=tune.crowd)continue;
+  wide.center.copy(part.ball.center);wide.radius=part.ball.radius+(part.upright?0:slope*(part.shadow?40:part.reach));
+  if(!planes.intersectsSphere(wide)||!act(part,S,t))continue;
   const {position,quaternion}=pose,d=position.distanceToSquared(eye),{kind,scale}=part;
   point.center.copy(position);point.center.y+=part.reach*.3;point.radius=part.reach;
-  if(d>none||!planes.intersectsSphere(point))continue;
+  if(d>none)continue;
+  if(!planes.intersectsSphere(point)){
+   const high=lofty(part,S);
+   if(!high)continue;
+   point.center.addScaledVector(cast,high);
+   if(!planes.intersectsSphere(point))continue;
+  }
   let pool=pools[kind];
   if(!pool){
    const size=d*(3.3/scale)**2;

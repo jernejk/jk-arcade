@@ -28,7 +28,7 @@ export function battlefield(k,course,group,context={}){
  return {bank,ground,stage,armies:war({parent:bank,ground,light,course,stage,...context})};
 }
 export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length)}){
- const practical=scene?.children.find(o=>o.isPointLight);
+ const practical=scene?.children.find(o=>o.isPointLight),sun=scene?.children.find(o=>o.isDirectionalLight);
  const pools=troupe(parent,stage),crowds=Object.values(pools),fx=effects(parent,stage,light,practical),great=horizon(parent,stage,air);
  for(const {mesh} of crowds)enlight(mesh.material,light);
  const flyers=stage.scenes.flatMap(one=>one.parts.filter(part=>part.shadow).map(part=>[one,part])),under=new Vector3(),level=new Vector3(0,1,0);
@@ -49,7 +49,7 @@ export function war({parent,ground,light,course,scene,camera,sky,stage=raise(gro
    from.copy(course.at(p*course.length-20,0,6).p);to.copy(course.at(p*course.length+20,0,4).p);
    lens=spare;lens.position.copy(from);lens.lookAt(to);
   }
-  const S=secondAt(stage,t,p),zoom=look(lens),night=ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
+  const S=secondAt(stage,t,p),zoom=look(lens,sun),night=ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
   for(const crowd of crowds)crowd.begin();
   fx.begin(S,t,scene?.fog?.color??sky?.haze?.value,night);
   for(const one of stage.scenes)if(one.live)draw(one,pools,S,t,lens,zoom,fx.halo,fx.shade);

@@ -12,7 +12,7 @@ import {thin} from '../vector-tide/tune.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
 import {battleground} from '../vector-tide/war-ground.mjs';
 import {raise,secondAt} from '../vector-tide/war.mjs';
-import {act,bone,looks,note,pose} from '../vector-tide/war-field.mjs';
+import {act,bone,girth,looks,note,pose} from '../vector-tide/war-field.mjs';
 import {askew,gates,stills} from '../vector-tide/war-scenes.mjs';
 import {contact} from '../vector-tide/war-drill.mjs';
 
@@ -271,6 +271,19 @@ test('an upright screen has people close to the lens where a wide one would cut 
  assert.equal(close(16/9),0);assert.equal(close(1),0);assert.equal(close(390/844),5);
 });
 
+test('nobody goes out while a wing or a pole of theirs is still in the picture',()=>{
+ const v=new Vector3();
+ for(const [kind,r] of Object.entries(girth)){
+  const {position,rig}=field.shapes[kind].near.geometry.attributes,{rows,clips}=field.rigs[kind],points=[];
+  for(let i=0;i<position.count;i++)(points[Math.round(rig.getX(i))]??=[]).push(new Vector3().fromBufferAttribute(position,i));
+  for(const [name,clip] of Object.entries(clips)){
+   let far=0;
+   for(let f=clip.start;f<=clip.start+clip.frames;f++)for(const [j,list] of points.entries())for(const p of list??[]){v.copy(p).applyMatrix4(rows[f][j]);far=Math.max(far,Math.hypot(v.x,v.y-.3*r,v.z))}
+   assert.ok(far<=r,`the ball of a ${kind} is ${r}, but ${name} needs ${far.toFixed(2)}`);
+  }
+ }
+});
+
 test('one frame of the battle stays inside its budget of draws and triangles',t=>{
  const {group,camera,show}=theatre();
  let most=0,faces=0,where=0;
@@ -278,6 +291,7 @@ test('one frame of the battle stays inside its budget of draws and triangles',t=
   show(i/1000);group.updateMatrixWorld(true);through(camera);
   let draws=0,triangles=0;
   group.traverseVisible(o=>{
+   if(o.isInstancedMesh&&/ · far$/.test(o.name))assert.ok(o.count<o.instanceMatrix.count,'somebody is turned away at '+i/1000);
    if(!o.isMesh||o.frustumCulled&&!view.intersectsObject(o))return;
    const {index,attributes:{position}}=o.geometry;
    draws++;triangles+=(index?.count??position.count)/3*(o.isInstancedMesh?o.count:o.geometry.instanceCount??1);
