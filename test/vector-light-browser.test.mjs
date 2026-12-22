@@ -203,7 +203,9 @@ test('with no effect left Auto takes the brief materials, ready made and hardly 
  const {page,said}=await pose(t);
  const seen=await page.evaluate(async stage=>{
   const {v,look,apart}=await (0,eval)('('+stage+')')('valley'),{programs}=v.renderer.info,wait=ms=>new Promise(done=>setTimeout(done,ms));
-  // Here a processor that paints by itself counts as a graphics card.
+  // Here a processor that paints by itself counts as a graphics card. What the grid prepares
+  // for the race has a test of its own, and would be counted here as well.
+  v.backstage.step=()=>false;
   Object.assign(v.device,{software:false,touch:false});v.resize('auto');look();
   const {brief}=v.surfaces;let changed=null;
   v.surfaces.brief=(on,calm)=>{changed??={on,calm,programs:programs.length};brief(on,calm)};
