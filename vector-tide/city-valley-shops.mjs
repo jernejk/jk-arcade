@@ -247,12 +247,12 @@ function crowds(ctx) {
   const wear=['dark','long','cap','skirt','phone','glass','apron'], some=['cap','skirt','phone']
   const round=(a,b,z0,z1)=>[[a,level,z0],[a,level,z1],[b,level,z1],[b,level,z0]]
   gather(ctx,{name:'East pavement',at:[30,level,-86],seed:3,wear,some,spots:diners(shops.slice(0,4),0),
-    loops:[{points:round(20.5,24.5,-32,-140),walkers:13},{points:round(29,31.5,-36,-138),walkers:9}]})
+    loops:[{points:round(20.5,24.5,-32,-140),walkers:11},{points:round(29,31.5,-36,-138),walkers:7}]})
   gather(ctx,{name:'West pavement',at:[-32,level,-190],seed:4,wear,some,spots:diners(shops.slice(4,6),4),
     loops:[{points:round(-20.5,-25,-160,-232),walkers:10}]})
   gather(ctx,{name:'Late shift',at:[30,level,-345],seed:5,wear,some,spots:diners(shops.slice(6),6),
     // The road swings right at the end of the street, and the walkers with it.
-    loops:[{points:[[20,-262],[20,-390],[26,-414],[30,-414],[25,-390],[25,-262]].map(([x,z])=>[x,level,z]),walkers:12},{points:round(29.5,32,-268,-412),walkers:7}]})
+    loops:[{points:[[20,-262],[20,-390],[26,-414],[30,-414],[25,-390],[25,-262]].map(([x,z])=>[x,level,z]),walkers:10},{points:round(29.5,32,-268,-412),walkers:6}]})
 
   // Market, music hall and the two queues.
   const queue=[]
@@ -289,9 +289,52 @@ function crowds(ctx) {
   gather(ctx,{name:'Grid crowd',at:[0,level,0],near:130,far:330,seed:9,wear:['dark','long','cap','skirt','phone','stick'],some:['cap','skirt','stick'],spots:fans})
 }
 
+// ── The jacaranda on the corner ─────────────────────────────────────────────
+// When they flower, every student in Brisbane knows what time of year it is.
+function jacaranda(s,ctx) {
+  const x=47, z=-250, r=rand(77), bark=0x7a5560
+  // The side of the bistro behind it, so the tree has a wall to glow against.
+  s.at(61,level,-265.2)
+  s.under([{at:[-9,2,8],color:'#d9a0ff',power:1.05,reach:24},{at:[8,2,8],color:'#ff9ad8',power:.9,reach:22},{at:[-6,24,9],color:'#c08aff',power:.8,reach:22}],0x4a3c68)
+  s.wall(0xd98ca4,[-15,0],[15,0],0,32,6,6,0xd08299)
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++)s.block(0xffeaf0,-10.5+i*7,9.5+j*7.6,.1,3.8,5.4,.4,false)
+  s.open()
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++) { const u=-10.5+i*7, y=9.5+j*7.6, c=['#ffcf8a','#7a4a78','#ffb0c8','#ffd9a8'][Math.floor(r()*4)]; s.quad(c,u-1.4,y-2.2,.36,u+1.4,y-2.2,.36,u+1.4,y+2.2,.36,u-1.4,y+2.2,.36); s.block(dark,u,y,.4,.16,4.4,.1,false) }
+
+  s.at(x,level,z)
+  // Lit from the planter below and by a pink moon above.
+  s.under([{at:[-8,1.6,7],color:'#ffb0e0',power:1.5,reach:27},{at:[7,1.6,8],color:'#ffd0b0',power:1.2,reach:25},{at:[-6,1.6,-8],color:'#e0a8ff',power:1.1,reach:25},{at:[-9,33,9],color:'#ffe2f4',power:1.5,reach:27}],0x5a4a80)
+  s.drum(0x8a6a8c,0,0,0,6.4,6,1.5,14); s.drum(0xb89ad0,0,1.5,0,5.4,5.4,.1,14,0,1)
+  // What has fallen already lies as a carpet on the pavement.
+  for(let i=0;i<64;i++) {
+    const a=r()*TAU, d=6.6+9.5*r(), u=d*cos(a)-3, v=d*sin(a)*.8+1.6, e=.32+.34*r()
+    if(u>6||v<-12.5)continue
+    s.quad([0xe6b8ff,0xcf96ff,0xffd2f6][i%3],u-e,.08,v+.2,u,.08,v+e,u+e,.08,v-.1,u,.08,v-e)
+  }
+  s.drum(bark,0,1.2,0,1.7,1.05,6.4,8)
+  const limbs=[[-7,17,3],[6.6,18.6,2.4],[-2.6,20.5,-6],[3.4,16.4,7],[-6.4,15.4,-4.6],[8.2,15.6,-4]]
+  for(const [u,v,w] of limbs)s.tube(bark,[[0,7,0],[u*.42,11,w*.42],[u*.9,v-2,w*.9]],.9)
+  const crown=[0xd3a0ff,0xb47cf6,0xeac6ff,0xc48efc]
+  limbs.forEach(([u,v,w],i)=>{
+    s.ball(crown[i%4],u,v,w,4.9+r(),9,5,3.6)
+    for(let j=0;j<2;j++) { const a=r()*TAU; s.ball(crown[(i+j+1)%4],u+4.4*cos(a),v-.6+2.6*r(),w+4.4*sin(a),2.8+1.1*r(),7,4,2.3) }
+  })
+  s.ball(crown[2],0,21.6,0,5.4,9,5,3.8)
+  // Left of the trunk: the corner of the music hall would cover it otherwise.
+  s.stand(0x3a2050,-7.4,0,9.4,14,3.9,.5)
+  s.open()
+  ctx.signs.add({at:[x-7.4,level+2.05,z+9.72],w:13.5,h:3.4,px:22,plate:'#2c1246',rim:'#c79aff',lines:[{text:'IN FULL BLOOM',font:'round',size:.5,y:.36,color:'#f2e2ff',halo:'#a05aff'},{text:'TOO LATE TO STUDY',font:'mono',size:.29,y:.78,color:gold}]})
+  for(let i=0;i<16;i++) { const a=i*2.4, d=3+6*r(); s.stand(i%3?'#ffe9b0':'#ffb8f0',d*cos(a),12.4+4*r(),d*sin(a),.36,.36,.36) }
+  // Petals. They fall quickly at first and take their time at the end.
+  ctx.air.steam([x,level+15,z],{rise:-14,spread:19,size:.95,puffs:46,seconds:7,color:'#d8a8ff',power:.85,drift:[-1.5,1]})
+  ctx.air.halo([x,level+14,z],'#a86aff',38,.24)
+}
+
 export function brunswick(ctx) {
   const {air}=ctx, s=new Mason(40000), lamps=[]
   shops.forEach((shop,i)=>{ const {lamp,door}=house(s,ctx,shop,i+1); lamps.push(lamp,door) })
+  jacaranda(s,ctx)
+  lamps.push([42,-248,'#d08aff',1.05,22],[34,-256,'#ff9ad8',.7,17])
   roofBar(s,air)
   market(s,ctx)
   // Palms wound with bulbs, a splash of green between the tables and the traffic.

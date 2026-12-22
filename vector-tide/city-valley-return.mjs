@@ -292,9 +292,22 @@ function striker(s,site,crew,ctx) {
 // whenever the sun is done, it likes another colour better.
 const suns=[0xffc21f,0xff3f86,0xffec4a,0xff661f]
 function mural(s,ctx,crew) {
-  const {on,sign,world}=lot(s,ctx,crew,[-51,26.5,196],.695), w=32, top=37
+  const site=lot(s,ctx,crew,[-51,26.5,196],.695), {on,sign,world}=site, w=32, top=37
   // The old bottle works, bricks on three sides and a picture on the fourth.
-  s.wall(0x6b3a44,[w,0],[w-3,-30],-28,top,1,1); s.wall(0x6b3a44,[-w+3,-30],[-w,0],-28,top,1,1); s.wall(0x54303e,[w-3,-30],[-w+3,-30],-28,top,1,1)
+  s.under([{at:[w+8,-6,-6],color:'#ffb070',power:1.1,reach:32},{at:[w+8,-6,-24],color:'#ff9a7a',power:1.1,reach:32},{at:[w+8,24,-15],color:'#ffb070',power:.8,reach:32}],0x4c3c58)
+  s.wall(0x9a5048,[w,0],[w-3,-30],-14,top,6,8,0x8c4642); s.open()
+  // Its side, for those who race the other way: tall works windows, half of the
+  // panes still lit, and the old name under them.
+  s.at(...world(w-1.45,0,-15),site.yaw+1.67)
+  const pane=rand(17)
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++) {
+    const u=-10.8+i*7.2, y=9+j*8.6
+    s.block(0x3a2436,u,y,0,5.4,7,.3,false)
+    for(let a=0;a<2;a++)for(let b=0;b<3;b++)s.quad(['#ffb45e','#ffd08a','#6a4468','#ff9a5e','#4a3458'][floor(pane()*5)],u-2.4+a*2.5,y-3.2+b*2.2,.18,u-.1+a*2.5,y-3.2+b*2.2,.18,u-.1+a*2.5,y-1.2+b*2.2,.18,u-2.4+a*2.5,y-1.2+b*2.2,.18)
+  }
+  ctx.signs.add({frame:new T.Matrix4().makeRotationY(site.yaw+1.67).setPosition(...world(w-1.45,0,-15)),at:[0,-3.4,.2],w:26,h:9,px:13,tone:.62,plate:'#4a2028',rim:'#e8c090',lines:[{text:'BOTTLE WORKS',font:'sans',size:.48,color:'#ffe6c0'},{text:'EST. 404',font:'serif',size:.34,color:'#ffb08a'}]})
+  s.at(-51,26.5,196,site.yaw)
+  s.wall(0x6b3a44,[-w+3,-30],[-w,0],-28,top,1,1); s.wall(0x54303e,[w-3,-30],[-w+3,-30],-28,top,1,1)
   s.quad(0x4a3a58,-w,top,0,w,top,0,w-3,top,-30,-w+3,top,-30)
   s.under([...[-26,-13,0,13,26].map(u=>({at:[u,top+3,10],color:'#fff0d8',power:1.05,reach:44})),{at:[-18,-1,13],color:'#ffd9b0',power:.7,reach:30},{at:[16,-1,13],color:'#ffd9b0',power:.7,reach:30}],0x4c4470)
   s.wall(0x2fc0bc,[-w,0],[w,0],20,top,8,2); s.wall(0x59d2c0,[-w,0],[w,0],6,20,8,2); s.wall(0x2a7f6a,[-w,0],[w,0],-8,6,8,1); s.wall(0x54303e,[-w,0],[w,0],-28,-8,2,1)
@@ -431,7 +444,7 @@ function postOffice(s,ctx,crew) {
   const {on,sign,world,yaw}=lot(s,ctx,crew,[-30,13.2,97],PI/2), stone=0xecca94, pale=0xfbe9c8, dark=0xb08a62
   const uplights=[]
   for(let u=-16;u<34;u+=9)uplights.push({at:[u,1.4,5],color:'#ffd49a',power:1.05,reach:19},{at:[u,12,4],color:'#ffc27a',power:.6,reach:15})
-  s.under([...uplights,{at:[-41,2,-6],color:'#ffd49a',power:1.1,reach:28},{at:[-40,20,-8],color:'#ffc27a',power:.8,reach:24},{at:[-27,20,9],color:'#ffc27a',power:.8,reach:24},{at:[-37,3,-26],color:'#ffc890',power:1,reach:24}],0x4f4262)
+  s.under(uplights,0x4f4262)
   // The arcade: six arches, and a warm hall behind them.
   for(let i=0;i<6;i++) {
     const c=-15.5+i*9, r=3.2, spring=5.2, p=j=>[c+r*cos(PI-j*PI/6),spring+r*sin(j*PI/6)]
@@ -444,7 +457,25 @@ function postOffice(s,ctx,crew) {
     s.quad(stone,c-4.5,10,0,c+4.5,10,0,c+4.5,20,0,c-4.5,20,0)
     for(const k of both) { s.block(pale,c+k*2,15.4,.1,2.7,6.4,.3,false) }
   }
-  s.wall(stone,[38.5,0],[38.5,-36],0,20,2,1); s.wall(dark,[38.5,-36],[-34,-36],0,20,1,1); s.wall(stone,[-34,-36],[-34,-13],0,20,3,3)
+  s.open()
+  // The north side is the first thing a race the other way sees.
+  s.under([{at:[46,1.5,-6],color:'#ffd49a',power:1.1,reach:21},{at:[46,1.5,-18],color:'#ffd49a',power:1.1,reach:21},{at:[46,1.5,-30],color:'#ffd49a',power:1.1,reach:21},{at:[45,17,-18],color:'#ffc27a',power:.7,reach:20}],0x4f4262)
+  s.wall(stone,[38.5,0],[38.5,-36],0,20,8,4,0xe0bc88)
+  for(let i=0;i<4;i++) {
+    const v=-4.8-i*8.8, p=(r,y)=>j=>[38.6,y+r*sin(j*PI/6),v+r*cos(PI-j*PI/6)*-1]
+    s.block(pale,38.6,4.6,v,.4,8.4,5.6,false)
+    for(let j=0;j<6;j++) { const q=p(2.8,8.8); s.face(pale,[38.8,8.8,v],[38.8,...q(j).slice(1)],[38.8,...q(j+1).slice(1)]) }
+  }
+  s.open()
+  for(let i=0;i<4;i++) {
+    const v=-4.8-i*8.8, c=i===2?'#8f6a5a':'#ffbe6e'
+    s.quad(c,38.9,1,v+2.1,38.9,1,v-2.1,38.9,8.8,v-2.1,38.9,8.8,v+2.1)
+    for(let j=0;j<6;j++)s.face(c,[38.9,8.8,v],[38.9,8.8+2.1*sin(j*PI/6),v+2.1*cos(j*PI/6)],[38.9,8.8+2.1*sin((j+1)*PI/6),v+2.1*cos((j+1)*PI/6)])
+    s.block(0x6a4a3a,38.96,5.4,v,.1,9.4,.2,false); s.block(0x6a4a3a,38.96,5.4,v,.1,.2,4.2,false)
+  }
+  sign({at:[38.9,16,-18],yaw:PI/2,w:32,h:5.6,px:15,plate:'#2f4a6a',rim:'#fff0cf',lines:[{text:'PING SENT 1888.',font:'serif',size:.42,color:'#fff0cf'},{text:'PONG EXPECTED SHORTLY.',font:'serif',size:.34,color:'#ffd27a'}]})
+  s.under([{at:[-41,2,-6],color:'#ffd49a',power:1.1,reach:28},{at:[-40,20,-8],color:'#ffc27a',power:.8,reach:24},{at:[-27,20,9],color:'#ffc27a',power:.8,reach:24},{at:[-37,3,-26],color:'#ffc890',power:1,reach:24},{at:[-18,24,-2],color:'#ffc27a',power:.6,reach:22}],0x4f4262)
+  s.wall(dark,[38.5,-36],[-34,-36],0,20,1,1); s.wall(stone,[-34,-36],[-34,-13],0,20,3,3)
   s.block(pale,2.4,10,.3,73,.8,1.4); s.block(pale,2.4,20.3,.3,73,1.2,2)
   // The tower on the corner, four storeys to the clock.
   for(const [y0,y1,k] of [[0,20.6,1],[20.6,33,.94],[33,47,.98]]) {
@@ -509,7 +540,7 @@ function postOffice(s,ctx,crew) {
 function store(s,ctx,crew) {
   const {on,sign,board,world}=lot(s,ctx,crew,[30,13.2,97],-PI/2), wall=0xf2d8dc, trim=0x5a2f6a
   s.under([...[-30,-20,-10,0,10].flatMap(u=>[{at:[u,2,6],color:'#ffb0d8',power:.95,reach:20},{at:[u,17,5],color:'#ffb0d8',power:.6,reach:17}]),{at:[34,4,4],color:'#ff9ad0',power:1.1,reach:26},{at:[36,24,2],color:'#ff9ad0',power:.9,reach:26},{at:[28,18,12],color:'#ffd0a0',power:.9,reach:24}],0x54446e)
-  s.wall(wall,[-34,0],[14,0],10,30,6,3); s.wall(0xc8a8c4,[-34,-36],[-34,0],0,30,2,2); s.quad(0x6a5488,-34,30,0,14,30,0,14,30,-36,-34,30,-36)
+  s.wall(wall,[-34,0],[14,0],10,30,6,3); s.quad(0x6a5488,-34,30,0,14,30,0,14,30,-36,-34,30,-36)
   // Windows on the street: what the well-dressed cat wears tonight.
   s.wall(0xf6e2c8,[-34,-5],[14,-5],0,9,6,1); s.tiles(0xe8b8c8,[-34,.1,0],[48,0,0],[0,0,-5],6,1)
   for(let i=0;i<4;i++) {
@@ -552,8 +583,10 @@ function store(s,ctx,crew) {
   const tail=[]
   let hang=crew.joint({on,at:[-23,31.4,1.6]})
   for(let i=0;i<6;i++) { const w=1.5-.16*i; tail.push(crew.part(m=>{ m.beam(i%2?'#ff4e9c':0xf4e2ea,[0,.3,0],[0,-3.1,0],w); m.ball(i%2?'#ff4e9c':0xf4e2ea,0,-3,0,w*.56,8,4) },{on:hang})); hang=crew.joint({on:tail[i],at:[0,-3,0]}) }
+  const chase=laser(s,ctx,crew,on,world)
   const look=new T.Vector3(), eye=new T.Vector3(...world(tx,40,tz))
   return (time,camera)=>{
+    chase(time)
     const t=beat(time,7)*7, blink=pulse(t,3,3.1,3.2,3.36)+.35*pulse(t,5,5.4,6.2,6.6)
     look.copy(camera.position).sub(eye).applyAxisAngle(up,-(-PI/2+.62)).normalize()
     const x=clamp(.5+look.x*.75)*2-1, y=clamp(.5+look.y*.75)*2-1
@@ -563,6 +596,51 @@ function store(s,ctx,crew) {
   }
 }
 const up=new T.Vector3(0,1,0)
+
+// The side wall by the grid. Somebody upstairs has a laser pointer, and the shop
+// cat has four shelves to jump between. It lands where the dot was.
+function laser(s,ctx,crew,on,world) {
+  const yaw=-PI, base=world(-34,0,-18), plum=0x3a1a52
+  s.at(...base,yaw)
+  s.under([{at:[-11,1,9],color:'#ffb0d8',power:1.15,reach:25},{at:[11,1,9],color:'#ffb0d8',power:1.15,reach:25},{at:[-10,27,9],color:'#ffc8a0',power:.95,reach:22},{at:[10,27,9],color:'#ffc8a0',power:.95,reach:22}],0x5a4a74)
+  s.wall(0xf2d8dc,[-18,0],[18,0],0,30,9,7,0xe8ccd6)
+  const shelf=[[-11.5,3.4],[-3.6,9.6],[6.6,13.6],[12.4,6]]
+  for(const [x,y] of shelf) { s.block(0x5a2f6a,x,y-.35,.9,7.4,.6,1.8); s.block('#ff8ac8',x,y-.35,1.85,7.4,.26,.1,false) }
+  s.open()
+  s.tube('#ff4e9c',[[-17.6,.6,.2],[17.6,.6,.2],[17.6,29.6,.2],[-17.6,29.6,.2]],.36,true)
+  ctx.signs.add({frame:new T.Matrix4().makeRotationY(yaw).setPosition(...base),at:[0,24.6,.4],w:32,h:7.4,px:15,plate:'#3a1246',rim:gold,lines:[{text:'McWHISKERS',font:'round',size:.54,y:.36,color:'#fff0f8',halo:'#ff3f9e'},{text:'NO RETURNS ON CHEWED CABLES',font:'mono',size:.24,y:.79,color:gold}]})
+
+  const wall=crew.joint({at:base,turn:[0,yaw,0]})
+  const both_=(m,color,points,d=.4)=>{ cut(m,color,points,0,d/2); m.at(0,0,0,PI); cut(m,color,points.map(([x,y])=>[-x,y]).reverse(),0,d/2); m.at() }
+  const cat=crew.joint({on:wall,at:[0,5,1.3]})
+  const body=crew.part(m=>both_(m,plum,[[-2.6,-.5],[-1.6,-1.3],[1.6,-1.1],[2.7,-.2],[2.6,1],[1.4,1.2],[-1.2,1.3],[-2.6,.9]]),{on:cat,at:[0,2.5,0],shine:.5})
+  const head=crew.part(m=>{
+    both_(m,plum,[[-1.1,-.6],[-.4,-1.1],[.8,-1],[1.5,-.3],[1.4,.6],[1.2,1.9],[.5,1.1],[-.3,1.1],[-.9,1.9],[-1.2,.6]],.6)
+    for(const f of both) { m.block(leaf,.86,.24,f*.34,.42,.42,.06); m.block(0x120a24,.94,.24,f*.38,.14,.42,.04); m.beam(pearl,[1.1,-.3,f*.34],[2.6,-.1,f*.4],.06); m.beam(pearl,[1.1,-.45,f*.34],[2.5,-.7,f*.4],.06) }
+    m.block('#ff8ab8',1.48,-.12,0,.2,.24,.5)
+  },{on:body,at:[2.9,1.3,0],shine:.5})
+  const legs=[[1.9,-.5],[-1.9,-.4]].map(([x,y])=>crew.part(m=>{ both_(m,plum,[[-.6,-2],[.7,-2],[.5,.5],[-.6,.6]],.7); m.block(0xfff0f8,.2,-1.85,0,1.1,.4,.74) },{on:body,at:[x,y,0]}))
+  const tail=[]
+  let hang=crew.joint({on:body,at:[-2.4,.6,0]})
+  for(let i=0;i<3;i++) { tail.push(crew.part(m=>m.beam(i%2?0x6a3a86:plum,[.1,0,0],[-1.5,0,0],.5-.08*i),{on:hang})); hang=crew.joint({on:tail[i],at:[-1.4,0,0]}) }
+  const dot=crew.part(m=>{ m.wheel('#ff2436',0,0,0,1.05,.1,14,'z'); m.wheel('#ffc2b8',0,0,.06,.44,.1,10,'z') },{on:wall})
+  const step=2.8
+  cat.scale.setScalar(1.35)
+  return time=>{
+    const n=floor(time/step), t=time-n*step, [ax,ay]=shelf[n%4], [bx,by]=shelf[(n+1)%4], [cx,cy]=shelf[(n+2)%4]
+    // The dot darts off just as the cat arrives.
+    const dart=ease(2.2,2.42,t), hover=1-dart
+    dot.position.set(mix(bx,cx,dart)+.5*sin(time*2.6)*hover,mix(by,cy,dart)+2.4+4*sin(PI*dart)+.4*sin(time*3.4)*hover,.7)
+    const fly=clamp((t-1.62)/.62), crouch=pulse(t,.5,.9,1.56,1.66), land=pulse(t,2.2,2.28,2.36,2.7), side=bx>ax?1:-1, next=cx>bx?1:-1
+    cat.position.set(mix(ax,bx,fly),mix(ay,by,fly)+4*sin(PI*fly)*(fly<1?1:0)*.9,1.3)
+    cat.rotation.y=side>0===next>0?(side>0?0:PI):mix(side>0?0:PI,next>0?0:PI,ease(2.36,2.6,t))
+    body.position.y=2.5-.8*crouch-.6*land; body.rotation.z=(fly>0&&fly<1?.5*cos(fly*PI):0)+.05*crouch*sin(t*17)
+    head.rotation.z=.3*crouch-.1*land+.1*sin(time*2.6)*hover
+    legs[0].rotation.z=(fly>0&&fly<1?1:0)*1.1*sin(PI*min(1,fly*1.3)); legs[1].rotation.z=-(fly>0&&fly<1?1:0)*1.1*sin(PI*fly)
+    for(const l of legs)l.scale.set(1,1-.34*crouch-.26*land,1)
+    tail.forEach((one,i)=>{ one.rotation.z=-.35+.4*sin(time*(crouch>.5?6:2.2)-i*.9) })
+  }
+}
 
 // ── The bowls club ──────────────────────────────────────────────────────────
 // A bowl is heavier on one side, and the game calls that its bias. The members,
