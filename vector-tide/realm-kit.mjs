@@ -164,15 +164,37 @@ export function vine(s,colour,points,r,n=5){
 // ── Whole places in two draws ──────────────────────────────────────────────
 // Empty one Section into another, standing where `node` stands. A scene built
 // piece by piece then still costs one lit and one self-lit draw.
-export function pour(into,from,node){
+// Or as `base` sees it, for a piece that is going to move.
+export function pour(into,from,node,base=null){
  node.updateWorldMatrix(true,false);
- const p=new T.Vector3(),m=node.matrixWorld;
+ const p=new T.Vector3(),m=node.matrixWorld.clone();
+ if(base){base.updateWorldMatrix(true,false);m.premultiply(base.matrixWorld.clone().invert())}
  for(const side of ['lit','lights']){
   const a=from[side],b=into[side],n=b.positions.length/3;
   for(let i=0;i<a.positions.length;i+=3){p.fromArray(a.positions,i).applyMatrix4(m);b.positions.push(p.x,p.y,p.z)}
   for(const c of a.colors)b.colors.push(c);
   for(const i of a.indices)b.indices.push(i+n);
  }
+}
+// Draw a thing on its own, then set it down in the frame of `parent`, turned,
+// tilted or made smaller. That is how a street gets houses that face the rider.
+// `into` belongs to `parent`, or to whatever `base` names.
+export function put(into,k,parent,[x,y,z],yaw,draw,{scale=1,tilt=0,lean=0,base=parent}={}){
+ const s=new Section(),n=k.node(parent,x,y,z);
+ n.rotation.order='YXZ';n.rotation.set(tilt,yaw,lean);n.scale.setScalar(scale);
+ draw(s,n);pour(into,s,n,base);parent.remove(n);
+}
+// The ground of a torn piece. `outline` is a list of [x,z], clockwise from above:
+// paving on top, a kerb, and below it the earth and the rock that came along.
+export function crust(s,outline,y,{paving=0x6a7280,kerb=0x9aa3ad,earth=0x5a4453,rock=0x3f3448,deep=0x1d1828,down=30,seed=3,point=.2}={}){
+ const n=outline.length,cx=outline.reduce((a,[x])=>a+x,0)/n,cz=outline.reduce((a,[,z])=>a+z,0)/n;
+ const wild=(i,j)=>{const v=sin(i*12.9898+j*78.233+seed*37.7)*43758.5453;return v-floor(v)};
+ const ring=(size,h,rough,row)=>outline.map(([x,z],i)=>{const k=size*(1+rough*(wild(i,row)-.5));return [cx+(x-cx)*k,h+rough*7*(wild(i,row+9)-.5),cz+(z-cz)*k]});
+ const top=outline.map(([x,z])=>[x,y,z]),rows=[top,outline.map(([x,z])=>[x,y-1.2,z]),ring(.95,y-down*.2,.08,1),ring(.72,y-down*.55,.24,2),ring(point,y-down,.7,3)];
+ const [sun,dim]=Array.isArray(paving)?paving:[paving,paving];
+ for(let i=0;i<n;i++)s.face([sun,dim,dim],[cx,y,cz],top[(i+1)%n],top[i]);
+ for(const [i,tone] of [kerb,[rock,earth,earth,rock],[rock,rock,earth,rock],[deep,rock,rock,deep]].entries())s.hull(tone,rows[i+1],rows[i],false);
+ return {top,rows,centre:[cx,y,cz]};
 }
 // Light throws no shadow, and small things need none. shade.mjs leaves whoever
 // brings a depth material alone.

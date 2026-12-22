@@ -17,6 +17,7 @@ import {returnHome} from './doom-return.mjs';
 import {weather} from './doom-weather.mjs';
 import {wayside} from './doom-wayside.mjs';
 import {otherwise} from './otherwise-office.mjs';
+import {realms} from './realm-world.mjs';
 
 const smooth=x=>ramp(x,0,1);
 
@@ -234,7 +235,7 @@ export function highwayToDoom(context,spoilers=false){
  const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial,spoilers});
  piers(k,earlier);
  const front=context.scene?weather(context):null,verge=context.scene?wayside(context):null;
- const office=otherwise(rootKit,context);
+ const office=otherwise(rootKit,context),lands=realms(rootKit,context);
  if(context.scene)batch(oldLayer);
  oldLayer.userData.dynamic=true;
  return (t,dt,trigger)=>{
@@ -277,6 +278,6 @@ export function highwayToDoom(context,spoilers=false){
   }
   doom(t,absolute);
   front?.(t,absolute);verge?.(t,absolute);
-  office(t,absolute);
+  office(t,absolute);lands(t,absolute,context.scene?.fog?.color);
  };
 }
