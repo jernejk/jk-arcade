@@ -12,7 +12,7 @@ import {rand} from './tracks.mjs';
 import {soft} from './war-field.mjs';
 import {drill} from './war-drill.mjs';
 import {toppling} from './war-beasts.mjs';
-import {contacts} from './finale-blows.mjs';
+import {contacts} from './finale-scenes.mjs';
 
 const {max,abs,hypot,floor}=Math;
 const standing=part=>!['drop','hurled','fall','flung'].includes(part.list.at(-1).clip);

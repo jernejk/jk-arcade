@@ -91,14 +91,16 @@ const rising=[
  ['vertexShader','#include <begin_vertex>',`#include <begin_vertex>
  {float w=clamp((earthSecond-rise.x)/.3,0.,1.);transformed.y-=rise.y*(1.-w*(2.-w)-.5*sin(w*3.1416)*(1.-w));}`]];
 const broken={top:[0x6d5a65,0x5f4e59,0x77636b],face:[0x3b303c,0x352a34,0x45363f],edge:0x9a6a58,deep:0x271d27,lip:[0x5a4953,0x67555f,0x4d3f4b]};
-// `list`: {crown:[second,x,z,radius],n,high}, {furrow:[x,z,x,z],when:u=>second,w} and
-// {print:[second,x,z,turn],w,l}, in metres of the stand's own frame.
-export function marks(parent,stage,course,name,stand,list){
- const place=plot(course,stage,stand),next=rand(stand.seed*31+7),s=new Section(),rise=[],a=new T.Vector3();
+// `plan`: [[stand, list], …], one draw for all of them. In a list: {crown:[second,x,z,
+// radius],n,high}, {furrow:[x,z,x,z],when:u=>second,w} and {print:[second,x,z,turn],w,l},
+// in metres of the stand's own frame.
+export function marks(parent,stage,course,name,plan){
+ const s=new Section(),rise=[],a=new T.Vector3();let place,next;
  const at=(x,y,z)=>place.world(x,place.height(x,z)+y,z,a).toArray();
  // Everything drawn in `draw` comes up together.
  const together=(S,deep,draw)=>{const from=s.lit.positions.length/3;draw();for(let i=from;i<s.lit.positions.length/3;i++)rise.push(S,deep)};
- for(const one of list){
+ for(const [stand,one] of plan.flatMap(([stand,list])=>list.map(one=>[stand,one]))){
+  if(place?.stand!==stand){place={...plot(course,stage,stand),stand};next=rand(stand.seed*31+7)}
   if(one.crown){
    const [S,x,z,r]=one.crown,{n=13,high=2.6}=one;
    for(let i=0;i<n;i++){

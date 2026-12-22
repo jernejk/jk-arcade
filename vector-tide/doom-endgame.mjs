@@ -13,6 +13,7 @@ import {cape,grass,streamers} from './finale-wind.mjs';
 import {plot,second as earthSecond,stands} from './finale-ground.mjs';
 import {jolt,scars,shocks} from './finale-blows.mjs';
 import {holdTheLine,lineShot} from './finale-line.mjs';
+import {marks as runnerMarks,passOn,relayShot} from './finale-relay.mjs';
 import {clockwork} from './war-field.mjs';
 import {corona} from './breach.mjs';
 import {jets} from './jets.mjs';
@@ -101,18 +102,10 @@ function lastShot(p){
   fov:mix(31,37,39,39,34),portraitFov:mix(79,72,81,70,58)+room
  };
 }
-// Each throw has airtime and a hand-to-hand hold before the next one.
-const tosses=[[1.431,1.447],[1.451,1.465],[1.469,1.483]],throwHeight=17;
-const runnerMarks=[[-37,14],[37,10],[-30,-12],[30,-16]];
 const eased=u=>u*u*(3-2*u);
-function relayTime(p){
- const i=p<tosses[1][0]?0:p<tosses[2][0]?1:2;
- const [a,b]=tosses[i];
- return {i,u:ramp(p,a,b)};
-}
 const takes=[
  [1.337,1.381,places.line],
- [1.419,1.493,places.relay,0,[-4,21,76],[2,18,45],[0,10,0],31,58],
+ [1.419,1.493,places.relay],
  [1.549,1.606,places.hammer,33,[26,14,46],[34,15,31],[35,13,3],38,72],
  [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
  [1.817,1.889,places.tony],
@@ -130,12 +123,12 @@ function pose(course,take,p){
   const shot=at===funeralAt?farewellShot(p):lastShot(p);
   return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
  }
- if(at===places.line){
-  const shot=lineShot(second(course,p));
-  return {...shot,t:u,eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),portraitLook:point(shot.portraitLook)};
+ if(at===places.line||at===places.relay){
+  const shot=(at===places.line?lineShot:relayShot)(second(course,p));
+  return {...shot,t:u,eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),portraitLook:point(shot.portraitLook??shot.look)};
  }
  const aim=look.slice();
- let widen=0,hold=0;
+ let widen=0;
  if(at===places.tree){
   // Rise with the hand, then open back out along the deck under the arch.
   widen=ramp(p,1.941,1.951);
@@ -155,18 +148,7 @@ function pose(course,take,p){
   aim[0]+=11*incoming+lift;aim[1]+=7*incoming+3.1*lift;
   widen=incoming;
  }
- if(at===places.relay){
-  const {i,u}=relayTime(p),a=runnerMarks[i],b=runnerMarks[i+1];
-  const arc=Math.sin(Math.PI*u);
-  aim[0]=(a[0]*(1-u)+b[0]*u)*1.02;
-  aim[1]=10+(throwHeight-1)*arc+2*ramp(p,1.45,1.469);
-  aim[2]=a[1]*(1-u)+b[1]*u;
-  widen=arc*arc;
-  // A phone needs far more lens for the throw than for the catch. Open once
-  // and stay half open between throws, so the picture stops pumping.
-  hold=.5*ramp(p,1.420,1.433)*(1-ramp(p,1.483,1.493));
- }
- return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*(widen+(1-widen)*hold)};
+ return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*widen};
 }
 // The second of the ride at p, as the armies count it.
 const clocks=new Map();
@@ -660,11 +642,12 @@ function stages(k,{group,course,scene,sky,camera}){
    for(const d of [-1,1]){
     features.face(0x883345,[d*.58,7.02,.73],[d*1.06,6.66,.33],[d*1.46,4.83,.65],[d*.87,5.54,.79]);
    }
+   // In front of the open palm, or the hand shows as a dark square in it.
    const magic=new Section();
-   disc(magic,'#ff4565',0,0,.15,.54,.57,7);
-   disc(magic,'#ffc4aa',0,.1,.19,.29,.34,6);
+   disc(magic,'#ff4565',0,-.3,.55,.54,.57,7);
+   disc(magic,'#ffc4aa',0,-.2,.59,.29,.34,6);
    for(let i=0;i<12;i++){
-    const v=(j,r)=>[r*Math.cos(j*TAU/12),r*Math.sin(j*TAU/12),.17];
+    const v=(j,r)=>[r*Math.cos(j*TAU/12),r*Math.sin(j*TAU/12)-.3,.57];
     magic.face('#ff567d',v(i,.76),v(i+.75,.83),v(i+1,.72),v(i,.69));
    }
    k.faces(silhouette.userData.limbs[0].grip,magic);
@@ -714,14 +697,7 @@ function stages(k,{group,course,scene,sky,camera}){
  // The grip is on the inside lining. Leave the runner's fingers inside
  // the shell even as the recipient folds their wrist on the catch.
  for(const shell of gauntlet.children)shell.position.z=.37;
- // Three tapered gold streaks start on the flying cuff. They collapse
- // into each new grip rather than persisting through the catch.
- const streaks=new Section();
- for(const d of [-1,0,1]){
-  const base=d*.83;
-  streaks.face(['#fff5b4','#ffc668','#be6041'],[0,base-.14,0],[0,base+.12,0],[d?8:11,base*1.65,0]);
- }
- const trail=k.actor(relay,'Gauntlet flight streaks',-37,8,14,streaks);
+ const pass=passOn(k,relay,{runners,heads,mantles,glove:gauntlet});
 
  const hammer=make(places.hammer,'Steve catches Mjolnir');
  const steveMount=k.node(hammer,32,0,1);
@@ -1040,7 +1016,7 @@ function stages(k,{group,course,scene,sky,camera}){
    for(const field of meadows)field.set(t,air);
    flags.set(t);for(const cloth of capes)cloth.set(t);
    earthSecond.value=S;
-   earth.line.visible=p<1.41;
+   earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;
   }
   on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
@@ -1052,65 +1028,10 @@ function stages(k,{group,course,scene,sky,camera}){
   veilUniform.destination.value=ramp(p,1.980,1.992)*(1-ramp(p,1.997,2.004));
   if(line.visible)fight(S,t);
   if(relay.visible){
-   const {i,u}=relayTime(p),grips=[];
-   // Lift the gold above the rail, then settle into the first throw.
-   const show=ramp(p,1.382,1.395)*(1-ramp(p,1.402,1.417));
-   // Each receiver anticipates their own catch and absorbs its weight
-   // while the previous thrower is still following through.
-   for(const [j,runner] of runners.entries()){
-    const arrival=tosses[j-1]?.[1]??1.423,release=tosses[j]?.[0]??1.494;
-    const reach=ramp(p,arrival-.014,arrival-.001)*(1-ramp(p,release+.002,release+.011));
-    const tuck=ramp(p,arrival-.002,arrival+.0015)*(1-ramp(p,arrival+.0015,release));
-    const send=j===runners.length-1?0:ramp(p,release-.003,release+.001)*(1-ramp(p,release+.001,release+.008));
-    const [x,z]=runnerMarks[j],side=Math.sign(x);
-    runner.position.set(x-side*(reach+.63*send),0,z+.72*reach);
-    // Catch high before tucking the cuff against the shoulder. Lift it
-    // over the head again on release so it never flies through the face.
-    const meet=j?ramp(p,arrival-.01,arrival-.003)*(1-ramp(p,arrival-.002,arrival+.0015)):0;
-    runner.rotation.z=side*(.11*reach-.16*tuck+.07*send);
-    runner.rotation.y=-side*(.24+.26*reach+.17*send+.12*meet);
-    const watch=ramp(p,arrival-.032,arrival-.015)*(1-ramp(p,arrival-.004,arrival+.001));
-    const follow=j===runners.length-1?0:ramp(p,release-.002,release+.007)*(1-ramp(p,release+.02,release+.032));
-    heads[j].rotation.set(-.31*meet+.18*tuck-.22*send-.13*follow,
-     side*(.48*tuck-.31*watch-.33*follow),-.56*runner.rotation.z,'YXZ');
-    if(mantles[j]){
-     const swing=ramp(p,release-.001,release+.004)*(1-ramp(p,release+.004,release+.013));
-     mantles[j].rotation.set(.09*reach+.34*swing,-side*(.28*reach+.47*swing),side*(-.27+.25*tuck-.21*send));
-    }
-    const support=j===0?0:.67*meet+.56*tuck;
-    for(const {side:d,arm,fore,leg,grip} of runner.userData.limbs){
-     const lead=side===d,weight=lead?1:.53;
-     const lift=lead?1.24*meet+send:support;
-     arm.rotation.set(-.21-weight*(.8*reach-.58*tuck+.6*send)-lift,0,d*(.17+.22*weight*reach-.29*send));
-     if(j===0&&lead)arm.rotation.x-=2.3*show;
-     fore.rotation.x=-.21-weight*(.38*reach+.5*tuck-.26*send);
-     leg.rotation.x=-d*side*(.16+.17*reach);
-     if(lead)grips[j]=grip;
-     else{
-      if(j)fore.rotation.x-=.51*tuck;
-      // Keep the sword upright and Wanda’s palm light facing the pass.
-      if(j<2)grip.rotation.x=-arm.rotation.x-fore.rotation.x;
-      if(j===1)grip.scale.setScalar(.7+.5*meet+.56*send);
-     }
-    }
-    plant(runner,side*.46*send);
-   }
-   const arc=Math.sin(Math.PI*u),from=inStage(grips[i],relay),to=inStage(grips[i+1],relay);
-   gauntlet.position.copy(from).lerp(to,u);
-   gauntlet.position.y+=throwHeight*arc;
-   gauntlet.rotation.set(-.13+.19*Math.sin(u*TAU),-.011*gauntlet.position.x,-.27*Math.cos((i+u)*Math.PI),'YXZ');
-   gauntlet.scale.setScalar(2.7+.36*arc);
-   trail.visible=arc>.01;
-   if(trail.visible){
-    trail.position.copy(gauntlet.position);
-    const back=from.sub(to);back.y-=throwHeight*Math.PI*Math.cos(Math.PI*u);
-    trail.quaternion.setFromUnitVectors(new Vector3(1,0,0),back.normalize());
-    trail.scale.setScalar(arc);
-   }
-   const catchLight=ramp(p,1.417,1.425)*(1-ramp(p,1.488,1.501))*(1-arc);
-   if(practical&&(show||catchLight)){
+   const {high,seen}=pass(S,t);
+   if(practical&&seen){
     gauntlet.localToWorld(practical.position.set(0,.5,1.6));
-    practical.color.set(0xffbc70);practical.intensity=140*show+68*catchLight;
+    practical.color.set(0xffbc70);practical.intensity=seen*(104-60*high);
    }
   }
   if(hammer.visible){
