@@ -301,6 +301,8 @@ export function plasma(jets,index) {
     u.steps.value=Math.round((far<16?16:far<45?11:7)*(.6+.4*tune.crowd))
     material.uniformsNeedUpdate=true
   }
+  // Nobody poses the ghost of a time trial, so a flame starts out at cruise.
+  burnPlasma(mesh,index,index,.72,0,0)
   return mesh
 }
 

@@ -91,10 +91,23 @@ export function createFX(crew,race) {
       wakes.lay(d.first+j,p,side,ahead,strength,heat,now,reach,opacity)
     }
   }
-  function cut(d) {
-    for (let j=0;j<d.jets;j++) wakes.cut(d.first+j)
+  // The renderer leaves out the ships behind you. Their trails go on, laid from
+  // the road, so that one that overtakes you, or poses for a photo, has its own.
+  function unseen(d,a,o,now) {
+    const reach=o.body.userData.flame.material.uniforms.drive.value.x,heat=clamp(d.e.heat)
+    for (const [j,jet] of o.body.userData.jets.entries()) {
+      place(f,a.s-jet.z,a.x+jet.x,1.29+jet.y)
+      wakes.lay(d.first+j,f.p,f.right,f.dir,smooth(8,62,a.speed)*.80,heat,now,reach,1)
+    }
+    lift(d)
+  }
+  function lift(d) {
     wakes.cut(d.skid)
     if (d.vapour>=0) {wakes.cut(d.vapour);wakes.cut(d.vapour+1)}
+  }
+  function cut(d) {
+    for (let j=0;j<d.jets;j++) wakes.cut(d.first+j)
+    lift(d)
   }
   // A few embers leave the edge of the ribbon, more of them under boost.
   function shed(d,a,passed) {
@@ -314,6 +327,9 @@ export function createFX(crew,race) {
       else if (now<3.4) start.go(now,nose)
     }
 
+    // Only the cameras of the race look ahead from your ship.
+    place(g,me.s,me.x)
+    const racing=!race.done&&view.forward.dot(g.dir)>.4&&eye.distanceTo(g.p)<24
     for (let i=0;i<drivers.length;i++) {
       const d=drivers[i],a=race.racers[i],o=objects[i],mine=a===me
       drive(d.e,a,now,passed)
@@ -326,7 +342,13 @@ export function createFX(crew,race) {
         scrape(d,a,now,passed,mine?0:dist,mine&&nose)
         knock(d,a,i,now,mine?0:dist)
       } else {d.wall=a.wall;d.impact=a.impact}
-      if (!seen||a.speed<8||dist>230) {cut(d);d.step=0;d.charged=a.drift;continue}
+      if (!seen||a.speed<8||dist>230) {
+        const gap=wrap(a.s-me.s+road.length*.5,road.length)-road.length*.5
+        if (!seen&&racing&&a.speed>=8&&gap<4&&gap>-90) unseen(d,a,o,now)
+        else cut(d)
+        d.step=0;d.charged=a.drift
+        continue
+      }
       o.body.updateWorldMatrix(true,false)
       axes(o)
       trail(d,a,o,now,dist)
