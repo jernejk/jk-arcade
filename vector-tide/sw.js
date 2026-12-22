@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'e9f3138f6064b4ffd19f9ae9'
+const appVersion = '9998399d4c948ba17ae6e1b9'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -181,6 +181,22 @@ const appFiles = [
   "future-nexus.mjs",
   "future-prism.mjs",
   "future.mjs",
+  "fx-batch.mjs",
+  "fx-catch.mjs",
+  "fx-cords.mjs",
+  "fx-darts.mjs",
+  "fx-engine.mjs",
+  "fx-finish.mjs",
+  "fx-gates.mjs",
+  "fx-launch.mjs",
+  "fx-light.mjs",
+  "fx-ribbons.mjs",
+  "fx-rings.mjs",
+  "fx-ripple.mjs",
+  "fx-road.mjs",
+  "fx-shells.mjs",
+  "fx-sparks.mjs",
+  "fx-speed.mjs",
   "fx.mjs",
   "grade.mjs",
   "guide.css",
@@ -226,7 +242,9 @@ const appFiles = [
   "photo.mjs",
   "picker.css",
   "picker.mjs",
+  "pickups.mjs",
   "pip.mjs",
+  "plasma.mjs",
   "post.mjs",
   "postcard.mjs",
   "power.mjs",

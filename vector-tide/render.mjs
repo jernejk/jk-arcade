@@ -396,10 +396,7 @@ export class Visuals {
     o.body.rotation.y=-b.vx*.011-b.steer*(b.drifting?.28:.055);
     o.body.rotation.z=-b.steer*(b.drifting?.43:.29)*clamp(b.speed/38)+(motion?Math.sin(t*3+i)*.018:0);
     o.body.rotation.x=(b.boost>0?.042:.012)*clamp(b.speed/32);
-    animate(o,t,clamp(b.speed/101),clamp(b.boost*4),b.steer,1.29+(motion?.077*Math.sin(t*3.4+i):0));
-    o.ring.visible=b.pulse>0;o.ring.scale.setScalar(2+(.56-b.pulse)*75);o.ring.material.opacity=b.pulse*1.6;
-    o.veil.visible=b.guard>0;o.veil.rotation.y=t*.57;
-   }
+    animate(o,t,clamp(b.speed/101),clamp(b.boost*4),b.steer,1.29+(motion?.077*Math.sin(t*3.4+i):0));   }
    if(this.ghost){
     const {ghost,mesh}=this.ghost;
     const ix=Math.floor(r.time*10),u=ghost[ix],v=ghost[ix+1];
