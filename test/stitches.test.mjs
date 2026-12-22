@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {inspect} from '../nap-patch/stitches.mjs';
+import {inspect} from '../nap-patch/v1/stitches.mjs';
 
-const {packs}=JSON.parse(readFileSync(new URL('../nap-patch/data/bank.json',import.meta.url)));
+const {packs}=JSON.parse(readFileSync(new URL('../nap-patch/v1/data/bank.json',import.meta.url)));
 for (const [name,puzzles] of Object.entries(packs)) {
   test(name+' · all clues respect every stored solution',t=>{
     let solved=0, clues=0;

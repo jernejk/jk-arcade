@@ -28,7 +28,7 @@
 | --- | --- |
 | [Coinworks · Penny Vault](https://jernejk.github.io/jk-arcade/coinworks/) | Let the hopper fill. Hold until the bell and let go for a perfect strike. Reach the vault at Stage 5 and open it before its meter leaks away. Would you melt the factory down for six ingots or push on? |
 | [Tallywell · Bell pool](https://jernejk.github.io/jk-arcade/tallywell/) | Open Bell pool from the creek map. Preview one pour, then two. Look for a new pair and check how many wells stay empty. Each pour can be undone separately. |
-| [Nap Patch · Hibernate](https://jernejk.github.io/jk-arcade/nap-patch/#/play/hibernate-001) | Choose **Clues** and cycle the explanations. Pick a square you can rule out, then make the mark yourself. |
+| [Nap Patch · Tonight](https://jernejk.github.io/jk-arcade/nap-patch/#tonight) | Everybody gets the same quilt tonight. Finish it without waking a cat or asking for a hint and you earn all three moons. Fridays to Sundays are the hard ones. |
 | [Tideline · Daily tide](https://jernejk.github.io/jk-arcade/tideline/#daily) | Choose **Plan** and pick two casts. Try a second route through the pearls. Commit the first cast and look for the marked follow-up. |
 | [Grokstone · The turn journal](https://jernejk.github.io/jk-arcade/grokstone/) | Play a turn and wait for the table to settle. Pause to compare your result with the rival’s move. Return to the title and use the bookmark to pick up the same keep. |
 | [Craterwake · Daily tide](https://jernejk.github.io/jk-arcade/craterwake/) | Switch off the clock and play today’s island at your own pace. You can come back at the beginning of a round. |

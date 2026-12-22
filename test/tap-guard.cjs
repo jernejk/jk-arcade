@@ -18,7 +18,7 @@ const pages = [
   'kitebell/index.html',
   'leadlight/index.html', 'leadlight/garden.html',
   'loose-ends/index.html',
-  'nap-patch/index.html',
+  'nap-patch/index.html', 'nap-patch/v1/index.html',
   'piece-by-pixel/index.html',
   'shiftworks/index.html',
   'squash-merge/index.html',

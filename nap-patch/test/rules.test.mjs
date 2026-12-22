@@ -1,0 +1,101 @@
+// Proves the shipped quilts: one answer each, and a way to reason it out without guessing.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {CATS, FABRICS, PER_ROOM, ROOMS, dress, twistsOf} from '../cast.js';
+import {dayFrom, dayNumber} from '../kit/store.js';
+import {FIRST_NIGHT, nightQuilt, streak, weekday} from '../nights.js';
+import {hint, look, model, rate, solutions, turn} from '../rules.js';
+import {arrivals, join, mend, roomOpen, totals} from '../save.js';
+import {explain} from '../words.js';
+
+const levels = JSON.parse(readFileSync(new URL('../levels.json', import.meta.url), 'utf8'));
+const journey = ROOMS.flatMap(room => levels.journey[room.id]), all = [...journey, ...levels.daily.flat(), ...levels.candle.flat()];
+const middle = list => list.map(p => p.d).sort((a, b) => a - b)[Math.floor(list.length / 2)];
+
+test('every quilt has one answer that can be reasoned out', () => {
+  assert.equal(journey.length, 120);
+  assert.deepEqual(levels.daily.map(list => list.length), Array(7).fill(52));
+  assert.deepEqual(levels.candle.map(list => list.length), [60, 60, 60]);
+  for (const p of all) {
+    const m = model(p), name = p.id ?? p.r;
+    assert.equal(p.r.length, p.n ** 2, name);
+    assert.ok(m.patches <= FABRICS.length, name);
+    assert.ok(look(m, p.s).done, name + ': the stored answer breaks a rule');
+    assert.deepEqual(solutions(p, 2), [p.s], name + ' has another answer');
+    assert.ok(rate(p).solved, name + ' needs a guess');
+  }
+  assert.equal(new Set(all.map(p => p.r + JSON.stringify([p.bowls, p.cukes, p.boxes, p.given, p.w]))).size, all.length, 'no quilt twice');
+});
+test('the climb: later rooms ask more, and a twist waits for its own room', () => {
+  const rooms = ROOMS.map(room => levels.journey[room.id]);
+  for (const list of rooms) assert.equal(list.length, PER_ROOM);
+  assert.ok(middle(rooms[0]) < 12 && middle(rooms[4]) < middle(rooms[6]) && middle(rooms[6]) >= 35 && middle(rooms[8]) >= 55);
+  for (const [i, room] of ROOMS.entries()) for (const p of rooms[i]) for (const twist of twistsOf(p)) assert.ok(ROOMS.findIndex(r => r.twist === twist) <= i, `${room.id}: ${twist} comes too early`);
+  assert.ok(middle(levels.daily[6]) > 2.5 * middle(levels.daily[0]), 'Sunday is the big one');
+  assert.ok(levels.candle.flat().every(p => p.d < 26), 'nothing hard while the candle burns');
+});
+test('turning a quilt keeps its answer', () => {
+  for (const p of journey.filter((_, i) => i % 9 === 0)) for (let way = 0; way < 8; way++) {
+    const q = turn(p, way);
+    assert.ok(look(model(q), q.s).done);
+    assert.deepEqual(solutions(q, 2), [q.s]);
+  }
+});
+test('hints alone finish any quilt, always with words', () => {
+  for (const p of journey.filter((_, i) => i % 5 === 2)) {
+    const m = model(p), cats = new Set(m.given), crosses = new Set(), style = dress(p, m, CATS.map(cat => cat.id));
+    for (let i = 0; !look(m, cats).done; i++) {
+      assert.ok(i < 200, p.id + ' never ends');
+      const step = hint(p, cats, crosses);
+      assert.ok(step && step.why !== 'gift', p.id + ' runs out of reasons');
+      assert.ok(explain(step, m, style).length > 12 && !/undefined|NaN/.test(explain(step, m, style)), p.id + ': ' + step.why);
+      for (const c of step.cats) { assert.ok(p.s.includes(c), p.id + ' hints at a wrong square'); cats.add(c); }
+      for (const c of step.shut) { assert.ok(!p.s.includes(c), p.id + ' crosses out the answer'); crosses.add(c); }
+    }
+  }
+  // Mistakes come first.
+  const p = journey[3], wrong = [...Array(p.n ** 2).keys()].find(c => !p.s.includes(c));
+  assert.deepEqual(hint(p, new Set([wrong]), new Set()).lift, [wrong]);
+  assert.deepEqual(hint(p, new Set(), new Set([p.s[1]])).unpick, [p.s[1]]);
+});
+test('a quilt for every night, and none twice in two years', () => {
+  const seen = new Set();
+  for (let i = 0; i < 728; i++) {
+    const day = dayFrom(dayNumber(FIRST_NIGHT) + i), p = nightQuilt(levels, day);
+    assert.equal(p.id, 'night-' + day);
+    assert.ok(look(model(p), p.s).done, day);
+    seen.add(p.r + JSON.stringify([p.bowls, p.cukes, p.boxes]));
+  }
+  assert.equal(seen.size, 728);
+  assert.equal(weekday('2026-12-23'), 2);
+  assert.equal(streak({'2026-12-21': 1, '2026-12-22': 7}, '2026-12-23'), 2, 'today can still be sewn');
+  assert.equal(streak({'2026-12-21': 1, '2026-12-23': 7}, '2026-12-23'), 1);
+});
+test('neighbouring patches never look alike, and the same quilt always looks the same', () => {
+  const known = CATS.slice(0, 6).map(cat => cat.id);
+  for (const p of journey) {
+    const m = model(p), a = dress(p, m, known);
+    assert.deepEqual(dress(p, m, known), a);
+    assert.equal(new Set(a.cloth).size, m.patches);
+    assert.ok(a.coats.every(id => known.includes(id)));
+  }
+});
+test('the save survives anything', () => {
+  for (const raw of [null, 7, 'x', [], {}, {v: 1}, {quilts: [], nights: 'no', met: {}, open: {a: 1}, set: null, room: 1e9}, {quilts: {'cupboard-1': 7, 'cupboard-99': 7, 'attic-2': 8, constructor: 3}, nights: {'2026-12-01': 3, '2026-13-01': 3}, candle: {best: -1, runs: NaN, total: Infinity}}]) {
+    const save = mend(raw);
+    assert.deepEqual(mend(JSON.parse(JSON.stringify(save))), save, 'mending twice changes nothing');
+    assert.ok(save.met.length >= 6 && save.room >= 0 && save.room < ROOMS.length);
+    totals(save);
+    arrivals(save);
+  }
+  const mixed = mend({quilts: {'cupboard-1': 7, 'cupboard-99': 7, 'attic-2': 8}, nights: {'2026-12-01': 3, '2026-13-01': 3}});
+  assert.deepEqual([mixed.quilts, mixed.nights], [{'cupboard-1': 7}, {'2026-12-01': 3}]);
+  const both = join(mend({quilts: {'cupboard-1': 1, 'cupboard-2': 7}, candle: {best: 9}}), mend({quilts: {'cupboard-1': 6}, candle: {best: 4}}));
+  assert.deepEqual([both.quilts, both.candle.best], [{'cupboard-1': 7, 'cupboard-2': 7}, 9]);
+  // Eight quilts open the next room, and every cat can be earned.
+  const some = many => mend({quilts: Object.fromEntries(journey.slice(0, many).map(p => [p.id, 7]))});
+  assert.deepEqual([roomOpen(some(7), 1), roomOpen(some(8), 1), roomOpen(some(8), 2)], [false, true, false]);
+  const rich = {...some(120), nights: Object.fromEntries(Array.from({length: 7}, (_, i) => [dayFrom(dayNumber(FIRST_NIGHT) + i), 7])), candle: {best: 60, runs: 1, total: 60}};
+  assert.equal(rich.met.length + arrivals(rich).length, CATS.length);
+});

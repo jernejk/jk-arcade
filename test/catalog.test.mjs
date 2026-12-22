@@ -20,6 +20,11 @@ test('each game has a unique entry and an offline preview', () => {
       assert.match(url, /^https:\/\/[a-z0-9-]+\.surge\.sh\//);
     }
     assert.ok(core.includes(g.shot), g.shot);
+    // A trailer streams, so it stays out of the offline list. Its poster shows while it loads.
+    for (const file of [g.video, g.poster].filter(Boolean)) { present(file); assert.ok(!core.includes(file), file); }
+    assert.equal(!!g.video, !!g.poster, g.id);
+    if (g.video) assert.ok(statSync(new URL(g.video, root)).size < 12e6, g.video + ' is too heavy for a phone');
+    if (g.v1) { present(g.url + 'v1/index.html'); present(g.url + 'v1/sw.js'); }
     if (!g.url.startsWith('https://')) {
       const target = new URL(g.url, root);
       assert.ok(target.href.startsWith(root.href));
