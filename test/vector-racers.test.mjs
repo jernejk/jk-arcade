@@ -26,7 +26,7 @@ function road(id){
  return roads.get(id);
 }
 // A race with its ships and effects, posed the way the renderer poses it.
-function stage({id='valley',course=road(id),pilot=0,format='race',motion=true}={}){
+function stage({id='valley',course=road(id),pilot=0,format='race',motion=true,ghost=null}={}){
  const race=new Race(course,pilots,{pilot,format}),{me}=race;
  const crew=new Group(),cam=new PerspectiveCamera(66,16/9,1,1100);
  const objects=race.racers.map(a=>{
@@ -34,6 +34,7 @@ function stage({id='valley',course=road(id),pilot=0,format='race',motion=true}={
   group.add(body);crew.add(group);
   return {group,body};
  });
+ if(ghost)crew.add(ghost);
  const pickups=(race.relay?arches:dressing)(crew,race),fx=createFX(crew,race);
  let t=0,owed=0;
  const s={race,me,crew,cam,objects,fx,
@@ -347,6 +348,21 @@ test('a retry finds every shader ready, and holds on to nothing else',async()=>{
   Object.values(v).forEach(look);
  };
  for(const m of kept)look(m);
+});
+
+test('the ghost of your best lap has a flame that burns, and stays see-through',()=>{
+ for(const motion of [true,false]){
+  // The renderer makes a ship of its own for it, faint all over.
+  const ghost=makeShip(3),{material}=ghost.userData.flame,times=new Set();
+  ghost.traverse(o=>{if(o.material)o.material.opacity=.28});
+  const s=stage({motion,ghost}).run(.5),look=()=>{times.add(material.uniforms.time.value);assert.equal(material.opacity,.28)};
+  s.run(1,{after:look});
+  assert.ok(motion?times.size>50:times.size===1,times.size+' poses in a second');
+  // Behind you it is out of the picture, and nobody has to pose it.
+  ghost.visible=false;const {value}=material.uniforms.time;
+  s.run(.2);
+  assert.equal(material.uniforms.time.value,value);
+ }
 });
 
 test('the light on the road never flashes more than three times in a second',()=>{

@@ -91,6 +91,8 @@ export function createFX(crew,race) {
   const arrive=crossing({place,halos,world})
   const relit=race.relay?gateLight(race,{place,halos,embers}):null
   const magnet={s:0,x:0,h:1.3,power:0}
+  // The one ship in the crew that nobody drives: your fastest lap.
+  const ghost=crew.children.find(o=>o.userData.flame)
   keep(crew)
 
   const p=new V(),side=new V(),ahead=new V(),up=new V(),at=new V(),f=frame(),g=frame()
@@ -447,6 +449,8 @@ export function createFX(crew,race) {
       }
     }
 
+    if (ghost?.visible) haunt(now,motion)
+
     if (motion) {
       moments(now,objects)
       const heat=clamp(own.e.heat),along=nose?me.s+1.9:me.s-9.2
@@ -480,6 +484,14 @@ export function createFX(crew,race) {
     world.commit()
     halos.commit()
     party.commit()
+  }
+
+  // The ghost burns and looks around like everybody else, at cruising speed. Posing
+  // a flame lights it fully, so give it back the faint look it came with.
+  function haunt(now,motion) {
+    const {material}=ghost.userData.flame,faint=material.opacity
+    ghost.userData.update(motion?now:0,.72)
+    material.opacity=faint
   }
 
   // Only the closest ship straight ahead gives a tow.
