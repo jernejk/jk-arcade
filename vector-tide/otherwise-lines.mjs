@@ -59,6 +59,8 @@ export function lightRails(parent,lines,{gauge=1.7}={}){
   }`,`
   uniform float beat,flare;varying vec4 line;varying float fresh;${haze}
   void main(){
+   // A slope is only defined before the first branch that depends on the pixel.
+   float s=line.y/3.4,w=fwidth(s);
    if(line.w<0.)discard;
    // Lamplight gold at the foot, the green of the tree where it joins a bough.
    vec3 ink=mix(vec3(1.,.66,.26),vec3(.3,1.,.5),smoothstep(.42,.9,line.z));
@@ -70,7 +72,7 @@ export function lightRails(parent,lines,{gauge=1.7}={}){
     body=exp(-line.x*line.x*3.4);
     c=mix(ink,vec3(1.,.95,.8),.3*pulse+.5*tip+.35*fresh)*body*(.72+1.1*pulse+1.2*tip+.8*fresh);body*=.9;
    }else{
-    float s=line.y/3.4,w=fwidth(s),bar=smoothstep(0.,.05+w,fract(s))*(1.-smoothstep(.2,.25+w,fract(s)));
+    float bar=smoothstep(0.,.05+w,fract(s))*(1.-smoothstep(.2,.25+w,fract(s)));
     bar=mix(bar,.22,smoothstep(.3,.8,w))*(1.-smoothstep(1.75,2.,abs(line.x)));
     c=ink*(.2+.3*fresh+.5*tip+.25*pulse)*bar;body=.3*bar;
    }
