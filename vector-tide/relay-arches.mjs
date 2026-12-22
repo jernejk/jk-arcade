@@ -41,35 +41,11 @@ function arch({radius:r,core},tint){
  return frame;
 }
 
-// A single short-lived burst rolls along with the pilot. No extra pass over
-// the colour buffer, and the camera never has to fly through a solid panel.
-function flourish(root){
- const b=new Section(),group=new T.Group();
- for(let i=0;i<26;i++){
-  const angle=i*Math.PI*2/26,dx=Math.cos(angle),dy=Math.sin(angle);
-  if(dy<-.28)continue;
-  const point=(r,z)=>[dx*r*1.35,dy*r,z];
-  b.beam(i%2?'#ffdc75':'#fff6dc',point(1.21,.4),point(1.44,-.15),.044);
-  if(i%3===0)b.beam('#78fff7',point(1.47,-.25),point(1.8,-.94),.032);
- }
- const paint=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
- b.lights.mesh(group,paint);
- group.visible=false;
- root.add(group);
- return (course,a,p)=>{
-  group.visible=p>=0&&p<1;
-  if(!group.visible)return;
-  const f=course.at(a.s+3+7*p,a.x,1.68);
-  group.position.copy(f.p);group.quaternion.copy(f.q);
-  group.scale.setScalar(1.02+3.8*(1-(1-p)**2));
-  paint.opacity=(1-p)**1.4;
- };
-}
-
+// What happens when you catch the light of a gate is drawn in fx-gates.
+export const tints={brisbane:'#59fff0',maribor:'#f5a9ff',celje:'#89ddff',melbourne:'#ffae78',sydney:'#76fff4',asgard:'#fff689',atlantis:'#ff8bd5',wakanda:'#d895ff'};
 export function arches(root,race){
  const relay=race.relay;
- const tint={brisbane:'#59fff0',maribor:'#f5a9ff',celje:'#89ddff',melbourne:'#ffae78',sydney:'#76fff4',asgard:'#fff689',atlantis:'#ff8bd5',wakanda:'#d895ff'}[race.course.id];
- const first=arch(relay.gates[0],tint);
+ const first=arch(relay.gates[0],tints[race.course.id]);
  const models=relay.gates.map((g,i)=>{
   const mesh=i===0?first:first.clone();
   const f=race.course.at(g.s,g.x);
@@ -78,14 +54,7 @@ export function arches(root,race){
   root.add(mesh);
   return mesh;
  });
- const burst=flourish(root);
- let last=0,centre=-1;
  return (t,s,motion,review)=>{
-  if(last!==relay.marks.length){
-   last=relay.marks.length;
-   if(relay.marks[last-1]===2)centre=race.time;
-  }
-  burst(race.course,race.me,motion&&!race.done?(race.time-centre)/.54:1);
   for(const [i,mesh] of models.entries()){
    const distance=relay.gates[i].s-s;
    mesh.visible=review?review.index===i:!race.done&&i>=relay.marks.length&&i<relay.marks.length+2&&distance<280;

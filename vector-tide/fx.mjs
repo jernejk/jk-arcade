@@ -15,6 +15,7 @@ import { speedLines } from './fx-speed.mjs'
 import { catching } from './fx-catch.mjs'
 import { confetti, crossing, lens } from './fx-finish.mjs'
 import { launching, stagger } from './fx-launch.mjs'
+import { gateLight } from './fx-gates.mjs'
 import { engine, drive, pose, revs, comet, pinch } from './fx-engine.mjs'
 import { follow, frame, smooth } from './fx-road.mjs'
 
@@ -68,6 +69,7 @@ export function createFX(crew,race) {
   const caught=catching(root,race,{place,halos,world,embers})
   const start=race.format==='tour'?null:launching(race,{place,halos,world,embers,drivers,jets:hulls.map(h=>h.userData.jets)})
   const arrive=crossing({place,halos,world})
+  const relit=race.relay?gateLight(race,{place,halos,embers}):null
   const magnet={s:0,x:0,h:1.3,power:0}
 
   const p=new V(),side=new V(),ahead=new V(),up=new V(),at=new V(),f=frame(),g=frame()
@@ -304,6 +306,7 @@ export function createFX(crew,race) {
     const {eye}=view,nose=!objects[me.grid].group.visible
     items.draw(now,passed,motion,nose)
     caught.draw(now,passed,motion,nose)
+    relit?.(now,motion,nose)
     if (race.done&&finishAt===Infinity) finishAt=now-(race.victoryTime||0)
     const over=now-finishAt,count=waiting===null||race.done?-1:t-waiting
     if (motion&&start&&count>=0) {
