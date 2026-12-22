@@ -324,7 +324,7 @@ const nearest=(a,b,w)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return a+
 //   {at:[p,x,h], yaw, size, look, phase, acts:[{p, do, to:[[p,x,h],…], speed, yaw, once, u}, …]}
 // An act starts at story distance `p` and lasts until the next one. With `to` it
 // goes somewhere, at `speed` metres a second. `once` plays the clip a single time
-// from the start of the act. `yaw` is relative to the road there: 0 looks at the
+// from the start of the act, `rate` times as fast. `yaw` is relative to the road there: 0 looks at the
 // rider who is coming, PI looks the way of the ride.
 //
 // A group that comes and goes together is a crew: {when:[from,to], looks:[…], people:[…]}.
@@ -357,7 +357,7 @@ export function troupe(parent,course,name,list,{size=2.7,shape=folk(),wardrobe=l
   return {id:look??id,tall,phase,tempo,list,when,on,home:home??(on?0:spot?.[0]??0)};
  });
  const phaseOf=(a,one,S,t,metres)=>a.u!==undefined?a.u:a.path&&rig.clips[a.do].stride?draw.steps(a.do,metres,one.tall)+one.phase
-  :a.once?S/rig.clips[a.do].seconds:one.phase+draw.beat(a.do,t*one.tempo);
+  :a.once?S*(a.rate??1)/rig.clips[a.do].seconds:one.phase+draw.beat(a.do,t*one.tempo);
  function put(one,t,p){
   const {list}=one;let i=list.length-1;
   while(i>0&&list[i].p>p)i--;
@@ -383,7 +383,8 @@ export function troupe(parent,course,name,list,{size=2.7,shape=folk(),wardrobe=l
   if(tune.crowd<1&&everybody.length>12)everybody.sort((a,b)=>abs(a.home-p-.01)-abs(b.home-p-.01));
   draw.begin();for(const one of everybody)if(!one.when||p>=one.when[0]&&p<one.when[1])put(one,t,p);draw.end();
  };
- step.crowd=draw;step.people=everybody;step.hide=()=>draw.hide();
+ // Away, and down to the single body that a crowd keeps in store.
+ step.crowd=draw;step.people=everybody;step.hide=()=>{draw.hide();draw.mesh.count=1};
  return step;
 }
 
@@ -396,7 +397,7 @@ const light=()=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
  const {group,course,scene}=context,root=new T.Group(),pen=new Pen(),drapes=pen.drapes=new Cloth(),signs=pen.signs=signwriter(root,{name:name+' · signs',sheet});
  root.name=name;root.userData.dynamic=true;group.add(root);
- const air=airs(root,course,{seed,name}),tint=new T.Color(),blank=new T.Matrix4().makeScale(0,0,0);
+ const air=airs(root,course,{seed,name}),tint=new T.Color(),blank=new T.Matrix4().makeScale(0,0,0),crowds=[];
  const surfaces=(s,to,label)=>{
   const first=to.children.length;
   s.lit.mesh(to,stone());s.lights.mesh(to,light());
@@ -406,7 +407,7 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
   root,pen,drapes,signs,air,course,
   at(p,x,h,yaw,draw,size=1){pen.inside(seat(course,p,x,h,yaw,size),draw)},
   point:(p,x=0,h=0)=>ground(course,p,x,h).toArray(),
-  folk:(label,people,options)=>troupe(root,course,label,people,options),
+  folk(label,people,options){const step=troupe(root,course,label,people,options);crowds.push(step);return step},
   // A light that also falls on the road and on painted walls. It is out while the
   // place is.
   light:(tone,reach)=>spot(tone,reach,root),
@@ -435,8 +436,9 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
   },
   // Everything of the place at story distance `p`, or nothing.
   set(p,t){
-   root.visible=p>=from&&p<to;
+   const was=root.visible;root.visible=p>=from&&p<to;
    if(root.visible){windy.value=t;air.set(t,p)}
+   else if(was)for(const one of crowds)one.hide();
    return root.visible;
   }
  };

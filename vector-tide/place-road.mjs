@@ -23,6 +23,10 @@ export function ground(course,p,x=0,h=0,out=new T.Vector3()){
 export const tilt=(course,p,x)=>course.point(p,x,0).p.y-ground(course,p,x).y;
 // Local +Z looks at the rider who is coming, +X is to the right of the ride.
 export const heading=(course,p)=>{const {forward:f}=course.point(p);return atan2(-f.x,-f.z)};
+// The way somebody at `a` has to face to look at `b`, both given as [p,x].
+export const toward=(course,[p,x],[q,y])=>atan2(y-x,(p-q)*course.length);
+// A direction beside the road as the world sees it: x to the right, z towards the rider.
+export const bearing=(course,p,x,y,z)=>{const a=heading(course,p),c=Math.cos(a),s=Math.sin(a);return [x*c+z*s,y,z*c-x*s]};
 const upright=new T.Vector3(0,1,0),turn=new T.Quaternion(),even=new T.Vector3(),spare=new T.Vector3();
 export const seat=(course,p,x=0,h=0,yaw=0,size=1)=>new T.Matrix4().compose(
  ground(course,p,x,h,spare),turn.setFromAxisAngle(upright,heading(course,p)+yaw),even.setScalar(size));

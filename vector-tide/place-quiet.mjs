@@ -25,7 +25,7 @@ function windmill(s){
 }
 
 // A house with a stoop, a door and a lamp beside it.
-function home(s,{tone,floors=2,seed=1,w=2.9,d=2.6,trim=linen,lit=.5,roof='flat',vine=false}){
+export function home(s,{tone,floors=2,seed=1,w=2.9,d=2.6,trim=linen,lit=.5,roof='flat',vine=false}){
  const r=rand(seed*13+5),h=.5+floors*1.55;
  s.walls(tone,0,0,-d/2,w,h,d,0x2c3150);
  // The stoop and the door.
@@ -95,7 +95,7 @@ export function quietCity(context){
   s.block('#ffe2a0',.62,1.64,0,.1,.26,.1);s.face(0xfff4e6,[-.3,1.02,.3],[.3,1.02,.3],[.28,1.4,.28],[-.28,1.4,.28]);
   crate(s,-1.9,0,.3,.55,plank,.3);
  },U);
- const music={when:[.75,.811],people:[
+ const music={when:[.765,.811],people:[
   {at:[.80483,-21.85,floor],yaw:PI/2-.75+PI,look:0,acts:[{do:'piano'}]},
   {at:[.8038,-24.6,floor],yaw:-2.2,look:1,acts:[{do:'clap'}]},{at:[.8036,-22.4,floor],yaw:3,look:2,acts:[{do:'dance'}]},{at:[.804,-19.8,floor],yaw:2.2,look:3,acts:[{do:'dance'}]},
   {at:[.8066,-20.6,floor],yaw:-.2,look:4,acts:[{do:'lean'}]},{at:[.80605,-26.4,.75],yaw:.7,look:5,acts:[{do:'sit'}]},{at:[.8031,-20.6,floor],yaw:2.7,look:6,acts:[{do:'film'}]}
@@ -103,7 +103,7 @@ export function quietCity(context){
  for(const [p,tone,i] of [[.8009,0x6a5380,0],[.8094,0x4b6a86,1]])town.at(p,-29.4,floor,left,s=>{const {porch:q}=home(s,{tone,floors:3,seed:21+i,d:1.6,roof:'gable'});porch(s,q,p)},U);
 
  // --- .8118 to .8182: the cross street is under water, and somebody has tied up a boat
- const water={when:[.76,.824],looks:dress(2,61),people:[{at:[.8171,29.6,floor-.35],yaw:-2.4,look:0,acts:[{do:'sit'}]},{at:[.81895,25.4,floor],yaw:-.2,look:1,acts:[{do:'waveOff'}]}]};
+ const water={when:[.775,.824],looks:dress(2,61),people:[{at:[.8171,29.6,floor-.35],yaw:-2.4,look:0,acts:[{do:'sit'}]},{at:[.81895,25.4,floor],yaw:-.2,look:1,acts:[{do:'waveOff'}]}]};
  for(const side of [-1,1])for(let i=0;i<4;i++){
   const p=q=>.8112+.0078*q/4,x=side*17.5,y=side*62,deep=floor-.75;
   pen.face(['#16294c','#16294c','#24497a','#1c3a66'],town.point(p(i),x,deep),town.point(p(i+1),x,deep),town.point(p(i+1),y,deep),town.point(p(i),y,deep));

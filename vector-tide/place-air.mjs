@@ -258,6 +258,15 @@ export function airs(parent,course,{seed=5,name=parent.name}={}){
     add(glow,q.x,q.y,q.z,s,.5+spread(.5),-(h1-h0)/life,.3+spread(.5),-life,size*(.6+.8*next()),size,0,mixed?mixed[Math.floor(next()*mixed.length)]:rgb,7,hold);
    }
   },
+  // Paper, hats and leaves that something far away pulls out of the street, from the
+  // line a to b. They come `reach` of the way to `goal`.
+  pull(a,b,goal,{from=-1,to=9,n=24,rgb=[.92,.88,.8],mixed=null,size=.3,life=4,reach=.6,wide=2}={}){
+   const p=spot(a),q=spot(b),g=spot(goal),s=when(from),hold=when(to)-s;
+   for(let i=0;i<n;i++){
+    const w=next(),x=p.x+(q.x-p.x)*w+spread(wide),y=p.y+(q.y-p.y)*w+next()*wide,z=p.z+(q.z-p.z)*w+spread(wide),k=reach*(.6+.7*next())/life;
+    add(glow,x,y,z,s,(g.x-x)*k,(g.y-y)*k,(g.z-z)*k,-life*(.8+.4*next()),size*(.6+.8*next()),size*.6,0,mixed?mixed[Math.floor(next()*mixed.length)]:rgb,7,hold);
+   }
+  },
   // Small warm lights that rise and go out: embers, or the hope of a crowd.
   motes([p0,p1],[x0,x1],h,{from=-1,to=9,n=24,rgb=tones.lamp,size=.16,rise=1.2,life=6}={}){
    const s=when(from),hold=when(to)-s;

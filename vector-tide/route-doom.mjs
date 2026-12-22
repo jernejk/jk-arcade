@@ -56,7 +56,7 @@ const junction=at=>[at-.022,at-.005,at,[0,13,134],[1,8,96],[0,33,0],46,84];
 const titan=m.thanos+.006,defense=.597;
 const takes=[
  steps(m.arrival),
- [.068,.095,m.portal,[0,13,111],[1,16,91],[0,62,10],53,89],
+ [.068,.095,m.portal,[0,6.2,111],[1,16,91],[0,62,10],57,89],
  [.148,.187,hydraAt,[-36,23,92],[-48,14,47],[-53,15,4],38,76],
  [.187,.219,m.sokovia,[4,12,228],[-9,38,118],[-90,30,0],47,82],
  [.285,.32,m.warning,[0,22,97],[4,26,85],[43,30,1],54,79],
@@ -75,6 +75,8 @@ function compose(course,take,p){
   f.p.y+y,f.p.z+(x*f.forward.x-z*f.forward.z)/h];
  // Follow the spire up out of the crater, then settle on the revealed roots.
  let target=look;
+ // Start among the people in the street, and go up with their eyes to the hole.
+ if(at===m.portal)target=[look[0],look[1]-24*(1-ramp(p,.0735,.09)),look[2]];
  if(at===m.sokovia)target=[-90,-7+67*ramp(p,.182,.214),0];
  if(at===hydraAt){
   const arc=ramp(p,.148,.162),vault=ramp(p,.162,.174);

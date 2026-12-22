@@ -5,6 +5,7 @@ import {forms} from './moon-forms.mjs';
 import {batch} from './world.mjs';
 import {breach} from './breach.mjs';
 import {jets} from './jets.mjs';
+import {sway} from './meadow.mjs';
 import {spot} from './spots.mjs';
 
 const onyx=0x182035,slate=0x37475e,glass=0x214560,teal=0x2f727d;
@@ -39,6 +40,29 @@ function band(s,hidden,color,x,y,z,r,top,h,n=8){
   if(hidden==='bottom')s.face(color,[x,y+h,z],b[j],b[i]);
   if(hidden==='top')s.face(color,[x,y,z],a[i],a[j]);
  }
+}
+
+// The cape behind the hammer is five stiff strips, in one piece with the figure. Take
+// them out and hang cloth from the same shoulders, so that the wind can have it.
+function drape(figure,wind){
+ const body=figure.children.find(o=>o.isMesh&&o.material.isMeshLambertMaterial),{geometry}=body;
+ const at=geometry.attributes.position,old=geometry.index.array,kept=[];
+ for(let i=0;i<old.length;i+=3){
+  const three=[old[i],old[i+1],old[i+2]];
+  if(three.every(j=>at.getZ(j)>-3.4))kept.push(...three);
+ }
+ geometry.setIndex(kept);
+ const s=new Section(),columns=10,rows=6;
+ // Wider and further out towards the hem, with folds that begin at the shoulders.
+ const cut=(i,j)=>{
+  const u=i/columns*2-1,v=j/rows;
+  return [u*(3.68+1.5*v),11.35-10.65*v,-.6-3.1*v+.34*Math.sin(i*1.9)*v];
+ };
+ for(let i=0;i<columns;i++)for(let j=0;j<rows;j++)
+  s.face((i>>1)%2?0xc42e37:0x8d1737,cut(i,j),cut(i,j+1),cut(i+1,j+1),cut(i+1,j));
+ s.lit.mesh(figure,body.material);
+ const cloth=figure.children.at(-1);cloth.name='Cape';
+ return sway(cloth,{from:[0,11.2,-.6],to:[0,.7,-3.7],wind,ripple:.4,beat:2.1});
 }
 
 // Six figures take the steps in two ranks, with one last arrival by air.
@@ -111,7 +135,8 @@ function steps(k,at,quiet){
   pivot.rotation.y=yaw;
   return pivot;
  });
- const last=figures.at(-1);
+ const last=figures.at(-1),up=v(0,1,0);
+ const cape=drape(figures[1].children[0],v(1,.35,-1.5).applyAxisAngle(up,plaza.rotation.y-.4).toArray());
  const flame=jets(sides.map(d=>({from:[d*1.34,.1,0],to:[d*1.34,-7.4,0],radius:.6})),{name:'Repulsors'});
  last.add(flame.mesh);
  return (t,p)=>{
@@ -125,6 +150,9 @@ function steps(k,at,quiet){
   figures[0].rotation.y=.44+turn*.7;
   figures[1].rotation.y=-.40-turn*.84;
   figures[4].rotation.y=.04+turn*.64;
+  // The jets overhead blow the cape about while they brake. Everybody breathes.
+  cape.set(t,.8+1.1*rise((p-.007)/.007)*(1-rise((p-.019)/.009)));
+  for(let i=0;i<5;i++)figures[i].scale.y=1+.007*Math.sin(t*1.5+i*1.9);
  };
 }
 
