@@ -319,10 +319,13 @@ function lastPush(stage){
  // Everything the Ferrylights have left runs with the rider.
  for(const [q,x,far,seed] of [[1.6752,-24,-25,161],[1.6785,-41,-44,162],[1.6762,24,25,163],[1.6790,60,64,164],[1.6830,-66,-72,165]])
   d.column({path:[[q,x],[q+.03,far],[q+.04,far*1.04]],files:4,ranks:8,clip:'storm',at:51.6,seed,role:r=>r%3?'poles':'wardens'});
- // Two walls are there already, and it all breaks on them as the rider passes.
+ // Two walls are there already. It all breaks on them in front of the rider, first
+ // on one side, then on the other. They hold until the lens has turned round, and
+ // then they throw it back.
  const left=d.wall({at:[1.7165,-34],face:0,n:12,seed:166,gap:3,bow:1.6}),right=d.wall({at:[1.7190,38],face:0,n:11,seed:167,gap:3,bow:1.6});
- d.charge(left,{crash:i=>59.2+.05*i,shove:60.9,steps:3,far:48,seed:168,flying:.5});
- d.charge(right,{crash:i=>59.7+.05*(10-i),shove:61.3,steps:3,far:48,seed:169,flying:.5});
+ d.charge(left,{crash:i=>58.3+.05*i,shove:60.9,steps:3,far:48,seed:168,flying:.5,over:[2,5,9]});
+ d.charge(right,{crash:i=>58.8+.05*(10-i),shove:61.3,steps:3,far:48,seed:169,flying:.5,over:[8,5,2]});
+ for(const [w,T] of [[left,58.35],[right,58.85]])for(const [k,v] of [12,1,-11].entries())stage.event('quake',T+.17*k,...w.f.at(6,v),{n:3,size:.6,clods:9});
  for(const [q,x,count,to,seed] of [[1.7330,-48,40,[1.7205,-44],171],[1.7350,56,40,[1.7225,50],172],[1.7440,-108,34,[1.7280,-86],173],[1.7470,112,34,[1.7300,92],174]])
   d.storm(d.mob({at:[q,x],face:180,count,deep:24,wide:34,seed,leaders:3}),{at:57.4,to,seed:seed+10,lag:1.6,limp:8});
  for(const [q,x,until] of [[1.7300,-52,1.7200],[1.7320,50,1.7220]])stage.event('roll',57.6,q,x,{to:[until,x*.9],until:63,wide:24,n:60,scale:1.7});
@@ -337,7 +340,7 @@ function lastPush(stage){
  // Hard by the rail, ahead of those who run.
  for(const [q,x,face,from,until,seed,role] of [[1.6866,-23,160,53.6,57.4,207,'poles'],[1.6908,-21.5,200,53.9,57.9,208,'wardens'],[1.6868,21.5,150,53.4,57.4,209,'poles']])d.bout({at:[q,x],face,from,until,seed,role,far:14});
  d.aid({at:[1.7062,-24],face:0,T:57.4,seed:205});d.aid({at:[1.6938,24],face:0,T:56.7,seed:206,off:[1.6900,40]});
- for(const [q,x,s] of [[1.6815,-31,1.3],[1.6880,31,1.1],[1.6935,-54,1.5],[1.6990,66,1.4],[1.7045,-74,1.6],[1.7125,-24,1.2],[1.7150,64,1.5],[1.7230,27,1.2],[1.7310,-42,1.5],[1.7395,72,1.6],[1.7470,31,1.3],[1.7560,60,1.4],[1.7640,92,1.5]])stage.event('fire',40,q,x,{until:90,size:s});
+ for(const [q,x,s] of [[1.6815,-31,1.3],[1.6880,31,1.1],[1.6935,-54,1.5],[1.6990,66,1.4],[1.7045,-74,1.6],[1.7088,-61,1.3],[1.7150,64,1.5],[1.7230,27,1.2],[1.7310,-42,1.5],[1.7395,72,1.6],[1.7470,31,1.3],[1.7560,60,1.4],[1.7640,92,1.5]])stage.event('fire',40,q,x,{until:90,size:s});
  // Then a great light goes over their heads, and the bells forget what they
  // were ringing for.
  const last=d.mob({at:[1.7570,64],face:10,count:44,deep:30,wide:46,seed:196,leaders:2});
@@ -432,4 +435,4 @@ export const scenes=[
 // With reduced motion every beat is one picture: from this distance on, the
 // field stands at this second.
 export const stills=[[1.329,1.2],[1.337,9.6],[1.381,14.6],[1.4,16.1],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,28.3],[1.493,30.9],[1.511,32],[1.522,34],[1.5325,36.2],
- [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.2],[1.721,61],[1.75,64],[1.775,67.4],[1.817,76],[1.862,88.8],[1.8765,91.4]];
+ [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.9],[1.721,61],[1.75,64],[1.775,67.4],[1.817,76],[1.862,88.8],[1.8765,91.4]];

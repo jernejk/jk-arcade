@@ -183,9 +183,11 @@ export function drill(stage){
   return w;
  }
  // The charge that breaks on it. `crash(i)` is the second of the impact on
- // shield i. The wall gives nothing, then steps forward and throws it back.
- const charge=tied((w,{crash,shove,steps=2,far=38,seed=1,holes=.16,flying=.36,reply=true})=>{
-  const next=rand(seed),{f}=w,foes=[],back=f.yaw+PI;
+ // shield i. The wall gives nothing, then steps forward and throws it back. If it
+ // waits long for that, everybody gets in a second blow. Whoever runs at a shield
+ // named in `over` goes head first over the ranks and comes down behind them.
+ const charge=tied((w,{crash,shove,steps=2,far=38,seed=1,holes=.16,flying=.36,reply=true,over=[]})=>{
+  const next=rand(seed),{f}=w,foes=[],back=f.yaw+PI,hit=shove+contact.shove*1.15/tempo;
   for(const [i,warden] of w.wardens.entries()){
    const T=crash(i),v=w.left(i),front=w.line(i)+1.2*size;
    warden.idle(max(T-1.1-.3*next(),warden.done??-99),'brace');
@@ -195,17 +197,29 @@ export function drill(stage){
    const ahead=front+far*(.8+.5*next()),aside=v*1.35+(next()-.5)*11,start=room(n=>f.at(ahead+2.6*n,aside));
    const foe=stage.add('choir',next()<.26?'chains':'forks',floor(next()*12),...start,back,size*(.95+.14*next()));
    foe.idle(-99,next()<.6?'ring':'loom');
+   if(over.includes(i)){
+    foe.arrive(T,'swarm',...f.at(front-.4,v),{ease:1});
+    foe.act(T,'hurled',{to:f.at(-10-4*next(),v+(next()-.5)*4),span:1.35,face:f.yaw,over:.5});down(T+1.3,foe);
+    stage.event('spark',T,...f.at(front-1,v),{h:6,size:2,n:14});stage.event('throw',T+.04,...f.at(front-1,v),{h:5,kind:3,speed:9});
+    continue;
+   }
    // The last stride and the blow are one movement.
    const blow=foe.look<12?'fell':'whirl',wind=lead(foe,blow)*.6;
    foe.arrive(T-wind,'swarm',...f.at(front+.8+(next()-.5)*.6,v+(next()-.5)*.9),{ease:1});
    foe.act(T-wind,blow,{u:contact[blow]*.4,face:back});
    stage.event('spark',T,...f.at(front-1.2,v),{h:3.6,size:1.5,n:9});stage.event('puff',T+.05,...f.at(front,v),{n:3,size:1.1});
-   foes.push({part:foe,i,v,T,front,free:T+.35,gone:false});
+   let free=T+.35;
+   if(hit-T>2.2){
+    const again=T+foe.clips[blow].seconds/tempo+.04+.3*next();
+    land(foe,blow,again,{face:back});land(warden,'parry',again);
+    stage.event('spark',again,...f.at(front-1.2,v),{h:3.6,size:1.3,n:7});
+    free=again+.35;
+   }
+   foes.push({part:foe,i,v,T,front,free,gone:false});
   }
   if(!shove)return foes;
   // One command, one step.
   for(const [i,warden] of w.wardens.entries())warden.step(shove+.02*(i%3),steps);
-  const hit=shove+contact.shove*1.15/tempo;
   for(const o of foes){
    const {part,v,front}=o,T=max(hit+.02*(o.i%3),o.free);
    if(next()<flying){
