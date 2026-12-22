@@ -260,7 +260,8 @@ test('the kit finds every hook in this version of Three and hands over every val
   // light.mjs heats lamps. This kit only says how much of a lamp each pixel is,
   // and adds the light a wall catches after that, so it never burns as well.
   const text=compiled(lamp,'basic').fragmentShader
-  assert.ok('LAMP_SHARE' in lamp.defines&&!('LAMP_SHARE' in (ground.defines??{})))
+  const noted=material=>compiled(material,'basic').fragmentShader.includes('#define LAMP_SHARE')
+  assert.ok(noted(lamp)&&!noted(ground))
   assert.ok(text.indexOf('*lampShare')>text.indexOf('lampLight(diffuseColor.rgb'),'the share is known before the heat is spent')
   assert.ok(text.indexOf('outgoingLight+=lampCaught')>text.indexOf('*lampShare'))
   assert.ok(compiled(lit,'lambert').fragmentShader.includes('sunSeen'),'a highlight needs to know about the shadow')
@@ -275,6 +276,11 @@ test('the kit finds every hook in this version of Three and hands over every val
   for(const key of [...costly,'shineRain'])assert.equal(values[key].value,0,`${key} is still paid for`)
   kit.dispose()
   assert.equal(values.neonGain.value,0,'the next circuit never sees this one’s signs')
+  // A lamp whose own shader leaves no room for the kit is left alone. Nobody may ask
+  // it for a share that it has never heard of.
+  const own=basic();own.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=.5;')}
+  const alone=new T.Scene();alone.add(new T.Mesh(face(3,2),own));shine(alone,c,sky).dispose()
+  assert.ok(!noted(own)&&!('LAMP_SHARE' in (own.defines??{})))
 })
 
 // What the eye gets to see of a colour that a shader wrote, without the bloom.

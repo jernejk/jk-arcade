@@ -188,7 +188,10 @@ varying vec3 vPlace,vRound;
 uniform float shineFlow,shineBand,shineHeat,shineLantern;
 ${surface}
 // Two notes for later: how much of a lamp's heat belongs to this pixel, and the
-// light that a painted wall catches from others. That must never burn itself.
+// light that a painted wall catches from others. That must never burn itself. The
+// define tells light.mjs that there is such a note: a lamp with a shader of its own
+// that wants less than all the heat can leave one in the same way.
+#define LAMP_SHARE
 float lampShare=1.;
 vec3 lampCaught=vec3(0.);
 // Hot metal and lava: slow bright cells that sink along the surface.
@@ -357,6 +360,13 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
   vec3 r=normalize(reflect(-v,n)+vec3(grain-.5,0.,fine.b-.5)*.09*(1.-.6*puddle));
   wet=shineWet*(.62+.38*puddle)*(1.-.35*(1.-puddle)*grain);
   add+=skyAt(r)*f*wet*.2+spotsIn(vPlace,r)*(.05+f)*(.2+wet);
+  // Phones start without the mirror, and there most of the picture is road. Look up
+  // the light of the signs instead, along the way that the eye is thrown back. Under
+  // a white bridge it levels off, or the road would turn to milk.
+  if(neonGloss>0.){
+   vec3 far=neonAt(vPlace+r*9.)*.5+neonAt(vPlace+r*22.)*.9+neonAt(vPlace+r*44.);
+   add+=far/(1.+.4*max(far.r,max(far.g,far.b)))*(.09+1.2*f)*(.35+.65*puddle)*shineWet*neonGloss;
+  }
  }
  if(shineRain>0.){
   float near=shineRain*(1.-smoothstep(14.,34.,length(cameraPosition-vPlace)));
@@ -379,6 +389,7 @@ varying vec4 vStrip;
 varying vec3 vPlace,vRound;
 uniform float shineBand;
 ${around}
+#define LAMP_SHARE
 float lampShare=1.;
 vec3 lampCaught=vec3(0.);
 vec3 lampLight(vec3 c){
@@ -530,7 +541,6 @@ function patch(material, key) {
     for (const name of needs[key]) shader.uniforms[name] = shared[name]
   }
   material.customProgramCacheKey = () => base + (versions === full ? '|' : '|brief ') + key
-  if (key === 'lamp') material.defines = { ...material.defines, LAMP_SHARE:'' }
   patched.set(material, null); renew(material)
   return true
 }
