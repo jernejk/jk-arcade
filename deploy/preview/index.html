@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Vector Tide · Preview</title>
+<meta name="theme-color" content="#0b1125">
+<meta name="description" content="The next version of Vector Tide, before it is finished.">
+<link rel="icon" type="image/svg+xml" href="vector-tide/icons/icon.svg">
+<style>
+@font-face{font-family:"Exo 2";font-weight:100 900;font-style:italic;src:url(vector-tide/exo-2.woff2) format("woff2")}
+@font-face{font-family:Space;src:url(vector-tide/space-grotesk.woff2) format("woff2");font-weight:300 700}
+:root{color-scheme:dark;--aqua:#67ffe4;--yellow:#ffd457;--ink:#0b1125;--line:#d3edff2e;font:500 clamp(15px,1.1vw + 11px,18px)/1.5 Space,sans-serif;background:var(--ink);color:#f8fcff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(90vw 60vh at 80% -10%,#23407a88,transparent),radial-gradient(70vw 50vh at 0 0,#5a1e6b55,transparent)}
+main{max-width:64rem;margin:auto;padding:calc(env(safe-area-inset-top) + clamp(24px,7vh,80px)) max(env(safe-area-inset-right),20px) 4rem max(env(safe-area-inset-left),20px)}
+.flag{display:inline-block;margin:0;padding:.15em .75em;border-radius:5px;background:var(--yellow);color:var(--ink);font-weight:700;font-size:.8rem;letter-spacing:.13em;text-transform:uppercase}
+h1{margin:.28em 0 .3em -.03em;font:italic 900 clamp(54px,12vw,132px)/.84 "Exo 2",sans-serif;letter-spacing:-.055em}
+h1 b{color:var(--aqua);font-weight:900}
+.lead{max-width:36em;margin:0 0 1.6em;font-size:1.12em;color:#d5e4fb}
+a{color:inherit;text-underline-offset:.2em}
+a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.play{display:inline-block;padding:.72em 1.7em;border-radius:10px;background:var(--aqua);box-shadow:0 3px 0 #269998;color:#071a28;font:italic 900 1.35rem/1 "Exo 2",sans-serif;text-transform:uppercase;text-decoration:none}
+.play:hover{background:#a5ffee}
+h2{margin:3rem 0 .9rem;font:italic 900 1.7rem/1 "Exo 2",sans-serif;letter-spacing:-.02em}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}
+li a{display:block;height:100%;padding:1rem 1.15rem 1.1rem;border:1px solid var(--line);border-radius:12px;background:#101c36d9;text-decoration:none;transition:border-color .15s,background .15s}
+li a:hover{border-color:var(--aqua);background:#17294c}
+li b{display:block;font-size:1.1em}
+li span{color:#bfd7eb;font-size:.93em}
+footer{margin-top:3rem;padding-top:1.1rem;border-top:1px solid var(--line);color:#a8bfd8;font-size:.86rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<p class="flag">Preview</p>
+<h1>Vector <b>Tide</b></h1>
+<p class="lead">The next version of the game, before it is finished. Things may change or break. Your records here are separate from the ones in the <a href="https://jernejk.github.io/jk-arcade/vector-tide/">public game</a>.</p>
+<a class="play" href="vector-tide/">Play the preview</a>
+<h2>Where to look first</h2>
+<ul>
+<li><a href="vector-tide/#story-doom"><b>Highway to Doom</b><span>The story, with a bigger last battle and real light.</span></a></li>
+<li><a href="vector-tide/#valley"><b>Valley After Dark</b><span>Robots cook on Brunswick Street, and it has just stopped raining.</span></a></li>
+<li><a href="vector-tide/#tokyo"><b>Midnight Loop</b><span>Neon that lights the wet road. Someone is watching from the roofs.</span></a></li>
+<li><a href="vector-tide/#circuit"><b>Light Shift</b><span>Every line carries a pulse. Look up for the whales.</span></a></li>
+</ul>
+<footer>Version {{commit}}, {{date}}. Free, no ads, no accounts. Highway to Doom is an unofficial fan tribute.</footer>
+</main>
+</body>
+</html>

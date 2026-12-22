@@ -3,6 +3,9 @@ import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {forms} from './moon-forms.mjs';
 import {batch} from './world.mjs';
+import {breach} from './breach.mjs';
+import {jets} from './jets.mjs';
+import {spot} from './spots.mjs';
 
 const onyx=0x182035,slate=0x37475e,glass=0x214560,teal=0x2f727d;
 const copper=0xb17256,stone=0x958c8f,brass=0xd7a66d,steel=0x718699;
@@ -108,20 +111,16 @@ function steps(k,at,quiet){
   pivot.rotation.y=yaw;
   return pivot;
  });
- const jets=new Section();
- for(const d of sides){
-  const x=d*1.76*.76;
-  jets.drum(blue,x,-6,0,0,.46,6,6);
-  jets.drum(porcelain,x,-2.7,0,0,.58,2.7,6);
- }
- const last=figures.at(-1),flame=k.actor(last,'Repulsors',0,0,0,jets);
+ const last=figures.at(-1);
+ const flame=jets(sides.map(d=>({from:[d*1.34,.1,0],to:[d*1.34,-7.4,0],radius:.6})),{name:'Repulsors'});
+ last.add(flame.mesh);
  return (t,p)=>{
   team.visible=p<.219;
   if(!team.visible)return;
   const lift=1-rise((p-.002)/.0165);
   last.position.set(-2+9*lift,17.5+23*lift+.42*Math.sin(t*2.5),-6-10*lift);
   last.rotation.set(-lift*.37,-.13-.4*lift,-lift*.33);
-  flame.scale.y=.94+.12*Math.sin(28*t)+lift*.42;
+  flame.set(t,.6+.4*lift);
   const turn=1-rise((p-.009)/.012);
   figures[0].rotation.y=.44+turn*.7;
   figures[1].rotation.y=-.40-turn*.84;
@@ -463,30 +462,18 @@ function city(k,at,quiet){
  return p=>cross(p,at);
 }
 
-// The wound has its own dark throat, lit rim and two counter-rotating
-// eddies. Fold the edges in depth so they hold up on the way underneath.
+// The wound is a storm around a throat that leads far away. Seven shards of
+// light circle in front of it the other way, and it lights the street below.
 function opening(k,gate){
- const s=new Section(),n=56;
+ const n=56;
  const pt=(j,r,z,twist=0)=>{
   const a=TAU*j/n+twist;
   return [Math.cos(a)*r,Math.sin(a)*r,z];
  };
- for(let j=0;j<n;j++){
-  const throat=i=>pt(i,27+1.5*Math.cos(i*TAU*3/n),-1);
-  const lip=i=>pt(i,33+2.5*Math.sin(i*TAU*5/n),2.6);
-  const rim=i=>pt(i,36+1.9*Math.cos(i*TAU*7/n),4.4);
-  const jet=i=>pt(i,38+.65*Math.cos(i*TAU*3/n),3.4);
-  const plume=i=>pt(i,43+4*Math.cos(i*TAU*7/n),0,.22);
-  s.face('#0b1031',[0,0,-14],throat(j),throat(j+1));
-  for(const [color,a,b] of [['#213784',throat,lip],['#3979de',lip,rim],[porcelain,rim,jet],['#34cdfe',jet,plume]]){
-   s.face(color,a(j),b(j),b(j+1),a(j+1));
-  }
-  if(j%4===0){
-   const a=pt(j,14+j%12,.2);
-   s.face(blue,[a[0]+.4,a[1],a[2]],[a[0],a[1]+.5,a[2]],[a[0]-.4,a[1],a[2]],[a[0],a[1]-.5,a[2]]);
-  }
- }
- const storm=k.actor(gate,'Rift',0,0,0,s);
+ // No wider than this: the space over the road below stays clear.
+ const storm=breach(47,{mouth:.65,name:'Rift'});
+ gate.add(storm.mesh);
+ const glare=spot('#58b8ff',250,gate);
  const sparks=new Section();
  for(let i=0;i<7;i++){
   const edge=(j,w)=>{
@@ -499,7 +486,13 @@ function opening(k,gate){
   sparks.face(porcelain,edge(12,0),edge(13,2.1),edge(14,0));
  }
  const swirl=k.actor(gate,'Gravity shear',0,0,0,sparks);
- return t=>{storm.rotation.z=.145*t;swirl.rotation.z=-.3*t};
+ return (t,p)=>{
+  // The lip shudders as the creature breaks through it.
+  storm.set(t,1,(p-.074)/.013);
+  swirl.rotation.z=-.3*t;
+  gate.localToWorld(glare.position.set(0,0,14));
+  glare.power=2.4*(1-rise((p-.14)/.06));
+ };
 }
 
 function leviathan(k,gate){
@@ -568,7 +561,7 @@ function portal(k,at){
  const vortex=opening(k,gate),ship=leviathan(k,gate);
  return (t,p)=>{
   gate.visible=p<.219;
-  if(gate.visible){vortex(t);ship(t,p)}
+  if(gate.visible){vortex(t,p);ship(t,p)}
  };
 }
 
