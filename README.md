@@ -50,7 +50,7 @@ Each game saves progress in your browser, per site. The [Surge launcher](https:/
 
 ## Target phones
 
-The arcade is built for an iPhone Duo and an iPhone 18 Pro, in Safari and from the Home Screen. `node test/device-shots.mjs coinworks/` takes a picture of a game in every way you can hold them. It marks the safe areas in red and lists controls that are too small or out of reach. Leave out the folder to check the launcher, or add `--tap '#pause'` to open something first. It uses a desktop browser engine, so check on a real phone too. [AGENTS.md](AGENTS.md) and the [jk-arcade skill](.agents/skills/jk-arcade/SKILL.md) tell Claude and Codex the same.
+The arcade is built for an iPhone Duo and an iPhone 18 Pro, in Safari and from the Home Screen. `node test/device-shots.mjs coinworks/` takes a picture of a game in every way you can hold them. It marks the safe areas in red and lists controls that are too small, covered or out of reach. Leave out the folder to check the launcher, or add `--tap '#pause'` to open something first. It uses a desktop browser engine, so check on a real phone too. [AGENTS.md](AGENTS.md) and the [jk-arcade skill](.agents/skills/jk-arcade/SKILL.md) tell Claude and Codex the same.
 
 ## Launcher checks
 

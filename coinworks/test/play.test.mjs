@@ -299,7 +299,7 @@ for (const engine of engines) {
     await p.waitForFunction(() => document.getElementById('heading').textContent === 'Coinworks, rebuilt');
     assert.equal(await p.textContent('.haul .ingots'), '+3');
     assert.ok(await read(p, firstEdition));
-    assert.deepEqual(await p.evaluate(async () => (await caches.keys()).filter(name => name.includes('coinworks')).map(name => name.split(':').at(-1))), ['3']);
+    assert.deepEqual(await p.evaluate(async () => (await caches.keys()).filter(name => name.includes('coinworks')).map(name => name.split(':').at(-1))), ['4']);
   });
 
   test(engine + ' · controls and dialogs stay in reach on an iPhone Duo, an iPhone 18 Pro and other screens', options, async t => {
@@ -342,13 +342,16 @@ for (const engine of engines) {
       await machineVisible(p);
       for (const opener of ['#foundry', '#capsule', '#stage', '#pause']) {
         await p.tap(opener);
-        const page = await p.evaluate(({top, right, bottom, left}) => {
+        const page = await p.evaluate(({top, right, bottom, left, target}) => {
           const menu = document.getElementById('menu'), r = menu.getBoundingClientRect(), close = document.getElementById('close-menu').getBoundingClientRect();
           const small = [...menu.querySelectorAll('button, a')].filter(b => { const s = b.getBoundingClientRect(); return s.width < 43.9 || s.height < 43.9 || s.left < r.left || s.right > r.right; });
+          // The workshop describes a boost in a card that sticks to the edge. It leaves every price in view.
+          const card = target && menu.querySelector('.detail')?.getBoundingClientRect();
+          const covered = card ? [...menu.querySelectorAll('.node')].filter(b => { const s = b.getBoundingClientRect(); return s.right > card.left && s.left < card.right && s.bottom > card.top && s.top < card.bottom; }) : [];
           return {inside: r.top >= top && r.bottom <= innerHeight - bottom && r.left >= left && r.right <= innerWidth - right, sideways: menu.scrollWidth - menu.clientWidth,
-            close: document.elementFromPoint(close.x + close.width / 2, close.y + close.height / 2)?.closest('#close-menu') !== null, small: small.map(b => b.textContent)};
-        }, inset);
-        assert.deepEqual(page, {inside: true, sideways: 0, close: true, small: []}, opener + ' at ' + label);
+            close: document.elementFromPoint(close.x + close.width / 2, close.y + close.height / 2)?.closest('#close-menu') !== null, small: small.map(b => b.textContent), covered: covered.map(b => b.dataset.id)};
+        }, {...inset, target: name !== 'other'});
+        assert.deepEqual(page, {inside: true, sideways: 0, close: true, small: [], covered: []}, opener + ' at ' + label);
         await p.tap('#close-menu');
       }
     }

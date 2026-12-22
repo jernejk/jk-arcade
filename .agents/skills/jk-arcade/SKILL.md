@@ -28,6 +28,7 @@ The targets are the **iPhone Duo** and the **iPhone 18 Pro**, in Safari and from
 6. Lay out from a measured box that sits inside the insets, and watch it with a `ResizeObserver`. Don’t check the device name.
 7. A fold must not reload the page or lose the run, a held finger or an open dialog.
 8. Try the longest text the game can show, such as late-game prices. Layouts that fit at the start often spill later.
+9. Let the main button of a long dialog show without scrolling, or at least peek in at the edge. A card that sticks to the edge must not hide what is behind it.
 
 ## Check
 
@@ -36,7 +37,7 @@ node test/device-shots.mjs coinworks/
 node test/device-shots.mjs coinworks/ --tap '#pause' --storage save.json --only duo-app
 ```
 
-The tool takes a picture of every pose, joins them in `sheet.png` with the insets in red, and lists controls that are out of reach and controls or text that is too small. Open the sheet and look. The list can’t see crowded text, anything drawn on a canvas or a dull layout. Check the first visit, the middle of a game, each dialog and the ending.
+The tool takes a picture of every pose and joins them in `sheet.png` with the insets in red. It lists controls that are out of reach, too small or partly covered, text that is too small, and taps that landed on something else. Then look at the pictures at full size, because the sheet hides small faults. The list can’t see crowded text, a button you have to scroll for, anything drawn on a canvas or a dull layout. Check the first visit, the middle of a game, the return after a break, each dialog and the ending.
 
 It needs `ARCADE_MODULES`, a `node_modules` folder with Playwright, plus its WebKit. On JK’s Mac mini, `. ../coinworks-build/env.sh` sets that up.
 

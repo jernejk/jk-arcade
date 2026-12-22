@@ -100,11 +100,11 @@ export function panels(app) {
               app.settle();
               workshop(true);
             }}, 'Build for ', ingots(price)))),
-      fresh ? [
+      fresh ? h('div', {class: 'launch'},
         h('button', {class: 'menu-button stamp-choice', onclick: route}, coinSprite(0, ever.stamp), h('span', {}, STAMPS[ever.stamp].name + ' stamp',
           h('small', {}, STAMPS[ever.stamp].perk))),
         button('Start run ' + (ever.melts + 1), close, 'go'),
-      ] : [
+      ) : [
         h('p', {class: 'foot'}, 'Everything you build here is yours for good.'),
         mill.canMelt ? h('button', {class: 'menu-button hot', onclick: melt}, 'Melt down for ', ingots(mill.ingots, '+')) :
           h('p', {class: 'foot'}, 'Open a vault to earn ingots. The next one is at Stage ' + Math.ceil(mill.run.stage / DISTRICT) * DISTRICT + '.'),
