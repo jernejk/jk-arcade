@@ -6,6 +6,11 @@ import { kangarooPoint } from './city-bne-point.mjs'
 import { parklands } from './city-bne-bank.mjs'
 import { wakes } from './wakes.mjs'
 import { wharves, wharfPark } from './city-bne-wharves.mjs'
+import { placer } from './city-valley-kit.mjs'
+import { signwriter } from './city-signs.mjs'
+import { screens } from './city-valley-screens.mjs'
+import { vapour } from './city-valley-air.mjs'
+import { reserveMile, techMile } from './city-bne-mile.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
@@ -146,7 +151,12 @@ function southBank(ctx) {
   ctx.place(b,70,0,138)
 }
 
-export function brisbane(ctx) {
+export function brisbane(outer) {
+  // One sheet of lettering, one of moving dots and one cloud of steam serve the
+  // whole circuit, as in the Valley: a new shop costs no extra draw.
+  const ctx={...outer,place:placer(outer.group),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
+  // The companies choose their sites before the skyline does.
+  reserveMile(ctx)
   storyBridge(ctx)
   const spin=wheel(ctx)
   const west=cityCat(ctx), east=cityCat(ctx)
@@ -165,14 +175,14 @@ export function brisbane(ctx) {
   const light=cityCentre(ctx)
   const glide=kangarooPoint(ctx)
   parklands(ctx)
+  techMile(ctx)
   // A high, close group on the city side and a second one on the skyline
   // create an open ribbon of river between the bridge and the cliffs.
   for (const [x,z,w,d,h,style] of [
     [-61,-294,45,38,122,3],[-121,-329,46,37,169,2],[-162,-268,34,29,78,1],
     [-183,-390,51,40,132,0],[-44,-396,38,41,84,1],[58,-299,42,39,86,1],
     [155,-309,44,42,144,2],[222,-294,36,38,98,3],[99,-364,30,32,111,1],
-    [224,-407,31,39,119,0],[174,-545,36,33,78,1],[364,-513,47,44,137,3],
-    [423,-475,39,34,112,1],[338,-348,35,29,69,1],[-65,186,34,30,70,1],
+    [174,-545,36,33,78,1],[-65,186,34,30,70,1],
     [-116,127,38,32,87,3],[-92,62,31,28,55,1],[268,368,35,42,72,1]
   ]) tower(ctx,x,z,w,d,h,.12,true,style)
   skyline(ctx,[
@@ -181,6 +191,8 @@ export function brisbane(ctx) {
     [572,120,148,385,57,42],[80,459,327,178,38,48]
   ])
   suburbs(ctx)
+  for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
+  ctx.wakes.push(t=>{ ctx.boards.tick(t); ctx.air.tick(t) })
   const update=t=>{
     light(t)
     glide(t)

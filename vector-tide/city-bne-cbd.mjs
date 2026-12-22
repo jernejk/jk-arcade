@@ -447,10 +447,6 @@ export function cityCentre(ctx) {
   codeFair(ctx)
   office(ctx,'SSWAVE',45,-340,-.75,39,88,41,0x3d4d72)
   office(ctx,'TRICODE',-69,-498,.78,46,143,52,0x3b426f,1)
-  office(ctx,'MICROSKY',202,-424,-1.64,58,148,56,0x375c78,1)
-  office(ctx,'AVANOVA',313,-513,-.88,52,125,59,0x443960)
-  office(ctx,'OCTOJET',460,-403,-1.91,49,118,54,0x354a73)
   office(ctx,'ANRIX',529,142,-2.5,37,78,33,0x433f86)
-  office(ctx,'MICROSKY',-56,130,1.04,44,92,41,0x476178)
   return t=>{ update(t); curl(t) }
 }
