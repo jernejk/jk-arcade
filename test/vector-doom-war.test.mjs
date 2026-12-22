@@ -12,8 +12,8 @@ import {thin} from '../vector-tide/tune.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
 import {battleground} from '../vector-tide/war-ground.mjs';
 import {raise,secondAt} from '../vector-tide/war.mjs';
-import {act,bone,looks,pose} from '../vector-tide/war-field.mjs';
-import {stills} from '../vector-tide/war-scenes.mjs';
+import {act,bone,looks,note,pose} from '../vector-tide/war-field.mjs';
+import {askew,gates,stills} from '../vector-tide/war-scenes.mjs';
 import {contact} from '../vector-tide/war-drill.mjs';
 
 const c=createDoomVisit(),ground=battleground(c),field=raise(ground,c.length),{clock}=field;
@@ -100,7 +100,7 @@ test('nobody slides: a foot on the ground stays where it was put',t=>{
    for(let i=1;i<9;i++){
     const now=place(part,from+i/60),went=Math.hypot(now[0].x-last[0].x,now[0].z-last[0].z);
     // Runners leave the ground between two steps. Look at what touches it.
-    const soles=[1,2].filter(j=>now[j].y-now[0].y<.16*part.scale&&last[j].y-last[0].y<.16*part.scale);
+    const soles=[1,2].filter(j=>now[j].y-now[0].y<.1*part.scale&&last[j].y-last[0].y<.1*part.scale);
     if(soles.length&&went>.02){
      const slide=Math.min(...soles.map(j=>Math.hypot(now[j].x-last[j].x,now[j].z-last[j].z)))/went;
      steps++;if(slide<.3)held++;slides.push(slide);
@@ -112,7 +112,7 @@ test('nobody slides: a foot on the ground stays where it was put',t=>{
  slides.sort((a,b)=>a-b);
  t.diagnostic(walkers+' walks, '+steps+' steps, '+(100*held/steps).toFixed(1)+'% planted, median slide '+(100*slides[slides.length>>1]).toFixed(1)+'%');
  assert.ok(walkers>300&&steps>2000);
- assert.ok(held/steps>.8,held+' of '+steps);
+ assert.ok(held/steps>.85,held+' of '+steps);
 });
 
 // A lamp-pole is longer than its owner is tall, and a crowd mesh keeps its parts
@@ -183,6 +183,53 @@ test('blows land: whoever strikes is in the middle of it and somebody answers',t
  assert.ok(sparks>400);
  assert.ok(met/sparks>.97,met+' of '+sparks);
  assert.ok(answered/sparks>.95,answered+' of '+sparks);
+});
+
+test('the note of a great bell bends the ranks away from it, and they stand up again',t=>{
+ const up=new Vector3(),lean=(part,S)=>act(part,S,1.7)&&!part.list[part.now].lie?up.set(0,1,0).applyQuaternion(pose.quaternion):null;
+ assert.ok(field.notes.length>=3);
+ let here=0,bent=0,answered=0,most=0;
+ for(const n of field.notes){
+  const on=field.scenes.filter(one=>clock.at(one.from)<n.at+1&&clock.at(one.to)>n.at+note.life);
+  for(const one of on)for(const part of one.parts){
+   if(!fighter(part)||!act(part,n.at,1.7))continue;
+   const far=Math.hypot(pose.position.x-n.x,pose.position.z-n.z);
+   if(far>note.speed*note.life*.6||far<10)continue;
+   const T=n.at+far/note.speed,before=lean(part,T-.4);
+   if(before)assert.ok(before.y>.9999,'nobody moves before the note is there');
+   const a=part.list[part.now];if(!lean(part,T+.25)||part.list[part.now]!==a||a.laps)continue;
+   here++;
+   const angle=Math.acos(Math.min(1,up.y))*180/Math.PI,way=up.x*(pose.position.x-n.x)+up.z*(pose.position.z-n.z);
+   if(angle>4)bent++;if(pose.second==='brace'||pose.second==='ring')answered++;
+   most=Math.max(most,angle);
+   assert.ok(way>-1e-6,'they lean away from the bell');
+   const after=lean(part,T+2.6);if(after)assert.ok(after.y>.9995,'and stand up again');
+  }
+ }
+ t.diagnostic(here+' figures stand where a note passes, '+bent+' of them bend, by '+most.toFixed(0)+'° at most, '+answered+' brace or ring along');
+ assert.ok(here>40&&bent>.8*here&&answered>10&&most<30);
+});
+
+test('the relief comes out of the light, and nobody is there before it opens',()=>{
+ const squads=gates.map(()=>[]);
+ for(const one of field.scenes)for(const part of one.parts){
+  if(!(part.born>-99))continue;
+  assert.equal(act(part,part.born-.01,1.7),false);
+  assert.ok(act(part,part.born+.01,1.7));
+  const i=gates.findIndex(([q,x])=>{const p=field.flat(q,x);return Math.hypot(p.x-pose.position.x,p.z-pose.position.z)<70});
+  assert.ok(i>=0);squads[i].push(part);
+ }
+ for(const [i,[q,x,r,begin]] of gates.entries()){
+  assert.ok(squads[i].length>8,squads[i].length+' come through gate '+i);
+  const yaw=field.facing(q,x,askew),gate=field.flat(q,x),ahead=()=>(pose.position.x-gate.x)*Math.sin(yaw)+(pose.position.z-gate.z)*Math.cos(yaw),aside=()=>(pose.position.x-gate.x)*Math.cos(yaw)-(pose.position.z-gate.z)*Math.sin(yaw);
+  for(const part of squads[i]){
+   act(part,part.born,1.7);assert.ok(ahead()<-3,'they start behind the light');
+   let S=part.born;while(ahead()<0){S+=.05;assert.ok(S<part.done);act(part,S,1.7)}
+   // The light has to be wide open by then, right down to the ground.
+   assert.ok(S>clock.at(begin+.008),'gate '+i+' is open when they come through');
+   assert.ok(Math.abs(aside())<r*.6,'and they come through it, not past it');
+  }
+ }
 });
 
 test('every drive has a fight beside the road and one on the hills, on a wide screen and on a phone',t=>{

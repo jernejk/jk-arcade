@@ -252,10 +252,11 @@ export function drill(stage){
   hurt.act(-99,'fall');hurt.act(at,'fall',{u:1,to:stage.from(...to,yaw,2.2),span,ease:0});
   return [...parts,hurt];
  });
- // Files behind a leader, along a path. The Ferrylights keep step.
- function column({path,files=3,ranks=8,clip='jogging',at,role='poles',gap=[3.3,4.7],seed=1,leader=true,army='ferry',ease=0,rest,dust=true}){
-  const next=rand(seed),parts=[],step=army==='ferry',yaws=path.map((p,i)=>i?stage.bearing(...path[i-1],...p):stage.bearing(...p,...path[1]));
-  const place=(i,u,v)=>stage.from(...path[i],yaws[i],-u,v),how=i=>i===1?1:ease&&i===path.length-1?2:0;
+ // Files behind a leader, along a path. The Ferrylights keep `step`. A squad that
+ // doesn't runs loosely, and with `fan` it opens towards the end of the way.
+ function column({path,files=3,ranks=8,clip='jogging',at,role='poles',gap=[3.3,4.7],seed=1,leader=true,army='ferry',ease=0,rest,dust=true,step=army==='ferry',sway=step?.45:1.8,fan=1}){
+  const next=rand(seed),parts=[],yaws=path.map((p,i)=>i?stage.bearing(...path[i-1],...p):stage.bearing(...p,...path[1]));
+  const place=(i,u,v)=>stage.from(...path[i],yaws[i],-u,i===path.length-1?v*fan:v),how=i=>i===1?1:ease&&i===path.length-1?2:0;
   // Everybody gets as long for a leg as the first of them. The tall take fewer
   // steps, and nobody runs through whoever is in front.
   const legs=path.map((p,i)=>i?spend(stage.rigs[army].clips[clip],size,stage.stretch(...path[i-1],...p),tempo,how(i)):0);
@@ -271,7 +272,7 @@ export function drill(stage){
   for(let r=0;r<ranks;r++)for(let c=0;c<files;c++){
    if(next()<.07)continue; // gaps, and somebody who is late
    const late=r===ranks-1&&next()<.5;
-   add(typeof role==='function'?role(r,c):role,r*gap[1]+(late?5+4*next():(next()-.5)*(step?.5:3)),(c-(files-1)/2)*gap[0]+(next()-.5)*(step?.45:1.8),.05*r+(step?0:next()*.5));
+   add(typeof role==='function'?role(r,c):role,r*gap[1]+(late?5+4*next():(next()-.5)*(step?.5:3)),(c-(files-1)/2)*gap[0]+(next()-.5)*sway,.05*r+(step?0:next()*.5));
   }
   if(dust){
    let T=at;

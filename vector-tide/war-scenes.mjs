@@ -36,6 +36,21 @@ function stop(stage,parts,T,seed,{shout=2.1,away=46}={}){
 // A lamp-pole with nothing to do yet.
 function pole(stage,q,x,phi,i,role='poles'){const p=stage.add('ferry',role,i,q,x,stage.facing(q,x,phi));p.idle(-99,'ready');return p}
 
+// --- the relief ----------------------------------------------------------------
+
+// Where the light opens for those who come to help: lap, metres from the centre
+// line, radius, and the distance at which it begins to open. doom-endgame.mjs
+// draws the gates. They look at the rider, turned a little to the road.
+export const gates=[[1.412,-37,16,1.379],[1.537,42,20,1.491],[1.632,-34,13,1.594],[1.708,42,19,1.67]],askew=201.8;
+// They run up behind the light and come out through it, between the five who
+// hold the gate. Before that nobody is there.
+function relief(stage,d,gate,{at,path=[],files=4,ranks=3,seed,role=(r,c)=>!r&&c===1?'leaders':(r+c)%3?'poles':'wardens'}){
+ const [q,x]=gates[gate],yaw=stage.facing(q,x,askew),out=n=>stage.from(q,x,yaw,n);
+ const squad=d.column({path:[out(-9),out(12),...path],files,ranks,gap:[3.7,5.6],clip:'storm',at,seed,leader:false,ease:1,role,step:false,sway:.7,fan:files>2?1.6:1});
+ for(const part of squad)part.born=part.list.find(a=>a.clip==='storm').at;
+ return squad;
+}
+
 // --- the great belfries -------------------------------------------------------
 
 // Walk to a place. The ground shakes under each foot as it comes down.
@@ -112,6 +127,8 @@ function firstContact(stage){
  // The first few were faster than the note. On the left the reserve sets off.
  d.melee({at:[1.3902,37],face:80,deep:8,wide:24,count:5,from:12.6,until:15.8,seed:56});
  d.column({path:[[1.3940,-27],[1.4006,-28]],files:3,ranks:4,clip:'storm',at:13.7,seed:57,role:r=>r%2?'poles':'wardens'});
+ // Then the light opens, and there are more of them.
+ relief(stage,d,0,{at:14.4,path:[[1.4074,-28.5]],ranks:4,seed:46});
  // And where the road leaves the wall behind, the next ones come over the hill.
  d.melee({at:[1.4238,37],face:90,deep:11,wide:30,count:7,from:15.2,until:20,seed:58});
  d.storm(d.mob({at:[1.4300,112],face:-100,count:34,deep:18,wide:40,seed:59,leaders:2}),{at:15.6,to:[1.4262,66],seed:60,lag:1.3,limp:6,fight:false});
@@ -237,6 +254,9 @@ function belfryFalls(stage){
  const crowd=[...d.watch({at:[1.5440,-29],rows:3,files:8,seed:111,clip:'ready',to:[1.5310,-45],role:'poles'}),...d.watch({at:[1.5395,-52],rows:2,files:8,seed:112,clip:'ready',to:[1.5310,-45],role:'wardens'}),
   ...d.watch({at:[1.5478,28],rows:3,files:7,seed:113,clip:'ready',to:[1.5310,-45],role:'poles'}),...d.watch({at:[1.5535,-27],rows:2,files:7,seed:119,clip:'ready',to:[1.5310,-45],role:'wardens'}),
   ...d.watch({at:[1.5574,25],rows:2,files:5,seed:120,clip:'ready',to:[1.5310,-45],role:'poles'})];
+ // The relief comes out of the light into the silence, sees it, and shouts first.
+ const next=rand(98);
+ for(const p of relief(stage,d,1,{at:30.6,path:[[1.5318,33]],ranks:4,seed:99}))p.idle(p.done,'ready',{face:[1.5300,-60],over:.6}).idle(p.done+.5+1.1*next(),'cheer',{mix:.35,rate:.75+.2*next()});
  stop(stage,[...fights,...guard],T+.3,114);stop(stage,slopes,T+.8,115,{away:60});
  stop(stage,[...crew,...ring.wardens,...ring.poles,ring.chief,...late,...crowd],T+.5,116,{shout:1.7});
  d.aid({at:[1.5392,-24],face:0,T:34.9,seed:117});d.aid({at:[1.5300,25],face:90,T:34.3,seed:118});
@@ -262,6 +282,8 @@ function lanterns(stage){
  // Shells and slow flares light the ground for a moment at a time.
  d.mortar({at:[1.5866,60],seed:137,shots:[[37.6,[1.6115,130],3.6],[42.3,[1.6240,64],3.7],[45.4,[1.6180,110],3.6]]});
  d.mortar({at:[1.5960,-72],seed:138,shots:[[39.6,[1.6230,-122],3.7],[43.1,[1.6292,-60],3.5]]});
+ // Out of the light into the dark, two by two, with their lamps in front of them.
+ relief(stage,d,2,{at:43.6,path:[[1.6268,-26.5],[1.6236,-25]],files:2,ranks:8,seed:129});
  // By the rail, for the first second after the cut.
  d.melee({at:[1.6106,27],face:80,deep:5,wide:16,count:3,from:42.6,until:47,seed:148,role:'poles'});
  d.aid({at:[1.6100,-25],face:0,T:44.9,seed:149});d.bout({at:[1.6126,-28],face:170,from:43.6,until:47.4,seed:159,role:'wardens'});
@@ -308,6 +330,8 @@ function lastPush(stage){
  for(const [q,x,count,seed] of [[1.7040,-112,18,191],[1.7000,112,16,192],[1.7220,136,16,193],[1.7260,-150,16,194],[1.7480,-66,12,195]])d.skirmish({at:[q,x],face:x<0?160:140,deep:44,wide:60,count,seed});
  // Another belfry has come down to the road. It walks right past the rail.
  belfry(stage,{path:[[1.7112,-31.4],[1.6976,-30.9]],at:43.2,face:180,look:1,scale:1.3});
+ // The last gate opens right beside the road.
+ relief(stage,d,3,{at:55.6,path:[[1.7026,32]],ranks:4,seed:189});
  // Close to the rail there are still a few who have not seen what is coming.
  for(const [q,x,deep,wide,count,from,until,seed] of [[1.6994,30,8,16,4,53.4,59.2,201],[1.6958,-50,10,18,4,53,59.4,202],[1.7092,-27,6,14,3,54.2,60.4,203],[1.7122,25,5,12,2,54.6,60.6,204]])d.melee({at:[q,x],face:x<0?100:80,deep,wide,count,from,until,seed});
  // Hard by the rail, ahead of those who run.

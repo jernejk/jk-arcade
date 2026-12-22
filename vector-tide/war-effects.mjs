@@ -12,7 +12,7 @@ import {flareValue,glowValue} from './tune.mjs';
 import {rand} from './tracks.mjs';
 import {pools} from './war-ground.mjs';
 import {partAt} from './war-beasts.mjs';
-import {act,clamp,pose,soft,TAU} from './war-field.mjs';
+import {act,clamp,note,pose,soft,TAU} from './war-field.mjs';
 
 const {sin,cos,max,min,abs,sqrt,PI}=Math;
 const dusk=[.5,.36,.33],ash=[.13,.1,.13],gold=[1,.7,.3],amber=[1,.46,.12],white=[1,.94,.78],fog={value:new T.Color(0x5a4456)};
@@ -254,7 +254,7 @@ class Kitchen{
    }
    case 'burst':this.burst(p,at,q,size,e.rgb??gold,e.clods??5);break;
    case 'ring': // the note of a great bell runs through the dust
-    {const speed=e.speed??42,power=e.power??1,life=e.life??3.2,b=new T.Vector3(),c=new T.Vector3();
+    {const {speed,life}=note,power=e.power??1,b=new T.Vector3(),c=new T.Vector3();
      this.rings.push({at,x:p.x,z:p.z,speed,life,power});
      this.ring({x:p.x,y:ground,z:p.z},at,22,20,2.2,6,2.2,.7);
      // The front itself: the ground jumps where it passes, and only there.

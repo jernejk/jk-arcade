@@ -16,7 +16,7 @@ import {beasts} from './war-beasts.mjs';
 import {ramp} from './route-doom.mjs';
 import {tune} from './tune.mjs';
 
-const {max,min,abs,floor,sin,cos,atan2,hypot,PI}=Math;
+const {max,min,abs,floor,sin,cos,atan2,hypot,sqrt,exp,PI}=Math;
 export const TAU=PI*2;
 export const clamp=x=>x<0?0:x>1?1:x;
 export const soft=x=>{const w=clamp(x);return w*w*(3-2*w)};
@@ -84,12 +84,18 @@ export function spend(c,scale,metres,rate=tempo,how=0){
  return max(.05,min(s/(1-.15*slow),s+settling*slow/2));
 }
 
+// The note of a great bell runs over the field as a ring, so many metres a second
+// for so many seconds. Whoever it passes answers: the Ferrylights crouch behind
+// what they hold, the Choir sounds along.
+export const note={speed:42,life:3.2};
+const answer={ready:'brace',lock:'brace',loom:'ring'};
+
 // How far from the rail a body stays, in metres.
 const room={ferry:2.7,choir:2.7,clapper:4.4,wagon:5.6,cantor:7.5};
 class Part{
  constructor(stage,kind,look,q,x,face,scale){
   Object.assign(this,{stage,kind,look,scale,clips:stage.rigs[kind].clips,rest:rests[kind],list:[],now:0,
-   seed:(stage.count++*.618034)%1,upright:kind==='ferry'||kind==='choir',flight:false,ball:null,reach:0,lamps:lights[kind](look),lit:-1e3,dark:1e3,rank:0,mate:null});
+   seed:(stage.count++*.618034)%1,upright:kind==='ferry'||kind==='choir',flight:false,ball:null,reach:0,lamps:lights[kind](look),born:-1e3,lit:-1e3,dark:1e3,rank:0,mate:null});
   this.side=x<0?-1:1;
   [this.q,this.x]=this.safe(q,x);
   this.yaw=this.toward(face);
@@ -284,7 +290,7 @@ const lights={
 
 export class Stage{
  constructor(ground,length){
-  this.ground=ground;this.length=length;this.clock=clockwork(length);this.count=0;this.scenes=[];this.scene=null;
+  this.ground=ground;this.length=length;this.clock=clockwork(length);this.count=0;this.scenes=[];this.scene=null;this.notes=[];
   const {ferry,choir}=armies(),all=beasts();
   this.shapes={ferry,choir,...all};
   this.rigs=Object.fromEntries(Object.entries(this.shapes).map(([k,s])=>[k,s.rig??s.near.rig]));
@@ -341,9 +347,15 @@ export class Stage{
   this.scenes.push(scene);this.scene=scene;
   build(this);
   for(const part of scene.parts)part.close();
+  for(const e of scene.events)if(e.type==='ring'){const p=this.flat(e.q,e.x);this.notes.push({at:e.at,x:p.x,z:p.z,power:e.power??1})}
   this.settle(scene);
   this.scene=null;
   return scene;
+ }
+ // Does a note pass this place between those two seconds?
+ hears(q,x,from,until){
+  const p=this.flat(q,x);
+  return this.notes.some(n=>{const late=hypot(p.x-n.x,p.z-n.z)/note.speed;return late<note.life&&n.at+late>from-2&&n.at+late<until+.5});
  }
  // Nobody holds anything over the rail. Whoever would, moves out by as much as it
  // takes, and whoever fights them comes along: a `knot` is a list of parts, with
@@ -363,7 +375,7 @@ export class Stage{
       const frames=span(part,a.clip),n=frames.length-1,f=wrapped(this.heading(q)+part.side*PI/2-yaw)/TAU*rays+rays,k=floor(f),w=f-k;
       const most=reach=>{need=max(need,1.02*part.scale*(reach[k%rays]*(1-w)+reach[(k+1)%rays]*w)-free)};
       // A blow is exact. Whoever walks or waits may be anywhere in their round.
-      if(a.mode!==ACT)most(frames.all);
+      if(a.mode!==ACT){most(frames.all);if(a.mode===IDLE&&answer[a.clip]&&this.hears(q,x,a.at,until))most(span(part,answer[a.clip]).all)}
       else for(let i=floor(((s-a.at)*a.beat+a.u)*n),end=i+2+.1*a.beat*n;i<end;i++)most(frames[part.clips[a.clip].loop?i%n:min(i,n)]);
      }
      if(a.mode===IDLE&&s>=a.at+a.over)break;
@@ -391,6 +403,34 @@ export class Stage{
 
 // --- drawing it ----------------------------------------------------------------
 
+// A note goes over the ranks like a gust over grain: everybody leans with it,
+// swings back and stands. Nobody is pushed out over the rail.
+const leaned=new T.Quaternion(),sounding=[];let heard=NaN,hall=null;
+function bend(part,a,S,q,x){
+ const {stage}=part,{position,quaternion}=pose,reach=note.speed*note.life;
+ if(S!==heard||stage!==hall){
+  heard=S;hall=stage;sounding.length=0;
+  for(const n of stage.notes)if(S>n.at-.3&&S<n.at+note.life+2)sounding.push(n);
+ }
+ for(let i=0;i<sounding.length;i++){
+  const n=sounding[i];let ux=position.x-n.x,uz=position.z-n.z;
+  const d=sqrt(ux*ux+uz*uz),age=S-n.at-d/note.speed;
+  if(d<6||d>reach||age<-.3||age>2)continue;
+  const k=n.power*(1-(d/reach)**2),echo=a.mode===IDLE&&pose.second===null?answer[a.clip]:undefined;
+  if(echo){
+   const bell=part.kind==='choir',w=bell?soft((age+.3)/.3)*(1-soft((age-1.5)/.5)):min(1,1.5*k)*soft((age+.14)/.26)*(1-soft((age-.5)/.9));
+   if(w>0){pose.second=echo;pose.blend=w;pose.v=bell?clamp((age+.42)/2.3):part.seed+S*.6}
+  }
+  if(age<=0)continue;
+  ux/=d;uz/=d;
+  if(abs(x)<30){
+   const on=stage.heading(q)+part.side*PI/2,ix=sin(on),iz=cos(on),over=ux*ix+uz*iz;
+   if(over>0){const w=over*(1-soft((abs(x)-stage.ground.edge(q)-5)/9));ux-=ix*w;uz-=iz*w}
+  }
+  const most=(part.kind==='choir'?.36:.72)*(a.mode===IDLE?1:a.mode===GAIT?.7:.5),turn=.5*most*min(1.1,k)*(1-exp(-11*age))*exp(-1.9*age)*cos(3.3*age),s=sin(turn);
+  quaternion.premultiply(leaned.set(uz*s,0,-ux*s,cos(turn)));
+ }
+}
 // One pose of one part: place, turn, clip rows. Everything on the field goes
 // through here, also the tests.
 export const pose={position:new T.Vector3(),quaternion:new T.Quaternion(),normal:new T.Vector3(),clip:'',u:0,second:null,v:0,blend:0};
@@ -408,6 +448,8 @@ export function act(part,S,t){
   if(b&&S-a.at<.4){pose.second=b.clip;pose.v=part.seed+S*b.beat;pose.blend=1-soft((S-a.at)/.4)}
   return true;
  }
+ // Whoever comes through a gate isn't there before.
+ if(S<part.born)return false;
  const list=part.list;let i=min(part.now,list.length-1);
  while(i>0&&S<list[i].at)i--;
  while(i<list.length-1&&S>=list[i+1].at)i++;
@@ -428,15 +470,20 @@ export function act(part,S,t){
   const a=n.z*tilt,b=-n.x*tilt,w=1+n.y;
   quaternion.set(a*c-b*s,w*s,a*s+b*c,w*c).normalize();
  }else quaternion.set(0,s,0,c);
+ if(part.upright&&tilt<.5&&part.stage.notes.length)bend(part,a,S,q,x);
  return true;
 }
-// The finished matrix of one joint in the pose that was just struck. Lamps are
-// soft things, so the blend is left out.
+// The finished matrix of one joint in the pose that was just struck, blended the
+// way the shader does it, so a lamp never jumps off its pole.
 const mixed=new Float32Array(16);
+function row(part,clip,u,joint,weight){
+ const c=part.clips[clip],{rows}=part.stage.rigs[part.kind],f=c.start+c.frames*(c.loop?u-floor(u):clamp(u)),i=floor(f),w=f-i,a=rows[i][joint].elements,b=(rows[i+1]??rows[i])[joint].elements;
+ if(weight===1)for(let k=0;k<16;k++)mixed[k]=a[k]+(b[k]-a[k])*w;
+ else for(let k=0;k<16;k++)mixed[k]+=(a[k]+(b[k]-a[k])*w-mixed[k])*weight;
+}
 export function bone(part,joint){
- const lead=pose.blend>.5,c=part.clips[lead?pose.second:pose.clip],u=lead?pose.v:pose.u,{rows}=part.stage.rigs[part.kind];
- const f=c.start+c.frames*(c.loop?u-floor(u):clamp(u)),i=floor(f),w=f-i,a=rows[i][joint].elements,b=(rows[i+1]??rows[i])[joint].elements;
- for(let k=0;k<16;k++)mixed[k]=a[k]+(b[k]-a[k])*w;
+ row(part,pose.clip,pose.u,joint,1);
+ if(pose.second&&pose.blend>.004)row(part,pose.second,pose.v,joint,min(.9999,pose.blend));
  return mixed;
 }
 

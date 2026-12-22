@@ -8,6 +8,7 @@ import {Section,TAU} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
 import {battlefield} from './war.mjs';
+import {askew,gates} from './war-scenes.mjs';
 import {corona} from './breach.mjs';
 import {jets} from './jets.mjs';
 import {spot} from './spots.mjs';
@@ -460,8 +461,9 @@ function ruinedDeck(k,g,name,x,z,width,tone){
 // Reinforcements arrive in waves on the empty shoulders between takes.
 // An opening with a rim like the edge of a sun, a line of spear tips and the
 // glint on the shields read from the driving line even when the driver never
-// sees a Director shot.
-function reinforcements(k,bank){
+// sees a Director shot. Five of them hold the gate, and the Ferrylights run out
+// between them (see `relief` in war-scenes.mjs).
+function reinforcements(k,bank,{ground,facing}){
  const rank=new Section(),horizon=new Section();
  const rim=(i,r,z=0)=>[Math.cos(i*TAU/24)*r,Math.sin(i*TAU/24)*r,z];
  for(let i=0;i<24;i++)horizon.face(['#ffad71','#6d3151','#6d3151'],[0,-.31,-.056],rim(i,1,-.056),rim(i+1,1,-.056));
@@ -479,18 +481,13 @@ function reinforcements(k,bank){
  // The passing sites never overlap. Reuse the rig and move it only in
  // the interval between waves, keeping a seek independent of frame time.
  // The second one opens on the right: the sky on the left belongs to the
- // belfry that comes down there.
- const waves=[[1.412,-37,16,1.379],[1.537,42,20,1.491],[1.632,-34,13,1.594],[1.708,42,19,1.67]]
-  .map(([at,x,r,begin])=>{
-   const marker=k.site(at,x);marker.removeFromParent();
-   return {marker,at,r,begin,side:Math.sign(x)};
-  });
- const ledge=new Section();
- ledge.face(0x453c4d,[-12,0,-4],[12,0,-4],[12,0,16],[-12,0,16]);
- ledge.face(0x342b40,[-12,0,16],[12,0,16],[11,-12,14],[-11,-12,14]);
- for(const d of [-1,1])ledge.face(0x493d4a,[12*d,0,-4],[12*d,0,16],[11*d,-12,14],[11*d,-12,-3]);
- const g=k.actor(bank,'Reinforcement ledge',...waves[0].marker.position.toArray(),ledge);
- g.rotation.y=waves[0].marker.rotation.y-waves[0].side*.38;
+ // belfry that comes down there. All of them stand on the field itself.
+ const waves=gates.map(([at,x,r,begin])=>{
+  const place=new Vector3(),yaw=facing(at,x,askew),lie=ground.place(at,x,place).clone().applyAxisAngle(up,-yaw);
+  return {place,yaw,at,r,begin,slope:new Quaternion().setFromUnitVectors(up,lie)};
+ });
+ const g=k.node(bank,...waves[0].place.toArray(),'Reinforcement ledge');
+ g.rotation.y=waves[0].yaw;
  // The lip of the light lies on the edge of the picture, wherever that is while
  // it grows. Its loops reach a quarter further out and stay off the road.
  const opening=k.node(g,0,12,0,'Beyond the breach'),view=k.actor(opening,'The other side',0,0,0,horizon),lip=.78;
@@ -503,18 +500,17 @@ function reinforcements(k,bank){
   const wave=waves.find(({begin,at})=>p>begin-.015&&p<Math.min(at+.021,1.721));
   g.visible=!!wave;
   if(!wave)return;
-  const {marker,side,at,r,begin}=wave;
-  g.position.copy(marker.position);
-  g.rotation.y=marker.rotation.y-side*.38;
-  const open=ramp(p,begin,begin+.011),march=ramp(p,begin+.009,at+.002);
+  const {place,yaw,r,begin,slope}=wave;
+  g.position.copy(place);g.rotation.y=yaw;
+  const open=ramp(p,begin,begin+.011);
   opening.position.y=r*.8;
   opening.scale.setScalar(r);
   view.scale.setScalar(Math.max(.001,ramp(open,0,.9)));
   gate.set(t,open);
   opening.localToWorld(warmth.position.set(0,-.1,.4));warmth.power=1.5*open;
-  squad.visible=march>0;
+  squad.visible=p>begin+.009;
   squad.scale.setScalar(.03+1.09*ramp(p,begin+.009,begin+.014));
-  squad.position.z=8*march;
+  squad.quaternion.copy(slope);
  };
 }
 
@@ -618,8 +614,8 @@ function fallingAsh(k,stage,figure){
 }
 function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
- const {bank:escarpment,armies}=battlefield(k,course,group,{scene,camera,sky});
- const assemble=reinforcements(k,escarpment),{dive,fly}=raiders(k,escarpment);
+ const {bank:escarpment,ground,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
+ const assemble=reinforcements(k,escarpment,{ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
  ruinedDeck(k,line,'Broken field stones under the line',35,2,32,0x414057);
