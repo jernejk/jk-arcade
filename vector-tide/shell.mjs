@@ -2,7 +2,7 @@
 // light climb over them, and the rim and the foot burn. When it breaks, the break
 // starts where the dome was hit: facet after facet comes loose, tumbles and dies.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue } from './tune.mjs'
 
 // A dome of radius 1 that stands on y = 0. Scale and place the mesh as you like.
 // `hit` is where on the dome the blow lands.
@@ -28,7 +28,7 @@ export function shell({ detail = 3, hit = [0, .43, .9], core = '#f0f6ff', body =
   const material = new T.ShaderMaterial({
     fog:true, transparent:true, depthWrite:false, side:T.DoubleSide, premultipliedAlpha:true,
     uniforms:{
-      ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, shatter:{ value:0 }, fade:{ value:1 }, burn:glowValue,
+      ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, shatter:{ value:0 }, fade:{ value:1 }, burn:flareValue,
       hit:{ value:new T.Vector3(...hit) }, core:{ value:new T.Color(core) }, body:{ value:new T.Color(body) }, edge:{ value:new T.Color(edge) }
     },
     vertexShader:`
@@ -67,7 +67,7 @@ void main(){
  float flare=smoothstep(0.,.1,vLoose)*(1.-vLoose*vLoose);
  c=mix(c,body*(.5+.5*glow)+core*(line*.9+.35*glow*glow),flare*.8);hide=mix(hide,.72,flare*.8);
  float air=exp(-fogDensity*fogDensity*vFar*vFar),on=fade*air;
- gl_FragColor=vec4(c*on*mix(1.,burn,.7),hide*on);
+ gl_FragColor=vec4(c*on*burn,hide*on);
  #include <colorspace_fragment>
 }`
   })

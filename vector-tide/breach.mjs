@@ -3,7 +3,7 @@
 // it. `corona()` is a gate you can look through, with a rim like the edge of a sun.
 // Both are one flat disc in their own XY plane, facing +z, and one draw call.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue } from './tune.mjs'
 
 const noise = `
 float breachHash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -33,7 +33,7 @@ function disc(radius, fragmentShader, colors, extra, name) {
   const material = new T.ShaderMaterial({
     vertexShader, fragmentShader:head + fragmentShader, fog:true, transparent:true, depthWrite:false, side:T.DoubleSide, premultipliedAlpha:true,
     uniforms:{
-      ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, burn:glowValue, size:{ value:radius },
+      ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, burn:flareValue, size:{ value:radius },
       ...Object.fromEntries(Object.entries(colors).map(([key, value]) => [key, { value:new T.Color(value) }])), ...extra
     }
   })
@@ -111,7 +111,7 @@ void main(){
   c+=mix(core,body,wave)*exp(-ring*ring)*(1.-wave)*(1.-wave)*1.4;
  }
  float rim=smoothstep(1.,.84,r)*lit,air=clearAir();
- gl_FragColor=vec4(c*rim*air*mix(1.,burn,.75),clamp(hide,0.,1.)*rim*mix(1.,air,.5));
+ gl_FragColor=vec4(c*rim*air*burn,clamp(hide,0.,1.)*rim*mix(1.,air,.5));
  #include <colorspace_fragment>
 }`, { core, body, edge, deep }, { mouth:{ value:mouth }, depth:{ value:depth }, turn:{ value:turn }, arcs:{ value:arcs }, wave:{ value:0 } }, name)
   const { uniforms } = mesh.material

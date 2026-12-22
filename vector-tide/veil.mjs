@@ -1,7 +1,7 @@
 // A curtain of light that fills an arch. Its threads fork again and again on their
 // way up, and pulses climb them. It parts for whoever rides through.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue } from './tune.mjs'
 
 // The arch is half an ellipse, `wide` to each side and `high`, on legs that go
 // `down` metres. The curtain hangs in its own XY plane with the middle at 0, 0.
@@ -10,7 +10,7 @@ export function veil(wide, high, { down = 3, forks = 5, core = '#f3fff6', body =
   const material = new T.ShaderMaterial({
     fog:true, transparent:true, depthWrite:false, side:T.DoubleSide, premultipliedAlpha:true,
     uniforms:{
-      ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, part:{ value:0 }, burn:glowValue,
+      ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, part:{ value:0 }, burn:flareValue,
       core:{ value:new T.Color(core) }, body:{ value:new T.Color(body) }, edge:{ value:new T.Color(edge) }
     },
     vertexShader:`
@@ -45,7 +45,7 @@ void main(){
  float cut=smoothstep(open-.02,open+.05,gap+.001),burned=exp(-pow((gap-open-.03)*17.,2.))*smoothstep(0.,.08,part)*(1.-smoothstep(.75,1.,part));
  c=c*cut+(core*.4+body*.7)*burned;hide=hide*cut+burned*.5;
  float on=power*exp(-fogDensity*fogDensity*vFar*vFar)*(1.-smoothstep(.985,1.,reach));
- gl_FragColor=vec4(c*on*mix(1.,burn,.7),hide*on);
+ gl_FragColor=vec4(c*on*burn,hide*on);
  #include <colorspace_fragment>
 }`
   })

@@ -8,11 +8,11 @@
 //  · a wide self-lit face becomes a backlit panel or a lamp-lit window,
 //  · dark paint, lit walls, ships and people catch the light of the neon around
 //    them, and big upright walls turn into glass with rooms behind it,
-//  · the road mirrors the signs it passes.
-// It works in every quality mode. Where the renderer can draw bloom, it raises
-// `glowValue` in tune.mjs and the same tubes start to burn.
+//  · the road takes on the colours of the signs it passes.
+// It works in every quality mode. Where the renderer draws light brighter than
+// white, light.mjs makes lamps burn, and this file says which part of one does.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import './light.mjs'
 import { neonLight, peak } from './neon-light.mjs'
 import { strips, walls } from './shine-faces.mjs'
 import { nightShow } from './nights.mjs'
@@ -131,7 +131,7 @@ vec3 caught(vec3 paint,vec3 n,vec3 at,vec3 v){
  add+=body*shineBelow*exp(-max(at.y,0.)*.024)*clamp(.5-.5*n.y,0.,1.);
  // The sun in the windows. Each pane hangs a little differently, so they flare
  // up one after the other as you go past.
- if(paneGlass>.02)add+=shineSunTint*pow(max(dot(r,shineSun),0.),160.)*paneGlass*1.4;
+ if(paneGlass>.02)add+=shineSunTint*pow(max(dot(r,shineSun),0.),160.)*paneGlass*1.4*sunSeen;
  // A sheen of sky at a flat angle, and the blurred colours of whatever burns
  // across the street. Lawns and squares get next to none, or they turn grey.
  add+=skyAt(r)*f*shineSheen*(.04+.96*flatness)*(1.+.8*paneGlass);
@@ -151,8 +151,12 @@ vec3 caught(vec3 paint,vec3 n,vec3 at,vec3 v){
 const lampText = `
 varying vec4 vStrip;
 varying vec3 vPlace,vRound;
-uniform float shineBurn,shineFlow,shineBand,shineHeat;
+uniform float shineFlow,shineBand,shineHeat;
 ${surface}
+// Two notes for later: how much of a lamp's heat belongs to this pixel, and the
+// light that a painted wall catches from others. That must never burn itself.
+float lampShare=1.;
+vec3 lampCaught=vec3(0.);
 // Hot metal and lava: slow bright cells that sink along the surface.
 vec3 molten(vec3 c,vec3 at,float live){
  float hot=shineHeat*live*smoothstep(.12,.45,c.r-c.b);
@@ -169,6 +173,9 @@ vec3 lampLight(vec3 c){
  float live=smoothstep(.07,.42,top);
  float wide=vStrip.z*8.,tube=step(.5,vStrip.w)*step(.01,wide),seed=fract(vStrip.w*2.);
  float power=1.;
+ // A lamp that burns turns white by itself where it is hottest. The hotter it is,
+ // the less white it needs from here.
+ float white=inversesqrt(surfaceLight.x);
  // Slow light moves through the whole city, as if it all hangs on one wire.
  float way=dot(vPlace,vec3(.0113,.006,.0149));
  power+=.07*sin(way*5.3-shineTime*1.1+seed);
@@ -179,37 +186,38 @@ vec3 lampLight(vec3 c){
  if(dot(vRound,vRound)>.1){
   // A round tube is hottest where it faces the eye.
   float core=pow(abs(dot(normalize(vRound),v)),5.);
-  c=mix(c*(1.-.26*vivid),mix(c,vec3(1.),.62),core*vivid*live);
-  c*=mix(1.,power,live)*(1.+(shineBurn-1.)*live*(.7+1.1*core));
+  c=mix(c*(1.-.26*vivid),mix(c,vec3(1.),.62*white),core*vivid*live)*mix(1.,power,live);
+  lampShare=.6+.6*core;
  }else if(tube>.5&&wide>1.5){
   // A ribbon: two bright rims, and light that drifts along the body.
   float d=(.5-abs(vStrip.x-.5))*wide;
   float rim=exp(-d*d*22.)*(1.-smoothstep(.1,.5,fine)),drift=.5+.5*sin(way*41.-shineTime*1.7+vStrip.x*2.);
   vec3 body=c*mix(1.,.5+.2*exp(-d*1.5)+.16*drift,shineBand*vivid);
-  c=mix(body,mix(c,vec3(1.),.55)*(1.+.25*vivid),rim*shineBand*vivid*live)*mix(1.,power,live);
-  c*=1.+(shineBurn-1.)*live*(.45+1.1*rim*shineBand);
+  c=mix(body,mix(c,vec3(1.),.55*white)*(1.+.25*vivid),rim*shineBand*vivid*live)*mix(1.,power,live);
+  lampShare=.45+.7*rim*shineBand;
  }else if(tube>.5){
   float edge=abs(vStrip.x-.5)*2.;
   // Seen from far away a tube is thinner than a pixel. Keep its colour then.
   float thin=1.-smoothstep(.12,.5,fine);
   // A thick stroke, like an arrow on a corner sign, keeps more of its colour.
   float core=exp(-edge*edge*mix(8.,15.,smoothstep(.25,.8,wide)))*thin;
-  c=mix(c*(1.-.2*thin*vivid),mix(c,vec3(1.),mix(.7,.5,smoothstep(.25,.8,wide))),core*vivid*live);
+  c=mix(c*(1.-.2*thin*vivid),mix(c,vec3(1.),mix(.7,.5,smoothstep(.25,.8,wide))*white),core*vivid*live);
   // One tube in forty has seen better days. It dims at most twice a second.
   if(seed>.975&&vivid>.35){
    float tick=shineTime*1.7+seed*40.;
    power*=1.-.62*step(.74,shineHash(vec2(floor(tick),seed*91.)));
   }
-  power=mix(1.,power,live);
-  c*=power*(1.+(shineBurn-1.)*live*(.85+.9*core+.5*vivid));
+  c*=mix(1.,power,live);
+  lampShare=.7+.5*core+.2*vivid;
  }else if(wide>.01){
   vec2 q=abs(vStrip.xy-.5)*2.;
   float rim=1.-(1.-smoothstep(.45,1.08,q.x))*(1.-.6*smoothstep(.62,1.05,q.y));
   float window=(1.-smoothstep(.3,.62,vivid))*smoothstep(.45,.9,wide)*(1.-smoothstep(4.2,6.,wide));
   float lit=mix(1.1-.36*rim*rim,(.66+.56*seed)*(1.12-.42*rim),window);
   c*=mix(1.,lit*mix(power,1.,window),live);
-  c*=1.+(shineBurn-1.)*live*mix(.62,.42,window);
- }else c*=mix(1.,power,live*.5)*(1.+(shineBurn-1.)*live*.55);
+  // A pale sign is bright enough. More heat would only flatten it to white.
+  lampShare=mix(.62,.42,window)*(.5+.5*vivid);
+ }else{c*=mix(1.,power,live*.5);lampShare=.7;}
  if(tube<.5||wide>1.5){
   if(shineHeat>0.)c=molten(c,vPlace,live);
   if(shineGem>0.)c=gem(c,n,vPlace,v);
@@ -217,7 +225,8 @@ vec3 lampLight(vec3 c){
  // A dark colour is paint, not light. It catches what the lamps give off.
  if(live<.98){
   vec3 skin=facade(paint);
-  c+=(1.-live)*(skin-paint+caught(skin,n,vPlace,v));
+  c+=(1.-live)*(skin-paint);
+  lampCaught=(1.-live)*caught(skin,n,vPlace,v);
  }
  return c;
 }`
@@ -253,7 +262,7 @@ vec3 glint(vec3 normal,vec3 toEye,vec3 n,vec3 at,vec3 v){
  #if NUM_DIR_LIGHTS > 0
   vec3 sun=directionalLights[0].direction;
   float lobe=max(dot(normal,normalize(sun+normalize(toEye))),0.);
-  sum+=directionalLights[0].color*smoothstep(0.,.3,dot(normal,sun))*(.035*pow(lobe,8.)+(.14+.5*gilt)*pow(lobe,44.));
+  sum+=directionalLights[0].color*sunSeen*smoothstep(0.,.3,dot(normal,sun))*(.035*pow(lobe,8.)+(.14+.5*gilt)*pow(lobe,44.));
  #endif
  float top=max(coat.r,max(coat.g,coat.b));
  vec3 tint=coat/max(top,.04);
@@ -277,48 +286,42 @@ uniform float shineTime,shineWet,shineFlow,shineRain;
 ${noise}
 ${around}
 // Rings where drops land: two layers of cells, one drop at a time in each.
-vec3 rings(vec2 p){
- vec3 sum=vec3(0.);
+float rings(vec2 p){
+ float sum=0.;
  for(float i=0.;i<2.;i++){
   vec2 cell=floor(p),q=fract(p)-.5;
   float clock=shineTime*(1.15+i*.3)+shineHash(cell+i*17.)*9.,t=fract(clock);
   q-=(vec2(shineHash(cell+floor(clock)*3.1),shineHash(cell.yx+floor(clock)*5.7))-.5)*.44;
-  float d=length(q),ring=(1.-smoothstep(0.,.07,abs(d-t*.28)))*(1.-t)*(1.-t);
-  sum+=vec3(q/max(d,.01),1.)*ring;
+  sum+=(1.-smoothstep(0.,.07,abs(length(q)-t*.28)))*(1.-t)*(1.-t);
   p=p*1.43+7.3;
  }
  return sum;
 }
 vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
- vec3 n=normalize(vUp),v=normalize(cameraPosition-vPlace);
- float lum=dot(c,vec3(.3,.5,.2));
- // Pools of colour under the signs and along both rails.
- vec3 add=neonAt(vPlace+n*2.6)*(c*1.1+.011+lum*.4);
- // Puddles: standing water between patches of dry, rough asphalt.
- float puddle=smoothstep(.36,.66,shineNoise(vPlace.xz*.13)*.6+shineNoise(vPlace.xz*.53)*.4);
- float grain=shineNoise(vPlace.xz*2.7)*.5+shineNoise(vPlace.xz*7.1)*.5;
- float wet=shineWet*(.62+.38*puddle)*(1.-.35*(1.-puddle)*grain);
- float f=.03+.97*pow(1.-max(dot(n,v),0.),4.6);
- vec3 r=reflect(-v,n);
- r=normalize(r+vec3(grain-.5,0.,shineNoise(vPlace.zx*2.3+7.)-.5)*.09*(1.-.6*puddle));
+ vec3 n=normalize(vUp),v=normalize(cameraPosition-vPlace),paint=min(c,vec3(1.));
+ float lum=dot(paint,vec3(.3,.5,.2)),wet=soaked;
+ // Pools of colour under the signs and along both rails, and of whatever burns
+ // close by.
+ vec3 add=neonAt(vPlace+n*2.6)*(paint*1.1+.011+lum*.4)+spotsAt(vPlace,n)*(paint*1.4+.014+lum*.4);
+ // The finishing passes mirror the whole picture in a wet road. Without them it
+ // gets a sheen of sky, broken up by puddles, and the glint of an engine.
+ if(surfaceWet.x<=0.){
+  float puddle=smoothstep(.36,.66,shineNoise(vPlace.xz*.13)*.6+shineNoise(vPlace.xz*.53)*.4);
+  float grain=shineNoise(vPlace.xz*2.7)*.5+shineNoise(vPlace.xz*7.1)*.5;
+  float f=.03+.97*pow(1.-max(dot(n,v),0.),4.6);
+  vec3 r=normalize(reflect(-v,n)+vec3(grain-.5,0.,shineNoise(vPlace.zx*2.3+7.)-.5)*.09*(1.-.6*puddle));
+  wet=shineWet*(.62+.38*puddle)*(1.-.35*(1.-puddle)*grain);
+  add+=skyAt(r)*f*wet*.2+spotsIn(vPlace,r)*(.05+f)*(.2+wet);
+ }
  if(shineRain>0.){
-  float far=length(cameraPosition-vPlace),near=shineRain*(1.-smoothstep(14.,34.,far));
-  if(near>0.){
-   vec3 drop=rings(vPlace.xz*1.25)*near;
-   r=normalize(r+vec3(drop.x,0.,drop.y)*.55);
-   add+=(neonAt(vPlace+n*2.)*.4+skyMid*.12+.02)*drop.z*(.35+.65*puddle);
-  }
+  float near=shineRain*(1.-smoothstep(14.,34.,length(cameraPosition-vPlace)));
+  if(near>0.)add+=(neonAt(vPlace+n*2.)*.4+skyMid*.12+.02)*rings(vPlace.xz*1.25)*near*(.35+.65*wet);
  }
- if(neonGloss>0.){
-  vec3 seen=neonAt(vPlace+r*8.)*.3+neonAt(vPlace+r*18.)*.6+neonAt(vPlace+r*33.)*.8+neonAt(vPlace+r*54.)*.8;
-  add+=seen*f*wet*neonGloss*.8;
- }
- add+=skyAt(r)*f*wet*.2+spotsAt(vPlace,n)*(c*1.4+.014+lum*.4)+spotsIn(vPlace,r)*(.05+f)*(.2+wet);
  // Two lines of light in the road, with pulses that run ahead of the pack.
  float u=abs(lane.x-.5),line=1.-smoothstep(.0012,.0012+max(fwidth(u)*1.4,.0004),abs(u-.1705));
  if(shineFlow>0.){
   float run=fract(lane.y*.21-shineTime*1.6);
-  add+=shineAccent*tint*line*shineFlow*(.16+1.5*run*run*run*(1.-smoothstep(.97,1.,run)));
+  add+=shineAccent*tint*line*shineFlow*surfaceLight.x*(.16+1.5*run*run*run*(1.-smoothstep(.97,1.,run)));
  }
  return c+add;
 }`
@@ -327,7 +330,7 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
 // ships keep their materials between races, so these objects must stay the same.
 const number = () => ({ value:0 }), color = () => ({ value:new T.Color() })
 const shared = {
-  shineTime:number(), shineBurn:glowValue, shineFlow:number(), shineWet:number(), shineSheen:number(), shineGlint:number(), shineMetal:number(),
+  shineTime:number(), shineFlow:number(), shineWet:number(), shineSheen:number(), shineGlint:number(), shineMetal:number(),
   shineGlass:number(), shineRooms:number(), shineBand:number(), shineAccent:color(), shineGem:number(), shineHeat:number(), shineRain:number(),
   shineBelow:color(), shineSun:{ value:new T.Vector3(0, 1, 0) }, shineSunTint:color(),
   neonMap:{ value:null }, neonFrom:{ value:new T.Vector3() }, neonScale:{ value:new T.Vector3(1, 1, 1) },
@@ -368,9 +371,13 @@ const unfold = `
 const kinds = {
   lamp:{ text:lampText,
     vertex:vertex('attribute vec4 strip,pane;varying vec4 vStrip,vPane;varying vec3 vPlace,vRound;', unfold + place + panes),
+    // A material may bring the shared glow as its colour. That is heat, not paint.
     fragment:[
       ['#include <common>', '', lampText],
-      ['#include <color_fragment>', '', '\n diffuseColor.rgb=lampLight(diffuseColor.rgb);']] },
+      ['#include <color_fragment>', '', `
+ float shineOwn=max(1.,max(diffuse.r,max(diffuse.g,diffuse.b)));
+ diffuseColor.rgb=lampLight(diffuseColor.rgb/shineOwn)*shineOwn;`],
+      ['#include <opaque_fragment>', 'outgoingLight+=lampCaught;\n']] },
   deck:{ text:deckText,
     vertex:vertex('varying vec3 vPlace,vUp;', 'vUp=mat3(modelMatrix)*normal;' + place),
     fragment:[
@@ -385,7 +392,7 @@ const kinds = {
  vec3 shineToEye=(vec4(vViewPosition,0.)*viewMatrix).xyz;
  measure(cameraPosition-shineToEye,normalize(cross(dFdx(-shineToEye),dFdy(-shineToEye))));
  diffuseColor.rgb=coated(facade(diffuseColor.rgb));`],
-      ['#include <emissivemap_fragment>', '', '\n totalEmissiveRadiance+=litLight(normal,vViewPosition);']] }
+      ['#include <opaque_fragment>', 'outgoingLight+=litLight(normal,vViewPosition);\n']] }
 }
 
 // Chain behind whatever the material already does to its shader.
@@ -404,6 +411,7 @@ function patch(material, key) {
     for (const name in shared) if (new RegExp('uniform[^;]*\\b' + name + '\\b').test(kind.text)) shader.uniforms[name] = shared[name]
   }
   material.customProgramCacheKey = () => base + '|' + key
+  if (key === 'lamp') material.defines = { ...material.defines, LAMP_SHARE:'' }
   material.needsUpdate = true
   return true
 }

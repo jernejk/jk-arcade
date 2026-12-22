@@ -2,7 +2,7 @@
 // pool of light where they hit the ground. Drawn with additive light and moved by
 // a shader, so a whole ring of engines is one draw call.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue } from './tune.mjs'
 
 const noise = `
 float jetHash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -18,7 +18,7 @@ function glowing(vertexShader, fragmentShader, uniforms) {
   return new T.ShaderMaterial({
     vertexShader, fragmentShader, fog:true, transparent:true, depthWrite:false, side:T.DoubleSide, premultipliedAlpha:true,
     // Three keeps the fog values up to date for a material that asks for fog.
-    uniforms:{ ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, burn:glowValue, ...uniforms }
+    uniforms:{ ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, burn:flareValue, ...uniforms }
   })
 }
 const tint = value => ({ value:new T.Color(value) })

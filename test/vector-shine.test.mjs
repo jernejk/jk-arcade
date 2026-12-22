@@ -12,6 +12,9 @@ import {breach,corona} from '../vector-tide/breach.mjs'
 import {shell} from '../vector-tide/shell.mjs'
 import {veil} from '../vector-tide/veil.mjs'
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs'
+import {glow,glowValue,flareValue,burn} from '../vector-tide/tune.mjs'
+import {develop} from '../vector-tide/grade.mjs'
+import {chapters,lookOf} from '../vector-tide/looks.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
 const course=id=>buildCourse(tracks.find(t=>t.id===id))
@@ -118,6 +121,13 @@ test('the kit finds every hook in this version of Three and hands over every val
     }
     assert.ok(material.customProgramCacheKey().includes('|'),'the patched program is not shared with a plain one')
   }
+  // light.mjs heats lamps. This kit only says how much of a lamp each pixel is,
+  // and adds the light a wall catches after that, so it never burns as well.
+  const text=compiled(lamp,'basic').fragmentShader
+  assert.ok('LAMP_SHARE' in lamp.defines&&!('LAMP_SHARE' in (ground.defines??{})))
+  assert.ok(text.indexOf('*lampShare')>text.indexOf('lampLight(diffuseColor.rgb'),'the share is known before the heat is spent')
+  assert.ok(text.indexOf('outgoingLight+=lampCaught')>text.indexOf('*lampShare'))
+  assert.ok(compiled(lit,'lambert').fragmentShader.includes('sunSeen'),'a highlight needs to know about the shadow')
   const camera=new T.PerspectiveCamera(),values={...compiled(ground,'basic').uniforms,...compiled(lit,'lambert').uniforms}
   kit.update(1,'high',camera)
   assert.ok(values.neonGloss.value>0&&values.shineGlass.value>0&&values.shineGlint.value>0&&values.shineMetal.value>0)
@@ -127,6 +137,29 @@ test('the kit finds every hook in this version of Three and hands over every val
   }
   kit.dispose()
   assert.equal(values.neonGain.value,0,'the next circuit never sees this one’s signs')
+})
+
+// What the eye gets to see of a colour that a shader wrote, without the bloom.
+const decode=x=>(x<=.04045?x/12.92:((Math.min(x,1)+.055)/1.055)**2.4)+Math.max(0,x-1)*2.27
+test('a flame keeps its colour in every light of the story, and a warm wall stays warm',()=>{
+  burn(1)
+  assert.equal(flareValue.value,1);assert.equal(glowValue.value,1)
+  const looks=[...chapters.map(([,look])=>look),...tracks.map(lookOf)]
+  for(const look of looks){
+    burn(look.heat,look.exposure)
+    assert.equal(glow.g,look.heat)
+    const flame=[.2,.62,1].map(x=>decode(x*flareValue.value)),[r,g,b]=develop(flame,look)
+    assert.ok(b>g+.1&&g>r+.12,`plasma turns to ${[r,g,b].map(x=>x.toFixed(2))} at exposure ${look.exposure}`)
+    const ember=[1,.42,.12].map(x=>decode(x*flareValue.value)),[red,green,blue]=develop(ember,look)
+    assert.ok(red>green+.2&&green>blue,`fire turns to ${[red,green,blue].map(x=>x.toFixed(2))}`)
+  }
+  burn(1)
+  const plain={exposure:1,contrast:1,colour:1,edge:0,low:[1,1,1],light:[1,1,1]}
+  for(const c of [[.1,.4,.7],[.5,.5,.5],[0,0,0]])develop(c.map(decode),plain).forEach((x,i)=>assert.ok(Math.abs(x-c[i])<.004,'at rest nothing changes'))
+  const warm={...plain,low:[1.1,.94,.92],light:[1.12,1,.84]},wall=develop([.6,.6,.6].map(decode),warm)
+  assert.ok(wall[0]>wall[2]+.1,'grey stone still takes the warm light: '+wall)
+  const lamp=develop([5,5,5],warm)
+  assert.ok(lamp[2]>.97,'white heat stays white: '+lamp)
 })
 
 test('every circuit says what it is made of',()=>{

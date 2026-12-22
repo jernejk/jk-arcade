@@ -2,12 +2,12 @@
 // signs it falls past, searchlights that sweep the clouds, and a web of light that
 // thinks. Each of them is one draw call and moves in its shader.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue } from './tune.mjs'
 import { rand } from './tracks.mjs'
 
 const glowing = (vertexShader, fragmentShader, uniforms) => new T.ShaderMaterial({
   vertexShader, fragmentShader, fog:true, transparent:true, premultipliedAlpha:true, depthWrite:false, side:T.DoubleSide,
-  uniforms:{ ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, burn:glowValue, ...uniforms }
+  uniforms:{ ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, burn:flareValue, ...uniforms }
 })
 const card = new Float32Array([-.5,0,0, .5,0,0, .5,1,0, -.5,1,0])
 function cards(count, columns) {

@@ -2,7 +2,7 @@
 // with nine tails that keeps an eye on the riders, and a whale with her calf.
 // A figure is one low-poly shape. Its tails, fins and head move in the shader.
 import * as T from './three.mjs'
-import { glowValue } from './tune.mjs'
+import { flareValue } from './tune.mjs'
 
 const { PI, sin, cos, sqrt } = Math
 
@@ -177,7 +177,7 @@ const fragmentShader = `
 export function hologram(kind, geometry, { core = '#ffffff', body = '#39b8ff', edge = '#7fe9ff', tall = 11, lines = 1.1, name = 'Hologram' } = {}) {
   const look = { value:new T.Vector2() }, tint = value => ({ value:new T.Color(value) })
   const uniforms = {
-    ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, burn:glowValue, look, tall:{ value:tall }, lines:{ value:lines },
+    ...T.UniformsUtils.clone(T.UniformsLib.fog), time:{ value:0 }, power:{ value:1 }, burn:flareValue, look, tall:{ value:tall }, lines:{ value:lines },
     core:tint(core), body:tint(body), edge:tint(edge)
   }
   const vertex = vertexShader(moves[kind])
@@ -206,7 +206,7 @@ export function cone(from, to, high, color) {
       gl_FragColor=vec4(color*a*.5*power*burn*exp(-fogDensity*fogDensity*vFar*vFar*.55),0.);
       #include <colorspace_fragment>
      }`,
-    uniforms:{ ...T.UniformsUtils.clone(T.UniformsLib.fog), color:{ value:new T.Color(color) }, time:{ value:0 }, power:{ value:1 }, burn:glowValue },
+    uniforms:{ ...T.UniformsUtils.clone(T.UniformsLib.fog), color:{ value:new T.Color(color) }, time:{ value:0 }, power:{ value:1 }, burn:flareValue },
     fog:true, transparent:true, premultipliedAlpha:true, depthWrite:false, side:T.DoubleSide
   })
   const mesh = new T.Mesh(geometry, material)
