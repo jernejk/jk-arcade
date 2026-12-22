@@ -257,6 +257,9 @@ class Kitchen{
     }
     break;
    }
+   case 'glow': // what an open gate throws on the field in front of it
+    this.light(p,at,1,30*size,e.rgb,e.power??1.4,{until:e.until,seed:next()*9});
+    break;
    case 'throw': // a shield, a hat, a shard of bell
     this.clod(p,at,q,e.speed??9,e.kind??1,e.scale??3.3,1.25);
     break;

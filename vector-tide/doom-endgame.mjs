@@ -15,6 +15,8 @@ import {jolt,scars,shocks} from './finale-blows.mjs';
 import {holdTheLine,lineShot} from './finale-line.mjs';
 import {marks as runnerMarks,passOn,relayShot} from './finale-relay.mjs';
 import {gloom,stormShot,struck,theStorm} from './finale-storm.mjs';
+import {gateway,pace,spireAir,spires,steps} from './finale-gates.mjs';
+import {answers} from './finale-harbours.mjs';
 import {clockwork} from './war-field.mjs';
 import {corona} from './breach.mjs';
 import {jets} from './jets.mjs';
@@ -415,17 +417,8 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
 // glint on the shields read from the driving line even when the driver never
 // sees a Director shot. Five of them hold the gate, and the Ferrylights run out
 // between them (see `relief` in war-scenes.mjs).
-function reinforcements(k,bank,{ground,facing}){
- const rank=new Section(),horizon=new Section();
- const rim=(i,r,z=0)=>[Math.cos(i*TAU/24)*r,Math.sin(i*TAU/24)*r,z];
- for(let i=0;i<24;i++)horizon.face(['#ffad71','#6d3151','#6d3151'],[0,-.31,-.056],rim(i,1,-.056),rim(i+1,1,-.056));
- // The opposite ridge and its spires.
- for(let i=0;i<13;i++){
-  const x=(i-6)*.124,h=(i*5%7)*.072+.06;
-  horizon.face('#542547',[x-.063,-.49,0],[x-.049,h-.19,0],[x+.04,h-.21,0],[x+.063,-.49,0]);
-  horizon.face('#ffc78e',[x-.052,h-.19,0],[x-.01,h-.074,0],[x+.04,h-.21,0]);
- }
- for(let i=13;i<=22;i++)horizon.face('#42203a',[0,-.21,.01],rim(i,.98,.01),rim(i+1,.98,.01));
+function reinforcements(k,bank,{stage,ground,facing}){
+ const rank=new Section();
  for(const [x,z,s] of [[-7,2,.83],[-3.7,4,.94],[.3,6,1.14],[4,3,.95],[7,1,.91]]){
   const v=(dx,y,dz=0)=>[x+dx*s,y*s,z+dz];
   spearGuard(rank,v);
@@ -442,12 +435,15 @@ function reinforcements(k,bank,{ground,facing}){
  g.rotation.y=waves[0].yaw;
  // The lip of the light lies on the edge of the picture, wherever that is while
  // it grows. Its loops reach a quarter further out and stay off the road.
- const opening=k.node(g,0,12,0,'Beyond the breach'),view=k.actor(opening,'The other side',0,0,0,horizon),lip=.78;
- const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',64,g);
+ const opening=k.node(g,0,12,0,'Beyond the breach'),lip=.78;
+ // Beyond it the opposite ridge and its spires, and the shadows of those who come.
+ const people=waves.flatMap(({place,yaw,r},i)=>steps(stage,i,place,yaw,r));
+ const land=gateway(opening,spires(people),{name:'The other side',high:'#6d3151',low:'#ffad71',mist:'#e58c60',thick:.17,pace:pace(people),air:spireAir()});
+ const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',84,g);
  gate.mesh.position.z=.05;gate.mesh.userData.opticalOnly=true;gate.mesh.raycast=()=>{};
  opening.add(gate.mesh);
  const squad=k.actor(g,'Vanguard through the breach',0,0,0,rank);
- return (t,p)=>{
+ return (t,p,S)=>{
   // The last wave leaves on the cut to the flight, not during it.
   const wave=waves.find(({begin,at})=>p>begin-.015&&p<Math.min(at+.021,1.721));
   g.visible=!!wave;
@@ -457,9 +453,9 @@ function reinforcements(k,bank,{ground,facing}){
   const open=ramp(p,begin,begin+.011);
   opening.position.y=r*.8;
   opening.scale.setScalar(r);
-  view.scale.setScalar(Math.max(.001,ramp(open,0,.9)));
+  land.set(t,S,ramp(open,0,.9));
   gate.set(t,open);
-  opening.localToWorld(warmth.position.set(0,-.1,.4));warmth.power=1.5*open;
+  opening.localToWorld(warmth.position.set(0,-.1,.4));warmth.power=2.3*open;
   squad.visible=p>begin+.009;
   squad.scale.setScalar(.03+1.09*ramp(p,begin+.009,begin+.014));
   squad.quaternion.copy(slope);
@@ -568,7 +564,7 @@ function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
  const {bank:escarpment,ground,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
  const meadows=grass(escarpment,stage,course),flags=streamers(escarpment,stage,course),capes=[],shock=shocks(course,stage),earth=scars(escarpment,stage,course);
- const assemble=reinforcements(k,escarpment,{ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),{dive,fly}=raiders(k,escarpment);
+ const assemble=reinforcements(k,escarpment,{stage,ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),others=answers(escarpment,stage),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
  const titan=battleTitan(k,line,'Thanos descends',45,0,0,2.4),faces=[new Section(),new Section()];
@@ -988,7 +984,7 @@ function stages(k,{group,course,scene,sky,camera}){
   const S=escarpment.visible?stage.clock.at(p):0;
   distant.fly(p);
   if(escarpment.visible){
-   assemble(t,p);fly(course,p);
+   assemble(t,p,S);others(t,p,S);fly(course,p);
    // Whatever is loose moves in the same wind, and lies down under the same blows.
    const air=shock(S),gale=gloom(S);
    air.gust=.8*gale;

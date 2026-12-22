@@ -7,6 +7,7 @@
 // road, and back towards the rider.
 import {at} from './finale-blows.mjs';
 import {stands} from './finale-ground.mjs';
+import {harbours,outward} from './finale-harbours.mjs';
 import {rand} from './tracks.mjs';
 import {drill} from './war-drill.mjs';
 
@@ -152,8 +153,58 @@ function theStorm(stage){
  }
 }
 
+// --- the other harbours --------------------------------------------------------------------------
+
+// Who comes through the gates high on the slopes (finale-harbours.mjs). `out` is metres in
+// front of the sill and to the left of its middle. Nobody is there before they run up to it
+// from behind, and until they are through they are shadows in the gate.
+const answer=(name,people)=>{
+ const h=harbours.find(o=>o.name===name),{at:lap,x,opens:[a,b],light}=h;
+ return [name,{from:h.from,to:h.to},stage=>{
+  const yaw=outward(stage,h),out=(ahead,left=0)=>stage.from(lap,x,yaw,ahead,left),until=stage.clock.at(h.to)+2;
+  const through=parts=>{for(const part of parts){part.gate=name;part.born=part.list[1].at;part.done??=part.list.at(-1).at+part.list.at(-1).span}return parts};
+  stage.event('glow',a+.5,...out(9),{until,rgb:light,power:1.5,size:1.1});
+  people({stage,d:drill(stage),out,through,on:b-.6,next:rand(Math.round(lap*1e4))});
+ }];
+};
+const answers=[
+ // Porters who have put down their baskets and kept the poles.
+ answer('Lanternwade',({d,out,through,on})=>{
+  through(d.column({path:[out(-9),out(14),[1.4308,-84],[1.4246,-72]],files:3,ranks:7,gap:[4,5],clip:'storm',at:on,seed:461,leader:false,ease:1,step:false,sway:1.2,fan:1.7,role:r=>r%3===2?'haulers':'poles'}));
+ }),
+ // The watch from the quay, in step, and they sing.
+ answer('Chalkhaven',({d,out,through,on})=>{
+  through(d.column({path:[out(-9),out(16),out(48,2),out(84,-4)],files:4,ranks:6,gap:[3.7,4.4],clip:'jogging',at:on,seed:462,ease:1,role:r=>r%3?'wardens':'poles'}));
+ }),
+ // The yard brings what it has built in the winter. A pack of the Choir stands with its back
+ // to that hill. They see their own shadows first, then they turn round.
+ answer('Rimewharf',({stage,d,out,through,on,next})=>{
+  const sill=out(0),wagons=[[1,7,0],[3,-7,.35]].map(([look,left,late],i)=>{
+   const w=d.wagon(look,{path:[out(-7,left),out(16,left*1.1),out(78,left*1.6)],at:on+late,crew:3,seed:463+i});through([w,...w.crew]);
+   return {w,left};
+  });
+  through(d.column({path:[out(-21),out(15),out(46),out(82,5)],files:3,ranks:7,gap:[4,5.2],clip:'storm',at:on+1.2,seed:465,leader:false,ease:1,step:false,fan:1.8,role:r=>r%3?'poles':'wardens'}));
+  const pack=d.mob({at:out(33),face:211,count:20,deep:7,wide:15,seed:467,leaders:2,knots:4}),{f}=pack;
+  for(const p of pack){
+   p.idle(on-.5+.5*next(),'ring',{face:sill,over:.5,mix:.3});
+   // Whoever stands in the way of a wagon flies. The others make room, fast.
+   const {w,left}=wagons[p.v>0?0:1],far=stage.stretch(...sill,p.q,p.x)-7*1.2;let T=on+.4;
+   while(T<on+6){w.locate(T);if(stage.stretch(...sill,w.q,w.x)>=far)break;T+=.05}
+   const side=Math.sign(p.v-left*1.2)||1;
+   if(Math.abs(p.v-left*1.2)<6){p.act(T,'hurled',{to:f.at(p.u+8+5*next(),p.v+side*(6+4*next())),span:1.35,face:sill});d.down(T+1.3,p)}
+   else p.go(T-.5*next(),'rush',...f.at(p.u+14+8*next(),p.v+side*(22+10*next())),{ease:1});
+  }
+ }),
+ // A whole city that has heard it is needed. They have been on their way over that bridge
+ // for a while, and they come out under the one who flies.
+ answer('Manybridge',({d,out,through})=>{
+  through(d.column({path:[out(-9),out(15),out(44),[1.7730,38]],files:4,ranks:10,gap:[3.6,4.8],clip:'storm',at:61.5,seed:466,leader:false,ease:1,step:false,sway:1.6,fan:2,role:(r,c)=>(r+c)%4===1?'wardens':(r+c)%4===3?'haulers':'poles'}));
+ })
+];
+
 export const contacts=[
  ['The line holds',{from:1.337,to:1.397},theLine],
  ['The relay',{from:1.4187,to:1.4945},theRelay],
- ['The storm answers',{from:1.5475,to:1.6135},theStorm]
+ ['The storm answers',{from:1.5475,to:1.6135},theStorm],
+ ...answers
 ];

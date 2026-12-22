@@ -16,6 +16,7 @@ import {raise,secondAt,war} from '../vector-tide/war.mjs';
 import {act,bone,clockwork,girth,looks,note,pose} from '../vector-tide/war-field.mjs';
 import {askew,gates,stills} from '../vector-tide/war-scenes.mjs';
 import {contact,drill} from '../vector-tide/war-drill.mjs';
+import {harbours,outward} from '../vector-tide/finale-harbours.mjs';
 
 const c=createDoomVisit(),ground=battleground(c),field=raise(ground,c.length),{clock}=field;
 // Where the lens rides behind the ship, and the takes in between.
@@ -212,22 +213,26 @@ test('the note of a great bell bends the ranks away from it, and they stand up a
 });
 
 test('the relief comes out of the light, and nobody is there before it opens',()=>{
- const squads=gates.map(()=>[]);
+ // The four gates of the relief, and the four of the other harbours higher up. The light has
+ // to be wide open from `open` on, right down to the ground.
+ const lights=[...gates.map(([q,x,r,begin],name)=>({name,q,x,r,yaw:field.facing(q,x,askew),open:clock.at(begin+.008)})),
+  ...harbours.map(h=>({name:h.name,q:h.at,x:h.x,r:h.r,yaw:outward(field,h),open:h.opens[1]}))];
+ const squads=new Map(lights.map(({name})=>[name,[]]));
  for(const one of field.scenes)for(const part of one.parts){
   if(!(part.born>-99))continue;
   assert.equal(act(part,part.born-.01,1.7),false);
   assert.ok(act(part,part.born+.01,1.7));
-  const i=gates.findIndex(([q,x])=>{const p=field.flat(q,x);return Math.hypot(p.x-pose.position.x,p.z-pose.position.z)<70});
-  assert.ok(i>=0);squads[i].push(part);
+  const light=lights.find(o=>o.name===part.gate),gate=field.flat(light.q,light.x);
+  assert.ok(Math.hypot(gate.x-pose.position.x,gate.z-pose.position.z)<70);squads.get(light.name).push(part);
  }
- for(const [i,[q,x,r,begin]] of gates.entries()){
-  assert.ok(squads[i].length>8,squads[i].length+' come through gate '+i);
-  const yaw=field.facing(q,x,askew),gate=field.flat(q,x),ahead=()=>(pose.position.x-gate.x)*Math.sin(yaw)+(pose.position.z-gate.z)*Math.cos(yaw),aside=()=>(pose.position.x-gate.x)*Math.cos(yaw)-(pose.position.z-gate.z)*Math.sin(yaw);
-  for(const part of squads[i]){
+ for(const {name,q,x,r,yaw,open} of lights){
+  const squad=squads.get(name);
+  assert.ok(squad.length>8,squad.length+' come through gate '+name);
+  const gate=field.flat(q,x),ahead=()=>(pose.position.x-gate.x)*Math.sin(yaw)+(pose.position.z-gate.z)*Math.cos(yaw),aside=()=>(pose.position.x-gate.x)*Math.cos(yaw)-(pose.position.z-gate.z)*Math.sin(yaw);
+  for(const part of squad){
    act(part,part.born,1.7);assert.ok(ahead()<-3,'they start behind the light');
    let S=part.born;while(ahead()<0){S+=.05;assert.ok(S<part.done);act(part,S,1.7)}
-   // The light has to be wide open by then, right down to the ground.
-   assert.ok(S>clock.at(begin+.008),'gate '+i+' is open when they come through');
+   assert.ok(S>open,'gate '+name+' is open when they come through');
    assert.ok(Math.abs(aside())<r*.6,'and they come through it, not past it');
   }
  }

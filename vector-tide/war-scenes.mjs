@@ -46,10 +46,26 @@ export const gates=[[1.412,-37,16,1.379],[1.537,42,20,1.491],[1.632,-34,13,1.594
 // They run up behind the light and come out through it, between the five who
 // hold the gate. Before that nobody is there.
 function relief(stage,d,gate,{at,path=[],files=4,ranks=3,seed,role=(r,c)=>!r&&c===1?'leaders':(r+c)%3?'poles':'wardens'}){
- const [q,x]=gates[gate],yaw=stage.facing(q,x,askew),out=n=>stage.from(q,x,yaw,n);
+ const [q,x,r,begin]=gates[gate],yaw=stage.facing(q,x,askew),out=n=>stage.from(q,x,yaw,n);
+ stage.event('glow',stage.clock.at(begin+.004),...out(8),{until:stage.clock.at(q+.02),rgb:[1,.52,.2],power:1.5,size:r/18});
  const squad=d.column({path:[out(-9),out(12),...path],files,ranks,gap:[3.7,5.6],clip:'storm',at,seed,leader:false,ease:1,role,step:false,sway:.7,fan:files>2?1.6:1});
- for(const part of squad)part.born=part.list.find(a=>a.clip==='storm').at;
+ for(const part of squad){part.born=part.list.find(a=>a.clip==='storm').at;part.gate=gate}
  return squad;
+}
+// One comes out last, sees a belfry fall out of the sky, and forgets to run. The one in
+// front looks round, comes back, and pulls.
+function stops(stage,gate,at){
+ const [q,x]=gates[gate],yaw=stage.facing(q,x,askew),out=(n,left)=>stage.from(q,x,yaw,n,left),tower=[1.5304,-62];
+ const one=stage.add('ferry','poles',7,...out(-9,-6),yaw),friend=stage.add('ferry','haulers',4,...out(-9,-8.6),yaw);
+ for(const p of [one,friend]){p.idle(-99,'ready');p.born=at-.1;p.gate=gate}
+ const T=one.go(at,'storm',...out(9.5,-6),{ease:3});
+ one.idle(T,'stand',{face:tower,over:.4,mix:.45});
+ const back=friend.go(at-.05,'storm',...out(16,-9),{ease:3});
+ friend.idle(back,'ready',{face:out(9.5,-6),over:.35});
+ const there=friend.go(back+.45,'jogging',...out(11.2,-8.2),{ease:3});
+ friend.idle(there,'haul',{face:out(9.5,-6),over:.3,mix:.25});
+ const off=max(there+1,34.5),run=[1.5305,31];
+ one.done=one.go(off,'storm',...run,{ease:1});friend.done=friend.go(off-.05,'storm',...stage.from(...run,yaw,3.4,-2.6),{ease:1});
 }
 
 // --- the great belfries -------------------------------------------------------
@@ -266,6 +282,7 @@ function belfryFalls(stage){
  // The relief comes out of the light into the silence, sees it, and shouts first.
  const next=rand(98);
  for(const p of relief(stage,d,1,{at:30.6,path:[[1.5318,33]],ranks:4,seed:99}))p.idle(p.done,'ready',{face:[1.5300,-60],over:.6}).idle(p.done+.5+1.1*next(),'cheer',{mix:.35,rate:.75+.2*next()});
+ stops(stage,1,31.6);
  stop(stage,[...fights,...guard],T+.3,114);stop(stage,slopes,T+.8,115,{away:60});
  stop(stage,[...crew,...ring.wardens,...ring.poles,ring.chief,...late,...crowd],T+.5,116,{shout:1.7});
  d.aid({at:[1.5406,-22.5],face:180,T:34.9,seed:117,far:12});d.aid({at:[1.5300,25],face:90,T:34.3,seed:118});
