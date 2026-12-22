@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Group,Vector3,Matrix4} from '../vector-tide/three.mjs';
 import {clips,crowd,figure,joints,skeleton} from '../vector-tide/crowd.mjs';
+import {streetLife} from '../vector-tide/people.mjs';
+import {thin} from '../vector-tide/tune.mjs';
 
 const rig=skeleton(),slot=Object.fromEntries(joints.map((n,i)=>[n,i]));
 const at=(matrix,x=0,y=0,z=0)=>new Vector3(x,y,z).applyMatrix4(matrix);
@@ -87,4 +89,24 @@ test('a crowd draws only who was put there, wherever it is asked',()=>{
  assert.equal(play[3],0);assert.equal(play[7],2);
  army.begin();army.end();assert.equal(army.mesh.visible,false);
  assert.throws(()=>{army.begin();army.put(0,'moonwalk',0)},/moonwalk/);
+});
+
+test('the lighter quality modes thin a crowd from the back and leave a small scene whole',()=>{
+ const root=new Group(),shape=figure(rig,part=>part('torso',s=>s.block(0x334455,0,.24,0,.4,.5,.24)));
+ const army=crowd(root,shape,100,{name:'Thinned'}),few=crowd(root,shape,9,{name:'Whole'});
+ const fill=(group,n)=>{group.begin();for(let i=0;i<n;i++){group.at.position.set(i,0,0);group.put(i,'idle',0)}group.end();return group.mesh.count};
+ try{
+  thin('high');assert.equal(fill(army,100),100);
+  thin('low');assert.equal(fill(army,100),60);
+  thin('saver');assert.equal(fill(army,100),40);assert.equal(fill(few,9),9);
+ }finally{thin('auto')}
+ assert.equal(fill(army,100),100);
+ // Townsfolk keep somebody walking and somebody standing in every mode.
+ const life=streetLife(root,{name:'Mixed',paths:[[[0,0,0],[90,0,0]]],walkers:30,spots:Array.from({length:30},(_,i)=>({at:[i,0,20]}))});
+ try{
+  thin('saver');life(3);
+  const {count,instanceMatrix:{array}}=root.getObjectByName('Mixed'),z=Array.from({length:count},(_,i)=>array[i*16+14]);
+  assert.equal(count,24);
+  assert.ok(z.filter(v=>v===20).length>5&&z.filter(v=>v!==20).length>5,'both kinds are still there');
+ }finally{thin('auto')}
 });

@@ -145,25 +145,28 @@ export function streetLife(parent, {name = 'Street life', paths = [], walkers = 
     at.yaw = Math.atan2(b[0] - a[0], b[2] - a[2])
     return at
   }
+  function stroll(i, {route, start, way, speed, offset, tall}, time) {
+    // There and back, with a turn on the spot at either end.
+    const L = route.length, span = 2 * L, run = ((start + way * time * speed) % span + span) % span
+    const back = run > L, distance = back ? span - run : run, p = locate(route, distance)
+    const end = Math.min(run % L, L - run % L), turn = .5 * (1 - smooth(end / (tall * .7)))
+    const nearTurn = (run % L) < L / 2 ? -1 : 1
+    const facing = p.yaw + (back !== (way < 0) ? Math.PI : 0)
+    people.at.position.set(p.x + Math.cos(p.yaw) * offset, p.y, p.z - Math.sin(p.yaw) * offset)
+    people.at.rotation.set(0, facing + nearTurn * way * turn * Math.PI, 0)
+    people.at.scale.setScalar(tall)
+    people.put(i, 'walk', people.steps('walk', start * way + time * speed, tall))
+  }
+  function stay(i, {at:[x, y, z], yaw, clip, phase, tempo, tall}, time) {
+    people.at.position.set(x, y, z); people.at.rotation.set(0, yaw, 0); people.at.scale.setScalar(tall)
+    people.put(i, clip, phase + people.beat(clip, time * tempo))
+  }
+  // Mixed once, so a thinned crowd still has people on every path and corner.
+  const order = [...crew.filter(({route}) => route).map((one, i) => [r(), stroll, i, one]),
+    ...poses.map((one, j) => [r(), stay, walkers + j, one])].sort((a, b) => a[0] - b[0])
   return time => {
     people.begin()
-    for (const [i, {route, start, way, speed, offset, tall}] of crew.entries()) {
-      if (!route) break
-      // There and back, with a turn on the spot at either end.
-      const L = route.length, span = 2 * L, run = ((start + way * time * speed) % span + span) % span
-      const back = run > L, distance = back ? span - run : run, p = locate(route, distance)
-      const end = Math.min(run % L, L - run % L), turn = .5 * (1 - smooth(end / (tall * .7)))
-      const nearTurn = (run % L) < L / 2 ? -1 : 1
-      const facing = p.yaw + (back !== (way < 0) ? Math.PI : 0)
-      people.at.position.set(p.x + Math.cos(p.yaw) * offset, p.y, p.z - Math.sin(p.yaw) * offset)
-      people.at.rotation.set(0, facing + nearTurn * way * turn * Math.PI, 0)
-      people.at.scale.setScalar(tall)
-      people.put(i, 'walk', people.steps('walk', start * way + time * speed, tall))
-    }
-    for (const [j, {at:[x, y, z], yaw, clip, phase, tempo, tall}] of poses.entries()) {
-      people.at.position.set(x, y, z); people.at.rotation.set(0, yaw, 0); people.at.scale.setScalar(tall)
-      people.put(walkers + j, clip, phase + people.beat(clip, time * tempo))
-    }
+    for (const [, act, i, one] of order) act(i, one, time)
     people.end()
   }
 }

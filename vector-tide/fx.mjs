@@ -249,7 +249,11 @@ export function createFX(crew,race) {
   }
 
   let finishAt=-Infinity,rushAt=-Infinity,boost=0
-  return (t,dt,cam,objects,motionEnabled=true)=>{
+  // What these effects ask of the lens. The renderer reads it after every update:
+  // `rush` 0–1 is a speed blur that leaves the middle clear, `shock` 0–1 the age
+  // of a ripple that starts at x, y on the screen (-1…1). Zero means nothing.
+  return Object.assign(draw,{screen:{rush:0,shock:0,x:0,y:0}})
+  function draw(t,dt,cam,objects,motionEnabled=true) {
     if (race.done && finishAt===-Infinity) finishAt=t
     const age=t-finishAt
     const me=race.me

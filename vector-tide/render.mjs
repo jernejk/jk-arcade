@@ -16,6 +16,7 @@ import { createFX } from './fx.mjs';
 import { arches } from './relay-arches.mjs';
 import { buildFestival } from './festival-shows.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
+import { thin } from './tune.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -75,7 +76,7 @@ export class Visuals {
   const scale=resolution(w,h,devicePixelRatio,quality,this.pixel);
   const resize=w!==this.w||h!==this.h||this.scale!==scale;
   if(!resize&&this.seam===seam&&this.quality===quality)return false;
-  this.seam=seam;this.quality=quality;this.scale=scale;
+  this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);
   this.w=w;this.h=h;c.aspect=w/h;
   // Window and visualViewport often report the same fold. Assigning the
   // canvas dimensions again clears the image, even if the size is unchanged.

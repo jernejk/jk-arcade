@@ -22,6 +22,7 @@
 // Section's rule holds inside a part: numbers are lit, hex strings glow.
 import * as T from './three.mjs'
 import { Section, TAU } from './city-geometry.mjs'
+import { glowValue, tune } from './tune.mjs'
 
 const { sin, cos, max, min, floor, abs, PI } = Math
 const V = T.Vector3
@@ -390,15 +391,13 @@ vec3 placed(){
  return vec3(dot(rigX,at),dot(rigY,at),dot(rigZ,at));
 }
 `
-// Shared by every crowd: how brightly the self-lit parts burn.
-export const crowdGlow = {value:1}
 function dress(material, bones, lit) {
   material.bones = bones   // released with the material
   material.onBeforeCompile = shader => {
     shader.uniforms.bones = {value:bones}
     let vertex = shader.vertexShader.replace('#include <common>', '#include <common>' + lookup)
     if (lit) {
-      shader.uniforms.crowdGlow = crowdGlow
+      shader.uniforms.crowdGlow = glowValue
       vertex = vertex.replace('void main() {', 'attribute vec3 dyeA,dyeB,dyeC;\nvarying float vBare;\nvoid main() {\n pose();')
         .replace('#include <color_vertex>', 'vColor=color*(rig.z<.5?vec3(1.):rig.z<1.5?dyeA:rig.z<2.5?dyeB:dyeC);vBare=rig.y;')
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(dot(rigX.xyz,normal),dot(rigY.xyz,normal),dot(rigZ.xyz,normal));')
@@ -465,13 +464,15 @@ export function crowd(parent, shape, count, {name = 'Crowd', looks = [{}], cast 
       n++
       return true
     },
+    // The lighter quality modes draw a share of the crowd and keep whoever was
+    // put first. A handful of figures is a scene, not a crowd, and stays whole.
     end() {
       mesh.visible = n > 0
       if (!n) return
-      mesh.count = n
+      mesh.count = min(n, max(12, Math.ceil(n * tune.crowd)))
       for (const attribute of [mesh.instanceMatrix, play, ...dyes]) {
         attribute.clearUpdateRanges()
-        attribute.addUpdateRange(0, n * attribute.itemSize)
+        attribute.addUpdateRange(0, mesh.count * attribute.itemSize)
         attribute.needsUpdate = true
       }
       mesh.boundingSphere.center.addVectors(low, high).multiplyScalar(.5)
