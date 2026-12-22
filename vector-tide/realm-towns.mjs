@@ -9,7 +9,7 @@
 // A town looks along +x, over a street nine metres wide. Its sides are finished
 // as well, so that it can stand left or right of the road.
 import {Section,TAU} from './city-geometry.mjs';
-import {lamp,mix,ringOf,rope,slab,vine,wall} from './realm-kit.mjs';
+import {can,lamp,mix,ringOf,rope,slab,vine,wall} from './realm-kit.mjs';
 
 const {sin,cos,floor,PI}=Math;
 export const span=40;
@@ -78,7 +78,7 @@ function tidewall(s){
  s.beam(timber,[-3,12,8],[-3,25,8],.5);s.face([foam,foam,0xb9d2c8],[-3,24.4,8],[-10,16.6,12],[3.6,17.4,11]);s.face([coral,coral,0x9a4a44],[-3,24.4,8],[3.6,17.4,11],[-1,16.8,2]);lamp(s,-3,25.6,8,.45,'#ffe9a8',1.2);
  const x=-9,z=-10,ring=(r,y)=>ringOf(x,y,z,r,6);
  for(let i=0;i<4;i++)s.hull(i%2?foam:coral,ring(mix(3.8,2.3,i/4),i*5),ring(mix(3.8,2.3,(i+1)/4),i*5+5),false);
- s.hull(tar,ring(3.4,20),ring(3.4,20.6));s.hull('#fff0bd',ring(1.6,20.6),ring(1.6,23.4),false);s.hull(coral,ring(2.6,23.4),ring(.1,26),false);
+ can(s,tar,ring(3.4,20),ring(3.4,20.6));s.hull('#fff0bd',ring(1.6,20.6),ring(1.6,23.4),false);s.hull(coral,ring(2.6,23.4),ring(.1,26),false);
  wall(s,x+3.2,0,z,PI/2).quad(0x5a3a3a,-1.2,.1,1.2,4.4,.14).quad('#ffcf86',-.7,2.6,.7,3.8,.2);
  rope(s,tar,[-7,19,-9],[-3,21,8],3,.16,4);for(const [X,Y,Z,c] of [[-6,16.6,-5,'#ffe9a8'],[-5,15.9,0,'#8ff2df'],[-4,17.2,4.4,'#ffb27a']])lamp(s,X,Y,Z,.5,c,1.1);
  for(const Z of [-13,-2])s.hull([tar,coral,coral,tar],ringOf(17.4,0,Z,.7,4),ringOf(17.4,1.7,Z,.8,4));
@@ -108,7 +108,7 @@ function loomgate(s){
  loom(s,-3,-9,9,28,(i,j)=>[ivory,crimson,saffron,crimson][(j+(i>>1))%4],4,7);
  // The street lamp is a bobbin with its thread still on.
  const b=(r,y)=>ringOf(13,y,-3,r,6);
- s.hull(wood,b(1.5,0),b(1.5,.9));s.hull(crimson,b(1,.9),b(1.15,2.9),false);s.hull(crimson,b(1.15,2.9),b(1,4.9),false);s.hull(wood,b(1.5,4.9),b(1.5,5.4));lamp(s,13,6.6,-3,.6,'#ffc98a',1.2);
+ can(s,wood,b(1.5,0),b(1.5,.9));s.hull(crimson,b(1,.9),b(1.15,2.9),false);s.hull(crimson,b(1.15,2.9),b(1,4.9),false);can(s,wood,b(1.5,4.9),b(1.5,5.4));lamp(s,13,6.6,-3,.6,'#ffc98a',1.2);
  // Washing between the houses, in case the sun comes back.
  rope(s,ivory,[-1,19,2],[-4,20,-4.6],1.4,.14,3);for(const [i,c] of [saffron,indigo,crimson].entries()){const Z=.6-i*1.7;s.face(c,[-1.5-i*.7,18.2,Z],[-1.8-i*.7,18.2,Z-1.2],[-1.8-i*.7,15,Z-1.2],[-1.5-i*.7,15,Z])}
 }

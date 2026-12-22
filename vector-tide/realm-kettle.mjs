@@ -8,7 +8,7 @@
 // The distance decides all of it, the clock only makes steam.
 import {Quaternion,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {beside,crust,ease,lamp,mix,puppets,put,rope,shadeless,slab,stretch,verge,vine,wall} from './realm-kit.mjs';
+import {beside,can,crust,ease,lamp,mix,puppets,put,rope,shadeless,slab,stretch,verge,vine,wall} from './realm-kit.mjs';
 import {steam} from './realm-air.mjs';
 import {body,busy,handOf,troupe} from './realm-folk.mjs';
 import {rand} from './tracks.mjs';
@@ -142,7 +142,7 @@ export function kettleRow({k,layer,course}){
  people.when(2.224,2.268);
  strip(.2425,.2742,-20.5,-52,{seed:41,down:24});
  house(.2458,-36,.75,1,{h:20,name:'LIDS FOR LESS'});house(.2578,-37,.72,2,{h:23,tone:ochre,top:[patina,0x3c7a70]});house(.2638,-36,.72,3,{h:19,name:'WHISTLE & WAIT'});house(.2697,-38,.7,5,{h:24,tone:plum});
- set(.2518,-37,0,0,h=>{const ring=(r,y)=>Array.from({length:10},(_,i)=>{const a=-(i+.5)/10*TAU;return [r*sin(a),y,r*cos(a)]});h.hull([coal,soot,brick,soot],ring(8.4,-5),ring(8,9.4),false);h.hull(stone,ring(8.5,9),ring(8.5,9.8));for(const yaw of [-.31,.31,.94,1.57]){const f=wall(h,8*cos(PI/10)*sin(yaw),0,8*cos(PI/10)*cos(yaw),yaw);f.arch(fire,-1.6,.6,1.6,6,.12,.5)}});
+ set(.2518,-37,0,0,h=>{const ring=(r,y)=>Array.from({length:10},(_,i)=>{const a=-(i+.5)/10*TAU;return [r*sin(a),y,r*cos(a)]});h.hull([coal,soot,brick,soot],ring(8.4,-5),ring(8,9.4),false);can(h,stone,ring(8.5,9),ring(8.5,9.8));for(const yaw of [-.31,.31,.94,1.57]){const f=wall(h,8*cos(PI/10)*sin(yaw),0,8*cos(PI/10)*cos(yaw),yaw);f.arch(fire,-1.6,.6,1.6,6,.12,.5)}});
  pot(.2518,-37,9.8,-.35,8.6);
  for(const [q,x,h,w,tone] of [[.2475,-64,34,20,plum],[.2552,-67,42,22,brick],[.263,-65,31,19,plum],[.2698,-68,38,22,ochre]])set(q,x,0,.6,b=>mass(b,floor(q*1e4),{h,w,tone,faces:[0,PI/2]}));
  for(const [q,x] of [[.2436,-24],[.2505,-24],[.2572,-24],[.2638,-24],[.2705,-24]])set(q,x,-1,.7,h=>stove(h,0,0,0));

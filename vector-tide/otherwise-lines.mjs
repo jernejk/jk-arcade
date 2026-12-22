@@ -2,7 +2,7 @@
 // branches, what runs on them, and the glass post tubes beside the road.
 import {BufferGeometry,DoubleSide,Float32BufferAttribute,Mesh,ShaderMaterial,UniformsLib,UniformsUtils,Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
-import {flock,lamp,slab} from './realm-kit.mjs';
+import {can,flock,lamp,slab} from './realm-kit.mjs';
 import {flareValue} from './tune.mjs';
 
 const {sin,cos,atan2,asin,max,PI}=Math,TAU=PI*2;
@@ -114,13 +114,13 @@ function engine(){
  const s=new Section();
  // A round boiler laid along z.
  const lie=(z,r)=>Array.from({length:8},(_,i)=>{const a=(i+.5)/8*TAU;return [r*cos(a),3.5+r*sin(a),z]});
- s.hull(cobalt,lie(-2,2),lie(7.4,2));s.hull(brass,lie(7.4,2.1),lie(7.9,2.1));s.hull(brass,lie(2.6,2.1),lie(3.1,2.1),false);
+ s.hull(cobalt,lie(-2,2),lie(7.4,2),false);can(s,brass,lie(7.4,2.1),lie(7.9,2.1));s.hull(brass,lie(2.6,2.1),lie(3.1,2.1),false);
  s.hull(cobalt,slab(-2.4,2.4,-8,-2,1),slab(-2.4,2.4,-8,-2,6.3),false);
  s.hull(cream,slab(-2.7,2.7,-8.4,-1.6,6.3),slab(-2,2,-8,-2,7));
  s.face(['#c9803f','#c9803f','#ffd898','#ffd898'],[-1.9,4,-1.94],[1.9,4,-1.94],[1.9,5.8,-1.94],[-1.9,5.8,-1.94]);
  for(const d of [-1,1])s.face(['#c9803f','#c9803f','#ffd898','#ffd898'],[d*2.44,4,-6.8],[d*2.44,4,-3.2],[d*2.44,5.8,-3.2],[d*2.44,5.8,-6.8]);
  s.drum(iron,0,5.2,5.6,.6,1,2.4,8);s.drum(brass,0,5.3,1,.9,.5,1.1,8);
- s.hull('#fff2cf',lie(7.92,.9),lie(8.25,.8));
+ can(s,'#fff2cf',lie(7.92,.9),lie(8.25,.8));
  s.block(iron,0,1,1,3.4,1.7,16);s.hull(0xe2442b,slab(-2.3,2.3,7.4,8,.4),slab(-1.6,1.6,7.4,8.8,1.7));
  return s;
 }
@@ -138,7 +138,7 @@ export function nightTrain(k,parent,line,coaches=5){
 // A pump car, and the beam that two keepers work from both ends.
 export function pumpCar(s){
  s.block(0xe2442b,0,1.05,0,3.2,.5,7.4);s.block(cream,0,1.36,0,3.4,.14,7.6);
- for(const z of [-2.4,2.4])for(const x of [-1.5,1.5])s.hull(iron,Array.from({length:6},(_,i)=>[x-.16,.7+.7*sin(i*TAU/6),z+.7*cos(i*TAU/6)]),Array.from({length:6},(_,i)=>[x+.16,.7+.7*sin(i*TAU/6),z+.7*cos(i*TAU/6)]));
+ for(const z of [-2.4,2.4])for(const x of [-1.5,1.5])can(s,iron,Array.from({length:6},(_,i)=>[x-.16,.7+.7*sin(i*TAU/6),z+.7*cos(i*TAU/6)]),Array.from({length:6},(_,i)=>[x+.16,.7+.7*sin(i*TAU/6),z+.7*cos(i*TAU/6)]));
  for(const x of [-.5,.5])s.beam(brass,[x,1.3,-.9],[x*.3,3.3,0],.2);
  s.beam(brass,[0,1.3,.9],[0,3.3,0],.2);
  lamp(s,0,1.8,3.8,.42,'#ff5636',1);lamp(s,0,1.8,-3.8,.42,'#ffe2a6',1);

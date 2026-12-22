@@ -3,7 +3,7 @@
 // towers and the lost property. Everything here stands on legs in the sea.
 import {Vector3} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
-import {ease,lamp,mix,papered,pour,ringOf,rope,settle,slab,tile,track,wall} from './realm-kit.mjs';
+import {can,ease,lamp,mix,papered,pour,ringOf,rope,settle,slab,tile,track,wall} from './realm-kit.mjs';
 import {keeperWear as wear} from './otherwise-people.mjs';
 import {paint as c,signalBox,signalPost} from './otherwise-boxes.mjs';
 
@@ -28,7 +28,7 @@ export function officeTower({k,layer,stand,lever,arms,leanOf,ground}){
  const g=k.node(layer,...centre,'The Office');g.rotation.y=facing;
  const s=new Section(),sea=-centre[1]-8;
  // A round yard for the lines to start from.
- s.hull(c.navy,ringOf(0,-1.6,0,33,22),ringOf(0,0,0,34,22));s.hull(c.porcelain,ringOf(0,-.5,0,34.3,22),ringOf(0,.12,0,34.3,22),false);
+ can(s,c.navy,ringOf(0,-1.6,0,33,22),ringOf(0,0,0,34,22));s.hull(c.porcelain,ringOf(0,-.5,0,34.3,22),ringOf(0,.12,0,34.3,22),false);
  for(let i=0;i<8;i++){const a=(i+.5)*TAU/8;s.beam(c.navy,[24*sin(a),sea,24*cos(a)],[29*sin(a),-1.4,29*cos(a)],1.8)}
  // Four legs that lean together, braced on the two sides you can see.
  const leg=(x,z,y)=>{const u=(y-sea)/(94-sea);return [x*mix(13,4.4,u),y,z*mix(9,3.4,u)-3]};
@@ -196,7 +196,7 @@ function lostProperty({k,layer,s,spread,folk,ground,props}){
   for(const d of sides){b.block(0xffffff,d*.5,.66,.3,.12,.42,.42);b.block('#141420',d*.56,.66,.36,.08,.22,.22)}
   b.face(rust,[0,.9,-.5],[0,1.5,-.62],[0,.7,-1.05]);b.beam('#e2442b',[-.2,-.13,1.5],[-.2,-.3,2.05],.3,.08);
  }),wag=props.add(b=>{
-  b.hull(mint,round(.6,.55,0),round(.1,.62,-3.2));
+  b.hull(mint,round(.6,.55,0),round(.1,.62,-3.2),false);
   for(let i=0;i<3;i++)b.face(rust,[0,1.05-.14*i,-.4-i*.9],[0,1.5-.2*i,-.8-i*.9],[0,.95-.14*i,-1.1-i*.9]);
  });
  // The lead goes up to the hand of a keeper who will not admit to being fond of it.

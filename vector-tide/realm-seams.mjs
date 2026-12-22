@@ -10,7 +10,7 @@
 // The distance decides where every piece is. The clock only lets them sway.
 import {Color,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {beside,clamp,ease,flock,lamp,mix,puppets,settle,shadeless,slab,stretch,swell,vine,wall} from './realm-kit.mjs';
+import {beside,can,clamp,ease,flock,lamp,mix,puppets,settle,shadeless,slab,stretch,swell,vine,wall} from './realm-kit.mjs';
 import {bursts} from './realm-air.mjs';
 import {body,busy} from './realm-folk.mjs';
 import {balloon,boat,cities,ground,seam,sling,soil,span,towns} from './realm-towns.mjs';
@@ -112,7 +112,7 @@ export function seams({k,layer,course,camera},folk){
   s.hull(0x5a4048,[[-7,-6],[7,-6],[7,6],[-7,6]].map(([a,b])=>at(a,14,b)),[[-7,-6],[7,-6],[7,6],[-7,6]].map(([a,b])=>at(a,14.7,b)));
   for(const y of [15.9,17.1])for(const [a,b] of [[[-7,6],[7,6]],[[7,6],[7,-6]]])s.face(0xf6eddc,at(a[0],y,a[1]),at(b[0],y,b[1]),at(b[0],y+.22,b[1]),at(a[0],y+.22,a[1]));
   const drum=(r,x)=>Array.from({length:6},(_,i)=>at(x-2.6,17+r*cos(i*TAU/6),2.6+r*sin(i*TAU/6)));
-  s.hull(0x7a4a3a,drum(1.9,-2.2),drum(1.9,-1.8));s.hull(0xd23a50,drum(1.25,-1.8),drum(1.25,1.8),false);s.hull(0x7a4a3a,drum(1.9,1.8),drum(1.9,2.2));
+  can(s,0x7a4a3a,drum(1.9,-2.2),drum(1.9,-1.8));s.hull(0xd23a50,drum(1.25,-1.8),drum(1.25,1.8),false);can(s,0x7a4a3a,drum(1.9,1.8),drum(1.9,2.2));
   for(const [x,y,z,c] of [[-7,18.2,6,'#ffc98a'],[7,18.2,6,'#8ff2df'],[0,52.4,0,'#ffe9a8']]){const [X,Y,Z]=at(x,y,z);lamp(s,X,Y,Z,.6,c,1.2)}
  }
  const lattice=h=>{const q=[[0,1.1],[-1,-.7],[1,-.7]];for(const [x,y] of q)h.hull(0xb98a5c,[[-.24,-.24],[.24,-.24],[.24,.24],[-.24,.24]].map(([a,b])=>[x+a,y+b,0]),[[-.24,-.24],[.24,-.24],[.24,.24],[-.24,.24]].map(([a,b])=>[x*.45+a,y*.45+b,1]),false);

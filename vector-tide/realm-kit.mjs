@@ -118,6 +118,10 @@ export function wall(s,x,y,z,yaw=0){
 // A ring of corners, clockwise from above as Section.hull wants them.
 export const ringOf=(x,y,z,r,n,turn=.5,deep=1)=>Array.from({length:n},(_,i)=>{const a=-(i+turn)/n*TAU;return [x+r*sin(a),y,z+r*deep*cos(a)]});
 export const slab=(x0,x1,z0,z1,y)=>[[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]];
+// A face has at most four corners, so Section.hull can only close a ring of four.
+// `lid` closes a ring of any number, `can` is a hull with both of its ends closed.
+export function lid(s,colour,ring){for(let i=1;i+1<ring.length;i+=2)s.face(colour,ring[0],...ring.slice(i,i+3))}
+export function can(s,colour,a,b){s.hull(colour,a,b,false);lid(s,colour,b.slice().reverse());lid(s,colour,a)}
 // A roof with a ridge along x. `hip` pulls both ends of the ridge in. `at` puts
 // the whole thing in somebody else's frame.
 const here=(x,y,z)=>[x,y,z];

@@ -8,7 +8,7 @@
 // The distance decides all of it, the clock only moves cloth and shuttles.
 import {Quaternion,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {beside,crust,ease,lamp,lampRope,mix,pour,puppets,put,roof,rope,settle,shadeless,slab,stretch,swell,verge,wall} from './realm-kit.mjs';
+import {beside,can,crust,ease,lamp,lampRope,mix,pour,puppets,put,roof,rope,settle,shadeless,slab,stretch,swell,verge,wall} from './realm-kit.mjs';
 import {cloths,skeins} from './realm-air.mjs';
 import {body,busy,handOf,troupe} from './realm-folk.mjs';
 import {rand} from './tracks.mjs';
@@ -31,7 +31,7 @@ const told=(i,j)=>inks[tale[j]?.[i]??'.'];
 
 // Two posts, two rollers, the warp, and what has been woven so far.
 function frame(s,{w,low,high,z,nu=8,nv=9,done=.6,paint,threads=11}){
- const top=low+(high-low)*done,roll=(y,r,c)=>{const ring=x=>Array.from({length:6},(_,i)=>[x,y+r*cos(i*TAU/6),z+r*sin(i*TAU/6)]);s.hull(c,ring(-w/2-.9),ring(w/2+.9))};
+ const top=low+(high-low)*done,roll=(y,r,c)=>{const ring=x=>Array.from({length:6},(_,i)=>[x,y+r*cos(i*TAU/6),z+r*sin(i*TAU/6)]);can(s,c,ring(-w/2-.9),ring(w/2+.9))};
  for(const d of [-1,1]){s.beam(wood,[d*(w/2+.5),low-1.6,z],[d*(w/2+.5),high+1.8,z],.75);s.drum(saffron,d*(w/2+.5),high+1.8,z,.6,.1,1.5,6);s.beam(wood,[d*(w/2+.5),high*.7,z],[d*(w/2-.6),high*.7,z-2.4],.4)}
  roll(high+.9,.62,wood);roll(low-.5,.85,paint(3,0));
  for(let i=0;i<threads;i++){const x=mix(-w/2+.3,w/2-.3,i/(threads-1));s.face(ivory,[x-.1,top,z],[x+.1,top,z],[x+.1,high+.6,z],[x-.1,high+.6,z])}

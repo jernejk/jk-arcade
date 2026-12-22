@@ -9,7 +9,7 @@
 // The distance decides every step of it. The clock only drives the needle.
 import {Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
-import {beside,clamp,ease,flock,lamp,mix,puppets,ringOf,stretch,wall} from './realm-kit.mjs';
+import {beside,can,clamp,ease,flock,lamp,mix,puppets,ringOf,stretch,wall} from './realm-kit.mjs';
 import {bursts} from './realm-air.mjs';
 import {tram} from './realm-kettle.mjs';
 import {spot} from './spots.mjs';
@@ -25,7 +25,7 @@ const iron=0x7886a8,steel=0xc6d2e8,dark=0x2a3050,thread=0x4fb89a,mint='#7dffd2',
 // Its hips are at the origin, its face looks along +z.
 function head(s){
  const n=10,ring=(r,y)=>ringOf(0,y,0,r,n);
- for(const [a,b] of [[-7.4,-6.6],[-1.4,-.6]])s.hull(brass,ring(4.6,a),ring(4.6,b));
+ for(const [a,b] of [[-7.4,-6.6],[-1.4,-.6]])can(s,brass,ring(4.6,a),ring(4.6,b));
  s.hull([0x23605a,thread,thread,0x23605a],ring(2.9,-6.6),ring(3.8,-4),false);s.hull([thread,0x23605a,0x23605a,thread],ring(3.8,-4),ring(2.9,-1.4),false);
  // A thimble has a rolled rim, and dents that keep the needle from slipping.
  const rows=[[5.1,-.6],[5.6,.4],[5,1.2],[4.7,5],[4,8.6],[2.7,10.8],[.5,11.6]].map(([r,y])=>ring(r,y));

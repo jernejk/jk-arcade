@@ -14,6 +14,7 @@
 //   crowd.build(); … crowd.update(t,p)
 import {Matrix4,Object3D,Vector3} from './three.mjs';
 import {crowd,figure,keys,skeleton} from './crowd.mjs';
+import {can,lid} from './realm-kit.mjs';
 import {rand} from './tracks.mjs';
 
 const {sin,cos,max,min,abs,floor,hypot,atan2,PI}=Math,TAU=PI*2;
@@ -173,10 +174,10 @@ const dress={
   part('head',s=>{skin(s,0x3a2230,[round(6,.118,.14,-.02),round(6,.12,.22,-.02),round(6,.06,.285,-.02)],true)},{wear:4});
   // The tabard shows what its owner can do: three stripes, front and back.
   part('torso',s=>{for(const z of [1,-1])for(const [i,[a,b]] of [[-.12,-.045],[-.045,.045],[.045,.12]].entries()){const v=[[a,.38,z*.112],[b,.38,z*.112],[b,-.44,z*.16],[a,-.44,z*.16]];s.face([0xf2b63c,ivory,0xc8324a][i],...(z>0?[v[3],v[2],v[1],v[0]]:v))}},{wear:5});
-  part('back',s=>{const ring=(x,r)=>round(6,r,0).map(([a,,b])=>[x,a-.16,b-.14]);s.hull(wood,ring(-.2,.15),ring(-.16,.15));s.hull(white,ring(-.16,.11),ring(.16,.11),false);s.hull(wood,ring(.16,.15),ring(.2,.15))},{dye:2,wear:6});
+  part('back',s=>{const ring=(x,r)=>round(6,r,0).map(([a,,b])=>[x,a-.16,b-.14]);s.hull(wood,ring(-.2,.15),ring(-.16,.15),false);lid(s,wood,ring(-.2,.15));s.hull(white,ring(-.16,.11),ring(.16,.11),false);s.hull(wood,ring(.16,.15),ring(.2,.15),false);lid(s,wood,ring(.2,.15).reverse())},{dye:2,wear:6});
   part('itemR',s=>{s.hull(wood,[[-.05,0,-.06],[0,-.035,-.06],[.05,0,-.06],[0,.035,-.06]],[[-.05,0,.2],[0,-.035,.2],[.05,0,.2],[0,.035,.2]]);s.block('#ffd98a',0,.04,.07,.03,.02,.12)},{wear:7});
   // A bolt of cloth across both arms.
-  part('itemR',s=>{const ring=x=>round(6,.12,0).map(([a,,b])=>[x,a+.1,b+.06]);s.hull(white,ring(-.24),ring(.62))},{dye:2,wear:8});
+  part('itemR',s=>{const ring=x=>round(6,.12,0).map(([a,,b])=>[x,a+.1,b+.06]);can(s,white,ring(-.24),ring(.62))},{dye:2,wear:8});
  },
  kettle(part,k){
   const copper=0xc06a3c,coal=0x2c2830;
