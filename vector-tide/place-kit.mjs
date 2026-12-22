@@ -411,9 +411,12 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
   // A light that also falls on the road and on painted walls. It is out while the
   // place is.
   light:(tone,reach)=>spot(tone,reach,root),
-  // One thing that moves: draw it once, then put it somewhere on every update.
-  actor(label,draw){
-   const node=new T.Group(),s=new Pen();node.name=label;node.userData.dynamic=true;draw(s);surfaces(s,node,label);root.add(node);
+  // One thing that moves: draw it once, then put it somewhere on every update. With a
+  // `sheet` of so many pixels it can carry lettering of its own.
+  actor(label,draw,{sheet:own=0}={}){
+   const node=new T.Group(),s=new Pen();node.name=label;node.userData.dynamic=true;
+   if(own)s.signs=signwriter(node,{name:label+' · signs',sheet:own});
+   draw(s);surfaces(s,node,label);s.signs?.finish();root.add(node);
    node.put=(p,x,h,yaw=0,size=1)=>{ground(course,p,x,h,node.position);node.rotation.set(0,heading(course,p)+yaw,0);node.scale.setScalar(size);return node};
    return node;
   },

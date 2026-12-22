@@ -43,7 +43,7 @@ function carousel(s){
 }
 
 export function theAvenue(context){
- const town=place(context,'The avenue',{from:-.1,to:.101,seed:11,wind:[.9,.3,-1.1]}),{pen,air,course}=town;
+ const town=place(context,'The avenue',{from:-.1,to:.105,seed:11,wind:[.9,.3,-1.1]}),{pen,air,course}=town;
  for(const [a,b] of [[.0285,.0514],[.0588,.101]]){
   terrace(town,a,b,-17.5,-36,{tones:paving,edge:0x7d7a9e,deep:4.3});terrace(town,a,b,17.5,44,{tones:paving,edge:0x7d7a9e,deep:4.3});
  }
