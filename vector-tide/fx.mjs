@@ -31,6 +31,20 @@ const grit=matter('#ffd9a0','#8f94a8',{weight:1.3,bounce:.40,drag:.8,kind:kinds.
 const blade=stepHue.map((_,i)=>matter(['#d8f8ff','#fff0c0','#ffd6f2'][i],['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.75,bounce:.35,blur:.042,heat:.6}))
 const coin=stepHue.map((_,i)=>matter(['#c4f3ff','#ffeeb5','#ffc6ee'][i],['#59dcff','#ffcc47','#ff5ccc'][i],{weight:.35,bounce:.5,drag:2.2,kind:kinds.glint,solid:.5,heat:.4}))
 
+// A shader goes with the last material that wears it, and the next race would have
+// to build it again while everybody waits on the grid. So the first material of each
+// kind stays for good. It knows its own numbers, but no ship and no scene.
+const worn=new Set(),stay=()=>{}
+function keep(crew) {
+  crew.traverse(({material:m})=>{
+    if (!m?.isShaderMaterial) return
+    const code=m.vertexShader+m.fragmentShader+JSON.stringify(m.defines)
+    if (worn.has(code)) return
+    worn.add(code)
+    m.dispose=stay
+  })
+}
+
 export function createFX(crew,race) {
   const road=race.course,me=race.me,place=follow(road),view=lens()
   // The ships are already on the grid, in the order of the racers.
@@ -77,6 +91,7 @@ export function createFX(crew,race) {
   const arrive=crossing({place,halos,world})
   const relit=race.relay?gateLight(race,{place,halos,embers}):null
   const magnet={s:0,x:0,h:1.3,power:0}
+  keep(crew)
 
   const p=new V(),side=new V(),ahead=new V(),up=new V(),at=new V(),f=frame(),g=frame()
   const local=(out,o,x,y,z)=>out.set(x,y,z).applyMatrix4(o.body.matrixWorld)

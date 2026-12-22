@@ -18,6 +18,7 @@ import {drive,engine,pose,revs} from '../vector-tide/fx-engine.mjs';
 import {warning} from '../vector-tide/item-fx.mjs';
 import {dressing} from '../vector-tide/pickups.mjs';
 import {arches} from '../vector-tide/relay-arches.mjs';
+import {dispose} from '../vector-tide/world.mjs';
 
 const roads=new Map();
 function road(id){
@@ -314,6 +315,38 @@ test('a boost lights up the road, and no lamp outlives its race',()=>{
  const story=boost(stage({course:{...road('valley'),storyFinish:.9}}).alone(),.3);
  assert.ok(story.count('Rings')>0);
  assert.deepEqual(lamps(story),[]);
+});
+
+test('a retry finds every shader ready, and holds on to nothing else',async()=>{
+ // A copy of the module that no other test has raced with.
+ const fresh=await import('../vector-tide/fx.mjs?fresh');
+ const code=m=>m.vertexShader+m.fragmentShader+JSON.stringify(m.defines);
+ const kept=new Set(),raced=options=>{
+  const race=new Race(road('valley'),pilots,options),crew=new Group(),worn=new Set(),gone=new Set();
+  for(const a of race.racers){const group=new Group();group.add(makeShip(a.id));crew.add(group)}
+  dressing(crew,race);fresh.createFX(crew,race);
+  crew.traverse(({material:m})=>{if(m?.isShaderMaterial){worn.add(m);m.addEventListener('dispose',()=>gone.add(m))}});
+  dispose(crew);
+  const stays=[...worn].filter(m=>!gone.has(m)&&!kept.has(m));
+  for(const m of stays)kept.add(m);
+  // Whatever it wore, one of that kind is still there, and never two.
+  const kinds=[...kept].map(code);
+  assert.equal(new Set(kinds).size,kinds.length);
+  for(const m of worn)assert.ok(kinds.includes(code(m)));
+  return stays.length;
+ };
+ assert.ok(raced({pilot:0})>5);
+ assert.equal(raced({pilot:3}),0,'the same grid with another pilot');
+ // Alone there are fewer trails, and with them another shader. Once.
+ assert.ok(raced({pilot:0,solo:true,format:'trial'})>0);
+ assert.equal(raced({pilot:0,solo:true,format:'trial'}),0,'the same time trial again');
+ // What stays must not lead to a ship, or a whole scene would stay with it.
+ const seen=new Set(),look=v=>{
+  if(!v||typeof v!=='object'||ArrayBuffer.isView(v)||seen.has(v))return;
+  seen.add(v);assert.ok(!v.isObject3D&&!v.isBufferGeometry&&!v.isTexture,v.type);
+  Object.values(v).forEach(look);
+ };
+ for(const m of kept)look(m);
 });
 
 test('the light on the road never flashes more than three times in a second',()=>{
