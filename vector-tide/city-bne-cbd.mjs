@@ -1,7 +1,6 @@
 import { Section, TAU, sides, lampGlow } from './city-geometry.mjs'
 import { rand } from './tracks.mjs'
 import { crown, palm, type } from './city-bne-gardens.mjs'
-import { officeGlass } from './city-bne-detail.mjs'
 
 const gold='#ffe0a2',cream=0xffdda3,stone=0xbc836a,brass=0x986540
 const street=14
@@ -310,81 +309,6 @@ function codeFair(ctx) {
   ctx.place(b,145,13.6,-433,-Math.PI/2)
 }
 
-// Each office has its own lit badge. The same sign faces the return run,
-// with type laid out in local coordinates so it never reads backwards.
-const studios={
-  SSWAVE:   ['#ff5350','#ffb6ab',2, // a double crest
-    [0x000,0x070,0x0d9,0x18f,0x006,0x070,0x0d9,0x18f,0x006]],
-  TRICODE:  ['#a298ff','#cef1ff',3, // three nested chevrons
-    [0x044,0x0ce,0x19b,0x033,0x066,0x0cc,0x199,0x0ce,0x044]],
-  MICROSKY: ['#54cfff','#a0ecff',5, // a two-tone cloud
-    [0x000,0x038,0x07c,0x0fe,0x1ff,0x1ff,0x0fe,0x000,0x000]],
-  AVANOVA:  ['#ff741c','#ffba76',3, // a tiny supernova
-    [0x010,0x092,0x054,0x038,0x1ff,0x038,0x054,0x092,0x010]],
-  OCTOJET:  ['#35b3ff','#81e8ff',4, // a little octopus
-    [0x038,0x07c,0x0fe,0x0aa,0x0fe,0x07c,0x0fe,0x155,0x129]],
-  ANRIX:    ['#67ffca','#b2ffe3',2, // branching rails
-    [0x00e,0x10e,0x19e,0x0b0,0x060,0x0b0,0x19e,0x10e,0x00e]]
-}
-
-function studio(b,name,w,d,y) {
-  const [accent,soft,split,rows]=studios[name]
-  const width=w*.71, scale=width/(name.length*6-1)
-  const h=Math.max(8.8,scale*10.4), pixel=Math.min(w*.020,h/10.8)
-  const depth=d*.5+2.35
-  b.block(0x203153,0,y,0,w+1.58,h,d+3.2)
-  for(const side of sides) {
-    const face=(color,...points)=>b.face(color,...points.map(([x,v,z])=>[side*x,v,z*side]))
-    const panel=(c,x,v,w,h,z)=>face(c,[x-w,v-h,z],[x+w,v-h,z],[x+w,v+h,z],[x-w,v+h,z])
-    panel('#101832',0,y,w*.5,h*.47,depth-.5)
-    panel(accent,w*.115,y-h*.43,w*.378,.14,depth-.36)
-    // Inset lightbox and raised aluminium frame.
-    const x=-w*.364
-    b.block(0x60779e,x*side,y,side*(depth-.74),pixel*10.4,pixel*10.4,1.1)
-    panel('#253657',x,y,5*pixel,5*pixel,depth-.12)
-    for(let j=0;j<rows.length;j++) for(let i=0;i<9;i++) {
-      if(rows[j]&(256>>i))panel(j<4?soft:accent,x+(i-4)*pixel,y+(4-j)*pixel,.5*pixel,.5*pixel,depth)
-    }
-    const colors=Array.from(name,(_,i)=>i<split?'#fff6e8':soft)
-    type({face},name,w*.102,y,depth,scale,colors)
-  }
-}
-
-// A double-height office floor carries the sign at racing eye level.
-function office(ctx,name,x,z,yaw,w,h,sign,glass,form) {
-  const b=new Section(),d=w*.62
-  for(let i=0;i<3;i++) {
-    const y=i===0?0:i===1?sign+6:h*.8
-    const top=i===0?sign+6:i===1?h*.8:h
-    const width=i===2?w*.8:w
-    officeGlass(b,width,d,y,top-y,sign,i,glass)
-    b.block(0x62607e,0,top,0,width+1,1.17,d+1)
-    for(let j=y+3;j<top-2;j+=4.3) {
-      if(i===0&&j>sign-8) break
-      b.block(0x768097,0,j,0,width+.36,.45,d+.36)
-      for (const side of sides) {
-        const z=side*(d*.5+.18)
-        const count=Math.floor(width/4.9)
-        for(let k=1;k<count;k++) if(Math.sin(k*6.576+j*1.79+side*1.3)>.53) {
-          const hue=k%4===0?gold:k%3===0?'#e6b496':'#99cdd4'
-          const u=(k/count-.5)*width
-          b.face(hue,[u-1.65,j+1,z],[u+1.65,j+1,z],[u+1.65,j+2.4,z],[u-1.65,j+2.4,z])
-        }
-      }
-    }
-    for(const side of sides) {
-      b.block(0x847389,side*(width/2-.44),(y+top)/2,0,.46,top-y,d+.74)
-      if(form===1) b.block(0x93bfcf,0,(y+top)/2,side*d*.5,2.1,top-y,.72)
-    }
-  }
-  for(const s of sides) b.block(0x49506e,s*w*.32,h+2,0,w*.08,7,d*.96)
-  b.block(0x485571,0,h+2,0,w*.53,3,d*.7)
-  b.block(0xcbb293,0,h+3.5,0,w*.54,.7,d*.71)
-  studio(b,name,w,d,sign)
-  ctx.reserve(x,z,Math.hypot(w,d)/2+1)
-  ctx.place(b,x,0,z,yaw)
-}
-
 // Stretch the crescent of Queen's Wharf into a skyline threshold on the way
 // back to the starting grid. The racing ribbon crosses under its open span.
 function wharf(ctx) {
@@ -431,6 +355,5 @@ export function cityCentre(ctx) {
   const update=remembrance(ctx)
   wharf(ctx)
   codeFair(ctx)
-  office(ctx,'ANRIX',529,142,-2.5,37,78,33,0x433f86)
   return t=>{ update(t); curl(t) }
 }

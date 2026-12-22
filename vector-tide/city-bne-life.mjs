@@ -5,7 +5,7 @@
 // bones (see city-valley-folk.mjs). A person is almost five metres tall here, as on
 // the Valley's streets, or nobody would see them at 100 m/s. All the furniture below
 // is cut to the same measure.
-import { cloth } from './city-valley-folk.mjs'
+import { cloth, gather } from './city-valley-folk.mjs'
 import { clips, keys } from './crowd.mjs'
 import { crown } from './city-bne-gardens.mjs'
 import { ease, mix } from './city-valley-kit.mjs'
@@ -66,6 +66,8 @@ const puff=(s,c,x,y,z,r,n=5)=>{ s.drum(c,x,y-r*.75,z,r*.55,r,r*.75,n); s.drum(c,
 const clothes={
   helmet:(part,o)=>part('head',s=>{ shell(s,0xffd23c,[ring(6,.15,.13,-.01),ring(6,.15,.21,-.01),ring(6,.09,.29,-.01)]); limb(s,0x2b3148,[.156,.156],[.156,.156],.13,.15,-.01) },o),
   harness:(part,o)=>{ part('root',s=>limb(s,0xff6a3c,[.158,.103],[.155,.1],.02,.085),o); for(const side of ['L','R'])part('thigh'+side,s=>limb(s,0xff6a3c,[.094,.098],[.096,.1],-.1,-.05),o) },
+  // A plain body has short hair of its own. Naming this one lets half a crowd keep it.
+  short:()=>{},
   // Everyone who was born here owns one.
   hat:(part,o)=>part('head',s=>{ shell(s,straw,[ring(6,.255,.17,-.01),ring(6,.128,.2,-.01)],false); shell(s,0x35406a,[ring(5,.134,.19,-.01),ring(5,.126,.222,-.01)],false); shell(s,straw,[ring(5,.126,.222,-.01),ring(5,.1,.3,-.01)]) },o),
   pack:(part,o)=>part('torso',s=>{ limb(s,white,[.12,.06],[.13,.07],.06,.38,-.17); s.face(white,[-.13,.38,-.24],[-.13,.38,-.1],[.13,.38,-.1],[.13,.38,-.24]) },{...o,dye:2}),
@@ -75,7 +77,7 @@ const clothes={
   // The tray went first. These are the plates of table nine to fourteen.
   plates:(part,o)=>part('itemR',s=>{ for(let i=0;i<9;i++)s.drum(i%3?0xfbf6ee:0x8fd0d8,.012*sin(i*2.1),.03+i*.062,.02+.012*cos(i*1.7),.09,.15,.045,8) },o),
   tongs:(part,o)=>part('itemR',s=>{ for(const k of both)s.beam(0xd6dfe8,[k*.012,0,0],[k*.04,0,.34],.02) },o),
-  cone:(part,o)=>part('itemR',s=>{ s.drum(0xd9a05a,0,-.06,.03,.012,.05,.14,5); puff(s,0xffd6e2,0,.12,.03,.075) },o),
+  cone:(part,o)=>part('itemR',s=>{ s.drum(0xd9a05a,0,-.08,.03,.012,.07,.17,4,0,0); s.drum(0xffb0c8,0,.07,.03,.09,.03,.15,4,.6,1) },o),
   board:(part,o)=>part('torso',s=>s.hull(0xfff4e0,[[.2,-.62,-.12],[.24,-.62,-.12],[.25,-.62,.12],[.21,-.62,.12]],[[.2,.78,-.05],[.23,.78,-.05],[.23,.78,.05],[.2,.78,.05]]),o),
   violin:(part,o)=>{ part('torso',s=>{ s.beam(0xa8521f,[.05,.42,.1],[.2,.4,.28],.15,.05); s.beam(0x2b1720,[.2,.4,.28],[.34,.39,.42],.035) },o); part('itemR',s=>s.beam(0xf4e4c8,[0,0,-.06],[0,0,.52],.018),o) },
   baton:(part,o)=>part('itemR',s=>s.beam('#fff2cf',[0,0,0],[0,0,.34],.02),o),
@@ -88,7 +90,7 @@ const clothes={
 export const river={
   moves,clothes,
   uses:['walk','idle','talk','phone','cheer','wave','clap','dance','sit','eat','point','jog','photo','toast','toastsit','serve','strum','drum','ride','bow','balance'],
-  hair:['dark','long','fair'],
+  hair:['dark','long','fair','short'],
   tops:[0xff7a5c,0x2fb5c4,0xffcf5a,0xfbf4ea,0x8fd0b4,0x4e8ae8,0xf27aa6,0x68b86a,0xffa24a,0xc9b4f0,0xd9485a,0xffe7c2],
   legs:[0x3c4a78,0x5b78a8,0xe4d3b0,0xb98f66,0x33405f,0xf2ead8,0x6d8a7a],
   tint:[1.12,1.02,.98]
@@ -104,6 +106,23 @@ export function roadside(course) {
     const u=side*right.x/l, w=side*right.z/l
     return {at:[e.x+u*(off-1.5),e.y+up,e.z+w*(off-1.5)],yaw:atan2(-u,-w),along:atan2(forward.x,forward.z)}
   }
+}
+
+// The forecourt of a house lies level, but the pavement in front of it climbs with the
+// road. `ground` says how much higher the pavement is at a point of the lot, and `foot`
+// where somebody's shoes go there.
+export function footing(course,site,p,side,wide=15) {
+  const at=roadside(course), {at:[ex,,ez],along}=at(p,side,0), [ax,,az]=at(p,side,1).at, fx=sin(along), fz=cos(along), known=new Map()
+  site.ground=(x,z)=>{
+    const [wx,,wz]=site.world(x,0,z), dx=wx-ex, dz=wz-ez
+    return dx*(ax-ex)+dz*(az-ez)>wide?0:max(0,at(p+(dx*fx+dz*fz)/course.length,side,0).at[1]-site.at[1])
+  }
+  site.foot=(x,z,up=.05)=>{
+    const key=x*4096+z
+    if(!known.has(key))known.set(key,site.world(x,site.ground(x,z)+up,z))
+    return known.get(key)
+  }
+  return site
 }
 
 // A strip of pavement that follows the road at its own height, with a wall below
@@ -164,6 +183,24 @@ export function ribbons(s,x,y,z,w,h,d,floors,glass,seed=1,lit=.3) {
 // Clouds, foam and anything else that is made of balls.
 export const cluster=(m,color,list,n=9)=>{ for(const [x,y,z,r,k=.8] of list)m.ball(color,x,y,z,r,n,5,r*k) }
 export const show=(node,k=1)=>node.scale.setScalar(max(0,k))
+// A body laid along z, tail first: rings of [z, x, y, half its width, half its height].
+// Several colours take turns like the scales of a pineapple.
+export function loft(s,color,rings,n=8,caps=true) {
+  const list=Array.isArray(color)?color:[color], p=([z,x,y,w,h],k)=>[x+w*cos(k*TAU/n),y+h*sin(k*TAU/n),z], last=rings.length-1
+  for(let i=0;i<last;i++)for(let k=0;k<n;k++)s.face(list[(i+k)%list.length],p(rings[i],k),p(rings[i],k+1),p(rings[i+1],k+1),p(rings[i+1],k))
+  if(caps)for(let k=1;k<n-1;k++) { s.face(list[0],p(rings[0],0),p(rings[0],k+1),p(rings[0],k)); s.face(list[0],p(rings[last],0),p(rings[last],k),p(rings[last],k+1)) }
+}
+// A scene writes down whom it needs and how they move, and the troupe goes on stage
+// together: `hire` returns the number to direct, `spots` need no direction.
+export function troupe(ctx,setting) {
+  const cast=[], spots=[], acts=[], loops=[]
+  return {cast,spots,loops,acts,hire:look=>cast.push(look)-1,play:act=>acts.push(act),
+    finish:()=>gather(ctx,{kit:river,...setting,cast,spots,loops,act(time,people) { for(const act of acts)act(time,(i,...rest)=>people.stand(people.actors[i],...rest),people) }})}
+}
+
+// For a big crowd of plain bodies: they wear what the crowd was cut for, and leave the
+// hats and the good jackets to the few whom somebody will look at.
+export const plainly=(spots,wear)=>spots.map(spot=>spot.look?.wear?{...spot,look:{...spot.look,wear:spot.look.wear.filter(name=>wear.includes(name))}}:spot)
 
 // A closed walk for somebody who is directed by hand: metres in, place and heading out.
 export function circuit(points) {

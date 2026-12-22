@@ -193,14 +193,15 @@ function boatPool(ctx) {
   }
   b.block('#00b3cd',511,26.12,263,89,.2,34)
   for(let i=0;i<72;i++) b.block('#a2f5ed',469+85*random(),26.38,246+33*random(),3*random()+.44,.05,.33)
-  for(const [x,z,h] of [[465,288,29],[552,295,34],[570,270,22],[523,300,34],[459,294,21],
-      [536,298,25],[497,293,23],[493,297,32],[573,245,32],[462,275,24]]) {
+  for(const [x,z,h] of [[552,295,34],[570,270,22],[523,300,34],
+      [536,298,25],[497,293,23],[493,297,32],[573,245,32]]) {
     palm(b,x,deck,z,h,random()*TAU,1.1)
   }
   for(let i=0;i<12;i++) {
     crown(b,448+i*12,28,306,9,4,8,i%2===0?0x2e8667:0x3f774d,i)
   }
-  for(let i=0;i<6;i++) parasol(b,475+15*i,deck,236,5.5,i%2===0?0xf0425b:0xffae38)
+  // The middle of this side belongs to Anrix (city-bne-southbank.mjs).
+  for(const [i,x] of [536,550,564].entries()) parasol(b,x,deck,236,5.5,i%2===0?0xf0425b:0xffae38)
   for(const side of sides) {
     const x=519+24*side
     flag(b,x,deck,283,14)

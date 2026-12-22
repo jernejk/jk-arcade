@@ -14,6 +14,7 @@ import { reserveMile, techMile } from './city-bne-mile.mjs'
 import { reserveEagle, eagleStreet } from './city-bne-eagle.mjs'
 import { riverLife } from './city-bne-river.mjs'
 import { theCliffs } from './city-bne-cliffs.mjs'
+import { reserveSouthBank, southBankLife } from './city-bne-southbank.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
@@ -164,6 +165,7 @@ export function brisbane(outer) {
   // Everybody with a door on the road chooses a site before the skyline does.
   reserveEagle(ctx)
   reserveMile(ctx)
+  reserveSouthBank(ctx)
   storyBridge(ctx)
   const spin=wheel(ctx)
   const west=cityCat(ctx), east=cityCat(ctx)
@@ -186,6 +188,7 @@ export function brisbane(outer) {
   theCliffs(ctx)
   eagleStreet(ctx)
   techMile(ctx)
+  southBankLife(ctx)
   // A high, close group on the city side and a second one on the skyline
   // create an open ribbon of river between the bridge and the cliffs.
   for (const [x,z,w,d,h,style] of [

@@ -201,8 +201,8 @@ function passengers(s,ctx,crew,crossing) {
   }))
   const places=[[12.4,2.4,-2.6,1.4,'lean'],[13,2.4,.4,1.6,'point'],[12.2,2.4,2.8,1.2,'photo'],[-12.6,2.4,-2.4,-1.5,'idle'],[-12.4,2.4,1.6,-1.7,'talk'],[-9.6,6.5,2.6,.1,'wave'],[-6.2,6.5,-2.8,PI,'lean'],[-5.4,6.5,2.4,.3,'phone'],[7.4,6.5,2.8,0,'cheer'],[9.4,6.5,-2.2,2.6,'talk']]
   const cruise=[[-13,3,5.4,0,'lean'],[-8.4,3,5.4,.2,'idle'],[8.6,3,5.4,-.1,'lean'],[13.6,3,5.4,.1,'photo'],[-12.4,8.5,5.4,0,'wave'],[-7,8.5,5.4,.2,'lean'],[-3.6,8.5,5.4,-.3,'toast'],[2.6,8.5,5.4,.3,'talk'],[8,8.5,5.4,0,'cheer'],[12.6,8.5,5.4,-.2,'lean'],[-11,8.5,-5.4,PI,'lean'],[4,8.5,-5.4,PI,'idle']]
-  gather(ctx,{kit:river,name:'Passengers',at:[80,6,-120],near:250,far:440,seed:54,size:2,plain:true,wear:['long','hat','glass'],
-    cast:Array.from({length:32},(_,i)=>({wear:i%4===0?['hat']:i===26?['long','glass']:i%2?[]:['long']})),act(time,people) {
+  gather(ctx,{kit:river,name:'Passengers',at:[80,6,-120],near:250,far:440,seed:54,size:2,plain:true,wear:['long','glass'],
+    cast:Array.from({length:32},(_,i)=>({wear:i===26?['long','glass']:i%2?[]:['long']})),act(time,people) {
       for(let i=0;i<2;i++) {
         crossing(time,i,p); const y=i?.16*sin(1.82*time):.16*cos(2*time)
         places.forEach(([x,h,z,yaw,clip],k)=>people.stand(people.actors[i*10+k],p.x+x,y+h,p.z+z,yaw,clip,people.beat(clip,time)+k*.31+i*.2,2))
@@ -221,9 +221,9 @@ function quays(ctx) {
   const dine=(ox,list)=>list.forEach((u,i)=>{ for(const [k,x] of i%2?[[1,-1],[-1,1]]:[[1,.6],[-1,-.8]])spots.push({at:[ox+u+x*1.05,4.34,-229.8+k*1.35],yaw:k>0?PI:0,clip:['toastsit','eat','sit'][(i+(k>0?1:0))%3],size:2.5,look:i%3===0?{wear:['glass']}:undefined}) })
   dine(115,[-75,-65,-56,-38,-27,-18,1,10,45,57]); dine(-115,[-65,-55,-40,-29,46,56])
   // The ferry leaves in two minutes. It has been leaving in two minutes for a while.
-  for(const [i,[u,z,clip,wear]] of [[-20,27.4,'phone',[]],[-17,28.6,'idle',['long']],[-13.8,27.6,'talk',['hat']],[-10.6,28.8,'lean',[]],[-7.4,27.4,'point',['hat']],[-3.4,28.4,'idle',['long']],[-24,29,'photo',['long']]].entries())spots.push({at:[115+u,2.02,-241+z],yaw:[.2,-.2,1.4,.1,-.3,0,.4][i],clip,look:{wear}})
+  for(const [i,[u,z,clip,wear]] of [[-20,27.4,'phone',[]],[-17,28.6,'idle',['long']],[-13.8,27.6,'talk',[]],[-10.6,28.8,'lean',[]],[-7.4,27.4,'point',[]],[-3.4,28.4,'idle',['long']],[-24,29,'photo',['long']]].entries())spots.push({at:[115+u,2.02,-241+z],yaw:[.2,-.2,1.4,.1,-.3,0,.4][i],clip,look:{wear}})
   for(const ox of [115,-115])loops.push({points:[[ox-88,4.54,-226],[ox+88,4.54,-226],[ox+88,4.54,-234],[ox-88,4.54,-234]],walkers:5})
-  gather(ctx,{kit:river,name:'Dinner on the quays',at:[0,14,-230],near:240,far:400,seed:55,plain:true,wear:['long','hat','glass'],some:['hat'],spots,loops})
+  gather(ctx,{kit:river,name:'Dinner on the quays',at:[0,14,-230],near:240,far:400,seed:55,plain:true,wear:['long','short','glass'],spots,loops})
 }
 
 // ── The footbridge ──────────────────────────────────────────────────────────
@@ -232,7 +232,7 @@ function footbridge(ctx,crew) {
   // Off one end, round the corner and back on the other side. Nobody sees the corner.
   const way=(t,i,out)=>{ const L=span[1]-span[0], v=7.4+1.1*sin(i*2.7), d=beat(t*v/(2*L),1,i*.183)*2*L, there=d<L; out.x=there?span[0]+d:span[1]-(d-L); out.z=there?-85.2:-88.8; out.yaw=there?PI/2:-PI/2; return out }
   const p={}
-  gather(ctx,{kit:river,name:'Footbridge',at:[290,33,-87],near:230,far:440,seed:56,plain:true,wear:['long','hat','pack','helmet'],some:['hat','pack'],
+  gather(ctx,{kit:river,name:'Footbridge',at:[290,33,-87],near:230,far:440,seed:56,plain:true,wear:['long','short','pack','helmet'],some:['pack'],
     loops:[{points:[[64,y,-91],[428,y,-91],[428,y,-83.6],[64,y,-83.6]],walkers:32}],
     spots:[[300,-81.4,0,'lean'],[303.2,-81.4,.1,'lean'],[262,-92.6,PI,'photo'],[331,-92.6,PI,'lean'],[334,-92.6,PI-.2,'point'],[372,-92.6,PI,'lean'],[246,-81.4,0,'photo'],[208,-92.6,PI,'lean'],[211,-92.6,PI,'talk']].map(([x,z,yaw,clip])=>({at:[x,y,z],yaw,clip})),
     cast:Array.from({length:riders},(_,i)=>({wear:i===2?['helmet','pack']:['helmet']})),act(time,people) {
