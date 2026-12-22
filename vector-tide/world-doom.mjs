@@ -16,6 +16,7 @@ import {vanExit} from './doom-van.mjs';
 import {returnHome} from './doom-return.mjs';
 import {weather} from './doom-weather.mjs';
 import {wayside} from './doom-wayside.mjs';
+import {firstLapPlaces,secondLapPlaces} from './place-doom.mjs';
 
 const smooth=x=>ramp(x,0,1);
 
@@ -212,7 +213,7 @@ export function highwayToDoom(context,spoilers=false){
  const originalMarkers=context.scene?.getObjectByName('Road markers');
  const branchRoad=originalDeck?rootKit.node(context.scene,0,0,0,'Time heist road'):null;
  if(branchRoad){road(branchRoad,context.course.lap2Road);branchRoad.visible=false;}
- const hills=valley(k,earlier,m),returning=returnHome(k,earlier,m);
+ const hills=valley(k,earlier,m),returning=returnHome(k,earlier,m),places=firstLapPlaces(earlier);
  // First-lap rock and van remain real geometry, but no other pass
  // replays the mine. Batch them together before marking the layer dynamic.
  const mineLayer=k.node(oldLayer,0,0,0,'First-lap cavern'),
@@ -230,7 +231,7 @@ export function highwayToDoom(context,spoilers=false){
  const branchTones=[0x101e2a,0x4f877c,0x9fe7b5,0x314555].map(c=>new Color(c));
  const gateLight=new Color(0xf0cba8),sea=context.sky?.seaColor?.value,seaHome=sea?.clone();
  const skies=context.sky&&['topColor','midColor','sunColor','haze'].map(id=>context.sky[id].value);
- const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial,spoilers});
+ const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial,spoilers}),laterPlaces=secondLapPlaces(heist);
  // The battlefield has a ground of its own. It buries the terraces that used to
  // stand in for one, so they need not be built, drawn or carried.
  branchLayer.getObjectByName('Detour banks and terraces')?.children.slice(1,15).forEach(terrace=>terrace.removeFromParent());
@@ -251,11 +252,12 @@ export function highwayToDoom(context,spoilers=false){
   if(oldLayer.visible){
    city(t,p);lift(t,p);hills.update(t,p);
    if(mineLayer.visible){mine(t,p);exit(t,p);}
-   returning(t,absolute<1?p:0);
+   returning(t,absolute<1?p:0);places(t,p);
    gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);
   }
   grade(absolute>=2?1:p,t!==0,absolute);
   air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);
+  if(branchLayer.visible)laterPlaces(t,absolute);
   // Cross the first seam inside the machine's own light. Fog alone left the
   // old peaks and the new yard cut out against a clear sky, so sky, haze and
   // water meet in one tone while the two sets change places. The sun keeps

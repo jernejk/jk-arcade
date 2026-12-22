@@ -1,0 +1,8 @@
+// Every place beside the road of Highway to Doom, lap by lap. world-doom.mjs builds
+// them once and asks for them on every frame. A place that the rider cannot see is
+// hidden and costs nothing.
+import {quietCity} from './place-quiet.mjs';
+
+const all=list=>(t,p)=>{for(const place of list)place(t,p)};
+export const firstLapPlaces=context=>all([quietCity(context)]);
+export const secondLapPlaces=context=>all([]);
