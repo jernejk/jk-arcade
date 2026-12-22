@@ -49,6 +49,10 @@ export class Pen extends Section{
  on(x,y,z,yaw,draw,size=1){
   this.inside(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromAxisAngle(upright,yaw),new T.Vector3(size,size,size)),draw);
  }
+ // The same for something that leans: turned round x, y and z.
+ lean([x,y,z],turns,draw,size=1){
+  this.inside(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(...turns,'YXZ')),new T.Vector3(size,size,size)),draw);
+ }
  // A flat picture that looks towards +Z.
  pane(tone,x,y,z,w,h){this.face(tone,[x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z])}
  // Cheap forms of beam and block: three sides are enough for a thin rod, and what
@@ -275,6 +279,13 @@ export function looks(count,seed=1,{extra=[],a=coats,b=below,heads:tops=heads,ex
  return Array.from({length:count},()=>({a:pick(a),b:pick(b),c:pick(skins),wear:[...pick(tops),...pick(more),...extra]}));
 }
 
+// The same in the light colours that show at night. `more` gives some of them something
+// to carry: {4:[wear.child]}.
+const bright=[0xff8a65,0xffd166,0x7fd6d0,0xf4ead6,0xb59cf0,0xf28fb0,0x8fc9ff,0xe8a35c],dusk=[0x3c4a72,0x55517a,0x7a5a4a,0x4f6f86];
+export function dress(count,seed,more={},options={}){
+ return looks(count,seed,{a:bright,b:dusk,...options}).map((look,i)=>more[i]?{...look,wear:[...look.wear,...more[i]]}:look);
+}
+
 // --- the script -----------------------------------------------------------------------------
 
 // A line through points in the world, and where you are on it after some metres.
@@ -402,7 +413,7 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
   // One thing that moves: draw it once, then put it somewhere on every update.
   actor(label,draw){
    const node=new T.Group(),s=new Pen();node.name=label;node.userData.dynamic=true;draw(s);surfaces(s,node,label);root.add(node);
-   node.put=(p,x,h,yaw=0,size=1)=>{ground(course,p,x,h,node.position);node.rotation.y=heading(course,p)+yaw;node.scale.setScalar(size);return node};
+   node.put=(p,x,h,yaw=0,size=1)=>{ground(course,p,x,h,node.position);node.rotation.set(0,heading(course,p)+yaw,0);node.scale.setScalar(size);return node};
    return node;
   },
   // Many of the same thing, at most two draws. With `tints` each has its own colour.

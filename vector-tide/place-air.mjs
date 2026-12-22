@@ -233,6 +233,13 @@ export function airs(parent,course,{seed=5,name=parent.name}={}){
    if(star)add(glow,p.x,p.y,p.z,s,0,0,0,-3,star,star,0,rgb,5,hold);
    for(let i=0;i<n;i++){const a=next()*TAU,v=speed*(.4+.8*next());add(glow,p.x,p.y,p.z,s,way[0]*speed+cos(a)*v*.6,way[1]*speed+2+3*next(),way[2]*speed+sin(a)*v*.6,-life*(.6+.8*next()),size,size*.4,14,rgb,1,hold)}
   },
+  // A hammer that comes down every so many seconds, `hit` into its swing: sparks fly
+  // at the blow and are on the ground before the next one.
+  blows(where,{from=-1,to=9,every=1.5,hit=.55,n=10,speed=9,rgb=tones.gold,size=.1}={}){
+   const p=spot(where),s=when(from),hold=when(to)-s;
+   for(let i=0;i<n;i++){const a=next()*TAU,v=speed*(.4+.8*next());add(glow,p.x,p.y,p.z,s,cos(a)*v*.7,3+5*next(),sin(a)*v*.7,-every,size,size*.3,19,rgb,1,hold,1-hit)}
+   add(glow,p.x,p.y,p.z,s,0,0,0,-every,1.9,.7,0,rgb,0,hold,1-hit);
+  },
   // Water under pressure: a white jet that arches over and comes down as spray.
   jet(where,way,{from=-1,to=9,n=26,size=.3,life=1.5,wide=.12,rgb=[.62,.78,1],mist=true}={}){
    const p=spot(where),s=when(from),hold=when(to)-s,v=hypot(...way);

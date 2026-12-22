@@ -8,27 +8,13 @@
 import * as T from './three.mjs';
 import {TAU} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
-import {place,looks,ramp,wear} from './place-kit.mjs';
+import {dress,place,ramp,wear} from './place-kit.mjs';
 import {tilt} from './place-road.mjs';
 import {beasts,birds,flock,herd} from './place-beasts.mjs';
-import {bench,boat,bulbs,cab,crate,garden,ink,ladder,linen,loaf,plank,post,tree,window as pane,wood} from './place-props.mjs';
+import {bench,boat,bulbs,cab,crate,garden,ink,ladder,linen,loaf,plank,post,terrace,tree,window as pane,wood} from './place-props.mjs';
 
 const {sin,cos,PI}=Math,U=2.6;
-const paving=[0x333a5c,0x3b4368,0x2d3353],kerb=0x66709a,night=0x232a47;
-const coats=[0xff8a65,0xffd166,0x7fd6d0,0xf4ead6,0xb59cf0,0xf28fb0,0x8fc9ff,0xe8a35c],below=[0x3c4a72,0x55517a,0x7a5a4a,0x4f6f86];
 
-// A raised pavement along the road from p0 to p1, between x0 and x1.
-export function terrace(town,p0,p1,x0,x1,{h=-.6,tones=paving,edge=kerb,step=.0016,deep=1.1,joint=true}={}){
- const n=Math.max(2,Math.round((p1-p0)/step)),{pen}=town,at=(i,x,y)=>town.point(p0+(p1-p0)*i/n,x,y),side=Math.sign(x0),mid=x0+(x1-x0)*.42;
- for(let i=0;i<n;i++){
-  pen.face(tones[i%2],at(i,x0,h),at(i+1,x0,h),at(i+1,mid,h),at(i,mid,h));
-  pen.face(tones[1+(i+1)%2],at(i,mid,h),at(i+1,mid,h),at(i+1,x1,h),at(i,x1,h));
-  pen.face(edge,at(i,x0,h+.02),at(i+1,x0,h+.02),at(i+1,x0+side*.7,h+.02),at(i,x0+side*.7,h+.02));
-  pen.face(edge,at(i,x0,h-deep),at(i+1,x0,h-deep),at(i+1,x0,h+.02),at(i,x0,h+.02));
-  if(joint&&i%3===1)pen.face(0x2a304e,at(i,x0,h+.03),at(i+.05,x0,h+.03),at(i+.05,x1,h+.03),at(i,x1,h+.03));
- }
- for(const i of [0,n])pen.face(edge,at(i,x0,h-deep),at(i,x1,h-deep),at(i,x1,h),at(i,x0,h));
-}
 // Upright paper windmill, one unit across, that turns round z.
 function windmill(s){
  for(let i=0;i<4;i++){
@@ -245,8 +231,4 @@ export function quietCity(context){
   });
   return true;
  };
-}
-// Looks for `count` people. `more` gives some of them something to carry.
-export function dress(count,seed,more={},options={}){
- return looks(count,seed,{a:coats,b:below,...options}).map((look,i)=>more[i]?{...look,wear:[...look.wear,...more[i]]}:look);
 }

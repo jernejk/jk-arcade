@@ -2,7 +2,8 @@
 // them once and asks for them on every frame. A place that the rider cannot see is
 // hidden and costs nothing.
 import {quietCity} from './place-quiet.mjs';
+import {clockmakersRow} from './place-clocks.mjs';
 
-const all=list=>(t,p)=>{for(const place of list)place(t,p)};
-export const firstLapPlaces=context=>all([quietCity(context)]);
-export const secondLapPlaces=context=>all([]);
+const all=(context,...places)=>{const list=places.map(build=>build(context));return (t,p)=>{for(const place of list)place(t,p)}};
+export const firstLapPlaces=context=>all(context,quietCity);
+export const secondLapPlaces=context=>all(context,clockmakersRow);

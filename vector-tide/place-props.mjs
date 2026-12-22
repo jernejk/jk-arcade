@@ -112,6 +112,44 @@ export function boat(s,{hull=0x2f6f8f,rim=0xffe2a8,long=2.2,lantern=true,sail=nu
  if(sail){s.beam(wood,[0,.2,.3],[0,4.2,.3],.09);s.face(sail,[0,.9,.25],[0,4.1,.3],[.15,.95,-long]);}
 }
 
+// --- ground -------------------------------------------------------------------------------------
+
+// A raised pavement along the road from p0 to p1, between x0 and x1. With `piers` it
+// stands on arches that go down into the dark.
+export function terrace(town,p0,p1,x0,x1,{h=-.6,tones=[0x333a5c,0x3b4368,0x2d3353],edge=0x66709a,joint=0x2a304e,step=.0016,deep=1.1,piers=0}={}){
+ const n=Math.max(2,Math.round((p1-p0)/step)),{pen}=town,at=(i,x,y)=>town.point(p0+(p1-p0)*i/n,x,y),side=Math.sign(x0),mid=x0+(x1-x0)*.42;
+ for(let i=0;i<n;i++){
+  pen.face(tones[i%2],at(i,x0,h),at(i+1,x0,h),at(i+1,mid,h),at(i,mid,h));
+  pen.face(tones[1+(i+1)%2],at(i,mid,h),at(i+1,mid,h),at(i+1,x1,h),at(i,x1,h));
+  pen.face(edge,at(i,x0,h+.02),at(i+1,x0,h+.02),at(i+1,x0+side*.7,h+.02),at(i,x0+side*.7,h+.02));
+  pen.face(edge,at(i,x0,h-deep),at(i+1,x0,h-deep),at(i+1,x0,h+.02),at(i,x0,h+.02));
+  if(joint&&i%3===1)pen.face(joint,at(i,x0,h+.03),at(i+.05,x0,h+.03),at(i+.05,x1,h+.03),at(i,x1,h+.03));
+  if(piers&&i%4===0){
+   const ring=(q,w,y)=>[at(i+q,x0+side*w,y),at(i+1.2-q,x0+side*w,y),at(i+1.2-q,x1-side*w,y),at(i+q,x1-side*w,y)];
+   pen.hull([0x151a30,tones[2],tones[2],0x151a30],ring(.34,4,h-piers),ring(0,.9,h-deep),false);
+  }
+ }
+ for(const i of [0,n])pen.face(edge,at(i,x0,h-deep),at(i,x1,h-deep),at(i,x1,h),at(i,x0,h));
+}
+// Something turned on a lathe: rings of [radius, height], one tone for each band.
+export function turned(s,tone,x,y,z,rings,n=8,yaw=0){
+ const at=([r,h],i)=>[x+r*cos(i*TAU/n+yaw),y+h,z+r*sin(i*TAU/n+yaw)];
+ for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){
+  const c=Array.isArray(tone)?tone[(j-1)%tone.length]:tone,a=at(rings[j-1],i),b=at(rings[j-1],i+1),u=at(rings[j],i),v=at(rings[j],i+1);
+  if(rings[j][0]<.01)s.face(c,a,u,b);else if(rings[j-1][0]<.01)s.face(c,a,u,v);else s.face(c,a,u,v,b);
+ }
+}
+// The face of a clock, without its hands, looking towards +Z.
+export function dial(s,x,y,z,r,{face=['#fff0c4','#f2b968','#f2b968'],rim=0xc98f3c,mark=0x2c2140,n=12,deep=.14}={}){
+ const at=(i,q,d)=>[x+q*sin(i*TAU/n),y+q*cos(i*TAU/n),z+d];
+ for(let i=0;i<n;i++){
+  s.face(rim,at(i,r*1.15,0),at(i+1,r*1.15,0),at(i+1,r*1.15,deep),at(i,r*1.15,deep));
+  s.face(rim,at(i,r*1.15,deep),at(i+1,r*1.15,deep),at(i+1,r,deep),at(i,r,deep));
+  s.face(face,[x,y,z+deep*.6],at(i,r,deep*.6),at(i+1,r,deep*.6));
+  const k=i*12/n,w=k%3?.09:.2,h=k%3?.84:.74;s.face(mark,at(i-w,r*.94,deep*.7),at(i+w,r*.94,deep*.7),at(i+w,r*h,deep*.7),at(i-w,r*h,deep*.7));
+ }
+}
+
 // --- lamps and small furniture ----------------------------------------------------------------
 
 export function post(s,x,y,z,h=2.6,{glow='#ffd48a',tone=ink,r=.13}={}){
@@ -216,8 +254,14 @@ export function barrow(s,{tone=0xd1495b,top=[0xfff4e6,0xff6f59],glow=true}={}){
  for(let i=0;i<6;i++){const a=-1+i/3,b=a+1/3;s.face(top[i%2],[a,2.05,.75],[b,2.05,.75],[b,2.35,-.35],[a,2.35,-.35])}
 }
 // A ring of teeth with a hub and six spokes, flat in x and y.
-export function gear(s,r=1,{tone=0xd8a748,dark=0x8f6632,teeth=12,w=.24,hub=.24}={}){
+export function gear(s,r=1,{tone=0xd8a748,dark=0x8f6632,teeth=12,w=.24,hub=.24,flat=false}={}){
  const n=teeth*2,at=(i,q,z)=>[q*cos(i*TAU/n),q*sin(i*TAU/n),z];
+ // One that lies about or hangs on a wall shows its face and its rim.
+ if(flat){
+  for(let i=0;i<n;i++){const o=i%2?r:r*.82;s.face(tone,at(i,r*.62,w/2),at(i+1,r*.62,w/2),at(i+1,o,w/2),at(i,o,w/2));if(i%2)s.face(dark,at(i,o,-w/2),at(i+1,o,-w/2),at(i+1,o,w/2),at(i,o,w/2))}
+  for(let i=0;i<3;i++){const a=i*PI/3+.3,c=cos(a)*r*.66,e=sin(a)*r*.66,u=-sin(a)*r*.08,v=cos(a)*r*.08;s.face(tone,[c+u,e+v,w*.4],[c-u,e-v,w*.4],[-c-u,-e-v,w*.4],[-c+u,-e+v,w*.4])}
+  disc(s,dark,0,0,w*.6,r*hub,6);return;
+ }
  for(let i=0;i<n;i++){
   const o=i%2?r:r*.84,i2=(i+1);
   for(const z of [w/2,-w/2])s.face(tone,at(i,r*.64,z),at(i2,r*.64,z),at(i2,o,z),at(i,o,z));
