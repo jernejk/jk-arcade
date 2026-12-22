@@ -69,11 +69,11 @@ const shared=`
 	 n*=.5*facing+1.7*sqrt(max(0.,1.-facing*facing));
 	 vec3 q=(surfaceToNear*vec4(p+n*surfaceTexel.x,1.)).xyz;
 	 vec2 rim=abs(q.xy-.5);
-	 float fine=smoothstep(.49,.42,max(rim.x,rim.y)),sun=1.;
+	 float fine=1.-smoothstep(.42,.49,max(rim.x,rim.y)),sun=1.;
 	 if(fine<1.){
 	  vec3 far=(surfaceToFar*vec4(p+n*surfaceTexel.y,1.)).xyz;
 	  rim=abs(far.xy-.5);
-	  float reach=smoothstep(.49,.4,max(rim.x,rim.y));
+	  float reach=1.-smoothstep(.4,.49,max(rim.x,rim.y));
 	  if(reach>0.&&far.z<1.)sun=mix(1.,shadeTent(surfaceFar,far),reach);
 	 }
 	 if(fine>0.&&q.z<1.)sun=mix(sun,shadeTent(surfaceNear,q),fine);

@@ -23,6 +23,24 @@ function glowing(vertexShader, fragmentShader, uniforms) {
 }
 const tint = value => ({ value:new T.Color(value) })
 
+// How many cells of noise run past a fixed point each second. Light and dark take
+// turns from cell to cell, so two of them make one pulse, and nothing in this game
+// pulses more than three times a second. Longer streaks look faster, not a higher
+// number here.
+export const pace = { slow:2.7, fast:5.2, boil:2.1 }
+const [slow, fast, boil] = [pace.slow, pace.fast, pace.boil].map(v => v.toFixed(2))
+
+// The outline of a flame: wide at the mouth, a slim waist, then a tail that frays.
+// The shader draws it on a card `card` times as wide as the engine.
+const card = 2.3, outline = { tail:.17, lip:.25, neck:.13, waist:.17, fall:3.4, slim:.42 }
+// How far from its axis a flame still shows, as a multiple of its radius. u runs
+// from the mouth to the tip. What must not touch a flame has to stay outside this.
+export function reach(u) {
+  const { tail, lip, neck, waist, fall, slim } = outline, t = Math.min(1, u / neck)
+  const wide = (tail + lip * (1 - t * t * (3 - 2 * t)) + waist * Math.exp(-u * fall)) * (1 - slim * u) * (1 + .55 * u)
+  return card * Math.min(1, 1.7 * wide)
+}
+
 // A list of flames: { from:[x,y,z], to:[x,y,z], radius }. The flame leaves `from`
 // and dies away at `to`. Set `power` between 0 (off) and 1 (full thrust).
 export function jets(list, { core = '#f4fdff', body = '#6fdcff', edge = '#1f5cff', name = 'Plasma jets' } = {}) {
@@ -55,7 +73,7 @@ export function jets(list, { core = '#f4fdff', body = '#6fdcff', edge = '#1f5cff
     vec2 q=position.xy*2.-1.;
     // The first card is the flame. It turns round its axis to face the eye. The
     // second is the glow around the mouth of the engine.
-    if(position.z<.5)p=base+axis*(position.y*size*(.35+.65*power))+side*q.x*wide*2.3;
+    if(position.z<.5)p=base+axis*(position.y*size*(.35+.65*power))+side*q.x*wide*${card};
     else p=base+axis*wide*.5+(side*q.x+up*q.y)*wide*(3.2+1.6*power)+normalize(eye)*wide*1.2;
     vAt=vec3(position.xy,position.z);vSeed=shape.y;
     vec4 view=viewMatrix*vec4(p,1.);vFar=-view.z;
@@ -73,18 +91,17 @@ export function jets(list, { core = '#f4fdff', body = '#6fdcff', edge = '#1f5cff
      float halo=max(0.,1.-d);
      c=body*halo*halo*halo*.34+edge*halo*halo*.2;
     }else{
-     float t=time*1.35+vSeed*37.;
-     float slow=jetNoise(vec2(x*1.4+vSeed*9.,y*3.2-t*3.1)),fast=jetNoise(vec2(x*4.+vSeed*5.,y*11.-t*7.5));
-     // Wide at the mouth, a slim waist, then a tail that frays.
-     float wide=(.17+.25*(1.-smoothstep(0.,.13,y))+.17*exp(-y*3.4))*(1.-.42*y)*(1.+(slow-.5)*.75*y+(fast-.5)*.35*y);
+     float t=time+vSeed*37.;
+     float slow=jetNoise(vec2(x*1.4+vSeed*9.,y*2.3-t*${slow})),fast=jetNoise(vec2(x*4.6+vSeed*5.,y*5.6-t*${fast}));
+     float wide=(${outline.tail}+${outline.lip}*(1.-smoothstep(0.,${outline.neck},y))+${outline.waist}*exp(-y*${outline.fall}))*(1.-${outline.slim}*y)*(1.+(slow-.5)*.75*y+(fast-.5)*.35*y);
      float r=abs(x)/max(wide,.01);
      float skin=exp(-r*r*1.15),flesh=exp(-r*r*3.6),bone=exp(-r*r*17.);
      // Rings of pressure stand still in a fast flame.
-     float ring=pow(.5+.5*cos(y*37.-.6*sin(t*1.7)),4.)*exp(-y*5.2)*exp(-r*r*6.);
+     float ring=.5+.5*cos(y*37.-.6*sin(t*2.3));ring*=ring;ring*=ring*exp(-y*5.2-r*r*6.);
      float tail=1.-smoothstep(.42,1.,y+.34*(fast-.5)+.22*(slow-.5));
      float mouth=smoothstep(0.,.025,y);
      c=edge*skin*.5+body*flesh*(.36+.3*slow)+core*(bone*(1.-smoothstep(.06,.74,y))*1.05+ring*.55);
-     float shape=tail*mouth*smoothstep(1.,.86,abs(x));
+     float shape=tail*mouth*(1.-smoothstep(.86,1.,abs(x)));
      c*=shape;hide=shape*min(1.,skin*.35+flesh*.6);
     }
     float air=clearAir()*smoothstep(0.,.35,power);
@@ -109,7 +126,7 @@ export function pool(radius, { core = '#eafcff', body = '#4fd0ff', edge = '#1746
     float d=length(vAt);
     vec2 out_=vAt/max(d,.001);
     // Sampling along the direction, not the angle, leaves no seam at the back.
-    float heat=jetNoise(out_*(2.6+d*2.)+vec2(d*3.-time*.9,time*.17))*.62+jetNoise(out_*(6.5+d*7.)+vec2(d*9.-time*2.1,3.))*.38;
+    float heat=jetNoise(out_*(2.6+d*2.)+vec2(d*3.-time*.9,time*.17))*.62+jetNoise(out_*(6.5+d*7.)+vec2(d*9.-time*${boil},3.))*.38;
     float fall=max(0.,1.-d);
     vec3 c=edge*fall*fall*(.3+.9*heat)+body*pow(fall,3.4)*(.1+1.2*heat)+core*exp(-d*d*34.)*.8;
     float crest=fract(d*1.6-time*.42);
