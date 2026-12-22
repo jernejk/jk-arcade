@@ -213,8 +213,9 @@ function transfer(k,course){
  }
  const sled=k.actor(carrier,'Quiet extraction sled',0,0,0,tray);
  // The group stretches with the thrust, and the plasma in it with the group.
+ // Kept slim: two of the stones ride past the nozzles with little room.
  const wake=k.node(sled,0,0,5.08,'Sled lift jets');
- const plasma=jets(sides.map(d=>({from:[d*4.3,1.16,0],to:[d*4.3,-.5,9],radius:.95})),{name:'Sled plasma'});
+ const plasma=jets(sides.map(d=>({from:[d*4.3,1.16,0],to:[d*4.3,-.5,9],radius:.66})),{name:'Sled plasma'});
  wake.add(plasma.mesh);
  const casework=new Section();
  carve(casework,[steel,alloy,ink,copper,alloy],[

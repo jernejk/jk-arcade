@@ -69,11 +69,11 @@ const shared=`
 	 n*=.5*facing+1.7*sqrt(max(0.,1.-facing*facing));
 	 vec3 q=(surfaceToNear*vec4(p+n*surfaceTexel.x,1.)).xyz;
 	 vec2 rim=abs(q.xy-.5);
-	 float fine=smoothstep(.49,.42,max(rim.x,rim.y)),sun=1.;
+	 float fine=1.-smoothstep(.42,.49,max(rim.x,rim.y)),sun=1.;
 	 if(fine<1.){
 	  vec3 far=(surfaceToFar*vec4(p+n*surfaceTexel.y,1.)).xyz;
 	  rim=abs(far.xy-.5);
-	  float reach=smoothstep(.49,.4,max(rim.x,rim.y));
+	  float reach=1.-smoothstep(.4,.49,max(rim.x,rim.y));
 	  if(reach>0.&&far.z<1.)sun=mix(1.,shadeTent(surfaceFar,far),reach);
 	 }
 	 if(fine>0.&&q.z<1.)sun=mix(sun,shadeTent(surfaceNear,q),fine);
@@ -126,22 +126,27 @@ const lift=`
 	 #ifdef RACE_DECK
 	  if(surfaceWet.x>0.){
 	   // The picture of the road repeats every 26 metres, and is as wide.
-	   vec2 p=vMapUv*26.;
+	   vec2 p=deckUv*26.;
 	   float lie=.65*rise(p*vec2(.21,.085))+.35*rise(p*vec2(.55,.23)+7.),far=-vAtSurface.z;
 	   // Far away a puddle is thinner than a pixel. Fade to what they add up to.
 	   float pool=mix(smoothstep(.47,.55,lie),.5,smoothstep(50.,170.,far));
-	   // Between the puddles the grain of the road breaks the mirror up.
-	   float film=.34*mix(.4+1.2*rise(p*vec2(6.5,1.3)),1.,smoothstep(20.,70.,far));
+	   // Between the puddles lies a thin film of water, here a little thicker, there
+	   // a little thinner. A strong grain would look like dirt in a bright mirror.
+	   float film=.34*mix(.8+.4*rise(p*vec2(1.7,.6)+3.),1.,smoothstep(20.,70.,far));
 	   soaked=surfaceWet.x*mix(1.,mix(film,1.,pool),surfaceWet.y);
 	   // Water fills the pores of the asphalt and darkens it.
 	   outgoingLight*=1.-.38*soaked*(1.-lamp);
 	  }
 	 #endif
 	 if(surfaceLight.w>0.){
-	  // These surfaces bring no normals. A line has none at all: it is lit.
-	  vec3 a=dFdx(vAtSurface),b=dFdy(vAtSurface),n=cross(a,b);
-	  float area=dot(n,n);
-	  n=area>1e-5*dot(a,a)*dot(b,b)?n*inversesqrt(area):surfaceSun.xyz;
+	  #ifdef RACE_DECK
+	   vec3 n=normalize(cross(vLaneHalf,vLaneWay));
+	  #else
+	   // These surfaces bring no normals. A line has none at all: it is lit.
+	   vec3 a=dFdx(vAtSurface),b=dFdy(vAtSurface),n=cross(a,b);
+	   float area=dot(n,n);
+	   n=area>1e-5*dot(a,a)*dot(b,b)?n*inversesqrt(area):surfaceSun.xyz;
+	  #endif
 	  float sun=sunshine(vAtSurface,n)*smoothstep(0.,.2,dot(n,surfaceSun.xyz));
 	  #ifdef RACE_DECK
 	   vec3 day=mix(surfaceTint.rgb,surfaceDeck.rgb,sun);
@@ -158,13 +163,37 @@ inputs(basic);
 basic.uniforms.surfaceTint={value:shadeTint};
 basic.uniforms.surfaceDeck={value:deckSun};
 basic.uniforms.surfaceWet={value:deckWet};
-basic.vertexShader='varying vec3 vAtSurface;\n'+replace(basic.vertexShader,'#include <fog_vertex>','#include <fog_vertex>\n\tvAtSurface=mvPosition.xyz;');
+basic.vertexShader=`varying vec3 vAtSurface;
+	#ifdef RACE_DECK
+	 attribute vec3 laneMid,laneHalf,laneWay;
+	 varying vec3 vLaneMid,vLaneHalf,vLaneWay;
+	#endif
+`+replace(basic.vertexShader,'#include <fog_vertex>',`#include <fog_vertex>
+	vAtSurface=mvPosition.xyz;
+	#ifdef RACE_DECK
+	 vLaneMid=(modelViewMatrix*vec4(laneMid,1.)).xyz;
+	 vLaneHalf=(modelViewMatrix*vec4(laneHalf,0.)).xyz;
+	 vLaneWay=(modelViewMatrix*vec4(laneWay,0.)).xyz;
+	#endif`);
 basic.fragmentShader=`${shared}
 	uniform vec4 surfaceTint,surfaceDeck;
 	varying vec3 vAtSurface;
 	float top3(vec3 c){return max(c.r,max(c.g,c.b));}
 	float burning(vec3 paint){return smoothstep(${lampLow},${lampHigh},top3(paint));}
 	#ifdef RACE_DECK
+	 varying vec3 vLaneMid,vLaneHalf,vLaneWay;
+	 // Where on the picture of the road this pixel looks. The flat triangles lie a little
+	 // below or above the twisted road that they stand for. Follow the line of sight from
+	 // one to the other, and a lane keeps its line where the banking changes.
+	 vec2 deckUv;
+	 vec2 onRoad(vec2 uv){
+	  vec3 off=vAtSurface-vLaneMid-vLaneHalf*(uv.x*2.-1.),side=cross(vLaneWay,vAtSurface);
+	  float height=dot(vLaneHalf,side);
+	  // Seen from its own level a road has no surface.
+	  if(abs(height)<4.)return uv;
+	  vec2 go=vec2(dot(off,side)*.5,dot(off,cross(vAtSurface,vLaneHalf))*LANE_PIECE)/height;
+	  return uv+clamp(go,vec2(-.08,-LANE_PIECE),vec2(.08,LANE_PIECE));
+	 }
 	 uniform vec4 surfaceWet;
 	 float soaked=0.;
 	 float spot(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -173,7 +202,13 @@ basic.fragmentShader=`${shared}
 	  return mix(mix(spot(i),spot(i+vec2(1,0)),f.x),mix(spot(i+vec2(0,1)),spot(i+1.),f.x),f.y);
 	 }
 	#endif
-`+replace(replace(basic.fragmentShader,own,own+lift),end,end+`
+`+replace(replace(replace(basic.fragmentShader,'#include <map_fragment>',`
+	#ifdef RACE_DECK
+	 deckUv=onRoad(vMapUv);
+	 diffuseColor*=texture2D(map,deckUv);
+	#else
+	 #include <map_fragment>
+	#endif`),own,own+lift),end,end+`
 	// No picture needs the alpha of something solid. The road tells the finishing
 	// passes how wet it is there.
 	#ifdef RACE_DECK

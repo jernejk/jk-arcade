@@ -5,7 +5,8 @@
 import * as T from './three.mjs';
 import {Air,space,spaceOf,measure} from './air.mjs';
 import {Wet} from './wet.mjs';
-import {grading} from './grade.mjs';
+import {Lens} from './lens.mjs';
+import {grading,grain} from './grade.mjs';
 
 // One triangle that covers the screen. Two would shade their shared edge twice.
 const eye=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -35,16 +36,38 @@ export function pass(fragmentShader,uniforms,options={}){
 // it is one. The scene then writes exactly the numbers it writes to the canvas,
 // fog and glows blend as they always did, and values above white survive.
 const deep=gpu=>gpu.extensions.has('EXT_color_buffer_float')||gpu.extensions.has('EXT_color_buffer_half_float');
-export function buffer(gpu,width,height){
+export function buffer(gpu,width,height,samples){
  const target=new T.WebGLRenderTarget(width,height,{
   type:deep(gpu)?T.HalfFloatType:T.UnsignedByteType,colorSpace:T.SRGBColorSpace,
-  samples:Math.min(4,gpu.capabilities.maxSamples),depthTexture:new T.DepthTexture(width,height)
+  samples,depthTexture:new T.DepthTexture(width,height)
  });
  target.isXRRenderTarget=true;
  // Eight bits with that colour space would become an sRGB texture, and the
  // hardware would encode the shaders' values a second time.
  if(!deep(gpu))target.texture.internalFormat='RGBA8';
  return target;
+}
+// How many samples a pixel of such a buffer can have. The general limit of a card
+// says nothing about that: a format that knows more than white often takes fewer,
+// on some phones none at all. Colour and depth need the same number.
+export function samplesOf(gpu){
+ const gl=gpu.getContext(),most=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0]??0;
+ return Math.min(4,most(deep(gpu)?gl.RGBA16F:gl.RGBA8),most(gl.DEPTH_COMPONENT24));
+}
+// Whether the card really draws into it. With samples there are two sides, one to
+// draw on and one to read from. A lost context says no to everything: that is no
+// answer.
+export function sound(gpu,target){
+ const gl=gpu.getContext(),before=gpu.getRenderTarget();
+ const whole=()=>gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+ gpu.setRenderTarget(target);
+ let good=whole();
+ if(good&&target.samples){
+  gpu.state.bindFramebuffer(gl.FRAMEBUFFER,gpu.properties.get(target).__webglFramebuffer);
+  good=whole();
+ }
+ gpu.setRenderTarget(before);
+ return good||gl.isContextLost();
 }
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // How fast the haze thins with height, per metre.
@@ -56,7 +79,8 @@ const sheet=(gpu,width,height)=>new T.WebGLRenderTarget(Math.max(1,width),Math.m
 // what burns, then add the steps up again from the smallest: a tight core with
 // a wide, soft edge, for less than one full-size blur.
 class Bloom{
- constructor(run){
+ // From how bright on a colour counts as a lamp, 1 being white.
+ constructor(run,from){
   this.run=run;this.steps=[];
   this.take=pass(`varying vec2 at;uniform sampler2D from;uniform vec2 px,cut;
 vec4 lamp(vec2 p){
@@ -69,7 +93,7 @@ vec4 lamp(vec2 p){
 void main(){
  vec4 sum=lamp(at+px*vec2(-1,-1))+lamp(at+px*vec2(1,-1))+lamp(at+px*vec2(-1,1))+lamp(at+px*vec2(1,1));
  gl_FragColor=vec4(sum.rgb/sum.a,1.);
-}`,{from:{value:null},px:{value:new T.Vector2()},cut:{value:new T.Vector2(1,.2)}});
+}`,{from:{value:null},px:{value:new T.Vector2()},cut:{value:new T.Vector2(from,.2)}});
   this.down=pass(`varying vec2 at;uniform sampler2D from;uniform vec2 px;
 void main(){
  vec3 sum=texture2D(from,at).rgb*4.;
@@ -85,9 +109,12 @@ void main(){
 }`,{from:{value:null},px:{value:new T.Vector2()},gain:{value:.78}},
    {blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation,transparent:true});
  }
+ // The first step has some four or five hundred lines, however fine the screen
+ // is. A glow then looks as wide on a phone as on a desk, and costs less there.
  fit(gpu,width,height){
+  const first=height>1200?2:1;
   for(let i=0;i<6;i++){
-   const w=width>>i+1,h=height>>i+1;
+   const w=width>>i+first,h=height>>i+first;
    if(this.steps[i])this.steps[i].setSize(Math.max(1,w),Math.max(1,h));else this.steps[i]=sheet(gpu,w,h);
   }
  }
@@ -113,6 +140,14 @@ void main(){
 export class Picture{
  constructor(gpu,paint){
   this.gpu=gpu;this.paint=paint;this.on=false;this.spill=0;
+  // An old card may only have buffers of eight bits. There nothing is brighter
+  // than white, and neither the depth passes nor the lens have what they need.
+  this.deep=deep(gpu);
+  // Whether the effects that look into the depth of the scene are in use.
+  this.looksIn=false;
+  // Samples per pixel, once the card has been asked. And whether there is a
+  // graphics context to ask.
+  this.samples=null;this.lost=false;
   this.size=new T.Vector2();
   this.quad=new T.Mesh(cover);
   this.quad.frustumCulled=false;this.quad.matrixAutoUpdate=false;
@@ -123,14 +158,14 @@ export class Picture{
    paint(this.quad,eye);
    gpu.autoClear=true;
   };
-  this.bloom=new Bloom(this.run);this.air=new Air(this.run,pass);this.wet=new Wet(this.run,pass);
+  this.bloom=new Bloom(this.run,this.deep?1:.8);this.air=new Air(this.run,pass);this.wet=new Wet(this.run,pass);
   // How strong each effect is right now. At 0 an effect costs nothing.
   this.contact=this.shafts=this.gloss=0;
-  this.finish=pass(`varying vec2 at;
+  const finish=`varying vec2 at;
 uniform sampler2D scene,spill,nearby,beams,mirror;uniform highp sampler2D depth;
 uniform float bloom,contact,gloss;
 uniform vec4 haze,glare,over,beam,tone;uniform vec3 toSun,low,light;
-${space}${grading}
+${space}${grading}${grain}
 // Contact shading and reflections come at half size. Take them from the
 // neighbours at the same distance, or what lies behind a ship would leave a rim
 // around it.
@@ -157,10 +192,6 @@ vec3 breathe(vec3 c,float z){
  toward*=toward;toward*=toward;
  return mix(c,mix(haze.rgb,glare.rgb,toward*glare.a),1.-exp(-thick*haze.a));
 }
-// A sky has far more shades than a screen. A fixed pattern, too fine and too
-// faint to see, decides which of the two nearest ones a pixel gets, and hides
-// the steps between them.
-float grain(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;}
 void main(){
  ivec2 pixel=ivec2(gl_FragCoord.xy);
  vec4 own=texelFetch(scene,pixel,0);
@@ -182,33 +213,60 @@ void main(){
  }
  c+=texture2D(spill,at).rgb*bloom;
  if(beam.a>0.)c+=beam.rgb*(beam.a*air*texture2D(beams,at).r);
+#ifdef LIGHT_ONLY
+ gl_FragColor=vec4(c,1.);
+#else
  gl_FragColor=vec4(develop(c,tone,low,light,length(at-.5)*1.4142)+grain()/255.,1.);
-}`,{scene:{value:null},spill:{value:null},bloom:{value:0},
-  tone:{value:new T.Vector4(1,1,1,0)},low:{value:new T.Vector3(1,1,1)},light:{value:new T.Vector3(1,1,1)},
-  nearby:{value:null},beams:{value:null},mirror:{value:null},depth:{value:null},contact:{value:0},gloss:{value:0},
-  haze:{value:new T.Vector4()},glare:{value:new T.Vector4()},over:{value:new T.Vector4()},beam:{value:new T.Vector4()},
-  toSun:{value:new T.Vector3()},...spaceOf()});
+#endif
+}`,uniforms={scene:{value:null},spill:{value:null},bloom:{value:0},
+   tone:{value:new T.Vector4(1,1,1,0)},low:{value:new T.Vector3(1,1,1)},light:{value:new T.Vector3(1,1,1)},
+   nearby:{value:null},beams:{value:null},mirror:{value:null},depth:{value:null},contact:{value:0},gloss:{value:0},
+   haze:{value:new T.Vector4()},glare:{value:new T.Vector4()},over:{value:new T.Vector4()},beam:{value:new T.Vector4()},
+   toSun:{value:new T.Vector3()},...spaceOf()};
+  this.finish=pass(finish,uniforms);
+  // The same picture before the grade, for the lens to look at.
+  this.plate=pass(finish,uniforms,{defines:{LIGHT_ONLY:''}});
+  this.lens=new Lens(this.run,pass,uniforms);
  }
- // Take the size of the canvas, whatever it is by now. A buffer of the right
- // size is left alone.
+ // Take the size of the canvas, whatever it is by now. Buffers of the right size
+ // are left alone. False when this card cannot draw into any.
  fit(){
-  const {x,y}=this.gpu.getDrawingBufferSize(this.size);
-  if(!this.main){
-   this.main=buffer(this.gpu,x,y);
-   this.corner=buffer(this.gpu,4,4);
-   this.finish.uniforms.scene.value=this.main.texture;
-   this.finish.uniforms.depth.value=this.main.depthTexture;
-  }else if(this.main.width!==x||this.main.height!==y)this.main.setSize(x,y);
-  else return;
-  this.bloom.fit(this.gpu,x,y);
-  if(deep(this.gpu)){this.air.fit(x,y);this.wet.fit(x,y)}
+  const {x,y}=this.gpu.getDrawingBufferSize(this.size),fits=this.main?.width===x&&this.main.height===y;
+  if(!fits){
+   if(!this.build(x,y))return false;
+   this.bloom.fit(this.gpu,x,y);
+  }
+  if(this.deep&&this.looksIn&&!(fits&&this.air.half)){this.air.fit(x,y);this.wet.fit(x,y)}
+  return true;
+ }
+ // As smooth as the card says it can. Should it refuse after all, take one without
+ // smoothing. An incomplete buffer stays black and says nothing.
+ build(width,height){
+  const {gpu,finish:{uniforms}}=this;
+  this.samples??=samplesOf(gpu);
+  for(;;){
+   this.main?.dispose();this.corner?.dispose();
+   this.main=buffer(gpu,width,height,this.samples);this.corner=buffer(gpu,4,4,this.samples);
+   if(sound(gpu,this.main))break;
+   if(!this.samples){this.free();return false}
+   this.samples=0;
+  }
+  uniforms.scene.value=this.main.texture;uniforms.depth.value=this.main.depthTexture;
+  return true;
+ }
+ // Keep only what the effects in use need: all of it, all but the depth passes,
+ // or nothing.
+ equip(on,looksIn){
+  this.on=on;this.looksIn=looksIn;
+  if(!on)this.free();
+  else if(!looksIn){this.air.free();this.wet.free()}
  }
  draw(scene,cam,sun){
-  const {gpu,air,finish:{uniforms}}=this,{info}=gpu;
+  const {air,lens,gpu:{info},finish:{uniforms}}=this;
   this.fit();
   // Count the whole picture, not only its last pass.
   info.autoReset=false;info.reset();
-  gpu.setRenderTarget(this.main);
+  this.gpu.setRenderTarget(this.main);
   this.paint(scene,cam);
   uniforms.bloom.value=this.spill;
   uniforms.spill.value=this.bloom.draw(this.main);
@@ -231,9 +289,18 @@ void main(){
   uniforms.mirror.value=near&&this.gloss>0?this.wet.draw(this.main,near.texture,this.bloom.steps[3].texture,cam,uniforms.over.value,uniforms.haze.value):null;
   uniforms.beam.value.w=near?beams:0;
   uniforms.beams.value=near&&beams?air.quarter[0].texture:null;
-  this.run(this.finish,null);
+  if(this.deep&&!this.ready){
+   // The first boost of a race must not wait for a shader. Look through the lens
+   // once now, while the game still loads, and draw the real picture over it.
+   this.ready=true;
+   this.look();lens.prepare(cam);
+  }
+  if(this.deep&&lens.on){this.look();lens.draw(cam)}
+  else this.run(this.finish,null);
   info.autoReset=true;
  }
+ // Lay the picture on a sheet for the lens, before the grade.
+ look(){this.run(this.plate,this.lens.sheet(this.main.texture.type,this.main.width,this.main.height))}
  // The air of this moment: its colour, how thick it is per metre, the colour of
  // the sun and how far that spreads through it.
  breathe(colour,thick,sun,spread){
@@ -250,7 +317,7 @@ void main(){
  // Draw where nobody looks, but into the same kind of buffer: a graphics
  // pipeline is built for one format and one number of samples.
  rehearse(scene,cam){
-  this.fit();
+  if(this.lost||!this.fit())return;
   this.gpu.setRenderTarget(this.corner);
   this.paint(scene,cam);
   this.gpu.setRenderTarget(null);
@@ -258,6 +325,10 @@ void main(){
  free(){
   this.main?.dispose();this.corner?.dispose();
   this.main=this.corner=null;
-  this.bloom.free();this.air.free();this.wet.free();
+  this.bloom.free();this.air.free();this.wet.free();this.lens.free();
  }
+ // The graphics context is gone, with all that was built in it. Let go of it now:
+ // the next context would not know these things. That one is asked anew.
+ lose(){this.free();this.lost=true}
+ restore(){this.lost=false;this.samples=null;this.ready=false}
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readdirSync,readFileSync} from 'node:fs'
 import test from 'node:test'
 import * as T from '../vector-tide/three.mjs'
 import {tracks,buildCourse,rand} from '../vector-tide/tracks.mjs'
@@ -7,15 +8,17 @@ import {lampPower,neonLight,lightAt} from '../vector-tide/neon-light.mjs'
 import {finish,finishOf,shine} from '../vector-tide/shine.mjs'
 import {spot,spotUniforms,pickSpots,clearSpots,spotCount} from '../vector-tide/spots.mjs'
 import {nightShow} from '../vector-tide/nights.mjs'
-import {jets,pool} from '../vector-tide/jets.mjs'
+import {jets,pool,pace,reach} from '../vector-tide/jets.mjs'
 import {breach,corona} from '../vector-tide/breach.mjs'
 import {shell} from '../vector-tide/shell.mjs'
 import {veil} from '../vector-tide/veil.mjs'
+import {laneData} from '../vector-tide/world.mjs'
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs'
 import {glow,glowValue,flareValue,burn} from '../vector-tide/tune.mjs'
 import {develop} from '../vector-tide/grade.mjs'
 import {chapters,lookOf} from '../vector-tide/looks.mjs'
 import {roadClearance} from './vector-clearance.mjs'
+import {compiled,sound,backwards,shaky} from './vector-glsl.mjs'
 
 const course=id=>buildCourse(tracks.find(t=>t.id===id))
 const skyColors=()=>({
@@ -63,6 +66,16 @@ test('a face becomes a tube, a panel, a pole or a wall by its size, and keeps it
   assert.equal(position.count,strip.count)
   assert.ok(Array.from(corner.index.array).every(i=>i<position.count))
 
+  // Three's own shapes and a few of ours have no index: six corners to a face.
+  // Both triangles must agree, or a tube breaks in two along its diagonal.
+  const loose=face(.4,6).toNonIndexed()
+  strips(loose)
+  const note=i=>[...loose.attributes.strip.array.slice(i*4,i*4+4)].join()
+  assert.equal(loose.attributes.position.count,6)
+  assert.equal(note(0),note(3));assert.equal(note(2),note(4))
+  assert.notEqual(note(0),note(1),'and one long edge still differs from the other')
+  assert.ok([0,1,2,3,4,5].every(i=>loose.attributes.strip.array[i*4+3]>=128),'all six belong to the tube')
+
   const wall=face(28,35,0x20283c),low=face(28,3,0x20283c)
   assert.equal(walls(wall),1)
   assert.deepEqual([...wall.attributes.pane.array.slice(2,4)],[10,10],'ten panes across and ten floors up')
@@ -83,24 +96,64 @@ test('a sign lights the street in its own colour and paint gives no light at all
   assert.ok(near[0]>.08&&near[0]>near[1]*6&&near[0]>near[2]*3,'red light: '+near)
   assert.ok(far.every(v=>v<.001),'it ends within a block')
   assert.ok(lightAt(box,...paint.position.toArray()).every(v=>v===0))
-  const [nx,ny,nz]=box.size
-  assert.ok(nx*ny*nz<=640000,'the map stays small enough for a phone')
+  const cells=({size:[nx,ny,nz]})=>nx*ny*nz
+  assert.ok(cells(box)<=640000,'the map stays small enough for a phone')
+  const scene=new T.Scene();scene.add(root)
+  for(const [short,most] of [[false,640000],[true,160000]]){
+    const kit=shine(scene,c,skyColors(),short)
+    assert.ok(cells(kit.light)<=most,(short?'brief':'full')+' bakes '+cells(kit.light)+' cells')
+    kit.dispose()
+  }
+  clearSpots()
 })
 
-// Everything the kit adds to Three's own shaders, compiled the way the renderer
-// would, but without a GPU.
-function compiled(material,lib){
-  const {vertexShader,fragmentShader}=T.ShaderLib[lib],shader={vertexShader,fragmentShader,uniforms:{}}
-  material.onBeforeCompile(shader,null)
-  return shader
-}
-// Words that GLSL keeps for itself. Chrome accepts some that Safari refuses.
-const kept=new Set('asm class union enum typedef template this packed resource goto inline noinline volatile public static extern external interface long short double half fixed unsigned superp input output hvec2 hvec3 hvec4 fvec2 fvec3 fvec4 filter sizeof cast namespace using common partition active sample patch subroutine coherent restrict readonly writeonly noperspective'.split(' '))
-function sound(text,where){
-  const code=text.replace(/\/\/.*$/gm,'').replace(/#include\s*<\w+>/g,'')
-  for(const word of code.match(/[A-Za-z_]\w*/g))assert.ok(!kept.has(word),`${where} uses the reserved word ${word}`)
-  for(const [open,close] of ['{}','()','[]'])assert.equal(code.split(open).length,code.split(close).length,`${where} is missing a ${close}`)
-}
+// The same sum as onRoad() in light.mjs: from a point on the flat triangle to the point
+// of the twisted road behind or in front of it, seen from the eye at the origin.
+test('a painted lane runs straight over a road whose banking changes',()=>{
+  const c=course('circuit'),count=Math.ceil(c.length/3.1),points=[]
+  for(let i=0;i<=count;i++){
+    const f=c.at(i*c.length/count)
+    for(const side of [-1,1])points.push(...f.p.clone().addScaledVector(f.right,side*f.width/2).toArray())
+  }
+  const {laneMid,laneHalf,laneWay}=laneData(points,count),v=(list,i)=>new T.Vector3().fromArray(list,i*3)
+  const mixed=(list,[a,b,d],[i,j,k])=>v(list,i).multiplyScalar(a).addScaledVector(v(list,j),b).addScaledVector(v(list,k),d)
+  const random=rand(5);let worst=0,folded=0
+  for(let n=0;n<4000;n++){
+    const i=1+Math.floor(random()*(count-1)),t=random(),corners=random()<.5?[2*i-2,2*i-1,2*i]:[2*i,2*i-1,2*i+1]
+    let a=random(),b=random();if(a+b>1){a=1-a;b=1-b}
+    const part=[a,b,1-a-b],across=corners.reduce((sum,k,j)=>sum+part[j]*(k%2),0)
+    // The camera of a race: a few metres up and some way back.
+    const f=c.at((i-1)*c.length/count-10-60*t,(random()-.5)*12,4+3*random())
+    const at=mixed(points,part,corners).sub(f.p),off=at.clone().sub(mixed(laneMid,part,corners).sub(f.p)).addScaledVector(mixed(laneHalf,part,corners),1-2*across)
+    const half=mixed(laneHalf,part,corners),side=mixed(laneWay,part,corners).cross(at),height=half.dot(side)
+    if(Math.abs(height)<40)continue
+    const u=across+off.dot(side)/height*.5
+    // Where the line of sight really meets the twisted piece: halve the way until it does.
+    const [L0,R0,L1,R1]=[2*i-2,2*i-1,2*i,2*i+1].map(k=>v(points,k).sub(f.p))
+    const miss=(x,y)=>{const p=L0.clone().lerp(R0,x).lerp(L1.clone().lerp(R1,x),y);return [p,p.clone().cross(at).length()/at.length()]}
+    let x=u,y=corners.reduce((sum,k,j)=>sum+part[j]*(k>=2*i?1:0),0),step=.2
+    for(let k=0;k<60;k++){
+      let best=miss(x,y)[1],go=null
+      for(const [dx,dy] of [[1,0],[-1,0],[0,4],[0,-4],[1,4],[-1,-4],[1,-4],[-1,4]]){const m=miss(x+dx*step*.1,y+dy*step*.1)[1];if(m<best){best=m;go=[dx,dy]}}
+      if(go){x+=go[0]*step*.1;y+=go[1]*step*.1}else step/=2
+    }
+    if(miss(x,y)[1]>.01)continue
+    worst=Math.max(worst,Math.abs(u-x)*26);folded=Math.max(folded,Math.abs(across-x)*26)
+  }
+  assert.ok(folded>.3,'the flat triangles alone push a line aside by '+folded.toFixed(2)+' m')
+  assert.ok(worst<.08&&worst<folded/5,'and corrected by '+worst.toFixed(3)+' m')
+})
+
+test('no shader of the game leans on maths that GLSL leaves undefined',()=>{
+  assert.deepEqual(backwards('smoothstep(.9,.4,x)+smoothstep(.1,.4,y)'),['smoothstep(.9,.4,'])
+  assert.deepEqual(shaky('pow(a-b,2.)*pow(1.-f,3.)*pow(max(dot(a,b),0.),8.)*pow(sin(x),2.)'),['pow(a-b,2.)','pow(sin(x),2.)'])
+  const folder=new URL('../vector-tide/',import.meta.url),wrong=[]
+  for(const name of readdirSync(folder).filter(n=>n.endsWith('.mjs')&&!n.startsWith('three')))
+    readFileSync(new URL(name,folder),'utf8').split('\n').forEach((line,i)=>{
+      if(!/^\s*\/\//.test(line))for(const text of [...backwards(line),...shaky(line)])wrong.push(`${name}:${i+1} ${text}`)
+    })
+  assert.deepEqual(wrong,[])
+})
 
 test('the kit finds every hook in this version of Three and hands over every value it uses',()=>{
   const scene=new T.Scene(),c=course('tokyo'),sky=skyColors()
@@ -110,9 +163,10 @@ test('the kit finds every hook in this version of Three and hands over every val
   scene.add(sign,new T.Mesh(face(20,30),lit),new T.Mesh(face(1,1),ship),road)
   const kit=shine(scene,c,sky)
   assert.ok(kit.count.materials>=4,'and the projectors on the roofs')
-  for(const [material,lib] of [[lamp,'basic'],[lit,'lambert'],[ship,'phong'],[ground,'basic']]){
+  const all=[[lamp,'basic'],[lit,'lambert'],[ship,'phong'],[ground,'basic']]
+  // How much text a version adds to Three's own shaders.
+  const check=()=>all.reduce((sum,[material,lib])=>{
     const shader=compiled(material,lib),own=T.ShaderLib[lib]
-    assert.ok(shader.vertexShader.length>own.vertexShader.length+100,lib+' vertex')
     assert.ok(shader.fragmentShader.length>own.fragmentShader.length+1000,lib+' fragment')
     sound(shader.vertexShader,lib);sound(shader.fragmentShader,lib)
     for(const [,names] of shader.fragmentShader.replace(/#include\s*<\w+>/g,'').matchAll(/uniform\s+(?:highp\s+)?\w+\s+([^;]+);/g))for(const name of names.split(',')){
@@ -120,7 +174,21 @@ test('the kit finds every hook in this version of Three and hands over every val
       if(/^(shine|neon|sky)/.test(key))assert.ok(key in shader.uniforms,`${lib}: ${key} is never handed over`)
     }
     assert.ok(material.customProgramCacheKey().includes('|'),'the patched program is not shared with a plain one')
-  }
+    return sum+shader.fragmentShader.length-own.fragmentShader.length
+  },0)
+  const long=check(),before=all.map(([m])=>[m.version,m.customProgramCacheKey()])
+  // Low, Saver and devices without a graphics card get a version that does far less.
+  kit.brief(true)
+  all.forEach(([m],i)=>{
+    assert.ok(m.version>before[i][0],'it is built anew')
+    assert.notEqual(m.customProgramCacheKey(),before[i][1],'and not taken for the other one')
+  })
+  assert.ok(check()<long*.55,'the brief version is short: '+check()+' of '+long)
+  kit.brief(true)
+  assert.ok(all.every(([m],i)=>m.version===before[i][0]+1),'asking twice changes nothing')
+  kit.brief(false)
+  all.forEach(([m],i)=>assert.equal(m.customProgramCacheKey(),before[i][1]))
+  assert.equal(check(),long)
   // light.mjs heats lamps. This kit only says how much of a lamp each pixel is,
   // and adds the light a wall catches after that, so it never burns as well.
   const text=compiled(lamp,'basic').fragmentShader
@@ -129,12 +197,14 @@ test('the kit finds every hook in this version of Three and hands over every val
   assert.ok(text.indexOf('outgoingLight+=lampCaught')>text.indexOf('*lampShare'))
   assert.ok(compiled(lit,'lambert').fragmentShader.includes('sunSeen'),'a highlight needs to know about the shadow')
   const camera=new T.PerspectiveCamera(),values={...compiled(ground,'basic').uniforms,...compiled(lit,'lambert').uniforms}
-  kit.update(1,'high',camera)
-  assert.ok(values.neonGloss.value>0&&values.shineGlass.value>0&&values.shineGlint.value>0&&values.shineMetal.value>0)
-  for(const quality of ['low','saver']){
-    kit.update(1,quality,camera)
-    for(const key of ['neonGloss','shineGlass','shineGlint','shineMetal','shineRain'])assert.equal(values[key].value,0,`${quality} still pays for ${key}`)
-  }
+  const costly=['neonGloss','shineGlass','shineGlint','shineMetal']
+  kit.update(1,1,camera);const all1=costly.map(key=>values[key].value)
+  assert.ok(all1.every(v=>v>0))
+  // Auto lets them fade instead of switching them off.
+  kit.update(1,.5,camera)
+  costly.forEach((key,i)=>assert.ok(Math.abs(values[key].value-all1[i]/2)<1e-9,key+' fades'))
+  kit.update(1,0,camera)
+  for(const key of [...costly,'shineRain'])assert.equal(values[key].value,0,`${key} is still paid for`)
   kit.dispose()
   assert.equal(values.neonGain.value,0,'the next circuit never sees this one’s signs')
 })
@@ -205,6 +275,13 @@ test('flames, breaches, shields and curtains can be sought to any moment and swi
     assert.ok(part.mesh.material.transparent&&!part.mesh.material.depthWrite)
     sound(part.mesh.material.vertexShader,name);sound(part.mesh.material.fragmentShader,name)
   }
+  // Two cells of moving noise make one pulse. Anything that flares may do so three
+  // times a second at most.
+  for(const [name,cells] of Object.entries(pace))assert.ok(cells/2<3,`${name} pulses ${cells/2} times a second`)
+  // The shader and the clearance tests share one outline of the flame.
+  assert.ok(reach(0)>reach(.4)&&reach(.4)>reach(.95)&&reach(.95)>0,'wide at the mouth, thin at the tail')
+  const text=jets([flame]).mesh.material.fragmentShader+pool(9).mesh.material.fragmentShader
+  for(const cells of Object.values(pace))assert.ok(text.includes(cells.toFixed(2)),'the shader runs at the pace that is tested: '+cells)
   const dome=shell({hit:[0,.4,.9]}),{position,mid,corner}=dome.geometry.attributes
   assert.equal(position.count%3,0);assert.equal(mid.count,position.count);assert.equal(corner.count,position.count)
   dome.geometry.computeBoundingBox()
@@ -238,10 +315,24 @@ test('what hangs over the neon circuits leaves the road alone and stands still w
         assert.ok(low>22,'she keeps '+low.toFixed(1)+' m from the road')
       }
     }
-    // The same moment twice is the same picture.
-    const pose=()=>scene.children.map(o=>[...o.position.toArray(),...o.rotation.toArray().slice(0,3),o.visible])
-    show(0,camera,true);const still=pose();show(0,camera,true)
-    assert.deepEqual(pose(),still,id)
+    // With Reduce Motion the clock stands still while the race goes on. Then nothing
+    // may follow the rider: not a body, not a light, not a number in a shader.
+    const pose=()=>{
+      const list=[]
+      scene.updateMatrixWorld(true)
+      scene.traverse(o=>{
+        list.push(o.name,o.visible,...o.matrixWorld.elements.map(v=>+v.toFixed(5)),o.intensity??0)
+        for(const [key,{value}] of Object.entries(o.material?.uniforms??{}))
+          if(!(key in light)&&value!==null&&!value?.isTexture)list.push(key,JSON.stringify(value))
+      })
+      return list
+    }
+    camera.position.copy(c.point(.12).p).y+=5;camera.updateMatrixWorld(true)
+    show(0,camera,true);const still=pose()
+    camera.position.copy(c.point(.55).p).y+=5;camera.updateMatrixWorld(true)
+    show(0,camera,true)
+    assert.deepEqual(pose(),still,id+' moves with the rider')
+    camera.position.copy(c.point(.9).p).y+=5;camera.updateMatrixWorld(true)
     show(5,camera,false)
     const extra=['Rain','Searchlights'].map(n=>scene.getObjectByName(n)).filter(Boolean)
     assert.ok(extra.every(o=>!o.visible),'Low and Saver skip the weather')

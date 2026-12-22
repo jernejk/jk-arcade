@@ -3,12 +3,13 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'f0be85008500918e816fcec0'
+const appVersion = '79b53c2d33845a3fe9e89691'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
   "air.mjs",
   "audio.mjs",
+  "bolts.mjs",
   "breach.mjs",
   "bridge-glow.mjs",
   "bridge-shows.mjs",
@@ -142,6 +143,7 @@ const appFiles = [
   "doom-weather.mjs",
   "exo-2-LICENSE.txt",
   "exo-2.woff2",
+  "fans.mjs",
   "festival-bne-lights.mjs",
   "festival-brisbane.mjs",
   "festival-celje.mjs",
@@ -179,11 +181,13 @@ const appFiles = [
   "instruments.mjs",
   "item-fx.mjs",
   "jets.mjs",
+  "lens.mjs",
   "light.mjs",
   "living.mjs",
   "looks.mjs",
   "main.mjs",
   "manifest.webmanifest",
+  "meadow.mjs",
   "merge.mjs",
   "mirror.mjs",
   "molten.mjs",
@@ -236,6 +240,8 @@ const appFiles = [
   "space-grotesk-LICENSE.txt",
   "space-grotesk.woff2",
   "spots.mjs",
+  "stands.mjs",
+  "start-line.mjs",
   "story-doom.jpg",
   "style.css",
   "three.core.mjs",
@@ -248,6 +254,7 @@ const appFiles = [
   "tour.css",
   "tracks.mjs",
   "tune.mjs",
+  "unmake.mjs",
   "vehicle.mjs",
   "veil.mjs",
   "visit.mjs",

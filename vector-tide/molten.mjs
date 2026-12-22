@@ -27,12 +27,12 @@ const fragmentShader = `
   vec2 r=p*.026+drift*3.1+time*vec2(.034,-.019);
   float near=1.-smoothstep(90.,340.,depth);
   float big=noise(r),mid=mix(.5,noise(r*2.37+drift*1.7+9.),1.-smoothstep(260.,700.,depth));
-  float small=fine>0.&&near>0.?mix(.5,noise(r*6.3-time*.07),near):.5;
+  float small=fine>0.&&near>0.?mix(.5,noise(r*6.3-time*.07),near*fine):.5;
   float skin=big*.68+mid*.3+small*.12;
   float plate=smoothstep(.5,.62,skin);
   // Where a plate breaks off, its rim glows white hot. Thin veins run through it.
   float rim=plate*(1.-plate)*4.;
-  float vein=pow(1.-abs(mid*2.-1.),10.)*near;
+  float vein=pow(max(0.,1.-abs(mid*2.-1.)),10.)*near;
   float heat=mix(.6+.34*mid+.14*(small-.5),.1+.16*small,plate);
   heat+=rim*.34+plate*vein*.62*(.6+.4*sin(time*.9+big*21.));
   heat*=.93+.07*sin(time*.7+big*9.);
@@ -57,7 +57,7 @@ const fragmentShader = `
  }`
 
 // `sky` holds the uniforms of the sky, which already carry the time, the haze and
-// the colour of the sea. Returns the sheet; call `rich(false)` on a slow device.
+// the colour of the sea. Returns the sheet; call `rich(0)` on a slow device.
 export function molten(sky) {
   const { haze, seaColor, sunColor, time } = sky, fine = { value:1 }
   const sheet = new T.Mesh(new T.PlaneGeometry(2400, 2400), new T.ShaderMaterial({

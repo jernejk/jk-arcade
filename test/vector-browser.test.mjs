@@ -9,6 +9,7 @@ import {resolve,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {tracks} from '../vector-tide/tracks.mjs';
 import {tunes} from '../vector-tide/radio.mjs';
+import {launchOptions} from './vector-launch.mjs';
 
 const root=new URL('../vector-tide/',import.meta.url);
 const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
@@ -16,12 +17,7 @@ const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html
 const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,669],[382,678],[540,720],[1114,720],[720,1114],[1280,720],[390,844]];
 const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
 async function launch(t){
- const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
-   ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{}),
-   ...(engine==='chromium'?process.env.ARCADE_METAL==='1'&&process.platform==='darwin'
-     ?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']}
-     :{args:['--enable-unsafe-swiftshader']}:{} )
- });
+ const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch(launchOptions(engine));
  const requests=[];
  const server=createServer(async(req,res)=>{
   const file=req.url.replace(/^[/]jk-arcade[/]vector-tide[/]/,'')||'index.html';

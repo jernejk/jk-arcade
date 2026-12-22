@@ -71,6 +71,13 @@ function nineTails({ scene, course }, stops) {
     lamp.position.set(seat.x, seat.y + 26, seat.z)
   }
   return (time, camera) => {
+    // With Reduce Motion the clock stands at zero while the race goes on. She then
+    // keeps to the first roof and looks at the road, wherever the riders are.
+    if (!time) {
+      before = 0; power = 1; sit(0); figure.look.set(0, 0)
+      figure.set(0, 1); beam.set(0, 1); lamp.power = .8
+      return
+    }
     const dt = min(.1, max(0, time - before)), { x, y, z } = camera.position
     before = time
     camera.getWorldDirection(facing)
@@ -80,12 +87,12 @@ function nineTails({ scene, course }, stops) {
       const cost = d * (1.4 - .65 * (dx * facing.x + dz * facing.z) / d) - (i === at ? 50 : 0)
       if (cost < score) { score = cost; best = i }
     })
-    if (at < 0 || !time) { sit(best); power = 1 }
+    if (at < 0) { sit(best); power = 1 }
     else if (best === at) power = min(1, power + dt * .75)
     else { power -= dt * 1.7; if (power <= 0) { power = 0; sit(best) } }
     const seat = seats[at], dx = x - seat.x, dz = z - seat.z, far = hypot(dx, dz)
     const yaw = max(-1.15, min(1.15, turnTo(atan2(dx, dz) - seat.yaw))), tip = max(-.35, min(.6, atan2(seat.y + 38 - y, far)))
-    const k = time ? 1 - Math.exp(-dt * 2.6) : 1
+    const k = 1 - Math.exp(-dt * 2.6)
     figure.look.x += (yaw - figure.look.x) * k; figure.look.y += (tip - figure.look.y) * k
     figure.set(time, power); beam.set(time, power); lamp.power = power * .8
   }
@@ -113,17 +120,22 @@ function whales({ scene, course }, high) {
   })
   const here = new T.Vector3(), way = new T.Vector3(), later = new T.Vector3()
   const round = s => ((s % length) + length) % length
+  // Metres after the start line where they hang when nothing may move.
+  const home = 230
   let at = null, before = 0
   return (time, camera) => {
     const { x, z } = camera.position, dt = min(.1, max(0, time - before))
     before = time
-    let s = 0, close = Infinity
-    for (const [mark, p] of marks) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < close) { close = d; s = mark } }
-    const goal = s + (time ? 140 + 270 * sin(time * .115 + .35) : 230)
-    // The nearest mark jumps in steps. She doesn't, unless the camera cuts away.
-    let gap = at === null ? Infinity : round(goal - at + length / 2) - length / 2
-    if (!dt || Math.abs(gap) > 380) at = goal
-    else at += gap * (1 - Math.exp(-dt * 1.4))
+    if (!time) at = home
+    else {
+      let s = 0, close = Infinity
+      for (const [mark, p] of marks) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < close) { close = d; s = mark } }
+      const goal = s + 140 + 270 * sin(time * .115 + .35)
+      // The nearest mark jumps in steps. She doesn't, unless the camera cuts away.
+      const gap = at === null ? Infinity : round(goal - at + length / 2) - length / 2
+      if (Math.abs(gap) > 380) at = goal
+      else at += gap * (1 - Math.exp(-dt * 1.4))
+    }
     for (const one of pod) {
       const u = round(at - one.lag) / length, { group } = one.figure
       path.getPoint(u, here); path.getTangent(u, way); path.getTangent((u + 45 / length) % 1, later)
@@ -153,9 +165,9 @@ const shows = {
     const shower = add(it.scene, rain(it.light)), lights = beams(it, ['#b07dff', '#ff7ac0', '#7fb4ff'], [[-45, -208], [255, 452], [495, 32], [675, -148], [195, -268], [-45, 272]])
     return (time, camera, rich) => {
       show(time, camera)
-      lights.set(time, rich ? .55 : 0)
+      lights.set(time, .55 * rich)
       // It comes and goes while you ride. A still picture has no rain in it.
-      const wet = rich && time ? .62 + .38 * sin(time * .083 + camera.position.x * .004) : 0
+      const wet = time ? rich * (.62 + .38 * sin(time * .083 + camera.position.x * .004)) : 0
       shower.set(time, wet, camera)
       return wet
     }
@@ -167,10 +179,11 @@ const shows = {
   },
   chongqing(it) {
     const lights = beams(it, ['#6ff2e2', '#ff8fd0', '#ffd08a'], [[256, -452], [376, -332], [256, 208], [-44, -32], [316, -512], [256, 268]])
-    return (time, camera, rich) => lights.set(time, rich ? .5 : 0)
+    return (time, camera, rich) => lights.set(time, .5 * rich)
   }
 }
 
 // `light` holds the uniforms of the light map. The function that comes back takes
-// (time, camera, rich) and returns how hard it rains, or nothing at all.
+// (time, camera, rich) and returns how hard it rains, or nothing at all. Rich goes
+// from 1 down to 0 while a slow device gives up what it can't carry.
 export const nightShow = it => shows[it.course.id]?.(it) ?? null

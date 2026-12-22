@@ -130,7 +130,7 @@ const moves = {
    p.yz=nod*p.yz;p.xz=turn*p.xz;o.yz=nod*o.yz;o.xz=turn*o.xz;
    p+=vec3(0.,7.4,1.1);`,
   whale:`
-   float tail=smoothstep(2.5,-6.5,p.z);
+   float tail=1.-smoothstep(-6.5,2.5,p.z);
    float beat=time*1.15+look.x;
    p.y+=sin(beat+p.z*.42)*tail*tail*1.7+.12*sin(beat+p.z*.42);
    p.y+=sin(beat*.7+1.-limb.y)*limb.y*1.1;p.z-=abs(limb.y)*.4*cos(beat*.7);`
@@ -152,7 +152,7 @@ const fragmentShader = `
  varying vec3 vPlace,vOut;varying vec2 vMark;varying float vFar;
  void main(){
   vec3 v=normalize(cameraPosition-vPlace),n=normalize(vOut);
-  float f=1.-abs(dot(n,v)),rim=f*f*sqrt(f);
+  float f=max(0.,1.-abs(dot(n,v))),rim=f*f*sqrt(f);
   // The lines of the projection, as long as they are wider than a pixel.
   float y=vPlace.y*lines,clear=1.-smoothstep(.25,.7,fwidth(y));
   float line=1.-.42*clear*smoothstep(.1,.8,abs(fract(y-time*.35)-.5)*2.);

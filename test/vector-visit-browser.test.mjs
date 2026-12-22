@@ -8,6 +8,7 @@ import {createRequire} from 'node:module'
 import {resolve,extname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {tracks} from '../vector-tide/tracks.mjs'
+import {launchOptions} from './vector-launch.mjs'
 
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium'
 const options={skip:!modules?'Set ARCADE_MODULES for browser tests':false,timeout:240000}
@@ -41,9 +42,7 @@ async function fixture(t,previous=false){
  await new Promise(done=>server.listen(0,'127.0.0.1',done))
  t.after(()=>{server.closeAllConnections();server.close()})
  const base='http://127.0.0.1:'+server.address().port+prefix
- const browser=await createRequire(import.meta.url)(resolve(modules,'playwright'))[engine].launch(
-  {...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
-   ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})})
+ const browser=await createRequire(import.meta.url)(resolve(modules,'playwright'))[engine].launch(launchOptions(engine))
  t.after(()=>browser.close())
  const context=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}})
  const p=await context.newPage()

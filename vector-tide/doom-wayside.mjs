@@ -87,7 +87,7 @@ function tornSky(scene,course,haze){
     // One slow swell in ten seconds. It must never read as a flash.
     float breath=.93+.07*sin(clock*.6+s*5.);
     vec3 lip=mix(vec3(1.,.95,.86),foot,.45);
-    float spill=(1.-inside)*(.26*exp(-max(d,0.)*.16)+.10*exp(-max(d,0.)*.035))*smoothstep(0.,.25,open)*smoothstep(.5,.42,abs(at.x));
+    float spill=(1.-inside)*(.26*exp(-max(d,0.)*.16)+.10*exp(-max(d,0.)*.035))*smoothstep(0.,.25,open)*(1.-smoothstep(.42,.5,abs(at.x)));
     vec3 tone=mix(mix(foot,crown,.25),mix(far,lip,edge*.88),inside);
     gl_FragColor=vec4(mix(tone,haze,.12*inside),max(inside,spill*breath)*min(1.,gape*3.));
     #include <colorspace_fragment>

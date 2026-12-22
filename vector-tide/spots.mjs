@@ -14,6 +14,8 @@ import { Color, Vector3, Vector4 } from './three.mjs'
 export const spotCount = 4
 const spots = new Set()
 export const spotUniforms = {
+  // How many are lit. With none, a surface has nothing to work out.
+  shineSpots:{ value:0 },
   shineSpot:{ value:Array.from({ length:spotCount }, () => new Vector4()) },
   shineTint:{ value:Array.from({ length:spotCount }, () => new Color(0, 0, 0)) }
 }
@@ -23,12 +25,13 @@ export function spot(color = '#ffffff', reach = 40, owner = null) {
   spots.add(light)
   return light
 }
-export const clearSpots = () => spots.clear()
 const shown = node => { for (; node; node = node.parent) if (!node.visible) return false; return true }
 
 // Pick the strongest lights as seen from the eye. The one that just misses the
 // list sets the level the others are measured from, so nothing pops.
 const ranked = []
+// Each light knows its owner, and through that a whole scene: let go of both lists.
+export const clearSpots = () => { spots.clear(); ranked.length = 0; spotUniforms.shineSpots.value = 0 }
 export function pickSpots(eye) {
   ranked.length = 0
   for (const light of spots) {
@@ -39,6 +42,7 @@ export function pickSpots(eye) {
   }
   ranked.sort((a, b) => b.score - a.score)
   const floor = ranked[spotCount]?.score ?? 0
+  spotUniforms.shineSpots.value = Math.min(spotCount, ranked.length)
   for (let i = 0; i < spotCount; i++) {
     const at = spotUniforms.shineSpot.value[i], tint = spotUniforms.shineTint.value[i], light = ranked[i]
     if (!light) { at.w = 0; tint.setRGB(0, 0, 0); continue }
@@ -48,12 +52,13 @@ export function pickSpots(eye) {
 }
 
 export const spotText = `
+uniform int shineSpots;
 uniform vec4 shineSpot[${spotCount}];
 uniform vec3 shineTint[${spotCount}];
 // Light on a surface at p that faces n.
 vec3 spotsAt(vec3 p,vec3 n){
  vec3 sum=vec3(0.);
- for(int i=0;i<${spotCount};i++){
+ for(int i=0;i<shineSpots;i++){
   vec3 d=shineSpot[i].xyz-p;
   float r=shineSpot[i].w,q=dot(d,d);
   if(q<r*r){
@@ -66,7 +71,7 @@ vec3 spotsAt(vec3 p,vec3 n){
 // Their reflection in something wet or polished, seen along r.
 vec3 spotsIn(vec3 p,vec3 r){
  vec3 sum=vec3(0.);
- for(int i=0;i<${spotCount};i++){
+ for(int i=0;i<shineSpots;i++){
   vec3 d=shineSpot[i].xyz-p;
   float reach=shineSpot[i].w,q=dot(d,d);
   if(q<reach*reach)sum+=shineTint[i]*(1.-q/(reach*reach))*pow(max(dot(r,d)/sqrt(q+.01),0.),36.);

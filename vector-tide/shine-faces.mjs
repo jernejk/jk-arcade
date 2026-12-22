@@ -38,7 +38,7 @@ const usable = g => !g.attributes.position.isInterleavedBufferAttribute && g.att
 //   of its own from 0 to 127, plus 128 for tubes and bands.
 // For something round: 255 as the width, and the direction the surface faces,
 // folded into the first two bytes.
-export const kind = { tube:1.45, ratio:1.7, band:7, round:2.2 }
+export const kind = { tube:1.45, ratio:1.75, band:7, round:2.2 }
 
 export function strips(geometry, { panels = true, scale = [1, 1, 1] } = {}) {
   if (geometry.attributes.strip || !usable(geometry)) return null
@@ -135,6 +135,14 @@ export function strips(geometry, { panels = true, scale = [1, 1, 1] } = {}) {
         taken[i] = across[j] + 1
         rows[i * 4] = across[j] * 255; rows[i * 4 + 1] = along[j] * 255; rows[i * 4 + 2] = width; rows[i * 4 + 3] = mark
       }
+    }
+    // Without an index the second triangle brings its own copies of two corners.
+    // They need the same notes, or a seam runs across the face.
+    if (!ids) for (let i = k; i < k + 6; i++) if (!taken[i]) {
+      const from = corners.find(c => gap(c, i) === 0)
+      if (from === undefined) continue
+      taken[i] = taken[from]
+      for (let c = 0; c < 4; c++) rows[i * 4 + c] = rows[from * 4 + c]
     }
     tally[tube ? 'tubes' : band ? 'bands' : 'panels']++
   }
