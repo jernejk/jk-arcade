@@ -27,11 +27,13 @@ export const tempo=.82;
 
 // The pace of the scenic ride through the battle, as doom-drive.mjs sets it.
 const pace=p=>17+21*ramp(p,1.329,1.407)+16*ramp(p,1.669,1.704)*(1-ramp(p,1.749,1.788))-17*ramp(p,1.775,1.834)+24*ramp(p,1.885,1.952);
-export function clockwork(length){
- const from=1.29,step=1e-4,count=6600,table=new Float64Array(count+1);
- for(let i=0;i<count;i++)table[i+1]=table[i]+step*length/pace(from+(i+.5)*step);
+// A fight on another stretch hands over the pace of the ride there (`tourPace`),
+// the laps its clock has to cover and the one at which it shows zero.
+export function clockwork(length,{pace:speed=pace,from=1.29,to=1.95,start=1.329}={}){
+ const step=1e-4,count=Math.round((to-from)/step),table=new Float64Array(count+1);
+ for(let i=0;i<count;i++)table[i+1]=table[i]+step*length/speed(from+(i+.5)*step);
  const read=p=>{const f=max(0,min(count-1e-6,(p-from)/step)),i=floor(f);return table[i]+(table[i+1]-table[i])*(f-i)};
- const zero=read(1.329);
+ const zero=read(start);
  return {
   at:p=>read(p)-zero,
   // Where the rider is at that second.
@@ -289,8 +291,10 @@ const lights={
 };
 
 export class Stage{
- constructor(ground,length){
-  this.ground=ground;this.length=length;this.clock=clockwork(length);this.count=0;this.scenes=[];this.scene=null;this.notes=[];
+ // `stills` says at which second the field stands for whoever has asked for less
+ // motion: [from this lap on, second], in order.
+ constructor(ground,length,{clock=clockwork(length),stills=null}={}){
+  this.ground=ground;this.length=length;this.clock=clock;this.stills=stills;this.count=0;this.scenes=[];this.scene=null;this.notes=[];
   const {ferry,choir}=armies(),all=beasts();
   this.shapes={ferry,choir,...all};
   this.rigs=Object.fromEntries(Object.entries(this.shapes).map(([k,s])=>[k,s.rig??s.near.rig]));

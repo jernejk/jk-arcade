@@ -13,9 +13,10 @@ import {glow} from './tune.mjs';
 
 const {sin,cos,abs,max,min,floor}=Math;
 export const span=[1.312,1.8885];
-const coarse=75,fine=3,cells=coarse*fine;          // 42 m and 14 m of road
+const coarse=75,fine=3;                            // 42 m and 14 m of road
 const near=[0,21,26,33,42,54,70],far=[70,92,118,150,188,236];
 const levels={0:-.95,21:-.7,26:.35,33:2,42:4.3,54:7.1,70:10.6,92:15.4,118:21.4,150:29,188:37};
+const ridge=(i,side)=>{const j=floor(i/fine)*7+side*3+4;return 46+(j*43%73)};
 const mix=(a,b,w)=>a+(b-a)*w,clamp=w=>max(0,min(1,w)),soft=w=>{w=clamp(w);return w*w*(3-2*w)};
 
 // The scenes that were here before stand on slabs at the height of the road.
@@ -23,24 +24,27 @@ const mix=(a,b,w)=>a+(b-a)*w,clamp=w=>max(0,min(1,w)),soft=w=>{w=clamp(w);return
 const slabs=[[1.359,1,14,54,16,-1.3],[1.459,1,14,52,29,-1.3],[1.459,-1,14,52,29,-1.3],[1.583,1,14,52,17,-1.3],
  [1.648,1,14,64,17,-1.3],[1.852,1,14,54,17,-1.3],[1.412,-1,22,54,20,-.7],[1.537,1,26,58,20,-.7],[1.632,-1,20,50,20,-.7],[1.708,1,26,58,20,-.7]];
 
-export function battleground(course){
- const length=course.length,step=(span[1]-span[0])/cells;
+// Without options this is the field of lap two. Another stretch hands over its own
+// numbers: the laps it covers, in how many pieces of three rows (a row should come
+// to about 14 m of road), how high the ground lies `x` metres out, how rough it is,
+// the crest at its back for row `i`, and the dips in it.
+export function battleground(course,{laps=span,pieces=coarse,level=levels,rough=1,crest=ridge,dips=slabs}={}){
+ const cells=pieces*fine,length=course.length,step=(laps[1]-laps[0])/cells;
  const rows=[];                                     // one per 14 m: where, which way, how wide
  for(let i=0;i<=cells;i++){
-  const q=span[0]+i*step,f=course.point(q),flat=Math.hypot(f.forward.x,f.forward.z);
+  const q=laps[0]+i*step,f=course.point(q),flat=Math.hypot(f.forward.x,f.forward.z);
   rows.push({q,x:f.p.x,y:f.p.y,z:f.p.z,rx:-f.forward.z/flat,rz:f.forward.x/flat,tilt:f.right.y,edge:f.width/2+1.9});
  }
  const wild=(m,x)=>sin(m/37+x*.11)*cos(m/53-x*.07)+.6*sin(m/17.3+x*.19+1.7)*cos(m/29+x*.05)+.3*sin(m/9.1-x*.31);
- const crest=(i,side)=>{const j=floor(i/fine)*7+side*3+4;return 46+(j*43%73)};
  function height(i,side,x){
   const row=rows[i],m=row.q*length;
-  let h=x<=0?levels[0]:x>=236?crest(i,side):levels[x]+wild(m,side*x)*mix(.12,3.1,clamp((x-20)/140));
+  let h=x<=0?level[0]:x>=236?crest(i,side):level[x]+rough*wild(m,side*x)*mix(.12,3.1,clamp((x-20)/140));
   const reach=x||row.edge;
   h+=side*row.tilt*min(reach,30)*(1-soft((reach-20)/40));
-  for(const [q,on,a,b,half,level] of slabs){
+  for(const [q,on,a,b,half,deep] of dips){
    if(on!==side)continue;
    const dx=max(0,a-reach,reach-b),dz=max(0,abs(row.q-q)*length-half);
-   if(dx+dz<60)h=min(h,level+.34*Math.hypot(dx,dz));
+   if(dx+dz<60)h=min(h,deep+.34*Math.hypot(dx,dz));
   }
   return h;
  }
@@ -66,7 +70,7 @@ export function battleground(course){
  // Stand at (q, x). Writes the position and returns the slope underfoot.
  const slope=new T.Vector3(),ab=new T.Vector3(),ac=new T.Vector3();
  function place(q,x,out){
-  const side=x<0?0:1,r=abs(x),f=max(0,min(cells-1e-4,(q-span[0])/step)),i=floor(f);
+  const side=x<0?0:1,r=abs(x),f=max(0,min(cells-1e-4,(q-laps[0])/step)),i=floor(f);
   const outside=r>=70,{at,columns,stride}=(outside?wide:close)[side];
   const row=i/stride|0,u=(f-row*stride)/stride,n=columns.length;
   const edge=outside?70:mix(rows[i].edge,rows[i+1].edge,f-i);
@@ -84,11 +88,11 @@ export function battleground(course){
  }
  // Which way is on along the road here, as a turn about Y.
  function heading(q){
-  const f=max(0,min(cells-1e-4,(q-span[0])/step)),i=floor(f),w=f-i,a=rows[i],b=rows[i+1];
+  const f=max(0,min(cells-1e-4,(q-laps[0])/step)),i=floor(f),w=f-i,a=rows[i],b=rows[i+1];
   return Math.atan2(mix(a.rz,b.rz,w),-mix(a.rx,b.rx,w));
  }
- const edge=q=>{const f=max(0,min(cells-1e-4,(q-span[0])/step)),i=floor(f);return mix(rows[i].edge,rows[i+1].edge,f-i)};
- return {rows,close,wide,place,heading,edge,length,step};
+ const edge=q=>{const f=max(0,min(cells-1e-4,(q-laps[0])/step)),i=floor(f);return mix(rows[i].edge,rows[i+1].edge,f-i)};
+ return {rows,close,wide,place,heading,edge,length,step,laps};
 }
 
 // Triangles by the stretch of road they belong to, so that only the stretch in
@@ -166,8 +170,8 @@ float grain(vec2 p){
 
 // Old browns and violets near the road, copper on the crests.
 const tones={mud:0x4a3c47,ash:0x625668,shade:0x352e44,slope:0x40374e,rock:0x54465c,rim:0x8c5c66,lit:0xc27976};
-export function layGround(ground,store){
- const c=Object.fromEntries(Object.entries(tones).map(([k,v])=>[k,new T.Color(v).toArray()]));
+export function layGround(ground,store,paint=tones){
+ const c=Object.fromEntries(Object.entries(paint).map(([k,v])=>[k,new T.Color(v).toArray()]));
  const blend=(a,b,w)=>[mix(a[0],b[0],w),mix(a[1],b[1],w),mix(a[2],b[2],w)];
  const speck=(i,j,s)=>{const v=sin(i*12.9898+j*78.233+s*37.7)*43758.5453;return v-floor(v)};
  function tone(i,j,side,n,distant){
@@ -246,10 +250,15 @@ function ruins(k,store){
 // Everything that lies still on the field, in a handful of draws. `more` adds
 // what the armies left behind.
 export function escarpment(k,course,group,more){
- const bank=k.node(group,0,0,0,'Battlefield · the broken escarpment');
+ return lay(k,course,group,'Battlefield · the broken escarpment',{},(store,ground)=>{ruins(k,store);more?.(store,ground)});
+}
+// The same for a field on another stretch of the story: the options of `battleground`
+// and seven tones of its own (`paint`), cut into so many `sheets` along the road.
+export function lay(k,course,group,name,{paint,sheets=8,...options}={},more){
+ const bank=k.node(group,0,0,0,name);
  bank.userData.dynamic=true;
- const ground=battleground(course),store=quarry(8),{material,uniforms}=groundMaterial();
- layGround(ground,store);ruins(k,store);more?.(store,ground);
+ const ground=battleground(course,options),store=quarry(sheets,...ground.laps),{material,uniforms}=groundMaterial();
+ layGround(ground,store,paint);more?.(store,ground);
  buildField(bank,store,material);
  return {bank,ground,light:uniforms};
 }

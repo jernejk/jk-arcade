@@ -9,27 +9,33 @@ import {escarpment} from './war-ground.mjs';
 import {litter} from './war-litter.mjs';
 import {ramp} from './route-doom.mjs';
 
-export function raise(ground,length){
- const stage=new Stage(ground,length);
- for(const [name,when,build] of scenes)stage.play(name,when,build);
+// Without options this is the war of lap two. A fight on another stretch brings its
+// own list of scenes, its own clock and its own stills (see war-field.mjs), and says
+// in `war` whether night falls on it and what stands on its horizon.
+export function raise(ground,length,{list=scenes,clock,stills:rest=stills}={}){
+ const stage=new Stage(ground,length,{clock,stills:rest});
+ for(const [name,when,build] of list)stage.play(name,when,build);
  for(const scene of stage.scenes)for(const part of scene.parts)measure(part);
  return stage;
 }
 // The second that the field stands at when the rider is at `p`.
 export function secondAt(stage,t,p){
  if(t)return stage.clock.at(p);
- let i=stills.length-1;while(i>0&&p<stills[i][0])i--;
- return stills[i][1];
+ const rest=stage.stills??stills;
+ let i=rest.length-1;while(i>0&&p<rest[i][0])i--;
+ return rest[i][1];
 }
+// How dark it is for the lamps and the fires.
+const dusk=p=>ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
 // The field, what lies on it, and everybody who fights there.
 export function battlefield(k,course,group,context={}){
  let stage;
  const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage)});
  return {bank,ground,stage,armies:war({parent:bank,ground,light,course,stage,...context})};
 }
-export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length)}){
+export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length),night=dusk,far=horizon}){
  const practical=scene?.children.find(o=>o.isPointLight),sun=scene?.children.find(o=>o.isDirectionalLight);
- const pools=troupe(parent,stage),crowds=Object.values(pools),fx=effects(parent,stage,light,practical),great=horizon(parent,stage,air);
+ const pools=troupe(parent,stage),crowds=Object.values(pools),fx=effects(parent,stage,light,practical),great=far?.(parent,stage,air);
  for(const {mesh} of crowds)enlight(mesh.material,light);
  const flyers=stage.scenes.flatMap(one=>one.parts.filter(part=>part.shadow).map(part=>[one,part])),under=new Vector3(),level=new Vector3(0,1,0);
  // Without a lens (tests, previews) look from where the rider would.
@@ -38,7 +44,7 @@ export function war({parent,ground,light,course,scene,camera,sky,stage=raise(gro
  return (t,p)=>{
   const upright=camera?.aspect<.75;let any=false;
   for(const one of stage.scenes){one.live=p>=one.from&&p<one.to&&(upright||!one.tall);any||=one.live}
-  great(t,p);
+  great?.(t,p);
   if(!any){
    if(awake){for(const crowd of crowds)crowd.hide();fx.hide(stage.scenes);awake=false}
    return;
@@ -49,9 +55,9 @@ export function war({parent,ground,light,course,scene,camera,sky,stage=raise(gro
    from.copy(course.at(p*course.length-20,0,6).p);to.copy(course.at(p*course.length+20,0,4).p);
    lens=spare;lens.position.copy(from);lens.lookAt(to);
   }
-  const S=secondAt(stage,t,p),zoom=look(lens,sun),night=ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
+  const S=secondAt(stage,t,p),zoom=look(lens,sun);
   for(const crowd of crowds)crowd.begin();
-  fx.begin(S,t,scene?.fog?.color??sky?.haze?.value,night);
+  fx.begin(S,t,scene?.fog?.color??sky?.haze?.value,night(p));
   for(const one of stage.scenes)if(one.live)draw(one,pools,S,t,lens,zoom,fx.halo,fx.shade);
   // What flies low over the road throws its shadow on it.
   for(const [one,part] of flyers)if(one.live&&act(part,S,t)){

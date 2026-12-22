@@ -11,9 +11,11 @@ const range=900;
 // crowds and their moving limbs. It would only do so for lights of the scene,
 // and a light with shadows is another shader for every material. These lights
 // are not in the scene, so nothing is compiled again when shadows come or go.
-// Every scene uses the same three materials. One that is cleared away leaves them.
+// Every scene uses the same five materials. One that is cleared away leaves them.
+// Things that need another program do not share one: Three would look for the right
+// program again at each change from one to the other, in every frame.
 const depth=()=>Object.assign(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,colorWrite:false}),{dispose(){}});
-const plain=depth(),pictured=depth(),instanced=depth();
+const plain=depth(),pictured=depth(),cut=depth(),many=depth(),dyed=depth();
 
 // Things that race past stay out of the wide map, which is not drawn anew for
 // each frame. The eye of that map only sees this layer.
@@ -32,7 +34,8 @@ export function solid(root,racing=false){
   if(!racing)o.layers.enable(settled);
   if(o.customDepthMaterial||!throws(o))return;
   o.castShadow=true;
-  o.customDepthMaterial=o.isInstancedMesh?instanced:o.material.map?pictured:plain;
+  const {map,alphaTest,alphaToCoverage}=o.material;
+  o.customDepthMaterial=o.isInstancedMesh?o.instanceColor?dyed:many:alphaTest||alphaToCoverage?cut:map?pictured:plain;
  });
 }
 

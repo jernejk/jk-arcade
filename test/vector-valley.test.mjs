@@ -8,6 +8,8 @@ import assert from 'node:assert/strict'
 import {BufferAttribute,BufferGeometry,Group,Matrix4,Mesh,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
 import {cities} from '../vector-tide/cities.mjs'
+import {keys} from '../vector-tide/crowd.mjs'
+import {cloth,folk,gather} from '../vector-tide/city-valley-folk.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
 const course=buildCourse(tracks.find(d=>d.id==='valley'))
@@ -241,6 +243,40 @@ test('lights on the machines swell and fade, and none of them flashes',()=>{
     }
     levels.forEach((list,i)=>assert.ok(!flashes(list),crew.name+' part '+i+' flashes'))
   }
+})
+
+// The way another city uses the same people: copy this.
+test('another city brings its own moves and clothes, and the Valley keeps what it has',()=>{
+  const ctx={group:new Group(),wakes:[]},camera=new PerspectiveCamera(),at=[0,0,0]
+  const river={
+    moves:{row:{seconds:2.4,frames:12,pose:keys([[0,{torso:[.5,0,0],handL:[-.1,-.2,.6],handR:[-.1,-.2,.6]}],[.5,{torso:[-.3,0,0],handL:[-.1,-.2,.2],handR:[-.1,-.2,.2]}]],true,
+      {hip:[0,-.43,-.12],footL:[.12,0,.4],footR:[.12,0,.4]})}},
+    clothes:{visor:(part,o)=>part('head',s=>cloth.limb(s,0xf4f1ea,[.13,.1],[.12,.09],.17,.2),o)},
+    uses:['walk','idle','sit','run'],hair:['fair'],tops:[0x1188cc],legs:[0x223344],tint:[1.1,1.05,1]}
+  const crew=gather(ctx,{kit:river,name:'Eights',at,wear:['fair','visor'],every:['visor'],spots:[{at,yaw:0,clip:'row'},{at:[4,0,0],clip:'sit'}],
+    loops:[{points:[[0,0,20],[20,0,20],[20,0,40]],walkers:3}]})
+  const guests=gather(ctx,{name:'Guests',at,spots:[{at,yaw:0,clip:'toast'}]})
+  const state=()=>[...crew.mesh.geometry.attributes.play.array]
+  const wake=time=>{ for(const act of ctx.wakes)act(time,camera) }
+  wake(3)
+  assert.ok(crew.mesh.visible&&crew.mesh.count===5&&guests.mesh.count===1)
+  const before=state()
+  wake(3.7)
+  assert.notDeepEqual(state(),before,'they move')
+  // Only the moves it asked for, and the ones it brought.
+  assert.deepEqual(Object.keys(crew.rig.clips),['walk','idle','sit','run','row'])
+  assert.equal(gather(ctx,{kit:river,name:'More of them',at,wear:['long'],spots:[{at,clip:'row'}]}).rig,crew.rig,'one set of bones for the whole city')
+  for(const look of crew.wardrobe) {
+    assert.deepEqual([look.a,look.b],[0x1188cc,0x223344])
+    assert.deepEqual([...look.wear].sort(),[1,2],'hair and a visor')
+  }
+  assert.deepEqual(crew.mesh.material.color.toArray(),[1.1,1.05,1])
+  assert.throws(()=>folk(['dark'],false,{uses:['fly']}),/Nobody knows the move fly/)
+  // Nothing of it reaches the Valley.
+  assert.ok('toast' in guests.rig.clips&&!('row' in guests.rig.clips))
+  assert.equal(folk(['dark','long','fair']),folk(['dark','long','fair']))
+  assert.notEqual(folk(['dark']),folk(['dark'],false,river))
+  assert.throws(()=>folk(['visor']))
 })
 
 test('the whole circuit fits, with everybody out and every sign at its full size',t=>{

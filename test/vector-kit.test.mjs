@@ -243,6 +243,23 @@ test('nothing vanishes at the edge of the picture while a part of it is still in
   const flag=new T.Mesh(block(0x802030,0,0,0,4,2,.1),lambert());sway(flag);assert.equal(flag.frustumCulled,false)
 })
 
+test('things that need another shadow program do not share a depth material',()=>{
+  const scene=new T.Scene(),map=new T.Texture(),thing=(options,count=0)=>{
+    const shape=block(0x4060a0,0,0,0,2,6,1),material=new T.MeshLambertMaterial(options)
+    const mesh=count?new T.InstancedMesh(shape,material,count):new T.Mesh(shape,material)
+    scene.add(mesh)
+    return mesh
+  }
+  const wall=thing(),deck=thing({map}),sign=thing({map,alphaTest:.3}),leaves=thing({alphaToCoverage:true}),glass=thing({transparent:true}),trees=thing({},3),lamps=thing({},3)
+  lamps.setColorAt(0,new T.Color(1,0,0))
+  solid(scene)
+  const of=mesh=>mesh.customDepthMaterial,five=[wall,deck,sign,trees,lamps].map(of)
+  assert.ok(five.every(Boolean))
+  assert.equal(new Set(five).size,5)
+  assert.equal(of(leaves),of(sign))
+  assert.equal(of(glass),undefined)
+})
+
 test('a scene that is cleared away frees the depth materials of its own and leaves the shared ones',()=>{
   const scene=new T.Scene(),root=new T.Group(),wall=new T.Mesh(block(0x4060a0,9,0,0,2,6,1),lambert()),freed=[]
   root.add(new T.Mesh(block(0x4060a0,0,0,0,2,6,1),lambert()));scene.add(root,wall)

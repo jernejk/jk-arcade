@@ -8,6 +8,22 @@
 //
 // A scene that directs its own actors passes `act(time,people)` and calls
 // `people.stand(…)` itself. `cast` is how many of those there are.
+//
+// Another city needs a `ctx` like the one at the end of city-valley.mjs: `group`,
+// `wakes` (a list, called with (time,camera) in every frame) and nothing else for
+// this file. What only its own people do and wear goes into one object, made once
+// for the whole city, and every call names it:
+//
+//   const river={
+//     moves:{row:{seconds:2.4,stride:0,frames:12,pose:keys([[0,{…}],[.5,{…}]],true,{…})}},
+//     clothes:{visor:(part,o)=>part('head',s=>cloth.limb(s,0xf4f1ea,[.13,.1],[.12,.09],.17,.2),o)},
+//     uses:['walk','idle','talk','sit','cheer'],     // the moves from here and from crowd.mjs it needs.
+//     hair:['dark','long','fair'],tops:[…],legs:[…],tint:[1.1,1.05,1]}
+//   gather(ctx,{kit:river,name:'Eights',at,wear:['dark','long','visor'],spots:[{at,yaw,clip:'row'}]})
+//
+// All of it is optional. Leave out `uses` and the city gets every move below. Each
+// one costs some loading time, so name them. A move that walks needs its `stride`,
+// or feet slide. The Valley passes no kit and stays as it is.
 import { crowd, figure, skeleton, clips, keys } from './crowd.mjs'
 import { BackSide, DoubleSide } from './three.mjs'
 import { rand } from './tracks.mjs'
@@ -48,9 +64,22 @@ const own={
 }
 // Every move costs its share of the loading time, so only those somebody makes.
 const lean=(name,frames)=>({...clips[name],frames})
-let rig
-const bones=()=>rig??=skeleton({},[],{walk:lean('walk',14),idle:lean('idle',10),talk:lean('talk',12),phone:lean('phone',6),cheer:lean('cheer',10),
-  wave:lean('wave',10),clap:lean('clap',8),dance:lean('dance',12),sit:lean('sit',8),eat:lean('eat',10),point:lean('point',6),...own})
+const moves={walk:lean('walk',14),idle:lean('idle',10),talk:lean('talk',12),phone:lean('phone',6),cheer:lean('cheer',10),
+  wave:lean('wave',10),clap:lean('clap',8),dance:lean('dance',12),sit:lean('sit',8),eat:lean('eat',10),point:lean('point',6),...own}
+// One set of bones and one drawer of bodies per city.
+const cities=new Map()
+function city(kit) {
+  let mine=cities.get(kit)
+  if(!mine) {
+    const known=kit?.uses?Object.fromEntries(kit.uses.map(name=>{
+      const move=moves[name]??clips[name]
+      if(!move)throw new Error('Nobody knows the move '+name)
+      return [name,move]
+    })):moves
+    cities.set(kit,mine={rig:skeleton({},[],{...known,...kit?.moves}),shapes:new Map()})
+  }
+  return mine
+}
 
 // Open rings and sleeves, so nothing inside a figure is ever drawn.
 const box=(bottom,top,y0,y1,z=0)=>[[bottom,y0],[top,y1]].map(([[w,d],y])=>[[-w,y,z-d],[w,y,z-d],[w,y,z+d],[-w,y,z+d]])
@@ -66,6 +95,8 @@ const hair=(tone,low)=>(part,o)=>part('head',s=>{
   shell(s,tone,[ring(5,.125,.15,-.018),ring(5,.128,.22,-.018),ring(5,.06,.288,-.018)])
   limb(s,tone,[.092,.032],[.108,.04],low,.18,-.09)
 },o)
+// The same scissors for the clothes of another city.
+export const cloth={box,limb,ring,shell,hair,white}
 
 // Everything a figure can put on, by name. dye 1 is the top, 2 the trousers, 3 the skin.
 const outfits={
@@ -85,13 +116,12 @@ const outfits={
   stick:(part,o)=>part('itemR',s=>s.beam('#7dffb2',[0,0,.02],[0,0,.32],.035),o)
 }
 
-const shapes=new Map()
 // One body with the listed clothes. `far` is the plain cut for a crowd that is
 // never seen from close by.
-export function folk(names,far=false) {
-  const key=(far?'far:':'')+names.join()
+export function folk(names,far=false,kit) {
+  const key=(far?'far:':'')+names.join(), {rig,shapes}=city(kit)
   if(shapes.has(key))return shapes.get(key)
-  const shape=figure(bones(),(part,k)=>{
+  const shape=figure(rig,(part,k)=>{
     part('root',s=>limb(s,white,[.15,.095],[.14,.085],-.09,.1),{dye:2})
     part('torso',s=>{
       limb(s,white,[.135,.085],[.19,.108],0,.36)
@@ -111,7 +141,7 @@ export function folk(names,far=false) {
       part('shin'+side,s=>limb(s,white,[.045,.05],[.062,.066],-k.shin-.01,.03),{dye:2})
       part('foot'+side,s=>s.hull(0xf2efe6,...[[-k.sole,.05,-.078,.18],[.01,.036,-.06,.14]].map(([y,w,b,f])=>[[-w,y,b],[w,y,b],[w,y,f],[-w,y,f]]),!far))
     }
-    names.forEach((name,i)=>outfits[name](part,{wear:i+1}))
+    names.forEach((name,i)=>(kit?.clothes?.[name]??outfits[name])(part,{wear:i+1}))
   })
   // The numbers crowd.mjs keeps for what a look puts on.
   shape.number=Object.fromEntries(names.map((name,i)=>[name,i+1]))
@@ -126,20 +156,20 @@ const heads=['dark','dark','long','long','fair','pink']
 
 // A repeatable set of looks: hair for everyone, `some` for one in three and
 // `every` for all of them.
-function looksFor(shape,count,seed,{some=[],every=[],tops=nightOut,legs=denim}={}) {
+function looksFor(shape,count,seed,{some=[],every=[],tops=nightOut,legs=denim,hair=heads}={}) {
   const r=rand(seed), pick=list=>list[floor(r()*list.length)], {number}=shape
-  const hairs=heads.filter(name=>name in number)
+  const hairs=hair.filter(name=>name in number)
   return Array.from({length:count},()=>{
     const worn=[...every,...(hairs.length?[pick(hairs)]:[]),...(some.length&&r()<.45?[pick(some)]:[])]
     return {a:pick(tops),b:pick(legs),c:pick(skins),wear:worn.map(name=>number[name])}
   })
 }
 
-export function gather(ctx,{name,at,near=170,far=390,size=2.7,seed=7,wear=['dark','long','fair'],some=[],every=[],tops,legs,looks=30,plain=false,
-  loops=[],spots=[],cast=0,act,tint=[1.32,1.16,1.12],reach=1.6}) {
-  const r=rand(seed*31+5), shape=folk(wear,plain), {number}=shape
+export function gather(ctx,{kit,name,at,near=170,far=390,size=2.7,seed=7,wear=['dark','long','fair'],some=[],every=[],tops=kit?.tops,legs=kit?.legs,looks=30,plain=false,
+  loops=[],spots=[],cast=0,act,tint=kit?.tint??[1.32,1.16,1.12],reach=1.6}) {
+  const r=rand(seed*31+5), shape=folk(wear,plain,kit), {number}=shape
   const walkers=loops.reduce((sum,{walkers:n=0})=>sum+n,0)
-  const wardrobe=looksFor(shape,looks,seed,{some,every,tops,legs})
+  const wardrobe=looksFor(shape,looks,seed,{some,every,tops,legs,hair:kit?.hair})
   // A spot can bring a look of its own: colours, or clothes by name.
   const dressed=spots.map(({look})=>{
     if(!look)return null

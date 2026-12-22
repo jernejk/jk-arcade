@@ -124,7 +124,7 @@ function searchlights(rays,tick) {
   })
   const geometry=new T.BufferGeometry().setIndex(ids)
   for(const [key,list,n] of [['position',xyz,3],['color',rgb,3],['aim',aim,4],['beam',beam,4],['corner',corner,3]])geometry.setAttribute(key,new T.Float32BufferAttribute(list,n))
-  const material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending,side:T.DoubleSide})
+  const material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending,side:T.DoubleSide,forceSinglePass:true})
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{tick,airGlow:flareValue})
     shader.vertexShader=shader.vertexShader
