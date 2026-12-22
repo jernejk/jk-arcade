@@ -57,7 +57,8 @@ const sheet=(gpu,width,height)=>new T.WebGLRenderTarget(Math.max(1,width),Math.m
 // what burns, then add the steps up again from the smallest: a tight core with
 // a wide, soft edge, for less than one full-size blur.
 class Bloom{
- constructor(run){
+ // From how bright on a colour counts as a lamp, 1 being white.
+ constructor(run,from){
   this.run=run;this.steps=[];
   this.take=pass(`varying vec2 at;uniform sampler2D from;uniform vec2 px,cut;
 vec4 lamp(vec2 p){
@@ -70,7 +71,7 @@ vec4 lamp(vec2 p){
 void main(){
  vec4 sum=lamp(at+px*vec2(-1,-1))+lamp(at+px*vec2(1,-1))+lamp(at+px*vec2(-1,1))+lamp(at+px*vec2(1,1));
  gl_FragColor=vec4(sum.rgb/sum.a,1.);
-}`,{from:{value:null},px:{value:new T.Vector2()},cut:{value:new T.Vector2(1,.2)}});
+}`,{from:{value:null},px:{value:new T.Vector2()},cut:{value:new T.Vector2(from,.2)}});
   this.down=pass(`varying vec2 at;uniform sampler2D from;uniform vec2 px;
 void main(){
  vec3 sum=texture2D(from,at).rgb*4.;
@@ -86,9 +87,12 @@ void main(){
 }`,{from:{value:null},px:{value:new T.Vector2()},gain:{value:.78}},
    {blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation,transparent:true});
  }
+ // The first step has some four or five hundred lines, however fine the screen
+ // is. A glow then looks as wide on a phone as on a desk, and costs less there.
  fit(gpu,width,height){
+  const first=height>1200?2:1;
   for(let i=0;i<6;i++){
-   const w=width>>i+1,h=height>>i+1;
+   const w=width>>i+first,h=height>>i+first;
    if(this.steps[i])this.steps[i].setSize(Math.max(1,w),Math.max(1,h));else this.steps[i]=sheet(gpu,w,h);
   }
  }
@@ -114,6 +118,11 @@ void main(){
 export class Picture{
  constructor(gpu,paint){
   this.gpu=gpu;this.paint=paint;this.on=false;this.spill=0;
+  // An old card may only have buffers of eight bits. There nothing is brighter
+  // than white, and neither the depth passes nor the lens have what they need.
+  this.deep=deep(gpu);
+  // Whether the effects that look into the depth of the scene are in use.
+  this.looksIn=false;
   this.size=new T.Vector2();
   this.quad=new T.Mesh(cover);
   this.quad.frustumCulled=false;this.quad.matrixAutoUpdate=false;
@@ -124,7 +133,7 @@ export class Picture{
    paint(this.quad,eye);
    gpu.autoClear=true;
   };
-  this.bloom=new Bloom(this.run);this.air=new Air(this.run,pass);this.wet=new Wet(this.run,pass);
+  this.bloom=new Bloom(this.run,this.deep?1:.8);this.air=new Air(this.run,pass);this.wet=new Wet(this.run,pass);
   // How strong each effect is right now. At 0 an effect costs nothing.
   this.contact=this.shafts=this.gloss=0;
   const finish=`varying vec2 at;
@@ -194,26 +203,32 @@ void main(){
   this.plate=pass(finish,uniforms,{defines:{LIGHT_ONLY:''}});
   this.lens=new Lens(this.run,pass,uniforms);
  }
- // Take the size of the canvas, whatever it is by now. A buffer of the right
- // size is left alone.
+ // Take the size of the canvas, whatever it is by now. Buffers of the right size
+ // are left alone.
  fit(){
-  const {x,y}=this.gpu.getDrawingBufferSize(this.size);
+  const {x,y}=this.gpu.getDrawingBufferSize(this.size),fits=this.main?.width===x&&this.main.height===y;
   if(!this.main){
    this.main=buffer(this.gpu,x,y);
    this.corner=buffer(this.gpu,4,4);
    this.finish.uniforms.scene.value=this.main.texture;
    this.finish.uniforms.depth.value=this.main.depthTexture;
-  }else if(this.main.width!==x||this.main.height!==y)this.main.setSize(x,y);
-  else return;
-  this.bloom.fit(this.gpu,x,y);
-  if(deep(this.gpu)){this.air.fit(x,y);this.wet.fit(x,y)}
+  }else if(!fits)this.main.setSize(x,y);
+  if(!fits)this.bloom.fit(this.gpu,x,y);
+  if(this.deep&&this.looksIn&&!(fits&&this.air.half)){this.air.fit(x,y);this.wet.fit(x,y)}
+ }
+ // Keep only what the effects in use need: all of it, all but the depth passes,
+ // or nothing.
+ equip(on,looksIn){
+  this.on=on;this.looksIn=looksIn;
+  if(!on)this.free();
+  else if(!looksIn){this.air.free();this.wet.free()}
  }
  draw(scene,cam,sun){
-  const {gpu,air,lens,finish:{uniforms}}=this,{info}=gpu;
+  const {air,lens,gpu:{info},finish:{uniforms}}=this;
   this.fit();
   // Count the whole picture, not only its last pass.
   info.autoReset=false;info.reset();
-  gpu.setRenderTarget(this.main);
+  this.gpu.setRenderTarget(this.main);
   this.paint(scene,cam);
   uniforms.bloom.value=this.spill;
   uniforms.spill.value=this.bloom.draw(this.main);
@@ -236,12 +251,18 @@ void main(){
   uniforms.mirror.value=near&&this.gloss>0?this.wet.draw(this.main,near.texture,this.bloom.steps[3].texture,cam,uniforms.over.value,uniforms.haze.value):null;
   uniforms.beam.value.w=near?beams:0;
   uniforms.beams.value=near&&beams?air.quarter[0].texture:null;
-  if(lens.on){
-   this.run(this.plate,lens.sheet(this.main.texture.type,this.main.width,this.main.height));
-   lens.draw(cam);
-  }else this.run(this.finish,null);
+  if(this.deep&&!this.ready){
+   // The first boost of a race must not wait for a shader. Look through the lens
+   // once now, while the game still loads, and draw the real picture over it.
+   this.ready=true;
+   this.look();lens.prepare(cam);
+  }
+  if(this.deep&&lens.on){this.look();lens.draw(cam)}
+  else this.run(this.finish,null);
   info.autoReset=true;
  }
+ // Lay the picture on a sheet for the lens, before the grade.
+ look(){this.run(this.plate,this.lens.sheet(this.main.texture.type,this.main.width,this.main.height))}
  // The air of this moment: its colour, how thick it is per metre, the colour of
  // the sun and how far that spreads through it.
  breathe(colour,thick,sun,spread){

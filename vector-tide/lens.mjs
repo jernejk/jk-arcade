@@ -117,5 +117,13 @@ void main(){
   }
   this.run(material,null);
  }
+ // Use both ways to look once, so that their shaders are there when needed.
+ prepare(camera){
+  const {focus}=this;
+  this.focus=0;this.draw(camera);
+  this.focus=1;this.draw(camera);
+  this.focus=focus;
+  if(!this.on)this.free();
+ }
  free(){this.target?.dispose();this.target=null}
 }

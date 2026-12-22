@@ -100,11 +100,10 @@ export class Shade{
    if(!this.far.age)draw(this.far.lights,scene,wideEye);
   };
  }
- // Point the maps at what this camera sees.
+ // Point the maps at what this camera sees. Its matrices are up to date.
  aim(camera,sun,close,wide,size){
   const {near,far,way}=this;
   this.hook();near.fit(size);far.fit(size);
-  camera.updateMatrixWorld();
   way.copy(sun).normalize();
   near.aim(way,close.centre,close.reach);
   // The wide map holds until the view has left its middle, the sun has turned

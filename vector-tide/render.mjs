@@ -5,7 +5,7 @@ import { wrap,rand } from './tracks.mjs';
 import { backdrop, road, batch, dispose } from './world.mjs';
 import { sunbeams } from './myth-sky.mjs';
 import { clamp } from './race.mjs';
-import { resolution } from './power.mjs';
+import { resolution,allowance,Extras } from './power.mjs';
 import { water } from './water.mjs';
 import { cities, isCity } from './cities.mjs';
 import { clock } from './clock.mjs';
@@ -20,7 +20,7 @@ import { thin,burn } from './tune.mjs';
 import { Picture } from './post.mjs';
 import { light,LAMPS,SUN,SKY,shadeTint,deckSun,deckWet } from './light.mjs';
 import { Shade,solid } from './shade.mjs';
-import { lookOf,eveningOf,blend,chapter } from './looks.mjs';
+import { lookOf,eveningOf,blend,chapter,plain,copy } from './looks.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -73,6 +73,13 @@ function rehearsal(renderer,picture,scene,parts){
 
 const ahead=new T.Vector3();
 
+// Who paints: a finger-sized device, or a processor without a graphics card.
+function deviceOf(gpu){
+ const gl=gpu.getContext(),card=gl.getExtension('WEBGL_debug_renderer_info');
+ const name=String(gl.getParameter(card?card.UNMASKED_RENDERER_WEBGL:gl.RENDERER));
+ return {touch:matchMedia('(pointer: coarse)').matches,software:/swiftshader|llvmpipe|software|basic render/i.test(name)};
+}
+
 export class Visuals {
  constructor(canvas){
   const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:true,stencil:false});
@@ -90,7 +97,15 @@ export class Visuals {
   // Metres to the subject of a portrait, and how soft the world behind it is.
   this.portrait={focus:0,soft:0};this.backdrop=0;
   this.canvas=canvas;this.pixel=1;this.quality='auto';this.slow=0;
-  this.clock=0;this.resize();
+  this.device=deviceOf(gpu);this.extras=new Extras(allowance('auto',this.device));
+  // The look of this moment while the glow and the grade fade out.
+  this.faded=copy(plain);
+  this.clock=0;this.resize();this.equip();
+ }
+ equip(){
+  const {depth,shade,glow}=this.extras;
+  this.picture.equip(glow>0,depth>0);
+  if(!glow||!shade)this.shade.free();
  }
  resize(quality=this.quality){
   const w=this.canvas.clientWidth||innerWidth,h=this.canvas.clientHeight||innerHeight,c=this.cam;
@@ -98,9 +113,8 @@ export class Visuals {
   const scale=resolution(w,h,devicePixelRatio,quality,this.pixel);
   const resize=w!==this.w||h!==this.h||this.scale!==scale;
   if(!resize&&this.seam===seam&&this.quality===quality)return false;
+  if(this.quality!==quality){this.extras.set(allowance(quality,this.device));this.equip()}
   this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);
-  this.picture.on=quality!=='low'&&quality!=='saver';
-  if(!this.picture.on){this.picture.free();this.shade.free()}
   this.w=w;this.h=h;c.aspect=w/h;
   // Window and visualViewport often report the same fold. Assigning the
   // canvas dimensions again clears the image, even if the size is unchanged.
@@ -110,6 +124,11 @@ export class Visuals {
  }
  resetBudget(){
   this.slow=0;
+  if(this.quality==='auto'){
+   // The next circuit may be lighter. Try one effect more than the last one
+   // could carry, not all of them again.
+   this.extras.set(Math.min(allowance('auto',this.device),this.extras.count+1));this.equip();
+  }
   if(this.pixel!==1){this.pixel=1;this.resize()}
  }
  load(course){
@@ -179,33 +198,42 @@ export class Visuals {
  }
  adapt(dt){
   if(this.quality!=='auto'||dt>.18||dt<.001||this.rehearsing)return;
+  // An effect that fades out costs as much as before. Judge again once it is gone.
+  if(this.extras.fading){this.slow=0;return}
   // A steady 45–48 fps still has headroom to gain from a smaller buffer.
   this.slow=clamp(this.slow+(dt>.0205?1:-.55),0,31);
-  if(this.slow>28&&this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
+  if(this.slow<=28)return;
+  // First give up effects, one at a time. Only then make the picture smaller.
+  if(this.extras.shed()){this.slow=0;return}
+  if(this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
  }
  // Hand the look of this moment to everything that shades with it. The story
  // changes its light along the road, and so does a circuit that drives into the
  // night.
  shine(along){
-  const {look,evening,course,picture:{on}}=this;
+  const {look,evening,course,extras:{depth,shade,glow}}=this;
   if(course.storyFinish)chapter(look,along/course.length);
   else if(evening)blend(look,evening,this.night,this.sky.uniforms.dark.value);
-  const heat=on?look.heat:1;
+  const seen=this.seen=glow<1?blend(this.faded,plain,look,glow):look;
+  const heat=this.picture.deep?seen.heat:1;
   light[LAMPS]=heat;burn(heat);
-  this.sky.uniforms.heat.value=on?look.disc:1;
-  light[SUN]=on?look.sun:0;light[SKY]=on?look.sky:0;
-  shadeTint.set(look.tint);deckSun.set(look.road);
-  deckWet[0]=on?look.wet:0;deckWet[1]=look.pools;
-  this.picture.spill=look.spill;
+  this.sky.uniforms.heat.value=this.picture.deep?seen.disc:1;
+  light[SUN]=seen.sun;light[SKY]=seen.sky;
+  // Paint that nothing shades keeps its colour, and a road without a mirror is dry.
+  for(let i=0;i<3;i++){shadeTint[i]=1+(seen.tint[i]-1)*shade;deckSun[i]=1+(seen.road[i]-1)*shade}
+  deckWet[0]=seen.wet*depth;deckWet[1]=seen.pools;
+  this.picture.spill=seen.spill;
  }
  // Shadows fall away from the sun one sees, though that sun stands lower: it
  // would leave whole streets dark. The story moves its own.
  raise(){
-  const {sun,look}=this;
+  const {sun,look,extras:{glow}}=this;
   if(this.course.storyFinish)return;
-  if(!this.picture.on){sun.position.copy(this.sunPlain);return}
+  sun.position.copy(this.sunPlain);
+  if(!glow)return;
   const {x,z}=this.sky.uniforms.sun.value,turn=look.turn*Math.PI/180,c=Math.cos(turn),s=Math.sin(turn);
-  sun.position.set(x*c-z*s,Math.hypot(x,z)*Math.tan(look.high*Math.PI/180),x*s+z*c);
+  ahead.set(x*c-z*s,Math.hypot(x,z)*Math.tan(look.high*Math.PI/180),x*s+z*c);
+  if(glow<1)sun.position.normalize().lerp(ahead.normalize(),glow);else sun.position.copy(ahead);
  }
  // What the two shadow maps cover: the road ahead of the camera, or the subject
  // of a composed shot, which stands still while the camera moves around it.
@@ -241,17 +269,20 @@ export class Visuals {
   }
  }
  finish(camera){
-  const {look,scene,picture}=this;
-  picture.contact=look.contact;picture.shafts=look.shafts;picture.gloss=look.wet>0?1:0;
-  picture.breathe(scene.fog.color,look.haze/1000,this.sky.uniforms.sunColor.value,look.glare);
-  picture.grade(look);
+  const {seen,scene,picture,extras:{depth,shade}}=this;
+  picture.contact=seen.contact*depth;picture.shafts=seen.shafts*depth;picture.gloss=seen.wet>0?depth:0;
+  picture.breathe(scene.fog.color,seen.haze/1000,this.sky.uniforms.sunColor.value,seen.glare);
+  picture.grade(seen);
   this.through=camera;
-  this.shade.aim(camera,this.sun.position,this.close,this.wide,2048);
+  camera.updateMatrixWorld();
   this.glass(camera);
-  this.shade.with(scene,look.shade,this.develop);
+  if(!shade){this.develop();return}
+  this.shade.aim(camera,this.sun.position,this.close,this.wide,this.device.touch?1024:2048);
+  this.shade.with(scene,seen.shade*shade,this.develop);
  }
  draw(dt,view='home',motion=true,shot=null){
   this.clock+=dt;
+  if(this.extras.fade(dt))this.equip();
   const t=this.clock,cam=this.cam,c=this.course;
   const wide=this.w/this.h>1.18;
   const idle=motion?t:0;
