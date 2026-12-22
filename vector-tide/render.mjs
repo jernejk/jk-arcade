@@ -151,6 +151,37 @@ export function skipHiddenStoryTransforms(group){
  });
 }
 
+// A ready shader still waits for its first draw to build the pipeline and send
+// the geometry. Behind the title card, draw every part of the story once into
+// a corner that the card's own picture then covers, and put every flag back.
+// The budget is in milliseconds a frame; with none left, draw a single part.
+// Returns true while there is more to do.
+function rehearsal(renderer,scene,parts){
+ let ready=false,next=0;
+ function once(part,camera){
+  const hidden=[],culled=[],unmeasured=[];
+  part.traverse(o=>{
+   if(!o.visible){o.visible=true;hidden.push(o)}
+   if(o.frustumCulled){o.frustumCulled=false;culled.push(o)}
+   for(const shape of [o,o.geometry])if(shape?.boundingSphere===null)unmeasured.push(shape);
+  });
+  renderer.setScissor(0,0,2,2);renderer.setScissorTest(true);
+  renderer.render(scene,camera);
+  renderer.setScissorTest(false);
+  for(const o of hidden)o.visible=false;
+  for(const o of culled)o.frustumCulled=true;
+  for(const shape of unmeasured)shape.boundingSphere=null;
+ }
+ return (camera,budget)=>{
+  if(next>=parts.length)return false;
+  if(ready||=renderer.info.programs.every(program=>program.isReady())){
+   const until=performance.now()+budget;
+   do once(parts[next++],camera);while(next<parts.length&&performance.now()<until);
+  }
+  return true;
+ };
+}
+
 export class Visuals {
  constructor(canvas){
   const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:true,stencil:false});
@@ -196,9 +227,16 @@ export class Visuals {
   this.festival=course.festival?buildFestival(scene,context.course):null;
   this.pip=course.noPassport?null:hitchhiker(scene,context.course);
   this.lightBridge=group.userData.lightBridge;
+  // A story meets most of its materials mid-ride, and a first draw waits for
+  // its shader. Prepare them all now, while the title card is up.
+  this.storyRehearsal=null;
+  if(course.storyFinish){
+   this.renderer.compile(scene,this.cam);
+   this.storyRehearsal=rehearsal(this.renderer,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
+  }
  }
  clear(){
-  dispose(this.crew);this.crew.clear();this.showID=-1;this.race=null;this.fx=null;
+  dispose(this.crew);this.crew.clear();this.showID=-1;this.race=null;this.fx=null;this.shipRehearsal=null;
  }
  showroom(id){
   if(this.showID===id)return;
@@ -219,9 +257,14 @@ export class Visuals {
   }
   this.pickups=race.relay?arches(this.crew,race):dressing(this.crew,race);
   this.fx=createFX(this.crew,race);
+  if(this.course.storyFinish){
+   // The ship first appears a few seconds in.
+   this.renderer.compile(this.crew,this.cam,this.scene);
+   this.shipRehearsal=rehearsal(this.renderer,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
+  }
  }
  adapt(dt){
-  if(this.quality!=='auto'||dt>.18||dt<.001)return;
+  if(this.quality!=='auto'||dt>.18||dt<.001||this.rehearsing)return;
   // A steady 45–48 fps still has headroom to gain from a smaller buffer.
   this.slow=clamp(this.slow+(dt>.0205?1:-.55),0,31);
   if(this.slow>28&&this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
@@ -368,6 +411,10 @@ export class Visuals {
   }
   this.pip?.animate(idle,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
+  // Whoever starts early finishes the rehearsal in the opening shot, one part
+  // a frame. Those frames say nothing about the device, so adapt() skips them.
+  const budget=view==='atlas'?10:0;
+  this.rehearsing=!!(this.shipRehearsal?.(cam,budget)||this.storyRehearsal?.(cam,budget));
   this.renderer.render(this.scene,cam);
  }
 }

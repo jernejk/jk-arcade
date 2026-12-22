@@ -169,10 +169,11 @@ export class Guide {
    return {...shot,kind:'horizon',t:0,reveals:this.motion?course.scenicReveals:null};
   }
   if(!this.framed||this.mode!==0)return shot;
-  const hero=this.storyScenic&&this.race.course.heroShot?.(this.race.course,this.race.me.s);
+  const hero=this.storyScenic&&this.race.course.heroShot?.(this.race.course,this.race.me.s,this.motion);
   // Reduced motion keeps a small, distance-driven dolly. Holding the midpoint
   // for an entire hero shot looks like playback froze while the pilot moves.
-  if(hero)return {...shot,kind:'landmark',stop:{...shot.stop,...hero},t:this.motion?hero.t:.4+.2*hero.t};
+  // The portrait options are per shot. Do not inherit them from the chapter card.
+  if(hero)return {...shot,kind:'landmark',stop:{...shot.stop,portraitEnd:undefined,portraitLook:undefined,...hero},t:this.motion?hero.t:.4+.2*hero.t};
   // Preserve the bespoke landmark compositions. Between them, look along the
   // route instead of rotating around the pilot or cutting to its cockpit.
   if(shot.kind==='landmark'&&!shot.stop.travel)return this.motion?shot:{...shot,t:.5};

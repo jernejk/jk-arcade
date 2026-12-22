@@ -1,3 +1,4 @@
+import {Vector3} from './three.mjs';
 import {doomDetour} from './doom-detour.mjs';
 import {drive,steering,rumble} from './doom-drive.mjs';
 import {soundtrack} from './doom-score.mjs';
@@ -45,14 +46,29 @@ function storyCamera(camera,course,pilot,reveals){
    }
   }
  }else if(p>=1)detourCamera(camera,course,pilot,reveals);
+ if(reveals)rejoin(camera,p);
 }
 
-export function createDoomVisit(){
- const base=buildCourse({...track(...doomRoute),scenery:highwayToDoom,deckDetail,
-  tourStops:doomViews,lap2Stops:c=>[...lap2Views(c),...endgameViews(c)],lap3Stops:third.lap3Views,
+// Coming out of a landmark shot, start high behind the ship and settle on
+// to it. The eye gets a second to find the road again instead of landing in
+// a finished chase shot. Takes that end under a roof or a ring keep the cut.
+const rejoins=[.033,.219,.32,.401,.638,1.269,1.329,1.381,1.493,1.606,1.674,1.951,2.063,2.184,2.319,2.538,2.748];
+function rejoin(camera,p){
+ const at=rejoins.findLast(at=>p>=at),u=at===undefined?1:(p-at)/.0085;
+ if(u>=1)return;
+ const w=(1-u)**3,ahead=camera.getWorldDirection(new Vector3());
+ const target=camera.position.clone().addScaledVector(ahead,46);
+ const level=ahead.clone().setY(0).normalize();
+ camera.position.addScaledVector(level,-10*w);camera.position.y+=7*w;
+ camera.lookAt(target);
+}
+
+export function createDoomVisit(spoilers=false){
+ const base=buildCourse({...track(...doomRoute),scenery:spoilers?context=>highwayToDoom(context,true):highwayToDoom,deckDetail,
+  tourStops:doomViews,lap2Stops:c=>[...lap2Views(c),...endgameViews(c)],lap3Stops:spoilers?course=>third.lap3Views(course,true):third.lap3Views,
   scenicReveals:doomReveals,
   storyBeat:(s,len)=>{const p=s/len;return p>=2?(third.lap3Beat?.(p)??'split'):p>=1.329?endgameBeat(p):doomBeat(s,len)},
-  heroShot:(course,s)=>{const p=s/course.length;return p>=2?third.lap3Shot?.(course,p):p>=1.329?endgameShot(course,p):p>=1?lap2Shot(course,p):doomHeroShot(course,s)},
+  heroShot:(course,s,motion=true)=>{const p=s/course.length;return p>=2?third.lap3Shot?.(course,p,spoilers,motion):p>=1.329?endgameShot(course,p):p>=1?lap2Shot(course,p):doomHeroShot(course,s)},
   travelCamera:storyCamera,
   tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive),
   steering,rumble,grades,soundtrack,
@@ -61,5 +77,5 @@ export function createDoomVisit(){
   lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true});
  const detour=doomDetour(base);
  const at=(s,x,y)=>s>=base.length&&s<2*base.length?detour.at(s,x,y):base.at(s,x,y);
- return {...base,lap2Road:detour,at,point:(p,x,y)=>at(p*base.length,x,y)};
+ return {...base,spoilers,withSpoilers:createDoomVisit,lap2Road:detour,at,point:(p,x,y)=>at(p*base.length,x,y)};
 }

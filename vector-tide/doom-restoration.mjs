@@ -10,7 +10,8 @@ export function restorationShot(course,p){
  const f=course.point(...site);
  const yaw=Math.atan2(-f.forward.x,-f.forward.z),up=new Vector3(0,1,0);
  const point=(x,y,z)=>new Vector3(x,y,z).applyAxisAngle(up,yaw).add(f.p).toArray();
- const close=ramp(p,1.22,strike),crane=ramp(p,1.236,1.248),fall=ramp(p,1.253,1.268);
+ // Let the tilt pick up before the crane has quite finished.
+ const close=ramp(p,1.22,strike),crane=ramp(p,1.236,1.2515),fall=ramp(p,1.2495,1.268);
  const eye=point(-4+6*close+3*crane,11.3+1.2*close+6*crane,32-8*close+26*crane);
  return {t:ramp(p,1.22,1.269),eye,end:eye,
   look:point(2.8-2.4*crane,11.7+3.5*close+11*crane-10*fall,2-47*crane),

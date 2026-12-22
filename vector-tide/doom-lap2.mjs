@@ -8,7 +8,7 @@ import {point} from './moon-forms.mjs';
 import {carve} from './doom-cast-forms.mjs';
 import {restorationShot} from './doom-restoration.mjs';
 import {titanRig} from './doom-endgame.mjs';
-import {doomMarks as m,ramp} from './route-doom.mjs';
+import {doomMarks as m,ramp,glide} from './route-doom.mjs';
 
 export const lap2Finish=1.329;
 const berth=1.096,quay=25;
@@ -31,8 +31,11 @@ export function lap2Shot(course,p){
  // Follow the glance down to the two halves in his hands. Let the
  // raised arm enter the frame again when he looks up from the shield.
  const near=ramp(p,1.28,1.295)*(1-ramp(p,1.302,1.318));
- return {t:ramp(p,1.276,lap2Finish),eye:point(7+12*near,15,63-11*near),
-  end:point(14+12*near,20-4*near,59-11*near),look:point(47,23-13*near,7+9*near),
+ // Once he is up, draw back from the ledge and let the valley in. The
+ // move is still gathering when the battle takes over.
+ const leave=Math.max(0,(p-1.309)/(lap2Finish-1.309))**2;
+ return {t:glide(p,1.276,lap2Finish),eye:point(7+12*near-5*leave,15+6*leave,63-11*near+17*leave),
+  end:point(14+12*near-5*leave,20-4*near+6*leave,59-11*near+17*leave),look:point(47-3*leave,23-13*near,7+9*near),
   fov:60-16*near,portraitFov:83-13*near};
 }
 
@@ -192,7 +195,7 @@ function transfer(k,course){
  const carrier=k.site(berth,quay,3.2),tray=new Section(),jets=new Section();
  carrier.name='Loaded sled on the heist road';carrier.userData.dynamic=true;
  const bed=.06,seat=1.05,cap=6.4;
- tray.block(ink,0,seat/2,0,8,seat,8);
+ tray.block(ink,0,seat/2+.04,0,8,seat-.08,8);
  for(const d of sides){
   const x=d*4.3;
   // Swept skids form the two jaws of the cradle. Twin nozzles and
@@ -430,7 +433,7 @@ export function lap2Scene(k,{sky,scene,group,course,memorial}){
   const s=new Section(),h=7+((i*7)%11);
   s.hull(i%3?deep:moss,[[-20,-28,-11],[22,-28,-11],[22,-28,11],[-20,-28,11]],
    [[-16,0,-12],[24,0,-12],[19,0,12],[-19,0,12]]);
-  s.block(leadMetal,-2,-.35,0,42,.7,24);
+  s.block(leadMetal,-2,-.27,0,42,.7,24.2);
   if(!field)for(const shift of [-8,8]){
    s.block(deep,shift,h*.5,0,4,h,4);
    s.block(leadMetal,shift,h+.22,0,5,.62,5);

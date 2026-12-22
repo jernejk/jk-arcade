@@ -221,9 +221,16 @@ function stageStory(){
    <div class="travel-code"><b>Scenic · Three laps</b> &nbsp; A fan tribute</div>
    <h2>Highway to Doom</h2><p>Through the time heist and into a fractured future.</p>
    <p>${atlasRoute.length} chapters · Original staging · Drag to steer</p>
+   <label class="doom-spoiler-option"><input id="doom-spoilers" type="checkbox"${story.spoilers?' checked':''}> Show Doomsday film spoilers</label>
    <div class="row travel-start">${btn('storystart','Start Scenic '+ico('play'),'primary')}</div>
    <div class="row travel-pick">${btn('storystops',ico('pin')+'Start at '+atlasRoute[stopIndex].title,'travel-stop')}</div>
   </div>`,'atlas');
+ $('doom-spoilers').addEventListener('change',event=>{
+  const previous=story;
+  try{story=story.withSpoilers(event.target.checked);stageStory()}
+  catch(error){story=previous;stageStory();notify('Could not change the spoiler setting.');console.error(error)}
+  $('doom-spoilers').focus({preventScroll:true});
+ });
 }
 function storyEnd(){
  stopIndex=atlasRoute.length-1;

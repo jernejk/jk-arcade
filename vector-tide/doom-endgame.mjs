@@ -5,7 +5,7 @@ import {spearGuard} from './doom-vanguard.mjs';
 // don't add track forks or a second simulation; each has its own literal staging.
 import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {ramp} from './route-doom.mjs';
+import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
@@ -55,7 +55,7 @@ function trackingShot(course,p){
  const settle=ramp(p,1.789,1.798);
  const look=chest.clone().lerp(new Vector3(36,15.55,2),settle);
  const eye=chest.add(new Vector3(radius*Math.sin(orbit),6+8*arc,radius*Math.cos(orbit)))
-  .lerp(new Vector3(34,17.5,35-5*close),settle);
+  .lerp(new Vector3(34,17.5,35-5*close-90*Math.max(0,Math.min(p,1.817)-1.798)),settle);
  const world=v=>v.applyAxisAngle(up,yaw).add(base);
  const mix=ramp(p,1.81,1.817),snap=pose(course,takes[4],p);
  const blend=(v,target)=>world(v).lerp(new Vector3(...target),mix).toArray();
@@ -63,16 +63,32 @@ function trackingShot(course,p){
  return {t:snap.t,eye:blend(eye.clone(),snap.eye),end:blend(eye,snap.end),look:blend(look,snap.look),
   fov:lens+(snap.fov-lens)*mix,portraitFov:72+9*land+(snap.portraitFov-81)*mix};
 }
+// Constant speed after a short, soft start. Unlike a ramp it is still moving
+// when it reaches its end, so a hold never settles before the next beat.
+const steady=(p,a,b)=>{
+ const u=Math.min(1,Math.max(0,(p-a)/(b-a)));
+ return (u<.2?u*u*2.5:u-.1)/.9;
+};
 // Transfer two-shot → eyes and fingertips → the space he leaves behind.
 // Keep the optical centre on the chest as the suit buckles.
 function lastShot(p){
  const study=ramp(p,1.819,1.84),open=ramp(p,1.847,1.855);
  const sink=ramp(p,1.864,1.879),quiet=ramp(p,1.874,1.889);
  const mix=(a,b,c,d,e)=>a+(b-a)*study+(c-b)*open+(d-c)*sink+(e-d)*quiet;
+ // One slow creep runs under all four moves, so the breath before the
+ // snap and the hold after it stay alive instead of reading as a stall.
+ const creep=Math.min(1,Math.max(0,(p-1.8)/.089));
+ // Steady speed right up to the contact frame, then an easy retreat while
+ // the picture opens. Both start gently, inside a move already under way.
+ const lean=steady(p,1.829,1.847)*(1-ramp(p,1.847,1.852)),leave=steady(p,1.8515,1.870);
+ // A phone has no room to spare at the sides. Open the lens as the camera
+ // comes in, or the one the snap is meant for leaves the picture.
+ const room=5*study*(1-sink)+6*lean;
  return {
-  eye:[mix(31,19,20,26,29),mix(17.5,17,16,12,10),mix(35,26.8,40.5,30,23)],
+  eye:[mix(31,19,20,26,29)+4.2*creep+1.5*lean-2.1*leave,mix(17.5,17,16,12,10)-.8*creep+.35*lean+.5*leave,
+   mix(35,26.8,40.5,30,23)-5.6*creep-2.9*lean+2.7*leave],
   look:[mix(34.5,28.6,35.1,32.5,32),mix(15.2,18.9,14.9,8.5,8.9),mix(3,7,4,4,4)],
-  fov:mix(31,37,39,39,34),portraitFov:mix(79,72,81,70,58)
+  fov:mix(31,37,39,39,34),portraitFov:mix(79,72,81,70,58)+room
  };
 }
 // Each throw has airtime and a hand-to-hand hold before the next one.
@@ -95,6 +111,9 @@ const takes=[
 ];
 function pose(course,take,p){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
+ // The landmark rig eases this value. Easing it here as well parked the
+ // lens for seconds at both ends of every take.
+ const u=glide(p,a,b);
  const r=new Vector3(f.right.x,0,f.right.z).normalize(),d=new Vector3(f.forward.x,0,f.forward.z).normalize();
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
  if(at===places.tony||at===funeralAt){
@@ -102,19 +121,19 @@ function pose(course,take,p){
   return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
  }
  const aim=look.slice();
- let widen=0;
+ let widen=0,hold=0;
  if(at===places.tree){
   // Rise with the hand, then open back out along the deck under the arch.
   widen=ramp(p,1.941,1.951);
   aim[0]+=4*widen;
   aim[1]+=11*keeperRise(p)-5*widen;
-  return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov:fov+11*widen,portraitFov:portraitFov+10*widen};
+  return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+11*widen,portraitFov:portraitFov+10*widen};
  }
  if(at===places.line)aim[1]+=4*(1-ramp(p,1.344,1.364));
  if(at===places.field){
   const turn=ramp(p,1.628,1.652),check=ramp(p,1.632,1.648)*(1-ramp(p,1.653,1.672));
   aim[0]=40+1.85*turn;aim[1]+=1.5*(1-turn);
-  return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov:fov-10*check,portraitFov:portraitFov-18*check};
+  return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov-10*check,portraitFov:portraitFov-18*check};
  }
  if(at===places.hammer){
   // Open on both ends of the throw. Close on the catch, then give the
@@ -130,8 +149,11 @@ function pose(course,take,p){
   aim[1]=10+(throwHeight-1)*arc+2*ramp(p,1.45,1.469);
   aim[2]=a[1]*(1-u)+b[1]*u;
   widen=arc*arc;
+  // A phone needs far more lens for the throw than for the catch. Open once
+  // and stay half open between throws, so the picture stops pumping.
+  hold=.5*ramp(p,1.420,1.433)*(1-ramp(p,1.483,1.493));
  }
- return {t:ramp(p,a,b),eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*widen};
+ return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*(widen+(1-widen)*hold)};
 }
 export function endgameShot(course,p){
  if(p>=1.721&&p<1.817)return trackingShot(course,p);
@@ -383,7 +405,7 @@ function landingBank(k,g,name,x,z,w,depth){
  }
  for(const t of [-1,1]){
   const xx=x+t*w*.26;
-  s.face(0x342e41,[xx,.03,a+4],[xx+2,.03,z],[xx-3,.03,b-2],[xx+.51,.03,z]);
+  s.face(0x342e41,[xx+2,.03,z],[xx-3,.03,b-2],[xx+.51,.03,z],[xx,.03,a+4]);
   s.face(0x463947,[xx+1,.04,z-2],[xx+7,.04,z+1],[xx+2,.04,z]);
  }
  k.actor(g,name,0,0,0,s);
@@ -493,7 +515,7 @@ function battlefield(k,course,group){
   [1.459,-57,-46,44,25,-4],[1.459,45,-56,-35,29,-10],
   [1.51,34,6,-27,31,-7],[1.583,69,-35,-34,21,-15],
   [1.648,82,-40,-51,29,-21],[1.692,-34,0,30,37,-8],
-  [1.756,47,0,-31,29,-6],[1.852,61,-29,-43,20,-17]
+  [1.756,47,0,-31,29,-6],[1.852,61,-28.6,-43,20,-17]
  ]){
   const g=k.site(at),s=new Section();
   bank.add(g);
@@ -507,7 +529,8 @@ function battlefield(k,course,group){
   s.face('#ffab6a',p(.15,-1.4,.06),p(1,-1.4,.06),p(.41,-1.73,.06));
   for(let i=1;i<=4;i++){
    const a=i*.166,b=a+.166,y=i%2?-5:-1;
-   s.face(0x9b6959,p(a,y),p(b,-6-y),p(b+.037,-6-y),p(a+.037,y));
+   const back=-.08-.04*(i%2);
+   s.face(0x9b6959,p(a,y,back),p(b,-6-y,back),p(b+.037,-6-y,back),p(a+.037,y,back));
   }
   k.faces(g,s);
  }
@@ -553,7 +576,8 @@ function reinforcements(k,bank){
  const gate=k.actor(opening,'Reinforcement portal',0,0,0,aperture);
  const squad=k.actor(g,'Vanguard through the breach',0,0,0,rank);
  return p=>{
-  const wave=waves.find(({begin,at})=>p>begin-.015&&p<at+.021);
+  // The last wave leaves on the cut to the flight, not during it.
+  const wave=waves.find(({begin,at})=>p>begin-.015&&p<Math.min(at+.021,1.721));
   g.visible=!!wave;
   if(!wave)return;
   const {marker,side,at,r,begin}=wave;
@@ -1130,7 +1154,7 @@ function stages(k,{group,course,scene,sky}){
   distant.fly(p);
   if(escarpment.visible){assemble(p);fly(course,p);}
   on(line,1.329,1.395);on(relay,1.367,1.509);on(hammer,1.477,1.613);
-  on(field,1.556,1.708);on(snap,1.67,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
+  on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);keep(p);branch(p);
   veilUniform.wake.value=ramp(p,1.973,1.991)*(1-ramp(p,2.0,2.027));
@@ -1389,6 +1413,29 @@ function stages(k,{group,course,scene,sky}){
  };
 }
 
+// The light over the field, by distance: top of the sky, the band above the
+// hills, and the air between the ridges. The air stays lighter than the near
+// ground, so each ridge stands clear of the one behind it.
+const fieldLight=[
+ [1.360,0x21132e,0xf47c48,0x935550],
+ [1.500,0x271838,0xf08c55,0x8d5a5c],
+ [1.556,0x0e1630,0x6d8fb6,0x4b5f80],
+ [1.606,0x0e1630,0x6485ae,0x475b7c],
+ [1.650,0x1c0e24,0xe0533c,0x7d4146],
+ [1.700,0x1a1838,0xf6a66c,0x86606c]
+].map(([at,...tones])=>({at,tones:tones.map(c=>new Color(c))})),shade=new Color();
+function overField(sky,p){
+ // Smoke hides the stars here. The sky only knows stars or none, so they go
+ // out on the cut into the battle and come back on the cut into the last take.
+ if(p>=1.337&&p<1.721)sky.dark.value=.34;
+ const weight=ramp(p,1.335,1.395)*(1-ramp(p,1.702,1.721));
+ if(weight<=0)return;
+ const next=fieldLight.findIndex(g=>g.at>=p),j=next<0?fieldLight.length-1:Math.max(1,next);
+ const a=fieldLight[j-1],b=fieldLight[j],mix=ramp(p,a.at,b.at);
+ for(const [i,id] of ['topColor','midColor','haze'].entries())
+  sky[id].value.lerp(shade.copy(a.tones[i]).lerp(b.tones[i],mix),weight*.9);
+}
+
 export function endgameScene(k,context){
  const run=stages(k,context),{sky,scene}=context,treeSky=timelineSky(context);
  const sun=scene?.children.find(o=>o.isDirectionalLight),fill=scene?.children.find(o=>o.isHemisphereLight);
@@ -1413,6 +1460,7 @@ export function endgameScene(k,context){
    fill.intensity+=(2.12-fill.intensity)*flight;
    sky.haze.value.lerp(smoke,flight*.83);
   }
+  overField(sky,p);
   if(scene?.fog){
    scene.fog.color.copy(sky.haze.value);scene.fog.density+=battle*.00045;
    scene.fog.density+=(.0028-scene.fog.density)*flight;

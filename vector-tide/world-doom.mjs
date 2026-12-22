@@ -14,6 +14,8 @@ import {effects} from './doom-effects.mjs';
 import {cavern} from './doom-cavern.mjs';
 import {vanExit} from './doom-van.mjs';
 import {returnHome} from './doom-return.mjs';
+import {weather} from './doom-weather.mjs';
+import {wayside} from './doom-wayside.mjs';
 
 const smooth=x=>ramp(x,0,1);
 
@@ -196,7 +198,7 @@ function shock(k,context,anchor,gesture){
  };
 }
 
-export function highwayToDoom(context){
+export function highwayToDoom(context,spoilers=false){
  // Keep the prior flight's art in its own spatial batch. At Loki's seam
  // remove it from the render tree: Lap 3 owns the skyline and sightlines.
  const rootKit=forms(context),oldLayer=rootKit.node(context.group,0,0,0,'Prior timeline scenery'),
@@ -226,9 +228,11 @@ export function highwayToDoom(context){
  const branchLayer=rootKit.node(context.group,0,0,0,'Heist timeline scenery'),
   heist={...context,group:branchLayer},branchKit=forms(heist);
  const branchTones=[0x101e2a,0x4f877c,0x9fe7b5,0x314555].map(c=>new Color(c));
+ const gateLight=new Color(0xf0cba8),sea=context.sky?.seaColor?.value,seaHome=sea?.clone();
  const skies=context.sky&&['topColor','midColor','sunColor','haze'].map(id=>context.sky[id].value);
- const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial});
+ const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial,spoilers});
  piers(k,earlier);
+ const front=context.scene?weather(context):null,verge=context.scene?wayside(context):null;
  if(context.scene)batch(oldLayer);
  oldLayer.userData.dynamic=true;
  return (t,dt,trigger)=>{
@@ -249,10 +253,19 @@ export function highwayToDoom(context){
   }
   grade(absolute>=2?1:p,t!==0,absolute);
   air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);
-  // Cross the first seam in the machine's wake. The near rails remain
-  // clear while the far bank resolves behind the receding city.
-  if(context.scene&&absolute>.992&&absolute<1.018)
-   context.scene.fog.density+=.013*ramp(absolute,.992,1)*(1-ramp(absolute,1,1.018));
+  // Cross the first seam inside the machine's own light. Fog alone left the
+  // old peaks and the new yard cut out against a clear sky, so sky, haze and
+  // water meet in one tone while the two sets change places. The sun keeps
+  // its mark and the near rails stay clear, so the road never lets go.
+  const veil=ramp(absolute,.990,.9985)*(1-ramp(absolute,1.0015,1.016));
+  // Nothing else grades the sea. Set it from its own colour every frame, so
+  // a pause or a chapter jump inside the light can never leave it tinted.
+  if(sea)sea.copy(seaHome).lerp(gateLight,veil);
+  if(skies&&absolute>.99&&absolute<1.018){
+   for(const color of skies)color.lerp(gateLight,veil);
+   context.scene.fog.color.copy(skies[3]);
+   context.scene.fog.density+=.013*ramp(absolute,.992,1)*(1-ramp(absolute,1,1.018))+.024*veil;
+  }
   if(skies&&absolute>=1.962&&absolute<2){
    const mix=ramp(absolute,1.962,2);
    skies.forEach((color,i)=>color.lerp(branchTones[i],mix));
@@ -261,5 +274,6 @@ export function highwayToDoom(context){
    context.scene.fog.density+=(.00159-context.scene.fog.density)*mix;
   }
   doom(t,absolute);
+  front?.(t,absolute);verge?.(t,absolute);
  };
 }

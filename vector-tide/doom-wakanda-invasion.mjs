@@ -146,7 +146,7 @@ function fighter(k,base,col,accent,style,j){
  return (t,p)=>{
   const move=ramp(p,.565+j*.0008,.587+j*.001);
   const step=t*6.5+j*1.62,brace=ramp(p,.583,.590);
-  g.visible=p>=.556&&p<.614;
+  g.visible=p>=.556&&p<.6285;
   g.position.set((j-1)*6.3-3+3.5*move,.04+.14*Math.abs(Math.sin(step))*(1-brace),-4+j*1.25+9*move);
   contact.visible=g.visible;
   contact.position.x=g.position.x;contact.position.z=g.position.z;
@@ -198,7 +198,7 @@ export function wakandaInvasion(k){
   }):[];
   return (t,p)=>{
    const altitude=(1-ramp(p,begin,dock))*135,rest=ramp(p,dock,dock+.006);
-   base.visible=p>begin-.009&&p<.614;
+   base.visible=p>begin-.009&&p<.6285;
    pod.position.y=altitude;
    pod.rotation.z=.18*(1-ramp(p,begin,dock));
    const open=ramp(p,dock,dock+.004);
@@ -219,7 +219,7 @@ export function wakandaInvasion(k){
  ];
  return (t,p)=>{
   for(const pod of pods)pod(t,p);
-  defense.visible=p>=.551&&p<.614;
+  defense.visible=p>=.551&&p<.6285;
   for(const march of troops)march(t,p);
   for(const rank of ranks)rank(t,p);
  };

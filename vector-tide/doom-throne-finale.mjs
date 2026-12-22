@@ -2,6 +2,7 @@
 // far side. All are original fan staging, separate from the broken Earth.
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {carve,disc,limb} from './doom-cast-forms.mjs';
+import {ivoryThrone,spoilerCourt} from './doom-spoiler-throne.mjs';
 import {completedWorld,dressWorldRock} from './doom-battleworld-assembly.mjs';
 
 const obsidian=0x1b212c,stone=0x49465a,slate=0x6a6485,jade=0x305c52,metal=0x929daa,bronze=0x997257;
@@ -113,7 +114,7 @@ function mountain(s){
   const h=profiles[j][2]-2,z=depth[j];
   // A pendant keystone repeats the lozenge on the entrance crest.
   for(const d of sides){
-   s.face([bronze,metal,obsidian],[d*4,h-.6,z+1.6],[0,h+.9,z+1.6],[0,h-4.8,z+1.6]);
+   s.face([bronze,metal,obsidian],[d*4,h-.6,z+1.67],[0,h+.9,z+1.67],[0,h-4.8,z+1.67]);
    s.face(j<2?mint:gold,[d*2,h-.65,z+1.73],[0,h+.4,z+1.73],[0,h-3.2,z+1.73]);
   }
  }
@@ -167,7 +168,10 @@ function throne(s){
 
 // Seat the ruler in front of the existing high back, not painted onto
 // it. A separate face and forearm give the throne rise one motivated beat.
-function seatActor(k,parent){
+function seatActor(k,parent,spoilers=false){
+ const jade=spoilers?0xd6ccba:0x305c52,obsidian=spoilers?0x657186:0x1b212c;
+ const stone=spoilers?0xb9bdc8:0x49465a,slate=spoilers?0x8b96aa:0x6a6485;
+ const bronze=spoilers?0xa8a496:0x997257,gold=spoilers?'#fff7df':'#ffcd83';
  const coat=new Section(),hood=new Section(),legs=new Section(),sceptre=new Section();
  for(const d of sides){
   coat.face([jade,obsidian,jade,stone],[0,4,5],[d*10,2,5],[d*12,16,1],[0,15,3]);
@@ -196,13 +200,13 @@ function seatActor(k,parent){
   stripe(hood,mint,[d*3.1,2.48,4.27],[d*.63,2.28,4.77],.26);
  }
  // Hood depth and a raised cowl keep the neck in shadow during the lean.
- carve(hood,[0x1c463b,jade,0x49826b],[[-4,6.1,3,-1],[3,7.4,4.5,-1],[8,5.6,3.2,-1],[11,1.6,2,-1]],7);
+ carve(hood,[spoilers?0x8f9bae:0x1c463b,jade,spoilers?0xe0d7c5:0x49826b],[[-4,6.1,3,-1],[3,7.4,4.5,-1],[8,5.6,3.2,-1],[11,1.6,2,-1]],7);
  // Let the coat move over the thighs without the boots sliding. Seat
  // the lowest bevel of both heels on the bronze tread at full lift.
  const sole=Math.min(...legs.lit.positions.filter((_,i)=>i%3===1));
  k.actor(parent,'Doom · boots on bronze tread',0,54.5-sole,13,legs);
  const sitter=k.actor(parent,'Doom seated above the vault',0,61,13,coat);
- const face=k.actor(sitter,'Throne occupant · green hood',0,23,0,hood);
+ const face=k.actor(sitter,spoilers?'Throne occupant · ivory hood':'Throne occupant · green hood',0,23,0,hood);
  const wrist=[0,7.8,3.4];
  limb(sceptre,metal,[0,0,0],wrist,2.6,1.9,6);
  limb(sceptre,bronze,[0,6.8,3],wrist,2.2,2.15,5);
@@ -267,7 +271,8 @@ function citadels(k,g){
  return k.actor(g,'Battleworld · two citadels beyond the passage',0,0,0,s);
 }
 
-export function throneFinale(k,q,finish){
+const soft=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)};
+export function throneFinale(k,q,finish,spoilers=false){
  const g=k.site(q,0,0,true),base=new Section();
  g.name='Seat above the road';g.userData.dynamic=true;
  mountain(base);
@@ -288,14 +293,16 @@ export function throneFinale(k,q,finish){
  beacon.face(mint,[12.6,25.25,-89.02],[15,28.85,-89.02],[17.4,25.25,-89.02],[15,22.8,-89.02]);
  k.faces(k.node(g,-5.8,0,35,'Crown exit beacon'),beacon);
  k.faces(g,base);
- const seat=new Section();throne(seat);
+ const seat=new Section();(spoilers?ivoryThrone:throne)(seat);
  const rising=k.actor(g,'Throne rising like a sun',0,18,0,seat);
- const occupant=seatActor(k,rising);
+ const occupant=seatActor(k,rising,spoilers);
+ const stasis=spoilers?spoilerCourt(k,g,rising):null;
  const planet=makePlanet(k,g),banks=citadels(k,g);
  function update(p,light){
   const t=Math.max(0,Math.min(1,(p-2.846)/.086)),rise=t*t*(3-2*t);
   rising.position.y=18+9*rise;
   occupant.update(p,rise);
+  stasis?.(p);
   planet.rotation.set(.28,.16+.37*rise,0);
   // The last keystone opens onto the new coast, already settled before
   // the travelling lens emerges. Keep the view of the globe clear.
@@ -308,7 +315,14 @@ export function throneFinale(k,q,finish){
    if(p<2.95){
     const fade=Math.min(1,(2.95-p)/.018);
     g.localToWorld(light.position.set(-9,93+9*rise,33));
-    light.color.set(0xffc987);light.intensity=465*rise*fade;
+    light.color.set(spoilers?0xffdfba:0xffc987);light.intensity=(spoilers?150:465)*rise*fade;
+    // The first part of the crane belongs to the gate, not to the seat.
+    if(p<2.8935){
+     const hold=1-soft((p-2.8855)/.008);
+     g.localToWorld(light.position.set(...(spoilers?[25,33,72]:[0,40,68])));
+     light.color.set(spoilers?0x7dffc6:0x8ff0cb);
+     light.intensity=(spoilers?52:150)*soft((p-2.848)/.014)*hold;
+    }else light.intensity*=soft((p-2.8935)/.012);
    }else{
     const u=Math.min(1,(p-2.95)/.04);
     g.localToWorld(light.position.set(0,14,57-110*u));

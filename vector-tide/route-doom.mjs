@@ -40,6 +40,14 @@ export function ramp(p,a,b){
  return t*t*(3-2*t);
 }
 
+// The landmark rig applies a smoothstep to its progress. Undo most of that
+// on the long, slow takes: the lens is already moving at the cut, and is
+// still moving when the next one comes. Reduced motion keeps its own range.
+export function glide(p,a,b){
+ const u=clamp((p-a)/(b-a)),s=.66*u+.34*u*u*(3-2*u);
+ return .5-Math.sin(Math.asin(1-2*s)/3);
+}
+
 // Camera units are metres, in an upright landmark's own frame. Positive Z
 // faces the approaching ship. Keep the same lens move on both train passes.
 const firstJunction=.055;
@@ -53,7 +61,7 @@ const takes=[
  [.187,.219,m.sokovia,[4,12,228],[-9,38,118],[-90,30,0],47,82],
  [.285,.32,m.warning,[0,22,97],[4,26,85],[43,30,1],54,79],
  [.363,.401,m.airport,[0,10,129],[0,6,85],[0,23,0],43,98],
- [.492,.517,m.wakanda,[7,20,128],[-5,14,75],[-20,33,0],49,79],
+ [.492,.517,m.wakanda,[7,20,128],[-5,14,75],[-20,33,0],49,82],
  [.553,.589,defense,[-14,19,137],[-30,4,24],[-43,5,-5],42,68],
  [.593,.638,titan,[-4,18,44],[-15,24,23],[-26,26,1],34,69],
 
@@ -79,7 +87,10 @@ function compose(course,take,p){
   target=[-65+24*front,14+135*(1-land)-6*ramp(p,.566,.575)-5.6*front,-35+37*front];
  }
  if(at===m.warning)target=[look[0],look[1]-5*(1-ramp(p,.285,.298)),look[2]];
- return {t:clamp((p-a)/(b-a)),eye:offset(eye),end:offset(end),look:offset(target),fov,portraitFov};
+ // The full move is too close for a phone. The tower slid out and left its
+ // blank side wall. Stay back, with the falls on one side, the canopy on the other.
+ const tall=at===m.wakanda?{portraitEnd:offset([.5,18,102]),portraitLook:offset([-26,33,0])}:null;
+ return {t:clamp((p-a)/(b-a)),eye:offset(eye),end:offset(end),look:offset(target),fov,portraitFov,...tall};
 }
 export function doomHeroShot(course,s){
  const p=s/course.length,take=takes.find(([a,b])=>p>=a&&p<b);
@@ -88,6 +99,11 @@ export function doomHeroShot(course,s){
  if(take[2]===defense){
   const lift=11*ramp(p,.554,.572)*(1-ramp(p,.574,.586));
   shot.eye[1]+=lift;shot.end[1]+=lift;
+ }
+ if(take[2]===titan){
+  // The lens takes the blow with the downbeat, then gives the space back.
+  const hit=ramp(p,m.thanos,m.thanos+.0005)*(1-ramp(p,m.thanos+.0007,m.thanos+.0065));
+  shot.fov-=2.8*hit;shot.portraitFov-=3.6*hit;
  }
  if(take[2]!==hydraAt)return shot;
  // Keep the dome in frame until the fracture has crossed it. Move
