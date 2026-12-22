@@ -9,6 +9,7 @@
 import * as T from './three.mjs'
 import { Mason, stage, clamp, ease, mix, beat, visit } from './city-valley-kit.mjs'
 import { machines, reachFor, dye } from './city-valley-machines.mjs'
+import { letter } from './city-signs.mjs'
 import { strip } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lights } from './city-valley-shops.mjs'
@@ -183,10 +184,20 @@ function daemon(crew,on) {
   }
 }
 
+// A blue ribbon for the wall under the stalls, painted beside its motto.
+function ribbon(p,w,h) {
+  const x=w*.135, y=h*.42, r=h*.27
+  for(const k of both) { p.fillStyle='#4a7fd8'; p.beginPath(); p.moveTo(x+k*r*.1,y); p.lineTo(x+k*r*1.05,h*.93); p.lineTo(x+k*r*.55,h*.86); p.lineTo(x+k*r*.1,h*.95); p.fill() }
+  for(let i=0;i<20;i++) { p.fillStyle=i%2?'#3f73cc':'#6f9ff0'; p.beginPath(); p.moveTo(x,y); p.arc(x,y,r*(i%2?1:1.08),i*TAU/20,(i+1.1)*TAU/20); p.fill() }
+  p.fillStyle='#ffe9c8'; p.beginPath(); p.arc(x,y,r*.62,0,TAU); p.fill()
+  letter(p,'1ST',x,y+r*.03,r*.66,{font:'serif',color:'#3a2450'})
+}
 const wheelTurn=56
 function showday(s,ctx,crew) {
   const site=lot(s,ctx,crew,[-30,27.5,335],1.362), {on,sign,world}=site, {air}=ctx, poses=[]
   plinth(s,88,50,-48,26.5,gold,0x5b4a66,0x4a2f42)
+  sign({at:[-22,-12.4,50.15],w:40,h:14,px:9,tone:.55,plate:'#5e2a30',art:ribbon,
+    lines:[{text:'BEST IN SHOW',font:'serif',size:.4,x:.62,y:.34,width:.7,color:'#ffe9c8'},{text:'WORST IN PRODUCTION',font:'mono',size:.2,x:.62,y:.74,width:.7,color:'#ffcf9a'}]})
   // The wheel, forty metres of it on either side of the hub.
   const [hx,hy,hz]=[-9,44,-25], R=36, n=16, steel=0xc8cff0
   for(const k of both) {

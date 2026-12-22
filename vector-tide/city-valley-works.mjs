@@ -16,6 +16,7 @@
 import * as T from './three.mjs'
 import { Mason, stage, clamp, ease, mix, beat, visit } from './city-valley-kit.mjs'
 import { machines } from './city-valley-machines.mjs'
+import { letter } from './city-signs.mjs'
 import { book, floor as tiles } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lights } from './city-valley-shops.mjs'
@@ -495,11 +496,26 @@ function cloudNah(s,ctx,crew) {
 }
 
 // ── Slow Card ───────────────────────────────────────────────────────────────
+// The receipt, as wide as the tower, for whoever comes the other way and would see
+// nothing but the side of it. The paper is green under the printer and torn at the end.
+function receipt(p,w,h) {
+  const dark='#1d1534', paper=p.createLinearGradient(0,0,0,h), teeth=9
+  paper.addColorStop(0,'#d2ffb4'); paper.addColorStop(.12,'#d9d2ee'); paper.addColorStop(1,'#b3a6d8')
+  p.fillStyle=paper; p.beginPath(); p.moveTo(0,0); p.lineTo(w,0)
+  for(let i=0;i<=teeth*2;i++)p.lineTo(w*(1-i/teeth/2),h-(i%2?0:w*.07))
+  p.fill()
+  for(const [text,y,size] of [['SLOW CARD',.17,.155],['1 COFFEE',.46,.18],['4.50',.7,.27],['PAID IN',1.09,.2],['3 TO 5',1.33,.25],['BUSINESS',1.57,.185],['YEARS',1.8,.28]])
+    letter(p,text,w/2,w*y,w*size,{font:'mono',color:dark,width:w*.9})
+  p.fillStyle=dark
+  for(const y of [.31,.89,2])for(let i=0;i<9;i++)p.fillRect(w*(.07+i*.1),w*y,w*.06,w*.022)
+  for(let i=0,x=.1;x<.88;i++) { const bar=.014*(1+i*7%3); p.fillRect(w*x,w*2.13,w*bar,w*.46); x+=bar+.014*(1+i*5%3) }
+}
 const crawl=64
 function slowCard(s,ctx,crew) {
   const {on,sign,board,world}=lot(s,ctx,crew,[463,13,-556],.12), shell=0x3a4a86
   plinth(s,56,16,-26,12,'#9dff6a')
-  s.under([{at:[-14,1,13],color:'#d6ffc2',power:.9,reach:44},{at:[14,1,13],color:'#d6ffc2',power:.9,reach:44},{at:[0,38,9],color:'#9dff6a',power:.7,reach:22}],0x4a4870)
+  s.under([{at:[-14,1,13],color:'#d6ffc2',power:.9,reach:44},{at:[14,1,13],color:'#d6ffc2',power:.9,reach:44},{at:[0,38,9],color:'#9dff6a',power:.7,reach:22},
+    {at:[28,42,-11],color:'#9dff6a',power:1,reach:26},{at:[29,20,-11],color:'#cdbcff',power:.8,reach:28}],0x4a4870)
   s.wall(shell,[-17,0],[17,0],0,49,6,8); s.wall(shell,[17,0],[20,-3],0,49,1,7); s.wall(shell,[-20,-3],[-17,0],0,49,1,7)
   s.wall(shell,[20,-3],[20,-19],0,49,3,7); s.wall(shell,[-20,-19],[-20,-3],0,49,3,7)
   s.open()
@@ -516,6 +532,10 @@ function slowCard(s,ctx,crew) {
   }
   s.stand('#dcffc8',0,0,.2,6.4,5,.3)
   s.block(0x1c2347,0,47.6,1.4,27,.9,1.6)
+  // The printer in its side, and a strip of light up every corner.
+  s.block(0x1c2347,21.1,44.9,-11,2.8,3.6,15); s.block('#9dff6a',21.7,42.9,-11,1.9,.4,13.6,false)
+  sign({at:[21.8,24.7,-11],yaw:PI/2,pitch:-.03,w:12.6,h:36,px:11,tone:.36,art:receipt})
+  for(const u of [-20,20])for(const v of [-3,-19])s.tube('#9dff6a',[[u,.2,v],[u,49,v]],.4)
   sign({at:[0,62.2,-3.4],w:40,h:7.4,back:.5,lines:[{text:'SLOW CARD',font:'wide',size:.86,color:'#efffe2',halo:'#5fd83a'}]})
   s.block(ink,0,2.6,14.6,34,6.8,.7); s.tube('#9dff6a',[[-17,-.6,15.1],[17,-.6,15.1],[17,6,15.1],[-17,6,15.1]],.32,true)
   sign({at:[0,2.7,15.05],w:32,h:6,back:.9,lines:[{text:'PAYMENTS, EVENTUALLY',font:'mono',size:.4,y:.34,color:'#efffe2',halo:'#5fd83a'},{text:'TAP. WAIT. HAVE A SANDWICH.',font:'mono',size:.22,y:.76,color:'#ffd9a0'}]})
