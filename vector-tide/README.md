@@ -205,6 +205,16 @@ ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=chromium node --test test/ve
 ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ```
 
+### Preview
+
+The branch `preview` holds the next version. This publishes its last commit to [vector-tide-preview.surge.sh](https://vector-tide-preview.surge.sh/) and checks the live files:
+
+```sh
+node deploy/preview.mjs
+```
+
+Merge `preview` into `main` to release it on GitHub Pages. The preview address has its own saved records and shows a **Preview** tag on the title screen.
+
 ## Credits
 
 An original JK Arcade game made with Astra 6.3. The eight fictional robot racers have original shapes and liveries. The assistant names are used for identification. No endorsement is implied.

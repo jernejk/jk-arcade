@@ -86,10 +86,10 @@ test('the warning tableau rises before its fixed composition; the portal fades s
  const course=createDoomVisit(),group=new Group(),refresh=course.scenery({course,group,random:rand(course.seed)});
  const stage=group.getObjectByName('Tony’s warning');
  const breach=group.getObjectByName('Ominous vision breach');
- const membrane=breach.children.find(node=>node.isMesh).material;
+ const {power}=breach.children.find(node=>node.isMesh).material.uniforms;
  const step=(p,t=0)=>{
   refresh(t,0,{s:p*course.length});
-  return {y:stage.position.y,alpha:membrane.opacity,stage:stage.visible};
+  return {y:stage.position.y,alpha:power.value,stage:stage.visible};
  };
  const p=[.250,.253,.265,.274,.281,.288,.296,.304],samples=p.map(x=>step(x));
  assert.ok(!samples[0].stage&&samples[1].stage&&samples[1].y+41<0,'visibility starts below the waterline');

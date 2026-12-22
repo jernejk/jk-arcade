@@ -163,7 +163,9 @@ const btn=(action,label,kind='',aria='')=>`<button data-action="${action}" class
 const icon=(action,i,aria)=>btn(action,ico(i),'icon',aria);
 const buttons={btn,ico,icon};
 const pip=passport(load,save,buttons);
-const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="M0 1h12l10 18-5 10zm17 0h12l-6 11z"/><path fill="#fff" d="M34 1h13L28 33H16z"/></svg><span>JK Arcade</span></div>';
+// The preview address plays what is still being tried out. Say so on its title.
+const trial=/(^|[.-])preview[.-]/.test(location.hostname)?'<small>Preview</small>':'';
+const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="M0 1h12l10 18-5 10zm17 0h12l-6 11z"/><path fill="#fff" d="M34 1h13L28 33H16z"/></svg><span>JK Arcade'+trial+'</span></div>';
 const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back','back','Go back')}<div class="brand">${title}</div></div>`:logo}<div class="row">${title?'':btn('festival','<span aria-hidden="true">✦</span> Light Relay','relay-link')+btn('atlas',ico('pin')+'<b class="roomy">City tours</b><b class="tight">Tours</b>','tours-link')+btn('stories',ico('book')+'Stories','stories-link')}${icon('sound',opt.music||opt.sfx?'sound':'mute','Toggle sound')}${icon('setup','settings','Settings')}</div></div>`;
 const dot=i=>`<i class="pilot-dot" style="--pilot:${pilots[i].color}"></i>`;
 const selected=(b)=>b?'on':'';
