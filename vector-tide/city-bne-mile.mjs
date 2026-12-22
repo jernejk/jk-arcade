@@ -487,7 +487,7 @@ function afterWork(ctx,by) {
   for(const [site,x,z] of [[m,-18,8],[m,10,10],[q,-22,9],[q,14,10.4],[a,-16,9],[a,-8,17],[c,-18,7],[c,12,8],[l,-14,7],[v,-18,7],[v,14,8.6],[w,-10,8],[w,20,7],[d,-24,7],[d,22,8],[o,-14,7],[o,16,8]])chat(site,x,z,['talk','toast','idle'][spots.length%3==0?1:0],['toast','talk','clap'][spots.length%3])
   for(const [site,x,z,clip] of [[a,1,14,'photo'],[a,4.4,11.6,'point'],[u,-10,17.4,'photo'],[u,12,18.4,'wave'],[w,-3,10,'cheer'],[w,.4,11,'photo'],[w,4,9.6,'cheer'],[d,12.8,8.6,'clap'],[o,-2,10,'photo'],[o,2.4,10.4,'point'],[c,0,10.4,'photo'],[l,4,8.6,'clap'],[v,0,10,'photo']])put(site,x,z,clip==='photo'||clip==='point'||clip==='clap'||clip==='cheer'?PI:0,clip,clip==='photo'?{wear:['long']}:undefined)
   const path=(from,to,side,near,far,n=9)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,near).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,far).at)]
-  const worn=['long','short','pack','glass']
+  const worn=['mane','short','pack','glass']
   gather(ctx,{kit:river,name:'Tech mile after work',at:[325,40,-430],near:190,far:420,seed:21,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
     loops:[{points:path(.294,.39,-1,4,8.4),walkers:14},{points:path(.24,.383,1,3.6,6.6,13),walkers:16},{points:path(.294,.39,-1,2.8,9.4),walkers:3,clip:'jog',pace:2.5}]})
   gather(ctx,{kit:river,name:'Tech mile regulars',at:[325,40,-430],near:210,far:420,seed:22,wear:['dark','long','hat','pack','labcoat'],

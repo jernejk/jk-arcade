@@ -455,7 +455,7 @@ function knockOff(ctx,by,{spots,along,yaw}) {
   const path=(from,to,side,near,far,n=9)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,near,.05).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,far,.05).at)]
   // The waiter goes round and round with the plates of tables nine to fourteen.
   const round=circuit([[.1252,4],[.1262,9.2],[.1282,9.6],[.1302,9.4],[.1318,9],[.1332,6.4],[.1322,3.4],[.1302,4],[.1282,3.6]].map(([p,off])=>at(p,-1,off,.05).at)), q={}
-  const worn=['long','short','pack','glass']
+  const worn=['mane','short','pack','glass']
   gather(ctx,{kit:river,name:'Eagle Street after work',at:[20,24,-345],near:190,far:420,seed:33,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
     loops:[{points:path(.114,.198,-1,3.2,8,14),walkers:15},{points:path(.114,.232,1,3.4,6.8,15),walkers:17}]})
   gather(ctx,{kit:river,name:'Eagle Street regulars',at:[20,24,-345],near:210,far:420,seed:34,wear:['dark','long','cap','apron','plates','tie','case'],spots:staff,

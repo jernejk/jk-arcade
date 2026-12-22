@@ -18,7 +18,7 @@ import { book, strip } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lot, ibis } from './city-valley-works.mjs'
 import { lights } from './city-valley-shops.mjs'
-import { river, roadside, footing, verge, court, cluster, show, loft, troupe, circuit, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda, sail } from './city-bne-life.mjs'
+import { river, roadside, footing, verge, court, cluster, show, loft, troupe, circuit, plainly, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda, sail } from './city-bne-life.mjs'
 import { rand } from './tracks.mjs'
 
 const { PI, sin, cos, abs, max, min, floor, hypot, atan2 }=Math
@@ -332,7 +332,7 @@ function beach(s,ctx,crew) {
   const claws=both.map(k=>crew.part(m=>{ m.beam(0xe8502e,[0,0,0],[k*.7,.6,.3],.26); m.ball(0xe8502e,k*.8,1,.35,.46,7,4,.6); m.tri(0xe8502e,k*.6,1.3,.35,k*1,1.2,.35,k*1.1,2,.35); m.tri(0xe8502e,k*1,1.2,.35,k*.6,1.3,.35,k*1.1,2,.35) },{on:mayor,at:[k*.8,.1,.5]}))
   // The pie. With sauce, or it does not float.
   const pie=crew.part(m=>{ m.drum(0xb9773c,0,-.4,0,3.9,4.7,1.7,16,0,0); m.drum(0xe0a65c,0,1.3,0,4.7,3.4,.7,16,0,1); for(let i=0;i<16;i++) { const a=i*TAU/16; m.ball(0xd0924a,4.6*cos(a),1.35,4.6*sin(a),.6,5,3,.4) } cluster(m,0xc92a1e,[[0,2.05,0,2,.2],[1.3,2.05,.8,1.1,.24],[-1.2,2.05,-.7,1.2,.24]],9) },{on:crew.root,shine:.25})
-  const crowd=troupe(ctx,{name:'On the beach',at:[400,22,185],near:190,far:380,seed:75,size:2.4,plain:true,wear:['long','buoy']}), {hire,play,spots}=crowd
+  const crowd=troupe(ctx,{name:'On the beach',at:[400,22,185],near:190,far:380,seed:75,size:2.4,plain:true,wear:['mane','buoy']}), {hire,play,spots}=crowd
   // Two laps of the lagoon, one the wrong way round, and everybody keeps clear of the ducklings.
   const oval=(rx,rz,way=1)=>circuit(Array.from({length:18},(_,i)=>{ const a=way*i*TAU/18; return [372+rx*cos(a),sea,173+rz*sin(a)] })), lanes=[oval(47,41),oval(41,36,-1)], q={}
   const team=Array.from({length:7},(_,i)=>hire({a:[0xf3c7a2,0xe0a57c,0x9a6242][i%3],b:[0xd9485a,0x2fb5c4,0xffcf3a][i%3],c:[0xf3c7a2,0xe0a57c,0x9a6242][i%3],wear:i%2?['long']:[]})), sleeper=hire({a:0xffcf5a,b:0x2fb5a8,wear:['long']})
@@ -420,8 +420,8 @@ function strollers(ctx,{near,far}) {
   const at=roadside(ctx.course), path=(from,to,side,a,b,n=8)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,a,.05).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,b,.05).at)]
   // Children go in circles, or it does not count.
   const chase=(p,side,off,r=2.6)=>{ const [x,y,z]=at(p,side,off,.05).at; return {points:Array.from({length:8},(_,i)=>[x+r*cos(i*TAU/8),y,z+r*sin(i*TAU/8)]),walkers:2,clip:'jog',size:1.75,pace:1.7,both:false} }
-  gather(ctx,{kit:river,name:'Under the arbour',at:[440,16,20],near:180,far:380,seed:73,plain:true,wear:['long','short','cone'],spots:near,
+  gather(ctx,{kit:river,name:'Under the arbour',at:[440,16,20],near:180,far:380,seed:73,plain:true,wear:['mane','short','cone'],spots:plainly(near,['mane','cone']),
     loops:[{points:path(.515,.571,-1,3.6,9.4),walkers:10},{points:path(.516,.5695,1,3.6,9),walkers:9},chase(.5325,-1,6.6),chase(.5605,1,6.4)]})
-  gather(ctx,{kit:river,name:'Along the beach',at:[430,32,235],near:200,far:400,seed:74,plain:true,wear:['long','short'],spots:far,
+  gather(ctx,{kit:river,name:'Along the beach',at:[430,32,235],near:200,far:400,seed:74,plain:true,wear:['mane','short'],spots:plainly(far,['mane']),
     loops:[{points:path(.584,.655,-1,3.4,6.6),walkers:10},{points:path(.59,.632,1,3.4,6.6),walkers:7},{points:path(.663,.735,-1,3.4,6.6),walkers:8},{points:path(.651,.735,1,3.4,7.6),walkers:9},{points:path(.59,.735,-1,2.8,4.6,14),walkers:3,clip:'jog',pace:2.4},chase(.6285,-1,6.8),chase(.685,1,6.6)]})
 }

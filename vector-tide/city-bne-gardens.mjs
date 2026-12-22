@@ -48,7 +48,7 @@ const cuts={
  U:'1111111111110e',V:'11111111110a04',W:'11111115151b11',X:'11110a040a1111',
  Y:'11110a04040404',Z:'1f01020408101f'
 }
-export function type(b,text,x,y,z,scale,color,depth=0) {
+export function type(b,text,x,y,z,scale,color,depth=0,side=0x684575) {
   const start=x-(text.length*6-1)*scale*.5
   for(let i=0;i<text.length;i++) {
     const glyph=cuts[text[i]]
@@ -62,7 +62,7 @@ export function type(b,text,x,y,z,scale,color,depth=0) {
         const l=start+(i*6+k)*scale
         while (k<4 && row & (8>>k)) k++
         const r=start+(i*6+k+1)*scale
-        if (depth) b.block(0x684575,(l+r)/2,v-scale/2,z-depth/2,r-l,scale,depth)
+        if (depth) b.block(Array.isArray(side)?side[i%side.length]:side,(l+r)/2,v-scale/2,z-depth/2,r-l,scale,depth)
         const front=depth?z+.18:z+.045
         b.face(ink,[l,v,front],[l,v-scale,front],[r,v-scale,front],[r,v,front])
       }

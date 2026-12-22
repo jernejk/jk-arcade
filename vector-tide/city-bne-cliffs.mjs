@@ -162,7 +162,7 @@ function folkOn(ctx) {
   // The third flight of the stairs ends under the lookout, so that is where they turn.
   const flight=[[413,3.5,-167.6],[413,15.3,-144.4],[415.6,15.5,-144.2],[415.6,27.3,-167.6],[418.1,27.5,-168],[418.1,33.9,-154.6]]
   const path=Array.from({length:12},(_,i)=>{ const z=-250+i*18, k=(z+253)/10; return [435+21*cos(k*.195)-14,3.2,z] })
-  gather(ctx,{kit:river,name:'On the cliffs',at:[425,30,-170],near:190,far:380,seed:62,plain:true,wear:['long','hat','cap'],some:['cap'],
+  gather(ctx,{kit:river,name:'On the cliffs',at:[425,30,-170],near:190,far:380,seed:62,plain:true,wear:['mane','short','cap'],some:['cap'],
     loops:[{points:[...flight,...flight.slice(1,-1).reverse().map(([x,y,z])=>[x+.7,y,z+.5])],walkers:9,clip:'walk',pace:1.15},{points:[...path,...path.slice().reverse().map(([x,y,z])=>[x+4,y,z])],walkers:9}],
     spots:[[446,51.65,-257.2,-2.4,'lean'],[450.4,51.65,-257.4,PI,'toast'],[454,51.65,-257.2,-2.9,'talk'],[470,51.65,-257.4,PI,'lean'],[474,51.65,-257.2,2.9,'cheer'],[443.8,51.65,-240,-PI/2,'lean'],[443.8,51.65,-228,-1.4,'wave']].map(([x,y,z,yaw,clip])=>({at:[x,y,z],yaw,clip,size:2.5}))})
   const at=(x,z,yaw,clip,look,more)=>({at:[x,deck,z],yaw,clip,look,exact:true,...more})

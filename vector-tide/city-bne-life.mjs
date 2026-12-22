@@ -66,8 +66,12 @@ const puff=(s,c,x,y,z,r,n=5)=>{ s.drum(c,x,y-r*.75,z,r*.55,r,r*.75,n); s.drum(c,
 const clothes={
   helmet:(part,o)=>part('head',s=>{ shell(s,0xffd23c,[ring(6,.15,.13,-.01),ring(6,.15,.21,-.01),ring(6,.09,.29,-.01)]); limb(s,0x2b3148,[.156,.156],[.156,.156],.13,.15,-.01) },o),
   harness:(part,o)=>{ part('root',s=>limb(s,0xff6a3c,[.158,.103],[.155,.1],.02,.085),o); for(const side of ['L','R'])part('thigh'+side,s=>limb(s,0xff6a3c,[.094,.098],[.096,.1],-.1,-.05),o) },
-  // A plain body has short hair of its own. Naming this one lets half a crowd keep it.
+  // A plain body has short hair of its own. `mane` lets it down over the shoulders, and
+  // naming `short` as well lets half a crowd keep it as it is.
   short:()=>{},
+  mane:(part,o)=>part('head',s=>limb(s,0x2a1c26,[.092,.03],[.128,.05],-.24,.2,-.09),o),
+  // From across a street a glass is a stripe of gold with something white on top.
+  glass:(part,o)=>part('itemR',s=>{ s.beam('#ffb733',[0,0,-.015],[0,0,.125],.082,.082,false); s.face('#fff8e4',[-.045,-.045,.126],[.045,-.045,.126],[.045,.045,.126],[-.045,.045,.126]) },o),
   // Everyone who was born here owns one.
   hat:(part,o)=>part('head',s=>{ shell(s,straw,[ring(6,.255,.17,-.01),ring(6,.128,.2,-.01)],false); shell(s,0x35406a,[ring(5,.134,.19,-.01),ring(5,.126,.222,-.01)],false); shell(s,straw,[ring(5,.126,.222,-.01),ring(5,.1,.3,-.01)]) },o),
   pack:(part,o)=>part('torso',s=>{ limb(s,white,[.12,.06],[.13,.07],.06,.38,-.17); s.face(white,[-.13,.38,-.24],[-.13,.38,-.1],[.13,.38,-.1],[.13,.38,-.24]) },{...o,dye:2}),
@@ -77,7 +81,7 @@ const clothes={
   // The tray went first. These are the plates of table nine to fourteen.
   plates:(part,o)=>part('itemR',s=>{ for(let i=0;i<9;i++)s.drum(i%3?0xfbf6ee:0x8fd0d8,.012*sin(i*2.1),.03+i*.062,.02+.012*cos(i*1.7),.09,.15,.045,8) },o),
   tongs:(part,o)=>part('itemR',s=>{ for(const k of both)s.beam(0xd6dfe8,[k*.012,0,0],[k*.04,0,.34],.02) },o),
-  cone:(part,o)=>part('itemR',s=>{ s.drum(0xd9a05a,0,-.08,.03,.012,.07,.17,4,0,0); s.drum(0xffb0c8,0,.07,.03,.09,.03,.15,4,.6,1) },o),
+  cone:(part,o)=>part('itemR',s=>{ limb(s,0xd9a05a,[.012,.012],[.055,.055],-.08,.09,.03); limb(s,0xffb0c8,[.075,.075],[.03,.03],.07,.21,.03) },o),
   board:(part,o)=>part('torso',s=>s.hull(0xfff4e0,[[.2,-.62,-.12],[.24,-.62,-.12],[.25,-.62,.12],[.21,-.62,.12]],[[.2,.78,-.05],[.23,.78,-.05],[.23,.78,.05],[.2,.78,.05]]),o),
   violin:(part,o)=>{ part('torso',s=>{ s.beam(0xa8521f,[.05,.42,.1],[.2,.4,.28],.15,.05); s.beam(0x2b1720,[.2,.4,.28],[.34,.39,.42],.035) },o); part('itemR',s=>s.beam(0xf4e4c8,[0,0,-.06],[0,0,.52],.018),o) },
   baton:(part,o)=>part('itemR',s=>s.beam('#fff2cf',[0,0,0],[0,0,.34],.02),o),
@@ -90,7 +94,7 @@ const clothes={
 export const river={
   moves,clothes,
   uses:['walk','idle','talk','phone','cheer','wave','clap','dance','sit','eat','point','jog','photo','toast','toastsit','serve','strum','drum','ride','bow','balance'],
-  hair:['dark','long','fair','short'],
+  hair:['dark','long','fair','short','mane'],
   tops:[0xff7a5c,0x2fb5c4,0xffcf5a,0xfbf4ea,0x8fd0b4,0x4e8ae8,0xf27aa6,0x68b86a,0xffa24a,0xc9b4f0,0xd9485a,0xffe7c2],
   legs:[0x3c4a78,0x5b78a8,0xe4d3b0,0xb98f66,0x33405f,0xf2ead8,0x6d8a7a],
   tint:[1.12,1.02,.98]
@@ -180,6 +184,32 @@ export function ribbons(s,x,y,z,w,h,d,floors,glass,seed=1,lit=.3) {
     for(const side of both)for(let k=0;k<m;k++)if(r()<lit) { const q=z-d/2+(k+.5)*d/m, u=x+side*(w/2+.2), e=side*d/m*.38; s.quad(amber,u,v-tall*.38,q+e,u,v-tall*.38,q-e,u,v+tall*.38,q-e,u,v+tall*.38,q+e) }
   }
 }
+// A window or a door with a round head: a rim of stone, and the light inside it.
+export function arched(s,x,y,z,w,h,glass,stone=0xf0d9b6,rim=.5) {
+  const fan=(c,r,low,q)=>{
+    const p=j=>[x+r*cos(j*PI/5),y+h+r*sin(j*PI/5),q]
+    s.quad(c,x-r,low,q,x+r,low,q,x+r,y+h,q,x-r,y+h,q)
+    for(let j=0;j<5;j++)s.face(c,[x,y+h,q],p(j),p(j+1))
+  }
+  if(stone!==null)fan(stone,w/2+rim,y-rim*.6,z)
+  fan(glass,w/2,y,z+.07)
+}
+// A bin chicken for the back row: the same bird as in the Valley, with a third of the
+// feathers. Its feet are 2.65 below the middle of the body, as they are there.
+export function wader(crew,on,plume=0xfbf6ee) {
+  const ink=0x23212e, body=crew.part(m=>{
+    loft(m,plume,[[-1.9,0,.35,.2,.16],[-1,0,.15,.8,.66],[.2,0,0,1.08,.94],[1.15,0,.25,.5,.56]],7)
+    m.hull(ink,[[-.42,.2,-2.7],[.42,.2,-2.7],[.42,.24,-1.7],[-.42,.24,-1.7]],[[-.42,.62,-2.6],[.42,.62,-2.6],[.42,.66,-1.7],[-.42,.66,-1.7]])
+  },{on,shine:.1})
+  const neck=crew.part(m=>{ m.beam(ink,[0,-.1,0],[0,1.15,.5],.5,.5,false); m.beam(ink,[0,1.05,.5],[0,2.3,.25],.42,.42,false) },{on:body,at:[0,.5,.8]})
+  const head=crew.part(m=>{
+    m.ball(ink,0,.2,.1,.52,6,4); m.beam(0x3f3547,[0,.2,.4],[0,0,1.5],.28,.28,false); m.beam(0x3f3547,[0,.02,1.45],[0,-1.1,2.35],.2,.2)
+    for(const k of both)m.block('#fff2c4',k*.44,.35,.3,.08,.2,.2)
+  },{on:neck,at:[0,2.3,.3]})
+  const legs=both.map(k=>crew.part(m=>{ m.beam(0xd9785f,[0,0,0],[0,-1.9,.1],.2,.2,false); m.tri(0xd9785f,-.4,-1.9,.8,.4,-1.9,.8,0,-1.86,-.1) },{on:body,at:[k*.42,-.7,0]}))
+  const wings=both.map(k=>crew.part(m=>{ const q=[[0,.5,.8],[k*.14,-.3,.7],[k*.1,-.45,-1.7],[0,.35,-1.5]]; m.face(plume,...q); m.face(plume,...q.slice().reverse()) },{on:body,at:[k*1.05,.15,0]}))
+  return {body,neck,head,legs,wings}
+}
 // Clouds, foam and anything else that is made of balls.
 export const cluster=(m,color,list,n=9)=>{ for(const [x,y,z,r,k=.8] of list)m.ball(color,x,y,z,r,n,5,r*k) }
 export const show=(node,k=1)=>node.scale.setScalar(max(0,k))
@@ -195,12 +225,14 @@ export function loft(s,color,rings,n=8,caps=true) {
 export function troupe(ctx,setting) {
   const cast=[], spots=[], acts=[], loops=[]
   return {cast,spots,loops,acts,hire:look=>cast.push(look)-1,play:act=>acts.push(act),
-    finish:()=>gather(ctx,{kit:river,...setting,cast,spots,loops,act(time,people) { for(const act of acts)act(time,(i,...rest)=>people.stand(people.actors[i],...rest),people) }})}
+    finish:()=>gather(ctx,{kit:river,...setting,cast:setting.plain?cast.map(look=>cut(look,setting.wear)):cast,spots:setting.plain?plainly(spots,setting.wear):spots,loops,
+      act(time,people) { for(const act of acts)act(time,(i,...rest)=>people.stand(people.actors[i],...rest),people) }})}
 }
 
 // For a big crowd of plain bodies: they wear what the crowd was cut for, and leave the
 // hats and the good jackets to the few whom somebody will look at.
-export const plainly=(spots,wear)=>spots.map(spot=>spot.look?.wear?{...spot,look:{...spot.look,wear:spot.look.wear.filter(name=>wear.includes(name))}}:spot)
+const cut=(look,wear)=>look?.wear?{...look,wear:look.wear.map(name=>name==='long'?'mane':name).filter(name=>wear.includes(name))}:look
+export const plainly=(spots,wear)=>spots.map(spot=>({...spot,look:cut(spot.look,wear)}))
 
 // A closed walk for somebody who is directed by hand: metres in, place and heading out.
 export function circuit(points) {
