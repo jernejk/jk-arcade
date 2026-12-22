@@ -115,7 +115,7 @@ function smoke(scene,course,haze){
    void main(){
     float n=noise(vec2(at.x*3.2+seed*17.,at.y*5.-clock*.11+seed*9.))+.5*noise(vec2(at.x*7.-seed*5.,at.y*12.-clock*.19));
     float body=1.-smoothstep(.10,.47,abs(at.x)+(n-.75)*.30);
-    float column=smoothstep(0.,.05,at.y)*pow(1.-at.y,.85);
+    float column=smoothstep(0.,.05,at.y)*pow(max(0.,1.-at.y),.85);
     // Two slow, unrelated swells. The fires breathe, they never strobe.
     float swell=.78+.13*sin(clock*1.7+seed*40.)+.09*sin(clock*2.9+seed*23.);
     float heat=fire*exp(-at.y*3.6)*swell;
@@ -256,7 +256,7 @@ function stream(scene,course){
     // Fade into the haze by dimming. Mixing in the haze colour, as stock fog
     // does, would add it to the sky behind.
     float haze=exp(-pow(d*.0021,2.));
-    gl_FragColor=vec4(tint,.34*pow(facing,2.2)*pow(1.-along,1.5)*smoothstep(0.,.07,along)*haze);
+    gl_FragColor=vec4(tint,.34*pow(facing,2.2)*pow(max(0.,1.-along),1.5)*smoothstep(0.,.07,along)*haze);
     #include <colorspace_fragment>
    }`
  });

@@ -223,12 +223,45 @@ test('a card that refuses the buffer gets one without smoothing, then a plain pi
  // The renderer then goes on as on Low, whether one asked for High or left it to Auto.
  for(const quality of ['high','auto']){
   const vis=device(3,quality),done=[];
-  Object.assign(vis,{picture,along:7,scene:'scene',shine:s=>done.push('light at '+s),raise(){done.push('sun')},
+  Object.assign(vis,{picture,along:7,idle:2,scene:'scene',shine:s=>done.push('light at '+s),raise(){done.push('sun')},
+   surfaces:{brief:(on,calm)=>done.push(`brief ${on}, calm ${calm}`),update:(...what)=>done.push('materials '+what.join())},
    renderer:{render:(scene,camera)=>done.push(scene+' by '+camera)}});
   vis.finish('camera');
-  assert.deepEqual(done,['light at 7','sun','scene by camera']);
+  assert.deepEqual(done,['brief true, calm false','light at 7','sun','materials 2,0,camera','scene by camera']);
   assert.deepEqual([vis.extras.count,vis.extras.glow,allowance(quality,vis.device)],[0,0,0]);
  }
+});
+
+test('Auto prepares the brief materials while it can still wait, and takes them when no effect is left',()=>{
+ const vis=device(3),done=[];
+ let left=3,ready=false;
+ Object.assign(vis,{picture:{lost:false},cam:'cam',scene:'scene',
+  surfaces:{prepare(compile){compile('mesh '+left);return --left>0},brief:(on,calm)=>done.push(`brief ${on}, calm ${calm}`)},
+  renderer:{compile:(...what)=>done.push(what.join()),info:{programs:[{isReady:()=>true},{isReady:()=>ready}]}}});
+ const now=()=>{vis.simplify();return done.splice(0)};
+ assert.deepEqual(now(),[],'a device that keeps up never gets them');
+ vis.extras.shed();
+ for(const name of ['mesh 3','mesh 2','mesh 1'])assert.deepEqual(now(),[name+',cam,scene'],'a few a frame, from the first effect on');
+ left=1;now();left=1;
+ vis.extras.shed();vis.extras.shed();
+ assert.deepEqual(now(),['mesh 1,cam,scene'],'the glow still fades');
+ while(vis.extras.fading)vis.extras.fade(.1);
+ left=1;assert.deepEqual(now(),['mesh 1,cam,scene'],'a program is not ready yet');
+ ready=true;left=1;
+ assert.deepEqual(now(),['mesh 1,cam,scene','brief true, calm false']);
+ // Whoever chooses a quality by hand gets that one and nothing else.
+ for(const quality of ['high','low','saver']){vis.quality=quality;assert.deepEqual(now(),[],quality)}
+ vis.quality='auto';vis.picture.lost=true;assert.deepEqual(now(),[],'not while the card is away');
+});
+
+test('a fresh budget brings the full materials back with the first effect',()=>{
+ const vis=device(3),done=[];
+ vis.extras.set(0);vis.surfaces={brief:(...what)=>done.push(what.join())};
+ vis.resetBudget();vis.resetBudget();
+ assert.deepEqual([vis.extras.count,done],[2,['false','false']]);
+ const weak=device(0);
+ weak.device.software=true;weak.surfaces=vis.surfaces;done.length=0;weak.resetBudget();
+ assert.deepEqual([weak.extras.count,done],[0,['true']],'but not where there is no effect at all');
 });
 
 test('a buffer is built once per size, and anew after the graphics context was lost',()=>{

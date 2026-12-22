@@ -369,7 +369,9 @@ export function dispose(root){
  function release(v){if(v&&!seen.has(v)){v.dispose?.();seen.add(v)}}
  root.traverse(o=>{
   release(o.geometry);release(o.isInstancedMesh?o:null);
-  for(const m of [o.material].flat())if(m){
+  // What several scenes share, such as the plain depth materials, has a dispose() that
+  // does nothing.
+  for(const m of [o.material,o.customDepthMaterial].flat())if(m){
    for(const key of Object.keys(m))if(m[key]?.isTexture)release(m[key]);
    release(m);
   }

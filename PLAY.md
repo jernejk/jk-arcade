@@ -26,7 +26,7 @@
 
 | Game | Try this |
 | --- | --- |
-| [Coinworks · Hands off](https://jernejk.github.io/jk-arcade/coinworks/) | Tap eight times and let the starter pile reach the grinders. Spend your 20 gold on **Auto drop**. Can you earn your first stamp without tapping out another coin? |
+| [Coinworks · Penny Vault](https://jernejk.github.io/jk-arcade/coinworks/) | Let the hopper fill. Hold until the bell and let go for a perfect strike. Reach the vault at Stage 5 and open it before its meter leaks away. Would you melt the factory down for six ingots or push on? |
 | [Tallywell · Bell pool](https://jernejk.github.io/jk-arcade/tallywell/) | Open Bell pool from the creek map. Preview one pour, then two. Look for a new pair and check how many wells stay empty. Each pour can be undone separately. |
 | [Nap Patch · Hibernate](https://jernejk.github.io/jk-arcade/nap-patch/#/play/hibernate-001) | Choose **Clues** and cycle the explanations. Pick a square you can rule out, then make the mark yourself. |
 | [Tideline · Daily tide](https://jernejk.github.io/jk-arcade/tideline/#daily) | Choose **Plan** and pick two casts. Try a second route through the pearls. Commit the first cast and look for the marked follow-up. |

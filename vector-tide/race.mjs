@@ -358,6 +358,8 @@ export class Race {
   });
   if(this.me.finish!=null){
    this.done=true;this.victoryTime=0;
+   // How the ship came home, for whoever looks at the celebration later.
+   this.arrival={s:this.me.s,speed:this.me.speed};
    for(const a of this.racers)a.gap=Math.ceil(this.laps*this.course.length-a.s);
    this.event(this.me,'finish',this.me.rank);
   }

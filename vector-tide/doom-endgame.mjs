@@ -7,6 +7,11 @@ import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeo
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
+import {battlefield} from './war.mjs';
+import {askew,gates} from './war-scenes.mjs';
+import {corona} from './breach.mjs';
+import {jets} from './jets.mjs';
+import {spot} from './spots.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
@@ -453,102 +458,16 @@ function ruinedDeck(k,g,name,x,z,width,tone){
  }
  k.actor(g,name,0,0,0,s);
 }
-// A cut through the same shelf all the way from the ridge to the lake.
-// The lip stays below the driving surface. Both the scree and the more
-// distant firelit ridge share its cross sections, even through the bend.
-function battlefield(k,course,group){
- const bank=k.node(group,0,0,0,'Battlefield · the broken escarpment');
- bank.userData.dynamic=true;
- const stations=[1.312,1.338,1.359,1.38,1.397,1.423,1.441,1.459,1.478,1.502,1.52,1.544,
-  1.565,1.583,1.599,1.619,1.632,1.648,1.666,1.691,1.714,1.735,1.757,1.776,1.791,1.811,1.832,1.852,1.869,1.887];
- for(const side of [-1,1]){
-  let s=new Section(),last;
-  for(const [i,at] of stations.entries()){
-   const f=course.point(at),r=new Vector3(-f.forward.z,0,f.forward.x).normalize();
-   const point=(x,h)=>f.p.clone().addScaledVector(r,side*x).addScaledVector(up,h).toArray();
-   const j=i*7+side*3+4,crag=(j*17%23),height=32+(j*43%97);
-   const section=[point(20,-55),point(20,-7),point(56,-3),point(78+crag,4+crag),
-    point(133+crag,crag*.4),point(210+j*19%62,height)];
-   if(last){
-    const shale=j%3?0x3c384b:0x494051,earth=j%2?0x28283b:0x353346;
-    s.face(0x232739,last[0],last[1],section[1],section[0]);
-    s.face([earth,shale,shale,earth],last[1],last[2],section[2],section[1]);
-    s.face(shale,last[2],last[3],section[2]);
-    s.face(j%2?0x655061:0x504358,last[3],section[3],section[2]);
-    s.face(0x352f46,last[3],last[4],section[4],section[3]);
-    s.face([0x443849,0x976670,0x574561],last[4],last[5],section[4]);
-    s.face([0x835969,0xc27976,0x574561],last[5],section[5],section[4]);
-   }
-   last=section;
-   if(i%6===5){k.faces(bank,s);s=new Section();}
-  }
- }
- // Shattered bays of the compound, alternating close to the rail and
- // against the far slope. The cut ends expose hot copper and bent spars.
- for(const [at,side,x,h,lean] of [
-  [1.37,-1,56,29,11],[1.416,1,35,23,-11],
-  [1.47,-1,77,20,9],[1.495,-1,24,14,8],
-  [1.549,-1,36,33,-15],[1.573,1,32,13,8],
-  [1.616,-1,27,21,-13],[1.667,1,63,21,9],
-  [1.715,1,38,19,-17],[1.746,-1,43,46,19],
-  [1.796,-1,26,20,-12],[1.827,1,36,21,9]
- ]){
-  const g=k.site(at),s=new Section();
-  bank.add(g);
-  const v=(u,y,z=0)=>[side*(x+u+Math.max(y,0)*.19),y,z];
-  const foot=v(0,-11),cap=v(0,h),tip=v(lean,h*.68,-2);
-  const a=v(-3.4,-10,3),b=v(4,-10,3),c=v(1.5,h-3,2),d=v(-2,h,2);
-  s.face([0x242333,0x392c3b,0x735360,0x514356],a,b,c,d);
-  s.face(0x242637,a,d,v(0,h,-3),v(0,-10,-5));
-  s.face(0x473847,b,c,v(0,h,-3),v(0,-10,-5));
-  s.face(0x996556,c,d,v(0,h,-3));
-  s.face('#f79358',v(-2,h-1,2.3),v(1.6,h-4,2.3),v(1.5,h-4.53,2.3),v(-2,h-1.47,2.3));
-  s.face(0x3b3349,cap,tip,v(lean,h*.68-2,-2),v(0,h-4));
-  s.face(0x91605a,v(0,h-1,1),v(lean,h*.68,-2),v(lean,h*.68,-4),v(0,h-1,-2));
-  s.face(0x77505a,foot,v(lean*.63,h*.74,-2),v(0,-9,2));
-  k.faces(g,s);
- }
- // The collapsed spans still meet their piers. Each torn end has an
- // exposed zigzag web and a thin strip of daylight between its chords.
- for(const [at,x,z,w,h,sag] of [
-  [1.359,61,-37,-33,27,-16],[1.397,-29,0,18,28,-8],
-  [1.459,-57,-46,44,25,-4],[1.459,45,-56,-35,29,-10],
-  [1.51,34,6,-27,31,-7],[1.583,69,-35,-34,21,-15],
-  [1.648,82,-40,-51,29,-21],[1.692,-34,0,30,37,-8],
-  [1.756,47,0,-31,29,-6],[1.852,61,-28.6,-43,20,-17]
- ]){
-  const g=k.site(at),s=new Section();
-  bank.add(g);
-  const p=(t,dy=0,dz=0)=>[x+w*t,h+sag*t+dy,z+dz];
-  const top=p(0),bottom=p(0,-h-14);
-  s.face(0x252738,bottom,p(0,0,-5),p(0,0,4));
-  s.face(0x503949,p(0,1,3),p(.14,.6,3),p(.22,-h-11,3),p(0,-h-11,3));
-  s.face(0x846059,top,p(.72,0),p(.72,0,-4),p(0,0,-4));
-  s.face(0x34283a,top,p(1),p(1,-1.4),p(0,-1.4));
-  s.face(0x3a3042,p(0,-5),p(.83,-5),p(.83,-6),p(0,-6));
-  s.face('#ffab6a',p(.15,-1.4,.06),p(1,-1.4,.06),p(.41,-1.73,.06));
-  for(let i=1;i<=4;i++){
-   const a=i*.166,b=a+.166,y=i%2?-5:-1;
-   const back=-.08-.04*(i%2);
-   s.face(0x9b6959,p(a,y,back),p(b,-6-y,back),p(b+.037,-6-y,back),p(a+.037,y,back));
-  }
-  k.faces(g,s);
- }
- return bank;
-}
 // Reinforcements arrive in waves on the empty shoulders between takes.
-// A warm opening, a line of spear tips and the glint on the shields read
-// from the driving line even when the driver never sees a Director shot.
-function reinforcements(k,bank){
- const aperture=new Section(),rank=new Section(),horizon=new Section();
+// An opening with a rim like the edge of a sun, a line of spear tips and the
+// glint on the shields read from the driving line even when the driver never
+// sees a Director shot. Five of them hold the gate, and the Ferrylights run out
+// between them (see `relief` in war-scenes.mjs).
+function reinforcements(k,bank,{ground,facing}){
+ const rank=new Section(),horizon=new Section();
  const rim=(i,r,z=0)=>[Math.cos(i*TAU/24)*r,Math.sin(i*TAU/24)*r,z];
- for(let i=0;i<24;i++){
-  horizon.face(['#ffad71','#6d3151','#6d3151'],[0,-.31,-.056],rim(i,1,-.056),rim(i+1,1,-.056));
-  aperture.face(i%4?'#ffbf55':'#fffacf',rim(i,.957,.04),rim(i+1,.957,.04),rim(i+1,1),rim(i,1));
-  aperture.face(['#fff2b7','#ffc43c','#e35733'],rim(i,1.02),rim(i+.11,1.02),rim(i+.64,1.08+(i%5)*.045));
-  if(i%4)aperture.face('#ff9859',rim(i,.907),rim(i+.84,.915),rim(i+.51,.941));
- }
- // The opposite ridge and its spires stay upright inside the turning rim.
+ for(let i=0;i<24;i++)horizon.face(['#ffad71','#6d3151','#6d3151'],[0,-.31,-.056],rim(i,1,-.056),rim(i+1,1,-.056));
+ // The opposite ridge and its spires.
  for(let i=0;i<13;i++){
   const x=(i-6)*.124,h=(i*5%7)*.072+.06;
   horizon.face('#542547',[x-.063,-.49,0],[x-.049,h-.19,0],[x+.04,h-.21,0],[x+.063,-.49,0]);
@@ -561,35 +480,37 @@ function reinforcements(k,bank){
  }
  // The passing sites never overlap. Reuse the rig and move it only in
  // the interval between waves, keeping a seek independent of frame time.
- const waves=[[1.412,-37,16,1.379],[1.537,-42,20,1.491],[1.632,-34,13,1.594],[1.708,42,19,1.67]]
-  .map(([at,x,r,begin])=>{
-   const marker=k.site(at,x);marker.removeFromParent();
-   return {marker,at,r,begin,side:Math.sign(x)};
-  });
- const ledge=new Section();
- ledge.face(0x453c4d,[-12,0,-4],[12,0,-4],[12,0,16],[-12,0,16]);
- ledge.face(0x342b40,[-12,0,16],[12,0,16],[11,-12,14],[-11,-12,14]);
- for(const d of [-1,1])ledge.face(0x493d4a,[12*d,0,-4],[12*d,0,16],[11*d,-12,14],[11*d,-12,-3]);
- const g=k.actor(bank,'Reinforcement ledge',...waves[0].marker.position.toArray(),ledge);
- g.rotation.y=waves[0].marker.rotation.y-waves[0].side*.38;
- const opening=k.actor(g,'Beyond the breach',0,12,0,horizon);
- const gate=k.actor(opening,'Reinforcement portal',0,0,0,aperture);
+ // The second one opens on the right: the sky on the left belongs to the
+ // belfry that comes down there. All of them stand on the field itself.
+ const waves=gates.map(([at,x,r,begin])=>{
+  const place=new Vector3(),yaw=facing(at,x,askew),lie=ground.place(at,x,place).clone().applyAxisAngle(up,-yaw);
+  return {place,yaw,at,r,begin,slope:new Quaternion().setFromUnitVectors(up,lie)};
+ });
+ const g=k.node(bank,...waves[0].place.toArray(),'Reinforcement ledge');
+ g.rotation.y=waves[0].yaw;
+ // The lip of the light lies on the edge of the picture, wherever that is while
+ // it grows. Its loops reach a quarter further out and stay off the road.
+ const opening=k.node(g,0,12,0,'Beyond the breach'),view=k.actor(opening,'The other side',0,0,0,horizon),lip=.78;
+ const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',64,g);
+ gate.mesh.position.z=.05;gate.mesh.userData.opticalOnly=true;gate.mesh.raycast=()=>{};
+ opening.add(gate.mesh);
  const squad=k.actor(g,'Vanguard through the breach',0,0,0,rank);
- return p=>{
+ return (t,p)=>{
   // The last wave leaves on the cut to the flight, not during it.
   const wave=waves.find(({begin,at})=>p>begin-.015&&p<Math.min(at+.021,1.721));
   g.visible=!!wave;
   if(!wave)return;
-  const {marker,side,at,r,begin}=wave;
-  g.position.copy(marker.position);
-  g.rotation.y=marker.rotation.y-side*.38;
-  const open=ramp(p,begin,begin+.011),march=ramp(p,begin+.009,at+.002);
+  const {place,yaw,r,begin,slope}=wave;
+  g.position.copy(place);g.rotation.y=yaw;
+  const open=ramp(p,begin,begin+.011);
   opening.position.y=r*.8;
-  opening.scale.setScalar(Math.max(.001,open*r));
-  gate.rotation.z=side*(p-begin)*47;
-  squad.visible=march>0;
+  opening.scale.setScalar(r);
+  view.scale.setScalar(Math.max(.001,ramp(open,0,.9)));
+  gate.set(t,open);
+  opening.localToWorld(warmth.position.set(0,-.1,.4));warmth.power=1.5*open;
+  squad.visible=p>begin+.009;
   squad.scale.setScalar(.03+1.09*ramp(p,begin+.009,begin+.014));
-  squad.position.z=8*march;
+  squad.quaternion.copy(slope);
  };
 }
 
@@ -691,10 +612,10 @@ function fallingAsh(k,stage,figure){
   attr.needsUpdate=true;
  };
 }
-function stages(k,{group,course,scene,sky}){
+function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
- const escarpment=battlefield(k,course,group);
- const assemble=reinforcements(k,escarpment),{dive,fly}=raiders(k,escarpment);
+ const {bank:escarpment,ground,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
+ const assemble=reinforcements(k,escarpment,{ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
  ruinedDeck(k,line,'Broken field stones under the line',35,2,32,0x414057);
@@ -982,15 +903,8 @@ function stages(k,{group,course,scene,sky}){
  const stones=k.actor(snap,'Six Stones between the armours',...landing.toArray(),inlay);
  const facets=stones.children[0];
  facets.material=facets.material.clone();
- const thrust=new Section();
- for(const d of [-1,1]){
-  const x=d*2.6,z=d*1.25+.33;
-  for(let i=0;i<6;i++){
-   const bell=a=>[x+.72*Math.cos(a*TAU/6),.12,z+.72*Math.sin(a*TAU/6)];
-   thrust.face(['#97cfff','#faffff','#ffffff'],[x,-4.6,z],bell(i),bell(i+1));
-  }
- }
- const jets=k.actor(tony,'Tony’s boot jets',0,0,0,thrust);
+ const thrust=jets([-1,1].map(d=>({from:[d*2.6,.12,d*1.25+.33],to:[d*2.6,-9.4,d*1.25+.33],radius:.72})),{name:'Tony’s boot jets'});
+ tony.add(thrust.mesh);
  const pulse={value:0};
  const impulse=new Mesh(new PlaneGeometry(5.4,5.4),new ShaderMaterial({
   uniforms:{pulse},transparent:true,depthWrite:false,side:DoubleSide,blending:AdditiveBlending,
@@ -1039,9 +953,11 @@ function stages(k,{group,course,scene,sky}){
   if(!o.isMesh)return;
   o.material=o.material.clone();plates.push(o.material);
  });
- function reach(p,resolve,after){
+ function reach(t,p,resolve,after){
   const withdraw=ramp(p,1.81,1.817),ready=1-withdraw;
   const extend=ramp(p,1.797,1.805),take=ramp(p,1.805,1.81);
+  // Full power on the climb, out when he brakes.
+  thrust.set(t,p<1.798?(1-ramp(p,1.777,1.798))*(.62+.38*ramp(p,1.721,1.75)):0);
   if(p<1.817){
    const {pos,pitch,turn,roll,brake}=approach(course,p);
    tonyMount.position.copy(pos);
@@ -1052,13 +968,11 @@ function stages(k,{group,course,scene,sky}){
    tonyArm.rotation.set((-1.32+2.3*brake-.36*extend)*ready+.48*withdraw,
     -.19-.23*extend*ready,-.37*withdraw);
    fist.rotation.y=-1.12*extend*ready;
-   jets.scale.set(1,(1-brake)*(1+.8*ramp(p,1.721,1.75)),1);
   }else{
-   tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);jets.scale.setScalar(0);
+   tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);
    tony.userData.helmet.rotation.set(.19*Math.sin(resolve*Math.PI)+.51*after,
     .52*(1-resolve)+.24*resolve-.34*after,.06*resolve+.2*after);
   }
-  jets.visible=p<1.798;
   for(const plate of plates)plate.color.setRGB(1,1-.88*ready,1-.72*ready).multiplyScalar(1-.67*after);
 
   const inspect=ramp(p,1.812,1.826)*(1-ramp(p,1.846,1.861));
@@ -1152,8 +1066,8 @@ function stages(k,{group,course,scene,sky}){
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(escarpment,1.329,1.889);
   distant.fly(p);
-  if(escarpment.visible){assemble(p);fly(course,p);}
-  on(line,1.329,1.395);on(relay,1.367,1.509);on(hammer,1.477,1.613);
+  if(escarpment.visible){assemble(t,p);fly(course,p);}
+  on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);keep(p);branch(p);
@@ -1400,7 +1314,7 @@ function stages(k,{group,course,scene,sky}){
    vanishing.rotation.set(.19*u,-.22-.30*u,-.14*u);
    vanishing.position.y=-2*u;
    vanishing.scale.setScalar(2.3);
-   reach(p,resolve,after);
+   reach(t,p,resolve,after);
    driftAsh(p);
    if(practical&&p>=1.798){
     stones.getWorldPosition(practical.position);
@@ -1410,6 +1324,7 @@ function stages(k,{group,course,scene,sky}){
      (7*press+87*arc)*(1-ramp(p,1.855,1.862));
    }
   }
+  armies(t,p);
  };
 }
 

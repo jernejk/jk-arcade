@@ -15,7 +15,7 @@ import { fans } from './fans.mjs'
 import { flareValue } from './tune.mjs'
 import { rand } from './tracks.mjs'
 
-const { min, max, round, floor, sin, cos, exp, atan2, sqrt, PI } = Math
+const { abs, min, max, round, floor, sin, cos, exp, atan2, sqrt, PI } = Math
 const clamp=v=>max(0,min(1,v))
 // Where things sit on the gate, seen from the grid: x to the right, y up, z ahead.
 const board={ half:13.4, low:9.15, high:11.85 }, lampAt=i=>[(i-2)*2.2,13.55], lampSize=.8
@@ -121,6 +121,12 @@ function writer(course) {
   }
 }
 
+// What runs along the ribbons of the stands: how many metres it moves in a second, and
+// how many times it goes dark and bright again in a metre. Nothing on them may blink
+// more than three times a second.
+export const pace={ arrows:[8,.3], flag:[3,.7] }
+const run=([speed,times])=>`(vWhat.z-time*${speed.toFixed(1)})*${times.toFixed(2)}`
+
 // what: 0 front, 1 back, 2 ribbon, 3 start lamp, 4 light bar; which lamp or bar; and
 // how far along the race a point of a ribbon is.
 const screenVertex=`
@@ -147,10 +153,9 @@ void main(){
   vec2 diode=floor(at)+.5,look=mix(diode,at,step(1.,fine));
   vec3 ink=textureLod(words,vec2(look.x/${wide}.,1.-((kind+1.)*${row}.-clamp(look.y,.5,${row-.5}))/${rows*row}.),clamp(log2(max(fine,.001)),0.,3.)).rgb;
   if(kind>1.5){
-   float up=clamp(vCell.y/14.,0.,1.),run=vWhat.z-time*8.;
-   float arrow=fract(run*.3+abs(up-.5)*.9);
+   float up=clamp(vCell.y/14.,0.,1.),arrow=fract(${run(pace.arrows)}+abs(up-.5)*.9);
    vec3 way=trim*smoothstep(0.,.12,arrow)*(1.-smoothstep(.5,.62,arrow));
-   vec2 q=floor(vec2(run*1.4,up*2.));
+   vec2 q=floor(vec2(${run(pace.flag)}*2.,up*2.));
    ink=mix(mix(ink*voice,way,rush),vec3(.92)*mod(q.x+q.y,2.),chequer);
   }else{
    // Every few seconds a light runs over the board.
@@ -347,13 +352,13 @@ export function startLine(scene,group,course) {
   const crowd=venue.stands.length?fans(node,[{ ...post, at:G(-7.9,12.15,.2) },{ ...post, at:G(7.9,12.15,.2) },...seats],{ ...venue, seed:course.seed, name:'Fans' }):null
   node.add(screen.mesh,fire.mesh);scene.add(node)
   const { uniforms }=screen, L=course.length
-  let shown='', begun=0, last=null, salute=-99, aimed=null
+  let shown='', begun=0, last=null, salute=-99, homeward=false, aimed=null
   return {
     crowd, screen:screen.mesh, sparks:fire.mesh,
     update(clock,motion,view,race) {
       const time=motion?clock:0
       if(view!=='grid'||race!==last)begun=clock
-      if(race!==last)salute=-99
+      if(race!==last) { salute=-99;homeward=false }
       last=race
       const wait=clock-begun, said=announce(course,view,race,motion?floor(clock/6):0), { mode }=said
       const key=said.ahead.text+said.behind.text+mode
@@ -363,10 +368,12 @@ export function startLine(scene,group,course) {
         words.write(said.ahead,said.behind,{ text:mode==='last'||race&&race.me.lap+1===race.laps&&!race.done?`FINAL LAP  ◆  ${name}  ◆  FINAL LAP  ◆  `:`${name}  ◆  VECTOR TIDE  ◆  ${name}  ◆  ` })
       }
       const started=mode==='go', home=mode==='home'
-      // The last metres lead between the fountains.
-      if(started&&salute<0)salute=clock-race.time
-      if(mode==='last'&&clock-salute>5&&race.laps*L-race.me.s<75)salute=clock
-      if(home&&aimed!==race) { aimed=race;fire.aim(race.me) }
+      if(started&&abs(clock-salute-race.time)>.1)salute=clock-race.time
+      // The last metres lead between the fountains. They burn once, however long the ship
+      // takes, and whoever looks in later sees them as old as they would be by then.
+      const left=mode==='last'?race.laps*L-race.me.s:Infinity
+      if(left<75&&!homeward) { homeward=true;salute=clock-(75-left)/max(5,race.me.speed) }
+      if(home&&aimed!==race) { aimed=race;fire.aim(race.arrival??race.me) }
       uniforms.time.value=time
       uniforms.armed.value=mode==='grid'?motion?min(5,floor((wait-.2)/.6)+1):5:0
       uniforms.go.value=started?1:0

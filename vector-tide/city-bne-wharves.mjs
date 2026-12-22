@@ -101,7 +101,8 @@ function shed(b,x,w,y,paint,roof) {
     // Clerestories and loading doors on the walls facing the bridge.
     for(let j=0;j<5;j++) {
       const z=-14.5+j*3.62,u=x+s*(r+.08)
-      const panel=(c,h,t,w,d)=>b.face(c,[d,h,z-w],[d,t,z-w],[d,t,z+w],[d,h,z+w])
+      // Facing away from the shed on both sides: a lit one shines the way it faces.
+      const panel=(c,h,t,w,d)=>{ const q=[[d,h,z-w],[d,t,z-w],[d,t,z+w],[d,h,z+w]]; b.face(c,...(s>0?q:q.reverse())) }
       b.block(charcoal,u,10.8,z,.21,10.8,3.4)
       panel(j%2?gold:amber,11.85,15.7,1.46,u+s*.28)
       panel(0x9d6758,5.8,11.59,1.44,u+s*.28)

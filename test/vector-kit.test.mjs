@@ -12,6 +12,8 @@ import {thin} from '../vector-tide/tune.mjs'
 import {clouds,spill} from '../vector-tide/clouds.mjs'
 import {future} from '../vector-tide/future.mjs'
 import {tracks,buildCourse,rand} from '../vector-tide/tracks.mjs'
+import {dispose} from '../vector-tide/world.mjs'
+import {solid} from '../vector-tide/shade.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 import {compiled,sound} from './vector-glsl.mjs'
 
@@ -198,4 +200,71 @@ test('grass thins evenly, knows two shocks at most, and cloth is held where it i
   assert.equal(free(-2,1),0);assert.ok(Math.abs(free(2,1)-1)<1e-9)
   wave.set(3,.5);assert.deepEqual([shader.uniforms.swayTime.value,shader.uniforms.swayPower.value],[3,.5])
   const banner=new T.Mesh(block(0xffffff,0,0,0,4,2,.1),new T.MeshBasicMaterial({vertexColors:true}));sway(banner);whole(compiled(banner.material,'basic'),'a lamp made of cloth')
+})
+
+test('nothing, or next to nothing, is a fine answer to every question an effect asks',()=>{
+  const finite=(...list)=>assert.ok(list.flat().every(Number.isFinite),'a broken number: '+list)
+  // The shaders divide by the size of a crumb, by its life and by how rough the front is.
+  for(const rest of [{crumb:0,life:0,rough:0,wind:[0,0,0]},{crumb:-1,life:-2,rough:9,wind:[0,0,0]}]){
+    const root=new T.Group();root.add(new T.Mesh(block(0x4060a0,0,0,0,2,6,1),lambert()))
+    const going=unmake(root,{flakes:20,...rest}),{unFine,unLife,unRough,unWay,unGone}=going.uniforms
+    for(const u of [0,.5,1]){
+      going.set(u,2);finite(unGone.value,unWay.value.toArray())
+      for(const {value} of [unFine,unLife,unRough])assert.ok(Number.isFinite(value)&&value>0)
+    }
+    assert.ok(unRough.value<=1&&Math.hypot(unWay.value.x,unWay.value.y,unWay.value.z)>.01,'without a wind the front still runs somewhere')
+  }
+  const course=buildCourse(tracks.find(t=>t.id==='cloud')),along=spans=>spill(new T.Group(),course,spans).mesh.geometry.attributes
+  assert.equal(along([[.2,.2]]).position.count,0,'a span without a length');assert.equal(along([]).position.count,0)
+  // One that ends before it begins runs over the start line, and its middle lies on it.
+  const over=along([[.99,.01]]),L=course.length,thick=[]
+  finite([...over.position.array],[...over.across.array]);assert.ok(over.position.count>=3*2*(.02*L/4))
+  for(let i=0;i<over.position.count;i++){
+    const s=over.across.getW(i);assert.ok(s>=.99*L-1e-2&&s<=1.01*L+1e-2);if(over.across.getY(i)>.999)thick.push(s)
+  }
+  assert.ok(thick.length&&thick.every(s=>Math.abs(s-L)<.003*L),'it is thickest on the line')
+  const arcs=bolts(new T.Group(),2)
+  arcs.begin();assert.equal(arcs.put(1,2,3,1,2,3),false,'an arc from a point to itself');assert.equal(arcs.put(1,2,3,1,2,4),true);assert.equal(arcs.put(1,2,3,1,9,4),true,'and it took nobody’s place')
+  arcs.end(1);assert.equal(arcs.mesh.geometry.instanceCount,2)
+  const bare=meadow(new T.Group(),[]);bare.set(3,{waves:[{x:0,z:0,r:3,power:1}]});assert.ok(bare.count===0&&!bare.mesh.visible)
+  const some=meadow(new T.Group(),[0,0,0,1,.5, 5,0,0,0,.5, 9,0,0,-1,.2, 3,0,0,2,1]);assert.equal(some.count,2,'a tuft without a size is no tuft')
+  finite([...some.mesh.instanceMatrix.array],some.mesh.boundingSphere.radius)
+})
+
+test('nothing vanishes at the edge of the picture while a part of it is still in sight',()=>{
+  // Each ball of a bank stands out by the heads of its folds: see the vertex shader.
+  const size=[30,20,25],[bank]=clouds(new T.Group(),[0,0,0,...size]).root.children
+  assert.ok(bank.boundingSphere.radius>=30+.17*20*(1-.62))
+  // The tallest blade of the largest tuft, laid down by the wind and two shocks.
+  const tall=1.7,field=meadow(new T.Group(),[0,0,0,2,.5],{tall}),{position}=field.mesh.geometry.attributes
+  let high=0;for(let i=0;i<position.count;i++)high=Math.max(high,position.getY(i))
+  const pull=Math.min(1.4,high/tall)**2,push=.5*(1-.34+.4)+2*1.5,far=Math.hypot(high*2,push*pull*tall*2+high)
+  assert.ok(field.mesh.boundingSphere.radius>=far,`${field.mesh.boundingSphere.radius} m for ${far} m`)
+  const flag=new T.Mesh(block(0x802030,0,0,0,4,2,.1),lambert());sway(flag);assert.equal(flag.frustumCulled,false)
+})
+
+test('things that need another shadow program do not share a depth material',()=>{
+  const scene=new T.Scene(),map=new T.Texture(),thing=(options,count=0)=>{
+    const shape=block(0x4060a0,0,0,0,2,6,1),material=new T.MeshLambertMaterial(options)
+    const mesh=count?new T.InstancedMesh(shape,material,count):new T.Mesh(shape,material)
+    scene.add(mesh)
+    return mesh
+  }
+  const wall=thing(),deck=thing({map}),sign=thing({map,alphaTest:.3}),leaves=thing({alphaToCoverage:true}),glass=thing({transparent:true}),trees=thing({},3),lamps=thing({},3)
+  lamps.setColorAt(0,new T.Color(1,0,0))
+  solid(scene)
+  const of=mesh=>mesh.customDepthMaterial,five=[wall,deck,sign,trees,lamps].map(of)
+  assert.ok(five.every(Boolean))
+  assert.equal(new Set(five).size,5)
+  assert.equal(of(leaves),of(sign))
+  assert.equal(of(glass),undefined)
+})
+
+test('a scene that is cleared away frees the depth materials of its own and leaves the shared ones',()=>{
+  const scene=new T.Scene(),root=new T.Group(),wall=new T.Mesh(block(0x4060a0,9,0,0,2,6,1),lambert()),freed=[]
+  root.add(new T.Mesh(block(0x4060a0,0,0,0,2,6,1),lambert()));scene.add(root,wall)
+  const {parts,flakes}=unmake(root,{flakes:30});solid(scene)
+  assert.equal(flakes[0].customDepthMaterial,noShadow)
+  for(const [name,material] of Object.entries({own:parts[0].customDepthMaterial,none:noShadow,plain:wall.customDepthMaterial,paint:wall.material}))material.addEventListener('dispose',()=>freed.push(name))
+  dispose(scene);assert.deepEqual(freed.sort(),['own','paint'])
 })

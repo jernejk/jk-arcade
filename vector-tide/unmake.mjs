@@ -106,6 +106,11 @@ export const flakeLight = `
 //   size    of a flake, life: how long it flies, as a share of the whole
 export function going({ wind = [9, 3, -4], ember = '#ff7a2e', ash = 0x5f525c, crumb = .6, size = crumb * .8, rough = .4, life = .6, swirl = 2.6 } = {}) {
   const blow = new T.Vector3(...wind)
+  // The shaders divide by these three. A front without any grain would also have no
+  // rim that glows, so the straightest one is still a little ragged.
+  crumb = Math.max(.01, crumb); life = Math.max(.02, life); rough = Math.min(1, Math.max(.02, rough))
+  // Without a wind the front needs a way to run all the same.
+  if (!blow.lengthSq()) blow.set(0, 1e-3, 0)
   return {
     life,
     uniforms:{
@@ -201,8 +206,9 @@ const flake = uniforms => patch(new T.MeshLambertMaterial({ vertexColors:true, s
   ['vertexShader', '#include <begin_vertex>', 'vec3 transformed=unSpot;'],
   ['fragmentShader', 'void main() {', flakeFragment + '\nvoid main() {'],
   ['fragmentShader', '#include <opaque_fragment>', flakeLight + '#include <opaque_fragment>']])
-// Flakes are small and many. Their shadows would be specks that nobody can place.
-export const noShadow = new T.MeshDepthMaterial()
+// Flakes are small and many. Their shadows would be specks that nobody can place. All
+// scenes share this one, so none of them takes it along when it goes.
+export const noShadow = Object.assign(new T.MeshDepthMaterial(), { dispose() {} })
 
 // Call it while the scene is being built, before the renderer dresses it.
 export function unmake(root, { flakes = 900, seed = 7, ...rest } = {}) {

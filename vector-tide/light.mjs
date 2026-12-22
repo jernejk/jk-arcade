@@ -188,11 +188,13 @@ basic.fragmentShader=`${shared}
 	 vec2 deckUv;
 	 vec2 onRoad(vec2 uv){
 	  vec3 off=vAtSurface-vLaneMid-vLaneHalf*(uv.x*2.-1.),side=cross(vLaneWay,vAtSurface);
-	  float height=dot(vLaneHalf,side);
-	  // Seen from its own level a road has no surface.
-	  if(abs(height)<4.)return uv;
+	  // The eye's height above the road at this place, times 40. Seen from its own level a
+	  // road has no surface: there the correction would be as long as the road, so it
+	  // fades out over the last metre.
+	  float height=dot(vLaneHalf,side),clear=smoothstep(4.,40.,abs(height));
+	  if(clear<=0.)return uv;
 	  vec2 go=vec2(dot(off,side)*.5,dot(off,cross(vAtSurface,vLaneHalf))*LANE_PIECE)/height;
-	  return uv+clamp(go,vec2(-.08,-LANE_PIECE),vec2(.08,LANE_PIECE));
+	  return uv+clamp(go,vec2(-.08,-LANE_PIECE),vec2(.08,LANE_PIECE))*clear;
 	 }
 	 uniform vec4 surfaceWet;
 	 float soaked=0.;

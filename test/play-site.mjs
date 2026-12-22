@@ -7,7 +7,8 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
   '.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.json':'application/json',
   '.webmanifest':'application/manifest+json','.png':'image/png','.mp3':'audio/mpeg','.md':'text/plain'};
 
-export async function site(t) {
+// `source` can serve something other than this checkout, such as an earlier release.
+export async function site(t,source=file=>readFile(resolve(import.meta.dirname,'..',file))) {
   if (process.env.ARCADE_SITE) return process.env.ARCADE_SITE;
   const server=createServer(async(req,res)=>{
     const path=new URL(req.url,'http://localhost').pathname;
@@ -15,7 +16,7 @@ export async function site(t) {
     try {
       if(!path.startsWith('/jk-arcade/') || !/^[a-z0-9][a-z0-9_./-]*$/i.test(file) ||
         file.includes('..') || file.includes('node_modules') || !types[extname(file)]) throw Error();
-      const body=await readFile(resolve(import.meta.dirname,'..',file));
+      const body=await source(file);
       res.writeHead(200,{'Content-Type':types[extname(file)]});
       res.end(body);
     } catch {res.writeHead(404);res.end();}

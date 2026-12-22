@@ -6,7 +6,7 @@ import * as T from '../vector-tide/three.mjs'
 import {buildCourse,reverseCourse,tracks} from '../vector-tide/tracks.mjs'
 import {Race} from '../vector-tide/race.mjs'
 import {pilots} from '../vector-tide/ships.mjs'
-import {announce,aim,gate,startLine,volley} from '../vector-tide/start-line.mjs'
+import {announce,aim,gate,pace,startLine,volley} from '../vector-tide/start-line.mjs'
 import {venues,venueOf} from '../vector-tide/stands.mjs'
 import {bodyOf,fanHats,fanKinds} from '../vector-tide/fans.mjs'
 import {dispose} from '../vector-tide/world.mjs'
@@ -77,15 +77,58 @@ test('lamps, fans and sparks follow the race, and hold still with Reduce Motion'
   race.time=.4;at(.1,'race');assert.deepEqual([uniforms.go.value,uniforms.rush.value,uniforms.armed.value],[1,1,0])
   assert.ok(line.sparks.visible&&Math.abs(since.value.x-.4)<1e-9&&since.value.y<0,'fountains, no shells')
   race.time=6;at(5.6,'race');assert.equal(line.sparks.visible,false);assert.equal(uniforms.go.value,0)
-  race.me.lap=2;race.me.s=3*course.length-200;at(30,'race');assert.equal(line.sparks.visible,false)
+  Object.assign(race.me,{lap:2,s:3*course.length-200,speed:80});at(30,'race');assert.equal(line.sparks.visible,false)
   race.me.s+=140;at(1,'race');at(.2,'race');assert.ok(line.sparks.visible,'the last metres are lit too')
-  race.done=true;race.victoryTime=1;race.me.speed=80;at(.3,'finish')
+  race.done=true;race.victoryTime=1;at(.3,'finish')
   assert.ok(since.value.y===1&&uniforms.chequer.value===1);assert.ok(line.sparks.material.uniforms.burst.value.every(v=>v.length()>1))
   race.victoryTime=9;at(8,'results');assert.equal(line.sparks.visible,false,'and then it is quiet again')
   // The same places with Reduce Motion: every state is there, nothing moves.
   const still=grid(course),show=(view,time)=>{still.time=time;line.update(clock+=.7,false,view,still);return [uniforms.time.value,uniforms.armed.value,line.sparks.visible,line.crowd.mesh.material&&uniforms.sweep.value]}
   assert.deepEqual(show('grid',0),[0,5,false,-1]);assert.deepEqual(show('race',.5),[0,0,false,-1])
   still.done=true;still.victoryTime=.5;assert.deepEqual(show('finish',90),[0,0,false,-1]);assert.equal(uniforms.chequer.value,1)
+})
+
+test('nothing on the ribbons of the stands blinks more than three times a second',()=>{
+  const {fragmentShader}=build(byId('celje')).line.screen.material
+  for(const [name,[speed,times]] of Object.entries(pace)){
+    assert.ok(speed*times<3,`${name}: ${speed*times} times a second`)
+    assert.ok(fragmentShader.includes(`time*${speed.toFixed(1)})*${times.toFixed(2)}`),'the shader runs at the pace that is tested here: '+name)
+  }
+})
+
+test('the last metres burn once, and whoever looks in later sees the same moment of the show',()=>{
+  const course=byId('tokyo'),home=3*course.length
+  // A race close to its end, and a line that watches it frame by frame.
+  function ride(speed,from){
+    const race=new Race(course,pilots,{laps:3,solo:true});race.time=90
+    Object.assign(race.me,{lap:2,speed,s:home-from})
+    return race
+  }
+  for(const speed of [24,95]){
+    const race=ride(speed,120),{line}=build(course),{since,burst}=line.sparks.material.uniforms,dt=1/60
+    let clock=50,lit=0,was=false,seen=null
+    const watch=view=>{line.update(clock+=dt,true,view,race);if(line.sparks.visible&&!was)lit++;was=line.sparks.visible}
+    // By hand, so that the ship keeps its speed.
+    while(home-race.me.s>30){race.me.s+=speed*dt;race.time+=dt;watch('race')}
+    assert.equal(lit,1,'they burn before the line')
+    const late=build(course).line;late.update(700,true,'race',race)
+    assert.ok(Math.abs(late.sparks.material.uniforms.since.value.x-since.value.x)<.05||since.value.x<0&&late.sparks.material.uniforms.since.value.x<0,'the same age for whoever comes later')
+    // The rest is a real one. The pilot steers by itself.
+    for(let i=0;i<600&&!race.done;i++){race.tick(null,dt);watch('race')}
+    assert.ok(race.done)
+    assert.deepEqual(Object.keys(race.arrival),['s','speed']);assert.ok(race.arrival.s>=home&&race.arrival.s<home+3)
+    for(let t=0;t<6;t+=dt){race.cruise(dt);watch('finish');if(t>2&&!seen)seen=burst.value.map(v=>v.toArray())}
+    assert.equal(lit,1,`at ${speed} m/s they burn once and go out before the shells`)
+    assert.deepEqual(seen,aim(course,race.arrival).map(v=>v.toArray()),'the shells open where the ship came home')
+    // Seconds later the ship is a long way down the road. The shells still are where they were.
+    const after=build(course).line;after.update(900,true,'finish',race)
+    assert.deepEqual(after.sparks.material.uniforms.burst.value.map(v=>v.toArray()),seen)
+    assert.equal(after.sparks.material.uniforms.since.value.y,since.value.y)
+  }
+  // The next race starts with fountains of its own.
+  const {line}=build(course),first=ride(90,60);line.update(5,true,'race',first);assert.ok(line.sparks.visible)
+  line.update(20,true,'race',first);assert.equal(line.sparks.visible,false)
+  line.update(21,true,'race',ride(90,60));assert.ok(line.sparks.visible)
 })
 
 test('shells burst slowly enough for every eye, high above the road ahead of the camera',()=>{

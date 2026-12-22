@@ -206,7 +206,7 @@ void main(){
   if(contact>0.)c*=mix(vec3(1.),mix(vec3(.16,.17,.26),vec3(1.),open),contact*(1.-smoothstep(.55,1.15,top(c))));
   if(glass.a>0.){
    // Looking down into water one sees the ground, far ahead it is a mirror.
-   float down=max(0.,-dot(normalize(place(at,z)),over.xyz)),share=wet*(.1+.9*pow(1.-down,2.6));
+   float down=clamp(-dot(normalize(place(at,z)),over.xyz),0.,1.),share=wet*(.1+.9*pow(1.-down,2.6));
    c=c*(1.-share*.6)+glass.rgb/glass.a*share;
   }
   if(haze.a>0.)c=breathe(c,z);

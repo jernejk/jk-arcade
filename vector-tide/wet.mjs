@@ -80,14 +80,14 @@ void main(){
   // not draw teeth along it.
   this.pull=pass(`varying vec2 at;uniform sampler2D from;uniform vec2 along;uniform float part;
 void main(){
- vec4 own=texture2D(from,at),sum=own;
+ vec4 own=textureLod(from,at,0.),sum=own;
  if(own.a<0.){gl_FragColor=own;return;}
  float all=1.;
  // Step a pixel to the side in turns as well: that smooths upright edges.
  vec2 texel=1./vec2(textureSize(from,0)),aside=vec2(along.y,-along.x)*texel;
  for(int i=1;i<5;i++)for(int k=-1;k<2;k+=2){
   float far=max(own.a*part,5.*texel.y)*float(i)/4.5;
-  vec4 t=texture2D(from,at+along*far*float(k)+aside*float((i&1)==0?k:-k));
+  vec4 t=textureLod(from,at+along*far*float(k)+aside*float((i&1)==0?k:-k),0.);
   float w=(1.-float(i)*.12)*step(0.,t.a)*clamp(1.5*max(t.a,5.*texel.y)/far-.5,0.,1.);
   sum+=t*w;all+=w;
  }

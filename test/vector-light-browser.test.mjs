@@ -147,9 +147,9 @@ test('a card that cannot draw into the buffer shows a plain picture, never a bla
   const calm=()=>{while(gl.getError());};
   // What High is without any of its effects, and the same with a buffer that has
   // no room for more than one sample. Both are made to fail by the driver itself.
-  v.extras.set(0);v.equip();const plain=look();
+  v.extras.set(0);v.equip();v.surfaces.brief(true,false);const plain=look();
   const smooth=gl.renderbufferStorageMultisample.bind(gl),texture=gl.texImage2D.bind(gl);
-  const start=()=>{v.picture.free();v.picture.samples=null;v.extras.set(3);v.equip();v.draw(0,'grid',true)};
+  const start=()=>{v.picture.free();v.picture.samples=null;v.surfaces.brief(false,false);v.extras.set(3);v.equip();v.draw(0,'grid',true)};
   gl.renderbufferStorageMultisample=(target,samples,format,...size)=>smooth(target,format===gl.RGBA16F?999:samples,format,...size);
   start();calm();
   const rough=look(),single={samples:v.picture.main?.samples,on:v.picture.on,flat:v.device.flat,fromRich:apart(rich,rough),fromPlain:apart(plain,rough)};
@@ -194,6 +194,50 @@ test('Auto fades from the full light to the plain picture without a jump in '+en
   // The last of it leaves unseen, together with its buffers.
   if(!step.left)assert.ok(step.mean<2.5&&step.seen<.015,JSON.stringify(step));
  }
+ assert.deepEqual(said,[]);
+});
+
+// The last step after that. There the materials change to their brief version, which
+// was made ready on the way, so that nobody waits for a program in the middle of a race.
+test('with no effect left Auto takes the brief materials, ready made and hardly seen, in '+engine,options,async t=>{
+ const {page,said}=await pose(t);
+ const seen=await page.evaluate(async stage=>{
+  const {v,look,apart}=await (0,eval)('('+stage+')')('valley'),{programs}=v.renderer.info,wait=ms=>new Promise(done=>setTimeout(done,ms));
+  // Here a processor that paints by itself counts as a graphics card.
+  Object.assign(v.device,{software:false,touch:false});v.resize('auto');look();
+  const {brief}=v.surfaces;let changed=null;
+  v.surfaces.brief=(on,calm)=>{changed??={on,calm,programs:programs.length};brief(on,calm)};
+  const start={programs:programs.length,effects:v.extras.count};
+  for(let i=0;i<5;i++)look();
+  start.idle=programs.length-start.programs;
+  while(v.extras.shed());
+  while(v.extras.fading)if(v.extras.fade(.1))v.equip();
+  let last=look(),frames=1;
+  for(;!changed&&frames<900;frames++){await wait(8);const now=look();if(changed)return {start,changed,frames,after:programs.length,step:apart(last,now),next:apart(now,look())};last=now}
+  return {start,changed,frames};
+ },stage);
+ assert.equal(seen.start.effects,3);assert.equal(seen.start.idle,0,'a device that keeps up never makes them');
+ assert.deepEqual([seen.changed?.on,seen.changed?.calm],[true,false],JSON.stringify(seen));
+ assert.ok(seen.changed.programs>seen.start.programs,'the brief ones were made on the way');
+ assert.equal(seen.after,seen.changed.programs,'and none in that very frame');
+ assert.ok(seen.step.mean<3&&seen.step.seen<.03,JSON.stringify(seen));
+ assert.equal(seen.next.mean,0);
+ assert.deepEqual(said,[]);
+});
+
+test('High moves on after a visit to Low in '+engine,options,async t=>{
+ const {page,said}=await pose(t);
+ const seen=await page.evaluate(async stage=>{
+  const {v,look,apart}=await (0,eval)('('+stage+')')('circuit');
+  const at=clock=>{v.clock=clock;return look()};
+  at(9);const later=at(14.3),still=at(9);
+  v.resize('low');const low=at(9);
+  v.resize('high');at(9);
+  return {moves:apart(still,later),away:apart(still,low),back:apart(later,at(14.3)),first:apart(still,at(9))};
+ },stage);
+ assert.ok(seen.moves.mean>1,'something moves in these five seconds '+JSON.stringify(seen));
+ assert.ok(seen.away.mean>5,'and Low looks different');
+ for(const picture of [seen.back,seen.first])assert.ok(picture.mean<.3&&picture.seen<.002,JSON.stringify(seen));
  assert.deepEqual(said,[]);
 });
 
