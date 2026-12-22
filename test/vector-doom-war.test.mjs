@@ -10,11 +10,12 @@ import {landmarkCamera,pilotCamera} from '../vector-tide/tour-camera.mjs';
 import {rand} from '../vector-tide/tracks.mjs';
 import {thin} from '../vector-tide/tune.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
-import {battleground} from '../vector-tide/war-ground.mjs';
-import {raise,secondAt} from '../vector-tide/war.mjs';
-import {act,bone,girth,looks,note,pose} from '../vector-tide/war-field.mjs';
+import {tourPace} from '../vector-tide/route-doom.mjs';
+import {battleground,groundMaterial} from '../vector-tide/war-ground.mjs';
+import {raise,secondAt,war} from '../vector-tide/war.mjs';
+import {Stage,act,bone,girth,looks,measure,note,pose} from '../vector-tide/war-field.mjs';
 import {askew,gates,stills} from '../vector-tide/war-scenes.mjs';
-import {contact} from '../vector-tide/war-drill.mjs';
+import {contact,drill} from '../vector-tide/war-drill.mjs';
 
 const c=createDoomVisit(),ground=battleground(c),field=raise(ground,c.length),{clock}=field;
 // Where the lens rides behind the ship, and the takes in between.
@@ -363,4 +364,56 @@ test('the ranks have elbow room, and nobody runs through anybody for long',t=>{
  t.diagnostic(figures+' figures near the rider, '+(100*inside/figures).toFixed(2)+'% within 1.3 m of another');
  assert.ok(figures>6000);
  assert.ok(inside/figures<.03,(100*inside/figures).toFixed(2)+'% stand inside somebody else');
+});
+
+// This is also the example to copy for a fight on another stretch of the story.
+// It takes three things from outside: a ground, a clock and a scene.
+const mix=(a,b,w)=>a+(b-a)*w;
+// The ground says where the road runs and how high the field lies beside it. Its
+// `place` writes the point into `out` and returns the slope there.
+function meadow(from,to,n=120){
+ const step=(to-from)/n,level=new Vector3(0,1,0);
+ const rows=Array.from({length:n+1},(_,i)=>{const q=from+i*step,f=c.point(q),k=Math.hypot(f.forward.x,f.forward.z);return {q,x:f.p.x,y:f.p.y,z:f.p.z,rx:-f.forward.z/k,rz:f.forward.x/k,edge:f.width/2+1.9}});
+ const at=q=>{const f=Math.max(0,Math.min(n-1e-4,(q-from)/step)),i=Math.floor(f);return [rows[i],rows[i+1],f-i]};
+ return {rows,step,length:c.length,
+  heading(q){const [a,b,w]=at(q);return Math.atan2(mix(a.rz,b.rz,w),-mix(a.rx,b.rx,w))},
+  edge(q){const [a,b,w]=at(q);return mix(a.edge,b.edge,w)},
+  place(q,x,out){const [a,b,w]=at(q);out.set(mix(a.x,b.x,w)+mix(a.rx,b.rx,w)*x,mix(a.y,b.y,w)-.6,mix(a.z,b.z,w)+mix(a.rz,b.rz,w)*x);return level}};
+}
+// The clock counts the seconds of the ride from the start of this stretch.
+function seconds(from,to,pace,n=2000){
+ const step=(to-from)/n,table=[0];for(let i=0;i<n;i++)table.push(table[i]+step*c.length/pace(from+(i+.5)*step));
+ return {at(p){const f=Math.max(0,Math.min(n-1e-6,(p-from)/step)),i=Math.floor(f);return mix(table[i],table[i+1],f-i)},
+  when(S){let i=0;while(i<n-1&&table[i+1]<=S)i++;return from+step*(i+Math.min(1,(S-table[i])/(table[i+1]-table[i])))}};
+}
+test('the armies fight on any other ground, on a clock of its own, and this battle never notices',t=>{
+ const here=theatre();here.show(1.65);const before=print(here.bank);
+ const field=meadow(.48,.6),stage=new Stage(field,c.length);
+ stage.clock=seconds(.48,.6,tourPace); // before the first `play`
+ const S=stage.clock.at(.53);
+ stage.play('Elsewhere',{from:.5,to:.56},s=>{
+  const d=drill(s),line=d.wall({at:[.534,-30],face:0,n:9,seed:2});
+  d.charge(line,{crash:i=>S+.06*i,shove:S+1.4,seed:3});
+  d.bout({at:[.531,26],face:90,from:S-6,until:S+6,seed:1});
+  d.storm(d.mob({at:[.545,60],face:180,count:24,seed:4}),{at:S-4,to:[.533,44],seed:5});
+  d.wagon(3,{path:[[.52,-40],[.528,-42]],at:S-8,lock:S-1,seed:6});
+  s.fly('rasp',0,4,[[S-4,.55,80,40],[S,.532,10,16],[S+4,.52,-80,40]],[[0,'glide']]).shadow=true;
+  s.event('ring',S,.545,-90,{h:14});s.event('fire',S-20,.532,38,{until:S+20,size:1.2});
+ });
+ const {parts}=stage.scenes[0];for(const part of parts)measure(part);
+ const root=new Group(),show=war({parent:root,ground:field,light:groundMaterial().uniforms,course:c,stage});
+ show(1.7,.53);const first=print(root);
+ let draws=0,triangles=0;
+ root.traverseVisible(o=>{
+  if(!o.isMesh)return;
+  const {index,attributes:{position}}=o.geometry,n=o.isInstancedMesh?o.count:o.geometry.instanceCount??1;
+  if(n){draws++;triangles+=(index?.count??position.count)/3*n}
+ });
+ t.diagnostic(parts.length+' bodies and machines, '+draws+' draws, '+Math.round(triangles)+' triangles');
+ assert.ok(parts.length>50&&draws<=14&&triangles<40000);
+ for(const part of parts)if(!part.flight)for(const a of part.list)assert.ok(Math.abs(a.x)>field.edge(a.q)&&Math.abs(a.x+a.dx*(a.n||1))>field.edge(a.q+a.dq*(a.n||1)),'nobody steps on the road');
+ show(1.7,.55);assert.notDeepEqual(print(root),first,'it moves with the ride');
+ show(1.7,.53);assert.deepEqual(print(root),first,'and one distance is one picture');
+ show(1.7,.47);let left=0;root.traverseVisible(o=>{if(o.isMesh)left++});assert.equal(left,0,'outside its scene nothing is drawn');
+ here.show(1.65);assert.deepEqual(print(here.bank),before);
 });
