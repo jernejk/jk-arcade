@@ -223,16 +223,37 @@ function position() {
   }
   $('field').classList.toggle('reverse', mill.board.pipe > WIDTH / 2);
 }
+// The factory is sized in rem. Beside it, the controls have a unit of their own, so
+// they can grow into the width that is left.
 function fit() {
-  const {width: w, height: tall} = document.body.getBoundingClientRect();
-  const root = document.documentElement;
+  const {left, width: w, height: tall} = document.body.getBoundingClientRect();
   const wide = (w >= 690 && w / tall > 1) || (tall < 550 && w / tall > 1.2);
-  const low = wide && tall < 550;
-  const unit = wide ? (low ? Math.min((w - 16) / 75, (tall - 18) / 52) : Math.min((w - 30) / 94, (tall - 42) / 75, 15.5)) : Math.min(w / 39, tall / 57, 16);
+  const low = wide && tall < 550, split = wide && !low && tall < 700;
+  let unit = Math.min(w / 39, tall / 57, 16), size = {};
+  if (low) {
+    const room = tall - 10;
+    let factory = Math.min(w * .475, room * .98);
+    unit = Math.min(room / 48, factory / 38);
+    factory = Math.min(factory, unit * 45);
+    const rest = w - factory - 30, u = Math.min(room / 39, rest / 32);
+    size = {tall: room, factory, gutter: 14, panel: Math.min(rest, u * 46), u};
+  } else if (split) {
+    // An open iPhone Duo folds down the middle of its screen. The gap belongs there
+    // whenever the factory fits on one side.
+    const room = tall - 20, fold = innerWidth / 2 - left, beside = (fold - 34) / 53;
+    unit = Math.min(room / 75, (w * .53 - 12) / 53);
+    const centred = beside > unit * .9;
+    if (centred) unit = Math.min(unit, beside);
+    const factory = unit * 53, panel = Math.min(factory, w - 10 - (centred ? fold + 24 : factory + 38));
+    size = {tall: room, factory, gutter: centred ? 48 : 28, panel, u: Math.min(room / 62, panel / 36)};
+  } else if (wide) {
+    unit = Math.min((w - 30) / 94, (tall - 42) / 75, 15.5);
+    size = {tall: unit * 75, factory: unit * 53, gutter: unit * 4.8, panel: unit * 36, u: unit};
+  }
+  const root = document.documentElement;
   root.style.fontSize = unit + 'px';
-  root.classList.toggle('wide', wide);
-  root.classList.toggle('compact', !wide && tall / w < 1.82);
-  root.classList.toggle('low', low);
+  for (const [name, n] of Object.entries(size)) root.style.setProperty('--' + name, n + 'px');
+  for (const [name, on] of Object.entries({wide, low, split, compact: !wide && tall / w < 1.82})) root.classList.toggle(name, on);
   view.resize();
   position();
   view.draw(mill);
@@ -300,7 +321,8 @@ function sync() {
   });
   const haul = mill.ingots;
   show('ingots', haul + ':' + ever.ingots, () => {
-    $('ingots').textContent = haul ? '+' + compact(haul) : compact(ever.ingots);
+    const text = $('ingots').textContent = haul ? '+' + compact(haul) : compact(ever.ingots);
+    $('ingots').classList.toggle('small', text.length > 5);
     $('foundry').classList.toggle('earned', haul > 0);
     const some = Object.keys(WORKSHOP).some(id => ever.work[id] < WORKSHOP[id].max && workPrice(id, ever.work[id]) <= ever.ingots);
     $('foundry').classList.toggle('spend', some);
@@ -316,6 +338,12 @@ function sync() {
   show('waiting', !ever.started, on => $('game').classList.toggle('waiting', on));
   show('shifting', Boolean(mill.shift), on => $('field').classList.toggle('shifting', on));
 }
+// Say a shared unit once, so the numbers can be larger: 2.9 → 3.2/s, ×1.75 → 1.9.
+function change(now, next) {
+  const unit = text => /[^\d.,]*$/.exec(text)[0];
+  if (unit(now) === unit(next)) now = now.slice(0, now.length - unit(now).length);
+  return [now, now[0] === '×' ? next.replace(/^×/, '') : next];
+}
 function upgrades(gold) {
   for (const [i, b] of targets.entries()) {
     const spec = mill.upgrade(b.id);
@@ -323,13 +351,16 @@ function upgrades(gold) {
       const label = spec.name + (spec.level ? ' level ' + spec.level : '') + '. ' + explain(spec) + ' for ' + compact(spec.price) + ' gold';
       b.title = label;
       b.setAttribute('aria-label', label);
-      b.querySelector('.money b').textContent = compact(spec.price);
+      const price = compact(spec.price);
+      b.querySelector('.money b').textContent = price;
+      b.classList.toggle('dear', price.length > 5);
       b.style.setProperty('--step', (spec.milestone ?? 0) * 100 + '%');
       if (i < 3) {
         b.querySelector('.item-name').textContent = spec.name;
-        b.querySelector('.now').textContent = spec.now;
-        b.querySelector('.next').textContent = '→ ' + spec.next;
-        b.classList.toggle('long', spec.now.length + spec.next.length > 9);
+        const [now, next] = change(spec.now, spec.next);
+        b.querySelector('.now').textContent = now;
+        b.querySelector('.next').textContent = '→ ' + next;
+        b.classList.toggle('long', now.length + next.length > 10);
         b.classList.toggle('steps', spec.milestone !== null);
       } else b.querySelector('.level span').textContent = 'LV. ' + spec.level;
       b.classList.toggle('big', spec.big);

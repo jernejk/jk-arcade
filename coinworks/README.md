@@ -64,6 +64,8 @@ node --test test/catalog.test.mjs
 node test/tap-guard.cjs --check
 ```
 
+`play.test.mjs` runs the game on every pose of an [iPhone Duo and an iPhone 18 Pro](../README.md#target-phones), and folds the phone while the press is held. To see them, run `node test/device-shots.mjs coinworks/`.
+
 `pace.test.mjs` plays whole careers on expected income. Run it after touching a number in `economy.mjs`. It fails if a first factory can finish on its own, if melting down stops paying off or if new vaults drift too far apart.
 
 Update the asset list and cache version in `coinworks/sw.js` for game releases. If you change the listing, cover or screenshot, also bump the launcher cache in the root `sw.js`.

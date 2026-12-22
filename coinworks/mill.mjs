@@ -247,8 +247,12 @@ export class Mill {
     if (index < 0) return null;
     const {run} = this, level = run.levels[index], floor = index - 3;
     const price = priceOf(key, level, this.bonus.discount);
-    const stat = n => key === 'auto' ? n ? rateAt(n) + '/s' : 'Off' : key === 'value' ? compact(valueAt(n))
-      : key === 'press' ? '×' + powerAt(n) : '+' + (floorAt(n) >= 100 ? compact(floorAt(n) * 100) + '%' : percent(floorAt(n)));
+    const stat = n => key === 'auto' ? n ? rateAt(n) + '/s' : 'Off' : key === 'value' ? compact(valueAt(n), extra)
+      : key === 'press' ? '×' + (powerAt(n) < 10 ? powerAt(n) : Math.round(powerAt(n) * 10) / 10)
+      : '+' + (floorAt(n) >= 100 ? compact(floorAt(n) * 100, extra) + '%' : percent(floorAt(n)));
+    // Late in a career one level is a small step. Show enough of the number to see it.
+    let extra = 0;
+    while (extra < 2 && stat(level) === stat(level + 1)) extra++;
     const doubles = key === 'value' || floor >= 0;
     return {index, key, price, level, canBuy: run.gold >= price, now: stat(level), next: stat(level + 1),
       name: floor >= 0 ? DEVICES[this.board.rows[floor].type] : ['Auto drop', 'Coin value', 'Press power'][index],

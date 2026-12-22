@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
+import {TARGETS, serveInsets, setPose} from '../../test/devices.mjs';
 import {site} from '../../test/play-site.mjs';
 import {Mill} from '../mill.mjs';
 import {GADGETS, STAMPS, compact, goalFor, ingotsFor, workPrice} from '../economy.mjs';
@@ -104,7 +105,7 @@ for (const engine of engines) {
     await p.clock.runFor(5000);
     assert.equal(await p.locator('#lamps .on').count(), 1);
     await p.tap('#auto');
-    assert.match(await p.textContent('#auto'), /0.5\/s/);
+    assert.match(await p.textContent('#auto'), /0\.5→ 0\.8\/s/);
     assert.equal((await levels(p))[0], 1);
 
     await p.tap('#pause');
@@ -298,47 +299,87 @@ for (const engine of engines) {
     await p.waitForFunction(() => document.getElementById('heading').textContent === 'Coinworks, rebuilt');
     assert.equal(await p.textContent('.haul .ingots'), '+3');
     assert.ok(await read(p, firstEdition));
-    assert.deepEqual(await p.evaluate(async () => (await caches.keys()).filter(name => name.includes('coinworks')).map(name => name.split(':').at(-1))), ['2']);
+    assert.deepEqual(await p.evaluate(async () => (await caches.keys()).filter(name => name.includes('coinworks')).map(name => name.split(':').at(-1))), ['3']);
   });
 
-  test(engine + ' · controls and dialogs stay in reach through folds, rotation and small screens', options, async t => {
+  test(engine + ' · controls and dialogs stay in reach on an iPhone Duo, an iPhone 18 Pro and other screens', options, async t => {
     const {p, base} = await session(t, engine, {serviceWorkers: 'block'});
+    await serveInsets(p, base);
     const gadgets = [['boxing', 3], ['stars', 2], ['blade', 2], ['encore', 4], ['wind', 1]].map(([id, level]) => ({id, level}));
-    await visit(p, base, factory({stage: 19, gold: 2.4e8, levels: [17, 25, 12, 21, 20, 18], gadgets, fitted: ['fan', 'punch', 'punch'], capsules: 2, vaults: 3, ingots: 21},
-      {best: 21, vault: 4, melts: 2, ingots: 31, work: {twin: 1, alloy: 3, hopper: 2, mechanic: 1, bracket: 1}}));
+    // Late in a career, where prices and goals take the most room.
+    await visit(p, base, factory({stage: 47, gold: 6.4e16, levels: [45, 74, 43, 73, 72, 71], gadgets, fitted: ['fan', 'punch', 'punch'], capsules: 2, vaults: 9, ingots: 1880},
+      {best: 47, vault: 9, melts: 22, ingots: 3100, work: {twin: 1, alloy: 3, hopper: 2, mechanic: 1, bracket: 1}}));
     await p.clock.runFor(500);
     await p.evaluate(() => { window.sameGame = document; });
-    for (const [width, height] of [[382, 580], [382, 678], [867, 669], [951, 585], [669, 867], [320, 480], [844, 390], [1280, 800], [390, 844], [412, 915]]) {
-      await p.setViewportSize({width, height});
-      await p.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height]);
+    const others = [[382, 678], [867, 669], [320, 480], [844, 390], [1280, 800], [390, 844], [412, 915]]
+      .map(([width, height]) => ({name: 'other', width, height, inset: {top: 0, right: 0, bottom: 0, left: 0}}));
+    for (const pose of [...TARGETS, ...others]) {
+      const {name, width, height, inset} = pose, label = name + ' ' + width + '×' + height;
+      await setPose(p, pose);
       await p.clock.runFor(100);
-      const measure = () => p.evaluate(() => {
+      const measure = () => p.evaluate(({top, right, bottom, left, fold}) => {
         if (document !== window.sameGame) return ['document replaced'];
         const issues = [];
         for (const el of document.querySelectorAll('#game button:not([hidden])')) {
           const r = el.getBoundingClientRect();
-          if (r.top < -.5 || r.bottom > innerHeight + .5 || r.left < -.5 || r.right > innerWidth + .5 ||
+          if (r.top < top - .5 || r.bottom > innerHeight - bottom + .5 || r.left < left - .5 || r.right > innerWidth - right + .5 ||
             r.width < 43.9 || r.height < 43.9 || !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) issues.push([el.id, r.toJSON()]);
+          // Nothing to tap lies across the fold of an open iPhone Duo.
+          if (fold && r.left < innerWidth / 2 + 23 && r.right > innerWidth / 2 - 23) issues.push([el.id, 'on the fold', r.toJSON()]);
+        }
+        const range = document.createRange();
+        for (const el of document.querySelectorAll('.cost b, .face b, #progress-count, #ingots')) {
+          range.selectNodeContents(el);
+          const text = range.getBoundingClientRect(), box = el.closest('.cost, .face, .progress, #foundry').getBoundingClientRect();
+          if (text.left < box.left || text.right > box.right) issues.push([el.textContent, 'spills', text.left - box.left, box.right - text.right]);
         }
         return issues;
-      });
+      }, {...inset, fold: ['duo-open', 'duo-app-open', 'duo-app-open-short'].includes(name)});
       // The page lays itself out again on the browser's own next frame.
       let issues = await measure();
       for (let i = 0; i < 40 && issues.length; i++) { await p.waitForTimeout(50); issues = await measure(); }
-      assert.deepEqual(issues, [], width + '×' + height + ': ' + JSON.stringify(issues));
+      assert.deepEqual(issues, [], label + ': ' + JSON.stringify(issues));
       await machineVisible(p);
       for (const opener of ['#foundry', '#capsule', '#stage', '#pause']) {
         await p.tap(opener);
-        const page = await p.evaluate(() => {
+        const page = await p.evaluate(({top, right, bottom, left}) => {
           const menu = document.getElementById('menu'), r = menu.getBoundingClientRect(), close = document.getElementById('close-menu').getBoundingClientRect();
           const small = [...menu.querySelectorAll('button, a')].filter(b => { const s = b.getBoundingClientRect(); return s.width < 43.9 || s.height < 43.9 || s.left < r.left || s.right > r.right; });
-          return {inside: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, sideways: menu.scrollWidth - menu.clientWidth,
+          return {inside: r.top >= top && r.bottom <= innerHeight - bottom && r.left >= left && r.right <= innerWidth - right, sideways: menu.scrollWidth - menu.clientWidth,
             close: document.elementFromPoint(close.x + close.width / 2, close.y + close.height / 2)?.closest('#close-menu') !== null, small: small.map(b => b.textContent)};
-        });
-        assert.deepEqual(page, {inside: true, sideways: 0, close: true, small: []}, opener + ' at ' + width + '×' + height);
+        }, inset);
+        assert.deepEqual(page, {inside: true, sideways: 0, close: true, small: []}, opener + ' at ' + label);
         await p.tap('#close-menu');
       }
     }
+  });
+
+  test(engine + ' · unfolding an iPhone Duo keeps the press held, and folding it keeps a panel open', options, async t => {
+    const {p, base} = await session(t, engine, {serviceWorkers: 'block'});
+    await serveInsets(p, base);
+    const pose = name => setPose(p, TARGETS.find(target => target.name === name));
+    await visit(p, base, factory());
+    await pose('duo-app-folded');
+    await p.evaluate(() => { window.sameGame = document; });
+    await p.locator('#drop').hover();
+    await p.mouse.down();
+    await p.clock.runFor(400);
+    await pose('duo-app-open');
+    await p.clock.runFor(450);
+    assert.equal(await p.textContent('#drop-text'), 'Let go!');
+    await p.mouse.up();
+    await p.clock.runFor(4000);
+    assert.equal(await p.locator('#lamps .on').count(), 1);
+
+    await p.tap('#foundry');
+    await p.locator('.node[data-id=mechanic]').tap();
+    for (const name of ['duo-app-folded', 'duo-app-folded-landscape', 'duo-app-open-turned', 'duo-app-open-portrait']) {
+      await pose(name);
+      assert.equal(await p.textContent('#heading'), 'Workshop');
+      assert.equal(await p.locator('.node[data-id=mechanic]').getAttribute('aria-pressed'), 'true');
+      await p.locator('#close-menu').click({trial: true});
+    }
+    assert.ok(await p.evaluate(() => window.sameGame === document));
   });
 
   test(engine + ' · no storage, audio unavailable, keyboard and single-click controls', options, async t => {
@@ -355,7 +396,7 @@ for (const engine of engines) {
     await p.clock.runFor(6000);
     assert.equal(await p.locator('#lamps .on').count(), 1);
     await p.keyboard.press('1');
-    assert.match(await p.textContent('#auto'), /0.5\/s/);
+    assert.match(await p.textContent('#auto'), /0\.5→ 0\.8\/s/);
     await p.keyboard.press('m');
     assert.match(await p.textContent('#notice'), /Sound off/);
     // Switch devices and screen readers click without holding. One click empties the hopper.

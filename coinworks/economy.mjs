@@ -7,15 +7,16 @@ export const DEVICES = {belt: 'Conveyor', punch: 'Puncher', fan: 'Blower', speak
 
 // ---- Numbers -------------------------------------------------------------
 const units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'Ud', 'Dd', 'Td'];
-export function compact(n) {
+// `extra` decimals tell close numbers apart, and shorten 1,824 to 1.82K.
+export function compact(n, extra) {
   if (!Number.isFinite(n)) return '∞';
-  if (n < 10000) return (n < 10 && n % 1 > .04 ? Math.round(n * 10) / 10 : Math.floor(n + 1e-6)).toLocaleString('en-US');
+  if (n < (extra === undefined ? 10000 : 1000)) return (n < 10 && n % 1 > .04 ? Math.round(n * 10) / 10 : Math.floor(n + 1e-6)).toLocaleString('en-US');
   let power = Math.floor(Math.log10(n) / 3 + 1e-9);
   if (power >= units.length) {
     const e = Math.floor(Math.log10(n) + 1e-9);
     return (Math.floor(n / 10 ** e * 100 + 1e-6) / 100) + 'e' + e;
   }
-  const scaled = n / 1000 ** power, digits = scaled >= 100 ? 1 : 10;
+  const scaled = n / 1000 ** power, digits = 10 ** ((scaled < 100) + (extra ?? 0));
   // A narrow space keeps 5 Oc from reading as fifty.
   return (Math.floor(scaled * digits + 1e-6) / digits) + (power > 4 ? '\u202f' : '') + units[power];
 }

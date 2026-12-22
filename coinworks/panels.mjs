@@ -27,6 +27,8 @@ export function panels(app) {
   const button = (label, onclick, style = '') => h('button', {class: 'menu-button ' + style, onclick}, label);
   const link = (label, onclick) => h('button', {class: 'under', onclick}, label);
   const ingots = (n, sign = '') => h('span', {class: 'ingots'}, icon('ingot'), sign + compact(n));
+  // One column, or side by side on a phone lying down.
+  const halves = (...sides) => h('div', {class: 'halves'}, sides.map(side => h('div', {}, side)));
 
   // ---- Gadgets ------------------------------------------------------------
   function capsule() {
@@ -126,14 +128,17 @@ export function panels(app) {
         app.sound.play('click');
       }}, icon(g.id), GADGETS[g.id].name)));
     open('Melt it all down?', [
-      h('div', {class: 'haul'}, icon('furnace'), h('span', {}, ingots(mill.ingots, '+'), h('small', {}, 'from ' + plural(run.vaults, 'vault') + ' this run'))),
-      h('p', {}, 'The factory starts over at ', h('b', {}, 'Stage ' + (1 + Math.min(ever.work.head, Math.floor(ever.best / DISTRICT)) * DISTRICT)),
-        '. Gold, upgrades and gadgets melt. Your workshop and stamps stay, and ingots buy boosts that last forever.'),
-      choice && [h('p', {class: 'label'}, limit > 1 ? 'Keep two gadgets' : 'Keep one gadget', h('small', {}, 'Comes back at level ' + (1 + ever.work.shelf) + (ever.work.shelf ? ' or lower' : ''))), choice],
-      h('button', {class: 'menu-button hot', onclick: () => app.melt(keepsakes)}, 'Melt down for ', ingots(mill.ingots, '+')),
-      button('Keep running', close),
+      halves([
+        h('div', {class: 'haul'}, icon('furnace'), h('span', {}, ingots(mill.ingots, '+'), h('small', {}, 'from ' + plural(run.vaults, 'vault') + ' this run'))),
+        h('p', {}, 'The factory starts over at ', h('b', {}, 'Stage ' + (1 + Math.min(ever.work.head, Math.floor(ever.best / DISTRICT)) * DISTRICT)),
+          '. Gold, upgrades and gadgets melt. Your workshop and stamps stay, and ingots buy boosts that last forever.'),
+      ], [
+        choice && [h('p', {class: 'label'}, limit > 1 ? 'Keep two gadgets' : 'Keep one gadget', h('small', {}, (ever.work.shelf ? 'up to level ' : 'back at level ') + (1 + ever.work.shelf))), choice],
+        h('button', {class: 'menu-button hot', onclick: () => app.melt(keepsakes)}, 'Melt down for ', ingots(mill.ingots, '+')),
+        button('Keep running', close),
+      ]),
       h('p', {class: 'foot'}, vaultName(vault) + ' at Stage ' + vault * DISTRICT + ' would add ' + plural(more, 'ingot') + (vault > ever.vault ? ', doubled the first time.' : '.')),
-    ]);
+    ], {style: 'lean'});
   }
 
   // ---- Stages and stamps --------------------------------------------------
@@ -158,7 +163,7 @@ export function panels(app) {
       }}, coinSprite(locked ? -1 : 0, i), locked ? 'Stage ' + s.stage : s.name);
     }));
     describe(ever.stamp);
-    open('Stage ' + compact(run.stage), [
+    open('Stage ' + compact(run.stage), [halves([
       h('p', {class: 'lead'}, board.name),
       h('ol', {class: 'route', 'aria-label': 'Stages to the next vault'}, Array.from({length: DISTRICT}, (_, i) => {
         const n = first + i, kind = isVault(n) ? 'vault' : hasCapsule(n) ? 'capsule' : null;
@@ -166,10 +171,12 @@ export function panels(app) {
       })),
       h('p', {}, board.vault ? 'A vault leaks. The white notch shows how far your current pace can fill it, so earn faster rather than longer.'
         : vaultName(vault) + ' waits at Stage ' + vault * DISTRICT + ' with ' + plural(ingotsFor(vault) * (vault > ever.vault ? 2 : 1), 'ingot') + ' inside.'),
+    ], [
       h('p', {class: 'label'}, 'Stamps', h('small', {}, 'Struck into every coin for a whole run')),
       grid, status,
+    ]),
       fresh ? button('Back to the workshop', () => workshop(true), 'go') : button('Play', close, 'go'),
-    ], {freeze: fresh, onclose: fresh ? app.start : null});
+    ], {style: 'lean', freeze: fresh, onclose: fresh ? app.start : null});
   }
 
   // ---- Pause and help -----------------------------------------------------
@@ -181,17 +188,18 @@ export function panels(app) {
       app.save();
       paused();
     }}, label + ' · ' + (key === 'muted' ? ever.muted ? 'Off' : 'On' : ever[key] ? 'On' : 'Off'));
-    open('Paused', [
+    open('Paused', [halves([
       h('div', {class: 'stats'}, [['Best stage', compact(ever.best + 1)], ['Runs', compact(ever.melts + 1)], ['Played', span(ever.time)],
         ['This run', span(run.time)], ['Coins ground', compact(ever.ground)], ['Perfect strikes', compact(ever.perfects)]].map(([label, n]) => h('span', {}, label, h('b', {}, n)))),
       button('Resume', close, 'go'),
+    ], [
       h('div', {class: 'pair'}, toggle('Sound', 'muted', app.sync), navigator.vibrate ? toggle('Vibration', 'buzz') : button('How to play', help)),
       h('div', {class: 'pair'}, button('Workshop', workshop), button('Stamps', route)),
       navigator.vibrate && button('How to play', help),
       h('a', {class: 'menu-button', href: '../#coinworks'}, 'Back to JK’s Arcade'),
       h('small', {}, app.persistent ? 'Progress saves automatically in this browser.' : 'Storage is unavailable. Progress lasts for this visit.'),
       link('Start over', reset),
-    ], {freeze: true, keep: true});
+    ])], {freeze: true, keep: true});
   }
   function help() {
     const line = (id, ...text) => h('li', {}, icon(id), h('span', {}, ...text));

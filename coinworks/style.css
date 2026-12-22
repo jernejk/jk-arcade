@@ -23,6 +23,8 @@
   --hot: linear-gradient(#ffe36b, #ff9d2b 12%, #ff6a24 50%, #ea3a1c 51%, #e0401d 88%, #ff7a3a);
   --dark: linear-gradient(#384f78,#202e50);
   --text: 0 .12em 0 #142343;
+  /* The widest a dialog may be. */
+  --room: calc((100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))*.94);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html {
@@ -203,6 +205,7 @@ button:active { transform: translateY(.22rem); filter: brightness(1.08); }
 }
 #foundry .icon { position: absolute; top: -.62rem; font-size: 4.3rem; filter: drop-shadow(0 .18rem 0 #180d30a0); }
 #ingots { position: relative; font-weight: 400; font-size: 1.62rem; line-height: 1.12; padding-bottom: .1rem; color: #ffe9a6; text-shadow: -.1em 0 #24163f,.1em 0 #24163f,0 -.1em #24163f,0 .14em #24163f; }
+#ingots.small { font-size: 1.36rem; }
 #foundry.earned #ingots { color: #b7ff8a; }
 #foundry.spend { background: linear-gradient(#7d56b0,#472d83); }
 #foundry.urgent, #foundry.spend { animation: urge 1.6s ease-in-out infinite; }
@@ -393,7 +396,7 @@ button:active { transform: translateY(.22rem); filter: brightness(1.08); }
 #capsule.ready { color: #fff; font-size: 1.95rem; animation: urge 1.3s ease-in-out infinite; }
 #capsule.ready::before { background: linear-gradient(#ff9ad8,#f0439f 45%,#c81e7e 52%,#d93090); border-color: #4a0f3a; box-shadow: inset 0 .2rem 0 #ffffff80, 0 .15rem 0 #5a1c12; }
 #capsule.ready .icon { font-size: 4rem; filter: none; margin-block: -.5rem; }
-#capsule-count { font-weight: 400; font-size: 1.35rem; min-width: 1.9rem; line-height: 1.7rem; text-align: center; background: #fff; color: #b3176d; border-radius: 1rem; text-shadow: none; }
+#capsule-count { font-weight: 400; font-size: max(1.35rem,11px); min-width: 1.9rem; line-height: 1.7rem; text-align: center; background: #fff; color: #b3176d; border-radius: 1rem; text-shadow: none; }
 
 /* ---- Controls ---- */
 .controls { display:flex; flex-direction:column; gap: .63rem; }
@@ -516,15 +519,17 @@ h1 { display:none; margin:0; }
 .melting .controls, .melting .tray, .melting .dashboard { pointer-events: none; filter: saturate(.55) brightness(.8); transition: filter .5s; }
 .melting :is(#motors,#mechanic,#piggy,#notice) { opacity: 0; pointer-events: none; transition: opacity .3s; }
 
-/* ---- Wide and low screens ---- */
+/* ---- Wide and low screens ----
+   game.mjs measures the space. The factory uses rem and the controls beside it use --u. */
 .wide #game {
-  flex-direction:row;
-  align-items:center;
-  justify-content:center;
-  padding:0; width:auto; height:auto;
-  gap:4.8rem;
+  display: grid;
+  grid-template-columns: var(--factory) var(--panel);
+  column-gap: var(--gutter);
+  width: auto; height: auto;
+  padding: 0;
 }
-.wide .cabinet { height:75rem; width:53rem; flex:none; --rail:2.15rem; border-radius: 2.5rem; }
+.wide .cabinet, .wide .controls { height: var(--tall); }
+.wide .cabinet { --rail: 2.15rem; border-radius: 2.5rem; }
 .wide .dashboard { height:8rem; padding-inline:1.75rem 1.42rem; gap:1.3rem; }
 .wide .wallet { font-size:3.15rem; padding-left:4.5rem; height:4.7rem; }
 .wide .wallet img { width:6.3rem; left:-1.7rem; top:-.5rem; }
@@ -536,50 +541,22 @@ h1 { display:none; margin:0; }
 .wide #foundry { width: 6.4rem; height: 5.7rem; }
 .wide #foundry .icon { font-size: 5.4rem; top: -.8rem; }
 .wide #ingots { font-size: 1.95rem; }
+.wide #ingots.small { font-size: 1.62rem; }
 .wide .small-logo { display:none; }
 .wide .motor { height:5.3rem; min-width:12rem; }
 .wide .motor .face { min-width:11.2rem; height:4.23rem; border-radius: 1.35rem; }
-.wide .motor .level { font-size:1.35rem; padding:.15rem .8rem; }
+.wide .motor .level { font-size:max(1.35rem,11px); padding:.15rem .8rem; }
 .wide .motor .money { font-size:2.35rem; }
-.wide .money img { width:2.74rem; height:2.74rem; }
+.wide .motor .money img { width:2.74rem; height:2.74rem; }
 .wide .tray { height: 6.4rem; padding: .5rem 1rem .75rem; gap: .9rem; }
 .wide .socket { height: 4.7rem; max-width: 6.2rem; }
 .wide .socket .icon { font-size: 4.5rem; }
-.wide .socket b { font-size: 1.5rem; line-height: 1.7rem; min-width: 1.9rem; }
+.wide .socket b { font-size: max(1.5rem,11px); line-height: 1.7rem; min-width: 1.9rem; }
 .wide #gadgets { gap: .55rem; }
 .wide #capsule { min-width: 13rem; font-size: 1.9rem; }
 .wide #capsule .icon { font-size: 4.5rem; }
 .wide #capsule.ready { font-size: 2.4rem; }
 .wide #capsule.ready .icon { font-size: 5.3rem; }
-.wide .controls { width:36rem; height:74rem; gap:1.9rem; justify-content:center; }
-.wide h1 { display:block; margin-bottom:.4rem; }
-.wide h1 img {
-  display:block;
-  width: 100%;
-  filter: drop-shadow(0 .55rem .06rem #10325d38) drop-shadow(0 .8rem 1.4rem #10325d2e);
-}
-.wide #shop { grid-template-columns: 100%; gap:1.15rem; }
-.wide .item {
-  height: 9.8rem; border-radius:2.05rem;
-  padding:.65rem 1.08rem .95rem .6rem;
-  grid-template-columns: 8.25rem 1fr 9.8rem;
-  grid-template-rows: 55% 45%;
-  font-size:2.7rem;
-  column-gap: .45rem; justify-items:start;
-  box-shadow: inset 0 .32rem .15rem #acffffaa, inset 0 -.47rem .07rem #13336d9e, 0 .3rem 0 #101d3f,0 .55rem .95rem #0a335275;
-}
-.wide .item-icon { width:7.4rem; height:7.65rem; justify-self:center; }
-.wide .icon.item-icon { height: auto; margin: 0; }
-.wide .item-name { margin-bottom:.2rem; }
-.wide .item-info { font-size:1.72rem; gap:.7rem; }
-.wide .item.long .item-info { font-size:1.5rem; }
-.wide .cost { grid-area: 1/3/3/4; width:100%; height:4.8rem; border-radius:1.35rem; align-self:center; font-size:2.35rem; }
-.wide .press { gap:1.1rem; }
-.wide .charge { height:3.8rem; gap:.9rem; padding:.32rem 1.2rem .36rem .12rem; }
-.wide .charge .icon { font-size: 5rem; margin: -1rem -.3rem -.9rem .2rem; }
-.wide #cells { height: 2.2rem; gap: .22rem; }
-.wide #lamps i { width: 1.85rem; }
-.wide .drop { height:9.4rem; font-size:4.05rem; border-radius:2.65rem; }
 .wide #notice { font-size: 2.4rem; }
 .wide #notice small { font-size:1.65rem; }
 .wide #notice.party { font-size:3.6rem; }
@@ -588,7 +565,50 @@ h1 { display:none; margin:0; }
 .wide #piggy { font-size: 8.6rem; }
 .wide #mechanic { width: 7.6rem; height: 7.6rem; }
 .wide #mechanic .icon { font-size: 7.4rem; }
-.wide #mechanic small { font-size: 1.5rem; }
+.wide #mechanic small { font-size: max(1.5rem,11px); }
+.wide .controls { gap: calc(1.9*var(--u)); justify-content: center; }
+.wide h1 { display: block; margin-bottom: calc(0.4*var(--u)); }
+.wide h1 img {
+  display:block;
+  width: 100%;
+  filter: drop-shadow(0 .55rem .06rem #10325d38) drop-shadow(0 .8rem 1.4rem #10325d2e);
+}
+.wide #shop { grid-template-columns: 100%; gap: calc(1.15*var(--u)); }
+.wide .item {
+  height: calc(9.8*var(--u)); border-radius: calc(2.05*var(--u));
+  padding: calc(0.65*var(--u)) calc(1.08*var(--u)) calc(0.95*var(--u)) calc(0.6*var(--u));
+  grid-template-columns: calc(8.25*var(--u)) 1fr calc(9.8*var(--u));
+  grid-template-rows: 55% 45%;
+  font-size: calc(2.7*var(--u));
+  column-gap: calc(0.45*var(--u)); justify-items:start;
+  box-shadow: inset 0 .32rem .15rem #acffffaa, inset 0 -.47rem .07rem #13336d9e, 0 .3rem 0 #101d3f,0 .55rem .95rem #0a335275;
+}
+.wide .item-icon { width: calc(7.4*var(--u)); height: calc(7.65*var(--u)); justify-self:center; }
+.wide .icon.item-icon { height: auto; margin: 0; }
+.wide .item-name { margin-bottom: calc(0.2*var(--u)); }
+.wide .item-info { font-size: calc(1.72*var(--u)); gap: calc(0.6*var(--u)); }
+.wide .item.long .item-info { font-size: calc(1.5*var(--u)); }
+.wide .cost { grid-area: 1/3/3/4; width:100%; height: calc(4.8*var(--u)); border-radius: calc(1.35*var(--u)); align-self:center; font-size: calc(2.35*var(--u)); }
+.wide .cost img { width: calc(2.74*var(--u)); height: calc(2.74*var(--u)); }
+.wide .dear .cost .money { font-size: .78em; }
+.wide .dear .cost img { width: calc(2.4*var(--u)); height: calc(2.4*var(--u)); }
+.wide .press { gap: calc(1.1*var(--u)); }
+.wide .charge { height: calc(3.8*var(--u)); gap: calc(0.9*var(--u)); padding: calc(0.32*var(--u)) calc(1.2*var(--u)) calc(0.36*var(--u)) calc(0.12*var(--u)); }
+.wide .charge .icon { font-size: calc(5*var(--u)); margin: calc(-1*var(--u)) calc(-0.3*var(--u)) calc(-0.9*var(--u)) calc(0.2*var(--u)); }
+.wide #cells { height: calc(2.2*var(--u)); gap: calc(0.22*var(--u)); }
+.wide #lamps { gap: calc(0.3*var(--u)); }
+.wide #lamps i { width: calc(1.85*var(--u)); }
+.wide .drop { height: calc(9.4*var(--u)); font-size: calc(4.05*var(--u)); border-radius: calc(2.65*var(--u)); }
+/* Held open in two hands. An iPhone Duo folds down the middle, so the gap goes there. */
+.split #game {
+  justify-self: start;
+  margin-left: max(10px,calc(50vw - env(safe-area-inset-left,0px) - var(--gutter)/2 - var(--factory)));
+}
+.split .controls { gap: calc(1.6*var(--u)); }
+.split .item { grid-template-columns: calc(8.25*var(--u)) 1fr calc(10.6*var(--u)); }
+.split h1 { flex: 1; min-height: 0; margin: 0; }
+.split h1 img { height: 100%; object-fit: contain; }
+.split .drop { height: calc(10.4*var(--u)); font-size: calc(4.5*var(--u)); }
 
 .compact .dashboard { height: 5.85rem; }
 .compact .tray { height: 4.5rem; }
@@ -600,40 +620,46 @@ h1 { display:none; margin:0; }
 .compact .motor .level { top: -.22rem; }
 .compact #mechanic { top: 1%; }
 .compact #banner b { font-size: 3.2rem; }
-.low #game { gap:2rem; }
-.low .cabinet { width: 42rem; height: 52rem; --rail: 1.5rem; }
-.low .dashboard { height:6.8rem; padding-inline:1.2rem .72rem; gap:.68rem; }
+.low .cabinet { --rail: 1.5rem; }
+.low .dashboard { height: max(6.8rem,50px); grid-template-columns: 1fr 1.2fr auto auto; padding-inline: 1rem .7rem; gap: .6rem; }
 .low .round { width: 4.6rem; }
-.low .progress { height:1.9rem; }
-.low #progress-count { font-size: 1.4rem; }
-.low .wallet { font-size:2.4rem; padding-left:3.65rem; height:3.8rem; }
+.low .progress { height:1.95rem; }
+.low #progress-count { font-size: max(1.5rem,11px); }
+.low .wallet { font-size:2.25rem; padding:0 .4rem 0 3.75rem; height:3.8rem; }
 .low .wallet img { width:5rem; left:-1.1rem; top:-.48rem; }
 .low .stage { font-size:2rem; }
 .low #foundry { width: 5.3rem; height: 4.9rem; }
 .low #foundry .icon { font-size: 4.4rem; top: -.6rem; }
 .low #ingots { font-size: 1.7rem; }
-.low .tray { height: 5.4rem; padding: .35rem .7rem .6rem; }
+.low .tray { height: max(6rem,46px); padding: .35rem .7rem .6rem; gap: .6rem; }
 .low .socket { height: 4rem; }
 .low .socket .icon { font-size: 3.8rem; }
 .low #capsule { min-width: 11rem; }
 .low #capsule .icon, .low #capsule.ready .icon { font-size: 4.1rem; }
-.low .controls { height:52rem; width:31rem; gap:1.5rem; }
-.low h1 {display:none;}
-.low .small-logo {display:block;}
+.low .small-logo { display: block; }
+.low .motor { height: 6rem; }
 .low .motor .face { height:3.85rem; min-width:10rem; }
-.low .item { height:10rem; grid-template-columns:6rem 1fr 8.9rem; font-size:2.3rem; }
-.low .item-icon {width:6rem; height:6rem;}
-.low .drop {height:9.7rem; font-size:3.35rem; }
-.low .item-info { font-size:1.5rem; gap:.45rem; }
-.low .item.long .item-info { font-size: 1.2rem; }
-.low .cost { font-size:2rem; }
+.low .motor .level { top: -.15rem; }
 .low #piggy { font-size: 7rem; }
-@media (max-height: 425px) and (orientation:landscape) {
-  .low .motor { height:6rem; }
-  .low .motor .level { top:.05rem; }
-  .low .dashboard { gap:.5rem; padding-inline:.85rem .65rem; }
-  .low .tray { height: 6.4rem; }
+.low #mechanic { width: 6.6rem; height: 6.6rem; }
+.low #mechanic .icon { font-size: 6.2rem; }
+.low .controls { display: grid; justify-content: stretch; grid-template-rows: minmax(0,2.15fr) minmax(0,1fr); gap: calc(0.8*var(--u)); }
+.low h1 { display: none; }
+.low #shop { grid-auto-rows: minmax(0,1fr); gap: calc(0.8*var(--u)); }
+.low .item {
+  height: auto; padding-block: calc(0.4*var(--u)) calc(0.7*var(--u));
+  grid-template-columns: calc(5.8*var(--u)) 1fr calc(10.2*var(--u));
+  font-size: calc(2.35*var(--u));
 }
+.low .item-icon { width: calc(5.4*var(--u)); height: calc(5.6*var(--u)); }
+.low .item-info { font-size: calc(1.55*var(--u)); gap: calc(0.4*var(--u)); }
+.low .item.long .item-info { font-size: calc(1.35*var(--u)); }
+.low .cost { height: calc(4.6*var(--u)); font-size: calc(2.2*var(--u)); }
+.low .press { grid-template-rows: auto minmax(0,1fr); gap: calc(0.7*var(--u)); }
+.low .charge { height: calc(3*var(--u)); }
+.low .charge .icon { font-size: calc(4.2*var(--u)); margin-block: calc(-0.8*var(--u)) calc(-0.7*var(--u)); }
+.low #cells { height: calc(1.8*var(--u)); }
+.low .drop { height: auto; font-size: calc(3.7*var(--u)); }
 @media (max-width: 352px) and (orientation:portrait) {
   .dashboard { padding-inline: 1.14rem .72rem; gap:.45rem; }
   .motor .level { top: -.1rem !important; }
@@ -645,9 +671,12 @@ dialog {
   background: transparent;
   color: var(--ink);
   border: none;
-  width: min(426px,94vw);
-  max-width:100%;
-  max-height: min(96%,calc(100dvh - 18px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));
+  /* Centre on the safe area. On an iPhone Duo it stops short of the status column on one side. */
+  inset: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  margin: auto;
+  width: min(426px,var(--room));
+  max-width: none;
+  max-height: calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*.97);
   border-radius: 23px;
   font:600 15px/1.42 Rubik,sans-serif;
   box-shadow: 0 12px 48px #071e45a6;
@@ -676,7 +705,7 @@ dialog[open] { animation:appear .18s cubic-bezier(.4,.1,.25,1.4); }
 #panel p.label { font: 19px/1.1 Lilita,sans-serif; margin: 4px 0 8px; }
 #panel p.label small { display: inline; margin-left: 8px; font: 600 13px/1.2 Rubik,sans-serif; }
 #panel small { display:block; font-size: 13px; color:#405473; }
-#panel > small { text-align: center; margin-top: 12px; }
+#panel > small, .halves > div > small { text-align: center; margin-top: 12px; }
 .menu-button {
   display:flex;
   align-items: center;
@@ -751,7 +780,7 @@ dialog[open] { animation:appear .18s cubic-bezier(.4,.1,.25,1.4); }
 .rows .icon { font-size: 54px; }
 
 /* The workshop is a sheet of blueprint. */
-dialog.workshop { width: min(800px,94vw); }
+dialog.workshop { width: min(800px,var(--room)); }
 .workshop .dialog-box { background: #184b86 linear-gradient(#ffffff14 1px,transparent 1px) 0 0 / 100% 17px; }
 .workshop .dialog-box, .workshop .blueprint { background-image: linear-gradient(#ffffff17 1px,transparent 1px),linear-gradient(90deg,#ffffff17 1px,transparent 1px); background-size: 17px 17px; }
 #menu.workshop #panel { padding: 10px 14px 16px; color: #e8f6ff; }
@@ -790,7 +819,9 @@ dialog.workshop { width: min(800px,94vw); }
 .stamp-choice canvas { width: 46px; }
 #panel .stamp-choice small { font: 600 12px/1.25 Rubik,sans-serif; color: #cfeaff; text-shadow: none; }
 
-.keep { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; margin-bottom: 4px; }
+.keep { display: grid; grid-template-columns: repeat(auto-fit,minmax(58px,1fr)); gap: 5px; margin-bottom: 4px; }
+/* Six take one row where they fit and two rows of three elsewhere. */
+.keep:has(:nth-child(6)) { grid-template-columns: repeat(auto-fit,minmax(max(57px,min(90px,(372px - 100%)*99)),1fr)); }
 .keep button { display: grid; justify-items: center; gap: 1px; padding: 4px 2px 7px; font-size: 12px; line-height: 1.15; text-align: center; border: 2.5px solid #d6bd7c; border-radius: 13px; background: #fbe9b9; }
 .keep .icon { font-size: 50px; }
 .keep button[aria-pressed=true] { border-color: #1a8f3c; background: #d9f7b9; box-shadow: 0 0 0 2px #1a8f3c; }
@@ -821,7 +852,7 @@ dialog.workshop { width: min(800px,94vw); }
 .rules li { display: grid; grid-template-columns: 48px 1fr; gap: 11px; align-items: center; }
 .rules .icon { font-size: 48px; }
 .rules b { color: #b1460b; }
-@media (min-width: 700px) {
+@media (min-width: 700px), (min-width: 560px) and (orientation: landscape) {
   .bench { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
   .detail { top: 74px; bottom: auto; margin-top: 29px; }
 }
@@ -834,11 +865,31 @@ dialog.workshop { width: min(800px,94vw); }
   .node > .icon { font-size: 37px; }
   .detail { margin-top: 5px; }
 }
-@media (min-width: 700px) and (max-height: 640px) { .detail { margin-top: 0; } }
-@media (min-width: 700px) and (max-height: 550px) {
-  dialog { width: min(560px,94vw); }
+@media (min-width: 560px) and (max-height: 640px) and (orientation: landscape) { .detail { margin-top: 0; } }
+/* A phone lying down has width to spare and little height. */
+@media (max-height: 550px) and (orientation: landscape) {
+  dialog { width: min(720px,var(--room)); }
+  .dialog-box header { padding-block: 10px 11px; }
+  .dialog-box .round { top: 2px; }
+  #panel { padding: 12px 18px 13px; }
+  .halves { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 20px; align-items: center; }
+  .lean .halves { grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); }
+  .haul > .icon { font-size: 74px; }
+  .stats { margin-bottom: 0; }
+  .stats b { font-size: 18px; }
+  .keep { grid-template-columns: repeat(auto-fit,minmax(52px,1fr)); }
+  .keep .icon { font-size: 40px; }
+  .keep button { font-size: 11px; padding-inline: 0; }
+  .route li { height: 58px; }
+  .route li .icon { font-size: 35px; }
+  .stamps { grid-template-columns: repeat(auto-fill,minmax(46px,1fr)); }
+  .stamps canvas { max-width: 40px; }
+  .stamps button { font-size: 11px; }
+  #panel .perk { margin-bottom: 0; }
+  .rows, .rules { grid-template-columns: 1fr 1fr; }
+  .rules { gap: 8px 18px; font-size: 13px; }
+  .rules .icon { font-size: 42px; }
   /* Capsule cards stand side by side. */
-  dialog.capsules { width: min(800px,94vw); }
   .capsules .cards { grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
   .capsules .card { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 2px; padding: 8px 9px 11px; text-align: center; }
   .capsules .card .icon { font-size: 66px; }

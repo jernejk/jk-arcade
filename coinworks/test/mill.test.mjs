@@ -512,13 +512,15 @@ test('numbers stay short from the first coin to the last vault', () => {
     last = goalFor(stage);
   }
   // Neither do labels: no level of anything may show a rounding error.
-  const m = load(), read = (text, where) => assert.doesNotMatch(text, /\d\.\d{3}|NaN|undefined|Infinity/, where);
+  const m = load(), read = (text, where) => assert.doesNotMatch(text, /\d\.\d{4}|NaN|undefined|Infinity/, where);
   for (const id in GADGETS) for (let level = 1; level <= TOP_LEVEL; level++) read(GADGETS[id].text(level, [0, 1]), id + level);
   for (const id in WORKSHOP) for (let level = 0; level <= WORKSHOP[id].max; level++) read(WORKSHOP[id].text(level), id + level);
   for (const [i, id] of UPGRADES.entries()) {
     for (let level = 0; level < 200; level++) {
       m.run.levels[i] = level;
-      read(m.upgrade(id).now, id + level);
+      const {now, next} = m.upgrade(id);
+      read(now, id + level);
+      assert.notEqual(now, next, id + level + ' looks like it does nothing');
     }
   }
 });
