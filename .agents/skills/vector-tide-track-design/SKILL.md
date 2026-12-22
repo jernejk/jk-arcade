@@ -21,7 +21,7 @@ Read [Vector Tide's README](../../../vector-tide/README.md). Keep route shape, h
 
 ## 3. Verify the way players enter
 
-- Run relevant existing tests in `test/` (look for `vector-*.test.mjs`); add focused checks for shared anchors, clearance or exact-once track cues when changing them. Test Race and Scenic through the real entry links or menu, including steering/road readability, audio unlock, finish or loop, and reverse when supported. Check a phone-sized landscape viewport and warm-cache upgrade when changing cached assets.
+- Run relevant existing tests in `test/` (look for `vector-*.test.mjs`); add focused checks for shared anchors, clearance or exact-once track cues when changing them. Test Race and Scenic through the real entry links or menu, including steering/road readability, audio unlock, finish or loop, and reverse when supported. Check the landscape poses of the target phones, the iPhone Duo and the iPhone 18 Pro, with `node test/device-shots.mjs vector-tide/ --only 'landscape|open'` (see the `jk-arcade` skill), and a warm-cache upgrade when changing cached assets.
 - In the handoff, state the visual changes, the weakest remaining area, the benchmark changes, and what was not tested on real hardware.
 
 ## 4. Release an unlisted preview only when approved

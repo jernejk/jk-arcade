@@ -48,6 +48,10 @@ Run the new game logic checks with `node --test block-loop-shooter/test/switchya
 
 Each game saves progress in your browser, per site. The [Surge launcher](https://jk-arcade.surge.sh/) keeps existing players on the original game domains using the `surgeUrl` entries in `games.json`. The Piece by Pixel info panel also links to [the original Classic site](https://piece-by-pixel-jk.surge.sh/#gull-harbor@master) for older saves.
 
+## Target phones
+
+The arcade is built for an iPhone Duo and an iPhone 18 Pro, in Safari and from the Home Screen. `node test/device-shots.mjs coinworks/` takes a picture of a game in every way you can hold them. It marks the safe areas in red and lists controls that are too small or out of reach. Leave out the folder to check the launcher, or add `--tap '#pause'` to open something first. It uses a desktop browser engine, so check on a real phone too. [AGENTS.md](AGENTS.md) and the [jk-arcade skill](.agents/skills/jk-arcade/SKILL.md) tell Claude and Codex the same.
+
 ## Launcher checks
 
 Use Node 24. Run `node --test test/catalog.test.mjs` for catalog and offline asset checks. To exercise browser upgrades, navigation, favorites and search, set `ARCADE_MODULES` to a `node_modules` directory containing Playwright with Chromium installed and run `node --test test/browser.test.mjs`. The upgrade test reads earlier releases from Git history.
