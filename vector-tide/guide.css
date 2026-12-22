@@ -79,16 +79,15 @@
 #hud.tour.clean{visibility:hidden}
 @media(max-width:460px){
  #menu[data-screen=home] .top .row{gap:6px}
- .top .tours-link{padding:0 .7em;min-height:41px}
+ .top .tours-link{padding:0 .7em}
  #menu[data-screen=home] .brand{gap:.3em}
  #menu[data-screen=home] .brand svg{width:2.36em}
- #guide .icon{min-width:42px}
  #guide button{padding:0 .5em}
  #hud.tour #angle{padding:0 .55em}
  #hud.tour #angle svg{display:none}
  #guide.wide-shot .guide-caption{right:max(12px,env(safe-area-inset-right))}
  #guide.wide-shot #guide-controls{bottom:calc(var(--b) + 89px)}
- .guide-line{letter-spacing:.06em;gap:6px;font-size:10px}
+ .guide-line{letter-spacing:.05em;gap:6px;font-size:11px}
  .wide-shot .guide-line{margin-bottom:11px}
  #hud.tour .wide-shot #district{font-size:clamp(21px,6.1vw,28px)}
  #guide-hint{font-size:13px;min-height:2.68em}
@@ -100,7 +99,7 @@
  .travel-poster h2{font-size:clamp(22px,8vh,34px)}
  .travel-poster p,.travel-code{font-size:12px}
  .travel-start{margin:6px 0}
- .travel-start .primary,.travel-start .icon,.travel-stop{min-height:37px;font-size:14px;padding:.45em .75em}
+ .travel-start .primary,.travel-start .icon,.travel-stop{min-height:44px;font-size:14px;padding:.45em .75em}
  #menu[data-screen=atlas]{overflow:auto;gap:6px}
  #light-note,#hud.tour #light-note{top:calc(var(--t) + 51px);max-width:36vw;font-size:11px;padding:.43em .55em}
  #hud:not(.tour) #light-note{left:calc(50% - 18vw)}
@@ -127,5 +126,10 @@
  .travel-poster{max-height:43vh;overflow:auto}
 }
 
-.doom-spoiler-option{display:flex;align-items:center;gap:.5rem;min-height:44px;width:max-content;max-width:100%;font-size:clamp(.875rem,2.2vmin,1rem);cursor:pointer}
-.doom-spoiler-option input{width:1.1em;height:1.1em;accent-color:var(--aqua)}
+.doom-spoiler-option{display:flex;align-items:center;min-height:44px;width:max-content;max-width:100%;font-size:clamp(.875rem,2.2vmin,1rem);cursor:pointer}
+/* The box you see is 24 px wide, the box you tap 44. */
+.doom-spoiler-option input{appearance:none;-webkit-appearance:none;flex:none;display:grid;align-items:center;width:44px;height:44px;margin:0 -10px 0 0;cursor:pointer}
+.doom-spoiler-option input::before{content:'';width:24px;height:24px;box-sizing:border-box;border:2px solid var(--frost);border-radius:7px;background:#0a132bcc center/15px no-repeat;transition:background-color .15s,border-color .15s}
+.doom-spoiler-option input:checked::before{border-color:var(--aqua);background-color:var(--aqua);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15' fill='none' stroke='%23071a28' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8l3.6 3.4L12.6 4'/%3E%3C/svg%3E")}
+.doom-spoiler-option input:focus-visible{outline:none}
+.doom-spoiler-option input:focus-visible::before{outline:3px solid white;outline-offset:2px}

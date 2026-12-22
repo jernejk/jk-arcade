@@ -46,7 +46,7 @@ export function picker({btn,ico},recent){
   ${recent.length?`<div class="recent"><h2>Recently played</h2>
    <div class="recent-strip">${recent.map(id=>card(ids.indexOf(id),true)).join('')}</div></div>`:''}
   <div class="filters" role="group" aria-label="Filter circuits">
-   ${filters.map(([name,count],i)=>`<button data-action="filter-${i}" aria-pressed="${!i}">${name}<small>${count}</small></button>`).join('')}
+   ${filters.map(([name,count],i)=>`<button data-action="filter-${i}" aria-label="${name}, ${count}" aria-pressed="${!i}">${name.replace('Around the ','<span>$&</span>')}<small>${count}</small></button>`).join('')}
   </div>
   <div id="track-list" aria-label="Circuits">${tracks.map((_,i)=>card(i)).join('')}${stories.map(tale).join('')}</div>
  </section>`;
