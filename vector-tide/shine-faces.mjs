@@ -38,7 +38,7 @@ const usable = g => !g.attributes.position.isInterleavedBufferAttribute && g.att
 //   of its own from 0 to 127, plus 128 for tubes and bands.
 // For something round: 255 as the width, and the direction the surface faces,
 // folded into the first two bytes.
-export const kind = { tube:1.45, ratio:1.7, band:7, round:2.2 }
+export const kind = { tube:1.45, ratio:1.75, band:7, round:2.2 }
 
 export function strips(geometry, { panels = true, scale = [1, 1, 1] } = {}) {
   if (geometry.attributes.strip || !usable(geometry)) return null

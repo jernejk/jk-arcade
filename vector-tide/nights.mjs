@@ -165,9 +165,9 @@ const shows = {
     const shower = add(it.scene, rain(it.light)), lights = beams(it, ['#b07dff', '#ff7ac0', '#7fb4ff'], [[-45, -208], [255, 452], [495, 32], [675, -148], [195, -268], [-45, 272]])
     return (time, camera, rich) => {
       show(time, camera)
-      lights.set(time, rich ? .55 : 0)
+      lights.set(time, .55 * rich)
       // It comes and goes while you ride. A still picture has no rain in it.
-      const wet = rich && time ? .62 + .38 * sin(time * .083 + camera.position.x * .004) : 0
+      const wet = time ? rich * (.62 + .38 * sin(time * .083 + camera.position.x * .004)) : 0
       shower.set(time, wet, camera)
       return wet
     }
@@ -179,10 +179,11 @@ const shows = {
   },
   chongqing(it) {
     const lights = beams(it, ['#6ff2e2', '#ff8fd0', '#ffd08a'], [[256, -452], [376, -332], [256, 208], [-44, -32], [316, -512], [256, 268]])
-    return (time, camera, rich) => lights.set(time, rich ? .5 : 0)
+    return (time, camera, rich) => lights.set(time, .5 * rich)
   }
 }
 
 // `light` holds the uniforms of the light map. The function that comes back takes
-// (time, camera, rich) and returns how hard it rains, or nothing at all.
+// (time, camera, rich) and returns how hard it rains, or nothing at all. Rich goes
+// from 1 down to 0 while a slow device gives up what it can't carry.
 export const nightShow = it => shows[it.course.id]?.(it) ?? null

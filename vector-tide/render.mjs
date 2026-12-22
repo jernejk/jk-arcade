@@ -119,7 +119,10 @@ export class Visuals {
   const scale=resolution(w,h,devicePixelRatio,quality,this.pixel);
   const resize=w!==this.w||h!==this.h||this.scale!==scale;
   if(!resize&&this.seam===seam&&this.quality===quality)return false;
-  if(this.quality!==quality){this.extras.set(allowance(quality,this.device));this.equip()}
+  if(this.quality!==quality){
+   this.extras.set(allowance(quality,this.device));this.equip();
+   this.surfaces?.brief(!this.extras.count);
+  }
   this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);
   this.w=w;this.h=h;c.aspect=w/h;
   // Window and visualViewport often report the same fold. Assigning the
@@ -164,8 +167,9 @@ export class Visuals {
   this.lightBridge=group.userData.lightBridge;
   this.sun=scene.children.find(o=>o.isDirectionalLight);
   this.sunPlain=this.sun.position.clone();
-  // Everything is in place: turn plain faces into neon, glass and metal.
-  this.surfaces=shine(scene,course,this.sky.uniforms,this.quality);
+  // Everything is in place: turn plain faces into neon, glass and metal. A device
+  // that has nothing to spare for light gets the brief version of all three.
+  this.surfaces=shine(scene,course,this.sky.uniforms,!this.extras.count);
   solid(scene);this.shade.renew();
   // A story meets most of its materials mid-ride, and a first draw waits for
   // its shader. Prepare them all now, while the title card is up.
@@ -464,7 +468,7 @@ export class Visuals {
   this.pip?.animate(idle,cam);
   this.line?.update(t,motion,view,this.race);
   this.shine(along);this.raise();this.cover(view,shot);
-  this.surfaces.update(idle,this.quality,cam);
+  this.surfaces.update(idle,this.extras.glow,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
   // Whoever starts early finishes the rehearsal in the opening shot, one part
   // a frame. Those frames say nothing about the device, so adapt() skips them.

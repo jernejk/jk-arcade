@@ -28,7 +28,8 @@ const table={
  brisbane:{heat:1.6,spill:.18,wet:.17,colour:1.1,low:[.96,.95,1.08],light:[1.04,1,.95]},
  // Clear tropical air.
  lagoon:{haze:.45,glare:.6,colour:1.12,contrast:1.16,low:[.9,1,1.06]},
- maribor:{colour:1.1,light:[1.03,1.01,.95]},
+ // The sun stands right over the old town. Hills and roofs should still show in front of it.
+ maribor:{disc:3,spill:.1,glare:.4,shafts:.2,colour:1.1,light:[1.03,1.01,.95]},
  // Ice keeps a road polished.
  frost:{heat:1.5,disc:2,spill:.2,wet:.5,pools:.25,haze:.3,contrast:1.24,low:[.88,.96,1.13],light:[.98,1.01,1.03]},
  tokyo:{heat:2.2,spill:.28,wet:.6,pools:.6,contrast:1.2,colour:1.12,low:[.98,.91,1.12]},
@@ -38,9 +39,9 @@ const table={
  // Dust lies on everything.
  canyon:{wet:.05,haze:1.1,low:[1,.96,1.04],light:[1.05,1.01,.93]},
  // Leaves after the rain.
- haven:{wet:.18,haze:.45,exposure:1.14,colour:1.12,edge:.2,low:[.93,1.02,1.03],light:[1.02,1.01,.96]},
+ haven:{shafts:.3,wet:.18,haze:.45,exposure:1.14,colour:1.12,edge:.2,low:[.93,1.02,1.03],light:[1.02,1.01,.96]},
  // Pastels want little contrast and a dark road under them.
- cloud:{heat:1.25,exposure:1.1,contrast:1.08,colour:1.12,edge:.14,haze:.5,road:[1.5,1.45,1.45],low:[.97,.95,1.08],light:[1.03,1,.99]},
+ cloud:{heat:1.25,disc:3,glare:.5,shafts:.25,exposure:1.1,contrast:1.08,colour:1.12,edge:.14,haze:.5,road:[1.5,1.45,1.45],low:[.97,.95,1.08],light:[1.03,1,.99]},
  nexus:{heat:2.1,disc:1.8,spill:.28,wet:.5,pools:.1,contrast:1.2,low:[.88,.95,1.14]},
  prism:{heat:1.35,spill:.24,wet:.5,pools:0,haze:.4,colour:1.14,contrast:1.2,low:[.97,.9,1.13]},
  celje:{colour:1.12,low:[.97,.98,1.04],light:[1.05,1,.95]},

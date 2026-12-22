@@ -255,6 +255,22 @@ function asphalt(course){
  map.wrapT=T.RepeatWrapping;return map;
 }
 
+// Where the banking changes, a piece of road is twisted. Its two flat triangles fold it
+// by up to 16 centimetres, and every painted line bends with the fold. From the middle
+// of the road, half of its width and the way each edge runs, light.mjs works out for a
+// pixel where it looks at the road as it was meant. `points` holds a left and a right
+// point for each of the count+1 cuts across the lap.
+export function laneData(points,count){
+ const laneMid=new Float32Array(points.length),laneHalf=new Float32Array(points.length),laneWay=new Float32Array(points.length);
+ for(let i=0;i<=count;i++)for(let k=0;k<6;k++){
+  const own=i*6+k,left=i*6+k%3,next=(i<count?i+1:1)*6+k,last=(i?i-1:count-1)*6+k;
+  laneMid[own]=(points[left]+points[left+3])/2;
+  laneHalf[own]=(points[left+3]-points[left])/2;
+  laneWay[own]=(points[next]-points[last])/2;
+ }
+ return {laneMid,laneHalf,laneWay};
+}
+
 export function road(scene,c){
  const {length:L}=c, count=Math.ceil(L/3.1), repeat=Math.round(L/26);
  const frames=Array.from({length:count+1},(_,i)=>c.at(i*L/count));
@@ -277,10 +293,15 @@ export function road(scene,c){
   const geo=new T.BufferGeometry().setIndex(idx);
   geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  if(surface)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  if(surface){
+   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   const lanes=laneData(pts,count);
+   for(const name in lanes)geo.setAttribute(name,new T.BufferAttribute(lanes[name],3));
+  }
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
-  // The shared shaders in light.mjs treat the deck as a road, not as a sign.
-  if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2)}}
+  // The shared shaders in light.mjs treat the deck as a road, not as a sign. A piece of
+  // it covers this much of the picture.
+  if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2),LANE_PIECE:(repeat/count).toFixed(7)}}
   group.add(mesh);
   return geo.attributes.position;
  }

@@ -145,7 +145,7 @@ export function openPhoto(vis, race, onExit) {
     vis.scenery?.waterfront?.(skyTime,camera)
     vis.water?.update(camera,vis.quality,vis.pixel,'photo')
     // The rain around this camera, and the four lights that matter most from here.
-    vis.surfaces?.update(skyTime, vis.quality, camera)
+    vis.surfaces?.update(skyTime, vis.extras.glow, camera)
     // A portrait: the closer the pilot, the softer the world behind. A step back
     // shows all of it sharp.
     vis.portrait.focus = distance
@@ -236,7 +236,7 @@ export function openPhoto(vis, race, onExit) {
     vis.wide = wide
     vis.sky(vis.cam, skyTime)
     vis.scenery?.waterfront?.(skyTime,vis.cam)
-    vis.surfaces?.update(skyTime, vis.quality, vis.cam)
+    vis.surfaces?.update(skyTime, vis.extras.glow, vis.cam)
     if (!renderer.getContext().isContextLost()) {
       vis.water?.update(vis.cam,vis.quality,vis.pixel,'photo')
       renderer.render(scene, vis.cam)
