@@ -1,9 +1,12 @@
 // The shield, pilot and impact share the keep’s upright frame. The same
 // distance clock drives the orbit, breach, shutters and the city handoff.
-import {Mesh,SphereGeometry,ShaderMaterial,AdditiveBlending,Vector3} from './three.mjs';
+import {Vector3} from './three.mjs';
 import {Section,sides,TAU} from './city-geometry.mjs';
 import {hero} from './doom-cast-forms.mjs';
 import {ramp} from './route-doom.mjs';
+import {shell} from './shell.mjs';
+import {jets} from './jets.mjs';
+import {spot} from './spots.mjs';
 
 const slate=0x40435a,wall=0x777788,ink=0x221e33,copper=0xc38b63;
 const blue='#b2f5ff',gold='#ffd273',ruby='#f16963';
@@ -95,52 +98,29 @@ function scepter(k,site){
 }
 
 function dome(site){
- const shatter={value:0},fade={value:0};
- // A convex surface keeps its depth against the tower roofs as we bank.
  // The fracture starts where the repulsor lands. Distance from that
- // point determines when each plate lifts away from the shield.
- const shield=new Mesh(new SphereGeometry(1,20,7,0,TAU,0,Math.PI/2),new ShaderMaterial({
-  uniforms:{shatter,fade},blending:AdditiveBlending,transparent:true,depthWrite:false,
-  vertexShader:`varying vec3 shell;
-   void main(){shell=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 shell;uniform float shatter,fade;
-   void main(){
-    vec2 u=shell.xy-vec2(0.,.434);
-    float d=length(u),a=atan(u.y,u.x);
-    vec2 cell=vec2(atan(shell.z,shell.x)*5.,shell.y*14.);
-    cell.x+=mod(floor(cell.y),2.)*.5;
-    float h=fract(sin(dot(floor(cell),vec2(31.27,47.59)))*763.29);
-    float line=1.-smoothstep(.005,.043,min(abs(fract(cell.x)-.5),abs(fract(cell.y)-.5)));
-    float pulse=shatter*1.82;
-    float hole=smoothstep(d+.16*h,d+.19+.16*h,pulse);
-    float rim=pow(1.-abs(shell.z),3.);
-    float arc=1.-smoothstep(.012,.055,abs(d-pulse));
-    float scar=1.-smoothstep(.013,.085,abs(sin(8.*a+sin(37.*d)*.75)));
-    float flash=(arc*.85+scar*.82)*smoothstep(.0,.1,shatter)*(1.-smoothstep(.8,1.,shatter));
-    vec3 light=vec3(.16,.48,1.)*(.13+line*.17+rim*.51)+vec3(.91,.97,1.)*flash;
-    gl_FragColor=vec4(light,fade*(1.-hole));
-   }`
- }));
+ // point determines when each facet lifts away from the shield.
+ const blow=[0,Math.sin(Math.PI/7),Math.cos(Math.PI/7)];
+ const shield=shell({hit:blow,name:'HYDRA energy shield fractures'});
+ const {time,shatter,fade}=shield.material.uniforms;
+ fade.value=0;
  shield.position.set(-53,1,-4);shield.scale.set(32,38,32);
- shield.name='HYDRA energy shield fractures';site.add(shield);
- const hit=new Vector3(0,Math.sin(Math.PI/7),Math.cos(Math.PI/7)).multiply(shield.scale).add(shield.position);
- return {shatter,fade,shield,hit};
+ site.add(shield);
+ const hit=new Vector3(...blow).multiply(shield.scale).add(shield.position);
+ return {time,shatter,fade,shield,hit};
 }
 
 export function hydraFort(k,at){
  const site=k.site(at);site.name='Strucker’s HYDRA fortress';site.userData.dynamic=true;
- const shutters=keep(k,site),relic=scepter(k,site),{shatter,fade,shield,hit}=dome(site);
+ const shutters=keep(k,site),relic=scepter(k,site),{time,shatter,fade,shield,hit}=dome(site);
  const suit=k.node(site,-37,20,19,'Iron Man circles the HYDRA shield');
  const iron=hero(k,suit,'hover',.82);
- const jets=new Section();
- for(const d of sides){
-  const x=d*1.76;
-  jets.face(['#6abaff',blue,'#427abf'],[x-.49,.07,0],[x+.49,.07,0],[x,-5,0]);
-  jets.face(['#6abaff',blue,'#427abf'],[x,.07,-.5],[x,.07,.5],[x,-5,0]);
- }
- const flame=k.actor(iron,'Boot repulsors',0,0,0,jets);
+ const flame=jets(sides.map(d=>({from:[d*1.76,.2,0],to:[d*1.76,-7,0],radius:.62})),{name:'Boot repulsors'});
+ iron.add(flame.mesh);
  const ray=k.block(site,blue,-53,15,25,1,1,1),palm=new Vector3();
  ray.name='Shield strike';
+ // The dome colours the walls inside it, and its last moment lights them up.
+ const glare=spot('#7f9dff',85,shield);
  return (t,p)=>{
   site.visible=p<.201;
   if(!site.visible)return;
@@ -148,10 +128,13 @@ export function hydraFort(k,at){
   const a=-.67+1.20*flight+1.17*away;
   suit.position.set(-53-36*Math.sin(a),16+6*Math.sin(flight*Math.PI)+20*away+42*(1-ramp(p,.124,.148)),37*Math.cos(a)-4);
   suit.rotation.set(.35+.27*away,-.27+.87*bank+.6*away,.38-.57*bank-.67*away,'YXZ');
-  flame.scale.y=.7+.18*Math.sin(t*17)+.64*away;
+  flame.set(t,.62+.38*away);
+  time.value=t;
   shatter.value=ramp(p,.161,.1675);
   fade.value=ramp(p,.134,.149)*(1-ramp(p,.166,.1675));
   shield.visible=fade.value>0;
+  site.localToWorld(glare.position.copy(hit)).y+=9;
+  glare.power=.7*fade.value+2.2*ramp(p,.161,.163)*(1-ramp(p,.163,.1675));
   const fire=ramp(p,.159,.161)*(1-ramp(p,.162,.164));
   ray.visible=fire>0;
   if(ray.visible){

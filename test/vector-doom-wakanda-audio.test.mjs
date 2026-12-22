@@ -39,12 +39,14 @@ test('Wakanda percussion comes in gradually over one score clock and recedes bef
 test('Thanos gets one entrance impact and a short, seekable score breath separate from his snap',()=>{
  const at=doomMarks.thanos;
  const level=p=>soundtrack.level('doomtitan',p);
- assert.equal(level(at-.008),1);
- assert.ok(level(at-.004)<1&&level(at-.004)>level(at-.002));
- assert.ok(level(at-.001)<.05&&level(at)<.05);
- assert.ok(level(at+.002)>.35);
- assert.equal(level(at+.005),1);
+ assert.equal(level(at-.012),1);
+ assert.ok(level(at-.0095)<1&&level(at-.0095)>level(at-.007));
+ for(const d of [-.005,-.002,0,.001])assert.ok(level(at+d)<.05,'the strike lands in silence, '+d);
+ assert.ok(level(at+.004)>.35);
+ assert.equal(level(at+.007),1);
  assert.equal(level(1+at),1);
+ const before=soundtrack.engineLevel(at-.012);
+ assert.ok(soundtrack.engineLevel(at)<before*.1,'no thruster hum under the pause');
  assert.equal(soundtrack.level('doomsnap',at),1);
  assert.deepEqual(storyCues(at-.001,at),['titanReveal']);
  assert.deepEqual(storyCues(at,at+.001),[]);

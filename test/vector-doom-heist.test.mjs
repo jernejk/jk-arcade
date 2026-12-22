@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Group,Matrix4,PerspectiveCamera,Triangle,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Group,Line3,Matrix4,PerspectiveCamera,Triangle,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {rand} from '../vector-tide/tracks.mjs';
 import {Guide} from '../vector-tide/tour-guide.mjs';
@@ -97,13 +97,25 @@ test('each heist stop releases one stone into the moving case, with Space last a
  ];
  // Bound each jewel by a sphere and test the actual moving triangles,
  // including the retracting gates and the plumes below the lower row.
- const obstacles=[];
+ const obstacles=[],plumes=[];
  for(const name of ['Quiet extraction sled','Cable crossings over the inlet',
   'Sled clearance · 1.152','Sled clearance · 1.207']){
-  find(name).traverse(o=>{if(o.isMesh)obstacles.push(o)});
+  find(name).traverse(o=>{if(o.isMesh)(o.geometry.attributes.along?plumes:obstacles).push(o)});
  }
- const tri=new Triangle(),nearest=new Vector3();
+ assert.equal(plumes.length,1,'the sled brings its plasma');
+ const tri=new Triangle(),nearest=new Vector3(),flame=new Line3();
  function checkClearance(v,r,p){
+  // A plume is a line with a width. Its corners exist only in the shader.
+  for(const mesh of plumes){
+   const {from,along,shape}=mesh.geometry.attributes;
+   for(let i=0;i<from.count;i++){
+    flame.start.fromBufferAttribute(from,i);
+    flame.end.fromBufferAttribute(along,i).add(flame.start);
+    flame.applyMatrix4(mesh.matrixWorld);
+    const u=flame.closestPointToPointParameter(v,true);
+    if(flame.at(u,nearest).distanceTo(v)<r+shape.getX(i)*(1-.5*u))assert.fail('stone crosses a plume at '+p);
+   }
+  }
   for(const mesh of obstacles){
    const {index,attributes:{position}}=mesh.geometry;
    const sample=(point,j)=>point.fromBufferAttribute(position,index.getX(j)).applyMatrix4(mesh.matrixWorld);

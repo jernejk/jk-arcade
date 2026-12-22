@@ -79,6 +79,8 @@ const shared=`
 	 if(fine>0.&&q.z<1.)sun=mix(sun,shadeTent(surfaceNear,q),fine);
 	 return sun;
 	}
+	// What the sun gives this pixel, for the highlights that shine.mjs adds later.
+	float sunSeen=1.;
 `;
 const inputs=lib=>Object.assign(lib.uniforms,{
  surfaceLight:{value:light},surfaceSun:{value:sunWay},surfaceTexel:{value:texels},
@@ -109,6 +111,11 @@ const lift=`
 	  vec3 paint=outgoingLight/max(1.,heat);
 	  float lamp=burning(paint);
 	  heat=max(heat,surfaceLight.x);
+	  #ifdef LAMP_SHARE
+	   // shine.mjs knows what this is: the core of a tube burns hotter than its rim,
+	   // and a window less than either.
+	   heat=1.+(heat-1.)*lampShare;
+	  #endif
 	  #ifdef USE_MAP
 	   // A sign with a dark ground is a light box. A pale one is paper: it is read
 	   // by the light that falls on it, and would only turn white.
@@ -176,14 +183,11 @@ basic.fragmentShader=`${shared}
 // At the rim of a sliver a colour is guessed from outside the triangle. It may
 // come out negative, or, from a root of something negative, as no number at
 // all. A canvas cuts that off by itself. A buffer that remembers more than white
-// would remember this too, as a dark speck. Three's shaders end with the fog, and
-// must reach it with the same numbers as ever. Our own end with the colour space.
-const cut='gl_FragColor=clamp(gl_FragColor,vec4(0.),vec4(4.,4.,4.,1.));';
-ShaderChunk.fog_fragment+='\n\t'+cut;
-ShaderChunk.colorspace_fragment+=`
-#ifndef USE_FOG
-	${cut}
-#endif`;
+// would remember this too, as a dark speck. Three's shaders end with the fog. Our
+// own end with the colour space, and many of them do their fog themselves.
+const cut='\n\tgl_FragColor=clamp(gl_FragColor,vec4(0.),vec4(4.,4.,4.,1.));';
+ShaderChunk.fog_fragment+=cut;
+ShaderChunk.colorspace_fragment+=cut;
 
 // Lit surfaces. Each scene has one sun, and it is the first directional light.
 for(const kind of ['lambert','phong','standard','physical','toon'])inputs(ShaderLib[kind]);
@@ -193,7 +197,7 @@ ShaderChunk.lights_fragment_begin=replace(replace(ShaderChunk.lights_fragment_be
  `getDirectionalLightInfo( directionalLight, directLight );
 		#if UNROLLED_LOOP_INDEX == 0
 		directLight.color*=1.+surfaceLight.y;
-		if(surfaceLight.w>0.)directLight.color*=mix(1.,sunshine(geometryPosition,geometryNormal),surfaceLight.w);
+		if(surfaceLight.w>0.){sunSeen=mix(1.,sunshine(geometryPosition,geometryNormal),surfaceLight.w);directLight.color*=sunSeen;}
 		#endif`),
  'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )',
  'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )*(1.+surfaceLight.z)');

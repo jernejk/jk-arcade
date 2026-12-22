@@ -21,6 +21,7 @@ import { Picture } from './post.mjs';
 import { light,LAMPS,SUN,SKY,shadeTint,deckSun,deckWet } from './light.mjs';
 import { Shade,solid } from './shade.mjs';
 import { lookOf,eveningOf,blend,chapter,plain,copy } from './looks.mjs';
+import { shine } from './shine.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -134,7 +135,7 @@ export class Visuals {
  load(course){
   if(this.course===course)return;
   this.resetBudget();
-  this.water?.dispose();
+  this.water?.dispose();this.surfaces?.dispose();
   if(this.scene)dispose(this.scene);
   this.course=course;this.showID=-1;this.race=null;this.fx=null;
   this.look=lookOf(course);this.evening=eveningOf(course);this.night=lookOf(course);
@@ -157,6 +158,8 @@ export class Visuals {
   this.lightBridge=group.userData.lightBridge;
   this.sun=scene.children.find(o=>o.isDirectionalLight);
   this.sunPlain=this.sun.position.clone();
+  // Everything is in place: turn plain faces into neon, glass and metal.
+  this.surfaces=shine(scene,course,this.sky.uniforms);
   solid(scene);this.shade.renew();
   // A story meets most of its materials mid-ride, and a first draw waits for
   // its shader. Prepare them all now, while the title card is up.
@@ -173,7 +176,7 @@ export class Visuals {
   if(this.showID===id)return;
   this.clear();this.showID=id;
   this.hero=vehicle(pilots[id].color,id,this.roadSurface);this.crew.add(this.hero.group);
-  solid(this.crew,true);
+  this.surfaces.dress(this.crew);solid(this.crew,true);
  }
  grid(race,ghost,ghostPilot=race.me.id){
   this.clear();this.race=race;this.cameraX=race.me.x;
@@ -189,7 +192,7 @@ export class Visuals {
   }
   this.pickups=race.relay?arches(this.crew,race):dressing(this.crew,race);
   this.fx=createFX(this.crew,race);
-  solid(this.crew,true);
+  this.surfaces.dress(this.crew);solid(this.crew,true);
   if(this.course.storyFinish){
    // The ship first appears a few seconds in.
    this.renderer.compile(this.crew,this.cam,this.scene);
@@ -216,7 +219,7 @@ export class Visuals {
   else if(evening)blend(look,evening,this.night,this.sky.uniforms.dark.value);
   const seen=this.seen=glow<1?blend(this.faded,plain,look,glow):look;
   const heat=this.picture.deep?seen.heat:1;
-  light[LAMPS]=heat;burn(heat);
+  light[LAMPS]=heat;burn(heat,seen.exposure);
   this.sky.uniforms.heat.value=this.picture.deep?seen.disc:1;
   light[SUN]=seen.sun;light[SKY]=seen.sky;
   // Paint that nothing shades keeps its colour, and a road without a mirror is dry.
@@ -433,6 +436,7 @@ export class Visuals {
   }
   this.pip?.animate(idle,cam);
   this.shine(along);this.raise();this.cover(view,shot);
+  this.surfaces.update(idle,this.quality,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
   // Whoever starts early finishes the rehearsal in the opening shot, one part
   // a frame. Those frames say nothing about the device, so adapt() skips them.

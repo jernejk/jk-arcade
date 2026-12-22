@@ -11,6 +11,8 @@
 export const knee=.8,share=.45,core=.5,strong=[2.5,8];
 // Where the contrast turns: what is darker gets darker, what is lighter lighter.
 export const hinge=.42;
+// Between these two a colour stops being something lit and starts being a lamp.
+export const lamps=[1.2,3.2];
 
 export const grading=`
 vec3 roll(vec3 c){
@@ -24,10 +26,16 @@ vec3 roll(vec3 c){
 // dark the corners get. The two tints belong to the dark and to the bright parts.
 vec3 develop(vec3 c,vec4 tone,vec3 low,vec3 light,float corner){
  // The corners darken first: a lamp there is still a lamp.
- c=min(encode(roll(c*tone.x*(1.-tone.w*corner*corner))),1.);
+ c*=tone.x*(1.-tone.w*corner*corner);
+ float lamp=smoothstep(${lamps[0].toFixed(1)},${lamps[1].toFixed(1)},top(c));
+ c=min(encode(roll(c)),1.);
  c=mix(${hinge}*pow(c/${hinge},vec3(tone.y)),1.-${(1-hinge).toFixed(4)}*pow((1.-c)/${(1-hinge).toFixed(4)},vec3(tone.y)),step(${hinge},c));
- float l=dot(c,vec3(.2126,.7152,.0722));
- return max(mix(vec3(l),c,tone.z),0.)*mix(low,light,smoothstep(0.,1.,l));
+ float l=dot(c,vec3(.2126,.7152,.0722)),most=max(top(c),.0001);
+ vec3 tint=mix(low,light,smoothstep(0.,1.,l)),own=c/most;own*=own;own*=own;
+ // A tint colours what is lit. A vivid colour keeps its strongest part, or a warm
+ // picture would turn a blue flame green, and what burns keeps its colour whole.
+ tint=mix(tint,max(tint,vec3(1.)),own*(1.-min(c.r,min(c.g,c.b))/most));
+ return max(mix(vec3(l),c,tone.z),0.)*mix(tint,vec3(1.),lamp);
 }
 `;
 
@@ -48,8 +56,13 @@ export function roll(c){
  return c.map((x,i)=>(x*to/v*(1-share)+each[i]*share)*(1-white)+to*white);
 }
 export function develop(c,{exposure,contrast,colour,edge,low,light},corner=0){
- const flat=roll(c.map(x=>x*exposure*(1-edge*corner*corner))).map(x=>Math.min(1,encode(x)));
+ const lit=c.map(x=>x*exposure*(1-edge*corner*corner)),lamp=smooth(...lamps,Math.max(...lit));
+ const flat=roll(lit).map(x=>Math.min(1,encode(x)));
  const bent=flat.map(x=>x<hinge?hinge*(x/hinge)**contrast:1-(1-hinge)*((1-x)/(1-hinge))**contrast);
- const l=bent[0]*.2126+bent[1]*.7152+bent[2]*.0722,t=smooth(0,1,l);
- return bent.map((x,i)=>Math.max(0,l+(x-l)*colour)*(low[i]+(light[i]-low[i])*t));
+ const l=bent[0]*.2126+bent[1]*.7152+bent[2]*.0722,t=smooth(0,1,l),most=Math.max(...bent,1e-4),vivid=1-Math.min(...bent)/most;
+ return bent.map((x,i)=>{
+  let tint=low[i]+(light[i]-low[i])*t;
+  tint+=(Math.max(tint,1)-tint)*(x/most)**4*vivid;
+  return Math.max(0,l+(x-l)*colour)*(tint+(1-tint)*lamp);
+ });
 }

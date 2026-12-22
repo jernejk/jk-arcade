@@ -51,17 +51,18 @@ function sane(look,name){
  }
 }
 // A grade may bend the greys, but it never turns them round, crushes the shade
-// of the road or takes the white away.
+// of the road or takes the white away. The screen cuts off what is above white.
+const shown=(v,look)=>luminance(develop([v,v,v],look).map(x=>Math.min(1,x)));
 function readable(look,name){
- let last=-1;
- for(let v=0;v<=1.0001;v+=1/64){
-  const l=luminance(develop([v,v,v],look));
-  assert.ok(l>last-1e-9,name+' at '+v);
+ let last=0;
+ for(let v=0;v<=5;v+=1/64){
+  const l=shown(v,look);
+  assert.ok(l>last-.001,name+' at '+v);
   last=l;
  }
- assert.ok(luminance(develop([0,0,0],look))<.03,name+' has a black');
- assert.ok(last>.88,name+' has a white: '+last);
- assert.ok(luminance(develop([.03,.03,.03],look))>.1,name+' keeps the road apart from black');
+ assert.ok(shown(0,look)<.03,name+' has a black');
+ assert.ok(shown(1,look)>.88,name+' has a white: '+shown(1,look));
+ assert.ok(shown(.03,look)>.1,name+' keeps the road apart from black');
 }
 
 test('all 24 circuits have a look of their own, within sane bounds',()=>{
