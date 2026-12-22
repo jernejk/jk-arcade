@@ -214,10 +214,10 @@ export function nugget(crew,kitchen) {
     shown(heap,t<1.2?0:ease(1.2,1.5,t)*(1-ease(3.5,4.1,t)))
     for(let i=0;i<nuggets.length;i++) {
       // Six a scoop, two scoops on the way at any time.
-      const group=floor(i/6), k=i%6, u=((time-3.55-k*.16)/scoopLoop+group)%2, age=(u<0?u+2:u)*scoopLoop, one=nuggets[i]
-      const slide=.95+.05*k, x0=chuteTop[0]
+      const group=floor(i/6), k=i%6, u=((time-3.55-k*.24)/scoopLoop+group)%2, age=(u<0?u+2:u)*scoopLoop, one=nuggets[i]
+      const slide=1.45+.07*k, x0=chuteTop[0]
       if(age<slide) {
-        const w=(age/slide)**1.6
+        const w=(age/slide)**1.45
         one.position.set(mix(x0,chuteEnd[0],w),mix(chuteTop[1],chuteEnd[1],w)+.5,mix(chuteTop[2],chuteEnd[2],w)+.3*sin(k*2))
         one.rotation.set(0,k,w*7)
         shown(one)

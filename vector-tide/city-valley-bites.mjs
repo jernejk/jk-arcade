@@ -28,20 +28,27 @@ const work=(s,[x,z,yaw],y=0)=>s.at(x,pavement+y,z,yaw)
 // The three open sides, `d` metres outside the glass, from the grid to the far end.
 const rim=d=>[[-46,-12+SQRT2*d],[-16-d*(SQRT2-1),18+d],[16+d*(SQRT2-1),18+d],[46,-12+SQRT2*d]]
 // A shelf that runs round all three: its outer face, its top and its underside.
-function ledge(s,color,from,to,y0,y1,{face=color,below=color,top=true}={}) {
+// `gap` leaves the middle side out, where the marquee hangs.
+function ledge(s,color,from,to,y0,y1,{face=color,below=color,top=true,gap=false}={}) {
   const a=rim(from), b=rim(to)
   for(let i=0;i<3;i++) {
+    if(gap&&i===1)continue
     const [[au,av],[bu,bv]]=[a[i],a[i+1]], [[cu,cv],[du,dv]]=[b[i],b[i+1]]
     s.face(face,[cu,y0,cv],[du,y0,dv],[du,y1,dv],[cu,y1,cv])
     if(top)s.face(color,[cu,y1,cv],[du,y1,dv],[bu,y1,bv],[au,y1,av])
     if(below)s.face(below,[au,y0,av],[bu,y0,bv],[du,y0,dv],[cu,y0,cv])
   }
-  for(const [i,k] of [[0,1],[3,-1]]) {
+  for(const [i,k] of gap?[[0,1],[1,-1],[2,1],[3,-1]]:[[0,1],[3,-1]]) {
     const p=[[a[i][0],y0,a[i][1]],[b[i][0],y0,b[i][1]],[b[i][0],y1,b[i][1]],[a[i][0],y1,a[i][1]]]
-    s.face(color,...(k>0?p:p.reverse()))
+    s.face(i%3?face:color,...(k>0?p:p.reverse()))
   }
 }
-const run=(s,color,d,y,w)=>{ const p=rim(d); for(let i=0;i<3;i++)s.beam(color,[p[i][0],y,p[i][1]],[p[i+1][0],y,p[i+1][1]],w) }
+// A tube along the same edge. With a gap it turns in towards the wall there.
+function run(s,color,d,y,w,gap=false) {
+  const p=rim(d), q=rim(.4), line=(a,b)=>s.beam(color,[a[0],y,a[1]],[b[0],y,b[1]],w)
+  for(let i=0;i<3;i++)if(!gap||i!==1)line(p[i],p[i+1])
+  if(gap)for(const i of [1,2])line(p[i],q[i])
+}
 
 // The glow those letters throw on the wall behind them.
 const aura=(text,w,h,plate,colors=['#ff2f8e','#ffb13d'])=>(pen,width,height)=>{
@@ -84,12 +91,13 @@ function building(s,signs,boards) {
   for(let i=1;i<6;i++)for(const k of sides)if(!(k>0&&i===3))post(k*(46-5*i),-12+5*i,k*PI/4)
   for(const u of [-9,9])post(u,18,0)
   work(s,hall)
-  ledge(s,0xf4ece0,0,4.4,top,fascia,{face:0x0d1026,below:'#8a5c46'})
-  for(const y of [top,fascia])run(s,y===top?teal:pink,4.46,y,.34)
+  // The canopy stops at the marquee, or it would cover half of every joke.
+  ledge(s,0xf4ece0,0,4.4,top,fascia,{face:0x0d1026,below:'#8a5c46',gap:true})
+  for(const y of [top,fascia])run(s,y===top?teal:pink,4.46,y,.34,true)
   // Bulbs under the canopy, like a cinema.
-  for(let i=0;i<3;i++) {
-    const a=rim(2.4)[i], b=rim(2.4)[i+1], n=i===1?8:12
-    for(let j=0;j<n;j++) { const u=(j+.5)/n; s.block('#ffe9b0',a[0]+(b[0]-a[0])*u,top-.12,a[1]+(b[1]-a[1])*u,.9,.24,.9) }
+  for(const i of [0,2]) {
+    const a=rim(2.4)[i], b=rim(2.4)[i+1]
+    for(let j=0;j<12;j++) { const u=(j+.5)/12; s.block('#ffe9b0',a[0]+(b[0]-a[0])*u,top-.12,a[1]+(b[1]-a[1])*u,.9,.24,.9) }
   }
   // The sign band and a checkered crown.
   ledge(s,navy,-1,.3,fascia,roof,{below:null})
@@ -295,7 +303,9 @@ function interior(s,signs,boards) {
   cabinet(15,-4.7,4.8,3,3.2)
   s.block('#ff9a2e',15,3.05,-4.7,4,.12,2.5)
   for(let i=0;i<11;i++)s.ball(['#ffb53a','#f79a24','#ffc65a'][i%3],13.6+r()*2.8,3.35+.15*(i%2),-5.6+r()*1.9,.5,6,3,.36)
-  for(const k of sides)s.beam(chrome,[12.4,7.4,-4.6+k*.9],[6.7,4.1,-2.3+k*.9],.2,.6)
+  // The chute has a high back and a low front, so the street sees them slide.
+  s.beam(chrome,[12.4,7.4,-5.5],[6.7,4.1,-3.2],.2,.6)
+  s.beam(amber,[12.4,6.86,-3.7],[6.7,3.56,-1.4],.2,.24)
   s.beam(0x9fb0c8,[12.4,6.8,-4.6],[6.7,3.5,-2.3],1.8,.16)
   s.beam(chrome,[12.4,6.8,-5],[12.4,0,-5],.4); s.beam(chrome,[9.4,5,-3.6],[9.4,0,-3.6],.35)
   s.block(0x2a2f48,13.6,3.45,-2.3,15,.3,2.1)
