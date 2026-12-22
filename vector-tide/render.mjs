@@ -17,6 +17,7 @@ import { arches } from './relay-arches.mjs';
 import { buildFestival } from './festival-shows.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
 import { thin } from './tune.mjs';
+import { Picture } from './post.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -35,9 +36,10 @@ export function skipHiddenStoryTransforms(group){
 // A ready shader still waits for its first draw to build the pipeline and send
 // the geometry. Behind the title card, draw every part of the story once into
 // a corner that the card's own picture then covers, and put every flag back.
+// Where the picture has a buffer of its own, a tiny one like it is that corner.
 // The budget is in milliseconds a frame; with none left, draw a single part.
 // Returns true while there is more to do.
-function rehearsal(renderer,scene,parts){
+function rehearsal(renderer,picture,scene,parts){
  let ready=false,next=0;
  function once(part,camera){
   const hidden=[],culled=[],unmeasured=[];
@@ -46,9 +48,12 @@ function rehearsal(renderer,scene,parts){
    if(o.frustumCulled){o.frustumCulled=false;culled.push(o)}
    for(const shape of [o,o.geometry])if(shape?.boundingSphere===null)unmeasured.push(shape);
   });
-  renderer.setScissor(0,0,2,2);renderer.setScissorTest(true);
-  renderer.render(scene,camera);
-  renderer.setScissorTest(false);
+  if(picture.on)picture.rehearse(scene,camera);
+  else{
+   renderer.setScissor(0,0,2,2);renderer.setScissorTest(true);
+   renderer.render(scene,camera);
+   renderer.setScissorTest(false);
+  }
   for(const o of hidden)o.visible=false;
   for(const o of culled)o.frustumCulled=true;
   for(const shape of unmeasured)shape.boundingSphere=null;
@@ -67,6 +72,14 @@ export class Visuals {
  constructor(canvas){
   const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:true,stencil:false});
   this.renderer=gpu;this.cam=new T.PerspectiveCamera(60,1,1,1100);
+  // Photo mode and the river draw with a plain render call too. Whoever draws
+  // this scene to the canvas gets the finished picture.
+  const paint=gpu.render.bind(gpu);
+  this.picture=new Picture(gpu,paint);
+  gpu.render=(scene,camera)=>{
+   if(this.picture.on&&scene===this.scene&&!gpu.getRenderTarget())this.picture.draw(scene,camera);
+   else paint(scene,camera);
+  };
   this.canvas=canvas;this.pixel=1;this.quality='auto';this.slow=0;
   this.clock=0;this.resize();
  }
@@ -77,6 +90,8 @@ export class Visuals {
   const resize=w!==this.w||h!==this.h||this.scale!==scale;
   if(!resize&&this.seam===seam&&this.quality===quality)return false;
   this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);
+  this.picture.on=quality!=='low'&&quality!=='saver';
+  if(!this.picture.on)this.picture.free();
   this.w=w;this.h=h;c.aspect=w/h;
   // Window and visualViewport often report the same fold. Assigning the
   // canvas dimensions again clears the image, even if the size is unchanged.
@@ -113,7 +128,7 @@ export class Visuals {
   this.storyRehearsal=null;
   if(course.storyFinish){
    this.renderer.compile(scene,this.cam);
-   this.storyRehearsal=rehearsal(this.renderer,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
+   this.storyRehearsal=rehearsal(this.renderer,this.picture,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
   }
  }
  clear(){
@@ -141,7 +156,7 @@ export class Visuals {
   if(this.course.storyFinish){
    // The ship first appears a few seconds in.
    this.renderer.compile(this.crew,this.cam,this.scene);
-   this.shipRehearsal=rehearsal(this.renderer,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
+   this.shipRehearsal=rehearsal(this.renderer,this.picture,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
   }
  }
  adapt(dt){
