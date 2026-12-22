@@ -54,7 +54,7 @@ void main(){
  float e=min(vCorner.x,min(vCorner.y,vCorner.z)),w=fwidth(e);
  if(vShell.y<0.||vLoose>=1.)discard;
  float line=1.-smoothstep(w*.4,w*1.8,e),glow=exp(-e*15.);
- float rim=1.-abs(dot(normalize(vOut),normalize(cameraPosition-vPlace)));rim*=rim*rim;
+ float rim=max(0.,1.-abs(dot(normalize(vOut),normalize(cameraPosition-vPlace))));rim*=rim*rim;
  float breath=.5+.5*sin(time*(.55+.9*vSeed)+vSeed*61.);breath*=breath;breath*=breath;
  float climb=fract(vShell.y*1.35-time*.13+vSeed*.05),band=smoothstep(0.,.06,climb)*(1.-smoothstep(.06,.42,climb));
  float foot=exp(-vShell.y*17.);

@@ -99,7 +99,7 @@ vec3 room(vec2 q,vec3 d,float s){
 vec3 gem(vec3 c,vec3 n,vec3 at,vec3 v){
  float cool=shineGem*smoothstep(-.02,.15,c.b-c.r);
  if(cool<=0.)return c;
- float f=pow(1.-abs(dot(n,v)),3.);
+ float f=pow(max(0.,1.-abs(dot(n,v))),3.);
  vec3 d=refract(-v,n,.76),r=reflect(-v,n);
  // They lean the same way everywhere. Bent by a different face they still end up
  // in other places, so no two crystals match.
@@ -123,7 +123,7 @@ vec3 caught(vec3 paint,vec3 n,vec3 at,vec3 v){
  // No two panes hang quite the same, so each mirrors its own bit of the street.
  vec3 m=n,side=vec3(n.z,0.,-n.x);
  if(paneGlass>0.)m=normalize(n+side*(shineHash(paneCell+paneSeed+4.)-.5)*.09+vec3(0.,(shineHash(paneCell.yx+paneSeed)-.5)*.07,0.));
- float f=pow(1.-max(dot(m,v),0.),4.);
+ float f=pow(1.-clamp(dot(m,v),0.,1.),4.);
  vec3 r=reflect(-v,m);
  vec3 body=mix(paint,vec3(dot(paint,vec3(.3,.5,.2))),.3)+.008;
  vec3 add=body*(neonAt(at+n*3.4)*1.7+spotsAt(at,n)*2.6);
@@ -183,18 +183,22 @@ vec3 lampLight(vec3 c){
   float run=fract(way*1.6-shineTime*.24);
   power+=shineFlow*vivid*(smoothstep(0.,.05,run)*(1.-smoothstep(.05,.3,run)))*.75;
  }
+ // Big pale things, like a statue or a mascot, glow the way a paper lantern does:
+ // bright where they face the eye, darker where they turn away, and with a tint
+ // of whatever burns next to them. With all their heat they would be white holes.
+ float pale=(1.-smoothstep(.34,.66,vivid))*live,lantern=mix(1.,.3+.45*abs(dot(n,v)),pale),calm=1.-.78*pale,taken=pale;
  if(dot(vRound,vRound)>.1){
   // A round tube is hottest where it faces the eye.
   float core=pow(abs(dot(normalize(vRound),v)),5.);
-  c=mix(c*(1.-.26*vivid),mix(c,vec3(1.),.62*white),core*vivid*live)*mix(1.,power,live);
-  lampShare=.6+.6*core;
+  c=mix(c*(1.-.26*vivid),mix(c,vec3(1.),.62*white),core*vivid*live)*mix(1.,power,live)*mix(1.,.45+.4*core,pale);
+  lampShare=(.6+.6*core)*calm;
  }else if(tube>.5&&wide>1.5){
   // A ribbon: two bright rims, and light that drifts along the body.
   float d=(.5-abs(vStrip.x-.5))*wide;
   float rim=exp(-d*d*22.)*(1.-smoothstep(.1,.5,fine)),drift=.5+.5*sin(way*41.-shineTime*1.7+vStrip.x*2.);
   vec3 body=c*mix(1.,.5+.2*exp(-d*1.5)+.16*drift,shineBand*vivid);
-  c=mix(body,mix(c,vec3(1.),.55*white)*(1.+.25*vivid),rim*shineBand*vivid*live)*mix(1.,power,live);
-  lampShare=.45+.7*rim*shineBand;
+  c=mix(body,mix(c,vec3(1.),.55*white)*(1.+.25*vivid),rim*shineBand*vivid*live)*mix(1.,power,live)*lantern;
+  lampShare=(.45+.7*rim*shineBand)*calm;
  }else if(tube>.5){
   float edge=abs(vStrip.x-.5)*2.;
   // Seen from far away a tube is thinner than a pixel. Keep its colour then.
@@ -202,6 +206,7 @@ vec3 lampLight(vec3 c){
   // A thick stroke, like an arrow on a corner sign, keeps more of its colour.
   float core=exp(-edge*edge*mix(8.,15.,smoothstep(.25,.8,wide)))*thin;
   c=mix(c*(1.-.2*thin*vivid),mix(c,vec3(1.),mix(.7,.5,smoothstep(.25,.8,wide))*white),core*vivid*live);
+  taken=0.;
   // One tube in forty has seen better days. It dims at most twice a second.
   if(seed>.975&&vivid>.35){
    float tick=shineTime*1.7+seed*40.;
@@ -216,8 +221,9 @@ vec3 lampLight(vec3 c){
   float lit=mix(1.1-.36*rim*rim,(.66+.56*seed)*(1.12-.42*rim),window);
   c*=mix(1.,lit*mix(power,1.,window),live);
   // A pale sign is bright enough. More heat would only flatten it to white.
-  lampShare=mix(.62,.42,window)*(.5+.5*vivid);
- }else{c*=mix(1.,power,live*.5);lampShare=.7;}
+  c*=mix(lantern,1.,window);taken*=1.-window;
+  lampShare=mix(.62*calm,.42*(.5+.5*vivid),window);
+ }else{c*=mix(1.,power,live*.5)*lantern;lampShare=.7*calm;}
  if(tube<.5||wide>1.5){
   if(shineHeat>0.)c=molten(c,vPlace,live);
   if(shineGem>0.)c=gem(c,n,vPlace,v);
@@ -228,6 +234,7 @@ vec3 lampLight(vec3 c){
   c+=(1.-live)*(skin-paint);
   lampCaught=(1.-live)*caught(skin,n,vPlace,v);
  }
+ if(taken>.02)lampCaught+=taken*paint*(neonAt(vPlace+n*3.4)*.34+spotsAt(vPlace,n)*.5);
  return c;
 }`
 
@@ -267,7 +274,7 @@ vec3 glint(vec3 normal,vec3 toEye,vec3 n,vec3 at,vec3 v){
  float top=max(coat.r,max(coat.g,coat.b));
  vec3 tint=coat/max(top,.04);
  sum*=mix(vec3(.3),tint,.62)*(.3+.7*top);
- sum+=mirrored(r)*mix(tint*(.35+.65*top),vec3(1.),.7*pow(1.-max(dot(n,v),0.),5.))*gilt;
+ sum+=mirrored(r)*mix(tint*(.35+.65*top),vec3(1.),.7*pow(1.-clamp(dot(n,v),0.,1.),5.))*gilt;
  return sum*(1.-.88*smoothstep(.8,.97,n.y));
 }
 vec3 litLight(vec3 normal,vec3 toEye){
@@ -308,7 +315,7 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
  if(surfaceWet.x<=0.){
   float puddle=smoothstep(.36,.66,shineNoise(vPlace.xz*.13)*.6+shineNoise(vPlace.xz*.53)*.4);
   float grain=shineNoise(vPlace.xz*2.7)*.5+shineNoise(vPlace.xz*7.1)*.5;
-  float f=.03+.97*pow(1.-max(dot(n,v),0.),4.6);
+  float f=.03+.97*pow(1.-clamp(dot(n,v),0.,1.),4.6);
   vec3 r=normalize(reflect(-v,n)+vec3(grain-.5,0.,shineNoise(vPlace.zx*2.3+7.)-.5)*.09*(1.-.6*puddle));
   wet=shineWet*(.62+.38*puddle)*(1.-.35*(1.-puddle)*grain);
   add+=skyAt(r)*f*wet*.2+spotsIn(vPlace,r)*(.05+f)*(.2+wet);
@@ -452,9 +459,11 @@ export const finishOf = course => finish[course.base?.id ?? course.id] ?? (cours
 //  dress(root)  for objects that arrive later, such as the ships of a race
 //  update(time, quality, camera)
 //  dispose()
-export function shine(scene, course, sky) {
+export function shine(scene, course, sky, quality = 'high') {
   const look = finishOf(course), sizes = new Map(), size = new T.Vector3()
-  const light = look.neon > 0 ? neonLight(scene, course.base ?? course) : null
+  // A phone on Saver should not spend its loading time on a fine map of light.
+  const small = quality === 'low' || quality === 'saver'
+  const light = look.neon > 0 ? neonLight(scene, course.base ?? course, small ? { limit:150000 } : {}) : null
   const count = { tubes:0, bands:0, panels:0, round:0, split:0, walls:0, materials:0 }
   shared.shineFlow.value = look.flow; shared.shineWet.value = look.wet; shared.shineSheen.value = look.sheen
   shared.shineRooms.value = look.rooms; shared.shineBand.value = look.band

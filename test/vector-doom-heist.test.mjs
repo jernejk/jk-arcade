@@ -5,6 +5,7 @@ import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {rand} from '../vector-tide/tracks.mjs';
 import {Guide} from '../vector-tide/tour-guide.mjs';
 import {pilotCamera} from '../vector-tide/tour-camera.mjs';
+import {reach} from '../vector-tide/jets.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 
 const course=createDoomVisit();
@@ -105,15 +106,18 @@ test('each heist stop releases one stone into the moving case, with Space last a
  assert.equal(plumes.length,1,'the sled brings its plasma');
  const tri=new Triangle(),nearest=new Vector3(),flame=new Line3();
  function checkClearance(v,r,p){
-  // A plume is a line with a width. Its corners exist only in the shader.
+  // A plume is a line with a width. Its corners exist only in the shader, which
+  // makes the flame wider as the mesh stretches it.
   for(const mesh of plumes){
    const {from,along,shape}=mesh.geometry.attributes;
    for(let i=0;i<from.count;i++){
     flame.start.fromBufferAttribute(from,i);
     flame.end.fromBufferAttribute(along,i).add(flame.start);
+    const plain=flame.distance();
     flame.applyMatrix4(mesh.matrixWorld);
-    const u=flame.closestPointToPointParameter(v,true);
-    if(flame.at(u,nearest).distanceTo(v)<r+shape.getX(i)*(1-.5*u))assert.fail('stone crosses a plume at '+p);
+    const wide=shape.getX(i)*flame.distance()/plain;
+    for(let u=0;u<=1;u+=.05)
+     if(flame.at(u,nearest).distanceTo(v)<r+wide*reach(u))assert.fail('stone crosses a plume at '+p);
    }
   }
   for(const mesh of obstacles){

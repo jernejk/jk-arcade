@@ -23,12 +23,13 @@ export function spot(color = '#ffffff', reach = 40, owner = null) {
   spots.add(light)
   return light
 }
-export const clearSpots = () => spots.clear()
 const shown = node => { for (; node; node = node.parent) if (!node.visible) return false; return true }
 
 // Pick the strongest lights as seen from the eye. The one that just misses the
 // list sets the level the others are measured from, so nothing pops.
 const ranked = []
+// Each light knows its owner, and through that a whole scene: let go of both lists.
+export const clearSpots = () => { spots.clear(); ranked.length = 0 }
 export function pickSpots(eye) {
   ranked.length = 0
   for (const light of spots) {

@@ -163,10 +163,10 @@ export function mind(radius, { count = 90, seed = 5, core = '#ffffff', near = '#
     vec3 tint=mix(far,near,vMix),c;
     if(vWire.y>.5){
      float d=length(vec2(vAt.x,vAt.y*2.-1.)),halo=max(0.,1.-d);
-     c=tint*halo*halo*.7+core*smoothstep(.34,.12,d);
+     c=tint*halo*halo*.7+core*(1.-smoothstep(.12,.34,d));
     }else{
      float x=1.-vAt.x*vAt.x,run=fract(time*(.16+.2*vWire.x)+vWire.x*7.);
-     float spark=exp(-pow((vAt.y-run*1.3+.15)*9.,2.));
+     float off=(vAt.y-run*1.3+.15)*9.,spark=exp(-off*off);
      c=tint*x*(.3+.9*spark)+core*spark*x*x*.9;
     }
     gl_FragColor=vec4(c*power*burn*exp(-fogDensity*fogDensity*vFar*vFar*.5),0.);

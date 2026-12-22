@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readdirSync,readFileSync} from 'node:fs'
 import test from 'node:test'
 import * as T from '../vector-tide/three.mjs'
 import {tracks,buildCourse,rand} from '../vector-tide/tracks.mjs'
@@ -7,7 +8,7 @@ import {lampPower,neonLight,lightAt} from '../vector-tide/neon-light.mjs'
 import {finish,finishOf,shine} from '../vector-tide/shine.mjs'
 import {spot,spotUniforms,pickSpots,clearSpots,spotCount} from '../vector-tide/spots.mjs'
 import {nightShow} from '../vector-tide/nights.mjs'
-import {jets,pool} from '../vector-tide/jets.mjs'
+import {jets,pool,pace,reach} from '../vector-tide/jets.mjs'
 import {breach,corona} from '../vector-tide/breach.mjs'
 import {shell} from '../vector-tide/shell.mjs'
 import {veil} from '../vector-tide/veil.mjs'
@@ -63,6 +64,16 @@ test('a face becomes a tube, a panel, a pole or a wall by its size, and keeps it
   assert.equal(position.count,strip.count)
   assert.ok(Array.from(corner.index.array).every(i=>i<position.count))
 
+  // Three's own shapes and a few of ours have no index: six corners to a face.
+  // Both triangles must agree, or a tube breaks in two along its diagonal.
+  const loose=face(.4,6).toNonIndexed()
+  strips(loose)
+  const note=i=>[...loose.attributes.strip.array.slice(i*4,i*4+4)].join()
+  assert.equal(loose.attributes.position.count,6)
+  assert.equal(note(0),note(3));assert.equal(note(2),note(4))
+  assert.notEqual(note(0),note(1),'and one long edge still differs from the other')
+  assert.ok([0,1,2,3,4,5].every(i=>loose.attributes.strip.array[i*4+3]>=128),'all six belong to the tube')
+
   const wall=face(28,35,0x20283c),low=face(28,3,0x20283c)
   assert.equal(walls(wall),1)
   assert.deepEqual([...wall.attributes.pane.array.slice(2,4)],[10,10],'ten panes across and ten floors up')
@@ -83,8 +94,15 @@ test('a sign lights the street in its own colour and paint gives no light at all
   assert.ok(near[0]>.08&&near[0]>near[1]*6&&near[0]>near[2]*3,'red light: '+near)
   assert.ok(far.every(v=>v<.001),'it ends within a block')
   assert.ok(lightAt(box,...paint.position.toArray()).every(v=>v===0))
-  const [nx,ny,nz]=box.size
-  assert.ok(nx*ny*nz<=640000,'the map stays small enough for a phone')
+  const cells=({size:[nx,ny,nz]})=>nx*ny*nz
+  assert.ok(cells(box)<=640000,'the map stays small enough for a phone')
+  const scene=new T.Scene();scene.add(root)
+  for(const [quality,most] of [['high',640000],['low',160000],['saver',160000]]){
+    const kit=shine(scene,c,skyColors(),quality)
+    assert.ok(cells(kit.light)<=most,quality+' bakes '+cells(kit.light)+' cells')
+    kit.dispose()
+  }
+  clearSpots()
 })
 
 // Everything the kit adds to Three's own shaders, compiled the way the renderer
@@ -101,6 +119,39 @@ function sound(text,where){
   for(const word of code.match(/[A-Za-z_]\w*/g))assert.ok(!kept.has(word),`${where} uses the reserved word ${word}`)
   for(const [open,close] of ['{}','()','[]'])assert.equal(code.split(open).length,code.split(close).length,`${where} is missing a ${close}`)
 }
+
+// Two things that GLSL leaves open. A Mac draws what you meant, some phones draw
+// nothing: smoothstep with its edges the wrong way round, and the power of a number
+// that may be negative, a square included.
+const backwards=line=>[...line.matchAll(/smoothstep\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,/g)].filter(([,a,b])=>+a>=+b).map(([all])=>all)
+function shaky(line){
+  const found=[],safe=/(?<![\w.])(max|clamp|abs|fract|length|distance|smoothstep|step|exp|sqrt)\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)/g
+  for(const {index} of line.matchAll(/(?<![\w.])pow\(/g)){
+    let depth=0,end=index+4,comma=-1
+    for(;end<line.length;end++){
+      const c=line[end]
+      if(c==='(')depth++
+      else if(c===')'){if(!depth)break;depth--}
+      else if(c===','&&!depth)comma=end
+    }
+    // Only a shader writes a number as 2. and hands it to a bare pow.
+    if(comma<0||!/^\s*\d*\.\d*\s*$/.test(line.slice(comma+1,end)))continue
+    let base=line.slice(index+4,comma)
+    for(let k=0;k<6;k++)base=base.replace(safe,'0')
+    if(/(?<!\b1\.|\be|[(,*/+]|^)\s*-|(?<![\w.])(dot|sin|cos)\(/.test(base.trim()))found.push(line.slice(index,end+1))
+  }
+  return found
+}
+test('no shader of the game leans on maths that GLSL leaves undefined',()=>{
+  assert.deepEqual(backwards('smoothstep(.9,.4,x)+smoothstep(.1,.4,y)'),['smoothstep(.9,.4,'])
+  assert.deepEqual(shaky('pow(a-b,2.)*pow(1.-f,3.)*pow(max(dot(a,b),0.),8.)*pow(sin(x),2.)'),['pow(a-b,2.)','pow(sin(x),2.)'])
+  const folder=new URL('../vector-tide/',import.meta.url),wrong=[]
+  for(const name of readdirSync(folder).filter(n=>n.endsWith('.mjs')&&!n.startsWith('three')))
+    readFileSync(new URL(name,folder),'utf8').split('\n').forEach((line,i)=>{
+      if(!/^\s*\/\//.test(line))for(const text of [...backwards(line),...shaky(line)])wrong.push(`${name}:${i+1} ${text}`)
+    })
+  assert.deepEqual(wrong,[])
+})
 
 test('the kit finds every hook in this version of Three and hands over every value it uses',()=>{
   const scene=new T.Scene(),c=course('tokyo'),sky=skyColors()
@@ -205,6 +256,13 @@ test('flames, breaches, shields and curtains can be sought to any moment and swi
     assert.ok(part.mesh.material.transparent&&!part.mesh.material.depthWrite)
     sound(part.mesh.material.vertexShader,name);sound(part.mesh.material.fragmentShader,name)
   }
+  // Two cells of moving noise make one pulse. Anything that flares may do so three
+  // times a second at most.
+  for(const [name,cells] of Object.entries(pace))assert.ok(cells/2<3,`${name} pulses ${cells/2} times a second`)
+  // The shader and the clearance tests share one outline of the flame.
+  assert.ok(reach(0)>reach(.4)&&reach(.4)>reach(.95)&&reach(.95)>0,'wide at the mouth, thin at the tail')
+  const text=jets([flame]).mesh.material.fragmentShader+pool(9).mesh.material.fragmentShader
+  for(const cells of Object.values(pace))assert.ok(text.includes(cells.toFixed(2)),'the shader runs at the pace that is tested: '+cells)
   const dome=shell({hit:[0,.4,.9]}),{position,mid,corner}=dome.geometry.attributes
   assert.equal(position.count%3,0);assert.equal(mid.count,position.count);assert.equal(corner.count,position.count)
   dome.geometry.computeBoundingBox()
@@ -238,10 +296,24 @@ test('what hangs over the neon circuits leaves the road alone and stands still w
         assert.ok(low>22,'she keeps '+low.toFixed(1)+' m from the road')
       }
     }
-    // The same moment twice is the same picture.
-    const pose=()=>scene.children.map(o=>[...o.position.toArray(),...o.rotation.toArray().slice(0,3),o.visible])
-    show(0,camera,true);const still=pose();show(0,camera,true)
-    assert.deepEqual(pose(),still,id)
+    // With Reduce Motion the clock stands still while the race goes on. Then nothing
+    // may follow the rider: not a body, not a light, not a number in a shader.
+    const pose=()=>{
+      const list=[]
+      scene.updateMatrixWorld(true)
+      scene.traverse(o=>{
+        list.push(o.name,o.visible,...o.matrixWorld.elements.map(v=>+v.toFixed(5)),o.intensity??0)
+        for(const [key,{value}] of Object.entries(o.material?.uniforms??{}))
+          if(!(key in light)&&value!==null&&!value?.isTexture)list.push(key,JSON.stringify(value))
+      })
+      return list
+    }
+    camera.position.copy(c.point(.12).p).y+=5;camera.updateMatrixWorld(true)
+    show(0,camera,true);const still=pose()
+    camera.position.copy(c.point(.55).p).y+=5;camera.updateMatrixWorld(true)
+    show(0,camera,true)
+    assert.deepEqual(pose(),still,id+' moves with the rider')
+    camera.position.copy(c.point(.9).p).y+=5;camera.updateMatrixWorld(true)
     show(5,camera,false)
     const extra=['Rain','Searchlights'].map(n=>scene.getObjectByName(n)).filter(Boolean)
     assert.ok(extra.every(o=>!o.visible),'Low and Saver skip the weather')
