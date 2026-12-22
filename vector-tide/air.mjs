@@ -89,7 +89,7 @@ void main(){
 }`,{from:{value:null},sun:this.sky.uniforms.sun,span:{value:1}});
   this.sun=this.sky.uniforms.sun.value;
  }
- fit(gpu,width,height){
+ fit(width,height){
   const make=(w,h,format)=>new T.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{type:T.HalfFloatType,format,depthBuffer:false});
   const w=width+1>>1,h=height+1>>1;
   if(!this.half){

@@ -17,6 +17,8 @@ export const sunWay=new Float32Array([0,1,0,0]);
 export const shadeTint=new Float32Array([1,1,1,1]);
 // The road is one baked picture. It has a colour for sunshine of its own.
 export const deckSun=new Float32Array([1,1,1,1]);
+// How wet or polished the road is, and how much of that stands in puddles.
+export const deckWet=new Float32Array([0,0,0,0]);
 
 // Two shadow maps: a fine one around the ships and a wide one for the city.
 // Three copies the inputs of its shaders for each material, textures as well.
@@ -114,6 +116,20 @@ const lift=`
 	  #endif
 	 #endif
 	 outgoingLight=paint*mix(1.,heat,lamp);
+	 #ifdef RACE_DECK
+	  if(surfaceWet.x>0.){
+	   // The picture of the road repeats every 26 metres, and is as wide.
+	   vec2 p=vMapUv*26.;
+	   float lie=.65*rise(p*vec2(.21,.085))+.35*rise(p*vec2(.55,.23)+7.),far=-vAtSurface.z;
+	   // Far away a puddle is thinner than a pixel. Fade to what they add up to.
+	   float pool=mix(smoothstep(.47,.55,lie),.5,smoothstep(50.,170.,far));
+	   // Between the puddles the grain of the road breaks the mirror up.
+	   float film=.34*mix(.4+1.2*rise(p*vec2(6.5,1.3)),1.,smoothstep(20.,70.,far));
+	   soaked=surfaceWet.x*mix(1.,mix(film,1.,pool),surfaceWet.y);
+	   // Water fills the pores of the asphalt and darkens it.
+	   outgoingLight*=1.-.38*soaked*(1.-lamp);
+	  }
+	 #endif
 	 if(surfaceLight.w>0.){
 	  // These surfaces bring no normals. A line has none at all: it is lit.
 	  vec3 a=dFdx(vAtSurface),b=dFdy(vAtSurface),n=cross(a,b);
@@ -130,17 +146,32 @@ const lift=`
 	}
 	#endif
 `;
-const basic=ShaderLib.basic,own='vec3 outgoingLight = reflectedLight.indirectDiffuse;';
+const basic=ShaderLib.basic,own='vec3 outgoingLight = reflectedLight.indirectDiffuse;',end='#include <dithering_fragment>';
 inputs(basic);
 basic.uniforms.surfaceTint={value:shadeTint};
 basic.uniforms.surfaceDeck={value:deckSun};
+basic.uniforms.surfaceWet={value:deckWet};
 basic.vertexShader='varying vec3 vAtSurface;\n'+replace(basic.vertexShader,'#include <fog_vertex>','#include <fog_vertex>\n\tvAtSurface=mvPosition.xyz;');
 basic.fragmentShader=`${shared}
 	uniform vec4 surfaceTint,surfaceDeck;
 	varying vec3 vAtSurface;
 	float top3(vec3 c){return max(c.r,max(c.g,c.b));}
 	float burning(vec3 paint){return smoothstep(${lampLow},${lampHigh},top3(paint));}
-`+replace(basic.fragmentShader,own,own+lift);
+	#ifdef RACE_DECK
+	 uniform vec4 surfaceWet;
+	 float soaked=0.;
+	 float spot(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+	 float rise(vec2 p){
+	  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+	  return mix(mix(spot(i),spot(i+vec2(1,0)),f.x),mix(spot(i+vec2(0,1)),spot(i+1.),f.x),f.y);
+	 }
+	#endif
+`+replace(replace(basic.fragmentShader,own,own+lift),end,end+`
+	// No picture needs the alpha of something solid. The road tells the finishing
+	// passes how wet it is there.
+	#ifdef RACE_DECK
+	 gl_FragColor.a=1.-soaked;
+	#endif`);
 
 // At the rim of a sliver a colour is guessed from outside the triangle and may
 // come out negative. A canvas cuts that off by itself. A buffer that remembers

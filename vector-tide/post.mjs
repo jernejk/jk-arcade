@@ -4,6 +4,7 @@
 // to the canvas, as they always have.
 import * as T from './three.mjs';
 import {Air,space,spaceOf,measure} from './air.mjs';
+import {Wet} from './wet.mjs';
 
 // One triangle that covers the screen. Two would shade their shared edge twice.
 const eye=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -116,27 +117,30 @@ export class Picture{
    paint(this.quad,eye);
    gpu.autoClear=true;
   };
-  this.bloom=new Bloom(this.run);this.air=new Air(this.run,pass);
+  this.bloom=new Bloom(this.run);this.air=new Air(this.run,pass);this.wet=new Wet(this.run,pass);
   // How strong each effect is right now. At 0 an effect costs nothing.
-  this.contact=this.shafts=0;
+  this.contact=this.shafts=this.gloss=0;
   this.finish=pass(`varying vec2 at;
-uniform sampler2D scene,spill,nearby,beams;uniform highp sampler2D depth;
-uniform vec2 shoulder;uniform float bloom,contact;
+uniform sampler2D scene,spill,nearby,beams,mirror;uniform highp sampler2D depth;
+uniform vec2 shoulder;uniform float bloom,contact,gloss;
 uniform vec4 haze,glare,over,beam;uniform vec3 toSun;
 ${space}
-// Contact shading comes at half size. Take it from the neighbours at the same
-// distance, or the shade behind a ship would leave a rim around it.
-float open(float z){
+// Contact shading and reflections come at half size. Take them from the
+// neighbours at the same distance, or what lies behind a ship would leave a rim
+// around it.
+float open=1.;vec4 glass=vec4(0.);
+void gather(float z,bool wet){
  vec2 p=at*vec2(textureSize(nearby,0))-.5,f=fract(p);
  ivec2 low=ivec2(floor(p)),end=textureSize(nearby,0)-1;
- float sum=0.,all=0.;
+ float all=0.;open=0.;
  for(int i=0;i<4;i++){
-  ivec2 o=ivec2(i&1,i>>1);
-  vec2 t=texelFetch(nearby,clamp(low+o,ivec2(0),end),0).rg,w=mix(1.-f,f,vec2(o));
+  ivec2 o=ivec2(i&1,i>>1),q=clamp(low+o,ivec2(0),end);
+  vec2 t=texelFetch(nearby,q,0).rg,w=mix(1.-f,f,vec2(o));
   float k=(w.x*w.y+.001)/(.01+abs(t.g-z)/z);
-  sum+=t.r*k;all+=k;
+  open+=t.r*k;all+=k;
+  if(wet){vec4 m=texelFetch(mirror,q,0);if(m.a>=0.)glass+=vec4(m.rgb,1.)*k;}
  }
- return sum/all;
+ open/=all;
 }
 // Air is thick near the ground and thins out above it. Toward the sun it glows.
 vec3 breathe(vec3 c,float z){
@@ -159,21 +163,28 @@ vec3 roll(vec3 c){
 }
 void main(){
  ivec2 pixel=ivec2(gl_FragCoord.xy);
- vec3 c=decode(texelFetch(scene,pixel,0).rgb);
+ vec4 own=texelFetch(scene,pixel,0);
+ vec3 c=decode(own.rgb);
  float d=texelFetch(depth,pixel,0).r,air=1.;
  if(d<1.){
-  float z=metres(d);
+  float z=metres(d),wet=gloss*max(0.,1.-own.a);
   // A shaft is lit dust. Between the lens and the road just ahead there is none.
   air-=exp(-z*.012);
+  if(contact>0.||wet>0.)gather(z,wet>0.);
   // Light of its own fills a corner. Only what is lit from outside darkens.
-  if(contact>0.)c*=mix(vec3(1.),mix(vec3(.16,.17,.26),vec3(1.),open(z)),contact*(1.-smoothstep(.55,1.15,top(c))));
+  if(contact>0.)c*=mix(vec3(1.),mix(vec3(.16,.17,.26),vec3(1.),open),contact*(1.-smoothstep(.55,1.15,top(c))));
+  if(glass.a>0.){
+   // Looking down into water one sees the ground, far ahead it is a mirror.
+   float down=max(0.,-dot(normalize(place(at,z)),over.xyz)),share=wet*(.1+.9*pow(1.-down,2.6));
+   c=c*(1.-share*.6)+glass.rgb/glass.a*share;
+  }
   if(haze.a>0.)c=breathe(c,z);
  }
  c+=texture2D(spill,at).rgb*bloom;
  if(beam.a>0.)c+=beam.rgb*(beam.a*air*texture2D(beams,at).r);
  gl_FragColor=vec4(encode(roll(c)),1.);
 }`,{scene:{value:null},spill:{value:null},bloom:{value:0},shoulder:{value:new T.Vector2(.8,.5)},
-  nearby:{value:null},beams:{value:null},depth:{value:null},contact:{value:0},
+  nearby:{value:null},beams:{value:null},mirror:{value:null},depth:{value:null},contact:{value:0},gloss:{value:0},
   haze:{value:new T.Vector4()},glare:{value:new T.Vector4()},over:{value:new T.Vector4()},beam:{value:new T.Vector4()},
   toSun:{value:new T.Vector3()},...spaceOf()});
  }
@@ -189,7 +200,7 @@ void main(){
   }else if(this.main.width!==x||this.main.height!==y)this.main.setSize(x,y);
   else return;
   this.bloom.fit(this.gpu,x,y);
-  if(deep(this.gpu))this.air.fit(this.gpu,x,y);
+  if(deep(this.gpu)){this.air.fit(x,y);this.wet.fit(x,y)}
  }
  draw(scene,cam,sun){
   const {gpu,air,finish:{uniforms}}=this,{info}=gpu;
@@ -212,9 +223,11 @@ void main(){
    air.sun.set(x*.5+.5,y*.5+.5,0,0);
    beams=this.shafts*(1-smooth(.9,1.7,Math.max(Math.abs(x),Math.abs(y))));
   }
-  const near=air.half&&(this.contact>0||beams>0)?air.draw(this.main,cam,this.contact,beams):null;
+  const near=air.half&&(this.contact>0||beams>0||this.gloss>0)?air.draw(this.main,cam,this.contact,beams):null;
   uniforms.contact.value=near?this.contact:0;
+  uniforms.gloss.value=near?this.gloss:0;
   uniforms.nearby.value=near?.texture??null;
+  uniforms.mirror.value=near&&this.gloss>0?this.wet.draw(this.main,near.texture,this.bloom.steps[3].texture,cam,uniforms.over.value,uniforms.haze.value):null;
   uniforms.beam.value.w=near?beams:0;
   uniforms.beams.value=near&&beams?air.quarter[0].texture:null;
   this.run(this.finish,null);
@@ -239,6 +252,6 @@ void main(){
  free(){
   this.main?.dispose();this.corner?.dispose();
   this.main=this.corner=null;
-  this.bloom.free();this.air.free();
+  this.bloom.free();this.air.free();this.wet.free();
  }
 }

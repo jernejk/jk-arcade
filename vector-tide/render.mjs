@@ -18,7 +18,7 @@ import { buildFestival } from './festival-shows.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
 import { thin,burn } from './tune.mjs';
 import { Picture } from './post.mjs';
-import { light,LAMPS,SUN,SKY,shadeTint,deckSun } from './light.mjs';
+import { light,LAMPS,SUN,SKY,shadeTint,deckSun,deckWet } from './light.mjs';
 import { Shade,solid } from './shade.mjs';
 import { lookOf } from './looks.mjs';
 
@@ -186,6 +186,7 @@ export class Visuals {
   light[LAMPS]=heat;burn(heat);
   light[SUN]=on?look.sun:0;light[SKY]=on?look.sky:0;
   shadeTint.set(look.tint);deckSun.set(look.road);
+  deckWet[0]=on?look.wet:0;deckWet[1]=look.pools;
   this.picture.spill=look.spill;
  }
  // Shadows fall away from the sun one sees, though that sun stands lower: it
@@ -214,7 +215,7 @@ export class Visuals {
  }
  finish(camera){
   const {look,scene,picture,sky:{uniforms:{sun,sunColor}}}=this;
-  picture.contact=look.contact;picture.shafts=look.shafts;
+  picture.contact=look.contact;picture.shafts=look.shafts;picture.gloss=look.wet>0?1:0;
   picture.breathe(scene.fog.color,look.haze/1000,sunColor.value,look.glare);
   this.shade.aim(camera,this.sun.position,this.close,this.wide,2048);
   this.shade.with(scene,look.shade,()=>picture.draw(scene,camera,sun.value));
