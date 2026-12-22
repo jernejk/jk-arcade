@@ -21,7 +21,7 @@ export const gear={tray:1,comb:2,sickle:3,hat:4,scarf:5,hood:6,cloak:7,net:8,bas
 const bamboo=0xb99a52,cane=0x8f7338,dark=0x2a2a3c,sandal=0x4d3a34,wrap=0xe2cd98,red=0xd8402f,rim=0x6e5530,mirror=0xe9f6ff,brass=0xd6a94e;
 // Paper with a flame behind it: brightest in the belly. The green foot belongs to the
 // Ferrylights, so these are warm all over.
-const burning=['#ffe3a0','#ffbe5c','#f08a3c'],paper=burning;
+const burning=['#ffd88a','#ffad4a','#e97a30'],paper=burning;
 
 // The same paper with nothing behind it.
 const cold=[0xd9c7a0,0xb89c72,0x8a6f52];
@@ -234,7 +234,7 @@ for(const [role,list] of Object.entries(terrace)){first[role]=lit.length;lit.pus
 export const unlit=lit.length,wardrobe=twice(lit,[...flame.values()]);
 export const dressAs=(role,i)=>first[role]+(i%terrace[role].length+terrace[role].length)%terrace[role].length;
 // Where the light is on a body: joint, place on it, size, colour.
-const warm=[1,.72,.32];
+export const warm=[1,.66,.26];
 export const lampsOf=look=>{const {wear}=wardrobe[look];
  return wear.includes(g.combLit)?[[13,0,.2,1.2,.6,warm]]:wear.includes(g.slingLit)?[[13,0,-.3,.62,.72,warm]]:wear.includes(g.basketLit)?[[15,0,.36,-.32,.6,warm]]:[]};
 

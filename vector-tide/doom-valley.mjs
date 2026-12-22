@@ -2,6 +2,7 @@ import {Section,TAU,sides} from './city-geometry.mjs';
 import {point,v} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';
 import {wakandaInvasion} from './doom-wakanda-invasion.mjs';
+import {standField} from './vigil-field.mjs';
 
 const ink=0x1e273b,deep=0x114154,teal=0x26817e,copper=0xc27654,bronze=0x93513b,
  gilt=0xffbf71,cream='#ffda90',violet='#bd96ff',mint='#86ffe0',jade=0x276355;
@@ -38,18 +39,20 @@ function collar(s,color,y,r,top,h,n,exposed){
 
 // Stepped basalt escarpments. Each split upper edge is also the next
 // face's lower edge. The highlands sit behind the close cultivated shelves.
-function highlands(k,{course,random,group}){
+// Along the high fields the close strip makes room for farmland, and the far
+// one steps back behind its crest.
+function highlands(k,{course,random,group},fields){
  for(const side of sides)for(const far of [true,false]){
   const n=far?42:76,step=.32/n;
   let last;
   for(let i=0;i<=n;i++){
    const at=.438+step*i,f=course.point(at);
-   const valley=at>.577&&at<.716;
-   const x=far?205+random()*92:56+random()*28;
+   const valley=at>.577&&at<.716,open=fields.holds(at)&&fields.holds(at-step);
+   const x=far?205+random()*92+(fields.holds(at)?74:0):56+random()*28;
    const h=far?44+random()*114:(valley?-8:0)+random()*18;
    const p=(dx,y,z=0)=>point(f,side*dx,y,z).toArray();
    const section=[p(x*.64,-f.p.y-30),p(x*.81,h*.44-12,4),p(x,h,-3),p(x+45,h+3,7),p(x+100,-f.p.y-30)];
-   if(last){
+   if(last&&(far||!open)){
     const patch=new Section();
     for(let j=0;j<4;j++){
      const cap=j===2;
@@ -65,13 +68,16 @@ function highlands(k,{course,random,group}){
 
 // A grove has one crown made from planes, a sunlit crown edge and
 // actual forked limbs connecting each clump to the shared trunk.
-function grove(k,context){
+function grove(k,context,fields){
  const {random}=context;
  for(let i=0;i<101;i++){
   const t=.45+i*.00297,side=i%2?1:-1;
   if(t>.587&&t<.62&&side===-1||t>.49&&t<.535||t>.692)continue;
-  const at=k.site(t,side*(38+random()*45)),s=new Section();
-  const r=3+random()*7,h=r*(1.22+random());
+  const x=side*(38+random()*45),r=3+random()*7,h=r*(1.22+random());
+  // On the fields a tree stands on the slope, and never where somebody walks.
+  const own=fields.holds(t);
+  if(own&&(fields.framed(t,x)||fields.busy(t,x,r+4))){for(let j=0;j<3;j++)random();continue}
+  const at=k.site(t,x,own?fields.high(t,x)+2.4:0),s=new Section();
   at.name='Grove '+t;const dark=t>.65||i%3===0;
   s.drum(colors[1],0,-at.position.y-12,0,r*.90,r*1.3,at.position.y+9,6);
   collar(s,0x5f4340,-3.2,r*.24,r*.085,h*.86+3.3,6,'top');
@@ -284,11 +290,12 @@ function ridge(k,t){
 }
 
 export function valley(k,context,m){
- highlands(k,context);grove(k,context);
+ const fields=standField(k,context);
+ highlands(k,context,fields);grove(k,context,fields);
  for(const [at,x,h,r] of [[.458,-95,52,19],[.472,101,79,16],[.492,77,44,19],
   [.516,-78,106,18],[.524,-119,72,20],[.527,52,76,12],[.534,80,119,15],
   [.551,-68,72,14],[.567,102,88,18],[.58,-100,48,14],[.593,79,62,17],
   [.64,-112,45,13],[.65,89,64,14]])citadel(k,at,x,h,r);
- const update=[falls(k),gallery(k,context),skimmers(k),wakandaInvasion(k)];
+ const update=[falls(k),gallery(k,context),skimmers(k),wakandaInvasion(k),fields.update];
  return {anchor:ridge(k,m.thanos+.006),update:(time,p)=>{for(const fn of update)fn(time,p)}};
 }

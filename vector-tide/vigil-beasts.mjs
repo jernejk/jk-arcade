@@ -11,7 +11,7 @@ import {Vector3} from './three.mjs';
 import {TAU} from './city-geometry.mjs';
 import {bake,body,hang,limb,through,tread,tween} from './war-rig.mjs';
 import {box,cloth,lid,round,skin} from './war-cast.mjs';
-import {lantern,stick,twice} from './vigil-cast.mjs';
+import {lantern,stick,twice,warm} from './vigil-cast.mjs';
 
 const {sin,cos,max,min,abs,PI}=Math;
 const v=(x,y,z)=>new Vector3(x,y,z);
@@ -214,5 +214,4 @@ export function herd(){
  };
 }
 // Where their light is: joint, place on it, size, colour (see war-field.mjs).
-const warm=[1,.72,.32];
 export const lights={stilts:()=>[[8,0,.22,1.3,.62,warm]],bellneck:look=>{const {wear}=herd().bellneck.looks[look];return wear.includes(lance)?[[14,-.3,.1,1.45,.7,warm]]:wear.includes(pack.lamp)?[[14,0,.76,-.14,.75,warm]]:[]},lampkite:()=>[[4,0,-.44,0,1,warm]]};
