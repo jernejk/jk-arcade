@@ -17,7 +17,17 @@ body{margin:0}
 main,.top>div{max-width:72rem;margin:auto;padding:0 max(env(safe-area-inset-right),20px) 0 max(env(safe-area-inset-left),20px)}
 .top{position:relative;isolation:isolate;padding:calc(env(safe-area-inset-top) + clamp(24px,8vh,90px)) 0 clamp(40px,9vh,110px);overflow:hidden}
 .top>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:62% 40%}
-.top::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0b112522 30%,var(--ink)),linear-gradient(90deg,#0b1125f2,#0b1125b0 45%,#0b112500 85%)}
+.top::after{content:"";position:absolute;z-index:-1}
+@media(max-width:59.99rem){
+ .top{--high:min(68.75vw,50svh);padding-top:0}
+ .top>img{position:relative;display:block;height:var(--high);object-position:50% 58%}
+ .top>div{margin-top:clamp(-76px,-13vw,-44px)}
+ .top::after{inset:0 0 auto;height:calc(var(--high) + 1px);background:linear-gradient(180deg,#0b112500 40%,var(--ink) 97%)}
+}
+@media(min-width:60rem){
+ .top>img{left:auto;right:0;width:80%;object-position:50% 58%}
+ .top::after{inset:0;background:linear-gradient(180deg,#0b112500 45%,var(--ink) 97%),linear-gradient(90deg,var(--ink) 20%,#0b1125b8 42%,#0b112500 62%)}
+}
 .flag{display:inline-block;margin:0;padding:.15em .75em;border-radius:5px;background:var(--yellow);color:var(--ink);font-weight:700;font-size:.8rem;letter-spacing:.13em;text-transform:uppercase}
 h1{margin:.28em 0 .3em -.03em;font:italic 900 clamp(54px,12vw,132px)/.84 "Exo 2",sans-serif;letter-spacing:-.055em}
 h1 b{color:var(--aqua);font-weight:900}
@@ -75,7 +85,7 @@ footer{margin:3.4rem 0 4rem;padding-top:1.1rem;border-top:1px solid var(--line);
 <p>Every line carries a pulse. Look up for the whales.</p>
 </article>
 <article>
-<div class="pair"><img src="pictures/tokyo-after.jpg" alt="An elevated train crosses a purple city at night" loading="lazy" width="960" height="540"><img class="old" src="pictures/tokyo-before.jpg" alt="" loading="lazy" width="960" height="540"><i>Today</i><i>Next</i><input type="range" value="50" aria-label="Midnight Loop: how much of today's picture you see"></div>
+<div class="pair"><img src="pictures/tokyo-after.jpg" alt="Tall neon signs lie on a wet road at night" loading="lazy" width="960" height="540"><img class="old" src="pictures/tokyo-before.jpg" alt="" loading="lazy" width="960" height="540"><i>Today</i><i>Next</i><input type="range" value="50" aria-label="Midnight Loop: how much of today's picture you see"></div>
 <h3><a href="vector-tide/#tokyo">Midnight Loop</a></h3>
 <p>Neon that lights the road. Someone is watching from the roofs.</p>
 </article>
