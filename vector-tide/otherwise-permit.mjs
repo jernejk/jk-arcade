@@ -92,7 +92,7 @@ export function permitScene({k,layer,course,cast,ground,props}){
    to.position.copy(place).lerp(spots[i],hop);to.position.y+=2.6*4*jump*(1-jump);
    to.rotation.set(0,hop<.7?near(way,turn-PI/2,ease(hop/.3)):near(turn-PI/2,facing,ease((hop-.7)/.3)),0);
    if(hop<=0)return i?['seal',t/.52]:['pump',t/stroke];
-   return ['run',hop*(i?1.6:3.2)];
+   return ['run',hop*place.distanceTo(spots[i])/(2.17*size)];
   }
   const up=ease((p-m.look)/.0008),party=ease((p-m.seal-.0009)/.0012);
   if(i){

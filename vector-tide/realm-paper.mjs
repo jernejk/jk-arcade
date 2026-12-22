@@ -9,6 +9,7 @@
 import {Color,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {beside,clamp,ease,flock,lamp,lampRope,mix,puppets,put,rope,shadeless,track,verge,wall} from './realm-kit.mjs';
+import {paces} from './realm-folk.mjs';
 import {spot} from './spots.mjs';
 
 const {sin,cos,min,max,floor,atan2,hypot,PI}=Math;
@@ -124,9 +125,10 @@ export function paperlight({k,layer,course},folk){
   for(let i=0;i<n;i++){const u=i/n,v=(i+1)/n,lift=i%2?.42:0,drop=i%2?0:.42;s.face(i%2?sheet:0xe0b8bc,at(u,-1.7,lift),at(v,-1.7,drop),at(v,1.7,drop),at(u,1.7,lift));for(const d of [-1.7,1.7])s.face(i%2?0xf0d8dc:0xc99aa8,at(u,d,lift-.8),at(v,d,drop-.8),at(v,d,drop),at(u,d,lift))}
   for(const d of [-1.7,1.7])rope(s,sheet,at(0,d,2.6),at(1,d,2.6),3,.16,8);
   for(const [q,x,y] of [a,b]){const [X,Y,Z]=road.at(q,x,y);s.beam(plum,[X,Y-40,Z],[X,Y+4,Z],.9);lamp(s,X,Y+5.2,Z,.8,'#ffd4c4',1.2)}
+  let long=0;for(let i=0;i<n;i++){const u=at(i/n,0,0),v=at((i+1)/n,0,0);long+=hypot(v[0]-u[0],v[1]-u[1],v[2]-u[2])}
   for(let i=0;i<6;i++)people.stand(city,[0,0,0],0,(t,p,act,one)=>{
    const back=i%3===2,u=(((back?-1:1)*(t*.045+(p-2.487)*5)+i*.171)%1+1)%1,[x,y,z]=at(u,back?-.7:.7,.36),[X,,Z]=at(min(1,u+.02),back?-.7:.7,0);
-   act.at.position.set(x,y,z);act.at.rotation.y=atan2(X-x,Z-z)+(back?PI:0);act.look=1;act.do('walk',one.phase+(back?-1:1)*u*50/(1.9*2.6),'aloft',0,0);
+   act.at.position.set(x,y,z);act.at.rotation.y=atan2(X-x,Z-z)+(back?PI:0);act.look=1;act.do('walk',one.phase+(back?-1:1)*paces('walk',u*long,one.tall));
   },{from:2.486,to:2.54,wear:[1,...(i%2?[6]:[])],first:true});}
 
  // ── The birds ──

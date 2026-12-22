@@ -12,7 +12,7 @@ import {Color,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {beside,can,clamp,ease,flock,lamp,mix,puppets,settle,shadeless,slab,stretch,swell,vine,wall} from './realm-kit.mjs';
 import {bursts} from './realm-air.mjs';
-import {body,busy} from './realm-folk.mjs';
+import {busy,paces} from './realm-folk.mjs';
 import {balloon,boat,cities,ground,seam,sling,soil,span,towns} from './realm-towns.mjs';
 import {spot} from './spots.mjs';
 import {rand} from './tracks.mjs';
@@ -136,7 +136,7 @@ export function seams({k,layer,course,camera},folk){
  const near=pieces.filter(one=>one.near),pulls=[];
  for(const one of near){one.node=k.node(world,0,0,0,'Piece of '+one.name);one.way=one.x>0?-1:1}
  // `z` runs back towards the rider, on either side of the road.
- const place=(one,x,z,yaw,play,options={})=>folk[one.name].stand(one.node,[x,options.y??0,one.way*z],one.way>0?yaw:PI-yaw,play,{from:max(2.7,min(one.land,2.748+(one.land-2.748))-.024),to:min(2.875,2+one.q+.012),...options});
+ const place=(one,x,z,yaw,play,options={})=>folk[one.name].stand(one.node,[x,options.y??0,one.way*z],one.way>0?yaw:PI-yaw,play,{from:max(2.748,one.land-.024),to:min(2.875,2+one.q+.012),...options});
  for(const one of near){
   const {land}=one,ride=(up,seconds,then,after)=>(t,p,act,me)=>{
    const w=p-land;
@@ -145,7 +145,7 @@ export function seams({k,layer,course,camera},folk){
   };
   if(one!==last[3]){place(one,16.4,7,1,ride('aloft',4,'cheer',1.1));place(one,17.6,-3,1.1,ride('wave',1.2,'wave',1.15))}
  }
- const pace=700,jog=body('kettle').rig.clips.jog.stride*big;
+ const pace=700;
  for(const guest of near.filter(one=>one.before&&one.after&&one.after.land<one.land||one===load)){
   for(const [host,dir] of [[guest.before,-1],[guest.after,1]]){
    if(!host)continue;
@@ -159,7 +159,7 @@ export function seams({k,layer,course,camera},folk){
      if(w<.0012){act.do('haul',3*ease((w+.02)/.019)+late,'hold',me.phase+t/1.3,w<-.02?.85:0);return}
      if(i===0||!step){act.do('haul',late,'cheer',me.phase+t/1.1,ease((w-.0012)/.0018));return}
      const go=min(abs(edge-z),(w-.0012)*pace);act.at.position.z=host.way*(z+dir*go);
-     if(go<abs(edge-z)-.01)act.do('jog',go/jog);else act.do('hug',me.phase+t/3.2);
+     if(go<abs(edge-z)-.01)act.do('jog',paces('jog',go,me.tall));else act.do('hug',me.phase+t/3.2);
     },{from:max(2.748,guest.land-.03),to:min(2.875,2+host.q+.012),first:true});
    }
    if(!step)continue;
@@ -169,7 +169,7 @@ export function seams({k,layer,course,camera},folk){
     const w=p-guest.land;
     if(w<.0012){act.do(w<-.006?'beckon':'stagger',me.phase+t/(w<-.006?1.25:1.5));return}
     const go=min(3.9,(w-.0012)*pace);act.at.position.z=guest.way*(from-dir*go);
-    if(go<3.89)act.do('jog',go/jog);else act.do('hug',.5+me.phase+t/3.2);
+    if(go<3.89)act.do('jog',paces('jog',go,me.tall));else act.do('hug',.5+me.phase+t/3.2);
    },{first:true});
   }
  }

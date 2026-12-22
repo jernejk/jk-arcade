@@ -228,7 +228,7 @@ export function kettleRow({k,layer,course}){
  strip(.3225,.3535,-20.5,-52,{seed:57,down:26});
  set(E,wallX-11,0,0,h=>{
   const f=wall(h,0,0,9),box=(e,y)=>slab(-11-e,11+e,-9-e,9+e,y);
-  h.hull([coal,soot,soot,coal],box(.5,-22),box(.5,1),false);h.hull([soot,brick,plum,soot],box(0,1),box(0,high),false);for(const v of [8,20,32,high-.6])h.hull(stone,box(.45,v),box(.45,v+.6),false);
+  h.hull([coal,soot,soot,coal],box(.5,-22),box(.5,1),false);h.hull([soot,brick,plum,soot],box(0,1),box(0,high),false);h.face(soot,...box(0,high));for(const v of [8,20,32,high-.6])h.hull(stone,box(.45,v),box(.45,v+.6),false);
   for(const u of [-6.6,0,6.6])f.arch(fire,u-2,.8,u+2,7,.12,.5);
   for(const v of [13,24.8])for(const u of [-7.4,-3,1.4]){f.arch(stone,u-1.4,v-.3,u+1.4,v+5.8,.08,.42);f.arch((u+v)%3>.8?fire:0x2c2a48,u-1,v,u+1,v+5.4,.16,.42)}
   f.quad(coal,-9.6,8.8,9.6,11.2,.5);f.text('#ffe0b4','UP THE WALL',0,9.3,1.5,{out:.6,weight:.17});
@@ -250,7 +250,7 @@ export function kettleRow({k,layer,course}){
  people.stand(city,[0,0,0],0,(t,p,act)=>{
   const {at}=act,u=(p-knot)/span+.78,off=-37.4;
   at.rotation.y=W.yaw-PI/2;
-  if(u<.3){const x=min(-22.5,off+(.3-u)*span*700);road.set(at.position,W,u<0?x:off+(.3-u)*3.2,-1);if(u<0)act.do(x<-22.6?'run':'jog',x<-22.6?-x/run:t/1.1);else act.do('leap',u)}
+  if(u<.3){const x=min(-22.5,off+(.3-u)*span*700);road.set(at.position,W,u<0?x:off+(.3-u)*3.2,-1);if(u<0)act.do('run',-x/run,'beckon',t/1.25,1-ease((-22.5-x)/1.8));else act.do('leap',u)}
   else{
    handOf('cling',t/1.5,13,grip);end(hung,p,t);const c=cos(at.rotation.y),n=sin(at.rotation.y);
    hung.x-=(grip[0]*c+grip[2]*n)*big;hung.z-=(-grip[0]*n+grip[2]*c)*big;hung.y-=grip[1]*big;

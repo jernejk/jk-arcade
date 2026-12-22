@@ -199,7 +199,7 @@ function boardScene({k,course,stand,ground}){
  const turn=flapBoard(g,{width:35.6,height:8.9,y:foot+4.8,z:.12}),spare=new Vector3();
  // Late for something, with the long ladder, along the top and back.
  stand(g,[0,top+.8,-1],0,1.9215,1.984,(t,p,at)=>{
-  const span=15,run=t*9.5+4,u=(run/(2*span))%1,back=u>.5,x=(back?2-2*u:2*u)*2*span-span;
+  const span=15,run=t*9.5+4,u=(run/(4*span))%1,back=u>.5,x=(back?2-2*u:2*u)*2*span-span;
   at.position.copy(g.localToWorld(spare.set(x,top+.8,-1)));at.rotation.y=g.rotation.y+(back?-PI/2:PI/2);
   return ['ladder',run/(2.17*size)];
  },[wear.ladder]);

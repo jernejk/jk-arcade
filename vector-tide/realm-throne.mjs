@@ -201,7 +201,7 @@ export function throne({k,layer,course,glow},folk,land){
   posts.forEach((post,i)=>{
    const {at}=guards,on=p>=post.from&&p<post.to;
    post.power=on?ease((p-post.from-.0006)/.0022)*(post.out?1-ease((p-post.out[0])/(post.out[1]-post.out[0])):1-ease((p-post.to+.003)/.003)):0;
-   if(!on){at.position.set(0,-900,0);guards.put(i);if(search[i])search[i].power=0;return}
+   if(!on){at.position.set(0,-900,0);at.rotation.set(0,0,0);guards.put(i);if(search[i])search[i].power=0;return}
    post.goal.copy(post.way.at(ease((p-post.sweep[0])/(post.sweep[1]-post.sweep[0]))*post.way.length));
    // The light trembles a little, the way a hand does that has searched all night.
    post.goal.x+=.5*sin(t*.9+i);post.goal.z+=.5*cos(t*.7+i*2);

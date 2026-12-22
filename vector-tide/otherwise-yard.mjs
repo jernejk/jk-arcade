@@ -252,7 +252,7 @@ export function filing({k,layer,course,stand,ground,props}){
   })});
   stand(layer,[0,0,0],yaw+PI,1.976,2.03,(t,_,spot)=>{
    const v=4+(high-16)*(.5+.5*sin(t*.31+n)),[X,Y,Z]=f.at(roll(t),v,d/2+2.1);spot.position.set(X,Y,Z);
-   return ['climb',v/(.62*size)+t*.12];
+   return ['climb',v/(.62*size)];
   },[wear.satchel]);
   for(let i=0;i<5;i++)slides.push({f,u:-w/2+1.2+((i*7+n*3)%6)*2.4,v:-2+1.6*(4+((i*11+n*5)%(floor(high/1.6)-6))),out:d/2,phase:i*1.7+n,yaw});
  }

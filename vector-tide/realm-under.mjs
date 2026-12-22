@@ -10,6 +10,7 @@ import {Color,Object3D,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {beside,crust,ease,flock,lamp,mix,puppets,put,ringOf,roof,settle,shadeless,slab,stretch,wall} from './realm-kit.mjs';
 import {stream} from './realm-air.mjs';
+import {paces} from './realm-folk.mjs';
 import {spot} from './spots.mjs';
 
 const {sin,cos,min,max,floor,abs,PI}=Math;
@@ -143,19 +144,20 @@ export function undertow({k,layer,course},folk){
   t.beam(bark,[0,2.4,5],[0,5,5.6],.16);lamp(t,0,5.4,5.7,.6,pale,1.3);t.face('#5a4c90',[-1.2,.7,-2.6],[1.2,.7,-2.6],[1.2,.7,2.6],[-1.2,.7,2.6]);
  },boats.length);
  for(const {node,i} of boats){
-  people.stand(node,[0,.7,-2],0,(t,p,act,one)=>act.do('lug',one.phase+t/1.9),{flip:true,from:2.546,to:2.6,first:true});
+  people.stand(node,[0,.7,-2],0,(t,p,act,one)=>act.do('crank',one.phase+t/1.9),{flip:true,from:2.546,to:2.6,first:true});
   people.stand(node,[0,.7,1.4],PI,(t,p,act,one)=>{act.look=i%2;act.do(i%2?'aloft':'wave',one.phase+t/(i%2?4:1.2))},{flip:true,from:2.546,to:2.6,wear:i%2?[1]:[],first:true});
  }
  // The ladder. Its foot stands on the terrace of the last house, in the frame of
  // that house, and its head reaches the ceiling above it.
- const foot=road.at(.593,44,26.1,56),climb=at(.593-56/course.length,44)[1]-foot[1];
- const ladder=things.add(t=>{for(const d of [-1.1,1.1])t.beam('#c9bcf4',[d,0,0],[d,climb+1,0],.3);for(let i=0;i<11;i++)t.beam('#c9bcf4',[-1.1,.7+i*1.05,0],[1.1,.7+i*1.05,0],.22);lamp(t,-1.8,1.6,.3,.5,'#ffd9a0',1.2)});
+ // The house stands on the slope of the road, so its roof is a little lower than its number.
+ const roof=26+course.point(.593,57).p.y-road.frame(.593).y,foot=road.at(.593,44,roof+.1,56),climb=at(.593-56/course.length,44)[1]-foot[1];
+ const ladder=things.add(t=>{for(const d of [-1.1,1.1])t.beam('#c9bcf4',[d,0,0],[d,climb+1,0],.3);for(let y=.7;y<climb+.6;y+=1.05)t.beam('#c9bcf4',[-1.1,y,0],[1.1,y,0],.22);lamp(t,-1.8,1.6,.3,.5,'#ffd9a0',1.2)});
  const lay=road.yaw(.593),down=p=>1-ease((p-2.5485)/.0065);
- folk.tidewall.stand(city,foot,lay+PI,(t,p,act,one)=>{const u=ease((p-2.557)/.021);act.at.position.y+=.4+(climb-4)*u;act.at.position.x+=.7*sin(lay);act.at.position.z+=.7*cos(lay);act.do('climb',one.phase+u*5+t*.35)},{from:2.555,to:2.602,first:true});
- folk.tidewall.stand(city,road.at(.593,47.2,26,57.5),lay-1.2,(t,p,act,one)=>act.do('aloft',one.phase+t/3.4),{from:2.546,to:2.602,first:true});
- folk.tidewall.stand(city,road.at(.593,40.2,26,58.5),lay+.9,(t,p,act,one)=>act.do('beckon',one.phase+t/1.3),{from:2.546,to:2.602,first:true});
- folk.tidewall.stand(city,road.at(.593,37.6,26,57),lay+.4,(t,p,act,one)=>act.do('hug',one.phase+t/3.2),{from:2.546,to:2.602});
- for(const [d,clip,beat] of [[-2.7,'haul',2.2],[2.9,'lend',3]])people.stand(city,road.at(.593,44+d,26.1+climb,56.6),lay-d*.35,(t,p,act,one)=>act.do(clip,one.phase+t/beat),{flip:true,from:2.547,to:2.602,first:true,size:3});
+ folk.tidewall.stand(city,foot,lay+PI,(t,p,act,one)=>{const u=ease((p-2.557)/.021);act.at.position.y+=.4+(climb-4)*u;act.at.position.x+=.7*sin(lay);act.at.position.z+=.7*cos(lay);act.do('climb',one.phase+paces('climb',(climb-4)*u,one.tall))},{from:2.555,to:2.602,first:true});
+ folk.tidewall.stand(city,road.at(.593,47.2,roof,57.5),lay-1.2,(t,p,act,one)=>act.do('aloft',one.phase+t/3.4),{from:2.546,to:2.602,first:true});
+ folk.tidewall.stand(city,road.at(.593,40.2,roof,58.5),lay+.9,(t,p,act,one)=>act.do('beckon',one.phase+t/1.3),{from:2.546,to:2.602,first:true});
+ folk.tidewall.stand(city,road.at(.593,37.6,roof,57),lay+.4,(t,p,act,one)=>act.do('hug',one.phase+t/3.2),{from:2.546,to:2.602});
+ for(const [d,clip,beat] of [[-2.7,'haul',2.2],[2.9,'lend',3]])people.stand(city,road.at(.593,44+d,roof+.1+climb,56.6),lay-d*.35,(t,p,act,one)=>act.do(clip,one.phase+t/beat),{flip:true,from:2.547,to:2.602,first:true,size:3});
 
  // ── The people ──
  const quay=(q,x,yaw,clip,beat,{lit=0,wear=[],size=3}={})=>people.stand(city,at(q,x),road.yaw(q)+yaw,(t,p,act,one)=>{act.look=lit;act.do(clip,one.phase+t/beat)},{flip:true,wear,size,from:2.545,to:2+q+.004});
@@ -173,7 +175,7 @@ export function undertow({k,layer,course},folk){
   const left=i%2===0,arrive=.5+(left?-1:1)*(.045+.075*floor(i/2)),go=ease((p-2.5625-.0008*i)/.011),u=mix(left?-.02:1.02,arrive,go);
   over(u,spotOn);act.at.position.set(spotOn.x+(i%3-1)*.7*cos(turn),spotOn.y,spotOn.z-(i%3-1)*.7*sin(turn));
   act.at.rotation.y=go<1?turn+(left?0:PI):road.yaw(.586)+(left?.35:-.35);
-  if(go<1)act.do('jog',one.phase+(left?1:-1)*u*span/(2.6*2.6));else{act.look=i%3===0?1:0;act.do(i%3===0?'aloft':'wave',one.phase+t/(i%3===0?4:1.2))}
+  if(go<1)act.do('jog',one.phase+(left?1:-1)*paces('jog',u*span,one.tall));else{act.look=i%3===0?1:0;act.do(i%3===0?'aloft':'wave',one.phase+t/(i%3===0?4:1.2))}
  },{flip:true,from:2.5625+.0008*i,to:2.592,wear:i%3===0?[1]:[],first:true});
 
  // ── The piece that broke off ──

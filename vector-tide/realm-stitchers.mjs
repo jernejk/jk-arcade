@@ -12,9 +12,10 @@ import {Section} from './city-geometry.mjs';
 import {beside,can,clamp,ease,flock,lamp,mix,puppets,ringOf,stretch,wall} from './realm-kit.mjs';
 import {bursts} from './realm-air.mjs';
 import {tram} from './realm-kettle.mjs';
+import {paces} from './realm-folk.mjs';
 import {spot} from './spots.mjs';
 
-const {sin,cos,abs,max,exp,atan2,floor,PI}=Math,TAU=PI*2;
+const {sin,cos,abs,max,exp,atan2,hypot,floor,PI}=Math,TAU=PI*2;
 const yard={q:.4635,x:-50};
 // Where the head comes down, and when. Hivecourt jumps with it.
 export const struck={q:.4677,x:-100,when:2.447};
@@ -56,12 +57,15 @@ function distant(s){
  s.beam(steel,[0,-7,0],[0,-18,0],.8);
 }
 
-export function stitchers({k,layer,course},folk,ground){
+export function stitchers({k,layer,course},folk,{nearest,shift}){
  const road=beside(course),root=k.node(layer,0,0,0,'Stitchers');root.userData.dynamic=true;
- const Q=yard.q,L=course.length,F=road.frame(Q),floorY=ground(Q,yard.x),S=1.75;
+ const Q=yard.q,L=course.length,F=road.frame(Q),floorY=nearest(Q,yard.x).top,S=1.75;
  // The yard in its own terms: x to the right, z back towards the rider.
  const here=k.node(root,...road.at(Q,yard.x));here.position.y=floorY;here.rotation.y=F.yaw;
- const spotOf=(x,z)=>[x,ground(Q-z/L,yard.x+x)-floorY,z];
+ const column=(x,z)=>nearest(Q-z/L,yard.x+x),spotOf=(x,z)=>[x,column(x,z).top-floorY,z];
+ // Everybody in the yard rides on the column under them: up out of the sea with it at
+ // the start, and into the air with it when the thing comes down.
+ const tread=({at},x,z,t,p,c=column(x,z))=>at.position.set(x,c.top-floorY+shift(c,t,p),z);
  // It falls over the feet on the far side from the road, and a little onward, so
  // that nobody has to turn round to see it land.
  const hinge=6*S,turn=-.42,aim=k.node(here,0,0,0),tip=k.node(aim,-hinge,0,0),frame=k.node(tip,hinge,0,0),core=k.node(frame,0,26,0,'Stitcher');
@@ -70,8 +74,8 @@ export function stitchers({k,layer,course},folk,ground){
  const body=parts.add(head),needles=parts.add(needle,5),thighs=parts.add(strut(iron),4),floss=parts.add(strut(mint),2),line=parts.add(strut(cream),6),cable=parts.add(strut(0xe8d8b0),3);
  const wide=30,poles=parts.add(s=>{s.beam(0x7a563a,[0,0,0],[0,8.6,0],.5);s.beam(0x7a563a,[-1.5,8.2,0],[1.5,8.2,0],.36)},4),wash=[];
  for(let i=0;i<16;i++)wash.push(parts.add(cloth(i)));
- // A siding that ends in the air, for the tram.
- const edge=-66,railZ=-22,car=parts.add(tram),rails=parts.add(s=>{for(const z of [-1.6,1.6])s.beam(iron,[edge,.5,railZ+z],[edge+25,.5,railZ+z],.5);for(let x=edge+1.4;x<edge+25;x+=3.8)s.block(0x5a3a2a,x,.18,railZ,1,.4,5.4)});
+ // A siding that ends in the air, for the tram. The paving is a little lower there.
+ const edge=-66,railZ=-22,siding=spotOf(edge+14,railZ)[1]+.1,car=parts.add(tram),rails=parts.add(s=>{for(const z of [-1.6,1.6])s.beam(iron,[edge,.5,railZ+z],[edge+25,.5,railZ+z],.5);for(let x=edge+1.4;x<edge+25;x+=3.8)s.block(0x5a3a2a,x,.18,railZ,1,.4,5.4)});
 
  // ── When what happens ──
  const bound=p=>ease((p-2.4185)/.0075);
@@ -94,12 +98,13 @@ export function stitchers({k,layer,course},folk,ground){
  // ── Who does it ──
  // Two rows on the washing line, some behind the tram, and whoever still has to
  // get out from under the thing.
- const rows=[[[20,30],[21,60]],[[-21,29],[-37,58]]],hands=[];
+ const rows=[[[20,30],[21,60]],[[-22,27],[-49,42]]],hands=[];
  rows.forEach(([a,b],n)=>{
   const yaw=atan2(a[0]-b[0],a[1]-b[1]);
   for(let i=0;i<8;i++){
-   const u=(i+1)/8,side=i%2?.8:-.8,x=mix(a[0],b[0],u)+side*cos(yaw),z=mix(a[1],b[1],u)-side*sin(yaw),late=.0003*((i*3)%5),glad=(i+n)%4===3;
+   const u=(i+1)/8,side=i%2?.8:-.8,x=mix(a[0],b[0],u)+side*cos(yaw),z=mix(a[1],b[1],u)-side*sin(yaw),late=.0003*((i*3)%5),glad=(i+n)%4===3,c=column(x,z);
    folk[['hive','kettle','paper'][(i+n)%3]].stand(here,spotOf(x,z),yaw,(t,p,act,one)=>{
+    tread(act,x,z,t,p,c);
     const u=one.phase*.3+1.2*ease((p-2.417-late)/.0085)+2.2*clamp((p-2.4255)/.02);
     if(p<2.4165)act.do('hold',one.phase+t/1.4);
     else if(p<down+.0005+late)act.do('haul',u);
@@ -108,17 +113,33 @@ export function stitchers({k,layer,course},folk,ground){
   }
   hands.push(new Vector3(b[0],spotOf(...b)[1]+2.5,b[1]));
  });
- for(let i=0;i<5;i++)folk.kettle.stand(here,[0,spotOf(edge+15,railZ)[1],railZ-3.2+(i%3)*3.2+(i>2?1.6:0)],-PI/2,(t,p,act,one)=>{
-  const x=push(p)+9.4+(i>2?1.7:0);act.at.position.x=x;
-  if(p<2.4075)act.do('push',one.phase*.2);else if(p<2.4212)act.do('push',one.phase*.2-x/4);else act.do('cheer',one.phase+t/1.1,'push',0,1-ease((p-2.4212)/.002));
- },{from:2.386,to:2.474});
- for(const [i,[x,z,X,Z]] of [[-1,2,7,38],[5,6,12,46],[-6,8,0,50]].entries())folk[i%2?'paper':'hive'].stand(here,[0,0,0],0,(t,p,act)=>{
-  const e=clamp((p-2.391-i*.0012)/.027),u=ease(e),[a,b,c]=spotOf(mix(x,X,u),mix(z,Z,u));
-  act.at.position.set(a,b,c);act.at.rotation.y=e<1?atan2(X-x,Z-z):atan2(x-X,z-Z);
-  if(e<1)act.do('run',u*40/4.6);else act.do(i===1?'point':'aloft',t/3+i*.3);
+ // The head comes down where they let go of the tram. They know that, and run.
+ for(const [i,[X,Z]] of [[-57,8],[-52.5,11],[-49,7.5],[-56.5,13],[-46,12]].entries()){
+  const z=railZ-3.2+(i%3)*3.2+(i>2?1.6:0),behind=9.4+(i>2?1.7:0),x=edge-.6+behind,far=hypot(X-x,Z-z),away=2.4222+.0004*((i*2)%5);
+  folk.kettle.stand(here,[0,0,z],-PI/2,(t,p,act,one)=>{
+   const {at}=act,e=clamp((p-away)/.0165);
+   if(e<=0){
+    tread(act,push(p)+behind,z,t,p);
+    const pace=one.phase*.2-paces('push',at.position.x,one.tall);
+    if(p<2.4212)act.do('push',pace);else act.do('cheer',one.phase+t/1.1,'push',pace,1-ease((p-2.4212)/.001));
+   }else if(e<1){
+    const u=ease(e);tread(act,mix(x,X,u),mix(z,Z,u),t,p);
+    at.rotation.y=atan2(X-x,Z-z);act.do('run',paces('run',u*far,one.tall));
+   }else{
+    tread(act,X,Z,t,p);at.rotation.y=atan2(-51-X,-23-Z);
+    act.do('point',one.phase+t/2.6,i%2?'hug':'cheer',one.phase+t/(i%2?3.2:1.1),ease((p-down-.0008)/.0022));
+   }
+  },{from:2.386,to:2.474});
+ }
+ for(const [i,[x,z,X,Z]] of [[-1,2,7,38],[5,6,12,46],[-6,8,0,50]].entries())folk[i%2?'paper':'hive'].stand(here,[0,0,0],0,(t,p,act,one)=>{
+  const e=clamp((p-2.391-i*.0012)/.027),u=ease(e);
+  tread(act,mix(x,X,u),mix(z,Z,u),t,p);act.at.rotation.y=e<1?atan2(X-x,Z-z):atan2(x-X,z-Z);
+  if(e<1)act.do('run',paces('run',u*hypot(X-x,Z-z),one.tall));else act.do(i===1?'point':'aloft',t/3+i*.3);
  },{from:2.386,to:2.474,first:true,wear:i===1?[]:[1]});
- for(const [x,z,yaw,city,clip,beat,lit] of [[21,64,-2.5,'hive','cheer',1.1],[20,40,-2.4,'paper','wave',1.2],[21.5,14,-1.9,'hive','aloft',4,1],[21,-3,-1.4,'kettle','cheer',1.2],[20,-13,-1,'paper','aloft',4.2,1],[19,72,.2,'kettle','wave',1.2]])
-  folk[city].stand(here,spotOf(x,z),yaw,(t,p,act,one)=>{act.look=lit||0;if(p<down+.002&&clip==='cheer')act.do('beckon',one.phase+t/1.25);else act.do(clip,one.phase+t/beat)},{from:2.388,to:2.474,wear:lit?[1]:[]});
+ for(const [x,z,yaw,city,clip,beat,lit] of [[21,64,-2.5,'hive','cheer',1.1],[20,40,-2.4,'paper','wave',1.2],[21.5,14,-1.9,'hive','aloft',4,1],[21,-3,-1.4,'kettle','cheer',1.2],[20,-13,-1,'paper','aloft',4.2,1],[19,72,.2,'kettle','wave',1.2]]){
+  const c=column(x,z);
+  folk[city].stand(here,spotOf(x,z),yaw,(t,p,act,one)=>{tread(act,x,z,t,p,c);act.look=lit||0;if(p<down+.002&&clip==='cheer')act.do('beckon',one.phase+t/1.25);else act.do(clip,one.phase+t/beat)},{from:2.388,to:2.474,wear:lit?[1]:[]});
+ }
 
  parts.build();
  const other=new Section();distant(other);
@@ -171,10 +192,10 @@ export function stitchers({k,layer,course},folk,ground){
   }
   for(const [n,i] of [[0,0],[1,3]]){corner(i,A);world(here,hands[n].x,hands[n].y,hands[n].z,B);tie(line+4+n,A,B,.26)}
   // The tram goes over the edge, and what hangs on it comes along.
-  const q=nose(p),x=push(p)-2*q,y=.75-drop(p);
+  const q=nose(p),x=push(p)-2*q,y=siding+.75-drop(p);
   world(here,x,y,railZ,at.position);at.rotation.set(q,F.yaw-PI/2,0);at.scale.setScalar(1.25);
   if(y>-150)parts.put(car);else parts.hide(car);
-  at.position.copy(here.position);at.rotation.set(0,F.yaw,0);at.scale.setScalar(1);parts.put(rails);
+  at.position.copy(here.position);at.position.y+=siding;at.rotation.set(0,F.yaw,0);at.scale.setScalar(1);parts.put(rails);
   // Neck, the edge of the yard, and the back of the tram.
   world(core,0,1.4,0,A);world(here,x+8.4*cos(q),y+2.4+8.4*sin(q),railZ,C);world(here,edge,1.2,railZ,B);
   if(q<.5)B.lerp(C,1-q/.5);

@@ -261,6 +261,10 @@ export function handOf(clip,u,joint=13,out=[0,0,0]){
  return out;
 }
 
+// How far round its cycle a clip with steps is after so many metres. Whoever walks by
+// distance takes this, or the feet slide.
+export const paces=(clip,metres,size)=>metres/(bones().clips[clip].stride*size);
+
 // The lamp in the left hand, wherever the two clips together have brought it.
 const one=[0,0,0],two=[0,0,0];
 function lampOf({clip,u,second,v,blend},out){
@@ -277,7 +281,9 @@ export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=
  const list=[],r=rand(seed*77+3),frames=new Map(),home=new Matrix4(),lamp=new Vector3();
  let people=null,looks=null,stamp=0,span=[-1,9],halo=null,lit=[];
  // Where a node stands for the crowd, worked out once a frame however many are on it.
- const frameOf=node=>{if(!frames.has(node))frames.set(node,{m:new Matrix4(),yaw:0,stamp:-1});return frames.get(node)};
+ const frameOf=node=>{if(!frames.has(node))frames.set(node,{m:new Matrix4(),yaw:0,stamp:-1,shown:true});return frames.get(node)};
+ // Nobody stands on something that is not there: a bird, a boat, a whole city.
+ const there=node=>{while(node&&node.visible)node=node.parent;return !node};
  const act={at:new Object3D(),clip:'idle',u:0,second:null,v:0,blend:0,look:0,glow:0,shown:true,
   do(clip,u,second=null,v=0,blend=0){act.clip=clip;act.u=u;act.second=second;act.v=v;act.blend=blend;return act},
   hide(){act.shown=false}};
@@ -325,11 +331,12 @@ export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=
    parent.updateWorldMatrix(true,false);home.copy(parent.matrixWorld).invert();
    for(let i=0;i<list.length;i++){
     const one=list[i],{node,frame}=one;
-    if(p<one.from||p>=one.to||!node.visible)continue;
+    if(p<one.from||p>=one.to)continue;
     if(frame.stamp!==stamp){
-     node.updateWorldMatrix(true,false);frame.m.multiplyMatrices(home,node.matrixWorld);frame.stamp=stamp;
-     const e=frame.m.elements;frame.yaw=atan2(e[8],e[10]);
+     frame.stamp=stamp;frame.shown=there(node);
+     if(frame.shown){node.updateWorldMatrix(true,false);frame.m.multiplyMatrices(home,node.matrixWorld);const e=frame.m.elements;frame.yaw=atan2(e[8],e[10])}
     }
+    if(!frame.shown)continue;
     const {at}=act;
     at.position.set(one.x,one.y,one.z);at.rotation.set(0,one.yaw,0);at.scale.setScalar(one.tall);act.look=act.glow=0;act.shown=true;
     one.play(t,p,act,one);

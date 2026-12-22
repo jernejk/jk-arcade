@@ -163,9 +163,9 @@ export function tidewall({k,layer,course}){
  sail(A,[60,34,-8],[60.2,34,-8.2],[74,24,-16],[50,24,2],[coral,foam],{loose:[0,0,.3,.8],belly:3.4,nu:8});
  sail(A,[72,50,-2],[72.2,50,-2.2],[84,37,-8],[62,38,8],[cream,cream,0xf2b6a0],{loose:[0,0,.3,.8],belly:3.2});
  for(const [x,y,z,h] of [[47,low,34,17.4],[60,8.6,-8,25.8],[72,19,-2,31.6]])on(A,[x,y,z],0,b=>mast(b,0,0,0,h));
- people.walk(A,[[24,low,38],[25,low,-46]],{count:9,lane:2.2});people.walk(A,[[49,8.6,18],[50,8.6,-44]],{count:4,lane:1});
+ people.walk(A,[[24,low,28],[25,low,-46]],{count:9,lane:2.2});people.walk(A,[[53,8.6,15],[50.4,8.6,-44]],{count:4,lane:1});
  for(const [x,y,z,yaw,clip,beat,wear] of [[22.6,low,33,-.4,'wave',1.2,[1]],[23,low,22,-.7,'aloft',4,[1]],[23.5,low,19.6,-1,'talk',3.2,[8]],
-  [48,8.6,20,-.7,'aloft',4.4,[1]],[47,8.6,6,-.9,'wave',1.3,[]],[59.4,19,-8,-.9,'aloft',4.1,[1]],[63,19,6,-.7,'wave',1.2,[]]])people.stand(A,[x,y,z],yaw,busy(clip,beat),{wear});
+  [53.2,8.6,20.6,-.7,'aloft',4.4,[1]],[49.2,8.6,4,-.9,'wave',1.3,[]],[59.4,19,-8,-.9,'aloft',4.1,[1]],[66.2,19,5.4,-.7,'wave',1.2,[]]])people.stand(A,[x,y,z],yaw,busy(clip,beat),{wear});
  people.stand(A,[29,low,30],2.4,busy('dance',1.04));people.stand(A,[31.4,low,31.4],-.8,busy('dance',1.04));people.stand(A,[27.6,low,33.6],2.2,busy('clap',.92));
 
  // ── Left, 2.070–2.088. A yard on stilts, two lights, and somebody fishing. ──
@@ -185,10 +185,10 @@ export function tidewall({k,layer,course}){
  on(B,[-41,low,-32],.75,h=>quayHouse(h,31,{hulls:2,name:'SEA VIEW · ONCE'}));
  on(B,[-62,low,-26],.6,h=>quayHouse(h,44,{hulls:3}));
  people.stand(B,[-43,low,-1.6],-.3,busy('hammer',1.1));people.stand(B,[-52,low,-1.8],.4,busy('hammer',1.02));people.stand(B,[-36,low,-.8],2.9,busy('point',2.6));
- people.stand(B,[-25,low,34.4],.1,(t,p,act,one)=>act.do('fish',one.phase+t/4.6),{wear:[9]});people.stand(B,[-29.5,low,35],-.2,(t,p,act,one)=>act.do('fish',one.phase+t/4.3),{wear:[9]});
- people.stand(B,[-34,low,34.6],.2,(t,p,act,one)=>act.do('fish',one.phase+t/5),{size:1.9});
+ // They sit on the kerb at the corner, with their legs over the edge.
+ for(const [u,beat,options] of [[.26,4.6,{wear:[9]}],[.5,4.3,{wear:[9]}],[.72,5,{size:1.9}]])people.stand(B,[mix(-20.6,-34,u),low+.3,mix(24,36,u)],.73,(t,p,act,one)=>act.do('fish',one.phase+t/beat),options);
  for(const [z,yaw,clip,beat,wear] of [[20,.6,'aloft',4,[1]],[9,.8,'wave',1.2,[]],[-6,.8,'wave',1.3,[8]],[-20,.7,'aloft',4.4,[1]]])people.stand(B,[-23.4,low,z],yaw,busy(clip,beat),{wear});
- people.walk(B,[[-26,low,28],[-26,low,-34]],{count:5,lane:2});
+ people.walk(B,[[-26.4,low,15],[-26.4,low,-34]],{count:5,lane:1.8});
 
  // ── Left, 2.096–2.122. The canal ends in the air, with a boat on its lip. ──
  const C=place(.1052,0),bed=19.5;people.when(2.058,2.122);
@@ -220,13 +220,20 @@ export function tidewall({k,layer,course}){
  water.push({a:world(C,[-59.4,bed+1.7,31]),b:world(C,[-42.8,bed+1.7,31]),tall:62,out:(([x,,z],[X,,Z])=>[X-x,Z-z])(world(C,[0,0,0]),world(C,[0,0,11]))});
  // It is held by three ropes, a knot and a good deal of optimism.
  on(C,[-51,bed-1,27],-PI/2,h=>{ship(h,{long:26,beam:9,high:6.6,coat:coats[1],ports:5});put(h,k,kit.here,[-4,5.4,0],0,b=>cabin(b,{w:9,d:5.4}))},{tilt:0,lean:0});
- on(C,[0,0,0],0,h=>{for(const [x,z] of [[-41.4,14],[-61.6,14]])for(const y of [0,1])rope(h,0xd9c79a,[x,bed+3.4,z-y*8],[x*.4-51*.6,bed+6,22],1.2,.2,6);mast(h,-51,bed+4,20,18,10)});
+ // The wall of the canal is where they stand: its top runs a little askew.
+ const kerbX=z=>mix(-44,-42,(z+4)/35);
+ on(C,[0,0,0],0,h=>{
+  for(const [x,z] of [[kerbX(15.6),15.6],[-61.6,14],[-61.8,6]])rope(h,0xd9c79a,[x,bed+3.4,z],[x*.4-51*.6,bed+6,22],1.2,.2,6);
+  // The third one goes through two pairs of hands.
+  rope(h,0xd9c79a,[kerbX(3),bed+3.6,3],[kerbX(8.6),bed+6,8.6],.5,.2,4);rope(h,0xd9c79a,[kerbX(8.6),bed+6,8.6],[kerbX(12.2),bed+6,12.2],.05,.2,1);rope(h,0xd9c79a,[kerbX(12.2),bed+6,12.2],[-47.6,bed+6,22],.4,.2,5);
+  mast(h,-51,bed+4,20,18,10);
+ });
  sail(C,[-54,bed+15.4,20],[-44,bed+22,20.4],[-43,bed+9,22.5],[-54,bed+8,21.5],[cream,cream,coral],{loose:[0,0,.5,.3],belly:3.2,nu:8});
  on(C,[-32,low-1,-34],.7,h=>quayHouse(h,52,{hulls:3,name:'MUSSELS & BUNS'}));on(C,[-66,low-1,-46],.6,h=>quayHouse(h,57,{hulls:2}));on(C,[-78,low-1,0],.9,h=>quayHouse(h,61,{hulls:3}));
  on(C,[-86,low-1,-30],.6,h=>lighthouse(h,{legs:26,high:30,r:4.8,down:0}));beams.push({at:world(C,[-86,low+57,-30]),long:190,phase:4.4,speed:.29});
  people.stand(C,[-51,bed+5.2,31.6],.25,busy('wave',1.2),{first:true,size:2.8});people.stand(C,[-48.6,bed+4.8,26],.8,busy('aloft',4),{wear:[1]});people.stand(C,[-54,bed+4.8,25],-.4,busy('talk',3.2),{wear:[8]});
- people.stand(C,[-41,bed+3.5,11],2.6,busy('hold',1.3));people.stand(C,[-41,bed+3.5,7.5],2.6,busy('hold',1.35));people.stand(C,[-40.6,bed+3.5,18.6],.9,busy('point',2.6));
- people.walk(C,[[-25,low-1,36],[-25,low-1,-46]],{count:6,lane:2});people.walk(C,[[-46,bed+3.4,-2],[-43.4,bed+3.4,16]],{count:2,lane:.2});
+ people.stand(C,[kerbX(11),bed+3.45,11],-.1,busy('hold',1.3));people.stand(C,[kerbX(7.4),bed+3.45,7.4],0,busy('hold',1.35));people.stand(C,[kerbX(19.4),bed+3.45,19.4],.9,busy('point',2.6));
+ people.walk(C,[[-25,low-1,25],[-25,low-1,-46]],{count:6,lane:2});people.walk(C,[[-57,bed+3.45,-35.6],[-44.9,bed+3.45,-6]],{count:2,lane:.1});
  for(const [x,z,yaw,clip,beat,wear] of [[-23.6,22,.6,'aloft',4,[1]],[-23.4,4,.8,'wave',1.2,[]],[-24,-16,.7,'aloft',4.4,[1]]])people.stand(C,[x,low-1,z],yaw,busy(clip,beat),{wear});
 
  // ── Right, 2.106–2.132. The fish market, and half of somebody's kitchen. ──
@@ -245,9 +252,9 @@ export function tidewall({k,layer,course}){
  on(D,[56,low-.6,-22],-.7,h=>quayHouse(h,71,{hulls:3}));on(D,[62,low-.6,4],-.8,h=>quayHouse(h,75,{hulls:2,name:'LAST ORDERS'}));
  on(D,[44,low-.6,34],-.35,h=>halfRoom(h));
  people.stand(D,[42.4,low+7.6,32.2],1.1,busy('sit',4),{size:2.5});people.stand(D,[46.6,low+7.6,33],-1.9,busy('talk',3.2),{size:2.5});
- for(const [x,z,yaw,clip,beat] of [[30,15,1.4,'point',2.6],[29.4,11.6,1.7,'talk',3.2],[30,3,1.5,'carry',1.1],[28.6,-7,1.3,'talk',3]])people.stand(D,[x,low-.6,z],yaw,busy(clip,beat));
+ for(const [x,z,yaw,clip,beat] of [[30,15,1.4,'point',2.6],[29.4,11.6,1.7,'talk',3.2],[30,3,1.5,'weave',1.9],[28.6,-7,1.3,'talk',3]])people.stand(D,[x,low-.6,z],yaw,busy(clip,beat));
  for(const [x,z,yaw,clip,beat,wear] of [[24,18,-.6,'wave',1.2,[]],[24,-2,-.8,'aloft',4.2,[1]],[24.4,-18,-.7,'wave',1.3,[8]]])people.stand(D,[x,low-.6,z],yaw,busy(clip,beat),{wear});
- people.walk(D,[[27,low-.6,32],[27,low-.6,-36]],{count:5,lane:1.4});
+ people.walk(D,[[27,low-.6,25],[27,low-.6,-31]],{count:5,lane:1.4});
 
  // What the town stands on: the boats of everybody who lived here before.
  for(const [g,list] of [[A,[[34,-12,24,-2.3,28],[36,-15,-18,-1.3,24],[50,-13,37,-1.9,25]]],[D,[[33,-12,17,-2.4,28],[38,-17,3,-1.7,22],[50,-14,32,-1.8,24]]],[B,[[-33,-12,20,-.7,28]]]])
