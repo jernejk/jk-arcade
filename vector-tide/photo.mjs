@@ -113,6 +113,12 @@ export function openPhoto(vis, race, onExit) {
   let index = order.indexOf(race.me)
   let frame, azimuth, pitch, zoom, pending, noteTimer, tapped
   const target = new Vector3(), direction = new Vector3()
+  // The leader may be 300 m ahead of the driver. What gathers around the camera of
+  // the race, its two shadow maps to begin with, has to come along. The race gets
+  // its own back at the end.
+  const { close: fine, wide } = vis
+  vis.close = { centre: new Vector3(), reach: 40 }
+  vis.wide = { centre: new Vector3(), reach: 200 }
   function draw() {
     pending = 0
     if (signal.aborted || renderer.getContext().isContextLost()) return
@@ -138,6 +144,17 @@ export function openPhoto(vis, race, onExit) {
     // Recheck distant actors for this pilot without advancing timed events.
     vis.scenery?.waterfront?.(skyTime,camera)
     vis.water?.update(camera,vis.quality,vis.pixel,'photo')
+    // The rain around this camera, and the four lights that matter most from here.
+    vis.surfaces?.update(skyTime, vis.extras.glow, camera)
+    // A portrait: the closer the pilot, the softer the world behind. A step back
+    // shows all of it sharp.
+    vis.portrait.focus = distance
+    vis.portrait.soft = Math.max(0, Math.min(1, (zoom - .6) / 1.2))
+    // The fine shadows surround that pilot, the wide ones cover what lies behind.
+    vis.close.centre.copy(target)
+    vis.close.reach = Math.round(Math.max(12, Math.min(40, distance * 1.5)))
+    camera.getWorldDirection(direction).setY(0).normalize()
+    vis.wide.centre.copy(camera.position).addScaledVector(direction, 150)
     renderer.render(scene, camera)
   }
   function change(dx, dy, factor = 1) {
@@ -214,8 +231,12 @@ export function openPhoto(vis, race, onExit) {
     panel.remove()
     document.body.classList.remove('vt-photo-open')
     restore()
+    vis.portrait.soft = 0
+    vis.close = fine
+    vis.wide = wide
     vis.sky(vis.cam, skyTime)
     vis.scenery?.waterfront?.(skyTime,vis.cam)
+    vis.surfaces?.update(skyTime, vis.extras.glow, vis.cam)
     if (!renderer.getContext().isContextLost()) {
       vis.water?.update(vis.cam,vis.quality,vis.pixel,'photo')
       renderer.render(scene, vis.cam)

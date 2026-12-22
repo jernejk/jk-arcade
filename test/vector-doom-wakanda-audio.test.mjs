@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
 import {doomMarks,storyCues} from '../vector-tide/route-doom.mjs';
 import {soundtrack} from '../vector-tide/doom-score.mjs';
+import {launchOptions} from './vector-launch.mjs';
 
 function score(at){
  const drums=[];
@@ -83,8 +84,7 @@ test('Wakanda Scenic keeps playing through the real mixer without a recording or
  await new Promise(done=>server.listen(0,'127.0.0.1',done));
  t.after(()=>{server.closeAllConnections();server.close();});
  const browser=createRequire(import.meta.url)(resolve(modules,process.env.ARCADE_BROWSER_MODULE||'playwright'))[engine];
- const b=await browser.launch({...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
-  ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})});
+ const b=await browser.launch(launchOptions(engine));
  try {
   const p=await b.newPage({viewport:{width:390,height:650},hasTouch:true,serviceWorkers:'block'});
   const recordings=[],errors=[];

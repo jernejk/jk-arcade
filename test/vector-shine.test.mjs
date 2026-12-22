@@ -12,6 +12,7 @@ import {jets,pool,pace,reach} from '../vector-tide/jets.mjs'
 import {breach,corona} from '../vector-tide/breach.mjs'
 import {shell} from '../vector-tide/shell.mjs'
 import {veil} from '../vector-tide/veil.mjs'
+import {laneData} from '../vector-tide/world.mjs'
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs'
 import {glow,glowValue,flareValue,burn} from '../vector-tide/tune.mjs'
 import {develop} from '../vector-tide/grade.mjs'
@@ -98,12 +99,49 @@ test('a sign lights the street in its own colour and paint gives no light at all
   const cells=({size:[nx,ny,nz]})=>nx*ny*nz
   assert.ok(cells(box)<=640000,'the map stays small enough for a phone')
   const scene=new T.Scene();scene.add(root)
-  for(const [quality,most] of [['high',640000],['low',160000],['saver',160000]]){
-    const kit=shine(scene,c,skyColors(),quality)
-    assert.ok(cells(kit.light)<=most,quality+' bakes '+cells(kit.light)+' cells')
+  for(const [short,most] of [[false,640000],[true,160000]]){
+    const kit=shine(scene,c,skyColors(),short)
+    assert.ok(cells(kit.light)<=most,(short?'brief':'full')+' bakes '+cells(kit.light)+' cells')
     kit.dispose()
   }
   clearSpots()
+})
+
+// The same sum as onRoad() in light.mjs: from a point on the flat triangle to the point
+// of the twisted road behind or in front of it, seen from the eye at the origin.
+test('a painted lane runs straight over a road whose banking changes',()=>{
+  const c=course('circuit'),count=Math.ceil(c.length/3.1),points=[]
+  for(let i=0;i<=count;i++){
+    const f=c.at(i*c.length/count)
+    for(const side of [-1,1])points.push(...f.p.clone().addScaledVector(f.right,side*f.width/2).toArray())
+  }
+  const {laneMid,laneHalf,laneWay}=laneData(points,count),v=(list,i)=>new T.Vector3().fromArray(list,i*3)
+  const mixed=(list,[a,b,d],[i,j,k])=>v(list,i).multiplyScalar(a).addScaledVector(v(list,j),b).addScaledVector(v(list,k),d)
+  const random=rand(5);let worst=0,folded=0
+  for(let n=0;n<4000;n++){
+    const i=1+Math.floor(random()*(count-1)),t=random(),corners=random()<.5?[2*i-2,2*i-1,2*i]:[2*i,2*i-1,2*i+1]
+    let a=random(),b=random();if(a+b>1){a=1-a;b=1-b}
+    const part=[a,b,1-a-b],across=corners.reduce((sum,k,j)=>sum+part[j]*(k%2),0)
+    // The camera of a race: a few metres up and some way back.
+    const f=c.at((i-1)*c.length/count-10-60*t,(random()-.5)*12,4+3*random())
+    const at=mixed(points,part,corners).sub(f.p),off=at.clone().sub(mixed(laneMid,part,corners).sub(f.p)).addScaledVector(mixed(laneHalf,part,corners),1-2*across)
+    const half=mixed(laneHalf,part,corners),side=mixed(laneWay,part,corners).cross(at),height=half.dot(side)
+    if(Math.abs(height)<40)continue
+    const u=across+off.dot(side)/height*.5
+    // Where the line of sight really meets the twisted piece: halve the way until it does.
+    const [L0,R0,L1,R1]=[2*i-2,2*i-1,2*i,2*i+1].map(k=>v(points,k).sub(f.p))
+    const miss=(x,y)=>{const p=L0.clone().lerp(R0,x).lerp(L1.clone().lerp(R1,x),y);return [p,p.clone().cross(at).length()/at.length()]}
+    let x=u,y=corners.reduce((sum,k,j)=>sum+part[j]*(k>=2*i?1:0),0),step=.2
+    for(let k=0;k<60;k++){
+      let best=miss(x,y)[1],go=null
+      for(const [dx,dy] of [[1,0],[-1,0],[0,4],[0,-4],[1,4],[-1,-4],[1,-4],[-1,4]]){const m=miss(x+dx*step*.1,y+dy*step*.1)[1];if(m<best){best=m;go=[dx,dy]}}
+      if(go){x+=go[0]*step*.1;y+=go[1]*step*.1}else step/=2
+    }
+    if(miss(x,y)[1]>.01)continue
+    worst=Math.max(worst,Math.abs(u-x)*26);folded=Math.max(folded,Math.abs(across-x)*26)
+  }
+  assert.ok(folded>.3,'the flat triangles alone push a line aside by '+folded.toFixed(2)+' m')
+  assert.ok(worst<.08&&worst<folded/5,'and corrected by '+worst.toFixed(3)+' m')
 })
 
 test('no shader of the game leans on maths that GLSL leaves undefined',()=>{
@@ -125,9 +163,10 @@ test('the kit finds every hook in this version of Three and hands over every val
   scene.add(sign,new T.Mesh(face(20,30),lit),new T.Mesh(face(1,1),ship),road)
   const kit=shine(scene,c,sky)
   assert.ok(kit.count.materials>=4,'and the projectors on the roofs')
-  for(const [material,lib] of [[lamp,'basic'],[lit,'lambert'],[ship,'phong'],[ground,'basic']]){
+  const all=[[lamp,'basic'],[lit,'lambert'],[ship,'phong'],[ground,'basic']]
+  // How much text a version adds to Three's own shaders.
+  const check=()=>all.reduce((sum,[material,lib])=>{
     const shader=compiled(material,lib),own=T.ShaderLib[lib]
-    assert.ok(shader.vertexShader.length>own.vertexShader.length+100,lib+' vertex')
     assert.ok(shader.fragmentShader.length>own.fragmentShader.length+1000,lib+' fragment')
     sound(shader.vertexShader,lib);sound(shader.fragmentShader,lib)
     for(const [,names] of shader.fragmentShader.replace(/#include\s*<\w+>/g,'').matchAll(/uniform\s+(?:highp\s+)?\w+\s+([^;]+);/g))for(const name of names.split(',')){
@@ -135,7 +174,21 @@ test('the kit finds every hook in this version of Three and hands over every val
       if(/^(shine|neon|sky)/.test(key))assert.ok(key in shader.uniforms,`${lib}: ${key} is never handed over`)
     }
     assert.ok(material.customProgramCacheKey().includes('|'),'the patched program is not shared with a plain one')
-  }
+    return sum+shader.fragmentShader.length-own.fragmentShader.length
+  },0)
+  const long=check(),before=all.map(([m])=>[m.version,m.customProgramCacheKey()])
+  // Low, Saver and devices without a graphics card get a version that does far less.
+  kit.brief(true)
+  all.forEach(([m],i)=>{
+    assert.ok(m.version>before[i][0],'it is built anew')
+    assert.notEqual(m.customProgramCacheKey(),before[i][1],'and not taken for the other one')
+  })
+  assert.ok(check()<long*.55,'the brief version is short: '+check()+' of '+long)
+  kit.brief(true)
+  assert.ok(all.every(([m],i)=>m.version===before[i][0]+1),'asking twice changes nothing')
+  kit.brief(false)
+  all.forEach(([m],i)=>assert.equal(m.customProgramCacheKey(),before[i][1]))
+  assert.equal(check(),long)
   // light.mjs heats lamps. This kit only says how much of a lamp each pixel is,
   // and adds the light a wall catches after that, so it never burns as well.
   const text=compiled(lamp,'basic').fragmentShader
@@ -144,12 +197,14 @@ test('the kit finds every hook in this version of Three and hands over every val
   assert.ok(text.indexOf('outgoingLight+=lampCaught')>text.indexOf('*lampShare'))
   assert.ok(compiled(lit,'lambert').fragmentShader.includes('sunSeen'),'a highlight needs to know about the shadow')
   const camera=new T.PerspectiveCamera(),values={...compiled(ground,'basic').uniforms,...compiled(lit,'lambert').uniforms}
-  kit.update(1,'high',camera)
-  assert.ok(values.neonGloss.value>0&&values.shineGlass.value>0&&values.shineGlint.value>0&&values.shineMetal.value>0)
-  for(const quality of ['low','saver']){
-    kit.update(1,quality,camera)
-    for(const key of ['neonGloss','shineGlass','shineGlint','shineMetal','shineRain'])assert.equal(values[key].value,0,`${quality} still pays for ${key}`)
-  }
+  const costly=['neonGloss','shineGlass','shineGlint','shineMetal']
+  kit.update(1,1,camera);const all1=costly.map(key=>values[key].value)
+  assert.ok(all1.every(v=>v>0))
+  // Auto lets them fade instead of switching them off.
+  kit.update(1,.5,camera)
+  costly.forEach((key,i)=>assert.ok(Math.abs(values[key].value-all1[i]/2)<1e-9,key+' fades'))
+  kit.update(1,0,camera)
+  for(const key of [...costly,'shineRain'])assert.equal(values[key].value,0,`${key} is still paid for`)
   kit.dispose()
   assert.equal(values.neonGain.value,0,'the next circuit never sees this one’s signs')
 })

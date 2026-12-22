@@ -97,6 +97,10 @@ Time trials keep the original handling on all three settings, so you can still c
 
 **Time trial** removes rivals and random items for one flying attempt from a standing start. Race your best local ghost, including the original ship if you change pilots. Forward and reverse records are separate. Clearing browser data erases records. There is no account or cross-device sync.
 
+### The start line
+
+Every circuit brings its own crowd. Penguins line the start at Polar Echo, rabbits hold lanterns at Crescent Court and robots wave light sticks at Light Shift. They watch your ship go by. Five lamps count the start down, and the gate tells you which lap comes next. Cross the line and the board on the back shows your place, with fireworks for everyone who gets home.
+
 ## More modes
 
 Choose **More +** on the title screen for quick access to bonus cups and city circuits. Scroll down for **Pure racing**, **Rival duel** and **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
@@ -184,16 +188,18 @@ WebGL 2 is required. Display orientation is unrestricted. Set **Extra motion →
 
 Choose **Settings → Graphics** to balance detail and power use.
 
-- **Adaptive** adjusts resolution during play. When there is room in the frame budget, landmark views, lookouts and photos add rippled reflections of the scenery. Racing keeps sky highlights and wakes with no extra scenery pass.
-- **Fast** lowers resolution and keeps sky reflections.
-- **Sharp** adds scenery reflections during racing and uses a higher pixel budget.
-- **Saver** keeps sky reflections, limits races to 30 rendered frames per second and cuts the pixel budget to about 594,000 pixels per frame or less. Input polling and race simulation keep their normal timing.
+- **Adaptive** starts with neon that glows, shadows and, on a computer, haze, light shafts and reflections in wet roads. If your device needs more time for a frame, these fade out one after the other before the picture loses resolution. When there is room in the frame budget, landmark views, lookouts and photos add rippled reflections of the scenery. Racing keeps sky highlights and wakes with no extra scenery pass.
+- **Fast** lowers resolution and draws without shadows and haze. Neon tubes keep their hot core and signs still colour the street.
+- **Sharp** keeps every effect on, adds scenery reflections during racing and uses a higher pixel budget.
+- **Saver** looks like Fast, limits races to 30 rendered frames per second and cuts the pixel budget to about 594,000 pixels per frame or less. Input polling and race simulation keep their normal timing.
 
 ## Development
 
 On macOS, set `ARCADE_METAL=1` with `ARCADE_BROWSER=chromium` to run the rendering suite with the full Chromium build and Metal. The default runner supports headless software rendering.
 
-The game uses native modules with local Three.js r180 and no remote runtime imports. Serve the repository over HTTP on localhost for development. The source for the racing model lives in [race.mjs](race.mjs). Each pilot uses a speed profile with a backward braking pass and a forward acceleration pass. The target line takes bends, exits, space to pass and nearby pickups into account. [tracks.mjs](tracks.mjs) defines the paths. [render.mjs](render.mjs) places the ships and camera in the same banked world used by the roads.
+The game uses native modules with local Three.js r180 and no remote runtime imports. Serve the repository over HTTP on localhost for development. The source for the racing model lives in [race.mjs](race.mjs). Each pilot uses a speed profile with a backward braking pass and a forward acceleration pass. The target line takes bends, exits, space to pass and nearby pickups into account. [tracks.mjs](tracks.mjs) defines the paths. [render.mjs](render.mjs) places the ships and camera in the same banked world used by the roads. The table in [stands.mjs](stands.mjs) says where the grandstands of each start line go. Move one there if new scenery needs its place.
+
+Cities are built from plain coloured faces. A number is a lit colour, a hex string is a light of its own. [shine.mjs](shine.mjs) goes over a finished scene once and turns those faces into neon tubes, backlit panels, glass, metal and wet asphalt, in a full and a brief version. [light.mjs](light.mjs) adds shadows and heat to Three's own materials, [post.mjs](post.mjs) finishes the picture and [looks.mjs](looks.mjs) holds the light of each circuit and each part of the story. For scenes there are flames ([jets.mjs](jets.mjs)), portals ([breach.mjs](breach.mjs)), arcs ([bolts.mjs](bolts.mjs)), crowds ([crowd.mjs](crowd.mjs)), things that turn to dust ([unmake.mjs](unmake.mjs)), grass and cloth in the wind ([meadow.mjs](meadow.mjs)) and clouds ([clouds.mjs](clouds.mjs)). The header of each file says how to use it.
 
 From the repository root, regenerate the offline inventory after editing public game files. Run the Node tests and use the same Playwright installation as the launcher tests for browser coverage.
 

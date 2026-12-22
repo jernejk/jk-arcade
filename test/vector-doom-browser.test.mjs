@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
+import {launchOptions} from './vector-launch.mjs';
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const invitation='?preview=highway-to-doom#tour-doom';
 const storyFile=/^(?:world-doom|route-doom|doom-[\w-]+)\.mjs$/;
@@ -30,8 +31,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
  t.after(()=>{server.closeAllConnections();server.close();});
  const base='http://127.0.0.1:'+server.address().port+prefix;
  const browser=createRequire(import.meta.url)(resolve(modules,'playwright'))[engine];
- const b=await browser.launch({...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
-  ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})});
+ const b=await browser.launch(launchOptions(engine));
  try {
   const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'allow'})
   const p=await c.newPage(),errors=[];
@@ -201,8 +201,7 @@ test('Doom Director keeps the rendered Thanos shot moving with Reduce Motion',
  t.after(()=>{server.closeAllConnections();server.close();});
  const base='http://127.0.0.1:'+server.address().port+prefix;
  const browser=createRequire(import.meta.url)(resolve(modules,'playwright'))[engine];
- const b=await browser.launch({...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
-  ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})});
+ const b=await browser.launch(launchOptions(engine));
  try {
   const p=await b.newPage({viewport:{width:390,height:650},hasTouch:true,reducedMotion:'reduce',deviceScaleFactor:3});
   // Check the rendered camera, not merely the HUD or the pilot's distance.

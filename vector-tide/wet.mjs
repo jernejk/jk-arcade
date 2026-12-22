@@ -37,11 +37,12 @@ void main(){
  float ka=-1./p.z,kb=-1./end.z;
  vec2 rim=(step(0.,go)-own)/(abs(go)+1e-6)*sign(go+1e-9);
  float all=min(1.,min(rim.x,rim.y));
- // Begin a few pixels away, or the road would find itself.
+ // Begin a few pixels away, or the road would find itself. The rail is close and
+ // thin, so the first steps are the shortest.
  float first=min(all,6.*px.y/(length(go)+1e-6)),from=first,to=all*.999,last=-p.z;
  bool met=false;
  for(int i=0;i<${steps}&&!met;i++){
-  float x=float(i)/${steps-1}.,s=mix(first,all*.999,x*(.35+.65*x)),mine=1./mix(ka,kb,s);
+  float x=float(i)/${steps-1}.,s=mix(first,all*.999,x*(.2+.8*x)),mine=1./mix(ka,kb,s);
   float there=textureLod(nearby,own+go*s,0.).g;
   if(there<mine&&there>min(last,mine)-1.6-mine*.015){
    // Halve the last step until ray and surface touch. If they never do, the ray
@@ -73,21 +74,24 @@ void main(){
     up:{value:new T.Vector3()},air:{value:new T.Vector3()},glow:{value:.6},...spaceOf()});
   // Pull upright streaks, in two goes: nine short steps, then nine long ones. A
   // streak is as long as its light is far away. So a neighbour only counts if its
-  // own streak comes this far: the neon at the foot of the rail stays there.
+  // own streak comes this far: the neon at the foot of the rail stays there. Even
+  // the shortest is a few pixels long, and the lengths are blurred with the colours.
+  // One ray meets the top of the rail and the next one just misses it: that must
+  // not draw teeth along it.
   this.pull=pass(`varying vec2 at;uniform sampler2D from;uniform vec2 along;uniform float part;
 void main(){
- vec4 own=texture2D(from,at);
+ vec4 own=texture2D(from,at),sum=own;
  if(own.a<0.){gl_FragColor=own;return;}
- vec3 sum=own.rgb;float all=1.;
+ float all=1.;
  // Step a pixel to the side in turns as well: that smooths upright edges.
  vec2 texel=1./vec2(textureSize(from,0)),aside=vec2(along.y,-along.x)*texel;
  for(int i=1;i<5;i++)for(int k=-1;k<2;k+=2){
-  float far=max(own.a*part,4.*texel.y)*float(i)/4.5;
+  float far=max(own.a*part,5.*texel.y)*float(i)/4.5;
   vec4 t=texture2D(from,at+along*far*float(k)+aside*float((i&1)==0?k:-k));
-  float w=(1.-float(i)*.12)*clamp(1.5*t.a/(far+1e-5)-.5,0.,1.);
-  sum+=t.rgb*w;all+=w;
+  float w=(1.-float(i)*.12)*step(0.,t.a)*clamp(1.5*max(t.a,5.*texel.y)/far-.5,0.,1.);
+  sum+=t*w;all+=w;
  }
- gl_FragColor=vec4(sum/all,own.a);
+ gl_FragColor=sum/all;
 }`,{from:{value:null},along:{value:new T.Vector2()},part:{value:1}});
  }
  fit(width,height){
