@@ -173,19 +173,22 @@ function enamel() {
         vec3 c=color.rgb;
         float own=color.a,burns=0.;
         float spark=pow(max(0.,dot(reflect(-v,m),normalize(vec3(.25,.75,.60)))),18.);
+        // How far it is to the edge of a facet and to the rim of a side. A slope needs
+        // its neighbours, and inside a branch they may have gone another way.
+        vec2 q=mark.xy;
+        float b=mark.z<2.5?min(1.-abs(q.x),1.-abs(q.y)):min(min(1.+q.y,1.-q.x),q.x-q.y);
+        float side=max(abs(q.x),abs(q.y)),seam=min(fwidth(b)*1.3,.16),soft=fwidth(side)*1.2+.004;
         if (mark.z>1.5) {
           // A cut stone with a light in its heart. Each facet bends the view a little
           // differently, so that the light breaks up and sparkles as the stone turns.
-          float b=mark.z<2.5?min(1.-abs(mark.x),1.-abs(mark.y)):min(min(1.+mark.y,1.-mark.x),mark.x-mark.y);
           vec3 bent=refract(-v,m,.70),miss=mid-bent*dot(mid,bent);
-          float heart=exp(-dot(miss,miss)*6.),line=fall(.0,.06+min(fwidth(b)*1.3,.16),b);
+          float heart=exp(-dot(miss,miss)*6.),line=fall(.0,.06+seam,b);
           c*=.42+.55*sun+.55*heart;
           c=mix(c,vec3(.84,1.,.97),clamp(heart*heart*.95+line*.60+rim*.55+spark*.5,0.,1.));
           burns=max(heart*heart,line*.5);
         } else {
           if (mark.z>.5) {
-            vec2 q=mark.xy;
-            float side=max(abs(q.x),abs(q.y)),soft=fwidth(side)*1.2+.004,d=question(q*1.12);
+            float d=question(q*1.12);
             c=mix(c*1.55,c*.72,side);
             float frame=smoothstep(.80-soft,.80,side)+.55*(smoothstep(.70-soft,.70,side)-smoothstep(.735,.735+soft,side));
             float glyph=fall(-soft,soft,d),halo=exp(-max(0.,d)*9.)*.35;
@@ -328,12 +331,14 @@ function pads(root,race,list) {
       void main() {
         float x=lane.x,y=lane.y,hot=pow(max(0.,1.-burst/.6),1.6),k,white;
         float fade=fall(330.,420.,far),blur=smoothstep(60.,150.,far);
+        // The arrows and both edges, with their slopes: see the note in enamel().
+        float v=y*4.+abs(x)*.92-time*.95-min(burst,.6)*2.,ax=1.-abs(x),ay=min(y,1.-y)*4.5;
+        float soft=fwidth(v)*2.+.03,finex=fwidth(x),finey=fwidth(ay);
         if (lane.w<.5) {
           // Four arrows run ahead, brighter towards the front.
-          float v=y*4.+abs(x)*.92-time*.95-min(burst,.6)*2.,c=abs(fract(v)-.5)*2.;
-          float soft=fwidth(v)*2.+.03,arrow=fall(.46-soft,.46+soft,c)*fall(.84,.90,abs(x));
+          float c=abs(fract(v)-.5)*2.,arrow=fall(.46-soft,.46+soft,c)*fall(.84,.90,abs(x));
           arrow=mix(arrow,.42,blur);
-          float ax=1.-abs(x),ay=min(y,1.-y)*4.5,edge=fall(.03,.055+fwidth(x),ax)+fall(.05,.09+fwidth(ay),ay);
+          float edge=fall(.03,.055+finex,ax)+fall(.05,.09+finey,ay);
           // The corners are brackets, not a box.
           edge*=.45+.55*step(.62,max(abs(x)*step(ay,.09),abs(y*2.-1.)*step(ax,.055)));
           float wave=.72+.28*cos((y-time*.95*.25)*6.28318*2.);

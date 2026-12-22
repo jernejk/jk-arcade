@@ -169,6 +169,9 @@ function doubts(source,fragment=true){
  // A number that was blended across a triangle is hardly ever exactly 3.
  if(fragment)for(const [all] of code.matchAll(/[!=]=\s*-?(?:\d+\.\d*|\.\d+)/g))found.push(all);
  for(const name of declared(code))if(taken.has(name))found.push('a variable called '+name);
+ // A slope looks at the pixels next door. After a branch they may be somewhere else.
+ const main=code.split(/\bvoid main\(\)/)[1]??'',fork=main.search(/\b(?:if|for|while)\s*\(/);
+ if(fork>=0)found.push(...main.slice(fork).match(/\b(?:fwidth|dFdx|dFdy|texture2D)\([^)]*\)/g)??[]);
  return found;
 }
 
@@ -274,6 +277,8 @@ test('every shader of the racers means the same on every graphics card',async()=
  // The meter itself.
  assert.equal(doubts('float a=smoothstep(.9,.4,x),b=pow(sin(x),2.),c=pow(1.-x,3.),step=1.;if(a==1.)a=0.;').length,5);
  assert.deepEqual(doubts('float a=1.-smoothstep(.4,.9,x),b=pow(max(0.,sin(x)),2.),wide=1.;if(int(a+.5)==1)a=0.;'),[]);
+ assert.deepEqual(doubts('void main() {if(x>.5) a=fwidth(x);}'),['fwidth(x)']);
+ assert.deepEqual(doubts('void main() {float s=fwidth(x);if(x>.5) a=s;}'),[]);
  const seen=new Set();
  for(const s of [stage(),stage({id:'brisbane',format:'relay'})])s.crew.traverse(o=>{
   for(const m of [o.material,o.customDepthMaterial]){
