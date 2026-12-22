@@ -121,16 +121,17 @@ function bellBody(part){
  const wool={dye:1},cloths={dye:2},on=([x,y,z])=>[x,z,-y];
  // A long body with a high shoulder, and wool that hangs below the belly in locks.
  part('trunk',s=>{const b=through(s,on),ring=(y,w,up,down)=>Array.from({length:8},(_,i)=>{const a=-(i+.5)/8*TAU,c=cos(a);return [w*sin(a),y,c>0?-c*down:-c*up]});
-  // Section.hull wants rings that run clockwise from above; `on` lays them on their side.
-  skin(b,[0xd8cdbd,0xffffff,0xffffff,0xefe6d8],ring(-1.02,.2,.28,.12),ring(-.72,.43,.42,.4),ring(-.05,.45,.36,.46),ring(.55,.46,.56,.46),ring(.98,.22,.42,.12));
-  lid(b,0xffffff,ring(.98,.22,.42,.12));lid(b,0xd8cdbd,ring(-1.02,.2,.28,.12).reverse());
+  // Section.hull wants rings that run clockwise from above; `on` lays them on their side,
+  // and what was below is in front then.
+  skin(b,[0xefe6d8,0xffffff,0xffffff,0xd8cdbd],ring(-.98,.22,.42,.12),ring(-.55,.46,.56,.46),ring(.05,.45,.36,.46),ring(.72,.43,.42,.4),ring(1.02,.2,.28,.12));
+  lid(b,0xd8cdbd,ring(1.02,.2,.28,.12));lid(b,0xffffff,ring(-.98,.22,.42,.12).reverse());
  },wool);
  // The locks are broad and lie over each other, or they would read as teeth.
  part('trunk',s=>{for(const d of [-1,1])for(let i=0;i<7;i++){const z=-.8+i*.26,l=-.52-.16*((i*5)%4)/3,o=.012*(i%2),q=[[d*(.465+o),.06,z-.2],[d*(.465+o),.06,z+.2],[d*(.44+o),l,z+.13],[d*(.43+o),l*.88,z-.13]];cloth(s,[0xffffff,0xffffff,0xd6c8b2,0xd6c8b2],0xc4b59f,...(d>0?q.reverse():q))}},wool);
  part('neck',s=>{s.hull(0xffffff,box(.2,.27,-.14,0,-.02),box(.12,.15,.96),false);for(let i=0;i<5;i++){const y=.0+i*.2;cloth(s,[0xffffff,0xffffff,0xb9a78e],0x9c8b76,[.05,y+.24,-.16],[-.05,y+.24,-.16],[0,y-.1,-.34+.02*i])}},wool);
  part('throat',s=>{s.hull(0xffffff,box(.12,.15,-.05),box(.095,.115,.92),false);for(let i=0;i<4;i++){const y=.1+i*.2;cloth(s,[0xffffff,0xffffff,0xb9a78e],0x9c8b76,[.045,y+.22,-.12],[-.045,y+.22,-.12],[0,y-.06,-.26])}},wool);
  // A long calm face, ears like leaves, and one flat horn that bends back.
- part('head',s=>{const b=through(s,on);skin(b,[0xffffff,0xffffff,0xd9ccb8],round(6,.1,-.16,0,1.1),round(6,.14,.02,0,1.15),round(6,.09,.32,.05),round(6,.065,.48,.08));lid(b,0x4a3b3a,round(6,.065,.48,.08));
+ part('head',s=>{const b=through(s,on);skin(b,[0xd9ccb8,0xffffff,0xffffff],round(6,.065,-.48,-.08),round(6,.09,-.32,-.05),round(6,.14,-.02,0,1.15),round(6,.1,.16,0,1.1));lid(b,0x4a3b3a,round(6,.065,-.48,-.08).reverse());lid(b,0xffffff,round(6,.1,.16,0,1.1));
   for(const d of [-1,1])cloth(s,0xffffff,0xc79a86,[d*.1,.08,-.06],[d*.34,.12,-.14],[d*.12,.0,-.1])},wool);
  part('head',s=>{for(const d of [-1,1])s.face(0x1d1722,...(q=>d>0?q:q.reverse())([[d*.135,.02,.04],[d*.13,.09,.05],[d*.115,.04,.12]]));const p=[[0,.12,.0],[0,.32,-.06],[0,.44,-.24],[0,.42,-.42]];for(let i=1;i<p.length;i++)s.beam(0xe8dcc0,p[i-1],p[i],.13-.03*i,.05)});
  part('tail',s=>{s.beam(0xffffff,[0,0,0],[0,-.1,-.3],.08);skin(s,[0xffffff,0xb9a78e],round(5,.05,-.95,-.32),round(5,.13,-.6,-.34),round(5,.05,-.06,-.28))},wool);
@@ -198,6 +199,56 @@ function kiteBody(part){
  for(const [i,name] of ['tail1','tail2','tail3'].entries())part(name,s=>{s.beam(rim,[0,0,0],[0,0,-.86],.02);for(let k=0;k<2;k++){const z=-.28-k*.42,r=.16-.03*i;both(s,(k+i)%2?0x3c4f96:0xfff0cf,(k+i)%2?0x26335f:0xd9c79e,[r,0,z],[0,0,z-.17],[-r,0,z],[0,0,z+.17])}});
 }
 
+// --- cranes -------------------------------------------------------------------------
+
+// They fish between the seedlings and are the first to know when something is wrong.
+// White, with indigo in the tips of their wings and a red crown: the bird that somebody
+// carved beside the way into the mine.
+const craneNames=['trunk','neck','throat','head','tail','wingL','tipL','wingR','tipR','legL','shinL','legR','shinR'];
+const C={hip:.86,thigh:.42,shin:.46,wing:.56,hand:.72},sized=(m,x,y,z)=>m.clone().scale(v(x,y,z));
+// `spread` opens the wings, `beat` lifts them, `late` is how far the hands are behind.
+function cranePose({y=0,z=0,pitch=0,roll=0,reach=0,bow=0,nod=0,look=0,spread=0,beat=0,late=0,sweep=0,drop=0},feet){
+ const trunk=hang(null,0,C.hip+.12+y,z,pitch,0,roll),neck=hang(trunk,0,.1,.3,-.25+reach*1.5+bow,look*.4),throat=hang(neck,0,.32,0,.62-reach*.6-bow*.25,look*.3),head=hang(throat,0,.32,0,.1-reach*.95-bow*.55+nod,look*.5),out=[trunk,neck,throat,head,hang(trunk,0,.06+.05*drop,-.36,-.55*drop)];
+ for(const d of [1,-1]){
+  // Folded, a wing lies along the flank with its back to the outside. Its feathers slide
+  // over each other, so it is narrower then, and the dark ones hang down over the tail.
+  const shut=1-spread,wing=hang(hang(trunk,d*(.12+.035*shut),.1*spread+.01*shut,.13+.09*shut,1.16*shut,d*(1.66*shut+sweep*spread),d*beat*spread),0,0,0,0,-d*.12*shut),long=1-.08*shut;
+  out.push(sized(wing,long,1,1-.4*shut),sized(hang(wing,d*C.wing*long,.012*shut,0,0,d*(sweep*.7*spread-.3*shut),d*(late*spread+.1*shut)),1-.4*shut,1,1-.42*shut));
+ }
+ for(const [i,d] of [1,-1].entries()){
+  if(feet){const hip=v(d*.075,-.1,-.06).applyMatrix4(trunk);out.push(...limb(hip,v(...feet[i]),C.thigh,C.shin,v(0,.1,-1)).slice(0,2))}
+  // In the air the legs trail behind.
+  else{const thigh=hang(trunk,d*.06,-.08,-.12,1.42);out.push(thigh,hang(thigh,0,-C.thigh,0,.1))}
+ }
+ return out;
+}
+const craneClips={
+ // Lift a foot, wait, put it down. In between the bill goes into the water.
+ wade:{seconds:6.4,frames:44,pose:(k=>u=>cranePose(k(u),[0,.5].map((o,i)=>{const [h,z]=tread(u+o,.34,.74,.2);return [(i?-1:1)*.085,.02+h,z-.02]})))(tween([
+  [0,{y:0,reach:0,bow:0,nod:0,look:.25,pitch:.02,drop:1}],[.2,{look:-.1,bow:.1}],[.34,{y:-.05,reach:.5,bow:1.55,nod:.35,look:-.1,pitch:.2}],[.42,{y:-.05,reach:.62,bow:1.7,nod:.4,pitch:.22}],[.52,{reach:0,bow:-.05,nod:-.25,look:0,pitch:-.03}],[.76,{look:.5}]]))},
+ // The wing goes down as a whole, and up with a bent wrist.
+ flap:{seconds:1.15,frames:26,pose:u=>{const s=sin(TAU*u),c=cos(TAU*u);return cranePose({y:-.1*s,pitch:-.05+.05*c,reach:1,spread:1,beat:.14+.62*s,late:-.3*c-.12*(s>0?0:-s)-.05,sweep:.1+.12*c})}},
+ glide:{seconds:3.4,frames:30,pose:u=>{const s=sin(TAU*u);return cranePose({y:.03*s,reach:1,look:.16*sin(TAU*u+1),spread:1,beat:.12+.04*s,late:-.06-.03*s,sweep:.12,roll:.05*s})}}
+};
+function craneBody(part){
+ const on=([x,y,z])=>[x,z,-y],down={dye:1},ink={dye:2},leg=0x5a4a48,bill=0xd39a4a;
+ part('trunk',s=>{const b=through(s,on),ring=(y,w,h,z)=>round(5,w,y,z,h/w);skin(b,[0xffffff,0xf2f5f8,0xc9d2dc],ring(-.36,.06,.07,.06),ring(-.12,.17,.18,.0),ring(.2,.15,.15,.02),ring(.42,.04,.05,.03));lid(b,0xffffff,ring(-.36,.06,.07,.06).reverse())},down);
+ part('neck',s=>s.hull([0xffffff,0xffffff,0xdfe5ec,0xdfe5ec],box(.055,.07,-.04),box(.036,.042,.34),false),down);
+ part('throat',s=>s.hull(0xffffff,box(.036,.042,-.02),box(.03,.034,.33),false),ink);
+ part('head',s=>{const b=through(s,on);skin(b,0xffffff,round(4,.028,-.1),round(4,.052,.0),round(4,.035,.1));s.face(0xe03a2e,[.04,.035,-.03],[0,.062,.03],[-.04,.035,-.03]);s.face(0xe03a2e,[.04,.035,-.03],[.03,.02,.07],[0,.062,.03]);s.face(0xe03a2e,[-.04,.035,-.03],[0,.062,.03],[-.03,.02,.07]);for(const d of [-1,1]){const q=[[0,.016,.08],[d*.02,-.004,.08],[0,-.01,.34]];s.face(bill,...(d>0?q:q.reverse()))}},down);
+ // A bunch of plumes that hangs over the tail when it stands.
+ part('tail',s=>{for(const d of [-1,0,1]){const q=[[d*.05-.04,.02,.05],[d*.05+.04,.02,.05],[d*.13+.03,-.02,-.36],[d*.13-.03,-.02,-.36]];cloth(s,[0xffffff,0xffffff,0x9fb0cc,0x9fb0cc],0x8d9cb8,...q)}},ink);
+ for(const [name,d] of [['L',1],['R',-1]]){
+  const turn=q=>d>0?q:q.map(([x,y,z])=>[-x,y,z]).reverse(),two=(s,up,low,...q)=>{const p=turn(q);s.face(up,...p);s.face(low,...p.slice().reverse())};
+  // Broad at the arm, and a hand of long separate feathers.
+  part('wing'+name,s=>{two(s,0xffffff,0xd4dce6,[0,0,.16],[C.wing,.03,.17],[C.wing,.02,-.06],[0,.01,-.1]);two(s,[0xf4f7fa,0xf4f7fa,0xffffff,0xffffff],0xbfcbdc,[0,.01,-.1],[C.wing,.02,-.06],[C.wing,-.01,-.36],[0,-.02,-.34])},down);
+  part('tip'+name,s=>two(s,0xffffff,0xd4dce6,[0,.03,.17],[.34,.03,.12],[.26,.0,-.3],[0,-.01,-.36]),down);
+  part('tip'+name,s=>{for(const [x,z,u,w] of [[.34,.12,C.hand,.06],[.33,.02,C.hand-.03,-.1],[.31,-.1,C.hand-.11,-.25],[.28,-.22,C.hand-.25,-.4]])two(s,[0xffffff,0x8fa2d0,0x8fa2d0],0x7f8fb8,[x,.03,z],[u,.02,w],[x-.03,.02,z-.11])},ink);
+  part('leg'+name,s=>stick(s,leg,[0,.02,0],[0,-C.thigh,0],.034,.022));
+  part('shin'+name,s=>{stick(s,leg,[0,0,0],[0,-C.shin,0],.024,.018);s.face(leg,[-.05,-C.shin+.012,.12],[.05,-C.shin+.012,.12],[0,-C.shin+.02,-.03])});
+ }
+}
+
 let made;
 export function herd(){
  if(made)return made;
@@ -210,8 +261,10 @@ export function herd(){
    {a:0xd8c3a0,b:0x3c4f96,wear:[pack.panniers,pack.lamp]},{a:0x8a6a52,b:0xb23f33,wear:[pack.sheaves]},{a:0xe8dcc6,b:0x2f7d63,wear:[pack.panniers]},
    {a:0xb08c66,b:0x3c4f96,wear:[pack.saddle]},{a:0x6f5648,b:0xd8a748,wear:[pack.saddle,pack.lamp]},{a:0xe0cdb0,b:0xb23f33,wear:[]},
    {a:0xb08c66,b:0x3c4f96,wear:[pack.saddle,pack.rider]},{a:0x7a5c48,b:0x3b8f74,wear:[pack.saddle,pack.rider]},{a:0xe8dcc6,b:0x34508c,wear:[pack.saddle,pack.rider]}]),
-  lampkite:kind(kiteNames,kiteClips,kiteBody,[{a:0xfff0cf,b:0xffffff},{a:0xf6e0b0,b:0xffffff},{a:0xf4ead8,b:0xffffff}])
+  lampkite:kind(kiteNames,kiteClips,kiteBody,[{a:0xfff0cf,b:0xffffff},{a:0xf6e0b0,b:0xffffff},{a:0xf4ead8,b:0xffffff}]),
+  // The one that carries no light.
+  crane:{near:body(bake(craneNames,craneClips),craneBody),looks:[{a:0xffffff,b:0x34508c},{a:0xfff4e6,b:0x26335f},{a:0xeef4ff,b:0x3c4f96}],unlit:0,moves:craneClips}
  };
 }
 // Where their light is: joint, place on it, size, colour (see war-field.mjs).
-export const lights={stilts:()=>[[8,0,.22,1.3,.62,warm]],bellneck:look=>{const {wear}=herd().bellneck.looks[look];return wear.includes(lance)?[[14,-.3,.1,1.45,.7,warm]]:wear.includes(pack.lamp)?[[14,0,.76,-.14,.75,warm]]:[]},lampkite:()=>[[4,0,-.44,0,1,warm]]};
+export const lights={stilts:()=>[[8,0,.22,1.3,.62,warm]],bellneck:look=>{const {wear}=herd().bellneck.looks[look];return wear.includes(lance)?[[14,-.3,.1,1.45,.7,warm]]:wear.includes(pack.lamp)?[[14,0,.76,-.14,.75,warm]]:[]},lampkite:()=>[[4,0,-.44,0,1,warm]],crane:()=>[]};

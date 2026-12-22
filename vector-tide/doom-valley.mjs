@@ -49,7 +49,7 @@ function highlands(k,{course,random,group},fields){
   for(let i=0;i<=n;i++){
    const at=.438+step*i,f=course.point(at);
    const valley=at>.577&&at<.716,open=fields.holds(at)&&fields.holds(at-step);
-   const x=far?205+random()*92+(fields.holds(at)?74:0):56+random()*28;
+   const x=far?205+random()*92+(fields.holds(at)?fields.back(at):0):56+random()*28;
    const h=far?44+random()*114:(valley?-8:0)+random()*18;
    const p=(dx,y,z=0)=>point(f,side*dx,y,z).toArray();
    const section=[p(x*.64,-f.p.y-30),p(x*.81,h*.44-12,4),p(x,h,-3),p(x+45,h+3,7),p(x+100,-f.p.y-30)];
@@ -80,7 +80,8 @@ function grove(k,context,fields){
   if(own&&(fields.framed(t,x)||fields.busy(t,x,r+4))){for(let j=0;j<3;j++)random();continue}
   const at=k.site(t,x,own?fields.high(t,x)+2.4:0),s=new Section();
   at.name='Grove '+t;const dark=t>.65||i%3===0;
-  s.drum(colors[1],0,-at.position.y-12,0,r*.90,r*1.3,at.position.y+9,6);
+  // In the flooded fields the rock it grows from is a small green island.
+  s.drum(own&&t<.5565?0x5d7d44:colors[1],0,-at.position.y-12,0,r*.90,r*1.3,at.position.y+9,6);
   collar(s,0x5f4340,-3.2,r*.24,r*.085,h*.86+3.3,6,'top');
   for(let j=-1;j<=1;j++){
    const x=j*r*.7,y=h-(j?2:0),z=j*j*r*.46,w=r*(.64+random()*.34);
