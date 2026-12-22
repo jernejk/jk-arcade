@@ -140,6 +140,38 @@ test('High draws through a buffer, Low and Saver straight to the canvas, and not
  assert.deepEqual(said,[]);
 });
 
+test('a card that cannot draw into the buffer shows a plain picture, never a black one, in '+engine,options,async t=>{
+ const {page,said}=await pose(t);
+ const seen=await page.evaluate(async stage=>{
+  const {v,gl,look,apart}=await (0,eval)('('+stage+')')('brisbane'),rich=look();
+  const calm=()=>{while(gl.getError());};
+  // What High is without any of its effects, and the same with a buffer that has
+  // no room for more than one sample. Both are made to fail by the driver itself.
+  v.extras.set(0);v.equip();const plain=look();
+  const smooth=gl.renderbufferStorageMultisample.bind(gl),texture=gl.texImage2D.bind(gl);
+  const start=()=>{v.picture.free();v.picture.samples=null;v.extras.set(3);v.equip();v.draw(0,'grid',true)};
+  gl.renderbufferStorageMultisample=(target,samples,format,...size)=>smooth(target,format===gl.RGBA16F?999:samples,format,...size);
+  start();calm();
+  const rough=look(),single={samples:v.picture.main?.samples,on:v.picture.on,flat:v.device.flat,fromRich:apart(rich,rough),fromPlain:apart(plain,rough)};
+  gl.texImage2D=(target,level,format,...rest)=>{if(format!==gl.RGBA16F)texture(target,level,format,...rest)};
+  start();
+  // The very frame that finds out has to be right already.
+  const pixels=new Uint8Array(plain.length);
+  gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels);calm();
+  const none={on:v.picture.on,flat:v.device.flat,effects:v.extras.count,first:apart(plain,pixels),next:apart(plain,look())};
+  v.resize('auto');none.auto=v.extras.count;v.resize('high');none.high=v.extras.count;
+  return {single,none,way:apart(rich,plain)};
+ },stage);
+ const {single,none,way}=seen;
+ assert.ok(way.mean>8,'one can tell the two apart');
+ assert.deepEqual([single.samples,single.on,!!single.flat],[0,true,false],JSON.stringify(single));
+ // The effects are all there. Only the edges are rougher, and this picture is small.
+ assert.ok(single.fromRich.mean<single.fromPlain.mean/4,JSON.stringify(single));
+ assert.deepEqual([none.on,none.flat,none.effects,none.auto,none.high],[false,true,0,0,0]);
+ assert.deepEqual([none.first.mean,none.next.mean],[0,0],JSON.stringify(none));
+ assert.deepEqual(said.filter(x=>!/INVALID|WebGL|GL_|framebuffer/i.test(x)),[]);
+});
+
 test('Auto fades from the full light to the plain picture without a jump in '+engine,options,async t=>{
  const {page,said}=await pose(t);
  const steps=await page.evaluate(async stage=>{
@@ -178,11 +210,11 @@ test('a lost graphics context comes back with the same light in '+engine,options
   await new Promise(done=>setTimeout(done,60));
   const restored=event('webglcontextrestored');lose.restoreContext();await restored;
   v.water?.invalidate();
-  look();
-  return apart(before,look());
+  // The game repaints once and then stands still until somebody goes on.
+  return [apart(before,look()),apart(before,look())];
  },stage);
  if(!back){t.skip('This browser cannot lose a context on purpose');return}
- assert.ok(back.mean<.6&&back.seen<.004,JSON.stringify(back));
+ for(const picture of back)assert.ok(picture.mean<.6&&picture.seen<.004,JSON.stringify(back));
  assert.deepEqual(said.filter(x=>!/context lost|context restored|CONTEXT_LOST/i.test(x)),[]);
 });
 

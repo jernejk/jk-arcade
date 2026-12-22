@@ -36,16 +36,38 @@ export function pass(fragmentShader,uniforms,options={}){
 // it is one. The scene then writes exactly the numbers it writes to the canvas,
 // fog and glows blend as they always did, and values above white survive.
 const deep=gpu=>gpu.extensions.has('EXT_color_buffer_float')||gpu.extensions.has('EXT_color_buffer_half_float');
-export function buffer(gpu,width,height){
+export function buffer(gpu,width,height,samples){
  const target=new T.WebGLRenderTarget(width,height,{
   type:deep(gpu)?T.HalfFloatType:T.UnsignedByteType,colorSpace:T.SRGBColorSpace,
-  samples:Math.min(4,gpu.capabilities.maxSamples),depthTexture:new T.DepthTexture(width,height)
+  samples,depthTexture:new T.DepthTexture(width,height)
  });
  target.isXRRenderTarget=true;
  // Eight bits with that colour space would become an sRGB texture, and the
  // hardware would encode the shaders' values a second time.
  if(!deep(gpu))target.texture.internalFormat='RGBA8';
  return target;
+}
+// How many samples a pixel of such a buffer can have. The general limit of a card
+// says nothing about that: a format that knows more than white often takes fewer,
+// on some phones none at all. Colour and depth need the same number.
+export function samplesOf(gpu){
+ const gl=gpu.getContext(),most=format=>gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0]??0;
+ return Math.min(4,most(deep(gpu)?gl.RGBA16F:gl.RGBA8),most(gl.DEPTH_COMPONENT24));
+}
+// Whether the card really draws into it. With samples there are two sides, one to
+// draw on and one to read from. A lost context says no to everything: that is no
+// answer.
+export function sound(gpu,target){
+ const gl=gpu.getContext(),before=gpu.getRenderTarget();
+ const whole=()=>gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+ gpu.setRenderTarget(target);
+ let good=whole();
+ if(good&&target.samples){
+  gpu.state.bindFramebuffer(gl.FRAMEBUFFER,gpu.properties.get(target).__webglFramebuffer);
+  good=whole();
+ }
+ gpu.setRenderTarget(before);
+ return good||gl.isContextLost();
 }
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 // How fast the haze thins with height, per metre.
@@ -123,6 +145,9 @@ export class Picture{
   this.deep=deep(gpu);
   // Whether the effects that look into the depth of the scene are in use.
   this.looksIn=false;
+  // Samples per pixel, once the card has been asked. And whether there is a
+  // graphics context to ask.
+  this.samples=null;this.lost=false;
   this.size=new T.Vector2();
   this.quad=new T.Mesh(cover);
   this.quad.frustumCulled=false;this.quad.matrixAutoUpdate=false;
@@ -204,17 +229,30 @@ void main(){
   this.lens=new Lens(this.run,pass,uniforms);
  }
  // Take the size of the canvas, whatever it is by now. Buffers of the right size
- // are left alone.
+ // are left alone. False when this card cannot draw into any.
  fit(){
   const {x,y}=this.gpu.getDrawingBufferSize(this.size),fits=this.main?.width===x&&this.main.height===y;
-  if(!this.main){
-   this.main=buffer(this.gpu,x,y);
-   this.corner=buffer(this.gpu,4,4);
-   this.finish.uniforms.scene.value=this.main.texture;
-   this.finish.uniforms.depth.value=this.main.depthTexture;
-  }else if(!fits)this.main.setSize(x,y);
-  if(!fits)this.bloom.fit(this.gpu,x,y);
+  if(!fits){
+   if(!this.build(x,y))return false;
+   this.bloom.fit(this.gpu,x,y);
+  }
   if(this.deep&&this.looksIn&&!(fits&&this.air.half)){this.air.fit(x,y);this.wet.fit(x,y)}
+  return true;
+ }
+ // As smooth as the card says it can. Should it refuse after all, take one without
+ // smoothing. An incomplete buffer stays black and says nothing.
+ build(width,height){
+  const {gpu,finish:{uniforms}}=this;
+  this.samples??=samplesOf(gpu);
+  for(;;){
+   this.main?.dispose();this.corner?.dispose();
+   this.main=buffer(gpu,width,height,this.samples);this.corner=buffer(gpu,4,4,this.samples);
+   if(sound(gpu,this.main))break;
+   if(!this.samples){this.free();return false}
+   this.samples=0;
+  }
+  uniforms.scene.value=this.main.texture;uniforms.depth.value=this.main.depthTexture;
+  return true;
  }
  // Keep only what the effects in use need: all of it, all but the depth passes,
  // or nothing.
@@ -279,7 +317,7 @@ void main(){
  // Draw where nobody looks, but into the same kind of buffer: a graphics
  // pipeline is built for one format and one number of samples.
  rehearse(scene,cam){
-  this.fit();
+  if(this.lost||!this.fit())return;
   this.gpu.setRenderTarget(this.corner);
   this.paint(scene,cam);
   this.gpu.setRenderTarget(null);
@@ -289,4 +327,8 @@ void main(){
   this.main=this.corner=null;
   this.bloom.free();this.air.free();this.wet.free();this.lens.free();
  }
+ // The graphics context is gone, with all that was built in it. Let go of it now:
+ // the next context would not know these things. That one is asked anew.
+ lose(){this.free();this.lost=true}
+ restore(){this.lost=false;this.samples=null;this.ready=false}
 }

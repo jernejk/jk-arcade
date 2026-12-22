@@ -101,6 +101,10 @@ export class Visuals {
   this.device=deviceOf(gpu);this.extras=new Extras(allowance('auto',this.device));
   // The look of this moment while the glow and the grade fade out.
   this.faded=copy(plain);
+  // Whether the next picture shows the same moment as the last one.
+  this.still=false;
+  canvas.addEventListener('webglcontextlost',()=>this.picture.lose());
+  canvas.addEventListener('webglcontextrestored',()=>this.picture.restore());
   this.clock=0;this.resize();this.equip();
  }
  equip(){
@@ -137,7 +141,7 @@ export class Visuals {
   this.resetBudget();
   this.water?.dispose();this.surfaces?.dispose();
   if(this.scene)dispose(this.scene);
-  this.course=course;this.showID=-1;this.race=null;this.fx=null;
+  this.course=course;this.forget();
   this.look=lookOf(course);this.evening=eveningOf(course);this.night=lookOf(course);
   // Scenery bakes its colours while it is built. Bake plain paint: the last
   // circuit's glow would stay in this one's walls.
@@ -169,8 +173,12 @@ export class Visuals {
    this.storyRehearsal=rehearsal(this.renderer,this.picture,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
   }
  }
- clear(){
-  dispose(this.crew);this.crew.clear();this.showID=-1;this.race=null;this.fx=null;this.shipRehearsal=null;
+ clear(){dispose(this.crew);this.crew.clear();this.forget()}
+ // Let go of everybody in the crew. One ship that is still held here would keep
+ // its parents in memory as well, and those are the whole scene.
+ forget(){
+  this.showID=-1;this.objects=[];
+  this.race=this.fx=this.hero=this.ghost=this.pickups=this.shipRehearsal=null;
  }
  showroom(id){
   if(this.showID===id)return;
@@ -214,7 +222,8 @@ export class Visuals {
  // changes its light along the road, and so does a circuit that drives into the
  // night.
  shine(along){
-  const {look,evening,course,extras:{depth,shade,glow}}=this;
+  const {look,evening,course,extras:{depth,shade,glow,full}}=this;
+  this.along=along;
   if(course.storyFinish)chapter(look,along/course.length);
   else if(evening)blend(look,evening,this.night,this.sky.uniforms.dark.value);
   const seen=this.seen=glow<1?blend(this.faded,plain,look,glow):look;
@@ -222,9 +231,12 @@ export class Visuals {
   light[LAMPS]=heat;burn(heat,seen.exposure);
   this.sky.uniforms.heat.value=this.picture.deep?seen.disc:1;this.sky.uniforms.below.value=glow;
   light[SUN]=seen.sun;light[SKY]=seen.sky;
-  // Paint that nothing shades keeps its colour, and a road without a mirror is dry.
+  // Paint that nothing shades keeps its colour.
   for(let i=0;i<3;i++){shadeTint[i]=1+(seen.tint[i]-1)*shade;deckSun[i]=1+(seen.road[i]-1)*shade}
-  deckWet[0]=seen.wet*depth;deckWet[1]=seen.pools;
+  // A road that never had a mirror gets a sheen of sky from shine.mjs, which looks
+  // for a plain 0 here. One whose mirror Auto has faded out stays dry instead, or
+  // that sheen would come on from one frame to the next.
+  deckWet[0]=full&&this.picture.deep?Math.max(1e-6,seen.wet*depth):0;deckWet[1]=seen.pools;
   this.picture.spill=seen.spill;
  }
  // Shadows fall away from the sun one sees, though that sun stands lower: it
@@ -272,6 +284,15 @@ export class Visuals {
   }
  }
  finish(camera){
+  if(this.picture.lost)return;
+  if(!this.picture.fit()){
+   // This card has no such buffer to draw into. Better a plain picture than a black
+   // one: go on without any of the effects, as on Low.
+   this.device.flat=true;this.extras.set(0);this.equip();
+   this.shine(this.along);this.raise();
+   this.renderer.render(this.scene,camera);
+   return;
+  }
   const {seen,scene,picture,extras:{depth,shade}}=this;
   picture.contact=seen.contact*depth;picture.shafts=seen.shafts*depth;picture.gloss=seen.wet>0?depth:0;
   picture.breathe(scene.fog.color,seen.haze/1000,this.sky.uniforms.sunColor.value,seen.glare);
@@ -280,11 +301,15 @@ export class Visuals {
   camera.updateMatrixWorld();
   this.glass(camera);
   if(!shade){this.develop();return}
+  // The wide shadows are a few frames old while the race runs. Another picture of
+  // the same moment, a photo or a pause, stays on screen: give it fresh ones.
+  if(this.still)this.shade.renew();
+  this.still=true;
   this.shade.aim(camera,this.sun.position,this.close,this.wide,this.device.touch?1024:2048);
   this.shade.with(scene,seen.shade*shade,this.develop);
  }
  draw(dt,view='home',motion=true,shot=null){
-  this.clock+=dt;
+  this.clock+=dt;this.still=!dt;
   if(this.extras.fade(dt))this.equip();
   const t=this.clock,cam=this.cam,c=this.course;
   const wide=this.w/this.h>1.18;

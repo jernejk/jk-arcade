@@ -5,6 +5,10 @@ import {encode,roll,develop,knee} from '../vector-tide/grade.mjs';
 import {looks,lookOf,eveningOf,plain,copy,blend,chapter,chapters} from '../vector-tide/looks.mjs';
 import {extras,allowance,Extras} from '../vector-tide/power.mjs';
 import {Visuals} from '../vector-tide/render.mjs';
+import {Picture,samplesOf} from '../vector-tide/post.mjs';
+import {Shade} from '../vector-tide/shade.mjs';
+import {deckWet} from '../vector-tide/light.mjs';
+import {PerspectiveCamera,Vector3} from '../vector-tide/three.mjs';
 
 const top=c=>Math.max(...c),luminance=c=>c[0]*.2126+c[1]*.7152+c[2]*.0722;
 
@@ -117,6 +121,7 @@ test('each quality and each device starts with what it can carry',()=>{
  for(const quality of ['low','saver'])assert.equal(allowance(quality,{touch:true}),0);
  assert.equal(allowance('auto',{software:true}),0);
  assert.equal(allowance('auto',{software:true,touch:true}),0);
+ for(const quality of ['high','auto'])assert.equal(allowance(quality,{flat:true}),0,'nobody gets a black screen');
  const touch=new Extras(2);
  assert.deepEqual([touch.depth,touch.shade,touch.glow],[0,1,1]);
 });
@@ -184,4 +189,114 @@ test('the next circuit tries one effect more than the last one could carry',()=>
  const phone=device(2);
  phone.resetBudget();
  assert.equal(phone.extras.count,2,'never more than it started with');
+});
+
+// A graphics card that only answers questions. `refuses` says which buffers it
+// cannot draw into, by their samples and by the side that is asked.
+function card({colour=[8,4,2],depth=[4,2],refuses=()=>false}={}){
+ const gl={RENDERBUFFER:1,FRAMEBUFFER:2,SAMPLES:3,RGBA16F:4,RGBA8:5,DEPTH_COMPONENT24:6,FRAMEBUFFER_COMPLETE:7,lost:false,
+  isContextLost:()=>gl.lost,
+  getInternalformatParameter:(where,format)=>gl.lost?null:Int32Array.from(format===gl.DEPTH_COMPONENT24?depth:format===gl.RGBA16F?colour:[16]),
+  checkFramebufferStatus:()=>gl.lost||refuses(bound.samples,side)?0:7};
+ let bound=null,side='draw';
+ const gpu={asked:0,extensions:{has:()=>true},capabilities:{maxSamples:16},shadowMap:{render(){}},
+  getContext:()=>gl,getRenderTarget:()=>bound,getDrawingBufferSize:size=>size.set(...gpu.size),size:[640,360],
+  setRenderTarget(target){bound=target;side='draw';gpu.asked++},
+  properties:{get:()=>({__webglFramebuffer:'read'})},state:{bindFramebuffer(where,which){side=which}}};
+ return gpu;
+}
+
+test('the picture asks for the samples of this very format, not for the general limit of the card',()=>{
+ for(const [colour,depth,samples] of [[[8,4,2],[4,2],4],[[2],[8,4],2],[[8,4],[2,1],2],[[],[4],0],[[4],[],0]])
+  assert.equal(samplesOf(card({colour,depth})),samples,`${colour} for colour, ${depth} for depth`);
+});
+
+test('a card that refuses the buffer gets one without smoothing, then a plain picture, and never a black one',()=>{
+ const fits=what=>{const gpu=card(what),picture=new Picture(gpu,()=>{});picture.equip(true,true);return [picture.fit(),picture.main?.samples,picture,gpu]};
+ assert.deepEqual(fits({}).slice(0,2),[true,4]);
+ for(const side of ['draw','read'])
+  assert.deepEqual(fits({refuses:(samples,asked)=>samples>0&&asked===side}).slice(0,2),[true,0],'smooth ones fail on the side to '+side);
+ const [good,,picture,gpu]=fits({refuses:()=>true});
+ assert.equal(good,false);
+ assert.deepEqual([picture.main,picture.corner,picture.bloom.steps.length],[null,null,0],'nothing stays behind');
+ assert.equal(gpu.getRenderTarget(),null,'and the canvas is what one draws to');
+ // The renderer then goes on as on Low, whether one asked for High or left it to Auto.
+ for(const quality of ['high','auto']){
+  const vis=device(3,quality),done=[];
+  Object.assign(vis,{picture,along:7,scene:'scene',shine:s=>done.push('light at '+s),raise(){done.push('sun')},
+   renderer:{render:(scene,camera)=>done.push(scene+' by '+camera)}});
+  vis.finish('camera');
+  assert.deepEqual(done,['light at 7','sun','scene by camera']);
+  assert.deepEqual([vis.extras.count,vis.extras.glow,allowance(quality,vis.device)],[0,0,0]);
+ }
+});
+
+test('a buffer is built once per size, and anew after the graphics context was lost',()=>{
+ const gpu=card(),picture=new Picture(gpu,()=>{}),gl=gpu.getContext();
+ picture.equip(true,false);picture.fit();
+ const {main}=picture,asked=gpu.asked;
+ for(let i=0;i<5;i++)assert.ok(picture.fit());
+ assert.ok(picture.main===main&&gpu.asked===asked,'a frame asks the card nothing');
+ gpu.size=[320,180];picture.fit();
+ assert.deepEqual([picture.main.width,picture.main.height,picture.main.samples],[320,180,4]);
+ // A context that is gone refuses everything. That says nothing about the card.
+ // The news of it may come a frame late.
+ gl.lost=true;gpu.size=[640,360];
+ assert.ok(picture.fit());
+ picture.lose();
+ assert.equal(picture.main,null);
+ const vis=device(3,'high');
+ Object.assign(vis,{picture});
+ vis.finish('camera');picture.rehearse('scene','camera');
+ assert.deepEqual([picture.main,vis.extras.count],[null,3],'nothing is drawn, built or given up meanwhile');
+ gl.lost=false;picture.restore();
+ assert.ok(picture.fit()&&picture.main.samples===4);
+});
+
+// Shadow maps on a card like that. True when the wide one is drawn with this frame.
+function shadows(){
+ const gpu=card(),shade=new Shade(gpu),camera=new PerspectiveCamera(),sun=new Vector3(1,2,1),area=reach=>({centre:new Vector3(),reach});
+ return {gpu,shade,fresh(){shade.aim(camera,sun,area(40),area(200),64);return shade.far.age===0}};
+}
+test('the wide shadows are drawn anew after a lost context and for every still picture',()=>{
+ const {gpu,shade,fresh}=shadows();
+ assert.deepEqual(Array.from({length:10},fresh),[true,false,false,false,false,false,false,false,true,false],'every eighth frame of a race');
+ gpu.shadowMap={render(){}};
+ assert.equal(fresh(),true,'a new shadow renderer has drawn nothing yet');
+ assert.equal(fresh(),false);
+ // The real finish(): the first picture of a moment, then a photo of the same one.
+ const vis=device(3),renewed=[];
+ Object.assign(vis,{seen:lookOf(tracks[0]),scene:{fog:{color:{}}},sky:{uniforms:{sunColor:{}}},sun:{},still:false,glass(){},
+  picture:{fit:()=>true,breathe(){},grade(){}},shade:{renew:()=>renewed.push(1),aim(){},with(){}}});
+ const camera={updateMatrixWorld(){}};
+ vis.finish(camera);assert.equal(renewed.length,0,'a race has no time for that');
+ vis.finish(camera);assert.equal(renewed.length,1,'a photo has');
+ vis.still=false;vis.finish(camera);assert.equal(renewed.length,1);
+ assert.equal(fresh(),false);shade.renew();assert.equal(fresh(),true);
+});
+
+test('a road that began with a mirror stays dry without it, one that never had any gets its sheen',()=>{
+ const course=tracks.find(track=>track.id==='valley');
+ const road=(count,deep=true)=>{
+  const uniform=()=>({value:0}),vis=device(count);
+  return Object.assign(vis,{course,look:lookOf(course),faded:copy(plain),evening:null,picture:{deep},sky:{uniforms:{heat:uniform(),below:uniform()}}});
+ };
+ const wet=vis=>{vis.shine(0);return deckWet[0]};
+ const desk=road(3);
+ assert.ok(wet(desk)>.5);
+ for(let last=1;desk.extras.count;desk.extras.shed())for(let i=0;i<30;i++){
+  const now=wet(desk);
+  assert.ok(now>0&&now<=last,'it only ever dries');last=now;
+  desk.extras.fade(1/30);
+ }
+ assert.ok(wet(desk)>0&&wet(desk)<1e-5);
+ desk.extras.set(0);assert.equal(wet(desk),0,'the next circuit may start with the sheen');
+ for(const plain of [road(2),road(1),road(0),road(3,false)])assert.equal(wet(plain),0);
+});
+
+test('another circuit lets go of the crew of the last one, and with it of the whole old scene',()=>{
+ const vis=Object.create(Visuals.prototype),crew={clear(){},traverse(){}};
+ Object.assign(vis,{crew,hero:{},objects:[{}],ghost:{},pickups(){},shipRehearsal(){},fx(){},race:{},showID:3});
+ vis.clear();
+ assert.deepEqual([vis.hero,vis.objects,vis.ghost,vis.pickups,vis.shipRehearsal,vis.fx,vis.race,vis.showID],[null,[],null,null,null,null,null,-1]);
 });

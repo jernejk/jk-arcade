@@ -88,12 +88,13 @@ export class Shade{
   // through Three's render call, and must leave the maps alone.
   this.scene=null;this.way=new T.Vector3();
  }
- // A restored graphics context brings a new shadow renderer.
+ // A restored graphics context brings a new shadow renderer. Both maps are empty
+ // then, and the wide one must not wait for its turn.
  hook(){
   const map=this.gpu.shadowMap;
   if(map===this.map)return;
   const draw=map.render.bind(map);
-  this.map=map;map.enabled=true;
+  this.map=map;map.enabled=true;this.renew();
   map.render=(lights,scene,camera)=>{
    if(scene!==this.scene)return;
    draw(this.near.lights,scene,camera);
@@ -119,7 +120,8 @@ export class Shade{
   draw();
   this.scene=null;light[SHADE]=0;
  }
- // Another scene: whatever the wide map holds is out of date.
+ // Another scene, or a picture that stays: whatever the wide map holds is out of
+ // date.
  renew(){this.far.age=Infinity}
  free(){this.near.free();this.far.free()}
 }
