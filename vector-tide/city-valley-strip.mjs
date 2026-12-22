@@ -1,7 +1,8 @@
 import {Section, TAU, sides, lampGlow} from './city-geometry.mjs'
-import {signwriter} from './city-signs.mjs'
 import {Vector3} from './three.mjs'
 
+// The houses stand level with the road, so that a racer looks into the shops.
+const rise=4.26
 const ink=0x151327, plum=0x421e40, brass=0xffaf48, cream=0xffebc5, red=0xbd3448
 const gold='#ffac36', pearl='#fff6be', teal='#41fff0', pink='#ff4e9c', fire='#ff3436', jade=0x08756b
 
@@ -11,9 +12,6 @@ const enamel={
   fortune:{plate:'#1a0e0b',lines:[
     {text:'F O R T U N E',font:'serif',size:.555,y:.37,color:pearl,halo:'#ff7807'},
     {text:'M U S I C    H A L L',font:'thin',size:.273,y:.78,color:pearl,halo:'#ff7807',width:.72}]},
-  bites:{plate:'#164062',lines:[
-    {text:'WONDER BITES',font:'mono',size:.58,y:.43,color:'#ffe78c',halo:'#ff1786'},
-    {text:'8 - B I T    D I N E R',font:'mono',size:.195,y:.81,color:teal,halo:'#ff1786',width:.78}]},
   underworld:{plate:'#100f1c',lines:[
     {text:'UNDERWORLD',size:.61,y:.38,color:'#f5ecff',halo:'#712acc'},
     {text:'B A R   +   A R C A D E',font:'mono',size:.227,y:.8,color:pink,halo:'#712acc'}]},
@@ -33,7 +31,7 @@ function frontage({place,signs,glow},x,z,yaw) {
       panels.push({...enamel[name],w,h,at:[u,y,v],yaw:angle})
     },
     finish() {
-      const node=place(s,x,0,z,yaw)
+      const node=place(s,x,rise,z,yaw)
       node.updateMatrix()
       for(const panel of panels)signs.add({...panel,frame:node})
       for(const [u,y,v,c] of bulbs)glow.push([...new Vector3(u,y,v).applyMatrix4(node.matrix).toArray(),c])
@@ -124,87 +122,6 @@ function musicHall(ctx) {
   for(let i=0;i<8;i++)s.drum(i%2?pearl:gold,0,25+i*1.9,20,5.83,5.83,.88,16)
   s.block(brass,0,32,25.7,1.5,15,.45)
   f.finish()
-}
-
-// The launch crew parades along the diner's private marquee balcony,
-// above and to either side of the flight path. Their cargo is decoration.
-function launchBots(ctx,node) {
-  return [-1,1].flatMap(side=>[0,1,2].map(slot=>{
-    const body=new Section()
-    const c=[teal,pink,gold][slot]
-    body.block(ink,0,.35,0,3.7,1,2.7)
-    body.block(c,0,.65,1.33,3.2,.28,.34)
-    body.block(cream,0,2.05,0,2.7,2.7,2.2)
-    body.block(ink,0,3.84,.05,2.45,1.3,1.8)
-    body.block(c,0,3.9,1,1.77,.32,.18)
-    for(const k of sides) {
-      body.block(0x367489,k*1.51,1.9,0,.65,1.8,.75)
-      body.beam(0x367489,[k*1.51,1.9,0],[k*1.28,2.14,1.55],.53)
-    }
-    body.block(slot===1?red:brass,0,1.97,1.61,1.92,1.42,1)
-    body.block(cream,0,2.02,2.14,.24,1.39,.12)
-    body.beam(cream,[.62,4.38,-.4],[.97,4.97,-.45],.16)
-    body.block(c,.97,5.02,-.45,.3,.26,.29)
-    const bot=ctx.place(body,0,0,0,0,true)
-    bot.name='Wonder Bites launch bot'
-    node.add(bot)
-    return t=>{
-      const beat=t*1.45+slot*1.9+side
-      bot.position.set(side*(21+slot*5+1.25*Math.sin(beat)),20.2+.24*Math.sin(beat*2),17-slot*5)
-      bot.rotation.y=side*Math.PI/4+.15*Math.cos(beat)
-    }
-  }))
-}
-
-// A three-dimensional pixel burger bobs above the diner's checkerboard trim.
-function bites(ctx) {
-  const f=frontage(ctx,-51,-103,Math.PI/2), {s}=f
-  corner(s,0x2b6c7e,0,30)
-  corner(s,cream,29,3,1)
-  corner(s,pink,31.9,.73,2)
-  marquee(f,'bites',25,11,0x114068,teal)
-  for(const k of sides) {
-    for(let j=0;j<18;j++) {
-      const t=15-j*1.64
-      for(let l=0;l<2;l++) {
-        const u=k*(31+t)
-        const v=8.4-t
-        const y=17+l*1.32
-        s.beam((l+j)%2?ink:cream,[u,y,v],[u-k*1.65,y,v+1.65],1.32,.75)
-      }
-    }
-  }
-  for(let i=-5;i<=5;i++) {
-    s.block(i%2?pink:teal,2.7*i,23,23.5,1.5,12+5*Math.sin(i*2),.6)
-    s.block(cream,2.7*i,14,19,.36,10,.31)
-  }
-  const node=f.finish(), top=new Section()
-  for(const [y,w,c] of [[31,20,'#ff9d2d'],[33,24,'#ffbd4f'],[35,26,'#b84435'],[37,26,'#fff35a'],[39,24,'#eb4633'],[41,26,'#7ee834']]) {
-    top.block(c,0,y,12,w,2,21)
-  }
-  for(const [y,w] of [[43,24],[45,24],[47,20],[49,14]]) {
-    top.block('#ffb747',0,y,12,w,2,21)
-  }
-  for(const k of sides) {
-    for(const j of sides) {
-      top.block('#39184d',12.3*k,45,12+j*4,1,4,2)
-      top.block(pearl,12.9*k,46,12+j*4,.42,1,1)
-    }
-    top.block('#39184d',4*k,45,22.7,2,4,1)
-    top.block(pearl,4*k,46,23.3,1,1,.42)
-    top.block(pearl,6*k,48,22.7,2,1,1)
-    top.block('#ffef4e',6*k,36,22.92,2,4,1.1)
-    top.block('#98ff68',9*k,40,22.8,4,1.9,1.1)
-  }
-  top.block(pearl,0,49,22.7,2,1,1)
-  const icon=ctx.place(top,0,0,0,0,true)
-  node.add(icon)
-  const crew=launchBots(ctx,node)
-  return t=>{
-    icon.position.y=2.2+2*Math.sin(2*t)
-    icon.rotation.y=.12*Math.sin(1.5*t)
-    for (const pose of crew) pose(t)
-  }
 }
 
 function underworld(ctx) {
@@ -352,26 +269,27 @@ function terraces(ctx) {
     }
   }
   for(const a of sides) {
-    s.block(0x6b4752,a*72,4.4,-232,89,8.7,398)
+    s.block(0x6b4752,a*72,4.4-rise/2,-232,89,8.7+rise,398)
     s.block(0xb39391,a*72,8.7,-232,89.4,.48,398.4)
     for(let i=0;i<12;i++) {
       const z=-54-31*i, x=a*29
+      // Nothing stands between the road and the kitchen window.
+      if(a<0&&z>-152)continue
       s.block(ink,x,14,z,.39,11,.39)
       s.block(brass,x,19.8,z,1.33,2,1.33)
       s.block(pearl,x,19.7,z,1.51,1.48,1.51)
       s.drum(ink,x,20.8,z,1.22,.2,.92,6)
     }
   }
-  ctx.place(s,0,0,0)
+  ctx.place(s,0,rise,0)
 }
 
 export function strip(ctx) {
-  const street={...ctx,signs:signwriter(ctx.group),glow:[]}
+  const street={...ctx,glow:[]}
   terraces(street)
   musicHall(street)
   chinatown(street)
-  const diner=bites(street), arcade=underworld(street)
-  street.signs.finish()
+  const arcade=underworld(street)
   lampGlow(ctx.group,street.glow,6.3)
-  return t=>{ diner(t); arcade(t) }
+  return arcade
 }

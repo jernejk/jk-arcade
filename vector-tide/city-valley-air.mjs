@@ -1,0 +1,100 @@
+// What hangs in the night air: steam, sparks, fireworks and the soft edge of
+// every lamp. All of it is one additive draw, moved in the vertex shader from the
+// time alone.
+//
+//   const air=vapour(ctx.group)
+//   air.halo([x,y,z],'#ffac36',6)
+//   air.steam([x,y,z],{rise:7,size:3,puffs:9,during:[16,2,6]})   // born from second 2 to 6 of every 16
+//   air.shell([x,y,z],{color:'#ff4e9c',radius:30,every:7,phase:.3})
+//   air.finish(); air.tick(time)
+import * as T from './three.mjs'
+import { tone } from './city-valley-kit.mjs'
+import { rand } from './tracks.mjs'
+import { glowValue } from './tune.mjs'
+
+const { sin, cos, sqrt, PI } = Math
+
+export function vapour(parent,{name='Night air',seed=88}={}) {
+  const at=[],color=[],way=[],life=[],gate=[], r=rand(seed), tick={value:0}
+  const push=(p,rgb,power,w,l,g)=>{ at.push(...p); color.push(rgb[0]*power,rgb[1]*power,rgb[2]*power); way.push(...w); life.push(...l); gate.push(...g) }
+  const air={
+    halo(p,c,size=6,power=.85) { push(p,tone(c),power,[0,0,0,0],[1,0,size,size],[0,0,0,3]) },
+    steam([x,y,z],{rise=6,spread=1,size=2.6,puffs=8,seconds=3.2,color:c='#ffe6cf',power=.16,drift=[0,0],during}={}) {
+      for(let i=0;i<puffs;i++) {
+        const u=(r()-.5)*spread,v=(r()-.5)*spread
+        push([x+u,y,z+v],tone(c),power,[u*.8+drift[0],rise*(.8+.4*r()),v*.8+drift[1],0],[seconds*(.85+.3*r()),(i+r()*.6)/puffs,size*.35,size*(1+.5*r())],
+          during?[during[0],during[1],during[2],0]:[0,0,0,0])
+      }
+    },
+    // Small bright things that fly up and fall: sparks, popped corn, splashes.
+    spray([x,y,z],{up=5,out=2,fall=7,size=.5,n=10,seconds=1.2,color:c='#ffc14a',power=1,during}={}) {
+      for(let i=0;i<n;i++) {
+        const a=r()*PI*2,d=out*sqrt(r())
+        push([x,y,z],tone(c),power,[cos(a)*d,up*(.7+.5*r()),sin(a)*d,fall],[seconds*(.8+.4*r()),(i+r())/n,size,size*.4],during?[during[0],during[1],during[2],2]:[0,0,0,2])
+      }
+    },
+    // A rocket that climbs and opens into a ball, a ring or a willow.
+    shell([x,y,z],{color:c='#ff4e9c',second=c,radius=26,every=8,phase=0,n=70,shape='ball',from=-50,size=5}={}) {
+      for(let i=0;i<n;i++) {
+        const h=1-2*(i+.5)/n, a=i*2.39996, k=sqrt(1-h*h)
+        const [dx,dy,dz]=shape==='ring'?[cos(i/n*PI*2),.28*sin(i/n*PI*2),sin(i/n*PI*2)]:[k*cos(a),h,k*sin(a)]
+        const far=radius*(shape==='willow'?.75+.25*r():.9+.16*r())
+        push([x,y,z],tone(i%3?c:second),1,[dx*far,dy*far,dz*far,shape==='willow'?radius*.9:radius*.3],[every,phase,size,size*.35],[0,shape==='willow'?3.4:2.6,0,1])
+      }
+      // The climb: a short streak that ends where the ball opens.
+      for(let i=0;i<5;i++)push([x,y+from,z],tone('#ffe9b0'),.7,[0,-from,0,0],[every,phase+(1.15-i*.05)/every,size*(.6-i*.07),size*.2],[0,1.15,0,1.5])
+    },
+    get count() { return at.length/3 },
+    finish() {
+      if(!at.length)return null
+      const dots=new Uint8Array(32*32*4).fill(255)
+      for(let i=0;i<1024;i++)dots[i*4+3]=Math.round(255*Math.max(0,1-Math.hypot(i%32-15.5,Math.floor(i/32)-15.5)/16)**2.5)
+      const map=new T.DataTexture(dots,32,32)
+      map.magFilter=map.minFilter=T.LinearFilter
+      map.needsUpdate=true
+      const geometry=new T.BufferGeometry()
+      for(const [key,list,n] of [['position',at,3],['color',color,3],['way',way,4],['life',life,4],['gate',gate,4]])geometry.setAttribute(key,new T.Float32BufferAttribute(list,n))
+      const material=new T.PointsMaterial({map,size:1,vertexColors:true,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending})
+      material.onBeforeCompile=shader=>{
+        Object.assign(shader.uniforms,{tick,airGlow:glowValue})
+        shader.vertexShader=shader.vertexShader
+          .replace('void main() {','attribute vec4 way,life,gate;uniform float tick;varying float vFade;\nvoid main() {')
+          .replace('#include <begin_vertex>',`
+ float age=fract(tick/life.x+life.y);
+ vec3 transformed=position;
+ vFade=1.;
+ if(gate.w<.5){                 // steam: slows as it climbs, and curls
+  transformed+=way.xyz*(1.-(1.-age)*(1.-age))+vec3(sin(age*5.+life.y*40.),0.,cos(age*4.+life.y*70.))*life.w*.3*age;
+  vFade=smoothstep(0.,.2,age)*pow(1.-age,1.3);
+ }else if(gate.w<1.25){         // a shell opens fast and hangs
+  age=age*life.x/gate.y;
+  if(age<1.)transformed+=way.xyz*(1.-exp(-3.6*age))*1.03-vec3(0.,way.w*age*age,0.);
+  vFade=age<1.?pow(1.-age,1.1):0.;
+ }else if(gate.w<1.75){         // its rocket on the way up
+  age=age*life.x/gate.y;
+  if(age<1.)transformed+=way.xyz*(1.-(1.-age)*(1.-age));
+  vFade=age<1.?smoothstep(0.,.1,age):0.;
+ }else if(gate.w<2.5){          // sparks and splashes
+  transformed+=way.xyz*age-vec3(0.,way.w*age*age,0.);
+  vFade=smoothstep(0.,.06,age)*(1.-age*age);
+ }
+ // Some of it is only born during a part of a longer act.
+ if(gate.x>0.&&gate.w<2.5&&(gate.w<.5||gate.w>1.75)){float born=mod(tick-age*life.x,gate.x);vFade*=step(gate.y,born)*step(born,gate.z);}
+ float girth=mix(life.z,life.w,gate.w>2.5?0.:age);`)
+          .replace('gl_PointSize = size;','if(gate.w<2.5)vFade*=exp(-dot(mvPosition.xyz,mvPosition.xyz)*3.2e-6);\n gl_PointSize = vFade>.002?girth:0.;')
+        shader.fragmentShader=shader.fragmentShader
+          .replace('void main() {','varying float vFade;uniform float airGlow;\nvoid main() {')
+          .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=vFade;diffuseColor.rgb*=mix(1.,airGlow,.5);')
+      }
+      material.customProgramCacheKey=()=>'valley-air'
+      const points=new T.Points(geometry,material)
+      points.name=name
+      points.frustumCulled=false
+      points.userData.dynamic=true
+      parent.add(points)
+      return points
+    },
+    tick(time) { tick.value=time }
+  }
+  return air
+}

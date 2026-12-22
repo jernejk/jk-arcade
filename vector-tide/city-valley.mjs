@@ -7,6 +7,10 @@ import {storyBridge} from './city-bridges.mjs'
 import {tower} from './city-skyline.mjs'
 import {gateway} from './city-valley-gateway.mjs'
 import {strip} from './city-valley-strip.mjs'
+import {wonderBites} from './city-valley-bites.mjs'
+import {screens} from './city-valley-screens.mjs'
+import {vapour} from './city-valley-air.mjs'
+import {signwriter} from './city-signs.mjs'
 import {rand} from './tracks.mjs'
 
 const slate=0x222449, honey='#ffcf76', ice='#9cefff', ruby='#ee3861', pink='#f878bb'
@@ -147,12 +151,18 @@ function city(ctx){
   ctx.place(land,0,0,0)
 }
 
-export function valley(ctx){
+export function valley(outer){
+  // One sheet of lettering, one of moving dots and one cloud of steam and
+  // sparks serve the whole circuit, so a new shop costs no extra draw.
+  const ctx={...outer,signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
   const shows=[strip(ctx),gateway(ctx),pier(ctx)]
+  wonderBites(ctx)
   gasworks(ctx)
   city(ctx)
   wharves(ctx,442,0,147,.51)
   wharfPark(ctx,244,0,181)
   crossing(ctx)
+  for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
+  ctx.wakes.push(t=>{ctx.boards.tick(t);ctx.air.tick(t)})
   return (t,dt,cam)=>{for(const show of shows)show?.(t,dt,cam)}
 }
