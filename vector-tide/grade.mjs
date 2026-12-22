@@ -31,6 +31,13 @@ vec3 develop(vec3 c,vec4 tone,vec3 low,vec3 light,float corner){
 }
 `;
 
+// A sky has far more shades than a screen. A fixed pattern, too fine and too
+// faint to see, decides which of the two nearest ones a pixel gets, and hides
+// the steps between them. It lies between -0.5 and 0.5.
+export const grain=`
+float grain(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;}
+`;
+
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 export const encode=x=>x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055;
 export function roll(c){

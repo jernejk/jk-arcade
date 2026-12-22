@@ -138,6 +138,13 @@ export function openPhoto(vis, race, onExit) {
     // Recheck distant actors for this pilot without advancing timed events.
     vis.scenery?.waterfront?.(skyTime,camera)
     vis.water?.update(camera,vis.quality,vis.pixel,'photo')
+    // A portrait: the closer the pilot, the softer the world behind. A step back
+    // shows all of it sharp.
+    vis.portrait.focus = distance
+    vis.portrait.soft = Math.max(0, Math.min(1, (zoom - .6) / 1.2))
+    // The fine shadows gather around that pilot too.
+    vis.close.centre.copy(target)
+    vis.close.reach = Math.round(Math.max(12, Math.min(40, distance * 1.5)))
     renderer.render(scene, camera)
   }
   function change(dx, dy, factor = 1) {
@@ -214,6 +221,8 @@ export function openPhoto(vis, race, onExit) {
     panel.remove()
     document.body.classList.remove('vt-photo-open')
     restore()
+    vis.portrait.soft = 0
+    vis.cover()
     vis.sky(vis.cam, skyTime)
     vis.scenery?.waterfront?.(skyTime,vis.cam)
     if (!renderer.getContext().isContextLost()) {

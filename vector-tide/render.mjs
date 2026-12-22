@@ -87,6 +87,8 @@ export class Visuals {
    else paint(scene,camera);
   };
   this.close={centre:new T.Vector3(),reach:40};this.wide={centre:new T.Vector3(),reach:200};
+  // Metres to the subject of a portrait, and how soft the world behind it is.
+  this.portrait={focus:0,soft:0};this.backdrop=0;
   this.canvas=canvas;this.pixel=1;this.quality='auto';this.slow=0;
   this.clock=0;this.resize();
  }
@@ -220,6 +222,24 @@ export class Visuals {
   close.reach=posing?12:40;close.centre.copy(cam.position).addScaledVector(ahead,posing?8:28);
   wide.reach=200;wide.centre.copy(cam.position).addScaledVector(ahead,150);
  }
+ // What the racer effects ask of the lens: a smear of speed, a shock wave. It is
+ // meant for the camera of the race, not for a photo of the same moment. A
+ // portrait has a subject and something softer behind it.
+ glass(camera){
+  const {lens}=this.picture,{portrait}=this,ask=camera===this.cam?this.screen:null;
+  lens.focus=portrait.soft>0?portrait.focus:0;lens.soft=portrait.soft;
+  lens.rush=clamp(ask?.rush||0);lens.shock=clamp(ask?.shock||0);lens.x=ask?.x||0;lens.y=ask?.y||0;
+  if(!lens.rush)return;
+  lens.forget();
+  const p=camera.projectionMatrix.elements;
+  for(const {group} of this.objects){
+   if(!group.visible)continue;
+   ahead.copy(group.up).applyQuaternion(group.quaternion).multiplyScalar(1.3).add(group.position).applyMatrix4(camera.matrixWorldInverse);
+   const z=-ahead.z;
+   // One further away is small and stands where the picture is clear anyway.
+   if(z>1&&z<45)lens.keep(.5+.5*(ahead.x*p[0]/z-p[8]),.5+.5*(ahead.y*p[5]/z-p[9]),1.6*p[5]/z);
+  }
+ }
  finish(camera){
   const {look,scene,picture}=this;
   picture.contact=look.contact;picture.shafts=look.shafts;picture.gloss=look.wet>0?1:0;
@@ -227,6 +247,7 @@ export class Visuals {
   picture.grade(look);
   this.through=camera;
   this.shade.aim(camera,this.sun.position,this.close,this.wide,2048);
+  this.glass(camera);
   this.shade.with(scene,look.shade,this.develop);
  }
  draw(dt,view='home',motion=true,shot=null){
@@ -238,6 +259,7 @@ export class Visuals {
   // the first few metres. Keep the depth range tight on long city shots.
   cam.near=view==='atlas'||view==='lookout'||shot?.kind==='landmark'?1.5:1;
   cam.clearViewOffset();
+  this.portrait.soft=0;
   let trigger=cam,along=0;
   if(view==='festival'){
    landmarkCamera(cam,shot.stop,shot.t);
@@ -265,6 +287,11 @@ export class Visuals {
    animate(hero,idle,0,0,0,1.55+.16*Math.sin(idle*1.85));
    const focus=f.p.clone().addScaledVector(f.up,1.43);
    const dist=wide?Math.max(6.9,10.6/cam.aspect):Math.max(7.9,5.6/cam.aspect);
+   // On the first screen the circuit is a star as well. Where one picks a pilot it
+   // steps back.
+   const soft=view==='pilot'?.6:0;
+   this.backdrop=motion?this.backdrop+(soft-this.backdrop)*(1-Math.exp(-dt*7)):soft;
+   this.portrait.focus=dist;this.portrait.soft=this.backdrop<.02?0:this.backdrop;
    cam.position.copy(focus).addScaledVector(f.forward,-dist).addScaledVector(f.up,wide?1.73:1.94);
    cam.up.set(0,1,0);cam.lookAt(focus);
    cam.fov=wide?42:51;
@@ -361,7 +388,9 @@ export class Visuals {
    else if(portrait&&view!=='results'&&!shot)cam.setViewOffset(this.w,this.h,0,this.h*.05,this.w,this.h);
   }
   cam.updateProjectionMatrix();
-  if(this.fx&&view!=='track'&&view!=='atlas')this.fx(t,dt,cam,this.objects,motion);
+  const effects=this.fx&&view!=='track'&&view!=='atlas';
+  if(effects)this.fx(t,dt,cam,this.objects,motion);
+  this.screen=effects&&motion?this.fx.screen:null;
   this.sky(cam,idle,this.quality);
   this.scenery?.(idle,motion?dt:0,trigger);
   if(this.festival){

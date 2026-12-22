@@ -5,7 +5,8 @@
 import * as T from './three.mjs';
 import {Air,space,spaceOf,measure} from './air.mjs';
 import {Wet} from './wet.mjs';
-import {grading} from './grade.mjs';
+import {Lens} from './lens.mjs';
+import {grading,grain} from './grade.mjs';
 
 // One triangle that covers the screen. Two would shade their shared edge twice.
 const eye=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -126,11 +127,11 @@ export class Picture{
   this.bloom=new Bloom(this.run);this.air=new Air(this.run,pass);this.wet=new Wet(this.run,pass);
   // How strong each effect is right now. At 0 an effect costs nothing.
   this.contact=this.shafts=this.gloss=0;
-  this.finish=pass(`varying vec2 at;
+  const finish=`varying vec2 at;
 uniform sampler2D scene,spill,nearby,beams,mirror;uniform highp sampler2D depth;
 uniform float bloom,contact,gloss;
 uniform vec4 haze,glare,over,beam,tone;uniform vec3 toSun,low,light;
-${space}${grading}
+${space}${grading}${grain}
 // Contact shading and reflections come at half size. Take them from the
 // neighbours at the same distance, or what lies behind a ship would leave a rim
 // around it.
@@ -157,10 +158,6 @@ vec3 breathe(vec3 c,float z){
  toward*=toward;toward*=toward;
  return mix(c,mix(haze.rgb,glare.rgb,toward*glare.a),1.-exp(-thick*haze.a));
 }
-// A sky has far more shades than a screen. A fixed pattern, too fine and too
-// faint to see, decides which of the two nearest ones a pixel gets, and hides
-// the steps between them.
-float grain(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;}
 void main(){
  ivec2 pixel=ivec2(gl_FragCoord.xy);
  vec4 own=texelFetch(scene,pixel,0);
@@ -182,12 +179,20 @@ void main(){
  }
  c+=texture2D(spill,at).rgb*bloom;
  if(beam.a>0.)c+=beam.rgb*(beam.a*air*texture2D(beams,at).r);
+#ifdef LIGHT_ONLY
+ gl_FragColor=vec4(c,1.);
+#else
  gl_FragColor=vec4(develop(c,tone,low,light,length(at-.5)*1.4142)+grain()/255.,1.);
-}`,{scene:{value:null},spill:{value:null},bloom:{value:0},
-  tone:{value:new T.Vector4(1,1,1,0)},low:{value:new T.Vector3(1,1,1)},light:{value:new T.Vector3(1,1,1)},
-  nearby:{value:null},beams:{value:null},mirror:{value:null},depth:{value:null},contact:{value:0},gloss:{value:0},
-  haze:{value:new T.Vector4()},glare:{value:new T.Vector4()},over:{value:new T.Vector4()},beam:{value:new T.Vector4()},
-  toSun:{value:new T.Vector3()},...spaceOf()});
+#endif
+}`,uniforms={scene:{value:null},spill:{value:null},bloom:{value:0},
+   tone:{value:new T.Vector4(1,1,1,0)},low:{value:new T.Vector3(1,1,1)},light:{value:new T.Vector3(1,1,1)},
+   nearby:{value:null},beams:{value:null},mirror:{value:null},depth:{value:null},contact:{value:0},gloss:{value:0},
+   haze:{value:new T.Vector4()},glare:{value:new T.Vector4()},over:{value:new T.Vector4()},beam:{value:new T.Vector4()},
+   toSun:{value:new T.Vector3()},...spaceOf()};
+  this.finish=pass(finish,uniforms);
+  // The same picture before the grade, for the lens to look at.
+  this.plate=pass(finish,uniforms,{defines:{LIGHT_ONLY:''}});
+  this.lens=new Lens(this.run,pass,uniforms);
  }
  // Take the size of the canvas, whatever it is by now. A buffer of the right
  // size is left alone.
@@ -204,7 +209,7 @@ void main(){
   if(deep(this.gpu)){this.air.fit(x,y);this.wet.fit(x,y)}
  }
  draw(scene,cam,sun){
-  const {gpu,air,finish:{uniforms}}=this,{info}=gpu;
+  const {gpu,air,lens,finish:{uniforms}}=this,{info}=gpu;
   this.fit();
   // Count the whole picture, not only its last pass.
   info.autoReset=false;info.reset();
@@ -231,7 +236,10 @@ void main(){
   uniforms.mirror.value=near&&this.gloss>0?this.wet.draw(this.main,near.texture,this.bloom.steps[3].texture,cam,uniforms.over.value,uniforms.haze.value):null;
   uniforms.beam.value.w=near?beams:0;
   uniforms.beams.value=near&&beams?air.quarter[0].texture:null;
-  this.run(this.finish,null);
+  if(lens.on){
+   this.run(this.plate,lens.sheet(this.main.texture.type,this.main.width,this.main.height));
+   lens.draw(cam);
+  }else this.run(this.finish,null);
   info.autoReset=true;
  }
  // The air of this moment: its colour, how thick it is per metre, the colour of
@@ -258,6 +266,6 @@ void main(){
  free(){
   this.main?.dispose();this.corner?.dispose();
   this.main=this.corner=null;
-  this.bloom.free();this.air.free();this.wet.free();
+  this.bloom.free();this.air.free();this.wet.free();this.lens.free();
  }
 }
