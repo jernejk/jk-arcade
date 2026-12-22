@@ -209,17 +209,18 @@ function belfryFalls(stage){
  const yaw=c.locate(30).yaw,ahead=(n,left=0)=>stage.from(...place,yaw,n*tall,left*tall);
  stage.event('ring',first+toppling.strike,...place,{power:1.5});
  stage.event('quake',T-.45,...ahead(8),{n:16,size:1.6,clods:8});
- stage.event('quake',T,...ahead(20),{n:28,size:2.6,clods:18});
- stage.event('wall',T,...place,{yaw,long:23*tall,wide:9,n:120,clods:30,size:1.3,lean:1.7});
+ stage.event('quake',T,...ahead(20),{n:22,size:1.5,clods:22});
+ stage.event('wall',T,...place,{yaw,long:12*tall,wide:9,n:105,clods:30,size:1.15,lean:1.5});
  stage.event('thud',T+1.6,...ahead(16,3),{n:12,size:2.6,clods:4});
  for(const [n,left,late,size] of [[17,-1,1.5,2],[9,1,2,1.6],[22,2,2.6,1.3]])stage.event('fire',T+late,...ahead(n,left),{until:52,size});
  // Three Breakwaters roll up on it, lock, and throw a chain each round the
- // floor of the belfry. The one behind can't hold.
+ // floor of the belfry. The one behind can't hold. It comes down between the other
+ // two, and nothing stands between its head and the rider.
  const slack=S=>.4+2.4*(1-soft((S-25.8)/1))+4.5*soft((S-T+1.5)/1.5);
  const crew=[];
  for(const [i,[look,path,at,lock,hook,thrown,until]] of [
   [3,[[1.5172,-49],[1.5248,-54]],15.8,23.2,[-2.9,2.9],24.4,60],
-  [3,[[1.5196,-24.5],[1.5272,-27.5]],16,23.6,[1.2,3.2],24.7,60],
+  [3,[[1.5402,-23],[1.5370,-32]],18,23.6,[2.9,2.9],24.7,60],
   [0,[[1.5172,-100],[1.5250,-98]],15.6,24,[-2.9,-2.9],25.1,31.3]].entries()){
   const w=d.wagon(look,{path,at,crew:3,seed:91+i,lock});
   w.idle(25.8,'wind',{rate:1});w.act(T+.05,'shaken',{rate:1});
@@ -228,7 +229,7 @@ function belfryFalls(stage){
   if(i<2){
    // Hands on the rope, on the side of the road, where there is room for them.
    const pull=stage.bearing(w.q,w.x,...place);
-   for(let k=0;k<4;k++){const h=stage.add('ferry','haulers',k+3*i,...stage.from(w.q,w.x,w.yaw,5.4-3.4*k,k%2?-7.4:-6.2),pull);h.idle(-99,'ready');h.idle(25.4+.1*k,'haul',{u:k*.23});crew.push(h)}
+   for(let k=0;k<4;k++){const h=stage.add('ferry','haulers',k+3*i,...stage.from(w.q,w.x,w.yaw,5.4-3.4*k,(i?1:-1)*(k%2?7.4:6.2)),pull);h.idle(-99,'ready');h.idle(25.4+.1*k,'haul',{u:k*.23});crew.push(h)}
   }
  }
  stage.event('throw',31.3,1.5290,-88,{h:19,kind:3,speed:12});stage.event('spark',31.3,1.5290,-88,{h:19,size:2.8,n:16});
@@ -245,6 +246,13 @@ function belfryFalls(stage){
   ...d.melee({at:[1.5150,40],face:100,deep:18,wide:24,count:6,from:23,until:32.8,seed:103}),
   ...d.melee({at:[1.5262,36],face:80,deep:18,wide:24,count:7,from:23,until:32.8,seed:104}),
   ...d.melee({at:[1.5462,46],face:90,deep:18,wide:20,count:6,from:24,until:32.8,seed:105})]);
+ // Whoever stands where it is going to land runs for it, friend and foe, to both
+ // sides. They also show how large it is.
+ for(const [i,[kind,role,q,x,on,out]] of [['choir','forks',1.5310,-33,1.5281,-29],['ferry','poles',1.5305,-26,1.5279,-23.5],['choir','chains',1.5307,-42,1.5274,-37],
+  ['ferry','wardens',1.5318,-25,1.5349,-22.5],['choir','forks',1.5320,-31,1.5345,-26.5],['choir','forks',1.5322,-38,1.5342,-33]].entries()){
+  const p=stage.add(kind,role,3+i*5,q,x,place);
+  p.idle(-99);p.go(30.8+.17*(i*2%5),kind==='choir'?'rush':'storm',on,out,{ease:1});fights.push(p);
+ }
  const slopes=[
   ...d.skirmish({at:[1.5130,98],face:110,deep:36,wide:56,count:14,seed:106}),...d.skirmish({at:[1.5450,104],face:80,deep:40,wide:60,count:16,seed:107}),
   ...d.skirmish({at:[1.5080,-104],face:100,deep:36,wide:50,count:14,seed:108}),...d.skirmish({at:[1.5480,-100],face:90,deep:36,wide:54,count:14,seed:109})];
@@ -259,7 +267,7 @@ function belfryFalls(stage){
  for(const p of relief(stage,d,1,{at:30.6,path:[[1.5318,33]],ranks:4,seed:99}))p.idle(p.done,'ready',{face:[1.5300,-60],over:.6}).idle(p.done+.5+1.1*next(),'cheer',{mix:.35,rate:.75+.2*next()});
  stop(stage,[...fights,...guard],T+.3,114);stop(stage,slopes,T+.8,115,{away:60});
  stop(stage,[...crew,...ring.wardens,...ring.poles,ring.chief,...late,...crowd],T+.5,116,{shout:1.7});
- d.aid({at:[1.5392,-24],face:0,T:34.9,seed:117});d.aid({at:[1.5300,25],face:90,T:34.3,seed:118});
+ d.aid({at:[1.5406,-22.5],face:180,T:34.9,seed:117,far:12});d.aid({at:[1.5300,25],face:90,T:34.3,seed:118});
 }
 
 // --- 5 · Night of lanterns --------------------------------------------------------------
