@@ -11,10 +11,12 @@ import {Vector3} from './three.mjs';
 import {TAU} from './city-geometry.mjs';
 import {bake,body,hang,limb,through,tread,tween} from './war-rig.mjs';
 import {box,cloth,lid,round,skin} from './war-cast.mjs';
-import {lantern} from './vigil-cast.mjs';
+import {lantern,twice} from './vigil-cast.mjs';
 
 const {sin,cos,max,min,abs,PI}=Math;
 const v=(x,y,z)=>new Vector3(x,y,z);
+// The number that a look wears while its lamp is lit.
+const burns=5;
 const bamboo=0xb99a52,cane=0x8f7338,dark=0x2a2a3c,wrap=0xe2cd98,red=0xd8402f,rim=0x6e5530,mirror=0xe9f6ff,brass=0xd6a94e;
 
 // --- stilt walkers ------------------------------------------------------------------
@@ -82,7 +84,8 @@ function stiltBody(part){
   });
  }
  // A flail as long as the walker is tall: a bamboo, two rings, and the beater.
- part('tool',s=>{s.beam(bamboo,[0,0,-.7],[0,0,1.7],.05);for(const z of [-.3,.5,1.2])s.beam(cane,[0,0,z],[0,0,z+.05],.066);s.beam(brass,[0,0,1.66],[0,-.05,1.82],.075);s.beam(0x6b4a30,[0,-.05,1.82],[0,-.5,2.7],.13);for(const [y,z] of [[-.16,2.04],[-.4,2.5]])s.block(brass,0,y,z,.17,.1,.12);lantern(s,0,.22,1.3,.13,.16)});
+ part('tool',s=>{s.beam(bamboo,[0,0,-.7],[0,0,1.7],.05);for(const z of [-.3,.5,1.2])s.beam(cane,[0,0,z],[0,0,z+.05],.066);s.beam(brass,[0,0,1.66],[0,-.05,1.82],.075);s.beam(0x6b4a30,[0,-.05,1.82],[0,-.5,2.7],.13);for(const [y,z] of [[-.16,2.04],[-.4,2.5]])s.block(brass,0,y,z,.17,.1,.12);lantern(s,0,.22,1.3,.13,.16,6,false)});
+ part('tool',s=>lantern(s,0,.22,1.3,.13,.16),{wear:burns});
 }
 
 // --- bellnecks ----------------------------------------------------------------------
@@ -143,7 +146,8 @@ function bellBody(part){
  part('load',s=>{for(const d of [-1,1])for(const z of [-.28,.24]){skin(s,[0x9a7a3c,0xc8a45a],round(7,.16,-.5,z,1,d*.7),round(7,.23,-.22,z,1,d*.7),round(7,.24,.04,z,1,d*.7));lid(s,z>0?0xe8d06a:0x7fae58,round(7,.22,.05,z,1,d*.7))}s.beam(rim,[-.7,.12,0],[.7,.12,0],.05)},{wear:pack.panniers});
  part('load',s=>{for(const d of [-1,1])for(let i=0;i<4;i++)s.beam(i%2?0xe6c878:0xd0a850,[d*(.34+.12*(i%2)),.14+.12*(i>>1),-.7],[d*(.36+.12*(i%2)),.2+.12*(i>>1),.62],.17);s.beam(red,[-.56,.3,0],[.56,.3,0],.05,.3)},{wear:pack.sheaves});
  part('load',s=>{s.hull(0x8a4a34,box(.24,.34,.06),box(.2,.3,.14));s.beam(rim,[0,.1,.3],[0,.38,.36],.07);s.beam(rim,[-.16,.1,-.3],[.16,.1,-.3],.06,.3);for(const d of [-1,1])s.beam(rim,[d*.26,.06,0],[d*.54,-.46,.04],.035)},{wear:pack.saddle});
- part('load',s=>{s.beam(bamboo,[0,.04,-.42],[0,1.05,-.52],.05);s.beam(bamboo,[0,1.02,-.52],[0,1.0,-.12],.04);lantern(s,0,.76,-.14,.17,.21,7)},{wear:pack.lamp});
+ part('load',s=>{s.beam(bamboo,[0,.04,-.42],[0,1.05,-.52],.05);s.beam(bamboo,[0,1.02,-.52],[0,1.0,-.12],.04);lantern(s,0,.76,-.14,.17,.21,7,false)},{wear:pack.lamp});
+ part('load',s=>lantern(s,0,.76,-.14,.17,.21,7),{wear:burns});
 }
 
 // --- lampkites ----------------------------------------------------------------------
@@ -175,14 +179,15 @@ function kiteBody(part){
  // The rider sits upright in a sling, knees forward, hands on the two lines.
  part('rider',s=>{s.hull(0x2f7d63,box(.13,.1,-.02),box(.18,.12,.4));s.hull(dark,box(.16,.3,-.12,0,.16),box(.15,.28,.02,0,.14));for(const d of [-1,1]){s.beam(wrap,[d*.09,-.06,.42],[d*.09,-.44,.36],.09);s.beam(0x2f7d63,[d*.19,.34,.0],[d*.26,.6,.16],.09)}});
  part('rider',s=>{const n=7,b=round(n,.34,.6),t=round(n,.05,.82);s.hull(0xc98a5e,box(.08,.085,.4),box(.09,.09,.62),false);for(let i=0;i<n;i++){const j=(i+1)%n;s.face(0xe2bd68,b[i],t[i],t[j],b[j]);s.face(0x5b4a35,[0,.68,0],b[i],b[j])}});
- part('lamp',s=>{s.beam(rim,[0,0,0],[0,-.2,0],.02);lantern(s,0,-.44,0,.23,.27,8)});
+ part('lamp',s=>{s.beam(rim,[0,0,0],[0,-.2,0],.02);lantern(s,0,-.44,0,.23,.27,8,false)});part('lamp',s=>lantern(s,0,-.44,0,.23,.27,8),{wear:burns});
  for(const [i,name] of ['tail1','tail2','tail3'].entries())part(name,s=>{s.beam(rim,[0,0,0],[0,0,-.86],.02);for(let k=0;k<2;k++){const z=-.28-k*.42,r=.16-.03*i;both(s,(k+i)%2?0x3c4f96:0xfff0cf,(k+i)%2?0x26335f:0xd9c79e,[r,0,z],[0,0,z-.17],[-r,0,z],[0,0,z+.17])}});
 }
 
 let made;
 export function herd(){
  if(made)return made;
- const kind=(names,clips,draw,looks)=>{const shape=body(bake(names,clips),draw);return {near:shape,looks:looks.map(l=>({wear:[],...l})),moves:clips}};
+ // `unlit` looks further on stand the same ones with their lamps out.
+ const kind=(names,clips,draw,looks)=>{const shape=body(bake(names,clips),draw),lit=looks.map(({wear=[burns],...l})=>({...l,wear:wear.includes(pack.lamp)?[...wear,burns]:wear}));return {near:shape,looks:twice(lit,[burns]),unlit:lit.length,moves:clips}};
  const faces=[0xe0a57c,0x9a6242,0x6f4430,0xc98a5e];
  return made={
   stilts:kind(stiltNames,stiltClips,stiltBody,[[0x2f3f7a,0xe2bd68],[0x2f7d63,0xefd596],[0x3c4f96,0xcfa24c],[0x26335f,0xe8c87c]].map(([a,b],i)=>({a,b,c:faces[i]}))),

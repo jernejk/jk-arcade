@@ -16,15 +16,20 @@ import {box,cloth,lid,moves,round,skin} from './war-cast.mjs';
 const {sin,cos}=Math;
 // What each look may wear. The first eleven sit where the Ferrylights have theirs, so
 // a role from the drill book finds its tray, its comb or its standard.
-export const gear={tray:1,comb:2,sickle:3,hat:4,scarf:5,hood:6,cloak:7,net:8,basket:9,standard:10,mallet:11,sheaf:12,sling:13};
+export const gear={tray:1,comb:2,sickle:3,hat:4,scarf:5,hood:6,cloak:7,net:8,basket:9,standard:10,mallet:11,sheaf:12,sling:13,combLit:14,slingLit:15,basketLit:16};
 
 const bamboo=0xb99a52,cane=0x8f7338,dark=0x2a2a3c,sandal=0x4d3a34,wrap=0xe2cd98,red=0xd8402f,rim=0x6e5530,mirror=0xe9f6ff,brass=0xd6a94e;
 // Paper with a flame behind it: brightest in the belly. The green foot belongs to the
 // Ferrylights, so these are warm all over.
-const paper=['#ffe3a0','#ffbe5c','#f08a3c'];
+const burning=['#ffe3a0','#ffbe5c','#f08a3c'],paper=burning;
 
-// A round paper lamp on its string, hung at (x,y,z).
-export function lantern(s,x,y,z,r=.12,h=.15,n=6){
+// The same paper with nothing behind it.
+const cold=[0xd9c7a0,0xb89c72,0x8a6f52];
+
+// A round paper lamp on its string, hung at (x,y,z). An unlit one is a little smaller,
+// so that a lit one can be worn over it: a lamp goes out when its look changes.
+export function lantern(s,x,y,z,r=.12,h=.15,n=6,lit=true){
+ const paper=lit?burning:cold;if(!lit){r*=.93;h*=.95}
  const ring=(q,v)=>Array.from({length:n},(_,i)=>[x+q*sin(-(i+.5)/n*TAU),v,z+q*cos(-(i+.5)/n*TAU)]);
  const top=ring(r*.45,y+h),mid=ring(r,y),low=ring(r*.45,y-h);
  for(let i=0;i<n;i++){const j=(i+1)%n;s.face([paper[0],paper[1],paper[1],paper[0]],mid[i],top[i],top[j],mid[j]);s.face([paper[2],paper[0],paper[0],paper[2]],low[i],mid[i],mid[j],low[j])}
@@ -71,13 +76,13 @@ function comb(s,fine){
  for(let i=1;i<bow.length;i++)s.beam(cane,bow[i-1],bow[i],fine?.05:.07);
  for(let i=0;i<(fine?5:3);i++){const x=fine?-.24+.12*i:-.18+.18*i;s.beam(0xdfe9ea,[x,0,1.4+Math.abs(x)*.5],[x,0,1.98-Math.abs(x)*.25],fine?.022:.04)}
  if(fine)s.beam(rim,[0,0,1.2],[0,.12,1.2],.02);
- lantern(s,0,.2,1.2,.12,.15,fine?6:4);
+ lantern(s,0,.2,1.2,.12,.15,fine?6:4,false);
 }
 function sickle(s,fine){
  s.beam(cane,[0,0,-.32],[0,0,.55],fine?.05:.065);
  const p=[[0,.0,.55],[0,.14,.78],[0,.36,.88],[0,.58,.8],[0,.7,.6]],q=[[0,-.04,.62],[0,.12,.9],[0,.38,1.02],[0,.64,.9],[0,.7,.6]];
  for(let i=1;i<p.length;i++)cloth(s,0xdfe6e4,0x93a0a4,p[i-1],q[i-1],q[i],p[i]);
- if(fine){s.beam(red,[0,0,.42],[0,0,.5],.07);lantern(s,0,-.24,.3,.09,.11)}
+ if(fine)s.beam(red,[0,0,.42],[0,0,.5],.07);
 }
 
 function near(part,k){
@@ -113,7 +118,8 @@ function near(part,k){
  }
  // A fog net, rolled, over one shoulder.
  part('torso',s=>{const n=9,at=(i,r,z)=>{const a=i*TAU/n;return [.03+r*.8*cos(a),.2+r*sin(a),z+.03*sin(a)]};for(let i=0;i<n;i++){s.face(i%3?0xcfdad6:0x3b8f74,at(i+1,.27,.13),at(i,.27,.13),at(i,.19,.18),at(i+1,.19,.18));s.face(0x8a9a98,at(i+1,.19,.18),at(i,.19,.18),at(i,.17,.12),at(i+1,.17,.12))}},{wear:gear.net});
- part('back',s=>{skin(s,[0xb08a48,0xd2ae66],round(8,.13,-.42,-.12),round(8,.19,-.18,-.13),round(8,.2,.06,-.13));for(let i=0;i<8;i++){const r=round(8,.2,.06,-.13);s.face(0x4f3d25,[0,-.1,-.13],r[i],r[(i+1)%8])}s.beam(rim,[0,.02,-.13],[0,.42,-.2],.025);lantern(s,0,.36,-.32,.12,.15)},{wear:gear.basket});
+ part('back',s=>{skin(s,[0xb08a48,0xd2ae66],round(8,.13,-.42,-.12),round(8,.19,-.18,-.13),round(8,.2,.06,-.13));for(let i=0;i<8;i++){const r=round(8,.2,.06,-.13);s.face(0x4f3d25,[0,-.1,-.13],r[i],r[(i+1)%8])}s.beam(rim,[0,.02,-.13],[0,.42,-.2],.025);lantern(s,0,.36,-.32,.12,.15,6,false)},{wear:gear.basket});
+ part('back',s=>lantern(s,0,.36,-.32,.12,.15),{wear:gear.basketLit});part('itemR',s=>lantern(s,0,.2,1.2,.12,.15),{wear:gear.combLit});part('itemR',s=>lantern(s,0,-.3,.62,.15,.19,7),{wear:gear.slingLit});
  part('back',s=>{ // a sheaf, tied with red
   for(let i=0;i<7;i++){const a=i*TAU/7,c=cos(a),n=sin(a);s.beam(i%2?0xe6c878:0xc79f4a,[c*.05,-.5,-.14+n*.05],[c*.03,.0,-.14+n*.03],.05);s.beam(i%2?0xf0d890:0xcfa850,[c*.03,.0,-.14+n*.03],[c*.2,.46,-.16+n*.14],.055)}
   s.hull(red,round(6,.085,-.03,-.14),round(6,.085,.04,-.14),false);
@@ -128,7 +134,7 @@ function near(part,k){
  part('itemR',s=>comb(s,true),{wear:gear.comb});part('itemR',s=>sickle(s,true),{wear:gear.sickle});
  part('itemR',s=>{s.beam(cane,[0,0,-.4],[0,0,.8],.05);s.hull(0xa07a42,round(7,.16,-.26,.85),round(7,.16,.26,.85));for(const y of [-.2,.16])s.hull(red,round(7,.168,y,.85),round(7,.168,y+.04,.85),false)},{wear:gear.mallet});
  // A lamp on a cord, for the ones who only bring light.
- part('itemR',s=>{s.beam(cane,[0,0,-.1],[0,.05,.62],.035);s.beam(rim,[0,.05,.6],[0,-.12,.62],.015);lantern(s,0,-.3,.62,.15,.19,7)},{wear:gear.sling});
+ part('itemR',s=>{s.beam(cane,[0,0,-.1],[0,.05,.62],.035);s.beam(rim,[0,.05,.6],[0,-.12,.62],.015);lantern(s,0,-.3,.62,.15,.19,7,false)},{wear:gear.sling});
 }
 function mid(part,k){
  part('root',s=>s.hull(0xffffff,box(.22,.19,-.36),box(.15,.12,.12),false),{dye:1});
@@ -147,14 +153,15 @@ function mid(part,k){
   part('shin'+side,s=>s.hull(wrap,box(.05,.055,-k.shin),box(.075,.075,0),false));
   part('foot'+side,s=>s.hull(sandal,[[-.055,-k.sole,-.09],[.055,-k.sole,-.09],[.055,-k.sole,.18],[-.055,-k.sole,.18]],box(.045,.06,.03),false));
  }
- part('back',s=>{s.hull(0xb08a48,round(5,.13,-.42,-.12),round(5,.2,.06,-.13));lantern(s,0,.3,-.3,.13,.16,4)},{wear:gear.basket});
+ part('back',s=>{s.hull(0xb08a48,round(5,.13,-.42,-.12),round(5,.2,.06,-.13));lantern(s,0,.3,-.3,.13,.16,4,false)},{wear:gear.basket});
+ part('back',s=>lantern(s,0,.3,-.3,.13,.16,4),{wear:gear.basketLit});part('itemR',s=>lantern(s,0,.2,1.2,.12,.15,4),{wear:gear.combLit});part('itemR',s=>lantern(s,0,-.3,.62,.16,.2,4),{wear:gear.slingLit});
  part('back',s=>{s.hull(0xe0bf6e,round(5,.07,-.5,-.14),round(5,.08,.0,-.14),false);s.hull(0xf0d890,round(5,.08,.0,-.14),round(5,.22,.46,-.16))},{wear:gear.sheaf});
  part('back',s=>{s.beam(bamboo,[0,-.2,-.12],[0,1.75,-.22],.06);const at=(i,q)=>[q*cos(i*TAU/5),1.66+q*sin(i*TAU/5),-.16];for(let i=0;i<5;i++){s.face(mirror,[0,1.66,-.14],at(i,.18),at(i+1,.18));s.face(cane,[0,1.66,-.17],at(i+1,.18),at(i,.18))}
   for(const d of [-1,1])cloth(s,d>0?0x3c4f96:0x3b8f74,0x26335f,[d*.02,1.5,-.2],[d*.8,1.14,-.66],[d*.02,1.24,-.2])},{wear:gear.standard});
  part('itemL',s=>tray(s,6,false),{wear:gear.tray});
  part('itemR',s=>comb(s,false),{wear:gear.comb});part('itemR',s=>sickle(s,false),{wear:gear.sickle});
  part('itemR',s=>{s.beam(cane,[0,0,-.4],[0,0,.8],.07);s.hull(0xa07a42,round(5,.16,-.26,.85),round(5,.16,.26,.85))},{wear:gear.mallet});
- part('itemR',s=>{s.beam(cane,[0,0,-.1],[0,.05,.62],.05);lantern(s,0,-.3,.62,.16,.2,4)},{wear:gear.sling});
+ part('itemR',s=>{s.beam(cane,[0,0,-.1],[0,.05,.62],.05);lantern(s,0,-.3,.62,.16,.2,4,false)},{wear:gear.sling});
 }
 // From far away they are a straw cone, a wide hat and a light.
 function far(part,k){
@@ -163,9 +170,8 @@ function far(part,k){
  for(const side of ['L','R'])part('thigh'+side,s=>cloth(s,dark,dark,[-.08,.0,.02],[-.05,-k.thigh-.4,.02],[.05,-k.thigh-.4,.02],[.08,.0,.02]));
  part('itemL',s=>{const q=[[-.42,-.4,.05],[.42,-.4,.05],[.42,.4,.05],[-.42,.4,.05]];cloth(s,[0x8f6d35,0xe0c37c,0x8f6d35,0xe0c37c],0x54432b,...q)},{wear:gear.tray});
  const light=(s,z,y=.1)=>{const t=[paper[0],paper[1],paper[2],paper[1]];s.face(t,[0,y+.22,z],[-.16,y,z],[0,y-.22,z],[.16,y,z]);s.face(t,[0,y+.22,z],[.16,y,z],[0,y-.22,z],[-.16,y,z]);s.face(t,[0,y+.22,z],[0,y,z-.16],[0,y-.22,z],[0,y,z+.16]);s.face(t,[0,y+.22,z],[0,y,z+.16],[0,y-.22,z],[0,y,z-.16])};
- part('itemR',s=>{cloth(s,bamboo,bamboo,[-.035,0,-.8],[.035,0,-.8],[.035,0,1.4],[-.035,0,1.4]);cloth(s,bamboo,bamboo,[0,-.035,-.8],[0,.035,-.8],[0,.035,1.4],[0,-.035,1.4]);cloth(s,cane,cane,[-.34,0,1.9],[0,0,1.3],[.34,0,1.9]);light(s,1.25)},{wear:gear.comb});
- part('itemR',s=>light(s,.62,-.3),{wear:gear.sling});
- part('back',s=>light(s,-.3,.3),{wear:gear.basket});
+ part('itemR',s=>{cloth(s,bamboo,bamboo,[-.035,0,-.8],[.035,0,-.8],[.035,0,1.4],[-.035,0,1.4]);cloth(s,bamboo,bamboo,[0,-.035,-.8],[0,.035,-.8],[0,.035,1.4],[0,-.035,1.4]);cloth(s,cane,cane,[-.34,0,1.9],[0,0,1.3],[.34,0,1.9])},{wear:gear.comb});
+ part('itemR',s=>light(s,1.25),{wear:gear.combLit});part('itemR',s=>light(s,.62,-.3),{wear:gear.slingLit});part('back',s=>light(s,-.3,.3),{wear:gear.basketLit});
  part('back',s=>{cloth(s,bamboo,bamboo,[-.04,-.2,-.12],[.04,-.2,-.12],[.04,1.7,-.22],[-.04,1.7,-.22]);cloth(s,mirror,mirror,[0,1.95,-.2],[-.22,1.68,-.2],[0,1.4,-.2],[.22,1.68,-.2]);for(const d of [-1,1])cloth(s,d>0?0x3c4f96:0x3b8f74,0x26335f,[0,1.5,-.2],[d*.85,1.1,-.6],[0,1.2,-.2])},{wear:gear.standard});
 }
 
@@ -207,13 +213,17 @@ export const terrace={
  bearers:dressed(6,i=>[g.sheaf,heads[i%7]],1),
  lamps:dressed(8,i=>[g.sling,heads[(i*2)%7],g.cloak,...(i%3===2?[g.basket]:[])],2)
 };
-const first={};export const wardrobe=[];
-for(const [role,list] of Object.entries(terrace)){first[role]=wardrobe.length;wardrobe.push(...list)}
+const flame=new Map([[g.comb,g.combLit],[g.sling,g.slingLit],[g.basket,g.basketLit]]);
+// Every look twice: with its lamps lit, and `unlit` places further on with them out.
+export const twice=(list,flames)=>[...list,...list.map(l=>({...l,wear:(l.wear??[]).filter(w=>!flames.includes(w))}))];
+const first={},lit=[];
+for(const [role,list] of Object.entries(terrace)){first[role]=lit.length;lit.push(...list.map(l=>({...l,wear:[...l.wear,...l.wear.filter(w=>flame.has(w)).map(w=>flame.get(w))]})))}
+export const unlit=lit.length,wardrobe=twice(lit,[...flame.values()]);
 export const dressAs=(role,i)=>first[role]+(i%terrace[role].length+terrace[role].length)%terrace[role].length;
 // Where the light is on a body: joint, place on it, size, colour.
 const warm=[1,.72,.32];
 export const lampsOf=look=>{const {wear}=wardrobe[look];
- return wear.includes(g.comb)?[[13,0,.2,1.2,.6,warm]]:wear.includes(g.sling)?[[13,0,-.3,.62,.72,warm]]:wear.includes(g.basket)?[[15,0,.36,-.32,.6,warm]]:wear.includes(g.sickle)?[[13,0,-.24,.3,.45,warm]]:[]};
+ return wear.includes(g.combLit)?[[13,0,.2,1.2,.6,warm]]:wear.includes(g.slingLit)?[[13,0,-.3,.62,.72,warm]]:wear.includes(g.basketLit)?[[15,0,.36,-.32,.6,warm]]:[]};
 
 let made;
 export function people(){
