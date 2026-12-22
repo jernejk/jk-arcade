@@ -1,6 +1,8 @@
 // Run with ARCADE_MODULES pointing to the node_modules directory containing Playwright.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {site} from '../../test/play-site.mjs';
@@ -13,9 +15,9 @@ const engines = process.env.ARCADE_BROWSER ? [process.env.ARCADE_BROWSER] : ['ch
 const phone = {viewport: {width: 382, height: 580}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'};
 const key = 'jk.coinworks.v2', firstEdition = 'jk.coinworks.v1', start = Date.UTC(2026, 11, 22);
 
-async function session(t, engine, params = {}) {
+async function session(t, engine, params = {}, source) {
   const stops = [];
-  const base = await site({after(fn) { stops.push(fn); }});
+  const base = await site({after(fn) { stops.push(fn); }}, source);
   const disconnect = () => { while (stops.length) stops.pop()(); };
   t.after(disconnect);
   const pw = createRequire(import.meta.url)(resolve(directory, 'playwright'));
@@ -279,6 +281,24 @@ for (const engine of engines) {
     await p.waitForSelector('#bottom');
     assert.equal(await p.locator('#menu').isVisible(), false);
     assert.equal((await read(p)).ever.ingots, 11 - workPrice('twin', 0));
+  });
+
+  test(engine + ' · an installed first edition gives way to the new game', {...options, skip: options.skip || live && 'Needs the first edition from Git'}, async t => {
+    const root = resolve(import.meta.dirname, '../..');
+    let source = file => execFileSync('git', ['show', '1ee97e4:' + file], {cwd: root, maxBuffer: 1 << 25, stdio: 'pipe'});
+    const {p, base} = await session(t, engine, {}, file => source(file));
+    await p.goto(base + 'coinworks/');
+    await ready(p, base + 'coinworks/');
+    await p.tap('#drop');
+    assert.equal(await p.locator('#multi').count(), 1);
+    // Publish the new game. The old page still opens from its cache, then replaces itself.
+    source = file => readFile(resolve(root, file));
+    await p.reload();
+    await p.waitForSelector('#hopper');
+    await p.waitForFunction(() => document.getElementById('heading').textContent === 'Coinworks, rebuilt');
+    assert.equal(await p.textContent('.haul .ingots'), '+3');
+    assert.ok(await read(p, firstEdition));
+    assert.deepEqual(await p.evaluate(async () => (await caches.keys()).filter(name => name.includes('coinworks')).map(name => name.split(':').at(-1))), ['2']);
   });
 
   test(engine + ' · controls and dialogs stay in reach through folds, rotation and small screens', options, async t => {
