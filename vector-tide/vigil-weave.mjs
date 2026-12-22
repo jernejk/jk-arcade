@@ -68,7 +68,7 @@ void main(){
   if(s<=0.||s>2.4)continue;
   vec2 from=vec2(b.x*4.05,b.y);float d=distance(mid,from)+1.6*dice(id),r=34.*s*b.w/(1.+.35*s),wide=3.+5.*s;
   float ring=exp(-pow((d-r)/wide,2.))*(1.-smoothstep(.7,2.1,s)),heart=exp(-distance(m,from)*.16/b.w)*exp(-2.4*s),wake=step(d,r)*exp(-(r-d)*.09)*.3*(1.-smoothstep(.5,2.,s));
-  float k=(ring*(.42+.9*rim)+wake*(.25+rim)+heart*1.3)*min(1.,s*14.)*b.w;
+  float k=(ring*(.42+.9*rim)+wake*(.25+rim)+heart)*min(1.,s*14.)*b.w;
   c+=k*mix(mix(vec3(.36,1.,.82),vec3(.68,.5,1.),smoothstep(6.,46.,d)),vec3(1.,.93,.76),clamp(heart*1.6+ring*.25,0.,1.));light+=k;
  }
  gl_FragColor=vec4(c*burn*near*.8,min(.45,light*.3)*near);

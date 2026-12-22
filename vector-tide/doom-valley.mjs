@@ -80,9 +80,11 @@ function grove(k,context,fields){
   if(own&&(fields.framed(t,x)||fields.busy(t,x,r+4))){for(let j=0;j<3;j++)random();continue}
   const at=k.site(t,x,own?fields.high(t,x)+2.4:0),s=new Section();
   at.name='Grove '+t;const dark=t>.65||i%3===0;
-  // In the flooded fields the rock it grows from is a small green island.
-  s.drum(own&&t<.5565?0x5d7d44:colors[1],0,-at.position.y-12,0,r*.90,r*1.3,at.position.y+9,6);
-  collar(s,0x5f4340,-3.2,r*.24,r*.085,h*.86+3.3,6,'top');
+  // In the flooded fields the rock it grows from is a small green island. On the slopes
+  // above them it grows from the ground, where a level rock would show on the lower side.
+  const slope=own&&t>=.5565,root=slope?1.6:0;
+  if(!slope)s.drum(own?0x5d7d44:colors[1],0,-at.position.y-12,0,r*.90,r*1.3,at.position.y+9,6);
+  collar(s,0x5f4340,-3.2-root,r*.24,r*.085,h*.86+3.3+root,6,'top');
   for(let j=-1;j<=1;j++){
    const x=j*r*.7,y=h-(j?2:0),z=j*j*r*.46,w=r*(.64+random()*.34);
    strut(s,0x77504b,v(0,h*.56),v(x,y,z),r*.11);
