@@ -209,7 +209,7 @@ export function loomgate({k,layer,course}){
  }
 
  // ── Over the road, 2.2335. The bridge. ──
- people.when(2.183,2.243);
+ people.when(2.196,2.243);
  const B=.2335,L=road.frame(B),deck=17;
  for(const [side,seed] of [[-1,31],[1,32]]){
   strip(B-.0042,B+.0042,side*20.5,side*52,{seed,down:22});

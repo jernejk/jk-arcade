@@ -582,8 +582,6 @@ function skyline(k){
  // The spires lean and go dark after the loss of the tower. Beyond
  // the assembly the silhouettes resolve into aligned copper gables.
  const blocks=[
-  [.244,78,28,52,32,42],[.281,-59,20,36,57,31],
-  [.321,157,43,79,36,61],[.356,-70,51,29,37,22],
   [.411,123,23,35,16,29],[.443,-56,18,46,30,52],[.474,67,32,46,56,23],
   [.512,-88,51,26,44,22],[.536,139,35,54,29,73],
   [.561,-55,18,36,54,29],[.593,57,23,61,34,24],[.623,-78,26,44,26,9],

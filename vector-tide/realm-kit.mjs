@@ -147,7 +147,8 @@ export function lampRope(s,a,b,{sag=2,n=7,r=.42,colours=['#ffcf7a'],cord=0x2a243
 }
 
 // A stem, a pipe or a root: a tube of `n` sides through any number of points.
-// Pass a function of 0…1 as `r` to let it taper.
+// Pass a function of 0…1 as `r` to let it taper, and a function of the side as
+// `colour` to let one side of it shine.
 export function vine(s,colour,points,r,n=5){
  const h=new T.Vector3(),a=new T.Vector3(1,0,0),b=new T.Vector3(),p=points.map(q=>q.isVector3?q:new T.Vector3(...q)),last=p.length-1;
  let before=null;
@@ -156,7 +157,7 @@ export function vine(s,colour,points,r,n=5){
   if(Math.abs(a.dot(h))>.98)a.set(0,h.z,-h.y);
   a.addScaledVector(h,-a.dot(h)).normalize();b.crossVectors(h,a);
   const wide=typeof r==='function'?r(i/last):r,ring=Array.from({length:n},(_,j)=>{const w=j/n*TAU,x=wide*cos(w),y=wide*sin(w);return [q.x+a.x*x+b.x*y,q.y+a.y*x+b.y*y,q.z+a.z*x+b.z*y]});
-  if(before)for(let j=0;j<n;j++)s.face(colour,before[j],ring[j],ring[(j+1)%n],before[(j+1)%n]);
+  if(before)for(let j=0;j<n;j++)s.face(typeof colour==='function'?colour(j):colour,before[j],ring[j],ring[(j+1)%n],before[(j+1)%n]);
   before=ring;
  });
 }
