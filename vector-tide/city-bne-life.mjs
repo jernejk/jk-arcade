@@ -250,13 +250,17 @@ export function jacaranda(s,x,y,z,h=15,seed=1,carpet=true) {
 export function hedge(s,w,h=1.7,d=1.4,leaf=0x3f8a58) {
   s.hull(leaf,[[-w/2,0,-d/2],[w/2,0,-d/2],[w/2,0,d/2],[-w/2,0,d/2]],[[-w/2+.2,h,-d/2+.2],[w/2-.2,h,-d/2+.2],[w/2-.2,h,d/2-.2],[-w/2+.2,h,d/2-.2]])
 }
-// Three posts and a stretched triangle or square of cloth.
+// Three posts and a stretched triangle or square of cloth. The low sun shines through
+// it, so whoever looks up from the road sees its colour and not a dark lid.
 export function sail(s,points,color,mast=0xe9e2d6,ground=0) {
-  const n=points.length, mid=points.reduce((m,p)=>m.map((v,i)=>v+p[i]/n),[0,0,0]).map((v,i)=>i===1?v-.9:v)
+  const n=points.length, mid=points.reduce((m,p)=>m.map((v,i)=>v+p[i]/n),[0,0,0]).map((v,i)=>i===1?v-.9:v), low=([x,y,z])=>[x,y-.06,z]
   for(let i=0;i<n;i++) {
     const a=points[i], b=points[(i+1)%n]
-    s.face(color,mid,a,b); s.face(shade(color),mid.map((v,j)=>j===1?v-.06:v),b.map((v,j)=>j===1?v-.06:v),a.map((v,j)=>j===1?v-.06:v))
+    s.face(color,mid,a,b)
     s.beam(mast,[a[0],ground,a[2]],[a[0],a[1]+.3,a[2]],.3,.3,false)
   }
+  s.under([],0xd9a08c)
+  for(let i=0;i<n;i++)s.face(color,low(mid),low(points[(i+1)%n]),low(points[i]))
+  s.open()
 }
 export { shade }

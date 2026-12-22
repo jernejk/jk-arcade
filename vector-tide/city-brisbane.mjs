@@ -13,6 +13,7 @@ import { vapour } from './city-valley-air.mjs'
 import { reserveMile, techMile } from './city-bne-mile.mjs'
 import { reserveEagle, eagleStreet } from './city-bne-eagle.mjs'
 import { riverLife } from './city-bne-river.mjs'
+import { theCliffs } from './city-bne-cliffs.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
@@ -182,6 +183,7 @@ export function brisbane(outer) {
   const glide=kangarooPoint(ctx)
   parklands(ctx)
   riverLife(ctx,crossing)
+  theCliffs(ctx)
   eagleStreet(ctx)
   techMile(ctx)
   // A high, close group on the city side and a second one on the skyline
