@@ -14,7 +14,7 @@ import { rand } from './tracks.mjs'
 
 const { PI, sin, cos, abs, min, hypot } = Math
 const TAU=PI*2, both=[-1,1]
-export const level=13.2
+const level=13.2
 const cream=0xf2e2c8, dark=0x1a1430
 const pearl='#fff6be', gold='#ffc23d', pink='#ff4e9c', teal='#41fff0', red='#ff4436'
 
@@ -187,7 +187,7 @@ function market(s,ctx) {
 // It follows the banked road along its inner edge and lies level at the doors.
 // Its light is worked out once: every shop, lamp and sign leaves its own pool.
 function pavement(ctx,lamps) {
-  const {course}=ctx, s=new Mason(24000), glowAt=pools(lamps,0x33284a), L=course.length
+  const {course}=ctx, s=new Mason(8600), glowAt=pools(lamps,0x33284a), L=course.length
   const stone=[tone(0xb7a6b8),tone(0xa596aa),tone(0xc6b4c0)], kerb=tone(0xe9d9dc), store=s.lights
   const rows=[], step=4.2
   for(let d=-.0565*L;d<=.1235*L;d+=step)rows.push(d)
@@ -199,14 +199,19 @@ function pavement(ctx,lamps) {
     })
     for(let i=0;i<grid.length-1;i++)for(let j=0;j<grid[0].length-1;j++) {
       const a=grid[i][j], b=grid[i][j+1], c=grid[i+1][j+1], e=grid[i+1][j]
-      const quad=side>0?[a,b,c,e]:[b,a,e,c], n=store.n
+      const quad=side>0?[a,b,c,e]:[b,a,e,c]
       if(under(quad))continue
       const albedo=j===0?kerb:stone[(i*7+j*13+(i*j)%5)%3]
       store.room(4,6)
-      s.bare=1
-      for(const [x,y,z,r,g,b] of quad)s.corner(store,[min(.78,albedo[0]*r),min(.78,albedo[1]*g),min(.78,albedo[2]*b)],x,y,z,0,1,0)
-      store.ids.set([n,n+2,n+1,n,n+3,n+2],store.k)
-      store.k+=6
+      // Every corner has a light of its own, so the tiles go straight into the store.
+      const {xyz,nor,rgb,ids,n,k}=store
+      for(let q=0;q<4;q++) {
+        const p=quad[q], o=(n+q)*3
+        xyz[o]=p[0]; xyz[o+1]=p[1]; xyz[o+2]=p[2]; nor[o+1]=1
+        rgb[o]=min(.78,albedo[0]*p[3]); rgb[o+1]=min(.78,albedo[1]*p[4]); rgb[o+2]=min(.78,albedo[2]*p[5])
+      }
+      ids[k]=n; ids[k+1]=n+2; ids[k+2]=n+1; ids[k+3]=n; ids[k+4]=n+3; ids[k+5]=n+2
+      store.n=n+4; store.k=k+6
     }
     // The outer edge of the pavement hides whatever lies below it.
     for(let i=0;i<grid.length-1;i++) {
@@ -331,7 +336,7 @@ function jacaranda(s,ctx) {
 }
 
 export function brunswick(ctx) {
-  const {air}=ctx, s=new Mason(40000), lamps=[]
+  const {air}=ctx, s=new Mason(32000), lamps=[]
   shops.forEach((shop,i)=>{ const {lamp,door}=house(s,ctx,shop,i+1); lamps.push(lamp,door) })
   jacaranda(s,ctx)
   lamps.push([42,-248,'#d08aff',1.05,22],[34,-256,'#ff9ad8',.7,17])
@@ -360,7 +365,7 @@ export function brunswick(ctx) {
   pavement(ctx,lamps)
   crowds(ctx)
 
-  const crew=machines(ctx.group,{name:'Valley neon',reach:[0,level+24,-228,210],size:9000,key:[1.2,1.06,.94],fill:[.5,.44,.48]}), poses=shops.map(({act,side,x,z})=>acts[act](crew,crew.joint({at:[side*(x-wing),level+hang+2.3,z]})))
+  const crew=machines(ctx.group,{name:'Valley neon',reach:[0,level+24,-228,210],size:28500,key:[1.2,1.06,.94],fill:[.5,.44,.48]}), poses=shops.map(({act,side,x,z})=>acts[act](crew,crew.joint({at:[side*(x-wing),level+hang+2.3,z]})))
   crew.finish()
   // Each act rests while nobody is near enough to see it move.
   stage(ctx,{at:[0,level,-228],near:330,far:640,cast:[crew],act(t) { for(const pose of poses)pose(t) }})

@@ -22,7 +22,7 @@ const enamel={
 
 // Work in each frontage's own coordinates, +Z towards the pavement.
 function frontage({place,signs,glow},x,z,yaw) {
-  const s=new Mason(), panels=[], bulbs=[]
+  const s=new Mason(8000), panels=[], bulbs=[]
   return {
     s,
     lamp(u,y,v,c=pearl,r=.35) {
@@ -164,7 +164,7 @@ function underworld(ctx) {
       s.face(i%3?pearl:gold,p(0,0),p(i,2),p(i+1,2))
     }
   }
-  const node=f.finish(),ball=new Mason(128)
+  const node=f.finish(),ball=new Mason(200)
   ball.drum('#9573fb',0,-1.45,0,.32,1.48,1.45,10)
   ball.drum('#ebfcff',0,0,0,1.48,.32,1.45,10)
   const sphere=ctx.place(ball,0,0,26,0,true)
@@ -227,7 +227,7 @@ function chinatown(ctx) {
 // Lantern strings across the road, a row of street lamps on either side, and the
 // raised ground that carries the whole street.
 function overhead(ctx) {
-  const s=new Mason()
+  const s=new Mason(8000)
   // The lantern strings hang well above the road and out of the racing line.
   for(let j=0;j<3;j++) {
     const z=-225-18*j

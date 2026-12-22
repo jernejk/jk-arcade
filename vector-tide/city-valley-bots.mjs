@@ -12,7 +12,7 @@
 // grown-up guest is 4.9 tall. In every frame +Z points out to the street.
 import * as T from './three.mjs'
 import { TAU } from './city-geometry.mjs'
-import { reachFor, dye } from './city-valley-machines.mjs'
+import { reachFor } from './city-valley-machines.mjs'
 import { clamp, ease, mix, visit, beat } from './city-valley-kit.mjs'
 import { rand } from './tracks.mjs'
 
@@ -23,7 +23,7 @@ const chipGold=0xffc02f, chipLight=0xffd868, raw=0xfff1bf, mint=0x7ff0cb, pearl=
 
 // The restaurant floor and its terrace lie one kerb above the pavement.
 export const deck=.6, kerb=15, deckEnd=32
-export const terraceHeight=x=>x>-kerb&&x<deckEnd?deck:0
+const terraceHeight=x=>x>-kerb&&x<deckEnd?deck:0
 
 const hidden=node=>node.scale.setScalar(0)
 const shown=(node,k=1)=>node.scale.setScalar(max(0,k))
@@ -47,7 +47,7 @@ function sticks(s,colors,n,w,d,h,seed,base=0) {
 // ── CHIP ────────────────────────────────────────────────────────────────────
 // Sixteen seconds, start to finish: down into the oil, wait, up, shake twice,
 // along the rail, tip, back for more. The window on the next cone turns in time.
-export const chipLoop=16
+const chipLoop=16
 // The arm works across the window, so that everybody outside sees all of it.
 const slant=.96, reachZ=5.3, span=reachZ+4.1, line=-5.2
 const vat=-10, pour=.8
@@ -345,7 +345,7 @@ export function rounds(points,closed=true) {
   }}
 }
 // Distance over time with stops: a steady pace that eases in and out of each one.
-export function errand(keys,t,ramp=.12) {
+function errand(keys,t,ramp=.12) {
   let i=0
   while(i<keys.length-2&&keys[i+1][0]<=t)i++
   const [a,from]=keys[i],[b,to]=keys[i+1], u=clamp((t-a)/(b-a)), r=ramp
@@ -359,7 +359,7 @@ const turned=(a,b)=>{ const d=a-b; return d-TAU*floor((d+PI)/TAU) }
 // ── ROLLO and the ibis ──────────────────────────────────────────────────────
 // A plate for table one, a plate for table two, and then a white shape at the
 // pass. The chase goes out of the door, along the terrace and home again.
-export const rolloLoop=46
+const rolloLoop=46
 const rolloPath=rounds([[-9,8],[0,4],[10,7],[17,3.5],[26.5,-3],[29,-11],[20,-14],[6,-9],[-4,-2],[-7,6],[1,10.5],[6.4,17],[9.6,22.4],[17,23],[24.6,20.6],[26,17.2],[20,18],[10.4,20],[6.2,15],[-2,10.5]])
 const post=rolloPath.post
 const rolloKeys=[[0,0],[5.4,post(2)],[8,post(2)],[12.4,post(4)],[16.6,post(4)],[23.6,post(9)],[24.9,post(9)],[31.4,post(14)],[36.2,post(14)],[43.6,rolloPath.length],[rolloLoop,rolloPath.length]]
@@ -500,10 +500,10 @@ export function rollo(crew,hall) {
 const lane=13.4, home=8.2, far=25
 const walkPath=rounds([[-far,lane],[-far/2,lane],[0,lane],[far/2,lane],[far,lane],[far+2.6,(lane+home)/2],[far,home],[far/2,home],[0,home],[-far/2,home],[-far,home],[-far-2.6,(lane+home)/2]])
 const steps=2*Math.round(walkPath.length/4.1), pitch=walkPath.length/steps
-export const strideLoop=56
+const strideLoop=56
 const onto=pitch*Math.round((far-kerb+1.2)/pitch), pose1=pitch*Math.round((far+1)/pitch)
 const strideKeys=[[0,0],[4.2,onto],[6,onto],[10,pose1],[19.4,pose1],[28.4,pitch*(steps/2+1)],[29.6,pitch*(steps/2+1)],[35.6,pitch*Math.round(steps*.74)],[40.4,pitch*Math.round(steps*.74)],[49.6,walkPath.length],[strideLoop,walkPath.length]]
-export const strideAt=t=>errand(strideKeys,t,.09)
+const strideAt=t=>errand(strideKeys,t,.09)
 
 export function stride(crew,street) {
   const dark=0x4a5578, trim=mint, glow='#7dffd2'
@@ -708,7 +708,7 @@ export function shake(crew,kiosk) {
 
 // ── The roof crew ───────────────────────────────────────────────────────────
 // Two arms as big as cranes put the famous burger together, again and again.
-export const roofLoop=11
+const roofLoop=11
 export function burgerCrew(crew) {
   const layer=(draw,y)=>crew.part(draw,{at:[0,y,0]})
   const stack=[
@@ -797,4 +797,3 @@ export function launchBot(crew,color,slot) {
     eyes.scale.y=beat(time,3.3,phase*.21)<.045?.12:1
   }
 }
-export { dye }

@@ -294,7 +294,7 @@ function rally(ctx,site) {
 }
 
 export function rollingRelease(ctx) {
-  const s=new Mason(16000), poses=[]
+  const s=new Mason(19000), poses=[]
   ctx.reserve(X,Z,72)
   ctx.reserve(222,-484,34)
   s.at(X,0,Z)
@@ -305,7 +305,7 @@ export function rollingRelease(ctx) {
   s.drum(pink,0,4.2,0,5.4,5.4,2.4,18,0,0); s.drum(0x3a2458,0,6.6,0,5.4,5.4,.06,18); s.stand(0x1c1836,0,6.6,.6,4,1.7,1.3); s.block(teal,0,7.9,1.3,4,.2,.1)
   ctx.boards.add({at:[X,4.45,Z],pitch:-PI/2,w:62,h:62,mode:'floor',art:tiles(['#1a0f38','#1a0f38',pink,'#3f8fff','#8f4fff',gold,teal],16,16)})
 
-  const crew=machines(ctx.group,{name:'Rolling Release',reach:[290,40,-492,125],size:7000,key:[.85,.74,.82],fill:[.3,.27,.38]})
+  const crew=machines(ctx.group,{name:'Rolling Release',reach:[290,40,-492,125],size:10500,key:[.85,.74,.82],fill:[.3,.27,.38]})
   const middle=crew.joint({at:[X,0,Z]})
   poses.push(glitterBall(crew,middle),cockatoo(crew,middle))
   const site=lot(s,ctx,crew,[218.6,28.3,-476.4],-.913)

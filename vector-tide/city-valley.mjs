@@ -42,7 +42,7 @@ function crossing(ctx){
 
 // Warm trailing lights pick out the riverside bend from either end.
 function pier(ctx){
-  const b=new Mason(8000), lamps=[], random=rand(708)
+  const b=new Mason(12000), lamps=[], random=rand(708)
   for(let i=0;i<4;i++){
     const x=340-i*19,z=274+i*22,h=36+i*1.6
     for(const d of sides){
@@ -81,7 +81,7 @@ function pier(ctx){
 }
 
 function city(ctx){
-  const land=new Mason(40000), random=rand(525)
+  const land=new Mason(24000), random=rand(525)
   // Split the channel in two around the wharves. Leave the reflective
   // water plane free underneath the east and south spans.
   for(const [x,z,w,d] of [[112,-530,1046,646],[56,-50,934,314],

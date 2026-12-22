@@ -35,25 +35,35 @@ export function pack(patches,width,gap=8) {
 
 // One line of lettering, shrunk to fit. A tube is a bent neon outline with a
 // pale core. A halo is the light around solid letters.
+//
+// All type is set in one size and scaled: a browser measures and draws its letters
+// afresh for every new size, and a street has two hundred.
+const type=60
 export function letter(p,text,x,y,size,{font='sans',color='#fff6be',halo,tube=false,width}={}) {
-  p.font=(fonts[font]??font).replace('*',size+'px')
+  const k=size/type, wide=width===undefined?undefined:width/k
+  p.font=(fonts[font]??font).replace('*',type+'px')
   p.textAlign='center'
   p.textBaseline='middle'
   p.lineJoin='round'
+  // The blur of a shadow is measured on the canvas, whatever the scale.
   p.shadowBlur=halo?size*.13:0
   p.shadowColor=halo??'#0000'
+  p.translate(x,y)
+  p.scale(k,k)
   if(tube) {
     p.strokeStyle=color
-    p.lineWidth=size*.1
-    p.strokeText(text,x,y,width)
+    p.lineWidth=type*.1
+    p.strokeText(text,0,0,wide)
     p.shadowBlur=0
     p.strokeStyle='#fffdf4'
-    p.lineWidth=size*.034
-    p.strokeText(text,x,y,width)
+    p.lineWidth=type*.034
+    p.strokeText(text,0,0,wide)
   } else {
     p.fillStyle=color
-    p.fillText(text,x,y,width)
+    p.fillText(text,0,0,wide)
   }
+  p.scale(1/k,1/k)
+  p.translate(-x,-y)
   p.shadowBlur=0
 }
 

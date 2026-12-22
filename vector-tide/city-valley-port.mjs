@@ -469,14 +469,14 @@ function crowds(ctx,at) {
 }
 
 export function port(ctx) {
-  const s=new Mason(30000), poses=[]
+  const s=new Mason(8000), poses=[]
   for(const [x,z,r] of [[908,312,48],[800,346,52],[608,244,28]])ctx.reserve(x,z,r)
   ship(s,ctx); freighter(s,ctx); motorway(s.at(),ctx)
-  const crew=machines(ctx.group,{name:'Port crew',reach:[840,60,170,420],size:9000,key:[.92,.8,.74],fill:[.36,.31,.42]})
+  const crew=machines(ctx.group,{name:'Port crew',reach:[840,60,170,420],size:5700,key:[.92,.8,.74],fill:[.36,.31,.42]})
   const stalls=market(s,ctx,crew)
   poses.push(unloaders(crew),crossdocks(s,ctx,crew),airship(crew),emus(ctx,crew),stalls.pose)
   crew.finish()
-  const flock=machines(ctx.group,{name:'River crew',reach:[600,6,280,170],size:6000,key:[.95,.82,.72],fill:[.34,.3,.4]})
+  const flock=machines(ctx.group,{name:'River crew',reach:[600,6,280,170],size:7500,key:[.95,.82,.72],fill:[.34,.3,.4]})
   const birds=[mudflats(s,flock),crocodile(flock),ducks(s,ctx,flock)]
   flock.finish()
   // The lamps along the wharf.

@@ -483,7 +483,7 @@ function waterfront(s,lamps) {
 
 export function gateway(ctx) {
   const {race,west}=profiles(ctx.course.base||ctx.course)
-  const bridge=new Mason(16000), terminal=new Mason(8000), land=new Mason(8000), lamps=[]
+  const bridge=new Mason(17000), terminal=new Mason(7000), land=new Mason(14000), lamps=[]
   span(bridge,race,true,lamps)
   span(bridge,west,false,lamps)
   airport(terminal,lamps)

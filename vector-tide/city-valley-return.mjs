@@ -735,9 +735,9 @@ function neighbours(ctx,fair) {
 }
 
 export function homeStretch(ctx) {
-  const s=new Mason(30000), poses=[]
+  const s=new Mason(16000), poses=[]
   for(const [x,z,r] of [[46,433,54],[-40,335,58],[-80,340,40],[-60,190,40],[-48,97,42],[-44,147,34],[48,97,42],[64,167,32],[96,312,18],[121,324,20],[145,331,18],[169,331,18],[-110,424,60],[-205,318,72]])ctx.reserve(x,z,r)
-  const crew=machines(ctx.group,{name:'Homeward crew',reach:[10,60,270,250],size:22000,key:[.96,.84,.74],fill:[.36,.31,.42]})
+  const crew=machines(ctx.group,{name:'Homeward crew',reach:[10,60,270,250],size:32000,key:[.96,.84,.74],fill:[.36,.31,.42]})
   poses.push(ballroom(s,ctx,crew),houses(s,crew),showday(s,ctx,crew),mural(s,ctx,crew),postOffice(s,ctx,crew),store(s,ctx,crew),bowls(s,ctx,crew))
   lane(s,ctx,crew)
   crew.finish()

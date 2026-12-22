@@ -91,9 +91,10 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       s.at()
       s.part=parts.length
       s.shine=shine
-      node.from=s.lit.k
+      // Its share of the corners and of the triangles.
+      node.first=s.lit.n; node.from=s.lit.k
       draw(s)
-      node.to=s.lit.k
+      node.last=s.lit.n; node.to=s.lit.k
       parts.push(node)
       return node
     },
@@ -138,18 +139,18 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
   // so the acts the lens has passed are cut off at either end of that list.
   let acts=null
   function chart() {
-    const {xyz,tag,n}=s.lit, of=new Map(), list=root.children.map(node=>({node,from:Infinity,to:0,size:0}))
-    list.forEach(act=>act.node.traverse(node=>{
-      of.set(node,act)
-      if(node.to>node.from) { act.from=Math.min(act.from,node.from); act.to=Math.max(act.to,node.to) }
-    }))
-    for(let i=0;i<n*3;i+=3) {
-      const act=of.get(parts[tag[i]]), {x,y,z}=act.node.position
-      act.size=Math.max(act.size,Math.hypot(xyz[i]-x,xyz[i+1]-y,xyz[i+2]-z))
-    }
-    // An arm may reach further than it does in the first pose.
-    for(const act of list)act.size=act.size*1.4+4
-    return list
+    return root.children.map(node=>{
+      const act={node,from:Infinity,to:0,size:0}
+      let far=0
+      node.traverse(({first,last,from,to})=>{
+        if(!(to>from))return
+        act.from=Math.min(act.from,from); act.to=Math.max(act.to,to)
+        far=Math.max(far,farthest(s.lit.xyz,first*3,last*3,node.position))
+      })
+      // An arm may reach further than it does in the first pose.
+      act.size=Math.sqrt(far)*1.4+4
+      return act
+    })
   }
   function sweep() {
     let first=Infinity, last=0
@@ -165,15 +166,26 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
   // parts. What travels to the shader is the way each part has come since.
   function rest() {
     root.updateMatrixWorld(true)
-    for(const {matrixWorld} of parts)back.push(matrixWorld.clone().invert())
-    const {xyz,nor,tag,n}=s.lit
-    for(let i=0;i<n*3;i+=3) {
-      const e=parts[tag[i]].matrixWorld.elements, x=xyz[i],y=xyz[i+1],z=xyz[i+2], u=nor[i],v=nor[i+1],w=nor[i+2]
-      xyz[i]=e[0]*x+e[4]*y+e[8]*z+e[12]; xyz[i+1]=e[1]*x+e[5]*y+e[9]*z+e[13]; xyz[i+2]=e[2]*x+e[6]*y+e[10]*z+e[14]
-      nor[i]=e[0]*u+e[4]*v+e[8]*w; nor[i+1]=e[1]*u+e[5]*v+e[9]*w; nor[i+2]=e[2]*u+e[6]*v+e[10]*w
+    for(const {matrixWorld,first,last} of parts) {
+      back.push(matrixWorld.clone().invert())
+      carry(s.lit,first*3,last*3,matrixWorld.elements)
     }
   }
   return crew
+}
+// The two loops over every corner stand on their own: the browser speeds up one
+// function sooner than a copy of it for each crew.
+function carry({xyz,nor},from,to,[ax,ay,az,,bx,by,bz,,cx,cy,cz,,px,py,pz]) {
+  for(let i=from;i<to;i+=3) {
+    const x=xyz[i],y=xyz[i+1],z=xyz[i+2], u=nor[i],v=nor[i+1],w=nor[i+2]
+    xyz[i]=ax*x+bx*y+cx*z+px; xyz[i+1]=ay*x+by*y+cy*z+py; xyz[i+2]=az*x+bz*y+cz*z+pz
+    nor[i]=ax*u+bx*v+cx*w; nor[i+1]=ay*u+by*v+cy*w; nor[i+2]=az*u+bz*v+cz*w
+  }
+}
+function farthest(xyz,from,to,{x,y,z}) {
+  let far=0
+  for(let i=from;i<to;i+=3) { const d=(xyz[i]-x)**2+(xyz[i+1]-y)**2+(xyz[i+2]-z)**2; if(d>far)far=d }
+  return far
 }
 
 // Give a part that was drawn in white a colour of its own, brighter or darker.

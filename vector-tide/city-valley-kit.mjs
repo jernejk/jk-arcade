@@ -25,7 +25,8 @@ class Store {
     this.xyz=new Float32Array(size*3)
     this.nor=new Float32Array(size*3)
     this.rgb=new Float32Array(size*3)
-    this.ids=new Uint32Array(size*2)
+    // Four corners make two triangles, three make one.
+    this.ids=new Uint32Array(Math.ceil(size*1.5))
     this.tag=tagged?new Float32Array(size*3):null
   }
   room(n,k) {
@@ -43,28 +44,34 @@ class Store {
       this.ids=wider
     }
   }
-  geometry() {
-    const g=new T.BufferGeometry(), list=key=>new T.BufferAttribute(this[key].slice(0,this.n*3),3)
-    g.setAttribute('position',list('xyz'))
-    g.setAttribute('normal',list('nor'))
-    g.setAttribute('color',list('rgb'))
-    if(this.tag)g.setAttribute('part',list('tag'))
-    g.setIndex(new T.BufferAttribute(this.ids.slice(0,this.k),1))
+  // The arrays go on as they are. Only a mesh that stays, with much room to spare,
+  // takes copies that fit: the houses are poured into the city's own sheets a
+  // moment later anyway.
+  geometry(keep=true) {
+    const g=new T.BufferGeometry(), cut=(array,used)=>keep&&used<array.length*.85?array.slice(0,used):array.subarray(0,used)
+    const list=array=>new T.BufferAttribute(cut(array,this.n*3),3)
+    g.setAttribute('position',list(this.xyz))
+    g.setAttribute('normal',list(this.nor))
+    g.setAttribute('color',list(this.rgb))
+    if(this.tag)g.setAttribute('part',list(this.tag))
+    g.setIndex(new T.BufferAttribute(cut(this.ids,this.k),1))
     return g
   }
 }
 
 export class Mason {
-  // `whole` keeps lit and glowing faces in one mesh and notes for every corner
-  // which moving part it belongs to, whether it glows and how it shines.
+  // `size` is how many corners to make room for at first. `whole` keeps lit and
+  // glowing faces in one mesh and notes for every corner which moving part it
+  // belongs to, whether it glows and how it shines.
   constructor(size=2048,whole=false) {
     this.whole=whole
     this.lit=new Store(size,whole)
-    this.lights=whole?this.lit:new Store(size>>1,false)
+    this.lights=whole?this.lit:new Store(size,false)
     this.rooms=[]
     this.room=null
     this.part=0
     this.shine=0
+    this.ink=null; this.rgb=null; this.bare=0
     this.at()
   }
 
@@ -84,49 +91,53 @@ export class Mason {
   }
   open() { this.room=null; return this }
 
-  corner(store,color,x,y,z,nx,ny,nz) {
-    const i=store.n*3, {c,s}=this
-    store.xyz[i]=this.x+x*c+z*s; store.xyz[i+1]=this.y+y; store.xyz[i+2]=this.z-x*s+z*c
-    store.nor[i]=nx*c+nz*s; store.nor[i+1]=ny; store.nor[i+2]=nz*c-nx*s
-    store.rgb[i]=color[0]; store.rgb[i+1]=color[1]; store.rgb[i+2]=color[2]
-    if(store.tag) { store.tag[i]=this.part; store.tag[i+1]=this.bare; store.tag[i+2]=this.shine }
-    store.n++
-  }
+  // Room for a face in the store it belongs to. Most faces have the colour of the
+  // one before.
   take(color,n,k) {
-    const glows=typeof color==='string', store=glows?this.lights:this.room?.store??this.lit
-    this.bare=glows?1:0
-    store.room(n,k)
+    if(color!==this.ink) { this.ink=color; this.rgb=tone(color); this.bare=typeof color==='string'?1:0 }
+    const store=this.bare?this.lights:this.room?this.room.store:this.lit
+    if((store.n+n)*3>store.xyz.length||store.k+k>store.ids.length)store.room(n,k)
     return store
+  }
+  // Which way a face looks, what colour it has and which part it belongs to, for
+  // all its corners from number `i` to number `end`.
+  finish(store,i,end,nx,ny,nz,shades) {
+    const {nor,rgb,tag}=store, {c,s}=this, u=nx*c+nz*s, w=nz*c-nx*s
+    for(let j=i;j<end;j+=3) { nor[j]=u; nor[j+1]=ny; nor[j+2]=w }
+    if(shades)for(let j=i,k=0;j<end;j+=3,k++) { const ink=tone(shades[k]); rgb[j]=ink[0]; rgb[j+1]=ink[1]; rgb[j+2]=ink[2] }
+    else {
+      const ink=this.rgb, r=ink[0], g=ink[1], b=ink[2]
+      for(let j=i;j<end;j+=3) { rgb[j]=r; rgb[j+1]=g; rgb[j+2]=b }
+    }
+    if(!tag)return
+    const {part,bare,shine}=this
+    for(let j=i;j<end;j+=3) { tag[j]=part; tag[j+1]=bare; tag[j+2]=shine }
   }
 
   // Corners run anticlockwise as seen from outside. `shades` gives each corner
   // its own colour, for light that runs out along a wall.
   quad(color,ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz,shades=null) {
-    const store=this.take(color,4,6), rgb=tone(color)
+    const store=this.take(color,4,6), {xyz,ids,n,k}=store, i=n*3, {x,y,z,c,s}=this
+    xyz[i]=x+ax*c+az*s; xyz[i+1]=y+ay; xyz[i+2]=z-ax*s+az*c
+    xyz[i+3]=x+bx*c+bz*s; xyz[i+4]=y+by; xyz[i+5]=z-bx*s+bz*c
+    xyz[i+6]=x+cx*c+cz*s; xyz[i+7]=y+cy; xyz[i+8]=z-cx*s+cz*c
+    xyz[i+9]=x+dx*c+dz*s; xyz[i+10]=y+dy; xyz[i+11]=z-dx*s+dz*c
+    ids[k]=n; ids[k+1]=n+1; ids[k+2]=n+2; ids[k+3]=n; ids[k+4]=n+2; ids[k+5]=n+3
+    store.n=n+4; store.k=k+6
     const ux=bx-ax,uy=by-ay,uz=bz-az, vx=cx-ax,vy=cy-ay,vz=cz-az
-    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx
-    const l=1/(sqrt(nx*nx+ny*ny+nz*nz)||1)
-    nx*=l; ny*=l; nz*=l
-    const i=store.n
-    this.corner(store,shades?tone(shades[0]):rgb,ax,ay,az,nx,ny,nz)
-    this.corner(store,shades?tone(shades[1]):rgb,bx,by,bz,nx,ny,nz)
-    this.corner(store,shades?tone(shades[2]):rgb,cx,cy,cz,nx,ny,nz)
-    this.corner(store,shades?tone(shades[3]):rgb,dx,dy,dz,nx,ny,nz)
-    const {ids}=store, k=store.k
-    ids[k]=i; ids[k+1]=i+1; ids[k+2]=i+2; ids[k+3]=i; ids[k+4]=i+2; ids[k+5]=i+3
-    store.k+=6
+    const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, l=1/(sqrt(nx*nx+ny*ny+nz*nz)||1)
+    this.finish(store,i,i+12,nx*l,ny*l,nz*l,shades)
   }
   tri(color,ax,ay,az,bx,by,bz,cx,cy,cz,shades=null) {
-    const store=this.take(color,3,3), rgb=tone(color)
+    const store=this.take(color,3,3), {xyz,ids,n,k}=store, i=n*3, {x,y,z,c,s}=this
+    xyz[i]=x+ax*c+az*s; xyz[i+1]=y+ay; xyz[i+2]=z-ax*s+az*c
+    xyz[i+3]=x+bx*c+bz*s; xyz[i+4]=y+by; xyz[i+5]=z-bx*s+bz*c
+    xyz[i+6]=x+cx*c+cz*s; xyz[i+7]=y+cy; xyz[i+8]=z-cx*s+cz*c
+    ids[k]=n; ids[k+1]=n+1; ids[k+2]=n+2
+    store.n=n+3; store.k=k+3
     const ux=bx-ax,uy=by-ay,uz=bz-az, vx=cx-ax,vy=cy-ay,vz=cz-az
-    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx
-    const l=1/(sqrt(nx*nx+ny*ny+nz*nz)||1)
-    nx*=l; ny*=l; nz*=l
-    const i=store.n
-    this.corner(store,shades?tone(shades[0]):rgb,ax,ay,az,nx,ny,nz)
-    this.corner(store,shades?tone(shades[1]):rgb,bx,by,bz,nx,ny,nz)
-    this.corner(store,shades?tone(shades[2]):rgb,cx,cy,cz,nx,ny,nz)
-    store.ids[store.k++]=i; store.ids[store.k++]=i+1; store.ids[store.k++]=i+2
+    const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, l=1/(sqrt(nx*nx+ny*ny+nz*nz)||1)
+    this.finish(store,i,i+9,nx*l,ny*l,nz*l,shades)
   }
   face(color,a,b,c,d) {
     const shades=Array.isArray(color)?color:null, base=shades?shades[0]:color
@@ -245,15 +256,18 @@ export class Mason {
   place(ctx) {
     for(const {store,lamps,shade} of this.rooms) {
       const {xyz,nor,rgb,ids,n,k}=store, out=this.lights
+      // Seven numbers for each lamp: where it hangs, its light and its reach squared.
+      const list=new Float64Array(lamps.flatMap(({at,rgb,reach})=>[...at,...rgb,reach*reach]))
       out.room(n,k)
       for(let i=0;i<n*3;i+=3) {
+        const px=xyz[i],py=xyz[i+1],pz=xyz[i+2], nx=nor[i],ny=nor[i+1],nz=nor[i+2]
         let r=shade[0],g=shade[1],b=shade[2]
-        for(const {at,rgb:light,reach} of lamps) {
-          const x=at[0]-xyz[i],y=at[1]-xyz[i+1],z=at[2]-xyz[i+2],d2=x*x+y*y+z*z
-          if(d2>=reach*reach)continue
-          const fade=1-d2/(reach*reach), facing=(x*nor[i]+y*nor[i+1]+z*nor[i+2])/(sqrt(d2)||1)
+        for(let j=0;j<list.length;j+=7) {
+          const x=list[j]-px,y=list[j+1]-py,z=list[j+2]-pz,d2=x*x+y*y+z*z,reach=list[j+6]
+          if(d2>=reach)continue
+          const fade=1-d2/reach, facing=(x*nx+y*ny+z*nz)/(sqrt(d2)||1)
           const f=fade*fade*max(.12,facing*.72+.28)
-          r+=light[0]*f; g+=light[1]*f; b+=light[2]*f
+          r+=list[j+3]*f; g+=list[j+4]*f; b+=list[j+5]*f
         }
         // A lit room is paint, not a lamp. It levels out below the brightness that
         // burns and blooms, all three colours alike, so that no wall fades to white
@@ -281,8 +295,8 @@ export class Mason {
 // corners of its own, so its normal and the bounds follow from one quick pass.
 export function placer(group) {
   const lit=new T.MeshLambertMaterial({vertexColors:true}), bright=new T.MeshBasicMaterial({vertexColors:true})
-  function sheet(surface,facing) {
-    if(surface instanceof Store)return surface.k?surface.geometry():null
+  function sheet(surface,facing,keep) {
+    if(surface instanceof Store)return surface.k?surface.geometry(keep):null
     const {positions,colors,indices}=surface
     if(!indices.length)return null
     const p=new Float32Array(positions), ids=new Uint32Array(indices), g=new T.BufferGeometry()
@@ -308,31 +322,39 @@ export function placer(group) {
     node.rotation.y=yaw
     if(dynamic)node.userData.dynamic=true
     for(const [surface,material] of [[s.lit,lit],[s.lights,bright]]) {
-      const g=sheet(surface,material===lit)
-      if(g)node.add(new T.Mesh(bounded(g),material))
+      const g=sheet(surface,material===lit,dynamic)
+      if(g)node.add(new T.Mesh(bounded(g,dynamic),material))
     }
     group.add(node)
     return node
   }
 }
-// The sphere around a shape, without a function call for every corner.
-function bounded(g) {
-  const p=g.attributes.position.array, low=[Infinity,Infinity,Infinity], high=[-Infinity,-Infinity,-Infinity]
-  for(let i=0;i<p.length;i+=3)for(let j=0;j<3;j++) { const v=p[i+j]; if(v<low[j])low[j]=v; if(v>high[j])high[j]=v }
-  const [x,y,z]=low.map((v,j)=>(v+high[j])/2)
-  let far=0
-  for(let i=0;i<p.length;i+=3) { const d=(p[i]-x)**2+(p[i+1]-y)**2+(p[i+2]-z)**2; if(d>far)far=d }
+// The sphere around a shape, without a function call for every corner. The city's
+// own sheets only ask a house where it stands, so the corners of its box will do.
+function bounded(g,close) {
+  const p=g.attributes.position.array
+  let west=Infinity,east=-Infinity,low=Infinity,high=-Infinity,north=Infinity,south=-Infinity
+  for(let i=0;i<p.length;i+=3) {
+    const x=p[i],y=p[i+1],z=p[i+2]
+    if(x<west)west=x; if(x>east)east=x; if(y<low)low=y; if(y>high)high=y; if(z<north)north=z; if(z>south)south=z
+  }
+  const x=(west+east)/2,y=(low+high)/2,z=(north+south)/2
+  let far=close?0:(east-x)**2+(high-y)**2+(south-z)**2
+  if(close)for(let i=0;i<p.length;i+=3) { const d=(p[i]-x)**2+(p[i+1]-y)**2+(p[i+2]-z)**2; if(d>far)far=d }
   g.boundingSphere=new T.Sphere(new T.Vector3(x,y,z),sqrt(far))
   return g
 }
 
 // Pools of light on the ground: how much red, green and blue every lamp together
-// throws on a point. Multiply it by the colour of the stone.
+// throws on a point. Multiply it by the colour of the stone. Ask for the ground row
+// by row, as it is laid: only the lamps beside the row are worked out for it.
 export function pools(lamps,shade) {
   const base=tone(shade), list=lamps.map(([x,z,color,power,reach])=>({x,z,rgb:tone(color),power,reach:reach*reach}))
+  let row=NaN, near
   return (x,z)=>{
+    if(z!==row) { row=z; near=list.filter(lamp=>(lamp.z-z)**2<lamp.reach) }
     let [r,g,b]=base
-    for(const lamp of list) {
+    for(const lamp of near) {
       const dx=lamp.x-x,dz=lamp.z-z,f=1-(dx*dx+dz*dz)/lamp.reach
       if(f<=0)continue
       const w=f*f*lamp.power

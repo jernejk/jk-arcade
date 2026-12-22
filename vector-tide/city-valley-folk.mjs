@@ -44,15 +44,13 @@ const own={
   toastsit:{seconds:3.6,frames:8,pose:keys([[0,{}],[.35,{handR:[.03,.1,.42],head:[-.1,.1,0]}],[.6,{handR:[-.12,.06,.22],head:[-.18,0,0]}]],true,{...seated,handL:[-.02,-.3,.36],handR:[0,-.24,.4]})},
   serve:{seconds:1.06,stride:1,frames:12,pose:u=>({...clips.walk.pose(u),handR:[.2,.12,.12],elbowR:[1,-.5,.1],itemR:[0,.02,1]})},
   marshal:{seconds:2.4,frames:12,pose:keys([[0,{handL:[.42,.1,.1],handR:[.42,.1,.1]}],[.5,{handL:[-.06,.5,.12],handR:[-.06,.5,.12]}]],true,{itemL:[.1,1,.1],itemR:[.1,1,.1],elbowL:[1,.1,0],elbowR:[1,.1,0]})},
-  reach:{seconds:3,frames:8,pose:keys([[0,{}],[.5,{handR:[.0,.34,.4],hip:[0,.03,.04],toeL:[.6],toeR:[.6]}]],true,{handR:[0,.24,.4],head:[-.36,0,0],torso:[-.05,.1,0],itemR:[0,1,.2]})},
-  fish:{seconds:4,frames:6,pose:keys([[0,{}],[.5,{itemR:[0,.55,1],torso:[-.02,0,0]}]],true,{...seated,handR:[-.08,-.18,.36],handL:[-.1,-.2,.34],itemR:[0,.35,1]})},
-  rest:{seconds:5,frames:6,pose:keys([[0,{}],[.5,{torso:[.1,.05,0],head:[.05,.3,0]}]],true,{...seated,handL:[-.02,-.3,.36],handR:[-.02,-.3,.36]})}
+  reach:{seconds:3,frames:8,pose:keys([[0,{}],[.5,{handR:[.0,.34,.4],hip:[0,.03,.04],toeL:[.6],toeR:[.6]}]],true,{handR:[0,.24,.4],head:[-.36,0,0],torso:[-.05,.1,0],itemR:[0,1,.2]})}
 }
+// Every move costs its share of the loading time, so only those somebody makes.
 const lean=(name,frames)=>({...clips[name],frames})
 let rig
 const bones=()=>rig??=skeleton({},[],{walk:lean('walk',14),idle:lean('idle',10),talk:lean('talk',12),phone:lean('phone',6),cheer:lean('cheer',10),
-  wave:lean('wave',10),clap:lean('clap',8),dance:lean('dance',12),sit:lean('sit',8),eat:lean('eat',10),point:lean('point',6),bow:lean('bow',10),
-  jog:lean('jog',12),ride:lean('ride',10),...own})
+  wave:lean('wave',10),clap:lean('clap',8),dance:lean('dance',12),sit:lean('sit',8),eat:lean('eat',10),point:lean('point',6),...own})
 
 // Open rings and sleeves, so nothing inside a figure is ever drawn.
 const box=(bottom,top,y0,y1,z=0)=>[[bottom,y0],[top,y1]].map(([[w,d],y])=>[[-w,y,z-d],[w,y,z-d],[w,y,z+d],[-w,y,z+d]])
@@ -71,29 +69,20 @@ const hair=(tone,low)=>(part,o)=>part('head',s=>{
 
 // Everything a figure can put on, by name. dye 1 is the top, 2 the trousers, 3 the skin.
 const outfits={
-  dark:hair(0x2a1c26,.05), fair:hair(0xd9a35c,.0), long:hair(0x4a2a22,-.22), silver:hair(0xc3c7d2,.06), pink:hair(0xff6fae,-.1),
+  dark:hair(0x2a1c26,.05), fair:hair(0xd9a35c,.0), long:hair(0x4a2a22,-.22), pink:hair(0xff6fae,-.1),
   cap:(part,o)=>part('head',s=>{ shell(s,white,[ring(5,.132,.17,-.012),ring(5,.128,.24,-.012),ring(5,.06,.3,-.012)]); limb(s,white,[.088,.07],[.08,.06],.168,.186,.15) },{...o,dye:1}),
-  hat:(part,o)=>part('head',s=>{ shell(s,0xf4f1ea,[ring(6,.125,.2),ring(6,.135,.3),ring(6,.19,.4),ring(6,.13,.47)]) },o),
   skirt:(part,o)=>{ for(const side of ['L','R'])part('thigh'+side,s=>limb(s,white,[.135,.13],[.09,.1],-.34,.06),{...o,dye:1}) },
   coat:(part,o)=>{ for(const side of ['L','R'])part('thigh'+side,s=>limb(s,white,[.098,.09],[.088,.095],-.26,.06),{...o,dye:1}) },
   apron:(part,o)=>part('torso',s=>s.face(0xf6eedb,[-.13,-.2,.114],[.13,-.2,.114],[.13,.32,.114],[-.13,.32,.114]),o),
   vest:(part,o)=>part('torso',s=>{ limb(s,'#eaff5a',[.15,.1],[.18,.112],.08,.14); limb(s,'#eaff5a',[.17,.108],[.186,.112],.24,.3) },o),
-  pack:(part,o)=>part('back',s=>s.block(0x3c5f86,0,-.2,-.08,.25,.34,.14),o),
-  bag:(part,o)=>part('itemL',s=>{ s.block(0xff5a8a,0,-.02,.12,.09,.2,.24); s.face('#fff6be',[.047,-.08,.05],[.047,-.08,.19],[.047,.04,.19],[.047,.04,.05]) },o),
-  cup:(part,o)=>part('itemR',s=>{ s.block(0xfaf5ea,0,0,.06,.066,.066,.13); s.block(0x5a3222,0,0,.13,.07,.07,.02) },o),
   glass:(part,o)=>part('itemR',s=>{ s.block('#ffb733',0,0,.05,.075,.075,.13); s.block('#fff8e4',0,0,.125,.08,.08,.03) },o),
   phone:(part,o)=>part('itemR',s=>{ s.block(0x20263a,0,.01,.06,.075,.014,.15); s.face('#a9e6ff',[-.03,.002,-.005],[.03,.002,-.005],[.03,.002,.125],[-.03,.002,.125]) },o),
-  cone:(part,o)=>part('itemR',s=>{ s.beam(0xd99a55,[0,0,-.04],[0,0,.1],.06); s.block('#fff3f8',0,0,.15,.1,.1,.1); s.block('#ff9ac4',0,0,.22,.06,.06,.05) },o),
   lens:(part,o)=>part('itemR',s=>{ s.block(0x1b2033,-.02,.02,.02,.2,.12,.1); s.beam(0x2b3148,[-.02,.03,.06],[-.02,.03,.26],.1); s.block('#8fd8ff',-.02,.03,.265,.08,.08,.01) },o),
   guitar:(part,o)=>part('torso',s=>{ s.beam(0xc9772e,[.12,-.02,.16],[-.1,-.12,.16],.26,.08); s.beam(0x3a2230,[.1,-.01,.17],[.5,.18,.2],.05,.03); s.beam(0x3a2230,[.5,.18,.2],[.6,.23,.2],.08,.03); s.beam(0x2b1720,[.04,-.05,.202],[-.03,-.08,.202],.08,.01) },o),
-  phones:(part,o)=>part('head',s=>{ s.beam(0x20263a,[-.13,.12,0],[-.09,.3,0],.03); s.beam(0x20263a,[-.09,.3,0],[.09,.3,0],.03); s.beam(0x20263a,[.09,.3,0],[.13,.12,0],.03); for(const k of [-1,1])s.block('#41fff0',.135*k,.12,0,.04,.1,.09) },o),
   shades:(part,o)=>part('head',s=>s.face(0x141826,[-.098,.12,.112],[.098,.12,.112],[.098,.168,.112],[-.098,.168,.112]),o),
-  tray:(part,o)=>part('itemR',s=>{ s.block(0x9aa3b6,0,.03,.02,.5,.022,.36); s.block('#ffcf7a',-.12,.09,.02,.14,.1,.13); s.block(0xfaf5ea,.12,.1,.02,.1,.12,.1) },o),
   skates:(part,o)=>{ for(const side of ['L','R'])part('foot'+side,s=>{ s.block('#ff4e9c',0,-.1,.05,.09,.035,.25,false); s.block('#fff6be',0,-.14,.05,.06,.05,.22,false) },o) },
   wands:(part,o)=>{ for(const side of ['L','R'])part('item'+side,s=>s.beam('#ff7a2e',[0,0,.02],[0,0,.42],.045),o) },
-  stick:(part,o)=>part('itemR',s=>s.beam('#7dffb2',[0,0,.02],[0,0,.32],.035),o),
-  balloon:(part,o)=>part('itemL',s=>{ s.beam(0xf4f1ea,[0,0,0],[.02,-.02,1.1],.008); s.beam('#ff5f7e',[.02,-.02,1.1],[.02,-.02,1.42],.26) },o),
-  rod:(part,o)=>part('itemR',s=>s.beam(0xd9b27a,[0,0,-.1],[0,.1,1.5],.018),o)
+  stick:(part,o)=>part('itemR',s=>s.beam('#7dffb2',[0,0,.02],[0,0,.32],.035),o)
 }
 
 const shapes=new Map()
@@ -131,13 +120,13 @@ export function folk(names,far=false) {
 }
 
 const skins=[0xf3c7a2,0xe0a57c,0xc98a5e,0x9a6242,0x6f4430,0xf8d7bd]
-export const nightOut=[0xff6f59,0x2fb5c4,0xffc94a,0xf4f1ea,0x8f73e6,0x4e7ae8,0xf0529a,0x5fc075,0xff9f43,0x9fd8d0,0xd1475c,0x46d0b8]
+const nightOut=[0xff6f59,0x2fb5c4,0xffc94a,0xf4f1ea,0x8f73e6,0x4e7ae8,0xf0529a,0x5fc075,0xff9f43,0x9fd8d0,0xd1475c,0x46d0b8]
 const denim=[0x35406a,0x4a6190,0x6a6474,0xc8b28e,0x2c3350,0x7a4b3a,0x54708a]
-const heads=['dark','dark','long','long','fair','silver','pink']
+const heads=['dark','dark','long','long','fair','pink']
 
 // A repeatable set of looks: hair for everyone, `some` for one in three and
 // `every` for all of them.
-export function looksFor(shape,count,seed,{some=[],every=[],tops=nightOut,legs=denim}={}) {
+function looksFor(shape,count,seed,{some=[],every=[],tops=nightOut,legs=denim}={}) {
   const r=rand(seed), pick=list=>list[floor(r()*list.length)], {number}=shape
   const hairs=heads.filter(name=>name in number)
   return Array.from({length:count},()=>{

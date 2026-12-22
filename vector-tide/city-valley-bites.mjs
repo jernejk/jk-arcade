@@ -20,9 +20,9 @@ const TAU=PI*2, sides=[-1,1]
 const navy=0x123253, night=0x15132b, sea=0x1b8a92, cream=0xfff0d6, rose=0xf0528f, chrome=0xc7d3e8, wood=0x6b3a2c
 const pink='#ff4e9c', teal='#41fff0', pearl='#fff6be', amber='#ffb347', sky='#7db8ff'
 
-export const pavement=13.2
-export const hall=[-51,-103,PI/2], kitchen=[-48,-72,PI/4], front=[-33,-103,PI/2], kiosk=[-48,-134,3*PI/4]
-export const there=([x,z,yaw],u,y,v)=>[x+u*cos(yaw)+v*sin(yaw),pavement+y,z-u*sin(yaw)+v*cos(yaw)]
+const pavement=13.2
+const hall=[-51,-103,PI/2], kitchen=[-48,-72,PI/4], front=[-33,-103,PI/2], kiosk=[-48,-134,3*PI/4]
+const there=([x,z,yaw],u,y,v)=>[x+u*cos(yaw)+v*sin(yaw),pavement+y,z-u*sin(yaw)+v*cos(yaw)]
 const work=(s,[x,z,yaw],y=0)=>s.at(x,pavement+y,z,yaw)
 
 // The three open sides, `d` metres outside the glass, from the grid to the far end.
@@ -461,7 +461,7 @@ function guests(ctx) {
 }
 
 export function wonderBites(ctx) {
-  const {signs,boards,air}=ctx, s=new Mason(24000)
+  const {signs,boards,air}=ctx, s=new Mason(30000)
   building(s,signs,boards)
   interior(s,signs,boards)
   terrace(s)
@@ -471,21 +471,21 @@ export function wonderBites(ctx) {
 
   // The kitchen staff, the show, the waiter, the walker and the kiosk: one draw.
   const base=[hall[0],pavement,hall[1]]
-  const crew=machines(ctx.group,{name:'Wonder Bites staff',at:base,yaw:hall[2],reach:[0,12,10,76],size:12000})
+  const crew=machines(ctx.group,{name:'Wonder Bites staff',at:base,yaw:hall[2],reach:[0,12,10,76],size:25500})
   const cooking=crew.joint({at:[-31,deck,3],turn:[0,-PI/4,0]}), floorOf=crew.joint({at:[0,deck,0]}), show=crew.joint({at:[0,deck,18]}), street=crew.joint({at:[0,0,18]}), serving=crew.joint({at:[31,deck,3],turn:[0,PI/4,0]})
   const poses=[chip(crew,cooking),nugget(crew,cooking),hoshi(crew,show),rollo(crew,floorOf),stride(crew,street),swirl(crew,serving),shake(crew,serving)]
   crew.finish()
   stage(ctx,{at:there(hall,0,6,8),cast:[crew],act(t) { for(const pose of poses)pose(t) }})
 
   // The burger on the roof is seen from half a lap away, and so are its cooks.
-  const height=roof+2.4, giants=machines(ctx.group,{name:'Burger crew',at:[base[0]+1,pavement+height,base[2]],yaw:hall[2],reach:[0,12,0,46],key:[1,.72,.5],fill:[.26,.2,.26]})
+  const height=roof+2.4, giants=machines(ctx.group,{name:'Burger crew',at:[base[0]+1,pavement+height,base[2]],yaw:hall[2],reach:[0,12,0,46],size:2600,key:[1,.72,.5],fill:[.26,.2,.26]})
   const stack=burgerCrew(giants)
   giants.finish()
   stage(ctx,{at:[base[0],pavement+height+10,base[2]],near:420,far:900,cast:[giants],act:stack})
 
   // Six small waiters walk their dishes up and down the canopy.
   const parade=sides.flatMap(k=>[0,1,2].map(slot=>{
-    const bot=machines(ctx.group,{name:'Wonder Bites launch bot',at:[0,0,0],reach:[0,2,0,4],size:900}), pose=launchBot(bot,[teal,pink,amber][slot],slot+(k>0?3:0))
+    const bot=machines(ctx.group,{name:'Wonder Bites launch bot',at:[0,0,0],reach:[0,2,0,4],size:2100}), pose=launchBot(bot,[teal,pink,amber][slot],slot+(k>0?3:0))
     bot.finish()
     return {bot,pose,k,slot}
   }))
