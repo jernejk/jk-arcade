@@ -1,8 +1,8 @@
 import * as T from './three.mjs';
 import {rand} from './tracks.mjs';
 import {asgardSky,atlantisSky,oceanFunctions,bubbles} from './myth-sky.mjs';
-import {glow} from './tune.mjs';
 import {lookOf} from './looks.mjs';
+import {gate} from './start-line.mjs';
 const {Vector3:V,Color:C}=T;
 const white=new C('#ffffff');
 
@@ -291,7 +291,8 @@ export function road(scene,c){
   return new C().setScalar(1+gain*1.78);
  };
  const deck=stripe(-13,0,13,0,c.id==='prism'?spectral:c.id==='asgard'?bifrost:white,true);
- const beam=new C('#121a37'),edge=new C('#3b4768'),warn=new C('#ff8c45');
+ // White would burn like a lamp. The feet of the markers only catch some light.
+ const beam=new C('#121a37'),edge=new C('#3b4768'),warn=new C('#ff8c45'),foot=new C('#6b7ba6');
  for(const dir of [1,-1]){
   const side=dir*13;
   stripe(side,-2.25,side,.77,i=>Math.floor(i/4)%2===0?edge:beam);
@@ -318,7 +319,7 @@ export function road(scene,c){
   for(const side of [-1,1]){
    const x=side*(f.width/2+.28);
    if(i%12===0){
-    beamAt(f,x,1.16,0,.72,.16,2.55,white);
+    beamAt(f,x,1.16,0,.72,.16,2.55,foot);
     beamAt(f,x,1.86,0,.24,1.45,.28,edge);
     beamAt(f,x,2.59,0,.29,.28,.32,accent);
    }
@@ -334,23 +335,7 @@ export function road(scene,c){
   batch(posts,450);batch(group,400);
   return {deck,count,step:L/count};
  }
- const start=frames[0],paint=new C('#dddde8');
- for(let n=0;n<26;n++)for(let i=0;i<2;i++)if((n+i)%2)beamAt(start,n-12.5,.036,i-1,1,.055,1,paint);
- for(let dir of [-1,1]){
-  beamAt(start,dir*13.5,5.2,0,1.32,11.6,1.65,beam);
-  beamAt(start,dir*12.87,5.2,-.75,.24,11.5,.47,accent);
- }
- beamAt(start,0,10.35,0,28.5,3.35,1.6,beam);
- beamAt(start,0,8.6,0,28.5,.21,1.7,accent);
- const banner=texture(2048,192,p=>{
-  p.fillStyle=c.accent;p.font='italic 1000 131px "Exo 2", Arial';p.textAlign='center';
-  p.fillText('VECTOR   /   TIDE',1024,141);
-  for(let i=0;i<7;i++)for(let y=0;y<3;y++)if((i+y)%2)for(const x of [0,1664])p.fillRect(x+i*56,y*64,56,64);
- });
- const sign=new T.Mesh(new T.PlaneGeometry(26,2.6),new T.MeshBasicMaterial({map:banner,transparent:true}));
- sign.material.color=glow;
- sign.position.copy(start.p).addScaledVector(start.up,10.4).addScaledVector(start.forward,-.86);
- sign.quaternion.copy(start.q);group.add(sign);
+ gate(posts,c);
  batch(posts,450);
  batch(group,400);
  return {deck,count,step:L/count};

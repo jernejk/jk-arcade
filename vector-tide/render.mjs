@@ -22,6 +22,7 @@ import { light,LAMPS,SUN,SKY,shadeTint,deckSun,deckWet } from './light.mjs';
 import { Shade,solid } from './shade.mjs';
 import { lookOf,eveningOf,blend,chapter } from './looks.mjs';
 import { shine } from './shine.mjs';
+import { startLine } from './start-line.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -128,6 +129,7 @@ export class Visuals {
   const context={course:course.base||course,group,scene,camera:this.cam,sky:this.sky.uniforms,random:rand(course.seed)};
   const build=course.scenery??(course.id==='clock'?clock:isCity(course.id)?cities:['frost','forge','canyon','lagoon'].includes(course.id)?wild:future);
   this.scenery=build(context);
+  this.line=course.storyFinish?null:startLine(scene,group,course);
   batch(group);scene.add(group);
   if(course.storyFinish)skipHiddenStoryTransforms(group);
   if(course.id==='atlantis')sunbeams(scene,this.sky);
@@ -138,7 +140,7 @@ export class Visuals {
   this.sun=scene.children.find(o=>o.isDirectionalLight);
   this.sunPlain=this.sun.position.clone();
   // Everything is in place: turn plain faces into neon, glass and metal.
-  this.surfaces=shine(scene,course,this.sky.uniforms);
+  this.surfaces=shine(scene,course,this.sky.uniforms,this.quality);
   solid(scene);this.shade.renew();
   // A story meets most of its materials mid-ride, and a first draw waits for
   // its shader. Prepare them all now, while the title card is up.
@@ -375,6 +377,7 @@ export class Visuals {
    });
   }
   this.pip?.animate(idle,cam);
+  this.line?.update(t,motion,view,this.race);
   this.shine(along);this.raise();this.cover(view,shot);
   this.surfaces.update(idle,this.quality,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);

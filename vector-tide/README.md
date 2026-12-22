@@ -97,6 +97,10 @@ Time trials keep the original handling on all three settings, so you can still c
 
 **Time trial** removes rivals and random items for one flying attempt from a standing start. Race your best local ghost, including the original ship if you change pilots. Forward and reverse records are separate. Clearing browser data erases records. There is no account or cross-device sync.
 
+### The start line
+
+Every circuit brings its own crowd. Penguins line the start at Polar Echo, rabbits hold lanterns at Crescent Court and robots wave light sticks at Light Shift. They watch your ship go by. Five lamps count the start down, and the gate tells you which lap comes next. Cross the line and the board on the back shows your place, with fireworks for everyone who gets home.
+
 ## More modes
 
 Choose **More +** on the title screen for quick access to bonus cups and city circuits. Scroll down for **Pure racing**, **Rival duel** and **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
@@ -193,7 +197,7 @@ Choose **Settings → Graphics** to balance detail and power use.
 
 On macOS, set `ARCADE_METAL=1` with `ARCADE_BROWSER=chromium` to run the rendering suite with the full Chromium build and Metal. The default runner supports headless software rendering.
 
-The game uses native modules with local Three.js r180 and no remote runtime imports. Serve the repository over HTTP on localhost for development. The source for the racing model lives in [race.mjs](race.mjs). Each pilot uses a speed profile with a backward braking pass and a forward acceleration pass. The target line takes bends, exits, space to pass and nearby pickups into account. [tracks.mjs](tracks.mjs) defines the paths. [render.mjs](render.mjs) places the ships and camera in the same banked world used by the roads.
+The game uses native modules with local Three.js r180 and no remote runtime imports. Serve the repository over HTTP on localhost for development. The source for the racing model lives in [race.mjs](race.mjs). Each pilot uses a speed profile with a backward braking pass and a forward acceleration pass. The target line takes bends, exits, space to pass and nearby pickups into account. [tracks.mjs](tracks.mjs) defines the paths. [render.mjs](render.mjs) places the ships and camera in the same banked world used by the roads. The table in [stands.mjs](stands.mjs) says where the grandstands of each start line go. Move one there if new scenery needs its place.
 
 From the repository root, regenerate the offline inventory after editing public game files. Run the Node tests and use the same Playwright installation as the launcher tests for browser coverage.
 

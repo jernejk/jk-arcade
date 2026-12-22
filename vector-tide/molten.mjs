@@ -32,7 +32,7 @@ const fragmentShader = `
   float plate=smoothstep(.5,.62,skin);
   // Where a plate breaks off, its rim glows white hot. Thin veins run through it.
   float rim=plate*(1.-plate)*4.;
-  float vein=pow(1.-abs(mid*2.-1.),10.)*near;
+  float vein=pow(max(0.,1.-abs(mid*2.-1.)),10.)*near;
   float heat=mix(.6+.34*mid+.14*(small-.5),.1+.16*small,plate);
   heat+=rim*.34+plate*vein*.62*(.6+.4*sin(time*.9+big*21.));
   heat*=.93+.07*sin(time*.7+big*9.);
