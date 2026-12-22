@@ -21,8 +21,10 @@ export function backdrop(scene,course){
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
  uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
- // The disc in the sky is the brightest lamp of all. The hotter, the whiter.
- uniforms.heat={value:1};
+ // The disc in the sky is the brightest lamp of all. The hotter, the whiter. And how
+ // much of its halo lies on the haze below the horizon: without it the sky ends in
+ // a faint straight line, with it Low would not look as it always has.
+ uniforms.heat={value:1};uniforms.below={value:0};
  if(course.festival)uniforms.sunColor.value.multiplyScalar(.38);
  const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1],
   melbourne:[-1,.245,.02],sydney:[.9,.32,-.74],asgard:[-.34,.41,-1],atlantis:[.32,.96,-.51],wakanda:[-.36,.36,-1]};
@@ -32,7 +34,7 @@ export function backdrop(scene,course){
  void main(){look=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 look;
  uniform vec3 topColor,midColor,haze,sun,sunColor,seaColor;
- uniform float time,dark,heat;
+ uniform float time,dark,heat,below;
  float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(j),hash(j+vec2(1,0)),f.x),mix(hash(j+vec2(0,1)),hash(j+vec2(1)),f.x),f.y);}
@@ -40,7 +42,7 @@ export function backdrop(scene,course){
  void main(){
  vec3 d=normalize(look); float h=max(0.,d.y); float dist=length(d-sun);
  ${high?asgardSky:deep?atlantisSky:`
- vec3 col=mix(midColor,topColor,pow(smoothstep(.01,.68,h),.37));
+ vec3 col=mix(midColor,topColor,pow(smoothstep(.01,.68,h),.37)),shine=sunColor*(.38*exp(-dist*6.)+.27*exp(-dist*18.));
  col=mix(haze,col,smoothstep(.0,.12,h));
  if(d.y<0.){
   float depth=-cameraPosition.y/min(-.0001,d.y);
@@ -48,7 +50,7 @@ export function backdrop(scene,course){
   float ripple=noise(world*vec2(.17,1.9)+vec2(time*.2,time*.9));
   float glint=pow(max(0.,dot(d,reflect(sun,vec3(0,1,0)))),56.);
   vec3 base=seaColor*(.67+ .4*ripple)+sunColor*glint*(.18+smoothstep(.54,.76,ripple)*.98);
-  col=mix(base,haze,smoothstep(180.,800.,depth));
+  col=mix(base,haze+shine*below,smoothstep(180.,800.,depth));
  }else{
   vec2 uv=d.xz/(.025+h);
   float mist=noise(uv*vec2(2.,5.)+time*.011)+.33*noise(uv*vec2(6.,13.)-time*.014);
@@ -62,7 +64,7 @@ export function backdrop(scene,course){
    float halo=1.-smoothstep(.04,.34,radius);
    col+=vec3(.72,.88,1.)*smoothstep(.988,1.,stars)*halo*smoothstep(.025,.24,h);
   }
-  col+=sunColor*(.38*exp(-dist*6.)+.27*exp(-dist*18.));
+  col+=shine;
   float disc=(1.-smoothstep(.09,.092,dist))*smoothstep(-.003,.01,h);
   if(d.y<sun.y)disc*=smoothstep(.0,.09,fract(d.y*65.))+.1;
   col=mix(col,(sunColor+.12*(heat-1.))*1.35*heat,min(1.,disc));

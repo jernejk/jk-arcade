@@ -66,13 +66,20 @@ export const looks=table;
 
 const triples=Object.keys(day).filter(key=>Array.isArray(day[key])),numbers=Object.keys(day).filter(key=>!triples.includes(key));
 
-// Without an entry a course still gets a sensible day or night. The answer is a
-// copy to write into: where the light changes along the road, blend() does.
-export function lookOf(course){
- const look={...(course.night?night:day),...table[course.id]};
- for(const key of triples)look[key]=[...look[key]];
- return look;
+// The picture as it was painted, without any of this. A look that fades out ends
+// here, and so does the game when it draws straight to the canvas.
+export const plain={heat:1,disc:1,spill:0,deck:1,high:40,turn:0,sun:0,sky:0,shade:0,tint:[1,1,1],road:[1,1,1],
+ contact:0,haze:0,glare:0,shafts:0,wet:0,pools:0,exposure:1,contrast:1,colour:1,edge:0,low:[1,1,1],light:[1,1,1]};
+
+// A copy to write into.
+export function copy(look){
+ const own={...look};
+ for(const key of triples)own[key]=[...own[key]];
+ return own;
 }
+// Without an entry a course still gets a sensible day or night. Where the light
+// changes along the road, blend() writes into this answer.
+export const lookOf=course=>copy({...(course.night?night:day),...table[course.id]});
 
 // One sky turns from evening to night and back along the road.
 const evening={clock:{heat:1.6,spill:.18,wet:.25,pools:.2,low:[.98,.94,1.08],light:[1.05,1,.94]}};
