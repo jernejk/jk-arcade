@@ -220,7 +220,7 @@ export class Visuals {
   const seen=this.seen=glow<1?blend(this.faded,plain,look,glow):look;
   const heat=this.picture.deep?seen.heat:1;
   light[LAMPS]=heat;burn(heat,seen.exposure);
-  this.sky.uniforms.heat.value=this.picture.deep?seen.disc:1;
+  this.sky.uniforms.heat.value=this.picture.deep?seen.disc:1;this.sky.uniforms.below.value=glow;
   light[SUN]=seen.sun;light[SKY]=seen.sky;
   // Paint that nothing shades keeps its colour, and a road without a mirror is dry.
   for(let i=0;i<3;i++){shadeTint[i]=1+(seen.tint[i]-1)*shade;deckSun[i]=1+(seen.road[i]-1)*shade}
