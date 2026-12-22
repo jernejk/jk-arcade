@@ -4,6 +4,9 @@ import {Section,sides,TAU} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
+import {jets,pool} from './jets.mjs';
+import {spot} from './spots.mjs';
+import {breach} from './breach.mjs';
 
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
 const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
@@ -134,7 +137,7 @@ function valley(k){
 function sokovia(k,m){
  const site=k.site(m.sokovia,-90);
  site.name='Sokovia · crater';
- const chunk=new Section(),crater=new Section(),shards=new Section(),jets=new Section();
+ const chunk=new Section(),crater=new Section(),shards=new Section(),ring=[];
  // The rim, the matching socket below and the underside of the rock share
  // an irregular perimeter. The moving mass starts nested inside the socket.
  const cliff=Array.from({length:32},(_,i)=>{
@@ -168,12 +171,10 @@ function sokovia(k,m){
   }
   crater.face(ink,polar(59,a,-14),polar(34,a,-54),polar(34,b,-54),polar(59,b,-14));
   if(i%2===0){
-   const nozzle=polar(39,a,-18),tip=polar(43,a,-31-(i*11)%21);
+   const nozzle=polar(39,a,-18);
    chunk.drum(ink,nozzle[0],-21,nozzle[2],3.6,3.9,10,7);
    chunk.drum(ice,nozzle[0],-22,nozzle[2],3,3.7,1.8,7);
-   for(const side of sides){
-    jets.face(side>0?ice:'#398dbf',polar(39,a+side*.068,-21.5),polar(39,a,-21.5),tip);
-   }
+   ring.push({from:polar(39,a,-21.6),to:polar(41,a,-51-(i*11)%17),radius:3.1});
   }
   // Small outcrops split away from the slower skirt of the city.
   const r=49+8*Math.sin(i*1.2),x=r*Math.cos(a),z=r*Math.sin(a);
@@ -191,7 +192,6 @@ function sokovia(k,m){
  chunk.drum(ink,0,-38,0,11,20,15,12);
  chunk.drum(ice,0,-39,0,10,11,2.3,12);
  chunk.drum(teal,0,-40,0,7,10,1.6,12);
- for(let j=0;j<12;j++)jets.face(j%2?'#3892dc':'#5abbfa',polar(7,j*TAU/12,-39),polar(7,(j+1)*TAU/12,-39),[0,-68,0]);
  basilica(chunk);
  for(let i=0;i<15;i++){
   const a=i*TAU/15,[x,y,z]=polar(i%3===0?36:41,a,-.2);
@@ -201,7 +201,14 @@ function sokovia(k,m){
  }
  const city=k.actor(site,'Sokovia · a city torn from its foundations',0,-14,0,chunk);
  const rock=k.actor(city,'Falling masonry',0,0,0,shards);
- const current=k.actor(city,'Sokovia · lift current',0,0,0,jets);
+ // Sixteen small engines hold the rim. The big one in the middle reaches down
+ // to the crater floor, where its plasma spreads out in a pool.
+ const rim=jets(ring,{name:'Lift engines'}),main=jets([{from:[0,-40,0],to:[0,-112,0],radius:11}],{name:'Main lift engine'});
+ const floor=pool(35,{name:'Crater glow'});
+ floor.mesh.position.y=-52.5;
+ city.add(rim.mesh,main.mesh);site.add(floor.mesh);
+ const under=spot('#74dcff',104,city),below=spot('#4fc4ff',88,city);
+ site.updateWorldMatrix(true,false);
  return (t,p)=>{
   city.visible=p<.446;
   const lift=ease((p-m.sokovia+.025)/.032);
@@ -209,8 +216,13 @@ function sokovia(k,m){
   city.rotation.y=.09*lift;
   rock.position.y=-34*lift;
   rock.rotation.y=-.12*lift;
-  current.visible=lift>.02;
-  current.scale.y=.98+.035*Math.sin(t*6);
+  // The engines light well before the town breaks free, then settle.
+  const fire=city.visible?ease((p-m.sokovia+.034)/.014)*(1-.24*ease((p-m.sokovia)/.03)):0;
+  const breath=1+.05*Math.sin(t*1.9)+.03*Math.sin(t*4.7);
+  rim.set(t,fire*breath);main.set(t,fire*breath);floor.set(t,fire*breath*(1-.35*lift));
+  under.position.set(0,city.position.y-47,0).applyMatrix4(site.matrixWorld);
+  below.position.set(0,-43,0).applyMatrix4(site.matrixWorld);
+  under.power=2.3*fire*breath;below.power=1.7*fire*breath;
  };
 }
 
@@ -420,22 +432,10 @@ function visionPortal(k,stage){
  const gate=k.node(stage,49,58,-24,'Ominous vision breach');
  gate.userData.dynamic=true;
  gate.rotation.y=-.27;
- const ring=new Section(),facets=60;
- const warp=i=>1+.061*Math.sin(i*TAU/facets*7)+.048*Math.sin(i*TAU/facets*11+.7);
- const p=(i,r,z=0)=>[14*r*warp(i)*Math.cos(TAU*i/facets),11*r*warp(i)*Math.sin(TAU*i/facets),z];
- for(let i=0;i<facets;i++){
-  ring.face('#221b34',[0,0,-1.1],p(i,.90,-.55),p(i+1,.90,-.55));
-  for(const [lo,hi,z,c] of [[.73,.92,-.5,'#482540'],[.91,1.01,0,i%4?'#d16a76':'#f1a279'],
-    [1.01,1.14,.05,i%5?'#6f395a':'#a04358']]){
-   ring.face(c,p(i,lo,z),p(i+1,lo,z),p(i+1,hi,z),p(i,hi,z));
-  }
-  if(i%3===0)ring.beam(i%2?'#ffb17d':'#d69abe',p(i,1.09,.25),p(i+2,1.29,.3),.10);
- }
- k.faces(gate,ring);
- const membrane=gate.children[0];
- const glass=membrane.material=membrane.material.clone();
- glass.transparent=true;glass.forceSinglePass=true;glass.depthWrite=false;
- glass.opacity=0;
+ const storm=breach(24,{mouth:.56,turn:-1,arcs:.8,core:'#ffe9cf',body:'#ff7a45',edge:'#8e2a5c',deep:'#160a1a',name:'Bruised storm'});
+ storm.mesh.scale.y=.8;
+ gate.add(storm.mesh);
+ const glare=spot('#ff6a40',120,gate);
  const fleet=[],hull=new Section();
  for(const d of sides){
   const q=(x,y,z)=>[d*x,y,z];
@@ -453,14 +453,16 @@ function visionPortal(k,stage){
   const spawn=[[-.004,-.84,.72],[.002,.77,.82],[.010,.94,.58],[.017,-.60,.58]][n];
   fleet.push({ship,spawn});
  }
- return d=>{
+ return (d,t)=>{
   // Ground the invasion in distance so skips and reduced motion use the
   // same silhouettes, births and departure paths as a continuous watch.
   // It is a separate light cue. The mountain can rise under a clear sky
   // before the breach gradually comes into focus; neither cue needs a clock.
   const clarity=ease((d+.034)/.020)*(1-ease((d-.025)/.014));
-  glass.opacity=clarity;
+  storm.set(t,clarity,(d+.012)/.02);
   gate.visible=clarity>.001;
+  gate.localToWorld(glare.position.set(0,-2,16));
+  glare.power=1.7*clarity;
   for(const {ship,spawn:[begin,side,scale]} of fleet){
    const u=(d-begin+.019)/.032;
    ship.visible=clarity>.54&&u>=0&&u<1.44;
@@ -508,8 +510,8 @@ export function warningMonument(k,at){
  figure.rotation.order='YXZ';
  figure.rotation.set(-.195,-.12,-.059);
  const holder=hero(k,figure,'warning',1.20);
- const bodies=fallenAvengers(k,stage),split=brokenShield(k,holder),breach=visionPortal(k,skyMark);
- return p=>{
+ const bodies=fallenAvengers(k,stage),split=brokenShield(k,holder),omen=visionPortal(k,skyMark);
+ return (t,p)=>{
   const d=p-at;
   // Switch visibility only while the crest is well below the horizon; all
   // geometry in the readable approach is physically lifted, not toggled.
@@ -517,7 +519,7 @@ export function warningMonument(k,at){
   const lift=ease((d+.053)/.044)*(1-ease((d-.031)/.024));
   stage.position.y=stageHome-156*(1-lift);
   figure.visible=bodies.visible=stage.visible=d>-.053&&d<.055;
-  split(d);breach(d);
+  split(d);omen(d,t);
  };
 }
 
@@ -740,13 +742,11 @@ function confrontation(k,site){
  shadow(shade,33,-1,13.2,7.6);
  k.faces(site,shade);
  // The two boot jets run directly down from the soles in figure space.
- const sparks=new Section(),ray=new Section(),flare=new Section();
- for(const side of sides){
-  const x=side*7.8,z=side*3.75;
-  sparks.drum('#3ca0f2',x,-11,z,.05,1.94,11.1,8);
-  sparks.drum(snow,x,-5,z,1.15,2.17,5.12,8);
- }
- k.actor(armor,'Boot jets',0,0,0,sparks);
+ const ray=new Section(),flare=new Section();
+ const boots=jets(sides.map(side=>({from:[side*7.8,.6,side*3.75],to:[side*7.8,-15,side*3.75],radius:2.1})),{name:'Boot jets'});
+ armor.add(boots.mesh);
+ // The clash lights both armours and the tarmac.
+ const clash=spot('#a9e4ff',95,site);
  ray.drum(snow,0,0,0,.91,1.31,1,9);
  for(let j=0;j<15;j++){
   const a=TAU*j/15;
@@ -779,6 +779,9 @@ function confrontation(k,site){
   impact.position.copy(shield);
   impact.rotation.set(0,cap.rotation.y*.6,t*1.2);
   impact.scale.setScalar(fire*(.81+.16*Math.sin(t*14)));
+  boots.set(t,.58+.42*Math.max(1-approach,rush*(1-contact)));
+  site.localToWorld(clash.position.copy(shield)).y+=3;
+  clash.power=2.6*fire;
  };
 }
 
@@ -822,5 +825,5 @@ export function ascent(k,context,m){
  valley(k);pass(k,context);
  const hydra=hydraFort(k,hydraAt);
  const lift=sokovia(k,m),vision=warning(k,m),teams=airport(k,context,m);
- return (t,p)=>{hydra(t,p);lift(t,p);vision(p);teams(t,p)};
+ return (t,p)=>{hydra(t,p);lift(t,p);vision(t,p);teams(t,p)};
 }

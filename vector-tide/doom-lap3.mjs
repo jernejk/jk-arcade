@@ -8,6 +8,8 @@ import {warningMountainProfile} from './doom-ascent.mjs';
 import {throneFinale} from './doom-throne-finale.mjs';
 import {battleworldAssembly} from './doom-battleworld-assembly.mjs';
 import {cityPatrol} from './doom-patrol.mjs';
+import {veil} from './veil.mjs';
+import {spot} from './spots.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -1169,6 +1171,10 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  const tones=sky&&[sky.topColor.value,sky.midColor.value,sky.sunColor.value,sky.haze.value];
 
  const rift=arch(k,.053,23,31,'Emerald branch threshold');
+ // The history that ends here is still growing: its curtain hangs in the arch
+ // until the riders part it.
+ const curtain=veil(23,31,{name:'A curtain of branching light'}),emerald=spot('#5cffb8',85,rift);
+ curtain.mesh.position.set(0,3,.4);rift.add(curtain.mesh);
  const fracture=globe(k);
  const {g:ruins,city:risingCity}=fallenCity(k);
  const {g:tomb,impact,settle}=shields(k,.303,37),tombHome=tomb.position.y;
@@ -1245,6 +1251,9 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
    if(scene?.fog){scene.fog.color.copy(tones[3]);scene.fog.density=.00159+mix*.00020-exit*.00055;}
   }
   rift.visible=p>=2&&p<2.107;
+  const woven=window(p,2.002,2.02,2.08,2.104);
+  curtain.set(t,woven,.42*ramp(p,2.0472,2.0524));
+  if(emerald.power=1.5*woven)rift.localToWorld(emerald.position.set(0,11,7));
   if(light&&p>2.015&&p<2.067){
    rift.localToWorld(light.position.set(0,29,9));
    light.color.set(0x6cfdd0);light.intensity=655*window(p,2.015,2.031,2.047,2.067);
