@@ -1,78 +1,41 @@
 import {Section, TAU, sides, lampGlow} from './city-geometry.mjs'
-import {BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, Vector3} from './three.mjs'
-import {texture} from './world.mjs'
+import {signwriter} from './city-signs.mjs'
+import {Vector3} from './three.mjs'
 
 const ink=0x151327, plum=0x421e40, brass=0xffaf48, cream=0xffebc5, red=0xbd3448
 const gold='#ffac36', pearl='#fff6be', teal='#41fff0', pink='#ff4e9c', fire='#ff3436', jade=0x08756b
 
-// One sheet for the enamel signs. Keep the letterforms on the chamfered
-// corners where they can be read down Brunswick Street in either direction.
-function lettering(group,panels) {
-  if(typeof document==='undefined')return
-  const map=texture(1024,1024,p=>{
-    function words(copy,y,size,style,color,width) {
-      p.fillStyle=color
-      p.font=style.replace('*',size+'px')
-      p.fillText(copy,512,y,width)
-    }
-    const mono='bold * monospace', sans='900 * Arial, sans-serif'
-    p.textAlign='center'
-    p.fillStyle='#1a0e0b'
-    p.fillRect(0,0,1024,256)
-    p.shadowBlur=18
-    p.shadowColor='#ff7807'
-    words('F O R T U N E',141,142,'bold * Georgia, serif',pearl,941)
-    words('M U S I C    H A L L',221,70,'* Georgia, serif',pearl,733)
-    p.shadowBlur=0
-    p.fillStyle='#164062'
-    p.fillRect(0,256,1024,256)
-    p.shadowBlur=10
-    p.shadowColor='#ff1786'
-    words('WONDER BITES',411,149,mono,'#ffe78c',951)
-    words('8 - B I T    D I N E R',477,50,mono,teal,795)
-    p.shadowBlur=0
-    p.fillStyle='#100f1c'
-    p.fillRect(0,512,1024,256)
-    p.shadowBlur=18
-    p.shadowColor='#712acc'
-    words('UNDERWORLD',661,157,sans,'#f5ecff',980)
-    words('B A R   +   A R C A D E',735,58,mono,pink,940)
-    p.shadowBlur=0
-    p.fillStyle='#075653'
-    p.fillRect(0,768,1024,256)
-    words('CHINATOWN',938,149,'bold * Georgia, serif',pearl,944)
-  })
-  const xyz=[], uv=[]
-  for(const {row,u,y,v,w,h,yaw,node} of panels) {
-    for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) {
-      const p=new Vector3(u+i*w*.5*Math.cos(yaw),y+j*h*.5,v-i*w*.5*Math.sin(yaw))
-      xyz.push(...p.applyMatrix4(node.matrix).toArray())
-      uv.push(.5+.5*i,1-(row+.5-.48*j)*.25)
-    }
-  }
-  const geo=new BufferGeometry()
-  geo.setAttribute('position',new Float32BufferAttribute(xyz,3))
-  geo.setAttribute('uv',new Float32BufferAttribute(uv,2))
-  geo.setIndex(Array.from({length:xyz.length/3},(_,i)=>i))
-  group.add(new Mesh(geo,new MeshBasicMaterial({map})))
+// The enamel signs. Keep the letterforms on the chamfered corners where
+// they can be read down Brunswick Street in either direction.
+const enamel={
+  fortune:{plate:'#1a0e0b',lines:[
+    {text:'F O R T U N E',font:'serif',size:.555,y:.37,color:pearl,halo:'#ff7807'},
+    {text:'M U S I C    H A L L',font:'thin',size:.273,y:.78,color:pearl,halo:'#ff7807',width:.72}]},
+  bites:{plate:'#164062',lines:[
+    {text:'WONDER BITES',font:'mono',size:.58,y:.43,color:'#ffe78c',halo:'#ff1786'},
+    {text:'8 - B I T    D I N E R',font:'mono',size:.195,y:.81,color:teal,halo:'#ff1786',width:.78}]},
+  underworld:{plate:'#100f1c',lines:[
+    {text:'UNDERWORLD',size:.61,y:.38,color:'#f5ecff',halo:'#712acc'},
+    {text:'B A R   +   A R C A D E',font:'mono',size:.227,y:.8,color:pink,halo:'#712acc'}]},
+  chinatown:{plate:'#075653',lines:[{text:'CHINATOWN',font:'serif',size:.58,y:.47,color:pearl}]}
 }
 
 // Work in each frontage's own coordinates, +Z towards the pavement.
-function frontage({place,panels,glow},x,z,yaw) {
-  const s=new Section(), signs=[], bulbs=[]
+function frontage({place,signs,glow},x,z,yaw) {
+  const s=new Section(), panels=[], bulbs=[]
   return {
     s,
     lamp(u,y,v,c=pearl,r=.35) {
       s.block(c,u,y,v,r*2,r*2,r*2)
       bulbs.push([u,y,v+r,gold])
     },
-    sign(row,u,y,v,w,h,angle=0) {
-      signs.push({row,u,y,v,w,h,yaw:angle})
+    sign(name,u,y,v,w,h,angle=0) {
+      panels.push({...enamel[name],w,h,at:[u,y,v],yaw:angle})
     },
     finish() {
       const node=place(s,x,0,z,yaw)
       node.updateMatrix()
-      for(const sign of signs)panels.push({...sign,node})
+      for(const panel of panels)signs.add({...panel,frame:node})
       for(const [u,y,v,c] of bulbs)glow.push([...new Vector3(u,y,v).applyMatrix4(node.matrix).toArray(),c])
       return node
     }
@@ -92,16 +55,16 @@ function corner(s,c,y,h,offset=0) {
   }
 }
 
-function marquee(f,row,y,h,c,rim) {
+function marquee(f,name,y,h,c,rim) {
   const {s,lamp,sign}=f
   corner(s,c,y-h/2,h,5)
   for(const a of sides) {
     const q=(i,t)=>[a*(31+i),t,8-i]
-    sign(row,a*31.15,y,8.15,41.5,h-1.1,a*Math.PI/4)
+    sign(name,a*31.15,y,8.15,41.5,h-1.1,a*Math.PI/4)
     for(const t of [y-h/2,y+h/2]) {
       s.beam(rim,q(-15,t),q(15,t),.68)
       s.block(rim,a*8,t,23,16,.64,.64)
-      if(row===0)for(let j=-14;j<=14;j++) {
+      if(name==='fortune')for(let j=-14;j<=14;j++) {
         const [u,,d]=q(j,t)
         lamp(u+.42*a,t,d+.42,pearl,.32)
       }
@@ -128,7 +91,7 @@ function musicHall(ctx) {
     s.block(brass,4.8*i,(y+37)/2,12.5,1.4,y-36,1.2)
     s.block(gold,4.8*i,(y+37)/2,13.2,.45,y-36,.45)
   }
-  marquee(f,0,29,13,ink,gold)
+  marquee(f,'fortune',29,13,ink,gold)
   // Scalloped valance with a double row of lamps under each arch.
   for(const k of sides) {
     for(let j=-15;j<15;j++) {
@@ -199,7 +162,7 @@ function bites(ctx) {
   corner(s,0x2b6c7e,0,30)
   corner(s,cream,29,3,1)
   corner(s,pink,31.9,.73,2)
-  marquee(f,1,25,11,0x114068,teal)
+  marquee(f,'bites',25,11,0x114068,teal)
   for(const k of sides) {
     for(let j=0;j<18;j++) {
       const t=15-j*1.64
@@ -250,7 +213,7 @@ function underworld(ctx) {
   corner(s,red,37,2,1)
   corner(s,cream,39,1.1,1.6)
   corner(s,ink,19,1.4,6)
-  marquee(f,2,25.6,10.4,ink,pink)
+  marquee(f,'underworld',25.6,10.4,ink,pink)
   for(const k of sides) {
     for(let j=0;j<5;j++) {
       const u=k*(19+j*6.3), z=15.7-j*6.3
@@ -337,8 +300,8 @@ function chinatown(ctx) {
   s.block(jade,0,35,0,37,9,5)
   s.block(red,0,39,0,56,1.2,6.5)
   s.block(gold,0,31,0,45,1,5.6)
-  sign(3,0,35,2.7,34,7.3)
-  sign(3,0,35,-2.7,34,7.3,Math.PI)
+  sign('chinatown',0,35,2.7,34,7.3)
+  sign('chinatown',0,35,-2.7,34,7.3,Math.PI)
   gate.finish()
 }
 
@@ -403,12 +366,12 @@ function terraces(ctx) {
 }
 
 export function strip(ctx) {
-  const street={...ctx,panels:[],glow:[]}
+  const street={...ctx,signs:signwriter(ctx.group),glow:[]}
   terraces(street)
   musicHall(street)
   chinatown(street)
   const diner=bites(street), arcade=underworld(street)
-  lettering(ctx.group,street.panels)
+  street.signs.finish()
   lampGlow(ctx.group,street.glow,6.3)
   return t=>{ diner(t); arcade(t) }
 }
