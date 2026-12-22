@@ -315,7 +315,8 @@ test('every circuit says what it is made of',()=>{
   for(const id of ['tokyo','chongqing','circuit','nexus'])assert.ok(finish[id].neon>1&&finish[id].gloss===1&&finish[id].wet>=.7,id+' is a neon city')
 })
 
-const lit=()=>spotUniforms.shineTint.value.map((c,i)=>[c.r+c.g+c.b,spotUniforms.shineSpot.value[i]]).filter(([v,at])=>v>1e-4&&at.w>0)
+// A copy: the lights are the same few objects all the time, and only change their place.
+const lit=()=>spotUniforms.shineTint.value.map((c,i)=>[c.r+c.g+c.b,spotUniforms.shineSpot.value[i].clone()]).filter(([v,at])=>v>1e-4&&at.w>0)
 test('the four lights that matter most are on, none pops in, and a hidden thing gives no light',()=>{
   clearSpots()
   const eye=new T.Vector3(),list=Array.from({length:7},(_,i)=>{const s=spot('#ffffff',50);s.position.set(0,0,30+i*20);s.power=1;return s})
