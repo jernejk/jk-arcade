@@ -124,37 +124,42 @@ void main(){
   }
 }
 
-// A gate with a clear middle. Loops of light stand on its rim and lean with the
-// way it turns, and the air inside it shimmers.
+// A gate with a clear middle. Loops of light rise from its rim, hang there and
+// fall back, like the ones on the edge of the sun. Long streamers stand behind them.
 //   set(time, power)      power 0 to 1 opens it from a point
 export function corona(radius, { mouth = .66, turn = 1, core = '#fffbe2', body = '#ffb43a', edge = '#e2431f', deep = '#7a2c1c', name = 'Corona' } = {}) {
   const mesh = disc(radius, `
 uniform float turn;
 void main(){
- float r=length(vAt),open=smoothstep(0.,.9,power),lip=mouth*open;
+ float r=length(vAt),open=smoothstep(0.,.9,power),lip=mouth*open,grown=.3+.7*open;
  vec2 way=vAt/max(r,.0001);
- float out_=r-lip,past=max(out_,0.),in_=max(-out_,0.);
- float lean=turn*(past*2.4-time*.33);
- float n=breachNoise(turned(way,lean)*3.4+vec2(past*4.-time*.45,2.))*.6+breachNoise(turned(way,lean*1.5)*9.+vec2(past*9.-time*1.1,6.))*.4;
- vec3 c=core*exp(-out_*out_*2600.)*(1.1+.8*n)+body*exp(-abs(out_)*21.)*(.4+.8*n);
- // Eleven loops, no two alike. Each rises from the rim and falls back to it.
- float turnover=atan(way.y,way.x)/6.2831853*11.+turn*time*.12;
+ float off=r-lip,past=max(off,0.),inside=max(-off,0.),outer=step(0.,off);
+ vec2 near=turned(way,turn*(past*2.4-time*.33)),far=turned(way,turn*(past*1.1-time*.09));
+ float n=breachNoise(near*3.4+vec2(off*6.-time*.5,2.))*.6+breachNoise(near*9.+vec2(off*13.-time*1.2,6.))*.4;
+ float hot=exp(-off*off*mix(6200.,1100.,smoothstep(.35,.8,n))/(grown*grown));
+ vec3 c=core*hot*(.95+.7*n)+body*exp(-abs(off)*27./grown)*(.3+.8*n);
+ // Fifteen loops in two rows. Each has its own size and hour, and leaves the
+ // place to another when it has fallen back.
+ float around=atan(way.y,way.x)/6.2831853;
  for(float i=0.;i<2.;i++){
-  float place=turnover+i*.5,id=mod(floor(place),11.)+i*20.,x=(fract(place)-.5)*2.;
-  float seed=breachHash(vec2(id,4.)),wide=.55+.35*seed,high=(.06+.17*breachHash(vec2(id,9.)))*(.75+.25*sin(time*(.5+.5*seed)+id*2.));
-  float arch=high*sqrt(max(0.,1.-x*x/(wide*wide)))+.012*(n-.5);
-  float off=abs(out_-arch*open);
-  float on=step(abs(x),wide)*step(-.01,out_)*open;
-  c+=(core*exp(-off*170.)*.7+body*exp(-off*42.)*.5+edge*exp(-off*15.)*.18)*on*(.45+.9*n);
+  float cells=6.+3.*i,place=around*cells+turn*time*(.05-.09*i),id=mod(floor(place),cells)+i*20.;
+  float age=time*(.09+.06*breachHash(vec2(id,4.)))+breachHash(vec2(id,9.))*5.,life=floor(age);
+  age-=life;
+  float a=breachHash(vec2(id,life+.3)),b=breachHash(vec2(id+.7,life)),risen=smoothstep(0.,.42,age)*(1.-smoothstep(.72,1.,age));
+  float wide=.24+.42*a,high=(.07+.17*b*b+.08*a)*risen*open+.0006,tall=clamp(past/high,0.,1.);
+  float x=(fract(place)-.5)*2.-(b-.5)*.22-turn*past*.7+(n-.5)*.1*tall;
+  float q=length(vec2(x/wide,past/high)),size=mix(wide*3.4/cells,high,tall);
+  float strands=exp(-abs(q-1.)*size*150.)+.62*exp(-abs(q-.82)*size*190.)+.36*exp(-abs(q-.65)*size*200.);
+  float haze=exp(-abs(q-.84)*size*28.);
+  c+=(mix(core,body,.3+.6*tall)*strands*1.3+mix(body,edge,.35+.5*tall)*haze*.6)*(.55+.85*n)*(1.-.3*tall)*outer*smoothstep(0.,.1,risen);
  }
- float flame=1.-smoothstep(0.,(.05+.3*n*n)*open+.001,past);
- c+=mix(body,edge,smoothstep(0.,.14,past))*flame*step(0.,out_)*(.35+.65*n);
- c+=edge*exp(-past*7.)*.24*step(0.,out_);
- // Heat in the opening, thickest at the rim.
- float veil=exp(-in_*9.)*step(out_,0.);
- c+=mix(edge,body,n)*veil*(.16+.4*n*n);
- float rim=smoothstep(1.,.86,r)*smoothstep(0.,.12,power),air=clearAir();
- float hide=clamp(exp(-out_*out_*900.)*.9+flame*step(0.,out_)*.55,0.,1.);
+ float crown=breachNoise(far*2.6+vec2(time*.06,4.))*.65+breachNoise(far*6.5+vec2(-time*.1,8.))*.35;
+ crown=smoothstep(.3,.85,crown);
+ c+=mix(body,edge,smoothstep(0.,.2,past))*(crown*exp(-past*8.5/grown)*.95+exp(-past*13./grown)*.3)*outer;
+ // The air in the opening is hot at the rim and clear in the middle.
+ c+=mix(edge,body,n)*exp(-inside*15./grown)*(1.-outer)*(.1+.75*n*n);
+ float rim=smoothstep(1.,.7,r)*smoothstep(0.,.12,power),air=clearAir();
+ float hide=clamp(max(c.r,max(c.g,c.b))*.92,0.,1.);
  gl_FragColor=vec4(c*rim*air*burn,hide*rim*air);
  #include <colorspace_fragment>
 }`, { core, body, edge, deep }, { mouth:{ value:mouth }, turn:{ value:turn } }, name)
