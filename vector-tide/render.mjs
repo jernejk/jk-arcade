@@ -16,8 +16,10 @@ import { createFX } from './fx.mjs';
 import { arches } from './relay-arches.mjs';
 import { buildFestival } from './festival-shows.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
-import { thin } from './tune.mjs';
+import { thin,burn } from './tune.mjs';
 import { Picture } from './post.mjs';
+import { light,LAMPS } from './light.mjs';
+import { lookOf } from './looks.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -109,6 +111,10 @@ export class Visuals {
   this.water?.dispose();
   if(this.scene)dispose(this.scene);
   this.course=course;this.showID=-1;this.race=null;this.fx=null;
+  this.look=lookOf(course);
+  // Scenery bakes its colours while it is built. Bake plain paint: the last
+  // circuit's glow would stay in this one's walls.
+  burn(1);
   const scene=this.scene=new T.Scene(),group=new T.Group();
   this.sky=backdrop(scene,course);
   this.crew=new T.Group();scene.add(this.crew);
@@ -165,9 +171,16 @@ export class Visuals {
   this.slow=clamp(this.slow+(dt>.0205?1:-.55),0,31);
   if(this.slow>28&&this.pixel>.6){this.pixel=Math.max(.58,this.pixel*.84);this.resize();this.slow=0}
  }
+ // Hand the look of this moment to everything that shades with it.
+ shine(){
+  const {look,picture}=this,heat=picture.on?look.heat:1;
+  light[LAMPS]=heat;burn(heat);
+  picture.spill=look.spill;
+ }
  draw(dt,view='home',motion=true,shot=null){
   this.clock+=dt;
   const t=this.clock,cam=this.cam,c=this.course;
+  this.shine();
   const wide=this.w/this.h>1.18;
   const idle=motion?t:0;
   // A handspan near plane consumed almost all available precision in

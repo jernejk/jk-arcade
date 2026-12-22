@@ -1,6 +1,8 @@
 import * as T from './three.mjs';
 import {rand} from './tracks.mjs';
 import {asgardSky,atlantisSky,oceanFunctions,bubbles} from './myth-sky.mjs';
+import {glow,glowValue} from './tune.mjs';
+import {lookOf} from './looks.mjs';
 const {Vector3:V,Color:C}=T;
 const white=new C('#ffffff');
 
@@ -19,6 +21,8 @@ export function backdrop(scene,course){
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
  uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
+ // The disc in the sky is the brightest lamp of all.
+ uniforms.heat=glowValue;
  if(course.festival)uniforms.sunColor.value.multiplyScalar(.38);
  const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1],
   melbourne:[-1,.245,.02],sydney:[.9,.32,-.74],asgard:[-.34,.41,-1],atlantis:[.32,.96,-.51],wakanda:[-.36,.36,-1]};
@@ -28,7 +32,7 @@ export function backdrop(scene,course){
  void main(){look=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 look;
  uniform vec3 topColor,midColor,haze,sun,sunColor,seaColor;
- uniform float time,dark;
+ uniform float time,dark,heat;
  float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(j),hash(j+vec2(1,0)),f.x),mix(hash(j+vec2(0,1)),hash(j+vec2(1)),f.x),f.y);}
@@ -61,7 +65,7 @@ export function backdrop(scene,course){
   col+=sunColor*(.38*exp(-dist*6.)+.27*exp(-dist*18.));
   float disc=(1.-smoothstep(.09,.092,dist))*smoothstep(-.003,.01,h);
   if(d.y<sun.y)disc*=smoothstep(.0,.09,fract(d.y*65.))+.1;
-  col=mix(col,sunColor*1.35,min(1.,disc));
+  col=mix(col,sunColor*1.35*heat,min(1.,disc));
  }
  `}
  gl_FragColor=vec4(col,1.);
@@ -273,7 +277,8 @@ export function road(scene,c){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   if(surface)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
-  if(surface)mesh.name='Race deck';
+  // The shared shaders in light.mjs treat the deck as a road, not as a sign.
+  if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2)}}
   group.add(mesh);
   return geo.attributes.position;
  }
@@ -343,6 +348,7 @@ export function road(scene,c){
   for(let i=0;i<7;i++)for(let y=0;y<3;y++)if((i+y)%2)for(const x of [0,1664])p.fillRect(x+i*56,y*64,56,64);
  });
  const sign=new T.Mesh(new T.PlaneGeometry(26,2.6),new T.MeshBasicMaterial({map:banner,transparent:true}));
+ sign.material.color=glow;
  sign.position.copy(start.p).addScaledVector(start.up,10.4).addScaledVector(start.forward,-.86);
  sign.quaternion.copy(start.q);group.add(sign);
  batch(posts,450);
