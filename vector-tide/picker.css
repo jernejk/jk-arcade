@@ -134,7 +134,7 @@
   --plot:clamp(48px,8vw,80px);grid-template-columns:minmax(0,1fr) 19% 20%;align-items:center;
   padding:6px 8px;gap:6px;border-radius:10px
  }
- #track-list .trace{grid-column:1;min-height:60px;padding-left:calc(var(--plot) + 6px)}
+ #track-list .trace{grid-column:1;min-height:58px;padding-left:calc(var(--plot) + 6px)}
  #track-list canvas{left:6px;top:6px;height:calc(100% - 12px)}
  #track-list .trace strong{font-size:16px}
  #track-list .trace small{font-size:11px}
@@ -161,7 +161,7 @@
  #menu[data-screen=track]{--gap:2px}
  .catalogue{overflow-y:auto}
  .catalogue :is(.recent-strip,.filters){padding-block:2px}
- #track-list{min-height:136px}
+ #track-list{min-height:142px}
  .track-info .nav{gap:4px}
  .track-info .nav .direction{font-size:11px}
  .track-info .nav .primary{padding:0}
