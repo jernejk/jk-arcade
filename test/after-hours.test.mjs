@@ -35,7 +35,7 @@ for(const engine of ['chromium','webkit']) test('factory, cords and quilt · '+e
     async function open(path) {
       await p.goto(root+path);
       await p.waitForFunction(url=>navigator.serviceWorker.controller?.scriptURL===url,
-        root+path.split('/')[0]+'/sw.js');
+        root+path.replace(/[?#].*/,'')+'sw.js');
     }
     await open('shiftworks/?seed=42');
     await p.waitForSelector('.gold-order');
@@ -112,7 +112,7 @@ for(const engine of ['chromium','webkit']) test('factory, cords and quilt · '+e
     await p.waitForFunction(()=>__le.app.current.remaining===3);
     await p.keyboard.press('Escape');
     await p.waitForTimeout(550);
-    await open('nap-patch/#/play/hibernate-001');
+    await open('nap-patch/v1/#/play/hibernate-001');
     await p.tap('.singles');
     await p.waitForSelector('[data-stitch=cross]');
     const before=await p.textContent('.singles-note');

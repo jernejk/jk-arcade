@@ -1,0 +1,140 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Promo</title>
+<style>
+/* One frame of a promo at a time: promo.mjs calls draw(seconds) and takes the picture. */
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--night, #111); }
+#stage { position: absolute; inset: 0; overflow: hidden; color: var(--ink, #fff); font-family: var(--face, system-ui), system-ui, sans-serif; }
+#stage > * { position: absolute; }
+.art { inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#soft { filter: blur(26px) saturate(1.1); }
+#shade { inset: 0; }
+#wide { inset: 0; width: 100%; height: 100%; }
+#logo { left: 50%; top: 50%; transform-origin: 50% 60%; }
+#logo img { display: block; width: 100%; filter: drop-shadow(0 .5vh 2vh #000a); }
+#logo b { display: block; white-space: nowrap; font-weight: var(--weight, 900); line-height: 1; text-shadow: 0 .04em 0 #0006, 0 .1em .5em #000a; letter-spacing: var(--track, -.02em); }
+#sub { left: 0; right: 0; text-align: center; font-weight: 800; text-shadow: 0 .08em .5em #000c; text-wrap: balance; }
+#phone { border-radius: var(--r); background: #0a0810; box-shadow: 0 0 0 calc(var(--r) * .19) #15111d, 0 0 0 calc(var(--r) * .225) #4b4460, 0 calc(var(--r) * .7) calc(var(--r) * 1.8) #000c; overflow: hidden; transform-origin: 50% 60%; }
+#phone canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#words { font-weight: var(--weight, 900); line-height: 1.06; letter-spacing: var(--track, -.02em); text-shadow: 0 .03em 0 #0005, 0 .08em .45em #0009; }
+#words span { display: inline-block; white-space: pre; }
+#words em { font-style: normal; color: var(--accent, #ffc94a); }
+#end { left: 0; right: 0; text-align: center; }
+#link { display: inline-block; font-weight: 900; border-radius: 99em; background: var(--accent, #ffc94a); color: var(--on, #2a1a10); white-space: nowrap; box-shadow: 0 .5em 1.4em #0008; }
+#facts { font-weight: 800; text-shadow: 0 .08em .5em #000c; }
+</style>
+<div id="stage">
+  <img id="sharp" class="art" alt=""><img id="soft" class="art" alt=""><div id="shade"></div>
+  <canvas id="wide"></canvas>
+  <div id="phone"><canvas></canvas></div>
+  <div id="words"></div>
+  <div id="logo"></div><div id="sub"></div>
+  <div id="end"><div id="facts"></div><div id="link"></div></div>
+</div>
+<script type="module">
+const $ = s => document.querySelector(s), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); }, out = v => 1 - (1 - clamp(v)) ** 3;
+const spring = (v, bounce = 1.7) => { v = clamp(v); return 1 + (bounce + 1) * (v - 1) ** 3 + bounce * (v - 1) ** 2; };
+let board, W, H, tall, unit, count;
+const pictures = new Map();
+async function frameOf(clip, index) {
+  const key = clip + '/' + index;
+  if (!pictures.has(key)) {
+    pictures.set(key, fetch(`/frames/${clip}/${String(index + 1).padStart(5, '0')}.jpg`).then(r => r.blob()).then(createImageBitmap));
+    if (pictures.size > 24) { const [old, image] = pictures.entries().next().value; pictures.delete(old); image.then(i => i.close()); }
+  }
+  return pictures.get(key);
+}
+window.setup = async config => {
+  ({board, width: W, height: H, count} = config);
+  tall = H > W; unit = Math.min(W, H) / 1080;
+  const root = document.documentElement.style;
+  for (const [name, value] of Object.entries(board.look ?? {})) root.setProperty('--' + name, value);
+  if (board.font) { const face = new FontFace('Promo', `url(/site/${board.font})`, {weight: '100 1000'}); document.fonts.add(await face.load()); root.setProperty('--face', 'Promo'); }
+  for (const id of ['#sharp', '#soft']) { $(id).src = '/site/' + board.art; await $(id).decode(); $(id).style.objectPosition = board.focus ?? '50% 50%'; }
+  if (board.logo) { const image = new Image(); image.src = '/site/' + board.logo; await image.decode(); $('#logo').append(image); } else { const b = document.createElement('b'); b.textContent = board.title; $('#logo').append(b); }
+  $('#sub').textContent = board.line ?? '';
+  $('#facts').textContent = board.facts ?? 'Free. No ads, no accounts.';
+  $('#link').textContent = board.link;
+  const face = $('#phone canvas');
+  [face.width, face.height] = [board.clip.width, board.clip.height];
+  [$('#wide').width, $('#wide').height] = [W, H];
+  let at = 0;
+  for (const shot of board.shots) { shot.at = at; at += shot.for; }
+  return at;
+};
+const cut = .22;                       // seconds one shot melts into the next
+function words(text) {
+  const box = $('#words');
+  if (box.dataset.text === text) return;
+  box.dataset.text = text;
+  box.replaceChildren(...text.split('\n').flatMap((line, i) => [...(i ? [document.createElement('br')] : []), ...line.split(' ').flatMap((word, j, all) => { const span = document.createElement('span'), loud = /^\*(.+)\*([.,!?]*)$/.exec(word); if (loud) { const em = document.createElement('em'); em.textContent = loud[1]; span.append(em, loud[2]); } else span.textContent = word; return j < all.length - 1 ? [span, ' '] : [span]; })]));
+}
+window.draw = async t => {
+  const {shots} = board, index = Math.max(0, shots.findLastIndex(s => s.at <= t)), shot = shots[index], u = t - shot.at, left = shot.for - u, last = shots.length - 1, before = shots[index - 1], after = shots[index + 1];
+  const whole = shots[last].at + shots[last].for, isCard = s => s && (s.kind === 'title' || s.kind === 'end');
+  // The picture behind everything drifts, and goes soft while the game is on.
+  const soft = isCard(shot) ? (shot.kind === 'end' ? 1 - smooth(u / .7) : after ? smooth(1 - left / .5) : 0) : 1;
+  const zoom = 1.08 + .10 * t / whole + (shot.kind === 'title' ? .05 * (1 - out(u / shot.for)) : 0), pan = Math.sin(t * .22) * 1.1;
+  for (const id of ['#sharp', '#soft']) $(id).style.transform = `scale(${zoom}) translate(${pan}%, ${-pan * .5}%)`;
+  $('#soft').style.opacity = soft;
+  const dim = isCard(shot) ? .30 + .28 * soft : .58;
+  // A pool of shadow keeps the name clear of the picture.
+  const pool = isCard(shot) ? `radial-gradient(${tall ? '80% 34%' : '44% 62%'} at 50% ${shot.kind === 'end' ? 44 : 48}%, rgb(from var(--night) r g b / .82), rgb(from var(--night) r g b / .5) 55%, rgb(from var(--night) r g b / 0)), ` : '';
+  $('#shade').style.background = pool + `linear-gradient(${tall ? 180 : 90}deg, rgb(from var(--night) r g b / ${dim + .22 * soft}), rgb(from var(--night) r g b / ${dim * .7}))`;
+  // Gameplay on a phone, or filling the frame.
+  const phone = $('#phone'), isPhone = s => s?.kind === 'phone', showing = isPhone(shot) || (isPhone(before) && u < .45);
+  phone.style.display = showing ? '' : 'none';
+  if (showing) {
+    const s = isPhone(shot) ? shot : before, sw = tall ? 760 * unit : 455 * unit * (board.clip.width / board.clip.height) / .46, sh = sw * board.clip.height / board.clip.width;
+    const x = tall ? W / 2 : W * (board.side ?? .735), y = tall ? H - sh / 2 + 34 * unit : H / 2;
+    const enter = isPhone(shot) && !isPhone(before) ? out(u / .6) : 1, leave = isPhone(shot) ? 0 : smooth(u / .45);
+    phone.style.setProperty('--r', 62 * unit * sw / (455 * unit) * .9 + 'px');
+    phone.style.width = sw + 'px'; phone.style.height = sh + 'px'; phone.style.left = x - sw / 2 + 'px'; phone.style.top = y - sh / 2 + 'px';
+    phone.style.opacity = 1 - leave;
+    phone.style.transform = `perspective(${2200 * unit}px) translateY(${(1 - enter) * 460 * unit + leave * 80 * unit}px) rotateY(${tall ? 0 : -7 + Math.sin(t * .5) * 1.6}deg) rotateX(${(1 - enter) * 12}deg) scale(${.985 + .015 * enter})`;
+    const pen = phone.firstElementChild.getContext('2d'), at = async (s, u) => frameOf(s.clip, clamp(Math.round((s.from + u * (s.speed ?? 1)) * 60), 0, count[s.clip] - 1)), zoomed = (image, s, u) => {
+      const z = s.zoom ? 1 + (s.zoom[2] - 1) * smooth(u / (s.zoom[3] ?? s.for)) : 1, w = board.clip.width / z, h = board.clip.height / z, cx = s.zoom ? s.zoom[0] : .5, cy = s.zoom ? s.zoom[1] : .5;
+      pen.drawImage(image, (board.clip.width - w) * cx, (board.clip.height - h) * cy, w, h, 0, 0, board.clip.width, board.clip.height);
+    };
+    pen.globalAlpha = 1;
+    if (isPhone(shot) && isPhone(before) && u < cut) { zoomed(await at(before, before.for + u), before, before.for); pen.globalAlpha = smooth(u / cut); }
+    zoomed(await at(s, isPhone(shot) ? u : before.for + u), s, isPhone(shot) ? u : before.for);
+  }
+  const wide = $('#wide'), full = shot.kind === 'full';
+  wide.style.display = full || (before?.kind === 'full' && u < .3) ? '' : 'none';
+  if (wide.style.display !== 'none') {
+    const s = full ? shot : before, image = await frameOf(s.clip, clamp(Math.round((s.from + (full ? u : before.for + u) * (s.speed ?? 1)) * 60), 0, count[s.clip] - 1)), k = Math.max(W / image.width, H / image.height) * (1 + .03 * (full ? u : before.for + u) / s.for), pen = wide.getContext('2d');
+    pen.drawImage(image, (W - image.width * k) / 2, (H - image.height * k) / 2, image.width * k, image.height * k);
+    wide.style.opacity = full ? smooth(u / .3) : 1 - smooth(u / .3);
+  }
+  // Words arrive one after the other and leave together.
+  const box = $('#words'), text = shot.text ?? '', same = before?.text === text, on = text && !isCard(shot);
+  box.style.display = on ? '' : 'none';
+  if (on) {
+    words(text);
+    const size = (shot.size ?? (tall ? (text.split('\n').length > 2 ? 65 : 84) : 96)) * unit;
+    Object.assign(box.style, tall ? {left: 60 * unit + 'px', right: 60 * unit + 'px', top: 74 * unit + 'px', textAlign: 'center', width: '', transform: ''} : full ? {left: 90 * unit + 'px', right: '', top: H - 210 * unit + 'px', textAlign: 'left', width: '', transform: ''} : {left: 118 * unit + 'px', width: W * (board.column ?? .47) + 'px', top: H / 2 + 'px', textAlign: 'left', transform: 'translateY(-50%)'}, {fontSize: size + 'px'});
+    const go = after?.text === text ? 0 : smooth(1 - left / .26);
+    [...box.querySelectorAll('span')].forEach((span, i) => { const k = same ? 1 : clamp((u - .10 - i * .055) / .42); span.style.opacity = Math.min(1, k * 2.4) * (1 - go); span.style.transform = `translateY(${(1 - spring(k, 1.3)) * .62 + -go * .25}em) rotate(${(1 - out(k)) * 5}deg)`; });
+  }
+  // The name at the start, the name and the address at the end.
+  const card = isCard(shot), logo = $('#logo'), sub = $('#sub'), end = $('#end');
+  logo.style.display = card ? '' : 'none'; sub.style.display = shot.kind === 'title' && board.line ? '' : 'none'; end.style.display = shot.kind === 'end' ? '' : 'none';
+  if (card) {
+    const k = clamp((u - (shot.kind === 'end' ? .15 : .35)) / .75), size = (board.logoWidth ?? (tall ? .74 : .40)) * W * (shot.kind === 'end' ? .86 : 1), lift = shot.kind === 'end' ? (tall ? -.10 : -.13) * H : (board.line ? -.06 * H : 0), go = shot.kind === 'title' ? smooth(1 - left / .35) : 0;
+    logo.style.width = size + 'px';
+    const name = logo.querySelector('b'); if (name) { name.style.fontSize = '100px'; name.style.fontSize = 100 * size / name.getBoundingClientRect().width * (name.getBoundingClientRect().width / name.offsetWidth) + 'px'; }
+    logo.style.opacity = Math.min(1, k * 3) * (1 - go);
+    logo.style.transform = `translate(-50%, -50%) translateY(${lift - (1 - spring(k, 1.5)) * 90 * unit}px) scale(${.86 + .14 * spring(k, 2.1) + go * .06}) rotate(${(1 - spring(k, 2)) * -5 + Math.sin(u * 1.6) * .5}deg)`;
+    if (shot.kind === 'title') { const s = clamp((u - .85) / .5); sub.style.fontSize = (tall ? 52 : 54) * unit + 'px'; sub.style.top = (tall ? .70 : .80) * H + 'px'; sub.style.padding = '0 8%'; sub.style.opacity = out(s) * (1 - go); sub.style.transform = `translateY(${(1 - out(s)) * 30 * unit}px)`; }
+    else {
+      const a = clamp((u - .55) / .5), b = clamp((u - .8) / .55);
+      end.style.top = (tall ? .66 : .705) * H + 'px';
+      Object.assign($('#facts').style, {fontSize: (tall ? 46 : 46) * unit + 'px', opacity: out(a), transform: `translateY(${(1 - out(a)) * 26 * unit}px)`, marginBottom: 26 * unit + 'px', padding: '0 6%'});
+      Object.assign($('#link').style, {fontSize: (tall ? 40 : 44) * unit + 'px', padding: '.42em .95em .5em', opacity: Math.min(1, b * 2.5), transform: `scale(${.8 + .2 * spring(b, 2)})`});
+    }
+  }
+};
+</script>

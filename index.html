@@ -38,6 +38,7 @@ try { if (localStorage.getItem('jk-arcade-theme') === 'light') document.document
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-die" viewBox="0 0 24 24"><g transform="rotate(-12 12 12)"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></g></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path fill="currentColor" d="M10 9v6l5-3Z"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
 </svg>
@@ -78,7 +79,7 @@ try { if (localStorage.getItem('jk-arcade-theme') === 'light') document.document
       <div aria-live="polite" aria-atomic="true"><h2 id="featured-title"></h2><p id="featured-pitch"></p></div>
       <div class="feature-actions">
         <a id="play-feature" class="primary"><svg class="icon"><use href="#i-play"/></svg>Play now</a>
-        <button class="secondary" type="button" id="about-feature"><svg class="icon"><use href="#i-info"/></svg>Game info</button>
+        <button class="secondary" type="button" id="about-feature"><svg class="icon"><use href="#i-info"/></svg><span>Game info</span></button>
       </div>
     </div>
     <div class="paging">
@@ -128,19 +129,24 @@ try { if (localStorage.getItem('jk-arcade-theme') === 'light') document.document
   </article>
 </template>
 <dialog id="info" aria-labelledby="info-title">
-  <button type="button" id="close" aria-label="Close game info"><svg class="icon"><use href="#i-close"/></svg></button>
   <img class="preview" alt="">
+  <video class="trailer" playsinline preload="none" hidden></video>
+  <header>
+    <h2 id="info-title"></h2>
+    <button type="button" id="close" aria-label="Close game info"><svg class="icon"><use href="#i-close"/></svg></button>
+  </header>
   <div class="guide">
-    <h2 id="info-title"></h2><p class="pitch"></p>
+    <p class="pitch"></p>
     <p class="note" hidden></p>
     <h3>How to play</h3><p class="controls"></p>
     <ul class="plays" aria-label="Plays with"></ul>
-    <div class="guide-actions">
-      <a class="primary" id="play-info"><svg class="icon"><use href="#i-play"/></svg>Play now</a>
-      <button class="save" type="button"><svg class="icon"><use href="#i-heart"/></svg></button>
-      <a id="classic-saves" hidden>Open original Classic ↗</a>
-    </div>
     <p class="where"></p>
+  </div>
+  <div class="guide-actions">
+    <a class="primary" id="play-info" autofocus><svg class="icon"><use href="#i-play"/></svg>Play now</a>
+    <button class="save" type="button"><svg class="icon"><use href="#i-heart"/></svg></button>
+    <a id="classic-saves" hidden>Open original Classic ↗</a>
+    <a id="version-1" hidden>Play version 1</a>
   </div>
 </dialog>
 <script src="launcher.js" type="module"></script>
