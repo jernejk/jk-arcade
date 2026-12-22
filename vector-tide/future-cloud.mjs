@@ -1,32 +1,18 @@
-import * as THREE from './three.mjs'
 import { v, line, node, polar, Panels, sides, tau, gallery, yaw } from './future-forms.mjs'
+import { clouds, spill } from './clouds.mjs'
 
 const cream=0xfff0cf, gold=0xf4ad4e, wine=0xae354a, cherry=0xf4474d, teal=0x227687
 const hull=0x563755, indigo=0x384175, coral=0xfe7655, sky=0x63d6d7
 const silks=[cherry,teal,coral,indigo,0xe767a6,gold]
 
-// Always-soft cloud shading, including the rosy underside visible from the lower harbour.
+// Morning clouds: cream heads, rosy sides and a violet underside that one sees from
+// the lower harbour. Those beside the road have finer folds than the banks behind.
 function cloudBanks(k) {
-  const { world, range, pick, rand, clear, position }=k
-  const mat=new THREE.MeshBasicMaterial({vertexColors:true})
-  const geometry=[8,11].map(n=>{
-    const g=new THREE.SphereGeometry(1,n,n===8?5:7)
-    const pos=g.attributes.position, rgb=[]
-    const shades=['#b696d0','#d4afe1','#ffd1c7','#ffe6bd','#fff8dd'].map(c=>new THREE.Color(c))
-    for(let i=0;i<pos.count;i++) {
-      const y=pos.getY(i), t=Math.min(3.99,Math.max(0,1.83+y*2.23-pos.getX(i)*.62-pos.getZ(i)*.27))
-      const j=Math.floor(t)
-      rgb.push(...shades[j].clone().lerp(shades[j+1],t-j).toArray())
-    }
-    g.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3))
-    return g
-  })
+  const { world, course, range, pick, rand, clear, position, every }=k
+  const banks=[],close=[],shades=['#ad97d6','#d3b4e8','#ffd0cf','#ffe8cf','#fffaf0']
   function puff(p,w,h,d,near=false) {
     if(p.y+h>3 && !clear(p,Math.max(w,d)+4))return
-    const mesh=new THREE.Mesh(geometry[+near],mat)
-    mesh.position.copy(p)
-    mesh.scale.set(w,h,d)
-    world.add(mesh)
+    (near?close:banks).push(p.x,p.y,p.z,w,h,d)
   }
   for(let i=0;i<62;i++) {
     const p=position(i/62,pick(sides)*range(117,339))
@@ -55,6 +41,10 @@ function cloudBanks(k) {
     center.y=-24
     puff(center,range(32,97),range(16,26),range(35,76))
   }
+  const parts=[clouds(world,banks,{shades,lump:34,fine:13,name:'Cloud banks'}),clouds(world,close,{shades,lump:15,fine:15,name:'Clouds beside the road'}),
+    // Between the harbours a little of it spills over the rails.
+    spill(world,course,[[.078,.108],[.205,.242],[.408,.436],[.612,.64],[.79,.832]],{colour:'#fff0ea',name:'Cloud on the road'})]
+  every(time=>{for(const part of parts)part.set(time)})
 }
 
 // Alternate coloured gores around an air-filled envelope. Each seam has a slight inward crease.

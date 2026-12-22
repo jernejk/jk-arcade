@@ -602,6 +602,8 @@ export function shine(scene, course, sky, short = false) {
     root.updateMatrixWorld(true)
     root.traverse(o => {
       const m = o.material
+      // Clouds and the like look where the sun is by themselves.
+      if (m?.userData.sky) for (const key of m.userData.sky) m.uniforms[key] = sky[key]
       if (!m || Array.isArray(m) || !o.isMesh || m.transparent || m.wireframe || m.fog === false) return
       let still = !o.isInstancedMesh
       for (let p = o; p; p = p.parent) if (p.userData.dynamic) still = false

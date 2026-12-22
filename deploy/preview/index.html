@@ -13,40 +13,119 @@
 @font-face{font-family:Space;src:url(vector-tide/space-grotesk.woff2) format("woff2");font-weight:300 700}
 :root{color-scheme:dark;--aqua:#67ffe4;--yellow:#ffd457;--ink:#0b1125;--line:#d3edff2e;font:500 clamp(15px,1.1vw + 11px,18px)/1.5 Space,sans-serif;background:var(--ink);color:#f8fcff}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(90vw 60vh at 80% -10%,#23407a88,transparent),radial-gradient(70vw 50vh at 0 0,#5a1e6b55,transparent)}
-main{max-width:64rem;margin:auto;padding:calc(env(safe-area-inset-top) + clamp(24px,7vh,80px)) max(env(safe-area-inset-right),20px) 4rem max(env(safe-area-inset-left),20px)}
+body{margin:0}
+main,.top>div{max-width:72rem;margin:auto;padding:0 max(env(safe-area-inset-right),20px) 0 max(env(safe-area-inset-left),20px)}
+.top{position:relative;isolation:isolate;padding:calc(env(safe-area-inset-top) + clamp(24px,8vh,90px)) 0 clamp(40px,9vh,110px);overflow:hidden}
+.top>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:62% 40%}
+.top::after{content:"";position:absolute;z-index:-1}
+@media(max-width:59.99rem){
+ .top{--high:min(68.75vw,50svh);padding-top:0}
+ .top>img{position:relative;display:block;height:var(--high);object-position:50% 58%}
+ .top>div{margin-top:clamp(-76px,-13vw,-44px)}
+ .top::after{inset:0 0 auto;height:calc(var(--high) + 1px);background:linear-gradient(180deg,#0b112500 40%,var(--ink) 97%)}
+}
+@media(min-width:60rem){
+ .top>img{left:auto;right:0;width:80%;object-position:50% 58%}
+ .top::after{inset:0;background:linear-gradient(180deg,#0b112500 45%,var(--ink) 97%),linear-gradient(90deg,var(--ink) 20%,#0b1125b8 42%,#0b112500 62%)}
+}
 .flag{display:inline-block;margin:0;padding:.15em .75em;border-radius:5px;background:var(--yellow);color:var(--ink);font-weight:700;font-size:.8rem;letter-spacing:.13em;text-transform:uppercase}
 h1{margin:.28em 0 .3em -.03em;font:italic 900 clamp(54px,12vw,132px)/.84 "Exo 2",sans-serif;letter-spacing:-.055em}
 h1 b{color:var(--aqua);font-weight:900}
-.lead{max-width:36em;margin:0 0 1.6em;font-size:1.12em;color:#d5e4fb}
+.lead{max-width:33em;margin:0 0 1.6em;font-size:1.12em;color:#e3edfc}
 a{color:inherit;text-underline-offset:.2em}
 a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.go{display:flex;flex-wrap:wrap;gap:.9rem 1.4rem;align-items:center}
 .play{display:inline-block;padding:.72em 1.7em;border-radius:10px;background:var(--aqua);box-shadow:0 3px 0 #269998;color:#071a28;font:italic 900 1.35rem/1 "Exo 2",sans-serif;text-transform:uppercase;text-decoration:none}
 .play:hover{background:#a5ffee}
-h2{margin:3rem 0 .9rem;font:italic 900 1.7rem/1 "Exo 2",sans-serif;letter-spacing:-.02em}
-ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:12px}
-li a{display:block;height:100%;padding:1rem 1.15rem 1.1rem;border:1px solid var(--line);border-radius:12px;background:#101c36d9;text-decoration:none;transition:border-color .15s,background .15s}
-li a:hover{border-color:var(--aqua);background:#17294c}
-li b{display:block;font-size:1.1em}
-li span{color:#bfd7eb;font-size:.93em}
-footer{margin-top:3rem;padding-top:1.1rem;border-top:1px solid var(--line);color:#a8bfd8;font-size:.86rem}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+h2{margin:0 0 .25rem;font:italic 900 clamp(1.7rem,3vw,2.3rem)/1 "Exo 2",sans-serif;letter-spacing:-.02em}
+h2+p{margin:.4rem 0 1.4rem;color:#bfd7eb}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));gap:clamp(20px,3vw,34px)}
+.pair{--at:50%;position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#101c36;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pair img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pair .old{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+.pair::after{content:"";position:absolute;inset:0 auto 0 var(--at);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 12px #000a;pointer-events:none}
+.pair i{position:absolute;bottom:10px;padding:.1em .6em;border-radius:4px;background:#0b1125cc;font-style:normal;font-weight:700;font-size:.78rem;pointer-events:none}
+.pair i:nth-of-type(1){left:10px}
+.pair i:nth-of-type(2){right:10px;color:var(--aqua)}
+.pair input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.pair:has(input:focus-visible){outline:3px solid #fff;outline-offset:3px}
+h3{margin:.75rem 0 .1rem;font:italic 900 1.4rem/1.15 "Exo 2",sans-serif;letter-spacing:-.01em}
+h3 a{text-decoration-thickness:2px;text-decoration-color:var(--aqua)}
+h3+p{margin:0;color:#bfd7eb;font-size:.95em}
+footer{margin:3.4rem 0 4rem;padding-top:1.1rem;border-top:1px solid var(--line);color:#a8bfd8;font-size:.86rem}
 </style>
 </head>
 <body>
-<main>
+<header class="top">
+<img src="pictures/top.jpg" alt="" width="1920" height="1080" fetchpriority="high">
+<div>
 <p class="flag">Preview</p>
 <h1>Vector <b>Tide</b></h1>
 <p class="lead">The next version of the game, before it is finished. Things may change or break. Your records here are separate from the ones in the <a href="https://jernejk.github.io/jk-arcade/vector-tide/">public game</a>.</p>
-<a class="play" href="vector-tide/">Play the preview</a>
-<h2>Where to look first</h2>
-<ul>
-<li><a href="vector-tide/#story-doom"><b>Highway to Doom</b><span>The story, with a bigger last battle and real light.</span></a></li>
-<li><a href="vector-tide/#valley"><b>Valley After Dark</b><span>Robots cook on Brunswick Street, and it has just stopped raining.</span></a></li>
-<li><a href="vector-tide/#tokyo"><b>Midnight Loop</b><span>Neon that lights the wet road. Someone is watching from the roofs.</span></a></li>
-<li><a href="vector-tide/#circuit"><b>Light Shift</b><span>Every line carries a pulse. Look up for the whales.</span></a></li>
-</ul>
+<p class="go"><a class="play" href="vector-tide/">Play the preview</a> <a href="vector-tide/#story-doom">Watch Highway to Doom</a></p>
+</div>
+</header>
+<main>
+<h2>Today and next</h2>
+<p>Drag across a picture. The left side is the public game, the right side is this preview.</p>
+<div class="list">
+<article>
+<div class="pair"><img src="pictures/valley-after.jpg" alt="Neon shop fronts lie on a wet street" loading="lazy" width="960" height="540"><img class="old" src="pictures/valley-before.jpg" alt="" loading="lazy" width="960" height="540"><i>Today</i><i>Next</i><input type="range" value="50" aria-label="Valley After Dark: how much of today's picture you see"></div>
+<h3><a href="vector-tide/#valley">Valley After Dark</a></h3>
+<p>It has just stopped raining, and Brunswick Street shines in its own road.</p>
+</article>
+<article>
+<div class="pair"><img src="pictures/story-after.jpg" alt="A portal of lightning opens between tower blocks" loading="lazy" width="960" height="540"><img class="old" src="pictures/story-before.jpg" alt="" loading="lazy" width="960" height="540"><i>Today</i><i>Next</i><input type="range" value="50" aria-label="Highway to Doom: how much of today's picture you see"></div>
+<h3><a href="vector-tide/#story-doom">Highway to Doom</a></h3>
+<p>The whole story in new light. Bigger battles and more people are on their way.</p>
+</article>
+<article>
+<div class="pair"><img src="pictures/circuit-after.jpg" alt="A tunnel of glowing blue and orange rings" loading="lazy" width="960" height="540"><img class="old" src="pictures/circuit-before.jpg" alt="" loading="lazy" width="960" height="540"><i>Today</i><i>Next</i><input type="range" value="50" aria-label="Light Shift: how much of today's picture you see"></div>
+<h3><a href="vector-tide/#circuit">Light Shift</a></h3>
+<p>Every line carries a pulse. Look up for the whales.</p>
+</article>
+<article>
+<div class="pair"><img src="pictures/tokyo-after.jpg" alt="Tall neon signs lie on a wet road at night" loading="lazy" width="960" height="540"><img class="old" src="pictures/tokyo-before.jpg" alt="" loading="lazy" width="960" height="540"><i>Today</i><i>Next</i><input type="range" value="50" aria-label="Midnight Loop: how much of today's picture you see"></div>
+<h3><a href="vector-tide/#tokyo">Midnight Loop</a></h3>
+<p>Neon that lights the road. Someone is watching from the roofs.</p>
+</article>
+<article>
+<div class="pair"><img src="pictures/cloud-after.jpg" alt="Tall clouds in evening light beside a road in the sky" loading="lazy" width="960" height="540"><img class="old" src="pictures/cloud-before.jpg" alt="" loading="lazy" width="960" height="540"><i>Today</i><i>Next</i><input type="range" value="50" aria-label="Sun Sail: how much of today's picture you see"></div>
+<h3><a href="vector-tide/#cloud">Sun Sail</a></h3>
+<p>Clouds with depth, and the sun behind them.</p>
+</article>
+<article>
+<div class="pair"><img src="pictures/start-after.jpg" alt="Crowds and fountains at a start line" loading="lazy" width="960" height="540"><img class="old" src="pictures/start-before.jpg" alt="" loading="lazy" width="960" height="540"><i>Today</i><i>Next</i><input type="range" value="50" aria-label="The start line: how much of today's picture you see"></div>
+<h3><a href="vector-tide/#brisbane">Riverlight</a></h3>
+<p>All 24 circuits have a start line of their own, with a crowd that follows the race.</p>
+</article>
+</div>
 <footer>Version {{commit}}, {{date}}. Free, no ads, no accounts. Highway to Doom is an unofficial fan tribute.</footer>
 </main>
+<script>
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+for(const pair of document.querySelectorAll('.pair')){
+ const range=pair.querySelector('input');
+ const show=at=>{at=Math.min(100,Math.max(0,at));pair.style.setProperty('--at',at+'%');range.value=at};
+ const follow=e=>{const box=pair.getBoundingClientRect();show((e.clientX-box.left)/box.width*100)};
+ let held=false,touched=calm;
+ pair.addEventListener('pointerdown',e=>{held=touched=true;pair.setPointerCapture(e.pointerId);follow(e)});
+ pair.addEventListener('pointermove',e=>{if(held)follow(e)});
+ for(const end of ['pointerup','pointercancel'])pair.addEventListener(end,()=>held=false);
+ range.addEventListener('input',()=>{touched=true;show(+range.value)});
+ // Sweep once when a picture arrives, so people see that it moves.
+ new IntersectionObserver((seen,watch)=>{
+  if(!seen.some(s=>s.isIntersecting))return;
+  watch.disconnect();
+  const began=performance.now();
+  const step=now=>{
+   const t=(now-began)/1500;
+   if(touched||t>=1){if(!touched)show(50);return}
+   show(50+34*Math.sin(t*Math.PI*2)*(1-t));requestAnimationFrame(step);
+  };
+  if(!touched)requestAnimationFrame(step);
+ },{threshold:.7}).observe(pair);
+}
+</script>
 </body>
 </html>
