@@ -3,12 +3,37 @@
 // common is added once, to the shaders of those materials. With the values
 // below at rest each surface looks exactly as it did before: Low and Saver
 // never change them.
-import {ShaderChunk,ShaderLib} from './three.mjs';
+import {DepthTexture,LessEqualCompare,LinearFilter,ShaderChunk,ShaderLib} from './three.mjs';
 
 // Shaders keep these very arrays, so one assignment reaches all materials.
-// lamps: how much brighter than its paint a self-lit surface burns.
-export const light=new Float32Array([1,1,1,0]);
-export const LAMPS=0;
+// lamps  how much brighter than its paint a self-lit surface burns
+// sun    what sunshine gains on a lit surface, and sky the light from above
+// shade  how much of the sunshine a shadow takes away, 0 to 1
+export const light=new Float32Array([1,0,0,0]);
+export const LAMPS=0,SUN=1,SKY=2,SHADE=3;
+// The way to the sun in view space.
+export const sunWay=new Float32Array([0,1,0,0]);
+// What a self-lit colour keeps in the shade.
+export const shadeTint=new Float32Array([1,1,1,1]);
+// The road is one baked picture. It has a colour for sunshine of its own.
+export const deckSun=new Float32Array([1,1,1,1]);
+
+// Two shadow maps: a fine one around the ships and a wide one for the city.
+// Three copies the inputs of its shaders for each material, textures as well.
+// These have to stay the same for all of them. Without shadows each is a single
+// texel, because a sampler that compares must never be left without a depth.
+function shadeMap(){
+ const map=new DepthTexture(1,1);
+ map.compareFunction=LessEqualCompare;
+ map.minFilter=map.magFilter=LinearFilter;
+ map.clone=()=>map;
+ map.needsUpdate=true;
+ return map;
+}
+export const shadeMaps=[shadeMap(),shadeMap()];
+// From view space into each map, and the metres that one of its texels covers.
+export const toShade=[new Float32Array(16),new Float32Array(16)];
+export const texels=new Float32Array([.1,.1,0,0]);
 
 // A self-lit colour is a lamp when it is pale or vivid. Dark paint is a wall at
 // night or an unlit pane. Burning it as well would lay a grey film on the city.
@@ -18,41 +43,114 @@ export function burning(value){
  return t*t*(3-2*t);
 }
 
-const burn=`
-uniform vec4 surfaceLight;
-float top3(vec3 c){return max(c.r,max(c.g,c.b));}
-float burning(vec3 paint){return smoothstep(${lampLow},${lampHigh},top3(paint));}
+const shared=`
+	uniform vec4 surfaceLight,surfaceSun,surfaceTexel;
+	uniform mat4 surfaceToNear,surfaceToFar;
+	uniform highp sampler2DShadow surfaceNear,surfaceFar;
+	// A tent three texels wide from four filtered samples: a soft edge that moves
+	// smoothly, without grain.
+	float shadeTent(highp sampler2DShadow map,vec3 q){
+	 float size=float(textureSize(map,0).x);
+	 vec2 at=q.xy*size,base=floor(at+.5),f=at+.5-base;
+	 vec2 a=3.-2.*f,b=1.+2.*f,lo=(base-.5+(2.-f)/a-1.)/size,hi=(base-.5+f/b+1.)/size;
+	 return (a.x*a.y*textureLod(map,vec3(lo,q.z),0.)
+	  +b.x*a.y*textureLod(map,vec3(hi.x,lo.y,q.z),0.)
+	  +a.x*b.y*textureLod(map,vec3(lo.x,hi.y,q.z),0.)
+	  +b.x*b.y*textureLod(map,vec3(hi,q.z),0.))/16.;
+	}
+	// How much of the sun reaches this point, from 0 to 1. Look from a little off
+	// the surface, further where the light only grazes it: the filter is wider
+	// than a texel, and the surface must not shade itself.
+	float sunshine(vec3 p,vec3 n){
+	 float facing=dot(n,surfaceSun.xyz);
+	 if(facing<=0.)return 0.;
+	 n*=.5*facing+1.7*sqrt(max(0.,1.-facing*facing));
+	 vec3 q=(surfaceToNear*vec4(p+n*surfaceTexel.x,1.)).xyz;
+	 vec2 rim=abs(q.xy-.5);
+	 float fine=smoothstep(.49,.42,max(rim.x,rim.y)),sun=1.;
+	 if(fine<1.){
+	  vec3 far=(surfaceToFar*vec4(p+n*surfaceTexel.y,1.)).xyz;
+	  rim=abs(far.xy-.5);
+	  float reach=smoothstep(.49,.4,max(rim.x,rim.y));
+	  if(reach>0.&&far.z<1.)sun=mix(1.,shadeTent(surfaceFar,far),reach);
+	 }
+	 if(fine>0.&&q.z<1.)sun=mix(sun,shadeTent(surfaceNear,q),fine);
+	 return sun;
+	}
 `;
-// A material may already carry the shared glow colour of tune.mjs. Take it out
-// first, so that a lamp burns the same whichever way it was lit.
-const lift=`
- #ifdef RACE_DECK
- {
-  // Only the neon set into the deck burns. The grain and the painted lines are
-  // grey: they lie on the road and must stay as quiet as it is. The define says
-  // how much vivid paint counts as neon: a road that is a rainbow is a road.
-  float vivid=top3(outgoingLight);
-  vivid=vivid>0.?1.-min(outgoingLight.r,min(outgoingLight.g,outgoingLight.b))/vivid:0.;
-  outgoingLight*=mix(1.,surfaceLight.x,RACE_DECK*burning(outgoingLight)*smoothstep(.45,.75,vivid));
- }
- #elif defined(OPAQUE)
- {
-  float heat=top3(diffuse);
-  vec3 paint=outgoingLight/max(1.,heat);
-  heat=max(heat,surfaceLight.x);
-  #ifdef USE_MAP
-   // A sign with a dark ground is a light box. A pale one is paper: it is read
-   // by the light that falls on it, and would only turn white.
-   heat=mix(heat,1.,smoothstep(.1,.32,dot(textureLod(map,vec2(.5),16.).rgb,vec3(.3,.5,.2))));
-  #endif
-  outgoingLight=paint*mix(1.,heat,burning(paint));
- }
- #endif
-`;
+const inputs=lib=>Object.assign(lib.uniforms,{
+ surfaceLight:{value:light},surfaceSun:{value:sunWay},surfaceTexel:{value:texels},
+ surfaceToNear:{value:toShade[0]},surfaceToFar:{value:toShade[1]},
+ surfaceNear:{value:shadeMaps[0]},surfaceFar:{value:shadeMaps[1]}
+});
+function replace(text,old,now){
+ if(!text.includes(old))throw Error('Three\'s shader has changed: '+old);
+ return text.replace(old,now);
+}
 
-const own='vec3 outgoingLight = reflectedLight.indirectDiffuse;';
-const basic=ShaderLib.basic;
-if(!basic.fragmentShader.includes(own))throw Error('The self-lit shader has changed');
-basic.uniforms.surfaceLight={value:light};
-basic.fragmentShader=burn+basic.fragmentShader.replace(own,own+lift);
-void ShaderChunk;
+// Self-lit surfaces. A material may already carry the shared glow colour of
+// tune.mjs. Take it out first, so that a lamp burns the same whichever way it
+// was lit. What is no lamp is paint: it darkens in the shade.
+const lift=`
+	#if defined(RACE_DECK)||defined(OPAQUE)
+	{
+	 #ifdef RACE_DECK
+	  // Only the neon set into the deck burns. The grain and the painted lines are
+	  // grey: they lie on the road and must stay as quiet as it is. The define says
+	  // how much vivid paint counts as neon: a road that is a rainbow is a road.
+	  vec3 paint=outgoingLight;
+	  float vivid=top3(paint);
+	  vivid=vivid>0.?1.-min(paint.r,min(paint.g,paint.b))/vivid:0.;
+	  float lamp=RACE_DECK*burning(paint)*smoothstep(.45,.75,vivid),heat=surfaceLight.x;
+	 #else
+	  float heat=top3(diffuse);
+	  vec3 paint=outgoingLight/max(1.,heat);
+	  float lamp=burning(paint);
+	  heat=max(heat,surfaceLight.x);
+	  #ifdef USE_MAP
+	   // A sign with a dark ground is a light box. A pale one is paper: it is read
+	   // by the light that falls on it, and would only turn white.
+	   heat=mix(heat,1.,smoothstep(.1,.32,dot(textureLod(map,vec2(.5),16.).rgb,vec3(.3,.5,.2))));
+	  #endif
+	 #endif
+	 outgoingLight=paint*mix(1.,heat,lamp);
+	 if(surfaceLight.w>0.){
+	  // These surfaces bring no normals. A line has none at all: it is lit.
+	  vec3 a=dFdx(vAtSurface),b=dFdy(vAtSurface),n=cross(a,b);
+	  float area=dot(n,n);
+	  n=area>1e-5*dot(a,a)*dot(b,b)?n*inversesqrt(area):surfaceSun.xyz;
+	  float sun=sunshine(vAtSurface,n)*smoothstep(0.,.2,dot(n,surfaceSun.xyz));
+	  #ifdef RACE_DECK
+	   vec3 day=mix(surfaceTint.rgb,surfaceDeck.rgb,sun);
+	  #else
+	   vec3 day=mix(surfaceTint.rgb,vec3(1.),sun);
+	  #endif
+	  outgoingLight*=mix(day,vec3(1.),lamp);
+	 }
+	}
+	#endif
+`;
+const basic=ShaderLib.basic,own='vec3 outgoingLight = reflectedLight.indirectDiffuse;';
+inputs(basic);
+basic.uniforms.surfaceTint={value:shadeTint};
+basic.uniforms.surfaceDeck={value:deckSun};
+basic.vertexShader='varying vec3 vAtSurface;\n'+replace(basic.vertexShader,'#include <fog_vertex>','#include <fog_vertex>\n\tvAtSurface=mvPosition.xyz;');
+basic.fragmentShader=`${shared}
+	uniform vec4 surfaceTint,surfaceDeck;
+	varying vec3 vAtSurface;
+	float top3(vec3 c){return max(c.r,max(c.g,c.b));}
+	float burning(vec3 paint){return smoothstep(${lampLow},${lampHigh},top3(paint));}
+`+replace(basic.fragmentShader,own,own+lift);
+
+// Lit surfaces. Each scene has one sun, and it is the first directional light.
+for(const kind of ['lambert','phong','standard','physical','toon'])inputs(ShaderLib[kind]);
+ShaderChunk.lights_pars_begin=shared+ShaderChunk.lights_pars_begin;
+ShaderChunk.lights_fragment_begin=replace(replace(ShaderChunk.lights_fragment_begin,
+ 'getDirectionalLightInfo( directionalLight, directLight );',
+ `getDirectionalLightInfo( directionalLight, directLight );
+		#if UNROLLED_LOOP_INDEX == 0
+		directLight.color*=1.+surfaceLight.y;
+		if(surfaceLight.w>0.)directLight.color*=mix(1.,sunshine(geometryPosition,geometryNormal),surfaceLight.w);
+		#endif`),
+ 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )',
+ 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )*(1.+surfaceLight.z)');

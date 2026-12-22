@@ -4,8 +4,13 @@
 // heat   how much brighter than their paint lamps burn (1 is plain paint)
 // spill  how much of that light spreads around them
 // deck   how much of the vivid paint on the road is neon
-const day={heat:1.4,spill:.13,deck:1};
-const night={heat:2.1,spill:.24,deck:1};
+// high   how high the sun or the moon stands, in degrees
+// sun    what sunshine gains on lit surfaces, and sky the light from above
+// shade  how much of the sunshine a shadow takes away
+// tint   what a self-lit colour keeps in the shade: red, green, blue
+// road   what the road gains in the sunshine: red, green, blue
+const day={heat:1.4,spill:.13,deck:1,high:40,sun:.26,sky:-.05,shade:.92,tint:[.58,.62,.75],road:[1.95,1.8,1.6]};
+const night={heat:2.1,spill:.24,deck:1,high:44,sun:.16,sky:-.03,shade:.7,tint:[.68,.7,.82],road:[1.3,1.3,1.38]};
 
 const table={
  brisbane:{heat:1.6,spill:.18},
@@ -28,7 +33,7 @@ const table={
  sf:{},
  melbourne:{heat:1.8,spill:.22},
  sydney:{},
- asgard:{heat:1.4,spill:.24,deck:.1},
+ asgard:{heat:1.4,spill:.24,deck:.1,road:[1.15,1.15,1.15]},
  atlantis:{heat:1.7,spill:.24},
  wakanda:{heat:1.5,spill:.16},
  moon:{heat:1.9,spill:.24}
