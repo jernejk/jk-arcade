@@ -85,7 +85,7 @@ const oar=(color,inner=1.8,outer=5.4)=>m=>{ m.beam(white,[-inner,0,0],[outer-.8,
 const sweep=u=>u<.36?mix(.62,-.5,ease(0,.36,u)):u<.5?-.5:mix(-.5,.62,ease(.5,1,u)), depth=u=>u>.02&&u<.37?-.225:-.07
 const pull=(blade,side,u)=>{ const q=sweep(u); blade.rotation.set(0,side>0?-q:PI+q,depth(u)) }
 
-const crews=['#ffb52e','#ff5a6e'], stroke=2.6, bench=2.75, seats=8
+const stroke=2.6, bench=2.75, seats=8
 function regatta(s,ctx,crew) {
   const lap=round(232,-168,60,30), poses=[{},{}], p={}, q={}
   // Buoys on both straights, so that nobody has an excuse.

@@ -17,11 +17,10 @@ import { machines } from './city-valley-machines.mjs'
 import { book, strip } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lot, ibis } from './city-valley-works.mjs'
-import { lights } from './city-valley-shops.mjs'
-import { river, roadside, footing, verge, court, cluster, show, loft, troupe, circuit, plainly, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda, sail } from './city-bne-life.mjs'
+import { river, roadside, footing, verge, court, cluster, show, loft, troupe, circuit, plainly, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda } from './city-bne-life.mjs'
 import { rand } from './tracks.mjs'
 
-const { PI, sin, cos, abs, max, min, floor, hypot, atan2 }=Math
+const { PI, sin, cos, abs, max, floor, hypot, atan2 }=Math
 const TAU=PI*2, both=[-1,1]
 const amber='#ffd9a0', cream=0xfff4e2, gilt=0xf2c15a
 

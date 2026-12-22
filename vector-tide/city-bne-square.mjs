@@ -12,9 +12,9 @@ import { machines } from './city-valley-machines.mjs'
 import { lot } from './city-valley-works.mjs'
 import { roadside, verge, arched, wader, show, loft, troupe, circuit, lamp, bench, bin, bike, flowerbed, jacaranda } from './city-bne-life.mjs'
 
-const { PI, sin, cos, abs, max, min, hypot, atan2 }=Math
+const { PI, sin, cos, abs, max, min, atan2 }=Math
 const TAU=PI*2, both=[-1,1]
-const amber='#ffd9a0', cream=0xfff4e2, gilt=0xf2c15a, stone=0xf0d9b6, slab=0xb98d70, pave=[0xd9b48e,0xcba47e]
+const cream=0xfff4e2, gilt=0xf2c15a, stone=0xf0d9b6, slab=0xb98d70, pave=[0xd9b48e,0xcba47e]
 
 // City Hall stands on a square level with the road. Only its tower keeps its old height.
 export const cityHall={x:-74,z:296,yaw:1.41,up:16.65}
@@ -33,7 +33,7 @@ function kookaburra(crew,on) {
   const head=crew.part(m=>{
     m.ball(face,0,.75,0,1.32,8,6,1.05); m.drum(brown,0,1.35,-.1,.98,.5,.5,8,0,1)
     for(const k of both) { m.beam(night,[k*1.08,.95,.72],[k*1.24,.85,-.7],.34,.4); m.block('#fff7dc',k*.92,.98,.98,.3,.3,.16); m.block(0x140f14,k*.92,.98,1.08,.16,.18,.08) }
-    m.hull(night,[[-.62,.42,1],[.62,.42,1],[.62,1,.95],[-.62,1,.95]].map(p=>p),[[-.2,.5,3.3],[.2,.5,3.3],[.2,.62,3.3],[-.2,.62,3.3]])
+    m.hull(night,[[-.62,.42,1],[.62,.42,1],[.62,1,.95],[-.62,1,.95]],[[-.2,.5,3.3],[.2,.5,3.3],[.2,.62,3.3],[-.2,.62,3.3]])
   },{on:body,at:[0,3.05,.25]})
   const jaw=crew.part(m=>m.hull('#f0b460',[[-.52,-.2,0],[.52,-.2,0],[.52,.08,0],[-.52,.08,0]],[[-.14,.02,2],[.14,.02,2],[.14,.1,2],[-.14,.1,2]]),{on:head,at:[0,.36,.95]})
   return {body,head,jaw}
@@ -300,7 +300,7 @@ function walks(s,ctx,town,arts) {
   verge(s,course,{from:.9,to:.956,side:1,wide:29,ground:0,bands:[[2.1,0xfff0d2],[11.6,...pave],[12.4,0xfff0d2],[99,0xe3c8a4,0xd9bc96]]}); verge(s,course,{from:.956,to:.9755,side:1,wide:9,ground:0})
   for(const [p,side,off] of [[.8715,-1,6.8],[.887,-1,4.4],[.9,-1,6.8],[.9285,-1,6.8],[.9475,-1,6.8],[.9625,-1,6.8],[.9025,1,4.6],[.9225,1,6.8],[.933,1,6.8],[.944,1,6.8],[.9655,1,6.8]])put(p,side,off,0,()=>lamp(s,ctx.air,10.5))
   for(const [p,side,off,h] of [[.8665,-1,9.6,10],[.9565,-1,7.6,8],[.969,-1,7.6,8],[.9265,1,9.8,9.6],[.9365,1,9.8,9.6],[.9605,1,7.7,8],[.9715,1,7.7,8]])put(p,side,off,0,()=>{ s.stand(0xe7c9a4,0,0,0,3.2,.8,3.2); s.stand(0x5aa35a,0,.8,0,2.7,.3,2.7); jacaranda(s,0,1,0,h,Math.round(p*1000),false) })
-  for(const [i,[p,side,off]] of [[.8785,-1,7.4],[.9465,-1,6.6],[.9285,1,8.6],[.9515,1,8.6]].entries())put(p,side,off,0,yaw=>{ bench(s); const {spots}=p<.91?town:arts; for(const x of [-1.2,1.3])spots.push({at:s.world(x,.03,.15),yaw,clip:x<0?'eat':'talk'===0?'talk':i%2?'sit':'phone',look:{wear:x<0?['mane']:[]}}); s.at(s.x+4.4*s.c,s.y,s.z-4.4*s.s,yaw); bin(s,i%2?0xff7a5c:0xffcf3a) })
+  for(const [i,[p,side,off]] of [[.8785,-1,7.4],[.9465,-1,6.6],[.9285,1,8.6],[.9515,1,8.6]].entries())put(p,side,off,0,yaw=>{ bench(s); const {spots}=p<.91?town:arts; for(const x of [-1.2,1.3])spots.push({at:s.world(x,.03,.15),yaw,clip:x<0?'eat':'sit',look:{wear:x<0?['mane']:[]}}); s.at(s.x+4.4*s.c,s.y,s.z-4.4*s.s,yaw); bin(s,i%2?0xff7a5c:0xffcf3a) })
   for(const [p,side,off,w] of [[.8745,-1,8,7],[.9335,-1,9,7],[.9545,-1,12,7],[.9075,1,4.4,8],[.9215,1,9.8,7],[.948,1,9.8,7]])put(p,side,off,0,()=>flowerbed(s,w,2,Math.round(p*997)))
   for(let i=0;i<3;i++)put(.9075+i*.0011,-1,5.4,.5,()=>bike(s,[0xffcf3a,0xf4f1ea,0x2fb5a8][i]))
   const path=(from,to,side,a,b,n=6)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,a,.05).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,b,.05).at)]

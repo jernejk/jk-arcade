@@ -15,10 +15,10 @@ import { book } from './city-valley-screens.mjs'
 import { lot } from './city-valley-works.mjs'
 import { lights } from './city-valley-shops.mjs'
 import { type } from './city-bne-gardens.mjs'
-import { roadside, footing, verge, court, arched, wader, show, troupe, shade, lamp, bench, bin, bike, parasol, table, stool, flowerbed, jacaranda, hedge } from './city-bne-life.mjs'
+import { roadside, footing, verge, court, arched, wader, show, troupe, shade, lamp, bench, bin, bike, parasol, table, stool, flowerbed, jacaranda } from './city-bne-life.mjs'
 import { rand } from './tracks.mjs'
 
-const { PI, sin, cos, abs, max, min, floor, hypot, atan2 }=Math
+const { PI, sin, cos, max, min, floor, hypot, atan2 }=Math
 const TAU=PI*2, both=[-1,1]
 const amber='#ffd9a0', cream=0xfff4e2, gilt=0xf2c15a, stone=0xf0d9b6
 
@@ -57,13 +57,14 @@ function pagoda(s,ctx,crew,{at:[X,Y,Z],yaw,on,world},{spots}) {
     for(let i=0;i<9;i++) { const q=p((i+.6)/9.4), e=p((i+1.45)/9.4), l=v=>[v[0],v[1]-1.25,v[2]]; s.face(five[i%5],l(q),l(e),e,q); s.face(five[i%5],l(e),l(q),q,e) }
   }
   for(let i=0;i<8;i++) { const a=i*TAU/8+.2; if(i!==0&&i!==1)s.drum([0x3f8a58,0x5aa35a][i%2],15.2*cos(a),-.1,15.2*sin(a),2.1,1,1.9,6,i,1) }
-  for(const [x,z] of [[-5.4,13.4],[5.4,13.4]]) { s.stand(stone,x,0,z,1.2,2.2,1.2); s.block(amber,x,2.8,z,1,1.1,1); s.drum(0xa98a78,x,3.3,z,1.3,.1,.9,4,PI/4,1); ctx.air.halo(world(x,2.9,z),'#ffc070',4.4,.3) }
-  for(const [x,z,turn,clip] of [[-1.6,11.4,PI,'mourn'],[1.4,11,PI,'mourn'],[-8.8,9.6,2.4,'photo'],[9.6,-7,.6,'idle'],[-10.6,2,PI/2,'lean']])spots.push({at:world(x,.06,z),yaw:yaw+turn,clip,look:{wear:clip==='mourn'?['mane']:[]}})
-  // It gave up chips for it. It has not moved from that spot since.
+  for(const [x,z] of [[-7.6,12.4],[7.6,12.4]]) { s.stand(stone,x,0,z,1.2,2.2,1.2); s.block(amber,x,2.8,z,1,1.1,1); s.drum(0xa98a78,x,3.3,z,1.3,.1,.9,4,PI/4,1); ctx.air.halo(world(x,2.9,z),'#ffc070',4.4,.3) }
+  for(const [x,z,turn,clip] of [[-4.6,14.8,1.9,'mourn'],[4.8,14.4,-1.8,'mourn'],[-9.6,8.6,1.2,'photo'],[9.6,-7,.6,'idle'],[-10.6,2,PI/2,'lean']])spots.push({at:world(x,.06,z),yaw:yaw+turn,clip,look:{wear:clip==='mourn'?['mane']:[]}})
+  // In front of the door, a metre and a half off the ground. It gave up chips for it.
   const bird=wader(crew,on)
-  bird.legs.forEach((leg,k)=>{ leg.rotation.set(-1.3,0,both[k]*-1.25); leg.scale.setScalar(.8) }); bird.wings.forEach((w,k)=>{ w.rotation.set(-.5,0,both[k]*.75) }); bird.neck.rotation.x=-.12; bird.head.rotation.x=.24
-  const seat=crew.part(m=>{ for(let i=0;i<8;i++) { const a=i*TAU/8, b=a+.5; m.tri('#ffe9b0',2.1*cos(a),0,2.1*sin(a),2.6*cos(a+.2),0,2.6*sin(a+.2),2.1*cos(b),0,2.1*sin(b)); m.tri('#ffe9b0',2.1*cos(b),0,2.1*sin(b),2.6*cos(a+.2),0,2.6*sin(a+.2),2.1*cos(a),0,2.1*sin(a)) } },{on,at:[8.4,.2,12.6]})
-  return time=>{ bird.body.position.set(8.4,3.5+.5*sin(time*.7),12.6); bird.body.rotation.y=.16*sin(time*.23); show(bird.body,.95); seat.rotation.y=time*.3; seat.position.y=1.5+.5*sin(time*.7) }
+  bird.legs.forEach((leg,k)=>{ leg.rotation.set(-1.3,0,both[k]*-1.25); leg.scale.setScalar(.8) }); bird.wings.forEach((w,k)=>{ w.rotation.set(-.5,0,both[k]*.75) }); bird.neck.rotation.x=.3; bird.head.rotation.x=.24
+  const seat=crew.part(m=>{ for(const r of [2.1,3.2])for(let i=0;i<10;i++) { const a=i*TAU/10, b=a+.36, e=a+.18, q=[[r*cos(a),0,r*sin(a)],[(r+.6)*cos(e),0,(r+.6)*sin(e)],[r*cos(b),0,r*sin(b)]]; m.face('#ffe9b0',...q); m.face('#ffe9b0',...q.reverse()) } },{on,at:[0,.2,13.6]})
+  ctx.air.halo(world(0,5,13),'#ffd890',7,.3)
+  return time=>{ const lift=.5*sin(time*.7); bird.body.position.set(0,5+lift,13.6); bird.body.rotation.set(-.42,.16*sin(time*.23),0); show(bird.body,1.3); seat.rotation.y=time*.3; seat.position.y=2.2+lift }
 }
 
 // ── The kiosk ───────────────────────────────────────────────────────────────
@@ -351,10 +352,10 @@ function walks(s,ctx,green,stop) {
     put(p,side,off,0,()=>{ s.stand(0xe7c9a4,0,0,0,3.2,.8,3.2); s.stand(0x5aa35a,0,.8,0,2.7,.3,2.7); jacaranda(s,0,1,0,h,Math.round(p*1000),false) })
   // In the middle of the big bend: the oldest jacaranda in the city. Everybody turns around it.
   { const {at:[x,y,z]}=at(.8505,1,20,0); s.at(x,y,z,0); s.drum(0xb98d70,0,-y-1,0,12.4,11.6,y+1,14,0,0); s.drum(0x69b356,0,-.1,0,11.6,11.6,.2,14,0,1); for(let i=0;i<14;i++) { const a=i*TAU/14, b=a+TAU/14; s.beam(stone,[11.4*cos(a),.4,11.4*sin(a)],[11.4*cos(b),.4,11.4*sin(b)],.8,1.1,false) } jacaranda(s,0,.1,0,20,851); s.at() }
-  for(const [i,[p,side]] of [[.7505,-1],[.7765,-1],[.8045,1],[.8245,1],[.8725,1],[.8865,1]].entries())put(p,side,side<0?10.4:6.4,0,yaw=>{
+  for(const [i,[p,side]] of [[.7458,-1],[.7765,-1],[.8045,1],[.8245,1],[.8725,1],[.8865,1]].entries())put(p,side,side<0?10.4:6.4,0,yaw=>{
     bench(s); const {spots}=p<.79?green:stop; for(const x of [-1.2,1.3])spots.push({at:s.world(x,.03,.15),yaw,clip:(x<0)===(i%2>0)?'eat':'sit',look:{wear:x<0?['mane']:[]}})
     if(i%2) { s.at(s.x+4.4*s.c,s.y,s.z-4.4*s.s,yaw); bin(s,[0xffcf3a,0xff7a5c][i%4>1?1:0]) } })
-  for(const [p,side,w] of [[.7425,-1,9],[.764,-1,9],[.782,-1,9],[.7425,1,9],[.8115,1,8],[.8205,1,8],[.8305,1,8],[.8655,1,8],[.8795,1,8],[.8935,1,8]])put(p,side,side<0?11.2:p<.79?11:7,0,()=>flowerbed(s,w,2,Math.round(p*997)))
+  for(const [p,side,w] of [[.7418,-1,7],[.764,-1,9],[.782,-1,9],[.7425,1,9],[.8115,1,8],[.8205,1,8],[.8305,1,8],[.8655,1,8],[.8795,1,8],[.8935,1,8]])put(p,side,side<0?11.2:p<.79?11:7,0,()=>flowerbed(s,w,2,Math.round(p*997)))
   for(let i=0;i<3;i++)put(.8168+i*.0011,1,5.8,.5,()=>bike(s,[0xffcf3a,0xf4f1ea,0xd9485a][i]))
   const path=(from,to,side,a,b,n=8)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,a,.05).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,b,.05).at)]
   green.loops.push({points:path(.74,.787,-1,3.2,7),walkers:9},{points:path(.754,.7955,1,3,4.2),walkers:5})
