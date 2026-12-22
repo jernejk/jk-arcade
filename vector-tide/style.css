@@ -85,7 +85,9 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
 .instruments{right:max(var(--edge),env(safe-area-inset-right));top:var(--t);display:flex;gap:6px;pointer-events:auto}
 .instruments button{height:44px;width:44px;padding:0;font-size:1.3rem;border-radius:11px}
 .gauge{font:var(--title);font-size:clamp(25px,4.3vw,56px);top:var(--t);font-variant-numeric:tabular-nums}
-.gauge small,#dash small{font-size:.48em;letter-spacing:.04em;color:#e4f4ff}
+/* On a phone nothing in the HUD is smaller than 11 px, and what you tap is 44 px high. */
+.gauge small,#dash small{font-size:max(11px,.48em);letter-spacing:.04em;color:#e4f4ff}
+#hud #light-note small{font-size:max(11px,.98em)}
 #rank{left:max(var(--edge),env(safe-area-inset-left));color:var(--yellow)}
 /* The place before hangs above or below the digit and is only seen while it rolls. */
 #rank .place,#rank .place i{display:inline-block;position:relative;font-style:inherit}
@@ -99,10 +101,11 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
 #chronos.final::after{content:'';position:absolute;inset:calc(100% + 4px) 0 auto;height:8px;background:repeating-conic-gradient(#fff 0 25%,#101a35 0 50%) 0 0/8px 8px;transform:skewX(-14deg)}
 #map{top:calc(var(--t) + clamp(50px,6vw,73px));left:calc(max(5px,env(safe-area-inset-left)));width:clamp(103px,16vw,212px);filter:drop-shadow(0 1px 3px #031327bc)}
 #item,#effect-label{right:max(var(--edge),env(safe-area-inset-right));font-size:.95em;border-radius:8px;padding:.43em .72em;background:#0c1a31e6;color:var(--aqua);border:1px solid currentColor;top:calc(var(--t) + 55px)}
-#effect-label{top:calc(var(--t) + 98px);border:none;color:var(--paper);font-size:.86em;background:linear-gradient(var(--aqua) 0 0) 0 100%/calc(var(--left,0)*100%) 3px no-repeat,#0c1a31e6}
+#effect-label{top:calc(var(--t) + 104px);border:none;color:var(--paper);font-size:.86em;background:linear-gradient(var(--aqua) 0 0) 0 100%/calc(var(--left,0)*100%) 3px no-repeat,#0c1a31e6}
 #item{display:flex;align-items:center;gap:.5em}
+#hud #item{min-height:44px}
 #item svg{width:1.45em;height:1.45em;fill:currentColor}
-#item kbd{font:inherit;font-size:.8em;line-height:1;padding:.26em .4em;border:1px solid currentColor;border-radius:4px}
+#item kbd{font:inherit;font-size:max(11px,.8em);line-height:1;padding:.26em .4em;border:1px solid currentColor;border-radius:4px}
 #item::after{content:'';position:absolute;inset:-1px;border:2px solid currentColor;border-radius:inherit;opacity:0;pointer-events:none}
 /* A drift counts its three steps next to its name. */
 #effect-label[data-step]::after{content:'◇◇◇';margin-left:.5em;letter-spacing:.08em;color:#8fdcff}
@@ -217,13 +220,14 @@ body:has(#pad.motion) .line-place::after{animation:unroll .55s .3s cubic-bezier(
  #menu[data-screen=pilot]>.home-caption{display:none}
 }
 @media(max-aspect-ratio:118/100) and (max-height:726px){
- #hud:not(.no-touch) #dash{top:calc(var(--t) + 50px);bottom:auto;left:44%;min-width:87px;font-size:21px}
+ /* Clear of the chequers that hang under the clock on the last lap. */
+ #hud:not(.no-touch) #dash{top:calc(var(--t) + 56px);bottom:auto;left:44%;min-width:87px;font-size:21px}
  #hud:not(.no-touch) #dash .power{margin-top:4px}
- #hud:not(.no-touch) #dash #powertext{font-size:10px}
+ #hud:not(.no-touch) #dash #powertext{font-size:11px}
 }
 @media(min-aspect-ratio:118/100) and (max-width:745px){
  #dash{min-width:15vw;font-size:clamp(20px,3.9vw,29px)}
- #powertext{font-size:10px}
+ #powertext{font-size:11px}
 }
 @media(horizontal-viewport-segments:2){
  #world{--seam:vertical}#chronos{left:35%}#dash{left:69%}#banner,#count,#toast{left:32%}

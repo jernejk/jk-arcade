@@ -209,5 +209,10 @@ for(const motion of [true,false])test('The race HUD '+(motion?'moves only when s
  const box=await card.evaluate(e=>{const r=e.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();
   return {inside:r.left>=0&&r.right<=innerWidth,clear:r.left>=m.right||r.top>=m.bottom||r.bottom<=m.top,flat:getComputedStyle(e).transform==='none'}});
  assert.deepEqual(box,{inside:true,clear:true,flat:true});
+ // What a finger wants is at least 44 px high and wide, and no text is under 11.
+ assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#hud *,#pad *')].filter(e=>e.checkVisibility()).map(e=>{
+  const name=e.id||e.dataset.drive||e.textContent.trim(),size=parseFloat(getComputedStyle(e).fontSize),words=[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim());
+  return e.matches('button')&&Math.min(e.offsetWidth,e.offsetHeight)<44?name+' '+e.offsetWidth+' × '+e.offsetHeight:words&&size<11?name+' '+size+' px':'';
+ }).filter(Boolean)),[]);
  assert.deepEqual(errors,[]);
 });

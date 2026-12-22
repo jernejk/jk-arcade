@@ -48,7 +48,7 @@
   gap: clamp(2px, .6vh, 5px);
   color: white;
   font: inherit;
-  font-size: clamp(10px, 1.8vmin, 13px);
+  font-size: clamp(11px, 1.8vmin, 13px);
   font-weight: 900;
   font-style: italic;
   letter-spacing: .075em;
