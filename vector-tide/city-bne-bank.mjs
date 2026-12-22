@@ -215,18 +215,9 @@ function boatPool(ctx) {
   ctx.place(b,0,0,0)
 }
 
-function letters(ctx) {
-  const b=new Section()
-  const palette=['#ff7796','#ffbd42','#ffffc4','#4ffacb','#fff1e5','#6acfff','#de88ff','#ff8e63']
-  b.block(0xdab997,0,28.4,0,80,2.6,12)
-  type(b,'BRISBANE',0,35,2,1.52,palette,3)
-  for(const side of sides) b.block(0x7d6a66,side*33,14,0,5,28,4)
-  ctx.place(b,218,0,195,1.12)
-}
-
+// The big letters stand behind the next bend now, in front of a lawn (city-bne-return.mjs).
 export function parklands(ctx) {
   arbour(ctx)
   streets(ctx)
   boatPool(ctx)
-  letters(ctx)
 }
