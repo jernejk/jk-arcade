@@ -25,11 +25,21 @@ function listen(p){
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  return errors;
 }
+// A page with nothing on it but the canvas. A grid takes its shaders along when it
+// goes, and the next one builds the same ones again. Without a graphics chip that
+// takes far longer than the pictures. So the first grid only steps aside.
+const empty=`<canvas style="width:100vw;height:100vh"></canvas><script>
+let aside;
+function line(v,race){
+ if(!aside&&v.crew.children.length)v.crew.remove(...aside=[...v.crew.children]);
+ v.grid(race);
+}
+</script>`;
 
 test('Each power-up is there to see, with and without motion, and a frozen race repeats its pixels in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({viewport:{width:480,height:300},serviceWorkers:'block'}),errors=listen(p);
- await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:'<canvas style="width:100vw;height:100vh"></canvas>'}));
+ await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:empty}));
  await p.goto(base+'pose.html');
  const shots=await p.evaluate(async()=>{
   const {Visuals}=await import('./render.mjs');
@@ -53,12 +63,14 @@ test('Each power-up is there to see, with and without motion, and a frozen race 
   };
   // Which draw belongs to a power-up. Without motion a Ripple is three rings.
   const mesh={comet:'Comet',veil:'Veil',pulse:'Ripple',tow:'Cords',flux:'Cords'};
+  // Software rendering takes seconds for a frame of the whole city. The frames on
+  // the way there are posed like all others, but only the ones we compare are drawn.
+  const {renderer}=v,render=renderer.render;
   for(const [pilot,key] of Object.keys(items).entries())for(const motion of [true,false]){
    const race=new Race(c,pilots,{pilot}),{me}=race;
-   v.grid(race);race.time=8;race.layout.length=0;
+   line(v,race);race.time=8;race.layout.length=0;
    const rivals=race.racers.filter(a=>a!==me);
    Object.assign(me,{s:c.length*.55,x:0,speed:78,wait:0});
-   // Twenty pictures a second are plenty here: software rendering is slow.
    const run=n=>{for(;n--;){
     for(let k=0;k<6;k++){
      race.tick({steer:0,gas:1,brake:0,drift:false});
@@ -67,15 +79,19 @@ test('Each power-up is there to see, with and without motion, and a frozen race 
     }
     v.draw(6*step,'race',motion);
    }};
+   renderer.render=()=>{};
    run(4);
    me.item=key;race.use(me);
    run(8);
+   renderer.render=render;
+   // The city's wide shadow map holds for eight frames, then catches up with the
+   // camera. Ask for a new one, or that lands between two pictures now and then.
+   v.shade.renew();
    v.draw(0,'race',motion);const first=read();
    v.draw(0,'race',motion);const again=read();
-   v.renderer.render(v.scene,v.cam);const on=read();
    const show=v.crew.getObjectByName(key==='pulse'&&!motion?'Rings':mesh[key]),drawn=show.visible;
-   show.visible=false;v.renderer.render(v.scene,v.cam);const off=read();
-   shots.push({key,motion,drawn,changed:differ(first,again,1),seen:differ(on,off,24)});
+   show.visible=false;renderer.render(v.scene,v.cam);const off=read();
+   shots.push({key,motion,drawn,changed:differ(first,again,1),seen:differ(again,off,24)});
   }
   return shots;
  });
@@ -90,7 +106,7 @@ test('Each power-up is there to see, with and without motion, and a frozen race 
 test('No flame and no trail flashes more than three times in a second in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({viewport:{width:320,height:200},serviceWorkers:'block'}),errors=listen(p);
- await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:'<canvas style="width:100vw;height:100vh"></canvas>'}));
+ await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:empty}));
  await p.goto(base+'pose.html');
  const found=await p.evaluate(async()=>{
   const {Visuals}=await import('./render.mjs');
@@ -101,16 +117,17 @@ test('No flame and no trail flashes more than three times in a second in '+engin
   const c=buildCourse(tracks.find(t=>t.id==='valley')),found=[];
   v.quality='low';v.resize('low'); // straight to the canvas, without a glow around it
   v.load(c);
+  v.scenery=v.water=v.pip=null; // nobody looks at the city here
   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,bytes=new Uint8Array(w*h*4),render=renderer.render;
   const linear=Float32Array.from({length:256},(_,i)=>{const s=i/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4});
-  // Nothing in the picture but the flames and the trails, on black.
-  const only=new Set(['Plasma','Wakes']);
+  // Nothing in the picture but the flames and the trails, on black: they are the
+  // only things on a layer of their own.
+  const own=5;
   const film=()=>{
-   const off=[],keep=new Set(),{background}=v.scene;
-   v.scene.traverse(o=>{if(only.has(o.name))for(let q=o;q;q=q.parent)keep.add(q)});
-   v.scene.traverse(o=>{if(!keep.has(o)&&o.visible&&!o.isLight){o.visible=false;off.push(o)}});
-   v.scene.background=null;render.call(renderer,v.scene,v.cam);v.scene.background=background;
-   for(const o of off)o.visible=true;
+   const {background}=v.scene;
+   v.scene.background=null;v.cam.layers.set(own);
+   render.call(renderer,v.scene,v.cam);
+   v.cam.layers.set(0);v.scene.background=background;
    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
    if(gl.isContextLost()||gl.getError())throw Error('WebGL read failed');
    const light=new Float32Array(w*h);
@@ -120,7 +137,8 @@ test('No flame and no trail flashes more than three times in a second in '+engin
   const rate=40;
   for(const pilot of pilots.keys())for(const boost of [0,.9]){
    const race=new Race(c,pilots,{pilot,solo:true,format:'trial'}),{me}=race,frames=[];
-   v.grid(race);race.time=8;race.layout.length=0;
+   line(v,race);race.time=8;race.layout.length=0;
+   v.crew.traverse(o=>{if(o.name==='Plasma'||o.name==='Wakes')o.layers.enable(own)});
    Object.assign(me,{s:c.length*.55,x:0,wait:0});
    renderer.render=()=>{};
    for(let i=0;i<3.2*rate;i++){
@@ -157,6 +175,9 @@ test('No flame and no trail flashes more than three times in a second in '+engin
 for(const motion of [true,false])test('The race HUD '+(motion?'moves only when something happens':'shows the same without moving')+' in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block',reducedMotion:motion?'no-preference':'reduce'}),errors=listen(p);
+ // Building the shaders of the first picture can take a minute without a graphics
+ // chip, and no tap gets through until then.
+ p.setDefaultTimeout(150000);
  // Hand the pilot an item and energy at fixed moments of the race.
  await p.addInitScript(()=>{window.moves=[];const animate=Element.prototype.animate;
   Element.prototype.animate=function(...a){window.moves.push(this.id||this.parentElement?.id||this.className?.baseVal||this.className||this.tagName);return animate.apply(this,a)}});
