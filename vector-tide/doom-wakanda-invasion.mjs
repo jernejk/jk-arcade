@@ -2,6 +2,7 @@ import {carve} from './doom-cast-forms.mjs';
 import {spearGuard} from './doom-vanguard.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
+import {bind} from './vigil-bind.mjs';
 
 const ink=0x221c32,slate='#34324a',obsidian='#252135',steambrown='#6a4451',red='#ee8061',
  copper='#d48159',amber='#fcd58e',cream='#ffe9bc',mint='#92eccc';
@@ -79,6 +80,7 @@ function outrider(k,g,i){
   leg.face(ivory,[x+d*.31,-1.68,z+.82],[x+d*.57,-1.66,z+.82],[x+d*.45,-1.83,z+1.42]);k.faces(root,leg);
   legs.push(root);
  }
+ bind(k,g);
  return ({t,p})=>{
   const onset=.571+i*.0021;
   const run=ramp(p,onset,onset+.0085);
@@ -143,6 +145,7 @@ function fighter(k,base,col,accent,style,j){
   }
   k.faces(arm,action);return [leg,arm];
  });
+ bind(k,g);
  return (t,p)=>{
   const move=ramp(p,.565+j*.0008,.587+j*.001);
   const step=t*6.5+j*1.62,brace=ramp(p,.583,.590);
@@ -213,6 +216,7 @@ export function wakandaInvasion(k){
  const defense=k.site(.597,-38,-3);
  defense.name='Wakandan defense line'; defense.userData.dynamic=true;landing(k,defense,20);
  const ranks=borderRanks(k,defense);
+ bind(k,defense,{skip:o=>!o.isMesh&&o.name!=='Wakandan spear file'});
  const troops=[
   fighter(k,defense,0x282739,'#ddd4eb','royal',0),
   fighter(k,defense,0xd33229,'#f2b657','guard',1)
