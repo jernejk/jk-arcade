@@ -404,7 +404,7 @@ export function look(camera){
  return camera.projectionMatrix.elements[5]/1.664;
 }
 export function draw(scene,pools,S,t,camera,lens,halo,shade){
- const eye=camera.position,near=(76*lens)**2,mid=(205*lens)**2,none=(1500*lens)**2;
+ const eye=camera.position,near=(70*lens)**2,mid=(190*lens)**2,none=(1500*lens)**2;
  for(let i=0;i<scene.parts.length;i++){
   const part=scene.parts[i];
   if(!planes.intersectsSphere(part.ball)||!act(part,S,t))continue;

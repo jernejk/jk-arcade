@@ -7,8 +7,7 @@ import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeo
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
-import {escarpment as battleground} from './war-ground.mjs';
-import {war} from './war.mjs';
+import {battlefield} from './war.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
@@ -480,7 +479,9 @@ function reinforcements(k,bank){
  }
  // The passing sites never overlap. Reuse the rig and move it only in
  // the interval between waves, keeping a seek independent of frame time.
- const waves=[[1.412,-37,16,1.379],[1.537,-42,20,1.491],[1.632,-34,13,1.594],[1.708,42,19,1.67]]
+ // The second one opens on the right: the sky on the left belongs to the
+ // belfry that comes down there.
+ const waves=[[1.412,-37,16,1.379],[1.537,42,20,1.491],[1.632,-34,13,1.594],[1.708,42,19,1.67]]
   .map(([at,x,r,begin])=>{
    const marker=k.site(at,x);marker.removeFromParent();
    return {marker,at,r,begin,side:Math.sign(x)};
@@ -612,7 +613,7 @@ function fallingAsh(k,stage,figure){
 }
 function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
- const {bank:escarpment,ground,light}=battleground(k,course,group),armies=war({parent:escarpment,ground,light,course,scene,camera,sky});
+ const {bank:escarpment,armies}=battlefield(k,course,group,{scene,camera,sky});
  const assemble=reinforcements(k,escarpment),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');

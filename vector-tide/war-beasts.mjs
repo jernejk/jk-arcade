@@ -132,6 +132,8 @@ function cantorPose({x=0,y=0,z=0,pitch=0,yaw=0,roll=0,ring=0,tongue=0,lid:open=0
 }
 const stalking=u=>stilts.map(([a,b],i)=>{const [h,z]=tread(u+[.25,.75,0,.5][i],6.6,.74,2.3);return [a*K.feet[0],K.ankle+h,b*K.feet[1]+z]});
 const still={x:0,y:0,z:0,pitch:0,yaw:0,roll:0,ring:0,tongue:0,lid:0,slide:0,loose:0};
+// Seconds into `topple` at which the bell strikes and the roof meets the ground.
+export const toppling={strike:4.2,hit:7.6};
 // The feet while it falls: the front pair is chained together and stays, the
 // rear pair is pulled off the ground, flies over and comes down.
 const falling=(p,frame)=>stilts.map(([a,b],i)=>{
@@ -151,25 +153,27 @@ const cantorClips={
  strain:{seconds:2.4,frames:40,pose:(k=>u=>{const p=k(u),frame=hang(null,p.x,K.high+p.y,p.z,p.pitch,p.yaw,p.roll);return cantorPose(p,falling({...p,freeF:0,freeB:0,sprawl:0},frame))})(
   tween([[0,{...still,y:-.6,z:.3,bind:.75}],[.2,{y:-1,z:-.7,pitch:-.07,roll:.03,ring:.3,tongue:.5,bind:.6}],[.42,{y:-.5,z:1.1,pitch:.09,roll:-.04,ring:-.4,tongue:-.6,bind:.95}],[.6,{y:-.7,z:.9,pitch:.07,roll:.03,ring:.2,bind:1}],[.8,{y:-.6,z:.5,pitch:.02,ring:-.1,bind:.8}]]))},
  // The chains bite, it rocks back and hangs there. Then it rings once more, with
- // its feet tied, and the weight of its own bell pulls it over. The bell strikes
- // at .3, the roof meets the ground at .5875 and the stilts a moment later.
- topple:{seconds:8,frames:150,loop:false,pose:(k=>u=>{const p=k(u),frame=hang(null,p.x,K.high+p.y,p.z,p.pitch,p.yaw,p.roll);
+ // its feet tied, and the weight of its own bell pulls it over: slowly at first,
+ // as anything does that is as high as a church. Keys are seconds from the start.
+ topple:{seconds:12.6,frames:176,loop:false,pose:(k=>u=>{const p=k(u),frame=hang(null,p.x,K.high+p.y,p.z,p.pitch,p.yaw,p.roll);
   return cantorPose(p,falling(p,frame),stilts.map(([,b])=>(b>0?p.freeF:p.freeB)*p.pitch*.8))})(tween([
   [0,{...still,y:-.6,z:.3,bind:.75,freeF:0,freeB:0,sprawl:0}],
-  [.07,{y:-.9,z:.9,pitch:.08,roll:-.04,ring:-.4,tongue:-.5,bind:1}],
-  [.15,{y:-1.1,z:-.6,pitch:-.08,roll:.03,ring:.5,tongue:.7,bind:1}],
-  [.22,{y:-1.2,z:-1,pitch:-.12,roll:.02,ring:1.05,tongue:1.15,bind:1}],
-  [.3,{y:-.9,z:.5,pitch:.02,ring:-1.15,tongue:-1.5,bind:1,freeB:0}],
-  [.4,{y:-.8,z:2.6,pitch:.2,roll:.03,ring:-.5,tongue:-.4,bind:1,freeB:.35}],
-  [.48,{y:-1.9,z:5,pitch:.52,roll:.06,ring:-.62,tongue:-.8,bind:1,freeB:.95,freeF:.05}],
-  [.545,{y:-4.8,z:7.9,pitch:.98,roll:.08,ring:-.8,tongue:-.9,bind:1,freeB:1,freeF:.3}],
-  [.5875,{y:-7.9,z:9.9,pitch:1.42,roll:.06,ring:-.5,tongue:-.7,lid:.04,bind:1,freeB:1,freeF:.7,sprawl:.2}],
-  [.615,{y:-7.3,z:10.3,pitch:1.37,roll:.03,ring:-.2,tongue:-.4,lid:.14,slide:.35,loose:.08,bind:1,freeB:1,freeF:1,sprawl:.6}],
-  [.65,{y:-8.1,z:10.7,pitch:1.51,roll:.07,tongue:.5,lid:.3,slide:.7,loose:.26,bind:1,freeB:1,freeF:1,sprawl:1}],
-  [.7,{y:-7.95,z:10.9,pitch:1.48,roll:.06,tongue:-.4,lid:.36,slide:.9,loose:.5,bind:1,freeB:1,freeF:1,sprawl:1.05}],
-  [.8,{y:-8.05,z:11,pitch:1.5,roll:.06,tongue:.3,lid:.38,slide:1,loose:.85,bind:1,freeB:1,freeF:1,sprawl:1}],
-  [.9,{y:-8.05,z:11,pitch:1.5,roll:.06,tongue:-.2,lid:.38,slide:1,loose:1,bind:1,freeB:1,freeF:1,sprawl:1}],
-  [1,{y:-8.05,z:11,pitch:1.5,roll:.06,tongue:-.3,lid:.38,slide:1,loose:1,bind:1,freeB:1,freeF:1,sprawl:1}]],false))},
+  [.7,{y:-.9,z:.9,pitch:.08,roll:-.04,ring:-.4,tongue:-.5,bind:1}],
+  [1.6,{y:-1.1,z:-.6,pitch:-.07,roll:.03,ring:.6,tongue:.8,bind:1}],
+  [2.7,{y:-1.2,z:-1,pitch:-.11,roll:.02,ring:1,tongue:1.1,bind:1}],
+  [3.5,{y:-1.25,z:-1.2,pitch:-.135,roll:.02,ring:1.16,tongue:1.2,bind:1}],
+  [toppling.strike,{y:-.95,z:.6,pitch:.03,ring:-1.15,tongue:-1.5,bind:1,freeB:0}],
+  [5.1,{y:-.85,z:2.1,pitch:.16,roll:.02,ring:-.55,tongue:-.5,bind:1,freeB:.22}],
+  [5.9,{y:-1.4,z:3.9,pitch:.39,roll:.05,ring:-.6,tongue:-.7,bind:1,freeB:.75,freeF:.02}],
+  [6.65,{y:-3.3,z:6.6,pitch:.78,roll:.08,ring:-.75,tongue:-.9,bind:1,freeB:1,freeF:.16}],
+  [7.2,{y:-5.8,z:8.6,pitch:1.13,roll:.08,ring:-.7,tongue:-.85,bind:1,freeB:1,freeF:.42}],
+  [toppling.hit,{y:-7.9,z:9.9,pitch:1.42,roll:.06,ring:-.5,tongue:-.7,lid:.04,bind:1,freeB:1,freeF:.7,sprawl:.2}],
+  [7.95,{y:-7.3,z:10.3,pitch:1.37,roll:.03,ring:-.2,tongue:-.4,lid:.14,slide:.35,loose:.08,bind:1,freeB:1,freeF:1,sprawl:.6}],
+  [8.4,{y:-8.1,z:10.7,pitch:1.51,roll:.07,tongue:.5,lid:.3,slide:.7,loose:.26,bind:1,freeB:1,freeF:1,sprawl:1}],
+  [9,{y:-7.95,z:10.9,pitch:1.48,roll:.06,tongue:-.4,lid:.36,slide:.9,loose:.5,bind:1,freeB:1,freeF:1,sprawl:1.05}],
+  [10.2,{y:-8.05,z:11,pitch:1.5,roll:.06,tongue:.3,lid:.38,slide:1,loose:.85,bind:1,freeB:1,freeF:1,sprawl:1}],
+  [11.4,{y:-8.05,z:11,pitch:1.5,roll:.06,tongue:-.2,lid:.38,slide:1,loose:1,bind:1,freeB:1,freeF:1,sprawl:1}],
+  [12.6,{y:-8.05,z:11,pitch:1.5,roll:.06,tongue:-.3,lid:.38,slide:1,loose:1,bind:1,freeB:1,freeF:1,sprawl:1}]].map(([s,p])=>[s/12.6,p]),false))},
  // The stand-down. It settles on its knees like a camel, and the bell hangs.
  settle:{seconds:6,frames:48,loop:false,pose:(k=>u=>cantorPose(k(u),stilts.map(([a,b])=>[a*(4.7+1.4*k(u).low),K.ankle,b*(4.9+1.2*k(u).low)])))(tween([[0,{...still,low:0}],[.5,{y:-2.6,z:-.4,pitch:-.03,ring:.2,tongue:.3,low:.7}],[1,{y:-4.4,pitch:0,low:1}]],false))},
  mute:{seconds:6,pose:u=>cantorPose({...still,y:-4.4+.06*sin(TAU*u),ring:.03*sin(TAU*u),tongue:.05*sin(TAU*u-.6)},stilts.map(([a,b])=>[a*6.1,K.ankle,b*6.1]))}
@@ -364,7 +368,11 @@ function wagonBody(part){
  });
  part('mast',s=>{s.beam(wood,[0,0,0],[0,3.05,0],.09);s.beam(brass,[0,2.75,0],[0,2.95,.4],.05)});
  part('mast',s=>{for(let i=0;i<4;i++){const at=j=>[.2*cos(j*TAU/4),3.3,.2*sin(j*TAU/4)];s.face(['#fffdf0','#ffe9a8','#ffe9a8'],[0,3.62,0],at(i+1),at(i));s.face(['#8ff2df','#ffe9a8','#ffe9a8'],[0,3.02,0],at(i),at(i+1))}},{dye:3});
- part('yard',s=>{s.beam(brass,[-.85,.5,.06],[.85,.5,.06],.05);cloth(s,[0xffffff,0xffffff,0xe9dcc0,0xe9dcc0],0xb7b0a0,[-.82,.48,.08],[-.7,-1.05,.32],[.7,-1.05,.32],[.82,.48,.08]);cloth(s,glass,0x1d6a74,[-.75,-.2,.215],[-.72,-.55,.27],[.72,-.35,.24],[.77,-.02,.185])},{dye:2,wear:fit.sail});
+ // The sail has the wave of the ferry on both sides. The lamp above it shines
+ // through the cloth.
+ part('yard',s=>{s.beam(brass,[-.85,.5,.06],[.85,.5,.06],.05);cloth(s,[0xffffff,0xffffff,0xe9dcc0,0xe9dcc0],[0xffffff,0xe0c79a,0xe0c79a,0xffffff],[-.82,.48,.08],[-.7,-1.05,.32],[.7,-1.05,.32],[.82,.48,.08])},{dye:2,wear:fit.sail});
+ part('yard',s=>{const up=[[-.77,-.12],[-.3,.02],[.2,-.2],[.79,-.02]],low=[[-.74,-.5],[-.3,-.34],[.2,-.56],[.75,-.38]],at=([x,y],d)=>[x,y,.08+(.48-y)*.157+d];
+  for(let i=1;i<4;i++){s.face(glass,at(up[i-1],.03),at(low[i-1],.03),at(low[i],.03),at(up[i],.03));s.face(glass,at(up[i],-.03),at(low[i],-.03),at(low[i-1],-.03),at(up[i-1],-.03))}},{wear:fit.sail});
  part('drum',s=>{skin(s,[bronze,brass,bronze],round(8,.36,0),round(8,.26,.14),round(8,.26,.62),round(8,.34,.74));lid(s,brass,round(8,.34,.74));for(let i=0;i<2;i++){const a=i*PI/2+.3;s.beam(wood,[-1*cos(a),.66,-1*sin(a)],[1*cos(a),.66,1*sin(a)],.06)}},{wear:fit.capstan});
  part('barrel',s=>{skin(s,[bronze,brass,brass,bronze],round(9,.2,-.5),round(9,.44,-.24),round(9,.4,.5),round(9,.56,.92),round(9,.6,1.02));const a=round(9,.57,1.02),b=round(9,.38,.4);for(let i=0;i<9;i++){const j=(i+1)%9;s.face(0x4a3420,a[i],a[j],b[j],b[i])}},{wear:fit.mortar});
  part('barrel',s=>{const b=round(9,.38,.4);for(let i=0;i<9;i++)s.face(['#fff3cc','#ffbf66','#ffbf66'],[0,.45,0],b[i],b[(i+1)%9])},{dye:3,wear:fit.mortar});

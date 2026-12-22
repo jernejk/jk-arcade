@@ -21,7 +21,7 @@ const mix=(a,b,w)=>a+(b-a)*w,clamp=w=>max(0,min(1,w)),soft=w=>{w=clamp(w);return
 // The scenes that were here before stand on slabs at the height of the road.
 // The ground dips under each of them: [q, side, from x, to x, half length, level].
 const slabs=[[1.359,1,14,54,16,-1.3],[1.459,1,14,52,29,-1.3],[1.459,-1,14,52,29,-1.3],[1.583,1,14,52,17,-1.3],
- [1.648,1,14,64,17,-1.3],[1.852,1,14,54,17,-1.3],[1.412,-1,22,54,20,-.7],[1.537,-1,26,58,20,-.7],[1.632,-1,20,50,20,-.7],[1.708,1,26,58,20,-.7]];
+ [1.648,1,14,64,17,-1.3],[1.852,1,14,54,17,-1.3],[1.412,-1,22,54,20,-.7],[1.537,1,26,58,20,-.7],[1.632,-1,20,50,20,-.7],[1.708,1,26,58,20,-.7]];
 
 export function battleground(course){
  const length=course.length,step=(span[1]-span[0])/cells;

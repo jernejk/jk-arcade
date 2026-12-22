@@ -3,7 +3,10 @@
 import {PerspectiveCamera,Vector3} from './three.mjs';
 import {Stage,act,draw,look,measure,pose,troupe} from './war-field.mjs';
 import {scenes,stills} from './war-scenes.mjs';
-import {effects,enlight} from './war-effects.mjs';
+import {air,effects,enlight} from './war-effects.mjs';
+import {horizon} from './war-horizon.mjs';
+import {escarpment} from './war-ground.mjs';
+import {litter} from './war-litter.mjs';
 import {ramp} from './route-doom.mjs';
 
 export function raise(ground,length){
@@ -18,9 +21,15 @@ export function secondAt(stage,t,p){
  let i=stills.length-1;while(i>0&&p<stills[i][0])i--;
  return stills[i][1];
 }
-export function war({parent,ground,light,course,scene,camera,sky}){
- const stage=raise(ground,course.length),practical=scene?.children.find(o=>o.isPointLight);
- const pools=troupe(parent,stage),crowds=Object.values(pools),fx=effects(parent,stage,light,practical);
+// The field, what lies on it, and everybody who fights there.
+export function battlefield(k,course,group,context={}){
+ let stage;
+ const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage)});
+ return {bank,ground,stage,armies:war({parent:bank,ground,light,course,stage,...context})};
+}
+export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length)}){
+ const practical=scene?.children.find(o=>o.isPointLight);
+ const pools=troupe(parent,stage),crowds=Object.values(pools),fx=effects(parent,stage,light,practical),great=horizon(parent,stage,air);
  for(const {mesh} of crowds)enlight(mesh.material,light);
  const flyers=stage.scenes.flatMap(one=>one.parts.filter(part=>part.shadow).map(part=>[one,part])),under=new Vector3(),level=new Vector3(0,1,0);
  // Without a lens (tests, previews) look from where the rider would.
@@ -29,6 +38,7 @@ export function war({parent,ground,light,course,scene,camera,sky}){
  return (t,p)=>{
   let any=false;
   for(const one of stage.scenes){one.live=p>=one.from&&p<one.to;any||=one.live}
+  great(t,p);
   if(!any){
    if(awake){for(const crowd of crowds)crowd.hide();fx.hide(stage.scenes);awake=false}
    return;

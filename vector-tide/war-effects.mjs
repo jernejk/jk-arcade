@@ -16,6 +16,7 @@ import {act,clamp,pose,soft,TAU} from './war-field.mjs';
 const {sin,cos,max,min,abs,sqrt,PI}=Math;
 const dusk=[.5,.36,.33],ash=[.13,.1,.13],gold=[1,.74,.36],amber=[1,.52,.16],white=[1,.94,.78],fog={value:new T.Color(0x5a4456)};
 const uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,burn:glowValue,night:{value:0}};
+export const air={haze:fog,burn:glowValue};
 const flight=`
 attribute vec4 born,flow,form,tint;attribute float hold;
 uniform float S,t;
@@ -42,7 +43,7 @@ float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 const dustPaint=light=>new T.ShaderMaterial({uniforms:{...uniforms,pool:light.pool,glim:light.tint},transparent:true,depthWrite:false,
  vertexShader:flight+`
 uniform vec4 pool[${pools}];uniform vec3 glim[${pools}];
-varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age;
+varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age,lip;
 void main(){
  float there,a=aged(there);
  if(there<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -54,6 +55,8 @@ void main(){
  at=vec2(position.x*c-position.y*s,position.x*s+position.y*c);flat_=position.xy;
  vec3 world=centre+(vec4(position.xy*size,0.,0.)*viewMatrix).xyz;
  above=(world.y-born.y+form.x*.45)/size;puff=form.w;age=a;
+ // A big cloud has as sharp an edge as a small one.
+ lip=clamp(.55/size,.03,.12);
  lamp=vec3(0.);
  for(int i=0;i<${pools};i++){float e=distance(centre,pool[i].xyz)/(pool[i].w*1.2),k=max(0.,1.-e*e);lamp+=glim[i]*k*k;}
  tone=vec4(tint.rgb,tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.55,1.,a))*there*smoothstep(3.,12.+size*.6,d));
@@ -61,7 +64,7 @@ void main(){
  gl_Position=projectionMatrix*mv;
 }`,
  fragmentShader:`
-uniform vec3 haze;uniform float night;varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age;`+grain+`
+uniform vec3 haze;uniform float night;varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age,lip;`+grain+`
 void main(){
  float r=length(at);
  if(r>1.)discard;
@@ -69,8 +72,8 @@ void main(){
  float n=noise(at*1.55+puff*37.)*.72+noise(at*3.7-puff*19.)*.28,k=atan(at.y,at.x);
  float lobes=.5+.5*abs(sin(k*2.5+puff*23.));
  float edge=r*(1.22-.26*lobes)+(n-.5)*.55+.8*age*age*age;
- float body=smoothstep(.86,.74,edge)*smoothstep(0.,.26,above);
- float top=smoothstep(-.12,.16,flat_.y*.75+flat_.x*.22-.05+(n-.5)*1.1+.12*lobes);
+ float body=smoothstep(.86,.86-lip,edge)*smoothstep(0.,.26,above);
+ float top=smoothstep(-lip,lip*1.3,flat_.y*.75+flat_.x*.22-.05+(n-.5)*1.1+.12*lobes);
  // The hour of the day is in the haze. Each billow has a tone of its own, or
  // many of them together turn into one flat wall.
  vec3 air=mix(vec3(1.),haze/max(.02,dot(haze,vec3(.34,.36,.3))),.42);
@@ -138,7 +141,8 @@ void main(){
 // Each recipe adds sprites to `dust` or `glow`: born [x,y,z,second], flow
 // [vx,vy,vz,life], form [size, last size, fall (or minus drag), seed], tint.
 class Kitchen{
- constructor(stage,seed){this.stage=stage;this.next=rand(seed);this.dust=[];this.glow=[];this.clods=[];this.lights=[];this.rings=[];this.p=new T.Vector3()}
+ // `veil` is dust as well, but so much of it that it also hides the lamps.
+ constructor(stage,seed){this.stage=stage;this.next=rand(seed);this.dust=[];this.veil=[];this.glow=[];this.clods=[];this.lights=[];this.rings=[];this.p=new T.Vector3()}
  spread(a=1){return (this.next()-.5)*2*a}
  sprite(list,x,y,z,at,vx,vy,vz,life,s0,s1,fall,rgb,w,hold=0){list.push(x,y,z,at,vx,vy,vz,life,s0,s1,fall,this.next(),rgb[0],rgb[1],rgb[2],w,hold)}
  // Puffs that roll outwards along the ground.
@@ -244,18 +248,21 @@ class Kitchen{
      for(let r=12;r<speed*life*.82;r+=5.5){
       const n=Math.round(9+r*.22),turn=next()*TAU;
       for(let i=0;i<n;i++){
-       const a=turn+(i+this.spread(.35))/n*TAU,[fq,fx]=stage.back(p.x+cos(a)*r,p.z+sin(a)*r,q,c);
+       if(next()<.22)continue;
+       const a=turn+(i+this.spread(.8))/n*TAU,far=r+this.spread(2.4),[fq,fx]=stage.back(p.x+cos(a)*far,p.z+sin(a)*far,q,c);
        if(abs(fx)<stage.ground.edge(fq)||abs(fx)>150)continue;
        stage.ground.place(fq,fx,b);
-       const s=power*(1.5+.9*next())*(1-.4*r/(speed*life));
-       this.sprite(this.dust,b.x,b.y+.4*s,b.z,at+r/speed,cos(a)*9,3.4*s,sin(a)*9,.95+.5*next(),.8*s,2.7*s,-1.6,dusk,.86);
+       const s=power*(.9+1.9*next()*next())*(1-.4*r/(speed*life));
+       this.sprite(this.dust,b.x,b.y+.3*s,b.z,at+far/speed,cos(a)*(7+5*next()),(2+2.6*next())*s,sin(a)*(7+5*next()),.9+.8*next(),.8*s,3.4*s,-1.6,dusk,.66);
       }
      }}
     break;
    case 'wall': // what a belfry pushes away when it comes down
+    // Thickest at the foot, so that what lies at the head comes out of it. The
+    // big billows stay behind, small ones run ahead of them.
     for(let i=0;i<(e.n??90);i++){
-     const w=next(),a=next()*TAU,v=(6+17*next())*size,c=stage.from(q,x,e.yaw,e.long*w,this.spread(e.wide??5)),b=stage.ground.place(...c,this.p)&&this.p;
-     this.sprite(this.dust,b.x,b.y+1.6,b.z,at+.5*(1-w)*(e.sweep??.0)+.12*next(),cos(a)*v,1.5+6*next()*size,sin(a)*v,3.2+3.4*next(),2.6*size,(8+7*next())*size,-1.05,dusk,.86);
+     const w=next()**(e.lean??1),a=next()*TAU,light=next()<.45,v=(light?14+16*next():5+13*next())*size,c=stage.from(q,x,e.yaw,e.long*w,this.spread(e.wide??5)),b=stage.ground.place(...c,this.p)&&this.p,thin=1-.45*w;
+     this.sprite(this.veil,b.x,b.y+1.6,b.z,at+.12*next(),cos(a)*v,(light?1+3*next():2+6*next())*size,sin(a)*v,(light?1.9+1.6*next():3+2.8*next())*thin,(light?1.3:2.6)*size,(light?3.4+2.6*next():(8+6*next())*thin)*size,-1.05,dusk,light?.8:.86);
     }
     for(let i=0;i<(e.clods??26);i++){const c=stage.from(q,x,e.yaw,e.long*(.3+.7*next()),this.spread(4));stage.ground.place(...c,this.p);this.clod(this.p,at+.1*next(),c[0],11,next()<.3?3:0,.5+1*next(),1.2)}
     break;
@@ -395,7 +402,7 @@ function links(parent,count){
  const s=new Section(),n=6,at=(i,r,w)=>[w,r*cos(i*TAU/n)*.42,r*sin(i*TAU/n)];
  for(let i=0;i<n;i++){const o=i+.5;s.face(0xa07c56,at(o,1,.17),at(o,1,-.17),at(o+1,1,-.17),at(o+1,1,.17));for(const d of [-1,1]){const f=[at(o,1,.17*d),at(o+1,1,.17*d),at(o+1,.5,.17*d),at(o,.5,.17*d)];s.face(0xe8c48a,...(d>0?f:f.reverse()))}}
  const holder=new T.Group();s.lit.mesh(holder);
- const mesh=new T.InstancedMesh(holder.children[0].geometry,new T.MeshLambertMaterial({vertexColors:true}),count);
+ const mesh=new T.InstancedMesh(holder.children[0].geometry,new T.MeshLambertMaterial({vertexColors:true,emissive:0x4a3216}),count);
  mesh.name='Chains on the cantor';mesh.frustumCulled=false;mesh.visible=false;mesh.userData.dynamic=true;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);parent.add(mesh);
  mesh.setMatrixAt(0,new T.Matrix4().makeScale(0,0,0));
  return mesh;
@@ -442,7 +449,7 @@ export function effects(parent,stage,light,practical){
   const kitchen=new Kitchen(stage,901+i*77);
   for(const e of scene.events)kitchen.cook(e);
   scene.lights=kitchen.lights;scene.rings=kitchen.rings;
-  scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),debris(parent,kitchen.clods,'Thrown earth · '+scene.name)].filter(Boolean);
+  scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),sprites(parent,kitchen.veil,paints[0],'Wall of dust · '+scene.name,113),debris(parent,kitchen.clods,'Thrown earth · '+scene.name)].filter(Boolean);
   scene.sprites=kitchen.dust.length/17+kitchen.glow.length/17;
  }
  const best=Array.from({length:pools},()=>({w:0,l:null,k:0}));

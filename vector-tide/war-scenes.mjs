@@ -11,8 +11,9 @@
 import {rand} from './tracks.mjs';
 import {soft} from './war-field.mjs';
 import {drill} from './war-drill.mjs';
+import {toppling} from './war-beasts.mjs';
 
-const {max,abs,hypot}=Math;
+const {max,abs,hypot,floor}=Math;
 const standing=part=>!['drop','hurled','fall','flung'].includes(part.list.at(-1).clip);
 // Everybody in a list of bouts, whoever won.
 const both=bouts=>bouts.flatMap(({hero,foes})=>[hero,...foes]);
@@ -73,7 +74,6 @@ function lines(stage){
  d.mortar({at:[1.3868,-41],seed:6,shots:[[5.9,[1.4243,-101],3.8],[9.5,[1.4205,-93],3.4]]});
  const crest=d.mob({at:[1.4370,-150],face:180,count:34,deep:34,wide:48,seed:41});
  for(const [i,p] of crest.entries())p.go(1+i%5*.4,'limp',...stage.from(p.q,p.x,p.yaw,16),{});
- belfry(stage,{path:[[1.4475,-176],[1.4400,-150]],at:.5,look:1,scale:1.5});
  // The company on the right slope comes down past the great ones.
  const right=d.mob({at:[1.3790,104],face:20,count:26,deep:18,wide:30,seed:43});
  d.storm(right,{at:12.4,to:[1.3945,66],seed:44,limp:7,fight:false});
@@ -98,7 +98,13 @@ function firstContact(stage){
  const across=d.wall({at:[1.4035,-39],face:0,n:13,seed:21,gap:3.05,bow:1.5,enter:{from:[1.3896,-26],at:.6}});
  d.charge(across,{crash:i=>14.35+.05*abs(i-6)+.04*(i%3),shove:15.45,steps:2,far:46,seed:31,holes:.08,flying:.5});
  const flood=d.mob({at:[1.4225,-86],face:180,count:52,deep:36,wide:40,seed:53,leaders:3});
- d.storm(flood,{at:12.9,to:[1.4085,-62],seed:54,limp:8,lag:1.2,fight:false});
+ d.storm(flood,{at:13.1,to:[1.4085,-62],seed:54,limp:8,lag:1.2,fight:false});
+ // Behind them a belfry has walked over the hill since the lines formed. It is
+ // the one that gives the note: one swing, and all of them run.
+ const caller=belfry(stage,{path:[[1.4243,-117],[1.4192,-105]],at:.3,look:1,scale:1.5});
+ toll(stage,caller,13.05,.9);
+ // Runners along the right rail, for the end of the wall.
+ d.column({path:[[1.3838,22],[1.3925,22.5],[1.3968,31]],files:2,ranks:7,clip:'storm',at:12.2,seed:55,role:r=>r%3?'poles':'haulers'});
  stage.event('roll',13.4,1.4120,-52,{to:[1.4052,-44],until:15.6,wide:20,n:40,scale:1.6,dense:.42});
  stage.event('roll',14.2,1.4200,-80,{to:[1.4100,-64],until:20,wide:30,n:60,scale:1.9,dense:.36});
  // One of the big ones goes for the middle of the wall, and over it.
@@ -164,38 +170,38 @@ function runningFight(stage){
 // --- 4 · The cantor falls ------------------------------------------------------------
 
 function belfryFalls(stage){
- const d=drill(stage),T=33,place=[1.5314,-75],tall=2,pace=.72,first=T-.5875*8/pace;
+ const d=drill(stage),T=33,place=[1.5314,-75],tall=2,first=T-toppling.hit;
  // It comes down over the ridge and stops where the hill gets steep. Its bell
  // goes over the field once. Then the chains bite. It hangs back, rings a
  // second time, and there is nothing under it but slope.
  const c=belfry(stage,{path:[[1.5314,-122],place],at:12,face:-90,scale:tall,rate:.75});
- toll(stage,c,24);
- c.act(first,'topple',{rate:pace,mix:.7});c.dark=T+2.4;
+ toll(stage,c,23.4);
+ c.act(first,'topple',{rate:1,mix:.7});c.dark=T+2.4;
  const yaw=c.locate(30).yaw,ahead=(n,left=0)=>stage.from(...place,yaw,n*tall,left*tall);
- stage.event('ring',first+.3*8/pace,...place,{power:1.5});
- stage.event('quake',T-.6,...ahead(8),{n:16,size:1.6,clods:8});
+ stage.event('ring',first+toppling.strike,...place,{power:1.5});
+ stage.event('quake',T-.45,...ahead(8),{n:16,size:1.6,clods:8});
  stage.event('quake',T,...ahead(20),{n:28,size:2.6,clods:18});
- stage.event('wall',T,...place,{yaw,long:23*tall,wide:9,n:110,clods:30,size:1.3});
+ stage.event('wall',T,...place,{yaw,long:23*tall,wide:9,n:120,clods:30,size:1.3,lean:1.7});
  stage.event('thud',T+1.6,...ahead(16,3),{n:12,size:2.6,clods:4});
  for(const [n,left,late,size] of [[17,-1,1.5,2],[9,1,2,1.6],[22,2,2.6,1.3]])stage.event('fire',T+late,...ahead(n,left),{until:52,size});
- // Three Breakwaters roll up on it, lock, and throw a chain each. The one
- // behind can't hold.
- const slack=S=>.3+2*(1-soft((S-25.8)/1))+2.8*soft((S-T)/.6);
+ // Three Breakwaters roll up on it, lock, and throw a chain each round the
+ // floor of the belfry. The one behind can't hold.
+ const slack=S=>.4+2.4*(1-soft((S-25.8)/1))+4.5*soft((S-T+1.5)/1.5);
  const crew=[];
- for(const [i,[look,path,at,lock,leg,thrown,until]] of [
-  [3,[[1.5172,-49],[1.5248,-54]],15.8,23.2,'loFR',24.4,60],
-  [3,[[1.5196,-24.5],[1.5272,-27.5]],16,23.6,'loFL',24.7,60],
-  [0,[[1.5172,-100],[1.5250,-98]],15.6,24,'loBR',25.1,30.9]].entries()){
+ for(const [i,[look,path,at,lock,hook,thrown,until]] of [
+  [3,[[1.5172,-49],[1.5248,-54]],15.8,23.2,[-2.9,2.9],24.4,60],
+  [3,[[1.5196,-24.5],[1.5272,-27.5]],16,23.6,[1.2,3.2],24.7,60],
+  [0,[[1.5172,-100],[1.5250,-98]],15.6,24,[-2.9,-2.9],25.1,31.3]].entries()){
   const w=d.wagon(look,{path,at,crew:3,seed:91+i,lock});
   w.idle(25.8,'wind',{rate:1});w.act(T+.05,'shaken',{rate:1});
-  stage.scene.chains.push({from:{part:w,name:'drum',x:0,y:.5,z:0},to:{part:c,name:leg,x:0,y:-3,z:0},at:thrown,until,throw:1.1,slack,links:32,size:.85});
+  stage.scene.chains.push({from:{part:w,name:'drum',x:0,y:.5,z:0},to:{part:c,name:'frame',x:hook[0],y:-.2,z:hook[1]},at:thrown,until,throw:1.1,slack,links:30,size:1.3});
   crew.push(...w.crew);
   if(i<2){
    const pull=stage.bearing(w.q,w.x,...place);
    for(let k=0;k<4;k++){const h=stage.add('ferry','haulers',k+3*i,...stage.from(w.q,w.x,pull,-9.5-2.7*k,k%2?1.2:-1.2),pull);h.idle(-99,'ready');h.idle(25.4+.1*k,'haul',{u:k*.23});crew.push(h)}
   }
  }
- stage.event('throw',30.9,1.5290,-88,{h:9,kind:3,speed:12});stage.event('spark',30.9,1.5290,-88,{h:9,size:2.8,n:16});
+ stage.event('throw',31.3,1.5290,-88,{h:19,kind:3,speed:12});stage.event('spark',31.3,1.5290,-88,{h:19,size:2.8,n:16});
  // Shields keep the bells off the chains.
  const ring=d.wall({at:[1.5216,-76],face:35,n:9,seed:94,gap:3.1,bow:2});
  d.charge(ring,{crash:i=>26.8+.07*i,shove:28.2,steps:2,far:34,seed:95,flying:.4,holes:.2});
@@ -207,19 +213,19 @@ function belfryFalls(stage){
   ...d.melee({at:[1.5155,-28],face:80,deep:8,wide:20,count:4,from:23,until:32.4,seed:100}),
   ...d.melee({at:[1.5010,33],face:90,deep:14,wide:20,count:5,from:22,until:31.4,seed:102}),
   ...d.melee({at:[1.5150,40],face:100,deep:18,wide:24,count:6,from:23,until:32.8,seed:103}),
-  ...d.melee({at:[1.5290,36],face:80,deep:18,wide:26,count:7,from:23,until:32.8,seed:104}),
-  ...d.melee({at:[1.5430,42],face:90,deep:18,wide:22,count:6,from:24,until:32.8,seed:105})]);
+  ...d.melee({at:[1.5262,36],face:80,deep:18,wide:24,count:7,from:23,until:32.8,seed:104}),
+  ...d.melee({at:[1.5462,46],face:90,deep:18,wide:20,count:6,from:24,until:32.8,seed:105})]);
  const slopes=[
   ...d.skirmish({at:[1.5130,98],face:110,deep:36,wide:56,count:14,seed:106}),...d.skirmish({at:[1.5450,104],face:80,deep:40,wide:60,count:16,seed:107}),
   ...d.skirmish({at:[1.5080,-104],face:100,deep:36,wide:50,count:14,seed:108}),...d.skirmish({at:[1.5480,-100],face:90,deep:36,wide:54,count:14,seed:109})];
  // Ropes and hands for the capstans, at a run beside the rider.
  const late=d.column({path:[[1.4975,-24],[1.5150,-25]],files:2,ranks:6,clip:'storm',at:24.2,seed:110,role:r=>r%2?'haulers':'wardens'});
  // Further on they have seen it lean. They stand and look.
- const crowd=[...d.watch({at:[1.5448,-27],rows:3,files:8,seed:111,clip:'ready',to:[1.5310,-45],role:'poles'}),...d.watch({at:[1.5385,24],rows:2,files:7,seed:112,clip:'ready',to:[1.5310,-45],role:'wardens'}),
-  ...d.watch({at:[1.5478,28],rows:3,files:7,seed:113,clip:'ready',to:[1.5310,-45],role:'poles'})];
+ const crowd=[...d.watch({at:[1.5440,-29],rows:3,files:8,seed:111,clip:'ready',to:[1.5310,-45],role:'poles'}),...d.watch({at:[1.5395,-52],rows:2,files:8,seed:112,clip:'ready',to:[1.5310,-45],role:'wardens'}),
+  ...d.watch({at:[1.5478,28],rows:3,files:7,seed:113,clip:'ready',to:[1.5310,-45],role:'poles'}),...d.watch({at:[1.5535,-27],rows:2,files:7,seed:119,clip:'ready',to:[1.5310,-45],role:'wardens'})];
  stop(stage,[...fights,...guard],T+.3,114);stop(stage,slopes,T+.8,115,{away:60});
  stop(stage,[...crew,...ring.wardens,...ring.poles,ring.chief,...late,...crowd],T+.5,116,{shout:1.7});
- d.aid({at:[1.5400,-23],face:0,T:34.9,seed:117});d.aid({at:[1.5345,25],face:90,T:34.3,seed:118});
+ d.aid({at:[1.5392,-24],face:0,T:34.9,seed:117});d.aid({at:[1.5300,25],face:90,T:34.3,seed:118});
 }
 
 // --- 5 · Night of lanterns --------------------------------------------------------------
@@ -285,6 +291,9 @@ function lastPush(stage){
  for(const [q,x,count,seed] of [[1.7040,-112,18,191],[1.7000,112,16,192],[1.7220,136,16,193],[1.7260,-150,16,194],[1.7480,-66,12,195]])d.skirmish({at:[q,x],face:x<0?160:140,deep:44,wide:60,count,seed});
  // Another belfry has come down to the road. It walks right past the rail.
  belfry(stage,{path:[[1.7112,-30],[1.6976,-29.5]],at:43.2,face:180,look:1,scale:1.3});
+ // Close to the rail there are still a few who have not seen what is coming.
+ for(const [q,x,deep,wide,count,from,until,seed] of [[1.6994,30,8,16,4,53.4,59.2,201],[1.6958,-50,10,18,4,53,59.4,202],[1.7092,-27,6,14,3,54.2,60.4,203],[1.7122,25,5,12,2,54.6,60.6,204]])d.melee({at:[q,x],face:x<0?100:80,deep,wide,count,from,until,seed});
+ d.aid({at:[1.7062,-24],face:0,T:57.4,seed:205});d.aid({at:[1.6938,24],face:0,T:56.7,seed:206,off:[1.6900,40]});
  for(const [q,x,s] of [[1.6815,-31,1.3],[1.6880,31,1.1],[1.6935,-54,1.5],[1.6990,66,1.4],[1.7045,-74,1.6],[1.7125,-24,1.2],[1.7150,64,1.5],[1.7230,27,1.2],[1.7310,-42,1.5],[1.7395,72,1.6],[1.7470,31,1.3],[1.7560,60,1.4],[1.7640,92,1.5]])stage.event('fire',40,q,x,{until:90,size:s});
  // Then a great light goes over their heads, and the bells forget what they
  // were ringing for.
@@ -293,6 +302,29 @@ function lastPush(stage){
  for(const p of last){p.go(59+2.4*next(),'limp',...stage.from(p.q,p.x,stage.facing(p.q,p.x,20+30*next()),7+9*next()),{});p.act(64+3*next(),'hush',{mix:.6,face:[1.8520,34]});p.dark=65.4+2*next()}
  const tired=d.watch({at:[1.7490,34],face:0,rows:3,files:8,seed:198,role:'poles',clip:'ready',to:[1.8520,34]});
  for(const [i,p] of tired.entries())p.idle(63+i%5*.6,'stand',{mix:.8});
+ // Behind the front nobody fights any more. They sit up, they are carried in,
+ // they stand round a fire. Those who came to break the wall walk by.
+ d.aid({at:[1.7708,57],face:30,T:62.6,seed:231});d.aid({at:[1.7772,49],face:-20,T:63.5,seed:232});
+ d.carry({from:[1.7742,51],to:[1.7800,72],at:60.6,seed:233});d.carry({from:[1.7862,58],to:[1.7826,80],at:61.4,seed:234});
+ hearth(stage,1.7812,86,9,235);hearth(stage,1.7902,82,7,236);
+ for(const [path,at,seed] of [[[[1.7770,66],[1.7880,70]],60,237],[[[1.7850,113],[1.7990,110]],59,238]]){
+  const walk=d.mob({at:path[0],face:0,count:13,deep:12,wide:12,seed,role:'quiet',chains:0,leaders:0});
+  for(const [i,p] of walk.entries()){p.go(at+.17*i,'limp',...stage.from(...path[1],stage.bearing(...path[0],...path[1]),p.u,p.v),{});p.dark=0}
+ }
+ d.column({path:[[1.7866,95],[1.7990,91]],files:3,ranks:5,clip:'march',at:59,seed:239,dust:false});
+ // One of the big ones has lain down. Somebody stays with it.
+ const [q,x]=[1.7932,66],beast=stage.add('clapper',1,0,q,x,stage.facing(q,x,60));beast.idle(-99);beast.act(61.4,'fold');beast.dark=63;
+ for(const [ahead,left] of [[3,6.4],[-4,7]]){const at=stage.from(q,x,beast.yaw,ahead,left),p=stage.add('ferry','haulers',ahead+7,...at,stage.bearing(...at,q,x));p.idle(-99,'lend')}
+}
+// Friends round a fire, with a gap where one more could sit.
+function hearth(stage,q,x,n,seed){
+ const next=rand(seed),turn=next()*6.3;
+ stage.event('fire',50,q,x,{until:96,size:1.2,bare:true});
+ for(let i=0;i<n;i++){
+  if(i===3)continue;
+  const at=stage.from(q,x,turn+(i+.3*next())/n*2*Math.PI,7.2+1.6*next()),p=stage.add('ferry',i%4===1?'haulers':'poles',floor(next()*12),...at,stage.bearing(...at,q,x));
+  p.idle(-99,['stand','ready','stand','lend'][i%4]);
+ }
 }
 
 // --- 7 · Around the finale -------------------------------------------------------------------
