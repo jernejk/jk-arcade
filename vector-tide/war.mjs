@@ -7,6 +7,8 @@ import {air,effects,enlight} from './war-effects.mjs';
 import {horizon} from './war-horizon.mjs';
 import {escarpment} from './war-ground.mjs';
 import {litter} from './war-litter.mjs';
+import {trample} from './finale-ground.mjs';
+import {plant} from './finale-wind.mjs';
 import {ramp} from './route-doom.mjs';
 
 // Without options this is the war of lap two. A fight on another stretch brings its
@@ -30,7 +32,7 @@ const dusk=p=>ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
 // The field, what lies on it, and everybody who fights there.
 export function battlefield(k,course,group,context={}){
  let stage;
- const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage)});
+ const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage);trample(store,stage,course);plant(store,stage,course)});
  return {bank,ground,stage,armies:war({parent:bank,ground,light,course,stage,...context})};
 }
 export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length),night=dusk,far=horizon}){

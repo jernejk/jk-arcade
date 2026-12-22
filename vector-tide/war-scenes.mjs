@@ -12,6 +12,7 @@ import {rand} from './tracks.mjs';
 import {soft} from './war-field.mjs';
 import {drill} from './war-drill.mjs';
 import {toppling} from './war-beasts.mjs';
+import {contacts} from './finale-blows.mjs';
 
 const {max,abs,hypot,floor}=Math;
 const standing=part=>!['drop','hurled','fall','flung'].includes(part.list.at(-1).clip);
@@ -438,7 +439,9 @@ export const scenes=[
  ['The last push',{from:1.606,to:1.79},lastPush],
  ['Around the finale',{from:1.721,to:1.8935},quietField],
  ['Up the slope',{from:1.3365,to:1.3812},upTheSlope],
- ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens]
+ ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens],
+ // What the great ones do to the ground, the air and everybody near them.
+ ...contacts
 ];
 // With reduced motion every beat is one picture: from this distance on, the
 // field stands at this second.

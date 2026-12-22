@@ -19,10 +19,12 @@ const levels={0:-.95,21:-.7,26:.35,33:2,42:4.3,54:7.1,70:10.6,92:15.4,118:21.4,1
 const ridge=(i,side)=>{const j=floor(i/fine)*7+side*3+4;return 46+(j*43%73)};
 const mix=(a,b,w)=>a+(b-a)*w,clamp=w=>max(0,min(1,w)),soft=w=>{w=clamp(w);return w*w*(3-2*w)};
 
-// The scenes that were here before stand on slabs at the height of the road.
-// The ground dips under each of them: [q, side, from x, to x, half length, level].
-const slabs=[[1.359,1,14,54,16,-1.3],[1.459,1,14,52,29,-1.3],[1.459,-1,14,52,29,-1.3],[1.583,1,14,52,17,-1.3],
- [1.648,1,14,64,17,-1.3],[1.852,1,14,54,17,-1.3],[1.412,-1,22,54,20,-.7],[1.537,1,26,58,20,-.7],[1.632,-1,20,50,20,-.7],[1.708,1,26,58,20,-.7]];
+// The great ones stand at the height of the road, on earth that finale-ground.mjs
+// heaps up for them. The field is cut level under it: [q, side, from x, to x, half
+// length, level]. A dip follows the road. One marked `true` at the end is level
+// with the road at `q` all over, however steep the road is there.
+const slabs=[[1.359,1,14,56,14,-.4,true],[1.459,1,14,50,26,-.5,true],[1.459,-1,14,50,24,-.5,true],[1.583,1,14,50,15,-.4,true],
+ [1.648,1,14,70,17,-.4,true],[1.852,1,14,56,15,-.4,true],[1.412,-1,22,54,20,-.7],[1.537,1,26,58,20,-.7],[1.632,-1,20,50,20,-.7],[1.708,1,26,58,20,-.7]];
 
 // Without options this is the field of lap two. Another stretch hands over its own
 // numbers: the laps it covers, in how many pieces of three rows (a row should come
@@ -36,15 +38,16 @@ export function battleground(course,{laps=span,pieces=coarse,level=levels,rough=
   rows.push({q,x:f.p.x,y:f.p.y,z:f.p.z,rx:-f.forward.z/flat,rz:f.forward.x/flat,tilt:f.right.y,edge:f.width/2+1.9});
  }
  const wild=(m,x)=>sin(m/37+x*.11)*cos(m/53-x*.07)+.6*sin(m/17.3+x*.19+1.7)*cos(m/29+x*.05)+.3*sin(m/9.1-x*.31);
+ const floors=dips.map(([q,,,,,deep,level])=>level?course.point(q).p.y+deep:null);
  function height(i,side,x){
   const row=rows[i],m=row.q*length;
   let h=x<=0?level[0]:x>=236?crest(i,side):level[x]+rough*wild(m,side*x)*mix(.12,3.1,clamp((x-20)/140));
   const reach=x||row.edge;
   h+=side*row.tilt*min(reach,30)*(1-soft((reach-20)/40));
-  for(const [q,on,a,b,half,deep] of dips){
+  for(const [j,[q,on,a,b,half,deep]] of dips.entries()){
    if(on!==side)continue;
    const dx=max(0,a-reach,reach-b),dz=max(0,abs(row.q-q)*length-half);
-   if(dx+dz<60)h=min(h,deep+.34*Math.hypot(dx,dz));
+   if(dx+dz<60)h=min(h,(floors[j]===null?deep:floors[j]-row.y)+.34*Math.hypot(dx,dz));
   }
   return h;
  }
@@ -225,11 +228,11 @@ function ruins(k,store){
  // The collapsed spans still meet their piers. Each torn end has an
  // exposed zigzag web and a thin strip of daylight between its chords.
  for(const [at,x,z,w,h,sag] of [
-  [1.359,61,-37,-33,27,-16],[1.397,-29,0,18,28,-8],
+  [1.359,-54,-62,24,33,-9],[1.397,-29,0,18,28,-8],
   [1.459,-57,-46,44,25,-4],[1.459,45,-56,-35,29,-10],
   [1.51,34,6,-27,31,-7],[1.583,69,-35,-34,21,-15],
   [1.648,82,-40,-51,29,-21],[1.692,-34,0,30,37,-8],
-  [1.756,47,0,-31,29,-6],[1.852,61,-28.6,-43,20,-17]
+  [1.756,47,0,-31,29,-6],[1.852,86,-46,-26,24,-14]
  ]){
   const s=new Section(),p=(t,dy=0,dz=0)=>[x+w*t,h+sag*t+dy,z+dz];
   const top=p(0),bottom=p(0,-h-14);

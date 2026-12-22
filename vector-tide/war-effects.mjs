@@ -80,7 +80,8 @@ void main(){
  if(r>1.)discard;
  // Round lobes on a round body: the edge of a cloud, not of a mist.
  float n=noise(at*1.55+puff*37.)*.72+noise(at*3.7-puff*19.)*.28,k=atan(at.y,at.x+1e-5);
- float lobes=.5+.5*abs(sin(k*2.5+puff*23.));
+ // In the middle of a cloud there are none, or a star shows there.
+ float lobes=.5+.5*mix(.64,abs(sin(k*2.5+puff*23.)),smoothstep(.12,.55,r));
  float edge=r*(1.22-.26*lobes)+(n-.5)*.55+.8*age*age*age;
  float body=(1.-smoothstep(.86-lip,.86,edge))*smoothstep(0.,.26,above);
  float top=smoothstep(-lip,lip*1.3,flat_.y*.75+flat_.x*.22-.05+(n-.5)*1.1+.12*lobes);
@@ -115,6 +116,8 @@ void main(){
   float s=sin(seed*6.3),c=cos(seed*6.3);
   fade=1.-a*a;at=vec2(at.x*c-at.y*s,at.x*s+at.y*c);
   mv.xy+=position.xy*max(size,px*2.5);
+ }else if(kind>8.5){ // a ring of light that runs out of a blow
+  fade=pow(1.-a,1.6);mv.xy+=position.xy*mix(form.x,form.y,1.-pow(1.-a,3.));
  }else{
   if(kind>6.5)fade=smoothstep(0.,.06,a)*(1.-smoothstep(.8,1.,a));else if(kind>3.5)fade=1.;else fade*=fade;
   mv.xy+=position.xy*max(size,px*1.6);
@@ -137,6 +140,10 @@ void main(){
   c=mix(c,vec3(1.,.5,.1)*1.7,heart);k*=.94;hide=.9;
  }else if(kind>.5&&kind<1.5){k=pow(max(0.,1.-r),1.2)*1.5;hide=.8;}
  else if(kind>5.5&&kind<6.5){float f=max(0.,1.-r);k=min(1.4,f*exp(-abs(at.x*at.y)*85.)*1.7+pow(f,7.)*2.);c=mix(c,vec3(1.,.97,.9),f*f);hide=.7;}
+ else if(kind>8.5){ // thin, torn in places, with a faint wake behind it
+  float torn=smoothstep(.3,.66,noise(vec2(atan(at.y,at.x+1e-5)*2.6+seed*31.,seed*9.))),lip=smoothstep(.87,.94,r)*(1.-smoothstep(.95,.99,r));
+  k=.8*torn*lip+.1*smoothstep(.4,.93,r)*(1.-smoothstep(.93,.96,r));c=mix(c,vec3(1.,.97,.9),.5*lip);hide=.25;
+ }
  else{ // a lamp has a hard core, a glow has none
   float f=max(0.,1.-r),hard=(kind>3.5&&kind<4.5)||(kind>6.5&&kind<7.5)?1.:0.,glow=kind>4.5&&hard<.5?1.:0.,core=hard*(1.-smoothstep(.12,.34,r));
   k=f*f*mix(1.,f,glow)*(.9+.35*hard)+core;
@@ -198,9 +205,58 @@ class Kitchen{
     for(let i=0;i<(e.clods??2);i++)this.clod(p,at,q,5.5*sqrt(size),0,.22+.25*next()*size);
     break;
    case 'quake':
-    this.ring(p,at,e.n??16,13*sqrt(size),2*size,7.4*size,2.7,.82);
+    this.ring(p,at,e.n??16,13*sqrt(size),2*size,7.4*size,e.life??2.7,.82);
     for(let i=0;i<(e.clods??9);i++)this.clod(p,at,q,8.5*sqrt(size),0,.3+.55*next()*size,1.15);
     break;
+   case 'clang':{ // two of the great ones meet, metal on metal: a star, a ring of light,
+    // sparks that leave across the blow (`yaw` is where it was going), chips that
+    // fall, and a glow that stays on the metal for a moment.
+    const rgb=e.rgb??gold,yaw=e.yaw??0,rx=cos(yaw),rz=-sin(yaw),fx=sin(yaw),fz=cos(yaw),n=e.n??30,s=sqrt(size);
+    this.flash(p,at,6.4*size,.34,white,4*size,6);
+    this.sprite(this.glow,p.x,p.y,p.z,at,0,0,0,.42,1.2*size,7.5*size,0,rgb,9);
+    this.sprite(this.glow,p.x,p.y,p.z,at,0,0,0,1.2,2.7*size,1.1*size,0,e.hot??amber,0);
+    for(let i=0;i<n;i++){
+     const a=(i+.6*this.spread())/n*TAU,v=(i%3?17:24)*s*(.8+.4*next()),out=cos(a)*v,on=this.spread(5)+4*s;
+     this.sprite(this.glow,p.x,p.y,p.z,at,rx*out+fx*on,sin(a)*v+3,rz*out+fz*on,.42+.4*next(),.13*size,.05,15,i%4?rgb:white,1);
+    }
+    for(let i=0;i<(e.chips??9);i++)this.sprite(this.glow,p.x,p.y,p.z,at,this.spread(9),4+8*next(),this.spread(9),1.1+.8*next(),.2*size,.1,17,amber,1);
+    this.light(p,at,e.life??.9,30*size,rgb,e.power??2.4,{high:p.y});
+    break;
+   }
+   case 'gouge':{ // somebody heavy is pushed through the earth, and it leaves on both sides
+    const {to,until}=e,n=e.n??22,b=new T.Vector3(),c=new T.Vector3();
+    stage.ground.place(...to,c);
+    const dx=c.x-p.x,dz=c.z-p.z,long=max(.1,Math.hypot(dx,dz)),ux=dx/long,uz=dz/long;
+    for(let i=0;i<n;i++){
+     const w=(i+next())/n,side=i%2?1:-1,v=(4+6*next())*sqrt(size);
+     b.lerpVectors(p,c,w);b.y+=.5;
+     this.sprite(this.dust,b.x-uz*side,b.y,b.z+ux*side,at+(until-at)*w,-uz*side*v+ux*3,1.6+2.4*next(),ux*side*v+uz*3,1.5+1.2*next(),.9*size,(3.4+1.6*next())*size,-1.5,dusk,.82);
+     if(i%3===0)this.clod(b,at+(until-at)*w,q,7*sqrt(size),0,.2+.34*next()*size,1.1);
+    }
+    break;
+   }
+   case 'fan':{ // earth and dust thrown one way, out of a fall
+    const {yaw,arc=.8,speed=17,life=2}=e;
+    for(let i=0;i<(e.n??26);i++){
+     const a=yaw+this.spread(arc),v=speed*(.35+.8*next()),s=size*(.7+.7*next());
+     this.sprite(this.dust,p.x+sin(a)*2,p.y+.6,p.z+cos(a)*2,at+.08*next(),sin(a)*v,2+6*next(),cos(a)*v,life*(1+.75*next()),1.5*s,(5+3*next())*s,-1.35,i%4?dusk:ash,.8);
+    }
+    for(let i=0;i<(e.clods??8);i++){const a=yaw+this.spread(arc);this.clod({x:p.x+sin(a)*3,y:p.y,z:p.z+cos(a)*3},at,q,9*sqrt(size),0,.3+.6*next()*size,1.2)}
+    break;
+   }
+   case 'comet':{ // smoke and embers behind somebody who comes down out of the sky:
+    // from here at `at` to `to` at `until`, `over` metres above the straight line
+    const {to,until,over=20}=e,b=new T.Vector3(),n=e.n??70;
+    stage.ground.place(...to,b);
+    for(let i=0;i<n;i++){
+     const w=(i+next())/n,S=at+(until-at)*w,y=p.y+(b.y-p.y)*w+4*over*w*(1-w)+(e.body??8);
+     const x=p.x+(b.x-p.x)*w+this.spread(1.6),z=p.z+(b.z-p.z)*w+this.spread(1.6);
+     this.sprite(this.dust,x,y,z,S,this.spread(1.2),.5,this.spread(1.2),2+1.6*next(),1.3*size,(4.4+2*next())*size,-.5,ash,.74);
+     this.sprite(this.glow,x,y+this.spread(3),z,S,this.spread(4),this.spread(3),this.spread(4),.7+.9*next(),.18*size,.05,8,amber,1);
+     if(i%3===0)this.sprite(this.glow,x,y,z,S,0,1,0,.5,2.4*size,.6*size,0,[1,.36,.08],0);
+    }
+    break;
+   }
    case 'throw': // a shield, a hat, a shard of bell
     this.clod(p,at,q,e.speed??9,e.kind??1,e.scale??3.3,1.25);
     break;
@@ -256,7 +312,7 @@ class Kitchen{
    case 'ring': // the note of a great bell runs through the dust
     {const {speed,life}=note,power=e.power??1,b=new T.Vector3(),c=new T.Vector3();
      this.rings.push({at,x:p.x,z:p.z,speed,life,power});
-     this.ring({x:p.x,y:ground,z:p.z},at,22,20,2.2,6,2.2,.7);
+     this.ring({x:p.x,y:ground,z:p.z},at,e.n??22,20,2.2,6,2.2,.7);
      // The front itself: the ground jumps where it passes, and only there.
      for(let r=12;r<speed*life*.82;r+=5.5){
       const n=Math.round(9+r*.22),turn=next()*TAU;

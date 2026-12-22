@@ -9,6 +9,11 @@ import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
 import {battlefield} from './war.mjs';
 import {askew,gates} from './war-scenes.mjs';
+import {cape,grass,streamers} from './finale-wind.mjs';
+import {plot,second as earthSecond,stands} from './finale-ground.mjs';
+import {jolt,scars,shocks} from './finale-blows.mjs';
+import {holdTheLine,lineShot} from './finale-line.mjs';
+import {clockwork} from './war-field.mjs';
 import {corona} from './breach.mjs';
 import {jets} from './jets.mjs';
 import {spot} from './spots.mjs';
@@ -106,7 +111,7 @@ function relayTime(p){
  return {i,u:ramp(p,a,b)};
 }
 const takes=[
- [1.337,1.381,places.line,37,[22,10,50],[30,11,44],[34.5,9,1],33,76],
+ [1.337,1.381,places.line],
  [1.419,1.493,places.relay,0,[-4,21,76],[2,18,45],[0,10,0],31,58],
  [1.549,1.606,places.hammer,33,[26,14,46],[34,15,31],[35,13,3],38,72],
  [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
@@ -125,6 +130,10 @@ function pose(course,take,p){
   const shot=at===funeralAt?farewellShot(p):lastShot(p);
   return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
  }
+ if(at===places.line){
+  const shot=lineShot(second(course,p));
+  return {...shot,t:u,eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),portraitLook:point(shot.portraitLook)};
+ }
  const aim=look.slice();
  let widen=0,hold=0;
  if(at===places.tree){
@@ -134,7 +143,6 @@ function pose(course,take,p){
   aim[1]+=11*keeperRise(p)-5*widen;
   return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+11*widen,portraitFov:portraitFov+10*widen};
  }
- if(at===places.line)aim[1]+=4*(1-ramp(p,1.344,1.364));
  if(at===places.field){
   const turn=ramp(p,1.628,1.652),check=ramp(p,1.632,1.648)*(1-ramp(p,1.653,1.672));
   aim[0]=40+1.85*turn;aim[1]+=1.5*(1-turn);
@@ -160,10 +168,25 @@ function pose(course,take,p){
  }
  return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*(widen+(1-widen)*hold)};
 }
-export function endgameShot(course,p){
+// The second of the ride at p, as the armies count it.
+const clocks=new Map();
+function second(course,p){
+ let clock=clocks.get(course.length);
+ if(!clock)clocks.set(course.length,clock=clockwork(course.length));
+ return clock.at(p);
+}
+// A heavy blow throws the lens a hand's breadth, and it swings to rest. Only for
+// riders who want everything to move.
+function shaken(course,p,shot){
+ const {x,y}=jolt(second(course,p));
+ if(!x&&!y)return shot;
+ const r=course.point(p).right,move=(v,k)=>[v[0]+r.x*x*k,v[1]+y*k,v[2]+r.z*x*k];
+ return {...shot,eye:move(shot.eye,.35),end:move(shot.end,.35),look:move(shot.look,1),...(shot.portraitLook&&{portraitLook:move(shot.portraitLook,1)})};
+}
+export function endgameShot(course,p,motion=false){
  if(p>=1.721&&p<1.817)return trackingShot(course,p);
- const take=takes.find(([a,b])=>p>=a&&p<b);
- return take?pose(course,take,p):null;
+ const take=takes.find(([a,b])=>p>=a&&p<b),shot=take?pose(course,take,p):null;
+ return shot&&motion===true?shaken(course,p,shot):shot;
 }
 export function endgameViews(course){
  return endgameChapters.map(([begin,preview,title,hint,transition],i)=>({
@@ -270,7 +293,9 @@ function polygon(s,c,...pts){
 // Aged battlefield armor: gold wraps the shoulders, with a heavy gorget,
 // broad sleeveless silhouette and a purple chin below cheek guards.
 const elbow=[-2.35,3.91,.4],wrist=[-2.53,2.73,.67];
-function drawTitan(s,detail,bracer=s){
+// `limbs` puts the same planes of arms and legs into sections of their own, so that
+// they can hang on shoulders and hips.
+function drawTitan(s,detail,bracer=s,limbs=null){
  const dark=0x25263a,suit=0x3c3b52,oldGold=0x956840,gold=0xc59556,lit=0xd9a96d,skin=0xaa6c96;
  const quads=(c,...verts)=>polygon(s,c,...verts);
  carve(s,[0x754666,0xa45d8c,skin,0x90517c],[
@@ -292,37 +317,47 @@ function drawTitan(s,detail,bracer=s){
   quads(0xc187ad,[d*.06,6.35,1.04],[d*.17,6.14,1.046],[0,5.99,1.043]);
   quads(0x4f2e42,[0,5.925,.99],[d*.53,5.99,.964],[d*.46,5.884,.98],[0,5.856,1.015]);
   if(detail)for(let i=1;i<=3;i++){const x=d*i*.135;quads(0x764762,[x-.026,5.82,.993],[x+.018,5.82,.997],[x+.044,5.56,.939],[x+.001,5.58,.944]);}
-  s.beam(skin,[d*1.82,4.98,.03],[d*2.35,3.76,.39],1.13,.91);
+  const arm=limbs?limbs.arms[d<0?0:1]:s,leg=limbs?limbs.legs[d<0?0:1]:s;
+  arm.beam(skin,[d*1.82,4.98,.03],[d*2.35,3.76,.39],1.13,.91);
   if(d<0)bracer.beam(oldGold,elbow,wrist,.81,.78);
-  else s.beam(oldGold,[2.35,3.91,.40],[2.53,2.73,.67],.81,.78);
-  s.beam(dark,[d*.60,3.09,.07],[d*.86,1.64,.29],1.12,.98);
-  s.beam(suit,[d*.86,1.76,.27],[d*.91,.32,.34],.87,.92);
-  quads(lit,[d*.52,1.73,.759],[d*1.19,1.71,.762],[d*1.13,1.12,.826],[d*.66,.91,.807]);
+  else arm.beam(oldGold,[2.35,3.91,.40],[2.53,2.73,.67],.81,.78);
+  leg.beam(dark,[d*.60,3.09,.07],[d*.86,1.64,.29],1.12,.98);
+  leg.beam(suit,[d*.86,1.76,.27],[d*.91,.32,.34],.87,.92);
+  polygon(leg,lit,[d*.52,1.73,.759],[d*1.19,1.71,.762],[d*1.13,1.12,.826],[d*.66,.91,.807]);
  }
 }
+const hipAt=d=>[d*.6,3.09,.07],shoulderAt=d=>[d*1.82,4.98,.03];
 // Keep the original vertex coordinates for the ash shader. The same
 // hinged forearm gives the figure on the ridge a readable silhouette.
-export function titanRig(k,parent,name,x,y,z,scale){
+export function titanRig(k,parent,name,x,y,z,scale,limbs=null){
  const body=new Section(),bracer=new Section();
- drawTitan(body,true,bracer);
+ drawTitan(body,true,bracer,limbs);
  const figure=k.actor(parent,name,x,y,z,body);
  figure.scale.setScalar(scale);
- const arm=k.node(figure,...elbow,'Thanos lifts his forearm');
+ const joint=(at,label,section)=>{const node=k.node(figure,...at,label);k.actor(node,label+' plate',...at.map(v=>-v),section);return node};
+ const shoulders=limbs&&[-1,1].map((d,i)=>joint(shoulderAt(d),'Thanos shoulder '+d,limbs.arms[i]));
+ const arm=k.node(shoulders?.[0]??figure,...(limbs?elbow.map((v,i)=>v-shoulderAt(-1)[i]):elbow),'Thanos lifts his forearm');
  k.actor(arm,'Armour at the elbow',...elbow.map(v=>-v),bracer);
  const grip=k.node(arm,...wrist.map((v,i)=>v-elbow[i]),'Thanos wrist');
- return {figure,arm,grip};
+ return {figure,arm,grip,shoulders,joint};
 }
 function battleTitan(k,...args){
- const rig=titanRig(k,...args),s=new Section();
+ const limbs={arms:[new Section(),new Section()],legs:[new Section(),new Section()]};
+ const rig=titanRig(k,...args,limbs),s=new Section();
  for(const d of [-1,1]){
-  const x=.91*d;
+  const x=.91*d,s=limbs.legs[d<0?0:1];
   s.hull(0x332c42,[[x-.53,0,-.17],[x+.53,0,-.17],[x+.53,0,1.17],[x-.53,0,1.17]],
    [[x-.41,.58,-.12],[x+.41,.58,-.12],[x+.41,.58,.87],[x-.41,.58,.87]],false);
   s.face(0xd6a04d,[x-.48,.13,1.12],[x+.48,.13,1.12],[x+.43,.26,1.06],[x-.43,.26,1.06]);
+ }
+ for(const d of [-1,1]){
   s.face(0xf4bb61,[0,3.97,1.03],[d*1.42,4.54,.75],[d*1.31,4.32,.83],[0,3.8,1.04]);
   s.face('#fff3cc',[d*.18,6.37,1.028],[d*.63,6.43,.981],[d*.52,6.32,1.02],[d*.22,6.3,1.03]);
  }
  k.faces(rig.figure,s);
+ rig.legs=[-1,1].map((d,i)=>({side:d,leg:rig.joint(hipAt(d),'Thanos stride '+d,limbs.legs[i]),sole:[d*.31,-3.09,.43,.53,.67]}));
+ rig.fist=k.node(rig.shoulders[1],.74,-2.4,.96,'Thanos fist');
+ rig.bracer=k.node(rig.arm,-.1,-.72,.32,'Thanos forearm guard');
  return rig;
 }
 function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
@@ -398,65 +433,6 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
  const grip=k.actor(glove,'Articulated thumb',-.66,.22,-.04,thumb);
  const thumbPad=k.node(grip,...thumbTip,'Tony thumb contact');
  return {glove,grip,fingers,thumbPad,fingerPad};
-}
-function landingBank(k,g,name,x,z,w,depth){
- const s=new Section(),l=x-w/2,r=x+w/2,a=z-depth/2,b=z+depth/2;
- const lip=[[l,0,a+2],[l+2,0,b-2],[r-3,0,b],[r,0,a]];
- s.face([0x544553,0x675259,0x444157,0x403848],...lip);
- for(let i=0;i<4;i++){
-  const u=lip[i],v=lip[(i+1)%4],drop=([x,,z],y)=>[x,y,z];
-  s.face(0x956656,u,v,drop(v,-.61),drop(u,-.61));
-  s.face(0x2c2a3a,drop(u,-.61),drop(v,-.61),drop(v,-16),drop(u,-16));
- }
- for(const t of [-1,1]){
-  const xx=x+t*w*.26;
-  s.face(0x342e41,[xx+2,.03,z],[xx-3,.03,b-2],[xx+.51,.03,z],[xx,.03,a+4]);
-  s.face(0x463947,[xx+1,.04,z-2],[xx+7,.04,z+1],[xx+2,.04,z]);
- }
- k.actor(g,name,0,0,0,s);
-}
-function shadows(k,g,...marks){
- const s=new Section();
- for(const [x,z,w] of marks){
-  s.face(0x221f31,[x-w,.063,z],[x-w*.55,.063,z+w*.37],[x+w,.063,z],[x+w*.48,.063,z-w*.51]);
- }
- k.faces(g,s);
-}
-function ruinedDeck(k,g,name,x,z,width,tone){
- const s=new Section(),u=width/2;
- const cut=[[-u+1,-10],[-u,-5],[-u+1.1,6],[-u+5.2,9.6],[u-4,10],[u-.8,7],[u,2],[u,-9]];
- const deck=(y,shift)=>cut.map(([a,b])=>[x+a*(1-shift),y,z+b*(1-shift)]);
- const top=deck(0,0),bottom=deck(-2.5,.12);
- for(let i=0;i<cut.length;i++){
-  const j=(i+1)%cut.length;
-  s.face(i%3?0x303346:0x4b4653,[x,0,z],top[i],top[j]);
-  s.face(i%2?0x242a3a:tone,bottom[i],top[i],top[j],bottom[j]);
- }
- // Tapered foundations connect the elevated deck to the dark bank below.
- for(const [side,depth] of [[-.46,-3.4],[.54,1.8]]){
-  const f=x+side*u,j=z+depth;
-  s.hull(0x222a39,[[f-2.9,-45,j-2],[f+3.1,-45,j-1.8],[f+3.2,-45,j+2],[f-3.2,-45,j+2.2]],
-   [[f-3.9,-1.9,j-3.08],[f+3.6,-1.9,j-2.5],[f+3.26,-1.9,j+2.28],[f-3.2,-1.9,j+2.47]],false);
- }
- const scratch=[
-  [[-11,-5],[-3,-4.0],[.7,-1.5],[5.5,-.9],[13,3.9]],
-  [[-.7,-2.3],[-1.5,1.9],[-5,6.1],[-4.6,9.1]],
-  [[-11.0,.7],[-7.6,2.2],[-7.0,4.3],[-4.6,5.7]],
-  [[11.5,-7],[9.8,-3.6],[5.2,-.6]],
- ];
- for(const [pathIndex,path] of scratch.entries())for(let i=1;i<path.length;i++){
-  const [[a,b],[c,d]]=[path[i-1],path[i]],scale=u/16;
-  s.face(0x171e30,[x+a*scale,.022,z+b],[x+c*scale,.023,z+d],[x+c*scale+.26,.029,z+d+.26],[x+a*scale+.22,.025,z+b+.14]);
-  if(pathIndex===0)s.face(0x78564e,[x+a*scale+.22,.025,z+b+.14],[x+c*scale+.26,.028,z+d+.26],[x+c*scale+.47,.029,z+d+.41],[x+a*scale+.34,.027,z+b+.19]);
- }
- // Broken concrete vanes are recessed below the actors' silhouette and
- // backed by the ships' dark water, never by an opaque backdrop.
- for(const [side,depth,h] of [[-7,-7,1.7],[9,-7.3,3.6],[13,-5,2.7],[-10,3.3,.87]]){
-  const f=x+side*u/16,j=z+depth;
-  const a=[f-2,0,j-1.2],b=[f+2,0,j-1.2],c=[f+1.3,0,j+1.2],d=[f-1.8,h,j-1.02];
-  s.face(0x3e3d4b,a,b,d);s.face(0x4a4855,b,c,d);s.face(0x575560,c,a,d);
- }
- k.actor(g,name,0,0,0,s);
 }
 // Reinforcements arrive in waves on the empty shoulders between takes.
 // An opening with a rim like the edge of a sun, a line of spear tips and the
@@ -615,13 +591,14 @@ function fallingAsh(k,stage,figure){
 function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
  const {bank:escarpment,ground,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
+ const meadows=grass(escarpment,stage,course),flags=streamers(escarpment,stage,course),capes=[],shock=shocks(course,stage),earth=scars(escarpment,stage,course);
  const assemble=reinforcements(k,escarpment,{ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
- ruinedDeck(k,line,'Broken field stones under the line',35,2,32,0x414057);
- shadows(k,line,[25,1,4],[34,5,4],[45,0,5]);
- const {figure:titan,arm:lineGuard}=battleTitan(k,line,'Thanos descends',45,0,0,2.4);
- const captain=actor(k,line,'Captain America holds the line',25,0,1,0x3965a4,1.86,true);
+ const titan=battleTitan(k,line,'Thanos descends',45,0,0,2.4),faces=[new Section(),new Section()];
+ // Face and headgear turn on the neck, so that they can look at who is coming.
+ const neck=(figure,name,features)=>{const turn=k.node(figure,0,5.55,0,name+' looks');k.actor(turn,name+' head',0,-5.55,0,features);figure.userData.neck=turn};
+ const captain=actor(k,line,'Captain America holds the line',25,0,1,0x3965a4,1.86,true,faces[0]);
  const cap=new Section();
  for(const [shade,size,z] of [[0xaa3b42,1.73,1.15],[0xd5dbe7,1.39,1.17],[0xaa3b42,1.08,1.19],[0x315387,.71,1.21]])
   disc(cap,shade,0,0,z-.82,size,size,14);
@@ -629,33 +606,34 @@ function stages(k,{group,course,scene,sky,camera}){
   const a=i*TAU/10,b=(i+1)*TAU/10,r=i%2?.17:.4,s=i%2?.4:.17;
   cap.face(0xe8eefa,[0,0,.41],[r*Math.sin(a),r*Math.cos(a),.41],[s*Math.sin(b),s*Math.cos(b),.41]);
  }
- const shieldHand=captain.userData.limbs[0],shield=k.actor(captain,'Shield against the descent',0,0,0,cap);
+ const shield=k.actor(captain,'Shield against the descent',0,0,0,cap);
  const stripes=new Section();
- stripes.face(0xe4a782,[-.47,5.89,.88],[.47,5.89,.88],[.59,6.23,.95],[-.59,6.23,.95]);
+ faces[0].face(0xe4a782,[-.47,5.89,.88],[.47,5.89,.88],[.59,6.23,.95],[-.59,6.23,.95]);
  for(const d of [-1,1]){
-  stripes.face('#f4faff',[d*.03,7.05,.85],[d*.33,6.6,.935],[d*.17,6.6,.935],[0,6.91,.86]);
+  faces[0].face('#f4faff',[d*.03,7.05,.85],[d*.33,6.6,.935],[d*.17,6.6,.935],[0,6.91,.86]);
   stripes.face(0xffffff,[0,4.07,.99],[d*.2,4.98,1],[d*.91,4.96,.93],[0,4.57,1]);
   stripes.face(0xc24249,[d*.14,3.28,.79],[d*.38,3.28,.79],[d*.46,4.01,.9],[d*.14,4.01,.92]);
  }
  stripes.face(0xffffff,[0,5.48,.97],[-.59,4.25,.97],[.59,4.25,.97]);
- k.faces(captain,stripes);
- const thor=actor(k,line,'Thor with Stormbreaker',34,0,5,0x425275,1.99,true);
+ k.faces(captain,stripes);neck(captain,'Captain America',faces[0]);
+ const thor=actor(k,line,'Thor with Stormbreaker',34,0,5,0x425275,1.99,true,faces[1]);
  const thunder=new Section();
- carve(thunder,0xb98558,[[5.93,.88,.69,-.11],[6.59,1.07,.91,-.14],[7.13,.76,.66,-.12]],6);
- thunder.face(0x8a243c,[-1.52,5.53,-.94],[1.51,5.53,-.91],[1.62,.54,-1.57],[-2.47,.69,-2.19]);
- thunder.face(0x724238,[-.69,6.21,.85],[.65,6.21,.85],[.4,5.55,.93],[0,5.27,1.02]);
- for(const d of [-1,1])thunder.face(0xc9945b,[d*.6,6.88,.63],[d*1.04,6.69,.16],[d*1.49,5.18,.68],[d*.82,5.62,.58]);
+ carve(faces[1],0xb98558,[[5.93,.88,.69,-.11],[6.59,1.07,.91,-.14],[7.13,.76,.66,-.12]],6);
+ capes.push(cape(k,thor,'Cape in the wind',{top:[[-1.52,5.53,-.94],[1.51,5.53,-.91]],hem:[[-2.47,.69,-2.19],[1.62,.54,-1.57]],
+  tones:[0x8a243c,0x7a1f38,0x96293f],reach:3.4,lift:1.3,side:1.5,right:course.point(places.line).right}));
+ faces[1].face(0x724238,[-.69,6.21,.85],[.65,6.21,.85],[.4,5.55,.93],[0,5.27,1.02]);
+ for(const d of [-1,1])faces[1].face(0xc9945b,[d*.6,6.88,.63],[d*1.04,6.69,.16],[d*1.49,5.18,.68],[d*.82,5.62,.58]);
  for(const x of [-.67,.67])for(const y of [4.29,5.1])disc(thunder,0xb2b9ce,x,y,1.03,.28,.28,6);
- k.faces(thor,thunder);
+ k.faces(thor,thunder);neck(thor,'Thor',faces[1]);
  const thorArm=thor.userData.limbs.find(j=>j.side===1),axe=new Section();
  axe.beam(0x805943,[0,-.64,0],[0,2.53,0],.15,.13);
  axe.hull(0xb0bac1,[[0,1.93,-.15],[.85,1.74,-.13],[1.31,2.52,-.08],[0,2.71,-.14]],
   [[0,1.93,.15],[.85,1.74,.13],[1.31,2.52,.08],[0,2.71,.14]]);
  k.faces(thorArm.grip,axe);
+ thor.userData.edge=k.node(thorArm.grip,1.12,2.2,0,'Stormbreaker edge');
+ const fight=holdTheLine(line,{titan,captain,thor,shield,hill:plot(course,stage,stands[0]).under(95,-70)});
 
  const relay=make(places.relay,'Gauntlet relay across the landing');
- for(const d of [-1,1])landingBank(k,relay,'Fractured relay bank',34*d,0,30,50);
- shadows(k,relay,...runnerMarks.map(([x,z])=>[x,z,5]));
  const runners=[],mantles=[],heads=[];
  for(const [i,[c,name]] of [[colors.teal,'Valkyrie'],[colors.red,'Wanda'],[colors.blue,'Captain Marvel'],[colors.ink,'Shuri']].entries()){
   const [x,z]=runnerMarks[i];
@@ -714,11 +692,9 @@ function stages(k,{group,course,scene,sky,camera}){
   if(i<2){
    // A split hem trails the shoulder turn. Pivot at the neck seam so
    // the fabric can lift behind the planted feet on the follow-through.
-   const cloth=new Section(),dyes=i?[0x7c1537,0xbc3352]:[0x405b8a,0x9db5e1];
-   const hem=j=>[(j-2)*1.19,-4.48+(j%2)*.37,-1.9-(j%2)*.61];
-   const seam=j=>[(j-2)*.71,0,0];
-   for(let j=0;j<4;j++)cloth.face(dyes[j%2],seam(j),seam(j+1),hem(j+1),hem(j));
-   mantles.push(k.actor(silhouette,name+' mantle',0,5.24,-.58,cloth));
+   const cloth=cape(k,silhouette,name+' mantle',{y:5.24,z:-.58,top:[[-1.42,0,0],[1.42,0,0]],hem:[[-2.38,-4.48,-2.1],[2.38,-4.48,-2.1]],
+    tones:i?[0x7c1537,0xbc3352]:[0x405b8a,0x9db5e1],cols:4,ragged:.37,reach:2.9,lift:1.2,side:i?-1.2:1.2,right:course.point(places.relay).right});
+   mantles.push(cloth.node);capes.push(cloth);
   }
   // Reuse the authored face and headgear around the neck seam. One
   // shared pivot keeps the crown, eyes and hair together through a nod.
@@ -748,8 +724,6 @@ function stages(k,{group,course,scene,sky,camera}){
  const trail=k.actor(relay,'Gauntlet flight streaks',-37,8,14,streaks);
 
  const hammer=make(places.hammer,'Steve catches Mjolnir');
- landingBank(k,hammer,'Shattered hammer landing',34,0,32,27);
- shadows(k,hammer,[32,1,6]);
  const steveMount=k.node(hammer,32,0,1);
  const steve=hero(k,steveMount,'catch',1.33);
  const {hinge:steveArm,grip:steveGrip}=steve.userData.actingArm;
@@ -797,13 +771,6 @@ function stages(k,{group,course,scene,sky,camera}){
  const surge=k.actor(club,'Lightning answers Mjolnir',0,4.93,0,surgeShape);
 
  const field=make(places.field,'The team holds the field');
- ruinedDeck(k,field,'Broken battlefield approach',38,0,42,0x3f4758);
- shadows(k,field,[24,-5,4],[33,4,5],[48,2,4],[61,-14,6]);
- const rear=new Section();
- rear.hull(0x3b354d,[[14,-36,-16],[78,-36,-16],[78,-36,-8],[14,-36,-8]],
-  [[20,0,-19],[75,0,-19],[74,0,-8],[18,0,-8]],false);
- rear.face(0x414254,[20,0,-19],[75,0,-19],[74,0,-8],[18,0,-8]);
- k.faces(field,rear);
  const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x80b568,2.17,true);
  hulk.scale.x*=1.16;
  const smash=new Section();
@@ -885,8 +852,6 @@ function stages(k,{group,course,scene,sky,camera}){
 
  const snap=make(places.tony,'Tony’s last snap');
  const firstWave=enemyWave(k,snap);
- ruinedDeck(k,snap,'Ruined command deck with fractured copper seams',34,2,34,0x48424e);
- shadows(k,snap,[26.5,1.55,6]);
  const tonyMount=k.node(snap,...landing.toArray(),'Tony’s approach');
  const tony=hero(k,tonyMount,'snap',1.42);
  tonyMount.rotation.order='YXZ';
@@ -1065,8 +1030,18 @@ function stages(k,{group,course,scene,sky,camera}){
   restore(p);firstWave(p);
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(escarpment,1.329,1.889);
+  // The second of the ride. Whoever fights here keeps to it, moving picture or not.
+  const S=escarpment.visible?stage.clock.at(p):0;
   distant.fly(p);
-  if(escarpment.visible){assemble(t,p);fly(course,p);}
+  if(escarpment.visible){
+   assemble(t,p);fly(course,p);
+   // Whatever is loose moves in the same wind, and lies down under the same blows.
+   const air=shock(S);
+   for(const field of meadows)field.set(t,air);
+   flags.set(t);for(const cloth of capes)cloth.set(t);
+   earthSecond.value=S;
+   earth.line.visible=p<1.41;
+  }
   on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
@@ -1075,27 +1050,7 @@ function stages(k,{group,course,scene,sky,camera}){
   veil.scale.x=1+.86*ramp(p,1.997,2.004);
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
   veilUniform.destination.value=ramp(p,1.980,1.992)*(1-ramp(p,1.997,2.004));
-  if(line.visible){
-   const descent=ramp(p,1.34,1.358),brace=ramp(p,1.344,1.361);
-   const land=ramp(p,1.355,1.359)*(1-ramp(p,1.359,1.366)),advance=ramp(p,1.361,1.378);
-   titan.position.set(46-descent-1.5*advance,9*(1-descent)-.45*land,-4+4*descent+2*advance);
-   titan.rotation.set(.14*land,-.32-.42*descent,-.09*advance);
-   lineGuard.rotation.set(-.87-1.1*advance,.2,-.33*brace);
-   captain.rotation.set(.12*brace,.06+.38*brace,-.085*land);
-   shieldHand.arm.rotation.set(-.09-.78*brace+.24*land,0,-.41*brace);
-   shieldHand.fore.rotation.x=-.33-.39*brace;
-   captain.userData.limbs[1].arm.rotation.x=-.65+.47*brace;
-   shield.position.copy(inStage(shieldHand.grip,captain));
-   shield.rotation.y=-.44*brace;
-   plant(captain);
-   const lift=ramp(p,1.351,1.367);
-   thor.rotation.set(.08*land,-.13+.46*lift,.06*lift);
-   thorArm.arm.rotation.set(-.68-1.14*lift,0,-.24-.34*lift);
-   thorArm.fore.rotation.x=-.45-.6*lift;
-   thorArm.grip.rotation.set(1.11+1.71*lift,-.41*lift,-.65+.72*lift);
-   thor.userData.limbs[0].arm.rotation.x=-.26-.64*land-.3*advance;
-   plant(thor);
-  }
+  if(line.visible)fight(S,t);
   if(relay.visible){
    const {i,u}=relayTime(p),grips=[];
    // Lift the gold above the rail, then settle into the first throw.
