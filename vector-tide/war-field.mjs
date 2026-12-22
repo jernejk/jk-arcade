@@ -14,6 +14,7 @@ import {crowd} from './crowd.mjs';
 import {armies,carried,kit,score,wardrobe} from './war-cast.mjs';
 import {beasts} from './war-beasts.mjs';
 import {ramp} from './route-doom.mjs';
+import {tune} from './tune.mjs';
 
 const {max,min,abs,floor,sin,cos,atan2,hypot,PI}=Math;
 export const TAU=PI*2;
@@ -82,7 +83,7 @@ const room={ferry:2.7,choir:2.7,clapper:4.4,wagon:5.6,cantor:7.5};
 class Part{
  constructor(stage,kind,look,q,x,face,scale){
   Object.assign(this,{stage,kind,look,scale,clips:stage.rigs[kind].clips,rest:rests[kind],list:[],now:0,
-   seed:(stage.count++*.618034)%1,upright:kind==='ferry'||kind==='choir',flight:false,ball:null,reach:0,lamps:lights[kind](look),lit:-1e3,dark:1e3});
+   seed:(stage.count++*.618034)%1,upright:kind==='ferry'||kind==='choir',flight:false,ball:null,reach:0,lamps:lights[kind](look),lit:-1e3,dark:1e3,rank:0,mate:null});
   this.side=x<0?-1:1;
   [this.q,this.x]=this.safe(q,x);
   this.yaw=this.toward(face);
@@ -175,7 +176,7 @@ const rate=20;
 class Flight{
  constructor(stage,kind,look,scale,points,moves){
   const {clips}=stage.rigs[kind];
-  Object.assign(this,{stage,kind,look,scale,clips,seed:(stage.count++*.618034)%1,upright:false,flight:true,at:points[0][0],until:points.at(-1)[0],first:points[0][1],ball:null,reach:0,lamps:lights[kind](look),lit:-1e3,dark:1e3});
+  Object.assign(this,{stage,kind,look,scale,clips,seed:(stage.count++*.618034)%1,upright:false,flight:true,at:points[0][0],until:points.at(-1)[0],first:points[0][1],ball:null,reach:0,lamps:lights[kind](look),lit:-1e3,dark:1e3,rank:0});
   this.moves=moves.map(([at,clip,r=1])=>({at,clip,beat:r/clips[clip].seconds}));
   const n=Math.ceil((this.until-this.at)*rate)+1,places=points.map(([s,q,x,h])=>{const p=stage.above(q,x,h);return [s,p.x,p.y,p.z]});
   const path=s=>{
@@ -226,7 +227,7 @@ function lookAt(kind,role,index){
  return first+(index%n+n)%n;
 }
 // Where the lights are on a body: joint, place on it, size, colour.
-const lampWhite=[1,.78,.42],ember=[1,.45,.12];
+const lampWhite=[1,.76,.38],ember=[1,.34,.07];
 const lights={
  ferry:look=>{const {wear}=looks.ferry[look],tip=wear.includes(kit.pole)?1.5:wear.includes(kit.hook)?1:0;return tip?[[13,0,.2,tip,.62,lampWhite]]:wear.includes(kit.pack)?[[15,0,.5,-.12,.5,lampWhite]]:[]},
  choir:look=>looks.choir[look].c===0xffffff?[[1,0,.5,.06,.62,ember]]:[],
@@ -292,7 +293,7 @@ export class Stage{
   return place;
  }
  play(name,{from,to},build){
-  const scene={name,from,to,parts:[],events:[],chains:[]};
+  const scene={name,from,to,parts:[],events:[],chains:[],bells:[]};
   this.scenes.push(scene);this.scene=scene;
   build(this);
   for(const part of scene.parts)part.close();
@@ -365,15 +366,22 @@ export function bone(part,joint){
  return mixed;
 }
 
-// The pools every scene draws from. Whoever is put first keeps their place when
-// the lighter quality modes thin a crowd, so scenes start with the foreground.
+// The pools every scene draws from. A crowd thins itself in the lighter quality
+// modes and drops whoever was put last. Here that would leave a lamp in the air
+// and a blow without a target, so `draw` chooses instead: masses far from the
+// road lose a fixed share of their people, with their light, shade and opponent.
 const sizes={near:[46,42],mid:[170,170],far:[620,620]},levels=['near','mid','far'];
 export function troupe(parent,stage){
  const {shapes}=stage,pools={};
  const pool=(key,shape,size,options)=>{
-  const c=crowd(parent,shape,size,options),{at,rig,mesh}=c;
+  const c=crowd(parent,shape,size,options),{at,rig,mesh}=c,lists=[mesh.instanceMatrix,...['play','dyeA','dyeB','dyeC'].map(name=>mesh.geometry.attributes[name])];
   let n=0;
-  pools[key]={at,rig,mesh,full:()=>n>=size,begin(){n=0;c.begin()},end:c.end,hide:c.hide,
+  pools[key]={at,rig,mesh,full:()=>n>=size,begin(){n=0;c.begin()},hide:c.hide,
+   end(){
+    c.end();
+    if(!n||mesh.count===n)return;
+    mesh.count=n;for(const a of lists){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize)}
+   },
    put(id,clip,u,second,v,blend){const ok=c.put(id,clip,u,second,v,blend);if(ok)n++;return ok}};
  };
  for(const [i,army] of ['ferry','choir'].entries())for(const level of levels)
@@ -386,11 +394,16 @@ export function troupe(parent,stage){
 
 // Reach of a figure around its feet, in its own units, for the frustum.
 const girth={ferry:2.6,choir:2.6,clapper:3,cantor:28,wagon:4.6,rasp:2.6,kite:2.8};
-// The ball a part stays in, so whoever is behind the lens costs one test.
+// The ball a part stays in, so whoever is behind the lens costs one test. And
+// whoever ever comes near the road is never left out.
+const beside=40;
 export function measure(part){
  const low=new T.Vector3().setScalar(Infinity),high=low.clone().negate(),p=new T.Vector3(),grow=()=>{low.min(p);high.max(p)};
  if(part.flight)for(let i=0;i<part.places.length;i+=3){p.fromArray(part.places,i);grow()}
- else for(const a of part.list)for(const w of a.span>0?[0,.25,.5,.75,1]:[0]){const n=a.mode===STEP?a.n:1;part.stage.ground.place(a.q+a.dq*w*n,a.x+a.dx*w*n,p);grow()}
+ else for(const a of part.list)for(const w of a.span>0?[0,.25,.5,.75,1]:[0]){
+  const n=a.mode===STEP?a.n:1,x=a.x+a.dx*w*n;part.stage.ground.place(a.q+a.dq*w*n,x,p);grow();
+  if(abs(x)<beside){part.rank=0;if(part.mate)part.mate.rank=0}
+ }
  part.reach=girth[part.kind]*part.scale;
  part.ball=new T.Sphere(low.clone().add(high).multiplyScalar(.5),low.distanceTo(high)/2+part.reach);
 }
@@ -404,10 +417,10 @@ export function look(camera){
  return camera.projectionMatrix.elements[5]/1.664;
 }
 export function draw(scene,pools,S,t,camera,lens,halo,shade){
- const eye=camera.position,near=(70*lens)**2,mid=(190*lens)**2,none=(1500*lens)**2;
+ const fine=lens*(.4+.6*tune.crowd),eye=camera.position,near=(70*fine)**2,mid=(190*fine)**2,none=(1500*lens)**2;
  for(let i=0;i<scene.parts.length;i++){
   const part=scene.parts[i];
-  if(!planes.intersectsSphere(part.ball)||!act(part,S,t))continue;
+  if(part.rank>=tune.crowd||!planes.intersectsSphere(part.ball)||!act(part,S,t))continue;
   const {position,quaternion}=pose,d=position.distanceToSquared(eye),{kind,scale}=part;
   point.center.copy(position);point.center.y+=part.reach*.3;point.radius=part.reach;
   if(d>none||!planes.intersectsSphere(point))continue;

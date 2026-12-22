@@ -8,6 +8,7 @@
 import * as T from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
+import {lamp as burning,mouth} from './war-cast.mjs';
 
 const {sin,cos,abs,PI,floor}=Math,TAU=PI*2;
 const rust=[0x8a4329,0x6d3828,0x9c5332,0x5a3029],verdigris=0x4f7a70,soot=0x2a2028,iron=0x43363f,wood=0x5b3d31,brass=0xb98d48,rope=0x7d6750;
@@ -29,7 +30,7 @@ export const things={
  // A piece of one, standing on its edge.
  shard(s,next){
   const tone=rust[floor(next()*4)],at=(a,y,r)=>[r*cos(a),y,r*sin(a)-.5];
-  for(let i=0;i<3;i++){const a=.75+i*.55,b=a+.55,h=.36+.42*next();s.face(tone,at(a,-.1,.62),at(b,-.1,.62),at(b,h,.5),at(a,h*.8,.5));if(i===1)s.face('#e8772e',at(a+.1,.02,.6),at(b-.1,.02,.6),at(b-.16,.08,.585),at(a+.16,.08,.585))}
+  for(let i=0;i<3;i++){const a=.75+i*.55,b=a+.55,h=.36+.42*next();s.face(tone,at(a,-.1,.62),at(b,-.1,.62),at(b,h,.5),at(a,h*.8,.5));if(i===1)s.face(mouth[2],at(a+.1,.02,.6),at(b-.1,.02,.6),at(b-.16,.08,.585),at(a+.16,.08,.585))}
  },
  // A wave of sea-glass, planted or fallen on its face.
  shield(s,next){
@@ -42,7 +43,7 @@ export const things={
   const h=1.75+.3*next(),lean=.12*(next()-.5);
   s.beam(wood,[0,-.2,0],[lean,h,0],.045);s.beam(brass,[lean,h-.1,0],[lean+.16,h+.02,0],.035);
   const a=[lean+.17,h+.13,0],b=[lean+.17,h-.2,0],r=i=>[lean+.17+.085*cos(i*TAU/4),h-.03,.085*sin(i*TAU/4)];
-  for(let i=0;i<4;i++){s.face(['#fffdf0','#ffe9a8','#ffe9a8'],a,r(i),r(i+1));s.face(['#8ff2df','#ffe9a8','#ffe9a8'],b,r(i+1),r(i))}
+  for(let i=0;i<4;i++){s.face([burning[0],burning[1],burning[1]],a,r(i),r(i+1));s.face([burning[2],burning[1],burning[1]],b,r(i+1),r(i))}
  },
  // A pole that broke, and a fork that stuck.
  pole(s,next){const h=.7+.7*next();s.beam(wood,[0,-.15,0],[.1*h,h,.32*h],.045);s.beam(wood,[.5,.03,-.2],[1.35,.04,.45],.045)},

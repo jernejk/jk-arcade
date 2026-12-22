@@ -24,7 +24,11 @@ export const skin=(s,tone,...rings)=>{for(let i=1;i<rings.length;i++)s.hull(Arra
 export const lid=(s,tone,ring)=>{for(let i=1;i<ring.length-1;i++)s.face(tone,ring[0],ring[i+1],ring[i])};
 // Cloth and sails are seen from both sides. The inside is a shade darker.
 export const cloth=(s,out,inside,...quad)=>{s.face(out,...quad);s.face(inside,...quad.slice().reverse())};
-export const prism=(s,x,y,z,r,h,n=4,tones=['#fffdf0','#ffe9a8','#8ff2df'])=>{
+// Only what gives light is a string here: it burns, and blooms. Gold with a green
+// foot is always a lamp of the Ferrylights, orange is always a mouth of the Choir.
+export const lamp=['#ffe6a6','#ffc766','#7fe9d6'];
+export const mouth=['#ffcf86','#ff9f3a','#c9501a'];
+export const prism=(s,x,y,z,r,h,n=4,tones=lamp)=>{
  for(let i=0;i<n;i++){
   const at=j=>[x+r*cos(j*TAU/n),y+r*sin(j*TAU/n),z];
   s.face([tones[0],tones[1],tones[1]],[x,y,z+h],at(i),at(i+1));
@@ -242,11 +246,11 @@ function shield(s,detail){
   }
  }
  if(!detail)return;
- // A brass keel, and the line of light that runs along the crest.
+ // A brass keel, and white foam along the crest.
  s.beam(brass,[0,-.72,.11],[0,.3,.13],.05,.05);
- const [y,z,w]=wave[5];
- s.face(['#b9fff0','#ffffff','#ffffff','#b9fff0'],[-w,y+.012,z],[0,y+.012,z+.07],[0,y+.05,z+.06],[-w,y+.04,z-.02]);
- s.face(['#ffffff','#b9fff0','#b9fff0','#ffffff'],[0,y+.012,z+.07],[w,y+.012,z],[w,y+.04,z-.02],[0,y+.05,z+.06]);
+ const [y,z,w]=wave[5],spray=0xb9fff0,white=0xffffff;
+ s.face([spray,white,white,spray],[-w,y+.012,z],[0,y+.012,z+.07],[0,y+.05,z+.06],[-w,y+.04,z-.02]);
+ s.face([white,spray,spray,white],[0,y+.012,z+.07],[w,y+.012,z],[w,y+.04,z-.02],[0,y+.05,z+.06]);
 }
 // A shepherd's crook for ropes and rails, with the lamp hung inside the bend.
 function pole(s,butt,tip,detail){
@@ -293,7 +297,7 @@ function ferryNear(part,k){
  part('head',s=>{
   skin(s,[brass,0xe9c36c,brass],round(7,.15,.08,-.01),round(7,.155,.2,-.01),round(7,.1,.32,-.01),round(7,.03,.355,-.01));
   lid(s,brass,round(7,.03,.355,-.01));
-  s.face(['#9ff5e6','#d9fff4','#9ff5e6','#4cbfb8'],[-.075,.1,.148],[.075,.1,.148],[.075,.2,.15],[-.075,.2,.15]);
+  s.face([0x9ff5e6,0xd9fff4,0x9ff5e6,0x4cbfb8],[-.075,.1,.148],[.075,.1,.148],[.075,.2,.15],[-.075,.2,.15]);
  },{wear:kit.dome});
  part('head',s=>{
   skin(s,0xffffff,round(6,.15,.0,-.03),round(6,.14,.18,-.03),round(6,.06,.31,-.07));lid(s,0xffffff,round(6,.06,.31,-.07));
@@ -327,7 +331,7 @@ function ferryNear(part,k){
   for(let i=0;i<n;i++)s.face(i%2?0xf6efe0:0xd9573f,at(i+1,.24,.15),at(i,.24,.15),at(i,.15,.19),at(i+1,.15,.19));
  },{wear:kit.ring});
  part('back',s=>{s.block(wood,0,-.2,-.09,.24,.3,.14);s.beam(brass,[0,-.05,-.09],[0,.34,-.12],.03)},{wear:kit.pack});
- part('back',s=>{const z=-.12,y=.5;for(let i=0;i<4;i++){const at=j=>[.08*cos(j*TAU/4),y,z+.08*sin(j*TAU/4)];s.face(['#fffdf0','#ffe9a8','#ffe9a8'],[0,y+.15,z],at(i+1),at(i));s.face(['#8ff2df','#ffe9a8','#ffe9a8'],[0,y-.15,z],at(i),at(i+1))}},{wear:kit.pack});
+ part('back',s=>{const z=-.12,y=.5;for(let i=0;i<4;i++){const at=j=>[.08*cos(j*TAU/4),y,z+.08*sin(j*TAU/4)];s.face([lamp[0],lamp[1],lamp[1]],[0,y+.15,z],at(i+1),at(i));s.face([lamp[2],lamp[1],lamp[1]],[0,y-.15,z],at(i),at(i+1))}},{wear:kit.pack});
  // A company's sail on a mast, for the one who leads.
  part('back',s=>{
   s.beam(wood,[0,-.3,-.1],[0,1.5,-.2],.045);s.beam(brass,[-.34,1.36,-.19],[.34,1.36,-.19],.035);
@@ -347,7 +351,7 @@ function ferryMid(part,k){
  part('head',s=>s.hull(0xffffff,box(.085,.09,.0),box(.1,.1,.2),false),{dye:3});
  part('head',s=>{const peak=[0,.34,-.02],brim=[[0,.15,.2],[-.19,.13,0],[0,.04,-.32],[.19,.13,0]];
   for(let i=0;i<4;i++)s.face(0xffffff,peak,brim[(i+1)%4],brim[i])},{dye:2,wear:kit.hat});
- part('head',s=>{skin(s,[brass,0xe9c36c],round(5,.15,.08),round(5,.15,.22),round(5,.05,.34));lid(s,brass,round(5,.05,.34));s.face('#9ff5e6',[-.07,.1,.13],[.07,.1,.13],[.07,.2,.13],[-.07,.2,.13])},{wear:kit.dome});
+ part('head',s=>{skin(s,[brass,0xe9c36c],round(5,.15,.08),round(5,.15,.22),round(5,.05,.34));lid(s,brass,round(5,.05,.34));s.face(0x9ff5e6,[-.07,.1,.13],[.07,.1,.13],[.07,.2,.13],[-.07,.2,.13])},{wear:kit.dome});
  for(const side of ['L','R']){
   part('arm'+side,s=>s.hull(0xffffff,box(.05,.05,-k.upper),box(.085,.085,.06),false),{dye:1});
   part('fore'+side,s=>s.hull(linen,box(.05,.05,-k.fore-.08),box(.05,.05,0),false));
@@ -370,14 +374,15 @@ function ferryFar(part,k){
  part('itemL',s=>{const q=[[-.3,-.6,0],[.3,-.6,0],[.34,.5,.1],[-.34,.5,.1]];s.face([deep,deep,foam,foam],...q);s.face([foam,foam,deep,deep],...q.slice().reverse())},{wear:kit.shield});
  part('itemR',s=>{
   s.face(wood,[-.035,0,-.7],[.035,0,-.7],[.035,0,1.4],[-.035,0,1.4]);s.face(wood,[0,-.035,1.4],[0,.035,1.4],[0,.035,-.7],[0,-.035,-.7]);
-  s.face(['#fffdf0','#ffe9a8','#8ff2df','#ffe9a8'],[0,0,1.95],[-.16,0,1.66],[0,0,1.38],[.16,0,1.66]);s.face(['#fffdf0','#ffe9a8','#8ff2df','#ffe9a8'],[0,0,1.95],[0,.16,1.66],[0,0,1.38],[0,-.16,1.66]);
+  const tones=[lamp[0],lamp[1],lamp[2],lamp[1]];
+  s.face(tones,[0,0,1.95],[-.16,0,1.66],[0,0,1.38],[.16,0,1.66]);s.face(tones,[0,0,1.95],[0,.16,1.66],[0,0,1.38],[0,-.16,1.66]);
  },{wear:kit.pole});
  // From far away a company is its sail.
  part('back',s=>{const q=[[-.42,1.5,-.2],[-.34,.5,-.32],[.3,.44,-.32],[.42,1.5,-.2]];s.face([0xfff6df,0xe9dcc0,0xe9dcc0,0xfff6df],...q);s.face(0xb7b0a0,...q.slice().reverse())},{wear:kit.sail});
 }
 
 const soot=0x2c2229,iron=0x4a3b41,scale=0x77503f,pale=0xb79a82;
-const glowHot='#fff1c4',glowMid='#ffb648',glowLow='#d8611d';
+const [glowHot,glowMid,glowLow]=mouth;
 // One bell in two halves. `r` is the profile from the lip up to the hinge, then
 // from the hinge to the crown.
 function bell(part,wear,n,lower,upper,{squash=1,top}){

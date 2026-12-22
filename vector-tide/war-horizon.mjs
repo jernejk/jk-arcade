@@ -1,9 +1,9 @@
 // The largest bell of the Rust Choir. It stands at the far end of the valley, as
 // high as a hill, and swings while the last push is fought out below it.
 //
-// It is one draw: a shape in the colour of the haze, and light that is only
-// added on top. It stands further away than the lens can see, so it is drawn
-// closer by and smaller by just as much, which looks exactly the same.
+// It is one draw: a shape in the colour of the haze, and light on top. It stands
+// further away than the lens can see, so it is drawn closer by and smaller by
+// just as much, which looks exactly the same.
 import * as T from './three.mjs';
 import {ramp} from './route-doom.mjs';
 
@@ -44,8 +44,12 @@ function shape(){
  for(let i=1;i<crack.length;i++){const [x0,y0,w0]=crack[i-1],[x1,y1,w1]=crack[i];quad(3,[x0-w0,y0,.2],[x0+w0,y0,.2],[x1+w1,y1,.2],[x1-w1,y1,.2],.9,.9,.5,.5)}
  // The mouth, and what falls out of it through the smoke.
  for(let j=0;j<n;j++){const p=m=>{const a=TAU*m/n;return [.176*cos(a),.462+.017*sin(a),.1]};tri(3,[0,.462,.1],p(j),p(j+1),1.3,.7,.7)}
- const lip=[-.17,-.085,0,.085,.17],far=[-.4,-.2,0,.2,.4],rays=[0,.2,.34,.2,0];
- for(let i=1;i<5;i++)quad(3,[lip[i-1],.46,.11],[lip[i],.46,.11],[far[i],-.02,.11],[far[i-1],-.02,.11],rays[i-1],rays[i],0,0);
+ // The light is thin long before it reaches the ground, so it has no end.
+ const lip=[-.17,-.085,0,.085,.17],way=[-.29,-.145,0,.145,.29],far=[-.4,-.2,0,.2,.4],rays=[0,.2,.34,.2,0],thin=[0,.05,.085,.05,0];
+ for(let i=1;i<5;i++){
+  quad(3,[lip[i-1],.46,.11],[lip[i],.46,.11],[way[i],.21,.11],[way[i-1],.21,.11],rays[i-1],rays[i],thin[i],thin[i-1]);
+  quad(3,[way[i-1],.21,.11],[way[i],.21,.11],[far[i],-.02,.11],[far[i-1],-.02,.11],thin[i-1],thin[i],0,0);
+ }
  // Somebody lives up there: a few small lamps on the struts.
  for(const [x,y] of [[-.16,.755],[.21,.7],[-.31,.5],[.345,.44],[-.36,.3],[.385,.2],[.03,.9],[-.045,.885]]){const r=.0045;quad(2,[x-r,y-r,.13],[x+r,y-r,.13],[x+r,y+r,.13],[x-r,y+r,.13],1)}
  const geometry=new T.BufferGeometry();
@@ -72,9 +76,9 @@ void main(){
   fragmentShader:`
 uniform vec3 haze;uniform float burn,there,flare;varying float shade,sort,high;
 void main(){
- if(sort>1.5){ // light is only added
-  vec3 c=mix(vec3(1.,.4,.1),vec3(1.,.82,.5),clamp(shade,0.,1.));
-  gl_FragColor=vec4(c*shade*there*(.6+.4*burn)*(sort>2.5?flare:.9),0.);
+ if(sort>1.5){ // light is added, and what burns hides the iron behind it
+  vec3 c=mix(vec3(1.,.36,.08),vec3(1.,.72,.34),clamp(shade,0.,1.));
+  gl_FragColor=vec4(c*shade*there*burn*(sort>2.5?flare:.9),.6*smoothstep(.35,1.,shade)*there);
  }else{
   vec3 c=haze*mix(.3,.86,shade);
   gl_FragColor=vec4(mix(c,haze,clamp(.86-.62*high,.3,.94)),1.)*there;

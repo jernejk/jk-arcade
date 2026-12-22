@@ -49,6 +49,7 @@ function tramp(stage,part,entry,power=1){
 }
 function belfry(stage,{path,at,face,look=0,scale=.85,rate=.9}){
  const c=stage.add('cantor',look,0,...path[0],path[1],scale);
+ stage.scene.bells.push({part:c,name:'bell',x:0,y:-3.6,z:0,reach:48*scale,power:1.7});
  c.idle(-99);let T=at;
  for(const spot of path.slice(1)){T=c.go(T,'stalk',...spot,{rate,face:face===undefined?undefined:stage.facing(...spot,face),over:4,u:0});tramp(stage,c,c.list.at(-1))}
  c.done=T;
@@ -100,8 +101,9 @@ function firstContact(stage){
  const flood=d.mob({at:[1.4225,-86],face:180,count:52,deep:36,wide:40,seed:53,leaders:3});
  d.storm(flood,{at:13.1,to:[1.4085,-62],seed:54,limp:8,lag:1.2,fight:false});
  // Behind them a belfry has walked over the hill since the lines formed. It is
- // the one that gives the note: one swing, and all of them run.
- const caller=belfry(stage,{path:[[1.4243,-117],[1.4192,-105]],at:.3,look:1,scale:1.5});
+ // the one that gives the note: one swing, and all of them run. It stands clear
+ // of the ruin and of the gate, or nobody would see who it was.
+ const caller=belfry(stage,{path:[[1.4236,-146],[1.4180,-134]],at:.3,look:1,scale:1.5});
  toll(stage,caller,13.05,.9);
  // Runners along the right rail, for the end of the wall.
  d.column({path:[[1.3838,22],[1.3925,22.5],[1.3968,31]],files:2,ranks:7,clip:'storm',at:12.2,seed:55,role:r=>r%3?'poles':'haulers'});

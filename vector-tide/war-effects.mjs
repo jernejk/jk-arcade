@@ -7,16 +7,24 @@
 // thousand sparks cost no work per frame.
 import * as T from './three.mjs';
 import {Section} from './city-geometry.mjs';
-import {glowValue} from './tune.mjs';
+import {spot as beam} from './spots.mjs';
+import {flareValue,glowValue} from './tune.mjs';
 import {rand} from './tracks.mjs';
 import {pools} from './war-ground.mjs';
 import {partAt} from './war-beasts.mjs';
 import {act,clamp,pose,soft,TAU} from './war-field.mjs';
 
 const {sin,cos,max,min,abs,sqrt,PI}=Math;
-const dusk=[.5,.36,.33],ash=[.13,.1,.13],gold=[1,.74,.36],amber=[1,.52,.16],white=[1,.94,.78],fog={value:new T.Color(0x5a4456)};
-const uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,burn:glowValue,night:{value:0}};
-export const air={haze:fog,burn:glowValue};
+const dusk=[.5,.36,.33],ash=[.13,.1,.13],gold=[1,.7,.3],amber=[1,.46,.12],white=[1,.94,.78],fog={value:new T.Color(0x5a4456)};
+// `burn` is how strong light may be that is drawn over the picture, `lamp` how
+// hot a self-lit surface is: above 1 it blooms by itself.
+const uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,burn:flareValue,lamp:glowValue,night:{value:0}};
+export const air={haze:fog,burn:flareValue};
+// Light is added to the picture, and alpha says how much of what is behind it
+// goes away. Pure addition turns every flame white in front of lit dust. `a` is
+// a strength as the eye sees it, so it is put back into linear light here.
+export const glare=`
+vec4 shone(vec3 c,float a,float hide){return vec4(c*pow(max(a,0.),2.3),min(1.,max(a,0.))*hide);}`;
 const flight=`
 attribute vec4 born,flow,form,tint;attribute float hold;
 uniform float S,t;
@@ -82,7 +90,7 @@ void main(){
  gl_FragColor=vec4(c,tone.a*body*(1.-.4*far));
  #include <colorspace_fragment>
 }`});
-const glowPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+const glowPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
  vertexShader:flight+`
 uniform float tall;varying vec2 at;varying vec4 tone;varying float kind,seed;
 void main(){
@@ -113,9 +121,9 @@ void main(){
  gl_Position=projectionMatrix*mv;
 }`,
  fragmentShader:`
-uniform float t,burn;varying vec2 at;varying vec4 tone;varying float kind,seed;`+grain+`
+uniform float t,burn;varying vec2 at;varying vec4 tone;varying float kind,seed;`+grain+glare+`
 void main(){
- float r=length(at),k;vec3 c=tone.rgb;
+ float r=length(at),k,hide;vec3 c=tone.rgb;
  if(kind>1.5&&kind<2.5){
   vec2 p=vec2(at.x,at.y*.5+.5);
   float n=noise(vec2(p.x*2.2+seed*31.,p.y*2.6-t*1.9+seed*17.));
@@ -124,15 +132,16 @@ void main(){
   // Two clear tones: a red tongue with a yellow heart.
   k=smoothstep(w,w*.62,edge)*(1.-smoothstep(.62,.9,p.y+(n-.5)*.5));
   float heart=smoothstep(w*.62,w*.3,edge)*(1.-smoothstep(.26,.5,p.y+(n-.5)*.4));
-  c=mix(c,vec3(1.,.66,.2),heart);k*=.62;
- }else if(kind>.5&&kind<1.5)k=pow(max(0.,1.-r),1.2)*1.6;
- else if(kind>5.5&&kind<6.5){float f=max(0.,1.-r);k=min(1.4,f*exp(-abs(at.x*at.y)*85.)*1.7+pow(f,7.)*2.);c=mix(c,vec3(1.,.97,.9),f*f);}
+  c=mix(c,vec3(1.,.5,.1)*1.7,heart);k*=.94;hide=.9;
+ }else if(kind>.5&&kind<1.5){k=pow(max(0.,1.-r),1.2)*1.5;hide=.8;}
+ else if(kind>5.5&&kind<6.5){float f=max(0.,1.-r);k=min(1.4,f*exp(-abs(at.x*at.y)*85.)*1.7+pow(f,7.)*2.);c=mix(c,vec3(1.,.97,.9),f*f);hide=.7;}
  else{ // a lamp has a hard core, a glow has none
-  float f=max(0.,1.-r),hard=(kind>3.5&&kind<4.5)||(kind>6.5&&kind<7.5)?1.:0.,glow=kind>4.5&&hard<.5?1.:0.;
-  k=f*f*mix(1.,f,glow)*(.9+.35*hard)+hard*smoothstep(.34,.12,r);
+  float f=max(0.,1.-r),hard=(kind>3.5&&kind<4.5)||(kind>6.5&&kind<7.5)?1.:0.,glow=kind>4.5&&hard<.5?1.:0.,core=hard*smoothstep(.34,.12,r);
+  k=f*f*mix(1.,f,glow)*(.9+.35*hard)+core;
   c=mix(c,vec3(1.,.96,.86),smoothstep(.42,.05,r)*.8*(1.-glow));
+  hide=mix(mix(.6,.95,core),.22,glow);
  }
- gl_FragColor=vec4(c*(.55+.45*burn),tone.a*k);
+ gl_FragColor=shone(c*burn,tone.a*k,hide);
  #include <colorspace_fragment>
 }`});
 
@@ -160,7 +169,9 @@ class Kitchen{
   }
  }
  flash({x,y,z},at,size,life,rgb=white,last=size*.6,w=0){this.sprite(this.glow,x,y,z,at,0,0,0,life,size,last,0,rgb,w)}
- light({x,y,z},at,life,radius,rgb,power,until=0,seed=0){this.lights.push({at,life,x,y,z,radius,rgb,power,until,seed})}
+ // `high` makes it one of the few that also reach the road and the painted walls:
+ // the height it burns at, `sink` metres a second lower.
+ light({x,y,z},at,life,radius,rgb,power,{until=0,seed=0,high=null,sink=0,drift=0}={}){this.lights.push({at,life,x,y,z,radius,rgb,power,until,seed,high,sink,drift,beam:null})}
  // Earth, glass or iron, thrown and left where it lands.
  clod({x,y,z},at,q,speed,kind,size,up=1){
   const {stage}=this,a=this.next()*TAU,v=speed*(.45+.75*this.next()),vx=cos(a)*v,vz=sin(a)*v,vy=speed*up*(.55+.6*this.next()),g=17,p=new T.Vector3(),c=new T.Vector3();
@@ -218,7 +229,7 @@ class Kitchen{
     this.sprite(this.glow,p.x,p.y,p.z,at,.5,-(e.sink??2.2),.3,span,5.5*size,5*size,0,gold,6);
     this.sprite(this.glow,p.x,p.y,p.z,at,.5,-(e.sink??2.2),.3,span,17*size,15*size,0,[.6,.4,.2],8);
     for(let i=0;i<26;i++)this.sprite(this.glow,p.x,p.y-(e.sink??2.2)*i*.24,p.z,at+i*.24,this.spread(1.4),-1-1.4*next(),this.spread(1.4),1.1+.7*next(),.13*size,.04,3,rgb,1);
-    this.light({x:p.x,y:ground+7,z:p.z},at,span,e.radius??52,e.shine??[1,.7,.36],e.power??2.1,at+span,next()*9);
+    this.light({x:p.x,y:ground+7,z:p.z},at,span,e.radius??52,e.shine??[1,.7,.36],e.power??2.1,{until:at+span,seed:next()*9,high:p.y,sink:e.sink??2.2,drift:.5});
     break;
    }
    case 'fire':{
@@ -227,7 +238,7 @@ class Kitchen{
     this.sprite(this.glow,p.x,p.y+.9*s,p.z,at,0,0,0,-3,5*s,5.2*s,0,[.3,.105,.025],5,hold);
     for(let i=0;i<4;i++)this.sprite(this.glow,p.x+this.spread(.9*s),p.y+.6*s,p.z+this.spread(.9*s),at,this.spread(.6)+.8,2.4+1.8*next(),this.spread(.6)+.4,-(1.5+1.3*next()),.075*s,.03,-.3,gold,3,hold);
     for(let i=0;i<6;i++)this.sprite(this.dust,p.x+this.spread(.5*s),p.y+1.2*s,p.z+this.spread(.5*s),at,.7,2.6+1.1*next(),.45,-(4.2+2.4*next()),1.1*s,5*s,-.22,ash,.62,hold);
-    if(!e.dark)this.light(p,at,1,15*s,[.95,.4,.13],.5,e.until,next()*9);
+    if(!e.dark)this.light(p,at,1,15*s,[.95,.4,.13],.5,{until:e.until,seed:next()*9});
     break;
    }
    case 'shell':{ // from the barrel, over the field, and down
@@ -276,7 +287,7 @@ class Kitchen{
   this.ring(b,at,9,9*size,1.7*size,6.6*size,2.5,.8);
   for(let i=0;i<5;i++)this.sprite(this.dust,b.x+this.spread(),b.y+1.5,b.z+this.spread(),at+.02*i,this.spread(2),6+6*this.next(),this.spread(2),2.8+1.4*this.next(),1.6*size,6.6*size,-1.5,i%2?ash:dusk,.8);
   for(let i=0;i<clods;i++)this.clod(up,at,q,10*sqrt(size),0,.25+.5*this.next()*size,1.3);
-  this.light(up,at,1.5,34*size,rgb,1.9);
+  this.light(up,at,1.5,34*size,rgb,1.9,{high:up.y+3*size});
  }
 }
 
@@ -323,6 +334,9 @@ vec3 objectNormal=rolled(normal,normalize(axis.xyz),-axis.w*left);`)
 mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
 };
 stone.customProgramCacheKey=()=>'war-rubble';
+// A shadow map does not know this shader. It would show every clod where it will
+// land, long before it is thrown. They are small and fast: no shadow.
+const unshaded=new T.MeshDepthMaterial();
 let pieces;
 function debris(parent,list,name){
  if(!list.length)return null;
@@ -331,7 +345,7 @@ function debris(parent,list,name){
  const spread=(key,get)=>geometry.setAttribute(key,new T.InstancedBufferAttribute(new Float32Array(list.flatMap(get)),4));
  spread('thrown',c=>[...c.v,c.rest]);spread('axis',c=>[...c.axis,c.spin]);spread('kind',c=>[c.kind,c.at,0,0]);
  for(const [i,c] of list.entries()){at.position.copy(c.p);at.position.y+=.12*c.size;at.rotation.set(c.axis[0]*.5,c.axis[1]*3,c.axis[2]*.5);at.scale.setScalar(c.size);at.updateMatrix();mesh.setMatrixAt(i,at.matrix)}
- mesh.name=name;mesh.frustumCulled=false;mesh.visible=false;mesh.userData.dynamic=true;parent.add(mesh);
+ mesh.name=name;mesh.frustumCulled=false;mesh.visible=false;mesh.userData.dynamic=true;mesh.customDepthMaterial=unshaded;mesh.castShadow=false;parent.add(mesh);
  return mesh;
 }
 
@@ -348,24 +362,28 @@ function flock(parent,count,keys,paint,name,order){
   end(){mesh.visible=n>0;geometry.instanceCount=n;if(n)for(const a of lists){a.clearUpdateRanges();a.addUpdateRange(0,n*4);a.needsUpdate=true}}};
 }
 // A soft light round every lamp and every open mouth. Far away it never gets
-// smaller than a point, so a whole army still reads as lights at night.
-const lampPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+// smaller than a point, so a whole army still reads as lights at night. Lamps
+// are pale gold and mouths are red, down to the last point on the ridge.
+const lampPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
  vertexShader:`
-attribute vec4 spot,tone;uniform float t,tall,night;varying vec2 at;varying vec3 c;varying float k;
+attribute vec4 spot,tone;uniform float t,tall,night,lamp;varying vec2 at;varying vec3 c;varying float k,wide,pale;
 void main(){
  vec4 mv=viewMatrix*vec4(spot.xyz,1.);float d=length(mv.xyz),px=2.*d/(projectionMatrix[1][1]*tall);
  float size=max(spot.w,px*(2.4+1.5*night));
  mv.xyz*=1.-min(.5,.7/d);
  mv.xy+=position.xy*size;at=position.xy;c=tone.rgb;
- k=(.93+.07*sin(t*3.1+tone.w*41.))*exp(-pow(d*mix(.0019,.0012,night),2.))*mix(mix(.3,.55,smoothstep(30.,120.,d)),1.,night)*smoothstep(2.,8.,d);
+ k=(.93+.07*sin(t*3.1+tone.w*41.))*exp(-pow(d*mix(.0019,.0012,night),2.))*mix(mix(.42,.62,smoothstep(30.,120.,d)),1.,night)*smoothstep(2.,8.,d);
+ // Near by, a lamp that blooms has a glow already.
+ wide=.42*(1.-.65*smoothstep(1.,1.3,lamp)*smoothstep(150.,50.,d));
+ pale=smoothstep(.5,.85,tone.g/max(tone.r,.001));
  gl_Position=projectionMatrix*mv;
 }`,
  fragmentShader:`
-uniform float burn;varying vec2 at;varying vec3 c;varying float k;
+uniform float burn;varying vec2 at;varying vec3 c;varying float k,wide,pale;`+glare+`
 // A small hard flame in a wide weak glow. A thousand of them must still look
 // like a thousand lamps and not like one white cloud.
 void main(){float f=max(0.,1.-length(at)),core=smoothstep(.64,.9,f);
- gl_FragColor=vec4(mix(c,vec3(1.,.9,.68)*max(c.r,max(c.g,c.b)),core)*(.55+.45*burn),k*(f*f*f*.42+core*.8));
+ gl_FragColor=shone(mix(c,vec3(1.,.93,.74)*max(c.r,max(c.g,c.b)),core*pale)*(1.+.45*core)*burn,k*(f*f*f*wide+core*.85),.25+.65*core);
  #include <colorspace_fragment>
 }`});
 // The dark patch under a body. It keeps feet on the ground where no shadow map
@@ -385,7 +403,7 @@ void main(){
 
 // At night every lamp throws a warm circle on the field, right under whoever
 // carries it. Together they make the light that an army walks in.
-const lightPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
+const lightPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
  vertexShader:`
 attribute vec4 spot,tone;uniform float t,night;varying vec2 at;varying float k;
 void main(){
@@ -394,7 +412,8 @@ void main(){
  at=position.xy;k=tone.w*night*(.92+.08*sin(t*2.7+spot.x))*exp(-pow(length(mv.xyz)*.0021,2.));
  gl_Position=projectionMatrix*mv;
 }`,
- fragmentShader:`varying vec2 at;varying float k;void main(){float f=max(0.,1.-dot(at,at));gl_FragColor=vec4(vec3(1.,.5,.17),k*f*f);
+ fragmentShader:`uniform float burn;varying vec2 at;varying float k;`+glare+`
+void main(){float f=max(0.,1.-dot(at,at));gl_FragColor=shone(vec3(1.,.5,.17)*burn,k*f*f,.1);
  #include <colorspace_fragment>
 }`});
 
@@ -453,15 +472,21 @@ export function effects(parent,stage,light,practical){
   scene.lights=kitchen.lights;scene.rings=kitchen.rings;
   scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),sprites(parent,kitchen.veil,paints[0],'Wall of dust · '+scene.name,113),debris(parent,kitchen.clods,'Thrown earth · '+scene.name)].filter(Boolean);
   scene.sprites=kitchen.dust.length/17+kitchen.glow.length/17;
+  // Out while the scene is not on: they belong to its dust.
+  const [owner]=scene.effects,tone=new T.Color();
+  for(const l of scene.lights)if(l.high!==null)l.beam=beam(tone.setRGB(...l.rgb),l.radius*1.35,owner);
+  for(const bell of scene.bells)bell.beam=beam(tone.setRGB(1,.42,.12),bell.reach,owner);
  }
  const best=Array.from({length:pools},()=>({w:0,l:null,k:0}));
  // The strongest lights of this second go to the ground.
  function shine(scenes,S,t,eye){
   for(const s of best){s.w=0;s.l=null}
   for(const scene of scenes)if(scene.live)for(const l of scene.lights){
-   let k;
-   if(l.until){if(S<l.at||S>l.until)continue;k=l.power*soft((S-l.at)/.9)*soft((l.until-S)/.9)*(.86+.14*sin(t*5.3+l.seed))}
-   else{const a=(S-l.at)/l.life;if(a<0||a>=1)continue;k=l.power*(1-a)*(1-a)*min(1,a*14+.25)}
+   const s=S-l.at;let k=0;
+   if(l.until){if(s>0&&S<l.until)k=l.power*soft(s/.9)*soft((l.until-S)/.9)*(.86+.14*sin(t*5.3+l.seed))}
+   else if(s>=0&&s<l.life){const a=s/l.life;k=l.power*(1-a)*(1-a)*min(1,a*14+.25)}
+   if(l.beam){l.beam.power=k*.62;if(k)l.beam.position.set(l.x+l.drift*s,l.high-l.sink*s,l.z+l.drift*.6*s)}
+   if(!k)continue;
    const d=sqrt((l.x-eye.x)**2+(l.y-eye.y)**2+(l.z-eye.z)**2),w=k*l.radius/(60+d);
    let low=0;for(let i=1;i<pools;i++)if(best[i].w<best[low].w)low=i;
    if(w>best[low].w){best[low].w=w;best[low].l=l;best[low].k=k}
@@ -484,6 +509,13 @@ export function effects(parent,stage,light,practical){
    light.ring.value[n++].set(r.x,r.z,s*r.speed,r.power*(1-s/r.life)*min(1,s*6));
   }
   for(;n<2;n++)light.ring.value[n].set(0,0,-99,0);
+  // The mouth of a great bell. Its light swings with it, over the field and
+  // over everybody who stands below.
+  for(const scene of scenes)if(scene.live)for(const bell of scene.bells){
+   const {part}=bell,k=1-soft((S-part.dark)/1.6);
+   bell.beam.power=k*bell.power;
+   if(k>0)hold(bell,S,t,bell.beam.position);
+  }
  }
  function haul(scenes,S,t){
   let n=0;

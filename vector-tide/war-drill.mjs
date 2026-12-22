@@ -20,6 +20,8 @@ export function drill(stage){
  const land=(part,clip,T,options={})=>part.act(T-lead(part,clip,options.rate),clip,options);
  const between=(a,b,w=.5)=>[a.q+(b.q-a.q)*w,a.x+(b.x-a.x)*w];
  const close=x=>abs(x)<72;
+ // A mass of people. Lighter quality modes leave a share of it out, evenly.
+ const mass=parts=>{for(const part of parts)part.rank=part.seed;return parts};
  // Sparks where glass meets iron. Far fights only glint.
  function strike(T,a,b,clip){
   const [q,x]=between(a,b,.56);
@@ -98,6 +100,7 @@ export function drill(stage){
   const next=rand(seed),f=stage.frame(q,x,face),beat=1.5+.4*next(),phase=next(),[c,w]=pairs[n%pairs.length];
   const a=stage.add('ferry',n%3===1?'wardens':'poles',floor(next()*12),q,x,f.yaw,scale),b=stage.add('choir',c==='whirl'?'chains':'forks',floor(next()*12),...f.at(apart*.98),[q,x],scale);
   a.idle(-99,w,{u:phase+contact[w],rate:a.clips[w].seconds/beat});b.idle(-99,c,{u:phase+contact[c],rate:b.clips[c].seconds/beat});
+  a.rank=b.rank=a.seed;a.mate=b;b.mate=a;
   return [a,b];
  }
  // A field of such pairs with stragglers between them.
@@ -108,7 +111,7 @@ export function drill(stage){
    parts.push(...duel(...f.at(u,v),face+(next()-.5)*140,floor(next()*6),floor(next()*1e6)));
    if(next()<loose){
     const bell=next()<.5,c=stage.add(bell?'choir':'ferry',bell?'forks':'poles',floor(next()*12),...f.at(u+(next()-.5)*18,v+(next()-.5)*18),next()*6);
-    c.idle(-99,bell?(next()<.5?'ring':'loom'):'ready');parts.push(c);
+    c.idle(-99,bell?(next()<.5?'ring':'loom'):'ready');c.rank=c.seed;parts.push(c);
    }
   }
   return parts;
@@ -246,7 +249,7 @@ export function drill(stage){
     T+=e;
    }
   }
-  return parts;
+  return mass(parts);
  }
  // Bells in a loose crowd: clumps round their loudest, with holes between.
  function mob({at:[q,x],face=0,count=20,deep=20,wide=30,seed=1,leaders=1,role='forks',chains=.24,knots}){
@@ -258,7 +261,7 @@ export function drill(stage){
    const part=stage.add('choir',i<leaders?'leaders':next()<chains?'chains':role,floor(next()*12),...f.at(u,v),f.yaw+(next()-.5)*.5,size*(.92+.2*next()));
    part.idle(-99,'loom');part.u=u;part.v=v;parts.push(part);
   }
-  return Object.assign(parts,{f});
+  return Object.assign(mass(parts),{f});
  }
  // The way the Choir does it: they stagger on, they ring one after another, and
  // then all of them run at once.
@@ -285,7 +288,7 @@ export function drill(stage){
    if(T!==undefined){part.act(T,'raise',{mix:.5,rate:.8});part.lit=T+.5}
    parts.push(part);
   }
-  return parts;
+  return mass(parts);
  }
  // A Breakwater on its wheels, with its crew leaning in behind.
  function wagon(look,{path,at,crew=2,seed=1,lock,rest='parked',push='jogging'}){

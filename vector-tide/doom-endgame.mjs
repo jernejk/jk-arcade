@@ -8,6 +8,9 @@ import {Section,TAU} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
 import {battlefield} from './war.mjs';
+import {corona} from './breach.mjs';
+import {jets} from './jets.mjs';
+import {spot} from './spots.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
@@ -455,18 +458,14 @@ function ruinedDeck(k,g,name,x,z,width,tone){
  k.actor(g,name,0,0,0,s);
 }
 // Reinforcements arrive in waves on the empty shoulders between takes.
-// A warm opening, a line of spear tips and the glint on the shields read
-// from the driving line even when the driver never sees a Director shot.
+// An opening with a rim like the edge of a sun, a line of spear tips and the
+// glint on the shields read from the driving line even when the driver never
+// sees a Director shot.
 function reinforcements(k,bank){
- const aperture=new Section(),rank=new Section(),horizon=new Section();
+ const rank=new Section(),horizon=new Section();
  const rim=(i,r,z=0)=>[Math.cos(i*TAU/24)*r,Math.sin(i*TAU/24)*r,z];
- for(let i=0;i<24;i++){
-  horizon.face(['#ffad71','#6d3151','#6d3151'],[0,-.31,-.056],rim(i,1,-.056),rim(i+1,1,-.056));
-  aperture.face(i%4?'#ffbf55':'#fffacf',rim(i,.957,.04),rim(i+1,.957,.04),rim(i+1,1),rim(i,1));
-  aperture.face(['#fff2b7','#ffc43c','#e35733'],rim(i,1.02),rim(i+.11,1.02),rim(i+.64,1.08+(i%5)*.045));
-  if(i%4)aperture.face('#ff9859',rim(i,.907),rim(i+.84,.915),rim(i+.51,.941));
- }
- // The opposite ridge and its spires stay upright inside the turning rim.
+ for(let i=0;i<24;i++)horizon.face(['#ffad71','#6d3151','#6d3151'],[0,-.31,-.056],rim(i,1,-.056),rim(i+1,1,-.056));
+ // The opposite ridge and its spires.
  for(let i=0;i<13;i++){
   const x=(i-6)*.124,h=(i*5%7)*.072+.06;
   horizon.face('#542547',[x-.063,-.49,0],[x-.049,h-.19,0],[x+.04,h-.21,0],[x+.063,-.49,0]);
@@ -492,10 +491,14 @@ function reinforcements(k,bank){
  for(const d of [-1,1])ledge.face(0x493d4a,[12*d,0,-4],[12*d,0,16],[11*d,-12,14],[11*d,-12,-3]);
  const g=k.actor(bank,'Reinforcement ledge',...waves[0].marker.position.toArray(),ledge);
  g.rotation.y=waves[0].marker.rotation.y-waves[0].side*.38;
- const opening=k.actor(g,'Beyond the breach',0,12,0,horizon);
- const gate=k.actor(opening,'Reinforcement portal',0,0,0,aperture);
+ // The lip of the light lies on the edge of the picture, wherever that is while
+ // it grows. Its loops reach a quarter further out and stay off the road.
+ const opening=k.node(g,0,12,0,'Beyond the breach'),view=k.actor(opening,'The other side',0,0,0,horizon),lip=.78;
+ const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',64,g);
+ gate.mesh.position.z=.05;gate.mesh.userData.opticalOnly=true;gate.mesh.raycast=()=>{};
+ opening.add(gate.mesh);
  const squad=k.actor(g,'Vanguard through the breach',0,0,0,rank);
- return p=>{
+ return (t,p)=>{
   // The last wave leaves on the cut to the flight, not during it.
   const wave=waves.find(({begin,at})=>p>begin-.015&&p<Math.min(at+.021,1.721));
   g.visible=!!wave;
@@ -505,8 +508,10 @@ function reinforcements(k,bank){
   g.rotation.y=marker.rotation.y-side*.38;
   const open=ramp(p,begin,begin+.011),march=ramp(p,begin+.009,at+.002);
   opening.position.y=r*.8;
-  opening.scale.setScalar(Math.max(.001,open*r));
-  gate.rotation.z=side*(p-begin)*47;
+  opening.scale.setScalar(r);
+  view.scale.setScalar(Math.max(.001,ramp(open,0,.9)));
+  gate.set(t,open);
+  opening.localToWorld(warmth.position.set(0,-.1,.4));warmth.power=1.5*open;
   squad.visible=march>0;
   squad.scale.setScalar(.03+1.09*ramp(p,begin+.009,begin+.014));
   squad.position.z=8*march;
@@ -902,15 +907,8 @@ function stages(k,{group,course,scene,sky,camera}){
  const stones=k.actor(snap,'Six Stones between the armours',...landing.toArray(),inlay);
  const facets=stones.children[0];
  facets.material=facets.material.clone();
- const thrust=new Section();
- for(const d of [-1,1]){
-  const x=d*2.6,z=d*1.25+.33;
-  for(let i=0;i<6;i++){
-   const bell=a=>[x+.72*Math.cos(a*TAU/6),.12,z+.72*Math.sin(a*TAU/6)];
-   thrust.face(['#97cfff','#faffff','#ffffff'],[x,-4.6,z],bell(i),bell(i+1));
-  }
- }
- const jets=k.actor(tony,'Tony’s boot jets',0,0,0,thrust);
+ const thrust=jets([-1,1].map(d=>({from:[d*2.6,.12,d*1.25+.33],to:[d*2.6,-9.4,d*1.25+.33],radius:.72})),{name:'Tony’s boot jets'});
+ tony.add(thrust.mesh);
  const pulse={value:0};
  const impulse=new Mesh(new PlaneGeometry(5.4,5.4),new ShaderMaterial({
   uniforms:{pulse},transparent:true,depthWrite:false,side:DoubleSide,blending:AdditiveBlending,
@@ -959,9 +957,11 @@ function stages(k,{group,course,scene,sky,camera}){
   if(!o.isMesh)return;
   o.material=o.material.clone();plates.push(o.material);
  });
- function reach(p,resolve,after){
+ function reach(t,p,resolve,after){
   const withdraw=ramp(p,1.81,1.817),ready=1-withdraw;
   const extend=ramp(p,1.797,1.805),take=ramp(p,1.805,1.81);
+  // Full power on the climb, out when he brakes.
+  thrust.set(t,p<1.798?(1-ramp(p,1.777,1.798))*(.62+.38*ramp(p,1.721,1.75)):0);
   if(p<1.817){
    const {pos,pitch,turn,roll,brake}=approach(course,p);
    tonyMount.position.copy(pos);
@@ -972,13 +972,11 @@ function stages(k,{group,course,scene,sky,camera}){
    tonyArm.rotation.set((-1.32+2.3*brake-.36*extend)*ready+.48*withdraw,
     -.19-.23*extend*ready,-.37*withdraw);
    fist.rotation.y=-1.12*extend*ready;
-   jets.scale.set(1,(1-brake)*(1+.8*ramp(p,1.721,1.75)),1);
   }else{
-   tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);jets.scale.setScalar(0);
+   tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);
    tony.userData.helmet.rotation.set(.19*Math.sin(resolve*Math.PI)+.51*after,
     .52*(1-resolve)+.24*resolve-.34*after,.06*resolve+.2*after);
   }
-  jets.visible=p<1.798;
   for(const plate of plates)plate.color.setRGB(1,1-.88*ready,1-.72*ready).multiplyScalar(1-.67*after);
 
   const inspect=ramp(p,1.812,1.826)*(1-ramp(p,1.846,1.861));
@@ -1072,7 +1070,7 @@ function stages(k,{group,course,scene,sky,camera}){
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(escarpment,1.329,1.889);
   distant.fly(p);
-  if(escarpment.visible){assemble(p);fly(course,p);}
+  if(escarpment.visible){assemble(t,p);fly(course,p);}
   on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
   if(memorial.visible)floatRaft(t,p);
@@ -1320,7 +1318,7 @@ function stages(k,{group,course,scene,sky,camera}){
    vanishing.rotation.set(.19*u,-.22-.30*u,-.14*u);
    vanishing.position.y=-2*u;
    vanishing.scale.setScalar(2.3);
-   reach(p,resolve,after);
+   reach(t,p,resolve,after);
    driftAsh(p);
    if(practical&&p>=1.798){
     stones.getWorldPosition(practical.position);

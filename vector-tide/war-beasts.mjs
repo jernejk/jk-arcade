@@ -10,11 +10,11 @@
 import {Matrix4,Quaternion,Vector3} from './three.mjs';
 import {TAU} from './city-geometry.mjs';
 import {bake,body,hang,limb,through,tread,tween} from './war-rig.mjs';
-import {box,cloth,lid,prism,round,skin} from './war-cast.mjs';
+import {box,cloth,lamp,lid,mouth,round,skin} from './war-cast.mjs';
 
 const {sin,cos,max,min,abs,PI}=Math;
 const soot=0x2c2229,iron=0x4a3b41,scale=0x77503f,pale=0xb79a82,rope=0xa98c63;
-const hot='#fff1c4',amber='#ffb648',ember='#d8611d';
+const [hot,amber,ember]=mouth;
 const deep=0x123f4e,glass=0x2f9d9c,foam=0xe6fbf1,brass=0xd8a748,bronze=0x8f6632,wood=0x6d4a37,linen=0xfff2d6;
 const v=(x,y,z)=>new Vector3(x,y,z);
 const ease=(a,b,x)=>{const w=max(0,min(1,(x-a)/(b-a)));return w*w*(3-2*w)};
@@ -303,13 +303,13 @@ function kiteBody(part){
   });
   part('sail'+side,s=>{s.beam(brass,nose,[d*2.35,.2,-1],.055);s.beam(brass,[0,.0,.1],[d*1.4,.24,-.36],.04)});
   part('lamp'+side,s=>{s.beam(wood,[0,0,0],[0,-.5,0],.025);s.hull(brass,box(.07,.07,-.56),box(.05,.05,-.48))});
-  part('lamp'+side,s=>{for(let i=0;i<4;i++){const at=j=>[.13*cos(j*TAU/4),-.74,.13*sin(j*TAU/4)];s.face(['#fffdf0','#ffe9a8','#ffe9a8'],[0,-.56,0],at(i+1),at(i));s.face(['#8ff2df','#ffe9a8','#ffe9a8'],[0,-.95,0],at(i),at(i+1))}},{dye:3});
+  part('lamp'+side,s=>{for(let i=0;i<4;i++){const at=j=>[.13*cos(j*TAU/4),-.74,.13*sin(j*TAU/4)];s.face([lamp[0],lamp[1],lamp[1]],[0,-.56,0],at(i+1),at(i));s.face([lamp[2],lamp[1],lamp[1]],[0,-.95,0],at(i),at(i+1))}},{dye:3});
   part('leg'+side,s=>{s.hull(0x1f2c42,box(.07,.42,0,0,-.42),box(.09,.42,.14,0,-.42));s.block(0x2b2536,0,.05,-.9,.14,.13,.26)});
   part('arm'+side,s=>s.hull(linen,box(.05,.05,-.02),box(.055,.055,.5),false));
  }
  part('spar',s=>{s.beam(brass,nose,keel,.06);s.beam(wood,[0,.02,.1],[0,-.95,.42],.045);s.beam(wood,[-.55,-.95,.42],[.55,-.95,.42],.045);for(const d of [-1,1])s.beam(wood,[d*.55,-.95,.42],[0,0,.1],.025)});
  part('rider',s=>{s.hull(0xffffff,box(.17,.38,-.07,0,-.02),box(.14,.36,.13,0,-.02));s.hull(brass,box(.18,.05,-.08,0,-.32),box(.15,.05,.14,0,-.32))},{dye:1});
- part('rider',s=>{const b=(y,r,z)=>round(6,r,y,z);skin(s,[0xc98a5e,brass,0xe9c36c],b(-.02,.1,.5),b(.08,.13,.5),b(.2,.14,.48),b(.3,.05,.46));lid(s,brass,b(.3,.05,.46));s.face('#9ff5e6',[-.07,.05,.635],[.07,.05,.635],[.07,.16,.625],[-.07,.16,.625])});
+ part('rider',s=>{const b=(y,r,z)=>round(6,r,y,z);skin(s,[0xc98a5e,brass,0xe9c36c],b(-.02,.1,.5),b(.08,.13,.5),b(.2,.14,.48),b(.3,.05,.46));lid(s,brass,b(.3,.05,.46));s.face(0x9ff5e6,[-.07,.05,.635],[.07,.05,.635],[.07,.16,.625],[-.07,.16,.625])});
  part('tail',s=>cloth(s,0xffffff,0xc9bfae,[-.13,0,0],[.13,0,0],[.08,0,-1],[-.08,0,-1]),{dye:2});
  part('streamer',s=>cloth(s,glass,0x1d6a74,[-.09,0,0],[.09,0,0],[0,0,-1.3]));
 }
@@ -354,7 +354,7 @@ function wagonBody(part){
     s.face([tones[i-1],tones[i-1],tones[i],tones[i]],[a,y0,z0+bow(a)],[b,y0,z0+bow(b)],[b,y1,z1+bow(b)],[a,y1,z1+bow(a)]);
     s.face(0x1b3946,[a,y1,z1+bow(a)-.07],[b,y1,z1+bow(b)-.07],[b,y0,z0+bow(b)-.07],[a,y0,z0+bow(a)-.07])}}
   for(const x of trim)for(let i=1;i<wave.length;i++)s.beam(brass,[x,wave[i-1][0],wave[i-1][1]+.05],[x,wave[i][0],wave[i][1]+.05],.08,.1);
-  const [y,z]=wave.at(-1);s.face(['#b9fff0','#ffffff','#ffffff','#b9fff0'],[x0,y+.01,z+.02],[x1,y+.01,z+.02],[x1,y+.1,z-.04],[x0,y+.1,z-.04]);s.face(['#b9fff0','#ffffff','#ffffff','#b9fff0'],[x0,y+.1,z-.06],[x1,y+.1,z-.06],[x1,y-.02,z-.05],[x0,y-.02,z-.05]);
+  const [y,z]=wave.at(-1),spray=[0xb9fff0,0xffffff,0xffffff,0xb9fff0];s.face(spray,[x0,y+.01,z+.02],[x1,y+.01,z+.02],[x1,y+.1,z-.04],[x0,y+.1,z-.04]);s.face(spray,[x0,y+.1,z-.06],[x1,y+.1,z-.06],[x1,y-.02,z-.05],[x0,y-.02,z-.05]);
  };
  part('wall',s=>slab(s,-1.4,1.4,3,[-1.36,-.46,.46,1.36]),{wear:fit.wall});
  part('leafL',s=>slab(s,0,1.15,1,[.06,1.1]),{wear:fit.wall});part('leafR',s=>slab(s,-1.15,0,1,[-.06,-1.1]),{wear:fit.wall});
@@ -367,7 +367,7 @@ function wagonBody(part){
   s.block(brass,0,0,0,.3,.16,.16);
  });
  part('mast',s=>{s.beam(wood,[0,0,0],[0,3.05,0],.09);s.beam(brass,[0,2.75,0],[0,2.95,.4],.05)});
- part('mast',s=>{for(let i=0;i<4;i++){const at=j=>[.2*cos(j*TAU/4),3.3,.2*sin(j*TAU/4)];s.face(['#fffdf0','#ffe9a8','#ffe9a8'],[0,3.62,0],at(i+1),at(i));s.face(['#8ff2df','#ffe9a8','#ffe9a8'],[0,3.02,0],at(i),at(i+1))}},{dye:3});
+ part('mast',s=>{for(let i=0;i<4;i++){const at=j=>[.2*cos(j*TAU/4),3.3,.2*sin(j*TAU/4)];s.face([lamp[0],lamp[1],lamp[1]],[0,3.62,0],at(i+1),at(i));s.face([lamp[2],lamp[1],lamp[1]],[0,3.02,0],at(i),at(i+1))}},{dye:3});
  // The sail has the wave of the ferry on both sides. The lamp above it shines
  // through the cloth.
  part('yard',s=>{s.beam(brass,[-.85,.5,.06],[.85,.5,.06],.05);cloth(s,[0xffffff,0xffffff,0xe9dcc0,0xe9dcc0],[0xffffff,0xe0c79a,0xe0c79a,0xffffff],[-.82,.48,.08],[-.7,-1.05,.32],[.7,-1.05,.32],[.82,.48,.08])},{dye:2,wear:fit.sail});
@@ -375,7 +375,7 @@ function wagonBody(part){
   for(let i=1;i<4;i++){s.face(glass,at(up[i-1],.03),at(low[i-1],.03),at(low[i],.03),at(up[i],.03));s.face(glass,at(up[i],-.03),at(low[i],-.03),at(low[i-1],-.03),at(up[i-1],-.03))}},{wear:fit.sail});
  part('drum',s=>{skin(s,[bronze,brass,bronze],round(8,.36,0),round(8,.26,.14),round(8,.26,.62),round(8,.34,.74));lid(s,brass,round(8,.34,.74));for(let i=0;i<2;i++){const a=i*PI/2+.3;s.beam(wood,[-1*cos(a),.66,-1*sin(a)],[1*cos(a),.66,1*sin(a)],.06)}},{wear:fit.capstan});
  part('barrel',s=>{skin(s,[bronze,brass,brass,bronze],round(9,.2,-.5),round(9,.44,-.24),round(9,.4,.5),round(9,.56,.92),round(9,.6,1.02));const a=round(9,.57,1.02),b=round(9,.38,.4);for(let i=0;i<9;i++){const j=(i+1)%9;s.face(0x4a3420,a[i],a[j],b[j],b[i])}},{wear:fit.mortar});
- part('barrel',s=>{const b=round(9,.38,.4);for(let i=0;i<9;i++)s.face(['#fff3cc','#ffbf66','#ffbf66'],[0,.45,0],b[i],b[(i+1)%9])},{dye:3,wear:fit.mortar});
+ part('barrel',s=>{const b=round(9,.38,.4);for(let i=0;i<9;i++)s.face([lamp[0],lamp[1],lamp[1]],[0,.45,0],b[i],b[(i+1)%9])},{dye:3,wear:fit.mortar});
 }
 
 let made;
