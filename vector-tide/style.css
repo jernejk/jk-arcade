@@ -80,22 +80,65 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
 .gauge{font:var(--title);font-size:clamp(25px,4.3vw,56px);top:var(--t);font-variant-numeric:tabular-nums}
 .gauge small,#dash small{font-size:.48em;letter-spacing:.04em;color:#e4f4ff}
 #rank{left:max(var(--edge),env(safe-area-inset-left));color:var(--yellow)}
+/* The place before hangs above or below the digit and is only seen while it rolls. */
+#rank .place,#rank .place i{display:inline-block;position:relative;font-style:inherit}
+#rank .place i::before{content:attr(data-was);position:absolute;left:0;top:calc(var(--way,1)*-112%);opacity:0}
+#rank::after{content:'';position:absolute;left:calc(100% + 7px);top:.2em;width:.34em;height:.29em;background:var(--aqua);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:0;transition:opacity .25s}
+#rank[data-moved]::after{opacity:1}
+#rank[data-moved=down]::after{background:#ff9b86;clip-path:polygon(0 0,100% 0,50% 100%)}
 #chronos{left:50%;transform:translateX(-50%);font-size:clamp(18px,2.4vw,32px);text-align:center;white-space:nowrap}
-#timer{font:700 .72em Space,sans-serif}
+#timer{display:block;font:700 .72em Space,sans-serif}
+#chronos.final #lap{color:var(--yellow)}
+#chronos.final::after{content:'';position:absolute;inset:calc(100% + 4px) 0 auto;height:8px;background:repeating-conic-gradient(#fff 0 25%,#101a35 0 50%) 0 0/8px 8px;transform:skewX(-14deg)}
 #map{top:calc(var(--t) + clamp(50px,6vw,73px));left:calc(max(5px,env(safe-area-inset-left)));width:clamp(103px,16vw,212px);filter:drop-shadow(0 1px 3px #031327bc)}
 #item,#effect-label{right:max(var(--edge),env(safe-area-inset-right));font-size:.95em;border-radius:8px;padding:.43em .72em;background:#0c1a31e6;color:var(--aqua);border:1px solid currentColor;top:calc(var(--t) + 55px)}
-#effect-label{top:calc(var(--t) + 98px);border:none;color:var(--paper);font-size:.86em}
+#effect-label{top:calc(var(--t) + 98px);border:none;color:var(--paper);font-size:.86em;background:linear-gradient(var(--aqua) 0 0) 0 100%/calc(var(--left,0)*100%) 3px no-repeat,#0c1a31e6}
+#item{display:flex;align-items:center;gap:.5em}
+#item svg{width:1.45em;height:1.45em;fill:currentColor}
+#item kbd{font:inherit;font-size:.8em;line-height:1;padding:.26em .4em;border:1px solid currentColor;border-radius:4px}
+#item::after{content:'';position:absolute;inset:-1px;border:2px solid currentColor;border-radius:inherit;opacity:0;pointer-events:none}
+/* A drift counts its three steps next to its name. */
+#effect-label[data-step]::after{content:'◇◇◇';margin-left:.5em;letter-spacing:.08em;color:#8fdcff}
+#effect-label[data-step="1"]::after{content:'◆◇◇';color:#59dcff}
+#effect-label[data-step="2"]::after{content:'◆◆◇';color:#ffcc47}
+#effect-label[data-step="3"]::after{content:'◆◆◆';color:#ff8ad9}
 #item:empty,#effect-label:empty,#toast:empty,#banner:empty{display:none}
 #dash{bottom:var(--b);left:50%;text-align:center;transform:translateX(-50%);min-width:clamp(115px,18vw,240px);font:var(--title);font-size:clamp(27px,4.9vmin,59px)}
 #powertext{margin:.35em 0;font:700 max(11px,.33em) Space,sans-serif;letter-spacing:.11em;color:white}
+/* Brackets of light close around the speed while a boost burns. */
+#dash::before{content:'';position:absolute;z-index:-1;inset:-14px -44px -8px;background:radial-gradient(closest-side,#040b22a6,#040b2200)}
+#speed{display:inline-block;font-variant-numeric:tabular-nums;transform-origin:100% 85%}
+#dash>div:first-child{position:relative}
+#dash>div:first-child::before,#dash>div:first-child::after{content:'';position:absolute;top:0;bottom:-2px;left:-4px;width:.28em;border:solid #dff;border-width:3px 0 3px 5px;border-color:color-mix(in srgb,var(--burn,#6ff) 42%,#fff);filter:drop-shadow(0 0 3px var(--burn,#6ff)) drop-shadow(0 0 7px var(--burn,#6ff));opacity:0;transform:skewX(-16deg) translateX(.9em);transition:transform .5s,opacity .4s}
+#dash>div:first-child::after{left:auto;right:-4px;border-width:3px 5px 3px 0;transform:skewX(-16deg) translateX(-.9em)}
+#dash.boost>div:first-child::before,#dash.boost>div:first-child::after{opacity:1;transform:skewX(-16deg);transition:transform .34s cubic-bezier(.3,1.8,.5,1),opacity .1s}
+/* Liquid light: a bright front runs ahead, and what you spend drains away behind it. */
 .power{display:flex;gap:4px;transform:skew(-16deg);margin-top:6px}
-.power i{display:block;height:8px;flex:1;background:linear-gradient(90deg,var(--fill) var(--level),#07142dbf var(--level));border:1px solid #faffffba}
+.power i{position:relative;display:block;height:10px;flex:1;overflow:hidden;background:#07142dcc;border:1px solid #faffffba}
+.power i::before,.power i::after{content:'';position:absolute;inset:0;transform:translateX(calc((var(--level,0) - 1)*100%))}
+.power i::before{background:#ffe9a6;transition:transform .5s cubic-bezier(.5,0,.3,1) .2s}
+.power i::after{background:linear-gradient(90deg,#fff0 calc(100% - 20px),#fff calc(100% - 2px)),linear-gradient(#ffffff80,#fff0 50%),linear-gradient(90deg,#1aa7b8,#67ffe4);transition:transform .24s cubic-bezier(.2,.8,.3,1)}
+.power i.full::after{background:linear-gradient(#ffffffa8,#fff0 52%),linear-gradient(90deg,#ffb12b,#ffe07a)}
 #banner,#count,#toast{left:50%;transform:translateX(-50%);text-align:center}
 #banner{top:23%;font-size:clamp(14px,2.6vmin,24px);font-weight:700;color:var(--yellow)}
 #count{top:34%;font:var(--title);font-size:clamp(52px,13vmin,146px);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--paper);text-transform:uppercase}
 #toast{position:fixed;z-index:12;max-width:min(92vw,560px);bottom:calc(var(--b) + 8px);padding:.75em 1.1em;border:1px solid var(--line);border-radius:13px;background:#213253;color:#fff;box-shadow:0 5px 16px #080f23;pointer-events:none}
 #pad{z-index:2}#effect{pointer-events:none;background:radial-gradient(ellipse,#0000 56%,#08152d5c)}
-#effect.boost{box-shadow:inset 0 0 6vmin #00ffef85}#effect.scrape{box-shadow:inset 0 0 5vmin #ff582ed9}
+/* The edge of the view takes the colour of the flame. On the rail only the side that touches lights up. */
+#effect::before,#effect::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity .4s}
+#effect::before{box-shadow:inset 0 0 8vmin -1vmin var(--burn,#00ffef)}
+#effect::after{box-shadow:inset calc(var(--side,1)*7vmin) 0 6vmin -4vmin #ff582e}
+#effect.boost::before{opacity:.55;transition-duration:.1s}#effect.scrape::after{opacity:1;transition-duration:.05s}
+/* Reduced motion chosen in the game: every state still shows, at once. */
+#hud.still *,#hud.still *::before,#hud.still *::after,body:has(#hud.still) #effect::before,body:has(#hud.still) #effect::after,#pad:not(.motion) [data-drive=boost]{transition:none!important}
+/* Over the line: the place lands, and a strip of chequers rolls out on both sides. */
+.line-place::before,.line-place::after{content:'';position:absolute;top:.36em;right:calc(100% + .2em);width:1.02em;height:.34em;background:repeating-conic-gradient(#fff 0 25%,#101a35 0 50%) 0 0/.17em .17em;transform:skewX(-14deg)}
+.line-place::after{right:auto;left:calc(100% + .2em)}
+body:has(#pad.motion) .line-place{animation:land .6s cubic-bezier(.2,.8,.25,1) both}
+body:has(#pad.motion) .line-place::before{animation:unroll .55s .3s cubic-bezier(.2,.8,.25,1) both}
+body:has(#pad.motion) .line-place::after{animation:unroll .55s .3s cubic-bezier(.2,.8,.25,1) both;--from:inset(0 100% 0 0)}
+@keyframes land{0%{transform:scale(2.3);opacity:0}50%{transform:scale(.95);opacity:1}}
+@keyframes unroll{from{clip-path:var(--from,inset(0 0 0 100%))}to{clip-path:inset(0)}}
 #loading{display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:18;background:radial-gradient(ellipse at 67% 60%,#283d68,#081225 65%)}
 #engine{color:var(--frost);margin-top:18px;text-align:center}
 @media(max-aspect-ratio:118/100){
@@ -187,4 +230,4 @@ html:has(#hud:not([hidden])),body:has(>#hud:not([hidden])),#world,#hud,#hud butt
  #menu .panel{max-height:42vh;overflow:auto}
  #dash{bottom:33vh}#count{top:17%}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

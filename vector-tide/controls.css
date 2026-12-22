@@ -122,7 +122,15 @@
 }
 .vt-controls .vt-pedals button { flex-direction: column }
 .vt-controls .vt-pedals [data-drive="use"] { grid-area: item; --vt-ink: #a9caff }
-.vt-controls .vt-pedals [data-drive="boost"] { grid-area: boost; --vt-ink: var(--vt-gold); border-color: #ffd465cf }
+/* The key fills up with the energy it spends. */
+@property --vt-charge { syntax: "<percentage>"; inherits: false; initial-value: 0% }
+.vt-controls .vt-pedals [data-drive="boost"] {
+  grid-area: boost;
+  --vt-ink: var(--vt-gold);
+  border-color: #ffd465cf;
+  background: linear-gradient(0deg, #ffd46552 calc(var(--vt-charge) - 2px), #ffe9aad9 0, #ffe9aad9 var(--vt-charge), transparent 0), linear-gradient(145deg, #20314bdd, #091327d6 70%);
+  transition: --vt-charge .35s cubic-bezier(.2, .8, .3, 1);
+}
 .vt-controls .vt-pedals [data-drive="drift"] { grid-area: drift; --vt-ink: white }
 .vt-controls .vt-pedals [data-drive="brake"] { grid-area: brake; --vt-ink: #ff7987; border-color: #ff7987cf }
 .vt-controls .vt-pedals [data-drive="gas"] { grid-area: gas; border-color: #66ffe1cf }

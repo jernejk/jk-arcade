@@ -356,11 +356,16 @@ export function dressing(root,race) {
       const ahead=wrap(g.s-s+35,L)-35
       if (ahead>=seen||me.collected.get(i)===Math.round((s-g.s)/L)) continue
       const prize=g.type==='box',phase=t+i*1.3
-      const pull=t>0?lure(g,ahead,me):0
+      // With a power-up in hand you can't take the next box: it ducks into the
+      // deck before you touch it.
+      const shut=prize&&me.item,reach=g.radius+(me.magnet>0?5:0)
+      const duck=shut?smooth(11,2.5,ahead)*smooth(reach+1.3,reach+.2,Math.abs(g.x-me.x)):0
+      const pull=t>0&&!shut?lure(g,ahead,me):0
       // A row of crystals nods in turn, like a wave that runs down the road.
       const nod=t>0?Math.sin(t*2.1-i*.95):0
-      place(f,g.s,g.x+(me.x-g.x)*pull,1.92+.18*nod-.55*pull)
-      const grow=smooth(seen,seen-70,ahead)*(1-.52*pull)
+      if (duck>=1) continue
+      place(f,g.s,g.x+(me.x-g.x)*pull,1.92+.18*nod-.55*pull-1.7*duck)
+      const grow=smooth(seen,seen-70,ahead)*(1-.52*pull)*(1-duck*duck)
       catches.put(f,prize,grow,(prize?.75:1.35)*t+i*2.1+pull*5,.25*pull,prize?phase:phase+pull*4)
       if (ahead>-14&&ahead<230) {
         place(deck,g.s,g.x,.13)
