@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '1bbc8e09a6e0c76861d8a0f6'
+const appVersion = '0a428fcee7cc95bac897c2b1'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -75,6 +75,7 @@ const appFiles = [
   "city-sf-ridge.mjs",
   "city-sf-skyline.mjs",
   "city-sf.mjs",
+  "city-signs.mjs",
   "city-skyline.mjs",
   "city-syd-bridge.mjs",
   "city-syd-coast.mjs",
@@ -87,8 +88,23 @@ const appFiles = [
   "city-syd-water.mjs",
   "city-sydney.mjs",
   "city-tokyo.mjs",
+  "city-valley-air.mjs",
+  "city-valley-airfield.mjs",
+  "city-valley-bites.mjs",
+  "city-valley-bots.mjs",
+  "city-valley-disco.mjs",
+  "city-valley-folk.mjs",
   "city-valley-gateway.mjs",
+  "city-valley-kit.mjs",
+  "city-valley-machines.mjs",
+  "city-valley-neon.mjs",
+  "city-valley-port.mjs",
+  "city-valley-return.mjs",
+  "city-valley-screens.mjs",
+  "city-valley-shops.mjs",
+  "city-valley-skyline.mjs",
   "city-valley-strip.mjs",
+  "city-valley-works.mjs",
   "city-valley.mjs",
   "city-wak-falls.mjs",
   "city-wak-gardens.mjs",

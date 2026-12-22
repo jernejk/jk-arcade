@@ -1,5 +1,6 @@
 import * as T from './three.mjs'
-import { Section, sides, TAU, lampGlow } from './city-geometry.mjs'
+import { sides, TAU, lampGlow } from './city-geometry.mjs'
+import { Mason } from './city-valley-kit.mjs'
 import { texture } from './world.mjs'
 
 const concrete=0xe1deeb, violet=0x706791, steel=0x414266, navy=0x202247
@@ -8,7 +9,7 @@ const white='#f2fbff', lilac='#9788ff'
 
 // Sample by river coordinate so both spans share the same pier stations,
 // independent of the race direction or the length of the rest of the lap.
-function profiles(course) {
+export function profiles(course) {
   const pts=course.positions.filter(p=>p.x>780 && p.z>-452 && p.z<228)
     .sort((a,b)=>a.z-b.z)
   const first=Math.ceil(pts[0].z), last=Math.floor(pts.at(-1).z)
@@ -135,7 +136,7 @@ function span(s,at,onCourse,lamps) {
 // One batch of lamp pairs and vehicle bodies follows the height of the
 // motorway. Cars recycle out of sight inside the two covered ends.
 function traffic(ctx,at) {
-  const s=new Section()
+  const s=new Mason(256)
   s.block('#2d315e',0,.96,0,3.1,1.28,6.7)
   s.block('#7382b2',0,1.75,.26,2.67,.77,4)
   s.block('#1c2246',0,1.84,.19,2.77,.48,4.1)
@@ -205,7 +206,8 @@ function wayfinding(ctx,s,race) {
       ids.push(i,i+1,i+2,i,i+2,i+3)
     }
   }
-  for(const z of [-358,151]) {
+  // One at the foot of the climb. The other end keeps its view of the port.
+  for(const z of [-358]) {
     const {x,y}=race(z)
     for(const d of sides) {
       s.block(steel,x+20.5*d,y+8,z,1.22,21,1.34)
@@ -215,7 +217,7 @@ function wayfinding(ctx,s,race) {
     s.block(steel,x,y+18,z,42,1.21,1.4)
     panel(x,y+18,z,33,8.25,false)
   }
-  panel(717,37,-650,59,14.75,true,-.65)
+  panel(548,33,-482,59,14.75,true,-1.35)
   panel(903,43,-519,65,16.25,true,-1.23)
   const g=new T.BufferGeometry().setIndex(ids)
   g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
@@ -223,8 +225,9 @@ function wayfinding(ctx,s,race) {
   ctx.group.add(new T.Mesh(g,new T.MeshBasicMaterial({map})))
 }
 
-function airliner() {
-  const s=new Section()
+// The airline is Virgo Australia: a pale hull, and a tail as dark as the sky
+// with the stars drawn in. Nose towards -Z, wheels 9.72 m below the axis.
+export function airliner(s=new Mason()) {
   function tyre(x,z) {
     const wheel=(i,side,r=1.08)=>[x+side*.47,-8.64+r*Math.cos(i*TAU/10),z+r*Math.sin(i*TAU/10)]
     for(let i=0;i<10;i++) {
@@ -250,7 +253,7 @@ function airliner() {
   }
   tube(0,0,[[-38,.06,-1],[-37,2.1,-.8,concrete],[-34,4.1,-.34,0xf4fbff],
     [-30,5.17,0,0xf4fbff],[-25,5.38,0,0xeef4ff],[20,5.38,0,0xeef4ff],
-    [25,4.92,.4,0xeef4ff],[36,2.34,1.6,0xff923f],[41,.07,2.66,0xff672b]])
+    [25,4.92,.4,0x6a4fd0],[36,2.34,1.6,0x4b34a8],[41,.07,2.66,0x3a2788]])
   for(const d of sides) {
     const wing=(color,outline,h)=>{
       const a=outline.map(([x,y,z])=>[d*x,y,z])
@@ -259,7 +262,7 @@ function airliner() {
     }
     wing(concrete,[[3,-2.47,-12],[42,1.99,11],[42,2.21,15.5],[3,-2.27,7]],1.19)
     wing(0x738abf,[[5,-2.59,3.64],[36,1.28,13],[36,1.1,14.24],[5,-2.6,8.13]],.68)
-    wing('#fd693f',[[41,1.96,10.95],[44.1,6.88,14],[44.1,6.9,16.13],[41,2.27,15.69]],.66)
+    wing('#7a5cf0',[[41,1.96,10.95],[44.1,6.88,14],[44.1,6.9,16.13],[41,2.27,15.69]],.66)
     wing(0xbcc4e8,[[1,1.72,23],[17,3.59,35],[17,3.71,38],[1,1.77,33]],.88)
     const x=15.7*d
     s.block(steel,x,-2.18,-3,1.45,4.86,8.16)
@@ -271,7 +274,7 @@ function airliner() {
     s.beam(steel,[0,1.39,-36],[d*3.72,1.65,-32.25],1.79,1.05)
     s.beam(steel,[d*3.72,1.65,-32.25],[d*4.57,1.84,-29],1.79,1.05)
     for(let i=-25;i<=23;i+=1.83) s.block(cream,5.24*d,1.14,i,.27,.74,.87)
-    s.block('#2a73d7',d*5.28,-.9,-2,.23,.51,44.32)
+    s.block('#8f6dff',d*5.28,-.9,-2,.23,.51,44.32)
     s.beam(steel,[d*5.7,-1.38,2],[d*6.7,-8.44,2],.79)
     s.block(steel,d*6.66,-8.42,2,.5,.61,3.16)
     for(const z of [.68,3.4]) for(const offset of [-.66,.66]) tyre(d*6.66+offset,z)
@@ -279,8 +282,15 @@ function airliner() {
   }
   s.block(steel,0,-6.24,-24,.62,5.02,.75)
   s.block(white,0,-7.48,-24.49,1.75,.61,.36)
-  s.hull('#ff653c',ring(0,3,29,1.02,9.3),ring(0,18.66,37,.38,3.05))
-  s.hull('#ffaf37',ring(0,12,33.6,.74,5.72),ring(0,14,34.63,.66,4.96))
+  s.hull('#33238f',ring(0,3,29,1.02,9.3),ring(0,18.66,37,.38,3.05))
+  // Somebody lying down with an ear of wheat, if you know where to look.
+  const stars=[[24,5],[29,7.4],[32.6,6],[35.6,8.8],[34.4,12],[37.6,12.6],[38.6,16.6]], thick=y=>1.02-.64*(y-3)/15.66
+  for(const d of sides) {
+    const dots=stars.map(([z,y])=>[d*(thick(y)+.1),y,z])
+    s.tube('#ffe9b0',dots.slice(0,6),.2)
+    s.beam('#ffe9b0',dots[4],dots[6],.2,.2,false)
+    dots.forEach(([x,y,z],i)=>{ const k=i===4?1.7:1; s.block('#ffd23d',x,y,z,.3,k,k*.36); s.block('#ffd23d',x,y,z,.3,k*.36,k) })
+  }
   s.block(red,0,5.47,5,1.33,.48,1.04)
   return s
 }
@@ -396,20 +406,16 @@ function airport(s,lamps) {
       lamps.push([927,32,z,white])
     }
   }
-  for(const [x,z,y] of [[717,-650,37],[903,-519,43]]) {
+  for(const [x,z,y] of [[548,-482,33],[903,-519,43]]) {
     s.block(steel,x,(y-7)/2,z,3,y-7,3)
     s.block(ice,x,8,z,3.47,5,3.47)
-  }
-  for(let i=0;i<3;i++) {
-    s.block(violet,673,9,-742-53*i,72,14,42)
-    s.block(steel,674,10,-720-53*i,53,13,2)
-    s.block(cream,674,16,-718-53*i,56,.68,2)
   }
 }
 
 function waterfront(s,lamps) {
   s.block(0x283952,903,.35,-550,536,3.3,686)
-  s.block(0x283952,903,.35,287.5,536,3.3,385)
+  // The south bank ends at the wharf, so a big ship can lie across the view.
+  s.block(0x283952,903,.35,240,536,3.3,290)
   s.block(0x283952,813,.35,-1216,132,3.3,648)
   // Tidal edge, wharf lighting and the broken reflections below the piers.
   for(const [z,d] of [[-207,-1],[95,1]]) {
@@ -428,8 +434,9 @@ function waterfront(s,lamps) {
       s.block(i%3===0?'#966095':'#5c51aa',x+5*Math.sin(i),.1,-170+i*8,6+5*Math.sin(i*3),.075,2.17)
     }
   }
-  // Lit port cranes on the downstream side of the crossing.
-  for(const x of [933,1035,1137]) {
+  // Lit port cranes on the downstream side of the crossing. What hangs from
+  // them and moves is in the port module.
+  for(const x of [945,1060]) {
     const z=137
     for(const d of sides) {
       const a=x+d*12
@@ -445,16 +452,12 @@ function waterfront(s,lamps) {
       lamps.push([a,76,z-15,red])
       for(let j=0;j<6;j++)s.block(cream,a,41,z-94+j*26,3.4,.71,3)
     }
-    s.block(steel,x,42,z-41,29,6.1,10)
-    s.block('#49afdd',x,41,z-46.5,23,3.57,1.1)
-    s.block(violet,x,40,z+39,32,10,17)
-    for(const d of sides) s.beam(steel,[x+d*7,42,z-41],[x+d*7,24,z-41],.41)
-    s.block(amber,x,23,z-41,22,1.72,5)
+    s.block(violet,x,47.5,z+39,32,8,17)
   }
   // Bulk storage and container stacks. Keep the low approach behind
   // the bridge open, especially the turn back towards the Valley.
   for(const x of [877,944,1011,1078]) {
-    for(const z of [-276,-350,333]) {
+    for(const z of [-276,-350]) {
       const h=22+(x+z)%9
       s.drum(0xcecae2,x,2,z,26,26,h,16)
       s.drum(0x8889bc,x,h+2,z,26,19,4,16)
@@ -464,11 +467,11 @@ function waterfront(s,lamps) {
     }
   }
   const hues=[0xe86a68,0x5782aa,0xe1aa5a,0x27859c,0xbfc0df,0x604282]
-  for(let i=0;i<10;i++)for(let j=0;j<6;j++) {
-    const x=856+i*28,z=181+j*13
+  for(let i=0;i<8;i++)for(let j=0;j<5;j++) {
+    const x=884+i*28,z=181+j*13
     for(let k=0;k<1+(7*i+4*j)%3;k++) s.block(hues[(i*7+j*5+k*2)%6],x,5.34+k*6.82,z,26,6.61,10.73)
   }
-  for(const z of [-336,151,395]) {
+  for(const z of [-336,151]) {
     for(let i=0;i<3;i++) {
       const x=657+i*29
       s.block(steel,x,7,z,27,10,69)
@@ -480,7 +483,7 @@ function waterfront(s,lamps) {
 
 export function gateway(ctx) {
   const {race,west}=profiles(ctx.course.base||ctx.course)
-  const bridge=new Section(), terminal=new Section(), land=new Section(), lamps=[]
+  const bridge=new Mason(17000), terminal=new Mason(7000), land=new Mason(14000), lamps=[]
   span(bridge,race,true,lamps)
   span(bridge,west,false,lamps)
   airport(terminal,lamps)
@@ -490,6 +493,9 @@ export function gateway(ctx) {
   ctx.place(terminal,0,0,0)
   ctx.place(land,0,0,0)
   lampGlow(ctx.group,lamps,14)
+  // The lid of the motorway tunnel lies right under the landing planes. Somebody
+  // had a bucket of white paint and an idea.
+  ctx.signs.add({at:[751,19.65,-517],pitch:-Math.PI/2,w:36,h:22,px:8,tone:.42,lines:[{text:'WELCOME TO',size:.28,y:.25,color:'#fff6de'},{text:'PERTH',size:.56,y:.68,color:'#fff6de'}]})
   const cars=traffic(ctx,west)
   const jet=arrivals(ctx)
   return (t,dt,cam)=>{
