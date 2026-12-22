@@ -18,20 +18,24 @@ import {Section} from './city-geometry.mjs';
 import {clockwork,draw,girth,look,looks,measure,soft,Stage} from './war-field.mjs';
 import {effects,enlight} from './war-effects.mjs';
 import {drill,size} from './war-drill.mjs';
-import {lay} from './war-ground.mjs';
+import {battleground,lay} from './war-ground.mjs';
 import {meadow} from './meadow.mjs';
 import {rand} from './tracks.mjs';
 import {flareValue,glow} from './tune.mjs';
 import {doomMarks as m,ramp,tourPace} from './route-doom.mjs';
 import {dressAs,lampsOf,lantern,people,stick,unlit,warm} from './vigil-cast.mjs';
 import {herd,lights} from './vigil-beasts.mjs';
+import {keepers,mouth,rest,survey} from './vigil-rest.mjs';
 
 const {abs,cos,floor,hypot,max,min,sin,sqrt,PI}=Math,TAU=PI*2;
-export const laps=[.5565,.6725],ridge=[.612,-31];
+// The farmland, and the ground as a whole: it goes on to the foot of the mountain.
+export const farmed=[.5565,.6725],ridge=[.612,-31];
+const piece=(farmed[1]-farmed[0])/15;
+export const laps=[farmed[0],farmed[0]+18*piece];
 const clock=length=>clockwork(length,{pace:tourPace,from:.53,to:.71,start:.545});
 // Who has asked for less motion sees one clear moment of each part: both lines locked,
-// everybody still, the dark, and the lamps that are back.
-const stills=[[.5,4.75],[.5935,10.4],[m.snap,15.9],[.6385,20.2]];
+// everybody still, the dark, the lamps that are back, and those of the pine on their way.
+const stills=[[.5,4.75],[.5935,10.4],[m.snap,15.9],[.6385,20.2],[.6835,24.6]];
 
 // --- the front of light -----------------------------------------------------------------
 
@@ -219,8 +223,8 @@ const spreads=(stage,q,x)=>stage.clock.at(.6428)+max(0,q-.6484)*78+max(0,x-24)/5
 const benches=[[.6512,-25.5],[.6572,26],[.6634,-26]];
 function after(stage){
  const next=rand(311),from=(q,x=0)=>spreads(stage,q,abs(x))+.3*next(),plain=['reapers','haulers','bearers','crews','wardens'];
- const carry=(role,i,q,x,clip,{face=0,go,late=0}={})=>{
-  const p=stage.person(role,i,q,x,face,size*(.93+.12*next())),shines=lampsOf(p.look).length>0,T=from(q,x)+late;
+ const carry=(role,i,q,x,clip,{face=0,go,late=0,at}={})=>{
+  const p=stage.person(role,i,q,x,face,size*(.93+.12*next())),shines=lampsOf(p.look).length>0,T=(at??from(q,x))+late;
   p.lit=shines?T:1e3;p.out=shines?1e3:-1e3;p.idle(-99,clip);
   // They set off up the mountain once they can see where they tread.
   if(go){const start=T+.4*next();if(shines)p.act(start-.6,'raise',{mix:.5,rate:1.1});p.go(start+1.3,'climb',...go,{ease:1,rate:.9,mix:.5})}
@@ -265,13 +269,27 @@ function after(stage){
   const q=.6440+.026*next(),side=next()<.5?-1:1,x=side*(40+110*next()),b=stage.add('choir','quiet',i,q,x,stage.facing(q,x,-90+70*(next()-.5)));
   b.out=-1e3;b.rest='still';b.idle(-99,'still');
  }
+ keepers(stage,stage.ground.rock,carry);
 }
 
+// Where everybody stands: on the fields, and past them on the old steps in the mountain.
+export function land(course){
+ const long=battleground(course,{...shape,laps:[laps[0],laps[0]+19*piece],pieces:19}),rock=survey(course),up=new T.Vector3(0,1,0);
+ return {...long,flat:long,rock,place(q,x,out){
+  const n=long.place(q,x,out),y=q>.669?rock.height(q,x):-1e3;
+  if(y<=out.y)return n;
+  out.y=y;return up;
+ }};
+}
 export function raise(ground,length){
  const stage=new Field(ground,length);
  stage.play('The stand',{from:.5452,to:.6380},stand);
- stage.play('The lamps',{from:.6380,to:.6990},after);
+ stage.play('The lamps',{from:.6380,to:.7035},after);
  for(const scene of stage.scenes)for(const part of scene.parts)measure(part);
+ // Whoever is drawn first gets the finer body. After the fight those are the ones beside
+ // the road, wherever they stand on the list.
+ const beside=part=>part.flight?1e3:min(...part.list.map(a=>abs(a.x)));
+ stage.scenes[1].parts.sort((a,b)=>beside(a)-beside(b));
  return stage;
 }
 
@@ -280,12 +298,15 @@ export function raise(ground,length){
 // Farmland. Beside the road it was trodden down long ago, further up lies field by field,
 // each in the colour of what grows on it, with low walls between them.
 const level={0:-.95,21:-.6,26:-.2,33:.5,42:1.6,54:3.2,70:5.6,92:9.4,118:14,150:20,188:28};
-const crest=(i,side)=>50+13*sin(i*.277+side*1.9)+7*sin(i*.633+side*.7+1);
+// The last rows end inside the mountain and stay below its top.
+const crest=(i,side)=>i>47?30:50+13*sin(i*.277+side*1.9)+7*sin(i*.633+side*.7+1);
 // JK's platforms keep their own height: the ground dips under each.
 const dips=[[.597,-1,14,60,20,-4],[.602,-1,38,84,20,-.4],[.612,-1,16,46,14,-1.2]];
+const shape={rough:.45,crest,dips,level};
 const paint={mud:0x566a3c,ash:0x7f9448,shade:0x33473f,slope:0x587a48,rock:0x55706a,rim:0x6f8f58,lit:0xa9b463};
-// Between the lens and the two captains nothing tall grows and nothing stands.
-const framed=(q,x)=>x<-12&&x>-70&&q>.571&&q<.607;
+// Between the lens and the two captains nothing tall grows and nothing stands. In the
+// mountain grow other trees.
+const framed=(q,x)=>x<-12&&x>-70&&q>.571&&q<.607||q>.6725;
 const crops=[0xc9a94e,0x6f9a4c,0xdcbf62,0x4f8157,0xb58f45,0x86a653,0x78603f];
 const hash=(a,b,c)=>{const v=sin(a*12.9898+b*78.233+c*37.719)*43758.5453;return v-floor(v)};
 const bands=[42,70,92,118,150,188,236];
@@ -298,9 +319,26 @@ function quilt(store,stage){
   for(let k=0;k<9;k++)tone[i+k]+=(plot[k%3]*light-tone[i+k])*share;
  }
 }
+// What of the ground lies deep inside the mountain is never seen. And from the last row to
+// the mouth of the mine it needs a small piece more.
+function finish(store,stage,ground,course){
+ const c=new T.Vector3(),sheet=store.lit.at(-1),keep={at:[],tone:[]},{at,tone}=sheet;
+ for(let i=0;i<at.length;i+=9){
+  const [q,x]=stage.back((at[i]+at[i+3]+at[i+6])/3,(at[i+2]+at[i+5]+at[i+8])/3,.69,c);
+  if((mouth-q)*course.length<62&&abs(x)>74)continue;
+  for(let k=0;k<9;k++){keep.at.push(at[i+k]);keep.tone.push(tone[i+k])}
+ }
+ sheet.at=keep.at;sheet.tone=keep.tone;
+ const n=3,cols=[0,21,26,33],turf=[0x566a3c,0x667a45].map(store.rgb),dark=store.rgb(0x33473f),spot=(i,j,side)=>{const q=laps[1]+(mouth-laps[1])*i/n;ground.flat.place(q,side*max(ground.edge(q),cols[j]),c);return c.toArray()};
+ for(const side of [-1,1])for(let i=0;i<n;i++){
+  for(let j=0;j<3;j++){const p=[spot(i,j,side),spot(i+1,j,side),spot(i+1,j+1,side),spot(i,j+1,side)],t=turf[(i+j)%2];store.face(laps[1],p[0],p[1],p[2],t);store.face(laps[1],p[0],p[2],p[3],t)}
+  const a=spot(i,0,side),b=spot(i+1,0,side),drop=([x,y,z])=>[x,y-15,z];store.face(laps[1],a,b,drop(b),dark);store.face(laps[1],a,drop(b),drop(a),dark);
+ }
+ for(const side of [-1,1])for(let j=0;j<3;j++){const a=spot(n,j,side),b=spot(n,j+1,side),drop=([x,y,z])=>[x,y-6,z];store.face(laps[1],a,b,drop(b),dark);store.face(laps[1],a,drop(b),drop(a),dark)}
+}
 // Drystone along the edges of the fields, exactly on the lines of the ground.
 function walls(store,ground,next){
- const a=new T.Vector3(),b=new T.Vector3(),n=15,stone=store.rgb(0x8c8a80),low=store.rgb(0x55584f),cap=store.rgb(0xc5bfa6),row=i=>laps[0]+i/n*(laps[1]-laps[0]);
+ const a=new T.Vector3(),b=new T.Vector3(),n=15,stone=store.rgb(0x8c8a80),low=store.rgb(0x55584f),cap=store.rgb(0xc5bfa6),row=i=>farmed[0]+i/n*(farmed[1]-farmed[0]);
  const run=(q0,x0,q1,x1)=>{
   if(next()<.24)return;
   ground.place(q0,x0,a);ground.place(q1,x1,b);
@@ -331,7 +369,7 @@ function stooks(store,ground,stage,next,taken){
  const s=new Section(),m4=new T.Matrix4(),p=new T.Vector3(),turn=new T.Quaternion(),one=new T.Vector3(),up=new T.Vector3(0,1,0);
  for(let i=0;i<5;i++){const a=i*TAU/5,b=(i+1)*TAU/5,r=(q,y,o=0)=>[q*cos(o),y,q*sin(o)];s.face([0xa98338,0xe2c169,0xe2c169,0xa98338],r(1,0,a),r(.42,1.5,a),r(.42,1.5,b),r(1,0,b));s.face([0xe2c169,0xf6e2a0,0xf6e2a0,0xe2c169],r(.42,1.5,a),r(.8,2.5,a),r(.8,2.5,b),r(.42,1.5,b));s.face(0xd8b75c,[0,2.3,0],r(.8,2.5,b),r(.8,2.5,a))}
  for(let i=0,made=0;i<400&&made<44;i++){
-  const q=laps[0]+.004+next()*(laps[1]-laps[0]-.008),x=(next()<.5?-1:1)*(27+44*next());
+  const q=farmed[0]+.004+next()*(farmed[1]-farmed[0]-.008),x=(next()<.5?-1:1)*(27+44*next());
   if(taken(q,x,14))continue;
   made++;
   for(let j=0;j<3;j++){const [a,b]=stage.from(q,x,j*2.1+i,2.1);ground.place(a,b,p);store.stamp(a,s,m4.compose(p,turn.setFromAxisAngle(up,i+j),one.setScalar(1+.25*next())))}
@@ -380,7 +418,7 @@ function posts(stage,ground,store,course){
   store.stamp(q,s,m4.identity());
  }
  for(const side of [-1,1])for(let i=1;i<15;i++)for(const x of [33,70,92,118,150,188]){
-  const q=laps[0]+i/15*(laps[1]-laps[0]),a=next()*TAU;
+  const q=farmed[0]+i/15*(farmed[1]-farmed[0]),a=next()*TAU;
   if(next()<(x<70?.35:.3)||framed(q,side*x))continue;
   ground.place(q,side*(x+(x<70?0:1.5)),p);store.stamp(q,pole,m4.compose(p,turn.setFromAxisAngle(up,a),one));
   hang(q,side*x,new T.Vector3(p.x+1.3*cos(a),p.y+4.9,p.z-1.3*sin(a)),.75,q>.6415?spreads(stage,q,x)+.8*next():1e3);
@@ -496,15 +534,18 @@ function troupe(parent,stage,light){
  return pools;
 }
 export function standField(k,{course,group,scene,camera,sky}){
- let stage,hanging;
- const next=rand(29),taken=[];
- const {bank,ground,light}=lay(k,course,group,'The high fields',{laps,pieces:15,rough:.45,crest,dips,level,paint,sheets:8},(store,ground)=>{
+ let stage,hanging,old;
+ const next=rand(29),taken=[],ground=land(course);
+ const {bank,light}=lay(k,course,group,'The high fields',{...shape,laps,pieces:18,paint,sheets:9},store=>{
   stage=raise(ground,course.length);
   for(const scene of stage.scenes)for(const part of scene.parts)if(!part.flight)for(const a of part.list)if(abs(a.x)<80)taken.push([a.q*course.length,a.x]);
   for(const [q,x,r] of [[.597,-38,26],[.602,-61,26],[.612,-31,18]])for(let i=0;i<8;i++)taken.push([q*course.length+r*cos(i*TAU/8)*.6,x+r*sin(i*TAU/8)*.6]);
-  quilt(store,stage);walls(store,ground,next);terraces(store,ground,course);stooks(store,ground,stage,next,busy);seats(store,ground,stage);
+  quilt(store,stage);finish(store,stage,ground,course);walls(store,ground,next);terraces(store,ground,course);stooks(store,ground,stage,next,busy);seats(store,ground,stage);
   hanging=posts(stage,ground,store,course);
+  // The mountain comes last: it has colours of its own.
+  old=rest(ground.rock,store);
  });
+ const steps=old.start(bank);
  function busy(q,x,room=9){const s=q*course.length;return taken.some(([a,b])=>(a-s)**2+(b-x)**2<room*room)}
  const lamps=strings(bank,hanging),front=curtain(bank,stage,ground),pools=troupe(bank,stage,light),crowds=Object.values(pools),fx=effects(bank,stage,light),near=glimmer(light);
  // A flame that has just caught is small, not dim.
@@ -512,10 +553,11 @@ export function standField(k,{course,group,scene,camera,sky}){
  // Grass on both banks, in three lengths, so that only what is in front of the lens is
  // drawn. It leaves room for boots.
  const grass=[0,1,2].map(n=>{
-  const places=[],r=rand(500+n),p=new T.Vector3(),span=(laps[1]-laps[0])/3;
+  const places=[],r=rand(500+n),p=new T.Vector3(),span=(farmed[1]-farmed[0])/3;
   for(let i=0;i<5200&&places.length<900*5;i++){
-   // It grows thicker where the lens comes down to the two captains.
-   const low=n===0&&r()<.34,q=low?.5835+.0125*r():laps[0]+span*(n+r()),side=low||r()<.5?-1:1,x=side*(ground.edge(q)+1.2+(low?40*r():46*r()**1.7));
+   // It grows thicker where the lens comes down to the two captains, and it goes on up
+   // the first steps in the mountain.
+   const low=n===0&&r()<.34,q=low?.5835+.0125*r():laps[0]+span*(n+r()*(n===2?1.6:1)),side=low||r()<.5?-1:1,x=side*(ground.edge(q)+1.2+(low?40*r():46*r()**1.7));
    if(busy(q,x,r()<.4?3:6))continue;
    ground.place(q,x,p);places.push(p.x,p.y-.1,p.z,.75+.75*r(),hash(floor(q*180),floor(abs(x)/14),side));
   }
@@ -526,12 +568,12 @@ export function standField(k,{course,group,scene,camera,sky}){
  bank.visible=false;
  function update(t,p){
   // The ground is there as soon as it can be seen, the people a little later.
-  bank.visible=p>.48&&p<.7;
+  bank.visible=p>.48&&p<.7045;
   const S=t?stage.clock.at(p):stills[stills.findLastIndex(([from])=>p>=from)]?.[1]??0,s=t?S-on:-1;
   let any=false;
   for(const one of stage.scenes){one.live=bank.visible&&p>=(one===stage.scenes[0]?.505:one.from)&&p<one.to;any||=one.live}
   if(!any){
-   if(awake){for(const c of crowds)c.hide();fx.hide(stage.scenes);front(-1);awake=false}
+   if(awake){for(const c of crowds)c.hide();fx.hide(stage.scenes);front(-1);steps.group.visible=false;steps.glim.power=0;awake=false}
    if(!bank.visible)return;
   }
   // Grass: the light lays it down, and the wind that follows the light goes on over it.
@@ -546,13 +588,13 @@ export function standField(k,{course,group,scene,camera,sky}){
   for(const c of crowds)c.begin();
   fx.begin(S,t,scene?.fog?.color??sky?.haze?.value,dark);near.begin(lens.position);
   for(const one of stage.scenes)if(one.live){for(const part of one.parts)kindle(part,S);draw(one,pools,S,t,lens,zoom,halo,fx.shade)}
-  lamps(S,halo);
+  lamps(S,halo);steps.update(S,t,halo);
   for(const c of crowds)c.end();
   fx.end(stage.scenes,S,t,lens.position);near.end(.95*dark*dark);
   front(s);
   if(s>0&&s<4){light.ring.value[0].set(cx,cz,reach(s),3.4*soft(s/.6)*(1-soft((s-2)/1.6)));light.ring.value[1].set(cx,cz,reach(s-.16),1.6*soft((s-.2)/.6)*(1-soft((s-2)/1.6)))}
  }
- return {bank,ground,stage,update,busy,framed,
+ return {bank,ground,stage,update,busy,framed,old,glim:steps.glim,
   // For the scenery that was here before: does this place lie on the fields, and how high?
   holds:q=>q>laps[0]&&q<laps[1],
   high(q,x){ground.place(q,x,from);return from.y-stage.flat(q,x,to).y}};

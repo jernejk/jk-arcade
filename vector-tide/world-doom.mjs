@@ -73,7 +73,7 @@ const secondSky=[grades.at(-1),...[
  [2,0x101e2a,0x4f877c,0x9fe7b5,0x314555,0xa5d8b5,0xd4ecf2,1.16]
 ].map(makeGrade)];
 
-function atmosphere({sky,scene,course,group}){
+function atmosphere({sky,scene,course,group},glim){
  if(!sky||!scene)return ()=>{};
  const sun=scene.children.find(light=>light.isDirectionalLight);
  const fill=scene.children.find(light=>light.isHemisphereLight);
@@ -122,6 +122,9 @@ function atmosphere({sky,scene,course,group}){
    glove.getWorldPosition(light.position);
    light.color.set(0xffb557);
    light.intensity=motion?(12*ramp(p,.605,.62)+125*ramp(p,.626,.627))*(1-ramp(p,.627,.635)):0;
+  }else if(p>.641&&p<.699){
+   // The lamps of the old pine, for as long as they hang there.
+   light.position.copy(glim.at);light.color.set(0xffb566);light.intensity=78*glim.power;
   }else if(p>.699&&p<.758){
    const face=course.point(Math.min(.763,p+.006),0,8);
    light.position.copy(face.p);
@@ -223,7 +226,7 @@ export function highwayToDoom(context,spoilers=false){
  const gesture=thanos(k,hills.anchor);
  const slab=k.site(m.slab,0,19,true);
  const dissolve=suspendedSlab(k,slab,m);
- const air=effects(k,earlier),grade=atmosphere(earlier),pulse=shock(k,earlier,hills.anchor,gesture);
+ const air=effects(k,earlier),grade=atmosphere(earlier,hills.glim),pulse=shock(k,earlier,hills.anchor,gesture);
  context.group.add(memorial);
  const branchLayer=rootKit.node(context.group,0,0,0,'Heist timeline scenery'),
   heist={...context,group:branchLayer},branchKit=forms(heist);
