@@ -153,7 +153,7 @@ export const doomReveals=[
 // trace the elevated line up to the islands. The actual braking and
 // emergence shots take over on their own unmodified travel rig.
 const branchReveals=[
- [.028,.026,1,1,1,7],[.139,.056,3,2,-12,10],
+ [.0205,.0145,-2,0,10,-1],[.028,.026,1,1,1,7],[.139,.056,3,2,-12,10],
  [.212,.033,-1,1,2,10],[.273,.041,-3,2,9,4],
  [.478,.039,-2,2,10,10],[.583,.045,-3,2,9,4],
  [.793,.043,3,1,-5,12],[.855,.028,-2,2,3,7]
