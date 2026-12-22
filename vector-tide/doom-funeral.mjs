@@ -2,6 +2,7 @@ import {Vector2} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {carve} from './doom-cast-forms.mjs';
+import {lakeside} from './realm-farewell.mjs';
 
 export const funeralAt=1.902;
 const waterline=-1.8,pier=-.65;
@@ -173,6 +174,7 @@ function family(k,site){
 export function funeralRaft(k,site){
  const wave=lake(k,site),watch=family(k,site),wood=new Section();
  shoreline(k,site);
+ const around=lakeside(k,site,{level:waterline,crossing});
  wood.hull(0x68453b,[[-2.55,-.21,-3.1],[2.55,-.21,-3.1],[2.75,-.21,3.1],[-2.75,-.21,3.1]],
   [[-2.93,.52,-3.35],[2.93,.52,-3.35],[3.04,.52,3.39],[-3.04,.52,3.39]]);
  for(let i=0;i<6;i++){
@@ -221,6 +223,6 @@ export function funeralRaft(k,site){
   raft.rotation.set(.017*Math.cos(8*u),-.09+.34*u,.02*Math.sin(11*u));
   petals.position.set(43.44-4*u,waterline,1.81+6.7*u);
   petals.rotation.y=2.54*u;
-  watch(p);wave(x,z);
+  watch(p);wave(x,z);around(t,p);
  };
 }

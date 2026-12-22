@@ -8,18 +8,18 @@ import {noShadow,patch} from './unmake.mjs';
 import {rand} from './tracks.mjs';
 
 const {max,hypot}=Math;
-const quiet=mesh=>{mesh.userData.dynamic=mesh.userData.opticalOnly=true;mesh.raycast=()=>{};mesh.frustumCulled=false;mesh.customDepthMaterial=noShadow;return mesh};
-const noise=`
+export const quiet=mesh=>{mesh.userData.dynamic=mesh.userData.opticalOnly=true;mesh.raycast=()=>{};mesh.frustumCulled=false;mesh.customDepthMaterial=noShadow;return mesh};
+export const noise=`
 float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(j),hash(j+vec2(1,0)),f.x),mix(hash(j+vec2(0,1)),hash(j+vec2(1)),f.x),f.y);}`;
-const airy=(name,vertexShader,fragmentShader,uniforms)=>{
+export const airy=(name,vertexShader,fragmentShader,uniforms)=>{
  const m=new T.ShaderMaterial({vertexShader,fragmentShader,transparent:true,depthWrite:false,side:T.DoubleSide,premultipliedAlpha:true,
   uniforms:{time:{value:0},flare:flareValue,...uniforms}});
  m.name=name;return m;
 };
 const card=new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]);
-function cards(count,columns){
+export function cards(count,columns){
  const g=new T.InstancedBufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(card,3));g.setIndex([0,1,2,0,2,3]);
  for(const [name,size,values] of columns)g.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(values),size));
