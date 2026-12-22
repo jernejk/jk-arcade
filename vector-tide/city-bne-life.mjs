@@ -67,7 +67,7 @@ const clothes={
   helmet:(part,o)=>part('head',s=>{ shell(s,0xffd23c,[ring(6,.15,.13,-.01),ring(6,.15,.21,-.01),ring(6,.09,.29,-.01)]); limb(s,0x2b3148,[.156,.156],[.156,.156],.13,.15,-.01) },o),
   harness:(part,o)=>{ part('root',s=>limb(s,0xff6a3c,[.158,.103],[.155,.1],.02,.085),o); for(const side of ['L','R'])part('thigh'+side,s=>limb(s,0xff6a3c,[.094,.098],[.096,.1],-.1,-.05),o) },
   // Everyone who was born here owns one.
-  hat:(part,o)=>part('head',s=>{ s.hull(straw,ring(7,.25,.172,-.01),ring(7,.24,.19,-.01),true); shell(s,straw,[ring(6,.13,.19,-.01),ring(6,.105,.3,-.01)]); shell(s,0x35406a,[ring(6,.134,.19,-.01),ring(6,.128,.215,-.01)],false) },o),
+  hat:(part,o)=>part('head',s=>{ shell(s,straw,[ring(6,.255,.17,-.01),ring(6,.128,.2,-.01)],false); shell(s,0x35406a,[ring(5,.134,.19,-.01),ring(5,.126,.222,-.01)],false); shell(s,straw,[ring(5,.126,.222,-.01),ring(5,.1,.3,-.01)]) },o),
   pack:(part,o)=>part('torso',s=>{ limb(s,white,[.12,.06],[.13,.07],.06,.38,-.17); s.face(white,[-.13,.38,-.24],[-.13,.38,-.1],[.13,.38,-.1],[.13,.38,-.24]) },{...o,dye:2}),
   labcoat:(part,o)=>{ part('torso',s=>{ limb(s,0xfafcff,[.15,.1],[.197,.115],-.04,.37); limb(s,0xfafcff,[.197,.115],[.09,.07],.37,.47) },o); for(const side of ['L','R'])part('thigh'+side,s=>limb(s,0xfafcff,[.105,.1],[.095,.1],-.3,.06),o) },
   gown:(part,o)=>{ part('root',s=>{ s.hull(0xfffaf2,ring(8,.44,-.78),ring(8,.15,.1),false) },o); part('head',s=>limb(s,0xfffaf2,[.2,.02],[.1,.03],-.5,.24,-.15),o) },

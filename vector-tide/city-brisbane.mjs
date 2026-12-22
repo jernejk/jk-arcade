@@ -6,17 +6,19 @@ import { kangarooPoint } from './city-bne-point.mjs'
 import { parklands } from './city-bne-bank.mjs'
 import { wakes } from './wakes.mjs'
 import { wharves, wharfPark } from './city-bne-wharves.mjs'
-import { placer } from './city-valley-kit.mjs'
+import { Mason, placer } from './city-valley-kit.mjs'
 import { signwriter } from './city-signs.mjs'
 import { screens } from './city-valley-screens.mjs'
 import { vapour } from './city-valley-air.mjs'
 import { reserveMile, techMile } from './city-bne-mile.mjs'
 import { reserveEagle, eagleStreet } from './city-bne-eagle.mjs'
+import { riverLife } from './city-bne-river.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
 function wheel(ctx) {
-  const base=new Section(), rim=new Section()
+  // The ends of the rim's struts sit inside one another, so they need no caps.
+  const base=new Section(), rim=new Mason(18000), strut=(color,a,b,w)=>rim.beam(color,a,b,w,w,false)
   const x=162,z=184,yaw=1.03,h=54
   base.block(0x767496,0,.9,0,94,5,50)
   base.block(0x625385,0,4.2,0,72,2.1,36)
@@ -35,24 +37,26 @@ function wheel(ctx) {
     const color=[ice,ice,'#8ad4ff','#998bff',rose,'#ffb580',gold,gold][i%8]
     for(const s of sides) {
       const t=3*s
-      rim.beam(ice,p(i,42,t),p(i+1,42,t),.81)
-      rim.beam(0xf0eff8,p(i,39,t),p(i+1,39,t),.69)
-      rim.beam(color,p(i,38,t),p(i+1,38,t),.5)
-      rim.beam(0xcfd4ea,p(i,5,t),p(i,42,t),.33)
-      rim.beam(color,p(i,5,t),p(i+1,39,t),.21)
-      rim.beam(ice,p(i,42,t),p(i+1,39,t),.4)
-      rim.beam(rose,p(i,5,t*2),p(i+1,5,t*2),1.48)
+      strut(ice,p(i,42,t),p(i+1,42,t),.81)
+      strut(0xf0eff8,p(i,39,t),p(i+1,39,t),.69)
+      strut(color,p(i,38,t),p(i+1,38,t),.5)
+      strut(0xcfd4ea,p(i,5,t),p(i,42,t),.33)
+      strut(color,p(i,5,t),p(i+1,39,t),.21)
+      strut(ice,p(i,42,t),p(i+1,39,t),.4)
+      strut(rose,p(i,5,t*2),p(i+1,5,t*2),1.48)
     }
     const [u,v]=p(i,44.9,0)
-    rim.beam(0x7c7f9c,p(i,42,-3),p(i,42,3),.67)
-    rim.beam(ice,p(i,42,0),p(i,43.5,0),.5)
+    strut(0x7c7f9c,p(i,42,-3),p(i,42,3),.67)
+    strut(ice,p(i,42,0),p(i,43.5,0),.5)
     // Round observation pods, each with a glowing collar.
     for(let j=0;j<8;j++) {
-      const corner=(k,d)=>[u+2.15*Math.cos(k*TAU/8),v+2.15*Math.sin(k*TAU/8),d]
+      const corner=(k,d,r=2.15)=>[u+r*Math.cos(k*TAU/8),v+r*Math.sin(k*TAU/8),d]
       rim.face(0x263956,corner(j,-2.6),corner(j+1,-2.6),corner(j+1,2.6),corner(j,2.6))
       for (const s of sides) {
-        rim.beam(color,corner(j,2.6*s),corner(j+1,2.6*s),.42)
-        rim.face(0x384977,[u,v,2.5*s],corner(j*s,2.5*s),corner((j+1)*s,2.5*s))
+        const a=j*s, c=(j+1)*s, d=2.72*s
+        rim.face(color,corner(a,d,1.86),corner(a,d,2.42),corner(c,d,2.42),corner(c,d,1.86))
+        rim.face(color,corner(j,s>0?2.24:-2.72,2.42),corner(j+1,s>0?2.24:-2.72,2.42),corner(j+1,s>0?2.72:-2.24,2.42),corner(j,s>0?2.72:-2.24,2.42))
+        rim.face(0x384977,[u,v,2.5*s],corner(a,2.5*s),corner(c,2.5*s))
       }
     }
   }
@@ -177,6 +181,7 @@ export function brisbane(outer) {
   const light=cityCentre(ctx)
   const glide=kangarooPoint(ctx)
   parklands(ctx)
+  riverLife(ctx,crossing)
   eagleStreet(ctx)
   techMile(ctx)
   // A high, close group on the city side and a second one on the skyline
