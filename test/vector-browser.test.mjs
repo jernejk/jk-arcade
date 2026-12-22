@@ -188,6 +188,17 @@ test('Stories keeps its own address and hands the picker back to the staged circ
  await p.reload();
  await p.locator('#menu [data-action=start]').waitFor();
  assert.equal(await p.locator('.story').count(),0,'a reload does not reopen Stories');
+ // Browser Back to the plain address goes Home instead of leaving Stories open.
+ const q=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ q.on('pageerror',e=>errors.push(e.message));
+ await q.goto(base);
+ await q.locator('#menu [data-action=start]').waitFor();
+ await q.evaluate(()=>{location.hash='#stories'});
+ await q.locator('.story').waitFor();
+ await q.goBack();
+ await q.locator('#menu [data-action=start]').waitFor();
+ assert.equal(new URL(q.url()).hash,'');
+ assert.equal(await q.locator('.story').count(),0,'Back closes Stories');
  assert.deepEqual(errors,[]);
 });
 

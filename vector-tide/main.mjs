@@ -46,7 +46,10 @@ const address=publicLink(new URL(location.href));
 if(address.href!==location.href)try{history.replaceState(history.state,'',address.href)}catch{ /* sandboxed launch */ }
 // A story owns the whole page: its score, controls and saves differ from a race.
 let story=null,storyUnavailable=false,storyStop=0,storyPhase='';
-const askedStory=()=>storyAt(publicLink(new URL(location.href)));
+// An old invitation that could not be rewritten speaks only for the fragment it
+// arrived with. Whatever the visitor asks for afterwards counts by itself.
+const arrived=location.hash;
+const askedStory=()=>{const url=new URL(location.href);return storyAt(url.hash===arrived?publicLink(url):url)};
 try{
  // The address can change while a story downloads. Open the one it names now.
  for(let wanted=askedStory();wanted&&!story;){
@@ -220,7 +223,8 @@ window.addEventListener('hashchange',()=>{
  if(story||!ready&&askedStory()){location.reload();return}
  if(!ready||!['home','track','atlas','relay','show'].includes(current))return;
  if(storyAt(new URL(location.href))){location.reload();return}
- if(selectLink())home();
+ // Browser Back to the plain address is Home, whatever screen it leaves.
+ if(!location.hash||selectLink())home();
 });
 // A plain address without a fragment is a real page load, and it also drops an
 // old preview query that a sandboxed launch could not rewrite.

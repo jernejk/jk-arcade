@@ -64,6 +64,8 @@ test('each story has one public address, a poster and all of its files in the of
 
 test('the Lap One sketch opens without an invitation and points to the full story',()=>{
  const page=readFileSync(new URL('../highway-to-doom/index.html',import.meta.url),'utf8')
- assert.doesNotMatch(page,/invitation link|preview=/)
+ assert.doesNotMatch(page,/invitation link/)
  assert.match(page,/href="\.\.\/vector-tide\/#story-doom"/)
+ // It tidies the one old invitation and leaves every other address alone.
+ assert.match(page,/if\(location\.search==='\?preview=highway-to-doom'\)/)
 })
