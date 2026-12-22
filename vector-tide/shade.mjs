@@ -124,6 +124,8 @@ export class Shade{
   draw();
   this.scene=null;light[SHADE]=0;
  }
+ // Whether there are maps at the moment.
+ get on(){return !!this.near.target}
  // Another scene, or a picture that stays: whatever the wide map holds is out of
  // date.
  renew(){this.far.age=Infinity}

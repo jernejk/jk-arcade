@@ -17,6 +17,7 @@ import * as T from './three.mjs'
 import { Section, TAU } from './city-geometry.mjs'
 import { rand } from './tracks.mjs'
 import { glowValue, tune } from './tune.mjs'
+import { noShadow } from './unmake.mjs'
 
 const { sin, cos, floor, min, max, ceil } = Math
 const white=0xffffff
@@ -330,8 +331,7 @@ export function fans(parent,seats,{kind='people',hat='short',coat=false,held='no
   mesh.name=name
   mesh.userData.dynamic=true
   // Nobody can tell whose shadow lies where in a stand. That is one draw less.
-  mesh.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
-  mesh.castShadow=false
+  mesh.customDepthMaterial=noShadow
   parent.add(mesh)
   return {
     mesh, triangles:geometry.index.count/3,

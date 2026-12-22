@@ -23,6 +23,7 @@ import { Shade,solid } from './shade.mjs';
 import { lookOf,eveningOf,blend,chapter,plain,copy } from './looks.mjs';
 import { shine } from './shine.mjs';
 import { startLine } from './start-line.mjs';
+import { Backstage,rehearsal } from './backstage.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -36,41 +37,6 @@ export function skipHiddenStoryTransforms(group){
    if(this.visible)return update.call(this,force);
   };
  });
-}
-
-// A ready shader still waits for its first draw to build the pipeline and send
-// the geometry. Behind the title card, draw every part of the story once into
-// a corner that the card's own picture then covers, and put every flag back.
-// Where the picture has a buffer of its own, a tiny one like it is that corner.
-// The budget is in milliseconds a frame; with none left, draw a single part.
-// Returns true while there is more to do.
-function rehearsal(renderer,picture,scene,parts){
- let ready=false,next=0;
- function once(part,camera){
-  const hidden=[],culled=[],unmeasured=[];
-  part.traverse(o=>{
-   if(!o.visible){o.visible=true;hidden.push(o)}
-   if(o.frustumCulled){o.frustumCulled=false;culled.push(o)}
-   for(const shape of [o,o.geometry])if(shape?.boundingSphere===null)unmeasured.push(shape);
-  });
-  if(picture.on)picture.rehearse(scene,camera);
-  else{
-   renderer.setScissor(0,0,2,2);renderer.setScissorTest(true);
-   renderer.render(scene,camera);
-   renderer.setScissorTest(false);
-  }
-  for(const o of hidden)o.visible=false;
-  for(const o of culled)o.frustumCulled=true;
-  for(const shape of unmeasured)shape.boundingSphere=null;
- }
- return (camera,budget)=>{
-  if(next>=parts.length)return false;
-  if(ready||=renderer.info.programs.every(program=>program.isReady())){
-   const until=performance.now()+budget;
-   do once(parts[next++],camera);while(next<parts.length&&performance.now()<until);
-  }
-  return true;
- };
 }
 
 const ahead=new T.Vector3();
@@ -104,7 +70,8 @@ export class Visuals {
   this.faded=copy(plain);
   // Whether the next picture shows the same moment as the last one.
   this.still=false;
-  canvas.addEventListener('webglcontextlost',()=>this.picture.lose());
+  this.backstage=new Backstage(this);
+  canvas.addEventListener('webglcontextlost',()=>{this.backstage.lose();this.picture.lose()});
   canvas.addEventListener('webglcontextrestored',()=>this.picture.restore());
   this.clock=0;this.resize();this.equip();
  }
@@ -143,6 +110,7 @@ export class Visuals {
  }
  load(course){
   if(this.course===course)return;
+  this.backstage.move();
   this.water?.dispose();this.surfaces?.dispose();this.surfaces=null;
   this.resetBudget();
   if(this.scene)dispose(this.scene);
@@ -177,7 +145,7 @@ export class Visuals {
   this.storyRehearsal=null;
   if(course.storyFinish){
    this.renderer.compile(scene,this.cam);
-   this.storyRehearsal=rehearsal(this.renderer,this.picture,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
+   this.storyRehearsal=rehearsal(this,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
   }
  }
  clear(){dispose(this.crew);this.crew.clear();this.forget()}
@@ -194,7 +162,7 @@ export class Visuals {
   this.surfaces.dress(this.crew);solid(this.crew,true);
  }
  grid(race,ghost,ghostPilot=race.me.id){
-  this.clear();this.race=race;this.cameraX=race.me.x;
+  this.backstage.curtain();this.clear();this.race=race;this.cameraX=race.me.x;
   this.objects=race.racers.map(a=>{
    const o=vehicle(pilots[a.id].color,a.id,this.roadSurface);
    this.crew.add(o.group);return o;
@@ -211,7 +179,7 @@ export class Visuals {
   if(this.course.storyFinish){
    // The ship first appears a few seconds in.
    this.renderer.compile(this.crew,this.cam,this.scene);
-   this.shipRehearsal=rehearsal(this.renderer,this.picture,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
+   this.shipRehearsal=rehearsal(this,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
   }
  }
  adapt(dt){
@@ -481,7 +449,7 @@ export class Visuals {
   // Whoever starts early finishes the rehearsal in the opening shot, one part
   // a frame. Those frames say nothing about the device, so adapt() skips them.
   const budget=view==='atlas'?10:0;
-  this.rehearsing=!!(this.shipRehearsal?.(cam,budget)||this.storyRehearsal?.(cam,budget));
+  this.rehearsing=!!(this.shipRehearsal?.(cam,budget)||this.storyRehearsal?.(cam,budget)||this.backstage.step(view));
   this.renderer.render(this.scene,cam);
  }
 }

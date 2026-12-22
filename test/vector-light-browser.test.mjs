@@ -262,6 +262,103 @@ test('a lost graphics context comes back with the same light in '+engine,options
  assert.deepEqual(said.filter(x=>!/context lost|context restored|CONTEXT_LOST/i.test(x)),[]);
 });
 
+// The title of a circuit in a small picture, for what depends on programs, not on pixels.
+// `rest` leaves it up until everything behind it is ready. The hidden pictures in there are
+// real. The visible ones in between would only take time. `late` drives a lap with the
+// whole field and every power-up, and says what was still built for it.
+const title=`async function title(){
+ const [{Visuals},{buildCourse,tracks},{Race,items},{pilots}]=await Promise.all(['render','tracks','race','ships'].map(name=>import('./'+name+'.mjs')));
+ const canvas=document.querySelector('canvas');canvas.style.width='240px';canvas.style.height='150px';
+ const v=new Visuals(canvas),{renderer,backstage}=v,{render}=renderer,gl=renderer.getContext();
+ // Here a processor that paints by itself counts as a graphics card.
+ v.device.software=false;
+ let course,at;
+ const show=(id,quality)=>{
+  v.resize(quality);course=buildCourse(tracks.find(track=>track.id===id));
+  v.load(course);v.showroom(0);at=v.clock+2;
+ };
+ const look=()=>{
+  v.clock=at;v.draw(0,'home',true);
+  const pixels=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
+  gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  const error=gl.getError();if(error)throw Error('WebGL error '+error);
+  return pixels;
+ };
+ const apart=(a,b)=>{let sum=0;for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i]);return sum/a.length};
+ const rest=async(most=4000)=>{
+  renderer.render=()=>{};
+  let frames=0;
+  for(;frames<most&&!(backstage.dressed&&backstage.fielded);frames++){v.draw(1/30,'home',true);await new Promise(done=>setTimeout(done))}
+  renderer.render=render;
+  return frames;
+ };
+ const late=places=>{
+  const known=new Set(renderer.info.programs),race=new Race(course,pilots,{pilot:0}),size=known.size,built=[];
+  const check=when=>{
+   for(const program of renderer.info.programs)if(!known.has(program)){
+    known.add(program);let who='the finished picture';
+    v.scene.traverse(o=>{for(const m of [o.material,o.customDepthMaterial].flat())if(m&&[...renderer.properties.get(m).programs?.values()??[]].includes(program))who=(o.name||o.parent?.name||o.type)+(m===o.customDepthMaterial?', its shadow':'')});
+    built.push(when+': '+who);
+   }
+  };
+  v.grid(race);v.draw(1/60,'grid',true);check('grid');
+  for(let k=0;k<places;k++){
+   race.time=5+k;
+   race.racers.forEach((a,i)=>Object.assign(a,{s:course.length*k/places+(i?6+5*i:0),x:i%2?2.6:-2.6,speed:80,boost:k%3?0:.6}));
+   race.me.x=0;race.me.item=Object.keys(items)[k%5];race.use(race.me);
+   v.draw(1/60,'race',true);check('place '+k);
+  }
+  return {known:size,built};
+ };
+ return {v,gl,canvas,show,look,apart,rest,late};
+}`;
+
+test('what a race needs is built while the title is up, and nobody sees it happen, in '+engine,options,async t=>{
+ const {page,said}=await pose(t);
+ const seen=await page.evaluate(async title=>{
+  const {show,look,apart,rest,late}=await (0,eval)('('+title+')')(),seen=[];
+  for(const [id,quality] of [['valley','high'],['cloud','high'],['lagoon','low']]){
+   show(id,quality);
+   const before=look(),frames=await rest(),after=look();
+   seen.push({id,quality,frames,title:apart(before,after),...late(12)});
+  }
+  return seen;
+ },title);
+ t.diagnostic(seen.map(s=>s.id+' '+s.quality+' '+s.known+' programs in '+s.frames+' frames').join(', '));
+ for(const s of seen){
+  assert.deepEqual(s.built,[],s.id+' on '+s.quality);
+  assert.ok(s.frames>1&&s.frames<4000&&s.known>20&&s.title<.3,JSON.stringify(s));
+ }
+ // The field is there from the first circuit on. Low wears other materials.
+ assert.ok(seen[1].frames<seen[0].frames/2,JSON.stringify(seen));
+ assert.deepEqual(said,[]);
+});
+
+test('a context that is lost in the middle of all that begins again, in '+engine,options,async t=>{
+ const {page,said}=await pose(t);
+ const seen=await page.evaluate(async title=>{
+  const {v,gl,canvas,show,look,apart,rest,late}=await (0,eval)('('+title+')')(),lose=gl.getExtension('WEBGL_lose_context');
+  if(!lose)return null;
+  show('valley','high');
+  const before=look();await rest(60);
+  const under={way:!!v.backstage.task,held:v.backstage.held.size};
+  const event=name=>new Promise(done=>canvas.addEventListener(name,done,{once:true}));
+  const lost=event('webglcontextlost');lose.loseContext();await lost;
+  v.draw(1/30,'home',true);
+  await new Promise(done=>setTimeout(done,60));
+  const restored=event('webglcontextrestored');lose.restoreContext();await restored;
+  v.water?.invalidate();
+  const back=apart(before,look()),frames=await rest(),after=apart(before,look());
+  return {under,back,frames,after,...late(6)};
+ },title);
+ if(!seen){t.skip('This browser cannot lose a context on purpose');return}
+ assert.ok(seen.under.way,'it was under way '+JSON.stringify(seen));
+ assert.ok(seen.back<.6&&seen.after<.6&&seen.frames<4000,JSON.stringify(seen));
+ assert.deepEqual(seen.built,[]);
+ // As the race begins, Three lets go of the title's ship, of which the old context knew too.
+ assert.deepEqual(said.filter(x=>!/context lost|context restored|CONTEXT_LOST|not belong to this context/i.test(x)),[]);
+});
+
 test('a phone starts without the costliest effects, a desk with all of them in '+engine,options,async t=>{
  const starts=[];
  for(const context of [{},{hasTouch:true,isMobile:true,deviceScaleFactor:2}]){

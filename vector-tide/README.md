@@ -205,6 +205,8 @@ The game uses native modules with local Three.js r180 and no remote runtime impo
 
 Cities are built from plain coloured faces. A number is a lit colour, a hex string is a light of its own. [shine.mjs](shine.mjs) goes over a finished scene once and turns those faces into neon tubes, backlit panels, glass, metal and wet asphalt, in a full and a brief version. [light.mjs](light.mjs) adds shadows and heat to Three's own materials, [post.mjs](post.mjs) finishes the picture and [looks.mjs](looks.mjs) holds the light of each circuit and each part of the story. For scenes there are flames ([jets.mjs](jets.mjs)), portals ([breach.mjs](breach.mjs)), arcs ([bolts.mjs](bolts.mjs)), crowds ([crowd.mjs](crowd.mjs)), things that turn to dust ([unmake.mjs](unmake.mjs)), grass and cloth in the wind ([meadow.mjs](meadow.mjs)) and clouds ([clouds.mjs](clouds.mjs)). The header of each file says how to use it.
 
+While a menu is up, [backstage.mjs](backstage.mjs) builds the shaders of a race and of whatever a circuit hides until later in the lap, one small step a frame. A race then starts without a wait and nothing stands still when a new thing comes into view. Give things that need different shaders materials of their own, also when one of them is instanced.
+
 [audio.mjs](audio.mjs) mixes music and effects and can make every cue from code. [sounds.mjs](sounds.mjs) puts recordings in their place as soon as they have loaded, and builds the engine from five loops. Highway to Doom keeps the sound of its own score.
 
 From the repository root, regenerate the offline inventory after editing public game files. Run the Node tests and use the same Playwright installation as the launcher tests for browser coverage.

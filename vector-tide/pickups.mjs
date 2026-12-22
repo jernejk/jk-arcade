@@ -130,6 +130,8 @@ const shadow=new T.ShaderMaterial({
     }`,
   fragmentShader:'void main() {gl_FragColor=vec4(1.);}'
 })
+// Every race uses this one, so none of them may throw it away.
+shadow.dispose=()=>{}
 function enamel() {
   return new T.ShaderMaterial({
     fog:true,
