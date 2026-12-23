@@ -15,6 +15,7 @@ import {jolt,scars,shocks} from './finale-blows.mjs';
 import {holdTheLine,lineShot} from './finale-line.mjs';
 import {marks as runnerMarks,passOn,relayShot} from './finale-relay.mjs';
 import {gloom,stormShot,struck,theStorm} from './finale-storm.mjs';
+import {fieldShot,holdTheField} from './finale-field.mjs';
 import {gateway,pace,spireAir,spires,steps} from './finale-gates.mjs';
 import {answers} from './finale-harbours.mjs';
 import {clockwork} from './war-field.mjs';
@@ -105,12 +106,11 @@ function lastShot(p){
   fov:mix(31,37,39,39,34),portraitFov:mix(79,72,81,70,58)+room
  };
 }
-const eased=u=>u*u*(3-2*u);
 const takes=[
  [1.337,1.381,places.line],
  [1.419,1.493,places.relay],
  [1.549,1.606,places.hammer],
- [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
+ [1.619,1.674,places.field],
  [1.817,1.889,places.tony],
  [1.889,1.922,funeralAt],
  [1.922,1.951,places.tree,0,[-2,27,76],[-6,40,54],[-15,29,-4],45,68]
@@ -126,7 +126,7 @@ function pose(course,take,p){
   const shot=at===funeralAt?farewellShot(p):lastShot(p);
   return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
  }
- const ours=at===places.line?lineShot:at===places.relay?relayShot:at===places.hammer?stormShot:null;
+ const ours=at===places.line?lineShot:at===places.relay?relayShot:at===places.hammer?stormShot:at===places.field?fieldShot:null;
  if(ours){
   const shot=ours(second(course,p));
   return {...shot,t:u,eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),portraitLook:point(shot.portraitLook??shot.look)};
@@ -138,11 +138,6 @@ function pose(course,take,p){
   aim[0]+=4*widen;
   aim[1]+=11*keeperRise(p)-5*widen;
   return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+11*widen,portraitFov:portraitFov+10*widen};
- }
- if(at===places.field){
-  const turn=ramp(p,1.628,1.652),check=ramp(p,1.632,1.648)*(1-ramp(p,1.653,1.672));
-  aim[0]=40+1.85*turn;aim[1]+=1.5*(1-turn);
-  return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov-10*check,portraitFov:portraitFov-18*check};
  }
  return {t:u,eye:point(eye),end:point(end),look:point(aim),fov,portraitFov};
 }
@@ -721,57 +716,59 @@ function stages(k,{group,course,scene,sky,camera}){
  const storm=theStorm(k,hammer,{steve,mount:steveMount,club,loop,course,place:plot(course,stage,stands[5])});
 
  const field=make(places.field,'The team holds the field');
- const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x80b568,2.17,true);
+ // All three of them look at whoever they are dealing with.
+ const looks=[new Section(),new Section(),new Section()];
+ const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x80b568,2.17,true,looks[0]);
  hulk.scale.x*=1.16;
  const smash=new Section();
  smash.face(0x574365,[-1.2,3.05,.85],[1.2,3.05,.85],[1.31,3.52,.91],[-1.31,3.52,.91]);
- smash.face(0x303b33,[-.86,6.62,.69],[.86,6.62,.69],[.72,7.03,.58],[-.69,7.12,.58]);
- smash.face(0x60783f,[-.79,6.48,.86],[.80,6.48,.86],[.61,6.25,.925],[-.61,6.25,.925]);
+ looks[0].face(0x303b33,[-.86,6.62,.69],[.86,6.62,.69],[.72,7.03,.58],[-.69,7.12,.58]);
+ looks[0].face(0x60783f,[-.79,6.48,.86],[.80,6.48,.86],[.61,6.25,.925],[-.61,6.25,.925]);
  for(const d of [-1,1]){
   smash.face(0x9ab66b,[d*.08,5.27,.93],[d*1.51,5.46,.93],[d*1.07,4.62,1.06],[0,4.52,1.08]);
   smash.face(0x648f4a,[d*.08,4.49,1.08],[d*1.07,4.62,1.06],[d*.62,4.29,.99],[0,4.21,.98]);
   smash.face(0x628646,[d*.18,4.05,.97],[d*.71,4.17,.96],[d*.53,3.84,.89],[d*.19,3.78,.92]);
-  smash.face(0x303b33,[d*.26,6.73,.67],[d*.67,7.07,.58],[d*1.03,6.65,.43],[d*.91,6.16,.38]);
-  smash.face(0x293930,[d*.11,6.32,.957],[d*.68,6.46,.934],[d*.51,6.31,.954],[d*.16,6.24,.97]);
+  looks[0].face(0x303b33,[d*.26,6.73,.67],[d*.67,7.07,.58],[d*1.03,6.65,.43],[d*.91,6.16,.38]);
+  looks[0].face(0x293930,[d*.11,6.32,.957],[d*.68,6.46,.934],[d*.51,6.31,.954],[d*.16,6.24,.97]);
   const fist=new Section();
   fist.hull(0x79a863,[[-.41,-.43,-.32],[.41,-.43,-.32],[.41,-.43,.39],[-.41,-.43,.39]],
    [[-.47,.24,-.40],[.47,.24,-.40],[.47,.24,.41],[-.47,.24,.41]]);
   k.faces(hulk.userData.limbs.find(j=>j.side===d).grip,fist);
  }
- k.faces(hulk,smash);
- const rhodey=actor(k,field,'Rhodey · War Machine covers Hulk',24,0,-4,0x525d70,1.86,true);
+ k.faces(hulk,smash);neck(hulk,'Hulk',looks[0]);
+ const rhodey=actor(k,field,'Rhodey · War Machine covers Hulk',24,0,-4,0x525d70,1.86,true,looks[1]);
  const rhodeyArmor=new Section();
- rhodeyArmor.face(0xadb2ba,[-.69,6.61,.89],[.67,6.61,.89],[.57,5.90,.92],[-.53,5.90,.92]);
- rhodeyArmor.face('#e99a92',[-.57,6.45,.925],[.57,6.45,.925],[.48,6.34,.95],[-.48,6.34,.95]);
+ looks[1].face(0xadb2ba,[-.69,6.61,.89],[.67,6.61,.89],[.57,5.90,.92],[-.53,5.90,.92]);
+ looks[1].face('#e99a92',[-.57,6.45,.925],[.57,6.45,.925],[.48,6.34,.95],[-.48,6.34,.95]);
  rhodeyArmor.face(0xa3afbd,[-1.53,5.25,.93],[1.53,5.25,.93],[.88,4.27,.94],[-.88,4.27,.94]);
  rhodeyArmor.face('#e8ebed',[0,5.04,.96],[.24,4.74,.98],[0,4.46,.98],[-.24,4.74,.98]);
  // Receiver, strut and barrel share a visible mount through the rear shoulder.
  rhodeyArmor.beam(0x293146,[-1.04,4.92,-.67],[-1.36,5.95,-.75],.56);
  rhodeyArmor.beam(0x424954,[-1.36,5.95,-.80],[-1.52,6.12,.86],.53);
  rhodeyArmor.beam(0x9da5af,[-1.50,6.10,.61],[-1.61,6.14,1.39],.34);
- k.faces(rhodey,rhodeyArmor);
- const giant=actor(k,field,'Ant-Man braces the rear line',48,0,-15,0xa23451,2.55,true);
+ k.faces(rhodey,rhodeyArmor);neck(rhodey,'Rhodey',looks[1]);
+ const giant=actor(k,field,'Ant-Man braces the rear line',48,0,-15,0xa23451,2.55,true,looks[2]);
  const suit=new Section();
- suit.face(0x899cac,[-.87,6.73,.879],[.87,6.73,.879],[.60,5.90,.98],[-.60,5.90,.98]);
- suit.face(0x36334e,[-.69,6.60,.915],[.70,6.60,.915],[.51,6.24,1.013],[-.51,6.24,1.013]);
- suit.face('#eba490',[-.56,6.50,.959],[-.12,6.44,1.017],[-.19,6.35,1.022],[-.52,6.38,.975]);
- suit.face('#eba490',[.56,6.50,.959],[.12,6.44,1.017],[.19,6.35,1.022],[.52,6.38,.975]);
+ looks[2].face(0x899cac,[-.87,6.73,.879],[.87,6.73,.879],[.60,5.90,.98],[-.60,5.90,.98]);
+ looks[2].face(0x36334e,[-.69,6.60,.915],[.70,6.60,.915],[.51,6.24,1.013],[-.51,6.24,1.013]);
+ looks[2].face('#eba490',[-.56,6.50,.959],[-.12,6.44,1.017],[-.19,6.35,1.022],[-.52,6.38,.975]);
+ looks[2].face('#eba490',[.56,6.50,.959],[.12,6.44,1.017],[.19,6.35,1.022],[.52,6.38,.975]);
  suit.face(0x343648,[-1.40,5.21,.93],[1.42,5.21,.93],[.82,3.67,.91],[-.83,3.67,.91]);
  for(const d of [-1,1]){
-  suit.beam(0x9cb1c2,[d*.89,6.42,.18],[d*1.12,7.41,.09],.14);
-  suit.face(0xbacabf,[d*.77,6.29,.91],[d*.23,5.77,.97],[d*.3,6.12,.98]);
+  looks[2].beam(0x9cb1c2,[d*.89,6.42,.18],[d*1.12,7.41,.09],.14);
+  looks[2].face(0xbacabf,[d*.77,6.29,.91],[d*.23,5.77,.97],[d*.3,6.12,.98]);
   suit.face(0x9f3041,[d*1.21,5.07,1],[d*.7,4.39,1.01],[d*.47,4.63,1.02]);
   suit.face(0x8c98ad,[d*.77,4.61,1.01],[d*1.38,5.28,.98],[d*.68,4.08,1.03],[d*.24,3.95,1.04]);
   suit.face(0x343648,[d*.17,3.64,.97],[d*1.08,3.65,.84],[d*1.19,3.28,.77],[d*.17,3.26,.88]);
  }
  disc(suit,0xc5c8d2,0,3.47,.98,.31,.31,8);
  disc(suit,'#f87b64',0,3.47,1,.2,.2,8);
- disc(suit,0x211f38,0,6,.98,.23,.21,6);
- disc(suit,0xc8dae4,0,6,1,.135,.13,6);
- k.faces(giant,suit);
+ disc(looks[2],0x211f38,0,6,.98,.23,.21,6);
+ disc(looks[2],0xc8dae4,0,6,1,.135,.13,6);
+ k.faces(giant,suit);neck(giant,'Ant-Man',looks[2]);
  const portalShip=group.parent?.getObjectByName('Leviathan');
  const distant=distantBattle(k,{course,bank:escarpment,field,giant,portalShip});
- const {figure:foe,arm:counter,grip:block}=battleTitan(k,field,'Thanos held back',47.5,0,2,2.14);
+ const foe=battleTitan(k,field,'Thanos held back',47.5,0,2,2.14),{grip:block}=foe;
  const guardHand=new Section();
  // A clenched version of the travelling gold shell. Reuse its six
  // sockets on the back of the fist and leave the contact knuckle clear.
@@ -799,6 +796,7 @@ function stages(k,{group,course,scene,sky,camera}){
   streak.face(['#ff804b','#fff3a6','#ffbe59'],[d*.15,0,0],[0,.11,1],[0,-.11,1]);
  }
  const tracer=k.actor(field,'Cover fire',24,9,-5,streak);
+ const duel=holdTheField(k,field,{hulk,rhodey,giant,titan:foe,distant,clash,muzzle,tracer,dive,knuckle,palm});
 
  const snap=make(places.tony,'Tony’s last snap');
  const firstWave=enemyWave(k,snap);
@@ -977,6 +975,7 @@ function stages(k,{group,course,scene,sky,camera}){
  const restore=restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse});
  const inStage=(obj,stage)=>stage.worldToLocal(obj.getWorldPosition(new Vector3()));
  return (t,p)=>{
+  if(p<1.556||p>=1.708)duel.rest();
   restore(p);firstWave(p);
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(escarpment,1.329,1.889);
@@ -991,7 +990,7 @@ function stages(k,{group,course,scene,sky,camera}){
    for(const field of meadows)field.set(t,air);
    flags.set(t,1+.5*gale);for(const cloth of capes)cloth.set(t);
    earthSecond.value=S;
-   earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;earth.storm.visible=p>=1.545&&p<1.615;
+   earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;earth.storm.visible=p>=1.545&&p<1.615;earth.field.visible=p>=1.615&&p<1.71;
   }
   on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
@@ -1010,84 +1009,7 @@ function stages(k,{group,course,scene,sky,camera}){
    }
   }
   if(hammer.visible)storm(S,t,p,practical);
-  if(field.visible){
-   // The forward fist arrests the guard. Hold the contact through the
-   // change of weight, then let the two silhouettes separate again.
-   const enter=eased(ramp(p,1.597,1.625)),
-    brace=eased(ramp(p,1.627,1.642)),
-    impact=ramp(p,1.642,1.649)*(1-ramp(p,1.650,1.662)),
-    yieldBack=eased(ramp(p,1.645,1.670)),
-    resume=eased(ramp(p,1.670,1.690)),
-    stride=Math.sin(enter*Math.PI);
-   const windup=ramp(p,1.624,1.635)*(1-ramp(p,1.641,1.648));
-   hulk.position.set(28+5*enter-2.36*windup+.57*impact,0,4.8-.9*enter);
-   hulk.rotation.set(-.08-.13*brace,.48+.22*brace-.13*resume,-.12*stride-.10*impact);
-   for(const {arm,fore,leg,side} of hulk.userData.limbs){
-    const hit=side<0?.32:.65;
-    arm.rotation.set(-.20-.79*brace-.39*impact*hit,.13*side,-side*(.21+.15*brace));
-    if(side<0)arm.rotation.z-=.61*brace;
-    fore.rotation.x=-.24-.73*brace+.63*impact*hit;
-    leg.rotation.x=side*(.48*stride+.21*windup)-.14*brace;
-   }
-   plant(hulk,.8*stride);
-   const cover=ramp(p,1.612,1.638)*(1-ramp(p,1.654,1.674));
-   rhodey.position.set(22.1+1.2*enter,0,-5.6);
-   rhodey.rotation.set(-.07*brace,.26+.31*brace,.09*impact);
-   const support=rhodey.userData.limbs[1];
-   support.arm.rotation.x=-.17-1.18*cover;
-   support.fore.rotation.x=-.67+.42*cover;
-   rhodey.userData.limbs[0].arm.rotation.x=-.28-.53*cover;
-   plant(rhodey);
-   const salvo=ramp(p,1.619,1.623)*(1-ramp(p,1.636,1.639));
-   muzzle.visible=tracer.visible=salvo>0;
-   if(salvo){
-    const u=((p-1.619)/.006)%1;
-    const start=inStage(repulsor,field),end=inStage(dive,field);
-    const aim=end.clone().sub(start);
-    muzzle.scale.setScalar(salvo*(1.34-u));
-    tracer.position.lerpVectors(start,end,.78*u);
-    tracer.scale.set(salvo,salvo,.22*aim.length());
-    tracer.quaternion.setFromUnitVectors(new Vector3(0,0,1),aim.normalize());
-   }
-   const grow=ramp(p,1.605,1.639),guardRear=ramp(p,1.631,1.646);
-   giant.scale.setScalar(2.53+.83*grow);
-   giant.position.set(61-.61*impact,0,-14.68+.68*enter);
-   giant.rotation.set(.11-.13*impact,-.43-.24*brace,.06+.09*impact);
-   for(const {arm,fore,side} of giant.userData.limbs){
-    arm.rotation.set(-.19-.54*guardRear,.14*side,-side*(.32+.39*guardRear));
-    fore.rotation.x=-.43-.46*impact-.62*guardRear;
-   }
-   distant.strike(p);
-   plant(giant);
-   counter.rotation.set(-.41-1.54*brace+.68*yieldBack,.15,-.35*impact);
-   foe.rotation.set(.13*brace-.24*yieldBack,-.63+.33*yieldBack,-.18*yieldBack);
-   // Rotate the guard out of the bracer, then solve the contact in the
-   // deck plane. Only the hand flexes vertically so the boots stay down.
-   const normal=up.clone().applyQuaternion(foe.quaternion.clone().invert());
-   const sole=1.44*Math.abs(normal.x)-.5*normal.z+.67*Math.abs(normal.z);
-   foe.position.set(47.5+3.3*yieldBack,sole*foe.scale.y,2.3-2.7*yieldBack);
-   block.quaternion.copy(counter.quaternion).invert();
-   block.rotateX(Math.PI*(1-brace));
-   block.scale.y=1;
-   const lock=ramp(p,1.642,1.648)*(1-ramp(p,1.652,1.662));
-   const contact=inStage(knuckle,field);
-   if(lock){
-    block.scale.y+=lock*(contact.y-inStage(palm,field).y)/(.93*normal.y*foe.scale.y);
-    const offset=contact.clone().sub(inStage(palm,field));
-    offset.y=0;
-    foe.position.addScaledVector(offset,lock);
-   }
-   const burst=ramp(p,1.646,1.648)*(1-ramp(p,1.648,1.653));
-   clash.visible=burst>0;
-   if(clash.visible){
-    clash.position.copy(contact);clash.position.z+=1.34;
-    clash.scale.setScalar(burst);
-    if(practical){
-     clash.localToWorld(practical.position.set(0,0,1));
-     practical.color.set(0xffc67b);practical.intensity=100*burst;
-    }
-   }
-  }
+  if(field.visible)duel(S,t,p,practical);
   if(snap.visible){
    // The army is gone before the second wave reaches the Titan.
    const u=ramp(p,titanFade,titanGone);

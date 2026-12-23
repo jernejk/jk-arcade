@@ -5,9 +5,9 @@
 // further away than the lens can see, so it is drawn closer by and smaller by
 // just as much, which looks exactly the same.
 import * as T from './three.mjs';
-import {ramp} from './route-doom.mjs';
+import {at} from './finale-blows.mjs';
 
-const {sin,cos,PI}=Math,TAU=PI*2;
+const {sin,cos,exp,min,PI}=Math,TAU=PI*2;
 const tall=236,axle=.885;
 export const stretch=[1.606,1.721];
 
@@ -50,6 +50,9 @@ function shape(){
   quad(3,[lip[i-1],.46,.11],[lip[i],.46,.11],[way[i],.21,.11],[way[i-1],.21,.11],rays[i-1],rays[i],thin[i],thin[i-1]);
   quad(3,[way[i-1],.21,.11],[way[i],.21,.11],[far[i],-.02,.11],[far[i-1],-.02,.11],thin[i-1],thin[i],0,0);
  }
+ // What a stroke sends out: a thin ring round the mouth. Its corners say which way they
+ // go and on which edge of the ring they are, the shader knows how far it has come.
+ for(let i=0;i<48;i++)for(const [a,b,s,t] of [[1,2,0,1],[2,3,1,0]]){const p=(j,r)=>[r*cos(j/48*TAU),r*sin(j/48*TAU),-.2];quad(4,p(i,a),p(i,b),p(i+1,b),p(i+1,a),s,t,t,s)}
  // Somebody lives up there: a few small lamps on the struts.
  for(const [x,y] of [[-.16,.755],[.21,.7],[-.31,.5],[.345,.44],[-.36,.3],[.385,.2],[.03,.9],[-.045,.885]]){const r=.0045;quad(2,[x-r,y-r,.13],[x+r,y-r,.13],[x+r,y+r,.13],[x-r,y+r,.13],1)}
  const geometry=new T.BufferGeometry();
@@ -59,16 +62,19 @@ function shape(){
  return geometry;
 }
 
-export function horizon(parent,stage,{haze,burn}){
- const uniforms={haze,burn,swing:{value:0},there:{value:1},flare:{value:1}};
+// It is at the end of its swing, once on this side and once on that, just when somebody
+// down there is struck very hard. `strokes` are those two seconds of the ride.
+export function horizon(parent,stage,{haze,burn},strokes=[at.ram,at.fall]){
+ const uniforms={haze,burn,swing:{value:0},there:{value:1},flare:{value:1},ring:{value:new T.Vector2(0,0)}};
  const mesh=new T.Mesh(shape(),new T.ShaderMaterial({uniforms,side:T.DoubleSide,transparent:true,
   blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
   vertexShader:`
-attribute float tone,kind;uniform float swing;varying float shade,sort,high;
+attribute float tone,kind;uniform float swing;uniform vec2 ring;varying float shade,sort,high;
 void main(){
  shade=tone;sort=kind;high=position.y;
  vec3 p=position;
- if(kind<1.5&&kind>.5||kind>2.5){float s=sin(swing),c=cos(swing);p.xy=vec2(0.,${axle})+mat2(c,s,-s,c)*(p.xy-vec2(0.,${axle}));}
+ if(kind>3.5){float l=length(p.xy);p.xy=vec2(0.,.5)+p.xy/l*(ring.x+(l-2.)*(.02+.07*ring.x));shade*=ring.y;}
+ else if(kind<1.5&&kind>.5||kind>2.5){float s=sin(swing),c=cos(swing);p.xy=vec2(0.,${axle})+mat2(c,s,-s,c)*(p.xy-vec2(0.,${axle}));}
  // As far as the lens reaches, and no further.
  vec3 centre=(modelMatrix*vec4(0.,.5,0.,1.)).xyz-cameraPosition,world=(modelMatrix*vec4(p,1.)).xyz-cameraPosition;
  gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+world*min(1.,960./length(centre)),1.);
@@ -76,7 +82,8 @@ void main(){
   fragmentShader:`
 uniform vec3 haze;uniform float burn,there,flare;varying float shade,sort,high;
 void main(){
- if(sort>1.5){ // light is added, and what burns hides the iron behind it
+ if(sort>3.5)gl_FragColor=vec4(vec3(1.,.5,.2)*shade*there*burn,0.);
+ else if(sort>1.5){ // light is added, and what burns hides the iron behind it
   vec3 c=mix(vec3(1.,.36,.08),vec3(1.,.72,.34),clamp(shade,0.,1.));
   gl_FragColor=vec4(c*shade*there*burn*(sort>2.5?flare:.9),.6*smoothstep(.35,1.,shade)*there);
  }else{
@@ -95,10 +102,12 @@ void main(){
  return (t,p)=>{
   mesh.visible=p>=stretch[0]&&p<stretch[1];
   if(!mesh.visible)return;
-  const a=TAU*t/6.6;
-  uniforms.swing.value=t?.36*sin(a):.22;
-  // It is loudest at the end of every swing.
-  uniforms.flare.value=t?.72+.4*sin(a)**4:.95;
+  const S=stage.clock.at(p),[one,two]=strokes,a=PI*(S-one)/(two-one),age=S<one?99:S-(S<two?one:two);
+  uniforms.swing.value=t?.36*cos(a):.22;
+  // It is loudest at the end of every swing, and loudest of all at those two.
+  const struck=t&&age<9?exp(-1.3*age):0;
+  uniforms.flare.value=t?.7+.35*cos(a)**4+1.5*struck:.95;
+  uniforms.ring.value.set(.19+1.5*(1-exp(-.42*age)),struck?.42*exp(-1.15*age)*min(1,age*9):0);
   uniforms.there.value=1;
  };
 }

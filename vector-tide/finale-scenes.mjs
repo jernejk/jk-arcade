@@ -8,15 +8,27 @@
 import {at} from './finale-blows.mjs';
 import {stands} from './finale-ground.mjs';
 import {harbours,outward} from './finale-harbours.mjs';
+import {covered} from './finale-field.mjs';
+import {ramp} from './route-doom.mjs';
+import {Vector3} from './three.mjs';
 import {rand} from './tracks.mjs';
 import {drill} from './war-drill.mjs';
 
-const {atan2,cos,sin}=Math;
+const {atan2,ceil,cos,sin}=Math;
 const script=(stage,stand)=>{
  // A place in the frame of the stand, as (lap, metres from the centre line).
- const to=(x,z)=>stage.from(stand.at,0,stage.heading(stand.at),-z,-x);
+ const to=(x,z)=>stage.from(stand.at,0,stage.heading(stand.at),-z,-x),p=new Vector3(),put=(type,S,x,z,options)=>stage.event(type,S,...to(x,z),options);
  return {
-  to,put:(type,S,x,z,options)=>stage.event(type,S,...to(x,z),options),
+  to,put,
+  // The same at a height above the stand, wherever the field itself is there.
+  hit(type,S,x,y,z,options){const [q,out]=to(x,z);stage.ground.place(q,out,p);put(type,S,x,z,{...options,h:y+stage.flat(stand.at,0).y-p.y})},
+  // Smoke and embers behind something that is not one of the fighters. `path(S)` is
+  // where it is, in the frame of the stand.
+  trail(from,until,scale,path){
+   const n=ceil((until-from)*20)+1,places=new Float32Array(n*3),deck=stage.flat(stand.at,0).y;
+   for(let i=0;i<n;i++){const [x,y,z]=path(from+i/20),[q,out]=to(x,z);stage.flat(q,out,p);places.set([p.x,deck+y,p.z],i*3)}
+   const [x,,z]=path(from);put('wake',from,x,z,{part:{at:from,places},until,scale});
+  },
   // Where a direction of that frame points in the world.
   way:(dx,dz)=>stage.heading(stand.at)+atan2(-dx,-dz),
   // The same with a height above the stand, for whoever flies there.
@@ -153,6 +165,65 @@ function theStorm(stage){
  }
 }
 
+// --- 1.606 · Hold the field -------------------------------------------------------------------
+
+function theField(stage){
+ const d=drill(stage),{put,hit,to,way,air,trail}=script(stage,stands[6]),next=rand(611);
+ // Somebody that heavy is felt before he is there.
+ for(const [S,x,z,size] of [[46.13,62.6,-6,1.1],[46.79,58.4,-4.6,1.2],[47.46,54.6,-2.6,1.3]])put('thud',S,x,z,{n:9,size,clods:4});
+ for(const [S,x,z] of [[47.19,35.2,1.4],[47.8,38.4,5.6]])put('thud',S,x,z,{n:7,size:1,clods:3});
+ // Two hands catch the fist. There is no metal in that: a ring of air, and the earth
+ // gives way under four feet.
+ hit('clang',at.ram,41.4,8.2,3.6,{yaw:way(-1,0),size:1.3,n:0,chips:0,rgb:[1,.84,.66],hot:[.5,.28,.16],power:.9});
+ put('ring',at.ram,41,2.6,{power:1.1,n:6});put('quake',at.ram+.03,41,-3,{n:9,size:.85,clods:14,life:.9});
+ for(const [x,z,a,b] of [[38.9,5.8,36.5,7],[37.2,-2,33.2,-2.3],[45,-4.5,39.4,-3.7],[51,-.3,46.4,.4]])put('gouge',at.ram+.05,x,z,{to:to(a,b),until:49.05,n:10,size:.62});
+ for(const [x,z,a,b] of [[40.2,-3,45.3,-1.3],[46.6,.4,52.7,-1.2]])put('gouge',at.shove+.03,x,z,{to:to(a,b),until:50.2,n:14,size:.72});
+ put('thud',50.2,53.4,-1.2,{n:8,size:1.2,clods:6});
+ // The ship gets one too many, and climbs away with smoke behind it (see `raiders` in
+ // doom-endgame.mjs for where it flies).
+ const ship=S=>{const p=stage.clock.when(S),u=(p-1.605)/.095;return [-43+182*u,35-13*sin(1.37*Math.PI*u)+51*ramp(p,1.636,1.654),-55+37*u]};
+ hit('burst',49.72,...ship(49.72),{size:.75,clods:0});trail(49.76,51.9,1.9,ship);
+ // Two for the glove, from the side.
+ for(const [S,x,y,z] of [[covered[0],43.2,14.2,-3.3],[covered[1],41.6,13.9,-2.4]])hit('clang',S,x,y,z,{yaw:way(1,-.2),size:.7,n:16,chips:7,rgb:[1,.6,.4],power:1});
+ hit('clang',at.clash,46.5,10.3,2.6,{yaw:way(1,-.3),size:1.6,n:44,chips:16,power:1.1});
+ put('quake',at.clash+.03,41,1.5,{n:9,size:.75,clods:9,life:.9});
+ // He loses the ground, a load of earth goes up with his boots, and then he comes down.
+ // The dust goes out low and fast, over the side of the lens, and shows him lying there.
+ put('thud',at.free-.12,50,-1,{n:8,size:.9,clods:10});
+ put('quake',at.fall,57.6,-5,{n:15,size:1.3,clods:22,life:1.05});
+ put('fan',at.fall+.02,55.5,4.6,{yaw:way(-.35,1),arc:1,n:11,size:.85,clods:14,speed:31,life:.62});
+ put('ring',at.fall,57,-1,{power:1.5,n:6});put('thud',at.fall+.26,51.6,-1,{n:6,size:.9,clods:5});
+ hit('clang',at.punch,44.7,21,-18.4,{yaw:way(-1,.3),size:2.1,n:42,chips:24,power:.55,life:1.2});
+
+ // A handful have stayed with them. They go down behind their shields at every blow, and
+ // then they can hardly believe it.
+ for(const [i,[x,z,role]] of [[38,-21.4,'wardens'],[41.8,-19.8,'wardens'],[45.4,-21.6,'wardens'],[39.6,-26,'poles'],[43.6,-25.4,'poles'],[35.4,-25.6,'leaders'],[47.6,-26.4,'poles']].entries()){
+  const p=stage.add('ferry',role,i*2+1,...to(x,z),to(46,0)),shield=role==='wardens';p.rest=shield?'lock':'ready';p.idle(-99);
+  p.idle(48.3+.04*i,'brace',{over:.2,mix:.12});p.idle(49.7+.1*i,undefined,{mix:.4});
+  p.idle(at.clash+.05+.03*i,'brace',{over:.2,mix:.12});p.idle(52.1+.08*i,undefined,{face:to(54,0),over:.7,mix:.4});
+  p.idle(at.fall+.07+.03*i,'brace',{mix:.12});p.idle(54.05+.16*i,'cheer',{mix:.35,rate:.75+.2*next()});
+ }
+ // A pack of the Choir comes in at his heels and rings for him. Then he lands among them.
+ for(const [i,[x,z]] of [[66.5,5],[70,-1.6],[73.4,5],[68,-8],[74.6,-5.4],[71.6,10.4],[78,1.4],[79.6,8],[77,-13],[71.6,-14],[82,-6.4],[65.4,12.6]].entries()){
+  const far=26+9*next(),p=stage.add('choir',i%5===1?'leaders':i%3?'forks':'chains',i*2+1,...to(x+far,z-.5*far+7*next()),to(48,0));
+  const there=47.4+.06*(x-64)+.4*next();
+  p.idle(-99);p.arrive(there,i%3?'swarm':'rush',...to(x,z),{ease:1});
+  p.idle(there+.3*next(),'ring',{face:to(44,0),over:.5});p.idle(50+.3*next(),'loom',{over:.6,mix:.4});
+  const dx=x-58,dz=z+1.5,r=Math.hypot(dx,dz),T=at.fall+r/42,out=(11+7*next())/r;
+  if(r<19){p.act(T,'hurled',{to:to(x+dx*out,z+dz*out*.8),span:1.3+.2*next(),face:to(58,-1.5)});d.down(T+1.35,p)}
+  else{p.act(T,'toll',{to:to(x+4,z+.2*dz),span:.7,face:to(58,-1.5)});p.go(54.5+.5*next(),'limp',...to(x+26,z-9),{})}
+ }
+ // Over the slopes they hunt each other against the red sky. One of the hunters is
+ // fast enough.
+ const got=50.1,prey=stage.fly('rasp',1,5.2,[air(46.4,108,52,-108),air(48,68,44,-86),air(49.2,36,40,-78),air(got,13,42,-82),air(50.9,-7,34,-96),air(51.7,-25,17,-116),air(52.3,-37,7,-130)],[[0,'flap'],[47.8,'glide'],[got,'spin',1.2]]);
+ stage.fly('kite',0,5.2,[air(46.7,116,62,-112),air(48.4,68,52,-86),air(49.5,33,46,-78),air(got,14.4,44,-81),air(50.9,2,51,-74),air(52,-10,66,-58),air(53.6,-16,86,-22)],[[0,'swoop'],[50.2,'heel'],[51.3,'soar']]);
+ hit('clang',got,13.4,42.4,-81.6,{yaw:way(-1,-.2),size:1.8,n:28,chips:14,power:1.1});
+ stage.event('wake',got,...to(13,-82),{part:prey,until:52.3,scale:1.8});put('quake',52.3,-37,-130,{n:16,size:1.6,clods:8});put('fire',52.5,-37,-130,{until:60,size:1.5});
+ // An upright picture has room for two more, high up.
+ stage.fly('rasp',0,5.4,[air(48.2,-34,60,-104),air(49.8,8,68,-92),air(51.4,42,63,-86),air(53,72,52,-94),air(54.8,100,42,-116)],[[0,'glide'],[50,'flap'],[52.4,'stoop'],[53.6,'flap']]);
+ stage.fly('kite',2,5.2,[air(48.9,-36,66,-104),air(50.5,8,72,-90),air(52,42,66,-84),air(53.5,72,55,-92),air(55.2,98,46,-112)],[[0,'soar'],[51,'swoop'],[53.8,'heel']]);
+}
+
 // --- the other harbours --------------------------------------------------------------------------
 
 // Who comes through the gates high on the slopes (finale-harbours.mjs). `out` is metres in
@@ -206,5 +277,6 @@ export const contacts=[
  ['The line holds',{from:1.337,to:1.397},theLine],
  ['The relay',{from:1.4187,to:1.4945},theRelay],
  ['The storm answers',{from:1.5475,to:1.6135},theStorm],
+ ['Hold the field',{from:1.606,to:1.6745},theField],
  ...answers
 ];

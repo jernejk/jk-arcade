@@ -22,8 +22,10 @@ export const at={
  chain:18.95,cut:19.57,catches:[22.44,25.02,27.6],snatch:24.05,rammed:24.5,down:25.32,
  // The hammer comes home, and what it calls comes down.
  caught:40.95,answer:42.62,
- // Pushed, struck from above, down.
- clash:51.28,punch:53.55,fall:54.35,
+ // He runs in, two hands catch his fist, and both of them go back through the earth. The
+ // gauntlet stops a fist. Then he loses the ground under his feet, and lands on his back.
+ // Over all of them somebody very large hits something very large.
+ ram:48.22,shove:49.78,clash:51.28,lift:51.68,free:52.08,fall:53.16,punch:53.58,
  suit:69.38,snap:80.63
 };
 
@@ -34,7 +36,7 @@ const rings=[
  [at.landing,line,49.5,-1,1.5,.5],[at.parry,line,41.6,1,0,.14],[at.shield,line,38,1.6,1.15,.32],
  [at.cut,one,-40,15,.6,.08],[at.catches[0],two,38,10,.5,.05],[at.down,three,-31,-12,.8,.16],[at.catches[2],four,31,-16,.5,.1],
  [at.caught,storm,37,3,.5,.12],[at.answer,storm,34,1,1.7,.42],
- [at.clash,field,40,3,.8,.26],[at.punch,field,50,0,.4,.2],[at.fall,field,52,1,1.5,.6],
+ [at.ram,field,41,3.4,.8,.3],[at.clash,field,43,2,.7,.2],[at.fall,field,57,-1,1.5,.6],[at.punch,field,45,-18,0,.2],
  [at.suit,choice,26.5,1.5,.9,.3],[at.snap,choice,33,7,1.6,.16]
 ];
 // As fast as the note of a great bell (see `note` in war-field.mjs).
@@ -86,6 +88,14 @@ export function scars(parent,stage,course){
   storm:marks(parent,stage,course,'Earth split by the storm',[[storm,[
    {print:[39.9,37.2,-1.3,0],w:1.4,l:2},{furrow:[29,2.7,26.4,1.4],when:slide(at.caught+.02,41.39),w:.95},{furrow:[37.6,-1.3,35.2,-2.6],when:slide(at.caught+.02,41.39),w:.95},
    {print:[42.2,36.6,-.3,0],w:1.4,l:2},{crown:[at.answer+.02,32,1.2,7.6],n:13,high:1.5},{print:[44.56,36.4,5.2,0],w:1.4,l:2},{print:[45.3,27.4,8.6,0],w:1.4,l:2}
+  ]]]),
+  field:marks(parent,stage,course,'Earth ploughed on the field',[[field,[
+   {print:[46.79,58.4,-4.6,-.9],w:1.35,l:1.9},{print:[47.46,54.4,-2.6,-.7],w:1.35,l:1.9},{print:[47.19,35.2,1.4,1],w:1.3,l:1.8},
+   // One pair of feet goes back before the fist, and the other pair follows it. Then he
+   // is sent the same way home.
+   {furrow:[38.9,5.8,36.5,7],when:slide(at.ram+.03,49.1),w:1.1},{furrow:[37.4,-1.9,33.2,-2.3],when:slide(at.ram+.03,49.1),w:1.1},{furrow:[45,-4.5,39.4,-3.7],when:slide(at.ram+.03,49.1),w:1.15},
+   {furrow:[46.4,.5,52.9,-1.2],when:slide(at.shove+.02,50.22),w:1.2},{furrow:[40.4,-2.9,45.4,-1.2],when:slide(at.shove+.02,50.22),w:1.1},
+   {crown:[at.fall+.01,57.4,-1.5,8.1],n:15,high:1.7}
   ]]])
  };
 }

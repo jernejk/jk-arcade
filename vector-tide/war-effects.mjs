@@ -368,9 +368,10 @@ function sprites(parent,list,paint,name,order){
 }
 
 // Four things that fly through the air: a clod, a shield, a storm hat and a
-// piece of bell. One draw. Each instance keeps the shape it asked for.
-function rubble(){
- const s=new Section(),shape=[],mark=(id,draw)=>{const from=s.lit.positions.length/3;draw();for(let i=from;i<s.lit.positions.length/3;i++)shape.push(id)};
+// piece of bell. One draw for earth, one for the rest: a field throws a thousand
+// clods and three hats. Each instance keeps the shape it asked for.
+function rubble(...ids){
+ const s=new Section(),shape=[],mark=(id,draw)=>{if(!ids.includes(id))return;const from=s.lit.positions.length/3;draw();for(let i=from;i<s.lit.positions.length/3;i++)shape.push(id)};
  const loop=(n,r,y,o=0)=>Array.from({length:n},(_,i)=>[r*cos((i+o)/n*TAU),y,r*sin((i+o)/n*TAU)]);
  mark(0,()=>{const a=loop(4,.9,.1);for(let i=0;i<4;i++){s.face(i%2?0x5b4a52:0x473a44,[.1,.75,0],a[(i+1)%4],a[i]);s.face(0x2f2733,[0,-.4,.1],a[i],a[(i+1)%4])}});
  mark(1,()=>{const r=[[-.7,.02,.24],[-.1,.12,.35],[.5,.22,.33],[.62,.42,.2]];for(let i=1;i<4;i++){const [a,p,u]=r[i-1],[b,q,w]=r[i],f=[[-u,p,a],[u,p,a],[w,q,b],[-w,q,b]];s.face([0x17616c,0x3fb3a9,0xe6fbf1][i-1],...f.slice().reverse());s.face(0x1b3946,...f)}});
@@ -398,11 +399,11 @@ stone.customProgramCacheKey=()=>'war-rubble';
 // A shadow map does not know this shader. It would show every clod where it will
 // land, long before it is thrown. They are small and fast: no shadow.
 const unshaded=new T.MeshDepthMaterial();
-let pieces;
-function debris(parent,list,name){
+const pieces={};
+function debris(parent,clods,earth,name){
+ const list=clods.filter(({kind})=>earth===!kind);
  if(!list.length)return null;
- pieces??=rubble();
- const geometry=pieces.clone(),n=list.length,mesh=new T.InstancedMesh(geometry,stone,n),at=new T.Object3D();
+ const geometry=(pieces[earth]??=earth?rubble(0):rubble(1,2,3)).clone(),n=list.length,mesh=new T.InstancedMesh(geometry,stone,n),at=new T.Object3D();
  const spread=(key,get)=>geometry.setAttribute(key,new T.InstancedBufferAttribute(new Float32Array(list.flatMap(get)),4));
  spread('thrown',c=>[...c.v,c.rest]);spread('axis',c=>[...c.axis,c.spin]);spread('kind',c=>[c.kind,c.at,0,0]);
  for(const [i,c] of list.entries()){at.position.copy(c.p);at.position.y+=.12*c.size;at.rotation.set(c.axis[0]*.5,c.axis[1]*3,c.axis[2]*.5);at.scale.setScalar(c.size);at.updateMatrix();mesh.setMatrixAt(i,at.matrix)}
@@ -531,7 +532,7 @@ export function effects(parent,stage,light,practical){
   const kitchen=new Kitchen(stage,901+i*77);
   for(const e of scene.events)kitchen.cook(e);
   scene.lights=kitchen.lights;scene.rings=kitchen.rings;
-  scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),sprites(parent,kitchen.veil,paints[0],'Wall of dust · '+scene.name,113),debris(parent,kitchen.clods,'Thrown earth · '+scene.name)].filter(Boolean);
+  scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),sprites(parent,kitchen.veil,paints[0],'Wall of dust · '+scene.name,113),debris(parent,kitchen.clods,true,'Thrown earth · '+scene.name),debris(parent,kitchen.clods,false,'Thrown shields and hats · '+scene.name)].filter(Boolean);
   scene.sprites=kitchen.dust.length/17+kitchen.glow.length/17;
   // Out while the scene is not on: they belong to its dust.
   const [owner]=scene.effects,tone=new T.Color();

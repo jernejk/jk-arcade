@@ -7,7 +7,7 @@
 import {Euler,Matrix4,MeshDepthMaterial,Quaternion,RGBADepthPacking,Vector3} from './three.mjs';
 import {patch,twin} from './unmake.mjs';
 
-const {max,abs,sin,PI}=Math;
+const {max,min,abs,sin,PI}=Math;
 export const clamp=x=>x<0?0:x>1?1:x;
 export const soft=x=>{const w=clamp(x);return w*w*(3-2*w)};
 // How a value travels to the next key: `soft` starts and stops gently, `blow` gathers
@@ -45,6 +45,39 @@ export function footing(figure,legs,{sink=0,left=0,right=0}={}){
   leg.position.y=(max(0,side<0?left:right)+sink-floor-leg.position.x*n.x-leg.position.z*n.z)/n.y;
  }
 }
+// Feet that stay where they were put down, while the body goes on over them. `holds` has
+// a list for the left and one for the right foot: [from, until, how high it is carried to
+// the next place], 0 lets it slide there through the earth. Where a place is comes from
+// the pose at the beginning of the hold: `pose(S)` strikes it. Before the first hold and
+// after the last one the legs do what the pose says. Call it before `footing`: it turns
+// the legs, and says in `out` how high the two feet are.
+export function rooted(stage,figure,legs,holds,pose){
+ const sole=({leg,sole:[x,y,z]},out)=>stage.worldToLocal(leg.localToWorld(out.set(x,y,z)));
+ const places=holds.map((list,i)=>list.map(([from])=>{pose(from);const p=sole(legs[i],new Vector3());return [p.x,p.z]}));
+ const out={left:0,right:0},to=new Vector3(),from=new Vector3();
+ return S=>{
+  out.left=out.right=0;
+  for(const [i,list] of holds.entries()){
+   const n=list.length;
+   if(S<list[0][0]||S>list[n-1][1])continue;
+   let j=n-1;while(S<list[j][0])j--;
+   let [x,z]=places[i][j],lift=0;
+   if(S>list[j][1]){
+    const w=soft((S-list[j][1])/(list[j+1][0]-list[j][1])),[a,b]=places[i][j+1];
+    x+=(a-x)*w;z+=(b-z)*w;lift=(list[j][2]??0)*sin(PI*w);
+   }
+   const {leg,sole:s}=legs[i],far=Math.hypot(...s);
+   figure.worldToLocal(stage.localToWorld(to.set(x,0,z)));
+   // The hip gives way along the body, so the leg keeps its length.
+   to.x-=leg.position.x;to.z-=leg.position.z;
+   const flat=Math.hypot(to.x,to.z),k=min(1,far*.96/max(flat,1e-6));
+   to.x*=k;to.z*=k;to.y=-Math.sqrt(far*far-to.x*to.x-to.z*to.z);
+   leg.quaternion.setFromUnitVectors(from.set(...s).normalize(),to.normalize());
+   out[i?'right':'left']=lift;
+  }
+  return out;
+ };
+}
 // Steps on the way. Both soles are down at a half (.5, 1.5 …), the left one forward at
 // .5 and at every second step after it; in between one foot passes the other. `swing`
 // is the turn of the left leg, the right one has the opposite.
@@ -73,6 +106,29 @@ export function meet(stage,mover,point,target,weight=1){
  return b.y;
 }
 export const within=(stage,node,out)=>stage.worldToLocal(node.getWorldPosition(out));
+
+const upperArm=new Vector3(),foreArm=new Vector3(),goal=new Vector3(),chord=new Vector3(),axis=new Vector3(),third=new Vector3(),bend=new Quaternion(),toRest=new Matrix4(),toGoal=new Matrix4();
+const oneX=new Vector3(1,0,0);
+// An arm that has to be somewhere: turns `arm` (on the body) and `fore` (on `arm`, it
+// only bends forward) until `tip`, anything that hangs on `fore`, is at `target` as
+// `stage` measures. The elbow points along `pole`, a direction of the body. What is
+// out of reach is pointed at. `weight` mixes it with the pose the arm has. Returns how
+// far it is stretched, 1 is straight.
+export function reach(stage,body,{arm,fore},tip,target,pole,weight=1){
+ if(weight<=0)return 0;
+ fore.worldToLocal(tip.getWorldPosition(foreArm));upperArm.copy(fore.position);
+ body.worldToLocal(stage.localToWorld(goal.copy(target))).sub(arm.position);
+ const {x:ax,y:ay,z:az}=upperArm,{x:bx,y:by,z:bz}=foreArm,near=upperArm.lengthSq()+foreArm.lengthSq(),side=ax*bx,flat=Math.hypot(ay,az)*Math.hypot(by,bz);
+ const most=Math.sqrt(near+2*(side+flat)),least=Math.sqrt(max(0,near+2*(side-flat))),want=goal.length(),far=Math.min(most*.9999,max(least*1.0001,want));
+ const open=Math.acos(max(-1,Math.min(1,((far*far-near)/2-side)/flat)));
+ bend.setFromAxisAngle(oneX,Math.atan2(az,ay)-Math.atan2(bz,by)-open);foreArm.applyQuaternion(bend);
+ // The bent arm as it hangs, and as it has to be: along the line to the hand, with the
+ // elbow on its own side of it.
+ axis.crossVectors(upperArm,foreArm).normalize();chord.copy(upperArm).add(foreArm).normalize();toRest.makeBasis(chord,axis,third.crossVectors(chord,axis)).transpose();
+ chord.copy(goal).normalize();axis.crossVectors(pole,chord).normalize();toGoal.makeBasis(chord,axis,third.crossVectors(chord,axis)).multiply(toRest);
+ arm.quaternion.slerp(q.setFromRotationMatrix(toGoal),weight);fore.quaternion.slerp(bend,weight);
+ return want/most;
+}
 
 // --- somebody who was cast in one piece --------------------------------------------
 //

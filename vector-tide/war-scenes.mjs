@@ -313,7 +313,7 @@ function lanterns(stage){
  // By the rail, for the first second after the cut.
  d.melee({at:[1.6106,27],face:80,deep:5,wide:16,count:3,from:42.6,until:47,seed:148,role:'poles'});
  d.aid({at:[1.6100,-25],face:0,T:44.9,seed:149});d.bout({at:[1.6126,-28],face:170,from:43.6,until:47.4,seed:159,role:'wardens'});
- for(const [S,q,x,h] of [[38.6,1.6010,112,46],[43.4,1.6150,-78,50],[47.4,1.6820,-74,52],[51.2,1.6920,-128,56],[49.4,1.6630,96,46]])stage.event('flare',S,q,x,{h});
+ for(const [S,q,x,h] of [[38.6,1.6010,112,46],[43.4,1.6150,-78,50],[46.6,1.6920,-66,58],[49.2,1.6990,-112,66],[51.6,1.6880,-92,60],[49.4,1.6630,104,50]])stage.event('flare',S,q,x,{h,...(S>46&&x<0&&{size:1.35,radius:66,power:2.4})});
  // The clappers come down the hill at the road, one, two, three. Lamp-poles.
  for(const [i,[q,x,from,T]] of [[1.6176,-26,[1.6285,-70],46.1],[1.6190,-35,[1.6300,-86],46.5],[1.6206,-26.5,[1.6318,-66],46.9]].entries()){
   const yaw=stage.bearing(...from,q,x),hooks=[-3.4,0,3.4].map((v,k)=>{const p=stage.add('ferry','poles',i*3+k,...stage.from(q,x,yaw,.4*(k%2),v),yaw+Math.PI);p.idle(-99,'ready');return p});
@@ -324,9 +324,13 @@ function lanterns(stage){
  d.melee({at:[1.6270,36],face:90,deep:16,wide:22,count:6,from:40,until:49.4,seed:143});
  // The wide one: lamps as far as the ridge, and beyond them as many mouths.
  for(const [path,seed] of [[[[1.6540,-40],[1.6960,-48]],144],[[[1.6500,-74],[1.6980,-82]],145],[[[1.6580,-116],[1.6980,-122]],146]])d.column({path,files:4,ranks:11,at:43,seed,role:r=>r%4?'poles':'wardens',dust:seed<146});
- for(const [q,x,count,seed] of [[1.6800,-54,14,147],[1.6930,-100,20,148],[1.7060,-154,20,149]])d.skirmish({at:[q,x],face:160,deep:44,wide:64,count,seed,loose:.8});
- const dark=[...d.mob({at:[1.7130,-92],face:180,count:44,deep:30,wide:70,seed:150,knots:6}),...d.mob({at:[1.7200,-168],face:180,count:40,deep:34,wide:70,seed:151,knots:6})];
- for(const [i,p] of dark.entries())p.go(46+i%7*.5,'limp',...stage.from(p.q,p.x,p.yaw,15),{});
+ for(const [q,x,count,seed] of [[1.6930,-108,12,148],[1.7060,-154,12,149]])d.skirmish({at:[q,x],face:160,deep:40,wide:58,count,seed,loose:.5});
+ // Two packs on the far slope. They have only stood there and rung. Then they come
+ // down, one after the other, with their dust in front of them.
+ for(const [at,count,wide,seed,T,to] of [[[1.7110,-86],40,54,150,47.6,[1.6990,-72]],[[1.7200,-164],34,60,151,50,[1.7090,-148]]]){
+  d.storm(d.mob({at,face:180,count,deep:26,wide,seed,knots:4,leaders:2}),{at:T,to,seed:seed+90,lag:1.8,limp:2});
+  stage.event('roll',T+.6,...at,{to,until:T+9,wide:wide*.4,n:46,scale:2.1,dense:.4});
+ }
  for(const [q,x,from,T] of [[1.6675,-30,[1.6860,-70],50.4],[1.6705,-52,[1.6900,-96],52.7]]){
   const hooks=[-3.4,0,3.4].map((v,k)=>{const yaw=stage.bearing(...from,q,x),p=stage.add('ferry','poles',k+4,...stage.from(q,x,yaw,.4*(k%2),v),yaw+Math.PI);p.idle(-99,'ready');return p});
   d.trip({from,to:[q,x],T,poles:hooks,look:1});
@@ -342,9 +346,10 @@ function lanterns(stage){
 
 function lastPush(stage){
  const d=drill(stage);
- // Everything the Ferrylights have left runs with the rider.
- for(const [q,x,far,seed] of [[1.6752,-24,-25,161],[1.6785,-41,-44,162],[1.6762,24,25,163],[1.6790,60,64,164],[1.6830,-66,-72,165]])
-  d.column({path:[[q,x],[q+.03,far],[q+.04,far*1.04]],files:4,ranks:8,clip:'storm',at:51.6,seed,role:r=>r%3?'poles':'wardens'});
+ // Everything the Ferrylights have left runs with the rider. They do not go all at
+ // once: squad after squad, with room between them, so that one sees them go.
+ for(const [q,x,far,seed,at,ranks,files] of [[1.6772,-24,-25,161,49.6,8,3],[1.6796,-47,-50,162,48.2,7,4],[1.6762,24,25,163,51.2,8,4],[1.6790,60,64,164,50.2,8,4],[1.6856,-80,-86,165,47.4,7,4]])
+  d.column({path:[[q,x],[q+.03,far],[q+.04,far*1.04]],files,ranks,clip:'storm',at,seed,role:r=>r%3?'poles':'wardens',step:false,sway:1.1,fan:1.3});
  // Two walls are there already. It all breaks on them in front of the rider, first
  // on one side, then on the other. They hold until the lens has turned round, and
  // then they throw it back.
@@ -389,7 +394,7 @@ function lastPush(stage){
  for(const [ahead,left] of [[3,6.4],[-4,7]]){const at=stage.from(q,x,beast.yaw,ahead,left),p=stage.add('ferry','haulers',ahead+7,...at,stage.bearing(...at,q,x));p.idle(-99,'lend')}
  // While the great ones hold the middle of the picture, one shield beside them
  // still has its hands full.
- d.bout({at:[1.6500,70],face:-140,from:46.6,until:54.6,seed:240,role:'wardens',far:16,open:.7});
+ d.bout({at:[1.6512,88],face:-140,from:46.6,until:54.6,seed:240,role:'wardens',far:16,open:.7});
 }
 // Friends round a fire, with a gap where one more could sit.
 function hearth(stage,q,x,n,seed){
