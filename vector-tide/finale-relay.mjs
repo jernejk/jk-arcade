@@ -10,7 +10,7 @@
 import * as T from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {at} from './finale-blows.mjs';
-import {clamp,footing,gait,soft,swell,track,wield,within} from './finale-rig.mjs';
+import {clamp,footing,soft,strides,swell,track,wield,within} from './finale-rig.mjs';
 import {flareValue} from './tune.mjs';
 import {spot} from './spots.mjs';
 import {rand} from './tracks.mjs';
@@ -137,7 +137,7 @@ const swing=(C,R)=>({
  lean:track([C-.5,-.04],[C,-.15],[C+.18,.18,'spent'],[R-.15,.08],[R,.16],[R+.3,.28],[R+1,.04]),
  step:track([C+.02,0],[C+.2,-1.1,'spent'],[R-.15,-1.3],[R,.9,'blow'],[R+.3,1.4,'spent'],[R+1.4,.6]),
  stance:track([C-.4,.3],[C+.16,.42],[R,.5],[R+.3,.56],[R+1.4,.2]),
- hop:()=>0,back:()=>0,along:()=>0,paces:()=>.5,walk:()=>0,aside:.22
+ hop:()=>0,back:()=>0,along:()=>0,walk:()=>0,aside:.22
 });
 const parts=[
  {...swing(first-.57,first),
@@ -153,7 +153,7 @@ const parts=[
   step:track([at.chain,0],[19.14,-1.2,'spent'],[19.97,-1.1],[first,.9,'blow'],[20.44,1.4,'spent'],[21.5,.6]),
   stance:track([18.4,.18],[19.14,.62,'spent'],[19.8,.5],[first,.5],[20.44,.56],[21.5,.2])},
  // Too far in at first: back, back, and there it is.
- {...swing(wanda,throws[1][0]),back:track([wanda-1.5,5.2],[wanda-.12,0]),paces:track([wanda-1.5,.5],[wanda-.12,3.5]),
+ {...swing(wanda,throws[1][0]),back:track([wanda-1.5,5.2],[wanda-.12,0]),
   walk:S=>swell(S,wanda-1.5,wanda-1.3,wanda-.3,wanda-.1),
   // The palm with the light stays low and out, or it would cover the face.
   aside:.6,help:track([wanda-.95,-.3],[wanda-.34,-1.25],[wanda,-1.35],[wanda+.18,-.9,'spent'],[throws[1][0]-.15,.3],[throws[1][0],-.9,'blow'],[throws[1][0]+.4,-.2],[throws[1][0]+1.2,-.35])},
@@ -163,7 +163,7 @@ const parts=[
   // The road is close on that side: less of a lean, or a hand would hang over the rail.
   roll:track([marvel-.6,0],[marvel,-.1],[marvel+.18,-.2,'spent'],[throws[2][0]-.15,-.28],[throws[2][0],.12,'blow'],[throws[2][0]+.28,.16,'spent'],[throws[2][0]+1.1,.02]),
   step:track([marvel+.02,0],[marvel+.2,-1.1,'spent'],[throws[2][0]-.15,-1.8],[throws[2][0],-.5,'blow'],[throws[2][0]+.3,-.2,'spent'],[throws[2][0]+1.4,-.4])},
- // It carries the last one along: three steps back, a hand on the ground, and away.
+ // It carries the last one along, back through the earth on both feet. A hand on the ground, and away.
  {...swing(last,last+.57),
   raise:track([last-.95,-.3],[last-.34,-2.7],[last,-2.86],[last+.19,-1.04,'spent'],[last+.55,-1.3],[last+1.1,-2.15]),
   bend:track([last-.95,-.5],[last-.34,-.25],[last,-.18],[last+.19,-.55,'spent'],[last+1.1,-.5]),
@@ -176,8 +176,7 @@ const parts=[
   lean:track([last,-.12],[last+.22,-.32,'spent'],[last+.52,.1],[last+.72,.36],[last+1.1,.22]),
   step:track([last+.02,0],[last+.55,-3.9,'spent'],[last+1.1,-3.4]),
   stance:track([last,.34],[last+.5,.6],[last+1,.3]),along:track([last+.86,0],[last+1.05,-1.2],[last+2.6,-24,'even']),
-  paces:track([last+.02,.5],[last+.56,2.5],[last+.9,2.5],[last+2.6,6,'even']),
-  walk:S=>swell(S,last,last+.14,last+.42,last+.58)+swell(S,last+.84,last+1.04,99,100)}
+  walk:S=>swell(S,last+.84,last+1.04,99,100)}
 ];
 
 // Whoever waits for it is on their toes: hands up, knees soft, from one foot to the other.
@@ -202,22 +201,32 @@ export function passOn(k,relay,{runners,heads,mantles,glove}){
  const along=new T.Vector3(),edge=new T.Vector3(),eye=new T.Vector3(),turn=new T.Quaternion(),lift={sink:0,left:0,right:0},bonds=chains(k,relay),shin=new T.Object3D();
  shin.position.set(-.33,-2.5,.2);lead[0].leg.add(shin);
  for(const f of runners)for(const l of f.userData.limbs)l.arm.rotation.order='YXZ';
- // Everybody at second S, but not yet where they look.
- function place(S){
+ // Everybody at second S, with their legs where they would like to have them, and not yet
+ // where they look.
+ function pose(S){
   for(const [j,f] of runners.entries()){
    const k=parts[j],[x,z]=marks[j],side=outer[j],a=lead[j],b=help[j],calm=guard(j,S),rock=calm*sin(S*2.3+j*1.9),sink=k.sink(S)+calm*(.55+.22*sin(S*4.6+j)),hop=k.hop(S),air=clamp(hop/3);
    f.position.set(x-side*(k.step(S)+k.back(S)+.6*rock),hop-sink,z+k.along(S));
    f.rotation.set(k.lean(S)+.07*calm,-side*(k.yaw(S)+.1*rock),side*(k.roll(S)-.035*rock),'YXZ');
-   const go=gait(k.paces(S),.5,1.3),walk=k.walk(S),wide=k.stance(S)+.2*calm;
+   const wide=(k.stance(S)+.2*calm)*(1-k.walk(S));
    for(const l of f.userData.limbs){
-    const d=l.side,stand=(d<0?-1:.9)*wide*(1-walk)-d*go.swing*walk;
+    const d=l.side,stand=(d<0?-1:.9)*wide;
     l.leg.rotation.set(stand+((d===side?-.75:.5)-stand)*air,0,d*(.05+.1*wide));
    }
    // In the air the feet come along, one of them tucked up.
-   lift.sink=sink-hop;lift.left=hop+go.left*walk+(side<0?1.6*air:0);lift.right=hop+go.right*walk+(side>0?1.6*air:0);
+   lift.sink=sink-hop;lift.left=hop+(side<0?1.6*air:0);lift.right=hop+(side>0?1.6*air:0);
    footing(f,boots[j],lift);
    a.arm.rotation.set(k.raise(S)-calm*(.5-.1*rock),0,side*k.open(S));a.fore.rotation.x=k.bend(S)-.75*calm;
    b.arm.rotation.set(k.help(S)-calm*(.72+.1*rock),0,-side*k.aside);b.fore.rotation.x=-.4-.7*calm;
+  }
+ }
+ // Then the feet. One is off the ground for a moment, one is carried back through the earth.
+ const feet=strides(runners.map((figure,j)=>({figure,legs:boots[j],loose:j===2?[[marvel-.42,at.down,'air']]:j===3?[[last+.04,last+.54,'pushed']]:[]})),pose,18,31);
+ function place(S){
+  pose(S);
+  for(const [j,b] of help.entries()){
+   // The free arm goes with the leg on the other side.
+   const stroll=feet[j](S)*parts[j].walk(S);b.arm.rotation.x+=(b.side<0?.6:-.6)*stroll;
   }
  }
  // It flies over, holds, sings, and whips back when it is cut.

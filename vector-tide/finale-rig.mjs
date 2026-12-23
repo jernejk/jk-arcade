@@ -11,9 +11,9 @@ const {max,min,abs,sin,PI}=Math;
 export const clamp=x=>x<0?0:x>1?1:x;
 export const soft=x=>{const w=clamp(x);return w*w*(3-2*w)};
 // How a value travels to the next key: `soft` starts and stops gently, `blow` gathers
-// speed and arrives with all of it, `spent` starts with all of it and runs out,
-// `even` keeps one speed.
-const ways={soft,blow:w=>w*w*w,spent:w=>1-(1-w)**3,even:w=>w};
+// speed and arrives with all of it, `rush` does that with a whole body behind it, `spent`
+// starts with all of it and runs out, `even` keeps one speed.
+const ways={soft,blow:w=>w*w*w,rush:w=>w*w,spent:w=>1-(1-w)**3,even:w=>w};
 // track([4,0],[5,1,'blow'],[5.1,1],[6,.3,'spent']): the word says how it gets there.
 export function track(...keys){
  const n=keys.length,how=keys.map(k=>ways[k[2]??'soft']);
@@ -45,45 +45,105 @@ export function footing(figure,legs,{sink=0,left=0,right=0}={}){
   leg.position.y=(max(0,side<0?left:right)+sink-floor-leg.position.x*n.x-leg.position.z*n.z)/n.y;
  }
 }
-// Feet that stay where they were put down, while the body goes on over them. `holds` has
-// a list for the left and one for the right foot: [from, until, how high it is carried to
-// the next place], 0 lets it slide there through the earth. Where a place is comes from
-// the pose at the beginning of the hold: `pose(S)` strikes it. Before the first hold and
-// after the last one the legs do what the pose says. Call it before `footing`: it turns
-// the legs, and says in `out` how high the two feet are.
-export function rooted(stage,figure,legs,holds,pose){
- const sole=({leg,sole:[x,y,z]},out)=>stage.worldToLocal(leg.localToWorld(out.set(x,y,z)));
- const places=holds.map((list,i)=>list.map(([from])=>{pose(from);const p=sole(legs[i],new Vector3());return [p.x,p.z]}));
- const out={left:0,right:0},to=new Vector3(),from=new Vector3();
- return S=>{
-  out.left=out.right=0;
-  for(const [i,list] of holds.entries()){
-   const n=list.length;
-   if(S<list[0][0]||S>list[n-1][1])continue;
-   let j=n-1;while(S<list[j][0])j--;
-   let [x,z]=places[i][j],lift=0;
-   if(S>list[j][1]){
-    const w=soft((S-list[j][1])/(list[j+1][0]-list[j][1])),[a,b]=places[i][j+1];
-    x+=(a-x)*w;z+=(b-z)*w;lift=(list[j][2]??0)*sin(PI*w);
-   }
-   const {leg,sole:s}=legs[i],far=Math.hypot(...s);
-   figure.worldToLocal(stage.localToWorld(to.set(x,0,z)));
-   // The hip gives way along the body, so the leg keeps its length.
-   to.x-=leg.position.x;to.z-=leg.position.z;
-   const flat=Math.hypot(to.x,to.z),k=min(1,far*.96/max(flat,1e-6));
-   to.x*=k;to.z*=k;to.y=-Math.sqrt(far*far-to.x*to.x-to.z*to.z);
-   leg.quaternion.setFromUnitVectors(from.set(...s).normalize(),to.normalize());
-   out[i?'right':'left']=lift;
-  }
-  return out;
- };
+// --- steps ------------------------------------------------------------------------------
+//
+// Nobody that heavy glides. The body goes where its keys say, and the feet find their own steps
+// from that: a sole stays where it was put down until the body has left it too far behind, and
+// then it is carried to where it will be needed next. All of it is worked out once, ahead of time,
+// so any second finds the same step.
+
+const heel=new Vector3(),shaft=new Vector3(),bare=new Vector3(),over=new Vector3(),upright=new Quaternion(),raw=new Vector3();
+// Where the middle of a sole is on the ground of its stand, in the pose the figure has. Figures
+// hang directly in their stand.
+const sole=(figure,{leg,sole:[x,y,z]},out)=>out.set(x,y,z).applyQuaternion(leg.quaternion).add(leg.position).multiply(figure.scale).applyQuaternion(figure.quaternion).add(figure.position);
+// The sole turns with the leg, so what touches the ground is one of its edges. How far that is
+// below the middle.
+const below=(figure,{leg,sole:[,,,wide,long]})=>{
+ v.copy(up).applyQuaternion(upright.copy(figure.quaternion).invert()).multiply(figure.scale).applyQuaternion(q.copy(leg.quaternion).invert());
+ return wide*abs(v.x)+long*abs(v.z);
+};
+// Puts one sole down at (x,z), or `lift` metres over it, and hangs the leg from there on the hip,
+// which gives way along the body. A leg that is further out than `most` of its length would lie
+// on the ground: there the sole has to come along, over the ground and not through the air.
+const most=.8;
+function plant(figure,foot,x,z,lift){
+ const {leg,sole:[a,b,c]}=foot,far=Math.hypot(a,b,c);let y=lift;
+ bare.set(a,b,c).divideScalar(far);over.copy(up).applyQuaternion(upright.copy(figure.quaternion).invert());
+ for(let i=0;i<3;i++){
+  heel.set(x,y,z).sub(figure.position).applyQuaternion(upright.copy(figure.quaternion).invert()).divide(figure.scale);
+  const dx=heel.x-leg.position.x,dz=heel.z-leg.position.z,k=min(1,far*most/max(1e-6,Math.hypot(dx,dz)));
+  shaft.set(dx*k,0,dz*k);shaft.y=-Math.sqrt(far*far-shaft.x*shaft.x-shaft.z*shaft.z);
+  leg.position.y=heel.y+(1-k)*(dx*over.x+dz*over.z)/over.y-shaft.y;leg.quaternion.setFromUnitVectors(bare,shaft.divideScalar(far));
+  y=lift+below(figure,foot);
+ }
 }
-// Steps on the way. Both soles are down at a half (.5, 1.5 …), the left one forward at
-// .5 and at every second step after it; in between one foot passes the other. `swing`
-// is the turn of the left leg, the right one has the opposite.
-export function gait(steps,reach=.42,high=.9){
- const s=sin(steps*PI),c=sin((steps+.5)*PI);
- return {swing:-s*reach,left:max(0,c)*high,right:max(0,-c)*high};
+// `who`: {figure, legs, loose, steps}. `body(S)` strikes the pose of all of them, with their legs
+// where they would like to have them. `loose` lists when they don't find their own steps: [from,
+// until, 'pushed'], both soles plough along with the body, 'air', they are off the ground, or
+// 'still', they stay where they are whatever the body does. `steps` are the ones that belong to a
+// blow, also for somebody who is `still`: [foot, the second it leaves the ground, the second it is
+// down, the second whose place it goes to]. Returns one function for each of them. Call it when
+// the pose is there; it says how far the left leg is ahead of the right one (radians), so that
+// the arms can swing with it.
+export function strides(who,body,from,until){
+ const beat=1/60,n=Math.ceil((until-from)/beat)+1,places=who.map(({legs})=>legs.map(()=>new Float32Array(4*n)));
+ for(let k=0;k<n;k++){
+  body(from+k*beat);
+  for(const [j,{figure,legs}] of who.entries())for(const [i,foot] of legs.entries()){
+   const row=places[j][i];sole(figure,foot,raw);row[4*k]=raw.x;row[4*k+1]=raw.z;
+   // Where the body would touch the ground if it went straight on down from this hip.
+   raw.copy(foot.leg.position).multiply(figure.scale).applyQuaternion(figure.quaternion).add(figure.position);v.copy(up).applyQuaternion(figure.quaternion);
+   raw.addScaledVector(v,-raw.y/v.y);row[4*k+2]=raw.x;row[4*k+3]=raw.z;
+  }
+ }
+ return who.map((one,j)=>walker(one,places[j],from,until,beat));
+}
+function walker({figure,legs,loose=[],steps=[]},places,from,until,beat){
+ const last=places[0].length/4-1.001,size=Math.hypot(...legs[0].sole.slice(0,3))*figure.scale.y;
+ const read=(i,S,o)=>{const f=max(0,min(last,(S-from)/beat)),k=4*Math.floor(f)+o,w=f%1,a=places[i];return [a[k]+(a[k+4]-a[k])*w,a[k+1]+(a[k+5]-a[k+1])*w]};
+ // Where the body would have this foot at that second, how fast that place moves, and how far
+ // the leg has to go out for a sole that is somewhere else.
+ const want=(i,S)=>read(i,S,0),gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),pace=(i,S)=>gap(want(i,S),want(i,S+.25))*4,out=(i,S,at)=>gap(read(i,S,2),at)/size;
+ const plan=legs.map((_,i)=>[{from:-1e9,until:1e9,at:want(i,from)}]);
+ const go=(i,S,down,to)=>{const one=plan[i].at(-1);one.until=S;plan[i].push({from:down,until:1e9,at:to,high:min(.26*size,.1*size+.15*gap(to,one.at))})};
+ for(let S=from;S<until;S+=beat){
+  const free=loose.find(([a,b])=>S>=a&&S<b),still=free?.[2]==='still';
+  if(free&&!still){
+   const [a,b,how]=free,keep=how==='pushed'?.5:0;
+   for(const [i,list] of plan.entries()){
+    const one=list.at(-1),w=want(i,a),e=want(i,b),off=[one.at[0]-w[0],one.at[1]-w[1]];
+    one.until=a;list.push({from:a,until:b,off,how},{from:b,until:1e9,at:[e[0]+keep*off[0],e[1]+keep*off[1]]});
+   }
+   S=b;continue;
+  }
+  for(const [i,lifts,down,then=down] of steps)if(lifts<=S&&lifts>S-beat)go(i,S,down,want(i,then));
+  if(still)continue;
+  const off=plan.map((list,i)=>S<list.at(-1).from?0:gap(want(i,S),list.at(-1).at)),i=off[0]>=off[1]?0:1,one=plan[i].at(-1),other=plan[1-i].at(-1);
+  const fast=pace(i,S),far=min(.42*size,.17*size+.15*fast),late=out(i,S,one.at)>most-.06;
+  // One foot at a time, unless somebody runs or the leg can't stay behind any longer.
+  if(S<one.from||!late&&(off[i]<far||S<other.from&&(fast<1.2*size||off[i]<1.5*far)))continue;
+  const down=S+max(.17,.3-.008*fast),to=want(i,down+min(.28,.8*far/max(fast,1)));
+  if(gap(to,one.at)<.6*far||loose.some(([a])=>a>S&&a<down)||steps.some(([j,a])=>j===i&&a>S&&a<down+.05))continue;
+  go(i,S,down,to);
+ }
+ const put=(foot,list,S)=>{
+  let j=list.length-1;while(j>0&&S<list[j].from)j--;
+  const one=list[j],next=list[j+1];
+  if(one.off){
+   // Pushed, the soles come halfway back under the body. In the air they are free at once.
+   const pushed=one.how==='pushed',w=pushed?1-.5*soft((S-one.from)/(one.until-one.from)):1-soft((S-one.from)/.16);
+   if(!w)return;
+   sole(figure,foot,raw);plant(figure,foot,raw.x+one.off[0]*w,raw.z+one.off[1]*w,pushed?0:raw.y-below(figure,foot));return;
+  }
+  let [x,z]=one.at,lift=0;
+  if(S>one.until&&next){const u=(S-one.until)/(next.from-one.until),w=soft(u);x+=(next.at[0]-x)*w;z+=(next.at[1]-z)*w;lift=next.high*sin(PI*u)}
+  plant(figure,foot,x,z,lift);
+ };
+ const ahead=({leg,sole:[a,b,c]})=>{raw.set(a,b,c).applyQuaternion(leg.quaternion);return Math.atan2(raw.z,-raw.y)};
+ const walk=S=>{put(legs[0],plan[0],S);put(legs[1],plan[1],S);return ahead(legs[0])-ahead(legs[1])};
+ // [from, until, at] of every step, for the marks they leave.
+ walk.plan=plan;
+ return walk;
 }
 
 // --- hands ----------------------------------------------------------------------

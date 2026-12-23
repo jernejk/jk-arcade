@@ -8,7 +8,9 @@
 import {at} from './finale-blows.mjs';
 import {stands} from './finale-ground.mjs';
 import {harbours,outward} from './finale-harbours.mjs';
-import {covered} from './finale-field.mjs';
+import {covered,fieldShot} from './finale-field.mjs';
+import {lineShot} from './finale-line.mjs';
+import {stormShot} from './finale-storm.mjs';
 import {ramp} from './route-doom.mjs';
 import {Vector3} from './three.mjs';
 import {rand} from './tracks.mjs';
@@ -22,6 +24,9 @@ export const script=(stage,stand)=>{
   to,put,
   // The same at a height above the stand, wherever the field itself is there.
   hit(type,S,x,y,z,options){const [q,out]=to(x,z);stage.ground.place(q,out,p);put(type,S,x,z,{...options,h:y+stage.flat(stand.at,0).y-p.y})},
+  // The ring of a blow. It gets to the lens of this stand a good second later, and the dust
+  // it raises must not stand between the rider and what has just happened.
+  ring(S,x,z,shot,options){const {eye}=shot(S+1.3);put('ring',S,x,z,{...options,lens:to(eye[0],eye[2])})},
   // Smoke and embers behind something that is not one of the fighters. `path(S)` is
   // where it is, in the frame of the stand.
   trail(from,until,scale,path){
@@ -41,26 +46,26 @@ export const look=(part,place)=>{part.yaw=part.toward(place);part.list[0].yaw=pa
 // --- 1.337 · The line holds --------------------------------------------------------------
 
 function theLine(stage){
- const {put,to,way}=script(stage,stands[0]);
+ const {put,ring,to,way}=script(stage,stands[0]);
  // Out of the crowd on the slope, over the heads of the column, and down.
  put('fan',at.leap,95,-70,{yaw:way(1,-1),n:12,size:1.1,clods:3,speed:11});
  put('comet',at.leap,95,-70,{to:to(49.5,-1),until:at.landing,over:26,size:1.25,n:76});
  // Dust shows how hard it was, and then it gets out of the way of the next blow.
  put('quake',at.landing,49.5,-1,{n:20,size:1.45,clods:20,life:1.5});
  put('fan',at.landing+.02,49.5,2,{yaw:way(.5,1),arc:1.1,n:16,size:.95,clods:9,speed:24,life:1});
- put('ring',at.landing,49.5,-1,{power:1.1,n:8});
- for(const [S,x,z] of [[7.62,50.4,.4],[8.28,44.6,2.6]])put('thud',S,x,z,{n:8,size:1.1,clods:3});
+ ring(at.landing,49.5,-1,lineShot,{power:1.1,n:8});
+ for(const [S,x,z] of [[7.79,50.5,3.1],[8.08,45.3,.5]])put('thud',S,x,z,{n:8,size:1.1,clods:3});
  // The axe on the forearm, and whoever swung it goes back through the earth.
- put('clang',at.parry,41.4,1.2,{h:11.6,yaw:way(1,-.4),size:1.05,n:34,power:1.7});
- put('gouge',at.parry+.2,37.6,3,{to:to(28,7.2),until:9.86,n:30,size:.9});
- put('fan',9.84,27.6,7.4,{yaw:way(-.8,.6),n:10,size:.7,clods:7,speed:12,life:1.2});
- for(const [S,x,z] of [[9.94,46.4,1.6],[10.44,43.6,4.6]])put('thud',S,x,z,{n:8,size:1.1,clods:3});
+ put('clang',at.parry,42.8,-1.8,{h:12.9,yaw:way(1,-.4),size:1.05,n:34,power:1.7});
+ put('gouge',at.parry+.15,33.6,3,{to:to(26.6,9),until:9.86,n:30,size:.9});
+ put('fan',9.84,25.4,9.6,{yaw:way(-.6,.8),n:10,size:.7,clods:7,speed:12,life:1.2});
  // The next one is meant for him. A shield gets there first.
- put('clang',at.shield,38.2,1.9,{h:10.2,yaw:way(-1,-.2),size:1.5,n:44,chips:14,rgb:[1,.86,.55],power:2});
- put('ring',at.shield,37.6,1.4,{power:1.1,n:8});
- put('quake',at.shield+.03,35,.8,{n:12,size:.85,clods:8,life:1.4});
- put('gouge',at.shield+.05,35.4,.6,{to:to(32.9,0),until:11.3,n:14,size:.8});
- for(const [S,x,z] of [[11.86,46,4.2],[12.3,43.4,1.2]])put('thud',S,x,z,{n:6,size:1,clods:2});
+ put('thud',at.shield-.02,42.6,-.4,{n:7,size:1.1,clods:3});
+ put('clang',at.shield,40,6.4,{h:9.8,yaw:way(-1,-.2),size:1.5,n:44,chips:14,rgb:[1,.86,.55],power:2});
+ ring(at.shield,39,2.6,lineShot,{power:1.1,n:8});
+ put('quake',at.shield+.03,36,.8,{n:12,size:.85,clods:8,life:1.4});
+ put('gouge',at.shield+.05,37,1,{to:to(34.4,.4),until:11.3,n:14,size:.8});
+ for(const [S,x,z] of [[11.17,49.1,3.3],[12.17,45.3,.2]])put('thud',S,x,z,{n:6,size:1,clods:2});
 }
 
 // --- 1.419 · The relay ---------------------------------------------------------------------
@@ -87,10 +92,10 @@ function theRelay(stage){
  // Hand to hand. Gold falls out of every catch, and the weight goes into the ground.
  for(const [S,x,y,z,side,home] of [[20.14,-33.8,15.3,18.8,1],[at.catches[0],44.7,13.6,9.4,1,true],[23.01,33.9,15.3,14.8,-1],[at.catches[1],-38.9,20.3,-12.7,-1,true],[25.59,-29.6,17.5,-5,1],[at.catches[2],38.4,16.7,-16.3,1,true]])
   put('clang',S,x,z,{h:y,yaw:way(side,-.1),size:home?.95:.55,n:home?26:12,chips:home?12:4,rgb:warm,hot:[1,.6,.2],power:home?1.5:.7});
- for(const [S,x,z,size] of [[20.12,-35.4,16,1],[21.47,33.4,8.6,.8],[21.79,35.4,11.6,.8],[22.32,37.4,8.8,.8],[22.6,38.6,10.6,1.1],[23,34.6,11,.9],[24.6,-29.6,-11,.9],[25.55,-30,-9.4,.9]])put('thud',S,x,z,{n:7,size,clods:3});
+ for(const [S,x,z,size] of [[20.27,-33.1,18.1,1],[21.32,36,11.5,.8],[21.59,33.4,9.7,.8],[22.18,40.2,9,.8],[22.68,36.9,14,1.1],[23.16,30.2,9.5,.9],[24.6,-31,-11,.9],[25.74,-27.4,-7,.9]])put('thud',S,x,z,{n:7,size,clods:3});
  put('quake',at.down,-31,-12,{n:14,size:.85,clods:11,life:1.5});
  put('gouge',27.64,31.4,-14.6,{to:to(35.4,-15.4),until:28.12,n:20,size:.85});put('thud',28.12,38,-12,{n:8,size:1.1,clods:4});
- for(const [S,x,z] of [[28.5,33.4,-15],[28.95,33.2,-21]])put('fan',S,x,z,{yaw:way(0,1),arc:.7,n:7,size:.6,clods:5,speed:11,life:1.1});
+ for(const [S,x,z] of [[28.79,37.6,-17],[28.97,30.8,-19],[29.37,35.8,-25]])put('fan',S,x,z,{yaw:way(0,1),arc:.7,n:6,size:.6,clods:4,speed:11,life:1.1});
  // A rasp comes up behind the light and nearly has it. A kitewarden has seen that.
  const thief=stage.fly('rasp',0,4.6,[air(22.4,64,24,-52),air(23.1,40,32.5,-24),air(23.65,20.5,35.6,-4),air(at.snatch,5,35.4,2.6),air(24.35,-5,34,-.4),air(at.rammed,-8.6,32.8,-1.8),air(25,-22,25,-17),air(25.5,-36,14,-29),air(25.95,-46,3,-38)],[[0,'flap'],[23.5,'stoop'],[at.rammed,'spin',1.2]]);
  // It dives out of the sky on the right, never between the lens and the light.
@@ -128,7 +133,7 @@ function theRelay(stage){
 
 const ice=[.62,.84,1];
 function theStorm(stage){
- const d=drill(stage),{put,to,way}=script(stage,stands[5]),next=rand(411),cx=32,cz=.6,him=to(cx,cz);
+ const d=drill(stage),{put,ring,to,way}=script(stage,stands[5]),next=rand(411),cx=32,cz=.6,him=to(cx,cz);
  const round=(angle,r)=>[cx+r*cos(angle),cz+r*sin(angle)];
  // It comes home, and it does not stop at the hand.
  put('clang',at.caught,42.2,-.2,{h:15.6,yaw:way(-1,-.2),size:.95,n:30,chips:12,rgb:ice,hot:[.4,.7,1],power:1.6});
@@ -139,7 +144,7 @@ function theStorm(stage){
  // out through the dust and both armies.
  put('clang',at.answer,38.4,-2,{h:22.6,yaw:way(0,1),size:1.7,n:26,chips:16,rgb:ice,hot:[.35,.62,1],power:1.5,life:1.3});
  put('clang',at.answer+.05,32,2.4,{h:1.2,yaw:way(0,1),size:1.2,n:40,chips:18,rgb:[.3,.58,1],hot:[.3,.55,1],power:.9,life:1.5});
- put('quake',at.answer+.05,32,-1,{n:13,size:1.15,clods:24,life:1.1});put('ring',at.answer+.03,32,1,{power:1.5,n:6,rgb:[.12,.25,.5]});
+ put('quake',at.answer+.05,32,-1,{n:13,size:1.15,clods:24,life:1.1});ring(at.answer+.03,32,1,stormShot,{power:1.5,n:6,rgb:[.12,.25,.5]});
  for(const [dx,dz] of [[1,.3],[-.3,-1],[.8,-.8]])put('fan',at.answer+.08,32+8*dx,1+8*dz,{yaw:way(dx,dz),arc:.8,n:7,size:.7,clods:5,speed:24,life:1});
  // Then it jumps over to whatever stands up out of the field.
  for(const [S,x,z,h] of [[43.02,24.3,-3.4,9.4],[43.38,48,7,9.8],[43.76,52.4,-15,9.6],[44.14,37,-11,9]])put('clang',S,x,z,{h:h-.4,yaw:way(1,0),size:.6,n:15,chips:9,rgb:ice,hot:[.35,.62,1],power:1.1});
@@ -168,17 +173,19 @@ function theStorm(stage){
 // --- 1.606 · Hold the field -------------------------------------------------------------------
 
 function theField(stage){
- const d=drill(stage),{put,hit,to,way,air,trail}=script(stage,stands[6]),next=rand(611);
+ const d=drill(stage),{put,hit,ring,to,way,air,trail}=script(stage,stands[6]),next=rand(611);
  // Somebody that heavy is felt before he is there.
- for(const [S,x,z,size] of [[46.13,62.6,-6,1.1],[46.79,58.4,-4.6,1.2],[47.46,54.6,-2.6,1.3]])put('thud',S,x,z,{n:9,size,clods:4});
- for(const [S,x,z] of [[47.19,35.2,1.4],[47.8,38.4,5.6]])put('thud',S,x,z,{n:7,size:1,clods:3});
+ for(const [S,x,z,size] of [[45.45,62,-8.7,1],[46.05,62.3,-3.8,1],[46.3,56.9,-6.7,1.1],[46.87,57.9,-2.1,1.1],[47.14,51.4,-3.4,1.2],[47.84,51.4,-.2,1.2]])put('thud',S,x,z,{n:8,size,clods:4});
+ for(const [S,x,z] of [[46.36,35.1,-1.1],[46.65,35.4,5],[47.32,36.8,-2.2],[47.78,38.6,5.9]])put('thud',S,x,z,{n:6,size:.95,clods:3});
  // Two hands catch the fist. There is no metal in that: a ring of air, and the earth
  // gives way under four feet.
  hit('clang',at.ram,41.4,8.2,3.6,{yaw:way(-1,0),size:1.3,n:0,chips:0,rgb:[1,.84,.66],hot:[.5,.28,.16],power:.9});
- put('ring',at.ram,41,2.6,{power:1.1,n:6});put('quake',at.ram+.03,41,-3,{n:9,size:.85,clods:14,life:.9});
- for(const [x,z,a,b] of [[38.9,5.8,36.5,7],[37.2,-2,33.2,-2.3],[45,-4.5,39.4,-3.7],[51,-.3,46.4,.4]])put('gouge',at.ram+.05,x,z,{to:to(a,b),until:49.05,n:10,size:.62});
- for(const [x,z,a,b] of [[40.2,-3,45.3,-1.3],[46.6,.4,52.7,-1.2]])put('gouge',at.shove+.03,x,z,{to:to(a,b),until:50.2,n:14,size:.72});
- put('thud',50.2,53.4,-1.2,{n:8,size:1.2,clods:6});
+ ring(at.ram,41,2.6,fieldShot,{power:1.1,n:6});put('quake',at.ram+.03,41,-3,{n:9,size:.85,clods:14,life:.9});
+ for(const [x,z,a,b] of [[38.6,5.9,35.9,6.4],[36.8,-2.2,32.8,-2.6]])put('gouge',at.ram+.05,x,z,{to:to(a,b),until:49.05,n:16,size:.68});
+ // Whoever is behind that fist comes after it, one foot before the other.
+ for(const [S,x,z,size] of [[48.2,44.7,-4.9,1.1],[48.62,46.7,.3,1],[48.97,39.6,-3.7,1.1]])put('thud',S,x,z,{n:7,size,clods:5});
+ for(const [x,z,a,b] of [[39.6,-3.7,44.4,-1.7],[46.7,.3,52.3,-1.1]])put('gouge',at.shove+.03,x,z,{to:to(a,b),until:50.2,n:14,size:.72});
+ put('thud',50.2,52.8,-1.1,{n:8,size:1.2,clods:6});
  // The ship gets one too many, and climbs away with smoke behind it (see `raiders` in
  // doom-endgame.mjs for where it flies).
  const ship=S=>{const p=stage.clock.when(S),u=(p-1.605)/.095;return [-43+182*u,35-13*sin(1.37*Math.PI*u)+51*ramp(p,1.636,1.654),-55+37*u]};
@@ -186,13 +193,13 @@ function theField(stage){
  // Two for the glove, from the side.
  for(const [S,x,y,z] of [[covered[0],43.2,14.2,-3.3],[covered[1],41.6,13.9,-2.4]])hit('clang',S,x,y,z,{yaw:way(1,-.2),size:.7,n:16,chips:7,rgb:[1,.6,.4],power:1});
  hit('clang',at.clash,46.5,10.3,2.6,{yaw:way(1,-.3),size:1.6,n:44,chips:16,power:1.1});
- put('quake',at.clash+.03,41,1.5,{n:9,size:.75,clods:9,life:.9});
+ put('quake',at.clash+.03,41,1.5,{n:9,size:.75,clods:9,life:.9});put('thud',at.clash-.02,36.6,6.1,{n:6,size:.9,clods:4});put('thud',51.62,44.5,.9,{n:5,size:.9,clods:4});
  // He loses the ground, a load of earth goes up with his boots, and then he comes down.
  // The dust goes out low and fast, over the side of the lens, and shows him lying there.
  put('thud',at.free-.12,50,-1,{n:8,size:.9,clods:10});
  put('quake',at.fall,57.6,-5,{n:15,size:1.3,clods:22,life:1.05});
  put('fan',at.fall+.02,55.5,4.6,{yaw:way(-.35,1),arc:1,n:11,size:.85,clods:14,speed:31,life:.62});
- put('ring',at.fall,57,-1,{power:1.5,n:6});put('thud',at.fall+.26,51.6,-1,{n:6,size:.9,clods:5});
+ ring(at.fall,57,-1,fieldShot,{power:1.5,n:6});put('thud',at.fall+.26,51.6,-1,{n:6,size:.9,clods:5});
  hit('clang',at.punch,44.7,21,-18.4,{yaw:way(-1,.3),size:2.1,n:42,chips:24,power:.55,life:1.2});
 
  // A handful have stayed with them. They go down behind their shields at every blow, and
