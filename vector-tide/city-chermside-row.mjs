@@ -204,7 +204,7 @@ export function row(ctx) {
   const guests=dancer(ctx,east), printer=office(ctx,east), haunted=fright(ctx,west), clocks=arcade(ctx,west), clean=wash(ctx,west), path=season(ctx,west)
   // Cars along the kerb. Trees only at both ends: in between they would hide the signs.
   for(const [x,c,k] of [[374,0,0],[338,3,2],[322,4,0],[280,5,1],[206,6,0],[182,2,2]])car(x>300?east:west,x,Y+.1,231,k%2?PI/2:-PI/2,carTones[c],k,1.05)
-  jacaranda(east,472,Y,238,22,3); poinciana(east,416,Y,262,20,5); jacaranda(west,112,Y,214,19,7)
+  jacaranda(east,472,Y,238,22,3); poinciana(east,416,Y,262,20,5); jacaranda(west,122,Y,266,22,7)
   for(const x of [394,366,318,240,166])lamp(x>300?east:west,x,Y,203.4,0,17)
   for(const [i,x] of [408,380,352,332,276,254,226,204,182,152].entries())i%2?bed(x>300?east:west,x,Y+.1,203.4,6,2.4):shrub(x>300?east:west,x,Y,203.4,2.6,0x4f9a50)
   // Stop H: a pole, a bench and a timetable that nobody believes.
@@ -213,10 +213,11 @@ export function row(ctx) {
   // It ran down a hill, crossed a park and now it waits for the 333 like everybody else.
   const p=[231.6,Y+.05,233.6], stop=crewOf(ctx,{name:'A trolley at the bus stop',at:p,reach:[0,2,0,5]}), trolley=stop.part(cart,{turn:[0,2.8,0]}), flag=stop.part(q=>{ q.beam(wood,[0,0,0],[0,5,0],.16); q.face(cream,[0,3.2,0],[3.6,3,0],[3.6,5,0],[0,5,0]); q.face(cream,[0,5,0],[3.6,5,0],[3.6,3,0],[0,3.2,0]) },{at:[1.4,2.2,-.2]})
   stop.finish(); signs.add({w:3.3,h:1.6,at:[p[0]-.4,p[1]+6.2,p[2]-.32],yaw:PI,back:.3,px:30,lines:[{text:'TO THE BEACH',color:'#c8402f',size:.44}]})
-  stage(ctx,{at:p,near:140,far:260,shade:80,cast:[stop],act(t) { show(trolley,2.05); trolley.rotation.y=2.8+.05*sin(t*1.7)*ease(.6,.7,beat(t,6)); flag.rotation.y=PI }})
+  stage(ctx,{at:p,near:140,far:260,shade:80,cast:[stop],act(t) { show(trolley,1.8); trolley.rotation.y=2.8+.05*sin(t*1.7)*ease(.6,.7,beat(t,6)); flag.rotation.y=PI }})
   ctx.place(east,0,0,0); ctx.place(west,0,0,0)
-  people(ctx,{name:'Hamilton Road',at:[290,Y,232],seed:181,looks:9,wear:['dark','long','fair','bare','cap','bags','ties','cane'],some:['cap','bags'],cast:[{wear:['dark','cane'],a:0x2f6f78,b:navy},{wear:['ties','bare'],a:gold,b:navy},{wear:['ties','bare'],a:0xff8fb1,b:teal}],
+  people(ctx,{name:'Cable ties',at:[272,Y,197],near:200,far:330,seed:183,looks:2,wear:['ties','bare'],every:['ties','bare'],some:[],cast:[{wear:['ties','bare'],a:gold,b:navy},{wear:['ties','bare'],a:0xff8fb1,b:teal}],act(t,crowd) { path.act(t,crowd,crowd.actors) }})
+  people(ctx,{name:'Hamilton Road',at:[290,Y,232],seed:181,looks:9,wear:['dark','long','fair','bare','cap','bags','cane'],some:['cap','bags'],cast:[{wear:['dark','cane'],a:0x2f6f78,b:navy}],
     spots:[...guests,...haunted,...clocks,...clean,{at:[340,Y,235],yaw:PI,clip:'talk'},{at:[314,Y,234.6],yaw:PI+.5,clip:'point'},{at:[219.8,Y+.2,234.8],yaw:PI,clip:'sit'},{at:[223,Y+.2,234.8],yaw:PI-.3,clip:'sit'},{at:[236.4,Y,234],yaw:PI+.8,clip:'phone'}],
     loops:[{points:[[410,Y,235.6],[300,Y,234.6],[132,Y,235.4],[132,Y,234],[300,Y,233],[410,Y,234]],walkers:7}],
-    act(t,crowd) { const id=crowd.actors; printer.act(t,crowd,id[0]); path.act(t,crowd,[id[1],id[2]]) }})
+    act(t,crowd) { printer.act(t,crowd,crowd.actors[0]) }})
 }

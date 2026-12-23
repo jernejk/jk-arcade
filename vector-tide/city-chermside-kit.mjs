@@ -88,7 +88,7 @@ const clothes={
   broad:(part,o)=>part('head',s=>{ shell(s,0xf0d9a2,[ring(7,.24,.17,-.01),ring(7,.235,.19,-.01)]); shell(s,0xe6c98a,[ring(5,.13,.19,-.01),ring(5,.1,.3,-.01)]) },o),
   tee:(part,o)=>part('torso',s=>limb(s,0xf6efe2,[.166,.1],[.186,.112],.16,.27),o),
   bib:(part,o)=>part('torso',s=>{ s.face(0xfaf6ec,[-.12,.04,.108],[.12,.04,.108],[.12,.27,.124],[-.12,.27,.124]); s.face(0xd63a4b,[-.07,.1,.114],[.07,.1,.114],[.07,.17,.12],[-.07,.17,.12]) },o),
-  bags:(part,o)=>pair(part,'item',(s,k)=>{ s.block(k>0?0xff5a6e:0x2fb5c4,0,-.2,.02,.1,.26,.24); s.block(0xf7efe0,k*.055,-.2,.02,.012,.12,.13); s.beam(0x5a4650,[0,-.02,0],[0,-.08,.02],.02) },o),
+  bags:(part,o)=>pair(part,'item',(s,k)=>{ s.block(k>0?0xff5a6e:0x2fb5c4,0,-.2,.02,.1,.28,.25); const x=k*.056, face=[[x,-.27,-.05],[x,-.27,.09],[x,-.13,.09],[x,-.13,-.05]]; s.face(0xf7efe0,...(k>0?face.reverse():face)) },o),
   pads:(part,o)=>pair(part,'shin',s=>{ limb(s,0xf6f0e4,[.062,.075],[.08,.09],-.42,.12); s.block(0x3b6bb0,0,-.02,.08,.12,.03,.02) },o),
   // For everyone who has met a magpie in spring: a helmet full of cable ties.
   ties:(part,o)=>part('head',s=>{ shell(s,0xf3f0e6,[ring(6,.14,.16,-.01),ring(6,.12,.27,-.02),ring(6,.05,.32,-.02)]); for(let i=0;i<7;i++){ const a=i*TAU/7; s.beam(i%2?0xffd23f:0x33d6c0,[.07*cos(a),.27,.07*sin(a)-.02],[.2*cos(a),.5,.2*sin(a)-.02],.016,.016) } },o),
@@ -377,6 +377,10 @@ export function cart(q) {
   q.beam(0xff6b4a,[-.5,2,-1.02],[.5,2,-1.02],.12); for(const k of both) { q.beam(wire,[k*.46,1.8,-.8],[k*.46,2,-1.02],.06,.06,false); q.beam(wire,[k*.4,.92,-.7],[k*.4,.3,-.7],.07,.07,false); q.beam(wire,[k*.34,.92,.8],[k*.34,.3,.8],.07,.07,false); q.wheel(0x2a2633,k*.4,.17,-.7,.17,.1,6); q.wheel(0x2a2633,k*.34,.17,.8,.17,.1,6) }
   q.block(0xffc13d,-.16,1.3,.3,.4,.7,.5); q.block(0x2fa5a8,.2,1.22,-.2,.36,.56,.5); q.beam(0xe0a35a,[.1,1.1,.5],[.3,2.2,.8],.14); q.drum(0x8bcf5a,-.2,1.6,-.3,.2,.05,.6,5)
 }
+// The same pencil, drawing everything `k` times as big.
+export const scaled=(s,k)=>{ const all=v=>v.map(n=>n*k); return {
+  beam:(c,a,b,w,d=w,caps)=>s.beam(c,all(a),all(b),w*k,d*k,caps), quad:(c,...v)=>s.quad(c,...all(v)), block:(c,x,y,z,w,h,d,under)=>s.block(c,...all([x,y,z,w,h,d]),under),
+  wheel:(c,x,y,z,r,w,...rest)=>s.wheel(c,...all([x,y,z,r,w]),...rest), drum:(c,x,y,z,r,top,h,...rest)=>s.drum(c,...all([x,y,z,r,top,h]),...rest)} }
 // Little flags on a string.
 export function bunting(s,a,b,n,colors,sag=2.4,size=1.5) {
   const at=u=>[mix(a[0],b[0],u),mix(a[1],b[1],u)-4*sag*u*(1-u),mix(a[2],b[2],u)], l=hypot(b[0]-a[0],b[2]-a[2])||1, dx=(b[0]-a[0])/l*size*.5, dz=(b[2]-a[2])/l*size*.5
