@@ -90,7 +90,7 @@ const patience = 900
 export function rehearsal(vis, scene, parts, course = null) {
   const { renderer, shade } = vis, { properties } = renderer
   const steps = 160, where = new Map()
-  let list = null, asked = 0, last = 0, idle = 0
+  let list = null, asked = 0, last = 0, idle = 0, nap = 0
   // How far along the road something stands, in steps: where its first corner is.
   function collect() {
     const marks = [], corner = new T.Vector3()
@@ -186,7 +186,9 @@ export function rehearsal(vis, scene, parts, course = null) {
     last = from; orders = 0
     // To find everything is enough for one frame.
     if (fresh) return true
-    const until = performance.now() + budget
+    // During the ride a slow device rests after a slice, longer the longer that took.
+    if (!budget && nap-- > 0) return true
+    const began = performance.now(), until = began + budget
     do {
       const some = slice()
       // Nothing is ready yet. Should that never change, leave the rest to the real pictures:
@@ -195,6 +197,7 @@ export function rehearsal(vis, scene, parts, course = null) {
       idle = 0
       draw(some, camera)
     } while (list.length && performance.now() < until)
+    nap = Math.min(3, Math.floor((performance.now() - began) / 4))
     return true
   }
 }
