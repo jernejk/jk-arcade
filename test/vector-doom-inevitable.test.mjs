@@ -2,6 +2,7 @@
 // come down. Everything here goes one way only: down, shut and out.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 import {clock,cost,crowds,posed,print,stage} from './vector-realm-support.mjs';
@@ -101,6 +102,32 @@ test('the blackout comes from behind, overtakes the rider and leaves every windo
  let last=Infinity;
  for(let p=2.4605;p<2.612;p+=.001){at(p);const now=street();assert.ok(now<=last,'a window comes back at '+p);last=now}
  assert.equal(last,0);at(2.5);assert.ok(street()>60);
+});
+
+test('the departing car and the first bank of lamps stay dim through the blackout',()=>{
+ const car=show.group.getObjectByName('Westbound local · uprooted').getObjectByName('Stranded carriage and girder');
+ const lights=car.children.find(o=>o.material.isMeshBasicMaterial).material;
+ const lamps=find('The lock').children.find(o=>o.name==='Lamps under the slabs'&&o.material.isMeshBasicMaterial).material;
+ for(const time of [clock,()=>0]){
+  for(const p of [2.58,2.6,2.643]){at(p,time(p));assert.ok(lights.color.r<.05);if(p>=2.6)assert.ok(lamps.color.r<.1)}
+  at(2.75,time(2.75));assert.equal(lamps.color.r,1,'the second bank still lights');
+  at(2.54,time(2.54));assert.equal(lights.color.r,1,'seeking back restores power');
+ }
+});
+
+test('a quay watcher stays in the upright picture as the colour drains away',()=>{
+ const crew=find('The quay watchers'),{camera}=show,aspect=camera.aspect;
+ const {dyeA,dyeB,dyeC}=crew.geometry.attributes;
+ const grey=i=>abs(dyeA.getX(i)-dyeB.getX(i))<.001&&abs(dyeB.getX(i)-dyeC.getX(i))<.001;
+ const seen=i=>{
+  const v=new Vector3().fromArray(crew.instanceMatrix.array,i*16+12).applyMatrix4(crew.matrixWorld);
+  v.y+=1.5;v.project(camera);return abs(v.x)<1&&abs(v.y)<1&&abs(v.z)<1;
+ };
+ try{
+  camera.aspect=390/844;at(2.559);
+  const coloured=Array.from({length:crew.count},(_,i)=>i).filter(i=>seen(i)&&!grey(i));
+  at(2.565);assert.ok(coloured.some(i=>seen(i)&&grey(i)),'lost the watcher before the change');
+ }finally{camera.aspect=aspect}
 });
 
 test('no fair is left: nobody cheers, no balloon, and at most half of the light of before',t=>{
