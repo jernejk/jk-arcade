@@ -320,8 +320,8 @@ export function reserveReturn(ctx) {
 }
 
 export function returnLife(ctx) {
-  const {course}=ctx, s=new Mason(26000), poses=[], at=roadside(course)
-  const crew=machines(ctx.group,{name:'The way home',at:[0,0,0],reach:[90,40,320,220],size:20000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
+  const {course}=ctx, s=new Mason(27000), poses=[], at=roadside(course)
+  const crew=machines(ctx.group,{name:'The way home',at:[0,0,0],reach:[90,40,320,220],size:7000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   const green=troupe(ctx,{name:'Riverside theatre',at:[205,44,262],near:200,far:400,seed:81,plain:true,wear:['mane','short']})
   const stop=troupe(ctx,{name:'Busway and brewery',at:[62,26,344],near:200,far:400,seed:82,plain:true,wear:['mane','short','pack','cap','glass']})
   const site=(pos,yaw,extra)=>Object.assign(lot(s,ctx,crew,pos,yaw),{at:pos},extra)

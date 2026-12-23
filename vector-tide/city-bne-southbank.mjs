@@ -366,8 +366,8 @@ export function reserveSouthBank(ctx) {
 }
 
 export function southBankLife(ctx) {
-  const s=new Mason(30000), poses=[], by={}
-  const crew=machines(ctx.group,{name:'South Bank',at:[0,0,0],reach:[430,40,200,190],size:22000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
+  const s=new Mason(46000), poses=[], by={}
+  const crew=machines(ctx.group,{name:'South Bank',at:[0,0,0],reach:[430,40,200,190],size:12000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   const vowsCrew=troupe(ctx,{name:'The wedding',at:[486,16,66],near:180,far:360,seed:71,wear:['dark','long','gown','tie','lens']})
   const staff=troupe(ctx,{name:'South Bank kitchens',at:[490,30,200],near:200,far:400,seed:72,wear:['dark','long','cap','hat','apron','tongs','glass']})
   const market=troupe(ctx,{name:'Powerhouse market',at:[356,44,315],near:190,far:380,seed:73,wear:['dark','long','apron','lens']})

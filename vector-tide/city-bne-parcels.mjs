@@ -21,34 +21,44 @@ export function parcels(place) {
   }
 }
 
+// How many corners and how many entries in its list of faces every square gets.
+const corners=new Uint32Array(across*across), marks=new Uint32Array(across*across)
 function cut(node,mesh,yaw) {
-  const {position,normal,color}=mesh.geometry.attributes, xyz=position.array, ids=mesh.geometry.index.array
-  const {x,z}=node.position, c=cos(yaw)/square/2, s=sin(yaw)/square/2, e=x/square+half, f=z/square+half
-  // Every face has corners of its own, four or three of them, and the first and the
-  // third stand across from each other.
-  const own=new Uint16Array(ids.length), corners=new Uint32Array(across*across), marks=new Uint32Array(across*across), used=[]
-  for(let k=0;k<ids.length;) {
-    const four=k+3<ids.length&&ids[k+3]===ids[k], a=ids[k]*3, b=ids[k+2]*3, u=xyz[a]+xyz[b], w=xyz[a+2]+xyz[b+2]
+  const g=mesh.geometry, {position,normal,color}=g.attributes, xyz=position.array, ids=g.index.array, end=ids.length
+  const {x,z}=node.position, c=cos(yaw)/square, s=sin(yaw)/square, e=x/square+half, f=z/square+half
+  // Most houses fit into one square as they are.
+  const {center:m,radius}=g.boundingSphere, r=radius/square, mx=e+m.x*c+m.z*s, mz=f+m.z*c-m.x*s
+  if(floor(mx-r)===floor(mx+r)&&floor(mz-r)===floor(mz+r))return
+  // Every face has corners of its own, four or three of them, stored in the order of the
+  // list, and the first and the third stand across from each other. Whatever was drawn in
+  // one go mostly stands in one place, so whole runs of faces move together.
+  const runs=[], used=[]
+  let last=-1
+  for(let k=0;k<end;) {
+    const first=ids[k], four=k+3<end&&ids[k+3]===first, i=first*3, u=(xyz[i]+xyz[i+6])/2, w=(xyz[i+2]+xyz[i+8])/2
     const at=floor(e+u*c+w*s)*across+floor(f+w*c-u*s), n=four?6:3
-    if(!marks[at])used.push(at)
-    own[k]=at
+    if(at!==last) { if(!marks[at])used.push(at); runs.push(at,k); last=at }
     marks[at]+=n
     corners[at]+=four?4:3
     k+=n
   }
-  if(used.length<2)return
-  const parts=new Map(used.map(at=>[at,{n:0,k:0,xyz:new Float32Array(corners[at]*3),rgb:new Float32Array(corners[at]*3),nor:normal&&new Float32Array(corners[at]*3),ids:new Uint32Array(marks[at])}]))
-  const from=color.array, facing=normal?.array
-  for(let k=0;k<ids.length;) {
-    const four=k+3<ids.length&&ids[k+3]===ids[k], part=parts.get(own[k]), first=ids[k]*3, end=first+(four?12:9), {n}=part
-    for(let i=first,j=n*3;i<end;i++,j++) { part.xyz[j]=xyz[i]; part.rgb[j]=from[i]; if(facing)part.nor[j]=facing[i] }
-    for(let i=0;i<(four?6:3);i++)part.ids[part.k++]=ids[k+i]-ids[k]+n
-    part.n+=four?4:3
-    k+=four?6:3
+  const parts=used.map(at=>{ const n=corners[at]*3; return {at,n:0,k:0,xyz:new Float32Array(n),rgb:new Float32Array(n),nor:normal&&new Float32Array(n),ids:new Uint32Array(marks[at])} })
+  used.forEach((at,i)=>{ marks[at]=i })
+  if(used.length>1)for(let i=0;i<runs.length;i+=2) {
+    const part=parts[marks[runs[i]]], from=runs[i+1], to=runs[i+3]??end, a=ids[from], b=to<end?ids[to]:position.count
+    const list=part.ids, shift=part.n-a
+    part.xyz.set(xyz.subarray(a*3,b*3),part.n*3)
+    part.rgb.set(color.array.subarray(a*3,b*3),part.n*3)
+    if(normal)part.nor.set(normal.array.subarray(a*3,b*3),part.n*3)
+    for(let k=from,j=part.k;k<to;k++,j++)list[j]=ids[k]+shift
+    part.k+=to-from
+    part.n+=b-a
   }
+  for(const at of used)marks[at]=corners[at]=0
+  if(used.length<2)return
   mesh.removeFromParent()
-  mesh.geometry.dispose()
-  for(const [at,{xyz,rgb,nor,ids}] of parts) {
+  g.dispose()
+  for(const {at,xyz,rgb,nor,ids} of parts) {
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.BufferAttribute(xyz,3))
     if(nor)g.setAttribute('normal',new T.BufferAttribute(nor,3))

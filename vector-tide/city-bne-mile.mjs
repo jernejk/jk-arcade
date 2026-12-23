@@ -486,8 +486,8 @@ export function reserveMile(ctx) {
 }
 
 export function techMile(ctx) {
-  const s=new Mason(26000), poses=[], sites=mileSites(ctx.course), by={}
-  const crew=machines(ctx.group,{name:'Tech mile',at:[0,0,0],reach:[320,70,-430,240],size:26000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
+  const s=new Mason(34000), poses=[], sites=mileSites(ctx.course), by={}
+  const crew=machines(ctx.group,{name:'Tech mile',at:[0,0,0],reach:[320,70,-430,240],size:38000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   for(const {build,at,yaw,deep} of sites) {
     const site=Object.assign(lot(s,ctx,crew,at,yaw),{at,deep})
     by[build.name]=site

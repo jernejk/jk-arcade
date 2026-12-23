@@ -1,4 +1,5 @@
-import { Section, sides, TAU } from './city-geometry.mjs'
+import { sides, TAU } from './city-geometry.mjs'
+import { Mason } from './city-valley-kit.mjs'
 import { rand } from './tracks.mjs'
 import { crown, palm, type } from './city-bne-gardens.mjs'
 
@@ -9,7 +10,7 @@ const sand=0xffdfa4
 // Overscale a short length of the Grand Arbour to highway size. Twisting
 // posts, petal masses and the yellow ribbon roof all use the banked frames.
 function arbour(ctx) {
-  const b=new Section(),random=rand(560)
+  const b=new Mason(50000),random=rand(560)
   let previous
   for(let i=0;i<18;i++) {
     const f=ctx.course.point(.534+i*.0031)
@@ -54,7 +55,7 @@ function arbour(ctx) {
     previous=curve
   }
   ctx.place(b,0,0,0)
-  const marker=new Section()
+  const marker=new Mason(1024)
   marker.block(0x174861,0,0,0,30,3.9,.62)
   marker.block(white,0,-1.91,0,30.36,.27,1)
   type(marker,'STREETS BEACH',0,0,.48,.345,'#fff5c9')
@@ -65,7 +66,7 @@ function arbour(ctx) {
   const frame=ctx.course.point(.5867,0,15.7)
   const sign=ctx.place(marker,...frame.p.toArray())
   sign.quaternion.copy(frame.q)
-  const back=new Section()
+  const back=new Mason(1024)
   type(back,'SOUTH BANK',0,0,.48,.345,'#fff5c9')
   const reverse=ctx.place(back,...frame.p.toArray())
   reverse.quaternion.copy(frame.q)
@@ -94,7 +95,7 @@ function flag(b,x,y,z,h) {
 }
 
 function tower(ctx) {
-  const b=new Section()
+  const b=new Mason(1024)
   for (const a of sides) for(const c of sides) {
     b.block(steel,a*4,3,c*3.6,.84,6,.84)
     b.beam(0x934e4d,[a*4,0,c*3.6],[a*4,6,-c*3.6],.37)
@@ -116,7 +117,7 @@ function tower(ctx) {
 // A kidney-shaped pool. Independent radial bands keep peach sand, mint
 // shallows and deeper turquoise distinguishable even on a small screen.
 function streets(ctx) {
-  const b=new Section(),random=rand(440)
+  const b=new Mason(24000),random=rand(440)
   const y=15.6
   b.block(0xb17466,350,3.335,151,199,22.47,187)
   // Sandstone wall and a low foreshore path around the north shore.
@@ -180,7 +181,7 @@ function streets(ctx) {
 // The neighbouring Boat Pool and its shade sails. Continue the terrace
 // below the climb so the two pools appear either side of the next curve.
 function boatPool(ctx) {
-  const b=new Section(),random=rand(452)
+  const b=new Mason(8000),random=rand(452)
   const deck=26
   b.block(0xbb907b,511,11.71,267,147,26.42,80)
   b.block(0xffdc9c,511,25.47,267,147,1.1,80)

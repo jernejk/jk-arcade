@@ -22,7 +22,10 @@ const hold=(u,high,low)=>{ const f=u-floor(u); return f<.68?mix(high,low,f/.68):
 const afloat={hip:[0,-.86,0],turn:[1.36,0,0],torso:[-.06,0,0],head:[-.7,0,0],toeL:[2.4],toeR:[2.4]}
 const inboat={hip:[0,-.66,0],footL:[.1,.04,.62],footR:[.1,.04,.62]}
 
+const lean=(name,frames)=>({...clips[name],frames})
 const moves={
+  // Worked out in fewer steps than crowd.mjs takes: each one costs loading time.
+  jog:lean('jog',14), ride:lean('ride',12), bow:lean('bow',16), balance:lean('balance',12),
   climb:{seconds:4.8,frames:16,pose:u=>over({hip:[.05*sin(TAU*u),-.1,.04],torso:[.05,.12*sin(TAU*u),.06*sin(TAU*u)],head:[-.42,.16*sin(TAU*u),0],
     handL:[.1,hold(u,.5,.04),.27],handR:[.1,hold(u+.5,.5,.04),.27],elbowL:[1,-.6,-.2],elbowR:[1,-.6,-.2],
     footL:[.2,hold(u+.5,.5,.08),.2],footR:[.2,hold(u,.5,.08),.2],toeL:[.5],toeR:[.5]})},
@@ -96,7 +99,7 @@ const clothes={
 
 export const river={
   moves,clothes,
-  uses:['walk','idle','talk','phone','cheer','wave','clap','dance','sit','eat','point','jog','photo','toast','toastsit','serve','strum','drum','ride','bow','balance'],
+  uses:['walk','idle','talk','phone','cheer','wave','clap','dance','sit','eat','point','photo','toast','toastsit','serve','strum','drum'],
   hair:['dark','long','fair','short','mane'],
   tops:[0xff7a5c,0x2fb5c4,0xffcf5a,0xfbf4ea,0x8fd0b4,0x4e8ae8,0xf27aa6,0x68b86a,0xffa24a,0xc9b4f0,0xd9485a,0xffe7c2],
   legs:[0x3c4a78,0x5b78a8,0xe4d3b0,0xb98f66,0x33405f,0xf2ead8,0x6d8a7a],
@@ -108,10 +111,14 @@ export const river={
 // outside of the lap) and 1 the right, `off` the metres from the rail. `yaw` looks
 // at the road, `along` the way the racers go.
 export function roadside(course) {
+  let last=NaN, hand=0, e, u, w, yaw, along
   return (p,side,off=4,up=0)=>{
-    const {width}=course.point(p), {p:e,right,forward}=course.point(p,side*(width/2+1.5),-.3), l=hypot(right.x,right.z)
-    const u=side*right.x/l, w=side*right.z/l
-    return {at:[e.x+u*(off-1.5),e.y+up,e.z+w*(off-1.5)],yaw:atan2(-u,-w),along:atan2(forward.x,forward.z)}
+    // Whoever lays a pavement asks for several distances from the same place on the rail.
+    if(p!==last||side!==hand) {
+      const {width}=course.point(p), {p:rail,right,forward}=course.point(p,side*(width/2+1.5),-.3), l=hypot(right.x,right.z)
+      last=p; hand=side; e=rail; u=side*right.x/l; w=side*right.z/l; yaw=atan2(-u,-w); along=atan2(forward.x,forward.z)
+    }
+    return {at:[e.x+u*(off-1.5),e.y+up,e.z+w*(off-1.5)],yaw,along}
   }
 }
 

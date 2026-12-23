@@ -1,4 +1,5 @@
-import { Section, TAU, sides } from './city-geometry.mjs'
+import { TAU, sides } from './city-geometry.mjs'
+import { Mason } from './city-valley-kit.mjs'
 import { crown, type } from './city-bne-gardens.mjs'
 
 const pearl=0xfff1d5, charcoal=0x232337, timber=0xa46149, zinc=0x425065
@@ -194,7 +195,7 @@ function barrels(b,x,z) {
 // Local water level is zero. The 188 m quay faces +Z with 17 m of
 // overwater seating and landing beyond its front edge.
 export function wharves(ctx,x,y,z,yaw=0) {
-  const b=new Section()
+  const b=new Mason(20000)
   jetty(b,true)
   shed(b,-66,50,17.4,0xb64e43,0x584854)
   shed(b,8,38,17,0x764849,0x5d6678)
@@ -212,7 +213,7 @@ export function wharves(ctx,x,y,z,yaw=0) {
 // Gabled sheds, picnic lawns and river tables on the other
 // side of the bridge abutment.
 export function wharfPark(ctx,x,y,z) {
-  const b=new Section()
+  const b=new Mason(14000)
   jetty(b)
   b.block(0x4e875a,-23,4.61,-6,137,.4,21)
   shed(b,64,53,17.4,0x92564b,0x3a465c)

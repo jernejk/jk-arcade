@@ -1,4 +1,5 @@
-import { Section, sides } from './city-geometry.mjs'
+import { sides } from './city-geometry.mjs'
+import { Mason } from './city-valley-kit.mjs'
 import { crown } from './city-bne-gardens.mjs'
 import { rand } from './tracks.mjs'
 
@@ -9,7 +10,7 @@ const sun='#ffda93',ice='#bdffff'
 // from the squared-off twin cantilevers at the start. The span over the
 // hoverway is raised here, leaving the ferries and racing line unobstructed.
 function footbridge(ctx) {
-  const b=new Section()
+  const b=new Mason(10400)
   const level=32
   const pylon=282
   // Stack the girders, fascia and path edge to edge across the span.
@@ -83,7 +84,7 @@ function footbridge(ctx) {
 
 // The people on these cliffs, their ropes and the café's wings are in city-bne-cliffs.mjs.
 function ridge(ctx) {
-  const b=new Section(),random=rand(101)
+  const b=new Mason(14000),random=rand(101)
   // Lift out the layers of volcanic tuff with diagonal ledges, highlights
   // and dark breaks. Stagger bush silhouettes along the skyline.
   for(let i=0;i<30;i++) {
@@ -160,7 +161,7 @@ function ridge(ctx) {
 // A loose flock wheeling across the cliffs at dusk. One draw for the whole
 // flock. The soft bank and altitude changes survive a rear-view approach.
 function flock(ctx) {
-  const b=new Section()
+  const b=new Mason(320)
   for(let i=0;i<13;i++) {
     const x=(i-6)*6.2,z=3.5*Math.abs(i-6)+i%3*3.4
     const y=Math.sin(i*2.45)*5

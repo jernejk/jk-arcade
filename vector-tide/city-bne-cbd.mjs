@@ -1,4 +1,5 @@
-import { Section, TAU, sides, lampGlow } from './city-geometry.mjs'
+import { TAU, sides, lampGlow } from './city-geometry.mjs'
+import { Mason } from './city-valley-kit.mjs'
 import { rand } from './tracks.mjs'
 import { crown, palm, type } from './city-bne-gardens.mjs'
 
@@ -72,7 +73,7 @@ function mooney(b,x,z) {
 // Mini-Me is a rooftop sign mascot. Both plates and the fingers ride the
 // same elbow pivot, so the grip stays intact throughout the curl.
 function curlingMini(ctx,studio) {
-  const body=new Section(), navy=0x253548, skin=0xf1bd8c, teal=0x229c8a
+  const body=new Mason(1400), navy=0x253548, skin=0xf1bd8c, teal=0x229c8a
   const dark=0x352d37, steel=0xbcd0da, gold='#ffe19a'
   body.block(navy,0,.24,0,11.4,.5,4.8)
   body.block('#85e4ca',0,.51,2.2,11,.13,.27)
@@ -98,7 +99,7 @@ function curlingMini(ctx,studio) {
   mascot.name='Good Lap curling Mini-Me'
   studio.add(mascot)
   const elbows=sides.map(k=>{
-    const arm=new Section()
+    const arm=new Mason(512)
     arm.drum(skin,0,-1.59,0,.35,.49,1.61,8)
     // A common grip-axis: the bar's exposed portions and the knuckles
     // meet at the hand; the bar does not run through the visible fingers.
@@ -127,7 +128,7 @@ function curlingMini(ctx,studio) {
 // A riverfront training studio. The stepped terrace and lit canopy echo
 // Eagle Street's sandstone paving without copying an actual storefront.
 function trainingStudio(ctx) {
-  const b=new Section()
+  const b=new Mason(1400)
   const mint='#86f5d6', ink=0x253e4b, glass=0x467d83
   b.block(0xa97968,0,.5,0,38,1,16)
   b.block(ink,0,8,-1,36,16,13)
@@ -158,7 +159,7 @@ function trainingStudio(ctx) {
 }
 
 function eagle(ctx) {
-  const b=new Section(),lights=[]
+  const b=new Mason(16000),lights=[]
   b.block(0x8a6a6c,122,5.85,-409,553,14.7,283)
   b.block(0xa98676,122,13.38,-409,553,.36,283)
   // Y junction. Creek and Elizabeth peel off the western side of Eagle.
@@ -194,7 +195,7 @@ function eagle(ctx) {
   ctx.reserve(-40,-385,83)
   const node=ctx.place(b,0,0,0)
   lampGlow(node,lights,4.6)
-  const blade=new Section()
+  const blade=new Mason(512)
   blade.block(0x516274,0,16,0,.35,17,.35)
   blade.block(0x18626b,0,24,0,15.8,3.4,.29)
   blade.block(0xffeaca,0,22.39,0,15.88,.19,.32)
@@ -206,7 +207,7 @@ function eagle(ctx) {
 // A colonnade above the traffic. All eighteen columns surround the bronze
 // urn. Its flame is the only animated light in the memorial precinct.
 function remembrance(ctx) {
-  const b=new Section(), x=147,z=-564
+  const b=new Mason(14000), x=147,z=-564
   const level=23, hill=12
   b.block(0x986968,0,-6.5,0,140,13,112)
   b.block(0x845a5c,0,level*.5,0,140,level,112)
@@ -253,7 +254,7 @@ function remembrance(ctx) {
   b.drum(gold,0,45.3,-12,4.17,4.17,.4,10)
   ctx.reserve(x,z,84)
   ctx.place(b,x,hill,z,-.09)
-  const flame=new Section()
+  const flame=new Mason(128)
   flame.drum('#ff8c2b',0,0,0,3.2,0,7,7)
   flame.drum('#ffdf72',.4,0,.92,2.98,0,5.81,6)
   flame.drum('#ffefad',-.75,0,1.38,1.55,0,4.38,6)
@@ -268,7 +269,7 @@ function remembrance(ctx) {
 // The open-air developer fair below the two offices. The code sculpture
 // faces the tour camera and the small peaked stalls sit below the racing line.
 function codeFair(ctx) {
-  const b=new Section()
+  const b=new Mason(3000)
   b.block(0xa17e81,0,0,0,65,1.1,37)
   b.block(0xe7b58f,0,.56,0,64,.38,36)
   for(let i=-2;i<=2;i++) {
@@ -312,7 +313,7 @@ function codeFair(ctx) {
 // Stretch the crescent of Queen's Wharf into a skyline threshold on the way
 // back to the starting grid. The racing ribbon crosses under its open span.
 function wharf(ctx) {
-  const b=new Section()
+  const b=new Mason(8000)
   const p=(i,r,y)=>[r*Math.cos(i*.068),y,r*Math.sin(i*.068)]
   const strip=(i,r,y,q,h,c)=>b.face(c,p(i,r,y),p(i,q,h),p(i+1,q,h),p(i+1,r,y))
   for(let i=-20;i<20;i++) {

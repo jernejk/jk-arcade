@@ -1,4 +1,4 @@
-import { Section, sides, choose, TAU } from './city-geometry.mjs'
+import { sides, choose, TAU } from './city-geometry.mjs'
 import { storyBridge } from './city-bridges.mjs'
 import { skyline, tower } from './city-skyline.mjs'
 import { cityCentre } from './city-bne-cbd.mjs'
@@ -25,7 +25,7 @@ const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
 function wheel(ctx) {
   // The ends of the rim's struts sit inside one another, so they need no caps.
-  const base=new Section(), rim=new Mason(18000), strut=(color,a,b,w)=>rim.beam(color,a,b,w,w,false)
+  const base=new Mason(512), rim=new Mason(18000), strut=(color,a,b,w)=>rim.beam(color,a,b,w,w,false)
   const x=162,z=184,yaw=1.03,h=54
   base.block(0x767496,0,.9,0,94,5,50)
   base.block(0x625385,0,4.2,0,72,2.1,36)
@@ -76,7 +76,7 @@ function wheel(ctx) {
 }
 
 export function cityCat(ctx) {
-  const b=new Section()
+  const b=new Mason(1024)
   for(const side of sides) {
     const z=side*3.7
     b.block(0x165bb0,0,.6,z,29,2.4,2.4)
@@ -112,7 +112,7 @@ function gum(b,x,y,z,h,c) {
 }
 
 function riverside(ctx) {
-  const b=new Section(), {random}=ctx
+  const b=new Mason(20000), {random}=ctx
   wharves(ctx,115,0,-241)
   wharfPark(ctx,-115,0,-241)
   // Kangaroo Point. Tilted slabs expose orange tuff with purple seams.
@@ -148,7 +148,7 @@ function riverside(ctx) {
 }
 
 function southBank(ctx) {
-  const b=new Section()
+  const b=new Mason(1024)
   // The stepped concrete and shaded ribbon windows of the arts precinct.
   for (let j=0;j<3;j++) {
     const w=69-j*11,d=112-j*13
@@ -234,7 +234,7 @@ export function brisbane(outer) {
 // The Gabba. An open roof over concentric terraces lets the rising section
 // of the course see into the stands.
 function oval(ctx) {
-  const b=new Section()
+  const b=new Mason(4000)
   const x=92,z=458
   const p=(j,r,h)=>[Math.sin(TAU*j/48)*r,h,Math.cos(TAU*j/48)*r*.82]
   b.block(0x478658,0,3,0,154,2,117)
@@ -262,7 +262,7 @@ function oval(ctx) {
 }
 
 function clockTower(ctx) {
-  const b=new Section(), sand=0xe4b895, stone=0xbe8477, {x,z,yaw,up:e}=cityHall
+  const b=new Mason(8000), sand=0xe4b895, stone=0xbe8477, {x,z,yaw,up:e}=cityHall
   // The square is level with the road. Its corner makes room for the brewery's yard.
   b.block(0x9a7a72,2.75,.85+e/2,10,84,4.7+e,79)
   b.block(0xe3c8a4,2.75,3.35+e,10,84.6,.3,79.6)
@@ -327,7 +327,7 @@ function clockTower(ctx) {
 }
 
 function suburbs(ctx) {
-  const b=new Section()
+  const b=new Mason(14000)
   for(let i=0;i<13;i++) {
     const x=-424+100*Math.sin(i*.83)
     const z=-48+i*56
