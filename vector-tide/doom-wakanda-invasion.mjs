@@ -1,15 +1,26 @@
 import {carve} from './doom-cast-forms.mjs';
-import {spearGuard} from './doom-vanguard.mjs';
+import {Vector3} from './three.mjs';
+import {landed,lineGuards} from './doom-vanguard.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
+import {bind} from './vigil-bind.mjs';
 
 const ink=0x221c32,slate='#34324a',obsidian='#252135',steambrown='#6a4451',red='#ee8061',
  copper='#d48159',amber='#fcd58e',cream='#ffe9bc',mint='#92eccc';
 const pant=0x273148,fur=0x524042,ivory='#e5cfa3';
 
-function spearhead(s,col,x,y,z){
- s.face(col,[x-.44,y-.43,z],[x+.43,y-.43,z],[x,y+.86,z]);
- s.face(cream,[x,y-.44,z+.04],[x+.43,y-.43,z],[x,y+.86,z]);
+// The projector of the line guard once more, for hands of the captain's size: a grip
+// block, and two prongs that lean towards each other round a light.
+function projector(s){
+ s.beam(0x202542,[0,0,-.42],[0,0,.5],.46,.36);
+ for(const d of sides){
+  s.beam(copper,[d*.21,0,.4],[d*.31,0,1.25],.13,.27);
+  s.beam('#77ead9',[d*.31,0,1.25],[d*.16,0,1.62],.1,.18);
+ }
+ for(const d of sides)for(let i=0;i<4;i++){
+  const q=i*TAU/4,r=q+TAU/4*d;
+  s.face([amber,amber,cream],[.15*Math.cos(q),.15*Math.sin(q),.86],[.15*Math.cos(r),.15*Math.sin(r),.86],[0,0,.86+d*.26]);
+ }
 }
 
 function landing(k,base,radius=18){
@@ -79,19 +90,28 @@ function outrider(k,g,i){
   leg.face(ivory,[x+d*.31,-1.68,z+.82],[x+d*.57,-1.66,z+.82],[x+d*.45,-1.83,z+1.42]);k.faces(root,leg);
   legs.push(root);
  }
+ bind(k,g);
  return ({t,p})=>{
   const onset=.571+i*.0021;
   const run=ramp(p,onset,onset+.0085);
   g.visible=p>=onset&&p<.607;
-  g.position.set((i?1:-1)*(1+3*run),.14+.15*Math.abs(Math.sin(t*9+i)),3+8*run);
-  g.rotation.y=(i?.37:-.47)*run+.10*Math.sin(t*2.5+i);
+  // Break left of the captains as the lens comes down behind the line.
+  g.position.set((i?1:-1)*(1+3*run)-6.5*run,.14+.15*Math.abs(Math.sin(t*9+i)),3+8*run);
+  g.rotation.y=(i?-.4:-.86)*run+.10*Math.sin(t*2.5+i);
   legs.forEach((leg,j)=>leg.rotation.x=(.46-.33*run)*Math.sin(t*9+j*Math.PI+i*.83));
  };
 }
 
+// Three strokes, .43 seconds apart at the pace of the ride.
+const call=.5795,period=.0027;
+function stroke(p){
+ const u=(p-call)/period;
+ return u>=0&&u<3?u%1:0;
+}
+
 function fighter(k,base,col,accent,style,j){
  const royal=style==='royal';
- const g=k.node(base,0,0,0,royal?'Panther leading the defense':'Dora Milaje with spear');
+ const g=k.node(base,0,0,0,royal?'Panther leading the defense':'Dora Milaje captain');
  g.scale.setScalar(2.08);
  const s=new Section(),skin=royal?0x303146:0xa66744;
  carve(s,[royal?0x252433:0x771d25,col,col],[[1.12,.58,.45],[1.6,.55,.4],[2.45,.91,.55],[2.79,.66,.38]],6);
@@ -127,8 +147,9 @@ function fighter(k,base,col,accent,style,j){
  const shade=new Section(),rim=i=>[2.75*Math.cos(i*TAU/10),0,1.9*Math.sin(i*TAU/10)];
  for(let i=0;i<10;i++)shade.face([0x343b2d,0x575f42,0x575f42],[0,0,0],rim(i),rim(i+1));
  const contact=k.actor(base,'Feet on the ridge',0,.018,0,shade);
+ let tool,grip;
  const limbs=sides.map(d=>{
-  const leg=k.node(g,d*.36,1.23,0),arm=k.node(g,d*.78,2.67,0);
+  const leg=k.node(g,d*.36,1.23,0,royal||d>0?'':'The captain’s stamping leg'),arm=k.node(g,d*.78,2.67,0);
   const pose=new Section(),action=new Section();
   pose.beam(pant,[0,0,0],[d*.04,-.70,.16],.52,.45);
   pose.beam(col,[d*.04,-.70,.16],[d*.06,-1.1,-.18],.42);
@@ -138,14 +159,16 @@ function fighter(k,base,col,accent,style,j){
   action.block(royal?0x1c1c35:skin,d*.31,-1.16,.49,.37,.42,.42);
   action.face(accent,[d*.18,-.11,.23],[d*.44,-.36,.24],[d*.18,-.41,.38]);
   if(d===1&&style==='guard'){
-   action.beam(0xb87a45,[.29,-2.47,.57],[.29,1.64,.69],.14);
-   spearhead(action,amber,.29,1.91,.70);
+   const shape=new Section();projector(shape);
+   tool=k.actor(g,'The captain’s projector',1.09,1.5,.49,shape);
+   grip=new Vector3(.31,-1.16,.49);
   }
   k.faces(arm,action);return [leg,arm];
  });
+ bind(k,g);
  return (t,p)=>{
-  const move=ramp(p,.565+j*.0008,.587+j*.001);
-  const step=t*6.5+j*1.62,brace=ramp(p,.583,.590);
+  const move=ramp(p,.565+j*.0008,royal?.587:call);
+  const step=royal?t*6.5:move*TAU*2+1.62,brace=royal?ramp(p,.583,.590):ramp(p,.576,call);
   g.visible=p>=.556&&p<.6285;
   g.position.set((j-1)*6.3-3+3.5*move,.04+.14*Math.abs(Math.sin(step))*(1-brace),-4+j*1.25+9*move);
   contact.visible=g.visible;
@@ -161,28 +184,48 @@ function fighter(k,base,col,accent,style,j){
    limbs[i][1].rotation.x=-.51*phase-(royal?1.26:.58)*brace;
    limbs[i][1].rotation.z=(i?1:-1)*(royal?-.54*brace:.13);
   }
+  if(tool){
+   // One knee comes up with the projector. Both come down on the beat.
+   const [boot]=limbs[0],arm=limbs[1][1],u=stroke(p);
+   const lift=ramp(u,0,.36)*(1-ramp(u,.36,landed));
+   const hit=ramp(u,.36,landed)*(1-ramp(u,landed+.06,.94));
+   boot.rotation.x-=.5*lift;boot.position.y+=.32*lift;
+   arm.rotation.x=-.5-.62*lift+.12*hit+.16*Math.sin(step)*(1-brace);
+   arm.rotation.z=.13*(1-brace)-.1*brace;
+   tool.position.copy(grip).applyQuaternion(arm.quaternion).add(arm.position);
+   tool.rotation.set(-.72-.5*lift+.42*hit,-.14,0);
+  }
  };
 }
 
-// The same spear, shield and tabard as the vanguard on the next lap.
+// The same projector and tabard as the vanguard on the next lap.
 // Keep the feet on the ledge as each file advances to the front rank.
-function borderRanks(k,defense){
- return [-1,0,1].map((row,r)=>{
-  const file=new Section();
-  for(let j=0;j<7;j++){
-   const x=(j-3)*4.1+row*1.25,scale=.73+(j+r)%3*.047;
-   spearGuard(file,(a,y,b=0)=>[x+a*scale,y*scale,b+.41*(j%2)],
-    j%2?0x273648:0x422a3b,j%3?0xcf5945:0x289995);
-  }
-  const body=k.actor(defense,'Wakandan spear file',0,0,0,file);
-  body.rotation.y=.13;
-  return (t,p)=>{
-   const advance=ramp(p,.552+r*.004,.585+r*.003);
-   body.position.z=-9+3.7*row+4.3*advance;
-   body.position.x=1.3*advance;
-   body.rotation.x=-.03*Math.sin(t*6+r)*(1-advance);
-  };
+function borderRanks(defense){
+ const file=lineGuards(defense,21,{name:'Wakandan guard line',cloth:[0x422a3b,0x273648],tabards:[0x289995,0xcf5945,0xcf5945]});
+ const yaw=.13,c=Math.cos(yaw),s=Math.sin(yaw);
+ // Front first, also when the lighter quality settings leave out the rear.
+ const posts=Array.from({length:21},(_,i)=>{
+  const j=i%7,r=Math.floor(i/7),row=1-r,x=(j-3)*4.1+row*1.25,z=.41*(j%2);
+  // The back of the ledge tapers away at both ends. Shorten the
+  // approach there so even the trailing heel starts on stone.
+  const steps=r===2?[3,4,5,5,4,3,2][j]:r===1&&j===6?3:5;
+  const scale=(.73+(j+2-r)%3*.047)*6.37/1.8;
+  return {j,scale,walk:file.approach(steps,scale),duration:steps*.004,x:1.3+c*x+s*z,z:-4.7+3.7*row-s*x+c*z,
+   stop:.577+r*.001,delay:.00038+.00024*Math.abs(j-3)+.00019*r};
  });
+ file.at.rotation.y=yaw;
+ return (t,p)=>{
+  file.begin();
+  for(const {j,walk,duration,x,z,scale,stop,delay} of posts){
+   const left=walk*(1-ramp(p,stop-duration,stop));
+   file.at.position.set(x-s*left,0,z-c*left);file.at.scale.setScalar(scale);
+   const u=stroke(p-delay);
+   if(left>0)file.march(j,left);
+   else if(u)file.put(j,'beat',u);
+   else file.put(j,'stand',0,'stand',file.beat('stand',t),ramp(p,call+3*period+delay,call+4*period+delay));
+  }
+  file.end();
+ };
 }
 
 export function wakandaInvasion(k){
@@ -193,6 +236,8 @@ export function wakandaInvasion(k){
   const pod=k.node(base,0,0,0,'Descending Outrider drop capsule');
   const {leaves,braking}=capsule(k,pod,i===0);
   pod.scale.setScalar(i===0?1.32:2.1+i*.34);
+  // The ship comes from 135 metres above its clearing. The ball round both has to reach there.
+  for(const body of bind(k,base,{skip:o=>o===braking}))body.boundingSphere.radius+=150;
   const beasts=i===0?Array.from({length:2},(_,j)=>{
    const g=k.node(base,0,0,0,'Six-limbed Outrider');g.scale.setScalar(1.41);return outrider(k,g,j);
   }):[];
@@ -212,7 +257,8 @@ export function wakandaInvasion(k){
  });
  const defense=k.site(.597,-38,-3);
  defense.name='Wakandan defense line'; defense.userData.dynamic=true;landing(k,defense,20);
- const ranks=borderRanks(k,defense);
+ bind(k,defense);
+ const ranks=borderRanks(defense);
  const troops=[
   fighter(k,defense,0x282739,'#ddd4eb','royal',0),
   fighter(k,defense,0xd33229,'#f2b657','guard',1)
@@ -221,6 +267,6 @@ export function wakandaInvasion(k){
   for(const pod of pods)pod(t,p);
   defense.visible=p>=.551&&p<.6285;
   for(const march of troops)march(t,p);
-  for(const rank of ranks)rank(t,p);
+  if(defense.visible)ranks(t,p);
  };
 }

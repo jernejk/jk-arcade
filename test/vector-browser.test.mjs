@@ -9,6 +9,7 @@ import {resolve,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {tracks} from '../vector-tide/tracks.mjs';
 import {tunes} from '../vector-tide/radio.mjs';
+import {launchOptions} from './vector-launch.mjs';
 
 const root=new URL('../vector-tide/',import.meta.url);
 const dir=process.env.ARCADE_MODULES, engine=process.env.ARCADE_BROWSER||'chromium';
@@ -16,12 +17,7 @@ const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html
 const sizes=[[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[867,669],[382,678],[540,720],[1114,720],[720,1114],[1280,720],[390,844]];
 const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
 async function launch(t){
- const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch({
-   ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{}),
-   ...(engine==='chromium'?process.env.ARCADE_METAL==='1'&&process.platform==='darwin'
-     ?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist','--use-angle=metal']}
-     :{args:['--enable-unsafe-swiftshader']}:{} )
- });
+ const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch(launchOptions(engine));
  const requests=[];
  const server=createServer(async(req,res)=>{
   const file=req.url.replace(/^[/]jk-arcade[/]vector-tide[/]/,'')||'index.html';
@@ -68,12 +64,12 @@ test('Circuit picker filters every route once and stages the exact race from a c
   await b.tap();
   assert.equal(await b.getAttribute('aria-pressed'),'true');
   const members=await visible();
-  assert.deepEqual(members,[[0,13,14,18,19],[1,2,3,4,7,12,16,17],[5,6,8,9,10,11,15,20,21,22,23]][i]);
+  assert.deepEqual(members,[[0,13,14,18,19],[1,2,3,4,7,12,16,17],[5,6,8,9,10,11,15,20,21,22,23,24]][i]);
   seen.push(...members);
  }
  assert.deepEqual(seen.sort((a,b)=>a-b),tracks.map((_,i)=>i));
  await tap('prev');
- assert.equal(await list.locator('.on').getAttribute('data-action'),'pick-23');
+ assert.equal(await list.locator('.on').getAttribute('data-action'),'pick-24');
  await tap('filter-0');
  await tap('pick-14');
  assert.match(await p.locator('.track-info').textContent(),/Valley After Dark/);
@@ -171,10 +167,13 @@ test('Stories keeps its own address and hands the picker back to the staged circ
  await p.goto(base+'#stories');
  await p.locator('.story').waitFor();
  assert.ok((await controls()).every(shown=>!shown),'a story has no circuit controls');
- // The recent strip leaves Stories and brings every circuit control back.
+ // Recent circuits make room for the story, and come back with the other shelves.
+ assert.equal(await p.locator('.recent').isVisible(),false);
+ await tap('filter-0');
+ assert.equal(await p.locator('.recent').isVisible(),true);
  await tap('recent-4');
  assert.equal(await chosen(),'pick-4');
- assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits');
+ assert.equal(await p.locator('#circuit-count').textContent(),'25 circuits');
  assert.deepEqual(await controls(),[true,true,true,true,true]);
  assert.match(await p.locator('.track-info .title').textContent(),/Tokyo|Neon/);
  assert.equal(hash(),'#moon','the address returns to the staged circuit');
@@ -199,6 +198,55 @@ test('Stories keeps its own address and hands the picker back to the staged circ
  await q.locator('#menu [data-action=start]').waitFor();
  assert.equal(new URL(q.url()).hash,'');
  assert.equal(await q.locator('.story').count(),0,'Back closes Stories');
+ assert.deepEqual(errors,[]);
+});
+
+test('The story button is on the screen of a small phone, also after a few races in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ for(const [width,height] of [[375,667],[382,678],[390,844]]){
+  const p=await browser.newPage({hasTouch:true,viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
+  await p.addInitScript(()=>localStorage.setItem('vt-v1-recent','["tokyo","sf","sydney"]'));
+  await p.goto(base+'#stories');
+  await p.locator('.story').waitFor();
+  const box=await p.locator('.story button').last().boundingBox();
+  assert.ok(box.y>=0&&box.y+box.height<=height,width+'x'+height+': '+JSON.stringify(box));
+  await p.close();
+ }
+});
+
+test('Settings return to the open picker, muting keeps the volumes, and the log leaves the direction alone in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base);
+ await p.evaluate(()=>localStorage.setItem('vt-v1-setup',JSON.stringify({track:0,music:.2,sfx:.9,reverse:false})));
+ await p.reload();
+ const tap=id=>p.locator('#menu [data-action="'+id+'"]').first().tap();
+ const setup=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-setup')));
+ await p.locator('#menu [data-action=start]').waitFor();
+ // Mute, reload, and sound on again: the volumes are the ones somebody chose.
+ await tap('sound');
+ let kept=await setup();
+ assert.deepEqual([kept.music,kept.sfx],[0,0]);
+ await p.reload();
+ await p.locator('#menu [data-action=start]').waitFor();
+ await tap('sound');
+ kept=await setup();
+ assert.deepEqual([kept.music,kept.sfx],[.2,.9]);
+ // Settings and back: the same shelf and the same card.
+ await tap('track');await tap('filter-1');
+ const card=await p.locator('#track-list article:not([hidden]) .trace').nth(1).getAttribute('data-action');
+ await tap(card);await tap('setup');
+ await p.locator('#menu [data-action=back]').first().tap();
+ assert.equal(await p.locator('#track-list .on').getAttribute('data-action'),card);
+ assert.equal(await p.locator('.filters [aria-pressed=true]').getAttribute('data-action'),'filter-1');
+ await tap('back');
+ await p.locator('#menu [data-action=start]').waitFor();
+ // Looking at the reverse records does not turn the next race round.
+ await tap('records');await tap('reverse');
+ assert.match(await p.locator('#menu [data-action=reverse]').textContent(),/Reverse/);
+ assert.equal((await setup()).reverse,false);
  assert.deepEqual(errors,[]);
 });
 
@@ -617,7 +665,7 @@ test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+en
  await tap('another');await tap('skip');await tap('back');await tap('back');
  await p.reload();await button('start').waitFor();
  await tap('records');
- assert.match(await button('album').textContent(),/1 \/ 24/);
+ assert.match(await button('album').textContent(),/1 \/ 25/);
  assert.deepEqual(errors,[]);
 });
 
@@ -634,7 +682,7 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  await p.clock.install();
  await p.goto(base+'#tour-brisbane');
  await tap('destinations');
- assert.equal(await p.locator('[data-action^=destination-]').count(),24);
+ assert.equal(await p.locator('[data-action^=destination-]').count(),25);
  await tap('destination-0');await tap('stops');
  await p.evaluate(async()=>{
    const {Race}=await import('./race.mjs');
@@ -892,8 +940,8 @@ test('Waterways stop links, postcard export, folding and Saver in '+engine,optio
  assert.equal(bytes.subarray(1,4).toString(),'PNG');
  assert.ok(bytes.readUInt32BE(16)>382&&bytes.readUInt32BE(20)>580);
  await tap('back');await tap('destinations');await tap('rivers');
- assert.equal(await p.locator('[data-action^="river-"]').count(),22);
- await tap('river-5');
+ assert.equal(await p.locator('[data-action^="river-"]').count(),23);
+ await tap('river-6');
  assert.match(await button('stops').textContent(),/Gregorjevo/);
  assert.equal(p.url(),base+'#tour-celje-reverse/gregorjevo');
  await tap('back');await tap('setup');await tap('opt-quality-saver');
@@ -1272,6 +1320,7 @@ test('Cold offline reloads serve all three new cups from the exact installed sna
    if(!key.startsWith('jk-vector-tide:'+base+':'))continue;
    const cache=await caches.open(key);
    for(const req of await cache.keys()){
+    if(/\?(whole|used)$/.test(req.url))continue; // Not files: the worker's own notes that all of them are here and which release ran last.
     const response=await cache.match(req);
     const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());
     rows.push([req.url.slice(base.length),Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')]);

@@ -64,7 +64,7 @@ function driver(id,grid,skill,pilots,seed,level) {
   id,grid,level,skill,top:84+(m.speed-3)*1.1,turn:1+(m.handling-3)*.042,thrust:1+(m.accel-3)*.038,
   s:-grid*5, slip:0, x:(grid%2===0?-1:1)*3.4, vx:0, speed:0, steer:0,boost:0,charge:50,
   drift:0,drifting:false,lap:0,lapStart:0,times:[],finish:null,rank:grid+1,
-  cooldown:0,stun:0,guard:0,tow:0,magnet:0,draft:0,impact:0,wall:0,pass:0,
+  cooldown:0,stun:0,guard:0,guardSource:null,tow:0,magnet:0,draft:0,impact:0,wall:0,pass:0,
   item:null,held:0,side:r()>.5?1:-1,offset:r()*2-1,wait:r()*.2,person:r(),pulse:0,
   collected:new Map(),pickups:0,boosts:0,crashes:0
  };
@@ -81,6 +81,8 @@ export class Race {
   this.time=0;this.rng=rand(seed);this.plan=plan(course,this.rules.grip);
   this.layout=format==='tour'||this.relay?[]:layout(course).filter(g=>this.boxes||g.type!=='box');
   this.racers=[];this.done=false;this.ladder=[];
+  // When you came to the last 75 m, on the clock of the race.
+  this.homeward=null;
   const ids=pilots.map((_,i)=>i).filter(i=>i!==pilot);
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(this.rng()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
   if(format==='duel'){
@@ -130,12 +132,12 @@ export class Race {
   const key=a.item;a.item=null;a.held=0;
   a.lastUse={key,time:this.time};
   if(key==='comet'){a.boost=2.05;a.speed=Math.min(114,a.speed+14);this.event(a,'boost')}
-  if(key==='veil'){a.guard=6;a.stun=0;this.event(a,'shield')}
+  if(key==='veil'){a.guard=6;a.guardSource='veil';a.stun=0;this.event(a,'shield')}
   if(key==='pulse'){
    a.pulse=.56;a.lastUse.hits=0;
    for(const b of this.racers)if(b!==a&&b.finish==null&&Math.abs(roadGap(b.s-a.s,this.course.length))<54){
     if(b.guard>0){this.event(b,'blocked');continue}
-    if(b.stun<=0){a.lastUse.hits++;b.speed*=.81;b.stun=.74;b.guard=1.7;this.event(b,'hit')}
+    if(b.stun<=0){a.lastUse.hits++;b.speed*=.81;b.stun=.74;b.guard=1.7;b.guardSource='hit';this.event(b,'hit')}
    }
    this.event(a,'pulse');
   }
@@ -328,11 +330,14 @@ export class Race {
  tick(input,dt=step){
   if(this.done)return;
   this.time+=dt;
+  const from=this.me.s;
   for(const a of this.racers){
    if(a.finish!=null){this.flyby(a,dt);continue}
    const u=a===this.me&&input?input:this.think(a,dt);
    this.update(a,u,dt);
   }
+  const past=this.me.s-this.laps*this.course.length+75;
+  if(past>=0)this.homeward??=this.time-dt*Math.min(1,past/Math.max(.001,this.me.s-from));
   for(let i=0;i<this.racers.length;i++)for(let j=0;j<i;j++) {
    const a=this.racers[i],b=this.racers[j];
    if(a.finish!=null||b.finish!=null)continue;
@@ -358,6 +363,8 @@ export class Race {
   });
   if(this.me.finish!=null){
    this.done=true;this.victoryTime=0;
+   // How the ship came home, for whoever looks at the celebration later.
+   this.arrival={s:this.me.s,speed:this.me.speed};
    for(const a of this.racers)a.gap=Math.ceil(this.laps*this.course.length-a.s);
    this.event(this.me,'finish',this.me.rank);
   }

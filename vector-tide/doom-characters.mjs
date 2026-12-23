@@ -1,6 +1,8 @@
 import {Vector3} from './three.mjs';
 import {Section,TAU,lampGlow} from './city-geometry.mjs';
 import {carve,disc,limb,oval} from './doom-cast-forms.mjs';
+import {bind} from './vigil-bind.mjs';
+import {bolts} from './bolts.mjs';
 
 export {hero} from './doom-cast-forms.mjs';
 export {suspendedSlab} from './doom-cast-slab.mjs';
@@ -180,6 +182,30 @@ function flash(k,hand){
  return spark;
 }
 
+function charge(hand){
+ const arcs=bolts(hand,stones.length,{name:'Light between the stones',body:'#a6cfff',edge:'#8d50ff'});
+ // Connect the rims, leaving the centre of each stone its own colour.
+ const links=stones.map(([x,y,z],i)=>{
+  const j=(i+1)%stones.length,[a,b,c]=stones[j],length=Math.hypot(a-x,b-y);
+  const start=(i===5?.49:.26)/length,end=(j===5?.49:.26)/length;
+  return {x:x+(a-x)*start,y:y+(b-y)*start,z:z+.08,
+   a:a+(x-a)*end,b:b+(y-b)*end,c:c+.08,seed:7+13*i,sway:.16,run:.62,fork:1,width:0,power:0};
+ });
+ return (dt,smooth,t)=>{
+  arcs.begin();
+  if(t!==0&&dt>-.022&&dt<.0012){
+   const flare=smooth((dt+.0014)/.0014),on=smooth((dt+.022)/.006)*(1-smooth(dt/.0012));
+   for(const link of links){
+    link.width=.092+.074*flare;
+    link.power=(.82+.64*flare)*on;
+    arcs.put(link.x,link.y,link.z,link.a,link.b,link.c,link);
+   }
+  }
+  // The charge runs with the approach, including a seek or a slow replay.
+  arcs.end((dt+.022)*160);
+ };
+}
+
 export function thanos(kit,anchor){
  const stage=kit.node(anchor,0,0,0,'Thanos · Infinity Gauntlet');
  // Keep body and fingers together when the camera looks across the
@@ -196,9 +222,13 @@ export function thanos(kit,anchor){
  const ring=finger(kit,hand,'Ring',-.58,8.83,2.02,1.55,1.27,.48);
  const pinky=finger(kit,hand,'Pinky',-1.74,8.59,2.02,1.27,1.12,.42);
  const spark=flash(kit,hand);
- return (p,m,smooth)=>{
+ bind(kit,stage,{skip:o=>o.name==='Snap contact'});
+ const gather=charge(hand);
+ return (p,m,smooth,t=0)=>{
   stage.visible=p>=.492&&p<.76;
   const dt=p-m.snap,raise=smooth((dt+.028)/.016),pinch=smooth((dt+.012)/.008);
+  stage.scale.y=1+.008*Math.sin(1.23*t)*(1-pinch);
+  gather(dt,smooth,t);
   const release=smooth(dt/.00092),settle=smooth((dt-.001)/.005);
   const turn=smooth((dt+.032)/.019);
   head.rotation.set(.11-.15*turn+.085*pinch-.065*release,-.34+.52*turn-.13*release,.025*pinch);
@@ -214,7 +244,7 @@ export function thanos(kit,anchor){
    11.38-.37*pinch+.37*release-.22*settle,1.95-.48*pinch+.35*release);
   pinky(-2.01-.26*pinch+.11*release,
    10.73-.27*pinch+.22*release-.15*settle,1.94-.39*pinch+.26*release);
-  spark.visible=dt>=0&&dt<.0019;
+  spark.visible=t!==0&&dt>=0&&dt<.0019;
   spark.scale.setScalar(.12+1.04*(1-smooth(dt/.0019)));
  };
 }

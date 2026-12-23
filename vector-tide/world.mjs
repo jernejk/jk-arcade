@@ -1,6 +1,8 @@
 import * as T from './three.mjs';
 import {rand} from './tracks.mjs';
 import {asgardSky,atlantisSky,oceanFunctions,bubbles} from './myth-sky.mjs';
+import {lookOf} from './looks.mjs';
+import {gate} from './start-line.mjs';
 const {Vector3:V,Color:C}=T;
 const white=new C('#ffffff');
 
@@ -13,14 +15,18 @@ export function backdrop(scene,course){
  sunlight.position.set(-.5,.75,-.45);
  scene.add(sunlight,new T.HemisphereLight(course.night?0xc9cbff:0xfffafa,course.night?0x606cba:0x869ad1,course.night?1.72:1.95));
  const density={valley:.00193,chongqing:.002,melbourne:.002,sydney:.00155,asgard:.0016,atlantis:.00205,wakanda:.00166,
-  brisbane:.00185,celje:.00185,maribor:.00185,chermside:.00185,sf:.00185};
+  brisbane:.00185,dream:.00185,celje:.00185,maribor:.00185,chermside:.00185,sf:.00185};
  scene.fog=new T.FogExp2(course.fog,course.festival?.00205:course.fogDensity??density[course.id]??(course.night?.00285:.00248));
  scene.background=new C(course.fog);
  const uniforms={};
  for(const [k,v] of Object.entries({topColor:top,midColor:horizon,sunColor:sun,seaColor:course.sea,haze:course.fog})) uniforms[k]={value:new C(v)};
  uniforms.time={value:0};uniforms.dark={value:Number(course.night)};
+ // The disc in the sky is the brightest lamp of all. The hotter, the whiter. And how
+ // much of its halo lies on the haze below the horizon: without it the sky ends in
+ // a faint straight line, with it Low would not look as it always has.
+ uniforms.heat={value:1};uniforms.below={value:0};
  if(course.festival)uniforms.sunColor.value.multiplyScalar(.38);
- const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1],
+ const sunPath={brisbane:[-.96,.2,-1],dream:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1],
   melbourne:[-1,.245,.02],sydney:[.9,.32,-.74],asgard:[-.34,.41,-1],atlantis:[.32,.96,-.51],wakanda:[-.36,.36,-1]};
  uniforms.sun={value:new V(...(sunPath[course.id]||[-.35,course.night?.34:.43,-1])).normalize()};
  const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,
@@ -28,7 +34,7 @@ export function backdrop(scene,course){
  void main(){look=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 look;
  uniform vec3 topColor,midColor,haze,sun,sunColor,seaColor;
- uniform float time,dark;
+ uniform float time,dark,heat,below;
  float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(j),hash(j+vec2(1,0)),f.x),mix(hash(j+vec2(0,1)),hash(j+vec2(1)),f.x),f.y);}
@@ -36,7 +42,7 @@ export function backdrop(scene,course){
  void main(){
  vec3 d=normalize(look); float h=max(0.,d.y); float dist=length(d-sun);
  ${high?asgardSky:deep?atlantisSky:`
- vec3 col=mix(midColor,topColor,pow(smoothstep(.01,.68,h),.37));
+ vec3 col=mix(midColor,topColor,pow(smoothstep(.01,.68,h),.37)),shine=sunColor*(.38*exp(-dist*6.)+.27*exp(-dist*18.));
  col=mix(haze,col,smoothstep(.0,.12,h));
  if(d.y<0.){
   float depth=-cameraPosition.y/min(-.0001,d.y);
@@ -44,7 +50,7 @@ export function backdrop(scene,course){
   float ripple=noise(world*vec2(.17,1.9)+vec2(time*.2,time*.9));
   float glint=pow(max(0.,dot(d,reflect(sun,vec3(0,1,0)))),56.);
   vec3 base=seaColor*(.67+ .4*ripple)+sunColor*glint*(.18+smoothstep(.54,.76,ripple)*.98);
-  col=mix(base,haze,smoothstep(180.,800.,depth));
+  col=mix(base,haze+shine*below,smoothstep(180.,800.,depth));
  }else{
   vec2 uv=d.xz/(.025+h);
   float mist=noise(uv*vec2(2.,5.)+time*.011)+.33*noise(uv*vec2(6.,13.)-time*.014);
@@ -58,10 +64,10 @@ export function backdrop(scene,course){
    float halo=1.-smoothstep(.04,.34,radius);
    col+=vec3(.72,.88,1.)*smoothstep(.988,1.,stars)*halo*smoothstep(.025,.24,h);
   }
-  col+=sunColor*(.38*exp(-dist*6.)+.27*exp(-dist*18.));
+  col+=shine;
   float disc=(1.-smoothstep(.09,.092,dist))*smoothstep(-.003,.01,h);
   if(d.y<sun.y)disc*=smoothstep(.0,.09,fract(d.y*65.))+.1;
-  col=mix(col,sunColor*1.35,min(1.,disc));
+  col=mix(col,(sunColor+.12*(heat-1.))*1.35*heat,min(1.,disc));
  }
  `}
  gl_FragColor=vec4(col,1.);
@@ -249,33 +255,62 @@ function asphalt(course){
  map.wrapT=T.RepeatWrapping;return map;
 }
 
+// Where the banking changes, a piece of road is twisted. Its two flat triangles fold it
+// by up to 16 centimetres, and every painted line bends with the fold. From the middle
+// of the road and half of its width at both ends of the piece, light.mjs works out for a
+// pixel where it looks at the road as it was meant. The way each edge runs, smoothed over
+// two pieces, tells it how the road lies in the light. `points` holds a left and a right
+// point for each of the count+1 cuts across the lap.
+export function laneData(points,count){
+ const laneMid=new Float32Array(points.length),laneHalf=new Float32Array(points.length),laneWay=new Float32Array(points.length);
+ for(let i=0;i<=count;i++)for(let k=0;k<6;k++){
+  const own=i*6+k,left=i*6+k%3,next=(i<count?i+1:1)*6+k,last=(i?i-1:count-1)*6+k;
+  laneMid[own]=(points[left]+points[left+3])/2;
+  laneHalf[own]=(points[left+3]-points[left])/2;
+  laneWay[own]=(points[next]-points[last])/2;
+ }
+ return {laneMid,laneHalf,laneWay};
+}
+
 export function road(scene,c){
  const {length:L}=c, count=Math.ceil(L/3.1), repeat=Math.round(L/26);
  const frames=Array.from({length:count+1},(_,i)=>c.at(i*L/count));
  const group=new T.Group();scene.add(group);
  const accent=new C(c.accent),night=c.night;
+ // In one piece, the rails of a whole lap would be part of every picture. In lengths like
+ // these, only the ones ahead are.
+ const lengths=Math.max(1,Math.round(L/400));
  function stripe(x1,y1,x2,y2,color,surface=false){
-  const pts=[],idx=[],uv=[],colors=[];
-  for(let i=0;i<=count;i++){
-   const f=frames[i];
-   for(const [x,y] of [[x1,y1],[x2,y2]]){
-    const w=f.width*.5;
-    const pt=f.p.clone().addScaledVector(f.right,x*w/13).addScaledVector(f.up,y);
-    pts.push(pt.x,pt.y,pt.z);
-    const shade=typeof color==='function'?color(i,x):color;
-    colors.push(shade.r,shade.g,shade.b);
-    uv.push(x===x1?0:1,i/count*repeat);
+  const pieces=surface?1:lengths;let position;
+  for(let piece=0;piece<pieces;piece++){
+   const from=Math.round(piece*count/pieces),to=Math.round((piece+1)*count/pieces),pts=[],idx=[],uv=[],colors=[];
+   for(let i=from;i<=to;i++){
+    const f=frames[i];
+    for(const [x,y] of [[x1,y1],[x2,y2]]){
+     const w=f.width*.5;
+     const pt=f.p.clone().addScaledVector(f.right,x*w/13).addScaledVector(f.up,y);
+     pts.push(pt.x,pt.y,pt.z);
+     const shade=typeof color==='function'?color(i,x):color;
+     colors.push(shade.r,shade.g,shade.b);
+     uv.push(x===x1?0:1,i/count*repeat);
+    }
+    if(i>from){const n=(i-from)*2;idx.push(n-2,n-1,n,n,n-1,n+1)}
    }
-   if(i){const n=i*2;idx.push(n-2,n-1,n,n,n-1,n+1)}
+   const geo=new T.BufferGeometry().setIndex(idx);
+   geo.setAttribute('position',position=new T.Float32BufferAttribute(pts,3));
+   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   if(surface){
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    const lanes=laneData(pts,count);
+    for(const name in lanes)geo.setAttribute(name,new T.BufferAttribute(lanes[name],3));
+   }
+   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
+   // The shared shaders in light.mjs treat the deck as a road, not as a sign. A piece of
+   // it covers this much of the picture, and so does a metre. One lap is this many pictures.
+   if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2),LANE_PIECE:(repeat/count).toFixed(7),LANE_METRE:(repeat/L).toFixed(7),LANE_LAP:repeat.toFixed(1)}}
+   group.add(mesh);
   }
-  const geo=new T.BufferGeometry().setIndex(idx);
-  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  if(surface)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
-  if(surface)mesh.name='Race deck';
-  group.add(mesh);
-  return geo.attributes.position;
+  return position;
  }
  const spectral=(i,x)=>new C().setHSL((i/count*6+x*.018+1)%1,.86,.56);
  // Lift the seven colours on the long straight up to the gates. Use the
@@ -283,10 +318,12 @@ export function road(scene,c){
  const bifrost=i=>{
   const p=frames[i].p;
   const gain=Math.max(0,Math.min(1,(90-Math.abs(p.x))/65,(100-p.z)/100,(570+p.z)/105));
-  return new C().setScalar(1+gain*1.78);
+  // Much more than this and the glass bleaches under the lamps of the ships.
+  return new C().setScalar(1+gain*.4);
  };
  const deck=stripe(-13,0,13,0,c.id==='prism'?spectral:c.id==='asgard'?bifrost:white,true);
- const beam=new C('#121a37'),edge=new C('#3b4768'),warn=new C('#ff8c45');
+ // White would burn like a lamp. The feet of the markers only catch some light.
+ const beam=new C('#121a37'),edge=new C('#3b4768'),warn=new C('#ff8c45'),foot=new C('#6b7ba6');
  for(const dir of [1,-1]){
   const side=dir*13;
   stripe(side,-2.25,side,.77,i=>Math.floor(i/4)%2===0?edge:beam);
@@ -313,7 +350,7 @@ export function road(scene,c){
   for(const side of [-1,1]){
    const x=side*(f.width/2+.28);
    if(i%12===0){
-    beamAt(f,x,1.16,0,.72,.16,2.55,white);
+    beamAt(f,x,1.16,0,.72,.16,2.55,foot);
     beamAt(f,x,1.86,0,.24,1.45,.28,edge);
     beamAt(f,x,2.59,0,.29,.28,.32,accent);
    }
@@ -329,22 +366,7 @@ export function road(scene,c){
   batch(posts,450);batch(group,400);
   return {deck,count,step:L/count};
  }
- const start=frames[0],paint=new C('#dddde8');
- for(let n=0;n<26;n++)for(let i=0;i<2;i++)if((n+i)%2)beamAt(start,n-12.5,.036,i-1,1,.055,1,paint);
- for(let dir of [-1,1]){
-  beamAt(start,dir*13.5,5.2,0,1.32,11.6,1.65,beam);
-  beamAt(start,dir*12.87,5.2,-.75,.24,11.5,.47,accent);
- }
- beamAt(start,0,10.35,0,28.5,3.35,1.6,beam);
- beamAt(start,0,8.6,0,28.5,.21,1.7,accent);
- const banner=texture(2048,192,p=>{
-  p.fillStyle=c.accent;p.font='italic 1000 131px "Exo 2", Arial';p.textAlign='center';
-  p.fillText('VECTOR   /   TIDE',1024,141);
-  for(let i=0;i<7;i++)for(let y=0;y<3;y++)if((i+y)%2)for(const x of [0,1664])p.fillRect(x+i*56,y*64,56,64);
- });
- const sign=new T.Mesh(new T.PlaneGeometry(26,2.6),new T.MeshBasicMaterial({map:banner,transparent:true}));
- sign.position.copy(start.p).addScaledVector(start.up,10.4).addScaledVector(start.forward,-.86);
- sign.quaternion.copy(start.q);group.add(sign);
+ gate(posts,c);
  batch(posts,450);
  batch(group,400);
  return {deck,count,step:L/count};
@@ -354,8 +376,11 @@ export function dispose(root){
  const seen=new Set();
  function release(v){if(v&&!seen.has(v)){v.dispose?.();seen.add(v)}}
  root.traverse(o=>{
-  release(o.geometry);release(o.isInstancedMesh?o:null);
-  for(const m of [o.material].flat())if(m){
+  release(o.geometry);release(o.isInstancedMesh?o:null);release(o.skeleton);
+  // A picture goes with the material that has it as a field of its own. One that is only
+  // named in a list of uniforms may belong to somebody else and stays. What several
+  // scenes share, such as the plain depth materials, has a dispose() that does nothing.
+  for(const m of [o.material,o.customDepthMaterial].flat())if(m){
    for(const key of Object.keys(m))if(m[key]?.isTexture)release(m[key]);
    release(m);
   }

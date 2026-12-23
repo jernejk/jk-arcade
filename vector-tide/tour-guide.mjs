@@ -24,8 +24,9 @@ const rivers={...riverStops,...sloveniaStops,...wildStops,tokyo:tokyoStops};
 for(const [id,scenes] of Object.entries(rivers)){
  stops[id]=stops[id].concat(scenes);
 }
-export const destinations=[0,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22,23];
-export const place=c=>c.region.split(' · ')[0];
+export const destinations=[0,24,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22,23];
+// Dream Brisbane shares its region with the real town, so it goes by its own name.
+export const place=c=>c.id==='dream'?c.name:c.region.split(' · ')[0];
 export function guideRoute(c){
  const route=itinerary(c,c.tourStops?.(c.base||c)??stops[c.id]);
  // A one-shot story begins at zero, never in the closing scene just because
@@ -134,6 +135,35 @@ export function storyTransition({stop,progress}){
  return progress>=0&&progress<.43?(stop.transition??storyCues[stop.title]??''):'';
 }
 
+// The route and the chapter controls keep their original stops. Only the
+// caption follows the places crossed on the way to the next chapter.
+const terraces={title:'The Sunwell land',hint:'A city of stacked stone and light. Its guard is on the move.'};
+const undertow={title:'Lights out',hint:'The dark is faster than you are.'};
+const fleet={title:'The lock',hint:'Three worlds close, one plate at a time.'};
+// Three worlds and three plans on the way through the last lap, each under the chapter
+// it lies in: from where on, and what it is.
+const passed={
+ 'An unfamiliar branch':[2.068,{title:'Saltmere',hint:'The sea left first.'}],
+ 'Earth, in pieces':[2.19,{title:'Cinderreach',hint:'Still warm. Nobody home.'}],
+ 'What fell here':[2.318,{title:'Verdance',hint:'Turning to ash from the top down.'}],
+ 'Doom takes notice':[2.4165,{title:'Three plans',hint:'None of them is big enough.'}]
+};
+export function storyPlace(stop,p){
+ if(stop.title==='The airport divide'&&p>=.41)return terraces;
+ if(stop.title==='A familiar tower'&&p>=2.538)return p<2.595?undertow:fleet;
+ const place=passed[stop.title];
+ return place&&p>=place[0]?place[1]:stop;
+}
+
+// With less motion a tour stays behind the ship and never turns back to a place. Once
+// that is out of the picture, the caption goes on to the one that comes next.
+export const behind=45;
+export function upcoming(route,shot,s,length){
+ if(shot.kind!=='chase'||wrap(s-shot.stop.start,length)<=shot.stop.lead+behind)return null;
+ const index=(shot.index+1)%route.length;
+ return {index,title:route[index].title,hint:'Coming up'};
+}
+
 export class Guide {
  constructor(race, motion, angle=0){
   this.race=race;
@@ -221,20 +251,24 @@ export class Guide {
   $('guide-name').append($('district'));
   $('angle').innerHTML=ico('camera')+'<span></span>';
   this.lastLabel='';
-  this.lastTitle='';
+  this.lastCaption='';
   this.paint(this.shot);
  }
  paint(shot){
   this.displayedIndex=shot.index;
-  if(this.lastTitle!==shot.stop.title){
-   this.lastTitle=shot.stop.title;
-   $('district').textContent=shot.stop.title;
+  const {me,course}=this.race;
+  const next=!this.storyScenic&&!this.motion&&this.mode===0?upcoming(this.route,shot,me.s,course.length):null;
+  const place=next??(this.storyScenic?storyPlace(shot.stop,me.s/course.length):shot.stop);
+  const caption=place.title+' · '+place.hint;
+  if(this.lastCaption!==caption){
+   this.lastCaption=caption;
+   $('district').textContent=place.title;
    const laps=this.storyScenic&&this.race.course.lap2Stops;
    const currentLap=shot.stop.lap??1;
    const first=this.route.findIndex(stop=>(stop.lap??1)===currentLap);
    const sections=laps?this.route.filter(stop=>(stop.lap??1)===currentLap).length:this.route.length;
    $('guide-step').textContent=(laps?'L'+currentLap+' · ':'')+two(shot.index+1-(laps?first:0))+' / '+two(sections);
-   $('guide-hint').textContent=shot.stop.hint;
+   $('guide-hint').textContent=place.hint;
    const progress=$('guide-progress');
    for(const [i,p] of [...progress.children].entries()){
     p.className=i<shot.index?'visited':i===shot.index?'here':'';
@@ -243,10 +277,10 @@ export class Guide {
   }
   this.segment.style.setProperty('--u',shot.progress.toFixed(3));
   if(this.storyScenic){
-   const caption=storyTransition(shot),label=$('story-transition');
-   if(label.textContent!==caption){
-    label.textContent=caption;
-    label.hidden=!caption;
+   const change=place===shot.stop?storyTransition(shot):'',label=$('story-transition');
+   if(label.textContent!==change){
+    label.textContent=change;
+    label.hidden=!change;
    }
   }
   $('guide').classList.toggle('wide-shot',shot.kind==='landmark'||!this.motion);

@@ -11,9 +11,9 @@ export const shows = [
 ];
 
 export function bridgeShow(course, previous, save) {
-  if(course.id!=='brisbane' && course.id!=='valley')return null;
+  if(!['brisbane','dream','valley'].includes(course.id))return null;
   const length=course.length;
-  const center=course.id==='brisbane'?122:length*.858;
+  const center=course.id!=='valley'?122:length*.858;
   const span=course.reverse?length-center:center;
   let index=Number.isInteger(previous)&&shows[previous]?previous:-1;
   let lastPass,seen=false;

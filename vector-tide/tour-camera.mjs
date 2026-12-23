@@ -18,7 +18,10 @@ export function itinerary(course, stops) {
     const next = route[(i+1)%route.length];
     // Begin the establishing shot just before passing the site.
     stop.lead = Math.min(72, wrap(stop.s-prev.s,length)*.27);
-    stop.span = Math.min(155, stop.lead+wrap(next.s-stop.s,length)*.24);
+    const gap = wrap(next.s-stop.s,length);
+    stop.span = Math.min(155, stop.lead+gap*.24);
+    // Where something has to be watched to its end, the lens stays until the next stop.
+    if (stop.stay) stop.span = Math.max(stop.span, stop.lead+gap-Math.min(72,gap*.27));
     stop.start = stop.s-stop.lead;
   }
   return route;
@@ -37,7 +40,9 @@ export function shotAt(route, length, s, mode = 0, motion = true) {
     return {...result, kind:['chase','high','nose'][mode-3] || 'chase'};
   }
   if (mode===2 || (mode===0 && distance<stop.span)) {
-    return {...result,kind:'landmark',t:motion?distance/(mode===2?span:stop.span):.5};
+    // With less motion the camera holds one moment of the look: the middle, unless the
+    // stop names a better one, in which everything it talks about can be seen.
+    return {...result,kind:'landmark',t:motion?distance/(mode===2?span:stop.span):stop.still??.5};
   }
   const intro = mode===0 ? stop.span : 0;
   const count = Math.max(1, Math.round((span-intro)/(tourSpeed*5.5)));
@@ -54,7 +59,10 @@ export function landmarkCamera(camera,stop,t) {
   const fit=(wide,tall=wide)=>wide.map((n,i)=>n+(tall[i]-n)*narrow);
   camera.position.fromArray(stop.eye).lerp(new Vector3().fromArray(fit(stop.end,stop.portraitEnd)),ease(t));
   camera.up.set(0,1,0);
-  camera.lookAt(...fit(stop.look,stop.portraitLook));
+  const aim=fit(stop.look,stop.portraitLook);
+  // It may also follow what it looks at.
+  if(stop.lookEnd)fit(stop.lookEnd,stop.portraitLookEnd).forEach((n,i)=>{aim[i]+=(n-aim[i])*ease(t)});
+  camera.lookAt(...aim);
   camera.fov=stop.fov+((stop.portraitFov??stop.fov)-stop.fov)*narrow;
 }
 

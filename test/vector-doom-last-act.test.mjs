@@ -21,6 +21,29 @@ function setup(){
 const aspects=[390/844,844/390];
 const world=node=>node.getWorldPosition(new Vector3());
 
+test('both helmets stay inside the upright shot through the final reach',()=>{
+ const {pose,camera,find}=setup(),scene=find('Tony’s last snap');
+ const heads=['Flight helmet','Thanos looks up'].map(name=>scene.getObjectByName(name));
+ const point=new Vector3();
+ for(let i=0;i<=34;i++){
+  const p=1.828+i*.0005;
+  pose(p);
+  const cam=camera(p,390/844);
+  for(const head of heads){
+   let edge=0;
+   head.traverse(o=>{
+    if(!o.isMesh)return;
+    const vertices=o.geometry.attributes.position;
+    for(let j=0;j<vertices.count;j++){
+     point.fromBufferAttribute(vertices,j).applyMatrix4(o.matrixWorld).project(cam);
+     edge=Math.max(edge,Math.abs(point.x),Math.abs(point.y));
+    }
+   });
+   assert.ok(edge>0&&edge<.99,head.name+' at '+p+' reaches '+edge);
+  }
+ }
+});
+
 test('Tony folds his fingers into the palm, leaving all six dorsal stones in view',()=>{
  const {pose,camera,find}=setup(),hand=find('Tony’s six Stones');
  const jewels=find('Six Stones between the armours'),gems=jewels.children[0];

@@ -7,13 +7,14 @@ import {displayClock} from './power.mjs';
 import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
-import {install} from './install.mjs';
+import {createSounds} from './sounds.mjs';
+import {install,renewed} from './install.mjs';
 import {storyAt,storyHash,publicLink} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
 import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
 import {bridgeShow,shows} from './bridge-shows.mjs';
-import {$,two,chrono,chart,startHUD,updateHUD} from './instruments.mjs';
+import {$,two,chrono,chart,startHUD,updateHUD,raceBanners} from './instruments.mjs';
 
 import {tunes} from './radio.mjs';
 import {relayCities,relayKey,betterRun,medal,medals} from './relay.mjs';
@@ -22,14 +23,15 @@ import {festivalCourse} from './festival.mjs';
 import {sceneAt,showCities,relayPreview} from './festival-shows.mjs';
 
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup','Crown Cup','Moon Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21],[22,20,21],[23,9,11]];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup','Crown Cup','Moon Cup','Dream Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21],[22,20,21],[23,9,11],[24,13,14]];
 const itineraries={
  4:'Brisbane → Maribor → Celje',5:'Chermside → Riverlight → Valley',
  6:'Second Hand City → Light Shift → New Intelligence',
  7:'Chongqing → Tokyo → San Francisco',8:'Melbourne → Brisbane → Sydney',
  9:'Asgard → Atoll Sprint → Atlantis',
- 10:'Wakanda → Asgard → Atlantis',11:'Crescent Court → Sun Sail → Infinite Spectrum'
+ 10:'Wakanda → Asgard → Atlantis',11:'Crescent Court → Sun Sail → Infinite Spectrum',
+ 12:'Dream Brisbane → Chermside → Valley'
 };
 // Each bonus cup is selected by its distinctive circuit. Shared courses
 // keep opening their original championship and preserve saved trophies.
@@ -58,6 +60,9 @@ try{
   wanted=now;
  }
 }catch{storyUnavailable=!!askedStory()}
+// All of the code is here, and nothing below loads any more of it. From now on a newer
+// release can take over without this page noticing (see index.html).
+$('loading').dataset.code='here';
 
 let storage=true;
 function load(name){
@@ -77,6 +82,8 @@ if(!Number.isInteger(opt.track)||!tracks[opt.track])opt.track=0;
 if(!Number.isInteger(opt.pilot)||!pilots[opt.pilot])opt.pilot=0;
 opt.mode='touch'; // Permission is requested only after choosing a tilt mode.
 opt.sensitivity=clamp(opt.sensitivity,.5,1.6);opt.music=clamp(opt.music);opt.sfx=clamp(opt.sfx);
+let levels=load('levels');
+if(!Array.isArray(levels)||levels.length!==2||!levels.every(v=>v>=0&&v<=1)||!(levels[0]||levels[1]))levels=[.48,.72];
 const courseCache=new Map();
 function course(index=opt.track,reverse=opt.reverse){
  if(!courseCache.has(index))courseCache.set(index,buildCourse(tracks[index]));
@@ -86,8 +93,8 @@ function course(index=opt.track,reverse=opt.reverse){
  }
  return courseCache.get(index);
 }
-function routeKey(k){return opt.reverse?k+'-reverse':k}
-const audio=createAudio(undefined,story?.soundtrack),menu=$('menu'),pad=$('pad');
+function routeKey(k,reverse=opt.reverse){return reverse?k+'-reverse':k}
+const audio=createAudio(undefined,story?.soundtrack,story?null:createSounds()),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
@@ -101,7 +108,7 @@ const helm=story?.steering($('world'),()=>current==='watch'&&!paused);
 let repaint=true;
 let closePhoto=null;
 let steeringRequest=0;
-let newRecord=false,ghost=[],finishWait=0,bannerUntil=0,toastTimer;
+let newRecord=false,ghost=[],finishWait=0,banners,toastTimer;
 const controls=createControls(pad,{
  pause,boost:()=>{if(current==='live'&&mode!==5&&!race.boost(race.me))showBanner(race.me.charge<50?'Fill a boost bar':'Recharging',.5)},
  use:()=>{if(current==='live'&&race.boxes&&!race.use())showBanner('Collect a gold box',.6)},
@@ -156,6 +163,7 @@ const icons={
  sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
  mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/>',
  down:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+ again:'<path d="M5 9a8 8 0 1 1-1 5M4 3v6h6"/>',
  close:'<path d="M5 5l14 14M19 5 5 19"/>'
 };
 const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+icons[k]+'</svg>';
@@ -163,8 +171,19 @@ const btn=(action,label,kind='',aria='')=>`<button data-action="${action}" class
 const icon=(action,i,aria)=>btn(action,ico(i),'icon',aria);
 const buttons={btn,ico,icon};
 const pip=passport(load,save,buttons);
-const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="M0 1h12l10 18-5 10zm17 0h12l-6 11z"/><path fill="#fff" d="M34 1h13L28 33H16z"/></svg><span>JK Arcade</span></div>';
+// The preview address plays what is still being tried out. Say so on its title.
+const trial=/(^|[.-])preview[.-]/.test(location.hostname)?'<small>Preview</small>':'';
+const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="M0 1h12l10 18-5 10zm17 0h12l-6 11z"/><path fill="#fff" d="M34 1h13L28 33H16z"/></svg><span>JK Arcade'+trial+'</span></div>';
 const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back','back','Go back')}<div class="brand">${title}</div></div>`:logo}<div class="row">${title?'':btn('festival','<span aria-hidden="true">✦</span> Light Relay','relay-link')+btn('atlas',ico('pin')+'<b class="roomy">City tours</b><b class="tight">Tours</b>','tours-link')+btn('stories',ico('book')+'Stories','stories-link')}${icon('sound',opt.music||opt.sfx?'sound':'mute','Toggle sound')}${icon('setup','settings','Settings')}</div></div>`;
+// The last place in the title's footer: a newer release, once one has arrived.
+const extra=()=>renewed?btn('renew',ico('again')+'Update','renew','Load the new version'):icon('install','down','Install game');
+window.addEventListener('vtrenewed',()=>{
+ const old=current==='home'&&menu.querySelector('[data-action=install]');
+ if(!old)return;
+ const held=document.activeElement===old;
+ old.outerHTML=extra();
+ if(held)menu.querySelector('[data-action=renew]').focus({preventScroll:true});
+});
 const dot=i=>`<i class="pilot-dot" style="--pilot:${pilots[i].color}"></i>`;
 const selected=(b)=>b?'on':'';
 let printURL;
@@ -284,7 +303,7 @@ function home(){
  ${mode===5?btn('angle',ico('camera'),'level','Change camera'):mode===2?btn('records',ico('score')+'Best','level'):btn('level','<small>Difficulty</small>'+difficulties[opt.level]+' ▾','level difficulty','Change difficulty, '+difficulties[opt.level])}</div>
  <div class="home-caption label">${mode===5?'Autopilot · Pause for photos':mode===2?'One lap · Race your fastest ghost':mode===4?'Two laps · One rival · No items':(mode===1?'Three circuits · Two laps':opt.laps+' lap'+(opt.laps>1?'s':''))+' · '+(format()==='pure'?'No items':opt.power==='auto'?'Auto items':(opt.throttle==='auto'?'Auto':'Manual')+' throttle')}</div>
  </div>
- <div class="footer"><div class="row">${btn('help',ico('help')+'How to play')}${btn('records',ico('score')+'Records')}${icon('install','down','Install game')}</div>
+ <div class="footer"><div class="row">${btn('help',ico('help')+'How to play')}${btn('records',ico('score')+'Records')}${extra()}</div>
  <div class="tag"><div><small>${pilots[opt.pilot].ship}</small>${c.region}</div></div></div>`);
 }
 function atlas(index,stop=0){
@@ -297,7 +316,10 @@ function atlas(index,stop=0){
  atlasRoute=guideRoute(c);
  if(typeof stop==='string')stop=Math.max(0,atlasRoute.findIndex(s=>stopSlug(s.title)===stop));
  stopIndex=stop;
- view='atlas';vis.resetBudget();vis.load(c);vis.clear();
+ view='atlas';
+ // Another circuit starts with a fresh budget anyway.
+ if(vis.course===c)vis.resetBudget();else vis.load(c);
+ vis.clear();
  const next=shows[Number.isInteger(lastLight)&&shows[lastLight]?(lastLight+1)%shows.length:0];
  vis.lightBridge?.(next.colors);
  screen('atlas',tourBrowser(c,index,atlasRoute[stop],atlasRoute.length,buttons,radio));
@@ -527,6 +549,7 @@ function more(){
  ${entry('city','City Cup','Brisbane → Maribor → Celje. Three races, two laps each.',mode===1&&opt.track===12)}
  ${entry('north','Northside Rush','Race the Chermside circuit in Brisbane North.',mode===0&&opt.track===13)}
  ${entry('brisbane','Brisbane Cup','Chermside → Riverlight → Fortitude Valley.',mode===1&&groupOf(opt.track)===5)}
+ ${entry('dreamcup','Dream Cup',itineraries[12]+'.',mode===1&&groupOf(opt.track)===12)}
  ${entry('clock','Second Hand City','Race through two centuries on one time-bending circuit.',mode===0&&opt.track===15)}
  ${entry('timecup','Time Cup','Second Hand City → Light Shift → New Intelligence.',mode===1&&groupOf(opt.track)===6)}
  ${entry('mode-3','Pure racing','Eight pilots. Draft, drift and boost with no item boxes.',mode===3)}
@@ -553,7 +576,10 @@ function revealCircuit(block='start'){
  const strip=menu.querySelector('.recent-strip');
  if(strip)strip.parentElement.classList.toggle('more-cards',strip.scrollWidth>strip.clientWidth);
 }
+// The shelf of the picker that is open: closing Settings comes back to it.
+let shelf=0;
 function trackMenu(filter=0){
+ shelf=0;
  screen('track',top((mode===1?'Select cup':'Circuit picker')+'<span id="circuit-count" role="status"></span>')+picker(buttons,recent)+`
   <section class="track-info" aria-label="Circuit preview">
    <div class="title" aria-live="polite"></div>
@@ -569,6 +595,7 @@ function trackMenu(filter=0){
 }
 // Stories have no road to preview, stage or reverse. Their cards open the ride.
 function showCategory(filter){
+ shelf=filter;
  visibleTracks=filterCircuits(menu,filter);
  const info=menu.querySelector('.track-info'),told=filter===storyFilter,back=info.classList.contains('told');
  info.classList.toggle('told',told);
@@ -670,19 +697,30 @@ function lookout(index){
  screen('lookout',pip.start(index));
  draw(0);
 }
+// The log can show either direction. Looking at one must not turn the next race round.
+let logReverse=false;
 function records(){
- const entries=tracks.map((c,i)=>best(routeKey('time-'+i)));
- overlay('records','Pilot log',`<div class="row">${btn('reverse',opt.reverse?'⇄ Reverse records':'⇄ Forward records',selected(opt.reverse))}</div><p>${entries.filter(Boolean).length} of ${tracks.length} time trials complete. Ghosts and records stay on this device.</p>
+ const kept=k=>routeKey(k,logReverse),entries=tracks.map((c,i)=>best(kept('time-'+i)));
+ overlay('records','Pilot log',`<div class="row">${btn('reverse',logReverse?'⇄ Reverse records':'⇄ Forward records',selected(logReverse))}</div><p>${entries.filter(Boolean).length} of ${tracks.length} time trials complete. Ghosts and records stay on this device.</p>
  ${btn('album','<strong>★ Find Pip · '+pip.tally()+'</strong><small>Search the circuits for a travelling robot.</small>','format')}
  <h3>Fastest time trials</h3>${entries.map((e,i)=>`<div class="order"><span>${two(i+1)}</span><span>${tracks[i].name}</span><span>${e?dot(e.pilot)+chrono(e.time):'–'}</span></div>`).join('')}
- <h3>Cup trophies</h3>${cups.map((c,i)=>`<div class="order"><span>${two(i+1)}</span>${c}<span>${difficulties.map((d,l)=>load(routeKey('cup-'+i+'-'+l))===1?d:'').filter(Boolean).join(' · ')||'–'}</span></div>`).join('')}
- <h3>Single race wins</h3><p>${tracks.filter((_,i)=>load(routeKey('win-'+i))===1).length} of ${tracks.length} circuits</p>
- ${[['pure','Pure wins'],['duel','Duel wins']].map(([id,name])=>'<h3>'+name+'</h3><p>'+tracks.filter((_,i)=>load(routeKey(id+'-win-'+i))===1).length+' of '+tracks.length+' circuits</p>').join('')}
+ <h3>Cup trophies</h3>${cups.map((c,i)=>`<div class="order"><span>${two(i+1)}</span>${c}<span>${difficulties.map((d,l)=>load(kept('cup-'+i+'-'+l))===1?d:'').filter(Boolean).join(' · ')||'–'}</span></div>`).join('')}
+ <h3>Single race wins</h3><p>${tracks.filter((_,i)=>load(kept('win-'+i))===1).length} of ${tracks.length} circuits</p>
+ ${[['pure','Pure wins'],['duel','Duel wins']].map(([id,name])=>'<h3>'+name+'</h3><p>'+tracks.filter((_,i)=>load(kept(id+'-win-'+i))===1).length+' of '+tracks.length+' circuits</p>').join('')}
  <div class="row">${btn('back','Back','primary')}</div>`);
 }
 
-function showBanner(text,seconds=.9,color=''){
- $('banner').style.color=color;$('banner').textContent=text;bannerUntil=race.time+seconds;
+function showBanner(...args){banners.show(race.time,...args)}
+// Which side the nearest rival is on, from -1 to 1: that is where I hear them.
+function beside(){
+ let near=race.me,gap=Infinity;
+ for(const b of race.racers)if(b!==race.me&&Math.abs(b.s-race.me.s)<gap){gap=Math.abs(b.s-race.me.s);near=b}
+ return clamp((near.x-race.me.x)/4,-1);
+}
+// How well the stands at the start line are heard from here.
+function cheering(){
+ const long=race.course.length,s=((race.me.s%long)+long)%long;
+ return Math.exp(-((Math.min(s,long-s)/110)**2));
 }
 let crystal=0,lastCrystal=-2;
 function cue(key,v){
@@ -695,23 +733,23 @@ function cue(key,v){
   showBanner(text+(r.streak>=3?' · '+r.streak+' in a row':''),.75,v===2?'#ffe47d':v?'#83fff1':'#ffc2c4');
   return;
  }
- if(key==='pad'||key==='drift')audio.cue('boost');
+ // A pad and a slide push less than half the tank does.
+ if(key==='pad'||key==='drift')audio.cue('boost',0,key==='pad'?.7:.55);
  else if(key==='spark'){
   crystal=race.time-lastCrystal<1.5?(crystal+1)%3:0;
   lastCrystal=race.time;audio.cue('crystal'+(crystal+1));
  }
- else if(key==='hit'||key==='blocked')audio.cue('bump');
- else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:0);
+ else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:key==='bump'?beside()*.7:key==='overtake'?beside():0);
  switch(key){
   case 'use':{
    const {key,hits}=race.me.lastUse;
-   showBanner(key==='pulse'?(hits?'Ripple · '+hits+' slowed':'Ripple · No hit'):v+' active',1);
+   banners.use(race.time,key==='pulse'?(hits?'Ripple · '+hits+' slowed':'Ripple · No hit'):v+' active');
    break;
   }
   case 'held':showBanner(items[v].label+' already held',1.05);break;
-  case 'pickup':showBanner(items[v].icon+' '+items[v].label+' · '+items[v].detail,1.4,items[v].color);break;
-  case 'hit':showBanner('Caught in a ripple');break;
-  case 'blocked':showBanner('Deflected');break;
+  case 'pickup':showBanner(items[v].icon+' '+items[v].label+' · '+items[v].detail,1.4,items[v].color,true);break;
+  case 'hit':banners.hit(race.time);break;
+  case 'blocked':banners.block(race.time);break;
   case 'lap':showBanner(v===race.laps?'Final lap':'Lap '+v,1.3);break;
   case 'drift':showBanner('Drift boost',.6);break;
  }
@@ -737,7 +775,7 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  if(!story){recent=recentCircuits([tracks[index].id,...recent]);save('recent',recent)}
  bridge=bridgeShow(c,lastLight,index=>{lastLight=index;save('bridge',index)});
  lit=null;$('light-note').hidden=true;
- ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;bannerUntil=0;
+ ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;banners=raceBanners($('banner'));
  menu.hidden=true;paused=false;audio.pause(false);audio.theme(story?'doomrise':c.id);
  if(story){storyPhase='rise';race.me.s=0;race.me.speed=34;}
  startHUD(race);$('count').textContent='';
@@ -773,7 +811,7 @@ function results(){
  const place=mode===2?(newRecord?'New best':'Time trial'):final?(cupPlace===1?'Cup winner':'Cup · '+ordinal(cupPlace)):first?'Victory':ordinal(a.rank)+' place';
  const next=mode===1&&!final;
  overlay('results',title,`<div class="overline"><span class="podium">${place}</span><strong>${chrono(a.finish)}</strong></div>
- <p>${race.course.name} · ${race.solo?'':difficulties[race.level]+' · '}${a.boosts} boosts · ${a.crashes} scrapes${race.boxes?' · '+a.pickups+(a.pickups===1?' item':' items'):''}</p>
+ <p>${race.course.name} · ${race.solo?'':difficulties[race.level]+' · '}${a.boosts}${a.boosts===1?' boost':' boosts'} · ${a.crashes}${a.crashes===1?' scrape':' scrapes'}${race.boxes?' · '+a.pickups+(a.pickups===1?' item':' items'):''}</p>
  ${newRecord&&mode!==2?'<span class="badge">New personal best</span>':''}
  ${mode===2?'<p>Best '+chrono(best(runKey())?.time)+' · '+(storage?'Your fastest ghost races you next time.':'Storage unavailable')+'</p>':''}
  <div class="row">${btn('home','Menu')}${btn(next?'advance':'restart',next?'Next race':mode===1?'Race cup again':'Retry','primary')}</div>
@@ -865,7 +903,13 @@ function back(){
  else if(current==='results')home();
  else if(paused)pauseScreen();
  else if(current==='help'||current==='setup'||current==='install'||current==='records'||current==='confirm'){
-  if(previous==='results'&&cup)results();else home();
+  if(previous==='results'&&cup)results();
+  else if(previous==='track'||previous==='pilot'){
+   // Back to the picker as it was, with the same card and the same shelf.
+   const card=preview,filter=shelf;
+   home();preview=card;
+   if(previous==='track')trackMenu(filter);else pilotMenu();
+  }else home();
  }else if(current==='finish'||current==='watch')results();
  else if(current==='track'||current==='pilot'||current==='more'||current==='difficulty')home();
 }
@@ -947,6 +991,7 @@ async function act(id,tap){
   case 'clean':$('hud').classList.toggle('clean');break;
   case 'mode':mode=+x;firstView=0;home();break;
   case 'brisbane':opt.track=13;mode=1;prefsChanged();home();break;
+  case 'dreamcup':opt.track=24;mode=1;prefsChanged();home();break;
   case 'north':opt.track=13;mode=0;prefsChanged();home();break;
   case 'coast':opt.track=18;mode=1;prefsChanged();home();break;
   case 'myth':opt.track=20;mode=1;prefsChanged();home();break;
@@ -981,7 +1026,9 @@ async function act(id,tap){
    if(!tap)launch.setAttribute('data-focus','');
    launch.focus();break;}
   case 'scenic':start({scenicIndex:+x});break;
-  case 'reverse':opt.reverse=!opt.reverse;prefsChanged();if(current==='track')previewCircuit();else records();break;
+  case 'reverse':
+   if(current==='records'){logReverse=!logReverse;records();break}
+   opt.reverse=!opt.reverse;prefsChanged();previewCircuit();break;
   case 'pilot':preview=opt.pilot;pilotMenu();break;
   case 'pick':pick(0,+x);break;
   case 'prev':pick(-1);break;
@@ -990,7 +1037,7 @@ async function act(id,tap){
   case 'back':back();break;
   case 'level':chooseDifficulty();break;
   case 'grade':opt.level=+x;prefsChanged();home();break;
-  case 'records':previous=current;records();break;
+  case 'records':previous=current;logReverse=opt.reverse;records();break;
   case 'album':album();break;
   case 'find':lookout(+x);break;
   case 'stamp':
@@ -1015,11 +1062,13 @@ async function act(id,tap){
   case 'retry':case 'quit':{
    previous=current;
    const tour=race.format==='tour';
-   overlay('confirm',tour?'Leave tour?':key==='retry'?'Restart race?':mode===1?'Leave cup?':'Leave race?',`<p>${tour?'Return to the main menu.':key==='quit'&&mode===1?'This ends the current championship.':'Current race progress will be lost.'}</p><div class="row">${btn('back','Stay')}${btn(key==='retry'?'again':'home',key==='retry'?'Restart':'Leave','primary')}</div>`);
+   overlay('confirm',tour?'Leave tour?':key==='retry'?'Restart race?':mode===1?'Leave cup?':'Leave race?',`<p>${tour?story?'Return to the story menu.':'Return to the main menu.':key==='quit'&&mode===1?'This ends the current championship.':'Current race progress will be lost.'}</p><div class="row">${btn('back','Stay')}${btn(key==='retry'?'again':'home',key==='retry'?'Restart':'Leave','primary')}</div>`);
    break;}
   case 'again':start({lights:!!race?.relay});break;
   case 'sound':
-   if(opt.music||opt.sfx){opt.music=0;opt.sfx=0}else{opt.music=.48;opt.sfx=.72}
+   // Muting keeps the two volumes somebody chose, also over a reload.
+   if(opt.music||opt.sfx){levels=[opt.music,opt.sfx];save('levels',levels);opt.music=0;opt.sfx=0}
+   else [opt.music,opt.sfx]=levels;
    prefsChanged();menu.querySelector('[data-action=sound]').innerHTML=ico(opt.music||opt.sfx?'sound':'mute');
    notify(opt.music||opt.sfx?'Sound on':'Muted');break;
   case 'install':
@@ -1027,6 +1076,7 @@ async function act(id,tap){
     previous=current;
     overlay('install','Play full screen',`<p>On iPhone, open this page in Safari, tap Share, choose Add to Home Screen and turn on Open as Web App.</p><h3>Other browsers</h3><p>Open the browser menu and choose Install app or Add to Home screen if available. Installing is optional. Leave the game open online for the first download before going offline.</p><div class="row">${btn('back','Done','primary')}</div>`);
    }break;
+  case 'renew':location.reload();break;
   case 'setup':previous=current;setup();break;
   case 'center':notify(controls.calibrate()?'Centred here':'Waiting for motion');break;
   case 'opt':{
@@ -1146,6 +1196,8 @@ menu.addEventListener('focusin',e=>{
  if(previous!==e.target)previous?.removeAttribute('data-focus');
 });
 menu.addEventListener('pointerdown',()=>menu.querySelector('[data-focus]')?.removeAttribute('data-focus'));
+// A finger only counts for the sound once it lifts, a mouse and a key at once.
+for(const type of ['pointerdown','pointerup','touchend','keydown'])window.addEventListener(type,()=>audio.revive(),{capture:true,passive:true});
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!ready)return;
  if(current==='show'&&(e.code==='KeyH'||e.code==='Space'||e.code==='KeyP')){
@@ -1201,7 +1253,7 @@ function frame(time){
   }
   vis.adapt(dt);
   if(story&&(storyPhase==='hold'||storyPhase==='snap'||storyPhase==='deep'))audio.stopEngine();
-  else audio.update(dt,{speed:race.me.speed/175,boost:race.me.ride?.power||0,near:0,steer:race.me.steer,drift:0});
+  else audio.update(dt,{speed:race.me.speed/175,boost:race.me.ride?.power||0,near:0,steer:race.me.steer,drift:0,ship:opt.pilot,crowd:cheering()});
   if(elapsedDraw>=0)draw(elapsedDraw);
   return;
  }
@@ -1214,7 +1266,7 @@ function frame(time){
   const elapsed=current==='results'?clamp((time-lastUI)/1000,0,.125):dt;
   lastUI=time;
   race.cruise(elapsed);
-  if(current!=='results')audio.update(elapsed,{speed:race.me.speed/165,boost:0,near:0,steer:race.me.steer,drift:0});
+  if(current!=='results')audio.update(elapsed,{speed:race.me.speed/165,boost:0,near:0,steer:race.me.steer,drift:0,ship:opt.pilot,crowd:cheering()});
   if(current==='results')draw(elapsed);
   else if(elapsedDraw>=0)draw(elapsedDraw);
   return;
@@ -1235,7 +1287,11 @@ function frame(time){
    const n=Math.ceil(countdown);
    if(was!==n&&n>0)audio.cue('count');
    if(countdown<=0){current='live';view='race';audio.cue('go');$('count').textContent='GO'}
-   else if(n<=3)$('count').textContent=String(n);
+   else{
+    if(n<=3)$('count').textContent=String(n);
+    // The turbine spools up behind the lights.
+    audio.update(dt,{speed:.03+.2*(1-countdown/3.2)**2,boost:0,near:0,steer:0,drift:0,ship:opt.pilot,crowd:1});
+   }
   }else if(current==='live'){
    accum+=dt;
    while(accum>=step&&!race.done){
@@ -1245,15 +1301,14 @@ function frame(time){
     race.tick(input);accum-=step;
    }
    if(race.time>.7)$('count').textContent='';
-   if(race.time>=bannerUntil)$('banner').textContent='';
    if(race.done)finish();
    else{
     const a=race.me;
-    audio.update(dt,{speed:clamp(a.speed/105),boost:clamp(a.boost*4),drift:clamp(a.drift),steer:a.steer,near:clamp(Math.abs(a.x)/12)});
+    audio.update(dt,{speed:clamp(a.speed/105),boost:clamp(a.boost*4),drift:clamp(a.drift),steer:a.steer,near:clamp(Math.abs(a.x)/12),ship:opt.pilot,crowd:cheering()});
    }
    vis.adapt(dt);
   }
-  if(drawDt>=0&&current!=='finish')updateHUD(race,input.source);
+  if(drawDt>=0&&current!=='finish'){banners.paint(race);updateHUD(race,input.source)}
  }
  if(drawDt>=0)draw(drawDt);
 }
@@ -1287,5 +1342,5 @@ try{
  if(storyUnavailable)notify('This story could not load. Check your connection and reload.',9000);
  requestAnimationFrame(frame);
 }catch(e){
- $('engine').textContent='Could not start 3D. Enable WebGL 2 and reload in a current browser.';console.error(e);
+ $('engine').textContent='Could not start 3D. Enable WebGL 2 and reload in a current browser.';$('retry').hidden=false;console.error(e);
 }

@@ -101,8 +101,12 @@ export function mirror(renderer,group,course) {
   bank.frustumCulled=false
   scene.add(bank)
   const lights=group.userData.bridgeLights
+  let lamps
   if(lights){
-    const glow=new T.Mesh(lights.geometry,lights.material)
+    // This small picture needs a shader of its own. A material that both shared would
+    // change it twice a frame. And drawn from the start, it is there in time.
+    const glow=new T.Mesh(lights.geometry,lamps=lights.material.clone())
+    glow.frustumCulled=false
     glow.matrixAutoUpdate=false
     glow.matrix.makeScale(1,-1,1).multiply(lights.matrixWorld)
     scene.add(glow)
@@ -147,5 +151,5 @@ export function mirror(renderer,group,course) {
     finally {renderer.setRenderTarget(previous);renderer.setClearColor(clear,alpha)}
     return target.texture
   }
-  return {render,dispose(){geometry.dispose();material.dispose();target.dispose()}}
+  return {render,dispose(){geometry.dispose();material.dispose();lamps?.dispose();target.dispose()}}
 }

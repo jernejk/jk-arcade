@@ -6,7 +6,7 @@ import {cities} from '../vector-tide/cities.mjs'
 import {brisbaneStops} from '../vector-tide/tour-brisbane.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
-for(const [id,name,n] of [['brisbane','Good Lap Fitness',1],['valley','Wonder Bites launch bot',6]]) {
+for(const [id,name,n] of [['brisbane','Good Lap Fitness',1],['dream','Good Lap Fitness',1],['valley','Wonder Bites launch bot',6]]) {
   test(name+' stays outside the banked road during the tour',()=>{
     const course=buildCourse(tracks.find(d=>d.id===id))
     const group=new Group(),camera=new PerspectiveCamera()

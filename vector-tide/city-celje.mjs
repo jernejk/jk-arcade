@@ -1,7 +1,10 @@
 import {Section, sides, TAU, angle, choose} from './city-geometry.mjs'
-import {Mesh, MeshBasicMaterial, PlaneGeometry} from './three.mjs'
 import {streets,canopy} from './city-celje-streets.mjs'
-import {texture} from './world.mjs'
+import {placer} from './city-valley-kit.mjs'
+import {parcels, quarters} from './city-bne-parcels.mjs'
+import {signwriter} from './city-signs.mjs'
+import {screens} from './city-valley-screens.mjs'
+import {vapour} from './city-valley-air.mjs'
 
 // A memory of Celje, folded around the double rise at Nova vas.
 // All landmarks are in the forward frame, so the reverse course sees the
@@ -15,15 +18,10 @@ function stars(s,x,y,z,r){
   for(let i=0;i<12;i++)s.face(gold,[X,Y,z],point(i+1),point(i))
  }
 }
-function sign(parent,title,x,y,z,w,h,paint,letters=white){
- if(typeof document==='undefined')return
- const map=texture(512,128,p=>{
-  p.fillStyle=paint;p.fillRect(0,0,512,128)
-  p.fillStyle=letters;p.font='900 85px sans-serif';p.textAlign='center'
-  p.fillText(title,256,94,462)
- })
- const m=new Mesh(new PlaneGeometry(w,h),new MeshBasicMaterial({map}))
- m.position.set(x,y,z);parent.add(m)
+// Lettering hangs on the building it belongs to. All of it shares one sheet.
+function sign({signs},parent,title,x,y,z,w,h,paint,letters=white){
+ parent.updateMatrix()
+ signs.add({frame:parent,at:[x,y,z],w,h,plate:paint,lines:[{text:title,color:letters,size:.68,width:.9}]})
 }
 function spruce(s,x,y,z,h){
  s.block(0x66405b,x,y+h*.22,z,h*.12,h*.45,h*.12)
@@ -93,7 +91,8 @@ function castle({place,reserve,random}){
  }
  place(s,-478,0,298,Math.PI-.4);reserve(-478,298,114)
 }
-function municipalHall({place,reserve}){
+function municipalHall(ctx){
+ const {place,reserve}=ctx
  const s=new Section()
  s.block(cream,0,16,0,100,32,28)
  for(const y of [1,10,24,31,33]) s.block(y===33?ink:0xdb9864,0,y,0,102,1.3,30)
@@ -125,7 +124,7 @@ function municipalHall({place,reserve}){
  for(let j=0;j<4;j++)s.block(0xe1ceb1,0,j,21-j,85,1,7)
  s.block(0x975658,0,-3,0,102.48,8,28.48)
  const hall=place(s,-730,7,4,-2.83)
- sign(hall,'NARODNI DOM',0,34,19.6,19,3.5,'#633144')
+ sign(ctx,hall,'NARODNI DOM',0,34,19.6,19,3.5,'#633144')
  reserve(-730,4,57)
 }
 function arcade({place,course,reserve},t,offset,yaw){
@@ -168,8 +167,8 @@ function landmarks(ctx){
   s.block(cream,x,7,21.5,.3,5,.3)
  }
  const planet=put()
- sign(planet,'PLANET LUČ',0,24,38.25,42,10,'#126152','#eaff74')
- sign(planet,'KINO',34,24,22.6,19,7,'#0a3052')
+ sign(ctx,planet,'PLANET LUČ',0,24,38.25,42,10,'#126152','#eaff74')
+ sign(ctx,planet,'KINO',34,24,22.6,19,7,'#0a3052')
  const reel=new Section()
  for(let j=0;j<10;j++){
   const a=j*TAU/10
@@ -202,7 +201,7 @@ function landmarks(ctx){
  g.block(0xef8542,0,13,19,24,26,4)
  g.block(0x3a7792,0,4,22,15,8,3)
  g.block(white,0,9,22,22,.6,6)
- sign(school.put(66),'OŠ FRANA ROŠA',0,19,21.25,23,6,'#943144')
+ sign(ctx,school.put(66),'OŠ FRANA ROŠA',0,19,21.25,23,6,'#943144')
  const store=arcade(ctx,.364,-75,.68),b=store.s
  b.block(cream,0,7,0,79,14,34)
  gable(b,0,14,0,80,9,37,0x5a5e7d)
@@ -219,15 +218,15 @@ function landmarks(ctx){
  b.block(gold,0,9,23,26,.46,.6)
  for(const a of sides)b.block(blue,39.55*a,8,0,.32,3,34)
  const market=store.put()
- sign(market,'LIFT',15,34,20,17,13,'#bcf958','#143652')
- sign(market,'NOVI TRG',15,22,20,19,5,'#1e3b7c')
+ sign(ctx,market,'LIFT',15,34,20,17,13,'#bcf958','#143652')
+ sign(ctx,market,'NOVI TRG',15,22,20,19,5,'#1e3b7c')
  // The approach reaches the Nova vas shops below the two crests.
  const marker=course.point(.336,-28)
  const road=new Section()
  for(const a of sides)road.block(ink,a*5,6,0,.4,28,.4)
  road.block(white,0,13,0,18.6,5.5,.7)
  const plate=place(road,marker.p.x,marker.p.y,marker.p.z,angle(marker.forward)+.32)
- sign(plate,'Ul. mesta Grevenbroich',0,13,.42,18,5,'#163e82')
+ sign(ctx,plate,'Ul. mesta Grevenbroich',0,13,.42,18,5,'#163e82')
  reserve(marker.p.x,marker.p.z,9)
  const tower=new Section()
  tower.block(0xffd498,0,21,0,17,42,17)
@@ -260,14 +259,25 @@ function landmarks(ctx){
  return t=>spool.rotation.z=t*.62
 }
 
-export function celje(ctx){
+export function celje(outer){
+ // One sheet of lettering, one of moving dots and one cloud of steam serve the
+ // whole circuit. What stands still is cut into squares, so that a frame draws the
+ // part of town it sees.
+ const ctx={...outer,place:parcels(placer(outer.group)),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
  const sky=aerostat(ctx)
  const spin=landmarks(ctx)
  castle(ctx)
  municipalHall(ctx)
  const finals=fairgrounds(ctx)
  valley(ctx)
- return t=>{spin(t);sky(t);finals(t)}
+ for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
+ ctx.wakes.push(t=>{ctx.boards.tick(t);ctx.air.tick(t)})
+ let poured=false
+ return t=>{
+  // The renderer hangs the group in its scene once the city is poured into sheets.
+  if(!poured&&outer.group.parent){poured=true;quarters(outer.group)}
+  spin(t);sky(t);finals(t)
+ }
 }
 
 // A second cinema marquee on the rise, and a striped festival balloon
@@ -282,7 +292,7 @@ function aerostat(ctx){
  for(const h of [8,14])v.block(gold,0,h,20,58,.5,15)
  for(let j=0;j<29;j++)v.block(white,j*2-28,11,27,.53,.53,1)
  v.block(0x512446,0,23,17,38,10,4)
- sign(venue.put(17),'K I N O',0,23,19.1,38,10,'#7e224b')
+ sign(ctx,venue.put(17),'K I N O',0,23,19.1,38,10,'#7e224b')
  const s=new Section()
  for(let i=0;i<18;i++){
   const p=(j,r,y)=>[Math.cos(j*TAU/18)*r,y,Math.sin(j*TAU/18)*r]
@@ -344,7 +354,7 @@ function fairgrounds(ctx){
  for(let i=0;i<10;i++)hall.block(i%2?0x8d94ac:0xa7b4c8,0,-8.2-i*.78,35+i*1.65,13,16.4-i*1.56,1.8)
  for(const s of sides)hall.beam(white,[s*6,1,35],[s*6,-13,50],.32)
  hall.block(0x665574,0,-16.4,44,101,.42,23)
- sign(expo.put(17),'CELJSKI SEJEM',0,24,36.3,61,12,'#962854')
+ sign(ctx,expo.put(17),'CELJSKI SEJEM',0,24,36.3,61,12,'#962854')
  reserve(-354,480,95)
  for(let j=0;j<14;j++){
   const {p,forward}=ctx.course.point(.659+j*.0053,-33)
@@ -388,7 +398,7 @@ function fairgrounds(ctx){
  }
  const pool=place(s,-236,23,330,-1.04)
  reserve(-236,330,55)
- sign(pool,'GOLOVEC',0,25,-20,54,11,'#0b4958')
+ sign(ctx,pool,'GOLOVEC',0,25,-20,54,11,'#0b4958')
  // Ducks take the two near lanes beside the four swimmers. Turn before the boards.
  const swimmers=[gold,'#ff8196'].map((color,i)=>{
   const bird=new Section()

@@ -4,9 +4,10 @@ import {ramp} from './route-doom.mjs';
 
 const lamp=[3.34,-.35,.27];
 
-// One casting shared by the three patrol units. The mantle and steel
-// face echo the summit, with a single eye slit and paired lift jets.
-function sentry(){
+// One casting shared by every patrol unit, here and at the throne. The mantle and
+// steel face echo the summit, with a single eye slit and paired lift jets.
+export const wrist=lamp;
+export function sentry(){
  const s=new Section(),iron='#98aeb6',slate='#415064',dark='#162535',green='#3d8869',mint='#8effcf';
  // Fold the armour around the visible profile. The faceted mantle
  // closes its back, so no separate rectangular limb cores are needed.
@@ -68,7 +69,8 @@ export function cityPatrol(k,bank,x,front){
  beam.matrixAutoUpdate=false;
  const posts=[[-29,13,41],[-78,17,-40],[-62,32,-139]];
  return p=>{
-  g.visible=p>2.49&&p<2.65;
+  // From the cut (2.487), not three steps after it.
+  g.visible=p>=2.487&&p<2.65;
   if(!g.visible)return;
   const sweep=ramp(p,2.545,2.572),target=-11+24*sweep;
   // Rise just clear of the distant train's roofline as it comes loose.

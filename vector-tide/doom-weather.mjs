@@ -3,11 +3,12 @@
 // torn ground carried off to the new world. Everything is placed by distance,
 // so a chapter jump, a pause or a replay always lands under the same sky.
 import {AdditiveBlending,BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Group,InstancedMesh,Mesh,
- MeshBasicMaterial,MeshLambertMaterial,Object3D,Points,ShaderMaterial,Vector3} from './three.mjs';
+ MeshBasicMaterial,MeshLambertMaterial,Matrix4,Object3D,Points,ShaderMaterial,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
 import {ramp} from './route-doom.mjs';
 import {lap3Shot} from './doom-lap3.mjs';
+import {shadeless} from './realm-kit.mjs';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const span=(p,a,b,c,d)=>ramp(p,a,b)*(1-ramp(p,c,d));
@@ -114,7 +115,7 @@ function smoke(scene,course,haze){
    void main(){
     float n=noise(vec2(at.x*3.2+seed*17.,at.y*5.-clock*.11+seed*9.))+.5*noise(vec2(at.x*7.-seed*5.,at.y*12.-clock*.19));
     float body=1.-smoothstep(.10,.47,abs(at.x)+(n-.75)*.30);
-    float column=smoothstep(0.,.05,at.y)*pow(1.-at.y,.85);
+    float column=smoothstep(0.,.05,at.y)*pow(max(0.,1.-at.y),.85);
     // Two slow, unrelated swells. The fires breathe, they never strobe.
     float swell=.78+.13*sin(clock*1.7+seed*40.)+.09*sin(clock*2.9+seed*23.);
     float heat=fire*exp(-at.y*3.6)*swell;
@@ -255,7 +256,7 @@ function stream(scene,course){
     // Fade into the haze by dimming. Mixing in the haze colour, as stock fog
     // does, would add it to the sky behind.
     float haze=exp(-pow(d*.0021,2.));
-    gl_FragColor=vec4(tint,.34*pow(facing,2.2)*pow(1.-along,1.5)*smoothstep(0.,.07,along)*haze);
+    gl_FragColor=vec4(tint,.34*pow(facing,2.2)*pow(max(0.,1.-along),1.5)*smoothstep(0.,.07,along)*haze);
     #include <colorspace_fragment>
    }`
  });
@@ -265,7 +266,7 @@ function stream(scene,course){
   return holder.children.map(({geometry,material})=>{
    const mesh=new InstancedMesh(geometry,material,count);
    mesh.name='Ground on its way to the new world';mesh.frustumCulled=false;scene.add(mesh);
-   return mesh;
+   return shadeless(mesh);
   });
  };
  const plates=56,crags=26,total=plates+crags,r=rand(6151);
@@ -299,34 +300,59 @@ function stream(scene,course){
   for(let step=0;step<8&&throughRoad(piece);step++)from.addScaledVector(beside,-22);
   pieces.push(piece);i++;tries=0;
  }
- const pose=new Object3D();
+ // Hivecourt brings down a stitcher here. Take away what would drift across that,
+ // instead of rolling again, so that every other piece keeps its place.
+ const tall=course.point(2.4635,-50,34).p,seen=new Vector3();
+ const hides=piece=>{
+  for(let p=2.402;p<2.456;p+=.003){
+   const u=(p-piece.launch)/piece.length;if(u<=0||u>=1)continue;
+   const eye=course.point(p-.0038,5,7.5).p,ray=seen.copy(tall).sub(eye),reach=ray.length();ray.divideScalar(reach);
+   place(at,piece,u);at.sub(eye);
+   const along=at.dot(ray);
+   if(along>0&&along<reach+90&&at.addScaledVector(ray,-along).length()<piece.size+44*(.35+.65*along/reach))return true;
+  }
+  return false;
+ };
+ const afloat=pieces.filter(piece=>!hides(piece)),all=[...kinds.flat(),wakes],n=[0,0];
+ const pose=new Object3D(),away=new Matrix4().makeTranslation(0,-900,0);
  const rose=new Color(0xff9c86),mint=new Color(0x6af0b6),amber=new Color(0xffc487);
  let warm=false;
  return p=>{
   const live=p>2.12&&p<2.80;
-  for(const mesh of [...kinds.flat(),wakes])mesh.visible=live||!warm;
-  if(!live&&warm)return;
-  warm=true;
+  if(!live&&warm){for(const mesh of all)mesh.visible=false;return}
   // Follow the sky. Mint added to the mauve that follows only makes grey.
   tint.value.copy(rose).lerp(mint,ramp(p,2.32,2.37)).lerp(amber,ramp(p,2.545,2.625));
-  let a=0,b=0;
-  for(const [i,piece] of pieces.entries()){
-   const u=clamp((p-piece.launch)/piece.length),shown=u>0&&u<1;
-   const size=shown?piece.size*ramp(u,0,.08)*(1-.74*ramp(u,.84,1)):0;
+  // Only what is on its way, one after the other: a piece without a size has no
+  // front and no back, and the shader cannot light it.
+  let dusty=n[0]=n[1]=0;
+  if(live)for(const piece of afloat){
+   const u=(p-piece.launch)/piece.length;
+   if(u<=0||u>=1)continue;
+   const size=piece.size*ramp(u,0,.08)*(1-.74*ramp(u,.84,1)),kind=piece.crag?1:0;
+   if(size<.05)continue;
    place(at,piece,u);
    pose.position.copy(at);
    const [x,y,rx,ry]=piece.spin;
    pose.rotation.set(x*.16+rx*(p-piece.launch),y+ry*(p-piece.launch),.35*Math.sin(x));
    pose.scale.setScalar(size);pose.updateMatrix();
-   const slot=piece.crag?b++:a++;
-   for(const mesh of kinds[piece.crag?1:0])mesh.setMatrixAt(slot,pose.matrix);
+   for(const mesh of kinds[kind])mesh.setMatrixAt(n[kind],pose.matrix);
+   n[kind]++;
    // A short wake shows which way the ground is being dragged.
-   const pull=shown?ramp(u,.12,.3)*(1-ramp(u,.86,.98)):0;
+   const pull=ramp(u,.12,.3)*(1-ramp(u,.86,.98));
+   if(pull<.02)continue;
    pose.lookAt(place(next,piece,Math.min(1,u+.01)));
    pose.scale.set(size*.55,size*.55,size*3.7).multiplyScalar(pull);pose.updateMatrix();
-   wakes.setMatrixAt(i,pose.matrix);
+   wakes.setMatrixAt(dusty++,pose.matrix);
   }
-  for(const mesh of [...kinds.flat(),wakes])mesh.instanceMatrix.needsUpdate=true;
+  for(const mesh of all){
+   mesh.count=mesh===wakes?dusty:kinds[0].includes(mesh)?n[0]:n[1];
+   // The first look comes long before the ground sets off, so that the renderer can
+   // build what it needs: one of each, far out of sight.
+   if(!warm&&!mesh.count){mesh.count=1;mesh.setMatrixAt(0,away)}
+   mesh.visible=mesh.count>0;
+   mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);mesh.instanceMatrix.needsUpdate=true;
+  }
+  warm=true;
  };
 }
 

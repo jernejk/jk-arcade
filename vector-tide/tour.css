@@ -14,7 +14,7 @@
 #district:empty{display:none}
 #hud.tour :is(#dash,#chronos,#map,#banner),#pad.tour{display:none}
 #hud.tour #district{top:var(--t);font-size:clamp(12px,2vmin,20px);max-width:58vw}
-#banner:not(:empty){background:#07162beb;padding:.43em .85em;border-radius:6px;font-size:clamp(13px,2.1vmin,21px);max-width:60vw;width:max-content;line-height:1.18}
+#banner:not(:empty){background:#07162beb;padding:.43em .85em;border-radius:6px;font-size:clamp(13px,2.1vmin,21px);max-width:60vw;width:max-content;line-height:1.18;white-space:pre-line}
 #pad .vt-pedals [data-drive=use]:not(.armed),#pad .vt-pedals [data-drive=boost]:not(.charged){opacity:.62}
 #pad .vt-pedals [data-drive=use].armed,#pad .vt-pedals [data-drive=boost].charged{border-color:var(--vt-ink);color:var(--vt-ink);box-shadow:inset 0 -3px currentColor,0 1px 6px #000a}
 #pad .vt-pedals [data-drive=use].armed{background:#0e1a32ee;box-shadow:inset 0 0 0 2px currentColor,0 0 13px currentColor}
@@ -38,7 +38,7 @@
  #hud:not(.tour) #district{display:none}
  #banner:not(:empty){top:25%;max-width:40vw}
  #menu.results .sheet{max-width:55%;padding:.78em}
- .mode button{font-size:clamp(10px,1.8vw,13px)}
+ .mode button{font-size:clamp(11px,1.8vw,13px)}
 }
 @media(horizontal-viewport-segments:2){
  #menu.results .sheet{max-width:44vw}

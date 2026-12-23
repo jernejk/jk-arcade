@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {landmarkCamera} from '../vector-tide/tour-camera.mjs';
-import {Guide} from '../vector-tide/tour-guide.mjs';
+import {Guide,storyPlace} from '../vector-tide/tour-guide.mjs';
 import {rand} from '../vector-tide/tracks.mjs';
 
 const course=createDoomVisit(),group=new Group(),camera=new PerspectiveCamera(60,1,1,1200);
@@ -12,6 +12,28 @@ const draw=course.scenery({course,group,camera,random:rand(course.seed)});
 const find=name=>group.getObjectByName(name);
 const world=o=>o.getWorldPosition(new Vector3());
 const aspects=[390/844,844/390];
+
+test('place captions follow the ride and seeking without replacing chapters',()=>{
+ const titles=guide.route.map(stop=>stop.title);
+ for(const [p,label,chapter=label] of [
+  [.409,'The airport divide'],[.41,'The Sunwell land','The airport divide'],
+  [.437,'The Sunwell land','The airport divide'],[.447,'Wakanda'],
+  [2.06,'An unfamiliar branch'],[2.1,'Saltmere','An unfamiliar branch'],
+  [2.16,'Earth, in pieces'],[2.2,'Cinderreach','Earth, in pieces'],
+  [2.3,'What fell here'],[2.33,'Verdance','What fell here'],
+  [2.4,'Doom takes notice'],[2.43,'Three plans','Doom takes notice'],
+  [2.537,'A familiar tower'],[2.538,'Lights out','A familiar tower'],
+  [2.63,'The lock','A familiar tower'],[2.64,'Battleworld takes shape'],
+  [2.565,'Lights out','A familiar tower'],[.39,'The airport divide']
+ ]){
+  pilot.s=p*course.length;
+  const {stop,index}=guide.shot;
+  assert.equal(storyPlace(stop,p).title,label);
+  assert.equal(stop.title,chapter);
+  assert.equal(titles[index],chapter);
+ }
+ assert.deepEqual(guide.route.map(stop=>stop.title),titles);
+});
 
 function frame(p,aspect){
  pilot.s=p*course.length;
@@ -62,7 +84,7 @@ test('three separate landings leave a clear view of both captains before Thanos'
   for(const p of [.582,.585,.588]){
    frame(p,aspect);
    const a=inFrame(find('Panther leading the defense'),[0,3.2,0]);
-   const b=inFrame(find('Dora Milaje with spear'),[0,3.2,0]);
+   const b=inFrame(find('Dora Milaje captain'),[0,3.2,0]);
    assert.ok(b.x-a.x>.09);
   }
  }

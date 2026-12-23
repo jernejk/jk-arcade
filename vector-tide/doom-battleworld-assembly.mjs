@@ -2,6 +2,7 @@
 // openings in the new globe; these are not arbitrary props in the next scene.
 import {Section,TAU} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
+import {shadeless,strands} from './realm-kit.mjs';
 import {Color,Quaternion,DataTexture,RGBAFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter,
  SRGBColorSpace,Float32BufferAttribute} from './three.mjs';
 
@@ -244,11 +245,11 @@ export function battleworldAssembly(k,earth,anchor,{course,camera,impact,pair,th
  const tiles=slots.map((slot,i)=>plate(k,g,slot,i));
  const carry=course&&drift(tiles[0],camera,course);
  const fly=course&&crossing(tiles[1],earth,course,impact);
- const lines=tiles.map(()=>Array.from({length:3},()=>{
-  const strand=k.block(g,mint,0,0,0,1,1,1);strand.name='Doom’s binding thread';
-  strand.userData.opticalOnly=true;strand.visible=false;
-  return strand;
- }));
+ const thread=strands(k,g,mint,tiles.length*3,'Doom’s binding thread','Threads that bind the new world');
+ const lines=tiles.map((_,i)=>thread.nodes.slice(i*3,i*3+3));
+ for(const mesh of thread.meshes)mesh.userData.opticalOnly=true;
+ // The globe hangs far from anything its shadow could fall on.
+ for(const node of [globe,...tiles.map(tile=>tile.shelf)])shadeless(node,true);
  const home=g.position.y;
  const target=v(0,0,0),pull=v(0,0,0),root=v(0,0,0),curve=v(0,0,0),next=v(0,0,0),edge=v(0,0,0),up=v(0,1,0);
  function bind(i,end,width){
@@ -363,6 +364,7 @@ export function battleworldAssembly(k,earth,anchor,{course,camera,impact,pair,th
    }
   }
   if(stitching)lace(p);
+  thread.draw();
  };
 }
 

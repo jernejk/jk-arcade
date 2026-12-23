@@ -1,19 +1,24 @@
-import * as T from './three.mjs'
-import { Section, sides, TAU } from './city-geometry.mjs'
-import { texture } from './world.mjs'
+// The bus interchange. Four buses share one timetable: every sixteen seconds one of them
+// pulls into bay C, kneels, takes two people on and leaves. One passenger is always
+// four seconds late.
+import {Section, sides} from './city-geometry.mjs'
+import {Mason, beat, ease, stage} from './city-valley-kit.mjs'
+import {letter} from './city-signs.mjs'
+import {TAU, crewOf, people, script, jacaranda, poinciana, palm, crown, lamp} from './city-chermside-kit.mjs'
 
-const deck = 12, northOffset = -4
-const ink = 0x192445, steel = 0x485473, glass = '#304774'
-const light = '#fff3db', gold = '#ffb823', blue = '#1163bf', ice = '#92fcff'
+const {sin, cos, max, min, floor, PI, atan2} = Math
+const deck=12, northOffset=-4
+const ink=0x192445, steel=0x485473, glass='#304774'
+const light='#fff3db', gold='#ffb823', blue='#1163bf', ice='#92fcff'
 
 // The bus displays are geometry so they ride in the same batch as the lamps.
 // Each row of the matrix is a mask, read from the left edge of the sign.
 const glyph = {
-  0:[6,9,9,9,9,6],2:[14,1,1,6,8,15],3:[14,1,6,1,1,14],
+  0:[6,9,9,9,9,6],2:[14,1,1,6,8,15],3:[14,1,6,1,1,14],4:[2,6,10,15,2,2],
   A:[6,9,9,15,9,9],B:[14,9,14,9,9,14],C:[7,8,8,8,8,7],D:[14,9,9,9,9,14],
   E:[15,8,14,8,8,15],F:[15,8,14,8,8,8],G:[7,8,8,11,9,7],H:[9,9,15,9,9,9],
-  I:[14,4,4,4,4,14],M:[9,15,15,9,9,9],R:[14,9,14,10,9,9],S:[7,8,6,1,1,14],
-  T:[15,6,6,6,6,6],Y:[9,9,9,6,6,6]
+  I:[14,4,4,4,4,14],M:[9,15,15,9,9,9],N:[9,13,13,11,11,9],O:[6,9,9,9,9,6],
+  R:[14,9,14,10,9,9],S:[7,8,6,1,1,14],T:[15,6,6,6,6,6],U:[9,9,9,9,9,6],Y:[9,9,9,6,6,6]
 }
 
 function display(s, text, x,y,z, width,height, ux,uz, color='#ffbf40') {
@@ -35,8 +40,7 @@ function display(s, text, x,y,z, width,height, ux,uz, color='#ffbf40') {
 }
 
 // +X is the front. The doors are on the kerb side (-Z in local coordinates).
-function bus(route, destination) {
-  const s=new Section()
+function bus(s, route, destination) {
   const frame='#101530', yellow='#ffc02e', white='#fff4e2', skirt='#195ecc'
   const ring=(y,l,w) => [
     [-l+.5,y,-w],[l-.68,y,-w],[l,y,-w+.68],[l,y,w-.68],
@@ -65,6 +69,8 @@ function bus(route, destination) {
       side(j%3===0?'#36598a':'#28416e',x,4.54,2.19,2.79)
       side('#658cb4',x,5.46,2.19,.12,2.93)
       side('#f6c390',x,5.84,2.19,.09,2.93)
+      // Somebody at every other window, and all of them look at a phone.
+      if((j*3+d+route.length*2+destination.length)%5<2) { side(['#c98a62','#8a5a44','#e6b08a'][j%3],x,4.3,.72,.9,2.94); side('#241c2c',x,4.86,.8,.34,2.95); side(['#e2574a','#ffc13d','#46a5b0','#f4ead8'][(j+d+1)%4],x,3.5,1.24,.74,2.94) }
     }
     side('#65cdf3',-.5,1.68,24.8,.23,2.94)
     for(const x of [-11,-4,4,11]) side(gold,x,1.18,.58,.19,2.94)
@@ -85,7 +91,7 @@ function bus(route, destination) {
     side(frame,x,5.25,6.95,1.34,3)
     display(s,route+' '+destination,x,5.25,3.04*d,6.25,.97,d,0)
     for(const x of [-8.3,8]) {
-      const wheel=(i,r,z) => [x+Math.cos(i*TAU/12)*r,1.17+d*Math.sin(i*TAU/12)*r,z*d]
+      const wheel=(i,r,z) => [x+cos(i*TAU/12)*r,1.17+d*sin(i*TAU/12)*r,z*d]
       for(let i=0;i<12;i++) {
         s.face(frame,wheel(i,1.2,3.04),wheel(i+1,1.2,3.04),wheel(i+1,1.2,2.32),wheel(i,1.2,2.32))
         s.face('#151733',wheel(i,1.2,3.04),wheel(i+1,1.2,3.04),wheel(i+1,.73,3.04),wheel(i,.73,3.04))
@@ -114,59 +120,22 @@ function bus(route, destination) {
   s.block(frame,-13.6,5.56,0,.11,1.54,2.7)
   display(s,route,-13.7,5.55,0,2.1,1.11,0,1)
   for(let j=0;j<3;j++) s.block(steel,-13.61,2.56+.25*j,0,.13,.1,3.02)
-  return s
 }
 
-// Single atlas for the bridge and the street blades. Both directions get
-// front-facing print, including the reverse course and photo views.
-function signs(group) {
-  if(typeof document==='undefined')return
-  const map=texture(1536,768,p=>{
-    const rect=(color,x,y,w,h) => { p.fillStyle=color; p.fillRect(x,y,w,h) }
-    const label=(text,size,x,y,width,col) => {
-      p.fillStyle=col
-      p.font='bold '+size+'px Arial, sans-serif'
-      p.fillText(text,x,y,width)
-    }
-    rect('#102a59',0,0,1536,384)
-    rect('#ff661b',28,28,328,328)
-    p.fillStyle='#fffdf5'
-    p.beginPath()
-    p.roundRect(87,73,210,202,33)
-    p.fill()
-    for(const x of [108,239]) rect('#fffdf5',x,259,37,46)
-    rect('#e35a19',108,123,168,80)
-    rect('#e35a19',149,92,86,14)
-    for(const x of [125,258]) {
-      p.fillStyle='#e35a19'
-      p.beginPath()
-      p.arc(x,238,15,0,TAU)
-      p.fill()
-    }
-    label('Chermside',220,405,196,1080,'#ffffff')
-    label('BUS INTERCHANGE',111,415,326,1065,'#ffce5d')
-    rect('#006650',0,384,1536,384)
-    rect('#fffcee',24,408,1488,336)
-    rect('#006650',37,421,1462,310)
-    label('Hamilton Rd',226,89,650,1370,'#fffcee')
-  })
-  const position=[], uv=[], index=[]
-  function panel(x,y,z,w,h,street) {
-    for(const d of sides) {
-      const i=position.length/3
-      for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]) {
-        position.push(x+(street ? .62 : 6.65)*d,y+(v-.5)*h,z+(.5-u)*w*d)
-        uv.push(u,.5*(v+(street?0:1)))
-      }
-      index.push(i,i+1,i+2,i,i+2,i+3)
-    }
-  }
-  panel(300,38.58,168,40,9.1,false)
-  for(const x of [211,389]) panel(x,23,216,26,6.5,true)
-  const geometry=new T.BufferGeometry().setIndex(index)
-  geometry.setAttribute('position',new T.Float32BufferAttribute(position,3))
-  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  group.add(new T.Mesh(geometry,new T.MeshBasicMaterial({map})))
+// The board on the bridge, the same from both sides: a bus and where one has arrived.
+function board(p,w,h) {
+  const k=h/384, rect=(color,x,y,a,b) => { p.fillStyle=color; p.fillRect(x*k,y*k,a*k,b*k) }
+  rect('#102a59',0,0,w/k,384)
+  rect('#ff661b',28,28,328,328)
+  p.fillStyle='#fffdf5'
+  p.beginPath(); p.roundRect(87*k,73*k,210*k,202*k,33*k); p.fill()
+  for(const x of [108,239]) rect('#fffdf5',x,259,37,46)
+  rect('#e35a19',108,123,168,80)
+  rect('#e35a19',149,92,86,14)
+  for(const x of [125,258]) { p.fillStyle='#e35a19'; p.beginPath(); p.arc(x*k,238*k,15*k,0,TAU); p.fill() }
+  const mid=(w+356*k)/2, room=w-440*k
+  letter(p,'Chermside',mid,136*k,196*k,{color:'#ffffff',width:room})
+  letter(p,'BUS INTERCHANGE',mid,290*k,104*k,{color:'#ffce5d',width:room})
 }
 
 // Long black-edged shelters, blue timetable pylons and orange stop flags.
@@ -200,17 +169,6 @@ function shelter(s,x,z,d,letter) {
   for(const face of sides) {
     display(s,letter,stop+.49*face,8.37,z+3*d,2.09,2.68,0,-face,light)
     for(let i=0;i<3;i++) s.block(i===0?gold:light,stop+.44*face,9.21-i*.77,z-1.8*d,.08,.19,4.5-i*.47)
-  }
-}
-
-function tree(s,x,y,z,r) {
-  s.beam(0x523658,[x,y,z],[x,y+1.8*r,z],.15*r)
-  for(let i=0;i<3;i++) {
-    const a=x+(i-1)*r*.67, b=z+(i===1?-.22:.2)*r
-    const t=y+(i===1?1.74:1.39)*r
-    s.beam(0x543358,[x,y+r*.78,z],[a,t,b],r*.09)
-    s.drum(0x14646d,a,t-r*.43,b,.24*r,.84*r,.44*r,7,i)
-    s.drum(i===1?0x51b78f:0x289887,a,t,b,.84*r,.47*r,.65*r,7,i)
   }
 }
 
@@ -254,11 +212,9 @@ function station(s) {
   for(const x of [192,408]) {
     s.drum(0x444964,x,-11.3,116,31.85,31.85,11.35,24)
     s.drum(0x8488a6,x,.07,116,14,14,.83,16)
-    s.drum(0x166c6d,x,.9,116,10,10.25,1.25,12)
-    tree(s,x,2.15,116,8)
+    s.drum(0x5f9a4c,x,.9,116,10,10.25,1.25,12)
   }
   s.block(0x9296b2,300,.47,116,216,.8,28)
-  for(const x of [230,370]) tree(s,x,.9,116,5.6)
   for(const d of sides) {
     for(let x=192;x<409;x+=13) {
       s.block('#eadfbf',x,.11,116+20.8*d,6.25,.072,.25)
@@ -271,76 +227,82 @@ function station(s) {
     shelter(s,x,125,1,'ABCD'[i])
     if(i<3) shelter(s,x,107,-1,'EFG'[i])
   }
-  // Far perimeter planting and lamps.
-  for(let x=159;x<470;x+=32) {
-    tree(s,x,0,79,6+2*Math.sin(x))
-    s.block(0x9da5bb,x+11,10,76,.37,20,.38)
-    s.block(light,x+11,20,77.6,.81,.59,4)
-  }
-  s.block(0x15616e,300,1,73,344,2.3,4.58)
+  s.block(0x6f9a52,300,1,73,344,2.3,4.58)
 }
 
 function hamilton(s) {
   s.block(steel,300,-5.63,240,348,11.24,76)
+  s.block(0xd2c6b8,300,.02,254,347,.06,47)
   s.block(0x434563,300,.03,216,347,.11,27)
   for(let x=133;x<=470;x+=13) s.block('#dbd2ce',x,.1,215,7.2,.05,.28)
-  shelter(s,249,226,-1,'H')
-  for(const x of [211,389]) {
-    s.block(steel,x,5.58,227,.7,11.16,.69)
-    s.block(ink,x,11,216,1.14,6.96,26.6)
-    s.beam(steel,[x,5,227],[x,8,219],.36)
-  }
-  for(let i=0;i<9;i++) {
-    const x=146+i*38
-    const h=12+3*Math.cos(i*2)
-    s.block(0xb8a5bc,x,h/2,258,37.8,h,38)
-    s.block(ink,x,4.73,238,36.8,9.46,2.4)
-    s.block(i%2?'#f6a76c':'#8a97c2',x,7.9,236,36.8,.42,4)
-    for(let j=-2;j<=2;j++) s.block(j===0?glass:'#9b6d95',x+j*6.8,4,236.68,6.36,6.65,.47)
-    if(i!==4) tree(s,x,0,232,6.1+1.5*Math.sin(x))
-    s.block(0xcbc5de,x,h+.55,258,37.9,1.2,38.4)
-    if(i%3===0) {
-      s.block(0x65567f,x,h+7,263,34,14,24)
-      for(let j=0;j<5;j++) s.block(j===1?light:glass,x,h+1.4+2.65*j,250.8,31.47,1.46,.7)
-    }
-  }
-  for(const x of [164,436]) {
-    s.block(steel,x,9.3,204,.46,18.6,.46)
-    s.beam(steel,[x,18.3,204],[x,19.67,210],.5)
-    s.block(light,x,19.55,210,1.17,.56,2.56)
-  }
 }
 
-// Continuous constant-speed laps of the island. The tangent matches the
-// straight at each end of the arcs, including the wrap back to the first bay.
-const straight=216, radius=25, half=straight+Math.PI*radius
-function drive(node,distance) {
-  const leg=distance%half
-  const d=distance<half?1:-1
-  const a=Math.max(0,leg-straight)/radius
-  node.position.set(300+d*(Math.min(leg,straight)-straight/2+radius*Math.sin(a)),deck+.16,116+northOffset+d*radius*Math.cos(a))
-  node.rotation.y=a+(d<0?Math.PI:0)
+// ── The timetable ───────────────────────────────────────────────────────────
+// Metres run from the west end of the south lane, round the island and back. The bays
+// lie on the way: C in front, F behind.
+const straight=216, radius=25, half=straight+PI*radius, bays=[336-192,half+408-264], wait=9, leg=32
+function lane(d,out) {
+  d-=floor(d/(2*half))*2*half
+  const on=d%half, way=d<half?1:-1, a=max(0,on-straight)/radius
+  let pull=0
+  for(const b of bays)pull=max(pull,ease(-44,-12,d-b)*(1-ease(16,48,d-b)))
+  const r=radius-7.4*pull
+  out[0]=300+way*(min(on,straight)-straight/2+radius*sin(a)); out[1]=116+northOffset+way*r*cos(a)
+  return out
+}
+// Metres after t seconds: nine at the kerb, three to get going, three to stop.
+function run(t) {
+  const n=floor(t/leg), u=t-n*leg-wait, T=leg-wait, k=3, go=u<0?0:u<k?u*u/(2*k):u<T-k?u-k/2:T-k-(T-u)**2/(2*k)
+  return bays[0]+half*(n+go/(T-k))
 }
 
 export function interchange(ctx) {
-  const island=new Section()
+  const {signs,air}=ctx, island=new Section(), s=new Section(), green=new Mason(4096)
   station(island)
   ctx.place(island,0,deck,northOffset)
-  const s=new Section()
   hamilton(s)
   overpass(s)
   ctx.place(s,0,deck,0)
-  signs(ctx.group)
-  const city=bus('333','CITY')
-  const returning=bus('333','CHERMSIDE')
-  const local=bus('320','CITY')
-  ctx.place(city,220,deck+.16,133.55+northOffset)
-  ctx.place(local,380,deck+.16,133.55+northOffset)
-  ctx.place(returning,249,deck+.16,217.55,Math.PI)
-  const fleet=[city,returning,local].map(section=>ctx.place(section,0,deck,0,0,true))
-  function animate(t) {
-    for(let i=0;i<fleet.length;i++) drive(fleet[i],(t*14+110+i*2*half/fleet.length)%(2*half))
-  }
-  animate(0)
-  return animate
+  signs.add({w:40,h:9.1,at:[306.65,deck+26.58,168],yaw:PI/2,back:13.3,px:20,key:'interchange',art:board})
+  for(const [x,h] of [[192,24],[408,26]])jacaranda(green,x,deck+1.6,112,h,x)
+  for(const x of [230,370]) { crown(green,x,deck+3,112,5.4,3.4,4.6,0x5f9a4c,x); green.drum(0xff8fb1,x+3,deck+4.4,113,1.2,.6,1.2,6) }
+  for(let x=159,i=0;x<470;x+=32,i++) { if(i%3===1)poinciana(green,x,deck,74,15+2*sin(x),x); else palm(green,x,deck,74,21+3*sin(x),x,1.1); lamp(green,x+11,deck,72,0,19) }
+  ctx.place(green,0,0,0)
+
+  // This one has not found its way back for years.
+  const lost=new Section(); bus(lost,'404','NOT FOUND'); ctx.place(lost,220,deck+.16,129.55)
+  const crew=crewOf(ctx,{name:'Buses',size:16384}), a=[0,0], b=[0,0]
+  const fleet=[['333','CITY'],['340','SOON'],['333','CHERMSIDE'],['320','CITY']].map(([route,to],i)=>{ lane(run(16*i),a); return crew.part(q=>bus(q,route,to),{at:[a[0],deck+.16,a[1]]}) })
+  crew.finish()
+  air.steam([345,deck+.6,133.4],{rise:2.2,spread:5,size:2.4,puffs:6,seconds:1.5,color:'#ffe9d8',power:.3,during:[16,.5,1.9]})
+  stage(ctx,{at:[300,deck+6,112],near:330,far:560,shade:120,cast:[crew],act(t) {
+    fleet.forEach((node,i)=>{
+      const d=run(t+16*i), k=beat(t+16*i,leg)*leg, low=ease(.4,1.8,k)*(1-ease(6.8,8.2,k))
+      lane(d-7,a); lane(d+7,b)
+      node.position.set((a[0]+b[0])/2,deck+.16-.3*low,(a[1]+b[1])/2)
+      node.rotation.set(-.075*low,atan2(a[1]-b[1],b[0]-a[0]),.012*(ease(9,9.6,k)*(1-ease(11,12,k))-ease(29,30,k)*(1-ease(31.6,32,k))))
+    })
+  }})
+
+  // ── Who waits, who boards and who does not ────────────────────────────────
+  const y=deck+1.04, pad=deck+.88, tar=deck+.16, floorAt=(x,z)=>z>126.1?tar:x>314&&x<402&&z>115.6?y:pad
+  // Out of the tower, after one bus, out of breath, on the phone about it, after the
+  // next one, and all the way back.
+  const late=script([[0,303,121,'run'],[5.4,303,121,'run'],[6.3,309,128.4,'run'],[8.2,321,128.8,'hail'],[12.6,353,128.8,'walk'],[14.2,360,124.6,'ready',PI/2],[17,360,124.6,'phone',.3],[25.3,360,124.6,'run'],[26,366,128.4,'hail'],[29.8,396,128.8,'ready',PI/2],[33.4,396,128.8,'idle',PI/2+.5],[35,396,128.8,'walk'],[38,404,120,'walk'],[41,403,112,'walk'],[62,310,112,'walk'],[64,303,114,'walk']])
+  // Two of them have tickets. They come out of the tower, wait and get on.
+  const boards=[0,1].map(i=>script([[0,331+i*3.4,120.6,'phone',.2],[2+i*.9,331+i*3.4,120.6,'walk'],[4.4+i*1.1,337.4,126.4,'idle'],[4.5+i*1.1,303,118,'idle'],[18.6+i*1.4,303,118,'walk'],[20.4+i*1.4,310.5,117.4,'walk'],[26+i*1.2,331+i*3.4,120.6,'phone',.2],[32,331+i*3.4,120.6,'phone',.2]]))
+  const bench=(x,z,d,yaw)=>({at:[x,y+.1,z-1.5*d-4],yaw,clip:'sit'})
+  // Whoever has given up on the bus walks home along the kerb.
+  const home=[...Array.from({length:6},(_,i)=>ctx.land.edge(.818+.017*i,1,3.8).at),...Array.from({length:6},(_,i)=>ctx.land.edge(.903-.017*i,1,5.6).at)]
+  people(ctx,{name:'Interchange',at:[300,deck+3,116],seed:149,looks:9,near:170,far:290,wear:['dark','long','fair','bare','cap','pack','skirt'],some:['cap','pack','skirt'],
+    cast:[{wear:['dark','pack'],a:0xff6b4a,b:0x2b3560},{wear:['long','pack'],a:0xffc13d,b:0x2f8f8a},{wear:['cap'],a:0x4f86e8,b:0xc9ad86},{wear:['fair','bare','pack'],a:0x8bcf5a,b:0x5a6d8a},{wear:['long','skirt'],a:0xff8fb1,b:0x6a5fa0},{wear:['dark','bare'],a:0xf6f0e4,b:0x3f5fa8}],
+    spots:[bench(262,125,1,0),bench(266,125,1,.2),bench(280,125,1,0),bench(319,125,1,0),bench(352.6,125,1,-.2),bench(380,125,1,0),bench(396,125,1,.1),{at:[270,y,121.6],yaw:.3,clip:'talk'},{at:[273,y,122.4],yaw:-1.6,clip:'talk'},{at:[384,y,122],yaw:.2,clip:'phone'},{at:[372,y,122.4],yaw:-.3,clip:'wave'},{at:[227,y,121.4],yaw:.5,clip:'idle'}],
+    loops:[{points:home,walkers:7}],
+    act(t,crowd) {
+      const id=crowd.actors
+      for(const i of [0,1]) {
+        late.play(crowd,id[i],beat(t+32*i,64)*64,floorAt,2.75)
+        for(const j of [0,1])boards[j].play(crowd,id[2+i*2+j],beat(t+16*i,32)*32,floorAt)
+      }
+    }})
 }

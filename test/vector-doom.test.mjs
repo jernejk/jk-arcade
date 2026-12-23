@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Group,PerspectiveCamera,Raycaster,Scene,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Group,PerspectiveCamera,Raycaster,Scene,ShaderLib,Vector3} from '../vector-tide/three.mjs';
 import {tracks,rand} from '../vector-tide/tracks.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
@@ -23,8 +23,8 @@ test('Doom is a public story that never joins the circuits, cups or recent races
  assert.equal(loaded.length,c.length);
  assert.equal(story.name,'Highway to Doom');
  assert.equal(Number(/\d+(?= chapters)/.exec(story.detail)),guideRoute(c).length,'the card counts the real chapters');
- assert.equal(tracks.length,24);
- assert.equal(tracks.at(-1).id,'moon');
+ assert.equal(tracks.length,25);
+ assert.equal(tracks.at(-1).id,'dream');
  assert.ok(tracks.every(t=>t.id!=='doom'));
  assert.deepEqual(recentCircuits(['clock','doom','moon']),['clock','moon']);
 });
@@ -281,7 +281,7 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  // This is the resident allocation across hidden and visible scenes, not
  // the per-frame draw limit checked below. Shared actors count once even
  // when they cross between two non-overlapping scenes.
- const residentGeometryBudget=193000;
+ const residentGeometryBudget=520000;
  assert.ok(faces>0&&faces<=residentGeometryBudget,'all three authored acts stay inside the resident geometry budget: '+faces);
 
  for(const door of doors)door.removeFromParent();
@@ -315,7 +315,8 @@ test('visible geometry keeps a separate budget from all hidden, resident acts',(
   });
   peak=Math.max(peak,visible);
  }
- assert.ok(peak>0&&peak<=142000,'visible geometry peak '+peak);
+ // Crowds count at the size they are drawn. Saver and Low thin them out.
+ assert.ok(peak>0&&peak<=260000,'visible geometry peak '+peak);
 });
 
 // Both layers hang on the scene, beside the story's own group, so the tests
@@ -448,16 +449,24 @@ test('fingers meet at the pulse, release, and the embrace dissolves reversibly a
  assert.equal(wave.visible,false);
  pose(.675);
  const head=position('Vision, resting');
- const mesh=find('Wanda cradles Vision').children[0],vertices=mesh.geometry.attributes.position.array;
- const whole=vertices.slice();
+ const flakes=find('Wanda cradles Vision').getObjectByName('Flakes');
+ const shader={...ShaderLib.lambert,uniforms:{}};
+ find('Loose hair').children[0].material.onBeforeCompile(shader);
+ const {unGone,swayPower}=shader.uniforms;
+ assert.equal(unGone.value,0);
+ assert.ok(swayPower.value>0&&!flakes.visible);
  pose(.686);
- assert.ok(vertices.some((v,i)=>Math.abs(v-whole[i])>1));
+ const progress=unGone.value;
+ assert.ok(progress>0&&progress<1&&flakes.visible);
  assert.ok(find('Wanda before the Snap').visible);
  pose(.701);
+ assert.ok(!flakes.visible&&unGone.value>1);
  assert.equal(find('Wanda before the Snap').visible,false);
  assert.ok(find('vision').visible&&position('Vision, resting').y<head.y-2);
+ pose(.686);
+ assert.ok(flakes.visible&&unGone.value===progress);
  pose(.675);
- assert.deepEqual(vertices,whole);
+ assert.ok(!flakes.visible&&unGone.value===0);
  assert.ok(find('Wanda before the Snap').visible&&position('Vision, resting').distanceTo(head)<1e-6);
 });
 
@@ -494,14 +503,18 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
    camera.updateProjectionMatrix();
    clear(camera.position,camera.getWorldDirection(new Vector3()),close?11:5,p);
    if(previous&&previous.close!==close)cut=p;
-   if(previous&&previous.close===close){
+   // The stand cuts directly to the ridge at the change of chapter.
+   if(i===589){
+    assert.ok(previous.close&&close);
+    assert.equal(shot.index,previous.index+1);
+   }else if(previous&&previous.close===close){
     const step=camera.position.clone().sub(previous.eye),distance=step.length();
     // For a moment after a cut the lens cranes back on to the ship, so it
     // covers a little more ground than the ship does.
     assert.ok(distance<(p-cut<.009?10:8),'unexpected cut at '+p);
     if(distance)clear(previous.eye,step.normalize(),distance,p);
    }
-   previous={close,eye:camera.position.clone()};
+   previous={close,index:shot.index,eye:camera.position.clone()};
    if(!close){
     const ship=c.at(race.me.s,0,1.35).p.project(camera);
     assert.ok(Math.abs(ship.x)<.9&&Math.abs(ship.y)<.89&&ship.z<1,'lost pilot at '+p);

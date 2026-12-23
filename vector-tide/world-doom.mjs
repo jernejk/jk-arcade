@@ -16,6 +16,9 @@ import {vanExit} from './doom-van.mjs';
 import {returnHome} from './doom-return.mjs';
 import {weather} from './doom-weather.mjs';
 import {wayside} from './doom-wayside.mjs';
+import {otherwise} from './otherwise-office.mjs';
+import {realms} from './realm-world.mjs';
+import {firstLapPlaces,secondLapPlaces} from './place-doom.mjs';
 
 const smooth=x=>ramp(x,0,1);
 
@@ -73,7 +76,7 @@ const secondSky=[grades.at(-1),...[
  [2,0x101e2a,0x4f877c,0x9fe7b5,0x314555,0xa5d8b5,0xd4ecf2,1.16]
 ].map(makeGrade)];
 
-function atmosphere({sky,scene,course,group}){
+function atmosphere({sky,scene,course,group},glim){
  if(!sky||!scene)return ()=>{};
  const sun=scene.children.find(light=>light.isDirectionalLight);
  const fill=scene.children.find(light=>light.isHemisphereLight);
@@ -122,6 +125,9 @@ function atmosphere({sky,scene,course,group}){
    glove.getWorldPosition(light.position);
    light.color.set(0xffb557);
    light.intensity=motion?(12*ramp(p,.605,.62)+125*ramp(p,.626,.627))*(1-ramp(p,.627,.635)):0;
+  }else if(p>.641&&p<.699){
+   // The lamps of the old pine, for as long as they hang there.
+   light.position.copy(glim.at);light.color.set(0xffb566);light.intensity=78*glim.power;
   }else if(p>.699&&p<.758){
    const face=course.point(Math.min(.763,p+.006),0,8);
    light.position.copy(face.p);
@@ -212,7 +218,7 @@ export function highwayToDoom(context,spoilers=false){
  const originalMarkers=context.scene?.getObjectByName('Road markers');
  const branchRoad=originalDeck?rootKit.node(context.scene,0,0,0,'Time heist road'):null;
  if(branchRoad){road(branchRoad,context.course.lap2Road);branchRoad.visible=false;}
- const hills=valley(k,earlier,m),returning=returnHome(k,earlier,m);
+ const hills=valley(k,earlier,m),returning=returnHome(k,earlier,m),places=firstLapPlaces(earlier);
  // First-lap rock and van remain real geometry, but no other pass
  // replays the mine. Batch them together before marking the layer dynamic.
  const mineLayer=k.node(oldLayer,0,0,0,'First-lap cavern'),
@@ -223,18 +229,28 @@ export function highwayToDoom(context,spoilers=false){
  const gesture=thanos(k,hills.anchor);
  const slab=k.site(m.slab,0,19,true);
  const dissolve=suspendedSlab(k,slab,m);
- const air=effects(k,earlier),grade=atmosphere(earlier),pulse=shock(k,earlier,hills.anchor,gesture);
+ const air=effects(k,earlier),grade=atmosphere(earlier,hills.glim),pulse=shock(k,earlier,hills.anchor,gesture);
  context.group.add(memorial);
  const branchLayer=rootKit.node(context.group,0,0,0,'Heist timeline scenery'),
   heist={...context,group:branchLayer},branchKit=forms(heist);
  const branchTones=[0x101e2a,0x4f877c,0x9fe7b5,0x314555].map(c=>new Color(c));
  const gateLight=new Color(0xf0cba8),sea=context.sky?.seaColor?.value,seaHome=sea?.clone();
  const skies=context.sky&&['topColor','midColor','sunColor','haze'].map(id=>context.sky[id].value);
- const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial,spoilers});
+ const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial,spoilers}),laterPlaces=secondLapPlaces(heist);
+ // The battlefield has a ground of its own. It buries the terraces that used to
+ // stand in for one, so they need not be built, drawn or carried.
+ branchLayer.getObjectByName('Detour banks and terraces')?.children.slice(1,15).forEach(terrace=>terrace.removeFromParent());
  piers(k,earlier);
  const front=context.scene?weather(context):null,verge=context.scene?wayside(context):null;
- if(context.scene)batch(oldLayer);
+ const office=otherwise(rootKit,context),lands=realms(rootKit,context);
+ // The road turns through all of this ground in one lap. Squares twice as large as elsewhere
+ // take fewer draws. Even larger ones would put more hills behind the valley than its picture
+ // has room for.
+ if(context.scene)batch(oldLayer,740);
  oldLayer.userData.dynamic=true;
+ // The mountains hide the city of the chapters after the mine for as long as the road runs
+ // through the valley, and the cavern until the road turns towards it.
+ const beyond=['Receding Manhattan skyline · 2',...[1,2,3].map(i=>'Sinking workshop skyline · '+i)].map(name=>oldLayer.getObjectByName(name));
  return (t,dt,trigger)=>{
   const absolute=Math.max(0,(trigger?.s??0)/context.course.length),p=absolute%1;
   const isHeist=absolute>=1&&absolute<2;
@@ -244,15 +260,17 @@ export function highwayToDoom(context,spoilers=false){
   if(branchRoad){branchRoad.visible=isHeist;originalDeck.visible=!isHeist;originalMarkers.visible=!isHeist;}
   if(isHeist&&memorial.visible)lift(t,p);
 
-  mineLayer.visible=absolute<1;
+  mineLayer.visible=absolute<1&&p>.44;
   if(oldLayer.visible){
    city(t,p);lift(t,p);hills.update(t,p);
    if(mineLayer.visible){mine(t,p);exit(t,p);}
-   returning(t,absolute<1?p:0);
-   gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);
+   returning(t,absolute<1?p:0);places(t,p);
+   gesture(absolute<1?p:0,m,smooth,t);dissolve(absolute<1?p:0,smooth,t);pulse(absolute<1?p:0,t!==0);
+   if(p>.41&&p<.72)for(const far of beyond)far.visible=false;
   }
   grade(absolute>=2?1:p,t!==0,absolute);
   air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);
+  if(branchLayer.visible)laterPlaces(t,absolute);
   // Cross the first seam inside the machine's own light. Fog alone left the
   // old peaks and the new yard cut out against a clear sky, so sky, haze and
   // water meet in one tone while the two sets change places. The sun keeps
@@ -275,5 +293,6 @@ export function highwayToDoom(context,spoilers=false){
   }
   doom(t,absolute);
   front?.(t,absolute);verge?.(t,absolute);
+  office(t,absolute);lands(t,absolute,context.scene?.fog?.color);
  };
 }

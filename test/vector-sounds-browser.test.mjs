@@ -1,0 +1,118 @@
+// The recorded sounds in a real browser: it can read every file and plays them through the game's own
+// mixer. A race asks for them, the story keeps a sound of its own.
+// Supply ARCADE_MODULES as an absolute path to node_modules containing Playwright.
+// ARCADE_BROWSER=webkit or chromium.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {site} from './play-site.mjs';
+import {launchOptions} from './vector-launch.mjs';
+import {recordedCues,recordedFiles} from '../vector-tide/sounds.mjs';
+
+const dir=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
+const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
+async function launch(t){
+ const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch(launchOptions(engine));
+ t.after(()=>browser.close());
+ return {browser,base:await site(t)+'vector-tide/'};
+}
+
+test('every recording is heard, and the engine rises with the speed and falls silent with the race in '+engine,options,async t=>{
+ const {browser,base}=await launch(t),p=await browser.newPage({serviceWorkers:'block'}),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.route(base+'listen.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><button>Play</button>'}));
+ await p.goto(base+'listen.html');
+ const able=await p.evaluate(async()=>{
+  if(!window.AudioContext&&!window.webkitAudioContext)return false;
+  const {createAudio}=await import('./audio.mjs'),{createSounds}=await import('./sounds.mjs');
+  window.sounds=createSounds();window.audio=createAudio(undefined,undefined,sounds);
+  audio.volumes(0,.72);
+  // Meter the final output, limiter included, in front of a silent sink.
+  const connect=AudioNode.prototype.connect;
+  AudioNode.prototype.connect=function(out,...args){
+   if(out!==this.context.destination)return connect.call(this,out,...args);
+   AudioNode.prototype.connect=connect;
+   window.ctx=this.context;
+   const meter=this.context.createAnalyser(),mute=this.context.createGain();
+   mute.gain.value=0;this.connect(meter);meter.connect(mute);mute.connect(out);
+   const data=new Float32Array(meter.fftSize);
+   window.rms=()=>{meter.getFloatTimeDomainData(data);return Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length)};
+   return out;
+  };
+  window.wait=ms=>new Promise(done=>setTimeout(done,ms));
+  window.during=async(ms,each=()=>{})=>{
+   let top=0;
+   for(const until=performance.now()+ms;performance.now()<until;await wait(25)){each();top=Math.max(top,rms())}
+   return top;
+  };
+  document.querySelector('button').onclick=()=>audio.unlock();
+  return true;
+ });
+ // A WebKit build without Web Audio plays the game in silence.
+ if(!able)return;
+ // The game gets along without a file that this browser cannot read. The test does not.
+ const read=await p.evaluate(names=>Promise.all(names.map(async name=>{
+  const room=new OfflineAudioContext(1,1,44100),file=await fetch('./sounds/'+name+'.mp3').then(r=>r.arrayBuffer());
+  const buffer=await room.decodeAudioData(file).catch(()=>null);
+  return [name,buffer?.duration??0,buffer?buffer.getChannelData(0).reduce((top,x)=>Math.max(top,Math.abs(x)),0):0];
+ })),recordedFiles);
+ for(const [name,seconds,peak] of read)assert.ok(seconds>.05&&peak>.03,`${name}: ${seconds} s, peak ${peak}`);
+ await p.click('button');
+ // The engine runs as soon as its loops are in. The other files may take a moment longer.
+ await p.evaluate(()=>sounds.load(ctx));
+ assert.ok(await p.evaluate(()=>sounds.running()));
+ // One at a time, in silence, and without the coded part that some of them join.
+ const quiet=()=>p.waitForFunction(()=>rms()<.0005,null,{timeout:15000});
+ await p.evaluate(()=>{window.play=sounds.cue;sounds.cue=(...a)=>{play(...a);return true}});
+ for(const key of Object.keys(recordedCues)){
+  await quiet();
+  const heard=await p.evaluate(key=>{audio.cue(key);return during(600)},key);
+  assert.ok(heard>.006,key+' is silent: '+heard);
+ }
+ await quiet();
+ // A call comes in while the fireworks go off, and the race goes on without a sound.
+ const cut=await p.evaluate(async()=>{
+  audio.cue('win');const before=await during(300);
+  await ctx.suspend();await wait(50);
+  audio.cue('boost');audio.cue('hit');await wait(150);
+  audio.revive();
+  for(let i=0;i<40&&ctx.state!=='running';i++)await wait(25);
+  await wait(150);
+  const after=await during(500);
+  audio.cue('boost');
+  return {before,state:ctx.state,after,next:await during(500)};
+ });
+ assert.ok(cut.before>.006&&cut.state==='running'&&cut.after<.001&&cut.next>.006,JSON.stringify(cut));
+ await p.evaluate(()=>{sounds.cue=play});
+ await quiet();
+ const drive=await p.evaluate(async()=>{
+  const at=(ms,data)=>during(ms,()=>audio.update(.025,{steer:0,near:0,drift:0,crowd:0,boost:0,ship:2,...data}));
+  const slow=await at(900,{speed:.1}),fast=await at(1100,{speed:1}),boost=await at(1100,{speed:1,boost:1});
+  // Nobody updates the engine any more: it lets go by itself.
+  await wait(1500);
+  return {slow,fast,boost,after:rms()};
+ });
+ assert.ok(drive.slow>.001&&drive.fast>1.3*drive.slow&&drive.boost>1.3*drive.fast&&drive.after<.2*drive.slow,JSON.stringify(drive));
+ await p.evaluate(()=>audio.dispose());
+ assert.deepEqual(errors,[]);
+});
+
+test('a race fetches the recordings with the first tap, the story does not in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#story-doom','storystart',[]]]){
+  const p=await browser.newPage({viewport:{width:480,height:300},serviceWorkers:'block'}),errors=[],asked=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('request',r=>{const name=/\/sounds\/(.+)\.mp3$/.exec(new URL(r.url()).pathname)?.[1];if(name)asked.push(name)});
+  await p.goto(base+address);
+  const button=p.locator('[data-action='+action+']:visible').first();
+  await button.waitFor({timeout:90000});
+  assert.deepEqual(asked,[],'nothing is loaded before anybody plays');
+  await button.click();
+  await button.waitFor({state:'hidden',timeout:60000});
+  await p.waitForTimeout(1500);
+  assert.deepEqual(asked.sort(),[...wanted].sort());
+  assert.deepEqual(errors,[]);
+  await p.close();
+ }
+});

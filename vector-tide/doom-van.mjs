@@ -4,6 +4,7 @@ import {Section,sides,lampGlow} from './city-geometry.mjs';
 import {disc} from './doom-cast-forms.mjs';
 import {point} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';
+import {bind} from './place-bind.mjs';
 
 const seal='#0b0f1b',rubber='#181b26',steel='#617182',chrome='#bfc7c6',silver='#dcded2';
 const rust='#753b2f',clay='#a74d2b',safety='#ed853b',vanilla='#f6d6a1',leather='#402730';
@@ -266,7 +267,7 @@ function cabin(k,course,frame,end){
  return body;
 }
 
-export function vanExit(k,{course},m){
+export function vanExit(k,{course,scene},m){
  const frame=k.site(m.van,0,0,true);
  frame.name='Scott’s van · rear exit';
  const body=cabin(k,course,frame,m.van),left=door(k,frame,-1),right=door(k,frame,1);
@@ -283,7 +284,8 @@ export function vanExit(k,{course},m){
   if(!materials.has(base))materials.set(base,base.clone());
   child.material=materials.get(base);
  });
- const paint=Array.from(materials.values(),m=>m.color);
+ const paint=Array.from(materials.values(),m=>(m.userData.changes=true,m.color));
+ if(scene)bind(scene,frame);
  return (t,p)=>{
   frame.visible=p>=m.slab-.035;
   const wake=ramp(p,m.van-.024,m.van-.012);

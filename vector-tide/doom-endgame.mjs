@@ -1,12 +1,32 @@
 import {enemyWave} from './doom-enemy-wave.mjs';
 import {restoration,snapFingers} from './doom-restoration.mjs';
-import {spearGuard} from './doom-vanguard.mjs';
+import {lineGuards} from './doom-vanguard.mjs';
 // The battle is a sequence of practical, original low-poly tableaux. These
 // don't add track forks or a second simulation; each has its own literal staging.
 import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
+import {battlefield,secondAt} from './war.mjs';
+import {stills} from './war-scenes.mjs';
+import {askew,gates} from './war-scenes.mjs';
+import {cape,grass} from './finale-wind.mjs';
+import {plot,stands} from './finale-ground.mjs';
+import {jolt,scars,shocks} from './finale-blows.mjs';
+import {holdTheLine,lineShot} from './finale-line.mjs';
+import {marks as runnerMarks,passOn,relayShot} from './finale-relay.mjs';
+import {gloom,stormShot,struck,theStorm} from './finale-storm.mjs';
+import {fieldShot,holdTheField} from './finale-field.mjs';
+import {held,hush,sheen,theWave,warmth} from './finale-wave.mjs';
+import {lastOnTheField} from './finale-titan.mjs';
+import {approach,heading,lag,landing,theFlight} from './finale-flight.mjs';
+import {breath,gathering,theChoice} from './finale-choice.mjs';
+import {gateway,pace,spireAir,spires,steps} from './finale-gates.mjs';
+import {answers} from './finale-harbours.mjs';
+import {theBell} from './finale-bell.mjs';
+import {clockwork} from './war-field.mjs';
+import {corona} from './breach.mjs';
+import {spot} from './spots.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
@@ -26,25 +46,7 @@ export function endgameBeat(p){
  return p>=1.9?'branches':p>=1.846?'sacrifice':p>=1.775?'laststand':'battle';
 }
 const places={line:1.359,relay:1.459,hammer:1.583,field:1.648,tony:1.852,tree:1.947};
-const up=new Vector3(0,1,0),landing=new Vector3(26.5,0,1.55);
-// The tracking shot and the flying suit follow one path, expressed in
-// the command deck's upright frame. The pilot keeps driving underneath.
-function approach(course,p){
- const enter=ramp(p,1.67,1.692),bank=ramp(p,1.69,1.723),thrust=ramp(p,1.721,1.749);
- const dive=ramp(p,1.755,1.798),brake=ramp(p,1.777,1.798);
- const f=course.at(p*course.length-60+103*enter-14*bank+41*thrust,
-  16-10*enter-14*bank+15*thrust,26-6*enter+3*thrust);
- const base=course.point(places.tony),yaw=Math.atan2(-base.forward.x,-base.forward.z);
- const pos=f.p.sub(base.p).applyAxisAngle(up,-yaw).lerp(landing,dive);
- pos.y+=17*Math.sin(Math.PI*dive);
- const heading=Math.atan2(f.forward.x,f.forward.z)-yaw;
- const aim=Math.atan2(landing.x-pos.x,landing.z-pos.z);
- const facing=heading+(aim-heading)*ramp(p,1.748,1.771);
- return {base:base.p,yaw,pos,brake,
-  pitch:(1.24-.37*bank+.45*thrust)*(1-brake),
-  roll:.39*Math.sin(Math.PI*bank)-.54*Math.sin(Math.PI*thrust)+.45*Math.sin(Math.PI*dive),
-  turn:facing*(1-brake)+(1.34-TAU)*brake};
-}
+const up=new Vector3(0,1,0),dawn=new Color(0xfff1d8);
 function trackingShot(course,p){
  const {base,yaw,pos,pitch,turn,roll}=approach(course,p);
  const arc=ramp(p,1.735,1.787),land=ramp(p,1.781,1.798),close=ramp(p,1.796,1.805);
@@ -52,16 +54,18 @@ function trackingShot(course,p){
  // Orbit the shoulder line on a constant-radius arc. A linear chord
  // through the turn used to fly past the suit and lose it below frame.
  const chest=new Vector3(0,14,0).applyEuler(new Euler(pitch,turn,roll,'YXZ')).add(pos);
+ // When he kicks, the lens is left behind for a moment and has to catch up.
+ const left=lag(second(course,p)),way=left?heading(course,p):up;
  const settle=ramp(p,1.789,1.798);
- const look=chest.clone().lerp(new Vector3(36,15.55,2),settle);
- const eye=chest.add(new Vector3(radius*Math.sin(orbit),6+8*arc,radius*Math.cos(orbit)))
+ const look=chest.clone().addScaledVector(way,-3.4*left).lerp(new Vector3(36,15.55,2),settle);
+ const eye=chest.add(new Vector3(radius*Math.sin(orbit),6+8*arc,radius*Math.cos(orbit))).addScaledVector(way,-15*left)
   .lerp(new Vector3(34,17.5,35-5*close-90*Math.max(0,Math.min(p,1.817)-1.798)),settle);
  const world=v=>v.applyAxisAngle(up,yaw).add(base);
  const mix=ramp(p,1.81,1.817),snap=pose(course,takes[4],p);
  const blend=(v,target)=>world(v).lerp(new Vector3(...target),mix).toArray();
- const lens=39-6*land-5*close;
+ const lens=39-6*land-5*close+5*left;
  return {t:snap.t,eye:blend(eye.clone(),snap.eye),end:blend(eye,snap.end),look:blend(look,snap.look),
-  fov:lens+(snap.fov-lens)*mix,portraitFov:72+9*land+(snap.portraitFov-81)*mix};
+  fov:lens+(snap.fov-lens)*mix,portraitFov:72+9*land+3*left+(snap.portraitFov-81)*mix};
 }
 // Constant speed after a short, soft start. Unlike a ramp it is still moving
 // when it reaches its end, so a hold never settles before the next beat.
@@ -84,32 +88,26 @@ function lastShot(p){
  // A phone has no room to spare at the sides. Open the lens as the camera
  // comes in, or the one the snap is meant for leaves the picture.
  const room=5*study*(1-sink)+6*lean;
+ // Afterwards the lens sinks with him, stays where it is, and leaves the slope open for
+ // those who light their lamps again.
  return {
-  eye:[mix(31,19,20,26,29)+4.2*creep+1.5*lean-2.1*leave,mix(17.5,17,16,12,10)-.8*creep+.35*lean+.5*leave,
-   mix(35,26.8,40.5,30,23)-5.6*creep-2.9*lean+2.7*leave],
-  look:[mix(34.5,28.6,35.1,32.5,32),mix(15.2,18.9,14.9,8.5,8.9),mix(3,7,4,4,4)],
-  fov:mix(31,37,39,39,34),portraitFov:mix(79,72,81,70,58)+room
+  eye:[mix(31,19,20,21.6,22.4)+4.2*creep+1.5*lean-2.1*leave,mix(17.5,17,16,11,7.8)-.8*creep+.35*lean+.5*leave,
+   mix(35,26.8,40.5,41,39.6)-5.6*creep-2.9*lean+2.7*leave],
+  look:[mix(34.5,28.6,35.1,37,38.4),mix(15.2,18.9,14.9,9.8,8.9),mix(3,7,4,0,-2)],
+  portraitLook:[mix(34.5,28.6,35.1,33,33.6),mix(15.2,18.9,14.9,10.2,9.4),mix(3,7,4,0,-2)],
+  fov:mix(31,37,39,37,34),portraitFov:mix(79,72,81,68,63)+room+16*(ramp(p,1.819,1.834)-open)
  };
 }
-// Each throw has airtime and a hand-to-hand hold before the next one.
-const tosses=[[1.431,1.447],[1.451,1.465],[1.469,1.483]],throwHeight=17;
-const runnerMarks=[[-37,14],[37,10],[-30,-12],[30,-16]];
-const eased=u=>u*u*(3-2*u);
-function relayTime(p){
- const i=p<tosses[1][0]?0:p<tosses[2][0]?1:2;
- const [a,b]=tosses[i];
- return {i,u:ramp(p,a,b)};
-}
 const takes=[
- [1.337,1.381,places.line,37,[22,10,50],[30,11,44],[34.5,9,1],33,76],
- [1.419,1.493,places.relay,0,[-4,21,76],[2,18,45],[0,10,0],31,58],
- [1.549,1.606,places.hammer,33,[26,14,46],[34,15,31],[35,13,3],38,72],
- [1.619,1.674,places.field,38,[36,14,63],[39,12,55],[40,10.5,0],35,80],
+ [1.337,1.381,places.line],
+ [1.419,1.493,places.relay],
+ [1.549,1.606,places.hammer],
+ [1.619,1.674,places.field],
  [1.817,1.889,places.tony],
  [1.889,1.922,funeralAt],
  [1.922,1.951,places.tree,0,[-2,27,76],[-6,40,54],[-15,29,-4],45,68]
 ];
-function pose(course,take,p){
+function pose(course,take,p,calm){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
  // The landmark rig eases this value. Easing it here as well parked the
  // lens for seconds at both ends of every take.
@@ -118,47 +116,45 @@ function pose(course,take,p){
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
  if(at===places.tony||at===funeralAt){
   const shot=at===funeralAt?farewellShot(p):lastShot(p);
-  return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
+  return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),...(shot.portraitLook&&{portraitLook:point(shot.portraitLook)})};
+ }
+ const ours=at===places.line?lineShot:at===places.relay?relayShot:at===places.hammer?stormShot:at===places.field?fieldShot:null;
+ if(ours){
+  const shot=ours(calm?heldAt(p):second(course,p));
+  return {...shot,t:u,eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),portraitLook:point(shot.portraitLook??shot.look)};
  }
  const aim=look.slice();
- let widen=0,hold=0;
  if(at===places.tree){
   // Rise with the hand, then open back out along the deck under the arch.
-  widen=ramp(p,1.941,1.951);
+  const widen=ramp(p,1.941,1.951);
   aim[0]+=4*widen;
   aim[1]+=11*keeperRise(p)-5*widen;
   return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+11*widen,portraitFov:portraitFov+10*widen};
  }
- if(at===places.line)aim[1]+=4*(1-ramp(p,1.344,1.364));
- if(at===places.field){
-  const turn=ramp(p,1.628,1.652),check=ramp(p,1.632,1.648)*(1-ramp(p,1.653,1.672));
-  aim[0]=40+1.85*turn;aim[1]+=1.5*(1-turn);
-  return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov-10*check,portraitFov:portraitFov-18*check};
- }
- if(at===places.hammer){
-  // Open on both ends of the throw. Close on the catch, then give the
-  // answering bolt headroom without losing Steve's eyes or the shield.
-  const incoming=1-ramp(p,1.552,1.571),lift=ramp(p,1.578,1.591);
-  aim[0]+=11*incoming+lift;aim[1]+=7*incoming+3.1*lift;
-  widen=incoming;
- }
- if(at===places.relay){
-  const {i,u}=relayTime(p),a=runnerMarks[i],b=runnerMarks[i+1];
-  const arc=Math.sin(Math.PI*u);
-  aim[0]=(a[0]*(1-u)+b[0]*u)*1.02;
-  aim[1]=10+(throwHeight-1)*arc+2*ramp(p,1.45,1.469);
-  aim[2]=a[1]*(1-u)+b[1]*u;
-  widen=arc*arc;
-  // A phone needs far more lens for the throw than for the catch. Open once
-  // and stay half open between throws, so the picture stops pumping.
-  hold=.5*ramp(p,1.420,1.433)*(1-ramp(p,1.483,1.493));
- }
- return {t:u,eye:point(eye),end:point(end),look:point(aim),fov:fov+9*widen,portraitFov:portraitFov+32*(widen+(1-widen)*hold)};
+ return {t:u,eye:point(eye),end:point(end),look:point(aim),fov,portraitFov};
 }
-export function endgameShot(course,p){
+// With less motion the lens stands where it is at the second of the still, or it would follow
+// a throw that nobody makes.
+const heldAt=p=>stills.findLast(([from])=>p>=from)[1];
+// The second of the ride at p, as the armies count it.
+const clocks=new Map();
+function second(course,p){
+ let clock=clocks.get(course.length);
+ if(!clock)clocks.set(course.length,clock=clockwork(course.length));
+ return clock.at(p);
+}
+// A heavy blow throws the lens a hand's breadth, and it swings to rest. Only for
+// riders who want everything to move.
+function shaken(course,p,shot){
+ const {x,y}=jolt(second(course,p));
+ if(!x&&!y)return shot;
+ const r=course.point(p).right,move=(v,k)=>[v[0]+r.x*x*k,v[1]+y*k,v[2]+r.z*x*k];
+ return {...shot,eye:move(shot.eye,.35),end:move(shot.end,.35),look:move(shot.look,1),...(shot.portraitLook&&{portraitLook:move(shot.portraitLook,1)})};
+}
+export function endgameShot(course,p,motion){
  if(p>=1.721&&p<1.817)return trackingShot(course,p);
- const take=takes.find(([a,b])=>p>=a&&p<b);
- return take?pose(course,take,p):null;
+ const take=takes.find(([a,b])=>p>=a&&p<b),shot=take?pose(course,take,p,motion===false):null;
+ return shot&&motion===true?shaken(course,p,shot):shot;
 }
 export function endgameViews(course){
  return endgameChapters.map(([begin,preview,title,hint,transition],i)=>({
@@ -265,15 +261,18 @@ function polygon(s,c,...pts){
 // Aged battlefield armor: gold wraps the shoulders, with a heavy gorget,
 // broad sleeveless silhouette and a purple chin below cheek guards.
 const elbow=[-2.35,3.91,.4],wrist=[-2.53,2.73,.67];
-function drawTitan(s,detail,bracer=s){
+// `limbs` puts the same planes of arms and legs into sections of their own, so that
+// they can hang on shoulders and hips. With `shins` and `head` knees and neck turn too.
+function drawTitan(s,detail,bracer=s,limbs=null){
  const dark=0x25263a,suit=0x3c3b52,oldGold=0x956840,gold=0xc59556,lit=0xd9a96d,skin=0xaa6c96;
- const quads=(c,...verts)=>polygon(s,c,...verts);
- carve(s,[0x754666,0xa45d8c,skin,0x90517c],[
+ const head=limbs?.head??s;
+ const quads=(c,...verts)=>polygon(s,c,...verts),features=(c,...verts)=>polygon(head,c,...verts);
+ carve(head,[0x754666,0xa45d8c,skin,0x90517c],[
   [5.36,.54,.58,.27],[5.69,.88,.74,.20],[6.11,1.07,.90,.12],
   [6.79,.99,.83,.07],[7.23,.64,.61,.02]
  ],detail?7:5);
  carve(s,[dark,suit,suit],[[2.83,1.02,.65],[3.73,1.31,.74],[4.95,1.92,.96],[5.47,1.29,.76]],detail?6:5);
- carve(s,gold,[[6.57,1.17,.91,-.04],[6.94,1.13,.91,-.04],[7.40,.73,.69,.02]],detail?6:5);
+ carve(head,gold,[[6.57,1.17,.91,-.04],[6.94,1.13,.91,-.04],[7.40,.73,.69,.02]],detail?6:5);
  for(const d of [-1,1]){
   quads(oldGold,[d*.82,5.43,.34],[d*2.35,5.48,.31],[d*2.20,4.73,.68],[d*1.16,4.71,.98]);
   quads(gold,[d*1.06,5.29,-.61],[d*2.40,5.14,-.48],[d*2.35,5.48,.31],[d*.82,5.43,.34]);
@@ -281,43 +280,62 @@ function drawTitan(s,detail,bracer=s){
   quads(oldGold,[d*.83,5.37,.58],[d*1.16,4.7,.98],[d*.51,4.02,.925],[0,4.11,1.08],[0,5.27,.88]);
   quads(gold,[d*.76,5.23,.67],[d*1.07,4.73,1.005],[d*.46,4.38,1.075],[0,4.52,1.11],[0,5.11,.99]);
   quads(lit,[0,4.53,1.13],[d*.52,4.65,1.075],[d*.42,4.75,1.10],[0,4.65,1.14]);
-  quads(gold,[d*.76,6.87,.576],[d*1.10,6.60,.664],[d*.93,5.93,.726],[d*.71,5.76,.81],[d*.73,6.34,.87]);
-  quads(0x583349,[d*.11,6.405,.964],[d*.739,6.54,.91],[d*.654,6.30,.948],[d*.17,6.26,.97]);
-  quads(0xe1bdc8,[d*.22,6.363,1.003],[d*.63,6.41,.965],[d*.54,6.34,.99],[d*.24,6.30,1.005]);
-  quads(0xc187ad,[d*.06,6.35,1.04],[d*.17,6.14,1.046],[0,5.99,1.043]);
-  quads(0x4f2e42,[0,5.925,.99],[d*.53,5.99,.964],[d*.46,5.884,.98],[0,5.856,1.015]);
-  if(detail)for(let i=1;i<=3;i++){const x=d*i*.135;quads(0x764762,[x-.026,5.82,.993],[x+.018,5.82,.997],[x+.044,5.56,.939],[x+.001,5.58,.944]);}
-  s.beam(skin,[d*1.82,4.98,.03],[d*2.35,3.76,.39],1.13,.91);
+  features(gold,[d*.76,6.87,.576],[d*1.10,6.60,.664],[d*.93,5.93,.726],[d*.71,5.76,.81],[d*.73,6.34,.87]);
+  features(0x583349,[d*.11,6.405,.964],[d*.739,6.54,.91],[d*.654,6.30,.948],[d*.17,6.26,.97]);
+  features(0xe1bdc8,[d*.22,6.363,1.003],[d*.63,6.41,.965],[d*.54,6.34,.99],[d*.24,6.30,1.005]);
+  features(0xc187ad,[d*.06,6.35,1.04],[d*.17,6.14,1.046],[0,5.99,1.043]);
+  features(0x4f2e42,[0,5.925,.99],[d*.53,5.99,.964],[d*.46,5.884,.98],[0,5.856,1.015]);
+  if(detail)for(let i=1;i<=3;i++){const x=d*i*.135;features(0x764762,[x-.026,5.82,.993],[x+.018,5.82,.997],[x+.044,5.56,.939],[x+.001,5.58,.944]);}
+  const arm=limbs?limbs.arms[d<0?0:1]:s,leg=limbs?limbs.legs[d<0?0:1]:s,shin=limbs?.shins?.[d<0?0:1]??leg;
+  arm.beam(skin,[d*1.82,4.98,.03],[d*2.35,3.76,.39],1.13,.91);
   if(d<0)bracer.beam(oldGold,elbow,wrist,.81,.78);
-  else s.beam(oldGold,[2.35,3.91,.40],[2.53,2.73,.67],.81,.78);
-  s.beam(dark,[d*.60,3.09,.07],[d*.86,1.64,.29],1.12,.98);
-  s.beam(suit,[d*.86,1.76,.27],[d*.91,.32,.34],.87,.92);
-  quads(lit,[d*.52,1.73,.759],[d*1.19,1.71,.762],[d*1.13,1.12,.826],[d*.66,.91,.807]);
+  else arm.beam(oldGold,[2.35,3.91,.40],[2.53,2.73,.67],.81,.78);
+  leg.beam(dark,[d*.60,3.09,.07],[d*.86,1.64,.29],1.12,.98);
+  shin.beam(suit,[d*.86,1.76,.27],[d*.91,.32,.34],.87,.92);
+  polygon(shin,lit,[d*.52,1.73,.759],[d*1.19,1.71,.762],[d*1.13,1.12,.826],[d*.66,.91,.807]);
  }
 }
+const hipAt=d=>[d*.6,3.09,.07],shoulderAt=d=>[d*1.82,4.98,.03],kneeAt=d=>[d*.86,1.7,.28],ankleAt=d=>[d*.9,.5,.33];
 // Keep the original vertex coordinates for the ash shader. The same
 // hinged forearm gives the figure on the ridge a readable silhouette.
-export function titanRig(k,parent,name,x,y,z,scale){
+export function titanRig(k,parent,name,x,y,z,scale,limbs=null){
  const body=new Section(),bracer=new Section();
- drawTitan(body,true,bracer);
+ drawTitan(body,true,bracer,limbs);
  const figure=k.actor(parent,name,x,y,z,body);
  figure.scale.setScalar(scale);
- const arm=k.node(figure,...elbow,'Thanos lifts his forearm');
+ const joint=(at,label,section)=>{const node=k.node(figure,...at,label);k.actor(node,label+' plate',...at.map(v=>-v),section);return node};
+ const shoulders=limbs&&[-1,1].map((d,i)=>joint(shoulderAt(d),'Thanos shoulder '+d,limbs.arms[i]));
+ const arm=k.node(shoulders?.[0]??figure,...(limbs?elbow.map((v,i)=>v-shoulderAt(-1)[i]):elbow),'Thanos lifts his forearm');
  k.actor(arm,'Armour at the elbow',...elbow.map(v=>-v),bracer);
  const grip=k.node(arm,...wrist.map((v,i)=>v-elbow[i]),'Thanos wrist');
- return {figure,arm,grip};
+ return {figure,arm,grip,shoulders,joint};
 }
-function battleTitan(k,...args){
- const rig=titanRig(k,...args),s=new Section();
+// The last of the three also has knees, ankles and a neck (`loose`): he sits down.
+function battleTitan(k,parent,name,x,y,z,scale,loose=false){
+ const two=()=>[new Section(),new Section()],limbs={arms:two(),legs:two(),...(loose&&{shins:two(),boots:two(),head:new Section()})};
+ const rig=titanRig(k,parent,name,x,y,z,scale,limbs),s=new Section();
  for(const d of [-1,1]){
-  const x=.91*d;
+  const x=.91*d,s=(limbs.boots??limbs.legs)[d<0?0:1];
   s.hull(0x332c42,[[x-.53,0,-.17],[x+.53,0,-.17],[x+.53,0,1.17],[x-.53,0,1.17]],
    [[x-.41,.58,-.12],[x+.41,.58,-.12],[x+.41,.58,.87],[x-.41,.58,.87]],false);
   s.face(0xd6a04d,[x-.48,.13,1.12],[x+.48,.13,1.12],[x+.43,.26,1.06],[x-.43,.26,1.06]);
+ }
+ for(const d of [-1,1]){
   s.face(0xf4bb61,[0,3.97,1.03],[d*1.42,4.54,.75],[d*1.31,4.32,.83],[0,3.8,1.04]);
-  s.face('#fff3cc',[d*.18,6.37,1.028],[d*.63,6.43,.981],[d*.52,6.32,1.02],[d*.22,6.3,1.03]);
+  (limbs.head??s).face('#fff3cc',[d*.18,6.37,1.028],[d*.63,6.43,.981],[d*.52,6.32,1.02],[d*.22,6.3,1.03]);
  }
  k.faces(rig.figure,s);
+ // A joint further down the leg. What hangs on it keeps the place it was drawn at.
+ const next=(node,from,at,label,section)=>{const turn=k.node(node,...at.map((v,j)=>v-from[j]),label);k.actor(turn,label+' plate',...at.map(v=>-v),section);return turn};
+ rig.legs=[-1,1].map((d,i)=>{
+  const leg=rig.joint(hipAt(d),'Thanos stride '+d,limbs.legs[i]);
+  if(!loose)return {side:d,leg,sole:[d*.31,-3.09,.43,.53,.67]};
+  const shin=next(leg,hipAt(d),kneeAt(d),'Thanos knee '+d,limbs.shins[i]);
+  return {side:d,leg,shin,boot:next(shin,kneeAt(d),ankleAt(d),'Thanos ankle '+d,limbs.boots[i])};
+ });
+ if(loose)rig.head=rig.joint([0,5.5,-.05],'Thanos looks up',limbs.head);
+ rig.fist=k.node(rig.shoulders[1],.74,-2.4,.96,'Thanos fist');
+ rig.bracer=k.node(rig.arm,-.1,-.72,.32,'Thanos forearm guard');
  return rig;
 }
 function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
@@ -394,202 +412,58 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
  const thumbPad=k.node(grip,...thumbTip,'Tony thumb contact');
  return {glove,grip,fingers,thumbPad,fingerPad};
 }
-function landingBank(k,g,name,x,z,w,depth){
- const s=new Section(),l=x-w/2,r=x+w/2,a=z-depth/2,b=z+depth/2;
- const lip=[[l,0,a+2],[l+2,0,b-2],[r-3,0,b],[r,0,a]];
- s.face([0x544553,0x675259,0x444157,0x403848],...lip);
- for(let i=0;i<4;i++){
-  const u=lip[i],v=lip[(i+1)%4],drop=([x,,z],y)=>[x,y,z];
-  s.face(0x956656,u,v,drop(v,-.61),drop(u,-.61));
-  s.face(0x2c2a3a,drop(u,-.61),drop(v,-.61),drop(v,-16),drop(u,-16));
- }
- for(const t of [-1,1]){
-  const xx=x+t*w*.26;
-  s.face(0x342e41,[xx+2,.03,z],[xx-3,.03,b-2],[xx+.51,.03,z],[xx,.03,a+4]);
-  s.face(0x463947,[xx+1,.04,z-2],[xx+7,.04,z+1],[xx+2,.04,z]);
- }
- k.actor(g,name,0,0,0,s);
-}
-function shadows(k,g,...marks){
- const s=new Section();
- for(const [x,z,w] of marks){
-  s.face(0x221f31,[x-w,.063,z],[x-w*.55,.063,z+w*.37],[x+w,.063,z],[x+w*.48,.063,z-w*.51]);
- }
- k.faces(g,s);
-}
-function ruinedDeck(k,g,name,x,z,width,tone){
- const s=new Section(),u=width/2;
- const cut=[[-u+1,-10],[-u,-5],[-u+1.1,6],[-u+5.2,9.6],[u-4,10],[u-.8,7],[u,2],[u,-9]];
- const deck=(y,shift)=>cut.map(([a,b])=>[x+a*(1-shift),y,z+b*(1-shift)]);
- const top=deck(0,0),bottom=deck(-2.5,.12);
- for(let i=0;i<cut.length;i++){
-  const j=(i+1)%cut.length;
-  s.face(i%3?0x303346:0x4b4653,[x,0,z],top[i],top[j]);
-  s.face(i%2?0x242a3a:tone,bottom[i],top[i],top[j],bottom[j]);
- }
- // Tapered foundations connect the elevated deck to the dark bank below.
- for(const [side,depth] of [[-.46,-3.4],[.54,1.8]]){
-  const f=x+side*u,j=z+depth;
-  s.hull(0x222a39,[[f-2.9,-45,j-2],[f+3.1,-45,j-1.8],[f+3.2,-45,j+2],[f-3.2,-45,j+2.2]],
-   [[f-3.9,-1.9,j-3.08],[f+3.6,-1.9,j-2.5],[f+3.26,-1.9,j+2.28],[f-3.2,-1.9,j+2.47]],false);
- }
- const scratch=[
-  [[-11,-5],[-3,-4.0],[.7,-1.5],[5.5,-.9],[13,3.9]],
-  [[-.7,-2.3],[-1.5,1.9],[-5,6.1],[-4.6,9.1]],
-  [[-11.0,.7],[-7.6,2.2],[-7.0,4.3],[-4.6,5.7]],
-  [[11.5,-7],[9.8,-3.6],[5.2,-.6]],
- ];
- for(const [pathIndex,path] of scratch.entries())for(let i=1;i<path.length;i++){
-  const [[a,b],[c,d]]=[path[i-1],path[i]],scale=u/16;
-  s.face(0x171e30,[x+a*scale,.022,z+b],[x+c*scale,.023,z+d],[x+c*scale+.26,.029,z+d+.26],[x+a*scale+.22,.025,z+b+.14]);
-  if(pathIndex===0)s.face(0x78564e,[x+a*scale+.22,.025,z+b+.14],[x+c*scale+.26,.028,z+d+.26],[x+c*scale+.47,.029,z+d+.41],[x+a*scale+.34,.027,z+b+.19]);
- }
- // Broken concrete vanes are recessed below the actors' silhouette and
- // backed by the ships' dark water, never by an opaque backdrop.
- for(const [side,depth,h] of [[-7,-7,1.7],[9,-7.3,3.6],[13,-5,2.7],[-10,3.3,.87]]){
-  const f=x+side*u/16,j=z+depth;
-  const a=[f-2,0,j-1.2],b=[f+2,0,j-1.2],c=[f+1.3,0,j+1.2],d=[f-1.8,h,j-1.02];
-  s.face(0x3e3d4b,a,b,d);s.face(0x4a4855,b,c,d);s.face(0x575560,c,a,d);
- }
- k.actor(g,name,0,0,0,s);
-}
-// A cut through the same shelf all the way from the ridge to the lake.
-// The lip stays below the driving surface. Both the scree and the more
-// distant firelit ridge share its cross sections, even through the bend.
-function battlefield(k,course,group){
- const bank=k.node(group,0,0,0,'Battlefield · the broken escarpment');
- bank.userData.dynamic=true;
- const stations=[1.312,1.338,1.359,1.38,1.397,1.423,1.441,1.459,1.478,1.502,1.52,1.544,
-  1.565,1.583,1.599,1.619,1.632,1.648,1.666,1.691,1.714,1.735,1.757,1.776,1.791,1.811,1.832,1.852,1.869,1.887];
- for(const side of [-1,1]){
-  let s=new Section(),last;
-  for(const [i,at] of stations.entries()){
-   const f=course.point(at),r=new Vector3(-f.forward.z,0,f.forward.x).normalize();
-   const point=(x,h)=>f.p.clone().addScaledVector(r,side*x).addScaledVector(up,h).toArray();
-   const j=i*7+side*3+4,crag=(j*17%23),height=32+(j*43%97);
-   const section=[point(20,-55),point(20,-7),point(56,-3),point(78+crag,4+crag),
-    point(133+crag,crag*.4),point(210+j*19%62,height)];
-   if(last){
-    const shale=j%3?0x3c384b:0x494051,earth=j%2?0x28283b:0x353346;
-    s.face(0x232739,last[0],last[1],section[1],section[0]);
-    s.face([earth,shale,shale,earth],last[1],last[2],section[2],section[1]);
-    s.face(shale,last[2],last[3],section[2]);
-    s.face(j%2?0x655061:0x504358,last[3],section[3],section[2]);
-    s.face(0x352f46,last[3],last[4],section[4],section[3]);
-    s.face([0x443849,0x976670,0x574561],last[4],last[5],section[4]);
-    s.face([0x835969,0xc27976,0x574561],last[5],section[5],section[4]);
-   }
-   last=section;
-   if(i%6===5){k.faces(bank,s);s=new Section();}
-  }
- }
- // Shattered bays of the compound, alternating close to the rail and
- // against the far slope. The cut ends expose hot copper and bent spars.
- for(const [at,side,x,h,lean] of [
-  [1.37,-1,56,29,11],[1.416,1,35,23,-11],
-  [1.47,-1,77,20,9],[1.495,-1,24,14,8],
-  [1.549,-1,36,33,-15],[1.573,1,32,13,8],
-  [1.616,-1,27,21,-13],[1.667,1,63,21,9],
-  [1.715,1,38,19,-17],[1.746,-1,43,46,19],
-  [1.796,-1,26,20,-12],[1.827,1,36,21,9]
- ]){
-  const g=k.site(at),s=new Section();
-  bank.add(g);
-  const v=(u,y,z=0)=>[side*(x+u+Math.max(y,0)*.19),y,z];
-  const foot=v(0,-11),cap=v(0,h),tip=v(lean,h*.68,-2);
-  const a=v(-3.4,-10,3),b=v(4,-10,3),c=v(1.5,h-3,2),d=v(-2,h,2);
-  s.face([0x242333,0x392c3b,0x735360,0x514356],a,b,c,d);
-  s.face(0x242637,a,d,v(0,h,-3),v(0,-10,-5));
-  s.face(0x473847,b,c,v(0,h,-3),v(0,-10,-5));
-  s.face(0x996556,c,d,v(0,h,-3));
-  s.face('#f79358',v(-2,h-1,2.3),v(1.6,h-4,2.3),v(1.5,h-4.53,2.3),v(-2,h-1.47,2.3));
-  s.face(0x3b3349,cap,tip,v(lean,h*.68-2,-2),v(0,h-4));
-  s.face(0x91605a,v(0,h-1,1),v(lean,h*.68,-2),v(lean,h*.68,-4),v(0,h-1,-2));
-  s.face(0x77505a,foot,v(lean*.63,h*.74,-2),v(0,-9,2));
-  k.faces(g,s);
- }
- // The collapsed spans still meet their piers. Each torn end has an
- // exposed zigzag web and a thin strip of daylight between its chords.
- for(const [at,x,z,w,h,sag] of [
-  [1.359,61,-37,-33,27,-16],[1.397,-29,0,18,28,-8],
-  [1.459,-57,-46,44,25,-4],[1.459,45,-56,-35,29,-10],
-  [1.51,34,6,-27,31,-7],[1.583,69,-35,-34,21,-15],
-  [1.648,82,-40,-51,29,-21],[1.692,-34,0,30,37,-8],
-  [1.756,47,0,-31,29,-6],[1.852,61,-28.6,-43,20,-17]
- ]){
-  const g=k.site(at),s=new Section();
-  bank.add(g);
-  const p=(t,dy=0,dz=0)=>[x+w*t,h+sag*t+dy,z+dz];
-  const top=p(0),bottom=p(0,-h-14);
-  s.face(0x252738,bottom,p(0,0,-5),p(0,0,4));
-  s.face(0x503949,p(0,1,3),p(.14,.6,3),p(.22,-h-11,3),p(0,-h-11,3));
-  s.face(0x846059,top,p(.72,0),p(.72,0,-4),p(0,0,-4));
-  s.face(0x34283a,top,p(1),p(1,-1.4),p(0,-1.4));
-  s.face(0x3a3042,p(0,-5),p(.83,-5),p(.83,-6),p(0,-6));
-  s.face('#ffab6a',p(.15,-1.4,.06),p(1,-1.4,.06),p(.41,-1.73,.06));
-  for(let i=1;i<=4;i++){
-   const a=i*.166,b=a+.166,y=i%2?-5:-1;
-   const back=-.08-.04*(i%2);
-   s.face(0x9b6959,p(a,y,back),p(b,-6-y,back),p(b+.037,-6-y,back),p(a+.037,y,back));
-  }
-  k.faces(g,s);
- }
- return bank;
-}
 // Reinforcements arrive in waves on the empty shoulders between takes.
-// A warm opening, a line of spear tips and the glint on the shields read
-// from the driving line even when the driver never sees a Director shot.
-function reinforcements(k,bank){
- const aperture=new Section(),rank=new Section(),horizon=new Section();
- const rim=(i,r,z=0)=>[Math.cos(i*TAU/24)*r,Math.sin(i*TAU/24)*r,z];
- for(let i=0;i<24;i++){
-  horizon.face(['#ffad71','#6d3151','#6d3151'],[0,-.31,-.056],rim(i,1,-.056),rim(i+1,1,-.056));
-  aperture.face(i%4?'#ffbf55':'#fffacf',rim(i,.957,.04),rim(i+1,.957,.04),rim(i+1,1),rim(i,1));
-  aperture.face(['#fff2b7','#ffc43c','#e35733'],rim(i,1.02),rim(i+.11,1.02),rim(i+.64,1.08+(i%5)*.045));
-  if(i%4)aperture.face('#ff9859',rim(i,.907),rim(i+.84,.915),rim(i+.51,.941));
- }
- // The opposite ridge and its spires stay upright inside the turning rim.
- for(let i=0;i<13;i++){
-  const x=(i-6)*.124,h=(i*5%7)*.072+.06;
-  horizon.face('#542547',[x-.063,-.49,0],[x-.049,h-.19,0],[x+.04,h-.21,0],[x+.063,-.49,0]);
-  horizon.face('#ffc78e',[x-.052,h-.19,0],[x-.01,h-.074,0],[x+.04,h-.21,0]);
- }
- for(let i=13;i<=22;i++)horizon.face('#42203a',[0,-.21,.01],rim(i,.98,.01),rim(i+1,.98,.01));
- for(const [x,z,s] of [[-7,2,.83],[-3.7,4,.94],[.3,6,1.14],[4,3,.95],[7,1,.91]]){
-  const v=(dx,y,dz=0)=>[x+dx*s,y*s,z+dz];
-  spearGuard(rank,v);
- }
+// An opening with a rim like the edge of a sun and a row of lit projectors read
+// from the driving line even when the driver never sees a Director shot. Five of them hold the gate, and the Ferrylights run out
+// between them (see `relief` in war-scenes.mjs).
+function reinforcements(k,bank,{stage,ground,facing}){
+ const posts=[[-7,2,.83],[-3.7,4,.94],[.3,6,1.14],[4,3,.95],[7,1,.91]];
  // The passing sites never overlap. Reuse the rig and move it only in
  // the interval between waves, keeping a seek independent of frame time.
- const waves=[[1.412,-37,16,1.379],[1.537,-42,20,1.491],[1.632,-34,13,1.594],[1.708,42,19,1.67]]
-  .map(([at,x,r,begin])=>{
-   const marker=k.site(at,x);marker.removeFromParent();
-   return {marker,at,r,begin,side:Math.sign(x)};
-  });
- const ledge=new Section();
- ledge.face(0x453c4d,[-12,0,-4],[12,0,-4],[12,0,16],[-12,0,16]);
- ledge.face(0x342b40,[-12,0,16],[12,0,16],[11,-12,14],[-11,-12,14]);
- for(const d of [-1,1])ledge.face(0x493d4a,[12*d,0,-4],[12*d,0,16],[11*d,-12,14],[11*d,-12,-3]);
- const g=k.actor(bank,'Reinforcement ledge',...waves[0].marker.position.toArray(),ledge);
- g.rotation.y=waves[0].marker.rotation.y-waves[0].side*.38;
- const opening=k.actor(g,'Beyond the breach',0,12,0,horizon);
- const gate=k.actor(opening,'Reinforcement portal',0,0,0,aperture);
- const squad=k.actor(g,'Vanguard through the breach',0,0,0,rank);
- return p=>{
+ // The second one opens on the right: the sky on the left belongs to the
+ // belfry that comes down there. All of them stand on the field itself.
+ const waves=gates.map(([at,x,r,begin])=>{
+  const place=new Vector3(),yaw=facing(at,x,askew),lie=ground.place(at,x,place).clone().applyAxisAngle(up,-yaw);
+  return {place,yaw,at,r,begin,slope:new Quaternion().setFromUnitVectors(up,lie)};
+ });
+ const g=k.node(bank,...waves[0].place.toArray(),'Reinforcement ledge');
+ g.rotation.y=waves[0].yaw;
+ // The lip of the light lies on the edge of the picture, wherever that is while
+ // it grows. Its loops reach a quarter further out and stay off the road.
+ const opening=k.node(g,0,12,0,'Beyond the breach'),lip=.78;
+ // Beyond it the opposite ridge and its spires, and the shadows of those who come.
+ const people=waves.flatMap(({place,yaw,r},i)=>steps(stage,i,place,yaw,r).map(one=>({...one,pole:false})));
+ const land=gateway(opening,spires(people),{name:'The other side',high:'#6d3151',low:'#ffad71',mist:'#e58c60',thick:.17,pace:pace(people),air:spireAir()});
+ const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',84,g);
+ gate.mesh.position.z=.05;gate.mesh.userData.opticalOnly=true;gate.mesh.raycast=()=>{};
+ opening.add(gate.mesh);
+ const squad=lineGuards(g,posts.length,{name:'Vanguard through the breach',cloth:[0x302336],tabards:[0xc36c45]});
+ squad.mesh.scale.setScalar(1.12);
+ return (t,p,S)=>{
   // The last wave leaves on the cut to the flight, not during it.
   const wave=waves.find(({begin,at})=>p>begin-.015&&p<Math.min(at+.021,1.721));
   g.visible=!!wave;
   if(!wave)return;
-  const {marker,side,at,r,begin}=wave;
-  g.position.copy(marker.position);
-  g.rotation.y=marker.rotation.y-side*.38;
-  const open=ramp(p,begin,begin+.011),march=ramp(p,begin+.009,at+.002);
+  const {place,yaw,r,begin,slope}=wave;
+  g.position.copy(place);g.rotation.y=yaw;
+  const open=ramp(p,begin,begin+.011);
   opening.position.y=r*.8;
-  opening.scale.setScalar(Math.max(.001,open*r));
-  gate.rotation.z=side*(p-begin)*47;
-  squad.visible=march>0;
-  squad.scale.setScalar(.03+1.09*ramp(p,begin+.009,begin+.014));
-  squad.position.z=8*march;
+  opening.scale.setScalar(r);
+  land.set(t,S,ramp(open,0,.9));
+  gate.set(t,open);
+  opening.localToWorld(warmth.position.set(0,-.1,.4));warmth.power=2.3*open;
+  squad.mesh.quaternion.copy(slope);
+  squad.begin();
+  for(let i=0;i<posts.length;i++){
+   const [x,z,size]=posts[i],start=begin+.009+.001*Math.abs(i-2);
+   if(p<start)continue;
+   // Step through the surface at full size. It hides the first stride.
+   const stop=start+.006+z*.0015,left=(z+2)*(1-ramp(p,start,stop));
+   squad.at.position.set(x,0,z-left);squad.at.scale.setScalar(size*6.37/1.8);
+   if(left>0)squad.march(i,left);
+   else squad.put(i,'stand',0,'stand',squad.beat('stand',t),ramp(p,stop,stop+.004));
+  }
+  squad.end();
  };
 }
 
@@ -657,50 +531,20 @@ function kneel(tony,fold){
  const center=new Vector3(0,left.hip.position.y,0).applyQuaternion(tony.quaternion);
  tony.position.set(-.53*fold,lift-pelvis.y,-.32*fold).sub(center).multiplyScalar(tony.scale.x);
 }
-// Seed the flakes on actual armour facets. The upper rows break first,
-// like the grain test on the figure. Progress alone drives the wind so a
-// backwards seek restores the same silhouette and the same cloud.
-const titanFade=1.858,titanGone=1.870;
-function fallingAsh(k,stage,figure){
- const body=figure.children.find(o=>o.isMesh).geometry;
- const {position}=body.attributes,flakes=new Section(),drift=[];
- for(let i=0;i<196;i++){
-  const j=3*((i*83)%(body.index.count/3)),point=new Vector3();
-  for(let n=0;n<3;n++)point.add(new Vector3().fromBufferAttribute(position,body.index.getX(j+n)));
-  point.multiplyScalar(figure.scale.x/3).applyAxisAngle(up,-.22);
-  const size=.115+.41*(i*29%23)/23;
-  const tint=[0x453346,0xa88376,0x6c5061,0xdc9265,0x433648][i%5];
-  flakes.face(tint,[0,0,0],[size,0,0],[0,size,size]);
-  drift.push({point,size,start:titanFade+(1-point.y/17)*.0045+(i*31%37)*.0001,spin:i*2.4});
- }
- const ash=k.actor(stage,'Thanos breaks into ash',...figure.position.toArray(),flakes);
- const mesh=ash.children[0],attr=mesh.geometry.attributes.position;
- mesh.frustumCulled=false;
- return p=>{
-  ash.visible=p>=titanFade&&p<1.881;
-  if(!ash.visible)return;
-  for(const [i,{point,size,start,spin}] of drift.entries()){
-   const t=Math.max(0,Math.min(1,(p-start)/(.011+.0012*(i%4))));
-   const a=spin+t*10,r=size*Math.min(1,t*20)*(1-t*t);
-   const x=point.x+t*(6+i%16)+2.9*Math.sin(a)*t;
-   const y=point.y+t*(3+i%13)+t*Math.cos(a)*1.7,z=point.z+t*(i%9-3);
-   attr.setXYZ(3*i,x,y,z);
-   attr.setXYZ(3*i+1,x+r*Math.cos(a),y-r,z+r*Math.sin(a));
-   attr.setXYZ(3*i+2,x+r*Math.sin(a),y+r*.9,z+r*Math.cos(a));
-  }
-  attr.needsUpdate=true;
- };
-}
-function stages(k,{group,course,scene,sky}){
+// When the wind has him, and when there is nothing left to see of him. The ash is on its
+// way for a little longer (finale-titan.mjs).
+const titanFade=1.858,titanGone=1.870,ashGone=1.881;
+function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
- const escarpment=battlefield(k,course,group);
- const assemble=reinforcements(k,escarpment),{dive,fly}=raiders(k,escarpment);
+ const {bank:escarpment,ground,light,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
+ const meadows=grass(escarpment,stage,course),capes=[],shock=shocks(course,stage),trodden={value:0},earth=scars(escarpment,stage,course,trodden);
+ const assemble=reinforcements(k,escarpment,{stage,ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),others=answers(escarpment,stage),runaway=theBell(escarpment,stage),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
- ruinedDeck(k,line,'Broken field stones under the line',35,2,32,0x414057);
- shadows(k,line,[25,1,4],[34,5,4],[45,0,5]);
- const {figure:titan,arm:lineGuard}=battleTitan(k,line,'Thanos descends',45,0,0,2.4);
- const captain=actor(k,line,'Captain America holds the line',25,0,1,0x3965a4,1.86,true);
+ const titan=battleTitan(k,line,'Thanos descends',45,0,0,2.4),faces=[new Section(),new Section()];
+ // Face and headgear turn on the neck, so that they can look at who is coming.
+ const neck=(figure,name,features)=>{const turn=k.node(figure,0,5.55,0,name+' looks');k.actor(turn,name+' head',0,-5.55,0,features);figure.userData.neck=turn};
+ const captain=actor(k,line,'Captain America holds the line',25,0,1,0x3965a4,1.86,true,faces[0]);
  const cap=new Section();
  for(const [shade,size,z] of [[0xaa3b42,1.73,1.15],[0xd5dbe7,1.39,1.17],[0xaa3b42,1.08,1.19],[0x315387,.71,1.21]])
   disc(cap,shade,0,0,z-.82,size,size,14);
@@ -708,33 +552,34 @@ function stages(k,{group,course,scene,sky}){
   const a=i*TAU/10,b=(i+1)*TAU/10,r=i%2?.17:.4,s=i%2?.4:.17;
   cap.face(0xe8eefa,[0,0,.41],[r*Math.sin(a),r*Math.cos(a),.41],[s*Math.sin(b),s*Math.cos(b),.41]);
  }
- const shieldHand=captain.userData.limbs[0],shield=k.actor(captain,'Shield against the descent',0,0,0,cap);
+ const shield=k.actor(captain,'Shield against the descent',0,0,0,cap);
  const stripes=new Section();
- stripes.face(0xe4a782,[-.47,5.89,.88],[.47,5.89,.88],[.59,6.23,.95],[-.59,6.23,.95]);
+ faces[0].face(0xe4a782,[-.47,5.89,.88],[.47,5.89,.88],[.59,6.23,.95],[-.59,6.23,.95]);
  for(const d of [-1,1]){
-  stripes.face('#f4faff',[d*.03,7.05,.85],[d*.33,6.6,.935],[d*.17,6.6,.935],[0,6.91,.86]);
+  faces[0].face('#f4faff',[d*.03,7.05,.85],[d*.33,6.6,.935],[d*.17,6.6,.935],[0,6.91,.86]);
   stripes.face(0xffffff,[0,4.07,.99],[d*.2,4.98,1],[d*.91,4.96,.93],[0,4.57,1]);
   stripes.face(0xc24249,[d*.14,3.28,.79],[d*.38,3.28,.79],[d*.46,4.01,.9],[d*.14,4.01,.92]);
  }
  stripes.face(0xffffff,[0,5.48,.97],[-.59,4.25,.97],[.59,4.25,.97]);
- k.faces(captain,stripes);
- const thor=actor(k,line,'Thor with Stormbreaker',34,0,5,0x425275,1.99,true);
+ k.faces(captain,stripes);neck(captain,'Captain America',faces[0]);
+ const thor=actor(k,line,'Thor with Stormbreaker',34,0,5,0x425275,1.99,true,faces[1]);
  const thunder=new Section();
- carve(thunder,0xb98558,[[5.93,.88,.69,-.11],[6.59,1.07,.91,-.14],[7.13,.76,.66,-.12]],6);
- thunder.face(0x8a243c,[-1.52,5.53,-.94],[1.51,5.53,-.91],[1.62,.54,-1.57],[-2.47,.69,-2.19]);
- thunder.face(0x724238,[-.69,6.21,.85],[.65,6.21,.85],[.4,5.55,.93],[0,5.27,1.02]);
- for(const d of [-1,1])thunder.face(0xc9945b,[d*.6,6.88,.63],[d*1.04,6.69,.16],[d*1.49,5.18,.68],[d*.82,5.62,.58]);
+ carve(faces[1],0xb98558,[[5.93,.88,.69,-.11],[6.59,1.07,.91,-.14],[7.13,.76,.66,-.12]],6);
+ capes.push(cape(k,thor,'Cape in the wind',{top:[[-1.52,5.53,-.94],[1.51,5.53,-.91]],hem:[[-2.47,.69,-2.19],[1.62,.54,-1.57]],
+  tones:[0x8a243c,0x7a1f38,0x96293f],reach:3.4,lift:1.3,side:1.5,right:course.point(places.line).right}));
+ faces[1].face(0x724238,[-.69,6.21,.85],[.65,6.21,.85],[.4,5.55,.93],[0,5.27,1.02]);
+ for(const d of [-1,1])faces[1].face(0xc9945b,[d*.6,6.88,.63],[d*1.04,6.69,.16],[d*1.49,5.18,.68],[d*.82,5.62,.58]);
  for(const x of [-.67,.67])for(const y of [4.29,5.1])disc(thunder,0xb2b9ce,x,y,1.03,.28,.28,6);
- k.faces(thor,thunder);
+ k.faces(thor,thunder);neck(thor,'Thor',faces[1]);
  const thorArm=thor.userData.limbs.find(j=>j.side===1),axe=new Section();
  axe.beam(0x805943,[0,-.64,0],[0,2.53,0],.15,.13);
  axe.hull(0xb0bac1,[[0,1.93,-.15],[.85,1.74,-.13],[1.31,2.52,-.08],[0,2.71,-.14]],
   [[0,1.93,.15],[.85,1.74,.13],[1.31,2.52,.08],[0,2.71,.14]]);
  k.faces(thorArm.grip,axe);
+ thor.userData.edge=k.node(thorArm.grip,1.12,2.2,0,'Stormbreaker edge');
+ const fight=holdTheLine(line,{titan,captain,thor,shield,hill:plot(course,stage,stands[0]).under(95,-70)});
 
  const relay=make(places.relay,'Gauntlet relay across the landing');
- for(const d of [-1,1])landingBank(k,relay,'Fractured relay bank',34*d,0,30,50);
- shadows(k,relay,...runnerMarks.map(([x,z])=>[x,z,5]));
  const runners=[],mantles=[],heads=[];
  for(const [i,[c,name]] of [[colors.teal,'Valkyrie'],[colors.red,'Wanda'],[colors.blue,'Captain Marvel'],[colors.ink,'Shuri']].entries()){
   const [x,z]=runnerMarks[i];
@@ -761,11 +606,12 @@ function stages(k,{group,course,scene,sky}){
    for(const d of [-1,1]){
     features.face(0x883345,[d*.58,7.02,.73],[d*1.06,6.66,.33],[d*1.46,4.83,.65],[d*.87,5.54,.79]);
    }
+   // In front of the open palm, or the hand shows as a dark square in it.
    const magic=new Section();
-   disc(magic,'#ff4565',0,0,.15,.54,.57,7);
-   disc(magic,'#ffc4aa',0,.1,.19,.29,.34,6);
+   disc(magic,'#ff4565',0,-.3,.55,.54,.57,7);
+   disc(magic,'#ffc4aa',0,-.2,.59,.29,.34,6);
    for(let i=0;i<12;i++){
-    const v=(j,r)=>[r*Math.cos(j*TAU/12),r*Math.sin(j*TAU/12),.17];
+    const v=(j,r)=>[r*Math.cos(j*TAU/12),r*Math.sin(j*TAU/12)-.3,.57];
     magic.face('#ff567d',v(i,.76),v(i+.75,.83),v(i+1,.72),v(i,.69));
    }
    k.faces(silhouette.userData.limbs[0].grip,magic);
@@ -793,11 +639,9 @@ function stages(k,{group,course,scene,sky}){
   if(i<2){
    // A split hem trails the shoulder turn. Pivot at the neck seam so
    // the fabric can lift behind the planted feet on the follow-through.
-   const cloth=new Section(),dyes=i?[0x7c1537,0xbc3352]:[0x405b8a,0x9db5e1];
-   const hem=j=>[(j-2)*1.19,-4.48+(j%2)*.37,-1.9-(j%2)*.61];
-   const seam=j=>[(j-2)*.71,0,0];
-   for(let j=0;j<4;j++)cloth.face(dyes[j%2],seam(j),seam(j+1),hem(j+1),hem(j));
-   mantles.push(k.actor(silhouette,name+' mantle',0,5.24,-.58,cloth));
+   const cloth=cape(k,silhouette,name+' mantle',{y:5.24,z:-.58,top:[[-1.42,0,0],[1.42,0,0]],hem:[[-2.38,-4.48,-2.1],[2.38,-4.48,-2.1]],
+    tones:i?[0x7c1537,0xbc3352]:[0x405b8a,0x9db5e1],cols:4,ragged:.37,reach:2.9,lift:1.2,side:i?-1.2:1.2,right:course.point(places.relay).right});
+   mantles.push(cloth.node);capes.push(cloth);
   }
   // Reuse the authored face and headgear around the neck seam. One
   // shared pivot keeps the crown, eyes and hair together through a nod.
@@ -817,21 +661,11 @@ function stages(k,{group,course,scene,sky}){
  // The grip is on the inside lining. Leave the runner's fingers inside
  // the shell even as the recipient folds their wrist on the catch.
  for(const shell of gauntlet.children)shell.position.z=.37;
- // Three tapered gold streaks start on the flying cuff. They collapse
- // into each new grip rather than persisting through the catch.
- const streaks=new Section();
- for(const d of [-1,0,1]){
-  const base=d*.83;
-  streaks.face(['#fff5b4','#ffc668','#be6041'],[0,base-.14,0],[0,base+.12,0],[d?8:11,base*1.65,0]);
- }
- const trail=k.actor(relay,'Gauntlet flight streaks',-37,8,14,streaks);
+ const pass=passOn(k,relay,{runners,heads,mantles,glove:gauntlet});
 
  const hammer=make(places.hammer,'Steve catches Mjolnir');
- landingBank(k,hammer,'Shattered hammer landing',34,0,32,27);
- shadows(k,hammer,[32,1,6]);
  const steveMount=k.node(hammer,32,0,1);
  const steve=hero(k,steveMount,'catch',1.33);
- const {hinge:steveArm,grip:steveGrip}=steve.userData.actingArm;
  const iron=new Section();
  iron.hull(0xa8b7cc,[[-2.25,3.35,-.76],[2.25,3.35,-.76],[2.25,3.35,.76],[-2.25,3.35,.76]],
   [[-1.99,5.02,-.67],[1.99,5.02,-.67],[1.99,5.02,.67],[-1.99,5.02,.67]]);
@@ -858,82 +692,62 @@ function stages(k,{group,course,scene,sky}){
   strap.face(0x754333,cord(i),cord(i+1),edge(i+1),edge(i));
  }
  const loop=k.actor(club,'Mjolnir wrist loop',0,-.87,0,strap);
- const surgeShape=new Section();
- // Scale the bolt about its contact on the hammer, never about the hand.
- const bolt=[[0,0,0],[.94,1.9,.12],[.23,2.24,.37],[2.1,4.16,.14],[1.4,5.1,.19],
-  [3.74,7.2,.24],[1,10.5,.41],[2.9,15.5,.35],[1.6,20.7,.47],[4.5,26,.38]];
- function fork(path,width,tint){
-  const edge=([x,y,z],d)=>[x+width*d,y,z];
-  for(let i=1;i<path.length;i++){
-   const a=path[i-1],b=path[i];
-   surgeShape.face(tint,edge(a,-1),edge(a,1),edge(b,1),edge(b,-1));
-  }
- }
- fork(bolt,.19,'#83eaff');
- fork(bolt.map(([x,y,z])=>[x,y,z+.032]),.075,'#ffffff');
- fork([bolt[2],[-1.9,3.1,.35],[-1.3,3.45,.24],[-5.6,5,.35]],.085,'#a1ebff');
- fork([bolt[3],[4.1,3.8,.2],[3.5,3.36,.18],[6.2,2.2,.26]],.09,'#bffaff');
- const surge=k.actor(club,'Lightning answers Mjolnir',0,4.93,0,surgeShape);
+ const storm=theStorm(k,hammer,{steve,mount:steveMount,club,loop,course,place:plot(course,stage,stands[5])});
 
  const field=make(places.field,'The team holds the field');
- ruinedDeck(k,field,'Broken battlefield approach',38,0,42,0x3f4758);
- shadows(k,field,[24,-5,4],[33,4,5],[48,2,4],[61,-14,6]);
- const rear=new Section();
- rear.hull(0x3b354d,[[14,-36,-16],[78,-36,-16],[78,-36,-8],[14,-36,-8]],
-  [[20,0,-19],[75,0,-19],[74,0,-8],[18,0,-8]],false);
- rear.face(0x414254,[20,0,-19],[75,0,-19],[74,0,-8],[18,0,-8]);
- k.faces(field,rear);
- const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x80b568,2.17,true);
+ // All three of them look at whoever they are dealing with.
+ const looks=[new Section(),new Section(),new Section()];
+ const hulk=actor(k,field,'Hulk holds the line',32,0,4,0x80b568,2.17,true,looks[0]);
  hulk.scale.x*=1.16;
  const smash=new Section();
  smash.face(0x574365,[-1.2,3.05,.85],[1.2,3.05,.85],[1.31,3.52,.91],[-1.31,3.52,.91]);
- smash.face(0x303b33,[-.86,6.62,.69],[.86,6.62,.69],[.72,7.03,.58],[-.69,7.12,.58]);
- smash.face(0x60783f,[-.79,6.48,.86],[.80,6.48,.86],[.61,6.25,.925],[-.61,6.25,.925]);
+ looks[0].face(0x303b33,[-.86,6.62,.69],[.86,6.62,.69],[.72,7.03,.58],[-.69,7.12,.58]);
+ looks[0].face(0x60783f,[-.79,6.48,.86],[.80,6.48,.86],[.61,6.25,.925],[-.61,6.25,.925]);
  for(const d of [-1,1]){
   smash.face(0x9ab66b,[d*.08,5.27,.93],[d*1.51,5.46,.93],[d*1.07,4.62,1.06],[0,4.52,1.08]);
   smash.face(0x648f4a,[d*.08,4.49,1.08],[d*1.07,4.62,1.06],[d*.62,4.29,.99],[0,4.21,.98]);
   smash.face(0x628646,[d*.18,4.05,.97],[d*.71,4.17,.96],[d*.53,3.84,.89],[d*.19,3.78,.92]);
-  smash.face(0x303b33,[d*.26,6.73,.67],[d*.67,7.07,.58],[d*1.03,6.65,.43],[d*.91,6.16,.38]);
-  smash.face(0x293930,[d*.11,6.32,.957],[d*.68,6.46,.934],[d*.51,6.31,.954],[d*.16,6.24,.97]);
+  looks[0].face(0x303b33,[d*.26,6.73,.67],[d*.67,7.07,.58],[d*1.03,6.65,.43],[d*.91,6.16,.38]);
+  looks[0].face(0x293930,[d*.11,6.32,.957],[d*.68,6.46,.934],[d*.51,6.31,.954],[d*.16,6.24,.97]);
   const fist=new Section();
   fist.hull(0x79a863,[[-.41,-.43,-.32],[.41,-.43,-.32],[.41,-.43,.39],[-.41,-.43,.39]],
    [[-.47,.24,-.40],[.47,.24,-.40],[.47,.24,.41],[-.47,.24,.41]]);
   k.faces(hulk.userData.limbs.find(j=>j.side===d).grip,fist);
  }
- k.faces(hulk,smash);
- const rhodey=actor(k,field,'Rhodey · War Machine covers Hulk',24,0,-4,0x525d70,1.86,true);
+ k.faces(hulk,smash);neck(hulk,'Hulk',looks[0]);
+ const rhodey=actor(k,field,'Rhodey · War Machine covers Hulk',24,0,-4,0x525d70,1.86,true,looks[1]);
  const rhodeyArmor=new Section();
- rhodeyArmor.face(0xadb2ba,[-.69,6.61,.89],[.67,6.61,.89],[.57,5.90,.92],[-.53,5.90,.92]);
- rhodeyArmor.face('#e99a92',[-.57,6.45,.925],[.57,6.45,.925],[.48,6.34,.95],[-.48,6.34,.95]);
+ looks[1].face(0xadb2ba,[-.69,6.61,.89],[.67,6.61,.89],[.57,5.90,.92],[-.53,5.90,.92]);
+ looks[1].face('#e99a92',[-.57,6.45,.925],[.57,6.45,.925],[.48,6.34,.95],[-.48,6.34,.95]);
  rhodeyArmor.face(0xa3afbd,[-1.53,5.25,.93],[1.53,5.25,.93],[.88,4.27,.94],[-.88,4.27,.94]);
  rhodeyArmor.face('#e8ebed',[0,5.04,.96],[.24,4.74,.98],[0,4.46,.98],[-.24,4.74,.98]);
  // Receiver, strut and barrel share a visible mount through the rear shoulder.
  rhodeyArmor.beam(0x293146,[-1.04,4.92,-.67],[-1.36,5.95,-.75],.56);
  rhodeyArmor.beam(0x424954,[-1.36,5.95,-.80],[-1.52,6.12,.86],.53);
  rhodeyArmor.beam(0x9da5af,[-1.50,6.10,.61],[-1.61,6.14,1.39],.34);
- k.faces(rhodey,rhodeyArmor);
- const giant=actor(k,field,'Ant-Man braces the rear line',48,0,-15,0xa23451,2.55,true);
+ k.faces(rhodey,rhodeyArmor);neck(rhodey,'Rhodey',looks[1]);
+ const giant=actor(k,field,'Ant-Man braces the rear line',48,0,-15,0xa23451,2.55,true,looks[2]);
  const suit=new Section();
- suit.face(0x899cac,[-.87,6.73,.879],[.87,6.73,.879],[.60,5.90,.98],[-.60,5.90,.98]);
- suit.face(0x36334e,[-.69,6.60,.915],[.70,6.60,.915],[.51,6.24,1.013],[-.51,6.24,1.013]);
- suit.face('#eba490',[-.56,6.50,.959],[-.12,6.44,1.017],[-.19,6.35,1.022],[-.52,6.38,.975]);
- suit.face('#eba490',[.56,6.50,.959],[.12,6.44,1.017],[.19,6.35,1.022],[.52,6.38,.975]);
+ looks[2].face(0x899cac,[-.87,6.73,.879],[.87,6.73,.879],[.60,5.90,.98],[-.60,5.90,.98]);
+ looks[2].face(0x36334e,[-.69,6.60,.915],[.70,6.60,.915],[.51,6.24,1.013],[-.51,6.24,1.013]);
+ looks[2].face('#eba490',[-.56,6.50,.959],[-.12,6.44,1.017],[-.19,6.35,1.022],[-.52,6.38,.975]);
+ looks[2].face('#eba490',[.56,6.50,.959],[.12,6.44,1.017],[.19,6.35,1.022],[.52,6.38,.975]);
  suit.face(0x343648,[-1.40,5.21,.93],[1.42,5.21,.93],[.82,3.67,.91],[-.83,3.67,.91]);
  for(const d of [-1,1]){
-  suit.beam(0x9cb1c2,[d*.89,6.42,.18],[d*1.12,7.41,.09],.14);
-  suit.face(0xbacabf,[d*.77,6.29,.91],[d*.23,5.77,.97],[d*.3,6.12,.98]);
+  looks[2].beam(0x9cb1c2,[d*.89,6.42,.18],[d*1.12,7.41,.09],.14);
+  looks[2].face(0xbacabf,[d*.77,6.29,.91],[d*.23,5.77,.97],[d*.3,6.12,.98]);
   suit.face(0x9f3041,[d*1.21,5.07,1],[d*.7,4.39,1.01],[d*.47,4.63,1.02]);
   suit.face(0x8c98ad,[d*.77,4.61,1.01],[d*1.38,5.28,.98],[d*.68,4.08,1.03],[d*.24,3.95,1.04]);
   suit.face(0x343648,[d*.17,3.64,.97],[d*1.08,3.65,.84],[d*1.19,3.28,.77],[d*.17,3.26,.88]);
  }
  disc(suit,0xc5c8d2,0,3.47,.98,.31,.31,8);
  disc(suit,'#f87b64',0,3.47,1,.2,.2,8);
- disc(suit,0x211f38,0,6,.98,.23,.21,6);
- disc(suit,0xc8dae4,0,6,1,.135,.13,6);
- k.faces(giant,suit);
+ disc(looks[2],0x211f38,0,6,.98,.23,.21,6);
+ disc(looks[2],0xc8dae4,0,6,1,.135,.13,6);
+ k.faces(giant,suit);neck(giant,'Ant-Man',looks[2]);
  const portalShip=group.parent?.getObjectByName('Leviathan');
  const distant=distantBattle(k,{course,bank:escarpment,field,giant,portalShip});
- const {figure:foe,arm:counter,grip:block}=battleTitan(k,field,'Thanos held back',47.5,0,2,2.14);
+ const foe=battleTitan(k,field,'Thanos held back',47.5,0,2,2.14),{grip:block}=foe;
  const guardHand=new Section();
  // A clenched version of the travelling gold shell. Reuse its six
  // sockets on the back of the fist and leave the contact knuckle clear.
@@ -961,11 +775,10 @@ function stages(k,{group,course,scene,sky}){
   streak.face(['#ff804b','#fff3a6','#ffbe59'],[d*.15,0,0],[0,.11,1],[0,-.11,1]);
  }
  const tracer=k.actor(field,'Cover fire',24,9,-5,streak);
+ const duel=holdTheField(k,field,{hulk,rhodey,giant,titan:foe,distant,clash,muzzle,tracer,dive,knuckle,palm});
 
  const snap=make(places.tony,'Tony’s last snap');
  const firstWave=enemyWave(k,snap);
- ruinedDeck(k,snap,'Ruined command deck with fractured copper seams',34,2,34,0x48424e);
- shadows(k,snap,[26.5,1.55,6]);
  const tonyMount=k.node(snap,...landing.toArray(),'Tony’s approach');
  const tony=hero(k,tonyMount,'snap',1.42);
  tonyMount.rotation.order='YXZ';
@@ -982,15 +795,7 @@ function stages(k,{group,course,scene,sky}){
  const stones=k.actor(snap,'Six Stones between the armours',...landing.toArray(),inlay);
  const facets=stones.children[0];
  facets.material=facets.material.clone();
- const thrust=new Section();
- for(const d of [-1,1]){
-  const x=d*2.6,z=d*1.25+.33;
-  for(let i=0;i<6;i++){
-   const bell=a=>[x+.72*Math.cos(a*TAU/6),.12,z+.72*Math.sin(a*TAU/6)];
-   thrust.face(['#97cfff','#faffff','#ffffff'],[x,-4.6,z],bell(i),bell(i+1));
-  }
- }
- const jets=k.actor(tony,'Tony’s boot jets',0,0,0,thrust);
+ const soaring=theFlight(snap,{course,stage,tony});
  const pulse={value:0};
  const impulse=new Mesh(new PlaneGeometry(5.4,5.4),new ShaderMaterial({
   uniforms:{pulse},transparent:true,depthWrite:false,side:DoubleSide,blending:AdditiveBlending,
@@ -1000,7 +805,7 @@ function stages(k,{group,course,scene,sky}){
    void main(){
     vec2 d=(sparkUV-.5)*2.;float angle=atan(d.y,d.x);
     float rim=1.-smoothstep(.011,.072,abs(length(d)-.75));
-    float breaks=.36+.64*pow(.5+.5*sin(angle*8.+.4),8.);
+    float breaks=.36+.64*pow(max(.5+.5*sin(angle*8.+.4),0.),8.);
     float rays=pow(abs(cos(angle*3.+.4)),14.);
     float spark=1.-smoothstep(.02,.15+.62*rays,length(d));
     float crack=spark*pulse*pulse+exp(-16.*dot(d,d))*.66;
@@ -1009,37 +814,17 @@ function stages(k,{group,course,scene,sky}){
  }));
  impulse.name='Arc of Tony’s snap';impulse.userData.opticalOnly=true;impulse.raycast=()=>{};
  tonyGrip.add(impulse);
- const {figure:vanishing,arm:guard,grip:titanGrip}=battleTitan(k,snap,'Thanos after Tony’s snap',45,0,-1,2.3);
- const {glove:gauntletShell}=armoredGauntlet(k,titanGrip,'Thanos retains the gauntlet',0,.84,.23,1,null);
- const disintegrate={value:0},deckHeight={value:snap.position.y};
- vanishing.traverse(o=>{
-  if(!o.isMesh)return;
-  o.material=o.material.clone();
-  o.material.onBeforeCompile=sh=>{
-   sh.uniforms.disintegrate=disintegrate;
-   // Compare all parts in one vertical frame, including the moving
-   // forearm and the empty shell. Keep the grain glued to its own facets.
-   sh.uniforms.deckHeight=deckHeight;
-   sh.vertexShader='varying vec3 dustPos; varying float ashHeight; uniform float deckHeight;\n'+
-    sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n dustPos=position; ashHeight=(modelMatrix*vec4(position,1.)).y-deckHeight;');
-   sh.fragmentShader='uniform float disintegrate;varying vec3 dustPos; varying float ashHeight;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
-    vec3 cell=floor(dustPos*6.);
-    float grain=fract(sin(dot(cell,vec3(17.7,67.2,43.4)))*43158.55);
-    float gate=grain*.43+.56*(1.-clamp(ashHeight/20.,0.,1.));
-    if(disintegrate>gate)discard;
-    // A thin hot edge on surviving facets marks the advancing break.
-    float ember=(1.-smoothstep(.005,.065,gate-disintegrate))*smoothstep(.01,.18,disintegrate);
-    outgoingLight=mix(outgoingLight,vec3(.09,.05,.08),disintegrate*.8)+vec3(1.,.39,.1)*ember;
-    #include <opaque_fragment>`);
-  };
- });
+ const defeated=battleTitan(k,snap,'Thanos after Tony’s snap',45,0,-1,2.3,true),{figure:vanishing}=defeated;
+ const {glove:gauntletShell}=armoredGauntlet(k,defeated.grip,'Thanos retains the gauntlet',0,.84,.23,1,null);
+ const last=lastOnTheField(k,snap,defeated,gauntletShell);
  // Keep Tony's red armour distinct from the heavy glove across the gap.
  const plates=[];
  fist.traverse(o=>{
   if(!o.isMesh)return;
   o.material=o.material.clone();plates.push(o.material);
  });
- function reach(p,resolve,after){
+ const choice=theChoice(snap,{stones,fist,hand,shell:gauntletShell,plates,sockets}),air={lean:0,nod:0};
+ function reach(t,p,resolve,after){
   const withdraw=ramp(p,1.81,1.817),ready=1-withdraw;
   const extend=ramp(p,1.797,1.805),take=ramp(p,1.805,1.81);
   if(p<1.817){
@@ -1052,20 +837,15 @@ function stages(k,{group,course,scene,sky}){
    tonyArm.rotation.set((-1.32+2.3*brake-.36*extend)*ready+.48*withdraw,
     -.19-.23*extend*ready,-.37*withdraw);
    fist.rotation.y=-1.12*extend*ready;
-   jets.scale.set(1,(1-brake)*(1+.8*ramp(p,1.721,1.75)),1);
   }else{
-   tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);jets.scale.setScalar(0);
-   tony.userData.helmet.rotation.set(.19*Math.sin(resolve*Math.PI)+.51*after,
+   tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);
+   tony.userData.helmet.rotation.set(.19*Math.sin(resolve*Math.PI)+.51*after+air.nod,
     .52*(1-resolve)+.24*resolve-.34*after,.06*resolve+.2*after);
   }
-  jets.visible=p<1.798;
+  // The body is where it belongs, so the legs can find their feet.
+  if(p>=1.81&&!after){const W=stage.clock.at(p);soaring.sways(W,tonyMount);soaring.stands(W)}
   for(const plate of plates)plate.color.setRGB(1,1-.88*ready,1-.72*ready).multiplyScalar(1-.67*after);
 
-  const inspect=ramp(p,1.812,1.826)*(1-ramp(p,1.846,1.861));
-  const hold=ramp(p,1.766,1.798)*ready+.74*inspect;
-  guard.rotation.set(-2.1*hold,.28*hold,-.32*hold);
-  titanGrip.quaternion.copy(guard.quaternion).invert();
-  gauntletShell.rotation.z=.57*inspect;
   // One set of six stones. Only the inlay crosses the touching wrists.
   const target=fist.getWorldQuaternion(new Quaternion());
   stones.position.copy(inStage(fist,snap));
@@ -1083,7 +863,7 @@ function stages(k,{group,course,scene,sky}){
   const charge=ramp(p,1.831,1.847),burnout=ramp(p,1.849,1.861);
   facets.material.color.setScalar((1+.8*crossing+.68*charge)*(1-.97*burnout));
  }
- const driftAsh=fallingAsh(k,snap,vanishing);
+ const wave=theWave(snap,{stage,light,place:plot(course,stage,stands[7])});
 
  const memorial=make(funeralAt,'Tony’s lakeside farewell');
  const floatRaft=funeralRaft(k,memorial);
@@ -1148,224 +928,59 @@ function stages(k,{group,course,scene,sky}){
  const restore=restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse});
  const inStage=(obj,stage)=>stage.worldToLocal(obj.getWorldPosition(new Vector3()));
  return (t,p)=>{
+  if(p<1.556||p>=1.708)duel.rest();
   restore(p);firstWave(p);
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(escarpment,1.329,1.889);
+  // The second of the ride. With reduced motion every beat is one picture instead: the
+  // armies, the great ones, the gates and what is loose in the wind all stand at its second,
+  // and `there` is where the rider would be then.
+  const S=escarpment.visible?secondAt(stage,t,p):0,there=t||!escarpment.visible?p:stage.clock.when(S);
   distant.fly(p);
-  if(escarpment.visible){assemble(p);fly(course,p);}
-  on(line,1.329,1.395);on(relay,1.367,1.509);on(hammer,1.477,1.613);
+  if(escarpment.visible){
+   assemble(t,there,S);others(t,p,S);fly(course,p);runaway(S,t,p);
+   // Whatever is loose moves in the same wind, and lies down under the same blows.
+   const air=shock(S),gale=gloom(S);
+   air.gust=.8*gale;
+   for(const field of meadows)field.set(t,air);
+   for(const cloth of capes)cloth.set(t);
+   trodden.value=S;
+   earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;earth.storm.visible=p>=1.545&&p<1.615;earth.field.visible=p>=1.615&&p<1.71;
+  }
+  on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
+  // The front of light and the armies it goes over keep one second. It hangs on the last
+  // stand, which is there a little longer than the slope.
+  if(escarpment.visible||snap.visible)wave(secondAt(stage,t,p));
   if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);keep(p);branch(p);
   veilUniform.wake.value=ramp(p,1.973,1.991)*(1-ramp(p,2.0,2.027));
   veil.scale.x=1+.86*ramp(p,1.997,2.004);
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
   veilUniform.destination.value=ramp(p,1.980,1.992)*(1-ramp(p,1.997,2.004));
-  if(line.visible){
-   const descent=ramp(p,1.34,1.358),brace=ramp(p,1.344,1.361);
-   const land=ramp(p,1.355,1.359)*(1-ramp(p,1.359,1.366)),advance=ramp(p,1.361,1.378);
-   titan.position.set(46-descent-1.5*advance,9*(1-descent)-.45*land,-4+4*descent+2*advance);
-   titan.rotation.set(.14*land,-.32-.42*descent,-.09*advance);
-   lineGuard.rotation.set(-.87-1.1*advance,.2,-.33*brace);
-   captain.rotation.set(.12*brace,.06+.38*brace,-.085*land);
-   shieldHand.arm.rotation.set(-.09-.78*brace+.24*land,0,-.41*brace);
-   shieldHand.fore.rotation.x=-.33-.39*brace;
-   captain.userData.limbs[1].arm.rotation.x=-.65+.47*brace;
-   shield.position.copy(inStage(shieldHand.grip,captain));
-   shield.rotation.y=-.44*brace;
-   plant(captain);
-   const lift=ramp(p,1.351,1.367);
-   thor.rotation.set(.08*land,-.13+.46*lift,.06*lift);
-   thorArm.arm.rotation.set(-.68-1.14*lift,0,-.24-.34*lift);
-   thorArm.fore.rotation.x=-.45-.6*lift;
-   thorArm.grip.rotation.set(1.11+1.71*lift,-.41*lift,-.65+.72*lift);
-   thor.userData.limbs[0].arm.rotation.x=-.26-.64*land-.3*advance;
-   plant(thor);
-  }
+  if(line.visible)fight(S,t);
   if(relay.visible){
-   const {i,u}=relayTime(p),grips=[];
-   // Lift the gold above the rail, then settle into the first throw.
-   const show=ramp(p,1.382,1.395)*(1-ramp(p,1.402,1.417));
-   // Each receiver anticipates their own catch and absorbs its weight
-   // while the previous thrower is still following through.
-   for(const [j,runner] of runners.entries()){
-    const arrival=tosses[j-1]?.[1]??1.423,release=tosses[j]?.[0]??1.494;
-    const reach=ramp(p,arrival-.014,arrival-.001)*(1-ramp(p,release+.002,release+.011));
-    const tuck=ramp(p,arrival-.002,arrival+.0015)*(1-ramp(p,arrival+.0015,release));
-    const send=j===runners.length-1?0:ramp(p,release-.003,release+.001)*(1-ramp(p,release+.001,release+.008));
-    const [x,z]=runnerMarks[j],side=Math.sign(x);
-    runner.position.set(x-side*(reach+.63*send),0,z+.72*reach);
-    // Catch high before tucking the cuff against the shoulder. Lift it
-    // over the head again on release so it never flies through the face.
-    const meet=j?ramp(p,arrival-.01,arrival-.003)*(1-ramp(p,arrival-.002,arrival+.0015)):0;
-    runner.rotation.z=side*(.11*reach-.16*tuck+.07*send);
-    runner.rotation.y=-side*(.24+.26*reach+.17*send+.12*meet);
-    const watch=ramp(p,arrival-.032,arrival-.015)*(1-ramp(p,arrival-.004,arrival+.001));
-    const follow=j===runners.length-1?0:ramp(p,release-.002,release+.007)*(1-ramp(p,release+.02,release+.032));
-    heads[j].rotation.set(-.31*meet+.18*tuck-.22*send-.13*follow,
-     side*(.48*tuck-.31*watch-.33*follow),-.56*runner.rotation.z,'YXZ');
-    if(mantles[j]){
-     const swing=ramp(p,release-.001,release+.004)*(1-ramp(p,release+.004,release+.013));
-     mantles[j].rotation.set(.09*reach+.34*swing,-side*(.28*reach+.47*swing),side*(-.27+.25*tuck-.21*send));
-    }
-    const support=j===0?0:.67*meet+.56*tuck;
-    for(const {side:d,arm,fore,leg,grip} of runner.userData.limbs){
-     const lead=side===d,weight=lead?1:.53;
-     const lift=lead?1.24*meet+send:support;
-     arm.rotation.set(-.21-weight*(.8*reach-.58*tuck+.6*send)-lift,0,d*(.17+.22*weight*reach-.29*send));
-     if(j===0&&lead)arm.rotation.x-=2.3*show;
-     fore.rotation.x=-.21-weight*(.38*reach+.5*tuck-.26*send);
-     leg.rotation.x=-d*side*(.16+.17*reach);
-     if(lead)grips[j]=grip;
-     else{
-      if(j)fore.rotation.x-=.51*tuck;
-      // Keep the sword upright and Wanda’s palm light facing the pass.
-      if(j<2)grip.rotation.x=-arm.rotation.x-fore.rotation.x;
-      if(j===1)grip.scale.setScalar(.7+.5*meet+.56*send);
-     }
-    }
-    plant(runner,side*.46*send);
-   }
-   const arc=Math.sin(Math.PI*u),from=inStage(grips[i],relay),to=inStage(grips[i+1],relay);
-   gauntlet.position.copy(from).lerp(to,u);
-   gauntlet.position.y+=throwHeight*arc;
-   gauntlet.rotation.set(-.13+.19*Math.sin(u*TAU),-.011*gauntlet.position.x,-.27*Math.cos((i+u)*Math.PI),'YXZ');
-   gauntlet.scale.setScalar(2.7+.36*arc);
-   trail.visible=arc>.01;
-   if(trail.visible){
-    trail.position.copy(gauntlet.position);
-    const back=from.sub(to);back.y-=throwHeight*Math.PI*Math.cos(Math.PI*u);
-    trail.quaternion.setFromUnitVectors(new Vector3(1,0,0),back.normalize());
-    trail.scale.setScalar(arc);
-   }
-   const catchLight=ramp(p,1.417,1.425)*(1-ramp(p,1.488,1.501))*(1-arc);
-   if(practical&&(show||catchLight)){
+   const {high,seen}=pass(S,t);
+   if(practical&&seen){
     gauntlet.localToWorld(practical.position.set(0,.5,1.6));
-    practical.color.set(0xffbc70);practical.intensity=140*show+68*catchLight;
+    practical.color.set(0xffbc70);practical.intensity=seen*(104-60*high);
    }
   }
-  if(hammer.visible){
-   const incoming=ramp(p,1.552,1.576),catching=ramp(p,1.559,1.575),lift=ramp(p,1.579,1.590);
-   const recoil=ramp(p,1.575,1.579)*(1-ramp(p,1.579,1.584)),lower=ramp(p,1.595,1.607);
-   steve.rotation.y=-.06+.26*catching-.21*lift;
-   steve.userData.helmet.rotation.set(-.38+.6*catching-.54*lift+.47*lower,.58-.32*catching-.38*lower,.08*recoil);
-   steveArm.rotation.set(-.12-.98*catching-1.45*lift+.52*recoil+.45*lower,.05,.29+.17*lift);
-   club.position.set(57,28,14).lerp(inStage(steveGrip,hammer),incoming);
-   // Follow the broken span down the right shoulder to the original catch mark.
-   const pass=ramp(p,1.493,1.499)*(1-ramp(p,1.525,1.549));
-   const spin=ramp(p,1.495,1.547);
-   if(pass){
-    const drop=ramp(p,1.498,1.532);
-    // Sweep in over the broken span, spinning once before the close-up.
-    const sweep=Math.sin(Math.PI*spin);
-    const offset=22-16*sweep-20*ramp(p,1.522,1.54);
-    const lead=course.at(p*course.length+92-33*sweep,offset,54-31*drop-4*sweep).p;
-    club.position.lerp(hammer.worldToLocal(lead),pass);
-   }
-   club.rotation.set(.30*(1-incoming)-.19*lift,.3,(2-spin-incoming)*TAU-.31+.26*lift-.4*recoil);
-   loop.rotation.z=.71*Math.sin((p-1.552)*290)*(1-lift)+.32*lift-.23*lower;
-   const charge=ramp(p,1.586,1.591)*(1-ramp(p,1.593,1.600));
-   surge.visible=charge>.01;
-   if(practical&&charge>0){
-    surge.getWorldPosition(practical.position);practical.position.y+=1.6;
-    practical.color.set(0x77ddff);practical.intensity=210*charge;
-   }
-   surge.scale.set(charge*(1+.14*Math.sin(charge*15)),charge,charge);
-   surge.quaternion.copy(club.quaternion).invert();
-  }
-  if(field.visible){
-   // The forward fist arrests the guard. Hold the contact through the
-   // change of weight, then let the two silhouettes separate again.
-   const enter=eased(ramp(p,1.597,1.625)),
-    brace=eased(ramp(p,1.627,1.642)),
-    impact=ramp(p,1.642,1.649)*(1-ramp(p,1.650,1.662)),
-    yieldBack=eased(ramp(p,1.645,1.670)),
-    resume=eased(ramp(p,1.670,1.690)),
-    stride=Math.sin(enter*Math.PI);
-   const windup=ramp(p,1.624,1.635)*(1-ramp(p,1.641,1.648));
-   hulk.position.set(28+5*enter-2.36*windup+.57*impact,0,4.8-.9*enter);
-   hulk.rotation.set(-.08-.13*brace,.48+.22*brace-.13*resume,-.12*stride-.10*impact);
-   for(const {arm,fore,leg,side} of hulk.userData.limbs){
-    const hit=side<0?.32:.65;
-    arm.rotation.set(-.20-.79*brace-.39*impact*hit,.13*side,-side*(.21+.15*brace));
-    if(side<0)arm.rotation.z-=.61*brace;
-    fore.rotation.x=-.24-.73*brace+.63*impact*hit;
-    leg.rotation.x=side*(.48*stride+.21*windup)-.14*brace;
-   }
-   plant(hulk,.8*stride);
-   const cover=ramp(p,1.612,1.638)*(1-ramp(p,1.654,1.674));
-   rhodey.position.set(22.1+1.2*enter,0,-5.6);
-   rhodey.rotation.set(-.07*brace,.26+.31*brace,.09*impact);
-   const support=rhodey.userData.limbs[1];
-   support.arm.rotation.x=-.17-1.18*cover;
-   support.fore.rotation.x=-.67+.42*cover;
-   rhodey.userData.limbs[0].arm.rotation.x=-.28-.53*cover;
-   plant(rhodey);
-   const salvo=ramp(p,1.619,1.623)*(1-ramp(p,1.636,1.639));
-   muzzle.visible=tracer.visible=salvo>0;
-   if(salvo){
-    const u=((p-1.619)/.006)%1;
-    const start=inStage(repulsor,field),end=inStage(dive,field);
-    const aim=end.clone().sub(start);
-    muzzle.scale.setScalar(salvo*(1.34-u));
-    tracer.position.lerpVectors(start,end,.78*u);
-    tracer.scale.set(salvo,salvo,.22*aim.length());
-    tracer.quaternion.setFromUnitVectors(new Vector3(0,0,1),aim.normalize());
-   }
-   const grow=ramp(p,1.605,1.639),guardRear=ramp(p,1.631,1.646);
-   giant.scale.setScalar(2.53+.83*grow);
-   giant.position.set(61-.61*impact,0,-14.68+.68*enter);
-   giant.rotation.set(.11-.13*impact,-.43-.24*brace,.06+.09*impact);
-   for(const {arm,fore,side} of giant.userData.limbs){
-    arm.rotation.set(-.19-.54*guardRear,.14*side,-side*(.32+.39*guardRear));
-    fore.rotation.x=-.43-.46*impact-.62*guardRear;
-   }
-   distant.strike(p);
-   plant(giant);
-   counter.rotation.set(-.41-1.54*brace+.68*yieldBack,.15,-.35*impact);
-   foe.rotation.set(.13*brace-.24*yieldBack,-.63+.33*yieldBack,-.18*yieldBack);
-   // Rotate the guard out of the bracer, then solve the contact in the
-   // deck plane. Only the hand flexes vertically so the boots stay down.
-   const normal=up.clone().applyQuaternion(foe.quaternion.clone().invert());
-   const sole=1.44*Math.abs(normal.x)-.5*normal.z+.67*Math.abs(normal.z);
-   foe.position.set(47.5+3.3*yieldBack,sole*foe.scale.y,2.3-2.7*yieldBack);
-   block.quaternion.copy(counter.quaternion).invert();
-   block.rotateX(Math.PI*(1-brace));
-   block.scale.y=1;
-   const lock=ramp(p,1.642,1.648)*(1-ramp(p,1.652,1.662));
-   const contact=inStage(knuckle,field);
-   if(lock){
-    block.scale.y+=lock*(contact.y-inStage(palm,field).y)/(.93*normal.y*foe.scale.y);
-    const offset=contact.clone().sub(inStage(palm,field));
-    offset.y=0;
-    foe.position.addScaledVector(offset,lock);
-   }
-   const burst=ramp(p,1.646,1.648)*(1-ramp(p,1.648,1.653));
-   clash.visible=burst>0;
-   if(clash.visible){
-    clash.position.copy(contact);clash.position.z+=1.34;
-    clash.scale.setScalar(burst);
-    if(practical){
-     clash.localToWorld(practical.position.set(0,0,1));
-     practical.color.set(0xffc67b);practical.intensity=100*burst;
-    }
-   }
-  }
+  if(hammer.visible)storm(S,t,there,practical);
+  if(field.visible)duel(S,t,there,practical);
   if(snap.visible){
-   // The army is gone before the second wave reaches the Titan.
-   const u=ramp(p,titanFade,titanGone);
+   // The army is gone before the wind reaches the Titan.
+   const W=stage.clock.at(p);
    const press=ramp(p,1.837,1.847),release=ramp(p,1.847,1.851);
    // After the blast he catches himself once, then the knees give out.
    const resolve=ramp(p,1.817,1.839),buckling=ramp(p,1.853,1.862);
    const after=.33*buckling-.08*ramp(p,1.862,1.866)+.75*ramp(p,1.866,1.878);
    tony.rotation.y=.38*(1-resolve)-.16*resolve+.08*after;
    tony.rotation.z=.022*resolve-.96*after;
-   tony.rotation.x=.18*after-.12*Math.sin(Math.PI*buckling);
-   if(p>=1.817)kneel(tony,after);
-   else{
-    tony.position.set(0,0,0);
-    for(const {hip,hinge} of tony.userData.legs){hip.quaternion.identity();hinge.quaternion.identity();}
-   }
+   breath(W,t,air);
+   tony.rotation.x=.18*after-.12*Math.sin(Math.PI*buckling)+air.lean;
+   soaring.legs(p);
+   if(p>=1.817)kneel(tony,after);else tony.position.set(0,0,0);
    const dim=.58*ramp(p,1.865,1.872)-.14*ramp(p,1.872,1.875)+.56*ramp(p,1.875,1.888);
    if(lastWear!==after||lastDim!==dim){
     lastWear=after;lastDim=dim;
@@ -1395,21 +1010,21 @@ function stages(k,{group,course,scene,sky}){
     impulse.position.copy(contact);
     impulse.position.z=Math.max(impulse.position.z,fist.position.z+fist.scale.z*.76);
    }
-   disintegrate.value=u;
-   vanishing.visible=p<titanGone;
-   vanishing.rotation.set(.19*u,-.22-.30*u,-.14*u);
-   vanishing.position.y=-2*u;
-   vanishing.scale.setScalar(2.3);
-   reach(p,resolve,after);
-   driftAsh(p);
+   if(p<ashGone)last.pose(W,t,p);
+   last.leave(W,t,p<titanGone,p>=titanFade&&p<ashGone);
+   reach(t,p,resolve,after);
+   soaring.set(W,t,p);
+   choice.set(W,secondAt(stage,t,p),t,ramp(p,1.805,1.81));
    if(practical&&p>=1.798){
     stones.getWorldPosition(practical.position);
     practical.position.y+=1.25;
-    practical.color.set(0xffb056);
+    // Warm while it is only the stones, clear when it is the light itself.
+    practical.color.set(0xffb056).lerp(dawn,Math.min(1,arc*7));
     practical.intensity=14*ramp(p,1.798,1.805)*(1-ramp(p,1.809,1.816))+
-     (7*press+87*arc)*(1-ramp(p,1.855,1.862));
+     (7*press+52*arc)*(1-ramp(p,1.855,1.862));
    }
-  }
+  }else choice.rest();
+  armies(t,p);
  };
 }
 
@@ -1441,13 +1056,14 @@ export function endgameScene(k,context){
  const sun=scene?.children.find(o=>o.isDirectionalLight),fill=scene?.children.find(o=>o.isHemisphereLight);
  const warm=new Color(0xffddc8),cool=new Color(0xcddfff),smoke=new Color(0x6b4b63);
  const cold=new Color(0x291b38),red=new Color(0xeb7258), jade=new Color(0x3ca89b), ivory=new Color(0xffedce);
+ const night=[0x060a18,0x24344f,0x1b2740].map(c=>new Color(c)),bright=new Color(0x9fc6ff);
+ const [ebb,clear,quiet,mellow]=[[0x0b0716,0x63262e,0x2c1728],[0x7f9cb8,0xeef4f6,0xcdd6da],[0x262b37,0x858b95,0x646973],[0x343446,0xcfa587,0x85756f]].map(tones=>tones.map(c=>new Color(c))),gold=new Color(0xffcf9c);
  return (t,p)=>{
   run(t,p);treeSky(p);
   if(!sky||p<1.329||p>=2.044)return;
-  const battle=ramp(p,1.329,1.39)*(1-ramp(p,1.891,1.931)),branch=ramp(p,1.898,1.96),
-   flash=.26*ramp(p,1.842,1.85)*(1-ramp(p,1.852,1.877));
+  const battle=ramp(p,1.329,1.39)*(1-ramp(p,1.891,1.931)),branch=ramp(p,1.898,1.96);
   sky.topColor.value.lerp(cold,battle*.76).lerp(jade,branch*.53);
-  sky.midColor.value.lerp(red,battle*.55).lerp(jade,branch*.75).lerp(ivory,flash);
+  sky.midColor.value.lerp(red,battle*.55).lerp(jade,branch*.75);
   sky.haze.value.lerp(cold,battle*.5).lerp(jade,branch*.55);
   const lens=ramp(p,1.982,2)*(1-ramp(p,2,2.031));
   sky.topColor.value.lerp(jade,lens*.3);sky.midColor.value.lerp(ivory,lens*.11);
@@ -1456,11 +1072,38 @@ export function endgameScene(k,context){
   const flight=ramp(p,1.68,1.71)*(1-ramp(p,1.76,1.791));
   if(flight&&sun&&fill){
    sun.color.lerp(warm,flight);fill.color.lerp(cool,flight);
-   sun.intensity+=(2.55-sun.intensity)*flight;
-   fill.intensity+=(2.12-fill.intensity)*flight;
+   sun.intensity+=(2.75-sun.intensity)*flight;
+   // Low enough that the plates of his back still have a light and a dark side.
+   fill.intensity+=(1.5-fill.intensity)*flight;
    sky.haze.value.lerp(smoke,flight*.83);
   }
+  // Once the lens is behind him the sun is too, and red in full sun is one flat red.
+  if(sun)sun.intensity*=1-.66*ramp(p,1.757,1.768)*(1-ramp(p,1.788,1.798));
   overField(sky,p);
+  // The day goes out before the storm answers, and what comes down lights all of it.
+  const S=p>1.55&&p<1.61?t?second(context.course,p):heldAt(p):0,dusk=S?gloom(S):0,strike=S?struck(S,3):0;
+  if(dusk||strike){
+   for(const [id,tone,k] of [['topColor',night[0],.72],['midColor',night[1],.74],['haze',night[2],.6],['sunColor',night[1],.66]])sky[id].value.lerp(tone,dusk*k).lerp(bright,strike*.2);
+   if(sun&&fill){sun.intensity*=1-.74*dusk;fill.intensity*=(1-.5*dusk)*(1+1.3*strike);fill.color.lerp(bright,.6*strike)}
+  }
+  // The day goes down while the stones wake, so that they are what lights this place.
+  if(p>1.81&&p<1.85){
+   const low=gathering(second(context.course,p));
+   for(const [i,id] of ['topColor','midColor','haze'].entries())sky[id].value.lerp(ebb[i],.66*low);
+   sky.sunColor?.value.multiplyScalar(1-.45*low);
+   if(sun&&fill){sun.intensity*=1-.5*low;fill.intensity*=1-.36*low}
+  }
+  // The front of clear light goes over, and takes the red out of the air with it. What is left
+  // is grey, and after a while a little warm.
+  if(p>1.846&&p<1.9){
+   const W=second(context.course,p),light=sheen(t?W:heldAt(p)),grey=hush(W),mild=warmth(W);
+   for(const [i,id] of ['topColor','midColor','haze'].entries())
+    sky[id].value.lerp(quiet[i],.86*grey).lerp(mellow[i],.62*mild).lerp(clear[i],[.8,.86,.84][i]*light);
+   if(sun&&fill){
+    sun.color.lerp(quiet[1],.7*grey).lerp(gold,.75*mild);fill.color.lerp(clear[1],.5*grey+.4*light);
+    sun.intensity*=1-.3*grey+.35*mild;fill.intensity*=1+1.1*light+.1*grey;
+   }
+  }
   if(scene?.fog){
    scene.fog.color.copy(sky.haze.value);scene.fog.density+=battle*.00045;
    scene.fog.density+=(.0028-scene.fog.density)*flight;

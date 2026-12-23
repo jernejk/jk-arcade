@@ -6,6 +6,7 @@ import { kangarooPoint } from './city-bne-point.mjs'
 import { parklands } from './city-bne-bank.mjs'
 import { wakes } from './wakes.mjs'
 import { wharves, wharfPark } from './city-bne-wharves.mjs'
+import { placer } from './city-valley-kit.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
@@ -146,7 +147,9 @@ function southBank(ctx) {
   ctx.place(b,70,0,138)
 }
 
-export function brisbane(ctx) {
+export function brisbane(outer) {
+  // The wharves are shared with the Valley and come in its lighter format.
+  const ctx={...outer,place:placer(outer.group)}
   storyBridge(ctx)
   const spin=wheel(ctx)
   const west=cityCat(ctx), east=cityCat(ctx)

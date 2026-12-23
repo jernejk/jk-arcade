@@ -1,6 +1,7 @@
 import {Color,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
+import {bind} from './place-bind.mjs';
 
 // The carrier is gone. Stay beside the detour and let the shadow pass
 // over the same spot where we just saw the world come back to life.
@@ -8,14 +9,17 @@ const site=[1.244,62,25],strike=1.234;
 export function restorationShot(course,p){
  if(p<1.22||p>=1.269)return null;
  const f=course.point(...site);
- const yaw=Math.atan2(-f.forward.x,-f.forward.z),up=new Vector3(0,1,0);
- const point=(x,y,z)=>new Vector3(x,y,z).applyAxisAngle(up,yaw).add(f.p).toArray();
+ const yaw=Math.atan2(-f.forward.x,-f.forward.z),c=Math.cos(yaw),s=Math.sin(yaw);
+ const point=(x,y,z)=>[f.p.x+x*c+z*s,f.p.y+y,f.p.z+z*c-x*s];
  // Let the tilt pick up before the crane has quite finished.
  const close=ramp(p,1.22,strike),crane=ramp(p,1.236,1.2515),fall=ramp(p,1.2495,1.268);
  const eye=point(-4+6*close+3*crane,11.3+1.2*close+6*crane,32-8*close+26*crane);
+ // Widen after the flash and follow the right roof until the shadow takes over.
+ const reveal=ramp(p,1.2355,1.2405),roof=reveal*(1-ramp(p,1.242,1.251));
+ const x=2.8-2.4*crane,y=11.7+3.5*close+11*crane-10*fall,z=2-47*crane;
  return {t:ramp(p,1.22,1.269),eye,end:eye,
-  look:point(2.8-2.4*crane,11.7+3.5*close+11*crane-10*fall,2-47*crane),
-  fov:40-7*close+9*crane,portraitFov:63-3*close+4*crane};
+  look:point(x,y,z),portraitLook:point(x+5.5*roof,y-(4+10*crane)*roof,z),
+  fov:40-7*close+9*crane,portraitFov:63-3*close+4*crane+15*reveal*(1-ramp(p,1.245,1.255))};
 }
 
 // Both snaps use the very same articulated hand and contact point.
@@ -142,6 +146,12 @@ function bombardment(k,stage){
  };
 }
 
+// How he holds himself. Whatever sits on his shoulder asks for the same.
+export function lean(p,out){
+ const raise=ramp(p,1.22,1.23),rest=ramp(p,1.236,1.248),brace=ramp(p,1.25,1.261);
+ return out.set(.08+.14*rest+.42*brace,-.14+.2*raise,.11-.15*raise);
+}
+
 // Reuse both rigs rather than keeping another Hulk and gauntlet resident.
 // Return every borrowed part to its original parent and pose on a seek,
 // including a backwards seek from Tony's later snap.
@@ -149,6 +159,9 @@ export function restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse}){
  const stage=k.site(...site);
  stage.userData.dynamic=true;stage.name='The compound';stage.visible=false;
  const {sun,flock}=compound(k,stage),attack=bombardment(k,stage);
+ // The yard with everything that falls on it is one body, and so is the giant. He keeps his
+ // wherever he goes.
+ if(scene){bind(scene,stage);bind(scene,hulk)}
  const fist=hand.glove,facets=stones.children[0],limbs=hulk.userData.limbs;
  const right=limbs[1],key=scene?.children.find(o=>o.isDirectionalLight);
  const dawn=new Color(0xffeda9),blue=new Color(0x73c8ff),ash=new Color(0x321e39);
@@ -180,7 +193,7 @@ export function restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse}){
   const rest=ramp(p,1.236,1.248),arc=ramp(p,strike,1.241),flare=release*(1-arc);
   const light=ramp(p,strike,1.238),eclipse=ramp(p,1.247,1.253);
   const brace=ramp(p,1.25,1.261);
-  hulk.rotation.set(.08+.14*rest+.42*brace,-.14+.2*raise,.11-.15*raise);
+  lean(p,hulk.rotation);
   for(const {arm,leg,fore,side} of limbs){
    arm.rotation.set(side===1?-1.02-.56*raise+.96*rest:-.32-1.57*brace,-.14*side,side*(.35-.23*raise-.57*brace));
    fore.rotation.x=side===1?-.5-.99*raise+.77*rest:-.47-1.14*brace;

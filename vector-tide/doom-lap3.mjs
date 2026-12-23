@@ -1,5 +1,5 @@
 // An original fan-staged ending. The third lap is a broken branch, not a film synopsis.
-import {AdditiveBlending,Color,DataTexture,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,Mesh,PlaneGeometry,
+import {AdditiveBlending,Color,DataTexture,DynamicDrawUsage,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,Mesh,PlaneGeometry,
  RepeatWrapping,ShaderMaterial,SRGBColorSpace,Vector3} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
@@ -8,6 +8,10 @@ import {warningMountainProfile} from './doom-ascent.mjs';
 import {throneFinale} from './doom-throne-finale.mjs';
 import {battleworldAssembly} from './doom-battleworld-assembly.mjs';
 import {cityPatrol} from './doom-patrol.mjs';
+import {lastHouse} from './realm-under.mjs';
+import {veil} from './veil.mjs';
+import {spot} from './spots.mjs';
+import {pour,shadeless,strands} from './realm-kit.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -104,7 +108,8 @@ export function lap3Shot(course,p,spoilers=false,motion=true){
 // and let the gaze, not a large roll or violent shake, carry Doom's pull.
 export function lap3Camera(camera,course,pilot){
  const p=pilot.s/course.length,portrait=camera.aspect<1;
- const first=window(p,2.346,2.362,2.407,2.435);
+ // Let go of the summit as it passes: the first gate of Hivecourt is next.
+ const first=window(p,2.346,2.362,2.398,2.426);
  const second=window(p,2.635,2.651,2.683,2.709);
  const crown=window(p,2.90,2.942,2.974,2.997);
  // The travelling lens clears the rear lintel near 2.987. Ease up
@@ -505,33 +510,6 @@ function brokenGate(s,x,y,z,side,high,roadside=false){
  }
 }
 
-// Glazing survives in patches. Bake the floor plates, dark rooms and
-// occasional surviving lights onto the existing faces, including side walls
-// seen as the pilot passes. Shared map and material across the whole city.
-function avenueGlass(){
- const map=surfaceMap(192,192,(data,i,x,y)=>{
-  const bay=x>>4,floor=y>>4,seed=(bay*59+floor*7+17*bay*floor)%43;
-  const rib=x%16<3,ledge=y%16<5,on=seed===5||seed===21;
-  const c=on&&!rib&&!ledge?[255,188,118]:rib?[189,191,209]:ledge?[147,152,175]:
-   seed%4===0?[44,56,95]:[54+seed,82+seed,127+seed];
-  for(let j=0;j<3;j++)data[i+j]=c[j]+(y%16);
-  data[i+3]=255;
- });
- let material;
- return g=>{
-  const wall=g.children[0],geo=wall.geometry,pos=geo.attributes.position,norm=geo.attributes.normal;
-  const uv=new Float32Array(pos.count*2);
-  for(let i=0;i<pos.count;i++){
-   const x=pos.getX(i),z=pos.getZ(i),flat=Math.abs(norm.getY(i))>.8;
-   uv[2*i]=flat?.01:(Math.abs(norm.getX(i))>.6?z:x)/42;
-   uv[2*i+1]=flat?.01:pos.getY(i)/49;
-  }
-  geo.setAttribute('uv',new Float32BufferAttribute(uv,2));
-  if(!material){material=wall.material.clone();material.map=map}
-  wall.material=material;
- };
-}
-
 // Give the keeps a scale that reads at speed: string courses, pilasters,
 // paired lancets and a toothed parapet below the copper gable. Only the
 // front and the road-side wall are dressed, inside the bank's own batches.
@@ -560,13 +538,12 @@ function rampart(s,x,z,w,h,side,id){
 // the setbacks move more slowly behind it. Leave a low horizon behind
 // the fracture, the hilltop command and the two incoming crust plates.
 function skyline(k){
- const banks=[],glaze=avenueGlass();
+ const banks=[];
  let patrol;
  function add(q,g,s){
   const home=g.position.y;
   g.userData.dynamic=true;
   k.faces(g,s);banks.push({q,g,home});
-  if(g.name==='Drowned avenues')glaze(g);
  }
  for(const [q,x,high] of [[.111,-38,true],[.141,26,false]]){
   const g=k.site(q,x,-2),s=new Section(),depth=g.position.y+7;
@@ -576,28 +553,24 @@ function skyline(k){
   brokenGate(s,0,0,0,-Math.sign(x),high,true);
   add(q,g,s);
  }
- // Distance, lateral offset, then roof heights from near to far.
- // The spires lean and go dark after the loss of the tower. Beyond
- // the assembly the silhouettes resolve into aligned copper gables.
+ // The sentry searches the last house that still stands on the ground, under
+ // the ceiling of Undertow.
+ {const g=k.site(.593,57),s=new Section();
+  g.name='Last house on the ground';lastHouse(s,-g.position.y-9);add(.593,g,s);
+  patrol=cityPatrol(k,g,-8,63)}
+ // Distance, lateral offset, then roof heights from near to far. Beyond the
+ // assembly the silhouettes resolve into aligned copper gables.
  const blocks=[
-  [.067,66,23,53,35,71],[.106,-95,25,22,45,14],[.167,76,16,35,27,46],
-  [.205,-65,14,26,18,39],[.244,78,28,52,32,42],[.281,-59,20,36,57,31],
-  [.321,157,43,79,36,61],[.356,-70,51,29,37,22],
-  [.411,123,23,35,16,29],[.443,-56,18,46,30,52],[.474,67,32,46,56,23],
-  [.512,-88,51,26,44,22],[.536,139,35,54,29,73],
-  [.561,-55,18,36,54,29],[.593,57,23,61,34,24],[.623,-78,26,44,26,9],
   [.769,86,19,31,38,26],[.818,-63,23,47,28,37],[.864,75,21,42,53,32],
   [.914,-63,36,62,48,31],[.954,94,45,74,53,35],[.976,-129,55,96,74,49]
  ];
  for(const [q,offset,...heights] of blocks){
-  const g=k.site(q,offset),s=new Section(),side=Math.sign(offset),crown=q>.7;
-  g.name=crown?'Battleworld · ramparts':'Drowned avenues';
+  const g=k.site(q,offset),s=new Section(),side=Math.sign(offset);
+  g.name='Battleworld · ramparts';
   const floor=-g.position.y-9;
-  let front;
   for(const [i,h] of heights.entries()){
    const x=side*[-8,47,4,88][i],z=[46,14,-36,-50][i],w=[17,26,21,30][i];
-   if(!i)front=[x,z+w];
-   const color=crown?[0x495165,0x66506a,0x483647,0x75586b][i]:[0x687990,0x876376,0x5e7491,0x827995][i];
+   const color=[0x495165,0x66506a,0x483647,0x75586b][i];
    const ring=(y,r)=>[[x-r,y,z-r],[x+r,y,z-r],[x+r,y,z+r],[x-r,y,z+r]];
    const roof=ring(h,w);
    // Distant rows only show two street elevations. Keep all sides
@@ -609,42 +582,15 @@ function skyline(k){
      s.face(c,a[j],b[j],b[n],a[n]);
     }
    };
-   if(crown){
-    frontage([ink,color,color,ink],ring(floor,w),roof);
-    const peak=[x,h+w*.86,z];
-    for(let j=0;j<4;j++)s.face(j%2?bronze:green,roof[j],roof[(j+1)%4],peak);
-    trim(s,i%2?gold:mint,[x,0,z+w+.14],[x,h,z+w+.14],1.35);
-    rampart(s,x,z,w,h,side,Math.round(q*1000)+i);
-   }else{
-    const id=(Math.round(q*1000)+i)%5;
-    const skew=i===1?0:(id-2)*.115*w,cut=i===1?0:Math.min(h*.56,w*(.2+.17*id));
-    for(const [j,p] of roof.entries()){
-     p[0]+=skew;
-     if((j===0||j===3)===(id%2===0))p[1]-=cut;
-    }
-    frontage([ink,color,color,ink],ring(floor,w),roof);
-    s.face(0x846678,...roof);
-    // Broken crown on the near offices. Bare ribs follow the slanted lip.
-    const a=roof[3],b=roof[2],line=(t,dy,dz=.16)=>[
-     a[0]+2*w*t+skew*dy/(h-floor),a[1]+(b[1]-a[1])*t+dy,a[2]+dz];
-    if(!i||i===2){
-     s.face([ink,shade,ink],line(.08,0),line(.61,-h*.29),line(.7,0));
-     for(const t of [.13,.36,.6]){
-      s.face(metal,line(t-.015,-2,-.05),line(t+.015,-2,-.05),line(t,3+(t*37+id)%6,.36));
-     }
-    }
-    if(i===1){
-     const d=z+w+.3;
-     trim(s,'#aa796f',[x-w*.76,h*.71,d],[x+w*.27,h*.71,d],1.2);
-     frontage(shade,ring(h,w*.77),ring(h+11,w*.57));
-     s.face(0x5e657a,...ring(h+11,w*.57));
-     s.face(metal,[x-1,h+11,z],[x+1,h+11,z],[x+side*6,h+26,z]);
-    }
-   }
+   frontage([ink,color,color,ink],ring(floor,w),roof);
+   const peak=[x,h+w*.86,z];
+   for(let j=0;j<4;j++)s.face(j%2?bronze:green,roof[j],roof[(j+1)%4],peak);
+   trim(s,i%2?gold:mint,[x,0,z+w+.14],[x,h,z+w+.14],1.35);
+   rampart(s,x,z,w,h,side,Math.round(q*1000)+i);
   }
   add(q,g,s);
-  if(q===.593)patrol=cityPatrol(k,g,...front);
  }
+ for(const {g} of banks)shadeless(g);
  return p=>{
   patrol(p);
   for(const {q,g,home} of banks){
@@ -709,9 +655,12 @@ function brokenExpress(k,q,depart){
  // Both girders sit flush with the surviving span at rest.
  k.faces(g,works);
  const carRoot=k.actor(g,'Stranded carriage and girder',side*29,22.6,0,bed);
+ // Below the stranded one there is nothing a shadow could fall on.
+ shadeless(g,!depart);
  return p=>{
   const at=q+2;
-  g.visible=p>=at-.142&&p<at+.084;
+  // The stranded one is of no use to anybody once it is behind the lens.
+  g.visible=p>=at-.142&&p<at+(depart?.084:.009);
   if(!g.visible)return;
   g.position.y=home-(home+38)*(1-ramp(p,at-.142,at-.086));
   if(!depart)return;
@@ -953,7 +902,7 @@ function islands(k,course){
    building(s,-side*7,0,2,11,14+(i*9)%19,10,i);
    building(s,side*8,0,-4,10,11+(i*4)%17,9,i+6);
   }
-  const island=k.actor(g,'Assembling horizon island '+i,x,y,z,s);
+  const island=shadeless(k.actor(g,'Assembling horizon island '+i,x,y,z,s));
   const piece={island,start:v(x,y,z)};
   pieces.push(piece);
   if(i===0||i===2){
@@ -1030,9 +979,21 @@ function arch(k,q,w,h,mark){
  }
  k.faces(g,s);return g;
 }
-function rail(k,q,side){
- const g=k.site(q,0,0,true),s=new Section();
- g.name='Green pressure rail';g.userData.dynamic=true;
+// A row of the same thing along the road. Each of them keeps a node of its own,
+// which knows where it stands and whether it is there; what you see of the row,
+// from the first one near the ship to the last, is two draws instead of twenty.
+function row(k,parent,name,nodes,draw){
+ const s=new Section(),ends=[[0,0]];
+ nodes.forEach((g,i)=>{const own=new Section();draw(own,g,i);pour(s,own,g,parent);ends.push([s.lit.indices.length,s.lights.indices.length])});
+ const hold=k.node(parent,0,0,0,name);
+ hold.userData.dynamic=true;k.faces(hold,s);
+ for(const mesh of hold.children)mesh.frustumCulled=false;
+ return {hold,show(from,to){
+  hold.visible=to>from;
+  for(const {geometry,material} of hold.children){const i=material.isMeshLambertMaterial?0:1;geometry.setDrawRange(ends[from][i],ends[to][i]-ends[from][i])}
+ }};
+}
+function rail(s,side){
  // A triangular knee reaches under the banked shoulder. The luminous
  // chevron faces the pilot on the inner wall instead of lying on top.
  const at=(x,y,z)=>[side*x,y,z],section=z=>[at(14,-1.3,z),at(21,-3.2,z),at(21,3.4,z),at(19,3.4,z),at(19,-.9,z)];
@@ -1045,20 +1006,17 @@ function rail(k,q,side){
  }
  s.face(mint,at(18.94,2.95,10),at(18.94,3.4,10),at(18.94,3.4,-10),at(18.94,2.95,-10));
  for(const u of sides)s.face(seam,at(18.92,1.5,7),at(18.92,1.5+u*1.34,1),at(18.92,1.5+u*1.34,-2),at(18.92,1.5,4));
- k.faces(g,s);return g;
 }
 // Transfer the same edict from the moving wrist, around the exposed
 // face of the crest, to a socket on the first right-hand brake rail.
 function edict(k,mountain,field,rail){
  const knots=[v(),v(32,47,14),v(21,24,21),v()];
  const down=v(0,1,0),axis=v(),tip=v();
- const lines=knots.slice(1).map(()=>{
-  const line=k.block(mountain,mint,...knots[2].toArray(),1,1,1);
-  line.name='Edict · summit to road';return line;
- });
+ const strand=strands(k,mountain,mint,knots.length-1,'Edict · summit to road','Light of the edict'),lines=strand.nodes;
  return (p,light)=>{
   if(p<=2.357||p>=2.41){
    for(const line of lines)line.visible=false;
+   strand.draw();
    return;
   }
   mountain.worldToLocal(field.getWorldPosition(knots[0]));
@@ -1073,6 +1031,7 @@ function edict(k,mountain,field,rail){
    line.position.copy(a).lerp(tip,.5);line.scale.set(w,axis.length(),w);
    line.quaternion.setFromUnitVectors(down,axis.normalize());
   }
+  strand.draw();
   if(light&&force>.01){
    if(!sweep)tip.copy(knots[0]);
    mountain.localToWorld(light.position.copy(tip));
@@ -1125,34 +1084,52 @@ function backlight(scene){
 }
 // A ribbed arrestor gate, not another V-shaped accelerator arrow. The
 // cross-lane jaws bite only when the drive curve starts dragging the pilot.
-function dragBand(k,course,q){
- const g=k.site(q),teeth=new Section(),lock=new Section();
- g.name='On-track pressure band';g.userData.dynamic=true;
- const mark=(x,z,h)=>g.worldToLocal(course.at((q+z)*course.length,x,h).p).toArray();
+function dragZone(k,course,[from,,,to]){
+ const bands=[];
+ for(let p=from;p<to;p+=.0031){
+  const g=k.site(p-2);g.name='On-track pressure band';g.userData.dynamic=true;
+  g.userData.jaws=k.node(g,0,0,0,'Red arrestor jaws · engaged');
+  bands.push([p,from,to,g]);
+ }
  // Follow the banked deck in short lengths. One flat sheet from rail to rail
  // cut through the crown of the road, and level strips traded pixels.
- const band=(s,c,a,b,near,far,h=.108)=>{
+ const band=(s,g,c,q,a,b,near,far,h=.108)=>{
+  const mark=(x,z)=>g.worldToLocal(course.at((q+z)*course.length,x,h).p).toArray();
   for(let i=0;i<4;i++){
    const u=a+(b-a)*i/4,w=a+(b-a)*(i+1)/4;
-   s.face(c,mark(u,near,h),mark(w,near,h),mark(w,far,h),mark(u,far,h));
+   s.face(c,mark(u,near),mark(w,near),mark(w,far),mark(u,far));
   }
  };
- band(teeth,0x231b2c,-10.3,10.3,-.00139,.00064);
- band(teeth,0x583437,-10.2,10.2,-.00138,-.00106,.137);
- for(const side of sides){
-  const x=j=>side*j;
-  band(lock,'#f45757',x(2.6),x(10.4),-.0009,-.00056);
- }
- const plate=k.actor(g,'Recessed steel arrestor gate',0,0,0,teeth);
- const glow=k.actor(g,'Red arrestor jaws · engaged',0,0,0,lock);
- glow.position.y=.015;
- for(const piece of [plate,glow])piece.traverse(o=>{o.userData.opticalOnly=true;o.raycast=()=>{};});
- // Every plate owns its lamp. At rest the jaws match the cold steel around
+ const nodes=bands.map(([,,,g])=>g),parent=nodes[0].parent;
+ const plates=row(k,parent,'Recessed steel arrestor gates',nodes,(s,g,i)=>{
+  const q=bands[i][0]-2;
+  band(s,g,0x231b2c,q,-10.3,10.3,-.00139,.00064);
+  band(s,g,0x583437,q,-10.2,10.2,-.00138,-.00106,.137);
+ });
+ const jaws=row(k,parent,'Red arrestor jaws',nodes,(s,g,i)=>{for(const side of sides)band(s,g,'#f45757',bands[i][0]-2,side*2.6,side*10.4,-.0009,-.00056,.123)});
+ for(const {hold} of [plates,jaws]){shadeless(hold,true);hold.traverse(o=>{o.userData.opticalOnly=true;o.raycast=()=>{}})}
+ // Every gate has its own heat. At rest the jaws match the cold steel around
  // them, so they can warm and cool instead of switching on and off.
- const lamp=glow.children[0];
- lamp.material=lamp.material.clone();
- g.userData.jaws=glow;g.userData.lamp=lamp.material.color;
- return g;
+ const steel=new Color(0x231b2c),red=new Color('#f45757'),tint=jaws.hold.children[0].geometry.attributes.color,each=tint.count/bands.length;
+ tint.setUsage(DynamicDrawUsage);
+ return {bands,update(p,bite,beyond){
+  let first=-1,last=0,hot=0;
+  for(const [i,[center,entry,exit,g]] of bands.entries()){
+   // Each plate comes up on its own from the far end of the road. The
+   // bite then runs forward from the ship, and cools as the grip lets go.
+   g.visible=p<exit+(beyond?.05:.008)&&p-center<(beyond?.09:.031)&&center-p<.046;
+   const heat=bite*smooth((p+.002+3.2*Math.max(0,p-entry)-center)/.007);
+   g.userData.jaws.visible=g.visible&&heat>.003;
+   if(!g.visible)continue;
+   if(first<0)first=i;
+   last=i+1;
+   if(!g.userData.jaws.visible)continue;
+   hot=i+1;
+   for(let j=i*each;j<hot*each;j++)tint.setXYZ(j,steel.r+(red.r-steel.r)*heat,steel.g+(red.g-steel.g)*heat,steel.b+(red.b-steel.b)*heat);
+  }
+  plates.show(Math.max(0,first),first<0?0:last);jaws.show(Math.max(0,first),Math.max(0,first,hot));
+  if(hot)tint.needsUpdate=true;
+ }};
 }
 export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}){
  const lead=scene?.children.find(o=>o.isDirectionalLight),up=v(0,1,0);
@@ -1169,6 +1146,10 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  const tones=sky&&[sky.topColor.value,sky.midColor.value,sky.sunColor.value,sky.haze.value];
 
  const rift=arch(k,.053,23,31,'Emerald branch threshold');
+ // The history that ends here is still growing: its curtain hangs in the arch
+ // until the riders part it.
+ const curtain=veil(23,31,{name:'A curtain of branching light'}),emerald=spot('#5cffb8',85,rift);
+ curtain.mesh.position.set(0,3,.4);rift.add(curtain.mesh);
  const fracture=globe(k);
  const {g:ruins,city:risingCity}=fallenCity(k);
  const {g:tomb,impact,settle}=shields(k,.303,37),tombHome=tomb.position.y;
@@ -1196,24 +1177,21 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
  const stark=tower(k),battle=islands(k,course),throne=throneFinale(k,.977,lap3Finish,spoilers);
- const rails=[],bands=[];
- // The lamp multiplies the red baked into the jaws. Cold divides that red
- // back out, which leaves the plate's own steel.
- const steel=new Color(0x231b2c),red=new Color('#f45757'),hotJaw=new Color(1,1,1);
- const coldJaw=new Color(steel.r/red.r,steel.g/red.g,steel.b/red.b);
+ const rails=[];
  let socket;
- for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]])for(let j=0;a+j*.0161<b;j++){
-  const q=a+j*.0161;
-  for(const side of sides){
-   const g=rail(k,q,side);
+ for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]]){
+  const spots=[];
+  for(let j=0;a+j*.0161<b;j++)for(const side of sides){
+   const g=k.site(a+j*.0161,0,0,true);
+   g.name='Green pressure rail';g.userData.dynamic=true;
    if(a===.347&&j===3&&side===1)socket=g;
-   rails.push([q,g]);
+   spots.push([a+j*.0161,g]);
   }
+  rails.push({spots,...row(k,rift.parent,'Pressure rails',spots.map(([,g])=>g),(s,g,i)=>rail(s,sides[i%2]))});
  }
  const commandLight=edict(k,mountain,sovereignAct.field,socket);
  const halo=scene&&camera?backlight(scene):null,crest=v(0,0,0);
- if(course)for(const [a,b,c,d] of dragZones)
-  for(let p=a;p<d;p+=.0031)bands.push([p,a,d,dragBand(k,course,p-2)]);
+ const gates=course?dragZones.map(zone=>dragZone(k,course,zone)):[];
  // He is first seen opposite the roadway during the second grip, then
  // as the same figure in the assembly composition (outside the first cut).
  const echoAct=sovereign(k,.681,36,1.5,.92),echoes=echoAct.g;
@@ -1224,7 +1202,11 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  const hand=echoAct.arms[1].forearm,source=v(0,0,0);
  const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),
   {course,camera,impact,pair:battle.pair,throne,smith:echoes});
- const banks=skyline(k),stranded=brokenExpress(k,.435,false),depart=brokenExpress(k,.601,true);
+ const banks=skyline(k),stranded=brokenExpress(k,.381,false),depart=brokenExpress(k,.601,true);
+ // Whatever shines by itself throws no shadow that anybody would miss, and would be
+ // one more draw in both maps. The shield and the two plates of the assembly keep
+ // theirs: they are made of hardly anything else.
+ for(const g of [rift,fracture.g,ruins,mountain,stark.base,echoes,echoAct.deepAnchor,throne.g,...rails.map(({hold})=>hold)])shadeless(g);
  return (t,p)=>{
   if(tones&&p>=2){
    const split=ramp(p,2.066,2.129),grip=ramp(p,2.306,2.362)*(1-ramp(p,2.541,2.655));
@@ -1245,6 +1227,9 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
    if(scene?.fog){scene.fog.color.copy(tones[3]);scene.fog.density=.00159+mix*.00020-exit*.00055;}
   }
   rift.visible=p>=2&&p<2.107;
+  const woven=window(p,2.002,2.02,2.08,2.104);
+  curtain.set(t,woven,.42*ramp(p,2.0472,2.0524));
+  if(emerald.power=1.5*woven)rift.localToWorld(emerald.position.set(0,11,7));
   if(light&&p>2.015&&p<2.067){
    rift.localToWorld(light.position.set(0,29,9));
    light.color.set(0x6cfdd0);light.intensity=655*window(p,2.015,2.031,2.047,2.067);
@@ -1349,15 +1334,15 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
   // The assembly take looks back over the second brake. Leave it lying
   // there until the cut; elsewhere wait for the lens to pass over.
   const beyond=p>=2.687&&p<2.748;
-  for(const [center,entry,exit,g] of bands){
-   // Each plate comes up on its own from the far end of the road. The
-   // bite then runs forward from the ship, and cools as the grip lets go.
-   g.visible=p<exit+(beyond?.05:.008)&&p-center<(beyond?.09:.031)&&center-p<.046;
-   const heat=bite*smooth((p+.002+3.2*Math.max(0,p-entry)-center)/.007);
-   g.userData.jaws.visible=g.visible&&heat>.003;
-   g.userData.lamp.copy(coldJaw).lerp(hotJaw,heat);
+  for(const zone of gates)zone.update(p,bite,beyond);
+  for(const {spots,show} of rails){
+   let first=-1,last=0;
+   for(const [i,[q,g]] of spots.entries()){
+    g.visible=p>=2&&Math.abs(p-2-q)<.09;
+    if(g.visible){if(first<0)first=i;last=i+1}
+   }
+   show(Math.max(0,first),first<0?0:last);
   }
-  for(const [q,g] of rails)g.visible=p>=2&&Math.abs(p-2-q)<.09;
   banks(p);stranded(p);depart(p);
  };
 }

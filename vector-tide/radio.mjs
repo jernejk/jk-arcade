@@ -1,6 +1,7 @@
 // Labels used by Tide FM. Files and live scores are selected in audio.mjs.
 export const tunes={
  brisbane:'Riverlight · New Mix',
+ dream:'Dream Brisbane · Riverlight mix',
  valley:'Valley After Dark · New Mix',
  chermside:'Northside Rush · New Mix',
  maribor:'Drava Gold · New Mix',

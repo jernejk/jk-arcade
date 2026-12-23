@@ -25,7 +25,7 @@ function freezeCrew(vis, race) {
     })
   })
   const t = vis.clock
-  vis.objects.forEach(({ group, body, ring, veil, glow }, i) => {
+  vis.objects.forEach(({ group, body, glow }, i) => {
     if (group.visible) return
     const a = race.racers[i], f = race.course.at(a.s, a.x)
     group.visible = true
@@ -41,15 +41,10 @@ function freezeCrew(vis, race) {
     const thrust = Math.min(1, a.boost * 4)
     body.userData.update(t, Math.min(1, a.speed / 101), thrust, a.steer)
     glow.material.opacity = .35 + .2 * thrust
-    veil.visible = a.guard > 0
-    veil.rotation.y = t * .57
-    ring.visible = a.pulse > 0
-    ring.scale.setScalar(2 + (.56 - a.pulse) * 75)
-    ring.material.opacity = a.pulse * 1.6
   })
-  // Keep the world-space wakes. The streaks and confetti were drawn for the
-  // original camera and the time-trial ghost is a driving aid.
-  for (const mesh of [vis.crew.getObjectByName('Sparks'), vis.crew.getObjectByName('Confetti'), vis.crew.getObjectByName('Power-ups'), vis.ghost?.mesh]) {
+  // Trails, streaks and power-ups hang in the world and may stay. The confetti is
+  // thrown for the camera of the race, and the time-trial ghost is a driving aid.
+  for (const mesh of [vis.crew.getObjectByName('Confetti'), vis.ghost?.mesh]) {
     if (mesh) mesh.visible = false
   }
   return () => {
@@ -113,6 +108,12 @@ export function openPhoto(vis, race, onExit) {
   let index = order.indexOf(race.me)
   let frame, azimuth, pitch, zoom, pending, noteTimer, tapped
   const target = new Vector3(), direction = new Vector3()
+  // The leader may be 300 m ahead of the driver. What gathers around the camera of
+  // the race, its two shadow maps to begin with, has to come along. The race gets
+  // its own back at the end.
+  const { close: fine, wide } = vis
+  vis.close = { centre: new Vector3(), reach: 40 }
+  vis.wide = { centre: new Vector3(), reach: 200 }
   function draw() {
     pending = 0
     if (signal.aborted || renderer.getContext().isContextLost()) return
@@ -138,6 +139,17 @@ export function openPhoto(vis, race, onExit) {
     // Recheck distant actors for this pilot without advancing timed events.
     vis.scenery?.waterfront?.(skyTime,camera)
     vis.water?.update(camera,vis.quality,vis.pixel,'photo')
+    // The rain around this camera, and the four lights that matter most from here.
+    vis.surfaces?.update(skyTime, vis.extras.glow, camera)
+    // A portrait: the closer the pilot, the softer the world behind. A step back
+    // shows all of it sharp.
+    vis.portrait.focus = distance
+    vis.portrait.soft = Math.max(0, Math.min(1, (zoom - .6) / 1.2))
+    // The fine shadows surround that pilot, the wide ones cover what lies behind.
+    vis.close.centre.copy(target)
+    vis.close.reach = Math.round(Math.max(12, Math.min(40, distance * 1.5)))
+    camera.getWorldDirection(direction).setY(0).normalize()
+    vis.wide.centre.copy(camera.position).addScaledVector(direction, 150)
     renderer.render(scene, camera)
   }
   function change(dx, dy, factor = 1) {
@@ -214,8 +226,12 @@ export function openPhoto(vis, race, onExit) {
     panel.remove()
     document.body.classList.remove('vt-photo-open')
     restore()
+    vis.portrait.soft = 0
+    vis.close = fine
+    vis.wide = wide
     vis.sky(vis.cam, skyTime)
     vis.scenery?.waterfront?.(skyTime,vis.cam)
+    vis.surfaces?.update(skyTime, vis.extras.glow, vis.cam)
     if (!renderer.getContext().isContextLost()) {
       vis.water?.update(vis.cam,vis.quality,vis.pixel,'photo')
       renderer.render(scene, vis.cam)

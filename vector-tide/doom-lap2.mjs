@@ -9,6 +9,8 @@ import {carve} from './doom-cast-forms.mjs';
 import {restorationShot} from './doom-restoration.mjs';
 import {titanRig} from './doom-endgame.mjs';
 import {doomMarks as m,ramp,glide} from './route-doom.mjs';
+import {jets} from './jets.mjs';
+import {bind} from './place-bind.mjs';
 
 export const lap2Finish=1.329;
 const berth=1.096,quay=25;
@@ -60,10 +62,12 @@ function flight(course,p){
  const side=quay-24*join-5*cross+12*turn-15*crest-11*climb;
  const height=3.2+12.8*lift+13*crest+3*climb;
  const at=berth+(p-berth+.003)*fly;
- const frame=course.at(at*course.length+9*join-8*cross+6*turn+24*dash,side,height);
+ const metres=at*course.length+9*join-8*cross+6*turn+24*dash;
  const bank=.24*Math.sin(Math.PI*join)-.21*Math.sin(Math.PI*turn)+.43*Math.sin(Math.PI*dash);
- return {frame,run:16*launch,fly,bank,thrust:launch*(.64+.38*lift+1.34*ramp(p,1.209,1.215))};
+ return {frame:course.at(metres,side,height),place:[metres/course.length,side,height],run:16*launch,fly,bank,thrust:launch*(.64+.38*lift+1.34*ramp(p,1.209,1.215))};
 }
+// The same for whoever flies beside it: story distance, metres to the right, metres up.
+export const sledAt=(course,p)=>flight(course,p).place;
 
 export function detourCamera(camera,course,pilot,reveals){
  const p=pilot.s/course.length-1;
@@ -192,14 +196,14 @@ function transfer(k,course){
  const cables=new Section();
  for(const d of sides)cables.block(ink,2.68*d,.5,0,.29,1,.29);
  const lines=k.actor(hoist,'Hoist lines',0,0,0,cables);
- const carrier=k.site(berth,quay,3.2),tray=new Section(),jets=new Section();
+ const carrier=k.site(berth,quay,3.2),tray=new Section();
  carrier.name='Loaded sled on the heist road';carrier.userData.dynamic=true;
  const bed=.06,seat=1.05,cap=6.4;
  tray.block(ink,0,seat/2+.04,0,8,seat-.08,8);
  for(const d of sides){
   const x=d*4.3;
   // Swept skids form the two jaws of the cradle. Twin nozzles and
-  // wedge-shaped plumes make the underside readable as it overtakes.
+  // their plasma make the underside readable as it overtakes.
   const rim=(z,w,y)=>[[x-w,0,z],[x-w,y,z],[x+w,y,z],[x+w,0,z]];
   const nose=rim(-7,.58,1.1),tail=rim(5,1.24,2.4);
   tray.hull(steel,nose,tail);
@@ -209,15 +213,13 @@ function transfer(k,course){
   tray.face('#3d91ac',[x-d*.3,-.02,-5],[x+d*.29,-.02,-5],[x+d*.31,-.02,4],[x-d*.31,-.02,4]);
   tray.face(ink,[x-1.1,.18,5.04],[x+1.1,.18,5.04],[x+1.1,2.24,5.04],[x-1.1,2.24,5.04]);
   tray.face(ice,[x-.81,.73,5.07],[x+.81,.73,5.07],[x+.81,1.64,5.07],[x-.81,1.64,5.07]);
-  const tip=[x,-.7,9];
-  for(const sign of sides){
-   jets.face(['#f3ffff',ice,'#3381c2'],[x,1.74,0],[x+sign*.92,1.1,0],tip);
-   jets.face([ice,'#50caff','#356493'],[x+sign*.92,1.1,0],[x,.54,0],tip);
-   jets.face(['#ffffff','#e7ffff','#39caff'],[x,1.08,.06],[x+sign*.72,1.1,.06],[x,.08,4]);
-  }
  }
  const sled=k.actor(carrier,'Quiet extraction sled',0,0,0,tray);
- const wake=k.actor(sled,'Sled lift jets',0,0,5.08,jets);
+ // The group stretches with the thrust, and the plasma in it with the group.
+ // Kept slim: two of the stones ride past the nozzles with little room.
+ const wake=k.node(sled,0,0,5.08,'Sled lift jets');
+ const plasma=jets(sides.map(d=>({from:[d*4.3,1.16,0],to:[d*4.3,-.5,9],radius:.66})),{name:'Sled plasma'});
+ wake.add(plasma.mesh);
  const casework=new Section();
  carve(casework,[steel,alloy,ink,copper,alloy],[
   [0,2.7,2.7],[.65,3.35,3.35],[1.15,3.35,3.35],[5.25,3.35,3.35],[5.8,3.35,3.35],[cap,2.7,2.7]
@@ -231,7 +233,7 @@ function transfer(k,course){
  });
  const cargo=k.actor(carrier,'Heist canister · loading',0,13,0,casework);
  const collect=collector(k,cargo);
- return p=>{
+ return (t,p)=>{
   dock.visible=p>=1&&p<1.125;
   if(p<1||p>=1.244){
    // Release the roadside sets once, before the compound fills the shot.
@@ -258,6 +260,7 @@ function transfer(k,course){
   carrier.rotateZ(bank);
   wake.visible=thrust>0;
   wake.scale.z=thrust;
+  plasma.set(t,Math.min(1,thrust*1.4));
   collect(p);
  };
 }
@@ -447,11 +450,19 @@ export function lap2Scene(k,{sky,scene,group,course,memorial}){
   }
   k.faces(g,s);
  }
+ if(scene){
+  // Three bodies for the graphics card. The fallen have one of their own, because the last
+  // lap takes them along to its own mountain. The terraces thin out once all laps are built.
+  const fallen=memorial.getObjectByName('Fallen Avengers on the crest');
+  bind(scene,fallen);
+  bind(scene,memorial,{skip:o=>o===fallen});
+  bind(scene,group,{skip:o=>o===stationLayer,name:'Heist road · one body'});
+ }
  const navy=new Color(0x19294a),teal=new Color(0x5facc2),violet=new Color(0x302344);
  const gold=new Color(0xffaf89),lead=scene?.children.find(o=>o.isDirectionalLight);
  return (t,p)=>{
   climb(p);
-  extraction(p);
+  extraction(t,p);
   stationLayer.visible=p>=1&&p<2;
   // The return shot starts before the original rise would have finished.
   // Bring the entire shared set up together while still on the approach.

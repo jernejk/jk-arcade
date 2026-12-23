@@ -173,7 +173,7 @@ const scores = {
 // The whitelist also selects a compatible score for missing/offline recordings.
 const recordings = {
   menu: 'menu', forge: 'forge', prism: 'prism', nexus: 'nexus', chermside: 'chermside',
-  brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
+  brisbane: 'prism', dream: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
   circuit: 'circuit', valley: 'valley', clock: 'valley',
   chongqing: 'circuit', sf: 'valley', festival: 'prism',
@@ -181,6 +181,8 @@ const recordings = {
   asgard: 'asgard', atlantis: 'atlantis',
   wakanda: 'wakanda', moon: 'prism',
 }
+// A circuit that borrows the recording of another.
+const borrowed = { dream: 'brisbane' }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
 const hz = note => 440 * 2 ** ((note - 69) / 12)
@@ -565,7 +567,7 @@ function thrusters(ctx, bank, out) {
 const spacing = {
   past: .6, future: .6, nav: .042, select: .09, count: .18, go: .35, ready: .19,
   crystal1: .045, crystal2: .045, crystal3: .045, pickup: .082, boost: .15, scrape: .145, bump: .115, pulse: .16,
-  shield: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
+  shield: .16, blocked: .16, hit: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
 }
 
 function effect(ctx, bank, out, key, pan, custom) {
@@ -639,6 +641,8 @@ function effect(ctx, bank, out, key, pan, custom) {
       sweep(1700, 4700, .071, .136, .005, .056)
       tone('blade', 260, 149, .128, .07)
       break
+    case 'hit':
+    case 'blocked':
     case 'bump':
       tone('bass', 145, 39, .144, .3)
       sweep(1300, 140, .116, .355, .003, 0, .6)
@@ -682,7 +686,9 @@ function effect(ctx, bank, out, key, pan, custom) {
   }
 }
 
-export function createAudio(extraRecordings, live) {
+// sounds, from sounds.mjs, are the recorded effects. Without them, and until
+// they have arrived, every cue and the engine are coded.
+export function createAudio(extraRecordings, live, sounds) {
   const playlist = extraRecordings ? {...recordings,...extraRecordings} : recordings
   let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
   let current, pending, tail
@@ -823,7 +829,7 @@ export function createAudio(extraRecordings, live) {
       }
       el.onerror = () => failed(song)
       el.onwaiting = () => { song.deadline = ctx.currentTime + 4; wake() }
-      el.src = new URL('./music/' + id + '.mp3', import.meta.url).href
+      el.src = new URL('./music/' + (borrowed[id] || id) + '.mp3', import.meta.url).href
       play(song)
     } catch {
       failed(song)
@@ -910,6 +916,7 @@ export function createAudio(extraRecordings, live) {
         sfxBus = gain(ctx, output, sfx)
         raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
         bank = makeBank(ctx)
+        sounds?.load(ctx)
         ctx.onstatechange = () => {
           if (ctx.state === 'running') sync()
           else {
@@ -919,6 +926,11 @@ export function createAudio(extraRecordings, live) {
             release(tail)
             tail = null
             idle()
+            // What was sounding belongs to a moment that is over. With a bus of its own
+            // none of it finishes when the sound comes back, maybe a minute later.
+            raceBus.disconnect()
+            raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
+            sounds?.hush()
           }
         }
       } catch {
@@ -938,6 +950,11 @@ export function createAudio(extraRecordings, live) {
         return ctx.resume()?.then(sync).catch(() => {})
       } catch { /* The next trusted gesture can retry a blocked resume. */ }
     }
+  }
+  // A call or another app can stop the sound while the race goes on. Only a touch or a
+  // key may start it again, so every one of them comes by here.
+  function revive() {
+    if (ctx && !disposed && ctx.state !== 'running') unlock()
   }
 
   function volumes(music01, sfx01) {
@@ -1004,11 +1021,14 @@ export function createAudio(extraRecordings, live) {
     if (!paused) tick()
   }
 
-  function cue(key, pan = 0) {
+  // force, from 0 to 1, is for recorded sounds: a pad's push is a smaller boost.
+  function cue(key, pan = 0, force = 1) {
     const custom = live && has(live.cues, key) && live.cues[key]
     if (disposed || !ctx || !sfx || (!custom && !has(spacing, key))) return
     const menu = key === 'nav' || key === 'select'
-    if (paused && !menu) return
+    // On a clock that stands still every cue would wait, and all of them would sound at
+    // once when it goes on. The first tap of all may wait: it is what starts the clock.
+    if (!menu && (paused || ctx.state !== 'running')) return
     const t = ctx.currentTime
     if (!custom && t - lastCue.get(key) < spacing[key]) return
     lastCue.set(key, t)
@@ -1019,13 +1039,24 @@ export function createAudio(extraRecordings, live) {
       chase(duck.gain, finish ? .34 : .69, t, .026)
       chase(duck.gain, 1, t + (finish ? 1.15 : .35), .18)
     }
-    effect(ctx, bank, menu ? sfxBus : raceBus, key, clamp(pan, -1), custom)
+    const side = clamp(pan, -1)
+    if (!custom && sounds?.cue(ctx, raceBus, key, side, clamp(force))) return
+    let bus = menu ? sfxBus : raceBus
+    if (finish) {
+      // The fanfare comes with a crowd of its own.
+      bus = ctx.createGain()
+      bus.gain.value = .69
+      bus.connect(raceBus)
+    }
+    effect(ctx, bank, bus, key, side, custom)
   }
 
   function update(dt, data) {
     if (!ctx || disposed || paused || !sfx || !data || ctx.state !== 'running') return
+    // The recorded engine takes over as soon as its loops are there.
+    if (engine && sounds?.running() && engine.ship !== (data.ship ?? 0)) stopEngine()
     if (!engine) {
-      engine = thrusters(ctx, bank, raceBus)
+      engine = sounds?.engine(ctx, raceBus, data.ship ?? 0) ?? thrusters(ctx, bank, raceBus)
       wake()
     }
     engine.update(ctx.currentTime, dt, data, live?.engineLevel?.(scoreProgress))
@@ -1099,5 +1130,5 @@ export function createAudio(extraRecordings, live) {
     if (Number.isFinite(position)) festivalOffset = position
     return null
   }
-  return { unlock, volumes, theme, update, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
+  return { unlock, revive, volumes, theme, update, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
 }

@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
 import {doomMarks,storyCues} from '../vector-tide/route-doom.mjs';
 import {soundtrack} from '../vector-tide/doom-score.mjs';
+import {launchOptions} from './vector-launch.mjs';
 
 function score(at){
  const drums=[];
@@ -39,12 +40,14 @@ test('Wakanda percussion comes in gradually over one score clock and recedes bef
 test('Thanos gets one entrance impact and a short, seekable score breath separate from his snap',()=>{
  const at=doomMarks.thanos;
  const level=p=>soundtrack.level('doomtitan',p);
- assert.equal(level(at-.008),1);
- assert.ok(level(at-.004)<1&&level(at-.004)>level(at-.002));
- assert.ok(level(at-.001)<.05&&level(at)<.05);
- assert.ok(level(at+.002)>.35);
- assert.equal(level(at+.005),1);
+ assert.equal(level(at-.012),1);
+ assert.ok(level(at-.0095)<1&&level(at-.0095)>level(at-.007));
+ for(const d of [-.005,-.002,0,.001])assert.ok(level(at+d)<.05,'the strike lands in silence, '+d);
+ assert.ok(level(at+.004)>.35);
+ assert.equal(level(at+.007),1);
  assert.equal(level(1+at),1);
+ const before=soundtrack.engineLevel(at-.012);
+ assert.ok(soundtrack.engineLevel(at)<before*.1,'no thruster hum under the pause');
  assert.equal(soundtrack.level('doomsnap',at),1);
  assert.deepEqual(storyCues(at-.001,at),['titanReveal']);
  assert.deepEqual(storyCues(at,at+.001),[]);
@@ -81,8 +84,7 @@ test('Wakanda Scenic keeps playing through the real mixer without a recording or
  await new Promise(done=>server.listen(0,'127.0.0.1',done));
  t.after(()=>{server.closeAllConnections();server.close();});
  const browser=createRequire(import.meta.url)(resolve(modules,process.env.ARCADE_BROWSER_MODULE||'playwright'))[engine];
- const b=await browser.launch({...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
-  ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})});
+ const b=await browser.launch(launchOptions(engine));
  try {
   const p=await b.newPage({viewport:{width:390,height:650},hasTouch:true,serviceWorkers:'block'});
   const recordings=[],errors=[];

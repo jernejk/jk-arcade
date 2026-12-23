@@ -4,9 +4,10 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
+import {launchOptions} from './vector-launch.mjs';
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const invitation='?preview=highway-to-doom#tour-doom';
-const storyFile=/^(?:world-doom|route-doom|doom-[\w-]+)\.mjs$/;
+const storyFile=/^(?:world-doom|route-doom|(?:doom|place|vigil|finale|realm|otherwise)-[\w-]+|war(?:-[\w-]+)?)\.mjs$/;
 const root=new URL('../vector-tide/',import.meta.url);
 const prefix='/vector-tide/';
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css',
@@ -30,8 +31,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
  t.after(()=>{server.closeAllConnections();server.close();});
  const base='http://127.0.0.1:'+server.address().port+prefix;
  const browser=createRequire(import.meta.url)(resolve(modules,'playwright'))[engine];
- const b=await browser.launch({...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
-  ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})});
+ const b=await browser.launch(launchOptions(engine));
  try {
   const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'allow'})
   const p=await c.newPage(),errors=[];
@@ -50,15 +50,15 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   await p.locator('[data-action=track]').waitFor({timeout:35000});
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
   await p.locator('[data-action=track]').tap()
-  assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits')
-  assert.equal(await shown().count(),24,'All means circuits');
+  assert.equal(await p.locator('#circuit-count').textContent(),'25 circuits')
+  assert.equal(await shown().count(),25,'All means circuits');
   await p.locator('[data-action=filter-4]').tap();
   assert.equal(await p.locator('#circuit-count').textContent(),'1 story');
   assert.deepEqual(await shown().evaluateAll(list=>list.map(card=>card.getAttribute('aria-label'))),['Highway to Doom']);
   assert.equal(await p.locator('.track-info [data-action=choose]').isVisible(),false,'a story has nothing to select or reverse');
   await p.waitForFunction(()=>document.querySelector('.story img').naturalWidth>0);
   await p.locator('[data-action=filter-0]').tap();
-  assert.equal(await shown().count(),24);
+  assert.equal(await shown().count(),25);
   assert.equal(await p.locator('.track-info [data-action=choose]').isVisible(),true);
   assert.match(await p.locator('.track-info .title').textContent(),/Riverlight/);
   const before=await p.evaluate(()=>({...localStorage}));
@@ -91,6 +91,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.equal(p.url(),base+'#story-doom');
   assert.ok(requests.includes('doom-score.mjs'));
   assert.ok(requests.includes('doom-cast-slab.mjs'));
+  assert.ok(requests.includes('vigil-field.mjs'));
   assert.equal(await p.locator('[data-action="start"]').count(),0)
   await p.evaluate(async()=>{
     const {soundtrack}=await import('./doom-score.mjs');
@@ -136,7 +137,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.equal(await p.locator('[data-action=storystart]').count(),0)
   assert.deepEqual(requests,[],'leaving goes back to the racing game');
   await p.locator('[data-action=track]').tap();
-  assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits');
+  assert.equal(await p.locator('#circuit-count').textContent(),'25 circuits');
   // The installed copy no longer needs the host.
   enabled=false;
   await p.goto('about:blank');
@@ -201,8 +202,7 @@ test('Doom Director keeps the rendered Thanos shot moving with Reduce Motion',
  t.after(()=>{server.closeAllConnections();server.close();});
  const base='http://127.0.0.1:'+server.address().port+prefix;
  const browser=createRequire(import.meta.url)(resolve(modules,'playwright'))[engine];
- const b=await browser.launch({...(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{}),
-  ...(process.env.ARCADE_BROWSER_EXECUTABLE?{executablePath:process.env.ARCADE_BROWSER_EXECUTABLE}:{})});
+ const b=await browser.launch(launchOptions(engine));
  try {
   const p=await b.newPage({viewport:{width:390,height:650},hasTouch:true,reducedMotion:'reduce',deviceScaleFactor:3});
   // Check the rendered camera, not merely the HUD or the pilot's distance.

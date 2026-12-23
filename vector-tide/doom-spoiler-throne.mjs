@@ -21,6 +21,13 @@ export function ivoryThrone(s){
   s.block(pearl,d*20,66,5,8,13,19);
   s.beam(silver,[d*22,72,12],[d*16,79,-2],3);
  }
+ // The court stands beside the seat, each on a step of their own.
+ for(const d of sides){
+  s.block(silver,d*26,53.1,12,7,9.8,7);
+  s.block(pearl,d*33.4,50.1,3,17,7.8,14);
+  s.block(silver,d*31,52.6,-11.4,12,12.8,8.4);
+  s.block(pearl,d*39.6,48.6,-13,8,8.8,8);
+ }
  s.face(pearl,[-5,108,-.45],[0,116,-1],[5,108,-.45],[0,100,-.45]);
  disc(s,shadow,0,98,-.2,1.4,1.4,8);
 }
@@ -84,8 +91,9 @@ function stasisField(){
 export function spoilerCourt(k,g,rising){
  const cast=[['Reed',-26,58,11],['Sue',26,58,11],['Thing',-36,54,3],['Human Torch',36,54,4],
   ['Court',-30,59,-10],['Court',30,59,-10],['Court',39,53,-13]];
+ const small=[];
  for(const [kind,x,y,z] of cast){
-  const actor=k.actor(rising,'Ivory court · '+kind,x,y,z,figure(kind));actor.scale.setScalar(kind==='Thing'?1.65:1.4);
+  const actor=k.actor(rising,'Ivory court · '+kind,x,y,z,figure(kind));actor.scale.setScalar(kind==='Thing'?1.65:1.4);small.push(actor);
  }
  const prisoners=[],field=stasisField();
  for(const [i,kind] of ['Wanda','Doctor Strange'].entries()){
@@ -103,10 +111,16 @@ export function spoilerCourt(k,g,rising){
   const prisoner=k.actor(pod,kind,0,1.6,0,figure(kind));
   prisoner.scale.setScalar(1.25);
   field.dress(pod);
-  prisoners.push(prisoner);
+  prisoners.push(prisoner);small.push(pod);
  }
- return p=>{field.phase.value=p*210;for(const [i,actor] of prisoners.entries()){
-  actor.position.y=1.6+.32*Math.sin(p*108+i*2);
-  actor.rotation.z=.035*Math.sin(p*86+i);
- }};
+ return p=>{
+  // From the approach they are a few grey dots in the haze. They step in with
+  // the cut to the throne itself.
+  for(const actor of small)actor.visible=p>=2.865;
+  field.phase.value=p*210;
+  for(const [i,actor] of prisoners.entries()){
+   actor.position.y=1.6+.32*Math.sin(p*108+i*2);
+   actor.rotation.z=.035*Math.sin(p*86+i);
+  }
+ };
 }

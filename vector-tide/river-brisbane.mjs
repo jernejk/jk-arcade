@@ -2,11 +2,11 @@ import {Section, sides, TAU, lampGlow} from './city-geometry.mjs'
 import {type} from './city-bne-gardens.mjs'
 import {InstancedMesh, Object3D, Sphere, Vector3, DynamicDrawUsage, MeshBasicMaterial} from './three.mjs'
 
+const riverBell={at:.963,title:'The River Bell',hint:'Watch the paddle wheels churn. Who is steering the boat?',
+  eye:[161,14,-131],end:[121,11,-128],look:[91,9,-187],fov:51}
 export const brisbaneStops = {
-  brisbane:[
-    {at:.963,title:'The River Bell',hint:'Watch the paddle wheels churn. Who is steering the boat?',
-      eye:[161,14,-131],end:[121,11,-128],look:[91,9,-187],fov:51}
-  ],
+  brisbane:[riverBell],
+  dream:[riverBell],
   valley:[
     {at:.716,title:'Lantern tide',hint:'The humpback carries the Southern Cross. Can you see her calf?',
       eye:[607,20,219],end:[536,12,219],look:[569,9,144],fov:62}
@@ -183,7 +183,7 @@ function paddleSteamer(city){
 // Skip animation outside the wide field of view. A distant boat still
 // keeps its silhouette and can cast a reflection while out of frame.
 export function brisbaneLife(city){
-  const day=city.course.id==='brisbane'
+  const day=city.course.id!=='valley'
   const river=day?paddleSteamer(city):lanternTide(city)
   const overhead=day?bridgeClimb(city):flyingFoxes(city)
   const relative=new Vector3(),forward=new Vector3()

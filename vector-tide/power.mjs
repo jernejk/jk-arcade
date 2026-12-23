@@ -25,6 +25,58 @@ export function displayClock(){
   }
 }
 
+// What the picture spends on light, in the order in which the automatic quality
+// gives it up: first what looks into the depth of a frame (contact shading,
+// shafts of light, the mirror on the road), then the shadows, then the glow and
+// the grade. Without any of them the game draws straight to the canvas, as it
+// does on Low. Only after that does the picture get smaller.
+export const extras=['depth','shade','glow']
+
+// How many of them a device starts with. A touch screen most often belongs to a
+// phone. A processor that has to paint by itself has nothing to spare. And a flat
+// card is one that cannot draw into the buffer that all of them need.
+export function allowance(quality,{touch=false,software=false,flat=false}={}){
+  if(flat)return 0
+  if(quality==='high')return extras.length
+  if(quality!=='auto'||software)return 0
+  return touch?extras.length-1:extras.length
+}
+
+// How strong each of them is, from 0 to 1. None goes at once: it fades, and once
+// it is gone it costs nothing.
+export class Extras{
+  constructor(count){this.set(count)}
+  // For the moments that nobody sees: another quality, another circuit. `full`
+  // tells whether that one began with all of them.
+  set(count){
+    this.count=count
+    this.full=count===extras.length
+    for(let i=0;i<extras.length;i++)this[extras[i]]=this.goal(i)
+  }
+  goal(i){return i<extras.length-this.count?0:1}
+  // Give up the next one. False when there is none left.
+  shed(){
+    if(!this.count)return false
+    this.count--
+    return true
+  }
+  get fading(){
+    for(let i=0;i<extras.length;i++)if(this[extras[i]]!==this.goal(i))return true
+    return false
+  }
+  // True in the moment when one of them is gone.
+  fade(dt){
+    let gone=false
+    for(let i=0;i<extras.length;i++){
+      const name=extras[i]
+      if(this[name]<=this.goal(i))continue
+      this[name]=Math.max(0,this[name]-dt/.7)
+      gone||=!this[name]
+    }
+    return gone
+  }
+}
+
 export function resolution(w,h,dpr,quality,adaptive){
   const light=quality==='low'||quality==='saver'
   const scale=quality==='high'?2:quality==='low'?.76:quality==='saver'?.64:adaptive

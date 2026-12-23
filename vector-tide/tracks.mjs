@@ -82,6 +82,10 @@ export const tracks=[
  track(...wakanda),
  {...track(...moonRoute),scenery:moon,tourStops:moonViews,fogDensity:.00106,cameo:moonPost}
 ];
+// The road of Riverlight, corner for corner, through the town that Brisbane dreams of.
+// Its seed keeps every lot in place; the evening is further gone and the rails glow pink.
+tracks.push({...tracks[0],id:'dream',name:'Dream Brisbane',tag:'The road you know, the town you dreamt',
+ sky:['#33258c','#f0689f','#ffd9b8'],fog:'#e58fb4',sea:'#23548f',accent:'#ff9df0'});
 
 export function wrap(s,l){
   // Just below zero, adding a lap can round up to the excluded endpoint.

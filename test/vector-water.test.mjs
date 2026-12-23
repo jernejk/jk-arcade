@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from '../vector-tide/three.mjs';
 import {displayClock,reflectScenery,resolution} from '../vector-tide/power.mjs';
 import {tracks,buildCourse,reverseCourse} from '../vector-tide/tracks.mjs';
-import {guideRoute,tourHash,waterways} from '../vector-tide/tour-guide.mjs';
+import {guideRoute,place,tourHash,waterways} from '../vector-tide/tour-guide.mjs';
 import {facetLimit,silhouettes} from '../vector-tide/mirror.mjs';
 import {water} from '../vector-tide/water.mjs';
 
@@ -96,7 +96,10 @@ test('race reflections are opt-in and adaptive views shed them under load',()=>{
 });
 
 test('river discovery and stop URLs work on both directions of every route',()=>{
- assert.equal(waterways.length,22);
+ assert.equal(waterways.length,23);
+ // No two buttons in the list may read the same.
+ const names=waterways.map(({index,stop})=>place(tracks[index])+' · '+stop.title);
+ assert.deepEqual(names.filter((name,i)=>names.indexOf(name)!==i),[]);
  const links=new Set();
  for(const [index,def] of tracks.entries()){
   const base=buildCourse(def);

@@ -8,7 +8,7 @@ import {stories} from './visit.mjs';
 const groups=[
  ['Australia',['brisbane','chermside','valley','melbourne','sydney']],
  ['Around the World',['lagoon','maribor','frost','tokyo','canyon','celje','chongqing','sf']],
- ['Fictional',['forge','circuit','haven','cloud','nexus','prism','clock','asgard','atlantis','wakanda','moon']]
+ ['Fictional',['forge','circuit','haven','cloud','nexus','prism','clock','asgard','atlantis','wakanda','moon','dream']]
 ];
 const ids=tracks.map(t=>t.id);
 const regions=ids.map(id=>groups.findIndex(([,members])=>members.includes(id))+1);
@@ -46,7 +46,7 @@ export function picker({btn,ico},recent){
   ${recent.length?`<div class="recent"><h2>Recently played</h2>
    <div class="recent-strip">${recent.map(id=>card(ids.indexOf(id),true)).join('')}</div></div>`:''}
   <div class="filters" role="group" aria-label="Filter circuits">
-   ${filters.map(([name,count],i)=>`<button data-action="filter-${i}" aria-pressed="${!i}">${name}<small>${count}</small></button>`).join('')}
+   ${filters.map(([name,count],i)=>`<button data-action="filter-${i}" aria-label="${name}, ${count}" aria-pressed="${!i}">${name.replace('Around the ','<span>$&</span>')}<small>${count}</small></button>`).join('')}
   </div>
   <div id="track-list" aria-label="Circuits">${tracks.map((_,i)=>card(i)).join('')}${stories.map(tale).join('')}</div>
  </section>`;
@@ -73,6 +73,9 @@ export function filterCircuits(menu,filter){
   // The last category can sit past the edge of a small phone.
   if(on)strip.scrollLeft=b.offsetLeft-strip.offsetLeft-(strip.clientWidth-b.offsetWidth)/2;
  }
+ // Recent circuits are no stories, and on a small phone they push the story's button off the screen.
+ const strip=menu.querySelector('.recent');
+ if(strip)strip.hidden=filter===storyFilter;
  const list=menu.querySelector('#track-list');
  for(const card of list.children)card.hidden=filter?+card.dataset.region!==filter:!!card.dataset.story;
  list.scrollTop=0;

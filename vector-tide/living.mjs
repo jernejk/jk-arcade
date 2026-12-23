@@ -49,6 +49,7 @@ export function living(city) {
     return group
   }
   switch (city.course.id) {
+    case 'dream':
     case 'brisbane':
       updates.push(petals(scene,city.course,.534,.584,18))
       updates.push(ducklings(scene('Beach patrol',372,21.6,173),22))

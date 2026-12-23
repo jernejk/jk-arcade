@@ -24,7 +24,7 @@ test('old preview addresses open the same places in public, without the query',(
 })
 
 test('Crescent Court is appended without renumbering the existing routes',()=>{
- assert.equal(tracks.length,24)
+ assert.equal(tracks.length,25)
  assert.equal(tracks[22].id,'wakanda')
  assert.equal(tracks[23].id,'moon')
  assert.ok(destinations.includes(23))
@@ -57,8 +57,9 @@ test('each story has one public address, a poster and all of its files in the of
   assert.equal(new URL(story.sketch.href,scope).href,'https://example.org/jk-arcade/highway-to-doom/')
  }
  for(const hash of ['','#stories','#story','#story-','#story-doom/2','#tour-doom','#doom'])assert.equal(storyAt(new URL(scope+hash)),null,hash)
- const files=readdirSync(root).filter(file=>/^(?:world-doom|route-doom|doom-[\w-]+)\.mjs$/.test(file))
- assert.ok(files.length>30)
+ // Its battles, the office of time and the last realms have files of their own.
+ const files=readdirSync(root).filter(file=>/^(?:world-doom|route-doom|(?:doom|place|vigil|finale|otherwise|realm)-[\w-]+|war(?:-[\w-]+)?)\.mjs$/.test(file))
+ assert.ok(files.length>40)
  for(const file of files)assert.ok(cached(file),file)
 })
 

@@ -242,6 +242,7 @@ function postage(c,id){
       star(83,11,6)
       break
     }
+    case 'dream':
     case 'brisbane':
       for(const x of [10,19,28,74,82,91]){
         rect(teal,x,x%11+25,6,22)

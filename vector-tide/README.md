@@ -80,6 +80,8 @@ Direct show links open paused. Press Space or the play button, move between scen
 | Myth | Rainbow Ascent · Asgard | Atoll Sprint · Pacific islands | Below the Blue · Atlantis |
 | Crown | Vibranium Rush · Wakanda | Rainbow Ascent · Asgard | Below the Blue · Atlantis |
 | Moon | Crescent Court · The Moon | Sun Sail · Venus | Infinite Spectrum · Space |
+| Dream | Dream Brisbane · Brisbane | Northside Rush · Chermside | Valley After Dark · Fortitude Valley |
+
 
 Open the circuit on the title screen to browse **All**, **Australia**, **Around the World**, **Fictional** or **Stories**. **Recently played** keeps the last three distinct circuits you entered on this device. Tap a name or map to preview the road. **Forward** switches direction on all 24 routes.
 
@@ -97,6 +99,14 @@ Time trials keep the original handling on all three settings, so you can still c
 
 **Time trial** removes rivals and random items for one flying attempt from a standing start. Race your best local ghost, including the original ship if you change pilots. Forward and reverse records are separate. Clearing browser data erases records. There is no account or cross-device sync.
 
+### The start line
+
+Every circuit brings its own crowd. Penguins line the start at Polar Echo, rabbits hold lanterns at Crescent Court and robots wave light sticks at Light Shift. They watch your ship go by. Five lamps count the start down, and the gate tells you which lap comes next. Cross the line and the board on the back shows your place, with fireworks for everyone who gets home.
+
+### What you hear
+
+Every ship has a voice of its own. Overbite growls, Sugar Rush whirs. The motor sings while you gain speed, so you can hear a good exit from a corner. Rivals rush past on the side they are on, a rail grinds on yours, and the stands murmur before the start and cheer you home. These are recordings of real things, down to a jet, a vacuum cleaner and a barrel. **Settings** has one slider for effects and one for music.
+
 ## More modes
 
 Choose **More +** on the title screen for quick access to bonus cups and city circuits. Scroll down for **Pure racing**, **Rival duel** and **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
@@ -111,7 +121,7 @@ Take a [lap through Second Hand City](https://jernejk.github.io/jk-arcade/vector
 
 ## City tours
 
-Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 24 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
+Open [City tours](https://jernejk.github.io/jk-arcade/vector-tide/#tours) on the title screen. Choose **All routes** for all 25 destinations, then tap **Start at** to preview a landmark. **Start tour** begins there. Try the [Brisbane river](https://jernejk.github.io/jk-arcade/vector-tide/#tour-brisbane), [Chermside](https://jernejk.github.io/jk-arcade/vector-tide/#tour-chermside), [Fortitude Valley](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley), [Maribor](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor) or [Celje](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje). The destination links open a preview. Add `-reverse` to ride the other way.
 
 **Director** alternates landmark views and six moving cameras around your pilot. Use the camera button or **C** for **Pilot**, **Landmarks**, **Chase**, **High chase** or **Nose**. Reduced motion starts with steady chase and holds landmark shots still. The arrows and D-pad skip between stops. Tap the view, press **H** or use controller **A** to hide or restore the instruments. Pause for Photo mode.
 
@@ -119,7 +129,7 @@ When a race ends, your position, time and cup points lock at the line. The ship 
 
 ### Waterways
 
-Open **City tours → All routes → Waterways** to visit 22 small scenes, including the [Yarra sprint](https://jernejk.github.io/jk-arcade/vector-tide/#tour-melbourne/final-sprint) and [Sydney regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-sydney/harbour-regatta). Watch the paddlers under the arches at the [Drava regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor/drava-regatta), follow a floating house at [Gregorjevo](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje/gregorjevo) or look for a mother and calf on [Lantern tide](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley/lantern-tide). In Tokyo, [yakatabune dinner boats](https://www.gotokyo.org/en/see-and-do/nature/waterfront/yakatabune-boat-cruises.html) and [carp streamers in May](https://www.japan.travel/en/guide/may/) inspired the [lantern cruise](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/lantern-cruise) and [Carp in the wind](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/carp-in-the-wind).
+Open **City tours → All routes → Waterways** to visit 23 small scenes, including the [Yarra sprint](https://jernejk.github.io/jk-arcade/vector-tide/#tour-melbourne/final-sprint) and [Sydney regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-sydney/harbour-regatta). Watch the paddlers under the arches at the [Drava regatta](https://jernejk.github.io/jk-arcade/vector-tide/#tour-maribor/drava-regatta), follow a floating house at [Gregorjevo](https://jernejk.github.io/jk-arcade/vector-tide/#tour-celje/gregorjevo) or look for a mother and calf on [Lantern tide](https://jernejk.github.io/jk-arcade/vector-tide/#tour-valley/lantern-tide). In Tokyo, [yakatabune dinner boats](https://www.gotokyo.org/en/see-and-do/nature/waterfront/yakatabune-boat-cruises.html) and [carp streamers in May](https://www.japan.travel/en/guide/may/) inspired the [lantern cruise](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/lantern-cruise) and [Carp in the wind](https://jernejk.github.io/jk-arcade/vector-tide/#tour-tokyo/carp-in-the-wind).
 
 Use the **camera** beside **Start at** on any route. Save a PNG of the current view with a circuit stamp, or copy a link that opens the same stop. A link preserves the direction and starting place. The time of day, lighting and position of passing boats can change. Postcards are made locally on demand and work offline.
 
@@ -148,6 +158,7 @@ Choose **Records → Find Pip** for a clue and a searchable view of each stop. T
 The geography is compressed for racing. Civic landmarks retain their names. Shops and studios are fictional neighbourhood tributes.
 
 - **Brisbane.** Look up at the Story Bridge, the Eagle Street fig trees and Anzac Square. Race past Kangaroo Point, through the [Grand Arbour](https://dentoncorkermarshall.com/projects/south-bank-grand-arbour-pergolas/) to [Streets Beach](https://www.visitsouthbank.com.au/places/streets-beach-at-south-bank-parklands) and the Wheel. Spot SS Wave before Eagle Street. At **Silicon Bend** after ANZAC Square, look for MicroSky and Avanova by the developer fair. Find OctoJet on the way to Kangaroo Point and Anrix near the end of the Grand Arbour. Watch for lorikeets, drifting petals and the ducks at Streets Beach.
+- **Dream Brisbane.** The road of Riverlight, corner for corner, through a town that has had one idea too many. Look up at Story Bridge: a party in harness climbs the top chord, and the last one is an ibis. Eagle Street knocks off work under the fig trees, beside SS Wave. ANZAC Square stays quiet around its flame. **Silicon Bend** is the tech mile: start at the Old Windmill and look for Avanova, the Bank of Queenslander on forty stilts, MicroSky, Data#4 and OctoJet. An orchestra plays on a barge, a kangaroo holds the rope at Kangaroo Point, and a ship stands high and dry but still rolls. Race through the [Grand Arbour](https://dentoncorkermarshall.com/projects/south-bank-grand-arbour-pergolas/) past Anrix to [Streets Beach](https://www.visitsouthbank.com.au/places/streets-beach-at-south-bank-parklands), where a crab is mayor of a sandcastle City Hall. One of the eight letters beside the Wheel is at lunch. On the way home look for the IIII Brewery, the kookaburra in City Hall's clock and the golden bin that somebody on the sky deck is fishing for. Watch for lorikeets, drifting petals and the ducks at Streets Beach.
 - **Maribor.** Follow the Drava past Lent to the [FERI campus](https://feri.um.si/en/about-us/faculty-location/), climb through the vineyards and ride beneath the gondolas. Fly through [Ljudski vrt stadium](https://www.visitmaribor.si/en/offer/cultural-landmarks/7037-ljudski-vrt-stadium/). Watch the paddlers on the Drava. **Nova Bit** lights its rooftop at 150 beats per minute. Look for the bronze amphora above **Semafora** on the south bank.
 - **Celje.** Start at Planet Luč. Crest the hill by the cinema, dip past OŠ Frana Roša and rise once more before the plunge into Nova vas. Look for the Grevenbroich sign and the LIFT market at Novi trg, then [Narodni dom](https://www.visitcelje.eu/product/narodni-dom/), [the castle](https://www.visitcelje.eu/product/celje-castle/), [Celjski sejem](https://ce-sejem.si/) and [Golovec](https://www.zpo.si/objekt/zimsko-kopalisce-golovec/).
 
@@ -178,22 +189,30 @@ Pause, choose **Photo mode** and drag to orbit. Pinch or use the wheel to zoom. 
 
 ## Installation
 
-Play from the link above or install Vector Tide as its own app. In Safari on iPhone, use Share → Add to Home Screen and enable Open as Web App. In a supporting desktop or Android browser, use the install action. Keep the first session online while the worker stores the game and music. Offline play depends on your browser retaining site storage.
+Play from the link above or install Vector Tide as its own app. In Safari on iPhone, use Share → Add to Home Screen and enable Open as Web App. In a supporting desktop or Android browser, use the install action. Keep the first session online while the worker stores the game and music. Offline play depends on your browser retaining site storage. A newer version arrives by itself while you play. The title then shows **Update**, which switches to it, and so does the next visit.
 
 WebGL 2 is required. Display orientation is unrestricted. Set **Extra motion → Reduced** for still water and quieter scenery.
 
 Choose **Settings → Graphics** to balance detail and power use.
 
-- **Adaptive** adjusts resolution during play. When there is room in the frame budget, landmark views, lookouts and photos add rippled reflections of the scenery. Racing keeps sky highlights and wakes with no extra scenery pass.
-- **Fast** lowers resolution and keeps sky reflections.
-- **Sharp** adds scenery reflections during racing and uses a higher pixel budget.
-- **Saver** keeps sky reflections, limits races to 30 rendered frames per second and cuts the pixel budget to about 594,000 pixels per frame or less. Input polling and race simulation keep their normal timing.
+- **Adaptive** starts with neon that glows, shadows and, on a computer, haze, light shafts and reflections in wet roads. If your device needs more time for a frame, these fade out one after the other before the picture loses resolution. When there is room in the frame budget, landmark views, lookouts and photos add rippled reflections of the scenery. Racing keeps sky highlights and wakes with no extra scenery pass.
+- **Fast** lowers resolution and draws without shadows and haze. Neon tubes keep their hot core and signs still colour the street.
+- **Sharp** keeps every effect on, adds scenery reflections during racing and uses a higher pixel budget.
+- **Saver** looks like Fast, limits races to 30 rendered frames per second and cuts the pixel budget to about 594,000 pixels per frame or less. Input polling and race simulation keep their normal timing.
 
 ## Development
 
 On macOS, set `ARCADE_METAL=1` with `ARCADE_BROWSER=chromium` to run the rendering suite with the full Chromium build and Metal. The default runner supports headless software rendering.
 
-The game uses native modules with local Three.js r180 and no remote runtime imports. Serve the repository over HTTP on localhost for development. The source for the racing model lives in [race.mjs](race.mjs). Each pilot uses a speed profile with a backward braking pass and a forward acceleration pass. The target line takes bends, exits, space to pass and nearby pickups into account. [tracks.mjs](tracks.mjs) defines the paths. [render.mjs](render.mjs) places the ships and camera in the same banked world used by the roads.
+The game uses native modules with local Three.js r180 and no remote runtime imports. Serve the repository over HTTP on localhost for development. The source for the racing model lives in [race.mjs](race.mjs). Each pilot uses a speed profile with a backward braking pass and a forward acceleration pass. The target line takes bends, exits, space to pass and nearby pickups into account. [tracks.mjs](tracks.mjs) defines the paths. [render.mjs](render.mjs) places the ships and camera in the same banked world used by the roads. The table in [stands.mjs](stands.mjs) says where the grandstands of each start line go. Move one there if new scenery needs its place.
+
+Cities are built from plain coloured faces. A number is a lit colour, a hex string is a light of its own. [shine.mjs](shine.mjs) goes over a finished scene once and turns those faces into neon tubes, backlit panels, glass, metal and wet asphalt, in a full and a brief version. [light.mjs](light.mjs) adds shadows and heat to Three's own materials, [post.mjs](post.mjs) finishes the picture and [looks.mjs](looks.mjs) holds the light of each circuit and each part of the story. For scenes there are flames ([jets.mjs](jets.mjs)), portals ([breach.mjs](breach.mjs)), arcs ([bolts.mjs](bolts.mjs)), crowds ([crowd.mjs](crowd.mjs)), things that turn to dust ([unmake.mjs](unmake.mjs)), grass and cloth in the wind ([meadow.mjs](meadow.mjs)) and clouds ([clouds.mjs](clouds.mjs)). The header of each file says how to use it.
+
+While a menu is up, [backstage.mjs](backstage.mjs) builds the shaders of a race and of whatever a circuit hides until later in the lap, one small step a frame. A race then starts without a wait and nothing stands still when a new thing comes into view. Give things that need different shaders materials of their own, also when one of them is instanced.
+
+[audio.mjs](audio.mjs) mixes music and effects and can make every cue from code. [sounds.mjs](sounds.mjs) puts recordings in their place as soon as they have loaded, and builds the engine from five loops. Highway to Doom keeps the sound of its own score.
+
+[sw.js](sw.js) stores the whole game for offline play. It takes a release only when every file has arrived with the bytes that its inventory names, and then clears away the release before. A game that is open goes on with the code it has in memory, and a page that is still loading starts again. If a module gets lost on the way to a page, the page loads itself once more and then offers **Try again**. If a file is missing from the copy on the device, the host fills the hole. When the host has a newer release by then, the copy goes and the page plays from the host.
 
 From the repository root, regenerate the offline inventory after editing public game files. Run the Node tests and use the same Playwright installation as the launcher tests for browser coverage.
 
@@ -205,10 +224,21 @@ ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=chromium node --test test/ve
 ARCADE_MODULES=/path/to/node_modules ARCADE_BROWSER=webkit node --test test/vector-browser.test.mjs test/vector-gamepad.test.mjs
 ```
 
+### Preview
+
+The branch `preview` holds the next version. This publishes its last commit to [vector-tide-preview.surge.sh](https://vector-tide-preview.surge.sh/) and checks the live files:
+
+```sh
+node deploy/preview.mjs
+```
+
+Merge `preview` into `main` to release it on GitHub Pages. The preview address has its own saved records and shows a **Preview** tag on the title screen.
+
 ## Credits
 
 An original JK Arcade game made with Astra 6.3. The eight fictional robot racers have original shapes and liveries. The assistant names are used for identification. No endorsement is implied.
 
 - [Original score and loop notes](music/MUSIC.md) and [Pacific and festival cue sheet](music/PACIFIC.md). The original procedural arrangements remain the Web Audio fallback for the current soundtrack.
 - [Evergreen’s Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
+- Sound effects cut and layered from public domain (CC0) recordings on [Freesound](https://freesound.org/). [foley.json](sounds/foley.json) names the recording, its maker and its page for every layer.
 - [Three.js license](THREE-LICENSE.txt) including the geometry utility. [Exo 2](exo-2-LICENSE.txt) and [Space Grotesk](space-grotesk-LICENSE.txt) use the SIL Open Font License.

@@ -20,9 +20,23 @@ export async function install() {
   }
 }
 
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register(new URL('./sw.js', import.meta.url), {
+// A newer release can arrive while the game is open. This page goes on with
+// the code it has in memory (see sw.js), and a reload shows the new one.
+export let renewed = false
+
+try {
+  const workers = window.isSecureContext && navigator.serviceWorker
+  // On a first visit a worker takes over as well, with the release of this page.
+  let own = !workers?.controller
+  workers?.addEventListener?.('controllerchange', () => {
+    if (own || renewed) { own = false; return }
+    renewed = true
+    window.dispatchEvent(new CustomEvent('vtrenewed'))
+  })
+  workers?.register?.(new URL('./sw.js', import.meta.url), {
     scope: new URL('./', import.meta.url),
     updateViaCache: 'none',
   }).catch(() => {}) // Private browsing and offline updates can disallow registration.
+} catch {
+  // A sandboxed page may not even ask for one. The game runs without.
 }

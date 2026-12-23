@@ -3,6 +3,13 @@ import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {forms} from './moon-forms.mjs';
 import {batch} from './world.mjs';
+import {breach} from './breach.mjs';
+import {jets} from './jets.mjs';
+import {sway} from './meadow.mjs';
+import {spot} from './spots.mjs';
+import {flex} from './place-flex.mjs';
+import {bind} from './place-bind.mjs';
+import {Float32BufferAttribute} from './three.mjs';
 
 const onyx=0x182035,slate=0x37475e,glass=0x214560,teal=0x2f727d;
 const copper=0xb17256,stone=0x958c8f,brass=0xd7a66d,steel=0x718699;
@@ -35,6 +42,60 @@ function band(s,hidden,color,x,y,z,r,top,h,n=8){
   s.face(color,a[i],b[i],b[j],a[j]);
   if(hidden==='bottom')s.face(color,[x,y+h,z],b[j],b[i]);
   if(hidden==='top')s.face(color,[x,y,z],a[i],a[j]);
+ }
+}
+
+// The cape behind the hammer is five stiff strips, in one piece with the figure. Take
+// them out and hang cloth from the same shoulders, so that the wind can have it.
+function drape(figure,wind){
+ const body=figure.children.find(o=>o.isMesh&&o.material.isMeshLambertMaterial),{geometry}=body;
+ const at=geometry.attributes.position,old=geometry.index.array,kept=[];
+ for(let i=0;i<old.length;i+=3){
+  const three=[old[i],old[i+1],old[i+2]];
+  if(three.every(j=>at.getZ(j)>-3.4))kept.push(...three);
+ }
+ geometry.setIndex(kept);
+ const s=new Section(),columns=10,rows=6;
+ // Wider and further out towards the hem, with folds that begin at the shoulders.
+ const cut=(i,j)=>{
+  const u=i/columns*2-1,v=j/rows;
+  return [u*(3.68+1.5*v),11.35-10.65*v,-.6-3.1*v+.34*Math.sin(i*1.9)*v];
+ };
+ for(let i=0;i<columns;i++)for(let j=0;j<rows;j++)
+  s.face((i>>1)%2?0xc42e37:0x8d1737,cut(i,j),cut(i,j+1),cut(i+1,j+1),cut(i+1,j));
+ s.lit.mesh(figure,body.material);
+ const cloth=figure.children.at(-1),n=cloth.geometry.attributes.position.count;cloth.name='Cape';
+ // It hangs from the shoulders of a body that bends, so it goes wherever they go.
+ cloth.geometry.setAttribute('joint',new Float32BufferAttribute(Array.from({length:n*4},(_,i)=>i%4===0||i%4===3?1:0),4));
+ cloth.geometry.setAttribute('limbs',new Float32BufferAttribute(new Float32Array(n*3),3));
+ return sway(cloth,{from:[0,11.2,-.6],to:[0,.7,-3.7],wind,ripple:.4,beat:2.1});
+}
+
+// What the first five do while the sixth comes down: they look up, brace when the jets come
+// over them, and square up to whatever is next. In the measures of place-flex.mjs, with how
+// far each of them has to turn round and how deep they breathe.
+const drill=[
+ {turn:.7,up:[-.42,.16,0],hip:[0,-.8,.35],lean:[.17,0,0],head:[-.17,0,0],arm:[0,1.4,1.1],deep:.045,held:(x,y)=>Math.abs(x)>3.9&&y<7.4},
+ {turn:-.84,up:[-.44,-.2,0],hip:[-.15,-.45,.15],lean:[.04,-.2,.05],head:[0,.17,0],arm:[.2,1.7,-.3],deep:.02,held:(x,y,z)=>x>3.4&&z>1.7&&y>7},
+ {turn:0,up:[-.36,.34,0],hip:[0,-1.1,.15],lean:[.2,.16,0],head:[-.14,-.14,0],arm:[0,0,0],deep:.016},
+ {turn:0,up:[-.34,-.34,0],hip:[.1,-.65,-.1],lean:[.03,.14,-.05],head:[0,-.1,.04],arm:[0,0,0],deep:.016},
+ {turn:.64,up:[-.46,-.12,0],hip:[.1,-.9,.3],lean:[.11,-.15,0],head:[-.06,.12,0],arm:[.35,1.3,.5],deep:.02,held:(x,y,z)=>x<-.4&&z>1.75&&y>3.9}
+].map(one=>({...one,now:{lean:[0,0,0],head:[0,0,0],hip:[0,0,0],arm:[0,0,0],feet:[[0,0,0],[0,0,0]]}}));
+// Everybody at story distance `p`. Whoever turns round takes a step with each foot, and a foot
+// that stands stays where it is.
+function ranks(bodies,t,p){
+ for(const [i,{turn,up,hip,lean,head,arm,deep,now}] of drill.entries()){
+  const late=.0005*(i*3%5),q=p-late,look=1-rise((q-.0085)/.006),brace=rise((q-.0105)/.003)*(1-rise((q-.0155)/.004)),ready=rise((q-.0195)/.0045);
+  const breath=Math.sin(t*1.5+i*1.9),left=turn*(1-rise((p-.009)/.012));
+  for(let k=0;k<3;k++){
+   now.head[k]=up[k]*look+head[k]*ready;now.lean[k]=lean[k]*ready;now.hip[k]=hip[k]*ready;now.arm[k]=arm[k]*ready;
+  }
+  now.head[0]+=.2*brace-.5*deep*breath;now.lean[0]+=.13*brace+deep*breath-.05*look;now.hip[1]-=.5*brace+deep*(1+breath);
+  for(const side of [0,1]){
+   const w=rise((p-.0102-.0042*side)/.0044),off=turn*(1-w)-left,x=side?2.03:-2.03,foot=now.feet[side];
+   foot[0]=x*Math.cos(off)-x+.3*Math.sin(off);foot[2]=.3*Math.cos(off)-.3-x*Math.sin(off);foot[1]=turn?.85*Math.sin(Math.PI*w):0;
+  }
+  bodies[i].set(now);
  }
 }
 
@@ -108,24 +169,26 @@ function steps(k,at,quiet){
   pivot.rotation.y=yaw;
   return pivot;
  });
- const jets=new Section();
- for(const d of sides){
-  const x=d*1.76*.76;
-  jets.drum(blue,x,-6,0,0,.46,6,6);
-  jets.drum(porcelain,x,-2.7,0,0,.58,2.7,6);
- }
- const last=figures.at(-1),flame=k.actor(last,'Repulsors',0,0,0,jets);
+ const last=figures.at(-1),up=v(0,1,0);
+ const bodies=drill.map(({held},i)=>flex(figures[i].children[0],{held,wide:2.03,bend:.68}));
+ const cape=drape(figures[1].children[0],v(1,.35,-1.5).applyAxisAngle(up,plaza.rotation.y-.4).toArray());
+ const flame=jets(sides.map(d=>({from:[d*1.34,.1,0],to:[d*1.34,-7.4,0],radius:.6})),{name:'Repulsors'});
+ last.add(flame.mesh);
  return (t,p)=>{
-  team.visible=p<.219;
+  // The rider has passed them long before the river.
+  team.visible=p<.04;
   if(!team.visible)return;
   const lift=1-rise((p-.002)/.0165);
   last.position.set(-2+9*lift,17.5+23*lift+.42*Math.sin(t*2.5),-6-10*lift);
   last.rotation.set(-lift*.37,-.13-.4*lift,-lift*.33);
-  flame.scale.y=.94+.12*Math.sin(28*t)+lift*.42;
+  flame.set(t,.6+.4*lift);
   const turn=1-rise((p-.009)/.012);
   figures[0].rotation.y=.44+turn*.7;
   figures[1].rotation.y=-.40-turn*.84;
   figures[4].rotation.y=.04+turn*.64;
+  // The jets overhead blow the cape about while they brake.
+  cape.set(t,.8+1.1*rise((p-.007)/.007)*(1-rise((p-.019)/.009)));
+  ranks(bodies,t,p);
  };
 }
 
@@ -463,30 +526,18 @@ function city(k,at,quiet){
  return p=>cross(p,at);
 }
 
-// The wound has its own dark throat, lit rim and two counter-rotating
-// eddies. Fold the edges in depth so they hold up on the way underneath.
+// The wound is a storm around a throat that leads far away. Seven shards of
+// light circle in front of it the other way, and it lights the street below.
 function opening(k,gate){
- const s=new Section(),n=56;
+ const n=56;
  const pt=(j,r,z,twist=0)=>{
   const a=TAU*j/n+twist;
   return [Math.cos(a)*r,Math.sin(a)*r,z];
  };
- for(let j=0;j<n;j++){
-  const throat=i=>pt(i,27+1.5*Math.cos(i*TAU*3/n),-1);
-  const lip=i=>pt(i,33+2.5*Math.sin(i*TAU*5/n),2.6);
-  const rim=i=>pt(i,36+1.9*Math.cos(i*TAU*7/n),4.4);
-  const jet=i=>pt(i,38+.65*Math.cos(i*TAU*3/n),3.4);
-  const plume=i=>pt(i,43+4*Math.cos(i*TAU*7/n),0,.22);
-  s.face('#0b1031',[0,0,-14],throat(j),throat(j+1));
-  for(const [color,a,b] of [['#213784',throat,lip],['#3979de',lip,rim],[porcelain,rim,jet],['#34cdfe',jet,plume]]){
-   s.face(color,a(j),b(j),b(j+1),a(j+1));
-  }
-  if(j%4===0){
-   const a=pt(j,14+j%12,.2);
-   s.face(blue,[a[0]+.4,a[1],a[2]],[a[0],a[1]+.5,a[2]],[a[0]-.4,a[1],a[2]],[a[0],a[1]-.5,a[2]]);
-  }
- }
- const storm=k.actor(gate,'Rift',0,0,0,s);
+ // No wider than this: the space over the road below stays clear.
+ const storm=breach(47,{mouth:.65,name:'Rift'});
+ gate.add(storm.mesh);
+ const glare=spot('#58b8ff',250,gate);
  const sparks=new Section();
  for(let i=0;i<7;i++){
   const edge=(j,w)=>{
@@ -499,10 +550,16 @@ function opening(k,gate){
   sparks.face(porcelain,edge(12,0),edge(13,2.1),edge(14,0));
  }
  const swirl=k.actor(gate,'Gravity shear',0,0,0,sparks);
- return t=>{storm.rotation.z=.145*t;swirl.rotation.z=-.3*t};
+ return (t,p)=>{
+  // The lip shudders as the creature breaks through it.
+  storm.set(t,1,(p-.074)/.013);
+  swirl.rotation.z=-.3*t;
+  gate.localToWorld(glare.position.set(0,0,14));
+  glare.power=2.4*(1-rise((p-.14)/.06));
+ };
 }
 
-function leviathan(k,gate){
+function leviathan(k,gate,scene){
  const dark=0x22283f,plate=0x5a6984,trim=0xb58a69;
  const body=new Section(),helm=new Section(),wing=new Section();
  const rib=(s,z,w,h,base=0)=>{
@@ -551,6 +608,8 @@ function leviathan(k,gate){
  const craft=k.actor(gate,'Leviathan',0,0,0,helm);
  k.faces(craft,body);
  const fins=k.actor(craft,'Swept fins',0,0,0,wing);
+ // The last battle takes it along, so it has a body of its own.
+ if(scene)bind(scene,craft);
  return (t,p)=>{
   const u=rise((p-.059)/.046);
   // The fangs reach about 15 m forward. Start the whole creature behind
@@ -562,13 +621,13 @@ function leviathan(k,gate){
  };
 }
 
-function portal(k,at){
+function portal(k,at,scene){
  const gate=k.site(at,0,62);
  gate.name='Manhattan sky portal';
- const vortex=opening(k,gate),ship=leviathan(k,gate);
+ const vortex=opening(k,gate),ship=leviathan(k,gate,scene);
  return (t,p)=>{
   gate.visible=p<.219;
-  if(gate.visible){vortex(t);ship(t,p)}
+  if(gate.visible){vortex(t,p);ship(t,p)}
  };
 }
 
@@ -658,7 +717,7 @@ function crossing(k,{group,course},start,end,quiet){
 }
 
 export function manhattan(k,context,m){
- const first=.055,after=m.aftermath;
+ const first=.055,after=m.aftermath,before=context.group.children.length;
  const assembly=steps(k,m.arrival,false);
  steps(k,after-(first-m.arrival),true);
  const banks=[first,after].map((at,i)=>{
@@ -668,11 +727,18 @@ export function manhattan(k,context,m){
   group.userData.dynamic=true;
   return {group,motion};
  });
- const storm=portal(k,m.portal);
+ const storm=portal(k,m.portal,context.scene);
  const traffic=avenue(k,context,first,false);
  avenue(k,context,after,true);
  crossing(k,context,.104,.148,false);
  crossing(k,context,.863,.884,true);
+ if(context.scene){
+  // The skyline of the day it happened, with the trains, the taxi and the one who comes in by
+  // air. And the skyline that is left of it.
+  const {scene,group}=context,later=banks[1].group;
+  bind(scene,later);
+  bind(scene,group,{of:group.children.slice(before),skip:o=>o===later,name:'Manhattan · one body'});
+ }
  return (t,p)=>{
   assembly(t,p);
   for(const [i,{group,motion}] of banks.entries()){
