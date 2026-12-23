@@ -565,7 +565,7 @@ function thrusters(ctx, bank, out) {
 const spacing = {
   past: .6, future: .6, nav: .042, select: .09, count: .18, go: .35, ready: .19,
   crystal1: .045, crystal2: .045, crystal3: .045, pickup: .082, boost: .15, scrape: .145, bump: .115, pulse: .16,
-  shield: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
+  shield: .16, blocked: .16, hit: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
 }
 
 function effect(ctx, bank, out, key, pan, custom) {
@@ -639,6 +639,8 @@ function effect(ctx, bank, out, key, pan, custom) {
       sweep(1700, 4700, .071, .136, .005, .056)
       tone('blade', 260, 149, .128, .07)
       break
+    case 'hit':
+    case 'blocked':
     case 'bump':
       tone('bass', 145, 39, .144, .3)
       sweep(1300, 140, .116, .355, .003, 0, .6)
@@ -682,7 +684,9 @@ function effect(ctx, bank, out, key, pan, custom) {
   }
 }
 
-export function createAudio(extraRecordings, live) {
+// sounds, from sounds.mjs, are the recorded effects. Without them, and until
+// they have arrived, every cue and the engine are coded.
+export function createAudio(extraRecordings, live, sounds) {
   const playlist = extraRecordings ? {...recordings,...extraRecordings} : recordings
   let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
   let current, pending, tail
@@ -910,6 +914,7 @@ export function createAudio(extraRecordings, live) {
         sfxBus = gain(ctx, output, sfx)
         raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
         bank = makeBank(ctx)
+        sounds?.load(ctx)
         ctx.onstatechange = () => {
           if (ctx.state === 'running') sync()
           else {
@@ -1004,7 +1009,8 @@ export function createAudio(extraRecordings, live) {
     if (!paused) tick()
   }
 
-  function cue(key, pan = 0) {
+  // force, from 0 to 1, is for recorded sounds: a pad's push is a smaller boost.
+  function cue(key, pan = 0, force = 1) {
     const custom = live && has(live.cues, key) && live.cues[key]
     if (disposed || !ctx || !sfx || (!custom && !has(spacing, key))) return
     const menu = key === 'nav' || key === 'select'
@@ -1019,13 +1025,17 @@ export function createAudio(extraRecordings, live) {
       chase(duck.gain, finish ? .34 : .69, t, .026)
       chase(duck.gain, 1, t + (finish ? 1.15 : .35), .18)
     }
-    effect(ctx, bank, menu ? sfxBus : raceBus, key, clamp(pan, -1), custom)
+    const side = clamp(pan, -1)
+    if (!custom && sounds?.cue(ctx, raceBus, key, side, clamp(force))) return
+    effect(ctx, bank, menu ? sfxBus : raceBus, key, side, custom)
   }
 
   function update(dt, data) {
     if (!ctx || disposed || paused || !sfx || !data || ctx.state !== 'running') return
+    // The recorded engine takes over as soon as its loops are there.
+    if (engine && sounds?.running() && engine.ship !== (data.ship ?? 0)) stopEngine()
     if (!engine) {
-      engine = thrusters(ctx, bank, raceBus)
+      engine = sounds?.engine(ctx, raceBus, data.ship ?? 0) ?? thrusters(ctx, bank, raceBus)
       wake()
     }
     engine.update(ctx.currentTime, dt, data, live?.engineLevel?.(scoreProgress))

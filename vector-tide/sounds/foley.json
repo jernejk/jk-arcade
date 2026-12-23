@@ -1,0 +1,1273 @@
+{
+ "turbine.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "turbine.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "turbine.wav",
+      "as": "",
+      "source": "recording",
+      "title": "Plane Loop.flac",
+      "by": "qubodup",
+      "page": "https://freesound.org/s/184723/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "note": "cut from a US government video, which is public domain"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "c02a54fe4c6d0a450bcb06396497c324e7555fc98504b9d66d8a1d8ef6bfb3c7"
+ },
+ "motor.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "motor.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "motor.wav",
+      "as": "",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "turned-motor.wav",
+        "as": "@0:0%-100",
+        "source": "mix",
+        "layers": [
+         {
+          "file": "whole-154783.wav",
+          "as": "@0:0%-100",
+          "source": "recording",
+          "title": "Vacuum Turning On and Running.wav",
+          "by": "jpkweli",
+          "page": "https://freesound.org/s/154783/",
+          "via": "FSD50K",
+          "copy": "Opus copy, mono",
+          "licence": "CC0, by its uploader's word: any use, no credit needed"
+         }
+        ],
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "5f97f8b9ffd28b12612a9bd3bf3e0fa6c700b0cdf77bfdaff5f104452c5e1302"
+ },
+ "wind.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "wind.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "wind.wav",
+      "as": "",
+      "source": "recording",
+      "title": "Jet Plane Wind Noise Loop of a KC-135 Stratotanker 1.flac",
+      "by": "qubodup",
+      "page": "https://freesound.org/s/162417/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "note": "cut from a US government video, which is public domain"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "f418215a386c0d221f19ad6699b9bab3a22995f11b17fd65ad4637852123515b"
+ },
+ "burn.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "burn.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "roaring.wav",
+      "as": "",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "turned-roaring.wav",
+        "as": "@0:0%-100",
+        "source": "mix",
+        "layers": [
+         {
+          "file": "whole-219466.wav",
+          "as": "@0:0%-100",
+          "source": "recording",
+          "title": "Jet Takeoff 1.WAV",
+          "by": "bigpickle51",
+          "page": "https://freesound.org/s/219466/",
+          "via": "FSD50K",
+          "copy": "Opus copy, mono",
+          "licence": "CC0, by its uploader's word: any use, no credit needed"
+         }
+        ],
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "f2804047ccf3520ce851fc04300e41902bdf1a96ecd4161613ae1fd7dd1a11e8"
+ },
+ "crowd.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "crowd.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "crowd.wav",
+      "as": "",
+      "source": "recording",
+      "title": "Crowd Noise 1.wav",
+      "by": "iamazerrad",
+      "page": "https://freesound.org/s/274349/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "88a4ebc49beee1fa64cd920275fc8cbedef79f67b44e9cd493c63856ce56e7b8"
+ },
+ "boost.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "boost.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "boost.wav",
+      "as": "",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "flame-one.wav",
+        "as": "@0:0%130",
+        "source": "recording",
+        "title": "Flames 3",
+        "by": "shastrocks",
+        "page": "https://freesound.org/s/182121/",
+        "via": "FSD50K",
+        "copy": "Opus copy, mono",
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       },
+       {
+        "file": "kick.wav",
+        "as": "@0:-3%80",
+        "source": "recording",
+        "title": "VSH-45-fist-kick-short.wav",
+        "by": "newagesoup",
+        "page": "https://freesound.org/s/369089/",
+        "via": "FSD50K",
+        "copy": "Opus copy, mono",
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       },
+       {
+        "file": "boom.wav",
+        "as": "@0:-5%130",
+        "source": "recording",
+        "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
+        "by": "misosound",
+        "page": "https://freesound.org/s/251759/",
+        "via": "FSD50K",
+        "copy": "Opus copy, mono",
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       },
+       {
+        "file": "vac-stop.wav",
+        "as": "@0.0:-11%-760",
+        "source": "recording",
+        "title": "Turning off a vacuum cleaner OWI.wav",
+        "by": "DavidFrbr",
+        "page": "https://freesound.org/s/327511/",
+        "via": "FSD50K",
+        "copy": "Opus copy, mono",
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       },
+       {
+        "file": "car-pass.wav",
+        "as": "@0.05:-2%-360",
+        "source": "recording",
+        "title": "MERCEDES passing fast.wav",
+        "by": "addiofbaddi",
+        "page": "https://freesound.org/s/241722/",
+        "via": "FSD50K",
+        "copy": "Opus copy, mono",
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "cc8f0ec0bf4c68d9e9833b95891148c119292b37829a23c3542590656bd9fc4a"
+ },
+ "shield.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "shield.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "buzz.wav",
+      "as": "@0:-3%-48",
+      "source": "recording",
+      "title": "Electricity 4",
+      "by": "PureAudioNinja",
+      "page": "https://freesound.org/s/341612/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "car-pass.wav",
+      "as": "@0:-5%-420",
+      "source": "recording",
+      "title": "MERCEDES passing fast.wav",
+      "by": "addiofbaddi",
+      "page": "https://freesound.org/s/241722/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "buzz.wav",
+      "as": "@.3:-8%50",
+      "source": "recording",
+      "title": "Electricity 4",
+      "by": "PureAudioNinja",
+      "page": "https://freesound.org/s/341612/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "armour.wav",
+      "as": "@.5:-3%95",
+      "source": "recording",
+      "title": "Metallic_Ringing_Clicks_Hits.wav",
+      "by": "mickyman5000",
+      "page": "https://freesound.org/s/340523/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@.5:-4%120",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "bowl.wav",
+      "as": "@.5:-7%120",
+      "source": "recording",
+      "title": "singing bowl - single strike 5",
+      "by": "s-light",
+      "page": "https://freesound.org/s/411487/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "chime.wav",
+      "as": "@.54:-15%100",
+      "source": "recording",
+      "title": "Windchime G3.wav",
+      "by": "beskhu",
+      "page": "https://freesound.org/s/273883/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "ade7c34b23854c35e2dfc167953ac11ce260739c5783a20108a0235f2a9e30b2"
+ },
+ "block.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "block.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "bowl.wav",
+      "as": "@0:-1%180",
+      "source": "recording",
+      "title": "singing bowl - single strike 5",
+      "by": "s-light",
+      "page": "https://freesound.org/s/411487/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "skillet.wav",
+      "as": "@0:-6%120",
+      "source": "recording",
+      "title": "Skillet Hit",
+      "by": "tm1000",
+      "page": "https://freesound.org/s/161657/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@0:-5%110",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "weld1.wav",
+      "as": "@.01:-6%140",
+      "source": "recording",
+      "title": "Welding_Electric Sparks.wav",
+      "by": "weaveofkev",
+      "page": "https://freesound.org/s/396240/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "motor-stop.wav",
+      "as": "@.03:-11%-520",
+      "source": "recording",
+      "title": "Pneumatic drill - Atlas Copco lbv45 - Start growl 1",
+      "by": "ldezem",
+      "page": "https://freesound.org/s/386260/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "ef245d8e6d299458d2faec8f612cc88eafe43b8fd34ca17893b181cdd61bb3a9"
+ },
+ "ripple.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "ripple.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "swing.wav",
+      "as": "@0:-7%-170",
+      "source": "recording",
+      "title": "Clean Whoosh Sound",
+      "by": "qubodup",
+      "page": "https://freesound.org/s/60013/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "boom.wav",
+      "as": "@.09:0%95",
+      "source": "recording",
+      "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
+      "by": "misosound",
+      "page": "https://freesound.org/s/251759/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@.09:-2%80",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "car-pass.wav",
+      "as": "@.11:-3%420",
+      "source": "recording",
+      "title": "MERCEDES passing fast.wav",
+      "by": "addiofbaddi",
+      "page": "https://freesound.org/s/241722/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "gong-stones.wav",
+      "as": "@.1:-13%85",
+      "source": "recording",
+      "title": "Stones in a Gong",
+      "by": "LloydEvans09",
+      "page": "https://freesound.org/s/185825/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "e003dadea9c8d515c07bd40a68fe7dcdbd25913ab68b4419eea066a8d515cae6"
+ },
+ "zapped.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "zapped.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "snap.wav",
+      "as": "@0:4%150",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "turned-snap.wav",
+        "as": "@0:0%-100",
+        "source": "mix",
+        "layers": [
+         {
+          "file": "whole-332563.wav",
+          "as": "@0:0%-100",
+          "source": "recording",
+          "title": "buzzer.wav",
+          "by": "larasark",
+          "page": "https://freesound.org/s/332563/",
+          "via": "FSD50K",
+          "copy": "Opus copy, mono",
+          "licence": "CC0, by its uploader's word: any use, no credit needed"
+         }
+        ],
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@.05:0%52",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "boom.wav",
+      "as": "@.05:-4%80",
+      "source": "recording",
+      "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
+      "by": "misosound",
+      "page": "https://freesound.org/s/251759/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "weld1.wav",
+      "as": "@.05:-3%110",
+      "source": "recording",
+      "title": "Welding_Electric Sparks.wav",
+      "by": "weaveofkev",
+      "page": "https://freesound.org/s/396240/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "arc.wav",
+      "as": "@.12:-3%108",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "turned-arc.wav",
+        "as": "@0:0%-100",
+        "source": "mix",
+        "layers": [
+         {
+          "file": "whole-332563.wav",
+          "as": "@0:0%-100",
+          "source": "recording",
+          "title": "buzzer.wav",
+          "by": "larasark",
+          "page": "https://freesound.org/s/332563/",
+          "via": "FSD50K",
+          "copy": "Opus copy, mono",
+          "licence": "CC0, by its uploader's word: any use, no credit needed"
+         }
+        ],
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "13791698c23d4bbcb1c5199030781d77136797f68ddcbb41c0b9f959032453bd"
+ },
+ "tow.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "tow.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "metallic-barrel-hits-various-340496-06.wav",
+      "as": "@.1:-6%55",
+      "source": "recording",
+      "title": "Metallic_Barrel_Hits_Various.wav",
+      "by": "mickyman5000",
+      "page": "https://freesound.org/s/340496/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "part": "3.40-3.86s of metallic-barrel-hits-various-340496.wav"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@.1:-2%62",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "motor.wav",
+      "as": "@.14:-1%38",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "turned-motor.wav",
+        "as": "@0:0%-100",
+        "source": "mix",
+        "layers": [
+         {
+          "file": "whole-154783.wav",
+          "as": "@0:0%-100",
+          "source": "recording",
+          "title": "Vacuum Turning On and Running.wav",
+          "by": "jpkweli",
+          "page": "https://freesound.org/s/154783/",
+          "via": "FSD50K",
+          "copy": "Opus copy, mono",
+          "licence": "CC0, by its uploader's word: any use, no credit needed"
+         }
+        ],
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "arc.wav",
+      "as": "@.16:-14%30",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "turned-arc.wav",
+        "as": "@0:0%-100",
+        "source": "mix",
+        "layers": [
+         {
+          "file": "whole-332563.wav",
+          "as": "@0:0%-100",
+          "source": "recording",
+          "title": "buzzer.wav",
+          "by": "larasark",
+          "page": "https://freesound.org/s/332563/",
+          "via": "FSD50K",
+          "copy": "Opus copy, mono",
+          "licence": "CC0, by its uploader's word: any use, no credit needed"
+         }
+        ],
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "vac-stop.wav",
+      "as": "@0:-7%-200",
+      "source": "recording",
+      "title": "Turning off a vacuum cleaner OWI.wav",
+      "by": "DavidFrbr",
+      "page": "https://freesound.org/s/327511/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "rocket.wav",
+      "as": "@0:-5%-60",
+      "source": "recording",
+      "title": "Woosh_northern87",
+      "by": "northern87",
+      "page": "https://freesound.org/s/88532/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "7265b4235aa50e05f91bed2dbab9aa38e68780ca45ea53ca7feda446e155914c"
+ },
+ "knock-1.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "knock-1.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "metallic-barrel-hits-various-340496-01.wav",
+      "as": "@0:-3%76",
+      "source": "recording",
+      "title": "Metallic_Barrel_Hits_Various.wav",
+      "by": "mickyman5000",
+      "page": "https://freesound.org/s/340496/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "part": "0.49-0.99s of metallic-barrel-hits-various-340496.wav"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@0:0%58",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "buckle.wav",
+      "as": "@.015:-7%130",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "turned-buckle.wav",
+        "as": "@0:0%-100",
+        "source": "mix",
+        "layers": [
+         {
+          "file": "whole-346299.wav",
+          "as": "@0:0%-100",
+          "source": "recording",
+          "title": "Car Crash_EXT.wav",
+          "by": "PauliusI",
+          "page": "https://freesound.org/s/346299/",
+          "via": "FSD50K",
+          "copy": "Opus copy, mono",
+          "licence": "CC0, by its uploader's word: any use, no credit needed"
+         }
+        ],
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "a5ae1ed848225599eb6079745c8ad6690ccf1fc4306a71458d572301826e8b87"
+ },
+ "knock-2.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "knock-2.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "metallic-barrel-hits-various-340496-04.wav",
+      "as": "@0:0%90",
+      "source": "recording",
+      "title": "Metallic_Barrel_Hits_Various.wav",
+      "by": "mickyman5000",
+      "page": "https://freesound.org/s/340496/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "part": "2.17-2.69s of metallic-barrel-hits-various-340496.wav"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@0:-4%80",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "box-crash.wav",
+      "as": "@.01:-15%150",
+      "source": "recording",
+      "title": "box crash.mp3",
+      "by": "animationIsaac",
+      "page": "https://freesound.org/s/149899/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "a7ac503b2ae5a1ce5b0d00c81a69858f736e1233412766007e70767152b5da6e"
+ },
+ "knock-3.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "knock-3.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "metallic-barrel-hits-various-340496-06.wav",
+      "as": "@0:-5%62",
+      "source": "recording",
+      "title": "Metallic_Barrel_Hits_Various.wav",
+      "by": "mickyman5000",
+      "page": "https://freesound.org/s/340496/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "part": "3.40-3.86s of metallic-barrel-hits-various-340496.wav"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@0:0%50",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "boom.wav",
+      "as": "@0:-6%150",
+      "source": "recording",
+      "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
+      "by": "misosound",
+      "page": "https://freesound.org/s/251759/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "buckle.wav",
+      "as": "@.03:-9%165",
+      "source": "mix",
+      "layers": [
+       {
+        "file": "turned-buckle.wav",
+        "as": "@0:0%-100",
+        "source": "mix",
+        "layers": [
+         {
+          "file": "whole-346299.wav",
+          "as": "@0:0%-100",
+          "source": "recording",
+          "title": "Car Crash_EXT.wav",
+          "by": "PauliusI",
+          "page": "https://freesound.org/s/346299/",
+          "via": "FSD50K",
+          "copy": "Opus copy, mono",
+          "licence": "CC0, by its uploader's word: any use, no credit needed"
+         }
+        ],
+        "licence": "CC0, by its uploader's word: any use, no credit needed"
+       }
+      ],
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "85db8cd02a70a6b4e0bd1960304be9cc31da1fb22f1304e5af5363b40cf3d705"
+ },
+ "knock-4.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "knock-4.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "metallic-barrel-hits-various-340496-10.wav",
+      "as": "@0:0%88",
+      "source": "recording",
+      "title": "Metallic_Barrel_Hits_Various.wav",
+      "by": "mickyman5000",
+      "page": "https://freesound.org/s/340496/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "part": "6.52-7.00s of metallic-barrel-hits-various-340496.wav"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@0:-4%85",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "rock-drop.wav",
+      "as": "@.02:-13%140",
+      "source": "recording",
+      "title": "Rock drop.wav",
+      "by": "16coreyn",
+      "page": "https://freesound.org/s/381155/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "2684b7a92d14d9d99c7c450b4a56009c87f4e9afe2c0d237600b753e79249bf8"
+ },
+ "scrape-1.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "scrape-1.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "band.wav",
+      "as": "@0:0%64",
+      "source": "recording",
+      "title": "Bandsaw Cut.wav",
+      "by": "lmbubec",
+      "page": "https://freesound.org/s/119437/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "rock1.wav",
+      "as": "@0:-3%130",
+      "source": "recording",
+      "title": "RockScrape03.wav",
+      "by": "nickyg11p",
+      "page": "https://freesound.org/s/390858/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "weld2.wav",
+      "as": "@.02:0%112",
+      "source": "recording",
+      "title": "Welding_Electric Sparks.wav",
+      "by": "weaveofkev",
+      "page": "https://freesound.org/s/396240/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@0:-8%120",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "81a0a56e96ee1f113055890d8aff730ffa7cd0ee7812bc95170a280ab8c69b7e"
+ },
+ "scrape-2.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "scrape-2.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "grind2.wav",
+      "as": "@0:0%82",
+      "source": "recording",
+      "title": "Belt grinder - Arboga - Grinding steel light",
+      "by": "ldezem",
+      "page": "https://freesound.org/s/386135/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "rock2.wav",
+      "as": "@0:-4%150",
+      "source": "recording",
+      "title": "RockScrape03.wav",
+      "by": "nickyg11p",
+      "page": "https://freesound.org/s/390858/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "weld2.wav",
+      "as": "@.03:5%100",
+      "source": "recording",
+      "title": "Welding_Electric Sparks.wav",
+      "by": "weaveofkev",
+      "page": "https://freesound.org/s/396240/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@0:-8%130",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "e358e2ca07f6248ac482cb1dc20fa0f7a74a8742898705672d2ea8b036eaeb16"
+ },
+ "scrape-3.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "scrape-3.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "saw.wav",
+      "as": "@0:0%56",
+      "source": "recording",
+      "title": "circ_saw-03.wav",
+      "by": "kolczok",
+      "page": "https://freesound.org/s/198983/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "rock2.wav",
+      "as": "@.02:-4%120",
+      "source": "recording",
+      "title": "RockScrape03.wav",
+      "by": "nickyg11p",
+      "page": "https://freesound.org/s/390858/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "weld2.wav",
+      "as": "@.01:4%120",
+      "source": "recording",
+      "title": "Welding_Electric Sparks.wav",
+      "by": "weaveofkev",
+      "page": "https://freesound.org/s/396240/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "kick.wav",
+      "as": "@0:-8%110",
+      "source": "recording",
+      "title": "VSH-45-fist-kick-short.wav",
+      "by": "newagesoup",
+      "page": "https://freesound.org/s/369089/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "699b2efa1f319915c6cf10a92b8807fde5f6601b836b6b0299c5028089d3ad9b"
+ },
+ "pass-1.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "pass-1.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "flyby.wav",
+      "as": "@0:0%350",
+      "source": "recording",
+      "title": "Jet Plane Flyby.flac",
+      "by": "qubodup",
+      "page": "https://freesound.org/s/189446/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "note": "cut from a US government video, which is public domain"
+     },
+     {
+      "file": "racer.wav",
+      "as": "@0:-6%120",
+      "source": "recording",
+      "title": "MSchFerr.aif",
+      "by": "Heigh-hoo",
+      "page": "https://freesound.org/s/14830/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "1c2aab9afacd25bba2f7aa987ecc498e1f95630132cff653a9a21885ad9c84e2"
+ },
+ "pass-2.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "pass-2.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "flyby.wav",
+      "as": "@.1:0%290",
+      "source": "recording",
+      "title": "Jet Plane Flyby.flac",
+      "by": "qubodup",
+      "page": "https://freesound.org/s/189446/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed",
+      "note": "cut from a US government video, which is public domain"
+     },
+     {
+      "file": "racer.wav",
+      "as": "@0:-5%92",
+      "source": "recording",
+      "title": "MSchFerr.aif",
+      "by": "Heigh-hoo",
+      "page": "https://freesound.org/s/14830/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     },
+     {
+      "file": "takeoff.wav",
+      "as": "@0:-7%330",
+      "source": "recording",
+      "title": "F16 takeoff 2.WAV",
+      "by": "Sandermotions",
+      "page": "https://freesound.org/s/276291/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "8a6530a0c9a2169fc3b3d187c4e66fb0d94783dea160fbd848d4365f396a2d1e"
+ },
+ "roar.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "roar.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "roar.wav",
+      "as": "",
+      "source": "recording",
+      "title": "RoaringCrowd.wav",
+      "by": "benfree",
+      "page": "https://freesound.org/s/130568/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "d2b9d6a8417067f2a4780d72cb3fa0187392e445b4ad875a4d5430a1a25dea37"
+ },
+ "cheer.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "cheer.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "cheer.wav",
+      "as": "",
+      "source": "recording",
+      "title": "Medium crowd cheering 02",
+      "by": "misjoc",
+      "page": "https://freesound.org/s/400586/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "4aeb301b17e2723007ec97e4833987098b84f833dfc53be3bb3ea05a1da2ffa2"
+ },
+ "fireworks.mp3": {
+  "source": "mix",
+  "layers": [
+   {
+    "file": "fireworks.wav",
+    "as": "",
+    "source": "mix",
+    "layers": [
+     {
+      "file": "fireworks-display.wav",
+      "as": "",
+      "source": "recording",
+      "title": "Firework Explosions Distance 1",
+      "by": "fridobeck",
+      "page": "https://freesound.org/s/212679/",
+      "via": "FSD50K",
+      "copy": "Opus copy, mono",
+      "licence": "CC0, by its uploader's word: any use, no credit needed"
+     }
+    ],
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "a94979c07033f815c9217ee13ee3efba281d8a9fca22ef8b7f41c96c91f390e1"
+ }
+}

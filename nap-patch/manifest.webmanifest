@@ -2,17 +2,21 @@
   "id": "./",
   "name": "Nap Patch",
   "short_name": "Nap Patch",
-  "description": "A cosy logic puzzle: tuck sleepy bush critters into a patchwork quilt, one per patch, row and column, and no bumping.",
+  "description": "Tuck felt cats into a patchwork quilt, and don’t wake anybody.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#F6EEDF",
-  "theme_color": "#F6EEDF",
+  "background_color": "#1b1236",
+  "theme_color": "#1b1236",
+  "lang": "en",
   "categories": ["games", "puzzle"],
   "icons": [
-    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {"src": "art/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "art/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "art/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Tonight’s quilt", "url": "./#tonight"},
+    {"name": "One candle", "url": "./#candle"}
   ]
 }

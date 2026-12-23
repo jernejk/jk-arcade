@@ -101,6 +101,10 @@ Time trials keep the original handling on all three settings, so you can still c
 
 Every circuit brings its own crowd. Penguins line the start at Polar Echo, rabbits hold lanterns at Crescent Court and robots wave light sticks at Light Shift. They watch your ship go by. Five lamps count the start down, and the gate tells you which lap comes next. Cross the line and the board on the back shows your place, with fireworks for everyone who gets home.
 
+### What you hear
+
+Every ship has a voice of its own. Overbite growls, Sugar Rush whirs. The motor sings while you gain speed, so you can hear a good exit from a corner. Rivals rush past on the side they are on, a rail grinds on yours, and the stands murmur before the start and cheer you home. These are recordings of real things, down to a jet, a vacuum cleaner and a barrel. **Settings** has one slider for effects and one for music.
+
 ## More modes
 
 Choose **More +** on the title screen for quick access to bonus cups and city circuits. Scroll down for **Pure racing**, **Rival duel** and **Scenic tour**. Once selected, the last button in the mode strip reopens the menu.
@@ -201,6 +205,8 @@ The game uses native modules with local Three.js r180 and no remote runtime impo
 
 Cities are built from plain coloured faces. A number is a lit colour, a hex string is a light of its own. [shine.mjs](shine.mjs) goes over a finished scene once and turns those faces into neon tubes, backlit panels, glass, metal and wet asphalt, in a full and a brief version. [light.mjs](light.mjs) adds shadows and heat to Three's own materials, [post.mjs](post.mjs) finishes the picture and [looks.mjs](looks.mjs) holds the light of each circuit and each part of the story. For scenes there are flames ([jets.mjs](jets.mjs)), portals ([breach.mjs](breach.mjs)), arcs ([bolts.mjs](bolts.mjs)), crowds ([crowd.mjs](crowd.mjs)), things that turn to dust ([unmake.mjs](unmake.mjs)), grass and cloth in the wind ([meadow.mjs](meadow.mjs)) and clouds ([clouds.mjs](clouds.mjs)). The header of each file says how to use it.
 
+[audio.mjs](audio.mjs) mixes music and effects and can make every cue from code. [sounds.mjs](sounds.mjs) puts recordings in their place as soon as they have loaded, and builds the engine from five loops. Highway to Doom keeps the sound of its own score.
+
 From the repository root, regenerate the offline inventory after editing public game files. Run the Node tests and use the same Playwright installation as the launcher tests for browser coverage.
 
 ```sh
@@ -227,4 +233,5 @@ An original JK Arcade game made with Astra 6.3. The eight fictional robot racers
 
 - [Original score and loop notes](music/MUSIC.md) and [Pacific and festival cue sheet](music/PACIFIC.md). The original procedural arrangements remain the Web Audio fallback for the current soundtrack.
 - [Evergreen’s Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
+- Sound effects cut and layered from public domain (CC0) recordings on [Freesound](https://freesound.org/). [foley.json](sounds/foley.json) names the recording, its maker and its page for every layer.
 - [Three.js license](THREE-LICENSE.txt) including the geometry utility. [Exo 2](exo-2-LICENSE.txt) and [Space Grotesk](space-grotesk-LICENSE.txt) use the SIL Open Font License.

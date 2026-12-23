@@ -25,7 +25,7 @@ function freezeCrew(vis, race) {
     })
   })
   const t = vis.clock
-  vis.objects.forEach(({ group, body, ring, veil, glow }, i) => {
+  vis.objects.forEach(({ group, body, glow }, i) => {
     if (group.visible) return
     const a = race.racers[i], f = race.course.at(a.s, a.x)
     group.visible = true
@@ -41,15 +41,10 @@ function freezeCrew(vis, race) {
     const thrust = Math.min(1, a.boost * 4)
     body.userData.update(t, Math.min(1, a.speed / 101), thrust, a.steer)
     glow.material.opacity = .35 + .2 * thrust
-    veil.visible = a.guard > 0
-    veil.rotation.y = t * .57
-    ring.visible = a.pulse > 0
-    ring.scale.setScalar(2 + (.56 - a.pulse) * 75)
-    ring.material.opacity = a.pulse * 1.6
   })
-  // Keep the world-space wakes. The streaks and confetti were drawn for the
-  // original camera and the time-trial ghost is a driving aid.
-  for (const mesh of [vis.crew.getObjectByName('Sparks'), vis.crew.getObjectByName('Confetti'), vis.crew.getObjectByName('Power-ups'), vis.ghost?.mesh]) {
+  // Trails, streaks and power-ups hang in the world and may stay. The confetti is
+  // thrown for the camera of the race, and the time-trial ghost is a driving aid.
+  for (const mesh of [vis.crew.getObjectByName('Confetti'), vis.ghost?.mesh]) {
     if (mesh) mesh.visible = false
   }
   return () => {
