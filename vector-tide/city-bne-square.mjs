@@ -251,6 +251,8 @@ function gallery(s,ctx,crew,{hire,play,spots}) {
   s.stand(0xe9e6ee,50,0,(z0+z1)/2,32,h,z1-z0); s.quad('#cfeaf2',x0-.06,1,z0+2,x0-.06,1,z1-2,x0-.06,h-1.4,z1-2,x0-.06,h-1.4,z0+2); for(let i=0;i<=8;i++)s.beam(0xffffff,[x0-.2,.4,z0+2+i*5.5],[x0-.2,h,z0+2+i*5.5],.34,.34,false); s.beam(0xffffff,[x0-.2,h*.5,z0+2],[x0-.2,h*.5,z1-2],.4,.4,false)
   // A very wide, very thin roof, which is what makes it art.
   s.block(0xf6f3f8,45,h+.9,170,46,1.1,64,false); s.under([],0xe8b890); s.quad(0xf6f3f8,22,h+.34,138,68,h+.34,138,68,h+.34,202,22,h+.34,202); s.open(); s.beam('#fff0cc',[22,h+.5,138],[22,h+.5,202],.4,.4,false); for(const z of [142,158,174,190])s.beam(0xffffff,[25,0,z],[24.4,h+.4,z],.6,.6,false)
+  // The sky deck looks down on it, so there is a painting up there as well.
+  for(const [i,[c,x,z,w,d]] of [[0xd8c2d6,22,138,46,64],[0xe8705c,25,141,18,13],[0x3fa9b4,43,145,21,10],[0xf0bf4a,32,154,24,8]].entries()) { const y=h+1.5+i*.08; s.quad(c,x,y,z+d,x+w,y,z+d,x+w,y,z,x,y,z) }
   const daubs=[['#ff6a5c',0,0,.5,.62],['#2fb5c4',.5,.1,.5,.4],['#ffcf3a',.16,.5,.6,.34],['#26305c',.62,.62,.2,.3]]
   s.at(38.4,Y,z1+.1); for(const [c,u,v,a,b] of daubs)s.quad(c,-4+u*8,2+v*10,.1,-4+(u+a)*8,2+v*10,.1,-4+(u+a)*8,2+(v+b)*10,.1,-4+u*8,2+(v+b)*10,.1); s.at()
   // Its name, in the order in which the letters arrived.
@@ -262,15 +264,16 @@ function gallery(s,ctx,crew,{hire,play,spots}) {
   // Sixty metres above, on the edge of the sky deck, somebody has all evening.
   const tip=[plinth[0],90.4,plinth[2]], cord=crew.part(m=>m.beam('#f4fbff',[0,-1,0],[0,0,0],.12,.12,false),{on:crew.root,at:tip}), hook=crew.part(m=>m.tube(0xdfe6ee,[[0,1,0],[0,-.2,0],[.4,-.6,0],[.8,-.2,0],[.7,.1,0]],.18),{on:crew.root}), rod=crew.part(m=>m.beam(0x6b3a24,[-5.4,-2.4,0],[0,0,0],.2,.2),{on:crew.root,at:tip})
   const angler=hire({a:0xffcf3a,b:0x5b78a8,wear:['short']}), crowd=[[-6.4,3,1.9,'photo'],[-5.6,6,2.4,'point'],[-2,7.4,PI,'photo'],[1.8,7.2,PI,'idle'],[6.4,2,-1.7,'point']].map(([x,z,yaw,clip],i)=>[hire({wear:i%2?['mane']:[]}),plinth[0]+x,plinth[1]+.05,plinth[2]+z,yaw,clip])
-  const rise=t=>visit([[8.4,0],[14,17],[16.4,17],[18.8,0]],t), low=t=>visit([[0,40],[6,tip[1]-plinth[1]-6.4],[8.4,tip[1]-plinth[1]-6.4]],t)
+  // The hook comes down, and for more than half of the time there is a bin on it.
+  const full=tip[1]-plinth[1]-6.4, rise=t=>visit([[6.4,0],[13,17],[18.4,17],[21,0]],t), low=t=>visit([[0,48],[4.6,full],[21.4,full],[heist,48]],t)
   play((time,stand,people)=>{
-    const t=beat(time,heist)*heist, art=t>9&&t<19.6; for(const [who,x,y,z,yaw,clip] of crowd)stand(who,x,y,z,yaw,art?'clap':clip,people.beat(art?'clap':clip,time+x),2.7)
+    const t=beat(time,heist)*heist, art=t>7&&t<21.6; for(const [who,x,y,z,yaw,clip] of crowd)stand(who,x,y,z,yaw,art?'clap':clip,people.beat(art?'clap':clip,time+x),2.7)
     stand(angler,18.6,86.1,plinth[2],PI/2,'serve',people.beat('idle',time*.2),2.8)
   })
   spots.push({at:[36.6,21,118],yaw:-1.9,clip:'sit',look:{a:0x26305c,b:0x26305c,wear:['short']}}); s.at(37,Y,118.4,-1.9); s.stand(0x35304a,0,0,0,1.6,1.1,1.6); s.at()
   return time=>{
-    const t=beat(time,heist)*heist, up=rise(t), reach=t<8.4?low(t):t<19.4?tip[1]-plinth[1]-6.4-up:mix(tip[1]-plinth[1]-6.4,40,ease(19.4,24,t)), sway=.05*sin(time*1.3)*(up/17)
-    can.position.set(plinth[0]+up*sway,plinth[1]+1.7+up,plinth[2]); can.rotation.set(0,up*.12,-sway*2); cord.scale.y=reach; cord.rotation.z=sway*.8; hook.position.set(plinth[0]+reach*sway*.8,tip[1]-reach-.6,plinth[2]); rod.rotation.z=-.05*ease(8.4,9.4,t)*(1-ease(18.8,19.4,t))
+    const t=beat(time,heist)*heist, up=rise(t), reach=low(t)-up, sway=.05*sin(time*1.3)*(up/17)
+    can.position.set(plinth[0]+up*sway,plinth[1]+1.7+up,plinth[2]); can.rotation.set(0,up*.12,-sway*2); cord.scale.y=reach; cord.rotation.z=sway*.8; hook.position.set(plinth[0]+reach*sway*.8,tip[1]-reach-.6,plinth[2]); rod.rotation.z=-.05*ease(6.4,7.4,t)*(1-ease(21,21.6,t))
   }
 }
 
