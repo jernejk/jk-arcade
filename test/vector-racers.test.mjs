@@ -16,6 +16,7 @@ import {shapes} from '../vector-tide/fx-rings.mjs';
 import {createFX,charge} from '../vector-tide/fx.mjs';
 import {drive,engine,pose,revs} from '../vector-tide/fx-engine.mjs';
 import {warning} from '../vector-tide/item-fx.mjs';
+import {effectStatus,nearFinish,raceBanners} from '../vector-tide/instruments.mjs';
 import {dressing} from '../vector-tide/pickups.mjs';
 import {arches} from '../vector-tide/relay-arches.mjs';
 import {dispose} from '../vector-tide/world.mjs';
@@ -497,6 +498,72 @@ test('eight ships with everything on stay inside the budget',t=>{
  for(const a of s.race.racers)Object.assign(a,{item:null,guard:0,magnet:0,tow:0,stun:0,pulse:0});
  s.run(3,{each:race=>{for(const a of race.racers){a.item=null;a.charge=0}}});
  for(const name of ['Comet','Veil','Ripple','Cords'])assert.ok(!s.mesh(name).visible,name+' is still drawn');
+});
+
+test('pickup instructions clear one second from the finish, only on the final lap',()=>{
+ const race=new Race(road('lagoon'),pilots,{laps:2}),L=race.course.length;
+ Object.assign(race.me,{s:L-10,speed:85});
+ assert.equal(nearFinish(race),false);
+ race.me.s=2*L-86;
+ assert.equal(nearFinish(race),false);
+ race.me.s+=1;
+ assert.equal(nearFinish(race),true);
+ race.me.speed=50;
+ assert.equal(nearFinish(race),false);
+ race.me.s=2*L-20;
+ assert.equal(nearFinish(race),true);
+});
+
+test('a burst of blocks counts up without replacing the player’s item result',()=>{
+ const element={style:{}},feed=raceBanners(element);
+ const at=time=>{feed.paint({time});return element.textContent};
+ feed.use(5.8,'Ripple · 2 slowed');
+ feed.hit(5.81);
+ assert.equal(at(5.85),'Ripple · 2 slowed\nCaught in a ripple');
+ feed.block(6.05);feed.block(6.32);feed.block(6.35);
+ assert.equal(at(6.36),'Ripple · 2 slowed\nYou were hit · 3 blocked');
+ feed.block(6.77);
+ assert.equal(at(6.78),'Ripple · 2 slowed\nDeflected ×4');
+ assert.equal(at(6.82),'Deflected ×4');
+ assert.equal(at(7.8),'');
+ feed.block(8);
+ assert.equal(at(8.01),'Deflected');
+ feed.use(8.02,'Veil active');
+ assert.equal(at(8.03),'Veil active\nDeflected');
+ assert.equal(at(9.03),'');
+});
+
+test('a pickup never resurfaces after use or during the last second',()=>{
+ const element={style:{}},feed=raceBanners(element);
+ const r={course:{length:1200},laps:1,me:{s:1090,speed:85},time:3};
+ feed.show(r.time,'Flux',1.4,'lime',true);feed.paint(r);
+ assert.equal(element.textContent,'Flux');
+ r.me.s=1120;r.time=3.4;feed.paint(r);
+ assert.equal(element.textContent,'');
+ feed.show(r.time,'Flux',1.4,'lime',true);feed.paint(r);
+ assert.equal(element.textContent,'');
+ r.me.s=900;r.time=5;
+ feed.show(r.time,'Flux',1.4,'lime',true);feed.use(r.time,'Flux active');feed.paint(r);
+ assert.equal(element.textContent,'Flux active');
+ r.time=6.1;feed.paint(r);
+ assert.equal(element.textContent,'');
+});
+
+test('Ripple recovery has its own bar, leaves Flux visible and never draws a Veil',()=>{
+ const s=stage({motion:false}).alone().run(.1),{me,race}=s,rival=race.racers.find(a=>a!==me);
+ rival.s=me.s+3;rival.item='pulse';race.use(rival);race.time+=.1;s.frame(.1);
+ assert.equal(me.guard,1.7);
+ assert.deepEqual(effectStatus(me),['Shaken',1]);
+ assert.equal(s.count('Veil'),0);
+ me.item='flux';race.use();me.magnet=3;
+ assert.deepEqual(effectStatus(me),['Flux · 3s',.5]);
+ me.item='veil';race.use();race.time+=.1;s.frame(.1);
+ assert.deepEqual(effectStatus(me),['Veil · 6s',1]);
+ assert.ok(s.count('Veil')>0);
+ me.guard=1.5;me.magnet=0;
+ assert.deepEqual(effectStatus(me),['Veil · 2s',.25]);
+ me.guard=0;race.time+=.1;s.frame(.1);
+ assert.equal(s.count('Veil'),0);
 });
 
 test('reduced motion keeps every state visible and holds it still',()=>{

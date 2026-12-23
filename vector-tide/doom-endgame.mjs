@@ -95,7 +95,7 @@ function lastShot(p){
    mix(35,26.8,40.5,41,39.6)-5.6*creep-2.9*lean+2.7*leave],
   look:[mix(34.5,28.6,35.1,37,38.4),mix(15.2,18.9,14.9,9.8,8.9),mix(3,7,4,0,-2)],
   portraitLook:[mix(34.5,28.6,35.1,33,33.6),mix(15.2,18.9,14.9,10.2,9.4),mix(3,7,4,0,-2)],
-  fov:mix(31,37,39,37,34),portraitFov:mix(79,72,81,68,63)+room
+  fov:mix(31,37,39,37,34),portraitFov:mix(79,72,81,68,63)+room+16*(ramp(p,1.819,1.834)-open)
  };
 }
 const takes=[

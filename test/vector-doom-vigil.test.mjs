@@ -73,6 +73,13 @@ function halos({find}){
 }
 const burning=({find})=>{const {instanceColor:a,count}=find('Lamps between the fields');let n=0;for(let i=0;i<count;i++)if(a.getX(i)>.9)n++;return n};
 
+test('the stand cuts straight to the ridge without a return to the road',()=>{
+ for(const aspect of [16/9,390/844]){
+  const camera=new PerspectiveCamera(60,aspect,1,1100);
+  for(let p=.584;p<=.595;p+=.0002)assert.equal(lens(camera,p),'landmark','shot at '+p);
+ }
+});
+
 test('the fields run on the time of the ride itself, so every distance has one second',()=>{
  let before=-Infinity;
  for(let p=.39;p<.705;p+=.0005){const S=clock.at(p);assert.ok(S>before,'time only goes forward');before=S;assert.ok(Math.abs(clock.when(S)-p)<1e-6)}

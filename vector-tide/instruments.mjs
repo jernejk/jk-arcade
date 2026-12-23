@@ -11,6 +11,49 @@ import {stops as wakanda} from './route-wakanda.mjs';
 import {stops as atlantis} from './route-atlantis.mjs';
 
 export const $=id=>document.getElementById(id);
+// Estimate the last second at the current speed, using total race distance
+// so a pass over the line on an earlier lap still explains the pickup.
+export const nearFinish=r=>r.laps*r.course.length-r.me.s<=r.me.speed;
+
+// Keep the player's result on its own line while the pack answers. Everything
+// expires on the race clock, so pausing also pauses the messages.
+export function raceBanners(element){
+ let message='',until=0,ink='',pickup=false;
+ let result='',resultUntil=0,hitUntil=0,lastBlock=-Infinity,blocks=0;
+ return {
+  show(now,text,seconds=.9,color='',isPickup=false){
+   message=text;until=now+seconds;ink=color;pickup=isPickup;
+  },
+  use(now,text){
+   result=text;resultUntil=now+1;
+   if(pickup)until=0;
+  },
+  hit(now){hitUntil=now+.9},
+  block(now){
+   blocks=now-lastBlock<1?blocks+1:1;
+   lastBlock=now;
+  },
+  paint(r){
+   const now=r.time;
+   if(pickup&&nearFinish(r)){until=0;pickup=false}
+   const own=now<resultUntil?result:'';
+   const blocked=now-lastBlock<1?'Deflected'+(blocks>1?' ×'+blocks:''):'';
+   const incoming=now<hitUntil?(blocked?'You were hit · '+blocks+' blocked':'Caught in a ripple'):blocked;
+   const note=own&&incoming?own+'\n'+incoming:own||incoming||(now<until?message:'');
+   if(element.textContent!==note){
+    element.style.color=own||incoming?'':ink;
+    element.textContent=note;
+   }
+  }
+ };
+}
+export function effectStatus(a){
+ if(a.guard>0&&a.guardSource==='veil')return ['Veil · '+Math.ceil(a.guard)+'s',a.guard/6];
+ if(a.magnet>0)return ['Flux · '+Math.ceil(a.magnet)+'s',a.magnet/6];
+ if(a.guard>0)return ['Shaken',a.guard/1.7];
+ if(a.tow>0)return ['Tractor',a.tow/3.3];
+ return [a.drift>.1?'Drifting':a.draft>.38?'Slipstream':'',0];
+}
 export const two=n=>String(n).padStart(2,'0');
 export const chrono=t=>Number.isFinite(t)?Math.floor(t/60)+':'+two(Math.floor(t)%60)+'.'+two(Math.floor(t*100)%100):'–:––.––';
 export function chart(canvas,c,mini=false){
@@ -234,9 +277,10 @@ export function updateHUD(r,source){
   });
   text('district',stop?.[1]||'');
  }else if(r.format==='tour')text('district',r.course.name);
- text('effect-label',a.guard>0?'Veil · '+Math.ceil(a.guard)+'s':a.magnet?'Flux · '+Math.ceil(a.magnet)+'s':a.tow?'Tractor':a.drift>.1?'Drifting':a.draft>.38?'Slipstream':'');
+ const [effectName,fraction]=effectStatus(a);
+ text('effect-label',effectName);
  // What an item has left runs out under its name; a drift counts its steps.
- const remains=Math.ceil(clamp(a.guard>0?a.guard/6:a.magnet>0?a.magnet/6:a.tow/3.3)*30)/30;
+ const remains=Math.ceil(clamp(fraction)*30)/30;
  if(remains!==left){left=remains;$('effect-label').style.setProperty('--left',left)}
  const step=remains>0||!(a.drift>.1)?-1:(a.drift>drifts[0])+(a.drift>drifts[1])+(a.drift>drifts[2]);
  if(step!==drifting){
@@ -277,8 +321,9 @@ export function updateHUD(r,source){
   else if(number)play($('count'),[at(2.2,0,0,'ease-out'),at(.92,1,.2),at(1,1,.34),at(1,1,.86,'ease-in'),at(.7,.25,1)],1000,{easing:'linear'});
  }
  if(note!==said){
+  // A follow-up or a rising count must not blink the first line away.
+  if(note&&(!said||!r.boxes))play($('banner'),[{transform:'translateX(-50%) scaleX(.72)',opacity:0},{transform:'translateX(-50%) scaleX(1.03)',opacity:1,offset:.6},{transform:'translateX(-50%)',opacity:1}],240);
   said=note;
-  if(note)play($('banner'),[{transform:'translateX(-50%) scaleX(.72)',opacity:0},{transform:'translateX(-50%) scaleX(1.03)',opacity:1,offset:.6},{transform:'translateX(-50%)',opacity:1}],240);
  }
  if(r.time-last>.065){draw(r);last=r.time}
 }

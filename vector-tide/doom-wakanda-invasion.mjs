@@ -86,8 +86,9 @@ function outrider(k,g,i){
   const onset=.571+i*.0021;
   const run=ramp(p,onset,onset+.0085);
   g.visible=p>=onset&&p<.607;
-  g.position.set((i?1:-1)*(1+3*run),.14+.15*Math.abs(Math.sin(t*9+i)),3+8*run);
-  g.rotation.y=(i?.37:-.47)*run+.10*Math.sin(t*2.5+i);
+  // Break left of the captains as the lens comes down behind the line.
+  g.position.set((i?1:-1)*(1+3*run)-6.5*run,.14+.15*Math.abs(Math.sin(t*9+i)),3+8*run);
+  g.rotation.y=(i?-.4:-.86)*run+.10*Math.sin(t*2.5+i);
   legs.forEach((leg,j)=>leg.rotation.x=(.46-.33*run)*Math.sin(t*9+j*Math.PI+i*.83));
  };
 }

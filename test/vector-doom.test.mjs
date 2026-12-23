@@ -503,14 +503,18 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
    camera.updateProjectionMatrix();
    clear(camera.position,camera.getWorldDirection(new Vector3()),close?11:5,p);
    if(previous&&previous.close!==close)cut=p;
-   if(previous&&previous.close===close){
+   // The stand cuts directly to the ridge at the change of chapter.
+   if(i===589){
+    assert.ok(previous.close&&close);
+    assert.equal(shot.index,previous.index+1);
+   }else if(previous&&previous.close===close){
     const step=camera.position.clone().sub(previous.eye),distance=step.length();
     // For a moment after a cut the lens cranes back on to the ship, so it
     // covers a little more ground than the ship does.
     assert.ok(distance<(p-cut<.009?10:8),'unexpected cut at '+p);
     if(distance)clear(previous.eye,step.normalize(),distance,p);
    }
-   previous={close,eye:camera.position.clone()};
+   previous={close,index:shot.index,eye:camera.position.clone()};
    if(!close){
     const ship=c.at(race.me.s,0,1.35).p.project(camera);
     assert.ok(Math.abs(ship.x)<.9&&Math.abs(ship.y)<.89&&ship.z<1,'lost pilot at '+p);
