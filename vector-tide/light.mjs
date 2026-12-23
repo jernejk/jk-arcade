@@ -185,7 +185,8 @@ basic.fragmentShader=`${shared}
 	 // Where on the picture of the road this pixel looks. The flat triangles lie a little
 	 // below or above the twisted road that they stand for. Follow the line of sight from
 	 // one to the other, and a lane keeps its line where the banking changes. The first
-	 // step comes close. The second one knows how far the road has turned on the way.
+	 // step comes close. The others know how far the road has turned on the way, and from
+	 // the third nobody could tell a lane from a drawn line, not even from a metre up.
 	 vec2 deckUv;
 	 vec2 onRoad(vec2 uv){
 	  // From one pixel to the next: where the middle of this piece of road runs to, and
@@ -194,7 +195,7 @@ basic.fragmentShader=`${shared}
 	  vec3 run=dFdx(vLaneMid)*along.x+dFdy(vLaneMid)*along.y,turn=dFdx(vLaneHalf)*along.x+dFdy(vLaneHalf)*along.y;
 	  vec2 go=vec2(0.);
 	  float clear=0.;
-	  for(int i=0;i<2;i++){
+	  for(int i=0;i<3;i++){
 	   float x=(uv.x+go.x)*2.-1.;
 	   vec3 across=vLaneHalf+turn*go.y,off=vAtSurface-vLaneMid-run*go.y-across*x,side=cross(run+turn*x,vAtSurface);
 	   // The eye's height above the road at this place, times 40. Seen from its own level

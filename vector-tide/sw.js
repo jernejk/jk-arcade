@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '8aaf9ccd5a3d8975f9ba83b6'
+const appVersion = '070feb8aed428f35e946b873'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -360,7 +360,7 @@ const appHashes = {
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
   "audio.mjs": "3a67101c3ef4dd9cd22a38110e2acf73",
-  "backstage.mjs": "2d5419733c03c530d5ccd27dcc401706",
+  "backstage.mjs": "3313c51c4ed0f7c57a09f8f7afacbce2",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
   "bridge-glow.mjs": "1893ea046d7d4b8b817534484107fdf6",
@@ -457,10 +457,10 @@ const appHashes = {
   "city-valley-disco.mjs": "2bf1e37b98ac1b20e08edff8a6f507fa",
   "city-valley-folk.mjs": "a91274d65f2bc4fc172df8846873d725",
   "city-valley-gateway.mjs": "00fa5368671b67acdb621c101182a30a",
-  "city-valley-kit.mjs": "10522037be912c3ddafad077f19e2f43",
+  "city-valley-kit.mjs": "1fd5ee4457f6a1cba8ba17c88a36ba01",
   "city-valley-machines.mjs": "6286e5fd2a07fdc68a00056716ef41c8",
   "city-valley-neon.mjs": "5010d15b69549712f0473b74bc4f3f0f",
-  "city-valley-port.mjs": "0a0901e82a3c6f763d48ad5b7e5034a8",
+  "city-valley-port.mjs": "b6eb42ec1333b1d6102d28dc54e525e2",
   "city-valley-return.mjs": "30f15581a7930e13e37cc21dacba4407",
   "city-valley-screens.mjs": "51ffe24743fb3a23113ab1f90173024f",
   "city-valley-shops.mjs": "9c8763b4f6f7f7f2f5fb88744ca6ca9c",
@@ -577,7 +577,7 @@ const appHashes = {
   "item-fx.mjs": "dbb50ffef98f6f226db351cb7499493e",
   "jets.mjs": "c8e5374345b29a72871e05db17b3a0b0",
   "lens.mjs": "5c990f086303366c2f29e5824d5bce38",
-  "light.mjs": "d219030aab179a2bfae07195b8c4abf2",
+  "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "c6aca722521ceaff58cf88c730677c9f",
   "looks.mjs": "3aa41e1a6be929addfa6cf2f62d0d250",
   "main.mjs": "fdbd64513fb8951e18089c04181d5209",
@@ -615,7 +615,7 @@ const appHashes = {
   "pickups.mjs": "600aea9078afb91aca4c0332aff915ac",
   "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
   "plasma.mjs": "b8002297c221cf0020894811aac6ec43",
-  "post.mjs": "69e010ed49b068d71f630e1071e2e120",
+  "post.mjs": "feea9e69eea510d64d94ac99b43d3835",
   "postcard.mjs": "8742e6f99bd4f109d51d72139ddf83f8",
   "power.mjs": "8bf1a95cf5e22ba5b57bc7687db2b472",
   "race.mjs": "85fdf751770e1db6d31dec90d478537e",

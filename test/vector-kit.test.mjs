@@ -179,6 +179,29 @@ test('clouds leave the road clear, what spills over it stays low, and no number 
   }
 })
 
+// The gauge itself: a plank flies across the road in half a second, where the old
+// check looked every three.
+test('a machine part that crosses the road between two looks is caught, and one that stops short of it is not',()=>{
+  const course=buildCourse(tracks.find(d=>d.id==='valley')),{p,q,width}=course.at(900),{sweep}=roadClearance(course,{margin:1})
+  const spot=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(p)
+  function plank(side) {
+    const geometry=new T.BoxGeometry(2,1,3).toNonIndexed(),{count}=geometry.attributes.position,crew=new T.Mesh(geometry)
+    geometry.setIndex([...Array(count).keys()])
+    geometry.setAttribute('part',new T.BufferAttribute(new Float32Array(count*3),3))
+    crew.name='Plank'
+    crew.userData.moves=new Float32Array(16)
+    crew.matrixAutoUpdate=false
+    crew.matrixWorld.copy(spot)
+    // It rests at the side, and is somewhere else for half a second only.
+    return [crew,time=>{ const m=crew.userData.moves; m.fill(0); m[0]=m[5]=m[10]=1; m[3]=width/2+20+side(time); m[7]=3 }]
+  }
+  const dash=way=>time=>-way*Math.max(0,1-Math.abs(time-2.03)/.25)
+  assert.throws(()=>sweep(...plank(dash(width+40)),{until:4}),/Plank part 0, 1\.\d+ s, at 9\d\d m|Plank part 0, 1\.\d+ s, at 89\d m/)
+  const {faces}=sweep(...plank(dash(17.5)),{until:4})
+  assert.ok(faces>0,'it came close enough to be looked at closely')
+  assert.equal(sweep(...plank(()=>0),{until:4}).faces,0)
+})
+
 test('grass thins evenly, knows two shocks at most, and cloth is held where it is held',()=>{
   const root=new T.Group(),places=[]
   for(let i=0;i<400;i++)places.push(i%20,0,Math.floor(i/20),1,i/400)

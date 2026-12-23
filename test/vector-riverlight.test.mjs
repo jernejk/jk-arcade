@@ -4,7 +4,7 @@
 // everything is put where it really is, at many moments of its act.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BufferAttribute,BufferGeometry,Group,Matrix4,Mesh,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs'
+import {Group,Matrix4,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
 import {cities} from '../vector-tide/cities.mjs'
 import {batch} from '../vector-tide/world.mjs'
@@ -26,9 +26,12 @@ function build() {
     if(o.userData.moves)crews.push(o)
     if(o.isInstancedMesh&&o.geometry.attributes.play)crowds.push(o)
   })
+  group.updateMatrixWorld(true)
   return {group,camera,crews,crowds,named,at(time,dt=1/60) { update(time,dt,camera); group.updateMatrixWorld(true) },
     // The clock stands still and only the lens moves.
-    photo(time) { update.waterfront(time,camera); group.updateMatrixWorld(true) }}
+    photo(time) { update.waterfront(time,camera); group.updateMatrixWorld(true) },
+    // Somebody who stays beside one crew, and has eyes for nothing else.
+    follow:crew=>time=>{ beside(camera,crew); update(time,1/60,camera); crew.updateWorldMatrix(true,false) }}
 }
 // Look along the road from the racer's own place.
 function drive(camera,p,back=false) {
@@ -54,30 +57,28 @@ const people=crowd=>Array.from({length:crowd.visible?crowd.count:0},(_,i)=>{
 })
 const moments=n=>Array.from({length:n},(_,i)=>.4+i*3.37)
 
-test('no machine, boat or kangaroo reaches into the road, whatever it is doing',t=>{
-  const {camera,crews,at}=build(),check=roadClearance(course,{margin:1,floor:-.1}),times=moments(18)
-  let faces=0
+test('no machine, boat or kangaroo reaches into the road at any moment, nor when it stands still',t=>{
+  const {crews,follow}=build(),{sweep}=roadClearance(course,{margin:1,floor:-.1})
+  let looks=0,faces=0
   for(const crew of crews) {
-    const shape=new Mesh(new BufferGeometry().setIndex(crew.geometry.index)),stand=new Group()
-    stand.add(shape)
-    for(const time of times) {
-      beside(camera,crew)
-      at(time)
-      assert.ok(crew.visible,crew.name+' is there')
-      shape.name=crew.name+', '+time.toFixed(1)+' s,'
-      const xyz=posed(crew), {geometry:{boundingSphere:{center:{x,y,z},radius},attributes:{part}},userData:{moves}}=crew
-      shape.geometry.setAttribute('position',new BufferAttribute(xyz,3))
-      // The lens asks this sphere whether there is anything to draw. Whoever leaves it
-      // blinks out at the edge of the picture. A part without a size is put away.
-      let far=0
-      for(let i=0;i<xyz.length;i+=3) { const k=part.getX(i/3)*16; if(Math.hypot(moves[k],moves[k+1],moves[k+2])>.02)far=Math.max(far,(xyz[i]-x)**2+(xyz[i+1]-y)**2+(xyz[i+2]-z)**2) }
-      assert.ok(far<radius*radius,shape.name+' something is '+Math.sqrt(far).toFixed(0)+' m out, and the lens looks as far as '+radius)
-      crew.matrixWorld.decompose(stand.position,stand.quaternion,stand.scale)
-      stand.updateMatrixWorld(true)
-      faces+=check(stand)
-    }
+    const seen=sweep(crew,follow(crew))
+    looks+=seen.looks; faces+=seen.faces
   }
-  t.diagnostic(crews.length+' crews with '+Math.round(faces/times.length)+' triangles, '+times.length+' moments')
+  t.diagnostic(crews.length+' crews, '+looks+' looks at a part, '+faces+' of its triangles close to the road')
+})
+
+// The lens asks a crew's sphere whether there is anything to draw. Whoever leaves it
+// blinks out at the edge of the picture. A part without a size is put away.
+test('a crew never leaves the ball the lens looks for',()=>{
+  const {camera,crews,at}=build()
+  for(const crew of crews)for(const time of moments(18)) {
+    beside(camera,crew)
+    at(time)
+    const xyz=posed(crew), {geometry:{boundingSphere:{center:{x,y,z},radius},attributes:{part}},userData:{moves}}=crew
+    let far=0
+    for(let i=0;i<xyz.length;i+=3) { const k=part.getX(i/3)*16; if(Math.hypot(moves[k],moves[k+1],moves[k+2])>.02)far=Math.max(far,(xyz[i]-x)**2+(xyz[i+1]-y)**2+(xyz[i+2]-z)**2) }
+    assert.ok(far<radius*radius,crew.name+', '+time.toFixed(1)+' s: something is '+Math.sqrt(far).toFixed(0)+' m out, and the lens looks as far as '+radius)
+  }
 })
 
 test('nobody climbs, jogs or queues in the road, and everybody can be seen from it',t=>{

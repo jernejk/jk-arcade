@@ -269,20 +269,26 @@ test('a step that fails costs the preparation, and nothing else', () => {
   ]
   for (const [where, n] of cases) {
     const s = stage(), { vis, scene, renderer } = s, before = state(scene), note = `${where} ${n}`
-    let left = n, scissors = false
+    let left = n, scissors = false, region = [10, 20, 30, 40]
     const maybe = (yes, go) => (...a) => { if (yes && left-- === 0) throw Error(note); return go(...a) }
     renderer.compile = maybe(where === 'compile', renderer.compile)
     vis.picture.rehearse = maybe(where !== 'compile', vis.picture.rehearse)
     if (where === 'plain') {
       // On Low there is no buffer. The hidden picture goes to a corner of the real one.
       vis.picture.on = false
-      Object.assign(renderer, { setScissor() {}, setScissorTest(on) { scissors = on }, render(...a) { assert.ok(scissors); vis.picture.rehearse(...a) } })
+      // Whoever paints there may have a part of the picture for itself at that moment.
+      scissors = true
+      Object.assign(renderer, {
+        getScissor: v => v.fromArray(region), setScissor(...a) { region = a[0].isVector4 ? a[0].toArray() : a },
+        getScissorTest: () => scissors, setScissorTest(on) { scissors = on },
+        render(...a) { assert.deepEqual([scissors, region], [true, [0, 0, 2, 2]]); vis.picture.rehearse(...a) }
+      })
     }
     reported.length = 0
     finish(s)
     assert.deepEqual(reported, [note], 'somebody hears of it')
     assert.deepEqual(state(scene), before, note)
-    assert.equal(scissors, false)
+    assert.deepEqual([scissors, region], [where === 'plain', [10, 20, 30, 40]])
     vis.backstage.go(0)
     assert.equal(vis.backstage.task, null, 'and it is not tried again')
     vis.picture.on = true; vis.picture.rehearse = what => s.drawn.push(shown(what).map(o => o.name))
