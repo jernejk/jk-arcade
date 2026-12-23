@@ -45,7 +45,7 @@ export const arrival=metres=>at.snap+(sqrt(900+96*metres)-30)/48;
 // [second, stand, x, z, how hard on the grass, how far the lens jumps (metres)]
 const rings=[
  [at.landing,line,49.5,-1,1.5,.5],[at.parry,line,42.8,-1.8,0,.14],[at.shield,line,39,2.6,1.15,.32],
- [at.cut,one,-40,15,.6,.08],[at.catches[0],two,38,10,.5,.05],[at.down,three,-31,-12,.8,.16],[at.catches[2],four,31,-16,.5,.1],
+ [at.cut,one,-43,18.4,.6,.08],[at.catches[0],two,38,10,.5,.05],[at.down,three,-31,-12,.8,.16],[at.catches[2],four,31,-16,.5,.1],
  [at.caught,storm,37,3,.5,.12],[at.answer,storm,34,1,1.7,.42],
  [at.ram,field,41,3.4,.8,.3],[at.clash,field,43,2,.7,.2],[at.fall,field,57,-1,1.5,.6],[at.punch,field,45,-18,0,.2],
  [at.suit,choice,26.5,1.5,.9,.3],[at.snap,choice,hand[0],hand[2],1.6,.16]
@@ -80,33 +80,34 @@ export function jolt(S,out={x:0,y:0}){
 
 // --- in the earth: what stays -----------------------------------------------------------
 
-export function scars(parent,stage,course){
- const slide=(from,until)=>u=>from+(until-from)*(1-(1-u)**.45);
- return {
-  line:marks(parent,stage,course,'Earth broken on the line',[[line,[
-   {crown:[at.landing,49.5,-1,7.4],n:14,high:2.7},
-   {print:[7.79,50.5,3.1,-.8],w:1.25,l:1.7},{print:[8.08,45.3,.5,-.84],w:1.25,l:1.7},
-   {furrow:[35.9,1,30,5.4],when:slide(at.parry+.15,9.86),w:.95},{furrow:[29.4,7,24,11.7],when:slide(at.parry+.15,9.86),w:.95},
-   {print:[10.78,42.6,-.4,-1.24],w:1.25,l:1.7},{print:[11.17,49.1,3.3,-1.24],w:1.25,l:1.7},
-   {furrow:[38.6,3.8,36.5,3.5],when:slide(at.shield+.05,11.3),w:.9},{furrow:[35.4,-1.7,33,-2.5],when:slide(at.shield+.05,11.3),w:.9}
-  ]]]),
-  relay:marks(parent,stage,course,'Earth trodden in the relay',[
-   [one,[{print:[19.35,-42,17.8,-.1],w:1.3,l:1.9},{print:[20.27,-33.1,18.1,.95]}]],
-   [two,[{print:[21.32,36,11.5,-.42]},{print:[21.59,33.4,9.7,-.4]},{print:[22.68,36.9,14,-.05],w:1.3,l:1.8}]],
-   [three,[{crown:[at.down,-31,-12,3.7],n:9,high:1.5}]],
-   [four,[{furrow:[26.4,-14.1,30.5,-11.9],when:slide(27.64,28.1),w:.85},{furrow:[34.3,-17.4,38.4,-18.8],when:slide(27.64,28.1),w:.85}]]
-  ]),
-  storm:marks(parent,stage,course,'Earth split by the storm',[[storm,[
-   {print:[39.9,37.2,-1.3,0],w:1.4,l:2},{furrow:[29,2.7,26.4,1.4],when:slide(at.caught+.02,41.39),w:.95},{furrow:[37.6,-1.3,35.2,-2.6],when:slide(at.caught+.02,41.39),w:.95},
-   {print:[42.2,36.6,-.3,0],w:1.4,l:2},{crown:[at.answer+.02,32,1.2,7.6],n:13,high:1.5},{print:[44.56,36.4,5.2,0],w:1.4,l:2},{print:[45.3,27.4,8.6,0],w:1.4,l:2}
-  ]]]),
-  field:marks(parent,stage,course,'Earth ploughed on the field',[[field,[
-   {print:[46.3,56.9,-6.7,-1.05],w:1.35,l:1.9},{print:[46.87,57.9,-2.1,-.98],w:1.35,l:1.9},{print:[47.14,51.4,-3.4,-.84],w:1.35,l:1.9},{print:[47.32,36.8,-2.2,1.1],w:1.3,l:1.8},{print:[47.78,38.6,5.9,1],w:1.3,l:1.8},
-   // One pair of feet goes back before the fist, and the other pair comes after it in three
-   // steps. Then he is sent the same way home.
-   {print:[48.2,44.7,-4.9,-1.37],w:1.35,l:1.9},{furrow:[38.6,5.9,35.9,6.4],when:slide(at.ram+.03,49.1),w:1.1},{furrow:[36.8,-2.2,32.8,-2.6],when:slide(at.ram+.03,49.1),w:1.1},{print:[48.62,46.7,.3,-1.4],w:1.35,l:1.9},{print:[48.97,39.6,-3.7,-1.37],w:1.35,l:1.9},
-   {furrow:[46.7,.3,52.3,-1.1],when:slide(at.shove+.02,50.22),w:1.2},{furrow:[39.6,-3.7,44.4,-1.7],when:slide(at.shove+.02,50.22),w:1.1},
-   {crown:[at.fall+.01,57.4,-1.5,8.1],n:15,high:1.7}
-  ]]])
- };
-}
+// Every print lies under a sole at its second, and every furrow goes with one from its first
+// metre to its last. The kinds are those of `marks` in finale-ground.mjs.
+const slide=(from,until)=>u=>from+(until-from)*(1-(1-u)**.45);
+export const trodden={
+ line:['Earth broken on the line',[[line,[
+  {crown:[at.landing,49.5,-1,7.4],n:14,high:2.7},
+  {print:[7.79,50.5,3.1,-.8],w:1.25,l:1.7},{print:[8.08,45.3,.5,-.84],w:1.25,l:1.7},
+  {furrow:[35.9,1,30,5.4],when:slide(at.parry+.15,9.86),w:.95},{furrow:[29.4,7,24,11.7],when:slide(at.parry+.15,9.86),w:.95},
+  {print:[10.78,42.6,-.4,-1.24],w:1.25,l:1.7},{print:[11.17,49.1,3.3,-1.24],w:1.25,l:1.7},
+  {furrow:[38.6,3.8,36.5,3.5],when:slide(at.shield+.05,11.3),w:.9},{furrow:[35.4,-1.7,33,-2.5],when:slide(at.shield+.05,11.3),w:.9}
+ ]]]],
+ relay:['Earth trodden in the relay',[
+  [one,[{print:[19.31,-42.1,18.9,-.1],w:1.3,l:1.9},{print:[20.42,-34,18.3,.72]}]],
+  [two,[{print:[21.32,36,11.5,-.42]},{print:[21.59,33.4,9.7,-.4]},{print:[22.56,36.8,13.8,-.22],w:1.3,l:1.8}]],
+  [three,[{crown:[at.down,-31,-12,3.7],n:9,high:1.5}]],
+  [four,[{furrow:[26.4,-14.1,30.5,-11.9],when:slide(27.64,28.1),w:.85},{furrow:[34.3,-17.4,38.4,-18.8],when:slide(27.64,28.1),w:.85}]]
+ ]],
+ storm:['Earth split by the storm',[[storm,[
+  {print:[39.9,37.2,-1.3,0],w:1.4,l:2},{furrow:[29,2.7,26.4,1.4],when:slide(at.caught+.02,41.39),w:.95},{furrow:[37.6,-1.3,35.2,-2.6],when:slide(at.caught+.02,41.39),w:.95},
+  {print:[42.2,36.6,-.3,0],w:1.4,l:2},{crown:[at.answer+.02,32,1.2,7.6],n:13,high:1.5},{print:[44.56,36.4,5.2,0],w:1.4,l:2},{print:[45.3,27.4,8.6,0],w:1.4,l:2}
+ ]]]],
+ field:['Earth ploughed on the field',[[field,[
+  {print:[46.3,56.9,-6.7,-1.05],w:1.35,l:1.9},{print:[46.87,57.9,-2.1,-.98],w:1.35,l:1.9},{print:[47.14,51.4,-3.4,-.84],w:1.35,l:1.9},{print:[47.32,36.8,-2.2,1.1],w:1.3,l:1.8},{print:[47.78,38.6,5.9,1],w:1.3,l:1.8},
+  // One pair of feet goes back before the fist, and the other pair comes after it in three
+  // steps. Then he is sent the same way home.
+  {print:[48.2,44.7,-4.9,-1.37],w:1.35,l:1.9},{furrow:[38.6,5.9,35.9,6.4],when:slide(at.ram+.03,49.1),w:1.1},{furrow:[36.8,-2.2,32.8,-2.6],when:slide(at.ram+.03,49.1),w:1.1},{print:[48.62,46.7,.3,-1.4],w:1.35,l:1.9},{print:[48.97,39.6,-3.7,-1.37],w:1.35,l:1.9},
+  {furrow:[46.7,.3,52.3,-1.1],when:slide(at.shove+.02,50.22),w:1.2},{furrow:[39.6,-3.7,44.4,-1.7],when:slide(at.shove+.02,50.22),w:1.1},
+  {crown:[at.fall+.01,57.4,-1.5,8.1],n:15,high:1.7}
+ ]]]]
+};
+export const scars=(parent,stage,course)=>Object.fromEntries(Object.entries(trodden).map(([id,[name,plan]])=>[id,marks(parent,stage,course,name,plan)]));

@@ -87,15 +87,15 @@ function theRelay(stage){
   if(ox){p.act(at.cut+.04*i,'hurled',{to:to(ox,oz),span:1.35,face:marks[0]});d.down(at.cut+1.32,p);continue}
   p.act(at.cut+.1,'toll',{to:to(x*1.03,z+5),span:.6,face:marks[0]});p.idle(20.62+.1*next(),'loom',{face:marks[1],over:.6});
  }
- put('puff',at.chain,-38.4,14.8,{n:5,size:1.2});put('thud',at.chain+.18,-41,16,{n:9,size:1.2,clods:5});
- put('clang',at.cut,-40,15.6,{h:2.4,yaw:way(-.8,.6),size:.8,n:24,chips:13,power:1.2});
+ put('puff',at.chain,-38.4,14.8,{n:5,size:1.2});put('thud',19.28,-41,16,{n:9,size:1.2,clods:5});
+ put('clang',at.cut,-43.6,19.1,{h:2.9,yaw:way(-.8,.6),size:.8,n:24,chips:13,power:1.2});
  // Hand to hand. Gold falls out of every catch, and the weight goes into the ground.
- for(const [S,x,y,z,side,home] of [[20.14,-33.8,15.3,18.8,1],[at.catches[0],44.7,13.6,9.4,1,true],[23.01,33.9,15.3,14.8,-1],[at.catches[1],-38.9,20.3,-12.7,-1,true],[25.59,-29.6,17.5,-5,1],[at.catches[2],38.4,16.7,-16.3,1,true]])
+ for(const [S,x,y,z,side,home] of [[20.34,-35.7,15.1,19.6,1],[at.catches[0],44.7,14.1,9.4,1,true],[23.3,36,15.1,15.5,-1],[at.catches[1],-39,20.4,-12.6,-1,true],[25.88,-31.5,17.3,-4.8,1],[at.catches[2],38.4,16.7,-16.3,1,true]])
   put('clang',S,x,z,{h:y,yaw:way(side,-.1),size:home?.95:.55,n:home?26:12,chips:home?12:4,rgb:warm,hot:[1,.6,.2],power:home?1.5:.7});
- for(const [S,x,z,size] of [[20.27,-33.1,18.1,1],[21.32,36,11.5,.8],[21.59,33.4,9.7,.8],[22.18,40.2,9,.8],[22.68,36.9,14,1.1],[23.16,30.2,9.5,.9],[24.6,-31,-11,.9],[25.74,-27.4,-7,.9]])put('thud',S,x,z,{n:7,size,clods:3});
+ for(const [S,x,z,size] of [[20.41,-34,18.3,1],[21.32,36,11.5,.8],[21.59,33.4,9.7,.8],[22.18,40.1,9.1,.8],[22.55,36.8,13.8,1.1],[23.37,30.7,10.2,.9],[24.6,-31,-11,.9],[26.04,-27.6,-7,.9]])put('thud',S,x,z,{n:7,size,clods:3});
  put('quake',at.down,-31,-12,{n:14,size:.85,clods:11,life:1.5});
  put('gouge',27.64,31.4,-14.6,{to:to(35.4,-15.4),until:28.12,n:20,size:.85});put('thud',28.12,38,-12,{n:8,size:1.1,clods:4});
- for(const [S,x,z] of [[28.79,37.6,-17],[28.97,30.8,-19],[29.37,35.8,-25]])put('fan',S,x,z,{yaw:way(0,1),arc:.7,n:6,size:.6,clods:4,speed:11,life:1.1});
+ for(const [S,x,z] of [[28.74,38.6,-16.1],[29.04,30.8,-18.8],[29.32,35.9,-23.4]])put('fan',S,x,z,{yaw:way(0,1),arc:.7,n:6,size:.6,clods:4,speed:11,life:1.1});
  // A rasp comes up behind the light and nearly has it. A kitewarden has seen that.
  const thief=stage.fly('rasp',0,4.6,[air(22.4,64,24,-52),air(23.1,40,32.5,-24),air(23.65,20.5,35.6,-4),air(at.snatch,5,35.4,2.6),air(24.35,-5,34,-.4),air(at.rammed,-8.6,32.8,-1.8),air(25,-22,25,-17),air(25.5,-36,14,-29),air(25.95,-46,3,-38)],[[0,'flap'],[23.5,'stoop'],[at.rammed,'spin',1.2]]);
  // It dives out of the sky on the right, never between the lens and the light.

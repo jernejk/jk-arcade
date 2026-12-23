@@ -387,7 +387,8 @@ export function theFlight(snap,{course,stage,tony}){
    const mount=tony.parent;whole.copy(mount.quaternion).multiply(tony.quaternion);back.copy(whole).invert();
    const faces=mount.rotation.y+tony.rotation.y;
    for(const [i,{hip,hinge}] of tony.userData.legs.entries()){
-    const {hip:from,thigh,down,tread:on}=limbs[i],{from:a,to:b,u}=tread(i,S),w=soft(u),yaw=a+(b-a)*w,high=sin(PI*u)**2;
+    // Up first, then across, then down: a sole that sets out while it is still on the ground scuffs.
+    const {hip:from,thigh,down,tread:on}=limbs[i],{from:a,to:b,u}=tread(i,S),w=soft((u-.14)/.74),yaw=a+(b-a)*w,high=soft(u/.34)*(1-soft((u-.62)/.38));
     // From the hip to the knee: over the place that the sole leaves, over the one it goes to, and
     // on the way from one to the other, which goes up and out and not straight through him. The
     // shin hangs back a little while the foot is off the ground.

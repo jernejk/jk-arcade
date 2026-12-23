@@ -7,13 +7,13 @@
 import {Euler,Matrix4,MeshDepthMaterial,Quaternion,RGBADepthPacking,Vector3} from './three.mjs';
 import {patch,twin} from './unmake.mjs';
 
-const {max,min,abs,sin,PI}=Math;
+const {max,min,abs,sin,cos,PI}=Math;
 export const clamp=x=>x<0?0:x>1?1:x;
 export const soft=x=>{const w=clamp(x);return w*w*(3-2*w)};
 // How a value travels to the next key: `soft` starts and stops gently, `blow` gathers
 // speed and arrives with all of it, `rush` does that with a whole body behind it, `spent`
-// starts with all of it and runs out, `even` keeps one speed.
-const ways={soft,blow:w=>w*w*w,rush:w=>w*w,spent:w=>1-(1-w)**3,even:w=>w};
+// starts with all of it and runs out, `give` does that under a weight, `even` keeps one speed.
+const ways={soft,blow:w=>w*w*w,rush:w=>w*w,spent:w=>1-(1-w)**3,give:w=>1-(1-w)**2,even:w=>w};
 // track([4,0],[5,1,'blow'],[5.1,1],[6,.3,'spent']): the word says how it gets there.
 export function track(...keys){
  const n=keys.length,how=keys.map(k=>ways[k[2]??'soft']);
@@ -24,6 +24,12 @@ export function track(...keys){
   const a=keys[i-1],b=keys[i];
   return a[1]+(b[1]-a[1])*how[i]((S-a[0])/(b[0]-a[0]));
  };
+}
+// From one place to another in `span` seconds, with the speed (metres a second) it has at either
+// end: whatever is caught, swung and thrown on never jumps.
+export function bow(a,going,b,leaving,span,w,out){
+ const v=1-w,p=v*v*(1+2*w),q=w*w*(3-2*w),r=w*v*v*span,s=-w*w*v*span;
+ return out.set(a.x*p+b.x*q+going.x*r+leaving.x*s,a.y*p+b.y*q+going.y*r+leaving.y*s,a.z*p+b.z*q+going.z*r+leaving.z*s);
 }
 // Up at `a`, back down at `d`.
 export const swell=(S,a,b,c,d)=>soft((S-a)/(b-a))*(1-soft((S-c)/(d-c)));
@@ -120,8 +126,9 @@ function walker({figure,legs,loose=[],steps=[]},places,from,until,beat){
   if(still)continue;
   const off=plan.map((list,i)=>S<list.at(-1).from?0:gap(want(i,S),list.at(-1).at)),i=off[0]>=off[1]?0:1,one=plan[i].at(-1),other=plan[1-i].at(-1);
   const fast=pace(i,S),far=min(.42*size,.17*size+.15*fast),late=out(i,S,one.at)>most-.06;
-  // One foot at a time, unless somebody runs or the leg can't stay behind any longer.
-  if(S<one.from||!late&&(off[i]<far||S<other.from&&(fast<1.2*size||off[i]<1.5*far)))continue;
+  // One foot at a time, unless somebody runs: whoever only shifts their weight or gets up would
+  // hop on the spot. A leg that can't stay behind any longer goes at once.
+  if(S<one.from||!late&&off[i]<far||S<other.from&&(fast<1.2*size||!late&&off[i]<1.5*far))continue;
   const down=S+max(.17,.3-.008*fast),to=want(i,down+min(.28,.8*far/max(fast,1)));
   if(gap(to,one.at)<.6*far||loose.some(([a])=>a>S&&a<down)||steps.some(([j,a])=>j===i&&a>S&&a<down+.05))continue;
   go(i,S,down,to);
@@ -233,8 +240,11 @@ export function puppet(figure){
   const s=figure.scale.y;let stretched=0;
   back.copy(figure.quaternion).invert();
   for(const [i,{hip,knee:rest,ankle}] of legsOf.entries()){
-   const f=feet[i],joint=joints[i],a=rest.distanceTo(hip),b=ankle.distanceTo(rest);
-   to.copy(ankle).multiplyScalar(s);to.x+=f.x;to.y+=f.lift;to.z+=f.z;
+   const f=feet[i],joint=joints[i],a=rest.distanceTo(hip),b=ankle.distanceTo(rest),{tip=0,turn:yaw=0}=f;
+   // A boot that tips goes over its toe, the other way over its heel, and neither of them goes into
+   // the ground or away from its place.
+   const end=tip>0?1.54:-.88,c=1-cos(tip),n=sin(tip),ahead=s*(end*c+.52*n);
+   to.copy(ankle).multiplyScalar(s);to.x+=f.x+ahead*sin(yaw);to.y+=f.lift+s*(end*n-.52*c);to.z+=f.z+ahead*cos(yaw);
    to.sub(figure.position).applyQuaternion(back).divideScalar(s).sub(hip);
    let far=to.length();stretched=max(stretched,far/(a+b));
    if(far>(a+b)*.999){far=(a+b)*.999;to.setLength(far)}
@@ -244,7 +254,7 @@ export function puppet(figure){
    joint.knee.copy(knee);joint.ankle.copy(to);
    bone(i*3,hip,hip,turn.setFromUnitVectors(was.copy(rest).sub(hip).normalize(),now.copy(knee).sub(hip).normalize()));
    bone(i*3+1,rest,knee,turn.setFromUnitVectors(was.copy(ankle).sub(rest).normalize(),now.copy(to).sub(knee).normalize()));
-   bone(i*3+2,ankle,to,turn.setFromEuler(e.set(f.tip??0,f.turn??0,0,'YXZ')).premultiply(back));
+   bone(i*3+2,ankle,to,turn.setFromEuler(e.set(tip,yaw,0,'YXZ')).premultiply(back));
   }
   bone(6,shieldAt,shieldAt,turn.setFromEuler(e.set(...shield,'YXZ')));
   bone(7,shoulderAt,shoulderAt,turn.setFromEuler(e.set(...arm,'YXZ')));

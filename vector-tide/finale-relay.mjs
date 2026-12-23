@@ -10,7 +10,7 @@
 import * as T from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {at} from './finale-blows.mjs';
-import {clamp,footing,soft,strides,swell,track,wield,within} from './finale-rig.mjs';
+import {bow,clamp,footing,reach,soft,strides,swell,track,wield,within} from './finale-rig.mjs';
 import {flareValue} from './tune.mjs';
 import {spot} from './spots.mjs';
 import {rand} from './tracks.mjs';
@@ -18,7 +18,7 @@ import {rand} from './tracks.mjs';
 const {sin,cos,exp,max,min,atan2,hypot,PI}=Math,TAU=PI*2;
 export const marks=[[-37,14],[37,10],[-30,-12],[30,-16]];
 // [the second it leaves a hand, the second it is caught, how far it rises]
-export const throws=[[20.14,at.catches[0],17],[23.01,at.catches[1],16],[25.59,at.catches[2],15]];
+export const throws=[[20.34,at.catches[0],16],[23.3,at.catches[1],14],[25.88,at.catches[2],13]];
 const first=throws[0][0],[wanda,marvel,last]=at.catches;
 // Who has it at S, and how far along a throw is.
 export function carried(S){
@@ -26,14 +26,19 @@ export function carried(S){
  return {i:2,u:1};
 }
 
-// The lens goes with it from side to side, a little late, and comes closer all the time.
+// The lens goes with it from side to side and comes closer all the time. It sets out a moment
+// before the light does, or it would have to whip round after it.
 const lens={
- x:track([18.4,-14],[20.3,-11],[22.3,6],[23.2,7],[25,-6],[25.7,-6],[27.6,4],[29.2,9]),
- y:track([18.4,12],[21.2,14.6],[23.4,12],[24.2,14],[25.6,11.4],[26.6,13],[28,10],[29.2,10.5]),
+ x:track([18.4,-14],[20.4,-11],[22.3,6],[23.4,7],[25,-6],[25.9,-6],[27.6,4],[29.2,9]),
+ y:track([18.4,12],[21.3,14.6],[23.4,12],[24.3,14],[25.7,11.4],[26.8,13],[28,10],[29.2,10.5]),
  z:track([18.4,57],[20.3,54],[22.4,50],[25,43],[27.6,34],[29.2,29])
 };
+function follows(S){
+ for(const [i,[from,to]] of throws.entries())if(S<to)return {i,u:clamp((S-from+.16)/(to-from+.16))};
+ return {i:2,u:1};
+}
 export function relayShot(S){
- const {i,u}=carried(S),a=marks[i],b=marks[i+1],w=.45*u+.55*soft(u),high=4*u*(1-u),turn=swell(S,28,28.8,40,41);
+ const {i,u}=follows(S),a=marks[i],b=marks[i+1],w=.45*u+.55*soft(u),high=4*u*(1-u),turn=swell(S,28,28.8,40,41);
  const look=[a[0]*(1-w)+b[0]*w+1.4*turn,9.6+(throws[i][2]-2.6)*high+.8*turn,a[1]*(1-w)+b[1]*w-5*turn];
  // A tall screen comes closer while somebody has it, with the hand in the middle as much
  // as the face, and opens up for the flight.
@@ -125,58 +130,59 @@ void main(){
 
 // --- the four ----------------------------------------------------------------------------
 
-// A catch at C and a throw at R, as one swing: high, down past the hip, and up across.
+// A catch at C and a throw at R, as one swing: high, down past the hip, and up across. The body
+// gives way under the weight, and then it gets behind it. The hand itself goes along `arcs`.
 const swing=(C,R)=>({
- raise:track([C-.95,-.3],[C-.34,-2.7],[C,-2.86],[C+.18,-1.02,'spent'],[R-.15,-.5],[R,-2.3,'blow'],[R+.2,-3,'spent'],[R+.85,-.8],[R+1.7,-.35]),
- bend:track([C-.95,-.5],[C-.34,-.25],[C,-.18],[C+.18,-.62,'spent'],[R-.15,-.35],[R,-.1,'blow'],[R+.3,-.12],[R+1,-.6]),
- open:track([C-.95,.2],[C-.34,.34],[C,.36],[C+.18,.66],[R-.15,.62],[R,.24],[R+.3,-.1],[R+1,.22]),
- help:track([C-.95,-.3],[C-.34,-2.1],[C,-2.3],[C+.18,-1.1,'spent'],[R-.15,.5],[R,-.9,'blow'],[R+.4,-.2],[R+1.2,-.35]),
- sink:track([C-.8,.2],[C-.4,.9],[C-.06,.1],[C+.16,1.8,'spent'],[R-.15,2],[R,.3,'blow'],[R+.3,.1],[R+.9,.7],[R+1.7,.2]),
- roll:track([C-.6,0],[C,-.1],[C+.18,-.2,'spent'],[R-.15,-.28],[R,.24,'blow'],[R+.28,.34,'spent'],[R+1.1,.04]),
- yaw:track([C-.9,.42],[C,.28],[R-.15,-.12],[R,.7,'blow'],[R+.3,1,'spent'],[R+1.3,.55]),
- lean:track([C-.5,-.04],[C,-.15],[C+.18,.18,'spent'],[R-.15,.08],[R,.16],[R+.3,.28],[R+1,.04]),
- step:track([C+.02,0],[C+.2,-1.1,'spent'],[R-.15,-1.3],[R,.9,'blow'],[R+.3,1.4,'spent'],[R+1.4,.6]),
- stance:track([C-.4,.3],[C+.16,.42],[R,.5],[R+.3,.56],[R+1.4,.2]),
+ raise:track([C-.95,-.3],[C-.34,-2.7],[C,-2.86],[C+.44,-1,'give'],[R,-2.3,'rush'],[R+.24,-3,'give'],[R+.95,-.8],[R+1.8,-.35]),
+ bend:track([C-.95,-.5],[C-.34,-.25],[C,-.18],[C+.44,-.6],[R,-.1],[R+.3,-.12],[R+1.1,-.6]),
+ open:track([C-.95,.2],[C-.34,.34],[C,.36],[C+.44,.64],[R,.24],[R+.35,-.1],[R+1.1,.22]),
+ help:track([C-.95,-.3],[C-.34,-2.1],[C,-2.3],[C+.4,-.7,'give'],[R-.32,.45],[R,-.8,'rush'],[R+.5,-.2,'give'],[R+1.3,-.35]),
+ sink:track([C-.8,.2],[C-.4,.9],[C-.06,.1],[C+.36,1.9,'give'],[R-.36,1.9],[R,.4,'rush'],[R+.3,.1,'give'],[R+1,.7],[R+1.8,.2]),
+ roll:track([C-.6,0],[C,-.1],[C+.36,-.25,'give'],[R-.42,-.25],[R,.17,'rush'],[R+.4,.32,'give'],[R+1.3,.04]),
+ yaw:track([C-.9,.42],[C,.28],[C+.42,-.1],[R,.55,'rush'],[R+.45,1,'give'],[R+1.5,.55]),
+ lean:track([C-.5,-.04],[C,-.15],[C+.36,.16,'give'],[R-.3,.1],[R,.15],[R+.35,.28],[R+1.1,.04]),
+ step:track([C+.02,0],[C+.38,-1.3,'give'],[R-.42,-1.3],[R,.55,'rush'],[R+.5,1.4,'give'],[R+1.6,.6]),
+ stance:track([C-.4,.3],[C+.3,.42],[R,.5],[R+.3,.56],[R+1.4,.2]),
  hop:()=>0,back:()=>0,along:()=>0,walk:()=>0,aside:.22
 });
 const parts=[
  {...swing(first-.57,first),
   // A chain from below bites. Down on one knee, one cut, and up into the throw.
-  raise:track([13,-1.35],[14.9,-3.05],[16,-3.05],[18,-1.5],[at.chain,-1.5],[19.15,-1.15,'spent'],[19.6,-1.3],[19.97,-.5],[first,-2.3,'blow'],[20.34,-3,'spent'],[21,-.8],[21.9,-.35]),
-  bend:track([13,-.9],[14.9,-.1],[16,-.1],[18,-.9],[19.6,-.8],[19.97,-.35],[first,-.1,'blow'],[20.44,-.12],[21.1,-.6]),
-  open:track([13,.5],[16,.24],[18,.52],[19.6,.6],[first,.24],[20.4,-.1],[21.1,.22]),
-  help:track([18.4,-.55],[at.chain,-.5],[19.4,-2.5],[at.cut,-.25,'blow'],[19.85,-.1],[first,-.9],[20.6,-.4]),
-  sink:track([at.chain,.1],[19.14,2.5,'spent'],[19.5,2.4],[19.9,1.4],[first,.3,'blow'],[20.6,.1]),
-  roll:track([at.chain,0],[19.14,-.2,'spent'],[19.5,-.1],[19.97,-.28],[first,.24,'blow'],[20.42,.34,'spent'],[21.2,.04]),
-  yaw:track([18.4,.24],[at.chain,.3],[19.14,-.05,'spent'],[19.5,-.2],[19.97,-.12],[first,.7,'blow'],[20.44,1,'spent'],[21.5,.55]),
-  lean:track([at.chain,.02],[19.14,.36,'spent'],[19.5,.26],[19.97,.02],[first,.16],[20.44,.28],[21.1,.04]),
-  step:track([at.chain,0],[19.14,-1.2,'spent'],[19.97,-1.1],[first,.9,'blow'],[20.44,1.4,'spent'],[21.5,.6]),
-  stance:track([18.4,.18],[19.14,.62,'spent'],[19.8,.5],[first,.5],[20.44,.56],[21.5,.2])},
+  raise:track([13,-1.35],[14.9,-3.05],[16,-3.05],[18,-1.5],[at.chain,-1.5],[19.3,-1.15],[19.6,-1.3],[19.92,-.75],[first,-2.3,'rush'],[first+.24,-3,'give'],[21.3,-.8],[22.1,-.35]),
+  bend:track([13,-.9],[14.9,-.1],[16,-.1],[18,-.9],[19.6,-.8],[19.92,-.45],[first,-.1],[20.64,-.12],[21.4,-.6]),
+  open:track([13,.5],[16,.24],[18,.52],[19.6,.6],[first,.24],[20.7,-.1],[21.4,.22]),
+  help:track([18.4,-.55],[at.chain,-.5],[19.4,-2.5],[at.cut,-.25,'blow'],[19.95,.1],[first,-.9,'rush'],[20.9,-.4,'give']),
+  sink:track([at.chain,.1],[19.28,2.5,'rush'],[19.5,2.4],[19.86,2],[first,.3,'rush'],[20.8,.1]),
+  roll:track([at.chain,0],[19.28,-.2],[19.5,-.1],[19.9,-.26],[first,.17,'rush'],[20.72,.32,'give'],[21.6,.04]),
+  yaw:track([18.4,.24],[at.chain,.3],[19.3,-.05],[19.54,-.2],[19.9,-.16],[first,.6,'rush'],[20.78,1,'give'],[21.9,.55]),
+  lean:track([at.chain,.02],[19.28,.36],[19.52,.26],[19.97,.06],[first,.16],[20.7,.28],[21.4,.04]),
+  step:track([at.chain,0],[19.28,-1.2],[19.9,-1.2],[first,.6,'rush'],[20.84,1.4,'give'],[21.9,.6]),
+  stance:track([18.4,.18],[19.28,.62],[19.8,.5],[first,.5],[20.64,.56],[21.7,.2])},
  // Too far in at first: back, back, and there it is.
  {...swing(wanda,throws[1][0]),back:track([wanda-1.5,5.2],[wanda-.12,0]),
   walk:S=>swell(S,wanda-1.5,wanda-1.3,wanda-.3,wanda-.1),
   // The palm with the light stays low and out, or it would cover the face.
-  aside:.6,help:track([wanda-.95,-.3],[wanda-.34,-1.25],[wanda,-1.35],[wanda+.18,-.9,'spent'],[throws[1][0]-.15,.3],[throws[1][0],-.9,'blow'],[throws[1][0]+.4,-.2],[throws[1][0]+1.2,-.35])},
+  aside:.6,help:track([wanda-.95,-.3],[wanda-.34,-1.25],[wanda,-1.35],[wanda+.4,-.7,'give'],[throws[1][0]-.32,.3],[throws[1][0],-.8,'rush'],[throws[1][0]+.5,-.2,'give'],[throws[1][0]+1.3,-.35])},
  // Off the ground to meet it, and down on it hard.
  {...swing(marvel,throws[2][0]),hop:S=>{const u=clamp((S-marvel+.42)/.72);return 13.4*u*(1-u)},
-  sink:track([marvel-.9,.2],[marvel-.46,1.7],[marvel-.4,0],[marvel+.3,0],[marvel+.4,2.2,'spent'],[throws[2][0]-.08,2],[throws[2][0],.3,'blow'],[throws[2][0]+.9,.6],[throws[2][0]+1.7,.2]),
+  sink:track([marvel-.9,.2],[marvel-.46,1.7],[marvel-.4,0],[marvel+.3,0],[marvel+.44,2.3,'give'],[throws[2][0]-.32,2.2],[throws[2][0],.4,'rush'],[throws[2][0]+.3,.1,'give'],[throws[2][0]+1,.6],[throws[2][0]+1.8,.2]),
   // The road is close on that side: less of a lean, or a hand would hang over the rail.
-  roll:track([marvel-.6,0],[marvel,-.1],[marvel+.18,-.2,'spent'],[throws[2][0]-.15,-.28],[throws[2][0],.12,'blow'],[throws[2][0]+.28,.16,'spent'],[throws[2][0]+1.1,.02]),
-  step:track([marvel+.02,0],[marvel+.2,-1.1,'spent'],[throws[2][0]-.15,-1.8],[throws[2][0],-.5,'blow'],[throws[2][0]+.3,-.2,'spent'],[throws[2][0]+1.4,-.4])},
+  roll:track([marvel-.6,0],[marvel,-.1],[marvel+.36,-.25,'give'],[throws[2][0]-.42,-.25],[throws[2][0],.08,'rush'],[throws[2][0]+.4,.16,'give'],[throws[2][0]+1.3,.02]),
+  step:track([marvel+.02,0],[marvel+.38,-1.5,'give'],[throws[2][0]-.42,-1.7],[throws[2][0],-.6,'rush'],[throws[2][0]+.5,-.2,'give'],[throws[2][0]+1.6,-.4])},
  // It carries the last one along, back through the earth on both feet. A hand on the ground, and away.
- {...swing(last,last+.57),
-  raise:track([last-.95,-.3],[last-.34,-2.7],[last,-2.86],[last+.19,-1.04,'spent'],[last+.55,-1.3],[last+1.1,-2.15]),
-  bend:track([last-.95,-.5],[last-.34,-.25],[last,-.18],[last+.19,-.55,'spent'],[last+1.1,-.5]),
-  open:track([last-.95,.2],[last,.36],[last+.2,.62],[last+1.1,.36]),
-  help:track([last-.95,-.3],[last-.34,-2.1],[last,-2.3],[last+.26,-1.6,'spent'],[last+.5,-.35],[last+.75,-.2],[last+1.1,-.6]),
-  sink:track([last-.4,.9],[last-.06,.1],[last+.16,1,'spent'],[last+.52,2.8],[last+.7,2.6],[last+1,.5]),
-  roll:track([last,-.08],[last+.24,-.3,'spent'],[last+.55,-.22],[last+.9,.1],[last+1.2,0]),
+ {...swing(last,last+.86),
+  raise:track([last-.95,-.3],[last-.34,-2.7],[last,-2.86],[last+.44,-1.1,'give'],[last+.74,-1.3],[last+1.34,-2.15]),
+  bend:track([last-.95,-.5],[last-.34,-.25],[last,-.18],[last+.44,-.55],[last+1.3,-.5]),
+  open:track([last-.95,.2],[last,.36],[last+.44,.62],[last+1.3,.36]),
+  help:track([last-.95,-.3],[last-.34,-2.1],[last,-2.3],[last+.26,-1.6,'spent'],[last+.5,-.35],[last+.8,-.2],[last+1.24,-.6]),
+  sink:track([last-.4,.9],[last-.06,.1],[last+.16,1,'spent'],[last+.52,2.8],[last+.74,2.6],[last+1.12,.5]),
+  roll:track([last,-.08],[last+.24,-.3,'spent'],[last+.55,-.22],[last+.95,.1],[last+1.3,0]),
   // Round by the shoulder that is away from the lens: the light goes behind the head.
-  yaw:track([last-.9,.42],[last,.28],[last+.5,.16],[last+1.02,-3.2]),
-  lean:track([last,-.12],[last+.22,-.32,'spent'],[last+.52,.1],[last+.72,.36],[last+1.1,.22]),
-  step:track([last+.02,0],[last+.55,-3.9,'spent'],[last+1.1,-3.4]),
-  stance:track([last,.34],[last+.5,.6],[last+1,.3]),along:track([last+.86,0],[last+1.05,-1.2],[last+2.6,-24,'even']),
-  walk:S=>swell(S,last+.84,last+1.04,99,100)}
+  yaw:track([last-.9,.42],[last,.28],[last+.44,.2],[last+1.2,-3.2]),
+  lean:track([last,-.12],[last+.22,-.32,'spent'],[last+.52,.1],[last+.8,.36],[last+1.24,.22]),
+  step:track([last+.02,0],[last+.55,-3.9,'spent'],[last+1.24,-3.4]),
+  stance:track([last,.34],[last+.5,.6],[last+1.1,.3]),along:track([last+.94,0],[last+1.16,-1.2],[last+2.66,-24,'even']),
+  walk:S=>swell(S,last+.92,last+1.14,99,100)}
 ];
 
 // Whoever waits for it is on their toes: hands up, knees soft, from one foot to the other.
@@ -220,8 +226,9 @@ export function passOn(k,relay,{runners,heads,mantles,glove}){
    b.arm.rotation.set(k.help(S)-calm*(.72+.1*rock),0,-side*k.aside);b.fore.rotation.x=-.4-.7*calm;
   }
  }
- // Then the feet. One is off the ground for a moment, one is carried back through the earth.
- const feet=strides(runners.map((figure,j)=>({figure,legs:boots[j],loose:j===2?[[marvel-.42,at.down,'air']]:j===3?[[last+.04,last+.54,'pushed']]:[]})),pose,18,31);
+ // Then the feet. The chain pulls one of them away, one is off the ground for a moment, one is
+ // carried back through the earth.
+ const feet=strides(runners.map((figure,j)=>({figure,legs:boots[j],steps:j?[]:[[0,at.chain+.03,19.3]],loose:j===2?[[marvel-.42,at.down,'air']]:j===3?[[last+.04,last+.54,'pushed']]:[]})),pose,18,31);
  function place(S){
   pose(S);
   for(const [j,b] of help.entries()){
@@ -242,9 +249,27 @@ export function passOn(k,relay,{runners,heads,mantles,glove}){
  const hold=(j,out)=>within(relay,lead[j].grip,out);
  // From the hand as it opens to the hand as it closes.
  const paths=throws.map(([from,to,high],i)=>{place(from);const a=hold(i,new T.Vector3());place(to);return {from,to,high,a,b:hold(i+1,new T.Vector3())}});
+ // It never stops dead in a hand and never leaves one that goes at another speed. Whoever catches it
+ // goes along with it, slower and slower, and swings it up again until it is as fast as it will fly.
+ const flies=(i,u)=>{const {a,b,from,to,high}=paths[i],v=b.clone().sub(a);v.y+=4*high*(1-2*u);return v.divideScalar(to-from)};
+ const spotOf=(j,S)=>{place(S);return hold(j,new T.Vector3())},drifts=(j,S)=>spotOf(j,S+.01).sub(spotOf(j,S-.01)).divideScalar(.02);
+ const arcs=[[0,19.72,first],[1,wanda,throws[1][0]],[2,marvel,throws[2][0]],[3,last,last+.7]].map(([j,from,until])=>
+  ({j,from,until,a:spotOf(j,from),b:spotOf(j,until),going:j?flies(j-1,1):drifts(j,from),leaving:throws[j]?flies(j,0):drifts(j,until)}));
+ // The blade stands upright until it comes down where both chains meet, a step in front of the
+ // shin, and goes on through them. How far it has turned: 1 is on the chain.
+ const blade=help[0],stands=new T.Vector3(0,1,.1).normalize(),falls=new T.Vector3(),axis=new T.Vector3();
+ place(at.cut);
+ for(const chain of bonds)falls.add(within(relay,shin,along).lerp(chain.position,.3));
+ falls.multiplyScalar(1/bonds.length).sub(within(relay,blade.grip,along)).applyQuaternion(turn.copy(runners[0].quaternion).invert()).normalize();
+ axis.crossVectors(stands,falls).normalize();
+ const angle=stands.angleTo(falls),down=track([19.1,0],[at.cut-.16,-.12],[at.cut,1,'rush'],[at.cut+.13,1.13,'spent'],[19.82,1.1],[20.4,0]);
  const light=wake(relay,paths),shine=spot('#ffb35a',46,glove);
  return (S,t)=>{
   place(S);
+  for(const {j,from,until,a,b,going,leaving} of arcs)if(S>from&&S<until){
+   const {arm,fore,grip}=lead[j];
+   reach(relay,runners[j],lead[j],grip,bow(a,going,b,leaving,until-from,(S-from)/(until-from),eye),along.copy(fore.position).applyQuaternion(arm.quaternion));
+  }
   const {i,u}=carried(S),path=paths[i],high=4*u*(1-u),flying=u>0&&u<1,holder=u<1?i:i+1;
   if(flying)glove.position.lerpVectors(path.a,path.b,u).y+=path.high*high;
   else hold(holder,glove.position);
@@ -255,17 +280,20 @@ export function passOn(k,relay,{runners,heads,mantles,glove}){
   for(const [j,f] of runners.entries()){
    eye.set(0,6.2,.4).applyQuaternion(f.quaternion).multiplyScalar(f.scale.y).add(f.position);
    along.copy(glove.position).sub(eye).applyQuaternion(turn.copy(f.quaternion).invert());
-   const watch=j===3?1-soft((S-last-.6)/.4):j===0?1-swell(S,18.95,19.1,19.6,19.9):1;
-   heads[j].rotation.set(max(-.62,min(.5,-atan2(along.y,hypot(along.x,along.z))*.72))*watch+.24*(1-watch),
+   const watch=j===3?1-soft((S-last-.6)/.4):j===0?1-swell(S,18.95,19.1,19.6,19.9):1,home=at.catches[j-1]??99;
+   // The weight of a catch goes through the neck as well.
+   const nod=.18*swell(S,home,home+.18,home+.4,home+.85);
+   heads[j].rotation.set(max(-.62,min(.5,-atan2(along.y,hypot(along.x,along.z))*.72))*watch+.24*(1-watch)+nod,
     max(-.95,min(.95,atan2(along.x,along.z)*.7))*watch,-.5*f.rotation.z,'YXZ');
    if(!mantles[j])continue;
-   const out=throws[j][0],home=at.catches[j-1]??99;
+   const out=throws[j][0];
    mantles[j].rotation.set(.1+.4*swell(S,out-.05,out+.16,out+.3,out+.9)+.2*swell(S,home-1.3,home-.8,home,home+.4),-outer[j]*.3*swell(S,out,out+.2,out+.5,out+1.2),0);
   }
   bind(S);
   // A sword that stands until it has something to cut, and a palm that shows its light.
-  const cut=swell(S,at.cut-.15,at.cut,19.8,20.4),blade=help[0],palm=help[1];
-  wield(blade.grip,[blade.arm,blade.fore],along.set(-.75*cut,1-1.7*cut,.1+.5*cut),edge.set(1,.2,0));
+  const palm=help[1];
+  turn.setFromAxisAngle(axis,angle*down(S));
+  wield(blade.grip,[blade.arm,blade.fore],along.copy(stands).applyQuaternion(turn),edge.set(1,.2,0).applyQuaternion(turn));
   palm.grip.rotation.x=-palm.arm.rotation.x-palm.fore.rotation.x;
   palm.grip.scale.setScalar(.8+.1*sin(t*2.3)+.45*swell(S,wanda-.6,wanda-.1,wanda+.6,wanda+1.4));
   const seen=swell(S,13,14.5,30.4,31),home=holder?S-at.catches[holder-1]:-1;

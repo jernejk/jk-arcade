@@ -496,6 +496,8 @@ export const pose={position:new T.Vector3(),quaternion:new T.Quaternion(),normal
 export function act(part,S,t){
  const {position,quaternion}=pose;
  pose.second=null;pose.blend=pose.stir=0;
+ // Whoever came apart isn't there any more, on the ground or in the air.
+ if(part.unmade&&S>=part.unmade.at+part.unmade.span)return false;
  if(part.flight){
   if(S<part.at||S>part.until)return false;
   const f=min((S-part.at)*rate,part.places.length/3-1.001),i=floor(f),w=f-i,{places:p,turns:r}=part;
@@ -507,8 +509,8 @@ export function act(part,S,t){
   if(b&&S-a.at<.4){pose.second=b.clip;pose.v=part.seed+S*b.beat;pose.blend=1-soft((S-a.at)/.4)}
   return true;
  }
- // Whoever comes through a gate isn't there before, and whoever came apart isn't there after.
- if(S<part.born||(part.unmade&&S>=part.unmade.at+part.unmade.span))return false;
+ // Whoever comes through a gate isn't there before.
+ if(S<part.born)return false;
  const list=part.list;let i=min(part.now,list.length-1);
  while(i>0&&S<list[i].at)i--;
  while(i<list.length-1&&S>=list[i+1].at)i++;
