@@ -15,7 +15,7 @@ import {rand} from './tracks.mjs';
 import {drill} from './war-drill.mjs';
 
 const {atan2,ceil,cos,sin}=Math;
-const script=(stage,stand)=>{
+export const script=(stage,stand)=>{
  // A place in the frame of the stand, as (lap, metres from the centre line).
  const to=(x,z)=>stage.from(stand.at,0,stage.heading(stand.at),-z,-x),p=new Vector3(),put=(type,S,x,z,options)=>stage.event(type,S,...to(x,z),options);
  return {
@@ -36,7 +36,7 @@ const script=(stage,stand)=>{
  };
 };
 // Somebody who stands there from the start and looks at a place.
-const look=(part,place)=>{part.yaw=part.toward(place);part.list[0].yaw=part.yaw;return part};
+export const look=(part,place)=>{part.yaw=part.toward(place);part.list[0].yaw=part.yaw;return part};
 
 // --- 1.337 · The line holds --------------------------------------------------------------
 

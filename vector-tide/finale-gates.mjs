@@ -197,7 +197,7 @@ void main(){
   if(kind>6.5){float turn=(flap+.12)*6.2831853,u=position.x*.5+.5;v+=vec3(cos(turn)*form.w*u,position.y*form.y*u,min(-v.z-.01,sin(turn)*form.w*u));flap=.55+.45*sin(turn);}
   else v+=vec3(position.x*form.w,position.y*form.y,0.);
   vec3 on=pulled(v,eye,f);vAt=on.xy;
-  vec4 mv=modelViewMatrix*vec4(on,1.);k=exp(-pow(mv.z*.0022,2.));
+  vec4 mv=modelViewMatrix*vec4(on,1.);k=exp(-mv.z*mv.z*4.84e-6);
   gl_Position=projectionMatrix*mv;return;
  }
  vec2 size=vec2(form.y),way=vec2(0.,1.);
@@ -219,7 +219,7 @@ void main(){
  float big=length(modelMatrix[0].xyz)*f;
  vec2 dir=normalize((modelViewMatrix*vec4(way,0.,0.)).xy);
  mv.xy+=(dir*position.y*size.y+vec2(dir.y,-dir.x)*position.x*max(size.x,-mv.z*.0011/big))*big;
- k*=exp(-pow(mv.z*.0022,2.));
+ k*=exp(-mv.z*mv.z*4.84e-6);
  gl_Position=projectionMatrix*mv;
 }`,
   fragmentShader:`
@@ -234,17 +234,17 @@ void main(){
   rgb=mix(c,vec3(1.),.4*exp(-abs(d)*60.))*mix(burn,1.,.5*step(.04,d));hide=.9;
  }else{
   if(open<.02||d>0.)discard;
-  if(kind>6.5){float u=at.x*.5+.5;a=pow(max(0.,1.-abs(at.y)),1.5)*pow(1.-u,1.3)*(.35+.65*flap);hide=.3;rgb*=burn;}
+  if(kind>6.5){float u=at.x*.5+.5;a=pow(max(0.,1.-abs(at.y)),1.5)*pow(max(0.,1.-u),1.3)*(.35+.65*flap);hide=.3;rgb*=burn;}
   else if(kind>5.5){ // haze between the layers
    float n=noise(vec2(at.x*5.+seed*31.+flap,at.y*1.3+seed*9.))*.6+noise(vec2(at.x*12.-seed*7.+flap*1.7,at.y*2.7))*.4;
    a=smoothstep(0.,.72,n*1.2-abs(at.y)*1.12)*(1.-smoothstep(.55,1.,abs(at.x)))*.6;hide=1.;
   }
   else if(kind<1.5){a=(1.-abs(at.x))*(1.-at.y*at.y)*.5;hide=.2;}
-  else if(kind<2.5){a=smoothstep(1.,.35,r);hide=.8;}
+  else if(kind<2.5){a=1.-smoothstep(.35,1.,r);hide=.8;}
   else if(kind<3.5){ // two wings
-   float x=abs(at.x),y=at.y-flap*(x*(1.35-x))+.15;
-   a=smoothstep(.24*(1.-x)+.03,.1*(1.-x),abs(y))*step(x,1.);hide=1.;
-  }else if(kind<4.5){float n=noise(at*1.7+seed*40.)*.7+noise(at*4.1-seed*20.)*.3;a=smoothstep(.95,.2,r+(n-.5)*.9)*.4;hide=.9;}
+   float x=abs(at.x),y=at.y-flap*(x*(1.35-x))+.15,slim=max(0.,1.-x);
+   a=(1.-smoothstep(.1*slim,.24*slim+.03,abs(y)))*step(x,1.);hide=1.;
+  }else if(kind<4.5){float n=noise(at*1.7+seed*40.)*.7+noise(at*4.1-seed*20.)*.3;a=(1.-smoothstep(.2,.95,r+(n-.5)*.9))*.4;hide=.9;}
   else{a=pow(max(0.,1.-abs(at.x)),1.4)*(1.-at.y*at.y);hide=.6;rgb=mix(c,vec3(1.,.95,.8),.5*a)*burn*1.5;}
  }
  a=clamp(a*k,0.,1.);

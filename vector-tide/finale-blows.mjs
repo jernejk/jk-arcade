@@ -11,7 +11,7 @@
 import {Vector3} from './three.mjs';
 import {marks,plot,stands} from './finale-ground.mjs';
 
-const {exp,sin,PI}=Math;
+const {exp,sin,sqrt,PI}=Math;
 const [line,one,two,three,four,storm,field,choice]=stands;
 
 export const at={
@@ -29,6 +29,17 @@ export const at={
  suit:69.38,snap:80.63
 };
 
+// --- the last one ------------------------------------------------------------------
+
+// It is no blow. A front of clear light leaves his hand and goes over the whole field,
+// slowly at first, then faster than anybody could run. Where the hand is (in the frame of
+// the last stand), how far out the front is after so many seconds, and at which second of
+// the ride it gets to somebody so many metres away. The grass, the light on the ground and
+// the bells that come apart in it all ask these three.
+export const hand=[28.6,18.9,7];
+export const spread=s=>s>0?30*s+24*s*s:0;
+export const arrival=metres=>at.snap+(sqrt(900+96*metres)-30)/48;
+
 // --- the ring that runs out of a blow ---------------------------------------------
 
 // [second, stand, x, z, how hard on the grass, how far the lens jumps (metres)]
@@ -37,7 +48,7 @@ const rings=[
  [at.cut,one,-40,15,.6,.08],[at.catches[0],two,38,10,.5,.05],[at.down,three,-31,-12,.8,.16],[at.catches[2],four,31,-16,.5,.1],
  [at.caught,storm,37,3,.5,.12],[at.answer,storm,34,1,1.7,.42],
  [at.ram,field,41,3.4,.8,.3],[at.clash,field,43,2,.7,.2],[at.fall,field,57,-1,1.5,.6],[at.punch,field,45,-18,0,.2],
- [at.suit,choice,26.5,1.5,.9,.3],[at.snap,choice,33,7,1.6,.16]
+ [at.suit,choice,26.5,1.5,.9,.3],[at.snap,choice,hand[0],hand[2],1.6,.16]
 ];
 // As fast as the note of a great bell (see `note` in war-field.mjs).
 const speed=42,life=3.4;
@@ -50,7 +61,7 @@ export function shocks(course,stage){
   for(let i=placed.length-1;i>=0&&n<2;i--){
    const one=placed[i],age=S-one.S;
    if(!one.power||age<0||age>life)continue;
-   const w=air.waves[n++];w.x=one.x;w.z=one.z;w.r=age*speed;w.power=one.power*(1-age/life);
+   const w=air.waves[n++];w.x=one.x;w.z=one.z;w.r=one.S===at.snap?spread(age):age*speed;w.power=one.power*(1-age/life);
   }
   for(;n<2;n++){air.waves[n].r=-99;air.waves[n].power=0}
   return air;

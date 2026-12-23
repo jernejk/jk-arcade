@@ -114,7 +114,13 @@ export const chapters=[
  [.636,drained],[.69,drained],[.71,buried],[.75,buried],[.775,empty],[.875,empty],
  [.925,dawn],[1.01,dawn],[1.067,heist],[1.22,heist],
  // The last battle: heat, smoke and low light.
- [1.277,{...dusty,edge:.55}],[1.72,dusty],[1.84,{...dusty,haze:1.4,colour:.95}],[1.88,{...drained,colour:.84}],
+ [1.277,{...dusty,edge:.55}],[1.546,dusty],
+ // The day goes out, and what comes down is blue. Then the red is back.
+ ...[1.566,1.597].map(at=>[at,{...dusty,haze:1.5,sun:.25,road:[1.4,1.4,1.5],colour:1.08,low:[.86,.93,1.14],light:[.99,1.01,1.05]}]),
+ [1.626,dusty],[1.72,dusty],[1.84,{...dusty,haze:1.4,colour:.95}],[1.847,{...dusty,haze:1.3,colour:.95}],
+ // One front of clear light, the grey that it leaves, and in the end a little warmth.
+ ...[1.852,1.8565].map(at=>[at,{...dusty,haze:.9,glare:.7,shafts:.5,sun:.34,road:[1.4,1.4,1.4],exposure:1.38,contrast:1.18,colour:1.05,edge:.38,low:[.9,.96,1.09],light:[1.01,1.02,1.01]}]),
+ [1.868,{...drained,haze:1.5,colour:.8,exposure:1.27,contrast:1.09,low:[.93,.97,1.07]}],[1.884,{...drained,haze:1.5,colour:.94,exposure:1.31,contrast:1.1,low:[.97,.94,1.06],light:[1.08,1,.9]}],
  [1.93,cool],[2,split],[2.3,{...cool,low:[.9,.94,1.14]}],
  // Green light gains the world, and ends at the throne.
  [2.36,{...throne,spill:.26,wet:.45,edge:.45}],[2.62,{...throne,spill:.28,wet:.5}],[2.69,throne],[3,throne]

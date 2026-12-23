@@ -13,8 +13,9 @@ import {soft} from './war-field.mjs';
 import {drill} from './war-drill.mjs';
 import {toppling} from './war-beasts.mjs';
 import {contacts} from './finale-scenes.mjs';
+import {lastStand} from './finale-quiet.mjs';
 
-const {max,abs,hypot,floor}=Math;
+const {max,abs,floor}=Math;
 const standing=part=>!['drop','hurled','fall','flung'].includes(part.list.at(-1).clip);
 // Everybody in a list of bouts, whoever won.
 const both=bouts=>bouts.flatMap(({hero,foes})=>[hero,...foes]);
@@ -407,27 +408,7 @@ function hearth(stage,q,x,n,seed){
  }
 }
 
-// --- 7 · Around the finale -------------------------------------------------------------------
-
-function quietField(stage){
- const d=drill(stage),deck=[1.8520,34];
- // Both armies stand where they stopped, turned to the landing. First one
- // lamp goes up, then a few, then the hill.
- const next=rand(211),rise=(q,x)=>{const p=stage.flat(q,x),o=stage.flat(...deck);return 85.6+hypot(p.x-o.x,p.z-o.z)/27+1.9*next()};
- for(const [q,x,rows,files,seed] of [[1.8605,68,3,9,212],[1.8660,86,4,11,213],[1.8725,66,4,10,214],[1.8795,54,3,9,215],[1.8690,-36,3,8,216],[1.8760,-54,4,9,217],[1.8825,-86,4,9,218],[1.8480,96,3,9,219],[1.8400,-36,3,8,220]])
-  d.watch({at:[q,x],face:0,rows,files,gap:[4.2,5],seed,role:'poles',to:deck,holes:.16,raise:()=>rise(q,x)});
- // Close by, the rank that held the rail all afternoon.
- d.watch({at:[1.8560,58],face:0,rows:1,files:7,gap:[4,5],seed:221,role:'poles',to:deck,holes:0,raise:(r,c)=>[88.6,87.6,86,84.4,85.7,87.1,88.2][c]});
- for(const [q,x,rows,files,seed] of [[1.8120,84,3,9,222],[1.8320,98,3,10,223]])d.watch({at:[q,x],face:0,rows,files,seed,role:'poles',to:deck});
- for(const [q,x,count,seed] of [[1.8230,104,26,224],[1.8440,116,24,225],[1.8680,124,32,226],[1.8775,108,26,227],[1.8640,-60,18,228],[1.8720,-104,24,229]]){
-  const bells=d.mob({at:[q,x],face:0,count,deep:20,wide:32,seed,leaders:0,role:'quiet',chains:0});
-  for(const p of bells){p.yaw=p.toward(deck);p.list[0].yaw=p.yaw;p.idle(-98,'still')}
- }
- for(const [q,x] of [[1.8620,106],[1.8735,112],[1.8785,-72]])stage.add('clapper',3,0,q,x,deck).idle(-99,'rest');
- for(const [q,x] of [[1.8800,136],[1.8790,-128]])stage.add('cantor',2,0,q,x,deck,1.5).idle(-99,'mute');
-}
-
-// --- and two that belong to one shot ---------------------------------------------------
+// --- two that belong to one shot -------------------------------------------------------
 
 // Behind the three of the first standing shot the slope would be bare. A squad
 // runs up it to its place in the line, past a Breakwater that needs a push.
@@ -459,7 +440,7 @@ export const scenes=[
  ['The cantor falls',{from:1.419,to:1.549},belfryFalls],
  ['Night of lanterns',{from:1.493,to:1.69},lanterns],
  ['The last push',{from:1.606,to:1.79},lastPush],
- ['Around the finale',{from:1.721,to:1.8935},quietField],
+ ['Around the finale',{from:1.721,to:1.8935},lastStand],
  ['Up the slope',{from:1.3365,to:1.3812},upTheSlope],
  ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens],
  // What the great ones do to the ground, the air and everybody near them.
@@ -468,4 +449,4 @@ export const scenes=[
 // With reduced motion every beat is one picture: from this distance on, the
 // field stands at this second.
 export const stills=[[1.329,1.2],[1.337,9.6],[1.381,14.6],[1.4,16.1],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,28.3],[1.493,30.9],[1.511,32],[1.522,34],[1.5325,36.2],
- [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.9],[1.721,61],[1.75,64],[1.775,67.4],[1.817,76],[1.862,88.8],[1.8765,91.4]];
+ [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.9],[1.721,61],[1.75,64],[1.775,67.4],[1.7975,71.5],[1.817,76],[1.847,81.9],[1.856,84.6],[1.864,88.3],[1.8765,91.4]];

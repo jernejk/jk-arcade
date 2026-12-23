@@ -123,11 +123,23 @@ export function quarry(count,q0=span[0],q1=span[1]){
 // Patches of ash, light on the ground, and the rings that a great bell sends
 // through the dust.
 export const pools=8;
+// One front of light that goes over a whole field (finale-wave.mjs): where it began (x, z),
+// how far out it is, and how strong. Out unless somebody turns it on.
+export const sweeping=()=>({sweep:{value:new T.Vector4(0,0,-99,0)},sweepTone:{value:new T.Color(1,.98,.93)}});
+// Both the ground and the figures ask it: the bright line itself, and the light that stays
+// behind it for a moment.
+export const swept=`
+uniform vec4 sweep;uniform vec3 sweepTone;
+vec2 sweeps(vec2 xz){
+ float past=sweep.z-distance(xz,sweep.xy);
+ return vec2(1.-smoothstep(0.,1.4+.02*max(sweep.z,0.),abs(past)),step(0.,past)*exp(-max(past,0.)/(14.+.42*max(sweep.z,0.))));
+}`;
 export function groundMaterial(){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const uniforms={
   pool:{value:Array.from({length:pools},()=>new T.Vector4(0,0,0,1))},tint:{value:Array.from({length:pools},()=>new T.Color(0,0,0))},
-  ring:{value:[new T.Vector4(0,0,-99,0),new T.Vector4(0,0,-99,0)]},ringTone:{value:[new T.Color(0,0,0),new T.Color(0,0,0)]}
+  ring:{value:[new T.Vector4(0,0,-99,0),new T.Vector4(0,0,-99,0)]},ringTone:{value:[new T.Color(0,0,0),new T.Color(0,0,0)]},
+  ...sweeping()
  };
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
@@ -138,7 +150,7 @@ varying vec3 onField;
 uniform vec4 pool[${pools}];
 uniform vec3 tint[${pools}];
 uniform vec4 ring[2];
-uniform vec3 ringTone[2];
+uniform vec3 ringTone[2];${swept}
 float grain(vec2 p){
  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  vec4 h=fract(sin(vec4(dot(i,vec2(12.71,31.17)),dot(i+vec2(1.,0.),vec2(12.71,31.17)),dot(i+vec2(0.,1.),vec2(12.71,31.17)),dot(i+vec2(1.),vec2(12.71,31.17))))*437.585);
@@ -165,6 +177,7 @@ float grain(vec2 p){
   float front=(1.-smoothstep(0.,5.,d))*smoothstep(-16.,0.,d),lip=1.-smoothstep(0.,1.3,abs(d));
   outgoingLight+=ring[i].w*(front*mix(vec3(.08),ringTone[i],.15)+lip*ringTone[i]);
  }
+ if(sweep.w>0.){vec2 k=sweeps(onField.xz);outgoingLight+=sweep.w*sweepTone*((diffuseColor.rgb*2.+.03)*k.y*1.1+k.x*1.1);}
 }
 #include <opaque_fragment>`);
  };

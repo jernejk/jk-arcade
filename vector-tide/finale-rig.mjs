@@ -113,15 +113,16 @@ const oneX=new Vector3(1,0,0);
 // only bends forward) until `tip`, anything that hangs on `fore`, is at `target` as
 // `stage` measures. The elbow points along `pole`, a direction of the body. What is
 // out of reach is pointed at. `weight` mixes it with the pose the arm has. Returns how
-// far it is stretched, 1 is straight.
-export function reach(stage,body,{arm,fore},tip,target,pole,weight=1){
+// far it is stretched, 1 is straight. With `fold` 1 it is a leg: the shin bends back, and
+// `pole` is where the knee points.
+export function reach(stage,body,{arm,fore},tip,target,pole,weight=1,fold=-1){
  if(weight<=0)return 0;
  fore.worldToLocal(tip.getWorldPosition(foreArm));upperArm.copy(fore.position);
  body.worldToLocal(stage.localToWorld(goal.copy(target))).sub(arm.position);
  const {x:ax,y:ay,z:az}=upperArm,{x:bx,y:by,z:bz}=foreArm,near=upperArm.lengthSq()+foreArm.lengthSq(),side=ax*bx,flat=Math.hypot(ay,az)*Math.hypot(by,bz);
  const most=Math.sqrt(near+2*(side+flat)),least=Math.sqrt(max(0,near+2*(side-flat))),want=goal.length(),far=Math.min(most*.9999,max(least*1.0001,want));
  const open=Math.acos(max(-1,Math.min(1,((far*far-near)/2-side)/flat)));
- bend.setFromAxisAngle(oneX,Math.atan2(az,ay)-Math.atan2(bz,by)-open);foreArm.applyQuaternion(bend);
+ bend.setFromAxisAngle(oneX,Math.atan2(az,ay)-Math.atan2(bz,by)+fold*open);foreArm.applyQuaternion(bend);
  // The bent arm as it hangs, and as it has to be: along the line to the hand, with the
  // elbow on its own side of it.
  axis.crossVectors(upperArm,foreArm).normalize();chord.copy(upperArm).add(foreArm).normalize();toRest.makeBasis(chord,axis,third.crossVectors(chord,axis)).transpose();

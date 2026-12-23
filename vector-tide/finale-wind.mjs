@@ -87,7 +87,7 @@ const poles=[
  [1,-47.5,5,9.6,0,.1],[2,-21.8,-26,9,0,-.08],[3,48,-1,9.4,0,-.1],[4,52,-9,8.6,1,.1],[4,43,-28,9,0,.1],
  [5,23.6,-3.4,9.4,0,-.08,2.3],[5,47.4,7,9.8,0,-.1],[5,37.4,-11,9,0,.05],[5,54,-15,8.6,1,.2],
  [6,23.4,-13,9.4,0,-.06,2.3],[6,84,-3,9,1,-.16],[6,75.4,15.4,8.8,0,.1],[6,30,-22,9.2,0,-.08],
- [7,21,-11,9,0,.08],[7,59,9,9.2,0,-.1],[7,50,-17,8.6,1,.14]
+ [7,21,-11,9,0,.08],[7,59,9,9.2,0,-.1],[7,51,-19,8.8,0,.1]
 ];
 const teal=[0x1f6f78,0x2f8f8e,0x58b9a8],gold=0xe8b45c,rust=[0x8a3426,0xa8492c,0x6d2a25];
 export function plant(store,stage,course){
@@ -100,7 +100,9 @@ export function plant(store,stage,course){
    // The hook of a lamp-pole, with its lamp.
    s.beam(0xb98d48,[0,h-.2,0],[.75,h+.5,0],.24);s.beam(0xb98d48,[.75,h+.5,0],[1.15,h-.1,0],.2);
    const a=[1.15,h-.1,0],b=[1.15,h-1.5,0],r=k=>[1.15+.42*cos(k*TAU/4),h-.75,.42*sin(k*TAU/4)];
-   for(let k=0;k<4;k++){s.face(['#fff3cf','#ffc56b','#ffc56b'],a,r(k),r(k+1));s.face(['#ff9a3c','#ffc56b','#ffc56b'],b,r(k+1),r(k))}
+   // Round the last stand they are out: the light that goes over it leaves none burning.
+   const [high,low,rim]=j===7?[0x93a7a8,0x3d4f57,0x5d7177]:['#fff3cf','#ff9a3c','#ffc56b'];
+   for(let k=0;k<4;k++){s.face([high,rim,rim],a,r(k),r(k+1));s.face([low,rim,rim],b,r(k+1),r(k))}
   }
   for(let k=0;k<3;k++){const a=next()*TAU,d=.7+.4*next();s.face(0x5e4d53,[d*cos(a)-.5,-.2,d*sin(a)],[d*cos(a)+.5,-.2,d*sin(a)+.3],[.4*cos(a),.7,.4*sin(a)])}
   place.world(x,place.height(x,z),z,at);

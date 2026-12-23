@@ -7,7 +7,7 @@ import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeo
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
-import {battlefield} from './war.mjs';
+import {battlefield,secondAt} from './war.mjs';
 import {askew,gates} from './war-scenes.mjs';
 import {cape,grass,streamers} from './finale-wind.mjs';
 import {plot,second as earthSecond,stands} from './finale-ground.mjs';
@@ -16,6 +16,9 @@ import {holdTheLine,lineShot} from './finale-line.mjs';
 import {marks as runnerMarks,passOn,relayShot} from './finale-relay.mjs';
 import {gloom,stormShot,struck,theStorm} from './finale-storm.mjs';
 import {fieldShot,holdTheField} from './finale-field.mjs';
+import {held,hush,sheen,theWave,warmth} from './finale-wave.mjs';
+import {lastOnTheField} from './finale-titan.mjs';
+import {breath,gathering,theChoice} from './finale-choice.mjs';
 import {gateway,pace,spireAir,spires,steps} from './finale-gates.mjs';
 import {answers} from './finale-harbours.mjs';
 import {clockwork} from './war-field.mjs';
@@ -41,7 +44,7 @@ export function endgameBeat(p){
  return p>=1.9?'branches':p>=1.846?'sacrifice':p>=1.775?'laststand':'battle';
 }
 const places={line:1.359,relay:1.459,hammer:1.583,field:1.648,tony:1.852,tree:1.947};
-const up=new Vector3(0,1,0),landing=new Vector3(26.5,0,1.55);
+const up=new Vector3(0,1,0),landing=new Vector3(26.5,0,1.55),dawn=new Color(0xfff1d8);
 // The tracking shot and the flying suit follow one path, expressed in
 // the command deck's upright frame. The pilot keeps driving underneath.
 function approach(course,p){
@@ -99,11 +102,14 @@ function lastShot(p){
  // A phone has no room to spare at the sides. Open the lens as the camera
  // comes in, or the one the snap is meant for leaves the picture.
  const room=5*study*(1-sink)+6*lean;
+ // Afterwards the lens sinks with him, stays where it is, and leaves the slope open for
+ // those who light their lamps again.
  return {
-  eye:[mix(31,19,20,26,29)+4.2*creep+1.5*lean-2.1*leave,mix(17.5,17,16,12,10)-.8*creep+.35*lean+.5*leave,
-   mix(35,26.8,40.5,30,23)-5.6*creep-2.9*lean+2.7*leave],
-  look:[mix(34.5,28.6,35.1,32.5,32),mix(15.2,18.9,14.9,8.5,8.9),mix(3,7,4,4,4)],
-  fov:mix(31,37,39,39,34),portraitFov:mix(79,72,81,70,58)+room
+  eye:[mix(31,19,20,21.6,22.4)+4.2*creep+1.5*lean-2.1*leave,mix(17.5,17,16,11,7.8)-.8*creep+.35*lean+.5*leave,
+   mix(35,26.8,40.5,41,39.6)-5.6*creep-2.9*lean+2.7*leave],
+  look:[mix(34.5,28.6,35.1,37,38.4),mix(15.2,18.9,14.9,9.8,8.9),mix(3,7,4,0,-2)],
+  portraitLook:[mix(34.5,28.6,35.1,33,33.6),mix(15.2,18.9,14.9,10.2,9.4),mix(3,7,4,0,-2)],
+  fov:mix(31,37,39,37,34),portraitFov:mix(79,72,81,68,63)+room
  };
 }
 const takes=[
@@ -124,7 +130,7 @@ function pose(course,take,p){
  const point=([x,y,z])=>f.p.clone().addScaledVector(r,x).addScaledVector(d,-z).add(new Vector3(0,y,0)).toArray();
  if(at===places.tony||at===funeralAt){
   const shot=at===funeralAt?farewellShot(p):lastShot(p);
-  return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look)};
+  return {...shot,t:ramp(p,a,b),eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),...(shot.portraitLook&&{portraitLook:point(shot.portraitLook)})};
  }
  const ours=at===places.line?lineShot:at===places.relay?relayShot:at===places.hammer?stormShot:at===places.field?fieldShot:null;
  if(ours){
@@ -267,16 +273,17 @@ function polygon(s,c,...pts){
 // broad sleeveless silhouette and a purple chin below cheek guards.
 const elbow=[-2.35,3.91,.4],wrist=[-2.53,2.73,.67];
 // `limbs` puts the same planes of arms and legs into sections of their own, so that
-// they can hang on shoulders and hips.
+// they can hang on shoulders and hips. With `shins` and `head` knees and neck turn too.
 function drawTitan(s,detail,bracer=s,limbs=null){
  const dark=0x25263a,suit=0x3c3b52,oldGold=0x956840,gold=0xc59556,lit=0xd9a96d,skin=0xaa6c96;
- const quads=(c,...verts)=>polygon(s,c,...verts);
- carve(s,[0x754666,0xa45d8c,skin,0x90517c],[
+ const head=limbs?.head??s;
+ const quads=(c,...verts)=>polygon(s,c,...verts),features=(c,...verts)=>polygon(head,c,...verts);
+ carve(head,[0x754666,0xa45d8c,skin,0x90517c],[
   [5.36,.54,.58,.27],[5.69,.88,.74,.20],[6.11,1.07,.90,.12],
   [6.79,.99,.83,.07],[7.23,.64,.61,.02]
  ],detail?7:5);
  carve(s,[dark,suit,suit],[[2.83,1.02,.65],[3.73,1.31,.74],[4.95,1.92,.96],[5.47,1.29,.76]],detail?6:5);
- carve(s,gold,[[6.57,1.17,.91,-.04],[6.94,1.13,.91,-.04],[7.40,.73,.69,.02]],detail?6:5);
+ carve(head,gold,[[6.57,1.17,.91,-.04],[6.94,1.13,.91,-.04],[7.40,.73,.69,.02]],detail?6:5);
  for(const d of [-1,1]){
   quads(oldGold,[d*.82,5.43,.34],[d*2.35,5.48,.31],[d*2.20,4.73,.68],[d*1.16,4.71,.98]);
   quads(gold,[d*1.06,5.29,-.61],[d*2.40,5.14,-.48],[d*2.35,5.48,.31],[d*.82,5.43,.34]);
@@ -284,22 +291,22 @@ function drawTitan(s,detail,bracer=s,limbs=null){
   quads(oldGold,[d*.83,5.37,.58],[d*1.16,4.7,.98],[d*.51,4.02,.925],[0,4.11,1.08],[0,5.27,.88]);
   quads(gold,[d*.76,5.23,.67],[d*1.07,4.73,1.005],[d*.46,4.38,1.075],[0,4.52,1.11],[0,5.11,.99]);
   quads(lit,[0,4.53,1.13],[d*.52,4.65,1.075],[d*.42,4.75,1.10],[0,4.65,1.14]);
-  quads(gold,[d*.76,6.87,.576],[d*1.10,6.60,.664],[d*.93,5.93,.726],[d*.71,5.76,.81],[d*.73,6.34,.87]);
-  quads(0x583349,[d*.11,6.405,.964],[d*.739,6.54,.91],[d*.654,6.30,.948],[d*.17,6.26,.97]);
-  quads(0xe1bdc8,[d*.22,6.363,1.003],[d*.63,6.41,.965],[d*.54,6.34,.99],[d*.24,6.30,1.005]);
-  quads(0xc187ad,[d*.06,6.35,1.04],[d*.17,6.14,1.046],[0,5.99,1.043]);
-  quads(0x4f2e42,[0,5.925,.99],[d*.53,5.99,.964],[d*.46,5.884,.98],[0,5.856,1.015]);
-  if(detail)for(let i=1;i<=3;i++){const x=d*i*.135;quads(0x764762,[x-.026,5.82,.993],[x+.018,5.82,.997],[x+.044,5.56,.939],[x+.001,5.58,.944]);}
-  const arm=limbs?limbs.arms[d<0?0:1]:s,leg=limbs?limbs.legs[d<0?0:1]:s;
+  features(gold,[d*.76,6.87,.576],[d*1.10,6.60,.664],[d*.93,5.93,.726],[d*.71,5.76,.81],[d*.73,6.34,.87]);
+  features(0x583349,[d*.11,6.405,.964],[d*.739,6.54,.91],[d*.654,6.30,.948],[d*.17,6.26,.97]);
+  features(0xe1bdc8,[d*.22,6.363,1.003],[d*.63,6.41,.965],[d*.54,6.34,.99],[d*.24,6.30,1.005]);
+  features(0xc187ad,[d*.06,6.35,1.04],[d*.17,6.14,1.046],[0,5.99,1.043]);
+  features(0x4f2e42,[0,5.925,.99],[d*.53,5.99,.964],[d*.46,5.884,.98],[0,5.856,1.015]);
+  if(detail)for(let i=1;i<=3;i++){const x=d*i*.135;features(0x764762,[x-.026,5.82,.993],[x+.018,5.82,.997],[x+.044,5.56,.939],[x+.001,5.58,.944]);}
+  const arm=limbs?limbs.arms[d<0?0:1]:s,leg=limbs?limbs.legs[d<0?0:1]:s,shin=limbs?.shins?.[d<0?0:1]??leg;
   arm.beam(skin,[d*1.82,4.98,.03],[d*2.35,3.76,.39],1.13,.91);
   if(d<0)bracer.beam(oldGold,elbow,wrist,.81,.78);
   else arm.beam(oldGold,[2.35,3.91,.40],[2.53,2.73,.67],.81,.78);
   leg.beam(dark,[d*.60,3.09,.07],[d*.86,1.64,.29],1.12,.98);
-  leg.beam(suit,[d*.86,1.76,.27],[d*.91,.32,.34],.87,.92);
-  polygon(leg,lit,[d*.52,1.73,.759],[d*1.19,1.71,.762],[d*1.13,1.12,.826],[d*.66,.91,.807]);
+  shin.beam(suit,[d*.86,1.76,.27],[d*.91,.32,.34],.87,.92);
+  polygon(shin,lit,[d*.52,1.73,.759],[d*1.19,1.71,.762],[d*1.13,1.12,.826],[d*.66,.91,.807]);
  }
 }
-const hipAt=d=>[d*.6,3.09,.07],shoulderAt=d=>[d*1.82,4.98,.03];
+const hipAt=d=>[d*.6,3.09,.07],shoulderAt=d=>[d*1.82,4.98,.03],kneeAt=d=>[d*.86,1.7,.28],ankleAt=d=>[d*.9,.5,.33];
 // Keep the original vertex coordinates for the ash shader. The same
 // hinged forearm gives the figure on the ridge a readable silhouette.
 export function titanRig(k,parent,name,x,y,z,scale,limbs=null){
@@ -314,21 +321,30 @@ export function titanRig(k,parent,name,x,y,z,scale,limbs=null){
  const grip=k.node(arm,...wrist.map((v,i)=>v-elbow[i]),'Thanos wrist');
  return {figure,arm,grip,shoulders,joint};
 }
-function battleTitan(k,...args){
- const limbs={arms:[new Section(),new Section()],legs:[new Section(),new Section()]};
- const rig=titanRig(k,...args,limbs),s=new Section();
+// The last of the three also has knees, ankles and a neck (`loose`): he sits down.
+function battleTitan(k,parent,name,x,y,z,scale,loose=false){
+ const two=()=>[new Section(),new Section()],limbs={arms:two(),legs:two(),...(loose&&{shins:two(),boots:two(),head:new Section()})};
+ const rig=titanRig(k,parent,name,x,y,z,scale,limbs),s=new Section();
  for(const d of [-1,1]){
-  const x=.91*d,s=limbs.legs[d<0?0:1];
+  const x=.91*d,s=(limbs.boots??limbs.legs)[d<0?0:1];
   s.hull(0x332c42,[[x-.53,0,-.17],[x+.53,0,-.17],[x+.53,0,1.17],[x-.53,0,1.17]],
    [[x-.41,.58,-.12],[x+.41,.58,-.12],[x+.41,.58,.87],[x-.41,.58,.87]],false);
   s.face(0xd6a04d,[x-.48,.13,1.12],[x+.48,.13,1.12],[x+.43,.26,1.06],[x-.43,.26,1.06]);
  }
  for(const d of [-1,1]){
   s.face(0xf4bb61,[0,3.97,1.03],[d*1.42,4.54,.75],[d*1.31,4.32,.83],[0,3.8,1.04]);
-  s.face('#fff3cc',[d*.18,6.37,1.028],[d*.63,6.43,.981],[d*.52,6.32,1.02],[d*.22,6.3,1.03]);
+  (limbs.head??s).face('#fff3cc',[d*.18,6.37,1.028],[d*.63,6.43,.981],[d*.52,6.32,1.02],[d*.22,6.3,1.03]);
  }
  k.faces(rig.figure,s);
- rig.legs=[-1,1].map((d,i)=>({side:d,leg:rig.joint(hipAt(d),'Thanos stride '+d,limbs.legs[i]),sole:[d*.31,-3.09,.43,.53,.67]}));
+ // A joint further down the leg. What hangs on it keeps the place it was drawn at.
+ const next=(node,from,at,label,section)=>{const turn=k.node(node,...at.map((v,j)=>v-from[j]),label);k.actor(turn,label+' plate',...at.map(v=>-v),section);return turn};
+ rig.legs=[-1,1].map((d,i)=>{
+  const leg=rig.joint(hipAt(d),'Thanos stride '+d,limbs.legs[i]);
+  if(!loose)return {side:d,leg,sole:[d*.31,-3.09,.43,.53,.67]};
+  const shin=next(leg,hipAt(d),kneeAt(d),'Thanos knee '+d,limbs.shins[i]);
+  return {side:d,leg,shin,boot:next(shin,kneeAt(d),ankleAt(d),'Thanos ankle '+d,limbs.boots[i])};
+ });
+ if(loose)rig.head=rig.joint([0,5.5,-.05],'Thanos looks up',limbs.head);
  rig.fist=k.node(rig.shoulders[1],.74,-2.4,.96,'Thanos fist');
  rig.bracer=k.node(rig.arm,-.1,-.72,.32,'Thanos forearm guard');
  return rig;
@@ -521,43 +537,12 @@ function kneel(tony,fold){
  const center=new Vector3(0,left.hip.position.y,0).applyQuaternion(tony.quaternion);
  tony.position.set(-.53*fold,lift-pelvis.y,-.32*fold).sub(center).multiplyScalar(tony.scale.x);
 }
-// Seed the flakes on actual armour facets. The upper rows break first,
-// like the grain test on the figure. Progress alone drives the wind so a
-// backwards seek restores the same silhouette and the same cloud.
-const titanFade=1.858,titanGone=1.870;
-function fallingAsh(k,stage,figure){
- const body=figure.children.find(o=>o.isMesh).geometry;
- const {position}=body.attributes,flakes=new Section(),drift=[];
- for(let i=0;i<196;i++){
-  const j=3*((i*83)%(body.index.count/3)),point=new Vector3();
-  for(let n=0;n<3;n++)point.add(new Vector3().fromBufferAttribute(position,body.index.getX(j+n)));
-  point.multiplyScalar(figure.scale.x/3).applyAxisAngle(up,-.22);
-  const size=.115+.41*(i*29%23)/23;
-  const tint=[0x453346,0xa88376,0x6c5061,0xdc9265,0x433648][i%5];
-  flakes.face(tint,[0,0,0],[size,0,0],[0,size,size]);
-  drift.push({point,size,start:titanFade+(1-point.y/17)*.0045+(i*31%37)*.0001,spin:i*2.4});
- }
- const ash=k.actor(stage,'Thanos breaks into ash',...figure.position.toArray(),flakes);
- const mesh=ash.children[0],attr=mesh.geometry.attributes.position;
- mesh.frustumCulled=false;
- return p=>{
-  ash.visible=p>=titanFade&&p<1.881;
-  if(!ash.visible)return;
-  for(const [i,{point,size,start,spin}] of drift.entries()){
-   const t=Math.max(0,Math.min(1,(p-start)/(.011+.0012*(i%4))));
-   const a=spin+t*10,r=size*Math.min(1,t*20)*(1-t*t);
-   const x=point.x+t*(6+i%16)+2.9*Math.sin(a)*t;
-   const y=point.y+t*(3+i%13)+t*Math.cos(a)*1.7,z=point.z+t*(i%9-3);
-   attr.setXYZ(3*i,x,y,z);
-   attr.setXYZ(3*i+1,x+r*Math.cos(a),y-r,z+r*Math.sin(a));
-   attr.setXYZ(3*i+2,x+r*Math.sin(a),y+r*.9,z+r*Math.cos(a));
-  }
-  attr.needsUpdate=true;
- };
-}
+// When the wind has him, and when there is nothing left to see of him. The ash is on its
+// way for a little longer (finale-titan.mjs).
+const titanFade=1.858,titanGone=1.870,ashGone=1.881;
 function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
- const {bank:escarpment,ground,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
+ const {bank:escarpment,ground,light,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
  const meadows=grass(escarpment,stage,course),flags=streamers(escarpment,stage,course),capes=[],shock=shocks(course,stage),earth=scars(escarpment,stage,course);
  const assemble=reinforcements(k,escarpment,{stage,ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),others=answers(escarpment,stage),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
@@ -836,36 +821,16 @@ function stages(k,{group,course,scene,sky,camera}){
  }));
  impulse.name='Arc of Tony’s snap';impulse.userData.opticalOnly=true;impulse.raycast=()=>{};
  tonyGrip.add(impulse);
- const {figure:vanishing,arm:guard,grip:titanGrip}=battleTitan(k,snap,'Thanos after Tony’s snap',45,0,-1,2.3);
- const {glove:gauntletShell}=armoredGauntlet(k,titanGrip,'Thanos retains the gauntlet',0,.84,.23,1,null);
- const disintegrate={value:0},deckHeight={value:snap.position.y};
- vanishing.traverse(o=>{
-  if(!o.isMesh)return;
-  o.material=o.material.clone();
-  o.material.onBeforeCompile=sh=>{
-   sh.uniforms.disintegrate=disintegrate;
-   // Compare all parts in one vertical frame, including the moving
-   // forearm and the empty shell. Keep the grain glued to its own facets.
-   sh.uniforms.deckHeight=deckHeight;
-   sh.vertexShader='varying vec3 dustPos; varying float ashHeight; uniform float deckHeight;\n'+
-    sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n dustPos=position; ashHeight=(modelMatrix*vec4(position,1.)).y-deckHeight;');
-   sh.fragmentShader='uniform float disintegrate;varying vec3 dustPos; varying float ashHeight;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
-    vec3 cell=floor(dustPos*6.);
-    float grain=fract(sin(dot(cell,vec3(17.7,67.2,43.4)))*43158.55);
-    float gate=grain*.43+.56*(1.-clamp(ashHeight/20.,0.,1.));
-    if(disintegrate>gate)discard;
-    // A thin hot edge on surviving facets marks the advancing break.
-    float ember=(1.-smoothstep(.005,.065,gate-disintegrate))*smoothstep(.01,.18,disintegrate);
-    outgoingLight=mix(outgoingLight,vec3(.09,.05,.08),disintegrate*.8)+vec3(1.,.39,.1)*ember;
-    #include <opaque_fragment>`);
-  };
- });
+ const defeated=battleTitan(k,snap,'Thanos after Tony’s snap',45,0,-1,2.3,true),{figure:vanishing}=defeated;
+ const {glove:gauntletShell}=armoredGauntlet(k,defeated.grip,'Thanos retains the gauntlet',0,.84,.23,1,null);
+ const last=lastOnTheField(k,snap,defeated,gauntletShell);
  // Keep Tony's red armour distinct from the heavy glove across the gap.
  const plates=[];
  fist.traverse(o=>{
   if(!o.isMesh)return;
   o.material=o.material.clone();plates.push(o.material);
  });
+ const choice=theChoice(snap,{stones,fist,hand,shell:gauntletShell,plates,sockets}),air={lean:0,nod:0};
  function reach(t,p,resolve,after){
   const withdraw=ramp(p,1.81,1.817),ready=1-withdraw;
   const extend=ramp(p,1.797,1.805),take=ramp(p,1.805,1.81);
@@ -883,16 +848,11 @@ function stages(k,{group,course,scene,sky,camera}){
    fist.rotation.y=-1.12*extend*ready;
   }else{
    tonyMount.position.copy(landing);tonyMount.rotation.set(0,0,0);
-   tony.userData.helmet.rotation.set(.19*Math.sin(resolve*Math.PI)+.51*after,
+   tony.userData.helmet.rotation.set(.19*Math.sin(resolve*Math.PI)+.51*after+air.nod,
     .52*(1-resolve)+.24*resolve-.34*after,.06*resolve+.2*after);
   }
   for(const plate of plates)plate.color.setRGB(1,1-.88*ready,1-.72*ready).multiplyScalar(1-.67*after);
 
-  const inspect=ramp(p,1.812,1.826)*(1-ramp(p,1.846,1.861));
-  const hold=ramp(p,1.766,1.798)*ready+.74*inspect;
-  guard.rotation.set(-2.1*hold,.28*hold,-.32*hold);
-  titanGrip.quaternion.copy(guard.quaternion).invert();
-  gauntletShell.rotation.z=.57*inspect;
   // One set of six stones. Only the inlay crosses the touching wrists.
   const target=fist.getWorldQuaternion(new Quaternion());
   stones.position.copy(inStage(fist,snap));
@@ -910,7 +870,7 @@ function stages(k,{group,course,scene,sky,camera}){
   const charge=ramp(p,1.831,1.847),burnout=ramp(p,1.849,1.861);
   facets.material.color.setScalar((1+.8*crossing+.68*charge)*(1-.97*burnout));
  }
- const driftAsh=fallingAsh(k,snap,vanishing);
+ const wave=theWave(snap,{stage,light,place:plot(course,stage,stands[7])});
 
  const memorial=make(funeralAt,'Tony’s lakeside farewell');
  const floatRaft=funeralRaft(k,memorial);
@@ -988,7 +948,9 @@ function stages(k,{group,course,scene,sky,camera}){
    const air=shock(S),gale=gloom(S);
    air.gust=.8*gale;
    for(const field of meadows)field.set(t,air);
-   flags.set(t,1+.5*gale);for(const cloth of capes)cloth.set(t);
+   flags.set(t,1+.5*gale-.72*held(S));for(const cloth of capes)cloth.set(t);
+   // The front of light and the armies it goes over keep one second.
+   wave(secondAt(stage,t,p));
    earthSecond.value=S;
    earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;earth.storm.visible=p>=1.545&&p<1.615;earth.field.visible=p>=1.615&&p<1.71;
   }
@@ -1011,15 +973,16 @@ function stages(k,{group,course,scene,sky,camera}){
   if(hammer.visible)storm(S,t,p,practical);
   if(field.visible)duel(S,t,p,practical);
   if(snap.visible){
-   // The army is gone before the second wave reaches the Titan.
-   const u=ramp(p,titanFade,titanGone);
+   // The army is gone before the wind reaches the Titan.
+   const W=stage.clock.at(p);
    const press=ramp(p,1.837,1.847),release=ramp(p,1.847,1.851);
    // After the blast he catches himself once, then the knees give out.
    const resolve=ramp(p,1.817,1.839),buckling=ramp(p,1.853,1.862);
    const after=.33*buckling-.08*ramp(p,1.862,1.866)+.75*ramp(p,1.866,1.878);
    tony.rotation.y=.38*(1-resolve)-.16*resolve+.08*after;
    tony.rotation.z=.022*resolve-.96*after;
-   tony.rotation.x=.18*after-.12*Math.sin(Math.PI*buckling);
+   breath(W,t,air);
+   tony.rotation.x=.18*after-.12*Math.sin(Math.PI*buckling)+air.lean;
    if(p>=1.817)kneel(tony,after);
    else{
     tony.position.set(0,0,0);
@@ -1054,21 +1017,19 @@ function stages(k,{group,course,scene,sky,camera}){
     impulse.position.copy(contact);
     impulse.position.z=Math.max(impulse.position.z,fist.position.z+fist.scale.z*.76);
    }
-   disintegrate.value=u;
-   vanishing.visible=p<titanGone;
-   vanishing.rotation.set(.19*u,-.22-.30*u,-.14*u);
-   vanishing.position.y=-2*u;
-   vanishing.scale.setScalar(2.3);
+   if(p<ashGone)last.pose(W,t,p);
+   last.leave(W,t,p<titanGone,p>=titanFade&&p<ashGone);
    reach(t,p,resolve,after);
-   driftAsh(p);
+   choice.set(W,secondAt(stage,t,p),t,ramp(p,1.805,1.81));
    if(practical&&p>=1.798){
     stones.getWorldPosition(practical.position);
     practical.position.y+=1.25;
-    practical.color.set(0xffb056);
+    // Warm while it is only the stones, clear when it is the light itself.
+    practical.color.set(0xffb056).lerp(dawn,Math.min(1,arc*7));
     practical.intensity=14*ramp(p,1.798,1.805)*(1-ramp(p,1.809,1.816))+
-     (7*press+87*arc)*(1-ramp(p,1.855,1.862));
+     (7*press+52*arc)*(1-ramp(p,1.855,1.862));
    }
-  }
+  }else choice.rest();
   armies(t,p);
  };
 }
@@ -1102,13 +1063,13 @@ export function endgameScene(k,context){
  const warm=new Color(0xffddc8),cool=new Color(0xcddfff),smoke=new Color(0x6b4b63);
  const cold=new Color(0x291b38),red=new Color(0xeb7258), jade=new Color(0x3ca89b), ivory=new Color(0xffedce);
  const night=[0x060a18,0x24344f,0x1b2740].map(c=>new Color(c)),bright=new Color(0x9fc6ff);
+ const [ebb,clear,quiet,mellow]=[[0x0b0716,0x63262e,0x2c1728],[0x7f9cb8,0xeef4f6,0xcdd6da],[0x262b37,0x858b95,0x646973],[0x343446,0xcfa587,0x85756f]].map(tones=>tones.map(c=>new Color(c))),gold=new Color(0xffcf9c);
  return (t,p)=>{
   run(t,p);treeSky(p);
   if(!sky||p<1.329||p>=2.044)return;
-  const battle=ramp(p,1.329,1.39)*(1-ramp(p,1.891,1.931)),branch=ramp(p,1.898,1.96),
-   flash=.26*ramp(p,1.842,1.85)*(1-ramp(p,1.852,1.877));
+  const battle=ramp(p,1.329,1.39)*(1-ramp(p,1.891,1.931)),branch=ramp(p,1.898,1.96);
   sky.topColor.value.lerp(cold,battle*.76).lerp(jade,branch*.53);
-  sky.midColor.value.lerp(red,battle*.55).lerp(jade,branch*.75).lerp(ivory,flash);
+  sky.midColor.value.lerp(red,battle*.55).lerp(jade,branch*.75);
   sky.haze.value.lerp(cold,battle*.5).lerp(jade,branch*.55);
   const lens=ramp(p,1.982,2)*(1-ramp(p,2,2.031));
   sky.topColor.value.lerp(jade,lens*.3);sky.midColor.value.lerp(ivory,lens*.11);
@@ -1127,6 +1088,24 @@ export function endgameScene(k,context){
   if(dusk||strike){
    for(const [id,tone,k] of [['topColor',night[0],.72],['midColor',night[1],.74],['haze',night[2],.6],['sunColor',night[1],.66]])sky[id].value.lerp(tone,dusk*k).lerp(bright,strike*.2);
    if(sun&&fill){sun.intensity*=1-.74*dusk;fill.intensity*=(1-.5*dusk)*(1+1.3*strike);fill.color.lerp(bright,.6*strike)}
+  }
+  // The day goes down while the stones wake, so that they are what lights this place.
+  if(p>1.81&&p<1.85){
+   const low=gathering(second(context.course,p));
+   for(const [i,id] of ['topColor','midColor','haze'].entries())sky[id].value.lerp(ebb[i],.66*low);
+   sky.sunColor?.value.multiplyScalar(1-.45*low);
+   if(sun&&fill){sun.intensity*=1-.5*low;fill.intensity*=1-.36*low}
+  }
+  // The front of clear light goes over, and takes the red out of the air with it. What is left
+  // is grey, and after a while a little warm.
+  if(p>1.846&&p<1.9){
+   const W=second(context.course,p),light=sheen(W),grey=hush(W),mild=warmth(W);
+   for(const [i,id] of ['topColor','midColor','haze'].entries())
+    sky[id].value.lerp(quiet[i],.86*grey).lerp(mellow[i],.62*mild).lerp(clear[i],[.8,.86,.84][i]*light);
+   if(sun&&fill){
+    sun.color.lerp(quiet[1],.7*grey).lerp(gold,.75*mild);fill.color.lerp(clear[1],.5*grey+.4*light);
+    sun.intensity*=1-.3*grey+.35*mild;fill.intensity*=1+1.1*light+.1*grey;
+   }
   }
   if(scene?.fog){
    scene.fog.color.copy(sky.haze.value);scene.fog.density+=battle*.00045;

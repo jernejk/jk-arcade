@@ -92,7 +92,7 @@ const stretches=[[1.334,1.398,14,fresh],[1.4,1.44,16,fresh],[1.44,1.5,42,old],[1
 const kept=[[1.359,14,56,20],[1.459,14,54,32],[1.459,-54,-14,32],[1.583,14,54,22],[1.648,14,66,22],[1.852,14,54,22],[1.412,-60,-20,22],[1.537,22,62,22],[1.632,-52,-18,22],[1.708,24,62,22]];
 // Right under the lens of a standing shot. The edge of the picture would cut in
 // half whatever lies here by chance.
-const underLens=[[1.6421,18,72,26]];
+const underLens=[[1.6421,18,72,26],[1.8465,18,64,25]];
 const within=(places,q,x,length)=>places.some(([a,b,c,half])=>x>b&&x<c&&abs(q-a)*length<half);
 
 export function litter(store,stage){

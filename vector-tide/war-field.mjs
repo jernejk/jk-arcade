@@ -52,7 +52,7 @@ const IDLE=0,ACT=1,GAIT=2,STEP=3;
 const lies={fall:1,flung:1,drop:1,hurled:1,rise:-1};
 const rests={ferry:'ready',choir:'loom',clapper:'paw',cantor:'loiter',wagon:'parked',rasp:'glide',kite:'soar'};
 // What a single action goes over into. The ones that aren't here hold their end.
-const after={rise:'ready',raise:'held',hush:'still',fold:'rest',settle:'mute',lock:'locked'};
+const after={rise:'ready',raise:'held',hush:'still',fold:'rest',settle:'mute',lock:'locked',shade:'stand',tend:'tending'};
 const wrapped=a=>{a=(a+PI)%TAU;return a<0?a+PI:a-PI};
 // How far along somebody is who needs a moment to get going (ease 1), to stop (2)
 // or both (3). `b` and `c` are those moments as shares of the whole run: about a
@@ -97,7 +97,7 @@ const room={ferry:2.7,choir:2.7,clapper:4.4,wagon:5.6,cantor:7.5};
 class Part{
  constructor(stage,kind,look,q,x,face,scale){
   Object.assign(this,{stage,kind,look,scale,clips:stage.rigs[kind].clips,rest:rests[kind],list:[],now:0,
-   seed:(stage.count++*.618034)%1,upright:kind==='ferry'||kind==='choir',flight:false,ball:null,reach:0,lamps:lights[kind](look),born:-1e3,lit:-1e3,dark:1e3,rank:0,mate:null});
+   seed:(stage.count++*.618034)%1,upright:kind==='ferry'||kind==='choir',flight:false,ball:null,reach:0,lamps:lights[kind](look),born:-1e3,lit:-1e3,dark:1e3,again:undefined,unmade:null,rank:0,mate:null});
   this.side=x<0?-1:1;
   [this.q,this.x]=this.safe(q,x);
   this.yaw=this.toward(face);
@@ -187,7 +187,7 @@ const rate=20;
 class Flight{
  constructor(stage,kind,look,scale,points,moves){
   const {clips}=stage.rigs[kind];
-  Object.assign(this,{stage,kind,look,scale,clips,seed:(stage.count++*.618034)%1,upright:false,flight:true,at:points[0][0],until:points.at(-1)[0],first:points[0][1],ball:null,reach:0,lamps:lights[kind](look),lit:-1e3,dark:1e3,rank:0});
+  Object.assign(this,{stage,kind,look,scale,clips,seed:(stage.count++*.618034)%1,upright:false,flight:true,at:points[0][0],until:points.at(-1)[0],first:points[0][1],ball:null,reach:0,lamps:lights[kind](look),lit:-1e3,dark:1e3,again:undefined,unmade:null,rank:0});
   this.moves=moves.map(([at,clip,r=1])=>({at,clip,beat:r/clips[clip].seconds}));
   const n=Math.ceil((this.until-this.at)*rate)+1,places=points.map(([s,q,x,h])=>{const p=stage.above(q,x,h);return [s,p.x,p.y,p.z]});
   const path=s=>{
@@ -452,8 +452,8 @@ export function act(part,S,t){
   if(b&&S-a.at<.4){pose.second=b.clip;pose.v=part.seed+S*b.beat;pose.blend=1-soft((S-a.at)/.4)}
   return true;
  }
- // Whoever comes through a gate isn't there before.
- if(S<part.born)return false;
+ // Whoever comes through a gate isn't there before, and whoever came apart isn't there after.
+ if(S<part.born||(part.unmade&&S>=part.unmade.at+part.unmade.span))return false;
  const list=part.list;let i=min(part.now,list.length-1);
  while(i>0&&S<list[i].at)i--;
  while(i<list.length-1&&S>=list[i+1].at)i++;
@@ -501,14 +501,23 @@ const sizes={near:[46,42],mid:[170,170],far:[720,680]},levels=['near','mid','far
 export function troupe(parent,stage){
  const {shapes}=stage,pools={};
  const pool=(key,shape,size,options)=>{
-  const c=crowd(parent,shape,size,options),{at,rig,mesh}=c,lists=[mesh.instanceMatrix,...['play','dyeA','dyeB','dyeC'].map(name=>mesh.geometry.attributes[name])];
-  let n=0;
-  pools[key]={at,rig,mesh,full:()=>n>=size,begin(){n=0;c.begin()},hide:c.hide,
+  const c=crowd(parent,shape,size,options),{at,rig,mesh}=c,lists=[mesh.instanceMatrix,...['play','dyeA','dyeB','dyeC','gone'].flatMap(name=>mesh.geometry.attributes[name]??[])];
+  // The flakes of a crowd that can crumble are hung in right after it.
+  const dust=options.unmake?parent.children.at(-1):null;
+  // How far the light of each of them has gone out (see `enlight` in war-effects.mjs).
+  const out=new T.InstancedBufferAttribute(new Float32Array(size),1);out.setUsage(T.DynamicDrawUsage);mesh.geometry.setAttribute('spent',out);
+  let n=0,flying=0,changed=false;
+  pools[key]={at,rig,mesh,full:()=>n>=size,begin(){n=flying=0;c.begin()},hide:c.hide,
+   spent(v){if(out.array[n-1]!==v){out.array[n-1]=v;changed=true}},
    end(){
     c.end();
-    if(!n||mesh.count===n)return;
+    if(!n)return;
+    if(changed){out.clearUpdateRanges();out.addUpdateRange(0,n);out.needsUpdate=true;changed=false}
+    if(dust){dust.visible=flying>0;dust.count=max(1,flying)}
+    if(mesh.count===n)return;
     mesh.count=n;for(const a of lists){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize)}
    },
+   gone(u,still){c.gone(u,still);if(u>0&&u<1&&!still)flying=n},
    put(id,clip,u,second,v,blend){const ok=c.put(id,clip,u,second,v,blend);if(ok)n++;return ok}};
  };
  for(const [i,army] of ['ferry','choir'].entries())for(const level of levels)
@@ -516,6 +525,16 @@ export function troupe(parent,stage){
  const beast=(kind,count,name,reach)=>pool(kind,shapes[kind].near,count,{name,looks:shapes[kind].looks,reach});
  beast('cantor',4,'Cantors · walking belfries',26);beast('clapper',14,'Clappers',2.4);beast('wagon',12,'Breakwaters',4);
  beast('rasp',14,'Rasps',2.6);beast('kite',12,'Kitewardens',2.6);
+ // Whoever comes apart (`part.unmade`) is drawn from pools of their own from that second
+ // on, and only a war in which that happens has them.
+ if(stage.scenes.some(one=>one.parts.some(part=>part.unmade))){
+  const rust={wind:[7,4.6,4.4],ember:'#ff8a34',ash:0x6f4838};
+  for(const [level,size,flakes,reach] of [['near',30,46,2.2],['mid',84,24,2.2],['far',320,9,2.2]])
+   pool('loosechoir'+level,shapes.choir[level],size,{name:'Bells coming apart · '+level,looks:looks.choir,cast:false,reach,unmake:{...rust,crumb:.5,size:.42,rough:.5,flakes}});
+  for(const [kind,size,name,reach,options] of [['clapper',8,'Clappers coming apart',2.4,{crumb:.8,size:.62,rough:.6,flakes:110}],
+   ['cantor',3,'Cantors coming apart',26,{wind:[13,7,8],crumb:2.4,size:1.7,rough:.82,flakes:520,life:.5}],['rasp',8,'Rasps coming apart',2.6,{wind:[7,-5,4.4],crumb:.7,size:.55,rough:.6,flakes:80}]])
+   pool('loose'+kind,shapes[kind].near,size,{name,looks:shapes[kind].looks,cast:false,reach,unmake:{...rust,...options}});
+ }
  return pools;
 }
 
@@ -561,6 +580,10 @@ export function draw(scene,pools,S,t,camera,lens,halo,shade){
  for(let i=0;i<scene.parts.length;i++){
   const part=scene.parts[i];
   if(part.rank>=tune.crowd)continue;
+  // `unmade` is {at, span}: the second at which somebody starts to come apart, and how
+  // long it takes until the last flake of them is gone.
+  const {unmade}=part,gone=unmade?(S-unmade.at)/unmade.span:0;
+  if(gone>=1)continue;
   wide.center.copy(part.ball.center);wide.radius=part.ball.radius+(part.upright?0:slope*(part.shadow?40:part.reach));
   if(!planes.intersectsSphere(wide)||!act(part,S,t))continue;
   const {position,quaternion}=pose,d=position.distanceToSquared(eye),{kind,scale}=part;
@@ -572,21 +595,27 @@ export function draw(scene,pools,S,t,camera,lens,halo,shade){
    point.center.addScaledVector(cast,high);
    if(!planes.intersectsSphere(point))continue;
   }
-  let pool=pools[kind];
+  const from=gone>0?'loose'+kind:kind;
+  let pool=pools[from];
   if(!pool){
    const size=d*(3.3/scale)**2;
-   pool=size<near&&!pools[kind+'near'].full()?pools[kind+'near']:size<mid&&!pools[kind+'mid'].full()?pools[kind+'mid']:pools[kind+'far'];
+   pool=size<near&&!pools[from+'near'].full()?pools[from+'near']:size<mid&&!pools[from+'mid'].full()?pools[from+'mid']:pools[from+'far'];
   }
   const {at}=pool;
   at.position.copy(position);at.quaternion.copy(quaternion);at.scale.setScalar(scale);
   if(!pool.put(part.look,pose.clip,pose.u,pose.second,pose.v,pose.blend))continue;
-  // A lamp may be lit at a certain second, and a mouth may go dark.
-  const {lamps}=part,m=at.matrix.elements,power=soft((S-part.lit)/.7)*(1-soft((S-part.dark)/1.6));
+  if(gone>0)pool.gone(gone,!t);
+  // A lamp may be lit at a certain second, a mouth may go dark, and what went out may be
+  // lit `again`. In somebody who comes apart it flares up once more.
+  const {lamps}=part,m=at.matrix.elements;let power=soft((S-part.lit)/.7)*(1-soft((S-part.dark)/1.6));
+  if(part.again!==undefined)power=max(power,soft((S-part.again)/.9));
+  if(gone>0)power*=(1+2.4*soft(gone/.12))*(1-soft((gone-.12)/.5));
+  pool.spent(Math.fround(1-min(1,power)));
   if(power>.01)for(let j=0;j<lamps.length;j++){
    const l=lamps[j],e=bone(part,l[0]),x=l[1],y=l[2],z=l[3];
    const gx=e[0]*x+e[4]*y+e[8]*z+e[12],gy=e[1]*x+e[5]*y+e[9]*z+e[13],gz=e[2]*x+e[6]*y+e[10]*z+e[14];
    halo(m[0]*gx+m[4]*gy+m[8]*gz+m[12],m[1]*gx+m[5]*gy+m[9]*gz+m[13],m[2]*gx+m[6]*gy+m[10]*gz+m[14],l[4]*scale,l[5],part.seed,power);
   }
-  if(d<mid)shade(part,pose,lamps.length?power:0);
+  if(d<mid)shade(part,pose,lamps.length?power:0,gone>0?1-gone:1);
  }
 }

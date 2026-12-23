@@ -52,6 +52,14 @@ const behind={turn:[0,-.42,0],head:[.06,.38,0],torso:[.2,-.04,0],hip:[0,-.15,0],
 const braced={...behind,torso:[.44,-.12,0],hip:[0,-.27,.08],head:[-.1,.3,0],footL:[.1,0,.3],footR:[.22,.05,-.56],toeR:[.7],
  handL:[-.13,-.02,.27],itemL:[.1,.16,1],handR:[.12,.1,-.06],itemR:[-.2,.16,1]};
 
+// Nobody to fight: the pole stands beside them.
+const upright={hip:[-.01,-.02,0],torso:[.03,0,0],footL:[.12,0,.08],footR:[.14,0,-.06],turn:[0,-.12,0],handR:[.13,-.2,.2],itemR:[0,1,.06],elbowR:[1,-.5,-.4],handL:[.05,-.5,.08],itemL:[.1,.1,1],back:[.06,0,0]};
+// One knee on the ground, both hands on the other, looking up.
+const kneeling={turn:[0,0,0],hip:[0,-.42,-.02],torso:[.16,0,0],head:[-.16,0,0],footL:[.12,0,.3],footR:[.12,.05,-.42],toeR:[1.3],
+ handL:[-.06,-.33,.3],elbowL:[.7,-.6,-.2],handR:[-.03,-.31,.29],elbowR:[.7,-.6,-.2],itemL:[0,-.9,.2],itemR:[0,-.4,1],back:[-.08,0,0]};
+// The same with a lamp that stands in the ground before them, and a hand still on it.
+const keeping={...kneeling,torso:[.2,-.1,0],head:[.12,.1,0],handR:[.02,-.36,.4],itemR:[0,1,-.03],elbowR:[1,-.5,-.3],handL:[-.04,-.34,.3]};
+
 const rest=keys([[0,{}]])(0);
 const wrap=u=>u-Math.floor(u);
 // The common clips with a body part changed. `more(u,pose)` returns the change.
@@ -74,8 +82,7 @@ function stepping(pose,reach,base){
 }
 
 const ferryClips={
- stand:{seconds:3.2,pose:keys([[0,{}],[.5,{hip:[.02,-.03,0],torso:[.05,.05,0],head:[.02,.1,0],back:[.1,0,.03]}]],true,
-  {hip:[-.01,-.02,0],torso:[.03,0,0],footL:[.12,0,.08],footR:[.14,0,-.06],turn:[0,-.12,0],handR:[.13,-.2,.2],itemR:[0,1,.06],elbowR:[1,-.5,-.4],handL:[.05,-.5,.08],itemL:[.1,.1,1],back:[.06,0,0]})},
+ stand:{seconds:3.2,pose:keys([[0,{}],[.5,{hip:[.02,-.03,0],torso:[.05,.05,0],head:[.02,.1,0],back:[.1,0,.03]}]],true,upright)},
  ready:{seconds:2.1,pose:keys([[0,{}],[.5,{hip:[.02,-.13,.03],torso:[.15,-.1,0],itemR:[-.1,.36,1],back:[.17,0,.03]}]],true,ready)},
  lock:{seconds:2.3,pose:keys([[0,{}],[.5,{hip:[.01,-.18,.03],torso:[.24,-.06,.02],back:[.16,0,.02]}]],true,behind)},
  brace:{seconds:1.5,pose:keys([[0,{}],[.4,{hip:[0,-.29,.05],torso:[.4,-.1,.02]}],[.6,{hip:[0,-.27,.1],torso:[.47,-.12,0]}]],true,braced)},
@@ -141,7 +148,28 @@ const ferryClips={
  raise:{seconds:2.6,loop:false,pose:keys([[0,{}],[.4,{handR:[.1,.05,.2],torso:[-.03,0,0]}],[1,{handR:[.08,.44,.12],torso:[-.08,0,0],head:[-.2,0,0],itemR:[0,1,.08]}]],false,
   {hip:[-.01,-.02,0],torso:[.03,0,0],footL:[.12,0,.06],footR:[.13,0,-.05],handR:[.13,-.2,.2],itemR:[0,1,.06],elbowR:[1,-.4,-.3],handL:[.05,-.5,.08],itemL:[.1,.1,1],back:[.06,0,0]})},
  held:{seconds:3.6,pose:keys([[0,{}],[.5,{handR:[.09,.42,.13],torso:[-.06,.04,0],hip:[.01,-.03,0]}]],true,
-  {hip:[-.01,-.02,0],handR:[.08,.44,.12],torso:[-.08,0,0],head:[-.2,0,0],itemR:[0,1,.08],elbowR:[1,-.4,-.3],footL:[.12,0,.06],footR:[.13,0,-.05],handL:[.05,-.5,.08],itemL:[.1,.1,1],back:[.08,0,0]})}
+  {hip:[-.01,-.02,0],handR:[.08,.44,.12],torso:[-.08,0,0],head:[-.2,0,0],itemR:[0,1,.08],elbowR:[1,-.4,-.3],footL:[.12,0,.06],footR:[.13,0,-.05],handL:[.05,-.5,.08],itemL:[.1,.1,1],back:[.08,0,0]})},
+ // On the ground, the shield held up with what strength is left.
+ under:{seconds:2.2,pose:keys([[0,{}],[.5,{handL:[-.1,.26,.32],torso:[-.2,.05,0],head:[.3,.06,0]}]],true,
+  {turn:[-.42,0,0],hip:[0,-.76,-.08],torso:[-.16,0,0],head:[.34,0,0],footL:[.15,0,.44],footR:[.17,0,.22],toeL:[-.25],handL:[-.12,.2,.36],elbowL:[1,-.1,0],itemL:[.05,1,.5],handR:[.22,-.42,-.26],elbowR:[1,0,-.6],itemR:[1,.12,.35],back:[.25,0,0]})},
+ // Too much light for anybody's eyes: an arm (or the shield) comes up before the face,
+ // half a step back, and the cloak goes with the wind of it. Then, slowly, they look.
+ shade:{seconds:3,loop:false,pose:keys([[0,{}],
+  [.09,{turn:[0,-.2,0],torso:[-.17,.3,.04],hip:[0,-.07,-.12],head:[.24,.34,.06],handL:[-.2,.2,.26],elbowL:[1,.3,.2],itemL:[.1,.5,1],handR:[.16,-.22,.12],itemR:[.14,1,-.12],footR:[.16,0,-.36],back:[1.05,0,.12]}],
+  [.24,{turn:[0,-.2,0],torso:[-.1,.28,.03],hip:[0,-.1,-.08],head:[.2,.32,.05],handL:[-.2,.19,.27],elbowL:[1,.25,.2],itemL:[.1,.5,1],handR:[.15,-.22,.14],itemR:[.1,1,-.04],footR:[.16,0,-.36],back:[.7,.1,.05]}],
+  [.62,{torso:[-.02,.16,0],hip:[0,-.06,-.04],head:[.06,.2,0],handL:[-.15,.15,.31],elbowL:[1,.15,.2],itemL:[.1,.4,1],footR:[.16,0,-.36],back:[.26,0,0]}],
+  [.84,{handL:[-.02,-.2,.24],elbowL:[1,-.4,-.2],head:[-.02,.1,0],footR:[.15,.05,-.18]}],
+  [1,{}]],false,upright)},
+ // Lift the lamp off the ground once more, look up at somebody, go down on one knee and set
+ // it into the earth. Then the head goes down, and they stay there for a while.
+ tend:{seconds:3.6,loop:false,pose:keys([[0,upright],
+  [.16,{...upright,handR:[.06,-.02,.36],itemR:[0,1,.05],head:[-.34,.1,0],torso:[-.04,-.06,0]}],
+  [.36,{...keeping,hip:[0,-.32,0],handR:[.02,-.22,.42],torso:[.18,-.1,0],head:[-.2,.1,0]}],
+  [.44,{...keeping,hip:[0,-.45,.02],handR:[.02,-.4,.41],torso:[.32,-.1,0],head:[.06,.1,0]}],
+  [.54,{...keeping,head:[-.02,.1,0]}],
+  [.7,{...keeping,head:[-.04,.1,0]}],
+  [1,{...keeping,head:[.3,.08,0]}]],false)},
+ tending:{seconds:4.6,pose:keys([[0,{}],[.5,{torso:[.24,-.08,.02],head:[.36,.06,.02],hip:[.01,-.43,0]}]],true,{...keeping,head:[.3,.08,0]})}
 };
 
 // --- how the Choir moves ------------------------------------------------------
@@ -495,7 +523,9 @@ export const wardrobe={
  crews:Array.from({length:8},(_,i)=>({a:coats[(i*3+1)%6],b:sails[(i*3+1)%6],c:faces[(i*2+1)%7],wear:[...(i%2?[w.maul]:[]),hats[(i*3+2)%7],w.ring]})),
  // Both hands free, for a chain or a friend.
  haulers:Array.from({length:6},(_,i)=>({a:coats[(i*5+3)%6],b:sails[(i*3+2)%6],c:faces[(i*4+2)%7],wear:[hats[(i*3+1)%7],...(i%2?[w.cloak]:[w.ring])]})),
- leaders:Array.from({length:4},(_,i)=>({a:coats[i],b:sails[1],c:faces[i*2%7],wear:[w.hook,w.dome,w.cloak,w.sail,...(i%2?[w.shield]:[])]}))
+ leaders:Array.from({length:4},(_,i)=>({a:coats[i],b:sails[1],c:faces[i*2%7],wear:[w.hook,w.dome,w.cloak,w.sail,...(i%2?[w.shield]:[])]})),
+ // Only a lamp and a cloak.
+ keepers:Array.from({length:2},(_,i)=>({a:coats[2+i],b:sails[1-i],c:faces[1+3*i],wear:[w.hook,w.hood,w.cloak]}))
 };
 const rusts=[0xa4502d,0x7a3a27,0xb96a3c,0x5b3a38,0x8e4630,0x6a4a46],c=choir,parts=[c.tenor,c.tenor,c.alto,c.tenor,c.treble,c.alto];
 export const score={

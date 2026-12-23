@@ -10,7 +10,7 @@ import {Section} from './city-geometry.mjs';
 import {spot as beam} from './spots.mjs';
 import {flareValue,glowValue} from './tune.mjs';
 import {rand} from './tracks.mjs';
-import {pools} from './war-ground.mjs';
+import {pools,sweeping,swept} from './war-ground.mjs';
 import {partAt} from './war-beasts.mjs';
 import {act,clamp,note,pose,soft,TAU} from './war-field.mjs';
 
@@ -257,6 +257,26 @@ class Kitchen{
     }
     break;
    }
+   case 'mote': // all that is left of a bell: a few points of warm light, and they rise
+    for(let i=0;i<(e.n??3);i++)this.sprite(this.glow,p.x+this.spread(2.4*size),p.y+(.8+4*next())*size,p.z+this.spread(2.4*size),at+(e.over??.7)*next(),this.spread(.5),(.9+1.5*next())*(e.lift??1),this.spread(.5),2.4+2.4*next(),(.17+.15*next())*sqrt(size),.06,-.12,e.rgb??[1,.82,.52],3);
+    break;
+   case 'front':{ // a line of light goes over the field and is at `when(metres)` so far out. Behind
+    // it points of light rise out of the ground, in the colours of `tones`, and a little dust
+    const {when,tones=[white],reach=230}=e,b=new T.Vector3(),c=new T.Vector3();
+    for(let r=8;r<reach;r+=4+.022*r){
+     const n=Math.round(7+r*.26),turn=next()*TAU;
+     for(let i=0;i<n;i++){
+      if(next()<.2)continue;
+      const a=turn+(i+this.spread(.8))/n*TAU,far=r+this.spread(2.4),ux=cos(a),uz=sin(a),[fq,fx]=stage.back(p.x+ux*far,p.z+uz*far,q,c);
+      if(abs(fx)>175)continue;
+      if(abs(fx)<stage.ground.edge(fq))stage.flat(fq,fx,b);else stage.ground.place(fq,fx,b);
+      const T0=when(far)+.06*next(),v=2+5*next(),big=1+.006*r,rgb=next()<.45?white:tones[Math.floor(next()*tones.length)];
+      this.sprite(this.glow,b.x,b.y+.2,b.z,T0,ux*v,2.2+4.6*next(),uz*v,1.1+1.9*next(),(.13+.15*next())*big,.05,-.95,rgb,3);
+      if(i%4===0)this.sprite(this.dust,b.x,b.y+.5,b.z,T0,ux*(6+4*next()),1+1.4*next(),uz*(6+4*next()),1.6+1.2*next(),1*big,(3.4+2*next())*big,-1.5,[.62,.56,.55],.5);
+     }
+    }
+    break;
+   }
    case 'glow': // what an open gate throws on the field in front of it
     this.light(p,at,1,30*size,e.rgb,e.power??1.4,{until:e.until,seed:next()*9});
     break;
@@ -277,7 +297,7 @@ class Kitchen{
     const {part,until,every=.045,scale:s=1}=e,b=new T.Vector3(),n=part.places.length/3;
     for(let S=at;S<until;S+=every){
      const i=max(0,min(n-1,Math.round((S-part.at)*20)));b.fromArray(part.places,i*3);
-     this.sprite(this.dust,b.x+this.spread(.5),b.y+this.spread(.5),b.z+this.spread(.5),S,this.spread(.8),.8,this.spread(.8),1.7+1.5*next(),.9*s,3.6*s,-.5,ash,.8);
+     if(!e.clean)this.sprite(this.dust,b.x+this.spread(.5),b.y+this.spread(.5),b.z+this.spread(.5),S,this.spread(.8),.8,this.spread(.8),1.7+1.5*next(),.9*s,3.6*s,-.5,ash,.8);
      if(next()<.6)this.sprite(this.glow,b.x,b.y,b.z,S,this.spread(3),this.spread(2),this.spread(3),.5+.7*next(),.14*s,.05,7,amber,1);
      if(next()<.4)this.sprite(this.glow,b.x,b.y,b.z,S,0,.5,0,.4,1.5*s,.4,0,amber,0);
     }
@@ -503,12 +523,16 @@ function hold({part,name,x,y,z},S,t,out){
 
 // What burns also shines on whoever stands near it, from its own side. The same
 // lights as on the ground, so both change together.
+const unswept=sweeping();
 export function enlight(material,light){
  const dress=material.onBeforeCompile,key=material.customProgramCacheKey;
  material.onBeforeCompile=(shader,renderer)=>{
   dress.call(material,shader,renderer);
   shader.uniforms.pool=light.pool;shader.uniforms.glim=light.tint;
-  shader.vertexShader='uniform vec4 pool['+pools+'];uniform vec3 glim['+pools+'];varying vec3 vShine;\n'+shader.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+  shader.uniforms.sweep=light.sweep??unswept.sweep;shader.uniforms.sweepTone=light.sweepTone??unswept.sweepTone;
+  // `spent`: a lamp that is out is dark glass, and a mouth that has gone quiet is a hole.
+  shader.vertexShader='uniform vec4 pool['+pools+'];uniform vec3 glim['+pools+'];attribute float spent;varying vec3 vShine;\n'+swept+'\n'+shader.vertexShader
+   .replace('vBare=rig.y;','vBare=rig.y*(1.-spent);vColor*=mix(vec3(1.),vec3(.2,.27,.33),rig.y*spent);').replace('#include <fog_vertex>',`#include <fog_vertex>
 {
  vec3 w=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz,n=normalize(mat3(modelMatrix)*(mat3(instanceMatrix)*objectNormal));
  vShine=vec3(0.);
@@ -517,6 +541,7 @@ export function enlight(material,light){
   float d=length(to),e=d/(pool[i].w*1.15),k=max(0.,1.-e*e);
   vShine+=glim[i]*k*k*max(0.,.2+.8*dot(n,to/max(d,.01)));
  }
+ if(sweep.w>0.){vec2 k=sweeps(w.xz);vShine+=sweep.w*sweepTone*(k.y*(.3+.7*max(0.,dot(n,normalize(vec3(sweep.x-w.x,9.,sweep.y-w.z)))))+.5*k.x);}
 }`);
   shader.fragmentShader='varying vec3 vShine;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=(diffuseColor.rgb*1.6+.02)*vShine;\n#include <opaque_fragment>');
  };
@@ -599,9 +624,10 @@ export function effects(parent,stage,light,practical){
  }
  return {
   halo(x,y,z,size,tone,seed,power){halos.put(x,y,z,size,tone[0]*power,tone[1]*power,tone[2]*power,seed)},
-  shade(part,{position:{x,y,z},normal:n},power){
+  // `whole` is how much of whoever stands there is still there.
+  shade(part,{position:{x,y,z},normal:n},power,whole=1){
    if(part.flight)return;
-   shades.put(x,y,z,part.scale*(part.upright?.62:part.kind==='cantor'?7.5:1.5),n.x,n.y,n.z,part.kind==='cantor'?.3:.62);
+   shades.put(x,y,z,part.scale*(part.upright?.62:part.kind==='cantor'?7.5:1.5),n.x,n.y,n.z,(part.kind==='cantor'?.3:.62)*whole);
    if(power>.01&&uniforms.night.value>.01)circles.put(x,y,z,part.scale*(part.kind==='cantor'?11:part.kind==='ferry'?2.9:part.kind==='choir'?2.1:3.4),n.x,n.y,n.z,power*(part.kind==='ferry'?.15:.11));
   },
   // A shadow on the road or the field, from something in the air.
