@@ -266,7 +266,7 @@ export class Guide {
    const currentLap=shot.stop.lap??1;
    const first=this.route.findIndex(stop=>(stop.lap??1)===currentLap);
    const sections=laps?this.route.filter(stop=>(stop.lap??1)===currentLap).length:this.route.length;
-   $('guide-step').textContent=(laps?'L'+currentLap+' · ':'')+two((next??shot).index+1-(laps?first:0))+' / '+two(sections);
+   $('guide-step').textContent=(laps?'L'+currentLap+' · ':'')+two(shot.index+1-(laps?first:0))+' / '+two(sections);
    $('guide-hint').textContent=place.hint;
    const progress=$('guide-progress');
    for(const [i,p] of [...progress.children].entries()){

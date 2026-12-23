@@ -8,6 +8,7 @@ import {Section} from './city-geometry.mjs';
 import {beside,can,flock,mix,put,ringOf,shadeless,slab} from './realm-kit.mjs';
 import {above,beat,spent,stroke} from './inevitable-beat.mjs';
 import {walkers} from './inevitable-walkers.mjs';
+import {tune} from './tune.mjs';
 import {spot} from './spots.mjs';
 import {rand} from './tracks.mjs';
 
@@ -148,13 +149,15 @@ export function tolls({k,layer,course,glow}){
    if(on>.01)glow.put(x,y+high,z,2.5,warm,.55*on);
   }
   lampPosts.done();
+  // A crowd that is thinned from its end takes its lamps along.
+  const here=max(12,Math.ceil(folk.length*tune.crowd));
   crew.begin();let shown=0;pool.power=0;
   for(let i=0;i<folk.length;i++){
    const one=folk[i],{frame,n,x,back,y,rise,go,yaw,size,lamp}=one,when=stroke(n);
    // They back away from the row that has landed. The last of the way is shut.
-   const u=max(0,min(1,(p-when+beat*(n===0?1.8:2.6))/(beat*(n===0?1.8:2.6)))),went=go*u,grey=spent(t,p,when,.0028);
+   const u=max(0,min(1,(p-when+beat*(n===0?1.8:2.6))/(beat*(n===0?1.8:2.6)))),went=go*u,grey=spent(t,p,when,n===0?.0018:.0028);
    crew.put(frame,i,x,y+rise*u,back-went,yaw,size,-went,grey);
-   if(!lamp)continue;
+   if(!lamp||i>=here)continue;
    road.set(place,frame,x-.42*size*Math.cos(yaw),y+rise*u+.34*size,back-went+.42*size*Math.sin(yaw));
    const on=1-spent(t,p,when,n===0?.0007:.0016);
    lanterns.at.position.copy(place);lanterns.at.rotation.y=frame.yaw+yaw;lanterns.at.scale.setScalar(size*.42);

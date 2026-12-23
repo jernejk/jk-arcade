@@ -73,7 +73,7 @@ test('the Tolls only sink, come to rest over people and high over the deck, and 
  at(lastStroke+.0012);assert.equal(lamps(),0);
  assert.ok(count[0]>40&&new Set(count).size>=9,'lamps: '+[...new Set(count)].join(', '));
  // By then everybody has the one grey of the ground, and stands still.
- at(2.9971,9);const {dyeA,play}=crew.geometry.attributes,tones=new Set(Array.from({length:crew.count},(_,i)=>dyeA.getX(i).toFixed(3)));
+ at(2.996,9);const {dyeA,play}=crew.geometry.attributes,tones=new Set(Array.from({length:crew.count},(_,i)=>dyeA.getX(i).toFixed(3)));
  assert.equal(tones.size,1);assert.ok(crew.count>50);
  const step=Array.from({length:crew.count},(_,i)=>play.getX(i));at(2.9985,40);
  assert.deepEqual(Array.from({length:crew.count},(_,i)=>play.getX(i)),step,'somebody still walks');

@@ -110,7 +110,9 @@ export function rehearsal(vis, scene, parts, course = null) {
   // What the rider meets first comes first, also after a jump to another chapter.
   function sort(from) {
     const here = course ? Math.floor(from / course.length % 1 * steps) : 0
-    const turn = o => { const { at, part, order } = where.get(o); return (part.visible ? 0 : 1 + order) * steps + (at - here + steps) % steps }
+    // On stage is only what no parent hides.
+    const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true }
+    const turn = o => { const { at, order } = where.get(o); return (seen(o) ? 0 : 1 + order) * steps + (at - here + steps) % steps }
     list = list.map(o => [turn(o), o]).sort((a, b) => a[0] - b[0]).map(([, o]) => o)
   }
   // A material that came after the rest was built, or has changed since, is asked for now, a

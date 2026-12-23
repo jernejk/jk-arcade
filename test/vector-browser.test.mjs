@@ -64,12 +64,12 @@ test('Circuit picker filters every route once and stages the exact race from a c
   await b.tap();
   assert.equal(await b.getAttribute('aria-pressed'),'true');
   const members=await visible();
-  assert.deepEqual(members,[[0,13,14,18,19],[1,2,3,4,7,12,16,17],[5,6,8,9,10,11,15,20,21,22,23]][i]);
+  assert.deepEqual(members,[[0,13,14,18,19],[1,2,3,4,7,12,16,17],[5,6,8,9,10,11,15,20,21,22,23,24]][i]);
   seen.push(...members);
  }
  assert.deepEqual(seen.sort((a,b)=>a-b),tracks.map((_,i)=>i));
  await tap('prev');
- assert.equal(await list.locator('.on').getAttribute('data-action'),'pick-23');
+ assert.equal(await list.locator('.on').getAttribute('data-action'),'pick-24');
  await tap('filter-0');
  await tap('pick-14');
  assert.match(await p.locator('.track-info').textContent(),/Valley After Dark/);

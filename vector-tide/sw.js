@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '7917883a9c595ef900526499'
+const appVersion = '281993cc1394e0ccdea4f484'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -441,7 +441,7 @@ const appHashes = {
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
   "audio.mjs": "2c334af3e903d1c45b453f52e28e4cc1",
-  "backstage.mjs": "cc0ff05cbbcbb2ebe0d19e4723c9f3a4",
+  "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
   "bridge-glow.mjs": "1893ea046d7d4b8b817534484107fdf6",
@@ -707,7 +707,7 @@ const appHashes = {
   "index.html": "761b12a73fefbef4e485429c4c57699f",
   "inevitable-beat.mjs": "3963942a438226c2d5ff13e91fef3a5a",
   "inevitable-plates.mjs": "ca140305c82a38f5d0869c1b9e426733",
-  "inevitable-tolls.mjs": "8fb527db2e393c79d9a4b18224d3835f",
+  "inevitable-tolls.mjs": "9ff4789a7ac80eb03a357f57eb4ee26a",
   "inevitable-walkers.mjs": "e43adc1431da711ff2a8d9dcec637c1c",
   "install.mjs": "851aff64ba3a4304ebd846f0f28dd0ee",
   "instruments.mjs": "36f08fb6fae65ea0a1fbabbf88efdc57",
@@ -795,7 +795,7 @@ const appHashes = {
   "relay-arches.mjs": "cb51f579058573b03fdde1037f779727",
   "relay-ui.mjs": "f6e4ad6c6afbc406932d3d2f52353bd6",
   "relay.mjs": "82969fd22c1f726cf4031980e25b2e8e",
-  "render.mjs": "9cffe46d726dbbfbc9e3e2efb851fcc9",
+  "render.mjs": "281fc7a6410d8a48293febd28e551b24",
   "river-brisbane.mjs": "e27aa6c1c42aa89345d754f1e0c97d27",
   "river-slovenia.mjs": "9895adb0dff8c143c161f2f24939b93d",
   "river-tokyo.mjs": "c14e3907728d1c9795b131c07b952ac7",
@@ -827,7 +827,7 @@ const appHashes = {
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
   "tour-brisbane.mjs": "9e7dc9aacab4b09978b087d88a4e8d17",
   "tour-camera.mjs": "1622febd708ac66fd024a1ee1bff2a9d",
-  "tour-guide.mjs": "a82522b236a7df93f609f1b814e8a81f",
+  "tour-guide.mjs": "cc91a13e4bd27cc8faede555ad0b7733",
   "tour-horizons.mjs": "4e8c9b55fbac24faffa97cd8b1d226e6",
   "tour-world.mjs": "b4c6ebfe0302d6e8ae76584463f88164",
   "tour.css": "555b5c3ffa19d1a57d714ee58c1d4567",

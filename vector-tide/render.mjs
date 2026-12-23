@@ -71,8 +71,9 @@ export class Visuals {
   // Whether the next picture shows the same moment as the last one.
   this.still=false;
   this.backstage=new Backstage(this);
-  canvas.addEventListener('webglcontextlost',()=>{this.backstage.lose();this.picture.lose()});
-  canvas.addEventListener('webglcontextrestored',()=>this.picture.restore());
+  // What was prepared went with the old context. Waiting for it would hold up everything else.
+  canvas.addEventListener('webglcontextlost',()=>{this.backstage.lose();this.picture.lose();this.storyRehearsal=this.shipRehearsal=null});
+  canvas.addEventListener('webglcontextrestored',()=>{this.picture.restore();if(this.land)this.rehearse(false)});
   this.clock=0;this.resize();this.equip();
  }
  equip(){
