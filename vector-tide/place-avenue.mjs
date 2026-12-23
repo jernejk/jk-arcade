@@ -49,6 +49,8 @@ export function theAvenue(context){
   terrace(town,a,b,-17.5,-36,{tones:paving,edge:0x7d7a9e,deep:4.3});terrace(town,a,b,17.5,44,{tones:paving,edge:0x7d7a9e,deep:4.3});
  }
  const at=(p,x,yaw,draw)=>town.at(p,x,floor,yaw,draw,U);
+ // The opening shot ends here. Whoever comes with the cut is never seen to appear.
+ const cut=.033;
 
  // --- 0 to .033: the six have come, and so has everybody else
  const stage=[.023,39],low=(p,x)=>[p,x,-4.88+tilt(course,p,x)];
@@ -177,7 +179,7 @@ export function theAvenue(context){
   s.block(0x5a3f68,-1.5,high+1,-1.7,1.2,2,1.1);s.pane('#ffcf87',-1.5,high+.92,-1.14,.7,1.7);
   garden(s,2.1,high,.6,.4,2,7,5);
  });
- const party={when:[.036,.101],on:roof,home:.0853,looks:[{a:0xb48cff,b:0x6b4a7a,c:0xf3c7a2,wear:[wear.silver,wear.skirt,wear.scarf]},...dress(8,37,{1:[wear.cup],3:[wear.phone]})],people:[
+ const party={when:[cut,.101],on:roof,home:.0853,looks:[{a:0xb48cff,b:0x6b4a7a,c:0xf3c7a2,wear:[wear.silver,wear.skirt,wear.scarf]},...dress(8,37,{1:[wear.cup],3:[wear.phone]})],people:[
   // Nan is the last to notice, and she will not be hurried.
   {at:[0,0,3.6],yaw:.1,look:0,size:2.5,acts:[{do:'dance'},{p:.0735,do:'lookUp',yaw:2.7},{p:.0768,do:'warn',yaw:PI}]},
   ...[[-2.4,2.2,.8,.0612,'dance'],[2.6,2,-.7,.0605,'dance'],[-.8,.4,.3,.0618,'dance'],[3.6,-.2,-1.4,.0600,'toast'],[-3.6,.2,1.5,.0622,'clap'],[1,-1.4,.2,.0608,'dance'],[-1.4,4.4,2.6,.0615,'clap']].map(([x,z,yaw,p,clip],i)=>({at:[x,0,z],yaw,look:1+i,acts:[{do:clip},{p,do:['pointUp','lookUp','shade'][i%3],yaw:PI-.35},...(i===2?[{p:.0772,do:'direct',yaw:.1}]:[{p:.0665+.0011*i,do:['dash','flee','scurry'][i%3],to:[[-1.5*U,0,-2.4],[-1.5*U,0,-4.4]],speed:4.6}])]}))
@@ -200,7 +202,7 @@ export function theAvenue(context){
   for(const x of [stairs-1.75,stairs+1.75]){s.beam(0x39406a,[x,top-.4,1.7],[x,curb,1.7+run],.3,.7);s.beam(0x59628f,[x,top+1.4,1.8],[x,curb+1.6,1.8+run],.14);for(let i=0;i<6;i++){const u=i/5.001;s.stick(0x59628f,[x,top-u*rise,1.8+u*run],[x,top-u*rise+1.5,1.8+u*run],.16)}}
   for(const z of [0,10.4])s.beam(0x39406a,[stairs,curb-1,z],[stairs,top-(z>1?.5*rise+.4:.5),z],.7);
  });
- const crossing={when:[.038,.101],on:span,home:.0795,looks:dress(10,51,{1:[wear.bag],3:[wear.child],8:[wear.phone]}),people:[
+ const crossing={when:[cut,.101],on:span,home:.0795,looks:dress(10,51,{1:[wear.bag],3:[wear.child],8:[wear.phone]}),people:[
   ...[[-24.5,-.6],[-19,.5],[-14,-.4],[-8.6,.7],[2,-.7],[7.4,.3],[13,-.3],[19,.6]].map(([x,z],i)=>({at:[x,top,z],yaw:i%2?PI/2:-PI/2,look:i,size:i===6?2.1:undefined,acts:[
    {do:'walk',p:-1,to:[[x+(i%2?4:-4),top,z]],speed:1.3,round:'back'},{p:.0556+.0004*i,do:['pointUp','lookUp','shade','lookUp'][i%4],yaw:PI},
    {p:.0601+.0007*(i%4),do:['dash','lug','run','cradle','flee','run','run','dash'][i],to:[[25.4,top,z],[stairs+z*.6,top,1.4],[stairs+z*.6,curb,1.8+run],[stairs-3,curb,34]]}]})),
@@ -227,11 +229,11 @@ export function theAvenue(context){
  ].map(flight);
  // What somebody carries goes with how they run.
  const carried=(list,more)=>Object.fromEntries(list.flatMap((one,i)=>{const how=one.acts.at(-1).do,item=how==='cradle'?wear.child:how==='lug'?wear.bag:one.acts[0].do==='phone'?wear.phone:more[i];return item?[[i,[item]]]:[]}));
- const left={when:[.042,.101],looks:dress(leftSide.length,113,carried(leftSide,{4:wear.scarf,8:wear.scarf})),people:leftSide};
- const right={when:[.042,.101],looks:dress(rightSide.length,127,carried(rightSide,{5:wear.scarf,9:wear.pack})),people:rightSide};
+ const left={when:[cut,.101],looks:dress(leftSide.length,113,carried(leftSide,{4:wear.scarf,8:wear.scarf})),people:leftSide};
+ const right={when:[cut,.101],looks:dress(rightSide.length,127,carried(rightSide,{5:wear.scarf,9:wear.pack})),people:rightSide};
  // The one who will not leave before the shutter is down, one who falls, and one who turns back.
  const keeper=new T.Vector3(.1,0,.72).applyMatrix4(late),face=.9+PI;
- const three={when:[.042,.101],looks:dress(4,141,{0:[wear.apron],3:[wear.vest]}),people:[
+ const three={when:[cut,.101],looks:dress(4,141,{0:[wear.apron],3:[wear.vest]}),people:[
   {at:[.0743,-27,floor],world:keeper,yaw:.9,look:0,acts:[{do:'waveOff'},{p:.0602,do:'lookUp',yaw:look(.0743,-27)},{p:.0652,do:'shutter',once:true,rate:.9,yaw:face},{p:.0652+1.7/.9/lapTime,do:'dash',to:[[.0735,-24.8,floor],[.0632,-24.6,floor]]}]},
   {at:[.0834,20.6,floor],yaw:0,look:1,acts:[{do:'idle'},{p:.0567,do:'lookUp',yaw:look(.0834,20.6)},{p:.0612,do:'run',to:[[.0818,20.9,floor]],speed:5.84},{p:.0695,do:'fall',once:true,yaw:.2,fade:.12},{p:.0776,do:'getUp',once:true,rate:1.7,yaw:.2},{p:.0776+2.4/1.7/lapTime,do:'dash',to:[[.0765,19.8,floor]],fade:.25}]},
   {at:[.0846,21,floor],yaw:0,look:2,acts:[{do:'talk'},{p:.0560,do:'pointUp',yaw:look(.0846,21)},{p:.0632,do:'flee',to:[[.0806,19.9,floor]]},{p:.0742,do:'run',to:[[.08155,20.7,floor]],yaw:PI+.2},{p:.0776,do:'helpUp',once:true,rate:1.7,yaw:PI+.2},{p:.0776+2.4/1.7/lapTime,do:'dash',to:[[.0762,20.6,floor]],fade:.25}]},
@@ -242,11 +244,11 @@ export function theAvenue(context){
  // --- animals
  const fur=town.folk('Dogs of the avenue',[
   {at:[.0419,-20.8,floor],yaw:2.4,look:0,size:2.2,when:[-.1,.056],acts:[{do:'sit'}]},{at:[.0456,24.4,floor],yaw:2.6,look:1,size:2.1,when:[-.1,.056],acts:[{do:'stand'}]},
-  {at:[.0708,-18.2,floor],look:2,size:2.3,when:[.05,.1],acts:[{do:'alert',yaw:PI},{p:fright(.0708)-.001,do:'bolt',to:[[.0592,-18.4,floor]],speed:9}]},{at:[.0898,18.4,floor],look:3,size:2.3,when:[.05,.101],acts:[{do:'alert',yaw:PI},{p:.0668,do:'bolt',to:[[.0745,18.3,floor]],speed:8.4}]}
+  {at:[.0708,-18.2,floor],look:2,size:2.3,when:[cut,.1],acts:[{do:'alert',yaw:PI},{p:fright(.0708)-.001,do:'bolt',to:[[.0592,-18.4,floor]],speed:9}]},{at:[.0898,18.4,floor],look:3,size:2.3,when:[cut,.101],acts:[{do:'alert',yaw:PI},{p:.0668,do:'bolt',to:[[.0745,18.3,floor]],speed:8.4}]}
  ],{shape:beasts(),wardrobe:herd('dog',4),seed:3});
  const wings=town.folk('Pigeons of the avenue',[
   ...Array.from({length:9},(_,i)=>{const q=.0247+.0004*(i%3)+.0001*i,x=19.4+1.15*i%6;return {at:low(q,x),yaw:i*1.9,look:i%4,size:3.4,when:[-.1,.036],acts:[{do:i%3?'peck':'perch'},{p:.0148+.0006*(i%4),do:'flap',to:[[q+.0005,x+.6,6],[q+.0014,19.4,14.5+1.5*(i%3)],[.0296+.0004*i,-6-3*i,28+3*(i%4)],[.036,-46-4*i,52]],speed:12.5}]}}),
-  ...Array.from({length:14},(_,i)=>{const side=i%2?1:-1,q=.0806+.0006*i,x=side*(22.4+1.1*(i%4));return {at:[q,x,floor],yaw:i*2.3,look:i%4,size:3.8,when:[.05,.101],acts:[{do:i%3?'peck':'walk',...(i%3?{}:{do:'perch'})},{p:.0672+.0009*(i%5),do:'flap',to:[[q-.0005,side*(20.6+i%3),7],[q-.0013,side*19,14.5+i%4],[q-.0036,-side*(8+i),27+2*(i%5)],[q-.0095,-side*(44+3*i),48]],speed:13}]}})
+  ...Array.from({length:14},(_,i)=>{const side=i%2?1:-1,q=.0806+.0006*i,x=side*(22.4+1.1*(i%4));return {at:[q,x,floor],yaw:i*2.3,look:i%4,size:3.8,when:[cut,.101],acts:[{do:i%3?'peck':'walk',...(i%3?{}:{do:'perch'})},{p:.0672+.0009*(i%5),do:'flap',to:[[q-.0005,side*(20.6+i%3),7],[q-.0013,side*19,14.5+i%4],[q-.0036,-side*(8+i),27+2*(i%5)],[q-.0095,-side*(44+3*i),48]],speed:13}]}})
  ],{shape:birds(),wardrobe:flock.pigeon,seed:23});
 
  // --- the storm: slow arcs round the rim, and three that come down
@@ -274,7 +276,7 @@ export function theAvenue(context){
  // On the roof beside the hole in the sky, for the minutes.
  let perch=41.7;
  town.at(.0841,-31.8,perch,.6,s=>{perch+=highChair(s)*U},U);
- const witness=onWatch(town,{when:[.034,.101],at:[.0841,-31.8,perch],yaw:.6,acts:[{do:'jot'},{p:.0785,do:'tip',once:true},{p:.0945,do:'jot'}]});
+ const witness=onWatch(town,{when:[cut,.101],at:[.0841,-31.8,perch],yaw:.6,acts:[{do:'jot'},{p:.0785,do:'tip',once:true},{p:.0945,do:'jot'}]});
  const reading=town.light('#ffa070',17);reading.position.set(...town.point(.0832,-29.4,perch+2.4));
  town.close();
  return (t,p)=>{

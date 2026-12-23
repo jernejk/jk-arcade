@@ -44,7 +44,9 @@ function plug(s){
 }
 
 export function theNightShift(context){
- const town=place(context,'The night shift',{from:.845,to:1,seed:41}),{pen,air,course,root}=town;
+ const town=place(context,'The night shift',{from:.82,to:1,seed:41}),{pen,air,course,root}=town;
+ // Here the Director turns to the gate on the roof, and sees all of the yard behind it.
+ const shot=.891;
  const point=(q,x,h=floor)=>town.point(q,x,h),V=(m,x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(m),metre=1/course.length;
  // Somebody holds up a lamp here, from one story distance to another.
  const lamp=(at,from,to,size=1.5)=>air.lamp(at,{from,to,size,rgb:[1,.76,.42]});
@@ -65,7 +67,7 @@ export function theNightShift(context){
  const drums=town.fleet('Drums of cable',drum,3);
 
  // --- .8935 to .902: the cable, on thirteen shoulders
- const slow=1.5,since=.845,porter=i=>.8932+i*stride*metre,at=(q,x=-22.6)=>[q,x,floor];
+ const slow=1.5,since=.835,porter=i=>.8928+i*stride*metre,at=(q,x=-22.6)=>[q,x,floor];
  const line1={when:[since,.8925],looks:dress(13,811,{2:[wear.goggles],5:[wear.apron],7:[wear.vest,wear.helmet],9:[wear.goggles],11:[wear.vest],12:[wear.vest,wear.helmet]},{extras:[[],[7],[9],[8],[]]}),people:Array.from({length:13},(_,i)=>({at:at(porter(i)),yaw:PI,look:i,size:2.7,acts:[{do:'bear',p:since,to:[at(porter(i)+14*metre)],speed:slow}]}))};
  const dock={when:[since,.8925],looks:dress(8,823,{0:[wear.vest,wear.helmet],1:[wear.apron],2:[wear.lamp],4:[wear.lamp],5:[wear.child],6:[wear.lamp],7:[wear.basket]}),people:[
   {at:at(.8902,-25.6),yaw:-1.5,look:0,acts:[{do:'heave'}]},{at:at(.8915,-25.8),yaw:-1.7,look:1,acts:[{do:'heave'}]},{at:at(.8926,-26.6),yaw:PI-.3,look:2,acts:[{do:'raise'}]},
@@ -84,7 +86,7 @@ export function theNightShift(context){
   }
  });
  const watching=(clip,yaw)=>[{do:clip,yaw},{p:.9022,do:'cheer',yaw},{p:.9075,do:'raise',yaw},{p:.9135,do:'wave',yaw},{p:.921,do:'raise',yaw}];
- const facing=(x,z,u=9,w=4)=>atan2(u-x,w-z),witnesses={when:[.872,.929],on:G,home:.911,looks:dress(25,839,Object.fromEntries([...Array.from({length:25},(_,i)=>[i,i%3===1?[]:[wear.lamp]]),[0,[wear.goggles,wear.apron]],[1,[wear.vest]]])),people:[
+ const facing=(x,z,u=9,w=4)=>atan2(u-x,w-z),witnesses={when:[.86,.929],on:G,home:.911,looks:dress(25,839,Object.fromEntries([...Array.from({length:25},(_,i)=>[i,i%3===1?[]:[wear.lamp]]),[0,[wear.goggles,wear.apron]],[1,[wear.vest]]])),people:[
   {at:[-15.4,0,6],yaw:1.95,look:0,acts:[{do:'note'},{p:.9026,do:'clap'}]},{at:[-14,0,9.6],yaw:2.25,look:1,acts:[{do:'pointUp'},{p:.9029,do:'cheer'},{p:.909,do:'wave'}]},{at:[15.4,0,9.4],yaw:facing(15.4,9.4),look:2,size:2.1,acts:watching('lookUp')},
   ...[[24,-12],[27,-2.5],[30.5,-13],[33,-6],[36,-1.5],[38,-10.5],[42,-5],[45,-12],[48,-3]].map(([x,z],i)=>({at:[x,-5.4,z],yaw:facing(x,z),look:3+i,acts:watching(['talk','lookUp','raise','wave','talk','raise','lookUp','pointUp','raise'][i])})),
   ...Array.from({length:13},(_,i)=>{const a=-.06+i*.142,r=i%2?21.2:22.8,[x,y,z]=ringed(r,a,down);return {at:[x,y,z],yaw:a+PI,look:12+i,size:i===4||i===9?2.1:undefined,acts:watching(i%4===2?'pointUp':'lookUp')}})
@@ -115,11 +117,11 @@ export function theNightShift(context){
   ...Array.from({length:9},(_,k)=>({at:at(hauler(k)-way*metre,-22.4),yaw:PI,look:4+k,size:2.7,acts:[{do:'rush',p:run,to:[at(hauler(k),-22.4)],speed:pace},...after(k+4,.2)]}))
  ]};
  // Some have come along to see whether it works.
- const square={when:[.9,.9578],on:Y,home:.953,looks:dress(9,863,{0:[wear.lamp],1:[wear.child],3:[wear.lamp],5:[wear.goggles,wear.apron],6:[wear.lamp],7:[wear.lamp]}),people:[
+ const square={when:[shot,.9578],on:Y,home:.937,looks:dress(9,863,{0:[wear.lamp],1:[wear.child],3:[wear.lamp],5:[wear.goggles,wear.apron],6:[wear.lamp],7:[wear.lamp]}),people:[
   [-9.6,-1.4,'raise',.9],[-7.7,.2,'rock',.8],[-9.9,1.4,'wave',1.2],[-7,-1.9,'raise',.6],
   [.6,7.4,'pointUp',-2.4],[1.9,5.2,'direct',-1.2],[1.8,9.4,'raise',-2.5],[.2,10.4,'raise',-2.9],[2,12.6,'talk',-2.2]
  ].map(([x,z,clip,yaw],i)=>({at:[x,0,z],yaw,look:i,acts:[{do:clip},...after(i,yaw)]}))};
- for(const [x,z] of [[-9.6,-1.4],[-7,-1.9],[1.8,9.4],[.2,10.4]])lamp(V(Y,x+.5,5.1,z+.3),.9,.958);
+ for(const [x,z] of [[-9.6,-1.4],[-7,-1.9],[1.8,9.4],[.2,10.4]])lamp(V(Y,x+.5,5.1,z+.3),shot,.958);
  // Two more drums on their way to it.
  const rolled=[[.9336,-21.6],[.9378,-21.3]],reach=q=>1.7*(q-run)*lapTime*metre;
  const rollers={when:[run,.945],looks:dress(4,877,{0:[wear.vest],2:[wear.vest,wear.helmet]}),people:rolled.flatMap(([q,x],i)=>[-1,1].map((d,j)=>({at:at(q-3.7*metre,x+d*.95),yaw:PI,look:i*2+j,size:2.7,acts:[{do:'push',p:run,to:[at(q+9*metre,x+d*.95)],speed:1.7}]})))};
@@ -133,12 +135,12 @@ export function theNightShift(context){
   bulbs(s,[-1.75,2.05,1.1],[1.75,2.05,1.1],7,{sag:.12});
   s.sign({w:3.5,h:.62,at:[0,2.92,.2],px:110,plate:'#141c33',rim:'#ffb45e',lines:[{text:'SOUP FOR INVENTORS',color:'#ffe9b8',font:'round',size:.56}]});
  },U);
- air.steam(point(.9478,23.6,floor+4.6),{from:.9,to:.956,size:.8,n:5,dense:.24});
- const soup={when:[.9,.956],looks:dress(12,881,{0:[wear.apron,wear.cap],1:[wear.cup],2:[wear.goggles],3:[wear.child],5:[wear.cup],6:[wear.vest,wear.helmet],11:[wear.lamp]}),people:[
+ air.steam(point(.9478,23.6,floor+4.6),{from:shot,to:.956,size:.8,n:5,dense:.24});
+ const soup={when:[shot,.956],home:.937,looks:dress(12,881,{0:[wear.apron,wear.cap],1:[wear.cup],2:[wear.goggles],3:[wear.child],5:[wear.cup],6:[wear.vest,wear.helmet],11:[wear.lamp]}),people:[
   {at:at(.94815,25.9),yaw:-.7,look:0,acts:[{do:'paint'}]},{at:at(.9465,23.6),yaw:2.3,look:1,acts:[{do:'toast'}]},{at:at(.9458,22.6),yaw:PI-.3,look:2,acts:[{do:'talk'}]},{at:at(.945,23.4),yaw:2.9,look:3,acts:[{do:'rock'}]},{at:at(.9443,22),yaw:.6,look:4,acts:[{do:'waveOff'}]},{at:at(.9454,25.4),yaw:1.2,look:5,acts:[{do:'eat'}]},
   {at:at(.9515,22.2),yaw:1.2,look:6,acts:[{do:'dance'}]},{at:at(.9519,24.2),yaw:-1.6,look:7,acts:[{do:'dance'}]},{at:at(.953,21.6),yaw:.9,look:8,acts:[{do:'dance'}]},{at:at(.9534,23.4),yaw:-1.9,look:9,acts:[{do:'dance'}]},{at:at(.9524,26),yaw:-1.2,look:10,acts:[{do:'clap'}]},{at:at(.9541,25.6),yaw:-.6,look:11,acts:[{do:'raise'}]}
  ].map(one=>({...one,acts:[...one.acts,{p:contact+.0012+.0003*(one.look%5),do:'cheer',yaw:one.look?PI-.5:-.7},{p:contact+.006,...one.acts[0],yaw:one.yaw}]}))};
- lamp(point(.9541,26.2,floor+5),.9,.956);
+ lamp(point(.9541,26.2,floor+5),shot,.956);
 
  // --- the first gate: those who built it have not come down yet
  const f=course.point(.958),K=new T.Matrix4().compose(f.p,f.q,one),crown=x=>19+sqrt(961-x*x)+2.3;
@@ -146,8 +148,8 @@ export function theNightShift(context){
   for(const x of [-10,0,10])s.stick(0xd3934f,[x,crown(x)-.6,-1],[x,59.4,-1],.4);
   s.sign({w:25,h:4.4,at:[0,59.4,-.7],px:16,plate:'#141c33',rim:'#d3934f',lines:[{text:'MOSTLY TESTED',color:'#ffe9b8',font:'round',size:.66}]});
  });
- const builders={when:[.9,.956],on:K,home:.956,looks:dress(6,887,{0:[wear.lamp,wear.vest],1:[wear.vest,wear.helmet],2:[wear.lamp],3:[wear.vest],4:[wear.lamp,wear.vest,wear.helmet],5:[wear.goggles]}),people:[[-15.5,'raise'],[-12.6,'wave'],[-6.5,'raise'],[5.4,'talk'],[8,'raise'],[14.6,'waveOff']].map(([x,clip],i)=>({at:[x,crown(x),.3],yaw:clip==='talk'?1.2:0,look:i,acts:[{do:clip},{p:contact+.001+.0003*i,do:'cheer',yaw:0}]}))};
- for(const x of [-15.5,-6.5,8])lamp(V(K,x+.5,crown(x)+5,.6),.9,.956);
+ const builders={when:[shot,.956],on:K,home:.937,looks:dress(6,887,{0:[wear.lamp,wear.vest],1:[wear.vest,wear.helmet],2:[wear.lamp],3:[wear.vest],4:[wear.lamp,wear.vest,wear.helmet],5:[wear.goggles]}),people:[[-15.5,'raise'],[-12.6,'wave'],[-6.5,'raise'],[5.4,'talk'],[8,'raise'],[14.6,'waveOff']].map(([x,clip],i)=>({at:[x,crown(x),.3],yaw:clip==='talk'?1.2:0,look:i,acts:[{do:clip},{p:contact+.001+.0003*i,do:'cheer',yaw:0}]}))};
+ for(const x of [-15.5,-6.5,8])lamp(V(K,x+.5,crown(x)+5,.6),shot,.956);
 
  // --- the roofs of the yard. A wave of lamps runs ahead of the rider
  const roofs=sheds.filter(({side,j})=>j>3||side<0&&j===3).map(shed=>({...shed,still:site(course,shed.p,shed.x,-4),now:new T.Matrix4()}));
@@ -172,7 +174,7 @@ export function theNightShift(context){
   s.sign({w:13.4,h:3.6,at:[0,8.4,-2.3],px:34,plate:'#141c33',rim:'#ffb45e',lines:[{text:'DINNER AT SEVEN',color:'#ffe9b8',font:'round',size:.44},{text:'ANY SEVEN',color:'#92f9ff',font:'round',size:.3}]});
   bulbs(s,[-6,6.2,-2.4],[6,6.2,-2.4],9,{sag:.5,r:.2});
  });
- const farewell={when:[.955,1],on:F,home:.997,looks:dress(8,947,{0:[wear.lamp],1:[wear.child],3:[wear.lamp],5:[wear.apron],6:[wear.lamp]}),people:[[-5.2,1,'raise'],[-3.4,-.4,'rock'],[-1.6,1.2,'waveOff'],[.2,-.6,'raise'],[1.8,1.1,'wave',2.1],[3.5,-.2,'clap'],[5,1.2,'raise'],[.9,2.2,'cheer',2.05]].map(([x,z,clip,size],i)=>({at:[x,0,z],yaw:-.15+.1*(i%3),look:i,size,acts:[{do:clip}]}))};
+ const farewell={when:[.946,1],on:F,home:.997,looks:dress(8,947,{0:[wear.lamp],1:[wear.child],3:[wear.lamp],5:[wear.apron],6:[wear.lamp]}),people:[[-5.2,1,'raise'],[-3.4,-.4,'rock'],[-1.6,1.2,'waveOff'],[.2,-.6,'raise'],[1.8,1.1,'wave',2.1],[3.5,-.2,'clap'],[5,1.2,'raise'],[.9,2.2,'cheer',2.05]].map(([x,z,clip,size],i)=>({at:[x,0,z],yaw:-.15+.1*(i%3),look:i,size,acts:[{do:clip}]}))};
  for(const [x,z] of [[-5.2,1],[.2,-.6],[5,1.2]])lamp(V(F,x+.5,5,z+.4),.955,1);
 
  // Across from them is the last signal of the line, and whoever looks after it.

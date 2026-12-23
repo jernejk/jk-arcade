@@ -22,9 +22,9 @@ const draw=c.scenery({course:c,group,camera:new PerspectiveCamera(60,1,1,1100),r
 const pose=(p,t=p*lapTime)=>{race.me.s=p*c.length;race.me.x=0;draw(t,1/60,{s:p*c.length});group.updateMatrixWorld(true)};
 pose(0);
 const layers=['Prior timeline scenery','Heist timeline scenery'].map(name=>group.getObjectByName(name));
-const places=[[0,'The avenue',-.1,.105],[0,'The river',.068,.147],[0,'The hill towns',.116,.326],[0,'The airfield',.262,.4445],
- [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Night whirls',.79,.915],[0,'The night shift',.845,1],
- [1,'Clockmakers’ Row',.996,1.128],[1,'Night ferries',1.088,1.2255],[1,'The return',1.2195,1.269],[1,'The muster',1.269,1.329]]
+const places=[[0,'The avenue',-.1,.105],[0,'The river',.068,.147],[0,'The hill towns',.094,.326],[0,'The airfield',.222,.4445],
+ [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Night whirls',.7825,.915],[0,'The night shift',.82,1],
+ [1,'Clockmakers’ Row',.996,1.128],[1,'Night ferries',1.01,1.2255],[1,'The return',1.22,1.269],[1,'The muster',1.269,1.329]]
  .map(([lap,name,from,to])=>({name,from,to,lap,root:layers[lap].children.find(o=>o.name===name)}));
 const crowds=layers.map(layer=>layer.children.filter(o=>o.isInstancedMesh&&/^(First|Second) lap · /.test(o.name)));
 const mine=[...places.map(({root})=>root),...crowds.flat()];
@@ -61,6 +61,17 @@ function lens(aspect){
 }
 const aspects={desktop:16/9,phone:390/844};
 const framed=(at,cam)=>{const q=at.clone().project(cam);return Math.abs(q.x)<.97&&Math.abs(q.y)<.97&&Math.abs(q.z)<1};
+// Can the rider see somebody? At least eight pixels high in a picture of 1080, and not behind
+// a wall that is there right now.
+const walls=[];group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.opticalOnly&&!o.material?.transparent)walls.push(o)});
+const look=new Raycaster(),eye=new Vector3(),chest=new Vector3();
+function seen({matrix,size},cam,solid){
+ chest.set(0,.7,0).applyMatrix4(matrix);if(!framed(chest,cam))return false;
+ const far=chest.distanceTo(eye.copy(cam.position));
+ if(size*1.8/far/Math.tan(cam.fov*Math.PI/360)*540<8)return false;
+ look.camera=cam;look.far=far-1.5;look.set(eye,chest.sub(eye).normalize());
+ return !look.intersectObjects(solid,false).length;
+}
 
 test('every place is there for its own part of the ride, and costs nothing anywhere else',()=>{
  for(const {name,root} of places)assert.ok(root,name);
@@ -148,6 +159,33 @@ test('nobody jumps from one pose or place to another',t=>{
  assert.ok(most<.35,most+' '+at);
 });
 
+test('nobody comes or goes in the middle of a picture, only with a cut or from far away',t=>{
+ const step=4e-4,sudden=[];let changes=0;
+ const frame=p=>{pose(p);const {kind,stop}=guide.shot;return {shot:kind+(stop?.title??''),all:living(),cams:Object.values(aspects).map(lens),solid:walls.filter(shown)}};
+ // Whoever is on the way somewhere is still close by a sixtieth of a second later. A bird gets farther.
+ const missing=(who,list)=>!list.some(({label,at})=>label===who.label&&at.distanceTo(who.at)<(/^birds/.test(label)?4:1));
+ // The lap changes in the middle of a light, so nobody is compared across the line.
+ for(const [from,to] of [[0,.4445],[.7,1],[1,late[1]]]){
+  const count=p=>{pose(p);return living().length};let n=count(from);
+  for(let p=from+step;p<to;p+=step){
+   const was=n;n=count(p);if(n===was)continue;
+   // Somebody has come or gone. In the compound everybody else is simply there again, in a
+   // flash of gold, and that is the story.
+   if(p>1.236&&p<1.241)continue;
+   changes++;let a=frame(p-step);
+   for(let i=1;i<=4;i++){
+    const b=frame(p-step+i*step/4);
+    if(a.shot===b.shot)for(const [one,other,what] of [[b,a,' comes at '],[a,b,' goes at ']])for(const who of one.all)
+     if(missing(who,other.all)&&one.cams.some(cam=>seen(who,cam,one.solid)))sudden.push(who.label+what+p.toFixed(4));
+    a=b;
+   }
+  }
+ }
+ t.diagnostic(changes+' times somebody comes into view or is left behind');
+ assert.deepEqual(sudden,[]);
+ assert.ok(changes>150,'looked at '+changes);
+});
+
 test('nobody sinks into what they stand on, whatever they do',()=>{
  const sole=rig.size.sole;
  for(const [name,{start,frames}] of Object.entries(rig.clips)){
@@ -197,23 +235,12 @@ test('the places take few draws, on a desktop and on an upright phone',t=>{
 });
 
 test('no drive past these places has two frames in a row without somebody alive in them',t=>{
- const ray=new Raycaster(),eye=new Vector3(),chest=new Vector3();
- const walls=[];group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.opticalOnly&&!o.material?.transparent)walls.push(o)});
  for(const [from,to] of [early,late]){
   const empty={desktop:[],phone:[]};
   for(let i=0;i<60;i++){
    pose(from+(i+.5)*(to-from)/60);
    const all=living(),solid=walls.filter(shown);
-   for(const [name,aspect] of Object.entries(aspects)){
-    const cam=lens(aspect),half=Math.tan(cam.fov*Math.PI/360);eye.copy(cam.position);ray.camera=cam;
-    // Big enough to see, in the picture, and not behind a wall.
-    const seen=all.map(who=>({...who,far:who.at.distanceTo(eye)})).filter(({size,far})=>size*.55/far/half>.0045).sort((a,b)=>a.far-b.far).some(({matrix})=>{
-     chest.set(0,.7,0).applyMatrix4(matrix);if(!framed(chest,cam))return false;
-     ray.far=chest.distanceTo(eye)-1.5;ray.set(eye,chest.sub(eye).normalize());
-     return !ray.intersectObjects(solid,false).length;
-    });
-    if(!seen)empty[name].push(i);
-   }
+   for(const [name,aspect] of Object.entries(aspects)){const cam=lens(aspect);if(!all.some(who=>seen(who,cam,solid)))empty[name].push(i)}
   }
   t.diagnostic(from+'–'+to+': '+Object.entries(empty).map(([name,list])=>list.length+' empty frames of 60 on the '+name).join(', '));
   for(const [name,list] of Object.entries(empty))for(let i=1;i<list.length;i++)assert.ok(list[i]-list[i-1]>1,name+' frames '+list[i-1]+' and '+list[i]+' of '+from+'–'+to+' are empty');
@@ -250,7 +277,7 @@ test('nothing of the Row stands before the six stones or the big reversing clock
 });
 
 test('one points-keeper is on watch at eight places, and never two in one picture',t=>{
- const posts=[[.034,.101],[.18,.2215],[.249,.3245],[.318,.386],[.75,.812],[.947,1],[1.094,1.1465],[1.2195,1.269]],step=.002,metres=5453*step/34;
+ const posts=[[.033,.101],[.148,.2215],[.249,.3245],[.32,.386],[.75,.812],[.947,1],[1.094,1.1465],[1.22,1.269]],step=.002,metres=5453*step/34;
  const inView=(who,cam)=>framed(world(who,'head'),cam);
  const long=posts.map(([from,to])=>span(from+1e-4,to-1e-4,step).reduce((sum,p)=>{pose(p);const list=living(/points-keeper/);return Object.values(aspects).map((aspect,i)=>sum[i]+(list.some(who=>inView(who,lens(aspect)))?metres:0))},[0,0]));
  t.diagnostic('seconds in the picture, desktop and phone: '+long.map(pair=>pair.map(v=>v.toFixed(1)).join('/')).join(', '));

@@ -140,7 +140,9 @@ void main(){
 }
 
 export function theAirfield(context){
- const field=place(context,'The airfield',{from:.262,to:.4445,seed:31,wind:[1.4,.3,.4]}),{pen,air,course,root}=field;
+ // Right after the cut from the rising town nothing of this is in the picture yet. What flies
+ // or drives comes with the cut at .32, so that nobody sees it switched on.
+ const field=place(context,'The airfield',{from:.222,to:.4445,seed:31,wind:[1.4,.3,.4]}),{pen,air,course,root}=field,cut=.32;
  const A=site(course,doomMarks.airport),home=A.clone().invert(),north=heading(course,doomMarks.airport),V=(x,y,z,m=A)=>new T.Vector3(x,y,z).applyMatrix4(m);
  // From story distance and metres beside the road to a place on the apron, and back.
  const spare=new T.Vector3(),spot=(q,x,h=0,out=[])=>{ground(course,q,x,0,spare).applyMatrix4(home);out[0]=spare.x;out[1]=deck(spare.z)+h;out[2]=spare.z;return out},bend=q=>heading(course,q)-north;
@@ -192,7 +194,7 @@ export function theAirfield(context){
  const brave={a:0xffb648,b:0x35406a,c:0xe0a57c,wear:[wear.helmet,wear.vest,wear.coat]},crewLooks=[brave,{...brave,c:0x9a6242},{...brave,a:0xff8a5a,c:0xf3c7a2},{...brave,c:0x6f4430},{...brave,a:0xff8a5a,c:0xc98a5e,wear:[wear.helmet,wear.vest,wear.goggles]},{...brave,wear:[wear.helmet,wear.vest,wear.phone]}];
  // Two ride on the step at the back. When it stops, they all get behind it.
  const cover=[[-4.7,-5.4],[-4.5,-2.8],[-4.9,.2],[-4.6,2.9],[-5.2,5.4]];
- const crew={when:[.317,.413],on:rig,home:.366,looks:crewLooks,people:[
+ const crew={when:[cut,.413],on:rig,home:.366,looks:crewLooks,people:[
   {at:[-1.35,1.3,-8.4],yaw:.1,look:0,size:2.7,acts:[{do:'press'},{p:.3752,do:'dash',to:[[-3.6,0,-9.4],[cover[0][0],0,cover[0][1]]],speed:6,yaw:1.1,then:'cower'},{p:.3797,do:'duck',once:true,rate:.8},{p:.3885,do:'cower'},{p:.3985,do:'lookUp',yaw:.95}]},
   {at:[1.35,1.3,-8.4],yaw:PI-.3,look:1,size:2.7,acts:[{do:'waveOff'},{p:.3754,do:'dash',to:[[0,0,-10.4],[-3.8,0,-9],[cover[1][0],0,cover[1][1]]],speed:7,yaw:.9,then:'lean'},{p:.3799,do:'cower'},{p:.3985,do:'cheer',yaw:.95}]},
   ...[2,3,4].map((look,i)=>({at:[-.6,.6,5.2],yaw:-PI/2,look,size:2.7,when:[.3753+.0006*i,.413],acts:[{do:'run',p:.3753+.0006*i,to:[[-3.4,0,5],[cover[4-i][0],0,cover[4-i][1]]],speed:6.5,yaw:[.7,1.2,.9][i],then:['pointUp','lean','warn'][i]},{p:.3798+.0002*i,do:'cower',yaw:[.7,1.2,.9][i]},{p:.3986,do:['cheer','heave','lookUp'][i],yaw:.95}]}))
@@ -200,18 +202,18 @@ export function theAirfield(context){
 
  // Away from it, towards the rider.
  const run=(q,x,look,how,speed=5.8,then='cower',more={})=>({at:spot(q,x),home:q-.012,yaw:bend(q)+PI,look,...more,acts:[{do:['lookUp','pointUp','talk'][look%3]},{p:q-.031,do:how,to:[spot(q-.004,x+(look%2?1.6:-1.2)),spot(q-.0115,x+(look%3-1)*2)],speed,then}]});
- const rushing={when:[.308,.374],on:A,looks:dress(18,431,{1:[wear.vest],2:[wear.child],4:[wear.bag],5:[wear.vest,wear.helmet],7:[wear.vest],9:[wear.child],10:[wear.bag],12:[wear.vest,wear.helmet],14:[wear.pack],16:[wear.vest]}),people:[
+ const rushing={when:[.285,.374],on:A,looks:dress(18,431,{1:[wear.vest],2:[wear.child],4:[wear.bag],5:[wear.vest,wear.helmet],7:[wear.vest],9:[wear.child],10:[wear.bag],12:[wear.vest,wear.helmet],14:[wear.pack],16:[wear.vest]}),people:[
   run(.3445,-32,0,'flee'),run(.3462,-34.5,2,'cradle',4.8),run(.3478,-31.5,5,'dash',6.6),run(.3525,-29.5,4,'lug',4.6),run(.3546,-33,1,'scurry',5),run(.3578,-29,6,'flee',6),run(.359,-31,8,'run',5.6,'cower',{size:2.1}),run(.3634,-33,12,'dash',6.4),run(.3655,-30,9,'cradle',5),
   run(.3402,28,3,'flee',5.4),run(.3455,29,7,'dash',6.4),run(.3512,28.5,10,'lug',4.4),run(.3567,24,13,'flee',6),run(.3575,26.6,15,'scurry',5),run(.3618,23,11,'run',5.8),run(.3631,25.4,17,'flee',5.8),run(.367,22.6,14,'dash',6.2)
  ]};
  // Somebody will not leave without that suitcase. Somebody else sits down on his.
- const stayed={when:[.315,.374],on:A,looks:dress(8,443,{0:[wear.vest],2:[wear.vest,wear.helmet],3:[wear.bag],5:[wear.vest],6:[wear.phone]}),people:[
+ const stayed={when:[.285,.374],on:A,looks:dress(8,443,{0:[wear.vest],2:[wear.vest,wear.helmet],3:[wear.bag],5:[wear.vest],6:[wear.phone]}),people:[
   [.3369,27.4,'heave',2.2],[.3376,30,'pointUp',PI],[.3425,27.4,'warn',-.1],[.348,28,'sit',-.5],[.3489,30.4,'talk',-2.2],[.3552,-27,'warn',.15],[.3601,26,'film',PI-.2],[.3536,27,'waveOff',-.2]
  ].map(([q,x,clip,yaw],i)=>({at:spot(q,x,clip==='sit'?1.5:0),home:q-.012,yaw:bend(q)+yaw,look:i,acts:[{do:clip}]}))};
  at(.348,28,-.5,s=>suitcase(s,0,0,0,0,0x9c5b38,1,.62));
  // On the ledge of the terminals, with their noses to the glass, or their backs.
  const ledge=[-1,1].flatMap((side,j)=>[92,88,84,56,52,47.6,20,15,10].map((z,i)=>({at:[side*(i%3===1?107:109),11.65,z+j*7],home:.35,yaw:-side*PI/2+(i%3-1)*.4,look:j*9+i,size:2.8,acts:[{do:['press','pointUp','film','hug','press','cower','phone','press','warn'][(i+j*4)%9]}]})));
- const watching={when:[.322,.3685],on:A,home:.35,looks:dress(18,457,{2:[wear.phone],6:[wear.phone],8:[wear.vest],11:[wear.child],15:[wear.phone]}),people:ledge};
+ const watching={when:[cut,.3685],on:A,home:.35,looks:dress(18,457,{2:[wear.phone],6:[wear.phone],8:[wear.vest],11:[wear.child],15:[wear.phone]}),people:ledge};
 
  // --- .363 to .401: round the two of them ----------------------------------------------------------------
  // A cart that fell over, with two behind it and one who still films.
@@ -224,7 +226,7 @@ export function theAirfield(context){
   // What holds the airship.
   for(const {x,y,z} of winch){s.block(0xffb648,x,y+1.6,z,6,3.2,5);s.drum(ink,x,y+3.2,z,1.6,1.6,1.4,7);s.block('#ff5a4a',x+2.4,y+3.7,z+1.6,.8,.9,.8)}
  });
- const hidden={when:[.355,.402],on:A,home:.382,looks:dress(4,467,{0:[wear.vest],1:[wear.phone],2:[wear.vest,wear.helmet]}),people:[
+ const hidden={when:[.331,.402],on:A,home:.382,looks:dress(4,467,{0:[wear.vest],1:[wear.phone],2:[wear.vest,wear.helmet]}),people:[
   {at:[25.4,deck(61),61],yaw:PI-.2,look:0,acts:[{do:'pointUp'},{p:.3797,do:'cower'},{p:.399,do:'raise'}]},{at:[29.6,deck(62),62],yaw:PI+.1,look:1,acts:[{do:'film'},{p:.3798,do:'duck',once:true,rate:.7},{p:.3868,do:'film'}]},{at:[22.4,deck(63.5),63.5],yaw:PI-.1,look:2,acts:[{do:'warn'},{p:.38,do:'cower'},{p:.3988,do:'cheer'}]}
  ]};
  const sock=field.fleet('Windsock',s=>{const ring=(z,r)=>[0,1,2,3,4,5].map(i=>[r*cos(i*TAU/6),r*sin(i*TAU/6),z]);s.hull(0xffffff,ring(0,1),ring(1,.84),false)},6,{tints:[0xff6a3a,0xfff4e6]});
@@ -252,7 +254,7 @@ export function theAirfield(context){
  // What it throws out to go up faster, on striped silk.
  const drops=[[-66,-64,132,.33],[4,24,118,.327],[-30,-14,140,.334],[-98,-118,74,.332],[104,-126,82,.329],[2,186,74,.316],[34,148,62,.312],[-40,116,66,.318]];
  // And once more when it has got loose: these hang over the road behind the airfield.
- const late=[[.4192,24,56],[.4238,-13,84],[.4312,8,66],[.4396,-36,88]].map(([p,x,top])=>ground(course,p,x,top).applyMatrix4(home));
+ const above=[.4192,.4238,.4312,.4396],late=[[24,56],[-13,84],[8,66],[-36,88]].map(([x,top],i)=>ground(course,above[i],x,top).applyMatrix4(home));
  const silk=field.fleet('Parcels on silk',s=>{
   const ring=(r,y)=>Array.from({length:8},(_,i)=>[r*cos(i*TAU/8),y,r*sin(i*TAU/8)]),a=ring(5.4,8),b=ring(3.7,10.6);
   for(let i=0;i<8;i++){const j=(i+1)%8,c=i%2?0xfff0d2:0xff6f59;s.face(c,a[i],b[i],b[j],a[j]);s.face(c,b[i],[0,11.8,0],b[j]);if(i%2)s.stick(0xffe9c0,a[i],[0,1.7,0],.12)}
@@ -304,7 +306,7 @@ export function theAirfield(context){
   s.sign({w:19,h:3,at:[0,lift+11.9,3],px:26,plate:'#17324a',rim:'#ffcf7a',lines:[{text:'GATE 13½ · PLEASE REMAIN CALM',color:'#ffeec4',font:'round',size:.46}]});
   s.block(0x2f8f96,3,lift+.9,-5.4,8,.4,1.6);s.block(0x2f8f96,3,lift+1.9,-6.1,8,1.8,.3);
  });
- const noses={when:[.384,.43],on:G,home:.4,looks:dress(12,479,{2:[wear.child],4:[wear.phone],7:[wear.bag],9:[wear.phone],11:[wear.broom,wear.apron]}),people:[
+ const noses={when:[.363,.43],on:G,home:.4,looks:dress(12,479,{2:[wear.child],4:[wear.phone],7:[wear.bag],9:[wear.phone],11:[wear.broom,wear.apron]}),people:[
   [-12.6,'press'],[-10.4,'press',.1,2.1],[-7.4,'pointUp'],[-4.6,'press'],[-1.4,'film'],[1.4,'press'],[4.4,'press',-.2,2.05],[6.8,'hug',.6],[9,'waveOff'],[12.4,'press']
  ].map(([x,clip,yaw=0,size],i)=>({at:[x,lift,clip==='press'?.2:-.5],yaw,look:i,size,acts:[{do:clip}]})).concat([
   // One has slept through all of it, and one has a floor to do.
@@ -312,24 +314,24 @@ export function theAirfield(context){
  ])};
  // The bus and its queue. Nobody pushes in.
  at(.4216,27.6,.06,s=>{loaf(s,{crust:0x2f8f96,crumb:0xfff0d2,band:0xe2574f});s.sign({w:1.94,h:.42,at:[0,2.06,4.16],px:120,plate:'#1d1833',rim:'#ffcf7a',lines:[{text:'ANYWHERE BUT HERE',color:'#8ff0d8',font:'mono',size:.56}]})});
- const queue={when:[.386,.43],on:A,looks:dress(9,487,{0:[wear.vest],1:[wear.bag],3:[wear.child],4:[wear.bag],6:[wear.pack],7:[wear.phone]}),people:[['direct',-.5],['trudge0',PI],['talk',PI-.4],['hug',PI],['phone',PI/2],['lookUp',.2],['talk',PI+.5],['film',0],['warn',0]].map(([clip,yaw],i)=>({at:spot(.4226-.00062*i,21.7+.5*(i%2)),home:.41,yaw:bend(.42)+yaw,look:i,acts:[{do:clip==='trudge0'?'idle':clip}]}))};
+ const queue={when:[.363,.43],on:A,looks:dress(9,487,{0:[wear.vest],1:[wear.bag],3:[wear.child],4:[wear.bag],6:[wear.pack],7:[wear.phone]}),people:[['direct',-.5],['trudge0',PI],['talk',PI-.4],['hug',PI],['phone',PI/2],['lookUp',.2],['talk',PI+.5],['film',0],['warn',0]].map(([clip,yaw],i)=>({at:spot(.4226-.00062*i,21.7+.5*(i%2)),home:.41,yaw:bend(.42)+yaw,look:i,acts:[{do:clip==='trudge0'?'idle':clip}]}))};
  // FOLLOW ME, QUICKLY.
  const guide=field.actor('The follow-me cart',s=>{mule(s);for(const d of [-1,1])s.stick(ink,[d*.6,.9,-.9],[d*.6,2.2,-.9],.09);s.sign({w:2.5,h:.96,at:[0,2.5,-.98],yaw:PI,px:110,plate:'#ffcf4a',rim:'#3a1d2a',lines:[{text:'FOLLOW ME',color:'#3a1d2a',font:'round',size:.44},{text:'QUICKLY',color:'#c23c4a',font:'round',size:.3}]})},{sheet:512});
  const pace=2.2,led=p=>.4172+(p-.4)*lapTime*pace/course.length;
- const behind={when:[.386,.43],on:A,looks:dress(7,499,{0:[wear.bag],2:[wear.child],4:[wear.bag],5:[wear.pack]}),people:[[-.0016,-22,'lug'],[-.0019,-24.4,'walk'],[-.0025,-22.6,'carryOn'],[-.0028,-25,'walk'],[-.0034,-22.4,'trudge'],[-.0039,-24,'jog'],[-.0043,-22.2,'walk']].map(([back,x,clip],i)=>({at:spot(led(.38)+back,x),home:.41,yaw:bend(.415)+PI,look:i,size:i===3?2.1:undefined,acts:[{do:clip,p:.38,to:[spot(led(.44)+back,x)],speed:pace}]}))};
+ const behind={when:[.363,.43],on:A,looks:dress(7,499,{0:[wear.bag],2:[wear.child],4:[wear.bag],5:[wear.pack]}),people:[[-.0016,-22,'lug'],[-.0019,-24.4,'walk'],[-.0025,-22.6,'carryOn'],[-.0028,-25,'walk'],[-.0034,-22.4,'trudge'],[-.0039,-24,'jog'],[-.0043,-22.2,'walk']].map(([back,x,clip],i)=>({at:spot(led(.363)+back,x),home:.41,yaw:bend(.415)+PI,look:i,size:i===3?2.1:undefined,acts:[{do:clip,p:.363,to:[spot(led(.44)+back,x)],speed:pace}]}))};
  // The three who were told to hold on to the airship.
- const letGo={when:[.402,.4445],on:A,home:.425,looks:dress(3,509,{0:[wear.vest,wear.helmet],1:[wear.vest],2:[wear.vest,wear.cap]}),people:[[59.4,-247.6,'lookUp',-2.5],[62.6,-250,'pointUp',-2.2],[71.2,-251.6,'wave',-2.6]].map(([x,z,clip,yaw],i)=>({at:[x,deck(z),z],yaw,look:i,acts:[{do:clip}]}))};
+ const letGo={when:[.401,.4445],on:A,home:.425,looks:dress(3,509,{0:[wear.vest,wear.helmet],1:[wear.vest],2:[wear.vest,wear.cap]}),people:[[59.4,-247.6,'lookUp',-2.5],[62.6,-250,'pointUp',-2.2],[71.2,-251.6,'wave',-2.6]].map(([x,z,clip,yaw],i)=>({at:[x,deck(z),z],yaw,look:i,acts:[{do:clip}]}))};
  // Birds sit on the lamps of the runway. The first landing gets them up, right over the road.
  const start=i=>[[-20.5,52],[-22,45],[20.6,60],[21.6,50],[-21,63],[22.4,42],[-20.4,38],[20.8,69],[-23,56],[23,64]][i%10];
  const gulls={looks:flock.gull,people:[
-  ...Array.from({length:10},(_,i)=>{const [x,z]=start(i),d=Math.sign(x),h=.95+deck(z);return {at:[x,h,z],on:A,home:.38,look:i%2,size:3.4+.2*(i%3),when:[.352,.392],yaw:i*1.7,acts:[{do:i%3?'perch':'peck'},{p:beat.land+.0002*(i%4),do:'flap',to:[[x+d*2,h+9,z+5],[x-d*(6+i),20+i%5*2,z+26],[-d*(4+3*i),30+i%4*4,z+80],[-d*(20+3*i),44,z+150]],speed:25+i}]}}),
-  ...[[.4186,-27.1,3],[.4187,-25.6,3.1],[.4243,-27.4,3.4],[.4243,27.1,3.4],[.4244,28.8,3.4],[.43,-26.4,3.6]].map(([q,x,h],i)=>({at:spot(q,x,h+.45),on:A,home:.41,look:i%2,size:3.2,when:[.386,.4445],yaw:i*2,acts:[{do:i%2?'peck':'perch'},{p:q-.0085,do:'flap',to:[spot(q+.004,x*1.5,16),spot(q+.016,x*2.6,40)],speed:22}]}))
+  ...Array.from({length:10},(_,i)=>{const [x,z]=start(i),d=Math.sign(x),h=.95+deck(z);return {at:[x,h,z],on:A,home:.38,look:i%2,size:3.4+.2*(i%3),when:[.329,.392],yaw:i*1.7,acts:[{do:i%3?'perch':'peck'},{p:beat.land+.0002*(i%4),do:'flap',to:[[x+d*2,h+9,z+5],[x-d*(6+i),20+i%5*2,z+26],[-d*(4+3*i),30+i%4*4,z+80],[-d*(20+3*i),44,z+150]],speed:25+i}]}}),
+  ...[[.4186,-27.1,3],[.4187,-25.6,3.1],[.4243,-27.4,3.4],[.4243,27.1,3.4],[.4244,28.8,3.4],[.43,-26.4,3.6]].map(([q,x,h],i)=>({at:spot(q,x,h+.45),on:A,home:.41,look:i%2,size:3.2,when:[.363,.4445],yaw:i*2,acts:[{do:i%2?'peck':'perch'},{p:q-.0085,do:'flap',to:[spot(q+.004,x*1.5,16),spot(q+.016,x*2.6,40)],speed:22}]}))
  ]};
 
  const people=field.folk('People of the airfield',[gallery,crew,rushing,stayed,watching,hidden,noses,queue,behind,letGo],{seed:17});
  const sky=field.folk('Birds of the airfield',[gulls],{shape:birds(),wardrobe:[],seed:19});
  // One of the parcels has a passenger, who has already begun to write.
- const seated=drops.length-1,lid=new T.Matrix4(),keeper=onWatch(field,{when:[.318,.386],on:lid,moves:true,home:.352,at:[-.2,1.55,.95],acts:[{do:'jot'}]});
+ const seated=drops.length-1,lid=new T.Matrix4(),keeper=onWatch(field,{when:[cut,.386],on:lid,moves:true,home:.352,at:[-.2,1.55,.95],acts:[{do:'jot'}]});
  field.close();burst.close(context.scene);
  // The lamp on the engine, and one for the gate.
  const beacon=field.light('#5aa8ff',26),lounge=field.light('#ffbe70',30);
@@ -347,11 +349,10 @@ export function theAirfield(context){
   if(!field.set(p,t))return false;
   const q=held(p);
   burst.set(t,p);
-  for(const mesh of mules.list)mesh.visible=p>.305&&p<.366;
-  for(const mesh of wagons.list)mesh.visible=p>.305&&p<.366;
-  if(p>.32&&p<.366){mules.set(4,ringTug(0,t));for(let i=0;i<3;i++)wagons.set(8+i,ringTug(i+1,t))}
+  const luggage=p>=.285&&p<.366;for(const {list} of [mules,wagons])for(const mesh of list)mesh.visible=luggage;
+  if(luggage){mules.set(4,ringTug(0,t));for(let i=0;i<3;i++)wagons.set(8+i,ringTug(i+1,t))}
 
-  engine.visible=p>.317&&p<.413;
+  engine.visible=p>=cut&&p<.413;
   if(engine.visible){
    drive(p,way);const {at:[x,y,z],yaw,w}=way,brake=w>0&&w<1?sin(PI*w):0;
    engine.position.set(x,y,z).applyMatrix4(A);engine.rotation.order='YXZ';engine.scale.setScalar(big);
@@ -369,9 +370,11 @@ export function theAirfield(context){
    m.compose(P,turned,size.set(r,r,1.55));sock.set(i,m.premultiply(A));P.addScaledVector(Q,1.5);
   }
 
-  ship.visible=p>.318;for(const mesh of ropes.list)mesh.visible=p>.318;
+  ship.visible=p>=cut;for(const mesh of ropes.list)mesh.visible=p>=cut;
   if(ship.visible){
    parcel(q,t,posture);ship.position.set(posture.x,posture.y,posture.z).applyMatrix4(A);ship.rotation.set(posture.roll,north+posture.yaw,posture.pitch);
+   // By now it is above the picture. Only its shadow is still on the road, and goes slowly.
+   ship.scale.setScalar(1.001-ramp(p,.436,.4442));
    const s=loose(q);
    hook(1,q,t,E[0]);
    // Its last rope slips off the winch a little later, and it takes it along.
@@ -391,21 +394,25 @@ export function theAirfield(context){
    }
   }
   // The last three come down beside the road behind the rider, and nobody waits for them.
-  for(const mesh of silk.list)mesh.visible=p>.3;
-  const float=(i,x,h,z,fallen)=>{
+  for(const mesh of silk.list)mesh.visible=p>=cut;
+  const float=(i,x,h,z,fallen,big=1.05)=>{
    P.set(x+3*sin(t*.31+i)+1.7*fallen,h-4.4*fallen,z+2*cos(t*.27+i));if(i<drops.length)P.y=max(2,P.y)+deck(z);
-   m.compose(P,turned.setFromEuler(euler.set(.11*sin(t*.9+i*2),i+.1*t,.09*cos(t*.7+i))),size.setScalar(1.05));silk.set(i,m.premultiply(A));
+   m.compose(P,turned.setFromEuler(euler.set(.11*sin(t*.9+i*2),i+.1*t,.09*cos(t*.7+i))),size.setScalar(big));silk.set(i,m.premultiply(A));
   };
   for(let i=0;i<drops.length;i++){
    if(p>(i>4?.386:.415)){silk.hide(i);continue}
    const [x,z,top,since]=drops[i];float(i,x,top,z,(q-since)*lapTime);
    if(i===seated)lid.copy(m);
   }
-  // The cut back to the rider hides that the others were not there before.
-  for(let i=0;i<late.length;i++){const k=drops.length+i,{x,y,z}=late[i];if(p<.4012)silk.hide(k);else float(k,x,y,z,(q-.4012)*lapTime)}
+  // The cut back to the rider hides that the others were not there before. Once they are
+  // overhead and out of the picture, their shadows leave the road the same way as the ship's.
+  for(let i=0;i<late.length;i++){
+   const k=drops.length+i,{x,y,z}=late[i],big=1.05*(1-ramp(p,above[i]-.0015,above[i]+.004));
+   if(p<.4012||!big)silk.hide(k);else float(k,x,y,z,(q-.4012)*lapTime,big);
+  }
   keeper(t,p);
 
-  guide.visible=p>.386&&p<.43;
+  guide.visible=p>=.363&&p<.43;
   if(guide.visible){const here=led(p);guide.position.fromArray(spot(here,-23,0,kerb)).applyMatrix4(A);guide.rotation.set(0,heading(course,here)+PI+.05*sin(t*1.3),0);guide.scale.setScalar(U)}
 
   // Too far away to see, until .312.

@@ -101,7 +101,7 @@ export function quietCity(context){
   s.block('#ffe2a0',.62,1.64,0,.1,.26,.1);s.face(0xfff4e6,[-.3,1.02,.3],[.3,1.02,.3],[.28,1.4,.28],[-.28,1.4,.28]);
   crate(s,-1.9,0,.3,.55,plank,.3);
  },U);
- const music={when:[.765,.811],people:[
+ const music={when:[.7625,.811],home:.8125,people:[
   {at:[.80483,-21.85,floor],yaw:PI/2-.75+PI,look:0,acts:[{do:'piano'}]},
   {at:[.8038,-24.6,floor],yaw:-2.2,look:1,acts:[{do:'clap'}]},{at:[.8036,-22.4,floor],yaw:3,look:2,acts:[{do:'dance'}]},{at:[.804,-19.8,floor],yaw:2.2,look:3,acts:[{do:'dance'}]},
   {at:[.8066,-20.6,floor],yaw:-.2,look:4,acts:[{do:'lean'}]},{at:[.80605,-26.4,.75],yaw:.7,look:5,acts:[{do:'sit'}]},{at:[.8031,-20.6,floor],yaw:2.7,look:6,acts:[{do:'film'}]}
@@ -109,7 +109,7 @@ export function quietCity(context){
  for(const [p,tone,i] of [[.8009,0x6a5380,0],[.8094,0x4b6a86,1]])town.at(p,-29.4,floor,left,s=>{const {porch:q}=home(s,{tone,floors:3,seed:21+i,d:1.6,roof:'gable'});porch(s,q,p)},U);
 
  // --- .8118 to .8182: the cross street is under water, and somebody has tied up a boat
- const water={when:[.775,.824],looks:dress(2,61),people:[{at:[.8171,29.6,floor-.35],yaw:-2.4,look:0,acts:[{do:'sit'}]},{at:[.81895,25.4,floor],yaw:-.2,look:1,acts:[{do:'waveOff'}]}]};
+ const water={when:[.766,.824],looks:dress(2,61),people:[{at:[.8171,29.6,floor-.35],yaw:-2.4,look:0,acts:[{do:'sit'}]},{at:[.81895,25.4,floor],yaw:-.2,look:1,acts:[{do:'waveOff'}]}]};
  for(const side of [-1,1])for(let i=0;i<4;i++){
   const p=q=>.8112+.0078*q/4,x=side*17.5,y=side*62,deep=floor-.75;
   pen.face(['#16294c','#16294c','#24497a','#1c3a66'],town.point(p(i),x,deep),town.point(p(i+1),x,deep),town.point(p(i+1),y,deep),town.point(p(i),y,deep));
@@ -166,7 +166,7 @@ export function quietCity(context){
   s.block(0x9c5b38,1.9,.1,-1.4,1.5,.05,3);bench(s,2.6,-1.4,PI/2);post(s,2.5,0,.1,2.5);
  },U);
  town.at(.8415,-26.6,floor,.32,s=>s.sign({w:1.9,h:.34,at:[0,2.05,4.16],plate:'#3f2b52',lines:[{text:'BORROW · BRING BACK',color:'#ffe9b0',font:'round',size:.58}]}),U);
- const readers={when:[.79,.848],people:[
+ const readers={when:[.78,.848],people:[
   {at:[.84085,-21.4,floor],yaw:-1.3,look:0,acts:[{do:'phone'}]},{at:[.8404,-19.9,floor],yaw:-2.2,look:1,acts:[{do:'talk'}]},{at:[.8417,-20.7,floor],yaw:-1.1,look:2,acts:[{do:'note'}]},
   {at:[.843,-19.6,floor],yaw:.2,look:3,acts:[{do:'carryOn',to:[[.8385,-19.4,floor]],speed:1.7,p:.826}]},{at:[.83985,-24,floor],yaw:.7,look:4,acts:[{do:'waveOff'}]}
  ],looks:dress(5,57,{3:[wear.child],4:[wear.lamp]})};
@@ -235,7 +235,7 @@ export function quietCity(context){
   people(t,p);fur(t,p);wings(t,p);keeper(t,p);
   for(const {lamp,p:at,power} of lights)lamp.power=power*ramp(p,at-.045,at-.022)*(1-ramp(p,at+.004,at+.014));
   skiff.put(.8166,28.4,floor-.72+.09*sin(t*.9),-1.9+.05*sin(t*.6),U);skiff.rotation.z=.03*sin(t*1.1);
-  const turning=p>.79&&p<.842;for(const mesh of papers.list)mesh.visible=turning;
+  const turning=p>.765&&p<.842;for(const mesh of papers.list)mesh.visible=turning;
   if(turning)mills.forEach(([frame,x,y,size,turn,speed],i)=>{
    pose.position.set(x,y,.1);pose.rotation.set(0,0,turn+speed*t*1.5);pose.scale.setScalar(size);pose.updateMatrix();
    papers.set(i,spin.multiplyMatrices(frame,pose.matrix));

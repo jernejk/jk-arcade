@@ -76,5 +76,6 @@ export function throughTheLight({course,company}){
   return {at:[from,x,h],world:lead?undefined:new Vector3(x,h,.5).applyMatrix4(frame),yaw:lead?Math.PI:i*1.3,look:lead?6:i%6,size:lead?4:3.6+.3*(i%3),...(lead?{when:[off,1.046]}:{}),
    acts:[{do:lead?'flap':i%3?'perch':'peck'},...flight(course,marks),{p:down,do:i%4===3||lead?'peck':'perch',yaw:heading(course,end[0])-heading(course,from)+yaw}]};
  });
- return troupe(company,course,[{when:[.915,1.046],home:.96,looks:[...flock.pigeon,...flock.gull,canary],people}],{shape:birds(),wardrobe:[],seed:53});
+ // They sit there from the cut to the yard on.
+ return troupe(company,course,[{when:[.891,1.046],home:.937,looks:[...flock.pigeon,...flock.gull,canary],people}],{shape:birds(),wardrobe:[],seed:53});
 }

@@ -199,7 +199,7 @@ export function clockmakersRow(context){
   {at:at(1.0158,21.2),yaw:.1,look:3,acts:[{do:'waveOff'}]},{at:at(1.0161,19.6),yaw:-.2,look:4,size:small,acts:[{do:'cheer'}]},{at:at(1.017,24.6),yaw:.5,look:5,acts:[{do:'smith'}]},{at:at(1.0172,29),yaw:-.6,look:6,acts:[{do:'paint'}]}
  ],looks:dress(7,31,{0:[wear.lamp],3:[wear.apron],4:[wear.cap],5:[wear.hammer,wear.apron],6:[wear.broom,wear.apron]})};
  const carry=p=>[at(p,20.4),at(p-.0125,20.2)];
- const street={when:[1.0005,1.046],people:[
+ const street={when:[.999,1.046],people:[
   {at:at(1.0232,22.6),yaw:-.3,look:0,acts:[{do:'phone'}]},{at:at(1.0246,24.2),yaw:-2.5,look:1,acts:[{do:'pointUp'}]},{at:at(1.0252,22.5),yaw:-2.1,look:2,size:small,acts:[{do:'lookUp'}]},
   {at:at(1.0275,24.4),yaw:2.4,look:3,acts:[{do:'lookUp'}]},{at:at(1.0281,22.9),yaw:.2,look:4,acts:[{do:'talk'}]},{at:at(1.0286,21.6),yaw:-1,look:5,acts:[{do:'note'}]},
   {at:at(1.0312,23),yaw:2.7,look:6,acts:[{do:'direct'}]},{at:at(1.0327,21.5),yaw:2.3,look:7,acts:[{do:'lean'}]},
@@ -207,7 +207,7 @@ export function clockmakersRow(context){
   {at:carry(1.0354)[0],yaw:0,look:8,acts:[{do:'carry',to:[carry(1.0354)[1]],speed:1.9,p:1.008}]},{at:carry(1.0366)[0],yaw:0,look:9,acts:[{do:'carry',to:[carry(1.0366)[1]],speed:1.9,p:1.008}]},
   {at:at(1.0383,23.8),yaw:-.6,look:10,acts:[{do:'waveOff'}]},{at:at(1.0398,22.6),yaw:.7,look:11,acts:[{do:'toast'}]},{at:at(1.0404,24),yaw:-1.3,look:12,acts:[{do:'talk'}]}
  ],looks:dress(13,37,{0:[wear.vest],2:[wear.cap],5:[wear.goggles,wear.apron],6:[wear.broom],8:[wear.apron],9:[wear.apron],11:[wear.cup]})};
- const forge={when:[1.0005,1.046],people:[
+ const forge={when:[.999,1.046],people:[
   ...[1.0309,1.0341,1.0373].map((p,i)=>({at:at(p-.0003,-24.2),yaw:0,look:i,phase:0,tempo:1,acts:[{do:'smith'}]})),
   {at:at(1.0299,-23.6),yaw:-1.6,look:3,acts:[{do:'heave'}]},{at:at(1.0326,-21.4),yaw:2.6,look:4,acts:[{do:'carryOn',to:[at(1.0352,-20.6)],speed:1.5,p:1.012}]},{at:at(1.0358,-23.4),yaw:.9,look:5,acts:[{do:'weld'}]},
   {at:at(1.0388,-21.2),yaw:.1,look:6,size:small,acts:[{do:'shade'}]},{at:at(1.0403,-22.6),yaw:.5,look:7,acts:[{do:'note'}]},
@@ -216,14 +216,14 @@ export function clockmakersRow(context){
   {at:at(1.0282,-20.3),yaw:-1.9,look:12,acts:[{do:'pointUp'}]},{at:at(1.0288,-21.2),yaw:-1.6,look:13,size:small,acts:[{do:'lookUp'}]}
  ],looks:dress(14,41,{0:[wear.hammer,wear.apron],1:[wear.hammer,wear.apron],2:[wear.hammer,wear.apron],3:[wear.apron],5:[wear.goggles,wear.apron],6:[wear.cap],7:[wear.goggles],10:[wear.apron],11:[wear.cup],12:[wear.lamp]},{b:[0x4a3f5a,0x5a4a4a]})};
  const slow=1.75,roll=(p,x)=>({at:at(p,x),yaw:PI,acts:[{do:'push',to:[at(p+.0058,x)],speed:slow,p:1.013}]});
- const hoist={when:[1.012,1.0585],people:[
+ const hoist={when:[.999,1.0585],people:[
   {at:at(1.0484,21.4),yaw:2.7,look:0,acts:[{do:'direct'},{p:1.0312,do:'cheer'}]},{at:at(1.0489,33.6),yaw:2.4,look:1,acts:[{do:'heave'}]},{at:at(1.0484,35),yaw:2.4,look:2,acts:[{do:'heave'}]},
   {at:at(1.0476,25),yaw:3,look:3,acts:[{do:'pointUp'},{p:1.0314,do:'clap'}]},{at:at(1.0471,23.2),yaw:2.7,look:4,size:small,acts:[{do:'lookUp'},{p:1.0312,do:'duck',once:true},{p:1.0412,do:'cheer'}]},{at:at(1.0479,29.8),yaw:2.9,look:5,acts:[{do:'shade'},{p:1.0316,do:'clap'}]},
   // The pendulum: four push, one goes in front and clears the way.
   {...roll(1.0432,-20.6),look:6},{...roll(1.0432,-22.8),look:7},{...roll(1.0445,-23.6),look:8},{...roll(1.0444,-19.7),look:9},{at:at(1.0466,-20.2),yaw:PI,look:10,acts:[{do:'warn',to:[at(1.0524,-20.2)],speed:slow,p:1.013}]},
   {at:at(1.0513,-22.6),yaw:.4,look:11,acts:[{do:'waveOff'}]},{at:at(1.0521,-21),yaw:.7,look:12,acts:[{do:'talk'}]}
  ],looks:dress(13,47,{0:[wear.helmet,wear.vest],1:[wear.helmet],2:[wear.helmet],5:[wear.goggles],10:[wear.vest],11:[wear.apron]})};
- const stop={when:[1.028,1.083],people:[
+ const stop={when:[.999,1.083],people:[
   {at:at(1.0578,-26.9),yaw:1.1,look:0,acts:[{do:'phone'}]},{at:at(1.0588,-27.6),yaw:1.5,look:1,acts:[{do:'sit'}]},{at:at(1.0572,-26.4),yaw:2.2,look:2,size:small,acts:[{do:'waveOff'}]},{at:at(1.0596,-27),yaw:2.6,look:3,acts:[{do:'pointUp'}]},
   // In front of the last two houses
   {at:at(1.0706,-27.4),yaw:.5,look:14,acts:[{do:'waveOff'}]},{at:at(1.0733,-27.2),yaw:-2.4,look:15,acts:[{do:'pointUp'}]},{at:at(1.0738,-28),yaw:-2.6,look:16,size:small,acts:[{do:'lookUp'}]},{at:at(1.0759,-27.4),yaw:1.1,look:17,acts:[{do:'heave'}]},
@@ -234,7 +234,7 @@ export function clockmakersRow(context){
  ],looks:dress(18,59,{1:[wear.bag],2:[wear.cap],3:[wear.bag],9:[wear.hammer],10:[wear.helmet],11:[wear.goggles],14:[wear.apron],16:[wear.cap],17:[wear.apron]})};
  // Dockers keep their distance from the sled, and hold on to their hats when it goes.
  const apron=context.course.point(1.096,25,3.2).p.y,dock=(p,x)=>[p,x,apron-ground(context.course,p,x).y],gone=1.0945;
- const quay={when:[1.05,1.118],people:[
+ const quay={when:[1.034,1.118],people:[
   {at:dock(1.0929,35.6),yaw:.2,look:0,acts:[{do:'direct'},{p:gone,do:'duck',once:true},{p:1.1035,do:'cheer'}]},{at:dock(1.0941,37.4),yaw:-.6,look:1,acts:[{do:'heave'},{p:gone,do:'cower'},{p:1.102,do:'waveOff'}]},{at:dock(1.0948,39.2),yaw:-.8,look:2,acts:[{do:'heave'},{p:gone,do:'cower'},{p:1.1025,do:'cheer'}]},
   {at:dock(1.0921,38.8),yaw:-.4,look:3,acts:[{do:'shade'},{p:1.1,do:'waveOff'}]},{at:dock(1.0918,34.2),yaw:-.2,look:4,acts:[{do:'note'},{p:gone,do:'duck',once:true},{p:1.1035,do:'pointUp'}]},
   {at:at(1.0929,-21.6),yaw:-1.1,look:5,acts:[{do:'talk'}]},{at:at(1.0925,-19.9),yaw:-1.4,look:6,size:small,acts:[{do:'raise'}]},{at:at(1.0939,-22.4),yaw:.5,look:7,acts:[{do:'waveOff'}]},{at:at(1.0912,-21),yaw:.4,look:8,acts:[{do:'lampWalk',to:[at(1.0888,-20)],speed:1.4,p:1.062}]},{at:at(1.0952,-20.4),yaw:.3,look:9,acts:[{do:'lookUp'}]},

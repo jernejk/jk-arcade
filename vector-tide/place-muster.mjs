@@ -24,7 +24,8 @@ const up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
 // --- the compound -------------------------------------------------------------------------------
 
 export function theReturn(context){
- const town=place(context,'The return',{from:1.2195,to:1.269,seed:97}),{pen,air,course}=town,W=2;
+ // From one cut of the Director to the next.
+ const cut=1.22,ends=1.269,town=place(context,'The return',{from:cut,to:ends,seed:97}),{pen,air,course}=town;
  // The landing pad of the compound is level: x to the right, z towards the lens.
  const f=course.point(1.244,62,25),pad=new T.Matrix4().compose(f.p,new T.Quaternion().setFromAxisAngle(up,atan2(-f.forward.x,-f.forward.z)),one);
  const yard=atan2(-f.forward.x,-f.forward.z),on=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(pad),roof=12.32,gallery=8.32,porch=4.32;
@@ -52,15 +53,15 @@ export function theReturn(context){
  // --- everybody
  const R=roof,G=gallery,P=porch,H=PI/2,small=1.62;
  // Somebody who comes back at `p`: hands first, then the sky, then whoever waited.
- const back=(p,at,yaw,look,then,extra={})=>({when:[p,1.269],on:pad,home:1.244,at,yaw,size:2.02,look,acts:[{p,do:'note'},...then],...extra});
+ const back=(p,at,yaw,look,then,extra={})=>({when:[p,ends],on:pad,home:1.244,at,yaw,size:2.02,look,acts:[{p,do:'note'},...then],...extra});
  const shade=p=>({p,do:'lookUp'});
  const people=town.folk('Everybody who came back',[
   // They were here all the time. A thousandth of a lap is only a sixth of a second, so
   // whoever waited has two steps to go.
-  {when:[1.2195,1.269],on:pad,home:1.244,at:[-16.4,R+.12,-14.5],yaw:.2,size:2.02,look:0,acts:[{do:'sit'},{p:1.2364,do:'lookUp'},{p:1.2376,do:'dash',to:[[-17.6,R,-14.3]]},{p:1.2392,yaw:-H,do:'hug'},shade(1.2487),{p:1.2524,do:'flee',to:[[-29,R,-19]]},{p:1.2556,do:'cower'}]},
-  {when:[1.2195,1.269],on:pad,home:1.244,at:[17.4,R,-14.4],yaw:-.3,size:2.02,look:1,acts:[{do:'phone'},{p:1.2369,do:'lookUp'},{p:1.2381,do:'dash',to:[[18.7,R,-14.4]]},{p:1.2397,yaw:H,do:'hug'},shade(1.2491),{p:1.2528,do:'flee',to:[[29.6,R,-20]]},{p:1.2562,do:'cower'}]},
-  {when:[1.2195,1.269],on:pad,home:1.244,at:[-27,G,-11.5],yaw:0,size:2.02,look:2,acts:[{do:'idle'},{p:1.2379,do:'dash',to:[[-25.8,G,-11.5]]},{p:1.2396,do:'hug',yaw:H},shade(1.249),{p:1.2526,do:'cower'}]},
-  {when:[1.2195,1.269],on:pad,home:1.244,at:[-12.7,0,-7],yaw:.4,size:2.02,look:3,acts:[{do:'idle'},{p:1.2379,do:'dash',to:[[-11.4,0,-7]]},{p:1.2395,yaw:H,do:'hug'},shade(1.2488),{p:1.2522,do:'flee',to:[[-20,0,-4],[-31,0,2]]},{p:1.257,do:'cower'}]},
+  {when:[cut,ends],on:pad,home:1.244,at:[-16.4,R+.12,-14.5],yaw:.2,size:2.02,look:0,acts:[{do:'sit'},{p:1.2364,do:'lookUp'},{p:1.2376,do:'dash',to:[[-17.6,R,-14.3]]},{p:1.2392,yaw:-H,do:'hug'},shade(1.2487),{p:1.2524,do:'flee',to:[[-29,R,-19]]},{p:1.2556,do:'cower'}]},
+  {when:[cut,ends],on:pad,home:1.244,at:[17.4,R,-14.4],yaw:-.3,size:2.02,look:1,acts:[{do:'phone'},{p:1.2369,do:'lookUp'},{p:1.2381,do:'dash',to:[[18.7,R,-14.4]]},{p:1.2397,yaw:H,do:'hug'},shade(1.2491),{p:1.2528,do:'flee',to:[[29.6,R,-20]]},{p:1.2562,do:'cower'}]},
+  {when:[cut,ends],on:pad,home:1.244,at:[-27,G,-11.5],yaw:0,size:2.02,look:2,acts:[{do:'idle'},{p:1.2379,do:'dash',to:[[-25.8,G,-11.5]]},{p:1.2396,do:'hug',yaw:H},shade(1.249),{p:1.2526,do:'cower'}]},
+  {when:[cut,ends],on:pad,home:1.244,at:[-12.7,0,-7],yaw:.4,size:2.02,look:3,acts:[{do:'idle'},{p:1.2379,do:'dash',to:[[-11.4,0,-7]]},{p:1.2395,yaw:H,do:'hug'},shade(1.2488),{p:1.2522,do:'flee',to:[[-20,0,-4],[-31,0,2]]},{p:1.257,do:'cower'}]},
   // And here everybody else is.
   back(1.2366,[-20,R,-14.3],.3,4,[{p:1.238,do:'dash',to:[[-18.66,R,-14.3]]},{p:1.2396,yaw:H,do:'hug'},shade(1.2485),{p:1.2522,do:'flee',to:[[-30,R,-20.5]]},{p:1.2553,do:'cower'}]),
   back(1.2371,[21.1,R,-14.4],-.2,5,[{p:1.2385,do:'dash',to:[[19.76,R,-14.4]]},{p:1.2401,yaw:-H,do:'hug'},shade(1.249),{p:1.2526,do:'flee',to:[[31,R,-19]]},{p:1.2558,do:'cower'}]),
@@ -80,14 +81,14 @@ export function theReturn(context){
  ],{size:2.02,wardrobe:dress(20,101,{0:[wear.coat],1:[wear.phone],5:[wear.apron],8:[wear.goggles],10:[wear.vest],13:[wear.apron],16:[wear.pack],18:[wear.child],19:[wear.bag]}),seed:29});
 
  // Nobody waited for this one. Somebody has to write down who is back.
- const keeper=onWatch(town,{when:[1.2195,1.269],on:pad,home:1.244,at:[-12.5,R,-13.5],yaw:.25,size:2.15,acts:[{do:'note'},{p:1.2366,do:'lookUp'},{p:1.2402,do:'note'},{p:1.2478,do:'lookUp'},{p:1.2512,do:'salute',once:true},{p:1.2552,do:'note'}]});
+ const keeper=onWatch(town,{when:[cut,ends],on:pad,home:1.244,at:[-12.5,R,-13.5],yaw:.25,size:2.15,acts:[{do:'note'},{p:1.2366,do:'lookUp'},{p:1.2402,do:'note'},{p:1.2478,do:'lookUp'},{p:1.2512,do:'salute',once:true},{p:1.2552,do:'note'}]});
 
  // The canary knows a gentle one when it sees him. It sits down on his shoulder, looks at
  // the lights in his hand, is up before the sound, and ends on the rail beside the keeper.
  const shoulder=[-2.6,12.1,.5],held=new T.Matrix4(),pose=new T.Euler(),off=1.2347,start=new T.Vector3(...shoulder).applyEuler(lean(off,pose)),perch=[-14.3,R+2.06,-11.6];
  const bird=town.folk('The canary at the compound',[
-  {when:[1.2195,off],on:held,home:1.244,at:[4.6,29,-14],size:2.1,look:0,phase:0,tempo:1,acts:[{p:1.2195,do:'flap',to:[[1.2,25.4,-10],[-2,20.6,-5.6],[-3.6,15.4,-1.6],shoulder],speed:20,yaw:.9,then:'perch'}]},
-  {when:[off,1.26],on:pad,home:1.244,at:start.toArray(),size:2.1,look:0,phase:0,tempo:1,acts:[{p:off,do:'flap',to:[[-2.4,16.6,3],[2,22.4,-1.6],[-2,25,-8.6],[-9.6,20.8,-12.6],perch],speed:21,yaw:.5,then:'perch'},{p:1.2519,do:'flap',to:[[-19,18.6,-13],[-31,25,-20],[-60,38,-46]],speed:19}]}
+  {when:[cut,off],on:held,home:1.244,at:[4.6,29,-14],size:2.1,look:0,phase:0,tempo:1,acts:[{p:1.2195,do:'flap',to:[[1.2,25.4,-10],[-2,20.6,-5.6],[-3.6,15.4,-1.6],shoulder],speed:20,yaw:.9,then:'perch'}]},
+  {when:[off,ends],on:pad,home:1.244,at:start.toArray(),size:2.1,look:0,phase:0,tempo:1,acts:[{p:off,do:'flap',to:[[-2.4,16.6,3],[2,22.4,-1.6],[-2,25,-8.6],[-9.6,20.8,-12.6],perch],speed:21,yaw:.5,then:'perch'},{p:1.2519,do:'flap',to:[[-19,18.6,-13],[-31,25,-20],[-60,38,-46]],speed:19}]}
  ],{shape:birds(),wardrobe:[canary]});
  // The stones shine on it, and on his cheek.
  const gleam=town.light('#ffe2a0',15);
@@ -114,7 +115,8 @@ export function theReturn(context){
   people(t,p);keeper(t,p);bird(t,p);
   const up=p<off?0:1;gleam.position.copy(bird.where(up,p).at);gleam.position.x+=2.4;gleam.position.y+=1;gleam.position.z+=5;gleam.position.applyMatrix4(up?pad:held);
   gleam.power=1.7*(1-ramp(p,1.2355,1.238));
-  glass.visible=p>1.2372;
+  // They come with the great light, a moment before those on the roofs.
+  glass.visible=p>1.2342;
   // Two lights take turns, so the yard glows from strike to strike and never flickers.
   for(const [j,lamp] of burst.entries()){
    let i=j;while(i+2<hits.length&&p>=hits[i+2][2])i+=2;
@@ -167,10 +169,12 @@ export function theMuster(context){
  town.at(1.2975,38.6,sill,0,s=>{s.drum(ink,0,0,0,.34,.46,.36,7);s.drum('#ff8f3a',0,.36,0,.34,.12,.18,5)},U);town.at(1.2979,51.6,sill,.4,s=>{crate(s,0,0,0,.6,plank,.2);post(s,.9,0,0,1.7,{glow:'#ffd98c'})},U);
 
  // --- the column: two abreast, one rank for every four metres and a half
- const world=new T.Matrix4(),files=[-1.35,1.35].map(w=>marks.map((_,i)=>beside(i,w))),pace=2.5,begin=1.262,gap=4.5,ranks=Math.floor((long-pace*(1.329-begin)*lapTime)/gap),r=rand(61);
+ // The last of them are still in the tunnel, `deep` behind its light, and step out through it.
+ const deep=2.4,into=marks[0].clone().sub(marks[1]).setLength(deep).toArray();
+ const world=new T.Matrix4(),files=[-1.35,1.35].map(w=>[beside(0,w).map((v,k)=>v+into[k]),...marks.map((_,i)=>beside(i,w))]),pace=2.5,begin=1.262,gap=4.5,ranks=Math.floor((long-pace*(1.329-begin)*lapTime)/gap),r=rand(61);
  const march=[];
  for(let k=-5;k<ranks;k++)for(const [j,file] of files.entries()){
-  const d=k*gap+(j?.7:0),born=begin-Math.min(0,d)/pace/lapTime,lead=k%9===ranks%9&&!j;
+  const d=deep+k*gap+(j?.7:0),born=begin-Math.min(0,d)/pace/lapTime,lead=k%9===ranks%9&&!j;
   march.push({on:world,home:1.31,when:[born,1.329],at:file[0],size:3+.18*(r()-.5),phase:.12*r(),tempo:1,look:lead?12+k%4:k*2+j,acts:[{p:born,do:'march',to:file.slice(1),speed:pace,start:max(0,d)}]});
  }
  // More of them come over the hills, in the boats of the night ferry.

@@ -72,7 +72,7 @@ export function theRiver(context){
   {at:[-1.8,.17,.1],yaw:PI,look:0,size:2.7,acts:[{do:'paint'}]},{at:[3.3,.17,.3],yaw:.1,look:1,size:2.7,acts:[{do:'pointUp'},{p:.1012,do:'warn',yaw:.1},{p:.1048,do:'lookUp',yaw:.1}]}
  ]};
  // On the far tower they have seen who comes to help.
- const crown={when:[.105,.1445],on:second,home:.1413,looks:dress(4,83,{0:[wear.lamp],2:[wear.vest]}),people:[
+ const crown={when:[.09,.1445],on:second,home:.1413,looks:dress(4,83,{0:[wear.lamp],2:[wear.vest]}),people:[
   {at:[-9.6,38.9,3.6],yaw:.5,look:0,acts:[{do:'raise'}]},{at:[-6.6,38.9,3.2],yaw:PI-.5,look:1,acts:[{do:'cheer'}]},{at:[-3.6,38.9,3.6],yaw:.2,look:2,acts:[{do:'direct'}]},{at:[8.4,38.9,3],yaw:PI+.3,look:3,acts:[{do:'waveOff'}]}
  ]};
 

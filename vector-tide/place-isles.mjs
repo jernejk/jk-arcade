@@ -17,7 +17,8 @@ const {sin,cos,sign,PI}=Math,U=2.6,floor=-.6;
 const up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
 
 export function nightFerries(context){
- const town=place(context,'Night ferries',{from:1.088,to:1.2255,seed:71}),{pen,air,course}=town,world=new T.Matrix4();
+ // It starts while the houses of the Row still hide all of it.
+ const town=place(context,'Night ferries',{from:1.01,to:1.2255,seed:71}),{pen,air,course}=town,world=new T.Matrix4();
  // The landings of the heist lean with the road. What stands on them does as well.
  const decks=[[1.135,48,5],[1.146,-37,5],[1.174,37,5],[1.183,-37,5],[1.198,37,5],[1.222,-37,7]].map(([p,x,h])=>{
   const f=course.point(p,x,h);
@@ -114,7 +115,7 @@ export function nightFerries(context){
  // Somebody on a bridge: `k` tells which span, `u` how far over it.
  const over=(line,p,k,u,yaw,look,act,extra)=>({on:world,home:p,at:line.spans[k](u),yaw:heading(course,p)+yaw,look,acts:[{do:act}],...extra});
  const crossing=(line,way,p,start,look,act='lampWalk',speed=1.5,extra={})=>({on:world,home:p,at:line[way][0],look,acts:[{p:p-.05,do:act,to:line[way].slice(1),speed,start}],...extra});
- const quay={when:[1.088,1.1235],people:[
+ const quay={when:[1.06,1.1235],people:[
   {at:at(1.1183,-20.6),yaw:.2,look:0,acts:[{do:'raise'}]},{at:at(1.1186,-25.2),yaw:2.7,look:1,acts:[{do:'waveOff'}]},{at:at(1.118,-26.6),yaw:2.9,look:2,size:small,acts:[{do:'cheer'}]},
   {at:at(1.1158,-21.8),yaw:PI,look:3,acts:[{do:'trudge',to:[at(1.1178,-22.6)],speed:1.3,p:1.093,then:'wave'}]},{at:at(1.1149,-22.4),yaw:PI,look:4,acts:[{do:'trudge',to:[at(1.1168,-22)],speed:1.3,p:1.093,then:'idle'}]},
   {at:at(1.1133,-21.4),yaw:1.5,look:5,acts:[{do:'hug'}]},{at:at(1.1133,-20),yaw:-1.6,look:6,acts:[{do:'hug'}]},{at:at(1.1139,-24.8),yaw:.9,look:7,acts:[{do:'phone'}]},
@@ -122,7 +123,7 @@ export function nightFerries(context){
   {at:at(1.1166,20.8),yaw:-2.5,look:8,acts:[{do:'lean'}]},{at:at(1.1172,22.6),yaw:-2.6,look:9,acts:[{do:'lookUp'},{p:1.1165,do:'pointUp'}]},{at:at(1.1176,21),yaw:-2.3,look:10,size:small,acts:[{do:'shade'},{p:1.1172,do:'cheer'}]},
   {at:at(1.1186,24.4),yaw:-.7,look:11,acts:[{do:'sit'}]},{at:at(1.1148,22.2),yaw:-2.2,look:12,acts:[{do:'waveOff'}]},{at:at(1.1131,21),yaw:-1.9,look:13,acts:[{do:'film'}]},{at:at(1.1113,22),yaw:.4,look:14,acts:[{do:'toast'}]},{at:at(1.1203,20.4),yaw:.2,look:15,acts:[{do:'waveOff'}]}
  ],looks:dress(16,73,{0:[wear.lamp],3:[wear.bag],4:[wear.bag,wear.child],8:[wear.goggles],12:[wear.apron],13:[wear.phone],14:[wear.cup]})};
- const near={when:[1.098,1.178],people:[
+ const near={when:[1.08,1.178],people:[
   crossing(east,'path',1.152,18,0,'lampWalk'),crossing(east,'path',1.152,24,1,'carryOn'),crossing(east,'back',1.16,46,2,'lampWalk'),crossing(east,'back',1.16,51,3,'walk',1.5,{size:small}),
   over(east,1.151,1,.55,-.6,4,'waveOff'),over(east,1.159,2,.4,-.5,5,'cheer'),over(east,1.16,2,.5,-.7,6,'waveOff',{size:small}),
   crossing(west,'path',1.16,30,7,'lampWalk'),crossing(west,'path',1.16,37,8,'trudge'),crossing(west,'back',1.17,30,9,'lampWalk'),
@@ -135,7 +136,7 @@ export function nightFerries(context){
   {on:decks[0].on,home:1.135,at:[-14.4,0,4.6],yaw:-.1,look:22,acts:[{do:'waveOff'}]},{on:decks[0].on,home:1.135,at:[14.6,0,5.4],yaw:-.4,look:23,acts:[{do:'film'},{p:1.1165,do:'pointUp'}]},
   {on:decks[1].on,home:1.146,at:[-13.2,0,4.2],yaw:.1,look:24,acts:[{do:'sit'}]},{on:decks[1].on,home:1.146,at:[13.6,0,4.6],yaw:.3,look:25,acts:[{do:'push'},{p:1.131,do:'lookUp'}]}
  ],looks:dress(26,79,{0:[wear.lamp],1:[wear.child],2:[wear.lamp],7:[wear.lamp],8:[wear.bag,wear.pack],9:[wear.lamp],13:[wear.apron],16:[wear.apron],17:[wear.cup],19:[wear.basket],23:[wear.phone],25:[wear.broom]})};
- const later={when:[1.13,1.2255],people:[
+ const later={when:[1.12,1.2255],people:[
   {on:decks[2].on,home:1.174,at:[-14.6,0,4.4],yaw:.3,look:0,acts:[{do:'dance'}]},{on:decks[2].on,home:1.174,at:[-12,0,5.4],yaw:-.5,look:1,acts:[{do:'clap'}]},{on:decks[2].on,home:1.174,at:[14.8,0,4],yaw:-.4,look:2,acts:[{do:'cheer'}]},
   {on:decks[3].on,home:1.183,at:[13.8,0,4.4],yaw:.2,look:3,acts:[{do:'raise'}]},{on:decks[3].on,home:1.183,at:[-14.4,0,4.8],yaw:.3,look:4,acts:[{do:'shade'}]},
   // At this one nobody waves. Somebody has set down a lamp and taken off a hat.
@@ -149,7 +150,7 @@ export function nightFerries(context){
  // The last pillars before the compound. A few have climbed up there with their lamps, to
  // see the case go by with all six of them.
  const bay=course.point(1.233),gallery=new T.Matrix4().compose(bay.p,bay.q,one);
- const lookout={when:[1.185,1.2225],on:gallery,home:1.231,looks:dress(6,87,{0:[wear.lamp],2:[wear.lamp],3:[wear.child],5:[wear.lamp]}),
+ const lookout={when:[1.18,1.2225],on:gallery,home:1.231,looks:dress(6,87,{0:[wear.lamp],2:[wear.lamp],3:[wear.child],5:[wear.lamp]}),
   people:[[24.6,20.4,'raise'],[27.4,19.8,'pointUp'],[29.6,20.6,'cheer'],[24,1.8,'waveOff'],[29.9,1.2,'raise'],[24.2,-16.4,'raise']].map(([x,z,clip],i)=>({at:[x,25,z],yaw:-.3+.1*(i%3),look:[0,1,4,3,2,5][i],acts:[{do:clip}]}))};
  // Boats: where, which way they drift, and who is on board. The first one is leaving. The
  // last three hang high over the road, and there everybody leans out to look down.
@@ -167,10 +168,10 @@ export function nightFerries(context){
  // Gulls follow whoever eats.
  const ring=(p,x,h,r,n=6)=>Array.from({length:n},(_,i)=>{const a=i*TAU/n;return [p+r*cos(a)/course.length,x+r*sin(a)*.8,h+1.6*sin(a*2)]});
  // Three of them come in from the side and keep up with the case, all the way to the end.
- const escort=[[1.19,10,4,2.5],[1.1925,14,-6,6],[1.1985,-9.5,3,3.5]].map(([from,dx,dz,dh],i)=>{
+ const escort=[[1.19,10,4,2.5],[1.1925,14,-6,6],[1.1965,-9.5,3,3.5]].map(([from,dx,dz,dh],i)=>{
   const marks=Array.from({length:12},(_,k)=>{
    const when=from+(1.2235-from)*k/11,[q,x,h]=sledAt(course,when),away=1-ramp(when,from,from+.016);
-   return [when,q+(dz+22*away+2.2*sin(k*1.1+i*2))/course.length,x+dx+sign(dx)*52*away+1.3*sin(k*1.6+i),h+dh+10*away+.9*sin(k*2.1+i*1.4),k%5===i+1?'glide':'flap'];
+   return [when,q+(dz+10*away+2.2*sin(k*1.1+i*2))/course.length,x+dx+sign(dx)*80*away+1.3*sin(k*1.6+i),h+dh+10*away+.9*sin(k*2.1+i*1.4),k%5===i+1?'glide':'flap'];
   });
   return {when:[from,1.2225],home:1.225,at:marks[0].slice(1,4),size:4.2,look:i,acts:flight(course,marks)};
  });
@@ -193,7 +194,7 @@ export function nightFerries(context){
   if(!town.set(p,t))return false;
   const stroke=TAU*t/2.2,reach=.42*cos(stroke),dip=.16+.17*sin(stroke);
   for(const [i,[home,x,h,drift]] of fleet.entries()){
-   const S=(p-home+.03)*lapTime,go=i?0:ramp(p,1.0985,1.1125),hidden=p>home+.013||p<home-.085;
+   const S=(p-home+.03)*lapTime,go=i?0:ramp(p,1.0985,1.1125),hidden=p>home+.013;
    const at=home+(i?drift*S:26*go)/course.length;
    ground(course,at,x-7*go,h+9.5*go*go+.32*sin(t*.8+i*2.1),v);
    turn.set(.02*sin(t*.6+i),heading(course,at)+(drift<0?0:PI)+(i%2?.35:-.35)*(i?1:.4)+.07*sin(t*.33+i),.035*sin(t*.7+i*1.3));q.setFromEuler(turn);

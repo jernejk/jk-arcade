@@ -32,7 +32,7 @@ function lantern(s){
 }
 
 export function nightWhirls(context){
- const town=place(context,'Night whirls',{from:.79,to:.915,seed:37,sheet:512}),{course}=town;
+ const town=place(context,'Night whirls',{from:.7825,to:.915,seed:37,sheet:512}),{course}=town;
  const table=[.8453,-24.2,.55];
  town.at(table[0],table[1],floor,table[2],s=>{
   s.ledge(plank,0,.78,0,3.2,.08,.84);for(const d of [-1,1]){s.ledge(wood,d*1.32,.37,0,.12,.74,.7);s.stick(wood,[d*1.3,0,-.95],[d*1.3,3.5,-.95],.1)}
@@ -43,7 +43,7 @@ export function nightWhirls(context){
  // Who lets go, and at what story distance the rider sees it.
  const hands=[[0,.8285],[1,.8325],[2,.8192],[3,.8372],[4,.8665],[5,.8695]];
  const raising=(at,yaw,look,p,then)=>({at,yaw,look,acts:[{do:'raise'},{p,do:then}]});
- const people=town.folk('People who light a whirl',[{when:[.79,.89],looks:dress(11,83,{6:[wear.apron],8:[wear.child]}),people:[
+ const people=town.folk('People who light a whirl',[{when:[.78,.89],looks:dress(11,83,{6:[wear.apron],8:[wear.child]}),people:[
   raising([.8458,-19.9,floor],1.1,0,hands[0][1],'waveOff'),raising([.8465,-20.7,floor],1.5,1,hands[1][1],'lookUp'),
   raising([.8316,-22.3,floor],1,2,hands[2][1],'waveOff'),raising([.8474,22.2,floor],-1.1,3,hands[3][1],'lookUp'),
   raising([.8768,-20.9,floor],1.2,4,hands[4][1],'waveOff'),raising([.8789,20.8,floor],-1.1,5,hands[5][1],'lookUp'),
