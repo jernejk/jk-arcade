@@ -12,7 +12,7 @@ import {flareValue} from './tune.mjs';
 import {clamp,dress,ground,heading,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {site} from './place-road.mjs';
 import {airs,grain} from './place-air.mjs';
-import {beat,deck,held,hook,loose,nick,parcel,shoved,slid,soles,winch} from './place-clash.mjs';
+import {beat,clashFrame,deck,held,hook,loose,nick,parcel,shoved,slid,soles,winch} from './place-clash.mjs';
 import {birds,flock} from './place-beasts.mjs';
 import {ink,linen,loaf,pumper,rubber,steel} from './place-props.mjs';
 import {onWatch} from './place-keepers.mjs';
@@ -194,7 +194,7 @@ export function theAirfield(context){
  const brave={a:0xffb648,b:0x35406a,c:0xe0a57c,wear:[wear.helmet,wear.vest,wear.coat]},crewLooks=[brave,{...brave,c:0x9a6242},{...brave,a:0xff8a5a,c:0xf3c7a2},{...brave,c:0x6f4430},{...brave,a:0xff8a5a,c:0xc98a5e,wear:[wear.helmet,wear.vest,wear.goggles]},{...brave,wear:[wear.helmet,wear.vest,wear.phone]}];
  // Two ride on the step at the back. When it stops, they all get behind it.
  const cover=[[-4.7,-5.4],[-4.5,-2.8],[-4.9,.2],[-4.6,2.9],[-5.2,5.4]];
- const crew={when:[cut,.413],on:rig,home:.366,looks:crewLooks,people:[
+ const crew={needed:true,when:[cut,.413],on:rig,home:.366,looks:crewLooks,people:[
   {at:[-1.35,1.3,-8.4],yaw:.1,look:0,size:2.7,acts:[{do:'press'},{p:.3752,do:'dash',to:[[-3.6,0,-9.4],[cover[0][0],0,cover[0][1]]],speed:6,yaw:1.1,then:'cower'},{p:.3797,do:'duck',once:true,rate:.8},{p:.3885,do:'cower'},{p:.3985,do:'lookUp',yaw:.95}]},
   {at:[1.35,1.3,-8.4],yaw:PI-.3,look:1,size:2.7,acts:[{do:'waveOff'},{p:.3754,do:'dash',to:[[0,0,-10.4],[-3.8,0,-9],[cover[1][0],0,cover[1][1]]],speed:7,yaw:.9,then:'lean'},{p:.3799,do:'cower'},{p:.3985,do:'cheer',yaw:.95}]},
   ...[2,3,4].map((look,i)=>({at:[-.6,.6,5.2],yaw:-PI/2,look,size:2.7,when:[.3753+.0006*i,.413],acts:[{do:'run',p:.3753+.0006*i,to:[[-3.4,0,5],[cover[4-i][0],0,cover[4-i][1]]],speed:6.5,yaw:[.7,1.2,.9][i],then:['pointUp','lean','warn'][i]},{p:.3798+.0002*i,do:'cower',yaw:[.7,1.2,.9][i]},{p:.3986,do:['cheer','heave','lookUp'][i],yaw:.95}]}))
@@ -320,7 +320,7 @@ export function theAirfield(context){
  const pace=2.2,led=p=>.4172+(p-.4)*lapTime*pace/course.length;
  const behind={when:[.363,.43],on:A,looks:dress(7,499,{0:[wear.bag],2:[wear.child],4:[wear.bag],5:[wear.pack]}),people:[[-.0016,-22,'lug'],[-.0019,-24.4,'walk'],[-.0025,-22.6,'carryOn'],[-.0028,-25,'walk'],[-.0034,-22.4,'trudge'],[-.0039,-24,'jog'],[-.0043,-22.2,'walk']].map(([back,x,clip],i)=>({at:spot(led(.363)+back,x),home:.41,yaw:bend(.415)+PI,look:i,size:i===3?2.1:undefined,acts:[{do:clip,p:.363,to:[spot(led(.44)+back,x)],speed:pace}]}))};
  // The three who were told to hold on to the airship.
- const letGo={when:[.401,.4445],on:A,home:.425,looks:dress(3,509,{0:[wear.vest,wear.helmet],1:[wear.vest],2:[wear.vest,wear.cap]}),people:[[59.4,-247.6,'lookUp',-2.5],[62.6,-250,'pointUp',-2.2],[71.2,-251.6,'wave',-2.6]].map(([x,z,clip,yaw],i)=>({at:[x,deck(z),z],yaw,look:i,acts:[{do:clip}]}))};
+ const letGo={needed:true,when:[.401,.4445],on:A,home:.425,looks:dress(3,509,{0:[wear.vest,wear.helmet],1:[wear.vest],2:[wear.vest,wear.cap]}),people:[[59.4,-247.6,'lookUp',-2.5],[62.6,-250,'pointUp',-2.2],[71.2,-251.6,'wave',-2.6]].map(([x,z,clip,yaw],i)=>({at:[x,deck(z),z],yaw,look:i,acts:[{do:clip}]}))};
  // Birds sit on the lamps of the runway. The first landing gets them up, right over the road.
  const start=i=>[[-20.5,52],[-22,45],[20.6,60],[21.6,50],[-21,63],[22.4,42],[-20.4,38],[20.8,69],[-23,56],[23,64]][i%10];
  const gulls={looks:flock.gull,people:[
@@ -347,8 +347,10 @@ export function theAirfield(context){
  const blows=[[32,1,beat.land,.8],[-40,-5.5,beat.down,1],[-33,0,beat.fire,.5],[34,0,beat.fire+.0002,1],[33,3,beat.step,.62]];
  return (t,p)=>{
   if(!field.set(p,t))return false;
-  const q=held(p);
-  burst.set(t,p);
+  const frame=clashFrame(p,t),q=held(frame);
+  // People and falling parcels still travel with the ride between the stills.
+  const travel=frame===p?q:held(p);
+  burst.set(t,frame);
   const luggage=p>=.285&&p<.366;for(const {list} of [mules,wagons])for(const mesh of list)mesh.visible=luggage;
   if(luggage){mules.set(4,ringTug(0,t));for(let i=0;i<3;i++)wagons.set(8+i,ringTug(i+1,t))}
 
@@ -401,14 +403,14 @@ export function theAirfield(context){
   };
   for(let i=0;i<drops.length;i++){
    if(p>(i>4?.386:.415)){silk.hide(i);continue}
-   const [x,z,top,since]=drops[i];float(i,x,top,z,(q-since)*lapTime);
+   const [x,z,top,since]=drops[i];float(i,x,top,z,(travel-since)*lapTime);
    if(i===seated)lid.copy(m);
   }
   // The cut back to the rider hides that the others were not there before. Once they are
   // overhead and out of the picture, their shadows leave the road the same way as the ship's.
   for(let i=0;i<late.length;i++){
    const k=drops.length+i,{x,y,z}=late[i],big=1.05*(1-ramp(p,above[i]-.0015,above[i]+.004));
-   if(p<.4012||!big)silk.hide(k);else float(k,x,y,z,(q-.4012)*lapTime,big);
+   if(p<.4012||!big)silk.hide(k);else float(k,x,y,z,(travel-.4012)*lapTime,big);
   }
   keeper(t,p);
 
@@ -425,7 +427,7 @@ export function theAirfield(context){
    done.value[0]=clamp((p-brakes)/.016)*.97;done.value[1]=slide;done.value[2]=shove;
    clash.value=ramp(q,beat.fire,beat.fire+.0007)*(1-ramp(q,.394,.4));clock.value=t;
   }
-  people(t,q);sky(t,q);
+  people(t,travel);sky(t,travel);
   lounge.power=1.1*ramp(p,.392,.402);
   return true;
  };

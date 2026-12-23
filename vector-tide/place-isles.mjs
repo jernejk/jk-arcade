@@ -161,7 +161,7 @@ export function nightFerries(context){
   {when:[p-.075,p+.012],on:berths[i],home:p,at:[0,plankY,i%3?2.7:-3.2],yaw:[2.2,1.4,-1.3,-1.2,1.3,1.5,-1.4,1.2,1.4,-1.3,-1.2][i],look:i*2+1,size:i%4===3?small:undefined,acts:[{do:['wave','cheer','waveOff'][i%3]}]}]),
   looks:dress(rowed*2,89,{1:[wear.scarf],5:[wear.lamp],9:[wear.child],13:[wear.scarf]})};
  for(const [i,[p]] of fleet.entries())if(i>=rowed)for(const k of [0,1])aboard.people.push({when:[p-.075,p+.012],on:berths[i],home:p,at:[k?-.5:.4,plankY,k?-1.6:2.9],yaw:k?-.7:.3,look:i+k*3,size:k&&i%2?small:undefined,acts:[{do:k?'waveOff':['cheer','lean','wave'][i%3]}]});
- const people=town.folk('Everybody between the islands',[quay,near,later,lookout,...aboard.people.map(who=>({when:who.when,people:[who],looks:aboard.looks}))],{seed:17});
+ const people=town.folk('Everybody between the islands',[quay,near,later,lookout,...aboard.people.map(who=>({needed:true,when:who.when,people:[who],looks:aboard.looks}))],{seed:17});
  const pets=town.folk('A goat with a view',[{at:stand(L2,.4,.0003),yaw:.9,look:0,size:2.4,acts:[{do:'alert'}]},{at:at(1.1127,-23.4),yaw:.6,look:1,size:2.3,acts:[{do:'sit'}]},{at:at(1.1195,22.6),yaw:.3,look:2,size:2.3,acts:[{do:'stand'}]}],{shape:beasts(),wardrobe:[...herd('goat',1,[4]),...herd('dog',2)]});
  // On the ridge of the second stop somebody writes down what is borrowed, and when.
  const keeper=onWatch(town,{when:[1.094,1.1465],on:decks[1].on,home:1.146,at:[-10.6,25,-1],yaw:.15,acts:[{do:'note'},{p:1.129,do:'lookUp'},{p:1.1335,do:'salute',once:true}]});

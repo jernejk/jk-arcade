@@ -194,7 +194,8 @@ function skate(ctx) {
     cast:[{wear:['dark','bare','board','cap'],a:gold,b:navy},{wear:['long','bare','board','helmet'],a:coral,b:teal,c:0xe0a57c},{wear:['fair','bare','board'],a:plum,b:0x3f5fa8},{wear:['dark','bare','helmet'],a:teal,b:0xe9dcc6}],
     act(t,crowd) {
       for(let i=0;i<2;i++) {
-        const a=beat(t,(G+A)*2,i*.42)*(G+A)*2, half=floor(a/(G+A)), b=a-half*(G+A), way=half?-1:1, id=crowd.actors[i], z=[-5.6,1][i]
+        // With the clock stopped both boards rest on the flat, clear of each other.
+        const a=t===0?G*(i?.56:.44):beat(t,(G+A)*2,i*.42)*(G+A)*2, half=floor(a/(G+A)), b=a-half*(G+A), way=half?-1:1, id=crowd.actors[i], z=i?1:-5.6
         if(b<G) {
           const w=b/G, [x,y,slope]=ride(way*(2*(w-.42*sin(TAU*w)/TAU)-1)*L)
           crowd.stand(id,...K(x,y+.5,z),yaw+way*PI/2,'balance',crowd.beat('balance',t),2.7,-slope*way)

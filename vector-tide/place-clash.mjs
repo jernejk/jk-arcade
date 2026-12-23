@@ -12,6 +12,15 @@ const {sign,max,min,abs,sin,cos,exp,PI}=Math;
 // He jumps in between. The armour comes down hard and slides. It fires. The ray leaves the
 // shield for the sky, and on its way it cuts a rope.
 export const beat={hop:.3742,land:.3798,down:.381,fire:.387,glance:.3893,cut:.3928,step:.3973};
+// Four stills before the slow-motion clock below: planted, full contact, the ray
+// cutting the rope, and both back at rest. The same frame drives the apron effects.
+export function clashFrame(p,t){
+ if(t!==0||p>=.401)return p;
+ if(p<beat.fire)return .3855;
+ if(p<beat.cut)return .3882;
+ return p<beat.step?.395:.401;
+}
+
 // The ray is on the shield, and for more than half a second the ride goes on while the
 // apron nearly stands still: sparks hang, drops hang. Then it all catches up.
 export const held=p=>p-.0026*ramp(p,.3882,.3922)*(1-ramp(p,.3922,.3982));

@@ -37,7 +37,7 @@ export function theRiver(context){
   back(.1052,30.6,2,'pointUp',.12),back(.1056,32.6,4,'hug',.5),back(.10585,33.3,5,'hug',.5-PI),
   stroll(.1072,31.4,3,'trudge',.9),stroll(.1073,33,6,'walk',.9),
   // the handcart: one pulls, one pushes
-  {at:on(.1165,31.8),look:7,acts:[{do:'walk',p:.105,to:[on(.1165+.03,31.8)],speed:pace}]},{at:on(.1150,31.8),look:21,acts:[{do:'push',p:.105,to:[on(.1150+.03,31.8)],speed:pace}]},
+  {needed:true,at:on(.1165,31.8),look:7,acts:[{do:'walk',p:.105,to:[on(.1165+.03,31.8)],speed:pace}]},{at:on(.1150,31.8),look:21,acts:[{do:'push',p:.105,to:[on(.1150+.03,31.8)],speed:pace}]},
   back(.1187,30.4,9,'raise',.15),back(.1191,32.6,10,'lookUp',.2),back(.1194,33.6,11,'shade',-.1,{size:2.1}),
   stroll(.1178,33.4,8,'trudge',1.2),stroll(.1209,31,12,'trudge',1.4),stroll(.1213,33.2,13,'walk',1.4),
   back(.1238,30.8,14,'film',.05),back(.1262,32.7,15,'sit',.3),

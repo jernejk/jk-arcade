@@ -122,7 +122,10 @@ export function yards(ctx) {
   crew.finish()
   waiting.body.position.set(...rel(B(10.4,0,7))); waiting.sit(); waiting.body.rotation.y=Y[1]+PI+.5; waiting.head.rotation.x=.1
 
-  const jumper=(t,T,p)=>{ const v=t/T+p, n=floor(v), a=(v-n)*T, hop=.34; return a<hop?[n,-1,a/hop]:[n,(a-hop)/(T-hop),0] }
+  // The mat takes the first .34 seconds of a two-second turn. The dog and the
+  // second child share a phase, but only the child sits out alternate turns.
+  const contact=.34/2, turn=(t,i)=>t===0?0:t/2+i*.5, flight=v=>(v-floor(v)-contact)/(1-contact)
+  const mats=[A(5,2.7,3),A(18.9,2.7,3)], poses=['star','tuck','cheer','tuck'], dogMat=rel(A(17,2.7,1.5))
   const arc=(u,h)=>u<0?0:4*h*u*(1-u)
   // The mower drives round and round the last letter.
   const D=[[23.4,-2.6],[31.6,-4.4],[32.6,-16],[23.4,-18.4]], along=t=>{ const v=beat(t,26)*4, i=floor(v), k=v-i, a=D[i], b=D[(i+1)%4]; return [mix(a[0],b[0],k),mix(a[1],b[1],k)] }
@@ -131,8 +134,8 @@ export function yards(ctx) {
   stage(ctx,{at:O,near:270,far:430,shade:125,cast:[crew],act(time) {
     hoist.rotation.y=-time*.62
     // Two on the big mats: one of them has four legs and more height.
-    const [,u]=jumper(time,2,.5), y=arc(u,8.6)
-    rover.body.position.set(...rel(A(17,2.6+(u<0?-.5:y),1.5))); rover.body.rotation.set(u<0?0:.25-.5*u,Y[0]+.5+(u<0?0:TAU*u),0)
+    const u=flight(turn(time,1)), y=arc(u,8.6)
+    rover.body.position.set(dogMat[0],dogMat[1]+(time===0?0:u<0?-.6:y-.1),dogMat[2]); rover.body.rotation.set(u<0?0:.25-.5*u,Y[0]+.5+(u<0?0:TAU*u),0)
     rover.legs.forEach((leg,i)=>{ leg.rotation.x=u<0?0:(i<2?-1:1)*1.15*sin(PI*u); leg.rotation.z=(i%2?1:-1)*.3*(u<0?0:sin(PI*u)) }); rover.tail.rotation.y=.8*sin(time*8); rover.head.rotation.x=-.2
     waiting.wag(time)
     // The bird.
@@ -168,11 +171,11 @@ export function yards(ctx) {
       { const r=8.2, w=hoistAngle(time), p=A(-13,0,2); crowd.stand(id[0],p[0]+r*cos(w),p[1]+6.1,p[2]+r*sin(w),PI*1.5-w,'hang',crowd.beat('hang',time),2.05,-.62) }
       // One, two, and over.
       for(let i=0;i<2;i++) {
-        const [n,u,squat]=jumper(time,2,i*.5), h=arc(u,i?6.4:8), p=i?A(17+1.9,2.7+h,3):A(5+(i?1:0),2.7+h,3), move=['star','tuck','cheer','tuck'][((n%4)+4)%4]
-        if(i&&n%2)continue
-        if(u<0)crowd.stand(id[1+i],...p,Y[0],'ready',squat,2)
-        else if(move==='tuck')tumble(crowd,id[1+i],...p,Y[0],'tuck',0,2,-TAU*ease(.08,.92,u))
-        else crowd.stand(id[1+i],...p,Y[0],move,crowd.beat(move,time),2)
+        const v=turn(time,i), n=floor(v), u=flight(v), [x,y,z]=mats[i], move=poses[((n%4)+4)%4]
+        if(time===0||i&&n%2)crowd.stand(id[1+i],x,y,z,Y[0],'idle',0,2)
+        else if(u<0)crowd.stand(id[1+i],x,y,z,Y[0],'ready',(v-n)/contact,2)
+        else if(move==='tuck')tumble(crowd,id[1+i],x,y+arc(u,8),z,Y[0],'tuck',0,2,-TAU*ease(.08,.92,u))
+        else crowd.stand(id[1+i],x,y+arc(u,i?6.4:8),z,Y[0],move,crowd.beat(move,time),2)
       }
       crowd.stand(id[3],...A(10.8,0,8.4),Y[0]+PI+.2,'cheer',crowd.beat('cheer',time),2)
       // Up the side, over the edge, down on the tummy. Again.

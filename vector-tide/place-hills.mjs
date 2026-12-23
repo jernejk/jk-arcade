@@ -152,9 +152,9 @@ export function theHills(context){
  // Along the pass: where it is when the rider sees it best. The same wind for all of them.
  const rim=[[.1945,50.5,1,66,-8,30],[.1985,-48,14,-34,16,38],[.2025,8,-46,17,-52,46]],loose=[[.2455,43,15],[.2525,57,33],[.2575,6,37],[.2655,62,39],[.2725,47,29]];
  const seats=Array.from({length:16},()=>new T.Matrix4()),free=(i,p)=>i<3?p>=shot&&p<.2215:p>=.2&&p<min(.2845,loose[i-3][0]+.007);
- const adrift=[...rim,...loose].map((_,i)=>({when:i<3?[shot,.2215]:[.2,min(.2845,loose[i-3][0]+.007)],on:seats[8+i],home:i<3?.194:loose[i-3][0]-.004,looks:dress(2,401+i*5,[{1:[wear.lamp]},{0:[wear.child]},{},{1:[wear.lamp]},{0:[wear.bag]},{1:[wear.child]},{0:[wear.lamp]},{}][i]),
+ const adrift=[...rim,...loose].map((_,i)=>({needed:true,when:i<3?[shot,.2215]:[.2,min(.2845,loose[i-3][0]+.007)],on:seats[8+i],home:i<3?.194:loose[i-3][0]-.004,looks:dress(2,401+i*5,[{1:[wear.lamp]},{0:[wear.child]},{},{1:[wear.lamp]},{0:[wear.bag]},{1:[wear.child]},{0:[wear.lamp]},{}][i]),
   people:[{at:[-1,-5.9,.3],yaw:.5-i,look:0,size:2.5,acts:[{do:['lean','lookUp','waveOff','waveOff','lean','cheer','raise','waveOff'][i]}]},{at:[1,-5.9,-.2],yaw:i*1.3-.4,look:1,size:2.5,acts:[{do:['raise','hug','lean','raise','waveOff','lean','lean','hug'][i]}]}]}));
- const riders=seats.slice(0,8).map((on,i)=>({when:[shot,.2215],on,home:.194,looks:dress(2,191+i*3,i%3===1?{1:[wear.child]}:i%3===2?{0:[wear.bag]}:{}),people:[{at:[-1,-5.9,.2],yaw:.4+i,look:0,size:2.5,acts:[{do:i%3===0?'waveOff':'lookUp'}]},{at:[1,-5.9,-.2],yaw:-.3+i*2,look:1,size:2.5,acts:[{do:i%2?'hug':'shade'}]}]}));
+ const riders=seats.slice(0,8).map((on,i)=>({needed:true,when:[shot,.2215],on,home:.194,looks:dress(2,191+i*3,i%3===1?{1:[wear.child]}:i%3===2?{0:[wear.bag]}:{}),people:[{at:[-1,-5.9,.2],yaw:.4+i,look:0,size:2.5,acts:[{do:i%3===0?'waveOff':'lookUp'}]},{at:[1,-5.9,-.2],yaw:-.3+i*2,look:1,size:2.5,acts:[{do:i%2?'hug':'shade'}]}]}));
  const onRim=([x,z,clip,then,yaw],i)=>({at:[x,.1,z],yaw:yaw??atan2(x,z),look:i,size:2.8,acts:[{do:clip},{p:.1885+.0005*i,do:then}]});
  const above={when:[shot,.2215],on:RC,home:.194,looks:dress(12,211,{3:[wear.child],7:[wear.vest],10:[wear.lamp]}),people:[
   [44.6,24.6,'talk','direct',1],[41,28.6,'idle','hug',2.2],[46.4,13.4,'talk','waveOff'],[38,32.4,'lookUp','cower'],[33,38,'idle','warn'],[24,45.6,'talk','lean'],[13,47.6,'pointUp','waveOff'],[-29.4,43.6,'idle','direct',.4],[-25,46.4,'talk','hug',-1.2],[-14,48,'lookUp','cower'],[-20.4,47.4,'idle','warn'],[2,49.6,'talk','lean']
@@ -216,7 +216,7 @@ export function theHills(context){
  for(let i=0;i<9;i++)at(.2412+i*.0058,-34.4,0,s=>lantern(s,0,0,0,6.6));
  const carts=town.fleet('Carts on the path',s=>cart(s,{load:7,seed:3}),2),rolling=[[.2502,-31.6],[.2692,-31.2]],pace=1.35,gone=p=>(p-.24)*lapTime*pace/course.length;
  const go=(p,x,look,clip,speed,size)=>({at:[p,x,floor],yaw:PI,look,size,acts:[{do:clip,p:.2,to:[[p+.02,x,floor]],speed}]}),rest=(p,x,look,clip,yaw=.1)=>({at:[p,x,floor],yaw,look,acts:[{do:clip}]});
- const follow=(p,x,look,clip)=>({at:[p,x,floor],yaw:PI,look,acts:[{do:clip,p:.24,to:[[p+.03,x,floor]],speed:pace}]});
+ const follow=(p,x,look,clip)=>({needed:true,at:[p,x,floor],yaw:PI,look,acts:[{do:clip,p:.24,to:[[p+.03,x,floor]],speed:pace}]});
  const trek={when:[.19,.296],looks:dress(19,293,{0:[wear.lamp],2:[wear.child],5:[wear.bag],7:[wear.lamp],9:[wear.pack],11:[wear.lamp],13:[wear.bag],15:[wear.child],17:[wear.lamp]}),people:[
   go(.2412,-30.6,0,'lampWalk',1.4),go(.2418,-32.8,1,'walk',1.4,2.1),go(.2446,-30.4,2,'carryOn',1.3),go(.2452,-32.6,3,'walk',1.3),
   follow(.2509,-31.6,4,'walk'),follow(.24925,-31.6,6,'push'),rest(.2548,-30.2,5,'lookUp',-.2),rest(.2551,-32.4,7,'raise',.2),go(.258,-31.6,9,'trudge',1.2),

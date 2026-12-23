@@ -3,12 +3,13 @@
 // breathing, so nearly all of it can be asked without a picture.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {BoxGeometry,Frustum,Group,InstancedMesh,Matrix4,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
+import {BoxGeometry,Euler,Frustum,Group,InstancedMesh,Matrix4,Mesh,PerspectiveCamera,Raycaster,ShaderLib,Vector3} from '../vector-tide/three.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
 import {contact,gates,sheds,working} from '../vector-tide/doom-return.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {point} from '../vector-tide/moon-forms.mjs';
-import {Pen,folk,lapTime} from '../vector-tide/place-kit.mjs';
+import {thin,tune} from '../vector-tide/tune.mjs';
+import {Pen,folk,lapTime,seat} from '../vector-tide/place-kit.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
 import {pickSpots,spotUniforms} from '../vector-tide/spots.mjs';
@@ -159,6 +160,37 @@ test('nobody jumps from one pose or place to another',t=>{
  assert.ok(most<.35,most+' '+at);
 });
 
+test('Fast and Saver keep the bridge pair, cable crew and ferry passengers while thinning extras',()=>{
+ const before=tune.crowd,boats=group.getObjectByName('Boats of the night ferry · walls');
+ const bridge=seat(c,.0795,0,0,0),at=(x,z)=>new Vector3(x,15.8,z).applyMatrix4(bridge);
+ const crew=list=>list.filter(w=>['push','rush'].includes(clipOf(w.row)));
+ try{
+  thin('high');pose(.9344);const handlers=crew(living(people));assert.ok(handlers.length>=13);
+  pose(1.274);const full=living().length;
+  for(const quality of ['low','saver']){
+   thin(quality);
+   for(const p of span(.076,.080,.0005)){
+    pose(p);
+    for(const point of [at(-3.4,-1),at(-1.2,-.2)])assert.ok(living(people).some(w=>w.at.distanceTo(point)<.05),quality+' bridge '+p);
+   }
+   pose(.9344);const a=living(people);
+   for(const who of handlers)assert.ok(a.some(w=>w.at.distanceTo(who.at)<.01),quality+' cable');
+   pose(.9345);const b=living(people);
+   assert.equal(a.length,b.length);
+   for(const who of a)assert.ok(b.some(w=>w.at.distanceTo(who.at)<.5),quality+' keeps the same people across the shot');
+   for(const p of span(1.270,1.280,.001)){
+    pose(p);const riders=living(/figures, far$/);
+    assert.equal(boats.count,6);
+    for(let i=0;i<boats.count;i++){
+     boats.getMatrixAt(i,own);const centre=new Vector3().setFromMatrixPosition(own);
+     assert.ok(riders.some(w=>w.at.distanceTo(centre)<4),quality+' ferry '+i+' at '+p);
+    }
+   }
+   pose(1.274);assert.ok(living().length<full,quality+' still saves background figures');
+  }
+ }finally{tune.crowd=before}
+});
+
 test('nobody comes or goes in the middle of a picture, only with a cut or from far away',t=>{
  const step=4e-4,sudden=[];let changes=0;
  const frame=p=>{pose(p);const {kind,stop}=guide.shot;return {shot:kind+(stop?.title??''),all:living(),cams:Object.values(aspects).map(lens),solid:walls.filter(shown)}};
@@ -196,6 +228,60 @@ test('nobody sinks into what they stand on, whatever they do',()=>{
    const low=Math.min(...['footL','footR'].flatMap(foot=>[bone(who,foot,0,-sole,-.06).y,bone(who,foot,0,-sole,.17).y]));
    assert.ok(low>-.1,name+' sinks to '+low.toFixed(3));
    assert.ok(bone(who,'head').y>.05&&bone(who,'torso').y>0,name+' is under the ground');
+  }
+ }
+});
+
+test('the reduced airport duel holds grounded poses and the effects of the same instant',()=>{
+ const find=name=>group.getObjectByName(name),guard=find('Runway · shield'),suit=find('Runway · repulsors');
+ const beam=find('Palm to shield'),flare=find('Shield flare'),bounce=find('Ray off the shield');
+ const wet=find('Wet concrete').material.uniforms,sparks=find('The clash · sparks').material.uniforms;
+ const ropes=find('Ropes of the slow parcel · walls');
+ const frame=()=>[guard.position.x,suit.position.x,beam.scale.y,bounce.scale.y,wet.clash.value,
+  ...wet.blue.value.toArray(),...wet.red.value.toArray(),sparks.S.value,...ropes.instanceMatrix.array];
+ pose(.377,1);assert.ok(guard.position.y>4);
+ for(const [p,still,lit,reflected] of [[.399,.401,false,false],[.394,.395,true,true],[.377,.3855,false,false],
+  [.391,.3882,true,false],[.3865,.3855,false,false],[.387,.3882,true,false]]){
+  pose(still,1e-9);const reference=frame();
+  pose(p,0);
+  assert.equal(guard.position.y,0);assert.equal(suit.position.y,0);
+  assert.equal(beam.visible,lit);assert.equal(flare.visible,lit);assert.equal(bounce.visible,reflected);
+  if(lit)assert.ok(beam.localToWorld(new Vector3(0,1,0)).distanceTo(flare.getWorldPosition(new Vector3()))<1e-5);
+  const actual=frame();
+  assert.ok(reference.every((v,i)=>Math.abs(v-actual[i])<1e-5),'duel and effects at '+p);
+ }
+});
+
+test('the shield clears the banked deck throughout the landing',()=>{
+ const clear=roadClearance(c,{floor:0,margin:0}),shield=group.getObjectByName('Runway · shield');
+ const parts=[],waist=new Vector3(0,6.4,0),v=new Vector3(),turn=new Euler();
+ // The shield follows the whole arm. Put its triangles where fxPlace puts them, including
+ // the bend at the waist and the drop at the hips. The carved figure alone stays clear.
+ shield.traverse(o=>{
+  if(!o.geometry?.attributes.joint)return;
+  const {position,joint}=o.geometry.attributes,index=o.geometry.index.array,faces=[];
+  for(let i=0;i<index.length;i+=3){
+   const face=index.subarray(i,i+3);
+   if(face.every(j=>joint.getZ(j)===1))faces.push(...face);
+  }
+  if(!faces.length)return;
+  const mesh=new Mesh(o.geometry.clone().setIndex(faces)),shader={...ShaderLib.lambert,uniforms:{}};
+  mesh.name=shield.name;
+  o.material.onBeforeCompile(shader);
+  parts.push({mesh,o,position,uniforms:shader.uniforms});
+ });
+ assert.ok(parts.length);
+ for(const p of span(.3806,.3834,.0001))for(const t of [0,Math.PI/2.2,3*Math.PI/2.2]){
+  pose(p,t);
+  for(const {mesh,o,position,uniforms:{fxLean,fxArm,fxHip}} of parts){
+   turn.set(...fxLean.value.toArray(),'YXZ');
+   mesh.matrixWorld.copy(o.matrixWorld);
+   const xyz=mesh.geometry.attributes.position;
+   for(const j of mesh.geometry.index.array){
+    v.fromBufferAttribute(position,j).add(fxArm.value).sub(waist).applyEuler(turn).add(waist).add(fxHip.value);
+    xyz.setXYZ(j,v.x,v.y,v.z);
+   }
+   assert.ok(clear(mesh)>0);
   }
  }
 });
