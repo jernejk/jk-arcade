@@ -14,6 +14,7 @@ import {noticed,passes} from './finale-flight.mjs';
 import {spoil} from './finale-way.mjs';
 import {ramp} from './route-doom.mjs';
 import {punch} from './field-diver.mjs';
+import {rescue} from './field-flyer.mjs';
 
 // Without options this is the war of lap two. A fight on another stretch brings its
 // own list of scenes, its own clock and its own stills (see war-field.mjs), and says
@@ -38,7 +39,7 @@ const dusk=p=>ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
 export function battlefield(k,course,group,context={}){
  let stage;
  const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage);trample(store,stage,course);plant(store,stage,course);spoil(store,stage)});
- const armies=war({parent:bank,ground,light,course,stage,...context}),moments=[punch(bank,stage)];
+ const armies=war({parent:bank,ground,light,course,stage,...context}),moments=[rescue(bank,stage),punch(bank,stage)];
  return {bank,ground,light,stage,armies(t,p){
   armies(t,p);
   const S=secondAt(stage,t,p);

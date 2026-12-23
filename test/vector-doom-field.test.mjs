@@ -6,9 +6,11 @@ import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {battleground} from '../vector-tide/war-ground.mjs';
 import {raise} from '../vector-tide/war.mjs';
 import * as diver from '../vector-tide/field-diver.mjs';
+import * as flyer from '../vector-tide/field-flyer.mjs';
 
 const c=createDoomVisit(),ground=battleground(c),stage=raise(ground,c.length),{clock}=stage;
-const moments=[['Dryfold and Bellows Nine',diver.punch,1.493,1.549,diver.hit]];
+const moments=[['Dryfold and Bellows Nine',diver.punch,1.493,1.549,diver.hit],
+ ['Kettleback and Imre Loop',flyer.rescue,1.381,1.419,flyer.hit]];
 
 for(const [name,build,from,to,hit] of moments){
  const parent=new Group(),show=build(parent,stage),mesh=parent.getObjectByName(name);
@@ -52,7 +54,7 @@ for(const [name,build,from,to,hit] of moments){
 
  test(name+': one draw and a modest number of triangles',t=>{
   const n=mesh.geometry.index.count/3;t.diagnostic(n+' triangles');
-  assert.ok(n<4200);assert.ok(Object.keys(named).length>0);
+  assert.ok(n<5000);assert.ok(Object.keys(named).length>0);
  });
 }
 

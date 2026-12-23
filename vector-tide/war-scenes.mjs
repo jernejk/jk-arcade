@@ -3,6 +3,7 @@
 // from the centre line, negative to the left.
 import {sector} from './field-volley.mjs';
 import {collision} from './field-diver.mjs';
+import {shock} from './field-flyer.mjs';
 import {rand} from './tracks.mjs';
 import {soft} from './war-field.mjs';
 import {drill} from './war-drill.mjs';
@@ -37,6 +38,7 @@ function reliefRoad(stage){
  relief(stage,d,0,{at:14.4,path:[[1.4074,-28.5]],ranks:4,seed:46});
  d.aid({at:[1.4206,24],face:0,T:17.3,seed:47});
  d.aid({at:[1.4150,37],face:60,T:15.9,seed:65,off:[1.4120,58]});
+ shock(stage);
  // Across the road, right over the bow of the ship.
  stage.fly('rasp',0,3.9,[[12.2,1.3990,84,44],[13.1,1.3950,40,28],[13.75,1.3925,8,23],[14.35,1.3912,-26,24],[15.4,1.3960,-70,36],[16.6,1.4060,-104,52]],[[0,'glide'],[13,'stoop'],[14.4,'flap']]).shadow=true;
  stage.fly('kite',0,3.6,[[12.7,1.3975,92,52],[13.8,1.3945,42,29],[14.5,1.3922,6,21.5],[15.1,1.3915,-28,22],[16.2,1.3965,-68,40],[17.4,1.4062,-98,56]],[[0,'swoop'],[14.6,'heel'],[16,'soar']]).shadow=true;
