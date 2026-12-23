@@ -269,7 +269,7 @@ function skaters(ctx) {
   dancers.push({at:[X,6.7,Z-1.4],yaw:0,clip:'mix',look:{a:0x1f2438,wear:['dark','cap']}})
   // Two who have never done this before, one hand on the kerb.
   for(const a of [2.5,2.62]) { const [x,y,z]=spot(a,44.4); dancers.push({at:[X+x,y,Z+z],yaw:-a,clip:'idle',tempo:2.4,look:{a:0xffc94a,wear:['long','skates']}}) }
-  gather(ctx,{name:'Rolling Release skaters',at:[X,38,Z],near:240,far:520,seed:21,wear:['dark','long','cap','skirt','skates'],some:['cap','skirt'],every:['skates'],spots:dancers,cast:crowdSize,tint:[1.42,1.18,1.32],
+  gather(ctx,{name:'Rolling Release skaters',at:[X,38,Z],near:240,far:520,steady:true,seed:21,wear:['dark','long','cap','skirt','skates'],some:['cap','skirt'],every:['skates'],spots:dancers,cast:crowdSize,tint:[1.42,1.18,1.32],
     act(time,people) {
       for(let i=0;i<crowdSize;i++) {
         const {lane,start,clip,tall,sway,train}=cast[i], [mid,pace]=lanes[lane], a=start+time*pace/mid, d=mid+(train?0:.7*sin(a*2+sway))
@@ -319,7 +319,7 @@ export function rollingRelease(ctx) {
   crew.finish()
   s.at()
   s.place(ctx)
-  stage(ctx,{at:[290,40,-492],near:310,far:680,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
+  stage(ctx,{at:[290,40,-492],near:310,far:680,steady:true,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
   skaters(ctx)
   rally(ctx,site)
 }

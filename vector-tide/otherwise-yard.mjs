@@ -3,7 +3,7 @@
 // towers and the lost property. Everything here stands on legs in the sea.
 import {Vector3} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
-import {can,ease,lamp,mix,papered,pour,ringOf,rope,settle,slab,tile,track,wall} from './realm-kit.mjs';
+import {can,ease,fallen,lamp,mix,papered,pour,ringOf,rope,slab,tile,track,wall} from './realm-kit.mjs';
 import {keeperWear as wear} from './otherwise-people.mjs';
 import {paint as c,signalBox,signalPost} from './otherwise-boxes.mjs';
 
@@ -92,7 +92,7 @@ export function gantries({k,course,stand,arms,eyes,ground}){
    g.updateMatrixWorld(true);
    const fall=q+1-.0205+i*.0011+n*.001;
    const spot=g.localToWorld(new Vector3(x+.4,17.2+high,.5));
-   arms.push({spot,quaternion:g.quaternion,yaw:0,drop:(t,p)=>-.78*settle((p-fall)/.0055)});
+   arms.push({spot,quaternion:g.quaternion,yaw:0,drop:(t,p)=>-.78*fallen(t,(p-fall)/.0055)});
    eyes.push({spot:g.localToWorld(new Vector3(x-1.05,16.1+high,.45)),quaternion:g.quaternion,clear:p=>p>fall+.0008});
   }
   pour(ground,s,g);

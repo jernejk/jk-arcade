@@ -330,10 +330,11 @@ function beach(s,ctx,crew) {
   s.stand(0xff5a4a,4.4,0,6.2,.9,1.1,.9); s.beam(0x4e8ae8,[-4.6,0,6.4],[-4.2,2.4,6.2],.16)
   // The mayor. Walks sideways on every question.
   const mayor=crew.part(m=>{ m.ball(0xe8502e,0,0,0,1.05,9,5,.6); for(const k of both) { m.beam(0xe8502e,[k*.35,.4,.6],[k*.42,1,.75],.13); m.block('#fffaf0',k*.42,1.1,.78,.24,.26,.24); m.block(0x201a28,k*.42,1.12,.92,.12,.14,.06); for(let i=0;i<3;i++)m.tube(0xc8402a,[[k*.8,0,-.4+i*.4],[k*1.5,.25,-.5+i*.5],[k*1.7,-.55,-.6+i*.6]],.15) } for(let i=0;i<7;i++) { const a=-1+i/3; m.ball(0xffcf3a,.8*sin(a),-.05-.25*cos(a),.95*cos(a*.8),.15,5,3) } },{on,shine:.2})
+  mayor.name='Mayor'
   const claws=both.map(k=>crew.part(m=>{ m.beam(0xe8502e,[0,0,0],[k*.7,.6,.3],.26); m.ball(0xe8502e,k*.8,1,.35,.46,7,4,.6); m.tri(0xe8502e,k*.6,1.3,.35,k*1,1.2,.35,k*1.1,2,.35); m.tri(0xe8502e,k*1,1.2,.35,k*.6,1.3,.35,k*1.1,2,.35) },{on:mayor,at:[k*.8,.1,.5]}))
   // The pie. With sauce, or it does not float.
   const pie=crew.part(m=>{ m.drum(0xb9773c,0,-.4,0,3.9,4.7,1.7,16,0,0); m.drum(0xe0a65c,0,1.3,0,4.7,3.4,.7,16,0,1); for(let i=0;i<16;i++) { const a=i*TAU/16; m.ball(0xd0924a,4.6*cos(a),1.35,4.6*sin(a),.6,5,3,.4) } cluster(m,0xc92a1e,[[0,2.05,0,2,.2],[1.3,2.05,.8,1.1,.24],[-1.2,2.05,-.7,1.2,.24]],9) },{on:crew.root,shine:.25})
-  const crowd=troupe(ctx,{name:'On the beach',at:[400,22,185],near:190,far:380,seed:75,size:2.4,plain:true,wear:['mane','buoy']}), {hire,play,spots}=crowd
+  const crowd=troupe(ctx,{name:'On the beach',at:[400,22,185],near:190,far:380,steady:true,seed:75,size:2.4,plain:true,wear:['mane','buoy']}), {hire,play,spots}=crowd
   // Two laps of the lagoon, one the wrong way round, and everybody keeps clear of the ducklings.
   const oval=(rx,rz,way=1)=>circuit(Array.from({length:18},(_,i)=>{ const a=way*i*TAU/18; return [372+rx*cos(a),sea,173+rz*sin(a)] })), lanes=[oval(47,41),oval(41,36,-1)], q={}
   const team=Array.from({length:7},(_,i)=>hire({a:[0xf3c7a2,0xe0a57c,0x9a6242][i%3],b:[0xd9485a,0x2fb5c4,0xffcf3a][i%3],c:[0xf3c7a2,0xe0a57c,0x9a6242][i%3],wear:i%2?['long']:[]})), sleeper=hire({a:0xffcf5a,b:0x2fb5a8,wear:['long']})
@@ -370,9 +371,9 @@ export function reserveSouthBank(ctx) {
 export function southBankLife(ctx) {
   const s=new Mason(46000), poses=[], by={}
   const crew=machines(ctx.group,{name:'South Bank',at:[0,0,0],size:12000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
-  const vowsCrew=troupe(ctx,{name:'The wedding',at:[486,16,66],near:180,far:360,seed:71,wear:['dark','long','gown','tie','lens']})
-  const staff=troupe(ctx,{name:'South Bank kitchens',at:[490,30,200],near:200,far:400,seed:72,wear:['dark','long','cap','hat','apron','tongs','glass']})
-  const market=troupe(ctx,{name:'Powerhouse market',at:[356,44,315],near:190,far:380,seed:73,wear:['dark','long','apron','lens']})
+  const vowsCrew=troupe(ctx,{name:'The wedding',at:[486,16,66],near:180,far:360,steady:true,seed:71,wear:['dark','long','gown','tie','lens']})
+  const staff=troupe(ctx,{name:'South Bank kitchens',at:[490,30,200],near:200,far:400,steady:true,seed:72,wear:['dark','long','cap','hat','apron','tongs','glass']})
+  const market=troupe(ctx,{name:'Powerhouse market',at:[356,44,315],near:190,far:380,steady:true,seed:73,wear:['dark','long','apron','lens']})
   for(const {build,p,side,wide,at,yaw,deep} of sites(ctx.course)) {
     const site=by[build.name]=footing(ctx.course,Object.assign(lot(s,ctx,crew,at,yaw),{at,deep}),p,side,wide), who=build===wedding||build===swings?vowsCrew:build===powerhouse||build===juggler?market:staff
     poses.push(build===swings||build===juggler?build(s,crew,site,who):build(s,ctx,crew,site,who))
@@ -382,7 +383,7 @@ export function southBankLife(ctx) {
   crew.finish()
   const spots=walks(s,ctx,by)
   s.at(); s.place(ctx)
-  stage(ctx,{at:[430,40,200],near:300,far:560,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
+  stage(ctx,{at:[430,40,200],near:300,far:560,steady:true,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
   for(const one of [vowsCrew,staff,market])one.finish()
   strollers(ctx,spots)
 }

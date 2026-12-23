@@ -392,9 +392,11 @@ export const within=(x,z,reach)=>(x-lens.x)**2+(z-lens.z)**2<reach*reach
 // the haze has it. What it shows is a function of the time, the lens and how many
 // people this device can carry, and of nothing that came before: a photo from any
 // place shows the same frame. `act` gets the time, the distance and the lens.
-const ask=new Float64Array(9)
-export function stage(ctx,{at:[x,y,z],near=260,far=470,shade=150,cast=[],act}) {
-  const seen=new Float64Array(9)
+// `steady` is for whoever is carried, and for what carries them: a passenger whose
+// clock stands still for a fifth of a second falls behind the deck.
+const ask=new Float64Array(10)
+export function stage(ctx,{at:[x,y,z],near=260,far=470,shade=150,steady=false,cast=[],act}) {
+  const seen=new Float64Array(10)
   let shown=true
   seen.fill(NaN)
   ctx.wakes.push((time,camera)=>{
@@ -412,11 +414,11 @@ export function stage(ctx,{at:[x,y,z],near=260,far=470,shade=150,cast=[],act}) {
       return
     }
     // Far off, the clock and the lens move in steps.
-    const close=d<near, t=close?time:Math.floor(time*5)/5, from=close?d:Math.round(d/12)*12
+    const close=d<near, t=close||steady?time:Math.floor(time*5)/5, from=close?d:Math.round(d/12)*12
     through(camera,!close)
-    ask[0]=t; ask[1]=from; ask[2]=tune.crowd; ask[3]=lens.x; ask[4]=lens.y; ask[5]=lens.z; ask[6]=lens.u; ask[7]=lens.v; ask[8]=lens.w
+    ask[0]=t; ask[1]=from; ask[2]=tune.crowd; ask[3]=lens.x; ask[4]=lens.y; ask[5]=lens.z; ask[6]=lens.u; ask[7]=lens.v; ask[8]=lens.w; ask[9]=lens.spare
     let same=shown
-    for(let i=0;same&&i<9;i++)same=ask[i]===seen[i]
+    for(let i=0;same&&i<10;i++)same=ask[i]===seen[i]
     if(same)return
     shown=true
     seen.set(ask)

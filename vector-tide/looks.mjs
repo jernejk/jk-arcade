@@ -110,11 +110,18 @@ export const chapters=[
  // A wide airfield in clear morning light, then a green valley.
  [.365,clear],[.44,clear],[.49,gold],[.57,{...dusty,colour:1.1,wet:.2}],
  [.6,{...dusty,contrast:1.26,edge:.55}],[.625,{...dusty,contrast:1.26,edge:.55}],
- // Half of the world is gone, and most of the colour with it.
- [.636,drained],[.69,drained],[.71,buried],[.75,buried],[.775,empty],[.875,empty],
+ // Half of the world is gone, and most of the colour with it. Then the lamps are lit
+ // again, one by one, and some of it comes back.
+ [.636,drained],[.645,drained],[.664,{...drained,colour:1.04,light:[1.09,1,.9]}],[.69,{...drained,colour:1.06,light:[1.08,1,.91]}],[.71,buried],[.75,buried],[.775,empty],[.875,empty],
  [.925,dawn],[1.01,dawn],[1.067,heist],[1.22,heist],
  // The last battle: heat, smoke and low light.
- [1.277,{...dusty,edge:.55}],[1.72,dusty],[1.84,{...dusty,haze:1.4,colour:.95}],[1.88,{...drained,colour:.84}],
+ [1.277,{...dusty,edge:.55}],[1.546,dusty],
+ // The day goes out, and what comes down is blue. Then the red is back.
+ ...[1.566,1.597].map(at=>[at,{...dusty,haze:1.5,sun:.25,road:[1.4,1.4,1.5],colour:1.08,low:[.86,.93,1.14],light:[.99,1.01,1.05]}]),
+ [1.626,dusty],[1.72,dusty],[1.84,{...dusty,haze:1.4,colour:.95}],[1.847,{...dusty,haze:1.3,colour:.95}],
+ // One front of clear light, the grey that it leaves, and in the end a little warmth.
+ ...[1.852,1.8565].map(at=>[at,{...dusty,haze:.9,glare:.7,shafts:.5,sun:.34,road:[1.4,1.4,1.4],exposure:1.38,contrast:1.18,colour:1.05,edge:.38,low:[.9,.96,1.09],light:[1.01,1.02,1.01]}]),
+ [1.868,{...drained,haze:1.5,colour:.8,exposure:1.27,contrast:1.09,low:[.93,.97,1.07]}],[1.884,{...drained,haze:1.5,colour:.94,exposure:1.31,contrast:1.1,low:[.97,.94,1.06],light:[1.08,1,.9]}],
  [1.93,cool],[2,split],[2.3,{...cool,low:[.9,.94,1.14]}],
  // More colour, here and under the town upside down, or the haze greys the sky.
  [2.335,{...cool,colour:1.34,exposure:1.36,low:[.8,.98,1.2]}],

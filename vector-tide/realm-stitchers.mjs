@@ -9,7 +9,7 @@
 // The distance decides every step of it. The clock only drives the needle.
 import {Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
-import {beside,can,clamp,ease,flock,lamp,mix,puppets,ringOf,stretch,wall} from './realm-kit.mjs';
+import {beside,can,clamp,ease,flock,lamp,mix,puppets,ringOf,still,stretch,wall} from './realm-kit.mjs';
 import {bursts} from './realm-air.mjs';
 import {tram} from './realm-kettle.mjs';
 import {paces} from './realm-folk.mjs';
@@ -21,6 +21,9 @@ const yard={q:.4635,x:-50};
 export const struck={q:.4677,x:-100,when:2.447};
 // The ones on the horizon stand there from the cut (2.319) on, sunk into the haze.
 const span=[2.372,2.482],afar=2.319,tight=2.4305,go=2.4328,down=struck.when;
+// What a still shows: before and after its steps, standing or lying there, and the
+// three under it on either side of their run.
+const stepped=[2.3855,2.4125],pulled=[2.4074,2.4552],fled=[2.3905,2.4215];
 const iron=0x7886a8,steel=0xc6d2e8,dark=0x2a3050,thread=0x4fb89a,mint='#7dffd2',brass=0xc99650,cream=0xf7e6bf;
 
 // ── The machine ────────────────────────────────────────────────────────────
@@ -113,7 +116,7 @@ export function stitchers({k,layer,course},folk,{nearest,shift}){
     if(p<2.4165)act.do('hold',one.phase+t/1.4);
     else if(p<down+.0005+late)act.do('haul',u);
     else act.do('haul',u,glad?'hug':'cheer',one.phase+t/(glad?3.2:1.1),ease((p-down-.0005-late)/.0025));
-   },{from:2.386,to:2.474,first:i<4});
+   },{from:2.386,to:2.474,first:i<4,rests:pulled});
   }
   hands.push(new Vector3(b[0],spotOf(...b)[1]+2.5,b[1]));
  });
@@ -133,16 +136,16 @@ export function stitchers({k,layer,course},folk,{nearest,shift}){
     tread(act,X,Z,t,p);at.rotation.y=atan2(-51-X,-23-Z);
     act.do('point',one.phase+t/2.6,i%2?'hug':'cheer',one.phase+t/(i%2?3.2:1.1),ease((p-down-.0008)/.0022));
    }
-  },{from:2.386,to:2.474});
+  },{from:2.386,to:2.474,rests:pulled});
  }
  for(const [i,[x,z,X,Z]] of [[-1,2,7,38],[5,6,12,46],[-6,8,0,50]].entries())folk[i%2?'kettle':'hive'].stand(here,[0,0,0],0,(t,p,act,one)=>{
   const e=clamp((p-2.391-i*.0012)/.027),u=ease(e);
   tread(act,mix(x,X,u),mix(z,Z,u),t,p);act.at.rotation.y=e<1?atan2(X-x,Z-z):atan2(x-X,z-Z);
-  if(e<1)act.do('run',paces('run',u*hypot(X-x,Z-z),one.tall));else act.do(i===1?'point':'aloft',t/3+i*.3);
- },{from:2.386,to:2.474,first:true,wear:i===1?[]:[1]});
+  if(e<1)act.do('stagger',one.phase+t/1.5,'run',paces('run',u*hypot(X-x,Z-z),one.tall),ease(e*9));else act.do(i===1?'point':'aloft',t/3+i*.3);
+ },{from:2.386,to:2.474,first:true,wear:i===1?[]:[1],rests:fled});
  for(const [x,z,yaw,city,clip,beat,lit] of [[21,64,-2.5,'hive','cheer',1.1],[20,40,-2.4,'kettle','wave',1.2],[21.5,14,-1.9,'hive','aloft',4,1],[21,-3,-1.4,'kettle','cheer',1.2],[20,-13,-1,'hive','aloft',4.2,1],[19,72,.2,'kettle','wave',1.2]]){
   const c=column(x,z);
-  folk[city].stand(here,spotOf(x,z),yaw,(t,p,act,one)=>{tread(act,x,z,t,p,c);act.look=lit||0;if(p<down+.002&&clip==='cheer')act.do('beckon',one.phase+t/1.25);else act.do(clip,one.phase+t/beat)},{from:2.388,to:2.474,wear:lit?[1]:[]});
+  folk[city].stand(here,spotOf(x,z),yaw,(t,p,act,one)=>{tread(act,x,z,t,p,c);act.look=lit||0;if(p<down+.002&&clip==='cheer')act.do('beckon',one.phase+t/1.25);else act.do(clip,one.phase+t/beat)},{from:2.388,to:2.474,wear:lit?[1]:[],rests:pulled});
  }
 
  parts.build();
@@ -169,10 +172,10 @@ export function stitchers({k,layer,course},folk,{nearest,shift}){
    const u=(t/3.4+i*.37)%1,back=ease((p-down-.004-i*.002)/.02),a=far.at;
    a.position.copy(home);a.position.y+=size*(-4*(u<.3?ease(u/.3):1-ease((u-.42)/.58))-50*back-110*(1-ease((p-2.352-i*.003)/.038)));a.rotation.y=yaw+1.4*back;a.scale.setScalar(size);far.put(i);
   });
-  far.done();dust.set(p);
-  here.visible=parts.node.visible=p>=span[0];
+  far.done();here.visible=parts.node.visible=p>=span[0];
+  const walked=still(t,p,stepped);p=still(t,p,pulled);dust.set(p);
   if(!here.visible){eye.power=0;return}
-  const b=bound(p),s=stab(t,p),lean=fall(p),wreck=clamp((p-down)/.008),z0=(step(0,p)[0]+step(1,p)[0])/2;
+  const b=bound(p),s=stab(t,p),lean=fall(p),wreck=clamp((p-down)/.008),z0=(step(0,walked)[0]+step(1,walked)[0])/2;
   tip.rotation.z=lean;here.position.y=floorY+come(p);
   core.position.set(.5*sin(t*.9)*(1-b),26-5*s+.45*b*sin(t*2.3),z0);
   core.rotation.set(.05*sin(t*.7)*(1-b)-.1*s,.5*(1-ease((p-2.43)/.004))+.1*sin(t*.5)*(1-b),.05*sin(t*3.1)*b*(1-wreck));
@@ -180,7 +183,7 @@ export function stitchers({k,layer,course},folk,{nearest,shift}){
   at.scale.setScalar(1);parts.follow(body,core);
   // Legs: from the hip up to the knee, and one long needle down to the ground.
   for(let i=0;i<4;i++){
-   const a=(i+.5)*PI/2,X=sin(a),Z=cos(a),near=X<0,[z,y]=step(i,p);
+   const a=(i+.5)*PI/2,X=sin(a),Z=cos(a),near=X<0,[z,y]=step(i,walked);
    const r=mix(14.5,4.6,b),fold=near?clamp(lean/1.4):.55*wreck,kr=mix(10.4,near?4.8:6.2,fold);
    world(core,X*3.6,-1,Z*3.6,hip);
    world(frame,X*kr,core.position.y+mix(9.5,near?4:7,fold)-1.2*s,z0+Z*kr,knee);

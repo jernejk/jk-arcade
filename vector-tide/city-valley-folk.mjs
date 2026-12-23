@@ -167,7 +167,7 @@ function looksFor(shape,count,seed,{some=[],every=[],tops=nightOut,legs=denim,ha
 }
 
 export function gather(ctx,{kit,name,at,near=170,far=390,size=2.7,seed=7,wear=['dark','long','fair'],some=[],every=[],tops=kit?.tops,legs=kit?.legs,looks=30,plain=false,
-  loops=[],spots=[],cast=0,act,tint=kit?.tint??[1.32,1.16,1.12],reach=1.6}) {
+  loops=[],spots=[],cast=0,act,steady=false,tint=kit?.tint??[1.32,1.16,1.12],reach=1.6}) {
   const r=rand(seed*31+5), shape=folk(wear,plain,kit), {number}=shape
   const walkers=loops.reduce((sum,{walkers:n=0})=>sum+n,0)
   const wardrobe=looksFor(shape,looks,seed,{some,every,tops,legs,hair:kit?.hair})
@@ -211,7 +211,7 @@ export function gather(ctx,{kit,name,at,near=170,far=390,size=2.7,seed=7,wear=['
   // Only the front rows of the list throw a shadow: see below who stands there.
   mesh.onBeforeShadow=()=>{ whole=mesh.count; mesh.count=min(whole,close) }
   mesh.onAfterShadow=()=>{ mesh.count=whole }
-  stage(ctx,{at,near,far,cast:[people],act(time,d) {
+  stage(ctx,{at,near,far,steady,cast:[people],act(time,d) {
     // Beyond `near` a crowd gathers one by one instead of all at once.
     const here=d<near?1:max(0,(far-d)/(far-near)), away=i=>(i*.618034+.31)%1>here
     // On High the lens decides who comes: first those close enough to see their
@@ -220,8 +220,9 @@ export function gather(ctx,{kit,name,at,near=170,far=390,size=2.7,seed=7,wear=['
     const listed=tune.crowd<1, absent=(x,y,z,round)=>!listed&&(passed(x,y,z)||within(x,z,110)!==(round===0))
     people.begin()
     put=0
-    // The directed actors come first: a thinned crowd keeps them.
+    // The directed actors come first: a thinned crowd keeps every one of them.
     act?.(time,people)
+    const directed=put
     for(let round=listed?1:0;round<2;round++) {
       for(let i=0;i<poses.length;i++) {
         const {at:[x,y,z],yaw,clip,phase,tempo,tall,index}=poses[i]
@@ -246,7 +247,7 @@ export function gather(ctx,{kit,name,at,near=170,far=390,size=2.7,seed=7,wear=['
       if(round===0)close=put
     }
     if(listed)close=put
-    people.end()
+    people.end(directed)
   }})
   return people
 }

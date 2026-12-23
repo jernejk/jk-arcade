@@ -135,24 +135,39 @@
 <div id="pad" hidden></div>
 <div id="toast" role="status"></div>
 <div id="loading"><div class="wordmark">VECTOR <b>TIDE</b></div><div id="engine" role="status">Powering up the grid…</div>
- <button type="button" id="retry" hidden onclick="location.reload()">Try again</button>
+ <button type="button" id="retry" hidden>Try again</button>
  <noscript>This game needs JavaScript and WebGL 2.</noscript>
 </div>
 <script>
 // The game is a few hundred modules, and none of them runs when a single one gets lost on
 // the way. This page would power up for ever, so it loads itself once more and then asks.
 (() => {
-  const loading = document.getElementById('loading');
+  const loading = document.getElementById('loading'), retry = document.getElementById('retry');
   let lost = false;
   addEventListener('error', event => {
     const file = event.target.src || event.target.href || event.filename || '';
-    if (lost || loading.hidden || !/\.(?:mjs|css)(?:\?|$)/.test(file)) return;
-    lost = true;
+    const kind = /\.(mjs|css)(?:\?|$)/.exec(file)?.[1];
+    if (lost || loading.hidden || !kind) return;
     const came = performance.getEntriesByType('navigation')[0]?.type;
-    if (came && came !== 'reload') return setTimeout(() => location.reload(), 400);
-    document.getElementById('engine').textContent = 'A part of the game did not arrive.';
-    document.getElementById('retry').hidden = false;
+    if (came && came !== 'reload') {
+      lost = true;
+      // Without a style sheet the game may have started by then. It is not to be disturbed.
+      setTimeout(() => { if (!loading.hidden) location.reload(); }, 400);
+    } else if (kind === 'mjs') {
+      lost = true;
+      document.getElementById('engine').textContent = 'A part of the game did not arrive.';
+      retry.hidden = false;
+    }
   }, true);
+  // Perhaps it is the copy on this device that is broken. Then the next page has to come
+  // from the host, if there is one: a worker lets everything but a GET pass.
+  retry.onclick = async () => {
+    try {
+      const host = lost && await fetch(location.pathname, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) });
+      if (host.ok) await (await navigator.serviceWorker.getRegistration())?.unregister();
+    } catch { /* No host, or no worker. */ }
+    location.reload();
+  };
 })();
 </script>
 <script type="module" src="./main.mjs"></script>

@@ -5,7 +5,7 @@
 // everything is put where it really is, at many moments of its act.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BufferAttribute,BufferGeometry,Group,Matrix4,Mesh,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs'
+import {Group,Matrix4,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
 import {cities} from '../vector-tide/cities.mjs'
 import {keys} from '../vector-tide/crowd.mjs'
@@ -23,9 +23,12 @@ function build() {
     if(o.userData.moves)crews.push(o)
     if(o.isInstancedMesh&&o.geometry.attributes.play)crowds.push(o)
   })
+  group.updateMatrixWorld(true)
   return {group,camera,crews,crowds,named,at(time,dt=1/60) { update(time,dt,camera); group.updateMatrixWorld(true) },
     // The clock stands still and only the lens moves.
-    photo(time) { update.waterfront(time,camera); group.updateMatrixWorld(true) }}
+    photo(time) { update.waterfront(time,camera); group.updateMatrixWorld(true) },
+    // Somebody who stays beside one crew, and has eyes for nothing else.
+    follow:crew=>time=>{ beside(camera,crew); update(time,1/60,camera); crew.updateWorldMatrix(true,false) }}
 }
 // Look along the road from the racer's own place.
 function drive(camera,p,back=false) {
@@ -51,24 +54,14 @@ const people=crowd=>Array.from({length:crowd.visible?crowd.count:0},(_,i)=>{
 })
 const moments=n=>Array.from({length:n},(_,i)=>.4+i*3.37)
 
-test('no machine reaches into the road, whatever it is doing',t=>{
-  const {camera,crews,at}=build(),check=roadClearance(course,{margin:1,floor:-.1}),times=moments(18)
-  let faces=0
+test('no machine reaches into the road at any moment, nor when it stands still',t=>{
+  const {crews,follow}=build(),{sweep}=roadClearance(course,{margin:1,floor:-.1})
+  let looks=0,faces=0
   for(const crew of crews) {
-    const shape=new Mesh(new BufferGeometry().setIndex(crew.geometry.index)),stand=new Group()
-    stand.add(shape)
-    for(const time of times) {
-      beside(camera,crew)
-      at(time)
-      assert.ok(crew.visible,crew.name+' is there')
-      shape.name=crew.name+', '+time.toFixed(1)+' s,'
-      shape.geometry.setAttribute('position',new BufferAttribute(posed(crew),3))
-      crew.matrixWorld.decompose(stand.position,stand.quaternion,stand.scale)
-      stand.updateMatrixWorld(true)
-      faces+=check(stand)
-    }
+    const seen=sweep(crew,follow(crew))
+    looks+=seen.looks; faces+=seen.faces
   }
-  t.diagnostic(crews.length+' crews with '+Math.round(faces/times.length)+' triangles, '+times.length+' moments')
+  t.diagnostic(crews.length+' crews, '+looks+' looks at a part, '+faces+' of its triangles close to the road')
 })
 
 test('a crew knows how far it reaches, and whoever stands beside any part of it sees it',()=>{

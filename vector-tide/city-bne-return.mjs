@@ -155,7 +155,7 @@ function letters(s,ctx,crew,{on,world,yaw},{hire,play,spots}) {
     m.ball(plume,0,3.2,0,1.42,10,6,1.75); m.hull(black,[[-.5,1.6,-1.7],[.5,1.6,-1.7],[.5,1.7,-1],[-.5,1.7,-1]],[[-.7,2.7,-1.5],[.7,2.7,-1.5],[.7,2.8,-.9],[-.7,2.8,-.9]])
     for(const k of both)m.ball(0xe6dccf,k*1.12,3.1,-.15,.55,7,4,1.4)
   },{on,at:[X,base+ink,-1],shine:.1})
-  const neck=crew.part(m=>{ m.beam(black,[0,-.3,0],[0,1.2,.1],.66,.66,false); m.ball(black,0,1.45,.2,.66,9,5); m.beam(0x3f3547,[0,1.45,.7],[0,1.15,1.9],.34,.34,false); m.beam(0x3f3547,[0,1.17,1.85],[0,-.2,2.9],.24,.24); for(const k of both) { m.block('#ffffff',k*.5,1.62,.6,.2,.3,.14); m.block(0x14121c,k*.52,1.6,.69,.1,.16,.06) } },{on:bird,at:[0,4.6,.1]})
+  const neck=crew.part(m=>{ m.beam(black,[0,-.3,0],[0,1.2,.1],.66,.66,false); m.ball(black,0,1.45,.2,.66,9,5); m.beam(0x3f3547,[0,1.45,.7],[0,1.15,1.9],.34,.34,false); m.beam(0x3f3547,[0,1.17,1.85],[0,-.2,2.9],.24,.24); for(const k of both) { m.block('#ffffff',k*.5,1.62,.6,.2,.3,.14); m.block(0x14121c,k*.52,1.6,.69,.1,.16,.06) } },{on:bird,at:[0,4.6,.1]}); neck.name='Stand-in'
   // From the cricket ground to the bird, over the road. Nobody has asked for the ball back.
   const A=[104,60,390], ball=crew.part(m=>{ m.ball('#ff4634',0,0,0,1.1,9,6); m.wheel('#fff0dc',0,0,0,1.13,.16,12,'x') }), tail=[1,2,3].map(i=>crew.part(m=>m.ball('#ff8a5a',0,0,0,.72-.17*i,6,4))), [bx,by,bz]=world(X,base+ink+7.3,1.6)
   const fly=(node,u)=>{ const w=clamp(u); node.position.set(mix(A[0],bx,w),mix(A[1],by,w)+4*24*w*(1-w),mix(A[2],bz,w)) }
@@ -359,5 +359,5 @@ function walks(s,ctx,green,stop) {
   for(let i=0;i<3;i++)put(.8168+i*.0011,1,5.8,.5,()=>bike(s,[0xffcf3a,0xf4f1ea,0xd9485a][i]))
   const path=strolls(course)
   green.loops.push({points:path(.74,.787,-1,3.2,7),walkers:9},{points:path(.754,.7955,1,3,4.2),walkers:5})
-  stop.loops.push({points:path(.8,.843,1,3,5.2),walkers:6},{points:path(.859,.899,1,3,5),walkers:7},{points:path(.797,.846,-1,3,3.8),walkers:3,clip:'jog',pace:2.4})
+  stop.loops.push({points:path(.8,.843,1,3.5,5.2),walkers:6},{points:path(.859,.899,1,4,5.4),walkers:7},{points:path(.797,.846,-1,3,3.8),walkers:3,clip:'jog',pace:2.4})
 }

@@ -118,7 +118,7 @@ footer{margin:3.4rem 0 4rem;padding-top:1.1rem;border-top:1px solid var(--line);
 <script>
 // Whoever has played before starts with the version on their device. Have it
 // fetch the next one while they read.
-navigator.serviceWorker?.getRegistration('vector-tide/').then(game=>game?.update()).catch(()=>{});
+try{navigator.serviceWorker?.getRegistration('vector-tide/').then(game=>game?.update()).catch(()=>{})}catch{/* A sandboxed page may not even ask. */}
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 for(const pair of document.querySelectorAll('.pair')){
  // Each pair starts where its best part shows, and comes back there.

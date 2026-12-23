@@ -10,7 +10,8 @@
 // change its `tint`. The parts share one mesh. Their matrices travel in a small
 // float texture, so sixty moving parts cost the same single draw as one. The
 // machines carry their own key light, because a night sky alone paints them blue,
-// and `shine` (0–1) gives a part the sheen of lacquer or metal.
+// and `shine` (0–1) gives a part the sheen of lacquer or metal. A part that somebody
+// has promised to the rider gets a `name`, so that a test can look for it.
 //
 // On every update a crew measures how far its parts have got. So the lens never
 // leaves out one that has walked away, and never draws a crew it cannot see.
@@ -118,6 +119,7 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,key=[.95,.76,.
       mesh.rotation.y=yaw
       mesh.userData.dynamic=true
       mesh.userData.moves=moves.image.data
+      mesh.userData.named=Object.fromEntries(parts.flatMap(({name},i)=>name?[[name,i]]:[]))
       mesh.castShadow=true
       mesh.customDepthMaterial=shadow
       parent.add(mesh)

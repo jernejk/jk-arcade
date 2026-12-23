@@ -175,7 +175,7 @@ export function paperlight({k,layer,course},folk){
  ].map((f,i)=>{const line=track(f.way.map(([q,x,y])=>road.at(q,x,y)),4),node=k.node(city,0,0,0,'Paper bird');node.rotation.order='YXZ';return {to:f.from+line.length/pace*(f.born?1.25:1),...f,line,node,shift:i*.37}});
  const bodies=things.add((h,i)=>trunk(h,i),flights.length),left=things.add(wing(1),flights.length),right=things.add(wing(-1),flights.length);
  // A house that becomes a bird is small at first, and so is whoever sits up on it.
- for(const f of flights)for(let i=0;i<f.riders;i++)people.stand(f.node,[0,1.1-.35*i,1.6-2.3*i],0,(t,p,act,one)=>{if(f.born)act.at.scale.multiplyScalar(ease((p-f.from-.0012-.0006*i)/.004));act.do('sit',0,i?'cheer':'wave',one.phase+t/1.2,.34)},{from:f.waits?cut:f.from,to:f.to,wear:[7],first:true,size:f.waits?2:2.2});
+ for(const f of flights)for(let i=0;i<f.riders;i++)people.stand(f.node,[0,1.1-.35*i,1.6-2.3*i],0,(t,p,act,one)=>{if(f.born&&!act.grown(ease((p-f.from-.0012-.0006*i)/.004)))return;act.do('sit',0,i?'cheer':'wave',one.phase+t/1.2,.34)},{from:f.waits?cut:f.from,to:f.to,wear:[7],first:true,size:f.waits?2:2.2});
  // Somebody holds its neck before it takes off, and somebody else says goodbye.
  on(.5510,-29.6,-1.2,'talk',3.2,{to:2.574});on(.5484,-28,-.6,'beckon',1.25,{to:2.574});on(.5476,-30.4,-.7,'wave',1.2,{to:2.574});
 

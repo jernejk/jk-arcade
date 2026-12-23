@@ -3,7 +3,7 @@
 // torn ground carried off to the new world. Everything is placed by distance,
 // so a chapter jump, a pause or a replay always lands under the same sky.
 import {AdditiveBlending,BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Group,InstancedMesh,Mesh,
- MeshBasicMaterial,MeshLambertMaterial,Object3D,Points,ShaderMaterial,Vector3} from './three.mjs';
+ MeshBasicMaterial,MeshLambertMaterial,Matrix4,Object3D,Points,ShaderMaterial,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
 import {ramp} from './route-doom.mjs';
@@ -313,35 +313,46 @@ function stream(scene,course){
   }
   return false;
  };
- for(let i=pieces.length;i--;)if(hides(pieces[i]))pieces[i].size=0;
- const pose=new Object3D();
+ const afloat=pieces.filter(piece=>!hides(piece)),all=[...kinds.flat(),wakes],n=[0,0];
+ const pose=new Object3D(),away=new Matrix4().makeTranslation(0,-900,0);
  const rose=new Color(0xff9c86),mint=new Color(0x6af0b6),amber=new Color(0xffc487);
  let warm=false;
  return p=>{
   const live=p>2.12&&p<2.80;
-  for(const mesh of [...kinds.flat(),wakes])mesh.visible=live||!warm;
-  if(!live&&warm)return;
-  warm=true;
+  if(!live&&warm){for(const mesh of all)mesh.visible=false;return}
   // Follow the sky. Mint added to the mauve that follows only makes grey.
   tint.value.copy(rose).lerp(mint,ramp(p,2.32,2.37)).lerp(amber,ramp(p,2.545,2.625));
-  let a=0,b=0;
-  for(const [i,piece] of pieces.entries()){
-   const u=clamp((p-piece.launch)/piece.length),shown=u>0&&u<1;
-   const size=shown?piece.size*ramp(u,0,.08)*(1-.74*ramp(u,.84,1)):0;
+  // Only what is on its way, one after the other: a piece without a size has no
+  // front and no back, and the shader cannot light it.
+  let dusty=n[0]=n[1]=0;
+  if(live)for(const piece of afloat){
+   const u=(p-piece.launch)/piece.length;
+   if(u<=0||u>=1)continue;
+   const size=piece.size*ramp(u,0,.08)*(1-.74*ramp(u,.84,1)),kind=piece.crag?1:0;
+   if(size<.05)continue;
    place(at,piece,u);
    pose.position.copy(at);
    const [x,y,rx,ry]=piece.spin;
    pose.rotation.set(x*.16+rx*(p-piece.launch),y+ry*(p-piece.launch),.35*Math.sin(x));
    pose.scale.setScalar(size);pose.updateMatrix();
-   const slot=piece.crag?b++:a++;
-   for(const mesh of kinds[piece.crag?1:0])mesh.setMatrixAt(slot,pose.matrix);
+   for(const mesh of kinds[kind])mesh.setMatrixAt(n[kind],pose.matrix);
+   n[kind]++;
    // A short wake shows which way the ground is being dragged.
-   const pull=shown?ramp(u,.12,.3)*(1-ramp(u,.86,.98)):0;
+   const pull=ramp(u,.12,.3)*(1-ramp(u,.86,.98));
+   if(pull<.02)continue;
    pose.lookAt(place(next,piece,Math.min(1,u+.01)));
    pose.scale.set(size*.55,size*.55,size*3.7).multiplyScalar(pull);pose.updateMatrix();
-   wakes.setMatrixAt(i,pose.matrix);
+   wakes.setMatrixAt(dusty++,pose.matrix);
   }
-  for(const mesh of [...kinds.flat(),wakes])mesh.instanceMatrix.needsUpdate=true;
+  for(const mesh of all){
+   mesh.count=mesh===wakes?dusty:kinds[0].includes(mesh)?n[0]:n[1];
+   // The first look comes long before the ground sets off, so that the renderer can
+   // build what it needs: one of each, far out of sight.
+   if(!warm&&!mesh.count){mesh.count=1;mesh.setMatrixAt(0,away)}
+   mesh.visible=mesh.count>0;
+   mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);mesh.instanceMatrix.needsUpdate=true;
+  }
+  warm=true;
  };
 }
 

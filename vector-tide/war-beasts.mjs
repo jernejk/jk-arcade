@@ -178,6 +178,20 @@ const cantorClips={
  settle:{seconds:6,frames:48,loop:false,pose:(k=>u=>cantorPose(k(u),stilts.map(([a,b])=>[a*(4.7+1.4*k(u).low),K.ankle,b*(4.9+1.2*k(u).low)])))(tween([[0,{...still,low:0}],[.5,{y:-2.6,z:-.4,pitch:-.03,ring:.2,tongue:.3,low:.7}],[1,{y:-4.4,pitch:0,low:1}]],false))},
  mute:{seconds:6,pose:u=>cantorPose({...still,y:-4.4+.06*sin(TAU*u),ring:.03*sin(TAU*u),tongue:.05*sin(TAU*u-.6)},stilts.map(([a,b])=>[a*6.1,K.ankle,b*6.1]))}
 };
+// The bell in it, hung from the origin. A belfry `wears` it; the one without is for a bell
+// that is drawn on its own, because it is going to leave (finale-bell.mjs).
+export const knell={wear:1,rust:0xa4562f,lip:2.25,long:3.75,shoulder:.98,neck:.75,
+ body(s){
+  for(const d of [-1,1])s.beam(iron,[d*.4,0,0],[d*.4,-.7,0],.24);
+  skin(s,[0xffffff,0xe9dcd4,0xffffff,0xffffff,0xe9dcd4],round(12,2.25,-3.75),round(12,2.05,-3.35),round(12,1.52,-2.4),round(12,1.28,-1.3),round(12,.98,-.75),round(12,.4,-.55));lid(s,0xffffff,round(12,.4,-.55));
+  // The crack that made it angry, front and back.
+  for(const d of [-1,1]){const p=[[.12,-3.76,2.2],[-.22,-3.0,1.92],[.2,-2.4,1.58],[-.1,-1.75,1.46]];
+   for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]],w=.2-.04*i,q=[[a[0]-w,a[1],a[2]*d],[a[0]+w,a[1],a[2]*d],[b[0]+w*.8,b[1],b[2]*d],[b[0]-w*.8,b[1],b[2]*d]];s.face(soot,...(d>0?q:q.reverse()))}}
+ },
+ mouth(s){const lip=round(12,2.2,-3.74),mid=round(12,1.5,-2.5);
+  for(let i=0;i<12;i++){const j=(i+1)%12;s.face(['#7a2c14','#7a2c14',amber,amber],lip[i],lip[j],mid[j],mid[i]);s.face([hot,amber,amber],[0,-2.2,0],mid[i],mid[j])}},
+ tongue(s){s.beam(iron,[0,0,0],[0,-2.6,0],.2);skin(s,iron,round(6,.2,-3.4),round(6,.5,-3),round(6,.2,-2.5))}
+};
 function cantorBody(part){
  const post=2.75;
  part('frame',s=>{
@@ -215,16 +229,8 @@ function cantorBody(part){
  part('roof',s=>{const b=box(3.3,3.3,.62),c=box(1.5,1.5,3.3,.3,-.2);s.face([ember,amber,amber,ember],b[2],c[2],c[3],b[3]);
   for(const d of [-1,1])s.beam(hot,[.95+d*.55,9.3,-.5],[.95+d*.55,9.75,-.5],.26)},{dye:3});
  part('roof',s=>{s.beam(iron,[.95,6.8,-.5],[.95,7.9,-.5],.24);s.beam(pale,[.3,7.9,-.5],[1.6,7.9,-.5],.26);for(const d of [-1,1])s.beam(pale,[.95+d*.55,7.9,-.5],[.95+d*.55,9.3,-.5],.2)});
- part('bell',s=>{
-  s.beam(iron,[-2.6,0,0],[2.6,0,0],.36);s.beam(iron,[-.4,0,0],[-.4,-.7,0],.24);s.beam(iron,[.4,0,0],[.4,-.7,0],.24);
-  skin(s,[0xffffff,0xe9dcd4,0xffffff,0xffffff,0xe9dcd4],round(12,2.25,-3.75),round(12,2.05,-3.35),round(12,1.52,-2.4),round(12,1.28,-1.3),round(12,.98,-.75),round(12,.4,-.55));lid(s,0xffffff,round(12,.4,-.55));
-  // The crack that made it angry, front and back.
-  for(const d of [-1,1]){const p=[[.12,-3.76,2.2],[-.22,-3.0,1.92],[.2,-2.4,1.58],[-.1,-1.75,1.46]];
-   for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]],w=.2-.04*i,q=[[a[0]-w,a[1],a[2]*d],[a[0]+w,a[1],a[2]*d],[b[0]+w*.8,b[1],b[2]*d],[b[0]-w*.8,b[1],b[2]*d]];s.face(soot,...(d>0?q:q.reverse()))}}
- },{dye:1});
- part('bell',s=>{const lip=round(12,2.2,-3.74),mid=round(12,1.5,-2.5);
-  for(let i=0;i<12;i++){const j=(i+1)%12;s.face(['#7a2c14','#7a2c14',amber,amber],lip[i],lip[j],mid[j],mid[i]);s.face([hot,amber,amber],[0,-2.2,0],mid[i],mid[j])}},{dye:3});
- part('tongue',s=>{s.beam(iron,[0,0,0],[0,-2.6,0],.2);skin(s,iron,round(6,.2,-3.4),round(6,.5,-3),round(6,.2,-2.5))});
+ part('bell',s=>s.beam(iron,[-2.6,0,0],[2.6,0,0],.36),{dye:1});
+ part('bell',knell.body,{dye:1,wear:knell.wear});part('bell',knell.mouth,{dye:3,wear:knell.wear});part('tongue',knell.tongue,{wear:knell.wear});
  for(const leg of ['FL','FR','BL','BR']){
   part('up'+leg,s=>{
    for(const d of [-1,1])s.beam(soot,[d*.42,.2,0],[d*.26,-K.upper,0],.26);
@@ -385,7 +391,7 @@ export function beasts(){
  const wrap=(shape)=>({near:shape,looks:shape.looks,moves:shape.moves});
  return made={
   clapper:wrap(kind(clapperNames,clapperClips,clapperBody,[{a:0x9a4a2c,b:0x7a3a27},{a:0x7a3a2a,b:0xa8603a},{a:0x6a4540,b:0x8e4630},{a:0x9a4a2c,b:0x5b3a38,c:0x5a2f22}])),
-  cantor:wrap(kind(cantorNames,cantorClips,cantorBody,[{a:0xa4562f,b:0x5a4046},{a:0x7d4030,b:0x4d3a44},{a:0x8e4a30,b:0x54404a,c:0x5a2f22}])),
+  cantor:wrap(kind(cantorNames,cantorClips,cantorBody,[{a:knell.rust,b:0x5a4046,wear:[knell.wear]},{a:0x7d4030,b:0x4d3a44,wear:[knell.wear]},{a:0x8e4a30,b:0x54404a,c:0x5a2f22,wear:[knell.wear]},{a:knell.rust,b:0x5a4046}])),
   rasp:wrap(kind(raspNames,raspClips,raspBody,[{a:0x8e4630,b:0xa58f86},{a:0x6a4540,b:0x94807a}])),
   kite:wrap(kind(kiteNames,kiteClips,kiteBody,[{a:0x1f8088,b:0xfff0d2},{a:0x176070,b:0xe9b860},{a:0x3a9f90,b:0xdcefe6}])),
   wagon:wrap(kind(wagonNames,wagonClips,wagonBody,[

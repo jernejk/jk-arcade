@@ -19,8 +19,9 @@ import { noShadow } from './unmake.mjs'
 // picture has a buffer of its own, a tiny one like it is that corner.
 function unseen({ renderer, picture }, scene, camera) {
   if (picture.on) { picture.rehearse(scene, camera); return }
+  const region = renderer.getScissor(new T.Vector4()), was = renderer.getScissorTest()
   renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true)
-  try { renderer.render(scene, camera) } finally { renderer.setScissorTest(false) }
+  try { renderer.render(scene, camera) } finally { renderer.setScissor(region); renderer.setScissorTest(was) }
 }
 const allReady = renderer => renderer.info.programs.every(program => program.isReady())
 

@@ -2,6 +2,7 @@ import {CanvasTexture,DynamicDrawUsage,Float32BufferAttribute,Sphere,SRGBColorSp
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';
+import {bind} from './vigil-bind.mjs';
 
 const joint=.7545,end=.758;
 const basalt=0x2f253c,iron=0x354159,oak=0x995e45,rust=0xaa6443,steel=0x83909b;
@@ -23,23 +24,24 @@ function join(s,front,back,color){
  }
 }
 
-// Buttresses emerge on either side of the suspended ledge. The centre
-// recess sits behind the vigil. The lip is the first row of the mine.
+// The recess behind the suspended ledge, and the far peaks. The lip is the first
+// row of the mine. What stands between the two, bed by bed, is the bay with the
+// old steps (vigil-rest.mjs): the second row is buried in it and closes every gap.
 function mountain(k,{course,group},mouth,lip){
  const f=course.point(mouth),s=new Section(),g=k.node(group,0,0,0,'Mountain face');
  const arc=rows=>rows.map(p=>extent(f,...p));
- const ledge=arc([[-34,-26,20],[-29,3,15],[-30,14,9],[-27,19,4],[-22,23,-5],
-  [-14,22,-9],[-1,23,-10],[14,22,-9],[21,26,-8],[29,20,-1],[30,11,9],[33,2,17],
-  [32,-26,16],[13,-33,12],[0,-30,11],[-13,-33,12]]);
- const face=arc([[-64,-59,52],[-52,13,29],[-44,43,7],[-31,48,-1],[-20,38,-15],
-  [-16,52,-22],[-6,47,-30],[23,58,-24],[30,39,-11],[47,62,-8],[56,29,2],[61,8,27],
-  [74,-72,44],[35,-78,18],[0,-83,12],[-32,-79,12]]);
- const towers=arc([[-128,-105,81],[-92,53,52],[-85,106,17],[-65,85,-7],[-59,129,-19],
-  [-35,95,-43],[-2,86,-55],[27,132,-39],[49,91,-30],[78,105,-23],[88,79,12],[115,39,31],
-  [128,-110,64],[63,-119,16],[0,-122,11],[-67,-126,25]]);
- const crest=arc([[-211,-118,50],[-201,77,19],[-138,151,-34],[-108,123,-53],[-81,176,-78],
-  [-41,120,-140],[5,149,-109],[38,190,-122],[84,109,-68],[116,141,-43],[161,110,-29],[228,64,-3],
-  [262,-128,34],[105,-140,-28],[0,-161,-48],[-156,-149,-41]]);
+ const ledge=arc([[-28,-26,8],[-26,3,5],[-27,14,3],[-25,19,-2],[-22,23,-6],
+  [-14,22,-9],[-1,23,-10],[14,22,-9],[21,25,-8],[25,20,-3],[27,12,3],[26,3,5],
+  [28,-26,8],[13,-33,8],[0,-30,7],[-13,-33,8]]);
+ const face=arc([[-46,-40,8],[-42,4,3],[-41,17,-6],[-38,27,-14],[-27,31,-22],
+  [-14,32,-24],[-1,33,-25],[14,32,-24],[27,34,-22],[39,28,-14],[43,15,-6],[46,2,2],
+  [46,-40,6],[13,-47,0],[0,-44,0],[-13,-47,0]]);
+ const towers=arc([[-128,-105,33],[-92,53,4],[-85,106,-31],[-65,85,-55],[-59,129,-67],
+  [-35,95,-91],[-2,86,-103],[27,132,-87],[49,91,-78],[78,105,-71],[88,79,-36],[115,39,-17],
+  [128,-110,16],[63,-119,-32],[0,-122,-37],[-67,-126,-23]]);
+ const crest=arc([[-211,-118,10],[-201,77,-25],[-138,151,-76],[-108,123,-92],[-81,176,-114],
+  [-41,120,-158],[5,149,-140],[38,190,-150],[84,109,-104],[116,141,-84],[161,110,-66],[228,64,-42],
+  [262,-128,-4],[105,-140,-66],[0,-161,-86],[-156,-149,-79]]);
  const shade=[0x4c4157,0x61576a,0x433850,0x70596a,0x383047,0x514151,0x3e3a52];
  join(s,lip,ledge,(i,j)=>i<12?shade[(i+j*3)%7]:basalt);
  join(s,ledge,face,(i,j)=>i===5||i===6?0x372c44:shade[(i*2+j)%7]);
@@ -58,11 +60,7 @@ function mountain(k,{course,group},mouth,lip){
   join(s,last,next,(i,n)=>shade[(i+j+n)%7]);last=next;
  }
  // Rust-red mineral seams split at real vertices of the mountain.
- for(const i of [2,4,8,10]){
-  s.beam(0xa86869,ledge[i],face[i],.76);
-  s.beam(0x9b675e,face[i],towers[i+1],.61);
-  s.beam(0x976177,face[i],towers[i],.4);
- }
+ for(const i of [2,4,8,10])s.beam(0x9b675e,towers[i],crest[i],1.1);
  k.faces(g,s);
 }
 
@@ -432,6 +430,10 @@ function shoring(k,context,interior){
  const stations=[[.7002,16.6],[.706,20],[.712,18.2,-1,.704,23.8],[.717,19],
   [.724,20.9,1,.716,27.1],[.731,17.8],[.737,19.7,-1,.729,19.3],[.742,16.6],[.748,15.5],[.753,15.1]];
  workings(k,context,stations);
+ // The three headers that give way hang on one node, so that all of their timber
+ // is one draw. Each keeps its own hinge, its own light and its own rocks.
+ const failing=k.node(group,0,0,0,'Failing headers');
+ failing.userData.dynamic=true;interior.push(failing);
  for(const [j,[t,h,broken,at,length]] of stations.entries()){
   const g=k.site(t,0,0,true),s=new Section(),f=course.point(t);
   const twin=length===19.3;
@@ -470,10 +472,11 @@ function shoring(k,context,interior){
     p(span+.4+i*.34,-.61+i*.48,.82-i*.73),.38,.43);
    for(let i=0;i<3;i++)stub.beam(iron,p(1+i*3,1),p(4+i*3,2.7-i*.56),.43);
    stub.beam(steel,p(4,2.7),p(10,1.58),.48);
-   const support=k.node(g,-broken*19.3,h,0,'Fractured beam');
-   support.userData.dynamic=twin;
+   const frame=k.node(failing,...g.position.toArray());
+   frame.quaternion.copy(g.quaternion);
+   const support=k.node(twin?frame:g,-broken*19.3,h,0,'Fractured beam');
    k.faces(support,stub);
-   actions.push(failingGirder(k,g,h,broken,at,length,twin?support:null));
+   actions.push(failingGirder(k,frame,h,broken,at,length,twin?support:null));
   }else{
    s.beam(oak,[-20,h,0],[20,h,0],1.69,2.44);
    s.beam(iron,[-19,h-.82,0],[19,h-.82,0],.41,2.63);
@@ -484,6 +487,7 @@ function shoring(k,context,interior){
   }
   k.faces(g,s);
  }
+ bind(k,failing,{skip:o=>o.name==='Rockfall'||o.isMesh&&o.material.isMeshBasicMaterial});
  actions.push(lamps.finish());
  return actions;
 }

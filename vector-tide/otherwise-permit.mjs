@@ -4,19 +4,22 @@
 // properly, and it may grow wherever it likes.
 import {BufferGeometry,DoubleSide,Float32BufferAttribute,Mesh,Object3D,ShaderMaterial,Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
-import {clamp,ease,lamp,mix,pour,slab,swell,track,wall} from './realm-kit.mjs';
+import {clamp,ease,lamp,mix,pour,slab,still,swell,track,wall} from './realm-kit.mjs';
 import {keeperWear as wear} from './otherwise-people.mjs';
 import {paint as c} from './otherwise-boxes.mjs';
 import {beamHigh,beamTilt,pumpBeam,pumpCar,ride,stroke} from './otherwise-lines.mjs';
 import {spot} from './spots.mjs';
 import {flareValue} from './tune.mjs';
 
-const {sin,cos,atan2,max,min,PI}=Math,TAU=PI*2;
+const {sin,cos,atan2,hypot,max,min,PI}=Math,TAU=PI*2;
 // Laps of the story, in order: it bolts, they give chase, it is cornered, they
 // are off the car, they bend down to it, they look at each other, the seal goes
 // up, the seal lands, and the branch is free.
 export const permit={bolt:1.9922,chase:1.994,corner:2.0108,stop:2.0123,off:2.012,peer:2.0144,look:2.0179,lift:2.0203,seal:2.0228,free:2.0234,gone:2.0273};
 const m=permit,size=3.3;
+// What a still shows: still on their car, bent over it, looking at each other, and the
+// branch long gone with its papers.
+const rests=[2.0119,2.0146,2.0195,m.gone+.0002];
 // Gather speed over the first part of the way and lose it over the last.
 const roll=(u,i=.16,o=.22)=>{const x=clamp(u),v=1/(1-i/2-o/2);return x<i?v*x*x/(2*i):x>1-o?1-v*(1-x)*(1-x)/(2*o):v*(x-i/2)};
 
@@ -72,10 +75,10 @@ export function permitScene({k,layer,course,cast,ground,props}){
  const bud=props.add(s=>{lamp(s,0,0,0,.66,'#ffb03a',1.35);lamp(s,0,0,0,.4,'#fff6d2',2.7)});
  // How far along the whole branch the crook is.
  const hook=(()=>{let best=0,near=1e9;const end=caught.spots.at(-1);whole.spots.forEach((p,i)=>{const d=p.distanceTo(end);if(d<near){near=d;best=i}});return best/(whole.spots.length-1)*whole.length})();
- const reach=p=>{
+ const reach=(p,t)=>{
   const run=hook*roll((p-m.bolt)/(m.corner-m.bolt),.1,.08),over=ease((p-m.free)/(m.gone-m.free));
   // It bumps the end, shrinks back and sits there trembling.
-  return run-2.6*swell(p,m.corner,m.corner+.0007,m.corner+.0009,m.corner+.003)+(whole.length-hook)*over;
+  return run-(t?2.6*swell(p,m.corner,m.corner+.0007,m.corner+.0009,m.corner+.003):0)+(whole.length-hook)*over;
  };
 
  const car=props.add(pumpCar),beam=props.add(pumpBeam),mine=[stamped,bud,car,beam],put=props.at;
@@ -106,11 +109,12 @@ export function permitScene({k,layer,course,cast,ground,props}){
   to.position.copy(spots[0]);to.rotation.set(0,near(facing,turn-1,party),0);
   return party>0?['nod',.2,'cheer',t/.92,party]:['peer',.25,'nod',(p-m.look)/(m.lift-m.look)*.8,up];
  };
- cast.push(...[0,1].map(i=>({spot:new Vector3(),yaw:0,from:1.951,to:m.gone+.004,scale:size,carry:i?[wear.seal]:[],play:(t,p,to)=>actor(i,p,t,to)})));
+ cast.push(...[0,1].map(i=>({spot:new Vector3(),yaw:0,from:1.951,to:m.gone+.004,scale:size,carry:i?[wear.seal]:[],play:(t,p,to)=>actor(i,still(t,p,rests),t,to)})));
  return {rest(){glow.power=0},update(t,p){
   g.visible=p>=1.951&&p<2.036;
   if(!g.visible){glow.power=0;for(const i of mine)props.hide(i);return}
-  const length=reach(p),wild=t===0?0:swell(p,m.bolt,m.bolt+.002,m.corner,m.corner+.001),shy=t===0?0:swell(p,m.corner,m.corner+.0012,m.seal,m.free);
+  p=still(t,p,rests);
+  const length=reach(p,t),wild=t===0?0:swell(p,m.bolt,m.bolt+.002,m.corner,m.corner+.001),shy=t===0?0:swell(p,m.corner,m.corner+.0012,m.seal,m.free);
   shoot.set(length,t,.9*wild+.14*shy,ease((p-m.seal)/.0012));
   const tip=whole.at(max(.1,length));
   lantern.position.copy(tip);lantern.position.y+=.55*wild*sin(t*13)-.45;
@@ -146,7 +150,12 @@ function growing(line){
  }
  const geometry=new BufferGeometry().setIndex(index);
  geometry.setAttribute('position',new Float32BufferAttribute(xyz,3));geometry.setAttribute('data',new Float32BufferAttribute(data,4));
+ // The shader gives the twig its thickness, opens the leaves and lets the tip whip
+ // about. The ball the lens asks for has room for all of that.
  geometry.computeBoundingSphere();
+ const {center}=geometry.boundingSphere;let far=0;
+ for(let i=0,j=0;i<xyz.length;i+=3,j+=4)far=max(far,hypot(xyz[i]-center.x,xyz[i+1]-center.y,xyz[i+2]-center.z)+(data[j+3]<0?hypot(data[j],data[j+1],data[j+2]):.6));
+ geometry.boundingSphere.radius=far+1.4;
  const uniforms={reach:{value:0},wild:{value:0},open:{value:0},clock:{value:0},flare:flareValue};
  const mesh=new Mesh(geometry,new ShaderMaterial({uniforms,side:DoubleSide,
   vertexShader:`attribute vec4 data;uniform float reach,wild,open,clock;varying vec3 twig;

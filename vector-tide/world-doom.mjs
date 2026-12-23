@@ -75,7 +75,7 @@ const secondSky=[grades.at(-1),...[
  [2,0x101e2a,0x4f877c,0x9fe7b5,0x314555,0xa5d8b5,0xd4ecf2,1.16]
 ].map(makeGrade)];
 
-function atmosphere({sky,scene,course,group}){
+function atmosphere({sky,scene,course,group},glim){
  if(!sky||!scene)return ()=>{};
  const sun=scene.children.find(light=>light.isDirectionalLight);
  const fill=scene.children.find(light=>light.isHemisphereLight);
@@ -124,6 +124,9 @@ function atmosphere({sky,scene,course,group}){
    glove.getWorldPosition(light.position);
    light.color.set(0xffb557);
    light.intensity=motion?(12*ramp(p,.605,.62)+125*ramp(p,.626,.627))*(1-ramp(p,.627,.635)):0;
+  }else if(p>.641&&p<.699){
+   // The lamps of the old pine, for as long as they hang there.
+   light.position.copy(glim.at);light.color.set(0xffb566);light.intensity=78*glim.power;
   }else if(p>.699&&p<.758){
    const face=course.point(Math.min(.763,p+.006),0,8);
    light.position.copy(face.p);
@@ -225,7 +228,7 @@ export function highwayToDoom(context,spoilers=false){
  const gesture=thanos(k,hills.anchor);
  const slab=k.site(m.slab,0,19,true);
  const dissolve=suspendedSlab(k,slab,m);
- const air=effects(k,earlier),grade=atmosphere(earlier),pulse=shock(k,earlier,hills.anchor,gesture);
+ const air=effects(k,earlier),grade=atmosphere(earlier,hills.glim),pulse=shock(k,earlier,hills.anchor,gesture);
  context.group.add(memorial);
  const branchLayer=rootKit.node(context.group,0,0,0,'Heist timeline scenery'),
   heist={...context,group:branchLayer},branchKit=forms(heist);
@@ -241,6 +244,9 @@ export function highwayToDoom(context,spoilers=false){
  const office=otherwise(rootKit,context),lands=realms(rootKit,context);
  if(context.scene)batch(oldLayer);
  oldLayer.userData.dynamic=true;
+ // The mountains hide the city of the chapters after the mine for as long as the road runs
+ // through the valley, and the cavern until the road turns towards it.
+ const beyond=['Receding Manhattan skyline · 2',...[1,2,3].map(i=>'Sinking workshop skyline · '+i)].map(name=>oldLayer.getObjectByName(name));
  return (t,dt,trigger)=>{
   const absolute=Math.max(0,(trigger?.s??0)/context.course.length),p=absolute%1;
   const isHeist=absolute>=1&&absolute<2;
@@ -250,12 +256,13 @@ export function highwayToDoom(context,spoilers=false){
   if(branchRoad){branchRoad.visible=isHeist;originalDeck.visible=!isHeist;originalMarkers.visible=!isHeist;}
   if(isHeist&&memorial.visible)lift(t,p);
 
-  mineLayer.visible=absolute<1;
+  mineLayer.visible=absolute<1&&p>.44;
   if(oldLayer.visible){
    city(t,p);lift(t,p);hills.update(t,p);
    if(mineLayer.visible){mine(t,p);exit(t,p);}
    returning(t,absolute<1?p:0);
    gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);
+   if(p>.41&&p<.72)for(const far of beyond)far.visible=false;
   }
   grade(absolute>=2?1:p,t!==0,absolute);
   air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);

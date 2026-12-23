@@ -1,6 +1,7 @@
 import {Vector3} from './three.mjs';
 import {Section,TAU,lampGlow} from './city-geometry.mjs';
 import {carve,disc,limb,oval} from './doom-cast-forms.mjs';
+import {bind} from './vigil-bind.mjs';
 
 export {hero} from './doom-cast-forms.mjs';
 export {suspendedSlab} from './doom-cast-slab.mjs';
@@ -196,6 +197,7 @@ export function thanos(kit,anchor){
  const ring=finger(kit,hand,'Ring',-.58,8.83,2.02,1.55,1.27,.48);
  const pinky=finger(kit,hand,'Pinky',-1.74,8.59,2.02,1.27,1.12,.42);
  const spark=flash(kit,hand);
+ bind(kit,stage,{skip:o=>o.name==='Snap contact'});
  return (p,m,smooth)=>{
   stage.visible=p>=.492&&p<.76;
   const dt=p-m.snap,raise=smooth((dt+.028)/.016),pinch=smooth((dt+.012)/.008);

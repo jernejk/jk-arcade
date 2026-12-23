@@ -128,7 +128,7 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 const wide=({half,run,turn},go=0)=>half.clone().addScaledVector(turn,go)
 function onRoad([x,y],point,piece){
   const {at,mid,run,turn}=point;let gx=0,gy=0,clear=0
-  for(let i=0;i<2;i++){
+  for(let i=0;i<3;i++){
     const X=(x+gx)*2-1,across=wide(point,gy),off=at.clone().sub(mid).addScaledVector(run,-gy).addScaledVector(across,-X),side=run.clone().addScaledVector(turn,X).cross(at)
     let height=across.dot(side)
     if(i===0)clear=smooth(4,40,Math.abs(height))
@@ -191,7 +191,7 @@ test('a painted lane runs straight over a road whose banking changes, from above
         t.diagnostic(`${id} from ${where}, ${name}: ${left.length} looks, of 100 one is ${usual.map(x=>x.toFixed(2)).join(' → ')} cm off, of 1000 one ${rare.map(x=>x.toFixed(2)).join(' → ')}, at most ${most.map(x=>x.toFixed(1)).join(' → ')}`)
         assert.ok(left.length>(from>100?40000:800),`${left.length} looks at ${id} from ${where}, ${name}`)
         assert.ok(most[0]>30,`the flat triangles alone push a line aside, by ${most[0]} cm`)
-        assert.ok(most[1]<(from>100?4:13)&&rare[1]<(from>100?.1:9)&&usual[1]<usual[0]/100,`${id} from ${where}, ${name}: ${usual} ${rare} ${most}`)
+        assert.ok(most[1]<1&&rare[1]<.5&&usual[1]<.05,`${id} from ${where}, ${name}: ${usual} ${rare} ${most}`)
       }
     }
     // An eye that sinks through the level of the road. There no surface is left to follow:
@@ -208,7 +208,7 @@ test('a painted lane runs straight over a road whose banking changes, from above
     }
   }
   const text=T.ShaderLib.basic.fragmentShader
-  for(const line of ['for(int i=0;i<2;i++){','float x=(uv.x+go.x)*2.-1.;','across=vLaneHalf+turn*go.y,off=vAtSurface-vLaneMid-run*go.y-across*x,side=cross(run+turn*x,vAtSurface);','if(i==0)clear=smoothstep(4.,40.,abs(height))','height=height<0.?min(height,-4.):max(height,4.)','clamp(go+vec2(dot(off,side)*.5,dot(off,cross(vAtSurface,across)))/height,vec2(-.08,-1.),vec2(.08,1.))','uv+go*vec2(1.,length(run)*LANE_METRE)*clear'])assert.ok(text.includes(line),'the shader does the same sum: '+line)
+  for(const line of ['for(int i=0;i<3;i++){','float x=(uv.x+go.x)*2.-1.;','across=vLaneHalf+turn*go.y,off=vAtSurface-vLaneMid-run*go.y-across*x,side=cross(run+turn*x,vAtSurface);','if(i==0)clear=smoothstep(4.,40.,abs(height))','height=height<0.?min(height,-4.):max(height,4.)','clamp(go+vec2(dot(off,side)*.5,dot(off,cross(vAtSurface,across)))/height,vec2(-.08,-1.),vec2(.08,1.))','uv+go*vec2(1.,length(run)*LANE_METRE)*clear'])assert.ok(text.includes(line),'the shader does the same sum: '+line)
 })
 
 test('no shader of the game leans on maths that GLSL leaves undefined',()=>{

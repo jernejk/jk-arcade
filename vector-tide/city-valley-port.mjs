@@ -165,7 +165,7 @@ function crossdocks(s,ctx,crew) {
   },{on,shine:.25}))
   return time=>{
     // It begins in the middle of a game, so that a still picture shows one.
-    const t=beat(time,game,.5)*game, playing=t<moves.length*turn, n=playing?floor(t/turn):moves.length, u=playing?(t-n*turn)/turn:0
+    const t=beat(time,game,.5)*game, playing=t<moves.length*turn, n=playing?min(floor(t/turn),moves.length-1):moves.length, u=playing?(t-n*turn)/turn:0
     const [x,y]=playing?cell(moves[n]):[depot,9], go=u<.7?ease(.2,.5,u):1-ease(.72,1,u)
     mast.position.x=mix(depot,x,go); lift.position.y=mix(9,y,go)
     boxes.forEach((box,i)=>{

@@ -317,9 +317,12 @@ void main(){
  // Draw where nobody looks, but into the same kind of buffer: a graphics
  // pipeline is built for one format and one number of samples.
  rehearse(scene,cam){
-  if(this.lost||!this.fit())return;
-  this.gpu.setRenderTarget(this.corner);
-  try{this.paint(scene,cam)}finally{this.gpu.setRenderTarget(null)}
+  if(this.lost)return;
+  const before=this.gpu.getRenderTarget();
+  try{
+   if(!this.fit())return;
+   this.gpu.setRenderTarget(this.corner);this.paint(scene,cam);
+  }finally{this.gpu.setRenderTarget(before)}
  }
  free(){
   this.main?.dispose();this.corner?.dispose();

@@ -1268,6 +1268,7 @@ test('Cold offline reloads serve all three new cups from the exact installed sna
    if(!key.startsWith('jk-vector-tide:'+base+':'))continue;
    const cache=await caches.open(key);
    for(const req of await cache.keys()){
+    if(req.url.endsWith('?pages'))continue; // Not a file: the worker's own list of open pages.
     const response=await cache.match(req);
     const hash=await crypto.subtle.digest('SHA-256',await response.arrayBuffer());
     rows.push([req.url.slice(base.length),Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')]);

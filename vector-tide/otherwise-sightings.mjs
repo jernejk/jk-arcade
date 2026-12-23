@@ -3,7 +3,7 @@
 // floats off with its lamp still going, and the last one, behind the last gate.
 import {Color,Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
-import {ease,hang,lamp,mix,puppets,rope,settle,shadeless,slab} from './realm-kit.mjs';
+import {ease,fallen,hang,lamp,mix,puppets,rope,shadeless,slab} from './realm-kit.mjs';
 import {body,busy,handOf} from './realm-folk.mjs';
 import {gripOf,keepers,keeperWear as wear} from './otherwise-people.mjs';
 import {leverForm,paint as c,signalArm,signalBox,signalEye,signalPost} from './otherwise-boxes.mjs';
@@ -123,7 +123,7 @@ export function sightings({k,layer,glow},folk){
    any=true;
    const x=(p-2-post.q+post.clear)/.0048,free=x>.1;
    at.scale.setScalar(1.25);
-   at.position.copy(arm);at.rotation.set(0,yaw,-.78*settle(x,3.2,8));props.put(arms+i);
+   at.position.copy(arm);at.rotation.set(0,yaw,-.78*fallen(t,x,3.2,8));props.put(arms+i);
    at.position.copy(eye);at.rotation.set(0,yaw,0);props.put((free?go:stop)+i);props.hide((free?stop:go)+i);
    at.scale.setScalar(1);
    feet.forEach((foot,j)=>{at.position.copy(foot);at.rotation.set(j?.2:-.2+.42*Math.max(0,Math.min(1,x+.5)),yaw+Math.PI,0);props.put(levers+j*posts.length+i)});

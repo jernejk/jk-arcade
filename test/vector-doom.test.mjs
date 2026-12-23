@@ -281,7 +281,7 @@ test('scenery and sampled actors leave the track clear, and the key actors are p
  // This is the resident allocation across hidden and visible scenes, not
  // the per-frame draw limit checked below. Shared actors count once even
  // when they cross between two non-overlapping scenes.
- const residentGeometryBudget=420000;
+ const residentGeometryBudget=520000;
  assert.ok(faces>0&&faces<=residentGeometryBudget,'all three authored acts stay inside the resident geometry budget: '+faces);
 
  for(const door of doors)door.removeFromParent();

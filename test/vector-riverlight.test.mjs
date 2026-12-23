@@ -4,8 +4,8 @@
 // everything is put where it really is, at many moments of its act.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BufferAttribute,BufferGeometry,Group,Matrix4,Mesh,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs'
-import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
+import {Box3,BufferAttribute,BufferGeometry,DoubleSide,Group,Matrix4,Mesh,MeshBasicMaterial,PerspectiveCamera,Raycaster,Sphere,Vector3} from '../vector-tide/three.mjs'
+import {buildCourse,rand,reverseCourse,tracks} from '../vector-tide/tracks.mjs'
 import {cities} from '../vector-tide/cities.mjs'
 import {batch} from '../vector-tide/world.mjs'
 import {Section} from '../vector-tide/city-geometry.mjs'
@@ -13,7 +13,7 @@ import {placer} from '../vector-tide/city-valley-kit.mjs'
 import {parcels,quarters} from '../vector-tide/city-bne-parcels.mjs'
 import {mileSites} from '../vector-tide/city-bne-mile.mjs'
 import {guideRoute} from '../vector-tide/tour-guide.mjs'
-import {landmarkCamera} from '../vector-tide/tour-camera.mjs'
+import {landmarkCamera,shotAt} from '../vector-tide/tour-camera.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
 const course=buildCourse(tracks.find(d=>d.id==='brisbane'))
@@ -26,9 +26,12 @@ function build() {
     if(o.userData.moves)crews.push(o)
     if(o.isInstancedMesh&&o.geometry.attributes.play)crowds.push(o)
   })
+  group.updateMatrixWorld(true)
   return {group,camera,crews,crowds,named,at(time,dt=1/60) { update(time,dt,camera); group.updateMatrixWorld(true) },
     // The clock stands still and only the lens moves.
-    photo(time) { update.waterfront(time,camera); group.updateMatrixWorld(true) }}
+    photo(time) { update.waterfront(time,camera); group.updateMatrixWorld(true) },
+    // Somebody who stays beside one crew, and has eyes for nothing else.
+    follow:crew=>time=>{ beside(camera,crew); update(time,1/60,camera); crew.updateWorldMatrix(true,false) }}
 }
 // Look along the road from the racer's own place.
 function drive(camera,p,back=false) {
@@ -54,30 +57,28 @@ const people=crowd=>Array.from({length:crowd.visible?crowd.count:0},(_,i)=>{
 })
 const moments=n=>Array.from({length:n},(_,i)=>.4+i*3.37)
 
-test('no machine, boat or kangaroo reaches into the road, whatever it is doing',t=>{
-  const {camera,crews,at}=build(),check=roadClearance(course,{margin:1,floor:-.1}),times=moments(18)
-  let faces=0
+test('no machine, boat or kangaroo reaches into the road at any moment, nor when it stands still',t=>{
+  const {crews,follow}=build(),{sweep}=roadClearance(course,{margin:1,floor:-.1})
+  let looks=0,faces=0
   for(const crew of crews) {
-    const shape=new Mesh(new BufferGeometry().setIndex(crew.geometry.index)),stand=new Group()
-    stand.add(shape)
-    for(const time of times) {
-      beside(camera,crew)
-      at(time)
-      assert.ok(crew.visible,crew.name+' is there')
-      shape.name=crew.name+', '+time.toFixed(1)+' s,'
-      const xyz=posed(crew), {geometry:{boundingSphere:{center:{x,y,z},radius},attributes:{part}},userData:{moves}}=crew
-      shape.geometry.setAttribute('position',new BufferAttribute(xyz,3))
-      // The lens asks this sphere whether there is anything to draw. Whoever leaves it
-      // blinks out at the edge of the picture. A part without a size is put away.
-      let far=0
-      for(let i=0;i<xyz.length;i+=3) { const k=part.getX(i/3)*16; if(Math.hypot(moves[k],moves[k+1],moves[k+2])>.02)far=Math.max(far,(xyz[i]-x)**2+(xyz[i+1]-y)**2+(xyz[i+2]-z)**2) }
-      assert.ok(far<radius*radius,shape.name+' something is '+Math.sqrt(far).toFixed(0)+' m out, and the lens looks as far as '+radius)
-      crew.matrixWorld.decompose(stand.position,stand.quaternion,stand.scale)
-      stand.updateMatrixWorld(true)
-      faces+=check(stand)
-    }
+    const seen=sweep(crew,follow(crew))
+    looks+=seen.looks; faces+=seen.faces
   }
-  t.diagnostic(crews.length+' crews with '+Math.round(faces/times.length)+' triangles, '+times.length+' moments')
+  t.diagnostic(crews.length+' crews, '+looks+' looks at a part, '+faces+' of its triangles close to the road')
+})
+
+// The lens asks a crew's sphere whether there is anything to draw. Whoever leaves it
+// blinks out at the edge of the picture. A part without a size is put away.
+test('a crew never leaves the ball the lens looks for',()=>{
+  const {camera,crews,at}=build()
+  for(const crew of crews)for(const time of moments(18)) {
+    beside(camera,crew)
+    at(time)
+    const xyz=posed(crew), {geometry:{boundingSphere:{center:{x,y,z},radius},attributes:{part}},userData:{moves}}=crew
+    let far=0
+    for(let i=0;i<xyz.length;i+=3) { const k=part.getX(i/3)*16; if(Math.hypot(moves[k],moves[k+1],moves[k+2])>.02)far=Math.max(far,(xyz[i]-x)**2+(xyz[i+1]-y)**2+(xyz[i+2]-z)**2) }
+    assert.ok(far<radius*radius,crew.name+', '+time.toFixed(1)+' s: something is '+Math.sqrt(far).toFixed(0)+' m out, and the lens looks as far as '+radius)
+  }
 })
 
 test('nobody climbs, jogs or queues in the road, and everybody can be seen from it',t=>{
@@ -246,47 +247,95 @@ test('the scenic tour stops at twelve places and leaves time to look at each',t=
   t.diagnostic('a look lasts '+(looks.reduce((sum,[,s])=>sum+s,0)/looks.length).toFixed(1)+' s on average')
 })
 
-// A hint is a promise. Whatever it talks about has to come into the picture, with
-// nothing in front of it, also for somebody who holds a phone upright.
-test('every hint of the tour keeps its word, on a wide screen and on an upright phone',t=>{
-  const {group,named,at}=build(), camera=new PerspectiveCamera(), v=new Vector3(), ray=new Raycaster()
-  at(8)
-  const spot=(x,y,z,yaw)=>(u,h,w)=>new Vector3(x+u*Math.cos(yaw)+w*Math.sin(yaw),y+h,z-u*Math.sin(yaw)+w*Math.cos(yaw))
-  const door=name=>{ const {at:[x,y,z],yaw}=mileSites(course).find(({build})=>build.name===name); return spot(x,y,z,yaw) }
-  const world=spot(0,0,0,0), climbers=people(named['Bridge climbers']).slice(0,7).map(({x,y,z})=>world(x,y+1.6,z))
-  const word=spot(161,50.4,237,.76), hall=spot(-74,0,296,1.41), arbour=course.point(.543)
-  const promised={
-    'Story Bridge':{'the first climber':climbers[0],'the one with wings':climbers[6]},
-    'Eagle Street':{'the Mini-Me':named['Good Lap curling Mini-Me'].localToWorld(new Vector3(0,5,0))},
-    'ANZAC Square':{'the flame':world(148,60,-576)},
-    'Silicon Bend':{'the forty stilts':door('bankOfQueenslander')(0,12,0),'the receipt':door('aHorizon')(12.5,18,5.6)},
-    'Tidal Philharmonic':{'the triangle':spot(232,0,-168,1.3)(9.6,7,-5.4)},
-    'Kangaroo Point':{'the ears':world(414.8,45.4,-125.6)},
-    'Grand Arbour':{'the yellow ribbon':arbour.p.clone().addScaledVector(arbour.up,23.4)},
-    'Streets Beach':{'the ducks':world(372,24,173),'the mayor':world(419,31.6,213)},
-    'South Bank':{'the letter at lunch':world(185,44.6,246.2),'the stand-in':word(-11.88,6.9,-1)},
-    'City Hall':{'the kookaburra':hall(0,49.4,15)},
-    'The sky deck':{'the angler':world(18.6,88,112),'the empty plinth':world(25,22.6,112)},
-    'The River Bell':{'the helm':world(100,16.3,-182),'a paddle wheel':world(89,2.6,-178)}
-  }
-  const steps=12, route=guideRoute(course)
-  let least=1, briefest=''
-  assert.deepEqual(route.map(stop=>stop.title).sort(),Object.keys(promised).sort())
-  for(const stop of route)for(const [what,aim] of Object.entries(promised[stop.title]))for(const [shape,aspect] of [['a wide screen',16/9],['an upright phone',390/844]]) {
-    let seen=0
-    camera.aspect=aspect
-    for(let i=0;i<=steps;i++) {
-      landmarkCamera(camera,stop,i/steps); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true)
-      v.copy(aim).project(camera)
-      if(Math.abs(v.x)>.94||Math.abs(v.y)>.88||v.z>1)continue
+// What stands between the lens and something it wants to see: the town, the machines in
+// the pose of this moment, and people, who are posts as wide as two shoulders.
+function lookout({group,crews,crowds}) {
+  const skin=new MeshBasicMaterial({side:DoubleSide}),ray=new Raycaster(),ball=new Sphere(),box=new Box3(),hit=new Vector3(),town=[]
+  const stand=(geometry,matrixWorld)=>Object.assign(new Mesh(geometry,skin),{matrixWorld})
+  group.traverse(o=>{ if(o.isMesh&&!o.isInstancedMesh&&!o.userData.moves&&!o.material.transparent)town.push(stand(o.geometry,o.matrixWorld)) })
+  let machines=new Map(),posts=null
+  return {
+    // The clock has gone on.
+    moved() { machines=new Map(); posts=null },
+    free(eye,aim) {
+      ray.set(eye,hit.copy(aim).sub(eye).normalize())
       // The thing itself is up to three metres thick.
-      ray.set(camera.position,v.copy(aim).sub(camera.position).normalize()); ray.near=.1; ray.far=camera.position.distanceTo(aim)-3.4
-      if(!ray.intersectObject(group,true).some(({object:o})=>o.isMesh&&!o.isInstancedMesh&&!o.userData.moves&&!o.material.transparent))seen++
+      ray.near=.1; ray.far=eye.distanceTo(aim)-3.4
+      if(ray.intersectObjects(town,false).length)return false
+      for(const crew of crews) {
+        if(!crew.visible||!ray.ray.intersectsSphere(ball.copy(crew.geometry.boundingSphere).applyMatrix4(crew.matrixWorld)))continue
+        if(!machines.has(crew))machines.set(crew,stand(new BufferGeometry().setIndex(crew.geometry.index).setAttribute('position',new BufferAttribute(posed(crew),3)),crew.matrixWorld))
+        if(ray.intersectObject(machines.get(crew)).length)return false
+      }
+      posts??=crowds.flatMap(people)
+      return !posts.some(({x,y,z,tall})=>{
+        box.min.set(x-tall*.12,y,z-tall*.12); box.max.set(x+tall*.12,y+tall*1.75,z+tall*.12)
+        return ray.ray.intersectBox(box,hit)&&hit.distanceTo(eye)<ray.far
+      })
     }
-    const share=seen/(steps+1)
-    if(share<least) { least=share; briefest=what+' on '+shape }
-    assert.ok(share>=.2,`${stop.title}: ${what} is in sight for ${(share*100).toFixed(0)} % of the look on ${shape}`)
   }
+}
+
+// A hint is a promise. Whatever it talks about has to come into the picture, with
+// nothing in front of it, also for somebody who holds a phone upright. Things that move
+// are looked for where they are at that moment, in a tour that starts early or late.
+test('every hint of the tour keeps its word, on a wide screen and on an upright phone',t=>{
+  const city=build(),{named,camera,at}=city,{moved,free}=lookout(city),v=new Vector3()
+  const spot=(x,y,z,yaw)=>(u,h,w)=>new Vector3(x+u*Math.cos(yaw)+w*Math.sin(yaw),y+h,z-u*Math.sin(yaw)+w*Math.cos(yaw)),world=spot(0,0,0,0)
+  const door=name=>{ const {at:[x,y,z],yaw}=mileSites(course).find(({build})=>build.name===name); return spot(x,y,z,yaw) }
+  // Every one of these is asked anew at each look, and answers with a place, with
+  // several of them if one is enough, or with nothing if there is nothing to see.
+  const fixed=place=>()=>place
+  const part=(crew,name)=>{
+    const {geometry:{attributes:{position,part}},userData}=named[crew],k=userData.named[name],box=new Box3(),at=new Matrix4()
+    for(let i=0;i<position.count;i++)if(part.getX(i)===k)box.expandByPoint(v.fromBufferAttribute(position,i))
+    const middle=box.getCenter(new Vector3())
+    return ()=>{ at.set(...userData.moves.slice(k*16,k*16+12),0,0,0,1); return middle.clone().applyMatrix4(at).applyMatrix4(named[crew].matrixWorld) }
+  }
+  const head=one=>world(one.x,one.y+1.6,one.z)
+  const who=(crowd,place)=>()=>people(named[crowd]).filter(one=>Math.hypot(one.x-place.x,one.y-place.y,one.z-place.z)<3).map(head)
+  const flock=named['Beach patrol'].children.find(o=>o.isInstancedMesh&&!o.material.isMeshBasicMaterial)
+  const ducks=()=>Array.from({length:flock.count},(_,i)=>{ flock.getMatrixAt(i,row); return new Vector3(1.3,3.8,0).applyMatrix4(row).applyMatrix4(flock.matrixWorld) })
+  const ribbon=Array.from({length:37},(_,i)=>{ const {p,up}=course.point(.52+i*.00125); return p.clone().addScaledVector(up,23.4) })
+  const word=spot(161,50.4,237,.76), barge=spot(232,0,-168,1.3)
+  const promised={
+    'Story Bridge':{'the first climber':()=>head(people(named['Bridge climbers'])[0]),'the one with wings':part('River traffic','The one with wings')},
+    'Eagle Street':{'the Mini-Me':()=>named['Good Lap curling Mini-Me'].localToWorld(new Vector3(0,5,0))},
+    'ANZAC Square':{'the flame':fixed(world(148,60,-576))},
+    'Silicon Bend':{'the forty stilts':fixed(door('bankOfQueenslander')(0,12,0)),'the receipt':fixed(door('aHorizon')(12.5,18,5.6))},
+    'Tidal Philharmonic':{'whoever waits':who('Tidal Philharmonic',barge(9.6,4.3,-5.4)),'the triangle':part('River traffic','Triangle')},
+    'Kangaroo Point':{'the ears':part('Kangaroo Point','Kangaroo')},
+    'Grand Arbour':{'the yellow ribbon':fixed(ribbon)},
+    'Streets Beach':{'the ducks':ducks,'the mayor':part('South Bank','Mayor')},
+    'South Bank':{'the letter at lunch':fixed(world(185,44.6,246.2)),'the stand-in':part('The way home','Stand-in')},
+    'City Hall':{'the kookaburra':part('The middle of town','Kookaburra')},
+    'The sky deck':{'the angler':who('Cultural centre',world(18.6,86.1,112)),'the empty plinth':fixed(world(25,22.6,112))},
+    'The River Bell':{'the helm':fixed(world(100,16.3,-182)),'a paddle wheel':fixed(world(89,2.6,-178))}
+  }
+  const shapes=[['a wide screen',16/9],['an upright phone',390/844]],steps=10
+  // What can be seen of a stop: `u` is how far the look has come.
+  const look=(stop,u,time,aspect)=>{
+    camera.aspect=aspect; landmarkCamera(camera,stop,u); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true)
+    at(time,time?1/60:0); moved()
+    return Object.entries(promised[stop.title]).filter(([,where])=>[].concat(where()).some(aim=>{
+      v.copy(aim).project(camera)
+      return Math.abs(v.x)<.94&&Math.abs(v.y)<.88&&v.z<1&&free(camera.position,aim)
+    })).map(([what])=>what)
+  }
+  assert.deepEqual(guideRoute(course).map(stop=>stop.title).sort(),Object.keys(promised).sort())
+  let least=1, briefest=''
+  for(const [road,start] of [[course,3],[course,33.1],[course,61],[reverseCourse(course),11]])for(const stop of guideRoute(road))for(const [shape,aspect] of shapes) {
+    const seen=Array.from({length:steps+1},(_,i)=>look(stop,i/steps,start+i/steps*stop.span/34,aspect)).flat()
+    for(const what of Object.keys(promised[stop.title])) {
+      const share=seen.filter(one=>one===what).length/(steps+1)
+      if(share<least) { least=share; briefest=what+' on '+shape }
+      assert.ok(share>=.2,`${stop.title}: ${what} is in sight for ${(share*100).toFixed(0)} % of the look on ${shape}, ${start} s into the tour`)
+    }
+  }
+  // Without motion there is one picture of a stop, and all of it has to be in there.
+  const route=guideRoute(course)
+  for(const stop of route)for(const [shape,aspect] of shapes)
+    assert.deepEqual(look(stop,shotAt(route,course.length,stop.s,2,false).t,0,aspect),Object.keys(promised[stop.title]),`${stop.title} in a still on ${shape}`)
   t.diagnostic(`the briefest is ${briefest}, for ${(least*100).toFixed(0)} % of the look`)
 })
 
