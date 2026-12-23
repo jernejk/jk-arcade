@@ -119,7 +119,9 @@ const saturday=[0xff6b4a,0xffc53d,0x2fc0c0,0xf6f0e4,0xff8fb1,0x4f86e8,0x8bcf5a,0
 const below=[0x3f5fa8,0xc9ad86,0x5a6d8a,0x7d5a48,0xe9dcc6,0x2f8f8a,0xd46a4f,0x6a5fa0]
 export const north={moves,clothes,tops:saturday,legs:below,hair:['dark','long','fair'],tint:[1.12,1.04,1],
   uses:['walk','idle','talk','phone','cheer','wave','clap','dance','sit','eat','point','balance','kneel','ride','strum','drum','toast','toastsit','serve','photo','bow']}
-export const people=(ctx,o)=>gather(ctx,{kit:north,wear:['dark','long','fair','bare','cap','broad'],some:['cap','broad'],every:['bare'],...o})
+// Nobody can make out a face at 170 metres. From there a crowd thins out, and at 290 it
+// has gone home, however long the scene around it plays on.
+export const people=(ctx,{near=150,far=290,...o})=>gather(ctx,{kit:north,wear:['dark','long','fair','bare','cap','broad'],some:['cap','broad'],every:['bare'],near:min(near,170),far:min(far,290),...o})
 
 // Turn a body head over heels about its middle instead of its feet.
 export function tumble(crowd,id,x,y,z,yaw,clip,u,tall,pitch) {
@@ -352,6 +354,28 @@ export function fence(s,land,points,color=0xfaf3e6,h=2.8) {
       s.quad(color,x0,y0-.4,z0,x1,y1-.4,z1,x1,y1+h,z1,x0,y0+h,z0); s.quad(color,x1,y1-.4,z1,x0,y0-.4,z0,x0,y0+h,z0,x1,y1+h,z1)
     }
   }
+}
+// A shop of the strip: a box with a parapet, a lit window and a striped awning. `at` is
+// its frame: the front stands on w=0 and looks along +w.
+export function shop(s,at,yaw,{w,d=32,h=13,wall,trim,awning=[trim,0xfff6e4],glow='#ffdca6',panes=6}) {
+  const a=w/2-2, n=Math.round(w/3.6)
+  s.at(...at(0,0,0),yaw)
+  s.block(wall,0,h/2,-d/2,w,h,d,false); s.block(trim,0,h+.4,-d/2,w+1,1.2,d+1)
+  s.quad(glow,-a,1,.06,a,1,.06,a,6.8,.06,-a,6.8,.06); s.block(trim,0,.5,.2,w-2,1,.6,false)
+  for(let i=0;i<=panes;i++)s.block(trim,-a+2*a*i/panes,3.9,.14,.4,5.8,.3,false)
+  for(let i=0;i<n;i++) { const u=-a-1+(2*a+2)*i/n, v=-a-1+(2*a+2)*(i+1)/n, c=awning[i%2]; s.quad(c,u,7.2,4.6,v,7.2,4.6,v,9,.1,u,9,.1); s.quad(c,u,6.4,4.6,v,6.4,4.6,v,7.2,4.6,u,7.2,4.6) }
+  s.quad(0x5a4452,-a-1,9,.05,a+1,9,.05,a+1,7.18,4.6,-a-1,7.18,4.6)
+  s.at()
+}
+// A shopping trolley with one loose wheel, one metre and a bit long.
+export function cart(q) {
+  const wire=0xd3dae6
+  for(const y of [.95,1.35,1.75])for(const k of both)q.beam(wire,[k*(.36+y*.06),y,-.8],[k*(.3+y*.06),y,.95],.05,.05,false)
+  for(let i=0;i<5;i++)for(const k of both)q.beam(wire,[k*.42,.9,-.7+i*.4],[k*.47,1.8,-.75+i*.42],.05,.05,false)
+  for(const [z,w] of [[-.8,.46],[.95,.4]])for(const y of [.95,1.8])q.beam(wire,[-w,y,z],[w,y,z],.06,.06,false)
+  q.quad(0x9aa5b8,-.4,.92,.9,.4,.92,.9,.4,.92,-.78,-.4,.92,-.78); q.quad(0x9aa5b8,-.4,.9,-.78,.4,.9,-.78,.4,.9,.9,-.4,.9,.9)
+  q.beam(0xff6b4a,[-.5,2,-1.02],[.5,2,-1.02],.12); for(const k of both) { q.beam(wire,[k*.46,1.8,-.8],[k*.46,2,-1.02],.06,.06,false); q.beam(wire,[k*.4,.92,-.7],[k*.4,.3,-.7],.07,.07,false); q.beam(wire,[k*.34,.92,.8],[k*.34,.3,.8],.07,.07,false); q.wheel(0x2a2633,k*.4,.17,-.7,.17,.1,6); q.wheel(0x2a2633,k*.34,.17,.8,.17,.1,6) }
+  q.block(0xffc13d,-.16,1.3,.3,.4,.7,.5); q.block(0x2fa5a8,.2,1.22,-.2,.36,.56,.5); q.beam(0xe0a35a,[.1,1.1,.5],[.3,2.2,.8],.14); q.drum(0x8bcf5a,-.2,1.6,-.3,.2,.05,.6,5)
 }
 // Little flags on a string.
 export function bunting(s,a,b,n,colors,sag=2.4,size=1.5) {

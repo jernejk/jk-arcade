@@ -2,7 +2,7 @@
 // moves for no one, and at the top the hospital that can undo things.
 import {Mason, clamp, ease, mix, beat, stage} from './city-valley-kit.mjs'
 import {book} from './city-valley-screens.mjs'
-import {TAU, both, frame, crewOf, people, script, route, show, dog, cottage, hut, car, powerline, lamp, fence, plant, shrub, bed, crown} from './city-chermside-kit.mjs'
+import {TAU, both, frame, crewOf, people, script, route, show, dog, cottage, hut, car, cart, powerline, lamp, fence, plant, shrub, bed, crown} from './city-chermside-kit.mjs'
 import {rand} from './tracks.mjs'
 
 const {sin, cos, abs, max, min, floor, hypot, PI, atan2} = Math
@@ -82,7 +82,7 @@ function street(ctx) {
   const ball=crew.part(q=>q.ball(0xc6f04a,0,0,0,.42,7,5),{shine:.3})
   const bin=crew.part(q=>{ q.hull(0x3f7f5a,[[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],[[-1.2,3.2,-1.2],[1.2,3.2,-1.2],[1.2,3.2,1.2],[-1.2,3.2,1.2]]); q.hull(0xf0c23a,[[-1.4,3.2,-1.4],[1.4,3.2,-1.4],[1.4,3.2,1.4],[-1.4,3.2,1.4]],[[-1.2,3.7,-1.2],[1.2,3.7,-1.2],[1.2,3.7,1],[-1.2,3.7,1]]) },{at:rel(at(32,0)),turn:[0,rise,0]})
   // The trolley. It has places to be.
-  const trolley=crew.part(q=>{ cart(q) })
+  const trolley=crew.part(cart)
   crew.finish()
   howl.sit(); howl.head.rotation.x=-.9
   // Three balls of eleven seconds: under the ute, onto a roof, and out.
@@ -134,16 +134,6 @@ function street(ctx) {
       {at:gig(-6,.1,13),yaw:byaw+PI-.3,clip:'dance'},{at:gig(-2,.1,14),yaw:byaw+PI,clip:'cheer'},{at:gig(8,.1,12),yaw:byaw+PI+.6,clip:'six',tempo:.6},
       {at:at(103,6.8),yaw:down,clip:'talk',look:{wear:['dark','bare','snag']}},{at:at(119,6.6),yaw:down+.3,clip:'clap'},{at:at(134,6.2),yaw:down-.4,clip:'phone'},
       porch(rows[0],-7,'six'),porch(rows[1],-6,'wave'),porch(rows[1],3,'clap'),porch(rows[2],5,'cheer'),porch(rows[2],-5,'talk'),porch(rows[3],-6,'wave'),porch(rows[4],5,'point'),porch(rows[5],6,'wave'),porch(rows[5],-4,'talk'),porch(rows[6],0,'cheer')]})
-}
-// A shopping trolley with a loose front wheel, one metre and a bit long.
-export function cart(q) {
-  const wire=0xd3dae6
-  for(const y of [.95,1.35,1.75])for(const k of both)q.beam(wire,[k*(.36+y*.06),y,-.8],[k*(.3+y*.06),y,.95],.05,.05,false)
-  for(let i=0;i<5;i++)for(const k of both)q.beam(wire,[k*.42,.9,-.7+i*.4],[k*.47,1.8,-.75+i*.42],.05,.05,false)
-  for(const [z,w] of [[-.8,.46],[.95,.4]])for(const y of [.95,1.8])q.beam(wire,[-w,y,z],[w,y,z],.06,.06,false)
-  q.quad(0x9aa5b8,-.4,.92,.9,.4,.92,.9,.4,.92,-.78,-.4,.92,-.78); q.quad(0x9aa5b8,-.4,.9,-.78,.4,.9,-.78,.4,.9,.9,-.4,.9,.9)
-  q.beam(coral,[-.5,2,-1.02],[.5,2,-1.02],.12); for(const k of both) { q.beam(wire,[k*.46,1.8,-.8],[k*.46,2,-1.02],.06,.06,false); q.beam(wire,[k*.4,.92,-.7],[k*.4,.3,-.7],.07,.07,false); q.beam(wire,[k*.34,.92,.8],[k*.34,.3,.8],.07,.07,false); q.wheel(0x2a2633,k*.4,.17,-.7,.17,.1,6); q.wheel(0x2a2633,k*.34,.17,.8,.17,.1,6) }
-  q.block(gold,-.16,1.3,.3,.4,.7,.5); q.block(teal,.2,1.22,-.2,.36,.56,.5); q.beam(0xe0a35a,[.1,1.1,.5],[.3,2.2,.8],.14); q.drum(0x8bcf5a,-.2,1.6,-.3,.2,.05,.6,5)
 }
 
 // ── CTRL+Z Hospital ─────────────────────────────────────────────────────────
