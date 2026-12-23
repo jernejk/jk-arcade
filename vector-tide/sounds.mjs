@@ -15,11 +15,12 @@ const cues = {
   pulse: [{ takes: ['ripple'], level: .6 }],
   slip: [{ takes: ['tow'], level: .4 }],
   bump: [{ takes: ['knock-1', 'knock-2', 'knock-3', 'knock-4'], level: .58, vary: .05 }],
-  scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .37, vary: .05 }],
+  scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .5, vary: .05 }],
   overtake: [{ takes: ['pass-1', 'pass-2'], level: .56, passes: true }],
-  go: [{ takes: ['roar'], level: .55, joins: true }],
-  finish: [{ takes: ['cheer'], level: .7, joins: true }],
-  win: [{ takes: ['cheer'], level: .7, joins: true }, { takes: ['fireworks'], level: .8, delay: .6, joins: true }],
+  go: [{ takes: ['roar'], level: .32, joins: true }],
+  // First place gets the bigger crowd. Both stay well above the music and no longer bury it.
+  finish: [{ takes: ['cheer'], level: .42, joins: true }],
+  win: [{ takes: ['cheer'], level: .56, joins: true }, { takes: ['fireworks'], level: .44, delay: .6, joins: true }],
 }
 const loops = ['turbine', 'motor', 'wind', 'burn', 'crowd']
 const names = [...new Set([...loops, ...Object.values(cues).flat().flatMap(part => part.takes)])]
@@ -224,10 +225,11 @@ export function createSounds(random = Math.random) {
         chase(weight.gain, .155 + .155 * speed + .1 * boost, t)
         // The motor sings while the craft gains speed and only hums while it holds it: nobody wants to hear
         // one high note for three laps.
-        chase(whine.gain, .03 + .07 * speed + .25 * clamp(5 * load) + .08 * boost, t, .14)
+        chase(whine.gain, .03 + .07 * speed + .4 * clamp(5 * load) + .08 * boost, t, .14)
         chase(roar.gain, .4 * boost, t, boost ? .03 : .16)
         chase(air.gain, .25 * revs + .16 * boost, t)
-        chase(rail.gain, near * speed * .75, t)
+        // It has to come through the brass of a tune before the craft touches the wall.
+        chase(rail.gain, near * speed * (.75 + .4 * near), t)
         chase(rush.frequency, 158 + near * 334 + Math.abs(steer) * 132, t)
         chase(skid.gain, drift * (.32 + speed * .69), t, .028)
         chase(friction.frequency, 1030 + 1230 * speed + 610 * drift + 320 * steer, t)

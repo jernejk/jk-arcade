@@ -1039,7 +1039,14 @@ export function createAudio(extraRecordings, live, sounds) {
     }
     const side = clamp(pan, -1)
     if (!custom && sounds?.cue(ctx, raceBus, key, side, clamp(force))) return
-    effect(ctx, bank, menu ? sfxBus : raceBus, key, side, custom)
+    let bus = menu ? sfxBus : raceBus
+    if (finish) {
+      // The fanfare comes with a crowd of its own.
+      bus = ctx.createGain()
+      bus.gain.value = .69
+      bus.connect(raceBus)
+    }
+    effect(ctx, bank, bus, key, side, custom)
   }
 
   function update(dt, data) {
