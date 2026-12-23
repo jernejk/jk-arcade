@@ -5,6 +5,7 @@ import {point,v} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {disc} from './doom-cast-forms.mjs';
 import {Switched,hall,wake} from './place-lights.mjs';
+import {bind} from './place-bind.mjs';
 import {ramp} from './route-doom.mjs';
 import {rand} from './tracks.mjs';
 import {noShadow} from './unmake.mjs';
@@ -33,6 +34,10 @@ function inlay(s,color,[x,y,z],[u,w],width){
  s.face(color,[x-dx,y-dy,h],[x+dx,y+dy,h],[u+dx,w+dy,h],[u-dx,w-dy,h]);
 }
 
+// A swept ring comes without slopes. Where it stands still they are worked out later, with the
+// ground. On a clock that turns nobody did that, and all its brass was black.
+function ring(k,...how){k.hoop(...how).geometry.computeVertexNormals()}
+
 function dial(k,parent,x,y,z,scale){
  const frame=k.node(parent,x,y,z,'Quantum clock');
  frame.scale.setScalar(scale);
@@ -50,7 +55,7 @@ function dial(k,parent,x,y,z,scale){
  }
  k.faces(frame,face);
  for(const [r,color,width] of [[4,brass,.36],[3.8,sun,.116],[4.5,steel,.16],[2.91,indigo,.079]]){
-  k.hoop(frame,color,0,0,-.14,r,width,40);
+  ring(k,frame,color,0,0,-.14,r,width,40);
  }
  // The big copy stays folded flat against the crossbar until the
  // workshop mechanism awakens. Keep the whole dial under one placement.
@@ -250,7 +255,7 @@ function gateway(k,{group,course},m){
   }
   // A full machine wheel runs through the foundations, clear of the lane.
   const wheel=k.actor(g,'Stone carousel',0,h,3.5,needles);
-  k.hoop(wheel,brass,0,0,-.12,r,.37,48);
+  ring(k,wheel,brass,0,0,-.12,r,.37,48);
   wheels.push(wheel);
  }
  tubes.mesh(group,'Lights of the four gates');
@@ -330,7 +335,11 @@ function yard(k,{group,scene}){
  };
 }
 export function returnHome(k,context,m){
+ const {scene,group}=context,first=group.children.length;
  const skyline=yard(k,context);
  const start=workshop(k,m),finish=gateway(k,context,m);
+ // Three rows of sheds that sink, two clocks, four carousels and Scott, in one draw each for
+ // their paint and their lights.
+ if(scene)bind(scene,group,{of:group.children.slice(first),name:'The way home · one body'});
  return (t,p)=>{wake(p,t);start(p,t!==0);skyline(p);finish(t,p)};
 }
