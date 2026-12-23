@@ -17,7 +17,7 @@ const pages = [
   'jewel-swap/index.html', 'jewel-swap/v1/index.html', 'jewel-swap/v1/mothlight.html',
   'kitebell/index.html',
   'leadlight/index.html', 'leadlight/garden.html',
-  'loose-ends/index.html',
+  'loose-ends/index.html', 'loose-ends/v1/index.html',
   'nap-patch/index.html', 'nap-patch/v1/index.html',
   'piece-by-pixel/index.html',
   'shiftworks/index.html',

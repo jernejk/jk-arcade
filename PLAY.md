@@ -20,7 +20,7 @@
 | [Block Loop Shooter · Turnaround](https://jernejk.github.io/jk-arcade/block-loop-shooter/#station-32) | Only the first charge is ready. Look at both ends of the queue before spending your one **Flip**. Can you clear the line in two moves? |
 | [Clinkwell · Moon Mint](https://jernejk.github.io/jk-arcade/clinkwell/pinball.html#table-4) | Earn multiball on Afterglow. Each drop gives you one **Lift**. Use it early on both coins or keep it for a late save. |
 | [Shiftworks · Test belt](https://jernejk.github.io/jk-arcade/shiftworks/?seed=42) | Place a machine and check both forecasts. Undo and try another position. Can one layout take the gold order and still cover the next shift? |
-| [Loose Ends · Trace](https://jernejk.github.io/jk-arcade/loose-ends/) | Turn on **Trace**, select a blocked cord and follow it around the shape. Pull the obstruction and the view returns to the cord you started with. |
+| [Loose Ends · Today](https://jernejk.github.io/jk-arcade/loose-ends/#today) | Everybody gets the same knot today. Look at the pegs before you pull: every cord that no spool wants takes one. Undo it without going back or asking for a hint and you earn all three buttons. |
 
 ## A quieter round
 

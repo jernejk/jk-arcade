@@ -703,7 +703,8 @@ for (const engine of engines) {
     assert.ok(error === 0 && Math.abs(after - before) < before * .15, `${before} colours before and ${after} after`);
     assert.equal((await state(page)).left, 9);
     // Once more while the glaze rises: it goes on to the top.
-    await undo(page);
+    await undo(page, 1);
+    await page.evaluate(() => { const {play} = __looseEnds; play.pull(play.knot.moves()[0]); });
     await page.waitForFunction(() => __looseEnds.play.show.flood?.t > .2);
     await lose();
     await view(page, 'done');

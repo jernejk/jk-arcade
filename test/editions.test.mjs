@@ -19,6 +19,19 @@ const git = promisify(execFile), games = JSON.parse(readFileSync(new URL('games.
 // `at` is the last release of the first edition. `play` leaves a mark in its save and `still` finds it again.
 // `ready` appears only in the new edition. `cache` is the first edition's offline copy, if its name doesn't say where it lives.
 const FIRST = {
+  'loose-ends': {
+    at: 'c84f735', ready: 'html[data-ready] #stage', where: '?mute',
+    // Cord 1 runs into cord 5, so Trace leads there and pulls that one. Four of the five are left to carry on with.
+    async play(page) {
+      await page.waitForFunction(() => window.__le?.app.current?.ready);
+      await page.tap('.tool.trace');
+      await page.keyboard.press('ArrowRight');
+      for (let i = 0; i < 2; i++) await page.tap('[data-trace=act]');
+      await page.waitForFunction(() => __le.app.current.remaining === 4);
+      await this.still(page);
+    },
+    async still(page) { await page.waitForFunction(() => window.__le?.save.resume.endless?.total === 5); },
+  },
   'jewel-swap': {
     at: 'c84f735', ready: 'html[data-ready] #stage', where: 'mothlight.html#garden-1', cache: 'jewel-swap-picture-studio-9',
     // The first garden starts with nine moves. One swap leaves eight.

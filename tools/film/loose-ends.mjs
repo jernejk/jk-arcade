@@ -96,7 +96,8 @@ if (import.meta.main) {
   };
   // Pulls along the way out until `left` cords are on, without showing it.
   const down = left => `(async () => { const {Quick, solve} = await import('./solver.js'), {play} = __looseEnds, {knot} = play, q = new Quick(knot).match(knot); for (const u of solve(q, 400000).path) { if (knot.left <= ${left}) break; play.pull(q.units[u][0]); for (let n = 0; n < 600 && play.show.busy; n++) play.step(1 / 60); } })()`;
-  const facing = yaw => `(() => { const {play} = __looseEnds; play.yaw = ${yaw}; play.go = null; play.stale = true; })()`;
+  // Along the way out until a key is next, and that one in front.
+  const toKey = `(async () => { const {Quick, solve} = await import('./solver.js'), {play} = __looseEnds, {knot} = play, q = new Quick(knot).match(knot); for (const u of solve(q, 400000).path) { const i = q.units[u][0]; if (knot.cords.some(c => c.lock === i)) { play.look(i); break; } play.pull(i); for (let n = 0; n < 600 && play.show.busy; n++) play.step(1 / 60); } })()`;
 
   await film('pull', {knot: 'hen-1'}, async ({cam, pull, start}) => { await start(); await cam.roll(.4); for (let i = 0; i < 6; i++) await pull('spool', .36); await cam.roll(1.2); });
   await film('turn', {knot: 'elephant-1', before: down(20)}, async ({cam, pull, turn, start}) => { await start(); await cam.roll(.3); await turn(1.15, .7); await pull('spool', .4); await turn(1.1, .6); await pull('spool', .3); await pull('spool', .3); await cam.roll(1.2); });
@@ -112,7 +113,7 @@ if (import.meta.main) {
     await cam.press('#note button', 1.6);
   });
   await film('twins', {knot: 'pig-1'}, async ({cam, pull, start}) => { await start(); await cam.roll(.35); await pull('twin', 1.2); await cam.roll(1.2); });
-  await film('locks', {knot: 'whale-1'}, async ({cam, pull, start}) => { await start(); await cam.roll(.35); await pull('key', 1.4); await cam.roll(1.2); });
+  await film('locks', {knot: 'whale-1', before: toKey, keep: 1}, async ({cam, pull, start}) => { await start(); await cam.roll(.35); await pull('key', 1.4); await cam.roll(1.2); });
   await film('hems', {knot: 'car-1'}, async ({cam, pull, start}) => { await start(); await cam.roll(.35); await pull('spool', .5); await pull('spool', .5); await cam.roll(1.2); });
   await film('last', {knot: 'teapot-1', before: down(2)}, async ({cam, pull, start}) => { await start(); await cam.roll(.4); while (await cam.page.evaluate(() => !__looseEnds.play.knot.done)) await pull('any', .3); await cam.rollUntil('#done h2', 9); await cam.roll(2.6); });
   await film('shelves', {save: player({figures: 32})}, async ({cam, start}) => {

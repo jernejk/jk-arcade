@@ -1,4 +1,4 @@
-const CACHE = 'jk-arcade-v50';
+const CACHE = 'jk-arcade-v51';
 const CORE = [
   'shots/coinworks.webp', 'art/covers/coinworks.webp',
   'shots/kitebell.webp', 'art/covers/kitebell.webp',
@@ -8,7 +8,7 @@ const CORE = [
   'fonts/Bungee-Regular.ttf', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/apple-touch-icon.png',
   'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
   'tideline/fonts/bricolage.woff2',
-  'art/agentic-attack.webp', 'art/jewel-swap.webp', 'art/nap-patch.webp', 'art/vector-tide.webp', 'art/tideline.webp', 'art/clinkwell.webp', 'art/piece-by-pixel.webp', 'art/tumbleverse.webp',
+  'art/agentic-attack.webp', 'art/loose-ends.webp', 'art/jewel-swap.webp', 'art/nap-patch.webp', 'art/vector-tide.webp', 'art/tideline.webp', 'art/clinkwell.webp', 'art/piece-by-pixel.webp', 'art/tumbleverse.webp',
   // Keep both Leadlight campaigns available before the first visit.
   'arcade-kit.mjs', 'leadlight/garden.html', 'leadlight/garden.css',
   'leadlight/', 'leadlight/index.html', 'leadlight/style.css', 'leadlight/favicon.svg',

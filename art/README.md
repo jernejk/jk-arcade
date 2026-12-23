@@ -8,6 +8,10 @@ The following prompts generated the original source images. Keep the text and co
 
 [agentic-attack.webp](agentic-attack.webp) · [covers/agentic-attack.webp](covers/agentic-attack.webp). Both are put together from the game’s own sprites: Claude on the Harness, the worm, its coins and two skills, in front of the title screen’s sunset. The banner keeps its left side clear for the launcher’s title. The earlier pixel-art cover is in the Git history.
 
+## Loose Ends
+
+[loose-ends.webp](loose-ends.webp) · [covers/loose-ends.webp](covers/loose-ends.webp). Nothing here is painted: `node loose-ends/tools/bake.mjs` photographs the game’s own figures on a shelf, five of them glazed, one still wound up, with a basket of rope. The same picture at 1536×1024 is in [tools/film/art](../tools/film/art/loose-ends.webp) for the trailer. The banner keeps its left side dark for the launcher’s title. The earlier pixel-art cover, from the second sheet below, is in the Git history.
+
 ## Jewel Swap
 
 [jewel-swap.webp](jewel-swap.webp) · [covers/jewel-swap.webp](covers/jewel-swap.webp). One picture at 1536×1024 from Codex image generation, with the game’s own butterfly as the reference, kept in [tools/film/art](../tools/film/art/jewel-swap.webp) for the trailer. The cover is a 16:10 crop. The banner goes out of focus and dark on the left for the launcher’s title. The earlier crystal cave cover is in the Git history.
@@ -88,7 +92,7 @@ All six frames have DIFFERENT COLOR PALETTES, uplifting playful vivid arcade gam
 
 ## Second cover sheet
 
-[piece-by-pixel.webp](covers/piece-by-pixel.webp) · [tumbleverse.webp](covers/tumbleverse.webp) · [loose-ends.webp](covers/loose-ends.webp) · [shiftworks.webp](covers/shiftworks.webp) · [block-loop-shooter.webp](covers/block-loop-shooter.webp)
+[piece-by-pixel.webp](covers/piece-by-pixel.webp) · [tumbleverse.webp](covers/tumbleverse.webp) · [shiftworks.webp](covers/shiftworks.webp) · [block-loop-shooter.webp](covers/block-loop-shooter.webp)
 
 <details>
 <summary>Generation prompt</summary>
