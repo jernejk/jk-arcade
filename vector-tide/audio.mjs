@@ -173,7 +173,7 @@ const scores = {
 // The whitelist also selects a compatible score for missing/offline recordings.
 const recordings = {
   menu: 'menu', forge: 'forge', prism: 'prism', nexus: 'nexus', chermside: 'chermside',
-  brisbane: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
+  brisbane: 'prism', dream: 'prism', lagoon: 'nexus', maribor: 'prism', celje: 'prism', frost: 'nexus',
   tokyo: 'circuit', canyon: 'forge', haven: 'nexus', cloud: 'prism',
   circuit: 'circuit', valley: 'valley', clock: 'valley',
   chongqing: 'circuit', sf: 'valley', festival: 'prism',
@@ -181,6 +181,8 @@ const recordings = {
   asgard: 'asgard', atlantis: 'atlantis',
   wakanda: 'wakanda', moon: 'prism',
 }
+// A circuit that borrows the recording of another.
+const borrowed = { dream: 'brisbane' }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
 const hz = note => 440 * 2 ** ((note - 69) / 12)
@@ -827,7 +829,7 @@ export function createAudio(extraRecordings, live, sounds) {
       }
       el.onerror = () => failed(song)
       el.onwaiting = () => { song.deadline = ctx.currentTime + 4; wake() }
-      el.src = new URL('./music/' + id + '.mp3', import.meta.url).href
+      el.src = new URL('./music/' + (borrowed[id] || id) + '.mp3', import.meta.url).href
       play(song)
     } catch {
       failed(song)

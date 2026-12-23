@@ -10,7 +10,7 @@ import {roadClearance} from './vector-clearance.mjs'
 // limit: 330,000 triangles and 130 draw calls on High.
 const limit=450000
 
-for(const id of ['brisbane','valley','chermside']) {
+for(const id of ['brisbane','dream','valley','chermside']) {
   const course=buildCourse(tracks.find(d=>d.id===id))
   const build=()=>{
     const group=new Group(),camera=new PerspectiveCamera()

@@ -1,4 +1,4 @@
-import { sides, choose, TAU } from './city-geometry.mjs'
+import { Section, sides, choose, TAU } from './city-geometry.mjs'
 import { storyBridge } from './city-bridges.mjs'
 import { skyline, tower } from './city-skyline.mjs'
 import { cityCentre } from './city-bne-cbd.mjs'
@@ -6,26 +6,12 @@ import { kangarooPoint } from './city-bne-point.mjs'
 import { parklands } from './city-bne-bank.mjs'
 import { wakes } from './wakes.mjs'
 import { wharves, wharfPark } from './city-bne-wharves.mjs'
-import { Mason, placer } from './city-valley-kit.mjs'
-import { parcels, quarters } from './city-bne-parcels.mjs'
-import { signwriter } from './city-signs.mjs'
-import { screens } from './city-valley-screens.mjs'
-import { vapour } from './city-valley-air.mjs'
-import { reserveMile, techMile } from './city-bne-mile.mjs'
-import { reserveEagle, eagleStreet } from './city-bne-eagle.mjs'
-import { riverLife } from './city-bne-river.mjs'
-import { theCliffs } from './city-bne-cliffs.mjs'
-import { dryDock } from './city-bne-dock.mjs'
-import { reserveSouthBank, southBankLife } from './city-bne-southbank.mjs'
-import { reserveReturn, returnLife } from './city-bne-return.mjs'
-import { cityHall, reserveSquare, squareLife } from './city-bne-square.mjs'
-import { jacaranda } from './city-bne-life.mjs'
+import { placer } from './city-valley-kit.mjs'
 
 const gold='#ffdc91', ice='#c9f8ff', rose='#ff6bb8'
 
 function wheel(ctx) {
-  // The ends of the rim's struts sit inside one another, so they need no caps.
-  const base=new Mason(512), rim=new Mason(18000), strut=(color,a,b,w)=>rim.beam(color,a,b,w,w,false)
+  const base=new Section(), rim=new Section()
   const x=162,z=184,yaw=1.03,h=54
   base.block(0x767496,0,.9,0,94,5,50)
   base.block(0x625385,0,4.2,0,72,2.1,36)
@@ -44,26 +30,24 @@ function wheel(ctx) {
     const color=[ice,ice,'#8ad4ff','#998bff',rose,'#ffb580',gold,gold][i%8]
     for(const s of sides) {
       const t=3*s
-      strut(ice,p(i,42,t),p(i+1,42,t),.81)
-      strut(0xf0eff8,p(i,39,t),p(i+1,39,t),.69)
-      strut(color,p(i,38,t),p(i+1,38,t),.5)
-      strut(0xcfd4ea,p(i,5,t),p(i,42,t),.33)
-      strut(color,p(i,5,t),p(i+1,39,t),.21)
-      strut(ice,p(i,42,t),p(i+1,39,t),.4)
-      strut(rose,p(i,5,t*2),p(i+1,5,t*2),1.48)
+      rim.beam(ice,p(i,42,t),p(i+1,42,t),.81)
+      rim.beam(0xf0eff8,p(i,39,t),p(i+1,39,t),.69)
+      rim.beam(color,p(i,38,t),p(i+1,38,t),.5)
+      rim.beam(0xcfd4ea,p(i,5,t),p(i,42,t),.33)
+      rim.beam(color,p(i,5,t),p(i+1,39,t),.21)
+      rim.beam(ice,p(i,42,t),p(i+1,39,t),.4)
+      rim.beam(rose,p(i,5,t*2),p(i+1,5,t*2),1.48)
     }
     const [u,v]=p(i,44.9,0)
-    strut(0x7c7f9c,p(i,42,-3),p(i,42,3),.67)
-    strut(ice,p(i,42,0),p(i,43.5,0),.5)
+    rim.beam(0x7c7f9c,p(i,42,-3),p(i,42,3),.67)
+    rim.beam(ice,p(i,42,0),p(i,43.5,0),.5)
     // Round observation pods, each with a glowing collar.
     for(let j=0;j<8;j++) {
-      const corner=(k,d,r=2.15)=>[u+r*Math.cos(k*TAU/8),v+r*Math.sin(k*TAU/8),d]
+      const corner=(k,d)=>[u+2.15*Math.cos(k*TAU/8),v+2.15*Math.sin(k*TAU/8),d]
       rim.face(0x263956,corner(j,-2.6),corner(j+1,-2.6),corner(j+1,2.6),corner(j,2.6))
       for (const s of sides) {
-        const a=j*s, c=(j+1)*s, d=2.72*s
-        rim.face(color,corner(a,d,1.86),corner(a,d,2.42),corner(c,d,2.42),corner(c,d,1.86))
-        rim.face(color,corner(j,s>0?2.24:-2.72,2.42),corner(j+1,s>0?2.24:-2.72,2.42),corner(j+1,s>0?2.72:-2.24,2.42),corner(j,s>0?2.72:-2.24,2.42))
-        rim.face(0x384977,[u,v,2.5*s],corner(a,2.5*s),corner(c,2.5*s))
+        rim.beam(color,corner(j,2.6*s),corner(j+1,2.6*s),.42)
+        rim.face(0x384977,[u,v,2.5*s],corner(j*s,2.5*s),corner((j+1)*s,2.5*s))
       }
     }
   }
@@ -76,7 +60,7 @@ function wheel(ctx) {
 }
 
 export function cityCat(ctx) {
-  const b=new Mason(1024)
+  const b=new Section()
   for(const side of sides) {
     const z=side*3.7
     b.block(0x165bb0,0,.6,z,29,2.4,2.4)
@@ -112,7 +96,7 @@ function gum(b,x,y,z,h,c) {
 }
 
 function riverside(ctx) {
-  const b=new Mason(20000), {random}=ctx
+  const b=new Section(), {random}=ctx
   wharves(ctx,115,0,-241)
   wharfPark(ctx,-115,0,-241)
   // Kangaroo Point. Tilted slabs expose orange tuff with purple seams.
@@ -148,7 +132,7 @@ function riverside(ctx) {
 }
 
 function southBank(ctx) {
-  const b=new Mason(1024)
+  const b=new Section()
   // The stepped concrete and shaded ribbon windows of the arts precinct.
   for (let j=0;j<3;j++) {
     const w=69-j*11,d=112-j*13
@@ -158,20 +142,14 @@ function southBank(ctx) {
     b.block(gold,0,8.1+j*8,0,w+3.96,.38,d+3.36)
     for(let i=-4;i<=4;i++) b.block(0xd6b7a2,0,5+j*8,i*9,w+.88,5.6,1.84)
   }
+  for(let i=-3;i<=3;i++) gum(b,-39,3.8,i*16,10,0xb354b1)
   ctx.reserve(70,138,60)
   ctx.place(b,70,0,138)
 }
 
 export function brisbane(outer) {
-  // One sheet of lettering, one of moving dots and one cloud of steam serve the
-  // whole circuit, as in the Valley: a new shop costs no extra draw.
-  const ctx={...outer,place:parcels(placer(outer.group)),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
-  // Everybody with a door on the road chooses a site before the skyline does.
-  reserveEagle(ctx)
-  reserveMile(ctx)
-  reserveSouthBank(ctx)
-  reserveReturn(ctx)
-  reserveSquare(ctx)
+  // The wharves are shared with the Valley and come in its lighter format.
+  const ctx={...outer,place:placer(outer.group)}
   storyBridge(ctx)
   const spin=wheel(ctx)
   const west=cityCat(ctx), east=cityCat(ctx)
@@ -190,21 +168,14 @@ export function brisbane(outer) {
   const light=cityCentre(ctx)
   const glide=kangarooPoint(ctx)
   parklands(ctx)
-  riverLife(ctx,crossing)
-  theCliffs(ctx)
-  dryDock(ctx)
-  eagleStreet(ctx)
-  techMile(ctx)
-  southBankLife(ctx)
-  returnLife(ctx)
-  squareLife(ctx)
   // A high, close group on the city side and a second one on the skyline
   // create an open ribbon of river between the bridge and the cliffs.
   for (const [x,z,w,d,h,style] of [
     [-61,-294,45,38,122,3],[-121,-329,46,37,169,2],[-162,-268,34,29,78,1],
-    [-183,-390,51,40,132,0],[-44,-396,38,41,84,1],
-    [155,-309,44,42,144,2],[222,-294,36,38,98,3],
-    [174,-545,36,33,78,1],
+    [-183,-390,51,40,132,0],[-44,-396,38,41,84,1],[58,-299,42,39,86,1],
+    [155,-309,44,42,144,2],[222,-294,36,38,98,3],[99,-364,30,32,111,1],
+    [224,-407,31,39,119,0],[174,-545,36,33,78,1],[364,-513,47,44,137,3],
+    [423,-475,39,34,112,1],[338,-348,35,29,69,1],[-65,186,34,30,70,1],
     [-116,127,38,32,87,3],[-92,62,31,28,55,1],[268,368,35,42,72,1]
   ]) tower(ctx,x,z,w,d,h,.12,true,style)
   skyline(ctx,[
@@ -213,12 +184,7 @@ export function brisbane(outer) {
     [572,120,148,385,57,42],[80,459,327,178,38,48]
   ])
   suburbs(ctx)
-  for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
-  ctx.wakes.push(t=>{ ctx.boards.tick(t); ctx.air.tick(t) })
-  let poured=false
   const update=t=>{
-    // The renderer hangs the group in its scene once the city is poured into sheets.
-    if(!poured&&outer.group.parent) { poured=true; quarters(outer.group) }
     light(t)
     glide(t)
     spin(t)
@@ -234,7 +200,7 @@ export function brisbane(outer) {
 // The Gabba. An open roof over concentric terraces lets the rising section
 // of the course see into the stands.
 function oval(ctx) {
-  const b=new Mason(4000)
+  const b=new Section()
   const x=92,z=458
   const p=(j,r,h)=>[Math.sin(TAU*j/48)*r,h,Math.cos(TAU*j/48)*r*.82]
   b.block(0x478658,0,3,0,154,2,117)
@@ -262,53 +228,47 @@ function oval(ctx) {
 }
 
 function clockTower(ctx) {
-  const b=new Mason(8000), sand=0xe4b895, stone=0xbe8477, {x,z,yaw,up:e}=cityHall
-  // The square is level with the road. Its corner makes room for the brewery's yard.
-  b.block(0x9a7a72,2.75,.85+e/2,10,84,4.7+e,79)
-  b.block(0xe3c8a4,2.75,3.35+e,10,84.6,.3,79.6)
-  b.block(sand,0,11+e,0,74,18,56)
-  b.block(stone,0,20+e,0,78,2.9,60)
+  const b=new Section(), sand=0xe4b895, stone=0xbe8477
+  b.block(0x756472,0,1,0,90,5,99)
+  b.block(sand,0,11,0,74,18,56)
+  b.block(stone,0,20,0,78,2.9,60)
   // Copper roof, ribbed lantern and a fan of steps down to the square.
   for(const [y,r,top,h,c] of [[21,16,16,2,stone],[23,16,14,3,0x438882],
    [26,14,8,3.8,0x549e93],[29.8,8,3,1.45,0x80b7a2],[31.25,3,3,2.4,sand],[33.65,4,0,3,0x3d706d]]){
-   b.drum(c,0,y+e,-11,r,top,h,20)
+   b.drum(c,0,y,-11,r,top,h,20)
   }
   for(let i=0;i<20;i++){
-   const a=i*TAU/20,l=(r,y)=>[Math.sin(a)*r,y+e,-11+Math.cos(a)*r]
+   const a=i*TAU/20,l=(r,y)=>[Math.sin(a)*r,y,-11+Math.cos(a)*r]
    b.beam(0xa5c1a1,l(16,23),l(14,26),.32)
    b.beam(0xa5c1a1,l(14,26),l(8,29.8),.32)
    b.beam(0xa5c1a1,l(8,29.8),l(3,31.25),.32)
   }
   for(const side of sides){
    for(let j=-3;j<=3;j++){
-    b.block(0x59485b,37*side,10+e,j*7,1.2,12,4.15)
-    b.block(sand,37.55*side,11+e,j*7,.4,.86,4.24)
-    b.block(gold,37.65*side,7+e,j*7,.45,3.8,2.12)
+    b.block(0x59485b,37*side,10,j*7,1.2,12,4.15)
+    b.block(sand,37.55*side,11,j*7,.4,.86,4.24)
+    b.block(gold,37.65*side,7,j*7,.45,3.8,2.12)
    }
-   jacaranda(b,side*29,3.5+e,37,side>0?11:13,side+3)
+   for(const z of [33,43])gum(b,side*30,3.5,z,z===33?15:12,z===33?0x9756ce:0x795bbf)
    for(let j=0;j<4;j++){
     const z=33+4*j
-    b.block(0x372d51,side*19,6.4+e,z,.32,6,.32)
-    b.drum('#fff1b9',side*19,9.4+e,z,.85,1.1,1.45)
-    b.drum(stone,side*19,10.85+e,z,1.32,.08,1)
+    b.block(0x372d51,side*19,6.4,z,.32,6,.32)
+    b.drum('#fff1b9',side*19,9.4,z,.85,1.1,1.45)
+    b.drum(stone,side*19,10.85,z,1.32,.08,1)
    }
-   // The pediment over the middle of the columns, low enough to see the clock's door.
-   b.beam(sand,[side*17,22.6+e,30.4],[0,26.2+e,30.4],1.3,2.6)
   }
-  b.face(0xf0d0a8,[-16,22.4+e,31],[16,22.4+e,31],[0,25.8+e,31])
-  for(let i=0;i<5;i++)b.block(sand,0,4+i*.33+e,37-i*1.26,32-i*1.55,.95,1.27)
-  b.block(0x6d4254,0,21.64+e,30,51,1.4,1.6)
-  b.block(gold,0,22.46+e,30,51,.24,1.68)
-  b.block(0x6f4058,0,12+e,28.4,72,13,.85)
+  for(let i=0;i<5;i++)b.block(sand,0,4+i*.33,37-i*1.26,32-i*1.55,.95,1.27)
+  b.block(0x6d4254,0,21.64,30,51,1.4,1.6)
+  b.block(gold,0,22.46,30,51,.24,1.68)
+  b.block(0x6f4058,0,12,28.4,72,13,.85)
   for(let i=-6;i<=6;i++) {
-    b.block(sand,i*5.7,11+e,29,2,18,2.7)
-    b.block(gold,i*5.7,6+e,30.5,1.17,4,.33)
+    b.block(sand,i*5.7,11,29,2,18,2.7)
+    b.block(gold,i*5.7,6,30.5,1.17,4,.33)
   }
   b.block(sand,0,46,5,15,55,15)
-  // Under the clock is the door of whoever announces the hour (city-bne-square.mjs).
-  for (const h of [67,74]) b.block(stone,0,h,5,17,1.5,17)
+  for (const h of [50,67,74]) b.block(stone,0,h,5,17,1.5,17)
   for (const side of sides) {
-    b.block(0x6a485b,side*3.25,40.4,12.7,1.2,8,.4)
+    b.block(0x6a485b,side*3.25,37,12.7,1.2,18,.4)
     b.block('#ffce85',side*3.25,70.7,12.7,3.8,4.4,.4)
   }
   for(let i=0;i<24;i++) {
@@ -322,26 +282,17 @@ function clockTower(ctx) {
   b.drum(0x417673,0,74,5,12,3.5,12,4,Math.PI/4)
   b.drum(0x315560,0,86,5,4,0,7,4,Math.PI/4)
   b.block(gold,0,95,5,.42,9,.42)
-  ctx.reserve(x,z,56)
-  ctx.place(b,x,0,z,yaw)
+  ctx.reserve(-74,296,56)
+  ctx.place(b,-74,0,296,1.41)
 }
 
 function suburbs(ctx) {
-  const b=new Mason(14000)
+  const b=new Section()
   for(let i=0;i<13;i++) {
     const x=-424+100*Math.sin(i*.83)
     const z=-48+i*56
     b.drum(i%2?0x58537d:0x6d5d87,x,-2,z,158,48,54+Math.cos(i*.87)*33,9)
   }
-  // Every television in town looks up to the highest of them. So does whoever is lost.
-  for(const [u,v,h] of [[-34,-8,42],[-12,10,58],[12,-12,51],[33,6,45]]) {
-    const x=-469+u, z=344+v
-    b.drum(0x453a60,x,82,z,2.5,.6,h,3,u)
-    for(const k of [.4,.64]) b.block(0x453a60,x,82+h*k,z,6.4-5*k,1,6.4-5*k)
-    b.block('#ff5a48',x,82+h,z,2,2,2)
-  }
-  b.block('#ffcf8a',-447,86.4,344,15,2.4,8)
-  b.block(0x453a60,-447,88.2,344,19,1.2,12)
   for(let i=0;i<17;i++) {
     const x=435+42*Math.sin(i*1.32)
     const z=375+i*8

@@ -50,15 +50,15 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   await p.locator('[data-action=track]').waitFor({timeout:35000});
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
   await p.locator('[data-action=track]').tap()
-  assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits')
-  assert.equal(await shown().count(),24,'All means circuits');
+  assert.equal(await p.locator('#circuit-count').textContent(),'25 circuits')
+  assert.equal(await shown().count(),25,'All means circuits');
   await p.locator('[data-action=filter-4]').tap();
   assert.equal(await p.locator('#circuit-count').textContent(),'1 story');
   assert.deepEqual(await shown().evaluateAll(list=>list.map(card=>card.getAttribute('aria-label'))),['Highway to Doom']);
   assert.equal(await p.locator('.track-info [data-action=choose]').isVisible(),false,'a story has nothing to select or reverse');
   await p.waitForFunction(()=>document.querySelector('.story img').naturalWidth>0);
   await p.locator('[data-action=filter-0]').tap();
-  assert.equal(await shown().count(),24);
+  assert.equal(await shown().count(),25);
   assert.equal(await p.locator('.track-info [data-action=choose]').isVisible(),true);
   assert.match(await p.locator('.track-info .title').textContent(),/Riverlight/);
   const before=await p.evaluate(()=>({...localStorage}));
@@ -137,7 +137,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.equal(await p.locator('[data-action=storystart]').count(),0)
   assert.deepEqual(requests,[],'leaving goes back to the racing game');
   await p.locator('[data-action=track]').tap();
-  assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits');
+  assert.equal(await p.locator('#circuit-count').textContent(),'25 circuits');
   // The installed copy no longer needs the host.
   enabled=false;
   await p.goto('about:blank');

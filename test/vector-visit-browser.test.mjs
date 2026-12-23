@@ -138,7 +138,7 @@ test('the 24th circuit appears in the public picker and works through canonical 
  await ready()
  await inventory()
  await tap('track')
- assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits')
+ assert.equal(await p.locator('#circuit-count').textContent(),'25 circuits')
  assert.equal(await p.locator('#track-list article:visible').count(),tracks.length)
  await tap('filter-3')
  assert.equal(await p.locator('article[data-index="23"]').isVisible(),true)

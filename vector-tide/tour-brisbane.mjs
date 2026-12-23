@@ -1,6 +1,26 @@
 // Locations use the forward course fraction. Camera points are world XYZ.
 export const brisbaneStops = {
   brisbane: [
+    {at:0, title:'Story Bridge', hint:'Follow the illuminated trusses across the river.',
+      eye:[-150,50,-59], end:[-115,38,-86], look:[0,27,-106], fov:51},
+    {at:0.144, title:'Eagle Street', hint:'Spot the Mini-Me doing rooftop curls above Good Lap Fitness.',
+      eye:[6,32,-271], end:[-6,33,-279], look:[-46,37,-316], fov:55},
+    {at:0.241, title:'ANZAC Square', hint:'A single flame flickers within the ring of columns.',
+      eye:[113,64,-469], end:[137,62,-480], look:[147,53,-568], fov:50},
+    {at:0.267, title:'Silicon Bend', hint:'MicroSky and Avanova light up the bend. Look for OctoJet on the way out.',
+      eye:[42,65,-444], end:[58,47,-448], look:[246,51,-436], fov:65},
+    {at:0.454, title:'Kangaroo Point', hint:'Count the stair flights up to the cliff lookout.',
+      eye:[297,23,-185], end:[314,29,-149], look:[421,28,-147], fov:44},
+    {at:0.547, title:'Grand Arbour', hint:'A ribbon of yellow winds between the blossoms.',
+      eye:[393,19,-12], end:[412,18,7], look:[447,23,38], fov:68},
+    {at:0.643, title:'Streets Beach', hint:'Follow the white curl of sand around the turquoise lagoon.',
+      eye:[493,105,113], end:[496,93,156], look:[361,22,176], fov:59},
+    {at:0.762, title:'South Bank', hint:'The glowing gondolas turn above the treetops.',
+      eye:[297,77,294], end:[256,79,312], look:[162,48,184], fov:56, portraitFov:76},
+    {at:0.878, title:'City Hall', hint:'Can you tell the time as the pilot rounds the tower?',
+      eye:[75,62,338], end:[49,53,277], look:[-74,48,296], fov:52},
+  ],
+  dream: [
     {at:0, title:'Story Bridge', hint:'Count the climbers on the top chord. The last one brought its own wings.',
       eye:[-116,46,-34], end:[-62,46,-5], look:[1,34,-104], fov:48, portraitFov:63, portraitEnd:[-34,52,2], still:.9},
     {at:0.144, title:'Eagle Street', hint:'Spot the Mini-Me doing rooftop curls above Good Lap Fitness.',

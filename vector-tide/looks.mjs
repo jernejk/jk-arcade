@@ -26,6 +26,8 @@ const night={heat:2.1,disc:1.2,spill:.24,deck:1,high:44,turn:0,sun:.16,sky:-.03,
 
 const table={
  brisbane:{heat:1.6,spill:.18,wet:.17,colour:1.1,low:[.96,.95,1.08],light:[1.04,1,.95]},
+ // The same road an hour later, when lamps count for more than the sun.
+ dream:{heat:1.75,spill:.2,wet:.24,colour:1.14,low:[.98,.92,1.12],light:[1.04,.98,.98]},
  // Clear tropical air.
  lagoon:{haze:.45,glare:.6,colour:1.12,contrast:1.16,low:[.9,1,1.06]},
  // The sun stands right over the old town. Hills and roofs should still show in front of it.

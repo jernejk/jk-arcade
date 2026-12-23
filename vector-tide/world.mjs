@@ -15,7 +15,7 @@ export function backdrop(scene,course){
  sunlight.position.set(-.5,.75,-.45);
  scene.add(sunlight,new T.HemisphereLight(course.night?0xc9cbff:0xfffafa,course.night?0x606cba:0x869ad1,course.night?1.72:1.95));
  const density={valley:.00193,chongqing:.002,melbourne:.002,sydney:.00155,asgard:.0016,atlantis:.00205,wakanda:.00166,
-  brisbane:.00185,celje:.00185,maribor:.00185,chermside:.00185,sf:.00185};
+  brisbane:.00185,dream:.00185,celje:.00185,maribor:.00185,chermside:.00185,sf:.00185};
  scene.fog=new T.FogExp2(course.fog,course.festival?.00205:course.fogDensity??density[course.id]??(course.night?.00285:.00248));
  scene.background=new C(course.fog);
  const uniforms={};
@@ -26,7 +26,7 @@ export function backdrop(scene,course){
  // a faint straight line, with it Low would not look as it always has.
  uniforms.heat={value:1};uniforms.below={value:0};
  if(course.festival)uniforms.sunColor.value.multiplyScalar(.38);
- const sunPath={brisbane:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1],
+ const sunPath={brisbane:[-.96,.2,-1],dream:[-.96,.2,-1],chermside:[-1,.17,.28],sf:[.62,.174,-1],
   melbourne:[-1,.245,.02],sydney:[.9,.32,-.74],asgard:[-.34,.41,-1],atlantis:[.32,.96,-.51],wakanda:[-.36,.36,-1]};
  uniforms.sun={value:new V(...(sunPath[course.id]||[-.35,course.night?.34:.43,-1])).normalize()};
  const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms,

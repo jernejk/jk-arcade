@@ -23,8 +23,8 @@ test('Doom is a public story that never joins the circuits, cups or recent races
  assert.equal(loaded.length,c.length);
  assert.equal(story.name,'Highway to Doom');
  assert.equal(Number(/\d+(?= chapters)/.exec(story.detail)),guideRoute(c).length,'the card counts the real chapters');
- assert.equal(tracks.length,24);
- assert.equal(tracks.at(-1).id,'moon');
+ assert.equal(tracks.length,25);
+ assert.equal(tracks.at(-1).id,'dream');
  assert.ok(tracks.every(t=>t.id!=='doom'));
  assert.deepEqual(recentCircuits(['clock','doom','moon']),['clock','moon']);
 });

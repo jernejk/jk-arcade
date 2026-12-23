@@ -1,4 +1,4 @@
-// What holds for the people of both cities that have any: Riverlight and the Valley.
+// What holds for the people of both cities that have any: Dream Brisbane and the Valley.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,Matrix4,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs'
@@ -38,7 +38,7 @@ function town(id,{rig}) {
       assert.fail(crowd.name+' cannot be seen from the road')
     }}
 }
-const towns=[town('brisbane',folk(['mane'],true,river)),town('valley',folk(['dark'],true))]
+const towns=[town('dream',folk(['mane'],true,river)),town('valley',folk(['dark'],true))]
 // Whoever moves by their own feet, or their own arms.
 const own=new Set(['walk','jog','run','climb','haul'])
 
@@ -63,7 +63,7 @@ test('whoever is carried or glides keeps the same time near and far',t=>{
       }
     }
     t.diagnostic(id+': '+crowds.length+' crowds, '+looked+' looks at somebody far away')
-    if(id!=='brisbane')continue
+    if(id!=='dream')continue
     // What carries people here. Nobody rides on anything of the last crew.
     for(const crew of crews)if(crew.name!=='The way home') {
       const c=crew.geometry.boundingSphere.center.clone().applyMatrix4(crew.matrixWorld)

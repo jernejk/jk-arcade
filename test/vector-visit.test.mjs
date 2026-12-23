@@ -24,7 +24,7 @@ test('old preview addresses open the same places in public, without the query',(
 })
 
 test('Crescent Court is appended without renumbering the existing routes',()=>{
- assert.equal(tracks.length,24)
+ assert.equal(tracks.length,25)
  assert.equal(tracks[22].id,'wakanda')
  assert.equal(tracks[23].id,'moon')
  assert.ok(destinations.includes(23))

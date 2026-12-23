@@ -22,6 +22,8 @@ const both=(from,to,off,rows)=>[[-1,from,to,off,rows],[1,from,to,off,rows]]
 export const venues={
   brisbane:{ stands:[[-1,-17,21,6],[1,-26,21,6]], roof:'sail', hull:0x2c3766, seat:[0x46558e,0x3c4a80], cloth:[0xfff3df,0x2fb5a8,0xff8a63], hat:'cap', held:'flag',
     colors:['#ffc845','#9c1f46','#35d0c0'], tops:[0x9c1f46,0xffc845,0xf4f1ea,0x2fb5c4,0x35568f,0xff7a59] },
+  dream:{ stands:[[-1,-17,21,6],[1,-26,21,6]], roof:'sail', hull:0x2c3766, seat:[0x46558e,0x3c4a80], cloth:[0xfff3df,0x2fb5a8,0xff8a63], hat:'cap', held:'flag',
+    colors:['#ffc845','#9c1f46','#35d0c0'], tops:[0x9c1f46,0xffc845,0xf4f1ea,0x2fb5c4,0x35568f,0xff7a59] },
   lagoon:{ stands:both(-22,50,7), roof:'leaf', hull:0xa5723f, seat:[0xd2a566,0xc2945a], cloth:[0x2f9e57,0x5cc25e,0x1f8a58], hat:'straw', held:'flag',
     colors:['#ff6f59','#ffe14a','#2fd4c5'], tops:[0xff6f59,0xffc94a,0x2fc4b5,0xf4f1ea,0xff8fc2,0x4e9ae8], light:true },
   maribor:{ stands:[[-1,0,25,6,4],[1,3,25,6,4]], roof:'awning', hull:0x5f4a3a, seat:[0x94734f,0x856645], cloth:[0x9c2443,0xfff3df], hat:'straw', held:'flag',

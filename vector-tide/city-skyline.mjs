@@ -77,7 +77,7 @@ export function tower(ctx,x,z,w,d,h,yaw=0,detail=false,style=null) {
   }
   const terrace=h>70 && form!==2
   const roof=terrace ? h*(.68+random()*.19) : h
-  const brisbane=ctx.course.id==='brisbane'
+  const brisbane=ctx.course.id==='brisbane'||ctx.course.id==='dream'
   const near=brisbane&&(detail||ctx.course.positions.some((p,i)=>i%10===0&&(p.x-x)**2+(p.z-z)**2<95**2))
   storeys(b,random,scheme,ring(1),5,roof-5,form,detail,brisbane,near)
   if (terrace) {

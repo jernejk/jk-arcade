@@ -1,5 +1,4 @@
-import { sides } from './city-geometry.mjs'
-import { Mason } from './city-valley-kit.mjs'
+import { Section, sides } from './city-geometry.mjs'
 import { crown } from './city-bne-gardens.mjs'
 import { rand } from './tracks.mjs'
 
@@ -10,7 +9,7 @@ const sun='#ffda93',ice='#bdffff'
 // from the squared-off twin cantilevers at the start. The span over the
 // hoverway is raised here, leaving the ferries and racing line unobstructed.
 function footbridge(ctx) {
-  const b=new Mason(10400)
+  const b=new Section()
   const level=32
   const pylon=282
   // Stack the girders, fascia and path edge to edge across the span.
@@ -82,9 +81,24 @@ function footbridge(ctx) {
   ctx.place(b,0,0,-87)
 }
 
-// The people on these cliffs, their ropes and the café's wings are in city-bne-cliffs.mjs.
+function climber(b,x,y,z,left,shirt) {
+  b.beam('#ffdf71',[x,y+18,z+1.6],[x-1,y+.32,z],.087)
+  b.beam(0xe7654b,[x-1,y+.32,z],[x+.38,y-13,z-1],.081)
+  b.beam(shirt,[x-1.16,y,z],[x-1.67,y+1.46,z],.93,.97)
+  b.block(0xc78461,x-1.53,y+2,z,.57,.77,.74)
+  b.drum('#fff595',x-1.53,y+2.16,z,.62,.39,.53,6)
+  b.block(0x373459,x-1.16,y,z,1,.42,1)
+  for(const dir of sides) {
+    const side=dir*left
+    b.beam(0x493859,[x-.92,y,z+side*.21],[x-.33,y-.5-side*.49,z+side*.78],.43)
+    b.beam(0x493859,[x-.33,y-.5-side*.49,z+side*.78],[x+.46,y-.94-side*.52,z+side*.9],.43)
+    b.beam(shirt,[x-1.5,y+1.26,z+side*.26],[x-.68,y+1.34+side*.62,z+side*.5],.41)
+    b.beam(0xf7b987,[x-.68,y+1.34+side*.62,z+side*.5],[x+.3,y+1.37+side*.86,z+side*.58],.33)
+  }
+}
+
 function ridge(ctx) {
-  const b=new Mason(14000),random=rand(101)
+  const b=new Section(),random=rand(101)
   // Lift out the layers of volcanic tuff with diagonal ledges, highlights
   // and dark breaks. Stagger bush silhouettes along the skyline.
   for(let i=0;i<30;i++) {
@@ -109,6 +123,7 @@ function ridge(ctx) {
       b.block(0xe4b497,x-16,4.6,z,.38,2.86,.38)
       b.block(sun,x-16,6,z,1,1,1)
     }
+    if(i===11||i===14||i===19) climber(b,x-5,h-16,z,i%2===0?-1:1,i===11?0x2e7893:0xce4535)
   }
   // Switchback stairs and a cantilevered lookout over the cliff walk.
   for(let j=0;j<3;j++) {
@@ -129,8 +144,10 @@ function ridge(ctx) {
   for(const s of sides) {
     b.beam(steel,[420,23,-144+s*7],[410,39,-144+s*7],1.2)
     b.block(steel,410,42,-144+s*9,.28,2,.28)
+    b.block(0xecd7c3,422,43,-144+s*7,.99,6,.99)
   }
   b.block(steel,410,43,-144,.28,.33,18)
+  b.beam(0xdc965f,[415,46,-144],[431,44,-144],1.4,18)
   // The timber roof of the cliff-top café.
   for(const s of sides) {
     b.beam(0xe9a36f,[464,68,-233],[464,61,-233+s*26],47,1.73)
@@ -161,7 +178,7 @@ function ridge(ctx) {
 // A loose flock wheeling across the cliffs at dusk. One draw for the whole
 // flock. The soft bank and altitude changes survive a rear-view approach.
 function flock(ctx) {
-  const b=new Mason(320)
+  const b=new Section()
   for(let i=0;i<13;i++) {
     const x=(i-6)*6.2,z=3.5*Math.abs(i-6)+i%3*3.4
     const y=Math.sin(i*2.45)*5

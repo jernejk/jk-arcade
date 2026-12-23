@@ -1,6 +1,7 @@
 import { district } from './city-geometry.mjs'
 import { maribor } from './city-maribor.mjs'
 import { brisbane } from './city-brisbane.mjs'
+import { dream } from './city-dream.mjs'
 import { celje } from './city-celje.mjs'
 import { valley } from './city-valley.mjs'
 import { chermside } from './city-chermside.mjs'
@@ -17,7 +18,7 @@ import { brisbaneLife } from './river-brisbane.mjs'
 import { sloveniaLife } from './river-slovenia.mjs'
 import { living } from './living.mjs'
 
-const citiesById = {valley, chermside, celje, brisbane, maribor, tokyo, chongqing, sf, melbourne, sydney, asgard, atlantis, wakanda}
+const citiesById = {valley, chermside, celje, brisbane, maribor, tokyo, chongqing, sf, melbourne, sydney, asgard, atlantis, wakanda, dream}
 export const isCity = id => Object.hasOwn(citiesById, id)
 
 export function cities(ctx) {
@@ -28,7 +29,7 @@ export function cities(ctx) {
   if (!build) return
   const animate = build(city)
   const life = living(city)
-  const waterfront = {tokyo:tokyoLife, brisbane:brisbaneLife, valley:brisbaneLife, maribor:sloveniaLife, celje:sloveniaLife}[city.course.id]?.(city)
+  const waterfront = {tokyo:tokyoLife, brisbane:brisbaneLife, dream:brisbaneLife, valley:brisbaneLife, maribor:sloveniaLife, celje:sloveniaLife}[city.course.id]?.(city)
   const update=(time,dt,trigger)=>{
     animate(time,dt,trigger)
     life(time,trigger)

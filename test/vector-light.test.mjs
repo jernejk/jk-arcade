@@ -69,8 +69,8 @@ function readable(look,name){
  assert.ok(shown(.03,look)>.1,name+' keeps the road apart from black');
 }
 
-test('all 24 circuits have a look of their own, within sane bounds',()=>{
- assert.equal(tracks.length,24);
+test('all 25 circuits have a look of their own, within sane bounds',()=>{
+ assert.equal(tracks.length,25);
  assert.deepEqual(Object.keys(looks).sort(),tracks.map(t=>t.id).sort());
  const seen=new Set();
  for(const course of tracks){
@@ -81,7 +81,7 @@ test('all 24 circuits have a look of their own, within sane bounds',()=>{
   const evening=eveningOf(course);
   if(evening){sane(evening,course.id+' in the evening');readable(evening,course.id+' in the evening')}
  }
- assert.equal(seen.size,24,'no two look the same');
+ assert.equal(seen.size,25,'no two look the same');
  // A course that is not in the table, such as a guest's own, is lit as well.
  sane(lookOf({id:'someone-elses',night:true}),'unknown night');
  sane(lookOf({id:'someone-elses'}),'unknown day');

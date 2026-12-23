@@ -31,7 +31,7 @@ Older games made again from the start. Version 1 stays playable, with your saves
 | Coinworks — crack leaking vaults, then melt your coin factory down for boosts that last | [coinworks/](https://jernejk.github.io/jk-arcade/coinworks/) |
 | Kitebell — catch a returning bell across 27 rooftops or play a 32-note melody in Chime Rush | [kitebell/](https://jernejk.github.io/jk-arcade/kitebell/) |
 | Wickwake Isles — fly a paper glider through a folded city and skim the rooftops for sparks | [wickwake-isles/](https://jernejk.github.io/jk-arcade/wickwake-isles/) |
-| Vector Tide — eight hover pilots, twenty-four 3D circuits, Light Relay, local ghosts and a three-lap story | [vector-tide/](https://jernejk.github.io/jk-arcade/vector-tide/) |
+| Vector Tide — eight hover pilots, twenty-five 3D circuits, Light Relay, local ghosts and a three-lap story | [vector-tide/](https://jernejk.github.io/jk-arcade/vector-tide/) |
 | Tideline — twelve casts, shifting tides and pearl chains | [tideline/](https://jernejk.github.io/jk-arcade/tideline/) |
 | Craterwake — two wind-up rivals on the Saltpan Twins | [craterwake/](https://jernejk.github.io/jk-arcade/craterwake/) |
 | Squash & Merge — ship PRs in fours past picky desk-bot reviewers before the merge queue jams | [squash-merge/](https://jernejk.github.io/jk-arcade/squash-merge/) |

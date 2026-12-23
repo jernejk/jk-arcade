@@ -39,7 +39,7 @@ function visit(id,looks){
 }
 
 test('a world that is left gives back every picture it brought along, and each of them once',t=>{
- for(const [id,looks,least] of [['valley',12,20],['brisbane',12,12],['story',48,20]]){
+ for(const [id,looks,least] of [['valley',12,20],['dream',12,12],['story',48,20]]){
   // A few things are made once and kept for the next visit. So the second one counts.
   visit(id,looks);const {all,left,twice,bodies}=visit(id,looks);
   t.diagnostic(`${id}: ${all} pictures, ${left} left, ${bodies} bodies with bones`);

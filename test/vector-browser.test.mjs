@@ -173,7 +173,7 @@ test('Stories keeps its own address and hands the picker back to the staged circ
  assert.equal(await p.locator('.recent').isVisible(),true);
  await tap('recent-4');
  assert.equal(await chosen(),'pick-4');
- assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits');
+ assert.equal(await p.locator('#circuit-count').textContent(),'25 circuits');
  assert.deepEqual(await controls(),[true,true,true,true,true]);
  assert.match(await p.locator('.track-info .title').textContent(),/Tokyo|Neon/);
  assert.equal(hash(),'#moon','the address returns to the staged circuit');
@@ -682,7 +682,7 @@ test('City tours, bridge lights and automatic scenic finish in '+engine,options,
  await p.clock.install();
  await p.goto(base+'#tour-brisbane');
  await tap('destinations');
- assert.equal(await p.locator('[data-action^=destination-]').count(),24);
+ assert.equal(await p.locator('[data-action^=destination-]').count(),25);
  await tap('destination-0');await tap('stops');
  await p.evaluate(async()=>{
    const {Race}=await import('./race.mjs');

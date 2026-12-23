@@ -23,14 +23,15 @@ import {festivalCourse} from './festival.mjs';
 import {sceneAt,showCities,relayPreview} from './festival-shows.mjs';
 
 const modes=['Race','Cup','Time trial','Pure','Duel','Tour'];
-const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup','Crown Cup','Moon Cup'];
-const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21],[22,20,21],[23,9,11]];
+const cups=['River Cup','Glacier Cup','Voltage Cup','Cosmos Cup','City Cup','Brisbane Cup','Time Cup','Pacific Cup','Coast Cup','Myth Cup','Crown Cup','Moon Cup','Dream Cup'];
+const cupTracks=[[0,1,2],[3,4,5],[6,7,8],[9,10,11],[0,2,12],[13,0,14],[15,6,10],[16,4,17],[18,0,19],[20,1,21],[22,20,21],[23,9,11],[24,13,14]];
 const itineraries={
  4:'Brisbane → Maribor → Celje',5:'Chermside → Riverlight → Valley',
  6:'Second Hand City → Light Shift → New Intelligence',
  7:'Chongqing → Tokyo → San Francisco',8:'Melbourne → Brisbane → Sydney',
  9:'Asgard → Atoll Sprint → Atlantis',
- 10:'Wakanda → Asgard → Atlantis',11:'Crescent Court → Sun Sail → Infinite Spectrum'
+ 10:'Wakanda → Asgard → Atlantis',11:'Crescent Court → Sun Sail → Infinite Spectrum',
+ 12:'Dream Brisbane → Chermside → Valley'
 };
 // Each bonus cup is selected by its distinctive circuit. Shared courses
 // keep opening their original championship and preserve saved trophies.
@@ -548,6 +549,7 @@ function more(){
  ${entry('city','City Cup','Brisbane → Maribor → Celje. Three races, two laps each.',mode===1&&opt.track===12)}
  ${entry('north','Northside Rush','Race the Chermside circuit in Brisbane North.',mode===0&&opt.track===13)}
  ${entry('brisbane','Brisbane Cup','Chermside → Riverlight → Fortitude Valley.',mode===1&&groupOf(opt.track)===5)}
+ ${entry('dreamcup','Dream Cup',itineraries[12]+'.',mode===1&&groupOf(opt.track)===12)}
  ${entry('clock','Second Hand City','Race through two centuries on one time-bending circuit.',mode===0&&opt.track===15)}
  ${entry('timecup','Time Cup','Second Hand City → Light Shift → New Intelligence.',mode===1&&groupOf(opt.track)===6)}
  ${entry('mode-3','Pure racing','Eight pilots. Draft, drift and boost with no item boxes.',mode===3)}
@@ -989,6 +991,7 @@ async function act(id,tap){
   case 'clean':$('hud').classList.toggle('clean');break;
   case 'mode':mode=+x;firstView=0;home();break;
   case 'brisbane':opt.track=13;mode=1;prefsChanged();home();break;
+  case 'dreamcup':opt.track=24;mode=1;prefsChanged();home();break;
   case 'north':opt.track=13;mode=0;prefsChanged();home();break;
   case 'coast':opt.track=18;mode=1;prefsChanged();home();break;
   case 'myth':opt.track=20;mode=1;prefsChanged();home();break;

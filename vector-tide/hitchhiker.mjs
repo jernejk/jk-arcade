@@ -19,6 +19,8 @@ export const sightings = {
   chongqing, sf, melbourne, sydney, asgard, atlantis, wakanda, moon:moonPost,
   brisbane: stop(0.637, 'Chip Thief', 'At Streets Beach, a long beak is closing in on the last chip.',
     [477.69,37.84,211.7], [465.26,39.69,195.95], [458,37.2,207.04]),
+  dream: stop(0.637, 'Chip Thief', 'At Streets Beach, a long beak is closing in on the last chip.',
+    [477.69,37.84,211.7], [465.26,39.69,195.95], [458,37.2,207.04]),
   lagoon: stop(0.461, 'Duck Patrol', 'The village on stilts has a very small lifeguard.',
     [209.1,18.66,121.41], [224.48,20.51,108.27], [229.22,18.02,120.63]),
   maribor: stop(0.798, 'Grape Escape', 'A purple bunch is hanging about on Vineyard turn.',
@@ -109,7 +111,7 @@ class Parts {
   }
 }
 
-const coats = {wakanda:0xc75c25,asgard:purple,atlantis:0xb86431,melbourne:0x087458,sydney:0xffca26,chongqing:red,sf:blue,brisbane:teal,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
+const coats = {wakanda:0xc75c25,asgard:purple,atlantis:0xb86431,melbourne:0x087458,sydney:0xffca26,chongqing:red,sf:blue,brisbane:teal,dream:purple,lagoon:gold,maribor:purple,frost:red,tokyo:red,forge:red,circuit:blue,
   canyon:0xd5662a,haven:0x44ce57,cloud:blue,nexus:teal,prism:purple,celje:blue,chermside:red,valley:purple,clock:0xb15a39}
 
 // Pip's two-tone shell, luminous face, hover boots and open palm are shared
@@ -297,6 +299,7 @@ function costume(id,b,l,custom) {
       }
       break
     }
+    case 'dream':
     case 'brisbane': {
       // One ibis, caught mid-heist.
       b.bulb(shell,.17,1.59,0,.77,.47,.45)

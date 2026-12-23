@@ -8,7 +8,7 @@ import {stories} from './visit.mjs';
 const groups=[
  ['Australia',['brisbane','chermside','valley','melbourne','sydney']],
  ['Around the World',['lagoon','maribor','frost','tokyo','canyon','celje','chongqing','sf']],
- ['Fictional',['forge','circuit','haven','cloud','nexus','prism','clock','asgard','atlantis','wakanda','moon']]
+ ['Fictional',['forge','circuit','haven','cloud','nexus','prism','clock','asgard','atlantis','wakanda','moon','dream']]
 ];
 const ids=tracks.map(t=>t.id);
 const regions=ids.map(id=>groups.findIndex(([,members])=>members.includes(id))+1);
