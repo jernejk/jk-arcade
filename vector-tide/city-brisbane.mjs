@@ -15,6 +15,7 @@ import { reserveMile, techMile } from './city-bne-mile.mjs'
 import { reserveEagle, eagleStreet } from './city-bne-eagle.mjs'
 import { riverLife } from './city-bne-river.mjs'
 import { theCliffs } from './city-bne-cliffs.mjs'
+import { dryDock } from './city-bne-dock.mjs'
 import { reserveSouthBank, southBankLife } from './city-bne-southbank.mjs'
 import { reserveReturn, returnLife } from './city-bne-return.mjs'
 import { cityHall, reserveSquare, squareLife } from './city-bne-square.mjs'
@@ -191,6 +192,7 @@ export function brisbane(outer) {
   parklands(ctx)
   riverLife(ctx,crossing)
   theCliffs(ctx)
+  dryDock(ctx)
   eagleStreet(ctx)
   techMile(ctx)
   southBankLife(ctx)
