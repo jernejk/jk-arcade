@@ -17,8 +17,9 @@ import {flareValue} from './tune.mjs';
 const {sin,cos,PI,abs,min,max}=Math;
 export const planSpan=[2.4,2.487];
 // How far from its middle the dam is alight, 0 to 1. It never gets all the way.
-export const damAt=p=>.88*ease((p-2.4165)/.0085)*(1-ease((p-2.4262)/.0075));
-export const gateAt=p=>ease((p-2.4265)/.0105);
+export const damAt=p=>.88*ease((p-2.416)/.0035)*(1-ease((p-2.4208)/.0032));
+// Leave a beat of darkness, then shut while the upright view still holds the door.
+export const gateAt=p=>ease((p-2.425)/.0045);
 // The chain is taut, holds for a moment, and is only a chain again.
 export const slackAt=p=>ease((p-2.4545)/.008);
 const near=430,dark=0x18212c,steel=0x46586a;
@@ -38,7 +39,7 @@ function skyward(){
   geometry(){const g=new T.BufferGeometry().setIndex(index);for(const [name,list] of [['position',xyz],['tone',tone],['role',role]])g.setAttribute(name,new T.Float32BufferAttribute(list,3));return g}};
 }
 // The hill with the refuge in it, and the gate that closes it.
-const refuge={q:.4415,x:-46,y:-1.3};
+const refuge={q:.4415,x:-41,y:-1.3};
 function shelter(k,root,road){
  const s=new Section(),yaw=road.yaw(refuge.q);
  verge(s,road,[.4275,.4465],[-78,-22],{y:refuge.y,tones:[0x3c4550,0x353e49],kerb:0x596572,earth:0x343640,rock:0x23272f,deep:0x0d1118,down:22,step:12,ragged:4,seed:31});
@@ -76,14 +77,14 @@ export function plans(kit,crew){
   // Blunt little boats with an engine on each side. The lamps are all one sees far off.
   s.hull(dark,[[-3,-2.6,-8],[3,-2.6,-8],[2,-2.6,8],[-2,-2.6,8]],[[-5,2.6,-9],[5,2.6,-9],[1.8,3,12],[-1.8,3,12]]);s.block(steel,0,5,-1,6,5,6);s.block('#ffd08a',0,5.4,2.2,5,1.7,.6);
   for(const d of [-1,1]){s.drum(steel,d*7,-2.2,-3,2.8,2.8,4.6,7);s.block('#ff9a52',d*7,0,1.2,3.4,3.4,2.4);s.beam(steel,[d*4,0,-3],[d*7,0,-3],1.4)}
- },1,.5+i*.12);
+ },1,.44+i*.135);
  const uniforms={dam:{value:0},slack:{value:0},fall:{value:0},come:{value:0},frame:{value:new T.Matrix4()},from:{value:new T.Vector3()},to:{value:new T.Vector3()},haze:{value:new T.Color(0x433a59)},flare:flareValue};
  const mesh=quiet(new T.Mesh(shape.geometry(),new T.ShaderMaterial({side:T.DoubleSide,uniforms,vertexShader:`
   attribute vec3 tone,role;uniform float dam,slack,fall,come;uniform mat4 frame;uniform vec3 from,to;varying vec4 vTone;varying float vGone;
   vec3 line(float u){
    vec3 p=mix(from,to,u);float loose=slack*slack*(3.-2.*slack);
    // Pulled, it is straight. Then the far end comes back and the middle drops.
-   return p-vec3(0.,1.,0.)*(4.*u*(1.-u)*mix(3.,58.,loose)+u*loose*30.)+(from-to)*u*loose*.3;
+   return p-vec3(0.,1.,0.)*(4.*u*(1.-u)*mix(3.,44.,loose)+u*loose*24.)+(from-to)*u*loose*.2;
   }
   void main(){
    vec4 at;float light=role.z;vGone=0.;
@@ -108,12 +109,12 @@ export function plans(kit,crew){
  const leaf=shelter(k,root,road);
  // Six are still on their way to the gate. They see it come down and stop.
  crew.when(...planSpan);
- for(const [i,[q,x]] of [[.4312,-37],[.4322,-43],[.4331,-39.5],[.4343,-45],[.4352,-36.5],[.4366,-41]].entries()){
+ for(const [i,[q,x]] of [[.4312,-30],[.4322,-36],[.4331,-32.5],[.4343,-40],[.4352,-31.5],[.4366,-37]].entries()){
   const from=new T.Vector3(...road.at(q,x,refuge.y)),to=new T.Vector3(...road.at(min(q+.0046,.4392+.0002*i),mix(x,refuge.x,.55),refuge.y)),long=from.distanceTo(to),yaw=Math.atan2(to.x-from.x,to.z-from.z);
   crew.stand(root,[0,0,0],0,(t,p,act,one)=>{
-   const u=1-(1-min(1,max(0,(p-2.4)/.0335)))**1.6;
+   const u=1-(1-min(1,max(0,(p-2.4)/.0295)))**1.6;
    act.at.position.copy(from).lerp(to,u);act.at.rotation.y=yaw;
-   act.do('walk',paces('walk',u*long,one.tall),'watch',one.phase+t/6.4,ease((p-2.4305)/.003));
+   act.do('walk',paces('walk',u*long,one.tall),'watch',one.phase+t/6.4,ease((p-2.4265)/.003));
   },{wear:i%2?[7]:[],first:true});
  }
  const a=[0,0,0,0],b=[0,0,0,0],eye=new T.Vector3(),v=new T.Vector3(),size=new T.Vector3(1,1,1),turn=new T.Quaternion(),look=new T.Matrix4(),up=new T.Vector3(0,1,0),warm=new T.Color(0xffc98a),mouth=road.at(refuge.q,refuge.x,refuge.y+6,3);
@@ -124,18 +125,21 @@ export function plans(kit,crew){
   mesh.visible=p>=2.4156;
   if(mesh.visible){
    bodyAt(1,p,a);bodyAt(2,p,b);
-   toward(v,(a[0]+b[0])/2,.27,near);look.lookAt(eye,v,up);turn.setFromRotationMatrix(look);uniforms.frame.value.compose(v,turn,size);
    // With less motion each of these cuts once, from one settled moment to the next.
    const cut=t===0;
-   uniforms.dam.value=cut?(p>=2.4205&&p<2.43?.88:0):damAt(p);uniforms.fall.value=cut?+(p>=2.438):max(0,min(1,(p-2.4335)/.009));uniforms.slack.value=cut?+(p>=2.4585):slackAt(p);
+   size.x=size.y=cut?1:ease((p-2.4156)/.0018);
+   toward(v,(a[0]+b[0])/2,.27,near);look.lookAt(eye,v,up);turn.setFromRotationMatrix(look);uniforms.frame.value.compose(v,turn,size);
+   uniforms.dam.value=cut?(p>=2.4178&&p<2.4224?.88:0):damAt(p);
+   uniforms.fall.value=cut?+(p>=2.425):max(0,min(1,(p-2.424)/.005));
+   uniforms.slack.value=cut?+(p>=2.4585):slackAt(p);
    // Once the gate is shut they come out from behind Cinderreach, down over the road and
    // towards us, until the chain is as long as it gets.
    const come=cut?+(p>=2.4425):ease((p-2.4365)/.012);uniforms.come.value=come;
-   toward(uniforms.from.value,a[0]+.02,a[1]-.1,540);toward(uniforms.to.value,a[0]+.24,.1,185);
+   toward(uniforms.from.value,a[0]-.1,a[1]-.215,445);toward(uniforms.to.value,a[0]+.31,.225,235);
    uniforms.to.value.lerpVectors(uniforms.from.value,uniforms.to.value,.04+.96*come);
    if(haze)uniforms.haze.value.copy(haze);
   }
-  const shut=t===0?+(p>=2.432):gateAt(p);leaf.scale.y=.05+.95*shut;
+  const shut=t===0?+(p>=2.42725):gateAt(p);leaf.scale.y=.05+.95*shut;
   kit.glow.put(mouth[0],mouth[1]-5*shut,mouth[2],17,warm,1.1*(1-shut));
  }};
 }
