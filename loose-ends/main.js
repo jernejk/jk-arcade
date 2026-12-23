@@ -29,7 +29,7 @@ function layout() {
   if (!box || !play) return;
   places = playPlaces(box);
   for (const [id, r] of [['leave', places.back], ['gear-play', places.gear], ['label', places.label], ['undo', places.undo], ['hint', places.hint], ['count', places.count], ['done', places.panel]]) put($('#' + id), r);
-  Object.assign($('#note').style, {left: places.note.x + places.note.width / 2 + 'px', top: places.note.y + 'px', maxWidth: places.note.width + 'px'});
+  Object.assign($('#note').style, {left: places.note.x + places.note.width / 2 + 'px', top: places.note.y + 'px', maxWidth: places.note.width + 'px', translate: places.note.hangs ? '-50% 0' : ''});
   ui.classList.toggle('wide', places.wide);
   ui.classList.toggle('folded', fold(box) > 0);
   play.page = [box.pageWidth, box.pageHeight];
@@ -213,6 +213,7 @@ function back(n = 1) {
   const trip = play.job.mode === 'basket' ? data.trip : null, far = Math.min(n, play.knot.log.length, trip ? trip.steps : 1e9);
   if (far < 1) { if (trip && !trip.steps && play.stuckNow) endBasket(); return false; }
   play.back(far);
+  hear.back();
   if (trip) trip.steps -= far;
   data.sum.backs += far;
   $('#undo').classList.remove('wanted');

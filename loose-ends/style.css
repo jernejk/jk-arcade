@@ -45,6 +45,8 @@ p { text-wrap: pretty; }
 #table, #done { pointer-events: none; }
 #table button, #done button { pointer-events: auto; }
 #ui:not([data-view=home]) #home, #ui:not([data-view=play]) #table, #ui:not([data-view=done]) #done { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+/* While one place fades out, a finger already belongs to the next. */
+#ui:not([data-view=home]) #home, #ui:not([data-view=home]) #home *, #ui:not([data-view=play]) #table *, #ui:not([data-view=done]) #done * { pointer-events: none; }
 
 /* The shelves. */
 #home { background: var(--wall); }
@@ -111,8 +113,8 @@ p { text-wrap: pretty; }
 #done { inset: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; }
 #ui[data-view=done] #done > * { animation: rise .5s backwards cubic-bezier(.2, 1.2, .4, 1); }
 #done h2 { font-size: 34px; color: #2f2b25; text-shadow: 0 0 10px #ffffffa6; }
-#score { display: flex; gap: 10px; list-style: none; padding: 0; justify-content: center; }
-#score li { display: grid; justify-items: center; gap: 5px; width: 92px; font-size: 13px; line-height: 1.2; font-weight: 600; color: #5a5448; text-shadow: 0 0 6px #ffffffb3; }
+#score { display: flex; gap: 10px; width: 100%; list-style: none; padding: 0; justify-content: center; }
+#score li { display: grid; justify-items: center; align-content: start; gap: 5px; flex: 0 1 92px; min-width: 0; font-size: 13px; line-height: 1.2; font-weight: 600; color: #5a5448; text-shadow: 0 0 6px #ffffffb3; }
 .sew { position: relative; width: 46px; height: 46px; background: radial-gradient(circle at 50% 50%, #0000 57%, #0002 58%), #0000002b; box-shadow: inset 0 2px 5px #0003; }
 .sew::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 39% 39%, #6b4406 0 2.6px, #0000 3.2px), radial-gradient(circle at 61% 39%, #6b4406 0 2.6px, #0000 3.2px), radial-gradient(circle at 39% 61%, #6b4406 0 2.6px, #0000 3.2px), radial-gradient(circle at 61% 61%, #6b4406 0 2.6px, #0000 3.2px), radial-gradient(circle at 40% 30%, #fff3bf, #0000 42%), radial-gradient(circle, #f4c24c 0 52%, #dd9a26 55% 60%, #ffd567 64% 78%, #c98718 100%); box-shadow: 0 2px 5px #5d3a0a80; opacity: 0; }
 .sew.on::before { opacity: 1; animation: sew .55s backwards cubic-bezier(.2, 1.7, .4, 1); }
@@ -120,8 +122,8 @@ p { text-wrap: pretty; }
 @keyframes sew { from { transform: scale(2.4) rotate(-90deg); opacity: 0; } }
 .big { font: 400 58px/1 var(--round); }
 #line { font-size: 15px; font-weight: 550; color: #4d483e; min-height: 1.4em; max-width: 380px; }
-#row { display: flex; gap: 10px; width: 100%; justify-content: center; margin-top: 6px; }
-#row .plate { flex: 0 1 auto; min-width: 86px; min-height: 56px; }
+#row { display: flex; gap: 8px; width: 100%; justify-content: center; margin-top: 6px; }
+#row .plate { flex: 0 1 auto; min-width: min(86px, 28%); min-height: 56px; padding-inline: 11px; }
 #row .main { flex: 1; max-width: 220px; }
 #row .main span { font: 400 19px/1.1 var(--round); }
 
@@ -231,6 +233,10 @@ dialog::backdrop { background: #26302e99; }
   .sheet > header { margin-bottom: 2px; }
   .card { padding-top: 14px; }
   .card > .plate { margin-top: 12px; }
+  .card:has(> .hero) { width: min(100%, 600px); display: grid; grid-template-columns: 176px 1fr; column-gap: 20px; text-align: left; }
+  .card > .hero { grid-row: 1 / span 5; align-self: center; width: 176px; height: 176px; margin: 0; }
+  .card > .hero ~ * { grid-column: 2; }
+  .card > .hero ~ .plate { justify-self: start; margin-left: 0; }
   .pic { width: 180px; }
   #top h1 { width: 210px; }
   .thing { max-width: 118px; }

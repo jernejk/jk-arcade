@@ -24,9 +24,11 @@ export function playPlaces(box) {
   const col = crease ? (right ? crease - 16 : after - 16) : Math.min(520, Math.max(270, W * .45)), x0 = crease && !right ? crease + 14 : crease ? 2 : Math.max(2, (W - Math.min(W, 1300)) / 2), rack = shelf(x0 + col / 2, 0, col - 6);
   const button = col < 310 ? 98 : 116, block = HEAD + 6 + rack.height + 10 + 54, y = Math.max(0, Math.min((H - block) / 2, H * .24)), top = y + HEAD + 6, foot = top + rack.height + 10;
   const fx = crease ? (right ? crease + 12 : 2) : x0 + col + 6, fw = crease ? (right ? after - 14 : crease - 14) : W - x0 * 2 - col - 6, low = Math.min(H, 300);
+  // The longest note with its button is 124 high. It hangs below the buttons, or on a low screen stands at the figure's feet.
+  const says = Math.min(fw - 12, 400), note = H - foot - 54 >= 140 ? {...at(x0 + 4, foot + 54 + 10, col - 8, 0), hangs: true} : at(fx + (fw - says) / 2, H - 6, says, 0);
   return {
     wide: true, back: at(x0, y, 48, 48), gear: at(x0 + col - 48, y, 48, 48), label: at(x0 + 48, y, col - 96, HEAD), shelf: {...rack, y: rack.y + top},
-    area: at(fx, 2, fw, H - 4), undo: at(x0 + 4, foot, button, 54), hint: at(x0 + col - 4 - button, foot, button, 54), count: at(x0 + 6 + button, foot, col - 12 - button * 2, 54), note: at(x0 + 4, Math.min(H - 4, foot + 54 + 74), col - 8, 0),
+    area: at(fx, 2, fw, H - 4), undo: at(x0 + 4, foot, button, 54), hint: at(x0 + col - 4 - button, foot, button, 54), count: at(x0 + 6 + button, foot, col - 12 - button * 2, 54), note,
     hero: at(fx, 2, fw, H - 4), panel: at(x0, (H - low) / 2, col, low),
   };
 }

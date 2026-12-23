@@ -371,7 +371,7 @@ for (const engine of engines) {
     await page.tap('#leave');
     await view(page, 'home');
     await page.tap('#today');
-    await page.getByRole('button', {name: 'Carry on'}).tap();
+    await page.locator('dialog[open]').getByRole('button', {name: 'Carry on'}).tap();
     await view(page, 'play');
     assert.deepEqual(await state(page), half);
     await undo(page);
@@ -391,7 +391,7 @@ for (const engine of engines) {
     await page.waitForFunction(() => __looseEnds.play.job.id === '2026-12-22' && __looseEnds.view === 'play' && !__looseEnds.moving);
     assert.equal(await page.textContent('#state'), '22 December');
     // Somebody's link: a day that has come opens, one far ahead or long before doesn't.
-    for (const [hash, want] of [['#day-2026-12-23', 'play'], ['#day-2027-05-01', 'home'], ['#day-2026-12-01', 'home'], ['#day-nonsense', 'home']]) { await page.goto(base + 'loose-ends/?debug=' + hash.length + hash); await ready(page); await view(page, want); }
+    for (const [i, [hash, want]] of [['#day-2026-12-23', 'play'], ['#day-2027-05-01', 'home'], ['#day-2026-12-01', 'home'], ['#day-nonsense', 'home']].entries()) { await page.goto(base + 'loose-ends/?debug=link' + i + hash); await ready(page); await view(page, want); }
   });
 
   test(engine + ' · the basket: one figure after another, few steps back, the best one is kept', options, async t => {
@@ -419,7 +419,7 @@ for (const engine of engines) {
     await view(page, 'home');
     await page.tap('#basket');
     assert.match(await page.locator('dialog[open]').textContent(), new RegExp(`wound up ${cords} cords so far, with 11 steps back left`));
-    await page.getByRole('button', {name: 'Carry on'}).tap();
+    await page.locator('dialog[open]').getByRole('button', {name: 'Carry on'}).tap();
     await view(page, 'play');
     assert.deepEqual(await state(page), half);
     // Without a step back left, the first dead end is the last.
@@ -579,7 +579,7 @@ for (const engine of engines) {
   });
 
   test(engine + ' · the graphics card forgets everything, on the shelves and in the middle of a knot', options, async t => {
-    const {page} = await session(t, engine, {save: veteran(3)});
+    const {page} = await session(t, engine, {save: veteran(4)});
     await view(page, 'home');
     // How many different colours the middle of the table shows: a figure has many, an empty table few.
     const colours = () => page.evaluate(async () => { const {stage, play} = __looseEnds, {gl} = stage; for (let n = 0; n < 3; n++) await new Promise(requestAnimationFrame); if (gl.isContextLost()) return 'lost'; play.stale = true; play.draw(); const {area} = play.places, k = stage.canvas ? stage.canvas.width / innerWidth : gl.drawingBufferWidth / innerWidth, w = Math.round(area.width * k * .5), h = Math.round(area.height * k * .5), px = new Uint8Array(w * h * 4); gl.readPixels(Math.round((area.x + area.width * .25) * k), Math.round(gl.drawingBufferHeight - (area.y + area.height * .75) * k), w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); const seen = new Set(); for (let i = 0; i < px.length; i += 16) seen.add(px[i] >> 4 << 8 | px[i + 1] >> 4 << 4 | px[i + 2] >> 4); return [gl.getError(), seen.size]; });
@@ -700,7 +700,8 @@ for (const engine of engines) {
     await page.evaluate(() => { __looseEnds.back(); });
     await need('back');
     await jam(page);
-    await page.evaluate(() => { const {play} = __looseEnds, {knot} = play; play.pull(knot.cords.findIndex((c, i) => knot.check(i).why === 'full')); });
+    // A peg is heard when the cord gets there.
+    await page.evaluate(() => { const {play} = __looseEnds, {knot} = play; for (let n = 0; n < 900 && play.show.busy; n++) play.step(1 / 60); play.pull(knot.cords.findIndex((c, i) => knot.check(i).why === 'full')); });
     await page.waitForTimeout(500);
     await need('peg', 'crowded');
     await open(page, 'boat-1').catch(() => {});
@@ -736,6 +737,8 @@ for (const engine of engines) {
 
 // Everything visible in `scope` lies in the safe area, buttons are big enough and words are readable and whole.
 async function fits(page, inset, scope, what) {
+  // Cards and buttons pop in. Measure them once they have arrived.
+  await page.evaluate(scope => Promise.all(document.querySelector(scope).getAnimations({subtree: true}).filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))), scope);
   const wrong = await page.evaluate(([inset, scope]) => {
     const wrong = [], root = document.querySelector(scope), name = el => el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className?.baseVal === undefined && el.className ? '.' + el.className.split(' ').join('.') : '') + ` "${el.textContent.trim().slice(0, 24)}"`;
     const seen = el => { const s = getComputedStyle(el), r = el.getBoundingClientRect(); return el.checkVisibility({opacityProperty: true, visibilityProperty: true}) && r.width > 1 && r.height > 1 && s.clipPath === 'none' && !el.closest('.sr'); };
