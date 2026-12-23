@@ -11,7 +11,6 @@
 import * as T from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {clouds} from './clouds.mjs';
-import {air} from './war-effects.mjs';
 import {rand} from './tracks.mjs';
 import {flareValue,glow} from './tune.mjs';
 import {doomMarks as m} from './route-doom.mjs';
@@ -134,6 +133,9 @@ export function survey(course){
  }
  for(const [u,k,way] of [[8.95,1,-1],[8.05,2,1],[8.95,3,-1],[8.1,4,1],[8.8,5,-1],[16.75,1,1],[17.6,2,-1],[16.8,3,1],[17.55,4,-1],[16.9,5,1]])flight(u,k,way);
  return {long,base,at,height,ledge,level,flights,columns,faces,q:d=>mouth-d/long,
+  // What the water here fades into far away. Whoever knows the sky fills it in (see `update`
+  // in vigil-field.mjs).
+  haze:{value:new T.Color(0x5a4456)},
   // Put it into the drawing of the ground.
   build(store){
    for(const [points,[tone,...shade]] of faces){
@@ -290,7 +292,7 @@ float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(j),hash(j+vec2(1.,0.)),f.x),mix(hash(j+vec2(0.,1.)),hash(j+vec2(1.)),f.x),f.y);}`;
 // Falling water. A strip is a list of [left, right, kind], where kind is 1 in the air and 0
 // where it runs. Where it lands it smokes: a pool is [middle, to its side, radius].
-export function water(parent,strips,pools,name){
+export function water(parent,strips,pools,name,haze){
  const position=[],way=[],index=[];
  for(const strip of strips){
   let long=0,last;
@@ -307,7 +309,7 @@ export function water(parent,strips,pools,name){
  }
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(position,3));geometry.setAttribute('way',new T.Float32BufferAttribute(way,3));geometry.setIndex(index);
- const uniforms={t:{value:0},haze:air.haze,glim:{value:0}};
+ const uniforms={t:{value:0},haze,glim:{value:0}};
  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
   vertexShader:`attribute vec3 way;varying vec3 v;varying float far;
 void main(){v=way;vec4 mv=modelViewMatrix*vec4(position,1.);far=length(mv.xyz);gl_Position=projectionMatrix*mv;}`,
@@ -348,7 +350,7 @@ function cascade(parent,rock,u,top){
   pools.push([a,b.map((v,i)=>v-a[i]),1.7+.12*fall]);
   row([...rock.ledge(u,k-1,.2),beds[k-1]+.16],w*1.1,0);
  }
- return water(parent,[strip],pools,'Spring of the old steps');
+ return water(parent,[strip],pools,'Spring of the old steps',rock.haze);
 }
 // Light of the moon that finds the shelf: a wide soft beam. It is weak while the lamps
 // burn and takes over when they are gone. The mountain stops it: none of it gets into the

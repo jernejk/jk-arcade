@@ -127,7 +127,7 @@ function wheel(){
  return s;
 }
 // The flume that brings the water over the wall, and the water itself.
-function flume(s,root,w){
+function flume(s,root,w,haze){
  const path=[[1.4,-6,15.3],[4,-1.6,14.3],[hub+.5,2.2,12.5]],wide=1.05,strips=[],run=[];
  for(let i=1;i<path.length;i++){
   const a=path[i-1],b=path[i],l=hypot(b[0]-a[0],b[1]-a[1]),u=-(b[1]-a[1])/l*wide,v=(b[0]-a[0])/l*wide,p=(q,k,h)=>w.at(q[0]+u*k,q[2]+h,q[1]+v*k);
@@ -147,7 +147,7 @@ function flume(s,root,w){
  // The basin.
  s.beam(iron,w.at(hub+7,-1.4,4.2),w.at(hub-5.4,-1.4,4.2),.8,.9);s.face([0x7f9fb4,0x7f9fb4,0x5a7a96,0x5a7a96],w.at(hub-5.4,-1.2,.4),w.at(hub-5.4,-1.2,4),w.at(hub+7,-1.2,4),w.at(hub+7,-1.2,.4));
  const side=w.at(1,0,0).map((v,i)=>v-w.at(0,0,0)[i]);
- return water(root,strips,[[w.at(hub+5.9,-1.2,3.3),side,2.1],[w.at(hub+1.6,-1.3,3.6),side,1.3]],'Water on the wheel');
+ return water(root,strips,[[w.at(hub+5.9,-1.2,3.3),side,2.1],[w.at(hub+1.6,-1.3,3.6),side,1.3]],'Water on the wheel',haze);
 }
 function bucket(){
  const s=new Section(),n=7,at=(r,i,y)=>[r*cos(i/n*TAU),y,r*sin(i/n*TAU)];
@@ -200,7 +200,7 @@ export function gate(k,{course,group},rock){
  for(const w of [near,far]){masonry(s,w,3);river(s,w,0,w.long-2.4,1,.58)}
  corner(s,left,near);corner(s,right,far);
  crane(s,left,8.9,7.2,1.42);comb(s,left,20.6,8.6);lampstone(s,right,18.4,8.4,1.7);
- const shining=awake(root,[left,right,near,far]),spout=flume(s,root,right);
+ const shining=awake(root,[left,right,near,far]),spout=flume(s,root,right,rock.haze);
  // The winch house on its wing: along the wall, up, and out over the edge.
  const at=17,floor=rise(at)-.1,arm=3.1;
  house(s,(x,y,z)=>right.at(at+x,floor+y,z-3.4));

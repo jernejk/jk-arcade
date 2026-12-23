@@ -38,9 +38,11 @@ const piece=(farmed[1]-farmed[0])/15;
 export const laps=[farmed[0],farmed[0]+18*piece];
 const clock=length=>clockwork(length,{pace:tourPace,from:.38,to:.71,start:.545});
 // Who has asked for less motion sees one clear moment of each part: the harvest, the
-// baskets that burn, both lines locked, everybody still, the dark, the lamps that are back,
-// and those of the pine on their way.
-export const stills=[[.39,-12.6],[.4785,-6.2],[.53,4.75],[.5935,10.4],[m.snap,15.5],[.6385,20.2],[.6835,24.6]];
+// baskets that burn, both lines locked and leaning on each other, everybody still, the dark,
+// the lamps that are back, and those of the pine on their way. Nobody beside the road may be
+// in the middle of a blow then, so the seconds are chosen for that. Pairs that fight in a
+// loop know no second. For them it is where the wall clock stands: `held`.
+export const stills=[[.39,-12.6],[.4785,-6.2],[.53,5.42],[.5935,10.4],[m.snap,15.5],[.6385,20.2],[.6835,24.6]],held=18;
 
 // --- the front of light -----------------------------------------------------------------
 
@@ -641,7 +643,8 @@ export function standField(k,{course,group,scene,camera,sky}){
  function update(t,p){
   // Every part comes with the last cut of the scenic ride before it can be made out: nothing
   // may turn up in the middle of a shot, however far away it is.
-  const S=t?stage.clock.at(p):stills[stills.findLastIndex(([from])=>p>=from)]?.[1]??0,s=t?S-on:-1;
+  const S=t?stage.clock.at(p):stills[stills.findLastIndex(([from])=>p>=from)]?.[1]??0,s=t?S-on:-1,wall=t||held,air=scene?.fog?.color??sky?.haze?.value;
+  if(air)ground.rock.haze.value=air;
   wet.group.visible=p>=.32&&p<.5615;if(wet.group.visible){wet.water.set(t);haze.set(t,S)}
   bank.visible=live.visible=p>=.401&&p<.7045;
   // The last sheet of ground lies behind the mountain until the road turns towards it, and
@@ -651,7 +654,13 @@ export function standField(k,{course,group,scene,camera,sky}){
   for(const one of stage.scenes){one.live=live.visible&&p>=(one.early??one.from)&&p<one.to&&(t>0||one!==fall);any||=one.live}
   broken.set(p,!t);drops.mesh.visible=stage.scenes[2].live&&splash(S);drops.set(S);hits.set(stage.scenes[2].live?S:-1e3);
   if(!any){
-   if(awake){for(const c of crowds)c.hide();fx.hide(stage.scenes);front(-1);steps.group.visible=false;steps.glim.power=0;awake=false}
+   if(awake){
+    for(const c of crowds)c.hide();fx.hide(stage.scenes);front(-1);steps.group.visible=false;steps.glim.power=0;awake=false;
+    // The flooded terraces have the light of the fields and can be seen from .32 on. Whoever
+    // jumps back there out of the fight must not find its fires and rings on the ground.
+    for(const tint of light.tint.value)tint.setRGB(0,0,0);
+    for(const ring of light.ring.value)ring.set(0,0,-99,0);
+   }
    if(!live.visible)return;
   }
   // Grass: the light lays it down, and the wind that follows the light goes on over it. From
@@ -666,11 +675,11 @@ export function standField(k,{course,group,scene,camera,sky}){
   const sun=scene?.children.find(o=>o.isDirectionalLight),zoom=look(lens,sun);
   const dark=night(p);
   for(const c of crowds)c.begin();
-  fx.begin(S,t,scene?.fog?.color??sky?.haze?.value,dark);near.begin(lens.position);
-  for(const one of stage.scenes)if(one.live){for(const part of one.parts)kindle(part,S);draw(one,pools,S,t,lens,zoom,halo,fx.shade)}
+  fx.begin(S,wall,air,dark);near.begin(lens.position);
+  for(const one of stage.scenes)if(one.live){for(const part of one.parts)kindle(part,S);draw(one,pools,S,wall,lens,zoom,halo,fx.shade)}
   lamps(S,halo);steps.update(S,t,halo);
   for(const c of crowds)c.end();
-  fx.end(stage.scenes,S,t,lens.position);near.end(.95*dark*dark);
+  fx.end(stage.scenes,S,wall,lens.position);near.end(.95*dark*dark);
   for(const [mesh,flies] of aloft)if(!flies(S))mesh.visible=false;
   front(s);
   if(s>0&&s<4){for(const tone of light.ringTone?.value??[])tone.setRGB(...dust);light.ring.value[0].set(cx,cz,reach(s),3.4*soft(s/.6)*(1-soft((s-2)/1.6)));light.ring.value[1].set(cx,cz,reach(s-.16),1.6*soft((s-.2)/.6)*(1-soft((s-2)/1.6)))}

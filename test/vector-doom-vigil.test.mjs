@@ -2,7 +2,9 @@
 // the light that ends it, and the lamps that come back. Story distance .39 to .72.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Frustum,Group,Matrix4,PerspectiveCamera,Raycaster,Scene,Sphere,Vector3} from '../vector-tide/three.mjs';
+import {setFlagsFromString} from 'node:v8';
+import {runInNewContext} from 'node:vm';
+import {Box3,Fog,Frustum,Group,Matrix4,PerspectiveCamera,Raycaster,Scene,Sphere,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
@@ -12,9 +14,11 @@ import {doomMarks} from '../vector-tide/route-doom.mjs';
 import {rand} from '../vector-tide/tracks.mjs';
 import {thin} from '../vector-tide/tune.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
-import {batch} from '../vector-tide/world.mjs';
+import {batch,dispose} from '../vector-tide/world.mjs';
+import {clearSpots} from '../vector-tide/spots.mjs';
+import {contact} from '../vector-tide/war-drill.mjs';
 import {act,bone,looks,pose} from '../vector-tide/war-field.mjs';
-import {land,passes,raise,reach,spans,stills} from '../vector-tide/vigil-field.mjs';
+import {held,land,passes,raise,reach,spans,stills} from '../vector-tide/vigil-field.mjs';
 import {alarm,baskets} from '../vector-tide/vigil-harvest.mjs';
 import {berth,falls,towers} from '../vector-tide/vigil-landing.mjs';
 import {blows} from '../vector-tide/vigil-weave.mjs';
@@ -40,8 +44,10 @@ function theatre(aspect=16/9,scene){
 // Everything of ours that goes to the graphics card for one frame: who stands where in which
 // pose, what shines, where the light has got to.
 const plain=v=>typeof v==='number'?[v]:Array.isArray(v)?v.flatMap(plain):v?.isTexture||!v?.toArray?[]:v.toArray();
-function print({ours}){
- const out={};let n=0;
+// The fires and the rings that shine on the ground. Fields and flooded terraces share them.
+function shining({find}){const shader={uniforms:{},vertexShader:'',fragmentShader:''};find('Battlefield ground 4').material.onBeforeCompile(shader);return shader.uniforms}
+function print(stage){
+ const {ours}=stage,{pool,tint,ring}=shining(stage),out={rings:plain(ring.value),lights:tint.value.map((c,i)=>c.r+c.g+c.b>0?[...plain(pool.value[i]),...plain(c)]:[])};let n=0;
  for(const root of ours){
   root.updateMatrixWorld(true);
   root.traverseVisible(o=>{
@@ -88,6 +94,15 @@ test('a ride, a jump and a step back all find the same people, lamps and light',
  }
  // The terraces can be made out from the cut at .32 on.
  for(const p of [.05,.315,.73,1.55]){show(p);assert.deepEqual(stage.ours.map(o=>o.visible),[false,false,false,false],'out of view it costs nothing, at '+p)}
+ // Whoever jumps out of the fight leaves its light behind. The terraces are drawn from .32 on
+ // with the same paint, and there no fire burns yet and no ring runs. Lap two draws nothing
+ // of this, but one can come back from there.
+ const {tint,ring}=shining(stage),fires=()=>plain(tint.value).some(x=>x>0),rings=()=>ring.value.some(r=>r.w>0);let lit=0,rung=0;
+ for(const from of [.5,.5595,.575,.6275,.65,.69])for(const way of [[.33],[.39],[.72],[.05],[1.6,.35]]){
+  show(from);lit+=fires();rung+=rings();for(const p of way)show(p);
+  assert.deepEqual([fires(),rings()],[false,false],`the light of ${from} is still on the ground at ${way.at(-1)}`);
+ }
+ assert.ok(lit>=20&&rung>=5,`there is light to leave behind: ${lit} times fires, ${rung} times rings`);
 });
 
 // The ends of the legs: for people the joint itself, for a stilt or a hoof the tip of it.
@@ -537,6 +552,8 @@ test('the lamps of the pine rise one by one, one stays, and none crosses the two
  t.diagnostic(notes.join(' · '));
 });
 
+// The clips that strike, and where in its swing the flail of a stilt walker lands.
+const strikes=['spear','reap','beacon','fell','prod','whirl','slam','shove'],sweep={sweep:1.24*.9/2.5};
 test('with reduced motion every beat is one composed picture that does not move',t=>{
  const stage=theatre(),{show,camera}=stage,notes=[];
  for(const [i,[from,S]] of stills.entries()){
@@ -544,14 +561,53 @@ test('with reduced motion every beat is one composed picture that does not move'
   show(middle,0);const first=print(stage);show(middle,0);assert.deepEqual(print(stage),first);
   const lights=halos(stage).length+burning(stage);
   through(camera);let crowd=0;
-  for(const one of on(middle))for(const part of one.parts)if(act(part,S,0)&&view.containsPoint(pose.position)&&pose.position.distanceTo(camera.position)<420)crowd++;
-  notes.push(`${from}: ${crowd} figures, ${lights} lights`);
+  for(const one of on(middle))for(const part of one.parts)if(act(part,S,held)&&view.containsPoint(pose.position)&&pose.position.distanceTo(camera.position)<420)crowd++;
+  // Beside the road nobody is caught at the moment of a blow, and no star of one hangs in the air.
+  let calm=Infinity,star=Infinity;
+  for(const one of field.scenes)if((one.early??one.from)<to&&one.to>from){
+   for(const part of one.parts){
+    if(part.flight||!act(part,S,held))continue;
+    const a=part.list[part.now],point=part.kind==='stilts'?sweep[pose.clip]:strikes.includes(pose.clip)?contact[pose.clip]:undefined;
+    if(point===undefined||Math.abs(a.x)>75)continue;
+    let off=(pose.u-point)*(1/a.beat);if(a.mode!==1)off-=Math.round(pose.u-point)/a.beat;
+    calm=Math.min(calm,Math.abs(off));
+   }
+   for(const e of one.events)if(['spark','glint','burst','shell'].includes(e.type)&&Math.abs(e.x)<75&&S>=e.at+(e.span??0))star=Math.min(star,S-e.at-(e.span??0));
+  }
+  assert.ok(calm>=.25&&star>=.25,`in the still from ${from} a blow lands ${calm.toFixed(2)} s away, and a star is ${star.toFixed(2)} s old`);
+  notes.push(`${from}: ${crowd} figures, ${lights} lights`+(calm<9?`, the nearest blow ${calm.toFixed(2)} s away`:''));
   assert.ok(crowd>=20,crowd+' figures in the still from '+from);
   // Dark after the light, and bright again when the lamps are back.
   assert.equal(lights===0,from===doomMarks.snap,'lights in the still from '+from+': '+lights);
  }
  t.diagnostic(notes.join(' · '));
  show(.45,3);const moving=print(stage);show(.45,3.4);assert.notDeepEqual(print(stage),moving,'the wall clock alone moves them otherwise');
+});
+
+test('the falling water of the bay fades into the sky of this ride and of no other',()=>{
+ const ride=color=>{const scene=new Scene();scene.fog=new Fog(color,1,900);return {scene,...theatre(16/9,scene)}},a=ride(0x3a4a6c),b=ride(0x8c5a44);
+ a.show(.69);b.show(.69);a.show(.692);
+ for(const {scene,find} of [a,b])for(const name of ['Spring of the old steps','Water on the wheel'])assert.equal(find(name).material.uniforms.haze.value.getHex(),scene.fog.color.getHex(),name);
+});
+
+// The renderer lets go of its scene when the ride is over. One mesh or stage that a module still
+// holds would keep all of it in memory, through its parents.
+test('nothing of ours stays in memory when the ride is over',async t=>{
+ setFlagsFromString('--expose-gc');const gc=runInNewContext('gc');
+ const ride=()=>{
+  const scene=new Scene(),stage=theatre(16/9,scene),kept=[];scene.add(stage.group);
+  for(const p of [.45,.52,.575,.61,.65,.69])stage.show(p);
+  for(const root of stage.ours)root.traverse(o=>{if(o.isMesh)kept.push([root.name+' · '+o.name,new WeakRef(o)])});
+  dispose(scene);scene.clear();clearSpots();
+  return kept;
+ };
+ const kept=ride();
+ // The last stage that was asked for a pose stays with war-field.mjs until another one is asked.
+ for(const part of fight.parts)act(part,5.3,1.7);
+ for(let i=0;i<6;i++){await new Promise(done=>setTimeout(done,20));gc()}
+ const left=kept.filter(([,ref])=>ref.deref()).map(([name])=>name);
+ t.diagnostic(kept.length+' meshes let go of');
+ assert.ok(kept.length>60);assert.deepEqual(left,[]);
 });
 
 test('the lighter quality modes leave people out whole, with their lamp',t=>{
