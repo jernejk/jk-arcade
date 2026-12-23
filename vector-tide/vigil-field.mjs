@@ -39,7 +39,7 @@ const clock=length=>clockwork(length,{pace:tourPace,from:.38,to:.71,start:.545})
 // Who has asked for less motion sees one clear moment of each part: the harvest, the
 // baskets that burn, both lines locked, everybody still, the dark, the lamps that are back,
 // and those of the pine on their way.
-const stills=[[.39,-12.6],[.4785,-6.2],[.53,4.75],[.5935,10.4],[m.snap,15.9],[.6385,20.2],[.6835,24.6]];
+export const stills=[[.39,-12.6],[.4785,-6.2],[.53,4.75],[.5935,10.4],[m.snap,15.5],[.6385,20.2],[.6835,24.6]];
 
 // --- the front of light -----------------------------------------------------------------
 
@@ -54,7 +54,7 @@ export const passes=far=>far<first?ringed*(far/first)**(1/1.2):ringed+(sqrt(spee
 // The drill book asks for the kinds of lap two. Here other bodies answer to those names,
 // and once a scene is written they get their own.
 const ours={ferry:'terrace',wagon:'bellneck',rasp:'stilts',kite:'lampkite',clapper:'crane'};
-Object.assign(girth,{terrace:3.3,bellneck:4.4,stilts:5.4,lampkite:4,crane:1.9});
+Object.assign(girth,{terrace:3.3,bellneck:4.4,stilts:5.4,lampkite:4.3,crane:1.9});
 const spent=looks.choir.length,choirLooks=[...looks.choir,...looks.choir.map(l=>({...l,c:0x241a1f}))];
 class Field extends Stage{
  constructor(ground,length){
@@ -66,9 +66,10 @@ class Field extends Stage{
  }
  // Somebody of the Terrace watch who is in no drill book: a reaper, a lamp bearer …
  person(role,i,q,x,face=0,scale=size){const p=this.add('ferry','poles',i,q,x,face,scale);p.look=dressAs(role,i);return p}
- // Metres from the ridge, and the second at which the light gets there.
+ // Metres from the ridge, and the second at which the light gets there. After some 300
+ // metres the curtain is too faint to see, and whatever is further away goes out with it.
  away(q,x){const p=this.flat(q,x);return hypot(p.x-this.centre[0],p.z-this.centre[1])}
- dusk(q,x){return this.clock.at(m.snap)+passes(this.away(q,x))}
+ dusk(q,x){return this.clock.at(m.snap)+min(2.05,passes(this.away(q,x)))}
  settle(scene){
   for(const part of scene.parts){
    part.kind=ours[part.kind]??part.kind;
@@ -434,11 +435,11 @@ function strings(parent,all){
  const holder=new T.Group();s.lights.mesh(holder);
  const material=new T.MeshBasicMaterial({vertexColors:true});material.color=glow;
  const mesh=new T.InstancedMesh(holder.children[0].geometry,material,all.length),at=new T.Object3D(),tone=new T.Color();
- for(const [i,l] of all.entries()){at.position.copy(l.p);at.scale.setScalar(l.size);at.updateMatrix();mesh.setMatrixAt(i,at.matrix);mesh.setColorAt(i,tone.setScalar(1))}
+ for(const [i,l] of all.entries()){l.end??=1e3;at.position.copy(l.p);at.scale.setScalar(l.size);at.updateMatrix();mesh.setMatrixAt(i,at.matrix);mesh.setColorAt(i,tone.setScalar(1))}
  mesh.name='Lamps between the fields';mesh.userData.dynamic=true;mesh.computeBoundingSphere();parent.add(mesh);
  return (S,halo)=>{
   for(let i=0;i<all.length;i++){
-   const l=all[i],on=S<l.out||S>l.lit;
+   const l=all[i],on=S<l.out||S>l.lit&&S<l.end;
    if(on)halo(l.p.x,l.p.y,l.p.z,2.6*l.size,warm,l.size,l.lit<S?soft((S-l.lit)/.6):1);
    if(on===l.on)continue;
    // By day one sees the paper of a lamp that is out, at night only a dark shape.

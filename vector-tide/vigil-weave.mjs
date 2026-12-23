@@ -2,8 +2,9 @@
 //
 // The Rust Choir throws its bell stones over the crest. Each lands on the weave, rings of
 // light run through it from thread to thread, dust and sparks come down between the ribs,
-// and the stone rolls off into the water. The shield itself is the one in doom-valley.mjs
-// and stays as it is: this only lies close under it, and is dark until something hits.
+// and the stone rolls away over the rider's head and drops from the edge into the water.
+// The shield itself is the one in doom-valley.mjs and stays as it is: this only lies close
+// under it, and is dark until something hits.
 //
 // Seconds are those of the field (vigil-field.mjs), so every seek finds the same ring.
 import * as T from './three.mjs';
@@ -11,34 +12,47 @@ import {Section,TAU} from './city-geometry.mjs';
 import {point} from './moon-forms.mjs';
 import {flareValue} from './tune.mjs';
 
-const {abs,cos,max,min,sin,PI}=Math;
+const {abs,ceil,cos,floor,max,min,sin,sqrt,PI}=Math;
 // The ribs of the shield: the first of them, how far apart, how many bays, and the arc.
 const first=.527,bay=.006,lanes=6,threads=16;
 const under=(course,q,j,deep=.55)=>{const a=j*PI/threads;return point(course.point(q),(23-deep)*cos(a),17+(14-deep)*sin(a))};
 // When and where: lap, second, and on which thread (0 is over the right rail, 16 over the
 // left). The last is the heaviest.
 export const blows=[[.5304,-3.95,10.4,1],[.5366,-2.62,5.6,.9],[.5428,-1.3,11,1],[.5535,.3,8.8,1.5]];
-const fly=1.7,roll=1.5,fall=9;
-// Works out every stone's way: from the crest to the weave, and from there to the ground.
+const fly=1.7,drop=.9,fall=9,rate=30,bulk=1.9;
+// Works out every stone's way: from the crest to the weave, over it to the edge, and from
+// there to the ground.
 export function stones(stage,course){
  const p=new T.Vector3();
  return blows.map(([q,on,thread,size],i)=>{
-  const hit=under(course,q,thread,-1.2-size),side=thread<8?1:-1,from=stage.flat(q+.007,-138);from.y+=74+9*i;
+  const over=(q,j,hop=0)=>under(course,q,j,-.4-bulk*size-hop),hit=over(q,thread),side=thread<8?1:-1,from=stage.flat(q+.007,-138);from.y+=74+9*i;
   const landing=[q+.0012,side*(33+2.5*i)];stage.ground.place(...landing,p);
   const land=p.clone();land.y+=.5*size;
   const throwing=(a,b,span)=>new T.Vector3((b.x-a.x)/span,(b.y-a.y)/span+.5*fall*span,(b.z-a.z)/span);
-  return {q,on,thread,size,side,from,hit,land,landing,go:throwing(from,hit,fly),off:throwing(hit,land,roll)};
+  // It bounces once, starts slowly and is fast at the edge.
+  const rim=side>0?.7:threads-.7,way=abs(rim-thread)*PI/threads*20,roll=.5*sqrt(way/3.4),n=ceil((roll+drop)*rate)+1,path=new Float32Array(n*3),off=over(q+.0009,rim),go=throwing(off,land,drop);
+  for(let k=0;k<n;k++){
+   const s=min(roll+drop,k/rate),w=min(1,s/roll)**1.5,u=s-roll;
+   if(u<0)p.copy(over(q+.0009*w,thread+(rim-thread)*w,.9*size*sin(PI*min(1,s/.34))));
+   else p.set(off.x+go.x*u,off.y+go.y*u-.5*fall*u*u,off.z+go.z*u);
+   p.toArray(path,k*3);
+  }
+  // And it turns as fast as it rolls.
+  const {right,up}=course.point(q);
+  return {q,on,thread,rim,size,from,hit,land,landing,roll,path,down:on+roll+drop,go:throwing(from,hit,fly),axis:up.clone().cross(right).multiplyScalar(side).normalize(),turn:way/(bulk*size)};
  });
 }
 
 // Where a stone is at second S, or null.
 function at(stone,S,out){
  const s=S-stone.on;
- if(s<-fly||s>roll+5)return null;
- if(s>=roll)return out.copy(stone.land);
- const [a,v,u]=s<0?[stone.from,stone.go,s+fly]:[stone.hit,stone.off,s];
- return out.set(a.x+v.x*u,a.y+v.y*u-.5*fall*u*u,a.z+v.z*u);
+ if(s<-fly||S>stone.down+5)return null;
+ if(S>=stone.down)return out.copy(stone.land);
+ if(s<0){const {from:a,go:v}=stone,u=s+fly;return out.set(a.x+v.x*u,a.y+v.y*u-.5*fall*u*u,a.z+v.z*u)}
+ const {path}=stone,f=min(s*rate,path.length/3-1.001),k=floor(f)*3,w=f-floor(f);
+ return out.set(path[k]+(path[k+3]-path[k])*w,path[k+1]+(path[k+4]-path[k+1])*w,path[k+2]+(path[k+5]-path[k+2])*w);
 }
+const turned=(stone,S)=>{const s=min(S,stone.down)-stone.on,w=s/stone.roll;return s<0?3.2*s:stone.turn*(w<1?w**1.5:1+1.5*(w-1))};
 
 export function weave(parent,course,list){
  const group=new T.Group();group.name='What hits the shield';group.userData.dynamic=true;parent.add(group);
@@ -50,11 +64,11 @@ export function weave(parent,course,list){
  }
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(position,3));geometry.setAttribute('at',new T.Float32BufferAttribute(where,2));geometry.setIndex(index);
- const uniforms={S:{value:0},burn:flareValue,blow:{value:list.map(({q,on,thread,size})=>new T.Vector4(thread,(q-first)*course.length,on,size))}};
+ const uniforms={S:{value:0},burn:flareValue,blow:{value:list.map(({q,on,thread,size})=>new T.Vector4(thread,(q-first)*course.length,on,size))},track:{value:list.map(()=>new T.Vector4())}};
  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,premultipliedAlpha:true,
   vertexShader:`attribute vec2 at;varying vec2 v;varying float near;
 void main(){v=at;vec4 mv=modelViewMatrix*vec4(position,1.);near=smoothstep(3.,16.,length(mv.xyz));gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform float S,burn;uniform vec4 blow[${list.length}];varying vec2 v;varying float near;
+  fragmentShader:`uniform float S,burn;uniform vec4 blow[${list.length}],track[${list.length}];varying vec2 v;varying float near;
 float dice(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 void main(){
  // Threads cross each other in lozenges. A lozenge lights up as a whole when the ring
@@ -62,16 +76,26 @@ void main(){
  vec2 m=vec2(v.x*4.05,v.y),g=vec2(m.x+m.y*.62,m.x-m.y*.62)/3.1,id=floor(g),f=fract(g)-.5;
  float thin=max(fwidth(g.x),fwidth(g.y)),rim=smoothstep(.5-.09-thin,.5,max(abs(f.x),abs(f.y)));
  vec2 mid=(id+.5)*3.1;mid=vec2(mid.x+mid.y,(mid.x-mid.y)/.62)*.5;
- vec3 c=vec3(0.);float light=0.;
+ vec3 c=vec3(0.);float light=0.,shade=0.,hot=0.;
  for(int i=0;i<${list.length};i++){
+  // The stone itself, seen from below: a dark shape with corners, hot where it presses.
+  vec4 o=track[i];
+  if(o.w>.01){
+   vec2 e=m-o.xy;float a=S-blow[i].z,u=length(e)/(o.z*(1.+.05*cos(7.*atan(e.y,e.x+1e-4)+a*5.))),soft_=.1+.9*max(0.,-a*2.);
+   shade=max(shade,o.w*(1.-smoothstep(1.-soft_,1.+.4*soft_,u)));hot+=o.w*step(0.,a)*exp(-pow((u-1.1)*5.5,2.));
+  }
   vec4 b=blow[i];float s=S-b.z;
   if(s<=0.||s>2.4)continue;
-  vec2 from=vec2(b.x*4.05,b.y);float d=distance(mid,from)+1.6*dice(id),r=34.*s*b.w/(1.+.35*s),wide=3.+5.*s;
-  float ring=exp(-pow((d-r)/wide,2.))*(1.-smoothstep(.7,2.1,s)),heart=exp(-distance(m,from)*.16/b.w)*exp(-2.4*s),wake=step(d,r)*exp(-(r-d)*.09)*.3*(1.-smoothstep(.5,2.,s));
-  float k=(ring*(.42+.9*rim)+wake*(.25+rim)+heart)*min(1.,s*14.)*b.w;
-  c+=k*mix(mix(vec3(.36,1.,.82),vec3(.68,.5,1.),smoothstep(6.,46.,d)),vec3(1.,.93,.76),clamp(heart*1.6+ring*.25,0.,1.));light+=k;
+  vec2 from=vec2(b.x*4.05,b.y);float d=distance(mid,from)+1.6*dice(id),r=34.*s*b.w/(1.+.35*s),wide=2.4+4.*s;
+  float ring=exp(-pow((d-r)/wide,2.))*(1.-smoothstep(.7,2.1,s)),heart=exp(-distance(m,from)*.2/b.w)*exp(-3.4*s),wake=step(d,r)*exp(-(r-d)*.09)*.3*(1.-smoothstep(.5,2.,s));
+  float k=(ring*(.34+.95*rim)+wake*(.2+rim)+heart*1.2)*min(1.,s*14.)*min(1.2,b.w);
+  c+=k*mix(mix(vec3(.12,.95,.72),vec3(.6,.36,1.),smoothstep(6.,46.,d)),vec3(1.,.86,.5),clamp(heart*2.2,0.,1.));light+=k;
  }
- gl_FragColor=vec4(c*burn*near*.8,min(.45,light*.3)*near);
+ // It covers what is behind it instead of adding to it, or the bright weave turns white.
+ float full=light+hot*.8,cover=min(.72,full*.62);
+ c=(c+hot*vec3(1.,.74,.34))*(.62/max(1.,full*.7))*(1.-shade);
+ float a=max(cover*(1.-shade),shade*.86);
+ gl_FragColor=vec4((c*burn+shade*vec3(.045,.02,.035))*near,a*near);
  #include <colorspace_fragment>
 }`}));
  mesh.name='Rings in the weave';mesh.userData.opticalOnly=true;mesh.raycast=()=>{};mesh.renderOrder=113;group.add(mesh);
@@ -110,13 +134,19 @@ void main(){float y=.5+.5*at.y,f=max(0.,1.-abs(at.x)),a=f*f*y*y*k;vec3 c=mix(vec
  const p=new T.Vector3();
  group.visible=false;
  return {group,set(S){
-  const live=S>list[0].on-fly&&S<list.at(-1).on+roll+5;
+  const live=S>list[0].on-fly&&S<list.at(-1).down+5;
   group.visible=live;
   if(!live)return;
-  uniforms.S.value=S;mesh.visible=list.some(o=>S>o.on&&S<o.on+2.4);trail.visible=list.some(o=>S>o.on-fly&&S<o.on+.35);
+  uniforms.S.value=S;mesh.visible=list.some(o=>S>o.on-.5&&S<o.on+2.4);trail.visible=list.some(o=>S>o.on-fly&&S<o.on+.35);
+  // Its shadow gathers under the place before it hits, jumps with it, rolls away with it
+  // and goes over the edge.
   for(const [i,o] of list.entries()){
-   const seen=at(o,S,p),turn=min(S-o.on,roll);
-   pose.position.copy(seen??o.land);pose.rotation.set(turn*3.4,i,turn*2.2);pose.scale.setScalar(seen?1.5*o.size:0);pose.updateMatrix();rock.setMatrixAt(i,pose.matrix);
+   const s=S-o.on,f=s/o.roll,w=f<0?0:f<1?f**1.5:1+1.5*(f-1),hop=s>0&&s<.34?sin(PI*s/.34):0,here=s<0?max(0,1+s*2)**2*.7:f<1.4?1-.3*hop:0;
+   uniforms.track.value[i].set((o.thread+(o.rim-o.thread)*w)*4.05,(o.q-first+.0009*w)*course.length,bulk*o.size*(s<0?1-1.6*s:1+.16*hop),here);
+  }
+  for(const [i,o] of list.entries()){
+   const seen=at(o,S,p);
+   pose.position.copy(seen??o.land);pose.quaternion.setFromAxisAngle(o.axis,turned(o,S));pose.scale.setScalar(seen?bulk*o.size:0);pose.updateMatrix();rock.setMatrixAt(i,pose.matrix);
   }
   rock.instanceMatrix.needsUpdate=true;
  }};

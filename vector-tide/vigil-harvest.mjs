@@ -72,7 +72,8 @@ const lampPost=()=>{const s=new Section();stick(s,wood,[0,-.8,0],[0,5.6,0],.28);
 export const pause=[.4724,-25.6];
 
 // Puts all of it into the store. `house` and `bench` are drawn in vigil-field.mjs. Returns
-// the lamps (dark until the alarm) and what floats in the air.
+// the lamps (dark until the alarm, and dark for good when the light has passed) and what
+// floats in the air.
 export function furnish(store,{ground,stage,house,bench}){
  const {low}=ground,next=rand(733),p=new T.Vector3(),m4=new T.Matrix4(),turn=new T.Quaternion(),up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
  const put=(section,q,x,yaw,scale=1,y=null)=>{ground.place(q,x,p);if(y!==null)p.y=y;store.stamp(q,section,m4.compose(p,turn.setFromAxisAngle(up,yaw),one.setScalar(scale)))};
@@ -90,7 +91,7 @@ export function furnish(store,{ground,stage,house,bench}){
  for(const [n,[s,i,k]] of homes.entries()){
   const f=low.beside(s,i,k),q=f.at.reduce((a,c)=>a+c[0]/4,0),x=(s?1:-1)*f.at.reduce((a,c)=>a+c[1]/4,0),yaw=stage.facing(q,x,-90)+.5*(next()-.5);
   put(house,q,x,yaw,1.05,f.y-.5);taken.push([q,x,16]);
-  for(const at of [[-6.9,3,3.9],[.6,3.2,3.9]])lamps.push({p:new T.Vector3(...at).applyMatrix4(m4),size:.85,out:-1e3,lit:alarm(q)+.8+next(),on:true,day:true});
+  for(const at of [[-6.9,3,3.9],[.6,3.2,3.9]])lamps.push({p:new T.Vector3(...at).applyMatrix4(m4),size:.85,out:-1e3,lit:alarm(q)+.8+next(),end:stage.dusk(q,x),on:true,day:true});
   const top=new T.Vector3(-5,10.4,-1).applyMatrix4(m4),drift=[[0,0,0],[.6,3,.2],[2.6,7,.8],[6.4,11,2],[12,14.5,3.6],[20,17,6]];
   air.push({kind:'fog',wide:2.6,strength:.3,seed:next(),path:drift.map(v=>top.clone().add(new T.Vector3(...v))),smoke:true,pace:.8});
  }
@@ -104,7 +105,7 @@ export function furnish(store,{ground,stage,house,bench}){
  for(let i=0;i<12;i++){
   const q=.4470+.0068*i,side=i%2?-1:1,x=side*26.9,yaw=stage.facing(q,x,0)+(side>0?0:PI);
   if(taken.some(([a,b])=>abs(a-q)<.0012&&abs(b-x)<6))continue;
-  put(post,q,x,yaw);lamps.push({p:new T.Vector3(1.3,4.9,0).applyMatrix4(m4),size:.8,out:-1e3,lit:alarm(q)+.35+.3*next(),on:true,day:true});
+  put(post,q,x,yaw);lamps.push({p:new T.Vector3(1.3,4.9,0).applyMatrix4(m4),size:.8,out:-1e3,lit:alarm(q)+.35+.3*next(),end:stage.dusk(q,x),on:true,day:true});
  }
  put(bench,...pause,stage.heading(pause[0]));
  // Reed at the corners of the fields.
@@ -227,7 +228,7 @@ export function harvest(stage){
   for(let i=1;i<n;i++)if(line[i]-raw[i]<.55&&low.find(way[i][0],way[i][1]).field?.open)spray(on+way[i][2]/speed-.03,way[i][0],way[i][1],1.05,6);
  }
  stage.scene.stones=stones(stage,ground.course);
- for(const o of stage.scene.stones)if(low.find(...o.landing).field?.open)spray(o.on+1.5,...o.landing,2.6*o.size,14);
+ for(const o of stage.scene.stones)if(low.find(...o.landing).field?.open)spray(o.down,...o.landing,2.6*o.size,14);
  shelter(stage,next);
 }
 
@@ -236,12 +237,11 @@ const bays=[.530,.536,.542,.548,.554];
 function shelter(stage,next){
  const roles=['wardens','poles','lamps','wardens','crews'],p=new T.Vector3();
  // Sparks and dust where a stone hits, and a splash where it ends.
- for(const {q,on,size:big,hit,landing} of stage.scene.stones){
+ for(const {q,on,down,size:big,hit,landing} of stage.scene.stones){
   const [a,x]=stage.back(hit.x,hit.z,q);stage.ground.place(a,x,p);const h=hit.y-p.y;
-  stage.event('burst',on,a,x,{h:h-2*big,size:.62*big,rgb:[.62,1,.86],clods:0});
-  stage.event('spark',on+.04,a,x,{h:h-3.2*big,size:1.5*big,n:26});
-  stage.event('puff',on+.08,a,x,{h:h-3.6*big,size:1.5*big,n:7,dense:.42});
-  stage.event('thud',on+1.5,...landing,{n:6,size:1.5*big,clods:3});
+  stage.event('spark',on+.02,a,x,{h:h-4.2*big,size:1.7*big,n:34});
+  stage.event('puff',on+.08,a,x,{h:h-4.6*big,size:1.3*big,n:6,dense:.36});
+  stage.event('thud',down,...landing,{n:6,size:1.5*big,clods:3});
  }
  for(const [n,q0] of bays.entries())for(const side of [-1,1])for(let j=0;j<3;j++){
   if((n+j+(side>0?1:0))%4===3)continue;

@@ -1,0 +1,431 @@
+// The Terrace watch: harvest on the flooded fields, the alarm, the stand on the high fields,
+// the light that ends it, and the lamps that come back. Story distance .39 to .72.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {Box3,Frustum,Group,Matrix4,PerspectiveCamera,Raycaster,Scene,Vector3} from '../vector-tide/three.mjs';
+import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
+import {Race} from '../vector-tide/race.mjs';
+import {pilots} from '../vector-tide/ships.mjs';
+import {Guide} from '../vector-tide/tour-guide.mjs';
+import {landmarkCamera,pilotCamera} from '../vector-tide/tour-camera.mjs';
+import {doomMarks} from '../vector-tide/route-doom.mjs';
+import {rand} from '../vector-tide/tracks.mjs';
+import {thin} from '../vector-tide/tune.mjs';
+import {joints} from '../vector-tide/crowd.mjs';
+import {batch} from '../vector-tide/world.mjs';
+import {act,bone,girth,looks,pose} from '../vector-tide/war-field.mjs';
+import {land,passes,raise,reach,stills} from '../vector-tide/vigil-field.mjs';
+import {alarm,baskets} from '../vector-tide/vigil-harvest.mjs';
+import {blows} from '../vector-tide/vigil-weave.mjs';
+import {leave,mouth} from '../vector-tide/vigil-rest.mjs';
+
+const c=createDoomVisit(),ground=land(c),field=raise(ground,c.length),{clock}=field,[fight,after,evening]=field.scenes;
+const race=new Race(c,pilots,{laps:1,format:'tour',solo:true}),guide=new Guide(race,true);
+function lens(camera,p){
+ race.me.s=p*c.length;race.me.x=0;
+ const {shot}=guide;
+ if(shot.kind==='landmark')landmarkCamera(camera,shot.stop,shot.t);else pilotCamera(camera,c,race.me,shot);
+ camera.updateProjectionMatrix();camera.updateMatrixWorld();
+ return shot.kind;
+}
+const view=new Frustum(),both=new Matrix4(),through=camera=>view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+const on=p=>field.scenes.filter(one=>p>=one.from&&p<one.to);
+const places=['Life on the fields','The high fields','The flooded terraces','Gate of the old mine town'];
+function theatre(aspect=16/9,scene){
+ const group=new Group(),camera=new PerspectiveCamera(60,aspect,1,1100),draw=c.scenery({course:c,group,camera,scene,random:rand(c.seed)});
+ const find=name=>{const o=group.getObjectByName(name);assert.ok(o,'there is a '+name);return o},ours=places.map(find);
+ return {group,camera,find,ours,show(p,t=p*161){lens(camera,p);draw(t,1/60,{s:p*c.length})}};
+}
+// Everything of ours that goes to the graphics card for one frame: who stands where in which
+// pose, what shines, where the light has got to.
+const plain=v=>typeof v==='number'?[v]:Array.isArray(v)?v.flatMap(plain):v?.isTexture||!v?.toArray?[]:v.toArray();
+function print({ours}){
+ const out={};let n=0;
+ for(const root of ours){
+  root.updateMatrixWorld(true);
+  root.traverseVisible(o=>{
+   if(!o.isMesh)return;
+   const {attributes}=o.geometry,put=(key,a,count=a.count)=>{out[n+++' '+o.name+' '+key]=a.array.slice(0,count*a.itemSize)};
+   out[n+++' '+o.name+' at']=o.matrixWorld.toArray();
+   if(o.isInstancedMesh){put('matrix',o.instanceMatrix,o.count);if(o.instanceColor)put('color',o.instanceColor,o.count);if(attributes.play)put('play',attributes.play,o.count)}
+   else if(attributes.spot){put('spot',attributes.spot,o.geometry.instanceCount);put('tone',attributes.tone,o.geometry.instanceCount)}
+   if(o.name==='Front of light')put('front',attributes.position);
+   for(const [key,{value}] of Object.entries(o.material.uniforms??{}))out[n+++' '+o.name+' '+key]=plain(value);
+  });
+ }
+ return out;
+}
+// The lights of one frame: [x, y, z, green share]. Paper is warm, a bell mouth is red.
+function halos({find}){
+ const mesh=find('Life on the fields').getObjectByName('Lamps and open mouths'),{spot,tone}=mesh.geometry.attributes;
+ return mesh.visible&&find('Life on the fields').visible?Array.from({length:mesh.geometry.instanceCount},(_,i)=>[spot.getX(i),spot.getY(i),spot.getZ(i),tone.getY(i)/tone.getX(i)]):[];
+}
+const burning=({find})=>{const {instanceColor:a,count}=find('Lamps between the fields');let n=0;for(let i=0;i<count;i++)if(a.getX(i)>.9)n++;return n};
+
+test('the fields run on the time of the ride itself, so every distance has one second',()=>{
+ let before=-Infinity;
+ for(let p=.39;p<.705;p+=.0005){const S=clock.at(p);assert.ok(S>before,'time only goes forward');before=S;assert.ok(Math.abs(clock.when(S)-p)<1e-6)}
+ assert.ok(Math.abs(clock.at(.545))<1e-9);
+ const race=new Race(c,pilots,{laps:1,format:'tour',solo:true}),a=race.me,marks=[.398,.45,.492,.53,.5615,.5935,doomMarks.snap,.638,.66,.68,.7035],seen=[];
+ a.s=.39*c.length;a.speed=34;
+ for(let i=0;seen.length<marks.length;i++){assert.ok(i<4000);race.flyby(a,1/60,true);if(a.s>=marks[seen.length]*c.length)seen.push(i/60)}
+ for(const [i,p] of marks.entries()){const off=seen[i]-seen[0]-clock.at(p)+clock.at(marks[0]);assert.ok(Math.abs(off)<.6,'at '+p+' the ride is '+off.toFixed(2)+' s off')}
+});
+
+test('a ride, a jump and a step back all find the same people, lamps and light',()=>{
+ const stage=theatre(),{show}=stage,marks=[.41,.4495,.47,.4925,.5045,.5306,.5429,.56,.575,.589,.61,.6275,.6295,.6335,.64,.652,.671,.6835,.6925,.7],first=new Map();
+ for(let i=390,j=0;i<=722;i++){
+  while(j<marks.length&&marks[j]<=i/1000){show(marks[j]);first.set(marks[j],print(stage));j++}
+  show(i/1000);
+ }
+ for(const p of marks)assert.ok(Object.keys(first.get(p)).length>20,'the fields are alive at '+p);
+ for(const p of [.7,.41,.6295,.5306,.671,.4925,.6335,.575,.4495,.6925,.5429,.61,.6275,.47,.6835,.589,.64,.5045,.652,.56]){show(p);assert.deepEqual(print(stage),first.get(p),'jump to '+p)}
+ for(let i=722,j=marks.length-1;i>=390;i-=2){
+  while(j>=0&&marks[j]>=i/1000){show(marks[j]);assert.deepEqual(print(stage),first.get(marks[j]),'back to '+marks[j]);j--}
+  show(i/1000);
+ }
+ for(const p of [.35,.73,1.55]){show(p);assert.deepEqual(stage.ours.map(o=>o.visible),[false,false,false,false],'out of view it costs nothing, at '+p)}
+});
+
+// The ends of the legs: for people the joint itself, for a stilt or a hoof the tip of it.
+const soles={terrace:joints.flatMap((name,i)=>/^foot[LR]$/.test(name)?[[i,0]]:[]),stilts:[[10,-2.16],[12,-2.16]],bellneck:[[6,-.8],[8,-.8],[10,-.8],[12,-.8]]};
+soles.choir=soles.terrace;
+test('nobody slides: a foot, a stilt or a hoof on the ground stays where it was put',t=>{
+ const world=new Matrix4(),size=new Vector3(),next=rand(12),notes=[];
+ const place=(part,S)=>{
+  act(part,S,1.7);world.compose(pose.position,pose.quaternion,size.setScalar(part.scale));
+  return [pose.position.clone(),...soles[part.kind].map(([j,y])=>new Vector3(0,y,0).applyMatrix4(new Matrix4().fromArray(bone(part,j))).applyMatrix4(world))];
+ };
+ for(const kind of ['terrace','choir','stilts','bellneck']){
+  let steps=0,held=0,walks=0;const slides=[];
+  for(const one of field.scenes)for(const part of one.parts){
+   if(part.kind!==kind||part.flight)continue;
+   for(const a of part.list){
+    if(!a.laps||a.span<1.4)continue;
+    walks++;
+    const from=a.at+.45+(a.span-.7)*next();let last=place(part,from);
+    for(let i=1;i<9;i++){
+     const now=place(part,from+i/60),went=Math.hypot(now[0].x-last[0].x,now[0].z-last[0].z);
+     const down=now.slice(1).map((_,j)=>j+1).filter(j=>now[j].y-now[0].y<.1*part.scale&&last[j].y-last[0].y<.1*part.scale);
+     if(down.length&&went>.02){const slide=Math.min(...down.map(j=>Math.hypot(now[j].x-last[j].x,now[j].z-last[j].z)))/went;steps++;if(slide<.3)held++;slides.push(slide)}
+     last=now;
+    }
+   }
+  }
+  slides.sort((a,b)=>a-b);
+  notes.push(`${kind}: ${walks} walks, ${steps} steps, ${(100*held/steps).toFixed(1)}% planted, median slide ${(100*slides[slides.length>>1]).toFixed(1)}%`);
+  assert.ok(steps>20,notes.at(-1));assert.ok(held/steps>.85,notes.at(-1));
+ }
+ t.diagnostic(notes.join(' · '));
+});
+
+test('everybody stands on what is drawn there, on a slope, a dyke or a step in the rock',t=>{
+ const {group,find,show}=theatre(),ray=new Raycaster(),down=new Vector3(0,-1,0),from=new Vector3();
+ show(.5);group.updateMatrixWorld(true);
+ const solid=[];
+ for(const name of places.slice(1))find(name).traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.material.transparent&&!o.userData.opticalOnly)solid.push(o)});
+ let seen=0;const off=[];
+ for(const one of field.scenes)for(const [i,part] of one.parts.entries()){
+  if(part.flight||i%(one===after?3:4))continue;
+  const S=one===fight?6+(i%7):one===after?17+(i%5):-15+(i%9);
+  if(!act(part,S,1.7))continue;
+  // Ripe grain is drawn as high as it stands, and a wall to sit on is above the feet.
+  const {x,y,z}=pose.position;ray.set(from.set(x,y+1.7,z),down);
+  const [hit]=ray.intersectObjects(solid,false);
+  seen++;off.push([hit?+(y-hit.point.y).toFixed(2):99,part.kind,one.name,+clock.when(S).toFixed(4)]);
+ }
+ const bad=off.filter(([d])=>d>.45||d<-1.6).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])),close=off.filter(([d])=>Math.abs(d)<.45).length;
+ t.diagnostic(`${seen} bodies, ${close} with their feet on the drawn ground, the others in grain, on a bench or in the water`);
+ assert.ok(seen>150&&close>.8*seen);assert.deepEqual(bad,[]);
+});
+
+// A comb is longer than its owner is tall, and a crowd mesh keeps its parts in joint space.
+// So every figure is posed here for real, point by point.
+test('no comb, lance, wing, lamp or stone ever enters the space over the road',t=>{
+ const hulls=new Map(),one=new Matrix4(),place=new Matrix4(),size=new Vector3(),v=new Vector3(),d=new Vector3(),flat=new Vector3(),two=new Float64Array(16);
+ const hull=part=>{
+  const id=part.kind+part.base;let h=hulls.get(id);if(h)return h;
+  const shape=field.shapes[part.kind],{position,rig}=shape.near.geometry.attributes,worn=(shape.looks??looks[part.kind])[part.base].wear??[],points=[];
+  for(let i=0;i<position.count;i++){const wear=Math.round(rig.getW(i));if(!wear||worn.includes(wear))(points[Math.round(rig.getX(i))]??=[]).push(new Vector3().fromBufferAttribute(position,i))}
+  h=points.map(list=>{const low=new Vector3(Infinity,Infinity,Infinity),high=low.clone().negate();for(const p of list){low.min(p);high.max(p)}return {list,box:Array.from({length:8},(_,i)=>new Vector3(i&1?high.x:low.x,i&2?high.y:low.y,i&4?high.z:low.z))}});
+  hulls.set(id,h);return h;
+ };
+ const row=(rig,clip,u)=>{const k=rig.clips[clip];return k.start+k.frames*(k.loop?u-Math.floor(u):Math.max(0,Math.min(1,u)))};
+ const at=(out,rig,f,j)=>{const i=Math.floor(f),w=f-i,a=rig.rows[i][j].elements,b=(rig.rows[i+1]??rig.rows[i])[j].elements;for(let k=0;k<16;k++)out[k]=a[k]+(b[k]-a[k])*w};
+ let tested=0,near=Infinity;
+ // How far a point is outside the space: metres past the rail plus one, or null above it.
+ const outside=(v,q)=>{const [q1]=field.back(v.x,v.z,q,flat),road=c.point(q1);d.subVectors(v,road.p);const up=d.dot(road.up);return up<11&&up>-.5?Math.abs(d.dot(road.right))-road.width/2-1.38:null};
+ for(const scene of field.scenes)for(const part of scene.parts){
+  const {rig}=field.shapes[part.kind].near,shape=hull(part),to=clock.at(scene.to);
+  for(let S=clock.at(scene.from)+.2*((part.seed*7)%1);S<=to;S+=.2){
+   if(!act(part,S,1.7))continue;
+   const [q,x]=field.back(pose.position.x,pose.position.z,part.flight?clock.when(S):part.list[part.now].q,flat);
+   if(Math.abs(x)>ground.edge(q)+part.reach*1.3||part.flight&&pose.position.y-field.flat(q,x,flat).y>11+part.reach)continue;
+   place.compose(pose.position,pose.quaternion,size.setScalar(part.scale));
+   const f=row(rig,pose.clip,pose.u),g=pose.second?row(rig,pose.second,pose.v):0,blend=pose.second?pose.blend:0;
+   for(const [j,h] of shape.entries()){
+    if(!h)continue;
+    at(one.elements,rig,f,j);
+    if(blend){at(two,rig,g,j);for(let k=0;k<16;k++)one.elements[k]+=(two[k]-one.elements[k])*blend}
+    one.premultiply(place);tested++;
+    if(!h.box.some(p=>{v.copy(p).applyMatrix4(one);return Math.abs(field.back(v.x,v.z,q,flat)[1])<ground.edge(q)+.3}))continue;
+    for(const p of h.list){
+     const free=outside(v.copy(p).applyMatrix4(one),q);
+     if(free===null)continue;
+     near=Math.min(near,free);
+     assert.ok(free>=0,`${scene.name}: a ${part.kind} at ${clock.when(S).toFixed(4)} holds something ${(-free).toFixed(2)} m inside (${pose.clip})`);
+    }
+   }
+  }
+ }
+ t.diagnostic(tested+' posed joints, the nearest one '+near.toFixed(2)+' m outside the space');
+ assert.ok(tested>60000);
+ // Paper lamps on their threads and on their way, and what the Choir throws.
+ const stage=theatre(),m4=new Matrix4(),spin=pose.quaternion.clone(),scale=new Vector3();let hanging=Infinity;
+ for(let i=400;i<=704;i++){
+  stage.show(i/1000);
+  for(const [name,r] of [['Lamps between the fields',1.1],['Lamps of the keeping pine',1.3],['Bell stones',1.05]]){
+   const mesh=stage.find(name);let parent=mesh,seen=true;while(parent){seen&&=parent.visible;parent=parent.parent}
+   if(!seen||name==='Lamps between the fields'&&i%60)continue;
+   for(let j=0;j<mesh.count;j++){
+    mesh.getMatrixAt(j,m4);m4.decompose(v,spin,scale);
+    if(scale.x<.01)continue;
+    const reach=r*scale.x;v.y-=reach;const free=outside(v,name==='Lamps of the keeping pine'?Math.min(mouth,.7):i/1000);
+    if(free===null)continue;
+    hanging=Math.min(hanging,free-reach);
+    assert.ok(free>=reach,`${name} ${j} at ${i/1000} is ${(reach-free).toFixed(2)} m inside`);
+   }
+  }
+ }
+ t.diagnostic('the nearest lamp or stone '+hanging.toFixed(2)+' m outside');
+});
+
+test('nobody goes out while a wing or a pole of theirs is still in the picture',()=>{
+ const v=new Vector3(),small=[];
+ for(const kind of ['terrace','bellneck','stilts','lampkite','crane']){
+  const r=girth[kind],{position,rig}=field.shapes[kind].near.geometry.attributes,{rows,clips}=field.rigs[kind],points=[];
+  for(let i=0;i<position.count;i++)(points[Math.round(rig.getX(i))]??=[]).push(new Vector3().fromBufferAttribute(position,i));
+  for(const [name,clip] of Object.entries(clips)){
+   let far=0;
+   for(let f=clip.start;f<=clip.start+clip.frames;f++)for(const [j,list] of points.entries())for(const p of list??[]){v.copy(p).applyMatrix4(rows[f][j]);far=Math.max(far,Math.hypot(v.x,v.y-.3*r,v.z))}
+   if(far>r)small.push(`the ball of a ${kind} is ${r}, but ${name} needs ${far.toFixed(2)}`);
+  }
+ }
+ assert.deepEqual(small,[]);
+});
+
+// From where to where, and how many figures the lens sees there on a wide screen: within 75
+// metres (on average), within 200 and beyond (at any moment), and all together on a phone
+// held upright. Under the canopy and in the bay the view is closed, and from the ridge nobody
+// is that near.
+const stretches=[['the way down',.42,.442,0,12,80,60],['the terraces',.442,.492,7,15,20,30],['the alarm',.492,.517,3,12,14,25],['under the canopy',.517,.545,4,0,0,0],
+ ['the high fields open',.546,.589,.8,0,110,60],['before the ridge',.594,.6375,0,55,30,55],['the road after',.6405,.668,9,25,7,25],['the bay',.668,.693,4,5,0,0]];
+test('from the first field to the shelf there is life close by, further on and far away',t=>{
+ const count=(camera,p)=>{
+  lens(camera,p);through(camera);const S=clock.at(p),n=[0,0,0];
+  for(const one of on(p))for(const part of one.parts){
+   if(!act(part,S,1.7)||!view.containsPoint(pose.position))continue;
+   const d=pose.position.distanceTo(camera.position);n[d<75?0:d<200?1:2]++;
+  }
+  return n;
+ };
+ const wide=new PerspectiveCamera(60,16/9,1,1100),phone=new PerspectiveCamera(60,390/844,1,1100);
+ for(const [name,from,to,near,middle,far,upright] of stretches){
+  let sum=0,frames=0,least=[Infinity,Infinity,Infinity];
+  for(let p=from;p<to;p+=.0011,frames++){
+   const n=count(wide,p),all=count(phone,p).reduce((a,b)=>a+b,0);
+   sum+=n[0];least=[Math.min(least[0],n[1]),Math.min(least[1],n[2]),Math.min(least[2],all)];
+  }
+  const note=`${name}: ${(sum/frames).toFixed(1)} near, at least ${least[0]} further on and ${least[1]} far away, ${least[2]} on a phone`;
+  t.diagnostic(note);
+  assert.ok(sum/frames>=near&&least[0]>=middle&&least[1]>=far&&least[2]>=upright,note);
+ }
+});
+
+test('one frame of the fields stays inside its budget of draws and triangles',t=>{
+ const notes=[];
+ for(const aspect of [16/9,390/844,844/390]){
+  // With a scene, as in the game, whatever never moves is merged before it is drawn.
+  const {group,camera,show}=theatre(aspect,new Scene());let most=0,faces=0,where=0,at=0;
+  batch(group,400);
+  for(let i=400;i<=720;i+=2){
+   show(i/1000);group.updateMatrixWorld(true);through(camera);
+   let draws=0,triangles=0;
+   group.traverseVisible(o=>{
+    if(o.isInstancedMesh&&/ · far$/.test(o.name))assert.ok(o.count<o.instanceMatrix.count,'somebody is turned away at '+i/1000);
+    if(!o.isMesh||o.frustumCulled&&!view.intersectsObject(o))return;
+    const {index,attributes:{position}}=o.geometry;
+    draws++;triangles+=(index?.count??position.count)/3*(o.isInstancedMesh?o.count:o.geometry.instanceCount??1);
+   });
+   if(draws>most){most=draws;where=i/1000}if(triangles>faces){faces=triangles;at=i/1000}
+  }
+  notes.push(`${aspect.toFixed(2)}: ${most} draws at ${where}, ${Math.round(faces)} triangles at ${at}`);
+  assert.ok(most<=130,most+' draws at '+where);assert.ok(faces<=260000,faces+' triangles at '+at);
+ }
+ t.diagnostic(notes.join(' · '));
+});
+
+test('the fields keep a resident budget of their own',t=>{
+ const {ours}=theatre(),seen=new Set(),count={};
+ for(const root of ours)root.traverse(o=>{
+  if(!o.isMesh||seen.has(o.geometry))return;
+  seen.add(o.geometry);count[root.name]=(count[root.name]??0)+(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
+ });
+ const all=Object.values(count).reduce((a,b)=>a+b,0);
+ t.diagnostic(all+' triangles, a crowd counted once per body: '+places.map((name,i)=>count[ours[i].name]+' '+name).join(', '));
+ assert.ok(all<=46000,all+' triangles');
+});
+
+test('the alarm runs up the valley ahead of the rider, and nobody runs before it',t=>{
+ const camera=new PerspectiveCamera(60,16/9,1,1100);let seen=0;
+ for(const [i,[q,x,at]] of baskets.entries()){
+  assert.ok(!i||at>baskets[i-1][2]+.3,'one after the other');
+  assert.ok(clock.at(q)-at>2,'basket '+i+' burns '+(clock.at(q)-at).toFixed(1)+' s before the rider is there');
+  const fire=field.above(q,x,11);let here=false;
+  for(let S=at;S<at+2.5&&!here;S+=.1){lens(camera,clock.when(S));here=through(camera).containsPoint(fire)}
+  seen+=here;
+ }
+ let runs=0;
+ for(const part of evening.parts){
+  if(part.flight||part.kind==='stilts')continue;
+  for(const a of part.list)if(a.clip==='storm'){runs++;assert.ok(a.at>=baskets[0][2]-.01,'a '+part.kind+' runs at '+a.at.toFixed(2))}
+  const looks=part.list.find(a=>a.clip==='gaze'&&a.at>-90);
+  if(looks&&looks.q<.52)assert.ok(looks.at>=alarm(looks.q)-.01,'somebody looks up before they can know');
+ }
+ t.diagnostic(seen+' of '+baskets.length+' baskets catch fire in the picture, '+runs+' people run');
+ assert.ok(seen>=4&&runs>=25);
+});
+
+test('four stones hit the woven shield from outside, over the rider, and roll into the fields',t=>{
+ const stage=theatre(),mesh=stage.find('Bell stones'),m4=new Matrix4(),v=new Vector3(),d=new Vector3(),flat=new Vector3(),notes=[];
+ for(const [i,[q,at,,size]] of blows.entries()){
+  let least=Infinity,seen=0;
+  for(let S=at-1.65;S<at+4;S+=.05){
+   stage.show(clock.when(S));mesh.getMatrixAt(i,m4);v.setFromMatrixPosition(m4);
+   const [q1]=field.back(v.x,v.z,q,flat),road=c.point(q1);d.subVectors(v,road.p);
+   const a=d.dot(road.right)/23,b=(d.dot(road.up)-17)/14,out=b>0?Math.hypot(a,b):Math.abs(a);
+   least=Math.min(least,out);
+   if(Math.abs(S-at)<.3&&through(stage.camera).containsPoint(v))seen++;
+  }
+  const [,x]=field.back(v.x,v.z,q,flat);
+  ground.place(q+.0012,x,flat);
+  notes.push(`${least.toFixed(3)} of the arc, ${seen} of 12 frames in view, ends ${Math.abs(x).toFixed(0)} m out, ${(v.y-flat.y).toFixed(1)} m high`);
+  assert.ok(least>1,'stone '+i+' comes through the shield: '+least);
+  assert.ok(Math.abs(x)>30&&Math.abs(v.y-flat.y)<1.5*size+.6,'stone '+i+' ends on the ground: '+notes.at(-1));
+  assert.ok(seen>=6,'the rider sees stone '+i+' hit: '+notes.at(-1));
+ }
+ t.diagnostic(notes.join(' · '));
+});
+
+test('the light puts out every lamp and every bell mouth, one after the other, on every replay',t=>{
+ const stage=theatre(),{show}=stage,snap=clock.at(doomMarks.snap),total=stage.find('Lamps between the fields').count,p=s=>clock.when(snap+s);
+ for(let far=0;far<420;far+=7)assert.ok(Math.abs(reach(passes(far))-far)<.01,'the front is '+far+' m out when it says so');
+ const ride=()=>{
+  const seen=[];
+  for(let s=-.4;clock.when(snap+s)<.6425;s+=.1){show(p(s));const all=halos(stage);seen.push([s,burning(stage),all.filter(h=>h[3]>.5).length,all.filter(h=>h[3]<=.5).length])}
+  return seen;
+ };
+ const first=ride();
+ // Before it, nearly all burn. A few further up are lit later for the first time.
+ assert.ok(first[0][1]>.55*total&&first[0][2]>60&&first[0][3]>25,'lamps and mouths burn when it begins: '+first[0]);
+ for(const [i,now] of first.entries())if(i&&now[0]>0)assert.ok(now[1]<=first[i-1][1],'no lamp comes back while the light runs');
+ const half=first.find(([,n])=>n<=first[0][1]/2)[0],dark=first.find(([,n,a,b])=>!n&&!a&&!b)?.[0];
+ t.diagnostic(`${first[0].slice(1)} lamps on posts, lamps and mouths at the pinch, half of the posts are out after ${half.toFixed(1)} s, all of it after ${dark?.toFixed(1)} s`);
+ assert.ok(half>.6&&dark>half+.2&&dark<2.6,'it takes its time');
+ assert.ok(first.filter(([s])=>s>dark).every(([,n,a,b])=>!n&&!a&&!b),'and then it stays dark');
+ assert.ok(first.at(-1)[0]-dark>.3,'and the ride has time to see that, from '+p(dark).toFixed(4));
+ // The first light is struck in front of the rider, and after that there are more and more.
+ let before=0;const back=[];
+ for(const q of [.6445,.648,.653,.659,.665,.672]){
+  show(q);const all=halos(stage),paper=all.filter(h=>h[3]>.5).length+burning(stage);back.push(paper);
+  assert.ok(paper>before,'more lights at '+q);before=paper;
+  assert.equal(all.length-all.filter(h=>h[3]>.5).length,0,'no bell sounds again');
+ }
+ t.diagnostic('lights on the way to the mountain: '+back.join(', '));
+ assert.deepEqual(ride(),first,'the same the second time');
+ show(.62);assert.ok(burning(stage)>.55*total,'and before it they burn again');
+});
+
+test('the lamps of the pine rise one by one, one stays, and none crosses the two on the shelf',t=>{
+ const notes=[];
+ for(const aspect of [16/9,390/844]){
+  const stage=theatre(aspect),mesh=stage.find('Lamps of the keeping pine'),threads=stage.find('Threads of the keeping pine'),n=threads.count,m4=new Matrix4(),v=new Vector3(),box=new Box3(),one=new Vector3();
+  const at=()=>Array.from({length:n},(_,i)=>{mesh.getMatrixAt(i,m4);return new Vector3().setFromMatrixPosition(m4)}),tone=mesh.instanceColor;
+  stage.show(clock.when(leave[0]-.3));const home=at();for(let i=0;i<n;i++)assert.ok(tone.getX(i)>.9,'all of them burn before it begins');
+  const pair=['Wanda before the Snap','vision'].map(stage.find);let gone=0,last=0,close=Infinity;
+  for(let S=leave[0]-3;S<clock.at(.6975);S+=.1){
+   stage.show(clock.when(S));stage.group.updateMatrixWorld(true);
+   const now=at();gone=now.filter((p,i)=>p.y-home[i].y>2).length;
+   assert.ok(gone>=last,'none comes back');assert.ok(gone-last<=7,'never many at once');last=gone;
+   // Seen through the lens, a lamp in front of the two keeps clear of them.
+   for(const who of pair){
+    let here=who.visible,o=who;while(o){here&&=o.visible;o=o.parent}
+    if(!here)continue;
+    box.setFromObject(who);if(box.isEmpty())continue;box.getCenter(v);const deep=v.distanceTo(stage.camera.position);v.project(stage.camera);
+    if(v.z>1)continue;
+    const mine=v.clone();
+    for(let i=0;i<mesh.count;i++){
+     mesh.getMatrixAt(i,m4);one.setFromMatrixPosition(m4);if(one.distanceTo(stage.camera.position)>deep)continue;
+     one.project(stage.camera);if(one.z>1)continue;
+     // In widths of the picture's height.
+     close=Math.min(close,Math.hypot((one.x-mine.x)*aspect,one.y-mine.y)/2);
+    }
+   }
+  }
+  notes.push(`${aspect.toFixed(2)}: ${gone} of ${n} rise, the nearest one in front of them passes ${(100*close).toFixed(1)}% of the picture away`);
+  assert.equal(n-gone,1,(n-gone)+' stay');
+ }
+ t.diagnostic(notes.join(' · '));
+});
+
+test('with reduced motion every beat is one composed picture that does not move',t=>{
+ const stage=theatre(),{show,camera}=stage,notes=[];
+ for(const [i,[from,S]] of stills.entries()){
+  const to=stills[i+1]?.[0]??.7035,middle=(from+to)/2;
+  show(middle,0);const first=print(stage);show(middle,0);assert.deepEqual(print(stage),first);
+  const lights=halos(stage).length+burning(stage);
+  through(camera);let crowd=0;
+  for(const one of on(middle))for(const part of one.parts)if(act(part,S,0)&&view.containsPoint(pose.position)&&pose.position.distanceTo(camera.position)<420)crowd++;
+  notes.push(`${from}: ${crowd} figures, ${lights} lights`);
+  assert.ok(crowd>=20,crowd+' figures in the still from '+from);
+  // Dark after the light, and bright again when the lamps are back.
+  assert.equal(lights===0,from===doomMarks.snap,'lights in the still from '+from+': '+lights);
+ }
+ t.diagnostic(notes.join(' · '));
+ show(.45,3);const moving=print(stage);show(.45,3.4);assert.notDeepEqual(print(stage),moving,'the wall clock alone moves them otherwise');
+});
+
+test('the lighter quality modes leave people out whole, with their lamp',t=>{
+ const stage=theatre(),{show,find}=stage,counts={},m4=new Matrix4(),v=new Vector3();
+ try{
+  for(const mode of ['high','low','saver']){
+   thin(mode);counts[mode]=0;
+   for(const p of [.449,.5,.575,.61,.65,.672,.69]){
+    show(p);
+    const bodies=[],hung=[];
+    find('Life on the fields').traverseVisible(o=>{if(o.isInstancedMesh&&o.geometry.attributes.play&&o.name!=='')for(let i=0;i<o.count;i++){const e=o.instanceMatrix.array,k=i*16;bodies.push([e[k+12],e[k+13],e[k+14],Math.hypot(e[k],e[k+1],e[k+2])])}});
+    for(const name of ['Lamps between the fields','Lamps of the keeping pine']){const mesh=find(name);for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,m4);v.setFromMatrixPosition(m4);hung.push(v.toArray())}}
+    counts[mode]+=bodies.length;
+    for(const [x,y,z] of halos(stage))assert.ok(hung.some(b=>Math.hypot(b[0]-x,b[1]-y,b[2]-z)<.2)||bodies.some(b=>Math.hypot(b[0]-x,b[1]-y,b[2]-z)<b[3]*(b[3]<2.5?30:4.6)),mode+' leaves a lamp in the air at '+p);
+   }
+  }
+ }finally{thin('auto')}
+ t.diagnostic(JSON.stringify(counts));
+ assert.ok(counts.high>counts.low&&counts.low>counts.saver&&counts.saver>counts.high*.35,JSON.stringify(counts));
+});
+
+test('the ranks have elbow room, and nobody runs through anybody for long',t=>{
+ const lying=new Set(['drop','hurled','fall','flung','rise','lend','drag']);let figures=0,inside=0;const worst=new Map();
+ for(let S=clock.at(.4);S<clock.at(.7);S+=.4){
+  const p=clock.when(S),here=[];
+  for(const one of on(p))for(const part of one.parts){
+   if(part.kind!=='terrace'&&part.kind!=='choir'||!act(part,S,1.7)||lying.has(pose.clip))continue;
+   const a=part.list[part.now],ahead=(a.q-p)*c.length;
+   if(Math.abs(a.x)<60&&ahead<130&&ahead>-30)here.push([pose.position.x,pose.position.z,part]);
+  }
+  here.sort((a,b)=>a[0]-b[0]);figures+=here.length;
+  for(let i=0;i<here.length;i++)for(let j=i+1;j<here.length&&here[j][0]-here[i][0]<1.3;j++)if(Math.hypot(here[i][0]-here[j][0],here[i][1]-here[j][1])<1.3){inside+=2;const key=p.toFixed(3);worst.set(key,(worst.get(key)??0)+1)}
+ }
+ t.diagnostic(figures+' figures near the rider, '+(100*inside/figures).toFixed(2)+'% within 1.3 m of another, most at '+[...worst].sort((a,b)=>b[1]-a[1]).slice(0,4).join(' '));
+ assert.ok(figures>2000);assert.ok(inside/figures<.03,(100*inside/figures).toFixed(2)+'% stand inside somebody else');
+});
