@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '421f4e2f43249ae35f9016a8'
+const appVersion = '874e04260ba38ad3359761d5'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -990,11 +990,25 @@ async function survey() {
   return { names, needed, last, before: lists.get(last)?.pages ?? {} }
 }
 
+// Another release was left half installed. The files in it that this one has as
+// well move over, one after the other, and all the rest makes room.
+async function salvage(from) {
+  const name = kind(from) === 'app' ? app : music, old = await caches.open(from)
+  for (const { url } of await old.keys()) {
+    const blob = files.get(url) === name && await find(from, url)
+    if (blob && await genuine(url, blob).catch(() => false)) await store(name, url, blob)
+    await old.delete(url)
+  }
+}
+
 async function precache() {
   if (!appFiles.includes('index.html')) throw new Error('Missing Vector Tide entry point')
   const { names, needed, last, before } = await survey()
-  // What the installation of another release left half done only takes up room.
-  for (const name of names) if (!needed.has(name) && !current.has(name)) await caches.delete(name)
+  for (const name of names) {
+    if (needed.has(name) || current.has(name)) continue
+    await salvage(name).catch(() => {}) // What cannot be moved is downloaded.
+    await caches.delete(name)
+  }
   try {
     for (const name of current) await stock(name, names.filter(other => other !== name && needed.has(other) && kind(other) === kind(name)))
     const pages = {}

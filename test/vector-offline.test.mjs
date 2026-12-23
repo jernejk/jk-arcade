@@ -265,6 +265,36 @@ test('releases that never arrived in full leave the room to the next one',async 
   assert.deepEqual([await (await browser.open()).read('story.mjs'),browser.shelves],['story good',['app 5','app 5','music 2']])
 })
 
+test('what a release that never arrived in full had fetched counts for the next one',async t=>{
+  const {browser,page}=await installed(t),two=game('two',{'music/end.mp3':'another end','music/new.mp3':'a new song'})
+  // One song never comes, and a file that did is damaged since.
+  browser.host={...release(t,{...two,'cut.mjs':'only in two','cut-too.mjs':'only in two'}),'music/new.mp3':'?'}
+  await assert.rejects(browser.update())
+  assert.deepEqual(browser.shelves,['app 5','app 7','music 2','music 2'])
+  browser.harm('index.html','page two','page')
+  // The next release has another story and another ride. While the half one is here,
+  // there is room for one more file at a time.
+  const three={...two,'story.mjs':'story three','music/ride.mp3':'9876543210'}
+  browser.host=release(t,three);browser.room=browser.stored+1
+  assert.deepEqual(await browser.update(),['index.html','music/new.mp3','music/ride.mp3','story.mjs'],'the rest is here already')
+  assert.deepEqual(browser.shelves,['app 5','app 5','music 3'])
+  const next=await browser.open()
+  browser.host={}
+  assert.deepEqual(await Promise.all(Object.keys(three).map(next.read)),Object.values(three))
+  assert.equal(await page.read('main.mjs'),'main one')
+})
+
+test('half a release that cannot be read is no reason to stop',async t=>{
+  const {browser}=await installed(t)
+  browser.host={...release(t,game('two')),'story.mjs':'?'}
+  await assert.rejects(browser.update())
+  const half=[...browser.store.keys()].filter(name=>name.includes(':app-'))[1]
+  Object.defineProperty(browser.store.get(half),'keys',{value(){throw new DOMException('storage','UnknownError')}})
+  browser.host=release(t,game('three'))
+  await browser.update()
+  assert.deepEqual([await (await browser.open()).read('story.mjs'),browser.store.has(half)],['story three',false])
+})
+
 test('a page that came straight from the host belongs to the release that it brought along',async t=>{
   const {browser}=await installed(t)
   browser.host=release(t,game('two'))
