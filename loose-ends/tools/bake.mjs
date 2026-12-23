@@ -20,7 +20,7 @@ await page.waitForFunction(() => globalThis.bake);
 async function take(file, ...job) { const url = await page.evaluate(job => globalThis.bake(...job), job), data = Buffer.from(url.split(',')[1], 'base64'); await writeFile(art(file), data); console.log(file, Math.round(data.length / 1024) + ' KB'); }
 if (all || want.includes('shelves')) for (const s of SHELVES) await take(s.id + '.webp', 'shelf', s.id);
 if (all || want.includes('title')) await take('title.webp', 'title');
-if (all || want.includes('cards')) { for (const k of ['bow', 'lock', 'hem', 'thick']) await take(k + '.webp', 'close', k); await take('basket.webp', 'basket'); for (const k of ['pull', 'spool', 'peg', 'turn', 'back']) await take(`how-${k}.webp`, 'how', k); }
+if (all || want.includes('cards')) { for (const k of ['bow', 'lock', 'hem', 'thick']) await take(k + '.webp', 'close', k); await take('basket.webp', 'basket'); for (const k of ['pull', 'spool', 'peg', 'turn']) await take(`how-${k}.webp`, 'how', k); }
 if (all || want.includes('icons')) { await take('icon-512.png', 'icon', 512); await take('icon-192.png', 'icon', 192); await take('icon-180.png', 'icon', 180); await take('icon-mask.png', 'icon', 512, .74); }
 await browser.close();
 server.close();

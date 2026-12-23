@@ -31,7 +31,7 @@ export const TWISTS = {
   locks: ['Under lock', 'lock', 'A locked cord holds tight until the one with its key has come off.'],
   thick: ['Thick cords', 'thick', 'A thick cord takes two places on a spool. A peg holds it like any other.'],
 };
-export const twistCard = id => { const [name, pic, line] = TWISTS[id]; return sheet(name, close => [picture(pic), h('p', {}, line), button('Right', close, 'main')], {card: true}); };
+export const twistCard = id => { const [name, pic, line] = TWISTS[id]; return sheet(name, close => [picture(pic), h('p', {}, line), button('Got it', close, 'main')], {card: true}); };
 export const opened = shelf => sheet(`${SHELVES[shelf].name} is open`, close => [h('div', {class: 'trio'}, SHELVES[shelf].things.slice(0, 3).map(on => figure(on))), h('p', {}, 'Six more things are wrapped up and waiting.'), button('Show me', () => close('go'), 'main')], {card: true});
 export const allDone = () => sheet('No loose ends', close => [h('div', {class: 'trio'}, ['teapot', 'whale', 'dino'].map(on => figure(on, true))), h('p', {}, 'Thirty-six figures, a hundred and eight knots, and you undid every one of them.'), h('p', {class: 'soft'}, 'There’s a new one every day under Today, and the basket never runs out.'), button('Thank you', close, 'main')], {card: true});
 // This page is older than the one that saved last. It keeps its hands off that save.
@@ -43,17 +43,17 @@ export const outdated = () => sheet('Loose Ends has moved on', close => [figure(
 
 // One figure and its three windings. Resolves with '0', '1', '2' or ''.
 export function figureCard({data, on}) {
-  const got = [0, 1, 2].map(w => data.done[idOf(on, w)]?.s ?? 0), open = [0, 1, 2].map(w => !!data.open[idOf(on, w)]), next = Math.max(0, open.some(Boolean) ? open.indexOf(true) : got.indexOf(0));
+  const got = [0, 1, 2].map(w => data.done[idOf(on, w)]?.s ?? 0), open = [0, 1, 2].map(w => !!data.open[idOf(on, w)]), next = [open.indexOf(true), got.indexOf(0), got.findIndex(s => s < 7), 2].find(w => w >= 0);
   return sheet(BODIES[on].name, close => [figure(on, got.some(Boolean)), h('div', {class: 'windings'}, WINDINGS.map(({name, line}, w) => h('button', {class: w === next ? 'next' : '', onclick: () => { hear.tap(); close(String(w)); }}, h('b', {}, name), h('small', {}, open[w] ? 'Carry on' : line), got[w] ? sewn(got[w]) : '')))]);
 }
 export function howToPlay() {
-  const row = (name, ...text) => h('li', {}, h('img', {src: `art/how-${name}.webp`, alt: '', width: 124, height: 124}), h('span', {}, ...text));
+  const row = (name, text) => h('li', {}, name ? h('img', {src: `art/how-${name}.webp`, alt: '', width: 124, height: 124}) : h('span', {class: 'three', 'aria-hidden': 'true'}, sewn(7)), h('span', {}, text));
   return sheet('How to play', [h('ul', {class: 'rules'},
     row('pull', 'Tap a cord and it slides off the way its arrow points. It needs a clear run to the edge.'),
     row('spool', 'Three cords of a colour fill a spool. Then the next one in line rolls up.'),
     row('peg', 'No spool for a cord yet? It waits on a peg. Run out of pegs and you’re stuck.'),
     row('turn', 'Drag to turn the figure, pinch to come closer. Hold a cord to see its way out.'),
-    row('back', 'Going back is free and never ends. Finish without it, and without a hint, for all three buttons.')),
+    row('', 'Going back is free and never ends. Finish without it, and without a hint, for all three buttons.')),
   h('p', {class: 'soft'}, 'On a keyboard: arrows turn, N picks the next free cord, Enter pulls it, Z goes back, H gives a hint.')], {wide: true});
 }
 export function settings({data, save, turn, reset, playing, change}) {
@@ -65,7 +65,7 @@ export function settings({data, save, turn, reset, playing, change}) {
     row('Sounds', '', set.sfx, on => { set.sfx = on; turn('sfx', on); }),
     row('Music', '', set.music, on => { set.music = on; turn('music', on); }), shine),
   !save.works && h('p', {class: 'soft'}, 'This browser isn’t saving your shelves. They last until you close the page.'),
-  h('div', {class: 'links'}, playing === 'knot' && button('Start this knot again', () => close('again')), playing === 'basket' && button('Finish this basket', () => close('end')), button('How to play', () => close('how')), button('Cords and numbers', () => close('ropes')), h('a', {class: 'plate', href: 'v1/'}, 'Play version 1'), h('a', {class: 'plate', href: 'https://jernejk.github.io/jk-arcade/'}, 'More games'), button('Start over', async () => {
+  h('div', {class: 'links'}, playing === 'knot' && button('Start this knot again', () => close('again')), playing === 'basket' && button('Finish this basket', () => close('end')), button('How to play', () => close('how')), button('Cords & numbers', () => close('ropes')), h('a', {class: 'plate', href: 'v1/'}, 'Play version 1'), h('a', {class: 'plate', href: 'https://jernejk.github.io/jk-arcade/'}, 'More games'), button('Start over', async () => {
     if (await sheet('Start over?', done => [h('p', {}, 'Every figure, day and button goes. This can’t be undone.'), h('div', {class: 'links'}, button('Keep everything', () => done('no'), 'main'), button('Start over', () => done('yes')))]) === 'yes') { close(); reset(); }
   }))]);
 }
@@ -75,7 +75,7 @@ export function ropeRoom({data, save, change}) {
   const draw = () => list.replaceChildren(...ROPES.map(r => { const open = t.buttons >= r.at, on = data.set.ropes === r.id; return h('button', {class: open ? '' : 'later', role: 'radio', 'aria-checked': String(on), 'aria-disabled': String(!open), onclick: () => { hear.tap(); if (!open || on) return; data.set.ropes = r.id; save.save(); change('ropes'); draw(); }}, h('span', {class: 'strip'}, r.kinds.map(k => h('i', {style: `--a:${css(k.a)};--b:${css(k.weave[2] ? k.b : k.a)}`}))), r.name, h('small', {}, open ? on ? 'In use' : 'Yours' : many(r.at, 'button'))); }));
   draw();
   const next = ROPES.find(r => r.at > t.buttons), fact = (n, text) => h('li', {}, h('b', {}, n.toLocaleString('en')), h('span', {}, text));
-  return sheet('Cords and numbers', [h('p', {class: 'soft'}, `You have ${many(t.buttons, 'button')}.${next ? ` ${next.at - t.buttons} more for ${next.name}.` : ''}`), list,
+  return sheet('Cords & numbers', [h('p', {class: 'soft'}, `You have ${many(t.buttons, 'button')}.${next ? ` ${next.at - t.buttons} more for ${next.name}.` : ''}`), list,
     h('ul', {class: 'facts'}, fact(t.figures, 'of 36 figures'), fact(t.knots, 'of 108 knots'), fact(t.days, t.days === 1 ? 'daily knot' : 'daily knots'), fact(data.sum.cords, 'cords wound up'), fact(data.sum.spools, 'spools filled'), fact(data.basket.best, 'cords in your best basket'))], {wide: true});
 }
 // Picks a day. Resolves with its date, '' when closed, or 'midnight' when a new day began meanwhile.
