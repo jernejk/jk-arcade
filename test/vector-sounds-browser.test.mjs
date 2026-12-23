@@ -59,7 +59,9 @@ test('every recording is heard, and the engine rises with the speed and falls si
  })),recordedFiles);
  for(const [name,seconds,peak] of read)assert.ok(seconds>.05&&peak>.03,`${name}: ${seconds} s, peak ${peak}`);
  await p.click('button');
- await p.waitForFunction(()=>sounds.running(),null,{timeout:20000});
+ // The engine runs as soon as its loops are in. The other files may take a moment longer.
+ await p.evaluate(()=>sounds.load(ctx));
+ assert.ok(await p.evaluate(()=>sounds.running()));
  // One at a time, in silence, and without the coded part that some of them join.
  const quiet=()=>p.waitForFunction(()=>rms()<.0005,null,{timeout:15000});
  await p.evaluate(()=>{window.play=sounds.cue;sounds.cue=(...a)=>{play(...a);return true}});

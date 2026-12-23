@@ -254,6 +254,8 @@ test('a page that loses a module on the way loads itself once more, and then ask
  await p.locator('#loading[hidden]').waitFor({state:'attached'})
  assert.equal(visits,2)
  assert.equal(await p.locator('#retry').isVisible(),false)
+ // Its worker still fetches the game. It needs that file as well, before the host loses it.
+ await ready()
  // Another player, and a host that has not got the file at all for now.
  const other=await (await p.context().browser().newContext({viewport:{width:320,height:568}})).newPage()
  count(other);visits=0;lost.set('city-tokyo.mjs',1e9)
@@ -268,5 +270,4 @@ test('a page that loses a module on the way loads itself once more, and then ask
  lost.clear()
  await again.click()
  await other.locator('#loading[hidden]').waitFor({state:'attached'})
- await ready()
 })
