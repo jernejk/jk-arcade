@@ -117,6 +117,8 @@ test('High draws through a buffer, Low and Saver straight to the canvas, and not
   let away=0;
   const target=gpu.setRenderTarget;
   gpu.setRenderTarget=function(to,...rest){if(to)away++;return target.call(this,to,...rest)};
+  // The town loads a picture when it is first seen. Count once everybody has been on stage.
+  for(const quality of ['high','low','high','low']){v.resize(quality);look()}
   let first;
   for(const quality of ['low','high','saver','high','low']){
    v.resize(quality);away=0;
