@@ -208,6 +208,20 @@ test('a moment looks the same however the lens got there',()=>{
   }
 })
 
+test('missing default hats and shorts never give a visitor two hairstyles',()=>{
+  const {camera,crowds,at}=build()
+  // The first slots are hair. These wardrobes omit hats or bare legs respectively.
+  for(const [name,p,mask] of [['Full stack tenants',.76,3],['Tram museum',.782,7]]){
+    drive(camera,p); at(0,0)
+    const crowd=crowds.find(o=>o.name===name)
+    assert.ok(crowd.visible&&crowd.count>1)
+    for(let i=0;i<crowd.count;i++){
+      const hair=crowd.geometry.attributes.play.getW(i)&mask
+      assert.ok(hair&&!(hair&(hair-1)),name+' visitor '+i)
+    }
+  }
+})
+
 test('the skaters and jumpers rest on the ground and nobody vanishes between turns',()=>{
   const {camera,crews,crowds,at}=build()
   const skaters=crowds.find(o=>o.name==='Skaters'), kids=crowds.find(o=>o.name==='Backyards')

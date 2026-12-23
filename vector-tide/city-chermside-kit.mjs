@@ -128,7 +128,12 @@ export const north={moves,clothes,tops:saturday,legs:below,hair:['dark','long','
   uses:['walk','idle','talk','phone','cheer','wave','clap','dance','sit','eat','point','balance','kneel','ride','strum','drum','toast','toastsit','serve','photo','bow']}
 // Nobody can make out a face at 170 metres. From there a crowd thins out, and at 290 it
 // has gone home, however long the scene around it plays on.
-export const people=(ctx,{near=150,far=290,...o})=>gather(ctx,{kit:north,wear:['dark','long','fair','bare','cap','broad'],some:['cap','broad'],every:['bare'],near:min(near,170),far:min(far,290),...o})
+export function people(ctx,{near=150,far=290,wear=['dark','long','fair','bare','cap','broad'],some=['cap','broad'],every=['bare'],...o}) {
+  // A smaller wardrobe may omit the default hats or shorts. An undefined slot
+  // would switch on the first item in the wardrobe when packed into the mask.
+  const available=name=>wear.includes(name)
+  return gather(ctx,{kit:north,wear,some:some.filter(available),every:every.filter(available),near:min(near,170),far:min(far,290),...o})
+}
 
 // Turn a body head over heels about its middle instead of its feet.
 export function tumble(crowd,id,x,y,z,yaw,clip,u,tall,pitch) {
