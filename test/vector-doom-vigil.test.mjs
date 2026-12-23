@@ -2,7 +2,7 @@
 // the light that ends it, and the lamps that come back. Story distance .39 to .72.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Frustum,Group,Matrix4,PerspectiveCamera,Raycaster,Scene,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Frustum,Group,Matrix4,PerspectiveCamera,Raycaster,Scene,Sphere,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
@@ -218,7 +218,7 @@ test('nobody goes out while a wing or a pole of theirs is still in the picture',
 // metres (on average), within 200 and beyond (at any moment), and all together on a phone
 // held upright. Under the canopy and in the bay the view is closed, and from the ridge nobody
 // is that near.
-const stretches=[['the way down',.42,.442,0,12,80,60],['the terraces',.442,.492,7,15,20,30],['the alarm',.492,.517,3,12,14,25],['under the canopy',.517,.545,4,0,0,0],
+const stretches=[['the way down',.42,.442,4,12,80,60],['the terraces',.442,.492,7,15,20,30],['the alarm',.492,.517,3,12,14,25],['under the canopy',.517,.545,4,0,0,0],
  ['the high fields open',.546,.589,.8,0,110,60],['before the ridge',.594,.6375,0,55,30,55],['the road after',.6405,.668,9,25,7,25],['the bay',.668,.693,4,5,0,0]];
 test('from the first field to the shelf there is life close by, further on and far away',t=>{
  const count=(camera,p)=>{
@@ -243,13 +243,23 @@ test('from the first field to the shelf there is life close by, further on and f
 });
 
 test('one frame of the fields stays inside its budget of draws and triangles',t=>{
- const notes=[];
+ const notes=[],ball=new Sphere(),herds=[['crane','Cranes'],['bellneck','Bellnecks'],['stilts','Stilt walkers'],['lampkite','Lampkites']];
  for(const aspect of [16/9,390/844,844/390]){
   // With a scene, as in the game, whatever never moves is merged before it is drawn.
-  const {group,camera,show}=theatre(aspect,new Scene());let most=0,faces=0,where=0,at=0;
+  const {group,camera,show,find}=theatre(aspect,new Scene());let most=0,faces=0,where=0,at=0;
   batch(group,400);
   for(let i=400;i<=720;i+=2){
    show(i/1000);group.updateMatrixWorld(true);through(camera);
+   // There is a body for every animal in the picture, so none of them blinks out.
+   for(const [kind,name] of herds){
+    let n=0;
+    for(const one of on(i/1000))for(const part of one.parts){
+     if(part.kind!==kind||!act(part,clock.at(i/1000),1.7))continue;
+     ball.center.copy(pose.position);ball.center.y+=part.reach*.3;ball.radius=part.reach;
+     if(view.intersectsSphere(ball))n++;
+    }
+    assert.ok(n<=find(name).instanceMatrix.count,`${n} ${name} are in view at ${i/1000}`);
+   }
    let draws=0,triangles=0;
    group.traverseVisible(o=>{
     if(o.isInstancedMesh&&/ · far$/.test(o.name))assert.ok(o.count<o.instanceMatrix.count,'somebody is turned away at '+i/1000);

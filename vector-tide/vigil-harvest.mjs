@@ -187,10 +187,16 @@ export function harvest(stage){
   who.rank=who.seed;
  }
 
- // Cranes. Five get up when the rider comes, fly beside them for a while, let them catch up
- // and then go over their head and on ahead into the evening. Three don't let anybody
- // disturb them.
+ // Cranes. Five come home while the rider is still between the runways: they glide over the
+ // road ahead of them, down into the valley, and land in the first water. Five others get up
+ // then, fly beside the rider for a while, let them catch up and go over their head and on
+ // ahead into the evening. Three don't let anybody disturb them.
  const crane=(l,points,moves)=>stage.fly('clapper',l%3,2.8+.3*next(),points,moves);
+ for(let j=0;j<5;j++){
+  const wing=((j+1)>>1)*(j%2?1:-1),far=abs(wing),q=.4440+.0007*(j%3)+.0002*next(),x=30.4+2.3*j,h=water(q,x),late=.14*j,by=(S,q,x,h)=>[S+.05*far,q-.0006*far,x+3*wing,h+.8*far];
+  crane(j+2,[by(-23.6,.4040,58,27),by(-22.3,.4108,31,21),by(-21,.4196,13,18),by(-19.8,.4283,3,17.4),by(-18.8,.4350,8,16.8),by(-18,.4396,22,13.6),[-17.3+late,q-.0018,x-2.4,h+5.2],[-16.8+late,q-.0005,x-.6,h+1.5],[-16.4+late,q,x,h],[-4,q+.0006,x+1.2,h]],[[-99,'glide'],[-22.6+.2*j,'flap'],[-20.9+.25*j,'glide'],[-18-.1*j,'flap'],[-16.45+late,'wade']]);
+  for(let i=0;i<2;i++)spray(-16.6+late+.18*i,q-.0003+.0003*i,x-.4+.4*i,.6,4);
+ }
  for(let j=0;j<5;j++){
   const q=.4476+.0012*(j%3)+.0004*next(),x=-(30+3.1*j),on=-17.8+.26*j+.2*next(),h=water(q,x),wing=((j+1)>>1)*(j%2?1:-1),by=(S,gap,x,h)=>[S+.1*j,clock.when(S)+gap+.0009*abs(wing),x+2.6*wing,h+.8*abs(wing)];
   crane(j,[[-30,q-.0002,x+.8,h],[on,q,x,h],[on+.7,q+.0006,x+.9,h+2.4],[on+1.6,q+.0032,x+3,6.6],by(-15.2,.0076,-26,9.6),by(-14.2,.0046,-21,14.2),by(-13.2,.0034,-7,18.4),by(-12.2,.0068,4,19.6),by(-11,.0120,8,20),by(-9.6,.0165,26,24),by(-7.8,.022,66,31),by(-5,.030,135,43)],[[-99,'wade'],[on,'flap'],[-14.6+.15*j,'glide'],[-13+.12*j,'flap'],[-9.4+.3*j,'glide']]);

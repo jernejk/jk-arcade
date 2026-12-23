@@ -531,7 +531,7 @@ function troupe(parent,stage,light){
  };
  for(const [army,name,looks] of [['terrace','Terrace watch',shapes.terrace.looks],['choir','Rust Choir on the crest',choirLooks]])
   for(const level of ['near','mid','far'])pool(army+level,shapes[army][level],sizes[army][level],{name:name+' · '+level,looks,cast:level==='near',reach:2.2});
- for(const [kind,count,name,wide] of [['cantor',1,'Belfry on the crest',26],['stilts',7,'Stilt walkers',5],['bellneck',10,'Bellnecks',4],['lampkite',4,'Lampkites',3],['crane',16,'Cranes',2]])
+ for(const [kind,count,name,wide] of [['cantor',1,'Belfry on the crest',26],['stilts',7,'Stilt walkers',5],['bellneck',10,'Bellnecks',4],['lampkite',4,'Lampkites',3],['crane',21,'Cranes',2]])
   pool(kind,shapes[kind].near,count,{name,looks:shapes[kind].looks,reach:wide,cast:kind==='bellneck'||kind==='stilts'});
  return pools;
 }
