@@ -31,7 +31,8 @@ test('director covers all destinations, including reversed sights and every came
    for(const t of [0,.5,1]){
     landmarkCamera(cam,stop,t);
     cam.updateMatrixWorld();cam.updateProjectionMatrix();
-    const q=new Vector3(...stop.look).project(cam);
+    const aim=new Vector3(...stop.look);if(stop.lookEnd)aim.lerp(new Vector3(...stop.lookEnd),t*t*(3-2*t));
+    const q=aim.project(cam);
     assert.ok(Math.abs(q.x)<.001&&Math.abs(q.y)<.001&&Math.abs(q.z)<1,stop.title);
    }
   }

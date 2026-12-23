@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'f22ac56f78f38325027b44be'
+const appVersion = 'f576fe4a30df4d8be2400864'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -534,7 +534,7 @@ const appHashes = {
   "city-tokyo.mjs": "2824850076f39b7f8c9367330fdd4267",
   "city-valley-air.mjs": "890c951878ca0e4760bbe4705dd0d337",
   "city-valley-airfield.mjs": "844b72b0591beae70d082911b9d1ffba",
-  "city-valley-bites.mjs": "2d8f22bf41a353437116e417446be145",
+  "city-valley-bites.mjs": "6e0a3c525010e0f5ff2770f294198f27",
   "city-valley-bots.mjs": "5d6be80b296edfb6bf69b967956eaaa7",
   "city-valley-disco.mjs": "a3e74e5d94727bf4e87fde77ba60cf06",
   "city-valley-folk.mjs": "e2b13fb0aefdb0cbc799d66109e1bf39",
@@ -793,8 +793,8 @@ const appHashes = {
   "style.css": "3fa5640c183d2a24ab8ef875ca5d8536",
   "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
-  "tour-brisbane.mjs": "19d7d2b8bcf75690e442770822ca6a31",
-  "tour-camera.mjs": "023778a48621701c63ff084f72fd71c2",
+  "tour-brisbane.mjs": "801f2a76d1792a3e6073cb6911c6616e",
+  "tour-camera.mjs": "1622febd708ac66fd024a1ee1bff2a9d",
   "tour-guide.mjs": "efca1e52d250bfb4c81cbe569a24db16",
   "tour-horizons.mjs": "4e8c9b55fbac24faffa97cd8b1d226e6",
   "tour-world.mjs": "b4c6ebfe0302d6e8ae76584463f88164",

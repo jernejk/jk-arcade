@@ -88,7 +88,8 @@ function building(s,signs,boards) {
     s.beam(pink,[c[0],1.72,c[1]],[d[0],1.72,d[1]],.3)
   }
   const post=(u,v,yaw)=>{ s.at(...there(hall,u,0,v),hall[2]+yaw); s.stand(chrome,0,0,0,.42,top,.42) }
-  for(let i=1;i<6;i++)for(const k of sides)if(!(k>0&&i===3))post(k*(46-5*i),-12+5*i,k*PI/4)
+  // The middle bay of either window is twice as wide. Behind it the chips are tipped.
+  for(const i of [1,2,4,5])for(const k of sides)post(k*(46-5*i),-12+5*i,k*PI/4)
   for(const u of [-9,9])post(u,18,0)
   work(s,hall)
   // The canopy stops at the marquee, or it would cover half of every joke.
@@ -483,9 +484,19 @@ export function wonderBites(ctx) {
   const base=[hall[0],pavement,hall[1]]
   const crew=machines(ctx.group,{name:'Wonder Bites staff',at:base,yaw:hall[2],size:25500})
   const cooking=crew.joint({at:[-31,deck,3],turn:[0,-PI/4,0]}), floorOf=crew.joint({at:[0,deck,0]}), show=crew.joint({at:[0,deck,18]}), street=crew.joint({at:[0,0,18]}), serving=crew.joint({at:[31,deck,3],turn:[0,PI/4,0]})
-  const poses=[chip(crew,cooking),nugget(crew,cooking),hoshi(crew,show),rollo(crew,floorOf),stride(crew,street),swirl(crew,serving),shake(crew,serving)]
+  const cooks=[chip(crew,cooking),nugget(crew,cooking)], poses=[hoshi(crew,show),rollo(crew,floorOf),stride(crew,street),swirl(crew,serving),shake(crew,serving)]
   crew.finish()
-  stage(ctx,{at:there(hall,0,6,8),cast:[crew],act(t) { for(const pose of poses)pose(t) }})
+  // On the tour the lens stops at the kitchen window for a few seconds. The two cooks then start
+  // with the basket coming out of the oil, so that the chips reach their cone while it looks.
+  const watch=there(kitchen,-2,deck,15.5)
+  let shift=0, seen=false
+  stage(ctx,{at:there(hall,0,6,8),cast:[crew],act(t,_,lens) {
+    const near=!!lens&&hypot(lens.x-watch[0],lens.z-watch[2])<11
+    if(near&&!seen)shift=8.7-beat(t,16)*16
+    seen=near
+    for(const pose of cooks)pose(t?t+shift:8.9)
+    for(const pose of poses)pose(t)
+  }})
 
   // The burger on the roof is seen from half a lap away, and so are its cooks.
   const height=roof+2.4, giants=machines(ctx.group,{name:'Burger crew',at:[base[0]+1,pavement+height,base[2]],yaw:hall[2],size:2600,key:[1,.72,.5],fill:[.26,.2,.26]})
