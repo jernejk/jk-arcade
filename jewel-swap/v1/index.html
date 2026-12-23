@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="utf-8" />
+<meta name="robots" content="noindex, nofollow">
+    <title>Jewel Swap · Picture sorting</title>
+    <script>
+      // Preserve links to the separate bonus game without changing picture bookmarks.
+      if (/^#(?:mothlight|daily|garden-\d+)$/.test(location.hash) &&
+          !/(?:^|[?&])(?:classic|mode=classic|journey|picture|level|gallery)(?:[=&]|$)/.test(location.search)) {
+        location.replace('./mothlight.html' + location.search + location.hash);
+      }
+    </script>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#171528" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Jewel Swap" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <!-- iOS reads none of the manifest icons; this link is the home-screen tile. -->
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <script type="module" crossorigin src="./assets/index-DYiuu1Jk.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DrR_EpMN.css">
+    <link rel="stylesheet" href="./classic.css">
+    <script defer src="./gems.js"></script>
+    <script defer src="./garden.js"></script>
+    <script defer src="./guides.js"></script>
+    <script defer src="./postcard.js"></script>
+    <script defer src="./classic.js"></script>
+<script data-jk-tap-guard>
+// JK Arcade tap guard v2. The source is jk-arcade/tap-guard.js; jk-arcade/test/tap-guard.cjs inlines it.
+// iOS Safari can zoom the page when taps land close together in quick succession, even where
+// the CSS asks for touch-action: manipulation or none: on canvases, boards and the space between
+// controls. Cancelling the later tap's touchend stops the zoom but also drops its click, so the
+// guard only does it where no control is under or near the finger (a tap close to a control is
+// moved onto it by the browser, which a script can't reproduce) and dispatches the click itself.
+// Mark any other element that takes taps, such as a heading with a click listener, with data-tap.
+(() => {
+  if (window.jkTapGuard) return;
+  window.jkTapGuard = 2;
+  const control = 'a[href],area[href],button,input,select,textarea,label,summary,video[controls],audio[controls],' +
+    '[contenteditable]:not([contenteditable="false"]),[onclick],[data-action],[data-tap],' +
+    '[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=option]';
+  // Near means a control the finger could reach (not hidden, covered or inert) shows within 24 px.
+  // The ring samples find any control there, including one with no box of its own (display:
+  // contents). Then each box of a control that comes within 24 px is looked for inside that disc: at
+  // the box's nearest point, at the point 24 px towards its centre (the deepest point of a round
+  // button's edge), and on a 3 px grid (a strip left between overlays), and it must be that control.
+  const at = (x, y) => document.elementFromPoint(x, y);
+  const ring = [[0, 0]];
+  for (const r of [12, 24]) for (let i = 0; i < 8; i++) ring.push([r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)]);
+  const grid = [];
+  for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) if (Math.hypot(i, j) <= 8) grid.push([3 * i, 3 * j]);
+  grid.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  const inside = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
+  // A control with no area of its own (display: contents, or a zero-height wrapper) shows through
+  // each of its children's boxes.
+  const boxes = el => {
+    const r = el.getBoundingClientRect();
+    if ((r.width && r.height) || !el.children.length) return [r];
+    const all = [...el.children].flatMap(boxes).filter(b => b.width && b.height);
+    return all.length ? all : [r];
+  };
+  const nearControl = (x, y) => {
+    if (ring.some(([dx, dy]) => at(x + dx, y + dy)?.closest(control))) return true;
+    // Each grid point is hit-tested once, however many boxes it falls in.
+    const hits = [];
+    const gridAt = i => i in hits ? hits[i] : (hits[i] = at(x + grid[i][0], y + grid[i][1]));
+    return [...document.querySelectorAll(control)].some(el => boxes(el).some(r => {
+      const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      if (d > 24) return false;
+      const shows = (px, py) => inside(r, px, py) && el.contains(at(px, py));
+      // Just inside the box's nearest point: no further in than keeps it within 24 px, nor past the middle.
+      const e = Math.min(0.5, (24 - d) / 2, r.width / 2, r.height / 2);
+      const nx = Math.min(Math.max(x, r.left + e), r.right - e), ny = Math.min(Math.max(y, r.top + e), r.bottom - e);
+      const cx = r.left + r.width / 2 - x, cy = r.top + r.height / 2 - y, k = Math.min(1, 24 / Math.hypot(cx, cy));
+      return (Math.hypot(nx - x, ny - y) <= 24 && shows(nx, ny)) || shows(x + cx * k, y + cy * k) ||
+        grid.some(([dx, dy], i) => inside(r, x + dx, y + dy) && el.contains(gridAt(i)));
+    }));
+  };
+  let down = null, last = null;
+  const near = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
+  addEventListener('touchstart', e => {
+    const t = e.touches;
+    down = t.length === 1 ? { x: t[0].clientX, y: t[0].clientY, at: e.timeStamp } : null;
+    if (t.length > 1) last = null;
+  }, { capture: true, passive: true });
+  addEventListener('touchstart', e => {
+    if (e.defaultPrevented) down = null;
+  }, { passive: true });
+  // A finger that wanders is a drag, not a tap, even if it comes back.
+  addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (down && t && !near({ x: t.clientX, y: t.clientY }, down, 12)) down = null;
+  }, { capture: true, passive: true });
+  addEventListener('touchcancel', () => { down = last = null; }, { passive: true });
+  addEventListener('touchend', e => {
+    const t = e.changedTouches[0], start = down;
+    down = null;
+    if (!t || !start || e.touches.length || e.changedTouches.length > 1) { last = null; return; }
+    const tap = { x: t.clientX, y: t.clientY, at: e.timeStamp };
+    // An end the page can't cancel means the browser already took the gesture (a scroll, say).
+    if (!e.cancelable || tap.at - start.at > 500 || !near(tap, start, 12)) { last = null; return; }
+    const prev = last;
+    last = tap;
+    // Generous on purpose: a paired tap away from controls only swaps its click for the same one.
+    if (!prev || tap.at - prev.at > 500 || !near(tap, prev, 120) || e.defaultPrevented) return;
+    const hit = document.elementFromPoint(tap.x, tap.y);
+    if (!hit || nearControl(tap.x, tap.y)) return;
+    e.preventDefault();
+    const init = {
+      bubbles: true, cancelable: true, composed: true, view: window, detail: 1,
+      clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY,
+    };
+    hit.dispatchEvent(typeof PointerEvent === 'function'
+      ? new PointerEvent('click', { ...init, pointerId: 1, pointerType: 'touch', isPrimary: true })
+      : new MouseEvent('click', init));
+  }, { passive: false });
+})();
+</script>
+  </head>
+  <body>
+    <canvas id="valley" aria-hidden="true"></canvas>
+    <a id="return" href="./mothlight.html"><img src="moth.svg" alt="">Mothlight</a>
+    <div class="crest"><img src="moth.svg" alt=""><b>Jewel Swap</b><span>Picture studio</span></div>
+    <header>
+      <button id="home-open" class="icon-btn" aria-label="Home" title="Home">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></svg>
+      </button>
+      <div class="titles">
+        <span id="title">Jewel Swap</span>
+        <span id="subtitle"></span>
+      </div>
+      <button id="options" class="icon-btn" title="Classic controls and settings" aria-label="Classic controls and settings">?</button>
+    </header>
+    <div id="summary">
+      <span id="stats"></span>
+      <span id="palette" role="img"></span>
+      <span id="percentage"></span>
+    </div>
+    <div id="progress" aria-hidden="true"><i id="progress-fill"></i></div>
+    <div id="stage">
+      <canvas id="canvas" aria-label="Puzzle board"></canvas>
+      <canvas id="guides" aria-hidden="true" hidden></canvas>
+    </div>
+    <div id="carrying" aria-hidden="true" hidden></div>
+    <canvas id="lens" width="192" height="192" hidden aria-hidden="true"></canvas>
+    <div id="guide-line">
+      <div id="toast" role="status" aria-live="polite"></div>
+      <div id="flow-progress" hidden></div>
+    </div>
+    <footer>
+      <button id="undo" class="tool" title="Undo the last move">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
+        <span>Undo</span>
+      </button>
+      <button id="hint" class="tool" title="Show a strong move">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6" /><path d="M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+        <span>Hint</span>
+      </button>
+      <button id="flow" title="Send home every jewel that can go">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c2.5-2 4.5-2 7 0s4.5 2 7 0" /><path d="M5 15c2.5-2 4.5-2 7 0s4.5 2 7 0" /></svg>
+        <span>Flow</span> <b id="flow-count"></b>
+      </button>
+      <button id="lift" hidden title="Hold to see which jewels fit on the tray">Lift</button>
+      <button id="restart" class="tool" title="Start this picture again">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v5h5" /></svg>
+        <span>Restart</span>
+      </button>
+    </footer>
+    <dialog id="tips" aria-labelledby="tip-heading">
+      <h2 id="tip-heading">Sort the picture</h2>
+      <p>Match jewels to the colours underneath. Neighbours move together, even diagonally. Hold and slide to magnify, then release on a jewel to select its group.</p>
+      <p><strong>Drag a group to the tray</strong> or tap it and press Lift. Hold Lift to see which jewels fit. Drag to a matching socket or tap it. Mint rings show what moves. Gold rings show where it lands.</p>
+      <p>Flow sends home every jewel it can. Each colour you finish lights a star above the picture and opens tray space. Fewer lifts earn more stars. A hint costs the third star.</p>
+      <div class="settings">
+        <button id="facets"></button><button id="motion"></button>
+        <button id="sounds"></button><button id="symbols"></button>
+      </div>
+      <div class="settings"><button id="collection">All pictures</button><button class="primary" id="close-tips">Resume</button></div>
+    </dialog>
+    <div id="home" class="screen" role="dialog" aria-modal="true" aria-label="Home"></div>
+    <div id="gallery" class="screen" role="dialog" aria-modal="true" aria-label="Picture gallery"></div>
+    <div id="cabinet" class="screen" role="dialog" aria-modal="true" aria-label="Jewel box"></div>
+    <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div id="card">
+        <canvas id="win-picture" aria-hidden="true"></canvas>
+        <h2 id="win-title">Complete</h2>
+        <div id="win-stars" aria-hidden="true"></div>
+        <p id="win-sub"></p>
+        <p id="win-unlock"></p>
+        <button id="make-print">✧ Frame this picture</button>
+        <div class="row">
+          <button id="win-next" class="primary">Next</button>
+          <button id="win-again">Replay</button>
+          <button id="win-home">Home</button>
+        </div>
+      </div>
+    </div>
+    <dialog id="print" aria-label="Picture postcard">
+      <canvas width="1080" height="1350" id="print-art" role="img" aria-label="Your finished jewel picture"></canvas>
+      <div id="replay" hidden>
+        <button id="watch" type="button">Watch</button>
+        <input id="timeline" type="range" min="0" step="1" aria-label="Picture restoration">
+        <span id="replay-progress"></span>
+      </div>
+      <div><button id="paper">Change frame</button><a id="save-print" title="Save the finished picture" download>Save PNG</a><button id="print-close">Done</button></div>
+    </dialog>
+  </body>
+</html>

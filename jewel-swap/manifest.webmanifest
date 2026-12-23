@@ -1,23 +1,22 @@
 {
+  "id": "./",
   "name": "Jewel Swap",
   "short_name": "Jewel Swap",
-  "description": "Sort sparkling jewels to uncover pixel art, one colour at a time. Explore a daily picture and an endless Journey.",
+  "description": "Match jewels and watch every one of them fly home into a brooch.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#171528",
-  "theme_color": "#171528",
+  "background_color": "#0d0912",
+  "theme_color": "#0d0912",
+  "lang": "en",
   "categories": ["games", "puzzle"],
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    {
-      "src": "./icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {"src": "art/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "art/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "art/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Today’s brooch", "url": "./#today"},
+    {"name": "Rush", "url": "./#rush"}
   ]
 }

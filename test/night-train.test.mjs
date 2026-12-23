@@ -10,7 +10,7 @@ const origin = 'http://127.0.0.1/jk-arcade/';
 const day = '2026-12-12';
 const saves = {
   'tideline.v1': {active:'3', history:{[day]:{best:75, stars:1}}, runs:{3:[1]}},
-  'jewel-swap:v3': {daily:{[day]:{stars:2,moves:55,plays:1,lifts:4,at:1797033600000}}},
+  'jewel-swap.v2': {v:1, days:{[day]:{m:55,s:2}}},
   'piece-by-pixel:mail:1': {done:{[day]:1}},
   'squash-merge:key-pals:v1': {current:'1', games:{[day]:{best:44}}},
 };
@@ -20,7 +20,7 @@ const sizes = [[382,580],[951,585],[669,867],[382,618],[951,620],[669,902],[320,
 for (const engine of ['chromium','webkit']) {
   test('Night Train in ' + engine, { skip: !modules && 'Set ARCADE_MODULES to run Playwright' }, async t => {
     const pw = createRequire(import.meta.url)(resolve(modules, 'playwright'));
-    const browser = await pw[engine].launch();
+    const browser = await pw[engine].launch({args: engine === 'chromium' ? ['--enable-unsafe-swiftshader'] : []});
     t.after(() => browser.close());
     const page = await browser.newPage({
       viewport:{width:382,height:580}, hasTouch:true, isMobile:true,
@@ -28,9 +28,12 @@ for (const engine of ['chromium','webkit']) {
     });
     page.setDefaultTimeout(25000);
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    // WebKit reports a sound that was still on its way when the page was left. The game's loader catches it.
+    page.on('pageerror', e => { if (!/\.mp3 due to access control checks/.test(e.message)) errors.push(e.message); });
     await page.route('**/*', async route => {
       const url = route.request().url();
+      // Pictures a game has drawn for itself.
+      if (url.startsWith('blob:' + new URL(origin).origin)) return route.continue();
       if (!url.startsWith(origin)) { errors.push('External request'); return route.abort(); }
       const file = new URL(url).pathname.slice('/jk-arcade/'.length);
       const path = resolve(root, file + (!file || file.endsWith('/') ? 'index.html' : ''));
@@ -86,11 +89,11 @@ for (const engine of ['chromium','webkit']) {
     assert.equal(await page.locator('.earned').count(),4);
     if (capture) await page.screenshot({path:resolve(capture,engine+'-gold.png')});
     // The game boot paths must open today's puzzle even if a campaign was active.
-    for (const [i,selector] of ['#map', '#subtitle', '#mail-grid', '#daily.active'].entries()) {
+    for (const [i,selector] of ['#map', 'dialog[open] .today-card', '#mail-grid', '#daily.active'].entries()) {
       await page.locator('.stop').nth(i).tap();
       await page.waitForSelector(selector);
       if (!i) assert.match(await page.getAttribute(selector,'aria-label'), /Daily tide/);
-      if (i === 1) assert.match(await page.textContent(selector), /Daily/);
+      if (i === 1) assert.match(await page.textContent(selector), /Saturday, 12 December/);
       await page.goBack();
       await page.waitForSelector('.stop');
     }

@@ -2,7 +2,8 @@
 //   importScripts('kit/sw-kit.js'); serveGame({name, version, core: […], rest: […], first: […]});
 // `core` must be cached before the game counts as installed. `rest` follows in the background.
 // `first` matches the cache names of the first edition, less the scope some of them start with.
-function serveGame({name, version, core, rest = [], first = []}) {
+// `stay` when that edition always asked the network for its page, so everybody already sees the new one.
+function serveGame({name, version, core, rest = [], first = [], stay = false}) {
   const scope = self.registration.scope, prefix = 'jk-game:' + scope + name + ':', cacheName = prefix + version;
   const full = file => new URL(file, scope).href;
   const wanted = new Set(['index.html', ...core, ...rest].map(full));
@@ -18,7 +19,7 @@ function serveGame({name, version, core, rest = [], first = []}) {
     await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key)));
     await self.clients.claim();
     // Someone with the first edition open sees it once more from its old cache. Bring them over.
-    if (moved) for (const page of await self.clients.matchAll({type: 'window'})) if (!page.url.startsWith(scope + 'v1/')) page.navigate(page.url).catch(() => {});
+    if (moved && !stay) for (const page of await self.clients.matchAll({type: 'window'})) if (!page.url.startsWith(scope + 'v1/')) page.navigate(page.url).catch(() => {});
   })()));
   // The first edition lives in v1/ now. Whatever it had stored for playing offline moves with it.
   async function moveIn(key) {

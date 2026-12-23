@@ -10,7 +10,7 @@
 | [Night Train · Moonlit Pier](https://jernejk.github.io/jk-arcade/night-train.html) | Draw a direct line through the gift to the flag. **Pin track**, rewind to a junction and see if you can collect both stars. **Swap** compares the routes. Only the active one departs. |
 | [Squash & Merge · Key Pals](https://jernejk.github.io/jk-arcade/squash-merge/?pals) | Open shift 2. Drag between two matching bots and hold to inspect the slide. If the desk runs out of pairs, ask for a **Hint** to find a way back. |
 | [Piece by Pixel · Sky Mail](https://jernejk.github.io/jk-arcade/piece-by-pixel/#mail@1) | Deliver the envelope across every square once. Watch for a cut-off pocket. Tap an earlier square on the trail to reconnect it. |
-| [Jewel Swap · Mothlight](https://jernejk.github.io/jk-arcade/jewel-swap/mothlight.html#garden-22) | Hold a swap over a neighbour to preview the lanterns it lights. On a missed flight, try the flight again with a different opening. |
+| [Jewel Swap · Today](https://jernejk.github.io/jk-arcade/jewel-swap/#today) | Everybody gets the same piece today. Finish it, look at the mark for three sparkles and make it again in fewer moves. Two specials swapped with each other do more than either alone. [Mothlight](https://jernejk.github.io/jk-arcade/jewel-swap/v1/mothlight.html#garden-22) from version 1 is still there too. |
 
 ## A single decision
 

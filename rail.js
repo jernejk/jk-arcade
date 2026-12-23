@@ -98,7 +98,7 @@
   });
   function ticket(now,journals,unavailable,damaged) {
     const mask=save.stamps[today]||0,n=R.count(mask);
-    const stamps=R.stops.map((s,i)=>s.record(journals[i]?.[s.book]?.[today]) || (mask & (1<<i) ? 'Stamp collected' : false));
+    const stamps=R.stops.map((_,i)=>R.stamp(journals,i,today) || (mask & (1<<i) ? 'Stamp collected' : false));
     get('date').dateTime=today;text('date',label(now,true));
     links.forEach((a,i)=>{
       const stop=R.stops[i];
@@ -144,9 +144,9 @@
     const previousDraft=save.draft,changed=readRailway(),before=R.account(save);
     if (prior!==today || changed) newCars=[];
     let unavailable=false,damaged=false;
-    const journals=R.stops.map(stop=>{
+    const journals=R.sources.map(source=>{
       let raw;
-      try {raw=localStorage.getItem(stop.key);} catch {unavailable=true;}
+      try {raw=localStorage.getItem(source.key);} catch {unavailable=true;}
       try {return raw?JSON.parse(raw):null;} catch {damaged=true;return null;}
     });
     const earned=R.collect(save,journals,today);
@@ -685,7 +685,7 @@
   window.addEventListener('pageshow',refresh);
   window.addEventListener('focus',refresh);
   window.addEventListener('storage',e=>{
-    if(e.key===null || e.key===R.key || R.stops.some(s=>s.key===e.key)) refresh();
+    if(e.key===null || e.key===R.key || R.sources.some(s=>s.key===e.key)) refresh();
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh();});
   refresh();

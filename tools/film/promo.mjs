@@ -72,7 +72,7 @@ await run('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', g
 // Measure first, then set the level in one straight move, so quiet moments stay quiet.
 const report = await new Promise(ok => { let text = ''; const m = spawn('ffmpeg', ['-hide_banner', '-i', raw, '-af', 'loudnorm=I=-15:TP=-1.5:LRA=20:print_format=json', '-f', 'null', '-'], {stdio: ['ignore', 'ignore', 'pipe']}); m.stderr.on('data', d => text += d); m.on('close', () => ok(JSON.parse(/\{[^{}]*\}/.exec(text.slice(text.lastIndexOf('{')))[0]))); });
 const gain = -15 - +report.input_i;
-await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', raw, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', String(board.crf ?? 24), '-maxrate', '3500k', '-bufsize', '7M', '-pix_fmt', 'yuv420p', '-threads', '8', '-af', `volume=${gain}dB,alimiter=limit=0.8:level=0:attack=3:release=60`, '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', target]);
+await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', raw, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slower', '-crf', String(board.crf ?? 24), '-maxrate', (board.rate ?? 3500) + 'k', '-bufsize', 2 * (board.rate ?? 3500) + 'k', '-pix_fmt', 'yuv420p', '-threads', '8', '-af', `volume=${gain}dB,alimiter=limit=0.8:level=0:attack=3:release=60`, '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-shortest', target]);
 if (!tall) {
   const base = target.replace(/\.\w+$/, ''), look = board.preview ?? {from: 3, for: 7};
   await run('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(board.poster ?? 1.9), '-i', silent, '-frames:v', '1', '-vf', 'scale=1280:-2', '-c:v', 'libwebp', '-quality', '86', base + '.webp']);

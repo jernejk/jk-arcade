@@ -16,11 +16,17 @@
         const n = entry?.best;
         return Number.isSafeInteger(n) && n >= 0 && 'Docked · ' + n.toLocaleString() + ' pts';
       } },
-    { name:'Jewel Swap', id:'jewel-swap', key:'jewel-swap:v3', goal:'Sort the daily picture', url:'jewel-swap/#today', book:'daily',
+    { name:'Jewel Swap', id:'jewel-swap', key:'jewel-swap.v2', goal:'Make today’s brooch', url:'jewel-swap/#today', book:'days',
       record(entry) {
-        if (!Number.isSafeInteger(entry?.moves) || entry.moves < 1) return false;
-        return [1,2,3].includes(entry.stars) ? 'Sorted · ' + '★'.repeat(entry.stars) : 'Sorted';
-      } },
+        if (!Number.isSafeInteger(entry?.m) || entry.m < 1) return false;
+        return [1,2,3].includes(entry.s) ? 'Made · ' + '★'.repeat(entry.s) : 'Made';
+      },
+      // Version 1 keeps its own save. A picture sorted there still counts.
+      first:{ key:'jewel-swap:v3', book:'daily',
+        record(entry) {
+          if (!Number.isSafeInteger(entry?.moves) || entry.moves < 1) return false;
+          return [1,2,3].includes(entry.stars) ? 'Sorted · ' + '★'.repeat(entry.stars) : 'Sorted';
+        } } },
     { name:'Sky Mail', id:'piece-by-pixel', key:'piece-by-pixel:mail:1', goal:'Deliver the postcard', url:'piece-by-pixel/#mail@', book:'done',
       record: n => [1,2].includes(n) && (n === 2 ? 'Delivered · ★' : 'Delivered') },
     { name:'Key Pals', id:'squash-merge', key:'squash-merge:key-pals:v1', goal:'Pair every desk bot', url:'squash-merge/?pals#daily', book:'games',
@@ -29,6 +35,10 @@
         return Number.isSafeInteger(n) && n > 0 && 'Cleared · ' + n.toLocaleString() + ' pts';
       } },
   ];
+  // Every save a stamp can come from: the four stops, then the first editions of games that were remade.
+  const sources = [...stops.map((s,i)=>({...s,stop:i})), ...stops.flatMap((s,i)=>s.first ? [{...s.first,stop:i}] : [])];
+  // journals holds one parsed save for each source, in the same order.
+  const stamp = (journals,i,day) => sources.reduce((got,s,n)=>got || s.stop===i && s.record(journals[n]?.[s.book]?.[day]), false);
   // Each guest's two middle errands can be played in either order.
   const islands = [
     { name:'Moonlit Pier', guest:'Pip', species:'puffin', role:'lighthouse keeper', tint:'#72efd1',
@@ -105,7 +115,7 @@
   const cars = [
     {name:'Night local', needs:'Always ready', perk:'Standard rails', colour:'#ef7954', bonus:0},
     {name:'Reef glass', needs:'Finish a daily tide', perk:'Water costs 1 rail', colour:'#40e2db', bonus:0},
-    {name:'Ruby salon', needs:'Sort a daily jewel picture', perk:'+1 rail per star', colour:'#ff6ba9', bonus:0},
+    {name:'Ruby salon', needs:'Make a daily brooch', perk:'+1 rail per star', colour:'#ff6ba9', bonus:0},
     {name:'Air post', needs:'Deliver daily Sky Mail', perk:'+2 rails at the gift', colour:'#9baaff', bonus:0},
     {name:'Clockwork', needs:'Clear daily Key Pals', perk:'Open every lock', colour:'#c99bff', bonus:0},
     {name:'Moon sleeper', needs:'Earn a ticket', perk:'Start with 1 extra rail', colour:'#a7dbff', bonus:1},
@@ -148,13 +158,13 @@
   // Journal keys only. Campaign numbers, incomplete runs and unplayed dates don't count.
   function collect(save,journals,today) {
     let changed = 0;
-    stops.forEach((s,i) => {
-      const journal = journals[i]?.[s.book];
+    sources.forEach((s,n) => {
+      const journal = journals[n]?.[s.book];
       if (!object(journal)) return;
       for (const day of Object.keys(journal)) {
         if (day > today || !dateOK(day) || !s.record(journal[day])) continue;
         const before = save.stamps[day] || 0;
-        const after = before | (1<<i);
+        const after = before | (1<<s.stop);
         if (after !== before) {
           changed += yieldOf(after) - yieldOf(before);
           save.stamps[day] = after;
@@ -363,7 +373,7 @@
     } catch { /* Malformed, truncated or excessively nested. Never apply a partial save. */ }
     throw Error('Not a valid Night Train backup. Your railway is unchanged.');
   }
-  return {key, stops, cars, islands, seasons, seasonOf, dayKey, fresh, collect, account, count, yieldOf, canBuild,
+  return {key, stops, sources, stamp, cars, islands, seasons, seasonOf, dayKey, fresh, collect, account, count, yieldOf, canBuild,
     column, size, total, limit, neighbours, isExtra, islandOf, stepOf, price, prerequisites,
     plan, left, cost, blocked, rating, solve, suggest, validPath, finish, random, maxFile, pack, unpack};
 });

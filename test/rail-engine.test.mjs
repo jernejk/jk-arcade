@@ -5,7 +5,7 @@ import Rail from '../rail-engine.js';
 const day = '2026-12-12';
 const journals = [
   {history:{[day]:{best:0},4:{best:321},'2026-12-13':{best:13},'2024-02-30':{best:6},'2024-19-90':{best:16}}},
-  {daily:{[day]:{moves:6,stars:2}}},
+  {days:{[day]:{m:6,s:2}}},
   {done:{[day]:2,'2026-12-11':0}},
   {games:{[day]:{best:43},'2026-12-11':{best:0}}},
 ];
@@ -26,6 +26,21 @@ test('bank each actual result once, including zero-point tides and ticket upgrad
   assert.equal(Rail.account(s).fuel,7);
   assert.equal(JSON.stringify(journals),original);
   assert.deepEqual(Rail.unpack(Rail.pack(s)),s);
+});
+
+test('a daily picture in the first Jewel Swap still earns the stamp, once',()=>{
+  const first=Rail.sources.length-1,old=Array(first+1).fill(null),s=Rail.fresh();
+  assert.deepEqual([Rail.sources[first].key,Rail.sources[first].stop],['jewel-swap:v3',1]);
+  old[first]={daily:{[day]:{moves:6,stars:3},'2026-12-11':{moves:0,stars:3}}};
+  assert.equal(Rail.stamp(old,1,day),'Sorted · ★★★');
+  assert.equal(Rail.stamp(old,1,'2026-12-11'),false);
+  assert.equal(Rail.collect(s,old,day),1);
+  assert.deepEqual(s.stamps,{[day]:2});
+  // The new edition's result for the same day changes the words, not the bank.
+  old[1]=journals[1];
+  assert.equal(Rail.stamp(old,1,day),'Made · ★★');
+  assert.equal(Rail.collect(s,old,day),0);
+  assert.equal(Rail.stamp([],1,day),false);
 });
 
 test('1,200 reproducible boards, all carriage effects, three stars and useful hints',()=>{
@@ -133,7 +148,7 @@ test('seeded calendars, gaps, journal retries, restores and branching choices re
   for(let seed=1;seed<=40;seed++) {
     const rng=Rail.random(seed*8701);
     let s=Rail.fresh();
-    const daily=[{history:{}},{daily:{}},{done:{}},{games:{}}];
+    const daily=[{history:{}},{days:{}},{done:{}},{games:{}}];
     let i=0;
     while(Rail.account(s).posted<42 && i<180) {
       const day=new Date(Date.UTC(2026,10,1+i++)).toISOString().slice(0,10);

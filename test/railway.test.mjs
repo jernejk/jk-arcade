@@ -173,7 +173,7 @@ for(const engine of ['chromium','webkit']) {
     await complete(p,42);
     assert.equal((await state(p)).excursions,1);
     await p.tap('#back');await p.tap('#back');
-    const gameData=['{"history":{"2026-12-12":{"best":0}}}','{"daily":{"2026-12-12":{"moves":32,"stars":2}}}',
+    const gameData=['{"history":{"2026-12-12":{"best":0}}}','{"days":{"2026-12-12":{"m":32,"s":2}}}',
       '{"done":{"2026-12-12":1}}','{"games":{"2026-12-12":{"best":99}}}'];
     await p.evaluate(data=>{
       Rail.stops.forEach(({key},i)=>localStorage.setItem(key,data[i]));

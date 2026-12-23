@@ -4,6 +4,19 @@ The launcher uses original illustrations created with the built-in image generat
 
 The following prompts generated the original source images. Keep the text and controls in the launcher separate from the artwork.
 
+## Jewel Swap
+
+[jewel-swap.webp](jewel-swap.webp) · [covers/jewel-swap.webp](covers/jewel-swap.webp). One picture at 1536×1024 from Codex image generation, with the game’s own butterfly as the reference, kept in [tools/film/art](../tools/film/art/jewel-swap.webp) for the trailer. The cover is a 16:10 crop. The banner goes out of focus and dark on the left for the launcher’s title. The earlier crystal cave cover is in the Git history.
+
+<details>
+<summary>Generation prompt</summary>
+
+```text
+Key art for a cosy jewel-matching puzzle game, wide 3:2 picture. Close view of a jeweller's bench at night, seen from slightly above. On deep teal-green velvet lies a large ornate butterfly brooch of polished yellow gold, in the right two thirds of the picture, turned a little so that it feels three-dimensional. Use the reference picture for its shape, its gold wires and the cut and colour of its stones: rounded square rubies, pear-shaped sapphires, square yellow citrines, round brilliant diamonds, triangular amethysts, plus a few emeralds. Most sockets are filled with sparkling faceted gems; about a dozen sockets on the right wing are still empty gold claws. A graceful swirling arc of loose gems rises from the lower left, flies through the air and streams into those empty sockets, each gem catching the light, a few of them blurred by speed, with a thin trail of golden dust. Warm lamp light from the upper left, brilliant fire and small star glints in the stones, real gold reflections, soft shadows on the velvet, shallow depth of field, rich deep colours. The upper left third stays calm and dark, just velvet and a few glowing dust motes. Finely rendered, luxurious and inviting. No text, no letters, no logo, no frame, no hands, no people.
+```
+
+</details>
+
 ## Nap Patch
 
 [nap-patch.webp](nap-patch.webp) · [covers/nap-patch.webp](covers/nap-patch.webp). One picture at 1536×1024 from Codex image generation, kept in [tools/film/art](../tools/film/art/nap-patch.webp) for the trailer. The cover is a 16:10 crop. The banner fades its left side into the dark for the launcher’s title. The earlier pixel-art koala cover is in the Git history.
@@ -71,7 +84,7 @@ All six frames have DIFFERENT COLOR PALETTES, uplifting playful vivid arcade gam
 
 ## Second cover sheet
 
-[piece-by-pixel.webp](covers/piece-by-pixel.webp) · [tumbleverse.webp](covers/tumbleverse.webp) · [loose-ends.webp](covers/loose-ends.webp) · [jewel-swap.webp](covers/jewel-swap.webp) · [shiftworks.webp](covers/shiftworks.webp) · [block-loop-shooter.webp](covers/block-loop-shooter.webp)
+[piece-by-pixel.webp](covers/piece-by-pixel.webp) · [tumbleverse.webp](covers/tumbleverse.webp) · [loose-ends.webp](covers/loose-ends.webp) · [shiftworks.webp](covers/shiftworks.webp) · [block-loop-shooter.webp](covers/block-loop-shooter.webp)
 
 <details>
 <summary>Generation prompt</summary>

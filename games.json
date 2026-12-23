@@ -1,5 +1,21 @@
 [
   {
+    "id": "jewel-swap",
+    "title": "Jewel Swap",
+    "pitch": "Match jewels and watch every one of them fly home into a brooch. There are 120 pieces in ten collections, a new one every day and a shop that shuts in ninety seconds.",
+    "controls": "Drag a jewel onto its neighbour, or tap both. Four in a line, a square, a corner and five in a line each make something special. Swap two specials with each other for something bigger.",
+    "url": "jewel-swap/",
+    "shot": "shots/jewel-swap.webp",
+    "surgeUrl": "https://jewel-swap-jk.surge.sh/",
+    "genre": "Puzzle",
+    "feature": "Match three and every jewel flies home into the brooch you are making.",
+    "accent": "#4fd1b0",
+    "playsOn": ["touch", "keyboard", "mouse"],
+    "video": "videos/jewel-swap.mp4",
+    "poster": "videos/jewel-swap.webp",
+    "v1": true
+  },
+  {
     "id": "nap-patch",
     "title": "Nap Patch",
     "pitch": "Tuck felt cats into a patchwork quilt without waking anybody. There are 120 quilts in ten rooms, a new one every night and a candle to race.",
@@ -159,16 +175,6 @@
     "url": "loose-ends/",
     "shot": "shots/loose-ends.webp",
     "surgeUrl": "https://jk-loose-ends.surge.sh/",
-    "genre": "Puzzle"
-  },
-  {
-    "id": "jewel-swap",
-    "title": "Jewel Swap",
-    "pitch": "Restore a picture one colour at a time. Lift clusters into the tray, slide jewels into matching sockets and let the colours flow home.",
-    "controls": "Lift or drag a group to the tray, then fill matching gaps. Hold to magnify. In Mothlight, hold a swap or slide the charged moth across colours to compare lanterns.",
-    "url": "jewel-swap/",
-    "shot": "shots/jewel-swap.webp",
-    "surgeUrl": "https://jewel-swap-jk.surge.sh/",
     "genre": "Puzzle"
   },
   {

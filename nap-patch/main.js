@@ -209,6 +209,14 @@ const shareNight = async day => {
   else if (how === 'failed') toast('Couldn’t share from this browser.');
 };
 const toast = text => { const el = h('div', {class: 'toast', role: 'status'}, text); document.body.append(el); setTimeout(() => el.remove(), 2200); };
+// Private browsing or a full disk: say so once, and keep it in the settings.
+let told = false;
+function unsaved() {
+  if (told) return;
+  told = true;
+  const el = h('div', {class: 'unsaved', role: 'alert'}, h('span', {}, 'This browser isn’t saving your quilts. They last until you close the page.'), h('button', {class: 'round shut', 'aria-label': 'Close', onclick: () => el.remove(), html: '<svg><use href="#i-close"/></svg>'}));
+  document.body.append(el);
+}
 async function playNight(day) {
   if (moving) return;
   const today = day === dayKey();
@@ -385,7 +393,8 @@ function frame(now) {
   skip = resting > 1.5 && !skip;
   if (skip) return;
   last = now;
-  const paused = !!document.querySelector('dialog[open]');
+  // Without a picture nobody can play, so time waits for the graphics card too.
+  const paused = scene.lost || !!document.querySelector('dialog[open]');
   moves.step(dt * hurry);
   if (!moves.busy) hurry = 1;
   if (view === 'play' && !paused) play.step_(dt);
@@ -430,6 +439,8 @@ async function start() {
   last = performance.now();
   requestAnimationFrame(frame);
   save.onnewer = outdated;
+  save.onfail = unsaved;
+  if (!save.works) unsaved();
   save.onchange = () => { behind = true; catchUp(); };
   const where = location.hash.slice(1), night = /^night-(.+)$/.exec(where)?.[1];
   if (!totals(data).sewn && !data.told.includes('learn') && !where) await playRoom(0, 0);
