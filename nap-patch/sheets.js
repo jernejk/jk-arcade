@@ -50,6 +50,7 @@ export function settings({data, save, turn, reset}) {
     row('Grey out taken squares', 'Off, you keep track yourself.', set.dim, on => { set.dim = on; }),
     row('Warn when a patch has nowhere left', '', set.warn, on => { set.warn = on; }),
     row('First tap calls a cat', 'Instead of sewing a cross.', set.tap === 'cat', on => { set.tap = on ? 'cat' : 'cross'; })),
+  !save.works && h('p', {class: 'soft'}, 'This browser isn’t saving your quilts. They last until you close the page.'),
   h('div', {class: 'links'}, felt('How to play', () => { hear.tap(); close('how'); }), h('a', {class: 'felt', href: 'v1/'}, 'Play version 1'), h('a', {class: 'felt', href: 'https://jernejk.github.io/jk-arcade/'}, 'More games'), felt('Start over', async () => {
     hear.tap();
     if (await sheet('Start over?', done => [h('p', {}, 'Every quilt, moon and cat you’ve met goes. This can’t be undone.'), h('div', {class: 'links'}, felt('Keep everything', () => done('no'), 'gold'), felt('Start over', () => done('yes'), 'red'))]) === 'yes') { close(); reset(); }

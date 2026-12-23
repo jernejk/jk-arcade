@@ -14,7 +14,7 @@ const pages = [
   'coinworks/index.html',
   'craterwake/index.html',
   'grokstone/index.html',
-  'jewel-swap/index.html', 'jewel-swap/mothlight.html',
+  'jewel-swap/index.html', 'jewel-swap/v1/index.html', 'jewel-swap/v1/mothlight.html',
   'kitebell/index.html',
   'leadlight/index.html', 'leadlight/garden.html',
   'loose-ends/index.html',

@@ -21,7 +21,8 @@ async function session(t, engine, {save, size = [402, 778], hash = '', debug = t
   const browser = await createRequire(import.meta.url)(resolve(directory, 'playwright'))[engine].launch({args: engine === 'chromium' ? ['--enable-unsafe-swiftshader', '--mute-audio'] : []});
   const context = await browser.newContext({viewport: {width: size[0], height: size[1]}, hasTouch: true, isMobile: true, ...extra}), page = await context.newPage(), errors = [];
   page.setDefaultTimeout(30000);
-  page.on('pageerror', e => errors.push(e.message));
+  // WebKit reports a sound that was still on its way when the page was left. The loader catches it.
+  page.on('pageerror', e => { if (!/\/sounds\/[\w-]+\.mp3 due to access control checks/.test(e.message)) errors.push(e.message); });
   page.on('request', r => { if (!r.url().startsWith(base) && /^https?:/.test(r.url())) errors.push('asked for ' + r.url()); });
   t.after(async () => { await browser.close(); disconnect(); assert.deepEqual(errors, []); });
   if (insets) await serveInsets(page, base);
@@ -443,6 +444,21 @@ for (const engine of engines) {
     assert.equal((await stored(page)).quilts['attic-1'], 3);
   });
 
+  test(engine + ' · a browser that keeps nothing says so', options, async t => {
+    const {page, context, base} = await session(t, engine, {save: veteran(1), insets: true});
+    await context.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await page.goto(base + 'nap-patch/?debug=2#attic-1');
+    await page.waitForFunction(() => globalThis.__nap && __nap.view !== 'wait');
+    await page.evaluate(() => { __nap.data.told.push('x'); __nap.save.flush(); });
+    assert.match(await page.locator('.unsaved[role=alert]').textContent(), /isn’t saving your quilts/);
+    for (const target of TARGETS) {
+      const inset = await setPose(page, target), [l, top, r, b, w, h] = await page.evaluate(() => { const r = document.querySelector('.unsaved button').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; });
+      assert.ok(r - l >= 43.9 && b - top >= 43.9 && l >= inset.left && top >= inset.top && r <= w - inset.right && b <= h - inset.bottom, `${target.name}: ${[l, top, r, b]} of ${[w, h]}`);
+    }
+    await page.locator('.unsaved button').tap();
+    assert.equal(await page.locator('.unsaved').count(), 0);
+  });
+
   test(engine + ' · tonight’s quilt, the calendar and the candle', options, async t => {
     const {page} = await session(t, engine, {save: veteran(20)});
     await view(page, 'home');
@@ -454,10 +470,11 @@ for (const engine of engines) {
     await page.waitForSelector('#done:not([hidden])');
     const day = await page.evaluate(() => __nap.play.job.day);
     assert.equal((await stored(page)).nights[day], 7);
+    const met = await page.evaluate(() => __nap.data.met.length);
     await page.getByRole('button', {name: 'Good night'}).tap();
     await view(page, 'home');
     // Everybody who has earned a place turns up, one card each.
-    for (const met = await page.evaluate(() => __nap.data.met.length); await page.locator('dialog[open]').waitFor({timeout: 1500}).then(() => true, () => false);) {
+    while (await page.locator('dialog[open]').waitFor({timeout: 1500}).then(() => true, () => false)) {
       await page.getByRole('button', {name: 'Welcome home'}).tap();
       assert.ok(await page.evaluate(() => __nap.data.met.length) > met);
     }

@@ -24,7 +24,7 @@ Finish a daily game through the station and return in the same browser and site.
 | --- | --- | --- |
 | Night local | Start the game | Standard rails |
 | Reef glass | Finish a daily tide | Water costs one rail |
-| Ruby salon | Sort a daily jewel picture | Gain one rail at each star |
+| Ruby salon | Make a daily brooch in Jewel Swap | Gain one rail at each star |
 | Air post | Deliver daily Sky Mail | Gain two rails at the gift |
 | Clockwork | Clear daily Key Pals | Pass locks without a key |
 | Moon sleeper | Earn a ticket | One extra rail |

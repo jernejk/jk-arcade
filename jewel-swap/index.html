@@ -1,38 +1,27 @@
 <!doctype html>
-<html lang="en" data-theme="midnight">
-  <head>
-    <meta charset="utf-8" />
-<meta name="robots" content="noindex, nofollow">
-    <title>Jewel Swap · Picture sorting</title>
-    <script>
-      // Preserve links to the separate bonus game without changing picture bookmarks.
-      if (/^#(?:mothlight|daily|garden-\d+)$/.test(location.hash) &&
-          !/(?:^|[?&])(?:classic|mode=classic|journey|picture|level|gallery)(?:[=&]|$)/.test(location.search)) {
-        location.replace('./mothlight.html' + location.search + location.hash);
-      }
-    </script>
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#171528" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Jewel Swap" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <!-- iOS reads none of the manifest icons; this link is the home-screen tile. -->
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <script type="module" crossorigin src="./assets/index-DYiuu1Jk.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DrR_EpMN.css">
-    <link rel="stylesheet" href="./classic.css">
-    <script defer src="./gems.js"></script>
-    <script defer src="./garden.js"></script>
-    <script defer src="./guides.js"></script>
-    <script defer src="./postcard.js"></script>
-    <script defer src="./classic.js"></script>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jewel Swap</title>
+<meta name="description" content="Match jewels and watch every one of them fly home into a brooch. 120 pieces to make, a new one every day, and a shop that shuts in ninety seconds.">
+<meta name="theme-color" content="#0d0912">
+<meta property="og:title" content="Jewel Swap">
+<meta property="og:description" content="Every jewel you match goes into the brooch.">
+<meta property="og:image" content="https://jernejk.github.io/jk-arcade/art/covers/jewel-swap.webp">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="art/icon-192.png">
+<link rel="apple-touch-icon" href="art/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jewel Swap">
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// The first edition kept its garden and its gallery at these addresses.
+if (/^#(mothlight|gallery|cabinet|home)$/.test(location.hash)) location.replace('v1/' + location.hash);
+</script>
+<script type="module" src="main.js"></script>
 <script data-jk-tap-guard>
 // JK Arcade tap guard v2. The source is jk-arcade/tap-guard.js; jk-arcade/test/tap-guard.cjs inlines it.
 // iOS Safari can zoom the page when taps land close together in quick succession, even where
@@ -124,93 +113,55 @@
   }, { passive: false });
 })();
 </script>
-  </head>
-  <body>
-    <canvas id="valley" aria-hidden="true"></canvas>
-    <a id="return" href="./mothlight.html"><img src="moth.svg" alt="">Mothlight</a>
-    <div class="crest"><img src="moth.svg" alt=""><b>Jewel Swap</b><span>Picture studio</span></div>
-    <header>
-      <button id="home-open" class="icon-btn" aria-label="Home" title="Home">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></svg>
-      </button>
-      <div class="titles">
-        <span id="title">Jewel Swap</span>
-        <span id="subtitle"></span>
-      </div>
-      <button id="options" class="icon-btn" title="Classic controls and settings" aria-label="Classic controls and settings">?</button>
-    </header>
-    <div id="summary">
-      <span id="stats"></span>
-      <span id="palette" role="img"></span>
-      <span id="percentage"></span>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.4 5.1.1-1.7-.1-1.7-2.3-.7-.7-1.6 1.1-2.1-2.4-2.4-2.1 1.1-1.6-.7-.7-2.3h-3.4l-.7 2.3-1.6.7-2.1-1.1-2.4 2.4 1.1 2.1-.7 1.6-2.3.7-.1 1.7.1 1.7 2.3.7.7 1.6-1.1 2.1 2.4 2.4 2.1-1.1 1.6.7.7 2.3h3.4l.7-2.3 1.6-.7 2.1 1.1 2.4-2.4-1.1-2.1.7-1.6Z" fill="currentColor" fill-rule="evenodd"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M2.5 7H7V5.5h14.5V9.2c-3.2.2-5.2 1.2-5.6 2.9-.3 1.4.4 2.4 1.9 3.1l1.7.8v2.5h-12V16l1.7-.8c1.5-.7 2.2-1.7 1.9-3.1C10.7 10.3 3.6 10.7 2.5 7Z" fill="currentColor"/></symbol>
+</svg>
+<canvas id="stage" tabindex="0" role="application" aria-label="The tray. Arrow keys move, Space picks up a jewel, then an arrow swaps it. H gives a hint."></canvas>
+<div id="ui" data-view="wait">
+  <section id="home" aria-label="The cabinet">
+    <h1 class="sr">Jewel Swap</h1>
+    <div id="holes"></div>
+    <button id="shop" class="round" aria-label="Workshop"><svg><use href="#i-shop"/></svg></button>
+    <button id="gear" class="round" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    <div id="plate">
+      <button id="room-back" class="round" aria-label="Previous collection"><svg><use href="#i-back"/></svg></button>
+      <div><h2 id="room-name"></h2><p id="room-count"></p></div>
+      <button id="room-next" class="round" aria-label="Next collection"><svg><use href="#i-next"/></svg></button>
     </div>
-    <div id="progress" aria-hidden="true"><i id="progress-fill"></i></div>
-    <div id="stage">
-      <canvas id="canvas" aria-label="Puzzle board"></canvas>
-      <canvas id="guides" aria-hidden="true" hidden></canvas>
+    <div id="deck">
+      <button id="today" class="plate"><small>Every day</small><span>Today</span></button>
+      <button id="go" class="plate brass"><small></small><span></span></button>
+      <button id="rush" class="plate"><small>90 s</small><span>Rush</span></button>
     </div>
-    <div id="carrying" aria-hidden="true" hidden></div>
-    <canvas id="lens" width="192" height="192" hidden aria-hidden="true"></canvas>
-    <div id="guide-line">
-      <div id="toast" role="status" aria-live="polite"></div>
-      <div id="flow-progress" hidden></div>
+  </section>
+  <section id="bench" aria-label="The bench">
+    <button id="leave" class="round" aria-label="Back to the cabinet"><svg><use href="#i-back"/></svg></button>
+    <button id="gear-play" class="round" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    <div id="label">
+      <h2 id="name"></h2>
+      <p id="state"><span id="marks" role="img"><i></i><i></i><i></i></span><span id="moves"></span></p>
+      <div id="clock" hidden><span><i></i></span><b></b></div>
     </div>
-    <footer>
-      <button id="undo" class="tool" title="Undo the last move">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
-        <span>Undo</span>
-      </button>
-      <button id="hint" class="tool" title="Show a strong move">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6" /><path d="M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
-        <span>Hint</span>
-      </button>
-      <button id="flow" title="Send home every jewel that can go">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c2.5-2 4.5-2 7 0s4.5 2 7 0" /><path d="M5 15c2.5-2 4.5-2 7 0s4.5 2 7 0" /></svg>
-        <span>Flow</span> <b id="flow-count"></b>
-      </button>
-      <button id="lift" hidden title="Hold to see which jewels fit on the tray">Lift</button>
-      <button id="restart" class="tool" title="Start this picture again">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v5h5" /></svg>
-        <span>Restart</span>
-      </button>
-    </footer>
-    <dialog id="tips" aria-labelledby="tip-heading">
-      <h2 id="tip-heading">Sort the picture</h2>
-      <p>Match jewels to the colours underneath. Neighbours move together, even diagonally. Hold and slide to magnify, then release on a jewel to select its group.</p>
-      <p><strong>Drag a group to the tray</strong> or tap it and press Lift. Hold Lift to see which jewels fit. Drag to a matching socket or tap it. Mint rings show what moves. Gold rings show where it lands.</p>
-      <p>Flow sends home every jewel it can. Each colour you finish lights a star above the picture and opens tray space. Fewer lifts earn more stars. A hint costs the third star.</p>
-      <div class="settings">
-        <button id="facets"></button><button id="motion"></button>
-        <button id="sounds"></button><button id="symbols"></button>
-      </div>
-      <div class="settings"><button id="collection">All pictures</button><button class="primary" id="close-tips">Resume</button></div>
-    </dialog>
-    <div id="home" class="screen" role="dialog" aria-modal="true" aria-label="Home"></div>
-    <div id="gallery" class="screen" role="dialog" aria-modal="true" aria-label="Picture gallery"></div>
-    <div id="cabinet" class="screen" role="dialog" aria-modal="true" aria-label="Jewel box"></div>
-    <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="win-title">
-      <div id="card">
-        <canvas id="win-picture" aria-hidden="true"></canvas>
-        <h2 id="win-title">Complete</h2>
-        <div id="win-stars" aria-hidden="true"></div>
-        <p id="win-sub"></p>
-        <p id="win-unlock"></p>
-        <button id="make-print">✧ Frame this picture</button>
-        <div class="row">
-          <button id="win-next" class="primary">Next</button>
-          <button id="win-again">Replay</button>
-          <button id="win-home">Home</button>
-        </div>
-      </div>
-    </div>
-    <dialog id="print" aria-label="Picture postcard">
-      <canvas width="1080" height="1350" id="print-art" role="img" aria-label="Your finished jewel picture"></canvas>
-      <div id="replay" hidden>
-        <button id="watch" type="button">Watch</button>
-        <input id="timeline" type="range" min="0" step="1" aria-label="Picture restoration">
-        <span id="replay-progress"></span>
-      </div>
-      <div><button id="paper">Change frame</button><a id="save-print" title="Save the finished picture" download>Save PNG</a><button id="print-close">Done</button></div>
-    </dialog>
-  </body>
+    <div id="chips" aria-hidden="true"></div>
+    <p id="note" role="status" hidden></p>
+    <i id="hand" aria-hidden="true" hidden></i>
+  </section>
+  <section id="done" aria-label="Finished">
+    <h2></h2>
+    <p id="score"></p>
+    <p id="line"></p>
+    <div id="row"></div>
+  </section>
+  <div id="floats" aria-hidden="true"></div>
+  <p id="wait"><i></i><span>Laying out the velvet…</span></p>
+</div>
+<div id="speak" class="sr" aria-live="polite"></div>
+<noscript>Jewel Swap needs JavaScript.</noscript>
+</body>
 </html>

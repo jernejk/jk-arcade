@@ -5,10 +5,11 @@
 //               Without a rule a tab only writes the values it changed itself.
 //   version     the `v` this release writes. A save from a later release is never written over.
 //
-// `onchange` hears that another tab saved something and `data` now has it.
+// `onchange` hears that another tab saved something and `data` now has it. `onfail` hears that the
+// browser keeps nothing: the game goes on, but should say so.
 export function openStore(key, {mend, rules = {}, version = Infinity, storage = safeStorage()}) {
   const parse = text => { try { return JSON.parse(text ?? 'null'); } catch { return null; } };
-  const later = raw => plain(raw).v > version, box = {data: {}, works: true, newer: false, onnewer: null, onchange: null};
+  const later = raw => { const {v} = plain(raw); return typeof v === 'number' && v > version; }, box = {data: {}, works: !!storage, newer: false, onnewer: null, onchange: null, onfail: null};
   // `seen` is the text in storage when we last looked, `was` the same save as this tab reads it.
   let seen = null, timer = 0;
   try { seen = storage?.getItem(key) ?? null; } catch { box.works = false; }
@@ -39,6 +40,7 @@ export function openStore(key, {mend, rules = {}, version = Infinity, storage = 
         box.works = true;
       }
     } catch { box.works = false; }
+    if (!box.works) box.onfail?.();
     if (changed) box.onchange?.();
   };
   box.save = () => { timer ||= setTimeout(box.flush, 250); };

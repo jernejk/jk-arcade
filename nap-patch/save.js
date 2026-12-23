@@ -20,7 +20,7 @@ export function mend(raw) {
     told: listOf(s.told, v => typeof v === 'string' && v.length < 20, 40),
     room: whole(s.room, 0, ROOMS.length - 1),
     set: {sfx: flag(set.sfx, true), music: flag(set.music, true), dim: flag(set.dim, true), warn: flag(set.warn, true), tap: oneOf(set.tap, ['cross', 'cat'])},
-    open: mapOf(open, id => id.length < 24, v => { const o = plain(v); return Array.isArray(o.cats) ? {cats: listOf(o.cats, cell, 40), crosses: listOf(o.crosses, cell, 144), time: amount(o.time, 0, 1e6), woke: flag(o.woke, false), hinted: flag(o.hinted, false)} : undefined; }, 60),
+    open: mapOf(open, id => id.length < 24, v => { const o = plain(v); return Array.isArray(o.cats) ? {cats: listOf(o.cats, cell, 40), crosses: listOf(o.crosses, cell, 144), time: amount(o.time, 0, 1e6), woke: flag(o.woke, false), hinted: flag(o.hinted, false)} : undefined; }, 2000),
   };
 }
 // Two open tabs: moons and cats add up, and an unfinished quilt keeps what either of them did.
