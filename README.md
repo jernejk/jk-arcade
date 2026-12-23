@@ -16,13 +16,18 @@ Older games made again from the start. Version 1 stays playable, with your saves
 
 | Watch | Play |
 |---|---|
-| [![Cats landing on a patchwork quilt](videos/nap-patch-preview.webp)](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) | **[Nap Patch](https://jernejk.github.io/jk-arcade/nap-patch/)**<br>Tuck felt cats into a quilt, one in every row, column and patch, without letting any two touch. 120 quilts sew themselves into ten pictures. There is a new quilt every night and a candle to race.<br>[Trailer](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) · [Version 1](https://jernejk.github.io/jk-arcade/nap-patch/v1/) · [How it’s made](nap-patch/README.md) |
+| [![A cord slides off a china hen and winds onto a spool](videos/loose-ends-preview.webp)](https://jernejk.github.io/jk-arcade/videos/loose-ends.mp4) | **[Loose Ends](https://jernejk.github.io/jk-arcade/loose-ends/)**<br>Every figure on the shelf is wound up in cords. Take them off in the right order: three of a colour fill a spool, and the rest wait on a few pegs. The last cord brings out the glaze. 36 figures with three knots each, a new one every day and an endless basket. |
+| [![Jewels flying into a butterfly brooch](videos/jewel-swap-preview.webp)](https://jernejk.github.io/jk-arcade/videos/jewel-swap.mp4) | **[Jewel Swap](https://jernejk.github.io/jk-arcade/jewel-swap/)**<br>Match three, and every jewel flies home into the brooch you are making. A finished colour leaves the tray, so each piece ends in an avalanche. 120 pieces in ten collections, a new one every day and a race against closing time.<br>[Trailer](https://jernejk.github.io/jk-arcade/videos/jewel-swap.mp4) · [Version 1](https://jernejk.github.io/jk-arcade/jewel-swap/v1/) · [How it’s made](jewel-swap/README.md) |
+| [![Sleepy felt animals landing on a patchwork quilt](videos/nap-patch-preview.webp)](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) | **[Nap Patch](https://jernejk.github.io/jk-arcade/nap-patch/)**<br>Tuck sleepy felt animals into a quilt, one in every row, column and patch, without letting any two touch. Thirty-two friends move in, from koalas and otters to one very tired numbat. 120 quilts sew themselves into ten pictures. There is a new quilt every night and a candle to race.<br>[Trailer](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) · [Version 1](https://jernejk.github.io/jk-arcade/nap-patch/v1/) · [How it’s made](nap-patch/README.md) |
 
 ## Every game
 
 | Game | Play |
 |---|---|
-| Nap Patch — tuck felt cats into a patchwork quilt without waking anybody | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
+| Loose Ends — unwind the cords from 36 china figures in the right order | [loose-ends/](https://jernejk.github.io/jk-arcade/loose-ends/) |
+| Agentic Attack — four AI coding agents shoot skills off a very long worm, in runs of two to fifteen minutes (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
+| Jewel Swap — match jewels and watch each one fly home into a brooch | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
+| Nap Patch — tuck koalas, otters and a few cats into a patchwork quilt without waking anybody | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Coinworks — crack leaking vaults, then melt your coin factory down for boosts that last | [coinworks/](https://jernejk.github.io/jk-arcade/coinworks/) |
 | Kitebell — catch a returning bell across 27 rooftops or play a 32-note melody in Chime Rush | [kitebell/](https://jernejk.github.io/jk-arcade/kitebell/) |
 | Wickwake Isles — fly a paper glider through a folded city and skim the rooftops for sparks | [wickwake-isles/](https://jernejk.github.io/jk-arcade/wickwake-isles/) |
@@ -31,11 +36,8 @@ Older games made again from the start. Version 1 stays playable, with your saves
 | Craterwake — two wind-up rivals on the Saltpan Twins | [craterwake/](https://jernejk.github.io/jk-arcade/craterwake/) |
 | Squash & Merge — ship PRs in fours past picky desk-bot reviewers before the merge queue jams | [squash-merge/](https://jernejk.github.io/jk-arcade/squash-merge/) |
 | Clinkwell — flip coins through moon gates on 12 pinball tables or return to Mint Trials, Classic and Continuous | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
-| Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Piece by Pixel — plan a Sky Mail delivery or rebuild a pixel-art postcard | [piece-by-pixel/](https://jernejk.github.io/jk-arcade/piece-by-pixel/) |
 | Tumbleverse — land stars, protect Pip and flip bells in 42 stages, daily puzzles and Classic free play | [tumbleverse/](https://jernejk.github.io/jk-arcade/tumbleverse/) |
-| Loose Ends — untangle porcelain shapes wrapped in arrow cords | [loose-ends/](https://jernejk.github.io/jk-arcade/loose-ends/) |
-| Jewel Swap — lift a few jewels and let the rest flow home in a chain reaction | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
 | Shiftworks — draft a machine a shift and out-earn a climbing quota | [shiftworks/](https://jernejk.github.io/jk-arcade/shiftworks/) |
 | Block Loop Shooter — chain two tracks at 36 Switchyard stations or drain the original 60 bead loops | [block-loop-shooter/](https://jernejk.github.io/jk-arcade/block-loop-shooter/) |
 | Leadlight — grow flowers with coloured light in 30 gardens or slide panes out of the original windows | [leadlight/](https://jernejk.github.io/jk-arcade/leadlight/) |
@@ -44,7 +46,7 @@ Older games made again from the start. Version 1 stays playable, with your saves
 | Prism Pop Painter — fill in pixel art with jewel bubbles | [prism-pop-painter-20260613.surge.sh](https://prism-pop-painter-20260613.surge.sh/#play) |
 | The Curator of Impossibilities — explore a cosmic museum and choose an ending | [curator-of-impossibilities.surge.sh](https://curator-of-impossibilities.surge.sh/) |
 
-[Nap Patch](./nap-patch/README.md), [Coinworks](./coinworks/README.md), Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Block Loop Shooter Switchyard, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
+[Loose Ends](./loose-ends/README.md), [Jewel Swap](./jewel-swap/README.md), [Nap Patch](./nap-patch/README.md), [Coinworks](./coinworks/README.md), Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Block Loop Shooter Switchyard, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
 
 ## Three new campaigns
 
@@ -72,4 +74,4 @@ A game that has been made again sets `"v1": true` and keeps its first edition in
 
 ## Licences
 
-No licence is granted for the games, art or code in this repo yet; ask before reusing anything. Third-party notices for bundled libraries and fonts are in [`licences/`](licences/), next to each game's own font notices (`fonts/OFL-Bungee.txt`, `tumbleverse/fonts/OFL.txt`, `nap-patch/fonts/OFL-Nunito.txt`, `grokstone/fonts/OFL-Calistoga.txt`).
+No licence is granted for the games, art or code in this repo yet; ask before reusing anything. Third-party notices for bundled libraries and fonts are in [`licences/`](licences/), next to each game's own font notices (`fonts/OFL-Bungee.txt`, `tumbleverse/fonts/OFL.txt`, `nap-patch/fonts/OFL-Nunito.txt`, `jewel-swap/fonts/`, `grokstone/fonts/OFL-Calistoga.txt`).

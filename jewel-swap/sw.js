@@ -1,36 +1,18 @@
-// Jewel Swap only. Bump on any change, including the editable game scripts.
-const VERSION = 'picture-studio-9';
-const CACHE = 'jewel-swap-' + VERSION;
-const PRECACHE = [
-  './', './index.html', './classic.html', './mothlight.html', './manifest.webmanifest',
-  './apple-touch-icon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  './icon-maskable.svg', './icon.svg', './assets/index-DYiuu1Jk.js', './assets/index-DrR_EpMN.css',
-  './gems.js', './garden.js', './flight.js', './night.css', './light.js', './moth.svg',
-  './classic.js', './classic.css', './guides.js', './postcard.js', './fonts/bricolage.woff2'
-];
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE)
-    .then(c => c.addAll(PRECACHE.map(file => new Request(file, {cache:'reload'}))))
-    .then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys
-    .filter(key => /^jewel-swap-(?:[a-f0-9]{12}|(?:mothlight|picture-studio)-\d+)$/.test(key) && key !== CACHE)
-    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', e => {
-  const req=e.request, url=new URL(req.url);
-  if(req.method!=='GET' || !url.href.startsWith(self.registration.scope))return;
-  const file='./'+url.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if(!PRECACHE.includes(file))return;
-  e.respondWith((async()=>{
-    const cache=await caches.open(CACHE);
-    if(req.mode==='navigate'){
-      try{
-        const res=await fetch(req);
-        if(res.ok)return res;
-      }catch{}
-    }
-    return (await cache.match(req,{ignoreSearch:true,ignoreVary:true})) || fetch(req);
-  })());
+/* Jewel Swap offline. Raise the version with every release. */
+importScripts('kit/sw-kit.js');
+const ROOMS = ['garden', 'wings', 'sea', 'orchard', 'aviary', 'toybox', 'sky', 'forest', 'masquerade', 'legends'];
+const takes = (name, n) => Array.from({length: n}, (_, i) => `sounds/${name}-${i + 1}.mp3`), sounds = names => names.map(name => `sounds/${name}.mp3`);
+serveGame({
+  name: 'jewel-swap', version: '2.0.0', first: [/^jewel-swap-(?:[a-f0-9]{12}(?:-tap\d+)?|(?:mothlight|picture-studio)-\d+)$/], stay: true,
+  core: [
+    'style.css', 'main.js', 'play.js', 'rules.js', 'show.js', 'scene.js', 'jewels.js', 'gold.js', 'bench.js', 'fx.js', 'cabinet.js', 'pieces.js', 'days.js', 'save.js', 'layout.js', 'sheets.js', 'sounds.js',
+    'pieces.json', 'days.json', 'title.json', 'manifest.webmanifest', 'kit/gl.js', 'kit/motion.js', 'kit/page.js', 'kit/sound.js', 'kit/store.js',
+    'fonts/fraunces.woff2', 'fonts/instrument-sans.woff2', 'art/gold/title.webp', 'art/gold/garden.webp', 'art/icon-192.png',
+  ],
+  rest: [
+    'classic.html', 'mothlight.html', ...takes('tap', 2), ...takes('land', 6), ...takes('swap', 4), ...takes('pick', 3), ...takes('no', 3), ...takes('match', 4), ...takes('crystal', 3), ...takes('set', 4), ...sounds(['open', 'tray', 'vib', 'bass']),
+    ...ROOMS.slice(1).map(room => `art/gold/${room}.webp`),
+    ...takes('made', 3), ...takes('beam', 3), ...takes('burst', 3), ...takes('thaw', 3), ...takes('crack', 3), ...takes('dust', 2), ...takes('wing', 3), ...takes('slide', 2), ...takes('star', 3), ...takes('tick', 2), ...takes('brush', 5),
+    ...sounds(['prism', 'geode', 'tip', 'stir', 'back', 'home', 'rise', 'done', 'unlock', 'bell', 'close', 'ride', 'hat', 'pizz', 'clar', 'flute', 'bow', 'glock']), 'art/icon-180.png', 'art/icon-512.png', 'art/icon-mask.png',
+  ],
 });

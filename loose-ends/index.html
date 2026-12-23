@@ -1,16 +1,23 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-<meta name="robots" content="noindex, nofollow">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#1b2a4a" />
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <title>Loose Ends</title>
-    <script type="module" crossorigin src="./assets/index-i7qd58gS.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D5iiXDyv.css">
-    <link rel="stylesheet" href="./trace.css">
-    <script type="module" src="./trace.mjs"></script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loose Ends</title>
+<meta name="description" content="Unwind the china. Pull each cord off a wrapped-up figure and onto a spool of its colour, before the pegs run out. 108 knots, a new one every day, and a basket that never ends.">
+<meta name="theme-color" content="#bfd3c6">
+<meta property="og:title" content="Loose Ends">
+<meta property="og:description" content="Something is under all that cord. Pull it off in the right order.">
+<meta property="og:image" content="https://jernejk.github.io/jk-arcade/art/covers/loose-ends.webp">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="art/icon-192.png">
+<link rel="apple-touch-icon" href="art/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Loose Ends">
+<link rel="preload" href="fonts/calistoga.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
 <script data-jk-tap-guard>
 // JK Arcade tap guard v2. The source is jk-arcade/tap-guard.js; jk-arcade/test/tap-guard.cjs inlines it.
 // iOS Safari can zoom the page when taps land close together in quick succession, even where
@@ -102,9 +109,50 @@
   }, { passive: false });
 })();
 </script>
-  </head>
-  <body>
-    <canvas id="stage"></canvas>
-    <div id="ui"></div>
-  </body>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.4 5.1.1-1.7-.1-1.7-2.3-.7-.7-1.6 1.1-2.1-2.4-2.4-2.1 1.1-1.6-.7-.7-2.3h-3.4l-.7 2.3-1.6.7-2.1-1.1-2.4 2.4 1.1 2.1-.7 1.6-2.3.7-.1 1.7.1 1.7 2.3.7.7 1.6-1.1 2.1 2.4 2.4 2.1-1.1 1.6.7.7 2.3h3.4l.7-2.3 1.6-.7 2.1 1.1 2.4-2.4-1.1-2.1.7-1.6Z" fill="currentColor" fill-rule="evenodd"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 4.5 4 9l4.5 4.5M4.5 9H14a5.5 5.5 0 0 1 0 11h-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hint" viewBox="0 0 24 24"><path d="M12 3a6.5 6.5 0 0 0-3.9 11.7c.7.6 1.1 1.3 1.2 2.1h5.4c.1-.8.5-1.5 1.2-2.1A6.5 6.5 0 0 0 12 3Zm-2.4 15.8h4.8M10.6 21.2h2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10.5V8a5 5 0 0 1 10 0v2.5M5.5 10.5h13v9.5h-13z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+</svg>
+<div id="ui" data-view="wait">
+  <canvas id="stage" tabindex="0" role="application" aria-label="The figure in its cords. Arrow keys turn it, N picks the next free cord, Enter pulls it, Z goes back, H gives a hint."></canvas>
+  <section id="home" aria-label="The shelves">
+    <div id="scroll">
+      <header id="top"><h1><img src="art/title.webp" width="560" height="190" alt="Loose Ends"></h1></header>
+      <div id="shelves"></div>
+    </div>
+    <div id="deck">
+      <button id="today" class="plate"><small>Every day</small><span>Today</span></button>
+      <button id="go" class="plate main"><small></small><span></span></button>
+      <button id="basket" class="plate"><small>Endless</small><span>Basket</span></button>
+      <button id="gear" class="plate" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    </div>
+  </section>
+  <section id="table" aria-label="The table">
+    <button id="leave" class="round" aria-label="Back to the shelves"><svg><use href="#i-back"/></svg></button>
+    <button id="gear-play" class="round" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    <div id="label"><h2 id="name"></h2><p id="state"></p></div>
+    <button id="undo" class="plate icon"><svg><use href="#i-undo"/></svg><span>Back</span></button>
+    <p id="count" aria-hidden="true"></p>
+    <button id="hint" class="plate icon"><svg><use href="#i-hint"/></svg><span>Hint</span></button>
+    <div id="note" role="status" hidden></div>
+    <i id="hand" aria-hidden="true" hidden></i>
+  </section>
+  <section id="done" aria-label="Finished">
+    <h2></h2>
+    <ul id="score"></ul>
+    <p id="line"></p>
+    <div id="row"></div>
+  </section>
+  <p id="wait"><i></i><span>Winding the cords…</span></p>
+</div>
+<div id="speak" class="sr" aria-live="polite"></div>
+<noscript>Loose Ends needs JavaScript.</noscript>
+</body>
 </html>

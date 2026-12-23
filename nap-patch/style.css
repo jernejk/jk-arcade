@@ -153,7 +153,14 @@ dialog::backdrop { background: #0d0620b8; }
 .album .puss { width: 62px; height: 62px; }
 .album .away .puss { filter: brightness(0) opacity(.2); }
 .album .away { color: #8b7690; }
-/* The cats scroll by themselves, so the card below never lies on one of them. */
+/* A big crowd scrolls by itself, so its title and button are always there. */
+.sheet:has(> .crowd) { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+.sheet:has(> .crowd) > :not(.crowd) { flex: none; }
+.crowd { flex: 0 1 auto; min-height: 0; align-self: stretch; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; margin: 0 -10px 8px; padding: 2px 10px; }
+.crowd span { display: grid; justify-items: center; font-size: 12.5px; font-weight: 800; }
+.crowd > span { width: 78px; }
+.crowd .puss { width: 66px; height: 66px; }
+/* The friends scroll by themselves, so the card below never lies on one of them. */
 .sheet:has(> #about) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
 .sheet > .album { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; margin: 0 -18px; padding: 2px 18px 12px; scroll-padding: 8px 0 12px; }
 #about { flex: none; margin: 0 -18px; padding: 11px 20px 13px; background: #fbe6bd; text-align: center; min-height: 74px; border-top: 2px dashed #38203f2b; }
@@ -168,6 +175,9 @@ dialog::backdrop { background: #0d0620b8; }
 .monthly { display: flex; align-items: center; justify-content: space-between; font-weight: 900; }
 .monthly .round { background: #38203f14; color: var(--ink); box-shadow: none; width: 44px; height: 44px; }
 .toast { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 9; padding: 9px 18px; border-radius: 99px; background: #fff3da; color: var(--ink); box-shadow: 0 5px 18px #0008; animation: rise .25s; pointer-events: none; max-width: 88vw; text-align: center; }
+.unsaved { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 8px); right: calc(env(safe-area-inset-right, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 9; max-width: 400px; margin: 0 auto; display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 18px; border-radius: 18px; background: #fff3da; color: var(--ink); font-size: 14px; line-height: 1.35; box-shadow: 0 5px 18px #0008; pointer-events: auto; }
+.unsaved span { flex: 1; }
+.unsaved .shut { flex: none; width: 44px; height: 44px; background: #38203f14; color: var(--ink); box-shadow: none; }
 
 /* A phone on its side: put things next to each other instead of below. */
 @media (min-width: 560px) and (max-height: 500px) {

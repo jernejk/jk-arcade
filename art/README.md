@@ -4,15 +4,36 @@ The launcher uses original illustrations created with the built-in image generat
 
 The following prompts generated the original source images. Keep the text and controls in the launcher separate from the artwork.
 
-## Nap Patch
+## Agentic Attack
 
-[nap-patch.webp](nap-patch.webp) · [covers/nap-patch.webp](covers/nap-patch.webp). One picture at 1536×1024 from Codex image generation, kept in [tools/film/art](../tools/film/art/nap-patch.webp) for the trailer. The cover is a 16:10 crop. The banner fades its left side into the dark for the launcher’s title. The earlier pixel-art koala cover is in the Git history.
+[agentic-attack.webp](agentic-attack.webp) · [covers/agentic-attack.webp](covers/agentic-attack.webp). Both are put together from the game’s own sprites: Claude on the Harness, the worm, its coins and two skills, in front of the title screen’s sunset. The banner keeps its left side clear for the launcher’s title. The earlier pixel-art cover is in the Git history.
+
+## Loose Ends
+
+[loose-ends.webp](loose-ends.webp) · [covers/loose-ends.webp](covers/loose-ends.webp). Nothing here is painted: `node loose-ends/tools/bake.mjs` photographs the game’s own figures on a shelf, five of them glazed, one still wound up, with a basket of rope. The same picture at 1536×1024 is in [tools/film/art](../tools/film/art/loose-ends.webp) for the trailer. The banner keeps its left side dark for the launcher’s title. The earlier pixel-art cover, from the second sheet below, is in the Git history.
+
+## Jewel Swap
+
+[jewel-swap.webp](jewel-swap.webp) · [covers/jewel-swap.webp](covers/jewel-swap.webp). One picture at 1536×1024 from Codex image generation, with the game’s own butterfly as the reference, kept in [tools/film/art](../tools/film/art/jewel-swap.webp) for the trailer. The cover is a 16:10 crop. The banner goes out of focus and dark on the left for the launcher’s title. The earlier crystal cave cover is in the Git history.
 
 <details>
 <summary>Generation prompt</summary>
 
 ```text
-Key art for a cosy puzzle game, landscape. Seen from above at a slight angle: a big puffy patchwork quilt with large square patches in many different fabrics (gingham, polka dots, stripes, little flowers, stars, in warm red, mustard, teal, cream, plum and navy), stitched seams. Six chubby needle-felted wool cats from the reference image (ginger tabby, blue-grey, tuxedo, calico, cream siamese, a midnight-blue cat with embroidered stars) each fast asleep, curled into a round ball, spaced well apart on separate patches. Warm lamp glow from the upper left, deep indigo night around the edges, small soft floating letter-free dream sparkles. Rich colour, crisp felt fibres, shallow depth of field. No text, no letters, no people, no border.
+Key art for a cosy jewel-matching puzzle game, wide 3:2 picture. Close view of a jeweller's bench at night, seen from slightly above. On deep teal-green velvet lies a large ornate butterfly brooch of polished yellow gold, in the right two thirds of the picture, turned a little so that it feels three-dimensional. Use the reference picture for its shape, its gold wires and the cut and colour of its stones: rounded square rubies, pear-shaped sapphires, square yellow citrines, round brilliant diamonds, triangular amethysts, plus a few emeralds. Most sockets are filled with sparkling faceted gems; about a dozen sockets on the right wing are still empty gold claws. A graceful swirling arc of loose gems rises from the lower left, flies through the air and streams into those empty sockets, each gem catching the light, a few of them blurred by speed, with a thin trail of golden dust. Warm lamp light from the upper left, brilliant fire and small star glints in the stones, real gold reflections, soft shadows on the velvet, shallow depth of field, rich deep colours. The upper left third stays calm and dark, just velvet and a few glowing dust motes. Finely rendered, luxurious and inviting. No text, no letters, no logo, no frame, no hands, no people.
+```
+
+</details>
+
+## Nap Patch
+
+[nap-patch.webp](nap-patch.webp) · [covers/nap-patch.webp](covers/nap-patch.webp). One picture at 1536×1024 from Codex image generation, kept in [tools/film/art](../tools/film/art/nap-patch.webp) for the trailer. The cover is a 16:10 crop. The banner fades its left side into the dark for the launcher’s title. The earlier covers, a pixel-art koala and a quilt full of cats, are in the Git history.
+
+<details>
+<summary>Generation prompt</summary>
+
+```text
+The FIRST reference picture is the scene: a puffy patchwork quilt with six large patches, a lamp in the upper left, night around the edges. Repaint exactly the same picture with the same fabrics, light and camera. Only the animals change. On the six patches sleep six different chubby needle-felted animals from the other reference sheets, each curled into a round ball, the same size as the cats were. Top row, left to right: a koala on the red gingham patch, a river otter on the yellow spotted patch, a little blue penguin on the cream patch with red flowers. Bottom row, left to right: a quokka on the plum patch, an echidna on the teal daisy patch, and the ginger tabby cat on the navy patch with stars. Exactly one cat. Rich colour, crisp felt fibres. No text, no letters, no people, no border.
 ```
 
 </details>
@@ -51,7 +72,7 @@ LOWER HALF: A magical old-fashioned cream airmail envelope with a red and blue s
 
 ## First cover sheet
 
-[tideline.webp](covers/tideline.webp) · [squash-merge.webp](covers/squash-merge.webp) · [clinkwell.webp](covers/clinkwell.webp) · [craterwake.webp](covers/craterwake.webp) · [agentic-attack.webp](covers/agentic-attack.webp)
+[tideline.webp](covers/tideline.webp) · [squash-merge.webp](covers/squash-merge.webp) · [clinkwell.webp](covers/clinkwell.webp) · [craterwake.webp](covers/craterwake.webp)
 
 <details>
 <summary>Generation prompt</summary>
@@ -71,7 +92,7 @@ All six frames have DIFFERENT COLOR PALETTES, uplifting playful vivid arcade gam
 
 ## Second cover sheet
 
-[piece-by-pixel.webp](covers/piece-by-pixel.webp) · [tumbleverse.webp](covers/tumbleverse.webp) · [loose-ends.webp](covers/loose-ends.webp) · [jewel-swap.webp](covers/jewel-swap.webp) · [shiftworks.webp](covers/shiftworks.webp) · [block-loop-shooter.webp](covers/block-loop-shooter.webp)
+[piece-by-pixel.webp](covers/piece-by-pixel.webp) · [tumbleverse.webp](covers/tumbleverse.webp) · [shiftworks.webp](covers/shiftworks.webp) · [block-loop-shooter.webp](covers/block-loop-shooter.webp)
 
 <details>
 <summary>Generation prompt</summary>

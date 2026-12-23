@@ -9,40 +9,40 @@ export const number = n => many[n] ?? String(n);
 export function groupName(g, look) {
   return g.kind === 'row' ? `row ${g.at + 1}` : g.kind === 'col' ? `column ${g.at + 1}` : g.kind === 'patch' ? `the ${FABRICS[look.cloth[g.at]].name} patch` : g.kind === 'box' ? 'the boxes' : g.kind === 'cuke' ? 'the cucumber' : 'the goldfish';
 }
-// Where a group's cats sleep, and what goes wrong when it can't seat the `left` it still wants.
+// Where a group's sleepers lie, and what goes wrong when it can't seat the `left` it still wants.
 const within = (g, look) => g.kind === 'bowl' ? 'around the goldfish' : g.kind === 'box' ? 'in the boxes' : 'in ' + groupName(g, look);
-const short = (g, left, look) => g.kind === 'bowl' ? `the goldfish could never have ${g.need === 1 ? 'its cat' : g.need === 2 ? 'both its cats' : `all ${number(g.need)} of its cats`}`
-  : g.kind === 'box' ? 'too few boxes would be left' : left === 1 ? `${groupName(g, look)} would have nowhere left for its ${g.need > 1 ? 'other ' : ''}cat` : `${groupName(g, look)} couldn’t fit the ${number(left)} cats it still wants`;
+const short = (g, left, look) => g.kind === 'bowl' ? `the goldfish could never have ${g.need === 1 ? 'its sleeper' : g.need === 2 ? 'both its sleepers' : `all ${number(g.need)} of its sleepers`}`
+  : g.kind === 'box' ? 'too few boxes would be left' : left === 1 ? `${groupName(g, look)} would have nowhere left for its ${g.need > 1 ? 'other ' : ''}sleeper` : `${groupName(g, look)} couldn’t fit the ${number(left)} sleepers it still wants`;
 export function explain(step, m, look) {
   const name = id => groupName(m.groups[id], look), g = m.groups[step.group];
   switch (step.why) {
     case 'only': {
       const left = step.cats.length;
       if (g.kind === 'bowl') return `The goldfish needs every free square around it.`;
-      if (g.kind === 'box') return left === 1 ? 'One box still needs a cat, and only one is free.' : 'Every free box needs a cat.';
+      if (g.kind === 'box') return left === 1 ? 'One box still needs a sleeper, and only one is free.' : 'Every free box needs a sleeper.';
       return left === 1 ? `${cap(name(g.id))} has one free square left.` : `${cap(name(g.id))} has ${number(left)} free squares left, and needs them all.`;
     }
-    case 'must': return `Try to fit ${number(step.left)}${step.left < g.need ? ' more' : ''} cats ${within(g, look)} without touching. Every way uses ${step.cats.length > 1 ? 'these squares' : 'this square'}.`;
+    case 'must': return `Try to fit ${number(step.left)}${step.left < g.need ? ' more' : ''} sleepers ${within(g, look)} without touching. Every way uses ${step.cats.length > 1 ? 'these squares' : 'this square'}.`;
     case 'inside': {
-      const other = m.groups[step.other], all = step.left > 1 ? `the ${number(step.left)} cats` : 'the cat';
-      return `${g.kind === 'box' ? 'Every free box' : `Every free square ${g.kind === 'bowl' ? 'around the goldfish' : 'of ' + name(g.id)}`} is also ${other.kind === 'box' ? 'a box' : within(other, look)}. So ${all} ${within(other, look)} must sleep there, and the rest stays empty.`;
+      const other = m.groups[step.other], all = step.left > 1 ? `the ${number(step.left)} sleepers` : 'the sleeper';
+      return `${g.kind === 'box' ? 'Every free box' : `Every free square ${g.kind === 'bowl' ? 'around the goldfish' : 'of ' + name(g.id)}`} is also ${other.kind === 'box' ? 'a box' : within(other, look)}. So ${all} ${within(other, look)} must lie there, and the rest stays empty.`;
     }
-    case 'touch': case 'starve': return `With a cat ${step.shut.length > 1 ? 'on any of these squares' : 'here'}, ${short(g, step.left, look)}.`;
+    case 'touch': case 'starve': return `With somebody ${step.shut.length > 1 ? 'on any of these squares' : 'here'}, ${short(g, step.left, look)}.`;
     case 'share': {
       const a = step.groups.map(id => m.groups[id]), b = step.others.map(id => m.groups[id]);
       const patches = step.turn ? b : a, rows = step.turn ? a : b, line = lines(rows[0].kind === 'row' ? 'row' : 'column', rows.map(r => r.at));
       const cloths = patches.map(p => FABRICS[look.cloth[p.at]].name), joined = `The ${cloths.slice(0, -1).join(', ')} and ${cloths.at(-1)} patches`;
       return step.turn ? `${cap(line)} can only be filled from ${joined[0].toLowerCase() + joined.slice(1)}. The rest of those patches is out.` : `${joined} only fit in ${line}. Nothing else can sleep there.`;
     }
-    case 'chain': return `Think one step on. A cat here forces the next ones, and then ${short(g, step.left, look)}.`;
-    case 'wrong': return 'This cat looks comfy, but there’s no way to finish with it here.';
-    case 'crossed': return 'A cat could still sleep under this cross.';
+    case 'chain': return `Think one step on. A sleeper here forces the next ones, and then ${short(g, step.left, look)}.`;
+    case 'wrong': return 'This one looks comfy, but there’s no way to finish with it here.';
+    case 'crossed': return 'Somebody could still sleep under this cross.';
     default: return 'This one’s on the house.';
   }
 }
 export function quarrelText(quarrel, names) {
   const [a, b] = names;
-  if (quarrel.kind === 'touch') return `${b} wants more room. Cats can’t touch.`;
+  if (quarrel.kind === 'touch') return `${b} wants more room. No touching.`;
   if (quarrel.kind === 'row') return `${b} has that row already.`;
   if (quarrel.kind === 'col') return `${b} has that column already.`;
   if (quarrel.kind === 'patch') return `${b} has that patch already.`;

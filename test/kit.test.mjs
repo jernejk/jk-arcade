@@ -68,11 +68,20 @@ const memory = (start = {}) => { const items = new Map(Object.entries(start)); r
 const mend = raw => { const s = plain(raw), set = plain(s.set); return {v: 1, record: whole(s.record, 0, 99), games: whole(s.games, 0, 999), moons: mapOf(s.moons, k => k.length < 9, v => v), met: listOf(s.met, v => typeof v === 'string'), open: mapOf(s.open, k => k.length < 9, v => v), set: {sfx: flag(set.sfx, true), music: flag(set.music, true)}}; };
 const rules = {record: best, games: gain, moons: {'*': marks}, met: union, open: {'*': own}}, open = storage => openStore('k', {mend, rules, version: 1, storage}), stored = storage => JSON.parse(storage.getItem('k'));
 test('a damaged save starts fresh, and one that cannot be kept is no reason to stop', () => {
-  for (const text of ['{"record":', '[1]', '7', 'null', '{"record":-3,"set":[]}']) assert.deepEqual(open(memory({k: text})).data, mend(null));
+  for (const text of ['{"record":', '[1]', '7', 'null', '{"record":-3,"set":[]}', '{"v":{"toString":0}}', '{"v":[9]}']) assert.deepEqual(open(memory({k: text})).data, mend(null));
   const none = openStore('k', {mend, storage: {getItem() { throw Error(); }, setItem() { throw Error(); }}});
+  let heard = 0;
+  none.onfail = () => heard++;
   none.data.record = 4;
   none.flush();
-  assert.equal(none.works, false);
+  assert.deepEqual([none.works, heard], [false, 1]);
+  // Full: it opens fine and fails with the first save.
+  const full = openStore('k', {mend, storage: {getItem: () => null, setItem() { throw Error(); }}});
+  assert.equal(full.works, true);
+  full.data.record = 4;
+  full.flush();
+  assert.equal(full.works, false);
+  assert.equal(openStore('k', {mend, storage: null}).works, false);
 });
 test('two tabs: each one only writes what it changed', () => {
   const shared = memory({k: JSON.stringify({v: 1, record: 3, games: 10, moons: {a: 1}, met: ['x'], open: {one: [1], two: [2]}, set: {sfx: true, music: true}})}), one = open(shared), two = open(shared), {set} = two.data;

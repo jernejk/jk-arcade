@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {engines,skip,tablet} from './tablet.mjs';
 import {route} from '../piece-by-pixel/js/routes.js';
 import Sea from '../tideline/sea.js';
-import Light from '../jewel-swap/light.js';
+import Light from '../jewel-swap/v1/light.js';
 
 for(const engine of engines) test('plan casts, rewind wires, reconnect mail and retry lanterns · '+engine,{skip},async t=>{
   const {p,open,fold,context}=await tablet(t,engine);
@@ -84,7 +84,7 @@ for(const engine of engines) test('plan casts, rewind wires, reconnect mail and 
   for(const i of route('1').path.slice(2)) await mail(i).tap();
   await p.waitForSelector('#mail-win');
   assert.equal((await local('piece-by-pixel:mail:1')).done[1],2);
-  await open('jewel-swap/mothlight.html#garden-22');
+  await open('jewel-swap/v1/mothlight.html#garden-22','jewel-swap/v1/sw.js');
   const pos=async i=>{
     const b=await p.locator('#board').boundingBox();
     return [b.x+b.width*(74+100*(i%7))/748,b.y+b.height*(74+100*Math.floor(i/7))/748];

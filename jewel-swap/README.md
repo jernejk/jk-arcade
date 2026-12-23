@@ -1,54 +1,68 @@
 # Jewel Swap
 
-The folder opens the original picture-sorting game. Tap the moth to visit [Mothlight](mothlight.html), a separate bonus game with its own progress. Both work under a subdirectory on a static host. There is no build, account, network service or runtime package.
+Match three, and every jewel flies home into the brooch you are making.
 
-## Classic
+[Play](https://jernejk.github.io/jk-arcade/jewel-swap/) · [Today’s piece](https://jernejk.github.io/jk-arcade/jewel-swap/#today) · [Closing time](https://jernejk.github.io/jk-arcade/jewel-swap/#rush) · [Trailer](https://jernejk.github.io/jk-arcade/videos/jewel-swap.mp4) · [Version 1](https://jernejk.github.io/jk-arcade/jewel-swap/v1/)
 
-[Jewel Swap](index.html) immediately opens the restored picture. The house opens the original home, daily calendar, Journey, gallery, Jewel box, Auto-flow and options. Use the moth in either the play view or home to return to Mothlight.
+## The rules
 
-* Tap a group and press **Lift**, or drag it to the tray. Hold **Lift** to check which jewels fit before releasing. Neighbours include diagonal jewels. Hold and slide across the picture to inspect small groups with the magnifier. Release over a loose jewel to select its group.
-* Drag from the picture or tray to a matching socket. Mint rings mark the jewels that will travel, gold rings mark their destinations and a fine line traces the first jewel. When only part fits, the batch spreads from the jewel you touched. You can also tap a group and then tap a matching socket.
-* **Flow** sends home everything it can. Each small dial above the picture tracks one colour and gains a star when that colour is complete. Undo works on the original move history.
-* At the finish, choose **Frame this picture**. Watch the restoration or slide back through the moves you made since opening the picture. With low motion, use **Start** and **Finish** or move the slider by hand. Replay stays in memory and follows Undo. Changing the frame keeps your place. **Save PNG** always saves the finished 1080 × 1350 picture in Twilight, Orchid or Tidal.
-* The question mark opens the controls, sound, shapes, motion and the optional faceted rendering of the standard round cut. Earned special cuts keep their original art. Hints retain the original third-star cost.
-* Space lifts a selection when the board has focus. The original shortcuts include H for hint, F for Flow, Ctrl/Cmd Z for undo and R for restart.
-* Use [home](index.html#home), [gallery](index.html#gallery) or [Jewel box](index.html#cabinet) to go directly to those screens. Older links to `classic.html` still work.
+Swap two neighbours to line up three or more of the same jewel. Drag one, flick it, or tap both. Each jewel you match goes to an empty socket of its own colour. Once a colour is complete it leaves the tray, so there are fewer colours to match, and the end of a piece comes down in one long avalanche.
 
-[Classic controls](classic.js), [aiming guides](guides.js) and [postcards](postcard.js) attach to the distributed game's existing interface after startup. The original engine still handles all rule decisions, hints, scores, unlocks, migration and saved pictures. No tool here rewrites the generated files under `assets/`. The optional presentation settings live under `jewel-swap.classic-view.v1`.
+| Line up | You get | Matched, it takes |
+| --- | --- | --- |
+| Four in a line | A flare | Its whole row or column, whichever way your finger went |
+| A square | A moth | The jewel you need most, and its neighbours |
+| An L or a T | A burst | Everything around it |
+| Five in a line | A prism | Every jewel of the colour you swap it with |
 
-## Mothlight
+Swap two of these with each other for something bigger. There are ten pairs.
 
-* Swap neighbours by swiping or tapping twice. Hold a swipe to see the first burst, total score gain and lantern count. Slide off the board to cancel. A rejected swap costs nothing. After two misses an outline suggests a legal move.
-* Match at least three in a line, or four in a square. Four in line clear the lane. Five or more remove that colour. A square also clears its immediate neighbours.
-* Clearing a jewel on gold fires light along the marked axis. The beam can hit other lanterns and set them off. When the last light in a flight is lit and all cascades settle, a fresh pattern lands. Light all flights before running out of moves.
-* Every 18 jewels fill the moth. Tap **Fly!** then a gem to clear its colour for one move. The initial burst of a moth flight cannot recharge it. Each new cascade scores a larger multiplier up to six. Every lantern adds 60, each spare move adds 100.
-* After **Fly!**, hold a gem and drag across colours to compare the results. Release over your choice or slide off to cancel. The numbered lanterns show when each will light. Arrows preview a moth or a swap after selection. Enter commits the move.
-* When a final flight took several moves and you missed three stars, you can replay that flight from its original position with the same charge, jewels and remaining moves. Your best result stands.
-* The map has eight illustrated gardens of twelve boards each. All are open for practice. [Daily](mothlight.html#daily) uses the local date. [Garden 13](mothlight.html#garden-13) illustrates the numbered links. Daily and garden progress are independent.
-* Arrows move around the board. Enter or Space selects. Escape cancels. Z undoes, H suggests a move, F selects the moth, M toggles sound and ? opens help and settings. The system reduced motion preference overrides full animation.
+You can’t lose a piece. Fewer moves earn more sparkles, up to three, and sparkles buy other metals for the gold. The collections add one thing at a time:
 
-[Rules](light.js) derive a board, lamps, refills and a reference route from the identifier. The reference player evaluates legal moves including available moth flights, preferring lamps, score and charge. Its winning move count sets three-star par. The allowed moves add a cushion of three to six. A player can beat the route. Dead boards refill deterministically at no cost. Undo and retries preserve best results.
+| Collection | What’s new |
+| --- | --- |
+| The Garden | Just jewels |
+| Wings | Trays of every shape |
+| The Deep | Pearls match nothing. Bring them down to the rim |
+| Frost in the Orchard | Frozen jewels have to be matched twice |
+| The Aviary | All seven jewels at once |
+| The Toy Box | The tray tips over every few moves |
+| The Night Sky | Pearls in odd trays |
+| The Deep Wood | Geodes crack open for three jewels you need |
+| The Masquerade | Some jewels change with every swap |
+| Legends | Everything at once |
 
-[Interface](flight.js), [gem painting](gems.js), [landscape](garden.js), [moth](moth.svg) and [styles](night.css) are editable. The interface stores compact move lists, records and settings under `jewel-swap.mothlight.v1`. Storage is local to each browser and origin. Mothlight can run in memory if storage is unavailable. [Bricolage Grotesque](fonts/bricolage.woff2) is bundled locally under the [SIL Open Font License](fonts/OFL-Bricolage.txt).
+Eight finished pieces open the next collection. There are 120 in all.
 
-## Offline and verification
+**Today** is one piece a day, the same for everybody, with a twist for each weekday. Any day you missed can still be made. **Closing time** is a race: the shop shuts in ninety seconds, and each small piece you finish buys twelve more.
 
-On HTTPS or localhost, [the worker](sw.js) precaches both modes after the first successful install. It only handles listed URLs inside its scope. Increase its version when changing a cached resource. Serve the game over HTTP(S) for Classic's module and worker support.
+## How it’s made
 
-Run with Node and an existing Playwright installation. No package installation is needed in this repository.
+Plain ES modules, no build step. Serve the folder or the repository and open it.
 
-```powershell
-node test/rules.cjs
-$env:NODE_PATH = 'path/to/node_modules' # folder containing Playwright
-node test/browser.cjs chromium
-node test/browser.cjs webkit
-node test/offline.cjs
-node test/pictures.cjs chromium
-node test/pictures.cjs webkit
-node test/studio.cjs chromium
-node test/studio.cjs webkit
+| File | What it does |
+| --- | --- |
+| `rules.js` | The tray: matches, specials, falling, tipping. No drawing, no clock. The same swaps always give the same game |
+| `pieces.js`, `pieces.json` | The collections, and every stone of the 120 brooches |
+| `days.js`, `days.json` | A new rosette for every day, and its marks |
+| `jewels.js` | Cuts the seven jewels as real solids and traces light through them in a shader |
+| `gold.js` | Casts the gold for a brooch: a height map with a claw for every stone, lit with the same room |
+| `bench.js`, `fx.js`, `scene.js` | Velvet, brass, beams, sparks, and the one canvas they share |
+| `show.js`, `play.js` | What the rules say, as motion, and what your finger says, as swaps |
+| `cabinet.js`, `main.js`, `sheets.js` | The cabinet, the way between places, dialogs |
+| `sounds.js` | Effects in the key of the music, and a band that gains a player with every colour |
+| `save.js`, `layout.js` | The save, and where everything goes on any screen |
+| `kit/` | Shared by the remade games. The originals are in [`../kit`](../kit/README.md) |
+
+`node tools/forge.mjs --pack --par` fills a drawing with stones and lets two simulated players make each piece 32 times. What the sharp one needs sets the mark for three sparkles, and what the other one needs sets it for two. `node tools/days.mjs` does the same for the days.
+
+The drawings under the stones were painted with Codex image generation. Every sound and every note is a recording under CC0, listed in [`sounds/SOURCES.md`](sounds/SOURCES.md).
+
+## Checks
+
+```sh
+node --test test/layout.test.mjs test/rules.test.mjs
+ARCADE_MODULES=/path/to/node_modules node --test test/play.test.mjs
 ```
 
-The rules suite plays 96 numbered boards and a leap year of dailies. The browser suite uses local route fulfilment, tests touch across folds, checks a Classic move and undo, and completes a Mothlight garden. Set EVIDENCE to an existing folder for screenshots. The offline test briefly binds an ephemeral loopback port to install a real service worker. It checks desktop gameplay, motion, the magnifier, picture progress, deep links and offline relaunches.
-
-The studio suite uses the Coral Bloom daily picture on 12 December 2026. It compares painted preview rings to actual moves, rotates a live selection through seven Duo viewports and checks original keys, hint cost, undo, a resumed save, alternate rendering, reduced motion, postcard scrubbing and Auto-flow without storage. Both browsers use native touch taps and mouse drags. Chromium also exercises a continuous touch drag and cancellation.
+The first line finishes all 120 pieces with a sharp player and a careless one, replays unfinished ones, and tries the layout on twenty-one screens. The second plays in Chromium and WebKit with drags, flicks, taps and keys, folds the phone with a jewel in hand, opens two windows, loses the graphics card, breaks the save and goes offline.

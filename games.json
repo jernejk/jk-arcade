@@ -1,14 +1,58 @@
 [
   {
+    "id": "loose-ends",
+    "title": "Loose Ends",
+    "pitch": "Every figure on the shelf is wound up in cords. Take them off in the right order, fill the spools and see what’s underneath. There are 36 figures with three knots each, a new one every day and a basket that never runs out.",
+    "controls": "Tap a cord and it slides off the way its arrow points. Drag to turn the figure, pinch to come closer, or hold a cord to see its way out. A cord that no spool wants yet waits on a peg, and pegs are few.",
+    "url": "loose-ends/",
+    "shot": "shots/loose-ends.webp",
+    "surgeUrl": "https://jk-loose-ends.surge.sh/",
+    "genre": "Puzzle",
+    "feature": "Thirty-six figures, all wound up. Pull the right cord first.",
+    "accent": "#ff9f6b",
+    "playsOn": ["touch", "keyboard", "mouse"],
+    "video": "videos/loose-ends.mp4",
+    "poster": "videos/loose-ends.webp",
+    "v1": true
+  },
+  {
+    "id": "agentic-attack",
+    "title": "Agentic Attack",
+    "pitch": "Claude, Codex, Gemini and GrokBot hold the Harness against a very long worm of work items. Shoot skills straight off the worm, climb from Haiku to Opus 5.6, pick your play style, and pick how long you have: a two-minute Hotfix, a twelve-minute Session, or a fifteen-minute Slow Burn. A love letter to the AI community.",
+    "controls": "Tap where to shoot; hold and drag to move the aim. ⚡ toggles Fast mode. In Pair Programming, a second finger steers the navigator.",
+    "url": "https://agentic-attack-jk.surge.sh/",
+    "shot": "shots/agentic-attack.webp",
+    "genre": "Action",
+    "feature": "A very long worm is closing in. Shoot the skills off its back and climb from Haiku to Opus 5.6 before it reaches you.",
+    "accent": "#ff7a3d",
+    "playsOn": ["touch", "keyboard", "mouse"]
+  },
+  {
+    "id": "jewel-swap",
+    "title": "Jewel Swap",
+    "pitch": "Match jewels and watch every one of them fly home into a brooch. There are 120 pieces in ten collections, a new one every day and a shop that shuts in ninety seconds.",
+    "controls": "Drag a jewel onto its neighbour, or tap both. Four in a line, a square, a corner and five in a line each make something special. Swap two specials with each other for something bigger.",
+    "url": "jewel-swap/",
+    "shot": "shots/jewel-swap.webp",
+    "surgeUrl": "https://jewel-swap-jk.surge.sh/",
+    "genre": "Puzzle",
+    "feature": "Match three and every jewel flies home into the brooch you are making.",
+    "accent": "#4fd1b0",
+    "playsOn": ["touch", "keyboard", "mouse"],
+    "video": "videos/jewel-swap.mp4",
+    "poster": "videos/jewel-swap.webp",
+    "v1": true
+  },
+  {
     "id": "nap-patch",
     "title": "Nap Patch",
-    "pitch": "Tuck felt cats into a patchwork quilt without waking anybody. There are 120 quilts in ten rooms, a new one every night and a candle to race.",
-    "controls": "One cat in every row, column and patch, and no two may touch. Tap a square to sew a cross, tap it again to call a cat, or drag to sew a whole row. Every hint tells you where to look and why.",
+    "pitch": "Tuck koalas, otters, wombats and a few cats into a patchwork quilt without waking anybody. There are 120 quilts in ten rooms, a new one every night and a candle to race.",
+    "controls": "One sleeper in every row, column and patch, and no two may touch. Tap a square to sew a cross, tap it again to call somebody to bed, or drag to sew a whole row. Every hint tells you where to look and why.",
     "url": "nap-patch/",
     "shot": "shots/nap-patch.webp",
     "surgeUrl": "https://nap-patch.surge.sh/",
     "genre": "Puzzle",
-    "feature": "Every cat wants a patch to itself. Find where all of them can sleep.",
+    "feature": "Everybody wants a patch to themselves. Find where all of them can sleep.",
     "accent": "#f3b24c",
     "playsOn": ["touch", "keyboard", "mouse"],
     "video": "videos/nap-patch.mp4",
@@ -115,15 +159,6 @@
     "genre": "Action"
   },
   {
-    "id": "agentic-attack",
-    "title": "Agentic Attack",
-    "pitch": "Claude, Codex, Gemini and GrokBot hold the Harness against a worm of work items. Aim your subagents, watch your model upgrade mid-run, load skills from AGENTS.md, switch accounts when you hit a 429, and call in a community legend. A love letter to the AI community.",
-    "controls": "Tap where to shoot; hold and drag to move the aim. ⚡ toggles Fast mode. In Pair Programming, a second finger steers the navigator.",
-    "url": "https://agentic-attack-jk.surge.sh/",
-    "shot": "shots/agentic-attack.webp",
-    "genre": "Action"
-  },
-  {
     "id": "piece-by-pixel",
     "title": "Piece by Pixel",
     "pitch": "Fly Sky Mail through ten illustrated destinations. Route a delivery across every square, collect stamps or rebuild the original pixel postcards.",
@@ -150,26 +185,6 @@
     "shot": "shots/tumbleverse.webp",
     "surgeUrl": "https://tumbleverse-jk.surge.sh/",
     "genre": "Arcade"
-  },
-  {
-    "id": "loose-ends",
-    "title": "Loose Ends",
-    "pitch": "Untangle porcelain shapes wrapped edge to edge in arrow cords. Endless levels, a daily puzzle, and boards of 200 cords.",
-    "controls": "Tap to pull, drag to turn, pinch to zoom. Use Trace to follow a snag around a corner and back. On a keyboard, press T, use the arrows and press Enter.",
-    "url": "loose-ends/",
-    "shot": "shots/loose-ends.webp",
-    "surgeUrl": "https://jk-loose-ends.surge.sh/",
-    "genre": "Puzzle"
-  },
-  {
-    "id": "jewel-swap",
-    "title": "Jewel Swap",
-    "pitch": "Restore a picture one colour at a time. Lift clusters into the tray, slide jewels into matching sockets and let the colours flow home.",
-    "controls": "Lift or drag a group to the tray, then fill matching gaps. Hold to magnify. In Mothlight, hold a swap or slide the charged moth across colours to compare lanterns.",
-    "url": "jewel-swap/",
-    "shot": "shots/jewel-swap.webp",
-    "surgeUrl": "https://jewel-swap-jk.surge.sh/",
-    "genre": "Puzzle"
   },
   {
     "id": "shiftworks",
