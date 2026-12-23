@@ -1,4 +1,4 @@
-// What else is adrift, 2.0–2.62. Behind every city of the last lap the others can be
+// What else is adrift, 1.95–2.64. Behind every city of the last lap the others can be
 // seen, small and in layers, each by the one outline you would know it by: a striped
 // tower and pennants, frames with cloth in them, chimneys, columns of a comb, folded
 // lanterns, and a rock with houses hanging from it.
@@ -10,7 +10,7 @@ import {beside,lamp,lid,mix,put,ringOf,shadeless,slab,wall} from './realm-kit.mj
 import {rand} from './tracks.mjs';
 
 const {sin,cos,PI}=Math;
-export const horizonSpan=[1.99,2.64];
+export const horizonSpan=[1.951,2.64];
 const box=(s,tone,x0,x1,z0,z1,y0,y1)=>{s.hull(tone,slab(x0,x1,z0,z1,y0),slab(x0,x1,z0,z1,y1),false);s.face(tone,...slab(x0,x1,z0,z1,y1).reverse())};
 // Ground that has been torn out: flat on top, broken below.
 const land=(s,r,wide,deep,down,[rim,rock,dark])=>{
@@ -112,11 +112,11 @@ const far={
 // city stands behind itself, and none comes nearer to a lens than about 350 metres.
 export const places=[
  ['hive',.121,-352,4,1.1,-.2],['kettle',.146,-300,-14,.9,.3],['paper',.168,-346,-2,1.1,0],['under',.19,-262,2,.95,.1],
- ['hive',.214,-256,-14,.9,.2],['paper',.236,-336,2,1.1,-.1],['kettle',.259,-262,-14,.9,.25],['tidewall',.284,-338,-2,1.1,.1],['hive',.31,-262,-14,.9,.2],
+ ['hive',.214,-256,-14,.9,.2],['paper',.236,-336,2,1.1,-.1],['under',.259,-262,2,.9,.25],['tidewall',.284,-338,-2,1.1,.1],['hive',.31,-262,-14,.9,.2],
  ['under',.336,-300,4,1,-.1],['paper',.36,-262,-14,.9,.2],['loomgate',.381,-336,0,1.1,.1],['tidewall',.408,-272,-12,.95,.2],['under',.442,-344,2,1.05,0],
  ['kettle',.5,-290,-12,1,.2],['loomgate',.527,-350,4,1.1,0],['under',.549,-268,2,.9,.2],['kettle',.597,-268,-12,.95,.2],['loomgate',.64,-266,-12,.95,.1],['tidewall',.666,-330,0,1.1,0],
  ['loomgate',.074,276,-10,1,.1],['kettle',.112,316,-2,1.1,-.2],['under',.152,276,0,1,.1],
- ['paper',.364,300,-10,.95,0],['tidewall',.392,322,-6,1.05,.1],['tidewall',.548,276,-12,.95,.1],['loomgate',.592,316,-4,1.05,0],['hive',.64,268,-12,.9,.1]
+ ['paper',.364,300,-10,.95,0],['tidewall',.392,322,-6,1.05,.1],['tidewall',.548,276,-12,.95,.1],['loomgate',.592,316,-4,1.05,0],['kettle',.64,268,-12,.9,.1]
 ];
 export function horizon({k,layer,course}){
  const root=k.node(layer,0,0,0,'Cities on the horizon'),road=beside(course),s=new Section();

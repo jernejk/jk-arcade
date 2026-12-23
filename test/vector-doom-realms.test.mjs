@@ -58,7 +58,8 @@ test('six cities open and close by the distance alone, and everybody in them sta
 });
 
 test('a jump, a pause and a replay show the same streets, and a still is the same still again',()=>{
- const {group,layer,at}=show,poses=[1.985,2.0525,2.078,2.1015,2.131,2.1525,2.1993,2.2185,2.2342,2.2665,2.3,2.335,2.362,2.3985,2.4225,2.4395,2.4491,2.4712,2.5061,2.5434,2.5623,2.5851,2.612,2.652,2.71,2.7455,2.7612,2.7887,2.8139,2.8262,2.8391,2.8555,2.8812,2.9201,2.9482,2.9693,2.9751,2.9844,2.9912,2.9953];
+ // Moments of their own, and the whole way once more in even steps.
+ const {group,layer,at}=show,poses=[...Array.from({length:130},(_,i)=>1.9525+i*.00803),1.985,2.0525,2.078,2.1015,2.131,2.1525,2.1993,2.2185,2.2342,2.2665,2.3,2.335,2.362,2.3985,2.4225,2.4395,2.4491,2.4712,2.5061,2.5434,2.5623,2.5851,2.612,2.652,2.71,2.7455,2.7612,2.7887,2.8139,2.8262,2.8391,2.8555,2.8812,2.9201,2.9482,2.9693,2.9751,2.9844,2.9912,2.9953];
  const r=rand(41),mixed=poses.map((p,i)=>[r(),i]).sort(([a],[b])=>a-b).map(([,i])=>i);
  const first=poses.map(p=>{at(p);return print(layer)});
  for(const i of mixed){at(poses[i]);assert.equal(print(layer),first[i],'again at '+poses[i])}
@@ -141,9 +142,9 @@ test('whoever stands or walks has something to stand on',t=>{
    if(o.isInstancedMesh)o.boundingSphere=null;if(o.geometry.attributes.position.usage===35048)o.geometry.boundingSphere=null;
    solid.push(o);
   });
-  for(const {at:m,mesh,clip,blend} of people(group,rigs)){
+  for(const {at:m,mesh,mostly:clip} of people(group,rigs)){
    const size=hypot(m.elements[4],m.elements[5],m.elements[6]);
-   if(busy.has(clip)&&blend<.5||m.elements[5]<0)continue;
+   if(busy.has(clip)||m.elements[5]<0)continue;
    hip.set(...spot(m));hip.y+=.42*size;seen.copy(hip).project(camera);
    if(seen.z>1||abs(seen.x)>1||hip.distanceTo(camera.position)>320)continue;
    // The bridge of Loomgate is a cloth: only the graphics card knows its shape.
@@ -233,13 +234,13 @@ test('behind the gate the lamps come out one after the other, the patrol gives u
 });
 
 test('the other cities are seen far off, all in two draws, and none stands behind itself',()=>{
- const {at,find,camera}=show,root=find('Cities on the horizon');
- at(2.3);assert.deepEqual([root.visible,cost(root).draws],[true,2]);
- for(const p of [1.985,2.645,2.7,2.97]){at(p);assert.equal(root.visible,false,'gone at '+p)}
+ const {at,find,camera}=show,root=find('Cities on the horizon'),seen=o=>o.visible&&(!o.parent||seen(o.parent));
+ at(2.3);assert.deepEqual([seen(root),cost(root).draws],[true,2]);
+ for(const p of [1.95,2.645,2.7,2.97]){at(p);assert.equal(seen(root),false,'gone at '+p)}
  assert.deepEqual([...new Set(places.map(([city])=>city))].sort(),[...cities].sort());
  for(const [city,q,x] of places){const {x:X,z:Z}=beside(q,x),far=toRoad(X,Z);assert.ok(far>200,city+' at '+q+' is '+far.toFixed(0)+' m from the road')}
  // Through the lens of the game, all the way through each of the six.
- const inside={tidewall:[2.045,2.125],loomgate:[2.14,2.235],kettle:[2.25,2.35],hive:[2.385,2.465],paper:[2.475,2.555],under:[2.565,2.625]};
+ const inside={tidewall:[1.955,2.125],loomgate:[2.03,2.235],kettle:[2.19,2.35],hive:[2.325,2.465],paper:[2.42,2.555],under:[2.54,2.625]};
  for(const [city,[from,to]] of Object.entries(inside))for(let p=from;p<=to;p+=.005){
   at(p);
   for(const [name,q,x,y] of places)if(name===city){

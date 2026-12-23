@@ -52,7 +52,7 @@ export function otherwise(shared,context){
  const tubes=glassTubes(layer,props,postLines(course)),train=nightTrain(k,yard,night,5);
  // Two pump cars out on the fan, on their way to somebody's second chance.
  const routes=[[fan[3],.36,20],[fan[6],.3,62]],bodies=props.add(pumpCar,2),beams=props.add(pumpBeam,2);
- routes.forEach(([line,,start],i)=>{for(const end of [-1,1])stand(yard,[0,0,0],0,1.972,2.02,(t,_,at)=>{
+ routes.forEach(([line,,start],i)=>{for(const end of [-1,1])stand(yard,[0,0,0],0,1.951,2.02,(t,_,at)=>{
   const h=hover(line,start,t);ride(at,line,h+end*2.3,1.45);if(end>0)at.rotation.y+=PI;at.rotation.x*=end>0?-1:1;
   return ['pump',t/.7+(end>0?.5:0)+i*.3];
  })});
@@ -77,7 +77,7 @@ export function otherwise(shared,context){
   rails.update(t);
   // What stands out in the yard starts to move when it can be seen to.
   const open=yard.visible=p<2.047,near=p>1.95&&open;
-  tubes.update(t,p>1.93&&p<2.046);
+  tubes.update(t,p<2.046);
   train.show(p>1.988&&p<2.03);if(p>1.988)train.run(16+300*(p-1.99)/.038);
   platform.update(t,near);files.update(t,near);
   routes.forEach(([line,,start],i)=>{

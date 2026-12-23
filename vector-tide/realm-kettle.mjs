@@ -14,7 +14,9 @@ import {body,busy,handOf,troupe} from './realm-folk.mjs';
 import {rand} from './tracks.mjs';
 
 const {sin,cos,abs,floor,max,min,exp,PI}=Math;
-export const kettleSpan=[2.176,2.386];
+// It starts on a cut of the camera, so nothing pops in, and its last street is behind
+// the rider at 2.3715 on every screen (the wide phone sees it longest).
+export const kettleSpan=[2.184,2.3715];
 const brick=0x9c4a36,plum=0x7e3f48,ochre=0xb0713f,soot=0x4c2830,stone=0xdcb48a,coal=0x2a2230,copper=0xb4673e,shine=0xe2783a,patina=0x4f9a88,enamel=0xc43a34,cream=0xf0e0c0,clay=0xc97a52,iron=0x5d546c;
 const fire=['#b8482a','#b8482a','#ffc46c','#ffc46c'];
 
@@ -139,7 +141,7 @@ export function kettleRow({k,layer,course}){
  const on=(q,x,yaw,clip,beat,options)=>people.stand(city,road.at(q,x,-1),road.yaw(q)+yaw,busy(clip,beat),options);
 
  // ── Left, 2.243–2.274. The Row itself. ──
- people.when(2.224,2.268);
+ people.when(2.184,2.281);
  strip(.2425,.2742,-20.5,-52,{seed:41,down:24});
  house(.2458,-36,.75,1,{h:20,name:'LIDS FOR LESS'});house(.2578,-37,.72,2,{h:23,tone:ochre,top:[patina,0x3c7a70]});house(.2638,-36,.72,3,{h:19,name:'WHISTLE & WAIT'});house(.2697,-38,.7,5,{h:24,tone:plum});
  set(.2518,-37,0,0,h=>{const ring=(r,y)=>Array.from({length:10},(_,i)=>{const a=-(i+.5)/10*TAU;return [r*sin(a),y,r*cos(a)]});h.hull([coal,soot,brick,soot],ring(8.4,-5),ring(8,9.4),false);can(h,stone,ring(8.5,9),ring(8.5,9.8));for(const yaw of [-.31,.31,.94,1.57]){const f=wall(h,8*cos(PI/10)*sin(yaw),0,8*cos(PI/10)*cos(yaw),yaw);f.arch(fire,-1.6,.6,1.6,6,.12,.5)}});
@@ -171,7 +173,7 @@ export function kettleRow({k,layer,course}){
  const whistle=(shift,t)=>{const u=(t/2.6+shift+.86)%1;return u<.34?sin(u/.34*PI)**.6:0};
 
  // ── Left, 2.2805. The tram, the brink, and twenty people. ──
- people.when(2.241,2.2865);
+ people.when(2.184,2.2865);
  // The stop lies a few steps above the road, so that nobody is hidden by the rail.
  const Q=.2805,T=road.frame(Q),brink=-47,floorA=1.9,railA=floorA+.14;
  strip(.2742,.2885,-20.5,brink,{seed:52,down:29,glow:'far',ragged:.8,step:7,y:floorA});
@@ -213,7 +215,7 @@ export function kettleRow({k,layer,course}){
  // ── Beyond the shield, 2.326–2.352. Chimneys as far as the lamps reach. ──
  for(const [q,x,yaw,w,h,tone] of [[.3265,104,-.5,26,52,plum],[.332,66,-.6,20,30,brick],[.3345,138,-.6,30,68,plum],[.3395,98,-.7,24,46,ochre],[.3435,58,-.75,20,27,plum],[.351,86,-.8,24,38,brick]])set(q,x,0,yaw,b=>mass(b,floor(q*1e4),{h,w,tone,faces:[0,-PI/2]}));
  pot(.3375,46,-1,PI+.9,8,{windows:[[0,.5],[-.62,.5],[-1.24,.5],[.62,.5]]});
- people.when(2.27,2.352);
+ people.when(2.281,2.352);
  strip(.3295,.3535,20.5,56,{seed:61,down:22});house(.3472,37,-.75,21,{h:18,tone:ochre});
  for(const q of [.331,.3405,.35])set(q,24,-1,-.7,h=>stove(h,0,0,0));
  for(const [q,x,yaw,clip,beat,wear] of [[.3318,25,-.7,'aloft',4,[1]],[.3345,26,-.6,'wave',1.2,[]],[.342,25.4,-.6,'point',2.6,[]],[.3426,27,-.8,'talk',3.2,[9]],[.3498,25,-.5,'aloft',4.2,[1]]])on(q,x,yaw,clip,beat,{wear});
@@ -224,7 +226,7 @@ export function kettleRow({k,layer,course}){
 
  // ── Left, 2.3475. A tower, a rack up its side, and the last tram. ──
  const E=.3475,W=road.frame(E),wallX=-46,high=46;
- people.when(2.278,2.3535);
+ people.when(2.281,2.3535);
  strip(.3225,.3535,-20.5,-52,{seed:57,down:26});
  set(E,wallX-11,0,0,h=>{
   const f=wall(h,0,0,9),box=(e,y)=>slab(-11-e,11+e,-9-e,9+e,y);
@@ -267,7 +269,7 @@ export function kettleRow({k,layer,course}){
  for(const [q,x] of [[.3238,-24],[.3312,-24],[.3385,-24],[.3516,-24]])set(q,x,-1,.7,h=>stove(h,0,0,0));
 
  // ── Left, 2.355–2.372. The row runs out. Whoever stays has lit everything. ──
- people.when(2.31,2.3765);
+ people.when(2.281,2.3765);
  strip(.3548,.3722,-21,-50,{seed:67,down:24});
  house(.3588,-37,.7,41,{h:19,tone:plum,name:'FULL STEAM'});house(.3652,-39,.68,42,{h:15,tone:brick,top:[patina,0x3c7a70]});set(.3625,-66,0,.6,b=>mass(b,77,{h:33,w:22,faces:[0,PI/2]}));
  for(const q of [.3562,.363,.3697])set(q,-24,-1,.7,h=>stove(h,0,0,0));
@@ -293,16 +295,16 @@ export function kettleRow({k,layer,course}){
   valves.forEach(({at:spot,yaw,shift,gate:n},i)=>{const w=whistle(shift,t);gate[n]=max(gate[n],w);at.position.copy(spot);at.position.y+=.75*w+.12*w*sin(t*31+i);at.rotation.set(.1*w*sin(t*23+i),yaw,0);at.scale.setScalar(1);things.put(lid+i)});
   // The tram on the brink pivots about the last metre of its street.
   const z=hold(p),a=lean(p,t),mid=brink+z*cos(a);
-  car.visible=p>2.19&&p<2.29;
+  car.visible=p<2.29;
   if(car.visible){
    road.set(car.position,T,mid,railA+z*sin(a));car.rotation.set(a,T.yaw-PI/2,0);car.updateWorldMatrix(true,false);
    things.follow(cars,car);
    for(const [i,d] of [-4,4.5].entries()){at.position.set(0,1.1,d);at.rotation.set(-z*.7,0,0);at.scale.setScalar(1);at.updateMatrix();at.matrix.premultiply(car.matrixWorld);at.matrix.decompose(at.position,at.quaternion,at.scale);things.put(cogs+i)}
    for(const [i,d] of [-1.15,1.15].entries()){stretch(at,reach(-7.7,1.4,-d/S,tie),road.set(knotAt,T,-20.9,floorA+2.4,d));things.put(ropes+i)}
   }else{things.hide(cars);for(const i of [cogs,cogs+1,ropes,ropes+1])things.hide(i)}
-  far.position.copy(farHome);far.position.y+=6*ease((p-2.235)/.04)+.5*sin(t*.5);const g=5*ease((p-2.235)/.045);far.position.x+=g*T.fz;far.position.z-=g*T.fx;far.rotation.set(.03*sin(t*.4),T.yaw+.2*ease((p-2.235)/.05),.06+.02*sin(t*.37));far.visible=p>2.1&&p<2.295;
+  far.position.copy(farHome);far.position.y+=6*ease((p-2.235)/.04)+.5*sin(t*.5);const g=5*ease((p-2.235)/.045);far.position.x+=g*T.fz;far.position.z-=g*T.fx;far.rotation.set(.03*sin(t*.4),T.yaw+.2*ease((p-2.235)/.05),.06+.02*sin(t*.37));far.visible=p<2.295;
   // The last tram goes up.
-  if(p>2.275&&p<2.365){
+  if(p>=2.281&&p<2.365){
    const y=lift(p);road.set(at.position,W,wallX+.5,y,0);at.quaternion.copy(upright);at.scale.setScalar(S);things.put(cars+1);
    for(const [i,d] of [-4,4.5].entries()){road.set(at.position,W,wallX+.5+1.1*S,y+d*S,0);at.quaternion.copy(upright).multiply(roll.setFromAxisAngle(across,-y*.55));at.scale.setScalar(S);things.put(cogs+2+i)}
    road.set(knotAt,W,wallX+2.6,y-7.4*S,0);stretch(at,knotAt,end(tie,p,t));things.put(ropes+2);

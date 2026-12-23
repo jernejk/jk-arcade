@@ -15,7 +15,8 @@ import {struck} from './realm-stitchers.mjs';
 import {spot} from './spots.mjs';
 
 const {sin,cos,abs,min,max,exp,floor,round,hypot,PI}=Math;
-export const hiveSpan=[2.345,2.487];
+// From one cut of the camera to another.
+export const hiveSpan=[2.319,2.487];
 const R=5.4,flat=cos(PI/6),middle=.4435;
 const cream=0xf7e6bf,honey=0xf4c868,bark=0x3a2620,wax=0x8a5426,amber=0xd98a2c;
 const golds=['#ffc45a','#f0a040','#d98230','#ffdc9a'].map(c=>new Color(c)),dim=new Color('#3a2218'),full=new Color('#ffcf6c'),empty=new Color('#4a2a1a');
@@ -124,8 +125,10 @@ export function hivecourt({k,layer,course},folk){
   // What broke off hangs in the air and does not know where to go.
   if(!far&&c.kind!=='yard'&&over>-.35&&c.seed<.5+over*.3&&abs(c.lat)>33){c.torn=3+9*wild(c.i,c.j+3);c.len=9+8*c.seed}
  }
- const up=2.41;
- const nearest=(q,x)=>{const [X,,Z]=road.at(q,x);let best=null,d=1e9;for(const c of cells){if(c.kind==='far')continue;const e=hypot(c.x-X,c.z-Z);if(e<d){d=e;best=c}}return best};
+ // What carries a door, a lamp or a leg of the great comb is there from the start: the
+ // first houses of the city, and nothing that hangs in the air until its house arrives.
+ const up=2.41,early=c=>{c.when=2.3};
+ const closest=([X,,Z])=>{let best=null,d=1e9;for(const c of cells){if(c.kind==='far')continue;const e=hypot(c.x-X,c.z-Z);if(e<d){d=e;best=c}}return best},nearest=(q,x)=>closest(road.at(q,x));
  // A few of the columns are lifts.
  for(const [q,x] of [[.4272,-40],[.4335,-47],[.4405,-44],[.4478,-50],[.4302,36]]){const c=nearest(q,x);c.lift=1+c.seed}
  // When the stitcher comes down, the comb around it jumps, near columns first.
@@ -196,18 +199,18 @@ export function hivecourt({k,layer,course},folk){
   if(hood)w.awning(-2.5,2.5,6.7,1.9,1.1,[0xe9a53a,0x5a3422],5);
   if(sign){w.quad(bark,-5.2,7.2,5.2,9.3,1.2);w.text('#ffdf9a',sign,0,7.6,1.25,{out:1.3,weight:.17})}
   const high=n.top+(sign?9.8:7.6);
+  early(best);early(n);
   if(balcony&&best.top>high+2){
    w.balcony(-2.4,2.4,high-n.top,2,{floor:bark,rail:honey,posts:4}).arch('#ffcf7a',-1.2,high-n.top,1.2,high-n.top+min(4.4,best.top-high-1.4),.12,.4);
-   people.stand(city,w.at(0,high-n.top,1.1),a,riding(best,...balcony),{from:2.394,to:2.47,size:2.4});
+   people.stand(city,w.at(0,high-n.top,1.1),a,riding(best,...balcony),{from:hiveSpan[0],to:2.47,size:2.4});
   }
   // The window that was going to be here is behind the door now.
   best.wins=best.wins.filter(i=>{const {x,y,z}=panes[i],hit=abs(x-best.x-e*sin(a))<1&&abs(z-best.z-e*cos(a))<1;if(hit)panes[i].r=0;return !hit});
-  best.when=min(best.when,n.when);
   return best;
  };
  const riding=(c,clip,beat,lit=0)=>(t,p,act,one)=>{act.at.position.y+=shift(c,t,p);act.look=lit;act.do(clip,one.phase+t/beat)};
- // Somebody on the ground: the ground knows how high it is.
- const on=(q,x,yaw,clip,beat,{lit=0,wear=[],from=2.392,to=2.474,size}={})=>{const [X,,Z]=road.at(q,x),c=nearest(q,x);people.stand(city,[X,c.top,Z],road.yaw(q)+yaw,riding(c,clip,beat,lit),{wear,from,to,size});return c};
+ // Somebody on the ground: the ground knows how high it is, and brings them up with it.
+ const on=(q,x,yaw,clip,beat,{lit=0,wear=[],to=2.474,size}={})=>{const [X,,Z]=road.at(q,x),c=nearest(q,x);people.stand(city,[X,c.top,Z],road.yaw(q)+yaw,riding(c,clip,beat,lit),{wear,from:c.when,to,size});return c};
  // A keeper with a smoke lamp. The smoke hangs where they stand.
  const keeper=(q,x,yaw,options={})=>{const c=on(q,x,yaw,'censer',2.7,{wear:[6],...options}),[X,,Z]=road.at(q,x,0,.8);smoke.push({at:[X,c.top+3.2,Z],to:[1.5,7,0],size:[.5,3.4],life:4.6,n:4});return c};
 
@@ -218,11 +221,11 @@ export function hivecourt({k,layer,course},folk){
   const c=nearest(q,x),g=wall(s,c.x,c.top,c.z,road.yaw(q)+(x>0?-1:1)*.7),d=x>0?-1:1;
   s.hull([bark,wax,wax,bark],ringOf(c.x,c.top,c.z,.62,4),ringOf(c.x,c.top+1.1,c.z,.34,4),false);s.beam(bark,g.at(0,1,0),g.at(0,7.4,0),.3);s.beam(bark,g.at(0,7.3,0),g.at(1.9*d,8,0),.24);
   const [X,Y,Z]=g.at(1.9*d,6.6,0);lamp(s,X,Y,Z,.62,'#ffb13a',1.15);s.beam(bark,g.at(1.9*d,8,0),g.at(1.9*d,7.2,0),.12);
-  c.post=true;
+  c.post=true;early(c);
  }
  // Two bent legs carry the great comb, with a step for whoever wants to look in.
  {const g=wall(s,...road.at(great,greatX,-1),road.yaw(great)-.36);
-  for(const d of [-1,1]){s.beam(bark,g.at(d*17,0,-3),g.at(d*13.4,30,-1.6),1.3);s.beam(wax,g.at(d*17,0,3),g.at(d*13.4,24,-.4),.8)}
+  for(const d of [-1,1]){s.beam(bark,g.at(d*17,0,-3),g.at(d*13.4,30,-1.6),1.3);s.beam(wax,g.at(d*17,0,3),g.at(d*13.4,24,-.4),.8);for(const z of [-3,3])early(closest(g.at(d*17,0,z)))}
   s.beam(bark,g.at(-15.5,14,-2.2),g.at(15.5,14,-2.2),.8);s.beam(bark,g.at(-14,30,-2.2),g.at(14,30,-2.2),.8);}
 
  // ── People ──
@@ -236,10 +239,10 @@ export function hivecourt({k,layer,course},folk){
  for(const [q,x,yaw] of [[.4288,27,-.9],[.4418,30.4,-1],[.4242,-31,.9],[.4342,-34,1]])keeper(q,x,yaw);
  // On the lifts, up and down all evening.
  for(const [q,x,yaw,clip,beat,lit] of [[.4272,-40,.9,'censer',2.7],[.4335,-47,1,'wave',1.2],[.4405,-44,.9,'censer',2.8],[.4478,-50,.9,'aloft',4,1],[.4302,36,-.8,'wave',1.2]]){
-  const c=nearest(q,x);people.stand(city,[c.x,c.top,c.z],road.yaw(q)+yaw,riding(c,clip,beat,lit||0),{wear:clip==='censer'?[6]:[],from:2.392,to:2.47,first:true});
+  const c=nearest(q,x);people.stand(city,[c.x,c.top,c.z],road.yaw(q)+yaw,riding(c,clip,beat,lit||0),{wear:clip==='censer'?[6]:[],from:c.when,to:2.47,first:true});
  }
- // One stands on top of the gate and shows them where to turn.
- for(const [x,y,clip,beat,wear] of [[0,gateY+3.5*G*flat*2,'censer',2.6,[6]],[-G*1.5,gateY+3*G*flat*2,'beckon',1.25,[]]])people.stand(city,road.at(gate,x,y),road.yaw(gate)+.1,(t,p,act,one)=>act.do(clip,one.phase+t/beat),{wear,from:2.387,to:2.4175,first:true,size:2.8});
+ // One stands on top of the gate and shows them where to turn. They grow with its last cells.
+ for(const [x,y,clip,beat,wear] of [[0,gateY+3.5*G*flat*2,'censer',2.6,[6]],[-G*1.5,gateY+3*G*flat*2,'beckon',1.25,[]]])people.stand(city,road.at(gate,x,y),road.yaw(gate)+.1,(t,p,act,one)=>{act.at.scale.multiplyScalar(ease((p-2.3862)/.004));act.do(clip,one.phase+t/beat)},{wear,from:2.3862,to:2.4175,first:true,size:2.8});
 
  k.faces(city,s);shadeless(city,true);
  const pillars=flock(k,city,column(),cells.length,'Columns of Hivecourt',{shadow:true,tinted:true}),floors=flock(k,city,paving(),cells.length,'Terraces of Hivecourt',{tinted:true});
@@ -292,7 +295,7 @@ export function hivecourt({k,layer,course},folk){
   const n=ahead(cells,p-2.012);
   pillars.done(n);floors.done(n);glass.done(ahead(panes,p-2.012));hedges.done(ahead(green,p-2.012));
   before=p;
-  lights.set(t,ease((p-2.455)/.02)*.9,ease((p-2.378)/.03));syrup.set(t);syrup.mesh.visible=p>2.385;cloud.set(t);cloud.mesh.visible=p>2.394&&p<2.462;
+  lights.set(t,ease((p-2.455)/.02)*.9,ease((p-2.378)/.03));syrup.set(t);syrup.mesh.visible=p>2.3965;cloud.set(t);cloud.mesh.visible=p>2.394&&p<2.462;
   glow.power=.95*ease((p-2.386)/.012)*(1-ease((p-2.43)/.02));pool.power=.9*ease((p-2.392)/.012)*(1-ease((p-2.47)/.015));
  }};
 }

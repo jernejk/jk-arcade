@@ -12,7 +12,7 @@ import {rand} from './tracks.mjs';
 import {armies,wardrobe} from './war-cast.mjs';
 
 const {sin,cos,min,max,PI}=Math;
-export const tidewallSpan=[1.978,2.176];
+export const tidewallSpan=[1.951,2.176];
 const foam=0xe6fbf1,coral=0xe2654e,glass=0x2f8f8d,navy=0x24406a,cream=0xf0e2c4,plum=0x6a3f5c,timber=0x7a5a48,old=0x5a4540,tar=0x2c2a38;
 const warm=['#c9803f','#c9803f','#ffd898','#ffd898'],sea=['#2f8f8d','#2f8f8d','#9ff5e4','#9ff5e4'];
 
@@ -133,7 +133,8 @@ export function tidewall({k,layer,course}){
  const people=troupe(city,'tidewall',{name:'Harbour people',seed:12});
 
  // ── Right, 2.055–2.082. The big one: four streets on top of each other. ──
- const A=place(.0695,0),low=-1;people.when(2.022,2.086);
+ // Everybody is in place before a cut of the camera shows them, so nobody pops in.
+ const A=place(.0695,0),low=-1;people.when(1.951,2.086);
  const floors=[[low,[[20,-52],[58,-60],[90,-40],[94,8],[76,40],[48,46],[31,43],[20.4,32]]],[8.6,[[47,-54],[88,-38],[90,6],[70,32],[52,24],[46,-6]]],[19,[[58,-46],[86,-32],[86,0],[70,14],[58,-6]]]];
  const ground=new Section();
  crust(ground,floors[0][1],low,{paving:[0x7f8f92,0x55666e],kerb:foam,earth:timber,rock:old,deep:tar,down:44,point:.5,seed:5});
@@ -169,7 +170,7 @@ export function tidewall({k,layer,course}){
  people.stand(A,[29,low,30],2.4,busy('dance',1.04));people.stand(A,[31.4,low,31.4],-.8,busy('dance',1.04));people.stand(A,[27.6,low,33.6],2.2,busy('clap',.92));
 
  // ── Left, 2.070–2.088. A yard on stilts, two lights, and somebody fishing. ──
- const B=place(.0815,0);people.when(2.03,2.096);
+ const B=place(.0815,0);people.when(1.951,2.096);
  on(B,[0,0,0],0,h=>{
   crust(h,[[-84,-34],[-46,-44],[-21,-36],[-20.6,24],[-34,36],[-66,30],[-88,8]],low,{paving:[0x8a7a72,0x5a5058],kerb:foam,earth:timber,rock:old,deep:tar,down:36,point:.42,seed:9});
   for(const [x,z] of [[-28,-26],[-28,16],[-60,18],[-70,-20]])h.beam(old,[x,-46,z],[x,low-2,z],1.4);
@@ -191,7 +192,7 @@ export function tidewall({k,layer,course}){
  people.walk(B,[[-26.4,low,15],[-26.4,low,-34]],{count:5,lane:1.8});
 
  // ── Left, 2.096–2.122. The canal ends in the air, with a boat on its lip. ──
- const C=place(.1052,0),bed=19.5;people.when(2.058,2.122);
+ const C=place(.1052,0),bed=19.5;people.when(2.028,2.122);
  on(C,[0,0,0],0,h=>{
   crust(h,[[-96,-52],[-58,-60],[-21,-50],[-21,28],[-29,38],[-37,19],[-64,15],[-98,2]],low-1,{paving:[0x7f8f92,0x55666e],kerb:foam,earth:timber,rock:old,deep:tar,down:40,point:.45,seed:14});
   // Tall arches carry the water. Two of them have lost what they led to.
@@ -237,7 +238,7 @@ export function tidewall({k,layer,course}){
  for(const [x,z,yaw,clip,beat,wear] of [[-23.6,22,.6,'aloft',4,[1]],[-23.4,4,.8,'wave',1.2,[]],[-24,-16,.7,'aloft',4.4,[1]]])people.stand(C,[x,low-1,z],yaw,busy(clip,beat),{wear});
 
  // ── Right, 2.106–2.132. The fish market, and half of somebody's kitchen. ──
- const D=place(.1175,0);people.when(2.066,2.133);
+ const D=place(.1175,0);people.when(2.028,2.133);
  on(D,[0,0,0],0,h=>{
   crust(h,[[21,-34],[60,-44],[82,-24],[84,20],[60,42],[34,40],[21,26]],low-.6,{paving:[0x7f8f92,0x55666e],kerb:foam,earth:timber,rock:old,deep:tar,down:38,point:.4,seed:21});
   clutter(h,[[22.6,20,0],[22.6,6,0],[22.6,-8,0],[22.6,-22,0],[31,22,1],[40,-20,2]],low-.6,3);
@@ -281,7 +282,7 @@ export function tidewall({k,layer,course}){
   at.rotation.set(.035*sin(t*.8+i*2),way+(i?PI:0),.03*sin(t*.6+i));at.scale.setScalar(1);
   boats.put(hull+i);decks[i].position.copy(at.position);decks[i].rotation.copy(at.rotation);
  };
- people.when(2.05,2.114);
+ people.when(2.028,2.114);
  for(const [i,deck] of decks.entries())for(const [x,yaw,clip,beat] of [[2.8,-.7,'wave',1.2],[-2.6,-.4,'wave',1.35]])
   people.stand(deck,[x,3.4,i?-.9:.9],yaw+i*PI,busy(clip,beat),{size:2.3});
 
@@ -298,10 +299,10 @@ export function tidewall({k,layer,course}){
  };
  const salute=(t,p)=>{
   guard.begin();crew.begin();
-  if(p>=2.022&&p<2.086)rank.forEach(({at,up},i)=>{
+  if(p<2.086)rank.forEach(({at,up},i)=>{
    guard.at.position.copy(at);guard.at.rotation.set(0,A.rotation.y-.9,0);guard.at.scale.setScalar(i===3?3.1:2.9);lift(guard,i,t,clamp((p-up)/.013));
   });
-  if(p>=2.05&&p<2.114)for(let i=0;i<6;i++){
+  if(p>=2.028&&p<2.114)for(let i=0;i<6;i++){
    const n=i%3,deck=decks[i<3?0:1],turn=i<3?1:-1,{at}=crew;
    at.position.set([5.6,.6,-4.8][n]*turn,3.4,turn*.4).applyQuaternion(deck.quaternion).add(deck.position).sub(home);
    at.quaternion.copy(deck.quaternion).multiply(ahead[i<3?0:1]);at.scale.setScalar(n===1?2.8:2.6);lift(crew,i,t,clamp((p-2.066-n*.003-(i<3?0:.006))/.014));

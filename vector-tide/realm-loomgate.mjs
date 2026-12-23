@@ -14,7 +14,9 @@ import {body,busy,handOf,troupe} from './realm-folk.mjs';
 import {rand} from './tracks.mjs';
 
 const {sin,cos,abs,floor,max,min,PI}=Math;
-export const loomgateSpan=[2,2.262];
+// The city, its people and its pieces start on a cut of the camera (2.028, 2.063,
+// 2.143, 2.184), so that nothing appears while the rider looks at it.
+export const loomgateSpan=[2.028,2.262];
 const plaster=0xc4acab,shade=0x7a6276,wood=0x7a4a3a,dark=0x2c2030,crimson=0xd23a50,saffron=0xf2ac38,ivory=0xf6eddc,indigo=0x4650b0,rose=0xe88a98,teal=0x2f9f8f,wine=0x7a2a48;
 const slit=['#c9506e','#c9506e','#ffc98a','#ffc98a'],shop=['#c9704a','#c9704a','#ffd898','#ffd898'];
 
@@ -101,7 +103,7 @@ export function loomgate({k,layer,course}){
  const sheet=(q,[xa,ya],[xd,yd],deep,options)=>cloth.sheet({a:road.at(q,xa,ya),b:road.at(q+deep,xa,ya),c:road.at(q+deep,xd,yd),d:road.at(q,xd,yd),...options});
 
  // ── Left, 2.153–2.187. The slope under the breaking globes. ──
- people.when(2.09,2.187);
+ people.when(2.063,2.187);
  strip(.1515,.187,-21,-53,{seed:3,down:26});
  house(.1555,-37,.75,1,{h:20,paint:diamond(crimson,ivory,saffron)});house(.1625,-41,.7,2,{h:17,w:11,paint:bands(indigo,ivory,saffron,ivory,crimson)});
  house(.1692,-35,.8,3,{h:21,paint:steps(saffron,crimson,ivory)});house(.1815,-36,.6,4,{h:26,paint:chevron(crimson,ivory,indigo,ivory)});
@@ -121,7 +123,7 @@ export function loomgate({k,layer,course}){
  people.stand(city,road.at(.1633,-26,-1),road.yaw(.1633)+1.4,busy('hug',3.2));people.stand(city,road.at(.1633,-24.6,-1),road.yaw(.1633)-1.7,busy('hug',3.2),{size:2.3});
 
  // ── Right, 2.150–2.172. Only two houses and a market, before the bend. ──
- people.when(2.08,2.143);
+ people.when(2.063,2.143);
  strip(.1505,.172,21,58,{seed:8,down:22});
  house(.1548,38,-.8,6,{h:25,paint:diamond(saffron,crimson,ivory),name:'WARP & SONS'});house(.1635,41,-.75,7,{h:19,paint:bands(ivory,rose,crimson,rose)});
  for(const [q,c] of [[.152,saffron],[.158,crimson],[.1635,ivory],[.169,indigo]])set(q,23,-1,0,h=>bobbin(h,0,0,0,c));
@@ -130,7 +132,7 @@ export function loomgate({k,layer,course}){
  for(const [q,yaw,clip,beat] of [[.1525,-.6,'wave',1.2],[.1565,-.8,'aloft',4],[.161,-.7,'wave',1.3]])people.stand(city,road.at(q,24.6,-1),road.yaw(q)+yaw,busy(clip,beat),{wear:clip==='aloft'?[1]:[]});
 
  // ── Left, 2.194–2.221. The street that lets go. ──
- people.when(2.183,2.224);
+ people.when(2.184,2.224);
  const rim=-29.5,outer=[.1955,.2215],Q=.2085;
  strip(.1925,.2245,-20.5,rim,{seed:11,glow:'far',ragged:.9,step:6});
  const gone=k.node(city,...road.at(Q,rim-.4,-1));gone.name='The street that lets go';gone.userData.dynamic=true;
@@ -194,7 +196,7 @@ export function loomgate({k,layer,course}){
  for(const [q,x,yaw,clip,beat] of [[.1985,-26,-1.9,'beckon',1.25],[.2052,-25.6,-1.7,'beckon',1.2],[.2088,-26,-1.5,'beckon',1.3],[.212,-25,-1.8,'cheer',1.1],[.2204,-26.4,-.5,'beckon',1.25],[.1962,-24,.7,'aloft',4],[.2015,-22,.6,'wave',1.2],[.2213,-24.4,.2,'aloft',4.2]])people.stand(city,road.at(q,x,-1),road.yaw(q)+yaw,busy(clip,beat),{wear:clip==='aloft'?[1]:[]});
 
  // ── Right, 2.193–2.219. Whoever still has both feet on the ground. ──
- people.when(2.183,2.222);
+ people.when(2.184,2.2235);
  strip(.1905,.2245,20.5,51,{seed:21,down:24});
  house(.1968,37,-.85,11,{h:24,paint:diamond(indigo,ivory,crimson),name:'THREAD & BUTTER'},2);house(.2042,42,-.8,12,{h:30,w:13,paint:chevron(rose,crimson,ivory,crimson)},2);house(.2112,37,-.8,13,{h:23,paint:steps(teal,ivory,saffron,ivory),name:'LOOSE ENDS'},2);house(.2178,43,-.7,14,{h:28,paint:bands(crimson,ivory,indigo,ivory,saffron,ivory)});
  for(const [q,c] of [[.1935,crimson],[.2005,saffron],[.2078,rose],[.2147,indigo]])set(q,22.6,-1,0,h=>bobbin(h,0,0,0,c));
@@ -209,7 +211,7 @@ export function loomgate({k,layer,course}){
  }
 
  // ── Over the road, 2.2335. The bridge. ──
- people.when(2.196,2.243);
+ people.when(2.184,2.243);
  const B=.2335,L=road.frame(B),deck=17;
  for(const [side,seed] of [[-1,31],[1,32]]){
   strip(B-.0042,B+.0042,side*20.5,side*52,{seed,down:22});
@@ -226,12 +228,21 @@ export function loomgate({k,layer,course}){
  const steady=p=>p-.9*min(.0036,max(0,p-2.2175)),pace=640;
  for(let i=0;i<10;i++){
   const start=2.1475+i*.0082,small=i%4===2,tall=small?1.8:2.55,stride=body('loomgate').rig.clips.run.stride*tall,side=(i%2?-.55:.55);
+  // Where each of them waits on the roof, and where they turn round to cheer on
+  // the next. They run all the way from one to the other.
+  const wait=-28.5-(i%5)*1.5,end=30+(i%4)*1.8,aside=.2+(i%3)*1.5,beyond=-1-(i%3)*1.6;
   people.stand(city,[0,0,0],0,(t,p,act,one)=>{
-   const {at}=act,x=(steady(p)-start)*pace,u=(x+2)/50;
-   at.rotation.y=L.yaw+PI/2;
-   if(u<=0){road.set(at.position,L,-27-(i%5)*1.5,deck,(i%3-1)*2.2);act.do('beckon',one.phase+t/1.25)}
-   else if(u<1){span2(at.position,u,p,t,0,side);act.do('run',x/stride,'stagger',one.phase+t/1.5,swell(p,2.2172,2.218,2.2202,2.2218))}
-   else{road.set(at.position,L,30+(i%4)*1.8,deck,(i%3-1)*2.6);at.rotation.y=L.yaw-.5;act.do('cheer',one.phase+t/1.1)}
+   const {at}=act,x=(steady(p)-start)*pace,X=min(end,max(wait,x-23)),there=ease((x-23-end)/3),off=ease((x-23-wait)/1.5);
+   let way=PI/2;
+   if(abs(X)<25)span2(at.position,(X+25)/50,p,t,0,side);
+   else{
+    const early=X<0,a=early?wait:26,b=early?-26:end,z=early?aside:side,Z=early?side:beyond,u=min(1,max(0,(X-a)/(b-a)));
+    road.set(at.position,L,X,deck,mix(z,Z,ease(u)));way=Math.atan2(b-a,(Z-z)*6*u*(1-u));
+   }
+   at.rotation.y=L.yaw+mix(way,-.5,there);
+   if(there>0)act.do('run',x/stride,'cheer',one.phase+t/1.1,there);
+   else if(off<1)act.do('beckon',one.phase+t/1.25,'run',x/stride,off);
+   else act.do('run',x/stride,'stagger',one.phase+t/1.5,swell(p,2.2172,2.218,2.2202,2.2218));
   },{size:tall,first:i<7,wear:i%3===0?[1]:[]});
  }
  // The rope that slipped, and the five who caught it.
@@ -265,12 +276,12 @@ export function loomgate({k,layer,course}){
   // The house comes up out of the haze, turns a little and hangs there.
   const {at}=things;
   kite.position.y=lost[1]-52*(1-ease((p-2.112)/.042))+3*ease((p-2.15)/.036)+.6*sin(t*.55);
-  kite.rotation.set(.05+.02*sin(t*.4),kiteYaw+.5-.5*ease((p-2.11)/.07),-.07+.02*sin(t*.5+1));kite.visible=p>2.06&&p<2.19;
+  kite.rotation.set(.05+.02*sin(t*.4),kiteYaw+.5-.5*ease((p-2.11)/.07),-.07+.02*sin(t*.5+1));kite.visible=p>=2.063&&p<2.19;
   // The street tilts about its broken edge and goes out and up.
   const g=gap(p)-.4,a=.13*ease((p-2.18)/.05);
   turn.setFromAxisAngle(axis,-a);gone.quaternion.copy(turn);
-  gone.position.copy(root);gone.position.x+=g*F.fz;gone.position.z-=g*F.fx;gone.position.y+=rise(p)+.25*sin(t*.5)*min(1,g/5);gone.visible=p>2.05&&p<2.235;
-  const near=p>2.16&&p<2.24;
+  gone.position.copy(root);gone.position.x+=g*F.fz;gone.position.z-=g*F.fx;gone.position.y+=rise(p)+.25*sin(t*.5)*min(1,g/5);gone.visible=p<2.235;
+  const near=p>=2.143&&p<2.24;
   if(near){
    for(let i=0;i<N;i++){const u=(i+.5)/N;span2(at.position,u,p,t);span2(A,u+.02,p,t);span2(E,u-.02,p,t);at.rotation.set(0,L.yaw,Math.atan2(A.y-E.y,50*.04));at.scale.setScalar(1);things.put(planks+i)}
    for(let i=0;i<12;i++)for(const [j,d] of [[0,-1.75],[12,1.75]]){span2(A,i/12,p,t,2.5,d);span2(E,(i+1)/12,p,t,2.5,d);stretch(at,A,E);things.put(cords+i+j)}

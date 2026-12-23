@@ -1,4 +1,4 @@
-// Below the throne, 2.866–2.996. The people of all six cities have been brought
+// Below the throne, 2.865–2.996. The people of all six cities have been brought
 // here to look up. They stand in the galleries of the ramparts and on broad steps
 // along the road, each still in the clothes of home, and each hides a small light
 // behind both hands while the patrol searches for it.
@@ -19,11 +19,12 @@ import {spot} from './spots.mjs';
 import {rand} from './tracks.mjs';
 
 const {sin,cos,abs,max,min,floor,round,hypot,atan2,exp,PI}=Math;
-export const throneSpan=[2.866,3];
+export const throneSpan=[2.865,3];
 // The first lamp comes out here, and the last one is up here.
 export const lamps=[2.9728,2.9952];
-// The far land may be seen through the gate as soon as the lens travels again.
-const landFrom=2.9335;
+// The far land may be seen through the gate as soon as the lens travels again. That
+// is a cut, so the land and the crowd on the steps were there all the time.
+const landFrom=2.931;
 const dusk=(c,k)=>(c>>16)*k<<16|((c>>8&255)*k<<8)|(c&255)*k;
 const stone=0x4c3f55,edge=0x9c7a5c,shade=0x2a2336,nose=0xd8c9c4,gold='#ffc27a';
 
@@ -65,7 +66,7 @@ export function throne({k,layer,course,glow},folk,land){
     },{base:root});
     for(let i=0;i<count;i++){
      const back=i%4===3,u=mix(-half+2.6,half-2.6,(i+.5+.5*(r()-.5))/count),out=back?1.9:deep-1.5,city=cities[floor(r()*6)];
-     person(city,tower,[X+cos(yaw)*u+sin(yaw)*out,y,Z-sin(yaw)*u+cos(yaw)*out],yaw+(r()-.5)*.8,i%5===2?plain[(i+f)%3]:hides,{from:2.8845,to:2.96,first:i%3===0,size:2.55});
+     person(city,tower,[X+cos(yaw)*u+sin(yaw)*out,y,Z-sin(yaw)*u+cos(yaw)*out],yaw+(r()-.5)*.8,i%5===2?plain[(i+f)%3]:hides,{from:2.8845,to:2.968,first:i%3===0,size:2.55});
     }
    }
   }
@@ -126,7 +127,7 @@ export function throne({k,layer,course,glow},folk,land){
  };
  // A tall screen sees the steps on the right from the high lens already.
  const before=[[.9442,.9656],[.9442,.9664]],rise=[[6,-.5],[6.2,1.7],[6.4,4]];
- for(const [i,side] of [-1,1].entries())crowded(steps(before[i],side,rise,{turn:i*2}),before[i],side,30,(q,n)=>({from:side>0&&q>.954?2.8845:2.9305,to:min(2.976,2+q+.0066),first:n%3===0}),n=>n%6===5?plain[floor(n/6)%4]:hides);
+ for(const [i,side] of [-1,1].entries())crowded(steps(before[i],side,rise,{turn:i*2}),before[i],side,30,(q,n)=>({from:side>0&&q>.954?2.8845:landFrom,to:min(2.976,2+q+.0066),first:n%3===0}),n=>n%6===5?plain[floor(n/6)%4]:hides);
 
  // ── Behind the gate ────────────────────────────────────────────────────────
  // A lamp that comes out: still hidden, a breath, and then as high as it goes.
@@ -144,9 +145,8 @@ export function throne({k,layer,course,glow},folk,land){
  person('hive',world,left.at(childAt-.0004,0,-.4),facing(childAt,-1,-.3),(t,p,act,me)=>act.do('kneel',me.phase+t/2.4),{from:2.94,to:3,first:true,size:2.6});
  // From there it goes both ways, slowly at first, then faster than the ship.
  const spread=(q,side)=>first+(side<0?.0016+.0105*clamp(abs(q-childAt)/.0085)**.8:.0062+.0125*clamp((q-.9894)/.0248)**.85);
- // They have been seen before: through the gate, from the lens in front of it.
- const waits=play=>(t,p,act,me)=>{if(p>=2.899&&p<2.9445)act.hide();else play(t,p,act,me)};
- for(const [place,span,side,count] of [[left,after[0],-1,17],[right,after[1],1,34]])crowded(place,span,side,count,(q,i)=>({from:throneSpan[0],to:3,first:i%2===0}),(i,q)=>waits(i%9===7?plain[i%4]:rises(spread(q,side))));
+ // They are seen early, through the gate, from the lens in front of it.
+ for(const [place,span,side,count] of [[left,after[0],-1,17],[right,after[1],1,34]])crowded(place,span,side,count,(q,i)=>({from:throneSpan[0],to:3,first:i%2===0}),(i,q)=>i%9===7?plain[i%4]:rises(spread(q,side)));
  // On the rim of the near shore, among the spires that were there before them.
  // The rock comes up out of the sea, and they come with it.
  const cliff=k.site(.977,0,0,true),rim=i=>{const a=i*TAU/8;return [-84+cos(a)*40,11+4*sin(3*a),-182+sin(a)*26]};cliff.name='Near shore';
@@ -179,7 +179,7 @@ export function throne({k,layer,course,glow},folk,land){
  const guards=flock(k,root,sentry(),5,'Patrol at the gate'),galleryA=k.site(.954,94),spotOf=(node,p)=>{node.updateWorldMatrix(true,false);return node.localToWorld(new Vector3(...p))};
  const line=(...points)=>track(points.map(p=>p.isVector3?p:new Vector3(...p)));
  for(const post of [
-  {home:spotOf(galleryA,[-27,60,-12]),way:line(spotOf(galleryA,[-19,38,-17]),spotOf(galleryA,[-19,37,-38]),spotOf(galleryA,[-19,37,-55]),spotOf(galleryA,[-19,22,-46]),spotOf(galleryA,[-19,21,-22])),from:2.888,to:2.9315,sweep:[2.892,2.931],wide:4.4},
+  {home:spotOf(galleryA,[-27,60,-12]),way:line(spotOf(galleryA,[-19,38,-17]),spotOf(galleryA,[-19,37,-38]),spotOf(galleryA,[-19,37,-55]),spotOf(galleryA,[-19,22,-46]),spotOf(galleryA,[-19,21,-22])),from:2.888,to:landFrom,sweep:[2.892,2.931],wide:4.4},
   {home:new Vector3(...P(.9628,-46,22)),way:line(P(.9478,-22,1),P(.9515,-30,4),P(.9565,-24,2),P(.9612,-31,4)),from:2.931,to:2.97,sweep:[2.931,2.9605],wide:4.6},
   {home:new Vector3(...P(.9655,61,28)),way:line(P(.9522,31,4),P(.9552,23,2),P(.9592,30,4),P(.9632,24,2)),from:2.931,to:2.976,sweep:[2.9345,2.965],wide:4.6},
   // These two find a lamp that is no longer hidden, and then many of them. Their
@@ -210,7 +210,7 @@ export function throne({k,layer,course,glow},folk,land){
    at.rotation.set(.45*atan2(-aim.y,hypot(aim.x,aim.z)),atan2(aim.x,aim.z),.05*sin(t*.6+i));
    if(post.gone){
     // First a look at all of it, then a turn, then away over the water.
-    const turn=ease((p-post.out[1]+.0015)/.005),go=max(0,p-post.out[1])/.013;
+    const turn=ease((p-post.out[1]+.0015)/.005),go=max(0,p-post.out[1])/.016;
     aim.subVectors(post.gone,post.home);at.rotation.y=mix(at.rotation.y,at.rotation.y+atan2(sin(atan2(aim.x,aim.z)-at.rotation.y),cos(atan2(aim.x,aim.z)-at.rotation.y)),turn);
     at.position.addScaledVector(aim,go*go);at.rotation.x+=.5*turn;
    }

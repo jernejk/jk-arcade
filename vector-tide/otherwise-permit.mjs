@@ -106,9 +106,9 @@ export function permitScene({k,layer,course,cast,ground,props}){
   to.position.copy(spots[0]);to.rotation.set(0,near(facing,turn-1,party),0);
   return party>0?['nod',.2,'cheer',t/.92,party]:['peer',.25,'nod',(p-m.look)/(m.lift-m.look)*.8,up];
  };
- cast.push(...[0,1].map(i=>({spot:new Vector3(),yaw:0,from:1.9805,to:m.gone+.004,scale:size,carry:i?[wear.seal]:[],play:(t,p,to)=>actor(i,p,t,to)})));
+ cast.push(...[0,1].map(i=>({spot:new Vector3(),yaw:0,from:1.951,to:m.gone+.004,scale:size,carry:i?[wear.seal]:[],play:(t,p,to)=>actor(i,p,t,to)})));
  return {rest(){glow.power=0},update(t,p){
-  g.visible=p>=1.9785&&p<2.036;
+  g.visible=p>=1.951&&p<2.036;
   if(!g.visible){glow.power=0;for(const i of mine)props.hide(i);return}
   const length=reach(p),wild=t===0?0:swell(p,m.bolt,m.bolt+.002,m.corner,m.corner+.001),shy=t===0?0:swell(p,m.corner,m.corner+.0012,m.seal,m.free);
   shoot.set(length,t,.9*wild+.14*shy,ease((p-m.seal)/.0012));
@@ -118,7 +118,7 @@ export function permitScene({k,layer,course,cast,ground,props}){
   const proud=ease((p-m.seal)/.0014);
   lantern.scale.setScalar(1-.25*swell(p,m.corner,m.peer,m.look,m.lift)+1.1*proud);
   if(length>1&&p<m.gone+.006)props.follow(bud,lantern);else props.hide(bud);
-  glow.position.copy(lantern.position);glow.power=(.5+.8*proud)*(1-ease((p-m.gone)/.004));
+  glow.position.copy(lantern.position);glow.power=(.5+.8*proud)*ease(length/12)*(1-ease((p-m.gone)/.004));
   const moving=1-ease((p-m.stop+.001)/.0016),d=carAt(p);
   put.scale.setScalar(1);ride(put,rail,d);props.put(car);
   ride(put,rail,d,beamHigh);put.rotation.x+=beamTilt(t/stroke)*moving;props.put(beam);

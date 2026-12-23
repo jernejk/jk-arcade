@@ -40,11 +40,12 @@ export function crowds(root){
 export function people(root,rigs=[]){
  const list=[];
  for(const mesh of crowds(root)){
-  const {play}=mesh.geometry.attributes,rig=rigs.find(({bones})=>bones===mesh.material.bones);
+  const {play}=mesh.geometry.attributes,rig=rigs.find(({bones})=>bones===mesh.material.bones),named=row=>rig?Object.entries(rig.clips).find(([,c])=>row>=c.start&&row<=c.start+c.frames):[];
   for(let n=0;n<mesh.count;n++){
    const at=new Matrix4();mesh.getMatrixAt(n,at);at.premultiply(mesh.matrixWorld);
-   const row=play.getX(n),[clip,c]=rig?Object.entries(rig.clips).find(([,c])=>row>=c.start&&row<=c.start+c.frames):[];
-   list.push({mesh,n,at,row,clip,u:c&&(row-c.start)/c.frames,blend:play.getZ(n),worn:play.getW(n),rig,
+   const row=play.getX(n),blend=play.getZ(n),[clip,c]=named(row),mostly=blend>.5?named(play.getY(n))[0]:clip;
+   // `mostly` is the clip that is seen when one of them runs over into another.
+   list.push({mesh,n,at,row,clip,mostly,u:c&&(row-c.start)/c.frames,blend,worn:play.getW(n),rig,
     // In the frame of the figure, or in the world.
     joint(slot,world=true){const i=Math.floor(row),a=rig.rows[i][slot].elements,b=rig.rows[Math.min(i+1,rig.rows.length-1)][slot].elements,v=new Vector3(...[12,13,14].map(j=>a[j]+(b[j]-a[j])*(row-i)));return world?v.applyMatrix4(at):v}});
   }

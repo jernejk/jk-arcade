@@ -47,7 +47,7 @@ export function officeTower({k,layer,stand,lever,arms,leanOf,ground}){
    const u=mix(-reach,reach,i/(many-1)),mine=crew.findIndex(x=>Math.round((x+reach)/(2*reach)*(many-1))===i);
    const phase=n*.37+max(0,mine)*.31;
    lever(ground,g,box.at(u,box.floor,row),(plan.yaw||0)+PI,mine<0?(i%2?.2:-.17):t=>leanOf(phase+t/3.1));
-   if(mine>=0)stand(g,box.at(u,box.floor,row-.41*size),plan.yaw||0,1.972,2.026,t=>['lever',phase+t/3.1]);
+   if(mine>=0)stand(g,box.at(u,box.floor,row-.41*size),plan.yaw||0,1.951,2.026,t=>['lever',phase+t/3.1]);
   }
   // White stairs climb from box to box on the road side.
   if(n){const below=storeys[n-1],x0=-(below.x||0)*.2-13+n*1.6,y0=below.y+1,y1=plan.y+1,d=n%2?1:-1;
@@ -96,7 +96,7 @@ export function gantries({k,course,stand,arms,eyes,ground}){
    eyes.push({spot:g.localToWorld(new Vector3(x-1.05,16.1+high,.45)),quaternion:g.quaternion,clear:p=>p>fall+.0008});
   }
   pour(ground,s,g);
-  stand(g,[9,17.9,0],0,1.975,2.028,n?cycle('salute',3.2):cycle('signal',2.5),[wear.lamp],2.8);
+  stand(g,[9,17.9,0],0,1.951,2.028,n?cycle('salute',3.2):cycle('signal',2.5),[wear.lamp],2.8);
  }
 }
 
@@ -124,7 +124,7 @@ export function otherSide({k,layer,course,stand,ground,props}){
  });
  // Where something stands on the platform: how far along, how far from the edge.
  const on=(u,d)=>{const f=u*n,i=Math.min(n-1,floor(f)),a=out[i].p(d),b=out[i+1].p(d);return {p:a.map((v,j)=>mix(v,b[j],f-i)),yaw:mix(out[i].yaw,out[i+1].yaw,f-i)}};
- const folk=(u,d,turn,play,carry=[],scale=size)=>{const {p,yaw}=on(u,d);stand(layer,p,yaw+turn,1.976,2.027,play,carry,scale)};
+ const folk=(u,d,turn,play,carry=[],scale=size)=>{const {p,yaw}=on(u,d);stand(layer,p,yaw+turn,1.951,2.027,play,carry,scale)};
  const spread=(u,d,turn)=>{const {p,yaw}=on(u,d);return {p,yaw:yaw+turn,w:wall(s,...p,yaw+turn)}};
 
  // Name of the platform, twice.
@@ -145,7 +145,7 @@ export function otherSide({k,layer,course,stand,ground,props}){
   w.box([0x22409c,0x22409c,0x3c66ff,0x3c66ff],-6,0,6,2.1,-.9,.9);w.box(c.porcelain,-6.3,2.1,6.3,2.35,-1.2,1.2);
   for(const u of [-4.6,-.5,3.4]){for(let i=0;i<4;i++)w.box(i%2?0xf6f3ea:0xd8cdb2,u-.9+.07*i,2.35+i*.2,u+.5+.05*i,2.55+i*.2,-.5,.5)}
   for(const u of [-2.6,1.6,5.4]){s.beam(c.brass,w.at(u,2.35,-.6),w.at(u,4,-.6),.13);s.drum('#e2442b',...w.at(u,3.8,-.4),.62,.2,.6,6);lamp(s,...w.at(u,3.72,-.4),.26,'#fff0c9',1)}
-  for(const [i,u] of [-3.4,.6,4.4].entries())stand(layer,w.at(u,0,-2),yaw,1.976,2.024,t=>['stamp',i*.31+t/1.9],[wear.stamp])}
+  for(const [i,u] of [-3.4,.6,4.4].entries())stand(layer,w.at(u,0,-2),yaw,1.951,2.024,t=>['stamp',i*.31+t/1.9],[wear.stamp])}
  // Two under umbrellas, because it rains light here all night.
  folk(.5,4.4,-.7,cycle('shelter',4.2),[wear.umbrella]);folk(.525,5.6,-2.2,cycle('shelter',4.6,.4),[wear.umbrella]);
  const update=lostProperty({k,layer,s,spread,folk,ground,props});
@@ -250,7 +250,7 @@ export function filing({k,layer,course,stand,ground,props}){
    for(const x of [-.75,.75])s.beam(c.porcelain,[x,0,0],[x,tall,0],.2);
    for(let y=1.2;y<tall;y+=2.4)s.face(c.porcelain,[-.75,y,0],[.75,y,0],[.75,y+.24,0],[-.75,y+.24,0]);
   })});
-  stand(layer,[0,0,0],yaw+PI,1.976,2.03,(t,_,spot)=>{
+  stand(layer,[0,0,0],yaw+PI,1.951,2.03,(t,_,spot)=>{
    const v=4+(high-16)*(.5+.5*sin(t*.31+n)),[X,Y,Z]=f.at(roll(t),v,d/2+2.1);spot.position.set(X,Y,Z);
    return ['climb',v/(.62*size)];
   },[wear.satchel]);

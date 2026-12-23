@@ -69,7 +69,8 @@ export function cityPatrol(k,bank,x,front){
  beam.matrixAutoUpdate=false;
  const posts=[[-29,13,41],[-78,17,-40],[-62,32,-139]];
  return p=>{
-  g.visible=p>2.49&&p<2.65;
+  // From the cut (2.487), not three steps after it.
+  g.visible=p>=2.487&&p<2.65;
   if(!g.visible)return;
   const sweep=ramp(p,2.545,2.572),target=-11+24*sweep;
   // Rise just clear of the distant train's roofline as it comes loose.

@@ -38,15 +38,17 @@ export function signalBox(s,{x=0,y=0,z=0,yaw=0,w=28,d=12,bay=6,high=5,name='',si
   for(let j=0;j<=n;j++)f.box(c.porcelain,u(j)-.12,sill,u(j)+.12,head,-.2,.13);
   for(let j=0;j<n;j++)f.quad(upper[pane++%3],u(j)+.2,head-1.24,u(j+1)-.2,head-.1,.02);
  });
- // The room: a lit wall of folders, a warm ceiling and two hanging lamps.
- main.quad(['#7c421f','#7c421f','#eeb36a','#eeb36a'],-w/2,ledge,w/2,head,-h+.3);
+ // The room: a lit wall of folders, a warm ceiling and two hanging lamps. Its walls and
+ // its ceiling keep a hand's breadth from the outer ones, or the two would flicker.
+ const top=head+.14,side=w/2-.14;
+ main.quad(['#7c421f','#7c421f','#eeb36a','#eeb36a'],-side,ledge,side,top,-h+.3);
  for(let i=0,u=-w/2+1.1;u<w/2-1.4;i++){
   const wide=.5+((i*7)%4)*.16;
   main.quad(spines[(i*5+(i>>2))%6],u,head-3.1,u+wide,head-1.5-((i*3)%3)*.2,-h+.36);u+=wide+(i%7===6?1.1:.12);
  }
  main.quad('#3a2030',-w/2+.6,head-3.35,w/2-.6,head-3.1,-h+.5);
- s.face(['#c98645','#c98645','#f0bd78','#f0bd78'],at(-w/2,head,-h),at(w/2,head,-h),at(w/2,head,h),at(-w/2,head,h));
- for(const side of [-1,1])s.face('#8d5128',at(side*w/2,ledge,-h),at(side*w/2,ledge,h),at(side*w/2,head,h),at(side*w/2,head,-h));
+ s.face(['#c98645','#c98645','#f0bd78','#f0bd78'],at(-side,top,-h),at(side,top,-h),at(side,top,h),at(-side,top,h));
+ for(const x of [-side,side])s.face('#8d5128',at(x,ledge,-h),at(x,ledge,h),at(x,top,h),at(x,top,-h));
  for(const u of [-w*.3,0,w*.3])lamp(s,...at(u,head-1.1,0),.5,'#fff0c9',1);
  // Slate-blue roof, white gutter, brass finials.
  roof(s,[0x4a74ff,0x22409c],-w/2-1.7,w/2+1.7,-h-1.7,h+1.7,eave,4.6,{hip:d*.55,edge:c.porcelain,thick:.55,at});

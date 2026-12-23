@@ -15,7 +15,9 @@ import {sightings} from './otherwise-sightings.mjs';
 import {glows} from './realm-air.mjs';
 import {cities,troupe} from './realm-folk.mjs';
 
-export const realmSpan=[1.978,3];
+// From the cut behind the tree of time: what appears together with a new shot has
+// always been there.
+export const realmSpan=[1.951,3];
 export function realms(shared,context){
  const layer=shared.node(context.group,0,0,0,'Pieces of six cities');
  layer.userData.dynamic=true;layer.visible=false;
@@ -33,7 +35,7 @@ export function realms(shared,context){
   if(!layer.visible)return;
   kit.glow.begin();
   for(const place of places)place.update(t,p,haze);
-  last.visible=p>=2.335;
+  last.visible=p>=2.319;
   if(last.visible)for(const city of cities)folk[city].update(t,p);
   kit.glow.done(t);
  };

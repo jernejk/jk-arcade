@@ -8,13 +8,15 @@
 // stands on the ground, two neighbours from the ceiling put a ladder on its roof.
 import {Color,Object3D,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {beside,crust,ease,flock,lamp,mix,puppets,put,ringOf,roof,settle,shadeless,slab,stretch,wall} from './realm-kit.mjs';
+import {beside,crust,ease,flock,lamp,mix,puppets,put,ringOf,roof,shadeless,slab,stretch,wall} from './realm-kit.mjs';
 import {stream} from './realm-air.mjs';
 import {paces} from './realm-folk.mjs';
 import {spot} from './spots.mjs';
 
 const {sin,cos,min,max,floor,abs,PI}=Math;
 export const underSpan=[2.487,2.624];
+// Everybody is there from the cut on. After `gone` the whole city is behind the lens.
+const cut=2.538,gone=2.601;
 const [near,far]=[.566,.6],high=42;
 const pale='#b8f4ff',lilac='#c5a6ff',night=0x2a1f4c,slate=0x4a3f78,bark=0x9d8fd0;
 const wild=(i,j)=>{const v=sin(i*12.9898+j*78.233+5.1)*43758.5453;return v-floor(v)};
@@ -92,7 +94,8 @@ export function undertow({k,layer,course},folk){
  for(let i=0;i<rows;i++)for(let j=0;j<last;j++){
   if(j===5){
    s.face('#0c1a32',bank(i,-8.6,1.7),bank(i+1,-8.6,1.7),bank(i+1,8.6,1.7),bank(i,8.6,1.7));
-   for(const x of [-8.6,8.6]){s.face('#2f3f7c',bank(i,x,0),bank(i+1,x,0),bank(i+1,x,1.7),bank(i,x,1.7));s.face('#8f86d8',bank(i,x,0),bank(i+1,x,0),bank(i+1,x*1.06,0),bank(i,x*1.06,0))}
+   // The kerb lies a hand's breadth in front of the paving, or the two would flicker.
+   for(const x of [-8.6,8.6]){s.face('#2f3f7c',bank(i,x,-.18),bank(i+1,x,-.18),bank(i+1,x,1.7),bank(i,x,1.7));s.face('#8f86d8',bank(i,x,-.18),bank(i+1,x,-.18),bank(i+1,x*1.06,-.18),bank(i,x*1.06,-.18))}
    continue;
   }
   const lane=i%3===1;
@@ -118,15 +121,17 @@ export function undertow({k,layer,course},folk){
  for(let i=0;i<8;i++)for(const d of [-1,1])under(near+.0026+i*.0042,d*15.6,i,t=>{t.beam('#4a3f78',[0,0,0],[0,4.4,0],.5);lamp(t,0,6.2,0,2.1,i%2?'#3f8f96':'#7a4fa8',1);lamp(t,.3,8.7,.2,1.35,i%2?'#5fb4b0':'#a06ac8',1.1)});
 
  // ── Houses and towers ──
- // Each comes down when the rider is about 130 metres before it.
+ // Each starts to come down when the rider is about 160 metres before it, a little too
+ // far at first and then back. The towers take their time.
+ const fall=.011,rise=.013,out=u=>{if(u<=0)return 0;if(u>=1)return 1;const v=u**1.5-1;return 1+2.1*v*v*v+1.1*v*v};
  const towers=[[.5690,-27,.82,0],[.5742,-25.5,1.04,2],[.5795,-31,.9,3],[.5846,-25.5,1.05,1],[.5905,-31,.86,2],[.5962,-26,1,0],[.5684,42,.72,3],[.5738,49,.78,1],[.5796,31,.62,0],[.5880,25.5,1.05,3],[.5936,32,.88,2],[.5978,26,1,1]]
-  .map(([q,x,size,tint])=>({q,x,size,tint,at:at(q,x),yaw:road.yaw(q),start:q===.5846?2.5525:q===.588?2.5545:2+q-.0245}));
+  .map(([q,x,size,tint])=>({q,x,size,tint,at:at(q,x),yaw:road.yaw(q),start:q===.5846?2.5435:q===.588?2.5445:2+q-.03}));
  const homes=[];
  for(const [x,step,first] of [[24.5,.00238,.5682],[43,.00262,.5676],[61,.0031,.5688]])for(const d of [-1,1])for(let q=first;q<far-.001;q+=step){
   // Room for a tower, and a free view of the ladder.
   if(towers.some(one=>one.x*d>0&&abs(one.q-q)*5453<11*one.size&&abs(abs(one.x)-x)<12)||d>0&&(x>30?q>.5715&&q<.5865:q>.5728&&q<.5845))continue;
   const n=homes.length,side=d*(x+3*(wild(n,1)-.5));
-  homes.push({at:at(q,side),yaw:road.yaw(q)-d*(.75+.35*wild(n,2)),wide:.86+.34*wild(n,3),tall:(x<30?.95:1.1)+.55*wild(n,4),tint:floor(4*wild(n,5)),start:2+q-.0255+.0045*wild(n,6)});
+  homes.push({at:at(q,side),yaw:road.yaw(q)-d*(.75+.35*wild(n,2)),wide:.86+.34*wild(n,3),tall:(x<30?.95:1.1)+.55*wild(n,4),tint:floor(4*wild(n,5)),start:2+q-.0295+.0045*wild(n,6)});
  }
 
  // ── What moves ──
@@ -134,7 +139,7 @@ export function undertow({k,layer,course},folk){
  // The bridge between two galleries is laid plank by plank, from the left.
  const [A,B]=[towers[3],towers[9]].map((one,i)=>{const v=new Vector3(...one.at);v.y-=gallery*one.size;return v});
  {const along=new Vector3().subVectors(B,A).setY(0).normalize().multiplyScalar(7.2);A.add(along);B.sub(along)}
- const planks=18,span=A.distanceTo(B),turn=Math.atan2(B.x-A.x,B.z-A.z),step=span/planks,over=(u,v)=>v.lerpVectors(A,B,u).setY(mix(A.y,B.y,u)+2.2*4*u*(1-u));
+ const planks=18,span=A.distanceTo(B),turn=Math.atan2(B.x-A.x,B.z-A.z),step=span/planks,over=(u,v)=>v.lerpVectors(A,B,u).setY(mix(A.y,B.y,u)+2.2*4*max(0,u*(1-u)));
  const plank=things.add((t,i)=>{const p=(x,y,z)=>[x,y,z];t.face(i%2?'#6a5aa2':'#7f6dbc',p(-1.8,0,0),p(1.8,0,0),p(1.8,0,step*.94),p(-1.8,0,step*.94));for(const d of [-1.8,1.8]){t.face(0xf0eaff,p(d,0,0),p(d,0,step),p(d,-.4,step),p(d,-.4,0));t.face(0xf0eaff,p(d,-2.3,0),p(d,-2.3,step),p(d,-2.6,step),p(d,-2.6,0));t.beam(0xf0eaff,p(d,0,0),p(d,-2.5,0),.16)}if(i%3===1)lamp(t,(i%2?1:-1)*1.8,-3.1,0,.4,i%2?pale:lilac,1.3)},planks);
  // Boats like a slice of moon. They go our way for a while.
  const boats=[0,1,2].map(i=>{const node=k.node(city,0,0,0,'Boat of Undertow');node.rotation.order='YXZ';return {node,i}});
@@ -144,39 +149,42 @@ export function undertow({k,layer,course},folk){
   t.beam(bark,[0,2.4,5],[0,5,5.6],.16);lamp(t,0,5.4,5.7,.6,pale,1.3);t.face('#5a4c90',[-1.2,.7,-2.6],[1.2,.7,-2.6],[1.2,.7,2.6],[-1.2,.7,2.6]);
  },boats.length);
  for(const {node,i} of boats){
-  people.stand(node,[0,.7,-2],0,(t,p,act,one)=>act.do('crank',one.phase+t/1.9),{flip:true,from:2.546,to:2.6,first:true});
-  people.stand(node,[0,.7,1.4],PI,(t,p,act,one)=>{act.look=i%2;act.do(i%2?'aloft':'wave',one.phase+t/(i%2?4:1.2))},{flip:true,from:2.546,to:2.6,wear:i%2?[1]:[],first:true});
+  people.stand(node,[0,.7,-2],0,(t,p,act,one)=>act.do('crank',one.phase+t/1.9),{flip:true,from:cut,to:gone,first:true});
+  people.stand(node,[0,.7,1.4],PI,(t,p,act,one)=>{act.look=i%2;act.do(i%2?'aloft':'wave',one.phase+t/(i%2?4:1.2))},{flip:true,from:cut,to:gone,wear:i%2?[1]:[],first:true});
  }
  // The ladder. Its foot stands on the terrace of the last house, in the frame of
  // that house, and its head reaches the ceiling above it.
  // The house stands on the slope of the road, so its roof is a little lower than its number.
  const roof=26+course.point(.593,57).p.y-road.frame(.593).y,foot=road.at(.593,44,roof+.1,56),climb=at(.593-56/course.length,44)[1]-foot[1];
  const ladder=things.add(t=>{for(const d of [-1.1,1.1])t.beam('#c9bcf4',[d,0,0],[d,climb+1,0],.3);for(let y=.7;y<climb+.6;y+=1.05)t.beam('#c9bcf4',[-1.1,y,0],[1.1,y,0],.22);lamp(t,-1.8,1.6,.3,.5,'#ffd9a0',1.2)});
- const lay=road.yaw(.593),down=p=>1-ease((p-2.5485)/.0065);
- folk.tidewall.stand(city,foot,lay+PI,(t,p,act,one)=>{const u=ease((p-2.557)/.021);act.at.position.y+=.4+(climb-4)*u;act.at.position.x+=.7*sin(lay);act.at.position.z+=.7*cos(lay);act.do('climb',one.phase+paces('climb',(climb-4)*u,one.tall))},{from:2.555,to:2.602,first:true});
- folk.tidewall.stand(city,road.at(.593,47.2,roof,57.5),lay-1.2,(t,p,act,one)=>act.do('aloft',one.phase+t/3.4),{from:2.546,to:2.602,first:true});
- folk.tidewall.stand(city,road.at(.593,40.2,roof,58.5),lay+.9,(t,p,act,one)=>act.do('beckon',one.phase+t/1.3),{from:2.546,to:2.602,first:true});
- folk.tidewall.stand(city,road.at(.593,37.6,roof,57),lay+.4,(t,p,act,one)=>act.do('hug',one.phase+t/3.2),{from:2.546,to:2.602});
- for(const [d,clip,beat] of [[-2.7,'haul',2.2],[2.9,'lend',3]])people.stand(city,road.at(.593,44+d,roof+.1+climb,56.6),lay-d*.35,(t,p,act,one)=>act.do(clip,one.phase+t/beat),{flip:true,from:2.547,to:2.602,first:true,size:3});
+ const lay=road.yaw(.593),down=p=>1-ease((p-2.5445)/.0105);
+ // The house does not drift, only what hangs above it.
+ const firm=k.node(layer,0,0,0,'On the last roof');firm.userData.dynamic=true;
+ folk.tidewall.stand(firm,foot,lay+PI,(t,p,act,one)=>{const u=ease((p-2.557)/.021),on=ease((p-2.555)/.002);act.at.position.y+=.4*on+(climb-4)*u;act.at.position.x+=.7*sin(lay);act.at.position.z+=.7*cos(lay);act.do('aloft',one.phase+t/4,'climb',one.phase+paces('climb',(climb-4)*u,one.tall),on)},{from:cut,to:2.602,first:true});
+ folk.tidewall.stand(firm,road.at(.593,47.2,roof,57.5),lay-1.2,(t,p,act,one)=>act.do('aloft',one.phase+t/3.4),{from:cut,to:2.602,first:true});
+ folk.tidewall.stand(firm,road.at(.593,40.2,roof,58.5),lay+.9,(t,p,act,one)=>act.do('beckon',one.phase+t/1.3),{from:cut,to:2.602,first:true});
+ folk.tidewall.stand(firm,road.at(.593,37.6,roof,57),lay+.4,(t,p,act,one)=>act.do('hug',one.phase+t/3.2),{from:cut,to:2.602});
+ for(const [d,clip,beat] of [[-2.7,'haul',2.2],[2.9,'lend',3]])people.stand(city,road.at(.593,44+d,roof+.1+climb,56.6),lay-d*.35,(t,p,act,one)=>act.do(clip,one.phase+t/beat),{flip:true,from:cut,to:2.602,first:true,size:3});
 
  // ── The people ──
- const quay=(q,x,yaw,clip,beat,{lit=0,wear=[],size=3}={})=>people.stand(city,at(q,x),road.yaw(q)+yaw,(t,p,act,one)=>{act.look=lit;act.do(clip,one.phase+t/beat)},{flip:true,wear,size,from:2.545,to:2+q+.004});
+ const quay=(q,x,yaw,clip,beat,{lit=0,wear=[],size=3}={})=>people.stand(city,at(q,x),road.yaw(q)+yaw,(t,p,act,one)=>{act.look=lit;act.do(clip,one.phase+t/beat)},{flip:true,wear,size,from:cut,to:2+q+.004});
  for(const [q,x,yaw,clip,beat,o] of [
   [.5674,-12.6,.3,'wave',1.2],[.5682,12.8,-.3,'aloft',4,{lit:1}],[.5700,-13.4,.4,'point',2.6],[.5706,-11.8,.1,'wave',1.25],[.5722,12.4,-.3,'cheer',1.4],[.5738,-12.8,.3,'aloft',4.2,{lit:1}],[.5752,13,-.2,'wave',1.2],[.5764,11.6,-.5,'beckon',1.3],
   [.5782,-12.6,.3,'cheer',1.35],[.5800,13,-.3,'wave',1.2],[.5814,-13.2,.2,'hug',3.2],[.5828,12.4,-.2,'aloft',4,{lit:1}],[.5850,-12.4,.3,'wave',1.25],[.5866,12.8,-.4,'point',2.5],[.5892,-13,.3,'aloft',4.1,{lit:1}],[.5910,12.6,-.3,'wave',1.2],[.5936,-12.6,.3,'cheer',1.4],[.5955,12.8,-.3,'wave',1.25]])quay(q,x,yaw,clip,beat,o);
- // On the galleries, close enough to see their faces.
+ // On the galleries, close enough to see their faces. They stand in a ring on the
+ // paving before there is a tower, and ride down on it.
  for(const [i,...list] of [[0,[.4,'wave',1.2],[1.3,'aloft',4]],[1,[.5,'cheer',1.35],[1.2,'wave',1.2],[-.3,'aloft',4.1]],[2,[.7,'wave',1.25]],[3,[.3,'wave',1.2],[-.5,'aloft',4]],[4,[.8,'cheer',1.4]],[5,[.6,'wave',1.2],[1.3,'aloft',4]],[8,[-.6,'wave',1.2]],[9,[-.4,'aloft',4],[.5,'wave',1.25]],[10,[-.8,'wave',1.2]],[11,[-.5,'cheer',1.4],[-1.3,'aloft',4.2]]]){
   const one=towers[i],{yaw,size}=one;
-  for(const [a,clip,beat] of list){const w=yaw+a,r=5.7*size;people.stand(city,[one.at[0]+r*sin(w),one.at[1]-(gallery+.05)*size,one.at[2]+r*cos(w)],w,(t,p,act,me)=>{act.look=clip==='aloft'?1:0;act.do(clip,me.phase+t/beat)},{flip:true,from:one.start+.0078,to:2+one.q+.004,wear:clip==='aloft'?[1]:[],first:true})}
+  for(const [a,clip,beat] of list){const w=yaw+a,r=5.7*size;people.stand(city,[one.at[0]+r*sin(w),one.at[1],one.at[2]+r*cos(w)],w,(t,p,act,me)=>{act.at.position.y-=(gallery+.05)*size*out((p-one.start)/rise);act.look=clip==='aloft'?1:0;act.do(clip,me.phase+t/beat)},{flip:true,from:cut,to:2+one.q+.004,wear:clip==='aloft'?[1]:[],first:true})}
  }
- // They come out onto the bridge from both ends and meet above the road.
+ // They come out of the round rooms at both ends and meet above the road.
  const spotOn=new Vector3();
  for(let i=0;i<6;i++)people.stand(city,[0,0,0],0,(t,p,act,one)=>{
-  const left=i%2===0,arrive=.5+(left?-1:1)*(.045+.075*floor(i/2)),go=ease((p-2.5625-.0008*i)/.011),u=mix(left?-.02:1.02,arrive,go);
+  const left=i%2===0,arrive=.5+(left?-1:1)*(.045+.075*floor(i/2)),go=ease((p-2.5615-.0008*i)/.0125),u=mix(left?-.12:1.12,arrive,go);
   over(u,spotOn);act.at.position.set(spotOn.x+(i%3-1)*.7*cos(turn),spotOn.y,spotOn.z-(i%3-1)*.7*sin(turn));
   act.at.rotation.y=go<1?turn+(left?0:PI):road.yaw(.586)+(left?.35:-.35);
   if(go<1)act.do('jog',one.phase+(left?1:-1)*paces('jog',u*span,one.tall));else{act.look=i%3===0?1:0;act.do(i%3===0?'aloft':'wave',one.phase+t/(i%3===0?4:1.2))}
- },{flip:true,from:2.5625+.0008*i,to:2.592,wear:i%3===0?[1]:[],first:true});
+ },{flip:true,from:2.5615+.0008*i,to:2.592,wear:i%3===0?[1]:[],first:true});
 
  // ── The piece that broke off ──
  {const g=k.node(city,...at(.6168,-80,60));g.rotation.order='YXZ';g.rotation.set(.1,road.yaw(.6168)+.4,PI+.2);
@@ -185,7 +193,7 @@ export function undertow({k,layer,course},folk){
   for(const [x,z,yaw,size] of [[-13,-7,.5,1.1],[-3,-11,.2,1.35],[8,-9,-.3,1],[15,-1,-.8,1.15],[-15,5,1,.9]])put(bit,k,g,[x,0,z],yaw-PI/2,house,{scale:size});
   for(const [x,z] of [[-6,3],[5,5]])put(bit,k,g,[x,0,z],0,t=>{t.beam(bark,[0,0,0],[0,4.8,0],.24);lamp(t,0,5.8,0,.7,pale,1.3)});
   g.updateWorldMatrix(true,false);k.faces(g,bit);shadeless(g,true);
-  for(const [x,z,clip,beat] of [[-1,6,'aloft',4],[4,9,'wave',1.2],[-9,8,'wave',1.25]])people.stand(g,[x,0,z],0,(t,p,act,one)=>{act.look=clip==='aloft'?1:0;act.do(clip,one.phase+t/beat)},{flip:true,wear:clip==='aloft'?[1]:[],from:2.572,to:2.621,size:3});
+  for(const [x,z,clip,beat] of [[-1,6,'aloft',4],[4,9,'wave',1.2],[-9,8,'wave',1.25]])people.stand(g,[x,0,z],0,(t,p,act,one)=>{act.look=clip==='aloft'?1:0;act.do(clip,one.phase+t/beat)},{flip:true,wear:clip==='aloft'?[1]:[],from:cut,to:2.621,size:3});
  }
 
  k.faces(city,s);shadeless(city,true);things.build();
@@ -205,20 +213,20 @@ export function undertow({k,layer,course},folk){
   city.visible=p>=underSpan[0]&&p<underSpan[1];
   if(!city.visible)return;
   city.position.copy(drift).multiplyScalar(1-ease((p-2.487)/.056));
-  const here=p>=2.5385&&p<2.603;
-  things.node.visible=river.mesh.visible=p<2.603;
+  const here=p>=cut&&p<gone;
+  things.node.visible=here;river.mesh.visible=p<gone;
   for(const mesh of [...rowsOf.meshes,...tall.meshes])mesh.visible=here;
   river.set(t,(river.long+20)*ease((p-2.496)/.062));if(haze)river.uniforms.haze.value.copy(haze);
   if(here){
    homes.forEach((h,i)=>{
-    const a=rowsOf.at,u=settle((p-h.start)/.0058,4.4,8);
+    const a=rowsOf.at,u=out((p-h.start)/fall);
     a.position.set(h.at[0],h.at[1]+.4,h.at[2]);a.rotation.set(0,h.yaw+PI/2,PI);a.scale.set(h.wide,max(.02,u)*h.tall,h.wide);rowsOf.put(i);
-    lamps[0].setColorAt(i,shine.setScalar(.34+.66*ease((p-h.start-.0058)/.0016)));
+    lamps[0].setColorAt(i,shine.setScalar(.34+.66*ease((p-h.start-fall*.8)/.0024)));
    });
    towers.forEach((h,i)=>{
-    const a=tall.at,u=settle((p-h.start)/.0066,4,7);
-    a.position.set(h.at[0],h.at[1]+(1-u)*31*h.size,h.at[2]);a.rotation.set(0,h.yaw,PI);a.scale.setScalar(h.size);tall.put(i);
-    lamps[1].setColorAt(i,shine.setScalar(.34+.66*ease((p-h.start-.0066)/.0016)));
+    const a=tall.at,u=out((p-h.start)/rise);
+    a.position.set(...h.at);a.rotation.set(0,h.yaw,PI);a.scale.set(h.size,max(.01,u)*h.size,h.size);tall.put(i);
+    lamps[1].setColorAt(i,shine.setScalar(.34+.66*ease((p-h.start-rise*.8)/.0024)));
    });
    rowsOf.done();tall.done();
   }
@@ -231,13 +239,13 @@ export function undertow({k,layer,course},folk){
     a.position.copy(pose.position);a.rotation.set(-Math.asin((spotOn.y-pose.position.y)/step)+1.5*(1-v),turn,0);a.scale.setScalar(1);things.put(plank+i);
    }
    for(const {node,i} of boats){
-    const q=.5702+i*.0088+.42*(p-2.548),x=[-2.6,2.8,-1.4][i];
+    const q=.5702+i*.007+.28*(p-2.548),x=[-2.6,2.8,-1.4][i];
     road.set(node.position,road.frame(floor(q*2e4)/2e4),x,high+.5+.16*sin(t*1.1+i*2));
     // Between two steps of the table the boat keeps moving.
     {const e=(q-floor(q*2e4)/2e4)*course.length,f=road.frame(floor(q*2e4)/2e4);node.position.x+=f.fx*e;node.position.z+=f.fz*e}
     node.rotation.set(.04*sin(t*.9+i),road.yaw(floor(q*2e4)/2e4)+PI,PI+.05*sin(t*1.3+i*2));things.follow(hull+i,node);
    }
-   a.position.set(foot[0],foot[1]+(climb+1.4)*down(p),foot[2]);a.rotation.set(0,lay,0);a.scale.setScalar(1);if(p>2.546)things.put(ladder);else things.hide(ladder);
+   a.position.set(foot[0],foot[1]+(climb+1.4)*down(p),foot[2]);a.rotation.set(0,lay,0);a.scale.setScalar(1);things.put(ladder);
    things.done();
   }
   glow[0].power=.95*ease((p-2.544)/.008)*(1-ease((p-2.583)/.008));glow[1].power=.95*ease((p-2.558)/.008)*(1-ease((p-2.6)/.008));
