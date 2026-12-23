@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '65ec69cb925b8d0e449591db'
+const appVersion = '8aaf9ccd5a3d8975f9ba83b6'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -571,8 +571,8 @@ const appHashes = {
   "icons/icon.svg": "33c24dc205df72df628f2b43b3dde86e",
   "icons/maskable-192.png": "35ff333418fa68815290da274cf69cbe",
   "icons/maskable-512.png": "c6c098aac92591f3f4abeec77da53f57",
-  "index.html": "a3bafb45ea8adc6d8d2d7ee2eac95fe8",
-  "install.mjs": "c9a27a2dec50ca4f5251512244efc8b2",
+  "index.html": "623f6a9f5ae2bc1a17df79473856d3f9",
+  "install.mjs": "5f24bd8c90017d5ace3fbf5aaaf9157e",
   "instruments.mjs": "f4873ec9800258b93b1a9f6e56be280f",
   "item-fx.mjs": "dbb50ffef98f6f226db351cb7499493e",
   "jets.mjs": "c8e5374345b29a72871e05db17b3a0b0",
@@ -821,87 +821,131 @@ const current = new Set(files.values())
 const kind = name => name.startsWith(prefix)
   ? /^(app|music)-[a-f0-9]{24}$/.exec(name.slice(prefix.length))?.[1] : undefined
 
+// No browser runs a module that comes as plain text. So the name of a file says
+// what it is, whatever the host said on the day it was stored.
+const text = type => type + '; charset=utf-8'
+const types = {
+  html: text('text/html'), css: text('text/css'), js: text('text/javascript'), mjs: text('text/javascript'),
+  json: 'application/json', webmanifest: 'application/manifest+json', md: text('text/plain'), txt: text('text/plain'),
+  svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', mp3: 'audio/mpeg',
+}
+const typeOf = url => types[url.slice(url.lastIndexOf('.') + 1)] || 'application/octet-stream'
+
+// A page gets every file in one piece. While an answer is still streaming out of
+// a cache, Chromium drops it when it collects the garbage of the worker. Now and
+// then the game lost some of its modules that way and never started.
+async function read(name, url) {
+  const hit = await caches.match(url, { cacheName: name, ignoreVary: true })
+  return hit?.status === 200 ? hit.blob() : undefined
+}
+// For a page that waits, a cache that cannot be read is an empty one.
+const find = (name, url) => read(name, url).catch(() => undefined)
+const answer = (url, body) => new Response(body, { headers: { 'Content-Type': typeOf(url) } })
+const store = async (name, url, body) => (await caches.open(name)).put(url, answer(url, body))
+
 // Whether these are the bytes this worker was written with.
-async function genuine(url, response) {
+async function genuine(url, blob) {
   const expected = (files.get(url) === music ? musicHashes : appHashes)[url.slice(scope.length)]
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await response.arrayBuffer()))
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))
   const hex = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
   return !!expected && hex.startsWith(expected)
-}
-
-// Changes to one scene should not cost a phone the whole game, nor a new
-// arrangement the whole album. What an earlier release left behind counts
-// when every byte of it is the same.
-async function reuse(earlier, cache, url) {
-  for (const cacheName of earlier) {
-    try {
-      const old = await caches.match(url, { cacheName, ignoreVary: true })
-      if (!old || old.status !== 200 || !await genuine(url, old.clone())) continue
-      await cache.put(url, old)
-      return true
-    } catch {
-      // A truncated or evicted entry is a cache miss, not an install failure.
-    }
-  }
-  return false
 }
 
 // A host that is still taking in a release can hand out files of the one
 // before, and halves of two releases don't fit together. One such file fails
 // the installation: the installed release stays, and the next visit tries again.
-async function download(cache, url) {
+async function download(url) {
   const response = await fetch(new Request(url, { cache: 'reload', redirect: 'error' }))
   if (response.status !== 200) throw new Error('No ' + url + ': ' + response.status)
-  if (!await genuine(url, response.clone())) throw new Error('Not of this release: ' + url)
-  await cache.put(url, response)
+  const blob = await response.blob()
+  if (!await genuine(url, blob)) throw new Error('Not of this release: ' + url)
+  return blob
 }
 
+// Six at a time. When one fails, the others still finish what they have begun:
+// the next try finds it, and nobody writes into a cache that is being cleared.
 async function each(list, work) {
-  const queue = [...list]
+  const queue = [...list], failed = []
   const lane = async () => {
-    try {
-      while (queue.length) await work(queue.shift())
-    } catch (error) {
-      queue.length = 0
-      throw error
-    }
+    while (queue.length && !failed.length) await work(queue.shift()).catch(error => failed.push(error))
   }
   await Promise.all(Array.from({ length: 6 }, lane))
+  if (failed.length) throw failed[0]
 }
 
-async function missing(name) {
-  const stored = new Set((await (await caches.open(name)).keys()).map(request => request.url))
-  return [...files.keys()].filter(url => files.get(url) === name && !stored.has(url))
-}
-
-// Fetch whole tracks, never the partial responses a media element may already
-// have requested.
-async function stock(name, existing) {
-  const earlier = existing.filter(other => other !== name && kind(other) === kind(name))
+// Changes to one scene should not cost a phone the whole game, nor a new
+// arrangement the whole album. What is here already counts when every byte is
+// right, be it from an earlier release or from an installation cut short.
+async function stock(name, others) {
+  const urls = [...files.keys()].filter(url => files.get(url) === name)
   // When an installation is cut short in a private window, WebKit forgets the
   // files it had stored, and later hides new ones of the same names. A cache
   // that is not whole by the end is made once more from the beginning.
   for (let turn = 0; turn < 2; turn++) {
-    const cache = await caches.open(name)
-    await each(await missing(name), async url => {
-      if (!await reuse(earlier, cache, url)) await download(cache, url)
+    await each(urls, async url => {
+      for (const from of [name, ...others]) {
+        const blob = await find(from, url)
+        if (!blob || !await genuine(url, blob).catch(() => false)) continue
+        if (from !== name) await store(name, url, blob)
+        return
+      }
+      await store(name, url, await download(url))
     })
-    if (!(await missing(name)).length) return
+    const stored = new Set((await (await caches.open(name)).keys()).map(request => request.url))
+    if (urls.every(url => stored.has(url))) return
     await caches.delete(name)
   }
   throw new Error('This storage loses files')
 }
 
+// An open page stays with the release it was loaded from. Most of its modules
+// are in memory by then, and whatever it still loads (a story, say) has to fit
+// them. So the files of an earlier release stay as long as one of its pages is
+// open. A reload gets the new one.
+//
+// Who belongs where is written down before a release takes over, as the last
+// step of its installation: { last: the release in use until then, pages: page
+// id → its cache }. Taking over then only means to delete things, and that works
+// on a full device as well. A release that has taken over has no `last`.
+const list = scope + '?pages'
+
+async function listIn(name) {
+  const found = await read(name, list)
+  if (!found) return undefined
+  try { return JSON.parse(await found.text()) } catch { return {} }
+}
+
+async function survey() {
+  const names = (await caches.keys()).filter(kind) // in the order they were made
+  const apps = names.filter(name => kind(name) === 'app'), lists = new Map()
+  for (const name of apps) {
+    const found = await listIn(name)
+    if (found) lists.set(name, found)
+  }
+  // Workers before this one made no list, but they left only their own release.
+  const last = apps.find(name => lists.has(name) && !lists.get(name).last)
+    ?? apps.find(name => lists.has(name)) ?? apps.find(name => name !== app)
+  const needed = new Set(last ? [last, names.find(name => kind(name) === 'music')] : [])
+  for (const [name, { pages = {} }] of lists) for (const one of [name, ...Object.values(pages)]) needed.add(one)
+  return { names, needed, last, before: lists.get(last)?.pages ?? {} }
+}
+
 async function precache() {
   if (!appFiles.includes('index.html')) throw new Error('Missing Vector Tide entry point')
-  const existing = await caches.keys(), begun = []
-  for (const name of current) if ((await missing(name)).length) begun.push(name)
+  const { names, needed, last, before } = await survey()
+  // What the installation of another release left half done only takes up room.
+  for (const name of names) if (!needed.has(name) && !current.has(name)) await caches.delete(name)
   try {
-    for (const name of begun) await stock(name, existing)
+    for (const name of current) await stock(name, names.filter(other => other !== name && needed.has(other) && kind(other) === kind(name)))
+    const pages = {}
+    for (const { id, url } of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+      if (url.startsWith(scope)) pages[id] = before[id] ?? last
+    }
+    await store(app, list, JSON.stringify({ last, pages }))
   } catch (error) {
     // Everything that has arrived is of this release, so the next try goes on
     // from here. Where the room has run out, make some again.
-    if (error?.name === 'QuotaExceededError') for (const name of begun) await caches.delete(name)
+    if (error?.name === 'QuotaExceededError') for (const name of current) if (!needed.has(name)) await caches.delete(name)
     throw error
   }
   await self.skipWaiting()
@@ -909,60 +953,24 @@ async function precache() {
 
 self.addEventListener('install', event => event.waitUntil(precache()))
 
-// An open page stays with the release it was loaded from. Most of its modules
-// are in memory by then, and whatever it still loads (a story, say) has to fit
-// them. So the files of an earlier release stay as long as one of its pages is
-// open, with the list of those pages beside them. A reload gets the new one.
-const roll = scope + '?pages'
 let homes // page id → the cache of the earlier release it belongs to
 
-async function pagesOf(name) {
-  const list = await caches.match(roll, { cacheName: name })
-  return list ? list.json().catch(() => []) : []
-}
-
-async function readHomes() {
-  const found = new Map()
-  for (const name of await caches.keys()) {
-    if (name !== app && kind(name) === 'app') for (const id of await pagesOf(name)) found.set(id, name)
-  }
-  return found
-}
-
 async function settle() {
-  const found = await readHomes()
-  const listed = new Set(found.values())
-  // Caches are listed in the order they were made, and an activation leaves
-  // only those with a list beside its own. So the first one without a list is
-  // the release in use until now; others are from installations cut short.
-  const names = (await caches.keys()).filter(name => kind(name) && !current.has(name))
-  const last = names.find(name => kind(name) === 'app' && !listed.has(name))
-  // Back to a release that was here before: its own pages are at home again.
-  const back = new Set(await pagesOf(app))
-  const pages = (await self.clients.matchAll({ type: 'window' })).map(page => page.id)
-    .filter(id => !found.has(id) && !back.has(id))
-  if (last && pages.length) {
-    try {
-      await (await caches.open(last)).put(roll, new Response(JSON.stringify(pages)))
-      for (const id of pages) found.set(id, last)
-      listed.add(last)
-    } catch {
-      // No room for the list: these pages have to live with the new files.
-    }
+  const { last, pages = {} } = await listIn(app) ?? await survey(), found = new Map()
+  // These pages were led by the worker before this one. A page that came
+  // straight from the host is not among them: it brought this release along.
+  for (const { id } of await self.clients.matchAll({ type: 'window' })) {
+    const home = pages[id] ?? last
+    if (home && home !== app) found.set(id, home)
   }
-  for (const name of names) if (!listed.has(name)) await caches.delete(name)
-  await (await caches.open(app)).delete(roll)
   homes = Promise.resolve(found)
-  await tidy()
-}
-
-async function tidy() {
-  const found = await homes
-  const left = new Set(found.values())
-  for (const [id, name] of found) if (await self.clients.get(id)) left.delete(name)
-  for (const name of left) {
-    await caches.delete(name)
-    for (const [id, home] of found) if (home === name) found.delete(id)
+  // Without room for the corrected list, the one from the installation stays.
+  await store(app, list, JSON.stringify({ pages: Object.fromEntries(found) })).catch(() => {})
+  const needed = new Set([...current, ...found.values()])
+  for (const name of await caches.keys()) {
+    if (!kind(name)) continue
+    if (!needed.has(name)) await caches.delete(name)
+    else if (kind(name) === 'app' && name !== app) await (await caches.open(name)).delete(list)
   }
 }
 
@@ -973,50 +981,25 @@ async function activate() {
 
 self.addEventListener('activate', event => event.waitUntil(activate()))
 
-// A page gets every file in one piece. While an answer is still streaming out of
-// a cache, Chromium drops it when it collects the garbage of the worker. Now and
-// then the game lost some of its modules that way and never started.
-async function whole(hit) {
-  const headers = new Headers(hit.headers)
-  // The cache holds the file unpacked, whatever the host sent.
-  if (headers.has('Content-Encoding')) headers.delete('Content-Length')
-  headers.delete('Content-Encoding')
-  return { headers, body: await hit.blob() }
+async function readHomes() {
+  const { pages = {} } = await listIn(app).catch(() => undefined) ?? {}
+  return new Map(Object.entries(pages).filter(([, name]) => name !== app))
 }
 
-async function fileResponse(hit) {
-  const { headers, body } = await whole(hit)
-  return new Response(body, { headers })
-}
-
-// WebKit probes the first two bytes, then seeks with single byte ranges.
-// Slice the decoded blob so offsets and lengths describe the actual payload.
-async function audioResponse(hit, range) {
-  const { headers, body } = await whole(hit)
-  headers.set('Accept-Ranges', 'bytes')
-  headers.set('Content-Type', 'audio/mpeg')
-  const match = range && /^bytes=(\d*)-(\d*)$/i.exec(range.trim())
-  if (!match) return new Response(body, { headers })
-
-  const size = body.size
-  const [, first, last] = match
-  const start = first ? Number(first) : Math.max(0, size - Number(last))
-  const end = first && last ? Math.min(Number(last), size - 1) : size - 1
-  if (start > end || start >= size) {
-    headers.set('Content-Range', 'bytes */' + size)
-    headers.set('Content-Length', '0')
-    return new Response(null, { status: 416, headers })
+async function tidy() {
+  const found = await homes, left = new Set(found.values())
+  for (const [id, name] of found) if (await self.clients.get(id)) left.delete(name)
+  for (const name of left) {
+    await caches.delete(name)
+    for (const [id, home] of found) if (home === name) found.delete(id)
   }
-  headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
-  headers.set('Content-Length', String(end - start + 1))
-  return new Response(body.slice(start, end + 1), { status: 206, headers })
 }
 
 const met = new Set()
 
-async function homeOf(event) {
-  homes ||= readHomes().catch(() => new Map())
-  const found = await homes, id = event.clientId
+async function homeOf(id) {
+  homes ||= readHomes()
+  const found = await homes
   // A new page often takes the place of an old one: see who is still here.
   if (found.size && !found.has(id) && !met.has(id)) {
     met.add(id)
@@ -1025,16 +1008,52 @@ async function homeOf(event) {
   return found.get(id)
 }
 
+// WebKit probes the first two bytes, then seeks with single byte ranges.
+function song(body, range) {
+  const headers = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes' }
+  const match = range && /^bytes=(\d*)-(\d*)$/i.exec(range.trim())
+  if (!match) return new Response(body, { headers })
+
+  const size = body.size
+  const [, first, last] = match
+  const start = first ? Number(first) : Math.max(0, size - Number(last))
+  const end = first && last ? Math.min(Number(last), size - 1) : size - 1
+  if (start > end || start >= size) {
+    return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': 'bytes */' + size, 'Content-Length': '0' } })
+  }
+  headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + size
+  headers['Content-Length'] = String(end - start + 1)
+  return new Response(body.slice(start, end + 1), { status: 206, headers })
+}
+
+// Pages that came from the host because this device had none to give. The host
+// may be at another release, so they get all the rest from there as well.
+const strays = new Set()
+
 async function serve(event, url, name) {
   const request = event.request
-  if (request.mode !== 'navigate' && name !== music) {
-    const home = await homeOf(event)
-    const kept = home && await caches.match(url, { cacheName: home, ignoreVary: true })
-    if (kept) return fileResponse(kept)
+  if (request.mode === 'navigate') {
+    const page = await find(name, url)
+    if (page) return answer(url, page)
+    if (event.resultingClientId) strays.add(event.resultingClientId)
+    return fetch(request)
   }
-  const hit = name && await caches.match(url, { cacheName: name, ignoreVary: true })
-  if (!hit) return fetch(request)
-  return name === music ? audioResponse(hit, request.headers.get('Range')) : fileResponse(hit)
+  if (strays.has(event.clientId)) return fetch(request)
+  const home = name === music ? undefined : await homeOf(event.clientId)
+  if (home) {
+    const kept = await find(home, url)
+    if (kept) return answer(url, kept)
+    // Rather no file than one of another release: a page can say that something
+    // is missing, and a reload brings it up to date.
+    return name ? Response.error() : fetch(request)
+  }
+  const hit = name && await find(name, url)
+  if (hit) return name === music ? song(hit, request.headers.get('Range')) : answer(url, hit)
+  if (name !== app) return fetch(request)
+  // A hole in this copy. The host can fill it as long as it has the same file.
+  const blob = await download(url)
+  event.waitUntil(store(app, url, blob).catch(() => {}))
+  return answer(url, blob)
 }
 
 self.addEventListener('fetch', event => {

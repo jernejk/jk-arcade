@@ -76,14 +76,22 @@ async function fixture(t,previous=false,tidy=false){
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
   await p.locator('#loading[hidden]').waitFor({state:'attached'})
  }
+ // (The worker also keeps a list of the open pages in there, under an address with a question mark.)
  const cache=async()=>p.evaluate(async()=>{
   const entries={}
   for(const key of await caches.keys()){
    const files=await (await caches.open(key)).keys()
-   entries[key.split(':').at(-1)]=files.map(r=>r.url).sort()
+   entries[key.split(':').at(-1)]=files.map(r=>r.url).filter(url=>!url.includes('?')).sort()
   }
   return entries
  })
+ // Something happens to a file on this device.
+ const harm=(file,text)=>p.evaluate(async([url,text])=>{
+  for(const key of await caches.keys()){
+   const cache=await caches.open(key)
+   if(await cache.match(url))await(text===undefined?cache.delete(url):cache.put(url,new Response(text,{headers:{'Content-Type':'text/javascript'}})))
+  }
+ },[base+file,text])
  // more: caches of an earlier release, for a page of it that is still open. They go soon
  // after that page.
  async function inventory(more=0){
@@ -118,7 +126,7 @@ async function fixture(t,previous=false,tidy=false){
    worker.addEventListener('statechange',tell);tell()
   })
  })
- return {p,base,button,tap,state,ready,cache,inventory,drain,errors,requests,lost,update,upgrade:(half=false)=>{old=false;late=half}}
+ return {p,base,button,tap,state,ready,cache,harm,inventory,drain,errors,requests,lost,update,upgrade:(half=false)=>{old=false;late=half}}
 }
 
 test('the 24th circuit appears in the public picker and works through canonical and old links',options,async t=>{
@@ -270,4 +278,32 @@ test('a page that loses a module on the way loads itself once more, and then ask
  lost.clear()
  await again.click()
  await other.locator('#loading[hidden]').waitFor({state:'attached'})
+})
+
+test('a copy with a hole or a broken file mends itself while there is a host',options,async t=>{
+ const {p,base,ready,harm,inventory,requests,errors}=await fixture(t)
+ await p.goto(base)
+ await ready()
+ await inventory()
+ await harm('city-tokyo.mjs')
+ requests.length=0
+ await p.reload()
+ await ready()
+ assert.deepEqual(requests.map(r=>r.file).filter(file=>file!=='sw.js'),['city-tokyo.mjs'])
+ await inventory()
+ assert.deepEqual(errors,[])
+ // A file that is there but broken: neither the worker nor another reload can tell.
+ await harm('city-tokyo.mjs','export const half=')
+ await p.reload()
+ const again=p.getByRole('button',{name:'Try again'})
+ await again.waitFor()
+ requests.length=0
+ await Promise.all([p.waitForEvent('load'),again.click()])
+ await p.locator('#loading[hidden]').waitFor({state:'attached'})
+ const came=new Set(requests.map(r=>r.file).filter(file=>file.endsWith('.mjs')));t.diagnostic(came.size+' modules from the host')
+ assert.ok(['main.mjs','render.mjs','city-tokyo.mjs','three.mjs'].every(file=>came.has(file)),'this page came from the host')
+ await ready()
+ await p.context().setOffline(true)
+ await p.reload()
+ await p.locator('#loading[hidden]').waitFor({state:'attached'})
 })
