@@ -157,7 +157,7 @@ export function keeper(){
    s.beam(0x20242f,[0,0,-.06],[0,0,.78],.025);
    for(let i=0;i<8;i++){const p=j=>[.52*sin(j*TAU/8),.52*cos(j*TAU/8),.6];s.face(i%2?0xe9edf5:0x2a55d8,p(i),p(i+1),[0,0,.82])}
   },{wear:w.umbrella});
-  // The Office's great seal: a handle, a brass collar and a rubber plate.
+  // The Office's great rubber stamp: a handle, a brass ring and a rubber plate.
   part('itemR',s=>{s.beam(0x7b4a30,[0,0,-.12],[0,0,.7],.06);s.block(0xd8a748,0,0,.72,.2,.2,.1);s.block(0xf1efe6,0,0,.82,.44,.34,.12);s.block('#ff5636',0,0,.9,.42,.32,.05)},{wear:w.seal});
   part('itemR',s=>{s.beam(0xf1efe6,[0,0,-.08],[0,0,.62],.028);s.face('#ff5636',[0,.02,.2],[0,.02,.6],[0,.4,.6],[0,.4,.2]);s.face('#e9edf5',[.002,.16,.2],[.002,.16,.6],[.002,.27,.6],[.002,.27,.2]);s.face('#e9edf5',[-.002,.16,.2],[-.002,.16,.6],[-.002,.27,.6],[-.002,.27,.2])},{wear:w.flag});
   part('itemR',s=>{for(const x of [-.14,.14])s.beam(0xe0b05a,[x,.06,-1.3],[x,.06,1.5],.04);for(let i=0;i<8;i++)s.beam(0xe0b05a,[-.14,.06,-1.15+i*.36],[.14,.06,-1.15+i*.36],.03)},{wear:w.ladder});
