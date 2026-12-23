@@ -82,12 +82,12 @@ void main(){
   vec4 o=track[i];
   if(o.w>.01){
    vec2 e=m-o.xy;float a=S-blow[i].z,u=length(e)/(o.z*(1.+.05*cos(7.*atan(e.y,e.x+1e-4)+a*5.))),soft_=.1+.9*max(0.,-a*2.);
-   shade=max(shade,o.w*(1.-smoothstep(1.-soft_,1.+.4*soft_,u)));hot+=o.w*step(0.,a)*exp(-pow((u-1.1)*5.5,2.));
+   shade=max(shade,o.w*(1.-smoothstep(1.-soft_,1.+.4*soft_,u)));hot+=o.w*step(0.,a)*exp(-30.*(u-1.1)*(u-1.1));
   }
   vec4 b=blow[i];float s=S-b.z;
   if(s<=0.||s>2.4)continue;
   vec2 from=vec2(b.x*4.05,b.y);float d=distance(mid,from)+1.6*dice(id),r=34.*s*b.w/(1.+.35*s),wide=2.4+4.*s;
-  float ring=exp(-pow((d-r)/wide,2.))*(1.-smoothstep(.7,2.1,s)),heart=exp(-distance(m,from)*.2/b.w)*exp(-3.4*s),wake=step(d,r)*exp(-(r-d)*.09)*.3*(1.-smoothstep(.5,2.,s));
+  float ring=exp(-(d-r)*(d-r)/(wide*wide))*(1.-smoothstep(.7,2.1,s)),heart=exp(-distance(m,from)*.2/b.w)*exp(-3.4*s),wake=step(d,r)*exp(-(r-d)*.09)*.3*(1.-smoothstep(.5,2.,s));
   float k=(ring*(.34+.95*rim)+wake*(.2+rim)+heart*1.2)*min(1.,s*14.)*min(1.2,b.w);
   c+=k*mix(mix(vec3(.12,.95,.72),vec3(.6,.36,1.),smoothstep(6.,46.,d)),vec3(1.,.86,.5),clamp(heart*2.2,0.,1.));light+=k;
  }

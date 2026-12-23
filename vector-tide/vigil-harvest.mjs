@@ -320,7 +320,7 @@ void main(){
  if(vForm.w<=0.){
   // A hundred wires far away are a grey veil. Near by each has its own drops.
   float id=floor(wire),off=abs(fract(wire)-.5),line=mix(1.-smoothstep(.05,.09+thin,off),.17,smoothstep(.35,.9,thin));
-  float run=fract(vForm.y*.21+t*(.28+.22*dice(vec2(id,3.)))+dice(vec2(id,7.+vSeed*9.))),bead=smoothstep(.09,.0,run);
+  float run=fract(vForm.y*.21+t*(.28+.22*dice(vec2(id,3.)))+dice(vec2(id,7.+vSeed*9.))),bead=1.-smoothstep(0.,.09,run);
   c=mix(topColor*2.6+vec3(.16,.2,.22),midColor*1.25,.35+.4*bead)+bead*.35;a=line*(.5+.5*bead);
  }else{
   // Fog lies in long bands, smoke comes in puffs.
@@ -361,7 +361,7 @@ void main(){
 }`,
   fragmentShader:`uniform vec3 midColor,topColor;varying vec2 at;varying float k,ring;
 void main(){
- float r=length(at),a=ring>.5?smoothstep(.62,.84,r)*smoothstep(1.,.88,r)*.8:smoothstep(1.,.55,r);
+ float r=length(at),a=ring>.5?smoothstep(.62,.84,r)*(1.-smoothstep(.88,1.,r))*.8:1.-smoothstep(.55,1.,r);
  vec3 c=mix(topColor*2.+vec3(.35,.45,.5),midColor*1.5+.12,ring>.5?.4:.35+.4*at.y);
  gl_FragColor=vec4(c,a*k);
  #include <colorspace_fragment>
