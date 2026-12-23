@@ -252,8 +252,8 @@ export function theHills(context){
  const hole=ground(course,.3096,48.7,60),over=course.point(.325),hall=new T.Matrix4().compose(over.p,over.q,one),roof=35,snap=.2785;
  // Where they stand, how far out the kite is (to the right, up, along the road), its size,
  // its colour, and when the pull gets to it. The last string on the path breaks.
- const clans=[[.2655,-28.9,17,27,13,1,0x39c6c9,.2786],[.2705,-28.8,21,36,16,.95,0xffd45e,.2781],[.2755,-28.9,12,26,12,1.1,0x7fb6ff,.2775],[.2808,-28.8,24,38,18,1,0xf6efe0,.2769],[.2848,-28.9,11,28,12,1.05,0x39c6c9,.2763],[.2893,-28.8,29,34,15,1.2,0xfff3dc,.2757],
-  [null,-17,9,19,9,1.5,0xffd45e,.2752],[null,23,7,22,8,1.6,0x7fb6ff,.275]].map(([q,x,right,rise,along,size,tone,pull])=>{
+ const clans=[[.2655,-28.9,17,27,13,1,0x7d9a9c,.2786],[.2705,-28.8,21,36,16,.95,0xb99a6a,.2781],[.2755,-28.9,12,26,12,1.1,0x8791a6,.2775],[.2808,-28.8,24,38,18,1,0xb8ab9c,.2769],[.2848,-28.9,11,28,12,1.05,0x7d9a9c,.2763],[.2893,-28.8,29,34,15,1.2,0xc4b49e,.2757],
+  [null,-17,9,19,9,1.5,0xb99a6a,.2752],[null,23,7,22,8,1.6,0x8791a6,.275]].map(([q,x,right,rise,along,size,tone,pull])=>{
   const frame=q?seat(course,q,x,floor):hall.clone().multiply(new T.Matrix4().setPosition(x,roof,9)),turned=new T.Matrix4().extractRotation(frame);
   return {q,x,on:frame,size,tone,pull,long:hypot(right,rise,along),rest:new T.Vector3(right,rise,-along).applyMatrix4(turned),side:new T.Vector3(1,0,0).applyMatrix4(turned),
    calm:atan2(right,-along),alarm:q?toward(course,[q,x],[.3096,48.7]):atan2(48.7-x,84)};
@@ -263,13 +263,13 @@ export function theHills(context){
  const slot=i=>i===last?clans.length-1:i-(i>last),row=[...clans.filter((_,i)=>i!==last),clans[last]];
  const kites=town.fleet('Kites',s=>{
   const top=[0,3.7,0],left=[-2.9,1.15,-.55],right=[2.9,1.15,-.55],foot=[0,-3.9,0],mid=[0,1.15,.3],cross=0x4a3646,spar=(a,b,x,y)=>s.face(cross,[a[0]-x,a[1]-y,a[2]+.06],[b[0]-x,b[1]-y,b[2]+.06],[b[0]+x,b[1]+y,b[2]+.06],[a[0]+x,a[1]+y,a[2]+.06]);
-  s.face(0xffffff,top,left,mid);s.face(0xff8f74,top,mid,right);s.face(0xff8f74,left,foot,mid);s.face(0xffffff,mid,foot,right);
+  s.face(0xffffff,top,left,mid);s.face(0xc08a78,top,mid,right);s.face(0xc08a78,left,foot,mid);s.face(0xffffff,mid,foot,right);
   spar(top,mid,.1,0);spar(mid,foot,.1,0);spar(left,mid,0,.1);spar(mid,right,0,.1);
  },clans.length,{tints:row.map(c=>c.tone),thin:true});
  // The tail: a ribbon with a bow at the end of every length.
  const tails=town.fleet('Tails of the kites',s=>{
   s.face(0xffffff,[-.13,0,-.5],[.13,0,-.5],[.13,0,.5],[-.13,0,.5]);for(const d of [-1,1])s.face(0xffffff,[0,.02,.38],[d*1.05,.02,.16],[d*1.05,.02,.6]);
- },clans.length*links,{tints:row.flatMap(c=>Array.from({length:links},(_,j)=>j%2?0xf6efe0:c.tone===0xf6efe0||c.tone===0xfff3dc?0xe8604a:c.tone)),thin:true});
+ },clans.length*links,{tints:row.flatMap(c=>Array.from({length:links},(_,j)=>j%2?0xa89c90:c.tone===0xb8ab9c||c.tone===0xc4b49e?0x9a5a4c:c.tone)),thin:true});
  const strings=town.fleet('Strings of the kites',s=>s.stick('#c9a582',[0,0,-.5],[0,0,.5],.15),clans.length*cords);
  // One flies it, one is behind them to help, and a child who thinks that it is all for them.
  const holding=clans.flatMap(({q,x,on,calm,alarm,pull},i)=>{

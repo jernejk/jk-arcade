@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '857c22fb7504fa67b439e21f'
+const appVersion = 'b910fd9316e3110ea7c9fa5a'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -717,7 +717,7 @@ const appHashes = {
   "pickups.mjs": "600aea9078afb91aca4c0332aff915ac",
   "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
   "place-air.mjs": "1f17c7a6bc89a8ee9e18026a5d77473e",
-  "place-airfield.mjs": "27bd1b5cf0d376948e8794a9182ba9ed",
+  "place-airfield.mjs": "33fb487ec23da549a3ec3e83e8008c4d",
   "place-avenue.mjs": "2c646e3ec20e9f5956726b3572d3c7d6",
   "place-beasts.mjs": "7696c0b9dc5ebb0cb0ea47708297eb3b",
   "place-bind.mjs": "8d0a42080ae1aa6880f3ef3e9225f098",
@@ -725,7 +725,7 @@ const appHashes = {
   "place-clocks.mjs": "704ad7839f80193a02c30d53b44177f4",
   "place-doom.mjs": "ec6f193f83bab076a58cd75e3b412539",
   "place-flex.mjs": "88bf37cc9955b8d153e306d1154a1d3a",
-  "place-hills.mjs": "1542183de9bbc9c89b5cbaafc1e483f8",
+  "place-hills.mjs": "33111a9e3b3c4697ff5a40cfd199bed4",
   "place-hope.mjs": "88fea9d14115ec26a937402370f1cbef",
   "place-isles.mjs": "9abc25385a9ba62fa22a7b45b7c66d35",
   "place-keepers.mjs": "c097a7b8a709daa9918fbb9965279cc5",
@@ -753,7 +753,7 @@ const appHashes = {
   "realm-kit.mjs": "737f2ea815bff94fa759085a94a9e172",
   "realm-loomgate.mjs": "c35c7b3f9f0fc894c945d5ed5f0ab835",
   "realm-paper.mjs": "deb0e6a48a8aa8000ccd507e6fed1e68",
-  "realm-seams.mjs": "f9ab955ba09b8b640f6712055b271ecc",
+  "realm-seams.mjs": "fb5e9db411462d7d966eddaddcdb27ad",
   "realm-stitchers.mjs": "49941264f6cde10e64d124bae6eec52d",
   "realm-throne.mjs": "d220193c211045fe3370d78aea1d7c83",
   "realm-tidewall.mjs": "2fe1213d4f4bb5ef894306b1919f583b",

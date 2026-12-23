@@ -158,7 +158,7 @@ export function theAirfield(context){
   for(let i=0;i<6;i++){const x=-18+i*7.2;s.pane(0x2a3350,x,floor+4.1,12.44,6.5,6.9);for(const d of [-1,1])s.pane(['#d9793c','#d9793c','#ffd792','#ffd792'],x+d*1.55,floor+4.1,12.47,2.8,6.3)}
   for(let i=0;i<=8;i++)s.stick(steel,[-21+i*5.25,floor,16.1],[-21+i*5.25,floor+2.9,16.1],.24);
   s.beam(brass,[-21.4,floor+3,16.1],[21.4,floor+3,16.1],.3);s.stick(steel,[-21,floor+1.5,16.1],[21,floor+1.5,16.1],.16);
-  s.sign({w:27,h:5.6,at:[0,27,12.6],px:18,plate:'#101a2e',rim:'#ffcf7a',lines:[{text:'EVERYWHERE · DELAYED',color:'#ffd98a',font:'mono',size:.3},{text:'ANYWHERE BUT HERE · BOARDING',color:'#8ff0d8',font:'mono',size:.3}]});
+  s.sign({w:27,h:5.6,at:[0,27,12.6],px:18,plate:'#101a2e',rim:'#ffcf7a',lines:[{text:'ALL FLIGHTS · CANCELLED',color:'#ffd98a',font:'mono',size:.3},{text:'PLEASE LEAVE THE TERMINAL',color:'#ff9a7a',font:'mono',size:.3}]});
  });
  const onGallery=[[-17.6,15,'film',.35],[-14.4,14.2,'talk',1.5],[-12.6,14.4,'pointUp',.5],[-9,15.1,'lean',.4],[-6.4,14.2,'film',.3],[-3.4,15,'shade',.45],[.4,14.6,'cradle0',.3],[3,15.1,'wave',.2],[6.6,14.3,'phone',-.6],[9,15,'pointUp',.4],[11.4,14.4,'hug',.9],[13.6,14.4,'hug',.9+PI],[17.4,15,'film',.3]];
  const gallery={when:[.262,.3245],on:hall,home:.322,looks:dress(13,411,{0:[wear.phone],3:[wear.pack],4:[wear.phone],6:[wear.child],8:[wear.phone],12:[wear.phone]}),people:onGallery.map(([x,z,clip,yaw],i)=>({at:[x,floor,z],yaw,look:i,acts:[{do:clip==='cradle0'?'lean':clip},{p:.3135+.0006*(i*5%7),do:['cheer','warn','waveOff','film','cower'][i%5],yaw:0}]}))};
@@ -178,8 +178,8 @@ export function theAirfield(context){
  // The fire engine overtakes, thinks better of it, and stops across the way.
  const engine=field.actor('The foam engine',s=>{
   pumper(s,{arm:.3});
-  s.sign({w:4.4,h:.5,at:[-1.13,1.6,-.6],yaw:-PI/2,px:70,plate:'#fff4e6',lines:[{text:'FOAM PARTY',color:'#e0403c',font:'round',size:.8}]});s.sign({w:4.4,h:.5,at:[1.13,1.6,-.6],yaw:PI/2,px:70,plate:'#fff4e6',lines:[{text:'FOAM PARTY',color:'#e0403c',font:'round',size:.8}]});
-  s.sign({w:1.9,h:.62,at:[0,1.42,-3.45],yaw:PI,px:110,plate:'#ffcf4a',rim:'#e0403c',lines:[{text:'NOT THIS WAY',color:'#3a1d2a',font:'round',size:.52}]});
+  s.sign({w:4.4,h:.5,at:[-1.13,1.6,-.6],yaw:-PI/2,px:70,plate:'#fff4e6',lines:[{text:'AIRFIELD RESCUE',color:'#e0403c',font:'round',size:.8}]});s.sign({w:4.4,h:.5,at:[1.13,1.6,-.6],yaw:PI/2,px:70,plate:'#fff4e6',lines:[{text:'AIRFIELD RESCUE',color:'#e0403c',font:'round',size:.8}]});
+  s.sign({w:1.9,h:.62,at:[0,1.42,-3.45],yaw:PI,px:110,plate:'#ffcf4a',rim:'#e0403c',lines:[{text:'KEEP BACK',color:'#3a1d2a',font:'round',size:.52}]});
   s.block(steel,0,.5,-3.7,2,.1,.7);for(const d of [-1,1])s.stick(steel,[d*.95,1.9,-3.62],[d*.95,1,-3.62],.09);
  },{sheet:1024});
  const big=2.3,brakes=.3595,drive=(q,out)=>{
@@ -231,34 +231,30 @@ export function theAirfield(context){
  ]};
  const sock=field.fleet('Windsock',s=>{const ring=(z,r)=>[0,1,2,3,4,5].map(i=>[r*cos(i*TAU/6),r*sin(i*TAU/6),z]);s.hull(0xffffff,ring(0,1),ring(1,.84),false)},6,{tints:[0xff6a3a,0xfff4e6]});
 
- // SLOW PARCEL: teal paper, string, a bow on top, and which way is up.
+ // The night freighter: slate cloth, pale straps, and nothing funny about it.
  const ship=field.actor('The slow parcel',s=>{
-  const teal=[0x35a09c,0x2f8f96,0x2b7f8c,0x276d80,0x235c74,0x235c74,0x276d80,0x2b7f8c,0x2f8f96,0x35a09c],paper=k=>Array.from({length:10},(_,i)=>teal[(i+k)%10]),string=[0xfff0d2];
+  const teal=[0x66788a,0x5c6d80,0x526376,0x48586b,0x3f4e61,0x3f4e61,0x48586b,0x526376,0x5c6d80,0x66788a],paper=k=>Array.from({length:10},(_,i)=>teal[(i+k)%10]),string=[0xfff0d2];
   // Facet 0 looks at the rider, 2 and 3 are the top.
   const tone=paper(8);
   tube(s,[[-75,1.6],[-69,8.6],[-58,15],[-41,20],[-37.4,20.6],[-12,22],[14,22],[37.4,20.4],[41,19.6],[57,14],[69,7.6],[75,2.6]],[tone,tone,tone,string,tone,tone,tone,string,tone,tone,tone],10);
-  s.sign({w:58,h:13,at:[1,-.2,22.3],px:12,plate:'#fff3da',rim:'#e2574f',lines:[{text:'THIS WAY UP',color:'#c23c4a',font:'round',size:.7}]});
-  // Arrows, for whoever cannot read.
-  for(const x of [-33,35])s.on(x,0,21.2,0,t=>{t.face(0xe2574f,[-1.5,-5.4,0],[1.5,-5.4,0],[1.5,.6,0],[-1.5,.6,0]);t.face(0xe2574f,[-3.8,.6,0],[3.8,.6,0],[0,6,0])});
-  for(const d of [-1,1]){s.face(0xff6f59,[0,21.6,0],[d*13,33,3],[d*17,25,0],[d*10,21.2,-2]);s.face(0xe2574f,[0,21.6,0],[d*13,33,3],[d*11,30,-5],[d*2,22,-3]);s.face(0xff6f59,[0,21.8,1],[d*5,22,1],[d*13,16,17],[d*8,15.6,18])}
-  s.block(0xffb648,0,23,0,4.4,4.4,4.4);
-  s.face(0xff6f59,[46,17,0],[62,33,0],[80,33,0],[73,3,0]);s.face(0xe2574f,[46,-17,0],[62,-31,0],[78,-31,0],[73,-3,0]);
-  for(const d of [-1,1])s.face(d>0?0xff8a6a:0xc8484a,[46,0,d*17],[62,0,d*33],[79,0,d*33],[73,0,d*3]);
+  s.sign({w:58,h:13,at:[1,-.2,22.3],px:12,plate:'#2b3a4c',rim:'#8fa3b5',lines:[{text:'HEAVY FREIGHT',color:'#d9e2ea',font:'round',size:.7}]});
+   s.face(0x93a4b4,[46,17,0],[62,33,0],[80,33,0],[73,3,0]);s.face(0x6d7e90,[46,-17,0],[62,-31,0],[78,-31,0],[73,-3,0]);
+  for(const d of [-1,1])s.face(d>0?0x93a4b4:0x6d7e90,[46,0,d*17],[62,0,d*33],[79,0,d*33],[73,0,d*3]);
   // The cabin under it, and the hatch where the light things go overboard.
   s.cube(0xfff0d2,-10,-25.6,0,34,6.4,9);s.cube(0x235c74,-10,-22,0,38,1.6,10);for(let i=0;i<7;i++)s.pane('#ffd992',-24+i*4.7,-25,4.55,3.2,2.8);
-  s.sign({w:26,h:2.5,at:[-10,-28,4.6],px:20,plate:'#7a2f4a',lines:[{text:'SLOW PARCEL · IT WILL GET THERE',color:'#ffe9b4',font:'round',size:.62}]});
+  s.sign({w:26,h:2.5,at:[-10,-28,4.6],px:20,plate:'#7a2f4a',lines:[{text:'NIGHT FREIGHT · 07',color:'#ffe9b4',font:'round',size:.62}]});
   s.block('#ff4a4a',73,-6,0,1.8,1.8,1.8);s.block('#ff4a4a',-10,-30.2,0,1.6,1.4,1.6);
  },{sheet:1024});
  ship.rotation.order='YZX';
  const ropes=field.fleet('Ropes of the slow parcel',s=>s.stick(0xb89c7c,[0,0,-.5],[0,0,.5],.7),5);
- // What it throws out to go up faster, on striped silk.
+ // What it throws out to go up faster, on plain cargo silk.
  const drops=[[-66,-64,132,.33],[4,24,118,.327],[-30,-14,140,.334],[-98,-118,74,.332],[104,-126,82,.329],[2,186,74,.316],[34,148,62,.312],[-40,116,66,.318]];
  // And once more when it has got loose: these hang over the road behind the airfield.
  const above=[.4192,.4238,.4312,.4396],late=[[24,56],[-13,84],[8,66],[-36,88]].map(([x,top],i)=>ground(course,above[i],x,top).applyMatrix4(home));
  const silk=field.fleet('Parcels on silk',s=>{
   const ring=(r,y)=>Array.from({length:8},(_,i)=>[r*cos(i*TAU/8),y,r*sin(i*TAU/8)]),a=ring(5.4,8),b=ring(3.7,10.6);
-  for(let i=0;i<8;i++){const j=(i+1)%8,c=i%2?0xfff0d2:0xff6f59;s.face(c,a[i],b[i],b[j],a[j]);s.face(c,b[i],[0,11.8,0],b[j]);if(i%2)s.stick(0xffe9c0,a[i],[0,1.7,0],.12)}
-  s.cube(0x2f8f96,0,0,0,3,3,3);s.cube(0xfff0d2,0,0,0,3.1,.6,3.1);
+  for(let i=0;i<8;i++){const j=(i+1)%8,c=i%2?0x9a9a86:0x858672;s.face(c,a[i],b[i],b[j],a[j]);s.face(c,b[i],[0,11.8,0],b[j]);if(i%2)s.stick(0xffe9c0,a[i],[0,1.7,0],.12)}
+  s.cube(0x55616a,0,0,0,3,3,3);s.cube(0xb9b3a2,0,0,0,3.1,.6,3.1);
  },drops.length+late.length);
 
  // --- the blow itself, in dust and sparks ------------------------------------------------------------------
@@ -303,7 +299,7 @@ export function theAirfield(context){
   s.cube(0x3a4766,0,lift+9.8,-3.4,32,1.3,13.4);s.cube(brass,0,lift+9.3,3.2,32.2,.4,.5);
   for(let i=0;i<=5;i++)s.beam(brass,[-14.6+i*5.84,lift,1.3],[-14.6+i*5.84,lift+9.2,1.3],.3);
   s.beam(brass,[-14.6,lift+6.4,1.3],[14.6,lift+6.4,1.3],.22);
-  s.sign({w:19,h:3,at:[0,lift+11.9,3],px:26,plate:'#17324a',rim:'#ffcf7a',lines:[{text:'GATE 13½ · PLEASE REMAIN CALM',color:'#ffeec4',font:'round',size:.46}]});
+  s.sign({w:19,h:3,at:[0,lift+11.9,3],px:26,plate:'#17324a',rim:'#ffcf7a',lines:[{text:'GATE 13 · CLOSED',color:'#ffeec4',font:'round',size:.46}]});
   s.block(0x2f8f96,3,lift+.9,-5.4,8,.4,1.6);s.block(0x2f8f96,3,lift+1.9,-6.1,8,1.8,.3);
  });
  const noses={when:[.363,.43],on:G,home:.4,looks:dress(12,479,{2:[wear.child],4:[wear.phone],7:[wear.bag],9:[wear.phone],11:[wear.broom,wear.apron]}),people:[
@@ -313,7 +309,7 @@ export function theAirfield(context){
   {at:[1.4,lift+1.15,-5],yaw:.3,look:10,acts:[{do:'sit'}]},{at:[-9,lift,-4.6],yaw:PI/2,look:11,acts:[{do:'push',p:.38,to:[[8.6,lift,-3.2]],round:'back',speed:1.6}]}
  ])};
  // The bus and its queue. Nobody pushes in.
- at(.4216,27.6,.06,s=>{loaf(s,{crust:0x2f8f96,crumb:0xfff0d2,band:0xe2574f});s.sign({w:1.94,h:.42,at:[0,2.06,4.16],px:120,plate:'#1d1833',rim:'#ffcf7a',lines:[{text:'ANYWHERE BUT HERE',color:'#8ff0d8',font:'mono',size:.56}]})});
+ at(.4216,27.6,.06,s=>{loaf(s,{crust:0x2f8f96,crumb:0xfff0d2,band:0xe2574f});s.sign({w:1.94,h:.42,at:[0,2.06,4.16],px:120,plate:'#1d1833',rim:'#ffcf7a',lines:[{text:'OUT OF SERVICE',color:'#ffb27a',font:'mono',size:.56}]})});
  const queue={when:[.363,.43],on:A,looks:dress(9,487,{0:[wear.vest],1:[wear.bag],3:[wear.child],4:[wear.bag],6:[wear.pack],7:[wear.phone]}),people:[['direct',-.5],['trudge0',PI],['talk',PI-.4],['hug',PI],['phone',PI/2],['lookUp',.2],['talk',PI+.5],['film',0],['warn',0]].map(([clip,yaw],i)=>({at:spot(.4226-.00062*i,21.7+.5*(i%2)),home:.41,yaw:bend(.42)+yaw,look:i,acts:[{do:clip==='trudge0'?'idle':clip}]}))};
  // FOLLOW ME, QUICKLY.
  const guide=field.actor('The follow-me cart',s=>{mule(s);for(const d of [-1,1])s.stick(ink,[d*.6,.9,-.9],[d*.6,2.2,-.9],.09);s.sign({w:2.5,h:.96,at:[0,2.5,-.95],yaw:PI,px:110,plate:'#ffcf4a',rim:'#3a1d2a',lines:[{text:'FOLLOW ME',color:'#3a1d2a',font:'round',size:.44},{text:'QUICKLY',color:'#c23c4a',font:'round',size:.3}]})},{sheet:512});

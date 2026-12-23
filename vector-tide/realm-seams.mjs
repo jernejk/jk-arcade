@@ -80,7 +80,7 @@ export function seams({k,layer,course,camera},folk){
   s.beam(0x7a5a48,[-.6,2,0],[-.6,14,0],.4);for(const [i,c] of [0xd23a50,0xf6eddc,0xf2ac38].entries())s.face(c,[-.4,13.6-i*3,0],[-.4,10.6-i*3,0],[4.4+i*1.1,9.4-i*2.5,1.4],[3.4+i*1.1,11.8-i*2.5,1.2]);
   lamp(s,7.4,6.6,0,.5,'#ffe9a8',1.2);
  },boats,'Boats without a sea'),oars=make(s=>{s.beam(0xc99a6a,[0,0,-1.2],[0,0,5],.2);s.face(0xe6fbf1,[-.45,0,5],[.45,0,5],[.35,0,7],[-.35,0,7])},boats*4,'Oars');
- const cloth=['#ff9a68','#ffc46a','#ff8a9a','#8fd8d0','#c8a8ff','#ffd9b8'].map(c=>new Color(c));
+ const cloth=['#a8705a','#a08a62','#8f6470','#5f8280','#766a92','#a3907e'].map(c=>new Color(c));
  let rope=0;
  const tie=(a,b,thick=.2)=>{stretch(lines.at,a,b,thick);lines.put(rope++)};
 
