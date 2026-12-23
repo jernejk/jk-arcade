@@ -60,7 +60,6 @@ export class Beyond{
   shape(0,rgb,[-.17,.4],[.17,.4],[.24,.8],[-.24,.8]);
   shape(0,rgb,[-.25,.34],[.25,.34],[.2,.56],[-.2,.56]);
   shape(0,rgb,[-.1,.9],[0,.78],[.1,.9],[0,1.02]);
-  if(seed%3)shape(0,rgb,[-.21,.93],[.21,.93],[0,1.07]);
   for(const d of [-1,1])shape(.17*d,rgb,[d*.16-.05,0],[d*.16+.06,0],[d*.1+.08,.42],[d*.1-.08,.42]);
   if(!pole)return;
   const side=seed%2?1:-1;
@@ -317,7 +316,7 @@ export function drift(n,seed,make){
 
 // --- the first gates of the relief -------------------------------------------------------------
 
-// Their skyline is the one they always had: thirteen spires against the light. Now each stands
+// Their skyline: thirteen towers with flat, lit roofs against the light. Each stands
 // at a depth of its own. `far` is how far from the gate it looks just as it did.
 export function spires(people){
  const s=new Beyond(),far=6,eye=-.25,at=(x,y,z)=>{const k=1-z/far;return [x*k,eye+(y-eye)*k,z]};
@@ -334,7 +333,7 @@ export function spires(people){
   const e=x>0?-.063:.063,u=x>0?-.049:.04;
   s.face(0x3f1c3c,plain,at(x+e,b,z),at(x+e,b,z-d),at(x+u,h-.2,z-d),at(x+u,h-.2,z));
   s.face(0x542547,plain,at(x-.063,b,z),at(x-.049,h-.19,z),at(x+.04,h-.21,z),at(x+.063,b,z));
-  s.face('#ffc78e',plain,at(x-.052,h-.19,z),at(x-.01,h-.074,z),at(x+.04,h-.21,z));
+  s.face('#ffc78e',plain,at(x-.049,h-.19,z),at(x+.04,h-.21,z),at(x+.036,h-.186,z),at(x-.045,h-.166,z));
   if(i%2)s.face('#ffd9a0',lamp,at(x-.018,h-.33,z+.01),at(x+.008,h-.33,z+.01),at(x+.008,h-.28,z+.01),at(x-.018,h-.28,z+.01));
  }
  // Broken ground close behind the sill, on both sides of the way.

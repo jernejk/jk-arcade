@@ -1,7 +1,8 @@
-// The war between the Ferrylights and the Rust Choir: everything together.
+// The Silt Union and the undertow machines on the second lap.
 // Hand it a distance and it draws that second of the battle.
 import {PerspectiveCamera,Vector3} from './three.mjs';
 import {Stage,act,draw,look,measure,pose,troupe} from './war-field.mjs';
+import {fieldCrew} from './field-crew.mjs';
 import {scenes,stills} from './war-scenes.mjs';
 import {effects,enlight} from './war-effects.mjs';
 import {horizon} from './war-horizon.mjs';
@@ -12,13 +13,17 @@ import {plant} from './finale-wind.mjs';
 import {noticed,passes} from './finale-flight.mjs';
 import {spoil} from './finale-way.mjs';
 import {ramp} from './route-doom.mjs';
+import {punch} from './field-diver.mjs';
+import {rescue} from './field-flyer.mjs';
+import {shelter} from './field-roof.mjs';
+import {haul} from './field-catch.mjs';
 
 // Without options this is the war of lap two. A fight on another stretch brings its
 // own list of scenes, its own clock and its own stills (see war-field.mjs), and says
 // in `war` whether night falls on it and what stands on its horizon. Nobody flies over it,
 // unless it says so with `passing`.
 export function raise(ground,length,{list=scenes,clock,stills:rest=stills,passing=list===scenes?{over:passes,noticed}:null}={}){
- const stage=new Stage(ground,length,{clock,stills:rest,passing});
+ const stage=new Stage(ground,length,{clock,stills:rest,passing,costumes:list===scenes?fieldCrew:null});
  for(const [name,when,build] of list)stage.play(name,when,build);
  for(const scene of stage.scenes)for(const part of scene.parts)measure(part);
  return stage;
@@ -36,7 +41,12 @@ const dusk=p=>ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
 export function battlefield(k,course,group,context={}){
  let stage;
  const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage);trample(store,stage,course);plant(store,stage,course);spoil(store,stage)});
- return {bank,ground,light,stage,armies:war({parent:bank,ground,light,course,stage,...context})};
+ const armies=war({parent:bank,ground,light,course,stage,...context}),moments=[rescue(bank,stage),punch(bank,stage),shelter(bank,stage),haul(bank,stage)];
+ return {bank,ground,light,stage,armies(t,p){
+  armies(t,p);
+  const S=secondAt(stage,t,p);
+  for(let i=0;i<moments.length;i++)moments[i](S,t,p);
+ }};
 }
 export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length),night=dusk,far=horizon}){
  const practical=scene?.children.find(o=>o.isPointLight),sun=scene?.children.find(o=>o.isDirectionalLight);

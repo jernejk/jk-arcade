@@ -10,7 +10,7 @@ import {distantBattle} from './doom-distant-battle.mjs';
 import {battlefield,secondAt} from './war.mjs';
 import {stills} from './war-scenes.mjs';
 import {askew,gates} from './war-scenes.mjs';
-import {cape,grass,streamers} from './finale-wind.mjs';
+import {cape,grass} from './finale-wind.mjs';
 import {plot,stands} from './finale-ground.mjs';
 import {jolt,scars,shocks} from './finale-blows.mjs';
 import {holdTheLine,lineShot} from './finale-line.mjs';
@@ -433,7 +433,7 @@ function reinforcements(k,bank,{stage,ground,facing}){
  // it grows. Its loops reach a quarter further out and stay off the road.
  const opening=k.node(g,0,12,0,'Beyond the breach'),lip=.78;
  // Beyond it the opposite ridge and its spires, and the shadows of those who come.
- const people=waves.flatMap(({place,yaw,r},i)=>steps(stage,i,place,yaw,r));
+ const people=waves.flatMap(({place,yaw,r},i)=>steps(stage,i,place,yaw,r).map(one=>({...one,pole:false})));
  const land=gateway(opening,spires(people),{name:'The other side',high:'#6d3151',low:'#ffad71',mist:'#e58c60',thick:.17,pace:pace(people),air:spireAir()});
  const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',84,g);
  gate.mesh.position.z=.05;gate.mesh.userData.opticalOnly=true;gate.mesh.raycast=()=>{};
@@ -538,7 +538,7 @@ const titanFade=1.858,titanGone=1.870,ashGone=1.881;
 function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
  const {bank:escarpment,ground,light,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
- const meadows=grass(escarpment,stage,course),flags=streamers(escarpment,stage,course),capes=[],shock=shocks(course,stage),trodden={value:0},earth=scars(escarpment,stage,course,trodden);
+ const meadows=grass(escarpment,stage,course),capes=[],shock=shocks(course,stage),trodden={value:0},earth=scars(escarpment,stage,course,trodden);
  const assemble=reinforcements(k,escarpment,{stage,ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),others=answers(escarpment,stage),runaway=theBell(escarpment,stage),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
@@ -944,7 +944,7 @@ function stages(k,{group,course,scene,sky,camera}){
    const air=shock(S),gale=gloom(S);
    air.gust=.8*gale;
    for(const field of meadows)field.set(t,air);
-   flags.set(t,1+.5*gale-.72*held(S));for(const cloth of capes)cloth.set(t);
+   for(const cloth of capes)cloth.set(t);
    trodden.value=S;
    earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;earth.storm.visible=p>=1.545&&p<1.615;earth.field.visible=p>=1.615&&p<1.71;
   }

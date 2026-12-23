@@ -103,7 +103,7 @@ const room={ferry:2.7,choir:2.7,clapper:4.4,wagon:5.6,cantor:7.5};
 class Part{
  constructor(stage,kind,look,q,x,face,scale){
   Object.assign(this,{stage,kind,look,scale,clips:stage.rigs[kind].clips,rest:rests[kind],list:[],now:0,
-   seed:(stage.count++*.618034)%1,upright:kind==='ferry'||kind==='choir',flight:false,ball:null,reach:0,lamps:lights[kind](look),born:-1e3,lit:-1e3,dark:1e3,again:undefined,unmade:null,rank:0,mate:null});
+   seed:(stage.count++*.618034)%1,upright:kind==='ferry'||kind==='choir',flight:false,ball:null,reach:0,lamps:(stage.shapes?.[kind]?.lights??lights[kind])(look),born:-1e3,lit:-1e3,dark:1e3,again:undefined,unmade:null,rank:0,mate:null});
   this.side=x<0?-1:1;
   [this.q,this.x]=this.safe(q,x);
   this.yaw=this.toward(face);
@@ -193,7 +193,7 @@ const rate=20;
 class Flight{
  constructor(stage,kind,look,scale,points,moves){
   const {clips}=stage.rigs[kind];
-  Object.assign(this,{stage,kind,look,scale,clips,seed:(stage.count++*.618034)%1,upright:false,flight:true,at:points[0][0],until:points.at(-1)[0],first:points[0][1],ball:null,reach:0,lamps:lights[kind](look),lit:-1e3,dark:1e3,again:undefined,unmade:null,rank:0});
+  Object.assign(this,{stage,kind,look,scale,clips,seed:(stage.count++*.618034)%1,upright:false,flight:true,at:points[0][0],until:points.at(-1)[0],first:points[0][1],ball:null,reach:0,lamps:(stage.shapes?.[kind]?.lights??lights[kind])(look),lit:-1e3,dark:1e3,again:undefined,unmade:null,rank:0});
   this.moves=moves.map(([at,clip,r=1])=>({at,clip,beat:r/clips[clip].seconds}));
   const n=Math.ceil((this.until-this.at)*rate)+1,places=points.map(([s,q,x,h])=>{const p=stage.above(q,x,h);return [s,p.x,p.y,p.z]});
   const path=s=>{
@@ -238,7 +238,7 @@ class Flight{
 // from straight ahead round to the left.
 const rays=16,sines=Array.from({length:rays},(_,i)=>[sin(i*TAU/rays),cos(i*TAU/rays)]),hulls=new Map(),spans=new Map();
 function hull(part){
- const id=part.kind+part.look;let boxes=hulls.get(id);
+ const id=part.stage.castKey+part.kind+part.look;let boxes=hulls.get(id);
  if(boxes)return boxes;
  const shape=part.stage.shapes[part.kind],{position,rig}=(shape.near).geometry.attributes,worn=(shape.looks??looks[part.kind])[part.look].wear??[];
  boxes=[];
@@ -251,7 +251,7 @@ function hull(part){
  hulls.set(id,boxes);return boxes;
 }
 function span(part,clip){
- const id=part.kind+part.look+clip;let frames=spans.get(id);
+ const id=part.stage.castKey+part.kind+part.look+clip;let frames=spans.get(id);
  if(frames)return frames;
  const {rows}=part.stage.rigs[part.kind],c=part.clips[clip],boxes=hull(part),all=new Float32Array(rays);
  frames=[];
@@ -303,12 +303,14 @@ export class Stage{
  // `passing` is somebody who flies over the field, low and very fast: `over(q,out)` says when
  // they are over that lap (out.S) and how many metres from the centre line (out.x), and
  // `noticed(q)` how much of it anybody there feels, 0 to 1. See `follow`.
- constructor(ground,length,{clock=clockwork(length),stills=null,passing=null}={}){
+ constructor(ground,length,{clock=clockwork(length),stills=null,passing=null,costumes=null}={}){
   this.ground=ground;this.length=length;this.clock=clock;this.stills=stills;this.passing=passing;this.count=0;this.scenes=[];this.scene=null;this.notes=[];
   // The notes in the air at second `heard` (see `bend`).
   this.heard=NaN;this.sounding=[];
   const {ferry,choir}=armies(),all=beasts();
-  this.shapes={ferry,choir,...all};
+  this.castKey=costumes?'field:':'';
+  const stock={ferry,choir,...all};
+  this.shapes=costumes?costumes(stock):stock;
   this.rigs=Object.fromEntries(Object.entries(this.shapes).map(([k,s])=>[k,s.rig??s.near.rig]));
  }
  // Flat place in the world, and back.
@@ -581,18 +583,18 @@ export function troupe(parent,stage){
    put(id,clip,u,second,v,blend){const ok=c.put(id,clip,u,second,v,blend);if(ok)n++;return ok}};
  };
  for(const [i,army] of ['ferry','choir'].entries())for(const level of levels)
-  pool(army+level,shapes[army][level],sizes[level][i],{name:(i?'Rust Choir · ':'Ferrylights · ')+level,looks:looks[army],cast:level==='near',reach:2.2});
+  pool(army+level,shapes[army][level],sizes[level][i],{name:(i?'Salt Skids · ':'Silt Union · ')+level,looks:shapes[army].looks??looks[army],cast:level==='near',reach:2.2});
  const beast=(kind,count,name,reach)=>pool(kind,shapes[kind].near,count,{name,looks:shapes[kind].looks,reach});
- beast('cantor',4,'Cantors · walking belfries',26);beast('clapper',14,'Clappers',2.4);beast('wagon',12,'Breakwaters',4);
- beast('rasp',14,'Rasps',2.6);beast('kite',12,'Kitewardens',2.6);
+ beast('cantor',4,'Walking refineries',26);beast('clapper',14,'Gun crawlers',2.4);beast('wagon',12,'Dock tenders',4);
+ beast('rasp',14,'Folding landers',2.6);beast('kite',12,'Shallows gliders',2.6);
  // Whoever comes apart (`part.unmade`) is drawn from pools of their own from that second
  // on, and only a war in which that happens has them.
  if(stage.scenes.some(one=>one.parts.some(part=>part.unmade))){
   const rust={wind:[7,4.6,4.4],ember:'#ff8a34',ash:0x6f4838};
   for(const [level,size,flakes,reach] of [['near',30,46,2.2],['mid',84,24,2.2],['far',320,9,2.2]])
-   pool('loosechoir'+level,shapes.choir[level],size,{name:'Bells coming apart · '+level,looks:looks.choir,cast:false,reach,unmake:{...rust,crumb:.5,size:.42,rough:.5,flakes}});
-  for(const [kind,size,name,reach,options] of [['clapper',8,'Clappers coming apart',2.4,{crumb:.8,size:.62,rough:.6,flakes:110}],
-   ['cantor',3,'Cantors coming apart',26,{wind:[13,7,8],crumb:2.4,size:1.7,rough:.82,flakes:520,life:.5}],['rasp',8,'Rasps coming apart',2.6,{wind:[7,-5,4.4],crumb:.7,size:.55,rough:.6,flakes:80}]])
+   pool('loosechoir'+level,shapes.choir[level],size,{name:'Skids coming apart · '+level,looks:shapes.choir.looks??looks.choir,cast:false,reach,unmake:{...rust,crumb:.5,size:.42,rough:.5,flakes}});
+  for(const [kind,size,name,reach,options] of [['clapper',8,'Gun crawlers coming apart',2.4,{crumb:.8,size:.62,rough:.6,flakes:110}],
+   ['cantor',3,'Refineries coming apart',26,{wind:[13,7,8],crumb:2.4,size:1.7,rough:.82,flakes:520,life:.5}],['rasp',8,'Folding landers coming apart',2.6,{wind:[7,-5,4.4],crumb:.7,size:.55,rough:.6,flakes:80}]])
    pool('loose'+kind,shapes[kind].near,size,{name,looks:shapes[kind].looks,cast:false,reach,unmake:{...rust,...options}});
  }
  return pools;

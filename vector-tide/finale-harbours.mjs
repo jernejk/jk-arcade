@@ -73,17 +73,17 @@ function lanternwade(people){
   s.card(0x3a2830,z,[[x-.2,low],[x+.2,low],[x+.27,low+.12],[x-.25,low+.12]]);
   s.card(0x864a3a,z-.02,[[x-.12,low+.1],[x+.1,low+.1],[x+.08,low+.23],[x-.09,low+.23]]);s.light('#ffe0a0',x+.2*d,low+.24,z+.02,.032);
  }
- for(const [i,one] of people.entries())s.person(one,0x0b1b24,i);
+ for(const one of people)s.person(one,0x0b1b24);
  // Paper lamps all round the hoop, lit from the feet to the top.
  for(let i=0;i<13;i++){const a=PI*(-.1+1.2*i/12),r=1.17+.03*(i%2);s.beacon(shine[(i*3)%4],r*cos(a),r*sin(a)-.07,.17,.058+.014*(i%2),1-abs(a/PI-.5)/.6,1.4)}
  return s;
 }
-// Poles bent into a hoop and tied with rope, between two masts.
-const bamboo=[
+// Twelve lengths of pressure pipe in brass clamps, hung in a dock gantry.
+const pipework=[
  ...Array.from({length:12},(_,i)=>{const at=j=>[1.07*cos(TAU*j/12),1.07*sin(TAU*j/12),.02+.05*(i%2)],a=at(i-.12),b=at(i+1.12);
-  return [at(i+.5),abs(((i+3.5)%12)-6)/6,s=>{s.beam([0x7a4a30,0x8f5f38][i%2],a,b,.085,.1);const c=at(i+1);s.beam(0xc99a58,[c[0]*.97,c[1]*.97,.06],[c[0]*1.045,c[1]*1.045,.06],.13,.13)}]}),
- ...[-1,1].map(d=>[[1.2*d,.1,0],.35,s=>{s.beam(0x5e382b,[1.24*d,-1.2,-.03],[1.17*d,1.34,-.03],.1,.1);s.beam(0x8f5f38,[1.21*d,.62,.03],[.62*d,1.2,.03],.06,.06)}]),
- [[0,1.32,0],.8,s=>{s.beam(0x6f4030,[-1.38,1.24,0],[0,1.33,0],.09,.1);s.beam(0x6f4030,[0,1.33,0],[1.38,1.24,0],.09,.1)}]
+  return [at(i+.5),abs(((i+3.5)%12)-6)/6,s=>{s.beam([0x35596a,0x47717c][i%2],a,b,.1,.12);const c=at(i+1);s.beam(0xc99a58,[c[0]*.97,c[1]*.97,.06],[c[0]*1.045,c[1]*1.045,.06],.13,.13)}]}),
+ ...[-1,1].map(d=>[[1.2*d,.1,0],.35,s=>{s.beam(0x27354b,[1.24*d,-1.2,-.03],[1.24*d,.72,-.03],.16,.14);s.beam(0x3d5165,[1.24*d,.72,-.03],[.8*d,1.2,-.03],.13,.12)}]),
+ [[0,1.22,0],.8,s=>{s.beam(0x3d5165,[-.82,1.19,-.03],[.82,1.19,-.03],.13,.12);s.beam(0xe0a753,[-.4,1.2,.05],[.4,1.2,.05],.05,.04)}]
 ];
 
 // --- Chalkhaven ------------------------------------------------------------------------------
@@ -136,7 +136,7 @@ function chalkhaven(people){
  for(let i=0;i<4;i++)s.box(0x4c6470,.5,foot,-.35-1.2*i,.09,.16,.09,0x324450,0x7d95a0);
  s.card(0x6d4a3a,-1.2,[[.8,low],[.86,low],[.85,1.15],[.81,1.15]]);s.card(0x6d4a3a,-1.2,[[.55,.62],[1.1,.62],[1.1,.66],[.55,.66]]);
  for(const [i,c] of ['#f2674a','#ffd35c','#36a7b0'].entries())s.card(parseInt(c.slice(1),16),-1.19,[[.85,.98-.34*i-(i?.12:0)],[1.24-.05*i,.93-.34*i-(i?.12:0)],[.85,.78-.34*i-(i?.12:0)]]);
- for(const [i,one] of people.entries())s.person(one,0x24405a,i);
+ for(const one of people)s.person(one,0x24405a);
  return s;
 }
 // A great lens that has come apart: sixteen prisms in a band of brass.
@@ -194,7 +194,7 @@ function rimewharf(people){
  // Blocks they have cut out of it, stacked like bricks. The light comes through.
  for(const [x,z,rows] of [[-.86,-.5,3],[.92,-.42,2],[1.05,-3.6,4],[-.95,-2.7,3]])for(let r=0;r<rows;r++)for(let j=0;j<rows-r;j++){
   const u=x+(j-(rows-r-1)/2)*.27+.03*next(),y=foot+.17*r;s.box([0x8fe0dd,0xaaf0e6,0x74cbd2][(r+j)%3],u,y,z,.25,.16,.2,0x4a9fae,0xe2fffa)}
- for(const [i,one] of people.entries())s.person(one,0x0c2430,i);
+ for(const one of people)s.person(one,0x0c2430);
  return s;
 }
 // It grows out of the hill: long splinters of ice, and short ones between them.
@@ -253,7 +253,7 @@ function manybridge(people){
  // Half a span on the left, still being built, and a barge under the bridges.
  arches(-1.7,-.5,-2.4,-.78,1,0x6a66b2,0x44428a,.12);
  s.card(0x14143a,-3.1,[[.95,low],[2.3,low],[2.5,low+.2],[.85,low+.2]]);s.card(0xc2704f,-3.08,[[1.5,low+.2],[1.86,low+.2],[1.84,low+.62],[1.52,low+.62]]);s.light('#ffd9a0',1.05,low+.34,-3.06,.045);
- for(const [i,one] of people.entries())s.person(one,0x0e0e2e,i);
+ for(const one of people)s.person(one,0x0e0e2e);
  // Every stone of the arch has a lamp of its own.
  for(let i=0;i<15;i+=2){const a=PI/2+TAU*i/15;s.beacon(i?'#ffb35e':'#fff0c4',1.13*cos(a),1.13*sin(a),.19,i?.036:.07,abs(((i/15+.5)%1)*2-1),1.2)}
  return s;
@@ -277,7 +277,7 @@ const glory=(c,w=1.5)=>({at:[0,0,.05],form:[halo,w,0,w],c});
 // people come out on that side.
 export const harbours=[
  {name:'Lanternwade',at:1.4400,x:-95,r:28,eye:1.407,opens:[13.5,15],from:1.381,to:1.4205,light:[.16,.86,.8],
-  look:{look:1,high:'#07202e',low:'#2aa6a4',mist:'#1d6d76',thick:.1},view:lanternwade,ring:bamboo,
+  look:{look:1,high:'#07202e',low:'#2aa6a4',mist:'#1d6d76',thick:.1},view:lanternwade,ring:pipework,
   air:()=>[...drift(1,3,()=>glory('#4ff0dc')),...drift(64,5,next=>({at:[(next()-.5)*2.3,0,-1.4+2.6*next()],form:[rain,.0045,1.1+.5*next(),.07+.05*next()],c:'#bdf6f0'})),
    ...drift(5,7,(next,i)=>({at:[(next()-.5)*2,foot+.2+.1*next(),-1.2-1.7*i],form:[haze,.26+.08*i,.05+.04*next(),2.4+.7*i],c:i%2?'#2a8d92':'#5fd0c4'}))]},
  {name:'Chalkhaven',at:1.5600,x:-110,r:28,eye:1.531,opens:[33.2,34.7],from:1.493,to:1.549,light:[.7,.88,1],
@@ -299,7 +299,8 @@ const closing=2.3;
 export function gate(parent,{name,r,view,ring,look,air},people=[]){
  const g=new Group();
  g.name=name+' answers';g.userData.dynamic=true;g.scale.setScalar(r);parent.add(g);
- const land=gateway(g,view(people),{...look,name,air:air(),pace:pace(people)});
+ // Nobody in the Silt Union carries a pole, so neither do their shadows.
+ const land=gateway(g,view(people.map(one=>({...one,pole:false}))),{...look,name,air:air(),pace:pace(people)});
  hoop(g,name+' · ring',ring,land.uniforms);
  return {g,land};
 }
