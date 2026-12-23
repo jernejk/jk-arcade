@@ -236,10 +236,10 @@ class Kitchen{
     break;
    }
    case 'fan':{ // earth and dust thrown one way, out of a fall
-    const {yaw,arc=.8,speed=17,life=2}=e;
+    const {yaw,arc=.8,speed=17,life=2,rgb,dense=.8}=e;
     for(let i=0;i<(e.n??26);i++){
      const a=yaw+this.spread(arc),v=speed*(.35+.8*next()),s=size*(.7+.7*next());
-     this.sprite(this.dust,p.x+sin(a)*2,p.y+.6,p.z+cos(a)*2,at+.08*next(),sin(a)*v,2+6*next(),cos(a)*v,life*(1+.75*next()),1.5*s,(5+3*next())*s,-1.35,i%4?dusk:ash,.8);
+     this.sprite(this.dust,p.x+sin(a)*2,p.y+.6,p.z+cos(a)*2,at+.08*next(),sin(a)*v,2+6*next(),cos(a)*v,life*(1+.75*next()),1.5*s,(5+3*next())*s,-1.35,rgb??(i%4?dusk:ash),dense);
     }
     for(let i=0;i<(e.clods??8);i++){const a=yaw+this.spread(arc);this.clod({x:p.x+sin(a)*3,y:p.y,z:p.z+cos(a)*3},at,q,9*sqrt(size),0,.3+.6*next()*size,1.2)}
     break;

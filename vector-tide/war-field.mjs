@@ -92,6 +92,10 @@ export function spend(c,scale,metres,rate=tempo,how=0){
 export const note={speed:42,life:3.2};
 const answer={ready:'brace',lock:'brace',loom:'ring'};
 
+// And this is what they do, wherever they stand, when somebody flies over them: a lamp goes up
+// after him, a bell is struck by the air he drags along.
+const startled={ferry:{ready:'held',stand:'held'},choir:{loom:'toll',ring:'toll'}},above={S:0,q:0,x:0,h:0};
+
 // How far from the rail a body stays, in metres.
 const room={ferry:2.7,choir:2.7,clapper:4.4,wagon:5.6,cantor:7.5};
 class Part{
@@ -293,8 +297,11 @@ const lights={
 export class Stage{
  // `stills` says at which second the field stands for whoever has asked for less
  // motion: [from this lap on, second], in order.
- constructor(ground,length,{clock=clockwork(length),stills=null}={}){
-  this.ground=ground;this.length=length;this.clock=clock;this.stills=stills;this.count=0;this.scenes=[];this.scene=null;this.notes=[];
+ // `passing` is somebody who flies over the field, low and very fast: `over(q,out)` says when
+ // they are over that lap (out.S) and how many metres from the centre line (out.x), and
+ // `noticed(q)` how much of it anybody there feels, 0 to 1. See `follow`.
+ constructor(ground,length,{clock=clockwork(length),stills=null,passing=null}={}){
+  this.ground=ground;this.length=length;this.clock=clock;this.stills=stills;this.passing=passing;this.count=0;this.scenes=[];this.scene=null;this.notes=[];
   const {ferry,choir}=armies(),all=beasts();
   this.shapes={ferry,choir,...all};
   this.rigs=Object.fromEntries(Object.entries(this.shapes).map(([k,s])=>[k,s.rig??s.near.rig]));
@@ -379,7 +386,12 @@ export class Stage{
       const frames=span(part,a.clip),n=frames.length-1,f=wrapped(this.heading(q)+part.side*PI/2-yaw)/TAU*rays+rays,k=floor(f),w=f-k;
       const most=reach=>{need=max(need,1.02*part.scale*(reach[k%rays]*(1-w)+reach[(k+1)%rays]*w)-free)};
       // A blow is exact. Whoever walks or waits may be anywhere in their round.
-      if(a.mode!==ACT){most(frames.all);if(a.mode===IDLE&&answer[a.clip]&&this.hears(q,x,a.at,until))most(span(part,answer[a.clip]).all)}
+      if(a.mode!==ACT){
+       most(frames.all);
+       if(a.mode===IDLE&&answer[a.clip]&&this.hears(q,x,a.at,until))most(span(part,answer[a.clip]).all);
+       const lifts=a.mode===IDLE&&startled[part.kind]?.[a.clip];
+       if(lifts&&this.passing?.noticed(q)){const T=this.passing.over(q,above).S;if(T>a.at-2&&T<until+4)most(span(part,lifts).all)}
+      }
       else for(let i=floor(((s-a.at)*a.beat+a.u)*n),end=i+2+.1*a.beat*n;i<end;i++)most(frames[part.clips[a.clip].loop?i%n:min(i,n)]);
      }
      if(a.mode===IDLE&&s>=a.at+a.over)break;
@@ -411,7 +423,7 @@ export class Stage{
 // swings back and stands. Nobody is pushed out over the rail.
 const leaned=new T.Quaternion(),sounding=[];let heard=NaN,hall=null;
 function bend(part,a,S,q,x){
- const {stage}=part,{position,quaternion}=pose,reach=note.speed*note.life;
+ const {stage}=part,{position}=pose,reach=note.speed*note.life;
  if(S!==heard||stage!==hall){
   heard=S;hall=stage;sounding.length=0;
   for(const n of stage.notes)if(S>n.at-.3&&S<n.at+note.life+2)sounding.push(n);
@@ -426,21 +438,45 @@ function bend(part,a,S,q,x){
    if(w>0){pose.second=echo;pose.blend=w;pose.v=bell?clamp((age+.42)/2.3):part.seed+S*.6}
   }
   if(age<=0)continue;
-  ux/=d;uz/=d;
-  if(abs(x)<30){
-   const on=stage.heading(q)+part.side*PI/2,ix=sin(on),iz=cos(on),over=ux*ix+uz*iz;
-   if(over>0){const w=over*(1-soft((abs(x)-stage.ground.edge(q)-5)/9));ux-=ix*w;uz-=iz*w}
-  }
-  const most=(part.kind==='choir'?.36:.72)*(a.mode===IDLE?1:a.mode===GAIT?.7:.5),turn=.5*most*min(1.1,k)*(1-exp(-11*age))*exp(-1.9*age)*cos(3.3*age),s=sin(turn);
-  quaternion.premultiply(leaned.set(uz*s,0,-ux*s,cos(turn)));
+  const most=(part.kind==='choir'?.36:.72)*(a.mode===IDLE?1:a.mode===GAIT?.7:.5);
+  lean(part,q,x,ux/d,uz/d,.5*most*min(1.1,k)*(1-exp(-11*age))*exp(-1.9*age)*cos(3.3*age));
  }
+}
+// Tip a body by half the angle `turn` towards (ux, uz), but never over the rail.
+function lean(part,q,x,ux,uz,turn){
+ if(abs(x)<30){
+  const {stage}=part,on=stage.heading(q)+part.side*PI/2,ix=sin(on),iz=cos(on),over=ux*ix+uz*iz;
+  if(over>0){const w=over*(1-soft((abs(x)-stage.ground.edge(q)-5)/9));ux-=ix*w;uz-=iz*w}
+ }
+ const s=sin(turn);
+ pose.quaternion.premultiply(leaned.set(uz*s,0,-ux*s,cos(turn)));
+}
+// Somebody has flown over them a moment ago. The nearer they stand to his way, the more they
+// feel of it: they lean after him, the lamps flare up, the mouths of the bells go out.
+function follow(part,a,S,q,x){
+ const {stage,kind}=part,{passing}=stage,much=passing.noticed(q);
+ if(!much)return;
+ const age=S-passing.over(q,above).S;
+ if(age<-1||age>4.2)return;
+ const far=max(0,abs(x-above.x)-10)/36,k=much/(1+far*far),bell=kind==='choir',late=.4*(part.seed-.3);
+ pose.stir=k*soft((age+.3)/.4)*(1-soft((age-1)/2));
+ const lifts=a.mode===IDLE&&pose.second===null?startled[kind]?.[a.clip]:undefined;
+ if(lifts){
+  // They see him come. A bell only finds out when it is hit.
+  const w=min(1,1.7*k)*(bell?soft((age-late+.1)/.16)*(1-soft((age-late-.8)/.35)):soft((age-late+.75)/.55)*(1-soft((age-late-2)/1.1)));
+  if(w>.004){pose.second=lifts;pose.blend=w;pose.v=bell?clamp((age-late+.08)/1.15):part.seed+S*.28}
+ }
+ if(age<=0)return;
+ const on=stage.heading(q),out=.5*(x<above.x?-1:1),fx=.86*sin(on)-out*cos(on),fz=.86*cos(on)+out*sin(on);
+ lean(part,q,x,fx,fz,.5*(bell?.46:.3)*(a.mode===IDLE?1:a.mode===GAIT?.6:.45)*min(1.1,k)*(1-exp(-9*age))*exp(-1.6*age)*cos(2.9*age));
 }
 // One pose of one part: place, turn, clip rows. Everything on the field goes
 // through here, also the tests.
-export const pose={position:new T.Vector3(),quaternion:new T.Quaternion(),normal:new T.Vector3(),clip:'',u:0,second:null,v:0,blend:0};
+// `stir`, 0 to 1, is how much of somebody who flies past they feel at this moment.
+export const pose={position:new T.Vector3(),quaternion:new T.Quaternion(),normal:new T.Vector3(),clip:'',u:0,second:null,v:0,blend:0,stir:0};
 export function act(part,S,t){
  const {position,quaternion}=pose;
- pose.second=null;pose.blend=0;
+ pose.second=null;pose.blend=pose.stir=0;
  if(part.flight){
   if(S<part.at||S>part.until)return false;
   const f=min((S-part.at)*rate,part.places.length/3-1.001),i=floor(f),w=f-i,{places:p,turns:r}=part;
@@ -474,7 +510,10 @@ export function act(part,S,t){
   const a=n.z*tilt,b=-n.x*tilt,w=1+n.y;
   quaternion.set(a*c-b*s,w*s,a*s+b*c,w*c).normalize();
  }else quaternion.set(0,s,0,c);
- if(part.upright&&tilt<.5&&part.stage.notes.length)bend(part,a,S,q,x);
+ if(part.upright&&tilt<.5){
+  if(part.stage.notes.length)bend(part,a,S,q,x);
+  if(part.stage.passing)follow(part,a,S,q,x);
+ }
  return true;
 }
 // The finished matrix of one joint in the pose that was just struck, blended the
@@ -607,14 +646,15 @@ export function draw(scene,pools,S,t,camera,lens,halo,shade){
   if(gone>0)pool.gone(gone,!t);
   // A lamp may be lit at a certain second, a mouth may go dark, and what went out may be
   // lit `again`. In somebody who comes apart it flares up once more.
-  const {lamps}=part,m=at.matrix.elements;let power=soft((S-part.lit)/.7)*(1-soft((S-part.dark)/1.6));
+  const {lamps}=part,m=at.matrix.elements,{stir}=pose;let power=soft((S-part.lit)/.7)*(1-soft((S-part.dark)/1.6)),flare=1;
   if(part.again!==undefined)power=max(power,soft((S-part.again)/.9));
+  if(stir){if(kind==='ferry'){power*=1+1.3*stir;flare+=.45*stir}else power*=1-.75*stir}
   if(gone>0)power*=(1+2.4*soft(gone/.12))*(1-soft((gone-.12)/.5));
   pool.spent(Math.fround(1-min(1,power)));
   if(power>.01)for(let j=0;j<lamps.length;j++){
    const l=lamps[j],e=bone(part,l[0]),x=l[1],y=l[2],z=l[3];
    const gx=e[0]*x+e[4]*y+e[8]*z+e[12],gy=e[1]*x+e[5]*y+e[9]*z+e[13],gz=e[2]*x+e[6]*y+e[10]*z+e[14];
-   halo(m[0]*gx+m[4]*gy+m[8]*gz+m[12],m[1]*gx+m[5]*gy+m[9]*gz+m[13],m[2]*gx+m[6]*gy+m[10]*gz+m[14],l[4]*scale,l[5],part.seed,power);
+   halo(m[0]*gx+m[4]*gy+m[8]*gz+m[12],m[1]*gx+m[5]*gy+m[9]*gz+m[13],m[2]*gx+m[6]*gy+m[10]*gz+m[14],l[4]*scale*flare,l[5],part.seed,power);
   }
   if(d<mid)shade(part,pose,lamps.length?power:0,gone>0?1-gone:1);
  }

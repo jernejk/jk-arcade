@@ -18,12 +18,12 @@ import {gloom,stormShot,struck,theStorm} from './finale-storm.mjs';
 import {fieldShot,holdTheField} from './finale-field.mjs';
 import {held,hush,sheen,theWave,warmth} from './finale-wave.mjs';
 import {lastOnTheField} from './finale-titan.mjs';
+import {approach,heading,lag,landing,theFlight} from './finale-flight.mjs';
 import {breath,gathering,theChoice} from './finale-choice.mjs';
 import {gateway,pace,spireAir,spires,steps} from './finale-gates.mjs';
 import {answers} from './finale-harbours.mjs';
 import {clockwork} from './war-field.mjs';
 import {corona} from './breach.mjs';
-import {jets} from './jets.mjs';
 import {spot} from './spots.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
@@ -44,25 +44,7 @@ export function endgameBeat(p){
  return p>=1.9?'branches':p>=1.846?'sacrifice':p>=1.775?'laststand':'battle';
 }
 const places={line:1.359,relay:1.459,hammer:1.583,field:1.648,tony:1.852,tree:1.947};
-const up=new Vector3(0,1,0),landing=new Vector3(26.5,0,1.55),dawn=new Color(0xfff1d8);
-// The tracking shot and the flying suit follow one path, expressed in
-// the command deck's upright frame. The pilot keeps driving underneath.
-function approach(course,p){
- const enter=ramp(p,1.67,1.692),bank=ramp(p,1.69,1.723),thrust=ramp(p,1.721,1.749);
- const dive=ramp(p,1.755,1.798),brake=ramp(p,1.777,1.798);
- const f=course.at(p*course.length-60+103*enter-14*bank+41*thrust,
-  16-10*enter-14*bank+15*thrust,26-6*enter+3*thrust);
- const base=course.point(places.tony),yaw=Math.atan2(-base.forward.x,-base.forward.z);
- const pos=f.p.sub(base.p).applyAxisAngle(up,-yaw).lerp(landing,dive);
- pos.y+=17*Math.sin(Math.PI*dive);
- const heading=Math.atan2(f.forward.x,f.forward.z)-yaw;
- const aim=Math.atan2(landing.x-pos.x,landing.z-pos.z);
- const facing=heading+(aim-heading)*ramp(p,1.748,1.771);
- return {base:base.p,yaw,pos,brake,
-  pitch:(1.24-.37*bank+.45*thrust)*(1-brake),
-  roll:.39*Math.sin(Math.PI*bank)-.54*Math.sin(Math.PI*thrust)+.45*Math.sin(Math.PI*dive),
-  turn:facing*(1-brake)+(1.34-TAU)*brake};
-}
+const up=new Vector3(0,1,0),dawn=new Color(0xfff1d8);
 function trackingShot(course,p){
  const {base,yaw,pos,pitch,turn,roll}=approach(course,p);
  const arc=ramp(p,1.735,1.787),land=ramp(p,1.781,1.798),close=ramp(p,1.796,1.805);
@@ -70,16 +52,18 @@ function trackingShot(course,p){
  // Orbit the shoulder line on a constant-radius arc. A linear chord
  // through the turn used to fly past the suit and lose it below frame.
  const chest=new Vector3(0,14,0).applyEuler(new Euler(pitch,turn,roll,'YXZ')).add(pos);
+ // When he kicks, the lens is left behind for a moment and has to catch up.
+ const left=lag(second(course,p)),way=left?heading(course,p):up;
  const settle=ramp(p,1.789,1.798);
- const look=chest.clone().lerp(new Vector3(36,15.55,2),settle);
- const eye=chest.add(new Vector3(radius*Math.sin(orbit),6+8*arc,radius*Math.cos(orbit)))
+ const look=chest.clone().addScaledVector(way,-3.4*left).lerp(new Vector3(36,15.55,2),settle);
+ const eye=chest.add(new Vector3(radius*Math.sin(orbit),6+8*arc,radius*Math.cos(orbit))).addScaledVector(way,-15*left)
   .lerp(new Vector3(34,17.5,35-5*close-90*Math.max(0,Math.min(p,1.817)-1.798)),settle);
  const world=v=>v.applyAxisAngle(up,yaw).add(base);
  const mix=ramp(p,1.81,1.817),snap=pose(course,takes[4],p);
  const blend=(v,target)=>world(v).lerp(new Vector3(...target),mix).toArray();
- const lens=39-6*land-5*close;
+ const lens=39-6*land-5*close+5*left;
  return {t:snap.t,eye:blend(eye.clone(),snap.eye),end:blend(eye,snap.end),look:blend(look,snap.look),
-  fov:lens+(snap.fov-lens)*mix,portraitFov:72+9*land+(snap.portraitFov-81)*mix};
+  fov:lens+(snap.fov-lens)*mix,portraitFov:72+9*land+3*left+(snap.portraitFov-81)*mix};
 }
 // Constant speed after a short, soft start. Unlike a ramp it is still moving
 // when it reaches its end, so a hold never settles before the next beat.
@@ -801,8 +785,7 @@ function stages(k,{group,course,scene,sky,camera}){
  const stones=k.actor(snap,'Six Stones between the armours',...landing.toArray(),inlay);
  const facets=stones.children[0];
  facets.material=facets.material.clone();
- const thrust=jets([-1,1].map(d=>({from:[d*2.6,.12,d*1.25+.33],to:[d*2.6,-9.4,d*1.25+.33],radius:.72})),{name:'Tony’s boot jets'});
- tony.add(thrust.mesh);
+ const soaring=theFlight(snap,{course,stage,tony});
  const pulse={value:0};
  const impulse=new Mesh(new PlaneGeometry(5.4,5.4),new ShaderMaterial({
   uniforms:{pulse},transparent:true,depthWrite:false,side:DoubleSide,blending:AdditiveBlending,
@@ -834,8 +817,6 @@ function stages(k,{group,course,scene,sky,camera}){
  function reach(t,p,resolve,after){
   const withdraw=ramp(p,1.81,1.817),ready=1-withdraw;
   const extend=ramp(p,1.797,1.805),take=ramp(p,1.805,1.81);
-  // Full power on the climb, out when he brakes.
-  thrust.set(t,p<1.798?(1-ramp(p,1.777,1.798))*(.62+.38*ramp(p,1.721,1.75)):0);
   if(p<1.817){
    const {pos,pitch,turn,roll,brake}=approach(course,p);
    tonyMount.position.copy(pos);
@@ -983,11 +964,8 @@ function stages(k,{group,course,scene,sky,camera}){
    tony.rotation.z=.022*resolve-.96*after;
    breath(W,t,air);
    tony.rotation.x=.18*after-.12*Math.sin(Math.PI*buckling)+air.lean;
-   if(p>=1.817)kneel(tony,after);
-   else{
-    tony.position.set(0,0,0);
-    for(const {hip,hinge} of tony.userData.legs){hip.quaternion.identity();hinge.quaternion.identity();}
-   }
+   soaring.legs(p);
+   if(p>=1.817)kneel(tony,after);else tony.position.set(0,0,0);
    const dim=.58*ramp(p,1.865,1.872)-.14*ramp(p,1.872,1.875)+.56*ramp(p,1.875,1.888);
    if(lastWear!==after||lastDim!==dim){
     lastWear=after;lastDim=dim;
@@ -1020,6 +998,7 @@ function stages(k,{group,course,scene,sky,camera}){
    if(p<ashGone)last.pose(W,t,p);
    last.leave(W,t,p<titanGone,p>=titanFade&&p<ashGone);
    reach(t,p,resolve,after);
+   soaring.set(W,t,p);
    choice.set(W,secondAt(stage,t,p),t,ramp(p,1.805,1.81));
    if(practical&&p>=1.798){
     stones.getWorldPosition(practical.position);
@@ -1078,10 +1057,13 @@ export function endgameScene(k,context){
   const flight=ramp(p,1.68,1.71)*(1-ramp(p,1.76,1.791));
   if(flight&&sun&&fill){
    sun.color.lerp(warm,flight);fill.color.lerp(cool,flight);
-   sun.intensity+=(2.55-sun.intensity)*flight;
-   fill.intensity+=(2.12-fill.intensity)*flight;
+   sun.intensity+=(2.75-sun.intensity)*flight;
+   // Low enough that the plates of his back still have a light and a dark side.
+   fill.intensity+=(1.5-fill.intensity)*flight;
    sky.haze.value.lerp(smoke,flight*.83);
   }
+  // Once the lens is behind him the sun is too, and red in full sun is one flat red.
+  if(sun)sun.intensity*=1-.66*ramp(p,1.757,1.768)*(1-ramp(p,1.788,1.798));
   overField(sky,p);
   // The day goes out before the storm answers, and what comes down lights all of it.
   const S=p>1.55&&p<1.61?second(context.course,p):0,dusk=S?gloom(S):0,strike=S?struck(S,3):0;

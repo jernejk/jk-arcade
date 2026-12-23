@@ -9,13 +9,16 @@ import {escarpment} from './war-ground.mjs';
 import {litter} from './war-litter.mjs';
 import {trample} from './finale-ground.mjs';
 import {plant} from './finale-wind.mjs';
+import {noticed,passes} from './finale-flight.mjs';
+import {spoil} from './finale-way.mjs';
 import {ramp} from './route-doom.mjs';
 
 // Without options this is the war of lap two. A fight on another stretch brings its
 // own list of scenes, its own clock and its own stills (see war-field.mjs), and says
-// in `war` whether night falls on it and what stands on its horizon.
-export function raise(ground,length,{list=scenes,clock,stills:rest=stills}={}){
- const stage=new Stage(ground,length,{clock,stills:rest});
+// in `war` whether night falls on it and what stands on its horizon. Nobody flies over it,
+// unless it says so with `passing`.
+export function raise(ground,length,{list=scenes,clock,stills:rest=stills,passing=list===scenes?{over:passes,noticed}:null}={}){
+ const stage=new Stage(ground,length,{clock,stills:rest,passing});
  for(const [name,when,build] of list)stage.play(name,when,build);
  for(const scene of stage.scenes)for(const part of scene.parts)measure(part);
  return stage;
@@ -32,7 +35,7 @@ const dusk=p=>ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
 // The field, what lies on it, and everybody who fights there.
 export function battlefield(k,course,group,context={}){
  let stage;
- const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage);trample(store,stage,course);plant(store,stage,course)});
+ const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage);trample(store,stage,course);plant(store,stage,course);spoil(store,stage)});
  return {bank,ground,light,stage,armies:war({parent:bank,ground,light,course,stage,...context})};
 }
 export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length),night=dusk,far=horizon}){

@@ -14,6 +14,7 @@ import {drill} from './war-drill.mjs';
 import {toppling} from './war-beasts.mjs';
 import {contacts} from './finale-scenes.mjs';
 import {lastStand} from './finale-quiet.mjs';
+import {theWay} from './finale-way.mjs';
 
 const {max,abs,floor}=Math;
 const standing=part=>!['drop','hurled','fall','flung'].includes(part.list.at(-1).clip);
@@ -444,9 +445,10 @@ export const scenes=[
  ['Up the slope',{from:1.3365,to:1.3812},upTheSlope],
  ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens],
  // What the great ones do to the ground, the air and everybody near them.
- ...contacts
+ ...contacts,
+ ['The way to him',{from:1.721,to:1.808},theWay]
 ];
 // With reduced motion every beat is one picture: from this distance on, the
 // field stands at this second.
 export const stills=[[1.329,1.2],[1.337,9.6],[1.381,14.6],[1.4,16.1],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,28.3],[1.493,30.9],[1.511,32],[1.522,34],[1.5325,36.2],
- [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.9],[1.721,61],[1.75,64],[1.775,67.4],[1.7975,71.5],[1.817,76],[1.847,81.9],[1.856,84.6],[1.864,88.3],[1.8765,91.4]];
+ [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.9],[1.721,61],[1.75,64],[1.7625,66],[1.775,67.4],[1.7975,71.5],[1.817,76],[1.847,81.9],[1.856,84.6],[1.864,88.3],[1.8765,91.4]];

@@ -10,7 +10,7 @@ import {Section} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
 import {lamp as burning,mouth} from './war-cast.mjs';
 
-const {sin,cos,abs,min,PI,floor}=Math,TAU=PI*2;
+const {sin,cos,abs,PI,floor}=Math,TAU=PI*2;
 const rust=[0x8a4329,0x6d3828,0x9c5332,0x5a3029],verdigris=0x4f7a70,soot=0x2a2028,iron=0x43363f,wood=0x5b3d31,brass=0xb98d48,rope=0x7d6750;
 const glass=[0x123f4b,0x17616c,0x23858a,0x4fbcae,0xbdeede];
 const loop=(n,r,z,y=0,from=.5)=>Array.from({length:n},(_,i)=>[r*cos((i+from)/n*TAU),y+r*sin((i+from)/n*TAU),z]);
@@ -68,7 +68,7 @@ export const things={
   const wall=(x,h)=>r([x,.55+h*1.5,1.75+h*h*.36]),rib=i=>-1.3+i*.52;
   for(let i=0;i<5;i++)for(let k=0;k<3;k++){
    const gone=next()<[.06,.34,.66][k],x=rib(i)+.03,w=.46,y=k/3,h=1/3;
-   if(!gone)s.face(glass[min(4,k+1+(i%2))],wall(x,y),wall(x+w,y),wall(x+w,y+h*.97),wall(x,y+h*.97));
+   if(!gone)s.face(glass[k+(i===2?2:1)],wall(x,y),wall(x+w,y),wall(x+w,y+h*.97),wall(x,y+h*.97));
    else{s.face(glass[k+1],wall(x,y),wall(x+w*.55,y),wall(x,y+h*(.4+.5*next())));s.face(glass[k+1],wall(x+w*.5,y),wall(x+w,y),wall(x+w,y+h*(.3+.6*next())))}
   }
   for(let i=0;i<6;i++){const top=.5+.5*next();s.beam(brass,wall(rib(i),-.03),wall(rib(i),top*.5),.05);s.beam(brass,wall(rib(i),top*.5),wall(rib(i),top),.045)}
