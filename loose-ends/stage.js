@@ -110,7 +110,7 @@ void main(){
   float gloss, rough, deep = 1., stuff = uv.z;
   if (stuff > .5) {
     // The tip is dipped in lacquer, the other end is bound with thread.
-    if (stuff < 1.5) { c = mix(a, mix(a, vec3(1.), .5) * 1.35, mood.w); gloss = 1. + mood.w * 1.5; rough = .16; }
+    if (stuff < 1.5) { c = mix(a, mix(a, vec3(1.), .3) * 1.3, mood.w); gloss = 1. + mood.w * 2.; rough = .16; }
     else { float r = fract(uv.x * 26.); n = normalize(n + t * (r - .5) * 1.1); c = mix(b, a, .55) * mix(.5, 1., smoothstep(0., .35, r) * (1. - smoothstep(.65, 1., r))); gloss = .25; rough = .6; }
   } else {
     float strands = w.x, q = uv.y * strands - uv.x * w.y, f = fract(q), x = f * 2. - 1., id = mod(floor(q), strands);
@@ -131,7 +131,7 @@ void main(){
   c += mix(a, vec3(1.), .35) * pow(edge, 3.) * .10 * (.4 + shadow);
   float fr = gloss * (.05 + .6 * pow(1. - clamp(dot(n, v), 0., 1.), 5.));
   c += room(reflect(-v, n), rough) * fr;
-  c = mix(c, mix(a, vec3(1.), .55) * 1.25, mood.y);
+  c = c * (1. + mood.y * 1.5) + (a * .8 + .10) * mood.y * (.5 + pow(edge, 1.5) * 1.6);
   color = show(c);
 }`;
 const DARK_V = `in vec3 place; uniform mat4 model, sun; in vec4 kind_; uniform vec4 state[64]; uniform int ropes; out float over; void main(){ vec4 p = sun * model * vec4(place, 1.), m = state[int(kind_.w + .5)]; over = ropes == 1 ? kind_.x - m.z : -1.; if (ropes == 1 && m.x < 0.) p = vec4(2., 2., 2., 1.); gl_Position = p; }`;
@@ -176,7 +176,7 @@ void main(){
   float f = mix(.03, .05, shine) + mix(.35, .7, shine) * pow(1. - clamp(dot(n, v), 0., 1.), 5.);
   vec3 seen = room(reflect(-v, n), mix(rough, .16, metal));
   c = mix(c + seen * f * mix(.7, 1., shine) * (.35 + .65 * s), (c * .5 + stain * seen * 1.15) * (.6 + .4 * s), metal);
-  c = mix(c, vec3(1.3, 1.2, 1.02), glow);
+  c = c * (1. + glow * 1.5) + (stain * .6 + .05) * glow;
   color = show(c);
 }`;
 
@@ -252,7 +252,7 @@ export class Stage {
   clear() { for (const k of ['body', 'ropes', 'bands']) { this[k]?.drop(); this[k] = null; } }
   // Where the camera stands. `area` is the part of the screen the thing should fill, in page pixels.
   aim(width, height, area, {yaw = 0, pitch = .3, zoom = 1, rise = 0} = {}) {
-    const [cx, cy] = [area.x + area.width / 2 + this.shake, area.y + area.height / 2], span = Math.min(area.width / (this.reach * 2), area.height / this.tall(pitch)), R = this.reach * 1.2, D = R * 7.6, F = span * D * zoom;
+    const [cx, cy] = [area.x + area.width / 2 + this.shake, area.y + area.height / 2], span = Math.min(area.width / (this.reach * 2 + .8), area.height / this.tall(pitch)), R = this.reach * 1.2, D = R * 7.6, F = span * D * zoom;
     const near = D * .25, far = D * 1.9, A = -(far + near) / (far - near), B = -2 * far * near / (far - near);
     const lens = Float32Array.of(2 * F / width, 0, 0, 0, 0, 2 * F / height, 0, 0, 1 - 2 * cx / width, 2 * cy / height - 1, A, -1, 0, 0, B, 0);
     const view = mul(move(0, 0, -D), mul(turnX(pitch), move(0, -this.middle[1], 0)));
@@ -264,8 +264,9 @@ export class Stage {
   // The shelf hangs before the camera and stays put however that turns. `x, y` is the middle of its top on the page,
   // `unit` how many page pixels a cell takes there, `wide` its width in cells.
   hang({x, y, unit, wide}) {
-    const z = this.D * .6, k = unit * z / this.F, turn = mul(turnX(LEAN + Math.atan((this.cy - y) / this.F)), turnY(-Math.atan((x - this.cx) / this.F)));
-    const view = mul(move((x - this.cx) * z / this.F, (this.cy - y) * z / this.F, -z), mul(turn, size(k))), back = undo(view);
+    const z = this.D * .6, k = unit * z / this.F, front = mul(move(0, 0, -z), mul(turnX(LEAN), size(k))), back = undo(front);
+    // Seen from straight ahead wherever it is on the page: slanted sideways, not turned.
+    const slant = Float32Array.of(1, 0, 0, 0, 0, 1, 0, 0, -(x - this.cx) / this.F, -(this.cy - y) / this.F, 1, 0, 0, 0, 0, 1), view = mul(slant, front);
     this.shelf = {x, y, unit, wide, size: k, look: mul(this.lens, view), view, eye: [back[12], back[13], back[14]], sun: window_([0, 0, 0], wide * .5 + 1.2), room: mul(undo(this.view), view)};
   }
   // A point of the body on the screen: [x, y, how far from the camera].

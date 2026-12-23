@@ -204,12 +204,12 @@ export class Show {
       if (c.bow) {
         const [a, b] = c.bow.map(t => body.tiles[t]), n = STEP[a.n], m = [a.x + b.x, a.y + b.y, a.z + b.z].map((v, k) => v / 2 + .5 + n[k] * .5), over = [b.x - a.x, b.y - a.y, b.z - a.z], g = get('bow', bow), {p} = field.land(m);
         // Its strap runs from one cord to the other: that is x. Its foot is what is left over.
-        put('bow', [i, c.twin], flatOn(p, n, [over[1] * n[2] - over[2] * n[1], over[2] * n[0] - over[0] * n[2], over[0] * n[1] - over[1] * n[0]]), [{mesh: g.ribbon, stain: RIBBON, shine: .55}, {mesh: g.knot, stain: ROSE, shine: .8}]);
+        put('bow', [i, c.twin], flatOn(p, n, [over[1] * n[2] - over[2] * n[1], over[2] * n[0] - over[0] * n[2], over[0] * n[1] - over[1] * n[0]]), [{mesh: g.ribbon, stain: ROSE, shine: .55}, {mesh: g.knot, stain: RIBBON, shine: .8}]);
       }
       if (c.lock >= 0) {
         const square = pair++ % 2 === 1, tint = square ? SILVER : GOLD, L = get('lock' + square, () => padlock(square)), K = get('key' + square, () => key(square)), one = spot(i), two = spot(c.lock), metal = {stain: tint, shine: 1, metal: 1};
-        const lock = put('lock', [i], flatOn(one.p, one.n, down(one.n), 1.12), [{mesh: L.body, ...metal}, {mesh: L.arch, ...metal, arch: true}, {mesh: L.hole, stain: DARK, dark: false}]);
-        put('key', [c.lock], flatOn(two.p, two.n, down(two.n), 1.12), [{mesh: K.body, ...metal}]).lock = lock;
+        const lock = put('lock', [i], flatOn(one.p, one.n, down(one.n), 1.3), [{mesh: L.body, ...metal}, {mesh: L.arch, ...metal, arch: true}, {mesh: L.hole, stain: DARK, dark: false}]);
+        put('key', [c.lock], flatOn(two.p, two.n, down(two.n), 1.3), [{mesh: K.body, ...metal}]).lock = lock;
         lock.key = c.lock;
       }
     });

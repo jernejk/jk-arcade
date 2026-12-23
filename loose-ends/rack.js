@@ -38,14 +38,14 @@ export class Rack {
     Object.assign(this, {wide, open, pegs});
     this.rest = wide - .5 - open * GAP;
     this.line = Math.max(1, Math.min(3, Math.floor((this.rest + .1) / 1.08)));
-    this.step = Math.min(STEP, (this.rest - .5) / Math.max(1, all - open - this.line));
+    this.apart = Math.min(STEP, (this.rest - .5) / Math.max(1, all - open - this.line));
   }
   // Where a spool stands: the open ones first, then the waiting ones, smaller, then the balls on the wire.
   seat(i) {
     const left = -this.wide / 2 + .25, start = left + this.open * GAP, k = i - this.open, step = this.rest / this.line;
     if (i < this.open) return {x: left + GAP * (i + .5), z: 0, big: 1, ball: 0};
     if (k < this.line) return {x: start + step * (k + .5) + .06, z: .34, big: SMALL, ball: 0};
-    return {x: start + .5 + this.step * (k - this.line), z: .34, big: 0, ball: 1};
+    return {x: start + .5 + this.apart * (k - this.line), z: .34, big: 0, ball: 1};
   }
   pegAt(i) { return [(i - (this.pegs - 1) / 2) * Math.min(1.9, (this.wide - .9) / this.pegs), -SHELF.half + .02, SHELF.deep]; }
   spool(n, kind, seat, on = []) { const at = this.seat(seat), s = {n, kind, seat, on, x: at.x, z: at.z, big: at.big, ball: at.ball, up: 0, spin: 0, glow: 0, bump: 0, gone: 0}; this.spools.push(s); return s; }

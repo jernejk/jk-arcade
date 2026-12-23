@@ -98,6 +98,21 @@ function seat(id, winding) {
     block: winding === 0 ? -1 : winding === 1 ? -.8 : -.4,
   };
 }
+// The year: a loose knot on Monday, the hardest one on Sunday. A figure comes back after twelve days at the earliest.
+const WEEK = [
+  {winding: 0, size: 15, kinds: 5, t: .2, twists: 0}, {winding: 0, size: 18, kinds: 6, t: .6, twists: 1}, {winding: 1, size: 21, kinds: 5, t: 0, twists: 0}, {winding: 1, size: 24, kinds: 6, t: .4, twists: 1},
+  {winding: 1, size: 27, kinds: 6, t: .8, twists: 2}, {winding: 2, size: 27, kinds: 7, t: .3, twists: 1}, {winding: 2, size: 33, kinds: 7, t: 1, twists: 3},
+];
+export function year(days = 364) {
+  const rnd = seeded(20261223), kinds = ['twins', 'hems', 'locks', 'thick'], room = new Map(SEATS.map(s => [s.id, bodyOf(s.id).tiles.filter(o => !o.tight).length])), last = new Map(), used = new Map(), list = [];
+  for (let n = 0; n < days; n++) {
+    const w = WEEK[n % 7], fits = SEATS.map(s => s.id).filter(id => n - (last.get(id) ?? -99) > 12 && room.get(id) >= w.size * 5.4), few = Math.min(...fits.map(id => used.get(id) ?? 0)), id = pick(rnd, fits.filter(id => (used.get(id) ?? 0) <= few + 1));
+    last.set(id, n); used.set(id, (used.get(id) ?? 0) + 1);
+    const more = [...kinds].sort(() => rnd() - .5).slice(0, w.twists), many = {twins: w.winding ? 2 : 1, hems: w.winding ? 2 : 1, locks: w.winding === 2 ? 2 : 1, thick: .18};
+    list.push({id, seed: 500000 + n * 13, winding: w.winding, t: w.t, size: Math.min(36, w.size + (w.winding === 2 ? 3 * Math.floor(rnd() * 2) : 0)), kinds: w.kinds, pegs: 4, block: [-1, -.8, -.4][w.winding], tries: w.winding ? 12 : 9, twist: Object.fromEntries(more.map(k => [k, many[k]]))});
+  }
+  return list;
+}
 if (import.meta.main) {
   const [,, job, ...rest] = process.argv, here = f => new URL('../' + f, import.meta.url);
   const pack = list => '[\n' + list.map(l => JSON.stringify(l)).join(',\n') + '\n]\n';
@@ -115,6 +130,22 @@ if (import.meta.main) {
       // Whatever is finished is kept, in case somebody stops this half way.
       const rest_ = old.filter(l => !out.some(o => o.on === l.on && o.w === l.w));
       writeFileSync(file, pack([...out, ...rest_]));
+    }
+  }
+  // Carries on where it stopped.
+  if (job === 'days') {
+    const file = here('days.json'), out = existsSync(file) ? JSON.parse(readFileSync(file)) : [];
+    for (const [n, spec] of year().entries()) {
+      if (n < out.length) continue;
+      const t0 = performance.now();
+      let made = null;
+      for (let k = 0; k < 5 && !made; k++) made = forge({...spec, seed: spec.seed + k, tries: spec.tries + 6 * k});
+      if (!made) throw Error(`day ${n}: nothing found for ${JSON.stringify(spec)}`);
+      proof(made.level);
+      const {on, ...more} = made.level;
+      out.push({on, w: spec.winding, ...more});
+      console.log(line(`${n} ${on} ${WINDINGS[spec.winding]}`, made.m, `off ${made.score.toFixed(2)} ${Object.keys(spec.twist).join(' ')} ${Math.round(performance.now() - t0)}ms`));
+      writeFileSync(file, pack(out));
     }
   }
   if (job === 'report') for (const f of ['knots.json', 'days.json']) if (existsSync(here(f))) for (const l of JSON.parse(readFileSync(here(f)))) { const k = proof(l); void k; console.log(l.on, 'fine'); }

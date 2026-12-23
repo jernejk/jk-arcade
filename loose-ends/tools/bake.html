@@ -1,0 +1,154 @@
+<!doctype html><meta charset="utf-8"><title>Bakes the pictures of Loose Ends</title>
+<style>html,body{margin:0;background:#cbd}canvas{position:absolute;left:-9999px}img{display:block;max-width:100vw}</style><canvas id="glass"></canvas><canvas id="room"></canvas>
+<script type="module">
+// Every picture in the game is taken with the game itself. bake.mjs opens this page and asks for them one by one.
+import {BODIES, SHELVES, thingOf} from '../bodies.js';
+import {figureOf} from '../figure.js';
+import {read} from '../level.js';
+import {R, along, rings, rope} from '../mesh.js';
+import {Rack} from '../rack.js';
+import {kindsOf} from '../ropes.js';
+import {Knot} from '../rules.js';
+import {Show} from '../show.js';
+import {Stage, linear, move, mul, size, turnX, turnY, turnZ} from '../stage.js';
+
+const knots = await (await fetch('../knots.json')).json(), kinds = kindsOf('sail'), sets = new Map();
+// `clear`: with nothing behind it.
+function setup(clear) {
+  if (sets.has(clear)) return sets.get(clear);
+  const stage = new Stage(document.getElementById(clear ? 'glass' : 'room'), {most: 1, alpha: clear}), rack = new Rack(stage), show = new Show(stage, rack, kinds);
+  stage.palette(kinds);
+  sets.set(clear, {stage, rack, show});
+  return sets.get(clear);
+}
+const figures = new Map(), figure = id => { if (!figures.has(id)) figures.set(id, figureOf(id)); return figures.get(id); };
+function lay(set, on, w, {pulls = 0, wall} = {}) {
+  const level = knots.find(l => l.on === on && l.w === w), f = figure(on), it = read(level, f.body), knot = Object.assign(new Knot(f.body, it), {runs: it.runs});
+  for (let k = 0; k < pulls; k++) knot.pull(parseInt(level.way[k], 36));
+  set.stage.wall = linear(wall ?? SHELVES[thingOf(on).shelf].wall);
+  set.show.shapes = null;
+  set.show.setFigure(f);
+  set.rack.plan({wide: 11, open: 3, pegs: level.pegs, all: level.line.length});
+  set.show.setKnot(knot);
+  return {knot, level, f};
+}
+const paper = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', {willReadFrequently: true})]; };
+const out = (c, type = 'image/webp', q = .88) => c.toDataURL(type, q);
+// Twice the size and scaled down: that is the smoothest edge there is.
+function shot({stage, show}, w, h, view, {clear = false, bare = false, shelf = false, over = 2} = {}) {
+  stage.aim(w * over, h * over, Object.fromEntries(Object.entries(view.area ?? {x: 0, y: 0, width: w, height: h}).map(([k, v]) => [k, v * over])), view);
+  if (shelf) stage.hang({...shelf, x: shelf.x * over, y: shelf.y * over, unit: shelf.unit * over});
+  const ropes = stage.ropes, bands = stage.bands;
+  if (bare) stage.ropes = stage.bands = null;
+  stage.draw({level: view.level ?? -9, more: bare ? [] : show.held(), moving: view.moving ?? [], bare: clear, shelf: shelf ? show.rack.items(kinds) : null});
+  Object.assign(stage, {ropes, bands});
+  const [c, pen] = paper(w, h);
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(stage.canvas, 0, 0, w * over, h * over, 0, 0, w, h);
+  return c;
+}
+// The rows and columns a picture really uses.
+function edges(c) { const {width: w, height: h} = c, d = c.getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return {x0, x1, y0, y1}; }
+function sprite(on, glazed, T, pen, X, Y, yaw = -.62) {
+  const set = setup(true), {f} = lay(set, on, 1), c = shot(set, T, T, {yaw, pitch: .2, zoom: 1, level: glazed ? f.top + 2 : -9, area: {x: 0, y: 0, width: T, height: T}}, {clear: true, bare: glazed});
+  const e = edges(c), k = Math.min(T * .93 / (e.x1 - e.x0), T * .9 / (e.y1 - e.y0), 1.16), mid = (e.x0 + e.x1) / 2, foot = Y + T * .965;
+  // Its shadow on the board.
+  pen.save(); pen.translate(X + T / 2, foot - T * .022); pen.scale(1, .13); const g = pen.createRadialGradient(0, 0, 0, 0, 0, (e.x1 - e.x0) * k * .56); g.addColorStop(0, '#2a1605a8'); g.addColorStop(.6, '#2a160580'); g.addColorStop(1, '#2a160500'); pen.fillStyle = g; pen.beginPath(); pen.arc(0, 0, T * .6, 0, 7); pen.fill(); pen.restore();
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(c, X + T / 2 - mid * k, foot - e.y1 * k, T * k, T * k);
+}
+const jobs = {
+  shelf(id, T = 300) { const s = SHELVES.find(s => s.id === id), [c, pen] = paper(T * 6, T * 2); s.things.forEach((on, i) => { sprite(on, false, T, pen, i * T, 0); sprite(on, true, T, pen, i * T, T); }); return out(c, 'image/webp', .84); },
+  // A close look at one thing on a knot: `find` says which cord or place.
+  close(kind, w = 570, h = 390) {
+    const [on, wind, zoom] = {bow: ['hen', 0, 2.6], lock: ['boat', 0, 1.9], hem: ['house', 1, 1.9], thick: ['mushroom', 0, 2.1]}[kind], set = setup(false), {f, knot} = lay(set, on, wind), {show} = set;
+    const c = show.charms.find(c => c.kind === (kind === 'thick' ? '' : kind)), i = kind === 'thick' ? knot.cords.findIndex(c => c.thick) : -1, t = i < 0 ? null : show.tracks[i];
+    const p = c?.kind === 'hem' ? knot.runs[0].tiles.map(t => f.body.tiles[t]).reduce((s, t, _, l) => [s[0] + t.x / l.length + .5 / l.length, s[1] + t.y / l.length + .5 / l.length, s[2] + t.z / l.length + .5 / l.length], [0, 0, 0]) : c ? [c.at[12], c.at[13], c.at[14]] : [...t.line.subarray(Math.round(t.length * .5 / t.step) * 6).slice(0, 3)];
+    const n = c?.kind === 'hem' ? (() => { const r = knot.runs[0], a = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, -1]], u = a[r.d], v = a[f.body.tiles[r.tiles[0]].n]; return u.map((q, k) => q + v[k]); })() : c ? [c.at[4], c.at[5], c.at[6]] : [...t.line.subarray(Math.round(t.length * .5 / t.step) * 6).slice(3, 6)];
+    const yaw = Math.hypot(n[0], n[2]) > .3 ? Math.atan2(-n[0], n[2]) + .38 : -.6, pitch = n[1] > .6 ? .85 : .42, view = {yaw, pitch, zoom};
+    set.stage.aim(w, h, {x: 0, y: 0, width: w, height: h}, view);
+    const [x, y] = set.stage.project(p);
+    return out(shot(set, w, h, {...view, area: {x: w / 2 - x, y: h / 2 - y, width: w, height: h}}));
+  },
+  // The little pictures in How to play.
+  how(kind, w = 186, h = 186) {
+    const set = setup(false), {show} = set, on = kind === 'turn' ? 'duck' : 'teapot', {f, knot, level} = lay(set, on, 0, {pulls: {pull: 0, spool: 5, peg: 6, turn: 0, back: 2}[kind]}), unit = 34;
+    void f;
+    if (kind === 'spool' || kind === 'peg') { const x = kind === 'spool' ? w / 2 + unit * 3.2 : w / 2, y = kind === 'spool' ? h * .74 : h * .3; return out(shot(set, w, h, {yaw: -.6, pitch: .4, zoom: .4, area: {x: 0, y: h * 3, width: w, height: h}}, {shelf: {x, y, unit: kind === 'spool' ? 52 : 46, wide: 11}})); }
+    const i = parseInt(level.way[2], 36), view = {yaw: kind === 'turn' ? -1.1 : -.6, pitch: .4, zoom: kind === 'turn' ? .92 : 1.5};
+    if (kind === 'pull') { show.point(i, 9); show.glow[i] = .3; show.paint(); view.moving = [{...show.beads, model: null}]; }
+    set.stage.aim(w, h, {x: 0, y: 0, width: w, height: h}, view);
+    if (view.moving) view.moving[0].model = set.stage.model;
+    void knot;
+    return out(shot(set, w, h, {...view, area: {x: 0, y: 0, width: w, height: h}}));
+  },
+  basket(w = 570, h = 390) {
+    const [c, pen] = paper(w, h), g = pen.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#e9dcbd'); g.addColorStop(1, '#d6c193'); pen.fillStyle = g; pen.fillRect(0, 0, w, h);
+    for (const [on, x, y, T, glazed, yaw] of [['whale', .36, .02, 250, true, -.7], ['robot', -.02, .10, 230, true, -.5], ['mushroom', .62, .08, 235, true, -.6], ['bus', .24, .34, 225, true, -.6], ['cupcake', .02, .42, 200, true, -.6], ['teapot', .56, .40, 230, false, -.6]]) sprite(on, glazed, T, pen, x * w, y * h, yaw);
+    return out(c);
+  },
+  // The name, written with nine cords. Every letter is one stroke that ends in an arrow.
+  title(w = 1120, h = 380) { return out(name(w, h), 'image/webp', .9); },
+  icon(s = 512, safe = 1) {
+    const [c, pen] = paper(s, s), g = pen.createRadialGradient(s * .4, s * .3, 0, s * .5, s * .5, s * .75);
+    g.addColorStop(0, '#dcebe0'); g.addColorStop(1, '#8fb6a4'); pen.fillStyle = g; pen.fillRect(0, 0, s, s);
+    const T = Math.round(s * .98 * safe); sprite('teapot', false, T, pen, (s - T) / 2, (s - T) / 2 - s * .02, -.55);
+    return out(c, 'image/png');
+  },
+};
+// ---------------------------------------------------------------- lettering
+// Letters as one stroke each: points in a box one unit high for small letters, y goes up.
+const arc = (x, y, rx, ry, from, to, n = 14) => Array.from({length: n + 1}, (_, i) => { const a = (from + (to - from) * i / n) * Math.PI / 180; return [x + Math.cos(a) * rx, y + Math.sin(a) * ry]; });
+const LETTERS = {
+  L: [1.0, [[.08, 1.62], [.08, .9], [.08, .28], ...arc(.32, .24, .24, .24, 180, 270, 5), [.66, 0], [1.02, .02]]],
+  o: [1.06, [...arc(.5, .5, .5, .5, 62, 62 + 372, 30)]],
+  s: [.86, [[.80, .80], ...arc(.42, .74, .34, .26, 42, 200, 9), [.26, .56], [.5, .47], ...arc(.40, .25, .38, .25, 30, -138, 10)]],
+  e: [1.02, [[.10, .50], [.5, .50], [.90, .52], ...arc(.5, .52, .44, .48, 8, 316, 24)]],
+  E: [1.12, [[1.0, 1.44], ...arc(.62, 1.24, .46, .38, 52, 232, 11), [.44, .90], [.62, .87], [.44, .82], ...arc(.60, .42, .54, .42, 128, 318, 13)]],
+  n: [1.02, [[.08, .96], [.08, .62], [.08, .04], [.10, .30], ...arc(.50, .56, .40, .42, 170, 12, 12), [.92, .36], [.94, -.02]]],
+  d: [1.08, [[.92, .66], ...arc(.47, .46, .45, .47, 40, 322, 22), [.93, .5], [.94, 1.0], [.94, 1.62]]],
+};
+// A smooth line through points, walked by length.
+function trail(points, lift) {
+  const fine = [], n = points.length - 1, p = i => points[Math.max(0, Math.min(n, i))];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 12; k++) { const t = k / 12, w = [(-t + 2 * t * t - t ** 3) / 2, (2 - 5 * t * t + 3 * t ** 3) / 2, (t + 4 * t * t - 3 * t ** 3) / 2, (t ** 3 - t * t) / 2]; fine.push([0, 1].map(a => w.reduce((v, q, j) => v + q * p(i - 1 + j)[a], 0))); }
+  fine.push(points[n]);
+  const s = [0]; for (let i = 1; i < fine.length; i++) s.push(s[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+  const length = s.at(-1);
+  return {length, at: (v, into) => {
+    const out = v < 0 ? v : v > length ? v - length : 0, u = Math.max(0, Math.min(length, v)); let i = s.findIndex(q => q >= u); if (i < 1) i = 1;
+    const t = (u - s[i - 1]) / (s[i] - s[i - 1] || 1), a = fine[i - 1], b = fine[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    into[0] = a[0] + (b[0] - a[0]) * t + (b[0] - a[0]) / l * out; into[1] = a[1] + (b[1] - a[1]) * t + (b[1] - a[1]) / l * out; into[2] = lift ? lift(u / length) : 0; into[3] = 0; into[4] = 0; into[5] = 1;
+  }};
+}
+function name(w, h) {
+  const {stage} = setup(true), SCALE = 2.1, r = .235, words = [['L', 0], ['o', 1], ['o', 2], ['s', 3], ['e', 4], null, ['E', 5], ['n', 6], ['d', 1], ['s', 0]], moving = [];
+  let x = 0;
+  for (const it of words) {
+    if (!it) { x += .52; continue; }
+    const [letter, kind] = it, [wide, points] = LETTERS[letter], line = trail(points.map(([a, b]) => [(a + x) * SCALE, b * SCALE]), letter === 'o' ? t => (t > .84 ? .42 * Math.min(1, (t - .84) / .07) : 0) : letter === 'e' ? () => 0 : letter === 'd' ? t => (t > .74 ? .3 * Math.min(1, (t - .74) / .08) : 0) : null);
+    const list = rings(line.length, r, {gap: .06}), data = new Float32Array(list.n * 15 * 13), faces = [];
+    rope(list, line.at, 0, data, faces);
+    moving.push({mesh: stage.mesh({data, faces: Uint32Array.from(faces)}, [3, 3, 3, 4]), solo: Float32Array.of(kind, .05, 1e6, 0), small: 1});
+    x += wide + .10;
+  }
+  const W = x * SCALE, over = 2, was = {body: stage.body, ropes: stage.ropes, bands: stage.bands};
+  Object.assign(stage, {body: null, ropes: null, bands: null, middle: [W / 2, .8 * SCALE, 0], reach: W / 2 + .5, wall: linear(0xbfd3c6)});
+  stage.aim(w * over, h * over, {x: 0, y: 0, width: w * over, height: h * over}, {yaw: 0, pitch: .0, zoom: 1.0});
+  const at = mul(turnX(-.16), move(-W / 2, 0, 0));
+  stage.draw({moving: moving.map(m => ({...m, model: at})), bare: true});
+  Object.assign(stage, was);
+  const [c, pen] = paper(w, h), [d, ink] = paper(w, h);
+  ink.imageSmoothingQuality = 'high'; ink.drawImage(stage.canvas, 0, 0, w * over, h * over, 0, 0, w, h);
+  const e = edges(d), k = Math.min((w - 24) / (e.x1 - e.x0), (h - 34) / (e.y1 - e.y0));
+  pen.imageSmoothingQuality = 'high'; pen.shadowColor = '#3a2a1470'; pen.shadowBlur = 14; pen.shadowOffsetY = 9;
+  pen.drawImage(d, w / 2 - (e.x0 + e.x1) / 2 * k, (h - 12) / 2 - (e.y0 + e.y1) / 2 * k, w * k, h * k);
+  return c;
+}
+globalThis.bake = (job, ...more) => jobs[job](...more);
+void [BODIES, R, along, size, turnY, turnZ];
+// Open the page by hand with ?title or ?shelf=town to look at one.
+const q = new URLSearchParams(location.search); for (const [k, v] of q) { const i = new Image(); i.src = globalThis.bake(k, ...(v ? v.split(',').map(x => isNaN(x) ? x : +x) : [])); document.body.append(i); }
+globalThis.done = {ok: true, err: [...sets.values()].map(s => s.stage.gl.getError())};
+</script>

@@ -15,7 +15,7 @@ const round = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 
 export class Play {
   constructor(stage, kinds) {
-    Object.assign(this, {stage, kinds, on: false, job: null, knot: null, fingers: new Map(), pinch: null, hover: -1, picked: -1, peeking: -1, yaw: 0, pitch: .42, zoom: 1, spin: 0, tilt: 0, go: null, rise: 0, jolt: 0, clock: 0, drift: 0, stale: true, hinted: null, waiting: null, still: 0, rewinding: 0, shine: 'loose'});
+    Object.assign(this, {stage, kinds, on: false, job: null, knot: null, fingers: new Map(), pinch: null, hover: -1, picked: -1, peeking: -1, yaw: 0, pitch: .42, zoom: 1, spin: 0, tilt: 0, go: null, rise: 0, jolt: 0, clock: 0, drift: 0, stale: true, hinted: null, waiting: null, still: 0, shine: 'loose', away: 0, risen: false});
     // What main.js wants to hear about.
     Object.assign(this, {onpull: null, onback: null, ondone: null, onstuck: null, onword: null, onlesson: null});
     this.make();
@@ -32,9 +32,10 @@ export class Play {
   open(job, {grow = true} = {}) {
     const figure = this.figure?.id === job.on ? this.figure : figureOf(job.on), level = read(job.level, figure.body);
     this.stop();
-    Object.assign(this, {job, figure, hinted: null, waiting: null, backs: job.backs ?? 0, hints: job.hints ?? 0, done: false, stuck: false, finished: false});
+    Object.assign(this, {job, figure, hinted: null, waiting: null, backs: job.backs ?? 0, hints: job.hints ?? 0, done: false, stuck: false, finished: false, turned: 0, area: null, rise: 0, risen: false, away: 0, asked: 0, hover: -1, picked: -1});
     this.knot = Object.assign(new Knot(figure.body, level), {runs: level.runs});
     for (const i of job.log ?? []) if (!this.knot.pull(i).ok) { this.knot.reset(); break; }
+    this.stuckNow = !this.knot.moves().length;
     this.guide = new Guide(this.knot, [...job.level.way ?? ''].map(c => parseInt(c, 36)));
     Object.assign(this, {yaw: job.yaw ?? -.6, pitch: .44, zoom: 1, spin: 0, tilt: 0, go: null, drift: 0, stale: true});
     this.home = {yaw: this.yaw, pitch: this.pitch};
@@ -56,8 +57,10 @@ export class Play {
   camera() {
     const {stage, places, page} = this, area = this.area ?? places.area;
     stage.shake = Math.sin(this.clock * 74) * this.jolt * 2.4;
-    stage.aim(page[0], page[1], area, {yaw: this.yaw, pitch: this.pitch, zoom: this.zoom * 1.06, rise: this.rise});
-    stage.hang(places.shelf);
+    stage.aim(page[0], page[1], area, {yaw: this.yaw, pitch: this.pitch, zoom: this.zoom * 1.03, rise: this.rise});
+    // The shelf goes up and out of the page when nobody needs it.
+    stage.hang(this.away ? {...places.shelf, y: places.shelf.y - this.away * (places.shelf.y + places.shelf.unit * 2.4)} : places.shelf);
+    this.show.shelf = this.away < .995;
   }
   stop() { this.fingers.clear(); this.pinch = null; this.peek(-1); this.guide?.drop(); this.waiting = null; }
   get left() { return this.knot.left; }
