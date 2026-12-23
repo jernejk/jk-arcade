@@ -18,9 +18,9 @@ test('place captions follow the ride and seeking without replacing chapters',()=
  for(const [p,label,chapter=label] of [
   [.409,'The airport divide'],[.41,'The flooded terraces','The airport divide'],
   [.437,'The flooded terraces','The airport divide'],[.447,'Wakanda'],
-  [2.537,'A familiar tower'],[2.538,'Undertow','A familiar tower'],
-  [2.63,'The balloon fleet','A familiar tower'],[2.64,'Battleworld takes shape'],
-  [2.565,'Undertow','A familiar tower'],[.39,'The airport divide']
+  [2.537,'A familiar tower'],[2.538,'The edges touch','A familiar tower'],
+  [2.63,'No way back','A familiar tower'],[2.64,'Battleworld takes shape'],
+  [2.565,'The edges touch','A familiar tower'],[.39,'The airport divide']
  ]){
   pilot.s=p*course.length;
   const {stop,index}=guide.shot;

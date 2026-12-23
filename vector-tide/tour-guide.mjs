@@ -137,8 +137,8 @@ export function storyTransition({stop,progress}){
 // The route and the chapter controls keep their original stops. Only the
 // caption follows the places crossed on the way to the next chapter.
 const terraces={title:'The flooded terraces',hint:'The harvest is under way in the valley.'};
-const undertow={title:'Undertow',hint:'Look up. A city hangs beneath the rock.'};
-const fleet={title:'The balloon fleet',hint:'Families carry whole streets on ropes.'};
+const undertow={title:'The edges touch',hint:'Two horizons grind into each other. The lights go out street by street.'};
+const fleet={title:'No way back',hint:'Plate by plate, three worlds are shut into one.'};
 export function storyPlace(stop,p){
  if(stop.title==='The airport divide'&&p>=.41)return terraces;
  if(stop.title==='A familiar tower'&&p>=2.538)return p<2.595?undertow:fleet;
