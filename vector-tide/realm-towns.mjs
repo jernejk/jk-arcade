@@ -4,11 +4,11 @@ import {TAU} from './city-geometry.mjs';
 import {can,ringOf,slab,wall} from './realm-kit.mjs';
 
 const {sin,cos}=Math;
-const black=0x171d29,coal=0x332930,brine=0x456478,rust=0xae4c34,root=0x354b48;
+const black=0x171d29,coal=0x2a2329,brine=0x37505f,rust=0x74331f,root=0x293b39;
 export const shores=[
- {name:'Saltmere',rim:0xd6eced,soil:0x83adc4,rock:brine,signal:0x93ddff,draw:saltmere},
- {name:'Cinderreach',rim:0xdc7954,soil:rust,rock:coal,signal:0xff8251,draw:cinderreach},
- {name:'Verdance',rim:0xabc4af,soil:0x588d79,rock:root,signal:0x83d8ac,draw:verdance}
+ {name:'Saltmere',rim:0xb4c6cb,soil:0x597a8c,rock:brine,signal:0x93ddff,draw:saltmere},
+ {name:'Cinderreach',rim:0xa3543a,soil:0x6d3021,rock:coal,signal:0xff8251,draw:cinderreach},
+ {name:'Verdance',rim:0x83998a,soil:0x3c5f53,rock:root,signal:0x83d8ac,draw:verdance}
 ];
 
 // Saltmere. The dry light stands on its tidal gauge. A blunt-ended dredger

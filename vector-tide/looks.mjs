@@ -126,8 +126,12 @@ export const chapters=[
  // More colour, here and under the town upside down, or the haze greys the sky.
  [2.335,{...cool,colour:1.34,exposure:1.36,low:[.8,.98,1.2]}],
  // Green light gains the world, and ends at the throne.
- [2.36,{...throne,spill:.26,wet:.45,edge:.45}],[2.6,{...throne,spill:.26,wet:.45,edge:.45,colour:1.34,exposure:1.46,low:[.8,1,1.1]}],
- [2.62,{...throne,spill:.28,wet:.5,colour:1.3,low:[.8,1,1.08]}],[2.69,throne],[2.93,throne],
+ [2.36,{...throne,spill:.26,wet:.45,edge:.45}],[2.46,{...throne,spill:.26,wet:.45,edge:.45,colour:1.21,exposure:1.43,low:[.81,1.03,1.01]}],
+ // Three worlds touch, and the streets under them go out. It never gets lighter again
+ // for long: only the assembly in the sky and the seat keep the light they had.
+ [2.5,{...throne,spill:.26,wet:.5,edge:.42,colour:1.02,exposure:1.28,low:[.8,1,1.1]}],[2.6,{...throne,spill:.28,wet:.5,edge:.42,colour:.96,exposure:1.14,low:[.8,1,1.12]}],
+ [2.65,{...throne,spill:.28,wet:.5,colour:1,exposure:1.2,low:[.8,1,1.08]}],[2.685,throne],[2.746,throne],
+ [2.75,{...throne,colour:.94,exposure:1.16,low:[.82,1,1.06]}],[2.855,{...throne,colour:.9,exposure:1.1,low:[.82,.99,1.08]}],[2.866,throne],[2.93,throne],
  // Below the throne every stroke of the Tolls takes some of the light, and the last one
  // takes nearly all of what is left.
  [2.957,{...throne,colour:1,exposure:1.24,haze:1.1,glare:.7,shafts:.3,low:[.84,.98,1.08],light:[.98,1.01,1.03]}],

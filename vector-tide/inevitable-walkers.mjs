@@ -37,7 +37,7 @@ export function wayfarer(){
 }
 
 const stone=new Color(0x929899),levels=16;
-const looks=[[0xe5be8b,0x37414c,0xb47654],[0xcf6139,0x433336,0xf1bb92],[0x88cdbd,0x243239,0x91604a]].flatMap(([coat,bag,skin],i)=>
+const looks=[[0xb39a74,0x37414c,0xb47654],[0x9a4f38,0x433336,0xe0ac86],[0x5f8f88,0x243239,0x91604a]].flatMap(([coat,bag,skin],i)=>
  Array.from({length:levels+1},(_,j)=>{
   const grey=c=>new Color(c).lerp(stone,j/levels);
   return {a:grey(coat),b:grey(bag),c:grey(skin),wear:i===1?[]:[1]};
