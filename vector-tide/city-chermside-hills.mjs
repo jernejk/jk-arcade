@@ -129,7 +129,7 @@ function street(ctx) {
       stand(5,45,10,40,0,n===2&&b>3.8&&b<6.6?'point':'sit',t,2.7)
     }})
   const porch=(h,u,clip,o)=>({at:h.at(u,h.up,h.front-2),yaw:h.yaw+.3*sin(u),clip,...o})
-  people(ctx,{name:'Hill neighbours',at:base,near:230,far:400,seed:133,wear:['dark','long','fair','bare','cap','guitar','snag','book'],some:['cap'],
+  people(ctx,{name:'Hill neighbours',at:base,near:230,far:400,seed:133,wear:['dark','long','fair','bare','cap','guitar','snag'],some:['cap'],
     spots:[...[-7,-2,4,9].map((o,i)=>({at:gig([0,-4.6,4.6,1][i],2,[-3.4,1.4,1,2.4][i]),yaw:byaw+[0,.3,-.3,0][i],clip:['drum','strum','strum','wave'][i],look:{wear:[['fair'],['long','bare','guitar'],['dark','guitar'],['long','bare']][i],a:[plum,red,gold,teal][i]},tempo:1})),
       {at:gig(-6,.1,13),yaw:byaw+PI-.3,clip:'dance'},{at:gig(-2,.1,14),yaw:byaw+PI,clip:'cheer'},{at:gig(8,.1,12),yaw:byaw+PI+.6,clip:'six',tempo:.6},
       {at:at(103,6.8),yaw:down,clip:'talk',look:{wear:['dark','bare','snag']}},{at:at(119,6.6),yaw:down+.3,clip:'clap'},{at:at(134,6.2),yaw:down-.4,clip:'phone'},

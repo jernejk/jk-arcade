@@ -98,24 +98,28 @@ const clothes={
   helmet:(part,o)=>part('head',s=>{ shell(s,white,[ring(6,.14,.14,-.01),ring(6,.12,.27,-.02),ring(6,.05,.32,-.02)]); limb(s,0x2b3148,[.1,.012],[.1,.012],.02,.12,.13) },{...o,dye:1}),
   willow:(part,o)=>part('itemR',s=>{ s.beam(0x3a3046,[0,0,-.1],[0,0,.14],.035); s.beam(0xe9c98c,[0,0,.14],[0,0,.62],.12,.05) },o),
   cane:(part,o)=>part('itemR',s=>s.beam(0xc98a4a,[0,0,-.1],[0,0,.7],.035),o),
-  tongs:(part,o)=>part('itemR',s=>{ s.beam(0xd9dde4,[.02,0,0],[.02,.02,.34],.018); s.beam(0xd9dde4,[-.02,0,0],[-.02,-.02,.34],.018); s.beam(0xa8492e,[-.09,0,.36],[.09,0,.36],.05) },o),
-  snag:(part,o)=>part('itemR',s=>{ s.beam(0xf1dcb4,[-.1,-.01,.06],[.1,-.01,.06],.09,.03); s.beam(0xa8492e,[-.13,.03,.06],[.13,.03,.06],.05); s.beam(0xd63a3a,[-.1,.06,.06],[.1,.06,.06],.016) },o),
+  // Every body of a crowd carries every garment of its crowd, worn or not: small things
+  // are a few flat faces, seen from both sides.
+  tongs:(part,o)=>part('itemR',s=>{ for(const k of [1,-1])s.face(0xd9dde4,[k*.03,-.012,0],[k*.01,k*.02-.012,.34],[k*.01,k*.02+.012,.34],[k*.03,.012,0]); s.beam(0xa8492e,[-.09,0,.36],[.09,0,.36],.05) },o),
+  snag:(part,o)=>part('itemR',s=>{ s.beam(0xf1dcb4,[-.1,-.01,.06],[.1,-.01,.06],.09,.03); s.beam(0xa8492e,[-.13,.03,.06],[.13,.03,.06],.05); s.face(0xd63a3a,[-.1,.062,.075],[.1,.062,.075],[.1,.062,.05],[-.1,.062,.05]) },o),
   book:(part,o)=>part('itemR',s=>{ s.block(0xd64b4b,-.1,.0,.1,.3,.02,.24); s.block(0xfff6e2,-.1,.02,.1,.27,.025,.21) },o),
+  // Popcorn, large.
+  tub:(part,o)=>part('itemL',s=>{ shell(s,0xe23a3a,[ring(5,.085,-.12,.1),ring(5,.125,.1,.1)],false); shell(s,0xffd05c,[ring(5,.125,.1,.1),ring(5,.06,.2,.1)]) },o),
   ice:(part,o)=>part('itemR',s=>{ s.beam(0xe0a35a,[0,-.03,.03],[0,.08,.03],.05); s.block(0xff9ec4,0,.13,.03,.1,.1,.1) },o),
   pack:(part,o)=>part('back',s=>s.block(0x2f6fb0,0,-.12,-.09,.26,.36,.16),o),
   board:(part,o)=>part('footL',s=>{ s.beam(0xff7a45,[-.42,-.075,-.56],[.12,-.075,.18],.2,.03); s.beam(0xfaf3e0,[-.3,-.11,-.42],[-.26,-.11,-.36],.2,.05); s.beam(0xfaf3e0,[.0,-.11,.0],[.04,-.11,.06],.2,.05) },o),
   blind:(part,o)=>part('head',s=>limb(s,0xe23f6d,[.125,.122],[.122,.12],.115,.165),o),
   party:(part,o)=>part('head',s=>{ s.drum(0xffd23f,0,.25,-.01,.09,.0,.24,5); s.drum(0xff5a8a,0,.25,-.01,.095,.06,.07,5) },o),
   goggles:(part,o)=>part('head',s=>{ limb(s,0x2b6fd6,[.12,.118],[.118,.116],.13,.16); s.face(0x8fe6ff,[-.07,.12,.125],[.07,.12,.125],[.07,.17,.125],[-.07,.17,.125]) },o),
-  balloon:(part,o)=>part('itemL',s=>{ s.beam(0xf6efe2,[0,0,0],[.05,1.0,.0],.01); s.drum(0xff4f6d,.05,1.0,0,.03,.17,.2,7); s.drum(0xff4f6d,.05,1.2,0,.17,.1,.17,7) },o),
+  balloon:(part,o)=>part('itemL',s=>{ s.face(0xf6efe2,[-.006,0,0],[.006,0,0],[.006,1,0],[-.006,1,0]); shell(s,0xff4f6d,[ring(6,.03,1),ring(6,.17,1.2),ring(6,.1,1.37)]) },o),
   // A runner who lost a bet.
   pineapple:(part,o)=>{ part('torso',s=>{ const c=[0xf2b632,0xe09a24]; for(let i=0;i<4;i++)shell(s,c[i%2],[ring(7,[.25,.31,.32,.27][i],-.22+i*.2),ring(7,[.31,.32,.27,.18][i],-.02+i*.2)],i===3) },o)
     part('head',s=>{ for(let i=0;i<6;i++){ const a=i*TAU/6; s.face(0x2f9a55,[.1*cos(a),.24,.1*sin(a)],[.1*cos(a+1),.24,.1*sin(a+1)],[.24*cos(a+.5),.56,.24*sin(a+.5)]); s.face(0x3fb566,[.1*cos(a+1),.24,.1*sin(a+1)],[.1*cos(a),.24,.1*sin(a)],[.24*cos(a+.5),.56,.24*sin(a+.5)]) } },o) },
   tutu:(part,o)=>part('root',s=>shell(s,0xff8ec6,[ring(8,.34,-.04),ring(8,.15,.1)]),o),
   cape:(part,o)=>part('back',s=>{ s.face(0xe33d4f,[-.17,.02,0],[.17,.02,0],[.28,-.62,-.34],[-.28,-.62,-.34]); s.face(0xb92c40,[.17,.02,0],[-.17,.02,0],[-.28,-.62,-.34],[.28,-.62,-.34]) },o),
   bandana:(part,o)=>part('head',s=>shell(s,0xe5533f,[ring(5,.13,.17,-.012),ring(5,.128,.21,-.012)],false),o),
-  whistle:(part,o)=>part('torso',s=>{ s.beam(0xffd23f,[-.06,.4,.07],[0,.2,.12],.014); s.beam(0xffd23f,[.06,.4,.07],[0,.2,.12],.014); s.block(0xffb020,0,.18,.13,.06,.04,.04) },o),
-  hold:(part,o)=>part('itemL',s=>{ s.beam(0x8a6a4a,[0,-.5,.02],[0,.5,.02],.03); s.block(0xfff3d6,0,.74,.02,.72,.46,.03); s.block(0xe5533f,0,.8,.04,.5,.08,.01); s.block(0x2c6fae,0,.66,.04,.4,.07,.01) },o)
+  whistle:(part,o)=>part('torso',s=>s.face(0xffb020,[-.05,.4,.1],[0,.16,.13],[.05,.4,.1]),o),
+  hold:(part,o)=>part('itemL',s=>{ const card=(c,x,y0,y1,z)=>s.face(c,[-x,y0,z],[x,y0,z],[x,y1,z],[-x,y1,z]); card(0x8a6a4a,.018,-.5,.52,.02); s.face(0x8a6a4a,[0,-.5,0],[0,-.5,.036],[0,.52,.036],[0,.52,0]); card(0xfff3d6,.36,.5,.98,.02); card(0xe5533f,.25,.76,.84,.03); card(0x2c6fae,.2,.62,.69,.03) },o)
 }
 
 const saturday=[0xff6b4a,0xffc53d,0x2fc0c0,0xf6f0e4,0xff8fb1,0x4f86e8,0x8bcf5a,0xffa23f,0xb98af0,0xe84a5f,0xfff0a8,0x3fb58a]

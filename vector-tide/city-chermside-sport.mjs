@@ -129,7 +129,7 @@ function cricket(ctx) {
         else stand(5+i,u,w,...(n===4&&b>4?[13,-70]:n===3&&b>5?[0,10]:[11,0]),set?'ready':n===4&&b>4.4&&b<7.6?'point':n===3&&b>6?'clap':'idle')
       })
     }})
-  people(ctx,{name:'Cricket crowd',at:[980,Y,-456],near:230,far:430,seed:103,wear:['dark','long','fair','bare','cap','broad','snag'],some:['cap','broad'],
+  people(ctx,{name:'Cricket crowd',at:[980,Y,-456],near:230,far:430,seed:103,wear:['dark','long','fair','bare','cap','broad'],some:['cap','broad'],
     spots:[...seats,...[-13,-8,-2,4,15].map((u,i)=>({at:club(u,house.up,house.front-2),yaw:yaw+.2*(i%3-1),clip:['wave','talk','clap','toast','cheer'][i]})),{at:at(45.6,21),yaw:look(45.6,21,0,0),clip:'hail',tempo:.8},{at:at(47,17),yaw:look(47,17,0,0),clip:'photo'},
       ...[[-46,34],[-43,37],[30,44],[33,43]].map(([u,w],i)=>({at:at(u,w),yaw:look(u,w,0,0),clip:['rug','clap','rug','sun'][i]}))]})
 }
@@ -259,7 +259,7 @@ function bowls(ctx) {
     if(stole)jack.position.set(p[0],p[1]+.4,p[2]); else jack.position.set(a>=27?mix(-20,head[0],fresh):head[0],1.2,0)
   }})
   const dress=(wear,c)=>({wear,a:0xfaf5ea,b:0xfaf5ea,c})
-  people(ctx,{name:'Bowlers',at:[X,Y,Z],near:240,far:420,seed:121,looks:4,every:[],some:[],wear:['dark','long','fair','broad','skirt','cane'],
+  people(ctx,{name:'Bowlers',at:[X,Y,Z],near:240,far:420,seed:121,looks:4,every:[],some:[],wear:['dark','long','fair','broad','skirt'],
     cast:[dress(['dark','broad'],0xe0a57c),dress(['long','broad','skirt'],0x8a5638),dress(['fair','broad','skirt'],0xf3c7a2),dress(['dark','broad'],0x6f4430),dress(['fair','broad'],0xf3c7a2),dress(['long','broad','skirt'],0xc98a5e)],
     spots:[...[-16,-9,9,16].flatMap((x,i)=>[{at:at(x-1.1,.4,20.6),yaw:yaw+PI,clip:['sit','clap'][i%2]==='clap'?'toastsit':'sit',look:dress([['fair','dark'][i%2],'broad'],0xe0a57c)}]),{at:at(-21,.3,-10),yaw:yaw+.6,clip:'toast',look:dress(['long','broad'],0x9a6242)},{at:at(-18.6,.3,-10.6),yaw:yaw-.6,clip:'talk',look:dress(['dark','broad'],0xf3c7a2)},{at:at(20,.3,-10),yaw:yaw-.3,clip:'eat',tempo:.8,look:dress(['fair','broad','skirt'],0xe0a57c)}],
     act(t,crowd) {

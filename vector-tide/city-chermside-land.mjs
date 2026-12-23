@@ -50,8 +50,10 @@ export const pads={
   shops:{x:309,z:240,w:350,d:84,yaw:0,y:10.6,edge:10},
   cinema:{x:309,z:-536,w:340,d:110,yaw:0,y:20.4,edge:16},
   garden:{x:309,z:-375,w:340,d:84,yaw:0,y:19,edge:16},
+  drivein:{x:110,z:-386,w:64,d:46,yaw:0,y:19.5,edge:14},
   centre:{x:0,z:-206,w:232,d:312,yaw:0,y:13.5,edge:14},
-  grid:{x:0,z:12,w:96,d:120,yaw:0,y:11.6,edge:12}
+  grid:{x:0,z:12,w:96,d:120,yaw:0,y:11.6,edge:12},
+  sale:{x:92,z:80,w:60,d:64,yaw:0,y:10.8,edge:16}
 }
 // Round hills of their own: the middle, how wide, how high.
 const mounds=[[772,-684,66,12],[1040,-600,120,16],[560,-640,90,10],[1098,52,115,34],[868,283,50,25],[918,278,50,25]]

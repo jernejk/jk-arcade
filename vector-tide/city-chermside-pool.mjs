@@ -138,7 +138,7 @@ function lanes(ctx) {
       }
     }})
   const rung=frame(606,0,-205,2.13)
-  people(ctx,{name:'Pool deck',at:[X,Y+H,Z],near:200,far:380,seed:92,wear:['dark','long','fair','bare','cap','broad','goggles','ice'],some:['cap','broad'],
+  people(ctx,{name:'Pool deck',at:[X,Y+H,Z],near:200,far:380,seed:92,wear:['dark','long','fair','bare','cap','broad'],some:['cap','broad'],
     spots:[{at:at(-22,H+.9,D+1.2),yaw:yaw,clip:'wave'},{at:at(-12,H+.9,D+1.2),yaw:yaw+.9,clip:'talk'},{at:at(-9.4,H+.9,D+1.4),yaw:yaw-1.2,clip:'talk'},{at:at(1,H+.9,D+1.2),yaw:yaw+PI,clip:'photo'},{at:at(6,H+.9,D+1.2),yaw,clip:'cheer'},{at:at(13,H+.9,D+1.2),yaw:yaw+.3,clip:'point'},{at:at(20,H+.9,D+1.2),yaw:yaw+.2,clip:'wave'},
       ...[-22,-17,17,22].map((x,i)=>({at:at(x,H+1,-D-3),yaw:yaw+.3*(i%3-1),clip:i%2?'sun':'rug'})),{at:at(W+1.6,H+.9,-3),yaw:yaw-PI/2,clip:'ready'},{at:at(W+1.6,H+.9,3),yaw:yaw-PI/2,clip:'six'},
       ...[1,2,3,4,5].flatMap(k=>[[-4,2],[5,-3]].map(([a,b],i)=>({at:rung(a+k,6.7+8*k,b*2+6),yaw:2.13+.4*i,clip:['wave','talk','cheer','idle'][(k+i)%4]})))],

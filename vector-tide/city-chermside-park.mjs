@@ -145,7 +145,7 @@ function fort(ctx) {
 
   const kid=(u,v,w,clip,turn=0,o={})=>({at:at(u,v,w),yaw:yaw+turn,clip,size:1.9,...o})
   const down=route(slide.map(p=>at(...p)),false), round=route([at(-27,.2,15.8),at(-33,.2,6),at(-24,.2,-10),at(-18,.2,-13)],false)
-  people(ctx,{name:'Fort kids',at:[X,Y+4,Z],near:190,far:400,seed:52,size:1.9,wear:['dark','long','fair','bare','cap','cape','party'],some:['cap','cape'],
+  people(ctx,{name:'Fort kids',at:[X,Y+4,Z],near:190,far:400,seed:52,size:1.9,wear:['dark','long','fair','bare','cap','cape'],some:['cap','cape'],
     spots:[kid(-13,9.3,9.4,'cheer',-.2),kid(-14.6,9.3,6,'wave',-.8),kid(12,13.3,9.6,'cheer'),kid(14.6,13.3,8,'point',.5),kid(-12,13.3,-6,'wave',.2),kid(14,9.3,-6,'cheer',1),
       kid(-8,4.2,6.4,'wave'),kid(-5.4,4.2,6.4,'cheer'),kid(5.2,4.2,6.4,'cheer',.2),kid(7.6,4.2,6.4,'wave',.1),
       {at:at(19.4,3.4,8),yaw:yaw-PI/2,clip:'hang',size:1.9},{at:at(17.6,7.2,6.6),yaw:yaw-PI/2,clip:'hang',size:1.9},
@@ -294,7 +294,7 @@ function hollow(ctx) {
     })
   }})
   const here=(u,w)=>{ const c=cos(yaw), k=sin(yaw), x=P[0]+u*c+w*k, z=P[1]-u*k+w*c; return land.on(x,z) }
-  people(ctx,{name:'Birthday',at:[P[0],py,P[1]],near:150,far:300,seed:71,size:2,wear:['dark','long','fair','bare','party','balloon','cane','blind','bib'],every:['bare','party'],some:['balloon'],
+  people(ctx,{name:'Birthday',at:[P[0],py,P[1]],near:150,far:300,seed:71,size:2,wear:['dark','long','fair','bare','party','balloon','cane','blind'],every:['bare','party'],some:['balloon'],
     spots:[...Array.from({length:9},(_,i)=>{ const a=.4+i*.62; return {at:here(2.4+7.4*cos(a),-1+7.4*sin(a)),yaw:yaw+atan2(-cos(a),-sin(a)),clip:['cheer','clap','cheer','wave'][i%4]} }),{at:here(12,1),yaw:yaw+1.8,clip:'photo',size:2.7},{at:here(8,1.4),yaw:yaw+PI,clip:'talk',size:2.7},{at:here(14,-3),yaw:yaw-1.4,clip:'clap',size:2.7}],
     cast:[{wear:['dark','bare','blind','cane','party'],a:gold,b:0x3f5fa8}],
     act(t,crowd) { const a=beat(t,B)*B, won=a>hits[3]+.3&&a<B-.6; crowd.stand(crowd.actors[0],...here(2.2,4.4),yaw+PI,won?'cheer':'whack',won?crowd.beat('cheer',t):(a+1.55)/2.2,2) }})
@@ -328,7 +328,7 @@ function hollow(ctx) {
     set(gang[4],D[0]-20,D[1]+8,1.2); gang[4].sit(); gang[4].wag(t)
   }})
   const stand=(u,v,o)=>({at:land.on(D[0]+u,D[1]+v),...o})
-  people(ctx,{name:'Hollow',at:[760,land.ground(760,-500),-500],near:210,far:380,seed:81,wear:['dark','long','fair','bare','cap','broad','snag','ice','pack'],some:['cap','broad'],
+  people(ctx,{name:'Hollow',at:[760,land.ground(760,-500),-500],near:210,far:380,seed:81,wear:['dark','long','fair','bare','cap','broad'],some:['cap','broad'],
     spots:[...spots.flatMap(({x,y,z,yaw},i)=>[{at:[x-2*cos(yaw),y+.2,z+2*sin(yaw)],yaw,clip:'rug'},{at:[x+1.4*cos(yaw)+sin(yaw),y+.2,z-1.4*sin(yaw)+cos(yaw)],yaw:yaw+(i%2?1.2:-.7),clip:i%3?'sun':'rug'},...(i%2?[{at:[x+7*cos(yaw),y,z-7*sin(yaw)],yaw:yaw-1,clip:'cheer',size:1.9}]:[])]),
       stand(-19,-2,{yaw:PI/2,clip:'wave'}),stand(-21,5,{yaw:1.4,clip:'talk'}),stand(19,9,{yaw:-1.9,clip:'photo'}),stand(2,12,{yaw:PI,clip:'clap'}),
       {at:[...top(.5)],yaw:-2.2,clip:'point'},{at:[...top(.62)],yaw:-2,clip:'photo'}],
