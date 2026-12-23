@@ -5,6 +5,8 @@ import {undertow} from './realm-under.mjs';
 import {seams} from './realm-seams.mjs';
 import {throne} from './realm-throne.mjs';
 import {sightings} from './otherwise-sightings.mjs';
+import {sky} from './converge-sky.mjs';
+import {ground} from './converge-ground.mjs';
 import {glows} from './realm-air.mjs';
 import {cities,troupe} from './realm-folk.mjs';
 
@@ -21,7 +23,7 @@ export function realms(shared,context){
  const last=kit.k.node(layer,0,0,0,'Neighbours');last.userData.dynamic=true;
  const folk=Object.fromEntries(cities.map((city,i)=>[city,troupe(last,city,{name:'Neighbours from '+city,seed:71+i,cast:false})]));
  const land=seams(kit,folk);
- const places=[sightings(kit),paperlight(kit,folk),undertow(kit,folk),land,throne(kit,folk,land)];
+ const places=[sightings(kit),sky(kit),ground(kit),paperlight(kit,folk),undertow(kit,folk),land,throne(kit,folk,land)];
  const neighbours=Object.values(folk).filter(one=>one.list.length);
  for(const one of neighbours)one.build();
  return (t,p,haze)=>{
