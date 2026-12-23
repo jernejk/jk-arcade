@@ -139,7 +139,8 @@ export function ground(kit){
  const aim=(out,world,p)=>{const [bearing,high]=bodyAt(world,p,body);return out.set(-sin(bearing)*cos(high),sin(high),-cos(bearing)*cos(high))};
  return {root,update(t,p,haze){
   hopes.update(t,p,haze);root.visible=p>=stretches.saltmere[0]&&p<planSpan[1];if(!root.visible)return;
-  lifted.visible=p<stretches.verdance[1];
+  // The film looks at the broken shield from 2.284 to 2.319, and nothing blows across it.
+  lifted.visible=p<stretches.verdance[1]&&!(p>=2.284&&p<2.3195);
   for(const [node,from,to] of parts)node.visible=p>=from&&p<to;
   for(let i=0;i<3;i++)aim(loose.uniforms.pull.value[i],i,p);
   loose.uniforms.time.value=t;crew.update(t,p);

@@ -64,7 +64,7 @@ function diagram(k,parent,y){
  const mesh=parent.children.at(-1),pos=mesh.geometry.attributes.position,home=pos.array.slice();
  mesh.name='Twelve routes';mesh.frustumCulled=false;
  pos.setUsage(DynamicDrawUsage);
- return (t,p)=>{
+ const show=(t,p)=>{
   const bend=t===0?+(p>=1.965):ease((p-1.961)/.008);
   for(let i=0;i<tracks.length;i++){
    const {start,end,id,off,level}=tracks[i],lost=id<0?(t===0?+(p>=off+.001):ease((p-off)/.002)):0;
@@ -76,6 +76,9 @@ function diagram(k,parent,y){
   }
   pos.needsUpdate=true;
  };
+ // Up on the board from the start, and not on the road until the first look.
+ show(0,0);
+ return show;
 }
 
 export function sightings({k,layer,course}){
