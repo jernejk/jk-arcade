@@ -83,6 +83,8 @@ function soles(s,ctx,crew,{on,sign,world,yaw},{hire,play,spots}) {
   house(s,20,9,13,0x2f8f9a,cream,'#ffe2a8')
   for(let i=0;i<8;i++) { const a=-10+i*2.5, c=i%2?cream:0xff6a5c; s.face(c,[a,5.9,3.2],[a+2.5,5.9,3.2],[a+2.5,7.3,.1],[a,7.3,.1]); s.face(c,[a,5.2,3.2],[a+2.5,5.2,3.2],[a+2.5,5.9,3.2],[a,5.9,3.2]) }
   s.block(0x1f3f5c,-1.6,12.2,-1,17.6,5,.5); sign({at:[-1.6,12.2,-.7],w:17,h:4.5,px:24,plate:'#1f3f5c',rim:'#ffcf3a',lines:[{text:'SOLE TRADER',font:'round',size:.5,y:.37,color:'#fff4dc',halo:'#ff8a3a'},{text:'THONGS FIXED WHILE YOU HOP',font:'mono',size:.2,y:.79,color:'#9fe8ff'}]})
+  // Whoever comes the other way sees the side of the shop first.
+  sign({at:[10.2,4.7,-6.5],yaw:PI/2,w:12,h:6.6,px:18,plate:'#1f3f5c',rim:'#ffcf3a',lines:[{text:'LOST ONE?',font:'round',size:.44,y:.36,color:'#fff4dc'},{text:'WE SELL SINGLES',font:'mono',size:.2,y:.76,color:'#ffcf7a'}]})
   // One thong, size 94. The plug has been fixed eleven times.
   const at=[10.6,14.6,-.8], sole=(r,z,c)=>{ const p=(i,q)=>{ const a=i*TAU/12, v=sin(a); return [r*cos(a)*(v>0?1:.8),(4.6*v)*(r/2.3),q] }; for(let i=0;i<12;i++) { s.face(c,[at[0],at[1],at[2]+z],[at[0]+p(i)[0],at[1]+p(i)[1],at[2]+z],[at[0]+p(i+1)[0],at[1]+p(i+1)[1],at[2]+z]) ; s.face(0xb8446a,[at[0]+p(i)[0],at[1]+p(i)[1],at[2]+z-.7],[at[0]+p(i+1)[0],at[1]+p(i+1)[1],at[2]+z-.7],[at[0]+p(i+1)[0],at[1]+p(i+1)[1],at[2]+z],[at[0]+p(i)[0],at[1]+p(i)[1],at[2]+z]) } }
   sole(2.5,0,'#ff6f9f'); s.beam(0x35304a,[at[0],9,at[2]-1],[at[0],14,at[2]-1],.7,.7,false)
@@ -124,6 +126,8 @@ function lobby(s,ctx,crew,{on,sign,world,yaw},{hire,play}) {
   s.open()
   s.stand(wine,0,h,-d/2,w+1.4,1,d+1.4); for(const x of [-w/2,-w/2+4,w/2-4,w/2]) { s.drum(gilt,x,.2,.2,.36,.36,h-.2,8,0,0); s.drum(gilt,x,h-.7,.2,.4,.75,.6,8,0,0) }
   s.block(wine,0,h+2.9,.2,w+.6,4.4,.6); sign({at:[0,h+2.9,.6],w:w-.2,h:4,px:24,plate:'#4a1c34',rim:'#f2c15a',lines:[{text:'THE GRAND MOUND',font:'serif',size:.46,y:.36,color:'#ffe9b8',halo:'#ff9a4a'},{text:'FIVE STARS. ONE TURKEY.',font:'mono',size:.22,y:.79,color:'#ffc890'}]})
+  for(const k of both) { const x=k*(w/2+.1), [a,b]=k>0?[0,-d]:[-d,0]; s.quad(wine,x,0,a,x,0,b,x,h,b,x,h,a) }
+  sign({at:[w/2+.3,5.4,-d/2],yaw:PI/2,w:11,h:6.4,px:18,plate:'#4a1c34',rim:'#f2c15a',lines:[{text:'NO VACANCIES',font:'serif',size:.34,y:.36,color:'#ffe9b8'},{text:'THE TURKEY WAS FIRM',font:'mono',size:.17,y:.74,color:'#ffc890'}]})
   // The chandelier.
   s.beam(gilt,[0,h,-5],[0,h-1.6,-5],.14,.14,false); for(let i=0;i<8;i++) { const a=i*TAU/8, b=a+TAU/8; s.beam(gilt,[2.2*cos(a),h-2,-5+2.2*sin(a)],[2.2*cos(b),h-2,-5+2.2*sin(b)],.16,.16,false); s.drum('#fff2c8',2.2*cos(a),h-2,-5+2.2*sin(a),.18,.1,.7,5,0,0) } ctx.air.halo(world(0,h-2,-4),'#ffcf8a',9,.3)
   // Four tonnes of the city's best leaves, on Italian marble.
@@ -221,6 +225,7 @@ function ballet(s,ctx,crew,{on,sign,world,yaw},{spots}) {
   for(const k of both)for(let i=0;i<4;i++) { const x=k*(w/2+.5-i*.85), c=i%2?red:0xd9405f; s.stand(c,x,deck-.2,d/2-1.2-i*.5,.9,9.6,.5) }
   s.block(red,0,deck+9.7,d/2-1.4,w+1.8,1.9,1); for(let i=0;i<8;i++)s.drum(gilt,-w/2+1+i*2,deck+8.1,d/2-.9,.12,.62,.7,5,0,2)
   sign({at:[0,deck+12.6,d/2-.9],w:15,h:4,back:.5,px:24,plate:'#3a1030',rim:'#ffb0dc',lines:[{text:'IBIS LAKE',font:'serif',size:.56,y:.37,color:'#fff0f8',halo:'#ff6fb0'},{text:'ONE NIGHT ONLY. EVERY NIGHT.',font:'mono',size:.19,y:.81,color:'#ffd9a0'}]}); s.block(0x3a1030,0,deck+12.6,d/2-1.15,15.4,4.4,.4)
+  sign({at:[0,6.2,-d/2-.3],yaw:PI,w:14.4,h:7,px:18,plate:'#3a1030',rim:'#ffb0dc',lines:[{text:'STAGE DOOR',font:'serif',size:.4,y:.36,color:'#fff0f8'},{text:'TOMORROW: ONE NIGHT ONLY',font:'mono',size:.16,y:.75,color:'#ffd9a0'}]})
   for(const k of both) { s.drum(0x35304a,k*6.4,deck,d/2-.5,.4,.3,.5,6); ctx.air.halo(world(k*6.4,deck+1,d/2),'#fff0c8',3.6,.4) } ctx.air.halo(world(0,deck+4,d/2),'#ff9ad0',11,.16)
   const wave=[0,1].map(i=>crew.part(m=>{ for(let k=0;k<7;k++) { const x=-w/2+1+k*2.35; m.tri(i?'#4a8ae0':'#6ab8f4',x-1.4,0,0,x+1.4,0,0,x,1.5-i*.3,0) } },{on,at:[0,deck,-d/2+1+i*.5]}))
   // Four of them, arm in arm, as far as that goes.
