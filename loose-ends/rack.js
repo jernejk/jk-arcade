@@ -19,8 +19,8 @@ export class Rack {
     this.face = wood(lathe([[.72, high - .025], [.19, high - .025]], 40));
     this.hole = wood(lathe([[.2, high - .02], [.02, high - .02]], 20));
     this.peg = wood(lathe([[0, -.1], [.12, -.1], [.12, .44], [.19, .47], [.25, .54], [.26, .60], [.23, .67], [.14, .72], [.02, .73]], 24));
-    // Three turns, each a mesh of its own, in one pattern that runs on.
-    this.turns = [0, 1, 2].map(n => cord(ropes(rings(TURN, R, {tip: 0, tail: 0, end: 0, gap: .12, from: n * TURN}), (s, into) => winding(n, s - n * TURN + TURN / 2, into))));
+    // Three turns, each a mesh of its own.
+    this.turns = [0, 1, 2].map(n => cord(ropes(rings(TURN, R, {tip: 0, tail: 0, end: 0, gap: .12}), (s, into) => winding(n, s + TURN / 2, into))));
     const ring = Math.PI * 2 * .455;
     this.ring = cord(ropes(rings(ring, R * .86, {tip: 0, tail: 0, end: 0, gap: .1}), (s, into) => { const a = s / ring * Math.PI * 2 + 2.4; into[0] = Math.cos(a) * .455; into[1] = high + R * .8; into[2] = Math.sin(a) * .455; into[3] = 0; into[4] = 1; into[5] = 0; }));
     this.hank = cord(ropes(rings(HANG, R), hanging));

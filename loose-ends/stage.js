@@ -4,6 +4,8 @@ import {openGL, program, screen, PASS, fit} from './kit/gl.js';
 import {clamp} from './kit/motion.js';
 import {lathe} from './mesh.js';
 import {GLAZES, SIDES_OF} from './bodies.js';
+import {linear} from './figure.js';
+export {linear};
 
 // ---------------------------------------------------------------- small matrix sums, column by column
 export const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
@@ -16,7 +18,6 @@ export const apply = (m, [x, y, z]) => [m[0] * x + m[4] * y + m[8] * z + m[12], 
 export const rotate = (m, [x, y, z]) => [m[0] * x + m[4] * y + m[8] * z, m[1] * x + m[5] * y + m[9] * z, m[2] * x + m[6] * y + m[10] * z];
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(a => a / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const linear = hex => [16, 8, 0].map(s => { const v = (hex >> s & 255) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
 
 // ---------------------------------------------------------------- light, the same for everything
 const LIGHT = `

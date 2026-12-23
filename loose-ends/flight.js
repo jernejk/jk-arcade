@@ -1,7 +1,7 @@
 // How a cord gets from one place to another. It slides along a route: over the body, through the air, onto a spool
 // or a peg. A route is made of pieces, and every piece knows where it is at any length. All in cells of the room.
 import {HANG, TURN, hanging, winding, along} from './mesh.js';
-import {apply, rotate} from './stage.js';
+import {apply} from './stage.js';
 import {clamp, mix} from './kit/motion.js';
 
 const put = (into, m, w) => {
@@ -22,7 +22,8 @@ export const onPeg = (stage, model) => ({length: HANG, end: HANG, at: (s, into) 
 
 // Through the air: a curve that leaves one piece the way it runs and meets the next the way that one begins.
 const N = 56, here = new Float32Array(7), near = new Float32Array(7);
-export function air(before, after, {out = null, room = 0} = {}) {
+// It never leaves the page: a curve stays between its four points, and the two in the middle are kept inside.
+export function air(before, after, stage, {room = 0} = {}) {
   const line = new Float32Array((N + 1) * 7), longs = new Float32Array(N + 1);
   const piece = {
     length: 1,
@@ -30,12 +31,12 @@ export function air(before, after, {out = null, room = 0} = {}) {
     fix(first = false) {
       before.at(before.length, here); before.at(before.length - .06, near);
       const p = [here[0], here[1], here[2]], n = [here[3], here[4], here[5]], w = here[6];
-      let t = [here[0] - near[0], here[1] - near[1], here[2] - near[2]].map(v => v / (.06 * w));
-      if (out) t = out();
+      const t = [here[0] - near[0], here[1] - near[1], here[2] - near[2]].map(v => v / (.06 * w));
       after.at(0, here); after.at(.06, near);
       const q = [here[0], here[1], here[2]], m = [here[3], here[4], here[5]], v = here[6], e = [near[0] - here[0], near[1] - here[1], near[2] - here[2]].map(d => d / (.06 * v));
       const far = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), a = Math.min(far * .42, 3.4) + .3, b = Math.min(far * .40, 3.6) + .2;
       const P = p.map((c, i) => c + t[i] * a + n[i] * room), Q = q.map((c, i) => c - e[i] * b);
+      for (const c of [P, Q]) { const [x, , z] = apply(stage.view, c), at = stage.cx + stage.F * x / -z; c[0] += (clamp(at, 34, stage.width - 34) - at) * -z / stage.F; }
       for (let i = 0; i <= N; i++) {
         const u = i / N, o = 1 - u, A = o * o * o, B = 3 * o * o * u, C = 3 * o * u * u, D = u * u * u, k = i * 7, s = u * u * (3 - 2 * u);
         for (let j = 0; j < 3; j++) { line[k + j] = A * p[j] + B * P[j] + C * Q[j] + D * q[j]; line[k + 3 + j] = n[j] + (m[j] - n[j]) * s; }
@@ -71,4 +72,3 @@ export class Route {
     pieces[i].at(s - starts[i], into);
   }
 }
-void apply; void rotate;
