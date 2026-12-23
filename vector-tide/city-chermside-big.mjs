@@ -1,6 +1,7 @@
 // Big Things. Every road in Queensland has one: something enormous next to a car park,
 // for no reason anybody remembers. Four of these stand where the road points straight at
-// them for a few seconds, taller than the trees around them. The fifth is stuck in a gate.
+// them for a few seconds, taller than the trees around them. The fifth is stuck in a gate,
+// and the sixth flies.
 import {Mason, clamp, ease, mix, beat, stage} from './city-valley-kit.mjs'
 import {type} from './city-bne-gardens.mjs'
 import {TAU, both, frame, crewOf, people, route, show, pulse, towards, hut, tinRoof, tins, plant, shrub} from './city-chermside-kit.mjs'
@@ -31,6 +32,58 @@ function cloud(ctx) {
     face.position.y=.5*pull; mouth.scale.set(1+.5*pull+.3*wet,1+1.1*pull-.4*wet,1); plate.rotation.z=.07*sin(time*1.1)+.1*pull
     const dx=tug.position.x+end[0]+C[0]-A[0], dy=tug.position.y+end[1]+C[1]-A[1], dz=tug.position.z+end[2]+C[2]-A[2], flat=hypot(dx,dz); rope.rotation.set(atan2(flat,dy),atan2(dx,dz),0); rope.scale.y=hypot(flat,dy)
     drops.forEach((n,i)=>{ const u=beat(time,1.5,i*.37); show(n,wet*(u<.96?1:0)); n.position.y=-17-34*u })
+  }})
+}
+
+// ── .34–.46 Will you merge me? ──────────────────────────────────────────────
+// A cooler box with wings tows the question round the oval, where both directions of the
+// road look up. The answer stands on the bank, painted on a bedsheet.
+const marks={'?':['.###.','#...#','....#','..##.','..#..','.....','..#..'],'*':['.....','.#.#.','#####','#####','.###.','..#..','.....']}
+// Where a point `d` metres in front of a joint is, and `up` above it.
+const ahead3=(n,d,up)=>[n.position.x+d*sin(n.rotation.y),n.position.y+up,n.position.z+d*cos(n.rotation.y)]
+function proposal(ctx,s) {
+  const {land}=ctx, C=[940,88,-560], k=.9, part=18*k, high=8.2, coral=0xff6b4a, plum='#3a1c52', red='#d92b48'
+  // Two straights that the road sees side on, and a turn at each end.
+  const A=25, R=26, way=route(both.flatMap(end=>Array.from({length:8},(_,i)=>{ const a=(i/7-.5)*PI, l=-end*(A+R*cos(a)), o=-end*R*sin(a); return [l*.52+o*.854,0,l*.854-o*.52] })))
+  const crew=crewOf(ctx,{name:'Will you merge me?',at:C,reach:[0,0,0,68]}), plane=crew.joint(), flags=[0,1,2].map(()=>crew.joint())
+  crew.part(q=>{
+    q.hull(0x2a86d1,[[-1.6,-1.7,-3.6],[1.6,-1.7,-3.6],[1.6,-1.7,3.6],[-1.6,-1.7,3.6]],[[-2,1.1,-4],[2,1.1,-4],[2,1.1,4],[-2,1.1,4]]); q.block(0xfff6ee,0,1.7,0,4.4,1.2,8.5)
+    q.block(coral,0,-.2,.6,17,.45,3.6); q.block(coral,0,3.6,-3.7,.5,3.4,2.2); q.block(coral,0,1.2,-5,7,.4,2); for(const e of both) { q.block(cream,e*7.2,-.2,.6,2,.55,3.7); q.beam(steel,[e*2.3,1.4,0],[e*2.3,3.6,-.6],.3,.3,false) }
+    // The pilot has a licence for the sofa, too.
+    q.block(0xb5713c,0,3.3,1.6,1.7,1.9,1.6); q.block(0xf0d2ac,0,2.95,2.8,.9,.8,1); q.block(ink,0,3.2,3.35,.45,.4,.2); q.block(navy,0,3.75,2.45,1.75,.6,.2); for(const e of both)q.drum(0x6b3f26,e*.6,4.2,1.4,.42,0,1.2,4,0,0)
+    for(const f of [[[-.6,2.5,.8],[.6,2.5,.8],[1.4,3.1,-4.6],[.2,3.5,-4.6]],[[.2,3.5,-4.6],[1.4,3.1,-4.6],[.6,2.5,.8],[-.6,2.5,.8]]])q.face(0xffd23f,...f)
+  },{on:plane})
+  const blades=crew.part(q=>{ q.block(ink,0,0,0,.6,6.4,.25); q.ball(gold,0,0,.2,.8,6,3) },{on:plane,at:[0,-.2,4.5]})
+  const print=(q,text,y)=>{ type(q,text,0,y,.2,k,plum); [...text].forEach((c,j)=>marks[c]?.forEach((row,r)=>{ for(const m of row.matchAll(/#+/g)) { const l=(6*j-8.5+m.index)*k, e=l+m[0].length*k, v=y+(3.5-r)*k; q.face(c==='*'?red:plum,[l,v,.25],[l,v-k,.25],[e,v-k,.25],[e,v,.25]) } })) }
+  flags.forEach((flag,i)=>crew.part(q=>{
+    // It reads from both sides, so on one of them it begins at the far end.
+    for(const [turn,n] of [[PI/2,i],[-PI/2,2-i]]) { q.at(0,0,0,turn); q.quad(0xffcf3a,-part/2,-high,.1,part/2,-high,.1,part/2,high,.1,-part/2,high,.1); print(q,['WIL','L Y','OU*'][n],4); print(q,['MER','GE ','ME?'][n],-3.9) }
+    q.at()
+    if(i===0) { q.beam(cream,[0,-high-.4,part/2],[0,high+.4,part/2],.5,.5); for(const e of both)q.beam(cream,[0,e*high,part/2],[0,0,part/2+5],.3,.3,false) }
+    if(i===2)for(const e of both) { const tail=[[0,e*high,-part/2],[0,e*(high-3),-part/2],[0,e*(high-1.8),-part/2-8]]; q.face(coral,...tail); q.face(coral,...tail.reverse()) }
+  },{on:flag}))
+  const rope=crew.part(q=>q.beam(cream,[0,0,0],[0,1,0],.3,.3,false))
+  crew.finish()
+  stage(ctx,{at:C,near:330,far:560,shade:0,cast:[crew],act(time) {
+    // A still picture has the whole question on the near straight.
+    const D=way.length-A+16+1.5*part+13*time, ahead=way.at(D+9,6).yaw, p=way.at(D,6), yaw=p.yaw, lean=Math.atan2(sin(ahead-yaw),cos(ahead-yaw))
+    plane.position.set(p.x,1.2*sin(time*.7),p.z); plane.rotation.set(.04*sin(time*.9),yaw,-.8*lean+.05*sin(time*1.3)); blades.rotation.z=time*TAU*1.3
+    flags.forEach((flag,i)=>{ const f=way.at(D-16-(i+.5)*part,part); flag.position.set(f.x,.7*sin(time*.9-i*.35),f.z); flag.rotation.set(0,f.yaw+.07*sin(time*1.6-i*1.5),.05*sin(time*1.1-i*.5)) })
+    const from=ahead3(plane,-5,1), to=ahead3(flags[0],part/2+5,0), dx=to[0]-from[0], dy=to[1]-from[1], dz=to[2]-from[2], flat=hypot(dx,dz)
+    rope.position.set(...from); rope.rotation.set(atan2(flat,dy),atan2(dx,dz),0); rope.scale.y=hypot(flat,dy)
+  }})
+  const l=land.edge(.4307,-1,13), r=land.edge(.4333,-1,23), yaw=atan2(l.z-r.z,r.x-l.x), half=hypot(r.x-l.x,r.z-l.z)/2, top=max(l.y,r.y)+10.6, mid=[(l.x+r.x)/2,top,(l.z+r.z)/2]
+  for(const e of [l,r])s.beam(wood,[e.x,e.y+2.6,e.z],[e.x,top+.4,e.z],.34,.34,false)
+  for(const [turn,word,size] of [[0,'LGTM',.54],[PI,'SHIP IT',.36]]) {
+    s.at(...mid,yaw+turn); const n=4, y=i=>-.9*sin(PI*i/n)
+    for(let i=0;i<n;i++) { const a=(i/n*2-1)*half, b=((i+1)/n*2-1)*half; s.quad(i%2?0xfff3e4:0xffe9d6,a,y(i)-5.2,.06,b,y(i+1)-5.2,.06,b,y(i+1),.06,a,y(i),.06) }
+    type(s,word,0,-3.3,.12,size,red)
+  }
+  s.at()
+  people(ctx,{name:'Said yes',at:mid,near:170,far:290,seed:317,wear:['dark','bare'],every:[],some:[],cast:[{wear:['dark','bare'],a:0xffd23f,b:0x2b3560},{wear:['dark','bare'],a:0x2fc0c0,b:0xf6efe2},{wear:['dark','bare'],a:0xff6b4a,b:0x4b2f73}],spots:[],act(time,crowd) {
+    const id=crowd.actors, jump=abs(sin(time*3.4)), q=land.edge(.4336,-1,15)
+    crowd.stand(id[0],l.x,l.y,l.z,yaw,'six',crowd.beat('six',time),2.7); crowd.stand(id[1],r.x,r.y,r.z,yaw,'six',crowd.beat('six',time+.7),2.7)
+    crowd.stand(id[2],q.x,q.y+.9*jump*jump,q.z,yaw,'cheer',crowd.beat('cheer',time),2.6)
   }})
 }
 
@@ -231,5 +284,5 @@ function stack(ctx,s) {
 
 export function big(ctx) {
   cloud(ctx)
-  for(const build of [surprise,payload,lotion,stack]) { const s=new Mason(9000); build(ctx,s); ctx.place(s,0,0,0) }
+  for(const build of [proposal,surprise,payload,lotion,stack]) { const s=new Mason(9000); build(ctx,s); ctx.place(s,0,0,0) }
 }
