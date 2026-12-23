@@ -80,7 +80,7 @@ export function hullOnItsSide(s,dark=0x1a2636,deck=0x5d7488){
  const rows=[[-1,.05,.5],[-.72,.34,.42],[-.2,.46,.34],[.35,.46,.34],[.8,.36,.4],[1,.26,.48]].map(([z,wide,rise])=>[[0,-rise*.4,z],[.32,wide*.9,z],[.66,wide,z],[.66,-.1,z],[.3,-.42*wide-.1,z]]);
  for(let i=1;i<rows.length;i++)for(let j=0;j<5;j++){const k=(j+1)%5;s.face(j===2?deck:dark,rows[i-1][j],rows[i][j],rows[i][k],rows[i-1][k])}
  for(const row of [rows[0],rows.at(-1)])lid(s,dark,row);
- for(const [z,long] of [[-.35,1.25],[.3,1.05]]){s.beam(dark,[.6,.2,z],[.6+long,.42,z+.05],.055);s.beam(dark,[.6+long*.5,.02,z-.02],[.6+long*.55,.62,z+.04],.035)}
+ for(const [z,long] of [[-.35,1.25],[.3,1.05]]){s.beam(dark,[.6,.2,z],[.6+long,.42,z+.05],.055);s.beam(dark,[.6+long*.4,.3,z],[.6+long*.72,.02,z+.42],.035);s.beam(dark,[.62,.24,z+.4],[.6+long*.9,.38,z+.04],.014)}
  s.block(deck,.78,.2,.72,.3,.36,.34);
 }
 function saltmere(put,r){
@@ -91,10 +91,12 @@ function saltmere(put,r){
  const edge=rim(1,9);
  put(0,base,s=>{
   // Every line where the water once stood has left its own step.
-  const steps=[edge,rim(.88,1),rim(.7,-2,2),rim(.52,-5,6),rim(.3,-7,12)];
-  for(let j=1;j<steps.length;j++)for(let i=0;i<n;i++){const k=(i+1)%n;s.face(j===1?shore:salt[(j+(i%11===0))%3],steps[j-1][i],steps[j-1][k],steps[j][k],steps[j][i])}
-  for(const j of [2,3])for(let i=0;i<n;i++)s.beam(0x566c82,steps[j][i],steps[j][(i+1)%n],1.5);
-  lid(s,0x0d1f33,steps.at(-1).slice().reverse());
+  const steps=[edge,rim(.88,1),rim(.7,-2,2),rim(.4,-5,14)];
+  for(let j=1;j<steps.length;j++)for(let i=0;i<n;i++){const k=(i+1)%n;s.face(j===1?shore:salt[j%3],steps[j-1][i],steps[j-1][k],steps[j][k],steps[j][i])}
+  lid(s,salt[2],steps.at(-1).slice().reverse());
+  // The old channel still runs across it to the open side, almost dry.
+  const bed=[[-58,-30],[-30,-19],[-14,-4],[12,0],[26,14],[20,34],[34,58]];
+  for(let i=1;i<bed.length;i++){const [a,b]=bed[i-1],[c,d]=bed[i],l=Math.hypot(c-a,d-b),x=(d-b)/l,z=-(c-a)/l,w=j=>2.2+j*.9,y=2.1;s.face(0x3d566d,[a-x*w(i-1),y,b-z*w(i-1)],[c-x*w(i),y,d-z*w(i)],[c+x*w(i),y,d+z*w(i)],[a+x*w(i-1),y,b+z*w(i-1)])}
   const under=edge.map(([x,,z],i)=>[x*.7,-20-8*sin(i*2.1),z*.7]),tip=edge.map(([x,,z])=>[x*.2,-40,z*.2]);
   s.hull(shore,under,edge,false);s.hull(0x182435,tip,under,false);
  });
@@ -103,7 +105,7 @@ function saltmere(put,r){
   s.block(timber,0,0,long/2,6,2.4,long);for(let z=6;z<long;z+=11)for(const x of [-2.4,2.4])s.block(timber,x,-10,z,1.6,20,1.6);
   s.block(timber,0,5,long-5,8,8,7);
  },spot(76*sin(a),9,54*cos(a),{yaw:a}));
- for(const [x,z,yaw,size] of [[-42,24,-1.25,29],[32,36,-1.95,25],[52,-14,-1.4,18],[-20,-22,-1.8,19]])put(0,base,s=>hullOnItsSide(s,0x141f2e,0x8196a6),spot(x,2,z,{yaw,size}));
+ for(const [x,z,yaw,size] of [[-40,22,-1.05,34],[56,20,-2.1,27],[40,-20,-.7,19],[-2,-30,-2.4,16]])put(0,base,s=>hullOnItsSide(s,0x141f2e,0x8196a6),spot(x,2,z,{yaw,size}));
  // A dark town along part of the far shore, and the one tall thing in this world.
  for(let i=0;i<13;i++){const a=PI-.62+(i+floor(i/5)*1.2)*.075,h=7+17*r()*(1-Math.abs(i-6)/9);put(0,base,s=>{s.block(timber,0,h/2,0,9,h,8);s.hull(shore,[[-5,h,-5],[5,h,-5],[5,h,5],[-5,h,5]],[[-4,h+5,0],[4,h+5,0],[4,h+5,.2],[-4,h+5,.2]],false)},spot(90*sin(a),6,64*cos(a),{yaw:a}))}
  put(0,base,s=>{
@@ -240,6 +242,7 @@ export function sky({layer,course}){
    place[i].compose(v,turn,big.setScalar(away*Math.tan(half)/100));
   }
   own.apart.value=.1+1.05*ease((p-2.19)/.16);own.ash.value=min(1,.12+.88*ease((p-2.2)/.22));own.lamp.value=1-ease((p-2.11)/.03);
-  loose.uniforms.time.value=t;if(colour)haze.value.copy(colour);
+  // Between these two the leaves beside the road do it alone.
+  drift.visible=p<2.284||p>=2.4;loose.uniforms.time.value=t;if(colour)haze.value.copy(colour);
  }};
 }

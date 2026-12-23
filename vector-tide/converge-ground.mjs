@@ -4,14 +4,15 @@
 import * as T from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {airy,cards,quiet} from './realm-air.mjs';
-import {beside,ease,lid,mix,put,verge} from './realm-kit.mjs';
+import {beside,ease,lid,mix,put,shadeless,verge} from './realm-kit.mjs';
 import {paces,troupe} from './realm-folk.mjs';
 import {bodyAt,hullOnItsSide} from './converge-sky.mjs';
+import {planSpan,plans} from './converge-plans.mjs';
 import {rand} from './tracks.mjs';
 
 const {sin,cos,PI}=Math;
 // From where to where each of them is there at all, and how it is seen.
-export const stretches={saltmere:[2.045,2.15],cinderreach:[2.176,2.262],verdance:[2.236,2.378]};
+export const stretches={saltmere:[2.045,2.15],cinderreach:[2.176,2.262],verdance:[2.236,2.36]};
 const timber=0x232c38,slate=0x39434f,coal=0x211c20,rust=0x5a3328,iron=0x352c30,bark=0x35332f,moss=[0x2c4a3a,0x3b5140,0x4b5648,0x55584f];
 
 // ── Saltmere ───────────────────────────────────────────────────────────────
@@ -86,7 +87,10 @@ export function ground(kit){
  const {k,layer,course}=kit,root=k.node(layer,0,0,0,'What is left beside the road'),road=beside(course),r=rand(404),parts=[];
  root.userData.dynamic=true;
  for(const [name,build] of [['saltmere',saltmere],['cinderreach',cinderreach],['verdance',verdance]]){
-  const node=k.node(root,0,0,0,'Ground of '+name),s=new Section();build(s,k,node,road,r);k.faces(node,s);parts.push([node,...stretches[name]]);
+  const node=k.node(root,0,0,0,'Ground of '+name),s=new Section();build(s,k,node,road,r);k.faces(node,s);
+  // The road is at its fullest where Verdance ends. Its trees stand in a dim, even light.
+  if(name==='verdance')shadeless(node,true);
+  parts.push([node,...stretches[name]]);
  }
  // What is not fastened leans towards the nearest world, and then it goes.
  const at=[],form=[];
@@ -124,12 +128,13 @@ export function ground(kit){
  walker(.0885,-25.5,a,-1.2);walker(.1062,26,a,-1.2);
  for(const [q,x,y] of [[.1897,-26,-1.4],[.1945,-32,-1.4],[.2009,31,-7.4],[.2098,-29,-2.2],[.2128,27,-1.4],[.2305,-27,-3.2],[.2312,33,-2.2]])watcher(q,x,1,b,y);
  for(const [q,x] of [[.2518,-27],[.2526,-29],[.2655,-28],[.3215,28],[.3282,-28],[.3292,-31],[.3378,27],[.3471,-27]])watcher(q,x,2,c,-1.3);
- walker(.2598,-25.5,c,-1.3);walker(.3335,-26,[2.3,2.378],-1.3);
- crew.build();
+ walker(.2598,-25.5,c,-1.3);walker(.3335,-26,[2.3,c[1]],-1.3);
+ const hopes=plans(kit,crew);crew.build();
  const amber=new T.Color(0xffc982),lamp=road.at(...lampAt.slice(0,2),lampAt[2]);
  const aim=(out,world,p)=>{const [bearing,high]=bodyAt(world,p,body);return out.set(-sin(bearing)*cos(high),sin(high),-cos(bearing)*cos(high))};
- return {root,update(t,p){
-  root.visible=p>=stretches.saltmere[0]&&p<stretches.verdance[1];if(!root.visible)return;
+ return {root,update(t,p,haze){
+  hopes.update(t,p,haze);root.visible=p>=stretches.saltmere[0]&&p<planSpan[1];if(!root.visible)return;
+  lifted.visible=p<stretches.verdance[1];
   for(const [node,from,to] of parts)node.visible=p>=from&&p<to;
   for(let i=0;i<3;i++)aim(loose.uniforms.pull.value[i],i,p);
   loose.uniforms.time.value=t;crew.update(t,p);
