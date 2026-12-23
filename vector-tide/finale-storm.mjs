@@ -116,7 +116,8 @@ uniform float age,power,burn;varying vec2 at;${noise}
 void main(){
  float r=length(at);vec2 dir=at/max(r,.001);
  float grit=noise(at*1.7),front=age*42.;
- float off=(r-front)/(1.6+front*.07),ring=exp(-off*off)*exp(-age*2.2)*(.55+.9*grit);
+ // It has died down before this disc ends, or its edge would show right under the lens.
+ float off=(r-front)/(1.6+front*.07),ring=exp(-off*off)*exp(-age*2.2)*(.55+.9*grit)*(1.-smoothstep(20.,34.,r));
  // Cracks run outwards, fork and fade.
  float reach=min(1.,age*9.),n1=noise(dir*4.6+vec2(r*.13,-r*.1)+3.),n2=noise(dir*8.3+vec2(-r*.17,r*.12)+grit*.12);
  float crack=pow(max(0.,1.-abs(2.*n1-1.)),20.)+.6*pow(max(0.,1.-abs(2.*n2-1.)),24.)*smoothstep(2.,6.,r);
