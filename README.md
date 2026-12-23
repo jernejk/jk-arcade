@@ -23,6 +23,7 @@ Older games made again from the start. Version 1 stays playable, with your saves
 
 | Game | Play |
 |---|---|
+| Agentic Attack — four AI coding agents shoot skills off a very long worm, in runs of two to fifteen minutes (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Jewel Swap — match jewels and watch each one fly home into a brooch | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
 | Nap Patch — tuck koalas, otters and a few cats into a patchwork quilt without waking anybody | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Coinworks — crack leaking vaults, then melt your coin factory down for boosts that last | [coinworks/](https://jernejk.github.io/jk-arcade/coinworks/) |
@@ -33,7 +34,6 @@ Older games made again from the start. Version 1 stays playable, with your saves
 | Craterwake — two wind-up rivals on the Saltpan Twins | [craterwake/](https://jernejk.github.io/jk-arcade/craterwake/) |
 | Squash & Merge — ship PRs in fours past picky desk-bot reviewers before the merge queue jams | [squash-merge/](https://jernejk.github.io/jk-arcade/squash-merge/) |
 | Clinkwell — flip coins through moon gates on 12 pinball tables or return to Mint Trials, Classic and Continuous | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
-| Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Piece by Pixel — plan a Sky Mail delivery or rebuild a pixel-art postcard | [piece-by-pixel/](https://jernejk.github.io/jk-arcade/piece-by-pixel/) |
 | Tumbleverse — land stars, protect Pip and flip bells in 42 stages, daily puzzles and Classic free play | [tumbleverse/](https://jernejk.github.io/jk-arcade/tumbleverse/) |
 | Loose Ends — untangle porcelain shapes wrapped in arrow cords | [loose-ends/](https://jernejk.github.io/jk-arcade/loose-ends/) |

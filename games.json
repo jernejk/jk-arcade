@@ -1,5 +1,17 @@
 [
   {
+    "id": "agentic-attack",
+    "title": "Agentic Attack",
+    "pitch": "Claude, Codex, Gemini and GrokBot hold the Harness against a very long worm of work items. Shoot skills straight off the worm, climb from Haiku to Opus 5.6, pick your play style, and pick how long you have: a two-minute Hotfix, a twelve-minute Session, or a fifteen-minute Slow Burn. A love letter to the AI community.",
+    "controls": "Tap where to shoot; hold and drag to move the aim. ⚡ toggles Fast mode. In Pair Programming, a second finger steers the navigator.",
+    "url": "https://agentic-attack-jk.surge.sh/",
+    "shot": "shots/agentic-attack.webp",
+    "genre": "Action",
+    "feature": "A very long worm is closing in. Shoot the skills off its back and climb from Haiku to Opus 5.6 before it reaches you.",
+    "accent": "#ff7a3d",
+    "playsOn": ["touch", "keyboard", "mouse"]
+  },
+  {
     "id": "jewel-swap",
     "title": "Jewel Swap",
     "pitch": "Match jewels and watch every one of them fly home into a brooch. There are 120 pieces in ten collections, a new one every day and a shop that shuts in ninety seconds.",
@@ -128,15 +140,6 @@
     "url": "craterwake/",
     "shot": "shots/craterwake.webp",
     "surgeUrl": "https://craterwake.surge.sh/",
-    "genre": "Action"
-  },
-  {
-    "id": "agentic-attack",
-    "title": "Agentic Attack",
-    "pitch": "Claude, Codex, Gemini and GrokBot hold the Harness against a worm of work items. Aim your subagents, watch your model upgrade mid-run, load skills from AGENTS.md, switch accounts when you hit a 429, and call in a community legend. A love letter to the AI community.",
-    "controls": "Tap where to shoot; hold and drag to move the aim. ⚡ toggles Fast mode. In Pair Programming, a second finger steers the navigator.",
-    "url": "https://agentic-attack-jk.surge.sh/",
-    "shot": "shots/agentic-attack.webp",
     "genre": "Action"
   },
   {
