@@ -157,6 +157,14 @@ void main(){
  #include <colorspace_fragment>
 }`});
 
+// When any of them is in the air, as seconds of the story: [from,to, from,to, …]. In between
+// there is nothing to draw, and nothing is drawn.
+function airborne(list){
+ const all=[],out=[];
+ for(let i=0;i<list.length;i+=17)all.push([list[i+3],list[i+3]+(list[i+7]<0?list[i+16]:list[i+7])]);
+ for(const [from,to] of all.sort((a,b)=>a[0]-b[0]))if(out.length&&from<=out.at(-1))out[out.length-1]=Math.max(out.at(-1),to);else out.push(from,to);
+ return out;
+}
 const quad=new T.PlaneGeometry(2,2);
 let paints;
 function sprites(parent,list,paint,name,order){
@@ -168,8 +176,13 @@ function sprites(parent,list,paint,name,order){
  geometry.instanceCount=list.length/17;
  const mesh=new T.Mesh(geometry,paint);
  mesh.name=name;mesh.renderOrder=order;mesh.frustumCulled=false;mesh.raycast=()=>{};
- mesh.userData.opticalOnly=mesh.userData.dynamic=true;parent.add(mesh);
+ mesh.userData.opticalOnly=mesh.userData.dynamic=true;mesh.userData.airborne=airborne(list);parent.add(mesh);
  return mesh;
+}
+function drawn(mesh,S){
+ const {airborne}=mesh.userData;let i=0;
+ while(i<airborne.length&&S>airborne[i+1])i+=2;
+ mesh.visible=i<airborne.length&&S>=airborne[i];
 }
 
 // With `warp` this air has a story clock of its own: given the story distance, it answers
@@ -188,6 +201,7 @@ export function airs(parent,course,{seed=5,name=parent.name,warp=null}={}){
   }
  }
  const kit={
+  meshes:[],
   // --- once, at story distance `at`
   thud(where,at,{size=1,n=9,rgb=tones.stone,dense=.8,chips=7,late=0}={}){
    const p=spot(where),s=when(at)+late;
@@ -300,7 +314,11 @@ export function airs(parent,course,{seed=5,name=parent.name,warp=null}={}){
    kit.meshes=[sprites(parent,dust,dusty,name+' · dust',109),sprites(parent,glow,bright,name+' · sparks',112)].filter(Boolean);
    kit.count=(dust.length+glow.length)/17;
   },
-  set(t,p){own.S.value=(warp?warp(p):p)*lapTime;uniforms.t.value=t;uniforms.tall.value=typeof innerHeight==='number'?innerHeight:800}
+  set(t,p){
+   const S=own.S.value=(warp?warp(p):p)*lapTime;
+   uniforms.t.value=t;uniforms.tall.value=typeof innerHeight==='number'?innerHeight:800;
+   for(const mesh of kit.meshes)drawn(mesh,S);
+  }
  };
  return kit;
 }

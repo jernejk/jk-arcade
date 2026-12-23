@@ -23,6 +23,7 @@ import {rand} from './tracks.mjs';
 import {spot} from './spots.mjs';
 import {tune} from './tune.mjs';
 import {airs} from './place-air.mjs';
+import {bind} from './place-bind.mjs';
 import {clamp,ground,heading,lapTime,ramp,seat} from './place-road.mjs';
 
 export {clamp,ground,heading,lapTime,ramp,seat};
@@ -519,8 +520,9 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
    node.put=(p,x,h,yaw=0,size=1)=>{ground(course,p,x,h,node.position);node.rotation.set(0,heading(course,p)+yaw,0);node.scale.setScalar(size);return node};
    return node;
   },
-  // Many of the same thing, at most two draws. With `tints` each has its own colour. What is
-  // `thin` lets light through and throws no shadow.
+  // Many of the same thing. With `tints` each has its own colour. In a scene they join the body
+  // of the place and cost no draw. What is `thin` lets light through, throws no shadow and
+  // stays a draw of its own.
   fleet(label,draw,count,{tints,thin=false}={}){
    const s=new Pen(),holder=new T.Group();draw(s);surfaces(s,holder,label);
    const list=[...holder.children].map(o=>{
@@ -539,6 +541,8 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
   },
   close(){
    surfaces(pen,root,name);drapes.mesh(root,name+' · cloth',wind);lettering(signs,root,name);air.close(scene);
+   // What stands and what moves become one body, or a dozen carts would be two dozen draws.
+   if(scene)bind(scene,root);
   },
   // Everything of the place at story distance `p`, or nothing.
   set(p,t){
