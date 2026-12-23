@@ -1,7 +1,7 @@
 // Where everything goes, for any screen. Pure sums, so test/layout.test.mjs can try every phone.
 //   box   the part of the page inside the safe areas: {left, top, width, height}
 // Every rectangle is {x, y, width, height} from its top left corner, in page pixels.
-const HEAD = 50, TOOL = 66, BASKET = .559, ROOM = 1.5, TITLE = .775;
+const HEAD = 50, TOOL = 66, BASKET = .559, ROOM = 1.5, TITLE = .7164;
 export const BINDING = .42;            // squares of edging a quilt shows, both sides together
 const isWide = box => box.width > box.height * 1.05;
 // An open iPhone Duo folds down the middle of the page. Nothing you tap goes near the crease.

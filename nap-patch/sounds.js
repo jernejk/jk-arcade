@@ -1,7 +1,8 @@
 // The sounds and the lullaby. Every effect and every note is a recording (sounds/SOURCES.md).
-// The lullaby is played live from single notes, so it can grow a part for each cat that drops off.
+// The lullaby is played live from single notes, so it can grow a part for each sleeper that drops off.
 import {Sound} from './kit/sound.js';
 import {clamp} from './kit/motion.js';
+import {catBy} from './cast.js';
 
 const takes = (name, n) => Array.from({length: n}, (_, i) => `${name}-${i + 1}`);
 const BANK = {
@@ -14,11 +15,18 @@ const BANK = {
   grumble: {files: takes('grumble', 3), gain: .32, vary: .04, level: .1, most: 2, gap: .12},
   meow: {files: takes('meow', 4), gain: .34, vary: .03, level: .1, most: 2},
   prr: {files: takes('prr', 3), gain: .16, vary: .05, level: .15, most: 2, gap: .3},
+  snuffle: {files: takes('snuffle', 3), gain: .30, vary: .05, level: .15, most: 2},
+  squeak: {files: takes('squeak', 3), gain: .22, vary: .05, level: .1, most: 2},
+  yip: {files: takes('yip', 2), gain: .26, vary: .04, level: .1, most: 2},
+  chirp: {files: takes('chirp', 2), gain: .24, vary: .05, level: .1, most: 2},
+  blub: {files: takes('blub', 2), gain: .34, vary: .06, level: .1, most: 2},
+  baa: {files: ['baa'], gain: .28, vary: .04, most: 2},
   tap: {files: takes('tap', 2), gain: .34, vary: .03, level: .1, most: 3},
   machine: {files: ['machine'], gain: .27, vary: .02, most: 1},
   match: {files: ['match'], gain: .5, most: 1},
   blow: {files: ['blow'], gain: .55, most: 1},
   purr: {files: ['purr'], gain: 1, bus: 'air', pad: .12, length: 10},
+  snore: {files: ['snore'], gain: 1, bus: 'air', pad: .12, length: 15.70771},
   crickets: {files: ['crickets'], gain: .55, bus: 'air', pad: .12, length: 8.89998},
   fire: {files: ['fire'], gain: .8, bus: 'air', pad: .12, length: 14.3},
   harp: {files: ['harp'], bus: 'music'}, glock: {files: ['glock'], bus: 'music'}, bass: {files: ['bass'], bus: 'music'},
@@ -109,19 +117,19 @@ export class Lullaby {
     if (busy[q]) this.note('harp', plucks[q] + shift, {at, gain: .42 * busy[q] * soft() * gain, pan: (q - 2.5) * .10});
     if (parts > .3 && q === 0) this.note('bass', low + shift, {at, gain: .50 * gain, long: this.pace * 5.4});
     if (parts > .75 && q === 4) this.note('bass', low + (low > 36 ? -5 : 7) + shift, {at, gain: .26 * gain, long: this.pace * 1.8});
-    // The tune hums a line here and there until enough cats are listening.
+    // The tune hums a line here and there until enough of them are listening.
     const sings = parts > .45 || bar % 8 < 2 || parts > .15 && bar % 8 > 3 && bar % 8 < 6;
     if (sings) for (const [when, midi] of tune) if (when === q) this.note('glock', midi + shift, {at, gain: (.15 + parts * .06) * soft() * gain, pan: .18});
     if (parts > .85 && q === 3 && bar % 2) this.note('harp', plucks[4] + 12 + shift, {at, gain: .16 * gain, pan: -.3});
   }
-  // The note a cat makes on landing: up the chord that is playing right now.
+  // The note somebody makes on landing: up the chord that is playing right now.
   pluck(step, gain = 1) {
     const [plucks] = CHORDS[this.on ? this.chord : 'F'], ladder = [plucks[2], plucks[3], plucks[4], plucks[2] + 12, plucks[3] + 12, plucks[4] + 12, plucks[2] + 24];
     const midi = ladder[Math.min(step, ladder.length - 1)] + this.shift;
     this.note('harp', midi, {gain: .60 * gain});
     if (step > 1) this.note('glock', midi + (midi < 76 ? 24 : 12), {gain: .10 * gain, pan: .2, at: this.sound.now() + .05});
   }
-  // Bedtime: the band stops, the cats sign off one by one, and the harp rolls home.
+  // Bedtime: the band stops, everybody signs off one by one, and the harp rolls home.
   goodnight(count, apart) {
     this.on = false;
     const t = this.sound.now() + .1, up = [65, 69, 72, 76, 77, 81, 84, 88, 89, 93, 96, 100, 101, 105], step = Math.max(1, Math.floor(up.length / Math.max(count, 6)));
@@ -148,28 +156,35 @@ export const lullaby = new Lullaby(sound);
 
 // ---------------------------------------------------------------- what the game asks for
 const side = x => clamp((x / innerWidth - .5) * 1.1, -.6, .6);
+const voiceOf = coat => catBy[coat]?.voice ?? 'meow', purrs = coat => voiceOf(coat) === 'meow';
 export const hear = {
   cross(x) { sound.play('stitch', {pan: side(x)}); sound.play('stitch', {pan: side(x), delay: .085, gain: .8, rate: 1.07}); },
   sew(x, i) { sound.play('stitch', {pan: side(x), rate: 1 + Math.min(i, 8) * .022}); },
   unpick(x) { sound.play('unpick', {pan: side(x)}); },
-  hop(x) { sound.play('flap', {pan: side(x)}); if (Math.random() < .28) sound.play('prr', {pan: side(x), delay: .06}); },
+  hop(x, coat) { sound.play('flap', {pan: side(x)}); if (Math.random() < .28) hear.murmur(x, coat, {gain: .77, delay: .06}); },
   land(x, step, boxed) { sound.play('land', {pan: side(x)}); if (boxed) sound.play('box', {pan: side(x), delay: .02}); lullaby.pluck(step); },
   back(x) { sound.play('flap', {pan: side(x), rate: 1.12, gain: .8}); },
   settle(x) { sound.play('land', {pan: side(x), rate: 1.3, gain: .35}); },
-  grumble(x) { sound.play('grumble', {pan: side(x)}); sound.duck('music', .35, .8); },
-  purr(x) { sound.play('prr', {pan: side(x), gain: 1.3}); },
+  // Two cats have a quarrel of their own. Otherwise one complains and the other answers, both lower than usual.
+  grumble(x, coats) {
+    if (coats.every(purrs)) sound.play('grumble', {pan: side(x)});
+    else for (const [i, coat] of coats.slice(0, 2).entries()) sound.play(voiceOf(coat), {pan: side(x), rate: .84 + i * .06, delay: i * .34, gain: 1 - i * .2});
+    sound.duck('music', .35, .8);
+  },
+  // Half asleep: a cat purrs, everybody else mumbles.
+  murmur(x, coat, {gain = 1, delay = 0} = {}) { if (purrs(coat)) sound.play('prr', {pan: side(x), gain: 1.3 * gain, delay}); else sound.play(voiceOf(coat), {pan: side(x), gain: .5 * gain, rate: .94, delay}); },
+  voice(x, coat) { sound.play(voiceOf(coat), {pan: side(x)}); },
   tap() { sound.play('tap'); },
   scene() { sound.play('duvet'); },
   machine() { sound.play('machine'); },
-  meow(x = innerWidth / 2) { sound.play('meow', {pan: side(x)}); },
   match() { sound.play('match'); },
   blow() { sound.play('blow'); },
 };
-// The room itself: crickets outside, a stove for the candle race, and a purr that grows.
+// The room itself: crickets outside, a stove for the candle race, and the sleepers: cats purr, the others snore.
 const air = {};
 export const ambience = {
-  start() { air.crickets ??= sound.loop('crickets', {gain: .22, fade: 3}); air.purr ??= sound.loop('purr', {gain: 0, fade: 1}); },
+  start() { air.crickets ??= sound.loop('crickets', {gain: .22, fade: 3}); for (const loop of ['purr', 'snore']) air[loop] ??= sound.loop(loop, {gain: 0, fade: 1}); },
   night(on) { air.crickets?.set(on ? .55 : .22, 2.5); },
-  asleep(count, all) { air.purr?.set(all ? .72 : Math.min(.55, count * .085), all ? 1.2 : 2); },
+  asleep(coats, all) { const cats = coats.filter(purrs).length, set = (loop, count) => air[loop]?.set(Math.min(.46, count * .085) * (all ? 1.3 : 1), all ? 1.2 : 2); set('purr', cats); set('snore', coats.length - cats); },
   fire(on) { if (on) air.fire ??= sound.loop('fire', {gain: .9, fade: 1.5}); else { air.fire?.stop(); delete air.fire; } },
 };

@@ -59,7 +59,6 @@ export class Play {
     $('#hint').hidden = job.mode === 'candle';
     this.quiet();
     this.refresh(-1);
-    ambience.asleep(cats.size);
     $('#speak').textContent = this.brief();
     // The last cats came from two windows. That counts too.
     if (this.now.done) { this.complete(); this.clock.after(.7, () => this.finish()); }
@@ -94,8 +93,9 @@ export class Play {
     if (boxes) { const text = `Boxes ${this.now.count[boxes.id]} of ${boxes.need}`; if (label.textContent !== text) label.textContent = text; label.classList.toggle('full', this.now.count[boxes.id] >= boxes.need); }
     $('#undo').disabled = !this.past.length || this.over;
     lullaby.parts = all > m.given.length ? (cats.size - m.given.length) / (all - m.given.length) : 1;
-    ambience.asleep(cats.size);
+    ambience.asleep(this.down());
   }
+  down() { return this.scene.cats.filter(cat => cat.cell >= 0).map(cat => cat.coat); }
   // A line in the tray. It falls back to the count after a while.
   say(text, seconds = 2.2) {
     if (!seconds) { this.count = text; if (this.saying) return; }
@@ -124,8 +124,8 @@ export class Play {
   tap(c) {
     if (this.over || this.lock) return;
     const {m, scene, cats, crosses, data} = this, x = scene.spot(c)[0];
-    if (m.shut[c]) { scene.cells[c].lift = 1; hear.settle(x); this.say(m.shut[c] === 1 ? 'The number is how many cats sleep around it' : 'No cat sleeps next to a cucumber'); return; }
-    if (cats.has(c)) { if (m.given.includes(c)) { scene.onCell(c)?.squash.set(.86); hear.purr(x); this.say('Already tucked in. Best not to touch.'); return; } return this.lift(c, data.set.tap === 'cat'); }
+    if (m.shut[c]) { scene.cells[c].lift = 1; hear.settle(x); this.say(m.shut[c] === 1 ? 'The number is how many sleep around it' : 'Nobody sleeps next to a cucumber'); return; }
+    if (cats.has(c)) { if (m.given.includes(c)) { const cat = scene.onCell(c); cat?.squash.set(.86); hear.murmur(x, cat?.coat); this.say('Already tucked in. Best not to touch.'); return; } return this.lift(c, data.set.tap === 'cat'); }
     if (this.shut[c]) return this.why(c);
     if (data.set.tap === 'cat') return crosses.has(c) ? this.sew([c], false) : this.tuck(c);
     return crosses.has(c) ? this.tuck(c) : this.sew([c], true);
@@ -164,7 +164,7 @@ export class Play {
     this.landed.set(c, this.time);
     const last = after.done, x = scene.spot(c)[0];
     if (last) this.complete();
-    hear.hop(cat.x);
+    hear.hop(cat.x, cat.coat);
     scene.hop(cat, c, () => {
       if (!this.on || this.job !== job || !this.cats.has(c)) return;
       hear.land(x, cats.size - m.given.length - 1, this.p.boxes?.includes(c));
@@ -196,11 +196,11 @@ export class Play {
       if (kind === 'cuke') for (const d of m.near[c]) if (m.shut[d] === 2) { scene.cells[d].lift = 1; scene.link(c, d, {seconds: 1.05}); }
       if (kind === 'bowl') for (const d of m.near[c]) if (m.shut[d] === 1) scene.cells[d].lift = 1;
       scene.shake = calm.matches ? 0 : 1;
-      hear.grumble(x);
+      hear.grumble(x, [cat, ...near].filter(Boolean).map(cat => cat.coat));
       buzz([18, 40, 18]);
-      this.say(quarrelText({kind}, [cat ? this.name(cat) : 'That cat', near[0] ? this.name(near[0]) : 'Somebody']), 2.6);
+      this.say(quarrelText({kind}, [cat ? this.name(cat) : 'That one', near[0] ? this.name(near[0]) : 'Somebody']), 2.6);
     };
-    if (cat) { hear.hop(cat.x); scene.hop(cat, c, () => { hear.settle(x); grumble(); }); } else grumble();
+    if (cat) { hear.hop(cat.x, cat.coat); scene.hop(cat, c, () => { hear.settle(x); grumble(); }); } else grumble();
     this.clock.after(cat ? cat.long + 1.0 : .9, () => { this.lock = false; if (cat) this.putBack(cat, from); this.sync(); });
   }
   // To the basket, or onto the square it had before.
@@ -233,7 +233,7 @@ export class Play {
     for (const c of crosses) scene.cross(c, true);
     const back = [...cats].filter(c => !this.cats.has(c));
     this.cats = cats;
-    for (const c of back) { const cat = scene.waiting(m.patchOf[c]); this.landed.set(c, this.time); if (cat) { hear.hop(cat.x); scene.hop(cat, c, () => { hear.settle(scene.spot(c)[0]); scene.dent(c, .6); }); } }
+    for (const c of back) { const cat = scene.waiting(m.patchOf[c]); this.landed.set(c, this.time); if (cat) { hear.hop(cat.x, cat.coat); scene.hop(cat, c, () => { hear.settle(scene.spot(c)[0]); scene.dent(c, .6); }); } }
     this.moved();
   }
   moved({wait = false} = {}) {
@@ -291,7 +291,7 @@ export class Play {
       // The phone took the finger away, for a swipe home say. Whatever it sewed goes with it.
       if (e.type !== 'pointerup' && press.kept) return this.undo();
       if (!press.kind && press.c >= 0 && e.type === 'pointerup') this.tap(press.c);
-      else if (!press.kind && press.cat && e.type === 'pointerup') { press.cat.squash.set(.84).goal = 1; hear.purr(press.cat.x); this.say(`${this.name(press.cat)} is waiting for a spot`); }
+      else if (!press.kind && press.cat && e.type === 'pointerup') { press.cat.squash.set(.84).goal = 1; hear.murmur(press.cat.x, press.cat.coat); this.say(`${this.name(press.cat)} is waiting for a spot`); }
     };
     stage.addEventListener('pointerup', end);
     stage.addEventListener('pointercancel', end);
@@ -310,7 +310,7 @@ export class Play {
     const {scene, cats} = this;
     Object.assign(press, {kind: 'carry', cat, from: cat.cell, was: this.board()});
     if (press.from >= 0) cats.delete(press.from);
-    hear.hop(cat.x);
+    hear.hop(cat.x, cat.coat);
     scene.hold(cat, press.x, press.y);
     if (press.from >= 0) this.refresh(-1);
     scene.placeSeats();
@@ -322,7 +322,7 @@ export class Play {
     cat.state = 'back';
     if (cancelled || taken || c >= 0 && (c === from || m.shut[c])) {
       if (taken && !cancelled) this.say(`${this.name(scene.onCell(c))} got there first`);
-      else if (m.shut[c] && !cancelled) { scene.cells[c].lift = 1; this.say(m.shut[c] === 1 ? 'The goldfish live there' : 'No cat sleeps next to a cucumber'); }
+      else if (m.shut[c] && !cancelled) { scene.cells[c].lift = 1; this.say(m.shut[c] === 1 ? 'The goldfish live there' : 'Nobody sleeps next to a cucumber'); }
       return this.putBack(cat, from);
     }
     if (c >= 0) return this.tuck(c, cat, {from, was});
@@ -353,14 +353,14 @@ export class Play {
   // What the keyboard cursor is on, in words.
   read() {
     const {m, cursor: c, scene, style} = this, now = look(m, this.cats), cat = this.cats.has(c) && scene.onCell(c), patch = m.groups[2 * m.n + m.patchOf[c]], box = m.groups.find(g => g.kind === 'box' && g.cells.includes(c));
-    const here = cat ? `${this.name(cat)} asleep${m.given.includes(c) ? ' under a blanket, stays put' : ''}` : m.shut[c] === 2 ? 'cucumber, no cat sleeps next to it' : this.crosses.has(c) ? 'cross' : this.shut[c] ? 'taken' : 'free';
+    const here = cat ? `${this.name(cat)} asleep${m.given.includes(c) ? ' under a blanket, stays put' : ''}` : m.shut[c] === 2 ? 'cucumber, nobody sleeps next to it' : this.crosses.has(c) ? 'cross' : this.shut[c] ? 'taken' : 'free';
     const bowl = m.shut[c] === 1 && m.groups.find(g => g.kind === 'bowl' && g.at === c);
-    $('#speak').textContent = `Row ${Math.floor(c / m.n) + 1}, column ${c % m.n + 1}, ${groupName(patch, style).slice(4)}${patch.need > 1 ? `, ${now.count[patch.id]} of ${patch.need} cats` : ''}: ${bowl ? `goldfish bowl, ${now.count[bowl.id]} of ${bowl.need} cats around it` : here}${box ? `, box, ${now.count[box.id]} of ${box.need} taken` : ''}`;
+    $('#speak').textContent = `Row ${Math.floor(c / m.n) + 1}, column ${c % m.n + 1}, ${groupName(patch, style).slice(4)}${patch.need > 1 ? `, ${now.count[patch.id]} of ${patch.need} sleepers` : ''}: ${bowl ? `goldfish bowl, ${now.count[bowl.id]} of ${bowl.need} cats around it` : here}${box ? `, box, ${now.count[box.id]} of ${box.need} taken` : ''}`;
   }
   // The quilt in a sentence, for anybody who can't see it.
   brief() {
     const {m, p, job} = this, bowls = p.bowls?.length ?? 0, cukes = p.cukes?.length ?? 0, some = (n, one, many = one + 's') => n ? `, ${number(n)} ${n === 1 ? one : many}` : '';
-    return `${job.title}. ${m.n} by ${m.n} squares and ${number(m.patches)} patches${some(bowls, 'goldfish bowl')}${some(cukes, 'cucumber')}${some(p.boxes?.length ?? 0, 'box', 'boxes')}. ${m.k > 1 ? 'Two cats' : 'One cat'} for every row, column and patch${p.w ? ', but some patches want two' : ''}. Cats never touch.`;
+    return `${job.title}. ${m.n} by ${m.n} squares and ${number(m.patches)} patches${some(bowls, 'goldfish bowl')}${some(cukes, 'cucumber')}${some(p.boxes?.length ?? 0, 'box', 'boxes')}. ${m.k > 1 ? 'Two sleepers' : 'One sleeper'} for every row, column and patch${p.w ? ', but some patches want two' : ''}. Cats never touch.`;
   }
   // ------------------------------------------------------------ help
   coach(text, ...buttons) {
@@ -414,17 +414,17 @@ export class Play {
       this.coach(explain(step, m, this.style) + ' Tap it to send it back.');
     } else if (!cats.has(single)) {
       scene.glow([[[single], 1]]);
-      this.coach(crosses.has(single) && crossFirst ? 'A cross means nobody sleeps here. Tap once more to call the cat instead.' : 'Every patch wants one sleeping cat. This patch is a single square, so there’s no doubt. Tap it.');
+      this.coach(crosses.has(single) && crossFirst ? 'A cross means nobody sleeps here. Tap once more to call somebody instead.' : 'Every patch wants one sleeper. This patch is a single square, so there’s no doubt. Tap it.');
     } else if (!lesson.told) {
       const cat = scene.onCell(single);
       scene.glow([[[single], .6]]);
-      this.coach(`${cat ? this.name(cat) : 'That one'} is down! One cat for each row, column and patch, and cats never touch. So the grey squares are taken.`, ['Got it', () => { lesson.told = true; lesson.from = this.cats.size; this.teach(); }, true]);
+      this.coach(`${cat ? this.name(cat) : 'That one'} is down! One sleeper for each row, column and patch, and they never touch. So the grey squares are taken.`, ['Got it', () => { lesson.told = true; lesson.from = this.cats.size; this.teach(); }, true]);
     } else {
       // Two more cats, or a step that takes more than counting, and the player is on their own.
       const more = cats.size - lesson.from;
       if (!step || more > 1 || step.why !== 'only' && !step.unpick) { this.lesson = null; scene.glow(); this.quiet(); return; }
       scene.glow([[step.unpick ? [] : m.groups[step.group].cells, .4], [step.unpick ?? step.cats, 1]]);
-      this.coach(explain(step, m, this.style) + (step.unpick ? ' Tap it to call a cat.' : more > 0 ? ' You’ve got it. Do the rest!' : crossFirst ? ' Tap twice to call its cat.' : ' Tap it to call its cat.'));
+      this.coach(explain(step, m, this.style) + (step.unpick ? ' Tap it to call somebody.' : more > 0 ? ' You’ve got it. Do the rest!' : crossFirst ? ' Tap twice to call its sleeper.' : ' Tap it to call its sleeper.'));
     }
   }
   // ------------------------------------------------------------ the end
@@ -456,7 +456,7 @@ export class Play {
       scene.lampGoal = .10;
       scene.moonGoal = 1;
       ambience.night(true);
-      ambience.asleep(m.size, true);
+      ambience.asleep(this.down(), true);
       lullaby.goodnight(sleepers.length, apart);
     });
     sleepers.forEach((cat, i) => this.clock.after(.7 + i * apart, () => { cat.squash.set(.88).goal = 1; scene.risingStar(cat.x, cat.y - cat.size * .2); scene.cells[cat.cell].lift = .5; }));
