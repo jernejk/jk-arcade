@@ -8,6 +8,7 @@ import {act,bone,pose,soft} from './war-field.mjs';
 import {flareValue} from './tune.mjs';
 import {noShadow} from './unmake.mjs';
 import {rand} from './tracks.mjs';
+import {under,walled} from './vigil-landing.mjs';
 
 const {sin,cos,min,max,floor,atan2,hypot}=Math;
 const soot=0x242436,iron=0x596175,rust=0xb64427,coal='#ff4b28',sun='#ffc57c',jade='#55efd4';
@@ -137,6 +138,33 @@ export function swarm(parent,stage){
   return {start,path};
  });
  const snap=stage.clock.at(.626);
+ // Where wheel j of a flight hangs at second s. The first one is large.
+ const hang=({dest,yaw,on},i,j,s)=>{
+  const fall=1-soft((s-on-.46*j)/3.7),phase=i*2.3+j*6.5+s*.82,high=18+4*(i%4)+j*10;
+  at.position.set(dest.x+sin(phase)*6+j*12*cos(yaw),dest.y+high+148*fall+4*cos(phase),dest.z+cos(phase)*5-j*12*sin(yaw));
+  at.rotation.set(.48+.56*fall+.16*sin(phase),yaw+.15*cos(phase),phase*1.14,'YXZ');
+  at.scale.setScalar(j?1.3:2.55);
+ };
+ // The light takes their power, and each drops onto the nearest free ground: not on a
+ // person, a tower, a ship, an old platform or the road.
+ const taken=[[.597,-38,31],[.602,-61,32],[.612,-31,24],...wrecks.map(([q,x])=>[q,x,12])].map(([q,x,r])=>[stage.flat(q,x),r]);
+ for(const part of stage.scenes[0].parts){const {q,x}=part.locate(snap);taken.push([stage.flat(q,x),9])}
+ const graves=pilots.map((a,i)=>[0,1,2].map(j=>{
+  hang(a,i,j,snap);
+  const {x,y,z}=at.position,late=.12+.45*next(),turn=next()*TAU;
+  for(let k=0;k<160;k++){
+   const r=2.3*Math.sqrt(k),u=x+r*sin(k*2.4+turn),v=z+r*cos(k*2.4+turn),[q,w]=stage.back(u,v,pockets[i][2]);
+   if(Math.abs(w)<stage.ground.edge(q)+13||under(stage,q,w,9)||walled(stage,q,w,7)||taken.some(([o,far])=>hypot(o.x-u,o.z-v)<far))continue;
+   const foot=base(q,w),drop=y-foot.y-.9;taken.push([foot,8]);
+   return {foot,drop,late,span:Math.sqrt(drop/20)};
+  }
+  throw new Error('No free ground under Raspwheel '+i+'/'+j);
+ }));
+ const crash=({foot,drop,late,span},S)=>{
+  const w=min(1,max(0,(S-snap-late)/span));
+  at.position.x+=(foot.x-at.position.x)*w;at.position.z+=(foot.z-at.position.z)*w;at.position.y-=drop*w*w;
+  at.rotation.x+=(1.36-at.rotation.x)*w;
+ };
  return function update(S,t,p){
   foes.begin();wings.begin();outward.begin();inward.begin();walls.begin();
   // Hold one pose after the snap, including the bank of each survey wing.
@@ -147,14 +175,13 @@ export function swarm(parent,stage){
     at.rotation.set(1.36,w.turn,.5,'YXZ');at.scale.setScalar(2.35);foes.put(at,.02);
    }
    for(let i=0;i<pilots.length;i++){
-    const a=pilots[i],{part,dest,foot,yaw}=a;
+    const a=pilots[i],{part,foot}=a;
     for(let j=2;j>=0;j--){
-     const fall=1-soft((s-a.on-.46*j)/3.7),phase=i*2.3+j*6.5+s*.82,high=18+4*(i%4)+j*10;
-     at.position.set(dest.x+sin(phase)*6+j*12*cos(yaw),dest.y+high+148*fall+4*cos(phase),dest.z+cos(phase)*5-j*12*sin(yaw));
-     at.rotation.set(.48+.56*fall+.16*sin(phase),yaw+.15*cos(phase),phase*1.14,'YXZ');
-     at.scale.setScalar(j?1.3:2.55);foes.put(at,power);
+     hang(a,i,j,s);
+     if(S>snap)crash(graves[i][j],S);
+     foes.put(at,power);
     }
-    if(!t||s<a.on+2.1||S>=snap+.24||!act(part,s,t))continue;
+    if(!t||s<a.on+2.1||S>=snap+.24||!act(part,s,s))continue;
     // Bone 13 is the projector hand. Start exactly at the split lens.
     const phase=(s-a.on-2.1)/3.17,u=phase-floor(phase),fade=soft((s-a.on-2.1)/.4)*(1-soft((S-snap)/.24));
     hand.set(0,.02,.32).applyMatrix4(joint.fromArray(bone(part,13))).multiplyScalar(part.scale).applyQuaternion(pose.quaternion).add(pose.position);

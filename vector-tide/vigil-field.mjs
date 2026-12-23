@@ -220,10 +220,11 @@ function company(parent,stage,light){
   const c=crowd(parent,shape[level],count,{name:(flakes?'Dust of the Amberline':'Amberline')+' · '+level,looks:shape.looks,cast:level==='near'&&!flakes,reach:2.3,unmake:options});
   const spent=new T.InstancedBufferAttribute(new Float32Array(count),1).setUsage(T.DynamicDrawUsage);
   c.mesh.geometry.setAttribute('spent',spent);enlight(c.mesh.material,light);
-  let n=0;
-  const pool={at:c.at,mesh:c.mesh,full:()=>n>=count,begin(){n=0;c.begin()},hide:c.hide,
+  // With reduced motion nothing hangs in the air: the front stands in the body, without flakes.
+  let n=0,still=false;
+  const pool={at:c.at,mesh:c.mesh,full:()=>n>=count,begin(held){n=0;still=held;c.begin()},hide:c.hide,
    put(id,clip,u,other,v,blend){if(!c.put(id,clip,u,other,v,blend))return false;n++;return true},
-   gone:c.gone,spent(value){spent.setX(n-1,value)},
+   gone(u){c.gone(u,still)},spent(value){spent.setX(n-1,value)},
    end(){c.end(n);if(n){spent.clearUpdateRanges();spent.addUpdateRange(0,n);spent.needsUpdate=true}}};
   pools[key+level]=pool;all.push(pool);
  };
@@ -297,7 +298,7 @@ export function standField(k,{course,group,scene,camera,sky}){
   }
   const zoom=look(lens),dark=night(p);
   fx.begin(S,t,air,dark);near.begin(lens.position);
-  for(const c of all)c.begin();
+  for(const c of all)c.begin(!t);
   draw(guard,pools,S,S,lens,zoom,halo,fx.shade);
   for(const c of all)c.end();
   steps.update(S,t,halo);fx.end(stage.scenes,S,t,lens.position);near.end(.95*dark*dark);

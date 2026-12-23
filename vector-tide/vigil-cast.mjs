@@ -23,8 +23,8 @@ export function watch(stage){
   one.act(snap,'lower',{rate:1.2,mix:.55});
   other.act(snap,'lower',{rate:1.35,mix:.46});
   other.act(Math.max(snap+.46,when-.56),'lower',{u:.34,face,over:.94,mix:.61,rate:1.65});
-  if(kneel)other.idle(when+.27,'kneel',{rate:.21,mix:1.06});
-  else other.act(Math.max(when-.04,snap+.77),'reach',{rate:1.27,mix:.5});
+  if(kneel)other.idle(when+.27,'kneel',{face,rate:.21,mix:1.06});
+  else other.act(Math.max(when-.04,snap+.77),'reach',{face,over:.6,rate:1.27,mix:.5});
   one.partner=other;other.partner=one;
  }
  // Keep the first dust in the view as the camera swings back at .638.
