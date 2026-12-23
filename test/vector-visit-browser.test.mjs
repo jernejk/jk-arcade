@@ -25,8 +25,9 @@ const lazy='doom-visit.mjs',before=async()=>Buffer.concat([await readFile(resolv
 
 // late: the host has the worker of the new release, but still hands out that old file.
 // tidy: the worker collects its garbage all the time. Chromium has a switch for that.
-async function fixture(t,previous=false,tidy=false){
+async function fixture(t,previous=false,tidy=false,differentPage=false){
  let old=previous,late=false
+ const firstPage=differentPage?Buffer.concat([await readFile(resolve(root,'index.html')),Buffer.from('\n<!-- previous page -->')]):null
  const requests=[],errors=[],lost=new Map() // file → how often the host is too busy for it
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost')
@@ -35,13 +36,18 @@ async function fixture(t,previous=false,tidy=false){
   requests.push({file,referrer:req.headers.referer,query:url.search})
   if(lost.get(file)>0){lost.set(file,lost.get(file)-1);return res.writeHead(503).end()}
   try{
-   let bytes=await readFile(resolve(old&&process.env.VECTOR_PREVIOUS||root,file))
+   let bytes=await readFile(resolve(old&&!differentPage&&process.env.VECTOR_PREVIOUS||root,file))
    // A standalone checkout can exercise the same worker lifecycle without
    // a Git history or a network request for an old release.
-   if(old&&!process.env.VECTOR_PREVIOUS&&file==='sw.js'){
+   if(old&&firstPage&&file==='index.html')bytes=firstPage
+   if(old&&(differentPage||!process.env.VECTOR_PREVIOUS)&&file==='sw.js'){
     const digest=createHash('sha256').update(await before()).digest('hex').slice(0,32)
     bytes=Buffer.from(bytes.toString().replace(/const appVersion = '[a-f0-9]+'/,"const appVersion = '000000000000000000000000'")
      .replace(/("doom-visit\.mjs": ")[a-f0-9]+/,'$1'+digest))
+    if(firstPage){
+     const pageHash=createHash('sha256').update(firstPage).digest('hex').slice(0,32)
+     bytes=Buffer.from(bytes.toString().replace(/("index\.html": ")[a-f0-9]+/,'$1'+pageHash))
+    }
    }
    if((old||late)&&file===lazy)bytes=await before()
    if(tidy&&file==='sw.js')bytes=Buffer.concat([bytes,Buffer.from("\nlet asked=0;self.addEventListener('fetch',()=>{if(++asked%9===0)setTimeout(gc,1)})\n")])
@@ -72,11 +78,11 @@ async function fixture(t,previous=false,tidy=false){
  const button=id=>p.locator('#menu [data-action="'+id+'"]').first()
  const tap=id=>button(id).tap()
  const state=()=>p.evaluate(()=>({local:{...localStorage},session:{...sessionStorage}}))
- const ready=async()=>{
-  await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
+ const ready=async(timeout=30000)=>{
+  await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',undefined,{timeout})
   await p.locator('#loading[hidden]').waitFor({state:'attached'})
  }
- // (The worker also notes in there that a release is whole, under an address with a question mark.)
+ // The worker also notes which release is in use under an address with a question mark.
  const cache=async()=>p.evaluate(async()=>{
   const entries={}
   for(const key of await caches.keys()){
@@ -296,6 +302,35 @@ test('a page that loses a module on the way loads itself once more, and then ask
  lost.clear()
  await again.click()
  await other.locator('#loading[hidden]').waitFor({state:'attached'})
+})
+
+test('a damaged document starts the next release from the host once, with its own story',options,async t=>{
+ const {p,base,button,ready,harm,inventory,upgrade,errors,requests,cache}=await fixture(t,true,false,true)
+ await p.goto(base)
+ await ready()
+ await harm('index.html','')
+ await p.goto('about:blank')
+ let visits=0
+ p.on('request',r=>{if(r.isNavigationRequest())visits++})
+ requests.length=0
+ upgrade()
+ await p.goto(base+'#story-doom',{waitUntil:'commit'})
+ await button('storystart').waitFor()
+ // The host has to fetch a fresh copy while the story is drawing its first frames.
+ try{await ready(90000)}catch(error){
+  const state=await p.evaluate(async()=>{
+   const sw=navigator.serviceWorker,r=await sw.getRegistration()
+   return [sw.controller?.state,r?.active?.state,r?.waiting?.state,r?.installing?.state]
+  })
+  t.diagnostic(JSON.stringify({state,visits,errors,workers:requests.filter(r=>r.file==='sw.js').length,
+   stored:Object.entries(await cache()).map(([name,list])=>[name,list.length])}))
+  throw error
+ }
+ assert.equal(await p.evaluate(async()=>(await import('./doom-visit.mjs')).release??'now'),'now')
+ assert.equal(p.url(),base+'#story-doom')
+ assert.equal(visits,2,'the recovery page and one fresh visit')
+ await inventory()
+ assert.deepEqual(errors,[])
 })
 
 test('a copy with a hole or a broken file mends itself while there is a host',options,async t=>{
