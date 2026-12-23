@@ -20,8 +20,8 @@ const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript
 const lunar=file=>/^(?:moon-|world-moon|route-moon)|^music\/moon\.mp3/.test(file)
 const race='#moon',tour='#tour-moon';
 const title=/Crescent Court|Moon Castle|Moon Gardens|A Light Over Earth/i
-// In the release before this one, the file that only a story loads says so.
-const lazy='doom-visit.mjs',before=async()=>Buffer.concat([await readFile(resolve(process.env.VECTOR_PREVIOUS||root,lazy)),Buffer.from("\nexport const release='before'\n")])
+// In the release before this one, the file that only a story loads says so. It can take its time.
+const lazy='doom-visit.mjs',before=async()=>Buffer.concat([await readFile(resolve(process.env.VECTOR_PREVIOUS||root,lazy)),Buffer.from("\nexport const release='before'\nif(globalThis.slow)await new Promise(done=>setTimeout(done,slow))\n")])
 
 // late: the host has the worker of the new release, but still hands out that old file.
 // tidy: the worker collects its garbage all the time. Chromium has a switch for that.
@@ -76,7 +76,7 @@ async function fixture(t,previous=false,tidy=false){
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
   await p.locator('#loading[hidden]').waitFor({state:'attached'})
  }
- // (The worker also keeps a list of the open pages in there, under an address with a question mark.)
+ // (The worker also notes in there that a release is whole, under an address with a question mark.)
  const cache=async()=>p.evaluate(async()=>{
   const entries={}
   for(const key of await caches.keys()){
@@ -92,13 +92,10 @@ async function fixture(t,previous=false,tidy=false){
    if(await cache.match(url))await(text===undefined?cache.delete(url):cache.put(url,new Response(text,{headers:{'Content-Type':'text/javascript'}})))
   }
  },[base+file,text])
- // more: caches of an earlier release, for a page of it that is still open. They go soon
- // after that page.
- async function inventory(more=0){
-  const sw=await readFile(resolve(root,'sw.js'),'utf8')
-  let entries=await cache()
-  for(let i=0;i<50&&Object.keys(entries).length>2+more;i++){await p.waitForTimeout(100);entries=await cache()}
-  assert.equal(Object.keys(entries).length,2+more)
+ // Everything of this release and nothing of another.
+ async function inventory(){
+  const sw=await readFile(resolve(root,'sw.js'),'utf8'),entries=await cache()
+  assert.equal(Object.keys(entries).length,2)
   for(const group of ['app','music']){
    const version=sw.match(new RegExp("const "+group+"Version = '([a-f0-9]+)'"))[1]
    const list=JSON.parse(sw.match(new RegExp('const '+group+'Files = (\\[[^\\]]*\\])'))[1])
@@ -171,7 +168,7 @@ test('warm upgrade retains existing saves and runs the story and the public moon
   await changed
  })
  await ready()
- await inventory(1)
+ await inventory()
  await p.goto(base+'?preview=highway-to-doom#tour-doom')
  const current=await inventory()
  assert.notDeepEqual(Object.keys(current).sort(),old)
@@ -203,12 +200,13 @@ test('warm upgrade retains existing saves and runs the story and the public moon
  assert.deepEqual(errors,[])
 })
 
-test('an update waits until the host has all of it, and an open page keeps its own files until it is loaded again',options,async t=>{
+test('an update waits until the host has all of it, and a game that is open goes on until it is loaded again',options,async t=>{
  const {p,base,button,tap,ready,cache,inventory,errors,requests,update,upgrade}=await fixture(t,true)
  await p.goto(base)
  await ready()
  const first=await cache()
- // A module that this page has not asked for yet, the way a story asks for it.
+ await p.evaluate(()=>{window.stays=true})
+ // The module that a story asks for.
  let asked=0
  const lazily=()=>p.evaluate(async url=>(await import(url)).release??'now',base+lazy+'?'+ ++asked)
  upgrade(true)
@@ -224,10 +222,8 @@ test('an update waits until the host has all of it, and an open page keeps its o
  assert.equal(await update(),'activated')
  const files=new Set(requests.map(r=>r.file).filter(file=>file!=='sw.js'))
  if(!process.env.VECTOR_PREVIOUS)assert.deepEqual([...files],[lazy],'the rest was here already')
- requests.length=0
- assert.equal(await lazily(),'before')
- assert.deepEqual(requests,[])
- await inventory(1)
+ await inventory()
+ assert.equal(await p.evaluate(()=>window.stays),true,'the page was not disturbed')
  if(process.env.VECTOR_PREVIOUS)await p.reload()
  else{
   await button('renew').waitFor()
@@ -238,6 +234,28 @@ test('an update waits until the host has all of it, and an open page keeps its o
  }
  await ready()
  assert.equal(await lazily(),'now')
+ await inventory()
+ assert.equal(await button('renew').count(),0)
+ assert.deepEqual(errors,[])
+})
+
+test('a page that is still loading when a newer release takes over starts again with it',options,async t=>{
+ const {p,base,button,ready,inventory,errors,update,upgrade}=await fixture(t,true)
+ await p.goto(base)
+ await ready()
+ // The story of the old release takes long to load. In the meantime the new one arrives.
+ await p.addInitScript(()=>{window.slow=60000})
+ let visits=0
+ p.on('request',r=>{if(r.isNavigationRequest())visits++})
+ await p.goto('about:blank')
+ await p.goto(base+'#story-doom',{waitUntil:'commit'})
+ await p.waitForFunction(()=>!!navigator.serviceWorker?.controller&&document.getElementById('loading')?.hidden===false)
+ upgrade();visits=0
+ await update().catch(()=>{}) // It may be gone before it can say what became of the update.
+ await button('storystart').waitFor()
+ assert.equal(visits,1)
+ // In WebKit a page that is made while a worker takes over calls it `activating` for good.
+ await p.waitForFunction(async()=>!!navigator.serviceWorker.controller&&(await caches.keys()).length===2)
  await inventory()
  assert.equal(await button('renew').count(),0)
  assert.deepEqual(errors,[])

@@ -209,7 +209,7 @@ While a menu is up, [backstage.mjs](backstage.mjs) builds the shaders of a race 
 
 [audio.mjs](audio.mjs) mixes music and effects and can make every cue from code. [sounds.mjs](sounds.mjs) puts recordings in their place as soon as they have loaded, and builds the engine from five loops. Highway to Doom keeps the sound of its own score.
 
-[sw.js](sw.js) stores the whole game for offline play. It takes a release only when every file has arrived with the bytes that its inventory names, and a page that is open keeps the files it started with until it is loaded again. If a module gets lost on the way to a page, the page loads itself once more and then offers **Try again**.
+[sw.js](sw.js) stores the whole game for offline play. It takes a release only when every file has arrived with the bytes that its inventory names, and then clears away the release before. A game that is open goes on with the code it has in memory, and a page that is still loading starts again. If a module gets lost on the way to a page, the page loads itself once more and then offers **Try again**. If a file is missing from the copy on the device, the host fills the hole. When the host has a newer release by then, the copy goes and the page plays from the host.
 
 From the repository root, regenerate the offline inventory after editing public game files. Run the Node tests and use the same Playwright installation as the launcher tests for browser coverage.
 

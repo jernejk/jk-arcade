@@ -21,7 +21,7 @@ export async function install() {
 }
 
 // A newer release can arrive while the game is open. This page goes on with
-// the files it started with (see sw.js), and a reload shows the new ones.
+// the code it has in memory (see sw.js), and a reload shows the new one.
 export let renewed = false
 
 try {

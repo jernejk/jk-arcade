@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '874e04260ba38ad3359761d5'
+const appVersion = 'cd9b616ac630800bad3ad0f9'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -386,7 +386,7 @@ const appFiles = [
   "world.mjs"
 ]
 const appHashes = {
-  "README.md": "d41f3f1e63d1295383c41556fc4807cf",
+  "README.md": "a2418d7026a88a7c7a80ea20c005de0e",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
   "audio.mjs": "3a67101c3ef4dd9cd22a38110e2acf73",
@@ -524,7 +524,7 @@ const appHashes = {
   "doom-distant-battle.mjs": "7d3cfa9843dca99726b7e0844dc622bb",
   "doom-drive.mjs": "4055b678dceb8553417ec71cda79ad5b",
   "doom-effects.mjs": "46d595dafca3c0bf481e4f9b9d6721ce",
-  "doom-endgame.mjs": "597efb902cb7ff9656441d99d2660c3f",
+  "doom-endgame.mjs": "0aae8f3f83d90ee56ffd95f6ff3a257c",
   "doom-enemy-wave.mjs": "e4208f316349c8c43050656101c279c8",
   "doom-funeral.mjs": "a0ee2f903c7b125e85e4a54f65efb1c8",
   "doom-heist-flight.mjs": "999234cdabc8973f8604849571918992",
@@ -568,12 +568,12 @@ const appHashes = {
   "festival.mjs": "5f7a2a82c240a18ce5e9c28a8a97dc61",
   "finale-bell.mjs": "5638c015e68cdbf3a88a81bc1c9f3f8d",
   "finale-beside.mjs": "fcfb97aa9a33ffd8f067077f38a943c2",
-  "finale-blows.mjs": "3bd54985cab7b44d95a90f3498e2d4ed",
+  "finale-blows.mjs": "5ca31999d121c78bd6178c5ed9dc1b6f",
   "finale-choice.mjs": "21ec85b4759e79da7d7f5a6733080e5d",
   "finale-field.mjs": "5bb7004b51ff35ba59b4e6817bbf07ed",
   "finale-flight.mjs": "5c4475735df1f3a72df3c6ee876b92e4",
-  "finale-gates.mjs": "0db82640c15d2e3ecb2234f6bcf6f555",
-  "finale-ground.mjs": "032e7fa6281e5d2903ba97efbb5c9df5",
+  "finale-gates.mjs": "33f146b762292854a4bea796fdb9e671",
+  "finale-ground.mjs": "ce522b32ab9a633e13e9cf7694f63e6d",
   "finale-harbours.mjs": "cf9076df9d831db7f66d0169427f0b0d",
   "finale-lens.mjs": "0903a620f37de5afadf26113af11ad7b",
   "finale-line.mjs": "1dffe0832c9ae0da4e5e79895db64756",
@@ -583,7 +583,7 @@ const appHashes = {
   "finale-scenes.mjs": "becbebdb88b20cc473ad778f35402a7b",
   "finale-storm.mjs": "963b78da06125c1f3aab2c3c1d6680e6",
   "finale-titan.mjs": "d531e51b5de0d5418ad0f86b372af803",
-  "finale-wave.mjs": "f98a16e5c77dee15039a419357f90c04",
+  "finale-wave.mjs": "e32a66b2e6d599cf9f03197f7c685a13",
   "finale-way.mjs": "b89feb9230fb01db9ae3f4e4969cb7d4",
   "finale-wind.mjs": "980d092a08ccaea4046b9b98a6c9e3ca",
   "future-circuit.mjs": "4856545d4ae33e3c374960f8345881b9",
@@ -621,8 +621,8 @@ const appHashes = {
   "icons/icon.svg": "33c24dc205df72df628f2b43b3dde86e",
   "icons/maskable-192.png": "35ff333418fa68815290da274cf69cbe",
   "icons/maskable-512.png": "c6c098aac92591f3f4abeec77da53f57",
-  "index.html": "623f6a9f5ae2bc1a17df79473856d3f9",
-  "install.mjs": "5f24bd8c90017d5ace3fbf5aaaf9157e",
+  "index.html": "bf08bd44cf26c2ae8931405505a513d6",
+  "install.mjs": "851aff64ba3a4304ebd846f0f28dd0ee",
   "instruments.mjs": "f4873ec9800258b93b1a9f6e56be280f",
   "item-fx.mjs": "dbb50ffef98f6f226db351cb7499493e",
   "jets.mjs": "c8e5374345b29a72871e05db17b3a0b0",
@@ -630,7 +630,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "c6aca722521ceaff58cf88c730677c9f",
   "looks.mjs": "16b3f72d620169ed18c9a7c3a3fc0a84",
-  "main.mjs": "fdbd64513fb8951e18089c04181d5209",
+  "main.mjs": "0dc7473a78aad2da2d6b758bda16154f",
   "manifest.webmanifest": "849180719a420deea2764ae6b076c895",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -689,7 +689,7 @@ const appHashes = {
   "relay-arches.mjs": "cb51f579058573b03fdde1037f779727",
   "relay-ui.mjs": "f6e4ad6c6afbc406932d3d2f52353bd6",
   "relay.mjs": "82969fd22c1f726cf4031980e25b2e8e",
-  "render.mjs": "f876d3cd3ea1349644bf84ea5cd50758",
+  "render.mjs": "5d504fd50c0caa609a7f69820a52db59",
   "river-brisbane.mjs": "2f0a5fbb04631ef9be87638a89c10e5d",
   "river-slovenia.mjs": "9895adb0dff8c143c161f2f24939b93d",
   "river-tokyo.mjs": "c14e3907728d1c9795b131c07b952ac7",
@@ -726,12 +726,12 @@ const appHashes = {
   "tour-world.mjs": "b4c6ebfe0302d6e8ae76584463f88164",
   "tour.css": "9592b35f3f0bf836d8a8f0109a572f75",
   "tracks.mjs": "f22b850d098d687306177da94aea2d07",
-  "tune.mjs": "515c73fc865470dac0a720d6a61e4728",
+  "tune.mjs": "b1320db9cedf8acc1112750b479bce12",
   "unmake.mjs": "338c1de7e52a5c683cea29738047b6b2",
   "vehicle.mjs": "84a8c8cf177bf9e37d587ae9e7850cf6",
   "veil.mjs": "5e005b2b60b066b391c83a34f3bf575a",
   "vigil-beasts.mjs": "dc4bb9d491f7bad27cbe826b37fc42b3",
-  "vigil-bind.mjs": "2e166c2182d010ae54e50ba28153bc80",
+  "vigil-bind.mjs": "10b8ff316c1122d5b7c65ba05ee080cf",
   "vigil-cast.mjs": "58cf5b66a493eafeef110800639dc7ac",
   "vigil-field.mjs": "3b45e27e306c3384a8218bfc99f0704d",
   "vigil-gate.mjs": "e6d622d54589aa7658512edac61e07f5",
@@ -739,19 +739,19 @@ const appHashes = {
   "vigil-landing.mjs": "39547d74232836bac396840ab336f843",
   "vigil-rest.mjs": "a21e2b0eed14f065b36cde170a6f959c",
   "vigil-terraces.mjs": "92888511f02f0e0928a972ec34b99c82",
-  "vigil-weave.mjs": "dc0e86ad8356f2e2c5a24db317640dbb",
+  "vigil-weave.mjs": "f2b1816bd7f1a200456e0c9ccc545ab8",
   "visit.mjs": "1a054c6c07525e0a3b431681a33b4dc6",
   "wakes.mjs": "fceb945933d7e9f8d7d65b8643133ffa",
   "war-beasts.mjs": "f059350f67b680af3008566eb6e63301",
   "war-cast.mjs": "f87d649823a667d80c5e274d73c551d6",
-  "war-drill.mjs": "38d206da0395fb151c662d668afdc073",
-  "war-effects.mjs": "f1772a1fea5c9eb89d83b7edf3b54171",
-  "war-field.mjs": "b72c797d18de92372d2fcd1d391ba4d2",
+  "war-drill.mjs": "7fa82b0e6c12caba7d8e314de0fc3446",
+  "war-effects.mjs": "bfcb90a554f21ccd3ac1561fe2fbf97f",
+  "war-field.mjs": "5d737dd1470a5cfecec0cdbd2f872d23",
   "war-ground.mjs": "4ba45e98cc00124b86a6190f57c6e757",
   "war-horizon.mjs": "65e663bd965d5e5470ae9a3db2cf6719",
   "war-litter.mjs": "f15bc1ed982755a2708d6f8a292f8908",
   "war-rig.mjs": "70db3e448706bb52a0525a7f41902990",
-  "war-scenes.mjs": "65b008915795696fdb74d7d28ee9f59f",
+  "war-scenes.mjs": "561671589ff0bed4410c78197bd3076c",
   "war.mjs": "2b89ef9c755c7f736e6df02862a78d94",
   "water.mjs": "1243a49f4cacd08ae80d74369f893345",
   "wet.mjs": "74948aeae3f831f2e10a0ca082ff4eb1",
@@ -764,7 +764,7 @@ const appHashes = {
   "wild.mjs": "a995e6e8ab8d3362b195f267bccc3fb9",
   "world-doom.mjs": "86ceb60f78979fef0862582a2b66ebe0",
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
-  "world.mjs": "6809897651528482fe62e06359f8e404"
+  "world.mjs": "52a781825419a282f292b4abea3bb073"
 }
 const musicVersion = '29068ad4a3ec85db3bfadc2c'
 const musicFiles = [
@@ -871,12 +871,21 @@ const musicHashes = {
 }
 // END GENERATED ASSETS
 
+// Which release a page gets
+// -------------------------
+// The game has all of its code in memory when it starts. There is a single
+// import() in it, for a story, and the title waits for that one too. So a page
+// needs the files of its own release only while it loads, and a page that is
+// still loading when a newer release takes over starts again (see index.html).
+// That is why nobody here has to remember which page came from which release,
+// and why a release can clear away the ones before it as soon as it is in charge.
+
 const app = prefix + 'app-' + appVersion
 const music = prefix + 'music-' + musicVersion
 const files = new Map()
 for (const file of appFiles) files.set(new URL(file, scope).href, app)
 for (const file of musicFiles) files.set(new URL(file, scope).href, music)
-const current = new Set(files.values())
+const own = name => name === app || name === music
 // 'app' or 'music' for a cache of this worker, whichever release it is from.
 const kind = name => name.startsWith(prefix)
   ? /^(app|music)-[a-f0-9]{24}$/.exec(name.slice(prefix.length))?.[1] : undefined
@@ -936,11 +945,12 @@ async function each(list, work) {
 // Changes to one scene should not cost a phone the whole game, nor a new
 // arrangement the whole album. What is here already counts when every byte is
 // right, be it from an earlier release or from an installation cut short.
-async function stock(name, others) {
+async function stock(name, others, needed) {
   const urls = [...files.keys()].filter(url => files.get(url) === name)
   // When an installation is cut short in a private window, WebKit forgets the
   // files it had stored, and later hides new ones of the same names. A cache
-  // that is not whole by the end is made once more from the beginning.
+  // that is not whole by the end is made once more from the beginning, unless
+  // the release in use plays from it.
   for (let turn = 0; turn < 2; turn++) {
     await each(urls, async url => {
       for (const from of [name, ...others]) {
@@ -953,45 +963,41 @@ async function stock(name, others) {
     })
     const stored = new Set((await (await caches.open(name)).keys()).map(request => request.url))
     if (urls.every(url => stored.has(url))) return
+    if (needed) break
     await caches.delete(name)
   }
   throw new Error('This storage loses files')
 }
 
-// An open page stays with the release it was loaded from. Most of its modules
-// are in memory by then, and whatever it still loads (a story, say) has to fit
-// them. So the files of an earlier release stay as long as one of its pages is
-// open. A reload gets the new one.
-//
-// Who belongs where is written down before a release takes over, as the last
-// step of its installation: { last: the release in use until then, pages: page
-// id → its cache }. Taking over then only means to delete things, and that works
-// on a full device as well. A release that has taken over has no `last`.
-const list = scope + '?pages'
+// The last thing an installation stores. It says that all of a release is here,
+// and names the album that goes with it.
+const whole = scope + '?whole'
 
-async function listIn(name) {
-  const found = await read(name, list)
-  if (!found) return undefined
-  try { return JSON.parse(await found.text()) } catch { return {} }
-}
-
+// needed: the caches of releases that are whole, one of which is in use.
+// spare: what installations that were cut short have left behind.
 async function survey() {
-  const names = (await caches.keys()).filter(kind) // in the order they were made
-  const apps = names.filter(name => kind(name) === 'app'), lists = new Map()
-  for (const name of apps) {
-    const found = await listIn(name)
-    if (found) lists.set(name, found)
+  const names = (await caches.keys()).filter(kind), needed = new Set()
+  const spare = () => names.filter(name => !needed.has(name) && !own(name))
+  if (!self.registration.active) return { names, needed, spare: spare() }
+  try {
+    for (const name of names) {
+      const album = kind(name) === 'app' && await read(name, whole)
+      if (album) needed.add(name).add(await album.text())
+    }
+  } catch {
+    return { names, needed: new Set(names), spare: [] } // When in doubt, everything stays.
   }
-  // Workers before this one made no list, but they left only their own release.
-  const last = apps.find(name => lists.has(name) && !lists.get(name).last)
-    ?? apps.find(name => lists.has(name)) ?? apps.find(name => name !== app)
-  const needed = new Set(last ? [last, names.find(name => kind(name) === 'music')] : [])
-  for (const [name, { pages = {} }] of lists) for (const one of [name, ...Object.values(pages)]) needed.add(one)
-  return { names, needed, last, before: lists.get(last)?.pages ?? {} }
+  // Workers before this one said nothing, but they kept only their own release:
+  // the oldest here.
+  if (!needed.size) for (const sort of ['app', 'music']) {
+    const oldest = names.find(name => kind(name) === sort)
+    if (oldest) needed.add(oldest)
+  }
+  return { names, needed, spare: spare() }
 }
 
-// Another release was left half installed. The files in it that this one has as
-// well move over, one after the other, and all the rest makes room.
+// The files in such a leftover that this release has as well move over, one after
+// the other, and all the rest makes room.
 async function salvage(from) {
   const name = kind(from) === 'app' ? app : music, old = await caches.open(from)
   for (const { url } of await old.keys()) {
@@ -1003,23 +1009,22 @@ async function salvage(from) {
 
 async function precache() {
   if (!appFiles.includes('index.html')) throw new Error('Missing Vector Tide entry point')
-  const { names, needed, last, before } = await survey()
-  for (const name of names) {
-    if (needed.has(name) || current.has(name)) continue
+  const { names, needed, spare } = await survey()
+  for (const name of spare) {
     await salvage(name).catch(() => {}) // What cannot be moved is downloaded.
-    await caches.delete(name)
+    await caches.delete(name).catch(() => {})
   }
   try {
-    for (const name of current) await stock(name, names.filter(other => other !== name && needed.has(other) && kind(other) === kind(name)))
-    const pages = {}
-    for (const { id, url } of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
-      if (url.startsWith(scope)) pages[id] = before[id] ?? last
+    for (const name of [app, music]) {
+      await stock(name, names.filter(other => other !== name && kind(other) === kind(name)), needed.has(name))
     }
-    await store(app, list, JSON.stringify({ last, pages }))
+    await store(app, whole, music)
   } catch (error) {
     // Everything that has arrived is of this release, so the next try goes on
     // from here. Where the room has run out, make some again.
-    if (error?.name === 'QuotaExceededError') for (const name of current) if (!needed.has(name)) await caches.delete(name)
+    if (error?.name === 'QuotaExceededError') {
+      for (const name of [app, music]) if (!needed.has(name)) await caches.delete(name)
+    }
     throw error
   }
   await self.skipWaiting()
@@ -1027,60 +1032,14 @@ async function precache() {
 
 self.addEventListener('install', event => event.waitUntil(precache()))
 
-let homes // page id → the cache of the earlier release it belongs to
-
-async function settle() {
-  const { last, pages = {} } = await listIn(app) ?? await survey(), found = new Map()
-  // These pages were led by the worker before this one. A page that came
-  // straight from the host is not among them: it brought this release along.
-  for (const { id } of await self.clients.matchAll({ type: 'window' })) {
-    const home = pages[id] ?? last
-    if (home && home !== app) found.set(id, home)
-  }
-  homes = Promise.resolve(found)
-  // Without room for the corrected list, the one from the installation stays.
-  await store(app, list, JSON.stringify({ pages: Object.fromEntries(found) })).catch(() => {})
-  const needed = new Set([...current, ...found.values()])
-  for (const name of await caches.keys()) {
-    if (!kind(name)) continue
-    if (!needed.has(name)) await caches.delete(name)
-    else if (kind(name) === 'app' && name !== app) await (await caches.open(name)).delete(list)
-  }
-}
-
 async function activate() {
-  await settle().catch(() => {}) // A storage that fails must not keep the game from starting.
+  // What cannot be deleted today goes with the next release. The game starts either way.
+  const names = await caches.keys().catch(() => [])
+  for (const name of names) if (kind(name) && !own(name)) await caches.delete(name).catch(() => {})
   await self.clients.claim()
 }
 
 self.addEventListener('activate', event => event.waitUntil(activate()))
-
-async function readHomes() {
-  const { pages = {} } = await listIn(app).catch(() => undefined) ?? {}
-  return new Map(Object.entries(pages).filter(([, name]) => name !== app))
-}
-
-async function tidy() {
-  const found = await homes, left = new Set(found.values())
-  for (const [id, name] of found) if (await self.clients.get(id)) left.delete(name)
-  for (const name of left) {
-    await caches.delete(name)
-    for (const [id, home] of found) if (home === name) found.delete(id)
-  }
-}
-
-const met = new Set()
-
-async function homeOf(id) {
-  homes ||= readHomes()
-  const found = await homes
-  // A new page often takes the place of an old one: see who is still here.
-  if (found.size && !found.has(id) && !met.has(id)) {
-    met.add(id)
-    await tidy().catch(() => {})
-  }
-  return found.get(id)
-}
 
 // WebKit probes the first two bytes, then seeks with single byte ranges.
 function song(body, range) {
@@ -1100,34 +1059,35 @@ function song(body, range) {
   return new Response(body.slice(start, end + 1), { status: 206, headers })
 }
 
-// Pages that came from the host because this device had none to give. The host
-// may be at another release, so they get all the rest from there as well.
-const strays = new Set()
+let gone = false // Whether the copy on this device had to go.
 
-async function serve(event, url, name) {
-  const request = event.request
-  if (request.mode === 'navigate') {
-    const page = await find(name, url)
-    if (page) return answer(url, page)
-    if (event.resultingClientId) strays.add(event.resultingClientId)
-    return fetch(request)
+// There is a hole in the copy on this device. The host can fill it as long as it
+// has the same release. If it has moved on, what it sends does not fit the files
+// here. Then all of them go, and pages play from the host until the next release
+// is installed. A cache that is gone needs no note that says so.
+async function mend(url, page) {
+  const response = await fetch(new Request(url, { cache: 'reload' }))
+  if (response.status !== 200) return response
+  const blob = await response.blob()
+  if (await genuine(url, blob)) {
+    await store(app, url, blob).catch(() => {})
+    return answer(url, blob)
   }
-  if (strays.has(event.clientId)) return fetch(request)
-  const home = name === music ? undefined : await homeOf(event.clientId)
-  if (home) {
-    const kept = await find(home, url)
-    if (kept) return answer(url, kept)
-    // Rather no file than one of another release: a page can say that something
-    // is missing, and a reload brings it up to date.
-    return name ? Response.error() : fetch(request)
-  }
-  const hit = name && await find(name, url)
-  if (hit) return name === music ? song(hit, request.headers.get('Range')) : answer(url, hit)
-  if (name !== app) return fetch(request)
-  // A hole in this copy. The host can fill it as long as it has the same file.
-  const blob = await download(url)
-  event.waitUntil(store(app, url, blob).catch(() => {}))
-  return answer(url, blob)
+  gone = true
+  await caches.delete(app).catch(() => {})
+  // A page can start with this. Another file belongs to a page that already has
+  // some of ours: it misses one and loads itself once more.
+  return page ? answer(url, blob) : Response.error()
+}
+
+async function serve(request, url, name) {
+  const page = request.mode === 'navigate', kept = gone && name === app ? undefined : await find(name, url)
+  if (name === music) return kept ? song(kept, request.headers.get('Range')) : fetch(request)
+  // Other files that are damaged make themselves heard, and the page can offer
+  // to try again. Without a sound page there is nobody to do that.
+  if (kept && (!page || await genuine(url, kept).catch(() => false))) return answer(url, kept)
+  if (page || !gone && await caches.has(app).catch(() => false)) return mend(url, page)
+  return fetch(request)
 }
 
 self.addEventListener('fetch', event => {
@@ -1138,6 +1098,5 @@ self.addEventListener('fetch', event => {
   url.hash = ''
   if (url.href === scope) url.pathname += 'index.html'
   const name = files.get(url.href)
-  // A page of an earlier release may want a file that this one no longer has.
-  if (name || request.mode !== 'navigate') event.respondWith(serve(event, url.href, name))
+  if (name) event.respondWith(serve(request, url.href, name))
 })
