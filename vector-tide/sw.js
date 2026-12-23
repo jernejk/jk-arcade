@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '831e780408045771f48c914c'
+const appVersion = '6f33e4ee86f189a0521c64b8'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -588,7 +588,7 @@ const appHashes = {
   "doom-manhattan.mjs": "2344966d605de4aa0cc79e7877af75d0",
   "doom-orchestra.mjs": "7985bd6664f42ea8a68ecd316063caa7",
   "doom-patrol.mjs": "e3332045e1d120e609fbab11fc10ea8d",
-  "doom-restoration.mjs": "4cf28c7bafbab69b468ffb11b2062788",
+  "doom-restoration.mjs": "1aca798d74b7d92e46a6b526ad3f8dbe",
   "doom-return.mjs": "43dac6565e54b1826f88b0be4a7733a9",
   "doom-score.mjs": "a90391532ebff35372927e00e829306f",
   "doom-spoiler-throne.mjs": "95e3d9ff9e9ffba83a9bb28c684ae5dc",
