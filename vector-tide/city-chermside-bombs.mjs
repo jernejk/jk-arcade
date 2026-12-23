@@ -117,7 +117,7 @@ function beach(ctx) {
     thong.position.set(g,.1+.1*sin(t*1.2+1),h); thong.rotation.set(.05*sin(t),i+PI,.05*sin(t*1.3))
   }})
   const swimmer=(wear,i)=>{ const c=[0xf3c7a2,0xc98a5e,0x6f4430,0xe0a57c][i%4]; return {wear,a:i%3?c:[coral,gold,teal][i%2],b:[0x2b6fd6,0xe84a5f,0x3fb58a,0xffa23f][i%4],c} }
-  people(ctx,{name:'Beach pool people',at:[X,3,Z],near:200,far:370,seed:97,wear:['dark','long','fair','bare','cap','broad','goggles','shades','whistle'],some:['cap','broad'],
+  people(ctx,{name:'Beach pool people',at:[X,3,Z],near:200,far:370,seed:97,wear:['dark','long','fair','bare','cap','goggles','shades','whistle'],some:['cap'],
     spots:[...towels.map(([x,y,z,yaw],i)=>({at:[x,y+.2,z],yaw:yaw+(i%2?0:PI),clip:['sun','rug','rug','sun'][i%4]})),
       ...Array.from({length:7},(_,i)=>{ const a=.9*i, r=20+(i%3)*8; return {at:[X+cos(a)*r,2.75,Z+sin(a)*r],yaw:a*3,clip:'float',look:swimmer([['dark','long','fair'][i%3],'bare'],i)} }),
       ...Array.from({length:8},(_,i)=>{ const a=.35+i*.8; return {at:[X+cos(a)*47,.9,Z+sin(a)*47],yaw:-a-PI/2,clip:['cheer','wave','talk','clap'][i%4],size:i%2?2:2.7,look:swimmer([['dark','long','fair'][i%3],'bare'],i+1)} })],

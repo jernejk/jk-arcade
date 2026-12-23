@@ -111,8 +111,10 @@ function sizzle(ctx,s,crew) {
   const queue=Array.from({length:9},(_,i)=>{ const u=8.6+3.2*i, w=5.4+.3*sin(i*2.4), r=hypot(u-21,w); return {at:grill(u,0,w),a:atan2(-w,u-21),r} })
   return {
     spots:[{at:grill(2.6,0,-1.2),yaw:yaw,clip:'grill',look:{wear:['dark','apron','tongs'],a:0x3b6bb0,b:navy}},{at:grill(-3.4,0,-1.4),yaw:yaw+.2,clip:'serve',look:{wear:['long','apron'],a:coral,b:0x7a4b3a}},{at:grill(5,0,5),yaw:yaw+PI+.4,clip:'idle',look:{wear:['dark','cap','snag']}},{at:grill(-6.4,0,8),yaw:yaw+.5,clip:'phone',look:{wear:['long','snag']}}],
+    // The plank belongs to the machines and the one below it to the people: two clocks, one angle.
+    swing(t) { plank.rotation.y=yaw+angle(t) },
     act(t,crowd,ids) {
-      const a=angle(t); plank.rotation.y=yaw+a
+      const a=angle(t)
       crowd.stand(ids[0],x,25.5,z,yaw+a,'shoulder',t*.4,2.75)
       queue.forEach((q,i)=>{ let d=a-q.a; d-=PI*round(d/PI); const k=q.r<9.4?1-clamp(abs(d)/.75):0; k>0?crowd.stand(ids[i+1],...q.at,yaw-PI/2,'duck',.5*ease(0,.75,k),2.6+.2*sin(i*3)):crowd.stand(ids[i+1],...q.at,yaw-PI/2+.25*sin(i*2.1),i%4===2?'phone':'idle',i*.31+t*.3,2.6+.2*sin(i*3)) })
     }}
@@ -228,7 +230,7 @@ export function north(ctx) {
   pole(ctx,b,{x:54.5,y:25.5,z:-497,yaw:-.2},15,17,7.6,{plate:'#2b3560',rim:'#ffd23f',lines:[{text:'HI-FIVE',color:'#ff7a5a',font:'round',size:.38},{text:'HI-FI',color:'#8ff0e4',font:'round',size:.38}]},2)
   big.finish()
   stage(ctx,{at:[8,40,-482],near:330,far:620,shade:130,cast:[big],act(t,d,camera) {
-    feed(t,camera)
+    feed(t,camera); party.swing(t)
     const u=beat(t,2.8)*2.8, k=1-ease(.9,1.25,u)*(1-ease(1.5,2.4,u)); hands.forEach((n,i)=>{ n.rotation.z=(i?1:-1)*(-.62+.5*k)*1; n.rotation.x=.08*sin(t*2+i) }); show(clap,pulse(u,1.22,1.3,1.4,1.7))
   }})
   const small=crewOf(ctx,{name:'Buns and gnomes',at:corner,reach:[0,12,4,52]}), cow=dairy(ctx,b,small), staff=gnomes(ctx,b,small)

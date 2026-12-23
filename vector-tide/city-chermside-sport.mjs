@@ -129,7 +129,7 @@ function cricket(ctx) {
         else stand(5+i,u,w,...(n===4&&b>4?[13,-70]:n===3&&b>5?[0,10]:[11,0]),set?'ready':n===4&&b>4.4&&b<7.6?'point':n===3&&b>6?'clap':'idle')
       })
     }})
-  people(ctx,{name:'Cricket crowd',at:[980,Y,-456],near:230,far:430,seed:103,wear:['dark','long','fair','bare','cap','broad'],some:['cap','broad'],
+  people(ctx,{name:'Cricket crowd',at:[980,Y,-456],near:230,far:430,seed:103,wear:['dark','long','fair','bare','cap'],some:['cap'],
     spots:[...seats,...[-13,-8,-2,4,15].map((u,i)=>({at:club(u,house.up,house.front-2),yaw:yaw+.2*(i%3-1),clip:['wave','talk','clap','toast','cheer'][i]})),{at:at(45.6,21),yaw:look(45.6,21,0,0),clip:'hail',tempo:.8},{at:at(47,17),yaw:look(47,17,0,0),clip:'photo'},
       ...[[-46,34],[-43,37],[30,44],[33,43]].map(([u,w],i)=>({at:at(u,w),yaw:look(u,w,0,0),clip:['rug','clap','rug','sun'][i]}))]})
 }
@@ -240,7 +240,8 @@ function bowls(ctx) {
   plant(s,land,[['c',847,-300,20],['c',850,-288,17],['j',936,-296,17],['p',940,-322,16],['g',868,-262,27],['g',905,-256,30],['j',932,-268,18]],75)
   ctx.place(s,0,0,0)
 
-  const T=30, crew=crewOf(ctx,{name:'Hi-Jack bowls',at:[X,Y,Z],yaw,reach:[2,12,-4,44]})
+  // The clock starts in the middle of the theft, for everybody without motion.
+  const T=30, clock=t=>beat(t,T,.73)*T, crew=crewOf(ctx,{name:'Hi-Jack bowls',at:[X,Y,Z],yaw,reach:[2,12,-4,44]})
   const jack=crew.part(q=>q.ball(0xffe14a,0,0,0,.66,7,5),{shine:.3}), woods=Array.from({length:4},(_,i)=>crew.part(q=>{ q.ball([0x7a2f4a,0x2b4a8a][i%2],0,0,0,.95,8,5); q.wheel(cream,0,0,0,.5,1.7,7) },{shine:.35}))
   const bird=magpie(crew,crew.joint(),1.3)
   crew.finish()
@@ -248,7 +249,7 @@ function bowls(ctx) {
   const rise=(list,t)=>{ let i=0; while(i<list.length-2&&list[i+1][0]<t)i++; const a=list[i], b=list[i+1], u=ease(a[0],b[0],t); return [mix(a[1],b[1],u),mix(a[2],b[2],u),mix(a[3],b[3],u)] }
   const wing=[[0,...nest],[18.4,...nest],[19.2,19,17,-12],[20.3,head[0],1.7,head[1]],[21,head[0],1.7,head[1]],[22,10,9,-6],[23.2,2,20,-16],[24.8,nest[0]-1,nest[1]+5,nest[2]+2],[25.4,...nest],[T,...nest]]
   stage(ctx,{at:[X,Y+6,Z],near:250,far:430,shade:110,cast:[crew],act(t) {
-    const a=beat(t,T)*T
+    const a=clock(t)
     woods.forEach((n,i)=>{ const u=clamp((a-1.5-i*4)/3.6), v=1-(1-u)**2, x=mix(-22,rest[i][0],v), z=mix(both[i%2]*2,rest[i][1],v)+both[i%2]*5*sin(PI*v)*(1-.4*v); n.position.set(x,1.4,z); n.rotation.set(0,0,-x); show(n,a<1.4+i*4?0:1-ease(26.4,27,a)) })
     const p=rise(wing,a), q=rise(wing,a+.1), up=q[1]-p[1], stole=a>20.7&&a<25.2, flies=(a>18.4&&a<20.3)||(a>21&&a<25.4)
     bird.body.parent.position.set(p[0],p[1]+1.4,p[2]); bird.body.parent.rotation.y=flies?atan2(q[0]-p[0],q[2]-p[2]):a<18.4||a>25.4?.6+.5*sin(t*.7):.4
@@ -263,7 +264,7 @@ function bowls(ctx) {
     cast:[dress(['dark','broad'],0xe0a57c),dress(['long','broad','skirt'],0x8a5638),dress(['fair','broad','skirt'],0xf3c7a2),dress(['dark','broad'],0x6f4430),dress(['fair','broad'],0xf3c7a2),dress(['long','broad','skirt'],0xc98a5e)],
     spots:[...[-16,-9,9,16].flatMap((x,i)=>[{at:at(x-1.1,.4,20.6),yaw:yaw+PI,clip:['sit','clap'][i%2]==='clap'?'toastsit':'sit',look:dress([['fair','dark'][i%2],'broad'],0xe0a57c)}]),{at:at(-21,.3,-10),yaw:yaw+.6,clip:'toast',look:dress(['long','broad'],0x9a6242)},{at:at(-18.6,.3,-10.6),yaw:yaw-.6,clip:'talk',look:dress(['dark','broad'],0xf3c7a2)},{at:at(20,.3,-10),yaw:yaw-.3,clip:'eat',tempo:.8,look:dress(['fair','broad','skirt'],0xe0a57c)}],
     act(t,crowd) {
-      const a=beat(t,T)*T, id=crowd.actors
+      const a=clock(t), id=crowd.actors
       const put=(i,u,w,a_,b_,clip,k=t)=>crowd.stand(id[i],...at(u,.5,w),yaw+atan2(a_-u,b_-w),clip,crowd.beat(clip,k),2.7)
       for(let i=0;i<2;i++) {
         // Two take turns on the mat.

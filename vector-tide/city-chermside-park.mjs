@@ -5,7 +5,7 @@
 // birthday party and the dog park. Kites mark the top of the climb.
 import {Mason, clamp, ease, mix, beat, stage} from './city-valley-kit.mjs'
 import {trail} from './city-chermside-land.mjs'
-import {TAU, both, frame, crewOf, people, route, show, dog, crown, plant, shrub, bed, fence, bunting, rugs, parasolOf} from './city-chermside-kit.mjs'
+import {both, frame, crewOf, people, route, show, dog, crown, plant, shrub, bed, fence, bunting, rugs, parasolOf} from './city-chermside-kit.mjs'
 import {rand} from './tracks.mjs'
 
 const {sin, cos, abs, max, min, floor, hypot, atan2, PI} = Math
@@ -35,7 +35,7 @@ function funRun(ctx) {
   for(const [p,a,b] of [[.2755,'KM 1','LOOKING GOOD!'],[.2895,'KM 2','ALMOST FLAT'],[.3035,'KM 3','WE LIED'],[.332,'KM 4','IT WAS YOUR IDEA']]) {
     const e=land.edge(p,-1,13), yaw=e.along+PI-.25
     s.at(e.x,e.y,e.z,yaw)
-    for(const k of both)s.beam(wood,[k*2,-1,0],[k*2,5.4,0],.34,.34,false)
+    for(const k of both)s.beam(wood,[k*2,-1,-.16],[k*2,3.6,-.16],.34,.34,false)
     s.block(wood,0,5.2,-.16,5.6,3.4,.24)
     signs.add({w:5.4,h:3.2,at:s.world(0,5.2,.02),yaw,px:20,plate:'#fff3d6',lines:[{text:a,color:'#d8433c',size:.42},{text:b,color:'#2c3b5e',size:.22}]})
   }
@@ -68,7 +68,7 @@ function funRun(ctx) {
     act(t,crowd) { for(let i=0;i<3;i++) { const d=run.length*(.03+.31*i)+t*(4.7+.35*i), at=run.at(d,3); crowd.stand(crowd.actors[i],at.x,at.y,at.z,at.yaw,'jog',crowd.steps('jog',d,2.9),2.9) } }})
 
   // Number 0001 set off in March.
-  const from=land.edge(.2955,-1,4.9), snail=crewOf(ctx,{name:'Number 0001',at:from.at,reach:[14,2,0,40]}), way=[]
+  const from=land.edge(.2955,-1,4.9), snail=crewOf(ctx,{name:'Number 0001',at:from.at,reach:[14,2,0,47]}), way=[]
   for(let p=.2955;p<.3165;p+=.002)way.push(land.edge(p,-1,4.9).at)
   const path=route(way,false), all=snail.joint(), shell=snail.joint({on:all,at:[0,1.1,-.3]})
   snail.part(q=>{
@@ -82,7 +82,7 @@ function funRun(ctx) {
   const stalks=both.map(k=>snail.part(q=>{ q.beam(0xf2d5aa,[0,0,0],[k*.3,1.3,.3],.16,.16,false); q.block(cream,k*.3,1.45,.34,.5,.5,.5); q.block(0x231a22,k*.3,1.48,.6,.24,.3,.06) },{on:neck,at:[k*.28,2,.9]}))
   snail.finish()
   stage(ctx,{at:from.at,near:150,far:240,shade:60,cast:[snail],act(t) {
-    const a=beat(t,170), at=path.at(2+a*(path.length-4),2), pull=sin(t*1.9), k=ease(0,.006,a)*(1-ease(.994,1,a))
+    const a=beat(t,170,.4), at=path.at(2+a*(path.length-4),2), pull=sin(t*1.9), k=ease(0,.006,a)*(1-ease(.994,1,a))
     all.position.set(at.x-from.x,at.y-from.y,at.z-from.z); all.rotation.set(at.pitch,at.yaw,0); all.scale.setScalar(max(.001,k*1.15))
     foot.scale.z=1+.09*pull; neck.position.z=1.6+.22*pull; shell.rotation.x=.05*pull; neck.rotation.x=.1*pull
     stalks.forEach((n,i)=>{ n.rotation.z=.22*sin(t*1.3+i*2); n.rotation.x=.25*sin(t*.9+i) })
@@ -168,7 +168,7 @@ function fort(ctx) {
 
 // ── Kite hill ───────────────────────────────────────────────────────────────
 function kites(ctx) {
-  const {land}=ctx, X=772, Z=-684, Y=land.ground(X,Z), crew=crewOf(ctx,{name:'Kites',at:[X,Y,Z],reach:[0,34,10,82],size:3000})
+  const {land}=ctx, X=772, Z=-684, Y=land.ground(X,Z), crew=crewOf(ctx,{name:'Kites',at:[X,Y,Z],reach:[0,34,10,90],size:3000})
   // [who holds it: x, z; where it flies: x, y, z; size; colours; shape]
   const list=[[-30,20,-44,46,4,1.5,[red,gold,cream],'diamond'],[-14,30,-10,58,-2,1.15,[teal,cream,0xff8fb1],'diamond'],[8,26,20,42,14,1.2,[0x8f6bd0,gold,teal],'dragon'],
     [24,18,44,54,6,1.3,[0xff8a2f,cream,0x3b6bd0],'delta'],[-44,4,-66,34,16,1.05,[0x3fb58a,gold,red],'delta']]
@@ -210,9 +210,16 @@ function kites(ctx) {
     lines.forEach((n,i)=>pull(n,kx+both[i]*.4,ky+3.6+h,kz,4+sway+both[i]*6.6,33+h*1.1,-5))
   }})
   const on=(x,z,o)=>({at:land.on(X+x,Z+z),yaw:PI+.1,clip:'fly',...o})
-  people(ctx,{name:'Kite flyers',at:[X,Y,Z],near:330,far:560,seed:61,size:2.9,wear:['dark','long','fair','bare','cap','broad'],
-    spots:[...list.map(([x,z],i)=>on(x,z,{yaw:atan2(list[i][2]-x,list[i][4]-z),size:3})),on(-20,34,{yaw:.3,clip:'point'}),on(-24,33,{yaw:2.6,clip:'cheer',size:1.9}),on(16,34,{yaw:.2,clip:'wave'}),on(30,26,{yaw:-.4,clip:'clap'}),on(-36,28,{yaw:.5,clip:'rug'}),on(-39,29,{yaw:.9,clip:'sun'}),on(38,30,{yaw:0,clip:'rug'})],
-    cast:[{wear:['long','bare'],a:gold},{wear:['dark','bare','cap'],a:teal}],
+  // The fun run turned round at the arch. These three were talking.
+  const s=new Mason(200), e=land.edge(.3532,-1,10.5), face=e.along+PI-.12, lost=(p,o,clip,turn,a)=>{ const q=land.edge(p,-1,o); return {at:q.at,yaw:q.along+turn,clip,look:{a,wear:['dark','bare','bib']}} }
+  s.at(e.x,e.y,e.z,face)
+  for(const k of both)s.beam(wood,[k*2.8,-2,-.17],[k*2.8,4.5,-.17],.4,.4,false)
+  s.block(wood,0,6.9,-.17,8.5,5,.24)
+  ctx.signs.add({w:8.2,h:4.7,at:s.world(0,6.9,.02),yaw:face,back:.36,px:20,plate:'#fff3d6',lines:[{text:'KM 5',color:'#d8433c',size:.44},{text:'YOU MISSED THE TURN',color:'#2c3b5e',size:.2}]}); s.at()
+  ctx.place(s,0,0,0)
+  people(ctx,{name:'Kite flyers',at:[X,Y,Z],near:330,far:560,seed:61,size:2.9,wear:['dark','long','fair','bare','bib'],
+    spots:[...list.map(([x,z],i)=>on(x,z,{yaw:atan2(list[i][2]-x,list[i][4]-z),size:3})),on(-20,34,{yaw:.3,clip:'point'}),lost(.3494,6.6,'point',PI+.2,0xff7a3c),on(-24,33,{yaw:2.6,clip:'cheer',size:1.9}),lost(.3508,8.2,'six',PI-.5,teal),on(16,34,{yaw:.2,clip:'wave'}),on(30,26,{yaw:-.4,clip:'clap'}),lost(.3519,6.2,'sun',1.2,gold)],
+    cast:[{wear:['long','bare'],a:gold},{wear:['dark','bare'],a:teal}],
     act(t,crowd) {
       const h=lift(t), run=h>.8
       crowd.stand(crowd.actors[0],X+kx,Y+ky+h,Z+kz,PI,h>.5?'hang':'fly',crowd.beat('hang',t),2)

@@ -139,16 +139,17 @@ export function tumble(crowd,id,x,y,z,yaw,clip,u,tall,pitch) {
 // Directs one actor: [second, x, z, clip, facing]. From one entry to the next the
 // actor covers the ground between them, and feet that walk match it.
 export function script(list) {
-  const run=[0]
+  const run=[0], ways=[]
   for(let i=1;i<list.length;i++)run.push(run[i-1]+hypot(list[i][1]-list[i-1][1],list[i][2]-list[i-1][2]))
+  // Whoever stops without being told where to look keeps looking the way they came.
+  list.forEach(([,x,z,,yaw],i)=>{ const on=list[i+1]??list[i], dx=on[1]-x, dz=on[2]-z; ways.push(yaw??(dx||dz?atan2(dx,dz):ways[i-1]??0)) })
   const at={x:0,z:0,yaw:0,clip:'idle',i:0}
   function find(t) {
     let i=0
     while(i<list.length-1&&list[i+1][0]<=t)i++
-    const [t0,x0,z0,clip,yaw]=list[i], next=list[i+1], u=next?clamp((t-t0)/(next[0]-t0)):0
+    const [t0,x0,z0,clip]=list[i], next=list[i+1], u=next?clamp((t-t0)/(next[0]-t0)):0
     const dx=next?next[1]-x0:0, dz=next?next[2]-z0:0
-    at.i=i; at.clip=clip; at.x=x0+dx*u; at.z=z0+dz*u; at.gone=run[i]+u*hypot(dx,dz); at.age=max(0,t-t0)
-    at.yaw=yaw??(dx||dz?atan2(dx,dz):at.yaw)
+    at.i=i; at.clip=clip; at.x=x0+dx*u; at.z=z0+dz*u; at.gone=run[i]+u*hypot(dx,dz); at.age=max(0,t-t0); at.yaw=ways[i]
     return at
   }
   return {find,play(crowd,id,t,floorAt,tall=2.7) {
@@ -432,7 +433,7 @@ export function pole(ctx,s,{x,y,z,yaw},h,w,tall,face,legs=1) {
   ctx.signs.add({w,h:tall,at:at(0,h+tall/2,.3),yaw,back:.6,px:20,...face})
 }
 // A round table with two stools, and a place on each of them.
-export function table(s,at,yaw,u,w,tone,clips=['eat','talk']) {
+export function table(s,at,yaw,u,w,tone,clips=['eat','tell']) {
   s.at(...at(u,0,w),yaw); s.drum(0xf6efe2,0,0,0,.4,.2,2,5,0,0); s.drum(tone,0,2,0,1.5,1.5,.22,9); for(const k of both)s.drum(tone,k*2.55,0,0,.6,.55,1.15,6,0,1); s.at()
   return both.map((k,i)=>({at:at(u+k*2.25,0,w),yaw:yaw-k*PI/2,clip:clips[i]}))
 }

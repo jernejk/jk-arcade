@@ -9,7 +9,7 @@ import {type} from './city-bne-gardens.mjs'
 import {TAU, both, frame, crewOf, people, script, route, show, pulse, forecourt, pole, shop, table, cart, scaled, car, carTones, bunting, tinRoof, jacaranda, poinciana, palm, lamp} from './city-chermside-kit.mjs'
 
 const {sin, cos, abs, max, floor, PI, exp} = Math
-const cream=0xfff6e4, coral=0xff6b4a, gold=0xffc13d, lemon=0xffe04a, teal=0x2fa5a8, navy=0x2b3560, red=0xd8433c, plum=0x4b2f73, steel=0xaeb6c4, ink=0x241c2c, wood=0x9a623c, leaf=0x5fae4a, brick=0xb5583f
+const cream=0xfff6e4, coral=0xff6b4a, gold=0xffc13d, lemon=0xffe04a, teal=0x2fa5a8, navy=0x2b3560, red=0xd8433c, steel=0xaeb6c4, ink=0x241c2c, wood=0x9a623c, leaf=0x5fae4a, brick=0xb5583f
 
 // The level of the forecourts by lap position, and a place on them, turned a little
 // towards those who arrive.
@@ -29,7 +29,7 @@ function yard(ctx,s) {
   const e=place(.9268,24), at=frame(e.x,e.y+.1,e.z,e.yaw-.2), T=10
   s.drum(0xf7f2e6,e.x,e.y-1.4,e.z,8.4,8,2.6,18); s.drum(leaf,e.x,e.y-1.3,e.z,8.8,8.8,1.4,18)
   boards.add({at:at(0,10.4,-9.6),yaw:e.yaw-.2,w:15,h:4,seconds:1,art:book(60,16,T,(g,f)=>{ const [a,c]=f<4?['LIKE NEW','#b9f47a']:f<6?['LIKE, NEW?','#ffd23f']:f<9?['AS IS','#ff6b5a']:['SOLD','#9ff0e8']; g.text(a,'middle',4,c,1) })}); for(const k of both)s.beam(steel,at(k*6,0,-9.8),at(k*6,9,-9.8),.5,.5,false)
-  const crew=crewOf(ctx,{name:'Lemon Aid Motors',at:at(0,1.2,0),yaw:e.yaw-.2,reach:[0,8,0,30]}), table=crew.joint(), k=1.35
+  const crew=crewOf(ctx,{name:'Lemon Aid Motors',at:at(0,1.2,0),yaw:e.yaw-.2,reach:[0,8,0,38]}), table=crew.joint(), k=1.35
   crew.part(q=>car(q,0,.05,0,0,lemon,0,k),{on:table})
   const hood=crew.part(q=>{ q.block(lemon,0,.1,1.7,3.9,.3,3.4); q.block(0x8a7a34,0,-.08,1.7,3.6,.1,3.1) },{on:table,at:[0,3.35,2.6]}), bumper=crew.part(q=>{ q.block(steel,0,0,0,5.6,.7,.5); for(const j of both)q.block(steel,j*2.4,0,-.4,.6,.6,.7) },{on:table}), tyre=crew.part(q=>q.wheel(ink,0,0,0,1.3,.9,9,'x',steel),{on:table})
   // Eight pieces of cloth, one fan, no worries.
@@ -150,7 +150,9 @@ function market(ctx,s) {
   // Baskets, a trolley queue and one customer who asks for the manager.
   const shopper=(u,w,turn,clip,look)=>({at:at(u,.3,w),yaw:yaw+turn,clip,look})
   for(const [u,w,a] of [[-20,14.6,2.6],[20,12,.5]]) { s.at(...at(u,.25,w),yaw+a); cart(scaled(s,1.7)); s.at() }
-  return [shopper(-12.4,13.4,PI,'talk'),shopper(-.6,13,PI+.1,'idle'),shopper(11.4,13.2,PI-.2,'point'),shopper(-18,17,2.6,'phone'),shopper(22,9.4,-.4,'idle'),shopper(16,18,PI+.4,'photo')]
+  // Two have come for the race and not for the milk.
+  const kerb=(p,o,clip)=>{ const e=land.edge(p,-1,o); return {at:e.at,yaw:e.yaw,clip} }
+  return [shopper(-12.4,13.4,PI,'talk'),shopper(-.6,13,PI+.1,'idle'),shopper(11.4,13.2,PI-.2,'point'),kerb(.9342,4.6,'wave'),kerb(.9368,4.9,'cheer'),shopper(16,18,PI+.4,'photo')]
 }
 
 // ── Mucho Macho Taco ────────────────────────────────────────────────────────

@@ -5,10 +5,10 @@
 import {Mason, clamp, ease, mix, beat, stage} from './city-valley-kit.mjs'
 import {book} from './city-valley-screens.mjs'
 import {kernel, popped} from './city-chermside-cinema.mjs'
-import {TAU, both, frame, crewOf, people, show, pulse, pole, car, bunting, gum, shrub} from './city-chermside-kit.mjs'
+import {TAU, both, frame, crewOf, people, show, pole, car, bunting, gum, shrub} from './city-chermside-kit.mjs'
 
 const {sin, cos, abs, floor, PI, hypot} = Math
-const cream=0xfff6e4, coral=0xff6b4a, gold=0xffc13d, lemon=0xffe04a, teal=0x2fa5a8, red=0xd8433c, steel=0xaeb6c4, ink=0x241c2c, wood=0x9a623c, leaf=0x5fae4a
+const cream=0xfff6e4, coral=0xff6b4a, gold=0xffc13d, lemon=0xffe04a, teal=0x2fa5a8, red=0xd8433c, steel=0xaeb6c4, ink=0x241c2c, wood=0x9a623c
 const FLOOR=20.6
 
 // ── The programme ───────────────────────────────────────────────────────────
@@ -83,15 +83,16 @@ function panic(ctx,s) {
 // One more scoop always fits. Until it does not.
 const flavours=[0xff9ec4,0xf7efda,0x8a5a3c,0x9fe0b8,0xffc14a,0xc9a0f0,0xff6f5a,0x9fd8f0]
 function gelato(ctx,s) {
-  const {boards}=ctx, x=197, y=34.5, z=-362, T=14, H=9.4
+  // Whoever has motion switched off sees the clock at nought: eight scoops, and it leans.
+  const {boards}=ctx, x=197, y=34.5, z=-362, T=14, from=8, H=9.4
   s.at(x,y,z); s.drum(steel,0,0,0,3.4,2.6,2.2,9,0,1); s.drum(0xd9973f,0,.4,0,1.1,3.7,H-.4,11,0,1); for(let i=0;i<11;i++) { const a=i*TAU/11; for(const k of both)s.beam(0xb8742c,[1.5*cos(a),1.8,1.5*sin(a)],[3.72*cos(a+k*.8),H,3.72*sin(a+k*.8)],.2,.2,false) }
   // What was left of the last attempts.
   for(const [i,[u,w,r]] of [[-7,-6,3],[8,-4,2.4],[6,5,3],[-9,3,2.2]].entries())s.drum(flavours[i*2],u,.05,w,r,r*.7,.4,8); s.at()
-  boards.add({at:[x,36.7,-372.4],yaw:PI,w:23,h:3.2,seconds:1,art:book(92,13,T,(g,f)=>{ const [a,c]=f<1?['1 SCOOP','#b9f47a']:f<8?[f+1+' SCOOPS',f<5?'#b9f47a':'#ffd23f']:f<11?['OVERFLOW','#ff6b5a']:['ONE MORE?','#8ff0ff']; g.text(a,'middle',3,c,1) })})
-  const crew=crewOf(ctx,{name:'Gelato Overflow',at:[x,y,z],reach:[0,14,-4,34]}), scoops=flavours.map((c,i)=>crew.part(q=>{ q.ball(c,0,0,0,3.7-.12*i,10,5,3.1-.1*i); q.drum(c,0,-1.9,0,4-.12*i,3.6-.12*i,.8,10,0,2) },{at:[0,H+1.3+3.6*i,0]})), cherry=crew.part(q=>{ q.ball(red,0,0,0,1.1,7,4); q.beam(0x5a3a2a,[0,.8,0],[.5,2.4,0],.2) },{at:[0,H+31,0]})
+  boards.add({at:[x,36.7,-372.4],yaw:PI,w:23,h:3.2,seconds:1,phase:from,art:book(92,13,T,(g,f)=>{ const [a,c]=f<1?['1 SCOOP','#b9f47a']:f<8?[f+1+' SCOOPS',f<5?'#b9f47a':'#ffd23f']:f<11?['OVERFLOW','#ff6b5a']:['ONE MORE?','#8ff0ff']; g.text(a,'middle',3,c,1) })})
+  const crew=crewOf(ctx,{name:'Gelato Overflow',at:[x,y,z],reach:[18,10,-4,46]}), scoops=flavours.map((c,i)=>crew.part(q=>{ q.ball(c,0,0,0,3.7-.12*i,10,5,3.1-.1*i); q.drum(c,0,-1.9,0,4-.12*i,3.6-.12*i,.8,10,0,2) },{at:[0,H+1.3+3.6*i,0]})), cherry=crew.part(q=>{ q.ball(red,0,0,0,1.1,7,4); q.beam(0x5a3a2a,[0,.8,0],[.5,2.4,0],.2) },{at:[0,H+31,0]})
   crew.finish()
   stage(ctx,{at:[x,48,z],near:240,far:420,shade:110,cast:[crew],act(time) {
-    const t=beat(time,T)*T, count=clamp((t-.4)/7.4), lean=.9*count**3+.05*sin(time*2.3)*count, fall=t-8.2
+    const t=beat(time,T,from/T)*T, count=clamp((t-.4)/7.4), lean=.9*count**3+.05*sin(time*2.3)*count, fall=t-8.2
     scoops.concat(cherry).forEach((n,i)=>{
       // Each lands with a little squash. From the eighth on everything goes at once.
       const down=clamp((t-.4-.94*i)/.34), since=t-.74-.94*i, squash=down<1?0:.22*Math.exp(-since*5)*cos(since*19), bend=lean*(i+1)*(i+1)*.13, top=H+1.3+3.6*i-.02*bend*bend-(i===8?1.6:0)

@@ -12,7 +12,6 @@
 //   land.edge(p,side,out,up)       a place next to the road: lap position, −1 left or 1 right, metres beyond the edge
 //   trail(s,land,points,w,tones)   a path that follows the ground
 import {Mason, clamp, ease, mix} from './city-valley-kit.mjs'
-import {rand} from './tracks.mjs'
 
 const {sin, cos, sqrt, exp, min, max, floor, hypot, atan2, abs, PI} = Math
 const TAU=PI*2, both=[-1,1]

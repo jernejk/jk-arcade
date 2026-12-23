@@ -75,7 +75,7 @@ function street(ctx) {
   signs.add({w:17.4,h:4.2,at:gig(0,13.6,-4.24),yaw:byaw,px:20,plate:'#4b2f73',lines:[{text:'THE MERGE CONFLICTS',color:'#ffd23f',font:'wide',size:.4},{text:'LIVE. SORRY.',color:'#9ff0e8',size:.28}]})
   ctx.place(s,0,0,0)
 
-  const crew=crewOf(ctx,{name:'Street',at:[...at(48)],reach:[0,8,0,108]}), base=at(48), rel=([x,y,z])=>[x-base[0],y-base[1],z-base[2]]
+  const crew=crewOf(ctx,{name:'Street',at:[...at(48)],reach:[0,8,0,111]}), base=at(48), rel=([x,y,z])=>[x-base[0],y-base[1],z-base[2]]
   const cones=both.flatMap(k=>[4.1,8].map(y=>crew.part(q=>{ q.wheel(0x57526e,0,0,0,1,.16,9,'z',0x6a6484); q.wheel(gold,0,0,.1,.36,.12,7,'z') },{at:rel(gig(k*7,y-.3,-.74)),turn:[0,byaw,0]})))
   const notes=Array.from({length:7},(_,i)=>crew.part(q=>{ const c=['#ffd23f','#ff7aa8','#7fe9e0'][i%3]; q.ball(c,0,0,0,.5,6,4,.4); q.beam(c,[.42,0,0],[.42,2.1,0],.18,.18); if(i%2)q.beam(c,[.42,2,0],[1.2,1.5,0],.2,.3); else { q.beam(c,[.42,2,0],[1.9,2.2,0],.2,.4); q.beam(c,[1.9,.2,0],[1.9,2.2,0],.18,.18); q.ball(c,1.5,.2,0,.5,6,4,.4) } }))
   const howl=dog(crew,crew.joint({at:rel(at(3,8.6)),turn:[0,byaw+PI-.4,0]}),{coat:0xf3e2c4,saddle:0xb9764a,ears:'down',size:.95})
@@ -129,10 +129,10 @@ function street(ctx) {
       stand(5,45,10,40,0,n===2&&b>3.8&&b<6.6?'point':'sit',t,2.7)
     }})
   const porch=(h,u,clip,o)=>({at:h.at(u,h.up,h.front-2),yaw:h.yaw+.3*sin(u),clip,...o})
-  people(ctx,{name:'Hill neighbours',at:base,near:230,far:400,seed:133,wear:['dark','long','fair','bare','cap','guitar','snag'],some:['cap'],
+  people(ctx,{name:'Hill neighbours',at:base,near:230,far:400,seed:133,wear:['dark','long','fair','bare','cap','guitar'],some:['cap'],
     spots:[...[-7,-2,4,9].map((o,i)=>({at:gig([0,-4.6,4.6,1][i],2,[-3.4,1.4,1,2.4][i]),yaw:byaw+[0,.3,-.3,0][i],clip:['drum','strum','strum','wave'][i],look:{wear:[['fair'],['long','bare','guitar'],['dark','guitar'],['long','bare']][i],a:[plum,red,gold,teal][i]},tempo:1})),
       {at:gig(-6,.1,13),yaw:byaw+PI-.3,clip:'dance'},{at:gig(-2,.1,14),yaw:byaw+PI,clip:'cheer'},{at:gig(8,.1,12),yaw:byaw+PI+.6,clip:'six',tempo:.6},
-      {at:at(103,6.8),yaw:down,clip:'talk',look:{wear:['dark','bare','snag']}},{at:at(119,6.6),yaw:down+.3,clip:'clap'},{at:at(134,6.2),yaw:down-.4,clip:'phone'},
+      {at:at(119,6.6),yaw:down+.3,clip:'clap'},
       porch(rows[0],-7,'six'),porch(rows[1],-6,'wave'),porch(rows[1],3,'clap'),porch(rows[2],5,'cheer'),porch(rows[2],-5,'talk'),porch(rows[3],-6,'wave'),porch(rows[4],5,'point'),porch(rows[5],6,'wave'),porch(rows[5],-4,'talk'),porch(rows[6],0,'cheer')]})
 }
 
@@ -177,7 +177,8 @@ function hospital(ctx) {
   })})
 
   // ── The helicopter: it lands, somebody unloads a cake, and it leaves ──
-  const T=42, pad=at(px,high+.3,pz), crew=crewOf(ctx,{name:'Helicopter',at:pad,reach:[0,26,-10,205]}), all=crew.joint(), body=0xfff3df
+  // The clock starts with the cake on its way to the door, for everybody without motion.
+  const T=42, clock=time=>beat(time,T,20.4/T)*T, pad=at(px,high+.3,pz), crew=crewOf(ctx,{name:'Helicopter',at:pad,reach:[0,26,-10,218]}), all=crew.joint(), body=0xfff3df
   crew.part(q=>{
     q.hull(body,[[-1.9,1.3,-3.4],[1.9,1.3,-3.4],[2.1,1.3,2.4],[-2.1,1.3,2.4]],[[-1.5,5,-2.6],[1.5,5,-2.6],[1.7,5,1.4],[-1.7,5,1.4]]); q.hull(0x3f7f99,[[-1.95,1.6,2.4],[1.95,1.6,2.4],[1,1.8,4.9],[-1,1.8,4.9]],[[-1.55,4.9,1.4],[1.55,4.9,1.4],[.8,3.4,4.2],[-.8,3.4,4.2]])
     q.hull(coral,[[-.8,3,-10.6],[.8,3,-10.6],[1.5,2.2,-3.2],[-1.5,2.2,-3.2]],[[-.5,4.2,-10.6],[.5,4.2,-10.6],[1.3,4.9,-3],[-1.3,4.9,-3]]); q.wheel(coral,0,4,-11.4,2,.7,10,'x',navy); q.block(coral,0,6,-10.8,.5,2.6,1.8)
@@ -198,7 +199,7 @@ function hospital(ctx) {
   const door=at(px-1,high+.3,12), side=at(px+5.4,high+.3,pz-1), run=route([door,at(px-1,high+.3,24),side],false)
   const trip=t=>t<15?0:t<18?run.length*ease(15,18,t):t<21.4?run.length:run.length*(1-ease(21.4,24.6,t))
   stage(ctx,{at:pad,near:330,far:620,shade:0,cast:[crew],act(time) {
-    const t=beat(time,T)*T
+    const t=clock(time)
     place(t,now); place(min(T-.01,t+.25),next)
     const vx=next[0]-now[0], vz=next[2]-now[2], speed=hypot(vx,vz), grounded=t>=14&&t<=27, head=grounded||speed<.05?-2.5:mix(-2.5,atan2(vx,vz),clamp(speed*.8))
     all.position.set(...now); all.rotation.set(min(.3,speed*.05),t<14||t>27?head:-2.5,.03*sin(time*1.7)*(grounded?0:1)); show(all,ease(0,1.5,t)*(1-ease(T-1.5,T,t)))
@@ -216,7 +217,7 @@ function hospital(ctx) {
     spots:[{at:at(-4,.3,18),yaw:yaw+.2,clip:'wave',look:staff(['long'],0x5a7fd6)},{at:at(6,.3,19),yaw:yaw-.3,clip:'cheer',look:{wear:['fair','balloon','party'],a:gold}},{at:at(9,.3,18),yaw:yaw-.6,clip:'clap',look:{wear:['dark','party'],a:coral}},{at:at(-9,.3,21),yaw,clip:'talk',look:staff(['dark'],teal)},{at:at(26,.3,30),yaw:yaw+2.6,clip:'phone'},
       ...[-22,-8,5,17].map((x,i)=>({at:at(x,41.4,6.6),yaw:yaw+.2*(i-1.5),clip:['wave','cheer','point','wave'][i],look:staff([['dark'],['long'],['fair'],['dark','cap']][i],[teal,0x5a7fd6][i%2])}))],
     act(time,crowd) {
-      const t=beat(time,T)*T, d=trip(t), moving=(t>15&&t<18)||(t>21.4&&t<24.6), away=t>14.6&&t<25
+      const t=clock(time), d=trip(t), moving=(t>15&&t<18)||(t>21.4&&t<24.6), away=t>14.6&&t<25
       both.forEach((k,i)=>{ const q=run.at(clamp((d+k*3.6)/run.length)*run.length,1); crowd.stand(crowd.actors[i],q.x,q.y,q.z,q.yaw+(t>21.4?PI:0)+(k>0&&!moving&&away?PI:0),moving?'push':away?'serve':'idle',moving?crowd.steps('push',d,2.7):crowd.beat('idle',time),2.7) })
     }})
 }

@@ -2,7 +2,7 @@
 // stage of its own, one step below the next: trampolines, a barbecue with a thief,
 // the garden of the year and a slide made of plastic, soap and gravity.
 import {Mason, clamp, ease, mix, beat, stage} from './city-valley-kit.mjs'
-import {TAU, both, frame, crewOf, people, tumble, script, show, dog, cottage, hut, car, carTones, fence, plant, shrub, bed, crown, cut} from './city-chermside-kit.mjs'
+import {TAU, both, frame, crewOf, people, tumble, show, dog, cottage, hut, car, carTones, plant, shrub, bed, cut} from './city-chermside-kit.mjs'
 import {trail} from './city-chermside-land.mjs'
 import {type} from './city-bne-gardens.mjs'
 
@@ -90,7 +90,7 @@ export function yards(ctx) {
   ctx.place(s,0,0,0); ctx.place(far,0,0,0)
 
   // ── What moves ──────────────────────────────────────────────────────────────
-  const O=[930,30,125], crew=crewOf(ctx,{name:'Backyards',at:O,reach:[0,14,4,122]}), rel=p=>[p[0]-O[0],p[1]-O[1],p[2]-O[2]]
+  const O=[930,30,125], crew=crewOf(ctx,{name:'Backyards',at:O,reach:[0,14,4,135]}), rel=p=>[p[0]-O[0],p[1]-O[1],p[2]-O[2]]
   // The clothes line. It was never only for clothes.
   const hoist=crew.part(q=>{
     const R=8.4, web=(r,y)=>{ for(let i=0;i<4;i++) { const a=i*TAU/4, b=a+TAU/4; q.beam(0xd9dde4,[r*cos(a),y,r*sin(a)],[r*cos(b),y,r*sin(b)],.14,.14,false) } }
@@ -226,7 +226,9 @@ function bowl(ctx) {
   const legs=both.map(k=>{ const hip=crew.joint({at:[k*.95,2.2,0]}); crew.part(q=>q.beam(0xd8362e,[0,0,0],[0,3.2,0],1.25),{on:hip}); const knee=crew.joint({on:hip,at:[0,3.2,0]}); crew.part(q=>{ q.beam(0xd8362e,[0,0,0],[0,2.6,0],1.1); q.block(cream,0,2.7,0,1.6,.6,1.6); q.block(0x2a2633,0,3.8,0,1.3,1.7,1.3); q.block(0x2a2633,0,4.5,.6,1.3,.8,2.3) },{on:knee}); return [hip,knee] })
   crew.finish()
   stage(ctx,{at:top,near:210,far:380,shade:100,cast:[crew],act(t) { const kick=.35+.65*ease(0,1,beat(t,7))*(1-ease(3.4,4.4,beat(t,7)*7)); legs.forEach(([hip,knee],i)=>{ const a=t*3.1+i*PI; hip.rotation.x=.5*kick*sin(a); hip.rotation.z=(i?-1:1)*.16; knee.rotation.x=-.6-.55*kick*cos(a) }) }})
-  people(ctx,{name:'Bowl',at:[812,26,24],near:170,far:300,seed:157,looks:6,wear:['dark','long','bare','broad'],some:['broad'],spots:[...[0,1,2,3,4].map(i=>({at:homes[i].at(i%2?5:-5,homes[i].up,homes[i].front-2),yaw:homes[i].yaw,clip:['wave','phone','toastsit','cheer','talk'][i],tempo:.8})),{at:[833,G(833,-1)+.2,-1],yaw:2,clip:'point'},{at:[806,G(806,-41)+.2,-41],yaw:1.5,clip:'dance'}]})
+  // And up at the road, three visitors who have come a long way to see a drop bear.
+  const tourists=[0,1,2].map(i=>{ const e=land.edge(.5868+.0014*i,-1,4+.5*(i%2)); return {at:e.at,yaw:atan2(812.5-e.x,-155.7-e.z),clip:['photo','point','photo'][i],tempo:.8,look:{wear:[['dark','bare','broad'],['long','bare'],['dark','bare','broad']][i],a:[0xc9b48a,coral,0xf6f0e4][i]}} })
+  people(ctx,{name:'Bowl',at:[812,26,24],near:170,far:300,seed:157,looks:6,wear:['dark','long','bare','broad'],some:['broad'],spots:[...tourists,...[0,1,2,3,4].map(i=>({at:homes[i].at(i%2?5:-5,homes[i].up,homes[i].front-2),yaw:homes[i].yaw,clip:['wave','phone','toastsit','cheer','talk'][i],tempo:.8})),{at:[833,G(833,-1)+.2,-1],yaw:2,clip:'point'},{at:[806,G(806,-41)+.2,-41],yaw:1.5,clip:'dance'}]})
 }
 
 // ── A warning for visitors ──────────────────────────────────────────────────

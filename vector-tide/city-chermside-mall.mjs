@@ -218,10 +218,23 @@ function sorting(ctx,s) {
   }
 }
 
+// ── The speed camera ────────────────────────────────────────────────────────
+// Outside, where the bend begins. It is on a tripod and it would like everybody to smile.
+function snapper(ctx,s) {
+  const e=ctx.land.edge(.1095,1,6.9), yaw=-.45, at=frame(e.x,e.y,e.z,yaw), top=e.deck+.7-e.y
+  s.at(e.x,e.y,e.z,yaw)
+  s.block(0xc98f5e,0,top/2-1,0,8.4,top+2,4.4,false); s.block(cream,0,top-.15,0,9,.36,5)
+  for(const k of both)s.beam(steel,[k*4,top,-2],[k*4,top+6.4,-2],.26,.26,false)
+  for(const [u,w] of [[-.9,.2],[.9,.2],[0,1.9]])s.beam(wood,[-1.7+u,top,w],[-1.7,top+1.9,.8],.2,.2,false)
+  s.block(0x7a4b3a,-1.7,top+2.5,.8,1.7,1.4,1.2,true); s.wheel(ink,-1.7,top+2.5,1.6,.55,.7,8,'z',gold); s.at()
+  ctx.signs.add({w:9,h:2.9,at:at(0,top+5.6,-1.8),yaw,back:.4,px:18,plate:'#ffd23f',rim:'#241c2c',lines:[{text:'SPEED CAMERA',color:'#241c2c',size:.42},{text:'SAY CHEESE',color:'#d8433c',size:.34}]})
+  return [{at:at(-1.7,top,-1),yaw,clip:'photo'},{at:at(1.2,top,.6),yaw:yaw-.2,clip:'wave'},{at:at(3,top,-.2),yaw:yaw-.4,clip:'cheer'}]
+}
+
 export function mall(ctx) {
   const {air}=ctx, s=new Mason(12000), shopfront=new Mason(5000)
   machine(ctx,s); for(const k of [0,1])escalators(ctx,s,k)
-  const drinkers=coffee(ctx,s), patients=therapy(ctx,s), sort=sorting(ctx,shopfront), ride=[riders(0),riders(1)]
+  const drinkers=coffee(ctx,s), patients=therapy(ctx,s), sort=sorting(ctx,shopfront), ride=[riders(0),riders(1)], smile=snapper(ctx,shopfront)
   ctx.place(s,0,0,0); ctx.place(shopfront,0,0,0)
   // Lunch at the long tables under the galleries.
   const lunch=[[0,-72],[0,-23],[0,76],[1,-72],[1,-23]].flatMap(([k,z],i)=>both.map((q,j)=>({at:wing(k)(front(z)-3.2+q*2.05,14.05,z+.7*(j?1:-1)),yaw:k*PI-q*PI/2,clip:(i+j)%2?'eat':'toastsit'})))
@@ -231,7 +244,7 @@ export function mall(ctx) {
   // Everybody with a view of the claw has an opinion about the claw.
   const seats=[[0,-20],[0,-12],[0,9],[0,-64],[1,-22],[1,-12],[1,9],[1,-3]].map(([k,z],i)=>{ const p=wing(k)(front(z)-1.2,24.05,z); return {p,yaw:Math.atan2(-p[0],heart-p[2]),late:.12*(i*3%5),i} })
   people(ctx,{name:'Westlight',at:[0,19,heart],near:170,far:290,seed:241,looks:10,wear:['dark','long','bare','bags'],some:['bags'],cast:28,
-    spots:[...lunch,...drinkers,...patients,{at:[-31,24.05,heart+4.4],yaw:PI/2+.4,clip:'six',tempo:.7}],
+    spots:[...lunch,...drinkers,...patients,...smile,{at:[-31,24.05,heart+4.4],yaw:PI/2+.4,clip:'six',tempo:.7}],
     loops:[line(0,upstairs,4,24.05),line(1,upstairs,4,24.05),line(0,pavement,4,13.8),line(1,pavement,4,13.8)],
     act(t,crowd) {
       for(const one of ride)one(t,crowd)

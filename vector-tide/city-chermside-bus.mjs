@@ -292,10 +292,12 @@ export function interchange(ctx) {
   // Two of them have tickets. They come out of the tower, wait and get on.
   const boards=[0,1].map(i=>script([[0,331+i*3.4,120.6,'phone',.2],[2+i*.9,331+i*3.4,120.6,'walk'],[4.4+i*1.1,337.4,126.4,'idle'],[4.5+i*1.1,303,118,'idle'],[18.6+i*1.4,303,118,'walk'],[20.4+i*1.4,310.5,117.4,'walk'],[26+i*1.2,331+i*3.4,120.6,'phone',.2],[32,331+i*3.4,120.6,'phone',.2]]))
   const bench=(x,z,d,yaw)=>({at:[x,y+.1,z-1.5*d-4],yaw,clip:'sit'})
-  people(ctx,{name:'Interchange',at:[300,deck+3,116],seed:149,looks:9,near:170,far:290,wear:['dark','long','fair','bare','cap','bags','pack','skirt'],some:['cap','bags','pack','skirt'],
-    cast:[{wear:['dark','pack'],a:0xff6b4a,b:0x2b3560},{wear:['long','bags'],a:0xffc13d,b:0x2f8f8a},{wear:['cap'],a:0x4f86e8,b:0xc9ad86},{wear:['fair','bare','pack'],a:0x8bcf5a,b:0x5a6d8a},{wear:['long','skirt'],a:0xff8fb1,b:0x6a5fa0},{wear:['dark','bare'],a:0xf6f0e4,b:0x3f5fa8}],
+  // Whoever has given up on the bus walks home along the kerb.
+  const home=[...Array.from({length:6},(_,i)=>ctx.land.edge(.818+.017*i,1,3.8).at),...Array.from({length:6},(_,i)=>ctx.land.edge(.903-.017*i,1,5.6).at)]
+  people(ctx,{name:'Interchange',at:[300,deck+3,116],seed:149,looks:9,near:170,far:290,wear:['dark','long','fair','bare','cap','pack','skirt'],some:['cap','pack','skirt'],
+    cast:[{wear:['dark','pack'],a:0xff6b4a,b:0x2b3560},{wear:['long','pack'],a:0xffc13d,b:0x2f8f8a},{wear:['cap'],a:0x4f86e8,b:0xc9ad86},{wear:['fair','bare','pack'],a:0x8bcf5a,b:0x5a6d8a},{wear:['long','skirt'],a:0xff8fb1,b:0x6a5fa0},{wear:['dark','bare'],a:0xf6f0e4,b:0x3f5fa8}],
     spots:[bench(262,125,1,0),bench(266,125,1,.2),bench(280,125,1,0),bench(319,125,1,0),bench(352.6,125,1,-.2),bench(380,125,1,0),bench(396,125,1,.1),{at:[270,y,121.6],yaw:.3,clip:'talk'},{at:[273,y,122.4],yaw:-1.6,clip:'talk'},{at:[384,y,122],yaw:.2,clip:'phone'},{at:[372,y,122.4],yaw:-.3,clip:'wave'},{at:[227,y,121.4],yaw:.5,clip:'idle'}],
-    loops:[{points:[[204,pad,113.6],[396,pad,113.6],[396,pad,110.6],[204,pad,110.6]],walkers:7}],
+    loops:[{points:home,walkers:7}],
     act(t,crowd) {
       const id=crowd.actors
       for(const i of [0,1]) {

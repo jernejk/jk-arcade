@@ -2,7 +2,7 @@
 // guests are dogs, a library that has had enough of the noise, and a tram that is late.
 import {Mason, clamp, ease, mix, beat, stage} from './city-valley-kit.mjs'
 import {book} from './city-valley-screens.mjs'
-import {TAU, both, frame, crewOf, people, cut, show, plant, shrub, bed, rugs, bunting, parasolOf} from './city-chermside-kit.mjs'
+import {TAU, both, frame, crewOf, people, cut, show, plant, bed, rugs, bunting} from './city-chermside-kit.mjs'
 
 const {sin, cos, abs, max, min, floor, PI, atan2} = Math
 const cream=0xfff6e4, coral=0xff6b4a, gold=0xffc13d, teal=0x2fa5a8, navy=0x2b3560, red=0xd8433c, plum=0x8f6bd0, wood=0x9a623c, dark=0x3a2c30, tan=0xd9964e, steel=0xaeb6c4, brass=0xe8b04a
@@ -61,7 +61,7 @@ function kennel(ctx) {
   for(const [u,w] of [[-40,31],[40,8],[14,31]]) { const p=at(u,0,w); bed(s,...p,6,4,yaw,[0xff5f7e,gold,cream]) }
   ctx.place(s,0,0,0)
 
-  const crew=crewOf(ctx,{name:'German Shepherd Club',at:at(0,0,0),yaw,reach:[0,16,4,60]})
+  const crew=crewOf(ctx,{name:'German Shepherd Club',at:at(0,0,0),yaw,reach:[0,16,4,73]})
   const ears=both.map(k=>crew.part(q=>{ const e=k>0?[[-5.4,0],[5.6,-3.4],[3,11.4]]:[[-5.6,-3.4],[5.4,0],[-3,11.4]], n=k>0?[[-3,1.2],[3.8,-1],[2.4,8]]:[[-3.8,-1],[3,1.2],[-2.4,8]]; cut(q,dark,e,0,2.6,0x2c2226); cut(q,0xe79a86,n,1.4,.3) },{at:[k*8.4,26.4,-3]}))
   const eyes=both.map(k=>crew.part(q=>{ q.wheel(0x4a2a1c,0,0,0,1.42,.3,9,'z'); q.block('#ffffff',-.4,.6,.2,.6,.6,.1) },{at:[k*6,20.6,-.45]}))
   // It is a hot evening. The tongue is out.
@@ -142,7 +142,7 @@ function library(ctx) {
   for(const u of [-14,8])bed(s,...at(u,.3,30),7,4,yaw)
   ctx.place(s,0,0,0)
 
-  const crew=crewOf(ctx,{name:'Library',at:at(0,0,0),yaw,reach:[0,22,0,56]})
+  const crew=crewOf(ctx,{name:'Library',at:at(0,0,0),yaw,reach:[0,22,0,58]})
   // Layers of the pop-up book. They stand up one after the other.
   const flaps=[[4,0x4f9a62,[[-12,0],[12,0],[12,3],[7,6],[2,3.4],[-4,7],[-9,3.6],[-12,5]]],[2,0xffd9a0,[[-5,0],[7,0],[7,8],[5.6,8],[5.6,10],[4,10],[4,8],[-1,8],[-1,11],[-3,13.6],[-5,11]]],[-.6,0xff8f6b,[[-11,0],[-6,0],[-6,9],[-8.5,13],[-11,9]]],[-2.4,0xfff3dc,[[-10,8],[10,8],[12,11],[8,14],[2,12.6],[-4,15],[-11,12]]]].map(([z,c,shape])=>crew.part(q=>cut(q,c,shape,0,.3,0xfff6e4),{at:[-27,1,7+z]}))
   // The hero of the story: a very small knight on a very large snail.
@@ -161,7 +161,7 @@ function library(ctx) {
     owl.body.rotation.y=.35*(clamp((turn/1.9+1)/2)*2-1); owl.wings[1].rotation.set(-2.15*hush,0,.1-.62*hush); owl.wings[0].rotation.z=-.08-.03*sin(time*1.7)
   }})
   const child=(i,a)=>({at:at(-33+i%4*3.8,.6,19+floor(i/4)*3.4),yaw:yaw+PI+(i%3-1)*.2,clip:'rug',size:1.9,phase:i*.23,look:{wear:[['dark','bare'],['long','bare'],['fair','bare']][i%3],a}})
-  people(ctx,{name:'Library people',at:at(-6,4,16),near:210,far:380,seed:167,looks:9,wear:['dark','long','fair','bare','cap','book'],some:['cap'],
+  people(ctx,{name:'Library people',at:at(-6,4,16),near:210,far:380,seed:167,looks:9,wear:['dark','long','fair','bare','book'],some:[],
     spots:[...[0,1,2,3,4,5,6].map(i=>child(i,[coral,gold,teal,0xff8fb1,0x8bcf5a,plum,0x4f86e8][i])),{at:at(-38,.6,14.4),yaw:yaw+.9,clip:'tell',look:{wear:['long','book'],a:0xf6f0e4,b:plum}},
       ...[[-12,4,13.6],[-5,3,15.6],[3,5,11.4],[9,3,15.8],[15,4,13.4],[19,2,18]].map(([u,k,w],i)=>({at:at(u,.6+k*.5-.5,w),yaw:yaw+.3*sin(i*2),clip:i===3?'phone':'read',size:2.6,look:i===3?undefined:{wear:[['dark','book'],['long','bare','book'],['fair','book']][i%3],a:[teal,gold,coral,plum,red,0x8bcf5a][i]}})),
       {at:at(24,.6,24),yaw:yaw+.8,clip:'idle'},{at:at(0,.6,27),yaw:yaw+PI,clip:'talk'}]})

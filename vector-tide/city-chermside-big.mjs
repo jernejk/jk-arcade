@@ -108,7 +108,7 @@ function surprise(ctx,s) {
     q.face(cream,...Array.from({length:m},(_,i)=>p(rings.at(-1),i)))
     // A ribbon, because somebody paid for this.
     for(let i=0;i<m;i++)q.face(0xe23a4e,p([11.2,6.95,6.3],i),p([11.2,6.95,6.3],i+1),p([13.2,6.75,6.1],i+1),p([13.2,6.75,6.1],i))
-    for(const k of both) { q.hull(0xf0566a,[[k*.4,11.4,7.4],[k*.4,13,7.4],[k*4.6,14.6,8],[k*4.6,10.4,8]],[[k*.4,11.4,8.3],[k*.4,13,8.3],[k*4.2,14.1,9.2],[k*4.2,10.9,9.2]].map(v=>v)); q.face(0xe23a4e,[k*.2,11.6,8.2],[k*1.4,11.6,8.1],[k*2.8,6.6,9.2],[k*1.4,6.4,9.2]); q.face(0xe23a4e,[k*1.4,6.4,9.2],[k*2.8,6.6,9.2],[k*1.4,11.6,8.1],[k*.2,11.6,8.2]) } q.block(0xb92c40,0,12.2,8.3,1.5,2,1.2)
+    for(const k of both) { q.hull(0xf0566a,[[k*.4,11.4,7.4],[k*.4,13,7.4],[k*4.6,14.6,8],[k*4.6,10.4,8]],[[k*.4,11.4,8.3],[k*.4,13,8.3],[k*4.2,14.1,9.2],[k*4.2,10.9,9.2]]); q.face(0xe23a4e,[k*.2,11.6,8.2],[k*1.4,11.6,8.1],[k*2.8,6.6,9.2],[k*1.4,6.4,9.2]); q.face(0xe23a4e,[k*1.4,6.4,9.2],[k*2.8,6.6,9.2],[k*1.4,11.6,8.1],[k*.2,11.6,8.2]) } q.block(0xb92c40,0,12.2,8.3,1.5,2,1.2)
   },{on:turn})
   const bill=crew.part(q=>{ q.beam(0x3a2c38,[0,0,0],[0,-.6,3.2],1.7,1.5,false); q.beam(0x3a2c38,[0,-.6,3.2],[0,-3,6],1.4,1.2,false); q.beam(0x2a2030,[0,-3,6],[0,-6.4,7.6],1.1,.9) },{on:turn,at:[0,20.9,2.8]})
   const eyes=crew.part(q=>{ for(const k of both) { q.ball(cream,k*1.35,0,0,.98,7,4); q.ball(ink,k*1.35,-.05,.66,.5,6,3) } },{on:turn,at:[0,22.6,2.95]})
@@ -206,17 +206,18 @@ function lotion(ctx,s) {
   crew.part(q=>{ q.drum(0xffffff,0,16.8,0,2.5,2.5,.8,10,0,1); q.drum(0x2f7fd6,0,17.5,0,3,2.8,2.6,10,0,1); q.hull(0x2f7fd6,[[-1,19.9,-1.6],[1,19.9,-1.6],[1,19.9,4.4],[-1,19.9,4.4]],[[-1,21.2,-1.6],[1,21.2,-1.6],[.8,20.9,4.6],[-.8,20.9,4.6]]) },{on:flask}).scale.setScalar(G)
   const blob=crew.part(q=>q.ball(0xffffff,0,0,0,1.3,8,5),{at:[0,20.2*G,5]}), hat=crew.part(q=>{ q.ball(0xffffff,0,0,0,1.5,8,4,.7); for(const [a,l] of [[.4,1.5],[2.3,1.1],[4.1,1.8]])q.beam(0xffffff,[1.05*cos(a),0,1.05*sin(a)],[1.2*cos(a),-l,1.2*sin(a)],.5,.5) },{at:[-3,4.9,14]})
   crew.finish()
-  // Whoever stands on the cross gets one. The next in line cannot wait.
-  const go=1.5, hit=2.7, to=[-3,4.6,14]
+  // Whoever stands on the cross gets one. The next in line cannot wait. The clock starts
+  // right after the hit, so that the joke is there without motion too.
+  const go=1.5, hit=2.7, late=3.2, to=[-3,4.6,14]
   stage(ctx,{at:[X,Y+10,Z],near:260,far:460,shade:110,cast:[crew],act(time) {
-    const t=beat(time,T)*T, squeeze=pulse(t,.9,1.4,1.55,2.1), u=clamp((t-go)/(hit-go))
+    const t=beat(time,T,late/T)*T, squeeze=pulse(t,.9,1.4,1.55,2.1), u=clamp((t-go)/(hit-go))
     flask.scale.set(1+.05*squeeze,1-.09*squeeze+.03*max(0,sin((t-1.6)*16))*ease(1.5,1.6,t)*(1-ease(1.6,2.8,t)),1+.05*squeeze)
     show(blob,t>go&&t<hit?1+.3*sin(time*20)*.2:0); blob.position.set(mix(0,to[0],u),mix(20.2*G,to[1],u)+16*u*(1-u),mix(5,to[2],u))
     show(hat,t>hit?ease(hit,hit+.12,t)*(1-ease(5.9,6.4,t)):0); hat.scale.y*=1-.4*pulse(t,hit,hit+.05,hit+.1,hit+.4)
   }})
   people(ctx,{name:'Sunscreen queue',at:at(-3,2,14),near:170,far:290,seed:291,looks:7,wear:['dark','long','bare'],cast:5,act(time,crowd) {
     // One leaves white and happy, one gets the next blob, two wait, and one comes up the ramp.
-    const round=floor(time/T), t=time-round*T, up=ease(5.7,6.9,t)
+    const round=floor((time+late)/T), t=time+late-round*T, up=ease(5.7,6.9,t)
     for(let i=-1;i<4;i++) {
       const come=i===3?clamp(1-t/4.8):0, gone=i<0?t/T:0, x=i<0?-6-25*gone:i?-3+4.6*(i-up)+3*ease(.5,1,i-up)+17.2*come:-3-3*up, moves=i<0||come>0||up>0&&up<1
       const clip=moves?'walk':i?['','point','clap','idle'][i]:t<hit?'cheer':t<3.4?'six':'dance', far=max(0,x-18,-16-x)
@@ -262,19 +263,28 @@ function stack(ctx,s) {
   const rail=[-W/2-2.4,D/2-1]; for(const k of both)s.beam(steel,[X+rail[1]*k,Y-1,Z+rail[0]],[X+rail[1]*k,top+2,Z+rail[0]],.5,.5,false)
   const cabin=crew.part(q=>{ q.block(gold,0,.3,0,10.6,.6,3.6); q.block(gold,0,7,0,10.6,.6,3.6); for(const j of both)for(const k of both)q.beam(gold,[j*5,.3,k*1.5],[j*5,7,k*1.5],.4,.4,false) },{at:[0,0,rail[0]]})
   crew.finish()
-  const lift=t=>{ const u=beat(t,24)*8, i=floor(u), v=ease(.45,1,u-i), at=k=>k<4?k:8-k; return LOW+UP*mix(at(i),at(i+1),v)-(at(i)===4||at(i+1)===4?UP*.0:0) }, floorOf=t=>min(lift(t),LOW+3*UP)
+  const lift=t=>{ const u=beat(t,24)*8, i=floor(u), v=ease(.45,1,u-i), at=k=>k<4?k:8-k; return LOW+UP*mix(at(i),at(i+1),v) }, floorOf=t=>min(lift(t),LOW+3*UP)
   stage(ctx,{at:[X,Y+28,Z],near:300,far:520,shade:120,cast:[crew],act(time) {
     cabin.position.y=floorOf(time)
     beasts.forEach(({head,tail},i)=>{ const chew=sin(time*3.1); head.rotation.set(.18+.05*chew+.2*pulse(beat(time,9,i*.3)*9,5,5.6,7,7.6),.4*sin(time*.6+i),.05*chew); tail.rotation.z=.6*sin(time*2.3+i)*(.4+.6*(beat(time,5,i*.4)<.5?1:0)) })
   }})
 
-  // The inspection has started. The queue has too, some time ago.
+  // The inspection has started. The queue has too, some time ago: by now it reaches the
+  // shops, and whoever means it has brought a tent.
   const e=land.edge(.8005,-1,13), to=frame(e.x,e.y,e.z,e.yaw+.5); for(const k of both)s.beam(wood,to(k*3.4,-1,0),to(k*3.4,4,0),.36,.36,false)
   signs.add({w:10,h:4.6,at:to(0,6,.4),yaw:e.yaw+.5,back:.6,px:16,plate:'#fff6e4',rim:'#0f3d4a',lines:[{text:'OPEN HOME',color:'#0f3d4a',font:'wide',size:.38},{text:'THE QUEUE ENDS IN 2031',color:'#d8433c',size:.2}]})
-  const line=Array.from({length:6},(_,i)=>{ const u=i/5, p=[mix(X-22,e.x+7,u),0,mix(Z-6,e.z+6,u)]; return {at:[p[0],land.height(p[0],p[2]),p[2]],yaw:PI/2-.1,clip:['idle','phone','talk','idle','eat','phone'][i]==='eat'?'phone':['idle','phone','talk','idle','eat','phone'][i],tempo:.8} })
+  const line=Array.from({length:13},(_,i)=>{ const q=land.edge(.8028+.0022*i,-1,5.6+.5*sin(i*2.3)); return {at:q.at,yaw:q.along+PI+.35*sin(i*1.9),clip:['idle','phone','talk','phone','idle','wave'][i%6],tempo:.8} })
+  for(const [i,p] of [.8075,.8165,.828].entries()) {
+    const q=land.edge(p,-1,9.8), c=[0xff6b4a,0x2fa5a8,gold][i], w=1.8, h=2.5, l=2.2
+    s.at(q.x,q.y-.1,q.z,q.yaw+.25*(i-1)); for(const k of both)s.quad(c,k*w,0,k*l,k*w,0,-k*l,0,h,-k*l,0,h,k*l)
+    s.tri(cream,-w,0,l,w,0,l,0,h,l); s.tri(ink,-w*.45,0,l+.04,w*.45,0,l+.04,0,h*.7,l+.04); s.tri(cream,w,0,-l,-w,0,-l,0,h,-l); s.at()
+  }
+  // Across the road goes everybody who has a book to return, and three who forgot about it.
+  const kerb=[...Array.from({length:9},(_,i)=>land.edge(.746+.006*i,1,4.4).at),...Array.from({length:9},(_,i)=>land.edge(.794-.006*i,1,6.4).at)]
+  const fans=[0,1,2].map(i=>{ const q=land.edge(.7615+.0012*i,1,3.6+.4*(i%2)); return {at:q.at,yaw:q.yaw+.5-.5*i,clip:['wave','cheer','photo'][i]} })
   const deck=(i,u,w,yaw)=>frame(X,Y+LOW+i*UP+.4,Z,yaw)(u,0,w)
-  people(ctx,{name:'Full stack tenants',at:[X-10,Y+16,Z],near:170,far:290,seed:293,looks:8,wear:['dark','long','bare','apron'],cast:1,
-    spots:[...line,{at:deck(0,2,D/2+1.2,-PI/2),yaw:-PI/2,clip:'serve',look:{wear:['dark','apron']}},{at:deck(0,-3,D/2+1.2,PI/2),yaw:PI/2,clip:'serve',look:{wear:['long','apron']}},{at:deck(1,3,D/2+1.2,-PI/2),yaw:-PI/2,clip:'phone'},{at:deck(1,3,D/2+1.2,PI/2),yaw:PI/2,clip:'point'},{at:deck(3,3.4,D/2+1.2,-PI/2),yaw:-PI/2,clip:'wave'},{at:deck(3,3.4,D/2+1.2,PI/2),yaw:PI/2,clip:'wave'}],
+  people(ctx,{name:'Full stack tenants',at:[X-10,Y+16,Z],near:170,far:290,seed:293,looks:8,wear:['dark','long','bare','apron'],cast:1,loops:[{points:kerb,walkers:5}],
+    spots:[...line,...fans,{at:deck(0,2,D/2+1.2,-PI/2),yaw:-PI/2,clip:'serve',look:{wear:['dark','apron']}},{at:deck(0,-3,D/2+1.2,PI/2),yaw:PI/2,clip:'serve',look:{wear:['long','apron']}},{at:deck(1,3,D/2+1.2,-PI/2),yaw:-PI/2,clip:'phone'},{at:deck(1,3,D/2+1.2,PI/2),yaw:PI/2,clip:'point'},{at:deck(3,3.4,D/2+1.2,-PI/2),yaw:-PI/2,clip:'wave'},{at:deck(3,3.4,D/2+1.2,PI/2),yaw:PI/2,clip:'wave'}],
     act(time,crowd) { crowd.stand(3,X,Y+floorOf(time)+.6,Z+rail[0],-PI/2,'phone',crowd.beat('phone',time),2.7) }})
   // Neighbours with one floor each.
   for(const [i,[x,z,yaw]] of [[528,236,2.8],[556,262,3.3],[588,270,3],[624,262,3.4],[506,272,2.9],[566,304,3.1]].entries())hut(s,x,land.ground(x,z),z,yaw,i+61,1.05)
