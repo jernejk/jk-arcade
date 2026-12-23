@@ -25,7 +25,8 @@ for(const [id,scenes] of Object.entries(rivers)){
  stops[id]=stops[id].concat(scenes);
 }
 export const destinations=[0,24,13,14,2,12,4,16,17,10,15,1,3,7,8,9,5,6,11,18,19,20,21,22,23];
-export const place=c=>c.region.split(' · ')[0];
+// Dream Brisbane shares its region with the real town, so it goes by its own name.
+export const place=c=>c.id==='dream'?c.name:c.region.split(' · ')[0];
 export function guideRoute(c){
  const route=itinerary(c,c.tourStops?.(c.base||c)??stops[c.id]);
  // A one-shot story begins at zero, never in the closing scene just because

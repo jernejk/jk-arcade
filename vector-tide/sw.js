@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'd514c2a60e153aa333c6ead6'
+const appVersion = '1e0f1042b9420f28929d49b7'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -827,7 +827,7 @@ const appHashes = {
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
   "tour-brisbane.mjs": "9e7dc9aacab4b09978b087d88a4e8d17",
   "tour-camera.mjs": "1622febd708ac66fd024a1ee1bff2a9d",
-  "tour-guide.mjs": "cc91a13e4bd27cc8faede555ad0b7733",
+  "tour-guide.mjs": "f773735cf335291c01c8b3b154712c92",
   "tour-horizons.mjs": "4e8c9b55fbac24faffa97cd8b1d226e6",
   "tour-world.mjs": "b4c6ebfe0302d6e8ae76584463f88164",
   "tour.css": "555b5c3ffa19d1a57d714ee58c1d4567",
