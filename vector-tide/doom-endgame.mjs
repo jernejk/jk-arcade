@@ -833,6 +833,8 @@ function stages(k,{group,course,scene,sky,camera}){
    tony.userData.helmet.rotation.set(.19*Math.sin(resolve*Math.PI)+.51*after+air.nod,
     .52*(1-resolve)+.24*resolve-.34*after,.06*resolve+.2*after);
   }
+  // The body is where it belongs, so the legs can find their feet.
+  if(p>=1.81&&!after){const W=stage.clock.at(p);soaring.sways(W,tonyMount);soaring.stands(W)}
   for(const plate of plates)plate.color.setRGB(1,1-.88*ready,1-.72*ready).multiplyScalar(1-.67*after);
 
   // One set of six stones. Only the inlay crosses the touching wrists.

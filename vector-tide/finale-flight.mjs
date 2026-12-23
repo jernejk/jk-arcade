@@ -76,7 +76,8 @@ const limbs=sides.map(d=>{
  const hip=new Vector3(d*1.12,5.98,0),knee=new Vector3(d*2.6,3.43,d*1.25+1.09),sole=new Vector3(d*2.6,.12,d*1.25+.33);
  const thigh=knee.clone().sub(hip),shin=sole.clone().sub(knee),turn=(from,to)=>new Quaternion().setFromUnitVectors(from.clone().normalize(),new Vector3(...to).normalize());
  const upper=turn(thigh,[-d*.03,-1,d>0?.3:.03]),boot=turn(shin,[-d*.02,-1,d>0?-.74:-.3]);
- return {hip,thigh,shin,upper,lower:upper.clone().invert().multiply(boot)};
+ // `down`: from the knee to the middle of the sole, `tread`: that middle, on the ground.
+ return {hip,thigh,shin,upper,lower:upper.clone().invert().multiply(boot),down:new Vector3(0,-3.43,-.76),tread:new Vector3(d*2.6,0,d*1.25+.33)};
 });
 // How closed they are: he opens them again when the ground comes up.
 const closed=p=>p<1.8?1-ramp(p,1.7815,1.796):0;
@@ -87,6 +88,26 @@ function sole({hip,thigh,shin,upper,lower},w,out){
  return out.add(leg.copy(shin).applyQuaternion(bent.multiply(low)));
 }
 const shoulders=sides.map(d=>new Vector3(d*4.3,10.9,-.3));
+
+// With the stones in his hand he turns away from the one who had them, and then, slowly, to the
+// one who comes. His feet do not turn with him like on a plate. A sole stays where it is until it
+// takes its step, one after the other, and he leans over the one that stands.
+// Each step: the second it leaves the ground, the second it is down, which way it points then.
+const lands=1.34,treads=[[[71.89,72.4,.38],[74.2,74.9,-.16]],[[72.42,73,.38],[75.6,76.3,-.16]]];
+// The step that foot `i` is in at that second, or how it stands: from which heading to which, and
+// how far along it is.
+const pace={from:0,to:0,u:0};
+function tread(i,S){
+ pace.from=pace.to=lands;pace.u=0;
+ for(const [lifts,down,to] of treads[i]){
+  if(S<=lifts)break;
+  pace.from=pace.to;pace.to=to;pace.u=clamp((S-lifts)/(down-lifts));
+  if(pace.u<1)return pace;
+  pace.from=to;pace.u=0;
+ }
+ return pace;
+}
+const whole=new Quaternion(),half=new Quaternion(),back=new Quaternion(),tip=new Quaternion(),knee=new Vector3(),joint=new Vector3(),rest=new Vector3(),onto=new Vector3(),side=new Vector3(1,0,0);
 
 // --- what the shaders share -----------------------------------------------------------------
 
@@ -346,8 +367,40 @@ export function theFlight(snap,{course,stage,tony}){
   legs(p){
    const w=closed(p);
    for(const [i,{hip,hinge}] of tony.userData.legs.entries()){
+    hinge.position.copy(limbs[i].thigh);
     if(w){hip.quaternion.copy(still).slerp(limbs[i].upper,w);hinge.quaternion.copy(still).slerp(limbs[i].lower,w)}
     else{hip.quaternion.identity();hinge.quaternion.identity()}
+   }
+  },
+  // Whoever lifts a foot has his weight over the other one. Moves `mount`, the place he stands at.
+  sways(S,mount){
+   for(const i of [0,1]){
+    const {to,u}=tread(i,S);
+    if(!u)continue;
+    const w=sin(PI*u)**2*size;
+    mount.position.addScaledVector(rest.copy(limbs[1-i].tread).applyAxisAngle(up,to),.09*w).y-=.08*w;
+   }
+  },
+  // On the ground, when the body is where it will be drawn: the soles stay down and flat, and
+  // the knees go where the soles want them. What a thigh lacks for that is a hand's breadth.
+  stands(S){
+   const mount=tony.parent;whole.copy(mount.quaternion).multiply(tony.quaternion);back.copy(whole).invert();
+   const faces=mount.rotation.y+tony.rotation.y;
+   for(const [i,{hip,hinge}] of tony.userData.legs.entries()){
+    const {hip:from,thigh,down,tread:on}=limbs[i],{from:a,to:b,u}=tread(i,S),w=soft(u),yaw=a+(b-a)*w,high=sin(PI*u)**2;
+    // From the hip to the knee: over the place that the sole leaves, over the one it goes to, and
+    // on the way from one to the other, which goes up and out and not straight through him. The
+    // shin hangs back a little while the foot is off the ground.
+    rest.copy(mount.position).sub(landing).add(tony.position).divideScalar(size).add(knee.copy(from).applyQuaternion(whole));
+    joint.copy(on).sub(down).applyAxisAngle(up,a).sub(rest);onto.copy(on).sub(down).applyAxisAngle(up,b).sub(rest);
+    const near=joint.length(),long=near+(onto.length()-near)*w;
+    joint.normalize().lerp(onto.normalize(),w).setLength(long);
+    joint.y+=high;joint.setLength(long);
+    tip.setFromAxisAngle(up,(faces+yaw)/2);
+    bent.setFromUnitVectors(rest.copy(thigh).applyQuaternion(tip).normalize(),joint.divideScalar(long)).multiply(tip);
+    hip.quaternion.copy(back).multiply(bent);
+    hinge.position.copy(thigh).multiplyScalar(long/thigh.length());
+    hinge.quaternion.copy(bent.invert()).multiply(half.setFromAxisAngle(up,yaw)).multiply(tip.setFromAxisAngle(side,.3*high));
    }
   },
   // Call it last, when he is where he will be drawn.
