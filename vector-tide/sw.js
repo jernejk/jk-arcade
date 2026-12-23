@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'b7097f21ae847d7ca0e79090'
+const appVersion = '831e780408045771f48c914c'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -951,8 +951,9 @@ const musicHashes = {
 // import() in it, for a story, and the title waits for that one too. So a page
 // needs the files of its own release only while it loads, and a page that is
 // still loading when a newer release takes over starts again (see index.html).
-// That is why nobody here has to remember which page came from which release,
-// and why a release can clear away the ones before it as soon as it is in charge.
+// A worker answers with its own code even when it has to ask the host for a
+// missing file. Only a new page can start on a different release. Nobody has
+// to remember which page came from which release, just which one is in use.
 
 const app = prefix + 'app-' + appVersion
 const music = prefix + 'music-' + musicVersion
@@ -1037,27 +1038,36 @@ async function stock(name, others, needed) {
     })
     const stored = new Set((await (await caches.open(name)).keys()).map(request => request.url))
     if (urls.every(url => stored.has(url))) return
-    if (needed) break
+    // Never tear down a shared cache. What it hides was missing offline
+    // already, and while online the host can still supply it.
+    if (needed) return
     await caches.delete(name)
   }
   throw new Error('This storage loses files')
 }
 
-// The last thing an installation stores. It says that all of a release is here,
-// and names the album that goes with it.
-const whole = scope + '?whole'
+// Only the worker that takes over may leave this note. A new album can finish
+// installing without ever playing, and it shares the app with the old one.
+const used = scope + '?used'
 
-// needed: the caches of releases that are whole, one of which is in use.
-// spare: what installations that were cut short have left behind.
+// An old release that couldn't be cleared away last time can make room now,
+// just like an installation that was cut short.
 async function survey() {
   const names = (await caches.keys()).filter(kind), needed = new Set()
   const spare = () => names.filter(name => !needed.has(name) && !own(name))
   if (!self.registration.active) return { names, needed, spare: spare() }
   try {
+    let latest
     for (const name of names) {
-      const album = kind(name) === 'app' && await read(name, whole)
-      if (album) needed.add(name).add(await album.text())
+      const note = kind(name) === 'app' && await read(name, used)
+      if (!note) continue
+      const entry = JSON.parse(await note.text())
+      if (!Number.isFinite(entry.time) || kind(entry.app) !== 'app' || kind(entry.music) !== 'music') {
+        throw new Error('Unreadable release note')
+      }
+      if (!latest || entry.time > latest.time) latest = entry
     }
+    if (latest) needed.add(latest.app).add(latest.music)
   } catch {
     return { names, needed: new Set(names), spare: [] } // When in doubt, everything stays.
   }
@@ -1092,7 +1102,6 @@ async function precache() {
     for (const name of [app, music]) {
       await stock(name, names.filter(other => other !== name && kind(other) === kind(name)), needed.has(name))
     }
-    await store(app, whole, music)
   } catch (error) {
     // Everything that has arrived is of this release, so the next try goes on
     // from here. Where the room has run out, make some again.
@@ -1107,9 +1116,18 @@ async function precache() {
 self.addEventListener('install', event => event.waitUntil(precache()))
 
 async function activate() {
-  // What cannot be deleted today goes with the next release. The game starts either way.
+  const note = JSON.stringify({ app, music, time: Date.now() })
+  const saved = await store(app, used, note).then(() => true, () => false)
   const names = await caches.keys().catch(() => [])
-  for (const name of names) if (kind(name) && !own(name)) await caches.delete(name).catch(() => {})
+  for (const name of names) if (kind(name) && !own(name)) {
+    // A cache left behind mustn't name itself as the one in use if the new
+    // copy of the note ever goes missing.
+    if (!await caches.delete(name).catch(() => false) && kind(name) === 'app') {
+      await store(name, used, note).catch(() => {})
+    }
+  }
+  // There may have been room for the game but not for its note.
+  if (!saved) await store(app, used, note).catch(() => {})
   await self.clients.claim()
 }
 
@@ -1133,12 +1151,30 @@ function song(body, range) {
   return new Response(body.slice(start, end + 1), { status: 206, headers })
 }
 
-let gone = false // Whether the copy on this device had to go.
+// A damaged document can't ask for another copy of itself. Start a fresh
+// visit from the host, without disturbing other tabs or the arcade's worker.
+// If even that visit comes back here, leave the next try to the player.
+const again = `<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vector Tide</title><link rel="icon" href="data:,">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#0b1125;color:white;font:18px system-ui}
+a{display:inline-block;line-height:48px;padding:0 18px;color:#83edff}
+</style>
+<main>Vector Tide<br><a href="./">Try again</a></main>
+<script>
+(async () => {
+  const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload'
+  try {
+    const game = await navigator.serviceWorker.getRegistration()
+    if (game?.scope === new URL('./', location.href).href) await game.unregister()
+  } catch {}
+  if (!reload) location.reload()
+})()
+</script>`
 
-// There is a hole in the copy on this device. The host can fill it as long as it
-// has the same release. If it has moved on, what it sends does not fit the files
-// here. Then all of them go, and pages play from the host until the next release
-// is installed. A cache that is gone needs no note that says so.
+// The host can fill a hole only for as long as it has this release. A page
+// that already has some of our code must never get the rest from another one.
 async function mend(url, page) {
   const response = await fetch(new Request(url, { cache: 'reload' }))
   if (response.status !== 200) return response
@@ -1147,21 +1183,17 @@ async function mend(url, page) {
     await store(app, url, blob).catch(() => {})
     return answer(url, blob)
   }
-  gone = true
-  await caches.delete(app).catch(() => {})
-  // A page can start with this. Another file belongs to a page that already has
-  // some of ours: it misses one and loads itself once more.
-  return page ? answer(url, blob) : Response.error()
+  return page ? answer(scope + 'index.html', again) : Response.error()
 }
 
 async function serve(request, url, name) {
-  const page = request.mode === 'navigate', kept = gone && name === app ? undefined : await find(name, url)
+  const page = request.mode === 'navigate', kept = await find(name, url)
   if (name === music) return kept ? song(kept, request.headers.get('Range')) : fetch(request)
-  // Other files that are damaged make themselves heard, and the page can offer
-  // to try again. Without a sound page there is nobody to do that.
-  if (kept && (!page || await genuine(url, kept).catch(() => false))) return answer(url, kept)
-  if (page || !gone && await caches.has(app).catch(() => false)) return mend(url, page)
-  return fetch(request)
+  // An empty main module is valid JavaScript. Like an empty document it
+  // would leave nobody to notice a failure and offer to try again.
+  const check = page || url === scope + 'main.mjs'
+  if (kept && (!check || await genuine(url, kept).catch(() => false))) return answer(url, kept)
+  return mend(url, page)
 }
 
 self.addEventListener('fetch', event => {
