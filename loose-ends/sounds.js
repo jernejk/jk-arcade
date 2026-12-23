@@ -321,7 +321,7 @@ export const hear = {
   hint() { for (const i of [0, 1]) ring('harp', music.rung(4 + i * 2, 62), {at: sound.now() + i * .11, gain: .24, long: 1.8}); },
   // There is no way on from here.
   wrong() { const {root, fifth} = music.chord; run = 0; ring('gtr', fifth + 13, {gain: .3, long: .32}); ring('gtr', root + 12, {at: sound.now() + .19, gain: .32, long: .8}); },
-  finish(play, small) { void play; sound.play('glaze', {rate: small ? 1.45 : 1, cut: small ? .95 : 1.9}); sound.play('china', {delay: small ? 1.0 : 1.72}); if (small) for (let i = 0; i < 8; i++) ring(i < 4 ? 'uke' : 'harp', music.rung(i, 62), {at: sound.now() + .05 + i * .1, gain: .22, long: 1.4, pan: i * .1 - .35}); },
+  finish(small) { sound.play('glaze', {rate: small ? 1.45 : 1, cut: small ? .95 : 1.9}); sound.play('china', {delay: small ? 1.0 : 1.72}); if (small) for (let i = 0; i < 8; i++) ring(i < 4 ? 'uke' : 'harp', music.rung(i, 62), {at: sound.now() + .05 + i * .1, gain: .22, long: 1.4, pan: i * .1 - .35}); },
   // A sewing button for every score.
   button(i) { sound.play('button', {pick: i % 3}); ring('harp', [76, 79, 84][i % 3] + (NAMES.indexOf(music.name) % 2 ? -1 : 0), {at: sound.now() + .02, gain: .28, long: 2}); },
   unlock() { sound.duck('music', .4, 1.6); const t = sound.now() + .04; for (let i = 0; i < 15; i++) ring('harp', music.rung(i, 60), {at: t + i * .052 - i * i * .0007, gain: .16 + i * .008, long: 2.2, pan: i * .08 - .55}); music.strum(music.chord, {at: t + .86, gain: .24, long: 2.2, slow: .02, bus: 'sfx'}); },

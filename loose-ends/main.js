@@ -3,11 +3,11 @@ import {$, calm, debug, h, offline, share, watchSafeBox} from './kit/page.js';
 import {Timeline, clamp, ease, mix, seeded, smooth} from './kit/motion.js';
 import {dayKey, isDay} from './kit/store.js';
 import {BODIES, SHELVES, thingOf} from './bodies.js';
-import {WEEK, number, weekday} from './days.js';
+import {FIRST_DAY, WEEK, number, weekday} from './days.js';
 import {fold, playPlaces} from './layout.js';
 import {kindsOf} from './ropes.js';
 import {ALONE, DONE, OPENS, STRAIGHT, WINDINGS, buttons, idOf, isKnot, nextKnot, openSave, totals} from './save.js';
-import {allDone, basketCard, calendar, figureCard, howToPlay, longDay, many, opened, outdated, ropeRoom, settings, twistCard} from './sheets.js';
+import {allDone, basketCard, calendar, figureCard, howToPlay, longDay, many, opened, outdated, ropeRoom, settings, tighter, twistCard} from './sheets.js';
 import {Stage, linear} from './stage.js';
 import {Play} from './play.js';
 import {Cabinet} from './cabinet.js';
@@ -176,11 +176,35 @@ function pulled(i, events) {
   data.sum.cords += cords;
   data.sum.spools += spools;
   $('#undo').classList.remove('wanted');
-  remember();
+  if (play.knot.done) book(); else remember();
   count();
   const kind = play.kinds[play.knot.cords[i].kind].name, wound = events.some(e => e.type === 'wind' && e.cord === i);
   say(`${kind} cord ${wound ? 'on a spool' : 'on a peg'}${spools ? ', spool full' : ''}. ${play.left} left.`);
   if (!play.knot.done) music.part(1 - play.left / play.knot.cords.length);
+}
+// How many knots of a winding went straight through, and how many of those mean that it is time for the next one.
+const EASY = [3, 6], smoothly = w => Object.entries(data.done).filter(([id, r]) => id.endsWith('-' + w) && r.s === 7).length;
+// The last cord has been pulled and still flies. It counts already, whatever happens to the page now.
+function book() {
+  const {job, backs, hints, knot} = play, {trip} = data;
+  if (job.mode === 'basket') {
+    trip.score += knot.cords.length;
+    trip.steps = Math.min(99, trip.steps + MORE);
+    trip.n++;
+    trip.log = '';
+  } else {
+    const kept = job.mode === 'day' ? data.days : data.done, was = kept[job.id]?.s ?? 0, before = totals(data), shelf = job.mode === 'shelf';
+    job.got = DONE | (hints ? 0 : ALONE) | (backs ? 0 : STRAIGHT);
+    kept[job.id] = {s: was | job.got};
+    delete data.open[job.id];
+    first('learn');
+    const now = totals(data);
+    job.fresh = shelf && ![0, 1, 2].some(w => w !== job.w && data.done[idOf(job.on, w)]) && !was;
+    job.opens = shelf ? SHELVES.findIndex((s, i) => i && before.shelves[i - 1].figures < OPENS && now.shelves[i - 1].figures >= OPENS && !before.shelves[i].figures) : -1;
+    job.last = shelf && before.knots < 108 && now.knots === 108;
+    job.up = shelf && job.w < 2 && !data.told.includes('up' + (job.w + 1)) && smoothly(job.w) >= EASY[job.w] ? job.w + 1 : 0;
+  }
+  save.flush();
 }
 let holding = 0, rolling = 0;
 // One step back. Kept down, it goes on.
@@ -227,21 +251,13 @@ function dead() {
 
 // ---------------------------------------------------------------- the last cord
 async function finish() {
-  const {job, backs, hints, knot} = play;
+  const {job, knot} = play;
   if (moving) return;
   quiet();
   play.stop();
   if (job.mode === 'basket') { nextFigure(); return; }
-  const got = DONE | (hints ? 0 : ALONE) | (backs ? 0 : STRAIGHT), kept = job.mode === 'day' ? data.days : data.done, was = kept[job.id]?.s ?? 0, before = totals(data);
-  kept[job.id] = {s: was | got};
-  delete data.open[job.id];
-  first('learn');
-  save.flush();
-  job.fresh = job.mode === 'shelf' && ![0, 1, 2].some(w => w !== job.w && data.done[idOf(job.on, w)]) && !was;
-  job.opens = job.mode === 'shelf' ? SHELVES.findIndex((s, i) => i && before.shelves[i - 1].figures < OPENS && totals(data).shelves[i - 1].figures >= OPENS && !before.shelves[i].figures) : -1;
-  job.last = job.mode === 'shelf' && before.knots < 108 && totals(data).knots === 108;
   moving = true;
-  hear.finish(play);
+  hear.finish();
   music.finish(1.9);
   await reveal(1.9);
   go('between');
@@ -249,7 +265,7 @@ async function finish() {
   play.risen = true;
   play.area = places.hero;
   play.drift = calm.matches ? 0 : .34;
-  result(job, got, knot);
+  result(job, job.got, knot);
   go('done');
   moving = false;
 }
@@ -270,10 +286,10 @@ function result(job, got, knot) {
   score.replaceChildren(...[[DONE, 'Unwound'], [ALONE, 'No hints'], [STRAIGHT, 'No going back']].map(([bit, text]) => h('li', {}, h('i', {class: 'sew' + (got & bit ? ' on' : '')}), text)));
   [.5, .78, 1.06].forEach((at, i) => { if (got >> i & 1) words.after(at, () => hear.button(i)); });
   line.textContent = `${many(knot.cords.length, 'cord')} on ${many(knot.line.length, 'spool')}${all ? ', straight through' : ''}. ${own ? '' : 'It was the ' + on.toLowerCase() + '.'}`.trim();
-  const next = own ? nextKnot(data, {after: job.id}) : null, tighter = own && job.w < 2 && !data.done[idOf(job.on, job.w + 1)];
+  const next = own ? nextKnot(data, {after: job.id}) : null, more = own && job.w < 2 && !data.done[idOf(job.on, job.w + 1)];
   row.replaceChildren(...[
     plate('Shelves', () => away(job)),
-    own ? tighter && plate(WINDINGS[job.w + 1].name, () => away(job, idOf(job.on, job.w + 1)), '', 'This one') : plate('Share', () => shareDay(job.day)),
+    own ? more && plate(WINDINGS[job.w + 1].name, () => away(job, idOf(job.on, job.w + 1)), '', 'This one') : plate('Share', () => shareDay(job.day)),
     own ? next ? plate(BODIES[next.id.split('-')[0]].name, () => away(job, next.id), 'main', 'Next' + (next.id.endsWith(String(job.w)) ? '' : ' · ' + WINDINGS[next.id.at(-1)].name)) : plate('Today', () => away(job, 'today'), 'main') : plate('Shelves', () => away(job), 'main'),
   ].filter(Boolean).filter((b, i, list) => own || i > 0 || list.length < 3));
   say(`${title.textContent}. ${many(buttons(got), 'button')}. ${line.textContent}`);
@@ -291,7 +307,12 @@ async function away(job, next = null) {
     if (await opened(shelf) === 'go') { await home({hop: job.fresh ? job.on : null}); await moves.after(job.fresh ? .9 : .2); cabinet.show(SHELVES[shelf].things[0], {smooth: !calm.matches}); return; }
   }
   if (next === 'today') { await home(); today(); return; }
-  if (next) { await sink(); playKnot(next); return; }
+  if (next) {
+    if (job.up && first('up' + job.up) && next.endsWith('-' + job.w)) { const up = nextKnot(data, {after: idOf(job.on, job.up)}); hear.card(); if (up && await tighter(job.up, up.id.split('-')[0]) === 'go') next = up.id; }
+    await sink();
+    playKnot(next);
+    return;
+  }
   home({hop: job.fresh ? job.on : null});
 }
 
@@ -333,13 +354,8 @@ async function basket() {
 // Into the basket with it, and the next one lands on the table.
 async function nextFigure() {
   const {trip} = data;
-  trip.score += play.knot.cords.length;
-  trip.steps = Math.min(99, trip.steps + MORE);
-  trip.n++;
-  trip.log = '';
-  save.flush();
   moving = true;
-  hear.finish(play, true);
+  hear.finish(true);
   await reveal(1);
   count();
   toast(`${many(trip.score, 'cord')} in the basket · ${MORE} more steps`);
@@ -586,13 +602,13 @@ async function start() {
     if (!data.last) $('#scroll').scrollTop = 0;
     go('home');
     music.start({shelf: data.shelf, mode: 'home', part: 0});
-    if (at === 'today') today(); else if (at === 'basket') basket(); else if (at.startsWith('day-') && isDay(at.slice(4)) && at.slice(4) <= dayKey() && number(at.slice(4)) >= 0) playDay(at.slice(4));
+    if (at === 'today') today(); else if (at === 'basket') basket(); else if (at.startsWith('day-') && isDay(at.slice(4)) && at.slice(4) <= dayKey() && at.slice(4) >= FIRST_DAY) playDay(at.slice(4));
   }
   if (!save.works) unsaved();
   if (save.newer) outdated();
   root.dataset.ready = '';
   loadSounds();
 }
-if (debug) globalThis.__looseEnds = {data, save, get stage() { return stage; }, get play() { return play; }, get view() { return view; }, get moving() { return moving; }, get knots() { return knots; }, get year() { return year; }, playKnot, playDay, home, theYear, back, hint, smooth, get still() { return !moving && !!play && !play.show.busy && !moves.busy; }};
+if (debug) globalThis.__looseEnds = {data, save, sound, music, get stage() { return stage; }, get play() { return play; }, get view() { return view; }, get moving() { return moving; }, get knots() { return knots; }, get year() { return year; }, playKnot, playDay, home, theYear, back, hint, smooth, get still() { return !moving && !!play && !play.show.busy && !moves.busy; }};
 offline();
 start();

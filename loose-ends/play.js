@@ -1,7 +1,7 @@
 // One knot on the table. Fingers and keys turn the figure and pull the cords, the rules answer, the show follows.
 import {buzz} from './kit/page.js';
 import {chase, clamp, ease, mix} from './kit/motion.js';
-import {Knot, ROOM} from './rules.js';
+import {Knot} from './rules.js';
 import {read} from './level.js';
 import {figureOf} from './figure.js';
 import {Guide} from './guide.js';
@@ -67,7 +67,7 @@ export class Play {
   // ---------------------------------------------------------------- which cord
   // The cord under a spot of the page: the nearest one that can be seen, up to a fingertip away.
   at(x, y, reach = TIP) {
-    const {show, stage, knot, figure} = this, half = R * stage.F / stage.D, found = [];
+    const {show, stage, knot} = this, half = R * stage.F / stage.D, found = [];
     for (let i = 0; i < knot.cords.length; i++) {
       if (!knot.alive[i] || !show.there[i]) continue;
       const {line, step, length} = show.tracks[i], last = Math.min(line.length / 6 - 1, Math.round((length + .1) / step));
@@ -82,7 +82,6 @@ export class Play {
     }
     // Right on a cord counts first; where two cross, the one in front.
     found.sort((a, b) => a.d - b.d || a.deep - b.deep);
-    void figure;
     return found[0]?.i ?? -1;
   }
   // Is anything of the figure between a point on it and the eye?
@@ -301,4 +300,3 @@ export class Play {
   get moving() { return this.stale || this.show.dirty; }
   draw() { this.camera(); this.stale = false; this.show.draw(); }
 }
-void ROOM;
