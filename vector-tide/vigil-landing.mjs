@@ -105,9 +105,11 @@ export function earthen(scene){
  for(let i=0;i<tint.count;i++)if(next()<.62)tint.setXYZ(i,.6,.41,.22);else tint.setXYZ(i,.46,.31,.18);
 }
 // The rings in the grass and on the ground, and the light of the braking flames on both. The
-// flames go down with the hull, so the broken ground glows until it stands still.
+// flames go down with the hull, so the broken ground glows until it stands still. Every ring
+// on these fields has the colour of dust with light in it.
+export const dust=[.42,.27,.15];
 export function ripples(stage){
- return all.map(f=>{const {x,z}=stage.flat(f.q,f.x);return {at:stage.clock.at(f.hit),x,z,speed:pace,life:1.55,power:1.7*f.power}});
+ return all.map(f=>{const {x,z}=stage.flat(f.q,f.x);return {at:stage.clock.at(f.hit),x,z,speed:pace,life:1.55,power:1.7*f.power,rgb:dust}});
 }
 export function glows(stage){
  return all.map((f,i)=>{const p=new T.Vector3(),deep=f.rest>f.hit;stage.ground.place(f.q,f.x,p);return {at:stage.clock.at(f.hit)-1.4,until:stage.clock.at(f.rest)+.5,life:1,x:p.x,y:p.y+(deep?9:3),z:p.z,radius:deep?54:46,rgb:[1,.52,.16],power:deep?1.2:1.3,seed:i*2.1,high:null,sink:0,drift:0,beam:null}});

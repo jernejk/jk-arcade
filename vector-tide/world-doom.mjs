@@ -241,6 +241,9 @@ export function highwayToDoom(context,spoilers=false){
  const front=context.scene?weather(context):null,verge=context.scene?wayside(context):null;
  if(context.scene)batch(oldLayer);
  oldLayer.userData.dynamic=true;
+ // The mountains hide the city of the chapters after the mine for as long as the road runs
+ // through the valley, and the cavern until the road turns towards it.
+ const beyond=['Receding Manhattan skyline · 2',...[1,2,3].map(i=>'Sinking workshop skyline · '+i)].map(name=>oldLayer.getObjectByName(name));
  return (t,dt,trigger)=>{
   const absolute=Math.max(0,(trigger?.s??0)/context.course.length),p=absolute%1;
   const isHeist=absolute>=1&&absolute<2;
@@ -250,12 +253,13 @@ export function highwayToDoom(context,spoilers=false){
   if(branchRoad){branchRoad.visible=isHeist;originalDeck.visible=!isHeist;originalMarkers.visible=!isHeist;}
   if(isHeist&&memorial.visible)lift(t,p);
 
-  mineLayer.visible=absolute<1;
+  mineLayer.visible=absolute<1&&p>.44;
   if(oldLayer.visible){
    city(t,p);lift(t,p);hills.update(t,p);
    if(mineLayer.visible){mine(t,p);exit(t,p);}
    returning(t,absolute<1?p:0);
    gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);
+   if(p>.41&&p<.72)for(const far of beyond)far.visible=false;
   }
   grade(absolute>=2?1:p,t!==0,absolute);
   air(t,absolute>1?1:p,trigger?.ride);lapse(t,absolute);battle(t,absolute);

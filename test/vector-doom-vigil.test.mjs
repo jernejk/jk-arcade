@@ -331,11 +331,44 @@ test('one frame of the fields stays inside its budget of draws and triangles',t=
    if(draws>most){most=draws;where=i/1000}if(triangles>faces){faces=triangles;at=i/1000}
   }
   notes.push(`${aspect.toFixed(2)}: ${most} draws at ${where}, ${Math.round(faces)} triangles at ${at}`);
-  // The renderer adds the ship, the sky and the road: ten draws and 59,000 triangles. All
-  // of it together may be 130 draws and 260,000 triangles.
-  assert.ok(most<=120,most+' draws at '+where);assert.ok(faces<=201000,faces+' triangles at '+at);
+  // The renderer adds the ship, its trail, the sky, the road and the marks on it: up to twenty
+  // draws and 64,000 triangles. All of it together may be 130 draws and 260,000 triangles.
+  assert.ok(most<=105,most+' draws at '+where);assert.ok(faces<=196000,faces+' triangles at '+at);
  }
  t.diagnostic(notes.join(' · '));
+});
+
+test('nothing is drawn that nobody could see: no dust before it flies, nothing behind the mountain',t=>{
+ const {group,find,show}=theatre(),layers=field.scenes.flatMap(one=>['Dust','Sparks and shells','Thrown earth'].map(kind=>[one,kind,group.getObjectByName(kind+' · '+one.name)]).filter(([,,mesh])=>mesh));
+ assert.ok(layers.length>=7,'the scenes have their dust');
+ // What flies at this second, from the numbers that go to the graphics card.
+ const flying=({geometry:{attributes:{born,flow,hold,kind}}},S)=>{
+  for(let i=0;i<(born??kind).count;i++){
+   const at=born?born.getW(i):kind.getY(i),life=!born?Infinity:flow.getW(i)<0?hold.getX(i):flow.getW(i);
+   if(S>at&&S<at+life)return true;
+  }
+  return false;
+ };
+ let shown=0,idle=0;
+ for(let i=402;i<704;i++){
+  const p=i/1000,S=clock.at(p);show(p);
+  for(const [one,kind,mesh] of layers){
+   const live=p>=(one.early??one.from)&&p<one.to,flies=flying(mesh,S);
+   assert.ok(!(live&&flies)||mesh.visible,`${mesh.name} is in the air at ${p} and nobody sees it`);
+   assert.ok(live||!mesh.visible,`${mesh.name} is over at ${p}`);
+   // The dust of the stand carries the light of the walking belfry.
+   if(mesh.visible&&!(kind==='Dust'&&one.bells.length)){shown++;if(!flies)idle++}
+  }
+ }
+ t.diagnostic(`${layers.length} layers, on in ${shown} pictures and empty in ${idle} of them`);
+ assert.ok(shown>300&&idle<.04*shown,idle+' of '+shown+' pictures pay for empty air');
+ // The city after the mine and the mountain itself: gone while they are out of sight, and
+ // back before their own chapters.
+ const city=['Receding Manhattan skyline · 2',...[1,2,3].map(i=>'Sinking workshop skyline · '+i)].map(find),cavern=find('First-lap cavern'),last=find('Battlefield ground 8');
+ for(const p of [.02,.3,.405,.725,.76,.9,.97]){show(p);assert.ok(city.every(o=>o.visible),'the city stands at '+p)}
+ for(const p of [.42,.5,.589,.65,.7,.715]){show(p);assert.ok(!city.some(o=>o.visible),'the mountains hide the city at '+p)}
+ for(const [p,there] of [[.3,false],[.43,false],[.445,true],[.6,true],[.74,true],[.9,true]]){show(p);assert.equal(cavern.visible,there,'the mountain at '+p)}
+ for(const [p,there] of [[.43,false],[.445,true],[.7,true]]){show(p);assert.equal(last.visible,there,'its foot at '+p)}
 });
 
 test('the fields keep a resident budget of their own',t=>{

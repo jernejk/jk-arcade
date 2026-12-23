@@ -28,7 +28,7 @@ import {herd,lights} from './vigil-beasts.mjs';
 import {keepers,mouth,rest,survey} from './vigil-rest.mjs';
 import {flood,flooded,terraces} from './vigil-terraces.mjs';
 import {breath,furnish,harvest,splashes} from './vigil-harvest.mjs';
-import {craters,earthen,falls,glows,landing,ripples,shock,spared,under,walled} from './vigil-landing.mjs';
+import {craters,dust,earthen,falls,glows,landing,ripples,shock,spared,under,walled} from './vigil-landing.mjs';
 import {weave} from './vigil-weave.mjs';
 
 const {abs,cos,floor,hypot,max,min,sin,sqrt,PI}=Math,TAU=PI*2;
@@ -547,6 +547,17 @@ void main(){
 
 // --- all of it ------------------------------------------------------------------------------------------
 
+// When there is anything to see of a crowd of sprites or clods: from the first that is born
+// until the last is gone, and a clod stays where it fell. Every such crowd is a draw of its
+// own, also in all the seconds in which nothing flies.
+const spell=mesh=>{
+ const {born,flow,hold,kind}=mesh.geometry.attributes;let from=1e9,to=-1e9;
+ for(let i=0;i<(born??kind).count;i++){
+  const at=born?born.getW(i):kind.getY(i),life=!born?1e9:flow.getW(i)<0?hold.getX(i):flow.getW(i);
+  from=min(from,at);to=max(to,at+life);
+ }
+ return S=>S>from&&S<to;
+};
 // How dark it is for the lamps.
 const night=p=>.2*ramp(p,.476,.5)+.14*ramp(p,.552,.578)+.66*ramp(p,.6275,.6345);
 const sizes={terrace:{near:20,mid:80,far:240},choir:{near:18,mid:80,far:240}};
@@ -555,7 +566,10 @@ function troupe(parent,stage,light){
  const pool=(key,shape,count,options)=>{
   const c=crowd(parent,shape,count,options),{at,rig,mesh}=c,lists=[mesh.instanceMatrix,...['play','dyeA','dyeB','dyeC'].map(name=>mesh.geometry.attributes[name])];let n=0;
   enlight(mesh.material,light);
-  pools[key]={at,rig,mesh,full:()=>n>=count,begin(){n=0;c.begin()},hide:c.hide,put(...pose){const ok=c.put(...pose);if(ok)n++;return ok},
+  // On the last field a lamp grows dim on the body that carries it. Here whoever has none
+  // changes into their dark twin (see `kindle`), and nobody is dimmed on top of that.
+  mesh.geometry.setAttribute('spent',new T.InstancedBufferAttribute(new Float32Array(count),1));
+  pools[key]={at,rig,mesh,spent(){},full:()=>n>=count,begin(){n=0;c.begin()},hide:c.hide,put(...pose){const ok=c.put(...pose);if(ok)n++;return ok},
    end(){c.end();if(n&&mesh.count!==n){mesh.count=n;for(const a of lists){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize)}}}};
  };
  for(const [army,name,looks] of [['terrace','Terrace watch',shapes.terrace.looks],['choir','Rust Choir on the crest',choirLooks]])
@@ -586,6 +600,9 @@ export function standField(k,{course,group,scene,camera,sky}){
   haze=breath(wet.group,evening.air),drops=splashes(live,stage.scenes[2].splash),hits=weave(live,course,stage.scenes[2].stones),
   fall=stage.scenes[3],broken=craters(live,stage,bank.children.find(o=>o.receiveShadow).material);
  fall.rings.push(...ripples(stage));fall.lights.push(...glows(stage));earthen(fall);
+ // The dust of a scene carries its lights as well (see `spot`). Where there are any it stays on.
+ const splash=spell(drops.mesh),aloft=stage.scenes.flatMap(one=>one.effects.filter((mesh,i)=>i||!one.bells.length&&!one.lights.some(l=>l.beam)).map(mesh=>[mesh,spell(mesh)]));
+ const [near0,far8]=[0,8].map(i=>bank.getObjectByName('Battlefield ground '+i));
  // Nobody holds the walking belfry by a chain here.
  live.children.find(o=>o.name==='Chains on the cantor').removeFromParent();
  // A flame that has just caught is small, not dim.
@@ -627,9 +644,12 @@ export function standField(k,{course,group,scene,camera,sky}){
   const S=t?stage.clock.at(p):stills[stills.findLastIndex(([from])=>p>=from)]?.[1]??0,s=t?S-on:-1;
   wet.group.visible=p>=.32&&p<.5615;if(wet.group.visible){wet.water.set(t);haze.set(t,S)}
   bank.visible=live.visible=p>=.401&&p<.7045;
+  // The last sheet of ground lies behind the mountain until the road turns towards it, and
+  // the first one stays behind the lens.
+  far8.visible=p>.44;near0.visible=p<.576;
   let any=false;
   for(const one of stage.scenes){one.live=live.visible&&p>=(one.early??one.from)&&p<one.to&&(t>0||one!==fall);any||=one.live}
-  broken.set(p,!t);drops.mesh.visible=stage.scenes[2].live;drops.set(S);hits.set(stage.scenes[2].live?S:-1e3);
+  broken.set(p,!t);drops.mesh.visible=stage.scenes[2].live&&splash(S);drops.set(S);hits.set(stage.scenes[2].live?S:-1e3);
   if(!any){
    if(awake){for(const c of crowds)c.hide();fx.hide(stage.scenes);front(-1);steps.group.visible=false;steps.glim.power=0;awake=false}
    if(!live.visible)return;
@@ -651,8 +671,9 @@ export function standField(k,{course,group,scene,camera,sky}){
   lamps(S,halo);steps.update(S,t,halo);
   for(const c of crowds)c.end();
   fx.end(stage.scenes,S,t,lens.position);near.end(.95*dark*dark);
+  for(const [mesh,flies] of aloft)if(!flies(S))mesh.visible=false;
   front(s);
-  if(s>0&&s<4){light.ring.value[0].set(cx,cz,reach(s),3.4*soft(s/.6)*(1-soft((s-2)/1.6)));light.ring.value[1].set(cx,cz,reach(s-.16),1.6*soft((s-.2)/.6)*(1-soft((s-2)/1.6)))}
+  if(s>0&&s<4){for(const tone of light.ringTone?.value??[])tone.setRGB(...dust);light.ring.value[0].set(cx,cz,reach(s),3.4*soft(s/.6)*(1-soft((s-2)/1.6)));light.ring.value[1].set(cx,cz,reach(s-.16),1.6*soft((s-.2)/.6)*(1-soft((s-2)/1.6)))}
  }
  return {bank,ground,stage,update,busy,framed,old,broken,glim:steps.glim,
   // For the scenery that was here before: does this place lie on the fields, how far do
