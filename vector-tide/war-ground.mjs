@@ -172,10 +172,13 @@ float grain(vec2 p){
   lamp+=tint[i]*k*k;
  }
  outgoingLight+=(diffuseColor.rgb*2.+.02)*lamp;
+ // The ring runs along the ground. A wall in its way is inside that line from top to bottom,
+ // so it gets a quarter of it and does not light up like a lamp.
+ float level=mix(.25,1.,abs(dot(normal,viewMatrix[1].xyz)));
  for(int i=0;i<2;i++){
   float d=distance(onField.xz,ring[i].xy)-ring[i].z;
   float front=(1.-smoothstep(0.,5.,d))*smoothstep(-16.,0.,d),lip=1.-smoothstep(0.,1.3,abs(d));
-  outgoingLight+=ring[i].w*(front*mix(vec3(.08),ringTone[i],.15)+lip*ringTone[i]);
+  outgoingLight+=level*ring[i].w*(front*mix(vec3(.08),ringTone[i],.15)+lip*ringTone[i]);
  }
  if(sweep.w>0.){vec2 k=sweeps(onField.xz);outgoingLight+=sweep.w*sweepTone*((diffuseColor.rgb*2.+.03)*k.y*1.1+k.x*1.1);}
 }

@@ -434,13 +434,14 @@ function upTheSlope(stage){
 }
 // The shot of the field on a tall screen has a third of its picture below the
 // great ones. Down here, close to the lens, two bring a friend out of the fight to
-// where a small light burns. A wide screen would only see the tops of their hats.
+// where a small light burns. A wide screen would only see the tops of their hats. The two at
+// the light kneel, so that nobody stands before the feet of those who fight.
 function underTheLens(stage){
  const d=drill(stage),[q,x]=[1.6426,42.6];
  stage.event('fire',40,q,x,{until:56,size:.55,bare:true,clean:true});
  d.carry({from:[1.6431,29.8],to:[1.6429,37.4],at:47,seed:241});
  for(const [i,[ahead,left]] of [[3.4,1.4],[-1.2,3.8]].entries()){
-  const at=stage.from(q,x,stage.heading(q),ahead,left),p=stage.add('ferry','haulers',i+3,...at,stage.bearing(...at,q,x));p.idle(-99,'lend');
+  const at=stage.from(q,x,stage.heading(q),ahead,left),p=stage.add('ferry','haulers',i+3,...at,stage.bearing(...at,q,x));p.idle(-99,'tending');
  }
 }
 

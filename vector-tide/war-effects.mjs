@@ -337,13 +337,15 @@ class Kitchen{
     {const {speed,life}=note,power=e.power??1,b=new T.Vector3(),c=new T.Vector3();
      this.rings.push({at,x:p.x,z:p.z,speed,life,power,rgb:e.rgb??[.42,.27,.15]});
      this.ring({x:p.x,y:ground,z:p.z},at,e.n??22,20,2.2,6,2.2,.7);
-     // The front itself: the ground jumps where it passes, and only there.
+     // The front itself: the ground jumps where it passes, and only there. If a lens stands
+     // on the field, `lens` says where, [lap, metres from the centre line]: nothing jumps up
+     // right in front of it.
      for(let r=12;r<speed*life*.82;r+=5.5){
       const n=Math.round(9+r*.22),turn=next()*TAU;
       for(let i=0;i<n;i++){
        if(next()<.22)continue;
        const a=turn+(i+this.spread(.8))/n*TAU,far=r+this.spread(2.4),[fq,fx]=stage.back(p.x+cos(a)*far,p.z+sin(a)*far,q,c);
-       if(abs(fx)<stage.ground.edge(fq)||abs(fx)>150)continue;
+       if(abs(fx)<stage.ground.edge(fq)||abs(fx)>150||e.lens&&stage.stretch(fq,fx,...e.lens)<30)continue;
        stage.ground.place(fq,fx,b);
        const s=power*(.9+1.9*next()*next())*(1-.4*r/(speed*life));
        this.sprite(this.dust,b.x,b.y+.3*s,b.z,at+far/speed,cos(a)*(7+5*next()),(2+2.6*next())*s,sin(a)*(7+5*next()),.9+.8*next(),.8*s,3.4*s,-1.6,dusk,.66);
