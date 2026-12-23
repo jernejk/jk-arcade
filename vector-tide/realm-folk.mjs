@@ -99,7 +99,9 @@ export const folkClips={
  lug:{seconds:.78,stride:1.55,pose:u=>{
   const foot=f=>{const q=f-floor(f);if(q<.4){const k=q/.4;return [[.08,0,.62*(.5-k)],[.3*k*k]]}const k=(q-.4)/.6,e=k*k*(3-2*k);return [[.08,.26*sin(PI*k),.62*(e-.5)],[.6*(1-k)]]};
   const [footL,toeL]=foot(u),[footR,toeR]=foot(u+.5),b=cos(2*TAU*(u-.2));
-  return {...level,footL,toeL,footR,toeR,hip:[.02*sin(TAU*u),-.07-.03*b,0],torso:[.06,.05*sin(TAU*u),.04*sin(TAU*u)],head:[-.1,0,0],handL:[.02,-.14,.36],handR:[.02,-.14,.36],elbowL:[1,-.5,-.2],elbowR:[1,-.5,-.2]}}}
+  return {...level,footL,toeL,footR,toeR,hip:[.02*sin(TAU*u),-.07-.03*b,0],torso:[.06,.05*sin(TAU*u),.04*sin(TAU*u)],head:[-.1,0,0],handL:[.02,-.14,.36],handR:[.02,-.14,.36],elbowL:[1,-.5,-.2],elbowR:[1,-.5,-.2]}}},
+ // Head back, arms down. There is nothing to be done, only to be looked at.
+ watch:{seconds:6.4,pose:keys([[0,{}],[.5,{head:[-.56,.16,.03],torso:[-.12,.05,.02],hip:[.02,-.015,0]}]],true,{...level,head:[-.5,-.08,0],torso:[-.1,0,0]})}
 };
 
 // ── Shared cut ─────────────────────────────────────────────────────────────
@@ -230,6 +232,17 @@ const dress={
   part('head',s=>{skin(s,0xd9d2f2,[round(6,.12,.1,-.02),round(6,.124,.21,-.02),round(6,.06,.29,-.02)],true);s.beam(0xd9d2f2,[0,.1,-.12],[0,-.42,-.2],.07,.05);s.block('#c5a6ff',0,-.44,-.2,.07,.05,.06)},{wear:4});
   part('torso',s=>skin(s,white,[round(8,.31,-.16,0,.86),round(8,.24,.1,0,.8),round(8,.2,.32,0,.7),round(8,.08,.47,0)]),{dye:1,wear:5});
   part('torso',s=>{for(let i=0;i<6;i++){const a=(i+.5)/6*TAU;s.block(i%2?'#c5a6ff':'#b8f4ff',.2*sin(a),-.02,.15*cos(a),.05,.06,.05)}},{wear:6});
+ },
+ // Whoever is left in Saltmere, Cinderreach and Verdance: a hood or bare hair, a long
+ // coat in the colour of dust, and the one bag there was time to fill.
+ leaver(part,k){
+  trunk(part,k,{shoe:0x1c1f28,hem:.5});
+  lantern(part,(s,on)=>cage(s,on,'#ffd49a',0x3a3f4a));
+  part('head',s=>skin(s,white,[round(6,.16,-.06,-.03),round(6,.15,.14,-.035),round(6,.07,.29,-.06)],true),{dye:1,wear:3});
+  part('head',s=>skin(s,0x24222a,[round(6,.12,.08,-.025),round(6,.125,.21,-.02),round(6,.06,.285,-.02)],true),{wear:4});
+  part('torso',s=>limb(s,white,[.13,.12],[.1,.09],.38,.5),{dye:2,wear:5});
+  part('back',s=>limb(s,0x3b3a44,[.13,.07],[.11,.06],-.3,.08,true,-.12),{wear:6});
+  part('itemR',s=>{s.block(0x4a4038,0,-.24,0,.13,.26,.36);s.beam(0x2a2622,[0,-.11,-.1],[0,0,0],.025);s.beam(0x2a2622,[0,-.11,.1],[0,0,0],.025)},{wear:7});
  }
 };
 const bodies=new Map();
@@ -249,6 +262,7 @@ const closet={
  under:{a:[0xd8f2ff,0xffc4e6,0xa8ecdf,0xf2e6ff,0xffe0a4,0xb49cff],b:[0x2a2450,0x3a2f5c,0x24304c],heads:[[3],[4],[3]],on:[[5],[6,16],[5,6],[16]]}
 };
 export const cities=Object.keys(closet);
+closet.leaver={a:[0x4b5563,0x5a5148,0x3f4a52,0x55504e,0x46505a],b:[0x23272f,0x2c2a2c],heads:[[3],[4],[3]],on:[[16],[5,16],[16,6]]};
 export function looksOf(city,count,seed=5,extra=[]){
  const r=rand(seed),pick=list=>list[floor(r()*list.length)],{a,b,heads,on}=closet[city];
  return Array.from({length:count},(_,i)=>({a:pick(a),b:pick(b),c:pick(skins),wear:[...pick(heads),...pick(on),...(extra[i]??[])]}));

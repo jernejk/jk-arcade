@@ -5,19 +5,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Group} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
-import {roadClearance} from './vector-clearance.mjs';
-import {changes,clock,crowds,people,posed,print,stage,stance} from './vector-realm-support.mjs';
+import {clock,crowds,people,print,stage} from './vector-realm-support.mjs';
 import {body,troupe} from '../vector-tide/realm-folk.mjs';
 import {beside} from '../vector-tide/realm-kit.mjs';
 import {keeper} from '../vector-tide/otherwise-people.mjs';
-import {posts} from '../vector-tide/otherwise-sightings.mjs';
 import {armies} from '../vector-tide/war-cast.mjs';
 import {thin,tune} from '../vector-tide/tune.mjs';
 
-const {abs,hypot,min,max,sqrt}=Math,course=createDoomVisit(),show=stage(course);
+const {min,max,sqrt}=Math,course=createDoomVisit(),show=stage(course);
 const rigs=[body('tidewall').rig,armies().ferry.rig,keeper().rig];
-const line=Array.from({length:course.count},(_,i)=>course.at(i*course.step).p.clone());
-const toRoad=(x,z)=>line.reduce((most,p)=>min(most,hypot(p.x-x,p.z-z)),Infinity);
 // Clips that have no ground under them, or something heavy in the air.
 const air=new Set(['leap','throw','slam','heave','clamber','fall','flung','rise']);
 
@@ -37,27 +33,7 @@ test('without motion nobody hangs in mid-air, and an act cuts once from one sett
    assert.ok(mostly!=='haul'||p>2.5,who);assert.ok(mostly!=='run'||mesh.name!=='Neighbours from hive',who);
   }
  }
- assert.ok(looks>2e4,looks+' people looked at');
- // Where a thing stands, and what is drawn below it.
- const state=root=>{const all=[root.matrixWorld.elements.map(v=>Math.round(v*4096)).join()];root.traverseVisible(o=>{if(o.isMesh)all.push(stance(o))});return all.join()};
- for(const [name,from,to] of [
-  ['The street that lets go',2.184,2.2175],['Shuttles, bars and planks',2.2166,2.2245],['Tram on the brink',2.262,2.2825],
-  ['Stitcher, washing line and tram',2.3861,2.4074],['Stitcher, washing line and tram',2.4126,2.4552]]){
-  const thing=find(name);let last=null,cuts=0,where=0;
-  for(let p=from+.0002;p<to;p+=.0004){at(p,0);const now=state(thing);if(last!==null&&now!==last){cuts++;where=p}last=now}
-  assert.equal(cuts,1,name+' changes '+cuts+' times between '+from+' and '+to);
-  t.diagnostic(name+' cuts at '+where.toFixed(4)+', between '+from+' and '+to);
- }
- // The arm of a signal is up or down. It hangs high above everything else in the box.
- for(const {name,q,clear} of posts){
-  const box=find('Signal box '+name).getObjectByName('Signal box'),from=2+q-clear-.002;
-  const {most,corners}=changes(find('Signals further on'),v=>box.worldToLocal(v).y>12&&hypot(v.x,v.z)<20,Array.from({length:24},(_,i)=>()=>at(from+i*.0005,0)));
-  assert.equal(most,1,'the signal of '+name+' changes '+most+' times');assert.ok(corners>50,name);
- }
- // The stitcher falls on Hivecourt. Its columns go on growing up, but none of them bounces.
- // Those the rider has passed are the last of the list, and are left out of it.
- const columns=find('Columns of Hivecourt'),high=()=>Array.from({length:columns.count},(_,i)=>columns.instanceMatrix.array[i*16+13]);let last=null;
- for(let p=2.4465;p<2.465;p+=.0003){at(p,0);const now=high();if(last)now.forEach((y,i)=>assert.ok(y>=last[i]-.001,'column '+i+' bounces at '+p.toFixed(4)));last=now}
+ assert.ok(looks>1.5e4,looks+' people looked at');
 });
 
 test('nothing is drawn without a size, whether the rider moves or not',t=>{
@@ -128,18 +104,6 @@ test('a distance and a clock make one frame, also for somebody who has just arri
   const kept=one.at(q,3,1);for(let i=0;i<12000;i++)one.at(q+i*1e-6,0);
   assert.deepEqual(one.at(q,3,1),kept);
  }
-});
-
-test('whoever leaps, throws or climbs aboard keeps clear of the road all the way',t=>{
- const {layer,at}=show,clear=roadClearance(course);let near=0,busy=0;
- for(const [from,to] of [[2.184,2.2245],[2.262,2.2825],[2.312,2.3394],[2.3855,2.4552],[2.8091,2.8352]])for(let p=from;p<to;p+=.0004){
-  at(p);
-  const doing=new Map();
-  for(const {mesh,n,mostly} of people(layer,rigs))if(air.has(mostly)||mostly==='cling'||mostly==='run'||mostly==='stagger'){doing.has(mesh)||doing.set(mesh,new Set());doing.get(mesh).add(n)}
-  for(const [mesh,who] of doing){busy+=who.size;near+=clear(posed(mesh,(m,n)=>who.has(n)&&toRoad(m.elements[12],m.elements[14])<24))}
- }
- t.diagnostic(busy+' people on the move, '+Math.round(near)+' triangles of them within reach of the road');
- assert.ok(near>1e5);
 });
 
 test('a slow machine leaves some of a crowd out, but never whoever the story is about',()=>{

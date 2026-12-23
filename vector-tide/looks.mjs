@@ -122,11 +122,18 @@ export const chapters=[
  // One front of clear light, the grey that it leaves, and in the end a little warmth.
  ...[1.852,1.8565].map(at=>[at,{...dusty,haze:.9,glare:.7,shafts:.5,sun:.34,road:[1.4,1.4,1.4],exposure:1.38,contrast:1.18,colour:1.05,edge:.38,low:[.9,.96,1.09],light:[1.01,1.02,1.01]}]),
  [1.868,{...drained,haze:1.5,colour:.8,exposure:1.27,contrast:1.09,low:[.93,.97,1.07]}],[1.884,{...drained,haze:1.5,colour:.94,exposure:1.31,contrast:1.1,low:[.97,.94,1.06],light:[1.08,1,.9]}],
- [1.93,cool],[2,split],[2.3,{...cool,low:[.9,.94,1.14]}],
- // More colour, here and under the town upside down, or the haze greys the sky.
- [2.335,{...cool,colour:1.34,exposure:1.36,low:[.8,.98,1.2]}],
+ [1.93,cool],[2,split],[2.045,split],
+ // Three worlds, each in its own cold: salt, iron, and leaves that have had their time.
+ ...[2.07,2.14].map(at=>[at,{...cool,exposure:1.2,colour:.94,haze:1.1,edge:.5,low:[.88,.98,1.12],light:[.97,1,1.03]}]),
+ ...[2.19,2.24].map(at=>[at,{...cool,exposure:1.2,colour:1.04,edge:.52,low:[1.02,.92,1.03],light:[1.06,.98,.92]}]),
+ // The road is at its fullest here, and in air this thick nobody misses the soft shade
+ // in the corners. Without it and the shafts there is room for the whole forest. Where
+ // everything dries out the road does so too, for a moment.
+ ...[[2.275,.4],[2.312,0],[2.33,0],[2.34,.4]].map(([at,wet])=>[at,{...cool,wet,contact:0,shafts:0,exposure:1.24,colour:1.06,edge:.5,low:[.84,1,1.06],light:[.98,1.02,.95]}]),
  // Green light gains the world, and ends at the throne.
- [2.36,{...throne,spill:.26,wet:.45,edge:.45}],[2.46,{...throne,spill:.26,wet:.45,edge:.45,colour:1.21,exposure:1.43,low:[.81,1.03,1.01]}],
+ ...[2.36,2.395].map(at=>[at,{...throne,contact:0,shafts:0,spill:.26,wet:.45,edge:.5,exposure:1.36,colour:1.08}]),
+ [2.42,{...throne,spill:.26,wet:.45,edge:.5,exposure:1.36,colour:1.08}],[2.45,{...throne,spill:.26,wet:.45,edge:.45}],
+ [2.46,{...throne,spill:.26,wet:.45,edge:.45,colour:1.21,exposure:1.43,low:[.81,1.03,1.01]}],
  // Three worlds touch, and the streets under them go out. It never gets lighter again
  // for long: only the assembly in the sky and the seat keep the light they had.
  [2.5,{...throne,spill:.26,wet:.5,edge:.42,colour:1.02,exposure:1.28,low:[.8,1,1.1]}],[2.6,{...throne,spill:.28,wet:.5,edge:.42,colour:.96,exposure:1.14,low:[.8,1,1.12]}],
