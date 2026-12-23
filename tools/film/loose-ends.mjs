@@ -15,7 +15,7 @@ const board = {
     {kind: 'title', for: 2.6},
     {kind: 'phone', clip: 'pull', from: .15, for: 4.0, text: 'Tap a cord and\nit slides *off.*'},
     {kind: 'phone', clip: 'turn', from: .1, for: 3.3, text: 'Turn it round.\nThere’s more at\nthe *back.*'},
-    {kind: 'phone', clip: 'peg', from: .1, for: 2.9, text: 'No spool for it?\nIt waits on a *peg.*', zoom: [.5, .1, 1.22, 1]},
+    {kind: 'phone', clip: 'peg', from: .1, for: 2.9, text: 'No spool for it?\nIt waits on a *peg.*'},
     {kind: 'phone', clip: 'stuck', from: .3, for: 3.6, text: 'Out of pegs?\nJust go *back.*'},
     {kind: 'phone', clip: 'twins', from: .15, for: 2.0, text: 'Cords tied\n*together,*'},
     {kind: 'phone', clip: 'locks', from: .15, for: 2.4, text: 'cords under\n*lock,*'},
