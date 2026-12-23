@@ -3,7 +3,7 @@
 import {PerspectiveCamera,Vector3} from './three.mjs';
 import {Stage,act,draw,look,measure,pose,troupe} from './war-field.mjs';
 import {scenes,stills} from './war-scenes.mjs';
-import {air,effects,enlight} from './war-effects.mjs';
+import {effects,enlight} from './war-effects.mjs';
 import {horizon} from './war-horizon.mjs';
 import {escarpment} from './war-ground.mjs';
 import {litter} from './war-litter.mjs';
@@ -40,7 +40,7 @@ export function battlefield(k,course,group,context={}){
 }
 export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length),night=dusk,far=horizon}){
  const practical=scene?.children.find(o=>o.isPointLight),sun=scene?.children.find(o=>o.isDirectionalLight);
- const pools=troupe(parent,stage),crowds=Object.values(pools),fx=effects(parent,stage,light,practical),great=far?.(parent,stage,air);
+ const pools=troupe(parent,stage),crowds=Object.values(pools),fx=effects(parent,stage,light,practical),great=far?.(parent,stage,fx.air);
  for(const {mesh} of crowds)enlight(mesh.material,light);
  const flyers=stage.scenes.flatMap(one=>one.parts.filter(part=>part.shadow).map(part=>[one,part])),under=new Vector3(),level=new Vector3(0,1,0);
  // Without a lens (tests, previews) look from where the rider would.

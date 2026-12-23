@@ -30,14 +30,16 @@ const pace=p=>17+21*ramp(p,1.329,1.407)+16*ramp(p,1.669,1.704)*(1-ramp(p,1.749,1
 // A fight on another stretch hands over the pace of the ride there (`tourPace`),
 // the laps its clock has to cover and the one at which it shows zero.
 export function clockwork(length,{pace:speed=pace,from=1.29,to=1.95,start=1.329}={}){
- const step=1e-4,count=Math.round((to-from)/step),table=new Float64Array(count+1);
+ // Steps of a ten-thousandth of a lap, or a little less, so that the last one ends at `to`.
+ const span=to-from,count=max(1,Math.ceil(span/1e-4-1e-6)),step=span/count,table=new Float64Array(count+1);
  for(let i=0;i<count;i++)table[i+1]=table[i]+step*length/speed(from+(i+.5)*step);
- const read=p=>{const f=max(0,min(count-1e-6,(p-from)/step)),i=floor(f);return table[i]+(table[i+1]-table[i])*(f-i)};
+ const read=p=>{if(p>=to)return table[count];const f=max(0,min(count-1e-6,(p-from)/step)),i=floor(f);return table[i]+(table[i+1]-table[i])*(f-i)};
  const zero=read(start);
  return {
   at:p=>read(p)-zero,
   // Where the rider is at that second.
   when(s){
+   if(s+zero>=table[count])return to;
    let a=0,b=count;
    while(b-a>1){const m=a+b>>1;if(table[m]-zero<=s)a=m;else b=m}
    return from+step*(a+clamp((s+zero-table[a])/(table[b]-table[a])));
@@ -303,6 +305,8 @@ export class Stage{
  // `noticed(q)` how much of it anybody there feels, 0 to 1. See `follow`.
  constructor(ground,length,{clock=clockwork(length),stills=null,passing=null}={}){
   this.ground=ground;this.length=length;this.clock=clock;this.stills=stills;this.passing=passing;this.count=0;this.scenes=[];this.scene=null;this.notes=[];
+  // The notes in the air at second `heard` (see `bend`).
+  this.heard=NaN;this.sounding=[];
   const {ferry,choir}=armies(),all=beasts();
   this.shapes={ferry,choir,...all};
   this.rigs=Object.fromEntries(Object.entries(this.shapes).map(([k,s])=>[k,s.rig??s.near.rig]));
@@ -384,13 +388,18 @@ export class Stage{
  // the sparks between them, that only makes sense together.
  settle(scene){
   const first=this.clock.at(scene.from),last=this.clock.at(scene.to),short=new Map();
+  // A still may show a second from before the scene begins or after it is over.
+  const rest=(this.stills??[]).filter(([from,S],i,all)=>from<scene.to&&(all[i+1]?.[0]??Infinity)>scene.from&&(S<first||S>last)).map(one=>one[1]);
   for(const part of scene.parts){
    if(part.flight||part.kind==='cantor')continue;
    const {list}=part,knot=part.knot??part;let need=short.get(knot)??0;
    for(const [i,a] of list.entries()){
     const next=list[i+1],until=min(next?next.at+next.mix:last,last);
     if(min(abs(a.x),abs(a.x+a.dx*(a.n||1)))>32+need)continue;
-    for(let s=max(a.at,first);s<=until;s+=.1){
+    const seconds=rest.filter(S=>S>=a.at&&!(next&&S>next.at+next.mix));
+    // Whoever only waits stays where they are as soon as they have turned round.
+    for(let s=max(a.at,first);s<=until;s+=.1){seconds.push(s);if(a.mode===IDLE&&s>=a.at+a.over)break}
+    for(const s of seconds){
      stand(a,s);
      const {q,x,yaw}=spot,free=abs(x)-this.ground.edge(q)+.15;
      if(free<11+need){
@@ -399,13 +408,12 @@ export class Stage{
       // A blow is exact. Whoever walks or waits may be anywhere in their round.
       if(a.mode!==ACT){
        most(frames.all);
-       if(a.mode===IDLE&&answer[a.clip]&&this.hears(q,x,a.at,until))most(span(part,answer[a.clip]).all);
+       if(a.mode===IDLE&&answer[a.clip]&&this.hears(q,x,a.at,max(until,s)))most(span(part,answer[a.clip]).all);
        const lifts=a.mode===IDLE&&startled[part.kind]?.[a.clip];
-       if(lifts&&this.passing?.noticed(q)){const T=this.passing.over(q,above).S;if(T>a.at-2&&T<until+4)most(span(part,lifts).all)}
+       if(lifts&&this.passing?.noticed(q)){const T=this.passing.over(q,above).S;if(T>a.at-2&&T<max(until,s)+4)most(span(part,lifts).all)}
       }
       else for(let i=floor(((s-a.at)*a.beat+a.u)*n),end=i+2+.1*a.beat*n;i<end;i++)most(frames[part.clips[a.clip].loop?i%n:min(i,n)]);
      }
-     if(a.mode===IDLE&&s>=a.at+a.over)break;
     }
    }
    short.set(knot,need);
@@ -432,11 +440,11 @@ export class Stage{
 
 // A note goes over the ranks like a gust over grain: everybody leans with it,
 // swings back and stands. Nobody is pushed out over the rail.
-const leaned=new T.Quaternion(),sounding=[];let heard=NaN,hall=null;
+const leaned=new T.Quaternion();
 function bend(part,a,S,q,x){
- const {stage}=part,{position}=pose,reach=note.speed*note.life;
- if(S!==heard||stage!==hall){
-  heard=S;hall=stage;sounding.length=0;
+ const {stage}=part,{sounding}=stage,{position}=pose,reach=note.speed*note.life;
+ if(S!==stage.heard){
+  stage.heard=S;sounding.length=0;
   for(const n of stage.notes)if(S>n.at-.3&&S<n.at+note.life+2)sounding.push(n);
  }
  for(let i=0;i<sounding.length;i++){

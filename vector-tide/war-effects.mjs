@@ -11,15 +11,16 @@ import {spot as beam} from './spots.mjs';
 import {flareValue,glowValue} from './tune.mjs';
 import {rand} from './tracks.mjs';
 import {pools,sweeping,swept} from './war-ground.mjs';
-import {partAt} from './war-beasts.mjs';
-import {act,clamp,note,pose,soft,TAU} from './war-field.mjs';
+import {act,bone,clamp,note,pose,soft,TAU} from './war-field.mjs';
 
 const {sin,cos,max,min,abs,sqrt,PI}=Math;
-const dusk=[.5,.36,.33],ash=[.13,.1,.13],gold=[1,.7,.3],amber=[1,.46,.12],white=[1,.94,.78],fog={value:new T.Color(0x5a4456)};
-// `burn` is how strong light may be that is drawn over the picture, `lamp` how
-// hot a self-lit surface is: above 1 it blooms by itself.
-const uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,burn:flareValue,lamp:glowValue,night:{value:0}};
-export const air={haze:fog,burn:flareValue};
+const dusk=[.5,.36,.33],ash=[.13,.1,.13],gold=[1,.7,.3],amber=[1,.46,.12],white=[1,.94,.78];
+// What the shaders of one battle know: its second, the wall clock, how many pixels tall the
+// picture is, the haze and how dark it is. There may be another battle on the same page, with an
+// hour of its own, so each has a set for itself. Only what belongs to the quality mode is shared:
+// `burn` is how strong light may be that is drawn over the picture, `lamp` how hot a self-lit
+// surface is: above 1 it blooms by itself.
+const weather=()=>({S:{value:0},t:{value:0},tall:{value:800},haze:{value:new T.Color(0x5a4456)},burn:flareValue,lamp:glowValue,night:{value:0}});
 // Light is added to the picture, and alpha says how much of what is behind it
 // goes away. Pure addition turns every flame white in front of lit dust. `a` is
 // a strength as the eye sees it, so it is put back into linear light here.
@@ -48,7 +49,7 @@ float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 // Dust is drawn like everything else here: a clear shape in two tones, bright on
 // top and dark below. It frays into nothing instead of fading. What burns near
 // by lights it from the side.
-const dustPaint=light=>new T.ShaderMaterial({uniforms:{...uniforms,pool:light.pool,glim:light.tint},transparent:true,depthWrite:false,
+const dustPaint=(uniforms,light)=>new T.ShaderMaterial({uniforms:{...uniforms,pool:light.pool,glim:light.tint},transparent:true,depthWrite:false,
  vertexShader:flight+`
 uniform vec4 pool[${pools}];uniform vec3 glim[${pools}];
 varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age,lip;
@@ -93,7 +94,7 @@ void main(){
  gl_FragColor=vec4(c,tone.a*body*(1.-.4*far));
  #include <colorspace_fragment>
 }`});
-const glowPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
+const glowPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
  vertexShader:flight+`
 uniform float tall;varying vec2 at;varying vec4 tone;varying float kind,seed;
 void main(){
@@ -402,28 +403,32 @@ function rubble(...ids){
  geometry.setAttribute('shape',new T.Float32BufferAttribute(shape,1));
  return geometry;
 }
-const stone=new T.MeshLambertMaterial({vertexColors:true});
-stone.onBeforeCompile=shader=>{
- shader.uniforms.S=uniforms.S;
- shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+function stone(uniforms){
+ const material=new T.MeshLambertMaterial({vertexColors:true});
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.S=uniforms.S;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
 attribute float shape;attribute vec4 thrown,axis,kind;uniform float S;
 vec3 rolled(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}`)
-  .replace('#include <beginnormal_vertex>',`float left=max(0.,thrown.w-(S-kind.y));
+   .replace('#include <beginnormal_vertex>',`float left=max(0.,thrown.w-(S-kind.y));
 vec3 objectNormal=rolled(normal,normalize(axis.xyz),-axis.w*left);`)
-  .replace('#include <begin_vertex>','vec3 transformed=abs(shape-kind.x)<.5&&S>=kind.y?rolled(position,normalize(axis.xyz),-axis.w*left):vec3(0.);')
-  .replace('#include <project_vertex>',`vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
+   .replace('#include <begin_vertex>','vec3 transformed=abs(shape-kind.x)<.5&&S>=kind.y?rolled(position,normalize(axis.xyz),-axis.w*left):vec3(0.);')
+   .replace('#include <project_vertex>',`vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
 {float a=thrown.w-left;mvPosition.xyz+=thrown.xyz*(a-thrown.w)-vec3(0.,8.5*(a*a-thrown.w*thrown.w),0.);}
 mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
-};
-stone.customProgramCacheKey=()=>'war-rubble';
+ };
+ // The text is the same for every battle, so they share one program.
+ material.customProgramCacheKey=()=>'war-rubble';
+ return material;
+}
 // A shadow map does not know this shader. It would show every clod where it will
 // land, long before it is thrown. They are small and fast: no shadow.
 const unshaded=new T.MeshDepthMaterial();
 const pieces={};
-function debris(parent,clods,earth,name){
+function debris(parent,clods,earth,paint,name){
  const list=clods.filter(({kind})=>earth===!kind);
  if(!list.length)return null;
- const geometry=(pieces[earth]??=earth?rubble(0):rubble(1,2,3)).clone(),n=list.length,mesh=new T.InstancedMesh(geometry,stone,n),at=new T.Object3D();
+ const geometry=(pieces[earth]??=earth?rubble(0):rubble(1,2,3)).clone(),n=list.length,mesh=new T.InstancedMesh(geometry,paint,n),at=new T.Object3D();
  const spread=(key,get)=>geometry.setAttribute(key,new T.InstancedBufferAttribute(new Float32Array(list.flatMap(get)),4));
  spread('thrown',c=>[...c.v,c.rest]);spread('axis',c=>[...c.axis,c.spin]);spread('kind',c=>[c.kind,c.at,0,0]);
  for(const [i,c] of list.entries()){at.position.copy(c.p);at.position.y+=.12*c.size;at.rotation.set(c.axis[0]*.5,c.axis[1]*3,c.axis[2]*.5);at.scale.setScalar(c.size);at.updateMatrix();mesh.setMatrixAt(i,at.matrix)}
@@ -446,7 +451,7 @@ function flock(parent,count,keys,paint,name,order){
 // A soft light round every lamp and every open mouth. Far away it never gets
 // smaller than a point, so a whole army still reads as lights at night. Lamps
 // are pale gold and mouths are red, down to the last point on the ridge.
-const lampPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
+const lampPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
  vertexShader:`
 attribute vec4 spot,tone;uniform float t,tall,night,lamp;varying vec2 at;varying vec3 c;varying float k,wide,pale;
 void main(){
@@ -470,7 +475,7 @@ void main(){float f=max(0.,1.-length(at)),core=smoothstep(.64,.9,f);
 }`});
 // The dark patch under a body. It keeps feet on the ground where no shadow map
 // reaches.
-const shadePaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
+const shadePaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
  vertexShader:`
 attribute vec4 spot,tone;varying vec2 at;varying float k;
 void main(){
@@ -485,7 +490,7 @@ void main(){
 
 // At night every lamp throws a warm circle on the field, right under whoever
 // carries it. Together they make the light that an army walks in.
-const lightPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
+const lightPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
  vertexShader:`
 attribute vec4 spot,tone;uniform float t,night;varying vec2 at;varying float k;
 void main(){
@@ -512,10 +517,11 @@ function links(parent,count){
 }
 const a=new T.Vector3(),b=new T.Vector3(),way=new T.Vector3(),link=new T.Object3D(),spinning=new T.Quaternion(),alongZ=new T.Vector3(0,0,1);
 const m=new T.Matrix4(),one=new T.Vector3();
-// Where part `name` of a beast is right now, in the world.
+// Where part `name` of a beast is right now, in the world: on its joint, also while one move goes
+// over into the next.
 function hold({part,name,x,y,z},S,t,out){
  act(part,S,t);
- partAt(part.stage.shapes[part.kind].near,pose.clip,pose.u,name,out,x,y,z);
+ out.set(x,y,z).applyMatrix4(m.fromArray(bone(part,part.stage.rigs[part.kind].names.indexOf(name))));
  return out.applyMatrix4(m.compose(pose.position,pose.quaternion,one.setScalar(part.scale)));
 }
 
@@ -551,13 +557,13 @@ export function enlight(material,light){
 // --- all of it -----------------------------------------------------------------------
 
 export function effects(parent,stage,light,practical){
- const paints=[dustPaint(light),glowPaint()],halos=flock(parent,1300,['spot','tone'],lampPaint(),'Lamps and open mouths',111),
-  shades=flock(parent,460,['spot','tone'],shadePaint(),'Shade under the armies',90),circles=flock(parent,320,['spot','tone'],lightPaint(),'Lamplight on the ground',89),chain=links(parent,96);
+ const uniforms=weather(),paints=[dustPaint(uniforms,light),glowPaint(uniforms),stone(uniforms)],halos=flock(parent,1300,['spot','tone'],lampPaint(uniforms),'Lamps and open mouths',111),
+  shades=flock(parent,460,['spot','tone'],shadePaint(uniforms),'Shade under the armies',90),circles=flock(parent,320,['spot','tone'],lightPaint(uniforms),'Lamplight on the ground',89),chain=links(parent,96);
  for(const [i,scene] of stage.scenes.entries()){
   const kitchen=new Kitchen(stage,901+i*77);
   for(const e of scene.events)kitchen.cook(e);
   scene.lights=kitchen.lights;scene.rings=kitchen.rings;
-  scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),sprites(parent,kitchen.veil,paints[0],'Wall of dust · '+scene.name,113),debris(parent,kitchen.clods,true,'Thrown earth · '+scene.name),debris(parent,kitchen.clods,false,'Thrown shields and hats · '+scene.name)].filter(Boolean);
+  scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),sprites(parent,kitchen.veil,paints[0],'Wall of dust · '+scene.name,113),debris(parent,kitchen.clods,true,paints[2],'Thrown earth · '+scene.name),debris(parent,kitchen.clods,false,paints[2],'Thrown shields and hats · '+scene.name)].filter(Boolean);
   scene.sprites=kitchen.dust.length/17+kitchen.glow.length/17;
   // Out while the scene is not on: they belong to its dust.
   const [owner]=scene.effects,tone=new T.Color();
@@ -633,9 +639,12 @@ export function effects(parent,stage,light,practical){
   },
   // A shadow on the road or the field, from something in the air.
   cast(x,y,z,size,n,strength){shades.put(x,y,z,size,n.x,n.y,n.z,strength)},
+  // What stands on the horizon of this battle sees the same haze.
+  air:{haze:uniforms.haze,burn:uniforms.burn},
   begin(S,t,haze,night){
    uniforms.S.value=S;uniforms.t.value=t;uniforms.tall.value=typeof innerHeight==='number'?innerHeight:800;
-   if(haze)fog.value=haze;
+   // The colour itself and not a copy: some battles move before the sky of the frame is mixed.
+   if(haze)uniforms.haze.value=haze;
    uniforms.night.value=night;
    halos.begin();shades.begin();circles.begin();
   },
@@ -644,9 +653,12 @@ export function effects(parent,stage,light,practical){
    for(const scene of scenes)for(const mesh of scene.effects)mesh.visible=scene.live;
    shine(scenes,S,t,eye);haul(scenes,S,t);
   },
+  // Gone, and dark: the ground may well stay when the battle on it is over.
   hide(scenes){
    halos.mesh.visible=shades.mesh.visible=circles.mesh.visible=chain.visible=false;
    for(const scene of scenes)for(const mesh of scene.effects)mesh.visible=false;
+   for(const tint of light.tint.value)tint.setRGB(0,0,0);
+   for(const ring of light.ring.value)ring.set(0,0,-99,0);
   }
  };
 }
