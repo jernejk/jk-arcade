@@ -13,8 +13,8 @@ import {rand} from '../vector-tide/tracks.mjs';
 import {thin} from '../vector-tide/tune.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
 import {batch} from '../vector-tide/world.mjs';
-import {act,bone,girth,looks,pose} from '../vector-tide/war-field.mjs';
-import {land,passes,raise,reach,stills} from '../vector-tide/vigil-field.mjs';
+import {act,bone,looks,pose} from '../vector-tide/war-field.mjs';
+import {land,passes,raise,reach,spans,stills} from '../vector-tide/vigil-field.mjs';
 import {alarm,baskets} from '../vector-tide/vigil-harvest.mjs';
 import {blows} from '../vector-tide/vigil-weave.mjs';
 import {leave,mouth} from '../vector-tide/vigil-rest.mjs';
@@ -202,8 +202,8 @@ test('no comb, lance, wing, lamp or stone ever enters the space over the road',t
 
 test('nobody goes out while a wing or a pole of theirs is still in the picture',()=>{
  const v=new Vector3(),small=[];
- for(const kind of ['terrace','bellneck','stilts','lampkite','crane']){
-  const r=girth[kind],{position,rig}=field.shapes[kind].near.geometry.attributes,{rows,clips}=field.rigs[kind],points=[];
+ for(const [kind,r] of Object.entries(spans)){
+  const {position,rig}=field.shapes[kind].near.geometry.attributes,{rows,clips}=field.rigs[kind],points=[];
   for(let i=0;i<position.count;i++)(points[Math.round(rig.getX(i))]??=[]).push(new Vector3().fromBufferAttribute(position,i));
   for(const [name,clip] of Object.entries(clips)){
    let far=0;
@@ -270,7 +270,9 @@ test('one frame of the fields stays inside its budget of draws and triangles',t=
    if(draws>most){most=draws;where=i/1000}if(triangles>faces){faces=triangles;at=i/1000}
   }
   notes.push(`${aspect.toFixed(2)}: ${most} draws at ${where}, ${Math.round(faces)} triangles at ${at}`);
-  assert.ok(most<=130,most+' draws at '+where);assert.ok(faces<=260000,faces+' triangles at '+at);
+  // The renderer adds the ship, the sky and the road: ten draws and 59,000 triangles. All
+  // of it together may be 130 draws and 260,000 triangles.
+  assert.ok(most<=120,most+' draws at '+where);assert.ok(faces<=201000,faces+' triangles at '+at);
  }
  t.diagnostic(notes.join(' · '));
 });

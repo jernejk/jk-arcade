@@ -15,7 +15,7 @@
 import * as T from './three.mjs';
 import {crowd} from './crowd.mjs';
 import {Section} from './city-geometry.mjs';
-import {clockwork,draw,girth,look,looks,measure,soft,Stage} from './war-field.mjs';
+import {clockwork,draw,look,looks,measure,soft,Stage} from './war-field.mjs';
 import {effects,enlight} from './war-effects.mjs';
 import {drill,size} from './war-drill.mjs';
 import {battleground,lay} from './war-ground.mjs';
@@ -54,7 +54,15 @@ export const passes=far=>far<first?ringed*(far/first)**(1/1.2):ringed+(sqrt(spee
 // The drill book asks for the kinds of lap two. Here other bodies answer to those names,
 // and once a scene is written they get their own.
 const ours={ferry:'terrace',wagon:'bellneck',rasp:'stilts',kite:'lampkite',clapper:'crane'};
-Object.assign(girth,{terrace:3.3,bellneck:4.4,stilts:5.4,lampkite:4.3,crane:1.9});
+// How far each of them reaches from its middle, one metre tall. The tape of lap two only
+// knows its own armies: it measures the way of ours, and we put in the size.
+export const spans={terrace:3.3,bellneck:4.4,stilts:5.4,lampkite:4.3,crane:1.9};
+function tape(part){
+ const {kind,scale}=part,span=spans[kind];
+ if(!span)return measure(part);
+ part.kind='ferry';measure(part);part.kind=kind;
+ part.ball.radius+=span*scale-part.reach;part.reach=span*scale;
+}
 const spent=looks.choir.length,choirLooks=[...looks.choir,...looks.choir.map(l=>({...l,c:0x241a1f}))];
 class Field extends Stage{
  constructor(ground,length){
@@ -295,7 +303,7 @@ export function raise(ground,length){
  // It comes first on the ride and last in the list: every scene draws its dust from a
  // number that goes by its place there.
  stage.play('The harvest',{from:.3980,to:.5615},harvest);
- for(const scene of stage.scenes)for(const part of scene.parts)measure(part);
+ for(const scene of stage.scenes)for(const part of scene.parts)tape(part);
  // Whoever is drawn first gets the finer body. After the fight those are the ones beside
  // the road, wherever they stand on the list.
  const beside=part=>part.flight?1e3:min(...part.list.map(a=>abs(a.x)));
@@ -572,6 +580,9 @@ export function standField(k,{course,group,scene,camera,sky}){
   }
   return meadow(bank,places,{tones:[0x7c9a4a,0xc6b157,0x5d8a50,0xd9c670],tall:1.7,blades:3,bend:.55,seed:9+n,name:'Grass on the high fields'});
  });
+ // A field that is still far away needs fewer blades to look the same. The others grow while
+ // the scenic ride cuts from the wide view of the valley to the ridge.
+ const thick=(n,p)=>n?(n>1?.4:.8)+(n>1?.6:.2)*ramp(p,.589,.5935):1;
  const spare=new T.PerspectiveCamera(74,16/9,1,1100),from=new T.Vector3(),to=new T.Vector3(),on=stage.clock.at(m.snap),[cx,cz]=stage.centre;
  let awake=true;
  bank.visible=live.visible=false;
@@ -589,7 +600,7 @@ export function standField(k,{course,group,scene,camera,sky}){
   }
   // Grass: the light lays it down, and the wind that follows the light goes on over it.
   const waves=s>0&&s<9?[{x:cx,z:cz,r:reach(s),power:1.25*(1-soft((s-2.2)/1.4))},{x:cx,z:cz,r:22+46*s,power:.62*soft((s-.5)/.6)*(1-soft((s-4)/4))}]:any?stage.scenes[0].rings.filter(r=>stage.scenes[0].live&&S>r.at&&S<r.at+r.life).slice(0,2).map(r=>({x:r.x,z:r.z,r:(S-r.at)*r.speed,power:.5*r.power})):[];
-  for(const g of grass)g.set(t,{waves,gust:.1+.3*ramp(p,.545,.575)*(1-ramp(p,.592,.6))});
+  for(let n=0;n<grass.length;n++){const {mesh}=grass[n];grass[n].set(t,{waves,gust:.1+.3*ramp(p,.545,.575)*(1-ramp(p,.592,.6))});mesh.count=floor(mesh.count*thick(n,p))}
   if(!any)return;
   awake=true;
   let lens=camera;
