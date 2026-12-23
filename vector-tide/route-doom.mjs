@@ -56,11 +56,12 @@ const junction=at=>[at-.022,at-.005,at,[0,13,134],[1,8,96],[0,33,0],46,84];
 const titan=m.thanos+.006,defense=.597;
 const takes=[
  steps(m.arrival),
- [.068,.095,m.portal,[0,13,111],[1,16,91],[0,62,10],53,89],
+ [.068,.095,m.portal,[0,6.2,111],[1,16,91],[0,62,10],57,89],
  [.148,.187,hydraAt,[-36,23,92],[-48,14,47],[-53,15,4],38,76],
  [.187,.219,m.sokovia,[4,12,228],[-9,38,118],[-90,30,0],47,82],
  [.285,.32,m.warning,[0,22,97],[4,26,85],[43,30,1],54,79],
- [.363,.401,m.airport,[0,10,129],[0,6,85],[0,23,0],43,98],
+ // From the left edge of the road: the people behind the fire engine come into the picture.
+ [.363,.401,m.airport,[-6.5,9.6,129],[-8.5,5.2,84],[0,23,0],43,98],
  [.492,.517,m.wakanda,[7,20,128],[-5,14,75],[-20,33,0],49,82],
  [.553,.589,defense,[-14,19,137],[-30,4,24],[-43,5,-5],42,68],
  [.593,.638,titan,[-4,18,44],[-15,24,23],[-26,26,1],34,69],
@@ -75,6 +76,8 @@ function compose(course,take,p){
   f.p.y+y,f.p.z+(x*f.forward.x-z*f.forward.z)/h];
  // Follow the spire up out of the crater, then settle on the revealed roots.
  let target=look;
+ // Start among the people in the street, and go up with their eyes to the hole.
+ if(at===m.portal)target=[look[0],look[1]-24*(1-ramp(p,.0735,.09)),look[2]];
  if(at===m.sokovia)target=[-90,-7+67*ramp(p,.182,.214),0];
  if(at===hydraAt){
   const arc=ramp(p,.148,.162),vault=ramp(p,.162,.174);
@@ -99,6 +102,11 @@ export function doomHeroShot(course,s,motion=true){
  if(take[2]===defense){
   const lift=11*ramp(p,.554,.572)*(1-ramp(p,.574,.586));
   shot.eye[1]+=lift;shot.end[1]+=lift;
+ }
+ if(take[2]===m.airport&&motion){
+  // In with the ray, still while the blow is held, and out when it flies off.
+  const hit=ramp(p,.3868,.3886)*(1-ramp(p,.3925,.398));
+  shot.fov-=4*hit;shot.portraitFov-=9*hit;
  }
  if(take[2]===titan&&motion){
   // The lens takes the blow with the downbeat, then gives the space back.

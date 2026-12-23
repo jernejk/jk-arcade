@@ -1,5 +1,5 @@
 import {hydraFort} from './doom-hydra.mjs';
-import {hydraAt} from './route-doom.mjs';
+import {doomMarks,hydraAt} from './route-doom.mjs';
 import {Section,sides,TAU} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
@@ -7,6 +7,9 @@ import {carve,limb,disc} from './doom-cast-forms.mjs';
 import {jets,pool} from './jets.mjs';
 import {spot} from './spots.mjs';
 import {breach} from './breach.mjs';
+import {flex} from './place-flex.mjs';
+import {deck as deckHeight,held,shoved,slid,thrown} from './place-clash.mjs';
+import {bind} from './place-bind.mjs';
 
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
 const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
@@ -14,9 +17,12 @@ const ice='#82e7ff',sun='#ffd797',burn='#ff784a',snow='#f3fdff';
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const polar=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
 
+// How far the city has come out of the ground, 0 to 1.
+export const risen=p=>ease((p-doomMarks.sokovia+.025)/.032);
 // A peaked roof and its gable share the ridge. Window shapes are drawn
-// directly on the two street elevations.
-function house(s,x,y,z,w,h,d,n){
+// directly on the two street elevations: the front, and the side `out` that
+// looks at the road.
+function house(s,x,y,z,w,h,d,n,out=1){
  const wall=[0xb9867c,0xe3c2ac,0xbc947b,0x8589a4][n%4],roof=[wine,clay,0x365268][n%3];
  const a=x-w/2,b=x+w/2,f=z+d/2,k=z-d/2,e=y+h,r=e+w*.39;
  // The ground closes the base and the gable closes the top.
@@ -48,7 +54,7 @@ function house(s,x,y,z,w,h,d,n){
   }else{
    s.face(c,plane(u-w*.064,l),plane(u+w*.064,l),plane(u+w*.064,t),plane(u-w*.064,t));
   }
-  const side=(u,v)=>[b+.03,v,z+u*d];
+  const side=(u,v)=>[out<0?a-.03:b+.03,v,z+u*d];
   s.face(c,side((i-1)*.3-.065,l),side((i-1)*.3+.065,l),side((i-1)*.3+.065,t),side((i-1)*.3-.065,t));
  }
 }
@@ -127,7 +133,7 @@ function valley(k){
    town.drum(0x806363,0,-3,0,32,31,3,8);
    for(let j=0;j<4;j++){
     const x=side*(j%2?9:-9),z=j<2?-9:9;
-    house(town,x,0,z,12+(i+j)%4,10+(3*i+5*j)%14,14,i+j);
+    house(town,x,0,z,12+(i+j)%4,10+(3*i+5*j)%14,14,i+j,-side);
    }
    k.faces(g,town);
   }
@@ -187,6 +193,15 @@ function sokovia(k,m){
    shards.face(0x493951,b,a,base);
   }
  }
+ // What the town was torn out of the ground with: roots that hang down, and
+ // the ends of its old water pipes.
+ for(let i=0;i<16;i++){
+  const a=TAU*(i+.3)/16,w=.62+.2*(i%3),to=[polar(47,a,-8),polar(49+i%3,a+.05,-15-i%4),polar(46+i%4,a+.13,-22-(i*7)%11)];
+  const ring=([x,y,z],q)=>[0,1,2].map(k=>[x+q*Math.cos(k*TAU/3+a),y,z+q*Math.sin(k*TAU/3+a)]);
+  const top=ring(to[0],w*1.5),mid=ring(to[1],w);
+  for(let k=0;k<3;k++){const l=(k+1)%3;chunk.face(0x4a3038,top[k],top[l],mid[l],mid[k]);chunk.face(0x6b4742,mid[k],mid[l],to[2])}
+  if(i%4===1)chunk.beam(0x8f6a5a,polar(44,a+.2,-7),polar(57,a+.2,-7.6),1.9);
+ }
  crater.drum(ink,0,-108,0,35,36,55,12);
  k.faces(site,crater);
  chunk.drum(ink,0,-38,0,11,20,15,12);
@@ -210,8 +225,9 @@ function sokovia(k,m){
  const under=spot('#74dcff',104,city),below=spot('#4fc4ff',88,city);
  site.updateWorldMatrix(true,false);
  return (t,p)=>{
-  city.visible=p<.446;
-  const lift=ease((p-m.sokovia+.025)/.032);
+  // Nothing of it shows over the roofs of the first streets.
+  city.visible=p>.06&&p<.446;
+  const lift=risen(p);
   city.position.y=-14+67*lift;
   city.rotation.y=.09*lift;
   rock.position.y=-34*lift;
@@ -620,7 +636,6 @@ function airbridge(k){
  k.faces(g,s);
 }
 
-const deckHeight=z=>Math.sign(z)*Math.max(0,Math.abs(z)-16)*.037;
 function runway(k,course,site,m){
  // Sweep the inner kerbs along the real spline. The outer hardstands are
  // straight. They meet halfway across the apron in each cross section.
@@ -732,19 +747,23 @@ function tower(k,site){
  return k.actor(g,'Sweep radar',0,66,0,radar);
 }
 
+// Up to `b` and back again, over by `c`.
+const bump=(x,a,b,c)=>ease((x-a)/(b-a))*(1-ease((x-b)/(c-b)));
 function confrontation(k,site){
  const armor=k.node(site,-44,12,0,'Runway · repulsors');
  const cap=k.node(site,32,0,0,'Runway · shield');
  armor.userData.dynamic=cap.userData.dynamic=true;
  const charge=hero(k,armor,'charge',3);
  const defend=hero(k,cap,'defend',3);
- const shade=new Section();
- shadow(shade,33,-1,13.2,7.6);
- k.faces(site,shade);
+ // Both have knees, a waist and a neck now, so weight can go through them.
+ const suit=flex(charge,{arm:1,stance:[-1.25,1.25]}),guard=flex(defend,{arm:-1,stance:[1.25,-1.25]});
+ const shades=[['the armour',12],['the shield',13.2]].map(([name,w])=>{const s=new Section();shadow(s,0,0,w,w*.58);return k.actor(site,'Shade of '+name,0,0,0,s)});
  // The two boot jets run directly down from the soles in figure space.
  const ray=new Section(),flare=new Section();
  const boots=jets(sides.map(side=>({from:[side*7.8,.6,side*3.75],to:[side*7.8,-15,side*3.75],radius:2.1})),{name:'Boot jets'});
  armor.add(boots.mesh);
+ const wash=pool(15,{name:'Wash of the boots'});
+ site.add(wash.mesh);
  // The clash lights both armours and the tarmac.
  const clash=spot('#a9e4ff',95,site);
  ray.drum(snow,0,0,0,.91,1.31,1,9);
@@ -757,35 +776,75 @@ function confrontation(k,site){
  }
  const bolt=k.actor(site,'Palm to shield',0,0,0,ray);
  const impact=k.actor(site,'Shield flare',0,0,0,flare);
+ // What the shield throws away again.
+ const spent=new Section();
+ spent.drum(snow,0,0,0,.62,.34,1,6);
+ for(let j=0;j<3;j++)spent.beam(ice,polar(.85,TAU*j/3,0),polar(.85,TAU*j/3,1),.24,.16);
+ const glance=k.actor(site,'Ray off the shield',0,0,0,spent);
+ // It goes out over the whole field, and no haze takes its light.
+ glance.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.fog=false}});
  const palm=v(0,0),shield=v(0,0),axis=v(0,0),up=v(0,1);
+ const {sin,PI}=Math,one=x=>Math.min(1,Math.max(0,x));
  return (t,d)=>{
   const approach=ease((d+.075)/.046),rush=ease((d+.029)/.024);
   const strike=d+.005,contact=ease(strike/.0007),release=1-ease((d-.002)/.006);
   const reach=ease((strike+.001)/.001),fire=contact*release,beam=reach*release;
-  armor.rotation.set(0,.44+.47*rush,-.15*rush+.052*fire,'ZXY');
-  armor.position.set(-68+24*approach+11*rush-2*fire,24-9*approach-9*rush+.63*Math.sin(t*2.6),-54+48*approach+6*rush);
+  const peak=bump(d,-.005,-.0025,.001);
+  // The armour drops the last fifteen metres, takes them with its knees, and slides on
+  // until it stands where it wants to stand. Then it winds up.
+  const fall=one((d+.0225)/.0115),air=1-ease((d+.0145)/.0035),grip=slid(d+doomMarks.airport);
+  const dent=bump(d,-.0112,-.0097,-.0052),wind=ease((d+.0088)/.0032)*(1-contact),after=ease((d-.004)/.004);
+  armor.rotation.set(.12*approach*air,.44+.47*ease((d+.029)/.018),-.15*ease((d+.029)/.01)*air,'ZXY');
+  armor.position.set(-68+24*approach+4*fall+7*grip-1.6*fire,(24-9*approach)*(1-fall**2.4)+.63*sin(t*2.6)*air,-54+48*approach+.5*fall+5.5*grip);
+  const trail=[0,.45*air,-1.2*air],slide=bump(d,-.011,-.0085,-.0055);
+  suit.set({lean:[.08+.025*sin(t*1.3)*air+.36*dent+.13*grip+.1*wind-.2*fire+.12*after,.24*wind-.2*fire+.1*after,0],
+   head:[.16*air-.26*dent-.1*grip+.05*fire,.34-.12*grip-.2*wind+.16*fire,0],hip:[0,-2.05*dent-.5*grip-.3*wind-.15*fire,.15*grip],
+   arm:[0,.16*fire-.2*wind-1.5*after,-1.25*wind+.4*fire+.04*sin(t*17)*fire-1.7*after],feet:[trail,[0,trail[1],trail[2]+.9*slide]]});
+  // He sees it coming, jumps, and takes the ray with his whole body. It pushes him back
+  // over the concrete. Then he throws it over his shoulder and takes the step back.
+  const ready=ease((d+.0255)/.007),sink=bump(d,-.0207,-.0181,-.0166),hop=one((d+.0178)/.0056),tuck=sin(PI*hop),thump=bump(d,-.0124,-.0108,-.0062);
+  const brace=ease((d+.0085)/.003),shove=shoved(d+doomMarks.airport),swat=ease((d+.0027)/.0034)*(1-.75*ease((d-.0035)/.0035));
+  const step=one((d-.0035)/.0035),far=1.1*ease(step),first=one(2*step),last=one(2*step-1),calm=1-ready;
   cap.rotation.y=-.6-.34*rush+.06*fire;
+  cap.position.set(36.5-4.5*hop+5.4*shove+3*far*sin(cap.rotation.y),18.4*hop*(1-hop),-4.5+4.5*hop-.4*shove+3*far*Math.cos(cap.rotation.y));
+  guard.set({lean:[.03+.02*sin(t*1.1)+.1*ready+.32*thump+.14*brace+.18*fire*(1-swat)-.14*swat,.05*sin(t*.5)*calm-.08*brace-.72*swat,0],
+   head:[-.2*calm-.05*ready+.12*brace-.2*swat,-.34+.1*brace+.3*swat,0],hip:[.13*sin(t*.8)*calm,-.35*ready-sink-1.8*thump-.45*brace-.4*fire*(1-swat)+.35*swat,0],
+   arm:[0,.5*ready+.9*brace+.4*swat,.3*ready-.8*fire*(1-swat)+.7*swat],
+   feet:[[0,1*tuck+.75*sin(PI*first),-.3*tuck+1.1*ease(first)-far],[.25*brace*(1-last),1.4*tuck+.5*sin(PI*last),-.9*tuck-1.2*brace*(1-ease(last))+1.1*ease(last)-far]]});
   // Sample the white disc and the raised centre of the star on the
   // supplied sculptures after the lunge and recoil. Both are expressed
   // in the runway frame so no camera or road banking enters the beam.
-  palm.set(2.8,11,6.58).multiply(charge.scale).applyQuaternion(armor.quaternion).add(armor.position);
-  shield.set(-1.7,9.4,5.41).multiply(defend.scale).applyQuaternion(cap.quaternion).add(cap.position);
+  suit.reach(palm.set(2.8,11,6.58)).multiply(charge.scale).applyQuaternion(armor.quaternion).add(armor.position);
+  guard.reach(shield.set(-1.7,9.4,5.41)).multiply(defend.scale).applyQuaternion(cap.quaternion).add(cap.position);
   axis.subVectors(shield,palm);
   bolt.visible=beam>.001;
   impact.visible=fire>.001;
   bolt.position.copy(palm);
-  bolt.scale.set(beam,axis.length()*reach,beam);
+  bolt.scale.set(beam*(1+.5*peak),axis.length()*reach,beam*(1+.5*peak));
   bolt.quaternion.setFromUnitVectors(up,axis.normalize());
   impact.position.copy(shield);
   impact.rotation.set(0,cap.rotation.y*.6,t*1.2);
-  impact.scale.setScalar(fire*(.81+.16*Math.sin(t*14)));
-  boots.set(t,.58+.42*Math.max(1-approach,rush*(1-contact)));
-  site.localToWorld(clash.position.copy(shield)).y+=3;
-  clash.power=2.6*fire;
+  // It stops flickering while the blow is held. The sparks round it are in place-airfield.
+  impact.scale.setScalar(.72*fire*(.81+.16*(peak+(1-peak)*sin(t*14))));
+  const off=ease((d+.0029)/.0006)*release;
+  glance.visible=off>.001;
+  glance.position.copy(shield);
+  glance.scale.set(off*2,430*off,off*2);
+  glance.quaternion.setFromUnitVectors(up,thrown(d+doomMarks.airport,shield,axis));
+  const [under,below]=shades,low=1-.6*one(armor.position.y/24);
+  under.position.set(armor.position.x,0,armor.position.z);under.scale.setScalar(low);
+  below.position.set(cap.position.x+1,0,cap.position.z-1);below.scale.setScalar(1-.25*tuck);
+  boots.mesh.position.set(0,3*trail[1],3*trail[2]);
+  boots.set(t,air*(.58+.42*Math.max(1-approach,bump(d,-.022,-.0125,-.0105))));
+  wash.mesh.position.set(armor.position.x,.12,armor.position.z-2);
+  wash.set(t,air*ease((13-armor.position.y)/9));
+  // Before the shot the light is in his hand.
+  site.localToWorld(clash.position.copy(palm).lerp(shield,contact)).y+=3*contact;
+  clash.power=1.2*wind+2.6*fire*(1+.3*peak);
  };
 }
 
-function airport(k,{course},m){
+function airport(k,{course,scene},m){
  const site=k.site(m.airport);
  site.name='Airport · two teams';
  airbridge(k);
@@ -812,18 +871,27 @@ function airport(k,{course},m){
  const jet=k.actor(site,'Crossing transport plane',0,0,0,plane);
  jet.scale.setScalar(1.21);
  const duel=confrontation(k,site);
+ // What moves here cannot be seen from the first half of the way, and the plane is miles away
+ // before and after it crosses.
+ const moving=[radar,...site.children.filter(o=>o.userData.dynamic&&o!==jet)];
+ if(scene)bind(scene,site);
  return (t,p)=>{
+  const near=p>.2&&p<.42;
+  for(const o of moving)o.visible=near;
   radar.rotation.y=t*1.45;
   const d=p-m.airport,u=(d+.040)/.024;
+  jet.visible=near&&Math.abs(u)<1.6;
   jet.position.set(470*u,59+44*Math.max(-.5,u),108-33*u);
   jet.rotation.set(-.17*Math.sin(u*3),.08,.14);
-  duel(t,d);
+  duel(t,held(p)-m.airport);
  };
 }
 
 export function ascent(k,context,m){
  valley(k);pass(k,context);
- const hydra=hydraFort(k,hydraAt);
+ const hydra=hydraFort(k,hydraAt,context.scene);
  const lift=sokovia(k,m),vision=warning(k,m),teams=airport(k,context,m);
+ // The mountain itself goes along into the second lap and is joined there.
+ if(context.scene)bind(context.scene,context.group.getObjectByName('Tony’s warning sky cues'));
  return (t,p)=>{hydra(t,p);lift(t,p);vision(t,p);teams(t,p)};
 }
