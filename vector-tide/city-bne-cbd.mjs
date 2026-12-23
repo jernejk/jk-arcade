@@ -1,7 +1,7 @@
-import { Section, TAU, sides, lampGlow } from './city-geometry.mjs'
+import { TAU, sides, lampGlow } from './city-geometry.mjs'
+import { Mason } from './city-valley-kit.mjs'
 import { rand } from './tracks.mjs'
 import { crown, palm, type } from './city-bne-gardens.mjs'
-import { officeGlass } from './city-bne-detail.mjs'
 
 const gold='#ffe0a2',cream=0xffdda3,stone=0xbc836a,brass=0x986540
 const street=14
@@ -73,7 +73,7 @@ function mooney(b,x,z) {
 // Mini-Me is a rooftop sign mascot. Both plates and the fingers ride the
 // same elbow pivot, so the grip stays intact throughout the curl.
 function curlingMini(ctx,studio) {
-  const body=new Section(), navy=0x253548, skin=0xf1bd8c, teal=0x229c8a
+  const body=new Mason(1400), navy=0x253548, skin=0xf1bd8c, teal=0x229c8a
   const dark=0x352d37, steel=0xbcd0da, gold='#ffe19a'
   body.block(navy,0,.24,0,11.4,.5,4.8)
   body.block('#85e4ca',0,.51,2.2,11,.13,.27)
@@ -99,7 +99,7 @@ function curlingMini(ctx,studio) {
   mascot.name='Good Lap curling Mini-Me'
   studio.add(mascot)
   const elbows=sides.map(k=>{
-    const arm=new Section()
+    const arm=new Mason(512)
     arm.drum(skin,0,-1.59,0,.35,.49,1.61,8)
     // A common grip-axis: the bar's exposed portions and the knuckles
     // meet at the hand; the bar does not run through the visible fingers.
@@ -128,7 +128,7 @@ function curlingMini(ctx,studio) {
 // A riverfront training studio. The stepped terrace and lit canopy echo
 // Eagle Street's sandstone paving without copying an actual storefront.
 function trainingStudio(ctx) {
-  const b=new Section()
+  const b=new Mason(1400)
   const mint='#86f5d6', ink=0x253e4b, glass=0x467d83
   b.block(0xa97968,0,.5,0,38,1,16)
   b.block(ink,0,8,-1,36,16,13)
@@ -159,9 +159,9 @@ function trainingStudio(ctx) {
 }
 
 function eagle(ctx) {
-  const b=new Section(),lights=[]
-  b.block(0x574864,122,5.85,-409,553,14.7,283)
-  b.block(0x42394e,122,13.38,-409,553,.36,283)
+  const b=new Mason(16000),lights=[]
+  b.block(0x8a6a6c,122,5.85,-409,553,14.7,283)
+  b.block(0xa98676,122,13.38,-409,553,.36,283)
   // Y junction. Creek and Elizabeth peel off the western side of Eagle.
   const corners=[[-25,-300],[-105,-426],[15,-454]]
   for(let i=0;i<3;i++){
@@ -173,7 +173,7 @@ function eagle(ctx) {
   }
   fig(b,lights,-38,-361,48,44,19)
   fig(b,lights,-68,-404,54,36,21)
-  fig(b,lights,-17,-424,51,48,157)
+  fig(b,lights,-27,-418,49,40,157)
   mooney(b,-30,-327)
   // A bough over the bend. Warm pin lights echo the river lighting.
   const branch=[[-30,34,-363],[-10,40,-365],[6,41,-371],[30,48,-367]]
@@ -192,36 +192,22 @@ function eagle(ctx) {
   crown(b,26,48,-377,19,9,15,0x387054)
   crown(b,5,49,-361,13,7,12,0x3d8158)
   ctx.reserve(122,-409,36)
-  // A few jacarandas break up the larger paved islands between office
-  // terraces, low enough to keep the colonnade in view from both directions.
-  for (const [x,z] of [[-26,-290],[29,-303],[82,-397],[99,-392],[114,-412],
-      [130,-418],[239,-438],[253,-431],[294,-405],[325,-399],[354,-370]]) {
-    const h=13+Math.sin(z)*2
-    b.block(0xb08778,x,14.1,z,12,1.4,11)
-    b.block(0x51654f,x,14.9,z,11,.2,10)
-    b.drum(0x694251,x,15,z,.86,.49,h*.7,6)
-    for(const s of sides) {
-      b.beam(0x654150,[x,18,z],[x+4*s,14+h-.3,z-2*s],.66)
-      crown(b,x+4*s,14+h,z-2*s,6.5,4.4,6,0x7955a3,z*.21)
-      crown(b,x+2*s,16+h,z+3*s,6.6,3.9,5,0xb276c9,z*.12)
-    }
-  }
   ctx.reserve(-40,-385,83)
   const node=ctx.place(b,0,0,0)
   lampGlow(node,lights,4.6)
-  const blade=new Section()
+  const blade=new Mason(512)
   blade.block(0x516274,0,16,0,.35,17,.35)
   blade.block(0x18626b,0,24,0,15.8,3.4,.29)
   blade.block(0xffeaca,0,22.39,0,15.88,.19,.32)
   type(blade,'EAGLE ST',0,24,.16,.27,'#ffffea')
-  ctx.place(blade,-25,5.8,-341,.5)
+  ctx.place(blade,-17,9.5,-381,.75)
   return trainingStudio(ctx)
 }
 
 // A colonnade above the traffic. All eighteen columns surround the bronze
 // urn. Its flame is the only animated light in the memorial precinct.
 function remembrance(ctx) {
-  const b=new Section(), x=147,z=-564
+  const b=new Mason(14000), x=147,z=-564
   const level=23, hill=12
   b.block(0x986968,0,-6.5,0,140,13,112)
   b.block(0x845a5c,0,level*.5,0,140,level,112)
@@ -268,7 +254,7 @@ function remembrance(ctx) {
   b.drum(gold,0,45.3,-12,4.17,4.17,.4,10)
   ctx.reserve(x,z,84)
   ctx.place(b,x,hill,z,-.09)
-  const flame=new Section()
+  const flame=new Mason(128)
   flame.drum('#ff8c2b',0,0,0,3.2,0,7,7)
   flame.drum('#ffdf72',.4,0,.92,2.98,0,5.81,6)
   flame.drum('#ffefad',-.75,0,1.38,1.55,0,4.38,6)
@@ -283,7 +269,7 @@ function remembrance(ctx) {
 // The open-air developer fair below the two offices. The code sculpture
 // faces the tour camera and the small peaked stalls sit below the racing line.
 function codeFair(ctx) {
-  const b=new Section()
+  const b=new Mason(3000)
   b.block(0xa17e81,0,0,0,65,1.1,37)
   b.block(0xe7b58f,0,.56,0,64,.38,36)
   for(let i=-2;i<=2;i++) {
@@ -324,85 +310,10 @@ function codeFair(ctx) {
   ctx.place(b,145,13.6,-433,-Math.PI/2)
 }
 
-// Each office has its own lit badge. The same sign faces the return run,
-// with type laid out in local coordinates so it never reads backwards.
-const studios={
-  SSWAVE:   ['#ff5350','#ffb6ab',2, // a double crest
-    [0x000,0x070,0x0d9,0x18f,0x006,0x070,0x0d9,0x18f,0x006]],
-  TRICODE:  ['#a298ff','#cef1ff',3, // three nested chevrons
-    [0x044,0x0ce,0x19b,0x033,0x066,0x0cc,0x199,0x0ce,0x044]],
-  MICROSKY: ['#54cfff','#a0ecff',5, // a two-tone cloud
-    [0x000,0x038,0x07c,0x0fe,0x1ff,0x1ff,0x0fe,0x000,0x000]],
-  AVANOVA:  ['#ff741c','#ffba76',3, // a tiny supernova
-    [0x010,0x092,0x054,0x038,0x1ff,0x038,0x054,0x092,0x010]],
-  OCTOJET:  ['#35b3ff','#81e8ff',4, // a little octopus
-    [0x038,0x07c,0x0fe,0x0aa,0x0fe,0x07c,0x0fe,0x155,0x129]],
-  ANRIX:    ['#67ffca','#b2ffe3',2, // branching rails
-    [0x00e,0x10e,0x19e,0x0b0,0x060,0x0b0,0x19e,0x10e,0x00e]]
-}
-
-function studio(b,name,w,d,y) {
-  const [accent,soft,split,rows]=studios[name]
-  const width=w*.71, scale=width/(name.length*6-1)
-  const h=Math.max(8.8,scale*10.4), pixel=Math.min(w*.020,h/10.8)
-  const depth=d*.5+2.35
-  b.block(0x203153,0,y,0,w+1.58,h,d+3.2)
-  for(const side of sides) {
-    const face=(color,...points)=>b.face(color,...points.map(([x,v,z])=>[side*x,v,z*side]))
-    const panel=(c,x,v,w,h,z)=>face(c,[x-w,v-h,z],[x+w,v-h,z],[x+w,v+h,z],[x-w,v+h,z])
-    panel('#101832',0,y,w*.5,h*.47,depth-.5)
-    panel(accent,w*.115,y-h*.43,w*.378,.14,depth-.36)
-    // Inset lightbox and raised aluminium frame.
-    const x=-w*.364
-    b.block(0x60779e,x*side,y,side*(depth-.74),pixel*10.4,pixel*10.4,1.1)
-    panel('#253657',x,y,5*pixel,5*pixel,depth-.12)
-    for(let j=0;j<rows.length;j++) for(let i=0;i<9;i++) {
-      if(rows[j]&(256>>i))panel(j<4?soft:accent,x+(i-4)*pixel,y+(4-j)*pixel,.5*pixel,.5*pixel,depth)
-    }
-    const colors=Array.from(name,(_,i)=>i<split?'#fff6e8':soft)
-    type({face},name,w*.102,y,depth,scale,colors)
-  }
-}
-
-// A double-height office floor carries the sign at racing eye level.
-function office(ctx,name,x,z,yaw,w,h,sign,glass,form) {
-  const b=new Section(),d=w*.62
-  for(let i=0;i<3;i++) {
-    const y=i===0?0:i===1?sign+6:h*.8
-    const top=i===0?sign+6:i===1?h*.8:h
-    const width=i===2?w*.8:w
-    officeGlass(b,width,d,y,top-y,sign,i,glass)
-    b.block(0x62607e,0,top,0,width+1,1.17,d+1)
-    for(let j=y+3;j<top-2;j+=4.3) {
-      if(i===0&&j>sign-8) break
-      b.block(0x768097,0,j,0,width+.36,.45,d+.36)
-      for (const side of sides) {
-        const z=side*(d*.5+.18)
-        const count=Math.floor(width/4.9)
-        for(let k=1;k<count;k++) if(Math.sin(k*6.576+j*1.79+side*1.3)>.53) {
-          const hue=k%4===0?gold:k%3===0?'#e6b496':'#99cdd4'
-          const u=(k/count-.5)*width
-          b.face(hue,[u-1.65,j+1,z],[u+1.65,j+1,z],[u+1.65,j+2.4,z],[u-1.65,j+2.4,z])
-        }
-      }
-    }
-    for(const side of sides) {
-      b.block(0x847389,side*(width/2-.44),(y+top)/2,0,.46,top-y,d+.74)
-      if(form===1) b.block(0x93bfcf,0,(y+top)/2,side*d*.5,2.1,top-y,.72)
-    }
-  }
-  for(const s of sides) b.block(0x49506e,s*w*.32,h+2,0,w*.08,7,d*.96)
-  b.block(0x485571,0,h+2,0,w*.53,3,d*.7)
-  b.block(0xcbb293,0,h+3.5,0,w*.54,.7,d*.71)
-  studio(b,name,w,d,sign)
-  ctx.reserve(x,z,Math.hypot(w,d)/2+1)
-  ctx.place(b,x,0,z,yaw)
-}
-
 // Stretch the crescent of Queen's Wharf into a skyline threshold on the way
 // back to the starting grid. The racing ribbon crosses under its open span.
 function wharf(ctx) {
-  const b=new Section()
+  const b=new Mason(8000)
   const p=(i,r,y)=>[r*Math.cos(i*.068),y,r*Math.sin(i*.068)]
   const strip=(i,r,y,q,h,c)=>b.face(c,p(i,r,y),p(i,q,h),p(i+1,q,h),p(i+1,r,y))
   for(let i=-20;i<20;i++) {
@@ -445,12 +356,5 @@ export function cityCentre(ctx) {
   const update=remembrance(ctx)
   wharf(ctx)
   codeFair(ctx)
-  office(ctx,'SSWAVE',45,-340,-.75,39,88,41,0x3d4d72)
-  office(ctx,'TRICODE',-69,-498,.78,46,143,52,0x3b426f,1)
-  office(ctx,'MICROSKY',202,-424,-1.64,58,148,56,0x375c78,1)
-  office(ctx,'AVANOVA',313,-513,-.88,52,125,59,0x443960)
-  office(ctx,'OCTOJET',460,-403,-1.91,49,118,54,0x354a73)
-  office(ctx,'ANRIX',529,142,-2.5,37,78,33,0x433f86)
-  office(ctx,'MICROSKY',-56,130,1.04,44,92,41,0x476178)
   return t=>{ update(t); curl(t) }
 }

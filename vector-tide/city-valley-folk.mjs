@@ -177,7 +177,11 @@ export function gather(ctx,{kit,name,at,near=170,far=390,size=2.7,seed=7,wear=['
     wardrobe.push({...base,...look,wear:look.wear?look.wear.map(n=>number[n]):base.wear})
     return wardrobe.length-1
   })
-  const people=crowd(ctx.group,shape,walkers+spots.length+cast,{name,looks:wardrobe,reach})
+  // Directed actors can bring clothes too: pass their looks as a list instead of a
+  // number and put `people.actors[i]` on stage.
+  const actors=Array.isArray(cast)?cast.map((look,i)=>wardrobe.push({...wardrobe[i%looks],...look,wear:(look.wear??[]).map(n=>number[n])})-1):[]
+  const people=crowd(ctx.group,shape,walkers+spots.length+(actors.length||+cast||0),{name,looks:wardrobe,reach})
+  people.actors=actors
   people.mesh.material.color.setRGB(...tint)
   // Whoever looks down an open sleeve sees the inside of the cloth and not the
   // wall behind it. The shadows stay as they were.

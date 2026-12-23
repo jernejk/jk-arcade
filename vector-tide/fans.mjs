@@ -333,12 +333,19 @@ export function fans(parent,seats,{kind='people',hat='short',coat=false,held='no
   // Nobody can tell whose shadow lies where in a stand. That is one draw less.
   mesh.customDepthMaterial=noShadow
   parent.add(mesh)
+  // From the other end of the circuit a stand is a few dots of colour. A quarter of
+  // them will do, and they come and go one by one.
+  let full=n
+  mesh.onBeforeRender=(renderer,scene,camera)=>{
+    const away=low.copy(mesh.boundingSphere.center).applyMatrix4(mesh.matrixWorld).distanceTo(camera.position)
+    mesh.count=max(1,ceil(full*(1-.75*min(1,max(0,away-280)/140))))
+  }
   return {
     mesh, triangles:geometry.index.count/3,
     set(time,{ship=-9999,near=1,mood=.3,joy=0}={}) {
       uniforms.fanAt.value.set(time,ship)
       uniforms.fanMood.value.set(mood,joy,near,reach[kind])
-      mesh.count=max(1,ceil(n*min(1,tune.crowd)))
+      mesh.count=full=max(1,ceil(n*min(1,tune.crowd)))
     }
   }
 }

@@ -1,4 +1,5 @@
-import { Section, sides, TAU } from './city-geometry.mjs'
+import { sides, TAU } from './city-geometry.mjs'
+import { Mason } from './city-valley-kit.mjs'
 import { rand } from './tracks.mjs'
 import { crown, palm, type } from './city-bne-gardens.mjs'
 
@@ -9,7 +10,7 @@ const sand=0xffdfa4
 // Overscale a short length of the Grand Arbour to highway size. Twisting
 // posts, petal masses and the yellow ribbon roof all use the banked frames.
 function arbour(ctx) {
-  const b=new Section(),random=rand(560)
+  const b=new Mason(50000),random=rand(560)
   let previous
   for(let i=0;i<18;i++) {
     const f=ctx.course.point(.534+i*.0031)
@@ -54,7 +55,7 @@ function arbour(ctx) {
     previous=curve
   }
   ctx.place(b,0,0,0)
-  const marker=new Section()
+  const marker=new Mason(1024)
   marker.block(0x174861,0,0,0,30,3.9,.62)
   marker.block(white,0,-1.91,0,30.36,.27,1)
   type(marker,'STREETS BEACH',0,0,.48,.345,'#fff5c9')
@@ -65,7 +66,7 @@ function arbour(ctx) {
   const frame=ctx.course.point(.5867,0,15.7)
   const sign=ctx.place(marker,...frame.p.toArray())
   sign.quaternion.copy(frame.q)
-  const back=new Section()
+  const back=new Mason(1024)
   type(back,'SOUTH BANK',0,0,.48,.345,'#fff5c9')
   const reverse=ctx.place(back,...frame.p.toArray())
   reverse.quaternion.copy(frame.q)
@@ -94,7 +95,7 @@ function flag(b,x,y,z,h) {
 }
 
 function tower(ctx) {
-  const b=new Section()
+  const b=new Mason(1024)
   for (const a of sides) for(const c of sides) {
     b.block(steel,a*4,3,c*3.6,.84,6,.84)
     b.beam(0x934e4d,[a*4,0,c*3.6],[a*4,6,-c*3.6],.37)
@@ -116,7 +117,7 @@ function tower(ctx) {
 // A kidney-shaped pool. Independent radial bands keep peach sand, mint
 // shallows and deeper turquoise distinguishable even on a small screen.
 function streets(ctx) {
-  const b=new Section(),random=rand(440)
+  const b=new Mason(24000),random=rand(440)
   const y=15.6
   b.block(0xb17466,350,3.335,151,199,22.47,187)
   // Sandstone wall and a low foreshore path around the north shore.
@@ -180,7 +181,7 @@ function streets(ctx) {
 // The neighbouring Boat Pool and its shade sails. Continue the terrace
 // below the climb so the two pools appear either side of the next curve.
 function boatPool(ctx) {
-  const b=new Section(),random=rand(452)
+  const b=new Mason(8000),random=rand(452)
   const deck=26
   b.block(0xbb907b,511,11.71,267,147,26.42,80)
   b.block(0xffdc9c,511,25.47,267,147,1.1,80)
@@ -193,14 +194,15 @@ function boatPool(ctx) {
   }
   b.block('#00b3cd',511,26.12,263,89,.2,34)
   for(let i=0;i<72;i++) b.block('#a2f5ed',469+85*random(),26.38,246+33*random(),3*random()+.44,.05,.33)
-  for(const [x,z,h] of [[465,288,29],[552,295,34],[570,270,22],[523,300,34],[459,294,21],
-      [536,298,25],[497,293,23],[493,297,32],[573,245,32],[462,275,24]]) {
+  for(const [x,z,h] of [[552,295,34],[570,270,22],[523,300,34],
+      [536,298,25],[497,293,23],[493,297,32],[573,245,32]]) {
     palm(b,x,deck,z,h,random()*TAU,1.1)
   }
   for(let i=0;i<12;i++) {
     crown(b,448+i*12,28,306,9,4,8,i%2===0?0x2e8667:0x3f774d,i)
   }
-  for(let i=0;i<6;i++) parasol(b,475+15*i,deck,236,5.5,i%2===0?0xf0425b:0xffae38)
+  // The middle of this side belongs to Anrix (city-bne-southbank.mjs).
+  for(const [i,x] of [536,550,564].entries()) parasol(b,x,deck,236,5.5,i%2===0?0xf0425b:0xffae38)
   for(const side of sides) {
     const x=519+24*side
     flag(b,x,deck,283,14)
@@ -214,18 +216,9 @@ function boatPool(ctx) {
   ctx.place(b,0,0,0)
 }
 
-function letters(ctx) {
-  const b=new Section()
-  const palette=['#ff7796','#ffbd42','#ffffc4','#4ffacb','#fff1e5','#6acfff','#de88ff','#ff8e63']
-  b.block(0xdab997,0,28.4,0,80,2.6,12)
-  type(b,'BRISBANE',0,35,2,1.52,palette,3)
-  for(const side of sides) b.block(0x7d6a66,side*33,14,0,5,28,4)
-  ctx.place(b,218,0,195,1.12)
-}
-
+// The big letters stand behind the next bend now, in front of a lawn (city-bne-return.mjs).
 export function parklands(ctx) {
   arbour(ctx)
   streets(ctx)
   boatPool(ctx)
-  letters(ctx)
 }

@@ -432,7 +432,8 @@ export class Visuals {
   cam.updateProjectionMatrix();
   const effects=this.fx&&view!=='track'&&view!=='atlas';
   if(effects)this.fx(t,dt,cam,this.objects,motion);
-  this.screen=effects&&motion?this.fx.screen:null;
+  // A landmark is filmed by a camera of its own, which has no speed to show.
+  this.screen=effects&&motion&&shot?.kind!=='landmark'?this.fx.screen:null;
   this.sky(cam,idle,this.quality);
   this.scenery?.(idle,motion?dt:0,trigger);
   if(this.festival){

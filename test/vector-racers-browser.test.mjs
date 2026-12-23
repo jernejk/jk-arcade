@@ -103,6 +103,36 @@ test('Each power-up is there to see, with and without motion, and a frozen race 
  assert.deepEqual(errors,[]);
 });
 
+test('The speed smears the picture of a camera that rides along, never that of a landmark in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({viewport:{width:320,height:200},serviceWorkers:'block'}),errors=listen(p);
+ await p.route(base+'pose.html',r=>r.fulfill({contentType:'text/html',body:empty}));
+ await p.goto(base+'pose.html');
+ const smear=await p.evaluate(async()=>{
+  const {Visuals}=await import('./render.mjs');
+  const {buildCourse,tracks}=await import('./tracks.mjs');
+  const {Race,step}=await import('./race.mjs');
+  const {pilots}=await import('./ships.mjs');
+  const v=new Visuals(document.querySelector('canvas')),c=buildCourse(tracks.find(t=>t.id==='valley'));
+  v.load(c);v.scenery=v.water=v.pip=null;
+  const race=new Race(c,pilots,{solo:true,format:'trial'}),{me}=race,{render}=v.renderer,smear={};
+  line(v,race);race.time=8;Object.assign(me,{s:c.length*.55,wait:0});
+  const stop={eye:[0,40,0],end:[10,40,0],look:[60,10,0],fov:50};
+  const own=[null,{kind:'chase',stop},{kind:'lead',stop,index:0,t:.5}],film=[{kind:'landmark',stop,t:.5}];
+  for(const shot of [...own,...film]){
+   v.renderer.render=()=>{};
+   for(let i=0;i<40;i++){Object.assign(me,{boost:.9,speed:104});race.time+=step;v.draw(step,'race',true,shot)}
+   v.renderer.render=render;v.draw(step,'race',true,shot);
+   smear[shot?.kind??'race']=v.picture.lens.rush;
+  }
+  return smear;
+ });
+ t.diagnostic(JSON.stringify(smear));
+ for(const kind of ['race','chase','lead'])assert.ok(smear[kind]>.5,JSON.stringify(smear));
+ assert.equal(smear.landmark,0);
+ assert.deepEqual(errors,[]);
+});
+
 test('No flame and no trail flashes more than three times in a second in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
  const p=await browser.newPage({viewport:{width:320,height:200},serviceWorkers:'block'}),errors=listen(p);
