@@ -70,8 +70,9 @@ export function theAvenue(context){
 
  // --- .033 to .051: an evening like any other
  const trade=(p,x,yaw,name,{w=3.1,d=2.6,floors=2,tone,front,goods,seed,top='tank',stripes=[linen,0xd1495b],plate='#1d1833',color='#ffe3a4',door=1})=>at(p,x,yaw,s=>{
-  townhouse(s,{w,d,floors,tone,seed,top,ground:true,dark:p>.06?.92:.3});
-  s.on(0,0,.03,0,t=>{const {at:board,w:wide,h}=shop(t,{w:w-.06,tone:front,goods,seed,door});t.sign({tone:p>.06?.025:1,w:wide,h:h*1.15,at:board,plate,lines:[{text:name,color,font:'round',size:.66}]})});
+  townhouse(s,{w,d,floors,tone,seed,top,ground:p<=.06,dark:p>.06?.92:.3});
+  if(p>.06)return;
+  s.on(0,0,.03,0,t=>{const {at:board,w:wide,h}=shop(t,{w:w-.06,tone:front,goods,seed,door});t.sign({w:wide,h:h*1.15,at:board,plate,lines:[{text:name,color,font:'round',size:.66}]})});
   s.cloth(Array.from({length:7},(_,i)=>stripes[i%2]),[-w/2+.1,1.98,.16],[w/2-.1,1.98,.16],[w/2,1.6,1.15],[-w/2,1.6,1.15],{down:1,loose:.22});
  });
  trade(.0394,-30.4,.8,'PICKLE & SON',{tone:0x8a4f5c,front:0x3f7a66,goods:'fish',seed:4,top:'garden'});

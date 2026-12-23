@@ -158,7 +158,7 @@ export function theAirfield(context){
   for(let i=0;i<6;i++){const x=-18+i*7.2;s.pane(0x2a3350,x,floor+4.1,12.44,6.5,6.9);for(const d of [-1,1])s.pane(['#d9793c','#d9793c','#ffd792','#ffd792'],x+d*1.55,floor+4.1,12.47,2.8,6.3)}
   for(let i=0;i<=8;i++)s.stick(steel,[-21+i*5.25,floor,16.1],[-21+i*5.25,floor+2.9,16.1],.24);
   s.beam(brass,[-21.4,floor+3,16.1],[21.4,floor+3,16.1],.3);s.stick(steel,[-21,floor+1.5,16.1],[21,floor+1.5,16.1],.16);
-  s.sign({w:27,h:5.6,at:[0,27,12.6],px:18,plate:'#101a2e',rim:'#ffcf7a',lines:[{text:'ALL FLIGHTS · CANCELLED',color:'#ffd98a',font:'mono',size:.3},{text:'PLEASE LEAVE THE TERMINAL',color:'#ff9a7a',font:'mono',size:.3}]});
+  s.sign({tone:.1,w:27,h:5.6,at:[0,27,12.6],px:18,plate:'#101a2e',rim:'#ffcf7a',lines:[{text:'ALL FLIGHTS · CANCELLED',color:'#ffd98a',font:'mono',size:.3},{text:'PLEASE LEAVE THE TERMINAL',color:'#ff9a7a',font:'mono',size:.3}]});
  });
  const onGallery=[[-17.6,15,'film',.35],[-14.4,14.2,'talk',1.5],[-12.6,14.4,'pointUp',.5],[-9,15.1,'lean',.4],[-6.4,14.2,'film',.3],[-3.4,15,'shade',.45],[.4,14.6,'cradle0',.3],[3,15.1,'wave',.2],[6.6,14.3,'phone',-.6],[9,15,'pointUp',.4],[11.4,14.4,'hug',.9],[13.6,14.4,'hug',.9+PI],[17.4,15,'film',.3]];
  const gallery={when:[.262,.3245],on:hall,home:.322,looks:dress(13,411,{0:[wear.phone],3:[wear.pack],4:[wear.phone],6:[wear.child],8:[wear.phone],12:[wear.phone]}),people:onGallery.map(([x,z,clip,yaw],i)=>({at:[x,floor,z],yaw,look:i,acts:[{do:clip==='cradle0'?'lean':clip},{p:.3135+.0006*(i*5%7),do:['cheer','warn','waveOff','film','cower'][i%5],yaw:0}]}))};
@@ -233,29 +233,24 @@ export function theAirfield(context){
 
  // The night freighter: slate cloth, pale straps, and nothing funny about it.
  const ship=field.actor('The slow parcel',s=>{
-  const teal=[0x66788a,0x5c6d80,0x526376,0x48586b,0x3f4e61,0x3f4e61,0x48586b,0x526376,0x5c6d80,0x66788a],paper=k=>Array.from({length:10},(_,i)=>teal[(i+k)%10]),string=[0xfff0d2];
+  const teal=[0x66788a,0x5c6d80,0x526376,0x48586b,0x3f4e61,0x3f4e61,0x48586b,0x526376,0x5c6d80,0x66788a],paper=k=>Array.from({length:10},(_,i)=>teal[(i+k)%10]),string=[0x495568];
   // Facet 0 looks at the rider, 2 and 3 are the top.
   const tone=paper(8);
   tube(s,[[-75,1.6],[-69,8.6],[-58,15],[-41,20],[-37.4,20.6],[-12,22],[14,22],[37.4,20.4],[41,19.6],[57,14],[69,7.6],[75,2.6]],[tone,tone,tone,string,tone,tone,tone,string,tone,tone,tone],10);
-  s.sign({w:58,h:13,at:[1,-.2,22.3],px:12,plate:'#2b3a4c',rim:'#8fa3b5',lines:[{text:'HEAVY FREIGHT',color:'#d9e2ea',font:'round',size:.7}]});
    s.face(0x93a4b4,[46,17,0],[62,33,0],[80,33,0],[73,3,0]);s.face(0x6d7e90,[46,-17,0],[62,-31,0],[78,-31,0],[73,-3,0]);
   for(const d of [-1,1])s.face(d>0?0x93a4b4:0x6d7e90,[46,0,d*17],[62,0,d*33],[79,0,d*33],[73,0,d*3]);
   // The cabin under it, and the hatch where the light things go overboard.
-  s.cube(0xfff0d2,-10,-25.6,0,34,6.4,9);s.cube(0x235c74,-10,-22,0,38,1.6,10);for(let i=0;i<7;i++)s.pane('#ffd992',-24+i*4.7,-25,4.55,3.2,2.8);
-  s.sign({w:26,h:2.5,at:[-10,-28,4.6],px:20,plate:'#7a2f4a',lines:[{text:'NIGHT FREIGHT · 07',color:'#ffe9b4',font:'round',size:.62}]});
+  s.cube(0x455064,-10,-25.6,0,34,6.4,9);s.cube(0x235c74,-10,-22,0,38,1.6,10);for(let i=0;i<7;i++)s.pane('#4b5260',-24+i*4.7,-25,4.55,3.2,2.8);
   s.block('#ff4a4a',73,-6,0,1.8,1.8,1.8);s.block('#ff4a4a',-10,-30.2,0,1.6,1.4,1.6);
- },{sheet:1024});
+ });
  ship.rotation.order='YZX';
  const ropes=field.fleet('Ropes of the slow parcel',s=>s.stick(0xb89c7c,[0,0,-.5],[0,0,.5],.7),5);
- // What it throws out to go up faster, on plain cargo silk.
- const drops=[[-66,-64,132,.33],[4,24,118,.327],[-30,-14,140,.334],[-98,-118,74,.332],[104,-126,82,.329],[2,186,74,.316],[34,148,62,.312],[-40,116,66,.318]];
- // And once more when it has got loose: these hang over the road behind the airfield.
- const above=[.4192,.4238,.4312,.4396],late=[[24,56],[-13,84],[8,66],[-36,88]].map(([x,top],i)=>ground(course,above[i],x,top).applyMatrix4(home));
+ // Only the parcel carrying the keeper crosses the approach.
  const silk=field.fleet('Parcels on silk',s=>{
   const ring=(r,y)=>Array.from({length:8},(_,i)=>[r*cos(i*TAU/8),y,r*sin(i*TAU/8)]),a=ring(5.4,8),b=ring(3.7,10.6);
-  for(let i=0;i<8;i++){const j=(i+1)%8,c=i%2?0x9a9a86:0x858672;s.face(c,a[i],b[i],b[j],a[j]);s.face(c,b[i],[0,11.8,0],b[j]);if(i%2)s.stick(0xffe9c0,a[i],[0,1.7,0],.12)}
+  for(let i=0;i<8;i++){const j=(i+1)%8,c=i%2?0x414951:0x343b45;s.face(c,a[i],b[i],b[j],a[j]);s.face(c,b[i],[0,11.8,0],b[j]);if(i%2)s.stick(0x59636e,a[i],[0,1.7,0],.12)}
   s.cube(0x55616a,0,0,0,3,3,3);s.cube(0xb9b3a2,0,0,0,3.1,.6,3.1);
- },drops.length+late.length);
+ },1);
 
  // --- the blow itself, in dust and sparks ------------------------------------------------------------------
  const grey=[.4,.37,.45],blue=[.55,.86,1];
@@ -327,7 +322,7 @@ export function theAirfield(context){
  const people=field.folk('People of the airfield',[gallery,crew,rushing,stayed,watching,hidden,noses,queue,behind,letGo],{seed:17});
  const sky=field.folk('Birds of the airfield',[gulls],{shape:birds(),wardrobe:[],seed:19});
  // One of the parcels has a passenger, who has already begun to write.
- const seated=drops.length-1,lid=new T.Matrix4(),keeper=onWatch(field,{when:[cut,.386],on:lid,moves:true,home:.352,at:[-.2,1.55,.95],acts:[{do:'jot'}]});
+ const lid=new T.Matrix4(),keeper=onWatch(field,{when:[cut,.386],on:lid,moves:true,home:.352,at:[-.2,1.55,.95],acts:[{do:'jot'}]});
  field.close();burst.close(context.scene);
  // The lamp on the engine, and one for the gate.
  const beacon=field.light('#5aa8ff',26),lounge=field.light('#ffbe70',30);
@@ -391,22 +386,13 @@ export function theAirfield(context){
     taut(2,E[2],E[1]);taut(3,E[1],E[0]);taut(4,E[0],winch[0]);
    }
   }
-  // The last three come down beside the road behind the rider, and nobody waits for them.
-  for(const mesh of silk.list)mesh.visible=p>=cut;
-  const float=(i,x,h,z,fallen,big=1.05)=>{
-   P.set(x+3*sin(t*.31+i)+1.7*fallen,h-4.4*fallen,z+2*cos(t*.27+i));if(i<drops.length)P.y=max(2,P.y)+deck(z);
-   m.compose(P,turned.setFromEuler(euler.set(.11*sin(t*.9+i*2),i+.1*t,.09*cos(t*.7+i))),size.setScalar(big));silk.set(i,m.premultiply(A));
-  };
-  for(let i=0;i<drops.length;i++){
-   if(p>(i>4?.386:.415)){silk.hide(i);continue}
-   const [x,z,top,since]=drops[i];float(i,x,top,z,(travel-since)*lapTime);
-   if(i===seated)lid.copy(m);
-  }
-  // The cut back to the rider hides that the others were not there before. Once they are
-  // overhead and out of the picture, their shadows leave the road the same way as the ship's.
-  for(let i=0;i<late.length;i++){
-   const k=drops.length+i,{x,y,z}=late[i],big=1.05*(1-ramp(p,above[i]-.0015,above[i]+.004));
-   if(p<.4012||!big)silk.hide(k);else float(k,x,y,z,(travel-.4012)*lapTime,big);
+  const falling=p>=cut&&p<.386;
+  for(const mesh of silk.list)mesh.visible=falling;
+  if(falling){
+   const fallen=(travel-.318)*lapTime;
+   P.set(-40+3*sin(t*.31+7)+1.7*fallen,max(2,66-4.4*fallen)+deck(116),116+2*cos(t*.27+7));
+   m.compose(P,turned.setFromEuler(euler.set(.11*sin(t*.9+14),7+.1*t,.09*cos(t*.7+7))),size.setScalar(1.05));
+   lid.copy(m.premultiply(A));silk.set(0,lid);
   }
   keeper(t,p);
 
@@ -424,7 +410,7 @@ export function theAirfield(context){
    clash.value=ramp(q,beat.fire,beat.fire+.0007)*(1-ramp(q,.394,.4));clock.value=t;
   }
   people(t,travel);sky(t,travel);
-  lounge.power=1.1*ramp(p,.392,.402);
+  lounge.power=.35*ramp(p,.392,.402);
   return true;
  };
 }

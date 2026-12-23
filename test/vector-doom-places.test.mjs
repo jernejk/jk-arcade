@@ -508,7 +508,7 @@ test('every kite hangs on a string that ends in a hand, and the one that breaks 
  const big=i=>{kites.getMatrixAt(row[i],own);return row[i]<kites.count?new Vector3().setFromMatrixColumn(own,0).length():0};
  const flies=i=>{kites.getMatrixAt(row[i],own);return new Vector3().setFromMatrixPosition(own)};
  let held=0;
- for(const p of span(.232,.296,.0008)){
+ for(const p of span(.232,.2845,.0006)){
   pose(p);
   const fists=living(/ people$/).map(who=>world(who,'itemR'));
   for(const [i,at] of stands.entries()){
@@ -521,8 +521,11 @@ test('every kite hangs on a string that ends in a hand, and the one that breaks 
  assert.ok(held>250,'looked at '+held);
  pose(.278);
  for(const i of stands.keys()){assert.ok(big(i)>.5);const up=flies(i);assert.ok(Math.min(...ends(i*4).map(end=>end.distanceTo(up)))<.02,'string '+i+' starts at its kite')}
- pose(.2915);assert.ok(big(5)<1e-6,'the sky has it');assert.deepEqual([kites.count,tails.count],[7,35]);
+ pose(.2848);assert.ok(big(5)<1e-6,'the sky has it');assert.deepEqual([kites.count,tails.count],[7,35]);
  for(const i of stands.keys())if(i!==5)assert.ok(big(i)>.5,'kite '+i+' stays');
+ for(const p of [.2851,.305,.319]){
+  pose(p);assert.ok(!shown(kites)&&!shown(tails)&&!shown(strings),'the warning has a clear sky');
+ }
 });
 
 test('the afternoon papers drift in gusts, freeze in reduced motion and return exactly on seek',()=>{
@@ -536,10 +539,11 @@ test('the afternoon papers drift in gusts, freeze in reduced motion and return e
  assert.deepEqual(sample(7),wind);
 });
 
-test('the last parcels hang over the road only after the cut back to the rider',()=>{
- const silk=group.getObjectByName('Parcels on silk · walls'),hanging=()=>[8,9,10,11].filter(i=>{silk.getMatrixAt(i,own);return Math.abs(own.determinant())>1e-6}).length;
- assert.equal(silk.instanceMatrix.count,12);
- pose(.4011);assert.equal(hanging(),0);pose(.4013);assert.equal(hanging(),4);
+test('only the keeper descends on silk and the sky clears for the duel',()=>{
+ const silk=group.getObjectByName('Parcels on silk · walls');
+ assert.equal(silk.instanceMatrix.count,1);
+ pose(.35);assert.ok(shown(silk));
+ for(const p of [.3861,.391,.4013,.414]){pose(p);assert.ok(!shown(silk))}
 });
 
 test('no light of the places flashes faster than three times a second',t=>{
