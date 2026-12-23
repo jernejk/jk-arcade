@@ -56,13 +56,16 @@ export function yards(ctx) {
   signs.add({w:12,h:5,at:C(-13,5.4,9.9),yaw:Y[2],back:true,px:20,plate:'#fff3d6',rim:'#3f7f5a',lines:[{text:'GARDEN OF THE YEAR',color:'#3f7f5a',size:.26},{text:'2ND PLACE',color:'#c8402f',size:.36},{text:'(AGAIN)',color:'#3f7f5a',size:.2}]})
 
   // ── HELLO WORLD, mown into the hill ──
-  const u=[-.985,-.17], v=[-.17,.985], hill=(a,b,up=.7)=>{ const x=896+u[0]*a+v[0]*b, z=251+u[1]*a+v[1]*b; return [x,land.ground(x,z)+up,z] }
-  const mown={face:(c,...p)=>{
+  // On the far side stands the answer, for whoever comes from behind. It is cut askew and
+  // much too long, so that it stands upright for them.
+  const page=(x0,z0,u,v)=>(a,b,up=.7)=>{ const x=x0+u[0]*a+v[0]*b, z=z0+u[1]*a+v[1]*b; return [x,land.ground(x,z)+up,z] }
+  const hill=page(896,251,[-.985,-.17],[-.17,.985]), flank=page(837,273.5,[-.14,.99],[1.8,1.5])
+  const mown=on=>({face:(c,...p)=>{
     // Follow the ground: cut every stroke where the hill bends.
     const [a0,b1]=p[0], a1=p[2][0], b0=p[1][1], n=max(1,Math.round((a1-a0)/5))
-    for(let i=0;i<n;i++) { const a=mix(a0,a1,i/n), b=mix(a0,a1,(i+1)/n); s.face((i+floor(b0))%2?0xe4ee9a:0xd9e78c,hill(a,b0),hill(b,b0),hill(b,b1),hill(a,b1)) }
-  }}
-  type(mown,'HELLO',0,9.4,0,2.35,0); type(mown,'WORLD',0,-10.4,0,2.35,0)
+    for(let i=0;i<n;i++) { const a=mix(a0,a1,i/n), b=mix(a0,a1,(i+1)/n); s.face((i+floor(b0))%2?0xe4ee9a:0xd9e78c,on(a,b0),on(b,b0),on(b,b1),on(a,b1)) }
+  }})
+  type(mown(hill),'HELLO',0,9.4,0,2.35,0); type(mown(hill),'WORLD',0,-10.4,0,2.35,0); type(mown(flank),'BYE',0,0,0,2.3,0)
 
   // ── The slide ──
   const top=88, foot=17, slip=out=>land.edge(.7055,-1,out), P=[top,70,54,38,26,foot].map(o=>slip(o)), path=out=>{ const q=clamp((top-out)/(top-foot))*(P.length-1), marks=[top,70,54,38,26,foot]; let i=0; while(i<marks.length-2&&marks[i+1]>out)i++; const k=clamp((marks[i]-out)/(marks[i]-marks[i+1])); return at3(P[i].at,P[i+1].at,k) }
