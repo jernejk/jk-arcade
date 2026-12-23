@@ -19,7 +19,7 @@ const stack=(s,tones,...rings)=>{for(let i=1;i<rings.length;i++)s.hull(Array.isA
 export function wheel(s,x,y,z,r,side,{tone=rubber,hub=steel,w=.2,n=7,spokes=0}={}){
  const at=(i,q,d)=>[x+d,y+q*sin(i*TAU/n),z+q*cos(i*TAU/n)];
  for(let i=0;i<n;i++)s.face(tone,at(i,r,0),at(i+1,r,0),at(i+1,r,-side*w),at(i,r,-side*w));
- if(!spokes){for(let i=1;i<n-1;i++)s.face(tone,at(0,r,0),at(i,r,0),at(i+1,r,0));for(let i=0;i<3;i++)s.face(hub,[x+side*.01,y,z],at(i*n/3,r*.55,side*.01),at((i+1)*n/3,r*.55,side*.01))}
+ if(!spokes){for(let i=1;i<n-1;i++)s.face(tone,at(0,r,0),at(i,r,0),at(i+1,r,0));s.face(hub,...[0,1,2,3,4].map(i=>at(i*n/5,r*.5,side*.01)))}
  if(spokes)for(let i=0;i<spokes;i++){const j=i*n/spokes/2;s.beam(hub,at(j,r*.95,-side*w*.5),at(j+n/2,r*.95,-side*w*.5),.05)}
 }
 const disc=(s,tone,x,y,z,r,n=8)=>{for(let i=0;i<n;i++)s.face(tone,[x,y,z],[x+r*cos(i*TAU/n),y+r*sin(i*TAU/n),z],[x+r*cos((i+1)*TAU/n),y+r*sin((i+1)*TAU/n),z])};

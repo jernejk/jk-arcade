@@ -186,6 +186,8 @@ const townClips={
  hug:{seconds:4.6,pose:keys([[0,{}],[.5,{torso:[.12,.05,.05],hip:[.02,-.02,.05]}]],true,{hip:[0,-.01,.04],torso:[.13,0,0],head:[.12,.5,.12],handL:[-.13,-.1,.33],handR:[-.17,-.02,.3],elbowL:[1,-.2,0],elbowR:[1,-.1,0]})},
  climb:{seconds:1.3,pose:u=>{const a=sin(TAU*u);return {...rest,torso:[.05,0,.05*a],head:[-.2,0,0],handL:[-.02,.26+.16*a,.34],handR:[-.02,.26-.16*a,.34],footL:[.1,.2-.17*a,.14],footR:[.1,.2+.17*a,.14],hip:[.03*a,-.04,-.1]}}},
  step:{seconds:4,pose:keys([[0,{}],[.5,{torso:[.24,.1,0],head:[.05,.3,0]}]],true,{...seated,handL:[-.02,-.3,.36],handR:[-.02,-.3,.36]})},
+ // Both palms and the nose on a window.
+ press:{seconds:4.2,pose:keys([[0,{}],[.5,{head:[.06,.34,.05],torso:[.14,.05,0]}]],true,{handL:[.07,.2,.3],handR:[.06,.23,.3],elbowL:[1,-.3,0],elbowR:[1,-.3,0],head:[.02,-.28,0],torso:[.12,0,0],hip:[0,0,.03]})},
  note:{seconds:1.5,pose:u=>({...rest,handL:[-.12,-.14,.32],elbowL:[1,-.4,0],handR:[-.14+.05*sin(TAU*u),-.1+.012*sin(3*TAU*u),.3],elbowR:[1,-.4,0],head:[.36,.05*sin(TAU*u),0],torso:[.08,0,0]})},
  salute:{seconds:3.4,pose:keys([[0,{handR:[.05,-.5,.05]}],[.24,{handR:[-.1,.2,.17],head:[.08,0,0]}],[.42,{handR:[-.02,.24,.28],head:[.16,0,0],torso:[.12,0,0]}],[.6,{handR:[-.1,.2,.17]}],[.84,{handR:[.05,-.5,.05]}]],true,{elbowR:[1,0,-.2]})},
  raise:{seconds:3.2,pose:keys([[0,{}],[.5,{handR:[.1,.46,.14],torso:[-.06,.03,0]}]],true,{handR:[.09,.44,.16],elbowR:[1,-.3,-.2],itemR:[0,-.05,1],head:[-.14,-.1,0],torso:[-.05,0,0]})},

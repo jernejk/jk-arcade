@@ -40,13 +40,13 @@ vec3 moved(float sec,float wind){
  else p+=flow.xyz*sec-vec3(0.,.5*form.z*sec*sec,0.);
  return p;
 }`;
-const grain=`
+export const grain=`
 float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(j),hash(j+vec2(1,0)),f.x),mix(hash(j+vec2(0,1)),hash(j+vec2(1)),f.x),f.y);}`;
 // Clear shapes in two tones, bright on top and dark below, that fray into nothing.
 // Whatever shines near by (an engine, a bolt, a forge) lights them.
-const dustPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
+const dustPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
  vertexShader:flight+spotText+`
 varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age,lip;
 void main(){
@@ -84,7 +84,7 @@ void main(){
 }`});
 // Kinds: 0 a flash, 1 a streak as long as it is fast, 2 a flame on its foot, 3 a small
 // ember, 4 a lamp, 5 a glow, 6 a star, 7 a flake or a petal, 8 a splinter of glass.
-const glowPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
+const glowPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
  vertexShader:flight+`
 uniform float tall;varying vec2 at;varying vec4 tone;varying float kind,seed;
 void main(){
@@ -101,7 +101,8 @@ void main(){
   vec3 go=form.z<0.?flow.xyz*exp(form.z*sec):flow.xyz-vec3(0.,form.z*sec,0.);
   vec2 way=(viewMatrix*vec4(go,0.)).xy;float speed=length(way);way=speed>.01?way/speed:vec2(0.,1.);
   float w=max(size,px*.8);
-  mv.xy+=way*position.y*(w+speed*.04)+vec2(-way.y,way.x)*position.x*w;
+  // Turned, never mirrored: a mirrored square shows its back, and nobody draws that.
+  mv.xy+=way*position.y*(w+speed*.04)+vec2(way.y,-way.x)*position.x*w;
  }else if(kind>1.5&&kind<2.5){
   fade=smoothstep(0.,.16,a)*pow(max(0.,1.-a),.7);
   mv.xy+=vec2(position.x*size*.55,(position.y*.5+.5)*size*1.5);
@@ -167,7 +168,10 @@ function sprites(parent,list,paint,name,order){
  return mesh;
 }
 
-export function airs(parent,course,{seed=5,name=parent.name}={}){
+// With `warp` this air has a story clock of its own: given the story distance, it answers
+// with the one that its sparks should think it is. That is how a blow can be held.
+export function airs(parent,course,{seed=5,name=parent.name,warp=null}={}){
+ const own=warp?{...uniforms,S:{value:0}}:uniforms;
  const next=rand(seed*7919+13),dust=[],glow=[],spread=(a=1)=>(next()-.5)*2*a;
  const spot=at=>Array.isArray(at)?ground(course,...at):at,when=p=>p*lapTime;
  const add=(list,x,y,z,at,vx,vy,vz,life,s0,s1,fall,rgb,w,hold=0,phase=next())=>list.push(x,y,z,at,vx,vy,vz,life,s0,s1,fall,phase,rgb[0],rgb[1],rgb[2],w,hold);
@@ -190,13 +194,19 @@ export function airs(parent,course,{seed=5,name=parent.name}={}){
    const p=spot(where),s=when(at)+late;
    for(let i=0;i<n;i++)add(dust,p.x+spread(wide*size),p.y+next()*size,p.z+spread(wide*size),s+.12*next(),spread(1.6)*size,rise*(.5+next())*size,spread(1.6)*size,life*(.7+.6*next()),.8*size,3.2*size,-.9,rgb,dense);
   },
-  sparks(where,at,{n=16,speed=13,rgb=tones.gold,size=.12,fall=16,life=.7,flash=2.4,late=0,up=.25}={}){
+  // With `way` they fly off to that side, as they do from a wall or a shield.
+  sparks(where,at,{n=16,speed=13,rgb=tones.gold,size=.12,fall=16,life=.7,flash=2.4,late=0,up=.25,way=[0,0,0]}={}){
    const p=spot(where),s=when(at)+late;
    if(flash)add(glow,p.x,p.y,p.z,s,0,0,0,.34,flash,flash*.6,0,rgb,6);
    for(let i=0;i<n;i++){
     const a=next()*TAU,b=spread(.9)+.2,v=speed*(.4+.8*next());
-    add(glow,p.x,p.y,p.z,s,cos(a)*cos(b)*v,sin(b)*v+speed*up,sin(a)*cos(b)*v,life*(.5+.9*next()),size,size*.4,fall,rgb,1);
+    add(glow,p.x,p.y,p.z,s,cos(a)*cos(b)*v+way[0]*speed,sin(b)*v+(up+way[1])*speed,sin(a)*cos(b)*v+way[2]*speed,life*(.5+.9*next()),size,size*.4,fall,rgb,1);
    }
+  },
+  // Water that somebody has only just turned on: it grows out of the nozzle.
+  squirt(where,way,{from,to,n=50,size=.4,span=2,wide=.05,rgb=[.62,.8,1]}){
+   const p=spot(where),v=hypot(...way);
+   for(let i=0;i<n;i++)add(glow,p.x,p.y,p.z,when(from+(to-from)*i/n),way[0]+spread(v*wide),way[1]+spread(v*wide),way[2]+spread(v*wide),span*(.92+.16*next()),size*.7,size*2,9.8,rgb,1);
   },
   flash(where,at,{size=5,life=.6,rgb=tones.white,last=size*1.4,late=0}={}){const p=spot(where);add(glow,p.x,p.y,p.z,when(at)+late,0,0,0,life,size,last,0,rgb,0)},
   // A window that comes down: splinters that turn over and catch the light. `yaw` is
@@ -207,6 +217,11 @@ export function airs(parent,course,{seed=5,name=parent.name}={}){
     const w=spread(wide/2),d=spread(deep),v=out*(.3+next());
     add(glow,p.x+w*c+d*e,p.y+spread(high/2),p.z-w*e+d*c,s+next()*.25,v*e+spread(1.8),.4*out+spread(1.6),v*c+spread(1.8),life*(.6+.5*next()),size*(.5+next()),size*.5,9.5,rgb,8);
    }
+  },
+  // Paper that a blow throws into the air. It loses its speed and sails on with the wind.
+  scatter(where,at,{n=24,speed=16,up=.7,rgb=[.95,.91,.84],mixed=null,size=.36,life=4,wide=2,late=0}={}){
+   const p=spot(where),s=when(at)+late;
+   for(let i=0;i<n;i++){const a=next()*TAU,v=speed*(.3+.9*next());add(glow,p.x+spread(wide),p.y+.4*next(),p.z+spread(wide),s+.15*next(),cos(a)*v,speed*up*(.4+.8*next()),sin(a)*v,life*(.6+.7*next()),size*(.6+.8*next()),size*.8,-1.1,mixed?mixed[Math.floor(next()*mixed.length)]:rgb,7)}
   },
   // Something heavy that drops from `where` for `span` seconds, with its own dust.
   streak(where,to,at,{span=1.2,size=.5,rgb=tones.stone,late=0,n=5}={}){
@@ -275,12 +290,13 @@ export function airs(parent,course,{seed=5,name=parent.name}={}){
   // A lamp or a soft light that stays. `size` is its radius in metres.
   lamp(where,{from=-1,to=9,size=1.6,rgb=tones.lamp,soft=false}={}){const p=spot(where),s=when(from);add(glow,p.x,p.y,p.z,s,0,0,0,-3,size,size,0,rgb,soft?5:4,when(to)-s)},
   close(scene){
-   paints??=[dustPaint(),glowPaint()];
+   paints??=[dustPaint(uniforms),glowPaint(uniforms)];
+   const [dusty,bright]=warp?[dustPaint(own),glowPaint(own)]:paints;
    if(scene?.fog)fog.value=scene.fog.color;
-   kit.meshes=[sprites(parent,dust,paints[0],name+' · dust',109),sprites(parent,glow,paints[1],name+' · sparks',112)].filter(Boolean);
+   kit.meshes=[sprites(parent,dust,dusty,name+' · dust',109),sprites(parent,glow,bright,name+' · sparks',112)].filter(Boolean);
    kit.count=(dust.length+glow.length)/17;
   },
-  set(t,p){uniforms.S.value=p*lapTime;uniforms.t.value=t;uniforms.tall.value=typeof innerHeight==='number'?innerHeight:800}
+  set(t,p){own.S.value=(warp?warp(p):p)*lapTime;uniforms.t.value=t;uniforms.tall.value=typeof innerHeight==='number'?innerHeight:800}
  };
  return kit;
 }
