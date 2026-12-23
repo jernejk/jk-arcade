@@ -590,6 +590,7 @@ function skyline(k){
   }
   add(q,g,s);
  }
+ for(const {g} of banks)shadeless(g);
  return p=>{
   patrol(p);
   for(const {q,g,home} of banks){
@@ -655,7 +656,7 @@ function brokenExpress(k,q,depart){
  k.faces(g,works);
  const carRoot=k.actor(g,'Stranded carriage and girder',side*29,22.6,0,bed);
  // Below the stranded one there is nothing a shadow could fall on.
- if(!depart)shadeless(g,true);
+ shadeless(g,!depart);
  return p=>{
   const at=q+2;
   // The stranded one is of no use to anybody once it is behind the lens.
@@ -1171,7 +1172,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  }
  const star=i=>{const p=shard(4-1.6*i,i%2?.16:.38);p[2]+=.07;return p};
  for(let i=0;i<10;i++)ridge.face('#d2d6d9',[39,8,17.87],star(i),star(i+1));
- k.faces(mountain,ridge);shadeless(mountain);
+ k.faces(mountain,ridge);
  const mountainHome=mountain.position.y;
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
@@ -1202,6 +1203,10 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  const assemble=battleworldAssembly(k,fracture.g,()=>hand.localToWorld(source.set(.64,1.61,3.27)),
   {course,camera,impact,pair:battle.pair,throne,smith:echoes});
  const banks=skyline(k),stranded=brokenExpress(k,.381,false),depart=brokenExpress(k,.601,true);
+ // Whatever shines by itself throws no shadow that anybody would miss, and would be
+ // one more draw in both maps. The shield and the two plates of the assembly keep
+ // theirs: they are made of hardly anything else.
+ for(const g of [rift,fracture.g,ruins,mountain,stark.base,echoes,echoAct.deepAnchor,throne.g,...rails.map(({hold})=>hold)])shadeless(g);
  return (t,p)=>{
   if(tones&&p>=2){
    const split=ramp(p,2.066,2.129),grip=ramp(p,2.306,2.362)*(1-ramp(p,2.541,2.655));

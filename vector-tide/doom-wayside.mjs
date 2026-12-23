@@ -9,6 +9,7 @@ import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Group,InstancedMe
 import {Section,TAU} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
 import {ramp} from './route-doom.mjs';
+import {shadeless} from './realm-kit.mjs';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ink=0x222438,shade=0x37364c,steel=0x66718a,rust=0x7d5550,stone=0x5b5470;
@@ -183,7 +184,7 @@ function row(scene,course,name,section,posts,{ahead,rise,light,hinge}){
  const parts=holder.children.map(({geometry,material},j)=>{
   const mesh=new InstancedMesh(geometry,material,posts.length);
   mesh.name=name+(j?' · light':'');mesh.frustumCulled=false;scene.add(mesh);
-  return mesh;
+  return shadeless(mesh);
  });
  const pose=new Object3D(),tint=new Color(),turn=new Object3D();
  turn.rotation.y=Math.PI;turn.updateMatrix();
