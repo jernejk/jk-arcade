@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'c8b1c235b9f4ad969e4d2352'
+const appVersion = '0af46341ea0d3f9e8653f2da'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -825,7 +825,7 @@ const appHashes = {
   "war-horizon.mjs": "65e663bd965d5e5470ae9a3db2cf6719",
   "war-litter.mjs": "f15bc1ed982755a2708d6f8a292f8908",
   "war-rig.mjs": "70db3e448706bb52a0525a7f41902990",
-  "war-scenes.mjs": "c1c9b583c8dda2c3857cf4e1bcc9b081",
+  "war-scenes.mjs": "91db1b4f616266c355b1f92bcc020679",
   "war.mjs": "2b89ef9c755c7f736e6df02862a78d94",
   "water.mjs": "1243a49f4cacd08ae80d74369f893345",
   "wet.mjs": "74948aeae3f831f2e10a0ca082ff4eb1",
