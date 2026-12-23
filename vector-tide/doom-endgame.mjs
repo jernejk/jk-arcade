@@ -8,6 +8,7 @@ import {Section,TAU} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
 import {distantBattle} from './doom-distant-battle.mjs';
 import {battlefield,secondAt} from './war.mjs';
+import {stills} from './war-scenes.mjs';
 import {askew,gates} from './war-scenes.mjs';
 import {cape,grass,streamers} from './finale-wind.mjs';
 import {plot,stands} from './finale-ground.mjs';
@@ -106,7 +107,7 @@ const takes=[
  [1.889,1.922,funeralAt],
  [1.922,1.951,places.tree,0,[-2,27,76],[-6,40,54],[-15,29,-4],45,68]
 ];
-function pose(course,take,p){
+function pose(course,take,p,calm){
  const [a,b,at,,eye,end,look,fov,portraitFov]=take,f=course.point(at);
  // The landmark rig eases this value. Easing it here as well parked the
  // lens for seconds at both ends of every take.
@@ -119,7 +120,7 @@ function pose(course,take,p){
  }
  const ours=at===places.line?lineShot:at===places.relay?relayShot:at===places.hammer?stormShot:at===places.field?fieldShot:null;
  if(ours){
-  const shot=ours(second(course,p));
+  const shot=ours(calm?heldAt(p):second(course,p));
   return {...shot,t:u,eye:point(shot.eye),end:point(shot.eye),look:point(shot.look),portraitLook:point(shot.portraitLook??shot.look)};
  }
  const aim=look.slice();
@@ -132,6 +133,9 @@ function pose(course,take,p){
  }
  return {t:u,eye:point(eye),end:point(end),look:point(aim),fov,portraitFov};
 }
+// With less motion the lens stands where it is at the second of the still, or it would follow
+// a throw that nobody makes.
+const heldAt=p=>stills.findLast(([from])=>p>=from)[1];
 // The second of the ride at p, as the armies count it.
 const clocks=new Map();
 function second(course,p){
@@ -147,9 +151,9 @@ function shaken(course,p,shot){
  const r=course.point(p).right,move=(v,k)=>[v[0]+r.x*x*k,v[1]+y*k,v[2]+r.z*x*k];
  return {...shot,eye:move(shot.eye,.35),end:move(shot.end,.35),look:move(shot.look,1),...(shot.portraitLook&&{portraitLook:move(shot.portraitLook,1)})};
 }
-export function endgameShot(course,p,motion=false){
+export function endgameShot(course,p,motion){
  if(p>=1.721&&p<1.817)return trackingShot(course,p);
- const take=takes.find(([a,b])=>p>=a&&p<b),shot=take?pose(course,take,p):null;
+ const take=takes.find(([a,b])=>p>=a&&p<b),shot=take?pose(course,take,p,motion===false):null;
  return shot&&motion===true?shaken(course,p,shot):shot;
 }
 export function endgameViews(course){
@@ -1078,7 +1082,7 @@ export function endgameScene(k,context){
   if(sun)sun.intensity*=1-.66*ramp(p,1.757,1.768)*(1-ramp(p,1.788,1.798));
   overField(sky,p);
   // The day goes out before the storm answers, and what comes down lights all of it.
-  const S=p>1.55&&p<1.61?second(context.course,p):0,dusk=S?gloom(S):0,strike=S?struck(S,3):0;
+  const S=p>1.55&&p<1.61?t?second(context.course,p):heldAt(p):0,dusk=S?gloom(S):0,strike=S?struck(S,3):0;
   if(dusk||strike){
    for(const [id,tone,k] of [['topColor',night[0],.72],['midColor',night[1],.74],['haze',night[2],.6],['sunColor',night[1],.66]])sky[id].value.lerp(tone,dusk*k).lerp(bright,strike*.2);
    if(sun&&fill){sun.intensity*=1-.74*dusk;fill.intensity*=(1-.5*dusk)*(1+1.3*strike);fill.color.lerp(bright,.6*strike)}
@@ -1093,7 +1097,7 @@ export function endgameScene(k,context){
   // The front of clear light goes over, and takes the red out of the air with it. What is left
   // is grey, and after a while a little warm.
   if(p>1.846&&p<1.9){
-   const W=second(context.course,p),light=sheen(W),grey=hush(W),mild=warmth(W);
+   const W=second(context.course,p),light=sheen(t?W:heldAt(p)),grey=hush(W),mild=warmth(W);
    for(const [i,id] of ['topColor','midColor','haze'].entries())
     sky[id].value.lerp(quiet[i],.86*grey).lerp(mellow[i],.62*mild).lerp(clear[i],[.8,.86,.84][i]*light);
    if(sun&&fill){

@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '9e86df0b5a959a306bc3dfd2'
+const appVersion = 'f22ac56f78f38325027b44be'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -576,7 +576,7 @@ const appHashes = {
   "doom-distant-battle.mjs": "7d3cfa9843dca99726b7e0844dc622bb",
   "doom-drive.mjs": "4055b678dceb8553417ec71cda79ad5b",
   "doom-effects.mjs": "46d595dafca3c0bf481e4f9b9d6721ce",
-  "doom-endgame.mjs": "2a0bf170276b3ec6e468a92a7ce425a4",
+  "doom-endgame.mjs": "966ded35a972a2a5702c3d40bf5e2b1e",
   "doom-enemy-wave.mjs": "e4208f316349c8c43050656101c279c8",
   "doom-funeral.mjs": "a0ee2f903c7b125e85e4a54f65efb1c8",
   "doom-heist-flight.mjs": "999234cdabc8973f8604849571918992",
@@ -591,7 +591,7 @@ const appHashes = {
   "doom-restoration.mjs": "4cf28c7bafbab69b468ffb11b2062788",
   "doom-return.mjs": "43dac6565e54b1826f88b0be4a7733a9",
   "doom-score.mjs": "a90391532ebff35372927e00e829306f",
-  "doom-spoiler-throne.mjs": "04c98b8f3215559b2e456a08af541e4b",
+  "doom-spoiler-throne.mjs": "95e3d9ff9e9ffba83a9bb28c684ae5dc",
   "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
   "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
   "doom-throne-finale.mjs": "5e3ef2837bbfed3d7abb33da2d2ff5d1",

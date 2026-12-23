@@ -21,6 +21,13 @@ export function ivoryThrone(s){
   s.block(pearl,d*20,66,5,8,13,19);
   s.beam(silver,[d*22,72,12],[d*16,79,-2],3);
  }
+ // The court stands beside the seat, each on a step of their own.
+ for(const d of sides){
+  s.block(silver,d*26,53.1,12,7,9.8,7);
+  s.block(pearl,d*33.4,50.1,3,17,7.8,14);
+  s.block(silver,d*31,52.6,-11.4,12,12.8,8.4);
+  s.block(pearl,d*39.6,48.6,-13,8,8.8,8);
+ }
  s.face(pearl,[-5,108,-.45],[0,116,-1],[5,108,-.45],[0,100,-.45]);
  disc(s,shadow,0,98,-.2,1.4,1.4,8);
 }

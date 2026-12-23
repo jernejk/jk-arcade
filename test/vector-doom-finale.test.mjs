@@ -412,7 +412,9 @@ test('only riders who want it feel the blows in the lens, and never for long',t=
  let most=0;const jump=(a,b)=>Math.max(...['eye','look'].map(key=>Math.hypot(...a[key].map((x,i)=>x-b[key][i]))));
  for(let S=clock.at(1.3375);S<clock.at(1.888);S+=.05){
   const p=clock.when(S),still=endgameShot(course,p);if(!still)continue;
-  assert.deepEqual(endgameShot(course,p,false),still);
+  // With less motion the lens stands with the armies, at the second of their still.
+  const calm=endgameShot(course,p,false),rest=stills.findLast(([from])=>p>=from)[1];
+  assert.ok(jump(calm,p<1.721?endgameShot(course,clock.when(rest)):still)<1e-6,'the lens moves at '+p);
   const d=jump(endgameShot(course,p,true),still);most=Math.max(most,d);
   if(!jolt(S).x)assert.equal(d,0);
  }
