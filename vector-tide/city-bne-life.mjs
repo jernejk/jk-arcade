@@ -39,6 +39,9 @@ const moves={
   swim:{seconds:2.2,frames:14,pose:u=>{ const a=TAU*u, kick=.07*sin(3*a)
     return over(afloat,{torso:[-.06,.24*sin(a),0],head:[-.5,.5*max(0,sin(a)),0],handL:[.08,.5*cos(a),.38*sin(a)],handR:[.08,-.5*cos(a),-.38*sin(a)],
       footL:[.08,.05+kick,-.8],footR:[.08,.05-kick,-.8]}) }},
+  // Flat out in the wind, both hands around something that is bolted down.
+  flap:{seconds:.9,frames:12,pose:u=>{ const a=TAU*u
+    return over(afloat,{torso:[-.1+.07*sin(a+.9),0,.05*sin(a)],head:[-.55+.08*sin(a),0,0],handL:[-.02,.56,.05],handR:[-.05,.5,.02],footL:[.09,.06+.12*sin(a),-.8],footR:[.09,.06+.12*sin(a-.9),-.78]}) }},
   // Flat on the back, hands under the head, one knee up.
   bask:{seconds:6,frames:6,pose:keys([[0,{}],[.5,{footR:[.13,.02,.5],head:[.42,.2,0]}]],true,
     {turn:[-1.4,0,0],hip:[0,-.8,0],torso:[.1,0,0],head:[.3,0,0],handL:[-.06,.22,-.1],handR:[-.06,.22,-.1],elbowL:[1,.3,0],elbowR:[1,.3,0],footL:[.12,.02,.78],footR:[.13,.02,.42]})},

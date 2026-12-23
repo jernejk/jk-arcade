@@ -8,6 +8,7 @@
 //   SunCrop               a stepped greenhouse. All its sunflowers follow the sun but one.
 //   QuTie University      a building with a face, and what waddles across its lawn
 //   Rivercity Labradors   lab coats, whiteboard, wagging
+//   The Old Windmill      cools the whole mile. Hold on to something.
 //   Avanova               a star that gathers itself for the next burst
 //   TechnologyWon         first, second and third. The cup keeps getting bigger.
 //   Data#4                five columns, one of them proud
@@ -293,6 +294,43 @@ function labradors(s,ctx,crew,site) {
   }
 }
 
+// ── The Old Windmill ────────────────────────────────────────────────────────
+// Older than anything else in town, and the first house of the mile. Its cap is turned
+// further towards the racers than the door is, and that is where the wind goes.
+const gale=-.5
+function windmill(s,ctx,crew,site) {
+  const {on,sign}=site, lime=0xfbf1de, oak=0x8a5a3c, tin=0xc9483a, z=-17, r=y=>8.4-2.4*(y-1.6)/21, out=y=>z+.966*r(y)+.12
+  court(s,44,14,-34,site.deep)
+  s.drum(0x74bf5e,0,0,z,15.4,13,1.6,12,PI/12,1); s.drum(sand,0,1.6,z,r(1.6)+.7,r(4)+.5,2.4,12,PI/12,1); s.drum(lime,0,1.6,z,r(1.6),r(22.6),21,12,PI/12,0)
+  s.drum(oak,0,21.6,z,6.1,8.3,1,12,PI/12,3); s.drum(lime,0,24.6,z,8.1,8.1,.36,12,PI/12,0); for(let i=0;i<8;i++)s.stand(lime,8*cos(i*TAU/8+.2),22.6,z+8*sin(i*TAU/8+.2),.3,2,.3)
+  s.drum(0xf0dcc0,0,22.6,z,5.4,5.2,4.6,12,PI/12,0)
+  for(const [x,y,w,h] of [[0,1.8,3.4,5.6],[-.2,10,1.7,3],[.2,16.4,1.5,2.6]]) { s.quad(oak,x-w/2-.4,y-.3,out(y)+.02,x+w/2+.4,y-.3,out(y)+.02,x+w/2+.4,y+h+.4,out(y+h)+.02,x-w/2-.4,y+h+.4,out(y+h)+.02); s.quad(amber,x-w/2,y,out(y)+.1,x+w/2,y,out(y)+.1,x+w/2,y+h,out(y+h)+.1,x-w/2,y+h,out(y+h)+.1) }
+  s.block(0x5a2a2e,0,9.3,3.2,35,8.2,.8); for(const k of both)s.stand(oak,k*15.4,0,3,.9,5.4,.9)
+  sign({at:[0,9.3,3.7],w:34.2,h:7.4,back:1.2,plate:'#5a2a2e',rim:'#ffcf8a',lines:[{text:'THE OLD WINDMILL',font:'serif',size:.46,y:.38,color:'#fff1d6'},{text:'OUR BIGGEST FAN SINCE 1828',font:'mono',size:.2,y:.8,color:'#ffcf7a'}]})
+  const cap=crew.part(m=>{ m.drum(tin,0,0,0,6.4,4.2,3.2,12,PI/12,2); m.drum(0xb23c32,0,3.2,0,4.2,0,3.4,12,PI/12,0); m.beam(oak,[0,1.4,0],[0,1.4,8.6],1.5,1.5,false); m.beam(lime,[0,6,0],[0,12.6,0],.3,.3,false) },{on,at:[0,27.2,z],turn:[0,gale,0]})
+  const fan=crew.part(m=>{
+    m.wheel(tin,0,0,.2,1.7,1.8,8,'z',gold)
+    for(let i=0;i<4;i++) {
+      const c=cos(i*TAU/4), n=sin(i*TAU/4), p=(x,y,d)=>[x*c-y*n,x*n+y*c,d]
+      m.beam(oak,p(0,0,0),p(0,18,0),.6,.6,false); m.beam('#ffe6bc',p(4.5,4,-1),p(4.5,17.6,-.7),.34,.34,false)
+      for(let j=0;j<4;j++)m.beam(oak,p(0,4+j*4.5,0),p(4.5,4+j*4.5,-.95),.3,.3,false)
+      for(let j=0;j<3;j++) { const a=4+j*4.5, q=[p(.2,a,.05),p(4.4,a,-.9),p(4.4,a+4.5,-.85),p(.2,a+4.5,.05)]; m.face(j===1?0xff8a5c:0xfff6e6,...q); m.face(j===1?0xd9704a:0xe2d6c2,...q.reverse()) }
+    }
+  },{on:cap,at:[0,1.4,8.8]})
+  // The ball on the mast tells the ships what time it is. No ship has complained yet.
+  const ball=crew.part(m=>m.ball(gold,0,0,0,1,8,5),{on:cap,shine:.6})
+  // Where the end of a sail is, how far round it has come, and which way the cap looks.
+  const turn=time=>gale+.05*sin(time*.31), pace=.62, p={}
+  site.tip=(time,far)=>{
+    const g=turn(time), a=time*pace, u=far*sin(a), d=9.4
+    return [p.x,p.y,p.z]=site.world(d*sin(g)+u*cos(g),28.6+far*cos(a),z+d*cos(g)-u*sin(g)), p.round=a, p.yaw=site.yaw+g, p
+  }
+  return time=>{
+    fan.rotation.z=-time*pace; cap.rotation.y=turn(time)
+    ball.position.y=visit([[0,12],[3,12],[4.2,7.4],[7,7.4],[14,12],[18,12]],beat(time,18)*18,.3)
+  }
+}
+
 // ── Avanova ─────────────────────────────────────────────────────────────────
 function avanova(s,ctx,crew,site) {
   const {on,sign}=site, plum=0x6a3a78, hot='#ff8a3a'
@@ -434,7 +472,7 @@ function octojet(s,ctx,crew,site) {
 // On the inside of the bend the low ones come first, so that nobody hides the next.
 const doors=[
   [qutie,.2575,1,37,.3],[labradors,.2805,1,25,.34],[sunCrop,.303,1,27,.36],[aHorizon,.3305,1,42,.36],[bankOfQueenslander,.356,1,31,.36],[microsky,.382,1,35,.36],
-  [avanova,.3045,-1,22,-.34],[technologyWon,.3285,-1,24,-.3],[data4,.352,-1,20,-.26],[octojet,.3755,-1,20,-.2]
+  [windmill,.2765,-1,23,-.3],[avanova,.3045,-1,22,-.34],[technologyWon,.3285,-1,24,-.3],[data4,.352,-1,20,-.26],[octojet,.3755,-1,20,-.2]
 ]
 export const street=14
 export function mileSites(course) {
@@ -443,6 +481,8 @@ export function mileSites(course) {
 }
 export function reserveMile(ctx) {
   for(const {at:[x,,z],yaw} of mileSites(ctx.course))ctx.reserve(x-14*sin(yaw),z-14*cos(yaw),30)
+  // Open sky behind the sails.
+  ctx.reserve(251,-590,16); ctx.reserve(290,-568,12)
 }
 
 export function techMile(ctx) {
@@ -464,32 +504,38 @@ export function techMile(ctx) {
 // The promenade in front of the doors, with everything a break needs.
 function promenades(s,ctx) {
   const {course}=ctx, at=roadside(course)
-  verge(s,course,{from:.292,to:.392,side:-1,wide:15,ground:0})
+  verge(s,course,{from:.262,to:.392,side:-1,wide:15,ground:0})
   verge(s,course,{from:.238,to:.402,side:1,wide:12,ground:street-.4})
   const put=(p,side,off,turn,draw)=>{ const {at:[x,y,z],yaw}=at(p,side,off,0); s.at(x,y,z,yaw+turn); draw(s); s.at() }
-  for(let i=0;i<9;i++)put(.296+i*.0112,-1,12.6,0,()=>lamp(s,ctx.air,10.5))
+  for(let i=-1;i<9;i++)put(.296+i*.0112,-1,12.6,0,()=>lamp(s,ctx.air,10.5))
   for(let i=0;i<13;i++)put(.2425+i*.0125,1,9.8,0,()=>lamp(s,ctx.air,10.5))
   // Street trees stay low where a sign has to be read over them.
-  for(const [p,side,off,h] of [[.2985,-1,10,9],[.3165,-1,11,8.4],[.3405,-1,11,8.4],[.3638,-1,11,8.4],[.388,-1,10,11],[.2415,1,8.6,10],[.2685,1,8.6,8],[.2925,1,8.6,8],[.317,1,8.6,8],[.3425,1,8.6,8],[.3685,1,8.6,8.4],[.3975,1,9,9]])
+  for(const [p,side,off,h] of [[.2885,-1,11,8.6],[.2985,-1,10,9],[.3165,-1,11,8.4],[.3405,-1,11,8.4],[.3638,-1,11,8.4],[.388,-1,10,11],[.2415,1,8.6,10],[.2685,1,8.6,8],[.2925,1,8.6,8],[.317,1,8.6,8],[.3425,1,8.6,8],[.3685,1,8.6,8.4],[.3975,1,9,9]])
     put(p,side,off,0,()=>{ s.stand(0xe7c9a4,0,0,0,4.4,.8,4.4); s.stand(0x5aa35a,0,.8,0,3.8,.3,3.8); jacaranda(s,0,1,0,h,Math.round(p*1000),false) })
   for(const [p,side] of [[.3085,-1],[.334,-1],[.357,-1],[.27,1],[.303,1],[.342,1]])put(p,side,side<0?11:8.8,0,()=>{ bench(s); s.at(s.x+4*s.c,s.y,s.z-4*s.s,atan2(s.s,s.c)); bin(s) })
   for(const [p,side,c] of [[.3125,-1,0xff6a3c],[.3465,-1,0x2fb5c4],[.281,1,0xffcf3a],[.3275,1,0x4e8ae8]])for(let i=0;i<3;i++)put(p+i*.0011,side,side<0?11.4:9,.5,()=>bike(s,[c,0xf4f1ea,0xd9485a][i]))
-  for(const [p,side,w] of [[.3035,-1,9],[.3225,-1,9],[.37,-1,10],[.2565,1,8],[.295,1,9],[.3175,1,8],[.3485,1,8]])put(p,side,side<0?12.2:9.6,0,()=>flowerbed(s,w,2.2,Math.round(p*997)))
+  for(const [p,side,w] of [[.2655,-1,9],[.3035,-1,9],[.3225,-1,9],[.37,-1,10],[.2565,1,8],[.295,1,9],[.3175,1,8],[.3485,1,8]])put(p,side,side<0?12.2:9.6,0,()=>flowerbed(s,w,2.2,Math.round(p*997)))
 }
 
 // Five o'clock on the tech mile. Laptops shut, more or less.
 function afterWork(ctx,by) {
   const at=roadside(ctx.course), spots=[], put=(site,u,v,turn,clip,look,size)=>spots.push({at:site.world(u,0,v),yaw:site.yaw+turn,clip,look,size})
-  const {microsky:m,bankOfQueenslander:q,aHorizon:a,sunCrop:c,qutie:u,labradors:l,avanova:v,technologyWon:w,data4:d,octojet:o}=by
+  const {microsky:m,bankOfQueenslander:q,aHorizon:a,sunCrop:c,qutie:u,labradors:l,windmill:mill,avanova:v,technologyWon:w,data4:d,octojet:o}=by
   const chat=(site,x,z,one='talk',two='toast')=>{ put(site,x,z,PI/2-.2,one); put(site,x+2.8,z+.3,-PI/2+.1,two,two==='toast'?{wear:['long','glass']}:undefined) }
   // Desk 14 has an umbrella and a deadline.
   spots.push({at:m.world(7.2,17,-8.2),yaw:m.yaw,clip:'sit',size:2.4,look:{a:0xffcf5a,wear:['dark']}})
   for(const [site,x,z] of [[m,-18,8],[m,10,10],[q,-22,9],[q,14,10.4],[a,-16,9],[a,-8,17],[c,-18,7],[c,12,8],[l,-14,7],[v,-18,7],[v,14,8.6],[w,-10,8],[w,20,7],[d,-24,7],[d,22,8],[o,-14,7],[o,16,8]])chat(site,x,z,['talk','toast','idle'][spots.length%3==0?1:0],['toast','talk','clap'][spots.length%3])
-  for(const [site,x,z,clip] of [[a,1,14,'photo'],[a,4.4,11.6,'point'],[u,-10,17.4,'photo'],[u,12,18.4,'wave'],[w,-3,10,'cheer'],[w,.4,11,'photo'],[w,4,9.6,'cheer'],[d,12.8,8.6,'clap'],[o,-2,10,'photo'],[o,2.4,10.4,'point'],[c,0,10.4,'photo'],[l,4,8.6,'clap'],[v,0,10,'photo']])put(site,x,z,clip==='photo'||clip==='point'||clip==='clap'||clip==='cheer'?PI:0,clip,clip==='photo'?{wear:['long']}:undefined)
+  for(const [site,x,z,clip] of [[a,1,14,'photo'],[a,4.4,11.6,'point'],[u,-10,17.4,'photo'],[u,12,18.4,'wave'],[w,-3,10,'cheer'],[w,.4,11,'photo'],[w,4,9.6,'cheer'],[d,12.8,8.6,'clap'],[o,-2,10,'photo'],[o,2.4,10.4,'point'],[c,0,10.4,'photo'],[l,4,8.6,'clap'],[v,0,10,'photo'],[mill,4,9.4,'photo'],[mill,-14.6,10.8,'point']])put(site,x,z,clip==='photo'||clip==='point'||clip==='clap'||clip==='cheer'?PI:0,clip,clip==='photo'?{wear:['long']}:undefined)
   const path=(from,to,side,near,far,n=9)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,near).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,far).at)]
-  const worn=['mane','short','pack','glass']
-  gather(ctx,{kit:river,name:'Tech mile after work',at:[325,40,-430],near:190,far:420,seed:21,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
-    loops:[{points:path(.294,.39,-1,4,8.4),walkers:14},{points:path(.24,.383,1,3.6,6.6,13),walkers:16},{points:path(.294,.39,-1,2.8,9.4),walkers:3,clip:'jog',pace:2.5}]})
+  const worn=['mane','short','pack','glass'], wind=mill.yaw+gale, [lx,ly,lz]=mill.world(-7,.05,9)
+  gather(ctx,{kit:river,name:'Tech mile after work',at:[325,40,-430],near:264,far:420,seed:21,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
+    loops:[{points:path(.265,.39,-1,4,8.4,12),walkers:16},{points:path(.24,.383,1,3.6,6.6,13),walkers:16},{points:path(.265,.39,-1,2.8,9.4,12),walkers:3,clip:'jog',pace:2.5}],
+    cast:[{a:0xff5a3c,b:0xffe08a,wear:['mane']},{a:0xff7a5c,b:0x33405f,wear:['short','pack']}],act(time,people) {
+      // One only wanted to touch a sail. The other has been arriving since lunch.
+      const {x,y,z,round,yaw}=mill.tip(time,17.6), lag=.55*cos(round)+.08*sin(time*2.9), arm=2.95, gust=sin(time*.8)+.5*sin(time*1.9)
+      people.stand(people.actors[0],x-arm*sin(lag)*cos(yaw),y-arm*cos(lag),z+arm*sin(lag)*sin(yaw),yaw+PI/2,'flap',people.beat('flap',time),2.75,lag-PI/2)
+      people.stand(people.actors[1],lx+.9*gust*sin(wind),ly,lz+.9*gust*cos(wind),wind+PI,'walk',people.beat('walk',time),2.75,.42+.05*gust)
+    }})
   gather(ctx,{kit:river,name:'Tech mile regulars',at:[325,40,-430],near:210,far:420,seed:22,wear:['dark','long','hat','pack','labcoat'],
     cast:[{a:0x8f5a3a,wear:['long','labcoat']},{a:0xff7a5c,wear:['hat','pack']},{a:0x2fb5c4,wear:['dark','pack']}],act(time,people) {
       // The professor walks backwards now and then, to count them.
