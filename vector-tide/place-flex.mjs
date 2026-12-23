@@ -44,9 +44,11 @@ function turned(v,[x,y,z]){
  return v;
 }
 
-// `arm` is the side of the hand that acts: 1 a stretched palm, -1 the shield. `stance` is
-// how far the left and the right foot stand in front of the hips, `wide` how far apart.
-export function flex(figure,{arm=0,stance=[0,0],wide=2.6,bend=1.09}={}){
+// `arm` is the side of the hand that acts: 1 a stretched palm, -1 the shield. In any other
+// pose `held` says which points move with the hands: (x,y,z) => true for a shield, a hammer
+// or two fists. `stance` is how far the left and the right foot stand in front of the hips,
+// `wide` how far from the middle, `bend` how far the knees are in front of the feet.
+export function flex(figure,{arm=0,held=null,stance=[0,0],wide=2.6,bend=1.09}={}){
  const zero=()=>new T.Vector3(),lean=zero(),head=zero(),hip=zero(),reach=zero(),knees=[zero(),zero()],feet=[zero(),zero()];
  const uniforms={fxLean:{value:lean},fxHead:{value:head},fxHip:{value:hip},fxArm:{value:reach},fxKnee:{value:knees},fxFoot:{value:feet}};
  const meshes=figure.children.filter(o=>o.isMesh);
@@ -54,9 +56,9 @@ export function flex(figure,{arm=0,stance=[0,0],wide=2.6,bend=1.09}={}){
   const {position}=mesh.geometry.attributes,joint=[],limbs=[];
   for(let i=0;i<position.count;i++){
    const x=position.getX(i),y=position.getY(i),z=position.getZ(i),side=abs(x);
-   // A hand hangs as low as the belt, but it goes with the shoulders.
-   const front=arm>0?x>1.4&&z>1.9&&y>8.6:arm<0?z>3.4&&y>4.9:false,sleeve=front||y>4.9&&side>2.42;
-   const act=arm>0?front?min(1,(z-.9)/4.4):0:arm<0?front?1:x<-2.2&&z>1.1&&y>6.5?.5:0:0;
+   // A hand hangs as low as the belt or lower, but it goes with the shoulders.
+   const front=held?held(x,y,z):arm>0?x>1.4&&z>1.9&&y>8.6:arm<0?z>3.4&&y>4.9:false,sleeve=front||side>3.6||y>4.9&&side>2.42;
+   const act=held?front?1:0:arm>0?front?min(1,(z-.9)/4.4):0:arm<0?front?1:x<-2.2&&z>1.1&&y>6.5?.5:0:0;
    const foot=sleeve?0:1-ramp(y,1.4,3),low=sleeve?1:ramp(y,4,5.1);
    joint.push(sleeve?1:ramp(y,5.6,8.4),sleeve||side>1.75||z>2.4?0:ramp(y,11.9,12.15),act,low);
    limbs.push(max(0,1-foot-low),foot,x<0?0:1);

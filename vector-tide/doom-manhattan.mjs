@@ -7,6 +7,8 @@ import {breach} from './breach.mjs';
 import {jets} from './jets.mjs';
 import {sway} from './meadow.mjs';
 import {spot} from './spots.mjs';
+import {flex} from './place-flex.mjs';
+import {Float32BufferAttribute} from './three.mjs';
 
 const onyx=0x182035,slate=0x37475e,glass=0x214560,teal=0x2f727d;
 const copper=0xb17256,stone=0x958c8f,brass=0xd7a66d,steel=0x718699;
@@ -61,8 +63,39 @@ function drape(figure,wind){
  for(let i=0;i<columns;i++)for(let j=0;j<rows;j++)
   s.face((i>>1)%2?0xc42e37:0x8d1737,cut(i,j),cut(i,j+1),cut(i+1,j+1),cut(i+1,j));
  s.lit.mesh(figure,body.material);
- const cloth=figure.children.at(-1);cloth.name='Cape';
+ const cloth=figure.children.at(-1),n=cloth.geometry.attributes.position.count;cloth.name='Cape';
+ // It hangs from the shoulders of a body that bends, so it goes wherever they go.
+ cloth.geometry.setAttribute('joint',new Float32BufferAttribute(Array.from({length:n*4},(_,i)=>i%4===0||i%4===3?1:0),4));
+ cloth.geometry.setAttribute('limbs',new Float32BufferAttribute(new Float32Array(n*3),3));
  return sway(cloth,{from:[0,11.2,-.6],to:[0,.7,-3.7],wind,ripple:.4,beat:2.1});
+}
+
+// What the first five do while the sixth comes down: they look up, brace when the jets come
+// over them, and square up to whatever is next. In the measures of place-flex.mjs, with how
+// far each of them has to turn round and how deep they breathe.
+const drill=[
+ {turn:.7,up:[-.42,.16,0],hip:[0,-.8,.35],lean:[.17,0,0],head:[-.17,0,0],arm:[0,1.4,1.1],deep:.045,held:(x,y)=>Math.abs(x)>3.9&&y<7.4},
+ {turn:-.84,up:[-.44,-.2,0],hip:[-.15,-.45,.15],lean:[.04,-.2,.05],head:[0,.17,0],arm:[.2,1.7,-.3],deep:.02,held:(x,y,z)=>x>3.4&&z>1.7&&y>7},
+ {turn:0,up:[-.36,.34,0],hip:[0,-1.1,.15],lean:[.2,.16,0],head:[-.14,-.14,0],arm:[0,0,0],deep:.016},
+ {turn:0,up:[-.34,-.34,0],hip:[.1,-.65,-.1],lean:[.03,.14,-.05],head:[0,-.1,.04],arm:[0,0,0],deep:.016},
+ {turn:.64,up:[-.46,-.12,0],hip:[.1,-.9,.3],lean:[.11,-.15,0],head:[-.06,.12,0],arm:[.35,1.3,.5],deep:.02,held:(x,y,z)=>x<-.4&&z>1.75&&y>3.9}
+].map(one=>({...one,now:{lean:[0,0,0],head:[0,0,0],hip:[0,0,0],arm:[0,0,0],feet:[[0,0,0],[0,0,0]]}}));
+// Everybody at story distance `p`. Whoever turns round takes a step with each foot, and a foot
+// that stands stays where it is.
+function ranks(bodies,t,p){
+ for(const [i,{turn,up,hip,lean,head,arm,deep,now}] of drill.entries()){
+  const late=.0005*(i*3%5),q=p-late,look=1-rise((q-.0085)/.006),brace=rise((q-.0105)/.003)*(1-rise((q-.0155)/.004)),ready=rise((q-.0195)/.0045);
+  const breath=Math.sin(t*1.5+i*1.9),left=turn*(1-rise((p-.009)/.012));
+  for(let k=0;k<3;k++){
+   now.head[k]=up[k]*look+head[k]*ready;now.lean[k]=lean[k]*ready;now.hip[k]=hip[k]*ready;now.arm[k]=arm[k]*ready;
+  }
+  now.head[0]+=.2*brace-.5*deep*breath;now.lean[0]+=.13*brace+deep*breath-.05*look;now.hip[1]-=.5*brace+deep*(1+breath);
+  for(const side of [0,1]){
+   const w=rise((p-.0102-.0042*side)/.0044),off=turn*(1-w)-left,x=side?2.03:-2.03,foot=now.feet[side];
+   foot[0]=x*Math.cos(off)-x+.3*Math.sin(off);foot[2]=.3*Math.cos(off)-.3-x*Math.sin(off);foot[1]=turn?.85*Math.sin(Math.PI*w):0;
+  }
+  bodies[i].set(now);
+ }
 }
 
 // Six figures take the steps in two ranks, with one last arrival by air.
@@ -136,6 +169,7 @@ function steps(k,at,quiet){
   return pivot;
  });
  const last=figures.at(-1),up=v(0,1,0);
+ const bodies=drill.map(({held},i)=>flex(figures[i].children[0],{held,wide:2.03,bend:.68}));
  const cape=drape(figures[1].children[0],v(1,.35,-1.5).applyAxisAngle(up,plaza.rotation.y-.4).toArray());
  const flame=jets(sides.map(d=>({from:[d*1.34,.1,0],to:[d*1.34,-7.4,0],radius:.6})),{name:'Repulsors'});
  last.add(flame.mesh);
@@ -150,9 +184,9 @@ function steps(k,at,quiet){
   figures[0].rotation.y=.44+turn*.7;
   figures[1].rotation.y=-.40-turn*.84;
   figures[4].rotation.y=.04+turn*.64;
-  // The jets overhead blow the cape about while they brake. Everybody breathes.
+  // The jets overhead blow the cape about while they brake.
   cape.set(t,.8+1.1*rise((p-.007)/.007)*(1-rise((p-.019)/.009)));
-  for(let i=0;i<5;i++)figures[i].scale.y=1+.007*Math.sin(t*1.5+i*1.9);
+  ranks(bodies,t,p);
  };
 }
 
