@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '94ab6f9085b35d9be8694490'
+const appVersion = '3659e84c8d60d7869fa6cef1'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -577,7 +577,7 @@ const appHashes = {
   "controls.mjs": "339596029f5e5e3ffb4bc0a7b97f4031",
   "converge-ground.mjs": "490c049e06dfda8ae4a61a4d142ab482",
   "converge-plans.mjs": "1270f9c7cfa9edf0033c521aa5c4b4d2",
-  "converge-sky.mjs": "ec26ffdbafe3da1e5b2233f34e40c92c",
+  "converge-sky.mjs": "f7cf123733f8d0d0dc1accc4c7b030a1",
   "crowd.mjs": "f71cae816d4d173bf35c6c9810ce1751",
   "doom-ascent.mjs": "80a8c3fee875b4860de721f42c70d179",
   "doom-battleworld-assembly.mjs": "0c7c33ef82c8250569252990e692c21a",
@@ -755,7 +755,7 @@ const appHashes = {
   "place-clocks.mjs": "a5e1bfc46487352c2561624d0b3ffaf4",
   "place-doom.mjs": "2e3509fc404621378b90728bc3fe6a11",
   "place-flex.mjs": "88bf37cc9955b8d153e306d1154a1d3a",
-  "place-hills.mjs": "33111a9e3b3c4697ff5a40cfd199bed4",
+  "place-hills.mjs": "8e349c50813e529d9b6acdec33f2769e",
   "place-hope.mjs": "f976673cee998b5ea64176f7a2e87898",
   "place-isles.mjs": "4f1576f669fa904cc6b131285648c905",
   "place-keepers.mjs": "c097a7b8a709daa9918fbb9965279cc5",

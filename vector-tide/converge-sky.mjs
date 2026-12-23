@@ -35,7 +35,7 @@ export function bodyAt(i,p,out=[0,0,0,0]){
  for(let n=0;n<4;n++)out[n]=mix(a[n+1],b[n+1],k);
  return out;
 }
-// JK's own worlds have the sky to themselves while the film looks at them.
+// The older worlds have the sky to themselves while the film looks at them.
 export const skyOpen=p=>p>=skySpan[0]&&p<skySpan[1]&&!(p>=2.144&&p<2.187);
 
 // ── Building ───────────────────────────────────────────────────────────────

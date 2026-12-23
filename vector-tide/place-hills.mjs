@@ -136,14 +136,14 @@ export function theHills(context){
  // Some do not wait for the rope. Every sheet and shirt of the street is in these balloons,
  // and they go where the wind goes: up from the rim, and later on beside the road.
  const sewn=town.fleet('Balloons made of washing',s=>{
-  const n=7,rows=[[1.3,0],[4.4,3.2],[5.9,7.3],[4.7,11.3],[0,13.8]],sheets=['#ecd3a6','#cf6552','#74a3c6','#e3aa45','#ad87b8'],warm=new T.Color('#ffdf9e');
+  const n=7,rows=[[1.3,0],[4.4,3.2],[5.9,7.3],[4.7,11.3],[0,13.8]],sheets=['#8f8473','#6b5149','#56636f','#786b54','#5f5766'],warm=new T.Color('#ffdf9e');
   const at=(i,j)=>{const a=i*TAU/n;return [rows[j][0]*cos(a),rows[j][1],rows[j][0]*sin(a)]},lit=(tone,w,dim=1)=>'#'+new T.Color(tone).multiplyScalar(dim).lerp(warm,w).getHexString();
   for(let i=0;i<n;i++)for(let j=0;j<4;j++){
    const tone=sheets[(i*2+j*3)%5],low=lit(tone,[1,.5,.12,0][j],[1,1,.95,.8][j]),high=lit(tone,[.5,.12,0,0][j],[1,.95,.8,.62][j]);
    if(j<3)s.face([low,low,high,high],at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1));else s.face([low,low,high],at(i,3),at(i+1,3),at(0,4));
   }
   // Two shirts that nobody has unpicked.
-  for(const [i,tone] of [[1,'#fff3dc'],[4,'#3f5f8f']]){
+  for(const [i,tone] of [[1,'#a39a8a'],[4,'#39465a']]){
    const on=(u,v)=>{const [a,b,c,d]=[at(i,1),at(i+1,1),at(i+1,2),at(i,2)];return a.map((_,k)=>((a[k]*(1-u)+b[k]*u)*(1-v)+(d[k]*(1-u)+c[k]*u)*v)*(k===1?1:1.03))};
    s.face(tone,on(.3,.08),on(.7,.08),on(.7,.9),on(.3,.9));s.face(tone,on(.7,.9),on(.7,.62),on(.94,.36),on(1,.56));s.face(tone,on(.3,.62),on(.3,.9),on(0,.56),on(.06,.36));
   }
@@ -153,7 +153,7 @@ export function theHills(context){
  const rim=[[.1945,50.5,1,66,-8,30],[.1985,-48,14,-34,16,38],[.2025,8,-46,17,-52,46]],loose=[[.2455,43,15],[.2525,57,33],[.2575,6,37],[.2655,62,39],[.2725,47,29]];
  const seats=Array.from({length:16},()=>new T.Matrix4()),free=(i,p)=>i<3?p>=shot&&p<.2215:p>=.2&&p<min(.2845,loose[i-3][0]+.007);
  const adrift=[...rim,...loose].map((_,i)=>({needed:true,when:i<3?[shot,.2215]:[.2,min(.2845,loose[i-3][0]+.007)],on:seats[8+i],home:i<3?.194:loose[i-3][0]-.004,looks:dress(2,401+i*5,[{1:[wear.lamp]},{0:[wear.child]},{},{1:[wear.lamp]},{0:[wear.bag]},{1:[wear.child]},{0:[wear.lamp]},{}][i]),
-  people:[{at:[-1,-5.9,.3],yaw:.5-i,look:0,size:2.5,acts:[{do:['lean','lookUp','waveOff','waveOff','lean','cheer','raise','waveOff'][i]}]},{at:[1,-5.9,-.2],yaw:i*1.3-.4,look:1,size:2.5,acts:[{do:['raise','hug','lean','raise','waveOff','lean','lean','hug'][i]}]}]}));
+  people:[{at:[-1,-5.9,.3],yaw:.5-i,look:0,size:2.5,acts:[{do:['lean','lookUp','waveOff','waveOff','lean','lookUp','raise','waveOff'][i]}]},{at:[1,-5.9,-.2],yaw:i*1.3-.4,look:1,size:2.5,acts:[{do:['raise','hug','lean','raise','waveOff','lean','lean','hug'][i]}]}]}));
  const riders=seats.slice(0,8).map((on,i)=>({needed:true,when:[shot,.2215],on,home:.194,looks:dress(2,191+i*3,i%3===1?{1:[wear.child]}:i%3===2?{0:[wear.bag]}:{}),people:[{at:[-1,-5.9,.2],yaw:.4+i,look:0,size:2.5,acts:[{do:i%3===0?'waveOff':'lookUp'}]},{at:[1,-5.9,-.2],yaw:-.3+i*2,look:1,size:2.5,acts:[{do:i%2?'hug':'shade'}]}]}));
  const onRim=([x,z,clip,then,yaw],i)=>({at:[x,.1,z],yaw:yaw??atan2(x,z),look:i,size:2.8,acts:[{do:clip},{p:.1885+.0005*i,do:then}]});
  const above={when:[shot,.2215],on:RC,home:.194,looks:dress(12,211,{3:[wear.child],7:[wear.vest],10:[wear.lamp]}),people:[
