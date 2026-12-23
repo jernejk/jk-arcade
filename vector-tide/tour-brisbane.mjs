@@ -2,7 +2,7 @@
 export const brisbaneStops = {
   brisbane: [
     {at:0, title:'Story Bridge', hint:'Count the climbers on the top chord. The last one brought its own wings.',
-      eye:[-120,46,-40], end:[-78,44,-24], look:[1,34,-104], fov:50, portraitFov:66, portraitEnd:[-44,52,-14]},
+      eye:[-116,46,-34], end:[-62,46,-5], look:[1,34,-104], fov:48, portraitFov:63, portraitEnd:[-34,52,2]},
     {at:0.144, title:'Eagle Street', hint:'Spot the Mini-Me doing rooftop curls above Good Lap Fitness.',
       eye:[6,32,-271], end:[-6,33,-279], look:[-50,36,-310], fov:56, portraitFov:67},
     {at:0.228, title:'ANZAC Square', hint:'A single flame flickers within the ring of columns.',
@@ -16,13 +16,13 @@ export const brisbaneStops = {
     {at:0.545, title:'Grand Arbour', hint:'A ribbon of yellow winds between the blossoms.',
       eye:[393,19,-12], end:[412,18,7], look:[447,23,38], fov:68},
     {at:0.655, title:'Streets Beach', hint:'Follow the ducks around the lagoon. The mayor of the sandcastle has claws.',
-      eye:[472,66,126], end:[450,52,204], look:[372,26,178], fov:56, portraitFov:64, portraitEnd:[466,60,156]},
+      eye:[330,57,132], end:[394,32.5,197], look:[414,27,209], fov:54, portraitFov:64},
     {at:0.755, title:'South Bank', hint:'One letter is having lunch on the lawn. Its stand-in can catch.',
-      eye:[286,75,296], end:[222,76,324], look:[154,50,184], fov:48, portraitFov:67, portraitEnd:[204,82,342]},
+      eye:[272,76,304], end:[200,76,322], look:[154,50,184], fov:47, portraitFov:62, portraitEnd:[166,80,338]},
     {at:0.838, title:'City Hall', hint:'Wait for the kookaburra under the clock. It finds everything funny.',
       eye:[66,66,356], end:[22,54,332], look:[-58,46,298], fov:57},
     {at:0.898, title:'The sky deck', hint:'Somebody up there is fishing, and the gallery is missing a bin.',
-      eye:[44,86,138], end:[54,73,159], look:[15,75,109], fov:54, portraitFov:62},
+      eye:[66,61,128], end:[102,60,105], look:[22,57,112], fov:57, portraitFov:62},
   ],
   chermside: [
     {at:0, title:'Westlight Chermside', hint:'The shopping terraces open straight onto the starting grid.',

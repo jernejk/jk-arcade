@@ -4,14 +4,16 @@
 // everything is put where it really is, at many moments of its act.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BufferAttribute,BufferGeometry,Group,Matrix4,Mesh,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs'
+import {BufferAttribute,BufferGeometry,Group,Matrix4,Mesh,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
 import {cities} from '../vector-tide/cities.mjs'
 import {batch} from '../vector-tide/world.mjs'
 import {Section} from '../vector-tide/city-geometry.mjs'
 import {placer} from '../vector-tide/city-valley-kit.mjs'
 import {parcels,quarters} from '../vector-tide/city-bne-parcels.mjs'
+import {mileSites} from '../vector-tide/city-bne-mile.mjs'
 import {guideRoute} from '../vector-tide/tour-guide.mjs'
+import {landmarkCamera} from '../vector-tide/tour-camera.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
 const course=buildCourse(tracks.find(d=>d.id==='brisbane'))
@@ -236,6 +238,50 @@ test('the scenic tour stops at twelve places and leaves time to look at each',t=
   assert.equal(new Set(route.map(stop=>stop.title)).size,12)
   for(const [title,seconds] of looks)assert.ok(seconds>1.7,title+' is gone after '+seconds.toFixed(1)+' s')
   t.diagnostic('a look lasts '+(looks.reduce((sum,[,s])=>sum+s,0)/looks.length).toFixed(1)+' s on average')
+})
+
+// A hint is a promise. Whatever it talks about has to come into the picture, with
+// nothing in front of it, also for somebody who holds a phone upright.
+test('every hint of the tour keeps its word, on a wide screen and on an upright phone',t=>{
+  const {group,named,at}=build(), camera=new PerspectiveCamera(), v=new Vector3(), ray=new Raycaster()
+  at(8)
+  const spot=(x,y,z,yaw)=>(u,h,w)=>new Vector3(x+u*Math.cos(yaw)+w*Math.sin(yaw),y+h,z-u*Math.sin(yaw)+w*Math.cos(yaw))
+  const door=name=>{ const {at:[x,y,z],yaw}=mileSites(course).find(({build})=>build.name===name); return spot(x,y,z,yaw) }
+  const world=spot(0,0,0,0), climbers=people(named['Bridge climbers']).slice(0,7).map(({x,y,z})=>world(x,y+1.6,z))
+  const word=spot(161,50.4,237,.76), hall=spot(-74,0,296,1.41), arbour=course.point(.543)
+  const promised={
+    'Story Bridge':{'the first climber':climbers[0],'the one with wings':climbers[6]},
+    'Eagle Street':{'the Mini-Me':named['Good Lap curling Mini-Me'].localToWorld(new Vector3(0,5,0))},
+    'ANZAC Square':{'the flame':world(148,60,-576)},
+    'Silicon Bend':{'the forty stilts':door('bankOfQueenslander')(0,12,0),'the receipt':door('aHorizon')(12.5,18,5.6)},
+    'Tidal Philharmonic':{'the triangle':spot(232,0,-168,1.3)(9.6,7,-5.4)},
+    'Kangaroo Point':{'the ears':world(414.8,45.4,-125.6)},
+    'Grand Arbour':{'the yellow ribbon':arbour.p.clone().addScaledVector(arbour.up,23.4)},
+    'Streets Beach':{'the ducks':world(372,24,173),'the mayor':world(419,31.6,213)},
+    'South Bank':{'the letter at lunch':world(185,44.6,246.2),'the stand-in':word(-11.88,6.9,-1)},
+    'City Hall':{'the kookaburra':hall(0,49.4,15)},
+    'The sky deck':{'the angler':world(18.6,88,112),'the empty plinth':world(25,22.6,112)},
+    'The River Bell':{'the helm':world(100,16.3,-182),'a paddle wheel':world(89,2.6,-178)}
+  }
+  const steps=12, route=guideRoute(course)
+  let least=1, briefest=''
+  assert.deepEqual(route.map(stop=>stop.title).sort(),Object.keys(promised).sort())
+  for(const stop of route)for(const [what,aim] of Object.entries(promised[stop.title]))for(const [shape,aspect] of [['a wide screen',16/9],['an upright phone',390/844]]) {
+    let seen=0
+    camera.aspect=aspect
+    for(let i=0;i<=steps;i++) {
+      landmarkCamera(camera,stop,i/steps); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true)
+      v.copy(aim).project(camera)
+      if(Math.abs(v.x)>.94||Math.abs(v.y)>.88||v.z>1)continue
+      // The thing itself is up to three metres thick.
+      ray.set(camera.position,v.copy(aim).sub(camera.position).normalize()); ray.near=.1; ray.far=camera.position.distanceTo(aim)-3.4
+      if(!ray.intersectObject(group,true).some(({object:o})=>o.isMesh&&!o.isInstancedMesh&&!o.userData.moves&&!o.material.transparent))seen++
+    }
+    const share=seen/(steps+1)
+    if(share<least) { least=share; briefest=what+' on '+shape }
+    assert.ok(share>=.2,`${stop.title}: ${what} is in sight for ${(share*100).toFixed(0)} % of the look on ${shape}`)
+  }
+  t.diagnostic(`the briefest is ${briefest}, for ${(least*100).toFixed(0)} % of the look`)
 })
 
 // How much there is of everything, where it is and which colour it has. The order of
