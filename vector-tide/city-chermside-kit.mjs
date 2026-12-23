@@ -200,8 +200,9 @@ export function glide(marks) {
     return out
   }
 }
-// How far to turn, from somewhere that faces `yaw`, to look at the lens.
-export const towards=(camera,x,z,yaw,most=1)=>{ const dx=camera.position.x-x, dz=camera.position.z-z; return max(-most,min(most,atan2(dx*cos(yaw)-dz*sin(yaw),dx*sin(yaw)+dz*cos(yaw)))) }
+// How far to turn, from somewhere that faces `yaw`, to look at the lens that a stage
+// hands to its act.
+export const towards=(lens,x,z,yaw,most=1)=>{ const dx=lens.x-x, dz=lens.z-z; return max(-most,min(most,atan2(dx*cos(yaw)-dz*sin(yaw),dx*sin(yaw)+dz*cos(yaw)))) }
 // Two bones that reach for a point: elbow high like a crane, or `low` like somebody who
 // carries a plate. Both are drawn upwards from their joint, and the hand stays level.
 export function arm(crew,{on,at,a,b,low=false,upper,fore,hand}) {

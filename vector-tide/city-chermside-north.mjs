@@ -74,14 +74,14 @@ function owner(crew) {
   const waves=[0,1].map(()=>crew.part(q=>{ for(let i=0;i<16;i++) { const a=i*TAU/16, b=a+TAU/16, p=(r,c)=>[r*cos(c),0,r*sin(c)]; q.face(0x9fe0cf,p(12.4,b),p(12.4,a),p(11.6,a),p(11.6,b)) } },{on:me}))
   // Out of the pond, up in the air, on the bread, into the owner. Then the next one.
   const T=13, r=glide([[0,12,9,9],[.8,12,-4.4,6],[1.1,12,-4.4,6],[2.3,12,13,11],[2.95,12,6,9],[3.3,10.5,17,10],[4.3,11.4,11,9.4],[13,12,9,9]]), l=glide([[0,-9,9,12],[5.3,-9,9,12],[5.55,-9,7,12],[5.95,-9,9.3,12],[6.6,-7,14,14],[7.7,-7,14,14],[8.4,-1.4,15.2,12.6],[9.7,-1.4,15.2,12.6],[10.5,-10,8,12],[11.1,-12,-4.4,6],[11.4,-12,-4.4,6],[12.5,-9,9,12],[13,-9,9,12]])
-  return (time,camera)=>{
+  return (time,lens)=>{
     const t=beat(time,T)*T, [rx,ry,rz]=r(t), [lx,ly,lz]=l(t), ra=atan2(rx-9,rz-1.6), la=atan2(lx+9,lz-1.6), left3=t<8.6?1:t<9.7?.62:0, chew=pulse(t,8.7,8.9,9.2,9.4)+pulse(t,9.8,10,11.3,11.7)
     right.to(rx,ry,rz); left.to(lx,ly,lz)
     const u=clamp((t-3.3)/2.1), up=pulse(t,3.2,3.8,5,5.6), held=[rx+sin(ra)*7.4,ry+1.6,rz+cos(ra)*7.4], home=[lx+sin(la)*1.4,ly+3.8,lz+cos(la)*1.4]
     if(t<3.3)snag.position.set(...held); else snag.position.set(mix(held[0],home[0],u),mix(held[1],home[1],u)+72*u*(1-u),mix(held[2],home[2],u))
     snag.rotation.set(0,mix(ra,PI/2+la,u),u<1?u*TAU*2:0); show(snag,t>.85?left3:0)
     const fold=.8*ease(5.9,6.3,t)*(1-ease(11.1,11.2,t)); bread.forEach((n,i)=>{ n.rotation.z=(i?1:-1)*(.12+fold); show(n,t>11.15?1:left3) })
-    const look=towards(camera,pond[0],pond[2],.32,.75)
+    const look=towards(lens,pond[0],pond[2],.32,.75)
     head.rotation.set(-.5*up+.1*pulse(t,8,8.4,10,10.6)+.05*sin(time*1.1),mix(look,-.25,up),.05*sin(time*.8)+.06*sin(time*8)*chew)
     jaw.rotation.x=.1+.75*pulse(t,7.9,8.4,8.5,8.62)+.55*pulse(t,9.3,9.6,9.64,9.74)+.14*(1+sin(t*9))*chew+.3*up
     lids.rotation.x=mix(-.85,.95,max(pulse(beat(time,4.7)*4.7,0,.08,.12,.2),.55*chew)); pupils.forEach((n,i)=>{ n.rotation.set(-.55*up-.1,(i?-.1:.1)+.35*look,0) })
@@ -141,8 +141,8 @@ function dairy(ctx,s,crew) {
   const jaw=crew.part(q=>{ q.ball(0xe8958e,0,-.6,2,4.3,9,4,2); q.ball(0x7a2f38,0,.5,2.4,3.4,8,3,.6) },{on:head,at:[0,1.6,4]}), bubble=crew.part(q=>{ q.ball(0xff86bd,0,0,1,1,11,7); q.block(0xffe3f0,-.36,.5,1.62,.3,.2,.1) },{on:head,at:[0,2,8.6]})
   const splat=crew.part(q=>{ const star=Array.from({length:14},(_,i)=>{ const a=i*TAU/14, r=i%2?2.2:4.4-.5*(i%3); return [r*cos(a),r*.8*sin(a)] }); cut(q,0xff86bd,star,0,.3) },{on:head,at:[0,4.2,10.4]}), tongue=crew.part(q=>{ q.beam(0xe0566a,[0,0,0],[0,0,4.6],2.4,.7); q.ball(0xe0566a,0,0,4.6,1.2,7,4,.5) },{on:head,at:[0,2,6]})
   const T=10
-  return {spots:[{at:at(-7,0,7),yaw:yaw+PI,clip:'point'},{at:at(-4,0,7.6),yaw:yaw+PI-.3,clip:'idle'},...table(s,at,yaw,9,9,0xe2457c)],act(time,camera) {
-    const t=beat(time,T)*T, blow=t<4?0:t<7.3?(floor((t-4)/.8)+ease(0,.55,(t-4)%.8/.8))/4.2:0, stuck=pulse(t,7.3,7.34,9,9.2), chew=1-pulse(t,3.7,4,9,9.4), look=towards(camera,x,z,yaw,.7)
+  return {spots:[{at:at(-7,0,7),yaw:yaw+PI,clip:'point'},{at:at(-4,0,7.6),yaw:yaw+PI-.3,clip:'idle'},...table(s,at,yaw,9,9,0xe2457c)],act(time,lens) {
+    const t=beat(time,T)*T, blow=t<4?0:t<7.3?(floor((t-4)/.8)+ease(0,.55,(t-4)%.8/.8))/4.2:0, stuck=pulse(t,7.3,7.34,9,9.2), chew=1-pulse(t,3.7,4,9,9.4), look=towards(lens,x,z,yaw,.7)
     head.rotation.set(-.1*blow-.12*pulse(t,7.3,7.36,7.5,7.9)+.03*sin(time*1.3),look*.8,.04*sin(time*.9)); jaw.position.set(1*sin(time*4.4)*chew,1.6+.35*cos(time*8.8)*chew-.5*blow,4); jaw.rotation.x=.12+.1*blow
     show(bubble,t<7.3?.02+5.2*blow*(1+.02*sin(time*13)):0); show(splat,stuck*(1-.7*ease(8.2,9,t)))
     tongue.scale.set(1,1,max(.01,pulse(t,8.2,8.4,8.9,9.1))); tongue.rotation.set(-1.1+.4*sin(t*9),.7*sin(t*7),0)
@@ -229,13 +229,13 @@ export function north(ctx) {
   const clap=big.part(q=>{ for(let i=0;i<8;i++) { const u=i*TAU/8; q.beam(lemon,[2.4*cos(u),2.4*sin(u),0],[(i%2?4.4:5.6)*cos(u),(i%2?4.4:5.6)*sin(u),0],.5) } },{at:h(0,32,-.2).map((v,i)=>v-pond[i]),turn:[0,-.2,0]})
   pole(ctx,b,{x:54.5,y:25.5,z:-497,yaw:-.2},15,17,7.6,{plate:'#2b3560',rim:'#ffd23f',lines:[{text:'HI-FIVE',color:'#ff7a5a',font:'round',size:.38},{text:'HI-FI',color:'#8ff0e4',font:'round',size:.38}]},2)
   big.finish()
-  stage(ctx,{at:[8,40,-482],near:330,far:620,shade:130,cast:[big],act(t,d,camera) {
-    feed(t,camera); party.swing(t)
+  stage(ctx,{at:[8,40,-482],near:330,far:620,shade:130,cast:[big],act(t,d,lens) {
+    feed(t,lens); party.swing(t)
     const u=beat(t,2.8)*2.8, k=1-ease(.9,1.25,u)*(1-ease(1.5,2.4,u)); hands.forEach((n,i)=>{ n.rotation.z=(i?1:-1)*(-.62+.5*k)*1; n.rotation.x=.08*sin(t*2+i) }); show(clap,pulse(u,1.22,1.3,1.4,1.7))
   }})
   const small=crewOf(ctx,{name:'Buns and gnomes',at:corner}), cow=dairy(ctx,b,small), staff=gnomes(ctx,b,small)
   small.finish()
-  stage(ctx,{at:[95,36,-512],near:240,far:420,shade:110,cast:[small],act(t,d,camera) { cow.act(t,camera); staff.act(t) }})
+  stage(ctx,{at:[95,36,-512],near:240,far:420,shade:110,cast:[small],act(t,d,lens) { cow.act(t,lens); staff.act(t) }})
   pole(ctx,b,{x:94.5,y:25.6,z:-501,yaw:-.35},14,15,6.6,{plate:'#6b3a2a',rim:'#ffe9a8',lines:[{text:'SALTED HASH',color:'#ffe9a8',font:'round',size:.44},{text:'BREAKFAST. CANNOT BE REVERSED.',color:'#ffb37a',size:.17}]})
   const drivers=servo(ctx,c)
   gum(b,62,24,-566,40,3); jacaranda(b,96,24.4,-548,28,4); gum(a,-60,19,-540,44,5); mango(c,-104,16.4,-392,24,6); poinciana(c,-84,18.4,-438,24,7); gum(c,-112,18,-428,36,8); jacaranda(a,-62,20.6,-462,26,9)

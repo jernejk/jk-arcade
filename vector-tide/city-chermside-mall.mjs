@@ -66,7 +66,7 @@ function machine(ctx,s) {
   crew.finish()
   s.at(-26.7,24.05,heart+1,PI/2); s.block(plum,0,1,0,3.4,2,1.7,false); s.hull(gold,[[-1.7,2,-.85],[1.7,2,-.85],[1.7,2,.85],[-1.7,2,.85]],[[-1.6,2.5,-.8],[1.6,2.5,-.8],[1.6,2.2,.8],[-1.6,2.2,.8]]); s.drum(pink,1.1,2.3,0,.4,.4,.3,7); s.block(wood,0,.45,-2.4,2.4,.9,2,false); s.at()
   const way=glide([[0,-8.6,18.8,5.6],[.8,-8.6,18.8,5.6],[3.4,2.2,18.8,0],[5.6,2.2,12.4,0],[6.5,2.2,12.4,0],[9.2,2.2,18.8,0],[10.7,2.2,18.8,0],[13.2,-8.6,18.8,5.6],[16,-8.6,18.8,5.6]])
-  stage(ctx,{at:[0,44,heart],near:260,far:460,shade:110,cast:[crew],act(time,d,camera) {
+  stage(ctx,{at:[0,44,heart],near:260,far:460,shade:110,cast:[crew],act(time,d,lens) {
     const t=beat(time,CLAW)*CLAW, [x,y,z]=way(t), sway=.07*sin(time*2.6)*(1-ease(3.4,4.4,t)*(1-ease(9.6,10,t)))
     rail.position.z=z; trolley.position.set(x,0,z); rope.position.set(x,21.6,z); rope.scale.set(1,20-y,1); hub.position.set(x,y,z); hub.rotation.set(sway*.6,.2*sin(time*.7),sway)
     const shut=ease(5.7,6.3,t)*(1-ease(9.75,9.95,t))+ease(10.4,10.9,t)*(1-ease(13.4,13.8,t)); for(const n of prongs)n.rotation.x=mix(-.62,.12,shut)
@@ -74,7 +74,7 @@ function machine(ctx,s) {
     const u=clamp((t-9.9)/2.6), up=ease(8.6,9.2,t)*(1-ease(13,14.4,t)), flap=pulse(t,9.3,9.6,12.3,12.7), held=t>6.3&&t<9.9
     if(held)bird.body.position.set(x-home[0],y-4.1-home[1],z); else if(t<=6.3||u>=1)bird.body.position.set(0,0,0); else bird.body.position.set(-6.4*sin(TAU*u)*(1-.3*u),mix(6.4,0,ease(0,1,u))+1.6*sin(PI*u)+.3*sin(time*20)*(1-u),5*sin(PI*u)*sin(TAU*u))
     bird.body.scale.setScalar(1.75); bird.body.rotation.set(-.1*flap,.35-TAU*ease(0,1,u)*(t>9.9?1:0),.18*sin(time*13)*pulse(t,8.9,9.2,9.8,10)); for(const [i,n] of wide.entries()) { show(n,flap); n.rotation.z=(i?1:-1)*(.15+.85*sin(time*17)) } for(const n of bird.wings)show(n,1-flap)
-    bird.neck.rotation.x=mix(-1.25+.05*sin(time*1.4),0,up); bird.head.rotation.set(mix(1.7,.1,up),up*towards(camera,x,heart+z,.35,.9),0); bird.legs.forEach((n,i)=>{ n.rotation.x=.6*sin(time*11+i*PI)*pulse(t,8.8,9.1,12.2,12.6) })
+    bird.neck.rotation.x=mix(-1.25+.05*sin(time*1.4),0,up); bird.head.rotation.set(mix(1.7,.1,up),up*towards(lens,x,heart+z,.35,.9),0); bird.legs.forEach((n,i)=>{ n.rotation.x=.6*sin(time*11+i*PI)*pulse(t,8.8,9.1,12.2,12.6) })
     stick.rotation.set(.4*pulse(t,3.4,3.6,5.4,5.7),0,-.45*pulse(t,.8,1.1,3.1,3.4)+.45*pulse(t,10.7,11,12.9,13.2))
   }})
 }
@@ -196,12 +196,12 @@ function sorting(ctx,s) {
   s.at(x,y,z,yaw); for(const [w,h,u,v] of [[12.6,.9,0,5.4],[12.6,.9,0,-5.4],[.9,11.6,6,0],[.9,11.6,-6,0]])s.block(lemon,N+u,20.8+v,.7,w,h,.8); s.quad(0x0c0812,N-5.6,15.4,.4,N+5.6,15.4,.4,N+5.6,26,.4,N-5.6,26,.4); s.at()
   air.steam(at(N,.6,5),{rise:6,spread:3,size:3,puffs:7,seconds:1.4,color:'#e6dcff',power:.4,during:[SORT,14.6,16]})
   const goal=t=>bay(sorted[floor(t/5)%4])
-  stage(ctx,{at:at(0,18,2),near:260,far:430,shade:110,cast:[crew],act(time,d,camera) {
+  stage(ctx,{at:at(0,18,2),near:260,far:430,shade:110,cast:[crew],act(time,d,lens) {
     const t=beat(time,SORT)*SORT, u=t%5, from=goal(t+15), to=goal(t), settle=ease(.2,1.5,u), n=1-settle
     hand.position.set(mix(from,to,settle)+5*sin(u*5)*n*ease(0,.3,u)*(1-ease(1,1.5,u)),28.2-1.3*pulse(u,1.6,1.8,1.9,2.1)-1.3*pulse(u,2.1,2.3,2.4,2.6),3.6); glove.rotation.set(0,0,.22*sin(u*5+1)*n)
     ball.rotation.z=.6*sin(time*.8); ball.rotation.y=time*.5
     const c=beat(time,4.4), on=ease(0,.09,c)*(1-ease(.5,.59,c)); knob.position.set(B+mix(-3.1,3.1,on),20.8,2.1); plates.forEach((p,i)=>show(p,(on>.5)===(i===0)?1:0))
-    const look=towards(camera,at(N,0,0)[0],at(N,0,0)[2],yaw,1), wink=pulse(beat(time,3.7)*3.7,0,.07,.1,.18); for(const p of pair)p.scale.set(1,1-.92*wink,1); dots.forEach((p,i)=>{ p.position.set((i?2:-2)+.7*look,-.2,0); p.scale.set(1,1-.9*wink,1) }); glance.position.y=20.6+.3*sin(time*.9)
+    const look=towards(lens,at(N,0,0)[0],at(N,0,0)[2],yaw,1), wink=pulse(beat(time,3.7)*3.7,0,.07,.1,.18); for(const p of pair)p.scale.set(1,1-.92*wink,1); dots.forEach((p,i)=>{ p.position.set((i?2:-2)+.7*look,-.2,0); p.scale.set(1,1-.9*wink,1) }); glance.position.y=20.6+.3*sin(time*.9)
   }})
   // Four people in the queue. Whoever leaves through a door comes back for another try.
   const slot=i=>[i?5.5+5.2*i:0,i?14.2+.5*(i%2):13]

@@ -44,7 +44,7 @@ const clock=length=>clockwork(length,{pace:tourPace,from:.38,to:.71,start:.545})
 // the lamps that are back, and those of the pine on their way. Nobody beside the road may be
 // in the middle of a blow then, so the seconds are chosen for that. Pairs that fight in a
 // loop know no second. For them it is where the wall clock stands: `held`.
-export const stills=[[.39,-12.6],[.4785,-6.2],[.53,5.42],[.5935,10.4],[m.snap,15.5],[.6385,20.2],[.6835,24.6]],held=18;
+export const stills=[[.39,-12.6],[.4785,-6.2],[.53,5.42],[.5935,10.4],[m.snap,15.5],[.6385,20.2],[.6835,24.6]],held=13.4;
 
 // --- the front of light -----------------------------------------------------------------
 

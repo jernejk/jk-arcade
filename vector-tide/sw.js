@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'c66f76a5c847337db15e0e95'
+const appVersion = '581c52fa78d0dc09ebbaa57f'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -467,17 +467,17 @@ const appHashes = {
   "city-brisbane.mjs": "04f8756e2431a11b095ff0d0543def5e",
   "city-celje-streets.mjs": "4643427074b5190ce72058460f276c8f",
   "city-celje.mjs": "68ab7c0392ae447fe533d517623ab1ee",
-  "city-chermside-big.mjs": "c1c663ffe2c8e97093294ed67fdb31f1",
+  "city-chermside-big.mjs": "55d7dde9909fda02632aa169b137cd22",
   "city-chermside-bombs.mjs": "03674bddb85cbdbb1a5914f4f39a8222",
   "city-chermside-bus.mjs": "df30d0ff3b2af1833c36f66f7f24f52d",
   "city-chermside-centre.mjs": "a4ba32a338b8266df0533ad2ecefe3b7",
   "city-chermside-cinema.mjs": "1544abb740236e35a0dcc9d5fa5f7fdd",
-  "city-chermside-civic.mjs": "46177a5c051c514c40fdb6acddde8945",
+  "city-chermside-civic.mjs": "3129cfc2ceb7ee784991cd6fcb2747d8",
   "city-chermside-hills.mjs": "04fa6524da3f970e5d476f7311441122",
-  "city-chermside-kit.mjs": "7b11a5860f6ca4a18d64fe3c9600fc12",
+  "city-chermside-kit.mjs": "cbc8130d998bd92982de1475ddbe4bba",
   "city-chermside-land.mjs": "f53cc72c64b0f0ac150a29ec6e43ce9e",
-  "city-chermside-mall.mjs": "655e2bb3309537deee1eea994ff3190c",
-  "city-chermside-north.mjs": "9d7dc479823b441434a8fa74de6e9d9d",
+  "city-chermside-mall.mjs": "18dbc8df50cb6d59e6c9c297e60de4f6",
+  "city-chermside-north.mjs": "cdc9263ab34080bba7b020d74980ac09",
   "city-chermside-nova.mjs": "da06adc99757baea8e7d2c33da0c187a",
   "city-chermside-park.mjs": "44617c39573aff3de0e4ab2c25c742ae",
   "city-chermside-pool.mjs": "11074e43d76c97bcc1877423e4bbb1c6",
@@ -807,7 +807,7 @@ const appHashes = {
   "vigil-beasts.mjs": "dc4bb9d491f7bad27cbe826b37fc42b3",
   "vigil-bind.mjs": "10b8ff316c1122d5b7c65ba05ee080cf",
   "vigil-cast.mjs": "58cf5b66a493eafeef110800639dc7ac",
-  "vigil-field.mjs": "3b45e27e306c3384a8218bfc99f0704d",
+  "vigil-field.mjs": "f294df0e663c2a60ddf02ccffc7cc0fc",
   "vigil-gate.mjs": "e6d622d54589aa7658512edac61e07f5",
   "vigil-harvest.mjs": "319c06d070cd913341d6843c392138e9",
   "vigil-landing.mjs": "39547d74232836bac396840ab336f843",

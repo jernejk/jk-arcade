@@ -78,12 +78,12 @@ function kennel(ctx) {
   const moped=crew.joint({at:[0,.2,38]}); crew.part(q=>{ q.block(red,0,1.5,0,.9,1,2.6); q.block(0x2a2633,0,2.2,-.5,.8,.3,1.4); q.beam(steel,[0,1.4,1.3],[0,3.1,1],.24); q.beam(0x2a2633,[-.8,3.1,1],[.8,3.1,1],.2); for(const z of [-1.5,1.6])q.wheel(0x2a2633,0,.75,z,.75,.4,9,'x',steel); q.block(red,0,2.9,-1.7,1.6,1.5,1.3); q.block(cream,0,3,-2.36,1.2,.8,.04) },{on:moped})
   crew.finish()
   const T=24, ride=t=>mix(-58,58,(t-15)/6)
-  stage(ctx,{at:at(0,8,6),near:300,far:480,shade:120,cast:[crew],act(time,d,cam) {
+  stage(ctx,{at:at(0,8,6),near:300,far:480,shade:120,cast:[crew],act(time,d,lens) {
     const t=beat(time,T)*T, alarm=ease(14.6,15.4,t)*(1-ease(21,21.8,t)), u=ride(clamp((t-15)/6)*6+15)
     tail.forEach((j,i)=>{ const w=time*4.4*(1)-i*.7; j.rotation.z=[-.7,.42,.4,.36][i]+.3*sin(w)*(i?.8:1); j.rotation.x=(i?0:-.2)+.1*cos(w) })
     ears.forEach((e,i)=>{ const f=beat(time,i?5.3:7.1); e.rotation.z=(i?1:-1)*(.1*sin(PI*clamp(f*12))-.12*alarm); e.rotation.x=.18*sin(PI*clamp(f*9)) })
     // The house looks at whoever comes, unless the mail does.
-    const c=cos(yaw), k=sin(yaw), dx=cam.position.x-X, dz=cam.position.z-Z, seen=clamp(((dx*c-dz*k)/max(20,dx*k+dz*c)+1)/2)*2-1, look=mix(seen,clamp((u/40+1)/2)*2-1,alarm)
+    const c=cos(yaw), k=sin(yaw), dx=lens.x-X, dz=lens.z-Z, seen=clamp(((dx*c-dz*k)/max(20,dx*k+dz*c)+1)/2)*2-1, look=mix(seen,clamp((u/40+1)/2)*2-1,alarm)
     eyes.forEach((e,i)=>e.position.set((i?1:-1)*6+look*.5,20.6-.4*(1-alarm*.6),-.45))
     const pant=sin(time*5.2); tongue.rotation.x=-.16+.1*pant; tip.rotation.x=.12-.2*pant
     for(const {x,z,base,body,arm,i} of seats) {
@@ -150,13 +150,13 @@ function library(ctx) {
   const pull=crew.part(q=>{ q.block(0xffe08a,0,8,-13,4.4,16,25); q.block(0x3f7f5a,0,8,-.3,5,16,1.2); q.block(cream,0,13,.36,4,.6,.1) },{at:[43.4,2.6,0]})
   const owl=owlOf(crew,[20,34.6,-8])
   crew.finish()
-  stage(ctx,{at:at(0,14,0),near:280,far:450,shade:120,cast:[crew],act(time,d,cam) {
+  stage(ctx,{at:at(0,14,0),near:280,far:450,shade:120,cast:[crew],act(time,d,lens) {
     const t=beat(time,16)*16
     flaps.forEach((f,i)=>{ const up=ease(1+i*.7,2+i*.7,t)*(1-ease(13+(3-i)*.4,14+(3-i)*.4,t)); f.rotation.x=-PI/2*(1-up)+.05*sin(time*3+i)*up; show(f,max(.02,up)) })
     const go=ease(4,5,t)*(1-ease(12.4,13.2,t)); show(knight,go*.95); knight.position.x=-27+mix(-8,7,clamp((t-4.4)/8)); knight.position.y=1.4+.14*abs(sin(time*4)); knight.rotation.z=.04*sin(time*4)
     pull.position.z=2.6*ease(0,.2,beat(time,11))*(1-ease(.55,.75,beat(time,11)))
     // Whoever makes the noise is looked at. For as long as it takes.
-    const [px,,pz]=at(20,0,-8), dx=cam.position.x-px, dz=cam.position.z-pz, turn=turnTo(yaw,atan2(dx,dz)), hush=ease(.1,.24,beat(time,7))*(1-ease(.62,.76,beat(time,7)))
+    const [px,,pz]=at(20,0,-8), dx=lens.x-px, dz=lens.z-pz, turn=turnTo(yaw,atan2(dx,dz)), hush=ease(.1,.24,beat(time,7))*(1-ease(.62,.76,beat(time,7)))
     owl.head.rotation.set(.14+.06*hush,clamp((turn/1.9+1)/2)*3.8-1.9,.05*sin(time*.9))
     owl.body.rotation.y=.35*(clamp((turn/1.9+1)/2)*2-1); owl.wings[1].rotation.set(-2.15*hush,0,.1-.62*hush); owl.wings[0].rotation.z=-.08-.03*sin(time*1.7)
   }})

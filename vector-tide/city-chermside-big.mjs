@@ -113,8 +113,8 @@ function surprise(ctx,s) {
   const bill=crew.part(q=>{ q.beam(0x3a2c38,[0,0,0],[0,-.6,3.2],1.7,1.5,false); q.beam(0x3a2c38,[0,-.6,3.2],[0,-3,6],1.4,1.2,false); q.beam(0x2a2030,[0,-3,6],[0,-6.4,7.6],1.1,.9) },{on:turn,at:[0,20.9,2.8]})
   const eyes=crew.part(q=>{ for(const k of both) { q.ball(cream,k*1.35,0,0,.98,7,4); q.ball(ink,k*1.35,-.05,.66,.5,6,3) } },{on:turn,at:[0,22.6,2.95]})
   crew.finish()
-  stage(ctx,{at:[X,Y+14,Z],near:300,far:520,shade:120,cast:[crew],act(time,d,camera) {
-    const t=beat(time,14)*14, free=1-pulse(t,8,8.25,11.6,12), a=towards(camera,X,Z,-2.1,1.5)*free, step=sin(a*7+time*.9*free)
+  stage(ctx,{at:[X,Y+14,Z],near:300,far:520,shade:120,cast:[crew],act(time,d,lens) {
+    const t=beat(time,14)*14, free=1-pulse(t,8,8.25,11.6,12), a=towards(lens,X,Z,-2.1,1.5)*free, step=sin(a*7+time*.9*free)
     turn.rotation.y=-2.1+a; legs.forEach((g,i)=>{ const up=max(0,i?step:-step)*free; g.position.y=1.7*up; g.rotation.x=.25*up })
     bill.rotation.set((.16*sin(time*1.7)+.1*sin(time*4.1)*(t<4?1:0))*free,.12*sin(time*.8)*free,0); eyes.scale.y=free*(beat(time,3.4)>.95?.1:1)+.08
   }})
