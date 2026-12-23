@@ -123,7 +123,8 @@ test('with Reduce Motion everybody still gets where they are going, at the same 
  }
  t.diagnostic(count+' people and animals compared, '+far+' of them more than a step apart, at most '+most.toFixed(2)+' m');
  // The merry-go-round and what hangs on silk go by the clock. Nobody walks by it.
- assert.ok(count>4000&&far<count*.01&&most<8,far+' of '+count+' apart, by up to '+most);
+ // Fewer to compare than there used to be: from the van to the return hardly anybody is left.
+ assert.ok(count>3000&&far<count*.01&&most<8,far+' of '+count+' apart, by up to '+most);
 });
 
 test('feet stay where they are put, and nobody stops in the middle of a step',t=>{
