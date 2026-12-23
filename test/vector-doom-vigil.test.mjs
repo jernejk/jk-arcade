@@ -16,6 +16,7 @@ import {batch} from '../vector-tide/world.mjs';
 import {act,bone,looks,pose} from '../vector-tide/war-field.mjs';
 import {land,passes,raise,reach,spans,stills} from '../vector-tide/vigil-field.mjs';
 import {alarm,baskets} from '../vector-tide/vigil-harvest.mjs';
+import {berth,falls} from '../vector-tide/vigil-landing.mjs';
 import {blows} from '../vector-tide/vigil-weave.mjs';
 import {leave,mouth} from '../vector-tide/vigil-rest.mjs';
 
@@ -50,6 +51,7 @@ function print({ours}){
    if(o.isInstancedMesh){put('matrix',o.instanceMatrix,o.count);if(o.instanceColor)put('color',o.instanceColor,o.count);if(attributes.play)put('play',attributes.play,o.count)}
    else if(attributes.spot){put('spot',attributes.spot,o.geometry.instanceCount);put('tone',attributes.tone,o.geometry.instanceCount)}
    if(o.name==='Front of light')put('front',attributes.position);
+   if(o.userData.open)out[n+++' '+o.name+' open']=plain(o.userData.open);
    for(const [key,{value}] of Object.entries(o.material.uniforms??{}))out[n+++' '+o.name+' '+key]=plain(value);
   });
  }
@@ -327,6 +329,59 @@ test('four stones hit the woven shield from outside, over the rider, and roll in
   assert.ok(seen>=6,'the rider sees stone '+i+' hit: '+notes.at(-1));
  }
  t.diagnostic(notes.join(' · '));
+});
+
+// The ships were here before the fields, and they go by the distance. What the ground does has
+// to fit them, so their hulls are measured here.
+test('where a ship comes down the field breaks open in that second, and nothing of ours stands in it',t=>{
+ const stage=theatre(),{group,show,find}=stage,ships=[],old=[],v=new Vector3(),g=new Vector3(),flat=new Vector3(),notes=[];
+ const inside=(o,names)=>{while(o){if(names.test(o.name))return true;o=o.parent}return false};
+ group.traverse(o=>{if(o.name==='Descending Outrider drop capsule')ships.push(o);if(o.isMesh&&inside(o,/capsule clearing|defense line|^Thanos/))old.push(o)});
+ assert.equal(ships.length,3);
+ const measure=(ship,f,p)=>{
+  show(p);group.updateMatrixWorld(true);
+  const at=new Vector3().setFromMatrixPosition(ship.matrixWorld),[q,x]=field.back(at.x,at.z,f.q,flat);ground.place(q,x,g);let foot=Infinity,wide=0;
+  ship.traverse(m=>{
+   if(!m.isMesh||inside(m,/flame/))return;
+   const {position}=m.geometry.attributes;
+   for(let i=0;i<position.count;i++){v.fromBufferAttribute(position,i).applyMatrix4(m.matrixWorld);foot=Math.min(foot,v.y-g.y);if(Math.abs(v.y-g.y)<45)wide=Math.max(wide,Math.hypot(v.x-at.x,v.z-at.z))}
+  });
+  return {at,foot,wide};
+ };
+ const crater=find('Broken ground under the ships'),[grow,burst]=crater.userData.open;
+ for(const [i,f] of falls.entries()){
+  const ship=ships[i+1],open=()=>i?grow.y:grow.x,high=()=>i?burst.z:burst.x;
+  assert.ok(measure(ship,f,f.hit-.0008).foot>0,'ship '+i+' is still in the air');assert.ok(!crater.visible||!open(),'and the field is whole');
+  assert.ok(measure(ship,f,f.hit+.0008).foot<0,'ship '+i+' has met the field');show(f.hit+.004);assert.ok(crater.visible&&open()>.6&&high()>.6,'and earth flies');
+  const {at,foot,wide}=measure(ship,f,f.rest+.0065),here=field.flat(f.q,f.x);
+  notes.push(`ship ${i+1} stands ${(-foot).toFixed(0)} m deep, ${wide.toFixed(1)} m wide, ${Math.hypot(at.x-here.x,at.z-here.z).toFixed(1)} m from its mark`);
+  assert.ok(Math.hypot(at.x-here.x,at.z-here.z)<1.5&&wide<=f.wide+.1&&wide>f.wide-1.5,notes.at(-1));
+  assert.ok(open()>.99&&open()<1.01&&!high(),'the splinters are down again');
+  // Walls, posts, trees: whatever is merged into the ground or stands on it.
+  const found=new Set();
+  group.traverseVisible(m=>{
+   if(!m.isMesh||m.isInstancedMesh||m.userData.opticalOnly||m.geometry.isInstancedBufferGeometry||m===crater||inside(m,/capsule/))return;
+   const {position}=m.geometry.attributes;
+   for(let j=0;j<position.count;j++){v.fromBufferAttribute(position,j).applyMatrix4(m.matrixWorld);if(Math.hypot(v.x-here.x,v.z-here.z)>f.wide+1)continue;const [q,x]=field.back(v.x,v.z,f.q,flat);ground.place(q,x,g);if(v.y-g.y>.6&&v.y-g.y<60)found.add(m.name||m.parent.name)}
+  });
+  assert.deepEqual([...found],[],'something stands where ship '+(i+1)+' comes down');
+  for(const part of fight.parts)for(let S=clock.at(f.hit)-1;S<15.5;S+=.5)if(!part.flight&&act(part,S,1.7))assert.ok(Math.hypot(pose.position.x-here.x,pose.position.z-here.z)>f.wide+5,`a ${part.kind} at ship ${i+1}`);
+ }
+ const soft=measure(ships[0],berth,berth.hit);assert.ok(Math.abs(soft.foot-2.7)<2,'the third stands on its platform');
+ // Nobody of ours is in the rock of the old platforms.
+ const ray=new Raycaster(),down=new Vector3(0,-1,0);let tested=0;
+ show(.59);group.updateMatrixWorld(true);
+ for(const part of fight.parts)for(let S=1.5;S<15.5;S+=1){
+  if(part.flight||!act(part,S,1.7))continue;
+  const {x,y,z}=pose.position;tested++;ray.set(v.set(x,y+14,z),down);
+  const hit=ray.intersectObjects(old,false).find(h=>h.point.y>y+.35&&h.point.y<y+7);
+  assert.ok(!hit,`a ${part.kind} (${pose.clip}) is ${(hit?.point.y-y).toFixed(1)} m deep in a platform`);
+ }
+ t.diagnostic(notes.join(' · ')+' · '+tested+' places beside the old platforms are free');
+ // Whoever has asked for less motion sees the broken ground, and no frozen dust.
+ const early=falls[0].hit+.004,dust=find('Dust · The landing');
+ show(early,0);assert.ok(crater.visible&&grow.x>.6&&!burst.x&&!dust.visible);
+ show(early);assert.ok(burst.x>.6&&dust.visible);
 });
 
 test('the light puts out every lamp and every bell mouth, one after the other, on every replay',t=>{
