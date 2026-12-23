@@ -97,6 +97,8 @@ test('what is on stage comes first, then the order of the road, also after a jum
   assert.deepEqual(s.names(), ['now 400', 'now 700', 'now 900', 'now 100', 'later 400', 'later 700', 'later 900', 'later 100'])
   const t = stage(...parts()), jump = rehearsal(t.vis, t.scene, t.scene.children.filter(o => o.name === 'Later' || o.name === 'Now'), course)
   t.now = 9; jump(t.vis.cam, 0, 300)
+  assert.deepEqual(t.names(), [], 'the first frame only looks around')
+  jump(t.vis.cam, 0, 300)
   assert.deepEqual(t.names(), ['now 400', 'now 700'])
   t.scene.getObjectByName('Later').visible = true; t.scene.getObjectByName('Now').visible = false
   t.play(jump, 0, 850)
@@ -128,10 +130,22 @@ test('a material that came later is built first, and what has left the scene is 
   assert.deepEqual(s.names().sort(), ['late', 'there'])
 })
 
+test('materials that change their version are asked for again, a few a frame', () => {
+  const list = Array.from({ length: 25 }, (_, i) => thing('coat ' + i, i)), s = stage(group('Now', true, ...list)), { properties } = s.vis.renderer
+  s.now = 9
+  for (const { material } of list) { properties.get(material).__version = material.version; material.needsUpdate = true }
+  const step = rehearsal(s.vis, s.scene, [s.scene.getObjectByName('Now')], course)
+  let had = 0
+  while (step(s.vis.cam, 0)) { assert.ok(s.compiled.length - had <= 10); had = s.compiled.length }
+  assert.deepEqual([s.compiled.length, s.names().length], [25, 25], 'each of them once')
+})
+
 test('a hidden picture that fails puts everything back', () => {
   const s = stage(group('Now', false, thing('a', 1))), before = state(s.scene)
   s.now = 9; s.fails = true
-  assert.throws(() => rehearsal(s.vis, s.scene, [s.scene.getObjectByName('Now')], course)(s.vis.cam, 0), /no picture/)
+  const step = rehearsal(s.vis, s.scene, [s.scene.getObjectByName('Now')], course)
+  step(s.vis.cam, 0)
+  assert.throws(() => step(s.vis.cam, 0), /no picture/)
   assert.deepEqual([state(s.scene), s.vis.renderer.sortObjects], [before, true])
 })
 

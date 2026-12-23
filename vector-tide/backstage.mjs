@@ -113,14 +113,19 @@ export function rehearsal(vis, scene, parts, course = null) {
     const turn = o => { const { at, part, order } = where.get(o); return (part.visible ? 0 : 1 + order) * steps + (at - here + steps) % steps }
     list = list.map(o => [turn(o), o]).sort((a, b) => a[0] - b[0]).map(([, o]) => o)
   }
-  // A material that came after the rest was built is asked for now. It has its turn later.
+  // A material that came after the rest was built, or has changed since, is asked for now, a
+  // few a frame. It has its turn later.
+  const ordered = new WeakMap()
+  let orders = 0
   function built(o) {
     for (const material of materials(o)) {
-      const { programs } = properties.get(material)
-      if (!programs) {
+      const { programs, __version:version = material.version } = properties.get(material)
+      if (!programs || version !== material.version && ordered.get(material) !== material.version) {
+        if (orders++ > 9) return false
         const { set, back } = borrow()
         set(o, 'children', [])
         try { renderer.compile(o, vis.cam, scene) } finally { back() }
+        ordered.set(material, material.version)
         return false
       }
       for (const program of programs.values()) if (!program.isReady()) return false
@@ -176,8 +181,11 @@ export function rehearsal(vis, scene, parts, course = null) {
     if (list && !list.length) { where.clear(); return false }
     // The shadow maps come with the first real picture.
     if (vis.extras.shade > 0 && !shade.on && asked++ < 9) return true
-    if (!list || course && Math.abs(from - last) > course.length * .02) { list ??= collect(); sort(from) }
-    last = from
+    const fresh = !list
+    if (fresh || course && Math.abs(from - last) > course.length * .02) { list ??= collect(); sort(from) }
+    last = from; orders = 0
+    // To find everything is enough for one frame.
+    if (fresh) return true
     const until = performance.now() + budget
     do {
       const some = slice()
