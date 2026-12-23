@@ -10,16 +10,17 @@ import {Section} from './city-geometry.mjs';
 import {spot as beam} from './spots.mjs';
 import {flareValue,glowValue} from './tune.mjs';
 import {rand} from './tracks.mjs';
-import {pools} from './war-ground.mjs';
-import {partAt} from './war-beasts.mjs';
-import {act,clamp,note,pose,soft,TAU} from './war-field.mjs';
+import {pools,sweeping,swept} from './war-ground.mjs';
+import {act,bone,clamp,note,pose,soft,TAU} from './war-field.mjs';
 
 const {sin,cos,max,min,abs,sqrt,PI}=Math;
-const dusk=[.5,.36,.33],ash=[.13,.1,.13],gold=[1,.7,.3],amber=[1,.46,.12],white=[1,.94,.78],fog={value:new T.Color(0x5a4456)};
-// `burn` is how strong light may be that is drawn over the picture, `lamp` how
-// hot a self-lit surface is: above 1 it blooms by itself.
-const uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,burn:flareValue,lamp:glowValue,night:{value:0}};
-export const air={haze:fog,burn:flareValue};
+const dusk=[.5,.36,.33],ash=[.13,.1,.13],gold=[1,.7,.3],amber=[1,.46,.12],white=[1,.94,.78];
+// What the shaders of one battle know: its second, the wall clock, how many pixels tall the
+// picture is, the haze and how dark it is. There may be another battle on the same page, with an
+// hour of its own, so each has a set for itself. Only what belongs to the quality mode is shared:
+// `burn` is how strong light may be that is drawn over the picture, `lamp` how hot a self-lit
+// surface is: above 1 it blooms by itself.
+const weather=()=>({S:{value:0},t:{value:0},tall:{value:800},haze:{value:new T.Color(0x5a4456)},burn:flareValue,lamp:glowValue,night:{value:0}});
 // Light is added to the picture, and alpha says how much of what is behind it
 // goes away. Pure addition turns every flame white in front of lit dust. `a` is
 // a strength as the eye sees it, so it is put back into linear light here.
@@ -48,7 +49,7 @@ float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 // Dust is drawn like everything else here: a clear shape in two tones, bright on
 // top and dark below. It frays into nothing instead of fading. What burns near
 // by lights it from the side.
-const dustPaint=light=>new T.ShaderMaterial({uniforms:{...uniforms,pool:light.pool,glim:light.tint},transparent:true,depthWrite:false,
+const dustPaint=(uniforms,light)=>new T.ShaderMaterial({uniforms:{...uniforms,pool:light.pool,glim:light.tint},transparent:true,depthWrite:false,
  vertexShader:flight+`
 uniform vec4 pool[${pools}];uniform vec3 glim[${pools}];
 varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age,lip;
@@ -80,7 +81,8 @@ void main(){
  if(r>1.)discard;
  // Round lobes on a round body: the edge of a cloud, not of a mist.
  float n=noise(at*1.55+puff*37.)*.72+noise(at*3.7-puff*19.)*.28,k=atan(at.y,at.x+1e-5);
- float lobes=.5+.5*abs(sin(k*2.5+puff*23.));
+ // In the middle of a cloud there are none, or a star shows there.
+ float lobes=.5+.5*mix(.64,abs(sin(k*2.5+puff*23.)),smoothstep(.12,.55,r));
  float edge=r*(1.22-.26*lobes)+(n-.5)*.55+.8*age*age*age;
  float body=(1.-smoothstep(.86-lip,.86,edge))*smoothstep(0.,.26,above);
  float top=smoothstep(-lip,lip*1.3,flat_.y*.75+flat_.x*.22-.05+(n-.5)*1.1+.12*lobes);
@@ -92,7 +94,7 @@ void main(){
  gl_FragColor=vec4(c,tone.a*body*(1.-.4*far));
  #include <colorspace_fragment>
 }`});
-const glowPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
+const glowPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
  vertexShader:flight+`
 uniform float tall;varying vec2 at;varying vec4 tone;varying float kind,seed;
 void main(){
@@ -115,6 +117,8 @@ void main(){
   float s=sin(seed*6.3),c=cos(seed*6.3);
   fade=1.-a*a;at=vec2(at.x*c-at.y*s,at.x*s+at.y*c);
   mv.xy+=position.xy*max(size,px*2.5);
+ }else if(kind>8.5){ // a ring of light that runs out of a blow
+  fade=pow(1.-a,1.6);mv.xy+=position.xy*mix(form.x,form.y,1.-pow(1.-a,3.));
  }else{
   if(kind>6.5)fade=smoothstep(0.,.06,a)*(1.-smoothstep(.8,1.,a));else if(kind>3.5)fade=1.;else fade*=fade;
   mv.xy+=position.xy*max(size,px*1.6);
@@ -137,6 +141,10 @@ void main(){
   c=mix(c,vec3(1.,.5,.1)*1.7,heart);k*=.94;hide=.9;
  }else if(kind>.5&&kind<1.5){k=pow(max(0.,1.-r),1.2)*1.5;hide=.8;}
  else if(kind>5.5&&kind<6.5){float f=max(0.,1.-r);k=min(1.4,f*exp(-abs(at.x*at.y)*85.)*1.7+pow(f,7.)*2.);c=mix(c,vec3(1.,.97,.9),f*f);hide=.7;}
+ else if(kind>8.5){ // thin, torn in places, with a faint wake behind it
+  float torn=smoothstep(.3,.66,noise(vec2(atan(at.y,at.x+1e-5)*2.6+seed*31.,seed*9.))),lip=smoothstep(.87,.94,r)*(1.-smoothstep(.95,.99,r));
+  k=.8*torn*lip+.1*smoothstep(.4,.93,r)*(1.-smoothstep(.93,.96,r));c=mix(c,vec3(1.,.97,.9),.5*lip);hide=.25;
+ }
  else{ // a lamp has a hard core, a glow has none
   float f=max(0.,1.-r),hard=(kind>3.5&&kind<4.5)||(kind>6.5&&kind<7.5)?1.:0.,glow=kind>4.5&&hard<.5?1.:0.,core=hard*(1.-smoothstep(.12,.34,r));
   k=f*f*mix(1.,f,glow)*(.9+.35*hard)+core;
@@ -198,8 +206,80 @@ class Kitchen{
     for(let i=0;i<(e.clods??2);i++)this.clod(p,at,q,5.5*sqrt(size),0,.22+.25*next()*size);
     break;
    case 'quake':
-    this.ring(p,at,e.n??16,13*sqrt(size),2*size,7.4*size,2.7,.82);
+    this.ring(p,at,e.n??16,13*sqrt(size),2*size,7.4*size,e.life??2.7,.82);
     for(let i=0;i<(e.clods??9);i++)this.clod(p,at,q,8.5*sqrt(size),0,.3+.55*next()*size,1.15);
+    break;
+   case 'clang':{ // two of the great ones meet, metal on metal: a star, a ring of light,
+    // sparks that leave across the blow (`yaw` is where it was going), chips that
+    // fall, and a glow that stays on the metal for a moment.
+    const rgb=e.rgb??gold,yaw=e.yaw??0,rx=cos(yaw),rz=-sin(yaw),fx=sin(yaw),fz=cos(yaw),n=e.n??30,s=sqrt(size);
+    this.flash(p,at,6.4*size,.34,white,4*size,6);
+    this.sprite(this.glow,p.x,p.y,p.z,at,0,0,0,.42,1.2*size,7.5*size,0,rgb,9);
+    this.sprite(this.glow,p.x,p.y,p.z,at,0,0,0,1.2,2.7*size,1.1*size,0,e.hot??amber,0);
+    for(let i=0;i<n;i++){
+     const a=(i+.6*this.spread())/n*TAU,v=(i%3?17:24)*s*(.8+.4*next()),out=cos(a)*v,on=this.spread(5)+4*s;
+     this.sprite(this.glow,p.x,p.y,p.z,at,rx*out+fx*on,sin(a)*v+3,rz*out+fz*on,.42+.4*next(),.13*size,.05,15,i%4?rgb:white,1);
+    }
+    for(let i=0;i<(e.chips??9);i++)this.sprite(this.glow,p.x,p.y,p.z,at,this.spread(9),4+8*next(),this.spread(9),1.1+.8*next(),.2*size,.1,17,amber,1);
+    this.light(p,at,e.life??.9,30*size,rgb,e.power??2.4,{high:p.y});
+    break;
+   }
+   case 'gouge':{ // somebody heavy is pushed through the earth, and it leaves on both sides
+    const {to,until}=e,n=e.n??22,b=new T.Vector3(),c=new T.Vector3();
+    stage.ground.place(...to,c);
+    const dx=c.x-p.x,dz=c.z-p.z,long=max(.1,Math.hypot(dx,dz)),ux=dx/long,uz=dz/long;
+    for(let i=0;i<n;i++){
+     const w=(i+next())/n,side=i%2?1:-1,v=(4+6*next())*sqrt(size);
+     b.lerpVectors(p,c,w);b.y+=.5;
+     this.sprite(this.dust,b.x-uz*side,b.y,b.z+ux*side,at+(until-at)*w,-uz*side*v+ux*3,1.6+2.4*next(),ux*side*v+uz*3,1.5+1.2*next(),.9*size,(3.4+1.6*next())*size,-1.5,dusk,.82);
+     if(i%3===0)this.clod(b,at+(until-at)*w,q,7*sqrt(size),0,.2+.34*next()*size,1.1);
+    }
+    break;
+   }
+   case 'fan':{ // earth and dust thrown one way, out of a fall
+    const {yaw,arc=.8,speed=17,life=2,rgb,dense=.8}=e;
+    for(let i=0;i<(e.n??26);i++){
+     const a=yaw+this.spread(arc),v=speed*(.35+.8*next()),s=size*(.7+.7*next());
+     this.sprite(this.dust,p.x+sin(a)*2,p.y+.6,p.z+cos(a)*2,at+.08*next(),sin(a)*v,2+6*next(),cos(a)*v,life*(1+.75*next()),1.5*s,(5+3*next())*s,-1.35,rgb??(i%4?dusk:ash),dense);
+    }
+    for(let i=0;i<(e.clods??8);i++){const a=yaw+this.spread(arc);this.clod({x:p.x+sin(a)*3,y:p.y,z:p.z+cos(a)*3},at,q,9*sqrt(size),0,.3+.6*next()*size,1.2)}
+    break;
+   }
+   case 'comet':{ // smoke and embers behind somebody who comes down out of the sky:
+    // from here at `at` to `to` at `until`, `over` metres above the straight line
+    const {to,until,over=20}=e,b=new T.Vector3(),n=e.n??70;
+    stage.ground.place(...to,b);
+    for(let i=0;i<n;i++){
+     const w=(i+next())/n,S=at+(until-at)*w,y=p.y+(b.y-p.y)*w+4*over*w*(1-w)+(e.body??8);
+     const x=p.x+(b.x-p.x)*w+this.spread(1.6),z=p.z+(b.z-p.z)*w+this.spread(1.6);
+     this.sprite(this.dust,x,y,z,S,this.spread(1.2),.5,this.spread(1.2),2+1.6*next(),1.3*size,(4.4+2*next())*size,-.5,ash,.74);
+     this.sprite(this.glow,x,y+this.spread(3),z,S,this.spread(4),this.spread(3),this.spread(4),.7+.9*next(),.18*size,.05,8,amber,1);
+     if(i%3===0)this.sprite(this.glow,x,y,z,S,0,1,0,.5,2.4*size,.6*size,0,[1,.36,.08],0);
+    }
+    break;
+   }
+   case 'mote': // all that is left of a bell: a few points of warm light, and they rise
+    for(let i=0;i<(e.n??3);i++)this.sprite(this.glow,p.x+this.spread(2.4*size),p.y+(.8+4*next())*size,p.z+this.spread(2.4*size),at+(e.over??.7)*next(),this.spread(.5),(.9+1.5*next())*(e.lift??1),this.spread(.5),2.4+2.4*next(),(.17+.15*next())*sqrt(size),.06,-.12,e.rgb??[1,.82,.52],3);
+    break;
+   case 'front':{ // a line of light goes over the field and is at `when(metres)` so far out. Behind
+    // it points of light rise out of the ground, in the colours of `tones`, and a little dust
+    const {when,tones=[white],reach=230}=e,b=new T.Vector3(),c=new T.Vector3();
+    for(let r=8;r<reach;r+=4+.022*r){
+     const n=Math.round(7+r*.26),turn=next()*TAU;
+     for(let i=0;i<n;i++){
+      if(next()<.2)continue;
+      const a=turn+(i+this.spread(.8))/n*TAU,far=r+this.spread(2.4),ux=cos(a),uz=sin(a),[fq,fx]=stage.back(p.x+ux*far,p.z+uz*far,q,c);
+      if(abs(fx)>175)continue;
+      if(abs(fx)<stage.ground.edge(fq))stage.flat(fq,fx,b);else stage.ground.place(fq,fx,b);
+      const T0=when(far)+.06*next(),v=2+5*next(),big=1+.006*r,rgb=next()<.45?white:tones[Math.floor(next()*tones.length)];
+      this.sprite(this.glow,b.x,b.y+.2,b.z,T0,ux*v,2.2+4.6*next(),uz*v,1.1+1.9*next(),(.13+.15*next())*big,.05,-.95,rgb,3);
+      if(i%4===0)this.sprite(this.dust,b.x,b.y+.5,b.z,T0,ux*(6+4*next()),1+1.4*next(),uz*(6+4*next()),1.6+1.2*next(),1*big,(3.4+2*next())*big,-1.5,[.62,.56,.55],.5);
+     }
+    }
+    break;
+   }
+   case 'glow': // what an open gate throws on the field in front of it
+    this.light(p,at,1,30*size,e.rgb,e.power??1.4,{until:e.until,seed:next()*9});
     break;
    case 'throw': // a shield, a hat, a shard of bell
     this.clod(p,at,q,e.speed??9,e.kind??1,e.scale??3.3,1.25);
@@ -218,7 +298,7 @@ class Kitchen{
     const {part,until,every=.045,scale:s=1}=e,b=new T.Vector3(),n=part.places.length/3;
     for(let S=at;S<until;S+=every){
      const i=max(0,min(n-1,Math.round((S-part.at)*20)));b.fromArray(part.places,i*3);
-     this.sprite(this.dust,b.x+this.spread(.5),b.y+this.spread(.5),b.z+this.spread(.5),S,this.spread(.8),.8,this.spread(.8),1.7+1.5*next(),.9*s,3.6*s,-.5,ash,.8);
+     if(!e.clean)this.sprite(this.dust,b.x+this.spread(.5),b.y+this.spread(.5),b.z+this.spread(.5),S,this.spread(.8),.8,this.spread(.8),1.7+1.5*next(),.9*s,3.6*s,-.5,ash,.8);
      if(next()<.6)this.sprite(this.glow,b.x,b.y,b.z,S,this.spread(3),this.spread(2),this.spread(3),.5+.7*next(),.14*s,.05,7,amber,1);
      if(next()<.4)this.sprite(this.glow,b.x,b.y,b.z,S,0,.5,0,.4,1.5*s,.4,0,amber,0);
     }
@@ -255,15 +335,17 @@ class Kitchen{
    case 'burst':this.burst(p,at,q,size,e.rgb??gold,e.clods??5);break;
    case 'ring': // the note of a great bell runs through the dust
     {const {speed,life}=note,power=e.power??1,b=new T.Vector3(),c=new T.Vector3();
-     this.rings.push({at,x:p.x,z:p.z,speed,life,power});
-     this.ring({x:p.x,y:ground,z:p.z},at,22,20,2.2,6,2.2,.7);
-     // The front itself: the ground jumps where it passes, and only there.
+     this.rings.push({at,x:p.x,z:p.z,speed,life,power,rgb:e.rgb??[.42,.27,.15]});
+     this.ring({x:p.x,y:ground,z:p.z},at,e.n??22,20,2.2,6,2.2,.7);
+     // The front itself: the ground jumps where it passes, and only there. If a lens stands
+     // on the field, `lens` says where, [lap, metres from the centre line]: nothing jumps up
+     // right in front of it.
      for(let r=12;r<speed*life*.82;r+=5.5){
       const n=Math.round(9+r*.22),turn=next()*TAU;
       for(let i=0;i<n;i++){
        if(next()<.22)continue;
        const a=turn+(i+this.spread(.8))/n*TAU,far=r+this.spread(2.4),[fq,fx]=stage.back(p.x+cos(a)*far,p.z+sin(a)*far,q,c);
-       if(abs(fx)<stage.ground.edge(fq)||abs(fx)>150)continue;
+       if(abs(fx)<stage.ground.edge(fq)||abs(fx)>150||e.lens&&stage.stretch(fq,fx,...e.lens)<30)continue;
        stage.ground.place(fq,fx,b);
        const s=power*(.9+1.9*next()*next())*(1-.4*r/(speed*life));
        this.sprite(this.dust,b.x,b.y+.3*s,b.z,at+far/speed,cos(a)*(7+5*next()),(2+2.6*next())*s,sin(a)*(7+5*next()),.9+.8*next(),.8*s,3.4*s,-1.6,dusk,.66);
@@ -309,9 +391,10 @@ function sprites(parent,list,paint,name,order){
 }
 
 // Four things that fly through the air: a clod, a shield, a storm hat and a
-// piece of bell. One draw. Each instance keeps the shape it asked for.
-function rubble(){
- const s=new Section(),shape=[],mark=(id,draw)=>{const from=s.lit.positions.length/3;draw();for(let i=from;i<s.lit.positions.length/3;i++)shape.push(id)};
+// piece of bell. One draw for earth, one for the rest: a field throws a thousand
+// clods and three hats. Each instance keeps the shape it asked for.
+function rubble(...ids){
+ const s=new Section(),shape=[],mark=(id,draw)=>{if(!ids.includes(id))return;const from=s.lit.positions.length/3;draw();for(let i=from;i<s.lit.positions.length/3;i++)shape.push(id)};
  const loop=(n,r,y,o=0)=>Array.from({length:n},(_,i)=>[r*cos((i+o)/n*TAU),y,r*sin((i+o)/n*TAU)]);
  mark(0,()=>{const a=loop(4,.9,.1);for(let i=0;i<4;i++){s.face(i%2?0x5b4a52:0x473a44,[.1,.75,0],a[(i+1)%4],a[i]);s.face(0x2f2733,[0,-.4,.1],a[i],a[(i+1)%4])}});
  mark(1,()=>{const r=[[-.7,.02,.24],[-.1,.12,.35],[.5,.22,.33],[.62,.42,.2]];for(let i=1;i<4;i++){const [a,p,u]=r[i-1],[b,q,w]=r[i],f=[[-u,p,a],[u,p,a],[w,q,b],[-w,q,b]];s.face([0x17616c,0x3fb3a9,0xe6fbf1][i-1],...f.slice().reverse());s.face(0x1b3946,...f)}});
@@ -322,28 +405,32 @@ function rubble(){
  geometry.setAttribute('shape',new T.Float32BufferAttribute(shape,1));
  return geometry;
 }
-const stone=new T.MeshLambertMaterial({vertexColors:true});
-stone.onBeforeCompile=shader=>{
- shader.uniforms.S=uniforms.S;
- shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+function stone(uniforms){
+ const material=new T.MeshLambertMaterial({vertexColors:true});
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.S=uniforms.S;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
 attribute float shape;attribute vec4 thrown,axis,kind;uniform float S;
 vec3 rolled(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}`)
-  .replace('#include <beginnormal_vertex>',`float left=max(0.,thrown.w-(S-kind.y));
+   .replace('#include <beginnormal_vertex>',`float left=max(0.,thrown.w-(S-kind.y));
 vec3 objectNormal=rolled(normal,normalize(axis.xyz),-axis.w*left);`)
-  .replace('#include <begin_vertex>','vec3 transformed=abs(shape-kind.x)<.5&&S>=kind.y?rolled(position,normalize(axis.xyz),-axis.w*left):vec3(0.);')
-  .replace('#include <project_vertex>',`vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
+   .replace('#include <begin_vertex>','vec3 transformed=abs(shape-kind.x)<.5&&S>=kind.y?rolled(position,normalize(axis.xyz),-axis.w*left):vec3(0.);')
+   .replace('#include <project_vertex>',`vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
 {float a=thrown.w-left;mvPosition.xyz+=thrown.xyz*(a-thrown.w)-vec3(0.,8.5*(a*a-thrown.w*thrown.w),0.);}
 mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
-};
-stone.customProgramCacheKey=()=>'war-rubble';
+ };
+ // The text is the same for every battle, so they share one program.
+ material.customProgramCacheKey=()=>'war-rubble';
+ return material;
+}
 // A shadow map does not know this shader. It would show every clod where it will
 // land, long before it is thrown. They are small and fast: no shadow.
 const unshaded=new T.MeshDepthMaterial();
-let pieces;
-function debris(parent,list,name){
+const pieces={};
+function debris(parent,clods,earth,paint,name){
+ const list=clods.filter(({kind})=>earth===!kind);
  if(!list.length)return null;
- pieces??=rubble();
- const geometry=pieces.clone(),n=list.length,mesh=new T.InstancedMesh(geometry,stone,n),at=new T.Object3D();
+ const geometry=(pieces[earth]??=earth?rubble(0):rubble(1,2,3)).clone(),n=list.length,mesh=new T.InstancedMesh(geometry,paint,n),at=new T.Object3D();
  const spread=(key,get)=>geometry.setAttribute(key,new T.InstancedBufferAttribute(new Float32Array(list.flatMap(get)),4));
  spread('thrown',c=>[...c.v,c.rest]);spread('axis',c=>[...c.axis,c.spin]);spread('kind',c=>[c.kind,c.at,0,0]);
  for(const [i,c] of list.entries()){at.position.copy(c.p);at.position.y+=.12*c.size;at.rotation.set(c.axis[0]*.5,c.axis[1]*3,c.axis[2]*.5);at.scale.setScalar(c.size);at.updateMatrix();mesh.setMatrixAt(i,at.matrix)}
@@ -366,7 +453,7 @@ function flock(parent,count,keys,paint,name,order){
 // A soft light round every lamp and every open mouth. Far away it never gets
 // smaller than a point, so a whole army still reads as lights at night. Lamps
 // are pale gold and mouths are red, down to the last point on the ridge.
-const lampPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
+const lampPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
  vertexShader:`
 attribute vec4 spot,tone;uniform float t,tall,night,lamp;varying vec2 at;varying vec3 c;varying float k,wide,pale;
 void main(){
@@ -390,7 +477,7 @@ void main(){float f=max(0.,1.-length(at)),core=smoothstep(.64,.9,f);
 }`});
 // The dark patch under a body. It keeps feet on the ground where no shadow map
 // reaches.
-const shadePaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
+const shadePaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
  vertexShader:`
 attribute vec4 spot,tone;varying vec2 at;varying float k;
 void main(){
@@ -405,7 +492,7 @@ void main(){
 
 // At night every lamp throws a warm circle on the field, right under whoever
 // carries it. Together they make the light that an army walks in.
-const lightPaint=()=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
+const lightPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
  vertexShader:`
 attribute vec4 spot,tone;uniform float t,night;varying vec2 at;varying float k;
 void main(){
@@ -432,10 +519,11 @@ function links(parent,count){
 }
 const a=new T.Vector3(),b=new T.Vector3(),way=new T.Vector3(),link=new T.Object3D(),spinning=new T.Quaternion(),alongZ=new T.Vector3(0,0,1);
 const m=new T.Matrix4(),one=new T.Vector3();
-// Where part `name` of a beast is right now, in the world.
+// Where part `name` of a beast is right now, in the world: on its joint, also while one move goes
+// over into the next.
 function hold({part,name,x,y,z},S,t,out){
  act(part,S,t);
- partAt(part.stage.shapes[part.kind].near,pose.clip,pose.u,name,out,x,y,z);
+ out.set(x,y,z).applyMatrix4(m.fromArray(bone(part,part.stage.rigs[part.kind].names.indexOf(name))));
  return out.applyMatrix4(m.compose(pose.position,pose.quaternion,one.setScalar(part.scale)));
 }
 
@@ -443,12 +531,16 @@ function hold({part,name,x,y,z},S,t,out){
 
 // What burns also shines on whoever stands near it, from its own side. The same
 // lights as on the ground, so both change together.
+const unswept=sweeping();
 export function enlight(material,light){
  const dress=material.onBeforeCompile,key=material.customProgramCacheKey;
  material.onBeforeCompile=(shader,renderer)=>{
   dress.call(material,shader,renderer);
   shader.uniforms.pool=light.pool;shader.uniforms.glim=light.tint;
-  shader.vertexShader='uniform vec4 pool['+pools+'];uniform vec3 glim['+pools+'];varying vec3 vShine;\n'+shader.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+  shader.uniforms.sweep=light.sweep??unswept.sweep;shader.uniforms.sweepTone=light.sweepTone??unswept.sweepTone;
+  // `spent`: a lamp that is out is dark glass, and a mouth that has gone quiet is a hole.
+  shader.vertexShader='uniform vec4 pool['+pools+'];uniform vec3 glim['+pools+'];attribute float spent;varying vec3 vShine;\n'+swept+'\n'+shader.vertexShader
+   .replace('vBare=rig.y;','vBare=rig.y*(1.-spent);vColor*=mix(vec3(1.),vec3(.2,.27,.33),rig.y*spent);').replace('#include <fog_vertex>',`#include <fog_vertex>
 {
  vec3 w=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz,n=normalize(mat3(modelMatrix)*(mat3(instanceMatrix)*objectNormal));
  vShine=vec3(0.);
@@ -457,6 +549,7 @@ export function enlight(material,light){
   float d=length(to),e=d/(pool[i].w*1.15),k=max(0.,1.-e*e);
   vShine+=glim[i]*k*k*max(0.,.2+.8*dot(n,to/max(d,.01)));
  }
+ if(sweep.w>0.){vec2 k=sweeps(w.xz);vShine+=sweep.w*sweepTone*(k.y*(.3+.7*max(0.,dot(n,normalize(vec3(sweep.x-w.x,9.,sweep.y-w.z)))))+.5*k.x);}
 }`);
   shader.fragmentShader='varying vec3 vShine;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=(diffuseColor.rgb*1.6+.02)*vShine;\n#include <opaque_fragment>');
  };
@@ -466,13 +559,13 @@ export function enlight(material,light){
 // --- all of it -----------------------------------------------------------------------
 
 export function effects(parent,stage,light,practical){
- const paints=[dustPaint(light),glowPaint()],halos=flock(parent,1300,['spot','tone'],lampPaint(),'Lamps and open mouths',111),
-  shades=flock(parent,460,['spot','tone'],shadePaint(),'Shade under the armies',90),circles=flock(parent,320,['spot','tone'],lightPaint(),'Lamplight on the ground',89),chain=links(parent,96);
+ const uniforms=weather(),paints=[dustPaint(uniforms,light),glowPaint(uniforms),stone(uniforms)],halos=flock(parent,1300,['spot','tone'],lampPaint(uniforms),'Lamps and open mouths',111),
+  shades=flock(parent,460,['spot','tone'],shadePaint(uniforms),'Shade under the armies',90),circles=flock(parent,320,['spot','tone'],lightPaint(uniforms),'Lamplight on the ground',89),chain=links(parent,96);
  for(const [i,scene] of stage.scenes.entries()){
   const kitchen=new Kitchen(stage,901+i*77);
   for(const e of scene.events)kitchen.cook(e);
   scene.lights=kitchen.lights;scene.rings=kitchen.rings;
-  scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),sprites(parent,kitchen.veil,paints[0],'Wall of dust · '+scene.name,113),debris(parent,kitchen.clods,'Thrown earth · '+scene.name)].filter(Boolean);
+  scene.effects=[sprites(parent,kitchen.dust,paints[0],'Dust · '+scene.name,109),sprites(parent,kitchen.glow,paints[1],'Sparks and shells · '+scene.name,112),sprites(parent,kitchen.veil,paints[0],'Wall of dust · '+scene.name,113),debris(parent,kitchen.clods,true,paints[2],'Thrown earth · '+scene.name),debris(parent,kitchen.clods,false,paints[2],'Thrown shields and hats · '+scene.name)].filter(Boolean);
   scene.sprites=kitchen.dust.length/17+kitchen.glow.length/17;
   // Out while the scene is not on: they belong to its dust.
   const [owner]=scene.effects,tone=new T.Color();
@@ -508,15 +601,16 @@ export function effects(parent,stage,light,practical){
   let n=0;
   for(const scene of scenes)if(scene.live)for(const r of scene.rings){
    const s=S-r.at;if(s<0||s>r.life||n>1)continue;
-   light.ring.value[n++].set(r.x,r.z,s*r.speed,r.power*(1-s/r.life)*min(1,s*6));
+   light.ringTone.value[n].setRGB(...r.rgb);light.ring.value[n++].set(r.x,r.z,s*r.speed,r.power*(1-s/r.life)*min(1,s*6));
   }
   for(;n<2;n++)light.ring.value[n].set(0,0,-99,0);
   // The mouth of a great bell. Its light swings with it, over the field and
   // over everybody who stands below.
   for(const scene of scenes)if(scene.live)for(const bell of scene.bells){
-   const {part}=bell,k=1-soft((S-part.dark)/1.6);
+   // One of them is no longer in its belfry (`loose`, see finale-bell.mjs).
+   const {part,loose}=bell,k=loose?Math.min(1,loose.glow(S)):1-soft((S-part.dark)/1.6);
    bell.beam.power=k*bell.power;
-   if(k>0)hold(bell,S,t,bell.beam.position);
+   if(k>0)if(loose)loose.mouth(S,t,bell.beam.position);else hold(bell,S,t,bell.beam.position);
   }
  }
  function haul(scenes,S,t){
@@ -539,16 +633,20 @@ export function effects(parent,stage,light,practical){
  }
  return {
   halo(x,y,z,size,tone,seed,power){halos.put(x,y,z,size,tone[0]*power,tone[1]*power,tone[2]*power,seed)},
-  shade(part,{position:{x,y,z},normal:n},power){
+  // `whole` is how much of whoever stands there is still there.
+  shade(part,{position:{x,y,z},normal:n},power,whole=1){
    if(part.flight)return;
-   shades.put(x,y,z,part.scale*(part.upright?.62:part.kind==='cantor'?7.5:1.5),n.x,n.y,n.z,part.kind==='cantor'?.3:.62);
+   shades.put(x,y,z,part.scale*(part.upright?.62:part.kind==='cantor'?7.5:1.5),n.x,n.y,n.z,(part.kind==='cantor'?.3:.62)*whole);
    if(power>.01&&uniforms.night.value>.01)circles.put(x,y,z,part.scale*(part.kind==='cantor'?11:part.kind==='ferry'?2.9:part.kind==='choir'?2.1:3.4),n.x,n.y,n.z,power*(part.kind==='ferry'?.15:.11));
   },
   // A shadow on the road or the field, from something in the air.
   cast(x,y,z,size,n,strength){shades.put(x,y,z,size,n.x,n.y,n.z,strength)},
+  // What stands on the horizon of this battle sees the same haze.
+  air:{haze:uniforms.haze,burn:uniforms.burn},
   begin(S,t,haze,night){
    uniforms.S.value=S;uniforms.t.value=t;uniforms.tall.value=typeof innerHeight==='number'?innerHeight:800;
-   if(haze)fog.value=haze;
+   // The colour itself and not a copy: some battles move before the sky of the frame is mixed.
+   if(haze)uniforms.haze.value=haze;
    uniforms.night.value=night;
    halos.begin();shades.begin();circles.begin();
   },
@@ -557,9 +655,12 @@ export function effects(parent,stage,light,practical){
    for(const scene of scenes)for(const mesh of scene.effects)mesh.visible=scene.live;
    shine(scenes,S,t,eye);haul(scenes,S,t);
   },
+  // Gone, and dark: the ground may well stay when the battle on it is over.
   hide(scenes){
    halos.mesh.visible=shades.mesh.visible=circles.mesh.visible=chain.visible=false;
    for(const scene of scenes)for(const mesh of scene.effects)mesh.visible=false;
+   for(const tint of light.tint.value)tint.setRGB(0,0,0);
+   for(const ring of light.ring.value)ring.set(0,0,-99,0);
   }
  };
 }

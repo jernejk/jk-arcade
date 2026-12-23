@@ -12,8 +12,13 @@ import {rand} from './tracks.mjs';
 import {soft} from './war-field.mjs';
 import {drill} from './war-drill.mjs';
 import {toppling} from './war-beasts.mjs';
+import {contacts} from './finale-scenes.mjs';
+import {lastStand} from './finale-quiet.mjs';
+import {theWay} from './finale-way.mjs';
+import {beside} from './finale-beside.mjs';
+import {breaksAway} from './finale-bell.mjs';
 
-const {max,abs,hypot,floor}=Math;
+const {max,abs,floor}=Math;
 const standing=part=>!['drop','hurled','fall','flung'].includes(part.list.at(-1).clip);
 // Everybody in a list of bouts, whoever won.
 const both=bouts=>bouts.flatMap(({hero,foes})=>[hero,...foes]);
@@ -45,10 +50,26 @@ export const gates=[[1.412,-37,16,1.379],[1.537,42,20,1.491],[1.632,-34,13,1.594
 // They run up behind the light and come out through it, between the five who
 // hold the gate. Before that nobody is there.
 function relief(stage,d,gate,{at,path=[],files=4,ranks=3,seed,role=(r,c)=>!r&&c===1?'leaders':(r+c)%3?'poles':'wardens'}){
- const [q,x]=gates[gate],yaw=stage.facing(q,x,askew),out=n=>stage.from(q,x,yaw,n);
+ const [q,x,r,begin]=gates[gate],yaw=stage.facing(q,x,askew),out=n=>stage.from(q,x,yaw,n);
+ stage.event('glow',stage.clock.at(begin+.004),...out(8),{until:stage.clock.at(q+.02),rgb:[1,.52,.2],power:1.5,size:r/18});
  const squad=d.column({path:[out(-9),out(12),...path],files,ranks,gap:[3.7,5.6],clip:'storm',at,seed,leader:false,ease:1,role,step:false,sway:.7,fan:files>2?1.6:1});
- for(const part of squad)part.born=part.list.find(a=>a.clip==='storm').at;
+ for(const part of squad){part.born=part.list.find(a=>a.clip==='storm').at;part.gate=gate}
  return squad;
+}
+// One comes out last, sees a belfry fall out of the sky, and forgets to run. The one in
+// front looks round, comes back, and pulls.
+function stops(stage,gate,at){
+ const [q,x]=gates[gate],yaw=stage.facing(q,x,askew),out=(n,left)=>stage.from(q,x,yaw,n,left),tower=[1.5304,-62];
+ const one=stage.add('ferry','poles',7,...out(-9,-6),yaw),friend=stage.add('ferry','haulers',4,...out(-9,-8.6),yaw);
+ for(const p of [one,friend]){p.idle(-99,'ready');p.born=at-.1;p.gate=gate}
+ const T=one.go(at,'storm',...out(9.5,-6),{ease:3});
+ one.idle(T,'stand',{face:tower,over:.4,mix:.45});
+ const back=friend.go(at-.05,'storm',...out(16,-9),{ease:3});
+ friend.idle(back,'ready',{face:out(9.5,-6),over:.35});
+ const there=friend.go(back+.45,'jogging',...out(11.2,-8.2),{ease:3});
+ friend.idle(there,'haul',{face:out(9.5,-6),over:.3,mix:.25});
+ const off=max(there+1,34.5),run=[1.5305,31];
+ one.done=one.go(off,'storm',...run,{ease:1});friend.done=friend.go(off-.05,'storm',...stage.from(...run,yaw,3.4,-2.6),{ease:1});
 }
 
 // --- the great belfries -------------------------------------------------------
@@ -203,16 +224,18 @@ function belfryFalls(stage){
  // It comes down over the ridge and stops where the hill gets steep. Its bell
  // goes over the field once. Then the chains bite. It hangs back, rings a
  // second time, and there is nothing under it but slope.
- const c=belfry(stage,{path:[[1.5314,-122],place],at:12,face:-90,scale:tall,rate:.75});
+ const c=belfry(stage,{path:[[1.5314,-122],place],at:12,face:-90,look:3,scale:tall,rate:.75});
  toll(stage,c,23.4);
  c.act(first,'topple',{rate:1,mix:.7});c.dark=T+2.4;
+ // Its bell doesn't stay with it. It ends up beside the rail.
+ stage.scene.bells.at(-1).loose=breaksAway(stage,c,T);
  const yaw=c.locate(30).yaw,ahead=(n,left=0)=>stage.from(...place,yaw,n*tall,left*tall);
  stage.event('ring',first+toppling.strike,...place,{power:1.5});
  stage.event('quake',T-.45,...ahead(8),{n:16,size:1.6,clods:8});
  stage.event('quake',T,...ahead(20),{n:22,size:1.5,clods:22});
  stage.event('wall',T,...place,{yaw,long:12*tall,wide:9,n:105,clods:30,size:1.15,lean:1.5});
  stage.event('thud',T+1.6,...ahead(16,3),{n:12,size:2.6,clods:4});
- for(const [n,left,late,size] of [[17,-1,1.5,2],[9,1,2,1.6],[22,2,2.6,1.3]])stage.event('fire',T+late,...ahead(n,left),{until:52,size});
+ for(const [n,left,late,size] of [[17,-1,1.5,2],[9,1,2,1.6],[21,-4,2.6,1.3]])stage.event('fire',T+late,...ahead(n,left),{until:52,size});
  // Three Breakwaters roll up on it, lock, and throw a chain each round the
  // floor of the belfry. The one behind can't hold. It comes down between the other
  // two, and nothing stands between its head and the rider.
@@ -249,7 +272,7 @@ function belfryFalls(stage){
  // Whoever stands where it is going to land runs for it, friend and foe, to both
  // sides. They also show how large it is.
  for(const [i,[kind,role,q,x,on,out]] of [['choir','forks',1.5310,-33,1.5281,-29],['ferry','poles',1.5305,-26,1.5279,-23.5],['choir','chains',1.5307,-42,1.5274,-37],
-  ['ferry','wardens',1.5318,-25,1.5349,-22.5],['choir','forks',1.5320,-31,1.5345,-26.5],['choir','forks',1.5322,-38,1.5342,-33]].entries()){
+  ['ferry','wardens',1.5318,-25,1.5356,-20.4],['choir','forks',1.5320,-31,1.5284,-25.8],['choir','forks',1.5322,-38,1.5268,-32.6]].entries()){
   const p=stage.add(kind,role,3+i*5,q,x,place);
   p.idle(-99);p.go(30.8+.17*(i*2%5),kind==='choir'?'rush':'storm',on,out,{ease:1});fights.push(p);
  }
@@ -265,6 +288,7 @@ function belfryFalls(stage){
  // The relief comes out of the light into the silence, sees it, and shouts first.
  const next=rand(98);
  for(const p of relief(stage,d,1,{at:30.6,path:[[1.5318,33]],ranks:4,seed:99}))p.idle(p.done,'ready',{face:[1.5300,-60],over:.6}).idle(p.done+.5+1.1*next(),'cheer',{mix:.35,rate:.75+.2*next()});
+ stops(stage,1,31.6);
  stop(stage,[...fights,...guard],T+.3,114);stop(stage,slopes,T+.8,115,{away:60});
  stop(stage,[...crew,...ring.wardens,...ring.poles,ring.chief,...late,...crowd],T+.5,116,{shout:1.7});
  d.aid({at:[1.5406,-22.5],face:180,T:34.9,seed:117,far:12});d.aid({at:[1.5300,25],face:90,T:34.3,seed:118});
@@ -280,7 +304,10 @@ function lanterns(stage){
  d.skirmish({at:[1.6000,100],face:60,deep:28,wide:56,count:14,seed:126,loose:.7});
  const above=d.mob({at:[1.6080,140],face:-120,count:44,deep:26,wide:64,seed:127,knots:6});
  for(const [i,p] of above.entries())if(i%3===0)p.idle(-98,'ring');
- d.storm(Object.assign(above.filter((_,i)=>i%2),{f:above.f}),{at:40.4,to:[1.6010,112],seed:128,lag:1.4});
+ // They stand in six clumps, and clump after clump lets go: the first as the lens arrives,
+ // the last when the storm is over. So the ridge is never one even row.
+ for(const [k,at,to,seed] of [[1,37.9,[1.6010,112],128],[4,39.1,[1.5990,122],129],[3,40.4,[1.6035,104],130],[0,43.7,[1.6015,116],131]])
+  d.storm(Object.assign(above.filter((_,i)=>i%6===k),{f:above.f}),{at,to,seed,lag:1.1});
  // Three duels on the crest, dark against the bursts.
  for(const [q,x,face,seed,role] of [[1.5893,49,100,131,'poles'],[1.5910,58,80,132,'wardens'],[1.5882,67,100,133,'poles']])d.bout({at:[q,x],face,from:37.2,until:45.8,seed,role,far:14});
  // Left: a column with its lamps lit, and what waits for it.
@@ -295,7 +322,7 @@ function lanterns(stage){
  // By the rail, for the first second after the cut.
  d.melee({at:[1.6106,27],face:80,deep:5,wide:16,count:3,from:42.6,until:47,seed:148,role:'poles'});
  d.aid({at:[1.6100,-25],face:0,T:44.9,seed:149});d.bout({at:[1.6126,-28],face:170,from:43.6,until:47.4,seed:159,role:'wardens'});
- for(const [S,q,x,h] of [[38.6,1.6010,112,46],[43.4,1.6150,-78,50],[47.4,1.6820,-74,52],[51.2,1.6920,-128,56],[49.4,1.6630,96,46]])stage.event('flare',S,q,x,{h});
+ for(const [S,q,x,h] of [[38.6,1.6010,112,46],[43.4,1.6150,-78,50],[46.6,1.6920,-66,58],[49.2,1.6990,-112,66],[51.6,1.6880,-92,60],[49.4,1.6630,104,50]])stage.event('flare',S,q,x,{h,...(S>46&&x<0&&{size:1.35,radius:66,power:2.4})});
  // The clappers come down the hill at the road, one, two, three. Lamp-poles.
  for(const [i,[q,x,from,T]] of [[1.6176,-26,[1.6285,-70],46.1],[1.6190,-35,[1.6300,-86],46.5],[1.6206,-26.5,[1.6318,-66],46.9]].entries()){
   const yaw=stage.bearing(...from,q,x),hooks=[-3.4,0,3.4].map((v,k)=>{const p=stage.add('ferry','poles',i*3+k,...stage.from(q,x,yaw,.4*(k%2),v),yaw+Math.PI);p.idle(-99,'ready');return p});
@@ -306,9 +333,13 @@ function lanterns(stage){
  d.melee({at:[1.6270,36],face:90,deep:16,wide:22,count:6,from:40,until:49.4,seed:143});
  // The wide one: lamps as far as the ridge, and beyond them as many mouths.
  for(const [path,seed] of [[[[1.6540,-40],[1.6960,-48]],144],[[[1.6500,-74],[1.6980,-82]],145],[[[1.6580,-116],[1.6980,-122]],146]])d.column({path,files:4,ranks:11,at:43,seed,role:r=>r%4?'poles':'wardens',dust:seed<146});
- for(const [q,x,count,seed] of [[1.6800,-54,14,147],[1.6930,-100,20,148],[1.7060,-154,20,149]])d.skirmish({at:[q,x],face:160,deep:44,wide:64,count,seed,loose:.8});
- const dark=[...d.mob({at:[1.7130,-92],face:180,count:44,deep:30,wide:70,seed:150,knots:6}),...d.mob({at:[1.7200,-168],face:180,count:40,deep:34,wide:70,seed:151,knots:6})];
- for(const [i,p] of dark.entries())p.go(46+i%7*.5,'limp',...stage.from(p.q,p.x,p.yaw,15),{});
+ for(const [q,x,count,seed] of [[1.6930,-108,12,148],[1.7060,-154,12,149]])d.skirmish({at:[q,x],face:160,deep:40,wide:58,count,seed,loose:.5});
+ // Two packs on the far slope. They have only stood there and rung. Then they come
+ // down, one after the other, with their dust in front of them.
+ for(const [at,count,wide,seed,T,to] of [[[1.7110,-86],40,54,150,47.6,[1.6990,-72]],[[1.7200,-164],34,60,151,50,[1.7090,-148]]]){
+  d.storm(d.mob({at,face:180,count,deep:26,wide,seed,knots:4,leaders:2}),{at:T,to,seed:seed+90,lag:1.8,limp:2});
+  stage.event('roll',T+.6,...at,{to,until:T+9,wide:wide*.4,n:46,scale:2.1,dense:.4});
+ }
  for(const [q,x,from,T] of [[1.6675,-30,[1.6860,-70],50.4],[1.6705,-52,[1.6900,-96],52.7]]){
   const hooks=[-3.4,0,3.4].map((v,k)=>{const yaw=stage.bearing(...from,q,x),p=stage.add('ferry','poles',k+4,...stage.from(q,x,yaw,.4*(k%2),v),yaw+Math.PI);p.idle(-99,'ready');return p});
   d.trip({from,to:[q,x],T,poles:hooks,look:1});
@@ -324,16 +355,24 @@ function lanterns(stage){
 
 function lastPush(stage){
  const d=drill(stage);
- // Everything the Ferrylights have left runs with the rider.
- for(const [q,x,far,seed] of [[1.6752,-24,-25,161],[1.6785,-41,-44,162],[1.6762,24,25,163],[1.6790,60,64,164],[1.6830,-66,-72,165]])
-  d.column({path:[[q,x],[q+.03,far],[q+.04,far*1.04]],files:4,ranks:8,clip:'storm',at:51.6,seed,role:r=>r%3?'poles':'wardens'});
+ // Everything the Ferrylights have left runs with the rider. They do not go all at
+ // once: squad after squad, with room between them, so that one sees them go.
+ for(const [q,x,far,seed,at,ranks,files] of [[1.6772,-24,-25,161,49.6,8,3],[1.6796,-47,-50,162,48.2,7,4],[1.6762,24,25,163,51.2,8,4],[1.6790,60,64,164,50.2,8,4],[1.6856,-80,-86,165,47.4,7,4]])
+  d.column({path:[[q,x],[q+.03,far],[q+.04,far*1.04]],files,ranks,clip:'storm',at,seed,role:r=>r%3?'poles':'wardens',step:false,sway:1.1,fan:1.3});
  // Two walls are there already. It all breaks on them in front of the rider, first
- // on one side, then on the other. They hold until the lens has turned round, and
- // then they throw it back.
- const left=d.wall({at:[1.7165,-34],face:0,n:12,seed:166,gap:3,bow:1.6}),right=d.wall({at:[1.7190,38],face:0,n:11,seed:167,gap:3,bow:1.6});
- d.charge(left,{crash:i=>58.3+.05*i,shove:60.9,steps:3,far:48,seed:168,flying:.5,over:[2,5,9]});
- d.charge(right,{crash:i=>58.8+.05*(10-i),shove:61.3,steps:3,far:48,seed:169,flying:.5,over:[8,5,2]});
- for(const [w,T] of [[left,58.35],[right,58.85]])for(const [k,v] of [12,1,-11].entries())stage.event('quake',T+.17*k,...w.f.at(6,v),{n:3,size:.6,clods:9});
+ // on one side, then on the other. They stand along the ride rather than across it, with
+ // the end by the road further on: so the rider looks along the shields, and the blows
+ // walk from the near end to the far one at the pace of the ride. They hold until the lens
+ // has turned round, and then they throw it back.
+ const left=d.wall({at:[1.7152,-37],face:46,n:12,seed:166,gap:3,bow:1.6}),right=d.wall({at:[1.7192,38],face:32,n:11,seed:167,gap:3,bow:1.6});
+ d.charge(left,{crash:i=>58.45+.085*i,shove:60.9,steps:3,far:46,seed:168,flying:.5,over:[2,5,9]});
+ d.charge(right,{crash:i=>58.95+.075*(10-i),shove:61.3,steps:3,far:46,seed:169,flying:.5,over:[8,5,2]});
+ // Every fourth shield takes a blow that shows above the heads of the ranks: a star of
+ // metal, and the ground goes up behind it.
+ for(const [w,T,way] of [[left,58.5,1],[right,59,-1]])for(const [k,v] of [12,1,-11].entries()){
+  stage.event('quake',T+.36*k,...w.f.at(6,v*way),{n:8,size:.95,clods:9});
+  stage.event('clang',T+.36*k,...w.f.at(2.6,v*way),{h:6.4,yaw:w.f.yaw+Math.PI,size:.72,n:20,chips:7,power:1.6});
+ }
  for(const [q,x,count,to,seed] of [[1.7330,-48,40,[1.7205,-44],171],[1.7350,56,40,[1.7225,50],172],[1.7440,-108,34,[1.7280,-86],173],[1.7470,112,34,[1.7300,92],174]])
   d.storm(d.mob({at:[q,x],face:180,count,deep:24,wide:34,seed,leaders:3}),{at:57.4,to,seed:seed+10,lag:1.6,limp:8});
  for(const [q,x,until] of [[1.7300,-52,1.7200],[1.7320,50,1.7220]])stage.event('roll',57.6,q,x,{to:[until,x*.9],until:63,wide:24,n:60,scale:1.7});
@@ -371,7 +410,7 @@ function lastPush(stage){
  for(const [ahead,left] of [[3,6.4],[-4,7]]){const at=stage.from(q,x,beast.yaw,ahead,left),p=stage.add('ferry','haulers',ahead+7,...at,stage.bearing(...at,q,x));p.idle(-99,'lend')}
  // While the great ones hold the middle of the picture, one shield beside them
  // still has its hands full.
- d.bout({at:[1.6500,70],face:-140,from:46.6,until:54.6,seed:240,role:'wardens',far:16,open:.7});
+ d.bout({at:[1.6512,88],face:-140,from:46.6,until:54.6,seed:240,role:'wardens',far:16,open:.7});
 }
 // Friends round a fire, with a gap where one more could sit.
 function hearth(stage,q,x,n,seed){
@@ -384,27 +423,7 @@ function hearth(stage,q,x,n,seed){
  }
 }
 
-// --- 7 · Around the finale -------------------------------------------------------------------
-
-function quietField(stage){
- const d=drill(stage),deck=[1.8520,34];
- // Both armies stand where they stopped, turned to the landing. First one
- // lamp goes up, then a few, then the hill.
- const next=rand(211),rise=(q,x)=>{const p=stage.flat(q,x),o=stage.flat(...deck);return 85.6+hypot(p.x-o.x,p.z-o.z)/27+1.9*next()};
- for(const [q,x,rows,files,seed] of [[1.8605,68,3,9,212],[1.8660,86,4,11,213],[1.8725,66,4,10,214],[1.8795,54,3,9,215],[1.8690,-36,3,8,216],[1.8760,-54,4,9,217],[1.8825,-86,4,9,218],[1.8480,96,3,9,219],[1.8400,-36,3,8,220]])
-  d.watch({at:[q,x],face:0,rows,files,gap:[4.2,5],seed,role:'poles',to:deck,holes:.16,raise:()=>rise(q,x)});
- // Close by, the rank that held the rail all afternoon.
- d.watch({at:[1.8560,58],face:0,rows:1,files:7,gap:[4,5],seed:221,role:'poles',to:deck,holes:0,raise:(r,c)=>[88.6,87.6,86,84.4,85.7,87.1,88.2][c]});
- for(const [q,x,rows,files,seed] of [[1.8120,84,3,9,222],[1.8320,98,3,10,223]])d.watch({at:[q,x],face:0,rows,files,seed,role:'poles',to:deck});
- for(const [q,x,count,seed] of [[1.8230,104,26,224],[1.8440,116,24,225],[1.8680,124,32,226],[1.8775,108,26,227],[1.8640,-60,18,228],[1.8720,-104,24,229]]){
-  const bells=d.mob({at:[q,x],face:0,count,deep:20,wide:32,seed,leaders:0,role:'quiet',chains:0});
-  for(const p of bells){p.yaw=p.toward(deck);p.list[0].yaw=p.yaw;p.idle(-98,'still')}
- }
- for(const [q,x] of [[1.8620,106],[1.8735,112],[1.8785,-72]])stage.add('clapper',3,0,q,x,deck).idle(-99,'rest');
- for(const [q,x] of [[1.8800,136],[1.8790,-128]])stage.add('cantor',2,0,q,x,deck,1.5).idle(-99,'mute');
-}
-
-// --- and two that belong to one shot ---------------------------------------------------
+// --- two that belong to one shot -------------------------------------------------------
 
 // Behind the three of the first standing shot the slope would be bare. A squad
 // runs up it to its place in the line, past a Breakwater that needs a push.
@@ -415,13 +434,14 @@ function upTheSlope(stage){
 }
 // The shot of the field on a tall screen has a third of its picture below the
 // great ones. Down here, close to the lens, two bring a friend out of the fight to
-// where a small light burns. A wide screen would only see the tops of their hats.
+// where a small light burns. A wide screen would only see the tops of their hats. The two at
+// the light kneel, so that nobody stands before the feet of those who fight.
 function underTheLens(stage){
  const d=drill(stage),[q,x]=[1.6426,42.6];
  stage.event('fire',40,q,x,{until:56,size:.55,bare:true,clean:true});
  d.carry({from:[1.6431,29.8],to:[1.6429,37.4],at:47,seed:241});
  for(const [i,[ahead,left]] of [[3.4,1.4],[-1.2,3.8]].entries()){
-  const at=stage.from(q,x,stage.heading(q),ahead,left),p=stage.add('ferry','haulers',i+3,...at,stage.bearing(...at,q,x));p.idle(-99,'lend');
+  const at=stage.from(q,x,stage.heading(q),ahead,left),p=stage.add('ferry','haulers',i+3,...at,stage.bearing(...at,q,x));p.idle(-99,'tending');
  }
 }
 
@@ -436,11 +456,17 @@ export const scenes=[
  ['The cantor falls',{from:1.419,to:1.549},belfryFalls],
  ['Night of lanterns',{from:1.493,to:1.69},lanterns],
  ['The last push',{from:1.606,to:1.79},lastPush],
- ['Around the finale',{from:1.721,to:1.8935},quietField],
+ ['Around the finale',{from:1.721,to:1.8935,eye:[1.846,22,80]},lastStand],
  ['Up the slope',{from:1.3365,to:1.3812},upTheSlope],
- ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens]
+ ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens],
+ // What the great ones do to the ground, the air and everybody near them.
+ ...contacts,
+ ['The way to him',{from:1.721,to:1.808},theWay],
+ // The ridge in the storm, and what a phone sees right beside the rail.
+ ...beside
 ];
 // With reduced motion every beat is one picture: from this distance on, the
-// field stands at this second.
-export const stills=[[1.329,1.2],[1.337,9.6],[1.381,14.6],[1.4,16.1],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,28.3],[1.493,30.9],[1.511,32],[1.522,34],[1.5325,36.2],
- [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.6],[1.695,58.9],[1.721,61],[1.75,64],[1.775,67.4],[1.817,76],[1.862,88.8],[1.8765,91.4]];
+// field stands at this second. Each is a moment between two blows: nobody beside the
+// road stands there with their weapon stuck in somebody's shield.
+export const stills=[[1.329,1.2],[1.337,9.6],[1.381,14.6],[1.4,15.6],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,28.3],[1.493,30.9],[1.511,32],[1.522,34],[1.5325,36.2],
+ [1.549,39.6],[1.5655,42],[1.59,44.2],[1.606,46.5],[1.619,50.4],[1.66,53.6],[1.674,56.95],[1.695,59.45],[1.721,60.9],[1.75,64],[1.7625,66],[1.775,67.4],[1.7975,71.5],[1.817,76],[1.847,81.9],[1.856,84.6],[1.864,88.3],[1.8765,91.4]];
