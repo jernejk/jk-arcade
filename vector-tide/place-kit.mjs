@@ -18,7 +18,7 @@ import {signwriter} from './city-signs.mjs';
 import {clips,crowd,figure,keys,skeleton} from './crowd.mjs';
 import {box,cloth,lid,moves,round,skin} from './war-cast.mjs';
 import {gusts} from './meadow.mjs';
-import {patch} from './unmake.mjs';
+import {noShadow,patch} from './unmake.mjs';
 import {rand} from './tracks.mjs';
 import {spot} from './spots.mjs';
 import {tune} from './tune.mjs';
@@ -446,8 +446,10 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
  const surfaces=(s,to,label)=>{
   const first=to.children.length;
   s.lit.mesh(to,stone());s.lights.mesh(to,light());
-  for(const o of to.children.slice(first)){o.name=label+(o.material.isMeshBasicMaterial?' · lights':' · walls');o.userData.dynamic=true}
+  for(const o of to.children.slice(first)){const shines=o.material.isMeshBasicMaterial;o.name=label+(shines?' · lights':' · walls');o.userData.dynamic=true;if(shines)o.customDepthMaterial=noShadow}
  };
+ // A lamp, a lit window and a painted board throw no shadow that anybody would miss.
+ const lettering=(writer,on,label)=>{writer.finish();const board=on.getObjectByName(label+' · signs');if(board)board.customDepthMaterial=noShadow};
  return {
   root,pen,drapes,signs,air,course,
   at(p,x,h,yaw,draw,size=1){pen.inside(seat(course,p,x,h,yaw,size),draw)},
@@ -461,7 +463,7 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
   actor(label,draw,{sheet:own=0}={}){
    const node=new T.Group(),s=new Pen();node.name=label;node.userData.dynamic=true;
    if(own)s.signs=signwriter(node,{name:label+' · signs',sheet:own});
-   draw(s);surfaces(s,node,label);s.signs?.finish();root.add(node);
+   draw(s);surfaces(s,node,label);if(own)lettering(s.signs,node,label);root.add(node);
    node.put=(p,x,h,yaw=0,size=1)=>{ground(course,p,x,h,node.position);node.rotation.set(0,heading(course,p)+yaw,0);node.scale.setScalar(size);return node};
    return node;
   },
@@ -469,7 +471,7 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
   fleet(label,draw,count,{tints}={}){
    const s=new Pen(),holder=new T.Group();draw(s);surfaces(s,holder,label);
    const list=[...holder.children].map(o=>{
-    const mesh=new T.InstancedMesh(o.geometry,o.material,count);mesh.name=o.name;mesh.userData.dynamic=true;mesh.frustumCulled=false;
+    const mesh=new T.InstancedMesh(o.geometry,o.material,count);mesh.name=o.name;mesh.userData.dynamic=true;mesh.frustumCulled=false;mesh.customDepthMaterial=o.customDepthMaterial;
     for(let i=0;i<count;i++){mesh.setMatrixAt(i,blank);if(tints)mesh.setColorAt(i,tint.set(tints[i%tints.length]))}
     mesh.count=1;root.add(mesh);return mesh;
    });
@@ -482,7 +484,7 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
    fleets.push(fleet);return fleet;
   },
   close(){
-   surfaces(pen,root,name);drapes.mesh(root,name+' · cloth',wind);signs.finish();air.close(scene);
+   surfaces(pen,root,name);drapes.mesh(root,name+' · cloth',wind);lettering(signs,root,name);air.close(scene);
   },
   // Everything of the place at story distance `p`, or nothing.
   set(p,t){

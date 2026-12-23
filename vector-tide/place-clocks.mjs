@@ -55,7 +55,7 @@ export function clockmakersRow(context){
  // A clock tells its own time (in turns of the long hand) and has its own idea of speed.
  const face=(s,x,y,z,r,{at=0,rate=0}={},look={})=>{dial(s,x,y,z,r,look);clocks.push({base:s.frame.clone().multiply(new T.Matrix4().makeTranslation(x,y,z+.13)),r,at,rate})};
  const right=(p,x,yaw,draw)=>town.at(p,x,floor,yaw,draw,U),left=right;
- for(const [a,b,out] of [[1.0098,1.019,31],[1.019,1.0436,35.5],[1.0436,1.0566,40.5],[1.0212,1.0297,-34],[1.0297,1.0426,-28.2],[1.0426,1.0546,-35.5],[1.0546,1.0676,-31.2],[1.0676,1.0985,-27.5]])
+ for(const [a,b,out] of [[1.0098,1.019,31],[1.019,1.0436,35.5],[1.0436,1.0566,40.5],[1.0086,1.0157,-33],[1.0157,1.0297,-21.6],[1.0297,1.0426,-28.2],[1.0426,1.0546,-35.5],[1.0546,1.0676,-31.2],[1.0676,1.08,-37.5],[1.08,1.0985,-27.5]])
   terrace(town,a,b,Math.sign(out)*17.5,out,{tones:slate,edge:0x8a7090,joint:0x2a2648,piers:22});
 
  // --- 1.02 to 1.043, right: the high street
@@ -130,13 +130,13 @@ export function clockmakersRow(context){
  cog('The new wheel',1.95,{teeth:18,w:.34,tone:0xf0c05a,dark:0xa0702c},works.hub,1);cog('First wheel',.98,{teeth:9,w:.3,tone:0xc9d3e6,dark:0x6d7a99},[-2.62,1.55],-2);cog('Third wheel',1.3,{teeth:12,w:.3,tone:0xd98a4a,dark:0x8a4c2c},[2.75,1.75],-1.5);cog('Fourth wheel',1.05,{teeth:10,w:.3,tone:0xc9d3e6,dark:0x6d7a99},[2.9,4.32],2);
  const rope=town.actor('Crane rope',s=>s.beam(ink,[0,0,0],[0,1,0],.2));
 
- // --- 1.021 to 1.043, left: soup, sand and the forges
- left(1.0232,-28.4,.86,s=>{
+ // --- 1.009 to 1.043, left: soup for whoever comes out of the light, and the forges. The quay
+ // in between stays empty, because there the rider reads the six windows on the wharf behind.
+ left(1.0132,-28.4,.86,s=>{
   s.walls(0x9a7440,0,0,-1.2,3,2.75,2.4,0x3a3566);const {at,w,h}=shop(s,{w:3,tone:0x7a3f3a,goods:'bread',seed:12});s.sign({w,h,at,plate:'#5a1f2a',lines:[{text:'MINUTE SOUP',color:'#ffe9b4',font:'round',size:.72}]});
   const top=[0xfff1dc,0xd1495b,0xfff1dc,0xd1495b,0xfff1dc,0xd1495b,0xfff1dc];s.cloth(top,[-1.5,1.9,.2],[1.5,1.9,.2],[1.6,1.6,1.25],[-1.6,1.6,1.25],{down:1,loose:.16});for(const x of [-1.5,1.5])s.beam(ink,[x,0,1.2],[x,1.6,1.2],.05);
   table(s,-.9,2.2,{cloth:0x8fd0c8});table(s,1,2.4,{cloth:0xffd9a0});s.drum(0x7a4038,.8,2.75,-1.6,.24,.2,1,6);
  });
- left(1.0262,-25.8,.8,s=>{tower(s,face,{seed:14,w:2.5,name:'SAND, BOTH WAYS',front:0x3f5f8a,goods:'fish',tone:0x5a4a8f,rooms:0,cap:'none',r:.7,clock:{at:.7,rate:-.14}});hourglass(s,4.65,-1.2)});
  const anvil=(s,x,z)=>{s.drum(wood,x,0,z,.26,.24,.46,7);s.block(0x5a627c,x,.56,z,.5,.16,.24);s.block(0x5a627c,x,.68,z,.72,.12,.28)};
  [1.0309,1.0341,1.0373].forEach((p,i)=>left(p,-27.2,PI/2-.3,s=>{
   s.block(0x4a3a52,0,1.5,-.2,4.6,3,.4);s.block(0x6b4a52,0,1.25,.25,1.9,2.5,.6);s.face(['#ff5a1e','#ff5a1e','#ffc04d','#ffc04d'],[-.6,.55,.56],[.6,.55,.56],[.48,1.5,.56],[-.48,1.5,.56]);s.face(0x6b4a52,[-.95,2.5,.55],[.95,2.5,.55],[.4,4.4,.2],[-.4,4.4,.2]);s.block(0x5a3f4a,0,5.6,0,.8,2.6,.8);s.block(0x7a5560,0,6.95,0,1,.2,1);
@@ -149,12 +149,16 @@ export function clockmakersRow(context){
  }));
  left(1.0402,-25.8,.62,s=>{s.block(0x6b5048,0,.35,0,3.2,.7,1.1);for(let i=0;i<5;i++)s.lean([-1.25+.62*i,.85,0],[-.9,.2,0],g=>gear(g,.3,{teeth:6,w:.1,tone:[brass,0xc9d3e6,0xd98a4a][i%3],flat:true}));s.block('#ffb04a',.2,1.95,-.5,3,.08,.08);s.beam(wood,[-1.5,0,-.5],[-1.5,2,-.5],.1);s.beam(wood,[1.6,0,-.5],[1.6,2,-.5],.1)});
 
- // --- 1.043 to 1.053, left: the top of the street, where the clocks have given up
- left(1.0447,-27.4,.8,s=>s.inside(new T.Matrix4().makeRotationZ(-.13),t=>{
-  const high=tower(t,face,{seed:16,w:2.4,name:'ALMOST ON TIME',front:0x9c5560,tone:0x7a4f86,roof:0x2f5f7c,rooms:3,cap:'spire',r:.95,clock:{at:.33,rate:-.37}});for(const y of [2.6,5.2])t.beam(wood,[1.25,y,-.6],[3.2+y*.13,.35+y*.12,-.4],.16);return high;
+ // --- 1.043 to 1.053, left: two low houses at the foot of the big dial. Nothing here is taller
+ // than thirteen metres, so that the clock everybody works for stands free above the street.
+ left(1.0466,-27.6,.8,s=>tower(s,face,{seed:19,w:2.7,name:'ONE MORE MINUTE',front:0x3a7f7a,goods:'bread',tone:0x9c5560,roof:0x5a3f7a,rooms:0,cap:'none',r:1,clock:{at:.9,rate:-.37}}));
+ left(1.0506,-27.4,.8,s=>tower(s,face,{seed:21,w:2.6,name:'THE WATCH CLINIC',front:0xe8e2f4,goods:'clocks',tone:0x4a6f9c,roof:0x7a3f52,rooms:0,cap:'none',r:.95,clock:{at:.21,rate:-.47}}));
+
+ // --- 1.068 to 1.078, left: the top of the street, behind the tram, where the clocks have given up
+ left(1.0704,-31.4,.8,s=>s.inside(new T.Matrix4().makeRotationZ(-.13),t=>{
+  const high=tower(t,face,{seed:16,w:2.4,name:'ALMOST ON TIME',front:0x9c5560,tone:0x7a4f86,roof:0x2f5f7c,rooms:3,cap:'spire',r:.95,clock:{at:.33,rate:-.6}});for(const y of [2.6,5.2])t.beam(wood,[1.25,y,-.6],[3.2+y*.13,.35+y*.12,-.4],.16);return high;
  }));
- left(1.0476,-27.6,.8,s=>tower(s,face,{seed:19,w:2.7,name:'ONE MORE MINUTE',front:0x3a7f7a,goods:'bread',tone:0x9c5560,roof:0x5a3f7a,rooms:2,cap:'gable',r:1.1,clock:{at:.9,rate:-.47}}));
- left(1.0506,-27.4,.8,s=>{tower(s,face,{seed:21,w:2.6,name:'THE WATCH CLINIC',front:0xe8e2f4,goods:'clocks',tone:0x4a6f9c,roof:0x7a3f52,rooms:1,cap:'none',r:1,clock:{at:.21,rate:-.6}});s.drum(0x7a4038,-.6,6.4,-1.6,.34,.26,1.5,7);garden(s,.5,6.45,-1.2,1,1.2,5,8)});
+ left(1.0752,-31.2,.8,s=>{tower(s,face,{seed:14,w:2.5,name:'SAND, BOTH WAYS',front:0x3f5f8a,goods:'fish',tone:0x5a4a8f,rooms:0,cap:'none',r:.7,clock:{at:.7,rate:-.74}});hourglass(s,4.65,-1);s.drum(0x7a4038,-.85,4.4,-2.1,.3,.24,2,6)});
 
  // --- the pendulum on its way to work
  const cart=town.actor('Pendulum on a cart',s=>s.inside(new T.Matrix4().makeScale(U,U,U),t=>{
@@ -207,8 +211,10 @@ export function clockmakersRow(context){
   ...[1.0309,1.0341,1.0373].map((p,i)=>({at:at(p-.0003,-24.2),yaw:0,look:i,phase:0,tempo:1,acts:[{do:'smith'}]})),
   {at:at(1.0299,-23.6),yaw:-1.6,look:3,acts:[{do:'heave'}]},{at:at(1.0326,-21.4),yaw:2.6,look:4,acts:[{do:'carryOn',to:[at(1.0352,-20.6)],speed:1.5,p:1.012}]},{at:at(1.0358,-23.4),yaw:.9,look:5,acts:[{do:'weld'}]},
   {at:at(1.0388,-21.2),yaw:.1,look:6,size:small,acts:[{do:'shade'}]},{at:at(1.0403,-22.6),yaw:.5,look:7,acts:[{do:'note'}]},
-  {at:at(1.0238,-20.6),yaw:.6,look:8,acts:[{do:'eat'}]},{at:at(1.0242,-22.4),yaw:1.2,look:9,acts:[{do:'sit'}]},{at:at(1.0227,-20.4),yaw:.2,look:10,acts:[{do:'waveOff'}]},{at:at(1.0268,-21.6),yaw:2.8,look:11,acts:[{do:'lookUp'}]}
- ],looks:dress(12,41,{0:[wear.hammer,wear.apron],1:[wear.hammer,wear.apron],2:[wear.hammer,wear.apron],3:[wear.apron],5:[wear.goggles,wear.apron],6:[wear.cap],7:[wear.goggles],10:[wear.apron]},{b:[0x4a3f5a,0x5a4a4a]})};
+  {at:at(1.0138,-20.6),yaw:.6,look:8,acts:[{do:'eat'}]},{at:at(1.0142,-22.4),yaw:1.2,look:9,acts:[{do:'sit'}]},{at:at(1.0127,-20.4),yaw:.2,look:10,acts:[{do:'waveOff'}]},{at:at(1.0149,-24.6),yaw:.9,look:11,acts:[{do:'toast'}]},
+  // Two of them count the windows on the wharf.
+  {at:at(1.0282,-20.3),yaw:-1.9,look:12,acts:[{do:'pointUp'}]},{at:at(1.0288,-21.2),yaw:-1.6,look:13,size:small,acts:[{do:'lookUp'}]}
+ ],looks:dress(14,41,{0:[wear.hammer,wear.apron],1:[wear.hammer,wear.apron],2:[wear.hammer,wear.apron],3:[wear.apron],5:[wear.goggles,wear.apron],6:[wear.cap],7:[wear.goggles],10:[wear.apron],11:[wear.cup],12:[wear.lamp]},{b:[0x4a3f5a,0x5a4a4a]})};
  const slow=1.75,roll=(p,x)=>({at:at(p,x),yaw:PI,acts:[{do:'push',to:[at(p+.0058,x)],speed:slow,p:1.013}]});
  const hoist={when:[1.012,1.0585],people:[
   {at:at(1.0484,21.4),yaw:2.7,look:0,acts:[{do:'direct'},{p:1.0312,do:'cheer'}]},{at:at(1.0489,33.6),yaw:2.4,look:1,acts:[{do:'heave'}]},{at:at(1.0484,35),yaw:2.4,look:2,acts:[{do:'heave'}]},
@@ -219,11 +225,13 @@ export function clockmakersRow(context){
  ],looks:dress(13,47,{0:[wear.helmet,wear.vest],1:[wear.helmet],2:[wear.helmet],5:[wear.goggles],10:[wear.vest],11:[wear.apron]})};
  const stop={when:[1.028,1.083],people:[
   {at:at(1.0578,-26.9),yaw:1.1,look:0,acts:[{do:'phone'}]},{at:at(1.0588,-27.6),yaw:1.5,look:1,acts:[{do:'sit'}]},{at:at(1.0572,-26.4),yaw:2.2,look:2,size:small,acts:[{do:'waveOff'}]},{at:at(1.0596,-27),yaw:2.6,look:3,acts:[{do:'pointUp'}]},
+  // In front of the last two houses
+  {at:at(1.0706,-27.4),yaw:.5,look:14,acts:[{do:'waveOff'}]},{at:at(1.0733,-27.2),yaw:-2.4,look:15,acts:[{do:'pointUp'}]},{at:at(1.0738,-28),yaw:-2.6,look:16,size:small,acts:[{do:'lookUp'}]},{at:at(1.0759,-27.4),yaw:1.1,look:17,acts:[{do:'heave'}]},
   // Up on the roof they wind the big dial back by hand.
   ...[0,1,2,3,4].map(i=>({at:[1.0562+.0004*i,-33.4-2.3*i,24.1],yaw:2.2,look:4+i,phase:.05*i,tempo:1,acts:[{do:'heave'}]})),
   // The furnaces across the road
   {at:at(1.0716,38,.1),yaw:-2.2,look:9,acts:[{do:'smith'}]},{at:at(1.0738,40,.1),yaw:-.4,look:10,acts:[{do:'heave'}]},{at:at(1.0708,42.6,.1),yaw:2.4,look:11,acts:[{do:'shade'}]},{at:at(1.0752,37.4,.1),yaw:0,look:12,acts:[{do:'push',to:[at(1.0712,37.4,.1)],speed:1.5,p:1.045}]},{at:at(1.0692,37.2,.1),yaw:.3,look:13,acts:[{do:'waveOff'}]}
- ],looks:dress(14,59,{1:[wear.bag],2:[wear.cap],3:[wear.bag],9:[wear.hammer],10:[wear.helmet],11:[wear.goggles]})};
+ ],looks:dress(18,59,{1:[wear.bag],2:[wear.cap],3:[wear.bag],9:[wear.hammer],10:[wear.helmet],11:[wear.goggles],14:[wear.apron],16:[wear.cap],17:[wear.apron]})};
  // Dockers keep their distance from the sled, and hold on to their hats when it goes.
  const apron=context.course.point(1.096,25,3.2).p.y,dock=(p,x)=>[p,x,apron-ground(context.course,p,x).y],gone=1.0945;
  const quay={when:[1.05,1.118],people:[
@@ -244,16 +252,16 @@ export function clockmakersRow(context){
  // --- air and light -------------------------------------------------------------------------------
  const low=(p,x,h=0)=>[p,x,floor+h];
  for(const p of [1.0309,1.0341,1.0373]){air.blows(low(p-.0007,-24.2,2),{from:1.003,to:1.043,n:12});air.fire(low(p-.0001,-25.6,1.9),{from:1.003,to:1.043,size:.7,smoke:false,n:3});air.smoke([p,-27.2,17.6],{from:1.003,to:1.05,size:1.5,n:5,dense:.4})}
- air.steam(low(1.0322,-23.6,.8),{from:1.005,to:1.04,size:.8,n:5});air.steam(low(1.0237,-22.5,2.4),{from:1.003,to:1.03,size:.5,n:4,dense:.26});
+ air.steam(low(1.0322,-23.6,.8),{from:1.005,to:1.04,size:.8,n:5});air.steam(low(1.0137,-22.5,2.4),{from:1.001,to:1.018,size:.5,n:4,dense:.26});
  // Backwards: at the top of the Row the smoke is on its way home.
- air.steam([1.0512,-28.8,27],{from:1.02,to:1.055,size:1.3,n:7,rise:-1.75,life:4.4,dense:.4,rgb:[.5,.47,.6]});
+ air.steam([1.0756,-36.7,23.8],{from:1.04,to:1.079,size:1.3,n:7,rise:-1.75,life:4.4,dense:.4,rgb:[.5,.47,.6]});
  air.blows(low(1.0853,-20.6,.7),{from:1.045,to:1.09,n:12});air.shower(low(1.0848,-22.8,.5),{from:1.045,to:1.09,n:12,speed:6,rgb:[.75,.9,1]});
  air.sparks([1.0503,28.2,8.1],1.0312,{n:26,speed:12,flash:3.6});air.puff([1.0503,28.2,7.6],1.0312,{size:1.2,n:5,rgb:[.7,.62,.55]});
  for(const [p,x,at,size] of [[1.0925,31,1.0942,2.2],[1.0905,27,1.0952,2.6]]){const spot=dock(p,x);spot[2]+=.4;air.puff(spot,at,{size,n:8,wide:2.2})}
  air.drift(dock(1.0918,33),dock(1.0928,44),{from:1.094,to:1.103,go:[6,1,0],n:9,size:1.5,life:1.6});
  // Loose seconds: small lights that drift up out of the street.
- air.motes([1.012,1.043],[18,30],1,{from:1,to:1.046,n:34,rgb:[1,.78,.36],rise:1.5});air.motes([1.022,1.054],[-28,-18],1,{from:1,to:1.056,n:30,rgb:[1,.78,.36],rise:1.5});air.motes([1.0925,1.0945],[-26,-21],2,{from:1.06,to:1.1,n:14,rgb:[.7,1,.8],rise:1});
- const lights=[['#ff7a2a',44,1.0325,-23,4,1.2],['#ff8a3a',38,1.0365,-23,4,1],['#ffc06a',40,1.0235,22,7,.9],['#ffc58a',38,1.0285,22,7,.85],['#ffb8d0',36,1.0375,22,8,.8],['#ffd58a',44,1.0492,26,13,1.1],['#ffbe7a',38,1.0465,-22,7,.95],['#ff5a2a',44,1.0725,41,6,1.1],['#ffd9a8',34,1.0848,-22,5,1],['#ffd06a',34,1.0932,-21,5,1]]
+ air.motes([1.012,1.043],[18,30],1,{from:1,to:1.046,n:34,rgb:[1,.78,.36],rise:1.5});air.motes([1.0297,1.054],[-28,-18],1,{from:1,to:1.056,n:26,rgb:[1,.78,.36],rise:1.5});air.motes([1.0925,1.0945],[-26,-21],2,{from:1.06,to:1.1,n:14,rgb:[.7,1,.8],rise:1});
+ const lights=[['#ff7a2a',44,1.0325,-23,4,1.2],['#ff8a3a',38,1.0365,-23,4,1],['#ffc06a',40,1.0235,22,7,.9],['#ffc58a',38,1.0285,22,7,.85],['#ffb8d0',36,1.0375,22,8,.8],['#ffd58a',44,1.0492,26,13,1.1],['#ffbe7a',38,1.0465,-22,7,.95],['#ffc890',38,1.0716,-26,8,.95],['#ff5a2a',44,1.0725,41,6,1.1],['#ffd9a8',34,1.0848,-22,5,1],['#ffd06a',34,1.0932,-21,5,1]]
   .map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,p,power}}),moon=town.light('#dfe6ff',46);
  town.close();
 

@@ -61,7 +61,7 @@ export function throughTheLight({course,company}){
  // On a roof of the Row: where the house is, which way it looks, and a spot on it.
  const roof=(p,x,yaw,[a,b,c],look=0)=>({to:[p+(a*sin(yaw)-c*cos(yaw))*U*metre,x+(a*cos(yaw)+c*sin(yaw))*U,-.6+b*U],yaw:yaw+look});
  const alarm=side=>roof(1.0251,26.6,-.44,[side*.82,6.58,-1.3],side*.5),gable=side=>roof(1.0279,27,-.8,[side*1.45,4.93,-.2],side*.6),frameTop=x=>roof(1.0332,25.6,-.62,[x,3.79,0],x);
- const roofs=[alarm(1),roof(1.0262,-25.8,.8,[0,7.78,-1.2]),gable(-1),roof(1.0204,23,-.2,[0,4.38,0],.6),frameTop(-.9),roof(1.0407,26.8,-.8,[-1.3,7.55,-1.22]),alarm(-1),frameTop(.5),gable(1),roof(1.0306,26.4,-.74,[0,8.52,-.4],.2)];
+ const roofs=[alarm(1),roof(1.0309,-27.2,1.27,[1.2,3.12,-.1]),gable(-1),roof(1.0204,23,-.2,[0,4.38,0],.6),frameTop(-.9),roof(1.0407,26.8,-.8,[-1.3,7.55,-1.22]),alarm(-1),frameTop(.5),gable(1),roof(1.0306,26.4,-.74,[0,8.52,-.4],.2)];
  const people=roofs.map(({to:end,yaw},i)=>{
   // The last one is the canary. It was not on the arch, it comes from behind.
   const lead=i===9,a=.62+i*.235,x=lead?3:31*cos(a),h=lead?16:19+31*sin(a)+2.5,d=i%2?1:-1,rank=1+(i>>1),off=lead?.9405:contact+.0002+.00035*(i*4%9),from=lead?.936:.958;

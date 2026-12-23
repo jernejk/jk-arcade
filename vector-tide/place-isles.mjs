@@ -54,8 +54,9 @@ export function nightFerries(context){
   return {path,back:path.slice().reverse(),spans};
  }
  // The rocks swing out before every stop and the bridges reach it from behind, so that
- // nothing stands between the rider and the name of the place.
- const R1=rock(1.1455,33,8.4),R2=rock(1.1545,36.5,9),R3=rock(1.1642,45,7.8),R4=rock(1.1868,46.5,8.6),R5=rock(1.2095,32,8.2);
+ // nothing stands between the rider and the name of the place. The first two on the right
+ // are low: over their roofs one sees the golden city, long before it is its turn.
+ const R1=rock(1.1455,34,1.8),R2=rock(1.1545,37.5,2.2),R3=rock(1.1642,45,7.8),R4=rock(1.1868,46.5,8.6),R5=rock(1.2095,32,8.2);
  const L1=rock(1.1555,-32.6,9),L2=rock(1.1645,-37,8.4),L3=rock(1.1738,-45,7.2),L4=rock(1.194,-32,8.6),L5=rock(1.203,-37,9),L6=rock(1.2122,-46,8.8);
  const east=walk([edge(0,-13,-8),R1,R2,R3,edge(2,14,8)],-1),south=walk([edge(2,14,-8),R4,edge(4,14,8)],-1),last=walk([edge(4,-13,-8),R5],-1);
  const west=walk([edge(1,13,-8),L1,L2,L3,edge(3,-14,8)],1),north=walk([edge(3,13,-8),L4,L5,L6,edge(5,-14,8)],1);
@@ -80,7 +81,7 @@ export function nightFerries(context){
   bulbs(pen,a,b,8,{sag:1.6,tones:['#ffb95c','#ff8f7a','#ffe09a'],r:.42});bulbs(pen,b,c,7,{sag:1.4,tones:['#ff8f7a','#ffe09a','#ffb95c'],r:.42});for(const q of [a,b,c])pen.beam(wood,[q[0],q[1]-10,q[2]],q,.3);
  }
  pen.beam(plank,town.point(1.1188,-23,-.5),town.point(1.1203,-23,-.3),1.8,.2);
- right(1.1118,24.6,-.62,s=>{kiosk(s,{tone:0x2f8f96,top:0xffb648});s.sign({w:2.6,h:.42,at:[0,3.02,.2],plate:'#3a2148',rim:'#ffd98c',lines:[{text:'BLANKETS & BINOCULARS',color:'#ffeec4',font:'round',size:.5}]})});
+ right(1.11,21.3,-.62,s=>{kiosk(s,{tone:0x2f8f96,top:0xffb648});s.sign({w:2.3,h:.38,at:[0,2.14,1.06],plate:'#3a2148',rim:'#ffd98c',lines:[{text:'BLANKETS & BINOCULARS',color:'#ffeec4',font:'round',size:.5}]})});
  const scope=s=>{for(let i=0;i<3;i++)s.beam(ink,[0,1.1,0],[.42*cos(i*TAU/3),0,.42*sin(i*TAU/3)],.06);s.beam(0xd8a748,[-.1,1,-.5],[.12,1.6,.72],.16);s.beam(ink,[.12,1.6,.72],[.15,1.68,.88],.2)};
  right(1.1158,20.2,-.9,scope);right(1.1186,23.8,-.7,s=>{bench(s,0,0);bench(s,2,.3,-.2)});
  for(const [p,x] of [[1.1132,26.6],[1.1192,27],[1.1165,27.4],[1.109,-19.2],[1.1152,-27.6]])left(p,x,0,s=>post(s,0,0,0,2.7,{glow:'#ffcf87',r:.17}));
@@ -119,7 +120,7 @@ export function nightFerries(context){
   {at:at(1.1133,-21.4),yaw:1.5,look:5,acts:[{do:'hug'}]},{at:at(1.1133,-20),yaw:-1.6,look:6,acts:[{do:'hug'}]},{at:at(1.1139,-24.8),yaw:.9,look:7,acts:[{do:'phone'}]},
   // and across the road
   {at:at(1.1166,20.8),yaw:-2.5,look:8,acts:[{do:'lean'}]},{at:at(1.1172,22.6),yaw:-2.6,look:9,acts:[{do:'lookUp'},{p:1.1165,do:'pointUp'}]},{at:at(1.1176,21),yaw:-2.3,look:10,size:small,acts:[{do:'shade'},{p:1.1172,do:'cheer'}]},
-  {at:at(1.1186,24.4),yaw:-.7,look:11,acts:[{do:'sit'}]},{at:at(1.1148,22.2),yaw:-2.2,look:12,acts:[{do:'waveOff'}]},{at:at(1.1131,21),yaw:-1.9,look:13,acts:[{do:'film'}]},{at:at(1.1124,22.6),yaw:.4,look:14,acts:[{do:'toast'}]},{at:at(1.1203,20.4),yaw:.2,look:15,acts:[{do:'waveOff'}]}
+  {at:at(1.1186,24.4),yaw:-.7,look:11,acts:[{do:'sit'}]},{at:at(1.1148,22.2),yaw:-2.2,look:12,acts:[{do:'waveOff'}]},{at:at(1.1131,21),yaw:-1.9,look:13,acts:[{do:'film'}]},{at:at(1.1113,22),yaw:.4,look:14,acts:[{do:'toast'}]},{at:at(1.1203,20.4),yaw:.2,look:15,acts:[{do:'waveOff'}]}
  ],looks:dress(16,73,{0:[wear.lamp],3:[wear.bag],4:[wear.bag,wear.child],8:[wear.goggles],12:[wear.apron],13:[wear.phone],14:[wear.cup]})};
  const near={when:[1.098,1.178],people:[
   crossing(east,'path',1.152,18,0,'lampWalk'),crossing(east,'path',1.152,24,1,'carryOn'),crossing(east,'back',1.16,46,2,'lampWalk'),crossing(east,'back',1.16,51,3,'walk',1.5,{size:small}),
@@ -173,13 +174,13 @@ export function nightFerries(context){
   });
   return {when:[from,1.2225],home:1.225,at:marks[0].slice(1,4),size:4.2,look:i,acts:flight(course,marks)};
  });
- const gulls=town.folk('Gulls over the inlet',[...escort,...[[1.1205,-27,13,9],[1.1205,-27,15,12],[1.1455,33,18,10],[1.1555,-33,18,11],[1.1545,37,19,9],[1.1645,-37,17,12],[1.1868,46,18,10],[1.195,-32,18,12],[1.2095,32,18,10],[1.2122,-46,18,11]].map(([p,x,h,r],i)=>{const [from,...to]=ring(p,x,h,r);return {when:[p-.07,p+.01],at:from,size:4,look:i,acts:[{p:p-.08,do:i%3===1?'glide':'flap',to,round:'loop',speed:7+i%3,start:9*i}]}})],{shape:birds(),wardrobe:flock.gull,cast:false});
+ const gulls=town.folk('Gulls over the inlet',[...escort,...[[1.1205,-27,13,9],[1.1205,-27,15,12],[1.1455,34,11,10],[1.1555,-33,18,11],[1.1545,38,12,9],[1.1645,-37,17,12],[1.1868,46,18,10],[1.195,-32,18,12],[1.2095,32,18,10],[1.2122,-46,18,11]].map(([p,x,h,r],i)=>{const [from,...to]=ring(p,x,h,r);return {when:[p-.07,p+.01],at:from,size:4,look:i,acts:[{p:p-.08,do:i%3===1?'glide':'flap',to,round:'loop',speed:7+i%3,start:9*i}]}})],{shape:birds(),wardrobe:flock.gull,cast:false});
 
  // --- air and light -------------------------------------------------------------------------------
  air.steam(stand(R2,1.2,-.0001).map((v,i)=>i===2?v+4:v),{from:1.1,to:1.17,size:.6,n:5,dense:.36});air.smoke(stand(R1,1,.0004).map((v,i)=>i===2?v+6.4:v),{from:1.09,to:1.15,size:.8,n:4,dense:.34});air.smoke(stand(L5,-1.2,.0005).map((v,i)=>i===2?v+6.4:v),{from:1.15,to:1.21,size:.8,n:4,dense:.34});
  air.fire(stand(L3,0,-.0001).map((v,i)=>i===2?v+1.2:v),{from:1.12,to:1.18,size:.5,smoke:false,n:3});
  air.motes([1.109,1.12],[-28,-18],1,{from:1.09,to:1.122,n:16,rgb:[1,.72,.36],rise:1.2});air.motes([1.109,1.121],[18,28],1,{from:1.09,to:1.123,n:12,rgb:[1,.8,.5],rise:1});
- const lights=[['#ffb35a',44,1.1165,-22,6,1.15],['#ffc27a',40,1.1155,21.5,7,.95],['#ffbe6a',42,1.151,30,12,.85],['#ffbe6a',42,1.1565,-30,12,.85],['#ff9a4a',40,1.1735,-41,9,.9],['#ffbe6a',42,1.1635,40,11,.8],['#ffbe6a',42,1.1862,41,12,.85],['#ffbe6a',42,1.197,-30,12,.85],['#ffd08a',42,1.2095,29,15,.9],['#ffbe6a',40,1.2118,-41,12,.8],['#ffc27a',34,1.2293,22,30,1.1]]
+ const lights=[['#ffb35a',44,1.1165,-22,6,1.15],['#ffc27a',40,1.1155,21.5,7,.95],['#ffbe6a',42,1.151,31,6,.85],['#ffbe6a',42,1.1565,-30,12,.85],['#ff9a4a',40,1.1735,-41,9,.9],['#ffbe6a',42,1.1635,40,11,.8],['#ffbe6a',42,1.1862,41,12,.85],['#ffbe6a',42,1.197,-30,12,.85],['#ffd08a',42,1.2095,29,15,.9],['#ffbe6a',40,1.2118,-41,12,.8],['#ffc27a',34,1.2293,22,30,1.1]]
   .map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,p,power}});
  town.close();
 

@@ -22,7 +22,11 @@ import {ground,lapTime} from './place-road.mjs';
 const {sin,cos,PI,hypot}=Math,TAU=PI*2;
 export const tones={stone:[.62,.56,.6],brick:[.6,.4,.36],earth:[.5,.38,.34],soot:[.13,.11,.15],steam:[.86,.9,.98],snow:[.92,.95,1],
  gold:[1,.7,.3],amber:[1,.46,.12],white:[1,.95,.82],ice:[.62,.88,1],blue:[.34,.62,1],rose:[1,.42,.6],teal:[.3,.95,.86],lamp:[1,.82,.5]};
-const fog={value:new T.Color(0x5a5678)},uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,burn:flareValue,...spotUniforms};
+const fog={value:new T.Color(0x5a5678)};
+// How much thicker than on a clear evening the air is, right now: in the mine, and in the light
+// at the end of a lap. Smoke that is not in front of the haze has to be inside it.
+let mist=null;
+const veil={get value(){return Math.max(0,(mist?.density??0)-.0026)}},uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,veil,burn:flareValue,...spotUniforms};
 
 // born xyz and second, flow xyz and life (below zero: again and again), form: size,
 // last size, fall (below zero: drag), seed. tint: colour, and how dense or what kind.
@@ -48,7 +52,7 @@ float noise(vec2 p){vec2 j=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 // Whatever shines near by (an engine, a bolt, a forge) lights them.
 const dustPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
  vertexShader:flight+spotText+`
-varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age,lip;
+uniform float veil;varying vec2 at,flat_;varying vec4 tone;varying vec3 lamp;varying float far,above,puff,age,lip;
 void main(){
  float there,a=aged(there);
  if(there<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -62,7 +66,7 @@ void main(){
  above=(world.y-born.y+form.x*.45)/size+(flow.w<0.?1.:0.);puff=form.w;age=a;
  lip=clamp(.4/size,.04,.2);
  lamp=spotsAt(centre+vec3(0.,size*.4,0.),normalize(vec3(.1,1.,.1)));
- tone=vec4(tint.rgb,tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.5,1.,a))*there*smoothstep(3.+size,9.+size*2.2,d));
+ tone=vec4(tint.rgb,tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.5,1.,a))*there*smoothstep(3.+size,9.+size*2.2,d)*exp(-pow(d*veil,2.)));
  far=1.-exp(-pow(d*.0021,2.));
  gl_Position=projectionMatrix*mv;
 }`,
@@ -86,7 +90,7 @@ void main(){
 // ember, 4 a lamp, 5 a glow, 6 a star, 7 a flake or a petal, 8 a splinter of glass.
 const glowPaint=uniforms=>new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,
  vertexShader:flight+`
-uniform float tall;varying vec2 at;varying vec4 tone;varying float kind,seed;
+uniform float tall,veil;varying vec2 at;varying vec4 tone;varying float kind,seed;
 void main(){
  float there,a=aged(there);
  if(there<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -121,7 +125,7 @@ void main(){
   if(kind>3.5&&flow.w<0.)fade=1.;
   mv.xy+=position.xy*max(size,px*1.6);
  }
- tone=vec4(tint.rgb,there*fade*exp(-pow(d*.0016,2.)));
+ tone=vec4(tint.rgb,there*fade*exp(-pow(d*.0016,2.)-pow(d*veil*.7,2.)));
  gl_Position=projectionMatrix*mv;
 }`,
  fragmentShader:`
@@ -292,7 +296,7 @@ export function airs(parent,course,{seed=5,name=parent.name,warp=null}={}){
   close(scene){
    paints??=[dustPaint(uniforms),glowPaint(uniforms)];
    const [dusty,bright]=warp?[dustPaint(own),glowPaint(own)]:paints;
-   if(scene?.fog)fog.value=scene.fog.color;
+   if(scene?.fog){fog.value=scene.fog.color;mist=scene.fog}
    kit.meshes=[sprites(parent,dust,dusty,name+' · dust',109),sprites(parent,glow,bright,name+' · sparks',112)].filter(Boolean);
    kit.count=(dust.length+glow.length)/17;
   },
