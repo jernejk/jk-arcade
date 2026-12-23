@@ -28,6 +28,13 @@ test('the returning city holds the same skyline, with a visibly depopulated side
  }
  assert.equal(rooms,12,'exactly three road-facing warm window quads survive in the Spire');
  assert.ok(faces(returnCity,'Flight deck')>faces(arrival,'Flight deck')*2/3,'occupied district remains readable');
- assert.ok(returnCity.getObjectByName('Westbound local'));
+ const train=returnCity.getObjectByName('Westbound local');
+ assert.ok(train);
+ const lights=train.children.find(o=>o.material?.isMeshBasicMaterial).geometry.attributes.color;
+ let dim=0,bright=0;
+ for(let i=0;i<lights.count;i++){
+  if(lights.getX(i)<.08)dim++;else bright++;
+ }
+ assert.ok(dim>bright*4&&bright>0,'the local keeps its headlamps but the carriages go dark');
  assert.ok(!returnCity.getObjectByName('Eastbound express'));
 });

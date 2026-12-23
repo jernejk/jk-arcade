@@ -216,7 +216,7 @@ const night=p=>.2*ramp(p,.476,.5)+.14*ramp(p,.552,.578)+.66*ramp(p,.6275,.6345);
 function company(parent,stage,light){
  const pools={},all=[],shape=stage.shapes.amber;
  const make=(key,level,count,flakes)=>{
-  const options=flakes?{wind:[10,7,-5],life:.63,ember:'#ffb456',size:.65,crumb:.59,swirl:3.6,rough:.54,flakes}:null;
+  const options=flakes?{wind:[8,5,-4],life:.63,ember:'#cfbaa4',size:.93,crumb:.76,swirl:3.6,rough:.54,flakes}:null;
   const c=crowd(parent,shape[level],count,{name:(flakes?'Dust of the Amberline':'Amberline')+' · '+level,looks:shape.looks,cast:level==='near'&&!flakes,reach:2.3,unmake:options});
   const spent=new T.InstancedBufferAttribute(new Float32Array(count),1).setUsage(T.DynamicDrawUsage);
   c.mesh.geometry.setAttribute('spent',spent);enlight(c.mesh.material,light);
@@ -230,7 +230,7 @@ function company(parent,stage,light){
  };
  const total=stage.scenes[0].parts.length;
  make('amber','near',10,0);make('amber','mid',22,0);make('amber','far',total,0);
- make('looseamber','near',12,185);make('looseamber','mid',20,106);make('looseamber','far',total,27);
+ make('looseamber','near',12,124);make('looseamber','mid',20,68);make('looseamber','far',total,24);
  return {pools,all};
 }
 
@@ -283,7 +283,7 @@ export function standField(k,{course,group,scene,camera,sky}){
   panes.show(0,p<.5615?panes.mesh.userData.starts.length-1:0);
   // At the mountain people lie in its shade already. The tree keeps its shadow on the
   // cliff until the cliff has left the picture.
-  pools.ambernear.mesh.castShadow=p<.686;soil.mesh.castShadow=p<.6945;
+  pools.ambernear.mesh.castShadow=p<.638;soil.mesh.castShadow=p<.6945;
   if(!live.visible){
    for(const c of all)c.hide();
    fx.hide(stage.scenes);front(-1);steps.group.visible=false;steps.glim.power=0;
@@ -302,7 +302,9 @@ export function standField(k,{course,group,scene,camera,sky}){
   const zoom=look(lens),dark=night(p);
   fx.begin(S,t,air,dark);near.begin(lens.position);
   for(const c of all)c.begin(!t);
-  draw(guard,pools,S,S,lens,zoom,halo,fx.shade);
+  // Keep the detailed coats for the front pairs when the whole line
+  // comes into view. The figures further back read as silhouettes.
+  draw(guard,pools,S,S,lens,p>=.638?zoom*.48:zoom,halo,fx.shade);
   for(const c of all)c.end();
   steps.update(S,t,halo);fx.end(stage.scenes,S,t,lens.position);near.end(.95*dark*dark);
   for(let j=0;j<aloft.length;j++)if(!aloft[j][1](S))aloft[j][0].visible=false;

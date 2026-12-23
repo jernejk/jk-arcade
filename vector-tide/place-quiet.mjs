@@ -1,5 +1,6 @@
 // Five years after the van. One visitor at the wall, one late walker and one keeper.
 import {rand} from './tracks.mjs';
+import {Color} from './three.mjs';
 import {dress,place,seat,wear} from './place-kit.mjs';
 import {tilt} from './place-road.mjs';
 import {boat,garden,ink,linen,terrace,turned,window as pane} from './place-props.mjs';
@@ -27,7 +28,7 @@ export function home(s,{tone,floors=2,seed=1,w=2.9,d=2.6,trim=linen,lit=.5,roof=
  return {porch:[-.12,2.05,.34],high:h};
 }
 
-const wall=.7829,xWall=30.8,angle=-1.22,top=8.76;
+const wall=.78242,xWall=36.3,angle=-.73,top=8.76;
 const plaza=course=>3+tilt(course,.783,39);
 // The canary settles on the near end of the coping.
 export const noticeboard=course=>[wall+8*sin(angle)/course.length,xWall+8*cos(angle),plaza(course)+top];
@@ -41,11 +42,16 @@ function names(s){
  for(let j=0;j<8;j++)for(let i=0;i<19;i++){
   const x=(i-9)*1.69,y=1.33+j*.749;
   if(i===3&&j===0||i===16&&j===6)continue;
-  s.pane([0x8c8577,0xa29981,0xb5b5a7,0x788389][Math.floor(r()*4)],x,y,.448,1.54,.61);
-  s.pane(ink,x,y+.04,.474,.66+.61*r(),.092);
+  const plate=[0x8c8577,0xa29981,0xb5b5a7,0x788389][Math.floor(r()*4)],width=.66+.61*r();
+  if(i<4&&j>=4)continue; // Behind the lettering.
+  s.pane(plate,x,y,.448,1.54,.61);
+  s.pane(ink,x,y+.04,.474,width,.092);
   s.pane(0x515766,x,y-.11,.476,.55,.05);
  }
- s.sign({at:[0,7.78,.46],w:19,h:1.33,plate:'#242d3c',lines:[{text:'STILL MISSING',color:'#abb9bf',size:.82}]});
+ // Only the end next to the rail stays inside the portrait frame.
+ s.sign({at:[-12.45,6.28,.5],w:7.8,h:4.32,plate:'#161f30',lines:[
+  {text:'STILL',color:'#f1eee2',size:.46},{text:'MISSING',color:'#f1eee2',size:.46}
+ ]});
  // A few photographs tucked into the joints, some bleached nearly white.
  for(const [x,y,a] of [[-8,3,.12],[-7.5,3.16,-.2],[-1.1,4.5,.07],[5.8,2.9,-.1],[9,3.7,.28]]){
   s.lean([x,y,.51],[0,0,a],t=>{
@@ -73,9 +79,29 @@ function breach(s){
  }
 }
 
+// The return skyline is already assembled here. Lower the local's stripe
+// and carriage lights and the office windows, leaving the few gold homes.
+function nightLights(group){
+ const skyline=group.getObjectByName('Receding Manhattan skyline · 2');
+ if(!skyline)return;
+ const train=[0xffd480,0x547194,0xffe9b9],offices=[0xd28c60,0x7fbed7,0x577596];
+ const seen=new Set(),tone=new Color();
+ skyline.traverse(o=>{
+  const color=o.geometry?.attributes.color;
+  if(!color||seen.has(color))return;
+  seen.add(color);
+  for(let i=0;i<color.count;i++){
+   const rgb=tone.fromBufferAttribute(color,i).getHex();
+   const power=train.includes(rgb)?.045:offices.includes(rgb)?.12:1;
+   if(power<1)color.setXYZ(i,tone.r*power,tone.g*power,tone.b*power);
+  }
+ });
+}
+
 export function quietCity(context){
+ nightLights(context.group);
  const town=place(context,'Quiet city',{from:.748,to:.886,seed:31}),{pen,course}=town;
- const paving={h:floor,tones:[0x404859,0x3c4553,0x353e4a],edge:0x707d87,joint:ink};
+ const paving={h:floor,tones:[0x252e40,0x222939,0x1b2633],edge:0x3d4857,joint:ink};
  for(const side of [-1,1]){
   terrace(town,side<0?.7705:.7885,.8114,side*17.5,side*42,paving);
   terrace(town,.8188,.861,side*17.5,side*43,paving);
@@ -83,7 +109,7 @@ export function quietCity(context){
  }
  const memorial=seat(course,wall,xWall,plaza(course),angle);
  pen.inside(memorial,names);
- const light=town.light('#99b6cc',33);light.position.set(...town.point(.779,24,11));light.power=1.1;
+ const light=town.light('#99b6cc',33);light.position.set(...town.point(.779,28,11));light.power=.84;
  const folk=town.folk('The names and the walk home',[
   {on:memorial,home:wall,when:[.748,.791],at:[-2,0,2.54],yaw:PI-.07,look:0,tempo:.47,acts:[{do:'press'}]},
   {at:[.8488,20.7,floor],when:[.79,.861],look:1,acts:[{p:.803,do:'trudge',to:[[.842,20.3,floor]],speed:1.32}]}
@@ -96,7 +122,7 @@ export function quietCity(context){
  row(.8515,-32,breach);
  row(.839,-21,s=>streetClock(s,true),.45);
  row(.796,-26,bus,-.27);
- for(const [i,[p,x,yaw]] of [[.786,-22,.2],[.793,22.5,-.31],[.7989,23,.47],[.805,-23.8,-.9],[.824,-23,.27],[.827,-23.8,-.56],[.833,-22.6,.08],[.84,29,-.76],[.852,-24,.23],[.859,23,-.18]].entries()){
+ for(const [i,[p,x,yaw]] of [[.786,-22,.2],[.793,22.5,-.31],[.7989,24,-1.04],[.805,-23.8,-.9],[.824,-23,.27],[.827,-23.8,-.56],[.833,-22.6,.08],[.84,29,-.76],[.852,-24,.23],[.859,23,-.18]].entries()){
   row(p,x,s=>estate(s,[0x8b5551,0x587581,0xb5ac8f,0x645667][i%4],-Math.sign(x)),yaw);
  }
  for(const [i,p] of [.772,.79,.789,.792,.799,.802,.806,.81,.821,.824,.826,.83,.833,.835,.839,.84,.842,.845,.85,.853,.855,.858,.864,.869,.875,.882].entries()){
