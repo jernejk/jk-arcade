@@ -11,6 +11,9 @@ import {stops as wakanda} from './route-wakanda.mjs';
 import {stops as atlantis} from './route-atlantis.mjs';
 
 export const $=id=>document.getElementById(id);
+// Estimate the last second at the current speed, using total race distance
+// so a pass over the line on an earlier lap still explains the pickup.
+export const nearFinish=r=>r.laps*r.course.length-r.me.s<=r.me.speed;
 export function effectStatus(a){
  if(a.guard>0&&a.guardSource==='veil')return ['Veil · '+Math.ceil(a.guard)+'s',a.guard/6];
  if(a.magnet>0)return ['Flux · '+Math.ceil(a.magnet)+'s',a.magnet/6];

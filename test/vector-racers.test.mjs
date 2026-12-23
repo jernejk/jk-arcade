@@ -16,7 +16,7 @@ import {shapes} from '../vector-tide/fx-rings.mjs';
 import {createFX,charge} from '../vector-tide/fx.mjs';
 import {drive,engine,pose,revs} from '../vector-tide/fx-engine.mjs';
 import {warning} from '../vector-tide/item-fx.mjs';
-import {effectStatus} from '../vector-tide/instruments.mjs';
+import {effectStatus,nearFinish} from '../vector-tide/instruments.mjs';
 import {dressing} from '../vector-tide/pickups.mjs';
 import {arches} from '../vector-tide/relay-arches.mjs';
 import {dispose} from '../vector-tide/world.mjs';
@@ -498,6 +498,20 @@ test('eight ships with everything on stay inside the budget',t=>{
  for(const a of s.race.racers)Object.assign(a,{item:null,guard:0,magnet:0,tow:0,stun:0,pulse:0});
  s.run(3,{each:race=>{for(const a of race.racers){a.item=null;a.charge=0}}});
  for(const name of ['Comet','Veil','Ripple','Cords'])assert.ok(!s.mesh(name).visible,name+' is still drawn');
+});
+
+test('pickup instructions clear one second from the finish, only on the final lap',()=>{
+ const race=new Race(road('lagoon'),pilots,{laps:2}),L=race.course.length;
+ Object.assign(race.me,{s:L-10,speed:85});
+ assert.equal(nearFinish(race),false);
+ race.me.s=2*L-86;
+ assert.equal(nearFinish(race),false);
+ race.me.s+=1;
+ assert.equal(nearFinish(race),true);
+ race.me.speed=50;
+ assert.equal(nearFinish(race),false);
+ race.me.s=2*L-20;
+ assert.equal(nearFinish(race),true);
 });
 
 test('Ripple recovery has its own bar, leaves Flux visible and never draws a Veil',()=>{
