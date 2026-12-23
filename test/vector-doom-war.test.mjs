@@ -549,7 +549,7 @@ test('a battle that is over can leave the memory',async()=>{
 });
 
 test('a clock runs from its first lap to its last, however long or short it is',()=>{
- for(const [from,to] of [[.48,.6],[.48,.60004],[.5,.50003],[.2,.20005],[1.29,1.95]]){
+ for(const [from,to] of [[.48,.60004],[.5,.50003],[.2,.20005],[.48,.6],[1.29,1.95]]){
   const time=clockwork(c.length,{pace:()=>25,from,to,start:from}),all=(to-from)*c.length/25;
   assert.equal(time.at(from),0);assert.ok(Math.abs(time.at(to)-all)<1e-9,`${from}–${to} lasts ${time.at(to)} s instead of ${all}`);
   assert.equal(time.when(time.at(to)),to,'the last second is at the last lap');assert.equal(time.when(all+9),to);assert.equal(time.when(-9),from);
