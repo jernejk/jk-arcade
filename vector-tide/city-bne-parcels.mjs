@@ -69,14 +69,26 @@ export function quarters(group,worth=4000,side=square/2) {
     const {material:m,geometry:g}=sheet
     if(!sheet.isMesh||sheet.isInstancedMesh||sheet.userData.dynamic||m.transparent||!m.vertexColors||!g.index)continue
     if(m.isMeshBasicMaterial) { sheet.castShadow=false; continue }
-    const ids=g.index.array, xyz=g.attributes.position.array, own=new Uint16Array(ids.length/3), marks=new Map()
-    const spot=(k,i)=>floor((xyz[ids[k]*3+i]+xyz[ids[k+1]*3+i]+xyz[ids[k+2]*3+i])/3/side)+half*2
-    for(let k=0;k<ids.length;k+=3) { const at=own[k/3]=spot(k,0)*across*2+spot(k,2); marks.set(at,(marks.get(at)??0)+3) }
-    // A piece is one more draw. Quarters with little in them stay together in one.
-    let rest=0
-    for(const [at,n] of [...marks])if(n<worth*3) { rest+=n; marks.delete(at) }
+    const ids=g.index.array, xyz=g.attributes.position.array, own=new Uint32Array(ids.length/3)
+    // A lawn or a quay in one piece would stretch the bounds of everything that shares a
+    // piece with it. Such faces are few, and stay behind.
+    for(let i=0,k=0;k<ids.length;i++,k+=3) {
+      const a=ids[k]*3, b=ids[k+1]*3, c=ids[k+2]*3
+      const west=min(xyz[a],xyz[b],xyz[c]), east=max(xyz[a],xyz[b],xyz[c]), north=min(xyz[a+2],xyz[b+2],xyz[c+2]), south=max(xyz[a+2],xyz[b+2],xyz[c+2])
+      if(max(east-west,south-north)<side/2)own[i]=(floor((west+east)/side)+512)*1024+floor((north+south)/side)+512
+    }
+    // A piece is one more draw. A block with a crowd of its own is worth it, then what is
+    // left of a whole quarter, and the rest stays together.
+    const marks=new Map()
+    for(const up of [at=>at,at=>(at>>11)*1024+(at%1024>>1)+(1<<20),()=>0]) {
+      const count=new Map()
+      for(let i=0;i<own.length;i++)if(own[i]&&!marks.has(own[i])) { const at=own[i]=up(own[i]); count.set(at,(count.get(at)??0)+3) }
+      for(const [at,n] of count)if(n>=worth*3)marks.set(at,n)
+    }
+    let rest=ids.length
+    marks.delete(0)
+    for(const n of marks.values())rest-=n
     if(!marks.size||marks.size===1&&!rest)continue
-    for(let i=0;i<own.length;i++)if(!marks.has(own[i]))own[i]=0
     if(rest)marks.set(0,rest)
     const parts=new Map([...marks].map(([at,n])=>[at,{k:0,ids:new ids.constructor(n),low:[Infinity,Infinity,Infinity],high:[-Infinity,-Infinity,-Infinity]}]))
     for(let k=0;k<ids.length;k++) {
