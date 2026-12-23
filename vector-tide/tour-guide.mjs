@@ -134,6 +134,17 @@ export function storyTransition({stop,progress}){
  return progress>=0&&progress<.43?(stop.transition??storyCues[stop.title]??''):'';
 }
 
+// The route and the chapter controls keep their original stops. Only the
+// caption follows the places crossed on the way to the next chapter.
+const terraces={title:'The flooded terraces',hint:'The harvest is under way in the valley.'};
+const undertow={title:'Undertow',hint:'Look up. A city hangs beneath the rock.'};
+const fleet={title:'The balloon fleet',hint:'Families carry whole streets on ropes.'};
+export function storyPlace(stop,p){
+ if(stop.title==='The airport divide'&&p>=.41)return terraces;
+ if(stop.title==='A familiar tower'&&p>=2.538)return p<2.595?undertow:fleet;
+ return stop;
+}
+
 export class Guide {
  constructor(race, motion, angle=0){
   this.race=race;
@@ -226,15 +237,16 @@ export class Guide {
  }
  paint(shot){
   this.displayedIndex=shot.index;
-  if(this.lastTitle!==shot.stop.title){
-   this.lastTitle=shot.stop.title;
-   $('district').textContent=shot.stop.title;
+  const place=this.storyScenic?storyPlace(shot.stop,this.race.me.s/this.race.course.length):shot.stop;
+  if(this.lastTitle!==place.title){
+   this.lastTitle=place.title;
+   $('district').textContent=place.title;
    const laps=this.storyScenic&&this.race.course.lap2Stops;
    const currentLap=shot.stop.lap??1;
    const first=this.route.findIndex(stop=>(stop.lap??1)===currentLap);
    const sections=laps?this.route.filter(stop=>(stop.lap??1)===currentLap).length:this.route.length;
    $('guide-step').textContent=(laps?'L'+currentLap+' · ':'')+two(shot.index+1-(laps?first:0))+' / '+two(sections);
-   $('guide-hint').textContent=shot.stop.hint;
+   $('guide-hint').textContent=place.hint;
    const progress=$('guide-progress');
    for(const [i,p] of [...progress.children].entries()){
     p.className=i<shot.index?'visited':i===shot.index?'here':'';
@@ -243,7 +255,7 @@ export class Guide {
   }
   this.segment.style.setProperty('--u',shot.progress.toFixed(3));
   if(this.storyScenic){
-   const caption=storyTransition(shot),label=$('story-transition');
+   const caption=place===shot.stop?storyTransition(shot):'',label=$('story-transition');
    if(label.textContent!==caption){
     label.textContent=caption;
     label.hidden=!caption;
