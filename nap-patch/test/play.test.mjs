@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 import {test} from 'node:test';
 import {TARGETS, serveInsets, setPose} from '../../test/devices.mjs';
 import {site} from '../../test/play-site.mjs';
-import {CATS} from '../cast.js';
+import {arrivals, mend} from '../save.js';
 
 const directory = process.env.ARCADE_MODULES, options = {skip: !directory && 'Set ARCADE_MODULES for browser tests', timeout: 240000};
 // Drawn in software a frame can take half a second. A Mac has a graphics card for every browser.
@@ -16,8 +16,7 @@ const engines = process.env.ARCADE_BROWSER ? [process.env.ARCADE_BROWSER] : ['ch
 const levels = JSON.parse(await readFile(new URL('../levels.json', import.meta.url), 'utf8')), key = 'nap-patch.v2';
 const rooms = Object.keys(levels.journey);
 // A player who has sewn `count` quilts, met everybody those bring and seen every explanation.
-const due = count => CATS.filter(cat => typeof cat.by === 'number' && cat.by <= count).map(cat => cat.id);
-const veteran = (count = 0, more = {}) => ({v: 2, met: due(count), quilts: Object.fromEntries(rooms.flatMap(id => levels.journey[id]).slice(0, count).map(q => [q.id, 7])), told: ['learn', 'drag', 'candle', 'given', 'bowls', 'cukes', 'boxes', 'twins', 'pairs'], room: Math.min(9, Math.floor(count / 12)), ...more});
+const veteran = (count = 0, more = {}) => { const data = mend({quilts: Object.fromEntries(rooms.flatMap(id => levels.journey[id]).slice(0, count).map(q => [q.id, 7]))}); return {v: 3, met: [...data.met, ...arrivals(data)], quilts: data.quilts, told: ['learn', 'drag', 'candle', 'given', 'bowls', 'cukes', 'boxes', 'twins', 'pairs'], room: Math.min(9, Math.floor(count / 12)), ...more}; };
 
 async function session(t, engine, {save, size = [402, 778], hash = '', debug = true, context: extra = {}, insets = false} = {}) {
   const stops = [], base = await site({after: stop => stops.push(stop)});
@@ -382,7 +381,7 @@ for (const engine of engines) {
   });
 
   test(engine + ' · a save from a later release is left alone', options, async t => {
-    const later = JSON.stringify({...veteran(6), v: 3, dreams: ['fish']}), {page} = await session(t, engine, {save: later});
+    const later = JSON.stringify({...veteran(6), v: 4, dreams: ['fish']}), {page} = await session(t, engine, {save: later});
     await page.getByRole('heading', {name: 'Nap Patch has moved on'}).waitFor();
     await page.keyboard.press('Escape');
     await page.evaluate(() => { __nap.playRoom(0, 6); });
@@ -538,11 +537,14 @@ for (const engine of engines) {
   });
 
   test(engine + ' · a save from before the animals came: everybody new turns up at once, on every pose', options, async t => {
-    // Version 2.0 knew cats only. The ones that moved out leave no trace, and the ones that stayed are still friends.
-    const old = {...veteran(40), met: ['ginger', 'smoke', 'tuxedo', 'calico', 'tabby', 'snow', 'siamese'], naps: {ginger: 9, smoke: 4}};
+    // Version 2.0 knew cats only. These are the fifteen somebody with forty perfect quilts had met there. The ones that
+    // moved out leave no trace, and the ones that stayed are still friends.
+    const cats = ['ginger', 'smoke', 'tuxedo', 'calico', 'tabby', 'snow', 'siamese', 'tortie', 'cocoa', 'silver', 'fluff', 'marmalade', 'lilac', 'cloud', 'patchwork'];
+    const old = {...veteran(40), v: 2, met: cats, naps: {ginger: 9, smoke: 4}};
     const {page} = await session(t, engine, {save: old, insets: true});
     await page.waitForSelector('dialog[open]');
-    const fresh = due(40).filter(id => !due(0).includes(id) && !old.met.includes(id));
+    const first = ['koala', 'otter', 'wombat', 'ginger', 'quokka', 'corgi'], stayed = ['tuxedo', 'calico', 'siamese', 'patchwork'];
+    const fresh = ['penguin', 'platypus', 'echidna', 'bunny', 'redpanda', 'possum', 'wallaby', 'duckling', 'capybara', 'lamb'];
     assert.match(await page.textContent('dialog[open] h2'), new RegExp(`^${fresh.length} new friends moved in`));
     assert.equal(await page.locator('.crowd > span').count(), fresh.length);
     for (const target of TARGETS) {
@@ -554,10 +556,17 @@ for (const engine of engines) {
     await page.getByRole('button', {name: 'Welcome home'}).tap();
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     const kept = await stored(page);
-    assert.deepEqual([...kept.met].sort(), due(40).sort());
+    assert.deepEqual([...kept.met].sort(), [...first, ...stayed, ...fresh].sort());
     assert.deepEqual(kept.naps, {ginger: 9});
     await page.waitForTimeout(400);
     assert.equal(await page.locator('dialog[open]').count(), 0, 'one card for all of them');
+    // The save says it is newer now, so a window still on 2.0 stops writing instead of dropping the new ones.
+    assert.equal(kept.v, 3);
+    // A link to tonight's quilt or the candle comes first. The new ones wait at home.
+    const linked = await session(t, engine, {save: old, hash: '#candle'});
+    await view(linked.page, 'play');
+    assert.equal(await linked.page.locator('dialog[open]').count(), 0);
+    assert.deepEqual((await linked.page.evaluate(() => __nap.data.met)).toSorted(), [...first, ...stayed].sort());
   });
 
   test(engine + ' · a broken save, less motion, and settings that stick', options, async t => {

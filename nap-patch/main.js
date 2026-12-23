@@ -194,9 +194,11 @@ async function leaveRoom(room, k, onward) {
 async function welcome() {
   const list = arrivals(data), crowd = list.length > 2;
   for (const coats of crowd ? [list] : list.map(coat => [coat])) {
+    await scene.loadCats(coats.slice(0, 6)).catch(() => {});
+    // Another card opened in the meantime. They come back the next time.
+    if (document.querySelector('dialog[open]')) return;
     data.met.push(...coats);
     save.save();
-    await scene.loadCats(coats.slice(0, 6)).catch(() => {});
     lullaby.friend();
     hear.voice(innerWidth / 2, coats[0]);
     await (crowd ? newFriends(coats) : newCat(coats[0]));
@@ -455,8 +457,8 @@ async function start() {
   }
   addEventListener('hashchange', () => { if (location.hash) location.reload(); });
   if (save.newer) outdated();
-  // After an update a whole crowd can be waiting at the door.
-  else if (view === 'home' && arrivals(data).length > 2) welcome();
+  // After an update a whole crowd can be waiting at the door. Somebody who followed a link meets them later.
+  else if (view === 'home' && !where && arrivals(data).length > 2) welcome();
   if (debug) globalThis.__nap = {
     data, save, scene, play, sound, lullaby, levels, moves, home, setRoom, playRoom, playNight, lightCandle, ROOMS, CATS, TWISTS, dayFrom,
     get view() { return view; }, get moving() { return moving; }, get candle() { return candle; }, get box() { return box; },

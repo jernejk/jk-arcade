@@ -355,12 +355,12 @@ export class Play {
     const {m, cursor: c, scene, style} = this, now = look(m, this.cats), cat = this.cats.has(c) && scene.onCell(c), patch = m.groups[2 * m.n + m.patchOf[c]], box = m.groups.find(g => g.kind === 'box' && g.cells.includes(c));
     const here = cat ? `${this.name(cat)} asleep${m.given.includes(c) ? ' under a blanket, stays put' : ''}` : m.shut[c] === 2 ? 'cucumber, nobody sleeps next to it' : this.crosses.has(c) ? 'cross' : this.shut[c] ? 'taken' : 'free';
     const bowl = m.shut[c] === 1 && m.groups.find(g => g.kind === 'bowl' && g.at === c);
-    $('#speak').textContent = `Row ${Math.floor(c / m.n) + 1}, column ${c % m.n + 1}, ${groupName(patch, style).slice(4)}${patch.need > 1 ? `, ${now.count[patch.id]} of ${patch.need} sleepers` : ''}: ${bowl ? `goldfish bowl, ${now.count[bowl.id]} of ${bowl.need} cats around it` : here}${box ? `, box, ${now.count[box.id]} of ${box.need} taken` : ''}`;
+    $('#speak').textContent = `Row ${Math.floor(c / m.n) + 1}, column ${c % m.n + 1}, ${groupName(patch, style).slice(4)}${patch.need > 1 ? `, ${now.count[patch.id]} of ${patch.need} sleepers` : ''}: ${bowl ? `goldfish bowl, ${now.count[bowl.id]} of ${bowl.need} sleepers around it` : here}${box ? `, box, ${now.count[box.id]} of ${box.need} taken` : ''}`;
   }
   // The quilt in a sentence, for anybody who can't see it.
   brief() {
     const {m, p, job} = this, bowls = p.bowls?.length ?? 0, cukes = p.cukes?.length ?? 0, some = (n, one, many = one + 's') => n ? `, ${number(n)} ${n === 1 ? one : many}` : '';
-    return `${job.title}. ${m.n} by ${m.n} squares and ${number(m.patches)} patches${some(bowls, 'goldfish bowl')}${some(cukes, 'cucumber')}${some(p.boxes?.length ?? 0, 'box', 'boxes')}. ${m.k > 1 ? 'Two sleepers' : 'One sleeper'} for every row, column and patch${p.w ? ', but some patches want two' : ''}. Cats never touch.`;
+    return `${job.title}. ${m.n} by ${m.n} squares and ${number(m.patches)} patches${some(bowls, 'goldfish bowl')}${some(cukes, 'cucumber')}${some(p.boxes?.length ?? 0, 'box', 'boxes')}. ${m.k > 1 ? 'Two sleepers' : 'One sleeper'} for every row, column and patch${p.w ? ', but some patches want two' : ''}. Sleepers never touch.`;
   }
   // ------------------------------------------------------------ help
   coach(text, ...buttons) {
