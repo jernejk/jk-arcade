@@ -18,6 +18,10 @@ test('place captions follow the ride and seeking without replacing chapters',()=
  for(const [p,label,chapter=label] of [
   [.409,'The airport divide'],[.41,'The Sunwell land','The airport divide'],
   [.437,'The Sunwell land','The airport divide'],[.447,'Wakanda'],
+  [2.06,'An unfamiliar branch'],[2.1,'Saltmere','An unfamiliar branch'],
+  [2.16,'Earth, in pieces'],[2.2,'Cinderreach','Earth, in pieces'],
+  [2.3,'What fell here'],[2.33,'Verdance','What fell here'],
+  [2.4,'Doom takes notice'],[2.43,'Three plans','Doom takes notice'],
   [2.537,'A familiar tower'],[2.538,'Lights out','A familiar tower'],
   [2.63,'The lock','A familiar tower'],[2.64,'Battleworld takes shape'],
   [2.565,'Lights out','A familiar tower'],[.39,'The airport divide']

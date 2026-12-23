@@ -139,10 +139,19 @@ export function storyTransition({stop,progress}){
 const terraces={title:'The Sunwell land',hint:'A city of stacked stone and light. Its guard is on the move.'};
 const undertow={title:'Lights out',hint:'The dark is faster than you are.'};
 const fleet={title:'The lock',hint:'Three worlds close, one plate at a time.'};
+// Three worlds and three plans on the way through the last lap, each under the chapter
+// it lies in: from where on, and what it is.
+const passed={
+ 'An unfamiliar branch':[2.068,{title:'Saltmere',hint:'The sea left first.'}],
+ 'Earth, in pieces':[2.19,{title:'Cinderreach',hint:'Still warm. Nobody home.'}],
+ 'What fell here':[2.318,{title:'Verdance',hint:'Turning to ash from the top down.'}],
+ 'Doom takes notice':[2.4165,{title:'Three plans',hint:'None of them is big enough.'}]
+};
 export function storyPlace(stop,p){
  if(stop.title==='The airport divide'&&p>=.41)return terraces;
  if(stop.title==='A familiar tower'&&p>=2.538)return p<2.595?undertow:fleet;
- return stop;
+ const place=passed[stop.title];
+ return place&&p>=place[0]?place[1]:stop;
 }
 
 // With less motion a tour stays behind the ship and never turns back to a place. Once
