@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '6f33e4ee86f189a0521c64b8'
+const appVersion = 'd61e8f28773c81a12af49022'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -475,7 +475,7 @@ const appHashes = {
   "city-chermside-civic.mjs": "3129cfc2ceb7ee784991cd6fcb2747d8",
   "city-chermside-hills.mjs": "04fa6524da3f970e5d476f7311441122",
   "city-chermside-kit.mjs": "da99e881c190715bf97591bf670e88e3",
-  "city-chermside-land.mjs": "f53cc72c64b0f0ac150a29ec6e43ce9e",
+  "city-chermside-land.mjs": "fa11deff681c3440833583c49aa0542d",
   "city-chermside-mall.mjs": "7b4f43bf802fbbc6ecfe8877040f4619",
   "city-chermside-north.mjs": "cdc9263ab34080bba7b020d74980ac09",
   "city-chermside-nova.mjs": "5a6a4b0afbd5d10e5670cb0753380e1f",

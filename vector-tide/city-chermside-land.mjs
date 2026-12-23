@@ -90,17 +90,19 @@ export function survey(course) {
     for(const [cx,cz,r,h] of mounds)y+=h*exp(-((x-cx)**2+(z-cz)**2)/(r*r))
     return y
   }
-  const outside=(pad,x,z)=>{
-    const dx=x-pad.x, dz=z-pad.z
+  // Most ground is far from every pad, and one look at the distance settles that.
+  const list=Object.values(pads).map(pad=>({pad,c:cos(pad.yaw),s:sin(pad.yaw),far:((pad.r||hypot(pad.w,pad.d)/2)+pad.edge+1)**2}))
+  const outside=({pad,c,s},dx,dz)=>{
     if(pad.r)return hypot(dx,dz)-pad.r
-    const c=cos(pad.yaw), s=sin(pad.yaw), u=abs(dx*c-dz*s)-pad.w/2, v=abs(dx*s+dz*c)-pad.d/2
+    const u=abs(dx*c-dz*s)-pad.w/2, v=abs(dx*s+dz*c)-pad.d/2
     return u>0&&v>0?hypot(u,v):max(u,v)
   }
-  const list=Object.values(pads)
   function height(x,z) {
     let y=slope(x,z)
-    for(const pad of list) {
-      const out=outside(pad,x,z)
+    for(const spot of list) {
+      const {pad}=spot, dx=x-pad.x, dz=z-pad.z
+      if(dx*dx+dz*dz>spot.far)continue
+      const out=outside(spot,dx,dz)
       if(out>=pad.edge)continue
       const flat=pad.y+(pad.tilt?pad.tilt[0]*(x-pad.x)+pad.tilt[1]*(z-pad.z):0)
       y=mix(flat,y,ease(0,pad.edge,out))
