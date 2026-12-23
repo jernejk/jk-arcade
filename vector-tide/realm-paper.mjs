@@ -49,6 +49,11 @@ function works(s,h,shore,side){
 export function paperlight({k,layer,course,glow},folk){
  const street=k.node(layer,0,0,0,'The blackout'),road=beside(course),s=new Section(),glass=new Section();
  street.userData.dynamic=true;
+ // The westbound car loses power as it lifts away. Its paint and lamps otherwise
+ // share materials with the rest of the lap, including the eastbound train.
+ const car=layer.parent.getObjectByName('Westbound local · uprooted')?.getObjectByName('Stranded carriage and girder');
+ const carriage=car?.children.filter(o=>o.isMesh)??[];
+ for(const mesh of carriage)mesh.material=mesh.material.clone();
  for(const side of [-1,1])verge(s,road,[.465,.606],[side*19,side*61],{
   y:-4,tones:[0x414b57,0x404651],kerb:0x70818c,earth:slate,rock:ink,deep:0x101522,down:31,seed:side+4
  });
@@ -79,10 +84,18 @@ export function paperlight({k,layer,course,glow},folk){
  const rooms=flock(k,street,glass,blocks.length,'Last occupied rooms',{tinted:true}),dye=new Color();
  const crew=walkers(street,'The quay watchers',blocks.length);
  return {update(t,p){
+  if(car?.parent.visible){
+   const lost=t===0?+(p>=2.552):ease((p-2.548)/.008);
+   for(let i=0;i<carriage.length;i++){
+    const m=carriage[i].material;
+    m.color.setScalar(1-lost*(m.isMeshBasicMaterial?.985:.76));
+   }
+  }
   street.visible=p>=paperSpan[0]&&p<paperSpan[1];
   if(!street.visible)return;
+  const power=1-.9*(t===0?+(p>=2.545):ease((p-2.54)/.01));
   for(let i=0;i<lights.length;i++){
-   const {at,when}=lights[i],on=1-(t===0?+(p>=when):ease((p-when+.0007)/.0014));
+   const {at,when}=lights[i],on=power*(1-(t===0?+(p>=when):ease((p-when+.0007)/.0014)));
    posts.shine(i,dye.copy(out).lerp(warm,on));
    if(on>.01)glow.put(at.x,at.y+6.55,at.z,2.3,warm,.5*on);
   }
@@ -90,13 +103,14 @@ export function paperlight({k,layer,course,glow},folk){
   crew.begin();let n=0;
   for(let i=0;i<blocks.length;i++){
    const {frame,x,y,h,side,open,colour,when}=blocks[i];
+   const dark=t===0?+(p>=when):ease((p-when+.0013)/.0026);
    if(!open){
-    const dark=t===0?+(p>=when):ease((p-when+.0013)/.0026);
     road.set(rooms.at.position,frame,x+side*4.5,y+h-4);
     rooms.at.rotation.y=frame.yaw-side*Math.PI/2;
     rooms.tint(n,dye.copy(colour).lerp(dim,dark));rooms.put(n++);
    }
-   if(i%3===0||i===13||i===29)crew.put(frame,i,side*23.4,y,1,Math.PI+side*.31,2.65);
+   // Keep the last watchers by the rail in the upright view as the colour goes.
+   if(i%3===0||i===13||i===29)crew.put(frame,i,side*(when>=2.55?20.4:23.4),y,1,Math.PI+side*.31,2.65,null,dark);
   }
   rooms.done(n);crew.end();
  }};
