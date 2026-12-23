@@ -1,34 +1,48 @@
-// The cats, the fabrics and the rooms. All words and numbers, no logic beyond who goes where.
+// Who sleeps here, the fabrics and the rooms. All words and numbers, no logic beyond who goes where.
+// The code calls every sleeper a cat, whatever it is. That is how they came in, and the save still says so.
 import {seeded} from './kit/motion.js';
 
 export const POSES = ['sleep', 'sit', 'cross'];
-// `tone` is the coat's average colour. `by` says how a cat turns up: a count of quilts sewn, or a feat.
+// `tone` is the coat's average colour. `by` says how somebody turns up: a count of quilts sewn, or a feat.
+// `voice` is what you hear when they are poked. `boxed: false` keeps those who vanish in cardboard out of the boxes.
 export const CATS = [
-  {id: 'ginger', name: 'Biscuit', line: 'Falls asleep in the middle of a purr.', tone: [177, 127, 68], by: 0},
-  {id: 'smoke', name: 'Drizzle', line: 'Naps when it rains. Also when it doesn’t.', tone: [108, 104, 99], by: 0},
-  {id: 'tuxedo', name: 'Button', line: 'Always dressed for dinner. Always early for it.', tone: [59, 56, 50], by: 0},
-  {id: 'calico', name: 'Pickle', line: 'Turns round exactly three times before lying down.', tone: [163, 141, 108], by: 0},
-  {id: 'tabby', name: 'Moss', line: 'Smells faintly of warm grass.', tone: [126, 107, 80], by: 0},
-  {id: 'snow', name: 'Duvet', line: 'Easily lost in clean sheets.', tone: [212, 201, 185], by: 0},
-  {id: 'siamese', name: 'Duchess', line: 'Expects the middle of the bed.', tone: [154, 136, 111], by: 3},
-  {id: 'tortie', name: 'Toast', line: 'Likes it warm and a little burnt.', tone: [94, 74, 50], by: 6},
-  {id: 'cocoa', name: 'Truffle', line: 'Sleeps under things, never on them.', tone: [101, 71, 48], by: 10},
-  {id: 'silver', name: 'Tinsel', line: 'Steals ribbon. Denies everything.', tone: [143, 135, 123], by: 15},
-  {id: 'fluff', name: 'Meringue', line: 'Nobody has ever seen those feet.', tone: [204, 185, 157], by: 21},
-  {id: 'marmalade', name: 'Marmalade', line: 'Sticks to whoever sits down first.', tone: [191, 154, 110], by: 28},
-  {id: 'lilac', name: 'Thistle', line: 'Soft, on certain conditions.', tone: [163, 149, 159], by: 36},
-  {id: 'midnight', name: 'Soot', line: 'Comes in by the chimney.', tone: [37, 36, 35], by: 45},
-  {id: 'spots', name: 'Safari', line: 'Stalks socks across the landing.', tone: [147, 115, 73], by: 55},
-  {id: 'jumper', name: 'Noodle', line: 'Knitted the jumper. Regrets the sleeves.', tone: [181, 114, 107], by: 66},
-  {id: 'stars', name: 'Orion', line: 'Only ever works the night shift.', tone: [62, 67, 80], by: 'nights', need: 7},
-  {id: 'berry', name: 'Jam', line: 'Was found asleep in the pantry. Twice.', tone: [202, 123, 118], by: 'candle', need: 60},
-  {id: 'cloud', name: 'Nimbus', line: 'Drifts off. Drifts back.', tone: [182, 190, 190], by: 'moons', need: 100},
-  {id: 'patchwork', name: 'Scraps', line: 'Made from what was left of everyone else’s quilts.', tone: [176, 141, 118], by: 'room', need: 36},
+  {id: 'koala', name: 'Gumnut', line: 'Sleeps twenty hours a day. Working on the other four.', tone: [164, 158, 147], by: 0, voice: 'snuffle'},
+  {id: 'otter', name: 'Pebble', line: 'Holds paws in bed, so nobody drifts off alone.', tone: [116, 92, 70], by: 0, voice: 'squeak'},
+  {id: 'wombat', name: 'Doona', line: 'Takes up the whole bed. Calls it cuddling.', tone: [156, 124, 85], by: 0, voice: 'snuffle', boxed: false},
+  {id: 'ginger', name: 'Biscuit', line: 'Falls asleep in the middle of a purr.', tone: [177, 127, 68], by: 0, voice: 'meow'},
+  {id: 'quokka', name: 'Sunny', line: 'Fast asleep, and still smiling.', tone: [170, 126, 69], by: 0, voice: 'squeak'},
+  {id: 'corgi', name: 'Crumpet', line: 'Short legs, long naps.', tone: [198, 150, 100], by: 0, voice: 'yip'},
+  {id: 'penguin', name: 'Skipper', line: 'Waddles in, falls over, stays there.', tone: [105, 111, 118], by: 2, voice: 'chirp'},
+  {id: 'platypus', name: 'Puddle', line: 'Part duck, part beaver, all asleep.', tone: [101, 82, 69], by: 4, voice: 'snuffle'},
+  {id: 'siamese', name: 'Duchess', line: 'Expects the middle of the bed.', tone: [154, 136, 111], by: 6, voice: 'meow'},
+  {id: 'echidna', name: 'Thimble', line: 'Brings its own pins to the quilt.', tone: [119, 91, 63], by: 9, voice: 'snuffle'},
+  {id: 'bunny', name: 'Clover', line: 'Ears down, lights out.', tone: [218, 197, 171], by: 12, voice: 'squeak'},
+  {id: 'redpanda', name: 'Ember', line: 'Its tail is the blanket. Also the pillow.', tone: [164, 109, 70], by: 15, voice: 'squeak'},
+  {id: 'calico', name: 'Pickle', line: 'Turns round exactly three times before lying down.', tone: [163, 141, 108], by: 18, voice: 'meow'},
+  {id: 'possum', name: 'Scuttle', line: 'Was on the roof all night. Sorry about the noise.', tone: [143, 124, 107], by: 22, voice: 'squeak'},
+  {id: 'wallaby', name: 'Hopscotch', line: 'Kicks in its sleep. Big feet, too.', tone: [153, 119, 88], by: 26, voice: 'snuffle'},
+  {id: 'duckling', name: 'Custard', line: 'Follows anybody who looks tired.', tone: [230, 189, 93], by: 30, voice: 'chirp'},
+  {id: 'tuxedo', name: 'Button', line: 'Always dressed for dinner. Always early for it.', tone: [59, 56, 50], by: 34, voice: 'meow'},
+  {id: 'capybara', name: 'Tub', line: 'Gets on with everybody. Even at bath time.', tone: [176, 129, 73], by: 39, voice: 'snuffle', boxed: false},
+  {id: 'curly', name: 'Waffle', line: 'Mostly curls. Some dog.', tone: [189, 137, 85], by: 44, voice: 'yip'},
+  {id: 'glider', name: 'Zephyr', line: 'Comes in late. Lands on somebody.', tone: [136, 124, 113], by: 49, voice: 'squeak'},
+  {id: 'seal', name: 'Snowball', line: 'Rolls over. That’s the whole trick.', tone: [214, 206, 194], by: 54, voice: 'snuffle'},
+  {id: 'jumper', name: 'Noodle', line: 'Knitted the jumper. Regrets the sleeves.', tone: [181, 114, 107], by: 60, voice: 'meow'},
+  {id: 'devil', name: 'Rumble', line: 'Snores like a chainsaw. Sweet otherwise.', tone: [84, 72, 67], by: 66, voice: 'snuffle'},
+  {id: 'panda', name: 'Dumpling', line: 'Fell asleep with a snack. Woke up without one.', tone: [140, 132, 120], by: 72, voice: 'snuffle'},
+  {id: 'bilby', name: 'Whisper', line: 'Hears a biscuit tin from two rooms away.', tone: [154, 144, 143], by: 79, voice: 'squeak'},
+  {id: 'midnight', name: 'Soot', line: 'Comes in by the chimney.', tone: [37, 36, 35], by: 86, voice: 'meow'},
+  {id: 'numbat', name: 'Pinstripe', line: 'Dressed for the office. Never made it.', tone: [147, 116, 92], by: 93, voice: 'squeak'},
+  {id: 'kookaburra', name: 'Chuckles', line: 'Laughs in its sleep. Nobody knows why.', tone: [156, 142, 124], by: 100, voice: 'chirp'},
+  {id: 'stars', name: 'Orion', line: 'Only ever works the night shift.', tone: [62, 67, 80], by: 'nights', need: 7, voice: 'meow'},
+  {id: 'axolotl', name: 'Bubblegum', line: 'Was found asleep in the bath. Twice.', tone: [220, 156, 153], by: 'candle', need: 60, voice: 'blub'},
+  {id: 'lamb', name: 'Nimbus', line: 'Counts itself to sleep. Never gets past one.', tone: [202, 199, 191], by: 'moons', need: 100, voice: 'baa'},
+  {id: 'patchwork', name: 'Scraps', line: 'Made from what was left of everybody else’s quilts.', tone: [176, 141, 118], by: 'room', need: 36, voice: 'meow'},
 ];
 export const catBy = Object.fromEntries(CATS.map(cat => [cat.id, cat]));
 export const howCome = cat => typeof cat.by === 'number' ? `Turns up when you have sewn ${cat.by} quilts.` : {
   nights: 'Turns up after seven of Tonight’s quilts.',
-  candle: 'Turns up when one candle sees 60 cats to bed.',
+  candle: 'Turns up when one candle sees 60 sleepers to bed.',
   moons: 'Turns up when you have collected 100 moons.',
   room: 'Turns up when every quilt in one room has all three moons.',
 }[cat.by];
@@ -56,17 +70,17 @@ export const ROOMS = [
 ];
 export const PER_ROOM = 12;
 export const TWISTS = {
-  given: {title: 'Early sleepers', text: 'Some cats are already tucked in under a blanket. They stay put, so work around them.', art: 4},
-  bowls: {title: 'Goldfish bowls', text: 'The number says how many cats sleep in the squares right around the bowl.', art: 0},
-  cukes: {title: 'Cucumbers', text: 'No cat will sleep next to a cucumber. Not even at the corner.', art: 1},
-  boxes: {title: 'Cardboard boxes', text: 'A box is a good place for a cat. The label at the top says how many of the boxes get one.', art: 2},
-  twins: {title: 'Twin patches', text: 'A patch with a 2 on it wants two cats. They still can’t touch.', art: 7},
-  pairs: {title: 'A full house', text: 'Every row, column and patch wants two cats. No touching, as ever.', art: 6},
+  given: {title: 'Early sleepers', text: 'Some are already tucked in under a blanket. They stay put, so work around them.', art: 4},
+  bowls: {title: 'Goldfish bowls', text: 'The number says how many sleep in the squares right around the bowl.', art: 0},
+  cukes: {title: 'Cucumbers', text: 'Nobody will sleep next to a cucumber. Not even at the corner.', art: 1},
+  boxes: {title: 'Cardboard boxes', text: 'Everybody loves a box. The label at the top says how many of the boxes get a sleeper.', art: 2},
+  twins: {title: 'Twin patches', text: 'A patch with a 2 on it wants two sleepers. They still can’t touch.', art: 7},
+  pairs: {title: 'A full house', text: 'Every row, column and patch wants two sleepers. No touching, as ever.', art: 6},
 };
 export const twistsOf = p => [p.given?.length && 'given', p.bowls?.length && 'bowls', p.cukes?.length && 'cukes', p.boxes?.length && 'boxes', p.w && 'twins', p.k === 2 && 'pairs'].filter(Boolean);
 
 // Picks a fabric for every patch so neighbours look different, then a coat for every patch that
-// stands out against it. The same quilt always gets the same look for the same set of cats.
+// stands out against it. The same quilt always gets the same look for the same set of sleepers.
 export function dress(p, m, known) {
   const random = seeded(p.id + ':' + p.r), neighbours = new Set();
   for (let c = 0; c < m.size; c++) for (const d of [c + 1, c + m.n]) {
@@ -81,8 +95,8 @@ export function dress(p, m, known) {
     if (worst > best) { best = worst; cloth = pick.slice(0, m.patches); }
   }
   const coats = [];
-  // Brown cats vanish in cardboard.
-  if (p.boxes?.length) known = known.filter(id => id !== 'cocoa' && id !== 'spots');
+  // Some coats vanish in cardboard.
+  if (p.boxes?.length) known = known.filter(id => catBy[id].boxed !== false);
   let left = random.shuffle(known);
   // The patch with the fewest good matches chooses first.
   const patches = cloth.map((f, i) => ({i, f, good: known.filter(id => apart(catBy[id].tone, FABRICS[f].tone) > .42).length})).sort((a, b) => a.good - b.good);

@@ -11,7 +11,7 @@ export function mend(raw) {
   const s = plain(raw), set = plain(s.set), candle = plain(s.candle), open = plain(s.open);
   const met = listOf(s.met, id => ids.includes(id), 40);
   return {
-    v: 2,
+    v: 3,
     quilts: mapOf(s.quilts, isQuilt, mask),
     nights: mapOf(s.nights, isDay, mask),
     candle: {best: whole(candle.best, 0, 99999), runs: whole(candle.runs, 0, 999999), total: whole(candle.total, 0, 9999999)},
@@ -26,7 +26,8 @@ export function mend(raw) {
 // Two open tabs: moons and cats add up, and an unfinished quilt keeps what either of them did.
 export const QUILT = {cats: both, crosses: both, time: best, woke: either, hinted: either};
 export const RULES = {quilts: {'*': marks}, nights: {'*': marks}, candle: {best, runs: gain, total: gain}, met: union, naps: {'*': gain}, told: union, open: {'*': QUILT}};
-export const openSave = () => openStore('nap-patch.v2', {mend, rules: RULES, version: 2});
+// Version 3 brought more animals. A window still on 2.0 would drop the ones it doesn't know, so it has to see a newer number.
+export const openSave = () => openStore('nap-patch.v2', {mend, rules: RULES, version: 3});
 export const moonsIn = v => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1);
 export function totals(data) {
   const quilts = Object.keys(data.quilts).length, nights = Object.keys(data.nights).length;

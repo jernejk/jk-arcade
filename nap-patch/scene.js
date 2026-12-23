@@ -1,4 +1,4 @@
-// Everything you see: the bed, the quilts, the basket and the cats. The scene knows how things
+// Everything you see: the bed, the quilts, the basket and whoever sleeps there. The scene knows how things
 // look and move. It never decides what is allowed.
 import {fit, layers, openGL, screen, texture} from './kit/gl.js';
 import {spriteBatch} from './kit/sprites.js';
@@ -137,7 +137,7 @@ export class Scene {
   async loadCats(coats) {
     await Promise.all([...new Set(coats)].map(async coat => {
       if (this.drawn.has(coat)) return;
-      const strip = await this.fetch('cats/' + coat).catch(() => null);
+      const strip = await this.fetch('sleepers/' + coat).catch(() => null);
       if (!strip || this.drawn.has(coat)) return;
       this.drawn.add(coat);
       POSES.forEach((_, pose) => this.art.paint(catLayer(coat, pose), (pen, s) => pen.drawImage(strip, pose * 320, 0, 320, 320, 0, 0, s, s)));

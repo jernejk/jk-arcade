@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nap Patch</title>
-<meta name="description" content="Tuck felt cats into a patchwork quilt: one in every row, column and patch, and no two may touch. 120 quilts, a new one each night, and a race against a candle.">
+<meta name="description" content="Tuck a koala, an otter and thirty more felt friends into a patchwork quilt: one in every row, column and patch, and no two may touch. 120 quilts, a new one each night, and a race against a candle.">
 <meta name="theme-color" content="#1b1236">
 <meta property="og:title" content="Nap Patch">
-<meta property="og:description" content="Tuck felt cats into a patchwork quilt, and don’t wake anybody.">
+<meta property="og:description" content="Tuck a koala, an otter and thirty more felt friends into a patchwork quilt, and don’t wake anybody.">
 <meta property="og:image" content="https://jernejk.github.io/jk-arcade/art/covers/nap-patch.webp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
@@ -123,14 +123,14 @@ if (location.hash.startsWith('#/')) location.replace('v1/' + location.hash);
   <symbol id="i-hint" viewBox="0 0 24 24"><path d="M12 2.8a6.7 6.7 0 0 0-3.9 12.1c.6.5.9 1.1.9 1.8h6c0-.7.3-1.3.9-1.8A6.7 6.7 0 0 0 12 2.8ZM9.4 18.6h5.2M10.3 21.2h3.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M15.4 2.9A9.3 9.3 0 1 0 21 16.2 8.1 8.1 0 0 1 15.4 2.9Z" fill="currentColor"/></symbol>
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2.5c.6 3.6 5.8 6.2 5.8 11.5a5.8 5.8 0 0 1-11.6 0c0-2.2 1-3.7 2.2-5 .2 1.5.9 2.4 1.8 2.7C9.8 8 10.3 4.8 12 2.5Z" fill="currentColor"/></symbol>
-  <symbol id="i-cat" viewBox="0 0 24 24"><path d="M4 3.5 8.3 6.6a10.5 10.5 0 0 1 7.4 0L20 3.5c.9 3 .9 5.4.4 7.5.4 1 .6 2 .6 2.9 0 4.2-4 7.1-9 7.1s-9-2.9-9-7.1c0-1 .2-2 .6-2.9C3.1 8.9 3.1 6.5 4 3.5Zm4.7 8.9a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Zm6.6 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM12 15.6l-1.3 1.1L12 17.9l1.3-1.2L12 15.6Z" fill="currentColor" fill-rule="evenodd"/></symbol>
+  <symbol id="i-friend" viewBox="0 0 24 24"><path d="M6.4 3.4a4.2 4.2 0 0 0-3 7.1A8.6 8.6 0 0 0 3 13.3C3 17.9 7 21 12 21s9-3.1 9-7.7c0-1-.1-1.9-.4-2.8a4.2 4.2 0 1 0-5.9-5.9 11 11 0 0 0-5.4 0 4.2 4.2 0 0 0-2.9-1.2ZM8.7 11.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6Zm6.6 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6ZM12 13.4c-1.3 0-2 .8-2 1.9s.8 2.3 2 2.3 2-1.2 2-2.3-.7-1.9-2-1.9Z" fill="currentColor" fill-rule="evenodd"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.2 12 3l4.5 4.2M5 12.5V20h14v-7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
-<canvas id="stage" tabindex="0" role="application" aria-label="The quilt. Arrow keys move, Space sews a cross, Enter calls a cat."></canvas>
+<canvas id="stage" tabindex="0" role="application" aria-label="The quilt. Arrow keys move, Space sews a cross, Enter calls a sleeper."></canvas>
 <div id="ui" data-view="wait">
   <section id="home" aria-label="Home">
-    <h1 id="title"><img src="art/title.webp" width="1000" height="775" alt="Nap Patch"></h1>
+    <h1 id="title"><img src="art/title.webp" width="1100" height="788" alt="Nap Patch"></h1>
     <button id="gear" class="round" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
     <div id="deck">
       <div class="place">
@@ -142,7 +142,7 @@ if (location.hash.startsWith('#/')) location.replace('v1/' + location.hash);
       <div class="trio">
         <button id="tonight" class="felt"><svg><use href="#i-moon"/></svg><span>Tonight</span></button>
         <button id="candle" class="felt"><svg><use href="#i-flame"/></svg><span>Candle</span></button>
-        <button id="album" class="felt"><svg><use href="#i-cat"/></svg><span>Cats</span></button>
+        <button id="album" class="felt"><svg><use href="#i-friend"/></svg><span>Friends</span></button>
       </div>
     </div>
   </section>
@@ -166,7 +166,7 @@ if (location.hash.startsWith('#/')) location.replace('v1/' + location.hash);
       <div id="done-row"></div>
     </div>
   </section>
-  <p id="wait"><img src="art/title.webp" width="1000" height="775" alt=""><span>Fluffing the pillows…</span></p>
+  <p id="wait"><img src="art/title.webp" width="1100" height="788" alt=""><span>Fluffing the pillows…</span></p>
 </div>
 <div id="speak" class="sr" aria-live="polite"></div>
 <noscript>Nap Patch needs JavaScript.</noscript>
