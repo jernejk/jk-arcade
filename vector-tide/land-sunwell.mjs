@@ -264,7 +264,7 @@ export function wind(parent,stage,busy){
   state.waves=waves;state.gust=.18+.23*ramp(p,.53,.58)*(1-ramp(p,.626,.64));
   for(let i=0;i<grass.length;i++){
    const g=grass[i];
-   g.mesh.visible=p>=spans[i][0]-.074&&p<spans[i][1]+.009;
+   g.mesh.visible=p>=spans[i][0]-.074&&p<spans[i][1]+(i===3?.0005:.009);
    if(g.mesh.visible)g.set(t,state);
   }
  };

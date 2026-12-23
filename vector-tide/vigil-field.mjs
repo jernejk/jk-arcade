@@ -281,6 +281,9 @@ export function standField(k,{course,group,scene,camera,sky}){
   bank.visible=p>=.32&&p<.7045;live.visible=p>=.401&&p<.7045;
   soil.show(p<.5615?0:p<.638?9:13,p<.401?10:p<.44?21:22);
   panes.show(0,p<.5615?panes.mesh.userData.starts.length-1:0);
+  // At the mountain people lie in its shade already. The tree keeps its shadow on the
+  // cliff until the cliff has left the picture.
+  pools.ambernear.mesh.castShadow=p<.686;soil.mesh.castShadow=p<.6945;
   if(!live.visible){
    for(const c of all)c.hide();
    fx.hide(stage.scenes);front(-1);steps.group.visible=false;steps.glim.power=0;

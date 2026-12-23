@@ -75,12 +75,20 @@ export function watch(stage){
  }
  // Small groups watching from the rough ground. They leave the summit
  // and the two established platforms free, even on the way up.
- for(let i=0;i<23;i++){
-  const side=i%3?1:-1,q=.56+.00375*i,x=side*(24+next()*102);
-  if(x<0&&q>.575&&q<.619&&x>-89||under(stage,q,x,17)||walled(stage,q,x,13))continue;
+ // They also keep off the fallen wheels and off sharp edges in the ground.
+ const height=(q,x)=>stage.flat(q,x).y,scrap=wrecks.map(([q,x])=>({q,x}));
+ const rough=(q,x)=>scrap.some(o=>Math.hypot((o.q-q)*stage.length,o.x-x)<13)||[4,8].some(r=>Math.abs(height(q,x-r)+height(q,x+r)-2*height(q,x))>.16*r);
+ for(let i=0;i<78;i++){
+  const side=i%3?-1:1,q=.558+.0012*i,x=side*(26+next()*(side<0?145:95));
+  if(x<0&&q>.575&&q<.619&&x>-89||under(stage,q,x,17)||walled(stage,q,x,13)||rough(q,x)||rough(q+.0011,x+4*side))continue;
   if(anchors.some(o=>Math.hypot((o.q-q)*stage.length,o.x-x)<12))continue;
   const angle=stage.facing(q,x,130),a=guard(q,x,angle,3.1),b=guard(q+.0011,x+4*side,angle,3.35);
-  a.idle(-2,'search');b.idle(1.9,'point');
+  // Every other pair changes its place once, a few seconds apart.
+  const on=-2+(i*7%9),c=q+.0035,d=x+5*side;
+  if(i%2&&!(rough(c,d)||rough(c+.0011,d+4*side)||under(stage,c,d,17)||walled(stage,c,d,13)||anchors.some(o=>o!==a&&o!==b&&Math.hypot((o.q-c)*stage.length,o.x-d)<9))){
+   const end=a.go(on,'run',c,d,{ease:3}),late=b.go(on+.5,'run',c+.0011,d+4*side,{ease:3});
+   a.idle(end,'search',{face:angle,mix:.5,over:.6});b.idle(late,'kneel',{face:angle,mix:.7,over:.6});
+  }else{a.idle(-2,'search');b.idle(1.9,'point')}
   a.rank=b.rank=next()*.85;lose(a,b);
  }
  // Gaps in the last bay. Each light is visible through the empty place.

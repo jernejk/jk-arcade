@@ -149,6 +149,8 @@ export function gate(k,{course,group},rock){
  return {root,update(t,p){
   root.visible=p>=.589&&p<.7175;
   if(!root.visible)return;
+  // By now the portal stands in the shade of the mountain itself.
+  for(const mesh of root.children)mesh.castShadow=p<.686;
   const q=t?p:p<.6845?.68:.696;
   shine(26-43*max(0,min(1,(q-.6845)/.0095)),ramp(q,.683,.686),t);
  }};

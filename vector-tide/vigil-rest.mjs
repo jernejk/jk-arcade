@@ -9,7 +9,7 @@ import {clouds} from './clouds.mjs';
 import {rand} from './tracks.mjs';
 import {flareValue,glow} from './tune.mjs';
 import {doomMarks as m} from './route-doom.mjs';
-
+import {noShadow} from './unmake.mjs';
 
 const {abs,ceil,cos,exp,floor,hypot,max,min,round,sin,PI}=Math,TAU=PI*2;
 const mix=(a,b,w)=>a+(b-a)*w,soft=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
@@ -272,7 +272,7 @@ function beads(parent,rock,list,tied){
  const n=list.length,lamps=new T.InstancedMesh(holder.children[0].geometry,glass,n),line=new T.CylinderGeometry(.055,.055,1,3,1,true).translate(0,-.5,0),threads=new T.InstancedMesh(line,new T.MeshLambertMaterial({color:0x6a5a4a}),tied);
  lamps.name='Lamps of the keeping acacia';threads.name='Threads of the keeping acacia';
  const o=new T.Object3D(),tone=new T.Color(),down=new T.Vector3(0,-1,0),to=new T.Vector3(),middle=rock.at(0,0,48);
- for(const mesh of [lamps,threads]){mesh.userData.dynamic=true;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.boundingSphere=new T.Sphere(new T.Vector3(...middle),90);parent.add(mesh)}
+ for(const mesh of [lamps,threads]){mesh.userData.dynamic=true;mesh.customDepthMaterial=noShadow;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.boundingSphere=new T.Sphere(new T.Vector3(...middle),90);parent.add(mesh)}
  for(let i=0;i<n;i++)lamps.setColorAt(i,tone.setScalar(1));
  // Out over the valley with the wind: to the right, and back over the road.
  const a=rock.at(0,0,0),b=rock.at(1,0,0),c=rock.at(0,1,0),way=[b[0]-a[0],b[2]-a[2],c[0]-a[0],c[2]-a[2]];
