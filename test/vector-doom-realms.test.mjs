@@ -256,6 +256,10 @@ test('round the lake people come down one after the other, and their lamps lie o
  at(1.8935);assert.ok(folkThere().length>=12);assert.equal(up(),0);
  let last=0;for(let p=1.894;p<1.921;p+=.0015){at(p);const n=up();assert.ok(n>=last,'a lamp went down at '+p);last=n}
  assert.ok(last>=12,last+' lamps round the lake');
+ // The tree of time waits for the cut. A tall screen sees far above the lake.
+ const tree=group.getObjectByName('Loki’s branching road');
+ for(const p of [1.9105,1.9135,1.9205]){at(p);assert.equal(tree.visible,false,'the tree is over the lake at '+p)}
+ at(1.9221);assert.equal(tree.visible,true);
  // The lake lies on the way of the second lap, which has a road of its own.
  const clear=roadClearance(course.lap2Road);
  for(const p of [1.891,1.899,1.907,1.916]){at(p);clear(lake,false,o=>o.visible&&!o.geometry?.attributes.play);for(const crowd of crowds(lake))clear(posed(crowd,folk))}

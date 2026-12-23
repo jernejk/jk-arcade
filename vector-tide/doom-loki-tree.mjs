@@ -229,6 +229,9 @@ export function stageKeeper(k,tree,fork,start,end){
   materials.push(o.material);
  });
  return p=>{
+  // Until the cut at 1.922 the farewell has the picture to itself. A tall screen
+  // would see the crown of the tree above the lake.
+  if(p<1.9215)tree.visible=false;
   const height=keeperRise(p),vanish=ramp(p,1.969,1.995);
   keeper.visible=height>0;
   seed.visible=p>1.933&&p<1.945;
