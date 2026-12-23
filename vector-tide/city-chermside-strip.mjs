@@ -29,7 +29,7 @@ function yard(ctx,s) {
   const e=place(.9268,24), at=frame(e.x,e.y+.1,e.z,e.yaw-.2), T=10
   s.drum(0xf7f2e6,e.x,e.y-1.4,e.z,8.4,8,2.6,18); s.drum(leaf,e.x,e.y-1.3,e.z,8.8,8.8,1.4,18)
   boards.add({at:at(0,10.4,-9.6),yaw:e.yaw-.2,w:15,h:4,seconds:1,art:book(60,16,T,(g,f)=>{ const [a,c]=f<4?['LIKE NEW','#b9f47a']:f<6?['LIKE, NEW?','#ffd23f']:f<9?['AS IS','#ff6b5a']:['SOLD','#9ff0e8']; g.text(a,'middle',4,c,1) })}); for(const k of both)s.beam(steel,at(k*6,0,-9.8),at(k*6,9,-9.8),.5,.5,false)
-  const crew=crewOf(ctx,{name:'Lemon Aid Motors',at:at(0,1.2,0),yaw:e.yaw-.2,reach:[0,8,0,38]}), table=crew.joint(), k=1.35
+  const crew=crewOf(ctx,{name:'Lemon Aid Motors',at:at(0,1.2,0),yaw:e.yaw-.2}), table=crew.joint(), k=1.35
   crew.part(q=>car(q,0,.05,0,0,lemon,0,k),{on:table})
   const hood=crew.part(q=>{ q.block(lemon,0,.1,1.7,3.9,.3,3.4); q.block(0x8a7a34,0,-.08,1.7,3.6,.1,3.1) },{on:table,at:[0,3.35,2.6]}), bumper=crew.part(q=>{ q.block(steel,0,0,0,5.6,.7,.5); for(const j of both)q.block(steel,j*2.4,0,-.4,.6,.6,.7) },{on:table}), tyre=crew.part(q=>q.wheel(ink,0,0,0,1.3,.9,9,'x',steel),{on:table})
   // Eight pieces of cloth, one fan, no worries.
@@ -62,7 +62,7 @@ function roofer(ctx,s) {
   shop(s,at,o.yaw,{w:36,d:24,h:9.4,wall:cream,trim:teal,awning:[teal,cream],glow:'#ffd58a',panes:5})
   s.at(...at(0,0,0),o.yaw); tinRoof(s,[0xd8433c,0xc03a35],W,10,-25,1.6,9.6,.62,9); s.block(brick,-11,18.5,-14,3,7,3); s.at()
   signs.add({w:27,h:4.6,at:at(0,11.9,2.6),yaw:o.yaw,pitch:-.12,px:18,plate:'#ffffff',rim:'#2fa5a8',lines:[{text:'RED ROOFSTER',color:'#d8433c',font:'round',size:.6},{text:'CHICKEN. CHIPS. GUTTERS.',color:'#1f6f72',size:.25}]})
-  const crew=crewOf(ctx,{name:'Red Roofster',at:at(0,14.2,-7),yaw:o.yaw,reach:[0,6,0,26]}), slope=-.63
+  const crew=crewOf(ctx,{name:'Red Roofster',at:at(0,14.2,-7),yaw:o.yaw}), slope=-.63
   // Two sheets of tin that cannot both lie flat.
   const sheets=both.map(k=>crew.part(q=>{ for(let i=0;i<4;i++)q.quad(i%2?0xf0584c:0xd8433c,-3.6+i*1.8,0,0,-1.8+i*1.8,0,0,-1.8+i*1.8,0,-7.4,-3.6+i*1.8,0,-7.4); q.quad(0x7a2a2a,3.6,-.1,0,-3.6,-.1,0,-3.6,-.1,-7.4,3.6,-.1,-7.4) },{at:[k*8.6,-1.6,4.4],turn:[-slope,0,0]}))
   const bird=crew.joint(), body=crew.part(q=>{ q.ball(cream,0,3.6,0,3.1,10,7,3); q.ball(cream,0,6.6,.9,1.9,9,6,2); q.beam(gold,[0,6.5,2.5],[0,6.2,4],.9); for(let i=0;i<3;i++)q.ball(red,0,8.7-.25*abs(i-1),1.7-i*.9,.62,6,4,.9); q.ball(red,0,5.2,2.9,.5,6,4,.8); for(const k of both) { q.block('#ffffff',k*1.1,7.2,2.1,.8,.9,.5); q.block(ink,k*1.12,7.2,2.42,.4,.5,.16); q.beam(gold,[k*1.1,1,0],[k*1.2,-.6,.4],.36); q.block(gold,k*1.2,-.7,.8,1,.24,1.7) } q.drum(wood,0,2.4,0,3.12,3.16,.7,12); for(const [x,z] of [[-2.2,2],[2.2,2]])q.block(steel,x,1.7,z,.5,1.2,.4) },{on:bird})
@@ -91,7 +91,7 @@ function pub(ctx,s) {
   for(const [u,w] of [[-13,6],[13.6,5.4],[-15,13],[7,12]]) { s.drum(wood,u,.2,w,1.3,1.3,2.6,8); s.drum(steel,u,1,w,1.36,1.36,.3,8); s.drum(0x7a4a2c,u,2.7,w,1.7,1.7,.3,8) }
   s.at()
   pole(ctx,s,{...o,x:at(-18,0,4)[0],z:at(-18,0,4)[2]},8.6,15,6.4,{plate:'#1f3f34',rim:'#ffc13d',lines:[{text:"TOPPLER'S TAP",color:'#ffd23f',font:'serif',size:.42},{text:'STANDING SINCE 1888. MOSTLY.',color:'#fff6e4',size:.19}]})
-  const crew=crewOf(ctx,{name:"Toppler's Tap",at:at(0,9.8,-7),yaw,reach:[4,13,0,38]}), floorsOf=[[17,7.6,14,0xf3dfb4],[15.4,7,13,0xe9cf98],[13.6,5.6,12,0xf3dfb4]]
+  const crew=crewOf(ctx,{name:"Toppler's Tap",at:at(0,9.8,-7),yaw}), floorsOf=[[17,7.6,14,0xf3dfb4],[15.4,7,13,0xe9cf98],[13.6,5.6,12,0xf3dfb4]]
   const joints=[]
   let on, wide=0, up=0
   for(const [i,[w,h,d,c]] of floorsOf.entries()) {
@@ -129,7 +129,7 @@ function market(ctx,s) {
   s.block(0xf0e3c8,0,.12,9,56,.3,15); s.block(steel,-13,14.4,-15,20,2,12); s.at()
   signs.add({w:27,h:7.4,at:at(15.4,19.6,.7),yaw,px:20,plate:'#2f5fa0',rim:'#fff6e4',lines:[{text:"WOOLY'S",color:'#fff6e4',font:'round',size:.62},{text:'THE FRESH SHEEPLE',color:'#ffd23f',size:.2}]}); s.at(...at(0,0,0),yaw); s.block(0x274f86,15.4,19.6,0,28,8.4,1); s.at()
   boards.add({at:at(13,14.2,.8),yaw,w:31,h:3,seconds:1,art:book(110,11,T,(g,f)=>{ const [a,c]=f<1?['SPECIALS','#ffd23f']:f<6?['PRICES SHORN','#b9f47a']:f<8?['BRRRRR','#9ff0e8']:f<13?['GROWING BACK','#ffd23f']:['AGAIN!','#ff8fb1']; g.text(a,'middle',2,c,1) })})
-  const crew=crewOf(ctx,{name:"Wooly's",at:at(-13,15.4,-9),yaw,reach:[6,6,6,38]}), pink=0xf2c4b2, face=0x3a2f3c
+  const crew=crewOf(ctx,{name:"Wooly's",at:at(-13,15.4,-9),yaw}), pink=0xf2c4b2, face=0x3a2f3c
   // The sheep stands on a round of turf and shows the racers its better side.
   const show1=crew.joint({at:[-1,2.6,0],turn:[0,-.42,0]}); crew.part(q=>{ q.drum(0x5fae4a,0,-2.4,0,11,10.4,2.4,14); q.drum(0x8a6a4a,0,-4,0,11.2,11,1.8,14) },{on:show1})
   const ewe=crew.joint({on:show1,at:[0,5.4,0]}); crew.part(q=>{ q.ball(pink,0,2.6,0,4.2,10,7,3.6); q.ball(pink,-4,2.8,0,3.6,9,6,3.2); q.ball(pink,4,2.8,0,3.4,9,6,3.1); for(const x of [-5,4.6])for(const k of both)q.beam(face,[x,0,k*1.9],[x,-5.2,k*2],1.1) },{on:ewe})
@@ -163,7 +163,7 @@ function gym(ctx,s) {
   s.at(...at(0,0,0),yaw); s.block(0xb82f63,0,13.4,.3,34.4,5,1); s.at()
   signs.add({w:33,h:4.5,at:at(0,13.4,.84),yaw,px:20,plate:'#e23f7d',lines:[{text:'MUCHO MACHO TACO',color:'#fff2b8',font:'wide',size:.72}]})
   boards.add({at:at(0,8.2,4.9),yaw,w:20,h:2.4,seconds:3,art:book(92,11,3,(g,f)=>g.text(['EXTRA CHEESE','EXTRA REPS','NO PAIN NO JALAPENO'][f],'middle',2,['#ffd23f','#b9f47a','#ff8fb1'][f],1))})
-  const crew=crewOf(ctx,{name:'Mucho Macho Taco',at:at(0,15.2,-10),yaw,reach:[0,10,0,28]}), body=crew.joint(), shell=0xf2b13c, crust=0xd8902c, R=8.4
+  const crew=crewOf(ctx,{name:'Mucho Macho Taco',at:at(0,15.2,-10),yaw}), body=crew.joint(), shell=0xf2b13c, crust=0xd8902c, R=8.4
   const half=z=>Array.from({length:13},(_,i)=>[R*cos(PI*i/12),R*1.02*sin(PI*i/12)])
   crew.part(q=>{
     // Two shells with a salad between them, folded at the bottom.
@@ -214,7 +214,7 @@ function carpark(ctx,s) {
   signs.add({w:36,h:6.4,at:at(-8,n*H+6.4,11.4),yaw:PI/2,back:.8,px:18,plate:'#2b3560',rim:'#ff7a45',lines:[{text:'STACK OVERPARK',color:'#fff6e4',size:.62},{text:'SOMEBODY ASKED THIS IN 2009',color:'#ff9a6a',size:.2}]}); s.at(x,y,z,PI/2); for(const k of both)s.beam(steel,[-8+k*14,n*H,11],[-8+k*14,n*H+4,11],.6,.6,false); s.at()
   boards.add({at:at(-8,n*H-1.6,11.7),yaw:PI/2,w:27,h:3.2,seconds:2.2,art:book(110,12,3,(g,f)=>g.text(['LEVEL 404','SPACE NOT FOUND','TRY LEVEL 403'][f],'middle',2,['#ffd23f','#ff6b5a','#b9f47a'][f],1))})
   // Up, once across the roof, down through the dark ramp inside, and up again.
-  const crew=crewOf(ctx,{name:'Still looking for a space',at:[x,y,z],yaw:PI/2,reach:[2,16,-4,42]}), up=[]
+  const crew=crewOf(ctx,{name:'Still looking for a space',at:[x,y,z],yaw:PI/2}), up=[]
   for(let i=6;i<=steps;i+=2)up.push(ramp(i,9.6,.2)); const top=n*H+.15, way=route([...up,[10,top,-4],[4,top,-13],[-26,top,-13],[-28,top,-4],[-24,top,1.4],[6,top,1.4],[8,top-2,-6],[2,top-8,-10],[0,6,-10],[4,.4,-8],[13,.4,-14],[24,.6,-19.6],[36,.4,-9]])
   const hunter=crew.part(q=>{ car(q,0,0,0,0,0x46a5d8,2,.86); q.block('#ffb13d',1.6,1.5,-4.2,.7,.4,.2) })
   crew.finish()

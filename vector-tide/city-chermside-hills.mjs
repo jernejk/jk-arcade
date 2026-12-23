@@ -75,7 +75,7 @@ function street(ctx) {
   signs.add({w:17.4,h:4.2,at:gig(0,13.6,-4.24),yaw:byaw,px:20,plate:'#4b2f73',lines:[{text:'THE MERGE CONFLICTS',color:'#ffd23f',font:'wide',size:.4},{text:'LIVE. SORRY.',color:'#9ff0e8',size:.28}]})
   ctx.place(s,0,0,0)
 
-  const crew=crewOf(ctx,{name:'Street',at:[...at(48)],reach:[0,8,0,111]}), base=at(48), rel=([x,y,z])=>[x-base[0],y-base[1],z-base[2]]
+  const crew=crewOf(ctx,{name:'Street',at:[...at(48)]}), base=at(48), rel=([x,y,z])=>[x-base[0],y-base[1],z-base[2]]
   const cones=both.flatMap(k=>[4.1,8].map(y=>crew.part(q=>{ q.wheel(0x57526e,0,0,0,1,.16,9,'z',0x6a6484); q.wheel(gold,0,0,.1,.36,.12,7,'z') },{at:rel(gig(k*7,y-.3,-.74)),turn:[0,byaw,0]})))
   const notes=Array.from({length:7},(_,i)=>crew.part(q=>{ const c=['#ffd23f','#ff7aa8','#7fe9e0'][i%3]; q.ball(c,0,0,0,.5,6,4,.4); q.beam(c,[.42,0,0],[.42,2.1,0],.18,.18); if(i%2)q.beam(c,[.42,2,0],[1.2,1.5,0],.2,.3); else { q.beam(c,[.42,2,0],[1.9,2.2,0],.2,.4); q.beam(c,[1.9,.2,0],[1.9,2.2,0],.18,.18); q.ball(c,1.5,.2,0,.5,6,4,.4) } }))
   const howl=dog(crew,crew.joint({at:rel(at(3,8.6)),turn:[0,byaw+PI-.4,0]}),{coat:0xf3e2c4,saddle:0xb9764a,ears:'down',size:.95})
@@ -179,7 +179,7 @@ function hospital(ctx) {
 
   // ── The helicopter: it lands, somebody unloads a cake, and it leaves ──
   // The clock starts with the cake on its way to the door, for everybody without motion.
-  const T=42, clock=time=>beat(time,T,20.4/T)*T, pad=at(px,high+.3,pz), crew=crewOf(ctx,{name:'Helicopter',at:pad,reach:[0,26,-10,218]}), all=crew.joint(), body=0xfff3df
+  const T=42, clock=time=>beat(time,T,20.4/T)*T, pad=at(px,high+.3,pz), crew=crewOf(ctx,{name:'Helicopter',at:pad}), all=crew.joint(), body=0xfff3df
   crew.part(q=>{
     q.hull(body,[[-1.9,1.3,-3.4],[1.9,1.3,-3.4],[2.1,1.3,2.4],[-2.1,1.3,2.4]],[[-1.5,5,-2.6],[1.5,5,-2.6],[1.7,5,1.4],[-1.7,5,1.4]]); q.hull(0x3f7f99,[[-1.95,1.6,2.4],[1.95,1.6,2.4],[1,1.8,4.9],[-1,1.8,4.9]],[[-1.55,4.9,1.4],[1.55,4.9,1.4],[.8,3.4,4.2],[-.8,3.4,4.2]])
     q.hull(coral,[[-.8,3,-10.6],[.8,3,-10.6],[1.5,2.2,-3.2],[-1.5,2.2,-3.2]],[[-.5,4.2,-10.6],[.5,4.2,-10.6],[1.3,4.9,-3],[-1.3,4.9,-3]]); q.wheel(coral,0,4,-11.4,2,.7,10,'x',navy); q.block(coral,0,6,-10.8,.5,2.6,1.8)

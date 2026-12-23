@@ -12,7 +12,7 @@ const cream=0xfff6e4, gold=0xffc13d, navy=0x2b3560, steel=0xaeb6c4, ink=0x241c2c
 // ── .25–.31 Cloud storage ───────────────────────────────────────────────────
 // The children in Fort Knots have caught one. It is not happy, but it is backed up.
 function cloud(ctx) {
-  const A=[662.4,71,-457.2], C=[696,93,-484], crew=crewOf(ctx,{name:'Cloud storage',at:C,reach:[-8,-12,8,48]}), rel=p=>p.map((v,i)=>v-C[i])
+  const A=[662.4,71,-457.2], C=[696,93,-484], crew=crewOf(ctx,{name:'Cloud storage',at:C}), rel=p=>p.map((v,i)=>v-C[i])
   // It looks between the two ways the road comes at it.
   const tug=crew.joint(), soft=crew.joint({on:tug,turn:[0,-1,0]})
   crew.part(q=>{ for(const [x,y,z,r,c] of [[0,1,0,8.6,0xfff6f4],[-9,-.6,1,6.6,0xffeef0],[9.4,0,-.4,7,0xfff2ee],[-4.6,5.6,-1.4,6.2,0xffffff],[5,6.4,-1.8,6.6,0xfff8f6],[15.6,-2.4,.4,4.4,0xf6e0ea],[-15.4,-2.8,.8,4.2,0xf6e0ea]])q.ball(c,x,y,z,r,8,4,r*.8) },{on:soft})
@@ -45,7 +45,7 @@ function proposal(ctx,s) {
   const {land}=ctx, C=[940,88,-560], k=.9, part=18*k, high=8.2, coral=0xff6b4a, plum='#3a1c52', red='#d92b48'
   // Two straights that the road sees side on, and a turn at each end.
   const A=25, R=26, way=route(both.flatMap(end=>Array.from({length:8},(_,i)=>{ const a=(i/7-.5)*PI, l=-end*(A+R*cos(a)), o=-end*R*sin(a); return [l*.52+o*.854,0,l*.854-o*.52] })))
-  const crew=crewOf(ctx,{name:'Will you merge me?',at:C,reach:[0,0,0,68]}), plane=crew.joint(), flags=[0,1,2].map(()=>crew.joint())
+  const crew=crewOf(ctx,{name:'Will you merge me?',at:C}), plane=crew.joint(), flags=[0,1,2].map(()=>crew.joint())
   crew.part(q=>{
     q.hull(0x2a86d1,[[-1.6,-1.7,-3.6],[1.6,-1.7,-3.6],[1.6,-1.7,3.6],[-1.6,-1.7,3.6]],[[-2,1.1,-4],[2,1.1,-4],[2,1.1,4],[-2,1.1,4]]); q.block(0xfff6ee,0,1.7,0,4.4,1.2,8.5)
     q.block(coral,0,-.2,.6,17,.45,3.6); q.block(coral,0,3.6,-3.7,.5,3.4,2.2); q.block(coral,0,1.2,-5,7,.4,2); for(const e of both) { q.block(cream,e*7.2,-.2,.6,2,.55,3.7); q.beam(steel,[e*2.3,1.4,0],[e*2.3,3.6,-.6],.3,.3,false) }
@@ -98,7 +98,7 @@ function surprise(ctx,s) {
     for(const k of both)s.beam(wood,at(k*7.6,-1.5,R+3.4),at(k*7.6,7,R+3.4),.7,.7,false)
     signs.add({w:20,h:6,at:at(off,5.4,R+3.9),yaw,back:.8,px:13,plate:'#7a1f3a',rim:'#ffd23f',lines:[{text:'THE BIG SURPRISE',color:'#ffe9a8',font:'round',size:.42},{text:'UNVEILING SOON. NO PEEKING.',color:'#ffffff',size:.19}]})
   }
-  const crew=crewOf(ctx,{name:'The Big Surprise',at:[X,Y+3.3,Z],reach:[0,14,0,20]}), turn=crew.joint({turn:[0,-2.1,0]})
+  const crew=crewOf(ctx,{name:'The Big Surprise',at:[X,Y+3.3,Z]}), turn=crew.joint({turn:[0,-2.1,0]})
   const legs=both.map(k=>crew.part(q=>{ q.beam(0x6a4a58,[0,0,0],[0,6,0],1,1,false); for(const a of [-.5,0,.5])q.beam(0x6a4a58,[0,.35,0],[3.4*sin(a),.25,3.4*cos(a)],.8,.6,false); q.beam(0x6a4a58,[0,.35,0],[0,.25,-1.8],.7,.6,false) },{on:turn,at:[k*2.7,0,.2]}))
   // The sheet hangs in folds: every second edge lies a little deeper and in shade.
   const rings=[[2.6,8.6,7],[8,7,6],[12.6,6.4,5.7],[16.4,4.6,4.2],[19,2.8,2.6],[21.4,3.5,3.4],[24,3.1,3],[25.7,1.3,1.3]]
@@ -146,7 +146,7 @@ function payload(ctx,s) {
   for(let i=0;i<5;i++)s.quad(i%2?cream:0xff6b4a,2.6,4.9,-2.5+i,2.6,4.9,-1.5+i,4.4,3.9,-1.5+i,4.4,3.9,-2.5+i)
   s.at(); { const p=path(-8.6,-46); shrub(s,...p,3); shrub(s,p[0]-3,p[1],p[2]-2.6,2.4,0x74a852) }
 
-  const T=18, crew=crewOf(ctx,{name:'Payload too large',at:[g.x,g.y,g.z],yaw,reach:[0,5,-16,37]}), bird=crew.joint(), pink=0xff5f9f, rose=0xff86b6
+  const T=18, crew=crewOf(ctx,{name:'Payload too large',at:[g.x,g.y,g.z],yaw}), bird=crew.joint(), pink=0xff5f9f, rose=0xff86b6
   // One skin over rings of [y, z, climb, half width, half height].
   const skin=(q,rings,n)=>{ const p=([y,z,up,a,b],i)=>{ const w=(i+.5)*TAU/n, r=b*sin(w); return [a*cos(w),y+r*cos(up),z-r*sin(up)] }; for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++)q.face((i+j)%2?pink:rose,p(rings[j-1],i),p(rings[j-1],i+1),p(rings[j],i+1),p(rings[j],i)); fan(q,rose,Array.from({length:n},(_,i)=>p(rings.at(-1),i))) }
   const fan=(q,tone,p)=>{ for(let i=1;i<p.length-1;i++)q.face(tone,p[0],p[i],p[i+1]) }
@@ -203,7 +203,7 @@ function lotion(ctx,s) {
   const {land,signs}=ctx, X=709, Z=-112, Y=land.ground(X,Z)+4, yaw=-2.95, at=frame(X,Y,Z,yaw)
   s.at(X,Y,Z,yaw); s.block(0xc98f5e,1,-2.9,4,34,6.4,28,false); s.tiles(0xf3e0c4,[-15.6,.32,17.6],[33.2,0,0],[0,0,-27.2],7,5,0xeccfa8); for(let i=0;i<3;i++)s.block(0xb07a4c,-6.5,-.9-1.3*i,18.7+1.4*i,8,1.3,1.6,false); s.at()
   signs.add({w:13.4,h:10.8,at:at(0,9.6,6.2),yaw,back:12.4,px:16,plate:'#1f5fb0',rim:'#ffffff',lines:[{text:'SPF 404',color:'#ffd23f',font:'wide',size:.3},{text:'SUN NOT FOUND',color:'#ffffff',size:.14},{text:'APPLY EVERY 7 SECONDS',color:'#8ff0e4',size:.08}]})
-  const T=7, crew=crewOf(ctx,{name:'SPF 404',at:[X,Y+.3,Z],yaw,reach:[0,13,5,24]}), flask=crew.joint(), k=[1.5,1.18,.96], G=1.18
+  const T=7, crew=crewOf(ctx,{name:'SPF 404',at:[X,Y+.3,Z],yaw}), flask=crew.joint(), k=[1.5,1.18,.96], G=1.18
   crew.part(q=>{ q.drum(0xffb52e,0,0,0,5.7,6,14,12,0,0); q.drum(0xffc94f,0,14,0,6,3.1,2.8,12,0,1); q.drum(0xffffff,0,1,0,5.85,5.85,.7,12,0,0) },{on:flask}).scale.set(...k)
   crew.part(q=>{ q.drum(0xffffff,0,16.8,0,2.5,2.5,.8,10,0,1); q.drum(0x2f7fd6,0,17.5,0,3,2.8,2.6,10,0,1); q.hull(0x2f7fd6,[[-1,19.9,-1.6],[1,19.9,-1.6],[1,19.9,4.4],[-1,19.9,4.4]],[[-1,21.2,-1.6],[1,21.2,-1.6],[.8,20.9,4.6],[-.8,20.9,4.6]]) },{on:flask}).scale.setScalar(G)
   const blob=crew.part(q=>q.ball(0xffffff,0,0,0,1.3,8,5),{at:[0,20.2*G,5]}), hat=crew.part(q=>{ q.ball(0xffffff,0,0,0,1.5,8,4,.7); for(const [a,l] of [[.4,1.5],[2.3,1.1],[4.1,1.8]])q.beam(0xffffff,[1.05*cos(a),0,1.05*sin(a)],[1.2*cos(a),-l,1.2*sin(a)],.5,.5) },{at:[-3,4.9,14]})
@@ -253,7 +253,7 @@ function stack(ctx,s) {
   const top=Y+LOW+4*UP-2.6; s.at(X,top,Z,PI/2); tinRoof(s,tins[0],W/2+1.6,0,-D/2-2.6,D/2+2.6,6.6); s.at(); for(const k of both)s.beam(steel,[X,top+3,Z+k*7],[X,top+9,Z+k*7],.6,.6,false)
   signs.add({w:27,h:6.4,at:[X+.4,top+11,Z],yaw:PI/2,back:.8,px:13,plate:'#0f3d4a',rim:'#8ff0e4',lines:[{text:'FULL STACK LIVING',color:'#ffffff',font:'wide',size:.42},{text:'LOREM IPSUM REALTY. DOLOR SIT RENT.',color:'#8ff0e4',size:.17}]})
   // Somebody rents both upper floors, more or less.
-  const crew=crewOf(ctx,{name:'Full stack',at:[X,Y,Z],reach:[0,28,0,34]}), coat=0xb0693a, mane=0x3a2430, beasts=sides.map(yaw=>{
+  const crew=crewOf(ctx,{name:'Full stack',at:[X,Y,Z]}), coat=0xb0693a, mane=0x3a2430, beasts=sides.map(yaw=>{
     const f=frame(0,0,0,yaw), front=crew.joint({at:f(-6,LOW+3*UP+3.4,D/2+.4),turn:[0,yaw,0]}), rear=crew.joint({at:f(-6,LOW+2*UP+3,D/2+.2),turn:[0,yaw,0]})
     crew.part(q=>{ q.hull(coat,[[-1.1,-1.2,-.6],[1.1,-1.2,-.6],[1,-1,2.4],[-1,-1,2.4]],[[-.9,2.4,1],[.9,2.4,1],[.8,2.2,3.4],[-.8,2.2,3.4]]); q.block(mane,0,1.8,.9,.6,3.8,.8,false) },{on:front})
     const head=crew.part(q=>{ q.hull(coat,[[-1,-.9,-.9],[1,-.9,-.9],[.75,-1.1,3.9],[-.75,-1.1,3.9]],[[-1,1.4,-.8],[1,1.4,-.8],[.7,.4,3.9],[-.7,.4,3.9]]); q.hull(0xf0d2b4,[[-.8,-1.2,3.2],[.8,-1.2,3.2],[.75,-1.1,4.6],[-.75,-1.1,4.6]],[[-.75,.5,3.2],[.75,.5,3.2],[.65,.3,4.5],[-.65,.3,4.5]]); q.face(mane,[-.5,1.45,-.8],[.5,1.45,-.8],[.4,.9,1.7],[-.4,.9,1.7]); for(const k of both) { q.hull(coat,[[k*.8-.3,1.3,-.7],[k*.8+.3,1.3,-.7],[k*.8+.3,1.3,-.2],[k*.8-.3,1.3,-.2]],[[k*.9-.05,2.6,-.5],[k*.9+.05,2.6,-.5],[k*.9+.05,2.6,-.4],[k*.9-.05,2.6,-.4]]); q.block(cream,k*.95,.6,.9,.2,.8,.8); q.block(ink,k*1.04,.55,1.05,.16,.5,.44) } },{on:front,at:[0,3,2.6]})

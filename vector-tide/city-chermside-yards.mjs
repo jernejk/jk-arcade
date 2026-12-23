@@ -93,7 +93,7 @@ export function yards(ctx) {
   ctx.place(s,0,0,0); ctx.place(far,0,0,0)
 
   // ── What moves ──────────────────────────────────────────────────────────────
-  const O=[930,30,125], crew=crewOf(ctx,{name:'Backyards',at:O,reach:[0,14,4,135]}), rel=p=>[p[0]-O[0],p[1]-O[1],p[2]-O[2]]
+  const O=[930,30,125], crew=crewOf(ctx,{name:'Backyards',at:O}), rel=p=>[p[0]-O[0],p[1]-O[1],p[2]-O[2]]
   // The clothes line. It was never only for clothes.
   const hoist=crew.part(q=>{
     const R=8.4, web=(r,y)=>{ for(let i=0;i<4;i++) { const a=i*TAU/4, b=a+TAU/4; q.beam(0xd9dde4,[r*cos(a),y,r*sin(a)],[r*cos(b),y,r*sin(b)],.14,.14,false) } }
@@ -225,7 +225,7 @@ function bowl(ctx) {
   s.at(...top,h.yaw); s.block(0xc9705a,0,-1.2,0,4.4,6,4.4); s.block(0xe08a70,0,2,0,5,.8,5); s.at()
   signs.add({w:15,h:4,at:h.at(-4,17.6,9.2),yaw:h.yaw,pitch:-.5,px:20,plate:'#fff3d6',lines:[{text:'STUCK SINCE DECEMBER',color:'#c8402f',size:.32},{text:'PLEASE SEND CARROTS',color:'#3f7f5a',size:.24}]})
   ctx.place(s,0,0,0)
-  const crew=crewOf(ctx,{name:'Visitor in a chimney',at:top,yaw:h.yaw,reach:[0,5,0,9]})
+  const crew=crewOf(ctx,{name:'Visitor in a chimney',at:top,yaw:h.yaw})
   const legs=both.map(k=>{ const hip=crew.joint({at:[k*.95,2.2,0]}); crew.part(q=>q.beam(0xd8362e,[0,0,0],[0,3.2,0],1.25),{on:hip}); const knee=crew.joint({on:hip,at:[0,3.2,0]}); crew.part(q=>{ q.beam(0xd8362e,[0,0,0],[0,2.6,0],1.1); q.block(cream,0,2.7,0,1.6,.6,1.6); q.block(0x2a2633,0,3.8,0,1.3,1.7,1.3); q.block(0x2a2633,0,4.5,.6,1.3,.8,2.3) },{on:knee}); return [hip,knee] })
   crew.finish()
   stage(ctx,{at:top,near:210,far:380,shade:100,cast:[crew],act(t) { const kick=.35+.65*ease(0,1,beat(t,7))*(1-ease(3.4,4.4,beat(t,7)*7)); legs.forEach(([hip,knee],i)=>{ const a=t*3.1+i*PI; hip.rotation.x=.5*kick*sin(a); hip.rotation.z=(i?-1:1)*.16; knee.rotation.x=-.6-.55*kick*cos(a) }) }})
@@ -248,7 +248,7 @@ function warning(ctx) {
   const tree=at(9.6,0,-5); plant(s,land,[['g',tree[0],tree[2],31]],7)
   s.beam(0xead9c6,at(9.6,14,-5),at(3.6,19.4,-2.4),.9,.9,false)
   ctx.place(s,0,0,0)
-  const crew=crewOf(ctx,{name:'Drop bear',at:at(3.4,0,-1),yaw,reach:[0,11,0,17]}), fur=0x9aa0ae
+  const crew=crewOf(ctx,{name:'Drop bear',at:at(3.4,0,-1),yaw}), fur=0x9aa0ae
   const bear=crew.joint(), trunk=crew.part(q=>{ q.ball(fur,0,1.5,0,1.35,8,5,1.6); q.ball(cream,0,1.3,.5,1,7,4,1.2) },{on:bear})
   const head=crew.part(q=>{ q.ball(fur,0,1,0,1.35,8,5,1.2); for(const k of both) { q.ball(fur,k*1.35,1.9,-.1,.75,7,4,.75); q.ball(cream,k*1.35,1.9,.25,.46,6,3,.46); q.block(0x201b26,k*.55,1.2,1.2,.26,.36,.16) } q.block(0x2c2630,0,.8,1.4,.5,.8,.36); q.beam(gold,[-.9,1.62,1],[.9,1.62,1],.5,.2) },{on:trunk,at:[0,2.5,.2]})
   const arms=both.map(k=>crew.part(q=>q.beam(fur,[0,0,0],[k*.4,2,.2],.75),{on:trunk,at:[k*1.1,2.2,0]}))

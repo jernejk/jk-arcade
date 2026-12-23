@@ -68,7 +68,7 @@ function funRun(ctx) {
     act(t,crowd) { for(let i=0;i<3;i++) { const d=run.length*(.03+.31*i)+t*(4.7+.35*i), at=run.at(d,3); crowd.stand(crowd.actors[i],at.x,at.y,at.z,at.yaw,'jog',crowd.steps('jog',d,2.9),2.9) } }})
 
   // Number 0001 set off in March.
-  const from=land.edge(.2955,-1,4.9), snail=crewOf(ctx,{name:'Number 0001',at:from.at,reach:[14,2,0,47]}), way=[]
+  const from=land.edge(.2955,-1,4.9), snail=crewOf(ctx,{name:'Number 0001',at:from.at}), way=[]
   for(let p=.2955;p<.3165;p+=.002)way.push(land.edge(p,-1,4.9).at)
   const path=route(way,false), all=snail.joint(), shell=snail.joint({on:all,at:[0,1.1,-.3]})
   snail.part(q=>{
@@ -126,7 +126,7 @@ function fort(ctx) {
   s.at()
   ctx.place(s,0,0,0)
 
-  const crew=crewOf(ctx,{name:'Fort',at:[X,Y,Z],yaw,reach:[4,12,4,46]})
+  const crew=crewOf(ctx,{name:'Fort',at:[X,Y,Z],yaw})
   const flags=towers.map(([x,,,top],i)=>[0,1].map(j=>crew.part(q=>two(q,j?cream:roofs[i],[0,-1,0],[0,-1,2.2],[0,1,2.2],[0,1,0]),{at:[x,top+4.4,towers[i][1]]})))
   const bucket=crew.part(q=>{ q.drum(red,0,-3.6,0,1.7,2.5,4.6,9); q.drum(cream,0,-.6,0,2.42,2.52,.6,9,0,0); q.drum(0x58c4e8,0,.6,0,2.4,2.4,.24,9) },{at:[0,13.6,9.6]})
   const water=crew.part(q=>{ for(const [a,b] of [[-1.7,0x7fdcf5],[0,0xb8f0ff],[1.7,0x7fdcf5]])q.hull(b,[[a-.8,-1,-.5],[a+.8,-1,-.5],[a+.6,-1,.5],[a-.6,-1,.5]],[[a-.8,0,-.3],[a+.8,0,-.3],[a+.8,0,.3],[a-.8,0,.3]]) },{at:[0,13,12]})
@@ -168,7 +168,7 @@ function fort(ctx) {
 
 // ── Kite hill ───────────────────────────────────────────────────────────────
 function kites(ctx) {
-  const {land}=ctx, X=772, Z=-684, Y=land.ground(X,Z), crew=crewOf(ctx,{name:'Kites',at:[X,Y,Z],reach:[0,34,10,90],size:3000})
+  const {land}=ctx, X=772, Z=-684, Y=land.ground(X,Z), crew=crewOf(ctx,{name:'Kites',at:[X,Y,Z],size:3000})
   // [who holds it: x, z; where it flies: x, y, z; size; colours; shape]
   const list=[[-30,20,-44,46,4,1.5,[red,gold,cream],'diamond'],[-14,30,-10,58,-2,1.15,[teal,cream,0xff8fb1],'diamond'],[8,26,20,42,14,1.2,[0x8f6bd0,gold,teal],'dragon'],
     [24,18,44,54,6,1.3,[0xff8a2f,cream,0x3b6bd0],'delta'],[-44,4,-66,34,16,1.05,[0x3fb58a,gold,red],'delta']]
@@ -280,7 +280,7 @@ function hollow(ctx) {
   q.at(); bunting(q,land.on(690,-486,9),land.on(712,-506,10),12,[red,gold,teal,0xff8fb1])
   signs.add({w:15,h:4.2,at:[...land.on(708,-489,10.4)],yaw:-1.2,back:.3,px:8.6,plate:'#fff3d6',lines:[{text:'HAPPY 1000TH!',color:'#d8433c',size:.48},{text:'(IN BINARY)',color:'#2c6fae',size:.26}]})
   ctx.place(q,0,0,0)
-  const bash=crewOf(ctx,{name:'Bug piñata',at:[P[0],py,P[1]],yaw,reach:[0,6,0,22]}), rope=bash.joint({at:[2.4,13,-1]})
+  const bash=crewOf(ctx,{name:'Bug piñata',at:[P[0],py,P[1]],yaw}), rope=bash.joint({at:[2.4,13,-1]})
   bash.part(m=>m.beam(cream,[0,0,0],[0,-4.6,0],.14,.14,false),{on:rope})
   // A bug, because everyone in this family works in software.
   const bug=bash.part(m=>{ m.ball(0xff5a9a,0,0,0,1.7,8,5,1.5); m.block(0x2c2b45,0,.1,0,.2,3.1,3.2); m.ball(0x2c2b45,0,.2,1.7,.95,7,4); for(const k of both) { m.block(cream,k*.42,.55,2.5,.42,.5,.2); m.beam(0x2c2b45,[k*.3,1,2],[k*.9,2,2.6],.12,.12,false); for(let i=0;i<3;i++)m.beam(gold,[k*1.3,-.7,-1+i],[k*2.4,-1.9,-1.1+i],.18,.18,false); m.drum(cream,k*.8,.9,-.4,.36,.3,.5,6) } },{on:rope,at:[0,-6,0]})
@@ -309,7 +309,7 @@ function hollow(ctx) {
 
   // ── Ducks, down the creek and back up along the bank ──
   const swim=route([...creek.slice(1).map(([x,z])=>land.on(x,z,.5)),[800,pond+.5,-420],[790,pond+.5,-414],...[...creek].reverse().slice(1).map(([x,z])=>land.on(x-7,z+5,.1))])
-  const ducks=crewOf(ctx,{name:'Creek ducks',at:[745,land.ground(745,-478),-478],reach:[0,0,0,95],size:1600}), base=[745,land.ground(745,-478),-478]
+  const ducks=crewOf(ctx,{name:'Creek ducks',at:[745,land.ground(745,-478),-478],size:1600}), base=[745,land.ground(745,-478),-478]
   const flock=Array.from({length:6},(_,i)=>{ const k=i?.62:1.15, c=i?0xffd23f:0x9a6a45; const n=ducks.part(m=>{ m.hull(c,[[-.6,0,-1],[.6,0,-1],[.6,0,.8],[-.6,0,.8]],[[-.5,1,-1.5],[.5,1,-1.5],[.5,.9,.8],[-.5,.9,.8]]); m.block(i?c:0x2f7a58,0,1.5,.8,.7,.9,.8); m.block(0xff9a2f,0,1.4,1.4,.4,.2,.6); for(const j of both)m.block(0x231a22,j*.34,1.65,1,.1,.18,.18) }); n.scale.setScalar(k); return n })
   ducks.finish()
   stage(ctx,{at:base,near:190,far:330,shade:70,cast:[ducks],act(t) {
@@ -317,7 +317,7 @@ function hollow(ctx) {
   }})
 
   // ── Dogs ──
-  const pack=crewOf(ctx,{name:'Dog park',at:[D[0],land.ground(...D),D[1]],reach:[0,2,0,36]}), dy=land.ground(...D)
+  const pack=crewOf(ctx,{name:'Dog park',at:[D[0],land.ground(...D),D[1]]}), dy=land.ground(...D)
   const gang=[['up',0xc98a4a,0x4a3430,1],['down',0xf3e2c4,0xd9a35c,.85],['down',0xf7f2e6,0x2a2730,1],['up',0x4a4650,0x23222c,.55],['up',0xe0a860,0x8a5a3a,.7]].map(([ears,coat,saddle,size])=>dog(pack,pack.joint(),{ears,coat,saddle,size}))
   const disc=pack.part(m=>m.drum('#ff6a3c',0,0,0,.9,.7,.24,9))
   pack.finish()

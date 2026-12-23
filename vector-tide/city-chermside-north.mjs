@@ -200,7 +200,7 @@ function servo(ctx,s) {
   car(s,...at(.6,.1,5.4),yaw+PI/2,0xf7f2e6,0,1.05)
   signs.add({w:22,h:3,at:at(0,8.6,-8.2),yaw,px:20,plate:'#1f4f8f',lines:[{text:'PIES. ICE. ADVICE.',color:'#fff6e4',size:.62}]})
   pole(ctx,s,{x:at(23,0,9)[0],y,z:at(23,0,9)[2],yaw:yaw-.25},12,15,14,{plate:'#1f4f8f',rim:'#ffb13d',lines:[{text:'SERVO',color:'#ffd23f',font:'wide',size:.2},{text:'MOTOR',color:'#fff6e4',font:'wide',size:.2},{text:'E10    1.618',color:'#b9f47a',font:'mono',size:.13,width:.84},{text:'DIESEL 2.718',color:'#b9f47a',font:'mono',size:.13,width:.84},{text:'PIE    3.142',color:'#ffb37a',font:'mono',size:.13,width:.84}]},2)
-  const crew=crewOf(ctx,{name:'Servo Motor',at:[x,y,z],yaw,reach:[2,8,0,28]}), roof=crew.part(q=>{ q.block(cream,0,0,0,30,1.5,16); q.block(orange,0,-.1,8.1,30.4,1.1,.4); q.block(orange,0,-.1,-8.1,30.4,1.1,.4); for(const k of both)q.block('#fff2cf',k*7,-.86,0,8,.2,5) }), legs=both.map(k=>crew.part(q=>{ q.drum(steel,0,-9,0,.55,.55,9,7) },{at:[k*12,11,0]}))
+  const crew=crewOf(ctx,{name:'Servo Motor',at:[x,y,z],yaw}), roof=crew.part(q=>{ q.block(cream,0,0,0,30,1.5,16); q.block(orange,0,-.1,8.1,30.4,1.1,.4); q.block(orange,0,-.1,-8.1,30.4,1.1,.4); for(const k of both)q.block('#fff2cf',k*7,-.86,0,8,.2,5) }), legs=both.map(k=>crew.part(q=>{ q.drum(steel,0,-9,0,.55,.55,9,7) },{at:[k*12,11,0]}))
   for(const k of both)crew.part(q=>q.drum(orange,k*12,0,0,1,1,6,8))
   const crane=arm(crew,{at:[12,2,3.4],a:7.4,b:7.4,upper:q=>{ q.beam(orange,[0,0,0],[0,7.4,0],1.5); q.wheel(0x3a3440,0,0,0,1.3,2,9,'x'); q.wheel(0x3a3440,0,7.4,0,1.1,1.9,9,'x') },fore:q=>{ q.beam(orange,[0,0,0],[0,7.2,0],1.1); q.block(cream,0,3.6,0,1.3,1.2,1.3) },hand:q=>{ q.wheel(0x3a3440,0,0,0,.8,1.5,8,'x'); for(const k of both)q.beam(steel,[k*.6,0,0],[k*.4,-1.5,0],.34); q.block(coral,0,-1.7,0,.8,.7,.8) }})
   const pie=crew.part(q=>{ q.drum(0xd9973f,0,0,0,.9,1.15,.7,9); q.drum(0xeeb45a,0,.7,0,1.2,.5,.35,9) }), cap=crew.joint({on:crane.end,at:[0,-1.4,0]}), cloth=crew.part(q=>q.block(0x8fdcff,0,-.7,0,2.6,.4,1.4),{on:cap})
@@ -223,7 +223,7 @@ export function north(ctx) {
   { const at=frame(2,25.3,-528,.05); for(const [i,[u,w,k]] of [[-1,24,1],[9,24,2],[16,24,1],[30,23,0],[37,23,3]].entries())car(a,...at(u,.1,w),.05+PI+(i%2?PI:0),carTones[(i*3+1)%8],k,1.12)
     const [x,y,z]=at(23,0,25); a.at(x,y,z,.05); a.block(0x8a93a5,0,1.6,0,4.2,1.4,6); a.beam(steel,[0,1.2,-3],[0,1.2,-5.4],.3); for(const k of both)a.wheel(ink,k*2.3,1,0,1,.6,8,'x',steel); a.beam(0xff7a45,[-.6,2.9,-5],[.8,2.9,5.6],1.5,.8); a.at() }
   const shoppers=shed(ctx,a); billabong(a,signs)
-  const big=crewOf(ctx,{name:'Bunyips Warehouse',at:pond,reach:[36,15,-12,66]}), feed=owner(big), party=sizzle(ctx,a,big)
+  const big=crewOf(ctx,{name:'Bunyips Warehouse',at:pond}), feed=owner(big), party=sizzle(ctx,a,big)
   // Every purchase over ten dollars ends with both hands in the air.
   const h=frame(54.5,25.5,-497,-.2), hands=both.map(k=>{ const [x,y,z]=h(k*7.4,23.4,-.6), wrist=big.joint({at:[x-pond[0],y-pond[1],z-pond[2]],turn:[0,-.2,0]}); big.part(q=>{ q.beam(k>0?0x2fa5a8:coral,[0,0,0],[0,5,0],2); q.block(cream,0,5.2,0,2.6,1,2.6); q.block(0xf2b48a,0,7.4,0,1.2,3.6,3.4); for(let i=0;i<4;i++)q.beam(0xf2b48a,[0,9,-1.3+i*.88],[0,11.6-.5*abs(i-1.4),-1.5+i*1],.86,.8); q.beam(0xf2b48a,[0,6.6,1.6],[k*-.2,8.4,3],.9) },{on:wrist}); return wrist })
   const clap=big.part(q=>{ for(let i=0;i<8;i++) { const u=i*TAU/8; q.beam(lemon,[2.4*cos(u),2.4*sin(u),0],[(i%2?4.4:5.6)*cos(u),(i%2?4.4:5.6)*sin(u),0],.5) } },{at:h(0,32,-.2).map((v,i)=>v-pond[i]),turn:[0,-.2,0]})
@@ -233,7 +233,7 @@ export function north(ctx) {
     feed(t,camera); party.swing(t)
     const u=beat(t,2.8)*2.8, k=1-ease(.9,1.25,u)*(1-ease(1.5,2.4,u)); hands.forEach((n,i)=>{ n.rotation.z=(i?1:-1)*(-.62+.5*k)*1; n.rotation.x=.08*sin(t*2+i) }); show(clap,pulse(u,1.22,1.3,1.4,1.7))
   }})
-  const small=crewOf(ctx,{name:'Buns and gnomes',at:corner,reach:[0,12,4,52]}), cow=dairy(ctx,b,small), staff=gnomes(ctx,b,small)
+  const small=crewOf(ctx,{name:'Buns and gnomes',at:corner}), cow=dairy(ctx,b,small), staff=gnomes(ctx,b,small)
   small.finish()
   stage(ctx,{at:[95,36,-512],near:240,far:420,shade:110,cast:[small],act(t,d,camera) { cow.act(t,camera); staff.act(t) }})
   pole(ctx,b,{x:94.5,y:25.6,z:-501,yaw:-.35},14,15,6.6,{plate:'#6b3a2a',rim:'#ffe9a8',lines:[{text:'SALTED HASH',color:'#ffe9a8',font:'round',size:.44},{text:'BREAKFAST. CANNOT BE REVERSED.',color:'#ffb37a',size:.17}]})

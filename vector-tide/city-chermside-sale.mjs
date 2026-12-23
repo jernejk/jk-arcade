@@ -65,7 +65,7 @@ function wall(ctx,s,crew,rel,{x,y,z}) {
 // ── The market ──────────────────────────────────────────────────────────────
 export function sale(ctx) {
   const {land,signs}=ctx, s=new Mason(12000), E=(p,out)=>land.edge(p,1,out), O=[78,10,114], rel=([x,y,z])=>[x-O[0],y-O[1],z-O[2]]
-  const crew=crewOf(ctx,{name:'Reboot sale',at:O,reach:[2,8,0,64]}), shows=wall(ctx,s,crew,rel,E(.9262,23))
+  const crew=crewOf(ctx,{name:'Reboot sale',at:O}), shows=wall(ctx,s,crew,rel,E(.9262,23))
   // Eight cars with their boots to the road. Something in there is pleased to see you.
   const cars=Array.from({length:8},(_,i)=>{ const e=E(.9322+.0051*i,17+(i%2)*1.2), van=i%3===1, k=1.18; return {...e,i,k,van,yaw:e.yaw+.1*sin(i*2.3),tone:carTones[(i*3+2)%8],high:(van?4.72:4.02)*k} })
   const lids=cars.map(({x,y,z,yaw,i,k,van,tone,high})=>{

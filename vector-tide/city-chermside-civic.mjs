@@ -61,7 +61,7 @@ function kennel(ctx) {
   for(const [u,w] of [[-40,31],[40,8],[14,31]]) { const p=at(u,0,w); bed(s,...p,6,4,yaw,[0xff5f7e,gold,cream]) }
   ctx.place(s,0,0,0)
 
-  const crew=crewOf(ctx,{name:'German Shepherd Club',at:at(0,0,0),yaw,reach:[0,16,4,73]})
+  const crew=crewOf(ctx,{name:'German Shepherd Club',at:at(0,0,0),yaw})
   const ears=both.map(k=>crew.part(q=>{ const e=k>0?[[-5.4,0],[5.6,-3.4],[3,11.4]]:[[-5.6,-3.4],[5.4,0],[-3,11.4]], n=k>0?[[-3,1.2],[3.8,-1],[2.4,8]]:[[-3.8,-1],[3,1.2],[-2.4,8]]; cut(q,dark,e,0,2.6,0x2c2226); cut(q,0xe79a86,n,1.4,.3) },{at:[k*8.4,26.4,-3]}))
   const eyes=both.map(k=>crew.part(q=>{ q.wheel(0x4a2a1c,0,0,0,1.42,.3,9,'z'); q.block('#ffffff',-.4,.6,.2,.6,.6,.1) },{at:[k*6,20.6,-.45]}))
   // It is a hot evening. The tongue is out.
@@ -142,7 +142,7 @@ function library(ctx) {
   for(const u of [-14,8])bed(s,...at(u,.3,30),7,4,yaw)
   ctx.place(s,0,0,0)
 
-  const crew=crewOf(ctx,{name:'Library',at:at(0,0,0),yaw,reach:[0,22,0,58]})
+  const crew=crewOf(ctx,{name:'Library',at:at(0,0,0),yaw})
   // Layers of the pop-up book. They stand up one after the other.
   const flaps=[[4,0x4f9a62,[[-12,0],[12,0],[12,3],[7,6],[2,3.4],[-4,7],[-9,3.6],[-12,5]]],[2,0xffd9a0,[[-5,0],[7,0],[7,8],[5.6,8],[5.6,10],[4,10],[4,8],[-1,8],[-1,11],[-3,13.6],[-5,11]]],[-.6,0xff8f6b,[[-11,0],[-6,0],[-6,9],[-8.5,13],[-11,9]]],[-2.4,0xfff3dc,[[-10,8],[10,8],[12,11],[8,14],[2,12.6],[-4,15],[-11,12]]]].map(([z,c,shape])=>crew.part(q=>cut(q,c,shape,0,.3,0xfff6e4),{at:[-27,1,7+z]}))
   // The hero of the story: a very small knight on a very large snail.
@@ -198,7 +198,7 @@ function depot(ctx) {
   signs.add({w:25,h:5,at:at(0,17,-4.5),yaw,px:20,lines:[{text:'TRAM MUSEUM',color:'#fff6df',size:.76}]})
   boards.add({at:at(20,12.4,26),yaw,w:17,h:5.6,seconds:2.6,art:book(60,20,4,(g,f)=>{ g.text('NEXT TRAM','middle',2,'#ffd23f',1); g.text(['1969','DELAYED','1969','SOON'][f],'middle',11,'#ff8a5a',1) })})
   ctx.place(s,0,0,0)
-  const crew=crewOf(ctx,{name:'The last tram',at:at(0,.4,0),yaw,reach:[0,6,14,44]}), tram=crew.joint(), body=0xf3e6cd, trim=0x7f3a34
+  const crew=crewOf(ctx,{name:'The last tram',at:at(0,.4,0),yaw}), tram=crew.joint(), body=0xf3e6cd, trim=0x7f3a34
   crew.part(q=>{
     q.block(trim,0,2.4,0,5.6,2.4,24); q.block(body,0,4,0,5.7,.9,24.2); q.block(0x3c5470,0,6,0,5.2,3.2,23.4); q.block(body,0,8,0,5.9,1,24.6); q.hull(0xd9dde4,[[-2.8,8.5,-12],[2.8,8.5,-12],[2.8,8.5,12],[-2.8,8.5,12]],[[-1.8,9.6,-10.6],[1.8,9.6,-10.6],[1.8,9.6,10.6],[-1.8,9.6,10.6]])
     for(const k of both) { for(let i=0;i<8;i++) { q.block(body,k*2.7,6,-11.6+i*3.32,.34,3.2,.44); if(i<7&&i!==3)q.block(i%2?'#ffd38a':0x4a6c8c,k*2.68,6,-9.94+i*3.32,.1,2.6,2.6) } q.block(0x5a2b28,k*2.72,4.4,0,.3,5.6,3); for(const w of [-7,-4.6,4.6,7])q.wheel(0x3a3546,k*1.8,.9,w,.9,.4,9,'x',steel) }

@@ -56,7 +56,7 @@ test('no machine reaches into the road, and none leaves the space it was given',
   const {camera,crews,at}=build(),check=roadClearance(course,{margin:1,floor:-.1}),times=moments(24)
   let faces=0,tight=['',0]
   for(const crew of crews) {
-    const shape=new Mesh(new BufferGeometry()),stand=new Group(),{index,boundingSphere:{center,radius}}=crew.geometry
+    const shape=new Mesh(new BufferGeometry()),stand=new Group(),{index}=crew.geometry
     stand.add(shape)
     for(const time of times) {
       beside(camera,crew)
@@ -72,7 +72,8 @@ test('no machine reaches into the road, and none leaves the space it was given',
       stand.updateMatrixWorld(true)
       faces+=check(stand)
       // The lens skips a crew when this ball is out of the picture. A helicopter that has
-      // flown out of it would vanish in front of everybody.
+      // flown out of it would vanish in front of everybody. It is measured on every update.
+      const {center,radius}=crew.geometry.boundingSphere
       let far=0
       for(let i=0;i<there.length;i++)if(there[i])far=Math.max(far,Math.hypot(xyz[i*3]-center.x,xyz[i*3+1]-center.y,xyz[i*3+2]-center.z))
       assert.ok(far<=radius+.05,when+' is '+(far-radius).toFixed(1)+' m outside')

@@ -56,7 +56,7 @@ function machine(ctx,s) {
   }
   // For everybody who looks up instead of ahead.
   signs.add({w:25,h:15,at:[0,roof[1]-.24,heart],yaw:0,pitch:PI/2,px:14,plate:'#ffe04a',rim:'#4b2f73',lines:[{text:'EYES ON',color:'#4b2f73',font:'wide',size:.32},{text:'THE ROAD',color:'#4b2f73',font:'wide',size:.32}]})
-  const crew=crewOf(ctx,{name:'Claw as a Service',at:roof,reach:[-2,14,0,32]}), home=[2.2,8.3,0]
+  const crew=crewOf(ctx,{name:'Claw as a Service',at:roof}), home=[2.2,8.3,0]
   const rail=crew.part(q=>{ q.block(steel,0,23.3,0,26,.9,1.5); for(const k of both)q.block(ink,k*12.4,23.3,0,1.2,1.5,2.8) }), trolley=crew.part(q=>q.block(gold,0,22.4,0,3.8,1.8,3.2)), rope=crew.part(q=>q.drum(ink,0,-1,0,.26,.26,1,6,0,0),{at:[0,21.6,0]}), hub=crew.joint({at:[0,18.8,0]})
   crew.part(q=>{ q.drum(coral,0,-.8,0,1.7,1.3,1.7,9); q.drum(cream,0,.8,0,.8,.5,.9,7) },{on:hub})
   const prongs=[0,1,2,3].map(i=>crew.part(q=>{ q.beam(steel,[0,0,0],[0,-1.9,2.1],.7,.5); q.beam(steel,[0,-1.7,2.1],[0,-4.4,1.3],.7,.5); q.beam(coral,[0,-4.2,1.4],[0,-5.1,.2],.6,.4) },{on:crew.joint({on:hub,turn:[0,PI/4+i*PI/2,0]}),at:[0,-.5,.9]}))
@@ -98,7 +98,7 @@ function escalators(ctx,s,k) {
   for(const x of lanes) { const y=high-rise-.05, z=top+run; s.quad(0x6d7488,x-1.15,y,z,x+1.15,y,z,x+1.15,y,top,x-1.15,y,top); s.quad(0x4b5166,x-1.15,y,top,x+1.15,y,top,x+1.15,high,top,x-1.15,high,top) }
   s.block(steel,-26.5,low-.03,foot+1.1,6.2,.16,2.2,false); s.block(cream,-26.4,high-.62,21,6.4,1.2,6); s.block(0x537091,-23.4,high+.66,21,.3,1.3,6); s.block(0x537091,-26,high+.66,18.2,5.2,1.3,.3); s.beam(tone,[-24.6,13.4,20.4],[-24.6,high-1.2,20.4],1,1,false)
   s.at()
-  const crew=crewOf(ctx,{name:k?'East escalators':'West escalators',at:[0,0,heart],yaw,reach:[-26.5,19,33.5,14]})
+  const crew=crewOf(ctx,{name:k?'East escalators':'West escalators',at:[0,0,heart],yaw})
   const belts=lanes.map(x=>crew.part(q=>{ for(let i=-1;i<steps-1;i++) { const y=low+i*rise-.02, z=foot-i*run; q.quad(0x6d7488,x-1.15,y,z,x+1.15,y,z,x+1.15,y,z-run,x-1.15,y,z-run); q.quad(0x4b5166,x-1.15,y-rise,z,x+1.15,y-rise,z,x+1.15,y,z,x-1.15,y,z); q.quad(lemon,x-1.15,y+.03,z,x+1.15,y+.03,z,x+1.15,y+.03,z-.22,x-1.15,y+.03,z-.22) } }))
   crew.finish()
   stage(ctx,{at:wing(k)(-26.5,19,33.5),near:170,far:320,shade:70,cast:[crew],act(t) { belts.forEach((n,i)=>{ const u=i?1-beat(t,TAKT):beat(t,TAKT); n.position.set(0,rise*u,-run*u) }) }})
@@ -130,7 +130,7 @@ function coffee(ctx,s) {
   signs.add({w:11.4,h:3.3,at:at(0,6.7,5.5),yaw,back:.3,px:26,plate:'#1d6e70',rim:'#fff2cf',lines:[{text:'HOT RELOAD',color:'#ffd23f',font:'round',size:.46},{text:'REFILLS WITHOUT GETTING UP',color:'#fff6e4',size:.24}]})
   // From the cup over the balcony to somebody who has not moved since eleven.
   const cup=at(0,12.4,0), lips=[-31.7,28.3,z+.2]; for(let i=0;i<8;i++) { const p=u=>[mix(cup[0],lips[0],u),mix(cup[1],lips[1],u)+1.4*sin(PI*u),mix(cup[2],lips[2],u)]; s.beam(i%2?0xffffff:0xe8445a,p(i/8),p((i+1)/8),.34,.34,false) }
-  const crew=crewOf(ctx,{name:'Hot Reload',at:[x,y,z],yaw,reach:[0,13,0,11]})
+  const crew=crewOf(ctx,{name:'Hot Reload',at:[x,y,z],yaw})
   const drink=crew.part(q=>q.drum(0x7a4526,0,0,0,2.42,2.42,.12,12)), pot=crew.part(q=>{ q.drum(coral,0,-2.2,0,2,1.4,3.6,10); q.drum(coral,0,1.4,0,1.5,.7,.6,10); q.ball(gold,0,2.3,0,.4,6,4); q.beam(coral,[-1.6,-.6,0],[-3.2,1.2,0],.7); q.tube(ink,[[1.7,.8,0],[3,.6,0],[2.9,-1.4,0],[1.9,-1.6,0]],.4) },{at:[3.4,16.4,0]}), stream=crew.part(q=>q.drum(0x8a5030,0,-1,0,.26,.34,1,6,0,0))
   crew.finish()
   air.steam(at(0,12.8,0),{rise:5,spread:1.6,size:2.2,puffs:6,seconds:3.6,color:'#fff1df',power:.4})
@@ -185,7 +185,7 @@ function sorting(ctx,s) {
   signs.add({w:58,h:9.6,at:at(0,37.6,-2),yaw,back:.8,px:18,plate:'#4b2f73',rim:'#ffd23f',lines:[{text:'MYER-BRIGGS',color:'#ffe9a8',font:'serif',size:.6},{text:'WE SORT CUSTOMERS BY TYPE',color:'#ff9ac0',size:.2}]})
   kinds.forEach(([word,,,deep],i)=>signs.add({w:12.6,h:2.8,at:at(bay(i),12.2,.8),yaw,px:20,plate:deep,lines:[{text:word,color:'#fff6e4',font:'mono',size:.74}]}))
   boards.add({at:at(bay(1),20.8,.7),yaw,w:12,h:9,seconds:1.25,art:book(30,22,8,(g,f)=>g.text(['7','42','3.1','404','-1','NaN','1957','8'][f],'middle',7,['#ffe04a','#b9f47a','#8ff0ff','#ff8fb1'][f%4],1))})
-  const crew=crewOf(ctx,{name:'Myer-Briggs',at:[x,y,z],yaw,reach:[0,17,2,34]}), U=bay(0)
+  const crew=crewOf(ctx,{name:'Myer-Briggs',at:[x,y,z],yaw}), U=bay(0)
   // A ball of string, a switch that cannot decide, and somebody who lives in the void.
   const ball=crew.part(q=>{ q.ball(cream,0,0,0,4.2,11,7); for(const [a,b] of [[.2,0],[1.1,.5],[2,-.4]])q.tube(0xffb09c,Array.from({length:9},(_,i)=>{ const v=i*TAU/8, p=[4.3*cos(v),4.3*sin(v),0]; return [p[0]*cos(a),p[1]*cos(b)-p[0]*sin(a)*sin(b),p[0]*sin(a)*cos(b)+p[1]*sin(b)] }),.34) },{at:[U,20.8,3.4]}); crew.part(q=>{ q.beam(0xffe3d8,[4,-3,0],[6,-3.6,-1.4],.4); q.beam(0xffe3d8,[6,-3.6,-1.4],[6.2,-9.6,-2],.4); for(const k of both)q.beam(0x8c2b38,[k*4.6,4.8,-2.6],[-k*3.6,-4.4,-2.6],.5) },{at:[U,20.8,3.4]})
   const B=bay(2), plates=[leaf,red].map(c=>crew.part(q=>{ q.wheel(c,-3.1,0,0,2.9,.9,12,'z'); q.wheel(c,3.1,0,0,2.9,.9,12,'z'); q.block(c,0,0,0,6.2,5.8,.9) },{at:[B,20.8,1]})), knob=crew.part(q=>q.ball(cream,0,0,0,2.5,10,6))

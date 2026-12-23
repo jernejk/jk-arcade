@@ -28,7 +28,7 @@ function dancer(ctx,s) {
   // A round stage in lights, and the name on three sides of it.
   s.drum(gold,X,Y+9.7,Z,8,8,1.5,14); for(let i=0;i<14;i++) { const a=i*TAU/14; s.block(i%2?'#ffe9a8':'#ff9a6a',X+8.2*cos(a),Y+10.5,Z+8.2*sin(a),.8,.8,.8) }
   for(const [da,back] of [[-.75,0],[.35,0],[1.7,0]]) { const a=yaw+da; signs.add({w:15.6,h:4,at:[X+13.6*sin(a),Y+11.2,Z+13.6*cos(a)],yaw:a,back:true,px:20,plate:'#3b1f2b',rim:'#ffc13d',lines:[{text:'TAPDANCE',color:'#ffd23f',font:'wide',size:.56},{text:'40 TAPS. 2 SHOES.',color:'#fff6df',size:.2}]}) }
-  const crew=crewOf(ctx,{name:'Tapdance',at:at(0,11.2,0),yaw,reach:[0,11,0,17]}), chrome=0xd5dde8, brass=0xf0b440
+  const crew=crewOf(ctx,{name:'Tapdance',at:at(0,11.2,0),yaw}), chrome=0xd5dde8, brass=0xf0b440
   const hips=crew.joint({at:[0,8.6,0]}), limb=(w,n,c)=>q=>{ q.hull(c,[[-w*.8,-n,-w*.8],[w*.8,-n,-w*.8],[w*.8,-n,w*.8],[-w*.8,-n,w*.8]],[[-w,.3,-w],[w,.3,-w],[w,.3,w],[-w,.3,w]]); q.block(cream,w*.9,-n/2,0,.1,n,.3,false); q.block(cream,-w*.9,-n/2,0,.1,n,.3,false) }
   const legs=both.map(k=>{ const hip=crew.joint({on:hips,at:[k*1.5,0,0]}); crew.part(limb(.95,4,ink),{on:hip}); const knee=crew.joint({on:hip,at:[0,-4,0]}); crew.part(limb(.8,3.4,ink),{on:knee}); const ankle=crew.joint({on:knee,at:[0,-3.5,0]}); crew.part(q=>{ q.hull(cream,[[-1,-1.1,-1.2],[1,-1.1,-1.2],[1.05,-1.1,2.8],[-1.05,-1.1,2.8]],[[-.8,.3,-1],[.8,.3,-1],[.7,-.2,2.4],[-.7,-.2,2.4]]); q.hull(ink,[[-1.06,-1.12,1.3],[1.06,-1.12,1.3],[1.1,-1.12,2.95],[-1.1,-1.12,2.95]],[[-.8,-.06,1.3],[.8,-.06,1.3],[.72,-.3,2.6],[-.72,-.3,2.6]]); q.block(ink,0,-1.2,-.6,2.1,.5,1.1); q.block(steel,0,-1.36,1.9,1.9,.16,1.6) },{on:ankle}); return {hip,knee,ankle} })
   // The tap itself: a column, a long nose, and a top hat on the handle.
@@ -68,7 +68,7 @@ function office(ctx,s) {
   }})
   signs.add({w:15,h:4.4,at:at(-17,3.8,1),yaw:PI,px:20,plate:'#d8433c',lines:[{text:'BACK TO WORK SALE',color:'#fff6e4',size:.34},{text:'WE ARE SORRY',color:'#ffd23f',size:.26}]})
   boards.add({at:at(u-2,24.4,-6.9),yaw:PI,w:19,h:5.4,seconds:1,phase:from,art:book(60,17,T,(g,f)=>{ const words=['PRINTING','PRINTING','PRINTING','PRINTING','PAPER JAM','PAPER JAM','FLAVOUR?','FLAVOUR?','APRICOT','APRICOT','SORRY','READY'][f]; g.fill(0,0,60,17,f>3&&f<10?'#5a1420':'#0e3340'); g.text(words,'middle',5,f>3&&f<10?'#ffd23f':'#9ff0e8',1); if(f<4)g.fill(8,14,11*(f+1),2,'#46d38c') })})
-  const crew=crewOf(ctx,{name:'Officeworse',at:at(u,16.8,-15),yaw:PI,reach:[0,18,0,38]})
+  const crew=crewOf(ctx,{name:'Officeworse',at:at(u,16.8,-15),yaw:PI})
   const sheet=crew.joint(), page=crew.part(q=>{ q.quad(0xfffaf0,-5.6,0,.1,5.6,0,.1,5.6,13,.1,-5.6,13,.1); q.quad(0xe9e2d6,5.6,0,0,-5.6,0,0,-5.6,13,0,5.6,13,0); type(q,'OOPS',0,10.2,.12,.44,0xd8433c); for(let i=0;i<4;i++)q.quad(0x9aa3b5,-4.2,6.4-i*1.1,.14,[4,2.6,3.8,1.2][i],6.4-i*1.1,.14,[4,2.6,3.8,1.2][i],6.8-i*1.1,.14,-4.2,6.8-i*1.1,.14) },{on:sheet})
   const blob=crew.part(q=>{ q.ball(0xf08a2c,0,0,0,1.5,8,5,1.1); q.ball(0xffab4a,1,.2,.4,.8,6,4,.6) },{at:[7,13.2,4.2]})
   page.tint=[1.45,1.4,1.34]
@@ -94,7 +94,7 @@ function fright(ctx,s) {
   s.at()
   signs.add({w:46,h:8,at:at(0,18.4,-.6),yaw:PI,px:18,lines:[{text:'FRIGHT CENTRE',color:'#b9f47a',font:'round',size:.62,halo:'#2c1c48'},{text:'HAUNTED HOLIDAYS. STILL CHEAP.',color:'#ffd6a0',size:.24}]})
   for(const [i,[a,b,c]] of [['BOO-LOGNA','FROM $13','#5a2f8a'],['7 NIGHTS','0 SLEEPS','#c8402f'],['GHOSTA RICA','ONE WAY $6.66','#1f6f6a']].entries())signs.add({w:9.4,h:4.6,at:at(-15+i*15,4,.5),yaw:PI,px:20,plate:c,rim:'#fff3d6',lines:[{text:a,color:'#fff3d6',size:.34},{text:b,color:'#ffd23f',size:.26}]})
-  const crew=crewOf(ctx,{name:'Fright Centre',at:at(-8,37,-17),yaw:PI,reach:[0,2,0,27]})
+  const crew=crewOf(ctx,{name:'Fright Centre',at:at(-8,37,-17),yaw:PI})
   const globe=crew.part(q=>{ q.ball(0x3d8fd0,0,0,0,7,14,9); for(const [a,b,r] of [[.3,.5,2.8],[1.5,-.2,3],[2.6,.6,2.4],[3.8,.1,3.2],[5,.7,2.2],[5.6,-.6,2.6],[.9,-.9,2.2],[3,-.8,2]])q.ball(0x64b45e,6.1*cos(b)*cos(a),6.1*sin(b),6.1*cos(b)*sin(a),r,7,5,r*.8); q.tube(gold,Array.from({length:13},(_,i)=>[0,8.4*cos(i*PI/12),8.4*sin(i*PI/12)]),.6) })
   const ghost=crew.joint(), sheet=crew.part(q=>{ q.drum(0xfffaf2,0,-1.8,0,2.6,1.7,3.6,9); q.ball(0xfffaf2,0,2,0,1.75,9,6); for(let i=0;i<9;i++) { const a=i*TAU/9; q.tri(i%2?0xfffaf2:0xe4def0,2.6*cos(a+.35),-1.8,2.6*sin(a+.35),2.6*cos(a-.35),-1.8,2.6*sin(a-.35),2.5*cos(a),-3.4,2.5*sin(a)) } q.block(ink,0,2.2,1.62,2.6,.8,.3); q.drum(gold,0,3,0,2.7,2.7,.2,10); q.drum(gold,0,3.1,0,1.6,1.3,1.1,10); q.drum(coral,0,3.2,0,1.66,1.6,.4,10); for(const k of both)q.beam(0xfffaf2,[k*1.8,.4,.2],[k*3,-.6,1.3],.9) },{on:ghost})
   const bag=crew.part(q=>{ q.block(coral,0,-1.3,0,1.1,2.2,3); q.block(gold,0,-1.3,.9,1.16,2.24,.3); q.block(gold,0,-1.3,-.9,1.16,2.24,.3); q.beam(ink,[0,0,-.5],[0,0,.5],.2) },{on:ghost,at:[3.2,-1,1.4]})
@@ -122,7 +122,7 @@ function arcade(ctx,s) {
   signs.add({w:35,h:6,at:at(0,27.4,-.24),yaw:PI,px:20,lines:[{text:'TIMEZONED OUT',color:'#ffd23f',font:'wide',size:.74,halo:'#ff5f86'}]})
   boards.add({at:at(0,10.5,.4),yaw:PI,w:25,h:2.8,seconds:2.4,art:book(106,12,4,(g,f)=>g.text(['OPEN 25 HOURS','NOW: LATER','YESTERDAY IS FREE','BACK IN 5 AGO'][f],'middle',2,['#9ff0e8','#ffd23f','#ff8fb1','#b9f47a'][f],1))})
   boards.add({at:at(3,.52,10),yaw:PI,pitch:-PI/2,w:9,h:7,mode:'floor',art:tiles(['#ff5f86','#ffd23f','#46d38c','#5ab0ff'],4,3)})
-  const crew=crewOf(ctx,{name:'Timezoned Out',at:at(0,17,0),yaw:PI,reach:[0,0,2,26]})
+  const crew=crewOf(ctx,{name:'Timezoned Out',at:at(0,17,0),yaw:PI})
   const hands=dials.map(([x,y,r])=>[.86,.56].map((k,j)=>crew.part(q=>{ q.beam(j?red:ink,[0,-r*.14,0],[0,r*k,0],j?.55:.4,.2) },{at:[x,y-17,1+j*.16]})))
   const bird=crew.part(q=>{ q.ball(gold,0,0,0,1.1,7,5); q.ball(gold,0,1.2,.5,.8,7,4); q.beam(red,[0,1.2,1.2],[0,1.1,2.1],.34); for(const k of both)q.block(ink,k*.4,1.5,1.1,.2,.24,.1); q.beam(steel,[0,-.2,-3],[0,-.2,-.6],.4) })
   crew.finish()
@@ -155,7 +155,7 @@ function wash(ctx,s) {
   signs.add({w:27,h:3.4,at:at(0,10.6,3.9),yaw:PI,px:20,plate:'#ffffff',rim:'#2f7fd0',lines:[{text:'CAPTCHA CAR WASH',color:'#2f7fd0',size:.72}]})
   const T=16, from=9
   boards.add({at:at(26,13.2,4.4),yaw:PI-.3,w:11,h:6,seconds:1,phase:from,art:book(44,24,T,(g,f)=>{ const [a,b,c]=f<2?['HELLO','','#9ff0e8']:f<4?['ARE YOU','A ROBOT?','#ffd23f']:f<8?['NO','ROBOTS','#ff6b5a']:f<10?['ARE YOU','A ROBOT?','#ffd23f']:f<14?['WELCOME','SIR','#46d38c']:['HELLO','','#9ff0e8']; g.text(a,'middle',b?3:8,c,1); if(b)g.text(b,'middle',13,c,1) })}); { const p=at(29.6,0,3.6); s.beam(steel,p,[p[0],p[1]+14,p[2]],.7,.7,false) }
-  const crew=crewOf(ctx,{name:'Captcha Car Wash',at:at(0,0,0),yaw:PI,reach:[0,6,0,39]})
+  const crew=crewOf(ctx,{name:'Captcha Car Wash',at:at(0,0,0),yaw:PI})
   const rollers=[-15,-10.4,10.4,15].map((x,i)=>crew.part(q=>{ for(let k=0;k<9;k++) { const a=k*TAU/9, b=(k+1)*TAU/9, c=stripe[(k+i)%3], r=1.9; q.quad(c,r*cos(b),0,r*sin(b),r*cos(a),0,r*sin(a),r*cos(a+.5),8,r*sin(a+.5),r*cos(b+.5),8,r*sin(b+.5)) } },{at:[x,.8,i%2?-9.6:.4]}))
   const wagon=(c,mud)=>crew.part(q=>{ q.hull(c,[[-4.6,.8,-2],[4.6,.8,-2],[4.6,.8,2],[-4.6,.8,2]],[[-4.8,2.6,-2],[4.6,2.6,-2],[4.6,2.6,2],[-4.8,2.6,2]]); q.hull(0x33506b,[[-3.6,2.6,-1.8],[2,2.6,-1.8],[2,2.6,1.8],[-3.6,2.6,1.8]],[[-2.8,4.4,-1.5],[.8,4.4,-1.5],[.8,4.4,1.5],[-2.8,4.4,1.5]]); q.block(c,-1,4.5,0,3.8,.3,3.1); for(const x of [-2.9,2.9])for(const k of both)q.wheel(ink,x,.9,k*1.9,.9,.6,8,'z',steel); if(mud)for(const [x,y,r] of [[-3,1.8,.8],[-.6,1.5,1],[1.8,2,.7],[3.6,1.4,.8],[-1.6,3.4,.7],[.4,4.4,.6]])q.ball(0x6b4a34,x,y,1.75,r,6,4,r*.8); else q.block('#ffffff',3,2.3,2.05,1.2,.3,.1) })
   const dirty=wagon(0x9a7a5a,true), clean=wagon(0x35c0d0,false)
@@ -181,7 +181,7 @@ function season(ctx,s) {
   const {signs}=ctx, z=197, y=Y, x0=404, x1=140
   s.block(0xc97a6a,(x0+x1)/2,y-.32,z,x0-x1+20,.7,6.4); for(let x=x1;x<x0;x+=11)s.quad(cream,x,y+.05,z+.2,x+5,y+.05,z+.2,x+5,y+.05,z-.2,x,y+.05,z-.2)
   for(const [x,d] of [[392,1],[262,-1]]) { s.beam(steel,[x,y,z+5],[x,y+6,z+5],.36,.36,false); signs.add({w:8.4,h:4.6,at:[x,y+7.4,z+5],yaw:PI/2*d,back:.4,px:22,plate:'#ffc91f',rim:'#231a22',lines:[{text:'MAGPIE SEASON',color:'#231a22',size:.3},{text:'1 JAN - 31 DEC',color:'#231a22',size:.26}]}) }
-  const crew=crewOf(ctx,{name:'Magpie season',at:[0,0,0],reach:[(x0+x1)/2,y+6,z,152]})
+  const crew=crewOf(ctx,{name:'Magpie season',at:[0,0,0]})
   const bikes=[coral,teal].map(c=>{ const b=crew.joint(); crew.part(q=>{ q.beam(c,[0,1.1,-1],[0,2.4,-.5],.2); q.beam(c,[0,1.1,-1],[0,1.3,.4],.2); q.beam(c,[0,2.2,-.5],[0,2.3,1],.2); q.beam(c,[0,1.3,.4],[0,2.3,1],.2); q.beam(steel,[0,.95,1.6],[0,2.9,.95],.18); q.beam(ink,[-.7,2.9,.9],[.7,2.9,.9],.16); q.block(ink,0,2.5,-.6,.5,.2,.9) },{on:b}); const wheels=[-1.4,1.6].map(w=>crew.part(q=>{ q.wheel(ink,0,0,0,.98,.16,12,'x',0xcfd6e2); q.beam(ink,[0,-.9,0],[0,.9,0],.1) },{on:b,at:[0,.98,w]})); return {b,wheels} })
   // The nest does the travelling, so that the lens always knows where the bird is.
   const birds=[0,1].map(()=>{ const nest=crew.joint(); return {nest,...magpie(crew,nest,1.5)} })
@@ -212,7 +212,7 @@ export function row(ctx) {
   west.beam(steel,[227,Y,234.4],[227,Y+9,234.4],.4,.4,false); signs.add({w:3.4,h:3.4,at:[227,Y+7.6,234.1],yaw:PI,back:.5,px:24,plate:'#ff611f',lines:[{text:'H',color:'#fff6e4',size:.8}]}); signs.add({w:3.4,h:1.6,at:[227,Y+4.9,234.1],yaw:PI,back:.5,px:30,plate:'#1163bf',lines:[{text:'333  340  404',color:'#fff6e4',size:.5}]})
   west.block(wood,221.6,Y+1.7,235.4,7,.4,1.7); west.block(wood,221.6,Y+3,236.2,7,1.4,.3); for(const k of both)west.block(steel,221.6+k*2.6,Y+.8,235.4,.4,1.6,1.4)
   // It ran down a hill, crossed a park and now it waits for the 333 like everybody else.
-  const p=[231.6,Y+.05,233.6], stop=crewOf(ctx,{name:'A trolley at the bus stop',at:p,reach:[0,3,0,7]}), trolley=stop.part(cart,{turn:[0,2.8,0]}), flag=stop.part(q=>{ q.beam(wood,[0,0,0],[0,5,0],.16); q.face(cream,[0,3.2,0],[3.6,3,0],[3.6,5,0],[0,5,0]); q.face(cream,[0,5,0],[3.6,5,0],[3.6,3,0],[0,3.2,0]) },{at:[1.4,2.2,-.2]})
+  const p=[231.6,Y+.05,233.6], stop=crewOf(ctx,{name:'A trolley at the bus stop',at:p}), trolley=stop.part(cart,{turn:[0,2.8,0]}), flag=stop.part(q=>{ q.beam(wood,[0,0,0],[0,5,0],.16); q.face(cream,[0,3.2,0],[3.6,3,0],[3.6,5,0],[0,5,0]); q.face(cream,[0,5,0],[3.6,5,0],[3.6,3,0],[0,3.2,0]) },{at:[1.4,2.2,-.2]})
   stop.finish(); signs.add({w:5,h:2.5,at:[p[0]-.4,p[1]+6.2,p[2]-.32],yaw:PI,back:.3,px:20,plate:'#c8402f',rim:'#fff6e4',lines:[{text:'TO THE',color:'#fff6e4',size:.36},{text:'BEACH',color:'#ffd23f',size:.4}]})
   stage(ctx,{at:p,near:140,far:260,shade:80,cast:[stop],act(t) { show(trolley,1.8); trolley.rotation.y=2.8+.05*sin(t*1.7)*ease(.6,.7,beat(t,6)); flag.rotation.y=PI }})
   ctx.place(east,0,0,0); ctx.place(west,0,0,0)

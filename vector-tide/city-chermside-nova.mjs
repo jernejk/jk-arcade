@@ -66,7 +66,7 @@ function panic(ctx,s) {
   // It has filled the roof of the canopy and most of the pavement below.
   for(let i=0;i<13;i++) { const a=i*2.4, r=9+4*(i*.37%1); kernel(s,popped[i%3],x+r*cos(a)*1.3,36,z+Math.max(0,r*sin(a))-1,1.9,i) }
   s.drum(0xffd97a,x-2,FLOOR-.2,-489,9,3.4,3,10,0,1); for(let i=0;i<13;i++) { const a=i*2.4, r=1.5+2.3*Math.sqrt(i); kernel(s,popped[i%3],x-2+r*cos(a),FLOOR+3.6-.27*r,-489+r*.8*sin(a),1.5,i) }
-  const crew=crewOf(ctx,{name:'Kernel Panic',at:tub,reach:[0,-7,9,33]}), pan=crew.joint(), top=Array.from({length:9},(_,i)=>{ const a=i*2.4, r=i?2.6+2.7*(i>4):0; return crew.part(q=>kernel(q,popped[i%3],0,0,0,2.7,i,true),{on:pan,at:[r*cos(a),2.4-r*.34,r*sin(a)]}) })
+  const crew=crewOf(ctx,{name:'Kernel Panic',at:tub}), pan=crew.joint(), top=Array.from({length:9},(_,i)=>{ const a=i*2.4, r=i?2.6+2.7*(i>4):0; return crew.part(q=>kernel(q,popped[i%3],0,0,0,2.7,i,true),{on:pan,at:[r*cos(a),2.4-r*.34,r*sin(a)]}) })
   crew.part(q=>q.drum(0xffbf50,0,-1,0,8,3.4,2.4,12,0,1),{on:pan})
   // Whatever flies out over the sign flies far enough to clear it.
   const arcs=Array.from({length:12},(_,i)=>{ const a=-.45+(i*2.399)%(PI+.9), out=cos(a-2.42), r=Math.max(11+8.5*(i*.37%1),out>.66?17.5/out:0); return {x:cos(a)*r*1.15,z:abs(sin(a))*r,h:22+17*(i*.61%1),node:crew.part(q=>kernel(q,popped[i%3],0,0,0,1.6,i,true)),i} })
@@ -90,7 +90,7 @@ function gelato(ctx,s) {
   // What was left of the last attempts.
   for(const [i,[u,w,r]] of [[-7,-6,3],[8,-4,2.4],[6,5,3],[-9,3,2.2]].entries())s.drum(flavours[i*2],u,.05,w,r,r*.7,.4,8); s.at()
   boards.add({at:[x,36.7,-372.4],yaw:PI,w:23,h:3.2,seconds:1,phase:from,art:book(92,13,T,(g,f)=>{ const [a,c]=f<1?['1 SCOOP','#b9f47a']:f<8?[f+1+' SCOOPS',f<5?'#b9f47a':'#ffd23f']:f<11?['OVERFLOW','#ff6b5a']:['ONE MORE?','#8ff0ff']; g.text(a,'middle',3,c,1) })})
-  const crew=crewOf(ctx,{name:'Gelato Overflow',at:[x,y,z],reach:[18,10,-4,46]}), scoops=flavours.map((c,i)=>crew.part(q=>{ q.ball(c,0,0,0,3.7-.12*i,10,5,3.1-.1*i); q.drum(c,0,-1.9,0,4-.12*i,3.6-.12*i,.8,10,0,2) },{at:[0,H+1.3+3.6*i,0]})), cherry=crew.part(q=>{ q.ball(red,0,0,0,1.1,7,4); q.beam(0x5a3a2a,[0,.8,0],[.5,2.4,0],.2) },{at:[0,H+31,0]})
+  const crew=crewOf(ctx,{name:'Gelato Overflow',at:[x,y,z]}), scoops=flavours.map((c,i)=>crew.part(q=>{ q.ball(c,0,0,0,3.7-.12*i,10,5,3.1-.1*i); q.drum(c,0,-1.9,0,4-.12*i,3.6-.12*i,.8,10,0,2) },{at:[0,H+1.3+3.6*i,0]})), cherry=crew.part(q=>{ q.ball(red,0,0,0,1.1,7,4); q.beam(0x5a3a2a,[0,.8,0],[.5,2.4,0],.2) },{at:[0,H+31,0]})
   crew.finish()
   stage(ctx,{at:[x,48,z],near:240,far:420,shade:110,cast:[crew],act(time) {
     const t=beat(time,T,from/T)*T, count=clamp((t-.4)/7.4), lean=.9*count**3+.05*sin(time*2.3)*count, fall=t-8.2

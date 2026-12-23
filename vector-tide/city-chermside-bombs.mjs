@@ -47,7 +47,7 @@ function bombs(ctx) {
     if(k>1.5)air.spray(at(14,5,8),{up:9,out:7,fall:12,size:1.8,n:26,seconds:1.3,color:'#dffcff',power:.6,during:[T,from+.5,from+1.1]})
   })
   // A crown of water: every tongue bends outwards and lets go of a drop.
-  const crew=crewOf(ctx,{name:'Splash crown',at:[X,Y,Z],yaw,reach:[-2,12,4,34],key:[.62,.6,.5],fill:[.5,.6,.68]})
+  const crew=crewOf(ctx,{name:'Splash crown',at:[X,Y,Z],yaw,key:[.62,.6,.5],fill:[.5,.6,.68]})
   const blades=Array.from({length:14},(_,i)=>crew.part(q=>{
     const c=[0xa8e6f0,0xd6f8fb,0x8bd8e8][i%3], ring=(w,y,z,d)=>[[-w,y,z-d],[w,y,z-d],[w,y,z+d],[-w,y,z+d]]
     q.hull(c,ring(1.8,0,0,.5),ring(1.3,.5,.12,.34),false); q.hull(c,ring(1.3,.5,.12,.34),ring(.62,.84,.5,.22),false); q.hull(c,ring(.62,.84,.5,.22),ring(.12,1,1.1,.08))
@@ -103,7 +103,7 @@ function beach(ctx) {
   air.spray([splash[0],3,splash[2]],{up:8,out:5,fall:11,size:1.4,n:20,seconds:1.1,color:'#d8fbff',power:.8,during:[T,hit,hit+.6]})
 
   // Somebody on an inflatable crocodile. Somebody else behind it.
-  const crew=crewOf(ctx,{name:'Beach pool',at:[X,2.7,Z],reach:[0,3,0,56]}), float_=crew.joint(), croc=crew.joint(), thong=crew.joint()
+  const crew=crewOf(ctx,{name:'Beach pool',at:[X,2.7,Z]}), float_=crew.joint(), croc=crew.joint(), thong=crew.joint()
   crew.part(q=>{ q.hull(0x6fd05a,[[-1.5,-.2,-4],[1.5,-.2,-4],[1.6,-.2,2.4],[-1.6,-.2,2.4]],[[-1.2,1.1,-4],[1.2,1.1,-4],[1.3,1.2,2.4],[-1.3,1.2,2.4]]); q.hull(0x6fd05a,[[-1,0,2.4],[1,0,2.4],[.8,.1,5.6],[-.8,.1,5.6]],[[-1,1.2,2.4],[1,1.2,2.4],[.7,.9,5.6],[-.7,.9,5.6]]); q.hull(0x6fd05a,[[-.6,0,-7.6],[.6,0,-7.6],[1.2,0,-4],[-1.2,0,-4]],[[-.1,.6,-7.6],[.1,.6,-7.6],[1,1,-4],[-1,1,-4]]); for(let i=0;i<4;i++)q.drum(gold,0,1.1,-3+i*1.5,.4,0,.7,4); for(const k of both) { q.ball(cream,k*.6,1.6,2.7,.45,6,4); q.block(0x231a22,k*.6,1.66,3.12,.2,.3,.1); for(let i=0;i<4;i++)q.drum(cream,k*.7,.2,3.2+i*.6,.14,.02,-.3,4,0,0) } },{on:float_})
   crew.part(q=>{ q.hull(0x4a6b48,[[-.8,-.6,3],[.8,-.6,3],[.6,-.5,6],[-.6,-.5,6]],[[-.7,.2,3],[.7,.2,3],[.5,.14,6],[-.5,.14,6]]); q.hull(0x4a6b48,[[-.9,-.7,-2.4],[.9,-.7,-2.4],[.9,-.7,3],[-.9,-.7,3]],[[-.6,.16,-2.4],[.6,.16,-2.4],[.8,.3,3],[-.8,.3,3]]); for(let i=0;i<5;i++)q.drum(0x3a553c,0,.1,-2+i*1.1,.24,0,.5,4); for(const k of both) { q.ball(0x5d8058,k*.55,.4,3.1,.42,6,4); q.block(gold,k*.56,.52,3.44,.26,.3,.1); q.drum(0x3a553c,k*.25,.12,5.8,.16,.1,.2,5) } },{on:croc})
   // And a thong the size of a boat.

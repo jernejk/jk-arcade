@@ -60,7 +60,7 @@ function cricket(ctx) {
   ctx.place(s,0,0,0)
 
   // ── The ball, and where it goes ──
-  const Y=land.ground(980,-456), crew=crewOf(ctx,{name:'Cricket ball',at:[980,Y,-456],reach:[0,14,0,82]})
+  const Y=land.ground(980,-456), crew=crewOf(ctx,{name:'Cricket ball',at:[980,Y,-456]})
   const ball=crew.part(q=>{ q.ball(0xe23a3a,0,0,0,.62,8,5); q.drum(cream,0,-.07,0,.65,.65,.14,8) },{shine:.4})
   const pup=dog(crew,crew.joint(),{coat:0xe0a35a,saddle:0x7a4a30,ears:'down',size:1.25})
   const star=crew.part(q=>{ for(let i=0;i<9;i++) { const a=i*TAU/9, r=i%2?1.1:2.1; q.face(0x1d1826,[0,0,0],[r*cos(a),r*sin(a),0],[(i%2?2.1:1.1)*cos(a+TAU/9),(i%2?2.1:1.1)*sin(a+TAU/9),0]) } })
@@ -171,7 +171,7 @@ function skate(ctx) {
   ctx.place(s,0,0,0)
 
   // Somebody else's Saturday: an ibis that found a board and has not looked back.
-  const crew=crewOf(ctx,{name:'Bin chicken on a board',at:[X,Y,Z],yaw,reach:[0,7,6,26]}), deck=crew.joint()
+  const crew=crewOf(ctx,{name:'Bin chicken on a board',at:[X,Y,Z],yaw}), deck=crew.joint()
   crew.part(q=>{ q.block(coral,0,.5,0,1.7,.24,5); for(const k of both)for(const j of both)q.wheel(cream,k*.7,.24,j*1.6,.32,.4,6) },{on:deck})
   const bird=ibis(crew,crew.joint({on:deck,at:[0,4.6,0]}))
   bird.body.scale.setScalar(1.5)
@@ -241,7 +241,7 @@ function bowls(ctx) {
   ctx.place(s,0,0,0)
 
   // The clock starts in the middle of the theft, for everybody without motion.
-  const T=30, clock=t=>beat(t,T,.73)*T, crew=crewOf(ctx,{name:'Hi-Jack bowls',at:[X,Y,Z],yaw,reach:[2,12,-4,44]})
+  const T=30, clock=t=>beat(t,T,.73)*T, crew=crewOf(ctx,{name:'Hi-Jack bowls',at:[X,Y,Z],yaw})
   const jack=crew.part(q=>q.ball(0xffe14a,0,0,0,.66,7,5),{shine:.3}), woods=Array.from({length:4},(_,i)=>crew.part(q=>{ q.ball([0x7a2f4a,0x2b4a8a][i%2],0,0,0,.95,8,5); q.wheel(cream,0,0,0,.5,1.7,7) },{shine:.35}))
   const bird=magpie(crew,crew.joint(),1.3)
   crew.finish()

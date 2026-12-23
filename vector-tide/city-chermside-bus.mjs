@@ -271,7 +271,7 @@ export function interchange(ctx) {
 
   // This one has not found its way back for years.
   const lost=new Section(); bus(lost,'404','NOT FOUND'); ctx.place(lost,220,deck+.16,129.55)
-  const crew=crewOf(ctx,{name:'Buses',size:16384,reach:[300,deck+5,112,150]}), a=[0,0], b=[0,0]
+  const crew=crewOf(ctx,{name:'Buses',size:16384}), a=[0,0], b=[0,0]
   const fleet=[['333','CITY'],['340','SOON'],['333','CHERMSIDE'],['320','CITY']].map(([route,to],i)=>{ lane(run(16*i),a); return crew.part(q=>bus(q,route,to),{at:[a[0],deck+.16,a[1]]}) })
   crew.finish()
   air.steam([345,deck+.6,133.4],{rise:2.2,spread:5,size:2.4,puffs:6,seconds:1.5,color:'#ffe9d8',power:.3,during:[16,.5,1.9]})

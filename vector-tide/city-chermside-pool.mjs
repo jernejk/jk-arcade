@@ -109,7 +109,7 @@ function lanes(ctx) {
   ctx.place(s,0,0,0)
 
   // A platypus, minding its own business in lane one.
-  const crew=crewOf(ctx,{name:'Lane one',at:[X,Y,Z],yaw,reach:[0,F+6,0,34],key:[.7,.8,.8],fill:[.14,.26,.34]})
+  const crew=crewOf(ctx,{name:'Lane one',at:[X,Y,Z],yaw,key:[.7,.8,.8],fill:[.14,.26,.34]})
   const platypus=crew.joint(), fur=0x7a4f38
   crew.part(q=>{ q.ball(fur,0,0,0,1.15,8,5,.9); q.hull(fur,[[-.8,-.5,-2.6],[.8,-.5,-2.6],[1,-.6,.4],[-1,-.6,.4]],[[-.6,.4,-2.6],[.6,.4,-2.6],[.9,.8,.4],[-.9,.8,.4]]); q.ball(fur,0,.25,1.7,.85,7,4,.75); q.hull(0x2f3a4a,[[-.62,-.1,2.2],[.62,-.1,2.2],[.7,-.1,3.7],[-.7,-.1,3.7]],[[-.5,.22,2.2],[.5,.22,2.2],[.6,.1,3.7],[-.6,.1,3.7]]); for(const k of both)q.block(0x7ff0ff,k*.6,.62,2,.36,.42,.5); q.block(coral,0,.72,1.7,1.7,.16,.7) },{on:platypus})
   const tail=crew.part(q=>q.hull(0x5f3d2c,[[-.7,-.15,-2],[.7,-.15,-2],[.45,-.15,0],[-.45,-.15,0]],[[-.7,.15,-2],[.7,.15,-2],[.45,.2,0],[-.45,.2,0]]),{on:platypus,at:[0,0,-2.4]})
