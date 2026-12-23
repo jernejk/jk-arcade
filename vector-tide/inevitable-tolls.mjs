@@ -69,7 +69,7 @@ export function tolls({k,layer,course,glow}){
  const P=(q,x,y=0)=>road.at(q,x,lift(q,x)+y);
 
  // Two banks of bare paving, in the grey that everybody turns into.
- for(const [a,b] of [[.9435,.9668],[.9885,1.0125]])for(const d of [-1,1]){
+ for(const [a,b] of [[.9435,.9676],[.9885,1.0125]])for(const d of [-1,1]){
   const n=Math.round((b-a)*L/9),cut=i=>mix(a,b,i/n),wide=[18.8,24,30,37,46];
   for(let i=0;i<n;i++){
    const u=cut(i),v=cut(i+1);

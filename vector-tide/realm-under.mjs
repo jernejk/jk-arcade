@@ -32,7 +32,8 @@ export function lastHouse(s,floorY){
 
 const {sin,cos,PI}=Math;
 const rests=[2.46,2.526,2.561];
-export const underSpan=[2.414,2.593];
+// They are there from the cut to the tower on. Until then the sky has bodies of its own.
+export const underSpan=[2.487,2.593];
 
 // A strip of a cylinder. Every building is planted on a tangent to the
 // strip, and the front of the cut shows its several beds of rock.

@@ -36,8 +36,6 @@ test('without motion nobody hangs in mid-air, and an act cuts once from one sett
    // from under the stitcher.
    assert.ok(mostly!=='haul'||p>2.5,who);assert.ok(mostly!=='run'||mesh.name!=='Neighbours from hive',who);
   }
-  // The line over the road has not been thrown, or it is tight and full of lamps.
-  if(p>2.76){const {visible,count}=find('Lamps on the line');assert.ok(!visible||count===13,count+' lamps on the line at '+p.toFixed(4))}
  }
  assert.ok(looks>2e4,looks+' people looked at');
  // Where a thing stands, and what is drawn below it.

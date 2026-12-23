@@ -136,7 +136,7 @@ export const chapters=[
  // takes nearly all of what is left.
  [2.957,{...throne,colour:1,exposure:1.24,haze:1.1,glare:.7,shafts:.3,low:[.84,.98,1.08],light:[.98,1.01,1.03]}],
  [2.985,{...throne,colour:.86,exposure:1.06,haze:1,glare:.6,shafts:.2,low:[.84,.96,1.14],light:[.95,1.01,1.08]}],[2.9942,{...throne,colour:.8,exposure:.98,haze:1,glare:.6,shafts:.2,low:[.84,.96,1.16],light:[.94,1.01,1.09]}],
- [2.9956,{...throne,colour:.55,exposure:.6,haze:1,glare:.4,shafts:.1,low:[.84,.96,1.16],light:[.92,1.01,1.1]}],[3,{...throne,colour:.55,exposure:.6,haze:1,glare:.4,shafts:.1,low:[.84,.96,1.16],light:[.92,1.01,1.1]}]
+ ...[2.996,3].map(at=>[at,{...throne,colour:.6,exposure:.8,haze:1,glare:.4,shafts:.1,low:[.84,.96,1.16],light:[.92,1.01,1.1]}])
 ];
 
 // Write the look between two others into `out`, which keeps its own arrays.
