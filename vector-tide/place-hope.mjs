@@ -61,7 +61,7 @@ export function slipNine(context){
  }
  // Everyone works from the same level plane as the equipment. They stay on the clock
  // when the camera cuts away from the experiment to the road.
- const people=town.folk('The six at Slip Nine',[{on:apron,home,needed:true,when:[.9285,.999],people:[
+ const people=town.folk('The six at Slip Nine',[{on:apron,home:.9855,needed:true,when:[.9355,.984],people:[
   {at:[24,3.66,2.97],yaw:PI,acts:[{do:'fasten'}]},
   {at:[17.36,0,10.4],yaw:PI/2,acts:[{do:'trace'}]},
   {at:[21.44,0,10.4],yaw:-PI/2,acts:[{do:'trace'}]},
@@ -77,7 +77,13 @@ export function slipNine(context){
  const keeper=onWatch(town,{when:[.947,1],on:last,home:.997,at:[-.35,0,-.7],yaw:.15,with:[],acts:[{do:'note'}]});
  const wings=throughTheLight(context);
  town.close();
+ // It is lit by its own lamps, fifty metres out over the water. No shadow of it, of its crew or
+ // of the birds overhead falls on anything the rider sees, and they are the only ones there.
+ for(const part of town.root.children)part.castShadow=false;
+ const crowds=['people','birds'].map(name=>'First lap · '+name);let casts=true;
+ const shade=on=>{if(casts===on)return;casts=on;for(const name of crowds){const mesh=context.group.getObjectByName(name);if(mesh)mesh.castShadow=on}};
  return (t,p)=>{
+  shade(p<.9285||p>=1);
   if(!town.set(p,t))return false;
   people(t,p);keeper(t,p);wings(t,p);
   return true;

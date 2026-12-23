@@ -100,7 +100,7 @@ export function quietCity(context){
   row(p,x,s=>estate(s,[0x8b5551,0x587581,0xb5ac8f,0x645667][i%4],-Math.sign(x)),yaw);
  }
  for(const [i,p] of [.772,.79,.789,.792,.799,.802,.806,.81,.821,.824,.826,.83,.833,.835,.839,.84,.842,.845,.85,.853,.855,.858,.864,.869,.875,.882].entries()){
-  row(p,(i%3?1:-1)*(19.5+i%2),s=>split(s,i,12),1.3);
+  row(p,(i%3?1:-1)*(19.5+i%2),s=>split(s,i,9),1.3);
  }
  // A flooded cross street, two empty skiffs carried sideways by the current.
  for(const d of [-1,1])for(let i=0;i<5;i++){
@@ -115,7 +115,7 @@ export function quietCity(context){
  // The keeper still logs the missing, without looking up.
  let pile=37.7;
  town.at(.8076,-30.5,pile,.6,s=>{pile+=notebooks(s,8)*U;s.on(-.95,0,.15,.5,t=>notebooks(t,3,2))},U);
- const keeper=onWatch(town,{when:[.75,.812],at:[.8076,-30.5,pile],yaw:.6,acts:[{do:'jot'}]});
+ const keeper=onWatch(town,{when:[.7755,.812],home:.8255,at:[.8076,-30.5,pile],yaw:.6,acts:[{do:'jot'}]});
  town.close();
  return (t,p)=>{
   if(!town.set(p,t))return false;

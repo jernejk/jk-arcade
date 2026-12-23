@@ -15,6 +15,8 @@ export function loosePages(context){
   s.face(0xa6a499,[-.42,.12,.06],[.42,.12,.06],[.42,0,.56],[-.42,0,.56]);
  },sheets.length);
  town.close();
+ // A sheet of paper is too thin to be worth a draw in every map of the shadows.
+ for(const part of town.root.children)part.castShadow=false;
  const local=new T.Object3D(),world=new T.Matrix4();
  return (t,p)=>{
   if(!town.set(p,t))return false;

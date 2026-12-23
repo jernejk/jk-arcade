@@ -166,7 +166,8 @@ test('Fast and Saver keep the bridge pair, both crews of the yard and the courie
  const bridge=seat(c,.0795,0,0,0),at=(x,z)=>new Vector3(x,15.8,z).applyMatrix4(bridge);
 
  try{
-  thin('high');pose(.9344);const handlers=living(/ people$/);assert.equal(handlers.length,6);
+  // They come into view from .9355 on, and stand there at their full size by .94.
+  thin('high');pose(.94);const handlers=living(/ people$/);assert.equal(handlers.length,6);
   assert.deepEqual(handlers.map(w=>clipOf(w.row)),['fasten','trace','trace','asleep','lookUp','weld']);
   pose(1.274);const full=living().length;
   for(const quality of ['low','saver']){
@@ -175,9 +176,9 @@ test('Fast and Saver keep the bridge pair, both crews of the yard and the courie
     pose(p);
     for(const point of [at(-3.4,-1),at(-1.2,-.2)])assert.ok(living(people).some(w=>w.at.distanceTo(point)<.05),quality+' bridge '+p);
    }
-   pose(.9344);const a=living(people);
+   pose(.94);const a=living(people);
    for(const who of handlers)assert.ok(a.some(w=>w.at.distanceTo(who.at)<.01),quality+' workshop');
-   pose(.9345);const b=living(people);
+   pose(.9401);const b=living(people);
    assert.equal(a.length,b.length);
    for(const who of a)assert.ok(b.some(w=>w.at.distanceTo(who.at)<.5),quality+' keeps the same people across the shot');
    for(const p of span(1.270,1.280,.001)){
