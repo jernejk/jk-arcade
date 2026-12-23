@@ -251,11 +251,13 @@ export function theAirfield(context){
  const ropes=field.fleet('Ropes of the slow parcel',s=>s.stick(0xb89c7c,[0,0,-.5],[0,0,.5],.7),5);
  // What it throws out to go up faster, on striped silk.
  const drops=[[-66,-64,132,.33],[4,24,118,.327],[-30,-14,140,.334],[-98,-118,74,.332],[104,-126,82,.329],[2,186,74,.316],[34,148,62,.312],[-40,116,66,.318]];
+ // And once more when it has got loose: these hang over the road behind the airfield.
+ const late=[[.4192,24,56],[.4238,-13,84],[.4312,8,66],[.4396,-36,88]].map(([p,x,top])=>ground(course,p,x,top).applyMatrix4(home));
  const silk=field.fleet('Parcels on silk',s=>{
   const ring=(r,y)=>Array.from({length:8},(_,i)=>[r*cos(i*TAU/8),y,r*sin(i*TAU/8)]),a=ring(5.4,8),b=ring(3.7,10.6);
   for(let i=0;i<8;i++){const j=(i+1)%8,c=i%2?0xfff0d2:0xff6f59;s.face(c,a[i],b[i],b[j],a[j]);s.face(c,b[i],[0,11.8,0],b[j]);if(i%2)s.stick(0xffe9c0,a[i],[0,1.7,0],.12)}
   s.cube(0x2f8f96,0,0,0,3,3,3);s.cube(0xfff0d2,0,0,0,3.1,.6,3.1);
- },drops.length);
+ },drops.length+late.length);
 
  // --- the blow itself, in dust and sparks ------------------------------------------------------------------
  const grey=[.4,.37,.45],blue=[.55,.86,1];
@@ -389,13 +391,18 @@ export function theAirfield(context){
    }
   }
   // The last three come down beside the road behind the rider, and nobody waits for them.
-  for(const mesh of silk.list)mesh.visible=p>.3&&p<.415;
+  for(const mesh of silk.list)mesh.visible=p>.3;
+  const float=(i,x,h,z,fallen)=>{
+   P.set(x+3*sin(t*.31+i)+1.7*fallen,h-4.4*fallen,z+2*cos(t*.27+i));if(i<drops.length)P.y=max(2,P.y)+deck(z);
+   m.compose(P,turned.setFromEuler(euler.set(.11*sin(t*.9+i*2),i+.1*t,.09*cos(t*.7+i))),size.setScalar(1.05));silk.set(i,m.premultiply(A));
+  };
   for(let i=0;i<drops.length;i++){
-   if(i>4&&p>.386){silk.hide(i);continue}
-   const [x,z,top,since]=drops[i],h=max(2,top-(q-since)*lapTime*4.4)+deck(z),a=.11*sin(t*.9+i*2),b=.09*cos(t*.7+i);
-   m.compose(P.set(x+3*sin(t*.31+i)+34*(q-since)*8,h,z+2*cos(t*.27+i)),turned.setFromEuler(euler.set(a,i+.1*t,b)),size.setScalar(1.05));silk.set(i,m.premultiply(A));
+   if(p>(i>4?.386:.415)){silk.hide(i);continue}
+   const [x,z,top,since]=drops[i];float(i,x,top,z,(q-since)*lapTime);
    if(i===seated)lid.copy(m);
   }
+  // The cut back to the rider hides that the others were not there before.
+  for(let i=0;i<late.length;i++){const k=drops.length+i,{x,y,z}=late[i];if(p<.4012)silk.hide(k);else float(k,x,y,z,(q-.4012)*lapTime)}
   keeper(t,p);
 
   guide.visible=p>.386&&p<.43;
