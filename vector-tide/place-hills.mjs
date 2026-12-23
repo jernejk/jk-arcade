@@ -4,12 +4,13 @@
 // break. Then the ground opens under the town next door, and it goes up. A ropeway still
 // runs between the edge of the town and the slope below it: round baskets with a lantern
 // under them, two people in each, as long as the rope is long enough. Farther on a bell
-// rings, and everybody who can walk is on the path beside the road, goats and all.
+// rings, and everybody who can walk is on the path beside the road, goats and all. Every
+// family there flies its own kite for those in the air, until the sky opens and pulls.
 import * as T from './three.mjs';
 import {TAU} from './city-geometry.mjs';
 import {doomMarks,hydraAt} from './route-doom.mjs';
 import {risen} from './doom-ascent.mjs';
-import {dress,lapTime,place,ramp,wear} from './place-kit.mjs';
+import {dress,lapTime,place,ramp,seat,wear} from './place-kit.mjs';
 import {bearing,ground,site,toward} from './place-road.mjs';
 import {beasts,birds,flock,herd} from './place-beasts.mjs';
 import {cart,gear,ink,linen,plank,terrace,turned,wood} from './place-props.mjs';
@@ -241,6 +242,40 @@ export function theHills(context){
   {at:[-side*8.5,top,19.2],on,home:p,yaw:PI,look:2*j,size:2.8,acts:[{do:'lookUp',yaw:0},{p:up,do:'bellRope'},{p:up+.0072,do:'raise',yaw:0}]},
   {at:[-side*9.2,top,15.4],on,home:p,yaw:.2,look:2*j+1,size:2.8,acts:[{do:'pointUp'},{p:up+.004,do:['warn','waveOff'][j%2]}]}
  ])};
+ // A kite for every family, in its own colour, so that those who went up with the town can
+ // find their people. Two more stand over the roof of the transfer hall. Then the sky opens,
+ // the wind turns round, and everybody has to hold on to the string.
+ const hole=ground(course,.3096,48.7,60),over=course.point(.325),hall=new T.Matrix4().compose(over.p,over.q,one),roof=35,snap=.2785;
+ // Where they stand, how far out the kite is (to the right, up, along the road), its size,
+ // its colour, and when the pull gets to it. The last string on the path breaks.
+ const clans=[[.2655,-28.9,17,27,13,1,0x39c6c9,.2786],[.2705,-28.8,21,36,16,.95,0xffd45e,.2781],[.2755,-28.9,12,26,12,1.1,0x7fb6ff,.2775],[.2808,-28.8,24,38,18,1,0xf6efe0,.2769],[.2848,-28.9,11,28,12,1.05,0x39c6c9,.2763],[.2893,-28.8,29,34,15,1.2,0xfff3dc,.2757],
+  [null,-17,9,19,9,1.5,0xffd45e,.2752],[null,23,7,22,8,1.6,0x7fb6ff,.275]].map(([q,x,right,rise,along,size,tone,pull])=>{
+  const frame=q?seat(course,q,x,floor):hall.clone().multiply(new T.Matrix4().setPosition(x,roof,9)),turned=new T.Matrix4().extractRotation(frame);
+  return {q,x,on:frame,size,tone,pull,long:hypot(right,rise,along),rest:new T.Vector3(right,rise,-along).applyMatrix4(turned),side:new T.Vector3(1,0,0).applyMatrix4(turned),
+   calm:atan2(right,-along),alarm:q?toward(course,[q,x],[.3096,48.7]):atan2(48.7-x,84)};
+ });
+ const last=5,links=5,cords=4;
+ const kites=town.fleet('Kites',s=>{
+  const top=[0,3.7,0],left=[-2.9,1.15,-.55],right=[2.9,1.15,-.55],foot=[0,-3.9,0],mid=[0,1.15,.3],cross=0x4a3646,spar=(a,b,x,y)=>s.face(cross,[a[0]-x,a[1]-y,a[2]+.06],[b[0]-x,b[1]-y,b[2]+.06],[b[0]+x,b[1]+y,b[2]+.06],[a[0]+x,a[1]+y,a[2]+.06]);
+  s.face(0xffffff,top,left,mid);s.face(0xff8f74,top,mid,right);s.face(0xff8f74,left,foot,mid);s.face(0xffffff,mid,foot,right);
+  spar(top,mid,.1,0);spar(mid,foot,.1,0);spar(left,mid,0,.1);spar(mid,right,0,.1);
+ },clans.length,{tints:clans.map(c=>c.tone),thin:true});
+ // The tail: a ribbon with a bow at the end of every length.
+ const tails=town.fleet('Tails of the kites',s=>{
+  s.face(0xffffff,[-.13,0,-.5],[.13,0,-.5],[.13,0,.5],[-.13,0,.5]);for(const d of [-1,1])s.face(0xffffff,[0,.02,.38],[d*1.05,.02,.16],[d*1.05,.02,.6]);
+ },clans.length*links,{tints:clans.flatMap(c=>Array.from({length:links},(_,j)=>j%2?0xf6efe0:c.tone===0xf6efe0||c.tone===0xfff3dc?0xe8604a:c.tone)),thin:true});
+ const strings=town.fleet('Strings of the kites',s=>s.stick('#c9a582',[0,0,-.5],[0,0,.5],.15),clans.length*cords);
+ // One flies it, one is behind them to help, and a child who thinks that it is all for them.
+ const holding=clans.flatMap(({q,x,on,calm,alarm,pull},i)=>{
+  const at=(right,along,h=0)=>q?{at:[q+along/course.length,x+right,floor]}:{at:[x+right,roof+h,9-along],on:hall,home:.325},when=q?[.21,.297]:[.262,.3245],lost=i===last?[{p:snap,do:'getUp',once:true,fade:.12},{p:snap+.0125,do:'pointUp'}]:[];
+  return [
+   {...at(0,0),when,yaw:calm,look:i,size:2.8,acts:[{do:'raise'},{p:pull,do:'heave',yaw:alarm},...lost]},
+   {...at(-sin(alarm)*2.1+.3,cos(alarm)*2.1),when,yaw:calm,look:8+i,acts:[{do:['lookUp','shade','waveOff','talk','lookUp','shade','waveOff','film'][i]},{p:pull+.0009,do:i===4?'warn':'heave',yaw:alarm},...(i===last?[{p:snap+.0004,do:'shade',yaw:alarm}]:[])]},
+   ...(q?[{...at(.7,3.2+.5*(i%2)),when,yaw:calm+.3,look:16+i,size:2.1,acts:[{do:['cheer','pointUp','clap','wave','cheer','pointUp'][i]},{p:pull+.0004,do:['cower','duck','cower','pointUp','cower','waveOff'][i],yaw:alarm,...(i===1?{once:true,rate:.7}:{})}]}]:[])
+  ];
+ }),flier=clans.map((_,i)=>holding.findIndex(who=>who.look===i));
+ air.pull([.2835,-31,.6],[.2945,-24,2],hole,{from:.2752,to:.2915,n:26,size:.42,life:2.6,reach:.8,mixed:[[.92,.84,.7],[.55,.42,.36],[.86,.5,.4]]});
+ air.flash(hole,snap+.0121,{size:7,life:.7,rgb:[1,.5,.26]});air.sparks(hole,snap+.0121,{n:10,speed:11,rgb:[1,.7,.4],size:.4,life:1,flash:0,fall:-1.4});
  // Birds know it before anybody. They come down over the rider, keep to the road ahead, and
  // turn off when the sky opens in front of them.
  const wing=i=>{const x=[-9,-3,4,10,-13,1,7,-6,13,-1,-15,15][i],h=[19,22,17.5,21,24,26,23.5,27,19.5,16.5,21.5,25][i],s=(i*7)%12*.00045,o=i%2?1:-1;
@@ -252,6 +287,7 @@ export function theHills(context){
  air.fall([.287,.316],[-34,78],[-6,54],{from:.283,to:.324,n:90,rgb:[.62,.26,.3],size:.26,speed:1.7});
 
  const people=town.folk('People of the hills',[crowd,lane,guards,...riders,...adrift,above,helpers,running,corner,trek,herder,watch],{seed:14});
+ const families=town.folk('Families with a kite',[{looks:dress(22,337,{1:[wear.scarf],3:[wear.scarf],5:[wear.cape],6:[wear.scarf],8:[wear.bag],10:[wear.child],12:[wear.lamp],14:[wear.phone],15:[wear.phone],18:[wear.scarf]}),people:holding}],{seed:21});
  const animals=town.folk('Goats of the hills',[...goats,...trip],{shape:beasts(),wardrobe:herd('goat',5,[4]),seed:9});
  const sky=town.folk('Birds of the hills',[flight],{shape:birds(),wardrobe:[],seed:11});
  // On the beam of the ropeway, over everybody's heads, with a lamp that says: stop. And on
@@ -264,6 +300,53 @@ export function theHills(context){
 
  const A=new T.Vector3(),B=new T.Vector3(),P=new T.Vector3(),Q=new T.Vector3(),turn=new T.Quaternion(),size=new T.Vector3(),m=new T.Matrix4(),up=new T.Vector3(0,1,0),ahead=new T.Vector3(0,0,1),far=new T.Matrix4(),fall=new T.Euler(0,0,0,'YXZ');
  const hang=(i,u,out)=>{A.set(...heads[i]).applyMatrix4(RC);B.set(...pulley).applyMatrix4(R);out.lerpVectors(A,B,u);out.y-=.11*A.distanceTo(B)*4*u*(1-u)*.45;return out};
+ // One length of something, from one point to another.
+ const length=(fleet,i,a,b,wide=1)=>{far.lookAt(b,a,up);turn.setFromRotationMatrix(far);m.compose(Q.lerpVectors(a,b,.5),turn,size.set(wide,wide,max(.01,a.distanceTo(b))));fleet.set(i,m)};
+ const fist=new T.Vector3(),kite=new T.Vector3(),pulled=new T.Vector3(),x=new T.Vector3(),y=new T.Vector3(),z=new T.Vector3(),start=new T.Vector3(),stem=new T.Vector3(),tail=new T.Vector3(),frame=new T.Matrix4(),roll=new T.Matrix4(),lean=new T.Euler();
+ // Where a kite is that somebody holds. It swings from side to side in the wind. Once the sky
+ // pulls it only shakes, and the string is as straight as a rod.
+ function held(i,t,p){
+  const {rest,side,long,pull}=clans[i],w=ramp(p,pull,pull+.0036);
+  families.hand(flier[i],t,p,fist);
+  kite.copy(rest).addScaledVector(side,4.2*sin(t*.9+i*2.1));kite.y+=1.9*sin(t*1.8+i*4.2+.6);
+  // Even then it keeps its lift, and stays well above the road.
+  pulled.subVectors(hole,fist).normalize();pulled.y+=.62;pulled.setLength(long).addScaledVector(side,.8*sin(t*11+i));pulled.y+=.6*sin(t*13.7+i*2);
+  kite.lerp(pulled,w).setLength(long*(1+.05*w)).add(fist);
+  return w;
+ }
+ // The one that broke loose: up, over the road and into the hole. Before its time this is the
+ // straight string down to the hand, so what trails behind it leaves the hand by itself.
+ function flown(v,out){
+  if(v<=0)return out.lerpVectors(kite,fist,min(1,-v/.16));
+  const e=v**1.7;out.lerpVectors(kite,hole,e);out.y+=2.5*sin(PI*e);return out.addScaledVector(clans[last].side,-4*sin(PI*e));
+ }
+ function fly(t,p){
+  for(const [i,{side,size:big,long}] of clans.entries()){
+   const free=i===last?(p-snap)/.012:0,w=held(i,t,free>0?snap:p),flat=free>=1?0:big*(1-.92*ramp(free,.74,1));
+   if(!flat){kites.hide(i);for(let j=0;j<links;j++)tails.hide(i*links+j);for(let j=0;j<cords;j++)strings.hide(i*cords+j);continue}
+   if(free>0)flown(free,start);else start.copy(kite);
+   // It looks down its string, a little more towards the ground, and banks into every turn.
+   z.subVectors(fist,kite).normalize();z.y-=.25;z.normalize();x.crossVectors(up,z).normalize();y.crossVectors(z,x);
+   frame.makeBasis(x,y,z);roll.makeRotationFromEuler(lean.set(free>0?.9*sin(free*17):0,free>0?.8*sin(free*11):0,free>0?free*15:.34*cos(t*.9+i*2.1)*(1-w)+.07*sin(t*9+i)*w));frame.multiply(roll);
+   turn.setFromRotationMatrix(frame);m.compose(start,turn,size.setScalar(flat));kites.set(i,m);
+   y.setFromMatrixColumn(frame,1);x.setFromMatrixColumn(frame,0);
+   // The tail hangs from its foot and goes with the wind, or behind it once it is off.
+   stem.copy(start).addScaledVector(y,-3.7*flat);pulled.subVectors(hole,fist).normalize();
+   for(let j=1;j<=links;j++){
+    const step=2.05*flat*j,wave=.33*flat*j*sin(t*(3.1+3*w)-j*1.15+i*2);
+    if(free>0){flown(free-.022*j,tail);tail.y-=.5*j*flat}
+    else{A.copy(start).addScaledVector(y,-3.7*flat);tail.copy(A).addScaledVector(up,-step*(.86-.62*w)).addScaledVector(clans[i].rest,step*.45*(1-w)/long).addScaledVector(pulled,step*.8*w)}
+    tail.addScaledVector(side,wave).addScaledVector(up,wave*.5);
+    length(tails,i*links+j-1,stem,tail,flat);stem.copy(tail);
+   }
+   // The string, in four lengths, because it sags as long as nobody pulls.
+   stem.copy(start);
+   for(let j=1;j<=cords;j++){
+    const v=j/cords;if(free>0)flown(free-.16*v,tail);else{tail.lerpVectors(kite,fist,v);tail.y-=.13*long*v*(1-v)*(1-w)}
+    length(strings,i*cords+j-1,stem,tail);stem.copy(tail);
+   }
+  }
+ }
  return (t,p)=>{
   if(!town.set(p,t))return false;
   const uplift=risen(p);
@@ -301,7 +384,9 @@ export function theHills(context){
   }
   bell.put(tower[0],tower[1],floor+23,-.5,1);bell.rotation.x=0;bell.rotation.order='YXZ';bell.rotation.z=.62*sin(TAU*t/1.9);
   for(const [i,[q,x]] of rolling.entries())carts.put(i,q+gone(p),x,floor,PI,U);
-  people(t,p);animals(t,p);sky(t,p);for(const keeper of keepers)keeper(t,p);
+  const kiting=p>.2215;for(const {list} of [kites,tails,strings])for(const mesh of list)mesh.visible=kiting;
+  if(kiting)fly(t,p);
+  people(t,p);families(t,p);animals(t,p);sky(t,p);for(const keeper of keepers)keeper(t,p);
   jewel.power=1.7*ramp(p,.1675,.1715)*(1-ramp(p,.181,.186));lamps.power=1.1*ramp(p,.14,.15)*(1-ramp(p,.17,.176));
   yellow.power=1.2*ramp(p,.18,.19)*(1-ramp(p,.214,.22));warm.power=1.2*ramp(p,.205,.217)*(1-ramp(p,.231,.238));
   walk.power=.9*ramp(p,.236,.244)*(1-ramp(p,.276,.284));ground(course,Math.min(.281,p+.012),-30,6,walk.position);

@@ -15,7 +15,7 @@
 import * as T from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {signwriter} from './city-signs.mjs';
-import {clips,crowd,figure,keys,skeleton} from './crowd.mjs';
+import {clips,crowd,figure,joints,keys,skeleton} from './crowd.mjs';
 import {box,cloth,lid,moves,round,skin} from './war-cast.mjs';
 import {gusts} from './meadow.mjs';
 import {noShadow,patch} from './unmake.mjs';
@@ -26,8 +26,8 @@ import {airs} from './place-air.mjs';
 import {clamp,ground,heading,lapTime,ramp,seat} from './place-road.mjs';
 
 export {clamp,ground,heading,lapTime,ramp,seat};
-const {sin,cos,abs,max,min,atan2,PI}=Math;
-const upright=new T.Vector3(0,1,0);
+const {sin,cos,abs,max,min,atan2,floor,PI}=Math;
+const upright=new T.Vector3(0,1,0),hand=joints.indexOf('itemR');
 
 // A Section that can be moved and turned while it draws, so that a whole street
 // ends up in one pair of meshes.
@@ -408,33 +408,46 @@ export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks
  const phaseOf=(a,one,S,t,metres)=>a.u!==undefined?a.u:a.path&&rig.clips[a.do].stride?all.draw.steps(a.do,metres,one.tall)+one.phase
   :a.once?S*(a.rate??1)/rig.clips[a.do].seconds:one.phase+all.draw.beat(a.do,t*one.tempo);
  const current=(list,p)=>{let i=list.length-1;while(i>0&&list[i].p>p)i--;return i};
- function put(one,t,p){
+ // How somebody stands right now: the clip, the one it takes over from, and how much of that
+ // is left. Their place goes into `at` of the draw.
+ const pose={clip:'',u:0,was:null,v:0,left:0};
+ function take(one,t,p){
   const {list}=one,{draw}=all,{at}=draw,i=current(list,p),a=list[i],S=(p-a.p)*lapTime,fade=a.fade??.4;
   const now=where(a,S),{on}=one,turned=on?atan2(on.elements[8],on.elements[10]):0;
   at.position.copy(now.at);at.scale.setScalar(one.tall*ramp(one.home-p,horizon,horizon-rise));if(on)at.position.applyMatrix4(on);
-  let yaw=now.yaw,u=phaseOf(a,one,S,t,now.metres),clip=a.do;
+  let yaw=now.yaw;pose.clip=a.do;pose.u=phaseOf(a,one,S,t,now.metres);pose.was=null;pose.v=pose.left=0;
   // Whoever has arrived stands and looks. The last act of a runner is to stop.
-  if(a.path&&!a.round&&now.metres>=a.path.long-.01&&a.then){clip=a.then;u=one.phase+draw.beat(clip,t*one.tempo)}
+  if(a.path&&!a.round&&now.metres>=a.path.long-.01&&a.then){pose.clip=a.then;pose.u=one.phase+draw.beat(a.then,t*one.tempo)}
   if(i&&S<fade){
-   const w=ramp(S,0,fade),b=list[i-1],T0=(a.p-b.p)*lapTime;
-   const old=where(b,T0),v=phaseOf(b,one,T0,t,old.metres);
-   at.rotation.set(0,turned+nearest(old.yaw,yaw,w),0);
-   draw.put(one.id,clip,u,b.do,v,1-w);
-   return;
+   const w=ramp(S,0,fade),b=list[i-1],T0=(a.p-b.p)*lapTime,old=where(b,T0);
+   pose.was=b.do;pose.v=phaseOf(b,one,T0,t,old.metres);pose.left=1-w;yaw=nearest(old.yaw,yaw,w);
   }
   at.rotation.set(0,turned+yaw,0);
-  draw.put(one.id,clip,u);
+  return pose;
  }
+ function put(one,t,p){const {clip,u,was,v,left}=take(one,t,p);all.draw.put(one.id,clip,u,was,v,left)}
  const step=(t,p)=>{for(const one of everybody)if((!one.when||p>=one.when[0]&&p<one.when[1])&&one.home-p<horizon)all.add(one)};
  step.people=everybody;
  // Where one of them is, for something that goes along: {at,yaw}, good until the next question.
  step.where=(i,p)=>{const {list}=everybody[i],a=list[current(list,p)];return where(a,(p-a.p)*lapTime)};
+ // Where the right hand of one of them is, in the world. The string of a kite ends there.
+ const other=new T.Vector3(),grip=(clip,u,out)=>{
+  const {start,frames,loop}=rig.clips[clip],y=start+frames*(loop?u-floor(u):clamp(u)),i=floor(y),a=rig.rows[i][hand].elements,b=(rig.rows[i+1]??rig.rows[i])[hand].elements,w=y-i;
+  return out.set(a[12]+(b[12]-a[12])*w,a[13]+(b[13]-a[13])*w,a[14]+(b[14]-a[14])*w);
+ };
+ step.hand=(i,t,p,out)=>{
+  const {clip,u,was,v,left}=take(everybody[i],t,p),{at}=all.draw;
+  grip(clip,u,out);if(was)out.lerp(grip(was,v,other),left);
+  at.updateMatrix();return out.applyMatrix4(at.matrix);
+ };
  return step;
 }
 
 // --- one place ---------------------------------------------------------------------------------
 
 const stone=()=>new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+// Thin cloth with the sun behind it is not dark: some of the light comes through.
+const sheer=material=>patch(material,{},'place-sheer',[['fragmentShader','#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.46;']]);
 const light=()=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 // Everything that stands still becomes one pair of meshes, and the whole place is
 // gone while the rider is somewhere else.
@@ -467,10 +480,12 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
    node.put=(p,x,h,yaw=0,size=1)=>{ground(course,p,x,h,node.position);node.rotation.set(0,heading(course,p)+yaw,0);node.scale.setScalar(size);return node};
    return node;
   },
-  // Many of the same thing, at most two draws. With `tints` each has its own colour.
-  fleet(label,draw,count,{tints}={}){
+  // Many of the same thing, at most two draws. With `tints` each has its own colour. What is
+  // `thin` lets light through and throws no shadow.
+  fleet(label,draw,count,{tints,thin=false}={}){
    const s=new Pen(),holder=new T.Group();draw(s);surfaces(s,holder,label);
    const list=[...holder.children].map(o=>{
+    if(thin&&!o.material.isMeshBasicMaterial){sheer(o.material);o.customDepthMaterial=noShadow}
     const mesh=new T.InstancedMesh(o.geometry,o.material,count);mesh.name=o.name;mesh.userData.dynamic=true;mesh.frustumCulled=false;mesh.customDepthMaterial=o.customDepthMaterial;
     for(let i=0;i<count;i++){mesh.setMatrixAt(i,blank);if(tints)mesh.setColorAt(i,tint.set(tints[i%tints.length]))}
     mesh.count=1;root.add(mesh);return mesh;
