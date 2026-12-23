@@ -177,10 +177,17 @@ export function theMuster(context){
   const d=deep+k*gap+(j?.7:0),born=begin-Math.min(0,d)/pace/lapTime,lead=k%9===ranks%9&&!j;
   march.push({on:world,home:1.31,when:[born,1.329],at:file[0],size:3+.18*(r()-.5),phase:.12*r(),tempo:1,look:lead?12+k%4:k*2+j,acts:[{p:born,do:'march',to:file.slice(1),speed:pace,start:max(0,d)}]});
  }
- // More of them come over the hills, in the boats of the night ferry.
- const trips=[[[1.307,122,32],[1.319,66,25]],[[1.316,150,46],[1.328,88,34]],[[1.319,86,28],[1.333,34,19]],[[1.324,-58,24],[1.336,-36,17]],[[1.331,-92,38],[1.343,-58,30]],[[1.334,58,38],[1.348,22,28]]];
- const berths=trips.map(()=>new T.Matrix4());
- for(const [i,on] of berths.entries())march.push({on,home:1.31,at:[0,.42,2.4],yaw:0,size:3,look:i*3,acts:[{do:'held'}]},{on,home:1.31,at:[.2,.42,-2.6],yaw:.5,size:3,look:i*3+1,acts:[{do:'cheer'}]});
+ // More of them come over the hills, in the boats of the night ferry. Until the Director
+ // turns to the mountain, two of the boats are close: one crosses over the road, one keeps
+ // the rider company on the left. Somebody in each waves.
+ const cut=1.276,leg=([a,b])=>{const u=ground(course,...a),v=ground(course,...b);return [u,v,atan2(v.x-u.x,v.z-u.z)]};
+ const legs=[[[1.307,122,32],[1.319,66,25]],[[1.316,150,46],[1.328,88,34]],[[1.319,86,28],[1.333,34,19]],[[1.324,-58,24],[1.336,-36,17]],[[1.331,-92,38],[1.343,-58,30]],[[1.334,58,38],[1.348,22,28]]].map(leg);
+ const close=new Map([[3,leg([[1.279,-13,13],[1.2799,-3,14]])],[4,leg([[1.2776,-25,4],[1.2794,-23,6]])]]),rider=ground(course,1.2695,0,5);
+ const berths=legs.map(()=>new T.Matrix4());
+ for(const [i,on] of berths.entries()){
+  const q=close.get(i),wave=[{do:'cheer'}];if(q)wave.push({p:cut,do:'cheer',yaw:.5});
+  march.push({on,home:1.31,at:[0,.42,2.4],yaw:0,size:3,look:i*3,acts:[{do:'held'}]},{on,home:1.31,at:[.2,.42,-2.6],yaw:q?atan2(rider.x-q[1].x,rider.z-q[1].z)-q[2]:.5,size:3,look:i*3+1,acts:wave});
+ }
  const crew=wardrobe.poles.length,column=town.folk('Ferrylights on the march',march.map(who=>who.look>=0?{...who,look:who.look%crew}:who),{shape:armies().ferry.mid,wardrobe:wardrobe.poles,cast:false,seed:7});
  const vigil=town.folk('Ferrylights below the mountain',[[1.2985,26.4,'held',-.3],[1.2989,30.6,'stand',-.5],[1.2978,32.2,'stand',-.35],[1.2989,46.8,'stand',.1],[1.2981,48.4,'held',-.1],[1.299,54,'stand',.3]].map(([p,x,act,yaw],i)=>({at:[p,x,sill],yaw:PI-.5+yaw,size:3,look:i,acts:[{do:act}]})),{shape:armies().ferry.near,wardrobe:wardrobe.poles.slice(2,8),seed:3});
  const at=(p,x,h=floor)=>[p,x,h],small=2.05;
@@ -196,13 +203,13 @@ export function theMuster(context){
  air.motes([1.3125,1.328],[20,34],1,{from:1.262,to:1.33,n:26,rgb:[1,.74,.4],rise:1.4,size:.2});
  const lights=[['#ffb35a',52,1.3145,28,8,1.25],['#ff9a4a',34,1.2978,39.4,1.8,1],['#ffb868',52,1.3035,84,7,1.1]].map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,power}});
  town.close();
- const boats=town.fleet('Boats of the night ferry',lanternBoat,trips.length,{tints:[0xffffff,0xffe0d0,0xffffff,0xffe8c0]});
- const legs=trips.map(([a,b])=>{const u=ground(course,...a),v=ground(course,...b);return [u,v,atan2(v.x-u.x,v.z-u.z)]}),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),turn=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(U,U,U);
+ const boats=town.fleet('Boats of the night ferry',lanternBoat,legs.length,{tints:[0xffffff,0xffe0d0,0xffffff,0xffe8c0]});
+ const m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),turn=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(U,U,U);
  return (t,p)=>{
   if(!town.set(p,t))return false;
-  const u=(p-1.262)/.067;
-  for(const [i,[a,b,yaw]] of legs.entries()){
-   v.lerpVectors(a,b,u);v.y+=.5*sin(t*.7+i*1.9);turn.set(.03*sin(t*.6+i),yaw+.05*sin(t*.3+i),.04*sin(t*.8+i*1.4));q.setFromEuler(turn);
+  for(const [i,far] of legs.entries()){
+   const near=p<cut?close.get(i):null,[a,b,yaw]=near??far;
+   v.lerpVectors(a,b,near?(p-1.269)/(cut-1.269):(p-1.262)/.067);v.y+=.5*sin(t*.7+i*1.9);turn.set(.03*sin(t*.6+i),yaw+.05*sin(t*.3+i),.04*sin(t*.8+i*1.4));q.setFromEuler(turn);
    berths[i].compose(v,q,one);boats.set(i,m.compose(v,q,size));
   }
   column(t,p);vigil(t,p);people(t,p);
