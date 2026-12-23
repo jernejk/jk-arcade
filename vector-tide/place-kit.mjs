@@ -159,6 +159,8 @@ const townClips={
  lug:mixed('jog',(u,p)=>({handR:[.12,-.5,-.12],itemR:[.05,-.2,-1],torso:[.24,p.torso[1]*.5,-.08],head:[-.05,.5*sin(TAU*u)**3,0],back:flying(u,.1,.5)})),
  cradle:mixed('jog',(u,p)=>({handL:[-.17,-.19,.27],handR:[-.17,-.28,.25],elbowL:[1,-.5,0],elbowR:[1,-.5,0],torso:[.16,p.torso[1]*.3,0],head:[.12,.12,0],back:flying(u,.08,.4)})),
  carryOn:mixed('walk',u=>({handL:[-.17,-.19,.27],handR:[-.17,-.28,.25],elbowL:[1,-.5,0],elbowR:[1,-.5,0],head:[.1,.2,0],back:flying(u,.04,.12)})),
+ // The same child, and nowhere to go: from one foot to the other, until it sleeps.
+ rock:{seconds:3.6,pose:u=>{const a=sin(TAU*u),b=cos(TAU*u);return {...rest,handL:[-.17,-.19,.27],handR:[-.17,-.27+.02*b,.25],elbowL:[1,-.5,0],elbowR:[1,-.5,0],hip:[.055*a,-.02-.016*abs(a),0],torso:[.02+.02*b,.1*a,-.06*a],head:[.13,.24+.08*a,.1]}}},
  trudge:mixed('walk',(u,p)=>({torso:[.2,p.torso[1],0],head:[.12,.3*sin(TAU*u)**3,0],handR:[.06,-.52,.04],itemR:[.02,-.12,1],back:flying(u,.05,.15)}),{seconds:1.2}),
  lampWalk:mixed('walk',(u,p)=>({handR:[.05,-.08,.36],itemR:[0,.02,1],elbowR:[1,-.5,0],back:flying(u,.05,.18)})),
  cower:{seconds:.9,pose:keys([[0,{}],[.5,{hip:[.01,-.52,-.04],torso:[.82,.03,0]}]],true,tight)},
@@ -316,25 +318,34 @@ function along({list,marks,long},metres,out){
  return out.lerpVectors(list[i-1],list[i],(d-marks[i-1])/max(.001,marks[i]-marks[i-1]));
 }
 const ahead=new T.Vector3(),behind=new T.Vector3(),here={at:new T.Vector3(),yaw:0,metres:0};
+const nearest=(a,b,w)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return a+d*w};
+// How long it takes from one thing to the next, and a runner to get up to speed or to stop.
+const settle=.4,spurt=.35,quick=new Set(['run','jog','dash','flee','scurry','lug','cradle']);
+// How far somebody is after S seconds. Nobody is at full speed at once, and nobody stops dead.
+function gone({speed,ease,brake,arrives},S){
+ if(S<=0)return 0;
+ const d=S<ease?speed*S*S/2/ease:speed*(S-ease/2),left=arrives-S;
+ return left<brake?speed*(arrives-ease/2-brake/2-max(0,left)**2/2/(brake||1)):d;
+}
 // Where act `a` has brought somebody after S seconds of the ride.
 function where(a,S){
  here.at.copy(a.from);here.yaw=a.yaw;here.metres=0;
  if(!a.path)return here;
- const {long}=a.path,back=a.round===undefined;
- let d=max(0,S)*a.speed+(a.start??0);here.metres=d;
+ const {long}=a.path;
+ let d=gone(a,S)+(a.start??0),flip=0;here.metres=d;
  if(a.round==='loop')d%=long;
- // There and back again, with a turn on the spot at either end.
- let flip=0;
- if(a.round==='back'){d%=2*long;if(d>long){d=2*long-d;flip=PI}}
- if(back)here.metres=min(d,long);
+ else if(a.round){
+  // There and back again. They turn round within a step, before and after the end.
+  const r=min(.16*a.size,long/4),turn=v=>PI*ramp(v,-r,r);
+  d%=2*long;flip=d<r?PI+turn(d):d>2*long-r?PI+turn(d-2*long):turn(d-long);if(d>long)d=2*long-d;
+ }else here.metres=d=min(d,long);
  along(a.path,d,here.at);
  const reach=a.size*.55;
  along(a.path,d+reach,ahead);along(a.path,d-reach,behind);
  here.yaw=atan2(ahead.x-behind.x,ahead.z-behind.z)+flip;
- if(back&&d>=long&&a.yaw!==null)here.yaw=a.yaw;
+ if(S>a.arrives&&a.yaw!==null)here.yaw=nearest(here.yaw,a.yaw,ramp(S-a.arrives,0,settle));
  return here;
 }
-const nearest=(a,b,w)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return a+d*w};
 
 // All the places of a lap share one draw for everybody with the same body. The rider is
 // near two of them at most, and a crowd of its own for each would only wait in store.
@@ -372,9 +383,10 @@ const horizon=.05,rise=.0037;
 // Everybody in one draw. `people` is a list of
 //   {at:[p,x,h], yaw, size, look, phase, acts:[{p, do, to:[[p,x,h],…], speed, yaw, once, u}, …]}
 // An act starts at story distance `p` and lasts until the next one. With `to` it
-// goes somewhere, at `speed` metres a second. `once` plays the clip a single time
-// from the start of the act, `rate` times as fast. `yaw` is relative to the road there: 0 looks at the
-// rider who is coming, PI looks the way of the ride.
+// goes somewhere, at `speed` metres a second, and does `then` once it is there. Without
+// one it stands and looks round, as it does before its first act. `once` plays the clip a
+// single time from the start of the act, `rate` times as fast. `yaw` is relative to the
+// road there: 0 looks at the rider who is coming, PI looks the way of the ride.
 //
 // A group that comes and goes together is a crew: {when:[from,to], looks:[…], people:[…]}.
 // Its people name their look by its place in `looks`. Crews and single people can be
@@ -390,16 +402,35 @@ export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks
   return one.people.map((who,i)=>({when,on,home,...who,look:one.looks?first+(who.look??i)%one.looks.length:who.look}));
  });
  const r=rand(seed),{rig}=shape,{all,look:worn}=company.join(shape,cast,dresses,people.length);
+ // What somebody does who has nothing to do. Birds have no such thing.
+ const quiet=['idle','stand'].find(name=>rig.clips[name]);
  const everybody=people.map(({at:spot,yaw=0,size:own,look,phase=r(),tempo=.88+.24*r(),acts=[{do:'idle'}],world,when=null,on=null,home},id)=>{
   const tall=(own??size)*(own?1:.94+.12*r()),list=[],point=on?q=>new T.Vector3(...q):([p,x,h=0])=>ground(course,p,x,h);
-  for(const {p=-1,to,yaw:own,speed,round:way,start,...rest} of acts){
+  for(const [j,{p=-1,to,yaw:own,speed,round:way,start,...rest}] of acts.entries()){
    // An act takes over wherever the one before it has got to.
    const last=list.at(-1),now=last&&where(last,(p-last.p)*lapTime),from=now?now.at.clone():world?.clone()??point(spot);
    const road=spot&&!on?heading(course,to?to.at(-1)[0]:spot[0]):0,{stride,seconds}=rig.clips[rest.do];
-   const a={p,size:tall,from,yaw:own!==undefined?own+road:now?now.yaw:yaw+road,speed:speed??stride*tall/seconds,round:way,start,...rest};
+   const time=((acts[j+1]?.p??9)-p)*lapTime;
+   const a={p,size:tall,from,yaw:own!==undefined?own+road:now?now.yaw:yaw+road,speed:speed??stride*tall/seconds,round:way,start,ease:0,brake:0,arrives:Infinity,...rest};
+   // One thing has become the next before that becomes a third.
+   a.fade=max(.05,min(a.fade??settle,time));
    if(to){
     a.path=route([from,...to.map(point)],way==='loop');
     if(own===undefined){const [q,e]=a.path.list.slice(-2);a.yaw=atan2(e.x-q.x,e.z-q.z)}
+    // Whoever runs starts from standing, unless they were on their way already, and slows
+    // down for the end. Something else may happen to them before that. Then they are a little
+    // faster in between, so that it finds them where it always did.
+    const long=(a.path.long-(start??0))/a.speed,runs=quick.has(a.do),still=last?!last.path||(p-last.p)*lapTime>=last.arrives:p>-1;
+    if(runs&&time<long){if(still){a.ease=min(spurt,time*.4);a.speed*=time/(time-a.ease/2)}}
+    else if(runs){a.ease=still?min(spurt,long,time-long):0;if(!way)a.brake=min(spurt,long,time-long)}
+    if(!way){
+     a.arrives=(a.path.long-(start??0))/a.speed+a.ease/2+a.brake/2;
+     // They need a moment to come to rest. If there is none before the next act, they go
+     // straight on to that. And a step or two is no walk at all.
+     const left=time-a.arrives,clip=rest.then??(quiet&&stride&&rest.u===undefined?quiet:null);
+     a.rests=min(settle,left);if(clip&&left>.3)a.then=clip;else delete a.then;
+     if(a.then&&a.arrives<settle){a.do=a.then;delete a.then}
+    }
    }
    list.push(a);
   }
@@ -408,19 +439,27 @@ export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks
  const phaseOf=(a,one,S,t,metres)=>a.u!==undefined?a.u:a.path&&rig.clips[a.do].stride?all.draw.steps(a.do,metres,one.tall)+one.phase
   :a.once?S*(a.rate??1)/rig.clips[a.do].seconds:one.phase+all.draw.beat(a.do,t*one.tempo);
  const current=(list,p)=>{let i=list.length-1;while(i>0&&list[i].p>p)i--;return i};
+ // What somebody does S seconds into an act. Nobody stands still in the middle of a step:
+ // they wait until it is their turn, and look round when they are there.
+ const walks=a=>a.path&&a.u===undefined&&rig.clips[a.do].stride,rests=(clip,one,t)=>one.phase+all.draw.beat(clip,t*one.tempo);
+ const doing=(a,S)=>S<0&&quiet&&walks(a)?quiet:S>=a.arrives&&a.then||a.do;
  // How somebody stands right now: the clip, the one it takes over from, and how much of that
  // is left. Their place goes into `at` of the draw.
  const pose={clip:'',u:0,was:null,v:0,left:0};
  function take(one,t,p){
-  const {list}=one,{draw}=all,{at}=draw,i=current(list,p),a=list[i],S=(p-a.p)*lapTime,fade=a.fade??.4;
+  const {list}=one,{at}=all.draw,i=current(list,p),a=list[i],{fade}=a,S=(p-a.p)*lapTime;
   const now=where(a,S),{on}=one,turned=on?atan2(on.elements[8],on.elements[10]):0;
   at.position.copy(now.at);at.scale.setScalar(one.tall*ramp(one.home-p,horizon,horizon-rise));if(on)at.position.applyMatrix4(on);
-  let yaw=now.yaw;pose.clip=a.do;pose.u=phaseOf(a,one,S,t,now.metres);pose.was=null;pose.v=pose.left=0;
-  // Whoever has arrived stands and looks. The last act of a runner is to stop.
-  if(a.path&&!a.round&&now.metres>=a.path.long-.01&&a.then){pose.clip=a.then;pose.u=one.phase+draw.beat(a.then,t*one.tempo)}
-  if(i&&S<fade){
-   const w=ramp(S,0,fade),b=list[i-1],T0=(a.p-b.p)*lapTime,old=where(b,T0);
-   pose.was=b.do;pose.v=phaseOf(b,one,T0,t,old.metres);pose.left=1-w;yaw=nearest(old.yaw,yaw,w);
+  let yaw=now.yaw;pose.clip=doing(a,S);pose.was=null;pose.v=pose.left=0;
+  pose.u=pose.clip===a.do?phaseOf(a,one,S,t,now.metres):rests(pose.clip,one,t);
+  if(S>=a.arrives&&S<a.arrives+a.rests&&pose.clip!==a.do){
+   pose.was=a.do;pose.v=phaseOf(a,one,S,t,a.path.long);pose.left=1-ramp(S-a.arrives,0,a.rests);
+  }else if(S>=0&&S<fade){
+   const w=ramp(S,0,fade),b=list[i-1];
+   if(b){
+    const T0=(a.p-b.p)*lapTime,old=where(b,T0);
+    pose.was=doing(b,T0);pose.v=pose.was===b.do?phaseOf(b,one,T0,t,old.metres):rests(pose.was,one,t);pose.left=1-w;yaw=nearest(old.yaw,yaw,w);
+   }else if(quiet&&walks(a)&&a.p>-1){pose.was=quiet;pose.v=rests(quiet,one,t);pose.left=1-w}
   }
   at.rotation.set(0,turned+yaw,0);
   return pose;

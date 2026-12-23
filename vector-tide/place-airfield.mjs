@@ -192,10 +192,10 @@ export function theAirfield(context){
  const brave={a:0xffb648,b:0x35406a,c:0xe0a57c,wear:[wear.helmet,wear.vest,wear.coat]},crewLooks=[brave,{...brave,c:0x9a6242},{...brave,a:0xff8a5a,c:0xf3c7a2},{...brave,c:0x6f4430},{...brave,a:0xff8a5a,c:0xc98a5e,wear:[wear.helmet,wear.vest,wear.goggles]},{...brave,wear:[wear.helmet,wear.vest,wear.phone]}];
  // Two ride on the step at the back. When it stops, they all get behind it.
  const cover=[[-4.7,-5.4],[-4.5,-2.8],[-4.9,.2],[-4.6,2.9],[-5.2,5.4]];
- const crew={when:[.317,.43],on:rig,home:.366,looks:crewLooks,people:[
+ const crew={when:[.317,.413],on:rig,home:.366,looks:crewLooks,people:[
   {at:[-1.35,1.3,-8.4],yaw:.1,look:0,size:2.7,acts:[{do:'press'},{p:.3752,do:'dash',to:[[-3.6,0,-9.4],[cover[0][0],0,cover[0][1]]],speed:6,yaw:1.1,then:'cower'},{p:.3797,do:'duck',once:true,rate:.8},{p:.3885,do:'cower'},{p:.3985,do:'lookUp',yaw:.95}]},
   {at:[1.35,1.3,-8.4],yaw:PI-.3,look:1,size:2.7,acts:[{do:'waveOff'},{p:.3754,do:'dash',to:[[0,0,-10.4],[-3.8,0,-9],[cover[1][0],0,cover[1][1]]],speed:7,yaw:.9,then:'lean'},{p:.3799,do:'cower'},{p:.3985,do:'cheer',yaw:.95}]},
-  ...[2,3,4].map((look,i)=>({at:[-.6,.6,5.2],yaw:-PI/2,look,size:2.7,when:[.3753+.0006*i,.43],acts:[{do:'run',p:.3753+.0006*i,to:[[-3.4,0,5],[cover[4-i][0],0,cover[4-i][1]]],speed:6.5,yaw:[.7,1.2,.9][i],then:['pointUp','lean','warn'][i]},{p:.3798+.0002*i,do:'cower',yaw:[.7,1.2,.9][i]},{p:.3986,do:['cheer','heave','lookUp'][i],yaw:.95}]}))
+  ...[2,3,4].map((look,i)=>({at:[-.6,.6,5.2],yaw:-PI/2,look,size:2.7,when:[.3753+.0006*i,.413],acts:[{do:'run',p:.3753+.0006*i,to:[[-3.4,0,5],[cover[4-i][0],0,cover[4-i][1]]],speed:6.5,yaw:[.7,1.2,.9][i],then:['pointUp','lean','warn'][i]},{p:.3798+.0002*i,do:'cower',yaw:[.7,1.2,.9][i]},{p:.3986,do:['cheer','heave','lookUp'][i],yaw:.95}]}))
  ]};
 
  // Away from it, towards the rider.

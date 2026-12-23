@@ -69,7 +69,7 @@ export function theNightShift(context){
  const line1={when:[since,.8925],looks:dress(13,811,{2:[wear.goggles],5:[wear.apron],7:[wear.vest,wear.helmet],9:[wear.goggles],11:[wear.vest],12:[wear.vest,wear.helmet]},{extras:[[],[7],[9],[8],[]]}),people:Array.from({length:13},(_,i)=>({at:at(porter(i)),yaw:PI,look:i,size:2.7,acts:[{do:'bear',p:since,to:[at(porter(i)+14*metre)],speed:slow}]}))};
  const dock={when:[since,.8925],looks:dress(8,823,{0:[wear.vest,wear.helmet],1:[wear.apron],2:[wear.lamp],4:[wear.lamp],5:[wear.child],6:[wear.lamp],7:[wear.basket]}),people:[
   {at:at(.8902,-25.6),yaw:-1.5,look:0,acts:[{do:'heave'}]},{at:at(.8915,-25.8),yaw:-1.7,look:1,acts:[{do:'heave'}]},{at:at(.8926,-26.6),yaw:PI-.3,look:2,acts:[{do:'raise'}]},
-  {at:at(.8896,-26.8),yaw:-.5,look:3,acts:[{do:'direct'}]},{at:at(.8892,-24.2),yaw:.25,look:4,acts:[{do:'raise'}]},{at:at(.8868,-23.6),yaw:.35,look:5,acts:[{do:'carryOn',u:.5}]},
+  {at:at(.8896,-26.8),yaw:-.5,look:3,acts:[{do:'direct'}]},{at:at(.8892,-24.2),yaw:.25,look:4,acts:[{do:'raise'}]},{at:at(.8868,-23.6),yaw:.35,look:5,acts:[{do:'rock'}]},
   {at:at(.8862,-21.6),yaw:-.6,look:6,acts:[{do:'raise'}]},{at:at(.8874,-20.8),yaw:PI,look:7,acts:[{do:'carry',p:since,to:[at(.8905,-20.8)],speed:2}]}
  ]};
  for(const [q,x] of [[.8926,-26.6],[.8892,-24.2],[.8862,-21.6]])lamp(point(q,x+.4,floor+5),since,.893);
@@ -116,9 +116,9 @@ export function theNightShift(context){
  ]};
  // Some have come along to see whether it works.
  const square={when:[.9,.9578],on:Y,home:.953,looks:dress(9,863,{0:[wear.lamp],1:[wear.child],3:[wear.lamp],5:[wear.goggles,wear.apron],6:[wear.lamp],7:[wear.lamp]}),people:[
-  [-9.6,-1.4,'raise',.9],[-7.7,.2,'carryOn',.8],[-9.9,1.4,'wave',1.2],[-7,-1.9,'raise',.6],
+  [-9.6,-1.4,'raise',.9],[-7.7,.2,'rock',.8],[-9.9,1.4,'wave',1.2],[-7,-1.9,'raise',.6],
   [.6,7.4,'pointUp',-2.4],[1.9,5.2,'direct',-1.2],[1.8,9.4,'raise',-2.5],[.2,10.4,'raise',-2.9],[2,12.6,'talk',-2.2]
- ].map(([x,z,clip,yaw],i)=>({at:[x,0,z],yaw,look:i,acts:[{do:clip,u:clip==='carryOn'?.5:undefined},...after(i,yaw)]}))};
+ ].map(([x,z,clip,yaw],i)=>({at:[x,0,z],yaw,look:i,acts:[{do:clip},...after(i,yaw)]}))};
  for(const [x,z] of [[-9.6,-1.4],[-7,-1.9],[1.8,9.4],[.2,10.4]])lamp(V(Y,x+.5,5.1,z+.3),.9,.958);
  // Two more drums on their way to it.
  const rolled=[[.9336,-21.6],[.9378,-21.3]],reach=q=>1.7*(q-run)*lapTime*metre;
@@ -135,7 +135,7 @@ export function theNightShift(context){
  },U);
  air.steam(point(.9478,23.6,floor+4.6),{from:.9,to:.956,size:.8,n:5,dense:.24});
  const soup={when:[.9,.956],looks:dress(12,881,{0:[wear.apron,wear.cap],1:[wear.cup],2:[wear.goggles],3:[wear.child],5:[wear.cup],6:[wear.vest,wear.helmet],11:[wear.lamp]}),people:[
-  {at:at(.94815,25.9),yaw:-.7,look:0,acts:[{do:'paint'}]},{at:at(.9465,23.6),yaw:2.3,look:1,acts:[{do:'toast'}]},{at:at(.9458,22.6),yaw:PI-.3,look:2,acts:[{do:'talk'}]},{at:at(.945,23.4),yaw:2.9,look:3,acts:[{do:'carryOn',u:.5}]},{at:at(.9443,22),yaw:.6,look:4,acts:[{do:'waveOff'}]},{at:at(.9454,25.4),yaw:1.2,look:5,acts:[{do:'eat'}]},
+  {at:at(.94815,25.9),yaw:-.7,look:0,acts:[{do:'paint'}]},{at:at(.9465,23.6),yaw:2.3,look:1,acts:[{do:'toast'}]},{at:at(.9458,22.6),yaw:PI-.3,look:2,acts:[{do:'talk'}]},{at:at(.945,23.4),yaw:2.9,look:3,acts:[{do:'rock'}]},{at:at(.9443,22),yaw:.6,look:4,acts:[{do:'waveOff'}]},{at:at(.9454,25.4),yaw:1.2,look:5,acts:[{do:'eat'}]},
   {at:at(.9515,22.2),yaw:1.2,look:6,acts:[{do:'dance'}]},{at:at(.9519,24.2),yaw:-1.6,look:7,acts:[{do:'dance'}]},{at:at(.953,21.6),yaw:.9,look:8,acts:[{do:'dance'}]},{at:at(.9534,23.4),yaw:-1.9,look:9,acts:[{do:'dance'}]},{at:at(.9524,26),yaw:-1.2,look:10,acts:[{do:'clap'}]},{at:at(.9541,25.6),yaw:-.6,look:11,acts:[{do:'raise'}]}
  ].map(one=>({...one,acts:[...one.acts,{p:contact+.0012+.0003*(one.look%5),do:'cheer',yaw:one.look?PI-.5:-.7},{p:contact+.006,...one.acts[0],yaw:one.yaw}]}))};
  lamp(point(.9541,26.2,floor+5),.9,.956);
@@ -172,7 +172,7 @@ export function theNightShift(context){
   s.sign({w:13.4,h:3.6,at:[0,8.4,-2.3],px:34,plate:'#141c33',rim:'#ffb45e',lines:[{text:'DINNER AT SEVEN',color:'#ffe9b8',font:'round',size:.44},{text:'ANY SEVEN',color:'#92f9ff',font:'round',size:.3}]});
   bulbs(s,[-6,6.2,-2.4],[6,6.2,-2.4],9,{sag:.5,r:.2});
  });
- const farewell={when:[.955,1],on:F,home:.997,looks:dress(8,947,{0:[wear.lamp],1:[wear.child],3:[wear.lamp],5:[wear.apron],6:[wear.lamp]}),people:[[-5.2,1,'raise'],[-3.4,-.4,'carryOn'],[-1.6,1.2,'waveOff'],[.2,-.6,'raise'],[1.8,1.1,'wave',2.1],[3.5,-.2,'clap'],[5,1.2,'raise'],[.9,2.2,'cheer',2.05]].map(([x,z,clip,size],i)=>({at:[x,0,z],yaw:-.15+.1*(i%3),look:i,size,acts:[{do:clip,u:clip==='carryOn'?.5:undefined}]}))};
+ const farewell={when:[.955,1],on:F,home:.997,looks:dress(8,947,{0:[wear.lamp],1:[wear.child],3:[wear.lamp],5:[wear.apron],6:[wear.lamp]}),people:[[-5.2,1,'raise'],[-3.4,-.4,'rock'],[-1.6,1.2,'waveOff'],[.2,-.6,'raise'],[1.8,1.1,'wave',2.1],[3.5,-.2,'clap'],[5,1.2,'raise'],[.9,2.2,'cheer',2.05]].map(([x,z,clip,size],i)=>({at:[x,0,z],yaw:-.15+.1*(i%3),look:i,size,acts:[{do:clip}]}))};
  for(const [x,z] of [[-5.2,1],[.2,-.6],[5,1.2]])lamp(V(F,x+.5,5,z+.4),.955,1);
 
  // Across from them is the last signal of the line, and whoever looks after it.

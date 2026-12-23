@@ -205,7 +205,7 @@ export function theAvenue(context){
    {do:'walk',p:-1,to:[[x+(i%2?4:-4),top,z]],speed:1.3,round:'back'},{p:.0556+.0004*i,do:['pointUp','lookUp','shade','lookUp'][i%4],yaw:PI},
    {p:.0601+.0007*(i%4),do:['dash','lug','run','cradle','flee','run','run','dash'][i],to:[[25.4,top,z],[stairs+z*.6,top,1.4],[stairs+z*.6,curb,1.8+run],[stairs-3,curb,34]]}]})),
   // One has to have it on film, and one comes back for the one who films.
-  {at:[-3.4,top,-1],yaw:PI,look:8,acts:[{do:'phone'},{p:.0555,do:'film',yaw:PI-.1}]},{at:[-9,top,.8],yaw:PI/2,look:9,acts:[{do:'idle'},{p:.057,do:'lookUp',yaw:PI},{p:.0612,do:'dash',to:[[9,top,.8]]},{p:.0697,do:'run',to:[[-1.2,top,-.2]],yaw:PI-.6},{p:.0795,do:'warn',yaw:-PI/2-.5}]}
+  {at:[-3.4,top,-1],yaw:PI,look:8,acts:[{do:'phone'},{p:.0555,do:'film',yaw:PI-.1}]},{at:[-9,top,.8],yaw:PI/2,look:9,acts:[{do:'idle'},{p:.057,do:'lookUp',yaw:PI},{p:.0612,do:'dash',to:[[9,top,.8]]},{p:.0697,do:'run',to:[[-1.2,top,-.2]],yaw:-PI/2-.5,then:'waveOff'},{p:.0795,do:'warn',yaw:-PI/2-.5}]}
  ]};
 
  // --- the wave
@@ -213,7 +213,8 @@ export function theAvenue(context){
   const p=fright(q)+.0004*(i%3),far=max(.0592,q-.0106);
   // The road is wider on the left, where it leans.
   const wide=x<0?1.075:1.045;
-  return {at:[q,x*wide,floor],yaw:i%2?.7:-.5,...more,acts:[{do:calm},{p:p-.0046,do:['lookUp','pointUp','lookUp','shade'][i%4],yaw:toward(course,[q,x],reach)},{p,do:how,to:[[q-.0009,lane*wide,floor],[far,lane*wide,floor]],fade:.25}]};
+  // Out of breath, they have to look back.
+  return {at:[q,x*wide,floor],yaw:i%2?.7:-.5,...more,acts:[{do:calm},{p:p-.0046,do:['lookUp','pointUp','lookUp','shade'][i%4],yaw:toward(course,[q,x],reach)},{p,do:how,to:[[q-.0009,lane*wide,floor],[far,lane*wide,floor]],fade:.25,yaw:toward(course,[far,lane*wide],reach),then:how==='cradle'?'rock':['shade','lookUp','pointUp'][i%3]}]};
  };
  const leftSide=[
   [.0607,-24.6,'talk','dash',-18.7],[.0612,-23.4,'talk','flee',-19.6],[.0632,-19.4,'idle','run',-18.6],[.0634,-24.8,'carryOn','cradle',-24.6],[.0655,-18.8,'phone','flee',-18.6],[.0668,-23.6,'talk','dash',-24.4],[.0671,-22.6,'talk','lug',-18.7],[.0689,-23.8,'shade','run',-24.5],[.0702,-19,'idle','dash',-18.5],[.0705,-23.6,'waveOff','scurry',-24.4],[.0722,-19,'talk','flee',-18.7],[.0725,-20.6,'talk','run',-19.4],[.0752,-19.2,'idle','dash',-18.6],[.0756,-24.6,'phone','lug',-24.4],[.0774,-18.9,'idle','run',-18.6],
@@ -232,7 +233,7 @@ export function theAvenue(context){
  const keeper=new T.Vector3(.1,0,.72).applyMatrix4(late),face=.9+PI;
  const three={when:[.042,.101],looks:dress(4,141,{0:[wear.apron],3:[wear.vest]}),people:[
   {at:[.0743,-27,floor],world:keeper,yaw:.9,look:0,acts:[{do:'waveOff'},{p:.0602,do:'lookUp',yaw:look(.0743,-27)},{p:.0652,do:'shutter',once:true,rate:.9,yaw:face},{p:.0652+1.7/.9/lapTime,do:'dash',to:[[.0735,-24.8,floor],[.0632,-24.6,floor]]}]},
-  {at:[.0834,20.6,floor],yaw:0,look:1,acts:[{do:'idle'},{p:.0567,do:'lookUp',yaw:look(.0834,20.6)},{p:.0612,do:'run',to:[[.0818,20.9,floor]]},{p:.0695,do:'fall',once:true,yaw:.2,fade:.12},{p:.0776,do:'getUp',once:true,rate:1.7,yaw:.2},{p:.0776+2.4/1.7/lapTime,do:'dash',to:[[.0765,19.8,floor]],fade:.25}]},
+  {at:[.0834,20.6,floor],yaw:0,look:1,acts:[{do:'idle'},{p:.0567,do:'lookUp',yaw:look(.0834,20.6)},{p:.0612,do:'run',to:[[.0818,20.9,floor]],speed:5.84},{p:.0695,do:'fall',once:true,yaw:.2,fade:.12},{p:.0776,do:'getUp',once:true,rate:1.7,yaw:.2},{p:.0776+2.4/1.7/lapTime,do:'dash',to:[[.0765,19.8,floor]],fade:.25}]},
   {at:[.0846,21,floor],yaw:0,look:2,acts:[{do:'talk'},{p:.0560,do:'pointUp',yaw:look(.0846,21)},{p:.0632,do:'flee',to:[[.0806,19.9,floor]]},{p:.0742,do:'run',to:[[.08155,20.7,floor]],yaw:PI+.2},{p:.0776,do:'helpUp',once:true,rate:1.7,yaw:PI+.2},{p:.0776+2.4/1.7/lapTime,do:'dash',to:[[.0762,20.6,floor]],fade:.25}]},
   // Somebody has to say which way.
   {at:[.0788,21.8,floor],yaw:-.3,look:3,acts:[{do:'idle'},{p:.0598,do:'direct',yaw:PI-.7}]}

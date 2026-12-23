@@ -147,7 +147,7 @@ export function theHills(context){
  // From the rim: when it leaves, from where to where, and how far it climbs above the town.
  // Along the pass: where it is when the rider sees it best. The same wind for all of them.
  const rim=[[.1945,50.5,1,66,-8,30],[.1985,-48,14,-34,16,38],[.2025,8,-46,17,-52,46]],loose=[[.2455,43,15],[.2525,57,33],[.2575,6,37],[.2655,62,39],[.2725,47,29]];
- const seats=Array.from({length:16},()=>new T.Matrix4()),free=(i,p)=>i<3?p>.182&&p<.2215:p>.2&&p<min(.2845,loose[i-3][0]+.007);
+ const seats=Array.from({length:16},()=>new T.Matrix4()),free=(i,p)=>i<3?p>=.182&&p<.2215:p>=.2&&p<min(.2845,loose[i-3][0]+.007);
  const adrift=[...rim,...loose].map((_,i)=>({when:i<3?[.182,.2215]:[.2,min(.2845,loose[i-3][0]+.007)],on:seats[8+i],home:i<3?.2:loose[i-3][0]-.004,looks:dress(2,401+i*5,[{1:[wear.lamp]},{0:[wear.child]},{},{1:[wear.lamp]},{0:[wear.bag]},{1:[wear.child]},{0:[wear.lamp]},{}][i]),
   people:[{at:[-1,-5.9,.3],yaw:.5-i,look:0,size:2.5,acts:[{do:['lean','lookUp','waveOff','waveOff','lean','cheer','raise','waveOff'][i]}]},{at:[1,-5.9,-.2],yaw:i*1.3-.4,look:1,size:2.5,acts:[{do:['raise','hug','lean','raise','waveOff','lean','lean','hug'][i]}]}]}));
  const riders=seats.slice(0,8).map((on,i)=>({when:[.182,.2215],on,home:.2,looks:dress(2,191+i*3,i%3===1?{1:[wear.child]}:i%3===2?{0:[wear.bag]}:{}),people:[{at:[-1,-5.9,.2],yaw:.4+i,look:0,size:2.5,acts:[{do:i%3===0?'waveOff':'lookUp'}]},{at:[1,-5.9,-.2],yaw:-.3+i*2,look:1,size:2.5,acts:[{do:i%2?'hug':'shade'}]}]}));
@@ -353,7 +353,7 @@ export function theHills(context){
   C.makeRotationY(.09*uplift).setPosition(0,-14+67*uplift,0);RC.multiplyMatrices(R,C);
   edge.visible=p>.17&&p<.2215;if(edge.visible){edge.matrix.copy(RC);edge.matrixWorldNeedsUpdate=true}
   for(const mesh of cable.list)mesh.visible=edge.visible;
-  const wind=p>.182&&p<.2845;for(const mesh of basket.list)mesh.visible=edge.visible||wind;for(const mesh of sewn.list)mesh.visible=wind;
+  const wind=p>.18&&p<.2845;for(const mesh of basket.list)mesh.visible=edge.visible||wind;for(const mesh of sewn.list)mesh.visible=wind;
   if(wind)for(let i=0;i<8;i++){
    const k=8+i;if(!free(i,p)){basket.hide(k);sewn.hide(i);continue}
    let full=1;

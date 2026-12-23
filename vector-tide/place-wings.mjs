@@ -37,6 +37,8 @@ export function theCanary(context){
  ];
  const step=town.folk('The canary of the mine',[{at:beam,yaw:-.3,home:.75,size:4.6,phase:0,tempo:1,acts:[{do:'perch'},...flight(course,way),{p:.7765,do:'perch',yaw:heading(course,board[0])-heading(course,beam[0])-.5}]}],{shape:birds(),wardrobe:[canary]});
  const grain=town.actor('A grain of gold',s=>{for(const [a,b,tone] of [[1,.16,'#ffe89c'],[.16,1,'#ffe89c'],[.24,.24,'#fffbe6']])s.face(tone,[-a,0,a/50],[0,-b,a/50],[a,0,a/50],[0,b,a/50])}),light=town.light('#ff9a4a',30);
+ // A speck of light, not a thing: the rider may fly right through it.
+ for(const part of grain.children)part.userData.opticalOnly=true;
  town.close();
  return (t,p)=>{
   if(!town.set(p,t))return false;

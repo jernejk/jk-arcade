@@ -68,7 +68,7 @@ export function quietCity(context){
  },U);
  const board={when:[.73,.7885],people:[
   {at:[.7822,29,stage],yaw:-2.3,look:0,acts:[{do:'hug'}]},{at:[.7823,30.6,stage],yaw:.85,look:1,acts:[{do:'hug'}]},
-  {at:[.7829,34.4,stage],yaw:2.2,look:2,acts:[{do:'paint'}]},{at:[.7824,36.4,stage],yaw:2.5,look:3,acts:[{do:'point'}]},{at:[.7822,38.6,stage],yaw:2.35,look:4,acts:[{do:'carryOn',u:.5}]},
+  {at:[.7829,34.4,stage],yaw:2.2,look:2,acts:[{do:'paint'}]},{at:[.7824,36.4,stage],yaw:2.5,look:3,acts:[{do:'point'}]},{at:[.7822,38.6,stage],yaw:2.35,look:4,acts:[{do:'rock'}]},
   {at:[.7815,33.4,stage],yaw:.35,look:5,acts:[{do:'talk'}]},{at:[.7813,35.3,stage],yaw:-.6,look:6,acts:[{do:'talk'}]},{at:[.784,27.6,stage],yaw:.2,look:7,acts:[{do:'raise'}]},
   // The doorsteps opposite.
   {at:[.7755,-21.4,floor],yaw:.9,look:8,acts:[{do:'raise'}]},{at:[.7773,-21.8,.35],yaw:1.1,look:9,acts:[{do:'sit'}]},{at:[.7797,-20.4,floor],yaw:PI-.2,look:10,acts:[{do:'lampWalk',to:[[.7862,-20.2,floor]],speed:1.7,p:.764}]},{at:[.7803,-21.6,.35],yaw:1.2,look:11,acts:[{do:'feed'}]}
@@ -88,7 +88,7 @@ export function quietCity(context){
  const table1={when:[.74,.804],people:[
   ...[0,1,2,3,4,5].flatMap(i=>[{at:seatAt(i,1),yaw:-PI/2,look:i,acts:[{do:i===3?'eat':meals[i]==='toast'?'sit':meals[(i+1)%6]==='talk'?'eat':'sit'}]},...(i===4?[]:[{at:seatAt(i,-1),yaw:PI/2,look:6+i,acts:[{do:i%2?'sit':'eat'}]}])]),
   {at:[.7992,22.6,floor],yaw:0,look:12,acts:[{do:'carry',to:[[.7966,22.9,floor],[.7962,24.4,floor]],speed:1.9,p:.776,then:'talk'}]},
-  {at:[.8,30.6,floor],yaw:-.6,look:13,acts:[{do:'waveOff'}]},{at:[.7936,29.6,floor],yaw:2.6,look:14,acts:[{do:'toast'}]},{at:[.7938,26.4,floor],yaw:3.3,look:15,acts:[{do:'carryOn',u:.5}]},
+  {at:[.8,30.6,floor],yaw:-.6,look:13,acts:[{do:'waveOff'}]},{at:[.7936,29.6,floor],yaw:2.6,look:14,acts:[{do:'toast'}]},{at:[.7938,26.4,floor],yaw:3.3,look:15,acts:[{do:'rock'}]},
   {at:[.7899,24,floor],yaw:PI,look:16,acts:[{do:'walk',to:[[.7925,25.4,floor]],speed:1.6,p:.774,then:'waveOff'}]}
  ],looks:dress(17,12,{12:[wear.basket],14:[wear.cup],15:[wear.child]})};
  town.at(.7915,30.5,floor,-.7,s=>{tree(s,0,0,0,3.6,0x3f8f72,4);bench(s,.2,.9,0)},U);
@@ -130,7 +130,7 @@ export function quietCity(context){
  for(const [p,x,yaw,body,seed] of [[.8252,-21.4,.12,0xffc42c,2],[.8291,-21.8,-.1,0xe8a35c,3],[.8338,-21.2,.06,0xffc42c,5]])town.at(p,x,floor,yaw,s=>{cab(s,{body,lit:false});garden(s,0,1.45,-.15,1.2,1.3,11,seed,{tall:.75});garden(s,0,.95,1.15,1.1,.9,9,seed+7,{tall:.6});garden(s,0,.95,-1.4,1.1,.5,5,seed+9,{tall:.6});garden(s,.95,0,-.2,.3,2.6,7,seed+5,{tall:.5})},U);
  const row={when:[.77,.841],people:[
   {at:[.8236+3*.00232,-26,2.6],world:ladderTop&&ladderTop.clone().add(new T.Vector3(0,-.3,0)),yaw:-PI/2,look:0,acts:[{do:'paint',yaw:left+PI}]},
-  {at:[.8294,-25.6,floor],yaw:-2.4,look:1,acts:[{do:'lookUp'}]},{at:[.8302,-24.2,floor],yaw:-1.6,look:2,acts:[{do:'carryOn',u:.5}]},
+  {at:[.8294,-25.6,floor],yaw:-2.4,look:1,acts:[{do:'lookUp'}]},{at:[.8302,-24.2,floor],yaw:-1.6,look:2,acts:[{do:'rock'}]},
   {at:[.8241,-25.4,floor],yaw:.9,look:3,acts:[{do:'waveOff'}]},{at:[.8246,-23.6,floor],yaw:.5,look:4,acts:[{do:'feed'}]},
   {at:[.8272,-19.9,floor],yaw:-1.4,look:5,acts:[{do:'feed'}]},{at:[.8331,-24.6,.35],yaw:1.2,look:6,acts:[{do:'sit'}]},{at:[.8343,-24.4,floor],yaw:1.4,look:7,acts:[{do:'talk'}]},
   {at:[.8357,-22.4,floor],yaw:.3,look:8,acts:[{do:'trudge',to:[[.8312,-19.6,floor],[.8262,-19.4,floor]],speed:1.8,p:.806}]}
@@ -155,7 +155,7 @@ export function quietCity(context){
  }
  const papers=town.fleet('Paper windmills',windmill,mills.length,{tints:[0xff6f8f,0x3fd0cf,0xffc94a,0xfff4e6,0xb48cff,0xff9f5a]});
  const wish={when:[.77,.842],people:[
-  {at:[.8301,23.8,floor],yaw:2.7,look:0,acts:[{do:'raise',u:.4}]},{at:[.8309,22.6,floor],yaw:2.2,look:1,acts:[{do:'carryOn',u:.5}]},{at:[.8332,23.4,floor],yaw:2.4,look:2,acts:[{do:'paint'}]},
+  {at:[.8301,23.8,floor],yaw:2.7,look:0,acts:[{do:'raise'}]},{at:[.8309,22.6,floor],yaw:2.2,look:1,acts:[{do:'rock'}]},{at:[.8332,23.4,floor],yaw:2.4,look:2,acts:[{do:'paint'}]},
   {at:[.827,23.2,floor],yaw:-.3,look:3,acts:[{do:'talk'}]},{at:[.8267,21.4,floor],yaw:1.1,look:4,acts:[{do:'talk'}]},{at:[.8355,23,floor],yaw:2.8,look:5,acts:[{do:'lookUp'}]},{at:[.836,21,floor],yaw:.2,look:6,acts:[{do:'carry',to:[[.8318,20.4,floor],[.8303,22,floor]],speed:1.7,p:.812,then:'paint'}]}
  ],looks:dress(7,91,{0:[wear.lamp],1:[wear.child],6:[wear.basket]})};
  town.at(.8243,25,floor,-.8,s=>{post(s,0,0,0,2.7);bench(s,.9,.1,.2)},U);
@@ -192,7 +192,7 @@ export function quietCity(context){
   {at:[.8471,-19.6,floor],yaw:-1.6,look:0,acts:[{do:'feed'}]},{at:[.8494,-25,floor],yaw:.7,look:1,acts:[{do:'carry',to:[[.8478,-24.8,floor]],speed:1.2,p:.832,then:'feed'}]},{at:[.8512,-24.8,floor],yaw:.4,look:2,acts:[{do:'waveOff'}]},
   {at:[.8559,-24.4,floor],yaw:1.4,look:3,acts:[{do:'feed'}]},{at:[.8572,-19.4,floor],yaw:-1.9,look:4,acts:[{do:'lean'}]},{at:[.8536,-22.6,floor],yaw:.2,look:5,acts:[{do:'talk'}]},{at:[.8539,-21,floor],yaw:-.9,look:6,acts:[{do:'toast'}]},
   // Opposite: two who look at the moon.
-  {at:[.8532,25.2,.55],yaw:-2.75,look:7,acts:[{do:'sit'}]},{at:[.8533,27.3,.55],yaw:3.05,look:8,acts:[{do:'sit'}]},{at:[.8547,30.2,floor],yaw:2.75,look:9,acts:[{do:'pointUp'}]},{at:[.8544,32.2,floor],yaw:2.9,look:10,acts:[{do:'carryOn',u:.5}]},
+  {at:[.8532,25.2,.55],yaw:-2.75,look:7,acts:[{do:'sit'}]},{at:[.8533,27.3,.55],yaw:3.05,look:8,acts:[{do:'sit'}]},{at:[.8547,30.2,floor],yaw:2.75,look:9,acts:[{do:'pointUp'}]},{at:[.8544,32.2,floor],yaw:2.9,look:10,acts:[{do:'rock'}]},
   {at:[.8571,25,floor],yaw:PI,look:11,acts:[{do:'lampWalk',to:[[.8605,22,floor]],speed:1.5,p:.84}]}
  ],looks:dress(12,17,{1:[wear.basket],3:[wear.basket],6:[wear.cup],10:[wear.child],11:[wear.lamp]})};
  // --- .862 to .884: across the bridge with a lamp, two by two
@@ -235,7 +235,8 @@ export function quietCity(context){
   people(t,p);fur(t,p);wings(t,p);keeper(t,p);
   for(const {lamp,p:at,power} of lights)lamp.power=power*ramp(p,at-.045,at-.022)*(1-ramp(p,at+.004,at+.014));
   skiff.put(.8166,28.4,floor-.72+.09*sin(t*.9),-1.9+.05*sin(t*.6),U);skiff.rotation.z=.03*sin(t*1.1);
-  if(p>.79&&p<.842)mills.forEach(([frame,x,y,size,turn,speed],i)=>{
+  const turning=p>.79&&p<.842;for(const mesh of papers.list)mesh.visible=turning;
+  if(turning)mills.forEach(([frame,x,y,size,turn,speed],i)=>{
    pose.position.set(x,y,.1);pose.rotation.set(0,0,turn+speed*t*1.5);pose.scale.setScalar(size);pose.updateMatrix();
    papers.set(i,spin.multiplyMatrices(frame,pose.matrix));
   });
