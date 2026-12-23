@@ -4,14 +4,25 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 
 **Play: https://jernejk.github.io/jk-arcade/** — installable as an app (Add to Home Screen, or Install in Chrome/Edge).
 
-Browse by genre, press `/` to search, or tap a heart to save a favorite in this browser. The info button on a cover opens a gameplay screenshot and controls. **Surprise me** chooses from the games currently visible.
+Browse by genre, press `/` to search, or tap a heart to save a favorite in this browser. The button on a cover opens the game’s trailer or a screenshot, with the controls. **Surprise me** chooses from the games currently visible.
 
 [Try a challenge in each of 16 games](./PLAY.md). Jump straight into a stage, learn a move or find a daily puzzle.
 
 [Night Train](https://jernejk.github.io/jk-arcade/night-train.html) is a railway campaign across seven islands. Draw tracks, deliver gifts to seven residents and collect illustrated postcards. Start straight away on any island. Each daily puzzle in Tideline, Jewel Swap, Sky Mail and Key Pals earns a spark for longer routes. Three different finishes earn a ticket. All four turn it gold. The book shows the last 28 days and missed days cost nothing. See the [conductor’s guide](./NIGHT-TRAIN.md) for controls, offline play and backups.
 
+## New versions
+
+Older games made again from the start. Version 1 stays playable, with your saves, from the game’s info panel and its settings.
+
+| Watch | Play |
+|---|---|
+| [![Cats landing on a patchwork quilt](videos/nap-patch-preview.webp)](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) | **[Nap Patch](https://jernejk.github.io/jk-arcade/nap-patch/)**<br>Tuck felt cats into a quilt, one in every row, column and patch, without letting any two touch. 120 quilts sew themselves into ten pictures. There is a new quilt every night and a candle to race.<br>[Trailer](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) · [Version 1](https://jernejk.github.io/jk-arcade/nap-patch/v1/) · [How it’s made](nap-patch/README.md) |
+
+## Every game
+
 | Game | Play |
 |---|---|
+| Nap Patch — tuck felt cats into a patchwork quilt without waking anybody | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Coinworks — crack leaking vaults, then melt your coin factory down for boosts that last | [coinworks/](https://jernejk.github.io/jk-arcade/coinworks/) |
 | Kitebell — catch a returning bell across 27 rooftops or play a 32-note melody in Chime Rush | [kitebell/](https://jernejk.github.io/jk-arcade/kitebell/) |
 | Wickwake Isles — fly a paper glider through a folded city and skim the rooftops for sparks | [wickwake-isles/](https://jernejk.github.io/jk-arcade/wickwake-isles/) |
@@ -21,7 +32,6 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Squash & Merge — ship PRs in fours past picky desk-bot reviewers before the merge queue jams | [squash-merge/](https://jernejk.github.io/jk-arcade/squash-merge/) |
 | Clinkwell — flip coins through moon gates on 12 pinball tables or return to Mint Trials, Classic and Continuous | [clinkwell/](https://jernejk.github.io/jk-arcade/clinkwell/) |
 | Agentic Attack — AI coding agents hold the Harness against a worm of work items (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
-| Nap Patch — tuck sleepy bush critters into a patchwork quilt, one per patch, row and column | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Piece by Pixel — plan a Sky Mail delivery or rebuild a pixel-art postcard | [piece-by-pixel/](https://jernejk.github.io/jk-arcade/piece-by-pixel/) |
 | Tumbleverse — land stars, protect Pip and flip bells in 42 stages, daily puzzles and Classic free play | [tumbleverse/](https://jernejk.github.io/jk-arcade/tumbleverse/) |
 | Loose Ends — untangle porcelain shapes wrapped in arrow cords | [loose-ends/](https://jernejk.github.io/jk-arcade/loose-ends/) |
@@ -34,7 +44,7 @@ Browse by genre, press `/` to search, or tap a heart to save a favorite in this 
 | Prism Pop Painter — fill in pixel art with jewel bubbles | [prism-pop-painter-20260613.surge.sh](https://prism-pop-painter-20260613.surge.sh/#play) |
 | The Curator of Impossibilities — explore a cosmic museum and choose an ending | [curator-of-impossibilities.surge.sh](https://curator-of-impossibilities.surge.sh/) |
 
-[Coinworks](./coinworks/README.md), Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Block Loop Shooter Switchyard, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
+[Nap Patch](./nap-patch/README.md), [Coinworks](./coinworks/README.md), Tideline, Clinkwell, Piece by Pixel, Craterwake, Leadlight, Block Loop Shooter Switchyard, Tumbleverse Starfall, Grokstone and Tallywell include editable source and tests. Some other folders contain only a static build. Run the launcher locally with `npx serve .` or open Tideline’s index directly.
 
 ## Three new campaigns
 
@@ -58,6 +68,8 @@ Use Node 24. Run `node --test test/catalog.test.mjs` for catalog and offline ass
 
 Each game has a cover in `art/covers/` and a gameplay screenshot in `shots/`. A featured game also has a short description under `feature` and a wide image in `art/`. Update the cache version and file list in `sw.js` when changing the launcher.
 
+A game that has been made again sets `"v1": true` and keeps its first edition in `<game>/v1/`. The first edition keeps its own offline copy and saves. `node --test test/editions.test.mjs` follows a player from the old release to the new one. A trailer goes in `videos/` and is named under `video` and `poster`. The launcher plays it in the info panel. [tools/film](tools/film/README.md) records the games and puts the trailers together.
+
 ## Licences
 
-No licence is granted for the games, art or code in this repo yet; ask before reusing anything. Third-party notices for bundled libraries and fonts are in [`licences/`](licences/), next to each game's own font notices (`fonts/OFL-Bungee.txt`, `tumbleverse/fonts/OFL.txt`, `nap-patch/assets/fonts/OFL-Nunito.txt`, `grokstone/fonts/OFL-Calistoga.txt`).
+No licence is granted for the games, art or code in this repo yet; ask before reusing anything. Third-party notices for bundled libraries and fonts are in [`licences/`](licences/), next to each game's own font notices (`fonts/OFL-Bungee.txt`, `tumbleverse/fonts/OFL.txt`, `nap-patch/fonts/OFL-Nunito.txt`, `grokstone/fonts/OFL-Calistoga.txt`).

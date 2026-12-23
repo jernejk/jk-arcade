@@ -1,11 +1,11 @@
-// Run from nap-patch with Playwright on NODE_PATH. All assets come from this directory.
+// Run from nap-patch/v1 with Playwright on NODE_PATH. All assets come from this directory.
 const {chromium, webkit} = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const output = process.argv[2];
 const before = process.argv.includes('--before');
-const base = 'http://127.0.0.1:4173/nap-patch/';
+const base = 'http://127.0.0.1:4173/nap-patch/v1/';
 const sizes = {folded:[382,580], landscape:[951,585], portrait:[669,867], launcher:[1280,800]};
 const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
 const bank = require('./data/bank.json');
@@ -19,7 +19,7 @@ async function run(engine) {
     await context.route('**/*', route=>{
       const url = route.request().url();
       if(!url.startsWith(base)) { errors.push(url); return route.abort(); }
-      const file = new URL(url).pathname.slice('/nap-patch/'.length) || 'index.html';
+      const file = new URL(url).pathname.slice('/nap-patch/v1/'.length) || 'index.html';
       const local = path.resolve(__dirname,file);
       if(!local.startsWith(__dirname+path.sep) || !fs.existsSync(local)){ errors.push(file); return route.abort(); }
       if (before && file==='index.html') {

@@ -110,10 +110,42 @@ function focusResult() {
   ($('#ready-list article:not([hidden]) .play') || $('#reset')).focus({ preventScroll: true });
 }
 
-function showInfo(game) {
+// For a few minutes after a release a browser can pair this script with the page it had before.
+// Whatever that page lacks is left out.
+// A trailer starts by itself, without sound, unless the player asked for less motion or less data.
+const trailer = $('.trailer');
+function stopTrailer() {
+  if (!trailer) return;
+  trailer.pause();
+  trailer.removeAttribute('src');
+  trailer.controls = false;
+  trailer.load();
+  trailer.hidden = true;
+  $('.preview').hidden = false;
+}
+function showTrailer(game, loud) {
+  stopTrailer();
+  // Without a connection the screenshot does the job.
+  if (!trailer || !game.video || navigator.onLine === false) return;
+  trailer.poster = game.poster || game.shot;
+  trailer.style.backgroundImage = 'url("' + game.shot + '")';
+  trailer.src = game.video;
+  trailer.setAttribute('aria-label', game.title + ' trailer');
+  trailer.muted = !loud;
+  trailer.controls = true;
+  trailer.hidden = false;
+  $('.preview').hidden = true;
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+  if (loud || !quiet) trailer.play().catch(() => {});
+}
+// When it can't be fetched, the screenshot takes its place.
+trailer?.addEventListener('error', () => { if (trailer.getAttribute('src')) stopTrailer(); });
+
+function showInfo(game, { loud = false } = {}) {
   $('#info-title').textContent = game.title;
   $('.preview').src = game.shot;
   $('.preview').alt = game.title + ' gameplay';
+  showTrailer(game, loud);
   $('.pitch').textContent = game.pitch;
   $('.note').hidden = !game.note;
   $('.note').textContent = game.note || '';
@@ -135,9 +167,13 @@ function showInfo(game) {
     $('#classic-saves').href = game.classicUrl;
     $('.where').textContent = 'Played Classic on Surge before? Your earlier saves are on the original site.';
   }
+  // The first edition of a remade game lives in its v1 folder, next to the new one, saves included.
+  const first = $('#version-1');
+  if (first) first.hidden = !game.v1;
+  if (first && game.v1) first.href = new URL('v1/', url).href;
   saveButton($('#info .save'), game);
   modal.showModal();
-  modal.scrollTop = 0;
+  $('.guide').scrollTop = 0;
 }
 $('#close').onclick = () => modal.close();
 modal.addEventListener('click', event => {
@@ -146,6 +182,7 @@ modal.addEventListener('click', event => {
   if (event.clientX < b.left || event.clientX > b.right || event.clientY < b.top || event.clientY > b.bottom) modal.close();
 });
 modal.addEventListener('close', () => {
+  stopTrailer();
   if (document.activeElement === document.body && savedOnly) focusResult();
 });
 
@@ -160,11 +197,12 @@ function machine(game, index) {
   image.addEventListener('error', () => { image.src = game.shot; }, { once: true });
   image.src = 'art/covers/' + game.id + '.webp';
   card.querySelector('.marquee').textContent = game.title;
-  card.querySelector('.genre').textContent = game.genre;
+  card.querySelector('.genre').textContent = game.genre + (game.v1 ? ' · New version' : '');
   saveButton(card.querySelector('.save'), game);
   const about = card.querySelector('.about');
   about.setAttribute('aria-label', 'About ' + game.title);
-  about.title = 'Game info';
+  about.title = game.video ? 'Trailer and game info' : 'Game info';
+  if (game.video && $('#i-film')) about.querySelector('use').setAttribute('href', '#i-film');
   about.onclick = () => showInfo(game);
   return card;
 }
@@ -178,7 +216,12 @@ function showFeature(index) {
   $('#featured-pitch').textContent = game.feature;
   $('#play-feature').href = destination(game);
   $('#play-feature').setAttribute('aria-label', 'Play ' + game.title);
-  $('#about-feature').onclick = () => showInfo(game);
+  const label = $('#about-feature span');
+  if (label) {
+    label.textContent = game.video ? 'Watch trailer' : 'Game info';
+    $('#about-feature use').setAttribute('href', game.video ? '#i-film' : '#i-info');
+  }
+  $('#about-feature').onclick = () => showInfo(game, { loud: true });
   [...$('#dots').children].forEach((dot, i) => dot.setAttribute('aria-pressed', i === slide));
 }
 

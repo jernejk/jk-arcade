@@ -7,6 +7,7 @@ import {displayClock} from './power.mjs';
 import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
+import {createSounds} from './sounds.mjs';
 import {install} from './install.mjs';
 import {storyAt,storyHash,publicLink} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
@@ -87,7 +88,7 @@ function course(index=opt.track,reverse=opt.reverse){
  return courseCache.get(index);
 }
 function routeKey(k){return opt.reverse?k+'-reverse':k}
-const audio=createAudio(undefined,story?.soundtrack),menu=$('menu'),pad=$('pad');
+const audio=createAudio(undefined,story?.soundtrack,story?null:createSounds()),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
@@ -689,6 +690,17 @@ function records(){
 function showBanner(text,seconds=.9,color=''){
  $('banner').style.color=color;$('banner').textContent=text;bannerUntil=race.time+seconds;
 }
+// Which side the nearest rival is on, from -1 to 1: that is where I hear them.
+function beside(){
+ let near=race.me,gap=Infinity;
+ for(const b of race.racers)if(b!==race.me&&Math.abs(b.s-race.me.s)<gap){gap=Math.abs(b.s-race.me.s);near=b}
+ return clamp((near.x-race.me.x)/4,-1);
+}
+// How well the stands at the start line are heard from here.
+function cheering(){
+ const long=race.course.length,s=((race.me.s%long)+long)%long;
+ return Math.exp(-((Math.min(s,long-s)/110)**2));
+}
 let crystal=0,lastCrystal=-2;
 function cue(key,v){
  if(key==='finish')return;
@@ -700,13 +712,13 @@ function cue(key,v){
   showBanner(text+(r.streak>=3?' · '+r.streak+' in a row':''),.75,v===2?'#ffe47d':v?'#83fff1':'#ffc2c4');
   return;
  }
- if(key==='pad'||key==='drift')audio.cue('boost');
+ // A pad and a slide push less than half the tank does.
+ if(key==='pad'||key==='drift')audio.cue('boost',0,key==='pad'?.7:.55);
  else if(key==='spark'){
   crystal=race.time-lastCrystal<1.5?(crystal+1)%3:0;
   lastCrystal=race.time;audio.cue('crystal'+(crystal+1));
  }
- else if(key==='hit'||key==='blocked')audio.cue('bump');
- else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:0);
+ else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:key==='bump'?beside()*.7:key==='overtake'?beside():0);
  switch(key){
   case 'use':{
    const {key,hits}=race.me.lastUse;
@@ -1206,7 +1218,7 @@ function frame(time){
   }
   vis.adapt(dt);
   if(story&&(storyPhase==='hold'||storyPhase==='snap'||storyPhase==='deep'))audio.stopEngine();
-  else audio.update(dt,{speed:race.me.speed/175,boost:race.me.ride?.power||0,near:0,steer:race.me.steer,drift:0});
+  else audio.update(dt,{speed:race.me.speed/175,boost:race.me.ride?.power||0,near:0,steer:race.me.steer,drift:0,ship:opt.pilot,crowd:cheering()});
   if(elapsedDraw>=0)draw(elapsedDraw);
   return;
  }
@@ -1219,7 +1231,7 @@ function frame(time){
   const elapsed=current==='results'?clamp((time-lastUI)/1000,0,.125):dt;
   lastUI=time;
   race.cruise(elapsed);
-  if(current!=='results')audio.update(elapsed,{speed:race.me.speed/165,boost:0,near:0,steer:race.me.steer,drift:0});
+  if(current!=='results')audio.update(elapsed,{speed:race.me.speed/165,boost:0,near:0,steer:race.me.steer,drift:0,ship:opt.pilot,crowd:cheering()});
   if(current==='results')draw(elapsed);
   else if(elapsedDraw>=0)draw(elapsedDraw);
   return;
@@ -1240,7 +1252,11 @@ function frame(time){
    const n=Math.ceil(countdown);
    if(was!==n&&n>0)audio.cue('count');
    if(countdown<=0){current='live';view='race';audio.cue('go');$('count').textContent='GO'}
-   else if(n<=3)$('count').textContent=String(n);
+   else{
+    if(n<=3)$('count').textContent=String(n);
+    // The turbine spools up behind the lights.
+    audio.update(dt,{speed:.03+.2*(1-countdown/3.2)**2,boost:0,near:0,steer:0,drift:0,ship:opt.pilot,crowd:1});
+   }
   }else if(current==='live'){
    accum+=dt;
    while(accum>=step&&!race.done){
@@ -1254,7 +1270,7 @@ function frame(time){
    if(race.done)finish();
    else{
     const a=race.me;
-    audio.update(dt,{speed:clamp(a.speed/105),boost:clamp(a.boost*4),drift:clamp(a.drift),steer:a.steer,near:clamp(Math.abs(a.x)/12)});
+    audio.update(dt,{speed:clamp(a.speed/105),boost:clamp(a.boost*4),drift:clamp(a.drift),steer:a.steer,near:clamp(Math.abs(a.x)/12),ship:opt.pilot,crowd:cheering()});
    }
    vis.adapt(dt);
   }

@@ -38,7 +38,7 @@
  #hud:not(.tour) #district{display:none}
  #banner:not(:empty){top:25%;max-width:40vw}
  #menu.results .sheet{max-width:55%;padding:.78em}
- .mode button{font-size:clamp(10px,1.8vw,13px)}
+ .mode button{font-size:clamp(11px,1.8vw,13px)}
 }
 @media(horizontal-viewport-segments:2){
  #menu.results .sheet{max-width:44vw}
