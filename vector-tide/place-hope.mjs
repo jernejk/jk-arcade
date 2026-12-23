@@ -199,7 +199,7 @@ export function theNightShift(context){
  const wind=(i,q,x,h,r,turn)=>{ground(course,q,x,h,P);q0.setFromAxisAngle(up,heading(course,q));q1.setFromAxisAngle(axis,turn);drums.set(i,m.compose(P,q0.multiply(q1),size.setScalar(r)))};
  // A piece of cable from one hand to the next.
  const strung=(i,a,b)=>{look.lookAt(b,a,up);q0.setFromRotationMatrix(look);strands.setMatrixAt(i,m.compose(tip.copy(a).add(b).multiplyScalar(.5),q0,size.set(1,1,a.distanceTo(b))))};
- const shoulder=(q,x,out)=>ground(course,q,x+.42,floor+4.05,out),rests=ground(course,.9446,-24.2,floor+.36),none=new T.Matrix4().makeScale(0,0,0);
+ const shoulder=(q,x,out)=>ground(course,q,x+.42,floor+4.05,out),rests=ground(course,.9446,-24.2,floor+.36);
  return (t,p)=>{
   if(!town.set(p,t))return false;
   for(const {bank,still,now} of roofs){now.copy(still);now.elements[13]-=185*sunk(bank,p)}
@@ -207,7 +207,7 @@ export function theNightShift(context){
   arm.visible=p>.93;if(arm.visible)arm.set(pulled(p,line));
   for(const {l,power} of lit)l.power=power(p);
   const first=p<.8935,second=p>=run&&p<.959;
-  strands.visible=first||second;big.visible=second||p>=.959;
+  strands.visible=first||second;strands.count=first?13:10;big.visible=second||p>=.959;
   for(const mesh of drums.list)mesh.visible=first||second;
   if(first){
    const gone=slow*(p-since)*lapTime;
@@ -221,7 +221,7 @@ export function theNightShift(context){
    big.position.set(0,0,1.36+back).applyMatrix4(S);big.rotation.set(0,heading(course,.9566)+aside,0);
    P.set(0,high,1.36+tail+back).applyMatrix4(S);
    for(let k=0;k<9;k++){shoulder(hauler(k)-back*metre,-22.4,Q);strung(k,P,Q);P.copy(Q)}
-   strung(9,P,rests);for(let i=10;i<13;i++)strands.setMatrixAt(i,none);
+   strung(9,P,rests);
    strands.instanceMatrix.needsUpdate=true;
    drums.hide(0);for(const [i,[q,x]] of rolled.entries())wind(i+1,q+reach(p),x,floor+2.6,2.6,-reach(p)*course.length/2.6);
   }

@@ -259,15 +259,17 @@ export function theHills(context){
    calm:atan2(right,-along),alarm:q?toward(course,[q,x],[.3096,48.7]):atan2(48.7-x,84)};
  });
  const last=5,links=5,cords=4;
+ // The one that breaks loose is the last of its fleet, which can do without it when it is gone.
+ const slot=i=>i===last?clans.length-1:i-(i>last),row=[...clans.filter((_,i)=>i!==last),clans[last]];
  const kites=town.fleet('Kites',s=>{
   const top=[0,3.7,0],left=[-2.9,1.15,-.55],right=[2.9,1.15,-.55],foot=[0,-3.9,0],mid=[0,1.15,.3],cross=0x4a3646,spar=(a,b,x,y)=>s.face(cross,[a[0]-x,a[1]-y,a[2]+.06],[b[0]-x,b[1]-y,b[2]+.06],[b[0]+x,b[1]+y,b[2]+.06],[a[0]+x,a[1]+y,a[2]+.06]);
   s.face(0xffffff,top,left,mid);s.face(0xff8f74,top,mid,right);s.face(0xff8f74,left,foot,mid);s.face(0xffffff,mid,foot,right);
   spar(top,mid,.1,0);spar(mid,foot,.1,0);spar(left,mid,0,.1);spar(mid,right,0,.1);
- },clans.length,{tints:clans.map(c=>c.tone),thin:true});
+ },clans.length,{tints:row.map(c=>c.tone),thin:true});
  // The tail: a ribbon with a bow at the end of every length.
  const tails=town.fleet('Tails of the kites',s=>{
   s.face(0xffffff,[-.13,0,-.5],[.13,0,-.5],[.13,0,.5],[-.13,0,.5]);for(const d of [-1,1])s.face(0xffffff,[0,.02,.38],[d*1.05,.02,.16],[d*1.05,.02,.6]);
- },clans.length*links,{tints:clans.flatMap(c=>Array.from({length:links},(_,j)=>j%2?0xf6efe0:c.tone===0xf6efe0||c.tone===0xfff3dc?0xe8604a:c.tone)),thin:true});
+ },clans.length*links,{tints:row.flatMap(c=>Array.from({length:links},(_,j)=>j%2?0xf6efe0:c.tone===0xf6efe0||c.tone===0xfff3dc?0xe8604a:c.tone)),thin:true});
  const strings=town.fleet('Strings of the kites',s=>s.stick('#c9a582',[0,0,-.5],[0,0,.5],.15),clans.length*cords);
  // One flies it, one is behind them to help, and a child who thinks that it is all for them.
  const holding=clans.flatMap(({q,x,on,calm,alarm,pull},i)=>{
@@ -325,14 +327,15 @@ export function theHills(context){
   const e=v**1.7;out.lerpVectors(kite,hole,e);out.y+=2.5*sin(PI*e);return out.addScaledVector(clans[last].side,-4*sin(PI*e));
  }
  function fly(t,p){
+  const there=clans.length-((p-snap)/.012>=1);kites.first(there);tails.first(there*links);
   for(const [i,{side,size:big,long}] of clans.entries()){
-   const free=i===last?(p-snap)/.012:0,w=held(i,t,free>0?snap:p),flat=free>=1?0:big*(1-.92*ramp(free,.74,1));
-   if(!flat){kites.hide(i);for(let j=0;j<links;j++)tails.hide(i*links+j);for(let j=0;j<cords;j++)strings.hide(i*cords+j);continue}
+   const free=i===last?(p-snap)/.012:0,w=held(i,t,free>0?snap:p),flat=big*(1-.92*ramp(free,.74,1));
+   if(free>=1){for(let j=0;j<cords;j++)strings.hide(i*cords+j);continue}
    if(free>0)flown(free,start);else start.copy(kite);
    // It looks down its string, a little more towards the ground, and banks into every turn.
    z.subVectors(fist,kite).normalize();z.y-=.25;z.normalize();x.crossVectors(up,z).normalize();y.crossVectors(z,x);
    frame.makeBasis(x,y,z);roll.makeRotationFromEuler(lean.set(free>0?.9*sin(free*17):0,free>0?.8*sin(free*11):0,free>0?free*15:.34*cos(t*.9+i*2.1)*(1-w)+.07*sin(t*9+i)*w));frame.multiply(roll);
-   turn.setFromRotationMatrix(frame);m.compose(start,turn,size.setScalar(flat));kites.set(i,m);
+   turn.setFromRotationMatrix(frame);m.compose(start,turn,size.setScalar(flat));kites.set(slot(i),m);
    y.setFromMatrixColumn(frame,1);x.setFromMatrixColumn(frame,0);
    // The tail hangs from its foot and goes with the wind, or behind it once it is off.
    stem.copy(start).addScaledVector(y,-3.7*flat);pulled.subVectors(hole,fist).normalize();
@@ -341,7 +344,7 @@ export function theHills(context){
     if(free>0){flown(free-.022*j,tail);tail.y-=.5*j*flat}
     else{A.copy(start).addScaledVector(y,-3.7*flat);tail.copy(A).addScaledVector(up,-step*(.86-.62*w)).addScaledVector(clans[i].rest,step*.45*(1-w)/long).addScaledVector(pulled,step*.8*w)}
     tail.addScaledVector(side,wave).addScaledVector(up,wave*.5);
-    length(tails,i*links+j-1,stem,tail,flat);stem.copy(tail);
+    length(tails,slot(i)*links+j-1,stem,tail,flat);stem.copy(tail);
    }
    // The string, in four lengths, because it sags as long as nobody pulls.
    stem.copy(start);

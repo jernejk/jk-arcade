@@ -368,7 +368,10 @@ test('the canary sits on the shoulder of the giant, however he moves, and leaves
 test('every kite hangs on a string that ends in a hand, and the one that breaks loose is gone',()=>{
  const strings=group.getObjectByName('Strings of the kites · lights'),kites=group.getObjectByName('Kites · walls'),stands=[.2655,.2705,.2755,.2808,.2848,.2893,.325,.325];
  const ends=k=>{strings.getMatrixAt(k,own);return [-.5,.5].map(z=>new Vector3(0,0,z).applyMatrix4(own))};
- const big=k=>{kites.getMatrixAt(k,own);return new Vector3().setFromMatrixColumn(own,0).length()};
+ // The one that breaks loose, on the sixth string, is the last of the fleet.
+ const tails=group.getObjectByName('Tails of the kites · walls'),row=[0,1,2,3,4,7,5,6];
+ const big=i=>{kites.getMatrixAt(row[i],own);return row[i]<kites.count?new Vector3().setFromMatrixColumn(own,0).length():0};
+ const flies=i=>{kites.getMatrixAt(row[i],own);return new Vector3().setFromMatrixPosition(own)};
  let held=0;
  for(const p of span(.232,.296,.0008)){
   pose(p);
@@ -381,7 +384,10 @@ test('every kite hangs on a string that ends in a hand, and the one that breaks 
   }
  }
  assert.ok(held>250,'looked at '+held);
- pose(.278);assert.ok(big(5)>.5);pose(.2915);assert.ok(big(5)<1e-6,'the sky has it');
+ pose(.278);
+ for(const i of stands.keys()){assert.ok(big(i)>.5);const up=flies(i);assert.ok(Math.min(...ends(i*4).map(end=>end.distanceTo(up)))<.02,'string '+i+' starts at its kite')}
+ pose(.2915);assert.ok(big(5)<1e-6,'the sky has it');assert.deepEqual([kites.count,tails.count],[7,35]);
+ for(const i of stands.keys())if(i!==5)assert.ok(big(i)>.5,'kite '+i+' stays');
 });
 
 test('a whirl leaves the hand that held it, and climbs',()=>{

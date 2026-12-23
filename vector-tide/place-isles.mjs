@@ -183,11 +183,11 @@ export function nightFerries(context){
  air.motes([1.109,1.12],[-28,-18],1,{from:1.09,to:1.122,n:16,rgb:[1,.72,.36],rise:1.2});air.motes([1.109,1.121],[18,28],1,{from:1.09,to:1.123,n:12,rgb:[1,.8,.5],rise:1});
  const lights=[['#ffb35a',44,1.1165,-22,6,1.15],['#ffc27a',40,1.1155,21.5,7,.95],['#ffbe6a',42,1.151,31,6,.85],['#ffbe6a',42,1.1565,-30,12,.85],['#ff9a4a',40,1.1735,-41,9,.9],['#ffbe6a',42,1.1635,40,11,.8],['#ffbe6a',42,1.1862,41,12,.85],['#ffbe6a',42,1.197,-30,12,.85],['#ffd08a',42,1.2095,29,15,.9],['#ffbe6a',40,1.2118,-41,12,.8],['#ffc27a',34,1.2293,22,30,1.1]]
   .map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,p,power}});
+ const hulls=town.fleet('Lantern boats',lanternBoat,fleet.length,{tints:[0xffffff,0xffe0d0,0xffffff,0xffd2dc,0xfff0c8,0xffffff,0xffe0d0,0xffffff,0xffd2dc]});
+ const oars=town.fleet('Oars',s=>{s.stick(plank,[-.4,0,0],[1.15,0,0],.09);s.face(linen,[1,0,-.13],[1.62,0,-.17],[1.62,0,.17],[1,0,.13])},rowed*2);
  town.close();
 
  // --- what moves ------------------------------------------------------------------------------------
- const hulls=town.fleet('Lantern boats',lanternBoat,fleet.length,{tints:[0xffffff,0xffe0d0,0xffffff,0xffd2dc,0xfff0c8,0xffffff,0xffe0d0,0xffffff,0xffd2dc]});
- const oars=town.fleet('Oars',s=>{s.stick(plank,[-.4,0,0],[1.15,0,0],.09);s.face(linen,[1,0,-.13],[1.62,0,-.17],[1.62,0,.17],[1,0,.13])},rowed*2);
  const m=new T.Matrix4(),local=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),turn=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(U,U,U),spare=new T.Vector3();
  const hung=town.point(L1.p,L1.x,L1.h+2.62*U);
  return (t,p)=>{

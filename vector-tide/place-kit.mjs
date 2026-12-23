@@ -466,7 +466,8 @@ export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks
   return pose;
  }
  function put(one,t,p){const {clip,u,was,v,left}=take(one,t,p);all.draw.put(one.id,clip,u,was,v,left)}
- const step=(t,p)=>{for(const one of everybody)if((!one.when||p>=one.when[0]&&p<one.when[1])&&one.home-p<horizon)all.add(one)};
+ // The very first of them would have no size yet, and light needs one to fall on.
+ const step=(t,p)=>{for(const one of everybody)if((!one.when||p>=one.when[0]&&p<one.when[1])&&one.home-p<horizon-1e-4)all.add(one)};
  step.people=everybody;
  // Where one of them is, for something that goes along: {at,yaw}, good until the next question.
  step.where=(i,p)=>{const {list}=everybody[i],a=list[current(list,p)];return where(a,(p-a.p)*lapTime)};
@@ -535,6 +536,8 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
     set(i,m){for(const mesh of list){mesh.setMatrixAt(i,m);mesh.instanceMatrix.needsUpdate=true}},
     put(i,p,x,h,yaw=0,size=1){const m=seat(course,p,x,h,yaw,size);fleet.set(i,m);return m},
     hide(i){fleet.set(i,blank)},
+    // For a fleet with a draw of its own: only the first `n` are there.
+    first(n){for(const mesh of list)mesh.count=n},
     // One of them stays in store while the place is away.
     all(out){for(const mesh of list)mesh.count=out?count:1}};
    fleets.push(fleet);return fleet;
