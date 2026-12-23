@@ -83,7 +83,8 @@ export function slipNine(context){
  const crowds=['people','birds'].map(name=>'First lap · '+name);let casts=true;
  const shade=on=>{if(casts===on)return;casts=on;for(const name of crowds){const mesh=context.group.getObjectByName(name);if(mesh)mesh.castShadow=on}};
  return (t,p)=>{
-  shade(p<.9285||p>=1);
+  // Nor on the way out of the van: one visitor by the wall, far off in the dark, and the canary.
+  shade(p<.765||p>=.773&&p<.9285||p>=1);
   if(!town.set(p,t))return false;
   people(t,p);keeper(t,p);wings(t,p);
   return true;
