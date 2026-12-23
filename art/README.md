@@ -4,6 +4,10 @@ The launcher uses original illustrations created with the built-in image generat
 
 The following prompts generated the original source images. Keep the text and controls in the launcher separate from the artwork.
 
+## Agentic Attack
+
+[agentic-attack.webp](agentic-attack.webp) · [covers/agentic-attack.webp](covers/agentic-attack.webp). Both are put together from the game’s own sprites: Claude on the Harness, the worm, its coins and two skills, in front of the title screen’s sunset. The banner keeps its left side clear for the launcher’s title. The earlier pixel-art cover is in the Git history.
+
 ## Jewel Swap
 
 [jewel-swap.webp](jewel-swap.webp) · [covers/jewel-swap.webp](covers/jewel-swap.webp). One picture at 1536×1024 from Codex image generation, with the game’s own butterfly as the reference, kept in [tools/film/art](../tools/film/art/jewel-swap.webp) for the trailer. The cover is a 16:10 crop. The banner goes out of focus and dark on the left for the launcher’s title. The earlier crystal cave cover is in the Git history.
@@ -64,7 +68,7 @@ LOWER HALF: A magical old-fashioned cream airmail envelope with a red and blue s
 
 ## First cover sheet
 
-[tideline.webp](covers/tideline.webp) · [squash-merge.webp](covers/squash-merge.webp) · [clinkwell.webp](covers/clinkwell.webp) · [craterwake.webp](covers/craterwake.webp) · [agentic-attack.webp](covers/agentic-attack.webp)
+[tideline.webp](covers/tideline.webp) · [squash-merge.webp](covers/squash-merge.webp) · [clinkwell.webp](covers/clinkwell.webp) · [craterwake.webp](covers/craterwake.webp)
 
 <details>
 <summary>Generation prompt</summary>
