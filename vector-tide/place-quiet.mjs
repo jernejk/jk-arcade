@@ -44,6 +44,11 @@ export function home(s,{tone,floors=2,seed=1,w=2.9,d=2.6,trim=linen,lit=.5,roof=
  return {porch:[-.12,2.05,.34],high:h};
 }
 
+// The board where people find each other stands on the plaza of the empty stones.
+const wanted=[.7829,37,-.95],plaza=course=>3+tilt(course,.783,39);
+// The near end of its sign, which is a good place for a bird.
+export const noticeboard=course=>{const [p,x,yaw]=wanted,out=-1.35*U;return [p+out*sin(yaw)/course.length,x+out*cos(yaw),plaza(course)+3.71*U]};
+
 export function quietCity(context){
  const town=place(context,'Quiet city',{from:.748,to:.886,seed:31}),{pen,air}=town,porches=[];
  terrace(town,.7705,.8114,-17.5,-37);terrace(town,.8188,.861,-17.5,-44);
@@ -53,8 +58,8 @@ export function quietCity(context){
 
  // --- .775 to .787: doorsteps on the left, the board where people find each other on the right
  for(const [i,[p,tone]] of [[.7752,0x5d4f7a],[.7776,0x3f6a7d],[.78,0x7a4f58]].entries())town.at(p,-24.6,floor,left,s=>{const {porch:q}=home(s,{tone,floors:2,seed:3+i,d:1.2,roof:'flat',vine:i===1});porch(s,q,p)},U);
- const stage=3+tilt(context.course,.783,39);
- town.at(.7829,37,stage,-.95,s=>{
+ const stage=plaza(context.course);
+ town.at(wanted[0],wanted[1],stage,wanted[2],s=>{
   for(const x of [-2.6,0,2.6])s.beam(wood,[x,0,0],[x,2.9,0],.14);
   s.block(0x6b4632,0,1.75,0,5.6,1.9,.1);s.block(0xb98350,0,2.8,0,5.9,.16,.4);
   const r=rand(9);for(let i=0;i<46;i++){const x=-2.65+(i%16)*.355+.06*r(),y=1.12+Math.floor(i/16)*.56+.1*r();s.on(x,y,.07,0,t=>t.face([0xfff4e6,0xffd166,0xff9aa8,0x9ae8ff,0xb8e08a][Math.floor(r()*5)],[-.13,-.2,0],[.13,-.18,0],[.12,.2,0],[-.14,.18,0]))}
@@ -122,7 +127,7 @@ export function quietCity(context){
    s.pane(0x20264a,.68,2.82,.05,.7,.96);for(let k=0;k<9;k++){const a=k*TAU/9;s.face('#ffc94a',[.68,2.82,.07],[.68+.22*cos(a),2.82+.28*sin(a),.07],[.68+.22*cos(a+TAU/9),2.82+.28*sin(a+TAU/9),.07]);const b=a+.18,at=(q,w)=>[.68+q*cos(b+w),2.82+q*1.24*sin(b+w),.07];s.face('#ff9f3a',at(.25,-.13),at(.38,0),at(.25,.13))}
    ladder(s,[1.5,0,.95],[1.08,2.7,.14],.46);ladderTop=s.world(1.2,1.55,.5);s.block(0xff8a65,1.75,.18,.9,.26,.34,.26)}
  },U)});
- for(const [p,x,yaw,body,seed] of [[.8252,-21.4,.12,0xffc42c,2],[.8291,-21.8,-.1,0xe8a35c,3],[.8338,-21.2,.06,0xffc42c,5]])town.at(p,x,floor,yaw,s=>{cab(s,{body,lit:false});garden(s,0,1.45,-.15,1.2,1.3,11,seed,{tall:.75});garden(s,0,.95,1.15,1.1,.9,9,seed+7,{tall:.6});garden(s,0,.95,-1.4,1.1,.5,5,seed+9,{tall:.6});garden(s,-.95,0,.4,.3,2.6,7,seed+4,{tall:.5});garden(s,.95,0,-.2,.3,2.6,7,seed+5,{tall:.5})},U);
+ for(const [p,x,yaw,body,seed] of [[.8252,-21.4,.12,0xffc42c,2],[.8291,-21.8,-.1,0xe8a35c,3],[.8338,-21.2,.06,0xffc42c,5]])town.at(p,x,floor,yaw,s=>{cab(s,{body,lit:false});garden(s,0,1.45,-.15,1.2,1.3,11,seed,{tall:.75});garden(s,0,.95,1.15,1.1,.9,9,seed+7,{tall:.6});garden(s,0,.95,-1.4,1.1,.5,5,seed+9,{tall:.6});garden(s,.95,0,-.2,.3,2.6,7,seed+5,{tall:.5})},U);
  const row={when:[.77,.841],people:[
   {at:[.8236+3*.00232,-26,2.6],world:ladderTop&&ladderTop.clone().add(new T.Vector3(0,-.3,0)),yaw:-PI/2,look:0,acts:[{do:'paint',yaw:left+PI}]},
   {at:[.8294,-25.6,floor],yaw:-2.4,look:1,acts:[{do:'lookUp'}]},{at:[.8302,-24.2,floor],yaw:-1.6,look:2,acts:[{do:'carryOn',u:.5}]},
@@ -180,7 +185,7 @@ export function quietCity(context){
   // Leaves press against the glass.
   for(let i=0;i<10;i++)garden(s,-3+i*.66,.5,d+.06,.3,.02,1,i+3,{flowers:0,tall:.9});
  },U);
- for(const [i,[p,x]] of [[.8475,-22],[.8488,-22.4],[.8478,-27.5],[.8492,-28],[.8562,-21.8],[.8576,-22],[.8566,-27.6]].entries())town.at(p,x,floor,.1*(i%3),s=>{s.block(wood,0,.18,0,1.5,.36,2.2);s.block(0x3a2a34,0,.37,0,1.34,.02,2.04);garden(s,0,.36,0,1.2,1.9,11,40+i,{flowers:i%3?.3:.8,tall:i%2?.5:.85})},U);
+ for(const [i,[p,x]] of [[.8475,-22],[.8488,-22.4],[.8478,-27.5],[.8492,-28],[.8562,-21.8],[.8576,-22],[.8566,-27.6]].entries())town.at(p,x,floor,.1*(i%3),s=>{s.block(wood,0,.18,0,1.5,.36,2.2);s.block(0x3a2a34,0,.37,0,1.34,.02,2.04);garden(s,0,.36,0,1.2,1.9,10,40+i,{flowers:i%3?.3:.8,tall:i%2?.5:.85})},U);
  town.at(.8505,-20.4,floor,.3,s=>{post(s,0,0,0,2.4);bulbs(s,[0,2.4,0],[-5.4,2.7,-4.4],9);
   s.beam(wood,[-1.7,0,1.2],[-1.7,2.1,1.2],.09);s.beam(wood,[-2.5,1.45,1.2],[-.9,1.5,1.2],.08);s.block(0x5b6fd8,-1.7,1.25,1.2,.7,.75,.18);s.drum(0xffd23c,-1.7,1.85,1.2,.26,.2,.36,7);s.drum(0xe8a35c,-1.7,2.18,1.2,.44,.16,.12,7)},U);
  const growers={when:[.79,.866],people:[

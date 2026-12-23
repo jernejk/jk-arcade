@@ -11,9 +11,9 @@ import {contact,sheds,sunk} from './doom-return.mjs';
 import {Switched,cable,stride} from './place-lights.mjs';
 import {dress,ground,heading,lapTime,place,ramp,seat,wear} from './place-kit.mjs';
 import {site} from './place-road.mjs';
-import {birds,flock} from './place-beasts.mjs';
 import {bulbs,crate,ink,plank,post,steel,terrace,wood} from './place-props.mjs';
 import {carry,onWatch,pulled,signal} from './place-keepers.mjs';
+import {throughTheLight} from './place-wings.mjs';
 
 const {sin,cos,sqrt,exp,max,min,PI,atan2}=Math,U=2.6,floor=-.6,orange='#ffb04a';
 const one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
@@ -183,14 +183,9 @@ export function theNightShift(context){
  });
  const keeper=onWatch(town,{when:[.947,1],on:L,home:.997,at:[-.35,0,-.7],yaw:.15,with:[carry.belt],acts:[{do:'lookUp'},{p:line-.0042,do:'bellRope',once:true},{p:line+.0076,do:'salute'}]});
 
- // Pigeons, on the arch until the spark. Then they show the way.
- const wings={when:[.915,1],home:.96,looks:[...flock.pigeon,...flock.gull],people:Array.from({length:9},(_,i)=>{
-  const a=.62+i*.235,x=31*cos(a),h=19+31*sin(a)+2.5,d=i%2?1:-1,off=contact+.0002+.00035*(i*4%9);
-  return {at:[.958,x,h],world:V(K,x,h,.5),yaw:i*1.3,look:i%4,size:3.6+.3*(i%3),acts:[{do:i%3?'perch':'peck'},{p:off,do:'flap',to:[[.9605+.0004*i,x*.75+d*3,h-6],[.9655+.0005*i,x*.35,27-i%4*2.2],[.978+.0006*i,d*(3+i),17+i%3*2.6],[.995+.0006*i,-d*(2+i),16+i%4*2],[1.02,d*9,34]],speed:37+i%3}]};
- })};
-
  const crowd=town.folk('People of the night shift',[line1,dock,witnesses,line2,square,rollers,soup,builders,farewell],{seed:43}),above=town.folk('People on the roofs',crews,{seed:47,cast:false});
- const fly=town.folk('Pigeons of the night shift',[wings],{shape:birds(),wardrobe:[],seed:53});
+ // On the arch until the spark. Then they show the way.
+ const fly=throughTheLight(context);
  // --- light that falls on people
  const lit=[['#ffb45e',36,V(seat(course,.8903,-26,floor),0,5,2),p=>1.1*(1-ramp(p,.889,.894))],['#ffc27a',44,V(G,14,-1,15),p=>.95*ramp(p,.885,.893)*(1-ramp(p,.924,.929))],['#ffb45e',30,V(seat(course,.9476,22.6,floor),0,4.6,0),p=>.9*ramp(p,.905,.925)*(1-ramp(p,.947,.952))],
   ['#a8f0ff',76,V(S,1.5,8,7),p=>{const s=(p-contact)*lapTime;return s<0?.25*ramp(p,.92,.93):(.9+2.4*exp(-s*2.2))*(1-ramp(p,.95,.956))}]].map(([tone,far,at,power])=>{const l=town.light(tone,far);l.position.copy(at);return {l,power}});

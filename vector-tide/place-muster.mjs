@@ -14,6 +14,9 @@ import {armies,wardrobe} from './war-cast.mjs';
 import {dress,ground,heading,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {barrel,bench,crate,ink,lanternBoat,linen,plank,post,steel,table,tent,terrace,turned,wood} from './place-props.mjs';
 import {onWatch} from './place-keepers.mjs';
+import {birds} from './place-beasts.mjs';
+import {canary} from './place-wings.mjs';
+import {lean} from './doom-restoration.mjs';
 
 const {sin,cos,PI,atan2,max}=Math,U=2.6;
 const up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
@@ -79,6 +82,16 @@ export function theReturn(context){
  // Nobody waited for this one. Somebody has to write down who is back.
  const keeper=onWatch(town,{when:[1.2195,1.269],on:pad,home:1.244,at:[-12.5,R,-13.5],yaw:.25,size:2.15,acts:[{do:'note'},{p:1.2366,do:'lookUp'},{p:1.2402,do:'note'},{p:1.2478,do:'lookUp'},{p:1.2512,do:'salute',once:true},{p:1.2552,do:'note'}]});
 
+ // The canary knows a gentle one when it sees him. It sits down on his shoulder, looks at
+ // the lights in his hand, is up before the sound, and ends on the rail beside the keeper.
+ const shoulder=[-2.6,12.1,.5],held=new T.Matrix4(),pose=new T.Euler(),off=1.2347,start=new T.Vector3(...shoulder).applyEuler(lean(off,pose)),perch=[-14.3,R+2.06,-11.6];
+ const bird=town.folk('The canary at the compound',[
+  {when:[1.2195,off],on:held,home:1.244,at:[4.6,29,-14],size:2.1,look:0,phase:0,tempo:1,acts:[{p:1.2195,do:'flap',to:[[1.2,25.4,-10],[-2,20.6,-5.6],[-3.6,15.4,-1.6],shoulder],speed:20,yaw:.9,then:'perch'}]},
+  {when:[off,1.26],on:pad,home:1.244,at:start.toArray(),size:2.1,look:0,phase:0,tempo:1,acts:[{p:off,do:'flap',to:[[-2.4,16.6,3],[2,22.4,-1.6],[-2,25,-8.6],[-9.6,20.8,-12.6],perch],speed:21,yaw:.5,then:'perch'},{p:1.2519,do:'flap',to:[[-19,18.6,-13],[-31,25,-20],[-60,38,-46]],speed:19}]}
+ ],{shape:birds(),wardrobe:[canary]});
+ // The stones shine on it, and on his cheek.
+ const gleam=town.light('#ffe2a0',15);
+
  // --- air: gold where somebody comes back, then six strikes
  const gold=[1,.74,.34];
  for(const who of people.people){const p=who.when[0];if(p<1.23)continue;const at=on(...who.list[0].from.toArray());at.y+=1.8;air.flash(at,p,{size:3.4,last:1.2,life:1.1,rgb:gold});air.sparks(at,p,{n:7,speed:3.4,rgb:gold,size:.17,fall:-2.2,life:1.7,flash:0,up:.8})}
@@ -97,7 +110,10 @@ export function theReturn(context){
  const spots=hits.map(([x,z])=>on(x,5,z));
  return (t,p)=>{
   if(!town.set(p,t))return false;
-  people(t,p);keeper(t,p);
+  held.makeRotationFromEuler(lean(p,pose)).premultiply(pad);
+  people(t,p);keeper(t,p);bird(t,p);
+  const up=p<off?0:1;gleam.position.copy(bird.where(up,p).at);gleam.position.x+=2.4;gleam.position.y+=1;gleam.position.z+=5;gleam.position.applyMatrix4(up?pad:held);
+  gleam.power=1.7*(1-ramp(p,1.2355,1.238));
   glass.visible=p>1.2372;
   // Two lights take turns, so the yard glows from strike to strike and never flickers.
   for(const [j,lamp] of burst.entries()){

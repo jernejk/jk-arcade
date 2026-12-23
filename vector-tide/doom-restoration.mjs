@@ -142,6 +142,12 @@ function bombardment(k,stage){
  };
 }
 
+// How he holds himself. Whatever sits on his shoulder asks for the same.
+export function lean(p,out){
+ const raise=ramp(p,1.22,1.23),rest=ramp(p,1.236,1.248),brace=ramp(p,1.25,1.261);
+ return out.set(.08+.14*rest+.42*brace,-.14+.2*raise,.11-.15*raise);
+}
+
 // Reuse both rigs rather than keeping another Hulk and gauntlet resident.
 // Return every borrowed part to its original parent and pose on a seek,
 // including a backwards seek from Tony's later snap.
@@ -180,7 +186,7 @@ export function restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse}){
   const rest=ramp(p,1.236,1.248),arc=ramp(p,strike,1.241),flare=release*(1-arc);
   const light=ramp(p,strike,1.238),eclipse=ramp(p,1.247,1.253);
   const brace=ramp(p,1.25,1.261);
-  hulk.rotation.set(.08+.14*rest+.42*brace,-.14+.2*raise,.11-.15*raise);
+  lean(p,hulk.rotation);
   for(const {arm,leg,fore,side} of limbs){
    arm.rotation.set(side===1?-1.02-.56*raise+.96*rest:-.32-1.57*brace,-.14*side,side*(.35-.23*raise-.57*brace));
    fore.rotation.x=side===1?-.5-.99*raise+.77*rest:-.47-1.14*brace;

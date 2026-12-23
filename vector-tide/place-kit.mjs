@@ -407,10 +407,9 @@ export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks
  });
  const phaseOf=(a,one,S,t,metres)=>a.u!==undefined?a.u:a.path&&rig.clips[a.do].stride?all.draw.steps(a.do,metres,one.tall)+one.phase
   :a.once?S*(a.rate??1)/rig.clips[a.do].seconds:one.phase+all.draw.beat(a.do,t*one.tempo);
+ const current=(list,p)=>{let i=list.length-1;while(i>0&&list[i].p>p)i--;return i};
  function put(one,t,p){
-  const {list}=one,{draw}=all,{at}=draw;let i=list.length-1;
-  while(i>0&&list[i].p>p)i--;
-  const a=list[i],S=(p-a.p)*lapTime,fade=a.fade??.4;
+  const {list}=one,{draw}=all,{at}=draw,i=current(list,p),a=list[i],S=(p-a.p)*lapTime,fade=a.fade??.4;
   const now=where(a,S),{on}=one,turned=on?atan2(on.elements[8],on.elements[10]):0;
   at.position.copy(now.at);at.scale.setScalar(one.tall*ramp(one.home-p,horizon,horizon-rise));if(on)at.position.applyMatrix4(on);
   let yaw=now.yaw,u=phaseOf(a,one,S,t,now.metres),clip=a.do;
@@ -428,6 +427,8 @@ export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks
  }
  const step=(t,p)=>{for(const one of everybody)if((!one.when||p>=one.when[0]&&p<one.when[1])&&one.home-p<horizon)all.add(one)};
  step.people=everybody;
+ // Where one of them is, for something that goes along: {at,yaw}, good until the next question.
+ step.where=(i,p)=>{const {list}=everybody[i],a=list[current(list,p)];return where(a,(p-a.p)*lapTime)};
  return step;
 }
 

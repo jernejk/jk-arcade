@@ -11,6 +11,7 @@ import {TAU} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
 import {dress,ground,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {beasts,herd} from './place-beasts.mjs';
+import {throughTheLight} from './place-wings.mjs';
 import {barrel,bench,bulbs,crate,dial,garden,gear,ink,ladder,linen,moonTram,plank,post,shop,steel,table,terrace,turned,wheel,window as pane,wood} from './place-props.mjs';
 
 const {sin,cos,max,exp,PI}=Math,U=2.6,brass=0xd8a748,bronze=0x8f6632,floor=-.6;
@@ -235,6 +236,8 @@ export function clockmakersRow(context){
  // A gear makes a good hoop, and the dog agrees.
  const runner=town.folk('The hoop race',[{at:at(1.0318,-19.3),yaw:0,look:0,size:2.15,acts:[{do:'jog',to:[at(1.0212,-19.2)],speed:4.6,p:1.0075}]}],{wardrobe:dress(1,3,{0:[wear.cap,wear.apron]})});
  const dog=town.folk('A dog with an opinion',[{at:at(1.0326,-20.4),yaw:0,look:0,size:2.3,acts:[{do:'bolt',to:[at(1.022,-20.4)],speed:4.6,p:1.0078}]},{at:at(1.0585,-24.8),yaw:1.4,look:1,size:2.3,acts:[{do:'sit'}]},{at:at(1.0412,21),yaw:.2,look:2,size:2.3,acts:[{do:'alert'}]}],{shape:beasts(),wardrobe:herd('dog',3)});
+ // They have come through the light with the rider, and the roofs here are as good as any.
+ const pigeons=throughTheLight(context);
  const hoop=town.actor('A gear for a hoop',s=>s.inside(new T.Matrix4().makeScale(U,U,U),t=>gear(t,.5,{teeth:10,w:.12})));
  const minute=town.actor('Minute hand on two shoulders',s=>s.inside(new T.Matrix4().makeScale(U,U,U),t=>hand(t,[0,0,-2.6],[0,0,2.5],.5)));
 
@@ -263,7 +266,7 @@ export function clockmakersRow(context){
  const seated=1.0312,down=1.016;
  return (t,p)=>{
   if(!town.set(p,t))return false;
-  people(t,p);runner(t,p);dog(t,p);
+  people(t,p);runner(t,p);dog(t,p);pigeons(t,p);
   for(const {lamp,p:here,power} of lights)lamp.power=power*ramp(p,here-.05,here-.026)*(1-ramp(p,here+.004,here+.014));
   const S=(p-1)*lapTime;
   clocks.forEach(({base,r,at,rate},i)=>{

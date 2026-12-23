@@ -15,7 +15,7 @@ import {beasts,birds,flock,herd} from './place-beasts.mjs';
 import {cart,gear,ink,linen,plank,terrace,turned,wood} from './place-props.mjs';
 import {carry,onWatch} from './place-keepers.mjs';
 
-const {sin,cos,atan2,hypot,PI}=Math,U=2.6,floor=-.6,glow='#ffd48a';
+const {sin,cos,atan2,hypot,min,max,PI}=Math,U=2.6,floor=-.6,glow='#ffd48a';
 const stone=0x7b5f6c,cut=0x5b4557,path=0x9a7a78;
 
 // A cottage on a shelf of the slope, in metres. Its foot goes down into the rock.
@@ -127,9 +127,29 @@ export function theHills(context){
  const basket=town.fleet('Baskets',s=>{
   s.stick(ink,[0,.4,0],[0,-3,0],.26);s.drum(0xb9793f,0,-6.2,0,1.7,2.5,2.7,8);s.drum(0xffe2a8,0,-3.72,0,2.62,2.62,.34,8);s.drum('#ffb45e',0,-8.1,0,.7,1.15,1.5,6);
   for(let i=0;i<3;i++)s.stick(ink,[0,-2.6,0],[2.4*cos(i*TAU/3),-3.6,2.4*sin(i*TAU/3)],.14);
+ },16);
+ // Some do not wait for the rope. Every sheet and shirt of the street is in these balloons,
+ // and they go where the wind goes: up from the rim, and later on beside the road.
+ const sewn=town.fleet('Balloons made of washing',s=>{
+  const n=7,rows=[[1.3,0],[4.4,3.2],[5.9,7.3],[4.7,11.3],[0,13.8]],sheets=['#ecd3a6','#cf6552','#74a3c6','#e3aa45','#ad87b8'],warm=new T.Color('#ffdf9e');
+  const at=(i,j)=>{const a=i*TAU/n;return [rows[j][0]*cos(a),rows[j][1],rows[j][0]*sin(a)]},lit=(tone,w,dim=1)=>'#'+new T.Color(tone).multiplyScalar(dim).lerp(warm,w).getHexString();
+  for(let i=0;i<n;i++)for(let j=0;j<4;j++){
+   const tone=sheets[(i*2+j*3)%5],low=lit(tone,[1,.5,.12,0][j],[1,1,.95,.8][j]),high=lit(tone,[.5,.12,0,0][j],[1,.95,.8,.62][j]);
+   if(j<3)s.face([low,low,high,high],at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1));else s.face([low,low,high],at(i,3),at(i+1,3),at(0,4));
+  }
+  // Two shirts that nobody has unpicked.
+  for(const [i,tone] of [[1,'#fff3dc'],[4,'#3f5f8f']]){
+   const on=(u,v)=>{const [a,b,c,d]=[at(i,1),at(i+1,1),at(i+1,2),at(i,2)];return a.map((_,k)=>((a[k]*(1-u)+b[k]*u)*(1-v)+(d[k]*(1-u)+c[k]*u)*v)*(k===1?1:1.03))};
+   s.face(tone,on(.3,.08),on(.7,.08),on(.7,.9),on(.3,.9));s.face(tone,on(.7,.9),on(.7,.62),on(.94,.36),on(1,.56));s.face(tone,on(.3,.62),on(.3,.9),on(0,.56),on(.06,.36));
+  }
  },8);
- const seats=Array.from({length:8},()=>new T.Matrix4());
- const riders=seats.map((on,i)=>({when:[.182,.2215],on,home:.2,looks:dress(2,191+i*3,i%3===1?{1:[wear.child]}:i%3===2?{0:[wear.bag]}:{}),people:[{at:[-1,-5.9,.2],yaw:.4+i,look:0,size:2.5,acts:[{do:i%3===0?'waveOff':'lookUp'}]},{at:[1,-5.9,-.2],yaw:-.3+i*2,look:1,size:2.5,acts:[{do:i%2?'hug':'shade'}]}]}));
+ // From the rim: when it leaves, from where to where, and how far it climbs above the town.
+ // Along the pass: where it is when the rider sees it best. The same wind for all of them.
+ const rim=[[.1945,50.5,1,66,-8,30],[.1985,-48,14,-34,16,38],[.2025,8,-46,17,-52,46]],loose=[[.2455,43,15],[.2525,57,33],[.2575,6,37],[.2655,62,39],[.2725,47,29]];
+ const seats=Array.from({length:16},()=>new T.Matrix4()),free=(i,p)=>i<3?p>.182&&p<.2215:p>.2&&p<min(.2845,loose[i-3][0]+.007);
+ const adrift=[...rim,...loose].map((_,i)=>({when:i<3?[.182,.2215]:[.2,min(.2845,loose[i-3][0]+.007)],on:seats[8+i],home:i<3?.2:loose[i-3][0]-.004,looks:dress(2,401+i*5,[{1:[wear.lamp]},{0:[wear.child]},{},{1:[wear.lamp]},{0:[wear.bag]},{1:[wear.child]},{0:[wear.lamp]},{}][i]),
+  people:[{at:[-1,-5.9,.3],yaw:.5-i,look:0,size:2.5,acts:[{do:['lean','lookUp','waveOff','waveOff','lean','cheer','raise','waveOff'][i]}]},{at:[1,-5.9,-.2],yaw:i*1.3-.4,look:1,size:2.5,acts:[{do:['raise','hug','lean','raise','waveOff','lean','lean','hug'][i]}]}]}));
+ const riders=seats.slice(0,8).map((on,i)=>({when:[.182,.2215],on,home:.2,looks:dress(2,191+i*3,i%3===1?{1:[wear.child]}:i%3===2?{0:[wear.bag]}:{}),people:[{at:[-1,-5.9,.2],yaw:.4+i,look:0,size:2.5,acts:[{do:i%3===0?'waveOff':'lookUp'}]},{at:[1,-5.9,-.2],yaw:-.3+i*2,look:1,size:2.5,acts:[{do:i%2?'hug':'shade'}]}]}));
  const onRim=([x,z,clip,then,yaw],i)=>({at:[x,.1,z],yaw:yaw??atan2(x,z),look:i,size:2.8,acts:[{do:clip},{p:.1885+.0005*i,do:then}]});
  const above={when:[.18,.2215],on:RC,home:.2,looks:dress(12,211,{3:[wear.child],7:[wear.vest],10:[wear.lamp]}),people:[
   [44.6,24.6,'talk','direct',1],[41,28.6,'idle','hug',2.2],[46.4,13.4,'talk','waveOff'],[38,32.4,'lookUp','cower'],[33,38,'idle','warn'],[24,45.6,'talk','lean'],[13,47.6,'pointUp','waveOff'],[-29.4,43.6,'idle','direct',.4],[-25,46.4,'talk','hug',-1.2],[-14,48,'lookUp','cower'],[-20.4,47.4,'idle','warn'],[2,49.6,'talk','lean']
@@ -231,7 +251,7 @@ export function theHills(context){
  // Ash over the mountain that Tony sees.
  air.fall([.287,.316],[-34,78],[-6,54],{from:.283,to:.324,n:90,rgb:[.62,.26,.3],size:.26,speed:1.7});
 
- const people=town.folk('People of the hills',[crowd,lane,guards,...riders,above,helpers,running,corner,trek,herder,watch],{seed:14});
+ const people=town.folk('People of the hills',[crowd,lane,guards,...riders,...adrift,above,helpers,running,corner,trek,herder,watch],{seed:14});
  const animals=town.folk('Goats of the hills',[...goats,...trip],{shape:beasts(),wardrobe:herd('goat',5,[4]),seed:9});
  const sky=town.folk('Birds of the hills',[flight],{shape:birds(),wardrobe:[],seed:11});
  // On the beam of the ropeway, over everybody's heads, with a lamp that says: stop. And on
@@ -242,14 +262,28 @@ export function theHills(context){
  ];
  town.close();
 
- const A=new T.Vector3(),B=new T.Vector3(),P=new T.Vector3(),Q=new T.Vector3(),turn=new T.Quaternion(),size=new T.Vector3(),m=new T.Matrix4(),up=new T.Vector3(0,1,0),ahead=new T.Vector3(0,0,1),far=new T.Matrix4();
+ const A=new T.Vector3(),B=new T.Vector3(),P=new T.Vector3(),Q=new T.Vector3(),turn=new T.Quaternion(),size=new T.Vector3(),m=new T.Matrix4(),up=new T.Vector3(0,1,0),ahead=new T.Vector3(0,0,1),far=new T.Matrix4(),fall=new T.Euler(0,0,0,'YXZ');
  const hang=(i,u,out)=>{A.set(...heads[i]).applyMatrix4(RC);B.set(...pulley).applyMatrix4(R);out.lerpVectors(A,B,u);out.y-=.11*A.distanceTo(B)*4*u*(1-u)*.45;return out};
  return (t,p)=>{
   if(!town.set(p,t))return false;
   const uplift=risen(p);
   C.makeRotationY(.09*uplift).setPosition(0,-14+67*uplift,0);RC.multiplyMatrices(R,C);
   edge.visible=p>.17&&p<.2215;if(edge.visible){edge.matrix.copy(RC);edge.matrixWorldNeedsUpdate=true}
-  for(const mesh of [...cable.list,...basket.list])mesh.visible=edge.visible;
+  for(const mesh of cable.list)mesh.visible=edge.visible;
+  const wind=p>.182&&p<.2845;for(const mesh of basket.list)mesh.visible=edge.visible||wind;for(const mesh of sewn.list)mesh.visible=wind;
+  if(wind)for(let i=0;i<8;i++){
+   const k=8+i;if(!free(i,p)){basket.hide(k);sewn.hide(i);continue}
+   let full=1;
+   if(i<3){
+    // It fills on the rim while the ground shakes, and is off.
+    const [off,x0,z0,x1,z1,climb]=rim[i],w=max(0,(p-off)/(.2215-off));full=ramp(p,off-.0075,off-.0005);
+    P.set(x0+(x1-x0)*w**1.4,-5.6+67*uplift+climb*w**1.7,z0+(z1-z0)*w).applyMatrix4(R);
+   }else{const [q,x,h]=loose[i-3],S=(p-q+.02)*lapTime;ground(course,q,x+1.2*S,h+.9*S,P)}
+   P.y+=.4*sin(t*.7+i*2.2)*full;
+   fall.set(.05*sin(t*.5+i*1.7)*full,i*.9+.12*sin(t*.21+i),.05*sin(t*.63+i)*full);turn.setFromEuler(fall);
+   m.compose(P,turn,one);basket.set(k,m);seats[k].copy(m);
+   if(full)sewn.set(i,m.scale(size.setScalar(full)));else sewn.hide(i);
+  }
   if(edge.visible){
    for(let i=0;i<2;i++){
     for(let j=0;j<4;j++){hang(i,j/4,P);hang(i,(j+1)/4,Q);far.lookAt(Q,P,up);turn.setFromRotationMatrix(far);size.set(1,1,P.distanceTo(Q));m.compose(P.add(Q).multiplyScalar(.5),turn,size);cable.set(i*4+j,m)}

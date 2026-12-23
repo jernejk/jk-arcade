@@ -61,10 +61,12 @@ function flight(course,p){
  const side=quay-24*join-5*cross+12*turn-15*crest-11*climb;
  const height=3.2+12.8*lift+13*crest+3*climb;
  const at=berth+(p-berth+.003)*fly;
- const frame=course.at(at*course.length+9*join-8*cross+6*turn+24*dash,side,height);
+ const metres=at*course.length+9*join-8*cross+6*turn+24*dash;
  const bank=.24*Math.sin(Math.PI*join)-.21*Math.sin(Math.PI*turn)+.43*Math.sin(Math.PI*dash);
- return {frame,run:16*launch,fly,bank,thrust:launch*(.64+.38*lift+1.34*ramp(p,1.209,1.215))};
+ return {frame:course.at(metres,side,height),place:[metres/course.length,side,height],run:16*launch,fly,bank,thrust:launch*(.64+.38*lift+1.34*ramp(p,1.209,1.215))};
 }
+// The same for whoever flies beside it: story distance, metres to the right, metres up.
+export const sledAt=(course,p)=>flight(course,p).place;
 
 export function detourCamera(camera,course,pilot,reveals){
  const p=pilot.s/course.length-1;
