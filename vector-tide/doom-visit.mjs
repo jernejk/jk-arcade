@@ -7,6 +7,7 @@ import {doomRoute,doomViews,doomReveals,doomBeat,doomMarks,doomHeroShot,travelCa
 import {highwayToDoom} from './world-doom.mjs';
 import {lap2Views,lap2Shot,detourCamera} from './doom-lap2.mjs';
 import {endgameViews,endgameShot,endgameBeat,endgameCues} from './doom-endgame.mjs';
+import {battleLens} from './finale-lens.mjs';
 import * as third from './doom-lap3.mjs';
 
 // A copper inlay along each shoulder carries the six sockets from the
@@ -45,7 +46,7 @@ function storyCamera(camera,course,pilot,reveals){
     camera.rotateY(Math.atan(bounded*half)-Math.atan(x*half));
    }
   }
- }else if(p>=1)detourCamera(camera,course,pilot,reveals);
+ }else if(p>=1){detourCamera(camera,course,pilot,reveals);battleLens(camera,course,pilot,reveals)}
  if(reveals)rejoin(camera,p);
 }
 

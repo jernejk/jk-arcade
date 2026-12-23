@@ -353,10 +353,20 @@ export class Stage{
   if(place[1]*s<edge)place[1]=s*edge;
   return place;
  }
- play(name,{from,to,tall=false},build){
+ // `eye` is for a scene that is watched from one place, [lap, metres from the centre line, at
+ // this second]: whoever is nearest to it comes first and gets one of the detailed bodies.
+ play(name,{from,to,tall=false,eye=null},build){
   const scene={name,from,to,tall,parts:[],events:[],chains:[],bells:[]};
   this.scenes.push(scene);this.scene=scene;
   build(this);
+  if(eye){
+   const at=this.flat(eye[0],eye[1]),p=new T.Vector3(),far=new Map(scene.parts.map(part=>{
+    if(part.flight)return [part,Infinity];
+    const {q,x}=part.locate(eye[2]);
+    return [part,this.flat(q,x,p).distanceTo(at)];
+   }));
+   scene.parts.sort((a,b)=>far.get(a)-far.get(b)||0);
+  }
   for(const part of scene.parts)part.close();
   for(const e of scene.events)if(e.type==='ring'){const p=this.flat(e.q,e.x);this.notes.push({at:e.at,x:p.x,z:p.z,power:e.power??1})}
   this.settle(scene);
@@ -536,7 +546,7 @@ export function bone(part,joint){
 // road lose a fixed share of their people, with their light, shade and opponent.
 // Whoever finds a pool full is drawn from the next one, so only the last has to
 // hold everybody who is left.
-const sizes={near:[46,42],mid:[170,170],far:[720,680]},levels=['near','mid','far'];
+const sizes={near:[96,64],mid:[170,170],far:[720,680]},levels=['near','mid','far'];
 export function troupe(parent,stage){
  const {shapes}=stage,pools={};
  const pool=(key,shape,size,options)=>{

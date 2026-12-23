@@ -15,6 +15,7 @@ import {toppling} from './war-beasts.mjs';
 import {contacts} from './finale-scenes.mjs';
 import {lastStand} from './finale-quiet.mjs';
 import {theWay} from './finale-way.mjs';
+import {beside} from './finale-beside.mjs';
 
 const {max,abs,floor}=Math;
 const standing=part=>!['drop','hurled','fall','flung'].includes(part.list.at(-1).clip);
@@ -300,7 +301,10 @@ function lanterns(stage){
  d.skirmish({at:[1.6000,100],face:60,deep:28,wide:56,count:14,seed:126,loose:.7});
  const above=d.mob({at:[1.6080,140],face:-120,count:44,deep:26,wide:64,seed:127,knots:6});
  for(const [i,p] of above.entries())if(i%3===0)p.idle(-98,'ring');
- d.storm(Object.assign(above.filter((_,i)=>i%2),{f:above.f}),{at:40.4,to:[1.6010,112],seed:128,lag:1.4});
+ // They stand in six clumps, and clump after clump lets go: the first as the lens arrives,
+ // the last when the storm is over. So the ridge is never one even row.
+ for(const [k,at,to,seed] of [[1,37.9,[1.6010,112],128],[4,39.1,[1.5990,122],129],[3,40.4,[1.6035,104],130],[0,43.7,[1.6015,116],131]])
+  d.storm(Object.assign(above.filter((_,i)=>i%6===k),{f:above.f}),{at,to,seed,lag:1.1});
  // Three duels on the crest, dark against the bursts.
  for(const [q,x,face,seed,role] of [[1.5893,49,100,131,'poles'],[1.5910,58,80,132,'wardens'],[1.5882,67,100,133,'poles']])d.bout({at:[q,x],face,from:37.2,until:45.8,seed,role,far:14});
  // Left: a column with its lamps lit, and what waits for it.
@@ -353,12 +357,19 @@ function lastPush(stage){
  for(const [q,x,far,seed,at,ranks,files] of [[1.6772,-24,-25,161,49.6,8,3],[1.6796,-47,-50,162,48.2,7,4],[1.6762,24,25,163,51.2,8,4],[1.6790,60,64,164,50.2,8,4],[1.6856,-80,-86,165,47.4,7,4]])
   d.column({path:[[q,x],[q+.03,far],[q+.04,far*1.04]],files,ranks,clip:'storm',at,seed,role:r=>r%3?'poles':'wardens',step:false,sway:1.1,fan:1.3});
  // Two walls are there already. It all breaks on them in front of the rider, first
- // on one side, then on the other. They hold until the lens has turned round, and
- // then they throw it back.
- const left=d.wall({at:[1.7165,-34],face:0,n:12,seed:166,gap:3,bow:1.6}),right=d.wall({at:[1.7190,38],face:0,n:11,seed:167,gap:3,bow:1.6});
- d.charge(left,{crash:i=>58.3+.05*i,shove:60.9,steps:3,far:48,seed:168,flying:.5,over:[2,5,9]});
- d.charge(right,{crash:i=>58.8+.05*(10-i),shove:61.3,steps:3,far:48,seed:169,flying:.5,over:[8,5,2]});
- for(const [w,T] of [[left,58.35],[right,58.85]])for(const [k,v] of [12,1,-11].entries())stage.event('quake',T+.17*k,...w.f.at(6,v),{n:3,size:.6,clods:9});
+ // on one side, then on the other. They stand along the ride rather than across it, with
+ // the end by the road further on: so the rider looks along the shields, and the blows
+ // walk from the near end to the far one at the pace of the ride. They hold until the lens
+ // has turned round, and then they throw it back.
+ const left=d.wall({at:[1.7152,-37],face:46,n:12,seed:166,gap:3,bow:1.6}),right=d.wall({at:[1.7192,38],face:32,n:11,seed:167,gap:3,bow:1.6});
+ d.charge(left,{crash:i=>58.45+.085*i,shove:60.9,steps:3,far:46,seed:168,flying:.5,over:[2,5,9]});
+ d.charge(right,{crash:i=>58.95+.075*(10-i),shove:61.3,steps:3,far:46,seed:169,flying:.5,over:[8,5,2]});
+ // Every fourth shield takes a blow that shows above the heads of the ranks: a star of
+ // metal, and the ground goes up behind it.
+ for(const [w,T,way] of [[left,58.5,1],[right,59,-1]])for(const [k,v] of [12,1,-11].entries()){
+  stage.event('quake',T+.36*k,...w.f.at(6,v*way),{n:8,size:.95,clods:9});
+  stage.event('clang',T+.36*k,...w.f.at(2.6,v*way),{h:6.4,yaw:w.f.yaw+Math.PI,size:.72,n:20,chips:7,power:1.6});
+ }
  for(const [q,x,count,to,seed] of [[1.7330,-48,40,[1.7205,-44],171],[1.7350,56,40,[1.7225,50],172],[1.7440,-108,34,[1.7280,-86],173],[1.7470,112,34,[1.7300,92],174]])
   d.storm(d.mob({at:[q,x],face:180,count,deep:24,wide:34,seed,leaders:3}),{at:57.4,to,seed:seed+10,lag:1.6,limp:8});
  for(const [q,x,until] of [[1.7300,-52,1.7200],[1.7320,50,1.7220]])stage.event('roll',57.6,q,x,{to:[until,x*.9],until:63,wide:24,n:60,scale:1.7});
@@ -441,12 +452,14 @@ export const scenes=[
  ['The cantor falls',{from:1.419,to:1.549},belfryFalls],
  ['Night of lanterns',{from:1.493,to:1.69},lanterns],
  ['The last push',{from:1.606,to:1.79},lastPush],
- ['Around the finale',{from:1.721,to:1.8935},lastStand],
+ ['Around the finale',{from:1.721,to:1.8935,eye:[1.846,22,80]},lastStand],
  ['Up the slope',{from:1.3365,to:1.3812},upTheSlope],
  ['Under the lens',{from:1.6175,to:1.6745,tall:true},underTheLens],
  // What the great ones do to the ground, the air and everybody near them.
  ...contacts,
- ['The way to him',{from:1.721,to:1.808},theWay]
+ ['The way to him',{from:1.721,to:1.808},theWay],
+ // The ridge in the storm, and what a phone sees right beside the rail.
+ ...beside
 ];
 // With reduced motion every beat is one picture: from this distance on, the
 // field stands at this second.
