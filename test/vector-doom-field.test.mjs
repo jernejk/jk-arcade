@@ -8,11 +8,13 @@ import {raise} from '../vector-tide/war.mjs';
 import * as diver from '../vector-tide/field-diver.mjs';
 import * as flyer from '../vector-tide/field-flyer.mjs';
 import * as roof from '../vector-tide/field-roof.mjs';
+import * as engine from '../vector-tide/field-catch.mjs';
 
 const c=createDoomVisit(),ground=battleground(c),stage=raise(ground,c.length),{clock}=stage;
 const moments=[['Dryfold and Bellows Nine',diver.punch,1.493,1.549,diver.hit],
  ['Kettleback and Imre Loop',flyer.rescue,1.381,1.419,flyer.hit],
- ['The Lidbearers',roof.shelter,1.674,1.721,roof.hit]];
+ ['The Lidbearers',roof.shelter,1.674,1.721,roof.hit],
+ ['Four lines on the engine',engine.haul,1.606,1.619,engine.hit]];
 
 for(const [name,build,from,to,hit] of moments){
  const parent=new Group(),show=build(parent,stage),mesh=parent.getObjectByName(name);
@@ -47,7 +49,7 @@ for(const [name,build,from,to,hit] of moments){
  });
 
  test(name+': one distance is one picture, and rest is rest',()=>{
-  const marks=[from+.004,clock.when(hit),clock.when(hit+.5),clock.when(hit+1.6),to-.004],first=marks.map(p=>{at(p);return moves.slice()});
+  const marks=[from+.004,clock.when(hit),clock.when(hit+.5),clock.when(hit+1.6),to-.004].map((p,i)=>Math.min(p,to-.004+i*.0005)),first=marks.map(p=>{at(p);return moves.slice()});
   for(const i of [3,0,4,2,1]){at(marks[i]);assert.deepEqual(moves,first[i])}
   assert.notDeepEqual(first[1],first[2]);
   at(marks[0],0);const still=moves.slice();at(marks[3],0);assert.deepEqual(moves,still);

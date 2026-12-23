@@ -58,7 +58,7 @@ export const things={
 const some=(list)=>next=>list[floor(next()*list.length)];
 const fresh=some(['crater','crater','shard','shield','bell']);
 const old=some(['bell','bell','bell','shard','shield','shield','pole','fork','fork','crater','crater','wheel','lamp']);
-const stretches=[[1.334,1.398,14,fresh],[1.4,1.44,16,fresh],[1.44,1.5,30,old],[1.5,1.56,30,old],[1.56,1.645,40,old],[1.645,1.77,64,old],[1.77,1.884,40,old]];
+const stretches=[[1.334,1.398,14,fresh],[1.4,1.44,16,fresh],[1.44,1.5,30,old],[1.5,1.56,30,old],[1.56,1.645,40,old],[1.645,1.77,54,old],[1.77,1.884,34,old]];
 // What was there before keeps its room: [q, x from, x to, half length in metres].
 const kept=[[1.359,14,56,20],[1.459,14,54,32],[1.459,-54,-14,32],[1.583,14,54,22],[1.648,14,66,22],[1.852,14,54,22],[1.412,-60,-20,22],[1.537,22,62,22],[1.632,-52,-18,22],[1.708,24,62,22],
  // and the room of the four large moments

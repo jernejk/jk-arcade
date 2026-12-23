@@ -138,5 +138,5 @@ function rockets(crew){
 
 export function shelter(parent,stage){
  const crew=set(parent,stage,q,'The Lidbearers'),roof=lids(crew),run=people(crew),fall=rockets(crew);
- return finish(crew,1.674,1.721,hit-.3,S=>{const s=S-later;roof(s);run(s);fall(s)});
+ return finish(crew,1.674,1.721,59.4,S=>{const s=S-later;roof(s);run(s);fall(s)});
 }
