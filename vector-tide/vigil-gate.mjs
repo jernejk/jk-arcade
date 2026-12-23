@@ -242,7 +242,8 @@ export function gate(k,{course,group},rock){
  moths.name='Moths';moths.userData.dynamic=true;moths.userData.opticalOnly=true;moths.instanceMatrix.setUsage(T.DynamicDrawUsage);moths.frustumCulled=false;root.add(moths);
  const homes=[...hooks.map(([x,y,z])=>[x,y-2.3,z]),rock.along(-16.6,-9,12.6),rock.along(16.6,-9,12.6)],seeds=Array.from({length:22},()=>[next(),next(),next(),next()]);
  return {root,walls:[left,right,near,far],update(t,p){
-  root.visible=p>.64&&p<.7175;
+  // It is there before the lens comes back from the ridge to the road, which leads up to it.
+  root.visible=p>=.593&&p<.7175;
   if(!root.visible)return;
   turning.rotation.z=-t*.42;spout(t,.4+.6*ramp(p,.655,.675));
   shining(26-43*max(0,min(1,(p-.6845)/.0095)),ramp(p,.683,.686),t);

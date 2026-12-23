@@ -351,8 +351,10 @@ function cascade(parent,rock,u,top){
  return water(parent,[strip],pools,'Spring of the old steps');
 }
 // Light of the moon that finds the shelf: a wide soft beam. It is weak while the lamps
-// burn and takes over when they are gone.
+// burn and takes over when they are gone. The mountain stops it: none of it gets into the
+// mine, which would turn blue from end to end.
 function moonbeam(parent,rock){
+ const [gx,deck,gz]=rock.at(0,0,0),[ox,,oz]=rock.at(0,1,0),open=hypot(ox-gx,oz-gz);
  const n=28,top=new T.Vector3(...rock.at(62,-46,150)),low=new T.Vector3(...rock.at(1,0,19)),axis=low.clone().sub(top).normalize(),u=new T.Vector3(0,1,0).cross(axis).normalize(),v=axis.clone().cross(u);
  const position=[],normal=[],rise=[],index=[];
  for(let i=0;i<=n;i++)for(const [j,[p,r]] of [[top,19],[low.clone().addScaledVector(axis,14),24]].entries()){
@@ -361,21 +363,23 @@ function moonbeam(parent,rock){
  }
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(position,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(normal,3));geometry.setAttribute('rise',new T.Float32BufferAttribute(rise,1));geometry.setIndex(index);
- const uniforms={burn:flareValue,power:{value:0},t:{value:0}};
+ const uniforms={burn:flareValue,power:{value:0},t:{value:0},gate:{value:new T.Vector4(gx,gz,(ox-gx)/open,(oz-gz)/open)},deck:{value:deck}};
  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,premultipliedAlpha:true,
   vertexShader:`attribute float rise;varying float v;varying vec3 n,e,w;
 void main(){v=rise;w=position;vec4 mv=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=mv.xyz;gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform float burn,power,t;varying float v;varying vec3 n,e,w;${grain}
+  fragmentShader:`uniform float burn,power,t,deck;uniform vec4 gate;varying float v;varying vec3 n,e,w;${grain}
 void main(){
  // Edge on the beam is thick, from its side it thins out: no hard line anywhere.
  float k=abs(dot(normalize(n),normalize(e)));k=pow(max(k,0.),1.7);
  float dust=.72+.5*noise(w.xy*.09+vec2(t*.05,-t*.03));
  float a=k*dust*power*smoothstep(0.,.3,v)*(1.-smoothstep(.82,1.,v));
+ a*=max(smoothstep(0.,5.,dot(w.xz-gate.xy,gate.zw)),smoothstep(21.,26.,w.y-deck));
  gl_FragColor=vec4(vec3(.5,.62,1.)*a*burn,0.);
  #include <colorspace_fragment>
 }`}));
  mesh.name='Moonlight on the shelf';mesh.userData.opticalOnly=true;mesh.raycast=()=>{};mesh.renderOrder=115;parent.add(mesh);
- return (t,power)=>{mesh.visible=power>.004;uniforms.power.value=power;uniforms.t.value=t};
+ // In the dark even four thousandths of it can be seen: it must start from nothing.
+ return (t,power)=>{mesh.visible=power>.0001;uniforms.power.value=power;uniforms.t.value=t};
 }
 
 // --- who waits there ----------------------------------------------------------------------------------
