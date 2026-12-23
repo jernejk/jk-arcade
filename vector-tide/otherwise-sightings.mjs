@@ -72,7 +72,8 @@ function rescue(k,layer,people,hold,s,deck,until){
  const course=Math.atan2(b[0]-a[0],b[2]-a[2]),size=2.6,stride=body('kettle').rig.clips.run.stride*size,edge=-19.9,queue=[-21,-21,-21.4,-24.2,-26.6,-29.2],pace=640,rate=7.4;
  const ahead=train.rotation.y+Math.PI/2,round=Math.atan2(Math.sin(course-1.15-ahead),Math.cos(course-1.15-ahead));
  for(let i=0;i<6;i++)people.stand(free,[0,0,0],0,(t,p,act,me)=>{
-  const {at}=act,u=(p-2.294)*rate-i*.155,on=ease(u/.035),x=Math.min(edge,Math.max(queue[i],edge+Math.min(0,u)/rate*pace)),beat=me.phase+t/1.5;
+  // With less motion he waits on the roof, or he hangs on the rope with his hand round it.
+  const {at}=act,u=(p-2.294)*rate-i*.155,on=t===0?+(u>.0175):ease(u/.035),x=Math.min(edge,Math.max(queue[i],edge+Math.min(0,u)/rate*pace)),beat=me.phase+t/1.5;
   if(u>.965){act.hide();return}
   act.look=1;act.glow=.2;
   at.position.set(x,roof,.3-.25*(i%3)).applyMatrix4(train.matrixWorld);
@@ -103,9 +104,10 @@ export function sightings({k,layer,glow},folk){
   spots.push({post,g,yaw,arm:world(box.arm),eye:world(box.eye),levers:[-1.2,1].map(x=>world([x,box.deck,2.6]))});
   const add=(p,turn,play,carry=[],tall=size)=>cast.push({post,spot:world(p),yaw:yaw+turn,play,carry,tall});
   if(post.last)add([-11.8,box.deck,2],0,(t,p)=>{
-   // Two sheets, two stamps. Then there is nothing left to do but wave them in.
-   const w=(p-post.last)/.0046;
-   return w<0?['stamp',Math.max(0,(p-post.last+.0104)/.0052),'nod',t/1.9,1-ease((p-post.last+.0112)/.001)]:['hail',w,'stamp',2,1-ease(w*5)];
+   // Two sheets, two stamps. Then there is nothing left to do but wave them in. With less
+   // motion the stamp rests, and nobody is seen halfway through either.
+   const w=(p-post.last)/.0046,strokes=Math.max(0,(p-post.last+.0104)/.0052),half=x=>t===0?+(x<.5):1-ease(x);
+   return w<0?['stamp',t===0?Math.floor(strokes):strokes,'nod',t/1.9,half((p-post.last+.0112)/.001)]:['hail',w,'stamp',2,half(w*5)];
   },[wear.lamp,wear.stamp],2.9);
   else add([-8.8,box.deck,2.9],.1,t=>['signal',t/2.6],[wear.lamp],2.7);
   add([-1.2,box.deck,1.5],0,(t,p)=>['lever',lever(post,p)]);

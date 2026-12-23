@@ -23,11 +23,15 @@ const air=new Set(['leap','throw','slam','heave','clamber','fall','flung','rise'
 
 test('without motion nobody hangs in mid-air, and an act cuts once from one settled moment to the next',t=>{
  const {group,at,find}=show;let looks=0;
- for(let p=2.0006;p<2.87;p+=.0009){
+ for(let p=2.0006;p<2.9955;p+=.0009){
   at(p,0);
-  for(const {mostly,u,mesh} of people(group,rigs)){
+  for(const {mostly,clip,u,second,v,blend,mesh} of people(group,rigs)){
    const who=mesh.name+' '+mostly+' at '+p.toFixed(4);looks++;
-   assert.ok(!air.has(mostly)||u<=.02||u>=.98,who+', '+u?.toFixed(2)+' of the way');
+   // Both clips count, if somebody goes over from one into the other.
+   for(const [name,far,share] of [[clip,u,1-blend],[second,v,blend]])if(name&&share>.02){
+    assert.ok(!air.has(name)&&(name!=='stamp'||p<2.9)||far%1<=.02||far%1>=.98,who+', '+far?.toFixed(2)+' of the way through '+name);
+    assert.ok(name!=='cling'||share>.98,who+' lets go of the rope');
+   }
    // Nobody pulls at a tram or a rope that does not give, and nobody is halfway out
    // from under the stitcher.
    assert.ok(mostly!=='haul'||p>2.5,who);assert.ok(mostly!=='run'||mesh.name!=='Neighbours from hive',who);
