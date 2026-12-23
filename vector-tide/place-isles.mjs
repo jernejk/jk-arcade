@@ -39,7 +39,7 @@ export function nightFerries(context){
   for(let i=0;i<n;i++){
    const u=i/n,v=(i+1)/n;
    pen.face(i%2?0xb07f50:0x8a5f3c,at(u,-1.2),at(v,-1.2),at(v,1.2),at(u,1.2));
-   for(const d of [-1,1]){pen.face(0xe0cda4,at(u,d*1.25,2.5),at(v,d*1.25,2.5),at(v,d*1.25,2.74),at(u,d*1.25,2.74));if(i)pen.face(0xb59f78,at(u-thin,d*1.25,-.2),at(u+thin,d*1.25,-.2),at(u+thin,d*1.25,2.6),at(u-thin,d*1.25,2.6))}
+   for(const d of [-1,1]){pen.face(0xe0cda4,at(u,d*1.25,2.5),at(v,d*1.25,2.5),at(v,d*1.25,2.74),at(u,d*1.25,2.74));if(i)pen.face(0xb59f78,at(u-thin,d*1.25,-.2),at(u+thin,d*1.25,-.2),at(u+thin,d*1.25,2.5),at(u-thin,d*1.25,2.5))}
    if(i%2)pen.drum('#ffd98c',...at(u,near*1.3,2.8),.26,.34,.56,4);
   }
   return u=>at(u);

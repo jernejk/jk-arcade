@@ -307,6 +307,47 @@ test('the pen fills a face with any number of corners',()=>{
  }
 });
 
+test('no two colours share a plane, where the picture would flicker between them',t=>{
+ // What stands still belongs together. Whatever moves is looked at by itself.
+ const solid=o=>o.isMesh&&!o.material.transparent,sets=places.flatMap(({name,root})=>{
+  const own=new Map(),add=(key,...list)=>own.set(key,[...own.get(key)??[],...list.filter(solid)]);
+  for(const o of root.children)if(o.isMesh)add(o.isInstancedMesh?o.name.replace(/ · \w+$/,''):name,o);else add(o.name,...o.children);
+  return [...own].map(([key,list])=>[key,list,key===name?2.4:.5]);
+ });
+ const [e,f,q]=[0,1,2].map(()=>new Vector3()),spots=[],shared=[];let count=0;
+ for(let i=1;i<5;i++)for(let j=1;j<6-i;j++)spots.push([i/6,j/6,1-(i+j)/6]);
+ const mix=(corners,by,out)=>{out.set(0,0,0);for(let i=0;i<3;i++)out.addScaledVector(corners[i],by[i]);return out};
+ // How much of each corner there is at a spot. Inside the face it is some of all three.
+ const shares=({p,n,twice},at)=>p.map((_,i)=>e.subVectors(p[(i+1)%3],at).cross(f.subVectors(p[(i+2)%3],at)).dot(n)/twice);
+ for(const [name,meshes,size] of sets){
+  const all=[],cells=new Map(),done=new Set();
+  for(const mesh of meshes){
+   const {index,attributes:{position,color}}=mesh.geometry;
+   for(let i=0;i<(index??position).count;i+=3){
+    const read=from=>[0,1,2].map(k=>new Vector3().fromBufferAttribute(from,index?index.getX(i+k):i+k));
+    const p=read(position),n=e.subVectors(p[1],p[0]).cross(f.subVectors(p[2],p[0])).clone(),twice=n.length();if(twice<.008)continue;
+    const id=all.push({mesh,p,n:n.divideScalar(twice),twice,tones:color&&read(color)})-1;
+    const [lo,hi]=[Math.min,Math.max].map((pick,k)=>['x','y','z'].map(axis=>Math.floor((pick(...p.map(v=>v[axis]))+(k?.01:-.01))/size)));
+    for(let x=lo[0];x<=hi[0];x++)for(let y=lo[1];y<=hi[1];y++)for(let z=lo[2];z<=hi[2];z++){const key=[x,y,z].join();if(cells.has(key))cells.get(key).push(id);else cells.set(key,[id])}
+   }
+  }
+  count+=all.length;
+  for(const ids of cells.values())for(let k=1;k<ids.length;k++)for(let l=0;l<k;l++){
+   const a=all[ids[k]],b=all[ids[l]],key=ids[k]*1e6+ids[l];
+   if(a.n.dot(b.n)<.99995||Math.abs(e.subVectors(b.p[0],a.p[0]).dot(a.n))>.05||done.has(key))continue;
+   done.add(key);const [big,small]=a.twice>b.twice?[a,b]:[b,a];
+   if(spots.some(by=>{
+    mix(small.p,by,q);const over=shares(big,q);
+    if(Math.min(...over)<0||Math.abs(e.subVectors(q,big.p[0]).dot(big.n))>.004)return false;
+    return big.mesh!==small.mesh||!big.tones||mix(big.tones,over,e).distanceTo(mix(small.tones,by,f))>.015;
+   }))shared.push(name+' at '+mix(small.p,[1/3,1/3,1/3],q).toArray().map(v=>v.toFixed(2)).join());
+  }
+ }
+ t.diagnostic(count+' faces of '+sets.length+' things compared');
+ assert.deepEqual(shared,[]);
+ assert.ok(count>20000,'looked at '+count);
+});
+
 test('the birds that show the way through the light are the same ones on the other side',()=>{
  pose(1-1e-6);const before=living(/ birds$/);pose(1+1e-6);const after=living(/ birds$/);
  const through=before.filter(({at})=>after.some(who=>who.at.distanceTo(at)<.05)).length;

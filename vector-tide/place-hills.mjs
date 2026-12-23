@@ -59,7 +59,8 @@ export function theHills(context){
   const wall=rim(1,yard+.5);for(let i=2;i<5;i++)s.beam(stone,wall[i],wall[i+1],.8,1.3);
   for(const i of [2,3,4,5])lantern(s,wall[i][0],yard,wall[i][2]);
   trail(s,climb.map(([a,y])=>round(a,y)),5.6);trail(s,lower.map(([a,y])=>round(a,y)),5.6);
-  for(const [a,y] of [climb[2],climb[4],climb[6],lower[1],lower[3]])lantern(s,...round(a,y,4.7),5);
+  // None at the third bend: that one lies under the forecourt.
+  for(const [a,y] of [climb[4],climb[6],lower[1],lower[3]])lantern(s,...round(a,y,4.7),5);
   // Long pennants on two of the towers. The pole on the low one is bare.
   for(const [x,z,h] of [[-68,5,22],[-65,-14,32]]){
    s.stick(ink,[x,h-1,z],[x,h+7,z],.3);s.cloth([0x9a4668,0x5a2c4e],[x,h+7,z],[x,h+4,z],[x+6.6,h+4.7,z],[x+7.2,h+6.6,z],{down:4,loose:1.1});
@@ -108,8 +109,8 @@ export function theHills(context){
  // --- .183 to .219: the town goes up ---------------------------------------------------------------
  const R=site(course,doomMarks.sokovia,-90),C=new T.Matrix4(),RC=new T.Matrix4(),station=[23.5,-24,72],pulley=[23.5,-11.4,72];
  const right=[[26,-24.6,74],[38,-27.4,70],[52,-31,58.5],[62,-35.5,43]],left=[[20,-24.6,76],[6,-27,81.5],[-14,-30,86.5],[-34,-33,82.5],[-52,-37,74]];
- // Down from two of the cottages to the path, round the wall they stand on.
- const stairs=[[[44.8,-20.4,63.2],[35.5,-27,68.9]],[[61.5,-23,46.5],[54.5,-32.1,54.7]]];
+ // Down from two of the cottages to the path, a hand away from the wall they stand on.
+ const stairs=[[[44.86,-20.4,63.3],[35.56,-27,69]],[[61.59,-23,46.58],[54.59,-32.1,54.78]]];
  pen.inside(R,s=>{
   for(const [a,b] of stairs)steps(s,a,b);
   s.drum(cut,station[0],-33,station[2],8,10.5,9,8);s.face(path,...Array.from({length:8},(_,i)=>[station[0]+10.4*cos(i*TAU/8),-23.95,station[2]+10.4*sin(i*TAU/8)]).reverse());
@@ -124,7 +125,7 @@ export function theHills(context){
  });
  // At the edge of the town the rope goes over a beam.
  const heads=[[48.5,9.6,18],[-33,9.6,40]],edge=town.actor('Head of the ropeway',s=>{
-  for(const [x,,z] of heads)s.on(x,0,z,atan2(x,z),t=>{for(const d of [-1,1]){t.beam(wood,[d*3,0,-3],[d*2.4,10.4,1.6],.6);t.beam(wood,[d*3,0,1.6],[d*2.4,10.4,1.6],.6)}t.beam(wood,[-3.4,10.4,1.6],[3.4,10.4,1.6],.8);t.block(glow,2.9,9,1.7,.8,1.1,.8)});
+  for(const [x,,z] of heads)s.on(x,0,z,atan2(x,z),t=>{for(const d of [-1,1]){t.beam(wood,[d*3,0,-3],[d*2.4,10.4,1.6],.6);t.beam(wood,[d*3,0,1.6],[d*2.4,10.4,1.6],.6)}t.beam(wood,[-3.4,10.4,1.6],[3.4,10.4,1.6],.8);t.block(glow,2.9,9,1.8,.8,1.1,.8)});
  });
  edge.matrixAutoUpdate=false;
  const cable=town.fleet('Rope of the ropeway',s=>s.stick(0xf0d9a8,[0,0,-.5],[0,0,.5],.36),8);

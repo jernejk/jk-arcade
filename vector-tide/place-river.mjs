@@ -51,7 +51,7 @@ export function theRiver(context){
  // As far as they have come: fresh paint along the haunch of the arch.
  pen.inside(first,s=>{
   const z=4.78,line=[[-18.2,29.4,37],[-14.6,28.6,37],[-11.2,30.3,37],[-9.4,31.8,37]],to=[.1,.75,.35,.9];
-  for(let i=1;i<line.length;i++){const [a,b,c]=line[i-1],[d,e,f]=line[i];s.face([0x35c0b2,0x2fb0a6,0x35c0b2][i-1],[a,b+to[i-1],z],[d-.2,e+to[i],z],[d+.5*(i%2),f-1.4*(i%2),z],[a,c,z])}
+  for(let i=1;i<line.length;i++){const [a,b,c]=line[i-1],[d,e,f]=line[i],y=z+.03*(i%2);s.face([0x35c0b2,0x2fb0a6,0x35c0b2][i-1],[a,b+to[i-1],y],[d-.2,e+to[i],y],[d+.5*(i%2),f-1.4*(i%2),y],[a,c,y])}
   for(const x of [-15.6,-6.2]){s.beam(ink,[x,38.9,3],[x,39.7,7.4],.4);s.block(steel,x,39,2.2,1.6,.6,1.4)}
  });
  const cradle=town.actor('Painters’ cradle',s=>{
@@ -88,7 +88,7 @@ export function theRiver(context){
    t.face(0x262c52,[0,under(0),-6.9],[0,under(0),6.9],[long,under(long),6.9],[long,under(long),-6.9]);
    for(let i=0;i<9;i++){const a=i*5,b=a+5;t.stick(0x6d78b4,[a,i%2?under(a)+.3:-1.2,7],[b,i%2?-1.2:under(b)+.3,7],.5)}
    for(let i=0;i<9;i++)t.stick(0x6d78b4,[2+i*4.6,0,6.6],[2+i*4.6,2.5,6.6],.2);t.stick(0x6d78b4,[2,2.5,6.6],[38.8,2.5,6.6],.22);
-   for(let i=0;i<5;i++)t.block(i%2?linen:0xe4574e,long-.4,.08,-5.6+2.8*i,.9,.2,2.8);
+   for(let i=0;i<5;i++)t.block(i%2?linen:0xe4574e,long-.4,.1,-5.6+2.8*i,.9,.2,2.8);
    t.block(red,long-.7,.7,6.6,.7,1.2,.7);t.block(red,long-.7,.7,-6.6,.7,1.2,.7);
   });
   // The pier with its engine room, the frame and the counterweight.
@@ -100,7 +100,7 @@ export function theRiver(context){
   s.walls(0x6a4a78,x-10,.6,4.6,7,8.6,8,0x4a4658);for(const d of [-1.7,1.7])pane(s,x-10+d,5.4,8.64,2.4,3,{who:d>0});
   s.sign({w:16.4,h:4.6,at:[x-6.4,-3.4,9.2],plate:'#fff1d8',rim:'#3f5aa8',lines:[{text:'LIFT BRIDGE',color:'#33458f',font:'round',size:.44},{text:'BACK IN FIVE MINUTES',color:'#b23a4e',font:'sans',size:.24}]});
   // The road that leads here, and the first in the queue.
-  s.cube(0x4b5386,x-34,-.4,0,38,2,14);s.ledge(warm,x-34,.5,7.06,38,.34,.12);for(const d of [-26,-44])s.beam(0x343b68,[x+d,-20,0],[x+d,-1,0],4,9);
+  s.cube(0x4b5386,x-34.5,-.4,0,37,2,14);s.ledge(warm,x-34.5,.5,7.06,37,.34,.12);for(const d of [-26,-44])s.beam(0x343b68,[x+d,-20,0],[x+d,-1,0],4,9);
   s.on(x-28,.6,1.4,PI/2,t=>cab(t,{door:true}),size);
  });
  // The name stands on the roof, big enough to be read across the water.

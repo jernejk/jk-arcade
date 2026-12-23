@@ -62,7 +62,7 @@ export function quietCity(context){
  town.at(wanted[0],wanted[1],stage,wanted[2],s=>{
   for(const x of [-2.6,0,2.6])s.beam(wood,[x,0,0],[x,2.9,0],.14);
   s.block(0x6b4632,0,1.75,0,5.6,1.9,.1);s.block(0xb98350,0,2.8,0,5.9,.16,.4);
-  const r=rand(9);for(let i=0;i<46;i++){const x=-2.65+(i%16)*.355+.06*r(),y=1.12+Math.floor(i/16)*.56+.1*r();s.on(x,y,.07,0,t=>t.face([0xfff4e6,0xffd166,0xff9aa8,0x9ae8ff,0xb8e08a][Math.floor(r()*5)],[-.13,-.2,0],[.13,-.18,0],[.12,.2,0],[-.14,.18,0]))}
+  const r=rand(9);for(let i=0;i<46;i++){const x=-2.65+(i%16)*.355+.06*r(),y=1.12+Math.floor(i/16)*.56+.1*r();s.on(x,y,.09,0,t=>t.face([0xfff4e6,0xffd166,0xff9aa8,0x9ae8ff,0xb8e08a][Math.floor(r()*5)],[-.13,-.2,0],[.13,-.18,0],[.12,.2,0],[-.14,.18,0]))}
   bulbs(s,[-2.6,3.1,.1],[2.6,3.1,.1],9,{sag:.12});
   s.sign({w:3.2,h:.42,at:[0,3.5,.05],plate:'#fff1d8',lines:[{text:'WHO ARE YOU LOOKING FOR?',color:'#3a3050',font:'round',size:.62}]});
  },U);

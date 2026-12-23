@@ -89,7 +89,7 @@ export function cart(s,{load=0,seed=1,lantern=true}={}){
  for(const d of [-1,1]){wheel(s,d*.86,.55,-.1,.55,d,{tone:0x5d3b28,hub:plank,w:.1,n:10,spokes:5});s.beam(wood,[d*.4,.66,.9],[d*.4,.78,2.3],.07)}
  if(lantern)post(s,-.6,.9,-.9,.7);
  const r=rand(seed);
- for(let i=0;i<load;i++)s.block([0xd9b25a,0x9c5b38,0xc8b28e,0x5c7fb0][i%4],-.35+.7*r(),1.1+.32*Math.floor(i/3),-.65+.6*(i%3),.5,.36,.5);
+ for(let i=0;i<load;i++)s.block([0xd9b25a,0x9c5b38,0xc8b28e,0x5c7fb0][i%4],-.35+.7*r(),1.1+.36*Math.floor(i/3),-.65+.6*(i%3),.5,.36,.5);
 }
 // The tram of Clockmakers' Row has the moon for a headlamp.
 export function moonTram(s,{body=0x6b4fd0,trim=0xffd58a}={}){
@@ -182,7 +182,7 @@ export function table(s,x=0,z=0,{r=.42,cloth=linen,chairs=2,cup=true}={}){
  for(let i=0;i<chairs;i++){const a=i*TAU/chairs+.5,cx=x+cos(a)*r*1.9,cz=z+sin(a)*r*1.9;s.block(0xd1495b,cx,.42,cz,.4,.06,.4);s.block(0xd1495b,cx+cos(a)*.18,.68,cz+sin(a)*.18,.1+.3*abs(sin(a)),.5,.1+.3*abs(cos(a)));s.beam(ink,[cx,0,cz],[cx,.42,cz],.07)}
  if(cup)s.block('#fff2d8',x+.1,.8,z,.1,.12,.1);
 }
-export function crate(s,x,y,z,w=.6,tone=plank,yaw=0){s.on(x,y,z,yaw,t=>{t.block(tone,0,w/2,0,w,w,w);for(const d of [-1,1]){t.block(wood,0,w/2+d*w*.44,w/2+.01,w*1.02,w*.12,.03);t.block(wood,d*w/2+d*.01,w/2,0,.03,w*.12,w*1.02)}})}
+export function crate(s,x,y,z,w=.6,tone=plank,yaw=0){s.on(x,y,z,yaw,t=>{t.block(tone,0,w/2,0,w,w,w);for(const d of [-1,1]){t.block(wood,0,w/2+d*w*.43,w/2+.01,w*1.02,w*.12,.03);t.block(wood,d*w/2+d*.01,w/2,0,.03,w*.12,w*1.02)}})}
 export function barrel(s,x,y,z,tone=wood){s.drum(tone,x,y,z,.24,.3,.32,7);s.drum(tone,x,y+.32,z,.3,.24,.32,7)}
 export function cone(s,x,z,fallen=false){if(fallen){s.beam(0xff7a2e,[x,.12,z],[x+.5,.1,z+.2],.2);return}s.drum(0xff7a2e,x,0,z,.2,.04,.6,6);s.drum(0xfff4e6,x,.22,z,.15,.11,.13,6)}
 // Leaves and flowers, as many as `n`, in a box of w by d.
@@ -230,14 +230,15 @@ const wares={bread:[0xd88235,0xf0b469,0xb96a2c],books:[0xd1495b,0x2fb5c4,0xffc94
 // name. Returns where the board is. The awning goes to the place's own cloth.
 export function shop(s,{w=2.7,h=1.95,tone=0x2f5d73,trim=linen,goods='bread',seed=1,door=1,open=true}={}){
  const r=rand(seed*31+7),dx=door*(w/2-.52),wx=-door*.36,ww=w-1.35;
- s.pane(tone,0,h/2,.0,w,h);
+ // A finger in front of the wall behind it: in one plane the two colours would flicker.
+ s.pane(tone,0,h/2,.01,w,h);
  s.pane(trim,wx,1.02,.02,ww+.14,1.36);s.pane(open?warm:glassDark,wx,1.02,.04,ww,1.22);
  // Behind glass, goods are flat: from the road nobody sees the side of a loaf.
  for(const y of [.5,.98]){s.pane(0x7a4b32,wx,y,.1,ww,.05);const list=wares[goods]??wares.bread;let x=wx-ww/2+.14;while(x<wx+ww/2-.1){const g=.1+.12*r(),t=.12+.2*r();s.pane(list[Math.floor(r()*list.length)],x,y+.025+t/2,.12,g,t);x+=g+.05+.05*r()}}
  s.pane(trim,dx,.98,.02,.86,1.96);s.pane(open?['#ffb866','#ffb866','#ffe0a4','#ffe0a4']:0x4b3346,dx,.96,.04,.7,1.86);
  s.block(trim,dx-.26*door,.95,.1,.05,.18,.06);s.block(steel,dx,.03,.18,.95,.06,.36);
- s.block(tone,0,h+.17,.08,w,.42,.18);
- return {at:[0,h+.17,.185],w:w*.9,h:.34};
+ s.block(tone,0,h+.17,.09,w,.42,.18);
+ return {at:[0,h+.17,.19],w:w*.9,h:.34};
 }
 // A whole town house over it: floors with windows, a cornice, and a roof with a life.
 export function townhouse(s,{w=2.8,d=3,floors=2,tone=0x8f4e4a,trim=linen,seed=1,dark=.4,top='tank',ground=true,sides=true}={}){

@@ -35,7 +35,7 @@ function plug(s){
  const ring=(r,z)=>Array.from({length:10},(_,i)=>[r*cos((i+.5)*TAU/10),high+r*sin((i+.5)*TAU/10),z]),rings=[[2.3,0],[2.75,.8],[2.75,1.7],[2.5,5],[1.2,6.6],[.62,tail]].map(([r,z])=>ring(r,z));
  for(const [i,tone] of [0xfff1d8,0xfff1d8,0xff6f59,0xe2574f,0xff6f59].entries())s.hull(tone,rings[i],rings[i+1],false);
  s.face(0xfff1d8,...rings[0]);
- for(const d of [-1,1])s.cube(0xffcf6a,d*1.4,high+.75,-1.3,.7,1,2.6);
+ for(const d of [-1,1])s.cube(0xffcf6a,d*1.4,high+.75,-1.2,.7,1,2.8);
  for(const d of [-1,1]){
   for(const z of [.9,5.4]){s.stick(0xd3934f,[d*2.45,.9,z],[d*1.9,7.6,z],.55);s.face(ink,...Array.from({length:6},(_,i)=>[d*2.6,.8+.8*sin(i*TAU/6),z+.8*cos(i*TAU/6)]))}
   s.stick(0xd3934f,[d*2.45,1,.5],[d*2.45,1,5.8],.5);s.stick(0xd3934f,[d*2.4,1.4,.9],[d*1.95,7.2,5.4],.36);
