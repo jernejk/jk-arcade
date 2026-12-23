@@ -9,8 +9,8 @@ test('Wakanda’s distant pods drop into the valley before its defense line give
  const draw=course.scenery({course,group,camera,random:rand(course.seed)});
  const pose=p=>draw(p*190,1/60,{s:p*course.length});
  const find=name=>{const hits=[];group.traverse(o=>{if(o.name===name)hits.push(o)});return hits};
- const pods=find('Descending Outrider drop capsule'),ranks=find('Wakandan spear file');
- const heroes=[...find('Panther leading the defense'),...find('Dora Milaje with spear')];
+ const pods=find('Descending Outrider drop capsule'),ranks=find('Wakandan guard line');
+ const heroes=[...find('Panther leading the defense'),...find('Dora Milaje captain')];
  assert.equal(pods.length,3);
  assert.equal(ranks.length,1);
  assert.ok(ranks[0].isInstancedMesh);

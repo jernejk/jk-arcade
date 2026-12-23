@@ -84,7 +84,7 @@ test('three separate landings leave a clear view of both captains before Thanos'
   for(const p of [.582,.585,.588]){
    frame(p,aspect);
    const a=inFrame(find('Panther leading the defense'),[0,3.2,0]);
-   const b=inFrame(find('Dora Milaje with spear'),[0,3.2,0]);
+   const b=inFrame(find('Dora Milaje captain'),[0,3.2,0]);
    assert.ok(b.x-a.x>.09);
   }
  }

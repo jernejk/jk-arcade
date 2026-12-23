@@ -85,7 +85,7 @@ function compose(course,take,p){
  }
  if(at===defense){
   // Stay above the end of the canopy and track one descending hull.
-  // Reveal the spear files first, then settle behind their captains.
+  // Reveal the guard line first, then settle behind their captains.
   const land=ramp(p,.537,.57),front=ramp(p,.578,.586);
   target=[-65+24*front,14+135*(1-land)-6*ramp(p,.566,.575)-5.6*front,-35+37*front];
  }

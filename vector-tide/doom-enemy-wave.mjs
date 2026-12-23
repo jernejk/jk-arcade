@@ -53,7 +53,7 @@ function ashFront(actor,delay){
 }
 
 // Heavy shoulder blades, high pincers and low grasping hands distinguish
-// the attacking ranks from the spear-and-shield columns at the breaches.
+// the attacking ranks from the guards with their projectors at the breaches.
 function enemyRank(k,parent,x,y,z,count){
  const guards=new Section(),dark=0x241d31,plate=0x594354;
  for(let i=0;i<count;i++){

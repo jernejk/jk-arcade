@@ -1,6 +1,6 @@
 import {carve} from './doom-cast-forms.mjs';
 import {Vector3} from './three.mjs';
-import {landed,spearGuards} from './doom-vanguard.mjs';
+import {landed,lineGuards} from './doom-vanguard.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {bind} from './vigil-bind.mjs';
@@ -9,9 +9,18 @@ const ink=0x221c32,slate='#34324a',obsidian='#252135',steambrown='#6a4451',red='
  copper='#d48159',amber='#fcd58e',cream='#ffe9bc',mint='#92eccc';
 const pant=0x273148,fur=0x524042,ivory='#e5cfa3';
 
-function spearhead(s,col,x,y,z){
- s.face(col,[x-.44,y-.43,z],[x+.43,y-.43,z],[x,y+.86,z]);
- s.face(cream,[x,y-.44,z+.04],[x+.43,y-.43,z],[x,y+.86,z]);
+// The projector of the line guard once more, for hands of the captain's size: a grip
+// block, and two prongs that lean towards each other round a light.
+function projector(s){
+ s.beam(0x202542,[0,0,-.42],[0,0,.5],.46,.36);
+ for(const d of sides){
+  s.beam(copper,[d*.21,0,.4],[d*.31,0,1.25],.13,.27);
+  s.beam('#77ead9',[d*.31,0,1.25],[d*.16,0,1.62],.1,.18);
+ }
+ for(const d of sides)for(let i=0;i<4;i++){
+  const q=i*TAU/4,r=q+TAU/4*d;
+  s.face([amber,amber,cream],[.15*Math.cos(q),.15*Math.sin(q),.86],[.15*Math.cos(r),.15*Math.sin(r),.86],[0,0,.86+d*.26]);
+ }
 }
 
 function landing(k,base,radius=18){
@@ -102,7 +111,7 @@ function stroke(p){
 
 function fighter(k,base,col,accent,style,j){
  const royal=style==='royal';
- const g=k.node(base,0,0,0,royal?'Panther leading the defense':'Dora Milaje with spear');
+ const g=k.node(base,0,0,0,royal?'Panther leading the defense':'Dora Milaje captain');
  g.scale.setScalar(2.08);
  const s=new Section(),skin=royal?0x303146:0xa66744;
  carve(s,[royal?0x252433:0x771d25,col,col],[[1.12,.58,.45],[1.6,.55,.4],[2.45,.91,.55],[2.79,.66,.38]],6);
@@ -138,9 +147,9 @@ function fighter(k,base,col,accent,style,j){
  const shade=new Section(),rim=i=>[2.75*Math.cos(i*TAU/10),0,1.9*Math.sin(i*TAU/10)];
  for(let i=0;i<10;i++)shade.face([0x343b2d,0x575f42,0x575f42],[0,0,0],rim(i),rim(i+1));
  const contact=k.actor(base,'Feet on the ridge',0,.018,0,shade);
- let spear,grip;
+ let tool,grip;
  const limbs=sides.map(d=>{
-  const leg=k.node(g,d*.36,1.23,0),arm=k.node(g,d*.78,2.67,0);
+  const leg=k.node(g,d*.36,1.23,0,royal||d>0?'':'The captain’s stamping leg'),arm=k.node(g,d*.78,2.67,0);
   const pose=new Section(),action=new Section();
   pose.beam(pant,[0,0,0],[d*.04,-.70,.16],.52,.45);
   pose.beam(col,[d*.04,-.70,.16],[d*.06,-1.1,-.18],.42);
@@ -150,10 +159,8 @@ function fighter(k,base,col,accent,style,j){
   action.block(royal?0x1c1c35:skin,d*.31,-1.16,.49,.37,.42,.42);
   action.face(accent,[d*.18,-.11,.23],[d*.44,-.36,.24],[d*.18,-.41,.38]);
   if(d===1&&style==='guard'){
-   const shaft=new Section();
-   shaft.beam(0xb87a45,[0,0,0],[0,4.15,0],.14);
-   spearhead(shaft,amber,0,4.42,0);
-   spear=k.actor(g,'The captain’s spear',1.09,0,.49,shaft);
+   const shape=new Section();projector(shape);
+   tool=k.actor(g,'The captain’s projector',1.09,1.5,.49,shape);
    grip=new Vector3(.31,-1.16,.49);
   }
   k.faces(arm,action);return [leg,arm];
@@ -177,24 +184,24 @@ function fighter(k,base,col,accent,style,j){
    limbs[i][1].rotation.x=-.51*phase-(royal?1.26:.58)*brace;
    limbs[i][1].rotation.z=(i?1:-1)*(royal?-.54*brace:.13);
   }
-  if(spear){
-   // Keep the shaft vertical through the fist as the shoulder swings.
-   // At contact the arm hangs straight and the butt is on the deck.
-   const arm=limbs[1][1],u=stroke(p);
+  if(tool){
+   // One knee comes up with the projector. Both come down on the beat.
+   const [boot]=limbs[0],arm=limbs[1][1],u=stroke(p);
    const lift=ramp(u,0,.36)*(1-ramp(u,.36,landed));
    const hit=ramp(u,.36,landed)*(1-ramp(u,landed+.06,.94));
-   arm.rotation.x=-.26*(1-hit)-.68*lift+.22*Math.sin(step)*(1-brace);
-   arm.rotation.z=.13*(1-brace);
-   spear.position.copy(grip).applyQuaternion(arm.quaternion).add(arm.position);
-   spear.position.y-=2.67+grip.y+.04/g.scale.y;
+   boot.rotation.x-=.5*lift;boot.position.y+=.32*lift;
+   arm.rotation.x=-.5-.62*lift+.12*hit+.16*Math.sin(step)*(1-brace);
+   arm.rotation.z=.13*(1-brace)-.1*brace;
+   tool.position.copy(grip).applyQuaternion(arm.quaternion).add(arm.position);
+   tool.rotation.set(-.72-.5*lift+.42*hit,-.14,0);
   }
  };
 }
 
-// The same spear, shield and tabard as the vanguard on the next lap.
+// The same projector and tabard as the vanguard on the next lap.
 // Keep the feet on the ledge as each file advances to the front rank.
 function borderRanks(defense){
- const file=spearGuards(defense,21,{name:'Wakandan spear file',cloth:[0x422a3b,0x273648],tabards:[0x289995,0xcf5945,0xcf5945]});
+ const file=lineGuards(defense,21,{name:'Wakandan guard line',cloth:[0x422a3b,0x273648],tabards:[0x289995,0xcf5945,0xcf5945]});
  const yaw=.13,c=Math.cos(yaw),s=Math.sin(yaw);
  // Front first, also when the lighter quality settings leave out the rear.
  const posts=Array.from({length:21},(_,i)=>{

@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '3659e84c8d60d7869fa6cef1'
+const appVersion = 'c82836d232ea5b5d1f9cfb87'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -589,8 +589,8 @@ const appHashes = {
   "doom-distant-battle.mjs": "7d3cfa9843dca99726b7e0844dc622bb",
   "doom-drive.mjs": "4055b678dceb8553417ec71cda79ad5b",
   "doom-effects.mjs": "46d595dafca3c0bf481e4f9b9d6721ce",
-  "doom-endgame.mjs": "4d91e2e3bffe227ee3113c1fba596062",
-  "doom-enemy-wave.mjs": "e4208f316349c8c43050656101c279c8",
+  "doom-endgame.mjs": "9bc7ab366133f040ed5606ba21918c7b",
+  "doom-enemy-wave.mjs": "f59232fd3e2f0e9ced27e01eda48ca2e",
   "doom-funeral.mjs": "a0ee2f903c7b125e85e4a54f65efb1c8",
   "doom-heist-flight.mjs": "999234cdabc8973f8604849571918992",
   "doom-heist.mjs": "2ed39febbdcf5fb7a4362cf56eff4b5c",
@@ -610,9 +610,9 @@ const appHashes = {
   "doom-throne-finale.mjs": "5e3ef2837bbfed3d7abb33da2d2ff5d1",
   "doom-valley.mjs": "2eb715012e530abddfa33c58cb70aa20",
   "doom-van.mjs": "83c2202ffe4f0f209833980ed7bf5368",
-  "doom-vanguard.mjs": "236573270f0fdcd014b840a0a51aaeca",
+  "doom-vanguard.mjs": "22a92910e045dedba3489e153e8bf50c",
   "doom-visit.mjs": "0690eb36ada07453293bbb39279308e5",
-  "doom-wakanda-invasion.mjs": "57cc2d0f6efb5fe036a283b2544add66",
+  "doom-wakanda-invasion.mjs": "1767d74232286702ed021c0ea99d131a",
   "doom-wayside.mjs": "bd9282408b1c9db9389146afcce1832d",
   "doom-weather.mjs": "671186f637e3cb188139b6ca842048df",
   "empty-apron.mjs": "0669e82df46df19d594d22560739f60f",
@@ -795,7 +795,7 @@ const appHashes = {
   "route-asgard.mjs": "50e4585673ae42f32fa8d0f25a0278e1",
   "route-atlantis.mjs": "e00dad77a90b4109f3b66f4395d3e1cd",
   "route-chongqing.mjs": "9a4634e6802e438e3aa2016b26a6cadc",
-  "route-doom.mjs": "ba2f43e9f6b2c5f7cd3ec2607a4fad66",
+  "route-doom.mjs": "abc5cb155f0ea4b343fb216dd5fbe6a6",
   "route-melbourne.mjs": "ae91ba79976849a3e4df34e92e1458ba",
   "route-moon.mjs": "e814f733baa2ec53debd21b068fbcea9",
   "route-sf.mjs": "3aa6a8b0fada51b7283c1192aa217a87",

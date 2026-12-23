@@ -1,6 +1,6 @@
 import {enemyWave} from './doom-enemy-wave.mjs';
 import {restoration,snapFingers} from './doom-restoration.mjs';
-import {spearGuard} from './doom-vanguard.mjs';
+import {lineGuards} from './doom-vanguard.mjs';
 // The battle is a sequence of practical, original low-poly tableaux. These
 // don't add track forks or a second simulation; each has its own literal staging.
 import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
@@ -413,9 +413,8 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
  return {glove,grip,fingers,thumbPad,fingerPad};
 }
 // Reinforcements arrive in waves on the empty shoulders between takes.
-// An opening with a rim like the edge of a sun, a line of spear tips and the
-// glint on the shields read from the driving line even when the driver never
-// sees a Director shot. Five of them hold the gate, and the Ferrylights run out
+// An opening with a rim like the edge of a sun and a row of lit projectors read
+// from the driving line even when the driver never sees a Director shot. Five of them hold the gate, and the Ferrylights run out
 // between them (see `relief` in war-scenes.mjs).
 function reinforcements(k,bank,{stage,ground,facing}){
  const posts=[[-7,2,.83],[-3.7,4,.94],[.3,6,1.14],[4,3,.95],[7,1,.91]];
@@ -438,7 +437,7 @@ function reinforcements(k,bank,{stage,ground,facing}){
  const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',84,g);
  gate.mesh.position.z=.05;gate.mesh.userData.opticalOnly=true;gate.mesh.raycast=()=>{};
  opening.add(gate.mesh);
- const squad=spearGuard(g,posts.length,{name:'Vanguard through the breach',cloth:[0x302336],tabards:[0xc36c45]});
+ const squad=lineGuards(g,posts.length,{name:'Vanguard through the breach',cloth:[0x302336],tabards:[0xc36c45]});
  squad.mesh.scale.setScalar(1.12);
  return (t,p,S)=>{
   // The last wave leaves on the cut to the flight, not during it.

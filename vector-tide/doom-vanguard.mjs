@@ -1,12 +1,13 @@
-// The spear bearers of the valley. Five of them come back through the breach on the
-// next lap. Dark cloth, a pointed tabard front and back, a tall shield, a long spear.
-// They have joints and planted feet, and all of them are one draw.
+// The line guard of the valley. Five of them come back through the breach on the next
+// lap. Dark cloth, a pointed tabard front and back, and the same light projector that
+// the watch of the city carries. They have joints and planted feet, and all of them
+// are one draw.
 //
-//   const guards=spearGuards(parent,21,{name:'Spear file'})
+//   const guards=lineGuards(parent,21,{name:'Guard line'})
 //   guards.begin(); guards.at.position.set(…); guards.put(i,'stand',u); guards.end()
 //
-// Moves: `stand`, `march` with the spear upright, `beat` (one stroke of the butt on the
-// ground, which lands at `landed` of the cycle), `shout` (the spear goes up and stays).
+// Moves: `stand` with the projector across the chest, `march`, `beat` (one stamp of the
+// left boot, which lands at `landed` of the cycle), `shout` (the projector goes up and stays).
 import {clips,crowd,figure,keys,skeleton} from './crowd.mjs';
 import {TAU} from './city-geometry.mjs';
 import {box,lid,round,skin} from './war-cast.mjs';
@@ -14,9 +15,10 @@ import {box,lid,round,skin} from './war-cast.mjs';
 const {cos,sin}=Math;
 export const landed=.56;
 
+// Both hands are on the projector, at the height of the belt and pointing ahead.
 const upright={hip:[0,-.015,0],torso:[.03,0,0],footL:[.1,0,.09],footR:[.1,0,-.07],turn:[0,-.1,0],
- handR:[.14,-.2,.2],itemR:[0,1,.05],elbowR:[1,-.5,-.4],handL:[.08,-.22,.31],elbowL:[.7,-.6,-.2],itemL:[.12,.1,1]};
-const held={handR:upright.handR,itemR:upright.itemR,elbowR:upright.elbowR,handL:upright.handL,elbowL:upright.elbowL,itemL:upright.itemL};
+ handR:[-.01,-.36,.2],itemR:[-.3,.3,1],elbowR:[1,-.3,-.5],handL:[-.03,-.3,.33],elbowL:[1,-.4,-.3]};
+const held={handR:upright.handR,itemR:upright.itemR,elbowR:upright.elbowR,handL:upright.handL,elbowL:upright.elbowL};
 // A heavy boot stays flat until the other one has taken the weight.
 const stride=.62,halt=.275-upright.footL[2]/stride;
 function boot(u){
@@ -25,23 +27,28 @@ function boot(u){
  const w=(u-.55)/.45;
  return [.1,.13*sin(Math.PI*w)**2,stride*(.55*w*w*(3-2*w)-.275)];
 }
+const stamp=keys([[0,{}],
+  [.36,{hip:[.03,-.005,0],torso:[-.06,0,0],head:[-.12,0,0],handR:[.1,-.14,.22],itemR:[.1,1,.35],elbowR:[1,-.5,-.3],handL:[-.02,-.1,.33]}],
+  [landed,{hip:[0,-.1,.02],torso:[.13,0,0],head:[.05,0,0],handR:[-.03,-.3,.32],itemR:[-.22,.12,1],handL:[-.03,-.25,.42]}],
+  [.62,{hip:[0,-.09,.02],torso:[.13,0,0],head:[.05,0,0],handR:[-.03,-.3,.32],itemR:[-.22,.12,1],handL:[-.03,-.25,.42]}],
+  [.8,{hip:[0,-.03,0],torso:[.05,0,0]}]],true,upright);
 const moves={
  stand:{seconds:3.4,pose:keys([[0,{}],[.5,{hip:[.015,-.028,0],torso:[.05,.03,0],head:[.02,.09,0]}]],true,upright)},
  march:{...clips.walk,stride,frames:40,pose:u=>({...clips.walk.pose(u),...held,turn:upright.turn,
   hip:[-.018*sin(TAU*u),-.042-.018*cos(2*TAU*u),0],footL:boot(u),footR:boot(u+.5),toeL:[0],toeR:[0],
-  handR:[.14,-.17+.012*cos(2*TAU*u),.2],itemR:[0,1,.05+.04*sin(TAU*u)]})},
- beat:{seconds:.6,frames:25,pose:keys([[0,{}],
-  [.36,{hip:[0,-.005,0],torso:[-.05,0,0],head:[-.12,0,0],handR:[.13,.02,.22],handL:[.08,-.16,.35]}],
-  [landed,{hip:[0,-.1,.02],torso:[.13,0,0],head:[.05,0,0],handR:[.14,-.148,.22],handL:[.08,-.24,.32]}],
-  [.62,{hip:[0,-.09,.02],torso:[.13,0,0],head:[.05,0,0],handR:[.14,-.15,.22],handL:[.08,-.24,.32]}],
-  [.8,{hip:[0,-.03,0],torso:[.05,0,0]}]],true,upright)},
+  handR:[-.01,-.35+.012*cos(2*TAU*u),.2],itemR:[-.3,.3+.04*sin(TAU*u),1]})},
+ beat:{seconds:.6,frames:25,pose:u=>{
+  // The knee rises slowly and the boot comes down fast. It never goes below the ground.
+  const pose=stamp(u),h=u<.36?sin(Math.PI/2*u/.36)**2:u<landed?1-((u-.36)/(landed-.36))**2:0;
+  pose.footL=[.1,.2*h,.09+.08*h];return pose;
+ }},
  shout:{seconds:.55,loop:false,pose:keys([[0,upright],
-  [.3,{...upright,hip:[0,-.09,0],torso:[.12,-.1,0],handR:[.16,-.12,.12]}],
-  [.75,{...upright,hip:[0,.01,.02],torso:[-.09,.12,0],head:[-.22,-.05,0],handR:[.12,.47,.1],itemR:[.08,1,.12],elbowR:[1,.1,-.2],handL:[.02,-.12,.34]}],
-  [1,{...upright,hip:[0,0,.02],torso:[-.06,.1,0],head:[-.18,-.05,0],handR:[.12,.44,.1],itemR:[.06,1,.1],elbowR:[1,.1,-.2],handL:[.02,-.13,.34]}]],false)},
+  [.3,{...upright,hip:[0,-.09,0],torso:[.12,-.1,0],handR:[.02,-.16,.24]}],
+  [.75,{...upright,hip:[0,.01,.02],torso:[-.09,.12,0],head:[-.22,-.05,0],handR:[.12,.47,.1],itemR:[.08,1,.12],elbowR:[1,.1,-.2],handL:[.02,-.24,.24]}],
+  [1,{...upright,hip:[0,0,.02],torso:[-.06,.1,0],head:[-.18,-.05,0],handR:[.12,.44,.1],itemR:[.06,1,.1],elbowR:[1,.1,-.2],handL:[.02,-.25,.24]}]],false)},
 };
 
-function bearer(part,k){
+function guard(part,k){
  const suit={dye:1},tabard={dye:2},bare={dye:3},gold=0xd9a04e;
  part('root',s=>skin(s,0xffffff,box(.14,.11,-.07),box(.15,.12,.1)),suit);
  part('torso',s=>skin(s,0xffffff,box(.135,.1,0),box(.2,.125,.28),box(.11,.08,.46)),suit);
@@ -66,26 +73,26 @@ function bearer(part,k){
    s.face(boot,a,l,r,b);s.face(boot,b,r,c);s.face(boot,c,r,l,d);s.face(boot,d,l,a);
   });
  }
- // The shaft runs through the hand. Its point is a leaf that catches the light.
+ // The projector: a grip block, and two prongs that lean towards each other round a light.
  part('itemR',s=>{
-  const at=(z,r)=>i=>[r*cos(i*TAU/3),r*sin(i*TAU/3),z],a=at(-1.16,.022),b=at(1.5,.018);
-  for(let i=0;i<3;i++)s.face(0x3a2a38,a(i),a(i+1),b(i+1),b(i));
-  const rim=[[.095,0,1.63],[0,.028,1.6],[-.095,0,1.63],[0,-.028,1.6]];
-  for(let i=0;i<4;i++){const p=rim[i],q=rim[(i+1)%4];s.face([i%2?'#fff4cf':'#ffe3a3','#f2b866','#f2b866'],[0,0,2.04],p,q);s.face(['#b9773c','#f2b866','#f2b866'],[0,0,1.46],q,p)}
- });
- // A tall shield with a lit edge at the shoulder.
- part('itemL',s=>{
-  const rim=[[0,.47],[-.2,.27],[-.17,-.2],[0,-.5],[.17,-.2],[.2,.27]].map(([x,y])=>[x,y,-.02]);
-  for(let i=0;i<6;i++){const p=rim[i],q=rim[(i+1)%6];s.face([0x9c7488,0x6c4b60,0x6c4b60],[0,0,.075],p,q);if(i&&i<5)s.face(0x33253a,rim[0],q,p)}
-  s.face('#fbc28d',[0,.4,.02],[-.13,.25,.028],[0,.2,.05]);s.face('#e99f6a',[0,.4,.02],[0,.2,.05],[.13,.25,.028]);
+  const slab=(low,top,z,w,h,W=w,H=h)=>[[-w,-h,low],[w,-h,low],[w,h,low],[-w,h,low]].map((v,i)=>[v,[[-W,-H],[W,-H],[W,H],[-W,H]][i].concat(top)]);
+  const hull=(tone,pairs,shift=[0,0])=>{const at=([x,y,z],k)=>[x+k[0],y,z];
+   for(let i=0;i<4;i++){const [a,b]=pairs[i],[c,d]=pairs[(i+1)%4];s.face(tone,at(a,[shift[0]]),at(c,[shift[0]]),at(d,[shift[1]]),at(b,[shift[1]]))}};
+  hull(0x202542,slab(-.16,.2,0,.075,.062,.1,.08));s.face(0x303661,...slab(-.16,.2,0,.075,.062,.1,.08).map(([,b])=>b));
+  for(const d of [-1,1]){
+   hull(0xc4965c,slab(.17,.5,0,.03,.062,.022,.045),[d*.085,d*.13]);
+   hull('#77ead9',slab(.5,.63,0,.024,.045,.012,.02),[d*.13,d*.065]);
+  }
+  const c=[0,0,.33],r=.052;
+  for(const d of [-1,1])for(let i=0;i<4;i++){const q=i*TAU/4,p=q+TAU/4*d;s.face('#ffb755',[c[0]+r*cos(q),c[1]+r*sin(q),c[2]],[c[0]+r*cos(p),c[1]+r*sin(p),c[2]],[0,0,c[2]+d*.09])}
  });
 }
 
 let shape;
 const faces=[0x6b4433,0x53342a,0x7d5240];
 // Everybody shares one body. The looks take turns: cloth, tabard, face.
-export function spearGuards(parent,count,{name='Spear file',cloth:suits=[0x273648,0x422a3b],tabards=[0xcf5945,0x289995,0xcf5945]}={}){
- shape??=figure(skeleton({},[],moves),bearer);
+export function lineGuards(parent,count,{name='Guard line',cloth:suits=[0x273648,0x422a3b],tabards=[0xcf5945,0x289995,0xcf5945]}={}){
+ shape??=figure(skeleton({},[],moves),guard);
  const looks=Array.from({length:suits.length*tabards.length},(_,i)=>({a:suits[i%suits.length],b:tabards[i%tabards.length],c:faces[i%3]}));
  const line=crowd(parent,shape,count,{name,looks,reach:2.6});
  // Finish with the left boot .09 ahead of centre. While the right
@@ -100,5 +107,3 @@ export function spearGuards(parent,count,{name='Spear file',cloth:suits=[0x27364
  };
  return line;
 }
-// The breach imports the singular name.
-export {spearGuards as spearGuard};

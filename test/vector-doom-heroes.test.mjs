@@ -15,10 +15,10 @@ const course=createDoomVisit(),seconds=course.length/tourSpeed;
 const group=new Group(),k=forms({group,course}),find=name=>group.getObjectByName(name);
 const valley=wakandaInvasion(k),shelf=suspendedSlab(k,k.site(m.slab,0,19,true),m);
 const gesture=thanos(k,k.site(m.thanos+.006,-31,7));
-const file=find('Wakandan spear file'),spear=find('The captain’s spear');
+const file=find('Wakandan guard line'),leg=find('The captain’s stamping leg');
 const smooth=x=>ramp(x,0,1);
 
-// Read the actual soles and shaft ends after the shader's two clips have
+// Read the actual soles after the shader's two clips have
 // been mixed. Each instance has the same corners in the same order.
 function corner(name,axis,limit){
  const {index,attributes:{rig,position}}=file.geometry;
@@ -28,7 +28,7 @@ function corner(name,axis,limit){
  }
  assert.fail('missing '+name);
 }
-const soles=['footL','footR'].map(name=>corner(name,1,-.069)),butt=corner('itemR',2,-1.15);
+const soles=['footL','footR'].map(name=>corner(name,1,-.069));
 function onRidge(p){
  valley(p*seconds,p);
  file.matrixWorld.identity(); // Measure from the deck, before its turn into the valley.
@@ -71,14 +71,14 @@ test('the last metres up the ridge always have a planted boot, right through the
  t.diagnostic('21 guards, largest step between planted positions '+(1000*slip).toFixed(3)+' mm');
 });
 
-test('three strikes travel from the captain out to both ends of the files at most three times a second',()=>{
+test('three stamps travel from the captain out to both ends of the files at most three times a second',()=>{
  const hits=Array.from({length:22},()=>[]),raised=[];
  for(let n=0;n<=500;n++){
   const p=.579+n*.00002,at=onRidge(p);
   for(let i=0;i<22;i++){
-   const h=i?at(i-1,butt).y:spear.parent.position.y+spear.position.y*spear.parent.scale.y;
-   assert.ok(h>-.015,'spear '+i+' below the ridge at '+p);
-   if(h>.5)raised[i]=true;
+   const h=i?at(i-1,soles[0]).y:leg.parent.position.y+(leg.position.y-1.23)*leg.parent.scale.y;
+   assert.ok(h>-.015,'boot '+i+' below the ridge at '+p);
+   if(h>.35)raised[i]=true;
    if(raised[i]&&h<.018){hits[i].push(p);raised[i]=false}
   }
  }
