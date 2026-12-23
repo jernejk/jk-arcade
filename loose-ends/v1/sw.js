@@ -1,4 +1,4 @@
-importScripts('../offline-game.js');
+importScripts('../../offline-game.js');
 installGame('loose-ends',4,[
   'favicon.svg','trace.mjs','trace.css',
   'assets/index-i7qd58gS.js','assets/index-D5iiXDyv.css','assets/genWorker-YYH7OaCR.js',
