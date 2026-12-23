@@ -49,9 +49,9 @@ test('the banked road stays clear during the bridge reveal, assembly flight and 
    assert.ok(bounds[j].distanceToPoint(center)>42,'clear of core and orbit at '+i);
   }
  }
- for(const bank of group.children.filter(o=>['East River · severed crossing','Drowned avenues','Battleworld · ramparts'].includes(o.name))){
-  assert.ok(new Box3().setFromObject(bank).min.y<0,'footings extend below the waterline');
- }
+ const banks=['East River · severed crossing','Last house on the ground','Battleworld · ramparts'],standing=group.children.filter(o=>banks.includes(o.name));
+ assert.deepEqual([...new Set(standing.map(o=>o.name))].sort(),[...banks].sort());
+ for(const bank of standing)assert.ok(new Box3().setFromObject(bank).min.y<0,bank.name+': footings extend below the waterline');
 });
 
 test('the single shield lands on the wharf and the fractured sign stays in front of the rising glass',()=>{

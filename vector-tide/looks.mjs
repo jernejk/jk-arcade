@@ -116,8 +116,11 @@ export const chapters=[
  // The last battle: heat, smoke and low light.
  [1.277,{...dusty,edge:.55}],[1.72,dusty],[1.84,{...dusty,haze:1.4,colour:.95}],[1.88,{...drained,colour:.84}],
  [1.93,cool],[2,split],[2.3,{...cool,low:[.9,.94,1.14]}],
+ // More colour, here and under the town upside down, or the haze greys the sky.
+ [2.335,{...cool,colour:1.34,exposure:1.36,low:[.8,.98,1.2]}],
  // Green light gains the world, and ends at the throne.
- [2.36,{...throne,spill:.26,wet:.45,edge:.45}],[2.62,{...throne,spill:.28,wet:.5}],[2.69,throne],[3,throne]
+ [2.36,{...throne,spill:.26,wet:.45,edge:.45}],[2.6,{...throne,spill:.26,wet:.45,edge:.45,colour:1.34,exposure:1.46,low:[.8,1,1.1]}],
+ [2.62,{...throne,spill:.28,wet:.5,colour:1.3,low:[.8,1,1.08]}],[2.69,throne],[3,throne]
 ];
 
 // Write the look between two others into `out`, which keeps its own arrays.

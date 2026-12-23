@@ -45,7 +45,7 @@ test('a picture at rest looks as it was painted',()=>{
 // What a look may ask for. Beyond these the picture burns out, drowns or turns grey.
 const ranges={heat:[1,3],disc:[1,6],spill:[0,.5],deck:[0,1],high:[15,75],turn:[-180,180],sun:[-.2,.8],sky:[-.4,.4],shade:[0,1],
  tint:[.3,1],road:[.8,2.2],contact:[0,1],haze:[0,3],glare:[0,2],shafts:[0,1],wet:[0,1],pools:[0,1],
- exposure:[.8,2],contrast:[.95,1.35],colour:[.6,1.25],edge:[0,.7],low:[.75,1.2],light:[.8,1.2]};
+ exposure:[.8,2],contrast:[.95,1.35],colour:[.6,1.35],edge:[0,.7],low:[.75,1.2],light:[.8,1.2]};
 function sane(look,name){
  assert.deepEqual(Object.keys(look).sort(),Object.keys(ranges).sort(),name);
  for(const [key,[min,max]] of Object.entries(ranges)){

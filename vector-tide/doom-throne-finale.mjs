@@ -272,6 +272,8 @@ function citadels(k,g){
 }
 
 const soft=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)};
+// How far below their place the two far shores still are.
+export const shoreDepth=p=>-154*(1-soft((p-2.923)/.048));
 export function throneFinale(k,q,finish,spoilers=false){
  const g=k.site(q,0,0,true),base=new Section();
  g.name='Seat above the road';g.userData.dynamic=true;
@@ -306,9 +308,8 @@ export function throneFinale(k,q,finish,spoilers=false){
   planet.rotation.set(.28,.16+.37*rise,0);
   // The last keystone opens onto the new coast, already settled before
   // the travelling lens emerges. Keep the view of the globe clear.
-  const shore=Math.max(0,Math.min(1,(p-2.923)/.048));
-  banks.position.y=-154*(1-shore*shore*(3-2*shore));
-  banks.visible=shore>0;
+  banks.position.y=shoreDepth(p);
+  banks.visible=p>2.923;
   // The crown catches the key on the rise. Below it the same light
   // sweeps along the vault and warms at the exit, before open sky.
   if(light&&p>2.846&&p<2.992){
