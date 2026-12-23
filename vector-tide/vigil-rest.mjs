@@ -9,7 +9,7 @@ import {clouds} from './clouds.mjs';
 import {rand} from './tracks.mjs';
 import {flareValue,glow} from './tune.mjs';
 import {doomMarks as m} from './route-doom.mjs';
-import {stick,warm} from './vigil-cast.mjs';
+
 
 const {abs,ceil,cos,exp,floor,hypot,max,min,round,sin,PI}=Math,TAU=PI*2;
 const mix=(a,b,w)=>a+(b-a)*w,soft=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
@@ -178,6 +178,12 @@ function canopy(store,rock){
  store.stamp(mouth,s,new T.Matrix4());
 }
 // Small crowns on the ledges and along the top, bent the same way.
+export function stick(s,color,a,b,w,w1=w){
+ const d=b.map((x,i)=>x-a[i]),l=Math.hypot(...d),e=d.map(x=>x/l),u=Math.abs(e[1])>.9?[1,0,0]:[0,1,0];
+ const p=[u[1]*e[2]-u[2]*e[1],u[2]*e[0]-u[0]*e[2],u[0]*e[1]-u[1]*e[0]],k=Math.hypot(...p),x=p.map(c=>c/k),y=[e[1]*x[2]-e[2]*x[1],e[2]*x[0]-e[0]*x[2],e[0]*x[1]-e[1]*x[0]];
+ const at=(o,r,i)=>o.map((c,j)=>c+r*.62*(cos(i*TAU/3)*x[j]+sin(i*TAU/3)*y[j]));
+ for(let i=0;i<3;i++)s.face(color,at(a,w,i),at(a,w,i+1),at(b,w1,i+1),at(b,w1,i));
+}
 function shrubs(store,rock){
  const s=new Section(),next=rand(1871);
  let made=0;
@@ -209,6 +215,7 @@ function shrubs(store,rock){
 
 // Seconds of the ride (its clock shows zero at .545): the acacia is lit while the rider is
 // still far away, and its lamps leave during the farewell.
+const warm=[1,.66,.26];
 export const lit=[17.1,19.2],leave=[22.0,25.4];
 // Where they hang: the bough, how long the thread is, and when it lets go. The wind takes
 // those at the far tip first. The last one stays.
@@ -384,38 +391,6 @@ void main(){
  mesh.name='Moonlight on the shelf';mesh.userData.opticalOnly=true;mesh.raycast=()=>{};mesh.renderOrder=115;parent.add(mesh);
  // In the dark even four thousandths of it can be seen: it must start from nothing.
  return (t,power)=>{mesh.visible=power>.0001;uniforms.power.value=power;uniforms.t.value=t};
-}
-
-// --- who waits there ----------------------------------------------------------------------------------
-
-// Everybody looks at the shelf. Nobody moves much: a light is lifted when the lamps of the
-// acacia go up, and that is all.
-export function keepers(stage,rock,carry){
- const next=rand(8101),shelf=[mouth,0],from=h=>17.2+.055*max(0,h);
- const raise=(p,late=0)=>{p.act(leave[0]+.7+late+1.8*next(),'raise',{mix:.7,rate:.6});return p};
- const stand=(role,i,[x,d,h],clip='stand')=>{
-  const q=rock.q(d),p=carry(role,i,q,x,clip,{face:0,at:from(h)+.5*next()});
-  p.list[0].yaw=p.yaw=stage.bearing(q,x,...shelf)+.5*(next()-.5);
-  return p;
- };
- // On the steps, every fourth one: a line of lights that climbs from ledge to ledge.
- for(const [f,{list}] of rock.flights.entries())for(let i=1+f%2;i<list.length;i+=4)raise(stand('lamps',f*3+i,list[i],i%2?'stand':'gaze'),.05*f);
- // On the ledges, in twos and threes, with room between them.
- for(const [k,spots] of [[1,[7.5,18.3]],[2,[6.7,18.7]],[3,[7.2,16]],[4,[6.6,9.6,18.4]],[5,[7.4,17.95]],[6,[8.4,16.6]]])for(const [i,u] of spots.entries())for(let j=0;j<2+(i+k)%2;j++){
-  const [x,d]=rock.ledge(u+j*.13+.03*next(),k,1.5+1.1*next()),p=stand(j===1?['haulers','bearers'][(i+k)%2]:'lamps',i*5+j+k,[x,d,beds[k]],j===1?'gaze':'stand');
-  if(j!==1)raise(p,.12*k);
- }
- // On the walls beside the mouth.
- for(const [i,[w,s,role]] of [[0,5.2,'lamps'],[0,6.9,'bearers'],[0,20.9,'lamps'],[1,8.6,'haulers'],[1,10.2,'lamps']].entries()){
-  const [x,d]=walls[w].to(s,-.7-.8*next()),p=stand(role,i*3+1,[x,d,walls[w].top(s)],i%2?'gaze':'stand');if(role==='lamps')raise(p,.2);
- }
- // And beside the road, all the way to the mouth. Where the carvings are they leave a gap.
- for(let i=0;i<15;i++)for(const side of [-1,1]){
-  const d=12+i*8.6+3*next(),x=side*(20.4+1.8*next()),q=rock.q(d);
-  if(i===2||i===3)continue;
-  const p=carry(i%4===2?'haulers':'lamps',i*2+side+3,q,x,i%3?'stand':'gaze',{at:16.9+.018*(140-d)+.3*next()});
-  p.list[0].yaw=p.yaw=stage.bearing(q,x,...shelf)-side*(.25+.3*next());if(i%4!==2)raise(p,.01*d);
- }
 }
 
 // --- all of it -----------------------------------------------------------------------------------------
