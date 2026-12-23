@@ -252,22 +252,49 @@ export function plank(wide, high, deep, round, steps = 4) {
 }
 // ---------------------------------------------------------------- on the spool and on the peg
 // Lengths here are cells too, so a cord stays as thick as it was. A spool stands on the origin.
-export const SPOOL = {foot: .16, core: .42, flange: .93, round: .625, rise: .38, high: 1.52};
-export const TURN = Math.hypot(Math.PI * 2 * SPOOL.round, SPOOL.rise);
+// `fat` is how much thicker than usual a cord is. A thick one takes two of the three places.
+export const R = .205, FAT = 1.4;
+export const SPOOL = {foot: .16, core: .42, flange: .93, rise: .38, high: 1.52};
+const round = fat => SPOOL.core + R * fat, middle = fat => fat > 1 ? .5 : 0;
+export const turnOf = (fat = 1) => Math.hypot(Math.PI * 2 * round(fat), SPOOL.rise);
 // A cord comes to a spool at the front, swings half around it and then lies down for one turn, from the back to the back.
 // `n` is its place on the spool, `s` the length from the front. Turns that follow each other join up.
-export function winding(n, s, into) {
-  const t = s / TURN - .5, a = Math.PI * (1.5 + 2 * t), c = Math.cos(a), e = Math.sin(a), far = t < 0 ? 4 * t * t * (3 + 4 * t) : 0, r = SPOOL.round + far * .5;
-  into[0] = c * r; into[1] = SPOOL.foot + .03 + SPOOL.rise * (n + Math.max(0, t)); into[2] = e * r;
+export function winding(n, s, into, fat = 1) {
+  const t = s / turnOf(fat) - .5, a = Math.PI * (1.5 + 2 * t), c = Math.cos(a), e = Math.sin(a), far = t < 0 ? 4 * t * t * (3 + 4 * t) : 0, r = round(fat) + far * .5;
+  into[0] = c * r; into[1] = SPOOL.foot + .03 + SPOOL.rise * (n + middle(fat) + Math.max(0, t)); into[2] = e * r;
   into[3] = c; into[4] = 0; into[5] = e;
 }
 // A cord on a peg: up on the left, over it, and the tip hangs down on the right. The peg is the origin.
-export const HANK = {over: .27, left: .86, right: .98};
-export const HANG = HANK.left + HANK.right + Math.PI * HANK.over;
-export function hanging(s, into) {
-  const {over, left} = HANK, arc = Math.PI * over;
+const HANK = {left: .86, right: .98}, over = fat => .27 + (fat - 1) * .2;
+export const hangOf = (fat = 1) => HANK.left + HANK.right + Math.PI * over(fat);
+export function hanging(s, into, fat = 1) {
+  const {left} = HANK, far = over(fat), arc = Math.PI * far;
   let x, y;
-  if (s < left) { x = -over; y = s - left; } else if (s < left + arc) { const a = (s - left) / over; x = -Math.cos(a) * over; y = Math.sin(a) * over; } else { x = over; y = -(s - left - arc); }
+  if (s < left) { x = -far; y = s - left; } else if (s < left + arc) { const a = (s - left) / far; x = -Math.cos(a) * far; y = Math.sin(a) * far; } else { x = far; y = -(s - left - arc); }
   into[0] = x; into[1] = y + .06; into[2] = 0; into[3] = 0; into[4] = 0; into[5] = 1;
+}
+// Several shapes in one: each {data, faces} may be moved by a matrix first. Corners have eight numbers here.
+export function join(...parts) {
+  const data = [], faces = [];
+  for (const [part, m = null] of parts) {
+    const base = data.length / 8;
+    for (let i = 0; i < part.data.length; i += 8) {
+      const [x, y, z, a, b, c, u, v] = part.data.subarray(i, i + 8);
+      if (!m) { data.push(x, y, z, a, b, c, u, v); continue; }
+      // For a turn with uneven sizes the way out needs the sizes the other way round.
+      const k = [0, 1, 2].map(j => m[j * 4] ** 2 + m[j * 4 + 1] ** 2 + m[j * 4 + 2] ** 2), n = [0, 1, 2].map(j => m[j] * a / k[0] + m[4 + j] * b / k[1] + m[8 + j] * c / k[2]), l = Math.hypot(...n) || 1;
+      data.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14], ...n.map(q => q / l), u, v);
+    }
+    const flip = m && m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]) < 0;
+    for (let i = 0; i < part.faces.length; i += 3) { const [p, q, r] = part.faces.subarray(i, i + 3); if (flip) faces.push(base + p, base + r, base + q); else faces.push(base + p, base + q, base + r); }
+  }
+  return {data: Float32Array.from(data), faces: Uint32Array.from(faces)};
+}
+// A bent tube with the corners of wood and paint instead of rope. `list` as in rings(): [length, half width, half height].
+export function tube(list, at) {
+  const data = new Float32Array(list.length * (SIDES + 1) * ROPE), faces = [], out = new Float32Array(list.length * (SIDES + 1) * 8);
+  rope(Object.assign(list.map(r => [...r, 0]), {n: list.length}), at, 0, data, faces);
+  for (let i = 0, o = 0; i < data.length; i += ROPE, o += 8) out.set(data.subarray(i, i + 6), o);
+  return {data: out, faces: Uint32Array.from(faces)};
 }
 export {back, EDGE};

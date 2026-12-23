@@ -53,6 +53,7 @@ export class Body {
 const key = (x, y, z) => x + ',' + y + ',' + z;
 
 // A knot: {cords: [{path: [tail … tip], d, kind, thick, lock, twin}], line: [kind, …], open, pegs, hems}
+// `lock` is the cord with the key, `twin` the one tied to it: both numbers of cords, or -1.
 export class Knot {
   constructor(body, {cords, line, open = 3, pegs = 5, hems = null}) {
     Object.assign(this, {body, cords, line, slots: open, room: pegs, hems});
@@ -70,53 +71,66 @@ export class Knot {
     this.log = [];
   }
   size(i) { return this.cords[i].thick ? 2 : 1; }
-  // Which cord is in the way: the nearest one.
-  blocker(i) { for (const t of this.ways[i].on) if (this.at[t] >= 0) return this.at[t]; return -1; }
+  // Which cord is in the way: the nearest one. The one tied to it goes along, so that one never is.
+  blocker(i) { const mate = this.cords[i].twin ?? -1; for (const t of this.ways[i].on) if (this.at[t] >= 0 && this.at[t] !== mate) return this.at[t]; return -1; }
   free(i) { return !!this.alive[i] && this.blocker(i) < 0; }
-  spoolFor(i) {
+  fill(s) { return s.on.reduce((n, i) => n + this.size(i), 0); }
+  // The spool a cord would go to: the fullest one of its colour that still has the room.
+  spoolFor(i, spools = this.spools) {
     let best = null;
-    const need = this.size(i);
-    for (const s of this.spools) if (s && s.kind === this.cords[i].kind && ROOM - this.fill(s) >= need && (!best || this.fill(s) > this.fill(best))) best = s;
+    for (const s of spools) if (s && s.kind === this.cords[i].kind && ROOM - this.fill(s) >= this.size(i) && (!best || this.fill(s) > this.fill(best))) best = s;
     return best;
   }
-  fill(s) { return s.on.reduce((n, i) => n + this.size(i), 0); }
+  both(i) { const t = this.cords[i].twin ?? -1; return t >= 0 ? [Math.min(i, t), Math.max(i, t)] : [i]; }
   check(i) {
     if (!this.alive[i]) return {ok: false, why: 'gone'};
-    const c = this.cords[i], both = c.twin >= 0 ? [i, c.twin] : [i];
-    if (c.lock >= 0 && this.alive[c.lock]) return {ok: false, why: 'locked', by: c.lock};
-    for (const k of both) { const by = this.blocker(k); if (by >= 0 && !both.includes(by)) return {ok: false, why: 'blocked', by, who: k}; }
-    if (!both.every(k => this.spoolFor(k)) && this.pegs.filter(p => p < 0).length < both.filter(k => !this.spoolFor(k)).length) return {ok: false, why: 'full'};
-    return {ok: true, both};
+    const both = this.both(i);
+    for (const k of both) { const key = this.cords[k].lock ?? -1; if (key >= 0 && this.alive[key]) return {ok: false, why: 'locked', by: key, who: k}; }
+    for (const k of [i, ...both]) { const by = this.blocker(k); if (by >= 0) return {ok: false, why: 'blocked', by, who: k}; }
+    const end = this.settle(both);
+    return end ? {ok: true, both, end} : {ok: false, why: 'full'};
+  }
+  // Where cords go, one after the other: onto a spool, or else onto a peg. All of it on copies, so nothing has
+  // happened yet when the pegs turn out to be too few. Of two that go together the one with a spool goes first.
+  settle(list) {
+    const spools = this.spools.map(s => s && {...s, on: [...s.on]}), pegs = [...this.pegs], events = [];
+    let next = this.next;
+    const wind = (i, s, from = -1) => {
+      s.on.push(i);
+      events.push({type: 'wind', cord: i, spool: s.n, from});
+      if (this.fill(s) < ROOM) return;
+      const slot = spools.indexOf(s), fresh = next < this.line.length ? {n: next, kind: this.line[next++], on: []} : null;
+      events.push({type: 'full', spool: s.n, slot});
+      spools[slot] = fresh;
+      if (!fresh) return;
+      events.push({type: 'roll', spool: fresh.n, slot});
+      // It takes what waits for it on the pegs, a thick one first.
+      const waiting = pegs.map((cord, p) => ({cord, p})).filter(w => w.cord >= 0 && this.cords[w.cord].kind === fresh.kind).sort((a, b) => this.size(b.cord) - this.size(a.cord) || a.p - b.p);
+      for (const {cord, p} of waiting) {
+        if (spools[slot] !== fresh || ROOM - this.fill(fresh) < this.size(cord)) continue;
+        pegs[p] = -1;
+        wind(cord, fresh, p);
+      }
+    };
+    for (const i of [...list].sort((a, b) => !this.spoolFor(a) - !this.spoolFor(b) || a - b)) {
+      const s = this.spoolFor(i, spools);
+      if (s) { wind(i, s); continue; }
+      const p = pegs.indexOf(-1);
+      if (p < 0) return null;
+      pegs[p] = i;
+      events.push({type: 'peg', cord: i, peg: p});
+    }
+    return {spools, pegs, next, events};
   }
   // Pulls a cord and says what happened, in order.
   pull(i, events = []) {
     const c = this.check(i);
     if (!c.ok) return c;
     this.log.push(i);
-    for (const k of c.both) {
-      for (const t of this.cords[k].path) this.at[t] = -1;
-      this.alive[k] = 0; this.left--;
-      const s = this.spoolFor(k);
-      if (s) this.wind(k, s, events);
-      else { const p = this.pegs.indexOf(-1); this.pegs[p] = k; events.push({type: 'peg', cord: k, peg: p}); }
-    }
+    for (const k of c.both) { for (const t of this.cords[k].path) this.at[t] = -1; this.alive[k] = 0; this.left--; }
+    this.spools = c.end.spools; this.pegs = c.end.pegs; this.next = c.end.next;
+    events.push(...c.end.events);
     return c;
-  }
-  wind(i, s, events, from = -1) {
-    s.on.push(i);
-    events.push({type: 'wind', cord: i, spool: s.n, from});
-    if (this.fill(s) < ROOM) return;
-    const slot = this.spools.indexOf(s);
-    events.push({type: 'full', spool: s.n, slot});
-    this.spools[slot] = this.next < this.line.length ? {n: this.next, kind: this.line[this.next++], on: []} : null;
-    if (!this.spools[slot]) return;
-    events.push({type: 'roll', spool: this.spools[slot].n, slot});
-    for (let p = 0; p < this.pegs.length; p++) {
-      const k = this.pegs[p], fresh = this.spools[slot];
-      if (k < 0 || !fresh || this.cords[k].kind !== fresh.kind || ROOM - this.fill(fresh) < this.size(k)) continue;
-      this.pegs[p] = -1;
-      this.wind(k, fresh, events, p);
-    }
   }
   moves() { const list = []; for (let i = 0; i < this.cords.length; i++) if (this.alive[i] && this.check(i).ok) list.push(i); return list; }
   get done() { return this.left === 0; }

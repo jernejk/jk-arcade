@@ -1,6 +1,6 @@
 // How a cord gets from one place to another. It slides along a route: over the body, through the air, onto a spool
 // or a peg. A route is made of pieces, and every piece knows where it is at any length. All in cells of the room.
-import {HANG, TURN, hanging, winding, along} from './mesh.js';
+import {along, hangOf, hanging, turnOf, winding} from './mesh.js';
 import {apply} from './stage.js';
 import {clamp, mix} from './kit/motion.js';
 
@@ -17,8 +17,8 @@ export function onBody(track, stage) {
   return {length: track.total, at: (s, into) => { at(s, into); put(into, stage.model, 1); }};
 }
 // Onto a spool. `model` says where the spool is right now, `n` which place on it.
-export const onSpool = (stage, model, n) => ({length: TURN * 1.5, end: TURN, at: (s, into) => { winding(n, s, into); const {m, w} = model(); put(into, m, 1); put(into, stage.shelf.room, w * stage.shelf.size); }});
-export const onPeg = (stage, model) => ({length: HANG, end: HANG, at: (s, into) => { hanging(s, into); put(into, model().m, 1); put(into, stage.shelf.room, stage.shelf.size); }});
+export const onSpool = (stage, model, n, fat = 1) => ({length: turnOf(fat) * 1.5, end: turnOf(fat), at: (s, into) => { winding(n, s, into, fat); const {m, w} = model(); put(into, m, 1); put(into, stage.shelf.room, w * stage.shelf.size); }});
+export const onPeg = (stage, model, fat = 1) => ({length: hangOf(fat), end: hangOf(fat), at: (s, into) => { hanging(s, into, fat); put(into, model().m, 1); put(into, stage.shelf.room, stage.shelf.size); }});
 
 // Through the air: a curve that leaves one piece the way it runs and meets the next the way that one begins.
 const N = 56, here = new Float32Array(7), near = new Float32Array(7);

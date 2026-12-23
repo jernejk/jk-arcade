@@ -98,7 +98,7 @@ const ROPE_V = VERT + `
 in vec3 place, out_, along_; in vec4 kind_;
 uniform vec4 state[64], solo;
 out vec3 at, way, along, spot; out vec3 uv; flat out vec4 mood;
-void main(){ mood = solo.x > -.5 ? solo : state[int(kind_.w + .5)]; vec4 p = model * vec4(place + out_ * mood.w, 1.); at = p.xyz; way = mat3(model) * out_; along = mat3(model) * along_; uv = kind_.xyz; vec4 q = sun * p; spot = q.xyz * .5 + .5; gl_Position = mood.x < 0. ? vec4(2., 2., 2., 1.) : look * p; }`;
+void main(){ mood = solo.x > -.5 ? solo : state[int(kind_.w + .5)]; vec4 p = model * vec4(place, 1.); at = p.xyz; way = mat3(model) * out_; along = mat3(model) * along_; uv = kind_.xyz; vec4 q = sun * p; spot = q.xyz * .5 + .5; gl_Position = mood.x < 0. ? vec4(2., 2., 2., 1.) : look * p; }`;
 const ROPE_F = LIGHT + `
 in vec3 at, way, along, spot; in vec3 uv; flat in vec4 mood; out vec4 color;
 uniform vec3 one[12], two[12]; uniform vec4 weave[12]; uniform float thick, fine;
@@ -110,7 +110,7 @@ void main(){
   float gloss, rough, deep = 1., stuff = uv.z;
   if (stuff > .5) {
     // The tip is dipped in lacquer, the other end is bound with thread.
-    if (stuff < 1.5) { c = a; gloss = 1.; rough = .16; }
+    if (stuff < 1.5) { c = mix(a, mix(a, vec3(1.), .5) * 1.35, mood.w); gloss = 1. + mood.w * 1.5; rough = .16; }
     else { float r = fract(uv.x * 26.); n = normalize(n + t * (r - .5) * 1.1); c = mix(b, a, .55) * mix(.5, 1., smoothstep(0., .35, r) * (1. - smoothstep(.65, 1., r))); gloss = .25; rough = .6; }
   } else {
     float strands = w.x, q = uv.y * strands - uv.x * w.y, f = fract(q), x = f * 2. - 1., id = mod(floor(q), strands);
@@ -160,7 +160,7 @@ void main(){
   color = vec4(tone(c.r), tone(c.g), tone(c.b), 1.) + (grain(gl_FragCoord.xy) - .5) / 255.;
 }`;
 const WOOD_V = VERT + `in vec3 place, out_; in vec2 uv_; out vec3 at, way, spot, own; out vec2 uv; void main(){ vec4 p = model * vec4(place, 1.); at = p.xyz; own = place; way = mat3(model) * out_; uv = uv_; vec4 q = sun * p; spot = q.xyz * .5 + .5; gl_Position = look * p; }`;
-const WOOD_F = LIGHT + `in vec3 at, way, spot, own; in vec2 uv; out vec4 color; uniform vec3 tint, stain; uniform float span, dim, shine, groove, glow;
+const WOOD_F = LIGHT + `in vec3 at, way, spot, own; in vec2 uv; out vec4 color; uniform vec3 tint, stain; uniform float span, dim, shine, groove, glow, metal;
 float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rnd(i), rnd(i + vec2(1, 0)), f.x), mix(rnd(i + vec2(0, 1)), rnd(i + vec2(1, 1)), f.x), f.y); }
 void main(){
@@ -174,7 +174,8 @@ void main(){
   float s = lit(spot, n);
   c *= sky(n) * .95 * dim + vec3(1.03, .97, .89) * 1.05 * clamp(dot(n, SUN) * .9 + .1, 0., 1.) * s;
   float f = mix(.03, .05, shine) + mix(.35, .7, shine) * pow(1. - clamp(dot(n, v), 0., 1.), 5.);
-  c += room(reflect(-v, n), rough) * f * mix(.7, 1., shine) * (.35 + .65 * s);
+  vec3 seen = room(reflect(-v, n), mix(rough, .16, metal));
+  c = mix(c + seen * f * mix(.7, 1., shine) * (.35 + .65 * s), (c * .5 + stain * seen * 1.15) * (.6 + .4 * s), metal);
   c = mix(c, vec3(1.3, 1.2, 1.02), glow);
   color = show(c);
 }`;
@@ -190,11 +191,24 @@ const window_ = (c, s) => {
   return Float32Array.of(side[0] / s, up[0] / s, -SUN[0] / (2.2 * s), 0, side[1] / s, up[1] / s, -SUN[1] / (2.2 * s), 0, side[2] / s, up[2] / s, -SUN[2] / (2.2 * s), 0, -d(side) / s, -d(up) / s, d(SUN) / (2.2 * s), 1);
 };
 export class Stage {
-  constructor(canvas, {most = 3} = {}) {
+  constructor(canvas, {most = 3, alpha = false, onrestore = null} = {}) {
     this.canvas = canvas;
     this.most = most;
-    const gl = this.gl = openGL(canvas, {antialias: true, depth: true});
-    if (!gl) return;
+    const gl = this.gl = openGL(canvas, {antialias: true, depth: true, alpha});
+    if (!gl) throw Error('No WebGL 2');
+    this.lost = false;
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.build(); onrestore?.(); });
+    this.wall = linear(0xbfd3c6);
+    this.state = new Float32Array(64 * 4);
+    this.time = 0;
+    this.shake = 0;
+    this.build();
+  }
+  // Everything that lives on the graphics card. Made again when the card has forgotten it.
+  build() {
+    const {gl} = this;
+    for (const k of ['body', 'ropes', 'bands']) this[k] = null;
     this.p = {
       wall: program(gl, PASS, WALL_F, ['corner']), body: program(gl, BODY_V, BODY_F, ['place', 'out_', 'paint', 'open_']), rope: program(gl, ROPE_V, ROPE_F, ['place', 'out_', 'along_', 'kind_']),
       dark: program(gl, DARK_V, DARK_F, ['place', 'x1', 'x2', 'kind_']), band: program(gl, BAND_V, BAND_F, ['place', 'side_']), wood: program(gl, WOOD_V, WOOD_F, ['place', 'out_', 'uv_']),
@@ -202,9 +216,6 @@ export class Stage {
     this.pass = screen(gl);
     this.shades = [this.shadowMap(), this.shadowMap()];
     this.table = this.mesh(lathe([[0, -.62], [2.5, -.62], [2.56, -.60], [2.6, -.54], [2.6, -.44], [3.72, -.44], [3.84, -.42], [3.9, -.36], [3.92, -.24], [3.9, -.1], [3.84, -.03], [3.74, 0], [0, 0]], 96), [3, 3, 2]);
-    this.state = new Float32Array(64 * 4);
-    this.wall = linear(0xbfd3c6);
-    this.time = 0;
   }
   shadowMap() {
     const gl = this.gl, id = gl.createTexture(), frame = gl.createFramebuffer();
@@ -240,12 +251,12 @@ export class Stage {
   setRopes(ropes, bands, r) { this.ropes?.drop(); this.bands?.drop(); this.ropes = this.mesh(ropes, [3, 3, 3, 4]); this.bands = this.mesh(bands, [3, 3]); this.thick = r; }
   clear() { for (const k of ['body', 'ropes', 'bands']) { this[k]?.drop(); this[k] = null; } }
   // Where the camera stands. `area` is the part of the screen the thing should fill, in page pixels.
-  aim(width, height, area, {yaw = 0, pitch = .3, zoom = 1} = {}) {
-    const [cx, cy] = [area.x + area.width / 2, area.y + area.height / 2], span = Math.min(area.width / (this.reach * 2), area.height / this.tall(pitch)), R = this.reach * 1.2, D = R * 7.6, F = span * D * zoom;
+  aim(width, height, area, {yaw = 0, pitch = .3, zoom = 1, rise = 0} = {}) {
+    const [cx, cy] = [area.x + area.width / 2 + this.shake, area.y + area.height / 2], span = Math.min(area.width / (this.reach * 2), area.height / this.tall(pitch)), R = this.reach * 1.2, D = R * 7.6, F = span * D * zoom;
     const near = D * .25, far = D * 1.9, A = -(far + near) / (far - near), B = -2 * far * near / (far - near);
     const lens = Float32Array.of(2 * F / width, 0, 0, 0, 0, 2 * F / height, 0, 0, 1 - 2 * cx / width, 2 * cy / height - 1, A, -1, 0, 0, B, 0);
     const view = mul(move(0, 0, -D), mul(turnX(pitch), move(0, -this.middle[1], 0)));
-    Object.assign(this, {width, height, area, F, D, view, lens, look: mul(lens, view), model: mul(turnY(yaw), move(-this.middle[0], 0, -this.middle[2])), pitch, cx, cy});
+    Object.assign(this, {width, height, area, F, D, view, lens, look: mul(lens, view), model: mul(turnY(yaw), move(-this.middle[0], rise, -this.middle[2])), spin: yaw, pitch, cx, cy});
     this.eye = [0, this.middle[1] + Math.sin(pitch) * D, Math.cos(pitch) * D];
     this.sun = window_([0, this.middle[1], 0], this.reach * 1.5 + this.middle[1] * .4);
   }
@@ -259,6 +270,8 @@ export class Stage {
   }
   // A point of the body on the screen: [x, y, how far from the camera].
   project(p, m = this.model) { const [x, y, z] = apply(this.view, apply(m, p)); return [this.cx + this.F * x / -z, this.cy - this.F * y / -z, -z]; }
+  // The same for a point of the shelf.
+  onShelf(p) { const [x, y, z] = apply(this.shelf.view, p); return [this.cx + this.F * x / -z, this.cy - this.F * y / -z]; }
   // The line of sight through a spot of the page, in the cells of the body: [from, way].
   sight(x, y) { const back = undo(mul(this.view, this.model)); return [apply(back, [0, 0, 0]), unit(rotate(back, [(x - this.cx) / this.F, (this.cy - y) / this.F, -1]))]; }
   light(p, scene) { return p.use().tex('shade', scene.shade).fv('eye', 3, scene.eye).fv('wall', 3, this.wall).f('blur', .012).m('look', 4, scene.look).m('sun', 4, scene.sun); }
@@ -275,18 +288,20 @@ export class Stage {
   // Things for the shelf and the table: {mesh, model, stuff: 'wood' | 'paint' | 'rope', …}
   things(scene, list, px) {
     const wood = list.filter(t => t.stuff !== 'rope'), ropes = list.filter(t => t.stuff === 'rope');
-    if (wood.length) { const p = this.light(this.p.wood, scene); for (const t of wood) { p.m('model', 4, t.model).f('span', t.span ?? 3.92).f('dim', t.dim ?? 1).f('shine', t.shine ?? 0).f('groove', t.groove ?? 0).f('glow', t.glow ?? 0).fv('tint', 3, t.tint ?? BLACK).fv('stain', 3, t.stain ?? BLACK); this.draws(t.mesh); } }
+    if (wood.length) { const p = this.light(this.p.wood, scene); for (const t of wood) { p.m('model', 4, t.model).f('span', t.span ?? 3.92).f('dim', t.dim ?? 1).f('shine', t.shine ?? 0).f('groove', t.groove ?? 0).f('glow', t.glow ?? 0).f('metal', t.metal ?? 0).fv('tint', 3, t.tint ?? BLACK).fv('stain', 3, t.stain ?? BLACK); this.draws(t.mesh); } }
     if (ropes.length) { const p = this.light(this.p.rope, scene).fv('state', 4, this.state).fv('one', 3, this.one).fv('two', 3, this.two).fv('weave', 4, this.weave).f('thick', this.thick); for (const t of ropes) { p.m('model', 4, t.model).fv('solo', 4, t.solo ?? NONE).f('fine', clamp(6 / (px * (t.small ?? 1)))); this.draws(t.mesh); } }
   }
-  // level: how high the glaze stands. moving: cords on their way, already in the room. shelf: things on it.
-  draw({level = -9, moving = [], shelf = null} = {}) {
-    const gl = this.gl, {ratio} = fit(this.canvas, this.width, this.height, this.most), W = this.canvas.width, H = this.canvas.height, room = {look: this.look, eye: this.eye, sun: this.sun, shade: this.shades[0]}, rack = shelf && this.shelf && {...this.shelf, shade: this.shades[1]};
+  // level: how high the glaze stands. moving: cords on their way, already in the room. more: things that are fixed to
+  // the body, {mesh, model: where on it, …}. shelf: things on the shelf.
+  draw({level = -9, moving = [], more = [], shelf = null, bare = false} = {}) {
+    const gl = this.gl, {ratio} = fit(this.canvas, this.width, this.height, this.most), W = this.canvas.width, H = this.canvas.height, room = {look: this.look, eye: this.eye, sun: this.sun, shade: this.shades[0]}, rack = shelf && this.shelf && {...this.shelf, shade: this.shades[1]}, held = more.map(t => ({...t, model: mul(t.free ? HERE : this.model, t.model)}));
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
     // 1. What the window sees.
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
     this.shadows(room, (run, dark) => {
       if (this.body) run(this.body, this.model);
       for (const t of moving) run(t.mesh, t.model ?? HERE);
+      for (const t of held) run(t.mesh, t.model);
       if (this.ropes) { dark.i('ropes', 1).fv('state', 4, this.state); run(this.ropes, this.model); }
     });
     if (rack) this.shadows(rack, run => { for (const t of shelf) if (t.dark !== false) run(t.mesh, t.model); });
@@ -294,25 +309,28 @@ export class Stage {
     // 2. The room.
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
+    if (bare) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
     const foot = this.project([0, 0, 0], HERE), cell = this.F / this.D;
     this.p.wall.use().fv('wall', 3, this.wall).f('room_', this.width, this.height).f('pool', foot[0], foot[1] + .6 * cell, this.reach * 1.35 * cell).f('time', this.time);
     if (rack) this.p.wall.f('shelf', rack.x, rack.y, rack.wide * .5 * rack.unit, rack.unit); else this.p.wall.f('shelf', 0, 0, 0, 0);
-    this.pass();
+    if (!bare) this.pass();
     gl.enable(gl.DEPTH_TEST);
     const disc = this.reach * 1.16 / 3.92;
-    this.things(room, [{mesh: this.table, model: mul(turnY(this.spin ?? 0), size(disc)), tint: WOOD, groove: 1}], 1);
+    if (!bare) this.things(room, [{mesh: this.table, model: mul(turnY(this.spin ?? 0), size(disc)), tint: WOOD, groove: 1}], 1);
     // 3. The thing, the dark under its cords, and the cords.
     if (this.body) { this.light(this.p.body, room).m('model', 4, this.model).f('level', level).i('marks', this.marks).fv('mark', 4, this.mark).fv('shape', 4, this.shape).fv('ink', 4, this.ink); this.draws(this.body); }
     if (this.bands) {
+      gl.colorMask(true, true, true, !bare);
       gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -6);
       this.p.band.use().m('look', 4, this.look).m('model', 4, this.model).fv('state', 4, this.state).f('ink', .6);
       this.draws(this.bands);
-      gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true); gl.disable(gl.BLEND);
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true); gl.disable(gl.BLEND); gl.colorMask(true, true, true, true);
     }
     const ropes = [...this.ropes ? [{mesh: this.ropes, model: this.model, stuff: 'rope'}] : [], ...moving.map(t => ({model: HERE, stuff: 'rope', ...t}))];
     if (ropes.length) this.things(room, ropes, this.thick * 2 * cell * ratio);
+    if (held.length) this.things(room, held, 1);
     if (rack) this.things(rack, shelf, this.thick * 2 * rack.unit * ratio);
     gl.bindVertexArray(null);
   }
