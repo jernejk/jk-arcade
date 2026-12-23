@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '0af46341ea0d3f9e8653f2da'
+const appVersion = 'b7097f21ae847d7ca0e79090'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -718,7 +718,7 @@ const appHashes = {
   "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
   "place-air.mjs": "1f17c7a6bc89a8ee9e18026a5d77473e",
   "place-airfield.mjs": "27bd1b5cf0d376948e8794a9182ba9ed",
-  "place-avenue.mjs": "6dd542ed7dbd372b19a2cecdbe9ca577",
+  "place-avenue.mjs": "2c646e3ec20e9f5956726b3572d3c7d6",
   "place-beasts.mjs": "7696c0b9dc5ebb0cb0ea47708297eb3b",
   "place-bind.mjs": "8d0a42080ae1aa6880f3ef3e9225f098",
   "place-clash.mjs": "5670d96a6d32b007fdc5fd18a3e76606",
@@ -807,7 +807,7 @@ const appHashes = {
   "vigil-beasts.mjs": "dc4bb9d491f7bad27cbe826b37fc42b3",
   "vigil-bind.mjs": "10b8ff316c1122d5b7c65ba05ee080cf",
   "vigil-cast.mjs": "58cf5b66a493eafeef110800639dc7ac",
-  "vigil-field.mjs": "f294df0e663c2a60ddf02ccffc7cc0fc",
+  "vigil-field.mjs": "15f9acd2d03b25d25d72318445cc7c40",
   "vigil-gate.mjs": "d1c4e0aa8b13a2bdf8565f3d0c0bd347",
   "vigil-harvest.mjs": "319c06d070cd913341d6843c392138e9",
   "vigil-landing.mjs": "39547d74232836bac396840ab336f843",

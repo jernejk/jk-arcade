@@ -336,7 +336,7 @@ export function raise(ground,length){
 const level={0:-.95,21:-.6,26:-.2,33:.5,42:1.6,54:3.2,70:5.6,92:9.4,118:14,150:20,188:28};
 // The last rows end inside the mountain and stay below its top.
 const crest=(i,side)=>i>47?30:50+13*sin(i*.277+side*1.9)+7*sin(i*.633+side*.7+1);
-// JK's platforms keep their own height: the ground dips under each.
+// The older platforms keep their own height: the ground dips under each.
 const dips=[[.597,-1,14,60,20,-4],[.602,-1,38,84,20,-.4],[.612,-1,16,46,14,-1.2]];
 const shape={rough:.45,crest,dips,level};
 const paint={mud:0x566a3c,ash:0x7f9448,shade:0x33473f,slope:0x587a48,rock:0x55706a,rim:0x6f8f58,lit:0xa9b463};

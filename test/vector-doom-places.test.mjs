@@ -218,6 +218,18 @@ test('nobody comes or goes in the middle of a picture, only with a cut or from f
  assert.ok(changes>150,'looked at '+changes);
 });
 
+test('the avenue rescue stays in shot through the lift',()=>{
+ for(const p of [.08,.083,.086,.0878]){
+  pose(p);
+  const pair=living(people).filter(who=>['getUp','helpUp'].includes(clipOf(who.row)));
+  assert.equal(pair.length,2);
+  for(const aspect of Object.values(aspects)){
+   const cam=lens(aspect);
+   for(const who of pair)assert.ok(framed(world(who,'head'),cam),clipOf(who.row)+' at '+p);
+  }
+ }
+});
+
 test('nobody sinks into what they stand on, whatever they do',()=>{
  const sole=rig.size.sole;
  for(const [name,{start,frames}] of Object.entries(rig.clips)){

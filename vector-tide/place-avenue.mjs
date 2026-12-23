@@ -233,10 +233,18 @@ export function theAvenue(context){
  const right={when:[cut,.101],looks:dress(rightSide.length,127,carried(rightSide,{5:wear.scarf,9:wear.pack})),people:rightSide};
  // The one who will not leave before the shutter is down, one who falls, and one who turns back.
  const keeper=new T.Vector3(.1,0,.72).applyMatrix4(late),face=.9+PI;
+ // Stay on the near side of the footbridge until the lift finishes, then turn for the door.
+ const lift=.0794,away=lift+2.4/1.7/lapTime;
  const three={when:[cut,.101],looks:dress(4,141,{0:[wear.apron],3:[wear.vest]}),people:[
   {at:[.0743,-27,floor],world:keeper,yaw:.9,look:0,acts:[{do:'waveOff'},{p:.0602,do:'lookUp',yaw:look(.0743,-27)},{p:.0652,do:'shutter',once:true,rate:.9,yaw:face},{p:.0652+1.7/.9/lapTime,do:'dash',to:[[.0735,-24.8,floor],[.0632,-24.6,floor]]}]},
-  {at:[.0834,20.6,floor],yaw:0,look:1,acts:[{do:'idle'},{p:.0567,do:'lookUp',yaw:look(.0834,20.6)},{p:.0612,do:'run',to:[[.0818,20.9,floor]],speed:5.84},{p:.0695,do:'fall',once:true,yaw:.2,fade:.12},{p:.0776,do:'getUp',once:true,rate:1.7,yaw:.2},{p:.0776+2.4/1.7/lapTime,do:'dash',to:[[.0765,19.8,floor]],fade:.25}]},
-  {at:[.0846,21,floor],yaw:0,look:2,acts:[{do:'talk'},{p:.0560,do:'pointUp',yaw:look(.0846,21)},{p:.0632,do:'flee',to:[[.0806,19.9,floor]]},{p:.0742,do:'run',to:[[.08155,20.7,floor]],yaw:PI+.2},{p:.0776,do:'helpUp',once:true,rate:1.7,yaw:PI+.2},{p:.0776+2.4/1.7/lapTime,do:'dash',to:[[.0762,20.6,floor]],fade:.25}]},
+  {on:span,home:.0795,at:[-26.2,top,.7],yaw:PI/2,look:1,acts:[
+   {do:'idle'},{p:.0567,do:'lookUp',yaw:PI},{p:.0643,do:'run',to:[[-14.3,top,.7]],speed:7.7},
+   {p:.0739,do:'fall',once:true,yaw:PI/2,fade:.12},{p:lift,do:'getUp',once:true,rate:1.7,yaw:PI/2},
+   {p:away,do:'dash',to:[[-26.8,top,.7]],fade:.25}]},
+  {on:span,home:.0795,at:[-23.9,top,.7],yaw:-PI/2,look:2,acts:[
+   {do:'talk'},{p:.056,do:'pointUp',yaw:PI},{p:.0638,do:'flee',to:[[-10.9,top,.7]],speed:7.8},
+   {p:.0756,do:'run',to:[[-12.9,top,.7]],yaw:-PI/2},{p:lift,do:'helpUp',once:true,rate:1.7,yaw:-PI/2},
+   {p:away,do:'dash',to:[[-26.5,top,-.8]],fade:.25}]},
   // Somebody has to say which way.
   {at:[.0788,21.8,floor],yaw:-.3,look:3,acts:[{do:'idle'},{p:.0598,do:'direct',yaw:PI-.7}]}
  ]};
