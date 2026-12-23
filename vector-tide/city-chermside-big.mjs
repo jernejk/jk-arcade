@@ -1,12 +1,12 @@
 // Big Things. Every road in Queensland has one: something enormous next to a car park,
-// for no reason anybody remembers. These four stand where the road points straight at
-// them for a few seconds, taller than the trees around them.
+// for no reason anybody remembers. Four of these stand where the road points straight at
+// them for a few seconds, taller than the trees around them. The fifth is stuck in a gate.
 import {Mason, clamp, ease, mix, beat, stage} from './city-valley-kit.mjs'
 import {type} from './city-bne-gardens.mjs'
-import {TAU, both, frame, crewOf, people, show, pulse, towards, hut, tinRoof, tins, plant, shrub} from './city-chermside-kit.mjs'
+import {TAU, both, frame, crewOf, people, route, show, pulse, towards, hut, tinRoof, tins, plant, shrub} from './city-chermside-kit.mjs'
 
-const {sin, cos, abs, min, max, floor, PI, hypot, atan2} = Math
-const cream=0xfff6e4, gold=0xffc13d, red=0xd8433c, teal=0x2fa5a8, steel=0xaeb6c4, ink=0x241c2c, wood=0x9a623c
+const {sin, cos, abs, min, max, floor, exp, PI, hypot, atan2} = Math
+const cream=0xfff6e4, gold=0xffc13d, navy=0x2b3560, steel=0xaeb6c4, ink=0x241c2c, wood=0x9a623c
 
 // ── .25–.31 Cloud storage ───────────────────────────────────────────────────
 // The children in Fort Knots have caught one. It is not happy, but it is backed up.
@@ -72,6 +72,74 @@ function surprise(ctx,s) {
     crowd.stand(0,...stand,-2.1+(looks?PI:0),looks?'six':t<12.6?'talk':'wave',crowd.beat(looks?'six':'talk',time),2.8)
     for(let i=0;i<5;i++) { const p=here(-13.5+3.4*i+(i>2?14:0),12.5-(i%2)*3), clip=looks?'idle':['point','photo','cheer','point','clap'][i]; crowd.stand(i+1,...p,-2.1+PI-.25*(i-2),clip,crowd.beat(clip,time*(.9+.05*i)),i===2?2:2.7) }
   }})
+}
+
+// ── .445–.49 The way to the pool ────────────────────────────────────────────
+// Everybody has bought a float this summer. The gate was built long before that.
+function payload(ctx,s) {
+  const {land,signs}=ctx, P0=.4865, g=land.edge(P0,1,13), yaw=g.along, at=frame(g.x,g.y,g.z,yaw), c=cos(yaw), k0=sin(yaw)
+  // Places on the path: `u` towards the road, `w` on towards the pool. In the world, and as the crew sees them.
+  const path=(u,w,up=0)=>land.edge(P0+w/3258,1,13-u,up).at, by=(u,w)=>{ const p=at(u,0,w); return [p[0],path(u,w)[1],p[2]] }, mine=(u,w,up=0)=>{ const p=path(u,w,up), x=p[0]-g.x, z=p[2]-g.z; return [x*c-z*k0,p[1]-g.y,x*k0+z*c] }
+  s.at(g.x,g.y,g.z,yaw)
+  for(const k of both) { for(let i=0;i<4;i++)s.block(i%2?cream:0xff6b4a,k*2.9,i*1.9-.1,0,1,1.9,1.3,false); s.beam(navy,[-12+k*6.2,-1.4,-.3],[-12+k*6.2,14,-.3],.7,.7,false) }
+  s.block(navy,0,7,0,8.4,.9,1.5)
+  // Pool fences are made of glass here. There is one hole in this one, for people of the right size.
+  for(const [a,b] of [[-15,-11.2],[-11,-7.4],[-7,-3.5],[3.5,4],[5.8,7]])for(const [p,q] of [[a,b],[b,a]])s.face(0xa6dfe2,[p,.3,0],[q,.3,0],[q,3.3,0],[p,3.3,0])
+  for(const u of [-15.1,-11.1,4.1,5.7,7.1])s.beam(steel,[u,-1,0],[u,3.6,0],.24,.24,false); s.block(0xffc13d,4.9,3.7,0,2,.4,.5)
+  signs.add({w:15,h:7.4,at:at(-12,10.4,.3),yaw,back:1.2,px:13,plate:'#2b1e46',rim:'#ff6b4a',lines:[{text:'PAYLOAD',color:'#fff6e4',size:.34},{text:'TOO LARGE',color:'#fff6e4',size:.34},{text:'DEFLATE AND TRY AGAIN',color:'#ffd23f',size:.145}]})
+  s.at(...at(-11.4,0,8.4),yaw); s.block(cream,0,2.6,0,5,5.4,5,false); s.block(0x2fa5a8,0,5.6,0,6.4,.8,6.4); s.quad(ink,-1,0,2.56,1,0,2.56,1,3.6,2.56,-1,3.6,2.56); s.quad('#ffcf86',2.56,1.8,1.7,2.56,1.8,-1.7,2.56,4.2,-1.7,2.56,4.2,1.7)
+  for(let i=0;i<5;i++)s.quad(i%2?cream:0xff6b4a,2.6,4.9,-2.5+i,2.6,4.9,-1.5+i,4.4,3.9,-1.5+i,4.4,3.9,-2.5+i)
+  s.at(); { const p=path(-8.6,-46); shrub(s,...p,3); shrub(s,p[0]-3,p[1],p[2]-2.6,2.4,0x74a852) }
+
+  const T=18, crew=crewOf(ctx,{name:'Payload too large',at:[g.x,g.y,g.z],yaw,reach:[0,5,-16,37]}), bird=crew.joint(), pink=0xff5f9f, rose=0xff86b6
+  // One skin over rings of [y, z, climb, half width, half height].
+  const skin=(q,rings,n)=>{ const p=([y,z,up,a,b],i)=>{ const w=(i+.5)*TAU/n, r=b*sin(w); return [a*cos(w),y+r*cos(up),z-r*sin(up)] }; for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++)q.face((i+j)%2?pink:rose,p(rings[j-1],i),p(rings[j-1],i+1),p(rings[j],i+1),p(rings[j],i)); fan(q,rose,Array.from({length:n},(_,i)=>p(rings.at(-1),i))) }
+  const fan=(q,tone,p)=>{ for(let i=1;i<p.length-1;i++)q.face(tone,p[0],p[i],p[i+1]) }
+  // Squeezed in at the waist, wide on both sides of it.
+  crew.part(q=>{
+    skin(q,[[3.4,-8.4,0,.5,.4],[2.4,-7.1,0,3,1.6],[2.3,-4.8,0,4.4,2.2],[2.3,-2.2,0,3.9,2.2],[2.3,-.6,0,2.4,2],[2.3,.6,0,2.3,2],[2.3,2.2,0,3.4,2.1],[2.3,4,0,3.1,1.9],[2.3,5.4,0,1.5,1.1]],8)
+    q.hull(rose,[[-1.6,3.4,-8.4],[1.6,3.4,-8.4],[1.4,3.4,-6.4],[-1.4,3.4,-6.4]],[[-.6,7,-10],[.6,7,-10],[.5,6.6,-9.2],[-.5,6.6,-9.2]])
+    for(const k of both)q.hull(0xff4a8c,[[k*3.6,2,-6.6],[k*4.7,2,-5],[k*4.6,2,-3],[k*3.6,2,-2.4]],[[k*3.4,4.6,-6.8],[k*3.9,4.6,-5.6],[k*3.9,4.2,-3.6],[k*3.4,4,-2.8]])
+  },{on:bird})
+  // It looks over the bar at whoever comes past, from under a pair of sunglasses.
+  const neck=crew.joint({on:bird,at:[0,3.6,3.2]})
+  crew.part(q=>{
+    skin(q,[[-1.2,-.6,.9,1.3,1.3],[1,1.2,1.05,1.1,1.1],[3.2,1.8,1.55,.95,.95],[5.4,1.4,1.85,.88,.88],[7.4,.8,1.75,.85,.85],[8.7,1.1,1,.95,.95],[9.1,2,.2,1,1]],6)
+    q.ball(pink,0,9.1,2.1,1.5,7,4); q.hull(cream,[[-.7,8.3,3.1],[.7,8.3,3.1],[.6,7.6,4.9],[-.6,7.6,4.9]],[[-.7,9.5,3.2],[.7,9.5,3.2],[.55,8.6,5.1],[-.55,8.6,5.1]]); q.hull(ink,[[-.6,7.6,4.8],[.6,7.6,4.8],[.35,6.5,5.2],[-.35,6.5,5.2]],[[-.55,8.6,5],[.55,8.6,5],[.3,7.6,5.8],[-.3,7.6,5.8]])
+    q.block(ink,0,10,3.25,2.9,.3,.24); for(const k of both)q.block(ink,k*.85,9.55,3.3,1.25,.95,.34)
+  },{on:neck})
+  // A doughnut that somebody looks through, and half an avocado with nobody in it.
+  const ring=crew.joint({at:mine(-3.4,-18,2.95),turn:[0,PI-.4,0]}), pear=crew.joint({at:mine(-5.4,-26.5),turn:[0,PI-.45,0]})
+  const torus=(q,R,r,n,m,tone)=>{ const p=(i,j)=>{ const a=i*TAU/n, b=j*TAU/m; return [(R+r*cos(b))*cos(a),(R+r*cos(b))*sin(a),r*sin(b)] }; for(let i=0;i<n;i++)for(let j=0;j<m;j++)q.face(tone(j,i),p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)) }
+  crew.part(q=>{ torus(q,1.95,.95,11,6,j=>j<3?0xff8ec2:0xe2a860); for(let i=0;i<11;i++) { const a=i*TAU/11+.3, r=1.7+.5*(i%3)/2, x=r*cos(a), y=r*sin(a), e=i*1.9, u=.34*cos(e), v=.34*sin(e); q.face([gold,0x6fd0e8,cream][i%3],[x-u+v*.3,y-v-u*.3,.98],[x+u+v*.3,y+v-u*.3,.98],[x+u-v*.3,y+v+u*.3,.98],[x-u-v*.3,y-v+u*.3,.98]) } },{on:ring})
+  crew.part(q=>{
+    const n=12, rim=(k,z)=>Array.from({length:n},(_,i)=>{ const a=i*TAU/n, y=3.9-3.9*cos(a), w=2.9-1.7*(y/7.8)**1.5; return [k*w*sin(a),3.6+(y-3.6)*k,z] }), front=rim(1,.6), back=rim(1,-.6)
+    fan(q,0x3b6333,front); fan(q,0x3f6a35,back.slice().reverse()); for(let i=0;i<n;i++) { const j=(i+1)%n; q.face(i%2?0x34582e:0x3b6333,back[i],back[j],front[j],front[i]) }
+    fan(q,0xb9d864,rim(.88,.72)); fan(q,0xeef0a4,rim(.68,.84)); q.ball(0x8a5230,0,2.7,.7,1.25,7,4)
+  },{on:pear})
+  const tiny=crew.joint({at:mine(-8.6,-46,.9)}); crew.part(q=>{ torus(q,.62,.24,8,3,(j,i)=>i%2?0xffd23f:0xffe27a) },{on:tiny,turn:[PI/2,0,0]}); crew.part(q=>{ q.ball(0xffd23f,0,.62,.8,.34,6,3); q.block(0xff8a3c,0,.58,1.14,.26,.14,.3) },{on:tiny})
+  crew.finish()
+  const shove=time=>{ const b=beat(time,T/2)*T/2, on=ease(.8,3.4,b)*(1-ease(4.6,4.85,b)), after=max(0,b-4.6); return {b,on,go:1.6*on-1.3*exp(-1.7*after)*sin(6.4*after)*(after>0?1:0)} }
+  // The smallest one runs past the whole queue, through the hole, and has something to say about it.
+  const way=[path(-8.6,-46),path(-2,-41),path(4.2,-35),path(5,-25),by(4.9,-9),by(4.9,-2),by(4.9,3.2),by(3,8),by(-3,12.4),by(-9,13),by(-11.4,8.6)], run=route(way,false), stop=route(way.slice(0,7),false).length
+  const dash=time=>{ const t=beat(time,T)*T, still=t>11&&t<14; return {t,still,d:t<11?stop*t/11:mix(stop,run.length,clamp((t-14)/3.6))} }
+  stage(ctx,{at:at(0,5,-14),near:260,far:440,shade:110,cast:[crew],act(time) {
+    const {b,on,go}=shove(time), loose=max(0,b-4.6), wag=loose>0?exp(-1.2*loose)*sin(6.4*loose):0
+    bird.position.set(.05*sin(time*21)*on,0,go); bird.scale.set(1-.1*on+.06*wag,1+.06*on,1+.08*on-.06*wag); neck.rotation.set(-.16*on+.26*wag,.75+.35*sin(time*.6),.05*sin(time*1.3))
+    ring.rotation.z=.22*sin(time*.8); pear.rotation.z=.045*sin(time*1.1)
+    const {d,still,t}=dash(time), q=run.at(d,1), x=q.x-g.x, z=q.z-g.z; tiny.position.set(x*c-z*k0,q.y-g.y+.86+(still?.5*abs(sin(time*7)):.08*abs(sin(d*2.2))),x*k0+z*c); tiny.rotation.y=(still?yaw+PI:q.yaw)-yaw; show(tiny,t<17.6?1:0)
+  }})
+  const suit=(hair,a,b)=>({wear:[hair,'bare'],a,b}), looks=[suit('dark',0xf7f2e6,0x2f6fb0),suit('long',0xffc13d,0x4b2f73),suit('dark',0x2fa5a8,0xd8433c),suit('dark',0xd8433c,0x2b3560),suit('long',0xff7a45,0x2fa5a8)]
+  people(ctx,{name:'The way to the pool',at:at(0,2,-14),near:170,far:290,seed:311,wear:['dark','long','bare'],every:[],some:[],cast:looks,
+    spots:[],act(time,crowd) {
+      const id=crowd.actors, {b,on,go}=shove(time), hit=ease(4.7,5.2,b)*(1-ease(6.6,8.8,b)), back=b>6.6&&b<8.8
+      crowd.stand(id[0],...by(0,-9.5+go*(b<4.7?1:0)-2.6*hit),yaw,b>4.7&&b<=6.6?'six':back?'walk':'push',back?crowd.steps('walk',2.6*(1-hit),2.7):crowd.beat(b>4.7&&b<=6.6?'six':'push',time*(.35+.3*on)),2.7)
+      crowd.stand(id[1],...path(-3.1,-16.7),yaw+PI-.4,'wave',crowd.beat('wave',time),2.7)
+      crowd.stand(id[2],...path(-1.8,-25.9),yaw+PI-.5,'phone',crowd.beat('phone',time),2.8)
+      crowd.stand(id[3],...by(-4.8,4.6),yaw+PI-.5,on>.2||hit>.2?'point':'idle',crowd.beat('point',time),2.7)
+      const {d,still,t}=dash(time), q=run.at(d,1)
+      if(t<17.6)crowd.stand(id[4],q.x,q.y+(still?.5*abs(sin(time*7)):0),q.z,still?yaw+PI:q.yaw,still?'cheer':'jog',still?crowd.beat('cheer',time):crowd.steps('jog',d,1.9),1.9)
+    }})
 }
 
 // ── .51–.55 SPF 404 ─────────────────────────────────────────────────────────
@@ -163,5 +231,5 @@ function stack(ctx,s) {
 
 export function big(ctx) {
   cloud(ctx)
-  for(const build of [surprise,lotion,stack]) { const s=new Mason(9000); build(ctx,s); ctx.place(s,0,0,0) }
+  for(const build of [surprise,payload,lotion,stack]) { const s=new Mason(9000); build(ctx,s); ctx.place(s,0,0,0) }
 }

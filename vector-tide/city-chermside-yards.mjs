@@ -76,8 +76,10 @@ export function yards(ctx) {
   for(let i=0;i<12;i++) { const a=i*TAU/12; s.block(i%2?gold:coral,basin[0]+7.6*cos(a),basin[1]+.7,basin[2]+7.6*sin(a),1.6,1.4,1.6) }
   air.spray([basin[0],basin[1]+1,basin[2]],{up:9,out:6.4,fall:12,size:1.7,n:26,seconds:1.2,color:'#dffcff',power:.7,during:[3,2.55,3]}); air.spray([basin[0],basin[1]+1,basin[2]],{up:9,out:6.4,fall:12,size:1.7,n:14,seconds:1.2,color:'#dffcff',power:.7,during:[3,0,.3]})
   air.spray(beside(top-3,0,2),{up:3,out:3,fall:4,size:1,n:20,seconds:1,color:'#dffcff',power:.6})
-  { const p=beside(top+2,-6,0), q=beside(top+2,6,0); for(const a of [p,q])s.beam(cream,a,[a[0],a[1]+9,a[2]],.6,.6,false) }
-  signs.add({w:15,h:4.2,at:beside(top+2,0,8.4),yaw:down,back:true,px:20,plate:'#ffd23f',rim:'#e23f5f',lines:[{text:'SLIP HAPPENS',color:'#e23f5f',size:.5},{text:'NO HELMET, NO TUMMY',color:'#2b3560',size:.24}]})
+  // The board stands just past the foot, where the road looks at it, and turns to whoever comes.
+  { const q=land.edge(.7084,-1,27), yaw=atan2(.4*sin(q.yaw)-.9*sin(q.along),.4*cos(q.yaw)-.9*cos(q.along)), at=frame(q.x,q.y,q.z,yaw)
+    for(const k of both)s.beam(cream,at(k*5.6,-2,-.5),at(k*5.6,12.4,-.5),.7,.7,false)
+    signs.add({w:14.6,h:7.8,at:at(0,9,0),yaw,back:1.1,px:13,plate:'#174a8c',rim:'#ffd23f',lines:[{text:'GRADIENT',color:'#ffffff',size:.33},{text:'DESCENT',color:'#ffffff',size:.33},{text:'CONVERGES IN THE POOL',color:'#ffd23f',size:.14}]}) }
 
   // A lawn needs a sprinkler, a Queenslander needs a mango tree.
   for(const p of [C(6,.4,-12),B(-20,.4,-6)])air.spray(p,{up:9,out:9,fall:9,size:.9,n:22,seconds:1.7,color:'#dffcff',power:.5})
