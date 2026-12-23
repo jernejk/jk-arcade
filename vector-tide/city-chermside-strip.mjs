@@ -6,43 +6,15 @@
 import {Mason, clamp, ease, mix, beat, stage} from './city-valley-kit.mjs'
 import {book} from './city-valley-screens.mjs'
 import {type} from './city-bne-gardens.mjs'
-import {TAU, both, frame, crewOf, people, script, route, cut, show, pulse, shop, cart, scaled, car, carTones, bunting, tinRoof, jacaranda, poinciana, palm, lamp} from './city-chermside-kit.mjs'
+import {TAU, both, frame, crewOf, people, script, route, show, pulse, forecourt, pole, shop, table, cart, scaled, car, carTones, bunting, tinRoof, jacaranda, poinciana, palm, lamp} from './city-chermside-kit.mjs'
 
-const {sin, cos, abs, max, min, floor, PI, exp} = Math
+const {sin, cos, abs, max, floor, PI, exp} = Math
 const cream=0xfff6e4, coral=0xff6b4a, gold=0xffc13d, lemon=0xffe04a, teal=0x2fa5a8, navy=0x2b3560, red=0xd8433c, plum=0x4b2f73, steel=0xaeb6c4, ink=0x241c2c, wood=0x9a623c, leaf=0x5fae4a, brick=0xb5583f
 
-// The level of the forecourts, by lap position.
+// The level of the forecourts by lap position, and a place on them, turned a little
+// towards those who arrive.
 const floors=[[.895,11.7],[.915,12.3],[.94,13.4],[.955,14.4],[.968,14.8],[.99,14.8]]
-function level(p) {
-  let i=1
-  while(i<floors.length-1&&floors[i][0]<p)i++
-  const [a,x]=floors[i-1],[b,y]=floors[i]
-  return mix(x,y,clamp((p-a)/(b-a)))
-}
-// A place on the outside of the bend, turned a little towards those who arrive.
-function spot(land,p,out,turn=0) {
-  const e=land.edge(p,-1,out), y=level(p)+.1
-  return {x:e.x,y,z:e.z,yaw:e.yaw+turn,at:frame(e.x,y,e.z,e.yaw+turn)}
-}
-// A sign on one or two legs, as tall as the shop next door will allow.
-function pole(ctx,s,{x,y,z,yaw},h,w,tall,face,legs=1) {
-  const at=frame(x,y,z,yaw)
-  for(const k of legs>1?both:[0])s.beam(steel,at(k*w*.36,-3,-.3),at(k*w*.36,h+tall,-.3),.8,.8,false)
-  ctx.signs.add({w,h:tall,at:at(0,h+tall/2,.3),yaw,back:.6,px:20,...face})
-}
-
-function forecourts(ctx,s) {
-  const {land}=ctx, n=26, outs=[20,31,50,84], tones=[[0x5d5a70,0x585569],[0xd2c6b8,0xc8bcae],[0x8aa853,0x7e9e4d]]
-  let last
-  for(let i=0;i<=n;i++) {
-    const p=.898+i*(.989-.898)/n, L=level(p), line=outs.map((o,j)=>{ const e=land.edge(p,-1,o); return [e.x,j?max(L-(j>2?.5:0),land.ground(e.x,e.z)+.12):land.edge(p,-1,20).y+.04,e.z] })
-    if(last)for(let j=0;j<3;j++)s.face(tones[j][i%2],line[j],last[j],last[j+1],line[j+1])
-    // Bays in white paint in front of the shops.
-    if(last&&i%2&&p>.94) { const a=line[1], b=mix3(line[1],line[2],.3), d=mix3(line[1],last[1],.12), c=mix3(b,mix3(last[1],last[2],.3),.12); s.face(cream,...[a,d,c,b].map(([x,y,z])=>[x,y+.12,z])) }
-    last=line
-  }
-}
-const mix3=(a,b,u)=>a.map((v,i)=>mix(v,b[i],u))
+const spot=(land,...where)=>forecourt(land,floors).spot(...where)
 
 // ── Lemon Aid Motors ────────────────────────────────────────────────────────
 // Life gave them cars.
@@ -106,7 +78,7 @@ function roofer(ctx,s) {
     tail.rotation.x=.12*sin(time*2.4)-.3*pulse(hit,.74,.8,.82,1)
     sheets.forEach((sheet,i)=>{ const mine=i===half, up=mine?1-clamp((blow+(hit>.74?1:0))/4):ease(4.86,5.05,u)*(1+.25*exp(-max(0,u-5)*3)*sin(max(0,u-5)*17)); sheet.rotation.x=.63-1.15*up-.05*sin(time*5)*up })
   }})
-  return [{at:at(-9,0,6),yaw:o.yaw+PI,clip:'idle'},{at:at(-6,0,7),yaw:o.yaw+PI+.2,clip:'phone'},{at:at(7,0,8),yaw:o.yaw+.3,clip:'eat'},{at:at(9.6,0,7),yaw:o.yaw-1.2,clip:'eat'}]
+  return [{at:at(-9,0,6),yaw:o.yaw+PI,clip:'idle'},{at:at(-6,0,7),yaw:o.yaw+PI+.2,clip:'phone'},...table(s,at,o.yaw,8.6,8,teal)]
 }
 
 // ── Toppler's Tap ───────────────────────────────────────────────────────────
@@ -213,7 +185,7 @@ function gym(ctx,s) {
     tips.forEach((n,i)=>{ n.rotation.z=(i?1:-1)*(.06*sin(time*3)+.42*pulse(t,6.2,6.5,6.7,7)+.42*pulse(t,7.2,7.5,7.7,8)) }); brows.forEach((n,i)=>{ n.rotation.z=(i?1:-1)*(.35*shake-.1); n.position.y=7.1+.7*pulse(t,6.2,6.6,7.6,8.1) })
     sweat.forEach((n,i)=>{ const u=beat(time,.9,i*.5); show(n,shake>.2?1-u:0); n.position.set((i?1:-1)*(5+3.4*u),9+3*u-6*u*u+y,2) })
   }})
-  return [{at:at(-8,0,8),yaw:yaw+PI+.2,clip:'eat'},{at:at(-4.6,0,9),yaw:yaw+PI-.4,clip:'cheer'},{at:at(9,0,8.4),yaw:yaw+PI-.3,clip:'clap'}]
+  return [...table(s,at,yaw,-9,8.6,0xe23f7d),{at:at(-2.6,0,9),yaw:yaw+PI-.4,clip:'cheer'},{at:at(9,0,8.4),yaw:yaw+PI-.3,clip:'clap'}]
 }
 
 // ── Stack Overpark ──────────────────────────────────────────────────────────
@@ -251,7 +223,7 @@ function carpark(ctx,s) {
 
 export function strip(ctx) {
   const {land}=ctx, a=new Mason(9000), b=new Mason(9000), c=new Mason(9000)
-  forecourts(ctx,a)
+  forecourt(land,floors).lay(a,.898,.989,26,[20,31,50,84],{bays:.94})
   const buyers=yard(ctx,a), hungry=roofer(ctx,a), regulars=pub(ctx,b), flock=market(ctx,b), fans=gym(ctx,c), lost=carpark(ctx,c)
   // The rest of the choir, one voice between every two shops.
   pole(ctx,a,spot(land,.904,30,-.4),10,15,6,{plate:'#fff6e4',rim:'#2b3560',lines:[{text:'TERMS &',color:'#2b3560',size:.26},{text:'CONDITIONERS*',color:'#d8433c',size:.32},{text:'*COOLING NOT INCLUDED',color:'#2b3560',size:.14}]},2)

@@ -3,8 +3,8 @@
 //
 // The people are the Valley's (city-valley-folk.mjs) with moves and clothes of their
 // own, the machines are the Valley's crews under a low sun instead of a night sky.
-import {Mason, clamp, mix} from './city-valley-kit.mjs'
-import {machines} from './city-valley-machines.mjs'
+import {Mason, clamp, ease, mix} from './city-valley-kit.mjs'
+import {machines, reachFor} from './city-valley-machines.mjs'
 import {gather, cloth} from './city-valley-folk.mjs'
 import {clips, keys} from './crowd.mjs'
 import {crown, palm} from './city-bne-gardens.mjs'
@@ -55,6 +55,9 @@ const moves={
     [.55,{...flat,handR:[0,.54,.05],handL:[.14,.42,.1]}],[.75,{...flat,handR:[.02,.52,-.12],handL:[.14,.3,.16],head:[-.7,0,0]}],
     [1,{...ground,handR:[.06,.53,.08],handL:[.1,-.4,-.1],head:[-.1,0,0]}]],{},12),
   six:still({handL:[.12,.52,.05],handR:[.12,.52,.05],head:[-.1,0,0]},{handL:[.16,.51,.05],handR:[.16,.51,.05]},2),
+  shoulder:still({handR:[.06,.12,.12],elbowR:[1,-.5,0]},{},2.4),
+  // Half way through, something passes where the head was.
+  duck:once(1,[[0,{}],[.5,{hip:[0,-.36,-.06],torso:[.95,0,0],head:[.35,0,0],handL:[-.02,.4,.12],handR:[-.02,.4,.12],footL:[.16,0,.1],footR:[.16,0,-.1]}],[1,{}]],{},12),
   given:still({handR:[.02,.53,.12],itemR:[0,1,0],head:[.04,0,0]},{},2),
   swim:{seconds:1.5,stride:1.5,frames:12,pose:u=>{ const a=TAU*u, k=.03*sin(3*a)
     return {...level(0),turn:[1.46,0,.16*sin(a)],handR:[.08,.5*cos(a),.46*sin(a)],handL:[.08,-.5*cos(a),-.46*sin(a)],
@@ -181,6 +184,31 @@ export const frame=(x,y,z,yaw=0)=>{ const c=cos(yaw), s=sin(yaw); return (u,v,w)
 // Small helpers for parts of a crew.
 export const show=(node,k)=>node.scale.setScalar(max(k,.0001))
 export const pulse=(t,a,b,c,d)=>clamp((t-a)/(b-a))*(1-clamp((t-c)/(d-c)))
+// A way through marks of [second, x, y, z] that slows down at each of them.
+export function glide(marks) {
+  const out=[0,0,0]
+  return t=>{
+    let i=0
+    while(i<marks.length-2&&marks[i+1][0]<=t)i++
+    const a=marks[i], b=marks[i+1], u=ease(a[0],b[0],t)
+    for(let k=0;k<3;k++)out[k]=mix(a[k+1],b[k+1],u)
+    return out
+  }
+}
+// How far to turn, from somewhere that faces `yaw`, to look at the lens.
+export const towards=(camera,x,z,yaw,most=1)=>{ const dx=camera.position.x-x, dz=camera.position.z-z; return max(-most,min(most,atan2(dx*cos(yaw)-dz*sin(yaw),dx*sin(yaw)+dz*cos(yaw)))) }
+// Two bones that reach for a point: elbow high like a crane, or `low` like somebody who
+// carries a plate. Both are drawn upwards from their joint, and the hand stays level.
+export function arm(crew,{on,at,a,b,low=false,upper,fore,hand}) {
+  const base=crew.joint({on,at}), top=crew.part(upper,{on:base}), front=crew.part(fore,{on:top,at:[0,a,0]}), end=crew.joint({on:front,at:[0,b,0]}), way=[0,0]
+  if(hand)crew.part(hand,{on:end})
+  return {base,end,to(x,y,z) {
+    const dx=x-at[0], dy=y-at[1], dz=z-at[2], out=hypot(dx,dz)
+    base.rotation.y=atan2(dx,dz); reachFor(a,b,out,dy,way)
+    if(low) { way[0]=2*atan2(out,dy)-way[0]; way[1]=-way[1] }
+    top.rotation.x=way[0]; front.rotation.x=way[1]; end.rotation.x=-way[0]-way[1]
+  }}
+}
 // A flat shape with some thickness, cut along its outline (anticlockwise from the front).
 export function cut(s,color,points,z,thick,side=color) {
   const b=z-thick/2, f=z+thick/2, n=points.length
@@ -366,6 +394,43 @@ export function shop(s,at,yaw,{w,d=32,h=13,wall,trim,awning=[trim,0xfff6e4],glow
   for(let i=0;i<n;i++) { const u=-a-1+(2*a+2)*i/n, v=-a-1+(2*a+2)*(i+1)/n, c=awning[i%2]; s.quad(c,u,7.2,4.6,v,7.2,4.6,v,9,.1,u,9,.1); s.quad(c,u,6.4,4.6,v,6.4,4.6,v,7.2,4.6,u,7.2,4.6) }
   s.quad(0x5a4452,-a-1,9,.05,a+1,9,.05,a+1,7.18,4.6,-a-1,7.18,4.6)
   s.at()
+}
+// The forecourts along the outside of a bend: their level by lap position, places on them
+// that look at the racers, and the asphalt itself, from `outs[0]` metres off the road.
+const between=(a,b,u)=>a.map((v,i)=>mix(v,b[i],u))
+export function forecourt(land,floors) {
+  function level(p) {
+    let i=1
+    while(i<floors.length-1&&floors[i][0]<p)i++
+    const [a,x]=floors[i-1],[b,y]=floors[i]
+    return mix(x,y,clamp((p-a)/(b-a)))
+  }
+  const tar=[0x5d5a70,0x585569], stone=[0xd2c6b8,0xc8bcae], lawn=[0x8aa853,0x7e9e4d], plain=[tar,stone,lawn,lawn], park=[tar,stone,tar,lawn]
+  return {level,
+    spot(p,out,turn=0) { const e=land.edge(p,-1,out), y=level(p)+.1; return {x:e.x,y,z:e.z,yaw:e.yaw+turn,at:frame(e.x,y,e.z,e.yaw+turn)} },
+    lay(s,from,to,n,outs,{bays=2,wall=0,cars=false}={}) {
+      const tones=cars?park:plain
+      let last
+      for(let i=0;i<=n;i++) {
+        const p=from+i*(to-from)/n, y=level(p), line=outs.map((o,j)=>{ const e=land.edge(p,-1,o); return [e.x,j?max(y-(j>2?.5:0),land.ground(e.x,e.z)+.45):e.y+.04,e.z] })
+        if(last)for(let j=0;j<outs.length-1;j++)s.face(tones[j][i%2],line[j],last[j],last[j+1],line[j+1])
+        // Bays in white paint in front of the shops.
+        if(last&&i%2&&p>bays) { const a=line[1], b=between(line[1],line[2],.3), d=between(line[1],last[1],.12), c=between(b,between(last[1],last[2],.3),.12); s.face(0xfff6e4,...[a,d,c,b].map(([x,y,z])=>[x,y+.12,z])) }
+        if(wall&&(i===0||i===n))for(let j=0;j<outs.length-1;j++) { const a=line[i?j:j+1], b=line[i?j+1:j]; s.face(0xc9b8a4,[a[0],a[1]-wall,a[2]],[b[0],b[1]-wall,b[2]],b,a) }
+        last=line
+      }
+    }}
+}
+// A sign on one or two legs, as tall as the shop next door will allow.
+export function pole(ctx,s,{x,y,z,yaw},h,w,tall,face,legs=1) {
+  const at=frame(x,y,z,yaw)
+  for(const k of legs>1?both:[0])s.beam(0xaeb6c4,at(k*w*.36,-3,-.3),at(k*w*.36,h+tall,-.3),.8,.8,false)
+  ctx.signs.add({w,h:tall,at:at(0,h+tall/2,.3),yaw,back:.6,px:20,...face})
+}
+// A round table with two stools, and a place on each of them.
+export function table(s,at,yaw,u,w,tone,clips=['eat','talk']) {
+  s.at(...at(u,0,w),yaw); s.drum(0xf6efe2,0,0,0,.4,.2,2,5,0,0); s.drum(tone,0,2,0,1.5,1.5,.22,9); for(const k of both)s.drum(tone,k*2.55,0,0,.6,.55,1.15,6,0,1); s.at()
+  return both.map((k,i)=>({at:at(u+k*2.25,0,w),yaw:yaw-k*PI/2,clip:clips[i]}))
 }
 // A shopping trolley with one loose wheel, one metre and a bit long.
 export function cart(q) {
