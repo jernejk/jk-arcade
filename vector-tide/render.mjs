@@ -16,7 +16,7 @@ import { createFX } from './fx.mjs';
 import { arches } from './relay-arches.mjs';
 import { buildFestival } from './festival-shows.mjs';
 import { landmarkCamera, pilotCamera } from './tour-camera.mjs';
-import { thin,burn } from './tune.mjs';
+import { thin,fit,burn } from './tune.mjs';
 import { Picture } from './post.mjs';
 import { light,LAMPS,SUN,SKY,shadeTint,deckSun,deckWet } from './light.mjs';
 import { Shade,solid } from './shade.mjs';
@@ -90,7 +90,7 @@ export class Visuals {
    this.extras.set(allowance(quality,this.device));this.equip();
    this.surfaces?.brief(!this.extras.count);
   }
-  this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);
+  this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);fit(h);
   this.w=w;this.h=h;c.aspect=w/h;
   // Window and visualViewport often report the same fold. Assigning the
   // canvas dimensions again clears the image, even if the size is unchanged.

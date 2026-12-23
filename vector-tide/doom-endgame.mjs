@@ -10,7 +10,7 @@ import {distantBattle} from './doom-distant-battle.mjs';
 import {battlefield,secondAt} from './war.mjs';
 import {askew,gates} from './war-scenes.mjs';
 import {cape,grass,streamers} from './finale-wind.mjs';
-import {plot,second as earthSecond,stands} from './finale-ground.mjs';
+import {plot,stands} from './finale-ground.mjs';
 import {jolt,scars,shocks} from './finale-blows.mjs';
 import {holdTheLine,lineShot} from './finale-line.mjs';
 import {marks as runnerMarks,passOn,relayShot} from './finale-relay.mjs';
@@ -528,7 +528,7 @@ const titanFade=1.858,titanGone=1.870,ashGone=1.881;
 function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
  const {bank:escarpment,ground,light,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
- const meadows=grass(escarpment,stage,course),flags=streamers(escarpment,stage,course),capes=[],shock=shocks(course,stage),earth=scars(escarpment,stage,course);
+ const meadows=grass(escarpment,stage,course),flags=streamers(escarpment,stage,course),capes=[],shock=shocks(course,stage),trodden={value:0},earth=scars(escarpment,stage,course,trodden);
  const assemble=reinforcements(k,escarpment,{stage,ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),others=answers(escarpment,stage),runaway=theBell(escarpment,stage),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
@@ -923,23 +923,26 @@ function stages(k,{group,course,scene,sky,camera}){
   restore(p);firstWave(p);
   const on=(g,a,b)=>g.visible=p>=a&&p<b;
   on(escarpment,1.329,1.889);
-  // The second of the ride. Whoever fights here keeps to it, moving picture or not.
-  const S=escarpment.visible?stage.clock.at(p):0;
+  // The second of the ride. With reduced motion every beat is one picture instead: the
+  // armies, the great ones, the gates and what is loose in the wind all stand at its second,
+  // and `there` is where the rider would be then.
+  const S=escarpment.visible?secondAt(stage,t,p):0,there=t||!escarpment.visible?p:stage.clock.when(S);
   distant.fly(p);
   if(escarpment.visible){
-   assemble(t,p,S);others(t,p,S);fly(course,p);runaway(secondAt(stage,t,p),t,p);
+   assemble(t,there,S);others(t,p,S);fly(course,p);runaway(S,t,p);
    // Whatever is loose moves in the same wind, and lies down under the same blows.
    const air=shock(S),gale=gloom(S);
    air.gust=.8*gale;
    for(const field of meadows)field.set(t,air);
    flags.set(t,1+.5*gale-.72*held(S));for(const cloth of capes)cloth.set(t);
-   // The front of light and the armies it goes over keep one second.
-   wave(secondAt(stage,t,p));
-   earthSecond.value=S;
+   trodden.value=S;
    earth.line.visible=p<1.41;earth.relay.visible=p>=1.419&&p<1.5;earth.storm.visible=p>=1.545&&p<1.615;earth.field.visible=p>=1.615&&p<1.71;
   }
   on(line,1.329,1.395);on(relay,1.381,1.509);on(hammer,1.477,1.613);
   on(field,1.556,1.708);on(snap,1.674,1.893);on(memorial,1.889,1.922);on(tree,1.91,2.044);
+  // The front of light and the armies it goes over keep one second. It hangs on the last
+  // stand, which is there a little longer than the slope.
+  if(escarpment.visible||snap.visible)wave(secondAt(stage,t,p));
   if(memorial.visible)floatRaft(t,p);
   on(threshold,1.973,2.043);keep(p);branch(p);
   veilUniform.wake.value=ramp(p,1.973,1.991)*(1-ramp(p,2.0,2.027));
@@ -954,8 +957,8 @@ function stages(k,{group,course,scene,sky,camera}){
     practical.color.set(0xffbc70);practical.intensity=seen*(104-60*high);
    }
   }
-  if(hammer.visible)storm(S,t,p,practical);
-  if(field.visible)duel(S,t,p,practical);
+  if(hammer.visible)storm(S,t,there,practical);
+  if(field.visible)duel(S,t,there,practical);
   if(snap.visible){
    // The army is gone before the wind reaches the Titan.
    const W=stage.clock.at(p);

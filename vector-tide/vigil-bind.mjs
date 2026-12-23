@@ -64,8 +64,9 @@ export function bind(kit,root,{skip=()=>false,name=root.name+' · one body'}={})
   const mesh=new T.SkinnedMesh(geometry,paints(kit)[kind]);
   mesh.name=name;mesh.castShadow=true;mesh.customDepthMaterial=depth;
   root.add(mesh);mesh.updateMatrixWorld(true);mesh.bind(skeleton,root.matrixWorld);
-  // It leaves its first pose, and its limbs reach a little further then.
-  mesh.boundingSphere=geometry.boundingSphere.clone();mesh.boundingSphere.radius*=1.4;
+  // It leaves its first pose, and its limbs reach further then: the fingers of the great hand
+  // almost twice as far. So nobody is left out of a picture who is still in it.
+  mesh.boundingSphere=geometry.boundingSphere.clone();mesh.boundingSphere.radius*=2;
   made.push(mesh);
  }
  return made;

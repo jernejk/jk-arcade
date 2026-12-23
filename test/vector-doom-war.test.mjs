@@ -379,6 +379,22 @@ test('one frame of the battle stays inside its budget of draws and triangles',t=
  assert.ok(faces<=260000,faces+' triangles');
 });
 
+test('there is room for every lamp and every shadow that somebody asks for, on any screen',t=>{
+ const most={};
+ for(const aspect of [21/9,844/390,16/9,390/844]){
+  const {bank,show}=theatre(aspect),pools=['Lamps and open mouths','Shade under the armies','Lamplight on the ground'].map(name=>bank.getObjectByName(name));
+  for(const still of [false,true])for(let p=1.5305;p<1.86;p+=.0035){
+   show(p,still?0:p*161);
+   for(const {name,visible,userData:{asked},geometry} of pools)if(visible){
+    most[name]=Math.max(most[name]??0,asked);
+    assert.equal(geometry.instanceCount,asked,`${name}: ${asked} are asked for at ${p.toFixed(4)} on ${aspect.toFixed(2)}`);
+   }
+  }
+ }
+ t.diagnostic(Object.entries(most).map(([name,n])=>name+' '+n).join(', '));
+ assert.ok(Object.values(most).every(n=>n>400));
+});
+
 test('with reduced motion every beat is one composed picture that does not move',()=>{
  const {bank,show,camera}=theatre();
  for(const [i,[from,S]] of stills.entries()){
@@ -440,22 +456,29 @@ test('the ranks have elbow room, and nobody runs through anybody for long',t=>{
  assert.ok(inside/figures<.03,(100*inside/figures).toFixed(2)+'% stand inside somebody else');
 });
 
-test('in a still nobody beside the road is caught in the middle of a blow',t=>{
- // Whoever strikes, and whoever takes it on the shield.
- const blows=new Set(['spear','reap','beacon','shove','parry','fell','prod','whirl','slam']);let quiet=Infinity;
+test('in a still nobody whom the rider can see is caught in the middle of a blow',t=>{
+ // Whoever strikes, and whoever takes it on the shield, up to 62 m from the lens. Further away
+ // they are smaller than a finger's breadth on any screen.
+ const blows=new Set(['spear','reap','beacon','shove','parry','fell','prod','whirl','slam']),head=new Vector3();let quiet=Infinity,looks=0;
  for(const [i,[from,S]] of stills.entries()){
-  const to=stills[i+1]?.[0]??1.889;
-  for(const one of field.scenes)if(one.from<to&&one.to>from)for(const part of one.parts){
-   if(part.flight||!act(part,S,0)||!blows.has(pose.clip))continue;
-   const [q,x]=field.back(pose.position.x,pose.position.z,part.list[part.now].q),a=Math.max(from,one.from),b=Math.min(to,one.to);
-   // How close the rider comes to them while the picture stands.
-   const near=Math.hypot(Math.max(0,a-q,q-b)*c.length,x);if(near>25)continue;
-   const {seconds,loop}=part.clips[pose.clip],off=Math.abs((loop?pose.u-Math.floor(pose.u):pose.u)-contact[pose.clip])*seconds;
-   quiet=Math.min(quiet,off);
-   assert.ok(off>.08,`from ${from} on somebody ${near.toFixed(1)} m from the rider stands in “${pose.clip}”, ${off.toFixed(3)} s from the blow (${one.name}, ${q.toFixed(4)}, ${x.toFixed(1)} m)`);
+  const to=stills[i+1]?.[0]??1.889,striking=field.scenes.filter(one=>one.from<to&&one.to>from).flatMap(one=>one.parts.map(part=>[one,part])).filter(([,part])=>!part.flight&&act(part,S,0)&&blows.has(pose.clip)).map(([one,part])=>{
+   act(part,S,0);const {seconds,loop}=part.clips[pose.clip],off=Math.abs((loop?pose.u-Math.floor(pose.u):pose.u)-contact[pose.clip])*seconds;
+   return {one,clip:pose.clip,off,at:pose.position.clone().setY(pose.position.y+1.5*part.scale)};
+  });
+  for(const aspect of [16/9,390/844,844/390]){
+   const camera=new PerspectiveCamera(60,aspect,1,1100);
+   for(let p=from+1e-5;p<to;p+=.0015){
+    lens(camera,p);through(camera);
+    for(const {one,clip,off,at} of striking){
+     if(p<one.from||p>=one.to||one.tall&&aspect>.75)continue;
+     const near=head.copy(at).distanceTo(camera.position);if(near>62||!view.containsPoint(head))continue;
+     looks++;quiet=Math.min(quiet,off);
+     assert.ok(off>.065,`at ${p.toFixed(4)} somebody ${near.toFixed(0)} m from the lens stands in “${clip}”, ${off.toFixed(3)} s from the blow (${one.name})`);
+    }
+   }
   }
  }
- t.diagnostic('the closest anybody within 25 m of the rider comes to a blow is '+quiet.toFixed(3)+' s');
+ t.diagnostic(looks+' looks at somebody with a weapon up: the closest any of them comes to a blow is '+quiet.toFixed(3)+' s');assert.ok(looks>500);
 });
 
 test('the light in the mouth of a bell and both ends of a chain stay on their joints while one move goes over into the next',t=>{

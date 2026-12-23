@@ -636,7 +636,7 @@ function lofty(part,S){
 }
 const cold=new T.Vector3();
 export function draw(scene,pools,S,t,camera,lens,halo,shade){
- const fine=lens*(.4+.6*tune.crowd),eye=camera.position,near=(70*fine)**2,mid=(190*fine)**2,none=(1500*lens)**2;
+ const fine=lens*(.4+.6*tune.crowd)*tune.sight,eye=camera.position,near=(70*fine)**2,mid=(190*fine)**2,none=(1500*lens)**2;
  for(let i=0;i<scene.parts.length;i++){
   const part=scene.parts[i];
   if(part.rank>=tune.crowd)continue;

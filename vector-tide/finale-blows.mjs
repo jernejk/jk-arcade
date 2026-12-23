@@ -110,4 +110,4 @@ export const trodden={
   {crown:[at.fall+.01,57.4,-1.5,8.1],n:15,high:1.7}
  ]]]]
 };
-export const scars=(parent,stage,course)=>Object.fromEntries(Object.entries(trodden).map(([id,[name,plan]])=>[id,marks(parent,stage,course,name,plan)]));
+export const scars=(parent,stage,course,second)=>Object.fromEntries(Object.entries(trodden).map(([id,[name,plan]])=>[id,marks(parent,stage,course,name,plan,second)]));

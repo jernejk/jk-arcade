@@ -87,6 +87,7 @@ void main(){
  gl_FragColor=vec4(c*k*burn,min(.85,k*.42));
  #include <colorspace_fragment>
 }`)),'A front of clear light',114);
+ mesh.material.relief=uniforms.relief.value; // so that both are released together
  parent.add(mesh);
  return {mesh,uniforms};
 }

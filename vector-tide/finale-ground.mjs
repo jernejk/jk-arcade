@@ -85,8 +85,8 @@ function plate(s,next,w,tilt){
 
 // Earth that breaks up round a fall, the furrows of somebody who is pushed, the
 // prints of heavy feet. All of it waits under the ground and comes up at its second
-// of the ride, so a seek finds what has been trodden by then, and no more.
-export const second={value:0};
+// of the ride (`second`, one for each battle), so a seek finds what has been trodden by
+// then, and no more.
 const rising=[
  ['vertexShader','void main() {','attribute vec2 rise;uniform float earthSecond;\nvoid main() {'],
  ['vertexShader','#include <begin_vertex>',`#include <begin_vertex>
@@ -95,7 +95,7 @@ const broken={top:[0x6d5a65,0x5f4e59,0x77636b],face:[0x3b303c,0x352a34,0x45363f]
 // `plan`: [[stand, list], …], one draw for all of them. In a list: {crown:[second,x,z,
 // radius],n,high}, {furrow:[x,z,x,z],when:u=>second,w} and {print:[second,x,z,turn],w,l},
 // in metres of the stand's own frame.
-export function marks(parent,stage,course,name,plan){
+export function marks(parent,stage,course,name,plan,second){
  const s=new Section(),rise=[],a=new T.Vector3();let place,next;
  const at=(x,y,z)=>place.world(x,place.height(x,z)+y,z,a).toArray();
  // Everything drawn in `draw` comes up together.

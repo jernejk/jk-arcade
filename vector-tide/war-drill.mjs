@@ -109,10 +109,11 @@ export function drill(stage){
   }
   return bouts;
  }
- // Two at it, over and over, on the wall clock. For the slopes behind.
+ // Two at it, over and over, on the wall clock. For the slopes behind. When that clock stands
+ // still, none of them stands there in the middle of a blow.
  const pairs=[['fell','parry'],['toll','spear'],['whirl','parry'],['toll','reap'],['prod','parry'],['toll','beacon']];
  function duel(q,x,face,n,seed,scale=size){
-  const next=rand(seed),f=stage.frame(q,x,face),beat=1.5+.4*next(),phase=next(),[c,w]=pairs[n%pairs.length];
+  const next=rand(seed),f=stage.frame(q,x,face),beat=1.5+.4*next(),phase=.2+.6*next(),[c,w]=pairs[n%pairs.length];
   const a=stage.add('ferry',n%3===1?'wardens':'poles',floor(next()*12),q,x,f.yaw,scale),b=stage.add('choir',c==='whirl'?'chains':'forks',floor(next()*12),...f.at(apart*.98),[q,x],scale);
   a.idle(-99,w,{u:phase+contact[w],rate:a.clips[w].seconds/beat});b.idle(-99,c,{u:phase+contact[c],rate:b.clips[c].seconds/beat});
   a.rank=b.rank=a.seed;a.mate=b;b.mate=a;

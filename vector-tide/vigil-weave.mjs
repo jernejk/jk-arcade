@@ -136,7 +136,7 @@ void main(){float y=.5+.5*at.y,f=max(0.,1.-abs(at.x)),a=f*f*y*y*k;vec3 c=mix(vec
  return {group,set(S){
   const live=S>list[0].on-fly&&S<list.at(-1).down+5;
   group.visible=live;
-  if(!live)return;
+  if(!live){there.length=0;return}
   uniforms.S.value=S;mesh.visible=list.some(o=>S>o.on-.5&&S<o.on+2.4);trail.visible=list.some(o=>S>o.on-fly&&S<o.on+.35);
   // Its shadow gathers under the place before it hits, jumps with it, rolls away with it
   // and goes over the edge.
@@ -150,7 +150,7 @@ void main(){float y=.5+.5*at.y,f=max(0.,1.-abs(at.x)),a=f*f*y*y*k;vec3 c=mix(vec
    if(!at(o,S,pose.position))continue;
    pose.quaternion.setFromAxisAngle(o.axis,turned(o,S));pose.scale.setScalar(bulk*o.size);pose.updateMatrix();rock.setMatrixAt(n,pose.matrix);there[n++]=i;
   }
-  rock.count=n;rock.visible=n>0;rock.instanceMatrix.needsUpdate=true;
+  there.length=rock.count=n;rock.visible=n>0;rock.instanceMatrix.needsUpdate=true;
  }};
 }
 // A strip cut into eight across, so that the tail can follow the bend of the way.

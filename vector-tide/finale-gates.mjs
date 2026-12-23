@@ -81,7 +81,8 @@ float shut(vec2 p){
  float r=length(p),rim=r-1.;
  if(look<.5)return r-open;
  if(look<1.5)return max(rim,1.03-2.08*open-p.y);
- if(look<2.5)return max(rim,(fract(atan(p.x,p.y)/6.2831853+1.)-1.02*open)*max(r,.05)*5.);
+ // Its very middle, where whatever flies in front of the gate asks, has no direction.
+ if(look<2.5){vec2 q=r>1e-4?p:vec2(0.,1.);return max(rim,(fract(atan(q.x,q.y)/6.2831853+1.)-1.02*open)*max(r,.05)*5.);}
  if(look<3.5){vec2 q=vec2(p.x+p.y*.57,p.y*1.15)*2.6,c=floor(q);c+=vec2(0.,step(1.,fract(q.x)+fract(q.y))*.5);return max(rim,(hash(c+7.)*.92-open)*.5);}
  return max(rim,abs(p.x)-1.03*open);
 }`;

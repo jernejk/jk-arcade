@@ -23,6 +23,8 @@ import {rand} from '../vector-tide/tracks.mjs';
 import {act,pose} from '../vector-tide/war-field.mjs';
 import {battleground} from '../vector-tide/war-ground.mjs';
 import {raise} from '../vector-tide/war.mjs';
+import {harbours,outward} from '../vector-tide/finale-harbours.mjs';
+import {askew,gates,stills} from '../vector-tide/war-scenes.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 
 const course=createDoomVisit(),length=course.length,ground=battleground(course),field=raise(ground,length),{clock}=field;
@@ -97,14 +99,14 @@ test('a ride, a jump and a step back all find the great ones, their light and th
   else if(!(Math.abs(a-b)<1e-8))assert.deepEqual(a,b,what);
  };
  const alike=(p,then,what)=>{const now=picture(p);assert.deepEqual(Object.keys(now),Object.keys(then),what);for(const key of Object.keys(then))same(now[key],then[key],what+': '+key)};
- const marks=[1.34,1.3515,1.359,1.375,1.388,1.405,1.426,1.4505,1.4655,1.478,1.5276,1.561,1.5745,1.5876,1.598,1.627,1.6355,1.6485,1.6545,1.666,1.7015,1.7365,1.763,1.781,1.8075,1.826,1.843,1.8472,1.851,1.8605,1.868,1.8785,1.887],first=new Map(),stills=new Map();let parts=0;
+ const marks=[1.34,1.3515,1.359,1.375,1.388,1.405,1.426,1.4505,1.4655,1.478,1.5276,1.561,1.5745,1.5876,1.598,1.627,1.6355,1.6485,1.6545,1.666,1.7015,1.7365,1.763,1.781,1.8075,1.826,1.843,1.8472,1.851,1.8605,1.868,1.8785,1.887,1.8905],first=new Map(),stills=new Map();let parts=0;
  for(let i=1320,j=0;i<=1895;i++){
   while(j<marks.length&&marks[j]<=i/1000){show(marks[j]);first.set(marks[j],picture(marks[j]));j++}
   show(i/1000);
  }
  for(const p of marks)parts+=Object.keys(first.get(p)).length;
  for(const p of marks)if(marks.indexOf(p)%4===1){show(p,0);stills.set(p,picture(p))}
- for(const p of [1.887,1.561,1.8472,1.34,1.6545,1.426,1.763,1.5876,1.3515,1.868,1.627,1.843,1.478,1.8075,1.375,1.6485]){show(p);alike(p,first.get(p),'jump to '+p)}
+ for(const p of [1.887,1.561,1.8472,1.8905,1.34,1.851,1.8905,1.6545,1.426,1.763,1.5876,1.3515,1.868,1.627,1.843,1.478,1.8075,1.375,1.6485]){show(p);alike(p,first.get(p),'jump to '+p)}
  for(let i=1895,j=marks.length-1;i>=1320;i-=2){
   while(j>=0&&marks[j]>=i/1000){show(marks[j]);alike(marks[j],first.get(marks[j]),'back to '+marks[j]);j--}
   show(i/1000);
@@ -180,6 +182,9 @@ const fighters=[
  [hammer,'catch',37,46.4,[at.caught,at.caught+.45]],
  [holds,'Hulk holds the line',47.15,54.9,[at.ram+.02,49.1],[at.shove,50.12]],[holds,'Thanos held back',47.15,at.lift,[at.shove+.02,50.22]],[holds,'Rhodey · War Machine covers Hulk',47.15,54.9]
 ];
+// Every opening that somebody comes through: whose it is, where, how big, what is seen in it,
+// and which way it looks.
+const doors=[...gates.map(([q,x,r],i)=>[i,field.flat(q,x,new Vector3()),r,'The other side',field.facing(q,x,askew)]),...harbours.map(h=>[h.name,field.flat(h.at,h.x,new Vector3()),h.r,h.name,outward(field,h)])];
 const feetOf=(site,name)=>{const figure=find(name,site);return name==='catch'?booted(figure):boots(figure)};
 
 test('the great ones plant their feet: a sole on the ground stays where it was put, and none goes into it',t=>{
@@ -415,16 +420,34 @@ test('only riders who want it feel the blows in the lens, and never for long',t=
  for(const S of [at.landing,at.shield,at.answer,at.punch,at.snap].map(S=>S+1.45))assert.deepEqual({...jolt(S)},{x:0,y:0});
 });
 
-test('with reduced motion every beat shows the same people in the same place',t=>{
- let most=0,who='';const named=[[line,'Thanos descends'],[line,'Captain America holds the line'],[line,'Thor with Stormbreaker'],[relay,'Valkyrie'],[relay,'Wanda'],[relay,'Captain Marvel'],[relay,'Shuri'],[relay,'The stones change hands'],[hammer,'catch'],[hammer,'Mjolnir comes to Steve'],[holds,'Hulk holds the line'],[holds,'Thanos held back'],[holds,'Rhodey · War Machine covers Hulk'],[snap,'Tony’s approach'],[snap,'Thanos after Tony’s snap']].map(([site,name])=>[find(site),find(name,site)]);
- for(let p=1.331;p<1.888;p+=.004){
-  show(p,4.4);const then=named.map(([stand,node])=>seen(node)&&seen(stand)?world(node):null);
-  show(p,0);for(const [i,[stand,node]] of named.entries()){
-   assert.equal(seen(node)&&seen(stand),!!then[i],node.name+' at '+p.toFixed(3));if(!then[i])continue;
-   const d=world(node).distanceTo(then[i]);if(d>most){most=d;who=node.name+' at '+p.toFixed(3)}
+test('with reduced motion the great ones, the gates and the armies stand at one second, and nobody hangs in the air',t=>{
+ // It is a second of the ride in full motion, so what it shows is a picture that belongs together.
+ const named=[[line,'Thanos descends'],[line,'Captain America holds the line'],[line,'Thor with Stormbreaker'],[relay,'Valkyrie'],[relay,'Wanda'],[relay,'Captain Marvel'],[relay,'Shuri'],[relay,'The stones change hands'],[hammer,'catch'],[hammer,'Mjolnir comes to Steve'],[holds,'Hulk holds the line'],[holds,'Thanos held back'],[holds,'Rhodey · War Machine covers Hulk']];
+ let looks=0,most=0,low=0,through=0;
+ for(const [i,[from,S]] of stills.entries()){
+  const to=stills[i+1]?.[0]??1.889;
+  // Whoever leaps, and whoever is thrown over a shoulder, is on the ground before or after it.
+  assert.ok(!(from<1.381&&S>at.leap&&S<at.landing)&&!(S>at.lift&&S<at.fall+.1),'somebody hangs in the air at '+S);
+  for(const p of [from+.0002,(from+to)/2,to-.0002]){
+   show(p,0);const here=named.filter(([site,name])=>seen(find(name,site))),places=here.map(([site,name])=>world(find(name,site)));
+   for(const [site,name,a,b] of fighters)if(S>a&&S<b&&seen(find(name,site))){
+    const under=Math.min(...soles(find(site),feetOf(site,name)).map(foot=>foot.low));low=Math.max(low,Math.abs(under));looks++;
+    assert.ok(Math.abs(under)<.12,`${name} stands ${under.toFixed(2)} m above the ground at ${p.toFixed(4)}`);
+   }
+   // Whoever has just stepped over the sill of a gate has it wide open behind them.
+   for(const [gate,place,r,node,yaw] of doors){
+    const out=()=>(pose.position.x-place.x)*Math.sin(yaw)+(pose.position.z-place.z)*Math.cos(yaw);
+    const near=field.scenes.filter(one=>p>=one.from&&p<one.to).flatMap(one=>one.parts).filter(part=>part.gate===gate&&S>part.born&&act(part,S,0)&&out()>0&&out()<9);
+    if(!near.length)continue;
+    through+=near.length;const light=find(node);
+    assert.ok(seen(light)&&light.material.uniforms.open.value>.9&&Math.hypot(world(light).x-place.x,world(light).z-place.z)<2,`${near.length} come through “${gate}” at ${p.toFixed(4)}, and it is shut`);
+   }
+   strike(S);
+   for(const [n,[site,name]] of here.entries()){const node=find(name,site);if(!seen(node))continue;const d=world(node).distanceTo(places[n]);most=Math.max(most,d);assert.ok(d<.15,`${name} stands ${d.toFixed(2)} m from where they are at second ${S}`)}
   }
  }
- t.diagnostic('nobody stands more than '+most.toFixed(2)+' m from where they are in full motion ('+who+')');assert.ok(most<.6);
+ t.diagnostic(looks+' looks at feet, at most '+low.toFixed(2)+' m off the ground; '+through+' just through an open gate; nobody more than '+most.toFixed(2)+' m from the picture in full motion');
+ assert.ok(looks>40&&through>10);
 });
 
 test('the ground hides nobody’s face while the lens is there to look at it',t=>{
@@ -449,4 +472,10 @@ test('the ground hides nobody’s face while the lens is there to look at it',t=
   assert.ok(lost<=.04*n,`the ground hides ${name} in ${lost} of ${n} pictures on ${aspect.toFixed(2)}`);
  }
  t.diagnostic(hidden+' of '+looks+' looks are blocked'+(notes.length?': '+notes.join(', '):''));
+});
+
+test('two battles on one page keep their own clock for what is trodden into the earth',()=>{
+ const other=new Group(),move=course.scenery({course,group:other,camera:new PerspectiveCamera(60,16/9,1,1100),random:rand(course.seed)}),second=root=>read(root.getObjectByName('Earth broken on the line').material).earthSecond.value;
+ show(1.64);const mine=second(group);move(1.7,1/60,{s:1.34*length});
+ assert.equal(second(group),mine);assert.ok(Math.abs(second(other)-clock.at(1.34))<1e-9);
 });

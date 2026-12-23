@@ -13,14 +13,20 @@ export const glowValue = { value:1 }
 // how strong they may be to bloom and still keep their colour.
 export const flareValue = { value:1 }
 
-// The share of a crowd that is drawn, from 0 to 1. Crowds apply it themselves
+// crowd: the share of a crowd that is drawn, from 0 to 1. Crowds apply it themselves
 // and keep the figures that were put first, so put the important ones first.
-export const tune = { crowd:1 }
+// sight: how much of a small thing can be seen, 1 on a desk and less in a low picture,
+// such as that of a phone on its side. Whoever is far away gets a simpler body sooner.
+export const tune = { crowd:1, sight:1 }
 
 export function burn(value, exposure = 1) {
   glow.setScalar(value)
   glowValue.value = value
   flareValue.value = (1 + (value - 1) * .25) * exposure ** (-1 / 2.4)
+}
+// How many points high the picture is.
+export function fit(height) {
+  tune.sight = Math.max(.6, Math.min(1, height / 720))
 }
 export function thin(quality) {
   tune.crowd = quality === 'saver' ? .4 : quality === 'low' ? .6 : 1

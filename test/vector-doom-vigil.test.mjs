@@ -451,11 +451,14 @@ test('the alarm runs up the valley ahead of the rider, and nobody runs before it
 });
 
 test('four stones hit the woven shield from outside, over the rider, and roll into the fields',t=>{
- const stage=theatre(),mesh=stage.find('Bell stones'),m4=new Matrix4(),v=new Vector3(),d=new Vector3(),flat=new Vector3(),notes=[];
+ const stage=theatre(),seenBy=node=>{for(let o=node;o;o=o.parent)if(!o.visible)return false;return true},mesh=stage.find('Bell stones'),m4=new Matrix4(),v=new Vector3(),d=new Vector3(),flat=new Vector3(),notes=[];
  for(const [i,[q,at,,size]] of blows.entries()){
-  let least=Infinity,seen=0;
+  let least=Infinity,seen=0,looks=0;
   for(let S=at-1.65;S<at+4;S+=.05){
-   stage.show(clock.when(S));mesh.getMatrixAt(mesh.userData.there.indexOf(i),m4);v.setFromMatrixPosition(m4);
+   stage.show(clock.when(S));const {there}=mesh.userData,n=there.indexOf(i);
+   assert.equal(there.length,seenBy(mesh)?mesh.count:0,'the list names who is there, and nobody else');
+   if(n<0)continue;
+   looks++;mesh.getMatrixAt(n,m4);v.setFromMatrixPosition(m4);
    const [q1]=field.back(v.x,v.z,q,flat),road=c.point(q1);d.subVectors(v,road.p);
    const a=d.dot(road.right)/23,b=(d.dot(road.up)-17)/14,out=b>0?Math.hypot(a,b):Math.abs(a);
    least=Math.min(least,out);
@@ -464,11 +467,28 @@ test('four stones hit the woven shield from outside, over the rider, and roll in
   const [,x]=field.back(v.x,v.z,q,flat);
   ground.place(q+.0012,x,flat);
   notes.push(`${least.toFixed(3)} of the arc, ${seen} of 12 frames in view, ends ${Math.abs(x).toFixed(0)} m out, ${(v.y-flat.y).toFixed(1)} m high`);
-  assert.ok(least>1,'stone '+i+' comes through the shield: '+least);
+  assert.ok(looks>60,'stone '+i+' is there for '+looks+' looks');assert.ok(least>1,'stone '+i+' comes through the shield: '+least);
   assert.ok(Math.abs(x)>30&&Math.abs(v.y-flat.y)<1.5*size+.6,'stone '+i+' ends on the ground: '+notes.at(-1));
   assert.ok(seen>=6,'the rider sees stone '+i+' hit: '+notes.at(-1));
  }
  t.diagnostic(notes.join(' · '));
+ // Whoever goes back to before the first of them finds none.
+ stage.show(clock.when(blows[0][1]-5));assert.equal(mesh.userData.there.length,0);
+});
+
+test('a figure made of one piece never reaches out of the ball that decides whether it is drawn',t=>{
+ const stage=theatre(),hands=[],v=new Vector3();let looks=0,most=0;
+ stage.group.traverse(o=>{if(o.isSkinnedMesh&&/Gauntlet|Panther|Dora|Outrider/.test(o.name))hands.push(o)});
+ assert.ok(hands.length>=6);
+ for(let p=.47;p<.64;p+=.0045){
+  stage.show(p);stage.group.updateMatrixWorld(true);
+  for(const o of hands){
+   let seen=true;for(let k=o;k;k=k.parent)seen&&=k.visible;if(!seen)continue;
+   o.skeleton.update();looks++;
+   for(let i=0;i<o.geometry.attributes.position.count;i+=3){const far=o.getVertexPosition(i,v).distanceTo(o.boundingSphere.center)/o.boundingSphere.radius;most=Math.max(most,far);assert.ok(far<1,`${o.name} reaches ${far.toFixed(2)} times as far at ${p.toFixed(4)}`)}
+  }
+ }
+ t.diagnostic(looks+' looks, at most '+(100*most).toFixed(0)+'% of the way to its edge');assert.ok(looks>30&&most>.8);
 });
 
 // The ships were here before the fields, and they go by the distance. What the ground does has

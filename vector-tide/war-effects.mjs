@@ -445,10 +445,10 @@ function flock(parent,count,keys,paint,name,order){
  geometry.index=quad.index;geometry.setAttribute('position',quad.attributes.position);
  const lists=keys.map(key=>{const a=new T.InstancedBufferAttribute(new Float32Array(count*4),4);a.setUsage(T.DynamicDrawUsage);geometry.setAttribute(key,a);return a});
  const mesh=unseen(new T.Mesh(geometry,paint));mesh.name=name;mesh.renderOrder=order;mesh.visible=false;parent.add(mesh);
- let n=0;
- return {mesh,begin(){n=0},
-  put(a,b,c,d,e,f,g,h){if(n>=count)return;lists[0].setXYZW(n,a,b,c,d);lists[1].setXYZW(n,e,f,g,h);n++},
-  end(){mesh.visible=n>0;geometry.instanceCount=n;if(n)for(const a of lists){a.clearUpdateRanges();a.addUpdateRange(0,n*4);a.needsUpdate=true}}};
+ let n=0,asked=0;
+ return {mesh,begin(){n=asked=0},
+  put(a,b,c,d,e,f,g,h){asked++;if(n>=count)return;lists[0].setXYZW(n,a,b,c,d);lists[1].setXYZW(n,e,f,g,h);n++},
+  end(){mesh.userData.asked=asked;mesh.visible=n>0;geometry.instanceCount=n;if(n)for(const a of lists){a.clearUpdateRanges();a.addUpdateRange(0,n*4);a.needsUpdate=true}}};
 }
 // A soft light round every lamp and every open mouth. Far away it never gets
 // smaller than a point, so a whole army still reads as lights at night. Lamps
@@ -558,9 +558,12 @@ export function enlight(material,light){
 
 // --- all of it -----------------------------------------------------------------------
 
+// Room for everybody who may ask for a light or a shadow in one picture, on the widest
+// screen as well. `asked` in their `userData` says how many did.
+const room={lamps:1700,shade:720,circles:720};
 export function effects(parent,stage,light,practical){
- const uniforms=weather(),paints=[dustPaint(uniforms,light),glowPaint(uniforms),stone(uniforms)],halos=flock(parent,1300,['spot','tone'],lampPaint(uniforms),'Lamps and open mouths',111),
-  shades=flock(parent,460,['spot','tone'],shadePaint(uniforms),'Shade under the armies',90),circles=flock(parent,320,['spot','tone'],lightPaint(uniforms),'Lamplight on the ground',89),chain=links(parent,96);
+ const uniforms=weather(),paints=[dustPaint(uniforms,light),glowPaint(uniforms),stone(uniforms)],halos=flock(parent,room.lamps,['spot','tone'],lampPaint(uniforms),'Lamps and open mouths',111),
+  shades=flock(parent,room.shade,['spot','tone'],shadePaint(uniforms),'Shade under the armies',90),circles=flock(parent,room.circles,['spot','tone'],lightPaint(uniforms),'Lamplight on the ground',89),chain=links(parent,96);
  for(const [i,scene] of stage.scenes.entries()){
   const kitchen=new Kitchen(stage,901+i*77);
   for(const e of scene.events)kitchen.cook(e);

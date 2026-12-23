@@ -277,34 +277,40 @@ export function road(scene,c){
  const frames=Array.from({length:count+1},(_,i)=>c.at(i*L/count));
  const group=new T.Group();scene.add(group);
  const accent=new C(c.accent),night=c.night;
+ // In one piece, the rails of a whole lap would be part of every picture. In lengths like
+ // these, only the ones ahead are.
+ const lengths=Math.max(1,Math.round(L/400));
  function stripe(x1,y1,x2,y2,color,surface=false){
-  const pts=[],idx=[],uv=[],colors=[];
-  for(let i=0;i<=count;i++){
-   const f=frames[i];
-   for(const [x,y] of [[x1,y1],[x2,y2]]){
-    const w=f.width*.5;
-    const pt=f.p.clone().addScaledVector(f.right,x*w/13).addScaledVector(f.up,y);
-    pts.push(pt.x,pt.y,pt.z);
-    const shade=typeof color==='function'?color(i,x):color;
-    colors.push(shade.r,shade.g,shade.b);
-    uv.push(x===x1?0:1,i/count*repeat);
+  const pieces=surface?1:lengths;let position;
+  for(let piece=0;piece<pieces;piece++){
+   const from=Math.round(piece*count/pieces),to=Math.round((piece+1)*count/pieces),pts=[],idx=[],uv=[],colors=[];
+   for(let i=from;i<=to;i++){
+    const f=frames[i];
+    for(const [x,y] of [[x1,y1],[x2,y2]]){
+     const w=f.width*.5;
+     const pt=f.p.clone().addScaledVector(f.right,x*w/13).addScaledVector(f.up,y);
+     pts.push(pt.x,pt.y,pt.z);
+     const shade=typeof color==='function'?color(i,x):color;
+     colors.push(shade.r,shade.g,shade.b);
+     uv.push(x===x1?0:1,i/count*repeat);
+    }
+    if(i>from){const n=(i-from)*2;idx.push(n-2,n-1,n,n,n-1,n+1)}
    }
-   if(i){const n=i*2;idx.push(n-2,n-1,n,n,n-1,n+1)}
+   const geo=new T.BufferGeometry().setIndex(idx);
+   geo.setAttribute('position',position=new T.Float32BufferAttribute(pts,3));
+   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   if(surface){
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    const lanes=laneData(pts,count);
+    for(const name in lanes)geo.setAttribute(name,new T.BufferAttribute(lanes[name],3));
+   }
+   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
+   // The shared shaders in light.mjs treat the deck as a road, not as a sign. A piece of
+   // it covers this much of the picture, and so does a metre. One lap is this many pictures.
+   if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2),LANE_PIECE:(repeat/count).toFixed(7),LANE_METRE:(repeat/L).toFixed(7),LANE_LAP:repeat.toFixed(1)}}
+   group.add(mesh);
   }
-  const geo=new T.BufferGeometry().setIndex(idx);
-  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  if(surface){
-   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-   const lanes=laneData(pts,count);
-   for(const name in lanes)geo.setAttribute(name,new T.BufferAttribute(lanes[name],3));
-  }
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
-  // The shared shaders in light.mjs treat the deck as a road, not as a sign. A piece of
-  // it covers this much of the picture, and so does a metre. One lap is this many pictures.
-  if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2),LANE_PIECE:(repeat/count).toFixed(7),LANE_METRE:(repeat/L).toFixed(7),LANE_LAP:repeat.toFixed(1)}}
-  group.add(mesh);
-  return geo.attributes.position;
+  return position;
  }
  const spectral=(i,x)=>new C().setHSL((i/count*6+x*.018+1)%1,.86,.56);
  // Lift the seven colours on the long straight up to the gates. Use the
@@ -369,9 +375,10 @@ export function dispose(root){
  const seen=new Set();
  function release(v){if(v&&!seen.has(v)){v.dispose?.();seen.add(v)}}
  root.traverse(o=>{
-  release(o.geometry);release(o.isInstancedMesh?o:null);
-  // What several scenes share, such as the plain depth materials, has a dispose() that
-  // does nothing.
+  release(o.geometry);release(o.isInstancedMesh?o:null);release(o.skeleton);
+  // A picture goes with the material that has it as a field of its own. One that is only
+  // named in a list of uniforms may belong to somebody else and stays. What several
+  // scenes share, such as the plain depth materials, has a dispose() that does nothing.
   for(const m of [o.material,o.customDepthMaterial].flat())if(m){
    for(const key of Object.keys(m))if(m[key]?.isTexture)release(m[key]);
    release(m);
