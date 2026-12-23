@@ -665,7 +665,7 @@ test('Time Cup, Tide FM, Hard and the passport survive touch and folding in '+en
  await tap('another');await tap('skip');await tap('back');await tap('back');
  await p.reload();await button('start').waitFor();
  await tap('records');
- assert.match(await button('album').textContent(),/1 \/ 24/);
+ assert.match(await button('album').textContent(),/1 \/ 25/);
  assert.deepEqual(errors,[]);
 });
 
@@ -940,7 +940,7 @@ test('Waterways stop links, postcard export, folding and Saver in '+engine,optio
  assert.equal(bytes.subarray(1,4).toString(),'PNG');
  assert.ok(bytes.readUInt32BE(16)>382&&bytes.readUInt32BE(20)>580);
  await tap('back');await tap('destinations');await tap('rivers');
- assert.equal(await p.locator('[data-action^="river-"]').count(),22);
+ assert.equal(await p.locator('[data-action^="river-"]').count(),23);
  await tap('river-5');
  assert.match(await button('stops').textContent(),/Gregorjevo/);
  assert.equal(p.url(),base+'#tour-celje-reverse/gregorjevo');

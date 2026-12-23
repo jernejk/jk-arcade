@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '281993cc1394e0ccdea4f484'
+const appVersion = 'c14528996cdf03ad6f130077'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -584,8 +584,8 @@ const appHashes = {
   "controls.css": "f20902cc11c63cd09d3291e838c3cdde",
   "controls.mjs": "339596029f5e5e3ffb4bc0a7b97f4031",
   "converge-ground.mjs": "490c049e06dfda8ae4a61a4d142ab482",
-  "converge-plans.mjs": "1270f9c7cfa9edf0033c521aa5c4b4d2",
-  "converge-sky.mjs": "f7cf123733f8d0d0dc1accc4c7b030a1",
+  "converge-plans.mjs": "f48bcb76bfacd9e03ea82361c1516a83",
+  "converge-sky.mjs": "10410b11ee0230e03a87cc015bc504fc",
   "crowd.mjs": "f71cae816d4d173bf35c6c9810ce1751",
   "doom-ascent.mjs": "80a8c3fee875b4860de721f42c70d179",
   "doom-battleworld-assembly.mjs": "0c7c33ef82c8250569252990e692c21a",
@@ -756,7 +756,7 @@ const appHashes = {
   "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
   "place-air.mjs": "1f17c7a6bc89a8ee9e18026a5d77473e",
   "place-airfield.mjs": "33fb487ec23da549a3ec3e83e8008c4d",
-  "place-avenue.mjs": "2c646e3ec20e9f5956726b3572d3c7d6",
+  "place-avenue.mjs": "d3221d1a34c1e3abd7e04b5a56ddc18d",
   "place-beasts.mjs": "7696c0b9dc5ebb0cb0ea47708297eb3b",
   "place-bind.mjs": "8d0a42080ae1aa6880f3ef3e9225f098",
   "place-clash.mjs": "5670d96a6d32b007fdc5fd18a3e76606",
@@ -771,8 +771,8 @@ const appHashes = {
   "place-lights.mjs": "1527df1ae3ef9926d9e6fd82db3147f6",
   "place-muster.mjs": "dd483ecddda0e72b27fcb5b03a0dd8b9",
   "place-props.mjs": "9e3632df6294cc19d9d66c6b70bb7daf",
-  "place-quiet.mjs": "75264e4377ce501b13ea3c19609a4489",
-  "place-river.mjs": "356ffeb029fbbb3b60db260f42a9aa74",
+  "place-quiet.mjs": "746a87fdac7470b5c29fe773152e78e3",
+  "place-river.mjs": "efe6538fd0005eef92528fca03fc3e66",
   "place-road.mjs": "774d30ced91300cd6d22e18911846ee0",
   "place-whirls.mjs": "d0c60ec49b60c701fb7df00d4058ade2",
   "place-wings.mjs": "9ed75f6dd860e8be9278e0a97b250228",
@@ -786,8 +786,8 @@ const appHashes = {
   "realm-farewell.mjs": "f1b9f5a5273870fc885a734e6481c32d",
   "realm-folk.mjs": "ebb8b23b4feff550b4020f438e1685c4",
   "realm-kit.mjs": "737f2ea815bff94fa759085a94a9e172",
-  "realm-paper.mjs": "71f3c6406030a6b798a2c4648fdb7f47",
-  "realm-seams.mjs": "8a85658987fa33538093d42dde09648b",
+  "realm-paper.mjs": "350198951546d26eabf24e152e415f61",
+  "realm-seams.mjs": "21733a25c560f21abeb583762440e69b",
   "realm-throne.mjs": "ba62e5afaf79d4770173d8df71ccfe5e",
   "realm-towns.mjs": "52158cd7697bade5183e6b995967de62",
   "realm-under.mjs": "0dcc7588bcc5cd617972ce65b4fb2ade",
@@ -837,8 +837,8 @@ const appHashes = {
   "vehicle.mjs": "84a8c8cf177bf9e37d587ae9e7850cf6",
   "veil.mjs": "5e005b2b60b066b391c83a34f3bf575a",
   "vigil-bind.mjs": "10b8ff316c1122d5b7c65ba05ee080cf",
-  "vigil-cast.mjs": "a8bd9c597a5cad8161e1ad8243c0c4a3",
-  "vigil-field.mjs": "8a73460964f269df116862a3432adbf3",
+  "vigil-cast.mjs": "525902ec6c30d5919cbe3e919c3340a2",
+  "vigil-field.mjs": "0238967820b06be74ef052bb1bcad2c3",
   "vigil-gate.mjs": "7d1254a96e134ea3cec3465aea6d39f1",
   "vigil-landing.mjs": "ae4a3a6b2b2d2cb2dc5a8a8fca76d109",
   "vigil-rest.mjs": "fb053df257e29d63d0611175a45c7083",
