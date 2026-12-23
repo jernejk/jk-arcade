@@ -365,7 +365,7 @@ export function brunswick(ctx) {
   pavement(ctx,lamps)
   crowds(ctx)
 
-  const crew=machines(ctx.group,{name:'Valley neon',reach:[0,level+24,-228,210],size:28500,key:[1.2,1.06,.94],fill:[.5,.44,.48]}), poses=shops.map(({act,side,x,z})=>acts[act](crew,crew.joint({at:[side*(x-wing),level+hang+2.3,z]})))
+  const crew=machines(ctx.group,{name:'Valley neon',size:28500,key:[1.2,1.06,.94],fill:[.5,.44,.48]}), poses=shops.map(({act,side,x,z})=>acts[act](crew,crew.joint({at:[side*(x-wing),level+hang+2.3,z]})))
   crew.finish()
   // Each act rests while nobody is near enough to see it move.
   stage(ctx,{at:[0,level,-228],near:330,far:640,cast:[crew],act(t) { for(const pose of poses)pose(t) }})

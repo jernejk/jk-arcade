@@ -10,6 +10,7 @@
 //   tiles, tube, ball    a floor that can hold a pool of light, bent neon, round things
 import * as T from './three.mjs'
 import { TAU } from './city-geometry.mjs'
+import { tune } from './tune.mjs'
 
 const { sin, cos, sqrt, abs, max, min } = Math
 const palette=new Map()
@@ -367,25 +368,37 @@ export function pools(lamps,shade) {
 // Where the lens is and which way it looks. The street is long, and half of it
 // is always behind the ship: whatever has `passed` need not be drawn. A lens
 // that has never been turned belongs to a test, which wants to see everything.
-const lens={x:0,y:0,z:0,u:0,v:0,w:0}
-function through({position:p,quaternion:{x,y,z,w}}) {
+const lens={x:0,y:0,z:0,u:0,v:0,w:0,spare:10}
+const steps=(v,n)=>Math.round(v*n)/n
+function through({position:p,quaternion:{x,y,z,w}},rough) {
   const still=w===1
   lens.x=p.x; lens.y=p.y; lens.z=p.z
   lens.u=still?0:-2*(x*z+w*y); lens.v=still?0:-2*(y*z-w*x); lens.w=still?0:2*(x*x+y*y)-1
+  // Ten metres to spare keep the shadows of those who have just gone by.
+  lens.spare=10
+  if(!rough)return
+  // A far scene is seen by a lens that moves in steps of 12 metres and 7 degrees. It
+  // stands up to ten metres beside the real one and turns a little away from it, so
+  // it needs more to spare: nobody the real one sees may be missing.
+  lens.x=steps(p.x,1/12); lens.y=steps(p.y,1/12); lens.z=steps(p.z,1/12)
+  lens.u=steps(lens.u,8); lens.v=steps(lens.v,8); lens.w=steps(lens.w,8)
+  lens.spare=120
 }
-// Ten metres to spare keep the shadows of those who have just gone by.
-export const passed=(x,y,z,size=0)=>(x-lens.x)*lens.u+(y-lens.y)*lens.v+(z-lens.z)*lens.w<-size-10
+export const passed=(x,y,z,size=0)=>(x-lens.x)*lens.u+(y-lens.y)*lens.v+(z-lens.z)*lens.w<-size-lens.spare
 export const within=(x,z,reach)=>(x-lens.x)**2+(z-lens.z)**2<reach*reach
 
 // A scene of people or machines keeps time only as well as anyone can see it:
 // every frame near the lens, five times a second far off, and not at all once
-// the haze has it. The pose stays a function of the time and the lens alone,
-// so a paused photo from any place shows the same frame.
+// the haze has it. What it shows is a function of the time, the lens and how many
+// people this device can carry, and of nothing that came before: a photo from any
+// place shows the same frame. `act` gets the time, the distance and the lens.
+const ask=new Float64Array(9)
 export function stage(ctx,{at:[x,y,z],near=260,far=470,shade=150,cast=[],act}) {
-  const eye=new T.Vector3(), turn=new T.Quaternion()
-  let last=NaN, seen=NaN, shown=true
+  const seen=new Float64Array(9)
+  let shown=true
+  seen.fill(NaN)
   ctx.wakes.push((time,camera)=>{
-    const p=camera.position, q=camera.quaternion, d=sqrt((p.x-x)**2+(p.y-y)**2+(p.z-z)**2)
+    const p=camera.position, d=sqrt((p.x-x)**2+(p.y-y)**2+(p.z-z)**2)
     for(const {mesh} of cast)if(mesh) {
       // From further away nobody can see whose shadow lies on the pavement. And as
       // with the ships, whatever moves stays out of the wide map (shade.mjs), which
@@ -395,16 +408,19 @@ export function stage(ctx,{at:[x,y,z],near=260,far=470,shade=150,cast=[],act}) {
     }
     if(d>far) {
       if(shown)for(const one of cast)one.hide()
-      shown=false; last=NaN
+      shown=false
       return
     }
-    // A photo may move the lens while the clock stands still.
+    // Far off, the clock and the lens move in steps.
     const close=d<near, t=close?time:Math.floor(time*5)/5, from=close?d:Math.round(d/12)*12
-    if(shown&&t===last&&from===seen&&(close?eye.equals(p)&&turn.equals(q):abs(turn.dot(q))>.9995))return
-    shown=true; last=t; seen=from
-    eye.copy(p); turn.copy(q)
-    through(camera)
-    act(t,from,camera)
+    through(camera,!close)
+    ask[0]=t; ask[1]=from; ask[2]=tune.crowd; ask[3]=lens.x; ask[4]=lens.y; ask[5]=lens.z; ask[6]=lens.u; ask[7]=lens.v; ask[8]=lens.w
+    let same=shown
+    for(let i=0;same&&i<9;i++)same=ask[i]===seen[i]
+    if(same)return
+    shown=true
+    seen.set(ask)
+    act(t,from,lens)
     for(const one of cast)one.show?.()
   })
 }

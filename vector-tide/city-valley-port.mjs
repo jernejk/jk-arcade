@@ -243,9 +243,10 @@ function chevrons(color,way) {
   return book(80,5,1,g=>{ for(let x=0;x<80;x+=8)for(let j=0;j<5;j++) { const d=2-abs(j-2); g.dot(x+(way>0?d:4-d),j,color); g.dot(x+(way>0?d:4-d)+1,j,color) } })
 }
 
-// Two emus on the motorway, a little faster than the cars.
-function emus(ctx,crew) {
-  const {west}=profiles(ctx.course.base||ctx.course)
+// Two emus on the motorway, a little faster than the cars. They run from the port
+// to the airfield and beyond, far away from everybody else out here.
+function emus(ctx) {
+  const {west}=profiles(ctx.course.base||ctx.course), crew=machines(ctx.group,{name:'Motorway emus',size:1300,...floodlight})
   const mob=[[0,'#ff4e9c',1],[.5,'#41fff0',2]].map(([phase,band,n])=>{
     const body=crew.part(m=>{
       const coat=i=>[0x7a6050,0x6a5244][i%2]
@@ -267,14 +268,15 @@ function emus(ctx,crew) {
     })
     return {phase,body,head,legs}
   })
-  return time=>{
+  crew.finish()
+  stage(ctx,{at:[751,40,-144],near:560,far:900,cast:[crew],act(time) {
     mob.forEach(({phase,body,head,legs},n)=>{
       const z=226-740*beat(time,740/36,phase), p=west(z), step=time*8.6+n*2
       body.position.set(756-n*10,p.y+5.4+.4*abs(sin(step)),z); body.rotation.set(-atan2(west(z-3).y-west(z+3).y,6)+.06*sin(step*2),PI,0)
       head.rotation.set(-.1*sin(step*2),.22*sin(time*.9+n),0)
       legs.forEach(({thigh,shin},i)=>{ const a=step+i*PI; thigh.rotation.x=-.75*sin(a)-.15; shin.rotation.x=.35+.75*max(0,cos(a)) })
     })
-  }
+  }})
 }
 
 // ── Contain Yourself ────────────────────────────────────────────────────────
@@ -468,15 +470,17 @@ function crowds(ctx,at) {
     spots:Array.from({length:12},(_,i)=>({at:aboard(-92+i*9.6+(i%3)*1.4,pool+.05,10.2),yaw:PI+.2*sin(i*3),clip:['wave','cheer','dance'][i%3]}))})
 }
 
+// The tall lamps of the wharf light up whatever moves under them.
+const floodlight={key:[.92,.8,.74],fill:[.36,.31,.42]}
 export function port(ctx) {
   const s=new Mason(8000), poses=[]
   for(const [x,z,r] of [[908,312,48],[800,346,52],[608,244,28]])ctx.reserve(x,z,r)
   ship(s,ctx); freighter(s,ctx); motorway(s.at(),ctx)
-  const crew=machines(ctx.group,{name:'Port crew',reach:[840,60,170,420],size:5700,key:[.92,.8,.74],fill:[.36,.31,.42]})
+  const crew=machines(ctx.group,{name:'Port crew',size:4400,...floodlight})
   const stalls=market(s,ctx,crew)
-  poses.push(unloaders(crew),crossdocks(s,ctx,crew),airship(crew),emus(ctx,crew),stalls.pose)
+  poses.push(unloaders(crew),crossdocks(s,ctx,crew),airship(crew),stalls.pose)
   crew.finish()
-  const flock=machines(ctx.group,{name:'River crew',reach:[600,6,280,170],size:7500,key:[.95,.82,.72],fill:[.34,.3,.4]})
+  const flock=machines(ctx.group,{name:'River crew',size:7500,key:[.95,.82,.72],fill:[.34,.3,.4]})
   const birds=[mudflats(s,flock),crocodile(flock),ducks(s,ctx,flock)]
   flock.finish()
   // The lamps along the wharf.
@@ -485,6 +489,7 @@ export function port(ctx) {
   s.block('#ff9a4a',900,2.5,384.8,520,.5,.4,false)
   s.place(ctx)
   stage(ctx,{at:[820,60,170],near:360,far:640,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
+  emus(ctx)
   stage(ctx,{at:[610,6,280],near:230,far:440,cast:[flock],act(t) { for(const pose of birds)pose(t) }})
   crowds(ctx,stalls.world)
 }

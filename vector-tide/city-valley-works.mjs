@@ -563,7 +563,7 @@ function slowCard(s,ctx,crew) {
 export function works(ctx) {
   const s=new Mason(15000), poses=[]
   for(const [x,z,r] of [[36,-560,48],[113,-558,44],[182,-550,40],[186,-352,42],[270,-318,46],[508,-345,40],[420,-326,38],[463,-564,38]])ctx.reserve(x,z,r)
-  const crew=machines(ctx.group,{name:'Newstead signs',at:[0,0,0],reach:[250,50,-440,330],size:25000,key:[.8,.68,.62],fill:[.3,.26,.34]})
+  const crew=machines(ctx.group,{name:'Newstead signs',at:[0,0,0],size:25000,key:[.8,.68,.62],fill:[.3,.26,.34]})
   poses.push(halfbaked(s,ctx,crew))
 
   const one=lot(s,ctx,crew,[113,20,-541],.1)

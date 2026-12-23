@@ -66,17 +66,18 @@ const own={
 const lean=(name,frames)=>({...clips[name],frames})
 const moves={walk:lean('walk',14),idle:lean('idle',10),talk:lean('talk',12),phone:lean('phone',6),cheer:lean('cheer',10),
   wave:lean('wave',10),clap:lean('clap',8),dance:lean('dance',12),sit:lean('sit',8),eat:lean('eat',10),point:lean('point',6),...own}
-// One set of bones and one drawer of bodies per city.
-const cities=new Map()
-function city(kit) {
+// One set of bones and one drawer of bodies per city, for as long as anybody holds
+// on to its kit.
+const cities=new WeakMap(), home={}
+function city(kit=home) {
   let mine=cities.get(kit)
   if(!mine) {
-    const known=kit?.uses?Object.fromEntries(kit.uses.map(name=>{
+    const known=kit.uses?Object.fromEntries(kit.uses.map(name=>{
       const move=moves[name]??clips[name]
       if(!move)throw new Error('Nobody knows the move '+name)
       return [name,move]
     })):moves
-    cities.set(kit,mine={rig:skeleton({},[],{...known,...kit?.moves}),shapes:new Map()})
+    cities.set(kit,mine={rig:skeleton({},[],{...known,...kit.moves}),shapes:new Map()})
   }
   return mine
 }

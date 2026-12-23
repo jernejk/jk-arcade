@@ -481,21 +481,21 @@ export function wonderBites(ctx) {
 
   // The kitchen staff, the show, the waiter, the walker and the kiosk: one draw.
   const base=[hall[0],pavement,hall[1]]
-  const crew=machines(ctx.group,{name:'Wonder Bites staff',at:base,yaw:hall[2],reach:[0,12,10,76],size:25500})
+  const crew=machines(ctx.group,{name:'Wonder Bites staff',at:base,yaw:hall[2],size:25500})
   const cooking=crew.joint({at:[-31,deck,3],turn:[0,-PI/4,0]}), floorOf=crew.joint({at:[0,deck,0]}), show=crew.joint({at:[0,deck,18]}), street=crew.joint({at:[0,0,18]}), serving=crew.joint({at:[31,deck,3],turn:[0,PI/4,0]})
   const poses=[chip(crew,cooking),nugget(crew,cooking),hoshi(crew,show),rollo(crew,floorOf),stride(crew,street),swirl(crew,serving),shake(crew,serving)]
   crew.finish()
   stage(ctx,{at:there(hall,0,6,8),cast:[crew],act(t) { for(const pose of poses)pose(t) }})
 
   // The burger on the roof is seen from half a lap away, and so are its cooks.
-  const height=roof+2.4, giants=machines(ctx.group,{name:'Burger crew',at:[base[0]+1,pavement+height,base[2]],yaw:hall[2],reach:[0,12,0,46],size:2600,key:[1,.72,.5],fill:[.26,.2,.26]})
+  const height=roof+2.4, giants=machines(ctx.group,{name:'Burger crew',at:[base[0]+1,pavement+height,base[2]],yaw:hall[2],size:2600,key:[1,.72,.5],fill:[.26,.2,.26]})
   const stack=burgerCrew(giants)
   giants.finish()
   stage(ctx,{at:[base[0],pavement+height+10,base[2]],near:420,far:900,cast:[giants],act:stack})
 
   // Six small waiters walk their dishes up and down the canopy.
   const parade=sides.flatMap(k=>[0,1,2].map(slot=>{
-    const bot=machines(ctx.group,{name:'Wonder Bites launch bot',at:[0,0,0],reach:[0,2,0,4],size:2100}), pose=launchBot(bot,[teal,pink,amber][slot],slot+(k>0?3:0))
+    const bot=machines(ctx.group,{name:'Wonder Bites launch bot',at:[0,0,0],size:2100}), pose=launchBot(bot,[teal,pink,amber][slot],slot+(k>0?3:0))
     bot.finish()
     return {bot,pose,k,slot}
   }))

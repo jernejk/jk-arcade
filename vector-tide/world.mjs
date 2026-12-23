@@ -301,8 +301,8 @@ export function road(scene,c){
   }
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
   // The shared shaders in light.mjs treat the deck as a road, not as a sign. A piece of
-  // it covers this much of the picture, and so does a metre.
-  if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2),LANE_PIECE:(repeat/count).toFixed(7),LANE_METRE:(repeat/L).toFixed(7)}}
+  // it covers this much of the picture, and so does a metre. One lap is this many pictures.
+  if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2),LANE_PIECE:(repeat/count).toFixed(7),LANE_METRE:(repeat/L).toFixed(7),LANE_LAP:repeat.toFixed(1)}}
   group.add(mesh);
   return geo.attributes.position;
  }

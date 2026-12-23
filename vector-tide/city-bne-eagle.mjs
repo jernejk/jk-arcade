@@ -359,7 +359,7 @@ export function reserveEagle(ctx) {
 
 export function eagleStreet(ctx) {
   const s=new Mason(42000), poses=[], by={}
-  const crew=machines(ctx.group,{name:'Eagle Street',at:[0,0,0],reach:[30,40,-350,170],size:16000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
+  const crew=machines(ctx.group,{name:'Eagle Street',at:[0,0,0],size:16000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   for(const {build,at,yaw,deep} of sites(ctx.course)) {
     const site=Object.assign(lot(s,ctx,crew,at,yaw),{at,deep})
     by[build.name]=site

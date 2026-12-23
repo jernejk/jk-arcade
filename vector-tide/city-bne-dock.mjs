@@ -128,7 +128,7 @@ function lighthouse(s,ctx,crew,{at:[x,,z],yaw}) {
 // ── All of it ───────────────────────────────────────────────────────────────
 export function dryDock(ctx) {
   const s=new Mason(9000), folk=troupe(ctx,{name:'Dry dock',at:[322,21,-6],near:200,far:380,seed:71,plain:true,wear:['mane','short','cap']})
-  const crew=machines(ctx.group,{name:'The Diamantique',at:[0,0,0],reach:[332,34,4,84],size:6500,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
+  const crew=machines(ctx.group,{name:'The Diamantique',at:[0,0,0],size:6500,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   basin(s,ctx); const flags=beach(s,crew), beacon=lighthouse(s,ctx,crew,roadside(ctx.course)(.5345,1,17.8,0))
   const ship=crew.part(hull,{at:keel,turn:[0,PI/2,0],shine:.2}); ship.scale.setScalar(scale); crew.part(upperworks,{on:ship,shine:.12})
   crew.part(m=>type(m,'DIAMANTIQUE',0,0,0,.33,'#fff0cf'),{on:ship,at:[5.46,6.35,2],turn:[0,PI/2,0]})

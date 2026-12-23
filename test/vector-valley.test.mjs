@@ -10,6 +10,7 @@ import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
 import {cities} from '../vector-tide/cities.mjs'
 import {keys} from '../vector-tide/crowd.mjs'
 import {cloth,folk,gather} from '../vector-tide/city-valley-folk.mjs'
+import {tune} from '../vector-tide/tune.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
 const course=buildCourse(tracks.find(d=>d.id==='valley'))
@@ -19,8 +20,7 @@ function build() {
   const crews=[],crowds=[],named={}
   group.traverse(o=>{
     if(o.name)named[o.name]=o
-    // The launch bots fly by the pilot's own clock. The shared tests follow them.
-    if(o.userData.moves&&o.name!=='Wonder Bites launch bot')crews.push(o)
+    if(o.userData.moves)crews.push(o)
     if(o.isInstancedMesh&&o.geometry.attributes.play)crowds.push(o)
   })
   return {group,camera,crews,crowds,named,at(time,dt=1/60) { update(time,dt,camera); group.updateMatrixWorld(true) },
@@ -71,6 +71,29 @@ test('no machine reaches into the road, whatever it is doing',t=>{
   t.diagnostic(crews.length+' crews with '+Math.round(faces/times.length)+' triangles, '+times.length+' moments')
 })
 
+test('a crew knows how far it reaches, and whoever stands beside any part of it sees it',()=>{
+  const {camera,crews,at}=build(),corner=new Vector3(),middle=new Vector3()
+  for(const crew of crews)for(const time of moments(14)) {
+    beside(camera,crew)
+    at(time)
+    const {geometry:{attributes:{part},boundingSphere:{center,radius}},userData:{moves}}=crew,xyz=posed(crew)
+    let far=0
+    for(let i=0;i<part.count;i++) {
+      const k=part.getX(i)*16,d=Math.hypot(xyz[i*3]-center.x,xyz[i*3+1]-center.y,xyz[i*3+2]-center.z)
+      // A part without a size is put away.
+      if(d>far&&Math.hypot(moves[k],moves[k+4],moves[k+8])>.004) { far=d; corner.fromArray(xyz,i*3) }
+    }
+    const name=crew.name+', '+time.toFixed(1)+' s'
+    assert.ok(far<=radius+.001,name+': something is '+far.toFixed(1)+' m out, the ball ends at '+radius.toFixed(1))
+    assert.ok(radius<=far*1.5+3,name+' claims '+radius.toFixed(1)+' m and uses '+far.toFixed(1))
+    // Go to the outermost corner, and a little further out.
+    corner.applyMatrix4(crew.matrixWorld); middle.copy(center).applyMatrix4(crew.matrixWorld)
+    camera.position.copy(corner).add(corner.clone().sub(middle).setLength(120))
+    at(time)
+    assert.ok(crew.visible,name+' is gone for somebody 120 m away')
+  }
+})
+
 test('nobody walks, dances or skates into the road',t=>{
   const {camera,crowds,at}=build(),marks=[],seen=new Set()
   for(let s=0;s<course.length;s+=2) { const {p,width}=course.at(s); marks.push([p.x,p.y,p.z,width/2]) }
@@ -118,15 +141,16 @@ test('the lens leaves out nobody in front of it, and whoever is close throws the
       assert.equal(crowd.count,here.length)
     })
     for(const crew of crews) {
-      const {index,drawRange:{start,count}}=crew.geometry,end=Math.min(start+count,index.count)
+      const {index,attributes:{part},drawRange:{start,count}}=crew.geometry,{moves}=crew.userData,end=Math.min(start+count,index.count)
       if(!crew.visible||end-start===index.count)continue
       const xyz=posed(crew)
       cut+=index.count-(end-start)
       for(let i=0;i<index.count;i++) {
         if(i===start)i=end
         if(i===index.count)break
-        const v=index.getX(i)*3
-        assert.ok(front(xyz[v],xyz[v+1],xyz[v+2])<0,crew.name+' misses a part at '+p)
+        const v=index.getX(i)*3,k=part.getX(v/3)*16
+        // Nobody misses a part that has been put away.
+        if(Math.hypot(moves[k],moves[k+4],moves[k+8])>.004)assert.ok(front(xyz[v],xyz[v+1],xyz[v+2])<0,crew.name+' misses a part at '+p)
       }
     }
   }
@@ -168,6 +192,35 @@ test('a moment looks the same however the lens got there',()=>{
       assert.ok(off<1e-4,name+' at '+p+' is '+off+' away')
     })
   }
+})
+
+test('nor does it matter where the lens was before, or how many people it could carry then',()=>{
+  const a=build(),b=build(),{crowd}=tune
+  const state=({crews,crowds})=>[...crews.map(c=>[c.name,c.visible?[...stances(c).moves,c.geometry.drawRange.start,Math.min(c.geometry.drawRange.count,c.geometry.index.count)]:[]]),
+    ...crowds.map(c=>[c.name,c.visible?[...c.instanceMatrix.array.subarray(0,c.count*16)]:[]])]
+  const same=what=>{
+    const two=state(b)
+    state(a).forEach(([name,values],i)=>{
+      assert.equal(values.length,two[i][1].length,name+what)
+      assert.ok(values.every((v,j)=>Math.abs(v-two[i][1][j])<1e-4),name+what)
+    })
+  }
+  try {
+    for(const [x,z] of [[752,-600],[250,-440],[820,170],[10,270],[0,-228],[290,-492]])for(const away of [345,390]) {
+      // From one side of a scene to the other, as far away and looking the same way,
+      // while the clock stands still.
+      const look=v=>{ v.camera.lookAt(v.camera.position.x+1,30,v.camera.position.z) }
+      a.camera.position.set(x-away,30,z); look(a); a.at(12.3)
+      a.camera.position.set(x+away,30,z); look(a); a.photo(12.3)
+      b.camera.position.set(x+away,30,z); look(b); b.at(12.3)
+      same(' from '+[x+away,z])
+      // A weaker device draws fewer people, and a stronger one all of them again.
+      tune.crowd=.4; a.photo(12.3); b.at(40); b.at(12.3)
+      same(' in a small crowd')
+      tune.crowd=crowd; a.photo(12.3); b.at(40); b.at(12.3)
+      same(' in the full crowd')
+    }
+  } finally { tune.crowd=crowd }
 })
 
 test('without motion every act is there and stands still',()=>{

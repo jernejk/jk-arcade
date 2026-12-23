@@ -285,7 +285,7 @@ export function reserveSquare(ctx) {
 
 export function squareLife(ctx) {
   const {course}=ctx, s=new Mason(14000), poses=[], at=roadside(course)
-  const crew=machines(ctx.group,{name:'The middle of town',at:[0,0,0],reach:[-10,50,200,210],size:7500,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
+  const crew=machines(ctx.group,{name:'The middle of town',at:[0,0,0],size:7500,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   const town=troupe(ctx,{name:'City Hall square',at:[-26,24,255],near:200,far:400,seed:91,plain:true,wear:['mane','short','pack']})
   const arts=troupe(ctx,{name:'Cultural centre',at:[8,26,160],near:190,far:380,seed:92,plain:true,wear:['mane','short','tie']})
   const site=([x,y,z,yaw])=>Object.assign(lot(s,ctx,crew,[x,y,z],yaw),{at:[x,y,z]})

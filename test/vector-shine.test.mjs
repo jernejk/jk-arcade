@@ -300,6 +300,33 @@ test('the kit finds every hook in this version of Three and hands over every val
   assert.ok(!noted(own)&&!('LAMP_SHARE' in (own.defines??{})))
 })
 
+test('what runs along the road comes round whole, and nothing is cut in half at the start line',()=>{
+  const scene=new T.Scene(),ground=new T.MeshBasicMaterial({map:new T.Texture()}),deck=new T.Mesh(face(20,40),ground)
+  deck.name='Race deck';scene.add(deck)
+  const kit=shine(scene,course('asgard'),skyColors()),paces=new Set()
+  for(const short of [false,true]){
+    kit.brief(short)
+    const text=compiled(ground,'basic').fragmentShader,along=text.match(/lane\.y\*[^-+,;]+/g)
+    assert.ok(along.length>=2)
+    for(const one of along){
+      const pace=/^lane\.y\*LAPS\(([\d.]+)\)/.exec(one)
+      assert.ok(pace,one+' does not care where the lap ends')
+      paces.add(+pace[1])
+    }
+  }
+  kit.dispose()
+  assert.equal(paces.size,3)
+  assert.ok(readFileSync(new URL('../vector-tide/world.mjs',import.meta.url),'utf8').includes('LANE_LAP:repeat.toFixed(1)'),'the road says how long it is')
+  // The same sum as in the shader. It may bend the pace a little, not more.
+  for(const t of tracks){
+    const lap=Math.round(buildCourse(t).length/26)
+    for(const pace of paces){
+      const whole=Math.floor(pace*lap+.5)/lap
+      assert.ok(Math.abs(whole*lap-Math.round(whole*lap))<1e-9&&Math.abs(whole/pace-1)<.09,`${t.id}: ${pace} becomes ${whole}`)
+    }
+  }
+})
+
 // What the eye gets to see of a colour that a shader wrote, without the bloom.
 const decode=x=>(x<=.04045?x/12.92:((Math.min(x,1)+.055)/1.055)**2.4)+Math.max(0,x-1)*2.27
 test('a flame keeps its colour in every light of the story, and a warm wall stays warm',()=>{

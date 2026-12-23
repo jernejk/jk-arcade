@@ -123,7 +123,7 @@ function bastion(s,{course}) {
 }
 
 export function theCliffs(ctx) {
-  const s=new Mason(5000), crew=machines(ctx.group,{name:'Kangaroo Point',at:[430,28,-180],reach:[0,0,0,98],size:5000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
+  const s=new Mason(5000), crew=machines(ctx.group,{name:'Kangaroo Point',at:[430,28,-180],size:5000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   const [ox,oy,oz]=[430,28,-180]
   // The crew keeps its own origin, so its world places are written from there.
   crew.root.position.set(-ox,-oy,-oz)

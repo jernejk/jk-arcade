@@ -21,7 +21,8 @@ const fonts={
 
 // Tall patches first, side by side on shelves. The gap keeps a neighbour's
 // colours out of the smaller copies of the picture that far signs use.
-export function pack(patches,width,gap=8) {
+const gap=8
+export function pack(patches,width) {
   let x=gap, y=gap, shelf=0
   for(const patch of [...patches].sort((a,b)=>b.h-a.h||b.w-a.w)) {
     if(x+patch.w+gap>width&&x>gap) { x=gap; y+=shelf+gap; shelf=0 }
@@ -94,7 +95,7 @@ export function signwriter(parent,{name='Signs',sheet=2048}={}) {
   function add({w,h,at,yaw=0,pitch=0,frame,back=false,tone=1,px=26,key,...face}) {
     const id=key??face.art??JSON.stringify([w,h,face])
     if(!patches.has(id)) {
-      const k=Math.min(px,1024/w,420/h)
+      const k=Math.min(px,Math.min(1024,sheet-2*gap)/w,420/h)
       patches.set(id,{w:Math.max(8,Math.round(w*k)),h:Math.max(8,Math.round(h*k)),face})
     }
     const matrix=frame?.isObject3D?frame.matrix:frame
@@ -108,10 +109,11 @@ export function signwriter(parent,{name='Signs',sheet=2048}={}) {
   function finish() {
     if(!panels.length)return null
     const list=[...patches.values()]
-    // Halve the lettering rather than drop a sign if a circuit has too many.
+    // Smaller lettering rather than one sign less if a circuit has too many.
     let height=pack(list,sheet)
     while(height>sheet) {
-      for(const patch of list) { patch.w=Math.max(4,Math.round(patch.w*.8)); patch.h=Math.max(4,Math.round(patch.h*.8)) }
+      if(list.every(patch=>patch.w<=4&&patch.h<=4))throw new Error(name+': '+list.length+' signs do not fit on one sheet')
+      for(const patch of list) { patch.w=Math.max(4,Math.floor(patch.w*.8)); patch.h=Math.max(4,Math.floor(patch.h*.8)) }
       height=pack(list,sheet)
     }
     height=2**Math.ceil(Math.log2(height))

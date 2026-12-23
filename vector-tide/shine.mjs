@@ -326,11 +326,19 @@ vec3 litLight(vec3 normal,vec3 toEye){
  return sum;
 }`
 
+// A wave along the road has to come round whole: so many in a lap, and none cut in half
+// at the start line. This is the nearest pace to the wanted one that does.
+const laps = `
+#ifndef LANE_LAP
+ #define LANE_LAP 100.
+#endif
+#define LAPS(pace) (floor((pace)*LANE_LAP+.5)/LANE_LAP)`
 const deckText = `
 varying vec3 vPlace,vUp;
 uniform sampler2D shineSpeckle;
 uniform vec3 shineAccent;
 uniform float shineTime,shineWet,shineFlow,shineInlay,shineRain;
+${laps}
 ${noise}
 ${around}
 // Rings where drops land: two layers of cells, one drop at a time in each.
@@ -375,7 +383,7 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
  // Two lines of light in the road, with pulses that run ahead of the pack.
  float u=abs(lane.x-.5),fine=fwidth(u),line=1.-smoothstep(.0012,.0012+max(fine*1.4,.0004),abs(u-.1705));
  if(shineFlow>0.){
-  float run=fract(lane.y*.21-shineTime*1.6);
+  float run=fract(lane.y*LAPS(.21)-shineTime*1.6);
   add+=shineAccent*tint*line*shineFlow*surfaceLight.x*(.16+1.5*run*run*run*(1.-smoothstep(.97,1.,run)));
  }
  // Seven inlays of glass with a light of their own. Long waves run through each at its
@@ -383,9 +391,9 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
  if(shineInlay>0.){
   float at=(lane.x-.048)*7.7434,own=floor(at),rim=.5-abs(fract(at)-.5),soft=fine*7.7434;
   float glass=smoothstep(0.,.02,lane.x-.048)*smoothstep(0.,.02,.952-lane.x);
-  float run=fract(lane.y*.075+own*.37-shineTime*(.1+.035*fract(own*.618)));
+  float run=fract(lane.y*LAPS(.075)+own*.37-shineTime*(.1+.035*fract(own*.618)));
   float swell=smoothstep(0.,.6,run)*(1.-smoothstep(.8,1.,run)),seam=1.-smoothstep(.018,.03+soft,rim);
-  float dust=texture2D(shineSpeckle,vec2(lane.x*2.6+own*.21,lane.y*.34-shineTime*.05)).b;
+  float dust=texture2D(shineSpeckle,vec2(lane.x*2.6+own*.21,lane.y*LAPS(.34)-shineTime*.05)).b;
   dust=smoothstep(.9,1.,dust)*(1.-smoothstep(.002,.012,fine));
   // On the long straight the paint burns by itself already. More would bleach it.
   glass*=shineInlay/(1.+3.*max(0.,max(c.r,max(c.g,c.b))-.75));
@@ -433,6 +441,7 @@ varying vec3 vPlace,vUp;
 uniform sampler2D shineSpeckle;
 uniform vec3 shineAccent;
 uniform float shineTime,shineWet,shineFlow,shineInlay;
+${laps}
 ${around}
 vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
  vec3 n=normalize(vUp),v=normalize(cameraPosition-vPlace),paint=min(c,vec3(1.));
@@ -443,11 +452,11 @@ vec3 deckLight(vec3 c,vec2 lane,vec3 tint){
   add+=skyAt(reflect(-v,n))*f*shineWet*(.55+.45*puddle)*.2;
  }
  if(shineFlow>0.){
-  float u=abs(lane.x-.5),run=fract(lane.y*.21-shineTime*1.6);
+  float u=abs(lane.x-.5),run=fract(lane.y*LAPS(.21)-shineTime*1.6);
   add+=shineAccent*tint*(1.-smoothstep(.0012,.003,abs(u-.1705)))*shineFlow*(.16+1.5*run*run*run*(1.-smoothstep(.97,1.,run)));
  }
  if(shineInlay>0.){
-  float at=(lane.x-.048)*7.7434,own=floor(at),run=fract(lane.y*.075+own*.37-shineTime*(.1+.035*fract(own*.618)));
+  float at=(lane.x-.048)*7.7434,own=floor(at),run=fract(lane.y*LAPS(.075)+own*.37-shineTime*(.1+.035*fract(own*.618)));
   float swell=smoothstep(0.,.6,run)*(1.-smoothstep(.8,1.,run)),glass=smoothstep(0.,.02,lane.x-.048)*smoothstep(0.,.02,.952-lane.x);
   glass*=shineInlay/(1.+3.*max(0.,max(c.r,max(c.g,c.b))-.75));
   add+=paint*(.12+.55*swell*swell+.4*(1.-smoothstep(.018,.05,.5-abs(fract(at)-.5))))*glass;

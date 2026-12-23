@@ -600,10 +600,10 @@ function store(s,ctx,crew) {
   for(let i=0;i<6;i++) { const w=1.5-.16*i; tail.push(crew.part(m=>{ m.beam(i%2?'#ff4e9c':0xf4e2ea,[0,.3,0],[0,-3.1,0],w); m.ball(i%2?'#ff4e9c':0xf4e2ea,0,-3,0,w*.56,8,4) },{on:hang})); hang=crew.joint({on:tail[i],at:[0,-3,0]}) }
   const chase=laser(s,ctx,crew,on,world)
   const look=new T.Vector3(), eye=new T.Vector3(...world(tx,40,tz))
-  return (time,camera)=>{
+  return (time,lens)=>{
     chase(time)
     const t=beat(time,7)*7, blink=pulse(t,3,3.1,3.2,3.36)+.35*pulse(t,5,5.4,6.2,6.6)
-    look.copy(camera.position).sub(eye).applyAxisAngle(up,-(-PI/2+.62)).normalize()
+    look.copy(lens).sub(eye).applyAxisAngle(up,-(-PI/2+.62)).normalize()
     const x=clamp(.5+look.x*.75)*2-1, y=clamp(.5+look.y*.75)*2-1
     pupils.forEach((p,i)=>p.position.set(both[i]*3.9+1.05*x,4.9+.5*y,9.52))
     lids.forEach(l=>l.scale.set(1,max(.001,blink),1))
@@ -748,13 +748,13 @@ function neighbours(ctx,fair) {
 export function homeStretch(ctx) {
   const s=new Mason(16000), poses=[]
   for(const [x,z,r] of [[46,433,54],[-40,335,58],[-80,340,40],[-60,190,40],[-48,97,42],[-44,147,34],[48,97,42],[64,167,32],[96,312,18],[121,324,20],[145,331,18],[169,331,18],[-110,424,60],[-205,318,72]])ctx.reserve(x,z,r)
-  const crew=machines(ctx.group,{name:'Homeward crew',reach:[10,60,270,250],size:32000,key:[.96,.84,.74],fill:[.36,.31,.42]})
+  const crew=machines(ctx.group,{name:'Homeward crew',size:32000,key:[.96,.84,.74],fill:[.36,.31,.42]})
   poses.push(ballroom(s,ctx,crew),houses(s,crew),showday(s,ctx,crew),mural(s,ctx,crew),postOffice(s,ctx,crew),store(s,ctx,crew),bowls(s,ctx,crew))
   lane(s,ctx,crew)
   crew.finish()
   s.at()
   s.place(ctx)
-  stage(ctx,{at:[10,40,270],near:330,far:700,cast:[crew],act(t,d,camera) { for(const pose of poses)pose(t,camera) }})
+  stage(ctx,{at:[10,40,270],near:330,far:700,cast:[crew],act(t,d,lens) { for(const pose of poses)pose(t,lens) }})
   const c=cos(1.362), k=sin(1.362)
   neighbours(ctx,{yaw:1.362,world:(u,v,w)=>[-30+u*c+w*k,27.5+v,335-u*k+w*c]})
 }

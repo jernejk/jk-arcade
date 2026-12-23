@@ -284,7 +284,7 @@ function learner(s,ctx,crew) {
 export function airfield(ctx) {
   const s=new Mason(12500), poses=[], {air}=ctx
   for(const [x,z,r] of [[655,-735,66],[728,-625,24],[781,-613,28],[866,-556,54],[866,-736,54],[868,-430,16]])ctx.reserve(x,z,r)
-  const crew=machines(ctx.group,{name:'Airfield crew',reach:[752,30,-600,220],size:17500,key:[.88,.76,.68],fill:[.32,.29,.38]})
+  const crew=machines(ctx.group,{name:'Airfield crew',size:17500,key:[.88,.76,.68],fill:[.32,.29,.38]})
   poses.push(boing(s,ctx,crew),flyingFox(s,ctx,crew),gates(s,ctx,crew),learner(s,ctx,crew))
   const spotters=lookout(s,ctx)
   crew.finish()

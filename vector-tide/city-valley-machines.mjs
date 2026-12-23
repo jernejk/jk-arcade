@@ -1,6 +1,6 @@
 // Moving machines: a whole crew in one draw.
 //
-//   const crew=machines(ctx.group,{name:'Kitchen',at:[-51,13,-103],yaw:1.57,reach:[0,6,0,60]})
+//   const crew=machines(ctx.group,{name:'Kitchen',at:[-51,13,-103],yaw:1.57})
 //   const arm=crew.part(s=>s.beam(0xff8a2a,[0,0,0],[0,5,0],1),{at:[0,3,0]})
 //   const hand=crew.part(s=>s.block(0x20263a,0,0,0,1,1,1),{on:arm,at:[0,5,0],shine:.8})
 //   crew.finish()
@@ -11,6 +11,9 @@
 // float texture, so sixty moving parts cost the same single draw as one. The
 // machines carry their own key light, because a night sky alone paints them blue,
 // and `shine` (0–1) gives a part the sheen of lacquer or metal.
+//
+// On every update a crew measures how far its parts have got. So the lens never
+// leaves out one that has walked away, and never draws a crew it cannot see.
 import * as T from './three.mjs'
 import { Mason, passed, tone } from './city-valley-kit.mjs'
 import { glowValue } from './tune.mjs'
@@ -71,9 +74,9 @@ function finishOf(moves,light) {
   return {material,shadow}
 }
 
-export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,30],key=[.95,.76,.58],fill=[.2,.17,.2],from=[.35,.75,.55],size=2048}={}) {
-  const s=new Mason(size,true), root=new T.Object3D(), parts=[], back=[], way=new T.Matrix4()
-  let mesh, moves
+export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,key=[.95,.76,.58],fill=[.2,.17,.2],from=[.35,.75,.55],size=2048}={}) {
+  const s=new Mason(size,true), root=new T.Object3D(), parts=[], back=[], way=new T.Matrix4(), ball=new T.Sphere()
+  let mesh, moves, long=false
   const crew={
     root,parts,
     // A joint without a shape of its own.
@@ -95,6 +98,7 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       node.first=s.lit.n; node.from=s.lit.k
       draw(s)
       node.last=s.lit.n; node.to=s.lit.k
+      node.ball=around(s.lit.xyz,node.first*3,node.last*3)
       parts.push(node)
       return node
     },
@@ -104,9 +108,10 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
       const {material,shadow}=finishOf(moves,{key:{value:new T.Vector3(...key)},fill:{value:new T.Vector3(...fill)},
         keyWay:{value:new T.Vector3(...from).normalize()}})
       rest()
-      if(reach[3]>100&&!yaw&&!at.some(Boolean))acts=chart()
+      measure()
+      long=ball.radius>100&&!yaw&&!at.some(Boolean)
       const geometry=s.lit.geometry()
-      geometry.boundingSphere=new T.Sphere(new T.Vector3(reach[0],reach[1],reach[2]),reach[3])
+      geometry.boundingSphere=ball
       mesh=crew.mesh=new T.Mesh(geometry,material)
       mesh.name=name
       mesh.position.set(...at)
@@ -120,8 +125,9 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
     },
     show() {
       mesh.visible=true
-      if(acts)sweep()
       root.updateMatrixWorld(true)
+      measure()
+      if(long)sweep()
       const out=moves.image.data
       for(let i=0;i<parts.length;i++) {
         const {matrixWorld,tint}=parts[i], {elements:e}=way.multiplyMatrices(matrixWorld,back[i]), k=i*16
@@ -134,28 +140,37 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
     },
     hide() { mesh.visible=false }
   }
-  // Some crews play along half a mile of road. Everything that hangs on one joint
-  // of the root lies together in the list of triangles, in the order of the lap,
-  // so the acts the lens has passed are cut off at either end of that list.
-  let acts=null
-  function chart() {
-    return root.children.map(node=>{
-      const act={node,from:Infinity,to:0,size:0}
-      let far=0
-      node.traverse(({first,last,from,to})=>{
-        if(!(to>from))return
-        act.from=Math.min(act.from,from); act.to=Math.max(act.to,to)
-        far=Math.max(far,farthest(s.lit.xyz,first*3,last*3,node.position))
-      })
-      // An arm may reach further than it does in the first pose.
-      act.size=Math.sqrt(far)*1.4+4
-      return act
-    })
+  // Where every part is and how much room it takes. One that is shrunk to nothing
+  // is put away and does not count: its size is -1.
+  const spots=[]
+  function measure() {
+    let west=Infinity,east=-Infinity,low=Infinity,high=-Infinity,north=Infinity,south=-Infinity
+    for(let i=0;i<parts.length;i++) {
+      const {ball:{x,y,z,size},matrixWorld:{elements:e}}=parts[i], spot=spots[i]??=[0,0,0,0]
+      const grown=Math.max(e[0]**2+e[1]**2+e[2]**2,e[4]**2+e[5]**2+e[6]**2,e[8]**2+e[9]**2+e[10]**2)
+      if(size<0||grown<1e-5) { spot[3]=-1; continue }
+      const a=e[0]*x+e[4]*y+e[8]*z+e[12], b=e[1]*x+e[5]*y+e[9]*z+e[13], c=e[2]*x+e[6]*y+e[10]*z+e[14], r=size*Math.sqrt(grown)
+      spot[0]=a; spot[1]=b; spot[2]=c; spot[3]=r
+      if(a-r<west)west=a-r
+      if(a+r>east)east=a+r
+      if(b-r<low)low=b-r
+      if(b+r>high)high=b+r
+      if(c-r<north)north=c-r
+      if(c+r>south)south=c+r
+    }
+    ball.radius=0
+    if(west>east)return
+    ball.center.set((west+east)/2,(low+high)/2,(north+south)/2)
+    for(const [x,y,z,r] of spots)if(r>=0)ball.radius=Math.max(ball.radius,Math.sqrt((x-ball.center.x)**2+(y-ball.center.y)**2+(z-ball.center.z)**2)+r)
   }
+  // Some crews play along half a mile of road. Their parts lie in the list of
+  // triangles in the order of the lap, so those the lens has passed are cut off at
+  // either end of that list.
   function sweep() {
     let first=Infinity, last=0
-    for(const {node:{position:{x,y,z}},from,to,size} of acts) {
-      if(to<=from||passed(x,y,z,size))continue
+    for(let i=0;i<parts.length;i++) {
+      const {from,to}=parts[i], [x,y,z,r]=spots[i]
+      if(to<=from||r<0||passed(x,y,z,r))continue
       if(from<first)first=from
       if(to>last)last=to
     }
@@ -173,7 +188,7 @@ export function machines(parent,{name='Machines',at=[0,0,0],yaw=0,reach=[0,0,0,3
   }
   return crew
 }
-// The two loops over every corner stand on their own: the browser speeds up one
+// The loops over every corner stand on their own: the browser speeds up one
 // function sooner than a copy of it for each crew.
 function carry({xyz,nor},from,to,[ax,ay,az,,bx,by,bz,,cx,cy,cz,,px,py,pz]) {
   for(let i=from;i<to;i+=3) {
@@ -182,10 +197,21 @@ function carry({xyz,nor},from,to,[ax,ay,az,,bx,by,bz,,cx,cy,cz,,px,py,pz]) {
     nor[i]=ax*u+bx*v+cx*w; nor[i+1]=ay*u+by*v+cy*w; nor[i+2]=az*u+bz*v+cz*w
   }
 }
-function farthest(xyz,from,to,{x,y,z}) {
-  let far=0
+// A ball around some corners. Without any there is no ball.
+function around(xyz,from,to) {
+  let west=Infinity,east=-Infinity,low=Infinity,high=-Infinity,north=Infinity,south=-Infinity,far=0
+  for(let i=from;i<to;i+=3) {
+    const x=xyz[i],y=xyz[i+1],z=xyz[i+2]
+    if(x<west)west=x
+    if(x>east)east=x
+    if(y<low)low=y
+    if(y>high)high=y
+    if(z<north)north=z
+    if(z>south)south=z
+  }
+  const x=(west+east)/2,y=(low+high)/2,z=(north+south)/2
   for(let i=from;i<to;i+=3) { const d=(xyz[i]-x)**2+(xyz[i+1]-y)**2+(xyz[i+2]-z)**2; if(d>far)far=d }
-  return far
+  return to>from?{x,y,z,size:Math.sqrt(far)}:{x:0,y:0,z:0,size:-1}
 }
 
 // Give a part that was drawn in white a colour of its own, brighter or darker.

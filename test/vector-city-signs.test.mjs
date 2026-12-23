@@ -6,7 +6,7 @@ import {glow} from '../vector-tide/tune.mjs'
 
 test('the sign sheet packs every patch inside its width without an overlap',()=>{
   const patches=Array.from({length:60},(_,i)=>({w:40+(i*137)%600,h:20+(i*53)%190}))
-  const height=pack(patches,2048,8)
+  const height=pack(patches,2048)
   for(const [i,a] of patches.entries()) {
     assert.ok(a.x>=8&&a.x+a.w<=2040&&a.y>=8&&a.y+a.h<=height-8,'patch '+i)
     for(const b of patches.slice(i+1)) {
@@ -55,4 +55,18 @@ test('too many signs shrink their lettering before they leave the sheet',()=>{
   const {uv}=signs.finish().geometry.attributes
   assert.ok(uv.array.every(x=>x>=0&&x<=1))
   assert.equal(signwriter(new Group()).finish(),null)
+})
+
+test('a small sheet shows its widest sign whole, and says so when it is full',()=>{
+  const signs=signwriter(new Group(),{sheet:256})
+  signs.add({w:41,h:3,at:[0,0,0],lines:[{text:'THE LONGEST SIGN ON THE STREET'}]})
+  const {uv}=signs.finish().geometry.attributes
+  for(let i=0;i<uv.count;i++)assert.ok(uv.getX(i)*256>=7.99&&uv.getX(i)*256<=248.01,'it ends at '+uv.getX(i)*256)
+  const street=n=>{
+    const many=signwriter(new Group(),{sheet:128})
+    for(let i=0;i<n;i++)many.add({w:4,h:4,at:[i*5,0,0],lines:[{text:'No. '+i}]})
+    return many.finish()
+  }
+  assert.ok(street(40),'smaller letters, but every sign')
+  assert.throws(()=>street(400),/400 signs do not fit/)
 })
