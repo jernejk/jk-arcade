@@ -35,7 +35,7 @@ function lens(camera,p){
 }
 const view=new Frustum(),both=new Matrix4(),through=camera=>view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
 const on=p=>field.scenes.filter(one=>p>=one.from&&p<one.to);
-const places=['Life on the fields','The high fields','The flooded terraces','Gate of the old mine town','Ground of the fields'];
+const places=['Life on the fields','The high fields','The flooded terraces','Sunwell · mouth of the mine','Ground of the fields'];
 // The ground of terraces and fields is one body of many sheets. Which of them are there at all,
 // and which of those the last picture drew.
 const sheets=mesh=>{const {open,starts}=mesh.userData,{start,count}=mesh.geometry.drawRange;return {open:[...open],all:starts.length-1,drawn:[starts.indexOf(start),starts.indexOf(start+count)]}};
@@ -214,13 +214,13 @@ test('no comb, lance, wing, lamp or stone ever enters the space over the road',t
  const stage=theatre(),m4=new Matrix4(),spin=pose.quaternion.clone(),scale=new Vector3();let hanging=Infinity;
  for(let i=400;i<=704;i++){
   stage.show(i/1000);
-  for(const [name,r] of [['Lamps between the fields',1.1],['Lamps of the keeping pine',1.3],['Bell stones',1.05]]){
+  for(const [name,r] of [['Lamps between the fields',1.1],['Lamps of the keeping acacia',1.3],['Bell stones',1.05]]){
    const mesh=stage.find(name);let parent=mesh,seen=true;while(parent){seen&&=parent.visible;parent=parent.parent}
    if(!seen||name==='Lamps between the fields'&&i%60)continue;
    for(let j=0;j<mesh.count;j++){
     mesh.getMatrixAt(j,m4);m4.decompose(v,spin,scale);
     if(scale.x<.01)continue;
-    const reach=r*scale.x;v.y-=reach;const free=outside(v,name==='Lamps of the keeping pine'?Math.min(mouth,.7):i/1000);
+    const reach=r*scale.x;v.y-=reach;const free=outside(v,name==='Lamps of the keeping acacia'?Math.min(mouth,.7):i/1000);
     if(free===null)continue;
     hanging=Math.min(hanging,free-reach);
     assert.ok(free>=reach,`${name} ${j} at ${i/1000} is ${(reach-free).toFixed(2)} m inside`);
@@ -586,10 +586,10 @@ test('the light puts out every lamp and every bell mouth, one after the other, o
  show(.62);assert.ok(burning(stage)>.55*total,'and before it they burn again');
 });
 
-test('the lamps of the pine rise one by one, one stays, and none crosses the two on the shelf',t=>{
+test('the lamps of the acacia rise one by one, one stays, and none crosses the two on the shelf',t=>{
  const notes=[];
  for(const aspect of [16/9,390/844]){
-  const stage=theatre(aspect),mesh=stage.find('Lamps of the keeping pine'),threads=stage.find('Threads of the keeping pine'),n=threads.count,m4=new Matrix4(),v=new Vector3(),box=new Box3(),one=new Vector3();
+  const stage=theatre(aspect),mesh=stage.find('Lamps of the keeping acacia'),threads=stage.find('Threads of the keeping acacia'),n=threads.count,m4=new Matrix4(),v=new Vector3(),box=new Box3(),one=new Vector3();
   const at=()=>Array.from({length:n},(_,i)=>{mesh.getMatrixAt(i,m4);return new Vector3().setFromMatrixPosition(m4)}),tone=mesh.instanceColor;
   stage.show(clock.when(leave[0]-.3));const home=at();for(let i=0;i<n;i++)assert.ok(tone.getX(i)>.9,'all of them burn before it begins');
   const pair=['Wanda before the Snap','vision'].map(stage.find);let gone=0,last=0,close=Infinity;
@@ -653,7 +653,7 @@ test('with reduced motion every beat is one composed picture that does not move'
 test('the falling water of the bay fades into the sky of this ride and of no other',()=>{
  const ride=color=>{const scene=new Scene();scene.fog=new Fog(color,1,900);return {scene,...theatre(16/9,scene)}},a=ride(0x3a4a6c),b=ride(0x8c5a44);
  a.show(.69);b.show(.69);a.show(.692);
- for(const {scene,find} of [a,b])for(const name of ['Spring of the old steps','Water on the wheel'])assert.equal(find(name).material.uniforms.haze.value.getHex(),scene.fog.color.getHex(),name);
+ for(const {scene,find} of [a,b])for(const name of ['Spring of the old steps'])assert.equal(find(name).material.uniforms.haze.value.getHex(),scene.fog.color.getHex(),name);
 });
 
 // The renderer lets go of its scene when the ride is over. One mesh or stage that a module still
@@ -686,7 +686,7 @@ test('the lighter quality modes leave people out whole, with their lamp',t=>{
     show(p);
     const bodies=[],hung=[];
     find('Life on the fields').traverseVisible(o=>{if(o.isInstancedMesh&&o.geometry.attributes.play&&o.name!=='')for(let i=0;i<o.count;i++){const e=o.instanceMatrix.array,k=i*16;bodies.push([e[k+12],e[k+13],e[k+14],Math.hypot(e[k],e[k+1],e[k+2])])}});
-    for(const name of ['Lamps between the fields','Lamps of the keeping pine']){const mesh=find(name);for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,m4);v.setFromMatrixPosition(m4);hung.push(v.toArray())}}
+    for(const name of ['Lamps between the fields','Lamps of the keeping acacia']){const mesh=find(name);for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,m4);v.setFromMatrixPosition(m4);hung.push(v.toArray())}}
     counts[mode]+=bodies.length;
     for(const [x,y,z] of halos(stage))assert.ok(hung.some(b=>Math.hypot(b[0]-x,b[1]-y,b[2]-z)<.2)||bodies.some(b=>Math.hypot(b[0]-x,b[1]-y,b[2]-z)<b[3]*(b[3]<2.5?30:4.6)),mode+' leaves a lamp in the air at '+p);
    }
