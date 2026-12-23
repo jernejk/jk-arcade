@@ -13,6 +13,7 @@ import {dress,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {bearing,ground,site,toward} from './place-road.mjs';
 import {beasts,birds,flock,herd} from './place-beasts.mjs';
 import {cart,gear,ink,linen,plank,terrace,turned,wood} from './place-props.mjs';
+import {carry,onWatch} from './place-keepers.mjs';
 
 const {sin,cos,atan2,hypot,PI}=Math,U=2.6,floor=-.6,glow='#ffd48a';
 const stone=0x7b5f6c,cut=0x5b4557,path=0x9a7a78;
@@ -233,6 +234,12 @@ export function theHills(context){
  const people=town.folk('People of the hills',[crowd,lane,guards,...riders,above,helpers,running,corner,trek,herder,watch],{seed:14});
  const animals=town.folk('Goats of the hills',[...goats,...trip],{shape:beasts(),wardrobe:herd('goat',5,[4]),seed:9});
  const sky=town.folk('Birds of the hills',[flight],{shape:birds(),wardrobe:[],seed:11});
+ // On the beam of the ropeway, over everybody's heads, with a lamp that says: stop. And on
+ // the last pillar across from the mountain, where one can still say: not this way.
+ const keepers=[
+  onWatch(town,{when:[.18,.2215],on:RC,home:.2,at:[50,10.8,18.6],yaw:1,size:3.3,with:[carry.lamp],acts:[{do:'lookUp'},{p:.1905,do:'swing'}]}),
+  onWatch(town,{when:[.249,.3245],at:[.2972,44,7],yaw:.1,with:[carry.lamp],acts:[{do:'idle'},{p:.2745,do:'lookUp'},{p:.2835,do:'swing'}]})
+ ];
  town.close();
 
  const A=new T.Vector3(),B=new T.Vector3(),P=new T.Vector3(),Q=new T.Vector3(),turn=new T.Quaternion(),size=new T.Vector3(),m=new T.Matrix4(),up=new T.Vector3(0,1,0),ahead=new T.Vector3(0,0,1),far=new T.Matrix4();
@@ -260,7 +267,7 @@ export function theHills(context){
   }
   bell.put(tower[0],tower[1],floor+23,-.5,1);bell.rotation.x=0;bell.rotation.order='YXZ';bell.rotation.z=.62*sin(TAU*t/1.9);
   for(const [i,[q,x]] of rolling.entries())carts.put(i,q+gone(p),x,floor,PI,U);
-  people(t,p);animals(t,p);sky(t,p);
+  people(t,p);animals(t,p);sky(t,p);for(const keeper of keepers)keeper(t,p);
   jewel.power=1.7*ramp(p,.1675,.1715)*(1-ramp(p,.181,.186));lamps.power=1.1*ramp(p,.14,.15)*(1-ramp(p,.17,.176));
   yellow.power=1.2*ramp(p,.18,.19)*(1-ramp(p,.214,.22));warm.power=1.2*ramp(p,.205,.217)*(1-ramp(p,.231,.238));
   walk.power=.9*ramp(p,.236,.244)*(1-ramp(p,.276,.284));ground(course,Math.min(.281,p+.012),-30,6,walk.position);

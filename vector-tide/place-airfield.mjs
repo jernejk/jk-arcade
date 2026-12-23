@@ -15,6 +15,7 @@ import {airs,grain} from './place-air.mjs';
 import {beat,deck,held,hook,loose,nick,parcel,shoved,slid,soles,winch} from './place-clash.mjs';
 import {birds,flock} from './place-beasts.mjs';
 import {ink,linen,loaf,pumper,rubber,steel} from './place-props.mjs';
+import {onWatch} from './place-keepers.mjs';
 
 const {sin,cos,exp,PI,min,max}=Math,U=2.6,slate=0x46536f,brass=0xc08754,cases=[0xd1495b,0x2fb5c4,0xffc94a,0x9c5b38,0x8a6fe0,0x5cc07a];
 const one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0),along=new T.Vector3(0,0,1);
@@ -325,6 +326,8 @@ export function theAirfield(context){
 
  const people=field.folk('People of the airfield',[gallery,crew,rushing,stayed,watching,hidden,noses,queue,behind,letGo],{seed:17});
  const sky=field.folk('Birds of the airfield',[gulls],{shape:birds(),wardrobe:[],seed:19});
+ // One of the parcels has a passenger, who has already begun to write.
+ const seated=drops.length-1,lid=new T.Matrix4(),keeper=onWatch(field,{when:[.318,.386],on:lid,moves:true,home:.352,at:[-.2,1.55,.95],acts:[{do:'jot'}]});
  field.close();burst.close(context.scene);
  // The lamp on the engine, and one for the gate.
  const beacon=field.light('#5aa8ff',26),lounge=field.light('#ffbe70',30);
@@ -391,7 +394,9 @@ export function theAirfield(context){
    if(i>4&&p>.386){silk.hide(i);continue}
    const [x,z,top,since]=drops[i],h=max(2,top-(q-since)*lapTime*4.4)+deck(z),a=.11*sin(t*.9+i*2),b=.09*cos(t*.7+i);
    m.compose(P.set(x+3*sin(t*.31+i)+34*(q-since)*8,h,z+2*cos(t*.27+i)),turned.setFromEuler(euler.set(a,i+.1*t,b)),size.setScalar(1.05));silk.set(i,m.premultiply(A));
+   if(i===seated)lid.copy(m);
   }
+  keeper(t,p);
 
   guide.visible=p>.386&&p<.43;
   if(guide.visible){const here=led(p);guide.position.fromArray(spot(here,-23,0,kerb)).applyMatrix4(A);guide.rotation.set(0,heading(course,here)+PI+.05*sin(t*1.3),0);guide.scale.setScalar(U)}

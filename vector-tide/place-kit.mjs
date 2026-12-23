@@ -38,9 +38,10 @@ export class Pen extends Section{
  // Cloth in the wind and lettering, given in the same measures as everything else.
  cloth(tone,a,b,c,d,options){this.drapes?.sheet(tone,...[a,b,c,d].map(p=>this.world(...p).toArray()),options)}
  sign(spec){this.signs?.add({px:58,frame:this.frame.clone(),...spec})}
+ // A Section knows three corners and four. With more, this is a fan from the first one.
  face(tone,...corners){
-  const e=this.frame.elements;
-  super.face(tone,...corners.map(([x,y,z])=>[e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]]));
+  const e=this.frame.elements,at=corners.map(([x,y,z])=>[e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]]);
+  for(let i=1;i<at.length-1;i+=2){const part=[0,i,i+1,i+2].filter(j=>j<at.length);super.face(Array.isArray(tone)?part.map(j=>tone[j]):tone,...part.map(j=>at[j]))}
  }
  inside(matrix,draw){
   const was=this.frame;
@@ -198,6 +199,11 @@ const townClips={
  press:{seconds:4.2,pose:keys([[0,{}],[.5,{head:[.06,.34,.05],torso:[.14,.05,0]}]],true,{handL:[.07,.2,.3],handR:[.06,.23,.3],elbowL:[1,-.3,0],elbowR:[1,-.3,0],head:[.02,-.28,0],torso:[.12,0,0],hip:[0,0,.03]})},
  note:{seconds:1.5,pose:u=>({...rest,handL:[-.12,-.14,.32],elbowL:[1,-.4,0],handR:[-.14+.05*sin(TAU*u),-.1+.012*sin(3*TAU*u),.3],elbowR:[1,-.4,0],head:[.36,.05*sin(TAU*u),0],torso:[.08,0,0]})},
  salute:{seconds:3.4,pose:keys([[0,{handR:[.05,-.5,.05]}],[.24,{handR:[-.1,.2,.17],head:[.08,0,0]}],[.42,{handR:[-.02,.24,.28],head:[.16,0,0],torso:[.12,0,0]}],[.6,{handR:[-.1,.2,.17]}],[.84,{handR:[.05,-.5,.05]}]],true,{elbowR:[1,0,-.2]})},
+ // A lamp in a wide arc, from over the head to as far out as an arm goes.
+ swing:{seconds:2.6,pose:u=>{const a=sin(TAU*u);return {...rest,handR:[.26+.21*a,.36-.12*a*a,.1],elbowR:[1,.1,-.2],itemR:[0,-.05,1],handL:[.12,-.36,.02],elbowL:[1,-.2,-.4],torso:[-.03,0,-.07*a],head:[-.1,.14*a,0],hip:[-.03*a,-.01,0]}}},
+ // To write and to tip a cap, from a seat.
+ jot:{seconds:1.5,pose:u=>({...rest,...seated,torso:[.12,0,0],handL:[-.12,-.18,.33],elbowL:[1,-.4,0],handR:[-.14+.05*sin(TAU*u),-.14+.012*sin(3*TAU*u),.31],elbowR:[1,-.4,0],head:[.38,.05*sin(TAU*u),0]})},
+ tip:{seconds:3.4,pose:keys([[0,{}],[.24,{handR:[-.1,.2,.17],head:[.08,0,0]}],[.42,{handR:[-.02,.24,.28],head:[.18,0,0],torso:[.2,0,0]}],[.6,{handR:[-.1,.2,.17]}],[.84,{}]],true,{...seated,handL:[.05,-.28,.32],elbowL:[1,-.3,-.2],handR:[.05,-.28,.32],elbowR:[1,0,-.2]})},
  raise:{seconds:3.2,pose:keys([[0,{}],[.5,{handR:[.1,.46,.14],torso:[-.06,.03,0]}]],true,{handR:[.09,.44,.16],elbowR:[1,-.3,-.2],itemR:[0,-.05,1],head:[-.14,-.1,0],torso:[-.05,0,0]})},
  heave:moves.ferry.haul,
  poleOut:mixed('push',(u,p)=>({torso:[.36,p.torso[1],0],handL:[-.06,-.18,.46],handR:[-.06,-.18,.46]}))

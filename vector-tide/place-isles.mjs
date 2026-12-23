@@ -9,6 +9,7 @@ import {TAU} from './city-geometry.mjs';
 import {dress,ground,heading,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {beasts,birds,flock,herd} from './place-beasts.mjs';
 import {barrel,bench,bulbs,crate,garden,ink,kiosk,lanternBoat,linen,plank,post,steel,terrace,tree,turned,wood} from './place-props.mjs';
+import {onWatch} from './place-keepers.mjs';
 
 const {sin,cos,sign,PI}=Math,U=2.6,floor=-.6;
 const up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
@@ -153,6 +154,8 @@ export function nightFerries(context){
  for(const [i,[p]] of fleet.entries())if(i>=rowed)for(const k of [0,1])aboard.people.push({when:[p-.075,p+.012],on:berths[i],home:p,at:[k?-.5:.4,plankY,k?-1.6:2.9],yaw:k?-.7:.3,look:i+k*3,size:k&&i%2?small:undefined,acts:[{do:k?'waveOff':['cheer','lean','wave'][i%3]}]});
  const people=town.folk('Everybody between the islands',[quay,near,later,...aboard.people.map(who=>({when:who.when,people:[who],looks:aboard.looks}))],{seed:17});
  const pets=town.folk('A goat with a view',[{at:stand(L2,.4,.0003),yaw:.9,look:0,size:2.4,acts:[{do:'alert'}]},{at:at(1.1127,-23.4),yaw:.6,look:1,size:2.3,acts:[{do:'sit'}]},{at:at(1.1195,22.6),yaw:.3,look:2,size:2.3,acts:[{do:'stand'}]}],{shape:beasts(),wardrobe:[...herd('goat',1,[4]),...herd('dog',2)]});
+ // On the ridge of the second stop somebody writes down what is borrowed, and when.
+ const keeper=onWatch(town,{when:[1.094,1.1465],on:decks[1].on,home:1.146,at:[-10.6,25,-1],yaw:.15,acts:[{do:'note'},{p:1.129,do:'lookUp'},{p:1.1335,do:'salute',once:true}]});
  // Gulls follow whoever eats.
  const ring=(p,x,h,r,n=6)=>Array.from({length:n},(_,i)=>{const a=i*TAU/n;return [p+r*cos(a)/course.length,x+r*sin(a)*.8,h+1.6*sin(a*2)]});
  const gulls=town.folk('Gulls over the inlet',[[1.1205,-27,13,9],[1.1205,-27,15,12],[1.1455,33,18,10],[1.1555,-33,18,11],[1.1545,37,19,9],[1.1645,-37,17,12],[1.1868,46,18,10],[1.195,-32,18,12],[1.2095,32,18,10],[1.2122,-46,18,11]].map(([p,x,h,r],i)=>{const [from,...to]=ring(p,x,h,r);return {when:[p-.07,p+.01],at:from,size:4,look:i,acts:[{p:p-.08,do:i%3===1?'glide':'flap',to,round:'loop',speed:7+i%3,start:9*i}]}}),{shape:birds(),wardrobe:flock.gull,cast:false});
@@ -187,7 +190,7 @@ export function nightFerries(context){
     oars.set(i*2+d,local.premultiply(m));
    }
   }
-  people(t,p);pets(t,p);gulls(t,p);
+  people(t,p);pets(t,p);gulls(t,p);keeper(t,p);
   bell.visible=p<1.17;bell.position.set(...hung);bell.rotation.set(0,heading(course,L1.p)+.5,.34*sin(TAU*t/1.9));
   for(const {lamp,p:here,power} of lights)lamp.power=power*ramp(p,here-.05,here-.028)*(1-ramp(p,here+.002,here+.01));
   return true;

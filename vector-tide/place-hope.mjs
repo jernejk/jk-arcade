@@ -13,6 +13,7 @@ import {dress,ground,heading,lapTime,place,ramp,seat,wear} from './place-kit.mjs
 import {site} from './place-road.mjs';
 import {birds,flock} from './place-beasts.mjs';
 import {bulbs,crate,ink,plank,post,steel,terrace,wood} from './place-props.mjs';
+import {carry,onWatch,pulled,signal} from './place-keepers.mjs';
 
 const {sin,cos,sqrt,exp,max,min,PI,atan2}=Math,U=2.6,floor=-.6,orange='#ffb04a';
 const one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
@@ -174,6 +175,14 @@ export function theNightShift(context){
  const farewell={when:[.955,1],on:F,home:.997,looks:dress(8,947,{0:[wear.lamp],1:[wear.child],3:[wear.lamp],5:[wear.apron],6:[wear.lamp]}),people:[[-5.2,1,'raise'],[-3.4,-.4,'carryOn'],[-1.6,1.2,'waveOff'],[.2,-.6,'raise'],[1.8,1.1,'wave',2.1],[3.5,-.2,'clap'],[5,1.2,'raise'],[.9,2.2,'cheer',2.05]].map(([x,z,clip,size],i)=>({at:[x,0,z],yaw:-.15+.1*(i%3),look:i,size,acts:[{do:clip,u:clip==='carryOn'?.5:undefined}]}))};
  for(const [x,z] of [[-5.2,1],[.2,-.6],[5,1.2]])lamp(V(F,x+.5,5,z+.4),.955,1);
 
+ // Across from them is the last signal of the line, and whoever looks after it.
+ const L=seat(course,.9972,-26,3,.24),line=.9712,arm=signal(town,L,{x:1.7,z:-1,high:11});
+ pen.inside(L,s=>{
+  s.block(0x434c72,0,-.5,0,9,1,6);s.beam(0x343b5e,[0,-44,0],[0,-1,0],4);
+  s.stick(0xd8a748,[-.35,3.2,.1],[.75,10.6,-.8],.16);
+ });
+ const keeper=onWatch(town,{when:[.947,1],on:L,home:.997,at:[-.35,0,-.7],yaw:.15,with:[carry.belt],acts:[{do:'lookUp'},{p:line-.0042,do:'bellRope',once:true},{p:line+.0076,do:'salute'}]});
+
  // Pigeons, on the arch until the spark. Then they show the way.
  const wings={when:[.915,1],home:.96,looks:[...flock.pigeon,...flock.gull],people:Array.from({length:9},(_,i)=>{
   const a=.62+i*.235,x=31*cos(a),h=19+31*sin(a)+2.5,d=i%2?1:-1,off=contact+.0002+.00035*(i*4%9);
@@ -197,7 +206,8 @@ export function theNightShift(context){
  return (t,p)=>{
   if(!town.set(p,t))return false;
   for(const {bank,still,now} of roofs){now.copy(still);now.elements[13]-=185*sunk(bank,p)}
-  crowd(t,p);above(t,p);fly(t,p);
+  crowd(t,p);above(t,p);fly(t,p);keeper(t,p);
+  arm.visible=p>.93;if(arm.visible)arm.set(pulled(p,line));
   for(const {l,power} of lit)l.power=power(p);
   const first=p<.8935,second=p>=run&&p<.959;
   strands.visible=first||second;big.visible=second||p>=.959;

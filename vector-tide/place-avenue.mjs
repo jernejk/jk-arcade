@@ -12,6 +12,7 @@ import {dress,lapTime,place,ramp,seat,wear} from './place-kit.mjs';
 import {bearing,ground,heading,tilt,toward} from './place-road.mjs';
 import {beasts,birds,flock,herd} from './place-beasts.mjs';
 import {barrow,bench,bulbs,cab,cone,garden,ink,kiosk,linen,loaf,plank,shop,steel,terrace,townhouse,tree,turned,van,window as pane,wood} from './place-props.mjs';
+import {highChair,onWatch} from './place-keepers.mjs';
 import {home} from './place-quiet.mjs';
 
 const {sin,cos,max,min,exp,PI}=Math,U=2.6,floor=-.6,brass=0xd8a748;
@@ -269,14 +270,20 @@ export function theAvenue(context){
  const lamps=[['#ffb45e',36,.0408,27,5,1],['#ffbe70',44,.0473,28,7,1.15],['#ffb45e',38,.0418,-24.5,5,1],['#ffb45e',34,.0365,23,5,.7]].map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,p,power}});
  const feast=town.light('#ffb45e',34);feast.position.set(...town.point(.0853,27.4,9));
  const people=town.folk('People of the avenue',[fans,diners,riders,evening,balconies,left,right,three,crossing,party],{seed:6});
+ // On the roof beside the hole in the sky, for the minutes.
+ let perch=41.7;
+ town.at(.0841,-31.8,perch,.6,s=>{perch+=highChair(s)*U},U);
+ const witness=onWatch(town,{when:[.034,.101],at:[.0841,-31.8,perch],yaw:.6,acts:[{do:'jot'},{p:.0785,do:'tip',once:true},{p:.0945,do:'jot'}]});
+ const reading=town.light('#ffa070',17);reading.position.set(...town.point(.0832,-29.4,perch+2.4));
  town.close();
  return (t,p)=>{
   if(!town.set(p,t))return false;
+  witness(t,p);
   round.put(.0473,30.2,floor,.22*t+p*30,U);turning.compose(round.position,round.quaternion,plain);
   people(t,p);fur(t,p);wings(t,p);
   wash.power=1.5*ramp(p,.004,.0165)*(1-ramp(p,.031,.036));
   for(const {lamp,p:q,power} of lamps)lamp.power=power*ramp(p,q-.045,q-.02)*(1-ramp(p,q+.004,q+.012));
-  feast.power=1.1*ramp(p,.045,.06)*(1-ramp(p,.09,.098));
+  feast.power=1.1*ramp(p,.045,.06)*(1-ramp(p,.09,.098));reading.power=1.3*ramp(p,.036,.05)*(1-ramp(p,.094,.1));
   shutter.scale.set(U,U*(.06+.94*ramp(p,.0666,.0716)),U);
   // The sky.
   arcs.begin();

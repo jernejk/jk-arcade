@@ -13,6 +13,7 @@ import {rand} from './tracks.mjs';
 import {armies,wardrobe} from './war-cast.mjs';
 import {dress,ground,heading,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {barrel,bench,crate,ink,lanternBoat,linen,plank,post,steel,table,tent,terrace,turned,wood} from './place-props.mjs';
+import {onWatch} from './place-keepers.mjs';
 
 const {sin,cos,PI,atan2,max}=Math,U=2.6;
 const up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);
@@ -75,6 +76,9 @@ export function theReturn(context){
   back(1.24,[2.6,0,-13],0,18,[{p:1.2412,do:'cheer'},shade(1.2491),{p:1.2523,do:'cradle',to:[[-8,0,-12.6],[-24,0,-8.6],[-38,0,-2]]}]),back(1.2403,[-1.6,0,-14],.2,19,[{p:1.2414,do:'waveOff'},shade(1.2492),{p:1.2524,do:'lug',to:[[-10,0,-14],[-24,0,-10],[-38,0,-4]]}])
  ],{size:2.02,wardrobe:dress(20,101,{0:[wear.coat],1:[wear.phone],5:[wear.apron],8:[wear.goggles],10:[wear.vest],13:[wear.apron],16:[wear.pack],18:[wear.child],19:[wear.bag]}),seed:29});
 
+ // Nobody waited for this one. Somebody has to write down who is back.
+ const keeper=onWatch(town,{when:[1.2195,1.269],on:pad,home:1.244,at:[-12.5,R,-13.5],yaw:.25,size:2.15,acts:[{do:'note'},{p:1.2366,do:'lookUp'},{p:1.2402,do:'note'},{p:1.2478,do:'lookUp'},{p:1.2512,do:'salute',once:true},{p:1.2552,do:'note'}]});
+
  // --- air: gold where somebody comes back, then six strikes
  const gold=[1,.74,.34];
  for(const who of people.people){const p=who.when[0];if(p<1.23)continue;const at=on(...who.list[0].from.toArray());at.y+=1.8;air.flash(at,p,{size:3.4,last:1.2,life:1.1,rgb:gold});air.sparks(at,p,{n:7,speed:3.4,rgb:gold,size:.17,fall:-2.2,life:1.7,flash:0,up:.8})}
@@ -93,7 +97,7 @@ export function theReturn(context){
  const spots=hits.map(([x,z])=>on(x,5,z));
  return (t,p)=>{
   if(!town.set(p,t))return false;
-  people(t,p);
+  people(t,p);keeper(t,p);
   glass.visible=p>1.2372;
   // Two lights take turns, so the yard glows from strike to strike and never flickers.
   for(const [j,lamp] of burst.entries()){

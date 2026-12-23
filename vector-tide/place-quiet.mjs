@@ -12,6 +12,7 @@ import {dress,place,ramp,wear} from './place-kit.mjs';
 import {tilt} from './place-road.mjs';
 import {beasts,birds,flock,herd} from './place-beasts.mjs';
 import {bench,boat,bulbs,cab,crate,garden,ink,ladder,linen,loaf,plank,post,terrace,tree,window as pane,wood} from './place-props.mjs';
+import {notebooks,onWatch} from './place-keepers.mjs';
 
 const {sin,cos,PI}=Math,U=2.6;
 
@@ -218,11 +219,15 @@ export function quietCity(context){
  const lights=[['#ffb45e',34,.7776,-20,4,.9],['#ffc27a',34,.7826,33,8,.8],['#ffb45e',36,.7974,27.5,6,1.15],['#ff9f5a',30,.805,-21,5,1],['#ffb45e',30,.8172,28,4,.6],['#ffb45e',38,.8268,-25,5,.95],['#ffb45e',36,.833,-25,5,.95],['#ffd9a0',36,.8298,22,6,.9],['#ffc27a',34,.8408,-20,6,.9],['#c8ffb0',42,.8526,-26,6,1],['#ffb45e',28,.8535,27,6,.7]]
   .map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,p,power}});
  const people=town.folk('People of the quiet city',[board,table1,music,water,row,wish,readers,growers,walkers],{seed:4});
+ // The same roof as five years ago, and the same keeper, on everything that was written down since.
+ let pile=37.7;
+ town.at(.8076,-30.5,pile,.6,s=>{pile+=notebooks(s,8)*U;s.on(-.95,0,.15,.5,t=>notebooks(t,3,2))},U);
+ const keeper=onWatch(town,{when:[.75,.812],at:[.8076,-30.5,pile],yaw:.6,acts:[{do:'jot'},{p:.7855,do:'tip',once:true},{p:.797,do:'jot'}]});
  town.close();
  const pose=new T.Object3D(),spin=new T.Matrix4();
  return (t,p)=>{
   if(!town.set(p,t))return false;
-  people(t,p);fur(t,p);wings(t,p);
+  people(t,p);fur(t,p);wings(t,p);keeper(t,p);
   for(const {lamp,p:at,power} of lights)lamp.power=power*ramp(p,at-.045,at-.022)*(1-ramp(p,at+.004,at+.014));
   skiff.put(.8166,28.4,floor-.72+.09*sin(t*.9),-1.9+.05*sin(t*.6),U);skiff.rotation.z=.03*sin(t*1.1);
   if(p>.79&&p<.842)mills.forEach(([frame,x,y,size,turn,speed],i)=>{
