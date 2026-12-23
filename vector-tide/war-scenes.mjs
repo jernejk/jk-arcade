@@ -2,6 +2,7 @@
 // Seconds from 1.329 on, on the rider's clock. A place is a lap and metres
 // from the centre line, negative to the left.
 import {sector} from './field-volley.mjs';
+import {collision} from './field-diver.mjs';
 import {rand} from './tracks.mjs';
 import {soft} from './war-field.mjs';
 import {drill} from './war-drill.mjs';
@@ -65,9 +66,10 @@ function runningFight(stage){
 
 function crossing(stage){
  const d=drill(stage);
- relief(stage,d,1,{at:30.6,path:[[1.5318,33]],ranks:4,seed:99});
+ collision(stage);
+ relief(stage,d,1,{at:30.6,path:[[1.5332,57]],ranks:4,seed:99}); // round the boots of Bellows Nine
  d.aid({at:[1.54,-22.5],face:180,T:34.9,seed:117,far:12});
- d.aid({at:[1.53,25],face:90,T:34.3,seed:118});
+ d.aid({at:[1.526,26],face:90,T:34.3,seed:118});
  sector(stage,[[1.507,-29],[1.517,32],[1.55,62],[1.558,-31],[1.59,-45]],371);
 }
 

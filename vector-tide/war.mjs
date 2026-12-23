@@ -13,6 +13,7 @@ import {plant} from './finale-wind.mjs';
 import {noticed,passes} from './finale-flight.mjs';
 import {spoil} from './finale-way.mjs';
 import {ramp} from './route-doom.mjs';
+import {punch} from './field-diver.mjs';
 
 // Without options this is the war of lap two. A fight on another stretch brings its
 // own list of scenes, its own clock and its own stills (see war-field.mjs), and says
@@ -37,7 +38,12 @@ const dusk=p=>ramp(p,1.545,1.56)*(1-ramp(p,1.64,1.68));
 export function battlefield(k,course,group,context={}){
  let stage;
  const {bank,ground,light}=escarpment(k,course,group,(store,ground)=>{stage=raise(ground,course.length);litter(store,stage);trample(store,stage,course);plant(store,stage,course);spoil(store,stage)});
- return {bank,ground,light,stage,armies:war({parent:bank,ground,light,course,stage,...context})};
+ const armies=war({parent:bank,ground,light,course,stage,...context}),moments=[punch(bank,stage)];
+ return {bank,ground,light,stage,armies(t,p){
+  armies(t,p);
+  const S=secondAt(stage,t,p);
+  for(let i=0;i<moments.length;i++)moments[i](S,t,p);
+ }};
 }
 export function war({parent,ground,light,course,scene,camera,sky,stage=raise(ground,course.length),night=dusk,far=horizon}){
  const practical=scene?.children.find(o=>o.isPointLight),sun=scene?.children.find(o=>o.isDirectionalLight);
