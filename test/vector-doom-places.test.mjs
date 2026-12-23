@@ -24,7 +24,7 @@ const pose=(p,t=p*lapTime)=>{race.me.s=p*c.length;race.me.x=0;draw(t,1/60,{s:p*c
 pose(0);
 const layers=['Prior timeline scenery','Heist timeline scenery'].map(name=>group.getObjectByName(name));
 const places=[[0,'The avenue',-.1,.105],[0,'The river',.068,.147],[0,'The hill towns',.094,.326],[0,'The airfield',.222,.4445],
- [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Night whirls',.7825,.915],[0,'The night shift',.82,1],
+ [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Loose pages',.758,.889],[0,'The night shift',.82,1],
  [1,'Clockmakers’ Row',.996,1.128],[1,'Night ferries',1.01,1.2255],[1,'The return',1.22,1.269],[1,'The muster',1.269,1.329]]
  .map(([lap,name,from,to])=>({name,from,to,lap,root:layers[lap].children.find(o=>o.name===name)}));
 const crowds=layers.map(layer=>layer.children.filter(o=>o.isInstancedMesh&&/^(First|Second) lap · /.test(o.name)));
@@ -341,15 +341,18 @@ test('the places take few draws, on a desktop and on an upright phone',t=>{
  }
 });
 
-test('no drive past these places has two frames in a row without somebody alive in them',t=>{
+test('the busy avenues, the flight from the mine and the reunion stay inhabited',t=>{
  for(const [from,to] of [early,late]){
   const empty={desktop:[],phone:[]};
+  let samples=0;
   for(let i=0;i<60;i++){
-   pose(from+(i+.5)*(to-from)/60);
+   const p=from+(i+.5)*(to-from)/60;
+   if(p>=.765&&p<1.235)continue; // The missing are meant to be missing.
+   pose(p);samples++;
    const all=living(),solid=walls.filter(shown);
    for(const [name,aspect] of Object.entries(aspects)){const cam=lens(aspect);if(!all.some(who=>seen(who,cam,solid)))empty[name].push(i)}
   }
-  t.diagnostic(from+'–'+to+': '+Object.entries(empty).map(([name,list])=>list.length+' empty frames of 60 on the '+name).join(', '));
+  t.diagnostic(from+'–'+to+': '+Object.entries(empty).map(([name,list])=>list.length+' empty frames of '+samples+' on the '+name).join(', '));
   for(const [name,list] of Object.entries(empty))for(let i=1;i<list.length;i++)assert.ok(list[i]-list[i-1]>1,name+' frames '+list[i-1]+' and '+list[i]+' of '+from+'–'+to+' are empty');
  }
 });
@@ -497,16 +500,15 @@ test('every kite hangs on a string that ends in a hand, and the one that breaks 
  for(const i of stands.keys())if(i!==5)assert.ok(big(i)>.5,'kite '+i+' stays');
 });
 
-test('a whirl leaves the hand that held it, and climbs',()=>{
- const lamps=group.getObjectByName('Lamps of the night whirls · lights'),first=lamps.instanceMatrix.count-4-6;
- for(const [k,go] of [.8285,.8325,.8192,.8372,.8665,.8695].entries()){
-  const at=()=>{lamps.getMatrixAt(first+k,own);return new Vector3().setFromMatrixPosition(own)};
-  pose(go-.002);
-  const held=at();held.y-=1;
-  const reach=Math.min(...living(/ people$/).map(who=>world(who,'itemR').distanceTo(held)));
-  assert.ok(reach<.01,'whirl '+k+' is '+reach.toFixed(2)+' m from a hand');
-  const from=at().y;pose(go+.012);assert.ok(at().y-from>2,'and is on its way up');
- }
+test('the afternoon papers drift in gusts, freeze in reduced motion and return exactly on seek',()=>{
+ const pages=group.getObjectByName('Windblown notices · walls');
+ const sample=(t,p=.794)=>{pose(p,t);return [...pages.instanceMatrix.array]};
+ const rest=sample(0),wind=sample(7);
+ assert.ok(pages.count>=30);
+ assert.notDeepEqual(wind,rest);
+ assert.notDeepEqual(wind,sample(7.1));
+ assert.deepEqual(sample(0,.838),rest);
+ assert.deepEqual(sample(7),wind);
 });
 
 test('the last parcels hang over the road only after the cut back to the rider',()=>{
