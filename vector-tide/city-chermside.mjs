@@ -5,6 +5,7 @@ import {signwriter} from './city-signs.mjs'
 import {survey, lay} from './city-chermside-land.mjs'
 import {cinema} from './city-chermside-cinema.mjs'
 import {centre} from './city-chermside-centre.mjs'
+import {mall} from './city-chermside-mall.mjs'
 import {interchange} from './city-chermside-bus.mjs'
 import {park} from './city-chermside-park.mjs'
 import {pool} from './city-chermside-pool.mjs'
@@ -24,7 +25,7 @@ export function chermside(outer) {
   const ctx={...outer,place:placer(outer.group),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
   ctx.land=survey(ctx.course)
   lay(ctx,ctx.land)
-  const shows=[centre(ctx),cinema(ctx),interchange(ctx),park(ctx),sport(ctx),pool(ctx),splash(ctx),yards(ctx),hills(ctx),civic(ctx),row(ctx),strip(ctx),north(ctx)]
+  const shows=[centre(ctx),mall(ctx),cinema(ctx),interchange(ctx),park(ctx),sport(ctx),pool(ctx),splash(ctx),yards(ctx),hills(ctx),civic(ctx),row(ctx),strip(ctx),north(ctx)]
   for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
   ctx.wakes.push(t=>{ ctx.boards.tick(t); ctx.air.tick(t) })
   return (t,dt,cam)=>{ for(const show of shows)show?.(t,dt,cam) }
