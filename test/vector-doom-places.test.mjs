@@ -8,7 +8,8 @@ import {joints} from '../vector-tide/crowd.mjs';
 import {contact,gates,sheds,working} from '../vector-tide/doom-return.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {point} from '../vector-tide/moon-forms.mjs';
-import {Pen,folk,lapTime} from '../vector-tide/place-kit.mjs';
+import {thin,tune} from '../vector-tide/tune.mjs';
+import {Pen,folk,lapTime,seat} from '../vector-tide/place-kit.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
 import {pickSpots,spotUniforms} from '../vector-tide/spots.mjs';
@@ -157,6 +158,37 @@ test('nobody jumps from one pose or place to another',t=>{
  }
  t.diagnostic('the farthest in a sixtieth of a second is '+most.toFixed(3)+' of a body: '+at);
  assert.ok(most<.35,most+' '+at);
+});
+
+test('Fast and Saver keep the bridge pair, cable crew and ferry passengers while thinning extras',()=>{
+ const before=tune.crowd,boats=group.getObjectByName('Boats of the night ferry · walls');
+ const bridge=seat(c,.0795,0,0,0),at=(x,z)=>new Vector3(x,15.8,z).applyMatrix4(bridge);
+ const crew=list=>list.filter(w=>['push','rush'].includes(clipOf(w.row)));
+ try{
+  thin('high');pose(.9344);const handlers=crew(living(people));assert.ok(handlers.length>=13);
+  pose(1.274);const full=living().length;
+  for(const quality of ['low','saver']){
+   thin(quality);
+   for(const p of span(.076,.080,.0005)){
+    pose(p);
+    for(const point of [at(-3.4,-1),at(-1.2,-.2)])assert.ok(living(people).some(w=>w.at.distanceTo(point)<.05),quality+' bridge '+p);
+   }
+   pose(.9344);const a=living(people);
+   for(const who of handlers)assert.ok(a.some(w=>w.at.distanceTo(who.at)<.01),quality+' cable');
+   pose(.9345);const b=living(people);
+   assert.equal(a.length,b.length);
+   for(const who of a)assert.ok(b.some(w=>w.at.distanceTo(who.at)<.5),quality+' keeps the same people across the shot');
+   for(const p of span(1.270,1.280,.001)){
+    pose(p);const riders=living(/figures, far$/);
+    assert.equal(boats.count,6);
+    for(let i=0;i<boats.count;i++){
+     boats.getMatrixAt(i,own);const centre=new Vector3().setFromMatrixPosition(own);
+     assert.ok(riders.some(w=>w.at.distanceTo(centre)<4),quality+' ferry '+i+' at '+p);
+    }
+   }
+   pose(1.274);assert.ok(living().length<full,quality+' still saves background figures');
+  }
+ }finally{tune.crowd=before}
 });
 
 test('nobody comes or goes in the middle of a picture, only with a cut or from far away',t=>{

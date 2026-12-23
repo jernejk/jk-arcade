@@ -352,24 +352,27 @@ function where(a,S){
 // near two of them at most, and a crowd of its own for each would only wait in store.
 // Every frame opens the company, asks each place for its people and shuts it again.
 export function company(parent,name){
- const stages=[],now={t:0,p:0},nearer=(a,b)=>abs(a.home-now.p-.01)-abs(b.home-now.p-.01);
+ const stages=[],now={t:0,p:0};
  return {
   join(shape,cast,dresses,count){
    let all=stages.find(one=>one.shape===shape&&one.cast===cast);
-   if(!all)stages.push(all={shape,cast,dresses:[],count:0,queue:[],draw:null,
-    // The lighter quality modes draw only a share of a crowd. Then those near the rider
-    // go first, so nobody is drawn before all are known.
-    add(who){if(tune.crowd<1)this.queue.push(who);else who.put(who,now.t,now.p)}});
+   if(!all)stages.push(all={shape,cast,dresses:[],count:0,kept:0,draw:null,
+    // Choose extras once for their whole performance. Sorting by distance would swap
+    // entire groups mid-shot as the rider passes between them.
+    add(who){
+     if(who.share>=tune.crowd)return;
+     who.put(who,now.t,now.p);this.kept++;
+    }});
    const first=all.dresses.length,n=dresses.length;
    all.dresses.push(...dresses);all.count+=count;
    return {all,look:i=>first+(i%n+n)%n};
   },
   close(){for(const one of stages)one.draw=crowd(parent,one.shape,one.count,{name:name+' · '+(one.shape.label??'figures')+(one.cast?'':', far'),looks:one.dresses,cast:one.cast})},
-  open(t,p){now.t=t;now.p=p;for(const {draw,queue} of stages){draw.begin();queue.length=0}},
+  open(t,p){now.t=t;now.p=p;for(const stage of stages){stage.draw.begin();stage.kept=0}},
   shut(){
-   for(const {draw,queue} of stages){
-    if(queue.length)for(const who of queue.sort(nearer))who.put(who,now.t,now.p);
-    draw.end();
+   for(const {draw,kept} of stages){
+    // Already thinned above. Keep everyone selected, including those put last.
+    draw.end(kept);
     // Nobody here: keep the single body that a crowd has in store.
     if(!draw.mesh.visible)draw.mesh.count=1;
    }
@@ -380,6 +383,11 @@ export function company(parent,name){
 // Nobody is drawn from further than this, in laps: 270 metres, where a grown-up is as
 // high as a line of small print. Over the last twenty metres they grow into the picture.
 const horizon=.05,rise=.0037;
+// A job in any act keeps that person for the whole scene, even before it starts.
+// Crews and individuals can also be marked needed when their job uses an ordinary clip.
+const jobs=new Set(['bear','carry','carryOn','cradle','lug','push','rush','heave','raise','held','row','drive','bellRope',
+ 'talk','warn','direct','film','helpUp','getUp','fall','hug','shutter','smith','weld','paint','piano','lampWalk','climb','feed','phone']);
+const props=new Set([wear.pack,wear.child,wear.bag,wear.brolly,wear.lamp,wear.phone,wear.basket,wear.hammer,wear.cup,wear.broom]);
 
 // Everybody in one draw. `people` is a list of
 //   {at:[p,x,h], yaw, size, look, phase, acts:[{p, do, to:[[p,x,h],…], speed, yaw, once, u}, …]}
@@ -399,13 +407,13 @@ const horizon=.05,rise=.0037;
 export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks(24,7),cast=true,seed=3}={}){
  const dresses=[...wardrobe],people=list.flatMap(one=>{
   if(!one.people)return [one];
-  const first=dresses.length,{when,on,home}=one;dresses.push(...(one.looks??[]));
-  return one.people.map((who,i)=>({when,on,home,...who,look:one.looks?first+(who.look??i)%one.looks.length:who.look}));
+  const first=dresses.length,{when,on,home,needed}=one;dresses.push(...(one.looks??[]));
+  return one.people.map((who,i)=>({when,on,home,needed,...who,look:one.looks?first+(who.look??i)%one.looks.length:who.look}));
  });
  const r=rand(seed),{rig}=shape,{all,look:worn}=company.join(shape,cast,dresses,people.length);
  // What somebody does who has nothing to do. Birds have no such thing.
  const quiet=['idle','stand'].find(name=>rig.clips[name]);
- const everybody=people.map(({at:spot,yaw=0,size:own,look,phase=r(),tempo=.88+.24*r(),acts=[{do:'idle'}],world,when=null,on=null,home},id)=>{
+ const everybody=people.map(({at:spot,yaw=0,size:own,look,phase=r(),tempo=.88+.24*r(),acts=[{do:'idle'}],world,when=null,on=null,home,needed},id)=>{
   const tall=(own??size)*(own?1:.94+.12*r()),list=[],point=on?q=>new T.Vector3(...q):([p,x,h=0])=>ground(course,p,x,h);
   for(const [j,{p=-1,to,yaw:own,speed,round:way,start,...rest}] of acts.entries()){
    // An act takes over wherever the one before it has got to.
@@ -435,7 +443,11 @@ export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks
    }
    list.push(a);
   }
-  return {id:worn(look??id),tall,phase,tempo,list,when,on,home:home??(on?0:spot?.[0]??0),put};
+  const costume=worn(look??id);
+  const keep=needed||people.length<=12||acts.some(a=>jobs.has(a.do)||jobs.has(a.then))||
+   shape.label==='people'&&all.dresses[costume]?.wear?.some(item=>props.has(item));
+  const share=keep?-1:((id+seed)*.61803398875)%1;
+  return {id:costume,share,tall,phase,tempo,list,when,on,home:home??(on?0:spot?.[0]??0),put};
  });
  const phaseOf=(a,one,S,t,metres)=>a.u!==undefined?a.u:a.path&&rig.clips[a.do].stride?all.draw.steps(a.do,metres,one.tall)+one.phase
   :a.once?S*(a.rate??1)/rig.clips[a.do].seconds:one.phase+all.draw.beat(a.do,t*one.tempo);

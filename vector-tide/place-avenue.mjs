@@ -121,7 +121,7 @@ export function theAvenue(context){
  air.steam([.0437,21,2.4],{from:.0,to:.055,size:.6,n:4,dense:.26});
  at(.0455,23.6,-.42,s=>{for(const x of [-.75,.75])s.beam(wood,[x,0,0],[x,3.1,0],.08);s.sign({w:2.1,h:.76,at:[0,2.86,.06],plate:'#7a2f4a',rim:'#ffcf7a',lines:[{text:'SLOW ANIMALS ONLY',color:'#ffe9b4',font:'round',size:.34},{text:'NO OVERTAKING',color:'#ffc27a',font:'sans',size:.24}]})});
  const round=town.actor('Slow merry-go-round',carousel),turning=new T.Matrix4(),plain=new T.Vector3(1,1,1);round.put(.0473,30.2,floor,0,U);
- const riders={when:[-.1,.052],on:turning,home:.0473,looks:dress(5,63),people:[0,1,2,4,5].map((i,k)=>{const a=i*TAU/6;return {at:[1.72*U*cos(a),i%2?1.35:.5,1.72*U*sin(a)],yaw:PI-a,size:2.05,look:k,acts:[{do:'sit'}]}})};
+ const riders={needed:true,when:[-.1,.052],on:turning,home:.0473,looks:dress(5,63),people:[0,1,2,4,5].map((i,k)=>{const a=i*TAU/6;return {at:[1.72*U*cos(a),i%2?1.35:.5,1.72*U*sin(a)],yaw:PI-a,size:2.05,look:k,acts:[{do:'sit'}]}})};
  // The bus that goes nowhere fast, and its queue.
  at(.0476,-22.4,0,s=>{loaf(s);s.sign({w:1.86,h:.34,at:[0,2.05,4.16],plate:'#1d1833',lines:[{text:'7 · NOWHERE FAST',color:'#ffd98a',font:'mono',size:.6}]})});
  at(.0449,-26.8,.2,s=>{s.beam(steel,[0,0,0],[0,2.5,0],.08);s.drum(0x2f8f86,0,2.4,0,.36,.36,.08,8);s.pane('#ffe2a0',0,2.75,.02,.62,.5);bench(s,-1.4,.1,.1)});
@@ -207,7 +207,7 @@ export function theAvenue(context){
    {do:'walk',p:-1,to:[[x+(i%2?4:-4),top,z]],speed:1.3,round:'back'},{p:.0556+.0004*i,do:['pointUp','lookUp','shade','lookUp'][i%4],yaw:PI},
    {p:.0601+.0007*(i%4),do:['dash','lug','run','cradle','flee','run','run','dash'][i],to:[[25.4,top,z],[stairs+z*.6,top,1.4],[stairs+z*.6,curb,1.8+run],[stairs-3,curb,34]]}]})),
   // One has to have it on film, and one comes back for the one who films.
-  {at:[-3.4,top,-1],yaw:PI,look:8,acts:[{do:'phone'},{p:.0555,do:'film',yaw:PI-.1}]},{at:[-9,top,.8],yaw:PI/2,look:9,acts:[{do:'idle'},{p:.057,do:'lookUp',yaw:PI},{p:.0612,do:'dash',to:[[9,top,.8]]},{p:.0697,do:'run',to:[[-1.2,top,-.2]],yaw:-PI/2-.5,then:'waveOff'},{p:.0795,do:'warn',yaw:-PI/2-.5}]}
+  {needed:true,at:[-3.4,top,-1],yaw:PI,look:8,acts:[{do:'phone'},{p:.0555,do:'film',yaw:PI-.1}]},{needed:true,at:[-9,top,.8],yaw:PI/2,look:9,acts:[{do:'idle'},{p:.057,do:'lookUp',yaw:PI},{p:.0612,do:'dash',to:[[9,top,.8]]},{p:.0697,do:'run',to:[[-1.2,top,-.2]],yaw:-PI/2-.5,then:'waveOff'},{p:.0795,do:'warn',yaw:-PI/2-.5}]}
  ]};
 
  // --- the wave

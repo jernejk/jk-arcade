@@ -186,7 +186,7 @@ export function theMuster(context){
  const berths=legs.map(()=>new T.Matrix4());
  for(const [i,on] of berths.entries()){
   const q=close.get(i),wave=[{do:'cheer'}];if(q)wave.push({p:cut,do:'cheer',yaw:.5});
-  march.push({on,home:1.31,at:[0,.42,2.4],yaw:0,size:3,look:i*3,acts:[{do:'held'}]},{on,home:1.31,at:[.2,.42,-2.6],yaw:q?atan2(rider.x-q[1].x,rider.z-q[1].z)-q[2]:.5,size:3,look:i*3+1,acts:wave});
+  march.push({needed:true,on,home:1.31,at:[0,.42,2.4],yaw:0,size:3,look:i*3,acts:[{do:'held'}]},{needed:true,on,home:1.31,at:[.2,.42,-2.6],yaw:q?atan2(rider.x-q[1].x,rider.z-q[1].z)-q[2]:.5,size:3,look:i*3+1,acts:wave});
  }
  const crew=wardrobe.poles.length,column=town.folk('Ferrylights on the march',march.map(who=>who.look>=0?{...who,look:who.look%crew}:who),{shape:armies().ferry.mid,wardrobe:wardrobe.poles,cast:false,seed:7});
  const vigil=town.folk('Ferrylights below the mountain',[[1.2985,26.4,'held',-.3],[1.2989,30.6,'stand',-.5],[1.2978,32.2,'stand',-.35],[1.2989,46.8,'stand',.1],[1.2981,48.4,'held',-.1],[1.299,54,'stand',.3]].map(([p,x,act,yaw],i)=>({at:[p,x,sill],yaw:PI-.5+yaw,size:3,look:i,acts:[{do:act}]})),{shape:armies().ferry.near,wardrobe:wardrobe.poles.slice(2,8),seed:3});
