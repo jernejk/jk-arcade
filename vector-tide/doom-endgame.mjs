@@ -433,7 +433,7 @@ function reinforcements(k,bank,{stage,ground,facing}){
  // it grows. Its loops reach a quarter further out and stay off the road.
  const opening=k.node(g,0,12,0,'Beyond the breach'),lip=.78;
  // Beyond it the opposite ridge and its spires, and the shadows of those who come.
- const people=waves.flatMap(({place,yaw,r},i)=>steps(stage,i,place,yaw,r));
+ const people=waves.flatMap(({place,yaw,r},i)=>steps(stage,i,place,yaw,r).map(one=>({...one,pole:false})));
  const land=gateway(opening,spires(people),{name:'The other side',high:'#6d3151',low:'#ffad71',mist:'#e58c60',thick:.17,pace:pace(people),air:spireAir()});
  const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',84,g);
  gate.mesh.position.z=.05;gate.mesh.userData.opticalOnly=true;gate.mesh.raycast=()=>{};
