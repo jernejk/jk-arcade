@@ -1,14 +1,24 @@
-import {Section} from './city-geometry.mjs'
+import {placer} from './city-valley-kit.mjs'
+import {screens} from './city-valley-screens.mjs'
+import {vapour} from './city-valley-air.mjs'
+import {signwriter} from './city-signs.mjs'
+import {survey, lay} from './city-chermside-land.mjs'
 import {cinema} from './city-chermside-cinema.mjs'
 import {centre} from './city-chermside-centre.mjs'
 import {interchange} from './city-chermside-bus.mjs'
 import {park} from './city-chermside-park.mjs'
+import {pool} from './city-chermside-pool.mjs'
+import {splash} from './city-chermside-bombs.mjs'
 
-// Each precinct has its own random stream to keep the skyline stable.
-export function chermside(ctx) {
-  const land = new Section()
-  land.block(0x334e57,420,-2,-165,2430,6,2190)
-  ctx.place(land,0,0,0)
-  const shows = [centre(ctx),cinema(ctx),interchange(ctx),park(ctx)]
-  return (t,dt)=>{ for (const animate of shows) animate?.(t,dt) }
+// A hot Saturday at sunset on Brisbane's northside. One sheet of lettering, one of
+// moving dots and one cloud of steam serve the whole circuit, so that a new shop or
+// a new sprinkler costs no extra draw.
+export function chermside(outer) {
+  const ctx={...outer,place:placer(outer.group),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
+  ctx.land=survey(ctx.course)
+  lay(ctx,ctx.land)
+  const shows=[centre(ctx),cinema(ctx),interchange(ctx),park(ctx),pool(ctx),splash(ctx)]
+  for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
+  ctx.wakes.push(t=>{ ctx.boards.tick(t); ctx.air.tick(t) })
+  return (t,dt,cam)=>{ for(const show of shows)show?.(t,dt,cam) }
 }
