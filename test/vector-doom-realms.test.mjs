@@ -189,6 +189,17 @@ test('three worlds come nearer, are largest over their own ground, and leave the
  camera.aspect=16/9;
 });
 
+test('the lands glide into place above the refuge without a one-frame jump',()=>{
+ // Roughly one frame at 30 fps. Check the roll as well as the centre and size.
+ for(let i=0;i<3;i++)for(let p=2.36;p<2.42;p+=.00026){
+  const prev=bodyAt(i,p-.00026),now=bodyAt(i,p),next=bodyAt(i,p+.00026);
+  for(let j=0;j<4;j++){
+   const step=now[j]-prev[j];
+   assert.ok(abs(step)<.021&&abs(next[j]-now[j]-step)<.0005,worlds[i]+' jumps at '+p.toFixed(5));
+  }
+ }
+});
+
 test('the lighthouse goes out before the rider is there',()=>{
  const {at,find}=show,glow=find('Lamps in many hands'),power=()=>glow.visible?max(0,...Array.from({length:glow.geometry.instanceCount},(_,i)=>glow.geometry.attributes.tint.getW(i))):0;
  at(2.085);assert.ok(power()>1);
