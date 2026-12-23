@@ -208,6 +208,27 @@ test('a moment looks the same however the lens got there',()=>{
   }
 })
 
+test('the skaters and jumpers rest on the ground and nobody vanishes between turns',()=>{
+  const {camera,crews,crowds,at}=build()
+  const skaters=crowds.find(o=>o.name==='Skaters'), kids=crowds.find(o=>o.name==='Backyards')
+  const yard=crews.find(o=>o.name==='Backyards')
+  drive(camera,.37)
+  at(.08); assert.ok(people(skaters)[1].y>75)
+  at(0,0)
+  for(const i of [0,1])assert.equal(people(skaters)[i].y,62.5)
+  drive(camera,.645)
+  at(0,0)
+  const [,first,second]=people(kids)
+  for(const child of [first,second])assert.ok(Math.abs(child.y-44.3)<.01)
+  // The dog's body is the first part after the clothes line.
+  assert.ok(Math.abs(yard.userData.moves[16+7]+yard.matrixWorld.elements[13]-44.3)<.01)
+  for(const t of [1.01,2,2.99,5.5]){
+    at(t)
+    assert.deepEqual(people(kids)[2],second)
+  }
+  at(4.3); assert.ok(people(kids)[2].y>second.y+5)
+})
+
 test('without motion every act is there and stands still',t=>{
   const {camera,crews,crowds,at}=build(),all=[...crews,...crowds]
   const state=()=>all.map(m=>m.visible?[...(m.userData.moves??m.instanceMatrix.array.subarray(0,m.count*16))]:null)
