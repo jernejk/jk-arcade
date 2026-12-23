@@ -66,6 +66,7 @@ function kangaroo(crew) {
     for(const k of both) { m.block(0x1b1420,k*.5,.62,.34,.16,.22,.2); m.hull(fur,[[k*.38-.2,.8,-.1],[k*.38+.2,.8,-.1],[k*.38+.2,.8,.12],[k*.38-.2,.8,.12]],[[k*.72-.08,2.2,-.06],[k*.72+.08,2.2,-.06],[k*.72+.08,2.2,.04],[k*.72-.08,2.2,.04]]); m.quad(belly,k*.38-.12,.95,.15,k*.38+.12,.95,.15,k*.7+.03,1.95,.08,k*.7-.03,1.95,.08) }
   },{on:body,at:[0,4.9,.35]})
   const arms=both.map(k=>crew.part(m=>{ m.beam(fur,[0,0,0],[k*-.1,-.5,1],.34); m.beam(fur,[k*-.1,-.5,1],[k*-.42,-.2,1.9],.28); m.ball(dark,k*-.42,-.2,1.95,.24,6,4) },{on:body,at:[k*.78,4.3,.4]}))
+  head.name='Kangaroo'
   return {body,head,arms}
 }
 
@@ -134,7 +135,7 @@ export function theCliffs(ctx) {
   const roo=kangaroo(crew), lace=monitor(crew), p={}, listeners=bastion(s,ctx)
   s.at(); s.place(ctx)
   const [kz,kx,ktop]=routes[local], [lz,lx,ltop]=routes[4], run=46
-  stage(ctx,{at:[430,30,-180],near:240,far:430,cast:[crew],act(time) {
+  stage(ctx,{at:[430,30,-180],near:240,far:430,steady:true,cast:[crew],act(time) {
     flap(time)
     routes.forEach((route,i)=>{
       climb(time,route,p)
@@ -162,7 +163,7 @@ export function theCliffs(ctx) {
 
 function folkOn(ctx,listeners) {
   const q={}, suit=[0x2fb5c4,0xff7a3c,0xffcf3a,0xd9485a,0x8fd0b4,0x4e8ae8,0xf27aa6]
-  gather(ctx,{kit:river,name:'Rope teams',at:[428,26,-180],near:200,far:380,seed:61,wear:['dark','long','helmet','harness'],
+  gather(ctx,{kit:river,name:'Rope teams',at:[428,26,-180],near:200,far:380,steady:true,seed:61,wear:['dark','long','helmet','harness'],
     cast:Array.from({length:9},(_,i)=>({a:suit[i%7],b:[0x35406a,0x5b78a8,0xe4d3b0][i%3],wear:[i%2?'long':'dark','harness',...(i%3===2?[]:['helmet'])]})),act(time,people) {
       routes.forEach((route,i)=>{
         climb(time,route,q); const {how,t}=q, out=ease(92.4,94,t)*(1-ease(97,98.4,t))

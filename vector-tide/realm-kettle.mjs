@@ -8,7 +8,7 @@
 // The distance decides all of it, the clock only makes steam.
 import {Quaternion,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {beside,can,crust,ease,lamp,mix,puppets,put,rope,shadeless,slab,stretch,verge,vine,wall} from './realm-kit.mjs';
+import {beside,can,crust,ease,lamp,mix,puppets,put,rope,shadeless,slab,still,stretch,verge,vine,wall} from './realm-kit.mjs';
 import {steam} from './realm-air.mjs';
 import {body,busy,handOf,troupe} from './realm-folk.mjs';
 import {rand} from './tracks.mjs';
@@ -17,6 +17,9 @@ const {sin,cos,abs,floor,max,min,exp,PI}=Math;
 // It starts on a cut of the camera, so nothing pops in, and its last street is behind
 // the rider at 2.3715 on every screen (the wide phone sees it longest).
 export const kettleSpan=[2.184,2.3715];
+// What a still shows: the tram over the brink or back on its street; the last one
+// waiting beside the road or on the rope.
+const brinks=[2.262,2.2825],hop=[2.312,2.3394];
 const brick=0x9c4a36,plum=0x7e3f48,ochre=0xb0713f,soot=0x4c2830,stone=0xdcb48a,coal=0x2a2230,copper=0xb4673e,shine=0xe2783a,patina=0x4f9a88,enamel=0xc43a34,cream=0xf0e0c0,clay=0xc97a52,iron=0x5d546c;
 const fire=['#b8482a','#b8482a','#ffc46c','#ffc46c'];
 
@@ -173,7 +176,7 @@ export function kettleRow({k,layer,course}){
  const whistle=(shift,t)=>{const u=(t/2.6+shift+.86)%1;return u<.34?sin(u/.34*PI)**.6:0};
 
  // ── Left, 2.2805. The tram, the brink, and twenty people. ──
- people.when(2.184,2.2865);
+ people.when(2.184,2.2865,brinks);
  // The stop lies a few steps above the road, so that nobody is hidden by the rail.
  const Q=.2805,T=road.frame(Q),brink=-47,floorA=1.9,railA=floorA+.14;
  strip(.2742,.2885,-20.5,brink,{seed:52,down:29,glow:'far',ragged:.8,step:7,y:floorA});
@@ -247,10 +250,10 @@ export function kettleRow({k,layer,course}){
  const upright=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),W.yaw).multiply(new Quaternion(-.5,-.5,-.5,.5));
  for(const [z,clip,beat] of [[-4.85,'beckon',1.25],[-2.25,'wave',1.15],[.35,'aloft',4]])people.stand(city,[0,0,0],W.yaw,(t,p,act,one)=>{road.set(act.at.position,W,wallX+.5+4.05*S,lift(p)+z*S-1.5,1.6);act.at.rotation.x=z<-4?1.2:.78;act.look=clip==='aloft'?1:0;act.do(clip,one.phase+t/beat)},{first:true,size:2.25});
  // The last one. A run, a jump, and a knot at the end of a rope.
- const big=2.6,knot=2.3388,span=.0105,run=body('kettle').rig.clips.run.stride*big,grip=[0,0,0],hung=new Vector3(),swing=(p,t)=>.62*exp(-max(0,p-knot)*150)*cos((p-knot)*760)+.07*sin(t*1.4),length=p=>along(p,[2.3435,2.4,2.3505,.6]);
+ const big=2.6,knot=2.3388,span=.0105,run=body('kettle').rig.clips.run.stride*big,grip=[0,0,0],hung=new Vector3(),swing=(p,t)=>t?.62*exp(-max(0,p-knot)*150)*cos((p-knot)*760)+.07*sin(t*1.4):0,length=p=>along(p,[2.3435,2.4,2.3505,.6]);
  const end=(v,p,t)=>{const a=p<knot?.07*sin(t*1.4):swing(p,t),l=length(p);return road.set(v,W,wallX+2.6+l*sin(a),lift(p)-7.4*S-l*cos(a),0)};
  people.stand(city,[0,0,0],0,(t,p,act)=>{
-  const {at}=act,u=(p-knot)/span+.78,off=-37.4;
+  const {at}=act,u=(still(t,p,hop)-knot)/span+.78,off=-37.4;
   at.rotation.y=W.yaw-PI/2;
   if(u<.3){const x=min(-22.5,off+(.3-u)*span*700);road.set(at.position,W,u<0?x:off+(.3-u)*3.2,-1);if(u<0)act.do('run',-x/run,'beckon',t/1.25,1-ease((-22.5-x)/1.8));else act.do('leap',u)}
   else{
@@ -287,14 +290,14 @@ export function kettleRow({k,layer,course}){
  return {root:city,people,update(t,p,haze){
   city.visible=p>=kettleSpan[0]&&p<kettleSpan[1];
   if(!city.visible)return;
-  const {at}=things,{gate}=cloud;
+  const {at}=things,{gate}=cloud,q=still(t,p,brinks);
   if(haze){cloud.uniforms.haze.value.copy(haze);trail.uniforms.haze.value.copy(haze)}
   // The valves blow one after the other, and their lids hop.
   for(let i=2;i<6;i++)gate[i]=0;
-  gate[1]=.62;gate[6]=p<2.2743?0:exp(-(p-2.2743)*330);
+  gate[1]=.62;gate[6]=q<2.2743?0:exp(-(q-2.2743)*330);
   valves.forEach(({at:spot,yaw,shift,gate:n},i)=>{const w=whistle(shift,t);gate[n]=max(gate[n],w);at.position.copy(spot);at.position.y+=.75*w+.12*w*sin(t*31+i);at.rotation.set(.1*w*sin(t*23+i),yaw,0);at.scale.setScalar(1);things.put(lid+i)});
   // The tram on the brink pivots about the last metre of its street.
-  const z=hold(p),a=lean(p,t),mid=brink+z*cos(a);
+  const z=hold(q),a=lean(q,t),mid=brink+z*cos(a);
   car.visible=p<2.29;
   if(car.visible){
    road.set(car.position,T,mid,railA+z*sin(a));car.rotation.set(a,T.yaw-PI/2,0);car.updateWorldMatrix(true,false);

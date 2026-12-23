@@ -13,6 +13,18 @@ export const ease=x=>{const t=clamp(x);return t*t*(3-2*t)};
 export const swell=(p,a,b,c,d)=>ease((p-a)/(b-a))*(1-ease((p-c)/(d-c)));
 // Something that drops, lands and rings once or twice before it lies still.
 export const settle=(x,stiff=4,ring=9)=>x<=0?0:1-Math.exp(-stiff*x)*cos(ring*x);
+// With less motion the clock stands at nought, and then nobody is caught in mid-air
+// either. An act that leaps, falls or is thrown shows its settled moments, and cuts
+// from one to the next halfway between them. Before the first and after the last of
+// them the distance counts as always. What walks, rides on rails or builds itself up
+// beside the road moves at the rider's own pace and needs none of this.
+export const still=(t,p,rests)=>{
+ if(t!==0||p<=rests[0]||p>=rests.at(-1))return p;
+ let i=1;while(p>=rests[i])i++;
+ return p-rests[i-1]<rests[i]-p?rests[i-1]:rests[i];
+};
+// The same for a small thing that only drops: it is up, or it has come to rest.
+export const fallen=(t,x,stiff,ring)=>t===0?+(x>0):settle(x,stiff,ring);
 
 // ── Letters ────────────────────────────────────────────────────────────────
 // Plain capitals on a grid four wide and six high, as pen strokes. They work
@@ -206,8 +218,12 @@ export function crust(s,outline,y,{paving=0x6a7280,kerb=0x9aa3ad,earth=0x5a4453,
 // middle, y over the deck. The answers are places in the world.
 export function beside(course){
  const seen=new Map(),frame=q=>{
-  const id=Math.round(q*1e7);
+  // Asked for by its number, not by what was asked: two distances that share an
+  // answer get the same one, whoever comes first.
+  const id=Math.round(q*1e7);q=id/1e7;
   if(!seen.has(id)){
+   // Whoever walks asks for a new one in every frame, and may do so for hours.
+   if(seen.size>5000)seen.clear();
    const {p,forward:f}=course.point(q-floor(q)),h=hypot(f.x,f.z);
    seen.set(id,{x:p.x,y:p.y,z:p.z,fx:f.x/h,fz:f.z/h,yaw:Math.atan2(-f.x,-f.z)});
   }
@@ -304,9 +320,34 @@ export function puppets(k,parent,name){
 }
 
 // ── Many of one small thing ────────────────────────────────────────────────
+// One list of numbers for the graphics card, `count` rows of it, that knows which rows
+// are new. Most of a city stands still and half of it is behind the rider, so sending
+// all of it in every frame would be a lot of work for nothing. Rows go out in bundles
+// of 32, and those that nobody draws yet wait until somebody does.
+const bundle=5;
+function ledger(store){
+ const {array,itemSize:wide,count}=store,fresh=new Uint8Array((count>>bundle)+1);
+ store.setUsage(T.DynamicDrawUsage);
+ return {
+  row(i,values){
+   let same=true;
+   for(let j=0,o=i*wide;j<wide;j++,o++){const v=Math.fround(values[j]);if(array[o]!==v){array[o]=v;same=false}}
+   if(!same)fresh[i>>bundle]=1;
+  },
+  // The first n rows are going to be drawn.
+  send(n){
+   // Nobody has fetched the last ones? Then one large parcel is as good as many.
+   if(store.updateRanges.length>40){store.clearUpdateRanges();store.addUpdateRange(0,array.length)}
+   for(let a=0;a<<bundle<n;a++)if(fresh[a]){
+    let b=a;while(b<<bundle<n&&fresh[b])fresh[b++]=0;
+    store.addUpdateRange((a<<bundle)*wide,(min(count,b<<bundle)-(a<<bundle))*wide);store.needsUpdate=true;a=b;
+   }
+  }};
+}
 // One Section, drawn `count` times in at most two draws. Set `at`, then put(i).
 // `tinted` says that copies get a colour with tint(): a shader of its own, which
-// the renderer should know about before the ride begins.
+// the renderer should know about before the ride begins. shine() dyes only what lights
+// up by itself, like the windows of a house.
 const away=new T.Matrix4().makeTranslation(0,-900,0);
 // Plain walls, copies and dyed copies each need a program of their own. If they
 // shared one material, the renderer would look its program up again at every change
@@ -317,37 +358,44 @@ function kindOf(material,tinted){
  return kinds.get(material)[+tinted]??=material.clone();
 }
 export function flock(k,parent,section,count,name,{shadow=false,tinted=false}={}){
- const hold=new T.Group(),meshes=[];
+ const hold=new T.Group(),meshes=[],dyes=[];let places=null;
  k.faces(hold,section);if(!shadow)shadeless(hold,true);
  for(const {geometry,material,customDepthMaterial} of hold.children){
   const mesh=new T.InstancedMesh(geometry,kindOf(material,tinted),count);
   if(!shadow)mesh.customDepthMaterial=customDepthMaterial;
   mesh.name=name;mesh.userData.dynamic=true;mesh.frustumCulled=false;mesh.castShadow=shadow;
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   // Nobody has been put anywhere yet, least of all at the start of the road. Until
   // done() says how many there are it is one copy, out of sight, like a crowd.
-  for(let i=0;i<count;i++)mesh.setMatrixAt(i,away);
+  // What is painted and what shines stand in the same places: one list for both.
+  if(places)mesh.instanceMatrix=meshes[0].instanceMatrix;
+  else{for(let i=0;i<count;i++)mesh.setMatrixAt(i,away);places=ledger(mesh.instanceMatrix)}
   mesh.count=1;mesh.visible=false;
-  if(tinted)mesh.setColorAt(0,new T.Color(1,1,1));
+  if(tinted){mesh.setColorAt(0,new T.Color(1,1,1));dyes.push(ledger(mesh.instanceColor))}
   parent.add(mesh);meshes.push(mesh);
  }
- const at=new T.Object3D();at.rotation.order='YXZ';
+ const at=new T.Object3D(),rgb=[1,1,1];at.rotation.order='YXZ';
  return {at,meshes,
-  put(i){at.updateMatrix();for(const mesh of meshes)mesh.setMatrixAt(i,at.matrix)},
+  put(i){at.updateMatrix();places.row(i,at.matrix.elements)},
+  // The same for a place that somebody else has worked out.
+  place(i,matrix){places.row(i,matrix.elements)},
   // A colour of its own, laid over whatever the thing is made of.
-  tint(i,color){for(const mesh of meshes)mesh.setColorAt(i,color)},
-  done(n=count){for(const mesh of meshes){mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true}}};
+  tint(i,color){color.toArray(rgb);for(const dye of dyes)dye.row(i,rgb)},
+  shine(i,color){color.toArray(rgb);dyes.at(-1).row(i,rgb)},
+  done(n=count){
+   for(const mesh of meshes){mesh.count=n;mesh.visible=n>0}
+   places.send(n);for(const dye of dyes)dye.send(n);
+  }};
 }
 // Strands of light between points that move. Each is an empty node, one metre of
 // light long, for whoever stretches and hides it; draw() then shows all of them that
 // are visible in a single draw.
 export function strands(k,parent,color,count,name,drawn){
  const section=new Section();section.block(color,0,0,0,1,1,1);
- const {meshes,done}=flock(k,parent,section,count,drawn);
+ const {meshes,place,done}=flock(k,parent,section,count,drawn);
  const nodes=Array.from({length:count},()=>{const node=k.node(parent,0,0,0,name);node.visible=false;return node});
  return {nodes,meshes,draw(){
   let n=0;
-  for(const node of nodes)if(node.visible){node.updateMatrix();for(const mesh of meshes)mesh.setMatrixAt(n,node.matrix);n++}
+  for(const node of nodes)if(node.visible){node.updateMatrix();place(n++,node.matrix)}
   for(const mesh of meshes)mesh.boundingSphere=null;
   done(n);
  }};

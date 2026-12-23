@@ -12,7 +12,7 @@ import { machines } from './city-valley-machines.mjs'
 import { lot } from './city-valley-works.mjs'
 import { roadside, strolls, verge, arched, wader, show, loft, troupe, circuit, lamp, bench, bin, bike, flowerbed, jacaranda } from './city-bne-life.mjs'
 
-const { PI, sin, cos, abs, max, min, atan2 }=Math
+const { PI, sin, cos, abs, max, min, atan2, hypot }=Math
 const TAU=PI*2, both=[-1,1]
 const cream=0xfff4e2, gilt=0xf2c15a, stone=0xf0d9b6, slab=0xb98d70, pave=[0xd9b48e,0xcba47e]
 
@@ -43,16 +43,22 @@ function clock(s,ctx,crew,{on,world}) {
   s.block(0x3a2230,0,y+2.4,z+.05,5.6,5.4,.3,false); s.quad('#ffc878',-2.2,y+.2,z+.24,2.2,y+.2,z+.24,2.2,y+4.6,z+.24,-2.2,y+4.6,z+.24); s.block(stone,0,y-.35,z+.7,7.4,.6,1.7); s.block(stone,0,y+5.35,z+.5,7.4,.6,1.2)
   const doors=both.map(k=>crew.part(m=>{ m.block(0x8a4a34,-k*1.2,0,0,2.4,4.6,.24); m.block(gilt,-k*1.95,-.2,.2,.24,.7,.24) },{on,at:[k*2.4,y+2.4,z+.5]}))
   const arm=crew.part(m=>{ for(let i=0;i<8;i++)for(const k of both)m.beam([0xcdd6e2,0x9fb0c4][k>0?1:0],[k*(i%2?-.8:.8),0,i/8],[k*(i%2?.8:-.8),0,(i+1)/8],.2,.03,false) },{on,at:[0,y+.3,z+.4],shine:.5})
-  const bird=kookaburra(crew,on)
+  const bird=kookaburra(crew,on); bird.body.name='Kookaburra'
   // What it says, in full.
   const words=[0,1,2,3].map(()=>crew.part(m=>{ const c='#fff0b0', b=(p,q)=>m.beam(c,p,q,.34,.3); b([-1.7,-1,0],[-1.7,1,0]); b([-.5,-1,0],[-.5,1,0]); b([-1.7,0,0],[-.5,0,0]); b([.2,-1,0],[.95,1,0]); b([1.7,-1,0],[.95,1,0]); b([.5,-.3,0],[1.4,-.3,0]) },{on}))
   ctx.air.halo(world(0,y+2.4,z+2),'#ffbe6a',8,.3)
-  return time=>{
-    const t=beat(time,hour)*hour, out=visit([[2.6,0],[3.5,1],[11.4,1],[12.2,0]],t,.6), open=ease(2,2.6,t)*(1-ease(12.2,12.8,t)), laugh=ease(3.9,4.4,t)*(1-ease(10.4,11.2,t)), quake=laugh*sin(time*19)
+  // It keeps no hours when somebody comes close. The tour looks for two and a half
+  // seconds, and that has to be enough.
+  const [X,,Z]=world(0,y+3.5,z+2.4)
+  return (time,lens)=>{
+    const t=beat(time+6.3,hour)*hour, company=1-ease(150,185,hypot(lens.x-X,lens.z-Z))
+    const out=max(company,visit([[2.6,0],[3.5,1],[11.4,1],[12.2,0]],t,.6)), open=max(company,ease(2,2.6,t)*(1-ease(12.2,12.8,t)))
+    // In waves, as they do.
+    const talk=max(company,ease(3.9,4.4,t)*(1-ease(10.4,11.2,t))), laugh=talk*(.8+.2*cos(time*TAU/3.4)), quake=laugh*sin(time*19)
     doors.forEach((d,i)=>{ d.rotation.y=both[i]*1.95*open })
     arm.scale.z=max(.05,out*7); bird.body.position.set(0,y+.4+.12*quake,z-1.6+out*8.6); show(bird.body,out>.02?.9+.5*out:0)
     bird.head.rotation.set(-.34*laugh+.06*quake,.55*sin(time*1.3)*laugh,0); bird.jaw.rotation.x=.1+laugh*(.5+.26*sin(time*19))
-    words.forEach((w,i)=>{ const u=beat(t-4.2,2.4,-i*.25), live=t>4.2+i*.6&&t<10.8+i*.2; show(w,live?1.15*ease(0,.2,u)*(1-ease(.72,1,u)):0); w.position.set((i%2?4.4:-4.4)+(i%2?5:-5)*u,y+3.4+6.5*u,z+8.4+1.5*u); w.rotation.z=(i%2?-.3:.3)*u })
+    words.forEach((w,i)=>{ const u=beat(time,2.4,-i*.25); show(w,1.15*talk*ease(0,.2,u)*(1-ease(.72,1,u))); w.position.set((i%2?4.4:-4.4)+(i%2?5:-5)*u,y+3.4+6.5*u,z+8.4+1.5*u); w.rotation.z=(i%2?-.3:.3)*u })
   }
 }
 // Eight children, one teacher, and a head count that comes to nine every time.
@@ -286,7 +292,7 @@ export function reserveSquare(ctx) {
 export function squareLife(ctx) {
   const {course}=ctx, s=new Mason(14000), poses=[], at=roadside(course)
   const crew=machines(ctx.group,{name:'The middle of town',at:[0,0,0],size:7500,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
-  const town=troupe(ctx,{name:'City Hall square',at:[-26,24,255],near:200,far:400,seed:91,plain:true,wear:['mane','short','pack']})
+  const town=troupe(ctx,{name:'City Hall square',at:[-26,24,255],near:200,far:400,steady:true,seed:91,plain:true,wear:['mane','short','pack']})
   const arts=troupe(ctx,{name:'Cultural centre',at:[8,26,160],near:190,far:380,seed:92,plain:true,wear:['mane','short','tie']})
   const site=([x,y,z,yaw])=>Object.assign(lot(s,ctx,crew,[x,y,z],yaw),{at:[x,y,z]})
   const hall=site([cityHall.x,0,cityHall.z,cityHall.yaw]); poses.push(clock(s,ctx,crew,hall),excursion(crew,hall,town,3.55+cityHall.up)); s.at()
@@ -301,7 +307,7 @@ export function squareLife(ctx) {
   crew.finish()
   walks(s,ctx,town,arts)
   s.at(); s.place(ctx)
-  stage(ctx,{at:[-10,30,215],near:320,far:560,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
+  stage(ctx,{at:[-10,30,215],near:320,far:560,steady:true,cast:[crew],act(t,d,lens) { for(const pose of poses)pose(t,lens) }})
   town.finish(); arts.finish()
 }
 

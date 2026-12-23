@@ -10,7 +10,7 @@
 // The distance decides where every piece is. The clock only lets them sway.
 import {Color,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {beside,can,clamp,ease,flock,lamp,mix,puppets,settle,shadeless,slab,stretch,swell,vine,wall} from './realm-kit.mjs';
+import {beside,can,clamp,ease,flock,lamp,mix,puppets,settle,shadeless,slab,still,stretch,swell,vine,wall} from './realm-kit.mjs';
 import {bursts} from './realm-air.mjs';
 import {busy,paces} from './realm-folk.mjs';
 import {balloon,boat,cities,ground,seam,sling,soil,span,towns} from './realm-towns.mjs';
@@ -19,6 +19,8 @@ import {rand} from './tracks.mjs';
 
 const {sin,cos,abs,hypot,max,min,floor,exp,sign,PI}=Math;
 export const seamsSpan=[2.538,2.865];
+// What a still shows of the line over the road: not thrown yet, or tight and full of lamps.
+const flung=[2.8091,2.8352];
 const gold=new Color('#ffbd62'),ember=new Color('#4a2c2a'),hue=new Color(),big=2.6;
 // How high the ropes come together over a piece.
 const high=41;
@@ -127,9 +129,9 @@ export function seams({k,layer,course,camera},folk){
  // It starts turned away over the valley and swings round while it lowers.
  const swing=(p,t)=>{const u=(p-load.land)/.04+1;return .62*(1-ease(u/.8))+.012*sin(t*.6)*(1-ease((u-.6)/.3))};
  const swung=(one,p,t,at,drop)=>{
-  const u=(p-one.land)/.04+1,a=swing(p,t),lift=11*(1-ease((u-.22)/.66));
+  const u=(p-one.land)/.04+1,a=swing(p,t),lift=11*(1-ease((u-.22)/.66)),free=1-ease((u-.6)/.3);
   at.position.set(stand.x+reach.x*cos(a)+reach.z*sin(a),one.home.y+lift+drop,stand.z-reach.x*sin(a)+reach.z*cos(a));
-  const lag=swing(p-.0016,t);at.rotation.set(.012*sin(t*.7),one.yaw+lag,.014*sin(t*.6+1)+(lag-a)*.35);
+  const lag=swing(p-.0016,t);at.rotation.set(.012*free*sin(t*.7),one.yaw+lag,.014*free*sin(t*.6+1)+(lag-a)*.35);
  };
 
  // ── Who lives there, and who gives a hand ──────────────────────────────────
@@ -192,12 +194,12 @@ export function seams({k,layer,course,camera},folk){
  const roofA=[-4,17.1,0],roofB=[-1,17.7,7.5];
  folk.hive.stand(A.node,[roofA[0]+1.4,roofA[1],0],PI/2,(t,p,act,me)=>{
   if(p<thrown-.004)act.do('beckon',me.phase+t/1.25);else if(p<caught-.001)act.do('throw',clamp((p-thrown+.004)/.0062));else act.do('haul',(p-caught)*300,'cheer',t/1.1,ease((p-tight-.002)/.003));
- },{from:below,to:2.85,first:true,size:big});
- for(const [i,x] of [-3.4,-6].entries())folk.hive.stand(A.node,[x,x<-5?17.1:17.1,(i?-1:1)*.9],PI/2,(t,p,act,me)=>act.do(p<caught?'point':'haul',p<caught?me.phase+t/2.6:(p-caught)*300+.1*i,'cheer',me.phase+t/1.1,p<caught?0:ease((p-tight-.002)/.003)),{from:below,to:2.85,first:true,size:2.4});
+ },{from:below,to:2.85,first:true,size:big,rests:flung});
+ for(const [i,x] of [-3.4,-6].entries())folk.hive.stand(A.node,[x,x<-5?17.1:17.1,(i?-1:1)*.9],PI/2,(t,p,act,me)=>act.do(p<caught?'point':'haul',p<caught?me.phase+t/2.6:(p-caught)*300+.1*i,'cheer',me.phase+t/1.1,p<caught?0:ease((p-tight-.002)/.003)),{from:below,to:2.85,first:true,size:2.4,rests:flung});
  for(const [i,x] of [1.4,-2,-5.2].entries())folk.kettle.stand(B.node,[x,roofB[1],7.5],PI/2,(t,p,act,me)=>{
   const w=p-caught;
   act.do(w<0?'beckon':'haul',w<0?me.phase+t/1.2:w*300+.09*i,'cheer',me.phase+t/1.1,w<0?0:ease((p-tight-.003)/.003));
- },{from:below,to:2.85,first:true,size:2.5});
+ },{from:below,to:2.85,first:true,size:2.5,rests:flung});
 
  // ── The last seam, 2.8385 ──────────────────────────────────────────────────
  // Nobody cheers. Two streets that have never met come to within an arm's length.
@@ -263,7 +265,7 @@ export function seams({k,layer,course,camera},folk){
   for(let j=0;j<4;j++){const d=j%2?1:-1;o.position.set(j<2?2.4:-1.6,3.6,d*2.3).applyQuaternion(at.quaternion).add(at.position);o.rotation.set(.34+.2*cos(stroke),heading+PI/2+(d>0?0:PI)+d*.45*sin(stroke),0);oars.put(i*4+j)}
  };
  // How many of the windows of a piece are lit. Only what shines knows about it.
- const windows=(name,i,light)=>built[name].meshes[1].setColorAt(i,hue.setScalar(light));
+ const windows=(name,i,light)=>built[name].shine(i,hue.setScalar(light));
  k.faces(world,s);shadeless(world);things.build();
  return {root:world,pieces,
  // The same pieces once more, joined for good. realm-throne.mjs says where each of
@@ -324,14 +326,15 @@ export function seams({k,layer,course,camera},folk){
     tie(peak,tip,.26);tie(peak,butt,.26);tie(tip,eye,.3);
    }else for(const i of [jib,short,weight])things.hide(i);
    // The line over the road and what travels along it.
-   if(p>thrown-.004&&p<2.862){
-    end.copy(from).lerp(to,p<thrown?0:clamp((p-thrown)/(caught-thrown)));
-    if(p<caught){const u=clamp((p-thrown)/(caught-thrown));end.y+=22*u*(1-u)}
-    for(let i=0;i<16&&p>thrown;i++)tie(cord(p0,i/16,p,t),cord(hang,(i+1)/16,p,t),.24);
+   const q=still(t,p,flung);
+   if(q>thrown-.004&&q<2.862){
+    end.copy(from).lerp(to,q<thrown?0:clamp((q-thrown)/(caught-thrown)));
+    if(q<caught){const u=clamp((q-thrown)/(caught-thrown));end.y+=22*u*(1-u)}
+    for(let i=0;i<16&&q>thrown;i++)tie(cord(p0,i/16,q,t),cord(hang,(i+1)/16,q,t),.24);
     beads.at.rotation.set(0,t*.4,0);
-    const lit=ease((p-thrown)/.0014)*(1-ease((p-caught-.0004)/.0034));
+    const lit=ease((q-thrown)/.0014)*(1-ease((q-caught-.0004)/.0034));
     if(lit>.01){beads.at.position.copy(end);beads.at.scale.setScalar(.8*lit);beads.put(m++)}
-    for(let i=0;i<13;i++){const u=ease((p-tight+.0018-i*.00032)/.0052)*(13-i)/14;if(u<=.004)continue;cord(beads.at.position,u,p,t);beads.at.position.y-=.75;beads.at.scale.setScalar(.56*ease(u/.05));beads.put(m++)}
+    for(let i=0;i<13;i++){const u=ease((q-tight+.0018-i*.00032)/.0052)*(13-i)/14;if(u<=.004)continue;cord(beads.at.position,u,q,t);beads.at.position.y-=.75;beads.at.scale.setScalar(.56*ease(u/.05));beads.put(m++)}
    }
    if(p>=leave){
     const go=p-2.855;far=onward.length;

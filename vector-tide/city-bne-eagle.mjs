@@ -370,7 +370,7 @@ export function eagleStreet(ctx) {
   crew.finish()
   s.at()
   s.place(ctx)
-  stage(ctx,{at:[30,40,-350],near:270,far:520,cast:[crew],act(t) { for(const pose of poses)pose(t); terraced.pose(t) }})
+  stage(ctx,{at:[30,40,-350],near:270,far:520,steady:true,cast:[crew],act(t) { for(const pose of poses)pose(t); terraced.pose(t) }})
   knockOff(ctx,by,terraced)
 }
 
@@ -459,7 +459,7 @@ function knockOff(ctx,by,{spots,along,yaw}) {
   const worn=['mane','short','pack','glass']
   gather(ctx,{kit:river,name:'Eagle Street after work',at:[20,24,-345],near:190,far:420,seed:33,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
     loops:[{points:path(.114,.198,-1,3.2,8),walkers:14},{points:path(.114,.232,1,3.4,6.8),walkers:16},...both.map(side=>({points:path(.0945,.1125,side,3,4.6),walkers:3}))]})
-  gather(ctx,{kit:river,name:'Eagle Street regulars',at:[20,24,-345],near:210,far:420,seed:34,wear:['dark','long','cap','apron','plates','tie','case'],spots:staff,
+  gather(ctx,{kit:river,name:'Eagle Street regulars',at:[20,24,-345],near:210,far:420,steady:true,seed:34,wear:['dark','long','cap','apron','plates','tie','case'],spots:staff,
     cast:[{a:0xffffff,b:0x2a2433,wear:['dark','apron','plates']},{a:0xeaff5a,b:0x35406a,c:0xe0a57c,wear:['long','cap']},{a:0x35406a,b:0x35406a,wear:['dark','tie','case']},{a:0xd8402e,b:0x5b78a8,wear:['dark','cap']}],
     act(time,people) {
       round.at(time*3.1,q); people.stand(people.actors[0],q.x,q.y,q.z,q.yaw,'serve',people.steps('serve',time*3.1,2.7),2.75,0,.08*sin(time*1.9))

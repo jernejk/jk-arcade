@@ -37,7 +37,9 @@ export function shotAt(route, length, s, mode = 0, motion = true) {
     return {...result, kind:['chase','high','nose'][mode-3] || 'chase'};
   }
   if (mode===2 || (mode===0 && distance<stop.span)) {
-    return {...result,kind:'landmark',t:motion?distance/(mode===2?span:stop.span):.5};
+    // With less motion the camera holds one moment of the look: the middle, unless the
+    // stop names a better one, in which everything it talks about can be seen.
+    return {...result,kind:'landmark',t:motion?distance/(mode===2?span:stop.span):stop.still??.5};
   }
   const intro = mode===0 ? stop.span : 0;
   const count = Math.max(1, Math.round((span-intro)/(tourSpeed*5.5)));

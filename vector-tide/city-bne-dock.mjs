@@ -127,7 +127,7 @@ function lighthouse(s,ctx,crew,{at:[x,,z],yaw}) {
 
 // ── All of it ───────────────────────────────────────────────────────────────
 export function dryDock(ctx) {
-  const s=new Mason(9000), folk=troupe(ctx,{name:'Dry dock',at:[322,21,-6],near:200,far:380,seed:71,plain:true,wear:['mane','short','cap']})
+  const s=new Mason(9000), folk=troupe(ctx,{name:'Dry dock',at:[322,21,-6],near:200,far:380,steady:true,seed:71,plain:true,wear:['mane','short','cap']})
   const crew=machines(ctx.group,{name:'The Diamantique',at:[0,0,0],size:6500,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   basin(s,ctx); const flags=beach(s,crew), beacon=lighthouse(s,ctx,crew,roadside(ctx.course)(.5345,1,17.8,0))
   const ship=crew.part(hull,{at:keel,turn:[0,PI/2,0],shine:.2}); ship.scale.setScalar(scale); crew.part(upperworks,{on:ship,shine:.12})
@@ -137,7 +137,7 @@ export function dryDock(ctx) {
   const mate=wader(crew,ship); crew.part(m=>{ m.wheel(gilt,0,.55,1.1,.34,1.7,7,'z'); m.wheel('#bfe9f4',0,.55,2,.26,.1,7,'z') },{on:mate.head,shine:.6}); crew.part(m=>{ m.drum(navy,0,.62,.05,.62,.8,.42,7); m.block(0x14182a,0,.62,.6,.7,.1,.5) },{on:mate.head})
   crew.finish(); s.at(); s.place(ctx)
   ctx.air.steam([keel[0]-6.5*scale,keel[1]+20*scale,0],{rise:14,spread:4.4,size:5,puffs:7,seconds:6,color:'#ffe9dc',power:.16,drift:[3,-2]})
-  stage(ctx,{at:[325,28,0],near:300,far:640,cast:[crew],act(time) {
+  stage(ctx,{at:[325,28,0],near:300,far:640,steady:true,cast:[crew],act(time) {
     ship.rotation.set(pitch(time),PI/2,roll(time)); beacon(time)
     bunt.forEach((f,i)=>{ f.rotation.z=.3+.34*sin(time*2.3+i*1.9)+.1*sin(time*4.1+i) })
     // Both fly over the water, whatever there is of it.

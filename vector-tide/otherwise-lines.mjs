@@ -46,7 +46,7 @@ export function lightRails(parent,lines,{gauge=1.7}={}){
  const grow={value:new Float32Array(most)},hot={value:new Float32Array(most)};
  const material=light('Rails of light',`
   attribute vec3 way;attribute vec4 data;uniform float grow[${most}],hot[${most}];
-  varying vec4 line;varying float fresh,deep;
+  varying vec4 line;varying float fresh,deep,bed;
   void main(){
    vec4 mvPosition=modelViewMatrix*vec4(position,1.);
    int n=int(data.z+.5);
@@ -55,9 +55,12 @@ export function lightRails(parent,lines,{gauge=1.7}={}){
     mvPosition.xyz+=across/max(length(across),.001)*data.x*max(.26,-mvPosition.z/projectionMatrix[1][1]*.0026);
    }
    line=vec4(data.x,data.y,data.y/data.w,(grow[n]*1.02-data.y/data.w)*data.w);fresh=hot[n];deep=-mvPosition.z;
+   // Across the bed line.x runs from -2 to 2 and passes through every value of a
+   // rail on the way. This number is the same all over a strip.
+   bed=step(1.5,abs(data.x));
    gl_Position=projectionMatrix*mvPosition;
   }`,`
-  uniform float beat,flare;varying vec4 line;varying float fresh;${haze}
+  uniform float beat,flare;varying vec4 line;varying float fresh,bed;${haze}
   void main(){
    // A slope is only defined before the first branch that depends on the pixel.
    float s=line.y/3.4,w=fwidth(s);
@@ -67,7 +70,7 @@ export function lightRails(parent,lines,{gauge=1.7}={}){
    float fade=(1.-smoothstep(.74,1.,line.z))*clear(),tip=exp(-line.w*.16);
    float run=fract(line.y/64.-beat*.5),pulse=smoothstep(.66,.97,run)*(1.-smoothstep(.97,1.,run));
    vec3 c;float body;
-   if(abs(line.x)<1.5){
+   if(bed<.5){
     // The rail covers what is behind it, or it would bleach against the tree.
     body=exp(-line.x*line.x*3.4);
     c=mix(ink,vec3(1.,.95,.8),.3*pulse+.5*tip+.35*fresh)*body*(.72+1.1*pulse+1.2*tip+.8*fresh);body*=.9;
@@ -131,8 +134,9 @@ export function nightTrain(k,parent,line,coaches=5){
  return {show(on){for(const mesh of all)mesh.visible=on},
   run(d){
    ride(front.at,line,d-8);front.put(0);front.done();
-   for(let i=0;i<coaches;i++){ride(rest.at,line,d-26-i*17.4);rest.at.scale.setScalar(d-26-i*17.4<0?.001:1);rest.put(i)}
-   rest.done();
+   // Only the coaches that have left the depot.
+   let n=0;for(;n<coaches&&d-26-n*17.4>0;n++){ride(rest.at,line,d-26-n*17.4);rest.put(n)}
+   rest.done(n);
   }};
 }
 // A pump car, and the beam that two keepers work from both ends.

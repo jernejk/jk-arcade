@@ -137,7 +137,7 @@ export function hivecourt({k,layer,course},folk){
  const settled=struck.when+.0165;
  const shift=(c,t,p)=>{
   const u=(p-c.when)/c.life,w=(p-c.after)/.0042;
-  return (u<=0?-900:-c.deep*(1-rise(u)))+(c.lift?2.6*c.lift*sin(t*.36+c.seed*20):0)+(c.torn?c.torn+.7*sin(t*.5+c.seed*30):0)+(c.jolt&&w>0&&w<3?c.jolt*exp(-1.5*w)*abs(sin(w*PI)):0);
+  return (u<=0?-900:-c.deep*(1-rise(u)))+(c.lift?2.6*c.lift*sin(t*.36+c.seed*20):0)+(c.torn?c.torn+.7*sin(t*.5+c.seed*30):0)+(t&&c.jolt&&w>0&&w<3?c.jolt*exp(-1.5*w)*abs(sin(w*PI)):0);
  };
 
  const panes=[],look=(x,y,z,yaw,r,color,more={})=>panes.push({x,y,z,yaw,r,color,q:9,...more})-1;
@@ -242,7 +242,7 @@ export function hivecourt({k,layer,course},folk){
   const c=nearest(q,x);people.stand(city,[c.x,c.top,c.z],road.yaw(q)+yaw,riding(c,clip,beat,lit||0),{wear:clip==='censer'?[6]:[],from:c.when,to:2.47,first:true});
  }
  // One stands on top of the gate and shows them where to turn. They grow with its last cells.
- for(const [x,y,clip,beat,wear] of [[0,gateY+3.5*G*flat*2,'censer',2.6,[6]],[-G*1.5,gateY+3*G*flat*2,'beckon',1.25,[]]])people.stand(city,road.at(gate,x,y),road.yaw(gate)+.1,(t,p,act,one)=>{act.at.scale.multiplyScalar(ease((p-2.3862)/.004));act.do(clip,one.phase+t/beat)},{wear,from:2.3862,to:2.4175,first:true,size:2.8});
+ for(const [x,y,clip,beat,wear] of [[0,gateY+3.5*G*flat*2,'censer',2.6,[6]],[-G*1.5,gateY+3*G*flat*2,'beckon',1.25,[]]])people.stand(city,road.at(gate,x,y),road.yaw(gate)+.1,(t,p,act,one)=>{if(act.grown(ease((p-2.3862)/.004)))act.do(clip,one.phase+t/beat)},{wear,from:2.3862,to:2.4175,first:true,size:2.8});
 
  k.faces(city,s);shadeless(city,true);
  const pillars=flock(k,city,column(),cells.length,'Columns of Hivecourt',{shadow:true,tinted:true}),floors=flock(k,city,paving(),cells.length,'Terraces of Hivecourt',{tinted:true});

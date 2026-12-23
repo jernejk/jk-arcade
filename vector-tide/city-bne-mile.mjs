@@ -499,7 +499,7 @@ export function techMile(ctx) {
   promenades(s,ctx)
   s.at()
   s.place(ctx)
-  stage(ctx,{at:[320,50,-430],near:340,far:620,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
+  stage(ctx,{at:[320,50,-430],near:340,far:620,steady:true,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
   afterWork(ctx,by)
 }
 
@@ -529,7 +529,7 @@ function afterWork(ctx,by) {
   for(const [site,x,z] of [[m,-18,8],[m,10,10],[q,-22,9],[q,14,10.4],[a,-16,9],[a,-8,17],[c,-18,7],[c,12,8],[l,-14,7],[v,-18,7],[v,14,8.6],[w,-10,8],[w,20,7],[d,-24,7],[d,22,8],[o,-14,7],[o,16,8]])chat(site,x,z,['talk','toast','idle'][spots.length%3==0?1:0],['toast','talk','clap'][spots.length%3])
   for(const [site,x,z,clip] of [[a,1,14,'photo'],[a,4.4,11.6,'point'],[u,-10,17.4,'photo'],[u,12,18.4,'wave'],[w,-3,10,'cheer'],[w,.4,11,'photo'],[w,4,9.6,'cheer'],[d,12.8,8.6,'clap'],[o,-2,10,'photo'],[o,2.4,10.4,'point'],[c,0,10.4,'photo'],[l,4,8.6,'clap'],[v,0,10,'photo'],[mill,4,9.4,'photo'],[mill,-14.6,10.8,'point']])put(site,x,z,clip==='photo'||clip==='point'||clip==='clap'||clip==='cheer'?PI:0,clip,clip==='photo'?{wear:['long']}:undefined)
   const path=strolls(ctx.course), worn=['mane','short','pack','glass'], wind=mill.yaw+gale, [lx,ly,lz]=mill.world(-7,.05,9)
-  gather(ctx,{kit:river,name:'Tech mile after work',at:[325,40,-430],near:264,far:420,seed:21,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
+  gather(ctx,{kit:river,name:'Tech mile after work',at:[325,40,-430],near:264,far:420,steady:true,seed:21,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
     loops:[{points:path(.265,.39,-1,4,8.4),walkers:16},{points:path(.24,.383,1,3.6,6.6),walkers:16},{points:path(.265,.39,-1,2.8,9.4),walkers:3,clip:'jog',pace:2.5}],
     cast:[{a:0xff5a3c,b:0xffe08a,wear:['mane']},{a:0xff7a5c,b:0x33405f,wear:['short','pack']}],act(time,people) {
       // One only wanted to touch a sail. The other has been arriving since lunch.
@@ -537,7 +537,7 @@ function afterWork(ctx,by) {
       people.stand(people.actors[0],x-arm*sin(lag)*cos(yaw),y-arm*cos(lag),z+arm*sin(lag)*sin(yaw),yaw+PI/2,'flap',people.beat('flap',time),2.75,lag-PI/2)
       people.stand(people.actors[1],lx+.9*gust*sin(wind),ly,lz+.9*gust*cos(wind),wind+PI,'walk',people.beat('walk',time),2.75,.42+.05*gust)
     }})
-  gather(ctx,{kit:river,name:'Tech mile regulars',at:[325,40,-430],near:210,far:420,seed:22,wear:['dark','long','hat','pack','labcoat'],
+  gather(ctx,{kit:river,name:'Tech mile regulars',at:[325,40,-430],near:210,far:420,steady:true,seed:22,wear:['dark','long','hat','pack','labcoat'],
     cast:[{a:0x8f5a3a,wear:['long','labcoat']},{a:0xff7a5c,wear:['hat','pack']},{a:0x2fb5c4,wear:['dark','pack']}],act(time,people) {
       // The professor walks backwards now and then, to count them.
       const p=u.lead(time), turn=ease(.62,.68,beat(time,9))*(1-ease(.88,.94,beat(time,9))), [x,y,z]=u.world(p.x,.3,p.z)

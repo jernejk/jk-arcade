@@ -8,7 +8,7 @@
 // The distance decides all of it, the clock only moves cloth and shuttles.
 import {Quaternion,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
-import {beside,can,crust,ease,lamp,lampRope,mix,pour,puppets,put,roof,rope,settle,shadeless,slab,stretch,swell,verge,wall} from './realm-kit.mjs';
+import {beside,can,crust,ease,lamp,lampRope,mix,pour,puppets,put,roof,rope,settle,shadeless,slab,still,stretch,swell,verge,wall} from './realm-kit.mjs';
 import {cloths,skeins} from './realm-air.mjs';
 import {body,busy,handOf,troupe} from './realm-folk.mjs';
 import {rand} from './tracks.mjs';
@@ -17,6 +17,9 @@ const {sin,cos,abs,floor,max,min,PI}=Math;
 // The city, its people and its pieces start on a cut of the camera (2.028, 2.063,
 // 2.143, 2.184), so that nothing appears while the rider looks at it.
 export const loomgateSpan=[2.028,2.262];
+// What a still shows: everybody at the brink or everybody over; the bridge before the
+// knot slips, or after they have caught it.
+const leaps=[2.184,2.2175],knots=[2.2166,2.2245];
 const plaster=0xc4acab,shade=0x7a6276,wood=0x7a4a3a,dark=0x2c2030,crimson=0xd23a50,saffron=0xf2ac38,ivory=0xf6eddc,indigo=0x4650b0,rose=0xe88a98,teal=0x2f9f8f,wine=0x7a2a48;
 const slit=['#c9506e','#c9506e','#ffc98a','#ffc98a'],shop=['#c9704a','#c9704a','#ffd898','#ffd898'];
 
@@ -132,7 +135,7 @@ export function loomgate({k,layer,course}){
  for(const [q,yaw,clip,beat] of [[.1525,-.6,'wave',1.2],[.1565,-.8,'aloft',4],[.161,-.7,'wave',1.3]])people.stand(city,road.at(q,24.6,-1),road.yaw(q)+yaw,busy(clip,beat),{wear:clip==='aloft'?[1]:[]});
 
  // ── Left, 2.194–2.221. The street that lets go. ──
- people.when(2.184,2.224);
+ people.when(2.184,2.224,leaps);
  const rim=-29.5,outer=[.1955,.2215],Q=.2085;
  strip(.1925,.2245,-20.5,rim,{seed:11,glow:'far',ragged:.9,step:6});
  const gone=k.node(city,...road.at(Q,rim-.4,-1));gone.name='The street that lets go';gone.userData.dynamic=true;
@@ -156,7 +159,7 @@ export function loomgate({k,layer,course}){
    if(u<0){
     const x=max(from,edge-1.2+(p-take+.3*span)*speed);
     place(at.position,f,x);
-    if(x>from+.4)act.do('run',x/stride);else act.do('stagger',one.phase+t/1.5,'beckon',one.phase+t/1.25,.5+.5*sin(one.phase*40));
+    if(t&&x>from+.4)act.do('run',x/stride);else act.do('stagger',one.phase+t/1.5,'beckon',one.phase+t/1.25,.5+.5*sin(one.phase*40));
    }else if(u<1){
     if(u<.3)place(at.position,f,edge-1.2+1.1*u/.3);
     else if(u<.82){const w=(u-.3)/.52;place(at.position,f,edge-.1);road.set(carried,f,land,-1);at.position.lerp(carried,w);at.position.y+=6.2*w*(1-w)}
@@ -180,7 +183,7 @@ export function loomgate({k,layer,course}){
  people.stand(city,[0,0,0],0,(t,p,act)=>{
   const {at}=act,take=2.1986,u=(p-take)/span+.3,stride=body('loomgate').rig.clips.run.stride*big,h=(p-pull)/took,c=(h-.34)/.66;
   at.rotation.y=yawIn;
-  if(u<0){const x=max(-60,edge-1.2+(p-take+.3*span)*speed);place(at.position,F,x);act.do('run',x/stride)}
+  if(u<0){const x=max(-60,edge-1.2+(p-take+.3*span)*speed);place(at.position,F,x);if(t)act.do('run',x/stride);else act.do('stagger',.3)}
   else if(u<.3){place(at.position,F,edge-1.2+1.1*u/.3);act.do('leap',u)}
   else if(u<.78){const w=(u-.3)/.48;hangBy(hang,'lend',t/2.4,'cling',t/1.5);place(at.position,F,edge-.1);at.position.lerp(hang,w);at.position.y+=5*w*(1-w);act.do('leap',u,'cling',t/1.5,ease((w-.5)/.5))}
   else if(c<=0){hangBy(at.position,h<0?'lend':'heave',h<0?t/2.4:h,'cling',t/1.5);act.do('cling',t/1.5)}
@@ -222,7 +225,7 @@ export function loomgate({k,layer,course}){
  // Four metres of slack and one bad knot.
  const slip=p=>settle((p-2.2172)/.0032,2.6,8);
  const span2=(v,u,p,t,up=0,side=0)=>{
-  const m=4*u*(1-u),bad=slip(p),sway=1.5*(p>2.2172?Math.exp(-(p-2.2172)*330)*sin((p-2.2172)*1500):0)+.3*sin(t*.9);
+  const m=4*u*(1-u),bad=slip(p),sway=t===0?0:1.5*(p>2.2172?Math.exp(-(p-2.2172)*330)*sin((p-2.2172)*1500):0)+.3*sin(t*.9);
   return road.set(v,L,mix(-25,25,u),deck-(1.4+2.7*bad)*m+.2*m*sin(u*9-t*1.4)*min(1,.4+bad*.6)+up,side+sway*m);
  };
  const steady=p=>p-.9*min(.0036,max(0,p-2.2175)),pace=640;
@@ -234,7 +237,7 @@ export function loomgate({k,layer,course}){
   people.stand(city,[0,0,0],0,(t,p,act,one)=>{
    const {at}=act,x=(steady(p)-start)*pace,X=min(end,max(wait,x-23)),there=ease((x-23-end)/3),off=ease((x-23-wait)/1.5);
    let way=PI/2;
-   if(abs(X)<25)span2(at.position,(X+25)/50,p,t,0,side);
+   if(abs(X)<25)span2(at.position,(X+25)/50,still(t,p,knots),t,0,side);
    else{
     const early=X<0,a=early?wait:26,b=early?-26:end,z=early?aside:side,Z=early?side:beyond,u=min(1,max(0,(X-a)/(b-a)));
     road.set(at.position,L,X,deck,mix(z,Z,ease(u)));way=Math.atan2(b-a,(Z-z)*6*u*(1-u));
@@ -242,12 +245,12 @@ export function loomgate({k,layer,course}){
    at.rotation.y=L.yaw+mix(way,-.5,there);
    if(there>0)act.do('run',x/stride,'cheer',one.phase+t/1.1,there);
    else if(off<1)act.do('beckon',one.phase+t/1.25,'run',x/stride,off);
-   else act.do('run',x/stride,'stagger',one.phase+t/1.5,swell(p,2.2172,2.218,2.2202,2.2218));
+   else act.do('run',x/stride,'stagger',one.phase+t/1.5,swell(still(t,p,knots),2.2172,2.218,2.2202,2.2218));
   },{size:tall,first:i<7,wear:i%3===0?[1]:[]});
  }
  // The rope that slipped, and the five who caught it.
  const post=new Vector3(...road.at(B,25.4,deck+4.6,1.9)),grab=new Vector3(...road.at(B,29.4,deck+2.4,2.2)),tail=new Vector3(...road.at(B,41,deck+2.1,2.6)),line=things.add(h=>h.beam(ivory,[0,0,0],[0,0,1],.3),2);
- for(let i=0;i<5;i++)people.stand(city,road.at(B,29.6+i*2.2,deck,2.5-(i%2)*1.1),L.yaw-PI/2,(t,p,act,one)=>{const b=ease((p-2.2168)/.0018);act.do(p<2.2168?'point':'haul',p<2.2168?one.phase+t/2.6:p*70+i*.04,'hold',one.phase+t/1.3,p<2.2168?0:b*ease((p-2.2185)/.002))},{first:true});
+ for(let i=0;i<5;i++)people.stand(city,road.at(B,29.6+i*2.2,deck,2.5-(i%2)*1.1),L.yaw-PI/2,(t,p,act,one)=>{const b=ease((p-2.2168)/.0018);act.do(p<2.2168?'point':'haul',p<2.2168?one.phase+t/2.6:p*70+i*.04,'hold',one.phase+t/1.3,p<2.2168?0:b*ease((p-2.2185)/.002))},{first:true,rests:knots});
  for(let i=0;i<3;i++)people.stand(city,road.at(B,-29.2-i*2.2,deck,-2.4+(i%2)),L.yaw+PI/2,(t,p,act,one)=>act.do('hold',one.phase+t/1.3),{first:true});
  for(const [x,z,yaw,wear] of [[-33,7,.3,[1]],[-28,7.4,.5,[]],[33,7.4,-.4,[1]],[38,7,-.3,[]]])people.stand(city,road.at(B,x,deck,z),L.yaw+yaw,busy(wear.length?'aloft':'beckon',wear.length?4:1.25),{wear});
  set(B,0,0,0,h=>{lampRope(h,[-25.4,deck+6.4,-1.9],[25.4,deck+6.4,-1.9],{sag:1.6,n:15,r:.34,colours:['#ffc98a','#ff9fb4'],cord:dark})});
@@ -278,14 +281,14 @@ export function loomgate({k,layer,course}){
   kite.position.y=lost[1]-52*(1-ease((p-2.112)/.042))+3*ease((p-2.15)/.036)+.6*sin(t*.55);
   kite.rotation.set(.05+.02*sin(t*.4),kiteYaw+.5-.5*ease((p-2.11)/.07),-.07+.02*sin(t*.5+1));kite.visible=p>=2.063&&p<2.19;
   // The street tilts about its broken edge and goes out and up.
-  const g=gap(p)-.4,a=.13*ease((p-2.18)/.05);
+  const over=still(t,p,leaps),g=gap(over)-.4,a=.13*ease((over-2.18)/.05);
   turn.setFromAxisAngle(axis,-a);gone.quaternion.copy(turn);
-  gone.position.copy(root);gone.position.x+=g*F.fz;gone.position.z-=g*F.fx;gone.position.y+=rise(p)+.25*sin(t*.5)*min(1,g/5);gone.visible=p<2.235;
-  const near=p>=2.143&&p<2.24;
+  gone.position.copy(root);gone.position.x+=g*F.fz;gone.position.z-=g*F.fx;gone.position.y+=rise(over)+.25*sin(t*.5)*min(1,g/5);gone.visible=p<2.235;
+  const near=p>=2.143&&p<2.24,caught=still(t,p,knots);
   if(near){
-   for(let i=0;i<N;i++){const u=(i+.5)/N;span2(at.position,u,p,t);span2(A,u+.02,p,t);span2(E,u-.02,p,t);at.rotation.set(0,L.yaw,Math.atan2(A.y-E.y,50*.04));at.scale.setScalar(1);things.put(planks+i)}
-   for(let i=0;i<12;i++)for(const [j,d] of [[0,-1.75],[12,1.75]]){span2(A,i/12,p,t,2.5,d);span2(E,(i+1)/12,p,t,2.5,d);stretch(at,A,E);things.put(cords+i+j)}
-   const b=slip(p);E.copy(post).lerp(grab,b*.7);E.y-=1.2*b;stretch(at,E,grab);things.put(line);stretch(at,grab,tail);things.put(line+1);
+   for(let i=0;i<N;i++){const u=(i+.5)/N;span2(at.position,u,caught,t);span2(A,u+.02,caught,t);span2(E,u-.02,caught,t);at.rotation.set(0,L.yaw,Math.atan2(A.y-E.y,50*.04));at.scale.setScalar(1);things.put(planks+i)}
+   for(let i=0;i<12;i++)for(const [j,d] of [[0,-1.75],[12,1.75]]){span2(A,i/12,caught,t,2.5,d);span2(E,(i+1)/12,caught,t,2.5,d);stretch(at,A,E);things.put(cords+i+j)}
+   const b=slip(caught);E.copy(post).lerp(grab,b*.7);E.y-=1.2*b;stretch(at,E,grab);things.put(line);stretch(at,grab,tail);things.put(line+1);
   }else{for(let i=0;i<N;i++)things.hide(planks+i);for(let i=0;i<24;i++)things.hide(cords+i);things.hide(line);things.hide(line+1)}
   at.rotation.set(0,0,0);at.scale.setScalar(1);
   bars.forEach((one,i)=>{at.position.copy(one.at);at.position.y+=.9*max(0,sin(t*2.1+i*1.7));at.rotation.set(0,one.yaw,0);things.put(beams+i)});

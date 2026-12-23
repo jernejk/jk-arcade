@@ -205,7 +205,7 @@ export function undertow({k,layer,course},folk){
  for(let i=0;i<=16;i++){const q=mix(far-.0004,near+.0002,i/16);bed.push([at(q,-8.6,high+.6),at(q,8.6,high+.6),0])}
  for(const [back,y,w,wide] of [[1.6,.5,.25,8.7],[3.6,2.6,.7,8.9],[5.4,8,1,9.3],[6.7,16,1,9.8],[7.7,25,1,10.4],[8.5,35,1.35,11],[9.1,46,2,11.8]])bed.push([at(near,-wide,high+y,back),at(near,wide,high+y,back),w]);
  const river=stream(city,bed,'The river that falls up',{deep:0x174a72,glint:0x54c4e4,foam:0xccf2ff});
- const glow=[spot('#8fe4ff',70,city),spot('#b99cff',64,city)],shine=new Color(),lamps=[rowsOf,tall].map(set=>set.meshes[1]);
+ const glow=[spot('#8fe4ff',70,city),spot('#b99cff',64,city)],shine=new Color();
  glow[0].position.set(...road.at(.5765,-4,20));glow[1].position.set(...road.at(.5915,4,20));
  // It drifts in while the lens is busy with the dark tower.
  const drift=new Vector3().subVectors(new Vector3(...road.at(.583,-72,high+36,-40)),new Vector3(...road.at(.583,0,high))),pose=new Object3D();
@@ -221,12 +221,12 @@ export function undertow({k,layer,course},folk){
    homes.forEach((h,i)=>{
     const a=rowsOf.at,u=out((p-h.start)/fall);
     a.position.set(h.at[0],h.at[1]+.4,h.at[2]);a.rotation.set(0,h.yaw+PI/2,PI);a.scale.set(h.wide,max(.02,u)*h.tall,h.wide);rowsOf.put(i);
-    lamps[0].setColorAt(i,shine.setScalar(.34+.66*ease((p-h.start-fall*.8)/.0024)));
+    rowsOf.shine(i,shine.setScalar(.34+.66*ease((p-h.start-fall*.8)/.0024)));
    });
    towers.forEach((h,i)=>{
     const a=tall.at,u=out((p-h.start)/rise);
     a.position.set(...h.at);a.rotation.set(0,h.yaw,PI);a.scale.set(h.size,max(.01,u)*h.size,h.size);tall.put(i);
-    lamps[1].setColorAt(i,shine.setScalar(.34+.66*ease((p-h.start-rise*.8)/.0024)));
+    tall.shine(i,shine.setScalar(.34+.66*ease((p-h.start-rise*.8)/.0024)));
    });
    rowsOf.done();tall.done();
   }

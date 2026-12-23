@@ -31,7 +31,7 @@ function parties(s,ctx,crew) {
     s.beam(0x8fa3cc,[u,h+2.1,z],[u,g+2.1,q],.16,.16,false); s.beam(0x8fa3cc,[u,h-.4,z],[u,h+2.1,z],.14,.14,false)
   }
   const ways=[circuit([0,1,2,3,4,5].map(i=>node(-1,i))),circuit([10,9,8,7,6,5].map(i=>node(1,i)))]
-  const bird=ibis(crew,undefined)
+  const bird=ibis(crew,undefined); bird.body.name='The one with wings'
   crew.part(m=>{ m.ball(0xffd23c,0,.42,.05,.66,9,4,.7,.5,1); m.drum(0x2b3148,0,.42,.05,.7,.7,.12,9) },{on:bird.head})
   crew.part(m=>{ m.drum(0xff6a3c,0,-1.02,.2,.95,1.18,.34,10,0,0); m.drum(0xff6a3c,0,-.9,-.9,.7,.86,.3,10,0,0) },{on:bird.body})
   const p={}
@@ -118,7 +118,7 @@ function regatta(s,ctx,crew) {
   for(let i=0;i<2;i++)for(let k=0;k<=seats;k++)look(i?0xd9485a:0x3f6fd0,0xfff3dc,[...(k%3?[]:['mane']),...(k===seats?['cap']:[])])
   const lone=look(0x2fb5a8,0x35406a,['mane','cap']), kayaker=[0,1,2,3,4].map(i=>look([0xffcf5a,0xff7a5c,0x8fd0b4,0x4e8ae8,0xfbf4ea][i],0x35406a,[...(i%2?['mane']:[]),'buoy','scull']))
   const pairs=Array.from({length:8},(_,i)=>look([0xff7a5c,0xfbf4ea,0x8fd0b4,0xf27aa6,0xffcf5a,0x4e8ae8,0xc9b4f0,0xfff2e0][i],[0x5b78a8,0xe4d3b0][i%2],i%2?['mane']:[]))
-  gather(ctx,{kit:river,name:'Regatta',at:[200,4,-166],near:230,far:420,seed:52,size:2.1,plain:true,wear:['mane','cap','buoy','scull'],cast:rowers,act(time,people) {
+  gather(ctx,{kit:river,name:'Regatta',at:[200,4,-166],near:230,far:420,steady:true,seed:52,size:2.1,plain:true,wear:['mane','cap','buoy','scull'],cast:rowers,act(time,people) {
     const u=people.beat('row',time), sit=(id,o,yaw,x,y,z,clip,v,tall=2.1)=>people.stand(people.actors[id],o.x+x*cos(o.yaw)+z*sin(o.yaw),y,o.z-x*sin(o.yaw)+z*cos(o.yaw),yaw,clip,v,tall)
     for(let i=0;i<2;i++) {
       eightAt(time,i,p); p.yaw=atan2(p.dx,p.dz)
@@ -169,7 +169,7 @@ function philharmonic(s,ctx,crew) {
   s.at()
   ctx.signs.add({frame:new T.Matrix4().makeRotationY(yaw).setPosition(X,Y,Z),at:[0,.45,10.4],w:29,h:1.8,px:26,lines:[{text:'TIDAL PHILHARMONIC',font:'serif',size:.86,color:'#ffe9c0'}]})
   // One note, at bar four hundred and twelve.
-  const triangle=crew.part(m=>{ m.tube(0xeaf2fa,[[-.95,-.7,0],[.95,-.7,0],[0,.95,0]],.17,true); m.beam(0xc9d3df,[0,.95,0],[0,1.7,0],.05) },{shine:1})
+  const triangle=crew.part(m=>{ m.tube(0xeaf2fa,[[-.95,-.7,0],[.95,-.7,0],[0,.95,0]],.17,true); m.beam(0xc9d3df,[0,.95,0],[0,1.7,0],.05) },{shine:1}); triangle.name='Triangle'
   ctx.air.spray(at(8.6,8.6,-4.8),{up:3,out:6,fall:3,size:1.5,n:14,seconds:1.3,color:'#fff6d0',power:1,during:[evening,20.3,20.9]})
   const tails={a:0x22283a,b:0x22283a}, bow=(x,y,z,long)=>({x,y,z,clip:'fiddle',look:{...tails,wear:[long?'long':'dark','violin']}})
   const players=[{x:0,y:3.1,z:7.2,clip:'conduct',look:{...tails,wear:['long','baton']}},
@@ -202,7 +202,7 @@ function passengers(s,ctx,crew,crossing) {
   }))
   const places=[[12.4,2.4,-2.6,1.4,'lean'],[13,2.4,.4,1.6,'point'],[12.2,2.4,2.8,1.2,'photo'],[-12.6,2.4,-2.4,-1.5,'idle'],[-12.4,2.4,1.6,-1.7,'talk'],[-9.6,6.5,2.6,.1,'wave'],[-6.2,6.5,-2.8,PI,'lean'],[-5.4,6.5,2.4,.3,'phone'],[7.4,6.5,2.8,0,'cheer'],[9.4,6.5,-2.2,2.6,'talk']]
   const cruise=[[-13,3,5.4,0,'lean'],[-8.4,3,5.4,.2,'idle'],[8.6,3,5.4,-.1,'lean'],[13.6,3,5.4,.1,'photo'],[-12.4,8.5,5.4,0,'wave'],[-7,8.5,5.4,.2,'lean'],[-3.6,8.5,5.4,-.3,'toast'],[2.6,8.5,5.4,.3,'talk'],[8,8.5,5.4,0,'cheer'],[12.6,8.5,5.4,-.2,'lean'],[-11,8.5,-5.4,PI,'lean'],[4,8.5,-5.4,PI,'idle']]
-  gather(ctx,{kit:river,name:'Passengers',at:[80,6,-120],near:250,far:440,seed:54,size:2,plain:true,wear:['mane','glass'],
+  gather(ctx,{kit:river,name:'Passengers',at:[80,6,-120],near:250,far:440,steady:true,seed:54,size:2,plain:true,wear:['mane','glass'],
     cast:Array.from({length:32},(_,i)=>({wear:i===26?['mane','glass']:i%2?[]:['mane']})),act(time,people) {
       for(let i=0;i<2;i++) {
         crossing(time,i,p); const y=i?.16*sin(1.82*time):.16*cos(2*time)
@@ -233,7 +233,7 @@ function footbridge(ctx,crew) {
   // Off one end, round the corner and back on the other side. Nobody sees the corner.
   const way=(t,i,out)=>{ const L=span[1]-span[0], v=7.4+1.1*sin(i*2.7), d=beat(t*v/(2*L),1,i*.183)*2*L, there=d<L; out.x=there?span[0]+d:span[1]-(d-L); out.z=there?-85.2:-88.8; out.yaw=there?PI/2:-PI/2; return out }
   const p={}
-  gather(ctx,{kit:river,name:'Footbridge',at:[290,33,-87],near:230,far:440,seed:56,plain:true,wear:['mane','short','pack','helmet'],some:['pack'],
+  gather(ctx,{kit:river,name:'Footbridge',at:[290,33,-87],near:230,far:440,steady:true,seed:56,plain:true,wear:['mane','short','pack','helmet'],some:['pack'],
     loops:[{points:[[64,y,-91],[428,y,-91],[428,y,-83.6],[64,y,-83.6]],walkers:32}],
     spots:[[300,-81.4,0,'lean'],[303.2,-81.4,.1,'lean'],[262,-92.6,PI,'photo'],[331,-92.6,PI,'lean'],[334,-92.6,PI-.2,'point'],[372,-92.6,PI,'lean'],[246,-81.4,0,'photo'],[208,-92.6,PI,'lean'],[211,-92.6,PI,'talk']].map(([x,z,yaw,clip])=>({at:[x,y,z],yaw,clip})),
     cast:Array.from({length:riders},(_,i)=>({wear:i===2?['helmet','pack']:['helmet']})),act(time,people) {
@@ -249,5 +249,5 @@ export function riverLife(ctx,crossing) {
   quays(ctx)
   crew.finish()
   s.at(); s.place(ctx)
-  stage(ctx,{at:[170,20,-130],near:300,far:560,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
+  stage(ctx,{at:[170,20,-130],near:300,far:560,steady:true,cast:[crew],act(t) { for(const pose of poses)pose(t) }})
 }

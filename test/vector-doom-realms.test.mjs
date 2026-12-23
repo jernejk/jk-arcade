@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Group,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
+import {Raycaster,Vector3} from '../vector-tide/three.mjs';
 import {rand} from '../vector-tide/tracks.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
-import {Guide} from '../vector-tide/tour-guide.mjs';
-import {landmarkCamera,pilotCamera} from '../vector-tide/tour-camera.mjs';
 import {roadClearance} from './vector-clearance.mjs';
-import {cost,crowds,people,posed,print,stance} from './vector-realm-support.mjs';
+import {clock,cost,crowds,people,posed,print,stage,stance} from './vector-realm-support.mjs';
 import {realmSpan} from '../vector-tide/realm-world.mjs';
 import {body,cities} from '../vector-tide/realm-folk.mjs';
 import {struck} from '../vector-tide/realm-stitchers.mjs';
@@ -15,22 +13,9 @@ import {places} from '../vector-tide/realm-horizon.mjs';
 import {keeper} from '../vector-tide/otherwise-people.mjs';
 import {armies} from '../vector-tide/war-cast.mjs';
 
-const {abs,hypot,max,min}=Math,course=createDoomVisit(),L=course.length;
+const {abs,hypot,max,min}=Math,course=createDoomVisit();
 const folk=body('tidewall').rig,rigs=[folk,armies().ferry.rig,keeper().rig];
-const clock=p=>(p-1.92)*170+1;
-// The whole story, as the game draws it: the same lens at the same distance.
-function stage(road=course,aspect=16/9){
- const group=new Group(),camera=new PerspectiveCamera(55,aspect,.5,2400),pilot={s:0,x:0};
- const draw=road.scenery({course:road,group,camera,random:rand(road.seed)}),guide=new Guide({course:road,me:pilot,format:'tour'},true),layer=group.getObjectByName('Pieces of six cities');
- return {group,camera,layer,find:name=>layer.getObjectByName(name),
-  at(p,t=clock(p)){
-   pilot.s=p*L;const shot=guide.shot;
-   if(shot.kind==='landmark')landmarkCamera(camera,shot.stop,shot.t);else pilotCamera(camera,road,pilot,shot);
-   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-   draw(t,1/60,{s:pilot.s});group.updateMatrixWorld(true);
-  }};
-}
-const show=stage();
+const show=stage(course);
 const line=Array.from({length:course.count},(_,i)=>course.at(i*course.step).p.clone());
 const spot=({elements:e})=>[e[12],e[13],e[14]];
 const toRoad=(x,z)=>line.reduce((most,p)=>min(most,hypot(p.x-x,p.z-z)),Infinity);
@@ -50,7 +35,7 @@ test('six cities open and close by the distance alone, and everybody in them sta
  for(let p=realmSpan[0]+.0005;p<realmSpan[1];p+=.0055){
   at(p);assert.equal(layer.visible,true);
   clear(layer,false,moved);
-  for(const crowd of crowds(layer))near+=clear(posed(crowd,rigs.find(({bones})=>bones===crowd.material.bones),within));
+  for(const crowd of crowds(layer))near+=clear(posed(crowd,within));
  }
  // The fall of the stitcher, and the last pieces coming in, once more from close by.
  for(const [from,to,name] of [[2.426,2.452,'Stitchers'],[2.75,2.848,'The world being put together']])for(let p=from;p<to;p+=.0011){at(p);clear(show.find(name),false,moved)}
@@ -200,7 +185,7 @@ test('the stitcher stands until they pull, falls away from the road and stays do
 });
 
 test('the pieces of the world come in without a jump, land once and lie still',t=>{
- const {at,find}=show,sets=cities.map(city=>find('A piece of '+city)),now=()=>sets.flatMap(mesh=>Array.from({length:mesh.count},(_,i)=>{const m=mesh.instanceMatrix.array;return [m[i*16+12],m[i*16+13],m[i*16+14]]}));
+ const {at,find}=show,sets=cities.map(city=>find('A piece of '+city)),all=()=>sets.flatMap(mesh=>Array.from({length:mesh.count},(_,i)=>[...mesh.instanceMatrix.array.subarray(i*16,i*16+16)])),now=()=>all().map(m=>m.slice(12,15));
  let last=null,most=0,where=0;
  for(let p=2.7485;p<2.8655;p+=.0001){
   at(p,30);const here=now();
@@ -209,9 +194,15 @@ test('the pieces of the world come in without a jump, land once and lie still',t
  }
  t.diagnostic(last.length+' pieces, the longest way in half a metre of road is '+most.toFixed(2)+' m, at '+where.toFixed(4));
  assert.ok(most<1.4,most+' m at '+where);
- // Once everything has landed nothing moves any more, whatever the clock says.
- at(2.8645,30);const a=now();at(2.8652,47);const b=now();
- assert.ok(a.every((v,i)=>hypot(v[0]-b[i][0],v[1]-b[i][1],v[2]-b[i][2])<.02),'still moving');
+ // Whatever has landed does not move any more, does not turn and does not rock, also
+ // what a crane has set down. At the end that is every piece.
+ at(2.8645,30);const home=all();let landed=0;
+ for(const p of [2.79,2.8005,2.809,2.815,2.8222,2.83,2.837,2.8645]){
+  at(p,30);const a=all();at(p,47);const b=all();landed=0;
+  a.forEach((m,i)=>{if(m.every((v,j)=>abs(v-home[i][j])<.02)){landed++;assert.ok(m.every((v,j)=>abs(v-b[i][j])<1e-4),'piece '+i+' still moves at '+p)}});
+  t.diagnostic(landed+' of '+a.length+' have landed at '+p);
+ }
+ assert.equal(landed,home.length);
  at(2.95,3);const c=now();at(2.994,50);const d=now();
  assert.equal(c.length,19);assert.deepEqual(c,d,'the far land is joined for good');
 });
@@ -262,7 +253,7 @@ test('round the lake people come down one after the other, and their lamps lie o
  at(1.9221);assert.equal(tree.visible,true);
  // The lake lies on the way of the second lap, which has a road of its own.
  const clear=roadClearance(course.lap2Road);
- for(const p of [1.891,1.899,1.907,1.916]){at(p);clear(lake,false,o=>o.visible&&!o.geometry?.attributes.play);for(const crowd of crowds(lake))clear(posed(crowd,folk))}
+ for(const p of [1.891,1.899,1.907,1.916]){at(p);clear(lake,false,o=>o.visible&&!o.geometry?.attributes.play);for(const crowd of crowds(lake))clear(posed(crowd))}
  const first=[1.895,1.904,1.917].map(p=>{at(p);return print(lake)});at(2.4);
  for(const [i,p] of [[2,1.917],[0,1.895],[1,1.904]]){at(p);assert.equal(print(lake),first[i],'again at '+p)}
 });

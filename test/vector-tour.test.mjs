@@ -57,7 +57,7 @@ test('director covers all destinations, including reversed sights and every came
   }
   assert.equal(shots.size,route.length);
   assert.equal(shotAt(route,c.length,0,0,false).kind,'chase');
-  assert.equal(shotAt(route,c.length,0,2,false).t,.5);
+  const held=shotAt(route,c.length,0,2,false);assert.equal(held.t,held.stop.still??.5);
  }
  assert.equal(angles.size,6);
 });

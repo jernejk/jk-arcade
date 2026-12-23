@@ -516,11 +516,12 @@ export function crowd(parent, shape, count, {name = 'Crowd', looks = [{}], cast 
     },
     // The lighter quality modes draw a share of the crowd and keep whoever was
     // put first. A handful of figures is a scene, not a crowd, and stays whole.
-    end() {
+    // So do the first `needed` of them: a boat does not row itself.
+    end(needed = 0) {
       mesh.visible = n > 0
       if (dust) dust.visible = false
       if (!n) return
-      mesh.count = min(n, max(12, Math.ceil(n * tune.crowd)))
+      mesh.count = min(n, max(12, needed, Math.ceil(n * tune.crowd)))
       if (dust) { dust.visible = flying > 0; dust.count = min(mesh.count, max(1, flying)) }
       for (const attribute of [mesh.instanceMatrix, play, ...dyes, ...(gone ? [gone] : [])]) {
         attribute.clearUpdateRanges()

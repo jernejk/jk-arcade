@@ -8,7 +8,7 @@
 import {Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {forms} from './moon-forms.mjs';
-import {ease,lamp,pour,puppets,settle,shadeless,slab,swell,track,vine,wall} from './realm-kit.mjs';
+import {ease,fallen,lamp,pour,puppets,shadeless,slab,swell,track,vine,wall} from './realm-kit.mjs';
 import {gripOf,keepers,keeperWear as wear} from './otherwise-people.mjs';
 import {leverForm,paint as c,signalArm,signalBox,signalEye,signalPost} from './otherwise-boxes.mjs';
 import {flapBoard} from './otherwise-board.mjs';
@@ -70,15 +70,15 @@ export function otherwise(shared,context){
   // From the tree the yard is only a cluster of lights at the end of the road.
   fan.forEach((_,i)=>{
    const n=3+i,from=1.944+.0034*((i*4)%9);
-   rails.grow[n]=t===0?(p>from?1:0):ease((p-from)/.017);
+   rails.grow[n]=laid(t,p,from,.017);
    rails.hot[n]=.5*Math.max(0,sin(t*.9+i*2.3))**4;
   });
-  rails.grow[12]=ease((p-1.972)/.016);
+  rails.grow[12]=laid(t,p,1.972,.016);
   rails.update(t);
   // What stands out in the yard starts to move when it can be seen to.
   const open=yard.visible=p<2.047,near=p>1.95&&open;
   tubes.update(t,p<2.046);
-  train.show(p>1.988&&p<2.03);if(p>1.988)train.run(16+300*(p-1.99)/.038);
+  const running=p>1.988&&p<2.03;train.show(running);if(running)train.run(16+300*(p-1.99)/.038);
   platform.update(t,near);files.update(t,near);
   routes.forEach(([line,,start],i)=>{
    if(!near||p>2.02){props.hide(bodies+i);props.hide(beams+i);return}
@@ -108,6 +108,8 @@ export function otherwise(shared,context){
   crew.end();
  };
 }
+// How much of a line has been laid. A still has all of it or nothing.
+const laid=(t,p,from,over)=>t===0?+(p>from):ease((p-from)/over);
 // Out along a line and back again, without ever turning round.
 const hover=(line,start,t)=>start+line.length*.17*(.5-.5*cos(t*.21));
 const turning=(clip,seconds,phase=0)=>t=>[clip,phase+t/seconds];
@@ -147,7 +149,7 @@ function arrivalScene({k,course,stand,lever,arms,ground}){
  for(const [x,y,d] of [[3.5,15.6,1],[1.7,16.4,-1],[2.9,17.4,1]])s.face('#8dffbd',[2.6,floor+y-.5,.6],[x,floor+y-.4,.9],[x+d*.5,floor+y+.5,.8],[2.7,floor+y+.2,.6]);
  pour(ground,s,g);
  for(const [i,[x,y]] of [[-9.5,floor+box.eave+9.3],[9.5,floor+box.eave+7.7]].entries())
-  arms.push({spot:g.localToWorld(new Vector3(x,y,.4)),yaw:g.rotation.y,drop:(t,p)=>-.72*settle((p-1.9445-.006*i)/.0052)});
+  arms.push({spot:g.localToWorld(new Vector3(x,y,.4)),yaw:g.rotation.y,drop:(t,p)=>-.72*fallen(t,(p-1.9445-.006*i)/.0052)});
  // Nine levers along the bay. The three that move are the ones with a keeper.
  const cycle=(i,p)=>(p-pulls[i])/beat+.36,row=box.front-2.6,tall=2.85;
  for(let i=0;i<9;i++){
@@ -170,7 +172,7 @@ function arrivalScene({k,course,stand,lever,arms,ground}){
  return {lines,update(t,p,rails){
   lines.forEach((_,i)=>{
    const from=pulls[i];
-   rails.grow[i]=t===0?(p>from?1:0):ease((p-from)/.014);
+   rails.grow[i]=laid(t,p,from,.014);
    rails.hot[i]=swell(p,from,from+.0012,from+.003,from+.013);
   });
  }};

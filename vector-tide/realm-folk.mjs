@@ -14,7 +14,7 @@
 //   crowd.build(); … crowd.update(t,p)
 import {Matrix4,Object3D,Vector3} from './three.mjs';
 import {crowd,figure,keys,skeleton} from './crowd.mjs';
-import {can,lid} from './realm-kit.mjs';
+import {can,lid,still} from './realm-kit.mjs';
 import {rand} from './tracks.mjs';
 
 const {sin,cos,max,min,abs,floor,hypot,atan2,PI}=Math,TAU=PI*2;
@@ -279,21 +279,25 @@ function lampOf({clip,u,second,v,blend},out){
 // when a slow machine thins the crowd.
 export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=true}={}){
  const list=[],r=rand(seed*77+3),frames=new Map(),home=new Matrix4(),lamp=new Vector3();
- let people=null,looks=null,stamp=0,span=[-1,9],halo=null,lit=[];
+ let people=null,looks=null,stamp=0,span=[-1,9],calm=null,halo=null,lit=[];
  // Where a node stands for the crowd, worked out once a frame however many are on it.
  const frameOf=node=>{if(!frames.has(node))frames.set(node,{m:new Matrix4(),yaw:0,stamp:-1,shown:true});return frames.get(node)};
  // Nobody stands on something that is not there: a bird, a boat, a whole city.
  const there=node=>{while(node&&node.visible)node=node.parent;return !node};
  const act={at:new Object3D(),clip:'idle',u:0,second:null,v:0,blend:0,look:0,glow:0,shown:true,
   do(clip,u,second=null,v=0,blend=0){act.clip=clip;act.u=u;act.second=second;act.v=v;act.blend=blend;return act},
-  hide(){act.shown=false}};
- function stand(node,[x,y,z],yaw,play,{from=span[0],to=span[1],wear=[],look=null,size:tall=size*(.93+.14*r()),first=false,flip=false}={}){
-  const one={node,frame:frameOf(node),x,y,z,yaw,play,from,to,wear,look,tall,first,flip,phase:r(),order:first?0:1+r()};
+  hide(){act.shown=false},
+  // Somebody who is still growing. As long as there is nothing to see of them they are
+  // not there at all: a figure without a size has no front and no back to be lit.
+  grown(k){if(k<.02)act.shown=false;else act.at.scale.multiplyScalar(k);return act.shown}};
+ function stand(node,[x,y,z],yaw,play,{from=span[0],to=span[1],wear=[],look=null,size:tall=size*(.93+.14*r()),first=false,flip=false,rests=calm}={}){
+  const one={node,frame:frameOf(node),x,y,z,yaw,play,from,to,rests,wear,look,tall,first,flip,phase:r(),order:first?0:1+r()};
   list.push(one);return one;
  }
  return {act,list,stand,
-  // Everybody added from here on is only there between these two distances.
-  when(from,to){span=[from,to]},
+  // Everybody added from here on is only there between these two distances. `rests`
+  // are the moments of what they do that a still may show (see realm-kit.mjs).
+  when(from,to,rests=null){span=[from,to];calm=rests},
   // Who sets act.glow has a lamp that throws light: `where` is told the place and
   // how strong, once a frame for each of them who is really drawn.
   shine(where){halo=where},
@@ -326,7 +330,7 @@ export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=
    return people;
   },
   update(t,p){
-   let drawn=0,shining=0;
+   let drawn=0,shining=0,needed=0;
    people.begin();stamp++;
    parent.updateWorldMatrix(true,false);home.copy(parent.matrixWorld).invert();
    for(let i=0;i<list.length;i++){
@@ -339,7 +343,7 @@ export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=
     if(!frame.shown)continue;
     const {at}=act;
     at.position.set(one.x,one.y,one.z);at.rotation.set(0,one.yaw,0);at.scale.setScalar(one.tall);act.look=act.glow=0;act.shown=true;
-    one.play(t,p,act,one);
+    one.play(t,one.rests?still(t,p,one.rests):p,act,one);
     if(!act.shown)continue;
     people.at.position.copy(at.position).applyMatrix4(frame.m);
     people.at.rotation.set(at.rotation.x,at.rotation.y+frame.yaw,at.rotation.z+(one.flip?PI:0));people.at.scale.copy(at.scale);
@@ -348,9 +352,9 @@ export function troupe(parent,city,{name='People of '+city,seed=5,size=2.6,cast=
      lampOf(act,lamp).applyMatrix4(people.at.matrix);
      lit[shining++]=drawn;lit[shining++]=lamp.x;lit[shining++]=lamp.y;lit[shining++]=lamp.z;lit[shining++]=act.glow;
     }
-    drawn++;
+    drawn++;if(one.first)needed=drawn;
    }
-   people.end();
+   people.end(needed);
    // A slow machine leaves some of them out. Their lamps must go with them.
    for(let i=0;i<shining;i+=5)if(lit[i]<people.mesh.count)halo(lit[i+1],lit[i+2],lit[i+3],lit[i+4]);
   },
