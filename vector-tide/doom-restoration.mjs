@@ -9,14 +9,17 @@ const site=[1.244,62,25],strike=1.234;
 export function restorationShot(course,p){
  if(p<1.22||p>=1.269)return null;
  const f=course.point(...site);
- const yaw=Math.atan2(-f.forward.x,-f.forward.z),up=new Vector3(0,1,0);
- const point=(x,y,z)=>new Vector3(x,y,z).applyAxisAngle(up,yaw).add(f.p).toArray();
+ const yaw=Math.atan2(-f.forward.x,-f.forward.z),c=Math.cos(yaw),s=Math.sin(yaw);
+ const point=(x,y,z)=>[f.p.x+x*c+z*s,f.p.y+y,f.p.z+z*c-x*s];
  // Let the tilt pick up before the crane has quite finished.
  const close=ramp(p,1.22,strike),crane=ramp(p,1.236,1.2515),fall=ramp(p,1.2495,1.268);
  const eye=point(-4+6*close+3*crane,11.3+1.2*close+6*crane,32-8*close+26*crane);
+ // Widen after the flash and follow the right roof until the shadow takes over.
+ const reveal=ramp(p,1.2355,1.2405),roof=reveal*(1-ramp(p,1.242,1.251));
+ const x=2.8-2.4*crane,y=11.7+3.5*close+11*crane-10*fall,z=2-47*crane;
  return {t:ramp(p,1.22,1.269),eye,end:eye,
-  look:point(2.8-2.4*crane,11.7+3.5*close+11*crane-10*fall,2-47*crane),
-  fov:40-7*close+9*crane,portraitFov:63-3*close+4*crane};
+  look:point(x,y,z),portraitLook:point(x+5.5*roof,y-(4+10*crane)*roof,z),
+  fov:40-7*close+9*crane,portraitFov:63-3*close+4*crane+15*reveal*(1-ramp(p,1.245,1.255))};
 }
 
 // Both snaps use the very same articulated hand and contact point.

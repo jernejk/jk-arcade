@@ -198,6 +198,15 @@ test('the avenue rescue stays in shot through the lift',()=>{
  }
 });
 
+test('the portrait camera holds a rooftop reunion before the eclipse',()=>{
+ for(const p of [1.2405,1.242,1.244]){
+  pose(p);
+  const cam=lens(aspects.phone),pad=c.point(1.244,62,25).p;
+  const hugs=living(people).filter(who=>clipOf(who.row)==='hug'&&who.at.y>pad.y+12);
+  assert.ok(hugs.filter(who=>framed(world(who,'head'),cam)).length>=2,'rooftop at '+p);
+ }
+});
+
 test('nobody sinks into what they stand on, whatever they do',()=>{
  const sole=rig.size.sole;
  for(const [name,{start,frames}] of Object.entries(rig.clips)){
