@@ -17,6 +17,8 @@ const levels = JSON.parse(await readFile(new URL('../levels.json', import.meta.u
 const rooms = Object.keys(levels.journey);
 // A player who has sewn `count` quilts, met everybody those bring and seen every explanation.
 const veteran = (count = 0, more = {}) => { const data = mend({quilts: Object.fromEntries(rooms.flatMap(id => levels.journey[id]).slice(0, count).map(q => [q.id, 7]))}); return {v: 3, met: [...data.met, ...arrivals(data)], quilts: data.quilts, told: ['learn', 'drag', 'candle', 'given', 'bowls', 'cukes', 'boxes', 'twins', 'pairs'], room: Math.min(9, Math.floor(count / 12)), ...more}; };
+// The fifteen somebody with forty perfect quilts had met in version 2.0, which knew cats only.
+const CATS_OF_2 = ['ginger', 'smoke', 'tuxedo', 'calico', 'tabby', 'snow', 'siamese', 'tortie', 'cocoa', 'silver', 'fluff', 'marmalade', 'lilac', 'cloud', 'patchwork'];
 
 async function session(t, engine, {save, size = [402, 778], hash = '', debug = true, context: extra = {}, insets = false} = {}) {
   const stops = [], base = await site({after: stop => stops.push(stop)});
@@ -537,10 +539,8 @@ for (const engine of engines) {
   });
 
   test(engine + ' · a save from before the animals came: everybody new turns up at once, on every pose', options, async t => {
-    // Version 2.0 knew cats only. These are the fifteen somebody with forty perfect quilts had met there. The ones that
-    // moved out leave no trace, and the ones that stayed are still friends.
-    const cats = ['ginger', 'smoke', 'tuxedo', 'calico', 'tabby', 'snow', 'siamese', 'tortie', 'cocoa', 'silver', 'fluff', 'marmalade', 'lilac', 'cloud', 'patchwork'];
-    const old = {...veteran(40), v: 2, met: cats, naps: {ginger: 9, smoke: 4}};
+    // The ones that moved out leave no trace, and the ones that stayed are still friends.
+    const old = {...veteran(40), v: 2, met: CATS_OF_2, naps: {ginger: 9, smoke: 4}};
     const {page} = await session(t, engine, {save: old, insets: true});
     await page.waitForSelector('dialog[open]');
     const first = ['koala', 'otter', 'wombat', 'ginger', 'quokka', 'corgi'], stayed = ['tuxedo', 'calico', 'siamese', 'patchwork'];
@@ -567,6 +567,37 @@ for (const engine of engines) {
     await view(linked.page, 'play');
     assert.equal(await linked.page.locator('dialog[open]').count(), 0);
     assert.deepEqual((await linked.page.evaluate(() => __nap.data.met)).toSorted(), [...first, ...stayed].sort());
+  });
+
+  test(engine + ' · new friends are welcomed once, in one window, and never in the middle of a quilt', options, async t => {
+    const {page, context, base} = await session(t, engine, {save: {...veteran(40), v: 2, met: CATS_OF_2}, hash: '#candle'});
+    await page.close();
+    // Their pictures come late, so three windows are waiting for them at the same time.
+    const windows = [];
+    for (let i = 0; i < 3; i++) {
+      const w = await context.newPage(), late = new Promise(done => { w.arrive = done; });
+      await w.route(/sleepers\/(penguin|platypus|echidna|bunny|redpanda|possum)\.webp/, async route => { await late; await route.continue(); });
+      await w.goto(base + 'nap-patch/?debug', {waitUntil: 'commit'});
+      await ready(w);
+      windows.push(w);
+    }
+    const [one, two, busy] = windows, cards = async () => { const all = []; for (const w of windows) all.push(await w.locator('dialog[open]').count()); return all; };
+    assert.deepEqual(await cards(), [0, 0, 0]);
+    await busy.evaluate(() => { __nap.playRoom(0, 0); });
+    await view(busy, 'play');
+    busy.arrive();
+    await one.waitForTimeout(700);
+    assert.deepEqual(await cards(), [0, 0, 0], 'nobody walks into a quilt');
+    one.arrive();
+    await one.waitForSelector('dialog[open]');
+    await stored(one);
+    await two.waitForFunction(() => __nap.data.met.length === 20);
+    two.arrive();
+    await two.waitForTimeout(700);
+    assert.deepEqual(await cards(), [1, 0, 0], 'one card in one window');
+    const {met} = await stored(two);
+    assert.equal(met.length, 20);
+    assert.equal(new Set(met).size, 20);
   });
 
   test(engine + ' · a broken save, less motion, and settings that stick', options, async t => {

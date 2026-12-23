@@ -192,16 +192,20 @@ async function leaveRoom(room, k, onward) {
   return home({quick: true});
 }
 async function welcome() {
-  const list = arrivals(data), crowd = list.length > 2;
-  for (const coats of crowd ? [list] : list.map(coat => [coat])) {
-    await scene.loadCats(coats.slice(0, 6)).catch(() => {});
-    // Another card opened in the meantime. They come back the next time.
-    if (document.querySelector('dialog[open]')) return;
+  const from = view, list = arrivals(data);
+  for (const some of list.length > 2 ? [list] : list.map(coat => [coat])) {
+    await scene.loadCats(some.slice(0, 6)).catch(() => {});
+    // The pictures took a moment. If you went on to something else they come back the next time,
+    // and whoever has been welcomed in another window isn't welcomed twice.
+    save.flush();
+    if (view !== from || document.querySelector('dialog[open]')) return;
+    const here = arrivals(data), coats = some.filter(coat => here.includes(coat));
+    if (!coats.length) continue;
     data.met.push(...coats);
-    save.save();
+    save.flush();
     lullaby.friend();
     hear.voice(innerWidth / 2, coats[0]);
-    await (crowd ? newFriends(coats) : newCat(coats[0]));
+    await (coats.length > 1 ? newFriends(coats) : newCat(coats[0]));
   }
 }
 // ---------------------------------------------------------------- tonight
