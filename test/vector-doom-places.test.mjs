@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {BoxGeometry,Euler,Frustum,Group,InstancedMesh,Matrix4,Mesh,PerspectiveCamera,Raycaster,ShaderLib,Vector3} from '../vector-tide/three.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
-import {contact,gates,sheds,working} from '../vector-tide/doom-return.mjs';
+import {contact,gates} from '../vector-tide/doom-return.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {point} from '../vector-tide/moon-forms.mjs';
 import {thin,tune} from '../vector-tide/tune.mjs';
@@ -24,7 +24,7 @@ const pose=(p,t=p*lapTime)=>{race.me.s=p*c.length;race.me.x=0;draw(t,1/60,{s:p*c
 pose(0);
 const layers=['Prior timeline scenery','Heist timeline scenery'].map(name=>group.getObjectByName(name));
 const places=[[0,'The avenue',-.1,.105],[0,'The river',.068,.147],[0,'The hill towns',.094,.326],[0,'The airfield',.222,.4445],
- [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Loose pages',.758,.889],[0,'The night shift',.82,1],
+ [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Loose pages',.758,.889],[0,'Slip Nine',.88,1],
  [1,'Clockmakers’ Row',.996,1.128],[1,'Night ferries',1.01,1.2255],[1,'The return',1.22,1.269],[1,'The muster',1.269,1.329]]
  .map(([lap,name,from,to])=>({name,from,to,lap,root:layers[lap].children.find(o=>o.name===name)}));
 const crowds=layers.map(layer=>layer.children.filter(o=>o.isInstancedMesh&&/^(First|Second) lap · /.test(o.name)));
@@ -160,12 +160,13 @@ test('nobody jumps from one pose or place to another',t=>{
  assert.ok(most<.35,most+' '+at);
 });
 
-test('Fast and Saver keep the bridge pair, cable crew and ferry passengers while thinning extras',()=>{
+test('Fast and Saver keep the bridge pair, workshop crew and ferry passengers while thinning extras',()=>{
  const before=tune.crowd,boats=group.getObjectByName('Boats of the night ferry · walls');
  const bridge=seat(c,.0795,0,0,0),at=(x,z)=>new Vector3(x,15.8,z).applyMatrix4(bridge);
- const crew=list=>list.filter(w=>['push','rush'].includes(clipOf(w.row)));
+
  try{
-  thin('high');pose(.9344);const handlers=crew(living(people));assert.ok(handlers.length>=13);
+  thin('high');pose(.9344);const handlers=living(/ people$/);assert.equal(handlers.length,6);
+  assert.deepEqual(handlers.map(w=>clipOf(w.row)),['fasten','trace','trace','asleep','lookUp','weld']);
   pose(1.274);const full=living().length;
   for(const quality of ['low','saver']){
    thin(quality);
@@ -174,7 +175,7 @@ test('Fast and Saver keep the bridge pair, cable crew and ferry passengers while
     for(const point of [at(-3.4,-1),at(-1.2,-.2)])assert.ok(living(people).some(w=>w.at.distanceTo(point)<.05),quality+' bridge '+p);
    }
    pose(.9344);const a=living(people);
-   for(const who of handlers)assert.ok(a.some(w=>w.at.distanceTo(who.at)<.01),quality+' cable');
+   for(const who of handlers)assert.ok(a.some(w=>w.at.distanceTo(who.at)<.01),quality+' workshop');
    pose(.9345);const b=living(people);
    assert.equal(a.length,b.length);
    for(const who of a)assert.ok(b.some(w=>w.at.distanceTo(who.at)<.5),quality+' keeps the same people across the shot');
@@ -398,11 +399,17 @@ test('one points-keeper is on watch at eight places, and never two in one pictur
  }
 });
 
-test('the yard goes to work shed by shed, and the plug lights the gates before the rider gets there',()=>{
- for(const shed of sheds)assert.ok(working(shed)<shed.p-.004,'shed '+shed.j+' is lit when the rider passes');
+test('the old yard stays dark and only the gates light in sequence',()=>{
+ for(let i=1;i<=3;i++){
+  const panes=group.getObjectByName('Windows of the yard · '+i);
+  assert.ok(panes);
+  assert.equal(panes.geometry.attributes.room,undefined,'no workers in the windows');
+  const {color}=panes.geometry.attributes;
+  for(let j=0;j<color.count;j++)assert.ok(color.getX(j)<.06&&color.getY(j)<.1&&color.getZ(j)<.15);
+ }
  const stands=[.958,.968,.983,.993];
  for(const [i,on] of gates.entries()){assert.ok(on>(gates[i-1]??contact),'gate '+i+' waits for its turn');assert.ok(on+.0045<stands[i],'gate '+i+' is lit in time')}
- // Every corner of those lights knows its moment. None of them is on before the plug is in.
+ // Every corner of those lights knows its moment. None of them is on before the gates wake.
  const {room}=group.getObjectByName('Lights of the four gates').geometry.attributes;
  for(let i=0;i<room.count;i++)assert.ok(room.getW(i)>contact,'dark until the plug is in');
 });
