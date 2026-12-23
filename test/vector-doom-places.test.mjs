@@ -3,7 +3,7 @@
 // breathing, so nearly all of it can be asked without a picture.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {BoxGeometry,Frustum,Group,InstancedMesh,Matrix4,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
+import {BoxGeometry,Euler,Frustum,Group,InstancedMesh,Matrix4,Mesh,PerspectiveCamera,Raycaster,ShaderLib,Vector3} from '../vector-tide/three.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
 import {contact,gates,sheds,working} from '../vector-tide/doom-return.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
@@ -196,6 +196,40 @@ test('nobody sinks into what they stand on, whatever they do',()=>{
    const low=Math.min(...['footL','footR'].flatMap(foot=>[bone(who,foot,0,-sole,-.06).y,bone(who,foot,0,-sole,.17).y]));
    assert.ok(low>-.1,name+' sinks to '+low.toFixed(3));
    assert.ok(bone(who,'head').y>.05&&bone(who,'torso').y>0,name+' is under the ground');
+  }
+ }
+});
+
+test('the shield clears the banked deck throughout the landing',()=>{
+ const clear=roadClearance(c,{floor:0,margin:0}),shield=group.getObjectByName('Runway · shield');
+ const parts=[],waist=new Vector3(0,6.4,0),v=new Vector3(),turn=new Euler();
+ // The shield follows the whole arm. Put its triangles where fxPlace puts them, including
+ // the bend at the waist and the drop at the hips. The carved figure alone stays clear.
+ shield.traverse(o=>{
+  if(!o.geometry?.attributes.joint)return;
+  const {position,joint}=o.geometry.attributes,index=o.geometry.index.array,faces=[];
+  for(let i=0;i<index.length;i+=3){
+   const face=index.subarray(i,i+3);
+   if(face.every(j=>joint.getZ(j)===1))faces.push(...face);
+  }
+  if(!faces.length)return;
+  const mesh=new Mesh(o.geometry.clone().setIndex(faces)),shader={...ShaderLib.lambert,uniforms:{}};
+  mesh.name=shield.name;
+  o.material.onBeforeCompile(shader);
+  parts.push({mesh,o,position,uniforms:shader.uniforms});
+ });
+ assert.ok(parts.length);
+ for(const p of span(.3806,.3834,.0001))for(const t of [0,Math.PI/2.2,3*Math.PI/2.2]){
+  pose(p,t);
+  for(const {mesh,o,position,uniforms:{fxLean,fxArm,fxHip}} of parts){
+   turn.set(...fxLean.value.toArray(),'YXZ');
+   mesh.matrixWorld.copy(o.matrixWorld);
+   const xyz=mesh.geometry.attributes.position;
+   for(const j of mesh.geometry.index.array){
+    v.fromBufferAttribute(position,j).add(fxArm.value).sub(waist).applyEuler(turn).add(waist).add(fxHip.value);
+    xyz.setXYZ(j,v.x,v.y,v.z);
+   }
+   assert.ok(clear(mesh)>0);
   }
  }
 });

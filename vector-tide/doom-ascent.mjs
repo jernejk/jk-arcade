@@ -807,8 +807,8 @@ function confrontation(k,site){
   const step=one((d-.0035)/.0035),far=1.1*ease(step),first=one(2*step),last=one(2*step-1),calm=1-ready;
   cap.rotation.y=-.6-.34*rush+.06*fire;
   cap.position.set(36.5-4.5*hop+5.4*shove+3*far*sin(cap.rotation.y),18.4*hop*(1-hop),-4.5+4.5*hop-.4*shove+3*far*Math.cos(cap.rotation.y));
-  guard.set({lean:[.03+.02*sin(t*1.1)+.1*ready+.32*thump+.14*brace+.18*fire*(1-swat)-.14*swat,.05*sin(t*.5)*calm-.08*brace-.72*swat,0],
-   head:[-.2*calm-.05*ready+.12*brace-.2*swat,-.34+.1*brace+.3*swat,0],hip:[.13*sin(t*.8)*calm,-.35*ready-sink-1.8*thump-.45*brace-.4*fire*(1-swat)+.35*swat,0],
+  guard.set({lean:[.03+.02*sin(t*1.1)+.1*ready+.16*thump+.14*brace+.18*fire*(1-swat)-.14*swat,.05*sin(t*.5)*calm-.08*brace-.72*swat,0],
+   head:[-.2*calm-.05*ready+.12*brace-.2*swat,-.34+.1*brace+.3*swat,0],hip:[.13*sin(t*.8)*calm,-.35*ready-sink-.55*thump-.45*brace-.4*fire*(1-swat)+.35*swat,0],
    arm:[0,.5*ready+.9*brace+.4*swat,.3*ready-.8*fire*(1-swat)+.7*swat],
    feet:[[0,1*tuck+.75*sin(PI*first),-.3*tuck+1.1*ease(first)-far],[.25*brace*(1-last),1.4*tuck+.5*sin(PI*last),-.9*tuck-1.2*brace*(1-ease(last))+1.1*ease(last)-far]]});
   // Sample the white disc and the raised centre of the star on the
