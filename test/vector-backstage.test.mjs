@@ -112,7 +112,7 @@ function stage() {
         if (casting && o.castShadow && o.customDepthMaterial) renderer.draw(o.customDepthMaterial, o)
       }
     } },
-    shade: { on: true, renewed: 0, with(what, strength, draw) { casting = true; try { draw() } finally { casting = false } }, renew() { this.renewed++ } },
+    shade: { on: true, renewed: 0, with(what, strength, draw) { casting = true; try { draw() } finally { casting = false } }, aside(what, draw) { this.with(what, 1, draw) }, renew() { this.renewed++ } },
     surfaces: { dress() { vis.dressed++ } }
   }
   renderer.draw(asphalt, street)

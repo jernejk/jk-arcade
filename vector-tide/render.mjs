@@ -23,7 +23,7 @@ import { Shade,solid } from './shade.mjs';
 import { lookOf,eveningOf,blend,chapter,plain,copy } from './looks.mjs';
 import { shine } from './shine.mjs';
 import { startLine } from './start-line.mjs';
-import { Backstage,rehearsal } from './backstage.mjs';
+import { Backstage,rehearsal,shadows } from './backstage.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -145,7 +145,8 @@ export class Visuals {
   this.storyRehearsal=null;
   if(course.storyFinish){
    this.renderer.compile(scene,this.cam);
-   this.storyRehearsal=rehearsal(this,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
+   if(this.extras.shade)shadows(this,scene);
+   this.storyRehearsal=rehearsal(this,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight),course);
   }
  }
  clear(){dispose(this.crew);this.crew.clear();this.forget()}
@@ -180,6 +181,7 @@ export class Visuals {
   if(this.course.storyFinish){
    // The ship first appears a few seconds in.
    this.renderer.compile(this.crew,this.cam,this.scene);
+   if(this.extras.shade)shadows(this,this.scene,this.crew);
    this.shipRehearsal=rehearsal(this,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
   }
  }
@@ -448,10 +450,10 @@ export class Visuals {
   this.shine(along);this.raise();this.cover(view,shot);
   this.surfaces.update(idle,this.extras.glow,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
-  // Whoever starts early finishes the rehearsal in the opening shot, one part
-  // a frame. Those frames say nothing about the device, so adapt() skips them.
+  // Whoever starts early finishes the rehearsal in the opening shot, a small
+  // slice a frame. Those frames say nothing about the device, so adapt() skips them.
   const budget=view==='atlas'?10:0;
-  this.rehearsing=!!(this.shipRehearsal?.(cam,budget)||this.storyRehearsal?.(cam,budget)||this.backstage.step(view));
+  this.rehearsing=!!(this.shipRehearsal?.(cam,budget)||this.storyRehearsal?.(cam,budget,along)||this.backstage.step(view));
   this.renderer.render(this.scene,cam);
  }
 }

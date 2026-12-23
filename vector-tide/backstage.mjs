@@ -25,30 +25,168 @@ function unseen({ renderer, picture }, scene, camera) {
 }
 const allReady = renderer => renderer.info.programs.every(program => program.isReady())
 
-// The story, behind its title card: once the programs are there, draw every part of it
-// where nobody looks, and put every flag back. The budget is in milliseconds a frame; with
-// none left, draw a single part. Returns true while there is more to do.
-export function rehearsal(vis, scene, parts) {
-  let ready = false, next = 0
-  function once(part, camera) {
-    const hidden = [], culled = [], unmeasured = []
-    part.traverse(o => {
-      if (!o.visible) { o.visible = true; hidden.push(o) }
-      if (o.frustumCulled) { o.frustumCulled = false; culled.push(o) }
-      for (const shape of [o, o.geometry]) if (shape?.boundingSphere === null) unmeasured.push(shape)
-    })
-    try { unseen(vis, scene, camera) } finally {
-      for (const o of hidden) o.visible = false
-      for (const o of culled) o.frustumCulled = true
-      for (const shape of unmeasured) shape.boundingSphere = null
-    }
+const materials = o => [o.material ?? []].flat()
+// What this throws a shadow with, now or later.
+const shadowOf = o => o.customDepthMaterial && (o.castShadow || o.customDepthMaterial !== noShadow) ? o.customDepthMaterial : null
+
+// Change things for the length of one hidden picture, and put all of them back.
+function borrow() {
+  const undo = []
+  const set = (x, key, value) => {
+    const was = x[key]
+    if (was !== value) { undo.push(() => { x[key] = was }); x[key] = value }
   }
-  return (camera, budget) => {
-    if (next >= parts.length) return false
-    if (ready ||= allReady(vis.renderer)) {
-      const until = performance.now() + budget
-      do once(parts[next++], camera); while (next < parts.length && performance.now() < until)
+  return { set, back() { while (undo.length) undo.pop()() } }
+}
+// Let this show, wherever it is and however little of it there is yet, its shadow as well.
+function show(o, set) {
+  const { geometry } = o
+  set(o, 'visible', true); set(o, 'frustumCulled', false)
+  // Some have nothing to show yet. A single piece will do.
+  if (o.isInstancedMesh && !o.count) set(o, 'count', 1)
+  if (geometry.isInstancedBufferGeometry && !geometry.instanceCount) set(geometry, 'instanceCount', 1)
+  if (!geometry.drawRange.count) set(geometry.drawRange, 'count', 3)
+  if (shadowOf(o)) set(o, 'castShadow', true)
+}
+
+// Three looks for the program of a shadow when it first draws one, and waits for it. Ask
+// for all of them now: the browser builds them on the side, together with the others.
+const sides = { [T.FrontSide]: T.BackSide, [T.BackSide]: T.FrontSide, [T.DoubleSide]: T.DoubleSide }
+export function shadows({ renderer, cam }, scene, root = scene) {
+  const seen = new Set(), before = renderer.getRenderTarget(), sheet = new T.WebGLRenderTarget(1, 1), list = []
+  root.traverse(o => {
+    const depth = shadowOf(o), [material] = materials(o)
+    if (!depth || !material) return
+    // As Three sets it up for a shadow.
+    const side = material.shadowSide ?? sides[material.side], look = [depth.id, side, !!o.isInstancedMesh, !!o.instanceColor, !!o.isSkinnedMesh].join()
+    if (seen.has(look)) return
+    seen.add(look)
+    list.push([Object.create(o, { material: { value: depth }, children: { value: [] } }), material, side])
+  })
+  // A program for a buffer is not the one for the canvas, and no haze reaches a shadow map.
+  const { set, back } = borrow()
+  renderer.setRenderTarget(sheet); set(scene, 'fog', null)
+  try {
+    for (const [o, material, side] of list) {
+      o.material.side = side; o.material.map = material.map ?? null; o.material.alphaMap = material.alphaMap ?? null
+      o.material.alphaTest = material.alphaToCoverage ? .5 : material.alphaTest
+      renderer.compile(o, cam, scene)
     }
+  } finally { back(); renderer.setRenderTarget(before); sheet.dispose() }
+}
+
+// The most that one hidden picture may bring to the graphics card: things, bytes, and
+// programs and materials that no picture has used yet. A new program costs the most, and
+// the card pays for it after the frame is over, where no clock here can see it.
+const most = { things: 24, bytes: 4e5, programs: 2, looks: 8 }
+// How many frames in a row it waits for programs.
+const patience = 900
+
+// The story, behind its title card and into its opening shot: draw all of it where nobody
+// looks, a few things at a time, so that its buffers, textures, programs and shadows are on
+// the card before the road gets there. What is on stage comes first, then the rest in the
+// order of the road. The budget is in milliseconds a frame. Returns true while there is
+// more to do.
+export function rehearsal(vis, scene, parts, course = null) {
+  const { renderer, shade } = vis, { properties } = renderer
+  const steps = 160, where = new Map()
+  let list = null, asked = 0, last = 0, idle = 0
+  // How far along the road something stands, in steps: where its first corner is.
+  function collect() {
+    const marks = [], corner = new T.Vector3()
+    if (course) for (let i = 0; i < steps; i++) marks.push(course.at(course.length * i / steps).p.clone())
+    parts.forEach((part, order) => part.traverse(o => {
+      if (!o.material || !o.geometry) return
+      const { position } = o.geometry.attributes
+      let near = Infinity, at = 0
+      if (position?.count) {
+        corner.fromBufferAttribute(position, 0).applyMatrix4(o.matrixWorld)
+        marks.forEach((mark, i) => { const away = mark.distanceToSquared(corner); if (away < near) { near = away; at = i } })
+      }
+      where.set(o, { at, part, order })
+    }))
+    return [...where.keys()]
+  }
+  // What the rider meets first comes first, also after a jump to another chapter.
+  function sort(from) {
+    const here = course ? Math.floor(from / course.length % 1 * steps) : 0
+    const turn = o => { const { at, part, order } = where.get(o); return (part.visible ? 0 : 1 + order) * steps + (at - here + steps) % steps }
+    list = list.map(o => [turn(o), o]).sort((a, b) => a[0] - b[0]).map(([, o]) => o)
+  }
+  // A material that came after the rest was built is asked for now. It has its turn later.
+  function built(o) {
+    for (const material of materials(o)) {
+      const { programs } = properties.get(material)
+      if (!programs) {
+        const { set, back } = borrow()
+        set(o, 'children', [])
+        try { renderer.compile(o, vis.cam, scene) } finally { back() }
+        return false
+      }
+      for (const program of programs.values()) if (!program.isReady()) return false
+    }
+    const programs = shade.on && shadowOf(o) && properties.get(shadowOf(o)).programs
+    if (programs) for (const program of programs.values()) if (!program.isReady()) return false
+    return true
+  }
+  const sent = new WeakSet()
+  function weight(o) {
+    let bytes = 0
+    const add = (x, n) => { if (x && !sent.has(x)) { sent.add(x); bytes += n } }
+    const { index, attributes } = o.geometry
+    for (const a of [index, ...Object.values(attributes), o.instanceMatrix, o.instanceColor]) if (a) add(a, (a.array ?? a.data?.array)?.byteLength ?? 0)
+    for (const { map } of materials(o)) if (map?.image) add(map, 4 * (map.image.width || 0) * (map.image.height || 0))
+    return bytes
+  }
+  const known = new WeakSet()
+  // The next few that are ready, up to what one picture may bring.
+  function slice() {
+    const some = [], rest = [], looks = new Set()
+    let bytes = 0, programs = 0, full = false
+    for (const o of list) {
+      if (full || !built(o)) { rest.push(o); continue }
+      if (!within(o, scene)) continue
+      for (const material of [...materials(o), shade.on ? shadowOf(o) : null]) {
+        if (!material) continue
+        const book = properties.get(material)
+        if (!book.uniformsList) looks.add(material)
+        // What a real picture has used in the meantime is no news either.
+        else if (book.currentProgram) known.add(book.currentProgram)
+        for (const program of book.programs?.values() ?? []) if (!known.has(program)) { known.add(program); programs++ }
+      }
+      bytes += weight(o); some.push(o)
+      full = some.length >= most.things || bytes >= most.bytes || programs >= most.programs || looks.size >= most.looks
+    }
+    list = rest
+    return some
+  }
+  function draw(some, camera) {
+    const { set, back } = borrow(), lights = []
+    scene.traverseVisible(o => { if (o.isLight) lights.push(o) })
+    try {
+      for (const o of some) { set(o, 'children', []); show(o, set) }
+      for (const light of lights) set(light, 'children', [])
+      // Nothing moves for this, and the order does not matter. Three would measure
+      // everything to sort it, also what is not filled yet.
+      set(scene, 'children', [...lights, ...some]); set(scene, 'matrixWorldAutoUpdate', false); set(renderer, 'sortObjects', false)
+      if (shade.on) shade.aside(scene, () => unseen(vis, scene, camera)); else unseen(vis, scene, camera)
+    } finally { back() }
+  }
+  return (camera, budget, from = 0) => {
+    if (list && !list.length) { where.clear(); return false }
+    // The shadow maps come with the first real picture.
+    if (vis.extras.shade > 0 && !shade.on && asked++ < 9) return true
+    if (!list || course && Math.abs(from - last) > course.length * .02) { list ??= collect(); sort(from) }
+    last = from
+    const until = performance.now() + budget
+    do {
+      const some = slice()
+      // Nothing is ready yet. Should that never change, leave the rest to the real pictures:
+      // Auto judges no frame for as long as this goes on.
+      if (!some.length) { if (++idle > patience) list = []; break }
+      idle = 0
+      draw(some, camera)
+    } while (list.length && performance.now() < until)
     return true
   }
 }
@@ -56,31 +194,21 @@ export function rehearsal(vis, scene, parts) {
 // Draw this one thing where nobody looks, its shadow as well. Whatever happens on the
 // way, every flag goes back: the next picture is a real one.
 function glimpse(vis, o) {
-  const { scene, cam, shade } = vis, { geometry } = o, undo = []
-  const set = (x, key, value) => {
-    const was = x[key]
-    if (was !== value) { undo.push(() => { x[key] = was }); x[key] = value }
-  }
+  const { scene, cam, shade } = vis, { set, back } = borrow()
   try {
     for (const y of o.children) set(y, 'visible', false)
     for (let x = o; x !== scene; x = x.parent) {
       set(x, 'visible', true)
       for (const y of x.parent.children) if (y !== x && !y.isLight) set(y, 'visible', false)
     }
-    set(o, 'frustumCulled', false)
-    // Some have nothing to show yet. A single piece will do.
-    if (o.isInstancedMesh && !o.count) set(o, 'count', 1)
-    if (geometry.isInstancedBufferGeometry && !geometry.instanceCount) set(geometry, 'instanceCount', 1)
-    if (!geometry.drawRange.count) set(geometry.drawRange, 'count', 3)
-    if (o.customDepthMaterial && o.customDepthMaterial !== noShadow) set(o, 'castShadow', true)
+    show(o, set)
     const draw = () => unseen(vis, scene, cam)
     // This empties the maps of the real shadows. The near one is drawn anew for every
     // picture, the far one only when it is asked to.
     if (shade.on) try { shade.with(scene, 1, draw) } finally { shade.renew() } else draw()
-  } finally { while (undo.length) undo.pop()() }
+  } finally { back() }
 }
 
-const materials = o => [o.material ?? []].flat()
 // Every program that is worn here, with the first who wears it.
 function worn(renderer, list) {
   const found = new Map()
@@ -169,6 +297,8 @@ export class Backstage {
     // and what is done: a field, the circuit's own things, and the crew of this race.
     this.wear = ''; this.fielded = this.dressed = this.lined = false
     this.task = null; this.field = false; this.since = 0; this.busy = 0
+    // The buffers of the whole lap, on their way or there.
+    this.rest = null; this.stocked = false
   }
   // Take the next step. Returns true while the frames say nothing about the device.
   step(view) {
@@ -176,8 +306,24 @@ export class Backstage {
     this.busy = Math.max(0, this.busy - 1)
     if (vis.picture.lost || vis.device.software || vis.course.storyFinish || vis.clock < this.since + .15) return false
     if (this.wear !== wear) { this.leave(); this.wear = wear; this.fielded = this.dressed = this.lined = false }
-    if (/^(home|pilot|track|atlas|grid)$/.test(view)) this.go(performance.now() + 4)
+    if (/^(home|pilot|track|atlas|grid)$/.test(view)) {
+      this.go(performance.now() + 4)
+      if (!this.task && this.dressed && !this.stocked) this.stock()
+    }
     return this.busy > 0
+  }
+  // With every program there, the rest of the lap goes to the card as well: a few buffers
+  // and pictures a frame, instead of whatever stands behind a bend all at once.
+  stock() {
+    const { vis } = this, { scene, crew, cam } = vis
+    try {
+      this.rest ??= rehearsal(vis, scene, scene.children.filter(o => o !== crew && !o.isLight), vis.course)
+      if (this.rest(cam, 0, vis.race?.me?.s ?? 0)) this.busy = 2
+      else { this.rest = null; this.stocked = true }
+    } catch (error) {
+      this.rest = null; this.stocked = true
+      globalThis.reportError?.(error)
+    }
   }
   go(until) {
     const { vis } = this
@@ -205,10 +351,10 @@ export class Backstage {
   finish() { this.task = null; this.dressed = true; this.fielded ||= this.field; this.lined = !!this.vis.race }
   leave() { this.task?.return(); this.task = null }
   // Another circuit: its own things are still to do.
-  move() { this.leave(); this.dressed = false; this.since = this.vis.clock }
+  move() { this.leave(); this.rest = null; this.dressed = this.stocked = false; this.since = this.vis.clock }
   // The real field comes on now. What is there of the other one stays ready. Its first
   // pictures show most of it, so only what they leave out is left to do.
   curtain() { this.leave(); this.lined = false; this.since = this.vis.clock }
   // The graphics card has forgotten everything.
-  lose() { this.leave(); this.held.clear(); this.wear = '' }
+  lose() { this.leave(); this.held.clear(); this.wear = ''; this.rest = null; this.stocked = false }
 }
