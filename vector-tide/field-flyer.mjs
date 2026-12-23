@@ -136,9 +136,8 @@ function binders(crew){
   const at=[];for(let i=0;i<=6;i++)at.push(corner(r,i,point(0,0,0)).toArray());
   for(let i=0;i<6;i++){
    s.beam(k%2?rose:ice,at[i],at[i+1],.42);
-   // Woven knots: a small cross over every corner.
+   // Woven knots: a short cord of the other colour over every corner.
    s.beam(k%2?ice:rose,[at[i][0]-.9,.1,at[i][2]-.6],[at[i][0]+.9,.1,at[i][2]+.6],.5);
-   s.beam(salt,[at[i][0]-.7,.2,at[i][2]+.8],[at[i][0]+.7,.2,at[i][2]-.8],.4);
   }
  },{on:loop}));
  const strands=[];
@@ -157,7 +156,7 @@ function binders(crew){
   },{at:[x,base,z],turn:[0,-face*.3,0],shine:.1}),'binder '+(i+1));
   const arms=[-1,1].map(d=>({d,shoulder:point(x+d*2.3,base+8.8,z+.2),wrist:point(0,0,0),
    node:crew.part(s=>{s.beam(coat,[0,0,0],[0,.52,0],1.15);s.beam(skin,[0,.5,0],[0,1,0],.95)}),
-   coil:crew.part(s=>{for(let j=0;j<3;j++)s.drum(j%2?rose:ice,0,-2.4+j*.8,0,.85,.85,.42,6)}),
+   coil:crew.part(s=>{for(let j=0;j<2;j++)s.drum(j%2?rose:ice,0,-2.4+j*1.1,0,.85,.85,.5,6)}),
    cord:crew.part(s=>s.beam(d>0?ice:rose,[0,0,0],[0,1,0],.4))}));
   return {x,z,base,at,arms};
  });

@@ -43,7 +43,7 @@ function lids(crew){
    s.block(ink,0,-.35,0,10,.5,.6);s.block(sea,0,.35,0,9.6,.2,.5);
   },{shine:.6});
   const mast=crew.part(s=>s.drum(slate,0,0,0,.55,.45,1,6)),legs=[];
-  for(let j=0;j<4;j++)legs.push({dx:j&1?3.6:-3.6,dz:j&2?3:-3,phase:(j===0||j===3)?0:PI,node:crew.part(s=>{s.beam(slate,[0,0,0],[0,1,0],.85);s.beam(ink,[0,.5,0],[0,1,0],1.15)})});
+  for(let j=0;j<4;j++)legs.push({dx:j&1?3.6:-3.6,dz:j&2?3:-3,phase:(j===0||j===3)?0:PI,node:crew.part(s=>{s.beam(slate,[0,0,0],[0,1,0],1)})});
   // They come from three sides, the back row first.
   const [sx,sz]=[[-34,16],[-6,-52],[-7,-46]][col+1];
   all.push({i,x,z,floor,body,pane,mast,legs,sx:sx+row*3,sz:sz-row*4,go:55.1+.09*i,col,row});
@@ -123,8 +123,8 @@ function people(crew){
 
 function rockets(crew){
  const all=falls.map(([late,x,z],k)=>({k,late,ground:crew.floor(cx+x,z)+(k===1?17:0),node:crew.part(s=>{
-  s.drum(ink,0,0,0,1.5,1.5,7,7);s.drum(hot,0,-2.4,0,.2,1.5,2.4,7);s.drum(oxide,0,3.4,0,1.75,1.75,1.1,7);
-  s.drum('#ff9a4a',0,7,0,1.7,.1,13,6);s.drum('#fff0c4',0,7,.5,.95,.1,7.5,6);
+  s.drum(ink,0,0,0,1.5,1.5,7,5);s.drum(hot,0,-2.4,0,.2,1.5,2.4,5);s.drum(oxide,0,3.4,0,1.75,1.75,1.1,5);
+  s.drum('#ff9a4a',0,7,0,1.7,.1,13,5);s.drum('#fff0c4',0,7,.5,.95,.1,7.5,4);
  })})),way=point(78,-168,64).normalize().negate(),up=point(0,1,0);
  for(const {node} of all)node.quaternion.setFromUnitVectors(up,way);
  return S=>{

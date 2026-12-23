@@ -55,7 +55,7 @@ export function spray(crew,x,y,z,side,count=14){
  const shards=[];
  for(let i=0;i<count;i++){
   const a=i*2.4,r=1+(i*17%7)*.29;
-  const node=crew.part(s=>{s.block(i%3?slate:oxide,0,0,0,r,.35,r*1.41);s.block(hot,0,.181,0,.26,.04,r*1.26)},{at:[x,y,z]});
+  const node=crew.part(s=>{s.block(i%3?slate:oxide,0,0,0,r,.35,r*1.41);const h=r*.63;s.face(hot,[-.13,.19,h],[.13,.19,h],[.13,.19,-h],[-.13,.19,-h])},{at:[x,y,z]});
   shards.push({node,v:18+(i*13%22),w:Math.sin(a)*17,h:11+Math.cos(a)*12});
  }
  return time=>{
