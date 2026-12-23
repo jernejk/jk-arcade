@@ -481,8 +481,8 @@ export function mileSites(course) {
 }
 export function reserveMile(ctx) {
   for(const {at:[x,,z],yaw} of mileSites(ctx.course))ctx.reserve(x-14*sin(yaw),z-14*cos(yaw),30)
-  // Open sky behind the sails.
-  ctx.reserve(251,-590,16); ctx.reserve(290,-568,12)
+  // Open sky behind the memorial and the sails, and beside MicroSky for whoever rides the other way.
+  for(const [x,z] of [[45,-568],[251,-600],[295,-600],[290,-568],[339,-568],[383,-556],[427,-556],[290,-274]])ctx.reserve(x,z,12)
 }
 
 export function techMile(ctx) {
