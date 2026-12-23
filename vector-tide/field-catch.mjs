@@ -9,7 +9,7 @@ import {ease,finish,ice,ink,jade,join,point,rose,salt,set,tag} from './field-rig
 export const q=1.627,hit=46.3;
 const {sin}=Math;
 // [across the road, along it, jacket, skin, corner of the frame]
-const four=[[27,24,jade,0x7a4a35,[-2.9,.6,2.9]],[29,-9,0xc98b3c,0xe0ac84,[-2.9,.6,-2.9]],[86,22,0x7d3f5d,0x9c6246,[2.9,.6,2.9]],[88,-8,0xe2574c,0xb87950,[2.9,.6,-2.9]]];
+const four=[[23.6,20,0xe2574c,0x7a4a35,[-2.9,.6,2.9]],[29,-9,0xc98b3c,0xe0ac84,[-2.9,.6,-2.9]],[86,22,0x7d3f5d,0x9c6246,[2.9,.6,2.9]],[88,-8,jade,0xb87950,[2.9,.6,-2.9]]];
 
 export function haul(parent,stage){
  const crew=set(parent,stage,q,'Four lines on the engine'),engine=stage.scenes.find(one=>one.name==='The catch').parts.find(part=>part.kind==='cantor');
