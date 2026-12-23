@@ -66,7 +66,7 @@ export function theRiver(context){
  pen.inside(first.clone().multiply(new T.Matrix4().makeTranslation(-10.9,26.2,7.2)),s=>{
   s.cloth(linen,[-4.9,-.2,1.1],[-1.4,-.2,1.1],[-1.6,-4.4,1.3],[-4.7,-3.8,1.3],{down:3,loose:.8});
   s.cloth([0x35c0b2,linen,0xffc94a],[-.6,-.2,1.1],[2.4,-.2,1.1],[2.2,-3.2,1.3],[-.4,-3.7,1.3],{down:3,loose:.8});
-  s.sign({w:4.4,h:1.35,at:[3,-1.2,1.35],plate:'#fff1d8',rim:'#d1495b',lines:[{text:'WET PAINT',color:'#c23c5a',font:'round',size:.64}]});
+  s.sign({tone:.035,w:4.4,h:1.35,at:[3,-1.2,1.35],plate:'#fff1d8',rim:'#d1495b',lines:[{text:'WET PAINT',color:'#c23c5a',font:'round',size:.64}]});
  });
  const painters={when:[.068,.1135],on:swing,home:.1107,looks:[{a:0xf4ead6,b:0x4f6f86,c:0xc98a5e,wear:[wear.hair,wear.cap,wear.broom]},{a:0xffb52e,b:0x3c4a72,c:0xf3c7a2,wear:[wear.bob,wear.brim]}],people:[
   {at:[-1.8,.17,.1],yaw:PI,look:0,size:2.7,acts:[{do:'paint'}]},{at:[3.3,.17,.3],yaw:.1,look:1,size:2.7,acts:[{do:'pointUp'},{p:.1012,do:'warn',yaw:.1},{p:.1048,do:'lookUp',yaw:.1}]}
@@ -98,26 +98,26 @@ export function theRiver(context){
   s.cube(0x565f96,x-3.6,31.4,0,4.6,2.2,18);s.on(x-3.6,31.4,9.3,0,t=>gear(t,3.1,{teeth:10,w:.8}));
   s.block(0x9c3f4f,x-11.4,17,0,5.4,6.4,11);s.block(red,x-3.6,33.4,9,.9,1.4,.9);
   s.walls(0x6a4a78,x-10,.6,4.6,7,8.6,8,0x4a4658);for(const d of [-1.7,1.7])pane(s,x-10+d,5.4,8.64,2.4,3,{who:d>0});
-  s.sign({w:16.4,h:4.6,at:[x-6.4,-3.4,9.2],plate:'#fff1d8',rim:'#3f5aa8',lines:[{text:'LIFT BRIDGE',color:'#33458f',font:'round',size:.44},{text:'BACK IN FIVE MINUTES',color:'#b23a4e',font:'sans',size:.24}]});
+  s.sign({tone:.05,w:16.4,h:4.6,at:[x-6.4,-3.4,9.2],plate:'#fff1d8',rim:'#3f5aa8',lines:[{text:'LIFT BRIDGE',color:'#33458f',font:'round',size:.44},{text:'BACK IN FIVE MINUTES',color:'#b23a4e',font:'sans',size:.24}]});
   // The road that leads here, and the first in the queue.
   s.cube(0x4b5386,x-34.5,-.4,0,37,2,14);s.ledge(warm,x-34.5,.5,7.06,37,.34,.12);for(const d of [-26,-44])s.beam(0x343b68,[x+d,-20,0],[x+d,-1,0],4,9);
   s.on(x-28,.6,1.4,PI/2,t=>cab(t,{door:true}),size);
  });
  // The name stands on the roof, big enough to be read across the water.
  const bus=town.actor('No. 7',s=>{
-  loaf(s);s.cube(ink,0,4.2,0,.16,1.24,7.7);for(const z of [-3,3])s.stick(ink,[0,3.4,z],[0,3.8,z],.2);
-  s.on(-.1,4.2,0,-PI/2,t=>t.sign({w:7.5,h:1.12,at:[0,0,0],plate:'#2a2148',rim:'#ffd98a',lines:[{text:'7 · NOWHERE FAST',color:'#ffd98a',font:'round',size:.62}]}));
+  loaf(s,{lit:false});s.cube(ink,0,4.2,0,.16,1.24,7.7);for(const z of [-3,3])s.stick(ink,[0,3.4,z],[0,3.8,z],.2);
+  s.on(-.1,4.2,0,-PI/2,t=>t.sign({tone:.018,w:7.5,h:1.12,at:[0,0,0],plate:'#2a2148',rim:'#ffd98a',lines:[{text:'7 · NOWHERE FAST',color:'#ffd98a',font:'round',size:.62}]}));
  },{sheet:512});
  const edge=onLeaf(long).applyMatrix4(lift),way=faces(lift),q=new T.Quaternion(),lean=new T.Euler(0,0,0,'YXZ'),off=new T.Vector3(),frame=new T.Matrix4(),rope=town.actor('Rope of the No. 7',s=>s.beam(0xf0d9a8,[0,0,.5],[0,0,-.5],.34));
  const hand=onLeaf(4.5,2.1,2.6).applyMatrix4(lift),hook=new T.Vector3();
  const crew={when:[.068,.147],on:lift,home:.1345,looks:dress(12,97,{0:[wear.apron],4:[wear.scarf],7:[wear.vest]}),people:[
-  ...[0,1,2,3,4,5,6].map(i=>{const s=5.2+2.1*i,spot=onLeaf(s,0,i%2?2.2:4.4);return {at:spot.toArray(),yaw:PI/2,look:i,size:3,phase:.02*i,tempo:1,acts:[{do:'heave'},{p:.1166+.00025*(6-i),do:i%3===1?'wave':'cheer',yaw:[.2,PI/2,-.4][i%3]}]}}),
+  ...[0,1,2,3,4,5,6].map(i=>{const s=5.2+2.1*i,spot=onLeaf(s,0,i%2?2.2:4.4);return {at:spot.toArray(),yaw:PI/2,look:i,size:3,phase:.02*i,tempo:1,acts:[{do:'heave'},{p:.146+.00025*(6-i),do:i%3===1?'wave':'cheer',yaw:[.2,PI/2,-.4][i%3]}]}}),
   // One gives the time, one cannot look, and two wait at the engine room.
-  {at:onLeaf(21.4,0,5.4).toArray(),yaw:-1.2,look:7,size:3,acts:[{do:'direct'},{p:.1167,do:'cheer',yaw:0}]},{at:[hinge[0]-3.6,.7,6.8],yaw:.4,look:8,size:3,acts:[{do:'cower'},{p:.1172,do:'cheer',yaw:.4}]},
-  {at:[hinge[0]-15.4,.7,7],yaw:.9,look:9,size:3,acts:[{do:'pointUp',yaw:.9},{p:.117,do:'clap',yaw:.6}]}
+  {at:onLeaf(21.4,0,5.4).toArray(),yaw:-1.2,look:7,size:3,acts:[{do:'direct'},{p:.146,do:'cheer',yaw:0}]},{at:[hinge[0]-3.6,.7,6.8],yaw:.4,look:8,size:3,acts:[{do:'cower'},{p:.146,do:'cheer',yaw:.4}]},
+  {at:[hinge[0]-15.4,.7,7],yaw:.9,look:9,size:3,acts:[{do:'pointUp',yaw:.9},{p:.146,do:'clap',yaw:.6}]}
  ]};
  // The weight at the back: three hang on to the bumper.
- const ballast={when:[.068,.147],on:frame,home:.1365,looks:dress(3,109),people:[-1.9,0,1.9].map((x,i)=>({at:[x,.4,-4.16*size-.75],yaw:0,look:i,size:2.6,acts:[{do:'climb'},{p:.1168,do:'cheer',yaw:PI}]}))};
+ const ballast={when:[.068,.147],on:frame,home:.1365,looks:dress(3,109),people:[-1.9,0,1.9].map((x,i)=>({at:[x,.4,-4.16*size-.75],yaw:0,look:i,size:2.6,acts:[{do:'climb'},{p:.146,do:'cheer',yaw:PI}]}))};
  air.thud(edge.clone().add(new T.Vector3(0,.4,0)),.11615,{size:1.2,n:8,rgb:[.36,.33,.44],dense:.34});
  air.sparks(edge,.1153,{n:18,speed:9,rgb:[1,.72,.36],size:.26,life:.8,flash:2.5,late:.1});
  air.steam([.1354,-81,2],{from:.068,to:.147,size:1.5,n:5,dense:.3});
@@ -144,7 +144,7 @@ export function theRiver(context){
   hook.set(0,1.15*size*.7,-4.2*size).applyQuaternion(q).add(bus.position);
   rope.position.lerpVectors(hook,hand,.5);rope.lookAt(hand);rope.scale.set(1,1,hook.distanceTo(hand));
   people(t,p);dog(t,p);
-  flood.power=1.5*ramp(p,.085,.1)*(1-ramp(p,.126,.134));foot.power=.9*ramp(p,.096,.106)*(1-ramp(p,.124,.132));
+  flood.power=.42*ramp(p,.085,.1)*(1-ramp(p,.126,.134));foot.power=.35*ramp(p,.096,.106)*(1-ramp(p,.124,.132));
   return true;
  };
 }
