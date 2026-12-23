@@ -455,6 +455,8 @@ async function start() {
   }
   addEventListener('hashchange', () => { if (location.hash) location.reload(); });
   if (save.newer) outdated();
+  // After an update a whole crowd can be waiting at the door.
+  else if (view === 'home' && arrivals(data).length > 2) welcome();
   if (debug) globalThis.__nap = {
     data, save, scene, play, sound, lullaby, levels, moves, home, setRoom, playRoom, playNight, lightCandle, ROOMS, CATS, TWISTS, dayFrom,
     get view() { return view; }, get moving() { return moving; }, get candle() { return candle; }, get box() { return box; },

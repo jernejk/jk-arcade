@@ -19,13 +19,13 @@ Key art for a cosy jewel-matching puzzle game, wide 3:2 picture. Close view of a
 
 ## Nap Patch
 
-[nap-patch.webp](nap-patch.webp) · [covers/nap-patch.webp](covers/nap-patch.webp). One picture at 1536×1024 from Codex image generation, kept in [tools/film/art](../tools/film/art/nap-patch.webp) for the trailer. The cover is a 16:10 crop. The banner fades its left side into the dark for the launcher’s title. The earlier pixel-art koala cover is in the Git history.
+[nap-patch.webp](nap-patch.webp) · [covers/nap-patch.webp](covers/nap-patch.webp). One picture at 1536×1024 from Codex image generation, kept in [tools/film/art](../tools/film/art/nap-patch.webp) for the trailer. The cover is a 16:10 crop. The banner fades its left side into the dark for the launcher’s title. The earlier covers, a pixel-art koala and a quilt full of cats, are in the Git history.
 
 <details>
 <summary>Generation prompt</summary>
 
 ```text
-Key art for a cosy puzzle game, landscape. Seen from above at a slight angle: a big puffy patchwork quilt with large square patches in many different fabrics (gingham, polka dots, stripes, little flowers, stars, in warm red, mustard, teal, cream, plum and navy), stitched seams. Six chubby needle-felted wool cats from the reference image (ginger tabby, blue-grey, tuxedo, calico, cream siamese, a midnight-blue cat with embroidered stars) each fast asleep, curled into a round ball, spaced well apart on separate patches. Warm lamp glow from the upper left, deep indigo night around the edges, small soft floating letter-free dream sparkles. Rich colour, crisp felt fibres, shallow depth of field. No text, no letters, no people, no border.
+The FIRST reference picture is the scene: a puffy patchwork quilt with six large patches, a lamp in the upper left, night around the edges. Repaint exactly the same picture with the same fabrics, light and camera. Only the animals change. On the six patches sleep six different chubby needle-felted animals from the other reference sheets, each curled into a round ball, the same size as the cats were. Top row, left to right: a koala on the red gingham patch, a river otter on the yellow spotted patch, a little blue penguin on the cream patch with red flowers. Bottom row, left to right: a quokka on the plum patch, an echidna on the teal daisy patch, and the ginger tabby cat on the navy patch with stars. Exactly one cat. Rich colour, crisp felt fibres. No text, no letters, no people, no border.
 ```
 
 </details>

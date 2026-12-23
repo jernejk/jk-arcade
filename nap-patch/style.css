@@ -153,8 +153,12 @@ dialog::backdrop { background: #0d0620b8; }
 .album .puss { width: 62px; height: 62px; }
 .album .away .puss { filter: brightness(0) opacity(.2); }
 .album .away { color: #8b7690; }
-.crowd { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 92px)); justify-content: center; gap: 6px 4px; margin: 6px 0 10px; }
+/* A big crowd scrolls by itself, so its title and button are always there. */
+.sheet:has(> .crowd) { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+.sheet:has(> .crowd) > :not(.crowd) { flex: none; }
+.crowd { flex: 0 1 auto; min-height: 0; align-self: stretch; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 4px; margin: 0 -10px 8px; padding: 2px 10px; }
 .crowd span { display: grid; justify-items: center; font-size: 12.5px; font-weight: 800; }
+.crowd > span { width: 78px; }
 .crowd .puss { width: 66px; height: 66px; }
 /* The friends scroll by themselves, so the card below never lies on one of them. */
 .sheet:has(> #about) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
