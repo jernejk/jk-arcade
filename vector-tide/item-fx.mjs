@@ -43,7 +43,7 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
   const gap=(a,b)=>{const d=b.s-a.s;return d-Math.round(d/L)*L}
   const shows=race.racers.map(a=>({
     used:a.lastUse,guard:0,wall:0,impact:0,stun:0,tow:0,magnet:0,
-    fire:-9,burning:false,gone:1,veilAt:-9,full:false,blow:{x:0,y:0,z:1,age:-1,at:-9},
+    fire:-9,burning:false,gone:1,veilAt:-9,blow:{x:0,y:0,z:1,age:-1,at:-9},
     wash:-9,from:1,marks:new Uint8Array(race.racers.length),rolled:-9,
     hold:-9,lock:-9,target:null,free:-9,field:-9,cinders:0,lamp:lamp(48)
   }))
@@ -72,8 +72,10 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
         if (a===me) shake(now,a)
       }
     }
-    if (a.guard>w.guard+.4) {w.veilAt=now;w.full=a.guard>2}
-    if (a.guard>0) {
+    const left=a.guardSource==='veil'?a.guard:0
+    w.ended=w.guard>0&&left<=0
+    if (left>w.guard+.4) w.veilAt=now
+    if (left>0) {
       if (a.wall>w.wall+.08) blow(w,Math.sign(a.x)||1,.25,-.1,now)
       if (a.impact>w.impact+.3) {
         let other=null,near=40
@@ -83,7 +85,7 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
     }
     if (a.tow>w.tow+1) {w.hold=now;w.target=null}
     if (a.magnet>w.magnet+1) w.field=now
-    w.guard=a.guard;w.wall=a.wall;w.impact=a.impact;w.tow=a.tow;w.magnet=a.magnet
+    w.guard=left;w.wall=a.wall;w.impact=a.impact;w.tow=a.tow;w.magnet=a.magnet
   }
 
   // --- Comet ------------------------------------------------------------------
@@ -124,32 +126,26 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
   // --- Veil -------------------------------------------------------------------
   const pose={share:1,inside:0,pink:0}
   function shield(a,w,now,motion,dist,nose) {
-    if (a.guard<=0) return
-    const age=now-w.veilAt,left=a.guard,{blow:b}=w
+    if (w.guard<=0) return
+    const age=now-w.veilAt,left=w.guard,{blow:b}=w
     if (nose) place(f,a.s+1.95,a.x,1.9)
     else place(f,a.s,a.x,.86)
     b.age=motion?(now-b.at)/.8:-1
     pose.inside=nose?1:0
     const far=smooth(170,130,dist)
-    if (w.full) {
-      const open=motion?Math.min(1-(1-clamp(age/.90))**1.7,smooth(0,.30,left)):1,strong=motion?warning(left):1
-      pose.pink=0;pose.share=motion||left>1?1:.55
-      veil.bubble(f,open,far*strong,a.grid*.13,b,pose)
-      if (a===me) {
-        // A blow that it takes makes it flare up once.
-        const blown=now-b.at,flare=motion&&blown>0?smooth(0,.05,blown)*Math.max(0,1-blown/.6)**2:0
-        veilLamp.position.copy(f.p).addScaledVector(f.up,1.7)
-        veilLamp.power=open*(.36*strong+1.1*flare)
-      }
-    } else {
-      // Whoever was hit is safe for a moment: a few rosy panels say so.
-      pose.pink=1;pose.share=.36
-      veil.bubble(f,motion?smooth(0,.5,age):1,far*.62*smooth(0,.5,left),a.grid*.13,b,pose)
+    const open=motion?Math.min(1-(1-clamp(age/.90))**1.7,smooth(0,.30,left)):1,strong=motion?warning(left):1
+    pose.share=motion||left>1?1:.55
+    veil.bubble(f,open,far*strong,a.grid*.13,b,pose)
+    if (a===me) {
+      // A blow that it takes makes it flare up once.
+      const blown=now-b.at,flare=motion&&blown>0?smooth(0,.05,blown)*Math.max(0,1-blown/.6)**2:0
+      veilLamp.position.copy(f.p).addScaledVector(f.up,1.7)
+      veilLamp.power=open*(.36*strong+1.1*flare)
     }
   }
   // The last panels fly off when it ends.
   function shatter(a,w,passed,dist) {
-    if (!(w.full&&w.ended)||dist>70) return
+    if (dist>70) return
     for (let i=0;i<(a===me?24:8);i++) {
       const t=embers.roll(-.3,3.4)
       embers.emit(pane,a.s+embers.roll(-2.4,1.6),a.x+Math.cos(t)*2.2,1+Math.sin(t)*1.6,a.speed*embers.roll(.76,.97),
@@ -339,7 +335,6 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
       veilLamp.power=0
       for (let i=0;i<shows.length;i++) {
         const a=race.racers[i],w=shows[i],mine=a===me
-        w.ended=w.guard>0&&a.guard<=0
         watch(a,w,now)
         // The road frame is enough to know how far away the show is.
         place(f,a.s,a.x,1.3)

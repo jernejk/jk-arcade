@@ -11,6 +11,13 @@ import {stops as wakanda} from './route-wakanda.mjs';
 import {stops as atlantis} from './route-atlantis.mjs';
 
 export const $=id=>document.getElementById(id);
+export function effectStatus(a){
+ if(a.guard>0&&a.guardSource==='veil')return ['Veil · '+Math.ceil(a.guard)+'s',a.guard/6];
+ if(a.magnet>0)return ['Flux · '+Math.ceil(a.magnet)+'s',a.magnet/6];
+ if(a.guard>0)return ['Shaken',a.guard/1.7];
+ if(a.tow>0)return ['Tractor',a.tow/3.3];
+ return [a.drift>.1?'Drifting':a.draft>.38?'Slipstream':'',0];
+}
 export const two=n=>String(n).padStart(2,'0');
 export const chrono=t=>Number.isFinite(t)?Math.floor(t/60)+':'+two(Math.floor(t)%60)+'.'+two(Math.floor(t*100)%100):'–:––.––';
 export function chart(canvas,c,mini=false){
@@ -234,9 +241,10 @@ export function updateHUD(r,source){
   });
   text('district',stop?.[1]||'');
  }else if(r.format==='tour')text('district',r.course.name);
- text('effect-label',a.guard>0?'Veil · '+Math.ceil(a.guard)+'s':a.magnet?'Flux · '+Math.ceil(a.magnet)+'s':a.tow?'Tractor':a.drift>.1?'Drifting':a.draft>.38?'Slipstream':'');
+ const [effectName,fraction]=effectStatus(a);
+ text('effect-label',effectName);
  // What an item has left runs out under its name; a drift counts its steps.
- const remains=Math.ceil(clamp(a.guard>0?a.guard/6:a.magnet>0?a.magnet/6:a.tow/3.3)*30)/30;
+ const remains=Math.ceil(clamp(fraction)*30)/30;
  if(remains!==left){left=remains;$('effect-label').style.setProperty('--left',left)}
  const step=remains>0||!(a.drift>.1)?-1:(a.drift>drifts[0])+(a.drift>drifts[1])+(a.drift>drifts[2]);
  if(step!==drifting){

@@ -16,6 +16,7 @@ import {shapes} from '../vector-tide/fx-rings.mjs';
 import {createFX,charge} from '../vector-tide/fx.mjs';
 import {drive,engine,pose,revs} from '../vector-tide/fx-engine.mjs';
 import {warning} from '../vector-tide/item-fx.mjs';
+import {effectStatus} from '../vector-tide/instruments.mjs';
 import {dressing} from '../vector-tide/pickups.mjs';
 import {arches} from '../vector-tide/relay-arches.mjs';
 import {dispose} from '../vector-tide/world.mjs';
@@ -497,6 +498,23 @@ test('eight ships with everything on stay inside the budget',t=>{
  for(const a of s.race.racers)Object.assign(a,{item:null,guard:0,magnet:0,tow:0,stun:0,pulse:0});
  s.run(3,{each:race=>{for(const a of race.racers){a.item=null;a.charge=0}}});
  for(const name of ['Comet','Veil','Ripple','Cords'])assert.ok(!s.mesh(name).visible,name+' is still drawn');
+});
+
+test('Ripple recovery has its own bar, leaves Flux visible and never draws a Veil',()=>{
+ const s=stage({motion:false}).alone().run(.1),{me,race}=s,rival=race.racers.find(a=>a!==me);
+ rival.s=me.s+3;rival.item='pulse';race.use(rival);race.time+=.1;s.frame(.1);
+ assert.equal(me.guard,1.7);
+ assert.deepEqual(effectStatus(me),['Shaken',1]);
+ assert.equal(s.count('Veil'),0);
+ me.item='flux';race.use();me.magnet=3;
+ assert.deepEqual(effectStatus(me),['Flux · 3s',.5]);
+ me.item='veil';race.use();race.time+=.1;s.frame(.1);
+ assert.deepEqual(effectStatus(me),['Veil · 6s',1]);
+ assert.ok(s.count('Veil')>0);
+ me.guard=1.5;me.magnet=0;
+ assert.deepEqual(effectStatus(me),['Veil · 2s',.25]);
+ me.guard=0;race.time+=.1;s.frame(.1);
+ assert.equal(s.count('Veil'),0);
 });
 
 test('reduced motion keeps every state visible and holds it still',()=>{
