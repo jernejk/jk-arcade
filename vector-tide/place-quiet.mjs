@@ -1,30 +1,13 @@
-// The quiet city, story distance .77 to .88. Half of everybody is gone, and those who
-// are left have moved closer together: porch lamps that burn for somebody, gardens in
-// parked cabs, one long table for the whole street, a piano, a wall of old doors full
-// of paper windmills, and a glasshouse on an empty lot.
-//
-// Nobody runs here. What moves turns slowly, and one porch lamp after the other comes
-// on just ahead of the rider.
-import * as T from './three.mjs';
-import {TAU} from './city-geometry.mjs';
+// Five years after the van. One visitor at the wall, one late walker and one keeper.
 import {rand} from './tracks.mjs';
-import {dress,place,ramp,wear} from './place-kit.mjs';
+import {dress,place,seat,wear} from './place-kit.mjs';
 import {tilt} from './place-road.mjs';
-import {beasts,birds,flock,herd} from './place-beasts.mjs';
-import {bench,boat,bulbs,cab,crate,garden,ink,ladder,linen,loaf,plank,post,terrace,tree,window as pane,wood} from './place-props.mjs';
+import {boat,garden,ink,linen,terrace,turned,window as pane} from './place-props.mjs';
 import {notebooks,onWatch} from './place-keepers.mjs';
+import {bus,estate,shutter,split,streetClock} from './empty-street.mjs';
 
-const {sin,cos,PI}=Math,U=2.6;
-
-// Upright paper windmill, one unit across, that turns round z.
-function windmill(s){
- for(let i=0;i<4;i++){
-  const a=i*TAU/4,at=(r,b,z=0)=>[r*cos(a+b),r*sin(a+b),z];
-  s.face(i%2?0xffffff:0xd8d8d8,[0,0,.02],at(.5,0,.02),at(.52,.78,.12));
-  s.face(0x9a9a9a,[0,0,.03],at(.52,.78,.12),at(.2,1.1,.16));
- }
-}
-
+const {sin,cos,PI}=Math,U=2.6,floor=-.6;
+// This house is still lived in on the avenue, before the crossing.
 // A house with a stoop, a door and a lamp beside it.
 export function home(s,{tone,floors=2,seed=1,w=2.9,d=2.6,trim=linen,lit=.5,roof='flat',vine=false}){
  const r=rand(seed*13+5),h=.5+floors*1.55;
@@ -44,202 +27,104 @@ export function home(s,{tone,floors=2,seed=1,w=2.9,d=2.6,trim=linen,lit=.5,roof=
  return {porch:[-.12,2.05,.34],high:h};
 }
 
-// The board where people find each other stands on the plaza of the empty stones.
-const wanted=[.7829,37,-.95],plaza=course=>3+tilt(course,.783,39);
-// The near end of its sign, which is a good place for a bird.
-export const noticeboard=course=>{const [p,x,yaw]=wanted,out=-1.35*U;return [p+out*sin(yaw)/course.length,x+out*cos(yaw),plaza(course)+3.71*U]};
+const wall=.7829,xWall=30.8,angle=-1.22,top=8.76;
+const plaza=course=>3+tilt(course,.783,39);
+// The canary settles on the near end of the coping.
+export const noticeboard=course=>[wall+8*sin(angle)/course.length,xWall+8*cos(angle),plaza(course)+top];
+
+function names(s){
+ // One continuous stone shelf and a band of plates, with a few gaps still waiting.
+ s.block(0x273140,0,4.23,0,33,8.54,.84);
+ s.block(0x8e9da4,0,top-.13,0,33.4,.26,1.18);
+ s.block(0x596575,0,.38,.5,33.25,.76,1.6);
+ const r=rand(403);
+ for(let j=0;j<8;j++)for(let i=0;i<19;i++){
+  const x=(i-9)*1.69,y=1.33+j*.749;
+  if(i===3&&j===0||i===16&&j===6)continue;
+  s.pane([0x8c8577,0xa29981,0xb5b5a7,0x788389][Math.floor(r()*4)],x,y,.448,1.54,.61);
+  s.pane(ink,x,y+.04,.474,.66+.61*r(),.092);
+  s.pane(0x515766,x,y-.11,.476,.55,.05);
+ }
+ s.sign({at:[0,7.78,.46],w:19,h:1.33,plate:'#242d3c',lines:[{text:'STILL MISSING',color:'#abb9bf',size:.82}]});
+ // A few photographs tucked into the joints, some bleached nearly white.
+ for(const [x,y,a] of [[-8,3,.12],[-7.5,3.16,-.2],[-1.1,4.5,.07],[5.8,2.9,-.1],[9,3.7,.28]]){
+  s.lean([x,y,.51],[0,0,a],t=>{
+   t.pane(0xd3cbbb,0,0,0,.52,.68);
+   t.pane(0x62717a,0,.05,.02,.44,.46);
+   t.pane(0xb5aca1,0,.1,.035,.18,.23);
+  });
+ }
+}
+
+// Roots have forced the front of the roof up. The trunk forks above the broken beams.
+function breach(s){
+ shutter(s,5,0);
+ s.beam(0x534441,[.3,.1,-.73],[-.45,3.48,-.54],.57);
+ s.beam(0x63524a,[-.45,3.4,-.54],[.52,6.04,-.35],.42);
+ for(const [x,y,z] of [[-2.4,5.42,.16],[1.9,6.45,-.5],[-.4,7.7,-.6],[.76,5,1.5],[-1.7,7.3,-1.6]]){
+  const fork=[x<0?-.36:.21,x<0?3.65:5.1,-.45];
+  s.beam(0x674c42,fork,[x,y,z],.22);
+  s.beam(0x674c42,[x,y,z],[x+.46,y+.95,z+.19],.1);
+  turned(s,[0x233e3c,0x496452,0x617357],x,y-.2,z,[[.21,0],[1.22,.3],[1.48,.85],[.2,1.49]],6,y);
+ }
+ for(const d of [-1,1]){
+  s.beam(0x957769,[d*1.99,2.75,.05],[d*.33,3.8,.1],.17);
+  for(let i=0;i<3;i++)s.beam(0x647e71,[d*(1+i*.35),2.79,.25],[d*(1.38+i*.35),1.16+i*.41,.58],.08);
+ }
+}
 
 export function quietCity(context){
- const town=place(context,'Quiet city',{from:.748,to:.886,seed:31}),{pen,air}=town,porches=[];
- terrace(town,.7705,.8114,-17.5,-37);terrace(town,.8188,.861,-17.5,-44);
- terrace(town,.7885,.8114,17.5,44);terrace(town,.8188,.861,17.5,40);
- const left=PI/2-.44,floor=-.6,bridge=-.6;
- const porch=(s,[x,y,z],p)=>{s.beam(ink,[x-.1,y+.25,0],[x,y+.25,z],.04);s.block(ink,x,y+.16,z,.2,.06,.2);s.block(0x8c93b4,x,y,z,.15,.26,.15);porches.push([s.world(x,y,z),p])};
-
- // --- .775 to .787: doorsteps on the left, the board where people find each other on the right
- for(const [i,[p,tone]] of [[.7752,0x5d4f7a],[.7776,0x3f6a7d],[.78,0x7a4f58]].entries())town.at(p,-24.6,floor,left,s=>{const {porch:q}=home(s,{tone,floors:2,seed:3+i,d:1.2,roof:'flat',vine:i===1});porch(s,q,p)},U);
- const stage=plaza(context.course);
- town.at(wanted[0],wanted[1],stage,wanted[2],s=>{
-  for(const x of [-2.6,0,2.6])s.beam(wood,[x,0,0],[x,2.9,0],.14);
-  s.block(0x6b4632,0,1.75,0,5.6,1.9,.1);s.block(0xb98350,0,2.8,0,5.9,.16,.4);
-  const r=rand(9);for(let i=0;i<46;i++){const x=-2.65+(i%16)*.355+.06*r(),y=1.12+Math.floor(i/16)*.56+.1*r();s.on(x,y,.09,0,t=>t.face([0xfff4e6,0xffd166,0xff9aa8,0x9ae8ff,0xb8e08a][Math.floor(r()*5)],[-.13,-.2,0],[.13,-.18,0],[.12,.2,0],[-.14,.18,0]))}
-  bulbs(s,[-2.6,3.1,.1],[2.6,3.1,.1],9,{sag:.12});
-  s.sign({w:3.2,h:.42,at:[0,3.5,.05],plate:'#fff1d8',lines:[{text:'WHO ARE YOU LOOKING FOR?',color:'#3a3050',font:'round',size:.62}]});
- },U);
- const board={when:[.73,.7885],people:[
-  {at:[.7822,29,stage],yaw:-2.3,look:0,acts:[{do:'hug'}]},{at:[.7823,30.6,stage],yaw:.85,look:1,acts:[{do:'hug'}]},
-  {at:[.7829,34.4,stage],yaw:2.2,look:2,acts:[{do:'paint'}]},{at:[.7824,36.4,stage],yaw:2.5,look:3,acts:[{do:'point'}]},{at:[.7822,38.6,stage],yaw:2.35,look:4,acts:[{do:'rock'}]},
-  {at:[.7815,33.4,stage],yaw:.35,look:5,acts:[{do:'talk'}]},{at:[.7813,35.3,stage],yaw:-.6,look:6,acts:[{do:'talk'}]},{at:[.784,27.6,stage],yaw:.2,look:7,acts:[{do:'raise'}]},
-  // The doorsteps opposite.
-  {at:[.7755,-21.4,floor],yaw:.9,look:8,acts:[{do:'raise'}]},{at:[.7773,-21.8,.35],yaw:1.1,look:9,acts:[{do:'sit'}]},{at:[.7797,-20.4,floor],yaw:PI-.2,look:10,acts:[{do:'lampWalk',to:[[.7862,-20.2,floor]],speed:1.7,p:.764}]},{at:[.7803,-21.6,.35],yaw:1.2,look:11,acts:[{do:'feed'}]}
- ],looks:dress(12,5,{4:[wear.child],7:[wear.lamp],8:[wear.lamp],10:[wear.lamp]})};
-
- // --- .794 to .801: one table for the whole street
- town.at(.7974,27.5,floor,PI/2,s=>{
-  s.block(linen,0,.75,0,9.4,.07,.95);for(const x of [-4.4,-1.5,1.5,4.4]){s.block(0xe0d2b8,x,.62,.47,.9,.22,.02);for(const z of [-.36,.36])s.beam(wood,[x,0,z],[x,.72,z],.09)}
-  for(const z of [-.92,.92])for(let i=0;i<3;i++){s.block(plank,-3.1+3.1*i,.44,z,2.9,.07,.36);for(const d of [-1.2,1.2])s.beam(wood,[-3.1+3.1*i+d,0,z],[-3.1+3.1*i+d,.44,z],.08)}
-  const r=rand(3);for(let i=0;i<11;i++){const x=-4.3+i*.86;s.drum([0xff9f43,0x2fb5c4,0xd1495b,0xfff4e6][i%4],x,.79,(r()-.5)*.5,.12,.17,.1,6);if(i%3===1)s.block('#ffd992',x+.3,.92,0,.07,.24,.07)}
-  // A chair, a plate and a small light for whoever comes back.
-  s.block(0xd1495b,5.25,.44,0,.42,.07,.42);s.block(0xd1495b,5.45,.8,0,.06,.66,.42);s.block('#ffe2a0',4.5,.92,.1,.12,.22,.12);
-  for(const [x,z] of [[-5.3,-1.6],[-5.3,1.6],[5.6,-1.6],[5.6,1.6]])s.beam(wood,[x,0,z],[x,2.9,z],.09);
-  bulbs(s,[-5.3,2.9,-1.6],[5.6,2.9,1.6],14,{sag:.35});bulbs(s,[-5.3,2.9,1.6],[5.6,2.9,-1.6],14,{sag:.35});bulbs(s,[-5.3,2.9,1.6],[5.6,2.9,1.6],12,{sag:.25});
- },U);
- const seatAt=(i,side)=>[.7974+(-3.6+i*1.42)*U/5453,27.5+side*.92*U,floor],meals=['eat','talk','eat','toast','sit','eat'];
- const table1={when:[.74,.804],people:[
-  ...[0,1,2,3,4,5].flatMap(i=>[{at:seatAt(i,1),yaw:-PI/2,look:i,acts:[{do:i===3?'eat':meals[i]==='toast'?'sit':meals[(i+1)%6]==='talk'?'eat':'sit'}]},...(i===4?[]:[{at:seatAt(i,-1),yaw:PI/2,look:6+i,acts:[{do:i%2?'sit':'eat'}]}])]),
-  {at:[.7992,22.6,floor],yaw:0,look:12,acts:[{do:'carry',to:[[.7966,22.9,floor],[.7962,24.4,floor]],speed:1.9,p:.776,then:'talk'}]},
-  {at:[.8,30.6,floor],yaw:-.6,look:13,acts:[{do:'waveOff'}]},{at:[.7936,29.6,floor],yaw:2.6,look:14,acts:[{do:'toast'}]},{at:[.7938,26.4,floor],yaw:3.3,look:15,acts:[{do:'rock'}]},
-  {at:[.7899,24,floor],yaw:PI,look:16,acts:[{do:'walk',to:[[.7925,25.4,floor]],speed:1.6,p:.774,then:'waveOff'}]}
- ],looks:dress(17,12,{12:[wear.basket],14:[wear.cup],15:[wear.child]})};
- town.at(.7915,30.5,floor,-.7,s=>{tree(s,0,0,0,3.6,0x3f8f72,4);bench(s,.2,.9,0)},U);
-
- // --- .803 to .808: a piano on the pavement
- town.at(.8052,-23.4,floor,PI/2-.75,s=>{
-  s.block(0x7a3f52,0,.72,0,1.6,1.44,.52);s.block(0x5d2f42,0,1.47,0,1.72,.07,.6);s.block(0x7a3f52,0,.78,.36,1.6,.1,.3);s.pane(0x9a5468,0,1.12,.27,1.3,.42);
-  for(let i=0;i<14;i++)s.block(i%7===2||i%7===5?0xe8dfd0:0xfff8ea,-.7+i*.107,.85,.38,.095,.03,.24);for(let i=0;i<9;i++)s.block(ink,-.62+i*.15,.88,.33,.05,.04,.14);
-  s.block(ink,0,.44,.95,.6,.08,.36);s.beam(ink,[0,0,.95],[0,.44,.95],.1);
-  s.block('#ffe2a0',.62,1.64,0,.1,.26,.1);s.face(0xfff4e6,[-.3,1.02,.3],[.3,1.02,.3],[.28,1.4,.28],[-.28,1.4,.28]);
-  crate(s,-1.9,0,.3,.55,plank,.3);
- },U);
- const music={when:[.7625,.811],home:.8125,people:[
-  {at:[.80483,-21.85,floor],yaw:PI/2-.75+PI,look:0,acts:[{do:'piano'}]},
-  {at:[.8038,-24.6,floor],yaw:-2.2,look:1,acts:[{do:'clap'}]},{at:[.8036,-22.4,floor],yaw:3,look:2,acts:[{do:'dance'}]},{at:[.804,-19.8,floor],yaw:2.2,look:3,acts:[{do:'dance'}]},
-  {at:[.8066,-20.6,floor],yaw:-.2,look:4,acts:[{do:'lean'}]},{at:[.80605,-26.4,.75],yaw:.7,look:5,acts:[{do:'sit'}]},{at:[.8031,-20.6,floor],yaw:2.7,look:6,acts:[{do:'film'}]}
- ],looks:dress(7,44,{6:[wear.phone],3:[wear.skirt]})};
- for(const [p,tone,i] of [[.8009,0x6a5380,0],[.8094,0x4b6a86,1]])town.at(p,-29.4,floor,left,s=>{const {porch:q}=home(s,{tone,floors:3,seed:21+i,d:1.6,roof:'gable'});porch(s,q,p)},U);
-
- // --- .8118 to .8182: the cross street is under water, and somebody has tied up a boat
- const water={when:[.766,.824],looks:dress(2,61),people:[{at:[.8171,29.6,floor-.35],yaw:-2.4,look:0,acts:[{do:'sit'}]},{at:[.81895,25.4,floor],yaw:-.2,look:1,acts:[{do:'waveOff'}]}]};
- for(const side of [-1,1])for(let i=0;i<4;i++){
-  const p=q=>.8112+.0078*q/4,x=side*17.5,y=side*62,deep=floor-.75;
-  pen.face(['#16294c','#16294c','#24497a','#1c3a66'],town.point(p(i),x,deep),town.point(p(i+1),x,deep),town.point(p(i+1),y,deep),town.point(p(i),y,deep));
-  for(let j=0;j<4;j++){const a=side*(20+j*8+i*2.3),q=p(i+.2+.17*j);pen.face('#4d86b8',town.point(q,a,deep+.03),town.point(q+.00005,a,deep+.03),town.point(q+.00005,a+side*(3+2*(j%2)),deep+.03),town.point(q,a+side*(3+2*(j%2)),deep+.03))}
+ const town=place(context,'Quiet city',{from:.748,to:.886,seed:31}),{pen,course}=town;
+ const paving={h:floor,tones:[0x404859,0x3c4553,0x353e4a],edge:0x707d87,joint:ink};
+ for(const side of [-1,1]){
+  terrace(town,side<0?.7705:.7885,.8114,side*17.5,side*42,paving);
+  terrace(town,.8188,.861,side*17.5,side*43,paving);
+  terrace(town,.8625,.8845,side*17.5,side*23,{...paving,step:.0022});
  }
- const skiff=town.actor('Moored skiff',s=>boat(s,{hull:0xd9604a,rim:0xffe2a8}));
- town.at(.8177,24.4,floor,0,s=>{s.beam(wood,[0,-1.2,0],[0,.9,0],.16);s.beam(0xd9b25a,[0,.6,0],[1,.3,.9],.04);ladder(s,[.9,0,.3],[1.1,-.8,.5],.5)},U);
-
- // --- .822 to .837: Stoop Row on the left, with gardens in what nobody drives any more
- const tonesOf=[0x7d5164,0x47708a,0x8a6550,0x5d5a92,0x3f7a78,0x8c5a5e];
- let ladderTop=null;
- tonesOf.forEach((tone,i)=>{const p=.8236+i*.00232;town.at(p,-31.6-(i%2)*.8,floor,left,s=>{
-  const {porch:q,high}=home(s,{tone,floors:2+(i%3===1),seed:31+i,roof:i%2?'gable':'flat',vine:i===2||i===4});porch(s,q,p);
-  if(i===3){ // The one window that is gone has a painted light instead.
-   s.pane(0x20264a,.68,2.82,.05,.7,.96);for(let k=0;k<9;k++){const a=k*TAU/9;s.face('#ffc94a',[.68,2.82,.07],[.68+.22*cos(a),2.82+.28*sin(a),.07],[.68+.22*cos(a+TAU/9),2.82+.28*sin(a+TAU/9),.07]);const b=a+.18,at=(q,w)=>[.68+q*cos(b+w),2.82+q*1.24*sin(b+w),.07];s.face('#ff9f3a',at(.25,-.13),at(.38,0),at(.25,.13))}
-   ladder(s,[1.5,0,.95],[1.08,2.7,.14],.46);ladderTop=s.world(1.2,1.55,.5);s.block(0xff8a65,1.75,.18,.9,.26,.34,.26)}
- },U)});
- for(const [p,x,yaw,body,seed] of [[.8252,-21.4,.12,0xffc42c,2],[.8291,-21.8,-.1,0xe8a35c,3],[.8338,-21.2,.06,0xffc42c,5]])town.at(p,x,floor,yaw,s=>{cab(s,{body,lit:false});garden(s,0,1.45,-.15,1.2,1.3,11,seed,{tall:.75});garden(s,0,.95,1.15,1.1,.9,9,seed+7,{tall:.6});garden(s,0,.95,-1.4,1.1,.5,5,seed+9,{tall:.6});garden(s,.95,0,-.2,.3,2.6,7,seed+5,{tall:.5})},U);
- const row={when:[.77,.841],people:[
-  {at:[.8236+3*.00232,-26,2.6],world:ladderTop&&ladderTop.clone().add(new T.Vector3(0,-.3,0)),yaw:-PI/2,look:0,acts:[{do:'paint',yaw:left+PI}]},
-  {at:[.8294,-25.6,floor],yaw:-2.4,look:1,acts:[{do:'lookUp'}]},{at:[.8302,-24.2,floor],yaw:-1.6,look:2,acts:[{do:'rock'}]},
-  {at:[.8241,-25.4,floor],yaw:.9,look:3,acts:[{do:'waveOff'}]},{at:[.8246,-23.6,floor],yaw:.5,look:4,acts:[{do:'feed'}]},
-  {at:[.8272,-19.9,floor],yaw:-1.4,look:5,acts:[{do:'feed'}]},{at:[.8331,-24.6,.35],yaw:1.2,look:6,acts:[{do:'sit'}]},{at:[.8343,-24.4,floor],yaw:1.4,look:7,acts:[{do:'talk'}]},
-  {at:[.8357,-22.4,floor],yaw:.3,look:8,acts:[{do:'trudge',to:[[.8312,-19.6,floor],[.8262,-19.4,floor]],speed:1.8,p:.806}]}
- ],looks:dress(9,71,{0:[wear.apron],2:[wear.child],4:[wear.basket],5:[wear.basket],8:[wear.bag]})};
- for(const [a,b] of [[.8248,.8268],[.8317,.8338]]){
-  const from=town.point(a,-27.4,7.4),to=town.point(b,-27.8,7.6),r=rand(a*9e5);pen.beam(ink,from,to,.05);
-  for(let i=0;i<6;i++){const u=.1+i*.15,w=.1,at=(v,y)=>from.map((q,k)=>q+(to[k]-q)*v+(k===1?-y:0));town.drapes.sheet([0xfff4e6,0xff9aa8,0x8fc9ff,0xffd166,0xb8e08a][i%5],at(u,0),at(u+w,0),at(u+w,1.7+r()),at(u,1.9+r()),{across:2,down:3})}
+ const memorial=seat(course,wall,xWall,plaza(course),angle);
+ pen.inside(memorial,names);
+ const light=town.light('#99b6cc',33);light.position.set(...town.point(.779,24,11));light.power=1.1;
+ const folk=town.folk('The names and the walk home',[
+  {on:memorial,home:wall,when:[.748,.791],at:[-2,0,2.54],yaw:PI-.07,look:0,tempo:.47,acts:[{do:'press'}]},
+  {at:[.8488,20.7,floor],when:[.79,.861],look:1,acts:[{p:.803,do:'trudge',to:[[.842,20.3,floor]],speed:1.32}]}
+ ],{wardrobe:dress(2,17,{0:[wear.coat],1:[wear.bag]},{a:[0xb3bfc3,0x7e7774],extras:[[]]})});
+ const row=(p,x,draw,yaw=-Math.sign(x)*1.19)=>town.at(p,x,floor,yaw,draw,U);
+ for(const [p,x,n] of [[.774,-29,3],[.7776,-29,2],[.7812,-30,2],[.7955,34,2],[.799,34,3],[.8025,34,1],[.807,32,2],
+  [.8245,-33,3],[.8281,-33,1],[.8317,-33,2],[.8353,-33,3],[.848,-32,1],[.855,-32,2],[.8578,32,1]]){
+  row(p,x,s=>shutter(s,Math.round(p*10000),n,p===.7776||p===.8317));
  }
-
- // --- .826 to .838, right: a folding screen of old doors, full of paper windmills
- const doors=[0xd1495b,0x2f8f9a,0xe8a35c,0x5b6fd8,0xf4ead6,0x7fae62,0xb0649a,0xffc94a,0x4a8fb8,0xc9705a],mills=[],r=rand(77);
- for(let i=0;i<22;i++){
-  const p=.8256+i*.00056,turn=i%2?-PI/2+.96:-PI/2-.55;
-  town.at(p,26.2+(i%2?1.25:0),floor,turn,s=>{
-   const tone=doors[i%10],w=1.32,h=2.3+.25*((i*7)%3);s.block(tone,0,h/2,0,w,h,.09);
-   const deep=[0x9c3347,0x226a73,0xb87a3c,0x4353ae,0xd0c2a6,0x5d8a46,0x864573,0xcf9a2a,0x336c90,0x9c4f3e][i%10];
-   for(const [x,y,a,b] of [[-.3,h*.72,.42,h*.38],[.3,h*.72,.42,h*.38],[-.3,h*.26,.42,h*.34],[.3,h*.26,.42,h*.34]])for(const z of [.05,-.05])s.pane(deep,x,y,z,a,b);
-   s.block('#ffd48a',w*.4,1.02,.07,.07,.07,.07);
-   if(i%2)for(let k=0;k<3+i%2;k++)mills.push([s.frame.clone(),-.42+.84*r(),.5+k*.62+.3*r(),.62+.34*r(),r()*TAU,(r()<.5?-1:1)*(.7+.9*r())]);
-   mills.push([s.frame.clone(),(r()-.5)*.8,h+.36,.66+.3*r(),r()*TAU,(r()<.5?-1:1)*(.6+.8*r())]);s.beam(wood,[mills.at(-1)[1],h-.2,0],[mills.at(-1)[1],h+.36,0],.04);
-  },U);
+ row(.8515,-32,breach);
+ row(.839,-21,s=>streetClock(s,true),.45);
+ row(.796,-26,bus,-.27);
+ for(const [i,[p,x,yaw]] of [[.786,-22,.2],[.793,22.5,-.31],[.7989,23,.47],[.805,-23.8,-.9],[.824,-23,.27],[.827,-23.8,-.56],[.833,-22.6,.08],[.84,29,-.76],[.852,-24,.23],[.859,23,-.18]].entries()){
+  row(p,x,s=>estate(s,[0x8b5551,0x587581,0xb5ac8f,0x645667][i%4],-Math.sign(x)),yaw);
  }
- const papers=town.fleet('Paper windmills',windmill,mills.length,{tints:[0xff6f8f,0x3fd0cf,0xffc94a,0xfff4e6,0xb48cff,0xff9f5a]});
- const wish={when:[.77,.842],people:[
-  {at:[.8301,23.8,floor],yaw:2.7,look:0,acts:[{do:'raise'}]},{at:[.8309,22.6,floor],yaw:2.2,look:1,acts:[{do:'rock'}]},{at:[.8332,23.4,floor],yaw:2.4,look:2,acts:[{do:'paint'}]},
-  {at:[.827,23.2,floor],yaw:-.3,look:3,acts:[{do:'talk'}]},{at:[.8267,21.4,floor],yaw:1.1,look:4,acts:[{do:'talk'}]},{at:[.8355,23,floor],yaw:2.8,look:5,acts:[{do:'lookUp'}]},{at:[.836,21,floor],yaw:.2,look:6,acts:[{do:'carry',to:[[.8318,20.4,floor],[.8303,22,floor]],speed:1.7,p:.812,then:'paint'}]}
- ],looks:dress(7,91,{0:[wear.lamp],1:[wear.child],6:[wear.basket]})};
- town.at(.8243,25,floor,-.8,s=>{post(s,0,0,0,2.7);bench(s,.9,.1,.2)},U);
-
- // --- .840 to .845, left: a bus that has stopped for good and lends books
- town.at(.8415,-26.6,floor,.32,s=>{
-  loaf(s,{band:0x3f7a78});for(const [x,y,z] of [[1.75,0,2.9],[1.75,0,1.2]])for(let k=0;k<3;k++){s.block(plank,x,.3+.52*k,z,.34,.05,1.2);const r=rand(k*7+z*9);for(let i=0;i<6;i++)s.block([0xd1495b,0x2fb5c4,0xffc94a,0x8a6fe0,0xf4ead6][Math.floor(r()*5)],x,.46+.52*k,z-.48+i*.19,.26,.26+.1*r(),.13)}
-  s.block(0x9c5b38,1.9,.1,-1.4,1.5,.05,3);bench(s,2.6,-1.4,PI/2);post(s,2.5,0,.1,2.5);
- },U);
- town.at(.8415,-26.6,floor,.32,s=>s.sign({w:1.9,h:.34,at:[0,2.05,4.16],plate:'#3f2b52',lines:[{text:'BORROW · BRING BACK',color:'#ffe9b0',font:'round',size:.58}]}),U);
- const readers={when:[.78,.848],people:[
-  {at:[.84085,-21.4,floor],yaw:-1.3,look:0,acts:[{do:'phone'}]},{at:[.8404,-19.9,floor],yaw:-2.2,look:1,acts:[{do:'talk'}]},{at:[.8417,-20.7,floor],yaw:-1.1,look:2,acts:[{do:'note'}]},
-  {at:[.843,-19.6,floor],yaw:.2,look:3,acts:[{do:'carryOn',to:[[.8385,-19.4,floor]],speed:1.7,p:.826}]},{at:[.83985,-24,floor],yaw:.7,look:4,acts:[{do:'waveOff'}]}
- ],looks:dress(5,57,{3:[wear.child],4:[wear.lamp]})};
-
- // --- .846 to .860, left: the glasshouse on the empty lot
- town.at(.8528,-30.5,floor,PI/2-.62,s=>{
-  const w=3.4,d=2,h=1.9,top=3.1,row=(z,y)=>[-w,y,z];
-  s.block(0x6b5048,0,.2,0,w*2+.2,.4,d*2+.2);
-  // Old windows, no two alike, with the light of the plants behind them.
-  for(const z of [-d,d])for(let i=0;i<7;i++){const x=-w+.49+i*.97,tone=[['#7fd0a8','#7fd0a8','#e8f0b8','#e8f0b8'],['#5fb08a','#5fb08a','#cfe8a8','#cfe8a8'],['#e8c878','#e8c878','#fff0c0','#fff0c0']][(i*5+(z>0?0:1))%3];s.pane(tone,x,1.15,z,.86,1.4)}
-  for(const side of [-1,1]){for(let i=0;i<4;i++)s.on(side*w,0,-1.5+i,side*PI/2,t=>t.pane(['#5fb08a','#5fb08a','#e8f0b8','#e8f0b8'],0,1.15,0,.86,1.4))
-   for(let i=0;i<7;i++){const x=-w+.05+i*.97;s.face(i%2?'#6fc09a':'#8fd0b0',[x,h,side*d],[x+.88,h,side*d],[x+.88,top,0],[x,top,0]);s.beam(linen,[x-.05,h,side*d],[x-.05,top,0],.06)}}
-  for(const y of [.42,h])for(const z of [-d,d])s.beam(linen,[-w,y,z],[w,y,z],.09);for(const x of [-w,w])for(const z of [-d,d])s.beam(linen,[x,.3,z],[x,h,z],.1);s.beam(linen,[-w,top,0],[w,top,0],.1);
-  for(let i=0;i<8;i++)s.beam(linen,[-w+i*.97,.4,d+.02],[-w+i*.97,h,d+.02],.05);
-  for(const x of [-w,w]){s.face('#8fd0b0',[x,h,-d],[x,h,d],[x,top,0])}
-  // Leaves press against the glass.
-  for(let i=0;i<10;i++)garden(s,-3+i*.66,.5,d+.06,.3,.02,1,i+3,{flowers:0,tall:.9});
- },U);
- for(const [i,[p,x]] of [[.8475,-22],[.8488,-22.4],[.8478,-27.5],[.8492,-28],[.8562,-21.8],[.8576,-22],[.8566,-27.6]].entries())town.at(p,x,floor,.1*(i%3),s=>{s.block(wood,0,.18,0,1.5,.36,2.2);s.block(0x3a2a34,0,.37,0,1.34,.02,2.04);garden(s,0,.36,0,1.2,1.9,10,40+i,{flowers:i%3?.3:.8,tall:i%2?.5:.85})},U);
- town.at(.8505,-20.4,floor,.3,s=>{post(s,0,0,0,2.4);bulbs(s,[0,2.4,0],[-5.4,2.7,-4.4],9);
-  s.beam(wood,[-1.7,0,1.2],[-1.7,2.1,1.2],.09);s.beam(wood,[-2.5,1.45,1.2],[-.9,1.5,1.2],.08);s.block(0x5b6fd8,-1.7,1.25,1.2,.7,.75,.18);s.drum(0xffd23c,-1.7,1.85,1.2,.26,.2,.36,7);s.drum(0xe8a35c,-1.7,2.18,1.2,.44,.16,.12,7)},U);
- const growers={when:[.79,.866],people:[
-  {at:[.8471,-19.6,floor],yaw:-1.6,look:0,acts:[{do:'feed'}]},{at:[.8494,-25,floor],yaw:.7,look:1,acts:[{do:'carry',to:[[.8478,-24.8,floor]],speed:1.2,p:.832,then:'feed'}]},{at:[.8512,-24.8,floor],yaw:.4,look:2,acts:[{do:'waveOff'}]},
-  {at:[.8559,-24.4,floor],yaw:1.4,look:3,acts:[{do:'feed'}]},{at:[.8572,-19.4,floor],yaw:-1.9,look:4,acts:[{do:'lean'}]},{at:[.8536,-22.6,floor],yaw:.2,look:5,acts:[{do:'talk'}]},{at:[.8539,-21,floor],yaw:-.9,look:6,acts:[{do:'toast'}]},
-  // Opposite: two who look at the moon.
-  {at:[.8532,25.2,.55],yaw:-2.75,look:7,acts:[{do:'sit'}]},{at:[.8533,27.3,.55],yaw:3.05,look:8,acts:[{do:'sit'}]},{at:[.8547,30.2,floor],yaw:2.75,look:9,acts:[{do:'pointUp'}]},{at:[.8544,32.2,floor],yaw:2.9,look:10,acts:[{do:'rock'}]},
-  {at:[.8571,25,floor],yaw:PI,look:11,acts:[{do:'lampWalk',to:[[.8605,22,floor]],speed:1.5,p:.84}]}
- ],looks:dress(12,17,{1:[wear.basket],3:[wear.basket],6:[wear.cup],10:[wear.child],11:[wear.lamp]})};
- // --- .862 to .884: across the bridge with a lamp, two by two
- const walkers={when:[.81,.89],looks:dress(10,23,Object.fromEntries([0,2,3,5,6,8].map(i=>[i,[wear.lamp]]))),people:[
-  ...[0,1,2,3,4,5].map(i=>({at:[.8655+.0021*i,(i%2?20.4:19)*(i<3?1:-1),bridge],yaw:PI,look:i,acts:[{do:i===4?'carryOn':[0,2,3,5].includes(i)?'lampWalk':'walk',to:[[.8705+.0021*i,(i%2?20.4:19)*(i<3?1:-1),bridge]],speed:1.5,p:.835}]})),
-  {at:[.8745,19.4,bridge],yaw:2.4,look:6,acts:[{do:'raise'}]},{at:[.875,21,bridge],yaw:2.6,look:7,acts:[{do:'pointUp'}]},{at:[.8815,-19.4,bridge],yaw:-.6,look:8,acts:[{do:'raise'}]},{at:[.8822,-21,bridge],yaw:.4,look:9,acts:[{do:'waveOff'}]}
- ]};
- for(const side of [-1,1])terrace(town,.8625,.8845,side*17.3,side*22.6,{h:bridge,tones:[0x2f3656,0x343c60,0x2b3150],step:.0022,deep:.6});
- town.at(.8532,26.2,floor,.05,s=>{bench(s,0,0,PI);post(s,2.6,0,-.4,2.7);s.on(1.8,0,-1.2,0,t=>{for(const a of [0,2.1,4.2])t.beam(ink,[0,1.1,0],[.4*cos(a),0,.4*sin(a)],.05);t.beam(0xd8a748,[-.05,1,.25],[.3,1.75,-.75],.17)});tree(s,4.4,0,-1.2,3.8,0x3f8f72,8)},U);
- town.at(.8485,30,floor,-.5,s=>{tree(s,0,0,0,4.4,0x2f7f6a,3);cab(s,{lit:false});garden(s,0,1.4,0,1.3,2.4,14,6,{tall:.8})},U);
-
- // --- animals
- const fur=town.folk('Foxes and dogs',[
-  {at:[.8229,-19.4,floor],yaw:PI,look:0,size:2.5,acts:[{do:'trot',to:[[.8262,-18.9,floor],[.8306,-19.6,floor],[.8353,-19,floor]],speed:4.4,p:.8085}]},
-  {at:[.8216,-18.9,floor],yaw:PI,look:1,size:2.3,acts:[{do:'trot',to:[[.8255,-19.8,floor],[.83,-18.8,floor],[.8341,-20,floor]],speed:4.2,p:.809}]},
-  {at:[.8513,27.6,floor],yaw:2.9,look:0,size:2.4,acts:[{do:'sit'}]},{at:[.8046,-18.9,floor],yaw:-2,look:18,size:2.4,acts:[{do:'sit'}]},{at:[.77745,-19.6,floor],yaw:.8,look:19,size:2.3,acts:[{do:'sit'}]},
-  {at:[.7951,24.6,floor],yaw:-1.1,look:20,size:2.2,acts:[{do:'alert'}]},{at:[.8551,-19,floor],yaw:-1,look:9,size:2.5,acts:[{do:'graze'}]}
- ],{shape:beasts(),wardrobe:[...herd('fox',9),...herd('goat',9),...herd('dog',4)],seed:9});
- const loop=(p,x,h,rp,rx,n=10,turn=0)=>Array.from({length:n},(_,i)=>[p+rp*cos(turn+i*TAU/n),x+rx*sin(turn+i*TAU/n),h+1.5*sin(turn*3+i*2*TAU/n)]);
- const wings=town.folk('Birds over the quiet city',[
-  ...[0,1,2,3,4].map(i=>({at:[.862+.0012*i,30-3*i,26+2*(i%2)],look:4+i%2,size:4.2,yaw:PI,acts:[{do:i%2?'glide':'flap',to:[[.878+.001*i,-6-3*i,33],[.895,-40,38]],speed:12,p:.842}]})),
-  ...[0,1,2,3].map(i=>({at:loop(.8152,-32,floor-.62,.0012,7,4,i)[i],look:i,size:3.6,yaw:i*1.7,acts:[{do:'perch',u:.1*i}]}))
- ],{shape:birds(),wardrobe:[...flock.pigeon,...flock.gull],seed:19});
-
- // --- light and air
- air.motes([.7965,.7985],[25,30],1.6,{n:12});air.steam([.7974,27.5,1.7],{size:.5,n:3,dense:.2});air.motes([.8046,.8056],[-25,-22],3.2,{n:14,rgb:[1,.72,.4],rise:1.5});
- air.motes([.8505,.855],[-34,-22],1,{n:16,rgb:[.8,1,.6],rise:.8});
- for(const [at,p] of porches)air.lamp(at,{from:p-.0165,to:p+.03,size:2.6,rgb:[1,.74,.4]});
- const lights=[['#ffb45e',34,.7776,-20,4,.9],['#ffc27a',34,.7826,33,8,.8],['#ffb45e',36,.7974,27.5,6,1.15],['#ff9f5a',30,.805,-21,5,1],['#ffb45e',30,.8172,28,4,.6],['#ffb45e',38,.8268,-25,5,.95],['#ffb45e',36,.833,-25,5,.95],['#ffd9a0',36,.8298,22,6,.9],['#ffc27a',34,.8408,-20,6,.9],['#c8ffb0',42,.8526,-26,6,1],['#ffb45e',28,.8535,27,6,.7]]
-  .map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,p,power}});
- const people=town.folk('People of the quiet city',[board,table1,music,water,row,wish,readers,growers,walkers],{seed:4});
- // The same roof as five years ago, and the same keeper, on everything that was written down since.
+ for(const [i,p] of [.772,.79,.789,.792,.799,.802,.806,.81,.821,.824,.826,.83,.833,.835,.839,.84,.842,.845,.85,.853,.855,.858,.864,.869,.875,.882].entries()){
+  row(p,(i%3?1:-1)*(19.5+i%2),s=>split(s,i,9),1.3);
+ }
+ // A flooded cross street, two empty skiffs carried sideways by the current.
+ for(const d of [-1,1])for(let i=0;i<5;i++){
+  const at=(k,x,h=0)=>town.point(.8112+k*.00156,d*x,floor-.76+h);
+  pen.face(['#132236','#15263b','#2b4654','#223746'],at(i,17.5),at(i+1,17.5),at(i+1,58),at(i,58));
+  for(let j=0;j<5;j++){
+   const u=i+.17*j,x=20+j*6+.85*i;
+   pen.face('#465d6a',at(u,x,.07),at(u+.043,x,.07),at(u+.043,x+4,.07),at(u,x+4,.07));
+  }
+ }
+ const floats=[-1,1].map(d=>town.actor('Drifting skiff '+d,s=>boat(s,{lantern:false,hull:d<0?0x4d7179:0x865954,rim:0xb4ada1})));
+ // The keeper still logs the missing, without looking up.
  let pile=37.7;
  town.at(.8076,-30.5,pile,.6,s=>{pile+=notebooks(s,8)*U;s.on(-.95,0,.15,.5,t=>notebooks(t,3,2))},U);
- const keeper=onWatch(town,{when:[.75,.812],at:[.8076,-30.5,pile],yaw:.6,acts:[{do:'jot'},{p:.7855,do:'tip',once:true},{p:.797,do:'jot'}]});
+ const keeper=onWatch(town,{when:[.7755,.812],home:.8255,at:[.8076,-30.5,pile],yaw:.6,acts:[{do:'jot'}]});
  town.close();
- const pose=new T.Object3D(),spin=new T.Matrix4();
  return (t,p)=>{
   if(!town.set(p,t))return false;
-  people(t,p);fur(t,p);wings(t,p);keeper(t,p);
-  for(const {lamp,p:at,power} of lights)lamp.power=power*ramp(p,at-.045,at-.022)*(1-ramp(p,at+.004,at+.014));
-  skiff.put(.8166,28.4,floor-.72+.09*sin(t*.9),-1.9+.05*sin(t*.6),U);skiff.rotation.z=.03*sin(t*1.1);
-  const turning=p>.765&&p<.842;for(const mesh of papers.list)mesh.visible=turning;
-  if(turning)mills.forEach(([frame,x,y,size,turn,speed],i)=>{
-   pose.position.set(x,y,.1);pose.rotation.set(0,0,turn+speed*t*1.5);pose.scale.setScalar(size);pose.updateMatrix();
-   papers.set(i,spin.multiplyMatrices(frame,pose.matrix));
-  });
+  folk(t,p);keeper(t,p);
+  for(let i=0;i<2;i++){
+   const d=i?1:-1,phase=t*.38+i*3;
+   floats[i].put(.815+d*.0009,d*(34+6*sin(phase*.48)),floor-.74+.11*cos(phase),1.31*d+.27*sin(phase*.7),3.1);
+   floats[i].rotation.z=.06*sin(phase);
+  }
   return true;
  };
 }

@@ -4,15 +4,16 @@
 // years. When the light comes, everybody else is simply there again, looks at both
 // hands, and is held by somebody. Then the shadow falls, and they run.
 //
-// The muster (1.262 to 1.329): behind the mountain the Ferrylights come out of the hill
-// with their lamps lit and march the way of the ride. There is soup for everyone. The
+// The muster (1.262 to 1.329): behind the mountain a convoy comes out of the hill and rolls
+// the way of the ride. Haulers with cells of light, people in work clothes and field gear
+// between them, couriers overhead. All of it comes from the one lit bay at Slip Nine. The
 // column ends where the battle begins, so there are never two wars in one picture.
 import * as T from './three.mjs';
-import {TAU} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
-import {armies,wardrobe} from './war-cast.mjs';
-import {dress,ground,heading,lapTime,place,ramp,wear} from './place-kit.mjs';
-import {barrel,bench,crate,ink,lanternBoat,linen,plank,post,steel,table,tent,terrace,turned,wood} from './place-props.mjs';
+import {dress,ground,lapTime,place,ramp,wear} from './place-kit.mjs';
+import {bench,crate,steel,terrace,turned} from './place-props.mjs';
+import {diverbell,reel} from './empty-apron.mjs';
+import {cabin,fieldTable,floodlight,kit,packhorse} from './empty-convoy.mjs';
 import {onWatch} from './place-keepers.mjs';
 import {birds} from './place-beasts.mjs';
 import {canary} from './place-wings.mjs';
@@ -141,87 +142,101 @@ export function theMuster(context){
  const town=place(context,'The muster',{from:1.269,to:1.329,seed:103}),{pen,air,course}=town,floor=-.6;
  // Out of the hill, along its shelf, behind the mountain, and up to the shoulder of the road.
  const way=new T.CatmullRomCurve3([[1.2992,94.6,2.6],[1.3018,88.8,.7],[1.3052,82.6,-1.6],[1.3083,76.4,-3.8],[1.3099,66.5,-3.5],[1.3108,50,-2.1],[1.3117,34,-.9],[1.3131,25,-.6],[1.3165,22.5,-.6],[1.323,22,-.6],[1.3296,21.8,-.6]].map(q=>ground(course,...q)),false,'centripetal');
- const long=way.getLength(),steps=Math.round(long/4.4),marks=way.getSpacedPoints(steps),tones=[0x6b4a56,0x7a5762],half=3.3;
+ const long=way.getLength(),steps=Math.round(long/4.4),marks=way.getSpacedPoints(steps),tones=[0x434c5e,0x4b5568],half=3.3;
  const flank=marks.map((_,i)=>{const a=marks[max(0,i-1)],b=marks[Math.min(steps,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z);return [-(b.z-a.z)/l,(b.x-a.x)/l]});
  const beside=(i,w,h=0)=>{const q=marks[i],[x,z]=flank[i];return [q.x+x*w,q.y+h,q.z+z*w]};
- // The road of planks they walk on, as far as the camp.
+ // The steel deck they drive on, as far as the camp, with a low light on every fourth plate.
  const camp=marks.findIndex(q=>q.distanceTo(ground(course,1.3131,25,-.6))<4.5);
  for(let i=0;i<camp;i++){
   pen.face(tones[i%2],beside(i,-half),beside(i+1,-half),beside(i+1,half),beside(i,half));
-  for(const d of [-1,1])pen.face(0x3f2c40,beside(i,d*half,-1.1),beside(i+1,d*half,-1.1),beside(i+1,d*half),beside(i,d*half));
-  if(i%4===1)for(const d of [-1,1]){pen.beam(wood,beside(i,d*(half-.3),i>17?-34:-6),beside(i,d*(half-.3),i%8===1?6.4:.2),.3);if(i%8===1)pen.drum('#ffd98c',...beside(i,d*(half-.3),6.4),.42,.52,.9,5)}
+  for(const d of [-1,1])pen.face(0x252d3e,beside(i,d*half,-1.1),beside(i+1,d*half,-1.1),beside(i+1,d*half),beside(i,d*half));
+  if(i%4===1)for(const d of [-1,1]){pen.beam(0x3a4a5c,beside(i,d*(half-.3),i>17?-34:-6),beside(i,d*(half-.3),.9),.3);pen.drum(d<0?'#ffd6a0':'#7fdccb',...beside(i,d*(half-.3),.9),.2,.2,.42,4)}
  }
  // The mouth of the tunnel, with the light of the hall behind it.
  pen.inside(new T.Matrix4().compose(marks[0],new T.Quaternion().setFromAxisAngle(up,atan2(marks[1].x-marks[0].x,marks[1].z-marks[0].z)),new T.Vector3(U,U,U)),s=>{
   const n=7,at=(i,r,z)=>{const a=PI*i/n;return [r*cos(a),r*sin(a)*1.25,z]};
-  for(let i=0;i<n;i++){s.face(0x8a6470,at(i,1.9,.2),at(i+1,1.9,.2),at(i+1,2.7,.1),at(i,2.7,.1));s.face(0x5d4258,at(i,2.7,.1),at(i+1,2.7,.1),at(i+1,2.9,-2.4),at(i,2.9,-2.4));s.face(['#ffb45a','#ffb45a','#ff8f3f','#ff8f3f'],[0,0,.0],at(i,1.9,.0),at(i+1,1.9,.0))}
+  for(let i=0;i<n;i++){s.face(i%2?0x7c8a92:0x8d9aa0,at(i,1.9,.2),at(i+1,1.9,.2),at(i+1,2.7,.1),at(i,2.7,.1));s.face(0x465064,at(i,2.7,.1),at(i+1,2.7,.1),at(i+1,2.9,-2.4),at(i,2.9,-2.4));s.face(['#ffd9a0','#ffd9a0','#c98a58','#c98a58'],[0,0,.0],at(i,1.9,.0),at(i+1,1.9,.0))}
   // Fallen rocks lean against it, so that it grows out of the slope.
   for(const [x,z,r,h,turn] of [[3.5,-1.1,1.9,3.1,.4],[4.6,.3,1.3,1.5,1.2],[2.9,-2.9,2.1,4,2],[-3.4,-1.2,1.8,2.7,.9],[-2.6,-3,2.2,3.9,.2],[0,-3.3,2.4,4.5,1.5]])turned(s,[0x6f4358,0x8a566a,0x9c6276],x,-.8,z,[[r*1.15,0],[r,h*.45],[r*.55,h*.86],[0,h]],5,turn);
  });
- terrace(town,1.3124,1.3289,17.5,37,{h:floor,tones:[0x5a4058,0x654962,0x503850],edge:0x9a7486,joint:0x432e46,piers:36,deep:1.3});
- const right=(p,x,yaw,draw)=>town.at(p,x,floor,yaw,draw,U);
- right(1.3143,31.6,-.75,s=>{ // the kitchen
-  s.block(0x9c5b38,0,.5,.3,3,1,.7);s.block(plank,0,1.04,.35,3.2,.08,.95);for(const [x,z] of [[-1.6,.6],[1.6,.6],[1.6,-1.2],[-1.6,-1.2]])s.beam(wood,[x,0,z],[x,2.7,z],.1);
-  s.cloth([0xe2574f,linen,0xe2574f,linen,0xe2574f,linen],[-1.7,3.15,-1.3],[1.7,3.15,-1.3],[1.8,2.6,1.1],[-1.8,2.6,1.1],{down:2,loose:.22});
-  for(const x of [-.8,.75]){turned(s,steel,x,.9,-.7,[[.5,0],[.62,.35],[.56,.72]],8);s.drum('#ff9a3c',x,.35,-.7,.42,.3,.5,6)}for(let i=0;i<5;i++)s.block('#ffe0a0',-1.2+.45*i,1.16,.5,.13,.15,.13);
-  s.sign({w:3.3,h:.52,at:[0,3.36,-.1],plate:'#3a2036',rim:'#ffc06a',lines:[{text:'SOUP FOR EVERYONE',color:'#ffeec4',font:'round',size:.6}]});
- });
- const canvas=[[0xf4ead6,0x2f9d9c],[0xe9d6b8,0xc8605a],[0xdce8e4,0x2f7f8c]];
- for(const [i,[p,x]] of [[1.3164,32.6],[1.3183,33.4],[1.3204,32.8],[1.3225,33.6],[1.3246,32.8],[1.3268,33.4]].entries())right(p,x,-.7-.08*(i%2),s=>tent(s,{w:1.7,d:2,h:2.3,tone:canvas[i%3][0],stripe:canvas[i%3][1]}));
- // Sails on poles, as every harbour of theirs has them.
- for(const [p,x,h,i] of [[1.3129,29.6,5.2,0],[1.3155,28.4,4.6,1],[1.3194,29,5,2],[1.3236,28.6,4.8,0],[1.3282,28.8,5.2,1]])right(p,x,-.5,s=>{s.beam(wood,[0,0,0],[0,h,0],.11);s.beam(0xc98f3c,[-.1,h-.15,0],[1.5,h-.15,0],.07);s.cloth([[0xfff2d8,0x2f9d9c,0xfff2d8],[0xf0c05a,0xfff2d8,0xf0c05a],[0x2f9d9c,0xfff2d8,0x2f9d9c]][i],[0,h-.2,0],[1.45,h-.2,0],[1.3,h-2.1,.1],[.05,h-1.9,0],{down:2,loose:.8});s.drum('#ffe09a',0,h,0,.13,.17,.3,5)});
- right(1.3134,28,-.4,s=>{barrel(s,0,0,0);barrel(s,.7,0,.2,0x2f7f8c);crate(s,1.6,0,0,.7,plank,.3)});right(1.321,28.6,-.6,s=>{table(s,0,0,{cloth:0xffd9a0});bench(s,1.8,.2,-.3)});
+ terrace(town,1.3124,1.3289,17.5,37,{h:floor,tones:[0x3f4658,0x474f63,0x383f50],edge:0x7a8594,joint:0x272d3d,piers:36,deep:1.3});
+ const right=(p,x,yaw,draw)=>town.at(p,x,floor,yaw,draw);
+ // Cabins with one side folded up, and light between them. The first one has the kitchen.
+ for(const [i,[p,x]] of [[1.3143,32.4],[1.3166,32.8],[1.3189,32.6],[1.3212,32.8],[1.3262,32.6]].entries())right(p,x,-.72-.06*(i%2),s=>cabin(s,i,i?undefined:'HOT SOUP'));
+ right(1.3237,31.4,.5,packhorse);
+ for(const [p,x,h,yaw] of [[1.3131,29.4,8,-.6],[1.3177,28.6,7.4,-.5],[1.3224,28.4,7.8,-.7],[1.328,28.8,8,-.5]])right(p,x,0,s=>floodlight(s,h,yaw));
+ right(1.3134,33.6,-.4,reel);right(1.3154,28,.3,s=>{kit(s,1.6);s.on(1.9,0,.3,.5,t=>kit(t,1.2,0x286271))});right(1.3205,28.4,-.6,fieldTable);
+ right(1.3248,27.4,-.2,s=>{kit(s,1.4,0x286271);s.on(-1.7,0,-.2,-.3,t=>kit(t,1.1))});right(1.3272,29.2,0,s=>bench(s,0,0,-.8,steel));
  // In front of the mountain: a shelf of rock where a few of them have stopped and look up.
  const rim=[[1.2999,20.6],[1.2999,61],[1.2985,58],[1.2971,49],[1.2963,38],[1.2966,29],[1.2978,22.5],[1.299,20.6]],sill=-2.2;
  const edge=(h,shrink)=>rim.map(([p,x])=>town.point(1.2985+(p-1.2985)*shrink,40+(x-40)*shrink,h)),lip=edge(sill,1),low=edge(sill-7,.86),foot=edge(sill-46,.5);
  for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length;pen.face(i%2?0x6a4a62:0x614359,town.point(1.2985,40,sill),lip[i],lip[j]);pen.face([0x35253f,0x58405a,0x58405a,0x35253f],low[i],lip[i],lip[j],low[j]);pen.face([0x171226,0x35253f,0x35253f,0x171226],foot[i],low[i],low[j],foot[j])}
- town.at(1.2975,38.6,sill,0,s=>{s.drum(ink,0,0,0,.34,.46,.36,7);s.drum('#ff8f3a',0,.36,0,.34,.12,.18,5)},U);town.at(1.2979,51.6,sill,.4,s=>{crate(s,0,0,0,.6,plank,.2);post(s,.9,0,0,1.7,{glow:'#ffd98c'})},U);
+ const ledge=(p,x,yaw,draw)=>town.at(p,x,sill,yaw,draw);
+ ledge(1.2983,40.4,.5,fieldTable);
+ // Both lamps stand at the ends of the ledge and look back at the work, clear of the mountain.
+ ledge(1.2993,24.4,0,s=>floodlight(s,5.2,.55));ledge(1.2989,55.4,0,s=>floodlight(s,6.4,-.5));
+ ledge(1.2978,50.4,.4,s=>{kit(s,1.7);s.on(2.1,0,.4,-.5,t=>kit(t,1.3,0x286271));s.on(.2,1.09,0,.2,t=>kit(t,1.1,0x286271))});ledge(1.2976,31.4,-.3,s=>kit(s,1.5));
 
- // --- the column: two abreast, one rank for every four metres and a half
- // The last of them are still in the tunnel, `deep` behind its light, and step out through it.
+ // --- the convoy: a hauler every twenty-eight metres, and three pairs on foot behind each
+ // The last pairs are still in the tunnel, `deep` behind its light, and step out through it.
  const deep=2.4,into=marks[0].clone().sub(marks[1]).setLength(deep).toArray();
- const world=new T.Matrix4(),files=[-1.35,1.35].map(w=>[beside(0,w).map((v,k)=>v+into[k]),...marks.map((_,i)=>beside(i,w))]),pace=2.5,begin=1.262,gap=4.5,ranks=Math.floor((long-pace*(1.329-begin)*lapTime)/gap),r=rand(61);
- const march=[];
- for(let k=-5;k<ranks;k++)for(const [j,file] of files.entries()){
-  const d=deep+k*gap+(j?.7:0),born=begin-Math.min(0,d)/pace/lapTime,lead=k%9===ranks%9&&!j;
-  march.push({on:world,home:1.31,when:[born,1.329],at:file[0],size:3+.18*(r()-.5),phase:.12*r(),tempo:1,look:lead?12+k%4:k*2+j,acts:[{p:born,do:'march',to:file.slice(1),speed:pace,start:max(0,d)}]});
+ const world=new T.Matrix4(),files=[-1.35,1.35].map(w=>[beside(0,w).map((v,k)=>v+into[k]),...marks.map((_,i)=>beside(i,w))]),pace=2.5,begin=1.262,gap=28,first=13,room=long-pace*(1.329-begin)*lapTime,r=rand(61);
+ const walk=[],haulers=[];
+ for(let d=first;d<room-6;d+=gap)haulers.push(d);
+ for(const front of [...haulers,haulers.at(-1)+gap])for(let k=0;k<3;k++)for(const [j,file] of files.entries()){
+  const d=front-9.4-k*4.4+(j?.9:0)+.5*r();if(d>room)continue;
+  const born=begin-Math.min(0,d)/pace/lapTime;
+  walk.push({needed:k===0,on:world,home:1.31,when:[born,1.329],at:file[0],size:2.8+.18*(r()-.5),phase:r(),tempo:1,look:walk.length,acts:[{p:born,do:['walk','walk','trudge'][(walk.length+k)%3],to:file.slice(1),speed:pace,start:max(0,d)}]});
  }
- // More of them come over the hills, in the boats of the night ferry. Until the Director
- // turns to the mountain, two of the boats are close: one crosses over the road, one keeps
- // the rider company on the left. Somebody in each waves.
- const cut=1.276,leg=([a,b])=>{const u=ground(course,...a),v=ground(course,...b);return [u,v,atan2(v.x-u.x,v.z-u.z)]};
- const legs=[[[1.307,122,32],[1.319,66,25]],[[1.316,150,46],[1.328,88,34]],[[1.319,86,28],[1.333,34,19]],[[1.324,-58,24],[1.336,-36,17]],[[1.331,-92,38],[1.343,-58,30]],[[1.334,58,38],[1.348,22,28]]].map(leg);
- const close=new Map([[3,leg([[1.279,-13,13],[1.2799,-3,14]])],[4,leg([[1.2776,-25,4],[1.2794,-23,6]])]]),rider=ground(course,1.2695,0,5);
- const berths=legs.map(()=>new T.Matrix4());
- for(const [i,on] of berths.entries()){
-  const q=close.get(i),wave=[{do:'cheer'}];if(q)wave.push({p:cut,do:'cheer',yaw:.5});
-  march.push({needed:true,on,home:1.31,at:[0,.42,2.4],yaw:0,size:3,look:i*3,acts:[{do:'held'}]},{needed:true,on,home:1.31,at:[.2,.42,-2.6],yaw:q?atan2(rider.x-q[1].x,rider.z-q[1].z)-q[2]:.5,size:3,look:i*3+1,acts:wave});
- }
- const crew=wardrobe.poles.length,column=town.folk('Ferrylights on the march',march.map(who=>who.look>=0?{...who,look:who.look%crew}:who),{shape:armies().ferry.mid,wardrobe:wardrobe.poles,cast:false,seed:7});
- const vigil=town.folk('Ferrylights below the mountain',[[1.2985,26.4,'held',-.3],[1.2989,30.6,'stand',-.5],[1.2978,32.2,'stand',-.35],[1.2989,46.8,'stand',.1],[1.2981,48.4,'held',-.1],[1.299,54,'stand',.3]].map(([p,x,act,yaw],i)=>({at:[p,x,sill],yaw:PI-.5+yaw,size:3,look:i,acts:[{do:act}]})),{shape:armies().ferry.near,wardrobe:wardrobe.poles.slice(2,8),seed:3});
- const at=(p,x,h=floor)=>[p,x,h],small=2.05;
+ // Work clothes and field gear in the colours of the yard. Everybody carries something.
+ const gear={a:[0x5f7f86,0xb8653f,0x7b8a7c,0x9aa3a0,0x4d6a80],b:[0x2c3648,0x39424f,0x4a4a50],heads:[[wear.helmet],[wear.hair,wear.goggles],[wear.cap],[wear.helmet,wear.goggles],[wear.bob]],extras:[[wear.pack],[wear.vest],[wear.pack,wear.vest],[wear.coat,wear.pack]]};
+ const column=town.folk('The convoy on foot',walk,{wardrobe:dress(15,61,{},gear),seed:7});
+ // Six on the ledge below the mountain. Two read the ground ahead, the others look up.
+ const ledgeCrew=town.folk('The survey below the mountain',[
+  [1.29845,38.9,'trace',PI/2+.35],[1.29815,42,'trace',-PI/2+.5],[1.2988,31.2,'shade',PI-.7],[1.2977,34.2,'idle',PI-.6],[1.2984,46.2,'lookUp',PI-.35],[1.2976,48.2,'weld',.9]
+ ].map(([p,x,act,yaw],i)=>({needed:true,at:[p,x,sill],yaw,size:2.8,look:i,acts:[{do:act}]})),{wardrobe:dress(6,67,{},gear),seed:3});
+ const at=(p,x,h=floor)=>[p,x,h];
  const people=town.folk('Everybody at the camp',[
-  {at:at(1.2978,45,sill),yaw:PI-.4,look:0,size:2.05,acts:[{do:'lampWalk',to:[at(1.2989,44.6,sill)],speed:1.1,p:1.272,then:'raise'}]},{at:at(1.2981,35,sill),yaw:PI-.4,look:1,acts:[{do:'salute'}]},
-  {at:at(1.3143,30.2),yaw:-2.2,look:2,acts:[{do:'heave'}]},{at:at(1.314,26.9),yaw:1.1,look:3,acts:[{do:'toast'}]},{at:at(1.3148,27.2),yaw:1.5,look:4,acts:[{do:'waveOff'}]},{at:at(1.3158,26.8),yaw:1.4,look:5,size:small,acts:[{do:'cheer'}]},
-  {at:at(1.3171,27.4),yaw:1.5,look:6,acts:[{do:'clap'}]},{at:at(1.3181,29.4),yaw:.4,look:7,acts:[{do:'hug'}]},{at:at(1.3181,30.7),yaw:-1.6,look:8,acts:[{do:'hug',yaw:-1.6}]},{at:at(1.3192,26.9),yaw:1.5,look:9,acts:[{do:'raise'}]},
-  {at:at(1.3209,30),yaw:-.6,look:10,acts:[{do:'note'}]},{at:at(1.3222,27.2),yaw:1.4,look:11,acts:[{do:'waveOff'}]},{at:at(1.3243,28.6),yaw:.3,look:12,acts:[{do:'carryOn',to:[at(1.3218,30.4)],speed:1.4,p:1.27}]},{at:at(1.3255,27.2),yaw:1.5,look:13,acts:[{do:'cheer'}]}
- ],{wardrobe:dress(14,113,{0:[wear.lamp],2:[wear.apron],3:[wear.cup],4:[wear.apron],9:[wear.lamp],12:[wear.basket]}),seed:41});
+  {at:at(1.3143,29.2),yaw:-2.4,look:0,acts:[{do:'eat'}]},{at:at(1.314,26.9),yaw:1.1,look:1,acts:[{do:'talk'}]},{at:at(1.3143,25.6),yaw:-1.6,look:2,acts:[{do:'idle'}]},
+  {at:at(1.3158,27),yaw:.9,look:3,acts:[{do:'weld'}]},{at:at(1.3181,29.4),yaw:.4,look:4,acts:[{do:'hug'}]},{at:at(1.3181,30.7),yaw:-1.6,look:5,acts:[{do:'hug',yaw:-1.6}]},
+  {at:at(1.32,28.4),yaw:0,look:6,acts:[{do:'trace'}]},{at:at(1.3209,30),yaw:-1.6,look:7,acts:[{do:'note'}]},{at:at(1.3222,26.6),yaw:.2,look:8,acts:[{do:'direct'}]},
+  {at:at(1.3251,27.6),yaw:.3,look:9,acts:[{do:'carryOn',to:[at(1.3243,28.2)],speed:1.1,p:1.29}]},{at:at(1.3272,28.8),yaw:-.8,look:10,acts:[{do:'sit'}]}
+ ],{wardrobe:dress(11,113,{0:[wear.cup],3:[wear.goggles]},{...gear,extras:[[],[wear.vest],[wear.coat]]}),seed:41});
+
+ // Couriers bring the rest over the hills. Until the Director turns to the mountain, two of
+ // them are close: one crosses over the road, one keeps the rider company on the left.
+ const cut=1.276,leg=([a,b])=>{const u=ground(course,...a),v=ground(course,...b);return [u,v,atan2(v.x-u.x,v.z-u.z)]};
+ const legs=[[[1.307,122,32],[1.319,66,25]],[[1.316,150,46],[1.328,88,34]],[[1.319,86,28],[1.333,34,22]],[[1.324,-62,24],[1.336,-42,19]],[[1.331,-92,38],[1.343,-58,30]],[[1.334,58,38],[1.348,26,30]]].map(leg);
+ const close=new Map([[3,leg([[1.2805,-20,17],[1.283,-4,18]])],[4,leg([[1.2776,-34,6],[1.281,-32,9]])]]);
 
  // --- air and light
- air.steam([1.3144,33.4,6],{from:1.262,to:1.33,size:1.2,n:6});air.steam([1.3139,31.6,6],{from:1.262,to:1.33,size:1.1,n:6});air.fire([1.2975,38.6,sill+1.1],{from:1.262,to:1.33,size:.62,smoke:false,n:4});
- air.motes([1.3125,1.328],[20,34],1,{from:1.262,to:1.33,n:26,rgb:[1,.74,.4],rise:1.4,size:.2});
- const lights=[['#ffb35a',52,1.3145,28,8,1.25],['#ff9a4a',34,1.2978,39.4,1.8,1],['#ffb868',52,1.3035,84,7,1.1]].map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,power}});
+ air.steam([1.3142,33.2,4.6],{from:1.262,to:1.33,size:.9,n:5});
+ air.motes([1.3125,1.328],[20,34],1,{from:1.262,to:1.33,n:18,rgb:[.8,.84,.86],rise:.6,size:.14});
+ const lights=[['#ffe0b4',52,1.3145,28,8,1.25],['#ffdcae',38,1.2984,41,5.4,1.6],['#ffd6a0',52,1.3035,84,7,1.1]].map(([tone,reach,p,x,h,power])=>{const lamp=town.light(tone,reach);lamp.position.set(...town.point(p,x,h));return {lamp,power}});
  town.close();
- const boats=town.fleet('Boats of the night ferry',lanternBoat,legs.length,{tints:[0xffffff,0xffe0d0,0xffffff,0xffe8c0]});
- const m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),turn=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(U,U,U);
+ const couriers=town.fleet('Couriers of Slip Nine',s=>{
+  diverbell(s);
+  // In the air every lamp is on: one on each shoulder, one under the keel, a ring at the back of each duct.
+  for(const d of [-1,1]){s.block(d<0?'#e8644a':'#7fdccb',d*4.4,6.3,-.3,.5,.3,.5);s.cube('#ffe6b8',d*5.84,5.46,-.75,1.1,1.1,.16)}
+  s.cube('#fff0cc',0,1.86,2.6,1,.2,1.6);
+ },legs.length);
+ const trucks=town.fleet('Haulers',packhorse,haulers.length);
+ way.arcLengthDivisions=400;way.updateArcLengths();
+ const m=new T.Matrix4(),v=new T.Vector3(),w=new T.Vector3(),q=new T.Quaternion(),turn=new T.Euler(0,0,0,'YXZ');
  return (t,p)=>{
   if(!town.set(p,t))return false;
-  for(const [i,far] of legs.entries()){
-   const near=p<cut?close.get(i):null,[a,b,yaw]=near??far;
-   v.lerpVectors(a,b,near?(p-1.269)/(cut-1.269):(p-1.262)/.067);v.y+=.5*sin(t*.7+i*1.9);turn.set(.03*sin(t*.6+i),yaw+.05*sin(t*.3+i),.04*sin(t*.8+i*1.4));q.setFromEuler(turn);
-   berths[i].compose(v,q,one);boats.set(i,m.compose(v,q,size));
+  for(let i=0;i<legs.length;i++){
+   const near=p<cut?close.get(i):null,[a,b,yaw]=near??legs[i];
+   v.lerpVectors(a,b,near?(p-1.269)/(cut-1.269):(p-1.262)/.067);v.y+=.4*sin(t*.7+i*1.9);turn.set(.05+.02*sin(t*.6+i),yaw+.03*sin(t*.3+i),.04*sin(t*.8+i*1.4));
+   couriers.set(i,m.compose(v,q.setFromEuler(turn),one));
   }
-  column(t,p);vigil(t,p);people(t,p);
+  // A hauler stands on its first axle and its last one, so it follows both the bends and the slope.
+  const gone=pace*(p-begin)*lapTime;
+  for(let i=0;i<haulers.length;i++){
+   way.getPointAt(Math.min(1,(haulers[i]+gone+3.6)/long),v);way.getPointAt(max(0,(haulers[i]+gone-3.6)/long),w);
+   turn.set(-Math.asin((v.y-w.y)/7.2),atan2(v.x-w.x,v.z-w.z),0);trucks.set(i,m.compose(v.add(w).multiplyScalar(.5),q.setFromEuler(turn),one));
+  }
+  column(t,p);ledgeCrew(t,p);people(t,p);
   const on=ramp(p,1.262,1.274);for(const {lamp,power} of lights)lamp.power=power*on;
   return true;
  };

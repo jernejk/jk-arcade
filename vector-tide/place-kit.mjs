@@ -148,6 +148,13 @@ const low={hip:[0,-.42,-.02],footL:[.12,0,.3],footR:[.12,.05,-.42],toeR:[1.3]};
 const tight={hip:[0,-.5,-.04],footL:[.13,0,.16],footR:[.14,.02,-.14],toeR:[.5],torso:[.78,0,0],head:[.42,0,0],
  handL:[-.1,.18,.12],handR:[-.1,.18,.12],elbowL:[1,.2,.5],elbowR:[1,.2,.5],back:[-.5,0,0]};
 const townClips={
+ // The crew at Slip Nine. The last shift ended hours ago.
+ asleep:{seconds:5.8,pose:keys([[0,{}],[.5,{torso:[.51,.07,-.07],head:[.61,-.12,.24]}]],true,
+  {...seated,torso:[.54,.07,-.07],head:[.65,-.12,.24],handL:[-.06,-.39,.19],handR:[-.18,-.34,.24],elbowL:[1,-.6,-.1],elbowR:[1,-.6,-.1]})},
+ trace:{seconds:4.8,pose:keys([[0,{}],[.35,{head:[.46,-.21,.02],handR:[-.27,-.35,.34]}],[.72,{head:[.18,.08,0],handR:[-.17,-.33,.4]}]],true,
+  {torso:[.38,0,0],head:[.44,.07,0],handL:[.03,-.38,.37],handR:[.01,-.36,.38],elbowL:[1,-.3,-.6],elbowR:[1,-.3,-.6]})},
+ fasten:{seconds:3.8,pose:keys([[0,{}],[.4,{head:[-.19,.22,.08],handR:[.14,.32,.34]}],[.65,{handR:[.1,.27,.36]}]],true,
+  {hip:[0,-.06,-.1],footL:[.12,0,.14],footR:[.12,.27,.19],torso:[.06,.04,0],head:[-.26,.12,0],handL:[.06,.16,.35],handR:[.06,.3,.37]})},
  // Something is up there.
  lookUp:{seconds:4.2,pose:keys([[0,{}],[.5,{head:[-.66,.22,.05],hip:[.02,-.015,-.02],torso:[-.15,.08,0]}]],true,{head:[-.54,0,0],torso:[-.1,0,0],handL:[.07,-.5,.02],handR:[.07,-.5,.04]})},
  shade:{seconds:3.6,pose:keys([[0,{}],[.5,{head:[-.5,-.3,.04],torso:[-.1,-.14,0]}]],true,{head:[-.46,.1,0],torso:[-.08,.06,0],handR:[-.13,.17,.17],elbowR:[1,.05,-.2],handL:[.13,-.36,-.03],elbowL:[1,-.2,-.4]})},

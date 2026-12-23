@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {BoxGeometry,Euler,Frustum,Group,InstancedMesh,Matrix4,Mesh,PerspectiveCamera,Raycaster,ShaderLib,Vector3} from '../vector-tide/three.mjs';
 import {joints} from '../vector-tide/crowd.mjs';
-import {contact,gates,sheds,working} from '../vector-tide/doom-return.mjs';
+import {contact,gates} from '../vector-tide/doom-return.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {point} from '../vector-tide/moon-forms.mjs';
 import {thin,tune} from '../vector-tide/tune.mjs';
@@ -24,7 +24,7 @@ const pose=(p,t=p*lapTime)=>{race.me.s=p*c.length;race.me.x=0;draw(t,1/60,{s:p*c
 pose(0);
 const layers=['Prior timeline scenery','Heist timeline scenery'].map(name=>group.getObjectByName(name));
 const places=[[0,'The avenue',-.1,.105],[0,'The river',.068,.147],[0,'The hill towns',.094,.326],[0,'The airfield',.222,.4445],
- [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Night whirls',.7825,.915],[0,'The night shift',.82,1],
+ [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Loose pages',.758,.889],[0,'Slip Nine',.88,1],
  [1,'Clockmakers’ Row',.996,1.128],[1,'Night ferries',1.01,1.2255],[1,'The return',1.22,1.269],[1,'The muster',1.269,1.329]]
  .map(([lap,name,from,to])=>({name,from,to,lap,root:layers[lap].children.find(o=>o.name===name)}));
 const crowds=layers.map(layer=>layer.children.filter(o=>o.isInstancedMesh&&/^(First|Second) lap · /.test(o.name)));
@@ -123,7 +123,8 @@ test('with Reduce Motion everybody still gets where they are going, at the same 
  }
  t.diagnostic(count+' people and animals compared, '+far+' of them more than a step apart, at most '+most.toFixed(2)+' m');
  // The merry-go-round and what hangs on silk go by the clock. Nobody walks by it.
- assert.ok(count>4000&&far<count*.01&&most<8,far+' of '+count+' apart, by up to '+most);
+ // Fewer to compare than there used to be: from the van to the return hardly anybody is left.
+ assert.ok(count>3000&&far<count*.01&&most<8,far+' of '+count+' apart, by up to '+most);
 });
 
 test('feet stay where they are put, and nobody stops in the middle of a step',t=>{
@@ -160,12 +161,14 @@ test('nobody jumps from one pose or place to another',t=>{
  assert.ok(most<.35,most+' '+at);
 });
 
-test('Fast and Saver keep the bridge pair, cable crew and ferry passengers while thinning extras',()=>{
- const before=tune.crowd,boats=group.getObjectByName('Boats of the night ferry · walls');
+test('Fast and Saver keep the bridge pair, both crews of the yard and the couriers while thinning extras',()=>{
+ const before=tune.crowd,couriers=group.getObjectByName('Couriers of Slip Nine · walls'),table=seat(c,1.2983,40.4,0,0);
  const bridge=seat(c,.0795,0,0,0),at=(x,z)=>new Vector3(x,15.8,z).applyMatrix4(bridge);
- const crew=list=>list.filter(w=>['push','rush'].includes(clipOf(w.row)));
+
  try{
-  thin('high');pose(.9344);const handlers=crew(living(people));assert.ok(handlers.length>=13);
+  // They come into view from .9355 on, and stand there at their full size by .94.
+  thin('high');pose(.94);const handlers=living(/ people$/);assert.equal(handlers.length,6);
+  assert.deepEqual(handlers.map(w=>clipOf(w.row)),['fasten','trace','trace','asleep','lookUp','weld']);
   pose(1.274);const full=living().length;
   for(const quality of ['low','saver']){
    thin(quality);
@@ -173,22 +176,38 @@ test('Fast and Saver keep the bridge pair, cable crew and ferry passengers while
     pose(p);
     for(const point of [at(-3.4,-1),at(-1.2,-.2)])assert.ok(living(people).some(w=>w.at.distanceTo(point)<.05),quality+' bridge '+p);
    }
-   pose(.9344);const a=living(people);
-   for(const who of handlers)assert.ok(a.some(w=>w.at.distanceTo(who.at)<.01),quality+' cable');
-   pose(.9345);const b=living(people);
+   pose(.94);const a=living(people);
+   for(const who of handlers)assert.ok(a.some(w=>w.at.distanceTo(who.at)<.01),quality+' workshop');
+   pose(.9401);const b=living(people);
    assert.equal(a.length,b.length);
    for(const who of a)assert.ok(b.some(w=>w.at.distanceTo(who.at)<.5),quality+' keeps the same people across the shot');
    for(const p of span(1.270,1.280,.001)){
-    pose(p);const riders=living(/figures, far$/);
-    assert.equal(boats.count,6);
-    for(let i=0;i<boats.count;i++){
-     boats.getMatrixAt(i,own);const centre=new Vector3().setFromMatrixPosition(own);
-     assert.ok(riders.some(w=>w.at.distanceTo(centre)<4),quality+' ferry '+i+' at '+p);
-    }
+    pose(p);assert.equal(couriers.count,6);
+    // Two read the ground ahead on the ledge below the mountain, at every setting.
+    const readers=living(people).filter(w=>clipOf(w.row)==='trace'&&w.at.distanceTo(new Vector3().setFromMatrixPosition(table))<6);
+    assert.equal(readers.length,2,quality+' survey at '+p);
    }
    pose(1.274);assert.ok(living().length<full,quality+' still saves background figures');
   }
  }finally{tune.crowd=before}
+});
+
+test('the years after are nearly empty, and the return is not',t=>{
+ // The people that are drawn, animals and birds aside. The keeper who writes it all down counts.
+ const count=p=>{pose(p);return living(people).length},most=(from,to)=>Math.max(...span(from,to,.002).map(count));
+ const [street,yard,ferry,back]=[.8,.95,1.1,1.26].map(count);
+ t.diagnostic('people at .80, .95, 1.10 and 1.26: '+[street,yard,ferry,back].join(', '));
+ assert.ok(street>0&&street<=3,'streets: '+street);
+ assert.ok(yard>0&&yard<=7,'Slip Nine: '+yard);
+ assert.ok(ferry>0&&ferry<=5,'the way back: '+ferry);
+ assert.ok(back>=20&&back>=3*Math.max(street,yard,ferry),'the return: '+back);
+ // And not only at those four moments.
+ const quiet=[[.77,.886],[.93,.999],[1.004,1.219]].map(([from,to])=>most(from,to));
+ t.diagnostic('at most '+quiet.join(', ')+' in the streets, at the yard and on the way back');
+ assert.ok(quiet[0]<=8&&quiet[1]<=7&&quiet[2]<=6,'crowded: '+quiet);
+ // Nobody has anything to celebrate before the light.
+ const party=/^(cheer|dance|clap|wave|waveOff|toast|hug)$/;
+ for(const p of span(.77,1.219,.002)){pose(p);for(const who of living(people))assert.ok(!party.test(clipOf(who.row)),clipOf(who.row)+' at '+p)}
 });
 
 test('nobody comes or goes in the middle of a picture, only with a cut or from far away',t=>{
@@ -341,15 +360,18 @@ test('the places take few draws, on a desktop and on an upright phone',t=>{
  }
 });
 
-test('no drive past these places has two frames in a row without somebody alive in them',t=>{
+test('the busy avenues, the flight from the mine and the reunion stay inhabited',t=>{
  for(const [from,to] of [early,late]){
   const empty={desktop:[],phone:[]};
+  let samples=0;
   for(let i=0;i<60;i++){
-   pose(from+(i+.5)*(to-from)/60);
+   const p=from+(i+.5)*(to-from)/60;
+   if(p>=.765&&p<1.235)continue; // The missing are meant to be missing.
+   pose(p);samples++;
    const all=living(),solid=walls.filter(shown);
    for(const [name,aspect] of Object.entries(aspects)){const cam=lens(aspect);if(!all.some(who=>seen(who,cam,solid)))empty[name].push(i)}
   }
-  t.diagnostic(from+'–'+to+': '+Object.entries(empty).map(([name,list])=>list.length+' empty frames of 60 on the '+name).join(', '));
+  t.diagnostic(from+'–'+to+': '+Object.entries(empty).map(([name,list])=>list.length+' empty frames of '+samples+' on the '+name).join(', '));
   for(const [name,list] of Object.entries(empty))for(let i=1;i<list.length;i++)assert.ok(list[i]-list[i-1]>1,name+' frames '+list[i-1]+' and '+list[i]+' of '+from+'–'+to+' are empty');
  }
 });
@@ -395,11 +417,17 @@ test('one points-keeper is on watch at eight places, and never two in one pictur
  }
 });
 
-test('the yard goes to work shed by shed, and the plug lights the gates before the rider gets there',()=>{
- for(const shed of sheds)assert.ok(working(shed)<shed.p-.004,'shed '+shed.j+' is lit when the rider passes');
+test('the old yard stays dark and only the gates light in sequence',()=>{
+ for(let i=1;i<=3;i++){
+  const panes=group.getObjectByName('Windows of the yard · '+i);
+  assert.ok(panes);
+  assert.equal(panes.geometry.attributes.room,undefined,'no workers in the windows');
+  const {color}=panes.geometry.attributes;
+  for(let j=0;j<color.count;j++)assert.ok(color.getX(j)<.06&&color.getY(j)<.1&&color.getZ(j)<.15);
+ }
  const stands=[.958,.968,.983,.993];
  for(const [i,on] of gates.entries()){assert.ok(on>(gates[i-1]??contact),'gate '+i+' waits for its turn');assert.ok(on+.0045<stands[i],'gate '+i+' is lit in time')}
- // Every corner of those lights knows its moment. None of them is on before the plug is in.
+ // Every corner of those lights knows its moment. None of them is on before the gates wake.
  const {room}=group.getObjectByName('Lights of the four gates').geometry.attributes;
  for(let i=0;i<room.count;i++)assert.ok(room.getW(i)>contact,'dark until the plug is in');
 });
@@ -497,16 +525,15 @@ test('every kite hangs on a string that ends in a hand, and the one that breaks 
  for(const i of stands.keys())if(i!==5)assert.ok(big(i)>.5,'kite '+i+' stays');
 });
 
-test('a whirl leaves the hand that held it, and climbs',()=>{
- const lamps=group.getObjectByName('Lamps of the night whirls · lights'),first=lamps.instanceMatrix.count-4-6;
- for(const [k,go] of [.8285,.8325,.8192,.8372,.8665,.8695].entries()){
-  const at=()=>{lamps.getMatrixAt(first+k,own);return new Vector3().setFromMatrixPosition(own)};
-  pose(go-.002);
-  const held=at();held.y-=1;
-  const reach=Math.min(...living(/ people$/).map(who=>world(who,'itemR').distanceTo(held)));
-  assert.ok(reach<.01,'whirl '+k+' is '+reach.toFixed(2)+' m from a hand');
-  const from=at().y;pose(go+.012);assert.ok(at().y-from>2,'and is on its way up');
- }
+test('the afternoon papers drift in gusts, freeze in reduced motion and return exactly on seek',()=>{
+ const pages=group.getObjectByName('Windblown notices · walls');
+ const sample=(t,p=.794)=>{pose(p,t);return [...pages.instanceMatrix.array]};
+ const rest=sample(0),wind=sample(7);
+ assert.ok(pages.count>=30);
+ assert.notDeepEqual(wind,rest);
+ assert.notDeepEqual(wind,sample(7.1));
+ assert.deepEqual(sample(0,.838),rest);
+ assert.deepEqual(sample(7),wind);
 });
 
 test('the last parcels hang over the road only after the cut back to the rider',()=>{
