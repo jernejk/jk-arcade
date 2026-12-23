@@ -160,10 +160,10 @@ function market(ctx,s) {
 function gym(ctx,s) {
   const {land,signs,boards}=ctx, o=spot(land,.9842,46,-.1), {at,yaw}=o, T=9
   shop(s,at,yaw,{w:34,d:22,h:10.4,wall:0xff9a5c,trim:0x1f8f8a,awning:[0xe23f7d,cream],glow:'#ffd67a',panes:5})
-  s.at(...at(0,0,0),yaw); s.block(0xe23f7d,0,11.9,-2,36,2.2,2); for(let i=0;i<9;i++)s.block([lemon,0x1f8f8a,cream][i%3],-16+i*4,13.5,-2,2.4,1.1,1.6); s.at()
-  signs.add({w:32,h:4.4,at:at(0,20.2-7.9,-.8),yaw,px:20,plate:'#e23f7d',lines:[{text:'MUCHO MACHO TACO',color:'#fff2b8',font:'wide',size:.72}]})
+  s.at(...at(0,0,0),yaw); s.block(0xb82f63,0,13.4,.3,34.4,5,1); s.at()
+  signs.add({w:33,h:4.5,at:at(0,13.4,.84),yaw,px:20,plate:'#e23f7d',lines:[{text:'MUCHO MACHO TACO',color:'#fff2b8',font:'wide',size:.72}]})
   boards.add({at:at(0,8.2,4.9),yaw,w:20,h:2.4,seconds:3,art:book(92,11,3,(g,f)=>g.text(['EXTRA CHEESE','EXTRA REPS','NO PAIN NO JALAPENO'][f],'middle',2,['#ffd23f','#b9f47a','#ff8fb1'][f],1))})
-  const crew=crewOf(ctx,{name:'Mucho Macho Taco',at:at(0,14,-10),yaw,reach:[0,10,0,28]}), body=crew.joint(), shell=0xf2b13c, crust=0xd8902c, R=8.4
+  const crew=crewOf(ctx,{name:'Mucho Macho Taco',at:at(0,15.2,-10),yaw,reach:[0,10,0,28]}), body=crew.joint(), shell=0xf2b13c, crust=0xd8902c, R=8.4
   const half=z=>Array.from({length:13},(_,i)=>[R*cos(PI*i/12),R*1.02*sin(PI*i/12)])
   crew.part(q=>{
     // Two shells with a salad between them, folded at the bottom.
@@ -231,7 +231,7 @@ export function strip(ctx) {
   pole(ctx,a,spot(land,.904,30,-.4),10,15,6,{plate:'#fff6e4',rim:'#2b3560',lines:[{text:'TERMS &',color:'#2b3560',size:.26},{text:'CONDITIONERS*',color:'#d8433c',size:.32},{text:'*COOLING NOT INCLUDED',color:'#2b3560',size:.14}]},2)
   pole(ctx,b,spot(land,.9532,41,-.45),12,12.6,7,{plate:'#d8433c',rim:'#ffd23f',lines:[{text:'SUPER CHEEP',color:'#ffd23f',size:.34},{text:'AUTO',color:'#fff6e4',size:.3},{text:'TWEET DEALS',color:'#fff6e4',size:.14}]})
   pole(ctx,b,spot(land,.9642,45,-.4),17,13.6,7,{plate:'#4b2f73',rim:'#8ff0e4',lines:[{text:'CACHE',color:'#8ff0e4',size:.34},{text:'CONVERTERS',color:'#fff6e4',size:.28},{text:'WE REMEMBER EVERYTHING',color:'#ffc13d',size:.13}]})
-  pole(ctx,c,spot(land,.9782,42,-.25),13,13,6.6,{plate:'#1f8f5f',rim:'#fff6e4',lines:[{text:'DEBUG',color:'#ffd23f',size:.38},{text:'PEST CONTROL',color:'#fff6e4',size:.25},{text:'IT WORKS ON OUR ANTS',color:'#fff6e4',size:.14}]})
+  pole(ctx,c,spot(land,.9761,42,-.25),13,13,6.6,{plate:'#1f8f5f',rim:'#fff6e4',lines:[{text:'DEBUG',color:'#ffd23f',size:.38},{text:'PEST CONTROL',color:'#fff6e4',size:.25},{text:'IT WORKS ON OUR ANTS',color:'#fff6e4',size:.14}]})
   { const e=spot(land,.9375,60); jacaranda(a,e.x,e.y,e.z,22,31) } { const e=spot(land,.9535,72); poinciana(a,e.x,e.y,e.z,22,33) } { const e=spot(land,.9642,72); palm(b,e.x,e.y,e.z,24,1,1) } { const e=spot(land,.978,66); palm(c,e.x,e.y,e.z,26,2,1) }
   for(const p of [.9408,.9535,.9645,.9784]) { const e=spot(land,p,25); lamp(a,e.x,e.y-.4,e.z,e.yaw,18) }
   for(const s of [a,b,c])ctx.place(s,0,0,0)

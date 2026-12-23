@@ -112,7 +112,8 @@ function gallery(ctx,b,west) {
       tile(j%2?ink:0x5b343c,-6.49,h+6.55,1.48)
       tile(lamp,-6.38,h+8.05,.25)
     }
-    if((i+(west?1:3))%4===0)blade(ctx,b,west,(r+l)*.5+1.2,20.45,z+(west&&i===19?10:!west&&i===17?1:4),tenants[west?0:1][west?(i-7)/4:(i-1)/4])
+    // The last one in the east hangs a little earlier, before the palms of the entrance.
+    if((i+(west?1:3))%4===0) { const last=!west&&i===29; blade(ctx,b,west,(last?front(z-6):(r+l)*.5)+1.2,20.45,z+(last?-6:west&&i===19?10:!west&&i===17?1:4),tenants[west?0:1][west?(i-7)/4:(i-1)/4]) }
     if(i%2===0) {
       const [x,,v]=p(.5,0,-1.8)
       b.block(wood,x,17,v,.75,32,.85,false)

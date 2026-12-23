@@ -23,7 +23,7 @@ function bombs(ctx) {
   signs.add({w:16.4,h:4.9,at:at(-2,17.4,-3.6),yaw,px:20,plate:'#232c58',lines:[{text:'BOMB COMP',color:'#ffd23f',font:'wide',size:.5},{text:'DIVING IS NEXT DOOR',color:'#9ff0e8',size:.22}]})
   // The judges, dry for now.
   s.block(0x8f6bd0,21,2.6,7,13,4.2,2.4); s.block(cream,21,4.8,7,13.6,.3,3)
-  signs.add({w:12,h:2.6,at:at(21,2.7,8.24),yaw,px:18,plate:'#6a48a8',lines:[{text:'JUDGES',color:'#ffffff',size:.5},{text:'WILL GET WET',color:'#ffe07a',size:.3}]})
+  signs.add({w:14,h:4.6,at:at(21,2.6,8.24),yaw,px:12,plate:'#6a48a8',rim:'#fff6e4',lines:[{text:'JUDGES',color:'#ffffff',size:.44},{text:'WILL GET WET',color:'#ffe07a',size:.32}]})
   for(const x of [17,21,25]) { s.block(navy,x,1.6,4,2.4,.4,2.2); s.block(navy,x,3,3,2.4,3,.3) }
   parasolOf(s,21,4,1.6,8,gold,cream)
   s.block(navy,21,16,-5,20,8.4,.8); for(const k of both)s.beam(navy,[21+k*8,0,-5.4],[21+k*8,12.4,-5.4],.8,.8,false)
@@ -95,7 +95,7 @@ function beach(ctx) {
   const cx=X-46, cz=Z-30, face=atan2(X-cx,Z-cz), chair=frame(cx,1.4,cz,face)
   s.at(cx,1.4,cz,face); for(const k of both)for(const j of both)s.beam(cream,[k*2.6,0,j*2.6],[k*1.6,8.6,j*1.6],.5,.5,false)
   s.block(coral,0,8.8,0,4.4,.5,4.4); s.block(coral,0,11,-2,4.4,4.6,.5); for(let y=2;y<8.6;y+=1.6)s.beam(cream,[-1.5,y,2.4],[1.5,y,2.4],.3,.3,false)
-  signs.add({w:6.6,h:5,at:chair(7.4,5.4,1),yaw:face-.5,back:.3,px:18,plate:'#fff3d6',lines:[{text:'NO RUNNING',color:'#d8433c',size:.2},{text:'NO BOMBING',color:'#d8433c',size:.2},{text:'NO SIGHING',color:'#d8433c',size:.2}]}); s.beam(cream,[7.4,0,.8],[7.4,8,.8],.4,.4,false)
+  signs.add({w:8.4,h:6.4,at:chair(10.6,6.6,1),yaw:face-.5,back:.3,px:14,plate:'#fff3d6',lines:[{text:'NO RUNNING',color:'#d8433c',size:.22},{text:'NO BOMBING',color:'#d8433c',size:.22},{text:'NO SIGHING',color:'#d8433c',size:.22}]}); s.beam(cream,[10.6,0,.9],[10.6,4,.9],.5,.5,false)
   s.at()
   ctx.place(s,0,0,0)
   const blue=flume(ctx,[[615,50,-211],[650,49,-195],[699,47,-213],[743,43,-259],...coil(X,Z,24,1,36,1.6)],[0x0396c0,0x0b7aaf,'#47e2f1',0x1fc6bf,0x1fc6bf])

@@ -120,10 +120,12 @@ function surprise(ctx,s) {
   }})
   // The speaker has the scissors ready since breakfast. The audience has eyes.
   const from=frame(X,Y,Z,-2.1), here=(u,w)=>{ const p=from(u,0,w); return [p[0],land.ground(p[0],p[2]),p[2]] }
+  // At the ends of the two signs and in the gap between them, never in front of a word.
+  const five=[[-18.9,6.9,'point'],[-3,18.4,'photo'],[.8,16.8,'cheer'],[6.2,19.1,'point'],[19,6.5,'clap']].map(([u,w,clip])=>({p:here(u,w),yaw:-2.1+PI+atan2(u,w),clip}))
   people(ctx,{name:'Unveiling',at:[X,Y+3,Z],near:170,far:290,seed:281,looks:7,wear:['dark','long','bare'],cast:6,act(time,crowd) {
     const t=beat(time,14)*14, looks=t>8&&t<11.7, stand=from(3.4,3.3,10)
     crowd.stand(0,...stand,-2.1+(looks?PI:0),looks?'six':t<12.6?'talk':'wave',crowd.beat(looks?'six':'talk',time),2.8)
-    for(let i=0;i<5;i++) { const p=here(-13.5+3.4*i+(i>2?14:0),12.5-(i%2)*3), clip=looks?'idle':['point','photo','cheer','point','clap'][i]; crowd.stand(i+1,...p,-2.1+PI-.25*(i-2),clip,crowd.beat(clip,time*(.9+.05*i)),i===2?2:2.7) }
+    five.forEach(({p,yaw,clip:does},i)=>{ const clip=looks?'idle':does; crowd.stand(i+1,...p,yaw,clip,crowd.beat(clip,time*(.9+.05*i)),i===2?2:2.7) })
   }})
 }
 

@@ -84,7 +84,8 @@ function lanes(ctx) {
   for(const k of both)s.block(cream,k*(W+1.4),H+.45,0,3.4,.9,D*2+2)
   s.block(0x0d5a70,0,H+1.4,D+3,W*2+6,3.5,.5)
   signs.add({w:34,h:3.3,at:at(0,H+1.4,D+3.27),yaw,px:20,lines:[{text:'AQUATIC CENTRE',color:'#fff3c8',halo:'#2fd6d0',size:.8}]})
-  ;[['LANE 1: SLOW',-18],['LANE 2: SLOWER',0],['LANE 3: CHATTING',18]].forEach(([text,x])=>signs.add({w:15,h:2.2,at:at(x,F/2,D+2.56),yaw,px:16,lines:[{text,color:'#d9fbf4',size:.7}]}))
+  // Left and right of the little pool and its parasol, which stand in front of the wall.
+  ;[['LANE 1:','SLOW',-23.8],['LANE 2:','SLOWER',13.8],['LANE 3:','CHATTING',24]].forEach(([lane,text,x])=>signs.add({w:9.4,h:4,at:at(x,F/2,D+2.56),yaw,px:14,lines:[{text:lane,color:'#8fe0dc',size:.34},{text,color:'#fff3c8',size:.42}]}))
   for(const x of [-23,-16,16,23])parasolOf(s,x,H+.9,-D-3,3.6,x%2?coral:gold,cream)
   // Two flights up to the deck.
   s.beam(cream,[-W-5.4,0,D-1],[-W-5.4,9,-D+1],3.6,.5); s.beam(cream,[-W-5.4,9,-D+1],[-W-5.4,H+.6,D-1],3.6,.5)

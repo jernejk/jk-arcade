@@ -58,7 +58,7 @@ function street(ctx) {
   car(s,...at(104,2),down,0xf7f2e6,1,1.15); car(s,...at(119,2),down,0x2fa5b5,0,1.15); car(s,...at(133,2),down,0xffc13d,3,1.1)
   for(const [d,o,c,k,turn] of [[24,13,0xf05a45,0,rise+1.2],[92,13.4,0x5a7fd6,2,rise+1.4],[70,-14,0x8ac65a,0,rise-1.3]])car(s,...at(d,o),turn,c,k)
   for(const [d,o] of [[30,9.8],[86,9.8],[126,-9.8]]) { const p=at(d,o); lamp(s,...p,o>0?rise+PI/2+PI:rise+PI/2,16) }
-  plant(s,land,[['j',...way(-1,30),19],['p',...way(27,17),14],['m',...way(60,46),17],['j',...way(93,18),17],['p',...way(126,17),15],['g',...way(158,40),26],['j',...way(36,-19),15],['m',...way(72,-46),16],['p',...way(107,-22),15],['g',...way(24,52),28],['g',...way(96,56),30],['c',...way(122,-26),20]],91)
+  plant(s,land,[['j',...way(-2,47),19],['p',...way(27,17),14],['m',...way(60,46),17],['j',...way(93,18),17],['p',...way(126,17),15],['g',...way(158,40),26],['j',...way(36,-19),15],['m',...way(72,-46),16],['p',...way(107,-22),15],['g',...way(24,52),28],['g',...way(96,56),30],['c',...way(122,-26),20]],91)
   fence(s,land,[way(20,12.6),way(38,12.6)],cream,2.6); fence(s,land,[way(54,12.6),way(72,12.6)],0xf7cf9a,2.6); fence(s,land,[way(62,-12.6),way(80,-12.6)],0xbfe0d2,2.6)
   for(const [d,o,w] of [[29,17.4,6],[63,17.6,6],[74,-16.6,5]]) { const p=at(d,o); bed(s,p[0],p[1]-.3,p[2],w,w*.6,rise) }
 
@@ -106,7 +106,8 @@ function street(ctx) {
     const u=roll(n,b), d=mix(150,-5,u), q=at(d,-3.7,.1), r=at(d-3,-3.7,.1); show(trolley,u>0&&u<1?2.1:0); trolley.position.set(...rel(q)); trolley.rotation.set(atan2(q[1]-r[1],3),down+.12*sin(d*.3),.03*sin(t*23))
     const pump=max(0,1-beat(t,.56)*2.4)
     cones.forEach((c,i)=>show(c,1+.34*(i%2?pump:1-pump)))
-    notes.forEach((m,i)=>{ const v=beat(t,4.2,i/7), k=i%2?1:-1, o=gig(k*7+(2.4*sin(v*7+i)-k*3*v),9.6+9*v,.6+2*v); m.position.set(...rel(o)); m.rotation.set(0,byaw,.3*sin(t*2+i)); show(m,ease(0,.12,v)*(1-ease(.8,1,v))*1.2) })
+    // Out of the speakers and past both ends of the name.
+    notes.forEach((m,i)=>{ const v=beat(t,4.2,i/7), k=i%2?1:-1, o=gig(k*(7.2+3.6*ease(0,.34,v))+1.1*sin(v*7+i),9.6+9*v,.6+2*v); m.position.set(...rel(o)); m.rotation.set(0,byaw,.3*sin(t*2+i)); show(m,ease(0,.12,v)*(1-ease(.8,1,v))*1.2) })
     howl.head.rotation.x=-.9+.12*sin(t*3.2); howl.tail.rotation.y=.4*sin(t*5)
   }})
 
@@ -155,8 +156,8 @@ function hospital(ctx) {
   for(const x of [10,18,26])s.block(steel,x,42.6,-2,5,3,5); s.beam(cream,[-36,44,2],[-36,56,2],.5,.5,false); s.block('#ff5a4a',-36,56.4,2,1,1,1)
   // The way in.
   s.block(coral,2,6.4,12,24,1,9); for(const k of both)s.beam(cream,[2+k*10,0,15.6],[2+k*10,6,15.6],.7,.7,false); s.quad('#bfe9ef',-4,.3,7.9,8,.3,7.9,8,5.6,7.9,-4,5.6,7.9)
-  signs.add({w:20,h:2.6,at:at(2,8.4,16.4),yaw,px:20,plate:'#e4513c',lines:[{text:'WE CAN UNDO THAT',color:'#fff3d6',size:.6}]})
-  s.block(navy,22,14.4,8.1,19,7,.5)
+  signs.add({w:35,h:5.4,at:at(2,9.5,16.4),yaw,px:9.6,plate:'#e4513c',lines:[{text:'WE CAN UNDO THAT',color:'#fff3d6',size:.62}]})
+  s.block(navy,22,17.6,8.1,19,7,.5)
   // The landing pad stands on its own legs, with a bridge to the lifts.
   const px=-27, pz=36, high=11
   s.drum(0x5e6478,px,high-1.2,pz,14.4,14.4,1.4,16); for(let i=0;i<6;i++) { const a=i*TAU/6; s.beam(0x9aa3b5,[px+9*cos(a),0,pz+9*sin(a)],[px+11*cos(a),high-1,pz+11*sin(a)],1,1,false) }
@@ -169,7 +170,7 @@ function hospital(ctx) {
   for(const [x,z] of [[-12,30],[10,34],[30,33]]) { const p=at(x,.3,z); bed(s,...p,7,4.4,yaw) }
   for(const [x,z,h] of [[36,26,20],[-46,20,22],[-44,2,18]]) { const p=at(x,0,z); crown(s,p[0],p[1]+h*.6,p[2],h*.42,h*.3,h*.4,[0x5f9a5c,0x4f8c5c,0x6da85e][(x+90)%3],x); s.beam(0x8a6a56,p,[p[0],p[1]+h*.6,p[2]],h*.06,h*.06,false) }
   ctx.place(s,0,0,0)
-  boards.add({at:at(22,14.4,8.42),yaw,w:18,h:6.2,seconds:.18,art:book(72,25,16,(g,f)=>{
+  boards.add({at:at(22,17.6,8.42),yaw,w:18,h:6.2,seconds:.18,art:book(72,25,16,(g,f)=>{
     // One quiet heartbeat every three seconds.
     const line=[[0,0],[10,0],[13,3],[16,0],[19,-3],[23,9],[27,-7],[30,0],[36,0]]
     const y=x=>{ x%=36; let i=1; while(i<line.length-1&&line[i][0]<x)i++; const [a,p]=line[i-1],[b,q]=line[i]; return Math.round(12-mix(p,q,(x-a)/(b-a))) }

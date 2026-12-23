@@ -68,13 +68,14 @@ function panic(ctx,s) {
   s.drum(0xffd97a,x-2,FLOOR-.2,-489,9,3.4,3,10,0,1); for(let i=0;i<13;i++) { const a=i*2.4, r=1.5+2.3*Math.sqrt(i); kernel(s,popped[i%3],x-2+r*cos(a),FLOOR+3.6-.27*r,-489+r*.8*sin(a),1.5,i) }
   const crew=crewOf(ctx,{name:'Kernel Panic',at:tub,reach:[0,-7,9,33]}), pan=crew.joint(), top=Array.from({length:9},(_,i)=>{ const a=i*2.4, r=i?2.6+2.7*(i>4):0; return crew.part(q=>kernel(q,popped[i%3],0,0,0,2.7,i,true),{on:pan,at:[r*cos(a),2.4-r*.34,r*sin(a)]}) })
   crew.part(q=>q.drum(0xffbf50,0,-1,0,8,3.4,2.4,12,0,1),{on:pan})
-  const arcs=Array.from({length:12},(_,i)=>{ const a=-.45+(i*2.399)%(PI+.9), r=11+8.5*(i*.37%1); return {x:cos(a)*r*1.15,z:abs(sin(a))*r,h:22+17*(i*.61%1),node:crew.part(q=>kernel(q,popped[i%3],0,0,0,1.6,i,true)),i} })
+  // Whatever flies out over the sign flies far enough to clear it.
+  const arcs=Array.from({length:12},(_,i)=>{ const a=-.45+(i*2.399)%(PI+.9), out=cos(a-2.42), r=Math.max(11+8.5*(i*.37%1),out>.66?17.5/out:0); return {x:cos(a)*r*1.15,z:abs(sin(a))*r,h:22+17*(i*.61%1),node:crew.part(q=>kernel(q,popped[i%3],0,0,0,1.6,i,true)),i} })
   crew.finish()
   air.steam([x,y+4,z],{rise:9,spread:5,size:3.4,puffs:9,seconds:3,color:'#fff1cf',power:.3})
   stage(ctx,{at:[x,40,-492],near:230,far:400,shade:110,cast:[crew],act(time) {
     const t=beat(time,8)*8, swell=ease(0,5.6,t)*(1-ease(5.6,5.8,t)); pan.scale.set(1+.05*swell,1+.75*swell,1+.05*swell); pan.position.set(.25*sin(time*21)*swell,0,.25*sin(time*17)*swell)
     top.forEach((n,i)=>{ const u=beat(time,1.1,i*.31); n.position.y=2.4-(i?.9+.92*(i>4):0)+2.6*Math.max(0,sin(PI*u*2)); n.rotation.set(u*TAU*(i%2),i,0) })
-    for(const {x:a,z:b,h,node,i} of arcs) { const u=beat(time,3.4,i/12)*1.55, f=Math.min(1,u); node.position.set(a*f,2+h*1.6*f*(1-f)-28.2*f*f,b*f); node.rotation.set(f*9+i,f*5,0); show(node,u<1?1:1-ease(1.1,1.5,u)) }
+    for(const {x:a,z:b,h,node,i} of arcs) { const u=beat(time,3.4,i/12+.19)*1.55, f=Math.min(1,u); node.position.set(a*f,2+h*1.6*f*(1-f)-28.2*f*f,b*f); node.rotation.set(f*9+i,f*5,0); show(node,u<1?1:1-ease(1.1,1.5,u)) }
   }})
   return [{at:[x-3.4,FLOOR+2.6,-487.6],yaw:.3,clip:'float',tempo:2.6,size:2},{at:[x+3,FLOOR+1.8,-492],yaw:-.8,clip:'float',tempo:2.2,size:2.1},{at:[x+9,FLOOR,-483.4],yaw:-PI/2-.6,clip:'six',tempo:.8,look:{wear:['dark'],a:red,b:ink}}]
 }

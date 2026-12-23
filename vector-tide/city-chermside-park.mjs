@@ -112,7 +112,7 @@ function fort(ctx) {
   s.beam(log,[-4.4,15.4,8.4],[4.4,15.4,8.4],.9,.9)
   s.block(0x7a4a33,0,8.7,9.1,13.6,2.9,.4)
   signs.add({w:13.2,h:2.6,at:at(0,8.75,9.34),yaw,px:20,plate:'#6b3f2a',lines:[{text:'FORT KNOTS',color:'#ffe6b0',font:'round',size:.78}]})
-  signs.add({w:3.4,h:1.6,at:at(-7,3.6,9.15),yaw,px:20,plate:'#fff3d6',lines:[{text:'PASSWORD:',color:'#7a4a33',size:.3},{text:'PLEASE',color:'#d8433c',size:.42}]})
+  signs.add({w:6.4,h:3.2,at:at(-7,3.5,9.2),yaw,px:12,plate:'#fff3d6',lines:[{text:'PASSWORD:',color:'#7a4a33',size:.3},{text:'PLEASE',color:'#d8433c',size:.44}]})
   // Down the yellow slide, up the rope net.
   const slide=[[-17,9.4,8.4],[-21,5.6,11.4],[-24.4,1.5,14],[-27,.7,15.8]]
   for(let i=1;i<slide.length;i++) {
@@ -239,10 +239,11 @@ function hollow(ctx) {
   s.drum(0xc9a878,796,pond-.4,-424,17,17,.6,14); s.drum(0x4cb8c4,796,pond-.1,-424,15,15,.5,14)
   for(let i=0;i<26;i++) { const a=i*2.4, q=16+r()*2.4, x=796+q*cos(a), z=-424+q*sin(a); for(let j=0;j<3;j++)s.beam(j%2?0x6a9a48:0x86b058,[x+j*.5,pond,z],[x+j*.5+r()-.5,pond+2.4+r()*2.6,z+r()-.5],.22,.22,false) }
   for(let i=0;i<34;i++) { const k=1+floor(r()*(creek.length-1)), u=r(), a=creek[k-1], b=creek[k], q=both[i%2]*(3.6+r()*1.6), l=hypot(b[0]-a[0],b[1]-a[1]), x=mix(a[0],b[0],u)-(b[1]-a[1])/l*q, z=mix(a[1],b[1],u)+(b[0]-a[0])/l*q; s.drum([0xb8aca0,0xa89c92,0xcabfb0][i%3],x,land.ground(x,z)-.4,z,.9+r()*.8,.4+r()*.5,1+r()*.8,5,r()*6) }
-  // The mouth of the culvert, and the name on it.
-  const mouth=land.on(694,-556)
+  // The mouth of the culvert, and up at the road the name of what runs through it.
+  const mouth=land.on(694,-556), post=land.edge(.3385,1,9.4), turn=post.along+PI-.25
   s.at(...mouth,.35); s.block(0xb7aca6,0,1.6,-1,13,6.4,2); s.drum(0x3a3346,0,-.9,.1,2.4,2.4,.1,10); s.wheel(0x3a3346,0,1.4,0,2.3,.4,10,'z')
-  signs.add({w:10,h:1.4,at:s.world(0,4.3,.06),yaw:.35,px:18,plate:'#2d6a74',lines:[{text:'DOWNFALL CREEK',color:'#e9fff6',size:.62}]}); s.at()
+  s.at(post.x,post.y,post.z,turn); for(const k of both)s.beam(cream,[k*3.4,-2,-.15],[k*3.4,3.72,-.15],.4,.4,false)
+  signs.add({w:10.4,h:3.8,at:s.world(0,5.6,0),yaw:turn,back:.3,px:16,plate:'#2d6a74',rim:'#e9fff6',lines:[{text:'DOWNFALL CREEK',color:'#e9fff6',size:.4},{text:'SO FAR, SO GOOD',color:'#ffd98a',size:.27}]}); s.at()
   // Paths, and a red footbridge that is a little too steep on purpose.
   trail(s,land,[[688,-470],[704,-474],[722,-474],[735,-470]],4,[0xe0ba8c,0xd6ae82]); trail(s,land,[[757,-489],[772,-498],[790,-520],[800,-540]],4,[0xe0ba8c,0xd6ae82]); trail(s,land,[[735,-470],[744,-446],[764,-428],[778,-412]],4,[0xe0ba8c,0xd6ae82])
   const a=land.on(735,-470,.3), b=land.on(757,-489,.3), top=u=>[mix(a[0],b[0],u),mix(a[1],b[1],u)+5*sin(PI*u),mix(a[2],b[2],u)], nx=.655, nz=.756
@@ -277,7 +278,7 @@ function hollow(ctx) {
   for(let i=0;i<5;i++)q.beam('#ffd98a',[9+.45*cos(i*1.26),6.5,-3+.45*sin(i*1.26)],[9+.45*cos(i*1.26),7.2,-3+.45*sin(i*1.26)],.12,.12,false)
   for(let i=0;i<4;i++)q.block([red,teal,gold,0x8f6bd0][i],5.8+i*1.1,3.6,-1.8,.8,.8,.8)
   q.at(); bunting(q,land.on(690,-486,9),land.on(712,-506,10),12,[red,gold,teal,0xff8fb1])
-  signs.add({w:8,h:2,at:[...land.on(708,-489,8.6)],yaw:-1.2,back:.3,px:16,plate:'#ffffff',lines:[{text:'HAPPY 1000TH!',color:'#d8433c',size:.5},{text:'(IN BINARY)',color:'#2c6fae',size:.24}]})
+  signs.add({w:15,h:4.2,at:[...land.on(708,-489,10.4)],yaw:-1.2,back:.3,px:8.6,plate:'#fff3d6',lines:[{text:'HAPPY 1000TH!',color:'#d8433c',size:.48},{text:'(IN BINARY)',color:'#2c6fae',size:.26}]})
   ctx.place(q,0,0,0)
   const bash=crewOf(ctx,{name:'Bug piñata',at:[P[0],py,P[1]],yaw,reach:[0,6,0,22]}), rope=bash.joint({at:[2.4,13,-1]})
   bash.part(m=>m.beam(cream,[0,0,0],[0,-4.6,0],.14,.14,false),{on:rope})

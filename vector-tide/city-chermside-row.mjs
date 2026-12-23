@@ -213,7 +213,7 @@ export function row(ctx) {
   west.block(wood,221.6,Y+1.7,235.4,7,.4,1.7); west.block(wood,221.6,Y+3,236.2,7,1.4,.3); for(const k of both)west.block(steel,221.6+k*2.6,Y+.8,235.4,.4,1.6,1.4)
   // It ran down a hill, crossed a park and now it waits for the 333 like everybody else.
   const p=[231.6,Y+.05,233.6], stop=crewOf(ctx,{name:'A trolley at the bus stop',at:p,reach:[0,3,0,7]}), trolley=stop.part(cart,{turn:[0,2.8,0]}), flag=stop.part(q=>{ q.beam(wood,[0,0,0],[0,5,0],.16); q.face(cream,[0,3.2,0],[3.6,3,0],[3.6,5,0],[0,5,0]); q.face(cream,[0,5,0],[3.6,5,0],[3.6,3,0],[0,3.2,0]) },{at:[1.4,2.2,-.2]})
-  stop.finish(); signs.add({w:3.3,h:1.6,at:[p[0]-.4,p[1]+6.2,p[2]-.32],yaw:PI,back:.3,px:30,lines:[{text:'TO THE BEACH',color:'#c8402f',size:.44}]})
+  stop.finish(); signs.add({w:5,h:2.5,at:[p[0]-.4,p[1]+6.2,p[2]-.32],yaw:PI,back:.3,px:20,plate:'#c8402f',rim:'#fff6e4',lines:[{text:'TO THE',color:'#fff6e4',size:.36},{text:'BEACH',color:'#ffd23f',size:.4}]})
   stage(ctx,{at:p,near:140,far:260,shade:80,cast:[stop],act(t) { show(trolley,1.8); trolley.rotation.y=2.8+.05*sin(t*1.7)*ease(.6,.7,beat(t,6)); flag.rotation.y=PI }})
   ctx.place(east,0,0,0); ctx.place(west,0,0,0)
   people(ctx,{name:'Cable ties',at:[272,Y,197],near:200,far:330,seed:183,looks:2,wear:['ties','bare'],every:['ties','bare'],some:[],cast:[{wear:['ties','bare'],a:gold,b:navy},{wear:['ties','bare'],a:0xff8fb1,b:teal}],act(t,crowd) { path.act(t,crowd,crowd.actors) }})

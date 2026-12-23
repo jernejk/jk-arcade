@@ -77,12 +77,13 @@ export function sale(ctx) {
   const faces=[], stall=(i,out=14)=>{ const e=E(.9322+.0051*(i+.5),out); return {...e,to:frame(e.x,e.y,e.z,e.yaw)} }
   const trestle=({x,y,z,yaw})=>{ s.at(x,y,z,yaw); s.block(0xf6efe2,0,2.1,0,6,.3,2.4); for(const k of both)s.block(wood,k*2.3,1,0,.4,2,2,false); s.at() }
   const screen=(e,u,k,c,tone,up=2.25,turn=0)=>{ const [x,y,z]=e.to(u,up,0); s.at(x,y,z,e.yaw+turn); tube(s,c,k); s.at(); faces.push([x,y,z,e.yaw+turn,k,tone]) }
-  const notice=(e,u,w,wide,plate,color,...text)=>{ const at=(a,b,c)=>e.to(a,b,c); for(const k of both)s.beam(wood,at(u+k*wide*.36,-.5,w-.2),at(u+k*wide*.36,4,w-.2),.3,.3,false); signs.add({w:wide,h:2.9,at:at(u,4,w),yaw:e.yaw,back:.3,px:17,plate,rim:color,lines:text.map((t,i)=>({text:t,color,size:i?.24:.36}))}) }
+  // A notice on two posts. Between the cars it has to look over their open boots.
+  const notice=(e,w,high,wide,plate,color,...text)=>{ for(const k of both)s.beam(wood,e.to(k*wide*.36,-.5,w-.2),e.to(k*wide*.36,high-1,w-.2),.3,.3,false); signs.add({w:wide,h:wide*.45,at:e.to(0,high,w),yaw:e.yaw,back:.3,px:109/wide,plate,rim:color,lines:text.map((t,i)=>({text:t,color,size:i?.24:.36}))}) }
   for(const i of [0,4]) { const e=stall(i); trestle(e); screen(e,-1.6,.85,beige,lit[i%3]); screen(e,1.5,.75,cream,lit[2-i%3],2.25,.25) }
-  { const e=stall(1); for(const [j,c] of [0xff8a3c,0x3a7fd0,0x5a5466,0xffd23f].entries())s.tube(c,Array.from({length:8},(_,n)=>e.to(2.6*sin(n*2.1+j*1.7)*(1-.05*n),.4+.32*n+.1*j,2*Math.cos(n*2.5+j))),.26); notice(e,0,-2.6,6.4,'#fff6e4','#1f3f6a','CABLES','ONE OF THEM FITS') }
+  { const e=stall(1); for(const [j,c] of [0xff8a3c,0x3a7fd0,0x5a5466,0xffd23f].entries())s.tube(c,Array.from({length:8},(_,n)=>e.to(2.6*sin(n*2.1+j*1.7)*(1-.05*n),.4+.32*n+.1*j,2*Math.cos(n*2.5+j))),.26); notice(e,-2.6,9.4,8.4,'#fff6e4','#1f3f6a','CABLES','ONE OF THEM FITS') }
   { const e=stall(2); trestle(e); for(const [u,c,h] of [[-2.2,beige,3.2],[-.9,cream,3.2],[1.9,0x4a4456,3.6]]) { const [x,y,z]=e.to(u,2.25+h/2,0); s.at(x,y,z,e.yaw); s.block(c,0,0,0,1.1,h,2); s.quad(ink,-.36,h*.28,1.02,.36,h*.28,1.02,.36,h*.36,1.02,-.36,h*.36,1.02); s.quad('#9df05a',-.1,-.2,1.02,.1,-.2,1.02,.1,0,1.02,-.1,0,1.02); s.at() } }
-  { const e=stall(3); for(const [u,c,t] of [[-2.7,0x2f5fb8,-.12],[.1,0x2a2633,.06],[2.8,0xd8433c,.16]]) { const [x,y,z]=e.to(u,0,.6); s.at(x,y,z,e.yaw+t); s.block(c,0,1.5,0,2.7,3,.24); s.quad(cream,-1,.3,.14,1,.3,.14,1,1.6,.14,-1,1.6,.14); s.quad(steel,-.6,2.1,.14,.7,2.1,.14,.7,2.9,.14,-.6,2.9,.14); s.quad(ink,.2,2.2,.16,.5,2.2,.16,.5,2.8,.16,.2,2.8,.16); s.at() } notice(e,0,-2.4,6.4,'#1f3f6a','#ffe9a8','FLOPPY DISKS','STILL FLOPPY') }
-  { const e=stall(5); s.at(e.x,e.y,e.z,e.yaw); s.block(beige,0,1.6,0,3.4,2.2,2.6); s.hull(0xc9c2b8,[[-1.5,2.7,-1.1],[1.5,2.7,-1.1],[1.5,2.7,.8],[-1.5,2.7,.8]],[[-1.3,3.4,-1.2],[1.3,3.4,-1.2],[1.3,3,.5],[-1.3,3,.5]]); s.face(0xffffff,[-1,1.5,1.4],[1,1.5,1.4],[1.1,.2,2.6],[-.9,.2,2.6]); s.face(0xffffff,[-.9,.2,2.6],[1.1,.2,2.6],[1.6,.12,5.4],[-.4,.12,5.4]); s.quad('#ff5a4a',.9,2.1,1.33,1.3,2.1,1.33,1.3,2.4,1.33,.9,2.4,1.33); s.at(); notice(e,0,-2.4,6.4,'#fff6e4','#d8433c','PRINTER','FREE. NO RETURNS.') }
+  { const e=stall(3); for(const [u,c,t] of [[-2.7,0x2f5fb8,-.12],[.1,0x2a2633,.06],[2.8,0xd8433c,.16]]) { const [x,y,z]=e.to(u,0,.6); s.at(x,y,z,e.yaw+t); s.block(c,0,1.5,0,2.7,3,.24); s.quad(cream,-1,.3,.14,1,.3,.14,1,1.6,.14,-1,1.6,.14); s.quad(steel,-.6,2.1,.14,.7,2.1,.14,.7,2.9,.14,-.6,2.9,.14); s.quad(ink,.2,2.2,.16,.5,2.2,.16,.5,2.8,.16,.2,2.8,.16); s.at() } notice(e,-2.4,9.4,8.4,'#1f3f6a','#ffe9a8','FLOPPY DISKS','STILL FLOPPY') }
+  { const e=stall(5); s.at(e.x,e.y,e.z,e.yaw); s.block(beige,0,1.6,0,3.4,2.2,2.6); s.hull(0xc9c2b8,[[-1.5,2.7,-1.1],[1.5,2.7,-1.1],[1.5,2.7,.8],[-1.5,2.7,.8]],[[-1.3,3.4,-1.2],[1.3,3.4,-1.2],[1.3,3,.5],[-1.3,3,.5]]); s.face(0xffffff,[-1,1.5,1.4],[1,1.5,1.4],[1.1,.2,2.6],[-.9,.2,2.6]); s.face(0xffffff,[-.9,.2,2.6],[1.1,.2,2.6],[1.6,.12,5.4],[-.4,.12,5.4]); s.quad('#ff5a4a',.9,2.1,1.33,1.3,2.1,1.33,1.3,2.4,1.33,.9,2.4,1.33); s.at(); notice(e,-2.4,9.4,8.4,'#fff6e4','#d8433c','PRINTER','FREE. NO RETURNS.') }
   { const e=stall(6); s.at(e.x,e.y,e.z,e.yaw+.2); s.block(ink,0,.7,0,3.4,1.4,3.4); s.beam(steel,[0,1.4,0],[.5,3.6,.2],.5,.5,false); s.ball(red,.55,4.1,.2,.95,8,5); s.drum(gold,-1,1.4,1,.5,.5,.3,8,0,1); s.at() }
   const glow=crew.part(q=>{ for(const [x,y,z,yaw,k,c] of faces) { q.at(...rel([x,y,z]),yaw); smile(q,.65*k,.32*k,k,c) } q.at() })
   crew.finish()
@@ -93,7 +94,7 @@ export function sale(ctx) {
   for(let i=1;i<spots.length;i++)bunting(s,spots[i-1],spots[i],7,[0xff6b4a,cream,gold,0x2fa5a8],2.2,2)
   plant(s,land,[['g',112,84,28],['j',94,92,17],['g',74,64,26],['p',60,82,14],['g',100,48,30],['j',66,34,18],['m',122,60,15]],37)
   // A child near the last car has mislaid a father. He is on the roof across the road.
-  { const e=E(.9738,11.5); e.to=frame(e.x,e.y,e.z,e.yaw); notice(e,0,0,6,'#ffd23f','#7a1420','LOST:','ONE DAD') }
+  { const e=E(.9738,11.5); e.to=frame(e.x,e.y,e.z,e.yaw); notice(e,0,4,6,'#ffd23f','#7a1420','LOST:','ONE DAD') }
   ctx.place(s,0,0,0)
 
   const cast=6, seller=i=>{ const e=stall([0,2,3,4,5][i],[11.4,11,11.2,11.4,10.4][i]); return e }
