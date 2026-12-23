@@ -3,7 +3,7 @@ importScripts('kit/sw-kit.js');
 const ROOMS = ['garden', 'wings', 'sea', 'orchard', 'aviary', 'toybox', 'sky', 'forest', 'masquerade', 'legends'];
 const takes = (name, n) => Array.from({length: n}, (_, i) => `sounds/${name}-${i + 1}.mp3`), sounds = names => names.map(name => `sounds/${name}.mp3`);
 serveGame({
-  name: 'jewel-swap', version: '2.0.0', first: [/^jewel-swap-(?:[a-f0-9]{12}|(?:mothlight|picture-studio)-\d+)$/], stay: true,
+  name: 'jewel-swap', version: '2.0.0', first: [/^jewel-swap-(?:[a-f0-9]{12}(?:-tap\d+)?|(?:mothlight|picture-studio)-\d+)$/], stay: true,
   core: [
     'style.css', 'main.js', 'play.js', 'rules.js', 'show.js', 'scene.js', 'jewels.js', 'gold.js', 'bench.js', 'fx.js', 'cabinet.js', 'pieces.js', 'days.js', 'save.js', 'layout.js', 'sheets.js', 'sounds.js',
     'pieces.json', 'days.json', 'title.json', 'manifest.webmanifest', 'kit/gl.js', 'kit/motion.js', 'kit/page.js', 'kit/sound.js', 'kit/store.js',

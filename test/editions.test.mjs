@@ -15,10 +15,25 @@ import {site} from './play-site.mjs';
 
 const root = new URL('../', import.meta.url), directory = process.env.ARCADE_MODULES;
 const options = {skip: !directory && 'Set ARCADE_MODULES for browser tests', timeout: 180000};
+// Drawn in software a frame can take half a second. A Mac has a graphics card for every browser.
+const CHROMIUM = ['--mute-audio', ...process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader']];
 const git = promisify(execFile), games = JSON.parse(readFileSync(new URL('games.json', root), 'utf8'));
 // `at` is the last release of the first edition. `play` leaves a mark in its save and `still` finds it again.
 // `ready` appears only in the new edition. `cache` is the first edition's offline copy, if its name doesn't say where it lives.
 const FIRST = {
+  'loose-ends': {
+    at: 'c84f735', ready: 'html[data-ready] #stage', where: '?mute',
+    // Cord 1 runs into cord 5, so Trace leads there and pulls that one. Four of the five are left to carry on with.
+    async play(page) {
+      await page.waitForFunction(() => window.__le?.app.current?.ready);
+      await page.tap('.tool.trace');
+      await page.keyboard.press('ArrowRight');
+      for (let i = 0; i < 2; i++) await page.tap('[data-trace=act]');
+      await page.waitForFunction(() => __le.app.current.remaining === 4);
+      await this.still(page);
+    },
+    async still(page) { await page.waitForFunction(() => window.__le?.save.resume.endless?.total === 5); },
+  },
   'jewel-swap': {
     at: 'c84f735', ready: 'html[data-ready] #stage', where: 'mothlight.html#garden-1', cache: 'jewel-swap-picture-studio-9',
     // The first garden starts with nine moves. One swap leaves eight.
@@ -51,12 +66,12 @@ for (const [id, first] of Object.entries(FIRST)) for (const engine of process.en
       const body = await readFile(resolve(root.pathname, file));
       return release === 'later' && file === id + '/sw.js' ? String(body).replace(/(version: ')/, '$1later-') : body;
     });
-    const browser = await createRequire(import.meta.url)(resolve(directory, 'playwright'))[engine].launch({args: engine === 'chromium' ? ['--enable-unsafe-swiftshader', '--mute-audio'] : []});
+    const browser = await createRequire(import.meta.url)(resolve(directory, 'playwright'))[engine].launch({args: engine === 'chromium' ? CHROMIUM : []});
     t.after(() => browser.close());
     const context = await browser.newContext({viewport: {width: 402, height: 778}, hasTouch: true, isMobile: true}), page = await context.newPage(), errors = [], home = base + id + '/', old = name => name.includes('/v1/') || name === first.cache;
     page.setDefaultTimeout(40000);
     // WebKit also reports downloads that fail without a connection. The games catch those.
-    page.on('pageerror', e => { if (!/^(Response served by service worker is an error|Cannot load )/.test(e.message)) errors.push(e.message); });
+    page.on('pageerror', e => { if (!/^(Response served by service worker is an error|Cannot load )|\/sounds\/[\w-]+\.mp3 due to access control checks/.test(e.message)) errors.push(e.message); });
     const caches = () => page.evaluate(async () => (await globalThis.caches.keys()).sort());
     // Playwright's waitForFunction takes a promise for a yes. This asks again until the answer is one.
     const until = async (ask, value) => {
@@ -82,7 +97,9 @@ for (const [id, first] of Object.entries(FIRST)) for (const engine of process.en
     }, [own, first.cache]);
     assert.ok(await page.evaluate(() => window.here), 'nobody loses the first seconds of the new game');
     const after = await page.evaluate(() => ({...localStorage}));
-    for (const [key, value] of Object.entries(before)) assert.equal(after[key], value, key);
+    // Loose Ends 1 notes its clock once more on the way out, so only that may have moved on.
+    const timeless = save => save?.replace(/"elapsed":[\d.]+/g, '"elapsed":0');
+    for (const [key, value] of Object.entries(before)) assert.equal(timeless(after[key]), timeless(value), key);
 
     // What the first edition had stored moves with it, so it still opens without a connection.
     await context.setOffline(true);

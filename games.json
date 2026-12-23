@@ -1,5 +1,21 @@
 [
   {
+    "id": "loose-ends",
+    "title": "Loose Ends",
+    "pitch": "Every figure on the shelf is wound up in cords. Take them off in the right order, fill the spools and see what’s underneath. There are 36 figures with three knots each, a new one every day and a basket that never runs out.",
+    "controls": "Tap a cord and it slides off the way its arrow points. Drag to turn the figure, pinch to come closer, or hold a cord to see its way out. A cord that no spool wants yet waits on a peg, and pegs are few.",
+    "url": "loose-ends/",
+    "shot": "shots/loose-ends.webp",
+    "surgeUrl": "https://jk-loose-ends.surge.sh/",
+    "genre": "Puzzle",
+    "feature": "Thirty-six figures, all wound up. Pull the right cord first.",
+    "accent": "#ff9f6b",
+    "playsOn": ["touch", "keyboard", "mouse"],
+    "video": "videos/loose-ends.mp4",
+    "poster": "videos/loose-ends.webp",
+    "v1": true
+  },
+  {
     "id": "agentic-attack",
     "title": "Agentic Attack",
     "pitch": "Claude, Codex, Gemini and GrokBot hold the Harness against a very long worm of work items. Shoot skills straight off the worm, climb from Haiku to Opus 5.6, pick your play style, and pick how long you have: a two-minute Hotfix, a twelve-minute Session, or a fifteen-minute Slow Burn. A love letter to the AI community.",
@@ -169,16 +185,6 @@
     "shot": "shots/tumbleverse.webp",
     "surgeUrl": "https://tumbleverse-jk.surge.sh/",
     "genre": "Arcade"
-  },
-  {
-    "id": "loose-ends",
-    "title": "Loose Ends",
-    "pitch": "Untangle porcelain shapes wrapped edge to edge in arrow cords. Endless levels, a daily puzzle, and boards of 200 cords.",
-    "controls": "Tap to pull, drag to turn, pinch to zoom. Use Trace to follow a snag around a corner and back. On a keyboard, press T, use the arrows and press Enter.",
-    "url": "loose-ends/",
-    "shot": "shots/loose-ends.webp",
-    "surgeUrl": "https://jk-loose-ends.surge.sh/",
-    "genre": "Puzzle"
   },
   {
     "id": "shiftworks",

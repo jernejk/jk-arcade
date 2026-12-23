@@ -74,7 +74,7 @@ for(const engine of ['chromium','webkit']) test('factory, cords and quilt · '+e
     await p.waitForSelector('[data-action="next-shift"]');
     assert.equal(await p.evaluate(()=>__sw.run.state.results[1].shipped),parseInt(predicted));
     t.diagnostic('Two actual shifts matched the forecast, including the upgraded Polisher');
-    await open('loose-ends/?mute');
+    await open('loose-ends/v1/?mute');
     await p.waitForFunction(()=>window.__le?.app.current?.ready);
     // Close the exits on the introductory board. The native ray through #1
     // still finds #5 first, while #5 reaches the wall without a blocker.
@@ -139,7 +139,7 @@ for(const engine of ['chromium','webkit']) test('factory, cords and quilt · '+e
     await p.tap('[data-action="continue"]');
     await p.waitForSelector('[data-action="next-shift"]');
     assert.equal(await p.evaluate(()=>__sw.run.state.results.length),2);
-    await p.goto(root+'loose-ends/?mute');
+    await p.goto(root+'loose-ends/v1/?mute');
     await p.waitForSelector('.home.on');
     assert.equal(await p.evaluate(()=>__le.save.resume.endless?.total),5);
     await p.evaluate(()=>__le.app.playClimb(1));
