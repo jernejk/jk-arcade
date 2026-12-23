@@ -1,6 +1,7 @@
 import {Color,Vector3} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
+import {bind} from './place-bind.mjs';
 
 // The carrier is gone. Stay beside the detour and let the shadow pass
 // over the same spot where we just saw the world come back to life.
@@ -155,6 +156,9 @@ export function restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse}){
  const stage=k.site(...site);
  stage.userData.dynamic=true;stage.name='The compound';stage.visible=false;
  const {sun,flock}=compound(k,stage),attack=bombardment(k,stage);
+ // The yard with everything that falls on it is one body, and so is the giant. He keeps his
+ // wherever he goes.
+ if(scene){bind(scene,stage);bind(scene,hulk)}
  const fist=hand.glove,facets=stones.children[0],limbs=hulk.userData.limbs;
  const right=limbs[1],key=scene?.children.find(o=>o.isDirectionalLight);
  const dawn=new Color(0xffeda9),blue=new Color(0x73c8ff),ash=new Color(0x321e39);

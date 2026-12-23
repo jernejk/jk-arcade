@@ -1,5 +1,5 @@
 import {specimens,portColors} from './doom-heist-flight.mjs';
-import {Color} from './three.mjs';
+import {Color,MeshBasicMaterial} from './three.mjs';
 // From the reversing clock to the six windows on the stolen load. The
 // second causeway has its own metalwork, so the player can tell where
 // the gate took them before the first skyline has finished surfacing.
@@ -120,6 +120,8 @@ export function transferClock(k,course){
 export function drawbridge(k,course,at,open,clear){
  const frame=course.point(at),pivot=k.site(at,0,0,true);
  pivot.name='Sled clearance · '+at;pivot.userData.dynamic=true;
+ // Both lamps of a bridge say the same, so they burn the same paint.
+ const signal=new MeshBasicMaterial({color:'#ff6338'});signal.userData.changes=true;
  const joints=sides.map(d=>{
   const s=new Section(),x=-d*22;
   const y=19,sign=-d;
@@ -133,17 +135,14 @@ export function drawbridge(k,course,at,open,clear){
    s.face(i%2?ink:brass,stripe(a,-.8),stripe(a+2,-.8),stripe(a+3,.8),stripe(a+1,.8));
   }
   const hinge=k.actor(pivot,'Retracting arm',...pivot.worldToLocal(anchor).toArray(),s);
-  const lamp=k.block(hinge,'#ff6338',x*.945,0,1.13,1.7,1.64,.29);
-  lamp.material=lamp.material.clone();
-  return {hinge,lamp,sign};
+  k.block(hinge,signal,x*.945,0,1.13,1.7,1.64,.29);
+  return {hinge,sign};
  });
  const stop=new Color('#ff6338'),go=stop.clone().set(mint);
  return p=>{
   pivot.visible=p>=1&&p<at+.04;
   const u=ramp(p,open,clear);
-  for(const {hinge,lamp,sign} of joints){
-   hinge.rotation.z=sign*1.43*u;
-   lamp.material.color.copy(stop).lerp(go,ramp(u,.45,.87));
-  }
+  for(const {hinge,sign} of joints)hinge.rotation.z=sign*1.43*u;
+  signal.color.copy(stop).lerp(go,ramp(u,.45,.87));
  };
 }

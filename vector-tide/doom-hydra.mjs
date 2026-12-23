@@ -7,6 +7,7 @@ import {ramp} from './route-doom.mjs';
 import {shell} from './shell.mjs';
 import {jets} from './jets.mjs';
 import {spot} from './spots.mjs';
+import {bind} from './place-bind.mjs';
 
 const slate=0x40435a,wall=0x777788,ink=0x221e33,copper=0xc38b63;
 const blue='#b2f5ff',gold='#ffd273',ruby='#f16963';
@@ -110,7 +111,7 @@ function dome(site){
  return {time,shatter,fade,shield,hit};
 }
 
-export function hydraFort(k,at){
+export function hydraFort(k,at,scene){
  const site=k.site(at);site.name='Strucker’s HYDRA fortress';site.userData.dynamic=true;
  const shutters=keep(k,site),relic=scepter(k,site),{time,shatter,fade,shield,hit}=dome(site);
  const suit=k.node(site,-37,20,19,'Iron Man circles the HYDRA shield');
@@ -121,8 +122,10 @@ export function hydraFort(k,at){
  ray.name='Shield strike';
  // The dome colours the walls inside it, and its last moment lights them up.
  const glare=spot('#7f9dff',85,shield);
+ if(scene)bind(scene,site);
  return (t,p)=>{
-  site.visible=p<.201;
+  // Until the cut to the sky portal the city stands in front of it.
+  site.visible=p>.06&&p<.201;
   if(!site.visible)return;
   const flight=ramp(p,.148,.165),bank=ramp(p,.156,.162),away=ramp(p,.164,.173);
   const a=-.67+1.20*flight+1.17*away;

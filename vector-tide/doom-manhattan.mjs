@@ -8,6 +8,7 @@ import {jets} from './jets.mjs';
 import {sway} from './meadow.mjs';
 import {spot} from './spots.mjs';
 import {flex} from './place-flex.mjs';
+import {bind} from './place-bind.mjs';
 import {Float32BufferAttribute} from './three.mjs';
 
 const onyx=0x182035,slate=0x37475e,glass=0x214560,teal=0x2f727d;
@@ -174,7 +175,8 @@ function steps(k,at,quiet){
  const flame=jets(sides.map(d=>({from:[d*1.34,.1,0],to:[d*1.34,-7.4,0],radius:.6})),{name:'Repulsors'});
  last.add(flame.mesh);
  return (t,p)=>{
-  team.visible=p<.219;
+  // The rider has passed them long before the river.
+  team.visible=p<.04;
   if(!team.visible)return;
   const lift=1-rise((p-.002)/.0165);
   last.position.set(-2+9*lift,17.5+23*lift+.42*Math.sin(t*2.5),-6-10*lift);
@@ -557,7 +559,7 @@ function opening(k,gate){
  };
 }
 
-function leviathan(k,gate){
+function leviathan(k,gate,scene){
  const dark=0x22283f,plate=0x5a6984,trim=0xb58a69;
  const body=new Section(),helm=new Section(),wing=new Section();
  const rib=(s,z,w,h,base=0)=>{
@@ -606,6 +608,8 @@ function leviathan(k,gate){
  const craft=k.actor(gate,'Leviathan',0,0,0,helm);
  k.faces(craft,body);
  const fins=k.actor(craft,'Swept fins',0,0,0,wing);
+ // The last battle takes it along, so it has a body of its own.
+ if(scene)bind(scene,craft);
  return (t,p)=>{
   const u=rise((p-.059)/.046);
   // The fangs reach about 15 m forward. Start the whole creature behind
@@ -617,10 +621,10 @@ function leviathan(k,gate){
  };
 }
 
-function portal(k,at){
+function portal(k,at,scene){
  const gate=k.site(at,0,62);
  gate.name='Manhattan sky portal';
- const vortex=opening(k,gate),ship=leviathan(k,gate);
+ const vortex=opening(k,gate),ship=leviathan(k,gate,scene);
  return (t,p)=>{
   gate.visible=p<.219;
   if(gate.visible){vortex(t,p);ship(t,p)}
@@ -713,7 +717,7 @@ function crossing(k,{group,course},start,end,quiet){
 }
 
 export function manhattan(k,context,m){
- const first=.055,after=m.aftermath;
+ const first=.055,after=m.aftermath,before=context.group.children.length;
  const assembly=steps(k,m.arrival,false);
  steps(k,after-(first-m.arrival),true);
  const banks=[first,after].map((at,i)=>{
@@ -723,11 +727,18 @@ export function manhattan(k,context,m){
   group.userData.dynamic=true;
   return {group,motion};
  });
- const storm=portal(k,m.portal);
+ const storm=portal(k,m.portal,context.scene);
  const traffic=avenue(k,context,first,false);
  avenue(k,context,after,true);
  crossing(k,context,.104,.148,false);
  crossing(k,context,.863,.884,true);
+ if(context.scene){
+  // The skyline of the day it happened, with the trains, the taxi and the one who comes in by
+  // air. And the skyline that is left of it.
+  const {scene,group}=context,later=banks[1].group;
+  bind(scene,later);
+  bind(scene,group,{of:group.children.slice(before),skip:o=>o===later,name:'Manhattan · one body'});
+ }
  return (t,p)=>{
   assembly(t,p);
   for(const [i,{group,motion}] of banks.entries()){

@@ -9,6 +9,7 @@ import {spot} from './spots.mjs';
 import {breach} from './breach.mjs';
 import {flex} from './place-flex.mjs';
 import {deck as deckHeight,held,shoved,slid,thrown} from './place-clash.mjs';
+import {bind} from './place-bind.mjs';
 
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
 const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
@@ -224,7 +225,8 @@ function sokovia(k,m){
  const under=spot('#74dcff',104,city),below=spot('#4fc4ff',88,city);
  site.updateWorldMatrix(true,false);
  return (t,p)=>{
-  city.visible=p<.446;
+  // Nothing of it shows over the roofs of the first streets.
+  city.visible=p>.06&&p<.446;
   const lift=risen(p);
   city.position.y=-14+67*lift;
   city.rotation.y=.09*lift;
@@ -842,7 +844,7 @@ function confrontation(k,site){
  };
 }
 
-function airport(k,{course},m){
+function airport(k,{course,scene},m){
  const site=k.site(m.airport);
  site.name='Airport · two teams';
  airbridge(k);
@@ -869,9 +871,16 @@ function airport(k,{course},m){
  const jet=k.actor(site,'Crossing transport plane',0,0,0,plane);
  jet.scale.setScalar(1.21);
  const duel=confrontation(k,site);
+ // What moves here cannot be seen from the first half of the way, and the plane is miles away
+ // before and after it crosses.
+ const moving=[radar,...site.children.filter(o=>o.userData.dynamic&&o!==jet)];
+ if(scene)bind(scene,site);
  return (t,p)=>{
+  const near=p>.2&&p<.42;
+  for(const o of moving)o.visible=near;
   radar.rotation.y=t*1.45;
   const d=p-m.airport,u=(d+.040)/.024;
+  jet.visible=near&&Math.abs(u)<1.6;
   jet.position.set(470*u,59+44*Math.max(-.5,u),108-33*u);
   jet.rotation.set(-.17*Math.sin(u*3),.08,.14);
   duel(t,held(p)-m.airport);
@@ -880,7 +889,9 @@ function airport(k,{course},m){
 
 export function ascent(k,context,m){
  valley(k);pass(k,context);
- const hydra=hydraFort(k,hydraAt);
+ const hydra=hydraFort(k,hydraAt,context.scene);
  const lift=sokovia(k,m),vision=warning(k,m),teams=airport(k,context,m);
+ // The mountain itself goes along into the second lap and is joined there.
+ if(context.scene)bind(context.scene,context.group.getObjectByName('Tony’s warning sky cues'));
  return (t,p)=>{hydra(t,p);lift(t,p);vision(t,p);teams(t,p)};
 }

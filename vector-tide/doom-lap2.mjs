@@ -10,6 +10,7 @@ import {restorationShot} from './doom-restoration.mjs';
 import {titanRig} from './doom-endgame.mjs';
 import {doomMarks as m,ramp,glide} from './route-doom.mjs';
 import {jets} from './jets.mjs';
+import {bind} from './place-bind.mjs';
 
 export const lap2Finish=1.329;
 const berth=1.096,quay=25;
@@ -448,6 +449,14 @@ export function lap2Scene(k,{sky,scene,group,course,memorial}){
    s.face(i%2?'#fba57a':'#a0afcb',[3.1,4.8,5.47],[6.9,4.8,5.47],[6.9,5.8,5.47],[3.1,5.8,5.47]);
   }
   k.faces(g,s);
+ }
+ if(scene){
+  // Three bodies for the graphics card. The fallen have one of their own, because the last
+  // lap takes them along to its own mountain. The terraces thin out once all laps are built.
+  const fallen=memorial.getObjectByName('Fallen Avengers on the crest');
+  bind(scene,fallen);
+  bind(scene,memorial,{skip:o=>o===fallen});
+  bind(scene,group,{skip:o=>o===stationLayer,name:'Heist road · one body'});
  }
  const navy=new Color(0x19294a),teal=new Color(0x5facc2),violet=new Color(0x302344);
  const gold=new Color(0xffaf89),lead=scene?.children.find(o=>o.isDirectionalLight);
