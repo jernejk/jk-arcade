@@ -4,6 +4,7 @@
 import {sector} from './field-volley.mjs';
 import {collision} from './field-diver.mjs';
 import {shock} from './field-flyer.mjs';
+import {salvo} from './field-roof.mjs';
 import {rand} from './tracks.mjs';
 import {soft} from './war-field.mjs';
 import {drill} from './war-drill.mjs';
@@ -93,8 +94,8 @@ function extraction(stage){
  const d=drill(stage);
  sector(stage,[[1.677,28],[1.69,34],[1.7,-32],[1.715,68],[1.728,-98],[1.731,87],[1.747,-39],[1.753,68],[1.763,-74]],431);
  relief(stage,d,3,{at:55.6,path:[[1.7026,32]],ranks:4,seed:189});
- d.aid({at:[1.7062,-24],face:0,T:57.4,seed:205});
  d.aid({at:[1.6938,24],face:0,T:56.7,seed:206,off:[1.69,40]});
+ salvo(stage);
  d.carry({from:[1.7742,51],to:[1.78,72],at:60.6,seed:233});
  d.carry({from:[1.7862,58],to:[1.7826,80],at:61.4,seed:234});
  for(const [q,x,s] of [[1.6815,-31,1.3],[1.6880,31,1.1],[1.6935,-54,1.5],[1.6990,66,1.4],[1.7045,-74,1.6],[1.7088,-61,1.3],[1.7150,64,1.5],[1.7230,27,1.2],[1.7310,-42,1.5],[1.7395,72,1.6],[1.7470,31,1.3],[1.7560,60,1.4],[1.7640,92,1.5]])stage.event('fire',40,q,x,{until:90,size:s});
