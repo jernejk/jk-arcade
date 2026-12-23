@@ -12,7 +12,8 @@ test('Wakanda’s distant pods drop into the valley before its defense line give
  const pods=find('Descending Outrider drop capsule'),ranks=find('Wakandan spear file');
  const heroes=[...find('Panther leading the defense'),...find('Dora Milaje with spear')];
  assert.equal(pods.length,3);
- assert.equal(ranks.length,3);
+ assert.equal(ranks.length,1);
+ assert.ok(ranks[0].isInstancedMesh);
  assert.equal(heroes.length,2);
  pose(.50);assert.ok(pods.every(p=>!p.parent.visible)&&heroes.every(h=>!h.parent.visible));
  pose(.548);
@@ -21,6 +22,8 @@ test('Wakanda’s distant pods drop into the valley before its defense line give
  pose(.567);
  assert.ok(pods.every((p,i)=>p.position.y<high[i]));
  pose(.59);
+ assert.equal(ranks[0].count,3*7);
+ assert.ok(ranks[0].geometry.index.count/3<=290);
  assert.ok(pods.every(p=>p.position.y===0));
  assert.ok(heroes.every(h=>h.visible&&h.parent.visible)&&ranks.every(r=>r.parent.visible));
  assert.ok(find('Six-limbed Outrider').some(h=>h.visible));

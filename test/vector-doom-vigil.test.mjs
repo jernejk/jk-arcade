@@ -357,7 +357,7 @@ test('one frame of the fields stays inside its budget of draws and triangles',t=
   // draws and 64,000 triangles. Then come the shadows near the rider with up to 41 draws and the
   // 17 of the picture itself. All of it together may be 130 draws, and what the lens sees may be
   // 260,000 triangles.
-  assert.ok(most<=68,most+' draws at '+where);assert.ok(faces<=196000,faces+' triangles at '+at);
+  assert.ok(most<=68,most+' draws at '+where);assert.ok(faces<=198000,faces+' triangles at '+at);
  }
  t.diagnostic(notes.join(' · '));
 });

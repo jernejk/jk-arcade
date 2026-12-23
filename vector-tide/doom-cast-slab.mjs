@@ -1,7 +1,8 @@
-import {DynamicDrawUsage,Sphere} from './three.mjs';
 import {Section,TAU} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
 import {carve,disc,limb,oval} from './doom-cast-forms.mjs';
+import {sway} from './meadow.mjs';
+import {unmake} from './unmake.mjs';
 
 const sides=[-1,1],ink=0x271b32,rock=0x513c56,copper=0xbd7258;
 const ember='#ff9e72',rose='#ff759c',scarlet=0xe33248,wine=0x91203f;
@@ -52,7 +53,7 @@ function shelf(k,stage){
  k.faces(stage,s);
 }
 
-function vision(k,stage){
+function vision(k,stage,wind){
  // Head to the left, heels still on the rock. The cape drapes down from
  // the near shoulder over the broken edge of the ledge.
  const s=new Section(),base=new Section();
@@ -76,17 +77,19 @@ function vision(k,stage){
  }
  // Folds under Vision's head stay put as the last supporting hand dissolves.
  oval(base,0x986054,-6.12,.64,8.84,3.12,1.01,2.61,8);
- const fold=i=>{
+ const cloth=new Section(),fold=i=>{
   const x=-7.24+i*1.27,z=13.13-.1*Math.abs(x),depth=1.45+.67*Math.cos(i*.67);
   return [[x-.49,x< -3?1.37:.95,8.27],[x,.16,z],[x+.17,-depth,z+.4+.18*Math.sin(i+1)]];
  };
  for(let i=0;i<9;i++){
   const [a,b,c]=fold(i),[d,e,f]=fold(i+1);
-  base.face(i%2?gold:0xc57953,a,b,e,d);
-  base.face(i%2?0xe6a261:0xc98665,b,c,f,e);
-  base.beam(ember,c,f,.09);
+  cloth.face(i%2?gold:0xc57953,a,b,e,d);
+  cloth.face(i%2?0xe6a261:0xc98665,b,c,f,e);
+  cloth.beam(ember,c,f,.09);
  }
  k.faces(k.node(stage,0,1,0),base);
+ const cape=k.actor(stage,'Gold folds over the ledge',0,1,0,cloth);
+ const folds=cape.children.map(mesh=>sway(mesh,{from:[0,.25,12.6],to:[0,-1.9,13.1],wind,ripple:.22,beat:1.32}));
  const body=k.actor(stage,'vision',0,1,0,s);
  const mask=new Section();
  carve(mask,[0x8c3253,0xd75d70,0xc7425b,0xa03752],[
@@ -102,10 +105,12 @@ function vision(k,stage){
  disc(mask,ink,0,.81,1.38,.31,.38,6);
  const head=k.actor(body,'Vision, resting',-6.17,5.34,9.09,mask);
  head.rotation.set(-.41,.09,1.23);
- return angle=>{
+ return (angle,t,power)=>{
   const c=Math.cos(angle),q=Math.sin(angle);
+  for(const fold of folds)fold.set(t,power);
+  body.scale.y=1+.008*Math.sin(t*1.19);
   body.rotation.z=angle;
-  body.position.set(hips[0]*(1-c)+hips[1]*q,1+hips[1]*(1-c)-hips[0]*q,0);
+  body.position.set(hips[0]*(1-c)+hips[1]*body.scale.y*q,1+hips[1]*(1-c*body.scale.y)-hips[0]*q,0);
  };
 }
 
@@ -146,8 +151,8 @@ function wanda(k,stage){
   }
  }
  s.drum(skin,-3.61,9.37,6.99,.92,.86,1.92,7);
- const body=k.actor(group,'Wanda cradles Vision',0,0,0,s);
- const f=new Section();
+ k.actor(group,'Wanda cradles Vision',0,0,0,s);
+ const f=new Section(),locks=new Section();
  carve(f,[0xf78f78,skin,skin],[
   [.07,.73,.85,.97],[1.12,1.62,1.44,.71],[2.46,1.82,1.6,.48],[3.31,1.46,1.17,.11]
  ],10);
@@ -159,7 +164,7 @@ function wanda(k,stage){
   f.beam(0xa63f42,[d*.47,.78,2.12],[0,.84,2.19],.097);
   for(let j=0;j<3;j++){
    const x=d*(1.54+j*.24),h=2.74-j*.38,z=.97-j*.68;
-   carve(f,[0x702541,hair,j%2?wine:0xc24d43],[
+   carve(locks,[0x702541,hair,j%2?wine:0xc24d43],[
     [-1.96-j*.64,.24,.23,z+.17,x+d*.57],[-.6,.69,.75,z,x+d*.31],
     [h,.79,.83,z,x],[3.58,.76,.84,z-.19,d*.99]
    ],5);
@@ -167,51 +172,8 @@ function wanda(k,stage){
   f.beam(0xdd5c48,[d*.3,3.85,1.16],[d*1.53,2.79,1.82],.41);
  }
  const head=k.actor(group,'The last look',-3.64,9.66,7.18,f);
- return {group,head,body};
-}
-
-// Each face starts at its own point on the sculpture. Separate it there,
-// rotate and carry it downwind while the undisturbed faces stay in place.
-// Store the source vertices once so seeking backward restores the embrace.
-function ashes(mesh){
- const {geometry}=mesh,position=geometry.attributes.position;
- const color=geometry.attributes.color,palette=color.array.slice();
- const rest=position.array.slice(),index=geometry.index.array,fragments=[];
- let seed=861;
- const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<index.length;){
-  const off=index[i]*3,n=index[i+3]===index[i]?4:3;
-  let x=0,y=0,z=0;
-  for(let j=off;j<off+3*n;j+=3){x+=rest[j];y+=rest[j+1];z+=rest[j+2]}
-  x/=n;y/=n;z/=n;
-  const delay=.035+.35*random()+.4*Math.max(0,Math.min(1,(9-x+z)/23));
-  fragments.push({off,n,x,y,z,delay,dx:12+19*random(),dy:2+7*random(),dz:11*(random()-.21),spin:random()*17-8,heat:random()**3});
-  i+=n===4?6:3;
- }
- position.setUsage(DynamicDrawUsage);color.setUsage(DynamicDrawUsage);
- geometry.boundingSphere=new Sphere(v(0,8,7),43);
- let previous=0;
- return (t,ease)=>{
-  if(t===previous)return;
-  previous=t;
-  if(!t){position.array.set(rest);color.array.set(palette)}
-  else for(const {off,n,x,y,z,delay,dx,dy,dz,spin,heat} of fragments){
-   const u=Math.max(0,t-delay),q=ease(u/.23);
-   const tint=q*heat;
-   const scale=(1-.84*q)*(1-ease((u-.26)/.58));
-   const a=Math.cos(spin*u)*scale,b=Math.sin(spin*u)*scale;
-   for(let j=off;j<off+3*n;j+=3){
-    color.array[j]=palette[j]+tint;
-    color.array[j+1]=palette[j+1]+tint*.37;
-    color.array[j+2]=palette[j+2]+tint*.22;
-    const rx=rest[j]-x,ry=rest[j+1]-y;
-    position.array[j]=x+u*dx+rx*a-ry*b;
-    position.array[j+1]=y+u*(dy+2.4*Math.sin(spin*u))+rx*b+ry*a;
-    position.array[j+2]=z+u*dz+(rest[j+2]-z)*scale;
-   }
-  }
-  position.needsUpdate=true;color.needsUpdate=true;
- };
+ const strands=k.actor(head,'Loose hair',0,0,0,locks);
+ return {group,head,strands};
 }
 
 export function suspendedSlab(k,base,m){
@@ -222,15 +184,24 @@ export function suspendedSlab(k,base,m){
  // contact points and the level of the ledge remain invariant.
  const pair=k.node(stage,0,-.23,-1.61,'The vigil');
  pair.scale.setScalar(1.23);
- const settle=vision(k,pair);
- const {group,head,body}=wanda(k,pair);
- const dissolve=[...head.children,...body.children].map(ashes);
- return (p,smooth)=>{
+ // Both shaders take their wind in world space. Follow the lip of the shelf.
+ pair.updateWorldMatrix(true,false);
+ const wind=v(1,0,0).transformDirection(pair.matrixWorld);
+ const settle=vision(k,pair,wind.clone().multiplyScalar(.53).toArray());
+ const {group,head,strands}=wanda(k,pair);
+ const hairWind=wind.clone().multiplyScalar(.72).toArray();
+ const locks=strands.children.map(mesh=>sway(mesh,{from:[0,1.2,1],to:[0,-2.2,-1.2],wind:hairWind,ripple:.16,beat:1.05}));
+ const dissolve=unmake(group,{wind:wind.multiplyScalar(24).add(v(0,8,0)).toArray(),
+  flakes:1900,crumb:.72,size:.56,ember:'#ff6350',rough:.32,life:.5,swirl:2.8});
+ return (p,smooth,t=0)=>{
   pair.visible=p>=.593&&p<.919;
   const u=Math.max(0,(p-(m.slab-.022))/.014);
+  const power=t===0?0:1-smooth(u/1.65);
   head.rotation.set(.11+.26*smooth((p-(m.slab-.046))/.026),-.4,.14);
-  settle(.33*smooth((u-.68)/.33));
+  settle(.33*smooth((u-.68)/.33),t,power);
+  group.scale.y=1+.008*power*Math.sin(t*1.43);
+  for(const lock of locks)lock.set(t,power);
   group.visible=u<1.65;
-  if(group.visible)for(const update of dissolve)update(u,smooth);
+  dissolve.set(u/1.65,t);
  };
 }

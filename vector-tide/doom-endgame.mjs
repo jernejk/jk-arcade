@@ -414,11 +414,7 @@ function armoredGauntlet(k,g,name,x,y,z,scale=1,stones){
 // sees a Director shot. Five of them hold the gate, and the Ferrylights run out
 // between them (see `relief` in war-scenes.mjs).
 function reinforcements(k,bank,{stage,ground,facing}){
- const rank=new Section();
- for(const [x,z,s] of [[-7,2,.83],[-3.7,4,.94],[.3,6,1.14],[4,3,.95],[7,1,.91]]){
-  const v=(dx,y,dz=0)=>[x+dx*s,y*s,z+dz];
-  spearGuard(rank,v);
- }
+ const posts=[[-7,2,.83],[-3.7,4,.94],[.3,6,1.14],[4,3,.95],[7,1,.91]];
  // The passing sites never overlap. Reuse the rig and move it only in
  // the interval between waves, keeping a seek independent of frame time.
  // The second one opens on the right: the sky on the left belongs to the
@@ -438,7 +434,8 @@ function reinforcements(k,bank,{stage,ground,facing}){
  const gate=corona(1/lip,{mouth:lip,name:'Reinforcement portal'}),warmth=spot('#ffae55',84,g);
  gate.mesh.position.z=.05;gate.mesh.userData.opticalOnly=true;gate.mesh.raycast=()=>{};
  opening.add(gate.mesh);
- const squad=k.actor(g,'Vanguard through the breach',0,0,0,rank);
+ const squad=spearGuard(g,posts.length,{name:'Vanguard through the breach',cloth:[0x302336],tabards:[0xc36c45]});
+ squad.mesh.scale.setScalar(1.12);
  return (t,p,S)=>{
   // The last wave leaves on the cut to the flight, not during it.
   const wave=waves.find(({begin,at})=>p>begin-.015&&p<Math.min(at+.021,1.721));
@@ -452,9 +449,18 @@ function reinforcements(k,bank,{stage,ground,facing}){
   land.set(t,S,ramp(open,0,.9));
   gate.set(t,open);
   opening.localToWorld(warmth.position.set(0,-.1,.4));warmth.power=2.3*open;
-  squad.visible=p>begin+.009;
-  squad.scale.setScalar(.03+1.09*ramp(p,begin+.009,begin+.014));
-  squad.quaternion.copy(slope);
+  squad.mesh.quaternion.copy(slope);
+  squad.begin();
+  for(let i=0;i<posts.length;i++){
+   const [x,z,size]=posts[i],start=begin+.009+.001*Math.abs(i-2);
+   if(p<start)continue;
+   // Step through the surface at full size. It hides the first stride.
+   const stop=start+.006+z*.0015,left=(z+2)*(1-ramp(p,start,stop));
+   squad.at.position.set(x,0,z-left);squad.at.scale.setScalar(size*6.37/1.8);
+   if(left>0)squad.march(i,left);
+   else squad.put(i,'stand',0,'stand',squad.beat('stand',t),ramp(p,stop,stop+.004));
+  }
+  squad.end();
  };
 }
 

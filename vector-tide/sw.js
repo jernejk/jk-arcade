@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '581c52fa78d0dc09ebbaa57f'
+const appVersion = '9e86df0b5a959a306bc3dfd2'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -466,7 +466,7 @@ const appHashes = {
   "city-bridges.mjs": "8e4fb9a82cbc94dda231cc3d0f1af9be",
   "city-brisbane.mjs": "04f8756e2431a11b095ff0d0543def5e",
   "city-celje-streets.mjs": "4643427074b5190ce72058460f276c8f",
-  "city-celje.mjs": "68ab7c0392ae447fe533d517623ab1ee",
+  "city-celje.mjs": "01baccc82576c58cfdff02c4a1182700",
   "city-chermside-big.mjs": "55d7dde9909fda02632aa169b137cd22",
   "city-chermside-bombs.mjs": "03674bddb85cbdbb1a5914f4f39a8222",
   "city-chermside-bus.mjs": "df30d0ff3b2af1833c36f66f7f24f52d",
@@ -569,14 +569,14 @@ const appHashes = {
   "doom-ascent.mjs": "2b1153b90c1e0df4c05d1848c879e4f9",
   "doom-battleworld-assembly.mjs": "0c7c33ef82c8250569252990e692c21a",
   "doom-cast-forms.mjs": "ef9ff8d8990fce9e245f5c6d85b12c79",
-  "doom-cast-slab.mjs": "92854c1f0b00847a3043329941c56069",
+  "doom-cast-slab.mjs": "93f20622ba9ff910c39108cf2ecd597e",
   "doom-cavern.mjs": "34779a769e8c599ee1289abde5b18058",
-  "doom-characters.mjs": "69bed79b708d691a50425881258ded1b",
+  "doom-characters.mjs": "b09460ff3cda4c8461508498be7769b6",
   "doom-detour.mjs": "25cedd1cfa3044eda64d8785b8417b42",
   "doom-distant-battle.mjs": "7d3cfa9843dca99726b7e0844dc622bb",
   "doom-drive.mjs": "4055b678dceb8553417ec71cda79ad5b",
   "doom-effects.mjs": "46d595dafca3c0bf481e4f9b9d6721ce",
-  "doom-endgame.mjs": "0aae8f3f83d90ee56ffd95f6ff3a257c",
+  "doom-endgame.mjs": "2a0bf170276b3ec6e468a92a7ce425a4",
   "doom-enemy-wave.mjs": "e4208f316349c8c43050656101c279c8",
   "doom-funeral.mjs": "a0ee2f903c7b125e85e4a54f65efb1c8",
   "doom-heist-flight.mjs": "999234cdabc8973f8604849571918992",
@@ -597,9 +597,9 @@ const appHashes = {
   "doom-throne-finale.mjs": "5e3ef2837bbfed3d7abb33da2d2ff5d1",
   "doom-valley.mjs": "2eb715012e530abddfa33c58cb70aa20",
   "doom-van.mjs": "83c2202ffe4f0f209833980ed7bf5368",
-  "doom-vanguard.mjs": "0d6a9e3143608ebac1653c831c8c5675",
+  "doom-vanguard.mjs": "236573270f0fdcd014b840a0a51aaeca",
   "doom-visit.mjs": "0690eb36ada07453293bbb39279308e5",
-  "doom-wakanda-invasion.mjs": "d3d0a1aca149578263134ef96b76894e",
+  "doom-wakanda-invasion.mjs": "b38d4cc5811030094230d0ff4e8feafd",
   "doom-wayside.mjs": "bd9282408b1c9db9389146afcce1832d",
   "doom-weather.mjs": "671186f637e3cb188139b6ca842048df",
   "exo-2-LICENSE.txt": "7644b74e07215f62af4ebbfcf2b0f06a",
@@ -836,7 +836,7 @@ const appHashes = {
   "wild-shapes.mjs": "7a26ea3056cd34b9cdd4db58223fc614",
   "wild-stone.mjs": "8429341e52e3730434098c87983a2e55",
   "wild.mjs": "a995e6e8ab8d3362b195f267bccc3fb9",
-  "world-doom.mjs": "a2102ba9a50c59dfc16e12a917a5e156",
+  "world-doom.mjs": "726e3228c3b09914ba58edec07349bfb",
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "52a781825419a282f292b4abea3bb073"
 }

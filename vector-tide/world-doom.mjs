@@ -265,7 +265,7 @@ export function highwayToDoom(context,spoilers=false){
    city(t,p);lift(t,p);hills.update(t,p);
    if(mineLayer.visible){mine(t,p);exit(t,p);}
    returning(t,absolute<1?p:0);places(t,p);
-   gesture(absolute<1?p:0,m,smooth);dissolve(absolute<1?p:0,smooth);pulse(absolute<1?p:0,t!==0);
+   gesture(absolute<1?p:0,m,smooth,t);dissolve(absolute<1?p:0,smooth,t);pulse(absolute<1?p:0,t!==0);
    if(p>.41&&p<.72)for(const far of beyond)far.visible=false;
   }
   grade(absolute>=2?1:p,t!==0,absolute);
