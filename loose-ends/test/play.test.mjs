@@ -182,6 +182,15 @@ for (const engine of engines) {
     await page.keyboard.press('Escape');
     await view(page, 'home');
     assert.deepEqual((await stored(page)).open['burger-1'].h, 1, 'a hint that was used is remembered');
+    // With a button in focus the keys still pick and pull, and say which cord it is.
+    await open(page, 'burger-0');
+    await calm(page);
+    await page.focus('#hint');
+    await page.keyboard.press('n');
+    assert.match(await page.textContent('#speak'), /^\S.* cord(, tied to .+)?\. (A spool is waiting|It would go on a peg)\.$/);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => __looseEnds.play.knot.log.length === 1);
+    assert.deepEqual(await page.evaluate(() => [__looseEnds.play.hints, document.querySelector('#hint').classList.contains('busy')]), [0, false]);
   });
 
   test(engine + ' · with every peg taken there is always a way back', options, async t => {
@@ -542,6 +551,8 @@ for (const engine of engines) {
     await page.getByRole('button', {name: 'Keep everything'}).tap();
     assert.equal(Object.keys((await stored(page)).done).length, 6);
     await page.getByRole('button', {name: 'Start over'}).tap();
+    // Read aloud, the question on top has a name of its own.
+    assert.equal(await page.getByRole('dialog', {name: 'Start over?', exact: true}).count(), 1);
     await page.locator('dialog[open]', {hasText: 'can’t be undone'}).getByRole('button', {name: 'Start over'}).tap();
     await page.waitForFunction(() => globalThis.__looseEnds?.play?.job?.id === 'teapot-0' && !Object.keys(__looseEnds.data.done).length);
     await view(page, 'play');
@@ -579,6 +590,93 @@ for (const engine of engines) {
     assert.deepEqual((await stored(page)).open, {});
   });
 
+  test(engine + ' · two windows of the same basket, and one that ends in the air', options, async t => {
+    const {page, context, base} = await session(t, engine, {save: veteran(3, {trip: {seed: 'k3j9x0', n: 0, steps: 10, score: 0, log: ''}})});
+    const other = await context.newPage(), errors = [], carryOn = async p => { await p.tap('#basket'); await p.locator('dialog[open]').getByRole('button', {name: 'Carry on'}).tap(); await view(p, 'play'); };
+    other.on('pageerror', e => errors.push(e.message));
+    await other.goto(base + 'loose-ends/?debug');
+    await ready(other);
+    await carryOn(other);
+    await page.bringToFront();
+    await carryOn(page);
+    const cords = (await state(page)).left;
+    await undo(page);
+    await page.waitForFunction(() => __looseEnds.data.trip?.n === 1 && __looseEnds.view === 'play' && !__looseEnds.moving && __looseEnds.play.knot.left > 0);
+    // The window behind puts its own figure away, and nothing it did is counted.
+    await other.bringToFront();
+    await view(other, 'home');
+    assert.deepEqual((({n, score, log}) => [n, score, log])((await stored(other)).trip), [1, cords, '']);
+    // Before it has drawn a single picture again, it doesn't take a cord either.
+    await carryOn(other);
+    assert.equal(await other.textContent('#state'), 'Basket · 2');
+    const refused = await other.evaluate(() => { const {data, play} = __looseEnds, {trip} = data; data.trip = null; const r = play.pull(play.knot.moves()[0]); const left = play.knot.log.length; data.trip = trip; return [r === undefined, left]; });
+    assert.deepEqual(refused, [true, 0]);
+    await view(other, 'home');
+    // The last cord of a figure still flies when the basket is finished: every cord counts once.
+    await page.bringToFront();
+    await undo(page, 3);
+    const more = await page.evaluate(async () => {
+      const {Quick, solve} = await import('./solver.js'), {play} = __looseEnds, {knot} = play, q = new Quick(knot).match(knot);
+      for (const u of solve(q, 400000).path) play.pull(q.units[u][0]);
+      document.querySelector('#gear-play').click();
+      return [knot.left, knot.cords.length];
+    });
+    assert.equal(more[0], 0);
+    await page.getByRole('button', {name: 'Finish this basket'}).tap();
+    await view(page, 'done');
+    assert.equal(+await page.textContent('#score'), cords + more[1]);
+    await page.waitForTimeout(1500);
+    assert.deepEqual([await page.evaluate(() => __looseEnds.view), (await stored(page)).basket], ['done', {best: cords + more[1], figures: 2, runs: 1}]);
+    await other.close();
+    assert.deepEqual(errors, []);
+  });
+
+  test(engine + ' · what shines can go, what flew back stays gone, and a late hint keeps quiet', options, async t => {
+    const {page} = await session(t, engine, {save: veteran(0, {open: {'cake-0': {log: '', h: 2, b: 1}}})});
+    // After every cord of the way out, the tips that shine are the cords that can go.
+    await open(page, 'duck-0');
+    const wrong = await page.evaluate(async () => {
+      const {Quick, solve} = await import('./solver.js'), {play} = __looseEnds, {knot} = play, bad = [], look = () => knot.cords.forEach((_, i) => { if (!!play.show.shiny[i] !== knot.check(i).ok) bad.push([knot.log.length, i]); });
+      play.shine = 'always';
+      play.shiny();
+      look();
+      for (const i of [9, 14]) if (play.pull(i)?.ok) look();
+      const q = new Quick(knot).match(knot);
+      for (const u of solve(q, 400000).path.slice(0, -1)) { play.pull(q.units[u][0]); look(); }
+      return bad;
+    });
+    assert.deepEqual(wrong, []);
+    // Off, back, and off again before it has landed: it is gone, and so is its picture.
+    await open(page, 'teapot-0');
+    await calm(page);
+    const ghosts = await page.evaluate(async () => {
+      const {play} = __looseEnds, {knot, show} = play, wait = seconds => { for (let n = 0; n < seconds * 60; n++) play.step(1 / 60); }, out = [];
+      for (const i of [8, ...knot.moves()].filter(i => knot.check(i).ok).slice(0, 3)) {
+        play.pull(i); wait(3); play.back(); wait(.1); play.pull(i); wait(3);
+        out.push([knot.alive[i], show.there[i]]);
+        play.back(); wait(3);
+        out.push([knot.alive[i], show.there[i]]);
+      }
+      return out;
+    });
+    assert.deepEqual(ghosts, Array.from({length: ghosts.length / 2}, () => [[0, false], [1, true]]).flat());
+    // Somebody who asks for a hint and then pulls has not been helped.
+    const asked = await page.evaluate(() => { const {play} = __looseEnds, button = document.querySelector('#hint'); play.hints = 0; button.click(); const busy = button.classList.contains('busy'); play.pull(play.knot.moves()[0]); return [busy, button.classList.contains('busy'), play.waiting]; });
+    assert.deepEqual(asked, [true, false, null]);
+    await page.waitForTimeout(400);
+    assert.deepEqual(await page.evaluate(() => [__looseEnds.play.hints, __looseEnds.play.hinted]), [0, null]);
+    // Hints and steps back from before the first cord are remembered, and a knot that was saved undone starts over.
+    await open(page, 'cake-0');
+    assert.deepEqual(await page.evaluate(() => [__looseEnds.play.hints, __looseEnds.play.backs]), [2, 1]);
+    const whole = await page.evaluate(async () => { const {Quick, solve} = await import('./solver.js'), {play, data} = __looseEnds, q = new Quick(play.knot).match(play.knot), log = solve(q, 400000).path.map(u => q.units[u][0].toString(36)).join(''); data.open['burger-0'] = {log, h: 0, b: 0}; const {knot} = play, all = knot.cords.length; return [log.length, all]; });
+    assert.ok(whole[0] > 5);
+    await page.evaluate(() => { const {data} = __looseEnds; data.open['cake-0'] = {...data.open['burger-0']}; delete data.open['burger-0']; });
+    await page.tap('#leave');
+    await view(page, 'home');
+    await open(page, 'cake-0');
+    assert.deepEqual(await page.evaluate(() => { const {knot} = __looseEnds.play; return [knot.log.length, knot.left === knot.cords.length, __looseEnds.play.stuckNow]; }), [0, true, false]);
+  });
+
   test(engine + ' · the graphics card forgets everything, on the shelves and in the middle of a knot', options, async t => {
     const {page} = await session(t, engine, {save: veteran(4)});
     await view(page, 'home');
@@ -604,8 +702,12 @@ for (const engine of engines) {
     const [error, after] = await colours();
     assert.ok(error === 0 && Math.abs(after - before) < before * .15, `${before} colours before and ${after} after`);
     assert.equal((await state(page)).left, 9);
+    // Once more while the glaze rises: it goes on to the top.
     await undo(page);
+    await page.waitForFunction(() => __looseEnds.play.show.flood?.t > .2);
+    await lose();
     await view(page, 'done');
+    assert.ok(await page.evaluate(() => { const {show} = __looseEnds.play; return show.level > show.figure.top; }), 'glazed all over');
     await page.locator('#row .plate', {hasText: 'Shelves'}).tap();
     await view(page, 'home');
   });

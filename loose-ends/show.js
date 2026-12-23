@@ -13,7 +13,7 @@ const inOut = t => mix(glide(t), ease.both(t), .45);
 
 export class Show {
   constructor(stage, rack, kinds) {
-    Object.assign(this, {stage, rack, kinds, now: 0, clock: new Timeline(), flights: [], spare: [], calm: false, level: -9, dirty: true, wish: null, beads: null, onsound: null, onland: null});
+    Object.assign(this, {stage, rack, kinds, now: 0, clock: new Timeline(), flights: [], spare: [], calm: false, level: -9, dirty: true, wish: null, beads: null, flood: null, onsound: null, onland: null});
     this.glow = new Float32Array(64); this.lit = new Float32Array(64); this.tip = new Float32Array(64); this.shiny = new Float32Array(64); this.cut = new Float32Array(64).fill(1e6); this.grow = null;
   }
   // ---------------------------------------------------------------- a new knot
@@ -80,6 +80,8 @@ export class Show {
     rope(list, (s, into) => route.at(tail + s, into), 0, this.data ??= new Float32Array(MOST * (SIDES + 1) * ROPE), null, 0);
     this.stage.bend(f.mesh, this.data, n * (SIDES + 1) * ROPE, (n - 1) * SIDES * 6);
   }
+  // A cord that sets off while it still slides back into its place: only the new way counts.
+  recall(i) { this.flights = this.flights.filter(f => { if (f.cord !== i) return true; this.spare.push(f.mesh); return false; }); }
   toSpool(s, place, i) { return onSpool(this.stage, () => ({m: this.rack.modelOf(s), w: s.big}), place, this.fat(i)); }
   toPeg(peg, i) { return onPeg(this.stage, () => ({m: this.rack.hankModel(peg)}), this.fat(i)); }
   offBody(i, after, more) {
@@ -105,6 +107,7 @@ export class Show {
     if (from < 0) {
       const land = Math.max(now + wait + FLY, (s.ready ?? 0) + .35, (s.last ?? 0) + .1);
       s.last = land;
+      this.recall(i);
       this.there[i] = false; this.paint();
       this.leave(i);
       this.offBody(i, this.toSpool(s, place, i), {start: wait, time: land - now - wait, melt: true, done: () => this.wound(s, wide)});
@@ -124,6 +127,7 @@ export class Show {
   toHang({cord, peg}, wait) {
     const busy = this.rack.hung.find(h => h.peg === peg && h.leaving), land = Math.max(this.now + wait + FLY, busy ? this.now + 1.5 : 0), h = this.hang(cord, peg);
     h.here = false; h.landing = land;
+    this.recall(cord);
     this.there[cord] = false; this.leave(cord); this.paint();
     this.offBody(cord, this.toPeg(peg, cord), {start: wait, time: land - this.now - wait, done: () => { h.here = true; h.speed = 2.6; this.sound('peg', {peg}); }});
     this.sound('slide', {cord, time: land - this.now, to: 'peg'});
@@ -154,7 +158,7 @@ export class Show {
   places() { const {knot} = this, list = new Map(); for (const s of knot.spools) if (s) { let n = 0; for (const i of s.on) { list.set(i, {spool: s.n, place: n}); n += knot.size(i); } } knot.pegs.forEach((i, peg) => { if (i >= 0) list.set(i, {peg}); }); return list; }
   // `before`: the places from before the rules went back. Full spools that had left come in again from where they went.
   undo(before, all) {
-    const old = new Map(this.rack.spools.map(s => [s.n, s]));
+    const {knot} = this, old = new Map(this.rack.spools.map(s => [s.n, s]));
     this.clear();
     this.sync();
     for (const s of this.rack.spools) { const was = old.get(s.n); if (was && !was.gone) Object.assign(s, {x: was.x, z: was.z, big: was.big, ball: was.ball}); else if (s.seat < this.rack.open) Object.assign(s, {x: -this.rack.wide / 2 - 1.4, big: .6}); }
@@ -166,8 +170,8 @@ export class Show {
       const s = was.spool === undefined ? null : this.view(was.spool), from = was.spool === undefined ? this.toPeg(was.peg, i) : s ? this.toSpool(s, was.place, i) : null;
       if (!from || this.calm) continue;
       const start = .05 * n++, more = {start, time: BACK, back: true, melt: was.spool !== undefined};
-      if (!is) { this.there[i] = false; this.offBody(i, from, {...more, done: () => { this.there[i] = true; this.paint(); this.sound('back'); }}); }
-      else if (is.peg !== undefined && was.spool !== undefined) { const h = this.rack.hung.find(h => h.cord === i); h.here = false; this.offPeg(i, is.peg, from, {...more, done: () => { h.here = true; h.speed = 2; }}); }
+      if (!is) { this.there[i] = false; this.offBody(i, from, {...more, done: () => { this.there[i] = !!knot.alive[i]; this.paint(); this.sound('back'); }}); }
+      else if (is.peg !== undefined && was.spool !== undefined) { const h = this.rack.hung.find(h => h.cord === i); h.here = false; h.landing = this.now + start + BACK; this.offPeg(i, is.peg, from, {...more, done: () => { h.here = true; h.speed = 2; }}); }
     }
     if (n) this.sound('rewind');
     this.paint();
@@ -177,7 +181,7 @@ export class Show {
   bump(i, gap, by, note) {
     if (this.flights.some(f => f.cord === i)) return;
     const track = this.lane(i), first = onBody(track, this.stage), route = new Route([first]), room = clamp(gap, .12, track.total - track.length), time = this.calm ? .3 : .22 + Math.min(.5, room * .085);
-    const f = this.send(i, [first], {from: track.length, to: track.length, time: time * 2.1, done: () => { this.there[i] = true; this.paint(); }});
+    const f = this.send(i, [first], {from: track.length, to: track.length, time: time * 2.1, done: () => { this.there[i] = !!this.knot.alive[i]; this.paint(); }});
     f.route = route;
     f.knock = {room, hit: false, by, note, time};
     this.there[i] = false; this.paint();
@@ -266,12 +270,14 @@ export class Show {
     this.dirty = true;
   }
   // ---------------------------------------------------------------- the end
-  glaze(seconds = 1.9) { const top = this.figure.top + .9; this.level = -.6; return this.clock.tween(seconds, t => { this.level = mix(-.6, top, t); this.dirty = true; }, {curve: t => mix(t, ease.both(t), .5)}); }
+  // It rises on its own clock, so a new display can carry on with it: see remake() in play.js.
+  glaze(seconds = 1.9) { this.level = -.6; return new Promise(done => { this.flood = {t: 0, seconds, done}; }); }
   // ---------------------------------------------------------------- time
   step(dt) {
     this.now += dt;
     this.clock.step(dt);
     if (this.clock.busy) this.dirty = true;
+    if (this.flood) { const f = this.flood, t = f.t = Math.min(1, f.t + dt / f.seconds); this.level = mix(-.6, this.figure.top + .9, mix(t, ease.both(t), .5)); this.dirty = true; if (t === 1) { this.flood = null; f.done(); } }
     for (const f of this.flights.slice()) {
       const t = this.now - f.start;
       this.dirty = true;
@@ -293,7 +299,7 @@ export class Show {
     if (!this.rack.still) this.dirty = true;
     this.rack.step(dt);
   }
-  get busy() { return this.clock.busy || this.flights.length > 0 || !!this.grow; }
+  get busy() { return this.clock.busy || this.flights.length > 0 || !!this.grow || !!this.flood; }
   draw() {
     const {stage, rack, kinds} = this, moving = this.flights.map(f => ({mesh: f.mesh, solo: f.solo, small: 1}));
     if (this.beads) moving.push({...this.beads, model: stage.model});

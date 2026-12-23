@@ -9,10 +9,11 @@ export const WINDINGS = [{name: 'Loose', line: 'To learn it'}, {name: 'Tight', l
 export const DONE = 1, ALONE = 2, STRAIGHT = 4;
 export const buttons = s => (s & 1) + (s >> 1 & 1) + (s >> 2 & 1);
 export const idOf = (on, w) => on + '-' + w;
-export const isKnot = id => { const [, on, w] = /^([a-z]+)-([012])$/.exec(id) ?? []; return !!w && !!thingOf(on); };
+export const isKnot = id => { const [, on, w] = typeof id === 'string' && /^([a-z]+)-([012])$/.exec(id) || []; return !!w && !!thingOf(on); };
 const got = v => { const s = whole(plain(v).s, 1, 7, 0); return s & 1 ? {s} : undefined; };
 const LOG = /^[0-9a-z]{1,40}$/;
-const unfinished = v => { const o = plain(v); return typeof o.log === 'string' && LOG.test(o.log) ? {log: o.log, h: whole(o.h, 0, 999), b: whole(o.b, 0, 9999)} : undefined; };
+// With no cord off it still counts that somebody asked for a hint or went back.
+const unfinished = v => { const o = plain(v), h = whole(o.h, 0, 999), b = whole(o.b, 0, 9999); return typeof o.log === 'string' && (LOG.test(o.log) || !o.log && h + b > 0) ? {log: o.log, h, b} : undefined; };
 const trip = v => { const o = plain(v); return typeof o.seed === 'string' && /^[0-9a-z]{4,12}$/.test(o.seed) ? {seed: o.seed, n: whole(o.n, 0, 9999), steps: whole(o.steps, 0, 99, 10), score: whole(o.score, 0, 99999), log: typeof o.log === 'string' && LOG.test(o.log) ? o.log : ''} : null; };
 
 export function mend(raw) {
@@ -33,7 +34,9 @@ export function mend(raw) {
 }
 // Two open tabs: what was earned adds up, and an unfinished knot belongs to whoever played it last.
 const more = (a, b) => !a || !b ? a ?? b : {s: marks(a.s, b.s)};
-export const RULES = {done: {'*': more}, days: {'*': more}, open: {'*': own}, basket: {best, figures: best, runs: gain}, trip: own, sum: {cords: gain, spools: gain, backs: gain}, told: union};
+// A basket only goes on: to the next figure, or to its end. A window that is behind never brings an older one back.
+export const further = (theirs, mine, was) => !mine || mine.seed !== was?.seed ? mine : theirs?.seed !== mine.seed || theirs.n > mine.n ? theirs : mine;
+export const RULES = {done: {'*': more}, days: {'*': more}, open: {'*': own}, basket: {best, figures: best, runs: gain}, trip: further, sum: {cords: gain, spools: gain, backs: gain}, told: union};
 export const openSave = () => openStore('loose-ends.v2', {mend, rules: RULES, version: 1});
 
 export function totals(data) {

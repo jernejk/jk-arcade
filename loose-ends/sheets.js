@@ -19,8 +19,9 @@ export const sewn = s => h('span', {class: 'got', role: 'img', 'aria-label': man
 export const figure = (on, bare) => { const {shelf, i} = thingOf(on); return h('i', {class: 'hero' + (bare ? ' bare' : ''), 'aria-hidden': 'true', style: `--at:${i};--sheet:url(art/${SHELVES[shelf].id}.webp)`}); };
 
 // Opens a sheet and resolves with the value it was closed with.
+let sheets = 0;
 export function sheet(title, body, {wide = false, firm = false, card = false} = {}) {
-  const dialog = h('dialog', {'aria-labelledby': 'sheet-title'}), inside = typeof body === 'function' ? body(value => dialog.close(value)) : body, name = h('h2', {id: 'sheet-title'}, title);
+  const id = 'sheet-' + ++sheets, dialog = h('dialog', {'aria-labelledby': id}), inside = typeof body === 'function' ? body(value => dialog.close(value)) : body, name = h('h2', {id}, title);
   const shut = h('button', {class: 'round shut', 'aria-label': 'Close', onclick: () => { hear.tap(); dialog.close(); }, html: '<svg><use href="#i-close"/></svg>'});
   dialog.append(h('div', {class: 'sheet' + (wide ? ' wide' : '') + (card ? ' card' : '')}, card ? [inside[0], name, ...inside.slice(1)] : [h('header', {}, name, shut), inside]));
   return openDialog(dialog, {firm}).finally(() => dialog.remove());
@@ -53,9 +54,9 @@ export function howToPlay() {
   return sheet('How to play', [h('ul', {class: 'rules'},
     row('pull', 'Tap a cord and it slides off the way its arrow points. It needs a clear run to the edge.'),
     row('spool', 'Three cords of a colour fill a spool. Then the next one in line rolls up.'),
-    row('peg', 'No spool for a cord yet? It waits on a peg. Run out of pegs and you’re stuck.'),
+    row('peg', 'No spool for a cord yet? It waits on a peg. With every peg taken, only a cord with a spool waiting can go.'),
     row('turn', 'Drag to turn the figure, pinch to come closer. Hold a cord to see its way out.'),
-    row('', 'Going back is free and never ends. Finish without it, and without a hint, for all three buttons.')),
+    row('', 'Going back is free, except in the basket. Finish without it, and without a hint, for all three buttons.')),
   h('p', {class: 'soft'}, 'On a keyboard: arrows turn, N picks the next free cord, Enter pulls it, Z goes back, H gives a hint.')], {wide: true});
 }
 export function settings({data, save, turn, reset, playing, change}) {

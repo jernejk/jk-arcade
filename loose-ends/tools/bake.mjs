@@ -22,5 +22,12 @@ if (all || want.includes('shelves')) for (const s of SHELVES) await take(s.id + 
 if (all || want.includes('title')) await take('title.webp', 'title');
 if (all || want.includes('cards')) { for (const k of ['bow', 'lock', 'hem', 'thick']) await take(k + '.webp', 'close', k); await take('basket.webp', 'basket'); for (const k of ['pull', 'spool', 'peg', 'turn']) await take(`how-${k}.webp`, 'how', k); }
 if (all || want.includes('icons')) { await take('icon-512.png', 'icon', 512); await take('icon-192.png', 'icon', 192); await take('icon-180.png', 'icon', 180); await take('icon-mask.png', 'icon', 512, .74); }
+// The launcher's cover and banner and the trailer's background.
+if (all || want.includes('cast')) {
+  const at = f => resolve(root, f), row = (list, y, T) => list.map(([on, x, k = 1]) => [on, 'glazed', x, y, T * k]);
+  await take(at('tools/film/art/loose-ends.webp'), 'cast', 1536, 1024, [...row([['castle', 215], ['rocket', 480], ['whale', 760, 1.14], ['clock', 1040], ['cake', 1320, 1.06]], 470, 330), ['teapot', 'wound', 270, 965, 540], ['basket', '', 780, 985, 640], ['hen', 'wound', 1275, 968, 560]], {glow: [.5, .3], shelf: 462});
+  await take(at('art/covers/loose-ends.webp'), 'cast', 960, 600, [...row([['castle', 130], ['rocket', 320], ['whale', 490, 1.1], ['clock', 655], ['cake', 830, 1.06]], 272, 205), ['teapot', 'wound', 165, 575, 340], ['basket', '', 485, 590, 420], ['hen', 'wound', 795, 578, 350]], {shelf: 267});
+  await take(at('art/loose-ends.webp'), 'cast', 1920, 640, [...row([['whale', 960, 1.1], ['rocket', 1170], ['castle', 1370], ['clock', 1570], ['cake', 1775, 1.06]], 290, 235), ['teapot', 'wound', 985, 615, 370], ['basket', '', 1360, 628, 470], ['hen', 'wound', 1735, 618, 390]], {left: .5, glow: [.72, .3], shelf: 285});
+}
 await browser.close();
 server.close();

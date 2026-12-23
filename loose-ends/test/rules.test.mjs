@@ -9,7 +9,7 @@ import {Guide} from '../guide.js';
 import {edges, read, write} from '../level.js';
 import {Body, EDGE, FLAT, Knot, ROOM, STEP, WALL, back} from '../rules.js';
 import {ROPES} from '../ropes.js';
-import {ALONE, DONE, OPENS, RULES, STRAIGHT, WINDINGS, buttons, idOf, isKnot, isOpen, mend, nextKnot, totals} from '../save.js';
+import {ALONE, DONE, OPENS, RULES, STRAIGHT, WINDINGS, buttons, further, idOf, isKnot, isOpen, mend, nextKnot, totals} from '../save.js';
 import {Quick, solve} from '../solver.js';
 import {blend, dayFrom, dayNumber} from '../kit/store.js';
 import {rate, seeded} from '../tools/players.mjs';
@@ -241,6 +241,22 @@ test('the save survives anything', () => {
   assert.deepEqual(mend(JSON.parse(JSON.stringify(good))), good);
   assert.deepEqual(mend({...good, extra: 1}), good);
   assert.deepEqual(['teapot-0', 'dino-2', 'teapot-3', 'dino', 'x-1', ''].map(isKnot), [true, true, false, false, false, false]);
+  // Only text is the name of a knot, whatever it looks like as text.
+  for (const last of [['teapot-0'], {toString: 0}, 0, null, true]) { const data = mend({...good, last}); assert.equal(data.last, ''); assert.ok(nextKnot(data).id); }
+  // A hint before the first cord, or a way back to the start, is not forgotten. Nothing at all is not kept.
+  assert.deepEqual(mend({open: {'pig-1': {log: '', h: 1, b: 0}, 'pig-0': {log: '', h: 0, b: 3}, 'pig-2': {log: '', h: 0, b: 0}}}).open, {'pig-1': {log: '', h: 1, b: 0}, 'pig-0': {log: '', h: 0, b: 3}});
+});
+test('a basket only goes on, whichever window saves last', () => {
+  const was = {seed: 'aaaa11', n: 2, steps: 6, score: 40, log: '1'}, cord = {...was, log: '12'}, next = {...was, n: 3, steps: 8, score: 55, log: ''}, fresh = {seed: 'bbbb22', n: 0, steps: 10, score: 0, log: ''};
+  assert.equal(further(next, cord, was), next, 'a cord more does not undo a whole figure');
+  assert.equal(further(cord, next, was), next);
+  assert.equal(further(null, cord, was), null, 'what has ended stays ended');
+  assert.equal(further(cord, null, was), null);
+  assert.equal(further(fresh, cord, was), fresh);
+  assert.equal(further(cord, fresh, was), fresh);
+  assert.equal(further(null, fresh, null), fresh);
+  const later = {...was, log: '13'};
+  assert.equal(further(cord, later, was), later, 'on the same figure the last one to move counts');
 });
 test('two windows: buttons add up, counts add up, and a finished knot stays finished', () => {
   const was = mend({done: {'teapot-0': {s: DONE}}, sum: {cords: 100, spools: 30, backs: 9}, basket: {best: 50, figures: 2, runs: 2}, open: {'pig-0': {log: '12', h: 0, b: 0}}, told: ['learn']});

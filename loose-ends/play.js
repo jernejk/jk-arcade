@@ -17,7 +17,7 @@ export class Play {
   constructor(stage, kinds) {
     Object.assign(this, {stage, kinds, on: false, job: null, knot: null, fingers: new Map(), pinch: null, hover: -1, picked: -1, peeking: -1, yaw: 0, pitch: .42, zoom: 1, spin: 0, tilt: 0, go: null, rise: 0, jolt: 0, clock: 0, drift: 0, stale: true, hinted: null, waiting: null, still: 0, shine: 'loose', away: 0, risen: false});
     // What main.js wants to hear about.
-    Object.assign(this, {onpull: null, onback: null, ondone: null, onstuck: null, onword: null, onlesson: null});
+    Object.assign(this, {onmove: null, onpull: null, onback: null, ondone: null, onstuck: null, onword: null, onlesson: null, onforget: null});
     this.make();
   }
   make() {
@@ -27,7 +27,19 @@ export class Play {
     this.stage.palette(this.kinds);
   }
   // The graphics card has forgotten everything, or the cords have got other colours.
-  remake(kinds = this.kinds) { this.kinds = kinds; const {level} = this.show, was = this.show.figure; this.make(); if (!was) return; this.places && this.place(this.places); this.show.setFigure(was); this.show.setKnot(this.knot); this.show.level = level; this.shiny(); }
+  // What was on its way has arrived, and a glaze that was rising goes on from where it was.
+  remake(kinds = this.kinds) {
+    this.kinds = kinds;
+    const {level, flood, figure, clock} = this.show;
+    this.make();
+    clock.clear();
+    if (!figure) return;
+    if (this.places) this.place(this.places);
+    this.show.setFigure(figure);
+    this.show.setKnot(this.knot);
+    Object.assign(this.show, {level, flood});
+    this.shiny();
+  }
   // job: {id, on: figure, w: winding, level, log, mode}. Returns when the picture is ready to be shown.
   open(job, {grow = true} = {}) {
     const figure = this.figure?.id === job.on ? this.figure : figureOf(job.on), level = read(job.level, figure.body);
@@ -35,6 +47,8 @@ export class Play {
     Object.assign(this, {job, figure, hinted: null, waiting: null, backs: job.backs ?? 0, hints: job.hints ?? 0, done: false, stuck: false, finished: false, turned: 0, area: null, rise: 0, risen: false, away: 0, asked: 0, hover: -1, picked: -1});
     this.knot = Object.assign(new Knot(figure.body, level), {runs: level.runs});
     for (const i of job.log ?? []) if (!this.knot.pull(i).ok) { this.knot.reset(); break; }
+    // A knot that is already undone starts from the beginning.
+    if (this.knot.done) this.knot.reset();
     this.stuckNow = !this.knot.moves().length;
     this.guide = new Guide(this.knot, [...job.level.way ?? ''].map(c => parseInt(c, 36)));
     Object.assign(this, {yaw: job.yaw ?? -.6, pitch: .44, zoom: 1, spin: 0, tilt: 0, go: null, drift: 0, stale: true});
@@ -62,7 +76,9 @@ export class Play {
     stage.hang(this.away ? {...places.shelf, y: places.shelf.y - this.away * (places.shelf.y + places.shelf.unit * 2.4)} : places.shelf);
     this.show.shelf = this.away < .995;
   }
-  stop() { this.fingers.clear(); this.pinch = null; this.peek(-1); this.guide?.drop(); this.waiting = null; }
+  stop() { this.fingers.clear(); this.pinch = null; this.peek(-1); this.forget(); this.finished = this.stuck = false; }
+  // Whoever asked for a hint has gone on, so the answer is no use any more.
+  forget() { this.guide?.drop(); if (!this.waiting) return; this.waiting = null; this.onforget?.(); }
   get left() { return this.knot.left; }
   // ---------------------------------------------------------------- which cord
   // The cord under a spot of the page: the nearest one that can be seen, up to a fingertip away.
@@ -102,11 +118,12 @@ export class Play {
   gap(i) { const {on} = this.knot.ways[i], k = on.findIndex(t => this.knot.at[t] >= 0 && this.knot.at[t] !== this.knot.cords[i].twin); return k < 0 ? {far: on.length + .6, by: -1} : {far: k + .32, by: this.knot.at[on[k]]}; }
   // ---------------------------------------------------------------- pulling
   pull(i) {
-    if (!this.on || i < 0 || this.done) return;
+    if (!this.on || i < 0 || this.done || this.onmove?.() === false) return;
     const {knot, show} = this, events = [], r = knot.pull(i, events);
     this.peek(-1);
     this.still = 0;
     if (!r.ok) { this.refused(i, r); return r; }
+    this.forget();
     this.unhint();
     this.light(-1);
     show.pull(events);
@@ -135,14 +152,15 @@ export class Play {
     show.undo(before, knot.cords.map((_, i) => i));
     this.backs += n;
     this.stuck = false;
+    this.forget();
     this.unhint();
     this.shiny();
     this.onback?.(n);
     this.stale = true;
     return true;
   }
-  // The tips of cords that are free shine, if you like that.
-  shiny() { const on = this.shine === 'always' || this.shine === 'loose' && this.job.w === 0; this.show.shine(on ? this.knot.cords.map((_, i) => i).filter(i => this.knot.free(i) && !(this.knot.cords[i].lock >= 0 && this.knot.alive[this.knot.cords[i].lock])) : []); }
+  // The tips of cords that can go shine, if you like that.
+  shiny() { const on = this.shine === 'always' || this.shine === 'loose' && this.job.w === 0; this.show.shine(on ? this.knot.cords.map((_, i) => i).filter(i => this.knot.check(i).ok) : []); }
   // ---------------------------------------------------------------- pointing
   light(i) { this.show.light(i < 0 ? [] : this.knot.both(i)); this.show.lightSpools(s => i >= 0 && this.knot.both(i).some(k => { const t = this.knot.spoolFor(k); return t ? t.n === s.n : false; })); }
   // Shows the way out of a cord, and what is in it.
@@ -246,9 +264,9 @@ export class Play {
     if (step) { this.go = null; this.spin = -step[0] * 2.4; this.tilt = -step[1] * 1.8; this.onlesson?.('turn', {}); return true; }
     if (['+', '='].includes(e.key)) { this.wheel(-160); return true; }
     if (e.key === '-') { this.wheel(160); return true; }
-    // N and B go through the cords that nothing holds, Enter pulls.
+    // N and B go through the cords that can go, Enter pulls.
     if (['n', 'N', 'b', 'B'].includes(e.key)) {
-      const list = knot.cords.map((_, i) => i).filter(i => knot.free(i));
+      const list = knot.moves();
       if (!list.length) return true;
       const at = list.indexOf(this.picked), to = list[at < 0 ? 0 : (at + (/n/i.test(e.key) ? 1 : list.length - 1)) % list.length];
       this.unhint();

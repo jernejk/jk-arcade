@@ -138,7 +138,7 @@ async function playKnot(id) {
 }
 async function started(job) {
   await enter(job);
-  if (view !== 'play') return;
+  if (view !== 'play' || overtaken()) return;
   if (play.stuckNow) { dead(); return; }
   if (job.id === 'teapot-0' && !data.told.includes('learn')) { learn(); return; }
   for (const [name, has] of TWIST) if (has(job.level) && first(name)) { hear.card(); await twistCard(name); }
@@ -210,6 +210,7 @@ let holding = 0, rolling = 0;
 // One step back. Kept down, it goes on.
 function back(n = 1) {
   if (moving || view !== 'play' || play.done) return false;
+  if (overtaken()) return handOver();
   const trip = play.job.mode === 'basket' ? data.trip : null, far = Math.min(n, play.knot.log.length, trip ? trip.steps : 1e9);
   if (far < 1) { if (trip && !trip.steps && play.stuckNow) endBasket(); return false; }
   play.back(far);
@@ -241,6 +242,7 @@ function hint() {
 }
 // Nothing can go any more.
 function dead() {
+  if (overtaken()) { handOver(); return; }
   const trip = play.job.mode === 'basket' ? data.trip : null;
   play.stuckNow = true;
   hear.wrong();
@@ -342,8 +344,11 @@ const LETTERS = 'abcdefg';
 function basketJob() {
   const {seed, n, log} = data.trip, order = seeded(seed).shuffle(SHELVES.flatMap(s => s.things)), on = order[n % order.length], rnd = seeded(seed + '.' + n), w = n < 2 ? 0 : n < 6 ? 1 : n % 2 ? 2 : 1;
   const all = [...knots, ...year].filter(l => l.on === on), pool = all.filter(l => l.w === w), level = rnd.pick(pool.length ? pool : all), to = rnd.shuffle([...LETTERS]), other = c => { const low = c.toLowerCase(), t = to[LETTERS.indexOf(low)]; return c === low ? t : t.toUpperCase(); };
-  return {id: 'basket', mode: 'basket', on, w, level: {...level, line: [...level.line].map(other).join(''), cords: level.cords.replace(/([a-gA-G])([0-9a-z]{2}[0-5]+)/g, (_, c, rest) => other(c) + rest)}, name: BODIES[on].name, state: `Basket · ${n + 1}`, wall: linear(wallOf(on)), log: unpack(log)};
+  return {id: 'basket', mode: 'basket', seed, n, on, w, level: {...level, line: [...level.line].map(other).join(''), cords: level.cords.replace(/([a-gA-G])([0-9a-z]{2}[0-5]+)/g, (_, c, rest) => other(c) + rest)}, name: BODIES[on].name, state: `Basket · ${n + 1}`, wall: linear(wallOf(on)), log: unpack(log)};
 }
+// Another window went on with this basket, or ended it. Nothing that happens here would count for it.
+const overtaken = () => view === 'play' && play.job?.mode === 'basket' && !play.done && (data.trip?.seed !== play.job.seed || data.trip.n !== play.job.n);
+function handOver() { if (!moving) { home(); toast('This basket went on in another window.'); } return false; }
 async function basket() {
   if (moving || !await ready()) return;
   const how = await basketCard({best: data.basket.best, trip: data.trip});
@@ -354,13 +359,13 @@ async function basket() {
 }
 // Into the basket with it, and the next one lands on the table.
 async function nextFigure() {
-  const {trip} = data;
   moving = true;
   hear.finish(true);
   await reveal(1);
   count();
-  toast(`${many(trip.score, 'cord')} in the basket · ${MORE} more steps`);
+  if (data.trip) toast(`${many(data.trip.score, 'cord')} in the basket · ${MORE} more steps`);
   await moves.tween(calm.matches ? .2 : .5, t => { play.rise = ease.in(t) * play.figure.reach * 3.4; play.stale = true; });
+  if (!data.trip) { moving = false; handOver(); return; }
   const job = basketJob();
   play.open(job, {grow: false});
   play.shine = data.set.shine;
@@ -373,12 +378,14 @@ async function nextFigure() {
   hear.down();
   moving = false;
   go('play');
+  if (overtaken()) return;
   for (const [name, has] of TWIST) if (has(job.level) && first(name)) { hear.card(); await twistCard(name); }
 }
 async function endBasket() {
   const {trip} = data;
   if (moving || !trip) return;
-  const score = trip.score + play.knot.cords.length - play.left, was = data.basket.best, better = score > was;
+  // A figure that has just come undone is in the score already.
+  const score = trip.score + (play.knot.done ? 0 : play.knot.cords.length - play.left), was = data.basket.best, better = score > was;
   data.basket.best = Math.max(was, score);
   data.basket.figures = Math.max(data.basket.figures, trip.n);
   data.basket.runs++;
@@ -470,11 +477,17 @@ function lesson(what, more = {}) {
     if (pegged && first('peg')) note('No spool wants it yet, so it waits on a peg.', 4.6);
     else if (full && first('full')) note('Three cords fill a spool, and the next one rolls up.', 4.6);
     const free = play.knot.pegs.filter(p => p < 0).length;
-    if (free === 1 && !play.knot.done && first('tight')) note('One peg left! Full pegs mean you’re stuck, but going back is always free.', 6);
+    if (free === 1 && !play.knot.done && first('tight')) note('One peg left! Once they’re all taken, only a cord with a spool waiting can go.', 6);
   } else if (what === 'turn') { if (hand === 'drag' && (play.turned = (play.turned ?? 0) + 1) > 14) { hush(); point(null); lessonAt = 0; } }
   else if (what === 'blocked' && first('blocked')) note('Something’s in its way. Every cord needs a clear run to the edge.', 5);
   else if (what === 'locked') { if (first('locked')) note('It’s locked. Pull the cord with the key first.', 4.5); }
   else if (what === 'full' && first('crowded')) note('Every peg is taken. Only a cord with a spool waiting can go.', 5);
+  // The keys have picked a cord: Enter is for that one now, wherever it was before.
+  else if (what === 'picked') {
+    const {knot, kinds} = play, {i} = more, name = k => kinds[knot.cords[k].kind].name, twin = knot.both(i).find(k => k !== i);
+    canvas.focus({preventScroll: true});
+    say(`${name(i)} cord${twin === undefined ? '' : `, tied to ${name(twin)}`}. ${knot.spoolFor(i) ? 'A spool is waiting' : 'It would go on a peg'}.`);
+  }
   else if (what === 'peek' && first('peek')) note('The beads show its way out.', 3.5);
   else if (what === 'spool' && first('spool')) note('These are the cords for that spool.', 3.5);
 }
@@ -524,7 +537,7 @@ async function openSettings() {
   if (then === 'how') await howToPlay();
   if (then === 'ropes') await ropeRoom({data, save, change});
   if (then === 'again' && view === 'play') again();
-  if (then === 'end' && view === 'play') endBasket();
+  if (then === 'end' && view === 'play' && !overtaken()) endBasket();
 }
 function change(what) {
   if (what === 'ropes') play.remake(kindsOf(data.set.ropes));
@@ -554,6 +567,7 @@ function frame(now) {
   if (!open) { moves.step(dt * hurry); words.step(dt); }
   if (!moves.busy) hurry = 1;
   if (!up) return;
+  if (!open && overtaken()) handOver();
   if (!open) {
     play.show.calm = calm.matches;
     if (holding && view === 'play') { holding += dt; if (holding > .42 + rolling * .15) { rolling++; if (!back()) holding = 0; } }
@@ -587,7 +601,7 @@ async function start() {
     return;
   }
   play = new Play(stage, kindsOf(data.set.ropes));
-  Object.assign(play, {onpull: pulled, onback: () => { play.stuckNow = false; }, ondone: finish, onstuck: dead, onlesson: lesson, onword: name => (name === 'back' ? back() : hint())});
+  Object.assign(play, {onmove: () => !overtaken() || handOver(), onforget: () => $('#hint').classList.remove('busy'), onpull: pulled, onback: () => { play.stuckNow = false; }, ondone: finish, onstuck: dead, onlesson: lesson, onword: name => (name === 'back' ? back() : hint())});
   cabinet = new Cabinet($('#shelves'), {pick, locked});
   labels();
   watchSafeBox(next => { box = next; layout(); });
