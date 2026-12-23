@@ -65,7 +65,7 @@
   margin-inline: .4em;
   min-width: 8.6em;
 }
-.vp-name small { display: block; color: var(--frost); text-transform: uppercase; letter-spacing: .1em; font-size: .7em }
+.vp-name small { display: block; color: var(--frost); text-transform: uppercase; letter-spacing: .1em; font-size: max(11px, .7em) }
 .vp-name strong { display: block; font: var(--title); font-size: 1.42em; margin-top: 4px }
 .vp-hint, .vp-note:not(:empty) {
   position: absolute;

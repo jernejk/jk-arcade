@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '5588fbb879b730fa3649ae49'
+const appVersion = '857c22fb7504fa67b439e21f'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -663,7 +663,7 @@ const appHashes = {
   "fx-speed.mjs": "abb61a98825764145ab0aaa7bfc7581a",
   "fx.mjs": "3aa223d41c7cbb3da74900d204f85349",
   "grade.mjs": "401e07781e0badb947a18b8351888558",
-  "guide.css": "22a347dffd66d802da36f707744f8797",
+  "guide.css": "769ddc9ebd8cc5ffb5d6da4adc86322e",
   "hitchhiker.mjs": "dc5ec317c0757bb33e38222ec581c205",
   "hologram.mjs": "136986266cc9767cfb50cf89afb5a316",
   "icons/icon-180.png": "145fd257e8ec15e6b6b655686778d09c",
@@ -682,7 +682,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "c6aca722521ceaff58cf88c730677c9f",
   "looks.mjs": "16b3f72d620169ed18c9a7c3a3fc0a84",
-  "main.mjs": "562f560e92b52843df5e1ead517a66d5",
+  "main.mjs": "c9af0332f6b7e162f687f9735dbb37f4",
   "manifest.webmanifest": "849180719a420deea2764ae6b076c895",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -710,10 +710,10 @@ const appHashes = {
   "otherwise-sightings.mjs": "2d8e10c3a2c5a0d1151b2e335f6ef4a3",
   "otherwise-yard.mjs": "ac7f33a57a1744694eb5bdbae5363ad1",
   "people.mjs": "69227c7358bfea5d31ab0c931fad8b21",
-  "photo.css": "e242d27f717586f4877adec07ddff242",
+  "photo.css": "b3682bf8be05632e60613fc68db47ee3",
   "photo.mjs": "ebe99be53ebedfd4bcc55c7e07c77640",
   "picker.css": "45d78a6707ae9b677e147304ffebb37c",
-  "picker.mjs": "c6495f8bc9ba7412de9ca89e2840817f",
+  "picker.mjs": "b44cb2323907cf67f4f76b86be223ce9",
   "pickups.mjs": "600aea9078afb91aca4c0332aff915ac",
   "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
   "place-air.mjs": "1f17c7a6bc89a8ee9e18026a5d77473e",
@@ -790,7 +790,7 @@ const appHashes = {
   "stands.mjs": "92b06836fc7ae44110f19805cdcb5b18",
   "start-line.mjs": "7c9afc93309b703ddf084ead1ee974f7",
   "story-doom.jpg": "059000477c5bb8cea11f85a0b7757d81",
-  "style.css": "3fa5640c183d2a24ab8ef875ca5d8536",
+  "style.css": "0a0a6049e847d221a541e88a0918b4b2",
   "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
   "tour-brisbane.mjs": "a514fff5b6be1e8d49dd2147b70159c0",

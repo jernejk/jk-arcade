@@ -85,8 +85,8 @@
  #guide button{padding:0 .5em}
  #hud.tour #angle{padding:0 .55em}
  #hud.tour #angle svg{display:none}
- #guide.wide-shot .guide-caption{right:max(12px,env(safe-area-inset-right))}
- #guide.wide-shot #guide-controls{bottom:calc(var(--b) + 89px)}
+ #hud:not(.story-tour) #guide.wide-shot .guide-caption{right:max(12px,env(safe-area-inset-right))}
+ #hud:not(.story-tour) #guide.wide-shot #guide-controls{bottom:calc(var(--b) + 89px)}
  .guide-line{letter-spacing:.05em;gap:6px;font-size:11px}
  .wide-shot .guide-line{margin-bottom:11px}
  #hud.tour .wide-shot #district{font-size:clamp(21px,6.1vw,28px)}

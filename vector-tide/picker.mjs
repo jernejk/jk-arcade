@@ -73,6 +73,9 @@ export function filterCircuits(menu,filter){
   // The last category can sit past the edge of a small phone.
   if(on)strip.scrollLeft=b.offsetLeft-strip.offsetLeft-(strip.clientWidth-b.offsetWidth)/2;
  }
+ // Recent circuits are no stories, and on a small phone they push the story's button off the screen.
+ const strip=menu.querySelector('.recent');
+ if(strip)strip.hidden=filter===storyFilter;
  const list=menu.querySelector('#track-list');
  for(const card of list.children)card.hidden=filter?+card.dataset.region!==filter:!!card.dataset.story;
  list.scrollTop=0;

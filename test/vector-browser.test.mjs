@@ -167,7 +167,10 @@ test('Stories keeps its own address and hands the picker back to the staged circ
  await p.goto(base+'#stories');
  await p.locator('.story').waitFor();
  assert.ok((await controls()).every(shown=>!shown),'a story has no circuit controls');
- // The recent strip leaves Stories and brings every circuit control back.
+ // Recent circuits make room for the story, and come back with the other shelves.
+ assert.equal(await p.locator('.recent').isVisible(),false);
+ await tap('filter-0');
+ assert.equal(await p.locator('.recent').isVisible(),true);
  await tap('recent-4');
  assert.equal(await chosen(),'pick-4');
  assert.equal(await p.locator('#circuit-count').textContent(),'24 circuits');
@@ -195,6 +198,55 @@ test('Stories keeps its own address and hands the picker back to the staged circ
  await q.locator('#menu [data-action=start]').waitFor();
  assert.equal(new URL(q.url()).hash,'');
  assert.equal(await q.locator('.story').count(),0,'Back closes Stories');
+ assert.deepEqual(errors,[]);
+});
+
+test('The story button is on the screen of a small phone, also after a few races in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ for(const [width,height] of [[375,667],[382,678],[390,844]]){
+  const p=await browser.newPage({hasTouch:true,viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
+  await p.addInitScript(()=>localStorage.setItem('vt-v1-recent','["tokyo","sf","sydney"]'));
+  await p.goto(base+'#stories');
+  await p.locator('.story').waitFor();
+  const box=await p.locator('.story button').last().boundingBox();
+  assert.ok(box.y>=0&&box.y+box.height<=height,width+'x'+height+': '+JSON.stringify(box));
+  await p.close();
+ }
+});
+
+test('Settings return to the open picker, muting keeps the volumes, and the log leaves the direction alone in '+engine,options,async t=>{
+ const {browser,base}=await launch(t);
+ const p=await browser.newPage({hasTouch:true,viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(base);
+ await p.evaluate(()=>localStorage.setItem('vt-v1-setup',JSON.stringify({track:0,music:.2,sfx:.9,reverse:false})));
+ await p.reload();
+ const tap=id=>p.locator('#menu [data-action="'+id+'"]').first().tap();
+ const setup=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('vt-v1-setup')));
+ await p.locator('#menu [data-action=start]').waitFor();
+ // Mute, reload, and sound on again: the volumes are the ones somebody chose.
+ await tap('sound');
+ let kept=await setup();
+ assert.deepEqual([kept.music,kept.sfx],[0,0]);
+ await p.reload();
+ await p.locator('#menu [data-action=start]').waitFor();
+ await tap('sound');
+ kept=await setup();
+ assert.deepEqual([kept.music,kept.sfx],[.2,.9]);
+ // Settings and back: the same shelf and the same card.
+ await tap('track');await tap('filter-1');
+ const card=await p.locator('#track-list article:not([hidden]) .trace').nth(1).getAttribute('data-action');
+ await tap(card);await tap('setup');
+ await p.locator('#menu [data-action=back]').first().tap();
+ assert.equal(await p.locator('#track-list .on').getAttribute('data-action'),card);
+ assert.equal(await p.locator('.filters [aria-pressed=true]').getAttribute('data-action'),'filter-1');
+ await tap('back');
+ await p.locator('#menu [data-action=start]').waitFor();
+ // Looking at the reverse records does not turn the next race round.
+ await tap('records');await tap('reverse');
+ assert.match(await p.locator('#menu [data-action=reverse]').textContent(),/Reverse/);
+ assert.equal((await setup()).reverse,false);
  assert.deepEqual(errors,[]);
 });
 
