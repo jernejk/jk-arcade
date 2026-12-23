@@ -318,7 +318,8 @@ export function road(scene,c){
  const bifrost=i=>{
   const p=frames[i].p;
   const gain=Math.max(0,Math.min(1,(90-Math.abs(p.x))/65,(100-p.z)/100,(570+p.z)/105));
-  return new C().setScalar(1+gain*1.78);
+  // Much more than this and the glass bleaches under the lamps of the ships.
+  return new C().setScalar(1+gain*.4);
  };
  const deck=stripe(-13,0,13,0,c.id==='prism'?spectral:c.id==='asgard'?bifrost:white,true);
  // White would burn like a lamp. The feet of the markers only catch some light.

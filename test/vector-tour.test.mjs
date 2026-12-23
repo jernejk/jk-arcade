@@ -5,7 +5,7 @@ import {PerspectiveCamera, Vector3} from '../vector-tide/three.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
 import {bridgeShow, shows} from '../vector-tide/bridge-shows.mjs';
-import {Guide, destinations, guideRoute, isBridge, storyTransition} from '../vector-tide/tour-guide.mjs';
+import {Guide, destinations, guideRoute, isBridge, storyTransition, upcoming, behind} from '../vector-tide/tour-guide.mjs';
 import {pilotCamera, landmarkCamera, shotAt} from '../vector-tide/tour-camera.mjs';
 
 const courses=tracks.map(buildCourse);
@@ -61,6 +61,22 @@ test('director covers all destinations, including reversed sights and every came
   const held=shotAt(route,c.length,0,2,false);assert.equal(held.t,held.stop.still??.5);
  }
  assert.equal(angles.size,6);
+});
+
+test('a tour with less motion never talks about a place that is out of the picture',()=>{
+ for(const c of both){
+  const route=guideRoute(c),named=new Set();
+  for(let s=0;s<c.length;s+=5){
+   const shot=shotAt(route,c.length,s,0,false),next=upcoming(route,shot,s,c.length),place=route[(next??shot).index];
+   named.add(place.title);
+   if(next){assert.equal(next.hint,'Coming up');assert.equal(next.title,place.title)}
+   // How far the ship is past the place that the caption names.
+   const past=((s-place.s+c.length/2)%c.length+c.length)%c.length-c.length/2;
+   assert.ok(past<=behind+1e-6||route.length<2,c.name+' '+place.title+' is '+past.toFixed(0)+' m behind');
+  }
+  assert.equal(named.size,new Set(route.map(stop=>stop.title)).size,c.name);
+  assert.equal(upcoming(route,shotAt(route,c.length,200),200,c.length),null,'the director keeps his own captions');
+ }
 });
 
 test('Story Bridge rotates on visits, holds through timing lines and restores across launches',()=>{

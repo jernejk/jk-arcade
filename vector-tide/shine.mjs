@@ -595,7 +595,7 @@ const dusk = { ...day, neon:.85, gloss:.55, wet:.3, sheen:.34, metal:.5, glass:.
 const night = { ...day, neon:1.25, gloss:1, wet:.6, metal:.6, glass:1, rooms:.1, panels:true, band:1 }
 export const finish = {
   brisbane:dusk, chermside:dusk, maribor:dusk, celje:dusk, melbourne:dusk, sydney:dusk, sf:dusk,
-  lagoon:day, canyon:day, haven:day, cloud:{ ...day, lantern:0 }, wakanda:{ ...dusk, gem:.7, metal:1 }, asgard:{ ...dusk, inlay:1, wet:.15, gem:.5, metal:1 }, atlantis:{ ...dusk, wet:0, glass:0 },
+  lagoon:day, canyon:day, haven:day, cloud:{ ...day, lantern:0 }, wakanda:{ ...dusk, gem:.7, metal:1 }, asgard:{ ...dusk, inlay:.7, wet:.15, gem:.5, metal:1 }, atlantis:{ ...dusk, wet:0, glass:0 },
   frost:{ ...night, wet:.75, neon:1, glass:0, panels:false, gem:1 },
   forge:{ ...night, neon:.6, gloss:.7, wet:.2, sheen:.14, glass:0, panels:false, heat:1, below:['#ff5216', .8] },
   moon:{ ...night, neon:1, wet:.35, glass:0, panels:false, gem:.8 }, clock:{ ...night, neon:1.1, wet:.45, metal:1 },

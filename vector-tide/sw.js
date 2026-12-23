@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'd61e8f28773c81a12af49022'
+const appVersion = '5f2b9a48ecc5f52113f0442b'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -780,7 +780,7 @@ const appHashes = {
   "shade.mjs": "56c580782ae4bd0975caa14fb2dec162",
   "shell.mjs": "2f26bc26f4a3a2b62b0f84409783d1d4",
   "shine-faces.mjs": "a870539a3acb59205ac74e94a5ffc2e8",
-  "shine.mjs": "1ad3639fc76137b6ae5439502c3000c2",
+  "shine.mjs": "7d85cdf80599a6f82536cb06dd2a201d",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
   "sounds.mjs": "24321e83e5a2738dbeb271d0dcff6d68",
   "sounds/foley.json": "bdb46e17338eb0d3ea26a86e71aa0cbc",
@@ -795,7 +795,7 @@ const appHashes = {
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
   "tour-brisbane.mjs": "a514fff5b6be1e8d49dd2147b70159c0",
   "tour-camera.mjs": "1622febd708ac66fd024a1ee1bff2a9d",
-  "tour-guide.mjs": "a06f2f224a32168177e2ce8861069cb3",
+  "tour-guide.mjs": "594e752bfb8620eaff05b8b513f0f643",
   "tour-horizons.mjs": "4e8c9b55fbac24faffa97cd8b1d226e6",
   "tour-world.mjs": "b4c6ebfe0302d6e8ae76584463f88164",
   "tour.css": "555b5c3ffa19d1a57d714ee58c1d4567",
@@ -838,7 +838,7 @@ const appHashes = {
   "wild.mjs": "a995e6e8ab8d3362b195f267bccc3fb9",
   "world-doom.mjs": "726e3228c3b09914ba58edec07349bfb",
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
-  "world.mjs": "52a781825419a282f292b4abea3bb073"
+  "world.mjs": "373a63b75058dc0ac5be81fadb987dd7"
 }
 const musicVersion = '29068ad4a3ec85db3bfadc2c'
 const musicFiles = [
