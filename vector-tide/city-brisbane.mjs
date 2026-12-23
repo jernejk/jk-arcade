@@ -333,6 +333,15 @@ function suburbs(ctx) {
     const z=-48+i*56
     b.drum(i%2?0x58537d:0x6d5d87,x,-2,z,158,48,54+Math.cos(i*.87)*33,9)
   }
+  // Every television in town looks up to the highest of them. So does whoever is lost.
+  for(const [u,v,h] of [[-34,-8,42],[-12,10,58],[12,-12,51],[33,6,45]]) {
+    const x=-469+u, z=344+v
+    b.drum(0x453a60,x,82,z,2.5,.6,h,3,u)
+    for(const k of [.4,.64]) b.block(0x453a60,x,82+h*k,z,6.4-5*k,1,6.4-5*k)
+    b.block('#ff5a48',x,82+h,z,2,2,2)
+  }
+  b.block('#ffcf8a',-447,86.4,344,15,2.4,8)
+  b.block(0x453a60,-447,88.2,344,19,1.2,12)
   for(let i=0;i<17;i++) {
     const x=435+42*Math.sin(i*1.32)
     const z=375+i*8
