@@ -184,6 +184,9 @@ const townClips={
   {handL:[-.05,.42,.18],handR:[-.05,.5,.18],head:[-.4,0,0],torso:[-.04,0,0],footL:[.13,0,.06],footR:[.13,0,-.06]})},
  feed:{seconds:3.6,pose:keys([[0,{}],[.5,{handR:[-.04,-.26,.5],head:[-.1,.12,.06]}]],true,{...tight,torso:[.42,0,0],head:[-.06,0,0],handR:[-.02,-.3,.46],handL:[.0,-.34,.26],elbowR:[1,-.4,0],elbowL:[1,-.4,0]})},
  hug:{seconds:4.6,pose:keys([[0,{}],[.5,{torso:[.12,.05,.05],hip:[.02,-.02,.05]}]],true,{hip:[0,-.01,.04],torso:[.13,0,0],head:[.12,.5,.12],handL:[-.13,-.1,.33],handR:[-.17,-.02,.3],elbowL:[1,-.2,0],elbowR:[1,-.1,0]})},
+ // In a line, with something long and heavy on one shoulder. At a run it takes both hands.
+ bear:mixed('walk',(u,p)=>({handR:[-.02,.12,.13],elbowR:[.8,-.7,.3],torso:[.12,p.torso[1]*.5,.07],head:[-.02,.1,.12],back:flying(u,.05,.14)}),{seconds:1.15}),
+ rush:mixed('jog',(u,p)=>({handR:[-.02,.13,.13],elbowR:[.8,-.7,.3],handL:[-.2,.1,.24],elbowL:[1,-.4,0],torso:[.26,p.torso[1]*.3,.07],head:[-.2,.08,.12],back:flying(u,.1,.5)})),
  climb:{seconds:1.3,pose:u=>{const a=sin(TAU*u);return {...rest,torso:[.05,0,.05*a],head:[-.2,0,0],handL:[-.02,.26+.16*a,.34],handR:[-.02,.26-.16*a,.34],footL:[.1,.2-.17*a,.14],footR:[.1,.2+.17*a,.14],hip:[.03*a,-.04,-.1]}}},
  step:{seconds:4,pose:keys([[0,{}],[.5,{torso:[.24,.1,0],head:[.05,.3,0]}]],true,{...seated,handL:[-.02,-.3,.36],handR:[-.02,-.3,.36]})},
  // Both palms and the nose on a window.

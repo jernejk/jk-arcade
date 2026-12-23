@@ -1,9 +1,12 @@
 // The little dial in the workshop becomes a machine big enough to drive through.
 import {Section,TAU,sides,lampGlow} from './city-geometry.mjs';
+import {signwriter} from './city-signs.mjs';
 import {point,v} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {disc} from './doom-cast-forms.mjs';
+import {Switched,hall,wake} from './place-lights.mjs';
 import {ramp} from './route-doom.mjs';
+import {rand} from './tracks.mjs';
 import {batch} from './world.mjs';
 import {DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 
@@ -11,6 +14,15 @@ const ink=0x171e34,navy=0x2b3855,steel=0x5c718a,trim=0xb3bcd0,brass=0xd3934f;
 const ice='#92f9ff',sun='#ffde8e',pearl='#fff5dd',indigo='#837ffc';
 const spectrum=['#c473ff','#42afff','#ff464e','#ff9838','#ffe561','#4eff9f'];
 const circle=(r,i,n,z=0)=>[Math.sin(TAU*i/n)*r,Math.cos(TAU*i/n)*r,z];
+
+// The sheds of the yard, counted away from the rider. `bank` is the row that one sinks with.
+export const sheds=sides.flatMap(side=>Array.from({length:10},(_,j)=>({side,j,p:.891+j*.0104,x:side*(54+9*(j%3)),h:13+(j*13)%23,bank:Math.min(2,Math.floor(j/3.5))})))
+ .filter(({side,j})=>side<0||j<1||j>3);
+export const sunk=(bank,p)=>ramp(p,.974+.004*bank,.992+.003*bank);
+// One shed after the other goes to work. Then somebody pushes in the plug, and the light
+// climbs up the gates, the nearest first.
+export const working=({side,j})=>(j<7?.8797+.0047*j:.9293+.0032*(j-7))+(side>0?.0012:0);
+export const contact=.9385,gates=[.9392,.9447,.9515,.9605];
 
 // Printed ticks and escapement stripes, on the front of the dial.
 // Keep the face width of each old extrusion without the buried sides.
@@ -197,7 +209,7 @@ function gateway(k,{group,course},m){
  const station=k.site(m.end,0,0,true);
  station.name='Time heist';
  const ticks=dial(k,station,0,31,0,3.6),skin=membrane(station);
- const wheels=[];
+ const wheels=[],tubes=new Switched();
  for(const [i,p] of [.958,.968,m.end,.993].entries()){
   const g=k.site(p,0,0,true),r=i===2?42:31,h=i===2?31:19;
   const frame=course.point(p),s=new Section();
@@ -216,12 +228,16 @@ function gateway(k,{group,course},m){
   k.faces(g,s);
   const arc=Array.from({length:33},(_,j)=>v(Math.cos(j*Math.PI/32)*r,h+Math.sin(j*Math.PI/32)*r));
   k.rail(g,navy,arc,2.43,v(0,0,1),8);
-  k.rail(g,sun,arc.map(p=>v(p.x,p.y,2.4)),.4);
-  k.rail(g,ice,arc.map(p=>v(.93*p.x,h+(p.y-h)*.93,1.56)),.28);
+  // Dark until there is current. Then it runs up from both feet and meets at the crown.
+  const on=gates[i],climb=(j,n)=>on+.0042*(1-Math.abs(2*j/n-1));
+  g.updateMatrix();tubes.frame=g.matrix;
+  tubes.tube(sun,arc.map(p=>[p.x,p.y,2.4]),.4,j=>climb(j,32));
+  tubes.tube(ice,arc.map(p=>[.93*p.x,h+(p.y-h)*.93,1.56]),.28,j=>climb(j,32)+.0002);
   const rail=new Section();
   for(let j=0;j<=30;j++){
-   const q=j*Math.PI/30,point=(r,z)=>[r*Math.cos(q),r*Math.sin(q),z];
-   rail.beam(j%5?trim:sun,point(r-2.5,1.3),point(r+(j%5?1.1:4.6),2.94),j%5?.53:1.34);
+   const q=j*Math.PI/30,point=(r,z,y=0)=>[r*Math.cos(q),y+r*Math.sin(q),z];
+   if(j%5)rail.beam(trim,point(r-2.5,1.3),point(r+1.1,2.94),.53);
+   else{tubes.turn=()=>climb(j,30)+.0003;tubes.beam(sun,point(r-2.5,1.3,h),point(r+4.6,2.94,h),1.34)}
   }
   k.faces(k.node(g,0,h,0),rail);
   const needles=new Section();
@@ -236,6 +252,7 @@ function gateway(k,{group,course},m){
   k.hoop(wheel,brass,0,0,-.12,r,.37,48);
   wheels.push(wheel);
  }
+ tubes.mesh(group,'Lights of the four gates');
  return (t,p)=>{
   skin(t,p);
   const u=ramp(p,.916,1);
@@ -249,21 +266,22 @@ function gateway(k,{group,course},m){
 
 function yard(k,{group,scene}){
  const banks=Array.from({length:3},(_,i)=>k.node(group,0,0,0,'Sinking workshop skyline · '+(i+1)));
- for(const side of sides)for(let j=0;j<10;j++){
-  const p=.891+j*.0104;
-  if(side>0&&j>=1&&j<=3)continue;
-  const g=k.site(p,side*(54+9*(j%3)),-4),s=new Section();
-  banks[Math.min(2,Math.floor(j/3.5))].add(g);
-  const base=g.position.y+12,h=13+(j*13)%23;
-  const roof=j<4?steel:trim,light=j<3?'#547596':sun;
+ const windows=banks.map(()=>new Switched()),words=banks.map((bank,i)=>signwriter(bank,{name:'Signs of the yard · '+(i+1),sheet:512})),lot=rand(1207);
+ for(const shed of sheds){
+  const {side,j,p,x:beside,h,bank}=shed,g=k.site(p,beside,-4),s=new Section(),lights=windows[bank],on=working(shed);
+  banks[bank].add(g);
+  g.updateMatrix();lights.frame=g.matrix;
+  const base=g.position.y+12;
+  const roof=j<4?steel:trim,seed=1+j*2+(side>0?1:0);
   s.block(navy,0,(h-base)*.5,0,40,h+base,44.8);
   for(let z=-18;z<=18;z+=9){
-   const x=-side*20;
+   const x=-side*20,tall=h*.12;
    // Flush glazing on solid walls. Keep the same outward planes and
    // raised mullions without enclosing each pane in its own box.
-   const pane=(c,u,y,a,b)=>s.face(c,[u,y-a,z-b],[u,y+a,z-b],[u,y+a,z+b],[u,y-a,z+b]);
-   pane(ink,x-side*.22,h*.47,h*.385,3.8);
-   pane(light,x-side*.405,h*.72,h*.06,3.18);
+   const pane=(u,y,a,b)=>[[u,y-a,z-b],[u,y-a,z+b],[u,y+a,z+b],[u,y+a,z-b]];
+   s.face(ink,...pane(x-side*.22,h*.47,h*.385,3.8));
+   // One in ten has gone up to the roof with everybody else and left it dark.
+   lights.pane(lot()<.3?'#ffcf7c':sun,pane(x-side*.405,h*.72,h*.06,3.18),{at:lot()<.1?9:on+.0004*(18-z)/9,low:Math.max(.8,5.3-tall),who:seed+z*.013+.3});
    s.block(steel,x-side*.54,h*.5,z-4,.96,h,1.21);
    s.block(brass,x-side*.67,h-1,z-4,1.67,1.31,1.56);
   }
@@ -272,27 +290,44 @@ function yard(k,{group,scene}){
    s.hull(roof,[[-21,h-.12,z-7.5],[21,h-.12,z-7.5],[21,h-.12,z+7.5],[-21,h-.12,z+7.5]],
     [[-21,h+.23,z-7.5],[21,h+.23,z-7.5],[21,h+6.7,z+7.5],[-21,h+6.7,z+7.5]]);
    const window=z+7.725;
-   s.face(light,[-18.5,h+1.35,window],[18.5,h+1.35,window],[18.5,h+5.75,window],[-18.5,h+5.75,window]);
+   lights.pane(sun,[[-18.5,h+1.35,window],[18.5,h+1.35,window],[18.5,h+5.75,window],[-18.5,h+5.75,window]],{at:on+.0003+.0007*(1-i),low:.9,who:seed+i*.21+.5});
    for(const x of [-13,-5,5,13])s.block(steel,x,h+3.45,z+7.83,1.13,5,.62);
   }
+  // Those whose end the rider can see have their doors open. The big wheel is in there.
+  if(j%3===0||side>0&&j===4){
+   const x=-side*8.4,w=14.6,high=Math.min(9.6,h-5.6),sill=4.4;
+   lights.pane('#ffc978',[[x-w/2,sill,22.48],[x+w/2,sill,22.48],[x+w/2,sill+high,22.48],[x-w/2,sill+high,22.48]],{at:on-.0005,low:0,who:hall+seed+.4});
+   s.block(steel,x,sill+high+.45,22.9,w+2,.9,1.3);
+   for(const d of [-1,1])s.block(steel,x+d*(w/2+.45),sill+high/2,22.9,.9,high,1.3);
+   s.block(trim,x,sill-.5,24.9,w+5.4,1,5);s.block(ink,x,sill-1.6,24.4,w+2,1.3,3.6);
+   s.beam(brass,[x-w/2-2.4,sill+2.7,27.1],[x+w/2+2.4,sill+2.7,27.1],.26);for(let i=0;i<=4;i++)s.beam(brass,[x+(i/4-.5)*(w+4.8),sill,27.1],[x+(i/4-.5)*(w+4.8),sill+2.7,27.1],.24);
+  }
+  // Where it all began: the first of them has had its side door open since the evening.
+  if(side<0&&!j){
+   lights.pane('#ffc978',[[20.47,3.45,-3.3],[20.47,3.45,4.3],[20.47,8.05,4.3],[20.47,8.05,-3.3]],{at:.8,low:0,who:4.4});
+   s.block(brass,20.7,8.3,.5,.9,.5,8.6);
+  }
+  const text=side<0?{3:[['NIGHT SHIFT',.5],['BRING A LAMP',.3]],6:[['LOOSE ENDS',.44],['TIED WHILE YOU WAIT',.26]]}[j]:{6:[['SPARE TIME',.44],['COLLECTION POINT',.28]]}[j];
+  if(text)words[bank].add({w:20,h:6.4,at:[-side*9.6,h-(j===3?6.2:3.7),22.7],frame:g.matrix,px:16,plate:'#141c33',rim:'#d3934f',lines:text.map(([text,size],i)=>({text,size,font:'round',color:i?'#92f9ff':'#ffe9b8'}))});
   k.faces(g,s);
  }
  // Batch each skyline band while still at ground level; all the
  // existing buildings then sink together without a per-building draw.
- for(const bank of banks){
+ for(const [i,bank] of banks.entries()){
   if(scene)batch(bank);
+  windows[i].mesh(bank,'Windows of the yard · '+(i+1));words[i].finish();
   bank.userData.dynamic=true;
  }
  return p=>{
   for(const [i,bank] of banks.entries()){
-   const sunk=ramp(p,.974+.004*i,.992+.003*i);
-   bank.position.y=-185*sunk;
-   bank.visible=sunk<1;
+   const down=sunk(i,p);
+   bank.position.y=-185*down;
+   bank.visible=down<1;
   }
  };
 }
 export function returnHome(k,context,m){
  const skyline=yard(k,context);
  const start=workshop(k,m),finish=gateway(k,context,m);
- return (t,p)=>{start(p,t!==0);skyline(p);finish(t,p)};
+ return (t,p)=>{wake(p,t);start(p,t!==0);skyline(p);finish(t,p)};
 }
