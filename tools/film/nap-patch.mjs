@@ -3,25 +3,26 @@
 //   node tools/film/promo.mjs tools/film/nap-patch.mjs <clips folder> videos/nap-patch.mp4
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
+import {CATS} from '../../nap-patch/cast.js';
 
 const size = {width: 402, height: 874, scale: 2.7};
 export default {
   title: 'Nap Patch', art: 'tools/film/art/nap-patch.webp', focus: '50% 42%', logo: 'nap-patch/art/title.webp', font: 'nap-patch/fonts/nunito-latin.woff2',
   look: {night: '#170d30', ink: '#fff1d6', accent: '#f7bb42', on: '#38203f', weight: '1000', track: '-.025em'},
-  line: 'One quilt. Nine cats. Nobody likes to share.', facts: 'Free in your browser. No ads, no accounts.', link: 'jernejk.github.io/jk-arcade/nap-patch',
+  line: 'One quilt. Nine sleepers. Nobody likes to share.', facts: 'Free in your browser. No ads, no accounts.', link: 'jernejk.github.io/jk-arcade/nap-patch',
   clip: {width: Math.round(size.width * size.scale / 2) * 2, height: Math.round(size.height * size.scale / 2) * 2},
   music: {file: 'music.mp4', loud: 1.7}, effects: .55, poster: 1.9, preview: {from: 3.2, for: 8.4},
   shots: [
     {kind: 'title', for: 2.7},
-    {kind: 'phone', clip: 'tuck', loud: .42, from: .1, for: 3.3, text: 'One cat in every\nrow, column\nand *patch.*'},
-    {kind: 'phone', clip: 'clash', from: .3, for: 2.9, text: 'Cats never touch.\nCrowd one and\n*everybody* wakes.', zoom: [.92, .16, 1.55, 1.1]},
+    {kind: 'phone', clip: 'tuck', loud: .42, from: .1, for: 3.3, text: 'One sleeper\nin every row,\ncolumn and *patch.*'},
+    {kind: 'phone', clip: 'clash', from: .3, for: 2.9, text: 'They never touch.\nCrowd one and\n*everybody* wakes.', zoom: [.92, .16, 1.55, 1.1]},
     {kind: 'phone', clip: 'hint', from: .2, for: 2.8, text: 'You never guess.\nHints tell you\n*why.*'},
     {kind: 'phone', clip: 'bowls', from: .5, for: 1.9, text: 'Goldfish want\n*company.*', zoom: [.1, .38, 1.7, .9]},
     {kind: 'phone', clip: 'cukes', from: .3, for: 2.3, text: 'Cucumbers\ndo *not.*', zoom: [.55, .42, 1.6, .9]},
     {kind: 'phone', clip: 'done', from: .55, for: 2.7, text: '120 quilts, sewn\ninto *ten* pictures.'},
     {kind: 'phone', clip: 'done', loud: .34, from: 4.75, for: 3.9, text: '120 quilts, sewn\ninto *ten* pictures.'},
     {kind: 'phone', clip: 'candle', loud: .42, from: .2, for: 2.7, text: 'Race a *candle.*', zoom: [.5, .02, 1.22, .8]},
-    {kind: 'phone', clip: 'cats', from: .75, for: 2.1, text: 'Meet *twenty*\nsleepy cats.'},
+    {kind: 'phone', clip: 'friends', from: .75, for: 2.9, text: 'Meet *thirty-two*\nsleepy friends.'},
     {kind: 'end', for: 3.5},
   ],
 };
@@ -29,8 +30,7 @@ export default {
 // ---------------------------------------------------------------- the clips
 const quilts = (...rooms) => Object.fromEntries(rooms.flatMap(([room, n]) => Array.from({length: n}, (_, i) => [`${room}-${i + 1}`, [7, 7, 5, 7, 3][i % 5]])));
 const all = ['cupboard', 'kitchen', 'bay', 'garden', 'hallway', 'attic', 'library', 'harbour', 'rooftops', 'moon'];
-const met = ['ginger', 'smoke', 'tuxedo', 'calico', 'tabby', 'snow', 'siamese', 'tortie', 'cocoa', 'silver', 'fluff', 'marmalade', 'lilac', 'midnight', 'spots', 'jumper', 'stars', 'berry', 'cloud', 'patchwork'];
-const player = (rooms, more = {}) => ({v: 2, quilts: rooms, nights: {'2026-12-21': 7, '2026-12-22': 7}, met, naps: {ginger: 31, stars: 12}, told: ['learn', 'drag', 'given', 'bowls', 'cukes', 'candle', 'boxes', 'twins', 'pairs'], room: 0, candle: {best: 74, runs: 12, total: 400}, set: {music: false}, ...more});
+const player = (rooms, more = {}) => ({v: 2, quilts: rooms, nights: {'2026-12-21': 7, '2026-12-22': 7}, met: CATS.map(cat => cat.id), naps: {otter: 31, echidna: 18, numbat: 12}, told: ['learn', 'drag', 'given', 'bowls', 'cukes', 'candle', 'boxes', 'twins', 'pairs'], room: 0, candle: {best: 74, runs: 12, total: 400}, set: {music: false}, ...more});
 const filled = (n, more) => player(quilts(...all.slice(0, n).map(room => [room, 12])), more);
 
 if (import.meta.main) {
@@ -47,7 +47,7 @@ if (import.meta.main) {
     await cam.wait(2200);
     const spot = c => cam.page.evaluate(c => __nap.spot(c), c), left = () => cam.page.evaluate(() => __nap.left());
     const call = async (c, after = .5) => { const [x, y] = await spot(c); await cam.tap(x, y, .09); await cam.tap(x, y, after); };
-    // Carry a cat over from the basket. A finger covers it, so the game holds it a little higher.
+    // Carry somebody over from the basket. A finger covers it, so the game holds it a little higher.
     const carry = async c => {
       const [from, to] = await cam.page.evaluate(c => { const {scene} = __nap, cat = scene.cats.filter(cat => cat.state === 'basket').sort((a, b) => b.x - a.x)[0], [x, y] = __nap.spot(c); return [[cat.x, cat.y], [x, y + scene.cell * .3]]; }, c);
       await cam.drag([from, [(from[0] + to[0]) / 2 + 30, (from[1] + to[1]) / 2], to], .8, {hold: .12});
@@ -113,10 +113,10 @@ if (import.meta.main) {
       await cam.roll(1.7);
     }
   });
-  await film('cats', {save: filled(10, {room: 9})}, async ({cam, start}) => {
+  await film('friends', {save: filled(10, {room: 9})}, async ({cam, start}) => {
     await start(); await cam.roll(.3);
     await cam.press('#album', 1.0);
-    for (const n of [7, 17, 20]) await cam.press(`.album button:nth-child(${n})`, .62);
+    for (const id of ['otter', 'echidna', 'numbat']) await cam.press(`.album button:nth-child(${CATS.findIndex(cat => cat.id === id) + 1})`, .85);
     await cam.roll(.6);
   });
   await film('rooms', {save: filled(10, {room: 1})}, async ({cam, start}) => {

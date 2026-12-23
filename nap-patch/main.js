@@ -10,7 +10,7 @@ import {homePlaces, playPlaces} from './layout.js';
 import {Scene} from './scene.js';
 import {Play} from './play.js';
 import {FIRST_NIGHT, nightQuilt, weekday} from './nights.js';
-import {album, calendar, howToPlay, longDay, newCat, outdated, roomDone, settings, sheet, twistCard} from './sheets.js';
+import {album, calendar, howToPlay, longDay, newCat, newFriends, outdated, roomDone, settings, sheet, twistCard} from './sheets.js';
 import {ambience, hear, loadSounds, lullaby, sound} from './sounds.js';
 
 const save = openSave(), {data} = save, ui = $('#ui'), stage = $('#stage'), moves = new Timeline();
@@ -52,7 +52,7 @@ function layout() {
   put(deck, home.deck);
   seatGuests(home);
 }
-// A few of the cats you know keep the painting company.
+// Two of your friends keep the painting company.
 function seatGuests({room: r}) {
   const wide = clamp(r.width * .36, 62, 132), foot = r.y + r.height / 2, random = seeded(dayKey() + data.room + data.met.length), cats = random.shuffle(data.met);
   const spots = [{x: r.x - r.width / 2 + wide * .22, y: foot - wide * .20, size: wide}, {x: r.x + r.width / 2 - wide * .16, y: foot - wide * .34, size: wide * .92}];
@@ -104,7 +104,7 @@ async function home({quick = false} = {}) {
   scene.lampGoal = 1;
   scene.moonGoal = 0;
   ambience.night(false);
-  ambience.asleep(0);
+  ambience.asleep([]);
   lullaby.start({shift: KEYS[data.room], pace: .42, parts: .1});
   if (scene.roomId !== ROOMS[data.room].id) await scene.setRoom(ROOMS[data.room].id);
   paintRoom(data.room);
@@ -162,7 +162,7 @@ async function leaveRoom(room, k, onward) {
   scene.lampGoal = 1;
   scene.moonGoal = 0;
   ambience.night(false);
-  ambience.asleep(0);
+  ambience.asleep([]);
   hear.scene();
   lullaby.start({shift: KEYS[room], pace: .42, parts: .1});
   await zoom(0, calm.matches ? .2 : .75);
@@ -192,13 +192,20 @@ async function leaveRoom(room, k, onward) {
   return home({quick: true});
 }
 async function welcome() {
-  for (const coat of arrivals(data)) {
-    data.met.push(coat);
-    save.save();
-    await scene.loadCats([coat]).catch(() => {});
+  const from = view, list = arrivals(data);
+  for (const some of list.length > 2 ? [list] : list.map(coat => [coat])) {
+    await scene.loadCats(some.slice(0, 6)).catch(() => {});
+    // The pictures took a moment. If you went on to something else they come back the next time,
+    // and whoever has been welcomed in another window isn't welcomed twice.
+    save.flush();
+    if (view !== from || document.querySelector('dialog[open]')) return;
+    const here = arrivals(data), coats = some.filter(coat => here.includes(coat));
+    if (!coats.length) continue;
+    data.met.push(...coats);
+    save.flush();
     lullaby.friend();
-    hear.meow();
-    await newCat(coat);
+    hear.voice(innerWidth / 2, coats[0]);
+    await (coats.length > 1 ? newFriends(coats) : newCat(coats[0]));
   }
 }
 // ---------------------------------------------------------------- tonight
@@ -241,7 +248,7 @@ async function lightCandle() {
   if (!data.told.includes('candle')) {
     data.told.push('candle');
     save.save();
-    if (await sheet('One candle', close => [h('span', {class: 'prop big', style: '--i:5', 'aria-hidden': 'true'}), h('p', {}, 'How many cats can you tuck in before it burns out? Every quilt you finish adds wax. Every squabble costs three seconds.'), h('button', {class: 'felt gold', onclick: () => close('go')}, 'Light it')], {bare: true}) !== 'go') { candle = null; return; }
+    if (await sheet('One candle', close => [h('span', {class: 'prop big', style: '--i:5', 'aria-hidden': 'true'}), h('p', {}, 'How many can you tuck in before it burns out? Every quilt you finish adds wax. Every squabble costs three seconds.'), h('button', {class: 'felt gold', onclick: () => close('go')}, 'Light it')], {bare: true}) !== 'go') { candle = null; return; }
   }
   hear.match();
   ambience.fire(true);
@@ -255,7 +262,7 @@ function candleJob() {
   return {id: 'candle', p, mode: 'candle', title: 'Candle'};
 }
 function paintWax() {
-  const long = $('#wax').clientWidth - 6, left = Math.max(12, long * clamp(candle.left / WAX)), text = `${Math.max(0, Math.ceil(candle.left))} s · ${candle.cats} cat${candle.cats === 1 ? '' : 's'}`;
+  const long = $('#wax').clientWidth - 6, left = Math.max(12, long * clamp(candle.left / WAX)), text = `${Math.max(0, Math.ceil(candle.left))} s · ${candle.cats} asleep`;
   $('#wax i').style.transform = `translateX(${left - long}px)`;
   $('#wax em').style.transform = `translateX(${left}px)`;
   $('#wax b').style.setProperty('--x', left + 3 + 'px');
@@ -296,7 +303,7 @@ function burnOut() {
   endCandle();
   play.clock.after(1.1, () => {
     lullaby.goodnight(Math.min(8, Math.max(3, quilts)), .14);
-    play.result(0, {title: cats ? `${cats} cat${cats === 1 ? '' : 's'} tucked in` : 'Out already', note: cats > best ? best ? `Your best yet. It was ${best}.` : `${quilts} quilt${quilts === 1 ? '' : 's'}. That’s the one to beat.` : `${quilts} quilt${quilts === 1 ? '' : 's'} · best ${data.candle.best}`, buttons: [['Room', async () => { await home(); await welcome(); layout(); }], ['Another candle', lightCandle, true]]});
+    play.result(0, {title: cats ? `${cats} tucked in` : 'Out already', note: cats > best ? best ? `Your best yet. It was ${best}.` : `${quilts} quilt${quilts === 1 ? '' : 's'}. That’s the one to beat.` : `${quilts} quilt${quilts === 1 ? '' : 's'} · best ${data.candle.best}`, buttons: [['Room', async () => { await home(); await welcome(); layout(); }], ['Another candle', lightCandle, true]]});
   });
 }
 // ---------------------------------------------------------------- finishing a quilt
@@ -347,7 +354,7 @@ function listen() {
     if (slid) return void turnTo(e.type === 'pointerup' && Math.abs(dx) > Math.min(90, innerWidth * .16) ? data.room - Math.sign(dx) : data.room);
     if (e.type !== 'pointerup') return;
     const cat = scene.guests.find(cat => Math.hypot(cat.x - x, (cat.y - y) * 1.1) < cat.size * .42);
-    if (cat) { if (scene.poke(cat)) hear.meow(x); else { hear.purr(x); scene.burst(cat.x, cat.y - cat.size * .3, 7, {speed: 80, size: 11}); } return; }
+    if (cat) { if (scene.poke(cat)) hear.voice(x, cat.coat); else { hear.murmur(x, cat.coat); scene.burst(cat.x, cat.y - cat.size * .3, 7, {speed: 80, size: 11}); } return; }
     const k = patchAt(x, y);
     if (k >= 0) { if (roomOpen(data, data.room)) { hear.tap(); playRoom(data.room, k); } else hear.settle(x); }
   };
@@ -454,6 +461,8 @@ async function start() {
   }
   addEventListener('hashchange', () => { if (location.hash) location.reload(); });
   if (save.newer) outdated();
+  // After an update a whole crowd can be waiting at the door. Somebody who followed a link meets them later.
+  else if (view === 'home' && !where && arrivals(data).length > 2) welcome();
   if (debug) globalThis.__nap = {
     data, save, scene, play, sound, lullaby, levels, moves, home, setRoom, playRoom, playNight, lightCandle, ROOMS, CATS, TWISTS, dayFrom,
     get view() { return view; }, get moving() { return moving; }, get candle() { return candle; }, get box() { return box; },

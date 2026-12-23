@@ -1,6 +1,6 @@
 // Proves the shipped quilts: one answer each, and a way to reason it out without guessing.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import test from 'node:test';
 import {CATS, FABRICS, PER_ROOM, ROOMS, dress, twistsOf} from '../cast.js';
 import {blend, dayFrom, dayNumber} from '../kit/store.js';
@@ -100,14 +100,28 @@ test('the save survives anything', () => {
   delete theirs.open['cupboard-2'];
   theirs.naps.ginger = 6;
   Object.assign(mine.candle, {best: 14, runs: 3, total: 34});
-  Object.assign(mine.naps, {ginger: 5, snow: 1});
+  Object.assign(mine.naps, {ginger: 5, otter: 1});
   mine.quilts['cupboard-1'] = 3;
   const both = blend(theirs, mine, mend(was), RULES);
-  assert.deepEqual([both.quilts, both.candle, both.naps, Object.keys(both.open)], [{'cupboard-1': 7, 'cupboard-2': 7}, {best: 14, runs: 3, total: 34}, {ginger: 7, snow: 1}, ['cupboard-3']]);
+  assert.deepEqual([both.quilts, both.candle, both.naps, Object.keys(both.open)], [{'cupboard-1': 7, 'cupboard-2': 7}, {best: 14, runs: 3, total: 34}, {ginger: 7, otter: 1}, ['cupboard-3']]);
   assert.deepEqual(mend(both), both);
   // Eight quilts open the next room, and every cat can be earned.
   const some = many => mend({quilts: Object.fromEntries(journey.slice(0, many).map(p => [p.id, 7]))});
   assert.deepEqual([roomOpen(some(7), 1), roomOpen(some(8), 1), roomOpen(some(8), 2)], [false, true, false]);
   const rich = {...some(120), nights: Object.fromEntries(Array.from({length: 7}, (_, i) => [dayFrom(dayNumber(FIRST_NIGHT) + i), 7])), candle: {best: 60, runs: 1, total: 60}};
   assert.equal(rich.met.length + arrivals(rich).length, CATS.length);
+});
+test('everybody has a face, a voice and a place offline, and cats are only some of them', () => {
+  const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'), worker = read('sw.js'), sounds = read('sounds.js');
+  assert.equal(CATS.length, 32);
+  for (const key of ['id', 'name', 'line']) assert.equal(new Set(CATS.map(cat => cat[key])).size, CATS.length, 'a ' + key + ' twice');
+  for (const cat of CATS) {
+    assert.ok(existsSync(new URL(`../art/sleepers/${cat.id}.webp`, import.meta.url)), cat.id + ' has no picture');
+    assert.ok(cat.tone.length === 3 && cat.line.length < 60, cat.id);
+    assert.match(sounds, new RegExp(`\\n  ${cat.voice}: \\{files`), cat.id + ' has no voice');
+  }
+  // The worker keeps its own list, in the same order: the first six come with the first visit.
+  assert.deepEqual([.../const COATS = \[(.*?)\]/.exec(worker)[1].matchAll(/'(\w+)'/g)].map(m => m[1]), CATS.map(cat => cat.id));
+  const cats = CATS.filter(cat => cat.voice === 'meow');
+  assert.ok(cats.length <= CATS.length / 4 && cats.filter(cat => cat.by === 0).length === 1);
 });

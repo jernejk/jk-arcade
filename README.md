@@ -17,14 +17,14 @@ Older games made again from the start. Version 1 stays playable, with your saves
 | Watch | Play |
 |---|---|
 | [![Jewels flying into a butterfly brooch](videos/jewel-swap-preview.webp)](https://jernejk.github.io/jk-arcade/videos/jewel-swap.mp4) | **[Jewel Swap](https://jernejk.github.io/jk-arcade/jewel-swap/)**<br>Match three, and every jewel flies home into the brooch you are making. A finished colour leaves the tray, so each piece ends in an avalanche. 120 pieces in ten collections, a new one every day and a race against closing time.<br>[Trailer](https://jernejk.github.io/jk-arcade/videos/jewel-swap.mp4) · [Version 1](https://jernejk.github.io/jk-arcade/jewel-swap/v1/) · [How it’s made](jewel-swap/README.md) |
-| [![Cats landing on a patchwork quilt](videos/nap-patch-preview.webp)](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) | **[Nap Patch](https://jernejk.github.io/jk-arcade/nap-patch/)**<br>Tuck felt cats into a quilt, one in every row, column and patch, without letting any two touch. 120 quilts sew themselves into ten pictures. There is a new quilt every night and a candle to race.<br>[Trailer](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) · [Version 1](https://jernejk.github.io/jk-arcade/nap-patch/v1/) · [How it’s made](nap-patch/README.md) |
+| [![Sleepy felt animals landing on a patchwork quilt](videos/nap-patch-preview.webp)](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) | **[Nap Patch](https://jernejk.github.io/jk-arcade/nap-patch/)**<br>Tuck sleepy felt animals into a quilt, one in every row, column and patch, without letting any two touch. Thirty-two friends move in, from koalas and otters to one very tired numbat. 120 quilts sew themselves into ten pictures. There is a new quilt every night and a candle to race.<br>[Trailer](https://jernejk.github.io/jk-arcade/videos/nap-patch.mp4) · [Version 1](https://jernejk.github.io/jk-arcade/nap-patch/v1/) · [How it’s made](nap-patch/README.md) |
 
 ## Every game
 
 | Game | Play |
 |---|---|
 | Jewel Swap — match jewels and watch each one fly home into a brooch | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
-| Nap Patch — tuck felt cats into a patchwork quilt without waking anybody | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
+| Nap Patch — tuck koalas, otters and a few cats into a patchwork quilt without waking anybody | [nap-patch/](https://jernejk.github.io/jk-arcade/nap-patch/) |
 | Coinworks — crack leaking vaults, then melt your coin factory down for boosts that last | [coinworks/](https://jernejk.github.io/jk-arcade/coinworks/) |
 | Kitebell — catch a returning bell across 27 rooftops or play a 32-note melody in Chime Rush | [kitebell/](https://jernejk.github.io/jk-arcade/kitebell/) |
 | Wickwake Isles — fly a paper glider through a folded city and skim the rooftops for sparks | [wickwake-isles/](https://jernejk.github.io/jk-arcade/wickwake-isles/) |
