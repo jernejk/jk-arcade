@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Box3,Group,PerspectiveCamera,Raycaster,Scene,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Group,PerspectiveCamera,Raycaster,Scene,ShaderLib,Vector3} from '../vector-tide/three.mjs';
 import {tracks,rand} from '../vector-tide/tracks.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
@@ -449,16 +449,24 @@ test('fingers meet at the pulse, release, and the embrace dissolves reversibly a
  assert.equal(wave.visible,false);
  pose(.675);
  const head=position('Vision, resting');
- const mesh=find('Wanda cradles Vision').children[0],vertices=mesh.geometry.attributes.position.array;
- const whole=vertices.slice();
+ const flakes=find('Wanda cradles Vision').getObjectByName('Flakes');
+ const shader={...ShaderLib.lambert,uniforms:{}};
+ find('Loose hair').children[0].material.onBeforeCompile(shader);
+ const {unGone,swayPower}=shader.uniforms;
+ assert.equal(unGone.value,0);
+ assert.ok(swayPower.value>0&&!flakes.visible);
  pose(.686);
- assert.ok(vertices.some((v,i)=>Math.abs(v-whole[i])>1));
+ const progress=unGone.value;
+ assert.ok(progress>0&&progress<1&&flakes.visible);
  assert.ok(find('Wanda before the Snap').visible);
  pose(.701);
+ assert.ok(!flakes.visible&&unGone.value>1);
  assert.equal(find('Wanda before the Snap').visible,false);
  assert.ok(find('vision').visible&&position('Vision, resting').y<head.y-2);
+ pose(.686);
+ assert.ok(flakes.visible&&unGone.value===progress);
  pose(.675);
- assert.deepEqual(vertices,whole);
+ assert.ok(!flakes.visible&&unGone.value===0);
  assert.ok(find('Wanda before the Snap').visible&&position('Vision, resting').distanceTo(head)<1e-6);
 });
 
