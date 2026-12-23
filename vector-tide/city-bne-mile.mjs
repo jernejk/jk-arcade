@@ -380,12 +380,14 @@ function technologyWon(s,ctx,crew,site) {
   for(const k of both)for(let i=0;i<6;i++) { const a=.5+i*.36, x=k*(6.6+1.2*sin(a))*sin(a)*1.02, y=33.4+7*(-cos(a)); s.ball(gold,x+k*1.6,y+7,-.2,1.1,6,4,1.6) }
   s.block(0x18316e,0,52.8,-1.2,44,7,.9); for(const k of both)s.stand(edge,k*9.4,48,-1.8,.8,5,.8)
   sign({at:[0,52.8,-.6],w:43,h:6.4,back:1.3,plate:'#1f3f94',lines:[{text:'TECHNOLOGYWON',font:'wide',size:.7,color:'#ffe27a',halo:'#ffb02e'}]})
+  // The plinth lifts even the smallest cup over the name in front of it.
+  s.stand(0x1f3f94,0,49,-11,8.6,6.8,8.6)
   const cup=crew.part(m=>{
     m.drum(0x3a2a34,0,0,0,3,2.7,1.6,10); m.drum(gold,0,1.6,0,2.1,.7,2,12); m.drum(gold,0,3.6,0,.7,1.1,1.6,12)
     m.drum(gold,0,5.2,0,1.1,4.2,2.6,14); m.drum(0xffd25a,0,7.8,0,4.2,5,4.4,14); m.drum(0xffe08a,0,12.2,0,5.4,5.2,.8,14); m.drum(0xb9791e,0,12.7,0,4.6,4.6,.1,12)
     for(const k of both)m.tube(gold,[[k*4.4,11.2,0],[k*7,11.4,0],[k*7.6,9.2,0],[k*6,7,0],[k*3.2,6.6,0]],.8)
     m.ball('#fff4c8',0,9.6,4.6,1.1,8,5)
-  },{on,at:[0,49.3,-11],shine:.8})
+  },{on,at:[0,55.8,-11],shine:.8})
   const flags=both.map(k=>crew.part(m=>{ m.quad(0xffd84a,0,0,.03,6,0,.03,6,3.6,.03,0,3.6,.03); m.quad(0xffd84a,6,0,-.03,0,0,-.03,0,3.6,-.03,6,3.6,-.03); m.block(0x2c56c0,3,1.8,0,1.6,1.6,.2) },{on,at:[k*20.6,k<0?41.4:29.4,-4]}))
   for(const k of both)s.stand(edge,k*20.6-.1,k<0?34:22,-4,.36,12,.36)
   const confetti=Array.from({length:18},(_,i)=>crew.part(m=>{ const c=['#ff6a4a','#ffd84a','#6fe0ff','#ffffff'][i%4]; m.block(c,0,0,0,.9,.12,.6) },{on}))
@@ -395,7 +397,7 @@ function technologyWon(s,ctx,crew,site) {
     const big=ease(11.4,12,t)*(1-ease(16.4,17,t))
     show(cup,year); cup.rotation.set(0,time*.5,.09*big*sin(time*2.6))
     flags.forEach((f,i)=>{ f.rotation.y=.35*sin(time*2.1+i)+.2; f.scale.x=1-.08*sin(time*4.2+i) })
-    confetti.forEach((c,i)=>{ const u=beat(t-11.8,20)*20/4.6, a=i*2.4, r=(5+(i*5.3)%9)*Math.sqrt(min(u,1)); c.position.set(r*cos(a),72+10*u*(1-u)*2-34*u*u,-6+r*sin(a)*.8); c.rotation.set(time*3+i,time*2+i*2,0); show(c,u>0&&u<1?1.3*(1-ease(.85,1,u)):0) })
+    confetti.forEach((c,i)=>{ const u=beat(t-11.8,20)*20/4.6, a=i*2.4, r=(5+(i*5.3)%9)*Math.sqrt(min(u,1)); c.position.set(r*cos(a),78.5+10*u*(1-u)*2-34*u*u,-6+r*sin(a)*.8); c.rotation.set(time*3+i,time*2+i*2,0); show(c,u>0&&u<1?1.3*(1-ease(.85,1,u)):0) })
   }
 }
 
