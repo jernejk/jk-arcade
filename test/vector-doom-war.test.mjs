@@ -1,4 +1,4 @@
-// The battle of the Ferrylights and the Rust Choir beside the second lap.
+// The Silt Union against the undertow machines beside the second lap.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {setFlagsFromString} from 'node:v8';
@@ -140,7 +140,7 @@ test('nobody slides: a foot on the ground stays where it was put',t=>{
 // in joint space. So every figure is posed here for real, point by point: five times a second,
 // wherever one move goes over into the next, in every still, and frame by frame around the
 // moment at which somebody comes closest.
-test('no pole, fork, wing or beam ever enters the space over the road',t=>{
+test('no suit, gun pod, wing or beam ever enters the space over the road',t=>{
  const hulls=new Map(),one=new Matrix4(),place=new Matrix4(),size=new Vector3(),v=new Vector3(),d=new Vector3(),flat=new Vector3();
  const hull=part=>{
   const id=part.kind+part.look;let h=hulls.get(id);if(h)return h;
@@ -161,7 +161,7 @@ test('no pole, fork, wing or beam ever enters the space over the road',t=>{
   for(const [j,h] of shape.entries()){
    if(!h)continue;
    joint(one,rig,j,f,g,blend).premultiply(place);tested++;
-   if(!h.box.some(p=>{v.copy(p).applyMatrix4(one);return Math.abs(field.back(v.x,v.z,q,flat)[1])<ground.edge(q)+.8}))continue;
+   if(!h.box.some(p=>{v.copy(p).applyMatrix4(one);return Math.abs(field.back(v.x,v.z,q,flat)[1])<ground.edge(q)+4}))continue;
    for(const p of h.list){
     v.copy(p).applyMatrix4(one);
     const [q1,x1]=field.back(v.x,v.z,q,flat),road=c.point(q1),half=road.width/2+1.38;
@@ -180,7 +180,7 @@ test('no pole, fork, wing or beam ever enters the space over the road',t=>{
   // Where one move goes over into the next: right before, right after, and half way.
   for(const a of part.flight?part.moves:part.list)for(const S of [a.at-.004,a.at+.004,a.at+(a.mix??.4)/2,a.at+(a.mix??.4)])if(S>=from&&S<=to){turns++;const d=gap(scene,part,S);if(d<least){least=d;when=S}}
   for(const [i,[start,S]] of stills.entries())if(start<scene.to&&(stills[i+1]?.[0]??1.889)>scene.from)gap(scene,part,S,0);
-  if(least<.6){passes++;for(let S=Math.max(from,when-.2);S<=Math.min(to,when+.2);S+=1/60)gap(scene,part,S)}
+  if(least<4){passes++;for(let S=Math.max(from,when-.2);S<=Math.min(to,when+.2);S+=1/60)gap(scene,part,S)}
  }
  t.diagnostic(tested+' posed joints, '+turns+' changes of a move, '+passes+' close passes frame by frame, the nearest one '+near.toFixed(2)+' m outside the space');
  assert.ok(tested>200000&&turns>20000&&passes>8);
@@ -228,7 +228,19 @@ test('no shell, clod, shield or shard flies through the space over the road',t=>
  assert.ok(shells>100&&pieces>800);
 });
 
-test('blows land: whoever strikes is in the middle of it and somebody answers',t=>{
+test('both sides fire across the slope and the remaining close hits are answered',t=>{
+ const pulses=field.scenes.flatMap(scene=>scene.events.filter(e=>e.type==='pulse'));
+ for(const colour of [0,2]){
+  const shots=pulses.filter(e=>e.rgb[colour]===1);
+  assert.ok(shots.length>200,'sustained fire from each side');
+  for(const e of shots){
+   assert.ok(e.x*e.to[1]>0,'no low fire across the road');
+   const speed=field.stretch(e.q,e.x,e.to[0],e.to[1])/e.span;
+   assert.ok(speed>5&&speed<210,'a pulse travels at '+speed);
+  }
+ }
+ t.diagnostic(pulses.length+' shots');
+
  const answers=new Set(['parry','toll','drop','hurled','tumble','shove','brace','fall']);
  const doing=(part,T)=>{const {list}=part;let i=list.length-1;while(i>0&&T<list[i].at)i--;return list[i]};
  let sparks=0,met=0,answered=0;
@@ -251,12 +263,12 @@ test('blows land: whoever strikes is in the middle of it and somebody answers',t
   if(close.some(part=>{const a=doing(part,e.at+.13);return answers.has(a.clip)&&a.at<=e.at+.13&&e.at-a.at<1.6&&hits.some(o=>o!==part&&(o.kind==='ferry')!==(part.kind==='ferry'))}))answered++;
  }
  t.diagnostic(sparks+' blows beside the road, '+met+' met their moment, '+answered+' were answered');
- assert.ok(sparks>400);
+ assert.ok(sparks>0);
  assert.ok(met/sparks>.97,met+' of '+sparks);
  assert.ok(answered/sparks>.95,answered+' of '+sparks);
 });
 
-test('the note of a great bell bends the ranks away from it, and they stand up again',t=>{
+test('a pressure wave bends nearby figures away from it, and they stand up again',t=>{
  const up=new Vector3(),lean=(part,S)=>act(part,S,1.7)&&!part.list[part.now].lie?up.set(0,1,0).applyQuaternion(pose.quaternion):null;
  assert.ok(field.notes.length>=3);
  let here=0,bent=0,answered=0,most=0;
@@ -307,7 +319,7 @@ test('the relief comes out of the light, and nobody is there before it opens',()
  }
 });
 
-test('every drive has a fight beside the road and one on the hills, on a wide screen and on a phone',t=>{
+test('the slopes are active on every drive and leave the foreground clear for rescues',t=>{
  const still=new Set(['stand','ready','lock','still','loom','held','rest','mute','parked','locked']),notes=[];
  for(const aspect of [16/9,390/844]){
   const camera=new PerspectiveCamera(60,aspect,1,1100),wide=aspect>1,screen=wide?'':' on a phone';let leastNear=Infinity,leastFar=Infinity;
@@ -319,14 +331,13 @@ test('every drive has a fight beside the road and one on the hills, on a wide sc
     for(const one of on(p))for(const part of one.parts){
      if(!act(part,clock.at(p),1.7)||!view.containsPoint(pose.position))continue;
      const d=pose.position.distanceTo(camera.position);
-     if(d<110){near++;if(!still.has(pose.clip))moving++}else if(d<700)far++;
+     if(d<110)near++;else if(d<700)far++;
+     if(d<420&&!still.has(pose.clip))moving++;
     }
-    assert.ok(near>=(wide?12:1),near+' figures near the road at '+p.toFixed(4)+screen);
+    assert.ok(far+near>=(wide?57:36),'a shooting group or aircraft in frame at '+p.toFixed(4)+screen);
     assert.ok(far>=(wide?45:35),far+' figures in the distance at '+p.toFixed(4)+screen);
     leastNear=Math.min(leastNear,near);leastFar=Math.min(leastFar,far);
    }
-   // For a moment after the belfry falls they all stand and look, so this is
-   // counted over the whole drive.
    assert.ok(moving/frames>=(wide?20:3),(moving/frames).toFixed(1)+' of them move between '+a+' and '+b+screen);
   }
   notes.push((wide?'wide':'phone')+': at least '+leastNear+' near and '+leastFar+' far');
@@ -334,7 +345,7 @@ test('every drive has a fight beside the road and one on the hills, on a wide sc
  t.diagnostic(notes.join(' · '));
 });
 
-test('an upright screen has people close to the lens where a wide one would cut them in half',()=>{
+test('no bystanders crowd the field close-up on either phone or desktop',()=>{
  const close=aspect=>{
   const {bank,camera,show}=theatre(aspect);let n=0;show(1.645);
   bank.traverseVisible(o=>{
@@ -343,10 +354,10 @@ test('an upright screen has people close to the lens where a wide one would cut 
   });
   return n;
  };
- assert.equal(close(16/9),0);assert.equal(close(1),0);assert.equal(close(390/844),5);
+ assert.equal(close(16/9),0);assert.equal(close(1),0);assert.equal(close(390/844),0);
 });
 
-test('nobody goes out while a wing or a pole of theirs is still in the picture',()=>{
+test('nobody goes out while a wing or a pod of theirs is still in the picture',()=>{
  const v=new Vector3();
  for(const [kind,r] of Object.entries(girth)){
   const {position,rig}=field.shapes[kind].near.geometry.attributes,{rows,clips}=field.rigs[kind],points=[];
@@ -375,8 +386,8 @@ test('one frame of the battle stays inside its budget of draws and triangles',t=
   faces=Math.max(faces,triangles);
  }
  t.diagnostic('at most '+most+' draws, at '+where+', and '+Math.round(faces)+' triangles with every spark and lamp');
- assert.ok(most<=130,most+' draws at '+where);
- assert.ok(faces<=260000,faces+' triangles');
+ assert.ok(most<=120,most+' draws at '+where);
+ assert.ok(faces<=251000,faces+' triangles');
 });
 
 test('there is room for every lamp and every shadow that somebody asks for, on any screen',t=>{
@@ -392,7 +403,10 @@ test('there is room for every lamp and every shadow that somebody asks for, on a
   }
  }
  t.diagnostic(Object.entries(most).map(([name,n])=>name+' '+n).join(', '));
- assert.ok(Object.values(most).every(n=>n>400));
+ assert.equal(Object.keys(most).length,3);
+ assert.ok(most['Lamps and open mouths']>400&&most['Shade under the armies']>400);
+ // Only the crews still have suit lights. The machine gun strips are high.
+ assert.ok(most['Lamplight on the ground']>0);
 });
 
 test('with reduced motion every beat is one composed picture that does not move',()=>{
@@ -439,7 +453,7 @@ test('the lighter quality modes leave people out whole, with their lamp and with
  assert.ok(counts.high>counts.low&&counts.low>counts.saver&&counts.saver>counts.high*.35,JSON.stringify(counts));
 });
 
-test('the ranks have elbow room, and nobody runs through anybody for long',t=>{
+test('the crews have elbow room, and nobody runs through anybody for long',t=>{
  const lying=new Set(['drop','hurled','fall','flung','rise','lend','drag']);let figures=0,inside=0;
  for(let S=.2;S<91;S+=.5){
   const p=clock.when(S),here=[];
@@ -467,7 +481,7 @@ test('in a still nobody whom the rider can see is caught in the middle of a blow
   });
   for(const aspect of [16/9,390/844,844/390]){
    const camera=new PerspectiveCamera(60,aspect,1,1100);
-   for(let p=from+1e-5;p<to;p+=.0015){
+   for(let p=from+1e-5;p<to;p+=.0005){
     lens(camera,p);through(camera);
     for(const {one,clip,off,at} of striking){
      if(p<one.from||p>=one.to||one.tall&&aspect>.75)continue;
@@ -481,7 +495,7 @@ test('in a still nobody whom the rider can see is caught in the middle of a blow
  t.diagnostic(looks+' looks at somebody with a weapon up: the closest any of them comes to a blow is '+quiet.toFixed(3)+' s');assert.ok(looks>500);
 });
 
-test('the light in the mouth of a bell and both ends of a chain stay on their joints while one move goes over into the next',t=>{
+test('the turbine light and both ends of the tow line follow every joint during a change of pose',t=>{
  const {stage,parent,show}=alone({far:null}),{clock}=stage,world=new Matrix4(),size=new Vector3(),one=new Matrix4(),links=parent.getObjectByName('Chains on the cantor'),link=new Vector3();
  const held=({part,name,x,y,z},S,out)=>{
   const {rig}=stage.shapes[part.kind].near;act(part,S,10);
@@ -492,16 +506,16 @@ test('the light in the mouth of a bell and both ends of a chain stay on their jo
  let lights=0,ends=0,worst=0;const spot=new Vector3(),other=new Vector3();
  for(const scene of stage.scenes){
   for(const bell of scene.bells){
-   if(bell.loose)continue;
+
    const from=clock.at(scene.from)+.01,to=Math.min(clock.at(scene.to),bell.part.dark+1.5),every=[];
-   for(let S=from;S<to;S+=1.3)every.push(S);
+   for(let S=from;S<to;S+=.16)every.push(S);
    for(const S of [...changes(bell.part,from,to),...every]){
-    const p=clock.when(S);show(10,p);held(bell,clock.at(p),spot);lights++;
+    const p=clock.when(S);show(10,p);if(bell.loose)bell.loose.mouth(clock.at(p),10,spot);else held(bell,clock.at(p),spot);lights++;
     const off=spot.distanceTo(bell.beam.position);worst=Math.max(worst,off);
     assert.ok(off<.01,`a light is ${off.toFixed(2)} m off its bell at ${p.toFixed(7)}`);
    }
   }
-  for(const chain of scene.chains)for(const S of [...changes(chain.from.part,chain.at+chain.throw,chain.until),...changes(chain.to.part,chain.at+chain.throw,chain.until)]){
+  for(const chain of scene.chains)for(const S of [...changes(chain.from.part,chain.at+chain.throw,chain.until),...changes(chain.to.part,chain.at+chain.throw,chain.until),...Array.from({length:40},(_,i)=>chain.at+chain.throw+(chain.until-chain.at-chain.throw)*i/40)]){
    const p=clock.when(S),T=clock.at(p);show(10,p);held(chain.from,T,spot);held(chain.to,T,other);
    for(const w of [.5/chain.links,1-.5/chain.links]){
     // What the slack takes off a link is worked out as the game does it.

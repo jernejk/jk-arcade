@@ -202,24 +202,6 @@ function theField(stage){
  ring(at.fall,57,-1,fieldShot,{power:1.5,n:6});put('thud',at.fall+.26,51.6,-1,{n:6,size:.9,clods:5});
  hit('clang',at.punch,44.7,21,-18.4,{yaw:way(-1,.3),size:2.1,n:42,chips:24,power:.55,life:1.2});
 
- // A handful have stayed with them. They go down behind their shields at every blow, and
- // then they can hardly believe it.
- for(const [i,[x,z,role]] of [[38,-21.4,'wardens'],[41.8,-19.8,'wardens'],[45.4,-21.6,'wardens'],[39.6,-26,'poles'],[43.6,-25.4,'poles'],[35.4,-25.6,'leaders'],[47.6,-26.4,'poles']].entries()){
-  const p=stage.add('ferry',role,i*2+1,...to(x,z),to(46,0)),shield=role==='wardens';p.rest=shield?'lock':'ready';p.idle(-99);
-  p.idle(48.3+.04*i,'brace',{over:.2,mix:.12});p.idle(49.7+.1*i,undefined,{mix:.4});
-  p.idle(at.clash+.05+.03*i,'brace',{over:.2,mix:.12});p.idle(52.1+.08*i,undefined,{face:to(54,0),over:.7,mix:.4});
-  p.idle(at.fall+.07+.03*i,'brace',{mix:.12});p.idle(54.05+.16*i,'cheer',{mix:.35,rate:.75+.2*next()});
- }
- // A pack of the Choir comes in at his heels and rings for him. Then he lands among them.
- for(const [i,[x,z]] of [[66.5,5],[70,-1.6],[73.4,5],[68,-8],[74.6,-5.4],[71.6,10.4],[78,1.4],[79.6,8],[77,-13],[71.6,-14],[82,-6.4],[65.4,12.6]].entries()){
-  const far=26+9*next(),p=stage.add('choir',i%5===1?'leaders':i%3?'forks':'chains',i*2+1,...to(x+far,z-.5*far+7*next()),to(48,0));
-  const there=47.4+.06*(x-64)+.4*next();
-  p.idle(-99);p.arrive(there,i%3?'swarm':'rush',...to(x,z),{ease:1});
-  p.idle(there+.3*next(),'ring',{face:to(44,0),over:.5});p.idle(50+.3*next(),'loom',{over:.6,mix:.4});
-  const dx=x-58,dz=z+1.5,r=Math.hypot(dx,dz),T=at.fall+r/42,out=(11+7*next())/r;
-  if(r<19){p.act(T,'hurled',{to:to(x+dx*out,z+dz*out*.8),span:1.3+.2*next(),face:to(58,-1.5)});d.down(T+1.35,p)}
-  else{p.act(T,'toll',{to:to(x+4,z+.2*dz),span:.7,face:to(58,-1.5)});p.go(54.5+.5*next(),'limp',...to(x+26,z-9),{})}
- }
  // Over the slopes they hunt each other against the red sky. One of the hunters is
  // fast enough.
  const got=50.1,prey=stage.fly('rasp',1,5.2,[air(46.4,108,52,-108),air(48,68,44,-86),air(49.2,36,40,-78),air(got,13,42,-82),air(50.9,-7,34,-96),air(51.7,-25,17,-116),air(52.3,-37,7,-130)],[[0,'flap'],[47.8,'glide'],[got,'spin',1.2]]);
@@ -246,13 +228,13 @@ const answer=(name,people)=>{
  }];
 };
 const answers=[
- // Porters who have put down their baskets and kept the poles.
+ // The relief crews deploy through the service gates.
  answer('Lanternwade',({d,out,through,on})=>{
   through(d.column({path:[out(-9),out(14),[1.4308,-84],[1.4246,-72]],files:3,ranks:7,gap:[4,5],clip:'storm',at:on,seed:461,leader:false,ease:1,step:false,sway:1.2,fan:1.7,role:r=>r%3===2?'haulers':'poles'}));
  }),
  // The watch from the quay, in step, and they sing.
  answer('Chalkhaven',({d,out,through,on})=>{
-  through(d.column({path:[out(-9),out(16),out(48,2),out(84,-4)],files:4,ranks:6,gap:[3.7,4.4],clip:'jogging',at:on,seed:462,ease:1,role:r=>r%3?'wardens':'poles'}));
+  through(d.column({path:[out(-9),out(16),out(48,2),out(84,-4)],files:4,ranks:6,gap:[3.7,4.4],clip:'jogging',at:on,seed:462,ease:1,step:false,sway:1.25,fan:1.8,role:r=>r%3?'wardens':'poles'}));
  }),
  // The yard brings what it has built in the winter. A pack of the Choir stands with its back
  // to that hill. They see their own shadows first, then they turn round.

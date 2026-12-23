@@ -39,15 +39,15 @@ export function lastStand(stage){
  // --- the ring ---
  for(const [i,n] of [1,0,4,2,1,3,4,0,1,5,4].entries()){
   const angle=-27+11.4*i+3*(next()-.5);
-  for(const p of pair(polar(angle,27.5+2*(next()-.5)),outward(angle+16*(next()-.5)),n,820+i))p.rank=0;
+  for(const p of pair(polar(angle,34+6*(next()-.5)),outward(angle+16*(next()-.5)),n,820+i))p.rank=0;
  }
- // Behind them a few with long poles, where they hide nobody.
+ // Behind them a few with coil drivers, where they hide nobody.
  for(const [i,angle] of [21,34,47,59,72,86].entries()){
   const p=stage.add('ferry',i%3===1?'leaders':'poles',i*3+1,...polar(angle,20.5+2*next()),outward(angle));
   p.idle(-99,'ready');slowly([p]);
  }
- // One bell has come through, between the two of them. The fork goes up, and in front of it
- // somebody lies on the ground who has nothing but a lamp.
+ // A gun skid has broken through. The barrel goes up, and in front of it
+ // a binder has fallen.
  const lying=to(37.4,-9.8),above=to(40.8,-14.8);
  const under=stage.add('ferry','keepers',0,...lying,above,3.2),breaker=stage.add('choir','leaders',1,...above,lying,3.7);
  under.idle(-99,'under');slowly([under]);
@@ -56,7 +56,7 @@ export function lastStand(stage){
 
  // --- the strip beside the road ---
  // They stand with their backs to the rail and don't give a step.
- for(const [i,[x,z]] of [[23.5,-47.5],[25.5,-69],[26,-94],[27,-124],[28,-152]].entries())
+ for(const [i,[x,z]] of [[23.5,-65],[25.5,-91],[26,-117],[27,-143],[28,-169]].entries())
   slowly(d.watch({at:to(x,z),face:48,rows:3,files:6,gap:[3.7,4.1],seed:841+i,role:i%2?'poles':'wardens',clip:i%2?'ready':'lock',holes:.1}));
  for(const [i,[x,z]] of [[39,-47],[41.5,-55.5],[41,-70.5],[41.5,-86],[43,-100],[39,-114],[43,-131]].entries())pair(to(x,z),way(1,-.35+.9*(next()-.5)),[4,0,1,3,2,4,5][i],851+i);
 
@@ -80,7 +80,7 @@ export function lastStand(stage){
   const beast=stage.add('clapper',i,0,...polar(a,far),polar(b,near));
   beast.idle(-99);beast.go(58,'bound',...polar(b,near),{rate:pace*(.8+.1*i),ease:1});
  }
- // The belfries walk behind all of it. When the light is there, they toll.
+ // The walker engines are last across the crest.
  for(const [i,[angle,far,size]] of [[14,196,1.25],[41,192,1.5]].entries()){
   const c=stage.add('cantor',i,0,...polar(angle,far),polar(angle,0),size);
   c.idle(-99);c.go(54,'stalk',...polar(angle,far-42),{rate:pace*.8,ease:1});
@@ -88,8 +88,8 @@ export function lastStand(stage){
 
  // --- across the road ---
  for(const [q,x,rows,files,seed] of [[1.8600,-28,3,7,881],[1.8690,-34,3,8,882],[1.8770,-40,3,8,883],[1.8430,-34,3,7,884]])slowly(d.watch({at:[q,x],face:70,rows,files,gap:[4,4.6],seed,role:'poles',clip:'ready',holes:.14}));
- for(const [q,x,count,seed] of [[1.8640,-72,18,886],[1.8750,-86,20,887]]){
-  const pack=d.mob({at:[q,x],face:-100,count,deep:18,wide:26,seed,leaders:2});
+ for(const [q,x,count,seed] of [[1.8640,-91,18,886],[1.8750,-105,20,887]]){
+  const pack=d.mob({at:[q,x],face:-100,count,deep:22,wide:44,seed,leaders:2});
   for(const p of pack){look(p,[p.q-.002,-20]);p.go(58+3*next(),'swarm',...stage.from(p.q,p.x,p.yaw,34),{rate:pace,ease:1})}
  }
  {const c=stage.add('cantor',2,0,1.8790,-128,deck,1.5);c.idle(-99);slowly([c])}

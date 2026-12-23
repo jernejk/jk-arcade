@@ -323,6 +323,18 @@ class Kitchen{
     if(!e.dark)this.light(p,at,1,15*s,[.95,.4,.13],.5,{until:e.until,seed:next()*9});
     break;
    }
+   case 'pulse':{ // A short, straight packet of light, with a cooler tail.
+    const b=new T.Vector3(),{to,span,rgb}=e;
+    stage.ground.place(to[0],to[1],b);b.y+=to[2];
+    const vx=(b.x-p.x)/span,vy=(b.y-p.y)/span,vz=(b.z-p.z)/span;
+    for(let i=0;i<9;i++){
+     const r=size*(1-.082*i);
+     this.sprite(this.glow,p.x,p.y,p.z,at+i*.009,vx,vy,vz,span,r,r,0,i?rgb:white,i?3.6:4);
+    }
+    this.flash(b,at+span,2.4*size,.25,rgb);
+    this.sparks(b,at+span,4,8,rgb,.094,11,.62);
+    break;
+   }
    case 'shell':{ // from the barrel, over the field, and down
     const [q1,x1]=e.to,span=e.span,a=p.clone(),b=new T.Vector3(),g=e.fall??7;
     stage.ground.place(q1,x1,b);

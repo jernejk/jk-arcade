@@ -334,7 +334,9 @@ export function drill(stage){
   const f=stage.frame(q,x+side*over,face);
   for(let r=0;r<rows;r++)for(let c=0;c<files;c++){
    if(next()<holes)continue;
-   const [a,b]=f.at(-r*gap[1]+(next()-.5)*2.2,(c-(files-1)/2)*gap[0]+(next()-.5)*1.4+(r%2)*gap[0]*.5);
+   // A patch of cover pulls neighbours together and opens gaps to either side.
+   const patch=stage.castKey?Math.sin(seed+Math.floor(c/3)*3.8):0;
+   const [a,b]=f.at(-r*gap[1]+(next()-.5)*2.2+patch*3,(c-(files-1)/2)*gap[0]+(next()-.5)*1.4+(r%2)*gap[0]*.5+patch*.55);
    const part=stage.add(army,r===0&&c===floor(files/2)&&!raise?'leaders':role,floor(next()*12),a,b,to??f.yaw+(next()-.5)*.3,size*(.95+.1*next()));
    part.idle(-99,clip);
    const T=raise?.(r,c,next);

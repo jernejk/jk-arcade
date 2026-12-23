@@ -1,9 +1,9 @@
 // The way to him.
 //
 // The Ferrylights have shown ferries where to go all their lives, and they know what somebody
-// needs who comes in low and fast through smoke. Two rows of lamps run over the slope to the
+// needs who comes in low and fast through smoke. Two strings of suit lights run over the slope to the
 // place where he has to come down, and they are lit just ahead of him, one after another.
-// Beside them two walls keep the way open, in front of ditches that were dug this morning.
+// Beside them fire teams keep the way open, in front of ditches that were dug this morning.
 //
 // All of it lies under the flight (finale-flight.mjs) and is seen from his height. So it has to
 // read as a drawing: lines of light, lines of earth, and what the day has left between them.
@@ -14,6 +14,7 @@ import {along,passes,smokes} from './finale-flight.mjs';
 import {stands} from './finale-ground.mjs';
 import {script} from './finale-scenes.mjs';
 import {rand} from './tracks.mjs';
+import {sector} from './field-volley.mjs';
 import {drill} from './war-drill.mjs';
 import {things} from './war-litter.mjs';
 
@@ -36,29 +37,14 @@ export function theWay(stage){
   p.idle(S+.4+.35*next(),i%4===1?'cheer':'held',{face:[q+.012,path(q+.012)],over:.8,mix:.4});
  }
  // --- who keeps it open ---
- for(const [q,x,n,seed,crash,shove] of [[1.8122,97,11,941,64.15,65],[1.8268,102,10,942,64.75,65.6]]){
-  const wall=d.wall({at:[q,x],face:90,n,gap:3,bow:1.4,seed,leader:[-6.4,5]});
-  d.charge(wall,{crash:i=>crash+.06*abs(i-(n-1)/2),shove,steps:2,far:34,seed:seed+10,flying:.5,over:[2]});
- }
- // Behind those who run at them more of them stand and ring. When he is over them they have
- // had enough.
- for(const [q,x,count,seed,T] of [[1.8142,130,15,951,65.7],[1.8308,132,14,952,66.2]]){
-  const pack=d.mob({at:[q,x],face:-90,count,deep:9,wide:19,seed,leaders:2});
-  for(const p of pack)p.go(T+.9*next(),next()<.7?'limp':'rush',...stage.from(p.q,p.x,p.yaw+PI+.7*(next()-.5),16+12*next()),{ease:1});
- }
- // One of the belfries didn't get any further than this.
+ sector(stage,[[1.8122,97],[1.8268,102]],941);
+ // A burnt-out refinery beside the landing strip.
  const tower=stage.add('cantor',1,0,1.8224,134,stage.facing(1.8224,134,-20),1.3);tower.act(-90,'topple');tower.dark=-99;
  stage.event('fire',40,1.8238,124,{until:90,size:1.5,bare:true});
  // --- who goes the same way on foot ---
- d.column({path:[[1.8000,77],[1.8170,80],[1.8330,78]],files:3,ranks:8,clip:'jogging',at:58.4,seed:953,ease:1,step:false,fan:1.2,role:r=>r%3?'poles':'haulers'});
+ d.column({path:[[1.8000,77],[1.8170,80],[1.8330,78]],files:3,ranks:8,clip:'jogging',at:58.4,seed:953,ease:1,step:false,sway:2.4,fan:2.1,role:r=>r%3?'poles':'haulers'});
  d.wagon(1,{path:[[1.8020,40],[1.8240,40]],at:57,crew:3,seed:955});
  d.carry({from:[1.8290,43],to:[1.8310,34],at:63.4,seed:954});d.aid({at:[1.8330,72],face:10,T:65,seed:956});
- // High up, where the slope ends, they have waited for this since the morning. On the stretch
- // before it the fight is over, and one company after another turns round to him.
- for(const [q,x,files,seed,rows=2] of [[1.8040,150,8,957],[1.8200,160,9,958],[1.8350,152,8,959],[1.7672,118,9,960,3],[1.7752,146,10,961],[1.7768,112,7,962,3],[1.7866,140,9,963]])
-  d.watch({at:[q,x],face:-90,rows,files,gap:[4.2,4.6],seed,holes:.15,raise:(r,c,wild)=>passes(q).S-.5+.15*abs(c-files/2)+.3*wild()});
- // Nobody has told these that it is over. They stand where they were left, and wait for a note.
- for(const [q,x,count,seed] of [[1.7712,82,9,964],[1.7826,116,11,965]])d.mob({at:[q,x],face:200,count,deep:7,wide:12,seed,leaders:1});
  // What the smoke comes out of that he goes through (the first of these fires is older).
  for(const [q,x,,size] of smokes.slice(1))stage.event('fire',40,q,x,{until:90,size:1.25*size,clean:true});
 

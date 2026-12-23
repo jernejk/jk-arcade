@@ -1,16 +1,9 @@
-// The bell that gets away.
-//
-// When the great belfry lies there, its bell breaks out of the arch. It comes out of the dust,
-// bounces twice, and rolls up to the rail in a curve, because it is narrower at the top. There
-// it lies with its mouth to whoever drives past, and what glows in it goes out.
-//
-// It is drawn on its own from the start: as long as it hangs it is exactly where the joint of
-// the belfry is (war-beasts.mjs), then it goes its own way. Where it is depends on the second
-// of the ride and on nothing else.
+// A detached turbine rolls down the slope. Keep the three original mesh
+// names for the clearance probes which follow the shell and the loose axle.
 import {DoubleSide,Matrix4,MeshBasicMaterial,MeshLambertMaterial,Quaternion,Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {act,bone,pose,soft} from './war-field.mjs';
-import {knell} from './war-beasts.mjs';
+const knell={lip:2.25,long:3.75,shoulder:2.05,neck:.75};
 import {round} from './war-cast.mjs';
 
 const {atan,cos,exp,max,min,sin}=Math,Y=new Vector3(0,1,0);
@@ -18,8 +11,8 @@ const {atan,cos,exp,max,min,sin}=Math,Y=new Vector3(0,1,0);
 const lean=atan((knell.lip-knell.shoulder)/(knell.long-knell.neck));
 // Where it stops (lap, metres outside the edge of the road), where it comes from (metres from
 // the centre line), and which way it rolls: 0 is straight to the road, PI/2 along with the ride.
-export const rest={q:1.5344,out:4.6};
-const from=-46,first=-.22,last=1.27;
+export const rest={q:1.629,out:6.4};
+const from=-43,first=-.22,last=1.27;
 // Seconds after it broke loose: how long it rolls, and where it leaves the ground and lands.
 const span=1.62,hops=[[.24,.62,1.7],[.62,.88,.6],[.88,1.02,.16]];
 
@@ -33,8 +26,8 @@ export function breaksAway(stage,part,hit){
  // How many metres it has rolled. At the end it rocks to and fro for a while.
  const along=s=>{const late=max(0,s-span);return way*(1-(1-min(1,max(0,s)/span))**1.8)+.42*exp(-1.9*late)*sin(5.2*late)*min(1,late*6)};
  // Lap, metres from the centre line and heading after so many metres.
- const spot=m=>{const h=first+(last-first)*m/way;return [start+wide*(cos(first)-cos(h))/length,from+wide*(sin(h)-sin(first)),h]};
- const hop=s=>{for(const [b,c,high] of hops)if(s>b&&s<c){const w=(s-b)/(c-b);return 4*high*w*(1-w)}return 0};
+ const track=[0,0,0],spot=m=>{const h=first+(last-first)*m/way;track[0]=start+wide*(cos(first)-cos(h))/length;track[1]=from+wide*(sin(h)-sin(first));track[2]=h;return track};
+ const hop=s=>{for(let i=0;i<hops.length;i++){const b=hops[i][0],c=hops[i][1],high=hops[i][2];if(s>b&&s<c){const w=(s-b)/(c-b);return 4*high*w*(1-w)}}return 0};
  // The joint that carries it, while it hangs. 2 is the bell, 3 its tongue.
  const hanging=(S,t,j,place,turn)=>{
   act(part,S,t);joint.fromArray(bone(part,j));
@@ -44,8 +37,8 @@ export function breaksAway(stage,part,hit){
  // crown, `z` up and away from the ground.
  const lying=s=>{
   const m=along(s),[p,out,h]=spot(m),road=stage.heading(p),fx=sin(road),fz=cos(road);
-  n.copy(ground.place(p,out,foot));
-  on.set(sin(h)*fz+cos(h)*fx,0,cos(h)*fz-sin(h)*fx).projectOnPlane(n).normalize();
+  n.copy(ground.place(p,-out,foot));
+  on.set(-sin(h)*fz+cos(h)*fx,0,cos(h)*fz+sin(h)*fx).projectOnPlane(n).normalize();
   a.copy(on).multiplyScalar(cos(lean)).addScaledVector(n,-sin(lean));
   z.copy(n).addScaledVector(a,-n.dot(a)).normalize();x.crossVectors(a,z);
   at.copy(foot).addScaledVector(n,R*cos(lean)+hop(s));
@@ -87,7 +80,7 @@ export function breaksAway(stage,part,hit){
    return k;
   }
  };
- const there=s=>spot(along(s)).slice(0,2);
+ const there=s=>{const [p,w]=spot(along(s));return [p,-w]};
  for(const [,b,high] of hops)stage.event('thud',free+b,...there(b),{n:8,size:.9+.4*high,clods:high>.5?4:1});
  stage.event('roll',free+.5,...there(.5),{to:there(span),until:free+span,wide:3.6,n:20,scale:1.15,dense:.5});
  stage.event('clang',free+hops[1][1],...there(hops[1][1]),{h:2.4,size:.62,n:18,chips:6,power:1.5});
@@ -105,7 +98,12 @@ export function breaksAway(stage,part,hit){
 // behind it the metal gets hotter the deeper it goes.
 const deep=[[2.0,-3.72,'#1f0c0b'],[1.66,-2.95,'#5a1c10'],[1.36,-2.1,'#b8461a'],[1.02,-1.4,'#ff9436']];
 function lipped(s){
- knell.body(s);
+ s.drum(0x6d8397,0,-3.36,0,2.08,2.05,2.61,12);
+ for(const y of [-3.75,-3.16,-1.37])s.drum(0x273248,0,y,0,2.25,2.25,.19,12);
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,x=2.03*cos(a),z=2.03*sin(a);
+  s.beam(0x719193,[x,-3,z],[x,-1.26,z],.28);
+ }
  const out=round(12,knell.lip,-knell.long),into=round(12,deep[0][0],deep[0][1]);
  for(let i=0;i<12;i++){const j=(i+1)%12;s.face([0xfff4e6,0xfff4e6,0x8a7a74,0x8a7a74],out[j],out[i],into[i],into[j])}
 }
@@ -134,7 +132,7 @@ export function theBell(parent,stage){
  };
  const metal=color=>new MeshLambertMaterial({vertexColors:true,color,side:DoubleSide}),fire=new MeshBasicMaterial({vertexColors:true,side:DoubleSide});
  // A shade darker than the bells that still hang, or it can't be told from what glows in it.
- const body=make(lipped,metal(0x7f4632),'The bell that gets away'),mouth=make(burning,fire,'What glows in it'),tongue=make(knell.tongue,metal(0xffffff),'Its tongue'),all=[body,mouth,tongue];
+ const body=make(lipped,metal(0xffffff),'The bell that gets away'),mouth=make(burning,fire,'What glows in it'),tongue=make(s=>s.drum(0x373e4f,0,-2.51,0,.45,.6,2.4,8),metal(0xffffff),'Its tongue'),all=[body,mouth,tongue];
  const place=new Vector3(),turn=new Quaternion(),scale=new Vector3().setScalar(bell.part.scale);
  const put=(S,t)=>{
   bell.body(S,t,place,turn);body.matrix.compose(place,turn,scale);mouth.matrix.copy(body.matrix);

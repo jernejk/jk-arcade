@@ -1,7 +1,8 @@
-// The war between the Ferrylights and the Rust Choir: everything together.
+// The Silt Union and the undertow machines on the second lap.
 // Hand it a distance and it draws that second of the battle.
 import {PerspectiveCamera,Vector3} from './three.mjs';
 import {Stage,act,draw,look,measure,pose,troupe} from './war-field.mjs';
+import {fieldCrew} from './field-crew.mjs';
 import {scenes,stills} from './war-scenes.mjs';
 import {effects,enlight} from './war-effects.mjs';
 import {horizon} from './war-horizon.mjs';
@@ -18,7 +19,7 @@ import {ramp} from './route-doom.mjs';
 // in `war` whether night falls on it and what stands on its horizon. Nobody flies over it,
 // unless it says so with `passing`.
 export function raise(ground,length,{list=scenes,clock,stills:rest=stills,passing=list===scenes?{over:passes,noticed}:null}={}){
- const stage=new Stage(ground,length,{clock,stills:rest,passing});
+ const stage=new Stage(ground,length,{clock,stills:rest,passing,costumes:list===scenes?fieldCrew:null});
  for(const [name,when,build] of list)stage.play(name,when,build);
  for(const scene of stage.scenes)for(const part of scene.parts)measure(part);
  return stage;
