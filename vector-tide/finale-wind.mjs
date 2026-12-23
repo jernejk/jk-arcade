@@ -82,12 +82,14 @@ export function cape(k,parent,name,{top,hem,tones,x=0,y=0,z=0,cols=5,rows=6,reac
 // drawn into the ground (`store`), the cloth of one place is a single draw.
 const poles=[
  // [stand, x, z, height, whose: 0 Ferrylights, 1 the Choir, lean, length of the cloth]
- // Where the wind blows towards the road, a pole near it carries a short one.
- [0,24.4,34.4,10.4,0,.08,1.8],[0,56.6,17,9,0,-.12],[0,66,-17,9.6,0,.06],[0,53,-15,8.4,1,.2],[0,19.6,-19,8.8,0,-.05],
+ // Where the wind blows towards the road, a pole near it carries a short one. None may
+ // stand between a lens and those it looks at: at the line they frame the picture on the
+ // left as it begins (the last one here) and on the right as it ends (the first).
+ [0,50,21,9.6,0,-.06,3.2],[0,56.6,17,9,0,-.12],[0,66,-17,9.6,0,.06],[0,53,-15,8.4,1,.2],[0,19.6,-19,8.8,0,-.05],
  [1,-47.5,5,9.6,0,.1],[2,-21.8,-26,9,0,-.08],[3,48,-1,9.4,0,-.1],[4,52,-9,8.6,1,.1],[4,43,-28,9,0,.1],
  [5,23.6,-3.4,9.4,0,-.08,2.3],[5,47.4,7,9.8,0,-.1],[5,37.4,-11,9,0,.05],[5,54,-15,8.6,1,.2],
  [6,23.4,-13,9.4,0,-.06,2.3],[6,84,-3,9,1,-.16],[6,75.4,15.4,8.8,0,.1],[6,30,-22,9.2,0,-.08],
- [7,21,-11,9,0,.08],[7,59,9,9.2,0,-.1],[7,51,-19,8.8,0,.1]
+ [7,21,-11,9,0,.08],[7,59,9,9.2,0,-.1],[7,51,-19,8.8,0,.1],[0,19.4,17,9.2,0,.06,2]
 ];
 const teal=[0x1f6f78,0x2f8f8e,0x58b9a8],gold=0xe8b45c,rust=[0x8a3426,0xa8492c,0x6d2a25];
 export function plant(store,stage,course){
