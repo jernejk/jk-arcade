@@ -8,7 +8,7 @@ import {jets,pool} from './jets.mjs';
 import {spot} from './spots.mjs';
 import {breach} from './breach.mjs';
 import {flex} from './place-flex.mjs';
-import {deck as deckHeight,held,shoved,slid,thrown} from './place-clash.mjs';
+import {deck as deckHeight,clashFrame,held,shoved,slid,thrown} from './place-clash.mjs';
 import {bind} from './place-bind.mjs';
 
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
@@ -883,7 +883,7 @@ function airport(k,{course,scene},m){
   jet.visible=near&&Math.abs(u)<1.6;
   jet.position.set(470*u,59+44*Math.max(-.5,u),108-33*u);
   jet.rotation.set(-.17*Math.sin(u*3),.08,.14);
-  duel(t,held(p)-m.airport);
+  duel(t,held(clashFrame(p,t))-m.airport);
  };
 }
 

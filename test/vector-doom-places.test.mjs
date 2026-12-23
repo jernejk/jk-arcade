@@ -232,6 +232,26 @@ test('nobody sinks into what they stand on, whatever they do',()=>{
  }
 });
 
+test('the reduced airport duel holds grounded poses and the effects of the same instant',()=>{
+ const find=name=>group.getObjectByName(name),guard=find('Runway · shield'),suit=find('Runway · repulsors');
+ const beam=find('Palm to shield'),flare=find('Shield flare'),bounce=find('Ray off the shield');
+ const wet=find('Wet concrete').material.uniforms,sparks=find('The clash · sparks').material.uniforms;
+ const ropes=find('Ropes of the slow parcel · walls');
+ const frame=()=>[guard.position.x,suit.position.x,beam.scale.y,bounce.scale.y,wet.clash.value,
+  ...wet.blue.value.toArray(),...wet.red.value.toArray(),sparks.S.value,...ropes.instanceMatrix.array];
+ pose(.377,1);assert.ok(guard.position.y>4);
+ for(const [p,still,lit,reflected] of [[.399,.401,false,false],[.394,.395,true,true],[.377,.3855,false,false],
+  [.391,.3882,true,false],[.3865,.3855,false,false],[.387,.3882,true,false]]){
+  pose(still,1e-9);const reference=frame();
+  pose(p,0);
+  assert.equal(guard.position.y,0);assert.equal(suit.position.y,0);
+  assert.equal(beam.visible,lit);assert.equal(flare.visible,lit);assert.equal(bounce.visible,reflected);
+  if(lit)assert.ok(beam.localToWorld(new Vector3(0,1,0)).distanceTo(flare.getWorldPosition(new Vector3()))<1e-5);
+  const actual=frame();
+  assert.ok(reference.every((v,i)=>Math.abs(v-actual[i])<1e-5),'duel and effects at '+p);
+ }
+});
+
 test('the shield clears the banked deck throughout the landing',()=>{
  const clear=roadClearance(c,{floor:0,margin:0}),shield=group.getObjectByName('Runway · shield');
  const parts=[],waist=new Vector3(0,6.4,0),v=new Vector3(),turn=new Euler();

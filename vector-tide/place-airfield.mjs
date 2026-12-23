@@ -12,7 +12,7 @@ import {flareValue} from './tune.mjs';
 import {clamp,dress,ground,heading,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {site} from './place-road.mjs';
 import {airs,grain} from './place-air.mjs';
-import {beat,deck,held,hook,loose,nick,parcel,shoved,slid,soles,winch} from './place-clash.mjs';
+import {beat,clashFrame,deck,held,hook,loose,nick,parcel,shoved,slid,soles,winch} from './place-clash.mjs';
 import {birds,flock} from './place-beasts.mjs';
 import {ink,linen,loaf,pumper,rubber,steel} from './place-props.mjs';
 import {onWatch} from './place-keepers.mjs';
@@ -347,8 +347,10 @@ export function theAirfield(context){
  const blows=[[32,1,beat.land,.8],[-40,-5.5,beat.down,1],[-33,0,beat.fire,.5],[34,0,beat.fire+.0002,1],[33,3,beat.step,.62]];
  return (t,p)=>{
   if(!field.set(p,t))return false;
-  const q=held(p);
-  burst.set(t,p);
+  const frame=clashFrame(p,t),q=held(frame);
+  // People and falling parcels still travel with the ride between the stills.
+  const travel=frame===p?q:held(p);
+  burst.set(t,frame);
   const luggage=p>=.285&&p<.366;for(const {list} of [mules,wagons])for(const mesh of list)mesh.visible=luggage;
   if(luggage){mules.set(4,ringTug(0,t));for(let i=0;i<3;i++)wagons.set(8+i,ringTug(i+1,t))}
 
@@ -401,14 +403,14 @@ export function theAirfield(context){
   };
   for(let i=0;i<drops.length;i++){
    if(p>(i>4?.386:.415)){silk.hide(i);continue}
-   const [x,z,top,since]=drops[i];float(i,x,top,z,(q-since)*lapTime);
+   const [x,z,top,since]=drops[i];float(i,x,top,z,(travel-since)*lapTime);
    if(i===seated)lid.copy(m);
   }
   // The cut back to the rider hides that the others were not there before. Once they are
   // overhead and out of the picture, their shadows leave the road the same way as the ship's.
   for(let i=0;i<late.length;i++){
    const k=drops.length+i,{x,y,z}=late[i],big=1.05*(1-ramp(p,above[i]-.0015,above[i]+.004));
-   if(p<.4012||!big)silk.hide(k);else float(k,x,y,z,(q-.4012)*lapTime,big);
+   if(p<.4012||!big)silk.hide(k);else float(k,x,y,z,(travel-.4012)*lapTime,big);
   }
   keeper(t,p);
 
@@ -425,7 +427,7 @@ export function theAirfield(context){
    done.value[0]=clamp((p-brakes)/.016)*.97;done.value[1]=slide;done.value[2]=shove;
    clash.value=ramp(q,beat.fire,beat.fire+.0007)*(1-ramp(q,.394,.4));clock.value=t;
   }
-  people(t,q);sky(t,q);
+  people(t,travel);sky(t,travel);
   lounge.power=1.1*ramp(p,.392,.402);
   return true;
  };
