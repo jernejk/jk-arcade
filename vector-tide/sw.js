@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'c82836d232ea5b5d1f9cfb87'
+const appVersion = '74b183c34d7822f97ac9e5d3'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -465,7 +465,7 @@ const appHashes = {
   "city-bne-eagle.mjs": "c1238d5f8983955efd8ba96f46bc3dca",
   "city-bne-gardens.mjs": "a5c11632fbb4257bb2236228551d8656",
   "city-bne-life.mjs": "0d027bd791295ec426bb92d97b629c4a",
-  "city-bne-mile.mjs": "0085acad803dc264b582d3cc0d37b4e7",
+  "city-bne-mile.mjs": "0aa2daf34ebb5f38cf2ca38af94cf82a",
   "city-bne-parcels.mjs": "3c32290e7e2cba38e57d04d2a426099f",
   "city-bne-point.mjs": "0c6cc2e2a21dcdf9927f6a25208faa3f",
   "city-bne-return.mjs": "27398285110e6a6d7d962f139254ec4e",

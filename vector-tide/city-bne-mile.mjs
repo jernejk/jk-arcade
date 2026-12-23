@@ -10,6 +10,7 @@
 //   Rivercity Labradors   lab coats, whiteboard, wagging
 //   The Old Windmill      cools the whole mile. Hold on to something.
 //   Avanova               a star that gathers itself for the next burst
+//   Eccentric             five floors on one crankshaft. Aligned once a quarter.
 //   TechnologyWon         first, second and third. The cup keeps getting bigger.
 //   Data#4                five columns, one of them proud
 //   OctoJet               eight engines and an arm that will not let go
@@ -348,7 +349,7 @@ function avanova(s,ctx,crew,site) {
   s.stand('#ffdca8',0,0,1.4,7,6,.4)
   s.beam(0xf7dcc0,[0,y,-17],[0,y+5,-17],1.6)
   s.block(0x2c1838,0,18,2.6,43,10.6,1); for(const k of both)s.stand(0x2c1838,k*18,0,2.4,1,13,1)
-  sign({at:[0,18,3.3],w:42,h:9.8,back:1.5,plate:'#3a1f4c',lines:[{text:'AVANOVA',font:'wide',size:.62,y:.4,color:'#ffe6c4',halo:hot},{text:'BRIGHT IDEAS. STAND BACK.',font:'mono',size:.17,y:.83,color:'#ffb98a'}]})
+  sign({at:[0,18,3.3],w:42,h:9.8,back:1.5,plate:'#3a1f4c',lines:[{text:'AVANOVA',font:'wide',size:.62,y:.4,color:'#ffe6c4',halo:hot},{text:'AN ECCENTRIC COMPANY.',font:'mono',size:.2,y:.83,color:'#ffb98a'}]})
   const at=[0,y+13,-17], heart=crew.part(m=>m.ball('#ffd890',0,0,0,4.3,14,8),{on,at})
   const way=Array.from({length:18},(_,i)=>{ const v=1-(i+.5)/9, a=i*2.399963, r=Math.sqrt(1-v*v); return [r*cos(a),v,r*sin(a)] })
   const rays=way.map((d,i)=>{ const k=crew.part(m=>{ m.drum(i%2?'#ff7a2a':'#ffb03c',0,0,0,1.5,0,13,5) },{on,at}); k.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...d)); return k })
@@ -359,6 +360,26 @@ function avanova(s,ctx,crew,site) {
     rays.forEach((k,i)=>{ const q=.42+.05*sin(time*1.6+i*1.7)-.2*load+(.75+.2*(i%3))*burst; k.scale.set(mix(1,.8,burst),max(.05,q),mix(1,.8,burst)) })
     const u=clamp((t-4.7)/3.4); halo.scale.set(.4+2.1*u,1-ease(.5,1,u),.4+2.1*u); if(u<=0||u>=1)show(halo,0)
     halo.rotation.y=time*.2
+  }
+}
+
+// ── Eccentric ───────────────────────────────────────────────────────────────
+// Every floor hangs on the same axle, and none of them by its middle. Now and then they
+// all point the same way, for as long as it takes to say so.
+const quarter=16
+function eccentric(s,ctx,crew,site) {
+  const {on,sign}=site, jade=0x1f6f62, deep=0x123f3d, cream=0xf6ecd2, lime='#b9e860', z=-12, floors=5, first=9, step=5.6
+  court(s,30,10,-28,site.deep)
+  s.drum(deep,0,0,z,9.4,8.2,first-2,10,.3,2); s.stand('#ffe2a4',0,0,z+8.4,6,6.4,1.4)
+  s.drum(0xd9b36a,0,first-2,z,1.9,1.9,floors*step+5,7,0,2)
+  sign({at:[0,first+floors*step+6,z+3.4],w:36,h:9,back:1.4,plate:'#123f3d',rim:'#f6ecd2',lines:[{text:'ECCENTRIC',font:'wide',size:.6,y:.4,color:'#f6ecd2',halo:lime},{text:'ALIGNED ONCE A QUARTER.',font:'mono',size:.18,y:.83,color:lime}]})
+  const decks=Array.from({length:floors},(_,i)=>crew.part(m=>{
+    const r=9.4, e=3.8
+    m.drum(i%2?jade:cream,e,0,0,r,r,1.5,12,0,3); m.drum(i%3?'#eeb566':lime,e,1.5,0,r-.7,r-.7,2.2,12,0,0); m.drum(i%2?cream:jade,e,3.7,0,r,r,1,12,0,3)
+  },{on,at:[0,first+i*step,z]}))
+  return time=>{
+    const u=beat(time,quarter)*quarter, apart=1-ease(0,3.2,u)*(1-ease(5,9,u))
+    decks.forEach((deck,i)=>{ deck.rotation.y=time*.16-PI/2+(i-2)*apart*TAU/floors })
   }
 }
 
@@ -474,7 +495,7 @@ function octojet(s,ctx,crew,site) {
 // On the inside of the bend the low ones come first, so that nobody hides the next.
 const doors=[
   [qutie,.2575,1,37,.3],[labradors,.2805,1,25,.34],[sunCrop,.303,1,27,.36],[aHorizon,.3305,1,42,.36],[bankOfQueenslander,.356,1,31,.36],[microsky,.382,1,35,.36],
-  [windmill,.2765,-1,23,-.3],[avanova,.3045,-1,22,-.34],[technologyWon,.3285,-1,24,-.3],[data4,.352,-1,20,-.26],[octojet,.3755,-1,20,-.2]
+  [windmill,.2765,-1,23,-.3],[eccentric,.2935,-1,43,-.5],[avanova,.3045,-1,22,-.34],[technologyWon,.3285,-1,24,-.3],[data4,.352,-1,20,-.26],[octojet,.3755,-1,20,-.2]
 ]
 export const street=14
 export function mileSites(course) {
@@ -512,21 +533,21 @@ function promenades(s,ctx) {
   for(let i=-1;i<9;i++)put(.296+i*.0112,-1,12.6,0,()=>lamp(s,ctx.air,10.5))
   for(let i=0;i<13;i++)put(.2425+i*.0125,1,9.8,0,()=>lamp(s,ctx.air,10.5))
   // Street trees stay low where a sign has to be read over them.
-  for(const [p,side,off,h] of [[.2885,-1,11,8.6],[.2985,-1,10,9],[.3165,-1,11,8.4],[.3405,-1,11,8.4],[.3638,-1,11,8.4],[.388,-1,10,11],[.2415,1,8.6,10],[.2685,1,8.6,8],[.2925,1,8.6,8],[.317,1,8.6,8],[.3425,1,8.6,8],[.3685,1,8.6,8.4],[.3975,1,9,9]])
+  for(const [p,side,off,h] of [[.2985,-1,10,9],[.3165,-1,11,8.4],[.3405,-1,11,8.4],[.3638,-1,11,8.4],[.388,-1,10,11],[.2415,1,8.6,10],[.2685,1,8.6,8],[.2925,1,8.6,8],[.317,1,8.6,8],[.3425,1,8.6,8],[.3685,1,8.6,8.4],[.3975,1,9,9]])
     put(p,side,off,0,()=>{ s.stand(0xe7c9a4,0,0,0,4.4,.8,4.4); s.stand(0x5aa35a,0,.8,0,3.8,.3,3.8); jacaranda(s,0,1,0,h,Math.round(p*1000),false) })
   for(const [p,side] of [[.3085,-1],[.334,-1],[.357,-1],[.27,1],[.303,1],[.342,1]])put(p,side,side<0?11:8.8,0,()=>{ bench(s); s.at(s.x+4*s.c,s.y,s.z-4*s.s,atan2(s.s,s.c)); bin(s) })
-  for(const [p,side,c] of [[.3125,-1,0xff6a3c],[.3465,-1,0x2fb5c4],[.281,1,0xffcf3a],[.3275,1,0x4e8ae8]])for(let i=0;i<3;i++)put(p+i*.0011,side,side<0?11.4:9,.5,()=>bike(s,[c,0xf4f1ea,0xd9485a][i]))
+  for(const [p,side,c] of [[.3125,-1,0xff6a3c],[.3465,-1,0x2fb5c4],[.281,1,0xffcf3a],[.3275,1,0x4e8ae8]])for(let i=0;i<2;i++)put(p+i*.0011,side,side<0?11.4:9,.5,()=>bike(s,[c,0xf4f1ea][i]))
   for(const [p,side,w] of [[.2655,-1,9],[.3035,-1,9],[.3225,-1,9],[.37,-1,10],[.2565,1,8],[.295,1,9],[.3175,1,8],[.3485,1,8]])put(p,side,side<0?12.2:9.6,0,()=>flowerbed(s,w,2.2,Math.round(p*997)))
 }
 
 // Five o'clock on the tech mile. Laptops shut, more or less.
 function afterWork(ctx,by) {
   const at=roadside(ctx.course), spots=[], put=(site,u,v,turn,clip,look,size)=>spots.push({at:site.world(u,0,v),yaw:site.yaw+turn,clip,look,size})
-  const {microsky:m,bankOfQueenslander:q,aHorizon:a,sunCrop:c,qutie:u,labradors:l,windmill:mill,avanova:v,technologyWon:w,data4:d,octojet:o}=by
+  const {microsky:m,bankOfQueenslander:q,aHorizon:a,sunCrop:c,qutie:u,labradors:l,windmill:mill,avanova:v,eccentric:e,technologyWon:w,data4:d,octojet:o}=by
   const chat=(site,x,z,one='talk',two='toast')=>{ put(site,x,z,PI/2-.2,one); put(site,x+2.8,z+.3,-PI/2+.1,two,two==='toast'?{wear:['long','glass']}:undefined) }
   // Desk 14 has an umbrella and a deadline.
   spots.push({at:m.world(7.2,17,-8.2),yaw:m.yaw,clip:'sit',size:2.4,look:{a:0xffcf5a,wear:['dark']}})
-  for(const [site,x,z] of [[m,-18,8],[m,10,10],[q,-22,9],[q,14,10.4],[a,-16,9],[a,-8,17],[c,-18,7],[c,12,8],[l,-14,7],[v,-18,7],[v,14,8.6],[w,-10,8],[w,20,7],[d,-24,7],[d,22,8],[o,-14,7],[o,16,8]])chat(site,x,z,['talk','toast','idle'][spots.length%3==0?1:0],['toast','talk','clap'][spots.length%3])
+  for(const [site,x,z] of [[m,-18,8],[m,10,10],[q,-22,9],[q,14,10.4],[a,-16,9],[a,-8,17],[c,-18,7],[c,12,8],[l,-14,7],[v,-18,7],[v,14,8.6],[e,-5,7],[w,-10,8],[w,20,7],[d,-24,7],[d,22,8],[o,-14,7],[o,16,8]])chat(site,x,z,['talk','toast','idle'][spots.length%3==0?1:0],['toast','talk','clap'][spots.length%3])
   for(const [site,x,z,clip] of [[a,1,14,'photo'],[a,4.4,11.6,'point'],[u,-10,17.4,'photo'],[u,12,18.4,'wave'],[w,-3,10,'cheer'],[w,.4,11,'photo'],[w,4,9.6,'cheer'],[d,12.8,8.6,'clap'],[o,-2,10,'photo'],[o,2.4,10.4,'point'],[c,0,10.4,'photo'],[l,4,8.6,'clap'],[v,0,10,'photo'],[mill,4,9.4,'photo'],[mill,-14.6,10.8,'point']])put(site,x,z,clip==='photo'||clip==='point'||clip==='clap'||clip==='cheer'?PI:0,clip,clip==='photo'?{wear:['long']}:undefined)
   const path=strolls(ctx.course), worn=['mane','short','pack','glass'], wind=mill.yaw+gale, [lx,ly,lz]=mill.world(-7,.05,9)
   gather(ctx,{kit:river,name:'Tech mile after work',at:[325,40,-430],near:264,far:420,steady:true,seed:21,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
