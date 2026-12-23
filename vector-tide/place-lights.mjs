@@ -111,14 +111,14 @@ float cog(vec2 q,float r,float a){
  return min(rim,max(min(abs(k.x),abs(k.y))-r*.085,l-r*.8));
 }
 vec3 awake(vec3 lamp){
- float since=vRoom.w,on=smoothstep(0.,.11,since),kind=vRoom.z,first=exp(-max(0.,since)*4.);
+ vec2 at=vRoom.xy;
+ float since=vRoom.w,on=smoothstep(0.,.11,since),kind=vRoom.z,first=exp(-max(0.,since)*4.),fine=max(fwidth(at.x),fwidth(at.y))*.8+.01,d=9.;
  // Brass that has not been told yet, and the evening sky in an empty window.
  vec3 asleep=lamp*(kind<-1.5?.4:.15)+vec3(.012,.016,.035);
  if(kind<-.5){
   float run=.5+.5*sin(vRoom.x*.21-clock*6.);
   lamp*=.82+.34*run*run+1.2*first;
  }else{
-  vec2 at=vRoom.xy;float fine=max(fwidth(at.x),fwidth(at.y))*.8+.01,d=9.;
   asleep=vec3(.089,.178,.305)*(.72+.07*at.y);
   lamp*=.74+.055*min(at.y,7.);
   if(kind>.5){

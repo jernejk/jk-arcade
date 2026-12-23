@@ -7,6 +7,7 @@ import {disc} from './doom-cast-forms.mjs';
 import {Switched,hall,wake} from './place-lights.mjs';
 import {ramp} from './route-doom.mjs';
 import {rand} from './tracks.mjs';
+import {noShadow} from './unmake.mjs';
 import {batch} from './world.mjs';
 import {DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
 
@@ -316,6 +317,8 @@ function yard(k,{group,scene}){
  for(const [i,bank] of banks.entries()){
   if(scene)batch(bank);
   windows[i].mesh(bank,'Windows of the yard · '+(i+1));words[i].finish();
+  // The boards lie flat on a wall. Their shadow would be one more shader, built in mid-ride.
+  const board=bank.getObjectByName('Signs of the yard · '+(i+1));if(board)board.customDepthMaterial=noShadow;
   bank.userData.dynamic=true;
  }
  return p=>{
