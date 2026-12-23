@@ -161,8 +161,8 @@ test('nobody jumps from one pose or place to another',t=>{
  assert.ok(most<.35,most+' '+at);
 });
 
-test('Fast and Saver keep the bridge pair, workshop crew and ferry passengers while thinning extras',()=>{
- const before=tune.crowd,boats=group.getObjectByName('Boats of the night ferry · walls');
+test('Fast and Saver keep the bridge pair, both crews of the yard and the couriers while thinning extras',()=>{
+ const before=tune.crowd,couriers=group.getObjectByName('Couriers of Slip Nine · walls'),table=seat(c,1.2983,40.4,0,0);
  const bridge=seat(c,.0795,0,0,0),at=(x,z)=>new Vector3(x,15.8,z).applyMatrix4(bridge);
 
  try{
@@ -181,16 +181,32 @@ test('Fast and Saver keep the bridge pair, workshop crew and ferry passengers wh
    assert.equal(a.length,b.length);
    for(const who of a)assert.ok(b.some(w=>w.at.distanceTo(who.at)<.5),quality+' keeps the same people across the shot');
    for(const p of span(1.270,1.280,.001)){
-    pose(p);const riders=living(/figures, far$/);
-    assert.equal(boats.count,6);
-    for(let i=0;i<boats.count;i++){
-     boats.getMatrixAt(i,own);const centre=new Vector3().setFromMatrixPosition(own);
-     assert.ok(riders.some(w=>w.at.distanceTo(centre)<4),quality+' ferry '+i+' at '+p);
-    }
+    pose(p);assert.equal(couriers.count,6);
+    // Two read the ground ahead on the ledge below the mountain, at every setting.
+    const readers=living(people).filter(w=>clipOf(w.row)==='trace'&&w.at.distanceTo(new Vector3().setFromMatrixPosition(table))<6);
+    assert.equal(readers.length,2,quality+' survey at '+p);
    }
    pose(1.274);assert.ok(living().length<full,quality+' still saves background figures');
   }
  }finally{tune.crowd=before}
+});
+
+test('the years after are nearly empty, and the return is not',t=>{
+ // The people that are drawn, animals and birds aside. The keeper who writes it all down counts.
+ const count=p=>{pose(p);return living(people).length},most=(from,to)=>Math.max(...span(from,to,.002).map(count));
+ const [street,yard,ferry,back]=[.8,.95,1.1,1.26].map(count);
+ t.diagnostic('people at .80, .95, 1.10 and 1.26: '+[street,yard,ferry,back].join(', '));
+ assert.ok(street>0&&street<=3,'streets: '+street);
+ assert.ok(yard>0&&yard<=7,'Slip Nine: '+yard);
+ assert.ok(ferry>0&&ferry<=5,'the way back: '+ferry);
+ assert.ok(back>=20&&back>=3*Math.max(street,yard,ferry),'the return: '+back);
+ // And not only at those four moments.
+ const quiet=[[.77,.886],[.93,.999],[1.004,1.219]].map(([from,to])=>most(from,to));
+ t.diagnostic('at most '+quiet.join(', ')+' in the streets, at the yard and on the way back');
+ assert.ok(quiet[0]<=8&&quiet[1]<=7&&quiet[2]<=6,'crowded: '+quiet);
+ // Nobody has anything to celebrate before the light.
+ const party=/^(cheer|dance|clap|wave|waveOff|toast|hug)$/;
+ for(const p of span(.77,1.219,.002)){pose(p);for(const who of living(people))assert.ok(!party.test(clipOf(who.row)),clipOf(who.row)+' at '+p)}
 });
 
 test('nobody comes or goes in the middle of a picture, only with a cut or from far away',t=>{
