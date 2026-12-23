@@ -40,10 +40,10 @@ if (import.meta.main) {
     for (let d = 1; d <= 22; d++) if (d % 6 !== 4) days['2026-12-' + String(d).padStart(2, '0')] = {s: [7, 5, 7, 3][d % 4]};
     return {v: 1, done, days, open: {}, basket: {best: 214, figures: 9, runs: 12}, trip: null, sum: {cords: 2840, spools: 902, backs: 310}, told: ['learn', 'blocked', 'peg', 'full', 'tight', 'lamp', 'turn', 'twins', 'hems', 'locks', 'thick', 'locked', 'crowded', 'peek', 'spool', 'up1', 'up2'], shelf: 0, last: '', set: {sfx: true, music: false, ropes: 'classic', shine: 'never'}, ...more};
   };
-  const film = async (name, {save = player(), look = size, knot = null, before = null, keep = .4}, act) => {
+  const film = async (name, {save = player(), look = size, knot = null, before = null, keep = .4, epoch = '2026-12-23T19:40:00+10:00'}, act) => {
     if (wanted.length && !wanted.includes(name)) return;
     if (knot) delete save.done[knot];
-    const cam = await camera({url: site.url + 'loose-ends/?debug', ...look, epoch: '2026-12-23T19:40:00+10:00', storage: {'loose-ends.v2': save}}), js = (f, a) => cam.page.evaluate(f, a);
+    const cam = await camera({url: site.url + 'loose-ends/?debug', ...look, epoch, storage: {'loose-ends.v2': save}}), js = (f, a) => cam.page.evaluate(f, a);
     await cam.page.waitForFunction(() => globalThis.__looseEnds && document.documentElement.dataset.ready !== undefined && __looseEnds.view === 'home' && !__looseEnds.moving, null, {timeout: 60000});
     // Sound starts with the first touch, and every one of them is there before the camera runs.
     await cam.down(look.width / 2, 5); await cam.up();
@@ -99,6 +99,12 @@ if (import.meta.main) {
   // Along the way out until a key is next, and that one in front.
   const toKey = `(async () => { const {Quick, solve} = await import('./solver.js'), {play} = __looseEnds, {knot} = play, q = new Quick(knot).match(knot); for (const u of solve(q, 400000).path) { const i = q.units[u][0]; if (knot.cords.some(c => c.lock === i)) { play.look(i); break; } play.pull(i); for (let n = 0; n < 600 && play.show.busy; n++) play.step(1 / 60); } })()`;
 
+  // The same for a cord that goes round a gold edge on its way.
+  const toHem = `(async () => {
+    const {Quick, solve} = await import('./solver.js'), {EDGE, WALL} = await import('./rules.js'), {play} = __looseEnds, {knot} = play, {body, hems} = knot, q = new Quick(knot).match(knot);
+    const round = i => { let t = knot.cords[i].path.at(-1), d = knot.cords[i].d; for (let n = 0; n < 60; n++) { const e = t * 6 + d; if (body.over[e] === WALL) return false; if (body.over[e] === EDGE) return !!hems?.has(e); d = body.turn[e]; t = body.to[e]; } return false; };
+    for (const u of solve(q, 400000).path) { const i = q.units[u][0]; if (round(i) && knot.ways[i].on.length > 2) { globalThis.next = i; play.look(i); break; } play.pull(i); for (let n = 0; n < 600 && play.show.busy; n++) play.step(1 / 60); }
+  })()`;
   await film('pull', {knot: 'hen-1'}, async ({cam, pull, start}) => { await start(); await cam.roll(.4); for (let i = 0; i < 6; i++) await pull('spool', .36); await cam.roll(1.2); });
   await film('turn', {knot: 'elephant-1', before: down(20)}, async ({cam, pull, turn, start}) => { await start(); await cam.roll(.3); await turn(1.15, .7); await pull('spool', .4); await turn(1.1, .6); await pull('spool', .3); await pull('spool', .3); await cam.roll(1.2); });
   await film('peg', {knot: 'burger-1'}, async ({cam, pull, start}) => { await start(); await cam.roll(.3); await pull('peg', .55); await pull('peg', .5); await pull('spool', .4); await cam.roll(1.4); });
@@ -114,14 +120,16 @@ if (import.meta.main) {
   });
   await film('twins', {knot: 'pig-1'}, async ({cam, pull, start}) => { await start(); await cam.roll(.35); await pull('twin', 1.2); await cam.roll(1.2); });
   await film('locks', {knot: 'whale-1', before: toKey, keep: 1}, async ({cam, pull, start}) => { await start(); await cam.roll(.35); await pull('key', 1.4); await cam.roll(1.2); });
-  await film('hems', {knot: 'car-1'}, async ({cam, pull, start}) => { await start(); await cam.roll(.35); await pull('spool', .5); await pull('spool', .5); await cam.roll(1.2); });
+  await film('hems', {knot: 'house-1', before: toHem, keep: 1}, async ({cam, js, pull, start}) => { const next = await js(() => next); await start(); await cam.roll(.35); await pull(next, 1.4); await cam.roll(1.2); });
   await film('last', {knot: 'teapot-1', before: down(2)}, async ({cam, pull, start}) => { await start(); await cam.roll(.4); while (await cam.page.evaluate(() => !__looseEnds.play.knot.done)) await pull('any', .3); await cam.rollUntil('#done h2', 9); await cam.roll(2.6); });
   await film('shelves', {save: player({figures: 32})}, async ({cam, start}) => {
     await start(); await cam.roll(.3);
     for (let i = 0; i < 3; i++) { await cam.drag([[201, 640], [201, 250]], .42); await cam.roll(.4); }
     await cam.roll(.8);
   });
-  await film('today', {save: player({figures: 20})}, async ({cam, start}) => {
+  // A month in, with hardly a day missed.
+  const month = Object.fromEntries(Array.from({length: 37}, (_, i) => [new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10), {s: [7, 5, 7, 3, 7][i % 5]}]).filter((_, i) => i % 11 !== 6));
+  await film('today', {save: player({figures: 20, days: month}), epoch: '2027-01-27T19:40:00+10:00'}, async ({cam, start}) => {
     await start(); await cam.roll(.3);
     await cam.press('#today', .1);
     await cam.rollUntil('dialog[open] .today-card');

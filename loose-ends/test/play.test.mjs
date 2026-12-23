@@ -631,6 +631,64 @@ for (const engine of engines) {
     assert.deepEqual(errors, []);
   });
 
+  test(engine + ' · a card left open never costs a basket that went on elsewhere', options, async t => {
+    const {page, context, base} = await session(t, engine, {save: veteran(3)}), other = await context.newPage(), errors = [], card = (p, name) => p.locator('dialog[open]').getByRole('button', {name, exact: true});
+    other.on('pageerror', e => errors.push(e.message));
+    await other.goto(base + 'loose-ends/?debug');
+    await ready(other);
+    // An invitation from before the other window began one: it asks again, about that one.
+    await page.bringToFront();
+    await page.tap('#basket');
+    await card(page, 'Off we go').waitFor();
+    await other.bringToFront();
+    await other.tap('#basket');
+    await card(other, 'Off we go').tap();
+    await view(other, 'play');
+    await undo(other, 5);
+    const {trip} = await stored(other);
+    assert.ok(trip.log.length > 2);
+    await page.bringToFront();
+    await page.waitForFunction(log => __looseEnds.data.trip?.log === log, trip.log);
+    await card(page, 'Off we go').tap();
+    await card(page, 'Carry on').tap();
+    await view(page, 'play');
+    assert.deepEqual((await stored(page)).trip, trip);
+    // Settings left open over the last cord, while the other window puts this basket away and begins another.
+    const all = await page.evaluate(async () => {
+      const {Quick, solve} = await import('./solver.js'), {play} = __looseEnds, {knot} = play, q = new Quick(knot).match(knot);
+      for (const u of solve(q, 400000).path) play.pull(q.units[u][0]);
+      document.querySelector('#gear-play').click();
+      return knot.cords.length;
+    });
+    await other.bringToFront();
+    await view(other, 'home');
+    await other.tap('#basket');
+    await card(other, 'A new basket').tap();
+    await view(other, 'play');
+    const next = await stored(other);
+    assert.deepEqual([next.trip.n, next.trip.score, next.trip.seed === trip.seed, next.basket], [0, 0, false, {best: all, figures: 1, runs: 1}]);
+    await page.bringToFront();
+    await page.waitForFunction(seed => __looseEnds.data.trip?.seed === seed, next.trip.seed);
+    await card(page, 'Finish this basket').tap();
+    await view(page, 'home');
+    assert.deepEqual([(await stored(page)).trip.seed, (await stored(page)).basket.runs], [next.trip.seed, 1]);
+    // Enough while the next figure is still on its way: it ends when that one has landed.
+    await other.close();
+    await page.tap('#basket');
+    await card(page, 'Carry on').tap();
+    await view(page, 'play');
+    const whole = (await state(page)).left;
+    await undo(page, 1);
+    await page.evaluate(() => { const {play} = __looseEnds; play.pull(play.knot.moves()[0]); });
+    await page.waitForFunction(() => __looseEnds.moving);
+    await page.tap('#gear-play');
+    await card(page, 'Finish this basket').tap();
+    await view(page, 'done');
+    const end = await stored(page);
+    assert.deepEqual([end.trip, end.basket.runs, +await page.textContent('#score')], [null, 2, whole]);
+    assert.deepEqual(errors, []);
+  });
+
   test(engine + ' · what shines can go, what flew back stays gone, and a late hint keeps quiet', options, async t => {
     const {page} = await session(t, engine, {save: veteran(0, {open: {'cake-0': {log: '', h: 2, b: 1}}})});
     // After every cord of the way out, the tips that shine are the cords that can go.

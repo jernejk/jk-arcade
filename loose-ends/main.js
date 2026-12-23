@@ -347,16 +347,25 @@ function basketJob() {
   return {id: 'basket', mode: 'basket', seed, n, on, w, level: {...level, line: [...level.line].map(other).join(''), cords: level.cords.replace(/([a-gA-G])([0-9a-z]{2}[0-5]+)/g, (_, c, rest) => other(c) + rest)}, name: BODIES[on].name, state: `Basket · ${n + 1}`, wall: linear(wallOf(on)), log: unpack(log)};
 }
 // Another window went on with this basket, or ended it. Nothing that happens here would count for it.
-const overtaken = () => view === 'play' && play.job?.mode === 'basket' && !play.done && (data.trip?.seed !== play.job.seed || data.trip.n !== play.job.n);
+// A figure whose last cord is off has moved it on by one itself.
+const overtaken = () => view === 'play' && play.job?.mode === 'basket' && (data.trip?.seed !== play.job.seed || data.trip.n !== play.job.n + +play.done);
 function handOver() { if (!moving) { home(); toast('This basket went on in another window.'); } return false; }
 async function basket() {
   if (moving || !await ready()) return;
-  const how = await basketCard({best: data.basket.best, trip: data.trip});
+  const shown = JSON.stringify(data.trip), how = await basketCard({best: data.basket.best, trip: data.trip});
   if (!how) return;
+  // The card was about a basket that has moved on since, in another window: ask again.
+  if (JSON.stringify(data.trip) !== shown) { basket(); return; }
+  enough = false;
+  if (how === 'new' && data.trip) tally(data.trip.score);
   if (how === 'new' || !data.trip) data.trip = {seed: Math.random().toString(36).slice(2, 10).padEnd(6, '0'), n: 0, steps: STEPS, score: 0, log: ''};
   save.save();
   await started(basketJob());
 }
+// What a basket came to counts, however it ends.
+function tally(score) { const {basket, trip} = data; basket.best = Math.max(basket.best, score); basket.figures = Math.max(basket.figures, trip.n); basket.runs++; }
+// Somebody who has had enough while a figure drops in: the basket ends as soon as it has landed.
+let enough = false;
 // Into the basket with it, and the next one lands on the table.
 async function nextFigure() {
   moving = true;
@@ -365,7 +374,7 @@ async function nextFigure() {
   count();
   if (data.trip) toast(`${many(data.trip.score, 'cord')} in the basket · ${MORE} more steps`);
   await moves.tween(calm.matches ? .2 : .5, t => { play.rise = ease.in(t) * play.figure.reach * 3.4; play.stale = true; });
-  if (!data.trip) { moving = false; handOver(); return; }
+  if (overtaken()) { moving = false; handOver(); return; }
   const job = basketJob();
   play.open(job, {grow: false});
   play.shine = data.set.shine;
@@ -379,6 +388,7 @@ async function nextFigure() {
   moving = false;
   go('play');
   if (overtaken()) return;
+  if (enough) { enough = false; endBasket(); return; }
   for (const [name, has] of TWIST) if (has(job.level) && first(name)) { hear.card(); await twistCard(name); }
 }
 async function endBasket() {
@@ -386,9 +396,7 @@ async function endBasket() {
   if (moving || !trip) return;
   // A figure that has just come undone is in the score already.
   const score = trip.score + (play.knot.done ? 0 : play.knot.cords.length - play.left), was = data.basket.best, better = score > was;
-  data.basket.best = Math.max(was, score);
-  data.basket.figures = Math.max(data.basket.figures, trip.n);
-  data.basket.runs++;
+  tally(score);
   data.trip = null;
   save.flush();
   moving = true;
@@ -537,7 +545,7 @@ async function openSettings() {
   if (then === 'how') await howToPlay();
   if (then === 'ropes') await ropeRoom({data, save, change});
   if (then === 'again' && view === 'play') again();
-  if (then === 'end' && view === 'play' && !overtaken()) endBasket();
+  if (then === 'end' && view === 'play' && !overtaken()) { if (moving) enough = true; else endBasket(); }
 }
 function change(what) {
   if (what === 'ropes') play.remake(kindsOf(data.set.ropes));
