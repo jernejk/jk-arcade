@@ -70,8 +70,8 @@ export function theAvenue(context){
 
  // --- .033 to .051: an evening like any other
  const trade=(p,x,yaw,name,{w=3.1,d=2.6,floors=2,tone,front,goods,seed,top='tank',stripes=[linen,0xd1495b],plate='#1d1833',color='#ffe3a4',door=1})=>at(p,x,yaw,s=>{
-  townhouse(s,{w,d,floors,tone,seed,top,ground:true,dark:.3});
-  s.on(0,0,.03,0,t=>{const {at:board,w:wide,h}=shop(t,{w:w-.06,tone:front,goods,seed,door});t.sign({w:wide,h:h*1.15,at:board,plate,lines:[{text:name,color,font:'round',size:.66}]})});
+  townhouse(s,{w,d,floors,tone,seed,top,ground:true,dark:p>.06?.92:.3});
+  s.on(0,0,.03,0,t=>{const {at:board,w:wide,h}=shop(t,{w:w-.06,tone:front,goods,seed,door});t.sign({tone:p>.06?.025:1,w:wide,h:h*1.15,at:board,plate,lines:[{text:name,color,font:'round',size:.66}]})});
   s.cloth(Array.from({length:7},(_,i)=>stripes[i%2]),[-w/2+.1,1.98,.16],[w/2-.1,1.98,.16],[w/2,1.6,1.15],[-w/2,1.6,1.15],{down:1,loose:.22});
  });
  trade(.0394,-30.4,.8,'PICKLE & SON',{tone:0x8a4f5c,front:0x3f7a66,goods:'fish',seed:4,top:'garden'});
@@ -147,11 +147,11 @@ export function theAvenue(context){
 
  // --- .059 to .101: the jam, the doors, the party
  for(const [p,x,body] of [[.0644,-22.2,0xffc42c],[.0691,-22.3,0xe8a35c],[.0738,-22.1,0xffc42c],[.0853,-22.2,0xffc42c],[.0877,-22,0xe8a35c]])at(p,x,.05*sin(p*9e3),s=>cab(s,{body,door:true}));
- at(.0815,-24.8,.1,s=>{loaf(s);s.sign({w:1.86,h:.34,at:[0,2.05,4.16],plate:'#1d1833',lines:[{text:'7 · NOWHERE FAST',color:'#ffd98a',font:'mono',size:.6}]})});
+ at(.0815,-24.8,.1,s=>{loaf(s,{lit:false});s.sign({tone:.025,w:1.86,h:.34,at:[0,2.05,4.16],plate:'#1d1833',lines:[{text:'7 · NOWHERE FAST',color:'#ffd98a',font:'mono',size:.6}]})});
  at(.0908,-25.4,.24,s=>van(s,{open:true}));
  at(.0672,-22.4,.5,s=>{cone(s,0,0);cone(s,.9,.4,true)});
  for(const [i,[p,x,yaw,tone]] of [[.0622,-30.2,PI/2-.5,0x7d5164],[.0645,-30.6,PI/2-.44,0x47708a],[.0766,-31,PI/2-.44,0x8a6550],[.0608,31.2,-PI/2+.5,0x5d5a92],[.0632,31.2,-PI/2+.44,0x3f7a78],[.0709,32,-PI/2+.44,0x8c5a5e],[.0733,32.4,-PI/2+.44,0x47708a],[.0757,32,-PI/2+.44,0x7d5164]].entries())
-  at(p,x,yaw,s=>home(s,{tone,floors:2+(i%3===1),seed:41+i,d:1.8,lit:.7,roof:i%2?'gable':'flat',vine:i===2}));
+  at(p,x,yaw,s=>home(s,{tone,floors:2+(i%3===1),seed:41+i,d:1.8,lit:.12,roof:i%2?'gable':'flat',vine:i===2}));
  trade(.0668,-25.9,PI/2-.4,'SOUP BY THE METRE',{d:.9,floors:1,tone:0x6d4a78,front:0x3f7a66,goods:'bread',seed:21,top:'none',stripes:[linen,0x5cae6a]});
  trade(.069,-25.9,PI/2-.4,'HATS FOR CATS',{d:.9,floors:1,tone:0x8a5a48,front:0x2f5d73,goods:'hats',seed:22,top:'none',stripes:[linen,0xf28fb0],door:-1});
  trade(.0712,-25.9,PI/2-.4,'NEARLY NEW UMBRELLAS',{d:.9,floors:1,tone:0x4f6a8a,front:0x7a3f52,goods:'books',seed:23,top:'none',stripes:[linen,0x8fc9ff]});
@@ -159,7 +159,7 @@ export function theAvenue(context){
  trade(.0686,31.8,-PI/2+.6,'BIG SMALL THINGS',{d:1.8,floors:2,tone:0x8a4f5c,front:0x4a4f94,goods:'books',seed:25,top:'chimney',stripes:[linen,0xd1495b]});
  // One shop still gets its shutter down.
  const late=seat(course,.0743,-29.4,floor,.9,U);
- pen.inside(late,s=>{townhouse(s,{w:3.1,d:2.4,floors:1,tone:0x3f7480,seed:27,top:'tank',dark:.2});s.on(0,0,.03,0,t=>{const {at:board,w,h}=shop(t,{w:3,tone:0x6a3a4c,goods:'fish',seed:9,door:1});t.sign({w,h:h*1.15,at:board,plate:'#1d1833',lines:[{text:'OPEN LATE, MOSTLY',color:'#ffe3a4',font:'round',size:.62}]})})});
+ pen.inside(late,s=>{townhouse(s,{w:3.1,d:2.4,floors:1,tone:0x3f7480,seed:27,top:'tank',dark:.2});s.on(0,0,.03,0,t=>{const {at:board,w,h}=shop(t,{w:3,tone:0x6a3a4c,goods:'fish',seed:9,door:1});t.sign({tone:.025,w,h:h*1.15,at:board,plate:'#1d1833',lines:[{text:'OPEN LATE, MOSTLY',color:'#ffe3a4',font:'round',size:.62}]})})});
  const shutter=town.actor('Shutter',s=>{for(let i=0;i<8;i++){s.face([0x8d9ab6,0x74809e][i%2],[-1.5,-1.96*(i+1)/8,.02],[1.5,-1.96*(i+1)/8,.02],[1.5,-1.96*i/8,.07],[-1.5,-1.96*i/8,.07])}s.block(ink,0,.02,.06,3.08,.16,.16)});
  shutter.position.set(0,1.98,.16).applyMatrix4(late);shutter.rotation.y=heading(course,.0743)+.9;
 
@@ -174,7 +174,7 @@ export function theAvenue(context){
   const post=[[-2.35,2.35],[2.35,2.35],[2.35,-2.35],[-2.35,-2.35]];for(const [x,z] of post)s.beam(wood,[x,high,z],[x,high+2.7,z],.1);
   for(let i=0;i<4;i++){const [a,b]=[post[i],post[(i+1)%4]];bulbs(s,[a[0],high+2.7,a[1]],[b[0],high+2.7,b[1]],8,{sag:.3})}
   bulbs(s,[-2.35,high+2.7,2.35],[2.35,high+2.7,-2.35],10,{sag:.45});bulbs(s,[2.35,high+2.7,2.35],[-2.35,high+2.7,-2.35],10,{sag:.45});
-  s.sign({w:3.5,h:.74,at:[0,high+.72,2.54],plate:'#fff1d8',rim:'#d1495b',lines:[{text:'NAN IS 90 TODAY',color:'#c23c5a',font:'round',size:.6}]});
+  s.sign({tone:.04,w:3.5,h:.74,at:[0,high+.72,2.54],plate:'#fff1d8',rim:'#d1495b',lines:[{text:'NAN IS 90 TODAY',color:'#c23c5a',font:'round',size:.6}]});
   s.block(linen,1.5,high+.74,-.9,1.7,.07,.8);s.block(0xe0d2b8,1.5,high+.55,-.52,1.6,.34,.03);s.drum(0xf8b6c8,1.5,high+.78,-.9,.34,.32,.26,9);s.drum(0xfff1dc,1.5,high+1.04,-.9,.22,.2,.2,9);for(let i=0;i<5;i++)s.block('#ffe2a0',1.5+.15*cos(i*1.26),high+1.32,-.9+.15*sin(i*1.26),.03,.14,.03);
   s.block(0x5a3f68,-1.5,high+1,-1.7,1.2,2,1.1);s.pane('#ffcf87',-1.5,high+.92,-1.14,.7,1.7);
   garden(s,2.1,high,.6,.4,2,7,5);
