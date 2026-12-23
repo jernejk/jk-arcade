@@ -7,7 +7,7 @@ import {extname,resolve} from 'node:path';
 import {launchOptions} from './vector-launch.mjs';
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const invitation='?preview=highway-to-doom#tour-doom';
-const storyFile=/^(?:world-doom|route-doom|(?:doom|realm|otherwise)-[\w-]+|war(?:-[\w-]+)?)\.mjs$/;
+const storyFile=/^(?:world-doom|route-doom|(?:doom|place|vigil|finale|realm|otherwise)-[\w-]+|war(?:-[\w-]+)?)\.mjs$/;
 const root=new URL('../vector-tide/',import.meta.url);
 const prefix='/vector-tide/';
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css',
@@ -91,6 +91,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.equal(p.url(),base+'#story-doom');
   assert.ok(requests.includes('doom-score.mjs'));
   assert.ok(requests.includes('doom-cast-slab.mjs'));
+  assert.ok(requests.includes('vigil-field.mjs'));
   assert.equal(await p.locator('[data-action="start"]').count(),0)
   await p.evaluate(async()=>{
     const {soundtrack}=await import('./doom-score.mjs');

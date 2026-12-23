@@ -110,8 +110,9 @@ export const chapters=[
  // A wide airfield in clear morning light, then a green valley.
  [.365,clear],[.44,clear],[.49,gold],[.57,{...dusty,colour:1.1,wet:.2}],
  [.6,{...dusty,contrast:1.26,edge:.55}],[.625,{...dusty,contrast:1.26,edge:.55}],
- // Half of the world is gone, and most of the colour with it.
- [.636,drained],[.69,drained],[.71,buried],[.75,buried],[.775,empty],[.875,empty],
+ // Half of the world is gone, and most of the colour with it. Then the lamps are lit
+ // again, one by one, and some of it comes back.
+ [.636,drained],[.645,drained],[.664,{...drained,colour:1.04,light:[1.09,1,.9]}],[.69,{...drained,colour:1.06,light:[1.08,1,.91]}],[.71,buried],[.75,buried],[.775,empty],[.875,empty],
  [.925,dawn],[1.01,dawn],[1.067,heist],[1.22,heist],
  // The last battle: heat, smoke and low light.
  [1.277,{...dusty,edge:.55}],[1.72,dusty],[1.84,{...dusty,haze:1.4,colour:.95}],[1.88,{...drained,colour:.84}],

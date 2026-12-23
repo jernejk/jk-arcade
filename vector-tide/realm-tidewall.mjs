@@ -315,7 +315,8 @@ export function tidewall({k,layer,course}){
 
  k.faces(city,s);shadeless(city);boats.build();
  const sails=cloth.build(),fall=falls(city,water,'The river that lost its bed'),lights=beacons(city,beams);
- people.build();
+ // Nobody else is hired, and the kit would hold on to the whole story.
+ people.build();kit=null;
  return {root:city,people,update(t,p,haze){
   city.visible=p>=tidewallSpan[0]&&p<tidewallSpan[1];
   if(!city.visible)return;
