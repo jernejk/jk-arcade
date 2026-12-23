@@ -4,7 +4,7 @@
 // vector-visit-browser.test.mjs does the same with two real browsers.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {tmpdir} from 'node:os'
 import {dirname,join} from 'node:path'
@@ -13,6 +13,8 @@ import {runInNewContext} from 'node:vm'
 
 const {generate}=createRequire(import.meta.url)('./vector-cache.cjs')
 const root=new URL('../vector-tide/',import.meta.url),worker=fileURLToPath(new URL('sw.js',root)),scope='https://arcade.test/vector-tide/'
+// The last thing in a cache of a release that is all here.
+const whole=scope+'?whole'
 
 // What the host has after a release: the files, and the worker written for them.
 function release(t,files){
@@ -27,7 +29,7 @@ const game=(edition,more={})=>({'index.html':'page '+edition,'manifest.webmanife
 const bytes=text=>new TextEncoder().encode(text).buffer
 
 class Browser{
-  constructor(host){Object.assign(this,{host,store:new Map(),pages:new Map(),active:null,loaded:[],room:Infinity,count:0,fault:()=>false,background:[]})}
+  constructor(host){Object.assign(this,{host,store:new Map(),pages:new Map(),active:null,loaded:[],room:Infinity,count:0,fault:()=>false,stuck:()=>false})}
   // The network: the host as it is at this moment. It calls everything plain text.
   async fetch(request){
     const name=(request.url??request).slice(scope.length)||'index.html'
@@ -37,10 +39,10 @@ class Browser{
   start(text){
     const heard={},browser=this,{store,pages}=this
     const kept=file=>new Response(file.bytes,{status:file.status,headers:file.headers}),there=(files,url)=>files.has(url)&&!files.lost?.has(url)
-    const cache=files=>({
+    const cache=(files,name)=>({
       keys:async()=>[...files.keys()].filter(url=>there(files,url)).map(url=>({url})),
       async match(url){
-        const fault=browser.fault(url)
+        const fault=browser.fault(url,name)
         if(fault==='asking')throw new DOMException('storage','UnknownError')
         if(!there(files,url))return undefined
         const hit=kept(files.get(url))
@@ -58,12 +60,13 @@ class Browser{
     runInNewContext(text,{
       URL,Request,Response,Headers,crypto,fetch:request=>browser.fetch(request),
       caches:{
-        keys:async()=>[...store.keys()],delete:async name=>store.delete(name),
-        open:async name=>{if(!store.has(name))store.set(name,new Map());return cache(store.get(name))},
-        match:async(url,{cacheName})=>store.has(cacheName)?cache(store.get(cacheName)).match(url):undefined
+        keys:async()=>[...store.keys()],has:async name=>store.has(name),
+        delete:async name=>{if(browser.stuck(name))throw new DOMException('storage','UnknownError');return store.delete(name)},
+        open:async name=>{if(!store.has(name))store.set(name,new Map());return cache(store.get(name),name)},
+        match:async(url,{cacheName})=>store.has(cacheName)?cache(store.get(cacheName),cacheName).match(url):undefined
       },
       self:{
-        registration:{scope},skipWaiting:async()=>{},addEventListener:(name,run)=>{heard[name]=run},
+        registration:{scope,get active(){return browser.active&&{}}},skipWaiting:async()=>{},addEventListener:(name,run)=>{heard[name]=run},
         clients:{
           matchAll:async({includeUncontrolled:all})=>[...pages].filter(([,page])=>all||page.led).map(([id])=>page(id)),get:async id=>page(id),
           claim:async()=>{for(const page of pages.values())page.led=true}
@@ -76,7 +79,7 @@ class Browser{
       ask:(url,mode,clientId,resultingClientId='',headers={})=>new Promise((done,failed)=>{
         let mine=false
         heard.fetch({request:{url,mode,method:'GET',headers:new Headers(headers)},clientId,resultingClientId,
-          waitUntil:work=>browser.background.push(work),respondWith(work){mine=true;work.then(done,failed)}})
+          respondWith(work){mine=true;work.then(done,failed)}})
         if(!mine)browser.fetch(url).then(done,failed)
       })
     }
@@ -144,7 +147,8 @@ test('an installation takes nothing from another release, and the next try goes 
   assert.equal(await page.read('story.mjs'),'story one')
   browser.host=two
   assert.deepEqual(await browser.update(),['story.mjs'],'the rest is here already')
-  assert.equal(await (await browser.open()).read('story.mjs'),gone)
+  assert.equal(gone,'story two')
+  await keeps(browser,'two')
 })
 
 test('what an installation finds on its second try counts only when every byte is right',async t=>{
@@ -185,88 +189,99 @@ test('an update downloads what has changed and nothing else',async t=>{
   assert.equal(await (await browser.open()).read('install.mjs'),'the same for ever')
 })
 
-test('an open page keeps its release, also when the worker was stopped, and a reload brings the new one',async t=>{
-  const {browser,page}=await installed(t,'one',{'old.mjs':'only in one'})
-  let late
-  browser.host=release(t,game('two'))
-  // One more page opens just before the new release takes over.
-  await browser.update(async()=>{late=await browser.open()})
-  assert.equal(late.index,'page one')
-  assert.deepEqual(browser.shelves,['app 5','app 6','music 2'])
+// A new visit gets one release, all of it, also when the worker was stopped in between.
+async function plays(browser,edition,note=''){
   for(const stopped of [false,true]){
     if(stopped)browser.rest()
-    for(const old of [page,late])assert.deepEqual(await Promise.all(['main.mjs','story.mjs','old.mjs'].map(old.read)),['main one','story one','only in one'])
-    const other=await browser.open()
-    assert.deepEqual([other.index,await other.read('main.mjs'),await other.read('story.mjs'),await other.read('old.mjs')],['page two','main two','story two',404])
-    other.close()
+    const page=await browser.open()
+    assert.deepEqual([page.index,...await Promise.all(['main.mjs','story.mjs','install.mjs'].map(page.read))],['page '+edition,'main '+edition,'story '+edition,'the same for ever'],edition+(stopped?' after a stop ':' ')+note)
+    page.close()
   }
-  late.close()
-  const again=await page.reload()
-  assert.deepEqual([again.index,await again.read('story.mjs')],['page two','story two'])
-  assert.deepEqual(browser.shelves,['app 5','music 2'],'nobody needs the old files any more')
-})
+}
+// The same without a host: everything has to be on this device.
+async function keeps(browser,edition,note=''){
+  const host=browser.host
+  browser.host={}
+  await plays(browser,edition,note+' offline')
+  assert.equal(await (await browser.open()).read('music/ride.mp3'),'0123456789')
+  browser.host=host
+}
+const caches=(browser,sort)=>[...browser.store.keys()].filter(name=>name.includes(':'+sort+'-'))
 
-test('three releases side by side, and each goes with its last page',async t=>{
-  const {browser,page:first}=await installed(t),pages=[first]
+test('a release that takes over clears away the one before, and the next visit gets it',async t=>{
+  const {browser,page}=await installed(t,'one',{'old.mjs':'only in one'})
   for(const edition of ['two','three']){
-    pages.push(await browser.open())
     browser.host=release(t,game(edition))
-    // The page just opened belongs to the release before this one.
-    await browser.update()
+    let late
+    // One more page opens just before.
+    await browser.update(async()=>{late=await browser.open()})
+    assert.notEqual(late.index,'page '+edition)
+    assert.deepEqual(browser.shelves,['app 5','music 2'])
+    // What a game that runs may still ask for: a song, say.
+    for(const old of [page,late])assert.equal(await old.read('music/end.mp3'),'the end')
+    await keeps(browser,edition)
+    assert.equal((await late.reload()).index,'page '+edition)
   }
-  pages.push(await browser.open())
-  assert.deepEqual(await Promise.all(pages.map(page=>page.read('story.mjs'))),['story one','story one','story two','story three'])
-  assert.deepEqual(browser.shelves,['app 5','app 5','app 5','music 2'])
-  browser.rest()
-  pages[0].close();await (await browser.open()).read('main.mjs')
-  assert.equal(browser.shelves.length,4,'one more page of the first release is open')
-  pages[1].close();await (await browser.open()).read('main.mjs')
-  assert.equal(browser.shelves.length,3)
-  assert.equal(await pages[2].read('story.mjs'),'story two')
-  pages[2].close();await (await browser.open()).read('main.mjs')
-  assert.deepEqual(browser.shelves,['app 5','music 2'])
 })
 
-test('neither a half-loaded release nor a return to an earlier one confuses the pages',async t=>{
-  const {browser,page}=await installed(t),one=browser.host
+test('neither a half-loaded release nor a return to an earlier one confuses anybody',async t=>{
+  const {browser}=await installed(t),one=browser.host
   // The browser stops the second release in the middle, for good.
   browser.host={...release(t,game('two')),'story.mjs':'?'}
   await assert.rejects(browser.update())
   assert.equal(browser.shelves.length,3)
+  await keeps(browser,'one')
   browser.host=release(t,game('three'))
   await browser.update()
-  assert.deepEqual(browser.shelves,['app 5','app 5','music 2'],'the half one is gone')
-  assert.equal(await page.read('story.mjs'),'story one')
-  const third=await browser.open()
-  // Back to the first release, while its own page is still open.
-  browser.host=one
-  assert.deepEqual(await browser.update(),[],'everything of it is still here')
-  const pages=[page,third,await browser.open()]
-  for(const stopped of [false,true]){
-    if(stopped)browser.rest()
-    assert.deepEqual(await Promise.all(pages.map(page=>page.read('story.mjs'))),['story one','story three','story one'])
-  }
-  page.close();third.close();await (await browser.open()).read('main.mjs')
   assert.deepEqual(browser.shelves,['app 5','music 2'])
+  await keeps(browser,'three')
+  browser.host=one
+  await browser.update()
+  assert.deepEqual(browser.shelves,['app 5','music 2'])
+  await keeps(browser,'one')
 })
 
 test('releases that never arrived in full leave the room to the next one',async t=>{
-  const {browser,page}=await installed(t)
-  for(let n=1;n<=5;n++){
-    browser.host={...release(t,game('failed '+n,{'music/end.mp3':'song '+n})),'story.mjs':'?'}
-    await assert.rejects(browser.update(),/Not of this release/)
-    assert.deepEqual(browser.shelves.filter(shelf=>shelf.startsWith('app')).length,2,'the one in use and the last try')
+  // Once with a worker in charge that writes down that its release is whole, and once with an older one.
+  for(const older of [false,true]){
+    const {browser}=await installed(t)
+    if(older)for(const files of browser.store.values())files.delete(whole)
+    const room=browser.stored
+    for(let n=1;n<=5;n++){
+      browser.host={...release(t,game('failed '+n,{'music/end.mp3':'song '+n})),'story.mjs':'?'}
+      await assert.rejects(browser.update(),/Not of this release/)
+      assert.equal(caches(browser,'app').length,2,'the one in use and the last try')
+      await keeps(browser,'one')
+    }
+    // As much room as one more release takes, with the word that it is whole.
+    browser.room=room+6+2
+    browser.host=release(t,game('good',{'music/end.mp3':'the last song'}))
+    await browser.update()
+    assert.deepEqual(browser.shelves,['app 5','music 2'])
+    await keeps(browser,'good')
   }
-  // As much room as one more release takes, with its list of pages.
-  browser.room=6+2+6+2
-  browser.host=release(t,game('good',{'music/end.mp3':'the last song'}))
+})
+
+test('a first installation that was cut short does not stand in the way of the next',async t=>{
+  const browser=new Browser({...release(t,game('one')),'story.mjs':'?'})
+  const page=await browser.open()
+  await assert.rejects(browser.update())
+  assert.deepEqual(browser.shelves,['app 4'])
+  // Room for exactly one release, with the word that it is whole.
+  browser.room=6+2
+  browser.host=release(t,game('two'))
+  assert.deepEqual(await browser.update(),['index.html','main.mjs','music/end.mp3','music/ride.mp3','story.mjs'],'the rest is here already')
+  assert.deepEqual([browser.shelves,await page.read('story.mjs')],[['app 5','music 2'],'story two'])
+  await keeps(browser,'two')
+  // The same with a whole release that no worker looks after any more.
+  browser.active=null
+  browser.host=release(t,game('three',{'music/end.mp3':'another end'}))
   await browser.update()
-  assert.equal(await page.read('story.mjs'),'story one')
-  assert.deepEqual([await (await browser.open()).read('story.mjs'),browser.shelves],['story good',['app 5','app 5','music 2']])
+  await keeps(browser,'three')
 })
 
 test('what a release that never arrived in full had fetched counts for the next one',async t=>{
-  const {browser,page}=await installed(t),two=game('two',{'music/end.mp3':'another end','music/new.mp3':'a new song'})
+  const {browser}=await installed(t),two=game('two',{'music/end.mp3':'another end','music/new.mp3':'a new song'})
   // One song never comes, and a file that did is damaged since.
   browser.host={...release(t,{...two,'cut.mjs':'only in two','cut-too.mjs':'only in two'}),'music/new.mp3':'?'}
   await assert.rejects(browser.update())
@@ -277,22 +292,51 @@ test('what a release that never arrived in full had fetched counts for the next 
   const three={...two,'story.mjs':'story three','music/ride.mp3':'9876543210'}
   browser.host=release(t,three);browser.room=browser.stored+1
   assert.deepEqual(await browser.update(),['index.html','music/new.mp3','music/ride.mp3','story.mjs'],'the rest is here already')
-  assert.deepEqual(browser.shelves,['app 5','app 5','music 3'])
+  assert.deepEqual(browser.shelves,['app 5','music 3'])
   const next=await browser.open()
   browser.host={}
   assert.deepEqual(await Promise.all(Object.keys(three).map(next.read)),Object.values(three))
-  assert.equal(await page.read('main.mjs'),'main one')
 })
 
-test('half a release that cannot be read is no reason to stop',async t=>{
+test('a cache that cannot be read or deleted is no reason to stop, and nobody loses a file over it',async t=>{
+  // Half a release: neither its list of files nor its word can be read, together or alone.
+  for(const deaf of ['keys','word','both']){
+    const {browser}=await installed(t)
+    browser.host={...release(t,game('two')),'story.mjs':'?'}
+    await assert.rejects(browser.update())
+    const half=caches(browser,'app')[1],fail=()=>{throw new DOMException('storage','UnknownError')}
+    if(deaf!=='word')Object.defineProperty(browser.store.get(half),'keys',{value:fail})
+    if(deaf!=='keys')browser.fault=(url,name)=>name===half&&'asking'
+    browser.host=release(t,game('three'))
+    await browser.update()
+    assert.equal(browser.store.has(half),false)
+    await keeps(browser,'three',deaf)
+  }
+  // The word of the release in use cannot be read, and the next one does not arrive.
   const {browser}=await installed(t)
-  browser.host={...release(t,game('two')),'story.mjs':'?'}
-  await assert.rejects(browser.update())
-  const half=[...browser.store.keys()].filter(name=>name.includes(':app-'))[1]
-  Object.defineProperty(browser.store.get(half),'keys',{value(){throw new DOMException('storage','UnknownError')}})
-  browser.host=release(t,game('three'))
+  browser.host=release(t,game('two'));await browser.update()
+  browser.fault=url=>url===whole&&'asking'
+  browser.host={...release(t,game('three')),'story.mjs':'?'}
+  for(let n=0;n<2;n++){await assert.rejects(browser.update());await keeps(browser,'two')}
+  browser.fault=()=>false
+  // A release takes over but cannot delete the one before.
+  browser.host=release(t,game('three'));browser.stuck=()=>true
   await browser.update()
-  assert.deepEqual([await (await browser.open()).read('story.mjs'),browser.store.has(half)],['story three',false])
+  assert.deepEqual(browser.shelves,['app 5','app 5','music 2'])
+  await keeps(browser,'three')
+  browser.stuck=()=>false
+  // Two whole releases now. The next installation fails, once without being able to read which
+  // ones are whole, and the one in use has all of its files.
+  browser.host={...release(t,game('four')),'story.mjs':'?'}
+  for(const kind of ['asking',false]){
+    browser.fault=url=>url===whole&&kind
+    await assert.rejects(browser.update())
+    await keeps(browser,'three')
+  }
+  browser.host=release(t,game('five'))
+  await browser.update()
+  assert.deepEqual(browser.shelves,['app 5','music 2'])
+  await keeps(browser,'five')
 })
 
 test('a page that came straight from the host belongs to the release that it brought along',async t=>{
@@ -304,71 +348,100 @@ test('a page that came straight from the host belongs to the release that it bro
   assert.deepEqual([page.led,await page.read('story.mjs')],[true,'story two'])
 })
 
-test('a new release takes over only when it has room for all of it and for the list of open pages',async t=>{
-  const {browser,page}=await installed(t),two=release(t,game('two'))
-  browser.host=two;browser.room=10
+test('a new release takes over only when it has room for all of it',async t=>{
+  const {browser}=await installed(t)
+  browser.host=release(t,game('two'));browser.room=10
   await assert.rejects(browser.update(),{name:'QuotaExceededError'})
-  assert.deepEqual(browser.shelves,['app 5','music 2'],'the new files make room again')
-  assert.equal(await page.read('story.mjs'),'story one')
-  // Room for every file, but not for the list: this page would meet files that do not fit it.
+  assert.deepEqual(browser.shelves,['app 5','music 2'],'the new files make room again, and the album is still in use')
+  await keeps(browser,'one')
+  // Room for every file, but not for the word that they are all here.
   browser.room=6+2+5
   await assert.rejects(browser.update(),{name:'QuotaExceededError'})
-  for(const now of [page,await browser.open()])assert.equal(await now.read('story.mjs'),'story one')
+  await keeps(browser,'one')
   // Exactly enough.
   browser.room++
   await browser.update()
-  assert.deepEqual([await page.read('story.mjs'),await (await browser.open()).read('story.mjs')],['story one','story two'])
+  await keeps(browser,'two')
 })
 
-test('a page gets the files of its own release or none',async t=>{
-  const {browser,page}=await installed(t)
-  browser.host=release(t,game('two'));await browser.update()
-  const now=await browser.open()
-  browser.harm('story.mjs','story one')
-  for(const stopped of [false,true]){
-    if(stopped)browser.rest()
-    assert.deepEqual([await page.read('main.mjs'),await page.read('story.mjs'),await now.read('story.mjs')],['main one','nothing','story two'])
+test('an album in use stays, also when it hides one of its songs',async t=>{
+  const {browser}=await installed(t),[album]=caches(browser,'music')
+  browser.store.get(album).lost=new Set([scope+'music/end.mp3'])
+  browser.host=release(t,game('two'))
+  await assert.rejects(browser.update(),/loses files/)
+  await keeps(browser,'one')
+})
+
+test('the host fills a hole in the copy on this device, or all of the copy goes',async t=>{
+  // One file is missing, or the page itself is damaged. The host still has the same release.
+  for(const [file,was,now] of [['story.mjs','story one'],['index.html','page one'],['index.html','page one',''],['index.html','page one','page o']]){
+    const {browser}=await installed(t)
+    browser.harm(file,was,now);browser.loaded=[]
+    await plays(browser,'one')
+    assert.deepEqual(browser.loaded,[file],'once')
+    await keeps(browser,'one')
   }
-  // A hole in the release in use: the host has the same file, and next time it is here.
-  browser.harm('story.mjs','story two');browser.loaded=[]
-  assert.equal(await now.read('story.mjs'),'story two')
-  await Promise.all(browser.background)
-  assert.equal(await now.read('story.mjs'),'story two')
-  assert.deepEqual(browser.loaded,['story.mjs'])
-  // Or the host has moved on. The next reload brings what fits together.
-  browser.harm('story.mjs','story two')
-  browser.host=release(t,game('three'))
-  assert.equal(await now.read('story.mjs'),'nothing')
-  await browser.update()
-  const next=await now.reload()
-  assert.deepEqual([next.index,await next.read('story.mjs')],['page three','story three'])
+  // The host has moved on.
+  for(const stopped of [false,true])for(const [file,was,now] of [['story.mjs','story one'],['index.html','page one'],['index.html','page one','']]){
+    const {browser}=await installed(t)
+    browser.harm(file,was,now)
+    browser.host=release(t,game('two'))
+    let page=await browser.open()
+    if(file==='story.mjs'){
+      // This page has the start of the first release. It gets no part of the second one.
+      assert.deepEqual([page.index,await page.read('main.mjs'),await page.read('story.mjs')],['page one','main one','nothing'])
+      page=await page.reload()
+    }
+    assert.equal(page.index,'page two')
+    if(stopped)browser.rest()
+    assert.deepEqual(await Promise.all(['main.mjs','story.mjs','install.mjs','music/end.mp3'].map(page.read)),['main two','story two','the same for ever','the end'])
+    await plays(browser,'two')
+    // An installation that fails changes nothing about that, and the next one brings a copy again.
+    const two=browser.host
+    browser.host={...release(t,game('three')),'story.mjs':'?'}
+    await assert.rejects(browser.update())
+    browser.host=two
+    await plays(browser,'two')
+    await browser.update()
+    await keeps(browser,'two')
+  }
+  // No host, or one that is out of order: the copy stays as it is.
+  const {browser}=await installed(t),host=browser.host
+  browser.harm('story.mjs','story one')
+  browser.host={}
+  const page=await browser.open()
+  assert.deepEqual([page.index,await page.read('main.mjs'),await page.read('story.mjs')],['page one','main one',404])
+  browser.host=host
+  await plays(browser,'one')
+  await keeps(browser,'one')
 })
 
 test('a storage that fails costs the offline copy at worst, never the game',async t=>{
-  const {browser}=await installed(t),two=release(t,game('two'))
   // The host is one release ahead. Whatever comes from there has to come from there alone.
-  browser.host=two
-  for(const kind of ['asking','reading'])for(const broken of [()=>true,url=>url.endsWith('index.html')]){
+  for(const kind of ['asking','reading'])for(const broken of [()=>true,url=>url.endsWith('index.html')])for(const stuck of [false,true]){
+    const {browser}=await installed(t)
+    browser.host=release(t,game('two'))
     browser.fault=url=>broken(url)&&kind
+    browser.stuck=()=>stuck
     browser.rest()
-    const page=await browser.open()
-    assert.deepEqual([page.index,await page.read('main.mjs'),await page.read('story.mjs'),await page.read('music/end.mp3')],['page two','main two','story two','the end'],kind)
+    const page=await browser.open(),read=()=>Promise.all(['main.mjs','story.mjs','install.mjs','music/end.mp3'].map(page.read))
+    assert.equal(page.index,'page two')
+    assert.deepEqual(await read(),['main two','story two','the same for ever','the end'],kind)
     browser.fault=()=>false
-    assert.equal(await page.read('install.mjs'),'the same for ever')
-    assert.equal(await page.read('story.mjs'),'story two','also when the storage is back')
-    page.close()
+    assert.deepEqual(await read(),['main two','story two','the same for ever','the end'],'also when the storage is back')
+    if(!stuck){browser.rest();assert.deepEqual(await read(),['main two','story two','the same for ever','the end'],'and after a stop')}
+    browser.stuck=()=>false
+    await browser.update()
+    await keeps(browser,'two')
   }
-  // A list that nobody can read.
-  await browser.update()
-  const list=[...browser.store.values()].map(files=>files.get(scope+'?pages')).filter(Boolean)
-  assert.equal(list.length,1)
-  list[0].bytes=bytes('[');browser.rest()
-  assert.equal(await (await browser.open()).read('story.mjs'),'story two')
-  browser.host=release(t,game('three'));await browser.update()
-  assert.equal(await (await browser.open()).read('story.mjs'),'story three')
-  // Nothing in it any more: the game comes from the host.
+  // Nothing in it any more: the game comes from the host, and stays here again.
+  const {browser}=await installed(t)
   browser.store.clear()
-  assert.equal(await (await browser.open()).read('story.mjs'),'story three')
+  await plays(browser,'one')
+  assert.deepEqual(browser.shelves,['app 4'])
+  browser.store.clear()
+  browser.host=release(t,game('two'))
+  await plays(browser,'two')
 })
 
 test('every file has the type that its name says, whatever the host called it',async t=>{
@@ -425,19 +498,38 @@ test('a page that may not have a worker starts without one',async t=>{
 })
 
 // The script in index.html that notices when a file of the game is lost.
-function start(came){
+function start(came,sandboxed=false){
   const html=readFileSync(new URL('index.html',root),'utf8'),script=/<script>\n(\/\/ The game is a few hundred modules[\s\S]*?)<\/script>/.exec(html)[1]
-  const parts={loading:{hidden:false},engine:{},retry:{hidden:true}},done=[],timers=[]
-  let heard
-  const page={parts,done,lose:file=>heard({target:{src:file}}),later:()=>timers.splice(0).forEach(run=>run()),host:{ok:true}}
+  const parts={loading:{hidden:false,dataset:{}},engine:{},retry:{hidden:true}},done=[],timers=[]
+  let heard,change
+  const page={parts,done,lose:file=>heard({target:{src:file}}),change:()=>change(),later:()=>timers.splice(0).forEach(run=>run()),host:{ok:true},led:scope}
   runInNewContext(script,{
-    document:{getElementById:id=>parts[id]},addEventListener:(name,run)=>{heard=run},setTimeout:run=>timers.push(run),AbortSignal,
-    performance:{getEntriesByType:()=>[{type:came}]},location:{pathname:'/vector-tide/',reload:()=>done.push('reload')},
+    URL,document:{getElementById:id=>parts[id]},addEventListener:(name,run)=>{heard=run},setTimeout:run=>timers.push(run),AbortSignal,
+    performance:{getEntriesByType:()=>[{type:came}]},location:{href:scope+'#story-doom',pathname:'/vector-tide/',reload:()=>done.push('reload')},
     fetch:async(url,{method})=>{done.push(method+' '+url);if(!page.host)throw new TypeError('offline');return page.host},
-    navigator:{serviceWorker:{getRegistration:async()=>({unregister:async()=>done.push('unregister')})}}
+    navigator:sandboxed?{get serviceWorker(){throw new DOMException('sandboxed','SecurityError')}}:{serviceWorker:{
+      addEventListener:(name,run)=>{assert.equal(name,'controllerchange');change=run},
+      getRegistration:async()=>page.led?{scope:page.led,unregister:async()=>done.push('unregister')}:undefined
+    }}
   })
   return page
 }
+
+test('a page that is still loading when a newer release takes over starts again, a game does not',async()=>{
+  const page=start('navigate')
+  page.change()
+  assert.deepEqual(page.done.splice(0),['reload'])
+  page.parts.loading.dataset.code='here'
+  page.change()
+  assert.deepEqual(page.done,[])
+  start('navigate',true).lose('https://arcade.test/city-tokyo.mjs')
+  // That is only right while nothing loads any code later on. A story does it before the game starts.
+  const lazy=readdirSync(root).filter(name=>name.endsWith('.mjs')&&!name.startsWith('three')&&/\bimport\s*\(/.test(readFileSync(new URL(name,root),'utf8')))
+  assert.deepEqual(lazy,['visit.mjs'])
+  const main=readFileSync(new URL('main.mjs',root),'utf8'),at=text=>{assert.equal(main.split(text).length,2,text);return main.indexOf(text)}
+  assert.ok(at('await wanted.load()')<at("$('loading').dataset.code='here'"))
+  assert.ok(at("$('loading').dataset.code='here'")<at("$('loading').hidden=true"))
+})
 
 test('a page that loses a file loads itself once more, but never a game that runs',()=>{
   for(const file of ['https://arcade.test/city-tokyo.mjs','https://arcade.test/photo.css']){
@@ -471,6 +563,12 @@ test('Try again asks the host for another copy when the one on this device is br
   page.host={ok:false}
   await page.parts.retry.onclick()
   assert.deepEqual(page.done.splice(0),['HEAD /vector-tide/','reload'])
+  // The worker that looks after this page belongs to the arcade around the game, or there is none.
+  page.host={ok:true}
+  for(page.led of ['https://arcade.test/',undefined]){
+    await page.parts.retry.onclick()
+    assert.deepEqual(page.done.splice(0),['HEAD /vector-tide/','reload'])
+  }
   // The same button after another failure, such as a browser without WebGL.
   const other=start('navigate')
   await other.parts.retry.onclick()

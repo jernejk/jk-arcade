@@ -59,6 +59,9 @@ try{
   wanted=now;
  }
 }catch{storyUnavailable=!!askedStory()}
+// All of the code is here, and nothing below loads any more of it. From now on a newer
+// release can take over without this page noticing (see index.html).
+$('loading').dataset.code='here';
 
 let storage=true;
 function load(name){

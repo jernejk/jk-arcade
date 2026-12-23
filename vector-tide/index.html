@@ -159,12 +159,19 @@
       retry.hidden = false;
     }
   }, true);
+  // A newer release can take over in the middle of that, and halves of two releases don't fit
+  // together. Once main.mjs has all of the code, a page no longer minds (see sw.js).
+  try {
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!loading.dataset.code) location.reload(); });
+  } catch { /* No worker. */ }
   // Perhaps it is the copy on this device that is broken. Then the next page has to come
-  // from the host, if there is one: a worker lets everything but a GET pass.
+  // from the host, if there is one: a worker lets everything but a GET pass. The arcade around
+  // the game has a worker as well, and that one stays.
   retry.onclick = async () => {
     try {
       const host = lost && await fetch(location.pathname, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) });
-      if (host.ok) await (await navigator.serviceWorker.getRegistration())?.unregister();
+      const game = host.ok && await navigator.serviceWorker.getRegistration();
+      if (game && game.scope === new URL('./', location.href).href) await game.unregister();
     } catch { /* No host, or no worker. */ }
     location.reload();
   };
