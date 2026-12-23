@@ -46,7 +46,9 @@ function wedding(s,ctx,crew,site,{hire,play,spots}) {
   for(let i=0;i<33;i++) { const u=i/32*27-13.5, x=clamp((u+4.5)/9)*8.8-4.4, y=9-max(0,abs(u)-4.5); s.ball(tones[i%7],x+.34*sin(i*5),max(.8,y)+.3*cos(i*3),-2.5+.34*sin(i*2),.66+.34*r(),5,3) }
   for(let i=0;i<16;i++) { const x=(r()-.5)*9, z=-1.5+(r()-.5)*4; s.quad([0xffd6e2,0xfff4ea][i%2],x-.3,.04,z+.3,x+.3,.04,z+.3,x+.3,.04,z-.3,x-.3,.04,z-.3) }
   const flowers=m=>{ m.drum(0x5aa35a,0,-.9,0,.14,.46,1,6); cluster(m,0xff7aa8,[[0,.25,0,.6],[.5,.1,.2,.4],[-.45,.1,-.25,.4]],6); cluster(m,0xfff2d0,[[.1,.5,.45,.36],[-.2,.55,-.4,.34]],6) }
-  const held=crew.part(flowers,{on}), bird=pelican(crew,on), loot=crew.part(flowers,{on:bird.body,at:[0,.5,4.7],turn:[2.6,0,0]}), flash=crew.part(m=>m.ball('#ffffff',0,0,0,1,7,5),{on,at:[.5,3.9,3.8]})
+  const held=crew.part(flowers,{on}), bird=pelican(crew,on), loot=crew.part(flowers,{on:bird.body,at:[0,.5,4.7],turn:[2.6,0,0]})
+  // Four thin rays, seen from the road and along it, right in front of whoever takes the picture.
+  const flash=crew.part(m=>{ for(const k of [0,1])for(let i=0;i<8;i++) { const p=j=>{ const a=j*PI/4, r=j%2?.2:1, u=r*cos(a), y=r*sin(a); return k?[0,y,u]:[u,y,0] }; m.face('#ffffff',[0,0,0],p(i),p(i+1)); m.face('#ffffff',[0,0,0],p(i+1),p(i)) } },{on,at:[4.1,2.5,3.95]})
   // The friends caught nothing. They saw everything.
   const bride=hire({a:0xfffaf2,b:0xfffaf2,c:0xc98a5e,wear:['long','gown']}), groom=hire({a:0x35406a,b:0x35406a,c:0xf3c7a2,wear:['dark','tie']}), lens=hire({a:0x2fb5a8,b:0x33405f,wear:['long','lens']})
   const friends=[[5.2,-1.9],[7.2,-2.8],[9.2,-1.9],[8,.2]].map(([x,z],i)=>[hire({a:[0xffcf5a,0xff7a5c,0x8fd0b4,0xf27aa6][i],wear:[i%2?'dark':'long']}),x,z])
@@ -62,11 +64,11 @@ function wedding(s,ctx,crew,site,{hire,play,spots}) {
   for(const [x,z,turn,clip,wear] of [[-7,-2.4,.7,'clap',['long']],[-9.4,-1.6,.9,'clap',['dark']],[-11.4,-2.6,1,'wave',['long']],[-13.6,-1.4,1.1,'photo',['dark','lens']]])spots.push({at:foot(x,z),yaw:yaw+turn,clip,look:{wear}})
   return time=>{
     const t=beat(time,vows)*vows, a=TAU*(t-8.7)/vows, u=clamp((t-7.6)/1.1)
-    // Round it comes, over the wall, along the river side, exactly on cue.
-    bird.body.position.set(3.6+22*sin(a),9.4+9*(1-cos(a)),-8.6-13*(1-cos(a))); bird.body.rotation.set(-.1*sin(a),atan2(22*cos(a),-13*sin(a)),.3*sin(a))
+    // Round it comes, along the river side, exactly on cue, and low enough to be in the picture.
+    bird.body.position.set(3.6+22*sin(a),5.4+11*(1-cos(a)),-9.8-13*(1-cos(a))); bird.body.rotation.set(-.12*sin(a),atan2(22*cos(a),-13*sin(a)),.3*sin(a))
     const rest=ease(.2,1,cos(a)), beatOf=sin(time*3.4)
     bird.wings.forEach((w,i)=>{ w.rotation.z=both[i]*(.12+mix(.5,.16,rest)*beatOf) })
-    held.position.set(mix(-1.1,8.2,u),mix(3.7,10,u)+5.2*u*(1-u)*(t<8.7?1:0),mix(-.2,-8.6,u)); held.rotation.x=u*7; show(held,t<8.7?1:t>18.6?ease(18.6,19.4,t):0)
+    held.position.set(mix(-1.1,8.2,u),mix(3.7,6,u)+5.2*u*(1-u)*(t<8.7?1:0),mix(-.2,-9.8,u)); held.rotation.x=u*7; show(held,t<8.7?1:t>18.6?ease(18.6,19.4,t):0)
     show(loot,t>8.7&&t<18.6?1:0)
     // Its best picture of the day has a beak in it.
     show(flash,[2.4,5,9.3].some(x=>t>x&&t<x+.13)?1.5:0)
