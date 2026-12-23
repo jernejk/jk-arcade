@@ -137,8 +137,8 @@ export function storyTransition({stop,progress}){
 // The route and the chapter controls keep their original stops. Only the
 // caption follows the places crossed on the way to the next chapter.
 const terraces={title:'The Sunwell land',hint:'A city of stacked stone and light. Its guard is on the move.'};
-const undertow={title:'The edges touch',hint:'Two horizons grind into each other. The lights go out street by street.'};
-const fleet={title:'No way back',hint:'Plate by plate, three worlds are shut into one.'};
+const undertow={title:'Lights out',hint:'The dark is faster than you are.'};
+const fleet={title:'The lock',hint:'Three worlds close, one plate at a time.'};
 export function storyPlace(stop,p){
  if(stop.title==='The airport divide'&&p>=.41)return terraces;
  if(stop.title==='A familiar tower'&&p>=2.538)return p<2.595?undertow:fleet;
