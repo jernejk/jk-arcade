@@ -109,8 +109,9 @@ for (const engine of engines) {
     const now = await look();
     assert.ok(now.yaw - was.yaw > .4, 'it turns with the finger: ' + (now.yaw - was.yaw));
     assert.deepEqual(await state(page), before);
-    // Resting on a cord shows its way out. Letting go pulls nothing.
-    await page.waitForFunction(() => Math.abs(__looseEnds.play.spin) < .01);
+    // Resting on a cord shows its way out. Letting go pulls nothing. A mouse left on a cord would show that one's way.
+    await page.mouse.move(1, 1);
+    await page.waitForFunction(() => Math.abs(__looseEnds.play.spin) < .01 && __looseEnds.play.hover < 0);
     const rest = await find(page, 'free');
     await finger(page, 'pointerdown', rest.at);
     await page.waitForFunction(i => __looseEnds.play.peeking === i, rest.i);
