@@ -243,7 +243,8 @@ function footbridge(ctx,crew) {
 }
 
 export function riverLife(ctx,crossing) {
-  const s=new Mason(9000), crew=machines(ctx.group,{name:'River traffic',at:[0,0,0],reach:[160,20,-130,240],size:12000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
+  // Wide enough for the handrails of a ferry at either end of its run.
+  const s=new Mason(9000), crew=machines(ctx.group,{name:'River traffic',at:[0,0,0],reach:[95,30,-120,345],size:12000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   const poses=[parties(s,ctx,crew),regatta(s,ctx,crew),philharmonic(s,ctx,crew),passengers(s,ctx,crew,crossing),footbridge(ctx,crew)]
   quays(ctx)
   crew.finish()

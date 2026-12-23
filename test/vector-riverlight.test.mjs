@@ -65,7 +65,13 @@ test('no machine, boat or kangaroo reaches into the road, whatever it is doing',
       at(time)
       assert.ok(crew.visible,crew.name+' is there')
       shape.name=crew.name+', '+time.toFixed(1)+' s,'
-      shape.geometry.setAttribute('position',new BufferAttribute(posed(crew),3))
+      const xyz=posed(crew), {geometry:{boundingSphere:{center:{x,y,z},radius},attributes:{part}},userData:{moves}}=crew
+      shape.geometry.setAttribute('position',new BufferAttribute(xyz,3))
+      // The lens asks this sphere whether there is anything to draw. Whoever leaves it
+      // blinks out at the edge of the picture. A part without a size is put away.
+      let far=0
+      for(let i=0;i<xyz.length;i+=3) { const k=part.getX(i/3)*16; if(Math.hypot(moves[k],moves[k+1],moves[k+2])>.02)far=Math.max(far,(xyz[i]-x)**2+(xyz[i+1]-y)**2+(xyz[i+2]-z)**2) }
+      assert.ok(far<radius*radius,shape.name+' something is '+Math.sqrt(far).toFixed(0)+' m out, and the lens looks as far as '+radius)
       crew.matrixWorld.decompose(stand.position,stand.quaternion,stand.scale)
       stand.updateMatrixWorld(true)
       faces+=check(stand)
