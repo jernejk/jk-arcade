@@ -599,9 +599,10 @@ export function effects(parent,stage,light,practical){
   // The mouth of a great bell. Its light swings with it, over the field and
   // over everybody who stands below.
   for(const scene of scenes)if(scene.live)for(const bell of scene.bells){
-   const {part}=bell,k=1-soft((S-part.dark)/1.6);
+   // One of them is no longer in its belfry (`loose`, see finale-bell.mjs).
+   const {part,loose}=bell,k=loose?Math.min(1,loose.glow(S)):1-soft((S-part.dark)/1.6);
    bell.beam.power=k*bell.power;
-   if(k>0)hold(bell,S,t,bell.beam.position);
+   if(k>0)if(loose)loose.mouth(S,t,bell.beam.position);else hold(bell,S,t,bell.beam.position);
   }
  }
  function haul(scenes,S,t){

@@ -288,7 +288,8 @@ const lights={
  ferry:look=>{const {wear}=looks.ferry[look],tip=wear.includes(kit.pole)?1.5:wear.includes(kit.hook)?1:0;return tip?[[13,0,.2,tip,.62,lampWhite]]:wear.includes(kit.pack)?[[15,0,.5,-.12,.5,lampWhite]]:[]},
  choir:look=>looks.choir[look].c===0xffffff?[[1,0,.5,.06,.62,ember]]:[],
  clapper:look=>look===3?[]:[[2,0,0,0,.8,ember],[0,0,0,-.7,.9,ember]],
- cantor:look=>look===2?[]:[[2,0,-3.4,0,7,ember],[0,0,.6,0,6,ember]],
+ // The third is dark, and the fourth has no bell of its own (finale-bell.mjs).
+ cantor:look=>look===2?[]:[[2,0,-3.4,0,7,ember],[0,0,.6,0,6,ember]].slice(look===3?1:0),
  wagon:()=>[[8,0,3.3,0,1.1,lampWhite]],
  rasp:()=>[[0,0,0,-.5,.7,ember]],
  kite:()=>[[6,0,-.75,0,.8,lampWhite],[7,0,-.75,0,.8,lampWhite]]

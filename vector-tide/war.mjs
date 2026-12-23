@@ -63,7 +63,7 @@ export function war({parent,ground,light,course,scene,camera,sky,stage=raise(gro
   const S=secondAt(stage,t,p),zoom=look(lens,sun);
   for(const crowd of crowds)crowd.begin();
   fx.begin(S,t,scene?.fog?.color??sky?.haze?.value,night(p));
-  for(const one of stage.scenes)if(one.live)draw(one,pools,S,t,lens,zoom,fx.halo,fx.shade);
+  for(const one of stage.scenes)if(one.live){draw(one,pools,S,t,lens,zoom,fx.halo,fx.shade);one.loose?.(S,t,fx)}
   // What flies low over the road throws its shadow on it.
   for(const [one,part] of flyers)if(one.live&&act(part,S,t)){
    const {q,x}=part.over(S),deck=stage.flat(q,x,under).y;

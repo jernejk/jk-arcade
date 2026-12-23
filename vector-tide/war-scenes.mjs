@@ -16,6 +16,7 @@ import {contacts} from './finale-scenes.mjs';
 import {lastStand} from './finale-quiet.mjs';
 import {theWay} from './finale-way.mjs';
 import {beside} from './finale-beside.mjs';
+import {breaksAway} from './finale-bell.mjs';
 
 const {max,abs,floor}=Math;
 const standing=part=>!['drop','hurled','fall','flung'].includes(part.list.at(-1).clip);
@@ -223,16 +224,18 @@ function belfryFalls(stage){
  // It comes down over the ridge and stops where the hill gets steep. Its bell
  // goes over the field once. Then the chains bite. It hangs back, rings a
  // second time, and there is nothing under it but slope.
- const c=belfry(stage,{path:[[1.5314,-122],place],at:12,face:-90,scale:tall,rate:.75});
+ const c=belfry(stage,{path:[[1.5314,-122],place],at:12,face:-90,look:3,scale:tall,rate:.75});
  toll(stage,c,23.4);
  c.act(first,'topple',{rate:1,mix:.7});c.dark=T+2.4;
+ // Its bell doesn't stay with it. It ends up beside the rail.
+ stage.scene.bells.at(-1).loose=breaksAway(stage,c,T);
  const yaw=c.locate(30).yaw,ahead=(n,left=0)=>stage.from(...place,yaw,n*tall,left*tall);
  stage.event('ring',first+toppling.strike,...place,{power:1.5});
  stage.event('quake',T-.45,...ahead(8),{n:16,size:1.6,clods:8});
  stage.event('quake',T,...ahead(20),{n:22,size:1.5,clods:22});
  stage.event('wall',T,...place,{yaw,long:12*tall,wide:9,n:105,clods:30,size:1.15,lean:1.5});
  stage.event('thud',T+1.6,...ahead(16,3),{n:12,size:2.6,clods:4});
- for(const [n,left,late,size] of [[17,-1,1.5,2],[9,1,2,1.6],[22,2,2.6,1.3]])stage.event('fire',T+late,...ahead(n,left),{until:52,size});
+ for(const [n,left,late,size] of [[17,-1,1.5,2],[9,1,2,1.6],[21,-4,2.6,1.3]])stage.event('fire',T+late,...ahead(n,left),{until:52,size});
  // Three Breakwaters roll up on it, lock, and throw a chain each round the
  // floor of the belfry. The one behind can't hold. It comes down between the other
  // two, and nothing stands between its head and the rider.
@@ -269,7 +272,7 @@ function belfryFalls(stage){
  // Whoever stands where it is going to land runs for it, friend and foe, to both
  // sides. They also show how large it is.
  for(const [i,[kind,role,q,x,on,out]] of [['choir','forks',1.5310,-33,1.5281,-29],['ferry','poles',1.5305,-26,1.5279,-23.5],['choir','chains',1.5307,-42,1.5274,-37],
-  ['ferry','wardens',1.5318,-25,1.5349,-22.5],['choir','forks',1.5320,-31,1.5345,-26.5],['choir','forks',1.5322,-38,1.5342,-33]].entries()){
+  ['ferry','wardens',1.5318,-25,1.5356,-20.4],['choir','forks',1.5320,-31,1.5284,-25.8],['choir','forks',1.5322,-38,1.5268,-32.6]].entries()){
   const p=stage.add(kind,role,3+i*5,q,x,place);
   p.idle(-99);p.go(30.8+.17*(i*2%5),kind==='choir'?'rush':'storm',on,out,{ease:1});fights.push(p);
  }

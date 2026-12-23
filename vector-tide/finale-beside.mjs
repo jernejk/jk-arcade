@@ -38,11 +38,11 @@ export function byTheRailOne(stage){
  const gate=d.wall({at:[1.5262,22.8],face:55,n:4,seed:288,gap:2.9,second:false,leader:false});
  d.charge(gate,{crash:i=>32+.12*i,shove:33.2,steps:2,far:20,seed:289,holes:0,flying:.8,reply:false});
  // It has come down. Those by the road stop, turn round to it, and can't keep quiet.
- for(const [i,[q,x]] of [[1.5300,20.5],[1.5312,24],[1.5342,-21.5],[1.5392,21],[1.5402,24.5],[1.5412,20.5],[1.5452,-20.5],[1.5462,-24],[1.5496,21],[1.5508,24.6]].entries())
+ for(const [i,[q,x]] of [[1.5300,20.5],[1.5312,24],[1.5364,-20.6],[1.5392,21],[1.5402,24.5],[1.5412,20.5],[1.5452,-20.5],[1.5462,-24],[1.5496,21],[1.5508,24.6]].entries())
   lookout(stage,q,x,i*5+2,{role:i%4===1?'wardens':i%4===3?'haulers':'poles',to:[1.5314,-50],cheer:33.6+.8*next()+.1*i});
  d.aid({at:[1.5368,20.5],face:0,T:34.2,seed:290,off:[1.5390,38]});
  // And the next ones are on their way, close behind each other along the rail.
- d.column({path:[[1.5380,-21],[1.5520,-21.5]],files:2,ranks:4,clip:'storm',at:33.9,seed:291,role:r=>r%2?'wardens':'poles',ease:1});
+ d.column({path:[[1.5412,-21],[1.5548,-21.5]],files:2,ranks:4,clip:'storm',at:33.9,seed:291,role:r=>r%2?'wardens':'poles',ease:1});
  d.column({path:[[1.5430,21],[1.5580,22]],files:2,ranks:3,clip:'storm',at:34.6,seed:292,role:r=>r%2?'poles':'haulers',ease:1});
 }
 // 1.674 to 1.721: the last push goes along with the rider.

@@ -22,6 +22,7 @@ import {approach,heading,lag,landing,theFlight} from './finale-flight.mjs';
 import {breath,gathering,theChoice} from './finale-choice.mjs';
 import {gateway,pace,spireAir,spires,steps} from './finale-gates.mjs';
 import {answers} from './finale-harbours.mjs';
+import {theBell} from './finale-bell.mjs';
 import {clockwork} from './war-field.mjs';
 import {corona} from './breach.mjs';
 import {spot} from './spots.mjs';
@@ -528,7 +529,7 @@ function stages(k,{group,course,scene,sky,camera}){
  const practical=scene?.children.find(o=>o.isPointLight);
  const {bank:escarpment,ground,light,stage,armies}=battlefield(k,course,group,{scene,camera,sky});
  const meadows=grass(escarpment,stage,course),flags=streamers(escarpment,stage,course),capes=[],shock=shocks(course,stage),earth=scars(escarpment,stage,course);
- const assemble=reinforcements(k,escarpment,{stage,ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),others=answers(escarpment,stage),{dive,fly}=raiders(k,escarpment);
+ const assemble=reinforcements(k,escarpment,{stage,ground,facing:(q,x,phi)=>stage.facing(q,x,phi)}),others=answers(escarpment,stage),runaway=theBell(escarpment,stage),{dive,fly}=raiders(k,escarpment);
  const make=(p,name)=>{const g=k.site(p);g.name=name;g.userData.dynamic=true;g.visible=false;return g;};
  const line=make(places.line,'Last stand below the mountain');
  const titan=battleTitan(k,line,'Thanos descends',45,0,0,2.4),faces=[new Section(),new Section()];
@@ -924,7 +925,7 @@ function stages(k,{group,course,scene,sky,camera}){
   const S=escarpment.visible?stage.clock.at(p):0;
   distant.fly(p);
   if(escarpment.visible){
-   assemble(t,p,S);others(t,p,S);fly(course,p);
+   assemble(t,p,S);others(t,p,S);fly(course,p);runaway(secondAt(stage,t,p),t,p);
    // Whatever is loose moves in the same wind, and lies down under the same blows.
    const air=shock(S),gale=gloom(S);
    air.gust=.8*gale;
