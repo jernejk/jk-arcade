@@ -117,8 +117,13 @@ test('High draws through a buffer, Low and Saver straight to the canvas, and not
   let away=0;
   const target=gpu.setRenderTarget;
   gpu.setRenderTarget=function(to,...rest){if(to)away++;return target.call(this,to,...rest)};
-  // The town loads a picture when it is first seen. Count once everybody has been on stage.
-  for(const quality of ['high','low','high','low']){v.resize(quality);look()}
+  // Scenery further along brings its pictures piece by piece while the rider waits. Count
+  // once that is over: from then on every change of quality has to come out even.
+  for(let same=0,rounds=0,before=-1;same<2;){
+   if(rounds++>20)throw Error('the number of pictures never settles');
+   for(const quality of ['high','low']){v.resize(quality);look()}
+   same=gpu.info.memory.textures===before?same+1:0;before=gpu.info.memory.textures;
+  }
   let first;
   for(const quality of ['low','high','saver','high','low']){
    v.resize(quality);away=0;
