@@ -127,7 +127,12 @@ export const chapters=[
  [2.335,{...cool,colour:1.34,exposure:1.36,low:[.8,.98,1.2]}],
  // Green light gains the world, and ends at the throne.
  [2.36,{...throne,spill:.26,wet:.45,edge:.45}],[2.6,{...throne,spill:.26,wet:.45,edge:.45,colour:1.34,exposure:1.46,low:[.8,1,1.1]}],
- [2.62,{...throne,spill:.28,wet:.5,colour:1.3,low:[.8,1,1.08]}],[2.69,throne],[3,throne]
+ [2.62,{...throne,spill:.28,wet:.5,colour:1.3,low:[.8,1,1.08]}],[2.69,throne],[2.93,throne],
+ // Below the throne every stroke of the Tolls takes some of the light, and the last one
+ // takes nearly all of what is left.
+ [2.957,{...throne,colour:1,exposure:1.24,haze:1.1,glare:.7,shafts:.3,low:[.84,.98,1.08],light:[.98,1.01,1.03]}],
+ [2.985,{...throne,colour:.86,exposure:1.06,haze:1,glare:.6,shafts:.2,low:[.84,.96,1.14],light:[.95,1.01,1.08]}],[2.9942,{...throne,colour:.8,exposure:.98,haze:1,glare:.6,shafts:.2,low:[.84,.96,1.16],light:[.94,1.01,1.09]}],
+ [2.9956,{...throne,colour:.55,exposure:.6,haze:1,glare:.4,shafts:.1,low:[.84,.96,1.16],light:[.92,1.01,1.1]}],[3,{...throne,colour:.55,exposure:.6,haze:1,glare:.4,shafts:.1,low:[.84,.96,1.16],light:[.92,1.01,1.1]}]
 ];
 
 // Write the look between two others into `out`, which keeps its own arrays.
