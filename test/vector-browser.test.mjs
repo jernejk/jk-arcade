@@ -941,7 +941,7 @@ test('Waterways stop links, postcard export, folding and Saver in '+engine,optio
  assert.ok(bytes.readUInt32BE(16)>382&&bytes.readUInt32BE(20)>580);
  await tap('back');await tap('destinations');await tap('rivers');
  assert.equal(await p.locator('[data-action^="river-"]').count(),23);
- await tap('river-5');
+ await tap('river-6');
  assert.match(await button('stops').textContent(),/Gregorjevo/);
  assert.equal(p.url(),base+'#tour-celje-reverse/gregorjevo');
  await tap('back');await tap('setup');await tap('opt-quality-saver');

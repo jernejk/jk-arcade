@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'c14528996cdf03ad6f130077'
+const appVersion = 'd514c2a60e153aa333c6ead6'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -755,15 +755,15 @@ const appHashes = {
   "pickups.mjs": "600aea9078afb91aca4c0332aff915ac",
   "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
   "place-air.mjs": "1f17c7a6bc89a8ee9e18026a5d77473e",
-  "place-airfield.mjs": "33fb487ec23da549a3ec3e83e8008c4d",
-  "place-avenue.mjs": "d3221d1a34c1e3abd7e04b5a56ddc18d",
+  "place-airfield.mjs": "06e166ea5f45d3e54ab515780c9cf04f",
+  "place-avenue.mjs": "0faa59bcfe28b1f71e66612665fa80b6",
   "place-beasts.mjs": "7696c0b9dc5ebb0cb0ea47708297eb3b",
   "place-bind.mjs": "8d0a42080ae1aa6880f3ef3e9225f098",
   "place-clash.mjs": "5670d96a6d32b007fdc5fd18a3e76606",
   "place-clocks.mjs": "a5e1bfc46487352c2561624d0b3ffaf4",
   "place-doom.mjs": "2e3509fc404621378b90728bc3fe6a11",
   "place-flex.mjs": "88bf37cc9955b8d153e306d1154a1d3a",
-  "place-hills.mjs": "8e349c50813e529d9b6acdec33f2769e",
+  "place-hills.mjs": "b87e96adaad48813dcf95f265a430c1d",
   "place-hope.mjs": "f976673cee998b5ea64176f7a2e87898",
   "place-isles.mjs": "4f1576f669fa904cc6b131285648c905",
   "place-keepers.mjs": "c097a7b8a709daa9918fbb9965279cc5",
