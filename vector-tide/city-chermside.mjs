@@ -21,15 +21,30 @@ import {sale} from './city-chermside-sale.mjs'
 import {big} from './city-chermside-big.mjs'
 import {north} from './city-chermside-north.mjs'
 
-// A hot Saturday at sunset on Brisbane's northside. One sheet of lettering, one of
-// moving dots and one cloud of steam serve the whole circuit, so that a new shop or
-// a new sprinkler costs no extra draw.
+// The close-ups have a separate clock for the machinery and its four displays.
+// Play through the reveal in the first three quarters and let it settle before the cut.
+function showTime(shot) {
+  const cue=shot?.stop.cue
+  if(!cue)return
+  const u=shot.t
+  return u<.75?cue[0]+(cue[1]-cue[0])*u/.75:cue[1]+(cue[2]-cue[1])*(u-.75)*4
+}
+
 export function chermside(outer) {
   const ctx={...outer,place:placer(outer.group),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
   ctx.land=survey(ctx.course)
   lay(ctx,ctx.land)
-  const shows=[centre(ctx),mall(ctx),cinema(ctx),nova(ctx),interchange(ctx),park(ctx),sport(ctx),pool(ctx),splash(ctx),yards(ctx),hills(ctx),civic(ctx),row(ctx),strip(ctx),sale(ctx),big(ctx),north(ctx)]
-  for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
-  ctx.wakes.push(t=>{ ctx.boards.tick(t); ctx.air.tick(t) })
-  return (t,dt,cam)=>{ for(const show of shows)show?.(t,dt,cam) }
+  const feature={...ctx,wakes:[],boards:screens(ctx.group,{name:'Feature screens'})}
+  ctx.feature=feature
+  const shows=[centre(ctx),mall(ctx),cinema(ctx),nova(ctx),interchange(ctx),park(ctx),sport(ctx),pool(ctx),splash(ctx),yards(ctx),hills(ctx),civic(ctx),row(ctx),strip(ctx),sale(feature),big(ctx),north(ctx)]
+  for(const sheet of [ctx.signs,ctx.boards,feature.boards,ctx.air])sheet.finish()
+  ctx.wakes.push((t,camera)=>{
+    const clock=feature.time??t
+    for(const wake of feature.wakes)wake(clock,camera)
+    feature.boards.tick(clock); ctx.boards.tick(t); ctx.air.tick(t)
+  })
+  return (t,dt,cam)=>{
+    feature.time=t?showTime(cam?.landmark):undefined
+    for(const show of shows)show?.(t,dt,cam)
+  }
 }

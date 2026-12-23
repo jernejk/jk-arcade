@@ -28,7 +28,7 @@ export function theReturn(context){
  const cut=1.22,ends=1.269,town=place(context,'The return',{from:cut,to:ends,seed:97}),{pen,air,course}=town;
  // The landing pad of the compound is level: x to the right, z towards the lens.
  const f=course.point(1.244,62,25),pad=new T.Matrix4().compose(f.p,new T.Quaternion().setFromAxisAngle(up,atan2(-f.forward.x,-f.forward.z)),one);
- const yard=atan2(-f.forward.x,-f.forward.z),on=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(pad),roof=12.32,gallery=8.32,porch=4.32;
+ const yard=atan2(-f.forward.x,-f.forward.z),on=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(pad),roof=12.32,gallery=8.32,porch=4.32,balconyZ=-9.1;
  pen.inside(pad,s=>{
   for(const d of [-1,1]){
    // A way up to each roof, a rail along its edge, and something to sit on.
@@ -39,6 +39,15 @@ export function theReturn(context){
    // Doors on the ground, and a light over each.
    for(const x of [15,29]){s.pane('#ffd08a',d*x,1.75,-11.82,2.5,3.5);s.block(0x9db6c4,d*x,3.7,-11.2,3.4,.24,1.4)}
    for(const [x,z] of [[36,2],[36,-6]])s.on(d*x,0,z,.2*d,t=>{crate(t,0,0,0,.9,0x6f8796,.1);crate(t,.2,.9,0,.6,0xc98a3c,.5)},U*.8);
+  }
+ });
+ // Short cantilevers extend beyond the diagonal braces and the slab above.
+ pen.inside(pad,s=>{
+  for(const [x,y,w] of [[-25.3,gallery,6],[18.6,gallery,4],[-14.2,porch,4],[28.8,porch,4]]){
+   const front=balconyZ+1.2,left=x-w/2,right=x+w/2;
+   s.block(0x657b8c,x,y-.14,(front-11.3)/2,w,.28,front+11.3);
+   for(const edge of [left,right])s.stick(0x9db6c4,[edge,y,front],[edge,y+1.4,front],.1);
+   s.beam(0x9db6c4,[left,y+1.4,front],[right,y+1.4,front],.12);
   }
  });
  // Whoever is back is at the windows as well.
@@ -60,19 +69,19 @@ export function theReturn(context){
   // whoever waited has two steps to go.
   {when:[cut,ends],on:pad,home:1.244,at:[-16.4,R+.12,-14.5],yaw:.2,size:2.02,look:0,acts:[{do:'sit'},{p:1.2364,do:'lookUp'},{p:1.2376,do:'dash',to:[[-17.6,R,-14.3]]},{p:1.2392,yaw:-H,do:'hug'},shade(1.2487),{p:1.2524,do:'flee',to:[[-29,R,-19]]},{p:1.2556,do:'cower'}]},
   {when:[cut,ends],on:pad,home:1.244,at:[17.4,R,-14.4],yaw:-.3,size:2.02,look:1,acts:[{do:'phone'},{p:1.2369,do:'lookUp'},{p:1.2381,do:'dash',to:[[18.7,R,-14.4]]},{p:1.2397,yaw:H,do:'hug'},shade(1.2491),{p:1.2528,do:'flee',to:[[29.6,R,-20]]},{p:1.2562,do:'cower'}]},
-  {when:[cut,ends],on:pad,home:1.244,at:[-27,G,-11.5],yaw:0,size:2.02,look:2,acts:[{do:'idle'},{p:1.2379,do:'dash',to:[[-25.8,G,-11.5]]},{p:1.2396,do:'hug',yaw:H},shade(1.249),{p:1.2526,do:'cower'}]},
+  {when:[cut,ends],on:pad,home:1.244,at:[-27,G,balconyZ],yaw:0,size:2.02,look:2,acts:[{do:'idle'},{p:1.2379,do:'dash',to:[[-25.8,G,balconyZ]]},{p:1.2396,do:'hug',yaw:H},shade(1.249),{p:1.2526,do:'cower'}]},
   {when:[cut,ends],on:pad,home:1.244,at:[-12.7,0,-7],yaw:.4,size:2.02,look:3,acts:[{do:'idle'},{p:1.2379,do:'dash',to:[[-11.4,0,-7]]},{p:1.2395,yaw:H,do:'hug'},shade(1.2488),{p:1.2522,do:'flee',to:[[-20,0,-4],[-31,0,2]]},{p:1.257,do:'cower'}]},
   // And here everybody else is.
   back(1.2366,[-20,R,-14.3],.3,4,[{p:1.238,do:'dash',to:[[-18.66,R,-14.3]]},{p:1.2396,yaw:H,do:'hug'},shade(1.2485),{p:1.2522,do:'flee',to:[[-30,R,-20.5]]},{p:1.2553,do:'cower'}]),
   back(1.2371,[21.1,R,-14.4],-.2,5,[{p:1.2385,do:'dash',to:[[19.76,R,-14.4]]},{p:1.2401,yaw:-H,do:'hug'},shade(1.249),{p:1.2526,do:'flee',to:[[31,R,-19]]},{p:1.2558,do:'cower'}]),
-  back(1.237,[-23.5,G,-11.5],0,6,[{p:1.2383,do:'dash',to:[[-24.74,G,-11.5]]},{p:1.2399,yaw:-H,do:'hug'},shade(1.2492),{p:1.2524,do:'cower'}]),
+  back(1.237,[-23.5,G,balconyZ],0,6,[{p:1.2383,do:'dash',to:[[-24.74,G,balconyZ]]},{p:1.2399,yaw:-H,do:'hug'},shade(1.2492),{p:1.2524,do:'cower'}]),
   back(1.2369,[-9,0,-7],.2,7,[{p:1.2382,do:'dash',to:[[-10.34,0,-7]]},{p:1.2398,yaw:-H,do:'hug'},shade(1.2486),{p:1.252,do:'dash',to:[[-18,0,-6],[-30,0,-1]]},{p:1.2566,do:'cower'}]),
   back(1.2379,[-26,R,-16.4],.2,8,[{p:1.2394,do:'cheer'},shade(1.2489),{p:1.2505,do:'pointUp'},{p:1.253,do:'dash',to:[[-31.5,R,-21.8]]}]),
   back(1.2386,[-30.4,R,-14.4],.5,9,[{p:1.2402,do:'cheer'},shade(1.2493),{p:1.2531,do:'flee',to:[[-33.6,R,-21]]},{p:1.2552,do:'cower'}],{size:small}),
   back(1.2381,[13.2,R,-14.2],.1,10,[{p:1.2397,do:'cheer'},shade(1.2486),{p:1.2503,do:'pointUp'},{p:1.2522,do:'dash',to:[[26,R,-20.6]]},{p:1.2553,do:'cower'}]),
   back(1.2389,[27,R,-15.6],-.3,11,[{p:1.2406,do:'waveOff'},shade(1.2494),{p:1.2532,do:'dash',to:[[31.5,R,-21.8]]}]),
   back(1.2393,[31,R,-14],-.6,12,[{p:1.2408,do:'dance'},shade(1.2495),{p:1.2534,do:'flee',to:[[33.4,R,-21]]},{p:1.2556,do:'cower'}],{size:small}),
-  back(1.2384,[-14.2,P,-11.5],0,13,[{p:1.2402,do:'clap'},shade(1.2489),{p:1.2521,do:'cower'}]),back(1.239,[18.6,G,-11.5],0,14,[{p:1.2405,do:'cheer'},shade(1.249),{p:1.2524,do:'cower'}]),back(1.2395,[28.8,P,-11.5],-.2,15,[{p:1.241,do:'waveOff'},shade(1.2493),{p:1.2528,do:'cower'}]),
+  back(1.2384,[-14.2,P,balconyZ],0,13,[{p:1.2402,do:'clap'},shade(1.2489),{p:1.2521,do:'cower'}]),back(1.239,[18.6,G,balconyZ],0,14,[{p:1.2405,do:'cheer'},shade(1.249),{p:1.2524,do:'cower'}]),back(1.2395,[28.8,P,balconyZ],-.2,15,[{p:1.241,do:'waveOff'},shade(1.2493),{p:1.2528,do:'cower'}]),
   // One falls on the way out. The other one turns back.
   back(1.2383,[10.4,0,-7],-H,16,[{p:1.2398,do:'hug'},shade(1.2487),{p:1.2524,do:'flee',to:[[13.4,0,-5.4]]},{p:1.2543,do:'getUp',u:0},{p:1.2572,do:'getUp',once:true},{p:1.2588,do:'dash',to:[[24,0,-3],[36,0,4]]}]),
   back(1.2387,[9.34,0,-7],H,17,[{p:1.2398,do:'hug'},shade(1.2488),{p:1.2522,do:'dash',to:[[20,0,-4]]},{p:1.255,do:'dash',to:[[14.8,0,-4.7]]},{p:1.2571,yaw:-1.1,do:'helpUp',once:true},{p:1.2588,do:'flee',to:[[24,0,-1.6],[36,0,6]]}]),

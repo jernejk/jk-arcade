@@ -408,7 +408,7 @@ export class Visuals {
     cam.up.copy(f.up);cam.lookAt(target);cam.fov=portrait?74:57;
    }else if(shot){
     // Keep the airport approach tied to the pilot, even on a skyline cut.
-    trigger={touring:true,s:a.s,ride:a.ride,position:f.p.clone().addScaledVector(f.forward,-9.65).addScaledVector(f.up,4.24)};
+    trigger={touring:true,landmark:angle==='landmark'?shot:null,s:a.s,ride:a.ride,position:f.p.clone().addScaledVector(f.forward,-9.65).addScaledVector(f.up,4.24)};
     if(angle==='landmark')landmarkCamera(cam,shot.stop,shot.t);
     else if(shot.t!=null)pilotCamera(cam,c,a,shot);
     else cam.fov=demand;

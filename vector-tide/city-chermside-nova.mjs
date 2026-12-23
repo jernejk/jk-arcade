@@ -125,7 +125,7 @@ function parked(ctx,s) {
 
 export function nova(ctx) {
   const {signs,air}=ctx, s=new Mason(9000), t=new Mason(6000)
-  programme(ctx,s); const line=queue(ctx,s), kids=panic(ctx,s); gelato(ctx,s)
+  programme(ctx,s); const line=queue(ctx,s), kids=panic(ctx,s); gelato(ctx.feature,s)
   const guests=parked(ctx,t)
   // The matinee lets out. Nobody had expected the sun to be still there.
   signs.add({w:14,h:3.4,at:[368,29.2,-503.2],yaw:-.35,px:20,plate:'#1f7a4a',rim:'#fff6e4',lines:[{text:'EXIT',color:'#fff6e4',size:.42},{text:'WARNING: DAYLIGHT',color:'#ffe04a',size:.28}]})

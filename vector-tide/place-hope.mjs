@@ -77,7 +77,8 @@ export function theNightShift(context){
  for(const [q,x] of [[.8926,-26.6],[.8892,-24.2],[.8862,-21.6]])lamp(point(q,x+.4,floor+5),since,.893);
 
  // --- .891 to .928: whoever has nothing to do for a minute watches the return
- const G=site(course,doomMarks.scott,39).multiply(new T.Matrix4().makeRotationY(-.57)),ringed=(r,a,y)=>[r*sin(a),y,r*cos(a)],down=-8.6;
+ // The curved apron meets the workshop wharf. Keep its top just above the overlapping deck.
+ const G=site(course,doomMarks.scott,39).multiply(new T.Matrix4().makeRotationY(-.57)),ringed=(r,a,y)=>[r*sin(a),y,r*cos(a)],down=-6+1.23/2+.05;
  pen.inside(G,s=>{
   for(let i=0;i<9;i++){
    const a=-.15+i*.215,b=a+.215;
