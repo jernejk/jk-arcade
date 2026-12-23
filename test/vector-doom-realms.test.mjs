@@ -189,6 +189,17 @@ test('three worlds come nearer, are largest over their own ground, and leave the
  camera.aspect=16/9;
 });
 
+test('the lands glide into place above the refuge without a one-frame jump',()=>{
+ // Roughly one frame at 30 fps. Check the roll as well as the centre and size.
+ for(let i=0;i<3;i++)for(let p=2.36;p<2.42;p+=.00026){
+  const prev=bodyAt(i,p-.00026),now=bodyAt(i,p),next=bodyAt(i,p+.00026);
+  for(let j=0;j<4;j++){
+   const step=now[j]-prev[j];
+   assert.ok(abs(step)<.021&&abs(next[j]-now[j]-step)<.0005,worlds[i]+' jumps at '+p.toFixed(5));
+  }
+ }
+});
+
 test('the lighthouse goes out before the rider is there',()=>{
  const {at,find}=show,glow=find('Lamps in many hands'),power=()=>glow.visible?max(0,...Array.from({length:glow.geometry.instanceCount},(_,i)=>glow.geometry.attributes.tint.getW(i))):0;
  at(2.085);assert.ok(power()>1);
@@ -200,7 +211,9 @@ test('three plans fail, one after the other, and none of them is ever finished',
  const {at,find,layer}=show,leaf=find('The gate itself'),{dam,slack,come}=find('A dam of light, and tugs on a chain').material.uniforms;let most=0;
  for(let p=planSpan[0];p<planSpan[1];p+=.0002)most=max(most,damAt(p));
  assert.ok(most>.8&&most<.95,'the dam gets '+most+' of the way');
- assert.equal(damAt(2.4338),0);assert.ok(gateAt(2.4335)<1&&gateAt(2.4371)===1&&2.4371<2.4415,'the gate is shut before the rider passes');assert.ok(slackAt(2.4544)===0&&slackAt(2.4626)===1);
+ assert.equal(damAt(2.4241),0);assert.equal(gateAt(2.425),0,'the grid dies first');
+ assert.ok(gateAt(2.427)>0&&gateAt(2.427)<1&&gateAt(2.4296)===1,'the gate shuts before the tall view passes it');
+ assert.ok(slackAt(2.4544)===0&&slackAt(2.4626)===1);
  // Six people were on their way. When it is shut they stand in front of it.
  const door=new Vector3();at(2.4385);leaf.getWorldPosition(door);
  const near=people(layer,rigs).filter(({mesh})=>mesh.name==='The last to leave').map(({at:m})=>hypot(m.elements[12]-door.x,m.elements[14]-door.z)).filter(far=>far<90);
@@ -211,6 +224,21 @@ test('three plans fail, one after the other, and none of them is ever finished',
   let last=null,cuts=0;for(let p=2.4158;p<planSpan[1];p+=.0004){at(p,0);const now=read();if(last!==null&&now!==last)cuts++;last=now}
   assert.equal(cuts,changes,name+' changes '+cuts+' times');
  }
+});
+
+test('the upright view holds the shut door, the people outside and both ends of the tow',()=>{
+ const {at,camera,find,layer}=show,aspect=camera.aspect,v=new Vector3();
+ const inside=point=>{v.copy(point).project(camera);return abs(v.x)<1&&abs(v.y)<1&&abs(v.z)<1};
+ try{
+  camera.aspect=390/844;at(2.4296);
+  assert.ok(inside(find('The gate itself').getWorldPosition(new Vector3())),'door out of frame');
+  const left=people(layer,rigs).filter(({mesh,at})=>mesh.name==='The last to leave'&&inside(new Vector3().setFromMatrixPosition(at)));
+  assert.ok(left.length>=3,left.length+' people at the shut door');
+  const {from,to}=find('A dam of light, and tugs on a chain').material.uniforms;
+  for(let p=2.4545;p<2.463;p+=.0005){
+   at(p);assert.ok(inside(from.value)&&inside(to.value),'tow out of frame at '+p);
+  }
+ }finally{camera.aspect=aspect}
 });
 
 test('round the lake people come down one after the other, and their lamps lie on the water',()=>{
