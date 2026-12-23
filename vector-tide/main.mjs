@@ -14,7 +14,7 @@ import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
 import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
 import {bridgeShow,shows} from './bridge-shows.mjs';
-import {$,two,chrono,chart,startHUD,updateHUD,nearFinish} from './instruments.mjs';
+import {$,two,chrono,chart,startHUD,updateHUD,raceBanners} from './instruments.mjs';
 
 import {tunes} from './radio.mjs';
 import {relayCities,relayKey,betterRun,medal,medals} from './relay.mjs';
@@ -105,7 +105,7 @@ const helm=story?.steering($('world'),()=>current==='watch'&&!paused);
 let repaint=true;
 let closePhoto=null;
 let steeringRequest=0;
-let newRecord=false,ghost=[],finishWait=0,bannerUntil=0,pickupBanner=false,toastTimer;
+let newRecord=false,ghost=[],finishWait=0,banners,toastTimer;
 const controls=createControls(pad,{
  pause,boost:()=>{if(current==='live'&&mode!==5&&!race.boost(race.me))showBanner(race.me.charge<50?'Fill a boost bar':'Recharging',.5)},
  use:()=>{if(current==='live'&&race.boxes&&!race.use())showBanner('Collect a gold box',.6)},
@@ -700,10 +700,7 @@ function records(){
  <div class="row">${btn('back','Back','primary')}</div>`);
 }
 
-function showBanner(text,seconds=.9,color='',pickup=false){
- pickupBanner=pickup;
- $('banner').style.color=color;$('banner').textContent=text;bannerUntil=race.time+seconds;
-}
+function showBanner(...args){banners.show(race.time,...args)}
 // Which side the nearest rival is on, from -1 to 1: that is where I hear them.
 function beside(){
  let near=race.me,gap=Infinity;
@@ -736,15 +733,13 @@ function cue(key,v){
  switch(key){
   case 'use':{
    const {key,hits}=race.me.lastUse;
-   showBanner(key==='pulse'?(hits?'Ripple · '+hits+' slowed':'Ripple · No hit'):v+' active',1);
+   banners.use(race.time,key==='pulse'?(hits?'Ripple · '+hits+' slowed':'Ripple · No hit'):v+' active');
    break;
   }
   case 'held':showBanner(items[v].label+' already held',1.05);break;
-  case 'pickup':
-   if(!nearFinish(race))showBanner(items[v].icon+' '+items[v].label+' · '+items[v].detail,1.4,items[v].color,true);
-   break;
-  case 'hit':showBanner('Caught in a ripple');break;
-  case 'blocked':showBanner('Deflected');break;
+  case 'pickup':showBanner(items[v].icon+' '+items[v].label+' · '+items[v].detail,1.4,items[v].color,true);break;
+  case 'hit':banners.hit(race.time);break;
+  case 'blocked':banners.block(race.time);break;
   case 'lap':showBanner(v===race.laps?'Final lap':'Lap '+v,1.3);break;
   case 'drift':showBanner('Drift boost',.6);break;
  }
@@ -770,7 +765,7 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  if(!story){recent=recentCircuits([tracks[index].id,...recent]);save('recent',recent)}
  bridge=bridgeShow(c,lastLight,index=>{lastLight=index;save('bridge',index)});
  lit=null;$('light-note').hidden=true;
- ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;bannerUntil=0;pickupBanner=false;
+ ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;banners=raceBanners($('banner'));
  menu.hidden=true;paused=false;audio.pause(false);audio.theme(story?'doomrise':c.id);
  if(story){storyPhase='rise';race.me.s=0;race.me.speed=34;}
  startHUD(race);$('count').textContent='';
@@ -1285,9 +1280,6 @@ function frame(time){
     race.tick(input);accum-=step;
    }
    if(race.time>.7)$('count').textContent='';
-   if(race.time>=bannerUntil||pickupBanner&&nearFinish(race)){
-    $('banner').textContent='';pickupBanner=false;
-   }
    if(race.done)finish();
    else{
     const a=race.me;
@@ -1295,7 +1287,7 @@ function frame(time){
    }
    vis.adapt(dt);
   }
-  if(drawDt>=0&&current!=='finish')updateHUD(race,input.source);
+  if(drawDt>=0&&current!=='finish'){banners.paint(race);updateHUD(race,input.source)}
  }
  if(drawDt>=0)draw(drawDt);
 }
