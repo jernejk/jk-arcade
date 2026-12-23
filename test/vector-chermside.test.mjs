@@ -8,6 +8,8 @@ import assert from 'node:assert/strict'
 import {BufferAttribute,BufferGeometry,Frustum,Group,Matrix4,Mesh,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
 import {cities} from '../vector-tide/cities.mjs'
+import {brisbaneStops} from '../vector-tide/tour-brisbane.mjs'
+import {itinerary,landmarkCamera,tourSpeed} from '../vector-tide/tour-camera.mjs'
 import {roadClearance} from './vector-clearance.mjs'
 
 const course=buildCourse(tracks.find(d=>d.id==='chermside'))
@@ -208,6 +210,26 @@ test('a moment looks the same however the lens got there',()=>{
   }
 })
 
+test('the tour reaches each reveal with half a second to spare, even after a jump',()=>{
+  const {camera,crews,at}=build()
+  const reveals=[['Claw as a Service',13.5],['Gelato Overflow',15.4],['Reboot sale',9.05]]
+  for(const reverse of [false,true]){
+    const stops=itinerary({length:course.length,reverse},brisbaneStops.chermside).filter(s=>s.cue)
+    if(reverse)stops.reverse()
+    assert.equal(stops.length,reveals.length)
+    for(const [i,stop] of stops.entries()){
+      const [name,phase]=reveals[i],crew=crews.find(c=>c.name===name)
+      assert.ok(stop.span*.25/tourSpeed>=.5,stop.title)
+      landmarkCamera(camera,stop,.75)
+      camera.landmark=null; at(phase)
+      assert.ok(crew.visible,name)
+      const expected=stances(crew).moves
+      camera.landmark={stop,t:.75}
+      for(const time of [1,106.4]){ at(time); assert.deepEqual(stances(crew).moves,expected,name) }
+    }
+  }
+})
+
 test('without motion every act is there and stands still',t=>{
   const {camera,crews,crowds,at}=build(),all=[...crews,...crowds]
   const state=()=>all.map(m=>m.visible?[...(m.userData.moves??m.instanceMatrix.array.subarray(0,m.count*16))]:null)
@@ -258,7 +280,7 @@ function flashes(levels) {
 }
 
 test('every board has something to say at once, and none of them flashes',t=>{
-  const list=boards(build().named.Screens)
+  const {named}=build(), list=[...boards(named.Screens),...boards(named['Feature screens'])]
   let most=0
   for(const {n,kind,frames,pace,phase,page,light} of list) {
     if(kind===3)continue

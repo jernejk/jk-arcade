@@ -233,7 +233,7 @@ function snapper(ctx,s) {
 
 export function mall(ctx) {
   const {air}=ctx, s=new Mason(12000), shopfront=new Mason(5000)
-  machine(ctx,s); for(const k of [0,1])escalators(ctx,s,k)
+  machine(ctx.feature,s); for(const k of [0,1])escalators(ctx,s,k)
   const drinkers=coffee(ctx,s), patients=therapy(ctx,s), sort=sorting(ctx,shopfront), ride=[riders(0),riders(1)], smile=snapper(ctx,shopfront)
   ctx.place(s,0,0,0); ctx.place(shopfront,0,0,0)
   // Lunch at the long tables under the galleries.
@@ -248,8 +248,9 @@ export function mall(ctx) {
     loops:[line(0,upstairs,4,24.05),line(1,upstairs,4,24.05),line(0,pavement,4,13.8),line(1,pavement,4,13.8)],
     act(t,crowd) {
       for(const one of ride)one(t,crowd)
-      for(const {p,yaw,late,i} of seats) { const [clip,pace]=hope(beat(t-late,CLAW)*CLAW); crowd.stand((i*3+2)%10,...p,yaw,clip,t*pace+i*.37,2.6+.05*(i%3)) }
-      const [clip,pace]=hope(beat(t,CLAW)*CLAW); crowd.stand(6,-29.1,24.95,heart+1,PI/2,clip==='cheer'||clip==='six'?clip:'serve',t*pace,1.95)
+      const clock=ctx.feature.time??t
+      for(const {p,yaw,late,i} of seats) { const [clip,pace]=hope(beat(clock-late,CLAW)*CLAW); crowd.stand((i*3+2)%10,...p,yaw,clip,t*pace+i*.37,2.6+.05*(i%3)) }
+      const [clip,pace]=hope(beat(clock,CLAW)*CLAW); crowd.stand(6,-29.1,24.95,heart+1,PI/2,clip==='cheer'||clip==='six'?clip:'serve',t*pace,1.95)
     }})
   people(ctx,{name:'Customers of all types',at:[44,14,-76],near:150,far:260,seed:251,looks:5,wear:['dark','long','bare'],some:[],cast:4,act:sort})
 }
