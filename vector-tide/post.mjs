@@ -282,6 +282,12 @@ void main(){
    air.sun.set(x*.5+.5,y*.5+.5,0,0);
    beams=this.shafts*(1-smooth(.9,1.7,Math.max(Math.abs(x),Math.abs(y))));
   }
+  if(this.looksIn&&!this.asked){
+   // Shafts and wet road come and go with the light. Ask for their shaders now: the
+   // browser builds them on the side, and nobody waits when the first of them shows.
+   this.asked=true;this.gpu.setRenderTarget(this.bloom.steps[0]);
+   for(const material of [air.look,air.calm,air.sky,air.smear,this.wet.look,this.wet.pull]){this.quad.material=material;this.gpu.compile(this.quad,eye)}
+  }
   const near=air.half&&(this.contact>0||beams>0||this.gloss>0)?air.draw(this.main,cam,this.contact,beams):null;
   uniforms.contact.value=near?this.contact:0;
   uniforms.gloss.value=near?this.gloss:0;
@@ -332,5 +338,5 @@ void main(){
  // The graphics context is gone, with all that was built in it. Let go of it now:
  // the next context would not know these things. That one is asked anew.
  lose(){this.free();this.lost=true}
- restore(){this.lost=false;this.samples=null;this.ready=false}
+ restore(){this.lost=false;this.samples=null;this.ready=this.asked=false}
 }

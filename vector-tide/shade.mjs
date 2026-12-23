@@ -123,6 +123,14 @@ export class Shade{
   this.scene=scene;light[SHADE]=strength;
   try{draw()}finally{this.scene=null;light[SHADE]=0}
  }
+ // The same for a picture that nobody sees. It may use the near map, which is drawn anew for
+ // every picture. The wide one lasts for several, so it stays as it is.
+ aside(scene,draw){
+  this.hook();
+  const {far}=this,{age}=far;
+  far.age=age||1;
+  try{this.with(scene,1,draw)}finally{far.age=age}
+ }
  // Whether there are maps at the moment.
  get on(){return !!this.near.target}
  // Another scene, or a picture that stays: whatever the wide map holds is out of

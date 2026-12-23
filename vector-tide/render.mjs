@@ -23,7 +23,7 @@ import { Shade,solid } from './shade.mjs';
 import { lookOf,eveningOf,blend,chapter,plain,copy } from './looks.mjs';
 import { shine } from './shine.mjs';
 import { startLine } from './start-line.mjs';
-import { Backstage,rehearsal } from './backstage.mjs';
+import { Backstage,rehearsal,shadows } from './backstage.mjs';
 
 // Three still recomposes invisible objects during its whole-scene update.
 // Cull the transform walk at a story actor's hidden root, just as the
@@ -87,8 +87,10 @@ export class Visuals {
   const resize=w!==this.w||h!==this.h||this.scale!==scale;
   if(!resize&&this.seam===seam&&this.quality===quality)return false;
   if(this.quality!==quality){
-   this.extras.set(allowance(quality,this.device));this.equip();
+   const plain=!this.extras.count;
+   this.simple=null;this.extras.set(allowance(quality,this.device));this.equip();
    this.surfaces?.brief(!this.extras.count);
+   if(plain!==!this.extras.count)this.rehearse();
   }
   this.seam=seam;this.quality=quality;this.scale=scale;thin(quality);fit(h);
   this.w=w;this.h=h;c.aspect=w/h;
@@ -99,7 +101,7 @@ export class Visuals {
   return true;
  }
  resetBudget(){
-  this.slow=0;
+  this.slow=0;this.simple=null;
   if(this.quality==='auto'){
    // The next circuit may be lighter. Try one effect more than the last one
    // could carry, not all of them again.
@@ -140,13 +142,20 @@ export class Visuals {
   // that has nothing to spare for light gets the brief version of all three.
   this.surfaces=shine(scene,course,this.sky.uniforms,!this.extras.count);
   solid(scene);this.shade.renew();
-  // A story meets most of its materials mid-ride, and a first draw waits for
-  // its shader. Prepare them all now, while the title card is up.
-  this.storyRehearsal=null;
-  if(course.storyFinish){
-   this.renderer.compile(scene,this.cam);
-   this.storyRehearsal=rehearsal(this,scene,[...scene.children,...group.children].filter(o=>o!==group&&!o.isLight));
-  }
+  this.storyRehearsal=null;this.land=group;
+  this.rehearse();
+ }
+ // A story meets most of its materials mid-ride, and a first draw waits for
+ // its shader. Prepare them all now, while the title card is up. Another quality
+ // may bring the other version of them, and then it is all to do again. During the
+ // ride there is no time to ask for all of them at once: the rehearsal does that.
+ rehearse(calm=true){
+  const {scene,crew,cam,land,course}=this;
+  if(!scene||!course?.storyFinish)return;
+  if(calm)this.renderer.compile(scene,cam);
+  if(calm&&this.extras.shade)shadows(this,scene);
+  this.storyRehearsal=rehearsal(this,scene,[...scene.children,...land.children].filter(o=>o!==land&&o!==crew&&!o.isLight),course);
+  if(this.race)this.shipRehearsal=rehearsal(this,scene,[crew]);
  }
  clear(){dispose(this.crew);this.crew.clear();this.forget()}
  // Let go of everybody in the crew. One ship that is still held here would keep
@@ -180,7 +189,8 @@ export class Visuals {
   if(this.course.storyFinish){
    // The ship first appears a few seconds in.
    this.renderer.compile(this.crew,this.cam,this.scene);
-   this.shipRehearsal=rehearsal(this,this.scene,this.crew.children.flatMap(o=>o.children.length?[...o.children]:o));
+   if(this.extras.shade)shadows(this,this.scene,this.crew);
+   this.shipRehearsal=rehearsal(this,this.scene,[this.crew]);
   }
  }
  adapt(dt){
@@ -201,7 +211,10 @@ export class Visuals {
   const {extras,surfaces,renderer}=this;
   if(this.quality!=='auto'||this.picture.lost||extras.count===allowance('auto',this.device))return;
   if(surfaces.prepare(o=>renderer.compile(o,this.cam,this.scene)))return;
-  if(!extras.count&&!extras.fading&&renderer.info.programs.every(program=>program.isReady()))surfaces.brief(true,false);
+  if(!extras.count&&!extras.fading&&renderer.info.programs.every(program=>program.isReady())){
+   surfaces.brief(true,false);
+   if(this.simple!==surfaces){this.simple=surfaces;this.rehearse(false)}
+  }
  }
  // Hand the look of this moment to everything that shades with it. The story
  // changes its light along the road, and so does a circuit that drives into the
@@ -448,10 +461,10 @@ export class Visuals {
   this.shine(along);this.raise();this.cover(view,shot);
   this.surfaces.update(idle,this.extras.glow,cam);
   this.water?.update(cam,this.quality,this.pixel,view,shot);
-  // Whoever starts early finishes the rehearsal in the opening shot, one part
-  // a frame. Those frames say nothing about the device, so adapt() skips them.
+  // Whoever starts early finishes the rehearsal in the opening shot, a small
+  // slice a frame. Those frames say nothing about the device, so adapt() skips them.
   const budget=view==='atlas'?10:0;
-  this.rehearsing=!!(this.shipRehearsal?.(cam,budget)||this.storyRehearsal?.(cam,budget)||this.backstage.step(view));
+  this.rehearsing=!!(this.shipRehearsal?.(cam,budget)||this.storyRehearsal?.(cam,budget,along)||this.backstage.step(view));
   this.renderer.render(this.scene,cam);
  }
 }
