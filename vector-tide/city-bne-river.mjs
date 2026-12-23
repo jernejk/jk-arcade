@@ -58,8 +58,9 @@ function parties(s,ctx,crew) {
   return time=>{
     where(0,time,7*gap,p)
     const {body,neck,legs,wings}=bird, step=p.moving?sin(time*7):0
-    // It paid nothing, and it brought its own helmet.
-    body.position.set(p.x,p.y+1.74,p.z); body.scale.setScalar(.72); body.rotation.set(-.2*p.sign,p.yaw,.05*sin(time*2.3))
+    // It paid nothing, and it brought its own helmet. It keeps to the outer rail, so that
+    // its bill stays clear of the road when it turns round.
+    body.position.set(p.x-.32,p.y+1.74,p.z); body.scale.setScalar(.72); body.rotation.set(-.2*p.sign,p.yaw,.05*sin(time*2.3))
     neck.rotation.x=.16*sin(time*(p.moving?7:1.7)); legs.forEach((l,k)=>{ l.rotation.x=.55*step*both[k] })
     const flap=p.up?.5+.5*sin(time*6):0; wings.forEach((m,k)=>{ m.rotation.z=both[k]*(.08+1.1*flap*ease(24,25,beat(time,climb)*climb)) })
   }

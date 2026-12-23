@@ -6,13 +6,14 @@
 //   The lookout      a barbecue, a guitar and two people who only came for the sunset
 //   Wingspan Haus    the café on the edge. It has been about to take off since it opened.
 //   The stairs       up, and down, and up
+//   Across the road  a bastion with the second-best view of the orchestra
 import { Mason, stage, clamp, ease, mix, beat, visit } from './city-valley-kit.mjs'
 import { machines } from './city-valley-machines.mjs'
 import { gather } from './city-valley-folk.mjs'
-import { river, table, stool, sail, show } from './city-bne-life.mjs'
+import { river, roadside, verge, table, stool, sail, show } from './city-bne-life.mjs'
 import { rand } from './tracks.mjs'
 
-const { PI, sin, cos, abs, max, exp }=Math
+const { PI, sin, cos, abs, max, exp, atan2 }=Math
 const TAU=PI*2, both=[-1,1]
 
 // ── The routes ──────────────────────────────────────────────────────────────
@@ -109,6 +110,18 @@ function lookout(s,ctx,crew) {
   sail(s,[[409.4,47.6,-146],[424,49.6,-154],[424,47.8,-134.6]],0xfff0d6,0xe9e2d6,40.6)
 }
 
+// ── Across the road ─────────────────────────────────────────────────────────
+// A bastion over the river, for everybody who came to hear the orchestra and has no boat.
+// One of them knows the piece by heart and helps from here.
+function bastion(s,{course}) {
+  const at=roadside(course), wide=8.6, stage=[232,-168]
+  verge(s,course,{from:.4255,to:.453,side:1,wide,ground:-1})
+  return [[.4275,'lean'],[.4289,'point'],[.4322,'photo'],[.4352,'lean'],[.4384,'conduct'],[.4418,'cheer'],[.4431,'wave'],[.4466,'lean'],[.4479,'lean']].map(([p,clip],i)=>{
+    const [x,y,z]=at(p,1,wide-(clip==='lean'?1.8:2.5),.04).at
+    return {at:[x,y,z],yaw:atan2(stage[0]-x,stage[1]-z)+.22*sin(i*2.6),clip,phase:i*.37,look:{wear:i%3?[]:['mane']}}
+  })
+}
+
 export function theCliffs(ctx) {
   const s=new Mason(5000), crew=machines(ctx.group,{name:'Kangaroo Point',at:[430,28,-180],reach:[0,0,0,95],size:5000,key:[.62,.5,.4],fill:[.2,.17,.2],from:[-.5,.75,-.45]})
   const [ox,oy,oz]=[430,28,-180]
@@ -118,7 +131,7 @@ export function theCliffs(ctx) {
   const flap=wingspan(s,ctx,crew)
   const ropes=routes.map(([,,,,c])=>crew.part(m=>m.beam(c,[0,0,0],[0,-1,0],.17,.17,false)))
   const slack=crew.part(m=>m.beam(routes[local][4],[0,0,0],[0,0,1],.17,.17,false))
-  const roo=kangaroo(crew), lace=monitor(crew), p={}
+  const roo=kangaroo(crew), lace=monitor(crew), p={}, listeners=bastion(s,ctx)
   s.at(); s.place(ctx)
   const [kz,kx,ktop]=routes[local], [lz,lx,ltop]=routes[4], run=46
   stage(ctx,{at:[430,30,-180],near:240,far:430,cast:[crew],act(time) {
@@ -144,10 +157,10 @@ export function theCliffs(ctx) {
     lace.tail.rotation.x=go?-.34*sin(time*9-.7):.12*sin(time*1.4); lace.legs.forEach((g,i)=>{ g.rotation.x=go?.42*sin(time*9+(i===0||i===3?0:PI)):0 })
   }})
   crew.finish()
-  folkOn(ctx)
+  folkOn(ctx,listeners)
 }
 
-function folkOn(ctx) {
+function folkOn(ctx,listeners) {
   const q={}, suit=[0x2fb5c4,0xff7a3c,0xffcf3a,0xd9485a,0x8fd0b4,0x4e8ae8,0xf27aa6]
   gather(ctx,{kit:river,name:'Rope teams',at:[428,26,-180],near:200,far:380,seed:61,wear:['dark','long','helmet','harness'],
     cast:Array.from({length:9},(_,i)=>({a:suit[i%7],b:[0x35406a,0x5b78a8,0xe4d3b0][i%3],wear:[i%2?'long':'dark','harness',...(i%3===2?[]:['helmet'])]})),act(time,people) {
@@ -162,9 +175,9 @@ function folkOn(ctx) {
   // The third flight of the stairs ends under the lookout, so that is where they turn.
   const flight=[[413,3.5,-167.6],[413,15.3,-144.4],[415.6,15.5,-144.2],[415.6,27.3,-167.6],[418.1,27.5,-168],[418.1,33.9,-154.6]]
   const path=Array.from({length:12},(_,i)=>{ const z=-250+i*18, k=(z+253)/10; return [435+21*cos(k*.195)-14,3.2,z] })
-  gather(ctx,{kit:river,name:'On the cliffs',at:[425,30,-170],near:190,far:380,seed:62,plain:true,wear:['mane','short','cap'],some:['cap'],
+  gather(ctx,{kit:river,name:'On the cliffs',at:[425,30,-170],near:190,far:380,seed:62,plain:true,wear:['mane','short'],
     loops:[{points:[...flight,...flight.slice(1,-1).reverse().map(([x,y,z])=>[x+.7,y,z+.5])],walkers:9,clip:'walk',pace:1.15},{points:[...path,...path.slice().reverse().map(([x,y,z])=>[x+4,y,z])],walkers:9}],
-    spots:[[446,51.65,-257.2,-2.4,'lean'],[450.4,51.65,-257.4,PI,'toast'],[454,51.65,-257.2,-2.9,'talk'],[470,51.65,-257.4,PI,'lean'],[474,51.65,-257.2,2.9,'cheer'],[443.8,51.65,-240,-PI/2,'lean'],[443.8,51.65,-228,-1.4,'wave']].map(([x,y,z,yaw,clip])=>({at:[x,y,z],yaw,clip,size:2.5}))})
+    spots:[...[[446,51.65,-257.2,-2.4,'lean'],[450.4,51.65,-257.4,PI,'toast'],[454,51.65,-257.2,-2.9,'talk'],[470,51.65,-257.4,PI,'lean'],[474,51.65,-257.2,2.9,'cheer'],[443.8,51.65,-240,-PI/2,'lean'],[443.8,51.65,-228,-1.4,'wave']].map(([x,y,z,yaw,clip])=>({at:[x,y,z],yaw,clip,size:2.5})),...listeners]})
   const at=(x,z,yaw,clip,look,more)=>({at:[x,deck,z],yaw,clip,look,exact:true,...more})
   gather(ctx,{kit:river,name:'At the lookout',at:[416,42,-144],near:180,far:330,seed:63,wear:['dark','long','hat','apron','tongs','glass','guitar'],spots:[
     at(416.4,-149.6,PI/2,'grill',{a:0xfff4e2,wear:['dark','hat','apron','tongs']}),at(414,-151.6,1,'toast',{wear:['long','glass']}),at(413.4,-146.9,-.3,'talk',{wear:['dark']}),

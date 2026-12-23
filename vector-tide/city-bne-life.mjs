@@ -82,7 +82,7 @@ const clothes={
   gown:(part,o)=>{ part('root',s=>{ s.hull(0xfffaf2,ring(8,.44,-.78),ring(8,.15,.1),false) },o); part('head',s=>limb(s,0xfffaf2,[.2,.02],[.1,.03],-.5,.24,-.15),o) },
   bouquet:(part,o)=>part('itemR',s=>{ puff(s,0xff7aa8,0,0,.1,.1); puff(s,0xfff2d0,.06,.07,.12,.06) },o),
   // The tray went first. These are the plates of table nine to fourteen.
-  plates:(part,o)=>part('itemR',s=>{ for(let i=0;i<9;i++)s.drum(i%3?0xfbf6ee:0x8fd0d8,.012*sin(i*2.1),.03+i*.062,.02+.012*cos(i*1.7),.09,.15,.045,8) },o),
+  plates:(part,o)=>part('itemR',s=>{ for(let i=0;i<9;i++)s.drum(i%3?0xfbf6ee:0x8fd0d8,.012*sin(i*2.1),.03+i*.062,.02+.012*cos(i*1.7),.09,.15,.045,7,i*.4,1) },o),
   tongs:(part,o)=>part('itemR',s=>{ for(const k of both)s.beam(0xd6dfe8,[k*.012,0,0],[k*.04,0,.34],.02) },o),
   cone:(part,o)=>part('itemR',s=>{ limb(s,0xd9a05a,[.012,.012],[.055,.055],-.08,.09,.03); limb(s,0xffb0c8,[.075,.075],[.03,.03],.07,.21,.03) },o),
   board:(part,o)=>part('torso',s=>s.hull(0xfff4e0,[[.2,-.62,-.12],[.24,-.62,-.12],[.25,-.62,.12],[.21,-.62,.12]],[[.2,.78,-.05],[.23,.78,-.05],[.23,.78,.05],[.2,.78,.05]]),o),
@@ -115,6 +115,16 @@ export function roadside(course) {
   }
 }
 
+// A walk along the pavement: there `near` metres from the rail, and back at `far`. With a
+// corner every 12 m nobody cuts through the road where it bends.
+export function strolls(course) {
+  const at=roadside(course)
+  return (from,to,side,near,far)=>{
+    const n=ceil((to-from)*course.length/12), way=(a,b,off)=>Array.from({length:n+1},(_,i)=>at(mix(a,b,i/n),side,off,.05).at)
+    return [...way(from,to,near),...way(to,from,far)]
+  }
+}
+
 // The forecourt of a house lies level, but the pavement in front of it climbs with the
 // road. `ground` says how much higher the pavement is at a point of the lot, and `foot`
 // where somebody's shoes go there.
@@ -134,15 +144,16 @@ export function footing(course,site,p,side,wide=15) {
 
 // A strip of pavement that follows the road at its own height, with a wall below
 // it down to the ground. `bands` are the stripes from the rail outwards, each with
-// its outer edge in metres and its colour, or two colours that take turns.
-export function verge(s,course,{from,to,side,ground=0,wide=14,bands=promenade,wall=0xc9a07e,cap=0xf0d9b6,parapet=.9,every=7.4,ends=true}) {
+// its outer edge in metres and its colour, or two colours that take turns. With a number
+// for `slab` it hangs in the air, that many metres thick.
+export function verge(s,course,{from,to,side,ground=0,wide=14,bands=promenade,wall=0xc9a07e,cap=0xf0d9b6,parapet=.9,every=7.4,ends=true,slab=0}) {
   const at=roadside(course), n=max(1,ceil((to-from)*course.length/every))
   const lay=(color,a,b,c,d)=>side<0?s.face(color,a,b,c,d):s.face(Array.isArray(color)?[color[0],color[3],color[2],color[1]]:color,a,d,c,b)
-  // The ground may rise or fall from one end to the other.
-  const low=i=>Array.isArray(ground)?mix(ground[0],ground[1],i/n):ground
   const point=(i,off,up=0)=>at(from+(to-from)*i/n,side,off,up).at
   s.at()
   const rows=Array.from({length:n+1},(_,i)=>{ const inner=point(i,1.5), outer=point(i,wide); return {inner,outer,on:(off,up=0)=>{ const u=(off-1.5)/(wide-1.5); return [mix(inner[0],outer[0],u),inner[1]+up,mix(inner[2],outer[2],u)] }} })
+  // The ground may rise or fall from one end to the other.
+  const low=i=>slab?rows[i].inner[1]-slab:Array.isArray(ground)?mix(ground[0],ground[1],i/n):ground
   for(let i=0;i<n;i++) {
     const {on:a}=rows[i], {on:b}=rows[i+1]
     let near=1.5
@@ -155,6 +166,7 @@ export function verge(s,course,{from,to,side,ground=0,wide=14,bands=promenade,wa
     const down=(p,k)=>[p[0],low(k),p[2]], A=a(wide), B=b(wide)
     if(wall!==null)lay([wall,wall,shade(wall),shade(wall)],A,B,down(B,i+1),down(A,i))
     lay(shade(wall??cap),a(1.5,-1.1),b(1.5,-1.1),b(1.5),a(1.5))
+    if(slab)lay(shade(shade(wall)),a(wide,-slab),b(wide,-slab),b(1.5,-1.1),a(1.5,-1.1))
     if(parapet) {
       const w=wide-.6
       lay(cap,a(w),b(w),b(w,parapet),a(w,parapet)); lay(cap,a(w,parapet),b(w,parapet),b(wide,parapet),a(wide,parapet)); lay(cap,a(wide,parapet),b(wide,parapet),B,A)

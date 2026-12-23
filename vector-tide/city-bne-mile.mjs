@@ -23,7 +23,7 @@ import { machines } from './city-valley-machines.mjs'
 import { book, strip, pixelWord } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lot } from './city-valley-works.mjs'
-import { river, roadside, verge, court, ribbons, cluster, show, plainly, lamp, bench, bike, bin, parasol, flowerbed, jacaranda, shade } from './city-bne-life.mjs'
+import { river, roadside, strolls, verge, court, ribbons, cluster, show, plainly, lamp, bench, bike, bin, parasol, flowerbed, jacaranda, shade } from './city-bne-life.mjs'
 import { rand } from './tracks.mjs'
 
 const { PI, sin, cos, abs, max, min, floor, hypot, atan2 }=Math
@@ -526,10 +526,9 @@ function afterWork(ctx,by) {
   spots.push({at:m.world(7.2,17,-8.2),yaw:m.yaw,clip:'sit',size:2.4,look:{a:0xffcf5a,wear:['dark']}})
   for(const [site,x,z] of [[m,-18,8],[m,10,10],[q,-22,9],[q,14,10.4],[a,-16,9],[a,-8,17],[c,-18,7],[c,12,8],[l,-14,7],[v,-18,7],[v,14,8.6],[w,-10,8],[w,20,7],[d,-24,7],[d,22,8],[o,-14,7],[o,16,8]])chat(site,x,z,['talk','toast','idle'][spots.length%3==0?1:0],['toast','talk','clap'][spots.length%3])
   for(const [site,x,z,clip] of [[a,1,14,'photo'],[a,4.4,11.6,'point'],[u,-10,17.4,'photo'],[u,12,18.4,'wave'],[w,-3,10,'cheer'],[w,.4,11,'photo'],[w,4,9.6,'cheer'],[d,12.8,8.6,'clap'],[o,-2,10,'photo'],[o,2.4,10.4,'point'],[c,0,10.4,'photo'],[l,4,8.6,'clap'],[v,0,10,'photo'],[mill,4,9.4,'photo'],[mill,-14.6,10.8,'point']])put(site,x,z,clip==='photo'||clip==='point'||clip==='clap'||clip==='cheer'?PI:0,clip,clip==='photo'?{wear:['long']}:undefined)
-  const path=(from,to,side,near,far,n=9)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,near).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,far).at)]
-  const worn=['mane','short','pack','glass'], wind=mill.yaw+gale, [lx,ly,lz]=mill.world(-7,.05,9)
+  const path=strolls(ctx.course), worn=['mane','short','pack','glass'], wind=mill.yaw+gale, [lx,ly,lz]=mill.world(-7,.05,9)
   gather(ctx,{kit:river,name:'Tech mile after work',at:[325,40,-430],near:264,far:420,seed:21,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
-    loops:[{points:path(.265,.39,-1,4,8.4,12),walkers:16},{points:path(.24,.383,1,3.6,6.6,13),walkers:16},{points:path(.265,.39,-1,2.8,9.4,12),walkers:3,clip:'jog',pace:2.5}],
+    loops:[{points:path(.265,.39,-1,4,8.4),walkers:16},{points:path(.24,.383,1,3.6,6.6),walkers:16},{points:path(.265,.39,-1,2.8,9.4),walkers:3,clip:'jog',pace:2.5}],
     cast:[{a:0xff5a3c,b:0xffe08a,wear:['mane']},{a:0xff7a5c,b:0x33405f,wear:['short','pack']}],act(time,people) {
       // One only wanted to touch a sail. The other has been arriving since lunch.
       const {x,y,z,round,yaw}=mill.tip(time,17.6), lag=.55*cos(round)+.08*sin(time*2.9), arm=2.95, gust=sin(time*.8)+.5*sin(time*1.9)

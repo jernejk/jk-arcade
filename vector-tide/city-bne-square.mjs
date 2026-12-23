@@ -10,7 +10,7 @@
 import { Mason, stage, clamp, ease, mix, beat, visit } from './city-valley-kit.mjs'
 import { machines } from './city-valley-machines.mjs'
 import { lot } from './city-valley-works.mjs'
-import { roadside, verge, arched, wader, show, loft, troupe, circuit, lamp, bench, bin, bike, flowerbed, jacaranda } from './city-bne-life.mjs'
+import { roadside, strolls, verge, arched, wader, show, loft, troupe, circuit, lamp, bench, bin, bike, flowerbed, jacaranda } from './city-bne-life.mjs'
 
 const { PI, sin, cos, abs, max, min, atan2 }=Math
 const TAU=PI*2, both=[-1,1]
@@ -63,12 +63,15 @@ function excursion(crew,{on,world},{hire,play,spots},deck) {
   const bird=wader(crew,crew.root); crew.part(m=>{ m.stand(0xe0453a,0,.6,-.9,1.3,1,1.2); m.stand(0xffcf3a,0,.7,-1.52,.9,.5,.1) },{on:bird.body}); crew.part(m=>{ m.drum(0xf3dcae,0,.62,.05,1.15,1.05,.12,8); m.drum(0xf3dcae,0,.7,.05,.6,.5,.42,8); m.drum(0x2f4a86,0,.7,.05,.63,.62,.16,8,0,0) },{on:bird.head})
   play((time,stand,people)=>{
     const d=time*pace+40
-    line.at(d,q); stand(teacher,q.x,q.y,q.z,q.yaw,'walk',people.steps('walk',d,2.7),2.7); flag.position.set(q.x+.8*cos(q.yaw),q.y+1.6,q.z-.8*sin(q.yaw)); flag.rotation.set(0,q.yaw-PI/2,.08*sin(time*2.4))
+    line.at(d,q); stand(teacher,q.x,q.y,q.z,q.yaw,'walk',people.steps('walk',d,2.7),2.7)
     kids.forEach((who,i)=>{ line.at(d-4-i*2.5,q); const k=i%2?.7:-.7; stand(who,q.x+k*cos(q.yaw),q.y,q.z-k*sin(q.yaw),q.yaw+(i===7?.5*sin(time*.7):0),'walk',people.steps('walk',d+i,1.75),1.75) })
-    line.at(d-25.4,q); const w=d*1.5
-    bird.body.position.set(q.x,q.y+2.3+.08*abs(sin(w)),q.z); bird.body.rotation.set(0,q.yaw,0); show(bird.body,.86); bird.legs.forEach((leg,k)=>{ leg.rotation.x=.55*sin(w+k*PI) }); bird.neck.rotation.x=.12*sin(w*2); bird.head.rotation.y=.4*sin(time*.6)
   })
   for(const [x,z,y,turn,clip,wear] of [[-9,33.6,4.5,.1,'sit',['mane']],[-6.6,33.4,4.5,-.2,'eat',[]],[7.5,33.6,4.5,.2,'phone',[]],[16,38.6,3.55,PI,'photo',['mane']],[19,39.4,3.55,PI-.3,'point',[]],[-20,38.4,3.55,1.2,'talk',['mane']],[-17,38.6,3.55,-1.7,'talk',[]]])spots.push({at:world(x,y+cityHall.up,z),yaw:cityHall.yaw+turn,clip,look:{wear}})
+  return time=>{
+    const d=time*pace+40, w=d*1.5
+    line.at(d,q); flag.position.set(q.x+.8*cos(q.yaw),q.y+1.6,q.z-.8*sin(q.yaw)); flag.rotation.set(0,q.yaw-PI/2,.08*sin(time*2.4))
+    line.at(d-25.4,q); bird.body.position.set(q.x,q.y+2.3+.08*abs(sin(w)),q.z); bird.body.rotation.set(0,q.yaw,0); show(bird.body,.86); bird.legs.forEach((leg,k)=>{ leg.rotation.x=.55*sin(w+k*PI) }); bird.neck.rotation.x=.12*sin(w*2); bird.head.rotation.y=.4*sin(time*.6)
+  }
 }
 
 // ── The mall ────────────────────────────────────────────────────────────────
@@ -278,7 +281,7 @@ export function squareLife(ctx) {
   const town=troupe(ctx,{name:'City Hall square',at:[-26,24,255],near:200,far:400,seed:91,plain:true,wear:['mane','short','pack']})
   const arts=troupe(ctx,{name:'Cultural centre',at:[8,26,160],near:190,far:380,seed:92,plain:true,wear:['mane','short','tie']})
   const site=([x,y,z,yaw])=>Object.assign(lot(s,ctx,crew,[x,y,z],yaw),{at:[x,y,z]})
-  const hall=site([cityHall.x,0,cityHall.z,cityHall.yaw]); poses.push(clock(s,ctx,crew,hall)); excursion(crew,hall,town,3.55+cityHall.up); s.at()
+  const hall=site([cityHall.x,0,cityHall.z,cityHall.yaw]); poses.push(clock(s,ctx,crew,hall),excursion(crew,hall,town,3.55+cityHall.up)); s.at()
   // The mall's paving, from the hotel to the steps of City Hall.
   s.block(slab,-45,9.7,228.5,42,20,51,false); s.tiles(pave[0],[-66,19.74,254],[42,0,0],[0,0,-51],6,6,pave[1])
   poses.push(soles(s,ctx,crew,site(mall[0]),town),umbrellas(s,ctx,crew,site(mall[1]),town),band(s,ctx,crew,site(busker),town)); s.at()
@@ -303,7 +306,7 @@ function walks(s,ctx,town,arts) {
   for(const [i,[p,side,off]] of [[.8785,-1,7.4],[.9465,-1,6.6],[.9285,1,8.6],[.9515,1,8.6]].entries())put(p,side,off,0,yaw=>{ bench(s); const {spots}=p<.91?town:arts; for(const x of [-1.2,1.3])spots.push({at:s.world(x,.03,.15),yaw,clip:x<0?'eat':'sit',look:{wear:x<0?['mane']:[]}}); s.at(s.x+4.4*s.c,s.y,s.z-4.4*s.s,yaw); bin(s,i%2?0xff7a5c:0xffcf3a) })
   for(const [p,side,off,w] of [[.8745,-1,8,7],[.9335,-1,9,7],[.9545,-1,12,7],[.9075,1,4.4,8],[.9215,1,9.8,7],[.948,1,9.8,7]])put(p,side,off,0,()=>flowerbed(s,w,2,Math.round(p*997)))
   for(let i=0;i<3;i++)put(.9075+i*.0011,-1,5.4,.5,()=>bike(s,[0xffcf3a,0xf4f1ea,0x2fb5a8][i]))
-  const path=(from,to,side,a,b,n=6)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,a,.05).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,b,.05).at)]
+  const path=strolls(course)
   town.loops.push({points:path(.866,.911,-1,3,5),walkers:9},{points:[[-24,19.8,252],[-28,19.8,234],[-44,19.8,241],[-60,19.8,247],[-44,19.8,250]],walkers:8})
   arts.loops.push({points:path(.918,.973,-1,3,4.2),walkers:6},{points:path(.915,.953,1,3,5.4),walkers:7})
 }

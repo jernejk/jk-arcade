@@ -14,7 +14,7 @@ import { book, pixelWord } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lot, ibis } from './city-valley-works.mjs'
 import { lights } from './city-valley-shops.mjs'
-import { river, roadside, verge, court, cluster, show, circuit, plainly, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda, shade } from './city-bne-life.mjs'
+import { river, roadside, strolls, verge, court, cluster, show, circuit, plainly, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda, shade } from './city-bne-life.mjs'
 
 const { PI, sin, cos, abs, max, min, floor, hypot, atan2 }=Math
 const TAU=PI*2, both=[-1,1]
@@ -380,6 +380,8 @@ function terrace(s,ctx,crew) {
   const {course}=ctx, at=roadside(course), spots=[]
   verge(s,course,{from:.1115,to:.2005,side:-1,wide:17,ground:street-.4})
   verge(s,course,{from:.1115,to:.236,side:1,wide:12,ground:street-.4})
+  // The footpaths off the bridge hang over the wharves.
+  for(const side of both)verge(s,course,{from:.0935,to:.1115,side,wide:6.2,slab:1.6})
   const put=(p,side,off,turn,draw)=>{ const {at:[x,y,z],yaw}=at(p,side,off,0); s.at(x,y,z,yaw+turn); draw(); s.at() }
   const lamps=[]
   for(let i=0;i<9;i++)put(.1135+i*.0108,-1,14.4,0,()=>{ lamp(s,ctx.air,10.5); lamps.push(s.world(0,10,1.4)) })
@@ -402,15 +404,15 @@ function terrace(s,ctx,crew) {
     g.sprite(man,2,green?13:1,{X:green?'#6dffa0':'#ff5a3c'}) })}) })
   const [cx,cy,cz]=spot.at, along=(d,side=0)=>[cx+d*sin(yaw)+side*cos(yaw),cy+.05,cz+d*cos(yaw)-side*sin(yaw)]
   for(let i=0;i<5;i++) { const [x,y,z]=along(4.6+i*1.5,0); s.at(x,y-.02,z,yaw); s.block(0xfffaf0,0,.03,0,9.6,.06,.8,false); s.at() }
-  // The crossing is for them. They have an appointment with a bin.
-  const birds=[0,1,2].map(()=>ibis(crew,undefined))
+  // The crossing is for them. They go over, they come back. That was all they wanted.
+  const birds=[0,1,2].map(()=>ibis(crew,undefined)), stroll=[[5,6],[8.8,-2.4],[9.6,-2.4],[13.2,6]]
   crew.part(m=>{ m.hull(0xfff4e0,[[-.7,0,-.5],[.7,0,-.5],[.7,0,.5],[-.7,0,.5]],[[-.9,1.3,-.6],[.9,1.3,-.6],[.9,1.3,.6],[-.9,1.3,.6]]); for(let i=0;i<5;i++)m.beam(0xffc23a,[-.6+i*.3,1,0],[-.7+i*.34,2.1,.2*(i%2)],.24) },{on:birds[0].head,at:[0,-1.7,2.4]})
   return {spots,along,yaw,pose(time) {
-    const t=beat(time,wait)*wait, u=clamp((t-5.4)/6.4)
     birds.forEach(({body,neck,legs,wings},i)=>{
-      const d=mix(-7.4,9,clamp(u*1.35-i*.17)), moving=u*1.35-i*.17>0&&u*1.35-i*.17<1, [x,y,z]=along(7.6,-d)
-      body.position.set(x,y+1.72,z); body.rotation.set(.04*sin(time*8+i),yaw-PI/2,.05*sin(time*5+i)); show(body,moving?.66:0)
-      legs.forEach((l,k)=>{ l.rotation.x=moving?.5*sin(time*9+k*PI+i):0 }); neck.rotation.x=.12*sin(time*9+i); wings.forEach((w,k)=>{ w.rotation.z=both[k]*.06 })
+      // Between two walks they stand at the wall and look for crumbs.
+      const t=beat(time,wait)*wait-i*.45, off=visit(stroll,t), pace=off*2.6+i, walk=ease(4.4,5,t)*(1-ease(13.2,13.9,t)), crumb=beat(time,3.4+.7*i,i*.3), [x,y,z]=along(4.2+1.7*i,off)
+      body.position.set(x,y+1.72,z); body.rotation.set(.04*sin(pace*.9),yaw-PI/2+PI*(ease(8.7,9.6,t)-ease(14,15,t)),.05*sin(pace)); body.scale.setScalar(.66)
+      legs.forEach((l,k)=>{ l.rotation.x=.5*walk*sin(pace+k*PI) }); neck.rotation.x=mix(.95*ease(.1,.28,crumb)*(1-ease(.42,.62,crumb)),.12*sin(pace*2),walk); wings.forEach((w,k)=>{ w.rotation.z=both[k]*.06 })
     })
   }}
 }
@@ -427,8 +429,7 @@ function avenue(s,ctx) {
   up(2.8,38.05,-4.4,-2.8,'mourn'); up(-6.2,38.05,-3.4,2.5,'mourn',{wear:['long']}); up(-8.9,38.05,-4.4,2.3,'mourn',{wear:['dark']}); up(9.6,38.05,-2,-2.4,'idle',{wear:['hat']})
   up(19,26.7,28.4,-.1,'sit',{wear:['long']}); up(-1.7,23.76,40,PI,'mourn',{wear:['dark']}); up(1.3,23.76,40.6,PI,'idle',{wear:['long']})
   up(-27.4,23.55,42,PI/2,'idle',{wear:['hat']}); up(27.6,23.55,45,-PI/2,'mourn',{wear:['long']}); up(27.4,23.55,48,-PI/2,'mourn',{wear:['dark']})
-  const p=(from,to,off)=>Array.from({length:8},(_,i)=>at(from+(to-from)*i/7,-1,off,.05).at)
-  gather(ctx,{kit:river,name:'Quiet visitors',at:[135,36,-520],near:170,far:360,seed:41,wear:['dark','long','hat'],spots,loops:[{points:[...p(.203,.259,3.2),...p(.259,.203,5)],walkers:5,pace:1}]})
+  gather(ctx,{kit:river,name:'Quiet visitors',at:[135,36,-520],near:170,far:360,seed:41,wear:['dark','long','hat'],spots,loops:[{points:strolls(course)(.203,.259,-1,3.2,5),walkers:5,pace:1}]})
 }
 
 function knockOff(ctx,by,{spots,along,yaw}) {
@@ -448,16 +449,16 @@ function knockOff(ctx,by,{spots,along,yaw}) {
   hire(m,-8,-3.2,0,'idle',{a:0x3f9f8a,wear:['long','apron']}); put(m,-8,2.6,PI,'idle'); put(m,-3,4.4,PI,'photo',{wear:['dark']}); put(m,1,4.8,PI,'clap'); put(m,4.6,4,-2.6,'point')
   put(l,-7.8,4.8,.1,'sit',{wear:['dark']}); pair(l,-2.6,7.4)
   for(let i=0;i<7;i++) { const a=.25+i*.38, [x,,z]=[8.6*cos(a),0,-4+8.6*sin(a)]; put(v,x,z,atan2(-x,-4-z),['toastsit','sit','toastsit','eat'][i%4],i%2?{wear:['long','glass']}:undefined) }
-  hire(v,0,-7,PI,'talk',{a:0xfbf4ea,wear:['dark','tie']}); hire(v,4.6,-2.6,-.9,'idle',{a:0xfbf4ea,wear:['long','tie']}); pair(v,-9,6); pair(v,9.4,6.6)
+  hire(v,0,-7,PI,'talk',{a:0xfbf4ea,wear:['dark','tie']}); hire(v,4.6,-2.6,-.9,'idle',{a:0xfbf4ea,wear:['long','tie']}); pair(v,-9,6); pair(v,9.2,5.6)
   // Long tables under the beard.
   for(const x of [-12.4,12.4])for(let i=0;i<4;i++)for(const k of both)put(b,x+(i-1.5)*2.2,9+k*1.9,k>0?PI:0,['toastsit','eat','sit'][(i+(k>0?1:0))%3],{wear:[i%2?'dark':'long','glass']})
   put(b,-3.4,8,.6,'dance'); put(b,3,8.6,-.7,'dance',{wear:['long']}); put(b,0,11.6,PI,'photo')
-  const path=(from,to,side,near,far,n=9)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,near,.05).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,far,.05).at)]
+  const path=strolls(ctx.course)
   // The waiter goes round and round with the plates of tables nine to fourteen.
   const round=circuit([[.1252,4],[.1262,9.2],[.1282,9.6],[.1302,9.4],[.1318,9],[.1332,6.4],[.1322,3.4],[.1302,4],[.1282,3.6]].map(([p,off])=>at(p,-1,off,.05).at)), q={}
   const worn=['mane','short','pack','glass']
   gather(ctx,{kit:river,name:'Eagle Street after work',at:[20,24,-345],near:190,far:420,seed:33,plain:true,wear:worn,some:['pack'],spots:plainly(spots,worn),
-    loops:[{points:path(.114,.198,-1,3.2,8,14),walkers:15},{points:path(.114,.232,1,3.4,6.8,15),walkers:17}]})
+    loops:[{points:path(.114,.198,-1,3.2,8),walkers:14},{points:path(.114,.232,1,3.4,6.8),walkers:16},...both.map(side=>({points:path(.0945,.1125,side,3,4.6),walkers:3}))]})
   gather(ctx,{kit:river,name:'Eagle Street regulars',at:[20,24,-345],near:210,far:420,seed:34,wear:['dark','long','cap','apron','plates','tie','case'],spots:staff,
     cast:[{a:0xffffff,b:0x2a2433,wear:['dark','apron','plates']},{a:0xeaff5a,b:0x35406a,c:0xe0a57c,wear:['long','cap']},{a:0x35406a,b:0x35406a,wear:['dark','tie','case']},{a:0xd8402e,b:0x5b78a8,wear:['dark','cap']}],
     act(time,people) {

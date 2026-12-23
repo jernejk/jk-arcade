@@ -17,7 +17,7 @@ import { machines } from './city-valley-machines.mjs'
 import { book, strip } from './city-valley-screens.mjs'
 import { gather } from './city-valley-folk.mjs'
 import { lot, ibis } from './city-valley-works.mjs'
-import { river, roadside, footing, verge, court, cluster, show, loft, troupe, circuit, plainly, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda } from './city-bne-life.mjs'
+import { river, roadside, strolls, footing, verge, court, cluster, show, loft, troupe, circuit, plainly, lamp, bench, bike, bin, parasol, table, stool, flowerbed, jacaranda } from './city-bne-life.mjs'
 import { rand } from './tracks.mjs'
 
 const { PI, sin, cos, abs, max, floor, hypot, atan2 }=Math
@@ -416,11 +416,11 @@ function walks(s,ctx,by) {
 }
 
 function strollers(ctx,{near,far}) {
-  const at=roadside(ctx.course), path=(from,to,side,a,b,n=8)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,a,.05).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,b,.05).at)]
+  const at=roadside(ctx.course), path=strolls(ctx.course)
   // Children go in circles, or it does not count.
   const chase=(p,side,off,r=2.6)=>{ const [x,y,z]=at(p,side,off,.05).at; return {points:Array.from({length:8},(_,i)=>[x+r*cos(i*TAU/8),y,z+r*sin(i*TAU/8)]),walkers:2,clip:'jog',size:1.75,pace:1.7,both:false} }
   gather(ctx,{kit:river,name:'Under the arbour',at:[440,16,20],near:180,far:380,seed:73,plain:true,wear:['mane','short','cone'],spots:plainly(near,['mane','cone']),
     loops:[{points:path(.515,.571,-1,3.6,9.4),walkers:10},{points:path(.516,.5695,1,3.6,9),walkers:9},chase(.5325,-1,6.6),chase(.5605,1,6.4)]})
   gather(ctx,{kit:river,name:'Along the beach',at:[430,32,235],near:200,far:400,seed:74,plain:true,wear:['mane','short'],spots:plainly(far,['mane']),
-    loops:[{points:path(.584,.655,-1,3.4,6.6),walkers:10},{points:path(.59,.632,1,3.4,6.6),walkers:7},{points:path(.663,.735,-1,3.4,6.6),walkers:8},{points:path(.651,.735,1,3.4,7.6),walkers:9},{points:path(.59,.735,-1,2.8,4.6,14),walkers:3,clip:'jog',pace:2.4},chase(.6285,-1,6.8),chase(.685,1,6.6)]})
+    loops:[{points:path(.584,.655,-1,3.4,6.6),walkers:10},{points:path(.59,.632,1,3.4,6.6),walkers:7},{points:path(.663,.735,-1,3.4,6.6),walkers:8},{points:path(.651,.735,1,3.4,7.6),walkers:9},{points:path(.59,.735,-1,2.8,4.6),walkers:3,clip:'jog',pace:2.4},chase(.6285,-1,6.8),chase(.685,1,6.6)]})
 }

@@ -15,7 +15,7 @@ import { book } from './city-valley-screens.mjs'
 import { lot } from './city-valley-works.mjs'
 import { lights } from './city-valley-shops.mjs'
 import { type } from './city-bne-gardens.mjs'
-import { roadside, footing, verge, court, arched, wader, show, troupe, shade, lamp, bench, bin, bike, parasol, table, stool, flowerbed, jacaranda } from './city-bne-life.mjs'
+import { roadside, strolls, footing, verge, court, arched, wader, show, troupe, shade, lamp, bench, bin, bike, parasol, table, stool, flowerbed, jacaranda } from './city-bne-life.mjs'
 import { rand } from './tracks.mjs'
 
 const { PI, sin, cos, max, min, floor, hypot, atan2 }=Math
@@ -357,7 +357,7 @@ function walks(s,ctx,green,stop) {
     if(i%2) { s.at(s.x+4.4*s.c,s.y,s.z-4.4*s.s,yaw); bin(s,[0xffcf3a,0xff7a5c][i%4>1?1:0]) } })
   for(const [p,side,w] of [[.7418,-1,7],[.764,-1,9],[.782,-1,9],[.7425,1,9],[.8115,1,8],[.8205,1,8],[.8305,1,8],[.8655,1,8],[.8795,1,8],[.8935,1,8]])put(p,side,side<0?11.2:p<.79?11:7,0,()=>flowerbed(s,w,2,Math.round(p*997)))
   for(let i=0;i<3;i++)put(.8168+i*.0011,1,5.8,.5,()=>bike(s,[0xffcf3a,0xf4f1ea,0xd9485a][i]))
-  const path=(from,to,side,a,b,n=8)=>[...Array.from({length:n},(_,i)=>at(from+(to-from)*i/(n-1),side,a,.05).at),...Array.from({length:n},(_,i)=>at(to+(from-to)*i/(n-1),side,b,.05).at)]
+  const path=strolls(course)
   green.loops.push({points:path(.74,.787,-1,3.2,7),walkers:9},{points:path(.754,.7955,1,3,4.2),walkers:5})
   stop.loops.push({points:path(.8,.843,1,3,5.2),walkers:6},{points:path(.859,.899,1,3,5),walkers:7},{points:path(.797,.846,-1,3,3.8),walkers:3,clip:'jog',pace:2.4})
 }
