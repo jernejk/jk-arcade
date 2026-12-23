@@ -123,7 +123,7 @@ export function glows(stage){
 // Every corner knows where it lay before, and which of the four pieces it belongs to.
 export function craters(parent,stage,skin){
  const at=[],born=[],tone=[],next=rand(433),mid=new T.Vector3(),c=new T.Vector3(),p=new T.Vector3(),rgb=h=>new T.Color(h).toArray(),blend=(a,b,w)=>a.map((v,i)=>v+(b[i]-v)*w);
- const dark=rgb(0x2b211f),torn=rgb(0x4c352b),crest=rgb(0x94694c),loose=rgb(0x6d4c3a),pale=rgb(0xc89a68),turf=[0x7f9448,0x648a48,0xb9a04f].map(rgb);
+ const dark=rgb(0x2b211f),torn=rgb(0x4c352b),crest=rgb(0x94694c),loose=rgb(0x6d4c3a),pale=rgb(0xc89a68),turf=[0xb0692f,0x98502d,0xc98c43].map(rgb);
  const level=(x,z,f)=>{const [q,w]=stage.back(x,z,f.q,c);stage.ground.place(q,w,p);return p.y};
  for(const [which,f] of falls.entries()){
   stage.flat(f.q,f.x,mid);

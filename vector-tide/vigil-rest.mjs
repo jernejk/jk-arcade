@@ -1,10 +1,5 @@
-// The old steps round the mouth of the mine, and the pine that keeps the lamps.
-//
-// Past the last field the road runs into a bay that people cut into the mountain, layer
-// by layer. Its ledges are steps now. Whoever walks up from the fields stands on them
-// with a light and waits. Over the shelf leans an old pine full of paper lamps. When the
-// farewell begins they let go of their threads, one after the other, and rise into the
-// night. One stays.
+// The Sunwell steps and the wind-bent acacia above them. A glass bead
+// lifts from each filament as the rider approaches. The last one stays.
 //
 // Places here are metres: `x` from the centre line (right is positive), `d` in front of
 // the mouth (negative is inside the mountain) and `h` above the deck at the mouth.
@@ -14,7 +9,7 @@ import {clouds} from './clouds.mjs';
 import {rand} from './tracks.mjs';
 import {flareValue,glow} from './tune.mjs';
 import {doomMarks as m} from './route-doom.mjs';
-import {lantern,stick,warm} from './vigil-cast.mjs';
+import {noShadow} from './unmake.mjs';
 
 const {abs,ceil,cos,exp,floor,hypot,max,min,round,sin,PI}=Math,TAU=PI*2;
 const mix=(a,b,w)=>a+(b-a)*w,soft=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
@@ -32,8 +27,8 @@ const bay=[[-262,96,-262,50,52],[-214,108,-220,62,66],[-170,98,-180,50,86],[-130
 const beds=[-8,4.5,10.5,16.5,23.5,31,39.5,49,60,72,86,102];
 const stair=[0,.14,.27,.4,.53,.645,.755,.86,.955,1.06,1.18,1.32],wall=[0,.01,.02,.03,.05,.22,.42,.64,.87,1.1,1.36,1.64];
 const cap=1.35,lip=.55,batter=.8;
-// Dusty violets with one bed of rust in them, as everywhere in this mountain.
-const stone=[0x46405c,0x66546c,0x4c4668,0x75596a,0x54507a,0x8d5a62,0x4f4a70,0x6f6080,0x4c4a76,0x66587a,0x565080],pale=[0x8b7c96,0x9c8a9c,0x857a9c],moss=[0x4c6c4d,0x5b7c52,0x6a8856];
+// Copper-rich granite at the foot of the bay, cooler where it meets the mine.
+const stone=[0x744a41,0x60454a,0x925947,0x725052,0x8c5442,0x705564,0x594555,0x685262,0x534c5e,0x665768,0x565575],pale=[0xbc8762,0xb57950,0xcb9164],moss=[0x526b46,0x607442,0x728046];
 // Two walls of dressed stone hold the ledges beside the mouth, and two short ones lead from
 // them into it (vigil-gate.mjs draws them). Each runs from one place (x, d) to another. On a
 // wall one counts in metres along it and out of it, towards the road. One can stand on top.
@@ -122,10 +117,10 @@ export function survey(course){
   for(let i=0;i<n;i++){
    const top=beds[k]+(i+1)*rise,s=i*run,e=s+run,shade=.9+.2*hash(i,k+u*7);
    const a=at_(s,deep,top),b=at_(s,near,top),c_=at_(e,near,top),d_=at_(e,deep,top);
-   face([a,b,c_,d_],[0xb0a394,shade,shade,shade,shade]);
-   face([at_(s,deep,top-rise),at_(s,near,top-rise),b,a],[0x6f6275,.8,.8,1,1]);
-   face([at_(s,near,beds[k]-.2),at_(e,near,beds[k]-.2),c_,b],[0x5a4f68,.7,.7,1.05,1.05]);
-   if(i===n-1)face([at_(e,near,beds[k]-.2),at_(e,deep,beds[k]-.2),d_,c_],[0x5a4f68,.7,.7,1.05,1.05]);
+   face([a,b,c_,d_],[0xd9996b,shade,shade,shade,shade]);
+   face([at_(s,deep,top-rise),at_(s,near,top-rise),b,a],[0x925a40,.8,.8,1,1]);
+   face([at_(s,near,beds[k]-.2),at_(e,near,beds[k]-.2),c_,b],[0x673e32,.7,.7,1.05,1.05]);
+   if(i===n-1)face([at_(e,near,beds[k]-.2),at_(e,deep,beds[k]-.2),d_,c_],[0x673e32,.7,.7,1.05,1.05]);
    roof(a,b,c_,d_);
    list.push([...at_(s+run/2,1.1,top)]);
   }
@@ -157,8 +152,8 @@ const trunk=[[-21,22.5,-12.5,2.5],[-24,28,-11.6,2.05],[-22.4,33.4,-10.4,1.75],[-
 const boughs=[[2,[-28.5,37.4,-9,.8],[-33.6,40.4,-7,.4]],[3,[-19.4,43,-9,.85],[-24.6,47.4,-7.4,.45]],[4,[-8.6,46.4,-9.6,.8],[-11.4,50.6,-9.6,.4]],[4,[-10.6,43.6,-2.4,.7],[-13.6,45,4.4,.36]],[5,[3.4,48.6,-9,.7],[6.4,52.4,-9,.35]],[6,[13.4,45.6,-1.6,.5],[14.6,46.4,4.4,.28]],[6,[17,49.4,-7,.5],[20.4,51.6,-6.4,.28]]];
 // x, h, d, how wide.
 const pads=[[-34.6,41.6,-6.6,5.6],[-28.6,44.6,-9,6.4],[-25,49.2,-7.2,7],[-17.6,46.4,-9.4,6.2],[-12,52.4,-9.6,7.8],[-3.6,49.4,-10.4,7.4],[-14.4,46.8,5,5.6],[6.6,54,-9,7.6],[1.4,50.4,-7.6,6],[13,50.6,-8,6.8],[21,53,-6.4,6.8],[15.2,47.8,5,5.4],[27.4,48.6,-5,6.2],[33,46.8,-4.2,4.6],[-7,47.2,-2.6,5]];
-const bark=[0x4a3a48,0x5d4752,0x6c5358],needles=[0x24504e,0x2f6258,0x3c7463],under=0x5d5a3e;
-function pine(store,rock){
+const bark=[0x4a3a48,0x5d4752,0x6c5358],leaves=[0x24504e,0x2f6258,0x3c7463],under=0x5d5a3e;
+function canopy(store,rock){
  const s=new Section(),put=([x,h,d])=>rock.at(x,d,h);
  const limb=(path,n)=>{
   const rings=path.map(([x,h,d,r],i)=>{
@@ -173,20 +168,26 @@ function pine(store,rock){
  for(const [x,h,d] of [[-26.5,21,-8],[-16,21.5,-8.4],[-29,23,-13],[-21,18.6,-7.4]])limb([[-21,24.4,-12,1.2],[mix(-21,x,.6),24-.2*abs(x+21)*.2,mix(-12,d,.7),.8],[x,h-1.4,d,.3]],4);
  for(const [i,[x,h,d,r]] of pads.entries()){
   // A flat cushion, higher on the side the wind comes from.
-  const n=8,rim=Array.from({length:n},(_,j)=>{const t=j/n*TAU+i,k=r*(.8+.34*hash(i,j));return put([x+k*cos(t)*1.12,h+.5*sin(j*2.7+i)-.05*k*cos(t),d+k*sin(t)*.78])}),top=put([x-r*.16,h+r*.4,d]),low=put([x+r*.1,h-r*.17,d]),mid=Array.from({length:n},(_,j)=>{const t=(j+.5)/n*TAU+i,k=r*.56;return put([x-r*.08+k*cos(t),h+r*.27+.3*hash(j,i),d+k*sin(t)*.78])});
+  const n=8,rim=Array.from({length:n},(_,j)=>{const t=j/n*TAU+i,k=r*(.8+.34*hash(i,j));return put([x+k*cos(t)*1.26,h+.5*sin(j*2.7+i)-.05*k*cos(t),d+k*sin(t)*.78])}),top=put([x-r*.16,h+r*.3,d]),low=put([x+r*.1,h-r*.17,d]),mid=Array.from({length:n},(_,j)=>{const t=(j+.5)/n*TAU+i,k=r*.56;return put([x-r*.08+k*cos(t),h+r*.21+.3*hash(j,i),d+k*sin(t)*.78])});
   for(let j=0;j<n;j++){
-   const k=(j+1)%n,t=needles[(i+j)%3];
-   s.face([t,t,needles[2]],rim[j],rim[k],mid[j]);s.face([needles[1],needles[2],needles[2]],rim[k],mid[k],mid[j]);
-   s.face([needles[2],needles[2],0x4f8a6c],mid[j],mid[k],top);s.face([under,under,0x3f3a3a],rim[k],rim[j],low);
+   const k=(j+1)%n,t=leaves[(i+j)%3];
+   s.face([t,t,leaves[2]],rim[j],rim[k],mid[j]);s.face([leaves[1],leaves[2],leaves[2]],rim[k],mid[k],mid[j]);
+   s.face([leaves[2],leaves[2],0x4f8a6c],mid[j],mid[k],top);s.face([under,under,0x3f3a3a],rim[k],rim[j],low);
   }
  }
  store.stamp(mouth,s,new T.Matrix4());
 }
 // Small crowns on the ledges and along the top, bent the same way.
+export function stick(s,color,a,b,w,w1=w){
+ const d=b.map((x,i)=>x-a[i]),l=Math.hypot(...d),e=d.map(x=>x/l),u=Math.abs(e[1])>.9?[1,0,0]:[0,1,0];
+ const p=[u[1]*e[2]-u[2]*e[1],u[2]*e[0]-u[0]*e[2],u[0]*e[1]-u[1]*e[0]],k=Math.hypot(...p),x=p.map(c=>c/k),y=[e[1]*x[2]-e[2]*x[1],e[2]*x[0]-e[0]*x[2],e[0]*x[1]-e[1]*x[0]];
+ const at=(o,r,i)=>o.map((c,j)=>c+r*.62*(cos(i*TAU/3)*x[j]+sin(i*TAU/3)*y[j]));
+ for(let i=0;i<3;i++)s.face(color,at(a,w,i),at(a,w,i+1),at(b,w1,i+1),at(b,w1,i));
+}
 function shrubs(store,rock){
  const s=new Section(),next=rand(1871);
  let made=0;
- for(let i=0;i<300&&made<44;i++){
+ for(let i=0;i<300&&made<26;i++){
   const u=1+next()*23,k=4+floor(next()*6),c=rock.columns[max(0,rock.columns.findLastIndex(c=>c.u<=u))];
   if(k>c.top||u>9.5&&u<15.5&&k<8||u>7.8&&u<9.2&&k<7||u>15.6&&u<18&&k<7)continue;
   const [x,d]=rock.ledge(u,k,1.8+1.4*next()),h=rock.level(u,k),r=1.5+1.7*next(),lean=.6+.5*next();made++;
@@ -194,7 +195,7 @@ function shrubs(store,rock){
   stick(s,bark[1],put(0,-.4,0),put(lean*r*.5,r*1.1,0),.42,.26);
   for(const [a,b,q] of [[lean*r*.6,r*1.25,1],[lean*r*.2-r*.5,r*.85,.66],[lean*r+r*.4,r*1.6,.6]]){
    const n=6,rim=j=>put(a+r*q*cos(j/n*TAU+i),b+.16*sin(j*2.4),r*q*.8*sin(j/n*TAU+i));
-   for(let j=0;j<n;j++){s.face([needles[0],needles[1],needles[2]],rim(j),rim(j+1),put(a-.1*r,b+r*q*.5,0));s.face(0x26423f,rim(j+1),rim(j),put(a,b-r*q*.2,0))}
+   for(let j=0;j<n;j++){s.face([leaves[0],leaves[1],leaves[2]],rim(j),rim(j+1),put(a-.1*r,b+r*q*.5,0));s.face(0x26423f,rim(j+1),rim(j),put(a,b-r*q*.2,0))}
   }
  }
  // Creepers that hang over the edge of a ledge.
@@ -212,14 +213,15 @@ function shrubs(store,rock){
 
 // --- lamps ------------------------------------------------------------------------------------
 
-// Seconds of the ride (its clock shows zero at .545): the pine is lit while the rider is
+// Seconds of the ride (its clock shows zero at .545): the acacia is lit while the rider is
 // still far away, and its lamps leave during the farewell.
+const warm=[1,.66,.26];
 export const lit=[17.1,19.2],leave=[22.0,25.4];
 // Where they hang: the bough, how long the thread is, and when it lets go. The wind takes
 // those at the far tip first. The last one stays.
 export function hung(rock){
  const next=rand(77),list=[],lines=[trunk.slice(3),...boughs.map(([from,...rest])=>[trunk[from],...rest])];
- for(let i=0;i<900&&list.length<44;i++){
+ for(let i=0;i<900&&list.length<21;i++){
   const l=next()<.34?0:1+floor(next()*(lines.length-1)),line=lines[l],f=(.12+.88*next())*(line.length-1.001),j=floor(f),a=line[j],b=line[j+1],x=mix(a[0],b[0],f-j),h=mix(a[1],b[1],f-j)-.3,d=mix(a[2],b[2],f-j);
   let long=2.2+7*next();
   // Nothing hangs in front of the two below, or in their way. And each has its own air.
@@ -244,7 +246,7 @@ export function votive(rock){
   const [x,d]=rock.ledge(u,k,.55+.3*next()),h=rock.level(u,k)+.5,p=rock.at(x,d,h);
   list.push({x:p[0],y:p[1],z:p[2],long:0,seed:next()*TAU,size:.38+.14*next(),lit:17.2+.055*h+.7*next(),go:next()<.25?1e3:22.6+2.9*next(),at:[x,h,d]});
  }
- return list;
+ return list.filter((_,i)=>i%4===0);
 }
 // Its thread holds it, then it drifts. The same formula on both sides of that moment, so
 // it leaves without a jump.
@@ -256,14 +258,21 @@ export function drift(l,S,t,way){
  where.y=l.y-l.long+l.long*calm*(1-cos(a))+(3.3+.9*sin(l.seed*1.9))*up;
  return where;
 }
-function lampions(parent,rock,list,tied){
- const s=new Section();lantern(s,0,0,0,1,1.25,6);
+function beads(parent,rock,list,tied){
+ const s=new Section();
+ // Two amber points float over a teal girdle. The opening between them
+ // echoes the empty diamond at the gate.
+ const rim=(i,y,r)=>[r*cos(i*TAU/4),y,r*sin(i*TAU/4)];
+ for(let i=0;i<4;i++){
+  s.face('#86dfcb',rim(i,-.12,1),rim(i,.12,1),rim(i+1,.12,1),rim(i+1,-.12,1));
+  for(const d of [-1,1])s.face(['#e69149','#ffbd66','#fff4bb'],rim(i,d*.29,.74),rim(i+1,d*.29,.74),[0,d*1.48,0]);
+ }
  const holder=new T.Group();s.lights.mesh(holder);
- const paper=new T.MeshBasicMaterial({vertexColors:true});paper.color=glow;
- const n=list.length,lamps=new T.InstancedMesh(holder.children[0].geometry,paper,n),line=new T.CylinderGeometry(.055,.055,1,3,1,true).translate(0,-.5,0),threads=new T.InstancedMesh(line,new T.MeshLambertMaterial({color:0x6a5a4a}),tied);
- lamps.name='Lamps of the keeping pine';threads.name='Threads of the keeping pine';
+ const glass=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});glass.color=glow;
+ const n=list.length,lamps=new T.InstancedMesh(holder.children[0].geometry,glass,n),line=new T.CylinderGeometry(.055,.055,1,3,1,true).translate(0,-.5,0),threads=new T.InstancedMesh(line,new T.MeshLambertMaterial({color:0x6a5a4a}),tied);
+ lamps.name='Lamps of the keeping acacia';threads.name='Threads of the keeping acacia';
  const o=new T.Object3D(),tone=new T.Color(),down=new T.Vector3(0,-1,0),to=new T.Vector3(),middle=rock.at(0,0,48);
- for(const mesh of [lamps,threads]){mesh.userData.dynamic=true;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.boundingSphere=new T.Sphere(new T.Vector3(...middle),90);parent.add(mesh)}
+ for(const mesh of [lamps,threads]){mesh.userData.dynamic=true;mesh.customDepthMaterial=noShadow;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.boundingSphere=new T.Sphere(new T.Vector3(...middle),90);parent.add(mesh)}
  for(let i=0;i<n;i++)lamps.setColorAt(i,tone.setScalar(1));
  // Out over the valley with the wind: to the right, and back over the road.
  const a=rock.at(0,0,0),b=rock.at(1,0,0),c=rock.at(0,1,0),way=[b[0]-a[0],b[2]-a[2],c[0]-a[0],c[2]-a[2]];
@@ -281,7 +290,7 @@ function lampions(parent,rock,list,tied){
   lamps.instanceMatrix.needsUpdate=threads.instanceMatrix.needsUpdate=lamps.instanceColor.needsUpdate=true;
  }};
 }
-// What the pine gives to everything below it: how much of its light is there.
+// What the acacia gives to everything below it: how much of its light is there.
 export const shine=(list,S)=>{let k=0;for(const l of list)k+=soft((S-l.lit)/.9)*(1-soft((S-l.go)/2.4));return k/list.length};
 
 // --- water and moonlight ----------------------------------------------------------------------------
@@ -384,58 +393,26 @@ void main(){
  return (t,power)=>{mesh.visible=power>.0001;uniforms.power.value=power;uniforms.t.value=t};
 }
 
-// --- who waits there ----------------------------------------------------------------------------------
-
-// Everybody looks at the shelf. Nobody moves much: a light is lifted when the lamps of the
-// pine go up, and that is all.
-export function keepers(stage,rock,carry){
- const next=rand(8101),shelf=[mouth,0],from=h=>17.2+.055*max(0,h);
- const raise=(p,late=0)=>{p.act(leave[0]+.7+late+1.8*next(),'raise',{mix:.7,rate:.6});return p};
- const stand=(role,i,[x,d,h],clip='stand')=>{
-  const q=rock.q(d),p=carry(role,i,q,x,clip,{face:0,at:from(h)+.5*next()});
-  p.list[0].yaw=p.yaw=stage.bearing(q,x,...shelf)+.5*(next()-.5);
-  return p;
- };
- // On the steps, every fourth one: a line of lights that climbs from ledge to ledge.
- for(const [f,{list}] of rock.flights.entries())for(let i=1+f%2;i<list.length;i+=4)raise(stand('lamps',f*3+i,list[i],i%2?'stand':'gaze'),.05*f);
- // On the ledges, in twos and threes, with room between them.
- for(const [k,spots] of [[1,[7.5,18.3]],[2,[6.7,18.7]],[3,[7.2,16]],[4,[6.6,9.6,18.4]],[5,[7.4,17.95]],[6,[8.4,16.6]]])for(const [i,u] of spots.entries())for(let j=0;j<2+(i+k)%2;j++){
-  const [x,d]=rock.ledge(u+j*.13+.03*next(),k,1.5+1.1*next()),p=stand(j===1?['haulers','bearers'][(i+k)%2]:'lamps',i*5+j+k,[x,d,beds[k]],j===1?'gaze':'stand');
-  if(j!==1)raise(p,.12*k);
- }
- // On the walls beside the mouth.
- for(const [i,[w,s,role]] of [[0,5.2,'lamps'],[0,6.9,'bearers'],[0,20.9,'lamps'],[1,8.6,'haulers'],[1,10.2,'lamps']].entries()){
-  const [x,d]=walls[w].to(s,-.7-.8*next()),p=stand(role,i*3+1,[x,d,walls[w].top(s)],i%2?'gaze':'stand');if(role==='lamps')raise(p,.2);
- }
- // And beside the road, all the way to the mouth. Where the carvings are they leave a gap.
- for(let i=0;i<15;i++)for(const side of [-1,1]){
-  const d=12+i*8.6+3*next(),x=side*(20.4+1.8*next()),q=rock.q(d);
-  if(i===2||i===3)continue;
-  const p=carry(i%4===2?'haulers':'lamps',i*2+side+3,q,x,i%3?'stand':'gaze',{at:16.9+.018*(140-d)+.3*next()});
-  p.list[0].yaw=p.yaw=stage.bearing(q,x,...shelf)-side*(.25+.3*next());if(i%4!==2)raise(p,.01*d);
- }
-}
-
 // --- all of it -----------------------------------------------------------------------------------------
 
 export function rest(rock,store){
- rock.build(store);shrubs(store,rock);pine(store,rock);
+ rock.build(store);shrubs(store,rock);canopy(store,rock);
  const lamps=hung(rock),small=votive(rock);
  return {lamps,small,start(parent){
-  const group=new T.Group();group.name='The keeping pine';group.userData.dynamic=true;parent.add(group);
-  const pine=lampions(group,rock,[...lamps,...small],lamps.length),spring=cascade(group,rock,15.72,8),beam=moonbeam(group,rock);
+  const group=new T.Group();group.name='Sunwell acacia';group.userData.dynamic=true;parent.add(group);
+  const acacia=beads(group,rock,[...lamps,...small],lamps.length),spring=cascade(group,rock,15.72,8),beam=moonbeam(group,rock);
   // Cloud lies in the gaps behind the bay, between it and the far peaks.
   const puffs=[],r=rand(55);
   for(let i=0;i<40;i++){const x=-250+i*12.8+7*r(),k=1-abs(x)/250,[a,b,c]=rock.at(x,-74-20*r()-22*k,71+12*r()+12*k);puffs.push(a,b,c,25+11*r(),9+6*r(),17+7*r())}
   // One part of the sky, so one draw: all of it is in the picture together.
   const bank=clouds(group,puffs,{shades:['#45406a','#5c5480','#7b719a','#a094b4','#c4b6ca'],lump:22,fine:10,sky:Infinity,name:'Cloud behind the old steps'});
-  // The lamp that shines on the shelf hangs in front of the pine, on the left.
+  // The lamp that shines on the shelf hangs in front of the acacia, on the left.
   const glim={at:new T.Vector3(...rock.at(-13,13,38)),power:0};
   return {group,glim,update(S,t,halo){
    group.visible=S>12.9;glim.power=group.visible?shine(lamps,S):0;
    if(!group.visible)return;
    const gone=soft((S-leave[0])/(leave[1]-leave[0]));
-   pine.set(S,t,halo);spring(t,.35+.65*soft((S-15)/4));beam(t,(.022+.068*gone)*soft((S-19)/2.5));
+   acacia.set(S,t,halo);spring(t,.35+.65*soft((S-15)/4));beam(t,(.022+.068*gone)*soft((S-19)/2.5));
    // Inside the mine nobody sees the sky any more.
    bank.root.visible=S<26.9;bank.set(t);
   }};

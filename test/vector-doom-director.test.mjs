@@ -16,8 +16,8 @@ const aspects=[390/844,844/390];
 test('place captions follow the ride and seeking without replacing chapters',()=>{
  const titles=guide.route.map(stop=>stop.title);
  for(const [p,label,chapter=label] of [
-  [.409,'The airport divide'],[.41,'The flooded terraces','The airport divide'],
-  [.437,'The flooded terraces','The airport divide'],[.447,'Wakanda'],
+  [.409,'The airport divide'],[.41,'The Sunwell land','The airport divide'],
+  [.437,'The Sunwell land','The airport divide'],[.447,'Wakanda'],
   [2.537,'A familiar tower'],[2.538,'The edges touch','A familiar tower'],
   [2.63,'No way back','A familiar tower'],[2.64,'Battleworld takes shape'],
   [2.565,'The edges touch','A familiar tower'],[.39,'The airport divide']
