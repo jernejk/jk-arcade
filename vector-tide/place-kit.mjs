@@ -32,7 +32,7 @@ const upright=new T.Vector3(0,1,0);
 // A Section that can be moved and turned while it draws, so that a whole street
 // ends up in one pair of meshes.
 export class Pen extends Section{
- frame=new T.Matrix4();drapes=null;signs=null;
+ frame=new T.Matrix4();drapes=null;signs=null;ends=true;
  // Where a point of the thing that is being drawn is in the world.
  world(x=0,y=0,z=0){return new T.Vector3(x,y,z).applyMatrix4(this.frame)}
  // Cloth in the wind and lettering, given in the same measures as everything else.
@@ -71,7 +71,12 @@ export class Pen extends Section{
  // over the road is a `cube`.
  block(tone,x,y,z,w,h,d){this.ledge(tone,x,y,z,w,h,d);const l=x-w/2,r=x+w/2,b=y-h/2,t=y+h/2,k=z-d/2;this.face(tone,[r,b,k],[l,b,k],[l,t,k],[r,t,k])}
  cube(...all){super.block(...all)}
- beam(tone,a,b,w,d=w){if(w<.13&&d<.13)this.stick(tone,a,b,w);else super.beam(tone,a,b,w,d)}
+ // A post stands on something and holds something up, so only a stout one has ends.
+ beam(tone,a,b,w,d=w){
+  if(w<.13&&d<.13)return this.stick(tone,a,b,w);
+  this.ends=w>.3||d>.3;super.beam(tone,a,b,w,d);this.ends=true;
+ }
+ hull(tone,a,b,cap=true){super.hull(tone,a,b,cap&&this.ends)}
  drum(tone,x,y,z,radius,top,height,n=8,yaw=0){
   const at=(i,r,v)=>[x+r*cos(i*TAU/n+yaw),v,z+r*sin(i*TAU/n+yaw)];
   for(let i=0;i<n;i++){
@@ -208,7 +213,7 @@ const white=0xffffff;
 let town;
 export function folk(){
  if(town)return town;
- return town=figure(skeleton({},plain,townClips),(part,k)=>{
+ return town={label:'people',...figure(skeleton({},plain,townClips),(part,k)=>{
   part('root',s=>s.hull(white,box(.15,.1,-.1),box(.145,.09,.1),false),{dye:2});
   part('torso',s=>skin(s,white,box(.138,.09,0),box(.19,.11,.36),box(.085,.06,.47)),{dye:1});
   part('head',s=>{
@@ -271,7 +276,7 @@ export function folk(){
   part('torso',s=>{s.hull(0xff9b2e,box(.146,.1,.02),box(.196,.117,.34),false);s.hull('#fff0b0',box(.172,.112,.15),box(.182,.114,.2),false)},{wear:wear.vest});
   part('itemR',s=>s.block('#ffcf7a',0,0,.05,.07,.07,.12),{wear:wear.cup});
   part('itemR',s=>{s.beam(0x8a6a45,[0,0,-.75],[0,0,.62],.03);s.hull(0xd9b25a,box(.12,.035,-.98),box(.05,.03,-.72))},{wear:wear.broom});
- });
+ })};
 }
 
 const skins=[0xf3c7a2,0xe0a57c,0xc98a5e,0x9a6242,0x6f4430,0xf8d7bd];
@@ -325,6 +330,39 @@ function where(a,S){
 }
 const nearest=(a,b,w)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return a+d*w};
 
+// All the places of a lap share one draw for everybody with the same body. The rider is
+// near two of them at most, and a crowd of its own for each would only wait in store.
+// Every frame opens the company, asks each place for its people and shuts it again.
+export function company(parent,name){
+ const stages=[],now={t:0,p:0},nearer=(a,b)=>abs(a.home-now.p-.01)-abs(b.home-now.p-.01);
+ return {
+  join(shape,cast,dresses,count){
+   let all=stages.find(one=>one.shape===shape&&one.cast===cast);
+   if(!all)stages.push(all={shape,cast,dresses:[],count:0,queue:[],draw:null,
+    // The lighter quality modes draw only a share of a crowd. Then those near the rider
+    // go first, so nobody is drawn before all are known.
+    add(who){if(tune.crowd<1)this.queue.push(who);else who.put(who,now.t,now.p)}});
+   const first=all.dresses.length,n=dresses.length;
+   all.dresses.push(...dresses);all.count+=count;
+   return {all,look:i=>first+(i%n+n)%n};
+  },
+  close(){for(const one of stages)one.draw=crowd(parent,one.shape,one.count,{name:name+' · '+(one.shape.label??'figures')+(one.cast?'':', far'),looks:one.dresses,cast:one.cast})},
+  open(t,p){now.t=t;now.p=p;for(const {draw,queue} of stages){draw.begin();queue.length=0}},
+  shut(){
+   for(const {draw,queue} of stages){
+    if(queue.length)for(const who of queue.sort(nearer))who.put(who,now.t,now.p);
+    draw.end();
+    // Nobody here: keep the single body that a crowd has in store.
+    if(!draw.mesh.visible)draw.mesh.count=1;
+   }
+  }
+ };
+}
+
+// Nobody is drawn from further than this, in laps: 270 metres, where a grown-up is as
+// high as a line of small print. Over the last twenty metres they grow into the picture.
+const horizon=.05,rise=.0037;
+
 // Everybody in one draw. `people` is a list of
 //   {at:[p,x,h], yaw, size, look, phase, acts:[{p, do, to:[[p,x,h],…], speed, yaw, once, u}, …]}
 // An act starts at story distance `p` and lasts until the next one. With `to` it
@@ -339,13 +377,13 @@ const nearest=(a,b,w)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return a+
 // Whoever stands on something of its own, a roof, a landing or a boat, gets `on`: the
 // matrix of that thing, in metres. Their places are then [x,y,z] on it, and yaw 0 is its
 // front. The matrix may move, and they move with it. `home` is its story distance.
-export function troupe(parent,course,name,list,{size=2.7,shape=folk(),wardrobe=looks(24,7),cast=true,seed=3}={}){
- const all=[...wardrobe],people=list.flatMap(one=>{
+export function troupe(company,course,list,{size=2.7,shape=folk(),wardrobe=looks(24,7),cast=true,seed=3}={}){
+ const dresses=[...wardrobe],people=list.flatMap(one=>{
   if(!one.people)return [one];
-  const first=all.length,{when,on,home}=one;all.push(...(one.looks??[]));
+  const first=dresses.length,{when,on,home}=one;dresses.push(...(one.looks??[]));
   return one.people.map((who,i)=>({when,on,home,...who,look:one.looks?first+(who.look??i)%one.looks.length:who.look}));
  });
- const r=rand(seed),draw=crowd(parent,shape,people.length,{name,looks:all,cast}),{rig,at}=draw;
+ const r=rand(seed),{rig}=shape,{all,look:worn}=company.join(shape,cast,dresses,people.length);
  const everybody=people.map(({at:spot,yaw=0,size:own,look,phase=r(),tempo=.88+.24*r(),acts=[{do:'idle'}],world,when=null,on=null,home},id)=>{
   const tall=(own??size)*(own?1:.94+.12*r()),list=[],point=on?q=>new T.Vector3(...q):([p,x,h=0])=>ground(course,p,x,h);
   for(const {p=-1,to,yaw:own,speed,round:way,start,...rest} of acts){
@@ -359,16 +397,16 @@ export function troupe(parent,course,name,list,{size=2.7,shape=folk(),wardrobe=l
    }
    list.push(a);
   }
-  return {id:look??id,tall,phase,tempo,list,when,on,home:home??(on?0:spot?.[0]??0)};
+  return {id:worn(look??id),tall,phase,tempo,list,when,on,home:home??(on?0:spot?.[0]??0),put};
  });
- const phaseOf=(a,one,S,t,metres)=>a.u!==undefined?a.u:a.path&&rig.clips[a.do].stride?draw.steps(a.do,metres,one.tall)+one.phase
-  :a.once?S*(a.rate??1)/rig.clips[a.do].seconds:one.phase+draw.beat(a.do,t*one.tempo);
+ const phaseOf=(a,one,S,t,metres)=>a.u!==undefined?a.u:a.path&&rig.clips[a.do].stride?all.draw.steps(a.do,metres,one.tall)+one.phase
+  :a.once?S*(a.rate??1)/rig.clips[a.do].seconds:one.phase+all.draw.beat(a.do,t*one.tempo);
  function put(one,t,p){
-  const {list}=one;let i=list.length-1;
+  const {list}=one,{draw}=all,{at}=draw;let i=list.length-1;
   while(i>0&&list[i].p>p)i--;
   const a=list[i],S=(p-a.p)*lapTime,fade=a.fade??.4;
   const now=where(a,S),{on}=one,turned=on?atan2(on.elements[8],on.elements[10]):0;
-  at.position.copy(now.at);at.scale.setScalar(one.tall);if(on)at.position.applyMatrix4(on);
+  at.position.copy(now.at);at.scale.setScalar(one.tall*ramp(one.home-p,horizon,horizon-rise));if(on)at.position.applyMatrix4(on);
   let yaw=now.yaw,u=phaseOf(a,one,S,t,now.metres),clip=a.do;
   // Whoever has arrived stands and looks. The last act of a runner is to stop.
   if(a.path&&!a.round&&now.metres>=a.path.long-.01&&a.then){clip=a.then;u=one.phase+draw.beat(clip,t*one.tempo)}
@@ -382,14 +420,8 @@ export function troupe(parent,course,name,list,{size=2.7,shape=folk(),wardrobe=l
   at.rotation.set(0,turned+yaw,0);
   draw.put(one.id,clip,u);
  }
- // The lighter quality modes draw only the first part of a crowd. Then those near the
- // rider go first.
- const step=(t,p)=>{
-  if(tune.crowd<1&&everybody.length>12)everybody.sort((a,b)=>abs(a.home-p-.01)-abs(b.home-p-.01));
-  draw.begin();for(const one of everybody)if(!one.when||p>=one.when[0]&&p<one.when[1])put(one,t,p);draw.end();
- };
- // Away, and down to the single body that a crowd keeps in store.
- step.crowd=draw;step.people=everybody;step.hide=()=>{draw.hide();draw.mesh.count=1};
+ const step=(t,p)=>{for(const one of everybody)if((!one.when||p>=one.when[0]&&p<one.when[1])&&one.home-p<horizon)all.add(one)};
+ step.people=everybody;
  return step;
 }
 
@@ -402,7 +434,8 @@ const light=()=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
  const {group,course,scene}=context,root=new T.Group(),pen=new Pen(),drapes=pen.drapes=new Cloth(),signs=pen.signs=signwriter(root,{name:name+' · signs',sheet});
  root.name=name;root.userData.dynamic=true;group.add(root);
- const air=airs(root,course,{seed,name}),tint=new T.Color(),blank=new T.Matrix4().makeScale(0,0,0),crowds=[];
+ const air=airs(root,course,{seed,name}),tint=new T.Color(),blank=new T.Matrix4().makeScale(0,0,0),fleets=[];
+ let here=false;
  const surfaces=(s,to,label)=>{
   const first=to.children.length;
   s.lit.mesh(to,stone());s.lights.mesh(to,light());
@@ -412,7 +445,7 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
   root,pen,drapes,signs,air,course,
   at(p,x,h,yaw,draw,size=1){pen.inside(seat(course,p,x,h,yaw,size),draw)},
   point:(p,x=0,h=0)=>ground(course,p,x,h).toArray(),
-  folk(label,people,options){const step=troupe(root,course,label,people,options);crowds.push(step);return step},
+  folk:(label,people,options)=>Object.assign(troupe(context.company,course,people,options),{label}),
   // A light that also falls on the road and on painted walls. It is out while the
   // place is.
   light:(tone,reach)=>spot(tone,reach,root),
@@ -431,23 +464,25 @@ export function place(context,name,{from,to,seed=1,sheet=1024,wind}){
    const list=[...holder.children].map(o=>{
     const mesh=new T.InstancedMesh(o.geometry,o.material,count);mesh.name=o.name;mesh.userData.dynamic=true;mesh.frustumCulled=false;
     for(let i=0;i<count;i++){mesh.setMatrixAt(i,blank);if(tints)mesh.setColorAt(i,tint.set(tints[i%tints.length]))}
-    root.add(mesh);return mesh;
+    mesh.count=1;root.add(mesh);return mesh;
    });
    const fleet={list,
     set(i,m){for(const mesh of list){mesh.setMatrixAt(i,m);mesh.instanceMatrix.needsUpdate=true}},
     put(i,p,x,h,yaw=0,size=1){const m=seat(course,p,x,h,yaw,size);fleet.set(i,m);return m},
-    hide(i){fleet.set(i,blank)}};
-   return fleet;
+    hide(i){fleet.set(i,blank)},
+    // One of them stays in store while the place is away.
+    all(out){for(const mesh of list)mesh.count=out?count:1}};
+   fleets.push(fleet);return fleet;
   },
   close(){
    surfaces(pen,root,name);drapes.mesh(root,name+' · cloth',wind);signs.finish();air.close(scene);
   },
   // Everything of the place at story distance `p`, or nothing.
   set(p,t){
-   const was=root.visible;root.visible=p>=from&&p<to;
-   if(root.visible){windy.value=t;air.set(t,p)}
-   else if(was)for(const one of crowds)one.hide();
-   return root.visible;
+   const was=here;here=root.visible=p>=from&&p<to;
+   if(was!==here)for(const fleet of fleets)fleet.all(here);
+   if(here){windy.value=t;air.set(t,p)}
+   return here;
   }
  };
 }

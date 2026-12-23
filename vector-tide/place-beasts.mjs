@@ -45,7 +45,7 @@ const clips={
 };
 let four;
 export function beasts(){
- return four??=body(bake(names,clips,B),part=>{
+ return four??={label:'animals',...body(bake(names,clips,B),part=>{
   part('trunk',s=>{const b=through(s,lying);
    skin(b,white,round(6,.09,-.38,-.02),round(6,.15,-.24),round(6,.155,.1,.02),round(6,.115,.33,-.03));
    lid(b,white,round(6,.115,.33,-.03));s.face(white,...round(4,.09,-.38,-.02).map(lying).reverse());
@@ -66,7 +66,7 @@ export function beasts(){
   part('head',s=>{for(const d of [-1,1]){s.face(white,[d*.055,.08,-.03],[d*.06,.075,.05],[d*.1,-.05,.02]);s.face(white,[d*.06,.075,.05],[d*.055,.08,-.03],[d*.1,-.05,.02])}},{dye:2,wear:fur.dog});
   part('tail',s=>{s.beam(white,[0,0,0],[0,.1,-.12],.035);s.beam(white,[0,.1,-.12],[0,.24,-.1],.028)},{dye:1,wear:fur.dog});
   part('neck',s=>s.block('#ffd46b',0,.02,.14,.06,.07,.05),{wear:fur.bell});
- });
+ })};
 }
 const pelts={goat:[0xf2e7d2,0xc79a6b,0x6d5648,0xe3cfa8,0xfaf3e6],fox:[0xf0762e,0xe0602a],dog:[0xd9a760,0x5d4a45,0xf0e6d6]};
 export const herd=(kind,count,extra=[])=>Array.from({length:count},(_,i)=>{
@@ -96,7 +96,7 @@ const flight={
 };
 let aloft;
 export function birds(){
- return aloft??=body(bake(wings,flight),part=>{
+ return aloft??={label:'birds',...body(bake(wings,flight),part=>{
   part('trunk',s=>{const b=through(s,lying),top=round(5,.045,.17,-.03);skin(b,white,round(5,.02,-.19,-.02),round(5,.075,-.02),top);lid(b,white,top)},{dye:1});
   part('head',s=>{s.hull(white,box(.032,.036,-.035),box(.028,.032,.045));},{dye:3});
   part('head',s=>s.hull(0xff9f43,box(.012,.03,-.012,0,.05),box(.012,.02,.012,0,.045)));
@@ -107,7 +107,7 @@ export function birds(){
    part('tip'+name,s=>both(s,[0,0,.09],[0,0,-.1],[d*.26,0,-.13]),{dye:2});
   }
   part('feet',s=>{for(const d of [-1,1])s.beam(0xff9f43,[d*.03,.1,0],[d*.035,0,.015],.012)});
- });
+ })};
 }
 export const flock={
  pigeon:[{a:0x8a93b8,b:0x3f4668,c:0x4fa08c},{a:0xb9c0d6,b:0x5a628a,c:0x5a628a},{a:0x6b7196,b:0x2f3452,c:0x7a5f9e},{a:0xefe9e4,b:0x8f8aa0,c:0xefe9e4}],

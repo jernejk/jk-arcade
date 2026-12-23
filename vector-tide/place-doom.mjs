@@ -10,7 +10,12 @@ import {theNightShift} from './place-hope.mjs';
 import {clockmakersRow} from './place-clocks.mjs';
 import {nightFerries} from './place-isles.mjs';
 import {theMuster,theReturn} from './place-muster.mjs';
+import {company} from './place-kit.mjs';
 
-const all=(context,...places)=>{const list=places.map(build=>build(context));return (t,p)=>{for(const place of list)place(t,p)}};
-export const firstLapPlaces=context=>all(context,theAvenue,theRiver,theHills,theAirfield,quietCity,theNightShift);
-export const secondLapPlaces=context=>all(context,clockmakersRow,nightFerries,theReturn,theMuster);
+function lap(name,context,...places){
+ const everybody=company(context.group,name),list=places.map(build=>build({...context,company:everybody}));
+ everybody.close();
+ return (t,p)=>{everybody.open(t,p);for(const place of list)place(t,p);everybody.shut()};
+}
+export const firstLapPlaces=context=>lap('First lap',context,theAvenue,theRiver,theHills,theAirfield,quietCity,theNightShift);
+export const secondLapPlaces=context=>lap('Second lap',context,clockmakersRow,nightFerries,theReturn,theMuster);

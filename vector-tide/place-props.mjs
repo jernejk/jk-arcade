@@ -232,7 +232,8 @@ export function shop(s,{w=2.7,h=1.95,tone=0x2f5d73,trim=linen,goods='bread',seed
  const r=rand(seed*31+7),dx=door*(w/2-.52),wx=-door*.36,ww=w-1.35;
  s.pane(tone,0,h/2,.0,w,h);
  s.pane(trim,wx,1.02,.02,ww+.14,1.36);s.pane(open?warm:glassDark,wx,1.02,.04,ww,1.22);
- for(const y of [.5,.98]){s.block(0x7a4b32,wx,y,.07,ww,.05,.06);const list=wares[goods]??wares.bread;let x=wx-ww/2+.14;while(x<wx+ww/2-.1){const g=.1+.12*r(),t=.12+.2*r();s.block(list[Math.floor(r()*list.length)],x,y+.025+t/2,.09,g,t,.06);x+=g+.05+.05*r()}}
+ // Behind glass, goods are flat: from the road nobody sees the side of a loaf.
+ for(const y of [.5,.98]){s.pane(0x7a4b32,wx,y,.1,ww,.05);const list=wares[goods]??wares.bread;let x=wx-ww/2+.14;while(x<wx+ww/2-.1){const g=.1+.12*r(),t=.12+.2*r();s.pane(list[Math.floor(r()*list.length)],x,y+.025+t/2,.12,g,t);x+=g+.05+.05*r()}}
  s.pane(trim,dx,.98,.02,.86,1.96);s.pane(open?['#ffb866','#ffb866','#ffe0a4','#ffe0a4']:0x4b3346,dx,.96,.04,.7,1.86);
  s.block(trim,dx-.26*door,.95,.1,.05,.18,.06);s.block(steel,dx,.03,.18,.95,.06,.36);
  s.block(tone,0,h+.17,.08,w,.42,.18);
