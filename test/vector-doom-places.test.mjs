@@ -1,0 +1,354 @@
+// Everybody and everything beside the story road before the valley, and from the van to the
+// big battle: place-*.mjs. The story distance says what happens and the clock only keeps it
+// breathing, so nearly all of it can be asked without a picture.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {BoxGeometry,Frustum,Group,InstancedMesh,Matrix4,PerspectiveCamera,Raycaster,Vector3} from '../vector-tide/three.mjs';
+import {joints} from '../vector-tide/crowd.mjs';
+import {contact,gates,sheds,working} from '../vector-tide/doom-return.mjs';
+import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
+import {point} from '../vector-tide/moon-forms.mjs';
+import {Pen,folk,lapTime} from '../vector-tide/place-kit.mjs';
+import {Race} from '../vector-tide/race.mjs';
+import {pilots} from '../vector-tide/ships.mjs';
+import {pickSpots,spotUniforms} from '../vector-tide/spots.mjs';
+import {landmarkCamera,pilotCamera} from '../vector-tide/tour-camera.mjs';
+import {Guide} from '../vector-tide/tour-guide.mjs';
+import {rand} from '../vector-tide/tracks.mjs';
+import {roadClearance} from './vector-clearance.mjs';
+
+const c=createDoomVisit(),group=new Group(),race=new Race(c,pilots,{laps:3,format:'tour',solo:true}),guide=new Guide(race,true);
+const draw=c.scenery({course:c,group,camera:new PerspectiveCamera(60,1,1,1100),random:rand(c.seed)});
+const pose=(p,t=p*lapTime)=>{race.me.s=p*c.length;race.me.x=0;draw(t,1/60,{s:p*c.length});group.updateMatrixWorld(true)};
+pose(0);
+const layers=['Prior timeline scenery','Heist timeline scenery'].map(name=>group.getObjectByName(name));
+const places=[[0,'The avenue',-.1,.105],[0,'The river',.068,.147],[0,'The hill towns',.116,.326],[0,'The airfield',.262,.4445],
+ [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Night whirls',.79,.915],[0,'The night shift',.845,1],
+ [1,'Clockmakers’ Row',.996,1.128],[1,'Night ferries',1.088,1.2255],[1,'The return',1.2195,1.269],[1,'The muster',1.269,1.329]]
+ .map(([lap,name,from,to])=>({name,from,to,lap,root:layers[lap].children.find(o=>o.name===name)}));
+const crowds=layers.map(layer=>layer.children.filter(o=>o.isInstancedMesh&&/^(First|Second) lap · /.test(o.name)));
+const mine=[...places.map(({root})=>root),...crowds.flat()];
+const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+const faces=o=>(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);
+const span=(from,to,step)=>Array.from({length:Math.floor((to-from)/step+1e-9)+1},(_,i)=>from+i*step);
+// The two stretches of the ride that these places belong to.
+const early=[0,.41],late=[.72,1.329];
+
+// Whoever is there right now: what they are, where they stand and what they are doing.
+const own=new Matrix4(),people=/ people$|points-keeper$/;
+function living(kind=/./){
+ return crowds.flat().filter(o=>shown(o)&&kind.test(o.name)).flatMap(mesh=>Array.from({length:mesh.count},(_,k)=>{
+  mesh.getMatrixAt(k,own);
+  const {play}=mesh.geometry.attributes,at=new Vector3().setFromMatrixPosition(own),size=new Vector3().setFromMatrixColumn(own,1).length();
+  return {label:mesh.name.replace(/^\w+ lap · /,''),at,size,matrix:own.clone(),row:play.getX(k),was:play.getY(k),blend:play.getZ(k)};
+ })).filter(({size})=>size>.2);
+}
+// Where a joint of one of the townsfolk is. Everybody with this body has the same bones.
+const {rig}=folk(),slot=Object.fromEntries(joints.map((name,i)=>[name,i]));
+function bone(who,name,x=0,y=0,z=0){
+ const at=row=>{const i=Math.floor(row),[a,b]=[rig.rows[i],rig.rows[i+1]??rig.rows[i]].map(m=>new Vector3(x,y,z).applyMatrix4(m[slot[name]]));return a.lerp(b,row-i)};
+ const spot=at(who.row);
+ return who.blend?spot.lerp(at(who.was),who.blend):spot;
+}
+const world=(who,...joint)=>bone(who,...joint).applyMatrix4(who.matrix);
+const clipOf=row=>Object.entries(rig.clips).find(([,{start,frames,loop}])=>row>=start&&row<start+frames+(loop?0:1))?.[0];
+// The lens of the scenic ride at the last pose.
+function lens(aspect){
+ const cam=new PerspectiveCamera(60,aspect,1,1100),shot=guide.shot;
+ if(shot.kind==='landmark')landmarkCamera(cam,shot.stop,shot.t);else pilotCamera(cam,c,race.me,shot);
+ cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+ return cam;
+}
+const aspects={desktop:16/9,phone:390/844};
+const framed=(at,cam)=>{const q=at.clone().project(cam);return Math.abs(q.x)<.97&&Math.abs(q.y)<.97&&Math.abs(q.z)<1};
+
+test('every place is there for its own part of the ride, and costs nothing anywhere else',()=>{
+ for(const {name,root} of places)assert.ok(root,name);
+ const marks=places.flatMap(({from,to})=>[from,to]).flatMap(p=>[p-1e-4,p+1e-4]).filter(p=>p>=0);
+ for(const p of [...span(0,2.99,.006),...marks]){
+  pose(p);
+  for(const {name,from,to,lap,root} of places)assert.equal(shown(root),p>=from&&p<to&&(lap?p>=1:p<1),name+' at '+p);
+  if(!places.some(({from,to})=>p>=from&&p<to))assert.equal(living().length,0,'nobody is left over at '+p);
+ }
+});
+
+test('what the places keep in store stays inside the seventy thousand triangles they were given',t=>{
+ // The same two poses that the budget of the whole story counts.
+ pose(0);pose(.762);
+ let stock=0;for(const root of mine)root.traverse(o=>{if(o.isMesh)stock+=faces(o)});
+ t.diagnostic(Math.round(stock)+' triangles in store');
+ assert.ok(stock>40000&&stock<=70000,'in store '+stock);
+});
+
+test('a jump, a pause and a second ride show exactly the same frame',()=>{
+ const plain=v=>typeof v==='number'?v:v?.isTexture?0:Array.isArray(v)?v.map(plain):v?.toArray?v.toArray():0;
+ const frame=()=>{
+  const out=new Map();
+  for(const root of mine.filter(shown))root.traverseVisible(o=>{
+   if(!o.isMesh)return;
+   const {play}=o.geometry.attributes,n=o.isInstancedMesh?o.count:0;
+   out.set(root.name+' / '+o.name+' / '+out.size,[n,...o.matrixWorld.elements,...(n?o.instanceMatrix.array.slice(0,n*16):[]),...(play?play.array.slice(0,n*4):[]),
+    JSON.stringify(Object.entries(o.material.uniforms??{}).map(([key,{value}])=>[key,plain(value)]))].join());
+  });
+  return out;
+ };
+ const same=(a,b,when)=>{assert.deepEqual([...b.keys()],[...a.keys()],when);for(const [name,value] of a)assert.ok(b.get(name)===value,name+' '+when)};
+ const moments=[.018,.05,.0852,.1,.135,.17,.2,.23,.2795,.2905,.34,.372,.386,.393,.43,.72,.7712,.8325,.87,.9385,.96,.9985,1.003,1.05,1.12,1.16,1.21,1.2366,1.26,1.28,1.32];
+ const first=moments.map(p=>{pose(p);return frame()});
+ // Somewhere else in between, and backwards.
+ for(let i=moments.length-1;i>=0;i--){
+  pose(moments[(i*11+5)%moments.length]);pose(moments[i]);same(first[i],frame(),'after a jump to '+moments[i]);
+  pose(moments[i]);same(first[i],frame(),'standing still at '+moments[i]);
+ }
+});
+
+test('with Reduce Motion everybody still gets where they are going, at the same moment',t=>{
+ let most=0,count=0,far=0;
+ for(const p of [...span(...early,.0115),...span(.73,late[1],.0115)]){
+  pose(p);const moving=living();pose(p,0);const still=living();
+  assert.equal(still.length,moving.length,'the same people at '+p);
+  for(const [i,who] of still.entries()){const d=who.at.distanceTo(moving[i].at);most=Math.max(most,d);count++;if(d>1.5)far++}
+ }
+ t.diagnostic(count+' people and animals compared, '+far+' of them more than a step apart, at most '+most.toFixed(2)+' m');
+ // The merry-go-round and what hangs on silk go by the clock. Nobody walks by it.
+ assert.ok(count>4000&&far<count*.01&&most<8,far+' of '+count+' apart, by up to '+most);
+});
+
+test('feet stay where they are put, and nobody stops in the middle of a step',t=>{
+ const dt=1/60/lapTime,running=/^(run|jog|dash|flee|scurry|lug|cradle|rush)$/,steps={walk:[0,0],run:[0,0]},frozen=[];
+ for(const p of [...span(...early,.0045),...span(.75,late[1],.0045)]){
+  pose(p);const before=living(people);pose(p+dt);const after=living(people);
+  if(before.length!==after.length)continue;
+  for(const [i,a] of before.entries()){
+   const b=after[i],clip=clipOf(a.row);
+   // Not while one thing becomes another, and not while somebody comes into view.
+   if(a.blend||b.blend||Math.abs(a.size-b.size)>1e-6||clip!==clipOf(b.row)||!rig.clips[clip].stride)continue;
+   if(Math.abs(a.row-b.row)<1e-6){frozen.push(clip+' at '+p.toFixed(4));continue}
+   const count=steps[running.test(clip)?'run':'walk'];count[1]++;
+   if(['footL','footR'].some(name=>{const f=world(a,name),g=world(b,name);return bone(b,name).y<.12&&Math.hypot(g.x-f.x,g.z-f.z)/b.size<.02}))count[0]++;
+  }
+ }
+ t.diagnostic(Object.entries(steps).map(([name,[firm,all]])=>firm+' of '+all+' moments of a '+name+' have a foot planted').join(', '));
+ assert.deepEqual(frozen,[]);
+ // Somebody who runs is in the air for a part of every step.
+ assert.ok(steps.walk[1]>800&&steps.walk[0]/steps.walk[1]>.98&&steps.run[1]>300&&steps.run[0]/steps.run[1]>.6);
+});
+
+test('nobody jumps from one pose or place to another',t=>{
+ const dt=1/60/lapTime;let most=0,at='';
+ for(const [from,to] of [[.055,.0985],[.182,.222],[.372,.402],[.93,.957],[1.234,1.2685]])for(let p=from;p<to;p+=dt*6){
+  pose(p);const before=living(people);pose(p+dt);const after=living(people);
+  if(before.length!==after.length)continue;
+  for(const [i,a] of before.entries()){
+   const b=after[i];if(Math.abs(a.size-b.size)>1e-6)continue;
+   for(const name of ['head','itemR','itemL']){const d=world(a,name).distanceTo(world(b,name))/b.size;if(d>most){most=d;at=name+' of '+a.label+' in '+clipOf(b.row)+' at '+p.toFixed(5)}}
+  }
+ }
+ t.diagnostic('the farthest in a sixtieth of a second is '+most.toFixed(3)+' of a body: '+at);
+ assert.ok(most<.35,most+' '+at);
+});
+
+test('nobody sinks into what they stand on, whatever they do',()=>{
+ const sole=rig.size.sole;
+ for(const [name,{start,frames}] of Object.entries(rig.clips)){
+  // Whoever rides or rows has the feet on something else.
+  if(['ride','row'].includes(name))continue;
+  for(let row=start;row<=start+frames;row++){
+   const who={row:Math.min(row,rig.rows.length-1)};
+   const low=Math.min(...['footL','footR'].flatMap(foot=>[bone(who,foot,0,-sole,-.06).y,bone(who,foot,0,-sole,.17).y]));
+   assert.ok(low>-.1,name+' sinks to '+low.toFixed(3));
+   assert.ok(bone(who,'head').y>.05&&bone(who,'torso').y>0,name+' is under the ground');
+  }
+ }
+});
+
+test('everything beside the road leaves the road free, and so does everybody',t=>{
+ const checks=[roadClearance(c),roadClearance(c.lap2Road)];
+ // A person, an animal or a bird as a box, wherever the crowd has put one.
+ const holder=new Group(),box=new BoxGeometry(.7,1.8,.6).translate(0,.9,0),wing=new BoxGeometry(.6,.3,.4).translate(0,.15,0);
+ const crowd=[box,wing].map((shape,i)=>{const mesh=new InstancedMesh(shape,undefined,400);mesh.name=i?'a bird':'somebody';holder.add(mesh);return mesh});
+ const still=/ · (walls|lights|cloth|signs|dust|sparks)$/;
+ let moments=0;
+ for(const {from,to,lap,root} of places){
+  pose((Math.max(lap,from)+to)/2);checks[lap](root);
+  for(const p of span(Math.max(lap,from),to-1e-5,.0047)){
+   pose(p);
+   checks[lap](root,true,o=>o.isInstancedMesh||o.parent!==root||!still.test(o.name));
+   const all=living(),bird=all.filter(({label})=>/^birds/.test(label)),others=all.filter(({label})=>!/^birds/.test(label));
+   for(const [mesh,list] of [[crowd[0],others],[crowd[1],bird]]){mesh.count=list.length;for(const [i,{matrix}] of list.entries())mesh.setMatrixAt(i,matrix)}
+   checks[lap](holder);moments++;
+  }
+ }
+ t.diagnostic(moments+' moments checked');
+});
+
+test('the places take few draws, on a desktop and on an upright phone',t=>{
+ const view=new Frustum(),full=new Matrix4();
+ for(const [name,aspect] of Object.entries(aspects)){
+  let most=0,at=0;
+  for(const p of [...span(...early,.004),...span(...late,.004)]){
+   pose(p);const cam=lens(aspect);view.setFromProjectionMatrix(full.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+   let n=0;for(const root of mine.filter(shown))root.traverseVisible(o=>{if(o.isMesh&&(!o.frustumCulled||view.intersectsObject(o)))n++});
+   if(n>most){most=n;at=p}
+  }
+  t.diagnostic(name+': at most '+most+' draws, at '+at.toFixed(3));
+  assert.ok(most<=60,name+' takes '+most+' draws at '+at);
+ }
+});
+
+test('no drive past these places has two frames in a row without somebody alive in them',t=>{
+ const ray=new Raycaster(),eye=new Vector3(),chest=new Vector3();
+ const walls=[];group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.opticalOnly&&!o.material?.transparent)walls.push(o)});
+ for(const [from,to] of [early,late]){
+  const empty={desktop:[],phone:[]};
+  for(let i=0;i<60;i++){
+   pose(from+(i+.5)*(to-from)/60);
+   const all=living(),solid=walls.filter(shown);
+   for(const [name,aspect] of Object.entries(aspects)){
+    const cam=lens(aspect),half=Math.tan(cam.fov*Math.PI/360);eye.copy(cam.position);ray.camera=cam;
+    // Big enough to see, in the picture, and not behind a wall.
+    const seen=all.map(who=>({...who,far:who.at.distanceTo(eye)})).filter(({size,far})=>size*.55/far/half>.0045).sort((a,b)=>a.far-b.far).some(({matrix})=>{
+     chest.set(0,.7,0).applyMatrix4(matrix);if(!framed(chest,cam))return false;
+     ray.far=chest.distanceTo(eye)-1.5;ray.set(eye,chest.sub(eye).normalize());
+     return !ray.intersectObjects(solid,false).length;
+    });
+    if(!seen)empty[name].push(i);
+   }
+  }
+  t.diagnostic(from+'–'+to+': '+Object.entries(empty).map(([name,list])=>list.length+' empty frames of 60 on the '+name).join(', '));
+  for(const [name,list] of Object.entries(empty))for(let i=1;i<list.length;i++)assert.ok(list[i]-list[i-1]>1,name+' frames '+list[i-1]+' and '+list[i]+' of '+from+'–'+to+' are empty');
+ }
+});
+
+test('nothing of the Row stands before the six stones or the big reversing clock',t=>{
+ const ray=new Raycaster(),clock=group.getObjectByName('Borrowed time · dock escapement'),wharf=c.point(1.036);
+ pose(1.01);
+ // Six ports in two rows on the front of the first wharf: the middle and the four corners of each.
+ const stones=[-54,-45,-36].flatMap(x=>[7,-2].flatMap(h=>[[0,0],[4,0],[-4,0],[0,4],[0,-4]].map(([a,b])=>point(wharf,x+a,h+b,34.4))));
+ const front=new Raycaster(),coast=group.getObjectByName('Tide doors along the cut');
+ for(let i=0;i<stones.length;i+=5){
+  front.set(stones[i].clone().addScaledVector(wharf.forward,-3),wharf.forward);front.far=4;
+  assert.ok(front.intersectObject(coast,true).length,'there is a port behind stone '+i/5);
+ }
+ const dial=Array.from({length:13},(_,i)=>i?new Vector3(Math.sin(i*Math.PI/6)*13,Math.cos(i*Math.PI/6)*13,1).applyMatrix4(clock.matrixWorld):clock.getWorldPosition(new Vector3()));
+ // The lowest tip of one stone hangs six metres under the road and is behind the quay.
+ const looks=[0,0];
+ for(const [k,[marks,from,to]] of [[stones,1.009,1.028],[dial,1.012,1.053]].entries())for(const p of span(from,to,.0025)){
+  pose(p);const things=[];places[8].root.traverseVisible(o=>{if(o.isMesh&&!o.userData.opticalOnly)things.push(o)});
+  for(const aspect of Object.values(aspects)){
+   const cam=lens(aspect);ray.camera=cam;
+   for(const [i,mark] of marks.entries()){
+    if(!framed(mark,cam)||!k&&i===29)continue;
+    ray.far=mark.distanceTo(cam.position)-1;ray.set(cam.position,mark.clone().sub(cam.position).normalize());looks[k]++;
+    const hit=ray.intersectObjects(things,false)[0];
+    assert.ok(!hit,(hit?.object.name??'')+' hides '+(k?'the clock':'stone '+i/5)+' at '+p);
+   }
+  }
+ }
+ t.diagnostic(looks[0]+' looks at the six stones, '+looks[1]+' at the clock');
+ assert.ok(Math.min(...looks)>60);
+});
+
+test('one points-keeper is on watch at eight places, and never two in one picture',t=>{
+ const posts=[[.034,.101],[.18,.2215],[.249,.3245],[.318,.386],[.75,.812],[.947,1],[1.094,1.1465],[1.2195,1.269]],step=.002,metres=5453*step/34;
+ const inView=(who,cam)=>framed(world(who,'head'),cam);
+ const long=posts.map(([from,to])=>span(from+1e-4,to-1e-4,step).reduce((sum,p)=>{pose(p);const list=living(/points-keeper/);return Object.values(aspects).map((aspect,i)=>sum[i]+(list.some(who=>inView(who,lens(aspect)))?metres:0))},[0,0]));
+ t.diagnostic('seconds in the picture, desktop and phone: '+long.map(pair=>pair.map(v=>v.toFixed(1)).join('/')).join(', '));
+ for(const [i,[wide,tall]] of long.entries())assert.ok(wide>1.5&&tall>1.5,'post '+(i+1)+' can be seen: '+wide+' and '+tall+' s');
+ for(const p of [...span(...early,.004),...span(...late,.004)]){
+  pose(p);const list=living(/points-keeper/);
+  for(const aspect of Object.values(aspects))assert.ok(list.filter(who=>inView(who,lens(aspect))).length<2,'two of them at '+p);
+ }
+});
+
+test('the yard goes to work shed by shed, and the plug lights the gates before the rider gets there',()=>{
+ for(const shed of sheds)assert.ok(working(shed)<shed.p-.004,'shed '+shed.j+' is lit when the rider passes');
+ const stands=[.958,.968,.983,.993];
+ for(const [i,on] of gates.entries()){assert.ok(on>(gates[i-1]??contact),'gate '+i+' waits for its turn');assert.ok(on+.0045<stands[i],'gate '+i+' is lit in time')}
+ // Every corner of those lights knows its moment. None of them is on before the plug is in.
+ const {room}=group.getObjectByName('Lights of the four gates').geometry.attributes;
+ for(let i=0;i<room.count;i++)assert.ok(room.getW(i)>contact,'dark until the plug is in');
+});
+
+test('the pen fills a face with any number of corners',()=>{
+ for(const n of [3,4,5,6,7,8,11]){
+  const pen=new Pen(),r=2;
+  pen.face(0x808080,...Array.from({length:n},(_,i)=>[r*Math.cos(i*2*Math.PI/n),r*Math.sin(i*2*Math.PI/n),0]));
+  const {positions,indices}=pen.lit,at=i=>new Vector3().fromArray(positions,indices[i]*3);
+  let area=0;for(let i=0;i<indices.length;i+=3)area+=at(i+1).sub(at(i)).cross(at(i+2).sub(at(i))).length()/2;
+  assert.ok(Math.abs(area-n/2*r*r*Math.sin(2*Math.PI/n))<1e-6,n+' corners cover '+area);
+ }
+});
+
+test('the birds that show the way through the light are the same ones on the other side',()=>{
+ pose(1-1e-6);const before=living(/ birds$/);pose(1+1e-6);const after=living(/ birds$/);
+ const through=before.filter(({at})=>after.some(who=>who.at.distanceTo(at)<.05)).length;
+ assert.ok(through>=10,through+' of them come through');
+});
+
+test('the canary sits on the shoulder of the giant, however he moves, and leaves with the light',()=>{
+ const ray=new Raycaster(),down=new Vector3(0,-1,0),giant=group.getObjectByName('Hulk holds the line');
+ for(const p of span(1.2285,1.2345,.001)){
+  pose(p);const [bird]=living(/ birds$/);assert.ok(bird,'it is there at '+p);
+  ray.set(bird.at.clone().add(new Vector3(0,1.4,0)),down);ray.far=6;
+  const hit=ray.intersectObject(giant,true).find(({object})=>shown(object));
+  assert.ok(hit&&Math.abs(hit.distance-1.4)<.12,'its feet are on him at '+p+': '+(hit?(hit.distance-1.4).toFixed(2):'nothing there'));
+ }
+ pose(1.2345);const {at}=living(/ birds$/)[0];pose(1.2375);assert.ok(living(/ birds$/)[0].at.distanceTo(at)>6,'up and away');
+});
+
+test('every kite hangs on a string that ends in a hand, and the one that breaks loose is gone',()=>{
+ const strings=group.getObjectByName('Strings of the kites · lights'),kites=group.getObjectByName('Kites · walls'),stands=[.2655,.2705,.2755,.2808,.2848,.2893,.325,.325];
+ const ends=k=>{strings.getMatrixAt(k,own);return [-.5,.5].map(z=>new Vector3(0,0,z).applyMatrix4(own))};
+ const big=k=>{kites.getMatrixAt(k,own);return new Vector3().setFromMatrixColumn(own,0).length()};
+ let held=0;
+ for(const p of span(.232,.296,.0008)){
+  pose(p);
+  const fists=living(/ people$/).map(who=>world(who,'itemR'));
+  for(const [i,at] of stands.entries()){
+   // The hands are there as soon as the rider is near enough to see them.
+   if(big(i)<.1||i===5&&p>.2785||at-p>.045)continue;
+   const tip=Math.min(...ends(i*4+3).flatMap(end=>fists.map(fist=>fist.distanceTo(end))));
+   assert.ok(tip<.02,'string '+i+' ends '+tip.toFixed(2)+' m from a hand at '+p);held++;
+  }
+ }
+ assert.ok(held>250,'looked at '+held);
+ pose(.278);assert.ok(big(5)>.5);pose(.2915);assert.ok(big(5)<1e-6,'the sky has it');
+});
+
+test('a whirl leaves the hand that held it, and climbs',()=>{
+ const lamps=group.getObjectByName('Lamps of the night whirls · lights'),first=lamps.instanceMatrix.count-4-6;
+ for(const [k,go] of [.8285,.8325,.8192,.8372,.8665,.8695].entries()){
+  const at=()=>{lamps.getMatrixAt(first+k,own);return new Vector3().setFromMatrixPosition(own)};
+  pose(go-.002);
+  const held=at();held.y-=1;
+  const reach=Math.min(...living(/ people$/).map(who=>world(who,'itemR').distanceTo(held)));
+  assert.ok(reach<.01,'whirl '+k+' is '+reach.toFixed(2)+' m from a hand');
+  const from=at().y;pose(go+.012);assert.ok(at().y-from>2,'and is on its way up');
+ }
+});
+
+test('the last parcels hang over the road only after the cut back to the rider',()=>{
+ const silk=group.getObjectByName('Parcels on silk · walls'),hanging=()=>[8,9,10,11].filter(i=>{silk.getMatrixAt(i,own);return Math.abs(own.determinant())>1e-6}).length;
+ assert.equal(silk.instanceMatrix.count,12);
+ pose(.4011);assert.equal(hanging(),0);pose(.4013);assert.equal(hanging(),4);
+});
+
+test('no light of the places flashes faster than three times a second',t=>{
+ // What the rider sees of all lamps that move, twenty times a second.
+ const rate=20,luma=({r,g,b})=>.3*r+.59*g+.11*b;let worst=0,where=0;
+ for(const [from,to] of [early,late]){
+  const curve=[],n=Math.floor((to-from)*lapTime*rate);
+  for(let i=0;i<n;i++){pose(from+i/rate/lapTime);pickSpots(lens(aspects.desktop).position);curve.push(spotUniforms.shineTint.value.reduce((sum,tint)=>sum+luma(tint),0))}
+  // A flash is a climb by a fifth of the brightest there is, after a fall of the same size.
+  const step=.2*Math.max(...curve),flashes=[];
+  let low=curve[0],high=curve[0],up=false;
+  for(const [i,v] of curve.entries()){
+   if(up){high=Math.max(high,v);if(v<high-step){up=false;low=v}}
+   else{low=Math.min(low,v);if(v>low+step){up=true;high=v;flashes.push(i)}}
+  }
+  for(const i of flashes){const near=flashes.filter(j=>j>=i&&j<i+rate).length;if(near>worst){worst=near;where=from+i/rate/lapTime}}
+ }
+ t.diagnostic('at most '+worst+' in one second, at '+where.toFixed(4));
+ assert.ok(worst<=3,worst+' flashes within a second at '+where);
+});
