@@ -469,5 +469,5 @@ export const scenes=[
 // great ones on it stand at this second. Each is a moment between two blows: nobody whom the
 // rider can see stands there with their weapon stuck in somebody's shield, nobody hangs in
 // the air, and whoever comes through a gate finds it open.
-export const stills=[[1.329,1.2],[1.337,9.6],[1.381,15.62],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,28.3],[1.493,33.12],[1.522,34],[1.5325,36.2],
+export const stills=[[1.329,1.2],[1.337,9.6],[1.381,15.62],[1.419,19.6],[1.4445,22],[1.4585,24.5],[1.47,26.3],[1.484,29.24],[1.493,33.12],[1.522,34],[1.5325,36.2],
  [1.549,39.6],[1.5655,42.08],[1.59,44.2],[1.606,47.85],[1.619,50.4],[1.66,53.6],[1.674,55.13],[1.695,59.87],[1.721,61.5],[1.75,64],[1.7625,66],[1.775,67.4],[1.7975,71.5],[1.817,76],[1.847,81.9],[1.856,84.6],[1.864,88.3],[1.8765,91.4]];
