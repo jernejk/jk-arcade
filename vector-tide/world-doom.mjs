@@ -237,9 +237,10 @@ export function highwayToDoom(context,spoilers=false){
  branchLayer.getObjectByName('Detour banks and terraces')?.children.slice(1,15).forEach(terrace=>terrace.removeFromParent());
  piers(k,earlier);
  const front=context.scene?weather(context):null,verge=context.scene?wayside(context):null;
- // The road turns through all of this ground in one lap. Squares of a kilometre take a good
- // tenth fewer draws than smaller ones, and there are still enough of them to leave out.
- if(context.scene)batch(oldLayer,1110);
+ // The road turns through all of this ground in one lap. Squares twice as large as elsewhere
+ // take fewer draws. Even larger ones would put more hills behind the valley than its picture
+ // has room for.
+ if(context.scene)batch(oldLayer,740);
  oldLayer.userData.dynamic=true;
  return (t,dt,trigger)=>{
   const absolute=Math.max(0,(trigger?.s??0)/context.course.length),p=absolute%1;
