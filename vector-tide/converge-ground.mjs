@@ -20,9 +20,9 @@ function saltmere(s,k,root,road,r){
  const tones=[0x8fa0ae,0x82949f,0x99a9b4],land={y:-1.2,tones,kerb:0xa9b8c1,earth:0x4d5b69,rock:0x35414f,deep:0x161d29,down:22,step:11,ragged:5};
  verge(s,road,[.071,.123],[-74,-22],{...land,seed:4});verge(s,road,[.079,.121],[22,64],{...land,seed:9});
  const at=(q,x,yaw,draw,more)=>put(s,k,root,road.at(q,x,-1.2),road.yaw(q)+yaw,draw,more);
- for(const [q,x,yaw,size] of [[.0845,-46,.35,15],[.0975,45,2.7,14],[.1135,-49,-.4,18]])at(q,x,yaw,a=>hullOnItsSide(a,0x1f2935,0x6b7d8a),{scale:size});
+ for(const [q,x,yaw,size] of [[.0845,-47,-1.75,15],[.0975,46,-1.3,14],[.1135,-50,-1.9,17]])at(q,x,yaw,a=>hullOnItsSide(a,0x1f2935,0x6b7d8a),{scale:size});
  // Small boats lie where their ropes let them down.
- for(const [q,x,yaw] of [[.0765,-29,.8],[.0905,-31,2],[.0868,31,-.5],[.1065,30,1.1],[.1182,33,.2]])at(q,x,yaw,a=>hullOnItsSide(a,timber,0x7c8a92),{scale:3.6});
+ for(const [q,x,yaw] of [[.0765,-30,-.9],[.0905,-31,-2],[.0868,31,-1.2],[.1065,31,-1.9],[.1182,33,-.6]])at(q,x,yaw,a=>hullOnItsSide(a,timber,0x7c8a92),{scale:3.6});
  // Piers that go on past the edge of the ground.
  for(const [q,d] of [[.0925,-1],[.1035,1],[.116,1]])at(q,d*28,0,a=>{
   a.block(slate,d*32,6,0,64,.8,5);
@@ -40,10 +40,11 @@ function saltmere(s,k,root,road,r){
 export const lampAt=[.1205,-39,57.4];
 
 // ── Cinderreach ────────────────────────────────────────────────────────────
+// Each slab has sunk or risen a little further than the one before it.
+const slabFrom=(side,i)=>.1865+i*.0103+(side>0?.003:0),slabHigh=(side,i)=>[-1.4,-4.6,-2.2,-7.4,-3.2][(i+(side>0?2:0))%5];
 function cinderreach(s,k,root,road,r){
- // Each slab has sunk or risen a little further than the one before it.
  for(const side of [-1,1])for(let i=0;i<5;i++){
-  const q=.1865+i*.0103+(side>0?.003:0),y=[-1.4,-4.6,-2.2,-7.4,-3.2][(i+(side>0?2:0))%5],near=side<0?[-72,-22]:[22,68];
+  const q=slabFrom(side,i),y=slabHigh(side,i),near=side<0?[-72,-22]:[22,68];
   verge(s,road,[q,q+.0089],near,{y,tones:[0x3d3335,0x352c2f],kerb:0x5b4640,earth:0x3a2422,rock:0x251b1e,deep:0x100c10,down:20,step:12,ragged:1.2,seed:i+side*9});
   // The street behind it still glows where it tore.
   for(const e of [0,.0089]){const n=e?1:-1,p=(x,v)=>road.at(q+e+n*.00008,x,y-v);s.face(['#d8481a','#d8481a','#2a0f0d','#2a0f0d'],p(near[0]+3,.3),p(near[1]-1,.3),p(near[1]-2,1.7+r()),p(near[0]+4,1.6+r()))}
@@ -120,13 +121,17 @@ export function ground(kit){
  // All of them on the road's own terms, so that they stand on ground that climbs.
  const crew=troupe(root,'leaver',{name:'The last to leave',seed:12,size:2.7,cast:false}),place=new T.Vector3(),body=[0,0,0,0];
  const watcher=(q,x,world,span,y,first=true)=>{crew.when(...span);crew.stand(root,road.at(q,x,y),0,(t,p,act,one)=>{act.at.rotation.y=bodyAt(world,p,body)[0]+PI+(one.phase-.5)*.3;act.do('watch',one.phase+t/6.4)},{first,wear:one7(x)})};
- // Some have put the bag down beside them and some have not.
+ // Some still hold on to their bag.
  const one7=x=>x%2?[7]:[];
- const walker=(q,x,span,y,way=1)=>{crew.when(...span);crew.stand(root,[0,0,0],0,(t,p,act,one)=>{const gone=(p-span[0])*course.length*.1,f=road.frame(q+way*gone/course.length);road.set(place,f,x,y);act.at.position.copy(place);act.at.rotation.y=f.yaw+(way>0?PI:0);act.do('walk',paces('walk',gone,one.tall))},{wear:[7],first:true})};
+ // Straight on, at a tenth of the rider's pace, from one place beside the road to another.
+ const walker=(q,x,span,y)=>{
+  const a=new T.Vector3(...road.at(q,x,y)),b=new T.Vector3(...road.at(q+(span[1]-span[0])*.1,x,y)),far=a.distanceTo(b),yaw=Math.atan2(b.x-a.x,b.z-a.z);
+  crew.when(...span);crew.stand(root,[0,0,0],0,(t,p,act,one)=>{const u=(p-span[0])/(span[1]-span[0]);act.at.position.copy(place.lerpVectors(a,b,u));act.at.rotation.y=yaw;act.do('walk',paces('walk',u*far,one.tall))},{wear:[7],first:true});
+ };
  const {saltmere:a,cinderreach:b,verdance:c}=stretches;
  for(const [q,x] of [[.082,-27],[.0828,-29],[.0935,27],[.1008,-28],[.1112,29],[.1118,31]])watcher(q,x,0,a,-1.2);
  walker(.0885,-25.5,a,-1.2);walker(.1062,26,a,-1.2);
- for(const [q,x,y] of [[.1897,-26,-1.4],[.1945,-32,-1.4],[.2009,31,-7.4],[.2098,-29,-2.2],[.2128,27,-1.4],[.2305,-27,-3.2],[.2312,33,-2.2]])watcher(q,x,1,b,y);
+ for(const [side,i,dq,x] of [[-1,0,.0032,26],[-1,0,.0071,32],[1,0,.0041,27],[-1,2,.0027,29],[1,2,.0034,27],[-1,4,.0028,27],[1,4,.0046,31]])watcher(slabFrom(side,i)+dq,side*x,1,b,slabHigh(side,i));
  for(const [q,x] of [[.2518,-27],[.2526,-29],[.2655,-28],[.3215,28],[.3282,-28],[.3292,-31],[.3378,27],[.3471,-27]])watcher(q,x,2,c,-1.3);
  walker(.2598,-25.5,c,-1.3);walker(.3335,-26,[2.3,c[1]],-1.3);
  const hopes=plans(kit,crew);crew.build();

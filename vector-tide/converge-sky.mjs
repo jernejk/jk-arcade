@@ -105,7 +105,7 @@ function saltmere(put,r){
   s.block(timber,0,0,long/2,6,2.4,long);for(let z=6;z<long;z+=11)for(const x of [-2.4,2.4])s.block(timber,x,-10,z,1.6,20,1.6);
   s.block(timber,0,5,long-5,8,8,7);
  },spot(76*sin(a),9,54*cos(a),{yaw:a}));
- for(const [x,z,yaw,size] of [[-40,22,-1.05,34],[56,20,-2.1,27],[40,-20,-.7,19],[-2,-30,-2.4,16]])put(0,base,s=>hullOnItsSide(s,0x141f2e,0x8196a6),spot(x,2,z,{yaw,size}));
+ for(const [x,z,yaw,size] of [[-38,20,-1.05,40],[46,30,-2.5,24],[66,-8,-.35,15]])put(0,base,s=>hullOnItsSide(s,0x141f2e,0x8196a6),spot(x,2,z,{yaw,size}));
  // A dark town along part of the far shore, and the one tall thing in this world.
  for(let i=0;i<13;i++){const a=PI-.62+(i+floor(i/5)*1.2)*.075,h=7+17*r()*(1-Math.abs(i-6)/9);put(0,base,s=>{s.block(timber,0,h/2,0,9,h,8);s.hull(shore,[[-5,h,-5],[5,h,-5],[5,h,5],[-5,h,5]],[[-4,h+5,0],[4,h+5,0],[4,h+5,.2],[-4,h+5,.2]],false)},spot(90*sin(a),6,64*cos(a),{yaw:a}))}
  put(0,base,s=>{

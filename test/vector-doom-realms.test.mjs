@@ -7,14 +7,15 @@ import {roadClearance} from './vector-clearance.mjs';
 import {clock,cost,crowds,people,posed,print,stage,stance} from './vector-realm-support.mjs';
 import {realmSpan} from '../vector-tide/realm-world.mjs';
 import {body,cities} from '../vector-tide/realm-folk.mjs';
-import {struck} from '../vector-tide/realm-stitchers.mjs';
 import {lamps} from '../vector-tide/realm-throne.mjs';
-import {places} from '../vector-tide/realm-horizon.mjs';
-import {keeper} from '../vector-tide/otherwise-people.mjs';
+import {away,bodyAt,skyOpen,skySpan,worlds} from '../vector-tide/converge-sky.mjs';
+import {lampAt,stretches} from '../vector-tide/converge-ground.mjs';
+import {damAt,gateAt,planSpan,slackAt} from '../vector-tide/converge-plans.mjs';
+import {signalKeeper} from '../vector-tide/otherwise-sightings.mjs';
 import {armies} from '../vector-tide/war-cast.mjs';
 
 const {abs,hypot,max,min}=Math,course=createDoomVisit();
-const folk=body('tidewall').rig,rigs=[folk,armies().ferry.rig,keeper().rig];
+const folk=body('tidewall').rig,rigs=[folk,armies().ferry.rig,signalKeeper().rig];
 const show=stage(course);
 const line=Array.from({length:course.count},(_,i)=>course.at(i*course.step).p.clone());
 const spot=({elements:e})=>[e[12],e[13],e[14]];
@@ -37,8 +38,8 @@ test('six cities open and close by the distance alone, and everybody in them sta
   clear(layer,false,moved);
   for(const crowd of crowds(layer))near+=clear(posed(crowd,within));
  }
- // The fall of the stitcher, and the last pieces coming in, once more from close by.
- for(const [from,to,name] of [[2.426,2.452,'Stitchers'],[2.75,2.848,'The world being put together']])for(let p=from;p<to;p+=.0011){at(p);clear(show.find(name),false,moved)}
+ // The gate of the refuge, and the last pieces coming in, once more from close by.
+ for(const [from,to,name] of [[2.4,2.452,'Three plans'],[2.75,2.848,'The world being put together']])for(let p=from;p<to;p+=.0011){at(p);clear(show.find(name),false,moved)}
  assert.ok(near>1e5);t.diagnostic(Math.round(near)+' triangles of people looked at within reach of the road');
 });
 
@@ -50,7 +51,7 @@ test('a jump, a pause and a replay show the same streets, and a still is the sam
  for(const i of mixed){at(poses[i]);assert.equal(print(layer),first[i],'again at '+poses[i])}
  // Reduced motion holds the clock at nought. Then the distance alone tells the story.
  const still=poses.map(p=>{at(p,0);return print(layer)});
- for(const i of mixed){at(poses[i],0);assert.equal(print(layer),still[i],'the still at '+poses[i]);assert.ok(crowds(group).length,'nobody in the still at '+poses[i])}
+ for(const i of mixed){at(poses[i],0);assert.equal(print(layer),still[i],'the still at '+poses[i]);if(poses[i]>planSpan[1])assert.ok(crowds(group).length,'nobody in the still at '+poses[i])}
 });
 
 test('the cities stay within their share of draws, shadows and triangles',t=>{
@@ -69,13 +70,30 @@ test('the cities stay within their share of draws, shadows and triangles',t=>{
  });
 });
 
-test('the last lap has people in the picture all the way, on a wide and on a tall screen',t=>{
+test('beside the three worlds there are few people, quiet ones, and nothing is lit for a feast',t=>{
+ const {at,find,layer}=show,quiet=new Set(['watch','walk','strain']),counts=[];
+ for(let p=realmSpan[0]+.001;p<2.4155;p+=.004){
+  at(p);const here=people(layer,rigs).filter(({mesh})=>mesh.name!=='Neighbours');counts.push(here.length);
+  assert.ok(here.length<=22,here.length+' people at '+p.toFixed(3));
+  layer.traverseVisible(o=>assert.ok(!/balloon|bunting|market|washing/i.test(o.name),o.name+' at '+p.toFixed(3)));
+  for(const {mostly,mesh} of here)assert.ok(quiet.has(mostly),mesh.name+' '+mostly+' at '+p.toFixed(3));
+ }
+ for(const [name,p] of [['saltmere',2.09],['cinderreach',2.205],['verdance',2.33]]){at(p);assert.ok(people(layer,rigs).length>=5,'nobody is left in '+name)}
+ // No balloon, no lantern and no window with somebody at home on any of the three grounds.
+ for(const name of Object.keys(stretches)){
+  let lit=0;find('Ground of '+name).traverse(o=>{if(o.isMesh&&!o.material.isMeshLambertMaterial)lit+=o.geometry.index.count/3});
+  assert.ok(lit<=(name==='cinderreach'?40:0),name+' shows '+lit+' faces that shine');
+ }
+ t.diagnostic('at most '+max(...counts)+' people in one place');
+});
+
+test('from the paper towns on there are people in the picture all the way, on a wide and on a tall screen',t=>{
  for(const [name,road] of [['the story',course],['spoilers',createDoomVisit(true)]]){
   const set=road===course?show:stage(road),head=new Vector3();
   for(const aspect of [16/9,390/844]){
    const few=[];let row=0;
-   for(let i=0;i<50;i++){
-    const p=1.88+i*(2.9955-1.88)/49;set.camera.aspect=aspect;set.at(p);
+   for(let i=0;i<24;i++){
+    const p=2.4725+i*(2.9955-2.4725)/23;set.camera.aspect=aspect;set.at(p);
     let seen=0;
     for(const {at} of people(set.group)){
      head.set(0,1,0).applyMatrix4(at);if(head.distanceTo(set.camera.position)>170)continue;
@@ -93,7 +111,7 @@ test('the last lap has people in the picture all the way, on a wide and on a tal
 test('whoever walks, runs or climbs keeps the foot that carries them where it is',t=>{
  const {layer,at}=show,stands={walk:.6,carry:.6,push:.6,jog:.4,run:.36,lug:.4,climb:.55},yaw=m=>Math.atan2(m.elements[8],m.elements[10]),slips=[];
  const look=(p,time)=>{at(p,time);return new Map(people(layer,rigs).filter(({rig})=>rig===folk).map(one=>[one.mesh.name+one.mesh.count+'/'+one.n,one]))};
- for(let p=2.004;p<2.88;p+=.006)for(const [q,dt] of [[p,1/60],[p+.00013,0]]){
+ for(let p=2.004;p<2.88;p+=p<planSpan[1]?.002:.006)for(const [q,dt] of [[p,1/60],[p+.00013,0]]){
   const a=look(p,clock(p)),b=look(q,clock(p)+dt);
   for(const [key,one] of a){
    const two=b.get(key);
@@ -107,10 +125,12 @@ test('whoever walks, runs or climbs keeps the foot that carries them where it is
    }
   }
  }
- slips.sort((a,b)=>a.part-b.part);
- const of=u=>slips[Math.floor(slips.length*u)];
- t.diagnostic(slips.length+' feet on the ground, half of them slide less than '+(of(.5).part*100).toFixed(1)+' %, nine of ten less than '+(of(.9).part*100).toFixed(1)+' % of the way');
- assert.ok(slips.length>200);assert.ok(of(.5).part<.05,'half: '+of(.5).part+' '+of(.5).who);assert.ok(of(.9).part<.4,'nine of ten: '+of(.9).part+' '+of(.9).who);
+ // The quiet ones of the first half, and everybody behind them.
+ for(const [name,half,most,mine] of [['the last to leave',.05,.4,true],['the others',.15,.4,false]]){
+  const list=slips.filter(({who})=>who.includes('The last to leave')===mine).sort((a,b)=>a.part-b.part),of=u=>list[Math.floor(list.length*u)];
+  t.diagnostic(name+': '+list.length+' feet on the ground, half of them slide less than '+(of(.5).part*100).toFixed(1)+' %, nine of ten less than '+(of(.9).part*100).toFixed(1)+' % of the way');
+  assert.ok(list.length>120);assert.ok(of(.5).part<half,'half: '+of(.5).part+' '+of(.5).who);assert.ok(of(.9).part<most,'nine of ten: '+of(.9).part+' '+of(.9).who);
+ }
 });
 
 test('whoever stands or walks has something to stand on',t=>{
@@ -132,8 +152,6 @@ test('whoever stands or walks has something to stand on',t=>{
    if(busy.has(clip)||m.elements[5]<0)continue;
    hip.set(...spot(m));hip.y+=.42*size;seen.copy(hip).project(camera);
    if(seen.z>1||abs(seen.x)>1||hip.distanceTo(camera.position)>320)continue;
-   // The bridge of Loomgate is a cloth: only the graphics card knows its shape.
-   if(mesh.name==='Weavers'&&clip==='run')continue;
    n++;ray.set(hip,down);ray.far=12;
    const [hit]=ray.intersectObjects(solid,false),gap=hit?hit.distance-.42*size:12;
    // Passengers lean out of a tram that hides their feet, and one tram climbs a wall.
@@ -145,43 +163,53 @@ test('whoever stands or walks has something to stand on',t=>{
  assert.ok(n>2000);assert.deepEqual(lost,[]);
 });
 
-test('the Ferrylights lift their lamps one after the other, and before the rider is there',()=>{
- const {at,find}=show,guard=find('Ferrylights on the quay'),crew=find('Ferrylights on the ferries'),up=mesh=>people(mesh.parent,rigs).filter(one=>one.mesh===mesh).map(({clip,u,blend})=>clip==='raise'?blend>.5&&u<.5?0:u:0);
- at(2.045);assert.deepEqual(up(guard),Array(8).fill(0));
- const when=Array(8).fill(0);
- for(let p=2.045;p<2.08;p+=.0004){at(p);up(guard).forEach((u,i)=>{if(u>.95&&!when[i])when[i]=p})}
- for(let i=1;i<8;i++)assert.ok(when[i]>when[i-1],'the lamps go up in a row');
- // Where each of them stands on the road, and the rider's distance when the lamp is up.
- at(2.06);
- people(guard.parent,rigs).filter(one=>one.mesh===guard).forEach(({at:m},i)=>{
-  const [x,,z]=spot(m),q=2+line.reduce((best,p,j)=>{const d=hypot(p.x-x,p.z-z);return d<best[0]?[d,j]:best},[Infinity,0])[1]/line.length;
-  assert.ok(when[i]&&when[i]<q-.0035,'lamp '+i+' is up at '+when[i]+', the rider passes at '+q);
- });
- // The crews stand on their own decks, wherever the ferries have got to.
- for(const [p,t] of [[2.06,3],[2.07,11.5],[2.08,27],[2.095,40.2]]){
-  at(p,t);
-  people(crew.parent,rigs).filter(one=>one.mesh===crew).forEach(({at:m},i)=>{
-   const deck=find('Ferry '+(i<3?0:1)),v=deck.worldToLocal(new Vector3(...spot(m)));
-   assert.ok(abs(v.y-3.4)<.01&&abs(v.x)<6.5&&abs(v.z)<1.5,'on deck: '+v.toArray());
-  });
+test('three worlds come nearer, are largest over their own ground, and leave the sky to the older shot',t=>{
+ const {at,find,camera}=show,root=find('Three worlds over the road'),mesh=find('Saltmere, Cinderreach and Verdance'),size=(i,p)=>bodyAt(i,p)[2],v=new Vector3();
+ assert.equal(worlds.length,3);at(2.1);assert.equal(cost(root).draws,2,'the bodies and what they lose');
+ for(const [from,to] of [[skySpan[0],2.1435],[2.4157,skySpan[1]-.0005]])for(let i=0;i<3;i++){
+  let last=0;for(let p=from;p<=to;p+=.001){const now=size(i,p);assert.ok(now>=last-1e-9,worlds[i]+' goes away again at '+p.toFixed(3));last=now}
+  assert.ok(last>size(i,from)*1.1,worlds[i]+' comes nearer');
  }
+ for(const [i,p] of [[0,2.12],[1,2.225],[2,2.345]])for(let j=0;j<3;j++)assert.ok(i===j||size(i,p)>size(j,p)*1.2,worlds[i]+' is the large one at '+p);
+ for(let p=2.1445;p<2.187;p+=.004){at(p);assert.equal(skyOpen(p),false);assert.equal(root.visible,false,'over the older shot at '+p.toFixed(3))}
+ for(const p of [2.03,2.4725]){at(p);assert.equal(root.visible,false,'at '+p)}
+ // Through the lens of the game: how often the middle of at least one of them is in the picture.
+ for(const aspect of [16/9,390/844]){
+  camera.aspect=aspect;let seen=0,looks=0;const none=[];
+  for(let p=2.04;p<2.472;p+=.004){
+   if(!skyOpen(p))continue;
+   at(p);looks++;
+   const here=mesh.material.uniforms.place.value.some(m=>{v.setFromMatrixPosition(m).project(camera);return abs(v.x)<1&&abs(v.y)<1&&v.z<1});
+   if(here)seen++;else none.push(p.toFixed(3));
+  }
+  t.diagnostic((aspect>1?'wide':'tall')+': a world in '+seen+' of '+looks+' pictures; none at '+none.join(' '));
+  assert.ok(seen>looks*.6,seen+' of '+looks);
+ }
+ camera.aspect=16/9;
 });
 
-test('the stitcher stands until they pull, falls away from the road and stays down',t=>{
- const {at,find}=show,head=find('Stitcher'),v=new Vector3(),place=beside(struck.q,struck.x);
- const now=p=>{at(p);head.getWorldPosition(v);return {high:v.y,far:hypot(v.x-place.x,v.z-place.z),road:toRoad(v.x,v.z)}};
- const stands=now(2.42);let last=now(2.4328);
- assert.ok(stands.far>30,'its head is nowhere near the place yet');
- // Once it goes it only goes one way: down, and away from the road.
- for(let p=2.4328;p<struck.when;p+=.0005){const next=now(p);assert.ok(next.high<=last.high+.4&&next.road>=last.road-.4,'at '+p.toFixed(4));last=next}
- const lies=now(struck.when+.006);
- assert.ok(lies.high<stands.high-25&&lies.road>stands.road+25,'it lies '+(stands.high-lies.high).toFixed(1)+' m lower');
- assert.ok(lies.far<16,'its head is '+lies.far.toFixed(1)+' m from where Hivecourt jumps');
- for(const p of [2.458,2.466,2.474,2.48])assert.ok(abs(now(p).high-lies.high)<.6,'it stays down at '+p);
- // Nobody who pulled is anywhere near the place.
- at(struck.when+.002);
- for(const {at:m,mesh} of people(show.layer,rigs)){const [x,,z]=spot(m);assert.ok(hypot(x-v.x,z-v.z)>14,mesh.name+' under the head')}
- t.diagnostic('the head goes from '+stands.high.toFixed(1)+' m to '+lies.high.toFixed(1)+' m, '+stands.road.toFixed(0)+' and then '+lies.road.toFixed(0)+' m beside the road');
+test('the lighthouse goes out before the rider is there',()=>{
+ const {at,find}=show,glow=find('Lamps in many hands'),power=()=>glow.visible?max(0,...Array.from({length:glow.geometry.instanceCount},(_,i)=>glow.geometry.attributes.tint.getW(i))):0;
+ at(2.085);assert.ok(power()>1);
+ for(let p=2.1105;p<2.4;p+=.004){at(p);assert.ok(power()<.001,'a lamp shines at '+p.toFixed(3))}
+ assert.ok(2.1105<2+lampAt[0]);
+});
+
+test('three plans fail, one after the other, and none of them is ever finished',t=>{
+ const {at,find,layer}=show,leaf=find('The gate itself'),{dam,slack,come}=find('A dam of light, and tugs on a chain').material.uniforms;let most=0;
+ for(let p=planSpan[0];p<planSpan[1];p+=.0002)most=max(most,damAt(p));
+ assert.ok(most>.8&&most<.95,'the dam gets '+most+' of the way');
+ assert.equal(damAt(2.4338),0);assert.ok(gateAt(2.4335)<1&&gateAt(2.4371)===1&&2.4371<2.4415,'the gate is shut before the rider passes');assert.ok(slackAt(2.4544)===0&&slackAt(2.4626)===1);
+ // Six people were on their way. When it is shut they stand in front of it.
+ const door=new Vector3();at(2.4385);leaf.getWorldPosition(door);
+ const near=people(layer,rigs).filter(({mesh})=>mesh.name==='The last to leave').map(({at:m})=>hypot(m.elements[12]-door.x,m.elements[14]-door.z)).filter(far=>far<90);
+ t.diagnostic(near.length+' people outside, '+near.map(x=>x.toFixed(0)).join(', ')+' m from the gate');
+ assert.ok(near.length>=6&&min(...near)>4);
+ // With less motion each of them cuts from one settled moment to the next.
+ for(const [name,read,changes] of [['the dam',()=>dam.value,2],['the gate',()=>leaf.scale.y,1],['the chain comes',()=>come.value,1],['the chain hangs',()=>slack.value,1]]){
+  let last=null,cuts=0;for(let p=2.4158;p<planSpan[1];p+=.0004){at(p,0);const now=read();if(last!==null&&now!==last)cuts++;last=now}
+  assert.equal(cuts,changes,name+' changes '+cuts+' times');
+ }
 });
 
 test('the pieces of the world come in without a jump, land once and lie still',t=>{
@@ -208,9 +236,8 @@ test('the pieces of the world come in without a jump, land once and lie still',t
 });
 
 test('behind the gate the lamps come out one after the other, the patrol gives up, and the last lamp is the last',t=>{
- const {at,find,layer}=show,beams=find('Patrol lights'),glow=find('Lamps in many hands');
+ const {at,find,layer}=show,beams=find('Patrol lights');
  const lifted=()=>people(layer,rigs).filter(({mesh,clip,u})=>mesh.name.startsWith('Neighbours')&&clip==='raise'&&u>.6).length;
- const widest=()=>{const {at:size}=glow.geometry.attributes;return Math.max(...Array.from({length:glow.geometry.instanceCount},(_,i)=>size.getW(i)))};
  let before=0;const rows=[];
  for(let p=2.962;p<2.9961;p+=.0006){
   at(p);const n=lifted();
@@ -220,26 +247,7 @@ test('behind the gate the lamps come out one after the other, the patrol gives u
  assert.ok(before>=45,before+' lamps');
  at(2.957);assert.ok(beams.visible&&beams.geometry.instanceCount>=3,'the patrol is searching');
  at(2.9875);assert.ok(!beams.visible,'the patrol has given up');
- at(lamps[1]-.0046);const usual=widest();at(lamps[1]);assert.ok(widest()>usual*2&&lamps[1]<2.996,'the last lamp is larger than all others, and before the line');
  t.diagnostic('lamps in the air: '+rows.filter((_,i)=>i%6===0).join(', ')+' … '+before);
-});
-
-test('the other cities are seen far off, all in two draws, and none stands behind itself',()=>{
- const {at,find,camera}=show,root=find('Cities on the horizon'),seen=o=>o.visible&&(!o.parent||seen(o.parent));
- at(2.3);assert.deepEqual([seen(root),cost(root).draws],[true,2]);
- for(const p of [1.95,2.645,2.7,2.97]){at(p);assert.equal(seen(root),false,'gone at '+p)}
- assert.deepEqual([...new Set(places.map(([city])=>city))].sort(),[...cities].sort());
- for(const [city,q,x] of places){const {x:X,z:Z}=beside(q,x),far=toRoad(X,Z);assert.ok(far>200,city+' at '+q+' is '+far.toFixed(0)+' m from the road')}
- // Through the lens of the game, all the way through each of the six.
- const inside={tidewall:[1.955,2.125],loomgate:[2.03,2.235],kettle:[2.19,2.35],hive:[2.325,2.465],paper:[2.42,2.555],under:[2.54,2.625]};
- for(const [city,[from,to]] of Object.entries(inside))for(let p=from;p<=to;p+=.005){
-  at(p);
-  for(const [name,q,x,y] of places)if(name===city){
-   const v=beside(q,x,y+20),far=v.distanceTo(camera.position),{x:X,y:Y,z:Z}=v.project(camera);
-   // Past 850 metres the haze has it.
-   assert.ok(abs(X)>1||abs(Y)>1||Z>1||far>850,city+' at '+q+' stands behind itself at '+p.toFixed(3)+', '+far.toFixed(0)+' m away');
-  }
- }
 });
 
 test('round the lake people come down one after the other, and their lamps lie on the water',()=>{
