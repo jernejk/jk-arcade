@@ -28,7 +28,7 @@ import {herd,lights} from './vigil-beasts.mjs';
 import {keepers,mouth,rest,survey} from './vigil-rest.mjs';
 import {flood,flooded,terraces} from './vigil-terraces.mjs';
 import {breath,furnish,harvest,splashes} from './vigil-harvest.mjs';
-import {craters,earthen,falls,glows,landing,ripples,shock,spared,under} from './vigil-landing.mjs';
+import {craters,earthen,falls,glows,landing,ripples,shock,spared,under,walled} from './vigil-landing.mjs';
 import {weave} from './vigil-weave.mjs';
 
 const {abs,cos,floor,hypot,max,min,sin,sqrt,PI}=Math,TAU=PI*2;
@@ -215,16 +215,20 @@ function stand(stage){
  d.storm(d.mob({at:[.6000,112],face:-92,count:20,deep:18,wide:34,seed:91}),{at:5.2,to:[.5992,72],seed:92});
  d.skirmish({at:[.5850,72],face:85,deep:24,wide:40,count:6,seed:93});
  d.skirmish({at:[.6080,84],face:90,deep:28,wide:44,count:6,seed:94});
- // Along both rails they run to where they are needed.
- d.column({path:[[.5652,-25.5],[.5745,-24.5],[.5838,-28]],files:2,ranks:7,clip:'storm',at:-1.8,seed:95,role:r=>r%3?'poles':'wardens'});
- d.column({path:[[.5650,24.5],[.5740,24],[.5850,27]],files:2,ranks:7,clip:'storm',at:-2.6,seed:96,role:r=>r%2?'poles':'wardens'});
+ // Along both rails they run to where they are needed, round the last posts of the shield.
+ d.column({path:[[.5652,-29],[.5745,-24.5],[.5838,-28]],files:2,ranks:7,clip:'storm',at:-1.8,seed:95,role:r=>r%3?'poles':'wardens'});
+ d.column({path:[[.5650,29],[.5740,24],[.5850,27]],files:2,ranks:7,clip:'storm',at:-2.6,seed:96,role:r=>r%2?'poles':'wardens'});
  d.watch({at:[.5795,43],face:60,rows:2,files:5,seed:97,role:'poles',raise:(r,c)=>2.4+.35*c+.2*r});
  for(const [i,[q,x]] of [[.5905,24],[.6045,23],[.6105,27],[.6178,24],[.6262,25]].entries())d.bout({at:[q,x],face:70+30*i,from:2+i,until:7.6,seed:100+i,role:i%2?'wardens':'poles'});
- // Paper kites carry lamps over the line and let them fall behind it.
- kite(stage,0,[[1.6,.5835,-66,22],[3.2,.5895,-78,28],[4.8,.5958,-96,33],[6.4,.6020,-120,36],[8.2,.6080,-150,42],[10.6,.6160,-176,48],[13,.6240,-172,46],[15.4,.6300,-150,34]],[[-99,'soar'],[4.2,'swoop'],[5.6,'heel'],[8,'soar']],[[4.8,.5958,-96,30,[.6026,-131]],[5.9,.6,-112,32,[.6066,-150]]]);
- kite(stage,1,[[2.4,.5880,-20,44],[4,.5925,-36,42],[5.6,.5962,-78,40],[7.2,.6030,-104,42],[9,.6100,-122,48],[11.4,.6180,-118,54],[14,.6260,-128,46],[15.6,.6300,-140,36]],[[-99,'heel'],[4.6,'swoop'],[6.6,'soar']],[[6.4,.6,-92,38,[.6050,-140]]]);
- kite(stage,2,[[-1,.6070,-206,52],[1.6,.6035,-170,46],[3.6,.6000,-140,40],[5.4,.6010,-112,38],[7.2,.6075,-104,42],[9.4,.6170,-80,50],[12,.6300,-50,52],[14,.6390,-48,46],[15.6,.6440,-56,36]],[[-99,'soar'],[3,'heel'],[5,'soar']],[[3.6,.6,-140,37,[.6040,-158]]]);
- kite(stage,0,[[3.4,.5790,38,26],[5.2,.5865,44,30],[7,.5940,56,34],[9,.6020,76,40],[12,.6150,72,48],[14.6,.6260,60,40]],[[-99,'soar'],[6.4,'heel'],[8.4,'soar']],[[7,.5940,56,31,[.5992,84]]]);
+ // Paper kites carry lamps over the line and let them fall behind it. They have been circling
+ // over the slopes since the first alarm, so every one of them flies into the picture.
+ kite(stage,0,[[-11,.5765,-176,62],[-7,.5725,-140,50],[-3,.5730,-96,34],[-.4,.5775,-62,20],[1.6,.5835,-66,22],[3.2,.5895,-78,28],[4.8,.5958,-96,33],[6.4,.6020,-120,36],[8.2,.6080,-150,42],[10.6,.6160,-176,48],[13,.6240,-172,46],[15.4,.6300,-150,34]],[[-99,'soar'],[4.2,'swoop'],[5.6,'heel'],[8,'soar']],[[4.8,.5958,-96,30,[.6026,-131]],[5.9,.6,-112,32,[.6066,-150]]]);
+ kite(stage,1,[[-11,.5990,-30,66],[-7,.5900,20,60],[-3.6,.5815,34,54],[-1,.5780,14,50],[.8,.5825,-6,47],[2.4,.5880,-20,44],[4,.5925,-36,42],[5.6,.5962,-78,40],[7.2,.6030,-104,42],[9,.6100,-122,48],[11.4,.6180,-118,54],[14,.6260,-128,46],[15.6,.6300,-140,36]],[[-99,'heel'],[4.6,'swoop'],[6.6,'soar']],[[6.4,.6,-92,38,[.6050,-140]]]);
+ kite(stage,2,[[-11,.6180,-262,84],[-6,.6135,-238,70],[-1,.6070,-206,52],[1.6,.6035,-170,46],[3.6,.6000,-140,40],[5.4,.6010,-112,38],[7.2,.6075,-104,42],[9.4,.6170,-80,50],[12,.6300,-50,52],[14,.6390,-48,46],[15.6,.6440,-56,36]],[[-99,'soar'],[3,'heel'],[5,'soar']],[[3.6,.6,-140,37,[.6040,-158]]]);
+ kite(stage,0,[[-11,.5905,118,58],[-5,.5815,104,44],[-.5,.5735,76,32],[2,.5738,44,27],[3.4,.5790,38,26],[5.2,.5865,40,30],[7,.5940,41,34],[9,.6020,66,40],[12,.6150,72,48],[14.6,.6260,60,40]],[[-99,'soar'],[6.4,'heel'],[8.4,'soar']],[[7,.5940,41,31,[.6000,80]]]);
+ // Nobody comes out of the wall of an old tower.
+ const shut=new Set(stage.scene.parts.filter(p=>!p.flight&&p.list.some(a=>walled(stage,a.q,a.x,0))));
+ stage.scene.parts=stage.scene.parts.filter(p=>!shut.has(p)&&!shut.has(p.mate));
  // Three ships come down in the middle of it, and the whole field feels that.
  shock(stage);
  halt(stage,stop,7);
@@ -278,11 +282,14 @@ function after(stage){
  for(const [i,[q,x]] of [[.6532,56],[.6605,-54],[.6500,-78]].entries()){const w=stage.add('rasp',i,0,q,x,stage.facing(q,x,-70),3.4);w.idle(-99,i?'glide':'gather');w.lit=from(q)+1.2;w.out=1e3}
  // The slopes: one point of light after another, up to the crest.
  for(let i=0;i<58;i++){
-  const q=.6440+.028*next(),side=next()<.5?-1:1,x=side*(44+150*next()**1.3);
+  const q=.6440+.028*next(),side=next()<.5?-1:1;let x=side*(44+150*next()**1.3);
+  while(walled(stage,q,x))x+=side*4;
   carry('lamps',i,q,x,next()<.5?'stand':'gaze',{face:stage.facing(q,x,-90+80*(next()-.5)),late:.6+2.6*next()});
  }
  for(let i=0;i<26;i++){
-  const q=.6440+.026*next(),side=next()<.5?-1:1,x=side*(40+110*next()),b=stage.add('choir','quiet',i,q,x,stage.facing(q,x,-90+70*(next()-.5)));
+  const q=.6440+.026*next(),side=next()<.5?-1:1;let x=side*(40+110*next());
+  while(walled(stage,q,x))x+=side*4;
+  const b=stage.add('choir','quiet',i,q,x,stage.facing(q,x,-90+70*(next()-.5)));
   b.out=-1e3;b.rest='still';b.idle(-99,'still');
  }
  keepers(stage,stage.ground.rock,carry);
@@ -301,13 +308,15 @@ export function land(course){
 }
 export function raise(ground,length){
  const stage=new Field(ground,length);
- stage.play('The stand',{from:.5452,to:.6380},stand);
+ // They are up there from the moment the first basket burns, small and far away.
+ stage.play('The stand',{from:.5452,to:.6380},stand).early=.492;
  stage.play('The lamps',{from:.6380,to:.7035},after);
  // It comes first on the ride and last in the list: every scene draws its dust from a
  // number that goes by its place there.
  stage.play('The harvest',{from:.3980,to:.5615},harvest);
  // Nobody plays in this one, it is all earth and dust.
- stage.play('The landing',{from:.5452,to:.5935},landing);
+ // The dust is gone by .595, but what was thrown stays where it fell.
+ stage.play('The landing',{from:.5452,to:.6380},landing);
  for(const scene of stage.scenes)for(const part of scene.parts)tape(part);
  // Whoever is drawn first gets the finer body. After the fight those are the ones beside
  // the road, wherever they stand on the list.
@@ -613,20 +622,23 @@ export function standField(k,{course,group,scene,camera,sky}){
  let awake=true;
  bank.visible=live.visible=false;
  function update(t,p){
-  // The ground is there as soon as it can be seen, the people a little later.
+  // Every part comes with the last cut of the scenic ride before it can be made out: nothing
+  // may turn up in the middle of a shot, however far away it is.
   const S=t?stage.clock.at(p):stills[stills.findLastIndex(([from])=>p>=from)]?.[1]??0,s=t?S-on:-1;
-  wet.group.visible=p>.355&&p<.5615;if(wet.group.visible){wet.water.set(t);haze.set(t,S)}
-  bank.visible=p>.48&&p<.7045;live.visible=p>.392&&p<.7045;
+  wet.group.visible=p>=.32&&p<.5615;if(wet.group.visible){wet.water.set(t);haze.set(t,S)}
+  bank.visible=live.visible=p>=.401&&p<.7045;
   let any=false;
-  for(const one of stage.scenes){one.live=live.visible&&p>=(one===stage.scenes[0]?.505:one.from)&&p<one.to&&(t>0||one!==fall);any||=one.live}
+  for(const one of stage.scenes){one.live=live.visible&&p>=(one.early??one.from)&&p<one.to&&(t>0||one!==fall);any||=one.live}
   broken.set(p,!t);drops.mesh.visible=stage.scenes[2].live;drops.set(S);hits.set(stage.scenes[2].live?S:-1e3);
   if(!any){
    if(awake){for(const c of crowds)c.hide();fx.hide(stage.scenes);front(-1);steps.group.visible=false;steps.glim.power=0;awake=false}
    if(!live.visible)return;
   }
-  // Grass: the light lays it down, and the wind that follows the light goes on over it.
+  // Grass: the light lays it down, and the wind that follows the light goes on over it. From
+  // the terraces no blade can be told from another, so it comes up on the way to the towers.
   const waves=s>0&&s<9?[{x:cx,z:cz,r:reach(s),power:1.25*(1-soft((s-2.2)/1.4))},{x:cx,z:cz,r:22+46*s,power:.62*soft((s-.5)/.6)*(1-soft((s-4)/4))}]:ringing(S);
-  for(let n=0;n<grass.length;n++){const {mesh}=grass[n];grass[n].set(t,{waves,gust:.1+.3*ramp(p,.545,.575)*(1-ramp(p,.592,.6))});mesh.count=floor(mesh.count*thick(n,p))}
+  const grown=ramp(p,.465,.492);
+  for(let n=0;n<grass.length;n++){const {mesh}=grass[n];mesh.visible=grown>0;if(!grown)continue;grass[n].set(t,{waves,gust:.1+.3*ramp(p,.545,.575)*(1-ramp(p,.592,.6))});mesh.count=floor(mesh.count*thick(n,p)*grown)}
   if(!any)return;
   awake=true;
   let lens=camera;

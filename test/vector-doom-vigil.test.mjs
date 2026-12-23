@@ -16,7 +16,7 @@ import {batch} from '../vector-tide/world.mjs';
 import {act,bone,looks,pose} from '../vector-tide/war-field.mjs';
 import {land,passes,raise,reach,spans,stills} from '../vector-tide/vigil-field.mjs';
 import {alarm,baskets} from '../vector-tide/vigil-harvest.mjs';
-import {berth,falls} from '../vector-tide/vigil-landing.mjs';
+import {berth,falls,towers} from '../vector-tide/vigil-landing.mjs';
 import {blows} from '../vector-tide/vigil-weave.mjs';
 import {leave,mouth} from '../vector-tide/vigil-rest.mjs';
 
@@ -86,37 +86,40 @@ test('a ride, a jump and a step back all find the same people, lamps and light',
   while(j>=0&&marks[j]>=i/1000){show(marks[j]);assert.deepEqual(print(stage),first.get(marks[j]),'back to '+marks[j]);j--}
   show(i/1000);
  }
- for(const p of [.35,.73,1.55]){show(p);assert.deepEqual(stage.ours.map(o=>o.visible),[false,false,false,false],'out of view it costs nothing, at '+p)}
+ // The terraces can be made out from the cut at .32 on.
+ for(const p of [.05,.315,.73,1.55]){show(p);assert.deepEqual(stage.ours.map(o=>o.visible),[false,false,false,false],'out of view it costs nothing, at '+p)}
 });
 
 // The ends of the legs: for people the joint itself, for a stilt or a hoof the tip of it.
 const soles={terrace:joints.flatMap((name,i)=>/^foot[LR]$/.test(name)?[[i,0]]:[]),stilts:[[10,-2.16],[12,-2.16]],bellneck:[[6,-.8],[8,-.8],[10,-.8],[12,-.8]]};
 soles.choir=soles.terrace;
 test('nobody slides: a foot, a stilt or a hoof on the ground stays where it was put',t=>{
- const world=new Matrix4(),size=new Vector3(),next=rand(12),notes=[];
+ const world=new Matrix4(),size=new Vector3(),notes=[];
+ // Where the feet are, and how high over the plane that their owner stands on: on a slope the
+ // front hooves of a long animal are on the ground and still higher than its middle.
  const place=(part,S)=>{
   act(part,S,1.7);world.compose(pose.position,pose.quaternion,size.setScalar(part.scale));
-  return [pose.position.clone(),...soles[part.kind].map(([j,y])=>new Vector3(0,y,0).applyMatrix4(new Matrix4().fromArray(bone(part,j))).applyMatrix4(world))];
+  return {at:pose.position.clone(),feet:soles[part.kind].map(([j,y])=>{const p=new Vector3(0,y,0).applyMatrix4(new Matrix4().fromArray(bone(part,j)));return {high:p.y,p:p.applyMatrix4(world)}})};
  };
+ const between=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  for(const kind of ['terrace','choir','stilts','bellneck']){
-  let steps=0,held=0,walks=0;const slides=[];
+  let held=0,walks=0;const slides=[];
+  // Every walk, from the first step to the last.
   for(const one of field.scenes)for(const part of one.parts){
    if(part.kind!==kind||part.flight)continue;
    for(const a of part.list){
     if(!a.laps||a.span<1.4)continue;
     walks++;
-    const from=a.at+.45+(a.span-.7)*next();let last=place(part,from);
-    for(let i=1;i<9;i++){
-     const now=place(part,from+i/60),went=Math.hypot(now[0].x-last[0].x,now[0].z-last[0].z);
-     const down=now.slice(1).map((_,j)=>j+1).filter(j=>now[j].y-now[0].y<.1*part.scale&&last[j].y-last[0].y<.1*part.scale);
-     if(down.length&&went>.02){const slide=Math.min(...down.map(j=>Math.hypot(now[j].x-last[j].x,now[j].z-last[j].z)))/went;steps++;if(slide<.3)held++;slides.push(slide)}
-     last=now;
+    for(let S=a.at+.45;S<a.at+a.span-.25;S+=.07){
+     const last=place(part,S),now=place(part,S+1/60),went=between(now.at,last.at),down=now.feet.map((f,j)=>[f,last.feet[j]]).filter(([f,g])=>f.high<.1&&g.high<.1);
+     if(!down.length||went<=.02)continue;
+     const slide=Math.min(...down.map(([f,g])=>between(f.p,g.p)))/went;if(slide<.3)held++;slides.push(slide);
     }
    }
   }
   slides.sort((a,b)=>a-b);
-  notes.push(`${kind}: ${walks} walks, ${steps} steps, ${(100*held/steps).toFixed(1)}% planted, median slide ${(100*slides[slides.length>>1]).toFixed(1)}%`);
-  assert.ok(steps>20,notes.at(-1));assert.ok(held/steps>.85,notes.at(-1));
+  notes.push(`${kind}: ${walks} walks, ${slides.length} steps, ${(100*held/slides.length).toFixed(1)}% planted, median slide ${(100*slides[slides.length>>1]).toFixed(1)}%`);
+  assert.ok(slides.length>400,notes.at(-1));assert.ok(held/slides.length>.9,notes.at(-1));
  }
  t.diagnostic(notes.join(' · '));
 });
@@ -214,6 +217,62 @@ test('nobody goes out while a wing or a pole of theirs is still in the picture',
   }
  }
  assert.deepEqual(small,[]);
+});
+
+test('nobody appears or vanishes while the lens looks at them, and nothing shoots off',t=>{
+ let frames=0;const sudden=[];
+ for(const aspect of [16/9,390/844,844/390]){
+  const camera=new PerspectiveCamera(60,aspect,1,1100),was=new Map();let shot='';
+  for(let S=clock.at(.401);S<clock.at(.7035);S+=1/15,frames++){
+   const p=clock.when(S),now=lens(camera,p)+guide.shot.stop?.title,cut=now!==shot;shot=now;through(camera);
+   for(const one of field.scenes)for(const part of one.parts){
+    const here=p>=(one.early??one.from)&&p<one.to&&act(part,S,1.7),last=was.get(part);
+    if(!cut&&here!==!!last&&view.containsPoint(here?pose.position:last))sudden.push(`${here?'comes':'goes'}: a ${part.kind} of ${one.name} at ${p.toFixed(4)}, ${aspect.toFixed(2)}`);
+    if(here)was.set(part,(last??new Vector3()).copy(pose.position));else was.delete(part);
+   }
+  }
+ }
+ assert.deepEqual(sudden,[]);
+ // The rider does 34 metres a second. A crane may overtake them, but not like a shot.
+ let fastest=0;const last=new Vector3();
+ for(const one of field.scenes)for(const part of one.parts)if(part.flight)for(let S=part.at;S<=part.until;S+=.25){
+  act(part,S,1.7);if(S>part.at)fastest=Math.max(fastest,pose.position.distanceTo(last)*4);last.copy(pose.position);
+ }
+ t.diagnostic(frames+' frames, the fastest wing does '+fastest.toFixed(0)+' m/s');
+ assert.ok(fastest<65,fastest+' m/s');
+ // Ground and buildings come with a cut of the scenic ride, however far away they are.
+ const stage=theatre(),on=[];let before=null,shot='';
+ for(let i=600;i<=1450;i++){
+  const p=i/2000;stage.show(p);const now=guide.shot.kind+guide.shot.stop?.title,here=stage.ours.map(o=>o.visible);
+  if(before)for(const [j,name] of places.entries())if(here[j]&&!before[j]){on.push(name+' '+p);assert.notEqual(now,shot,name+' turns up at '+p+' in the middle of a shot')}
+  before=here;shot=now;
+ }
+ assert.equal(on.length,4,on.join(', '));
+});
+
+// A way with a sharp corner lays its rider flat on their side, and a wait with a short last step
+// whips them round on the spot. Both happened, and so did a flock that flew through a tower.
+test('riders keep their hooves under them, nobody whips round, and nothing goes through a tower',t=>{
+ const up=new Vector3(),ahead=new Vector3(),was=new Vector3(),flat=new Vector3(),wide={bellneck:4.5,crane:4,lampkite:7.5};
+ const solid=towers.map(([q,x,h,r])=>{const p=field.flat(q,x);return {x:p.x,z:p.z,top:p.y+h,r}});
+ let lean=0,spin=0,close=Infinity,foot=Infinity;
+ for(const one of field.scenes)for(const part of one.parts){
+  const {flight}=part,step=flight?1/30:.25,to=Math.min(flight?part.until:Infinity,clock.at(one.to));let first=true;
+  for(let S=Math.max(flight?part.at:-Infinity,clock.at(one.early??one.from));S<to;S+=step){
+   if(!act(part,S,1.7))continue;
+   const {x,y,z}=pose.position;
+   // The crown of a tower is a third wider than its foot.
+   for(const o of solid)if(y<o.top){const d=Math.hypot(x-o.x,z-o.z)-o.r;if(flight)close=Math.min(close,d-.3*o.r-wide[part.kind]);else foot=Math.min(foot,d)}
+   if(!flight)continue;
+   if(part.kind==='bellneck'){const [q,w]=field.back(x,z,clock.when(S),flat);lean=Math.max(lean,up.set(0,1,0).applyQuaternion(pose.quaternion).angleTo(ground.place(q,w,flat))*180/Math.PI)}
+   ahead.set(0,0,1).applyQuaternion(pose.quaternion).setY(0);
+   if(!first)spin=Math.max(spin,ahead.angleTo(was)*180/Math.PI/step);
+   was.copy(ahead);first=false;
+  }
+ }
+ t.diagnostic(`riders lean ${lean.toFixed(0)}° at most, the sharpest turn is ${spin.toFixed(0)}° a second, wings and hooves pass a tower ${close.toFixed(1)} m away, people ${foot.toFixed(1)} m`);
+ assert.ok(lean<25,'a rider leans '+lean.toFixed(0)+'°');assert.ok(spin<120,spin.toFixed(0)+'° a second');
+ assert.ok(close>0,'something flies '+(-close).toFixed(1)+' m deep through a tower');assert.ok(foot>0,'somebody stands '+(-foot).toFixed(1)+' m deep in a tower');
 });
 
 // From where to where, and how many figures the lens sees there on a wide screen: within 75

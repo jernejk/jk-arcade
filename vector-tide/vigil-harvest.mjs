@@ -14,6 +14,7 @@ import {rand} from './tracks.mjs';
 import {stick} from './vigil-cast.mjs';
 import {GRAIN,homes} from './vigil-terraces.mjs';
 import {stones} from './vigil-weave.mjs';
+import {walled} from './vigil-landing.mjs';
 
 const {abs,ceil,cos,floor,hypot,max,min,sin,PI}=Math;
 const mix=(a,b,w)=>a+(b-a)*w,clamp=x=>x<0?0:x>1?1:x,soft=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -126,12 +127,15 @@ export function furnish(store,{ground,stage,house,bench}){
 
 // --- who is there ------------------------------------------------------------------------------
 
-// Metres along a way of [lap, metres out], in steps of about `each`.
+// Metres along a way of [lap, metres out], in steps of about `each`. Its corners are worn
+// round: whoever gallops through a sharp one lies flat on their side.
 function pace(stage,way,each){
- const out=[],legs=way.slice(1).map((b,i)=>stage.stretch(...way[i],...b));let far=0;
- for(const [i,l] of legs.entries()){const n=max(1,ceil(l/each));for(let j=0;j<n;j++)out.push([mix(way[i][0],way[i+1][0],j/n),mix(way[i][1],way[i+1][1],j/n),far+l*j/n]);far+=l}
- out.push([...way.at(-1),far]);
- return out;
+ let out=[];
+ for(const [i,b] of way.slice(1).entries()){const a=way[i],n=max(1,ceil(stage.stretch(...a,...b)/each));for(let j=0;j<n;j++)out.push([mix(a[0],b[0],j/n),mix(a[1],b[1],j/n)])}
+ out.push(way.at(-1));
+ for(let k=0;k<24;k++)out=out.map((b,i)=>i&&i<out.length-1?b.map((v,j)=>(out[i-1][j]+2*v+out[i+1][j])/4):b);
+ let far=0;
+ return out.map((b,i)=>[...b,far+=i?stage.stretch(...out[i-1],...b):0]);
 }
 export function harvest(stage){
  const d=drill(stage),next=rand(451),{ground}=stage,{low}=ground,p=new T.Vector3(),{clock}=stage,splash=stage.scene.splash=[];
@@ -181,37 +185,45 @@ export function harvest(stage){
  // Out on the terraces, one here and one there, as far as one can see.
  for(let i=0,made=0;i<400&&made<36;i++){
   const q=.4445+.064*next(),x=(i%2?1:-1)*(44+100*next()**1.2),{field,rim}=low.find(q,x);
-  if(!field||rim<3||field.k<2||x>-78&&x<0&&q>.4975)continue;
+  if(!field||rim<3||field.k<2||x>-78&&x<0&&q>.4975||walled(stage,q,x))continue;
   made++;
-  const who=work(field.kind===GRAIN?'reapers':['haulers','crews','bearers'][i%3],i,q,x,field.kind===GRAIN||field.open&&i%4?'cut':'rake',{face:next()*TAU,run:next()<.7?[.006,-Math.sign(x)*12]:null,rate:.6+.2*next()});
+  const who=work(field.kind===GRAIN?'reapers':['haulers','crews','bearers'][i%3],i,q,x,field.kind===GRAIN||field.open&&i%4?'cut':'rake',{face:next()*TAU,run:next()<.7&&!walled(stage,q+.006,x-Math.sign(x)*12)?[.006,-Math.sign(x)*12]:null,rate:.6+.2*next()});
   who.rank=who.seed;
  }
 
  // Cranes. Five come home while the rider is still between the runways: they glide over the
  // road ahead of them, down into the valley, and land in the first water. Five others get up
- // then, fly beside the rider for a while, let them catch up and go over their head and on
- // ahead into the evening. Three don't let anybody disturb them.
+ // then, fly beside the rider for a while, let them catch up, go over their head and leave
+ // between the towers. Three don't let anybody disturb them.
  const crane=(l,points,moves)=>stage.fly('clapper',l%3,2.8+.3*next(),points,moves);
+ // Nobody wades in a dyke: the nearest open water with room for legs and tail.
+ const pond=(q,x,room=2.3)=>{
+  let best=[q,x],least=1e9;
+  for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++){const a=q+i*.0002,b=x+j*.6,{field,rim}=low.find(a,b),d=hypot(i*.0002*low.long,j*.6);if(d<least&&field?.open&&rim>=room){best=[a,b];least=d}}
+  return best;
+ };
  for(let j=0;j<5;j++){
-  const wing=((j+1)>>1)*(j%2?1:-1),far=abs(wing),q=.4440+.0007*(j%3)+.0002*next(),x=30.4+2.3*j,h=water(q,x),late=.14*j,by=(S,q,x,h)=>[S+.05*far,q-.0006*far,x+3*wing,h+.8*far];
-  crane(j+2,[by(-23.6,.4040,58,27),by(-22.3,.4108,31,21),by(-21,.4196,13,18),by(-19.8,.4283,3,17.4),by(-18.8,.4350,8,16.8),by(-18,.4396,22,13.6),[-17.3+late,q-.0018,x-2.4,h+5.2],[-16.8+late,q-.0005,x-.6,h+1.5],[-16.4+late,q,x,h],[-4,q+.0006,x+1.2,h]],[[-99,'glide'],[-22.6+.2*j,'flap'],[-20.9+.25*j,'glide'],[-18-.1*j,'flap'],[-16.45+late,'wade']]);
+  const wing=((j+1)>>1)*(j%2?1:-1),far=abs(wing),[q,x]=pond(.4452+.0004*(j%3)+.0002*next(),33+2.1*wing),h=water(q,x),late=.14*j,by=(S,q,x,h)=>[S+.05*far,q-.0006*far,x+3*wing,h+.8*far];
+  // A wide curve, and each lands on its own side: in a tight one they stand on edge, and
+  // from behind that is five thin lines. They clear the last lights of the runway.
+  crane(j+2,[by(-23.6,.4040,50,27),by(-22.3,.4111,31,21.8),by(-21,.4195,18,19.2),by(-19.8,.4279,11.5,18.2),by(-18.8,.4346,14,17.6),by(-18,.4396,22,15.6),[-17.3+late,q-.0018,x-4.6,h+6.8],[-16.8+late,q-.0005,x-1.3,h+1.8],[-16.4+late,q,x,h],[-4,q+.0006,x+1.2,h]],[[-99,'glide'],[-22.6+.2*j,'flap'],[-20.9+.25*j,'glide'],[-18-.1*j,'flap'],[-16.45+late,'wade']]);
   for(let i=0;i<2;i++)spray(-16.6+late+.18*i,q-.0003+.0003*i,x-.4+.4*i,.6,4);
  }
  for(let j=0;j<5;j++){
-  const q=.4476+.0012*(j%3)+.0004*next(),x=-(30+3.1*j),on=-17.8+.26*j+.2*next(),h=water(q,x),wing=((j+1)>>1)*(j%2?1:-1),by=(S,gap,x,h)=>[S+.1*j,clock.when(S)+gap+.0009*abs(wing),x+2.6*wing,h+.8*abs(wing)];
-  crane(j,[[-30,q-.0002,x+.8,h],[on,q,x,h],[on+.7,q+.0006,x+.9,h+2.4],[on+1.6,q+.0032,x+3,6.6],by(-15.2,.0076,-26,9.6),by(-14.2,.0046,-21,14.2),by(-13.2,.0034,-7,18.4),by(-12.2,.0068,4,19.6),by(-11,.0120,8,20),by(-9.6,.0165,26,24),by(-7.8,.022,66,31),by(-5,.030,135,43)],[[-99,'wade'],[on,'flap'],[-14.6+.15*j,'glide'],[-13+.12*j,'flap'],[-9.4+.3*j,'glide']]);
+  const [q,x]=pond(.4478+.0012*(j%3)+.0004*next(),-(31+2.2*j)),on=-17.9+.12*j+.1*next(),h=water(q,x),wing=((j+1)>>1)*(j%2?1:-1),by=(S,gap,x,h)=>[S+.1*j,clock.when(S)+gap+.0009*abs(wing),x+2.6*wing,h+.8*abs(wing)];
+  crane(j,[[-30,q-.0002,x+.8,h],[on,q,x,h],[on+.7,q+.0006,x+.9,h+2.4],[on+1.6,q+.0032,x+3,6.6],by(-15.2,.0076,-26,9.6),by(-14.2,.0050,-19.5,14.2),by(-13.2,.0044,-10.5,18.4),by(-12.2,.0070,-1,19.6),by(-11,.0114,11,20.4),by(-9.6,.0146,28,25),by(-8,.0134,62,33),by(-6,.0075,128,50),by(-3.6,-.0025,198,74)],[[-99,'wade'],[on,'flap'],[-14.6+.15*j,'glide'],[-13+.12*j,'flap'],[-9.4+.3*j,'glide']]);
   for(let i=0;i<3;i++)spray(on+.12+.2*i,q+.0002*i,x,.55,3);
  }
  for(const [j,[q,x]] of [[.4659,31.5],[.4673,36],[.4689,32.5]].entries()){const h=water(q,x);crane(j,[[-30,q,x,h],[-4,q+.0009-.0018*(j%2),x+1.4,h]],[[-99,'wade']])}
  // The others are there when the first basket burns: they rise like a sheet and go over
  // the road and over the towers.
  for(let j=0;j<8;j++){
-  const q=.4926+.0021*j+.0005*next(),x=-(29.6+3.1*((j*3)%4)+next()),on=alarm(q)-.3+.3*next(),h=water(q,x),o=(j%3-1)*4.5,up=[0,2.6,-.6,3.4][j%4];
+  const [q,x]=pond(.4926+.0021*j+.0005*next(),-(29.6+3.1*((j*3)%4)+next())),on=alarm(q)-.3+.3*next(),h=water(q,x),o=(j%3-1)*4.5,up=[0,2.6,-.6,3.4][j%4];
   crane(j+1,[[-30,q-.0003,x+1,h],[on,q,x,h],[on+.8,q+.0008,x+1.4,h+3],[on+2,q+.0028,x+6,10+up],[on+3.5,q+.0054,-10+o,15.6+up],[on+5,q+.0080,8+o,18+up],[on+6.8,q+.0110,33+o,23+up],[on+9.6,q+.0160,82,34],[on+13,q+.024,150,50]],[[-99,'wade'],[on,'flap'],[on+4.6+.5*(j%3),'glide'],[on+6.8,'flap']]);
   for(let i=0;i<3;i++)spray(on+.1+.2*i,q+.0002*i,x,.6,3);
  }
  // The lookout, on paper, over all of it. It is their lamp that burns first.
- const kite=stage.fly('kite',0,3.4,[[-26,.4700,12,62],[-21,.4800,24,64],[-16.5,.4880,-4,57],[-13,.4908,-12,51],[-10.8,.4965,-16,34],[-8.6,.5075,2,29],[-6.4,.5180,24,33],[-3.6,.5330,52,44],[2,.5560,70,56]],[[-99,'soar'],[-11.2,'swoop'],[-7.6,'heel'],[-5,'soar']]);
+ const kite=stage.fly('kite',0,3.4,[[-26,.4700,12,62],[-21,.4800,24,64],[-16.5,.4880,-4,57],[-13,.4908,-12,51],[-10.8,.4965,-16,34],[-8.6,.5075,2,29],[-6.4,.5180,14,36],[-3.6,.5330,12,50],[2,.5560,34,62]],[[-99,'soar'],[-11.2,'swoop'],[-7.6,'heel'],[-5,'soar']]);
  kite.lit=-11.2;
 
  // The alarm. Whoever watches the basket holds a light into it.
@@ -225,13 +237,19 @@ export function harvest(stage){
  // They run up the road on both sides, lamps first.
  d.column({path:[[.4958,23.4],[.5085,23.2],[.5228,24]],files:2,ranks:7,clip:'storm',at:-10,seed:471,role:r=>r%3?'poles':'wardens',gap:[2.9,4.7]});
  d.column({path:[[.5045,-23.4],[.5165,-23.2],[.5265,-24]],files:2,ranks:6,clip:'storm',at:-8.8,seed:473,role:r=>r%2?'poles':'wardens',gap:[2.9,4.7]});
- // And riders come straight down over the terraces, from dyke to dyke, through the water.
+ // And riders come straight down over the terraces, from dyke to dyke, through the water. All
+ // evening the five have been waiting up there, two and two, where one sees the crest.
  for(let j=0;j<5;j++){
-  const lane=(j%2?1:-1)*2.3,on=-10.4+.42*j,way=pace(stage,[[.5072,88+lane],[.5102,58+lane],[.5132,38+lane],[.5185,31.5+lane*.8],[.5270,30+lane*.6],[.5400,31+lane*.8]],3.4),raw=way.map(([q,x])=>{ground.place(q,x,p);return p.y-stage.flat(q,x).y}),n=raw.length;
+  const lane=(j%2?1:-1)*2.3,row=j>>1,on=-10.55+.25*j,way=pace(stage,[[.5072-.0011*row,86+lane],[.5108,68+lane],[.5136,46+lane],[.5185,31.5+lane*.8],[.5270,30+lane*.6],[.5400,31+lane*.8]],3.4),raw=way.map(([q,x])=>{ground.place(q,x,p);return p.y-stage.flat(q,x).y}),n=raw.length;
   // Over a dyke they leap: never lower than what they come from or go to.
-  const over=raw.map((h,i)=>max(h,raw[max(0,i-1)],raw[min(n-1,i+1)])),line=over.map((h,i)=>(over[max(0,i-1)]+2*h+over[min(n-1,i+1)])/4),speed=16.5;
-  stage.fly('wagon',6+j%3,3.1+.2*next(),way.map(([q,x,far],i)=>[on+far/speed,q,x,line[i]]),[[-99,'gallop',.82]]);
-  for(let i=1;i<n;i++)if(line[i]-raw[i]<.55&&low.find(way[i][0],way[i][1]).field?.open)spray(on+way[i][2]/speed-.03,way[i][0],way[i][1],1.05,6);
+  const over=raw.map((h,i)=>max(h,raw[max(0,i-1)],raw[min(n-1,i+1)])),line=over.map((h,i)=>(over[max(0,i-1)]+2*h+over[min(n-1,i+1)])/4);
+  // It takes them ten metres to get up to speed.
+  const speed=16.5,gather=10,when=far=>on+(far<gather?2*Math.sqrt(far*gather):far+gather)/speed;
+  // They stand with their heads towards the way down. The last step before they go is a
+  // long one: with a short one the curve swings back first, and they whip round on the spot.
+  const [q0,x0]=way[0],[q1,x1]=way[1],wait=[[-40,q0-.32*(q1-q0),x0-.32*(x1-x0),raw[0]],[on-.4,q0-.2*(q1-q0),x0-.2*(x1-x0),raw[0]]];
+  stage.fly('wagon',6+j%3,3.1+.2*next(),[...wait,...way.map(([q,x,far],i)=>[when(far),q,x,i?line[i]:raw[0]])],[[-99,'parked'],[on-.1,'gallop',.82]]);
+  for(let i=1;i<n;i++)if(line[i]-raw[i]<.55&&low.find(way[i][0],way[i][1]).field?.open)spray(when(way[i][2])-.03,way[i][0],way[i][1],1.05,6);
  }
  stage.scene.stones=stones(stage,ground.course);
  for(const o of stage.scene.stones)if(low.find(...o.landing).field?.open)spray(o.down,...o.landing,2.6*o.size,14);

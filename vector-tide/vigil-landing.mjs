@@ -28,6 +28,16 @@ export function under(stage,q,x,room=6){
  const p=stage.flat(q,x);
  return falls.some(f=>{const c=stage.flat(f.q,f.x);return hypot(p.x-c.x,p.z-c.z)<f.wide+room});
 }
+// The old copper towers: lap, metres from the centre line, height, radius. doom-valley.mjs
+// builds them. Nobody works in one, and nobody walks out of its wall.
+export const towers=[[.458,-95,52,19],[.472,101,79,16],[.492,77,44,19],
+ [.516,-78,106,18],[.524,-119,72,20],[.527,52,76,12],[.534,80,119,15],
+ [.551,-68,72,14],[.567,102,88,18],[.58,-100,48,14],[.593,79,62,17],
+ [.64,-112,45,13],[.65,89,64,14]];
+export function walled(stage,q,x,room=3){
+ const p=stage.flat(q,x);
+ return towers.some(([a,b,,r])=>{const c=stage.flat(a,b);return hypot(p.x-c.x,p.z-c.z)<r+room});
+}
 // A wall that runs through broken ground: the pieces of it that still stand, from 0 to 1.
 export function spared(stage,a,b){
  for(const f of falls){

@@ -4,6 +4,7 @@ import {ramp} from './route-doom.mjs';
 import {wakandaInvasion} from './doom-wakanda-invasion.mjs';
 import {standField} from './vigil-field.mjs';
 import {gate} from './vigil-gate.mjs';
+import {towers} from './vigil-landing.mjs';
 
 const ink=0x1e273b,deep=0x114154,teal=0x26817e,copper=0xc27654,bronze=0x93513b,
  gilt=0xffbf71,cream='#ffda90',violet='#bd96ff',mint='#86ffe0',jade=0x276355;
@@ -143,7 +144,7 @@ function falls(k){
   const y=30-i*15,z=30+8*i;
   s.block(deep,0,(y-pillar)/2,z-5,64-i*3,pillar+y,12);
   s.block(teal,0,y,z-5,65-i*3,2,13);
-  s.block(gilt,0,y-.9,z+1.4,65-i*3,.68,1);
+  s.block(gilt,0,y-.9,z+1.4,65.14-i*3,.68,1);
   for(let j=-2;j<=2;j++){
    const x=j*10.6,c=j%2?'#36afbb':'#49c9c1',bottom=i===2?-pillar:y-14;
    const a=[x-4.8,y+1.2,z-.7],b=[x+4.8,y+1.2,z-.7];
@@ -154,10 +155,12 @@ function falls(k){
    // alternating ribbons of spray where it meets the lower pool.
    for(let n=0;n<6;n++){
     const d=-4.8+1.6*n;
-    const hi=edge(d,y-.25,3),lo=edge(d,bottom,6);
+    // A streak hangs a hand's breadth before its sheet all the way down. With its
+    // upper edge in the sheet, the two flickered through each other on the way in.
+    const hi=edge(d,y-.25,3.06),lo=edge(d,bottom,6);
     const u=.28+.63*((n*7+15+j*2)%9)/8;
-    const tip=edge(d+.6,y-.25+(bottom-y+.25)*u,3.05+3*u);
-    s.face(n%2?'#28799b':'#77ebda',hi,edge(d+1.59,y-.25,3),tip);
+    const tip=edge(d+.6,y-.25+(bottom-y+.25)*u,3.06+3*u);
+    s.face(n%2?'#28799b':'#77ebda',hi,edge(d+1.59,y-.25,3.06),tip);
     s.face(n%2?'#adf6ef':'#69e5e9',lo,edge(d+1.65,bottom,6),
      edge(d+.86,bottom+(n%3+1)*.73,6.13));
    }
@@ -296,10 +299,7 @@ function ridge(k,t){
 export function valley(k,context,m){
  const fields=standField(k,context);
  highlands(k,context,fields);grove(k,context,fields);
- for(const [at,x,h,r] of [[.458,-95,52,19],[.472,101,79,16],[.492,77,44,19],
-  [.516,-78,106,18],[.524,-119,72,20],[.527,52,76,12],[.534,80,119,15],
-  [.551,-68,72,14],[.567,102,88,18],[.58,-100,48,14],[.593,79,62,17],
-  [.64,-112,45,13],[.65,89,64,14]])citadel(k,at,x,h,r);
+ for(const [at,x,h,r] of towers)citadel(k,at,x,h,r);
  const update=[falls(k),gallery(k,context),skimmers(k),wakandaInvasion(k),fields.update,gate(k,context,fields.ground.rock).update];
  return {anchor:ridge(k,m.thanos+.006),glim:fields.glim,update:(time,p)=>{for(const fn of update)fn(time,p)}};
 }
