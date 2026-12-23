@@ -1,5 +1,6 @@
 import {carve} from './doom-cast-forms.mjs';
-import {spearGuard} from './doom-vanguard.mjs';
+import {Vector3} from './three.mjs';
+import {landed,spearGuards} from './doom-vanguard.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {bind} from './vigil-bind.mjs';
@@ -91,6 +92,13 @@ function outrider(k,g,i){
  };
 }
 
+// Three strokes, .43 seconds apart at the pace of the ride.
+const call=.5795,period=.0027;
+function stroke(p){
+ const u=(p-call)/period;
+ return u>=0&&u<3?u%1:0;
+}
+
 function fighter(k,base,col,accent,style,j){
  const royal=style==='royal';
  const g=k.node(base,0,0,0,royal?'Panther leading the defense':'Dora Milaje with spear');
@@ -129,6 +137,7 @@ function fighter(k,base,col,accent,style,j){
  const shade=new Section(),rim=i=>[2.75*Math.cos(i*TAU/10),0,1.9*Math.sin(i*TAU/10)];
  for(let i=0;i<10;i++)shade.face([0x343b2d,0x575f42,0x575f42],[0,0,0],rim(i),rim(i+1));
  const contact=k.actor(base,'Feet on the ridge',0,.018,0,shade);
+ let spear,grip;
  const limbs=sides.map(d=>{
   const leg=k.node(g,d*.36,1.23,0),arm=k.node(g,d*.78,2.67,0);
   const pose=new Section(),action=new Section();
@@ -140,15 +149,18 @@ function fighter(k,base,col,accent,style,j){
   action.block(royal?0x1c1c35:skin,d*.31,-1.16,.49,.37,.42,.42);
   action.face(accent,[d*.18,-.11,.23],[d*.44,-.36,.24],[d*.18,-.41,.38]);
   if(d===1&&style==='guard'){
-   action.beam(0xb87a45,[.29,-2.47,.57],[.29,1.64,.69],.14);
-   spearhead(action,amber,.29,1.91,.70);
+   const shaft=new Section();
+   shaft.beam(0xb87a45,[0,0,0],[0,4.15,0],.14);
+   spearhead(shaft,amber,0,4.42,0);
+   spear=k.actor(g,'The captain’s spear',1.09,0,.49,shaft);
+   grip=new Vector3(.31,-1.16,.49);
   }
   k.faces(arm,action);return [leg,arm];
  });
  bind(k,g);
  return (t,p)=>{
-  const move=ramp(p,.565+j*.0008,.587+j*.001);
-  const step=t*6.5+j*1.62,brace=ramp(p,.583,.590);
+  const move=ramp(p,.565+j*.0008,royal?.587:call);
+  const step=royal?t*6.5:move*TAU*2+1.62,brace=royal?ramp(p,.583,.590):ramp(p,.576,call);
   g.visible=p>=.556&&p<.6285;
   g.position.set((j-1)*6.3-3+3.5*move,.04+.14*Math.abs(Math.sin(step))*(1-brace),-4+j*1.25+9*move);
   contact.visible=g.visible;
@@ -164,28 +176,48 @@ function fighter(k,base,col,accent,style,j){
    limbs[i][1].rotation.x=-.51*phase-(royal?1.26:.58)*brace;
    limbs[i][1].rotation.z=(i?1:-1)*(royal?-.54*brace:.13);
   }
+  if(spear){
+   // Keep the shaft vertical through the fist as the shoulder swings.
+   // At contact the arm hangs straight and the butt is on the deck.
+   const arm=limbs[1][1],u=stroke(p);
+   const lift=ramp(u,0,.36)*(1-ramp(u,.36,landed));
+   const hit=ramp(u,.36,landed)*(1-ramp(u,landed+.06,.94));
+   arm.rotation.x=-.26*(1-hit)-.68*lift+.22*Math.sin(step)*(1-brace);
+   arm.rotation.z=.13*(1-brace);
+   spear.position.copy(grip).applyQuaternion(arm.quaternion).add(arm.position);
+   spear.position.y-=2.67+grip.y+.04/g.scale.y;
+  }
  };
 }
 
 // The same spear, shield and tabard as the vanguard on the next lap.
 // Keep the feet on the ledge as each file advances to the front rank.
-function borderRanks(k,defense){
- return [-1,0,1].map((row,r)=>{
-  const file=new Section();
-  for(let j=0;j<7;j++){
-   const x=(j-3)*4.1+row*1.25,scale=.73+(j+r)%3*.047;
-   spearGuard(file,(a,y,b=0)=>[x+a*scale,y*scale,b+.41*(j%2)],
-    j%2?0x273648:0x422a3b,j%3?0xcf5945:0x289995);
-  }
-  const body=k.actor(defense,'Wakandan spear file',0,0,0,file);
-  body.rotation.y=.13;
-  return (t,p)=>{
-   const advance=ramp(p,.552+r*.004,.585+r*.003);
-   body.position.z=-9+3.7*row+4.3*advance;
-   body.position.x=1.3*advance;
-   body.rotation.x=-.03*Math.sin(t*6+r)*(1-advance);
-  };
+function borderRanks(defense){
+ const file=spearGuards(defense,21,{name:'Wakandan spear file',cloth:[0x422a3b,0x273648],tabards:[0x289995,0xcf5945,0xcf5945]});
+ const yaw=.13,c=Math.cos(yaw),s=Math.sin(yaw);
+ // Front first, also when the lighter quality settings leave out the rear.
+ const posts=Array.from({length:21},(_,i)=>{
+  const j=i%7,r=Math.floor(i/7),row=1-r,x=(j-3)*4.1+row*1.25,z=.41*(j%2);
+  // The back of the ledge tapers away at both ends. Shorten the
+  // approach there so even the trailing heel starts on stone.
+  const steps=r===2?[3,4,5,5,4,3,2][j]:r===1&&j===6?3:5;
+  const scale=(.73+(j+2-r)%3*.047)*6.37/1.8;
+  return {j,scale,walk:file.approach(steps,scale),duration:steps*.004,x:1.3+c*x+s*z,z:-4.7+3.7*row-s*x+c*z,
+   stop:.577+r*.001,delay:.00038+.00024*Math.abs(j-3)+.00019*r};
  });
+ file.at.rotation.y=yaw;
+ return (t,p)=>{
+  file.begin();
+  for(const {j,walk,duration,x,z,scale,stop,delay} of posts){
+   const left=walk*(1-ramp(p,stop-duration,stop));
+   file.at.position.set(x-s*left,0,z-c*left);file.at.scale.setScalar(scale);
+   const u=stroke(p-delay);
+   if(left>0)file.march(j,left);
+   else if(u)file.put(j,'beat',u);
+   else file.put(j,'stand',0,'stand',file.beat('stand',t),ramp(p,call+3*period+delay,call+4*period+delay));
+  }
+  file.end();
+ };
 }
 
 export function wakandaInvasion(k){
@@ -217,8 +249,8 @@ export function wakandaInvasion(k){
  });
  const defense=k.site(.597,-38,-3);
  defense.name='Wakandan defense line'; defense.userData.dynamic=true;landing(k,defense,20);
- const ranks=borderRanks(k,defense);
- bind(k,defense,{skip:o=>!o.isMesh&&o.name!=='Wakandan spear file'});
+ bind(k,defense);
+ const ranks=borderRanks(defense);
  const troops=[
   fighter(k,defense,0x282739,'#ddd4eb','royal',0),
   fighter(k,defense,0xd33229,'#f2b657','guard',1)
@@ -227,6 +259,6 @@ export function wakandaInvasion(k){
   for(const pod of pods)pod(t,p);
   defense.visible=p>=.551&&p<.6285;
   for(const march of troops)march(t,p);
-  for(const rank of ranks)rank(t,p);
+  if(defense.visible)ranks(t,p);
  };
 }
