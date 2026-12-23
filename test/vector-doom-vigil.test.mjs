@@ -268,13 +268,14 @@ test('half of the people we put there are left after the light',t=>{
  assert.equal(alive(clock.at(.7)),after,'nobody goes later, and nobody comes back');
  // One here, one there, over some seconds.
  const times=guard.parts.filter(o=>o.unmade).map(o=>o.unmade).sort((a,b)=>a.at-b.at);
- assert.ok(times[0].at>=clock.at(.628)-1e-6&&times.at(-1).at+times.at(-1).span<=clock.at(.6505),'from '+clock.when(times[0].at)+' to '+clock.when(times.at(-1).at+times.at(-1).span));
+ assert.ok(times[0].at>=clock.at(.640)-1e-6&&times.every(o=>o.at+o.span<=clock.at(.6505)),'the wave follows the cut and clears before the next approach');
  for(let i=0;i+8<times.length;i++)assert.ok(times[i+8].at-times[i].at>.02,'they do not all go at once');
  // What the picture holds agrees with it, on every quality.
  const stage=theatre();
- for(const p of [.6275,.6295,.634,.6395,.642]){
+ for(const p of [.6275,.6295,.634,.6395,.641,.642,.645,.648]){
   stage.show(p);let whole=0,loose=0;stage.group.traverse(o=>{if(o.isInstancedMesh&&shown(o)){if(/^Amberline · (near|mid|far)$/.test(o.name))whole+=o.count;if(/^Dust of the Amberline · (near|mid|far)$/.test(o.name)&&o.geometry.attributes.play)loose+=o.count}});
-  t.diagnostic(`${p}: ${whole} whole, ${loose} coming apart`);if(p>.6295)assert.ok(whole>0&&loose>0,'some go and some stay in the picture at '+p);
+  t.diagnostic(`${p}: ${whole} whole, ${loose} coming apart`);
+  if(p<.640)assert.equal(loose,0);else assert.ok(whole>0&&loose>0,'some go and some stay in the picture at '+p);
  }
 });
 

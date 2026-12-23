@@ -14,7 +14,9 @@ export function watch(stage){
   who.idle(-99,'idle');anchors.push(who);
   return who;
  }
- function lose(one,other,start=.628+next()*.014,span=1.17+next()*.11){
+ // The outlying teams go in short, evenly spaced beats with a little
+ // variation within each beat. The road has its own travelling wave.
+ function lose(one,other,start=.640+((stage.count/2+next())%96)*.000042,span=.76+next()*.08){
   const when=clock.at(start);
   one.unmade={at:when,span};
   // The gun hand drops first. A companion looks back, then reaches
@@ -27,18 +29,14 @@ export function watch(stage){
   else other.act(Math.max(when-.04,snap+.77),'reach',{face,over:.6,rate:1.27,mix:.5});
   one.partner=other;other.partner=one;
  }
- // Keep the first dust in the view as the camera swings back at .638.
- // The stagger is along the road as well as across it. On the narrow
- // lens the next pair enters before the last one leaves.
- for(const [i,[q,x,start]] of [
-  [.647,-19,.635],[.6485,19.2,.6358],[.6507,-20,.6366],[.6522,19.3,.6374],
-  [.6545,-19.2,.6383],[.655,20,.639],[.6573,-20.1,.6401],[.6588,19.1,.641],
-  [.6607,-19.3,.642],[.663,20,.6426]
- ].entries()){
-  const side=Math.sign(x),f=stage.facing(q,x,-143),yaw=stage.facing(q,x,-76);
-  const a=guard(q,x,f,3.75),b=guard(q+(i%3===0?.00087:-.0009),x+side*1.7,yaw,3.35);
+ // Let the rider see both partners after the cut at .638. The nearer
+ // companion stands just outside the line so their silhouettes separate.
+ for(let i=0;i<10;i++){
+  const side=i%2?1:-1,q=.646+i*.0018,x=side*(ground.edge(q)+2.7);
+  const f=stage.facing(q,x,-143),yaw=stage.facing(q,x,-76);
+  const a=guard(q,x,f,4.45),b=guard(q-.001,x+side*1.6,yaw,4.1);
   a.idle(-6,i%3?'search':'point');b.idle(-6,'search');
-  lose(a,b,start,1.18);
+  lose(a,b,.640+i*.00047,.8);
  }
  // A projector with a spotter, and at some sites a second pair arriving
  // from below. Each team faces a separate pocket of descending machines.
