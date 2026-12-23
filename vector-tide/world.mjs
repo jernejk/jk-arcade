@@ -257,8 +257,9 @@ function asphalt(course){
 
 // Where the banking changes, a piece of road is twisted. Its two flat triangles fold it
 // by up to 16 centimetres, and every painted line bends with the fold. From the middle
-// of the road, half of its width and the way each edge runs, light.mjs works out for a
-// pixel where it looks at the road as it was meant. `points` holds a left and a right
+// of the road and half of its width at both ends of the piece, light.mjs works out for a
+// pixel where it looks at the road as it was meant. The way each edge runs, smoothed over
+// two pieces, tells it how the road lies in the light. `points` holds a left and a right
 // point for each of the count+1 cuts across the lap.
 export function laneData(points,count){
  const laneMid=new Float32Array(points.length),laneHalf=new Float32Array(points.length),laneWay=new Float32Array(points.length);
@@ -300,8 +301,8 @@ export function road(scene,c){
   }
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:surface?asphalt(c):null}));
   // The shared shaders in light.mjs treat the deck as a road, not as a sign. A piece of
-  // it covers this much of the picture.
-  if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2),LANE_PIECE:(repeat/count).toFixed(7)}}
+  // it covers this much of the picture, and so does a metre.
+  if(surface){mesh.name='Race deck';mesh.material.defines={RACE_DECK:lookOf(c).deck.toFixed(2),LANE_PIECE:(repeat/count).toFixed(7),LANE_METRE:(repeat/L).toFixed(7)}}
   group.add(mesh);
   return geo.attributes.position;
  }

@@ -186,7 +186,7 @@ Pause, choose **Photo mode** and drag to orbit. Pinch or use the wheel to zoom. 
 
 ## Installation
 
-Play from the link above or install Vector Tide as its own app. In Safari on iPhone, use Share → Add to Home Screen and enable Open as Web App. In a supporting desktop or Android browser, use the install action. Keep the first session online while the worker stores the game and music. Offline play depends on your browser retaining site storage.
+Play from the link above or install Vector Tide as its own app. In Safari on iPhone, use Share → Add to Home Screen and enable Open as Web App. In a supporting desktop or Android browser, use the install action. Keep the first session online while the worker stores the game and music. Offline play depends on your browser retaining site storage. A newer version arrives by itself while you play. The title then shows **Update**, which switches to it, and so does the next visit.
 
 WebGL 2 is required. Display orientation is unrestricted. Set **Extra motion → Reduced** for still water and quieter scenery.
 
@@ -208,6 +208,8 @@ Cities are built from plain coloured faces. A number is a lit colour, a hex stri
 While a menu is up, [backstage.mjs](backstage.mjs) builds the shaders of a race and of whatever a circuit hides until later in the lap, one small step a frame. A race then starts without a wait and nothing stands still when a new thing comes into view. Give things that need different shaders materials of their own, also when one of them is instanced.
 
 [audio.mjs](audio.mjs) mixes music and effects and can make every cue from code. [sounds.mjs](sounds.mjs) puts recordings in their place as soon as they have loaded, and builds the engine from five loops. Highway to Doom keeps the sound of its own score.
+
+[sw.js](sw.js) stores the whole game for offline play. It takes a release only when every file has arrived with the bytes that its inventory names, and a page that is open keeps the files it started with until it is loaded again. If a module gets lost on the way to a page, the page loads itself once more and then offers **Try again**.
 
 From the repository root, regenerate the offline inventory after editing public game files. Run the Node tests and use the same Playwright installation as the launcher tests for browser coverage.
 

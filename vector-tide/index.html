@@ -134,9 +134,27 @@
 </section>
 <div id="pad" hidden></div>
 <div id="toast" role="status"></div>
-<div id="loading"><div class="wordmark">VECTOR <b>TIDE</b></div><div id="engine">Powering up the grid…</div>
+<div id="loading"><div class="wordmark">VECTOR <b>TIDE</b></div><div id="engine" role="status">Powering up the grid…</div>
+ <button type="button" id="retry" hidden onclick="location.reload()">Try again</button>
  <noscript>This game needs JavaScript and WebGL 2.</noscript>
 </div>
+<script>
+// The game is a few hundred modules, and none of them runs when a single one gets lost on
+// the way. This page would power up for ever, so it loads itself once more and then asks.
+(() => {
+  const loading = document.getElementById('loading');
+  let lost = false;
+  addEventListener('error', event => {
+    const file = event.target.src || event.target.href || event.filename || '';
+    if (lost || loading.hidden || !/\.(?:mjs|css)(?:\?|$)/.test(file)) return;
+    lost = true;
+    const came = performance.getEntriesByType('navigation')[0]?.type;
+    if (came && came !== 'reload') return setTimeout(() => location.reload(), 400);
+    document.getElementById('engine').textContent = 'A part of the game did not arrive.';
+    document.getElementById('retry').hidden = false;
+  }, true);
+})();
+</script>
 <script type="module" src="./main.mjs"></script>
 </body>
 </html>

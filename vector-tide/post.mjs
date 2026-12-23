@@ -319,8 +319,7 @@ void main(){
  rehearse(scene,cam){
   if(this.lost||!this.fit())return;
   this.gpu.setRenderTarget(this.corner);
-  this.paint(scene,cam);
-  this.gpu.setRenderTarget(null);
+  try{this.paint(scene,cam)}finally{this.gpu.setRenderTarget(null)}
  }
  free(){
   this.main?.dispose();this.corner?.dispose();

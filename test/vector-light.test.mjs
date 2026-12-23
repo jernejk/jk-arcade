@@ -329,7 +329,9 @@ test('a road that began with a mirror stays dry without it, one that never had a
 
 test('another circuit lets go of the crew of the last one, and with it of the whole old scene',()=>{
  const vis=Object.create(Visuals.prototype),crew={clear(){},traverse(){}};
- Object.assign(vis,{crew,hero:{},objects:[{}],ghost:{},pickups(){},shipRehearsal(){},fx(){},race:{},showID:3});
+ let lamps=4;
+ Object.assign(vis,{crew,hero:{},objects:[{}],ghost:{},pickups(){},shipRehearsal(){},fx:Object.assign(()=>{},{free(){lamps=0}}),race:{},showID:3});
  vis.clear();
+ assert.equal(lamps,0,'its lamps know the ships as well');
  assert.deepEqual([vis.hero,vis.objects,vis.ghost,vis.pickups,vis.shipRehearsal,vis.fx,vis.race,vis.showID],[null,[],null,null,null,null,null,-1]);
 });

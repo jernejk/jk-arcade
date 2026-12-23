@@ -266,8 +266,9 @@ test('a lost graphics context comes back with the same light in '+engine,options
 
 // The title of a circuit in a small picture, for what depends on programs, not on pixels.
 // `rest` leaves it up until everything behind it is ready. The hidden pictures in there are
-// real. The visible ones in between would only take time. `late` drives a lap with the
-// whole field and every power-up, and says what was still built for it.
+// real. The visible ones in between would only take time. `late` drives a lap with every
+// power-up, and says what was still built for it. Without a `rest` before that, a player who
+// starts at once has only the lights on the grid: `hold` says for how many frames they burn.
 const title=`async function title(){
  const [{Visuals},{buildCourse,tracks},{Race,items},{pilots}]=await Promise.all(['render','tracks','race','ships'].map(name=>import('./'+name+'.mjs')));
  const canvas=document.querySelector('canvas');canvas.style.width='240px';canvas.style.height='150px';
@@ -294,8 +295,8 @@ const title=`async function title(){
   renderer.render=render;
   return frames;
  };
- const late=places=>{
-  const known=new Set(renderer.info.programs),race=new Race(course,pilots,{pilot:0}),size=known.size,built=[];
+ const late=async(places,options={},hold=1)=>{
+  const known=new Set(renderer.info.programs),race=new Race(course,pilots,{pilot:0,...options}),size=known.size,built=[];
   const check=when=>{
    for(const program of renderer.info.programs)if(!known.has(program)){
     known.add(program);let who='the finished picture';
@@ -303,7 +304,10 @@ const title=`async function title(){
     built.push(when+': '+who);
    }
   };
-  v.grid(race);v.draw(1/60,'grid',true);check('grid');
+  // Against the clock you race your fastest ghost, here just ahead of you.
+  v.grid(race,options.solo?Array.from({length:900},(_,i)=>[9+i*3,2]):null);
+  for(let i=0;i<hold;i++){v.draw(1/60,'grid',true);if(hold>1)await new Promise(done=>setTimeout(done))}
+  check('grid');
   for(let k=0;k<places;k++){
    race.time=5+k;
    race.racers.forEach((a,i)=>Object.assign(a,{s:course.length*k/places+(i?6+5*i:0),x:i%2?2.6:-2.6,speed:80,boost:k%3?0:.6}));
@@ -322,7 +326,7 @@ test('what a race needs is built while the title is up, and nobody sees it happe
   for(const [id,quality] of [['valley','high'],['cloud','high'],['lagoon','low']]){
    show(id,quality);
    const before=look(),frames=await rest(),after=look();
-   seen.push({id,quality,frames,title:apart(before,after),...late(12)});
+   seen.push({id,quality,frames,title:apart(before,after),...await late(12)});
   }
   return seen;
  },title);
@@ -333,6 +337,24 @@ test('what a race needs is built while the title is up, and nobody sees it happe
  }
  // The field is there from the first circuit on. Low wears other materials.
  assert.ok(seen[1].frames<seen[0].frames/2,JSON.stringify(seen));
+ assert.deepEqual(said,[]);
+});
+
+test('a time trial, a duel and a start without waiting are ready when the lights go out, in '+engine,options,async t=>{
+ const {page,said}=await pose(t);
+ const seen=await page.evaluate(async title=>{
+  const {show,look,rest,late}=await (0,eval)('('+title+')')(),seen={},trial={solo:true,laps:1};
+  // Nobody has seen the title for longer than one frame.
+  show('valley','high');look();seen.race=await late(12,{},110);
+  show('cloud','high');look();seen.trial=await late(12,trial,110);
+  show('lagoon','high');look();await rest();
+  seen.duel=await late(12,{format:'duel',laps:2});seen.ghost=await late(12,trial,60);
+  return seen;
+ },title);
+ t.diagnostic(Object.entries(seen).map(([name,s])=>name+': '+s.known+' programs, '+s.built.length+' more on the grid').join(', '));
+ for(const [name,s] of Object.entries(seen))assert.deepEqual(s.built.filter(what=>!what.startsWith('grid')),[],name);
+ assert.ok(seen.race.built.length>20,'nothing was there when that race began');
+ assert.deepEqual(seen.duel.built,[]);
  assert.deepEqual(said,[]);
 });
 
@@ -351,7 +373,7 @@ test('a context that is lost in the middle of all that begins again, in '+engine
   const restored=event('webglcontextrestored');lose.restoreContext();await restored;
   v.water?.invalidate();
   const back=apart(before,look()),frames=await rest(),after=apart(before,look());
-  return {under,back,frames,after,...late(6)};
+  return {under,back,frames,after,...await late(6)};
  },title);
  if(!seen){t.skip('This browser cannot lose a context on purpose');return}
  assert.ok(seen.under.way,'it was under way '+JSON.stringify(seen));

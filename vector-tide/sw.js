@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '8cd5e4b84c8eb56718c4bf7d'
+const appVersion = '98d2b1de704b341f4cbb3712'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -321,6 +321,323 @@ const appFiles = [
   "world-moon.mjs",
   "world.mjs"
 ]
+const appHashes = {
+  "README.md": "bbc5143332054f72df7943be62fdaeb0",
+  "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
+  "air.mjs": "afb574e69650480e111a044467254fb2",
+  "audio.mjs": "3a67101c3ef4dd9cd22a38110e2acf73",
+  "backstage.mjs": "2d5419733c03c530d5ccd27dcc401706",
+  "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
+  "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
+  "bridge-glow.mjs": "1893ea046d7d4b8b817534484107fdf6",
+  "bridge-shows.mjs": "1dfb897d40538836ed25773e395c1f2f",
+  "cities.mjs": "01149650a307cc69d99ace0af8c3a220",
+  "city-asg-citadel.mjs": "bf98fc52dbb43745c97662cb29c49b29",
+  "city-asg-halls.mjs": "05c7eb4339505d80bf8da4dee3edbe31",
+  "city-asg-life.mjs": "37f4e76436a304f94cf3fe3700300e75",
+  "city-asg-river.mjs": "6a317043d58859488002b89c3f5b0dac",
+  "city-asg-tree.mjs": "0037232d934f3edb36040b67fd85bdaf",
+  "city-asgard.mjs": "e8b337ce09ae35e0642bfb977f8f5e51",
+  "city-atl-canals.mjs": "13f1fc893c6a52c0351cc91c30ff99a5",
+  "city-atl-life.mjs": "72f882b41f0941e7ec133501e638c171",
+  "city-atl-palace.mjs": "1de6ba3d99ad42476cd54815301226d7",
+  "city-atl-rays.mjs": "a109fd0005b14de5bc53a94ff6adc542",
+  "city-atl-reef.mjs": "e25952d8c16f2f81eae3a653f106ea93",
+  "city-atl-ruins.mjs": "28c8ff7a52d64677e5615b4124a216a4",
+  "city-atl-voyage.mjs": "a0d23efa2dbf5abc6141768e8de3e459",
+  "city-atlantis.mjs": "a870cdbe6d3de9b4290f1c0fb8b15f6c",
+  "city-bne-bank.mjs": "0662277ae545cbd9e4943e718498b493",
+  "city-bne-cbd.mjs": "dc30b9173a601d9b2bf89c1b0e135670",
+  "city-bne-detail.mjs": "50a2534bb731bbd83d28bddcfa99b697",
+  "city-bne-gardens.mjs": "9aa379fe911f7e3968aa8569d8072816",
+  "city-bne-point.mjs": "9ca2bef84cbd82f09bffe39dec0328c6",
+  "city-bne-wharves.mjs": "693c71ee9768b1e5d9ff8c05c5e301b1",
+  "city-bridges.mjs": "8e4fb9a82cbc94dda231cc3d0f1af9be",
+  "city-brisbane.mjs": "ed544bb8e244aeeccdb02e568b21b42c",
+  "city-celje-streets.mjs": "4643427074b5190ce72058460f276c8f",
+  "city-celje.mjs": "68ab7c0392ae447fe533d517623ab1ee",
+  "city-chermside-bus.mjs": "38b4e0b333aab3ba4e6beceaeca64a09",
+  "city-chermside-centre.mjs": "e4fc13243d80c3725852e11c8550fd47",
+  "city-chermside-cinema.mjs": "6b5f34385e0366ea670325e8d932d1b9",
+  "city-chermside-park.mjs": "f17aa7a2f0ab40e2ad9d0961379d591f",
+  "city-chermside.mjs": "43debb08137a77fd5aa7608b15c37b71",
+  "city-chongqing.mjs": "0344e8b9d76f869d3ca4ad47b020a790",
+  "city-cq-carp.mjs": "087721d162352806e3ee5a07dd46871e",
+  "city-cq-craft.mjs": "cc8cbb0c18e1b492b69e738f0ee85d75",
+  "city-cq-dragon.mjs": "b572cebbe84f4419bb4aea8c96cdef4d",
+  "city-cq-heights.mjs": "6be2116d090974f88131b37557ede55c",
+  "city-cq-kitchen.mjs": "8b7eca1c0ba243bf28f3886763d8f1b8",
+  "city-cq-silhouette.mjs": "731d133af2468f13e4b79974c170605c",
+  "city-cq-transit.mjs": "6f04e79596f9853cae88a400fa2d8c59",
+  "city-cq-wharves.mjs": "aa796dbd93c462b739691327ab1c1d69",
+  "city-geometry.mjs": "1527026223a66ba961c2b56f8e9d96c8",
+  "city-maribor.mjs": "72eff73c287f6e436311f753becb2abf",
+  "city-mb-campus.mjs": "0db437571e678bcc9910a28bba5b453b",
+  "city-mb-lent.mjs": "276c7e600564e764598272b406188f28",
+  "city-mb-stadium.mjs": "5a7070e31ce933764ffbe7687493523d",
+  "city-mel-arts.mjs": "22418ede605c21c24d4212b0b5df5ac9",
+  "city-mel-banks.mjs": "e896a0e8c93b7718ad59030ffd8b8486",
+  "city-mel-lanes.mjs": "aeaa28913473d4b80438c45b7d89665a",
+  "city-mel-oval.mjs": "4dfd750627374ebfb1a9d645c425b092",
+  "city-mel-square.mjs": "19917f92335e242e39ab571be76d6be0",
+  "city-mel-trams.mjs": "2528c7328e99413f81d9b95df570c08c",
+  "city-mel-yarra.mjs": "c3403490d2c8cfd6dfe9717c4a285aef",
+  "city-melbourne.mjs": "03911bd2c179bc4aba193c19719b595a",
+  "city-myth-gates.mjs": "e85cf0fe3f69034b288c4c4a92e7a336",
+  "city-sf-bell.mjs": "0d49a86f9ed6aa1245fd061b4fff9daf",
+  "city-sf-civic.mjs": "93a19c99b520a40e277cca49eb669efe",
+  "city-sf-harbor.mjs": "3c033a35f3797f57fc5b249a05739d63",
+  "city-sf-land.mjs": "b26946ccbe5207e02a267d18953144b5",
+  "city-sf-life.mjs": "a434c4794f342204dd0441e352b19c57",
+  "city-sf-park.mjs": "0f5ed03e631e5d09762bce576a9439df",
+  "city-sf-ridge.mjs": "7962f2e821220965f77befb5be440b32",
+  "city-sf-skyline.mjs": "51962e2e8ae3790c1febe1e3ef9f49a9",
+  "city-sf.mjs": "603b0aaa6052e7a8739e5d49d9d1758e",
+  "city-signs.mjs": "25e5fe81ff4865e79847efe58d7fe0b1",
+  "city-skyline.mjs": "37b1e5412a2ac0caeda61042855a0a31",
+  "city-syd-bridge.mjs": "c7635204a29263d3fc5692581e3093a0",
+  "city-syd-coast.mjs": "afb2d57f1aed88ba1d787a02134a4802",
+  "city-syd-fair.mjs": "39fe339a79bd1e60d094283e4f51009a",
+  "city-syd-garden.mjs": "080aefe5e1507e580f71a7667829a161",
+  "city-syd-land.mjs": "5924a09728290fb179d2975dbd39a680",
+  "city-syd-rocks.mjs": "344520fcdb4a183e2051c111a1edee73",
+  "city-syd-skyline.mjs": "2429b7d09b20c7731e93983bc42c6199",
+  "city-syd-surf.mjs": "3ca4db8d1322af15fa85a333c1518ac6",
+  "city-syd-water.mjs": "13f5726d1433fa73af15e2c4cd3f36ab",
+  "city-sydney.mjs": "c55561e4cd9c146a8db75dba4832e143",
+  "city-tokyo.mjs": "2824850076f39b7f8c9367330fdd4267",
+  "city-valley-air.mjs": "890c951878ca0e4760bbe4705dd0d337",
+  "city-valley-airfield.mjs": "9f71805e154f83af97783db57af33dfc",
+  "city-valley-bites.mjs": "3a1b2d44f43f1cf988e8dd978e58aebc",
+  "city-valley-bots.mjs": "5d6be80b296edfb6bf69b967956eaaa7",
+  "city-valley-disco.mjs": "45fcdcbf9cb772ee27e7ed8ee95be696",
+  "city-valley-folk.mjs": "94859779512a7492dbf81c31275903e0",
+  "city-valley-gateway.mjs": "00fa5368671b67acdb621c101182a30a",
+  "city-valley-kit.mjs": "c2dfb0d248ad28cdb1e14423117e10c2",
+  "city-valley-machines.mjs": "e877bbf308015328c32dc36a14126439",
+  "city-valley-neon.mjs": "5010d15b69549712f0473b74bc4f3f0f",
+  "city-valley-port.mjs": "dd81d001f8f45521fd9ecbe76cb5e9cf",
+  "city-valley-return.mjs": "063032b42ee6cd5e9293e9da2f625e49",
+  "city-valley-screens.mjs": "51ffe24743fb3a23113ab1f90173024f",
+  "city-valley-shops.mjs": "2b8f188a7e50543fe5bc2ccafe7d8a89",
+  "city-valley-skyline.mjs": "0241836de7a9f9c0a1067737206d4eb8",
+  "city-valley-strip.mjs": "93a3a9870fe1403c480bf4d1dac9ef34",
+  "city-valley-works.mjs": "9b8c0e5e17e1e85c29ad4877122b7335",
+  "city-valley.mjs": "deb5d6b3d16510d860447d2d17afff24",
+  "city-wak-falls.mjs": "66d36f00d2745551847894af0ea1f5d7",
+  "city-wak-gardens.mjs": "f3d0881c889dea41f3963574267a9151",
+  "city-wak-land.mjs": "b55a72d73bc8adff879b00a96e452b50",
+  "city-wak-towers.mjs": "f780cc4f1855f9bcf45a6bd9cc93f94b",
+  "city-wak-wild.mjs": "5852b816a9ca55b5a8a5d2ccb77b0886",
+  "city-wakanda.mjs": "be53704c5a3e9ae8327b2014790e91cb",
+  "clock-district.mjs": "a762aca3daf294fb2e3ce11349e9063f",
+  "clock-fair.mjs": "0524c743078de4f8fe2bc779952a15ea",
+  "clock-gates.mjs": "82be8853e28157e35a07d88b912cf5d4",
+  "clock-skyline.mjs": "ac730194c58e06ef0765fef974493f1d",
+  "clock-stops.mjs": "89df10ed485e8ab4fe7512b23128edde",
+  "clock.mjs": "ea7ed57531c639a111cab78c7c8f971c",
+  "clouds.mjs": "59308359094a21eac05f429ca5fb630a",
+  "controls.css": "f20902cc11c63cd09d3291e838c3cdde",
+  "controls.mjs": "339596029f5e5e3ffb4bc0a7b97f4031",
+  "crowd.mjs": "f754066e1ecb4a37711002dc4c944e12",
+  "doom-ascent.mjs": "fbd1f54600208c9234bc2044241a19f2",
+  "doom-battleworld-assembly.mjs": "5b287d12e8ea3ba1bd8d99ec900c5c66",
+  "doom-cast-forms.mjs": "ef9ff8d8990fce9e245f5c6d85b12c79",
+  "doom-cast-slab.mjs": "92854c1f0b00847a3043329941c56069",
+  "doom-cavern.mjs": "179a5319adde087965abb94197f2c5c7",
+  "doom-characters.mjs": "a360943fb1b19cfe48b72a70ed0bdcdc",
+  "doom-detour.mjs": "25cedd1cfa3044eda64d8785b8417b42",
+  "doom-distant-battle.mjs": "7d3cfa9843dca99726b7e0844dc622bb",
+  "doom-drive.mjs": "4055b678dceb8553417ec71cda79ad5b",
+  "doom-effects.mjs": "46d595dafca3c0bf481e4f9b9d6721ce",
+  "doom-endgame.mjs": "ebcf6756c9ca7bce5cbc6c0c23b76fb3",
+  "doom-enemy-wave.mjs": "e4208f316349c8c43050656101c279c8",
+  "doom-funeral.mjs": "b61cec4f9bc7accb071a22205dba615b",
+  "doom-heist-flight.mjs": "999234cdabc8973f8604849571918992",
+  "doom-heist.mjs": "5e50ff5f9c8a9de3c5c807954de06ba2",
+  "doom-hydra.mjs": "667c01f34d6d2bb44a2d9c647d662b0b",
+  "doom-lap2.mjs": "8ce5944488cb231ece372062d3838059",
+  "doom-lap3.mjs": "83d22ebe2506cba41cdbc420af487471",
+  "doom-loki-tree.mjs": "dd7e622d31b9482e9153d250508cdfde",
+  "doom-manhattan.mjs": "3fc18cbbf1084facebbd6d817f087ada",
+  "doom-orchestra.mjs": "7985bd6664f42ea8a68ecd316063caa7",
+  "doom-patrol.mjs": "3bd892dd24b7c035d60e0623576ade6a",
+  "doom-restoration.mjs": "84d15e715df48ce77cfd59db8e4f6d0a",
+  "doom-return.mjs": "d9ff29c62b47b0e735b8a3b580c120fa",
+  "doom-score.mjs": "a90391532ebff35372927e00e829306f",
+  "doom-spoiler-throne.mjs": "92e08aa06f80a87472221b3ad98b4b44",
+  "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
+  "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
+  "doom-throne-finale.mjs": "78b72bd7f9f619102f10a356a2e717a7",
+  "doom-valley.mjs": "ec612cb6cce534e7516e8c3865d1dd71",
+  "doom-van.mjs": "1fe06b8e933630d957cebf8d47e492bb",
+  "doom-vanguard.mjs": "b551c4e488e9c21cbda61b6010364b08",
+  "doom-visit.mjs": "4823d648fec63618526c285cd8519cd4",
+  "doom-wakanda-invasion.mjs": "70f7173372a3efe75e2435f236349cf8",
+  "doom-wayside.mjs": "ef52834b61e9dbb6e2566a01c169618b",
+  "doom-weather.mjs": "8a216f2a34a535aef7f90c1e81a986c7",
+  "exo-2-LICENSE.txt": "7644b74e07215f62af4ebbfcf2b0f06a",
+  "exo-2.woff2": "26a4dc84a13ae17366fcd188e354530d",
+  "fans.mjs": "f214f43b2542dcc8d26a1307dbdbcb12",
+  "festival-bne-lights.mjs": "4e77296afd6213136c5c1c3334764b64",
+  "festival-brisbane.mjs": "c994bb89f6556da1bd6a92aad1cb5a04",
+  "festival-celje.mjs": "4bc5328f08f347767dfe635253802b3a",
+  "festival-coast.mjs": "9b677b30a9b66b7e7d7a174ab47ab73a",
+  "festival-maribor.mjs": "8be9e1c97d586359822d31c0abcf30f0",
+  "festival-mb-band.mjs": "1fd6127eaa60c93b148daf74e646c684",
+  "festival-mb-parade.mjs": "b1b870ac42b16ddb386aea18334ace86",
+  "festival-mb-sky.mjs": "cab45536ce0b3267d62b35b5d8dac486",
+  "festival-myth.mjs": "c48553703b9d535ed092c42abadc2d18",
+  "festival-shows.mjs": "cff63ac7f1a41f1e353e7328780af7eb",
+  "festival-wakanda.mjs": "794ff9bb2320051bd765ac89c2cc6550",
+  "festival.css": "38c59399d1f95ed8ce0fdd1267e12747",
+  "festival.mjs": "5f7a2a82c240a18ce5e9c28a8a97dc61",
+  "future-circuit.mjs": "4856545d4ae33e3c374960f8345881b9",
+  "future-cloud.mjs": "cca9617824042a4ce42bc2f40d3f119b",
+  "future-forms.mjs": "b344f711c3a89dddd163eba00e94f2cf",
+  "future-haven.mjs": "fc6ae7a37942777a92cfea76d486867e",
+  "future-nexus.mjs": "9973f13a434bf0186b0951cf933d563d",
+  "future-prism.mjs": "0c00d4a659ce344e16c2628f70f27f4b",
+  "future.mjs": "40c340210d3e422bc1f8dabfbf28767e",
+  "fx-batch.mjs": "0c1c6b7306b6052de5cf6d2743100608",
+  "fx-catch.mjs": "67934b5c16ff6b57fb93e7749a45a405",
+  "fx-cords.mjs": "f323e98a1c48f525603318cd972af8ff",
+  "fx-darts.mjs": "1c59db3beaaec3a1e021fdde5d80c2ad",
+  "fx-engine.mjs": "16f3ab95cfa17754c167d34ecc69881a",
+  "fx-finish.mjs": "ec221cce67dfa045a16ff1141afe6c0a",
+  "fx-gates.mjs": "24b5ffdae33055c5dfb6f6ed2d283bc3",
+  "fx-launch.mjs": "31e5dd2328c3cdf6c450c58ecd0d9626",
+  "fx-light.mjs": "51928c867109346223eca2a565be5352",
+  "fx-ribbons.mjs": "f7a728b3c2dae5a38a492b21565a1fb8",
+  "fx-rings.mjs": "4654d9aebc89f4415111c5cd3c236201",
+  "fx-ripple.mjs": "0763db4a643151142bca48d3353726ca",
+  "fx-road.mjs": "6861c7cd7e941a2f9f14d87023e2986e",
+  "fx-shells.mjs": "0783d067c720b2cb15b98fcb318246e0",
+  "fx-sparks.mjs": "eda5d06be197f0ff949c598f0257d0d6",
+  "fx-speed.mjs": "abb61a98825764145ab0aaa7bfc7581a",
+  "fx.mjs": "3aa223d41c7cbb3da74900d204f85349",
+  "grade.mjs": "401e07781e0badb947a18b8351888558",
+  "guide.css": "22a347dffd66d802da36f707744f8797",
+  "hitchhiker.mjs": "dc5ec317c0757bb33e38222ec581c205",
+  "hologram.mjs": "136986266cc9767cfb50cf89afb5a316",
+  "icons/icon-180.png": "145fd257e8ec15e6b6b655686778d09c",
+  "icons/icon-192.png": "84777f58cff90aa2b670751ceeac90e1",
+  "icons/icon-48.png": "6faf5af0cb04d5c10d5aded2d5e9e8af",
+  "icons/icon-512.png": "2283d884b82c5b1e6b3f9d522a315488",
+  "icons/icon.svg": "33c24dc205df72df628f2b43b3dde86e",
+  "icons/maskable-192.png": "35ff333418fa68815290da274cf69cbe",
+  "icons/maskable-512.png": "c6c098aac92591f3f4abeec77da53f57",
+  "index.html": "a3bafb45ea8adc6d8d2d7ee2eac95fe8",
+  "install.mjs": "c9a27a2dec50ca4f5251512244efc8b2",
+  "instruments.mjs": "f4873ec9800258b93b1a9f6e56be280f",
+  "item-fx.mjs": "dbb50ffef98f6f226db351cb7499493e",
+  "jets.mjs": "c8e5374345b29a72871e05db17b3a0b0",
+  "lens.mjs": "5c990f086303366c2f29e5824d5bce38",
+  "light.mjs": "d219030aab179a2bfae07195b8c4abf2",
+  "living.mjs": "c6aca722521ceaff58cf88c730677c9f",
+  "looks.mjs": "fadaffb778c17d1ab58a811433cdab6d",
+  "main.mjs": "fdbd64513fb8951e18089c04181d5209",
+  "manifest.webmanifest": "849180719a420deea2764ae6b076c895",
+  "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
+  "merge.mjs": "87c16b0774469b692a516385faee1150",
+  "mirror.mjs": "8dc1e601ff330746e26cac5a99de215a",
+  "molten.mjs": "a0f476ee7c39b8ce58b7e8b4acc83c44",
+  "moon-court.mjs": "e06936b8d4eeceeb34498b3f9ddaaca0",
+  "moon-forms.mjs": "6c7060f4080a44241f416ee177643efb",
+  "moon-gardens.mjs": "c1623858067c0b1fbb61c8e8510f94f7",
+  "moon-post.mjs": "7843bc439003ac1a4bca540229835ee6",
+  "music/ALPINE.md": "841e9e5686b961ee63dd4db2656ebec8",
+  "music/MUSIC.md": "7cbc59f0fa91280bb9586479e1066d36",
+  "music/OPEN-MUSIC.md": "efa911c80f49b1515426fad66be35ae0",
+  "music/PACIFIC.md": "624f7874765d40a9a66b6a1f6c8c417d",
+  "music/SECOND-SET.md": "a17de4ab5cd985bdf6b2fb6a95b0ed6f",
+  "myth-sky.mjs": "b664803efd4848579d46f4115f3b4251",
+  "neon-light.mjs": "bd0f7899227dd33b8f0efbd86a2775cf",
+  "night-air.mjs": "2bf8bf4b2f6fe75604a6e5ef4bb21973",
+  "nights.mjs": "af666a831c9a9a81cc168131e3b529fb",
+  "people.mjs": "69227c7358bfea5d31ab0c931fad8b21",
+  "photo.css": "e242d27f717586f4877adec07ddff242",
+  "photo.mjs": "ebe99be53ebedfd4bcc55c7e07c77640",
+  "picker.css": "45d78a6707ae9b677e147304ffebb37c",
+  "picker.mjs": "c6495f8bc9ba7412de9ca89e2840817f",
+  "pickups.mjs": "600aea9078afb91aca4c0332aff915ac",
+  "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
+  "plasma.mjs": "b8002297c221cf0020894811aac6ec43",
+  "post.mjs": "69e010ed49b068d71f630e1071e2e120",
+  "postcard.mjs": "8742e6f99bd4f109d51d72139ddf83f8",
+  "power.mjs": "8bf1a95cf5e22ba5b57bc7687db2b472",
+  "race.mjs": "85fdf751770e1db6d31dec90d478537e",
+  "radio.mjs": "e7904c1914ad403c9ef0d86b5ea32a28",
+  "relay-arches.mjs": "cb51f579058573b03fdde1037f779727",
+  "relay-ui.mjs": "f6e4ad6c6afbc406932d3d2f52353bd6",
+  "relay.mjs": "82969fd22c1f726cf4031980e25b2e8e",
+  "render.mjs": "ce2883f8644a2b360f65a79e9949f42a",
+  "river-brisbane.mjs": "2f0a5fbb04631ef9be87638a89c10e5d",
+  "river-slovenia.mjs": "9895adb0dff8c143c161f2f24939b93d",
+  "river-tokyo.mjs": "c14e3907728d1c9795b131c07b952ac7",
+  "river-wild.mjs": "3375a051cc02aec06142a77eeffe14d3",
+  "route-asgard.mjs": "50e4585673ae42f32fa8d0f25a0278e1",
+  "route-atlantis.mjs": "e00dad77a90b4109f3b66f4395d3e1cd",
+  "route-chongqing.mjs": "9a4634e6802e438e3aa2016b26a6cadc",
+  "route-doom.mjs": "2fed9736d0e42f44c367593414dbbbf8",
+  "route-melbourne.mjs": "ae91ba79976849a3e4df34e92e1458ba",
+  "route-moon.mjs": "e814f733baa2ec53debd21b068fbcea9",
+  "route-sf.mjs": "3aa6a8b0fada51b7283c1192aa217a87",
+  "route-sydney.mjs": "6e6e3689e80487408414c26d4c1557fd",
+  "route-wakanda.mjs": "8162839e0f5636468c80896999b3056d",
+  "shade.mjs": "56c580782ae4bd0975caa14fb2dec162",
+  "shell.mjs": "2f26bc26f4a3a2b62b0f84409783d1d4",
+  "shine-faces.mjs": "a870539a3acb59205ac74e94a5ffc2e8",
+  "shine.mjs": "65bfc32cff9b16ff520c069138979b54",
+  "ships.mjs": "235994136838069b09d91e6840e99e22",
+  "sounds.mjs": "24321e83e5a2738dbeb271d0dcff6d68",
+  "sounds/foley.json": "bdb46e17338eb0d3ea26a86e71aa0cbc",
+  "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
+  "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",
+  "spots.mjs": "9b7d69858591934282bd275365f46417",
+  "stands.mjs": "92b06836fc7ae44110f19805cdcb5b18",
+  "start-line.mjs": "7c9afc93309b703ddf084ead1ee974f7",
+  "story-doom.jpg": "059000477c5bb8cea11f85a0b7757d81",
+  "style.css": "3fa5640c183d2a24ab8ef875ca5d8536",
+  "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
+  "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
+  "tour-brisbane.mjs": "22d7c2e6b8f08071a7464da34d80257f",
+  "tour-camera.mjs": "6bf3e74fba212c6bb859e9e86061f1e3",
+  "tour-guide.mjs": "efca1e52d250bfb4c81cbe569a24db16",
+  "tour-horizons.mjs": "4e8c9b55fbac24faffa97cd8b1d226e6",
+  "tour-world.mjs": "b4c6ebfe0302d6e8ae76584463f88164",
+  "tour.css": "9592b35f3f0bf836d8a8f0109a572f75",
+  "tracks.mjs": "f22b850d098d687306177da94aea2d07",
+  "tune.mjs": "515c73fc865470dac0a720d6a61e4728",
+  "unmake.mjs": "338c1de7e52a5c683cea29738047b6b2",
+  "vehicle.mjs": "84a8c8cf177bf9e37d587ae9e7850cf6",
+  "veil.mjs": "5e005b2b60b066b391c83a34f3bf575a",
+  "visit.mjs": "1a054c6c07525e0a3b431681a33b4dc6",
+  "wakes.mjs": "fceb945933d7e9f8d7d65b8643133ffa",
+  "war-beasts.mjs": "4e150d18f7a282e24ebde6b4cd208908",
+  "war-cast.mjs": "a2994a3eac234eb4b64dc3dcd00600ec",
+  "war-drill.mjs": "38d206da0395fb151c662d668afdc073",
+  "war-effects.mjs": "a305614bc99ed8db90231a43c0caeac3",
+  "war-field.mjs": "470ea5955007ae6bb82d4bb29648ca78",
+  "war-ground.mjs": "f486977a81d1de12aa144547f0a0db5d",
+  "war-horizon.mjs": "d4ff300fdb59eeb8c2f21b54ba1bcddd",
+  "war-litter.mjs": "417da5ca9bb75e951823ede052c489dc",
+  "war-rig.mjs": "70db3e448706bb52a0525a7f41902990",
+  "war-scenes.mjs": "d1deed0d56ec06e9e86dfb8b0b967551",
+  "war.mjs": "175ad2ee8078645d1bf6a837636dd93f",
+  "water.mjs": "1243a49f4cacd08ae80d74369f893345",
+  "wet.mjs": "74948aeae3f831f2e10a0ca082ff4eb1",
+  "wild-canyon.mjs": "58b19614c6a1f2c40736d991b09027e1",
+  "wild-forge.mjs": "ab4bab356355b7e8958ae50024a436b7",
+  "wild-frost.mjs": "eaf4da24dbee171fd9ed7ef54fd24e40",
+  "wild-lagoon.mjs": "4ff7b0bfa8e049498483cf40a8780ad1",
+  "wild-shapes.mjs": "7a26ea3056cd34b9cdd4db58223fc614",
+  "wild-stone.mjs": "8429341e52e3730434098c87983a2e55",
+  "wild.mjs": "a995e6e8ab8d3362b195f267bccc3fb9",
+  "world-doom.mjs": "391cb5974bb7eaf322876c92fc3c301a",
+  "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
+  "world.mjs": "a148c50d47e8957e649e82b9ad721068"
+}
 const musicVersion = '29068ad4a3ec85db3bfadc2c'
 const musicFiles = [
   "music/asgard.mp3",
@@ -432,51 +749,91 @@ const files = new Map()
 for (const file of appFiles) files.set(new URL(file, scope).href, app)
 for (const file of musicFiles) files.set(new URL(file, scope).href, music)
 const current = new Set(files.values())
+// 'app' or 'music' for a cache of this worker, whichever release it is from.
+const kind = name => name.startsWith(prefix)
+  ? /^(app|music)-[a-f0-9]{24}$/.exec(name.slice(prefix.length))?.[1] : undefined
 
-// Changes to one arrangement should not cost a phone the whole album.
-// A previous worker knew the digest of its album but not the individual
-// songs, so verify each whole recording against this release before reuse.
-async function reuseTrack(previous, cache, url) {
-  if (!previous || !self.crypto?.subtle) return false
-  const expected = musicHashes[url.slice(scope.length)]
-  let old, data
-  try {
-    old = await caches.match(url, { cacheName: previous, ignoreVary: true })
-    if (!old || old.status !== 200 || !expected) return false
-    data = await old.clone().arrayBuffer()
-  } catch {
-    // A truncated or evicted entry is a cache miss, not an install failure.
-    return false
+// Whether these are the bytes this worker was written with.
+async function genuine(url, response) {
+  const expected = (files.get(url) === music ? musicHashes : appHashes)[url.slice(scope.length)]
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await response.arrayBuffer()))
+  const hex = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
+  return !!expected && hex.startsWith(expected)
+}
+
+// Changes to one scene should not cost a phone the whole game, nor a new
+// arrangement the whole album. What an earlier release left behind counts
+// when every byte of it is the same.
+async function reuse(earlier, cache, url) {
+  for (const cacheName of earlier) {
+    try {
+      const old = await caches.match(url, { cacheName, ignoreVary: true })
+      if (!old || old.status !== 200 || !await genuine(url, old.clone())) continue
+      await cache.put(url, old)
+      return true
+    } catch {
+      // A truncated or evicted entry is a cache miss, not an install failure.
+    }
   }
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
-  if (!digest.every((byte, i) => byte === parseInt(expected.slice(2*i, 2*i+2), 16))) return false
-  await cache.put(url, old)
-  return true
+  return false
+}
+
+// A host that is still taking in a release can hand out files of the one
+// before, and halves of two releases don't fit together. One such file fails
+// the installation: the installed release stays, and the next visit tries again.
+async function download(cache, url) {
+  const response = await fetch(new Request(url, { cache: 'reload', redirect: 'error' }))
+  if (response.status !== 200) throw new Error('No ' + url + ': ' + response.status)
+  if (!await genuine(url, response.clone())) throw new Error('Not of this release: ' + url)
+  await cache.put(url, response)
+}
+
+async function each(list, work) {
+  const queue = [...list]
+  const lane = async () => {
+    try {
+      while (queue.length) await work(queue.shift())
+    } catch (error) {
+      queue.length = 0
+      throw error
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, lane))
+}
+
+async function missing(name) {
+  const stored = new Set((await (await caches.open(name)).keys()).map(request => request.url))
+  return [...files.keys()].filter(url => files.get(url) === name && !stored.has(url))
+}
+
+// Fetch whole tracks, never the partial responses a media element may already
+// have requested.
+async function stock(name, existing) {
+  const earlier = existing.filter(other => other !== name && kind(other) === kind(name))
+  // When an installation is cut short in a private window, WebKit forgets the
+  // files it had stored, and later hides new ones of the same names. A cache
+  // that is not whole by the end is made once more from the beginning.
+  for (let turn = 0; turn < 2; turn++) {
+    const cache = await caches.open(name)
+    await each(await missing(name), async url => {
+      if (!await reuse(earlier, cache, url)) await download(cache, url)
+    })
+    if (!(await missing(name)).length) return
+    await caches.delete(name)
+  }
+  throw new Error('This storage loses files')
 }
 
 async function precache() {
   if (!appFiles.includes('index.html')) throw new Error('Missing Vector Tide entry point')
-  const existing = await caches.keys()
-  const previous = existing.find(name => name !== music && name.startsWith(prefix)
-    && /^music-[a-f0-9]{24}$/.test(name.slice(prefix.length)))
+  const existing = await caches.keys(), begun = []
+  for (const name of current) if ((await missing(name)).length) begun.push(name)
   try {
-    // A code-only release reuses the soundtrack. Fetch whole tracks, never
-    // the partial responses a media element may already have requested.
-    for (const name of current) {
-      const cache = await caches.open(name)
-      const stored = new Set((await cache.keys()).map(request => request.url))
-      const missing = []
-      for (const [url, owner] of files) {
-        if (owner === name && !stored.has(url)) {
-          if (name === music && await reuseTrack(previous, cache, url)) continue
-          missing.push(new Request(url, { cache: 'reload', redirect: 'error' }))
-        }
-      }
-      if (missing.length) await cache.addAll(missing)
-    }
+    for (const name of begun) await stock(name, existing)
   } catch (error) {
-    // Leave the active release intact even if a new track failed to load.
-    for (const name of current) if (!existing.includes(name)) await caches.delete(name)
+    // Everything that has arrived is of this release, so the next try goes on
+    // from here. Where the room has run out, make some again.
+    if (error?.name === 'QuotaExceededError') for (const name of begun) await caches.delete(name)
     throw error
   }
   await self.skipWaiting()
@@ -484,28 +841,95 @@ async function precache() {
 
 self.addEventListener('install', event => event.waitUntil(precache()))
 
-async function activate() {
+// An open page stays with the release it was loaded from. Most of its modules
+// are in memory by then, and whatever it still loads (a story, say) has to fit
+// them. So the files of an earlier release stay as long as one of its pages is
+// open, with the list of those pages beside them. A reload gets the new one.
+const roll = scope + '?pages'
+let homes // page id → the cache of the earlier release it belongs to
+
+async function pagesOf(name) {
+  const list = await caches.match(roll, { cacheName: name })
+  return list ? list.json().catch(() => []) : []
+}
+
+async function readHomes() {
+  const found = new Map()
   for (const name of await caches.keys()) {
-    if (current.has(name) || !name.startsWith(prefix)) continue
-    if (/^(app|music)-[a-f0-9]{24}$/.test(name.slice(prefix.length))) await caches.delete(name)
+    if (name !== app && kind(name) === 'app') for (const id of await pagesOf(name)) found.set(id, name)
   }
+  return found
+}
+
+async function settle() {
+  const found = await readHomes()
+  const listed = new Set(found.values())
+  // Caches are listed in the order they were made, and an activation leaves
+  // only those with a list beside its own. So the first one without a list is
+  // the release in use until now; others are from installations cut short.
+  const names = (await caches.keys()).filter(name => kind(name) && !current.has(name))
+  const last = names.find(name => kind(name) === 'app' && !listed.has(name))
+  // Back to a release that was here before: its own pages are at home again.
+  const back = new Set(await pagesOf(app))
+  const pages = (await self.clients.matchAll({ type: 'window' })).map(page => page.id)
+    .filter(id => !found.has(id) && !back.has(id))
+  if (last && pages.length) {
+    try {
+      await (await caches.open(last)).put(roll, new Response(JSON.stringify(pages)))
+      for (const id of pages) found.set(id, last)
+      listed.add(last)
+    } catch {
+      // No room for the list: these pages have to live with the new files.
+    }
+  }
+  for (const name of names) if (!listed.has(name)) await caches.delete(name)
+  await (await caches.open(app)).delete(roll)
+  homes = Promise.resolve(found)
+  await tidy()
+}
+
+async function tidy() {
+  const found = await homes
+  const left = new Set(found.values())
+  for (const [id, name] of found) if (await self.clients.get(id)) left.delete(name)
+  for (const name of left) {
+    await caches.delete(name)
+    for (const [id, home] of found) if (home === name) found.delete(id)
+  }
+}
+
+async function activate() {
+  await settle().catch(() => {}) // A storage that fails must not keep the game from starting.
   await self.clients.claim()
 }
 
 self.addEventListener('activate', event => event.waitUntil(activate()))
 
+// A page gets every file in one piece. While an answer is still streaming out of
+// a cache, Chromium drops it when it collects the garbage of the worker. Now and
+// then the game lost some of its modules that way and never started.
+async function whole(hit) {
+  const headers = new Headers(hit.headers)
+  // The cache holds the file unpacked, whatever the host sent.
+  if (headers.has('Content-Encoding')) headers.delete('Content-Length')
+  headers.delete('Content-Encoding')
+  return { headers, body: await hit.blob() }
+}
+
+async function fileResponse(hit) {
+  const { headers, body } = await whole(hit)
+  return new Response(body, { headers })
+}
+
 // WebKit probes the first two bytes, then seeks with single byte ranges.
 // Slice the decoded blob so offsets and lengths describe the actual payload.
 async function audioResponse(hit, range) {
-  const headers = new Headers(hit.headers)
+  const { headers, body } = await whole(hit)
   headers.set('Accept-Ranges', 'bytes')
   headers.set('Content-Type', 'audio/mpeg')
-  if (headers.has('Content-Encoding')) headers.delete('Content-Length')
-  headers.delete('Content-Encoding')
   const match = range && /^bytes=(\d*)-(\d*)$/i.exec(range.trim())
-  if (!match) return new Response(hit.body, { headers })
+  if (!match) return new Response(body, { headers })
 
-  const body = await hit.blob()
   const size = body.size
   const [, first, last] = match
   const start = first ? Number(first) : Math.max(0, size - Number(last))
@@ -520,10 +944,29 @@ async function audioResponse(hit, range) {
   return new Response(body.slice(start, end + 1), { status: 206, headers })
 }
 
-async function serve(request, url, name) {
-  const hit = await caches.match(url, { cacheName: name, ignoreVary: true })
+const met = new Set()
+
+async function homeOf(event) {
+  homes ||= readHomes().catch(() => new Map())
+  const found = await homes, id = event.clientId
+  // A new page often takes the place of an old one: see who is still here.
+  if (found.size && !found.has(id) && !met.has(id)) {
+    met.add(id)
+    await tidy().catch(() => {})
+  }
+  return found.get(id)
+}
+
+async function serve(event, url, name) {
+  const request = event.request
+  if (request.mode !== 'navigate' && name !== music) {
+    const home = await homeOf(event)
+    const kept = home && await caches.match(url, { cacheName: home, ignoreVary: true })
+    if (kept) return fileResponse(kept)
+  }
+  const hit = name && await caches.match(url, { cacheName: name, ignoreVary: true })
   if (!hit) return fetch(request)
-  return name === music ? audioResponse(hit, request.headers.get('Range')) : hit
+  return name === music ? audioResponse(hit, request.headers.get('Range')) : fileResponse(hit)
 }
 
 self.addEventListener('fetch', event => {
@@ -534,5 +977,6 @@ self.addEventListener('fetch', event => {
   url.hash = ''
   if (url.href === scope) url.pathname += 'index.html'
   const name = files.get(url.href)
-  if (name) event.respondWith(serve(request, url.href, name))
+  // A page of an earlier release may want a file that this one no longer has.
+  if (name || request.mode !== 'navigate') event.respondWith(serve(event, url.href, name))
 })

@@ -34,8 +34,11 @@ h1 b{color:var(--aqua);font-weight:900}
 .lead{max-width:33em;margin:0 0 1.6em;font-size:1.12em;color:#e3edfc}
 a{color:inherit;text-underline-offset:.2em}
 a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* A thumb needs 44 pixels, also where the words are smaller. */
+.go a,h3 a{display:inline-flex;align-items:center;min-height:44px}
+.lead a{padding:.7em .4em;margin:0 -.4em}
 .go{display:flex;flex-wrap:wrap;gap:.9rem 1.4rem;align-items:center}
-.play{display:inline-block;padding:.72em 1.7em;border-radius:10px;background:var(--aqua);box-shadow:0 3px 0 #269998;color:#071a28;font:italic 900 1.35rem/1 "Exo 2",sans-serif;text-transform:uppercase;text-decoration:none}
+.play{padding:.72em 1.7em;border-radius:10px;background:var(--aqua);box-shadow:0 3px 0 #269998;color:#071a28;font:italic 900 1.35rem/1 "Exo 2",sans-serif;text-transform:uppercase;text-decoration:none}
 .play:hover{background:#a5ffee}
 h2{margin:0 0 .25rem;font:italic 900 clamp(1.7rem,3vw,2.3rem)/1 "Exo 2",sans-serif;letter-spacing:-.02em}
 h2+p{margin:.4rem 0 1.4rem;color:#bfd7eb}
@@ -49,7 +52,7 @@ h2+p{margin:.4rem 0 1.4rem;color:#bfd7eb}
 .pair i:nth-of-type(2){right:10px;color:var(--aqua)}
 .pair input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .pair:has(input:focus-visible){outline:3px solid #fff;outline-offset:3px}
-h3{margin:.75rem 0 .1rem;font:italic 900 1.4rem/1.15 "Exo 2",sans-serif;letter-spacing:-.01em}
+h3{margin:.25rem 0 -.3rem;font:italic 900 1.4rem/1.15 "Exo 2",sans-serif;letter-spacing:-.01em}
 h3 a{text-decoration-thickness:2px;text-decoration-color:var(--aqua)}
 h3+p{margin:0;color:#bfd7eb;font-size:.95em}
 footer{margin:3.4rem 0 4rem;padding-top:1.1rem;border-top:1px solid var(--line);color:#a8bfd8;font-size:.86rem}
@@ -113,6 +116,9 @@ footer{margin:3.4rem 0 4rem;padding-top:1.1rem;border-top:1px solid var(--line);
 <footer>Version {{commit}}, {{date}}. Free, no ads, no accounts. Highway to Doom is an unofficial fan tribute.</footer>
 </main>
 <script>
+// Whoever has played before starts with the version on their device. Have it
+// fetch the next one while they read.
+navigator.serviceWorker?.getRegistration('vector-tide/').then(game=>game?.update()).catch(()=>{});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 for(const pair of document.querySelectorAll('.pair')){
  // Each pair starts where its best part shows, and comes back there.

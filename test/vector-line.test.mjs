@@ -78,7 +78,8 @@ test('lamps, fans and sparks follow the race, and hold still with Reduce Motion'
   assert.ok(line.sparks.visible&&Math.abs(since.value.x-.4)<1e-9&&since.value.y<0,'fountains, no shells')
   race.time=6;at(5.6,'race');assert.equal(line.sparks.visible,false);assert.equal(uniforms.go.value,0)
   Object.assign(race.me,{lap:2,s:3*course.length-200,speed:80});at(30,'race');assert.equal(line.sparks.visible,false)
-  race.me.s+=140;at(1,'race');at(.2,'race');assert.ok(line.sparks.visible,'the last metres are lit too')
+  while(race.me.s<3*course.length-60)race.tick(null,1/120)
+  at(.2,'race');assert.ok(line.sparks.visible,'the last metres are lit too')
   race.done=true;race.victoryTime=1;at(.3,'finish')
   assert.ok(since.value.y===1&&uniforms.chequer.value===1);assert.ok(line.sparks.material.uniforms.burst.value.every(v=>v.length()>1))
   race.victoryTime=9;at(8,'results');assert.equal(line.sparks.visible,false,'and then it is quiet again')
@@ -104,16 +105,24 @@ test('the last metres burn once, and whoever looks in later sees the same moment
     Object.assign(race.me,{lap:2,speed,s:home-from})
     return race
   }
-  for(const speed of [24,95]){
+  // Slow and getting faster, flat out, and on the brakes. The pilot steers by itself.
+  for(const [speed,input] of [[24,null],[95,null],[95,{steer:0,gas:0,brake:1,drift:false}]]){
     const race=ride(speed,120),{line}=build(course),{since,burst}=line.sparks.material.uniforms,dt=1/60
-    let clock=50,lit=0,was=false,seen=null
+    let clock=50,lit=0,was=false,seen=null,passed=null
     const watch=view=>{line.update(clock+=dt,true,view,race);if(line.sparks.visible&&!was)lit++;was=line.sparks.visible}
-    // By hand, so that the ship keeps its speed.
-    while(home-race.me.s>30){race.me.s+=speed*dt;race.time+=dt;watch('race')}
+    while(home-race.me.s>30){
+      const {s}=race.me,{time}=race
+      race.tick(input&&race.me.speed>30?input:null,dt);watch('race')
+      if(race.me.s>=home-75)passed??=time+dt*(home-75-s)/(race.me.s-s)
+    }
     assert.equal(lit,1,'they burn before the line')
+    assert.ok(Math.abs(race.homeward-passed)<1e-9,'from the moment when 75 metres are left')
+    assert.ok(since.value.x===-1||Math.abs(since.value.x-(race.time-passed))<1e-9)
     const late=build(course).line;late.update(700,true,'race',race)
-    assert.ok(Math.abs(late.sparks.material.uniforms.since.value.x-since.value.x)<.05||since.value.x<0&&late.sparks.material.uniforms.since.value.x<0,'the same age for whoever comes later')
-    // The rest is a real one. The pilot steers by itself.
+    assert.equal(late.sparks.material.uniforms.since.value.x,since.value.x,'the same age for whoever comes later')
+    // A pause: the clock of the picture runs on, the race and its fountains wait.
+    const {x}=since.value;for(let i=0;i<30;i++)watch('race')
+    assert.equal(since.value.x,x)
     for(let i=0;i<600&&!race.done;i++){race.tick(null,dt);watch('race')}
     assert.ok(race.done)
     assert.deepEqual(Object.keys(race.arrival),['s','speed']);assert.ok(race.arrival.s>=home&&race.arrival.s<home+3)
@@ -126,9 +135,11 @@ test('the last metres burn once, and whoever looks in later sees the same moment
     assert.equal(after.sparks.material.uniforms.since.value.y,since.value.y)
   }
   // The next race starts with fountains of its own.
-  const {line}=build(course),first=ride(90,60);line.update(5,true,'race',first);assert.ok(line.sparks.visible)
-  line.update(20,true,'race',first);assert.equal(line.sparks.visible,false)
-  line.update(21,true,'race',ride(90,60));assert.ok(line.sparks.visible)
+  const {line}=build(course),first=ride(90,76),second=ride(90,76)
+  for(const race of [first,second])for(let i=0;i<9;i++)race.tick(null,1/60)
+  line.update(5,true,'race',first);assert.ok(line.sparks.visible)
+  first.time+=4;line.update(9,true,'race',first);assert.equal(line.sparks.visible,false)
+  line.update(10,true,'race',second);assert.ok(line.sparks.visible)
 })
 
 test('shells burst slowly enough for every eye, high above the road ahead of the camera',()=>{

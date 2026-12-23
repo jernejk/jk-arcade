@@ -20,7 +20,18 @@ export async function install() {
   }
 }
 
+// A newer release can arrive while the game is open. This page goes on with
+// the files it started with (see sw.js), and a reload shows the new ones.
+export let renewed = false
+
 if ('serviceWorker' in navigator && window.isSecureContext) {
+  // On a first visit a worker takes over as well, with the release of this page.
+  let own = !navigator.serviceWorker.controller
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (own || renewed) { own = false; return }
+    renewed = true
+    window.dispatchEvent(new CustomEvent('vtrenewed'))
+  })
   navigator.serviceWorker.register(new URL('./sw.js', import.meta.url), {
     scope: new URL('./', import.meta.url),
     updateViaCache: 'none',

@@ -81,6 +81,8 @@ export class Race {
   this.time=0;this.rng=rand(seed);this.plan=plan(course,this.rules.grip);
   this.layout=format==='tour'||this.relay?[]:layout(course).filter(g=>this.boxes||g.type!=='box');
   this.racers=[];this.done=false;this.ladder=[];
+  // When you came to the last 75 m, on the clock of the race.
+  this.homeward=null;
   const ids=pilots.map((_,i)=>i).filter(i=>i!==pilot);
   for(let i=ids.length-1;i>0;i--){const j=Math.floor(this.rng()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
   if(format==='duel'){
@@ -328,11 +330,14 @@ export class Race {
  tick(input,dt=step){
   if(this.done)return;
   this.time+=dt;
+  const from=this.me.s;
   for(const a of this.racers){
    if(a.finish!=null){this.flyby(a,dt);continue}
    const u=a===this.me&&input?input:this.think(a,dt);
    this.update(a,u,dt);
   }
+  const past=this.me.s-this.laps*this.course.length+75;
+  if(past>=0)this.homeward??=this.time-dt*Math.min(1,past/Math.max(.001,this.me.s-from));
   for(let i=0;i<this.racers.length;i++)for(let j=0;j<i;j++) {
    const a=this.racers[i],b=this.racers[j];
    if(a.finish!=null||b.finish!=null)continue;

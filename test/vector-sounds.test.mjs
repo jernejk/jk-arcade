@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync,readdirSync,statSync} from 'node:fs'
+import {createAudio} from '../vector-tide/audio.mjs'
 import {createSounds,recordedCues,recordedFiles} from '../vector-tide/sounds.mjs'
 
 const folder=new URL('../vector-tide/sounds/',import.meta.url),rate=8000
@@ -14,7 +15,7 @@ function studio(){
     const good=(...all)=>{for(const x of all)assert.ok(Number.isFinite(x),'a sound was given '+x)}
     const p={moves:[],cancelScheduledValues:t=>good(t)}
     Object.defineProperty(p,'value',{get:()=>value,set:x=>{good(x);value=x}})
-    for(const name of ['setValueAtTime','linearRampToValueAtTime','setTargetAtTime'])
+    for(const name of ['setValueAtTime','linearRampToValueAtTime','exponentialRampToValueAtTime','setTargetAtTime'])
       p[name]=(x,t,time=.1)=>{good(x,t,time);assert.ok(time>0);value=x;p.moves.push([x,t])}
     return p
   }
@@ -33,6 +34,14 @@ function studio(){
     createGain:()=>node('gain',{gain:param(1)}),
     createBiquadFilter:()=>node('filter',{type:'',frequency:param(350),Q:param(1)}),
     createStereoPanner:()=>node('pan',{pan:param(0)}),
+    createDelay:()=>node('delay',{delayTime:param(0)}),
+    createDynamicsCompressor:()=>node('limiter',Object.fromEntries(['threshold','knee','ratio','attack','release'].map(name=>[name,param(0)]))),
+    createPeriodicWave:()=>({}),
+    createOscillator(){
+      const s=node('source',{frequency:param(440),detune:param(0),setPeriodicWave(){},start(when=0){s.started=when},stop(when){s.stopped=when}})
+      sources.push(s)
+      return s
+    },
     createBufferSource(){
       const s=node('source',{buffer:null,loop:false,playbackRate:param(1),started:null,stopped:null,
         start(when=0,offset=0){assert.ok(Number.isFinite(when)&&offset>=0&&offset<s.buffer.duration);s.started=when;s.offset=offset},
@@ -184,6 +193,44 @@ test('the engine follows the craft and survives whatever the race reports',async
     engine.stop(time);assert.ok(mine.every(s=>s.stopped>time))
   }
   assert.equal(new Set(pitches.map(p=>p.toFixed(3))).size,8,'every ship has a voice of its own')
+})
+
+test('a call that comes in cuts everything off, and nothing of it is heard when the sound returns',async t=>{
+  served(t)
+  for(const recorded of [true,false]){
+    const ctx=Object.assign(studio(),{state:'suspended',destination:{},asked:0,resume:async()=>{ctx.asked++}})
+    const turn=state=>{ctx.state=state;ctx.onstatechange()}
+    // Whether there is a way from here to the speakers.
+    const heard=({to})=>to.some(next=>next===ctx.destination||next.to&&heard(next))
+    globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
+    const sounds=recorded?createSounds():null,audio=createAudio(undefined,undefined,sounds)
+    audio.volumes(0,.7);audio.revive()
+    assert.equal(ctx.onstatechange,undefined,'a touch alone does not start it')
+    audio.unlock();assert.equal(ctx.asked,1);turn('running')
+    while(recorded&&!sounds.running())await new Promise(setImmediate)
+    const race=()=>{
+      for(const key of ['boost','hit','overtake','bump','scrape','shield','gate','pulse','go'])audio.cue(key)
+      audio.update(.05,{speed:1,boost:1})
+      ctx.currentTime+=.5
+    }
+    race()
+    const before=[...ctx.sources]
+    assert.ok(before.length>8&&before.every(heard),before.length+' sounds')
+    // The race goes on in silence. Its clock does, but not that of the sound.
+    turn('interrupted')
+    const {currentTime}=ctx
+    for(let i=0;i<20;i++){race();ctx.currentTime=currentTime}
+    assert.equal(ctx.sources.length,before.length,'nothing waits for the sound to come back')
+    assert.equal(ctx.asked,1);audio.revive();assert.equal(ctx.asked,2,'the next touch asks for it')
+    turn('running');audio.revive();assert.equal(ctx.asked,2)
+    assert.ok(!before.some(heard),'what was cut off stays silent')
+    ctx.currentTime+=1;race()
+    const after=ctx.sources.slice(before.length)
+    assert.ok(after.length>=before.length&&after.every(heard),`${after.length} new sounds find a place, as many as the ${before.length} before`)
+    // A tap in a menu may come first. It is the one that starts the clock.
+    turn('suspended');audio.cue('nav');assert.ok(ctx.sources.length>before.length+after.length)
+    audio.dispose()
+  }
 })
 
 test('a loop comes round without a gap, a bump or a click',async t=>{

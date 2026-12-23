@@ -15,7 +15,7 @@ import { fans } from './fans.mjs'
 import { flareValue } from './tune.mjs'
 import { rand } from './tracks.mjs'
 
-const { abs, min, max, round, floor, sin, cos, exp, atan2, sqrt, PI } = Math
+const { min, max, round, floor, sin, cos, exp, atan2, sqrt, PI } = Math
 const clamp=v=>max(0,min(1,v))
 // Where things sit on the gate, seen from the grid: x to the right, y up, z ahead.
 const board={ half:13.4, low:9.15, high:11.85 }, lampAt=i=>[(i-2)*2.2,13.55], lampSize=.8
@@ -352,13 +352,12 @@ export function startLine(scene,group,course) {
   const crowd=venue.stands.length?fans(node,[{ ...post, at:G(-7.9,12.15,.2) },{ ...post, at:G(7.9,12.15,.2) },...seats],{ ...venue, seed:course.seed, name:'Fans' }):null
   node.add(screen.mesh,fire.mesh);scene.add(node)
   const { uniforms }=screen, L=course.length
-  let shown='', begun=0, last=null, salute=-99, homeward=false, aimed=null
+  let shown='', begun=0, last=null, aimed=null
   return {
     crowd, screen:screen.mesh, sparks:fire.mesh,
     update(clock,motion,view,race) {
       const time=motion?clock:0
       if(view!=='grid'||race!==last)begun=clock
-      if(race!==last) { salute=-99;homeward=false }
       last=race
       const wait=clock-begun, said=announce(course,view,race,motion?floor(clock/6):0), { mode }=said
       const key=said.ahead.text+said.behind.text+mode
@@ -368,11 +367,10 @@ export function startLine(scene,group,course) {
         words.write(said.ahead,said.behind,{ text:mode==='last'||race&&race.me.lap+1===race.laps&&!race.done?`FINAL LAP  ◆  ${name}  ◆  FINAL LAP  ◆  `:`${name}  ◆  VECTOR TIDE  ◆  ${name}  ◆  ` })
       }
       const started=mode==='go', home=mode==='home'
-      if(started&&abs(clock-salute-race.time)>.1)salute=clock-race.time
-      // The last metres lead between the fountains. They burn once, however long the ship
-      // takes, and whoever looks in later sees them as old as they would be by then.
-      const left=mode==='last'?race.laps*L-race.me.s:Infinity
-      if(left<75&&!homeward) { homeward=true;salute=clock-(75-left)/max(5,race.me.speed) }
+      // The fountains burn when the race starts, and once more when the ship comes home.
+      // The race knows when that was: they wait while it is paused, and whoever only looks
+      // in now sees them as old as everybody else.
+      const lit=!race||mode==='calm'?-1:race.homeward!=null?race.time+(race.victoryTime||0)-race.homeward:started?race.time:-1
       if(home&&aimed!==race) { aimed=race;fire.aim(race.arrival??race.me) }
       uniforms.time.value=time
       uniforms.armed.value=mode==='grid'?motion?min(5,floor((wait-.2)/.6)+1):5:0
@@ -382,7 +380,7 @@ export function startLine(scene,group,course) {
       // On the title screen the words stand right behind the name of the game.
       uniforms.voice.value=view==='home'||view==='pilot'?.14:1
       uniforms.sweep.value=motion?clock%5/5*1.9-.4:-1
-      fire.set(motion&&race&&clock-salute<3?clock-salute:-1,motion&&home&&race.victoryTime<7.5?race.victoryTime:-1)
+      fire.set(motion&&lit<3?lit:-1,motion&&home&&race.victoryTime<7.5?race.victoryTime:-1)
       if(!crowd)return
       // Everyone looks at the ship. On the title screen it hovers just past the line.
       let ship=-9999, mood=.24, joy=0

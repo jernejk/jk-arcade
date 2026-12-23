@@ -121,8 +121,7 @@ export class Shade{
  // Draw with shadows of this depth, and leave none behind for other pictures.
  with(scene,strength,draw){
   this.scene=scene;light[SHADE]=strength;
-  draw();
-  this.scene=null;light[SHADE]=0;
+  try{draw()}finally{this.scene=null;light[SHADE]=0}
  }
  // Whether there are maps at the moment.
  get on(){return !!this.near.target}

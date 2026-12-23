@@ -256,6 +256,22 @@ const fragmentShader=`${glaze}
 const corners=[[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]
 const sides=[0,2,1,0,3,2, 4,5,6,4,6,7, 0,1,5,0,5,4, 3,7,6,3,6,2, 1,2,6,1,6,5, 0,4,7,0,7,3]
 
+// The shader lets a flame grow and lean, so Three cannot tell how far it reaches. This
+// is as far as one ever gets: flat out, in a hard turn, on its deepest breath, with a
+// fireball torn off, at the peak of the hardest kick. That one goes past a boost of 1.
+export const fiercest=1.45
+function bounds(jets,index) {
+  const p=plumes[index],{length,girth}=steady(index,(tau/4-index*1.7)/(p.rate*tau),1,fiercest)
+  const box=new T.Box3(),at=new T.Vector3()
+  for (const {x,y,z,w,r} of jets) {
+    const port=Math.sqrt(w*r),ball=2.5*port,lamp=4.3*port+.16
+    const wide=Math.max(lamp,Math.max(w*girth*1.55,ball)+p.wave[0]+.35*.85+.04+.85)
+    const high=Math.max(lamp,Math.max(r*girth*1.55,ball)+p.wave[1]+.35*.10+.04+.10)
+    box.expandByPoint(at.set(x-wide,y-high,z-lamp)).expandByPoint(at.set(x+wide,y+high,z+Math.max(length,7+1.4*ball)))
+  }
+  return box.getBoundingSphere(new T.Sphere())
+}
+
 // `jets` lists the ports of one ship: centre x, y, z and half sizes w and r.
 export function plasma(jets,index) {
   const p=plumes[index]
@@ -274,8 +290,7 @@ export function plasma(jets,index) {
   geo.setAttribute('port',new T.Float32BufferAttribute(port,4))
   geo.setAttribute('bore',new T.Float32BufferAttribute(bore,3))
   geo.setIndex(ids)
-  // The hull grows in the shader: leave room for a boosted flame that leans.
-  geo.boundingSphere=new T.Sphere(new T.Vector3(0,0,5),7.5)
+  geo.boundingSphere=bounds(jets,index)
   const size=Math.sqrt(jets[0].w*jets[0].r)
   const color=hex=>new T.Color(hex).convertLinearToSRGB() // display values, see the shader
   const u={

@@ -316,7 +316,7 @@ export function createFX(crew,race) {
   }
 
   // --- Wall and knocks --------------------------------------------------------
-  const {screen}=Object.assign(draw,{screen:{rush:0,shock:0,x:0,y:0}})
+  const {screen}=Object.assign(draw,{screen:{rush:0,shock:0,x:0,y:0},free:lamp.free})
   let shockAt=-9
   const shockFrom=new V()
   function scrape(d,a,now,passed,dist,nose) {

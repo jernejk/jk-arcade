@@ -152,6 +152,7 @@ export class Visuals {
  // Let go of everybody in the crew. One ship that is still held here would keep
  // its parents in memory as well, and those are the whole scene.
  forget(){
+  this.fx?.free();
   this.showID=-1;this.objects=[];
   this.race=this.fx=this.hero=this.ghost=this.pickups=this.shipRehearsal=null;
  }

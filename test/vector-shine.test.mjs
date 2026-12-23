@@ -122,76 +122,93 @@ test('a sign lights the street in its own colour and paint gives no light at all
 
 // onRoad() of light.mjs in plain numbers: from a point on the flat triangle to the point
 // of the twisted road behind or in front of it, seen from the eye at the origin. `lane` is
-// how far across the point is, and how far along its piece.
+// how far across the point is, and how far along its piece. `run` and `turn` are what the
+// shader reads from the pixels next to this one, `piece` is the length of a piece.
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},kept=(x,most)=>Math.max(-most,Math.min(most,x))
-function onRoad([x,y],{at,mid,half,way}){
-  const off=at.clone().sub(mid).addScaledVector(half,1-2*x),side=way.clone().cross(at),height=half.dot(side),clear=smooth(4,40,Math.abs(height))
-  if(clear<=0)return [x,y]
-  const go=[off.dot(side)*.5/height,off.dot(at.clone().cross(half))/height]
-  return [x+kept(go[0],.08)*clear,y+kept(go[1],1)*clear]
+const wide=({half,run,turn},go=0)=>half.clone().addScaledVector(turn,go)
+function onRoad([x,y],point,piece){
+  const {at,mid,run,turn}=point;let gx=0,gy=0,clear=0
+  for(let i=0;i<2;i++){
+    const X=(x+gx)*2-1,across=wide(point,gy),off=at.clone().sub(mid).addScaledVector(run,-gy).addScaledVector(across,-X),side=run.clone().addScaledVector(turn,X).cross(at)
+    let height=across.dot(side)
+    if(i===0)clear=smooth(4,40,Math.abs(height))
+    height=height<0?Math.min(height,-4):Math.max(height,4)
+    gx=kept(gx+off.dot(side)*.5/height,.08);gy=kept(gy+off.dot(at.clone().cross(across))/height,1)
+  }
+  return [x+gx*clear,y+gy*run.length()/piece*clear]
 }
-test('a painted lane runs straight over a road whose banking changes, from above, from below and at its own level',()=>{
-  const c=course('circuit'),count=Math.ceil(c.length/3.1),points=[]
-  for(let i=0;i<=count;i++){
-    const f=c.at(i*c.length/count)
-    for(const side of [-1,1])points.push(...f.p.clone().addScaledVector(f.right,side*f.width/2).toArray())
-  }
-  const lanes=laneData(points,count),v=(list,i)=>new T.Vector3().fromArray(list,i*3)
-  const mixed=(list,[a,b,d],[i,j,k])=>v(list,i).multiplyScalar(a).addScaledVector(v(list,j),b).addScaledVector(v(list,k),d)
-  // One point of one triangle of piece i, as the shader gets it for an eye at `eye`.
-  const seen=(i,corners,part,eye)=>({
-    lane:[corners.reduce((sum,k,j)=>sum+part[j]*(k%2),0),corners.reduce((sum,k,j)=>sum+part[j]*(k>=2*i?1:0),0)],
-    at:mixed(points,part,corners).sub(eye),mid:mixed(lanes.laneMid,part,corners).sub(eye),half:mixed(lanes.laneHalf,part,corners),way:mixed(lanes.laneWay,part,corners)
-  })
-  const height=({at,half,way})=>half.dot(way.clone().cross(at)),triangles=i=>[[2*i-2,2*i-1,2*i],[2*i,2*i-1,2*i+1]]
-  // Where the line of sight really meets the twisted piece.
-  function truth(i,{at},eye,[x,y]){
-    const [a,b,d,e]=[2*i-2,2*i-1,2*i,2*i+1].map(k=>v(points,k).sub(eye)),across=b.clone().sub(a),along=d.clone().sub(a),twist=e.clone().sub(d).sub(across)
-    let far=1
-    for(let k=0;k<12;k++){
-      const miss=a.clone().addScaledVector(across,x).addScaledVector(along,y).addScaledVector(twist,x*y).addScaledVector(at,-far)
-      if(miss.length()<1e-7)return [x,y]
-      const dx=across.clone().addScaledVector(twist,y),dy=along.clone().addScaledVector(twist,x)
-      const step=miss.applyMatrix3(new T.Matrix3(dx.x,dy.x,-at.x,dx.y,dy.y,-at.y,dx.z,dy.z,-at.z).invert())
-      x-=step.x;y-=step.y;far-=step.z
+test('a painted lane runs straight over a road whose banking changes, from above, from below and at its own level',t=>{
+  // Light Shift, and the two circuits with the hardest twists.
+  for(const id of ['circuit','chongqing','sf']){
+    const c=course(id),count=Math.ceil(c.length/3.1),points=[]
+    for(let i=0;i<=count;i++){
+      const f=c.at(i*c.length/count)
+      for(const side of [-1,1])points.push(...f.p.clone().addScaledVector(f.right,side*f.width/2).toArray())
     }
-    return null
-  }
-  const random=rand(5),piece=c.length/count
-  for(const [where,low,high] of [['above',4,7],['below',-7,-4]]){
-    let folded=0,n=0,before=0,after=0,bent=0,left=0
-    for(let k=0;k<4000;k++){
-      // The last piece closes the lap. Every tenth look is at that one or at the first.
-      const i=k%10?1+Math.floor(random()*count):k%20?1:count,corners=triangles(i)[random()<.5?0:1]
-      let a=random(),b=random();if(a+b>1){a=1-a;b=1-b}
-      // The camera of a race: a few metres up and some way back.
-      const eye=c.at((i-1)*piece-10-60*random(),(random()-.5)*12,low+(high-low)*random()).p,point=seen(i,corners,[a,b,1-a-b],eye)
-      const now=onRoad(point.lane,point),real=truth(i,point,eye,now)
-      if(!real)continue
-      const [was,off]=[point.lane,now].map(lane=>lane.map((x,j)=>Math.abs(x-real[j])*[26,piece][j]))
-      assert.ok(off[0]<was[0]+.03&&off[1]<was[1]+.1,`never worse than before: ${off} m after ${was} m, piece ${i} from ${where}`)
-      // From about the height of the camera, three metres and more.
-      if(Math.abs(height(point))<120)continue
-      folded=Math.max(folded,was[0]);before+=was[0];after+=off[0];bent+=was[0]>.1;left+=off[0]>.1;n++
+    const lanes=laneData(points,count),v=(list,i)=>new T.Vector3().fromArray(list,i*3)
+    const mixed=(list,[a,b,d],[i,j,k])=>v(list,i).multiplyScalar(a).addScaledVector(v(list,j),b).addScaledVector(v(list,k),d)
+    // One point of one triangle of piece i, as the shader gets it for an eye at `eye`.
+    const seen=(i,corners,part,eye)=>({
+      lane:[corners.reduce((sum,k,j)=>sum+part[j]*(k%2),0),corners.reduce((sum,k,j)=>sum+part[j]*(k>=2*i?1:0),0)],
+      at:mixed(points,part,corners).sub(eye),mid:mixed(lanes.laneMid,part,corners).sub(eye),half:mixed(lanes.laneHalf,part,corners),
+      run:v(lanes.laneMid,2*i).sub(v(lanes.laneMid,2*i-2)),turn:v(lanes.laneHalf,2*i).sub(v(lanes.laneHalf,2*i-2))
+    })
+    const height=({lane,at,half,run,turn})=>Math.abs(half.dot(run.clone().addScaledVector(turn,lane[0]*2-1).cross(at))),triangles=i=>[[2*i-2,2*i-1,2*i],[2*i,2*i-1,2*i+1]]
+    // Where the line of sight really meets the twisted piece.
+    function truth(i,{at},eye,[x,y]){
+      const [a,b,d,e]=[2*i-2,2*i-1,2*i,2*i+1].map(k=>v(points,k).sub(eye)),across=b.clone().sub(a),along=d.clone().sub(a),twist=e.clone().sub(d).sub(across)
+      let far=1
+      for(let k=0;k<20;k++){
+        const miss=a.clone().addScaledVector(across,x).addScaledVector(along,y).addScaledVector(twist,x*y).addScaledVector(at,-far)
+        if(miss.length()<1e-7)return [x,y]
+        const dx=across.clone().addScaledVector(twist,y),dy=along.clone().addScaledVector(twist,x)
+        const step=miss.applyMatrix3(new T.Matrix3(dx.x,dy.x,-at.x,dx.y,dy.y,-at.y,dx.z,dy.z,-at.z).invert())
+        x-=step.x;y-=step.y;far-=step.z
+      }
+      return null
     }
-    assert.ok(n>2500,n+' looks from '+where)
-    assert.ok(folded>.6&&bent>n*.03,`the flat triangles alone push ${bent} of ${n} looks aside, by up to ${folded.toFixed(2)} m`)
-    assert.ok(after<before/8&&left<bent/12&&left<n*.005,`from ${where} ${(after/n*100).toFixed(2)} cm are left of ${(before/n*100).toFixed(2)}, and ${left} looks of ${bent} are still more than 10 cm off`)
-  }
-  // An eye that sinks through the level of the road. There no surface is left to follow:
-  // the lines neither jump nor run away.
-  for(const i of [1,40,Math.floor(count/2),count]){
-    let last=null
-    for(let up=3;up>-3;up-=.01){
-      const point=seen(i,triangles(i)[0],[.3,.4,.3],c.at((i-1)*piece-14,2,up).p),now=onRoad(point.lane,point)
-      assert.ok(Math.abs(now[0]-point.lane[0])<=.08&&Math.abs(now[1]-point.lane[1])<=1)
-      if(last)assert.ok(Math.abs(now[0]-last[0])*26<.25&&Math.abs(now[1]-last[1])*piece<.6,`piece ${i} at ${up.toFixed(2)} m: ${now} after ${last}`)
-      if(Math.abs(height(point))<4)assert.deepEqual(now,point.lane)
-      last=now
+    const random=rand(5),piece=c.length/count,part=(list,share)=>list.sort((a,b)=>a-b)[Math.floor((list.length-1)*share)]
+    for(const [where,low,high] of [['above',4,7],['below',-7,-4]]){
+      // From about the height of the camera, three metres and more. And from one metre up,
+      // where the road is seen so flat that a small bump hides what lies behind it.
+      const bands=[{name:'three metres',from:120,to:1e9,flat:[],left:[]},{name:'one metre',from:40,to:120,flat:[],left:[]}]
+      for(let k=0;k<60000;k++){
+        // The last piece closes the lap. Every tenth look is at that one or at the first.
+        const i=k%10?1+Math.floor(random()*count):k%20?1:count,corners=triangles(i)[random()<.5?0:1]
+        let a=random(),b=random();if(a+b>1){a=1-a;b=1-b}
+        // The camera of a race: a few metres up and some way back.
+        const eye=c.at((i-1)*piece-10-60*random(),(random()-.5)*12,low+(high-low)*random()).p,point=seen(i,corners,[a,b,1-a-b],eye)
+        const now=onRoad(point.lane,point,piece),real=truth(i,point,eye,now)
+        if(!real)continue
+        const [was,off]=[point.lane,now].map(lane=>lane.map((x,j)=>Math.abs(x-real[j])*[26,piece][j]))
+        assert.ok(off[0]<was[0]+.03&&off[1]<was[1]+.1,`never worse than before: ${off} m after ${was} m, ${id} piece ${i} from ${where}`)
+        // Past its end the next piece takes over, and that one has a twist of its own.
+        if(real.some(x=>x<0||x>1))continue
+        for(const band of bands)if(height(point)>=band.from&&height(point)<band.to){band.flat.push(was[0]);band.left.push(off[0])}
+      }
+      for(const {name,from,flat,left} of bands){
+        const cm=share=>[flat,left].map(list=>part(list,share)*100),[usual,rare,most]=[.99,.999,1].map(cm)
+        t.diagnostic(`${id} from ${where}, ${name}: ${left.length} looks, of 100 one is ${usual.map(x=>x.toFixed(2)).join(' → ')} cm off, of 1000 one ${rare.map(x=>x.toFixed(2)).join(' → ')}, at most ${most.map(x=>x.toFixed(1)).join(' → ')}`)
+        assert.ok(left.length>(from>100?40000:800),`${left.length} looks at ${id} from ${where}, ${name}`)
+        assert.ok(most[0]>30,`the flat triangles alone push a line aside, by ${most[0]} cm`)
+        assert.ok(most[1]<(from>100?4:13)&&rare[1]<(from>100?.1:9)&&usual[1]<usual[0]/100,`${id} from ${where}, ${name}: ${usual} ${rare} ${most}`)
+      }
+    }
+    // An eye that sinks through the level of the road. There no surface is left to follow:
+    // the lines neither jump nor run away.
+    for(const i of [1,40,Math.floor(count/2),count]){
+      let last=null
+      for(let up=3;up>-3;up-=.01){
+        const point=seen(i,triangles(i)[0],[.3,.4,.3],c.at((i-1)*piece-14,2,up).p),now=onRoad(point.lane,point,piece)
+        assert.ok(Math.abs(now[0]-point.lane[0])<=.08&&Math.abs(now[1]-point.lane[1])<=1.01)
+        if(last)assert.ok(Math.abs(now[0]-last[0])*26<.25&&Math.abs(now[1]-last[1])*piece<.6,`${id} piece ${i} at ${up.toFixed(2)} m: ${now} after ${last}`)
+        if(height(point)<4)assert.deepEqual(now,point.lane)
+        last=now
+      }
     }
   }
   const text=T.ShaderLib.basic.fragmentShader
-  for(const line of ['clear=smoothstep(4.,40.,abs(height))','if(clear<=0.)return uv;','vec2(-.08,-LANE_PIECE),vec2(.08,LANE_PIECE))*clear'])assert.ok(text.includes(line),'the shader does the same sum: '+line)
+  for(const line of ['for(int i=0;i<2;i++){','float x=(uv.x+go.x)*2.-1.;','across=vLaneHalf+turn*go.y,off=vAtSurface-vLaneMid-run*go.y-across*x,side=cross(run+turn*x,vAtSurface);','if(i==0)clear=smoothstep(4.,40.,abs(height))','height=height<0.?min(height,-4.):max(height,4.)','clamp(go+vec2(dot(off,side)*.5,dot(off,cross(vAtSurface,across)))/height,vec2(-.08,-1.),vec2(.08,1.))','uv+go*vec2(1.,length(run)*LANE_METRE)*clear'])assert.ok(text.includes(line),'the shader does the same sum: '+line)
 })
 
 test('no shader of the game leans on maths that GLSL leaves undefined',()=>{

@@ -924,6 +924,11 @@ export function createAudio(extraRecordings, live, sounds) {
             release(tail)
             tail = null
             idle()
+            // What was sounding belongs to a moment that is over. With a bus of its own
+            // none of it finishes when the sound comes back, maybe a minute later.
+            raceBus.disconnect()
+            raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
+            sounds?.hush()
           }
         }
       } catch {
@@ -943,6 +948,11 @@ export function createAudio(extraRecordings, live, sounds) {
         return ctx.resume()?.then(sync).catch(() => {})
       } catch { /* The next trusted gesture can retry a blocked resume. */ }
     }
+  }
+  // A call or another app can stop the sound while the race goes on. Only a touch or a
+  // key may start it again, so every one of them comes by here.
+  function revive() {
+    if (ctx && !disposed && ctx.state !== 'running') unlock()
   }
 
   function volumes(music01, sfx01) {
@@ -1014,7 +1024,9 @@ export function createAudio(extraRecordings, live, sounds) {
     const custom = live && has(live.cues, key) && live.cues[key]
     if (disposed || !ctx || !sfx || (!custom && !has(spacing, key))) return
     const menu = key === 'nav' || key === 'select'
-    if (paused && !menu) return
+    // On a clock that stands still every cue would wait, and all of them would sound at
+    // once when it goes on. The first tap of all may wait: it is what starts the clock.
+    if (!menu && (paused || ctx.state !== 'running')) return
     const t = ctx.currentTime
     if (!custom && t - lastCue.get(key) < spacing[key]) return
     lastCue.set(key, t)
@@ -1109,5 +1121,5 @@ export function createAudio(extraRecordings, live, sounds) {
     if (Number.isFinite(position)) festivalOffset = position
     return null
   }
-  return { unlock, volumes, theme, update, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
+  return { unlock, revive, volumes, theme, update, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
 }

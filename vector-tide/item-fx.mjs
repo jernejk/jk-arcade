@@ -36,7 +36,9 @@ export const warning=left=>left<=0||left>=1?1:1-.74*(.5-.5*Math.cos(tau*2*(1-lef
 
 export function createItemFX(race,{root,road,place,halos,world,embers,view,drivers,lamp,shake}) {
   const {me}=race,L=road.length
-  const comet=comets(root),veil=veils(root),ripple=ripples(root,road,4),cord=cords(root,'Cords',760)
+  // A Ripple is a wave and its echo. There is room for everybody's at once, or yours might
+  // be the one that is left out.
+  const comet=comets(root),veil=veils(root),ripple=ripples(root,road,2*race.racers.length),cord=cords(root,'Cords',760)
   const f=frame(),g=frame(),p=new Vector3(),q=new Vector3()
   const gap=(a,b)=>{const d=b.s-a.s;return d-Math.round(d/L)*L}
   const shows=race.racers.map(a=>({
@@ -156,8 +158,9 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
   }
 
   // --- Ripple -----------------------------------------------------------------
-  function rolling(a,w,now,motion) {
-    const age=now-w.rolled
+  // Whom it reaches counts wherever that is. The picture only matters where you see it.
+  function rolling(a,w,now,motion,dist) {
+    const age=now-w.rolled,seen=dist<=170
     w.lamp.power=0
     if (age<0||age>1.15) return
     if (motion) {
@@ -165,11 +168,11 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
       w.lamp.position.copy(place(f,a.s+way*crest(age)*.94,a.x,1.7).p)
       w.lamp.power=1.5*smooth(0,.10,age)*smooth(1,.50,age)
     }
-    if (!motion) {
+    if (seen&&!motion) {
       // Three still rings around the ship say it as well.
       const alpha=Math.min(smooth(0,.12,age),smooth(.9,.6,age))
       for (let k=0;k<3;k++) {place(f,a.s,a.x,.09);halos.ring(f.p,f.right,f.dir,3.2+2.4*k,.34,shapes.plain,tint.pulse,alpha*(1-.25*k),flat)}
-    } else {
+    } else if (seen) {
       const u=age/roll
       ripple.wave(a.s,a.x,crest(age),.35+1.35*Math.sin(Math.PI*clamp(u*.72+.10)),smooth(1.12,.72,age)*smooth(0,.05,age))
       const late=age-.19
@@ -341,7 +344,7 @@ export function createItemFX(race,{root,road,place,halos,world,embers,view,drive
         // The road frame is enough to know how far away the show is.
         place(f,a.s,a.x,1.3)
         const dist=mine?0:view.eye.distanceTo(f.p)
-        rolling(a,w,now,motion)
+        rolling(a,w,now,motion,dist)
         if (dist>170||race.done&&!mine) {w.burning=false;continue}
         const inside=mine&&nose
         burn(a,w,now,passed,motion,dist,inside)

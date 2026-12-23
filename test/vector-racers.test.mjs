@@ -10,7 +10,7 @@ import {pickSpots,spotUniforms} from '../vector-tide/spots.mjs';
 import {buildCourse,tracks,wrap} from '../vector-tide/tracks.mjs';
 import {Race,clamp,items,step} from '../vector-tide/race.mjs';
 import {makeShip,pilots} from '../vector-tide/ships.mjs';
-import {plumes,steady} from '../vector-tide/plasma.mjs';
+import {backfire,fiercest,plumes,steady} from '../vector-tide/plasma.mjs';
 import {trails} from '../vector-tide/fx-ribbons.mjs';
 import {shapes} from '../vector-tide/fx-rings.mjs';
 import {createFX,charge} from '../vector-tide/fx.mjs';
@@ -25,8 +25,11 @@ function road(id){
  if(!roads.has(id))roads.set(id,buildCourse(tracks.find(t=>t.id===id)));
  return roads.get(id);
 }
-// A race with its ships and effects, posed the way the renderer poses it.
-function stage({id='valley',course=road(id),pilot=0,format='race',motion=true,ghost=null}={}){
+// A race with its ships and effects, posed the way the renderer poses it. Like there,
+// the last one lets go of its lamps when the next one comes on.
+let last=null;
+function stage({id='valley',course=road(id),pilot=0,format='race',motion=true,ghost=null,beside=false}={}){
+ if(!beside)last?.free();
  const race=new Race(course,pilots,{pilot,format}),{me}=race;
  const crew=new Group(),cam=new PerspectiveCamera(66,16/9,1,1100);
  const objects=race.racers.map(a=>{
@@ -35,7 +38,7 @@ function stage({id='valley',course=road(id),pilot=0,format='race',motion=true,gh
   return {group,body};
  });
  if(ghost)crew.add(ghost);
- const pickups=(race.relay?arches:dressing)(crew,race),fx=createFX(crew,race);
+ const pickups=(race.relay?arches:dressing)(crew,race),fx=last=createFX(crew,race);
  let t=0,owed=0;
  const s={race,me,crew,cam,objects,fx,
   frame(dt){
@@ -308,10 +311,15 @@ test('a boost lights up the road, and no lamp outlives its race',()=>{
  assert.ok(cruise>0&&full>cruise*4,cruise+' and '+full);
  s.run(2.5,{input});
  assert.ok(lit(s)<full*.3,'it goes out again');
- // Another race on the same course keeps its road, so it has to put them out.
+ // The next race may run on the same road. Whoever clears this one puts its lamps
+ // out, and nobody else's: the preparation behind the title has a field of its own.
  boost(s,.3);
- stage();
- assert.deepEqual(lamps(s),[]);
+ const other=boost(stage({beside:true}).alone(),.3),both=lamps(other).length;
+ assert.ok(both>1);
+ s.fx.free();
+ assert.ok(lamps(other).length>0&&lamps(other).length<both);
+ other.fx.free();
+ assert.deepEqual(lamps(other),[]);
  // The same goes for a race that is taken off the screen.
  const gone=boost(stage().alone(),.3);
  assert.ok(lamps(gone).length>0);
@@ -343,9 +351,10 @@ test('a retry finds every shader ready, and holds on to nothing else',async()=>{
  };
  assert.ok(raced({pilot:0})>5);
  assert.equal(raced({pilot:3}),0,'the same grid with another pilot');
- // Alone there are fewer trails, and with them another shader. Once.
- assert.ok(raced({pilot:0,solo:true,format:'trial'})>0);
- assert.equal(raced({pilot:0,solo:true,format:'trial'}),0,'the same time trial again');
+ // Fewer ships leave fewer trails, with the same shader.
+ assert.equal(raced({pilot:0,solo:true,format:'trial'}),0,'a time trial');
+ assert.equal(raced({pilot:5,format:'duel',laps:2}),0,'a duel');
+ assert.equal(raced({pilot:2,format:'pure'}),0,'a race without items');
  // What stays must not lead to a ship, or a whole scene would stay with it.
  const seen=new Set(),look=v=>{
   if(!v||typeof v!=='object'||ArrayBuffer.isView(v)||seen.has(v))return;
@@ -550,6 +559,80 @@ test('a flame answers the throttle, and the screen gets its cues',()=>{
  const seen=ring.filter(r=>r.shock>0);
  assert.ok(seen.length>20&&seen.every((r,i)=>r.shock<1&&Math.abs(r.x)<=1&&Math.abs(r.y)<=1&&(!i||r.shock>seen[i-1].shock)));
  assert.equal(ring.at(-1).shock,0);
+});
+
+// The corners of a flame as its shader moves them, and how far they get from the
+// middle of the sphere that decides whether it is drawn at all.
+function reach({geometry,material}){
+ const {position,port,bore}=geometry.attributes,{drive,wave,bend,burst}=material.uniforms,{center}=geometry.boundingSphere,p=new Vector3();
+ let most=0;
+ for(let i=0;i<position.count;i++){
+  const [w,h]=[port.getW(i),bore.getX(i)],r=Math.sqrt(w*h),z=position.getZ(i);
+  p.set(port.getX(i),port.getY(i),port.getZ(i));
+  if(bore.getZ(i)>.5){
+   // The lamp in the mouth turns to the camera, wherever that is.
+   p.z+=.1;most=Math.max(most,p.distanceTo(center)+Math.SQRT2*r*(2.1+.9*drive.value.z)+.06);continue;
+  }
+  const room=(half,wave,bend)=>Math.max(half*drive.value.y*1.55,r*burst.value.y)+wave+.35*Math.abs(bend)+.04;
+  p.x+=position.getX(i)*room(w,wave.value.x,bend.value.x)+bend.value.x*z;
+  p.y+=position.getY(i)*room(h,wave.value.y,bend.value.y)+bend.value.y*z;
+  p.z+=z*Math.max(drive.value.x,burst.value.z>=.01?burst.value.x+burst.value.y*r*1.4:0);
+  most=Math.max(most,p.distanceTo(center));
+ }
+ return most;
+}
+test('no flame is ever longer than the sphere that decides whether it is drawn',()=>{
+ for(const [i,{ship}] of pilots.entries()){
+  const body=makeShip(i),{flame}=body.userData,{radius}=flame.geometry.boundingSphere;
+  let most=0;
+  for(const speed of [0,.5,1])for(const boost of [0,1,fiercest])for(const steer of [-1,0,1])for(let t=0;t<2;t+=.05){
+   body.userData.update(t,speed,boost,steer);
+   for(const age of [null,.1,.2,.5]){
+    if(age!=null)backfire(flame,age,speed);
+    most=Math.max(most,reach(flame));
+   }
+  }
+  assert.ok(most<=radius,`${ship} reaches ${most.toFixed(2)} m of ${radius.toFixed(2)}`);
+  assert.ok(most>radius*.8,`${ship} has room to spare: ${most.toFixed(2)} m of ${radius.toFixed(2)}`);
+ }
+ // And in a race where everybody does everything. The hardest kick is a boost that
+ // starts while the last one is still burning.
+ let kick=0;
+ const s=stage().run(4);
+ s.run(14,{each(race){mayhem(race);for(const a of race.racers)if(a.boost>0&&Math.round(race.time*120)%53===0){a.charge=100;a.cooldown=0;race.boost(a)}},after(){
+  for(const [i,{body}] of s.objects.entries()){
+   const {flame}=body.userData;
+   assert.ok(reach(flame)<=flame.geometry.boundingSphere.radius,pilots[s.race.racers[i].id].ship);
+   const {x}=flame.material.uniforms.drive.value;
+   kick=Math.max(kick,x/steady(s.race.racers[i].id,0,1,0).length-1);
+  }
+ }});
+ assert.ok(kick>1,'a boost of '+kick);
+});
+
+test('your own Ripple rolls, however many others do at the same moment',()=>{
+ // A wave rolls away from its ship in both directions, so the ship is in the middle of
+ // all its corners. This is how far the nearest middle is from yours.
+ const corners=2*19*14,wave=s=>{
+  const {visible,geometry:{attributes:{position},drawRange,index}}=s.mesh('Ripple'),own=s.race.course.at(s.me.s,s.me.x).p;
+  let near=Infinity;
+  if(visible)for(let w=0;w<drawRange.count/index.count*position.count/corners;w++){
+   const middle=new Vector3(),p=new Vector3();
+   for(let i=0;i<corners;i++)middle.addScaledVector(p.fromBufferAttribute(position,w*corners+i),1/corners);
+   near=Math.min(near,middle.distanceTo(own));
+  }
+  return near;
+ };
+ for(let pilot=0;pilot<8;pilot++){
+  const s=stage({pilot}).run(2.5);
+  // Together on one straight, and then everybody at once.
+  for(const [i,a] of s.race.racers.entries()){Object.assign(a,{s:s.race.course.length*.55+(a===s.me?0:14+i*9),x:(i%3-1)*4,speed:70,wait:0,item:'pulse'})}
+  s.frame(0);
+  for(const a of s.race.racers)s.race.use(a);
+  let seen=0;
+  s.run(.35,{after(){if(wave(s)<4)seen++}});
+  assert.ok(seen>=18,`pilot ${pilot}: in ${seen} of 21 pictures`);
+ }
 });
 
 test('a ship behind you keeps its trail, and a jump never draws a line across the road',()=>{

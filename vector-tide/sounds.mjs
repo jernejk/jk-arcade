@@ -113,8 +113,8 @@ function filter(ctx, out, type, frequency, q) {
 }
 
 export function createSounds(random = Math.random) {
-  const ready = new Map(), last = new Map()
-  let request, playing = 0
+  const ready = new Map(), last = new Map(), playing = new Set()
+  let request
 
   // Fetch and decode everything once. A file that fails leaves its cue to the coded version.
   function load(ctx) {
@@ -145,7 +145,7 @@ export function createSounds(random = Math.random) {
     const parts = cues[key]
     if (!parts.every(part => part.takes.some(name => ready.has(name)))) return false
     for (const { takes, level, vary = .03, passes, delay = 0 } of parts) {
-      if (playing >= most) break
+      if (playing.size >= most) break
       const { buffer, at } = pick(takes), start = ctx.currentTime + .004 + delay
       const source = ctx.createBufferSource(), volume = ctx.createGain()
       source.buffer = buffer
@@ -165,12 +165,14 @@ export function createSounds(random = Math.random) {
       }
       source.connect(volume)
       volume.connect(end)
-      source.onended = () => { playing--; volume.disconnect(); if (end !== out) end.disconnect() }
-      playing++
+      source.onended = () => { playing.delete(source); volume.disconnect(); if (end !== out) end.disconnect() }
+      playing.add(source)
       source.start(start, at)
     }
     return !parts.some(part => part.joins)
   }
+  // While the context stands still nothing ever ends. Whoever cut the sounds off says so.
+  const hush = () => playing.clear()
 
   // The engine: a turbine, the same turbine an octave down for its weight, an electric motor whose note is
   // the speed, the roar of a boost, and one stream of air that is wind, wall and skid through three filters.
@@ -247,6 +249,6 @@ export function createSounds(random = Math.random) {
     }
   }
 
-  return { load, cue, engine, running: () => has(...loops) }
+  return { load, cue, hush, engine, running: () => has(...loops) }
 }
 export { cues as recordedCues, names as recordedFiles }

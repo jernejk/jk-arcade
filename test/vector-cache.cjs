@@ -45,6 +45,8 @@ function generate(root = game, check = false) {
   const generated = [
     '// BEGIN GENERATED ASSETS',
     section('app', app, source.replace(table, '')),
+    // Half a digest is plenty to tell one release's file from another's.
+    'const appHashes = ' + JSON.stringify(Object.fromEntries(app.map(([url, digest]) => [url, digest.slice(0, 32)])), null, 2),
     section('music', music),
     'const musicHashes = ' + JSON.stringify(Object.fromEntries(music), null, 2),
     '// END GENERATED ASSETS',

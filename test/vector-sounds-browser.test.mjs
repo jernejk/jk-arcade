@@ -33,6 +33,7 @@ test('every recording is heard, and the engine rises with the speed and falls si
   AudioNode.prototype.connect=function(out,...args){
    if(out!==this.context.destination)return connect.call(this,out,...args);
    AudioNode.prototype.connect=connect;
+   window.ctx=this.context;
    const meter=this.context.createAnalyser(),mute=this.context.createGain();
    mute.gain.value=0;this.connect(meter);meter.connect(mute);mute.connect(out);
    const data=new Float32Array(meter.fftSize);
@@ -50,13 +51,39 @@ test('every recording is heard, and the engine rises with the speed and falls si
  });
  // A WebKit build without Web Audio plays the game in silence.
  if(!able)return;
+ // The game gets along without a file that this browser cannot read. The test does not.
+ const read=await p.evaluate(names=>Promise.all(names.map(async name=>{
+  const room=new OfflineAudioContext(1,1,44100),file=await fetch('./sounds/'+name+'.mp3').then(r=>r.arrayBuffer());
+  const buffer=await room.decodeAudioData(file).catch(()=>null);
+  return [name,buffer?.duration??0,buffer?buffer.getChannelData(0).reduce((top,x)=>Math.max(top,Math.abs(x)),0):0];
+ })),recordedFiles);
+ for(const [name,seconds,peak] of read)assert.ok(seconds>.05&&peak>.03,`${name}: ${seconds} s, peak ${peak}`);
  await p.click('button');
  await p.waitForFunction(()=>sounds.running(),null,{timeout:20000});
+ // One at a time, in silence, and without the coded part that some of them join.
+ const quiet=()=>p.waitForFunction(()=>rms()<.0005,null,{timeout:15000});
+ await p.evaluate(()=>{window.play=sounds.cue;sounds.cue=(...a)=>{play(...a);return true}});
  for(const key of Object.keys(recordedCues)){
+  await quiet();
   const heard=await p.evaluate(key=>{audio.cue(key);return during(600)},key);
   assert.ok(heard>.006,key+' is silent: '+heard);
  }
- await p.waitForFunction(()=>rms()<.0005,null,{timeout:15000});
+ await quiet();
+ // A call comes in while the fireworks go off, and the race goes on without a sound.
+ const cut=await p.evaluate(async()=>{
+  audio.cue('win');const before=await during(300);
+  await ctx.suspend();await wait(50);
+  audio.cue('boost');audio.cue('hit');await wait(150);
+  audio.revive();
+  for(let i=0;i<40&&ctx.state!=='running';i++)await wait(25);
+  await wait(150);
+  const after=await during(500);
+  audio.cue('boost');
+  return {before,state:ctx.state,after,next:await during(500)};
+ });
+ assert.ok(cut.before>.006&&cut.state==='running'&&cut.after<.001&&cut.next>.006,JSON.stringify(cut));
+ await p.evaluate(()=>{sounds.cue=play});
+ await quiet();
  const drive=await p.evaluate(async()=>{
   const at=(ms,data)=>during(ms,()=>audio.update(.025,{steer:0,near:0,drift:0,crowd:0,boost:0,ship:2,...data}));
   const slow=await at(900,{speed:.1}),fast=await at(1100,{speed:1}),boost=await at(1100,{speed:1,boost:1});

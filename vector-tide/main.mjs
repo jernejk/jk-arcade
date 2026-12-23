@@ -8,7 +8,7 @@ import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
 import {createSounds} from './sounds.mjs';
-import {install} from './install.mjs';
+import {install,renewed} from './install.mjs';
 import {storyAt,storyHash,publicLink} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
@@ -157,6 +157,7 @@ const icons={
  sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
  mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m-6 0 6-6"/>',
  down:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+ again:'<path d="M5 9a8 8 0 1 1-1 5M4 3v6h6"/>',
  close:'<path d="M5 5l14 14M19 5 5 19"/>'
 };
 const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+icons[k]+'</svg>';
@@ -168,6 +169,15 @@ const pip=passport(load,save,buttons);
 const trial=/(^|[.-])preview[.-]/.test(location.hostname)?'<small>Preview</small>':'';
 const logo='<div class="brand"><svg viewBox="0 0 48 34"><path fill="#6fffe1" d="M0 1h12l10 18-5 10zm17 0h12l-6 11z"/><path fill="#fff" d="M34 1h13L28 33H16z"/></svg><span>JK Arcade'+trial+'</span></div>';
 const top=(title='')=>`<div class="top">${title?`<div class="row">${icon('back','back','Go back')}<div class="brand">${title}</div></div>`:logo}<div class="row">${title?'':btn('festival','<span aria-hidden="true">✦</span> Light Relay','relay-link')+btn('atlas',ico('pin')+'<b class="roomy">City tours</b><b class="tight">Tours</b>','tours-link')+btn('stories',ico('book')+'Stories','stories-link')}${icon('sound',opt.music||opt.sfx?'sound':'mute','Toggle sound')}${icon('setup','settings','Settings')}</div></div>`;
+// The last place in the title's footer: a newer release, once one has arrived.
+const extra=()=>renewed?btn('renew',ico('again')+'Update','renew','Load the new version'):icon('install','down','Install game');
+window.addEventListener('vtrenewed',()=>{
+ const old=current==='home'&&menu.querySelector('[data-action=install]');
+ if(!old)return;
+ const held=document.activeElement===old;
+ old.outerHTML=extra();
+ if(held)menu.querySelector('[data-action=renew]').focus({preventScroll:true});
+});
 const dot=i=>`<i class="pilot-dot" style="--pilot:${pilots[i].color}"></i>`;
 const selected=(b)=>b?'on':'';
 let printURL;
@@ -287,7 +297,7 @@ function home(){
  ${mode===5?btn('angle',ico('camera'),'level','Change camera'):mode===2?btn('records',ico('score')+'Best','level'):btn('level','<small>Difficulty</small>'+difficulties[opt.level]+' ▾','level difficulty','Change difficulty, '+difficulties[opt.level])}</div>
  <div class="home-caption label">${mode===5?'Autopilot · Pause for photos':mode===2?'One lap · Race your fastest ghost':mode===4?'Two laps · One rival · No items':(mode===1?'Three circuits · Two laps':opt.laps+' lap'+(opt.laps>1?'s':''))+' · '+(format()==='pure'?'No items':opt.power==='auto'?'Auto items':(opt.throttle==='auto'?'Auto':'Manual')+' throttle')}</div>
  </div>
- <div class="footer"><div class="row">${btn('help',ico('help')+'How to play')}${btn('records',ico('score')+'Records')}${icon('install','down','Install game')}</div>
+ <div class="footer"><div class="row">${btn('help',ico('help')+'How to play')}${btn('records',ico('score')+'Records')}${extra()}</div>
  <div class="tag"><div><small>${pilots[opt.pilot].ship}</small>${c.region}</div></div></div>`);
 }
 function atlas(index,stop=0){
@@ -1044,6 +1054,7 @@ async function act(id,tap){
     previous=current;
     overlay('install','Play full screen',`<p>On iPhone, open this page in Safari, tap Share, choose Add to Home Screen and turn on Open as Web App.</p><h3>Other browsers</h3><p>Open the browser menu and choose Install app or Add to Home screen if available. Installing is optional. Leave the game open online for the first download before going offline.</p><div class="row">${btn('back','Done','primary')}</div>`);
    }break;
+  case 'renew':location.reload();break;
   case 'setup':previous=current;setup();break;
   case 'center':notify(controls.calibrate()?'Centred here':'Waiting for motion');break;
   case 'opt':{
@@ -1163,6 +1174,8 @@ menu.addEventListener('focusin',e=>{
  if(previous!==e.target)previous?.removeAttribute('data-focus');
 });
 menu.addEventListener('pointerdown',()=>menu.querySelector('[data-focus]')?.removeAttribute('data-focus'));
+// A finger only counts for the sound once it lifts, a mouse and a key at once.
+for(const type of ['pointerdown','pointerup','touchend','keydown'])window.addEventListener(type,()=>audio.revive(),{capture:true,passive:true});
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!ready)return;
  if(current==='show'&&(e.code==='KeyH'||e.code==='Space'||e.code==='KeyP')){
@@ -1308,5 +1321,5 @@ try{
  if(storyUnavailable)notify('This story could not load. Check your connection and reload.',9000);
  requestAnimationFrame(frame);
 }catch(e){
- $('engine').textContent='Could not start 3D. Enable WebGL 2 and reload in a current browser.';console.error(e);
+ $('engine').textContent='Could not start 3D. Enable WebGL 2 and reload in a current browser.';$('retry').hidden=false;console.error(e);
 }

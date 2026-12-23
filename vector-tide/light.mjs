@@ -184,17 +184,29 @@ basic.fragmentShader=`${shared}
 	 varying vec3 vLaneMid,vLaneHalf,vLaneWay;
 	 // Where on the picture of the road this pixel looks. The flat triangles lie a little
 	 // below or above the twisted road that they stand for. Follow the line of sight from
-	 // one to the other, and a lane keeps its line where the banking changes.
+	 // one to the other, and a lane keeps its line where the banking changes. The first
+	 // step comes close. The second one knows how far the road has turned on the way.
 	 vec2 deckUv;
 	 vec2 onRoad(vec2 uv){
-	  vec3 off=vAtSurface-vLaneMid-vLaneHalf*(uv.x*2.-1.),side=cross(vLaneWay,vAtSurface);
-	  // The eye's height above the road at this place, times 40. Seen from its own level a
-	  // road has no surface: there the correction would be as long as the road, so it
-	  // fades out over the last metre.
-	  float height=dot(vLaneHalf,side),clear=smoothstep(4.,40.,abs(height));
-	  if(clear<=0.)return uv;
-	  vec2 go=vec2(dot(off,side)*.5,dot(off,cross(vAtSurface,vLaneHalf))*LANE_PIECE)/height;
-	  return uv+clamp(go,vec2(-.08,-LANE_PIECE),vec2(.08,LANE_PIECE))*clear;
+	  // From one pixel to the next: where the middle of this piece of road runs to, and
+	  // how its half width turns.
+	  vec2 along=vec2(dFdx(uv.y),dFdy(uv.y));along*=LANE_PIECE/max(dot(along,along),1e-20);
+	  vec3 run=dFdx(vLaneMid)*along.x+dFdy(vLaneMid)*along.y,turn=dFdx(vLaneHalf)*along.x+dFdy(vLaneHalf)*along.y;
+	  vec2 go=vec2(0.);
+	  float clear=0.;
+	  for(int i=0;i<2;i++){
+	   float x=(uv.x+go.x)*2.-1.;
+	   vec3 across=vLaneHalf+turn*go.y,off=vAtSurface-vLaneMid-run*go.y-across*x,side=cross(run+turn*x,vAtSurface);
+	   // The eye's height above the road at this place, times 40. Seen from its own level
+	   // a road has no surface: there the correction would be as long as the road, so it
+	   // fades out over the last metre.
+	   float height=dot(across,side);
+	   if(i==0)clear=smoothstep(4.,40.,abs(height));
+	   height=height<0.?min(height,-4.):max(height,4.);
+	   go=clamp(go+vec2(dot(off,side)*.5,dot(off,cross(vAtSurface,across)))/height,vec2(-.08,-1.),vec2(.08,1.));
+	  }
+	  // The number of the picture is too coarse to measure a short way with. Metres are not.
+	  return uv+go*vec2(1.,length(run)*LANE_METRE)*clear;
 	 }
 	 uniform vec4 surfaceWet;
 	 float soaked=0.;

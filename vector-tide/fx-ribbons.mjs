@@ -11,6 +11,9 @@ import { glaze, paint } from './fx-batch.mjs'
 import { plumes } from './plasma.mjs'
 
 const samples=48, floats=16, spacing=.86, jump=15
+// Room for the lanes and the colours of a full field. A shader with shorter lists is
+// another program: a time trial or a duel would have to build one on the grid.
+const full={ lanes:32, hues:24 }
 
 // The pattern of a lane. The first eight belong to the ships.
 export const looks={ vapour:8, skid:9 }
@@ -46,12 +49,14 @@ export function ribbons(root,racers,extra=[]) {
   const display=hex=>new T.Color(hex).convertLinearToSRGB()
   const live=lanes.map(()=>new T.Vector4()), style=lanes.map(l=>new T.Vector4(l.racer,l.look,l.width,l.flow))
   const hues=racers.flatMap(({pilot})=>['mouth','sheath','burn'].map(key=>display(plumes[pilot][key])))
+  while (live.length<full.lanes) {live.push(new T.Vector4());style.push(new T.Vector4())}
+  while (hues.length<full.hues) hues.push(new T.Color())
   const uniforms={
     now:{value:0},still:{value:0},glow:flareValue,live:{value:live},style:{value:style},hues:{value:hues},
     home:{value:-1},line:{value:1e9},prize:{value:0}
   }
   const material=new T.ShaderMaterial({
-    uniforms,defines:{LANES:lanes.length,HUES:hues.length},
+    uniforms,defines:{LANES:live.length,HUES:hues.length},
     vertexShader:`
       // Position and distance driven; side and strength; direction and heat;
       // time of birth and number of the lane. One set for each end.
@@ -71,12 +76,24 @@ export function ribbons(root,racers,extra=[]) {
         int lane=int(born.y+.5);
         vec4 l=live[lane],s=style[lane];
         int racer=int(s.x+.5);
-        mouth=hues[racer*3];sheath=hues[racer*3+1];burn=hues[racer*3+2];
         float behind=l.x-p.w,age=max(0.,now-born.x),heat=d.w,look=s.y;
         bool ship=look<7.5;
+        float life=ship?.40+.34*heat:look<8.5?.42:.95;
+        // Nothing joins two lanes, both sides of a jump, or a place that is still empty.
+        // A piece goes when its younger end has faded out. Both ends decide this
+        // together, or the one that is gone would pull its corners across the view.
+        bool cut=abs(a3.y-b3.y)>.5||abs(a0.w-b0.w)>12.||b1.w<0.||a1.w<0.;
+        bool silk=ship&&abs(home-s.x)<.5&&b3.x>line-.04;
+        cut=cut||!silk&&now-b3.x>(ship?.40+.34*max(a2.w,b2.w):life);
+        if (cut) {
+          // An empty place has no direction to work with.
+          place=state=vec4(0.);cloth=vec2(0.);mouth=sheath=burn=vec3(0.);
+          gl_Position=vec4(0.,0.,2.,1.);
+          return;
+        }
+        mouth=hues[racer*3];sheath=hues[racer*3+1];burn=hues[racer*3+2];
         // What the ship lays after the finish line is silk, not light.
         float win=ship&&abs(home-s.x)<.5?smoothstep(-.04,.12,born.x-line):0.;
-        float life=ship?.40+.34*heat:look<8.5?.42:.95;
         float fade=mix(1.-smoothstep(life*.15,life,age),1.,win);
         // Each trail grows out of the end of its own flame.
         float start=ship?smoothstep(l.y*.42,l.y*.95+.7,behind):smoothstep(.0,1.6,behind);
@@ -95,11 +112,6 @@ export function ribbons(root,racers,extra=[]) {
         // A flattened tube: wide from above, thin but never gone from the side.
         vec3 axis=normalize(cross(d.xyz,eye)+1e-5);
         float lean=dot(axis,q.xyz),wide=girth*sqrt(lean*lean+.05);
-        bool cut=abs(a3.y-b3.y)>.5||abs(a0.w-b0.w)>12.||b1.w<0.||a1.w<0.;
-        // A piece goes when its younger end has faded out. Both ends decide this
-        // together, or the one that is gone would pull its corners across the view.
-        bool silk=ship&&abs(home-s.x)<.5&&b3.x>line-.04;
-        cut=cut||!silk&&now-b3.x>(ship?.40+.34*max(a2.w,b2.w):life);
         // Silk has a real width that turns as it flies, so you see both sides.
         vec3 weft=q.xyz*cos(twist)+up*sin(twist),face=normalize(cross(weft,d.xyz));
         cloth=vec2(dot(face,vec3(.349,.848,.399)),dot(face,normalize(eye)));
@@ -110,7 +122,7 @@ export function ribbons(root,racers,extra=[]) {
         float near=smoothstep(1.8,4.6+(ship?2.4*heat:0.),-(viewMatrix*vec4(at,1.)).z);
         state=vec4(l.z*mix(q.w,1.,win)*fade*start*near,heat,look,behind-ride*s.w);
         place=vec4(position.x,behind,win,girth);
-        gl_Position=cut?vec4(0.,0.,2.,1.):projectionMatrix*view;
+        gl_Position=projectionMatrix*view;
       }`,
     fragmentShader:`${glaze}
       uniform float prize;

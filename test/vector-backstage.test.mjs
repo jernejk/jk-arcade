@@ -1,7 +1,7 @@
 // Shaders get ready while a menu is up. A stand-in for the graphics card keeps Three's
-// books here: which programs a material wears, and that a program goes with the last
-// material that wears it. So every step can be tried without a browser, and every moment
-// to be interrupted in.
+// books here: which programs a material wears, whether a picture has used it, and that a
+// program goes with the last material that wears it. So every step can be tried without a
+// browser, and every moment to be interrupted in, or to fail.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from '../vector-tide/three.mjs'
@@ -39,17 +39,22 @@ function card() {
         }
       })
     }
-    if (book.programs.has(code)) return
-    let program = codes.get(code)
+    let program = book.programs.get(code)
     if (!program) {
-      // The browser builds it on the side. That takes a while.
-      const at = card.now + 3
-      program = { code, wearers: 0, isReady: () => card.now >= at }
-      codes.set(code, program); info.programs.push(program)
+      program = codes.get(code)
+      if (!program) {
+        // The browser builds it on the side. That takes a while.
+        const at = card.now + 3
+        program = { code, wearers: 0, isReady: () => card.now >= at }
+        codes.set(code, program); info.programs.push(program)
+      }
+      program.wearers++; book.programs.set(code, program)
     }
-    program.wearers++; book.programs.set(code, program)
+    // With another program the list of uniforms goes. The next draw makes a new one.
+    if (book.current !== program) { book.current = program; book.uniformsList = null }
   }
-  const card = { info, properties, now: 0, wear, compile(root) { root.traverse(o => { for (const m of materials(o)) wear(m, o) }) } }
+  function draw(material, o) { wear(material, o); properties.get(material).uniformsList ??= [] }
+  const card = { info, properties, now: 0, wear, draw, compile(root) { root.traverse(o => { for (const m of materials(o)) wear(m, o) }) } }
   return card
 }
 
@@ -101,16 +106,16 @@ function stage() {
       drawn.push(list.map(o => o.name))
       for (const o of list) {
         for (const m of materials(o)) {
-          renderer.wear(m, o)
+          renderer.draw(m, o)
           if (![...renderer.properties.get(m).programs.values()].every(p => p.isReady())) stalls.push(o.name)
         }
-        if (casting && o.castShadow && o.customDepthMaterial) renderer.wear(o.customDepthMaterial, o)
+        if (casting && o.castShadow && o.customDepthMaterial) renderer.draw(o.customDepthMaterial, o)
       }
     } },
-    shade: { on: true, renewed: 0, with(what, strength, draw) { casting = true; draw(); casting = false }, renew() { this.renewed++ } },
+    shade: { on: true, renewed: 0, with(what, strength, draw) { casting = true; try { draw() } finally { casting = false } }, renew() { this.renewed++ } },
     surfaces: { dress() { vis.dressed++ } }
   }
-  renderer.compile(street)
+  renderer.draw(asphalt, street)
   vis.backstage = new Backstage(vis)
   return { vis, scene, renderer, drawn, stalls, asphalt }
 }
@@ -162,11 +167,10 @@ test('interrupted after any step, it leaves everything as it was', () => {
 })
 
 // The ships, pickups and effects of a race, as the renderer lines them up.
-function line(vis) {
-  const crew = new T.Group(), race = new Race(course, pilots, { pilot: 3, laps: 3 })
+function line(vis, crew = new T.Group(), rivals = pilots) {
+  const race = new Race(course, rivals, { pilot: Math.min(3, rivals.length - 1), laps: 3 })
   for (const a of race.racers) crew.add(vehicle(pilots[a.id].color, a.id, roadSurface).group)
-  dressing(crew, race); createFX(crew, race); solid(crew, true)
-  vis.renderer.compile(crew)
+  dressing(crew, race); vis.fx = createFX(crew, race); solid(crew, true)
   return crew
 }
 
@@ -179,6 +183,7 @@ test('the first race and every later one find all their programs built', () => {
   assert.ok(built > 12 + 14, built + ' programs with those of a field')
   for (let race = 0; race < 3; race++) {
     const crew = line(vis)
+    renderer.compile(crew)
     assert.equal(programs.length, built, 'race ' + race + ' needs no other')
     dispose(crew)
     assert.equal(programs.length, built, 'and takes none along')
@@ -186,7 +191,7 @@ test('the first race and every later one find all their programs built', () => {
 })
 
 test('a race that starts early takes over, and what was there of the field stays', () => {
-  const whole = stage(), all = finish(whole), complete = whole.renderer.info.programs.length
+  const whole = stage(), all = finish(whole), complete = whole.renderer.info.programs.length, pictures = whole.drawn.length
   let most = 0
   for (const n of [1, 5, 9, 11, 14, 25, 60, all - 1]) {
     const s = stage(), { vis, scene, renderer } = s, { programs } = renderer.info, before = state(scene), own = programs.length
@@ -207,6 +212,99 @@ test('a race that starts early takes over, and what was there of the field stays
     vis.race = null
     finish(s)
     assert.equal(programs.length, complete)
+    assert.equal(s.drawn.length, pictures, 'with nothing drawn twice, after ' + n)
+  }
+})
+
+// Everybody on the road at once, and everything they can do.
+function everything({ vis, scene, renderer }) {
+  scene.traverse(o => {
+    o.visible = true
+    if (o.isInstancedMesh) o.count ||= 1
+    if (o.geometry?.isInstancedBufferGeometry) o.geometry.instanceCount ||= 1
+    if (o.geometry && !o.geometry.drawRange.count) o.geometry.setDrawRange(0, 3)
+  })
+  const { programs } = renderer.info, built = programs.length
+  vis.shade.with(scene, 1, () => vis.picture.rehearse(scene))
+  return programs.length - built
+}
+
+test('whoever starts at once has the crew of this very race prepared behind the countdown', () => {
+  for (const [what, rivals] of [['a full field', pilots], ['a duel', pilots.slice(0, 2)], ['a time trial', pilots.slice(0, 1)]]) {
+    const s = stage(), { vis, scene, renderer, stalls } = s
+    vis.backstage.curtain()
+    line(vis, vis.crew, rivals); vis.race = {}
+    // The ghost has a look of its own, and is not there for the first metres.
+    vis.crew.add(Object.assign(mesh('ghost'), { visible: false }))
+    assert.equal(vis.backstage.step('grid'), false)
+    assert.equal(vis.backstage.task, null, 'the first pictures are the real ones')
+    vis.shade.with(scene, 1, () => vis.picture.rehearse(scene))
+    stalls.length = 0
+    const before = state(scene)
+    for (let i = 0; i < 97; i++) { vis.clock += .033; vis.backstage.step('grid'); renderer.now++ }
+    assert.deepEqual([vis.backstage.lined, vis.backstage.task, vis.dressed], [true, null, 0], what + ' is ready after 3.2 seconds')
+    assert.deepEqual(state(scene), before)
+    assert.deepEqual([everything(s), stalls], [0, []], what)
+    // The next race has a crew of its own.
+    vis.backstage.curtain()
+    assert.equal(vis.backstage.lined, false)
+    vis.fx.free()
+  }
+})
+
+const reported = []
+globalThis.reportError = error => reported.push(error.message)
+
+test('a step that fails costs the preparation, and nothing else', () => {
+  const whole = stage()
+  let compiled = 0
+  const { compile } = whole.renderer
+  whole.renderer.compile = (...a) => { compiled++; compile(...a) }
+  finish(whole)
+  const drawn = whole.drawn.length
+  assert.ok(compiled > 20 && drawn > 20, `${compiled} times something is built, ${drawn} times drawn`)
+  const cases = [
+    ...Array.from({ length: compiled }, (_, n) => ['compile', n]), ...Array.from({ length: drawn }, (_, n) => ['draw', n]),
+    ...[0, drawn - 1].map(n => ['plain', n])
+  ]
+  for (const [where, n] of cases) {
+    const s = stage(), { vis, scene, renderer } = s, before = state(scene), note = `${where} ${n}`
+    let left = n, scissors = false
+    const maybe = (yes, go) => (...a) => { if (yes && left-- === 0) throw Error(note); return go(...a) }
+    renderer.compile = maybe(where === 'compile', renderer.compile)
+    vis.picture.rehearse = maybe(where !== 'compile', vis.picture.rehearse)
+    if (where === 'plain') {
+      // On Low there is no buffer. The hidden picture goes to a corner of the real one.
+      vis.picture.on = false
+      Object.assign(renderer, { setScissor() {}, setScissorTest(on) { scissors = on }, render(...a) { assert.ok(scissors); vis.picture.rehearse(...a) } })
+    }
+    reported.length = 0
+    finish(s)
+    assert.deepEqual(reported, [note], 'somebody hears of it')
+    assert.deepEqual(state(scene), before, note)
+    assert.equal(scissors, false)
+    vis.backstage.go(0)
+    assert.equal(vis.backstage.task, null, 'and it is not tried again')
+    vis.picture.on = true; vis.picture.rehearse = what => s.drawn.push(shown(what).map(o => o.name))
+    vis.picture.rehearse(scene)
+    assert.deepEqual(s.drawn.at(-1), ['street', 'kite', 'ash', 'twin', 'other twin'], 'the next picture is a real one')
+  }
+})
+
+test('what leaves the road between two steps is left alone', () => {
+  const whole = stage()
+  whole.vis.race = {}
+  const steps = finish(whole)
+  for (let n = 1; n < steps; n++) for (const name of ['whale', 'pipe', 'rain']) {
+    const s = stage(), { vis, scene, renderer, drawn } = s
+    vis.race = {}; reported.length = 0
+    for (let i = 0; i < n; i++) { vis.backstage.go(0); renderer.now++ }
+    const gone = scene.getObjectByName(name), had = drawn.length
+    gone.removeFromParent()
+    if (vis.backstage.task) finish(s)
+    assert.deepEqual(reported, [])
+    assert.ok(!drawn.slice(had).flat().includes(name), `${name}, gone after ${n}`)
+    assert.ok(late.every(other => drawn.flat().includes(other) || other === name || other === 'valve' && name === 'pipe'))
   }
 })
 
