@@ -101,7 +101,7 @@ async function enter(job) {
   play.away = 1;
   const {yaw} = play;
   go('between');
-  hear.open();
+  hear.start();
   music.start({shelf: thingOf(job.on).shelf, mode: job.mode, part: 1 - play.left / play.knot.cords.length});
   await moves.tween(calm.matches ? .3 : going ? .7 : 1.25, t => { play.yaw = yaw - (calm.matches ? 0 : 1.5 * (1 - ease.out(t))); play.away = 1 - ease.out(clamp(t * 1.4 - .4)); play.stale = true; });
   go('play');
@@ -120,7 +120,7 @@ async function home({hop = null, to = null} = {}) {
   data.shelf = thingOf(on).shelf;
   save.save();
   go('home');
-  hear.back();
+  hear.leave();
   music.start({shelf: data.shelf, mode: 'home', part: 0});
   if (hop) { cabinet.show(hop, {hop: true}); hear.down(); }
   await moves.after(.36);
@@ -242,7 +242,7 @@ async function finish() {
   job.last = job.mode === 'shelf' && before.knots < 108 && totals(data).knots === 108;
   moving = true;
   hear.finish(play);
-  music.finish();
+  music.finish(1.9);
   await reveal(1.9);
   go('between');
   await moves.tween(calm.matches ? .25 : .95, t => { const k = ease.both(t); play.away = Math.max(play.away, k); play.area = blend(places.area, places.hero, k); play.stale = true; });

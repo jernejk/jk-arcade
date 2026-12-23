@@ -108,7 +108,7 @@ export class Show {
       this.there[i] = false; this.paint();
       this.leave(i);
       this.offBody(i, this.toSpool(s, place, i), {start: wait, time: land - now - wait, melt: true, done: () => this.wound(s, wide)});
-      this.sound('slide', {cord: i, time: land - now});
+      this.sound('slide', {cord: i, time: land - now, to: 'spool'});
     } else {
       const h = this.rack.hung.find(h => h.cord === i), start = Math.max((s.ready ?? 0) - now, (h.landing ?? 0) - now, 0) + .04 + (this.off += .07), land = Math.max(now + start + HOP, (s.last ?? 0) + .1);
       s.last = land;
@@ -116,7 +116,7 @@ export class Show {
       this.clock.after(start, () => {
         this.rack.hung = this.rack.hung.filter(o => o !== h);
         this.offPeg(i, from, this.toSpool(s, place, i), {time: land - this.now, melt: true, done: () => this.wound(s, wide)});
-        this.sound('hop', {cord: i});
+        this.sound('hop', {cord: i, time: land - this.now});
       });
     }
   }
@@ -126,7 +126,7 @@ export class Show {
     h.here = false; h.landing = land;
     this.there[cord] = false; this.leave(cord); this.paint();
     this.offBody(cord, this.toPeg(peg, cord), {start: wait, time: land - this.now - wait, done: () => { h.here = true; h.speed = 2.6; this.sound('peg', {peg}); }});
-    this.sound('slide', {cord, time: land - this.now});
+    this.sound('slide', {cord, time: land - this.now, to: 'peg'});
   }
   // A full spool hops up, turns once and is off over the edge of the shelf.
   leaves({spool}) {
