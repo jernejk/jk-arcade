@@ -1,12 +1,17 @@
 // The blackout starts behind us. It catches the road at the tower, runs on
 // towards the bend and overtakes the very last occupied street before we do.
-import {Color} from './three.mjs';
+import {Color,Vector3} from './three.mjs';
 import {Section} from './city-geometry.mjs';
 import {beside,ease,flock,put,shadeless,verge,wall} from './realm-kit.mjs';
 import {shores} from './realm-towns.mjs';
 import {walkers} from './inevitable-walkers.mjs';
+import {kerbLamp} from './inevitable-plates.mjs';
 
 export const paperSpan=[2.414,2.613];
+// When the wave is at a place on the road. It is twice as fast as the rider: it runs
+// through the streets behind the tower, draws level at about 2.549 and is gone ahead.
+export const darkAt=q=>2.54+(q-.532)/2.1;
+const warm=new Color(0xffb45e),out=new Color(0x11141a);
 const dim=new Color(0x1a2430),slate=0x334453,ink=0x172131;
 
 // A short platform with a broken inland end. The two lit rooms on the top
@@ -39,13 +44,14 @@ function works(s,h,shore,side){
  }
 }
 
-export function paperlight({k,layer,course},folk){
+export function paperlight({k,layer,course,glow},folk){
  const street=k.node(layer,0,0,0,'The blackout'),road=beside(course),s=new Section(),glass=new Section();
  street.userData.dynamic=true;
  for(const side of [-1,1])verge(s,road,[.465,.606],[side*19,side*61],{
   y:-4,tones:[0x414b57,0x404651],kerb:0x70818c,earth:slate,rock:ink,deep:0x101522,down:31,seed:side+4
  });
- for(const u of [-4,4])wall(glass,0,0,0).quad('#ffffff',u-1.4,0,u+1.4,2.35,.14);
+ // Six rooms in each front are still lit, out of some twenty.
+ for(const [u,v] of [[-8,0],[0,0],[4,0],[-4,-4.5],[4,-4.5],[8,-4.5]])wall(glass,0,0,0).quad('#ffffff',u-1.4,v,u+1.4,v+2.35,.14);
  const blocks=[];
  for(let i=0;i<18;i++)for(const side of [-1,1]){
   const q=.47+i*.0076,shore=shores[side<0?i%3:(i+2)%3],frame=road.frame(q);
@@ -57,14 +63,28 @@ export function paperlight({k,layer,course},folk){
    put(s,k,street,road.at(q,x,y),frame.yaw,w=>works(w,h,shore,side));
    if(i%2===0)put(s,k,street,road.at(q,side*43,y+h+1.6),frame.yaw,shore.draw,{scale:.71,lean:side*.11});
   }else put(s,k,street,road.at(q,side*23,y-2),frame.yaw,w=>w.block(slate,0,0,0,8,4,20));
-  blocks.push({frame,x,y,h,side,open,colour:new Color(shore.signal),when:2.489+.00425*i+(side>0?.0012:0)});
+  blocks.push({frame,x,y,h,side,open,colour:new Color(shore.signal),when:darkAt(q)+(side>0?.0009:0)});
  }
- k.faces(street,s);shadeless(street);
+ k.faces(street,s);shadeless(street,true);
+ const form=new Section();kerbLamp(form);
+ const posts=flock(k,street,form,blocks.length*2,'Street lamps',{tinted:true}),kerb=new Vector3();
+ const lights=blocks.flatMap(({frame,side,y,open,when},i)=>[-5,5].map(back=>{
+  road.set(kerb,frame,side*21.7,y,back);
+  posts.at.position.copy(kerb);posts.at.rotation.y=frame.yaw;posts.put(i*2+(back>0?1:0));
+  // Within a street the near lamp goes first, because the dark comes from behind.
+  return {at:kerb.clone(),when:when-back*.00004};
+ }));
  const rooms=flock(k,street,glass,blocks.length,'Last occupied rooms',{tinted:true}),dye=new Color();
  const crew=walkers(street,'The quay watchers',blocks.length);
  return {update(t,p){
   street.visible=p>=paperSpan[0]&&p<paperSpan[1];
   if(!street.visible)return;
+  for(let i=0;i<lights.length;i++){
+   const {at,when}=lights[i],on=1-(t===0?+(p>=when):ease((p-when+.0007)/.0014));
+   posts.shine(i,dye.copy(out).lerp(warm,on));
+   if(on>.01)glow.put(at.x,at.y+6.55,at.z,2.3,warm,.5*on);
+  }
+  posts.done();
   crew.begin();let n=0;
   for(let i=0;i<blocks.length;i++){
    const {frame,x,y,h,side,open,colour,when}=blocks[i];
@@ -74,7 +94,7 @@ export function paperlight({k,layer,course},folk){
     rooms.at.rotation.y=frame.yaw-side*Math.PI/2;
     rooms.tint(n,dye.copy(colour).lerp(dim,dark));rooms.put(n++);
    }
-   if(i%3===0||i===13||i===29)crew.put(frame,i,side*22.8,y,1,Math.PI+side*.31,2.65);
+   if(i%3===0||i===13||i===29)crew.put(frame,i,side*23.4,y,1,Math.PI+side*.31,2.65);
   }
   rooms.done(n);crew.end();
  }};

@@ -56,7 +56,7 @@ function plate(s,k,node,shore,seed){
   for(let y=19;y<15+tall;y+=3.2)s.face(ink,[x-w-tip*(y-16.6)/tall-.1,y,z-w+.6],[x-w-tip*(y-16.6)/tall-.1,y,z+w-.6],[x-w-tip*(y-15)/tall-.1,y+1.6,z+w-.6],[x-w-tip*(y-15)/tall-.1,y+1.6,z-w+.6]);
  }
 }
-function post(s){
+export function kerbLamp(s){
  s.block(0x39424f,0,.35,0,1,.7,1);s.drum(0x39424f,0,.7,0,.26,.18,5.2,5);
  s.block(0x4b5665,0,6,0,1.3,.2,1.3);s.block('#ffffff',0,6.55,0,.85,.95,.85);s.block(0x39424f,0,7.1,0,1.4,.2,1.4);
 }
@@ -84,7 +84,7 @@ export function plates({k,layer,course,glow}){
  const lamps=list.flatMap(one=>[-9,11].map(back=>{
   const q=one.q-back/L,[x,y,z]=P(q,one.side*20.2,-.6);return {x,y,z,yaw:road.yaw(q),n:one.n,q};
  }));
- const form=new Section();post(form);
+ const form=new Section();kerbLamp(form);
  const posts=flock(k,root,form,lamps.length,'Lamps under the slabs',{tinted:true});
  lamps.forEach(({x,y,z,yaw},i)=>{posts.at.position.set(x,y,z);posts.at.rotation.y=yaw;posts.put(i)});
  // They walk the same way as the rider, close to the rail, and stop when it is dark.
