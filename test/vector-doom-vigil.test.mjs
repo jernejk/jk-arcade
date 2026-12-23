@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {setFlagsFromString} from 'node:v8';
 import {runInNewContext} from 'node:vm';
-import {Box3,Fog,Frustum,Group,Matrix4,PerspectiveCamera,Raycaster,Scene,Sphere,Vector3} from '../vector-tide/three.mjs';
+import {Box3,Fog,Frustum,Group,Matrix4,OrthographicCamera,PerspectiveCamera,Raycaster,Scene,Sphere,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {Race} from '../vector-tide/race.mjs';
 import {pilots} from '../vector-tide/ships.mjs';
@@ -35,7 +35,10 @@ function lens(camera,p){
 }
 const view=new Frustum(),both=new Matrix4(),through=camera=>view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
 const on=p=>field.scenes.filter(one=>p>=one.from&&p<one.to);
-const places=['Life on the fields','The high fields','The flooded terraces','Gate of the old mine town'];
+const places=['Life on the fields','The high fields','The flooded terraces','Gate of the old mine town','Ground of the fields'];
+// The ground of terraces and fields is one body of many sheets. Which of them are there at all,
+// and which of those the last picture drew.
+const sheets=mesh=>{const {open,starts}=mesh.userData,{start,count}=mesh.geometry.drawRange;return {open:[...open],all:starts.length-1,drawn:[starts.indexOf(start),starts.indexOf(start+count)]}};
 function theatre(aspect=16/9,scene){
  const group=new Group(),camera=new PerspectiveCamera(60,aspect,1,1100),draw=c.scenery({course:c,group,camera,scene,random:rand(c.seed)});
  const find=name=>{const o=group.getObjectByName(name);assert.ok(o,'there is a '+name);return o},ours=places.map(find);
@@ -45,7 +48,7 @@ function theatre(aspect=16/9,scene){
 // pose, what shines, where the light has got to.
 const plain=v=>typeof v==='number'?[v]:Array.isArray(v)?v.flatMap(plain):v?.isTexture||!v?.toArray?[]:v.toArray();
 // The fires and the rings that shine on the ground. Fields and flooded terraces share them.
-function shining({find}){const shader={uniforms:{},vertexShader:'',fragmentShader:''};find('Battlefield ground 4').material.onBeforeCompile(shader);return shader.uniforms}
+function shining({find}){const shader={uniforms:{},vertexShader:'',fragmentShader:''};find('Fields and terraces').material.onBeforeCompile(shader);return shader.uniforms}
 function print(stage){
  const {ours}=stage,{pool,tint,ring}=shining(stage),out={rings:plain(ring.value),lights:tint.value.map((c,i)=>c.r+c.g+c.b>0?[...plain(pool.value[i]),...plain(c)]:[])};let n=0;
  for(const root of ours){
@@ -93,7 +96,7 @@ test('a ride, a jump and a step back all find the same people, lamps and light',
   show(i/1000);
  }
  // The terraces can be made out from the cut at .32 on.
- for(const p of [.05,.315,.73,1.55]){show(p);assert.deepEqual(stage.ours.map(o=>o.visible),[false,false,false,false],'out of view it costs nothing, at '+p)}
+ for(const p of [.05,.315,.73,1.55]){show(p);assert.deepEqual(stage.ours.map(o=>o.visible),places.map(()=>false),'out of view it costs nothing, at '+p)}
  // Whoever jumps out of the fight leaves its light behind. The terraces are drawn from .32 on
  // with the same paint, and there no fire burns yet and no ring runs. Lap two draws nothing
  // of this, but one can come back from there.
@@ -256,13 +259,16 @@ test('nobody appears or vanishes while the lens looks at them, and nothing shoot
  t.diagnostic(frames+' frames, the fastest wing does '+fastest.toFixed(0)+' m/s');
  assert.ok(fastest<65,fastest+' m/s');
  // Ground and buildings come with a cut of the scenic ride, however far away they are.
- const stage=theatre(),on=[];let before=null,shot='';
+ const stage=theatre(),on=[],soil=stage.find('Fields and terraces');let before=null,shot='',run=[0,0];
  for(let i=600;i<=1450;i++){
-  const p=i/2000;stage.show(p);const now=guide.shot.kind+guide.shot.stop?.title,here=stage.ours.map(o=>o.visible);
+  const p=i/2000;stage.show(p);const now=guide.shot.kind+guide.shot.stop?.title,here=stage.ours.map(o=>o.visible),{open,all}=sheets(soil);
   if(before)for(const [j,name] of places.entries())if(here[j]&&!before[j]){on.push(name+' '+p);assert.notEqual(now,shot,name+' turns up at '+p+' in the middle of a shot')}
+  // So do the sheets of the ground. Only the last one, at the foot of the mountain, comes while
+  // the mountain still hides it.
+  if(soil.parent.visible){if(open[1]>run[1]&&open[1]<all)assert.notEqual(now,shot,`ground up to sheet ${open[1]} turns up at ${p}`);assert.ok(open[0]>=run[0],'a sheet comes back at '+p);run=open}
   before=here;shot=now;
  }
- assert.equal(on.length,4,on.join(', '));
+ assert.equal(on.length,places.length,on.join(', '));assert.ok(run[0]>0&&run[1]===sheets(soil).all,'every sheet had its time: '+run);
 });
 
 // A way with a sharp corner lays its rider flat on their side, and a wait with a short last step
@@ -340,15 +346,18 @@ test('one frame of the fields stays inside its budget of draws and triangles',t=
    group.traverseVisible(o=>{
     if(o.isInstancedMesh&&/ · far$/.test(o.name))assert.ok(o.count<o.instanceMatrix.count,'somebody is turned away at '+i/1000);
     if(!o.isMesh||o.frustumCulled&&!view.intersectsObject(o))return;
-    const {index,attributes:{position}}=o.geometry;
-    draws++;triangles+=(index?.count??position.count)/3*(o.isInstancedMesh?o.count:o.geometry.instanceCount??1);
+    if(o.userData.starts)o.onBeforeRender(null,null,camera);
+    const {index,attributes:{position},drawRange}=o.geometry;
+    draws++;triangles+=Math.min(index?.count??position.count,drawRange.count)/3*(o.isInstancedMesh?o.count:o.geometry.instanceCount??1);
    });
    if(draws>most){most=draws;where=i/1000}if(triangles>faces){faces=triangles;at=i/1000}
   }
   notes.push(`${aspect.toFixed(2)}: ${most} draws at ${where}, ${Math.round(faces)} triangles at ${at}`);
   // The renderer adds the ship, its trail, the sky, the road and the marks on it: up to twenty
-  // draws and 64,000 triangles. All of it together may be 130 draws and 260,000 triangles.
-  assert.ok(most<=105,most+' draws at '+where);assert.ok(faces<=196000,faces+' triangles at '+at);
+  // draws and 64,000 triangles. Then come the shadows near the rider with up to 41 draws and the
+  // 17 of the picture itself. All of it together may be 130 draws, and what the lens sees may be
+  // 260,000 triangles.
+  assert.ok(most<=68,most+' draws at '+where);assert.ok(faces<=196000,faces+' triangles at '+at);
  }
  t.diagnostic(notes.join(' · '));
 });
@@ -379,11 +388,35 @@ test('nothing is drawn that nobody could see: no dust before it flies, nothing b
  assert.ok(shown>300&&idle<.04*shown,idle+' of '+shown+' pictures pay for empty air');
  // The city after the mine and the mountain itself: gone while they are out of sight, and
  // back before their own chapters.
- const city=['Receding Manhattan skyline · 2',...[1,2,3].map(i=>'Sinking workshop skyline · '+i)].map(find),cavern=find('First-lap cavern'),last=find('Battlefield ground 8');
+ const city=['Receding Manhattan skyline · 2',...[1,2,3].map(i=>'Sinking workshop skyline · '+i)].map(find),cavern=find('First-lap cavern'),soil=find('Fields and terraces');
  for(const p of [.02,.3,.405,.725,.76,.9,.97]){show(p);assert.ok(city.every(o=>o.visible),'the city stands at '+p)}
  for(const p of [.42,.5,.589,.65,.7,.715]){show(p);assert.ok(!city.some(o=>o.visible),'the mountains hide the city at '+p)}
  for(const [p,there] of [[.3,false],[.43,false],[.445,true],[.6,true],[.74,true],[.9,true]]){show(p);assert.equal(cavern.visible,there,'the mountain at '+p)}
- for(const [p,there] of [[.43,false],[.445,true],[.7,true]]){show(p);assert.equal(last.visible,there,'its foot at '+p)}
+ for(const [p,there] of [[.43,false],[.445,true],[.7,true]]){show(p);const {open,all}=sheets(soil);assert.equal(soil.parent.visible&&open[1]===all,there,'its foot at '+p)}
+});
+
+// The ground is one body for all pictures, and each of them draws only its own run of sheets:
+// the lens, and the sun for its two shadow maps.
+test('every picture draws all the ground that it can see, and little that it cannot',t=>{
+ const {camera,find,show}=theatre(),soil=find('Fields and terraces'),panes=find('Lights on the fields'),v=new Vector3(),notes=[];
+ const sun=new OrthographicCamera(-40,40,40,-40,1,400);let whole=0,drawn=0,pictures=0;
+ const look=(mesh,eye,how,p)=>{
+  through(eye);how(mesh,eye);const {starts,open}=mesh.userData,{start,count}=mesh.geometry.drawRange,{position}=mesh.geometry.attributes;
+  // Not one corner of an open sheet lies in the picture and outside the run.
+  for(let i=starts[open[0]];i<starts[open[1]];i++)if((i<start||i>=start+count)&&view.containsPoint(v.fromBufferAttribute(position,i)))assert.fail(`${mesh.name}: a corner in the picture at ${p} is not drawn`);
+  whole+=starts.at(-1);drawn+=count;pictures++;
+ };
+ for(let i=322;i<=704;i+=3){
+  const p=i/1000;show(p);
+  for(const mesh of [soil,panes]){
+   if(!mesh.visible)continue;
+   look(mesh,camera,(m,eye)=>m.onBeforeRender(null,null,eye),p);
+   const f=c.point(p+.005);sun.position.copy(f.p).add(v.set(90,150,60));sun.lookAt(f.p);sun.updateMatrixWorld();
+   look(mesh,sun,(m,eye)=>m.onBeforeShadow(null,m,camera,eye),p);
+  }
+ }
+ notes.push(`${pictures} pictures draw ${(100*drawn/whole).toFixed(0)}% of the ground on average`);t.diagnostic(notes.join());
+ assert.ok(pictures>400&&drawn/whole<.6,notes.join());
 });
 
 test('the fields keep a resident budget of their own',t=>{
@@ -445,14 +478,20 @@ test('where a ship comes down the field breaks open in that second, and nothing 
  const inside=(o,names)=>{while(o){if(names.test(o.name))return true;o=o.parent}return false};
  group.traverse(o=>{if(o.name==='Descending Outrider drop capsule')ships.push(o);if(o.isMesh&&inside(o,/capsule clearing|defense line|^Thanos/))old.push(o)});
  assert.equal(ships.length,3);
+ // A hull is part of one body with the clearing it comes down on. Its own corners are those that
+ // hang on the ship or on something in it.
+ const hulls=ships.map(ship=>old.filter(m=>m.isSkinnedMesh).flatMap(m=>{
+  const {bones}=m.skeleton,{skinIndex}=m.geometry.attributes,list=[],own=bones.map(b=>{for(let o=b;o;o=o.parent)if(o===ship)return true;return false});
+  for(let i=0;i<skinIndex.count;i++)if(own[skinIndex.getX(i)])list.push(i);
+  return list.length?[[m,list]]:[];
+ }));
+ for(const [i,parts] of hulls.entries())assert.ok(parts.reduce((n,[,list])=>n+list.length,0)>100,'ship '+i+' has a hull');
  const measure=(ship,f,p)=>{
   show(p);group.updateMatrixWorld(true);
   const at=new Vector3().setFromMatrixPosition(ship.matrixWorld),[q,x]=field.back(at.x,at.z,f.q,flat);ground.place(q,x,g);let foot=Infinity,wide=0;
-  ship.traverse(m=>{
-   if(!m.isMesh||inside(m,/flame/))return;
-   const {position}=m.geometry.attributes;
-   for(let i=0;i<position.count;i++){v.fromBufferAttribute(position,i).applyMatrix4(m.matrixWorld);foot=Math.min(foot,v.y-g.y);if(Math.abs(v.y-g.y)<45)wide=Math.max(wide,Math.hypot(v.x-at.x,v.z-at.z))}
-  });
+  for(const [m,list] of hulls[ships.indexOf(ship)])for(const i of list){
+   m.applyBoneTransform(i,v.fromBufferAttribute(m.geometry.attributes.position,i));v.applyMatrix4(m.matrixWorld);foot=Math.min(foot,v.y-g.y);if(Math.abs(v.y-g.y)<45)wide=Math.max(wide,Math.hypot(v.x-at.x,v.z-at.z));
+  }
   return {at,foot,wide};
  };
  const crater=find('Broken ground under the ships'),[grow,burst]=crater.userData.open;
@@ -607,7 +646,8 @@ test('nothing of ours stays in memory when the ride is over',async t=>{
  for(let i=0;i<6;i++){await new Promise(done=>setTimeout(done,20));gc()}
  const left=kept.filter(([,ref])=>ref.deref()).map(([name])=>name);
  t.diagnostic(kept.length+' meshes let go of');
- assert.ok(kept.length>60);assert.deepEqual(left,[]);
+ for(const name of places)assert.ok(kept.some(([mesh])=>mesh.startsWith(name+' · ')),'something of '+name+' was there');
+ assert.ok(kept.length>40);assert.deepEqual(left,[]);
 });
 
 test('the lighter quality modes leave people out whole, with their lamp',t=>{

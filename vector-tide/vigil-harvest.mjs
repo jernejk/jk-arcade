@@ -260,12 +260,13 @@ export function harvest(stage){
 const bays=[.530,.536,.542,.548,.554];
 function shelter(stage,next){
  const roles=['wardens','poles','lamps','wardens','crews'],p=new T.Vector3();
- // Sparks and dust where a stone hits, and a splash where it ends.
+ // Sparks and dust where a stone hits, and a splash where it ends. That is behind the
+ // rider or below the edge of the road: nobody would see clods fly there.
  for(const {q,on,down,size:big,hit,landing} of stage.scene.stones){
   const [a,x]=stage.back(hit.x,hit.z,q);stage.ground.place(a,x,p);const h=hit.y-p.y;
   stage.event('spark',on+.02,a,x,{h:h-4.2*big,size:1.7*big,n:34});
   stage.event('puff',on+.08,a,x,{h:h-4.6*big,size:1.3*big,n:6,dense:.36});
-  stage.event('thud',down,...landing,{n:6,size:1.5*big,clods:3});
+  stage.event('thud',down,...landing,{n:6,size:1.5*big,clods:0});
  }
  for(const [n,q0] of bays.entries())for(const side of [-1,1])for(let j=0;j<3;j++){
   if((n+j+(side>0?1:0))%4===3)continue;

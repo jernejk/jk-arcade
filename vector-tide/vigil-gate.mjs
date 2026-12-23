@@ -15,6 +15,8 @@ import {Section} from './city-geometry.mjs';
 import {rand} from './tracks.mjs';
 import {flareValue,glow} from './tune.mjs';
 import {ramp} from './route-doom.mjs';
+import {noShadow} from './unmake.mjs';
+import {bind} from './vigil-bind.mjs';
 import {lantern,stick} from './vigil-cast.mjs';
 import {mouth,walls,water} from './vigil-rest.mjs';
 
@@ -235,11 +237,15 @@ export function gate(k,{course,group},rock){
   b.beam(iron,[0,-1.2*r,0],[0,-2.25*r,0],.3*r);
   return mover('Warning bell',left.at(a,beam-.2,-1.6),b,face(left));
  });
- const lamps=hooks.map(at=>{const l=new Section();stick(l,iron,[0,0,0],[0,-1.3,0],.09);lantern(l,0,-2.35,0,.95,1.15,6);l.block(iron,0,-1.2,0,.9,.16,.9);l.block(iron,0,-3.5,0,.7,.14,.7);const g=mover('Lamp at the way in',at,l,0);g.children.forEach(m=>{if(m.material.isMeshBasicMaterial){m.material=m.material.clone();m.material.color=glow}});return g});
+ const paper=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});paper.color=glow;
+ const lamps=hooks.map(at=>{const l=new Section();stick(l,iron,[0,0,0],[0,-1.3,0],.09);lantern(l,0,-2.35,0,.95,1.15,6);l.block(iron,0,-1.2,0,.9,.16,.9);l.block(iron,0,-3.5,0,.7,.14,.7);const g=mover('Lamp at the way in',at,l,0);g.children.forEach(m=>{if(m.material.isMeshBasicMaterial)m.material=paper});return g});
+ // Stone, wheel, winch, bells and lamps come and go together: one body. The windows and the
+ // small lights inside throw no shadow that anybody could see.
+ bind(k,root).find(m=>m.material.isMeshBasicMaterial&&m.material.color!==glow).castShadow=false;
  // Moths, because there always are.
  const wing=new T.BufferGeometry();wing.setAttribute('position',new T.Float32BufferAttribute([0,0,-.1,.21,.01,.02,0,0,.12,0,0,-.1,0,0,.12,-.21,.01,.02],3));wing.computeVertexNormals();
  const moths=new T.InstancedMesh(wing,new T.MeshBasicMaterial({color:0xcbb08a,side:T.DoubleSide}),22),o=new T.Object3D();
- moths.name='Moths';moths.userData.dynamic=true;moths.userData.opticalOnly=true;moths.instanceMatrix.setUsage(T.DynamicDrawUsage);moths.frustumCulled=false;root.add(moths);
+ moths.name='Moths';moths.userData.dynamic=true;moths.userData.opticalOnly=true;moths.customDepthMaterial=noShadow;moths.instanceMatrix.setUsage(T.DynamicDrawUsage);moths.frustumCulled=false;root.add(moths);
  const homes=[...hooks.map(([x,y,z])=>[x,y-2.3,z]),rock.along(-16.6,-9,12.6),rock.along(16.6,-9,12.6)],seeds=Array.from({length:22},()=>[next(),next(),next(),next()]);
  return {root,walls:[left,right,near,far],update(t,p){
   // It is there before the lens comes back from the ridge to the road, which leads up to it.

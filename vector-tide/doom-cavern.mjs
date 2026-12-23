@@ -2,6 +2,7 @@ import {CanvasTexture,DynamicDrawUsage,Float32BufferAttribute,Sphere,SRGBColorSp
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';
+import {bind} from './vigil-bind.mjs';
 
 const joint=.7545,end=.758;
 const basalt=0x2f253c,iron=0x354159,oak=0x995e45,rust=0xaa6443,steel=0x83909b;
@@ -429,6 +430,10 @@ function shoring(k,context,interior){
  const stations=[[.7002,16.6],[.706,20],[.712,18.2,-1,.704,23.8],[.717,19],
   [.724,20.9,1,.716,27.1],[.731,17.8],[.737,19.7,-1,.729,19.3],[.742,16.6],[.748,15.5],[.753,15.1]];
  workings(k,context,stations);
+ // The three headers that give way hang on one node, so that all of their timber
+ // is one draw. Each keeps its own hinge, its own light and its own rocks.
+ const failing=k.node(group,0,0,0,'Failing headers');
+ failing.userData.dynamic=true;interior.push(failing);
  for(const [j,[t,h,broken,at,length]] of stations.entries()){
   const g=k.site(t,0,0,true),s=new Section(),f=course.point(t);
   const twin=length===19.3;
@@ -467,10 +472,11 @@ function shoring(k,context,interior){
     p(span+.4+i*.34,-.61+i*.48,.82-i*.73),.38,.43);
    for(let i=0;i<3;i++)stub.beam(iron,p(1+i*3,1),p(4+i*3,2.7-i*.56),.43);
    stub.beam(steel,p(4,2.7),p(10,1.58),.48);
-   const support=k.node(g,-broken*19.3,h,0,'Fractured beam');
-   support.userData.dynamic=twin;
+   const frame=k.node(failing,...g.position.toArray());
+   frame.quaternion.copy(g.quaternion);
+   const support=k.node(twin?frame:g,-broken*19.3,h,0,'Fractured beam');
    k.faces(support,stub);
-   actions.push(failingGirder(k,g,h,broken,at,length,twin?support:null));
+   actions.push(failingGirder(k,frame,h,broken,at,length,twin?support:null));
   }else{
    s.beam(oak,[-20,h,0],[20,h,0],1.69,2.44);
    s.beam(iron,[-19,h-.82,0],[19,h-.82,0],.41,2.63);
@@ -481,6 +487,7 @@ function shoring(k,context,interior){
   }
   k.faces(g,s);
  }
+ bind(k,failing,{skip:o=>o.name==='Rockfall'||o.isMesh&&o.material.isMeshBasicMaterial});
  actions.push(lamps.finish());
  return actions;
 }

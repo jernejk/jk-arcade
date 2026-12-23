@@ -196,6 +196,8 @@ export function wakandaInvasion(k){
   const pod=k.node(base,0,0,0,'Descending Outrider drop capsule');
   const {leaves,braking}=capsule(k,pod,i===0);
   pod.scale.setScalar(i===0?1.32:2.1+i*.34);
+  // The ship comes from 135 metres above its clearing. The ball round both has to reach there.
+  for(const body of bind(k,base,{skip:o=>o===braking}))body.boundingSphere.radius+=150;
   const beasts=i===0?Array.from({length:2},(_,j)=>{
    const g=k.node(base,0,0,0,'Six-limbed Outrider');g.scale.setScalar(1.41);return outrider(k,g,j);
   }):[];

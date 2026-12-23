@@ -2,6 +2,7 @@ import {Section,TAU,sides} from './city-geometry.mjs';
 import {point,v} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';
 import {wakandaInvasion} from './doom-wakanda-invasion.mjs';
+import {bind} from './vigil-bind.mjs';
 import {standField} from './vigil-field.mjs';
 import {gate} from './vigil-gate.mjs';
 import {towers} from './vigil-landing.mjs';
@@ -173,7 +174,8 @@ function falls(k){
   const x=(j%5-2)*10.6+Math.sin(j*77)*3.6,y=j%11;
   streaks.beam(j%3?mint:'#a9dbff',[x,-y,.22*y],[x,-y-1.75,.22*y+.39],.31,.11);
  }
- const drops=[0,1,2].map(i=>k.actor(g,'Whitewater',0,29-15*i,33.6+i*8,streaks));
+ const spray=k.node(g,0,0,0,'Whitewater'),drops=[0,1,2].map(i=>k.actor(spray,'Whitewater',0,29-15*i,33.6+i*8,streaks));
+ spray.userData.dynamic=true;bind(k,spray);
  return t=>drops.forEach((mesh,i)=>{
   const dy=(t*11+i)%2.2;
   mesh.position.y=29-15*i-dy;mesh.position.z=33.6+8*i+dy*.21;
@@ -273,6 +275,7 @@ function skimmers(k){
   const ship=k.node(flight,d*22,-Math.abs(d)*4,-Math.abs(d)*18);
   k.faces(ship,glider);
  }
+ bind(k,flight);
  return (t,p)=>{
   flight.visible=p>.401&&p<.593;
   const u=ramp(p,.45,.504);

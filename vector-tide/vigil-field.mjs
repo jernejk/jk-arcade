@@ -23,6 +23,8 @@ import {meadow} from './meadow.mjs';
 import {rand} from './tracks.mjs';
 import {flareValue,glow} from './tune.mjs';
 import {doomMarks as m,ramp,tourPace} from './route-doom.mjs';
+import {noShadow} from './unmake.mjs';
+import {join} from './vigil-bind.mjs';
 import {dressAs,lampsOf,lantern,people,stick,unlit,warm} from './vigil-cast.mjs';
 import {herd,lights} from './vigil-beasts.mjs';
 import {keepers,mouth,rest,survey} from './vigil-rest.mjs';
@@ -468,7 +470,9 @@ function strings(parent,all){
  const mesh=new T.InstancedMesh(holder.children[0].geometry,material,all.length),at=new T.Object3D(),tone=new T.Color();
  for(const [i,l] of all.entries()){l.end??=1e3;at.position.copy(l.p);at.scale.setScalar(l.size);at.updateMatrix();mesh.setMatrixAt(i,at.matrix);mesh.setColorAt(i,tone.setScalar(1))}
  mesh.name='Lamps between the fields';mesh.userData.dynamic=true;mesh.computeBoundingSphere();parent.add(mesh);
- return (S,halo)=>{
+ return (S,halo,ahead)=>{
+  // Those behind the lens still shine on whoever stands beside it.
+  mesh.visible=ahead;
   for(let i=0;i<all.length;i++){
    const l=all[i],on=S<l.out||S>l.lit&&S<l.end;
    if(on)halo(l.p.x,l.p.y,l.p.z,2.6*l.size,warm,l.size,l.lit<S?soft((S-l.lit)/.6):1);
@@ -593,18 +597,23 @@ export function standField(k,{course,group,scene,camera,sky}){
   old=rest(ground.rock,store);
  });
  let evening;
- const steps=old.start(bank),wet=flood(group,ground.low,ground,bank.children.find(o=>o.receiveShadow).material,store=>{evening=furnish(store,{ground,stage,house:farm(),bench:seat()})});
+ const steps=old.start(bank),skin=bank.children.find(o=>o.receiveShadow).material,wet=flood(group,ground.low,ground,skin,store=>{evening=furnish(store,{ground,stage,house:farm(),bench:seat()})});
  hanging.push(...evening.lamps);for(const [q,x] of evening.taken)taken.push([q*course.length,x]);
+ // Terraces and high fields follow each other along the road: all their ground is one body, and
+ // so is everything on it that shines. A lit window needs no shadow, its wall has one.
+ const earth=k.node(group,0,0,0,'Ground of the fields');earth.userData.dynamic=true;
+ const [[low,high],[dim,bright]]=[['Terraces ','Battlefield ground '],['Lights on the terraces ','Lamps on the field ']].map(names=>names.map((name,i)=>[wet.group,bank][i].children.filter(o=>o.name.startsWith(name))));
+ const soil=join(earth,'Fields and terraces',[...low,...high]),panes=join(earth,'Lights on the fields',[...dim,...bright]);
+ panes.mesh.customDepthMaterial=noShadow;
  function busy(q,x,room=9){const s=q*course.length;return taken.some(([a,b])=>(a-s)**2+(b-x)**2<room*room)}
  // Everybody, and all that moves with them: there before the high fields are.
  const live=k.node(group,0,0,0,'Life on the fields');live.userData.dynamic=true;
  const lamps=strings(live,hanging),front=curtain(live,stage,ground),pools=troupe(live,stage,light),crowds=Object.values(pools),fx=effects(live,stage,light),near=glimmer(light),
   haze=breath(wet.group,evening.air),drops=splashes(live,stage.scenes[2].splash),hits=weave(live,course,stage.scenes[2].stones),
-  fall=stage.scenes[3],broken=craters(live,stage,bank.children.find(o=>o.receiveShadow).material);
+  fall=stage.scenes[3],broken=craters(live,stage,skin);
  fall.rings.push(...ripples(stage));fall.lights.push(...glows(stage));earthen(fall);
  // The dust of a scene carries its lights as well (see `spot`). Where there are any it stays on.
  const splash=spell(drops.mesh),aloft=stage.scenes.flatMap(one=>one.effects.filter((mesh,i)=>i||!one.bells.length&&!one.lights.some(l=>l.beam)).map(mesh=>[mesh,spell(mesh)]));
- const [near0,far8]=[0,8].map(i=>bank.getObjectByName('Battlefield ground '+i));
  // Nobody holds the walking belfry by a chain here.
  live.children.find(o=>o.name==='Chains on the cantor').removeFromParent();
  // A flame that has just caught is small, not dim.
@@ -639,20 +648,24 @@ export function standField(k,{course,group,scene,camera,sky}){
   return running;
  }
  let awake=true;
- bank.visible=live.visible=false;
+ bank.visible=live.visible=earth.visible=false;
  function update(t,p){
   // Every part comes with the last cut of the scenic ride before it can be made out: nothing
   // may turn up in the middle of a shot, however far away it is.
   const S=t?stage.clock.at(p):stills[stills.findLastIndex(([from])=>p>=from)]?.[1]??0,s=t?S-on:-1,wall=t||held,air=scene?.fog?.color??sky?.haze?.value;
   if(air)ground.rock.haze.value=air;
-  wet.group.visible=p>=.32&&p<.5615;if(wet.group.visible){wet.water.set(t);haze.set(t,S)}
-  bank.visible=live.visible=p>=.401&&p<.7045;
-  // The last sheet of ground lies behind the mountain until the road turns towards it, and
-  // the first one stays behind the lens.
-  far8.visible=p>.44;near0.visible=p<.576;
+  const wide=wet.group.visible=p>=.32&&p<.5615,here=bank.visible=live.visible=p>=.401&&p<.7045;
+  // Its water, its fog combs and its splashes stay behind one after the other.
+  if(wide){wet.water.set(t);haze.mesh.visible=p<.532;haze.set(t,S)}
+  // Of the high fields the last sheet lies behind the mountain until the road turns towards it,
+  // and the first one stays behind the lens. So do all windows and lamps past the last farm.
+  const farms=p<.675;
+  earth.visible=wide||here;
+  soil.show(wide?0:low.length+(p<.576?0:1),low.length+(here?high.length-(p>.44?0:1):0));
+  panes.show(wide?0:dim.length,dim.length+(here&&farms?bright.length:0));
   let any=false;
   for(const one of stage.scenes){one.live=live.visible&&p>=(one.early??one.from)&&p<one.to&&(t>0||one!==fall);any||=one.live}
-  broken.set(p,!t);drops.mesh.visible=stage.scenes[2].live&&splash(S);drops.set(S);hits.set(stage.scenes[2].live?S:-1e3);
+  broken.set(p,!t);drops.mesh.visible=stage.scenes[2].live&&p<.525&&splash(S);drops.set(S);hits.set(stage.scenes[2].live?S:-1e3);
   if(!any){
    if(awake){
     for(const c of crowds)c.hide();fx.hide(stage.scenes);front(-1);steps.group.visible=false;steps.glim.power=0;awake=false;
@@ -666,8 +679,9 @@ export function standField(k,{course,group,scene,camera,sky}){
   // Grass: the light lays it down, and the wind that follows the light goes on over it. From
   // the terraces no blade can be told from another, so it comes up on the way to the towers.
   const waves=s>0&&s<9?[{x:cx,z:cz,r:reach(s),power:1.25*(1-soft((s-2.2)/1.4))},{x:cx,z:cz,r:22+46*s,power:.62*soft((s-.5)/.6)*(1-soft((s-4)/4))}]:ringing(S);
-  const grown=ramp(p,.465,.492);
-  for(let n=0;n<grass.length;n++){const {mesh}=grass[n];mesh.visible=grown>0;if(!grown)continue;grass[n].set(t,{waves,gust:.1+.3*ramp(p,.545,.575)*(1-ramp(p,.592,.6))});mesh.count=floor(mesh.count*thick(n,p)*grown)}
+  // Its last third comes with the wide view of the valley: under the shield nobody sees that far.
+  const grown=p<.7?ramp(p,.465,.492):0;
+  for(let n=0;n<grass.length;n++){const {mesh}=grass[n];mesh.visible=grown>0&&(n<2||p>=.5515);if(!mesh.visible)continue;grass[n].set(t,{waves,gust:.1+.3*ramp(p,.545,.575)*(1-ramp(p,.592,.6))});mesh.count=floor(mesh.count*thick(n,p)*grown)}
   if(!any)return;
   awake=true;
   let lens=camera;
@@ -677,7 +691,7 @@ export function standField(k,{course,group,scene,camera,sky}){
   for(const c of crowds)c.begin();
   fx.begin(S,wall,air,dark);near.begin(lens.position);
   for(const one of stage.scenes)if(one.live){for(const part of one.parts)kindle(part,S);draw(one,pools,S,wall,lens,zoom,halo,fx.shade)}
-  lamps(S,halo);steps.update(S,t,halo);
+  lamps(S,halo,farms);steps.update(S,t,halo);
   for(const c of crowds)c.end();
   fx.end(stage.scenes,S,wall,lens.position);near.end(.95*dark*dark);
   for(const [mesh,flies] of aloft)if(!flies(S))mesh.visible=false;

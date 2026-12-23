@@ -427,14 +427,17 @@ export function rest(rock,store){
   // Cloud lies in the gaps behind the bay, between it and the far peaks.
   const puffs=[],r=rand(55);
   for(let i=0;i<40;i++){const x=-250+i*12.8+7*r(),k=1-abs(x)/250,[a,b,c]=rock.at(x,-74-20*r()-22*k,71+12*r()+12*k);puffs.push(a,b,c,25+11*r(),9+6*r(),17+7*r())}
-  const bank=clouds(group,puffs,{shades:['#45406a','#5c5480','#7b719a','#a094b4','#c4b6ca'],lump:22,fine:10,name:'Cloud behind the old steps'});
+  // One part of the sky, so one draw: all of it is in the picture together.
+  const bank=clouds(group,puffs,{shades:['#45406a','#5c5480','#7b719a','#a094b4','#c4b6ca'],lump:22,fine:10,sky:Infinity,name:'Cloud behind the old steps'});
   // The lamp that shines on the shelf hangs in front of the pine, on the left.
   const glim={at:new T.Vector3(...rock.at(-13,13,38)),power:0};
   return {group,glim,update(S,t,halo){
    group.visible=S>12.9;glim.power=group.visible?shine(lamps,S):0;
    if(!group.visible)return;
    const gone=soft((S-leave[0])/(leave[1]-leave[0]));
-   pine.set(S,t,halo);spring(t,.35+.65*soft((S-15)/4));beam(t,(.022+.068*gone)*soft((S-19)/2.5));bank.set(t);
+   pine.set(S,t,halo);spring(t,.35+.65*soft((S-15)/4));beam(t,(.022+.068*gone)*soft((S-19)/2.5));
+   // Inside the mine nobody sees the sky any more.
+   bank.root.visible=S<26.9;bank.set(t);
   }};
  }};
 }
