@@ -36,7 +36,9 @@ function works(s,h,shore,side){
  for(const j of [-1,1]){
   s.block(rock,side*14,h+.75,j*6,10,1.5,6);
   s.block(soil,side*13,h+2,j*6,6,1,5);
-  const end=wall(s,side*14,0,j*11.5,j<0?Math.PI:0);
+  // The end that looks down the road is bare: nobody ever sees it.
+  if(j<0)continue;
+  const end=wall(s,side*14,0,11.5,0);
   for(let u=-6;u<=6;u+=4){
    end.box(rock,u-.5,-3,u+.5,h+.4,0,.78);
    if(h>9)end.quad(ink,u+.8,2,u+2.5,h-3);

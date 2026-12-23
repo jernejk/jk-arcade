@@ -59,14 +59,14 @@ function horizon(k,parent,shore,side,random){
   // The foremost pair of towers rake across one another, not through
   // one another. Their streets slide in opposite directions along z.
   const near=Math.abs(angle)<.1,z=side<0?12:side>0?-12:0;
-  put(s,k,arc,point(angle,-1,near?z:random()*24-12),0,shore.draw,
-   {lean:-angle,scale:near?1.32:.68+.38*random()});
+  // Away from where they meet every other plot is low houses only.
+  const depth=near?z:random()*24-12,scale=near?1.32:.68+.38*random();
+  if(near||i%2===0)put(s,k,arc,point(angle,-1,depth),0,shore.draw,{lean:-angle,scale});
   for(let j=0;j<4;j++){
    const a=angle+(j-1.5)*.022,h=6+random()*19;
    put(s,k,arc,point(a,-1,-32),0,v=>{
     v.block(rock,0,h/2,0,4.5,h,8);
     v.block(soil,0,h,0,4.6,2,8.2);
-    v.block(rim,0,h+1.4,0,3,.8,5);
    },{lean:-a});
   }
   // Fractures expose the colour inside each layer.
