@@ -31,9 +31,9 @@ function along(table,p) {
 // Level places in the slopes, and the hollows: the middle, the size, the height, how
 // far the bank around it runs out, and a tilt in metres a metre towards x and z.
 export const pads={
-  oval:{x:986,z:-452,r:58,y:29.5,edge:26,tilt:[.05,0]},
-  greens:{x:892,z:-306,w:78,d:62,yaw:-.5,y:20.5,edge:18},
-  skate:{x:934,z:-628,w:92,d:60,yaw:-1.25,y:55,edge:16},
+  oval:{x:986,z:-452,r:63,y:29.5,edge:24,tilt:[.05,0]},
+  greens:{x:892,z:-306,w:82,d:58,yaw:.11,y:23.2,edge:18},
+  skate:{x:893,z:-634,w:98,d:58,yaw:-1.4,y:62.2,edge:20},
   fort:{x:652,z:-446,r:31,y:41,edge:22},
   pond:{x:796,z:-424,r:18,y:20.4,edge:14},
   beach:{x:768,z:-237,r:57,y:1.4,edge:30},
@@ -41,7 +41,10 @@ export const pads={
   dive:{x:640,z:-118,w:88,d:66,yaw:.42,y:26,edge:26},
   library:{x:591,z:62,w:104,d:72,yaw:-.04,y:9.4,edge:14},
   kennel:{x:692,z:240,w:104,d:74,yaw:2.7,y:14.2,edge:16},
-  hospital:{x:1098,z:52,w:96,d:104,yaw:-1.1,y:82,edge:26},
+  hospital:{x:1098,z:52,w:96,d:80,yaw:-2.1,y:84,edge:26},
+  jumps:{x:958,z:57,w:48,d:27,yaw:-1.62,y:41.5,edge:9},
+  barbie:{x:941,z:116,w:48,d:27,yaw:-2.09,y:33.4,edge:9},
+  prize:{x:903,z:158,w:40,d:22,yaw:-2.36,y:26,edge:9},
   station:{x:309,z:110,w:350,d:96,yaw:0,y:10.6,edge:10},
   shops:{x:309,z:240,w:350,d:84,yaw:0,y:10.6,edge:10},
   cinema:{x:309,z:-536,w:340,d:110,yaw:0,y:20.4,edge:16},
@@ -49,8 +52,8 @@ export const pads={
   centre:{x:0,z:-206,w:232,d:312,yaw:0,y:13.5,edge:14},
   grid:{x:0,z:12,w:96,d:120,yaw:0,y:11.6,edge:12}
 }
-// Round hills of their own.
-const mounds=[[772,-684,66,12],[1040,-600,120,16],[560,-640,90,10]]
+// Round hills of their own: the middle, how wide, how high.
+const mounds=[[772,-684,66,12],[1040,-600,120,16],[560,-640,90,10],[1098,52,115,34],[868,283,50,25],[918,278,50,25]]
 
 export function survey(course) {
   const n=Math.round(course.length/12), marks=[]
@@ -145,7 +148,7 @@ const stone=[0xd6cabb,0xccbfb0], tar=[0x5d5a70,0x585569]
 
 // What lies along the rails, from the rail outward: [until this lap position, left, right].
 const street=[stone,stone,stone,lawn,lawn], plaza=[stone,stone,stone,stone,stone], yard=[stone,tar,tar,tar,lawn], green=[lawn,clay,lawn,lawn,lawn], grass=[lawn,lawn,lawn,lawn,lawn], kerb=[lawn,stone,lawn,lawn,lawn]
-const edges=[[.098,plaza,plaza],[.158,yard,street],[.244,plaza,plaza],[.4,green,grass],[.47,grass,grass],[.55,street,plaza],[.71,kerb,kerb],[.8,street,street],[.905,street,street],[.965,yard,street],[1.01,plaza,plaza]]
+const edges=[[.098,plaza,plaza],[.158,yard,street],[.244,plaza,plaza],[.4,green,grass],[.47,grass,grass],[.55,street,plaza],[.61,kerb,kerb],[.71,grass,kerb],[.8,street,street],[.905,street,street],[.965,yard,street],[1.01,plaza,plaza]]
 
 function verges(ctx,land) {
   const {marks,height}=land, n=marks.length, piece=22
@@ -210,7 +213,9 @@ export function lay(ctx,land) {
   base.block(0x6a8a52,430,-4,-190,2700,6,2400)
   ctx.place(base,0,0,0)
   // Mown in long stripes where people go, longer and darker grass where nobody does.
-  sheet(ctx,land,[470,-800,1210,340],10,32,(x,z,i,j)=>(x>1090||z<-745||z>280?scrub:lawn)[(floor((x+z*.4)/20)%2+2)%2+((i*7+j*13)%5?0:2)])
+  // One slope is long and dark, because somebody is writing on it with a mower.
+  const rough=[0x4f7f45,0x477540,0x55864a,0x4b7b43]
+  sheet(ctx,land,[470,-800,1210,340],10,32,(x,z,i,j)=>(((x-894)/54)**2+((z-256)/42)**2<1?rough:x>1090||z<-745||z>280?scrub:lawn)[(floor((x+z*.4)/20)%2+2)%2+((i*7+j*13)%5?0:2)])
   sheet(ctx,land,[-330,-760,470,460],20,18,(x,z,i,j)=>(x<-150||z<-660||z>330?scrub:lawn)[(i*3+j*5)%4])
   verges(ctx,land)
   ridges(ctx,land)
