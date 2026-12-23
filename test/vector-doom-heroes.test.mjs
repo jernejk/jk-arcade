@@ -8,12 +8,13 @@ import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {doomMarks as m,ramp} from '../vector-tide/route-doom.mjs';
 import {tourSpeed} from '../vector-tide/tour-camera.mjs';
 import {wakandaInvasion} from '../vector-tide/doom-wakanda-invasion.mjs';
-import {suspendedSlab} from '../vector-tide/doom-cast-slab.mjs';
+import {suspendedSlab,thanos} from '../vector-tide/doom-characters.mjs';
 import {posed,print} from './vector-realm-support.mjs';
 
 const course=createDoomVisit(),seconds=course.length/tourSpeed;
 const group=new Group(),k=forms({group,course}),find=name=>group.getObjectByName(name);
 const valley=wakandaInvasion(k),shelf=suspendedSlab(k,k.site(m.slab,0,19,true),m);
+const gesture=thanos(k,k.site(m.thanos+.006,-31,7));
 const file=find('Wakandan spear file'),spear=find('The captain’s spear');
 const smooth=x=>ramp(x,0,1);
 
@@ -115,17 +116,39 @@ test('five guards step out of the breach at full size, even after visiting a lat
  assert.equal(pose(1.4,0),pose(1.4,0));
 });
 
+test('the breath stops before contact and the stones give a single flare',()=>{
+ const titan=find('Thanos · Infinity Gauntlet'),arcs=find('Light between the stones');
+ const pose=(dt,t=1)=>gesture(m.snap+dt,m,smooth,t);
+ pose(-.023);
+ assert.ok(!arcs.visible&&titan.scale.y>1);
+ pose(-.012);
+ assert.ok(arcs.visible&&arcs.geometry.instanceCount===6);
+ const power=()=>arcs.geometry.attributes.to.getW(0),held=power();
+ pose(-.002);
+ assert.equal(titan.scale.y,1);
+ assert.equal(power(),held);
+ pose(0,4);
+ assert.equal(titan.scale.y,1);
+ assert.ok(power()>held&&find('Finger strike').visible);
+ pose(.0013);
+ assert.equal(arcs.visible,false);
+ pose(0,0);
+ assert.ok(!arcs.visible&&!find('Finger strike').visible);
+ pose(-.015,0);
+ assert.ok(!arcs.visible&&titan.scale.y===1);
+});
+
 test('a ride, a jump back and two reduced-motion frames agree on each pose',()=>{
  const wanda=find('Wanda before the Snap'),dust=wanda.getObjectByName('Flakes');
  const shader={...ShaderLib.lambert,uniforms:{}};
  find('Loose hair').children[0].material.onBeforeCompile(shader);
  const {swayTime,swayPower,unGone}=shader.uniforms;
  function pose(p,t=p*seconds){
-  valley(t,p);shelf(p,smooth,t);
+  valley(t,p);shelf(p,smooth,t);gesture(p,m,smooth,t);
   group.updateMatrixWorld(true);
   return [print(group),swayTime.value,swayPower.value,unGone.value,dust.visible];
  }
- for(const p of [.572,.584,.672,.685,.69,.704]){
+ for(const p of [.572,.584,.611,.624,.626,.672,.685,.69,.704]){
   for(let i=20;i>0;i--)pose(p-i*.0003);
   const ride=pose(p);
   pose(.74);
