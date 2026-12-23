@@ -1,5 +1,5 @@
 import {sides, lampGlow} from './city-geometry.mjs'
-import {Mason, placer} from './city-valley-kit.mjs'
+import {Mason, placer, beat} from './city-valley-kit.mjs'
 import {palm, crown} from './city-bne-gardens.mjs'
 import {wakes} from './wakes.mjs'
 import {cityCat} from './city-brisbane.mjs'
@@ -9,6 +9,7 @@ import {highrise, streets} from './city-valley-skyline.mjs'
 import {gateway} from './city-valley-gateway.mjs'
 import {strip} from './city-valley-strip.mjs'
 import {wonderBites} from './city-valley-bites.mjs'
+import {jokeSeconds} from './city-valley-bots.mjs'
 import {works} from './city-valley-works.mjs'
 import {rollingRelease} from './city-valley-disco.mjs'
 import {airfield} from './city-valley-airfield.mjs'
@@ -138,6 +139,7 @@ export function valley(outer){
   // One sheet of lettering, one of moving dots and one cloud of steam and
   // sparks serve the whole circuit, so a new shop costs no extra draw.
   const ctx={...outer,place:placer(outer.group),signs:signwriter(outer.group),boards:screens(outer.group),air:vapour(outer.group)}
+  ctx.comic=0
   const shows=[strip(ctx),gateway(ctx),pier(ctx)]
   wonderBites(ctx)
   works(ctx)
@@ -150,6 +152,14 @@ export function valley(outer){
   wharfPark(ctx,244,0,181)
   crossing(ctx)
   for(const sheet of [ctx.signs,ctx.boards,ctx.air])sheet.finish()
-  ctx.wakes.push(t=>{ctx.boards.tick(t);ctx.air.tick(t)})
-  return (t,dt,cam)=>{for(const show of shows)show?.(t,dt,cam)}
+  ctx.wakes.push(t=>{ctx.boards.tick(t&&t+ctx.comic);ctx.air.tick(t)})
+  let last
+  return (t,dt,cam)=>{
+    // HOSHI-10 has one good look at the tour. Its board and its gestures share a clock that
+    // is set right at the cut to it, so that the punchline comes before the next cut.
+    const stop=cam?.landmark?.stop, turn=2*jokeSeconds
+    if(stop!==last&&stop?.joke)ctx.comic=stop.joke-beat(t,turn)*turn
+    last=stop
+    for(const show of shows)show?.(t,dt,cam)
+  }
 }

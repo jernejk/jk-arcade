@@ -62,7 +62,7 @@ export const brisbaneStops = {
     {at:0, title:'Fortune Music Hall', hint:'Gold bulbs pick out the music hall on the lantern walk.',
       eye:[-8,22,-75], end:[-8,22,-111], look:[27,28,-147], fov:64},
     {at:0.036, title:'Wonder Bites', hint:'HOSHI-10 tells the jokes. STRIDE is only here to walk the dog.',
-      eye:[8,25,-54], end:[-9,20,-86], look:[-37,23.5,-104], fov:61, portraitFov:74, stay:true},
+      eye:[8,25,-54], end:[-9,20,-86], look:[-37,23.5,-104], fov:61, portraitFov:74, stay:true, joke:3.2},
     // The lens walks along the window with the basket: out of the oil, over to the cones.
     {at:0.068, title:'Robot kitchen', hint:'CHIP fries, NUGGET scoops and ROLLO serves. The ibis takes away.',
       eye:[-43.1,20.6,-54.3], end:[-33.9,20.8,-64.9], look:[-59.7,19,-68.8], lookEnd:[-50.5,18.8,-78], fov:40, portraitFov:70, stay:true, still:0},

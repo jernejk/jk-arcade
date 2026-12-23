@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '0e075df9377e33efbaba2b32'
+const appVersion = 'c8b1c235b9f4ad969e4d2352'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -534,7 +534,7 @@ const appHashes = {
   "city-tokyo.mjs": "2824850076f39b7f8c9367330fdd4267",
   "city-valley-air.mjs": "890c951878ca0e4760bbe4705dd0d337",
   "city-valley-airfield.mjs": "844b72b0591beae70d082911b9d1ffba",
-  "city-valley-bites.mjs": "6e0a3c525010e0f5ff2770f294198f27",
+  "city-valley-bites.mjs": "1e739a524cfe9b4702d2d3163d9394e2",
   "city-valley-bots.mjs": "5d6be80b296edfb6bf69b967956eaaa7",
   "city-valley-disco.mjs": "a3e74e5d94727bf4e87fde77ba60cf06",
   "city-valley-folk.mjs": "e2b13fb0aefdb0cbc799d66109e1bf39",
@@ -549,7 +549,7 @@ const appHashes = {
   "city-valley-skyline.mjs": "0241836de7a9f9c0a1067737206d4eb8",
   "city-valley-strip.mjs": "93a3a9870fe1403c480bf4d1dac9ef34",
   "city-valley-works.mjs": "04f478624faeda9338738c7574e8eba2",
-  "city-valley.mjs": "deb5d6b3d16510d860447d2d17afff24",
+  "city-valley.mjs": "2a5161cc779e5d81d8723898357f683c",
   "city-wak-falls.mjs": "66d36f00d2745551847894af0ea1f5d7",
   "city-wak-gardens.mjs": "f3d0881c889dea41f3963574267a9151",
   "city-wak-land.mjs": "b55a72d73bc8adff879b00a96e452b50",
@@ -793,7 +793,7 @@ const appHashes = {
   "style.css": "3fa5640c183d2a24ab8ef875ca5d8536",
   "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
-  "tour-brisbane.mjs": "fa1fd1183418cf55f9bb5b68418fc859",
+  "tour-brisbane.mjs": "a514fff5b6be1e8d49dd2147b70159c0",
   "tour-camera.mjs": "1622febd708ac66fd024a1ee1bff2a9d",
   "tour-guide.mjs": "a06f2f224a32168177e2ce8861069cb3",
   "tour-horizons.mjs": "4e8c9b55fbac24faffa97cd8b1d226e6",

@@ -484,7 +484,7 @@ export function wonderBites(ctx) {
   const base=[hall[0],pavement,hall[1]]
   const crew=machines(ctx.group,{name:'Wonder Bites staff',at:base,yaw:hall[2],size:25500})
   const cooking=crew.joint({at:[-31,deck,3],turn:[0,-PI/4,0]}), floorOf=crew.joint({at:[0,deck,0]}), show=crew.joint({at:[0,deck,18]}), street=crew.joint({at:[0,0,18]}), serving=crew.joint({at:[31,deck,3],turn:[0,PI/4,0]})
-  const cooks=[chip(crew,cooking),nugget(crew,cooking)], poses=[hoshi(crew,show),rollo(crew,floorOf),stride(crew,street),swirl(crew,serving),shake(crew,serving)]
+  const cooks=[chip(crew,cooking),nugget(crew,cooking)], joker=hoshi(crew,show), poses=[rollo(crew,floorOf),stride(crew,street),swirl(crew,serving),shake(crew,serving)]
   crew.finish()
   // On the tour the lens stops at the kitchen window for a few seconds. The two cooks then start
   // with the basket coming out of the oil, so that the chips reach their cone while it looks.
@@ -495,6 +495,7 @@ export function wonderBites(ctx) {
     if(near&&!seen)shift=8.7-beat(t,16)*16
     seen=near
     for(const pose of cooks)pose(t?t+shift:8.9)
+    joker(t&&t+ctx.comic)
     for(const pose of poses)pose(t)
   }})
 
