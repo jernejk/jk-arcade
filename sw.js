@@ -1,4 +1,4 @@
-const CACHE = 'jk-arcade-v55';
+const CACHE = 'jk-arcade-v56';
 const CORE = [
   'shots/tiny-bot-giant-trouble.webp', 'art/covers/tiny-bot-giant-trouble.webp',
   'shots/coinworks.webp', 'art/covers/coinworks.webp',
