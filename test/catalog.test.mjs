@@ -52,4 +52,6 @@ test('Tiny Bot Christmas Edition opens the original game instead of splitting sa
   assert.equal(game.url, 'https://tiny-bot-giant-trouble.jernejk.chatgpt.site/');
   assert.equal(game.surgeUrl, undefined);
   assert.equal(game.v1, undefined);
+  assert.equal(game.trailerOnTap, true);
+  assert.equal(game.video, 'videos/tiny-bot-trailer.mp4');
 });

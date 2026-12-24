@@ -112,7 +112,7 @@ function focusResult() {
 
 // For a few minutes after a release a browser can pair this script with the page it had before.
 // Whatever that page lacks is left out.
-// A trailer starts by itself, without sound, unless the player asked for less motion or less data.
+// Existing previews may start quietly; opt-in trailers stay paused until the video control is tapped.
 const trailer = $('.trailer');
 function stopTrailer() {
   if (!trailer) return;
@@ -131,12 +131,12 @@ function showTrailer(game, loud) {
   trailer.style.backgroundImage = 'url("' + game.shot + '")';
   trailer.src = game.video;
   trailer.setAttribute('aria-label', game.title + ' trailer');
-  trailer.muted = !loud;
+  trailer.muted = !loud && !game.trailerOnTap;
   trailer.controls = true;
   trailer.hidden = false;
   $('.preview').hidden = true;
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
-  if (loud || !quiet) trailer.play().catch(() => {});
+  if (!game.trailerOnTap && (loud || !quiet)) trailer.play().catch(() => {});
 }
 // When it can't be fetched, the screenshot takes its place.
 trailer?.addEventListener('error', () => { if (trailer.getAttribute('src')) stopTrailer(); });
