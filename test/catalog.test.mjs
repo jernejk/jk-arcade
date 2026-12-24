@@ -45,3 +45,11 @@ test('the launcher keeps the original Surge game destinations and both new games
   }
   assert.ok(games.filter(g => g.feature).length > 1);
 });
+
+test('Tiny Bot Christmas Edition opens the original game instead of splitting saves', () => {
+  const game = games.find(g => g.id === 'tiny-bot-giant-trouble');
+  assert.equal(game.edition, 'Christmas Edition');
+  assert.equal(game.url, 'https://tiny-bot-giant-trouble.jernejk.chatgpt.site/');
+  assert.equal(game.surgeUrl, undefined);
+  assert.equal(game.v1, undefined);
+});

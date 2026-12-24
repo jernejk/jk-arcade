@@ -197,7 +197,7 @@ function machine(game, index) {
   image.addEventListener('error', () => { image.src = game.shot; }, { once: true });
   image.src = 'art/covers/' + game.id + '.webp';
   card.querySelector('.marquee').textContent = game.title;
-  card.querySelector('.genre').textContent = game.genre + (game.v1 ? ' · New version' : '');
+  card.querySelector('.genre').textContent = game.genre + (game.edition ? ' · ' + game.edition : game.v1 ? ' · New version' : '');
   saveButton(card.querySelector('.save'), game);
   const about = card.querySelector('.about');
   about.setAttribute('aria-label', 'About ' + game.title);
@@ -263,7 +263,7 @@ function filterGames() {
   });
   matches = games.filter(game => {
     const show = (!savedOnly || favorites.has(game.id)) && (genre === 'All' || game.genre === genre)
-      && (!query || [game.title, game.genre, game.feature].join(' ').toLowerCase().includes(query));
+      && (!query || [game.title, game.genre, game.edition, game.feature].join(' ').toLowerCase().includes(query));
     document.getElementById(game.id).hidden = !show;
     return show;
   });

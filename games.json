@@ -1,5 +1,17 @@
 [
   {
+    "id": "tiny-bot-giant-trouble",
+    "title": "Tiny Bot, Giant Trouble",
+    "edition": "Christmas Edition",
+    "pitch": "A tiny robot takes on giant monsters across cities, oceans and volcanoes. Pick a weapon, find upgrades and work your way up to the four-element Titan. Opens the original game, where your progress is kept.",
+    "controls": "Use the on-screen controls to move, attack and dodge, or move with WASD or the arrow keys and attack with Space.",
+    "url": "https://tiny-bot-giant-trouble.jernejk.chatgpt.site/",
+    "shot": "shots/tiny-bot-giant-trouble.webp",
+    "genre": "Action",
+    "accent": "#79dcff",
+    "playsOn": ["touch", "keyboard", "mouse"]
+  },
+  {
     "id": "loose-ends",
     "title": "Loose Ends",
     "pitch": "Every figure on the shelf is wound up in cords. Take them off in the right order, fill the spools and see what’s underneath. There are 36 figures with three knots each, a new one every day and a basket that never runs out.",
