@@ -716,11 +716,12 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     interval = null
   }
 
-  function stopEngine() {
+  // Whatever ends the ride ends the scenery. If it goes on, the next picture brings it back.
+  // gliding: only the engine is silent for a while, and what stands beside the road is heard all the better.
+  function stopEngine(gliding) {
     if (engine) engine.stop(ctx.currentTime)
     engine = null
-    // Whatever ends the ride ends the scenery. If it goes on, the next picture brings it back.
-    nearby?.hush(ctx)
+    if (!gliding) nearby?.hush(ctx)
   }
 
   // What still sounds on a bus belongs to a moment that is over: to a race that somebody
@@ -1032,7 +1033,8 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       release(pending)
       pending = null
     }
-    stopEngine()
+    // The story changes its score on the way.
+    stopEngine(!!live)
     sync()
   }
 
@@ -1095,11 +1097,11 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     engine.update(ctx.currentTime, dt, data, live?.engineLevel?.(scoreProgress))
   }
 
-  // What stands beside this road, heard from the camera. For every picture of a race or a tour; t is the clock
-  // that moves the scenery.
-  function scene(track, eye, t) {
+  // What stands beside this road, heard from the camera. For every picture of a race, a tour or the story; t is the
+  // clock that moves the scenery, s how many metres the ride has come.
+  function scene(track, eye, t, s) {
     if (!ctx || disposed || paused || !sfx || ctx.state !== 'running') return
-    nearby?.hear(ctx, raceBus, track, eye, t)
+    nearby?.hear(ctx, raceBus, track, eye, t, s)
   }
 
   function dispose() {

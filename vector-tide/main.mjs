@@ -95,7 +95,7 @@ function course(index=opt.track,reverse=opt.reverse){
  return courseCache.get(index);
 }
 function routeKey(k,reverse=opt.reverse){return reverse?k+'-reverse':k}
-const audio=createAudio(undefined,story?.soundtrack,story?null:createSounds(),story?null:createNearby()),menu=$('menu'),pad=$('pad');
+const audio=createAudio(undefined,story?.soundtrack,story?null:createSounds(),createNearby()),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
@@ -421,7 +421,7 @@ const ear={x:0,y:0,z:0,rx:1,rz:0};
 function listen(){
  const {position:p,matrixWorld:{elements:m}}=vis.cam;
  ear.x=p.x;ear.y=p.y;ear.z=p.z;ear.rx=m[0];ear.rz=m[2];
- audio.scene(race.course.id,ear,opt.motion?vis.clock:0);
+ audio.scene(race.course.id,ear,opt.motion?vis.clock:0,race.me.s);
 }
 function draw(dt){
  repaint=false;
@@ -1259,7 +1259,7 @@ function frame(time){
    }
   }
   vis.adapt(dt);
-  if(story&&(storyPhase==='hold'||storyPhase==='snap'||storyPhase==='deep'))audio.stopEngine();
+  if(story&&(storyPhase==='hold'||storyPhase==='snap'||storyPhase==='deep'))audio.stopEngine(true);
   else audio.update(dt,{speed:race.me.speed/175,boost:race.me.ride?.power||0,near:0,steer:race.me.steer,drift:0,ship:opt.pilot,crowd:cheering()});
   if(elapsedDraw>=0)draw(elapsedDraw);
   return;

@@ -1,5 +1,5 @@
 // The recorded sounds in a real browser: it can read every file and plays them through the game's own
-// mixer. A race asks for them, the story keeps a sound of its own.
+// mixer. A race asks for them. The story keeps its own accents and asks for what stands beside its road.
 // Supply ARCADE_MODULES as an absolute path to node_modules containing Playwright.
 // ARCADE_BROWSER=webkit or chromium.
 import {test} from 'node:test';
@@ -9,7 +9,7 @@ import {resolve} from 'node:path';
 import {site} from './play-site.mjs';
 import {launchOptions} from './vector-launch.mjs';
 import {recordedCues,recordedFiles} from '../vector-tide/sounds.mjs';
-import {placeFiles} from '../vector-tide/nearby.mjs';
+import {placeFiles,places} from '../vector-tide/nearby.mjs';
 
 const dir=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
@@ -145,9 +145,10 @@ test('a race that starts again starts in silence in '+engine,options,async t=>{
  assert.deepEqual(errors,[]);
 });
 
-test('a race fetches the sounds with the first tap, Riverlight those of its scenery too, and the story none in '+engine,options,async t=>{
- const {browser,base}=await launch(t);
- for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#brisbane','start',[...recordedFiles,...placeFiles]],['#story-doom','storystart',[]]]){
+test('a race fetches the sounds with the first tap, Riverlight those of its scenery too, and the story its first kilometre in '+engine,options,async t=>{
+ const {browser,base}=await launch(t),beside=list=>[...new Set(list.flatMap(place=>[place.file].flat()))];
+ const riverlight=[...recordedFiles,...beside(places.brisbane)],opening=beside(places.doom.filter(({from})=>from<1100));
+ for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#brisbane','start',riverlight],['#story-doom','storystart',opening]]){
   const p=await browser.newPage({viewport:{width:480,height:300},serviceWorkers:'block'}),errors=[],asked=[];
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{const name=/\/(?:sounds|nearby)\/(.+)\.mp3$/.exec(new URL(r.url()).pathname)?.[1];if(name)asked.push(name)});

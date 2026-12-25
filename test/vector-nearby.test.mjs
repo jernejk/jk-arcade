@@ -1,22 +1,32 @@
 // Scenery that can be heard: every place sounds from where the scenery really stands or moves, on its side of the
 // road, silent from afar, and never more of it at once than a phone can carry.
 import assert from 'node:assert/strict'
+import {statSync} from 'node:fs'
 import test from 'node:test'
-import {Group,InstancedMesh,Matrix4,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs'
+import {Box3,Group,InstancedMesh,Matrix4,PerspectiveCamera,Vector3} from '../vector-tide/three.mjs'
 import {createAudio} from '../vector-tide/audio.mjs'
 import {cities} from '../vector-tide/cities.mjs'
+import {createDoomVisit} from '../vector-tide/doom-visit.mjs'
 import {createNearby,placeFiles,places} from '../vector-tide/nearby.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
 import {named,origins,served,studio} from './vector-studio.mjs'
 
 const settle=async()=>{for(let i=0;i<20;i++)await new Promise(setImmediate)}
 const files=place=>[place.file].flat()
+const all=list=>[...new Set(list.flatMap(files))].sort()
+const riverlight=all(places.brisbane)
 // Where a place sounds from at this moment, heard from here.
 const from=(place,t,eye={x:0,y:0,z:0})=>{const at=[0,0,0];place.where(at,t,eye);return new Vector3(...at)}
 // Somebody who looks at -z, with x at their right hand.
 const eye=(x,y,z)=>({x,y,z,rx:1,rz:0})
 
-test('every sound of the scenery is there, says what is in it and is light to load',()=>origins(new URL('../vector-tide/nearby/',import.meta.url),placeFiles,500e3))
+test('every sound of the scenery is there, says what is in it and is light to load',()=>{
+  const folder=new URL('../vector-tide/nearby/',import.meta.url),size=list=>all(list).reduce((sum,name)=>sum+statSync(new URL(name+'.mp3',folder)).size,0)
+  origins(folder,placeFiles,1800e3)
+  assert.ok(size(places.brisbane)<500e3)
+  // The story takes eight minutes and fetches them bit by bit.
+  assert.ok(size(places.doom)<1400e3)
+})
 
 test('what swims, flies and trains sounds from where it is',()=>{
   const course=buildCourse(tracks.find(d=>d.id==='brisbane')),land=new Group(),camera=new PerspectiveCamera()
@@ -102,10 +112,10 @@ test('a lap brings every sound of the scenery, only a few at a time, and long st
     }
   }
   await lap(true)
-  assert.deepEqual([...new Set(asked)].sort(),[...placeFiles].sort());assert.equal(asked.length,placeFiles.length,'each file is asked for once')
+  assert.deepEqual([...asked].sort(),riverlight,'each file is asked for once')
   // Where the ferry happens to be is luck. In one lap of four or so it is close enough to greet you.
-  for(let i=0;i<12&&heard.size<placeFiles.length;i++)await lap(true)
-  assert.deepEqual([...heard].sort(),[...placeFiles].sort())
+  for(let i=0;i<12&&heard.size<riverlight.length;i++)await lap(true)
+  assert.deepEqual([...heard].sort(),riverlight)
   assert.ok(most<=9,most+' at once')
   assert.ok(still>5,still.toFixed(1)+' seconds of peace')
   // With motion off the weights and the ducks stand still, and make no sound.
@@ -119,7 +129,7 @@ test('other circuits load nothing, and a missing file is a silent place',async t
   for(const {id} of tracks)if(!places[id]){ctx.currentTime+=.1;nearby.hear(ctx,out,id,eye(0,5,0),1)}
   assert.deepEqual(asked,[]);assert.equal(ctx.nodes.length,1)
   for(let i=0;i<40;i++){ctx.currentTime+=.05;nearby.hear(ctx,out,'brisbane',eye(115,8,-215-i),i/20);await settle()}
-  assert.equal(asked.length,placeFiles.length);assert.equal(ctx.sources.length,0)
+  assert.equal(asked.length,riverlight.length);assert.equal(ctx.sources.length,0)
 })
 
 test('pause, mute, a call and the end of the ride silence it, and the next picture brings it back',async t=>{
@@ -140,4 +150,118 @@ test('pause, mute, a call and the end of the ride silence it, and the next pictu
   audio.stopEngine();assert.equal(running(),0);look();assert.equal(running(),1)
   const played=garden().length;audio.volumes(0,0);for(let i=0;i<5;i++)look();assert.equal(garden().length,played)
   audio.dispose();assert.equal(running(),0);look();assert.equal(garden().length,played)
+})
+
+// --- Highway to Doom ---
+const story=createDoomVisit(),whole=3*story.length
+// Behind and above the craft, where the camera flies between the big pictures.
+const behind=s=>{const {p,right}=story.at(s-21,0,6);return {x:p.x,y:p.y,z:p.z,rx:right.x,rz:right.z}}
+
+test('along the road of the story every sound belongs to something that is there at that moment',()=>{
+  const land=new Group(),camera=new PerspectiveCamera(),box=new Box3(),part=new Box3()
+  const draw=story.scenery({course:story,group:land,camera,random:rand(story.seed)})
+  const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true}
+  // Which sound, what makes it, and how many metres the ride has come. If it moves: how near to its middle the sound has to be.
+  const things=[
+    ['crowd','Assembly steps',120],['el-train','Westbound local',250,6],['el-train','Eastbound express',250,6],
+    ['sky-beast','Leviathan',430,8],['sky-beast','Leviathan',560,8],['dome','HYDRA energy shield fractures',900],
+    ['earth-tears','Sokovia · a city torn from its foundations',1120],['belfry','Bell',1250],['mountain','Fallen Avengers on the crest',1650],
+    ['armour-1','Boot jets',2071],['armour-2','Runway · shield',2166],['gliders','River patrol',2578,8],['gliders','River patrol',2700,8],
+    ['falls','River terraces',2800],['copper-ribs','Shield station',2950],['landing','Descending Outrider drop capsule',3040,5],
+    ['landing','Descending Outrider drop capsule',3100,5],['mine','Mine frame',3950],['canary-1','A grain of gold',4186,6],['canary-1','A grain of gold',4268,6],
+    ['stay-cables','East River gateway',4780],['great-clock','Quantum clock',4960],['river-yard','Slip Nine · lights',5350],
+    ['clock-row','Clockmakers’ Row · walls',5700],['great-clock','The great wheel',5750],['hoist','Travelling hoist',6000],
+    ['ship-bell','Ferry bell',6266],['river-yard','Ferry bell',6300],['mountain','Tony looks toward the fallen',7100],['convoy','Haulers · walls',7200],
+    ['shield-wall','Captain America holds the line',7430],['lightning','Lightning answers Mjolnir',8658],['shield-wall','Hulk holds the line',8990],
+    ['flyer','Tony’s approach',9170,5],['flyer','Tony’s approach',9240,5],['flyer','Tony’s approach',9548,5],['flyer','Tony’s approach',9680,5],
+    ['lake','Round the lake',10400],['light-tree','Loki’s upper branch',10700],['bead-curtain','A curtain of branching light',11196],
+    ['worlds','Earth split into drifting pieces',11800],['bent-steel','Fallen shield',12500],['strain','Recessed steel arrestor gates',12990],
+    ['lights-out','Stark Tower · abandoned',13646],['track-tears-1','Westbound local · uprooted',14052],['track-tears-1','Westbound local · uprooted',14160],
+    ['masonry','Battleworld · assembly',14800],['stone-vault','Throne rising like a sun',15900],
+  ]
+  for(const [file,name,s,middle] of things){
+    const t=s/34;draw(t,1/60,{s,touring:true,position:story.at(s,0,4).p});land.updateMatrixWorld(true)
+    const points=places.doom.filter(p=>files(p).includes(file)&&s>=p.from&&s<=p.to).map(place=>{const at=[0,0,0];place.where(at,t,behind(s),s);return new Vector3(...at)})
+    let off=Infinity
+    land.traverse(thing=>{
+      if(thing.name!==name)return
+      box.makeEmpty()
+      thing.traverse(o=>{
+        if(!o.geometry||!shown(o))return
+        if(o.isInstancedMesh){o.computeBoundingBox();part.copy(o.boundingBox)}else{o.geometry.boundingBox||o.geometry.computeBoundingBox();part.copy(o.geometry.boundingBox)}
+        box.union(part.applyMatrix4(o.matrixWorld))
+      })
+      if(!box.isEmpty())for(const point of points)off=Math.min(off,middle?box.getCenter(new Vector3()).distanceTo(point):box.distanceToPoint(point))
+    })
+    assert.ok(off<(middle??10),`${file} is ${off.toFixed(1)} m away from ${name} at ${s} m`)
+  }
+})
+
+// A ride along the road. each: what to look at after every step, with the metres and the files that just began.
+async function ride(ctx,asked,from,to,each,nearby,out){
+  const step=.1,speed=34;let n=asked.length
+  for(let s=from;s<to;s+=speed*step){
+    const before=ctx.sources.length
+    ctx.currentTime+=step
+    nearby.hear(ctx,out,'doom',behind(s),s/speed,s)
+    if(asked.length!==n){n=asked.length;await settle()}
+    let running=0
+    for(const source of ctx.sources){
+      if(source.over)continue
+      source.since??=ctx.currentTime
+      if(source.stopped!==null?source.stopped>ctx.currentTime:source.loop||ctx.currentTime-source.since<4)running++
+      else{source.over=true;source.onended()}
+    }
+    each(s,ctx.sources.slice(before).map(ctx.file),running)
+  }
+}
+
+test('the story brings each of its sounds, a little ahead of time and few at once, and is silent where the story is',async t=>{
+  const asked=served(t),ctx=named(),nearby=createNearby(),out=ctx.createGain(),heard=new Set(),fetched=[],hits=[]
+  let most=0,still=0
+  await ride(ctx,asked,0,whole,(s,begun,running)=>{
+    while(fetched.length<asked.length)fetched.push([asked[fetched.length],s])
+    for(const file of begun){heard.add(file);if(/^(dome|armour|canary|ship-bell|lightning|flyer|lights-out|track-tears)/.test(file))hits.push([file,s])}
+    most=Math.max(most,running)
+    if(!running)still+=.1
+    // Before the snap everything holds its breath, and in the ash nothing sounds. Then his last stand and the farewell, and the very end.
+    if(s>3270&&s<3816||s>9900&&s<10310||s>16290)assert.equal(running,0,'something sounds at '+Math.round(s))
+  },nearby,out)
+  assert.deepEqual([...heard].sort(),all(places.doom))
+  assert.ok(most<=9,most+' at once')
+  assert.ok(still>60,still.toFixed()+' seconds of peace')
+  for(const [file,s] of fetched){
+    const next=Math.min(...places.doom.filter(p=>files(p).includes(file)&&p.to>s).map(p=>p.from))
+    assert.ok(next-s<1200,file+' is fetched too early')
+    assert.ok(s<4||next-s>900,file+' is fetched too late')
+  }
+  // What happens once happens once, at its metre, and takes are played in their order.
+  assert.deepEqual(hits.map(([file])=>file),['dome','armour-1','armour-2','canary-1','canary-2','canary-3','ship-bell','lightning','lightning-far','lightning-far','flyer','flyer','lights-out','track-tears-1','track-tears-2'])
+  for(const [i,metres] of [886,2071,2166,4016,4186,4268,6266,8658,8681,8707,9112,9548,13646,14052,14160].entries())
+    assert.ok(hits[i][1]>=metres&&hits[i][1]<metres+4,hits[i].join(' at '))
+  // Whoever starts again fetches the beginning again: it was let go to make room.
+  const n=asked.length;await ride(ctx,asked,0,40,()=>{},nearby,out)
+  assert.deepEqual([...new Set(asked.slice(n))].sort(),all(places.doom.filter(p=>p.from<1100)))
+})
+
+test('what a skipped chapter would have brought is not made up for',async t=>{
+  const asked=served(t),ctx=named(),nearby=createNearby(),out=ctx.createGain(),bolts=[]
+  const look=(s,begun)=>{for(const file of begun)if(file.startsWith('lightning'))bolts.push(Math.round(s))}
+  await ride(ctx,asked,8560,8640,look,nearby,out)
+  await ride(ctx,asked,8720,8760,look,nearby,out)
+  await ride(ctx,asked,8610,8640,look,nearby,out);assert.deepEqual(bolts,[])
+  await ride(ctx,asked,8640,8670,look,nearby,out);assert.equal(bolts.length,1)
+})
+
+test('a new score and a rest of the engine leave the scenery of the story alone, the end of the ride does not',async t=>{
+  served(t)
+  const ctx=named({state:'running',destination:{},resume:async()=>{}})
+  globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
+  const audio=createAudio(undefined,{scores:{doomrift:{}},cues:{}},undefined,createNearby());t.after(()=>audio.dispose())
+  const crowd=()=>ctx.sources.filter(s=>s.buffer&&ctx.file(s)==='crowd'&&s.stopped===null).length
+  const look=()=>{ctx.currentTime+=.05;audio.scene('doom',{x:29,y:52,z:-110,rx:1,rz:0},1,120)}
+  audio.volumes(0,.7);audio.unlock();look();await settle();look();assert.equal(crowd(),1)
+  audio.theme('doomrift',.1);assert.equal(crowd(),1)
+  audio.stopEngine(true);assert.equal(crowd(),1)
+  audio.stopEngine();assert.equal(crowd(),0)
 })

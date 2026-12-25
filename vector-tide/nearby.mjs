@@ -1,27 +1,11 @@
 // Vector Tide • Scenery you can hear. What stands, swims or flies beside the road sounds from where it is: there when
 // it is close, gone when it is far, on the side where you see it, a little higher while it comes and lower once it has
 // passed. All of it stays under the music, the engine and every cue. nearby/foley.json says where each file comes from.
+import { doom } from './nearby-doom.mjs'
 import { onset, seamless } from './sounds.mjs'
+import { disc, line, put, spot } from './whereabouts.mjs'
 
 const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x))
-
-// Where a thing sounds from: a function that writes the point into `at`. t is the clock of the scenery, the one that
-// moves the ferries and stands at 0 when motion is off. eye is the camera.
-const put = (at, x, y, z) => { at[0] = x; at[1] = y; at[2] = z }
-const spot = (x, y, z) => at => put(at, x, y, z)
-// The nearest point of something long…
-function line(a, b) {
-  const along = b.map((v, i) => v - a[i]), size = along.reduce((sum, v) => sum + v * v, 0)
-  return (at, t, eye) => {
-    const k = clamp(((eye.x - a[0]) * along[0] + (eye.y - a[1]) * along[1] + (eye.z - a[2]) * along[2]) / size)
-    put(at, a[0] + k * along[0], a[1] + k * along[1], a[2] + k * along[2])
-  }
-}
-// …and of something round and flat.
-const disc = (x, y, z, r) => (at, t, eye) => {
-  const dx = eye.x - x, dz = eye.z - z, k = Math.min(1, r / (Math.hypot(dx, dz) || 1))
-  put(at, x + k * dx, y, z + k * dz)
-}
 
 // These move by the formulas of the scenery itself (city-brisbane, river-brisbane, living).
 const steamer = (at, t) => put(at, 91 + 3.8 * Math.sin(.26 * t), 4, -187)
@@ -30,10 +14,13 @@ const lateFerry = (at, t) => put(at, 15 + 241 * Math.sin(t * .061 + .59), 2, -11
 const ducks = (at, t) => put(at, 372 + 22 * Math.cos(1.25 + .32 * t), 22, 173 + 17.6 * Math.sin(1.25 + .32 * t))
 const lorikeets = (at, t) => put(at, 229 + 31 * Math.cos(.52 * t - .86), 74, 239 + 19.8 * Math.sin(.52 * t - .86))
 
-// near: full level up to here, in metres. far: silent from here. level was set with a loudness meter in a real race.
-// beat: a hit each time the whole part of this number changes. once: one call each time you come by, as soon as this is true.
+// where: the point it sounds from, see whereabouts.mjs. near: full level up to here, in metres. far: silent from here.
+// level was set with a loudness meter in a real ride.
+// beat: a hit each time the whole part of this number changes, its files in turn. once: one call each time you come by, as soon as this is true.
 // air: it is the wind of your own flight, so it is as loud and as quick as you are; its file was made for this speed, in m/s.
 // calm: does not bend its pitch as you pass; for bells.
+// from, to: it is there only between these metres of a ride, for a road that comes by the same spot again when something
+// else stands on it. fade: it takes so many metres to come and to go, 60 if nothing is said.
 export const places = {
   brisbane: [
     // Through the steel of the Story Bridge the air beats between the girders.
@@ -62,19 +49,26 @@ export const places = {
     { file: 'tower', where: spot(-62, 62, 298), near: 74, far: 420, level: .751, once: d => d < 150, calm: true },
     { file: 'underpass', where: spot(0, 78, 112), near: 62, far: 120, level: .796, air: 90, once: (d, speed) => d < 60 + .16 * speed },
   ],
+  doom,
 }
 const takes = place => [place.file].flat()
 export const placeFiles = [...new Set(Object.values(places).flat().flatMap(takes))]
 const whole = place => !place.beat && !place.once
 const loops = new Set(Object.values(places).flat().filter(whole).flatMap(takes))
+const present = ({ from, to, fade = 60 }, s) => from === undefined ? 1 : clamp(Math.min(s - from, to - s) / fade)
 
 export function createNearby(random = Math.random) {
   const files = new Map(), asked = new Set(), at = [0, 0, 0], last = { x: 0, y: 0, z: 0 }
-  let track, list, marks = [], bus, out, before = -1
+  let track, list, marks = [], bus, out, before = -1, looked, was
 
-  // Only what stands beside this road, and only once somebody is on it.
-  function load(ctx) {
-    for (const name of new Set(list.flatMap(takes))) {
+  // Only what stands beside this road, and only once somebody is on it. The road of the story is long: there a file
+  // comes half a minute before it is heard, and goes when it is well behind. A phone has no room for all of them.
+  function load(ctx, s) {
+    const names = (ahead, behind) => new Set(list
+      .filter(({ from, to }) => from === undefined || s > from - ahead && s < to + behind).flatMap(takes))
+    const keep = names(1500, 300)
+    for (const name of files.keys()) if (!keep.has(name)) { files.delete(name); asked.delete(name) }
+    for (const name of names(1100, 0)) {
       if (asked.has(name)) continue
       asked.add(name)
       fetch(new URL('./nearby/' + name + '.mp3', import.meta.url)).then(async response => {
@@ -111,15 +105,17 @@ export function createNearby(random = Math.random) {
 
   // For every picture while a craft or a tour is under way. When the calls stop, the sounds fade.
   // eye: x, y, z of the camera, and rx, rz, the direction of its right hand. t: the clock of the scenery.
-  function hear(ctx, to, id, eye, t) {
+  // s: how many metres this ride has come.
+  function hear(ctx, to, id, eye, t, s = 0) {
     if (id !== track) {
       hush(ctx)
       track = id
       list = places[id]
       marks = list?.map(() => ({ voices: new Set() })) ?? []
-      if (list) load(ctx)
+      looked = NaN
     }
     if (!list) return
+    if (!(Math.abs(s - looked) < 100)) load(ctx, looked = s)
     const now = ctx.currentTime
     if (to !== out) hush(ctx)
     if (!bus) {
@@ -132,18 +128,28 @@ export function createNearby(random = Math.random) {
     const gap = now - before, moved = Math.hypot(eye.x - last.x, eye.y - last.y, eye.z - last.z)
     // A tour cuts from one camera to the next: that is no flight.
     const cut = before < 0 || gap > .5 || moved > 260 * gap, speed = cut ? 0 : moved / gap
+    // Somebody skipped a chapter: what would have happened in between does not happen now.
+    const skipped = Math.abs(s - was) > 60
+    was = s
     before = now
     last.x = eye.x; last.y = eye.y; last.z = eye.z
     list.forEach((place, i) => {
-      place.where(at, t, eye)
-      const mark = marks[i], dx = at[0] - eye.x, dy = at[1] - eye.y, dz = at[2] - eye.z, d = Math.hypot(dx, dy, dz)
-      const close = clamp((place.far - d) / (place.far - place.near)), loud = place.level * close * close * (place.air ? clamp(speed / 60) : 1)
+      const mark = marks[i], part = present(place, s)
+      if (skipped) mark.count = undefined
+      if (!part && !mark.voices.size) {
+        mark.count = mark.d = undefined
+        return
+      }
+      place.where(at, t, eye, s)
+      const dx = at[0] - eye.x, dy = at[1] - eye.y, dz = at[2] - eye.z, d = Math.hypot(dx, dy, dz)
+      const close = clamp((place.far - d) / (place.far - place.near))
+      const loud = place.level * part * close * close * (place.air ? clamp(speed / 60) : 1)
       if (place.once) {
         if (d > place.far) mark.rang = false
         else if (!mark.rang && speed > 12 && place.once(d, speed)) mark.rang = play(ctx, mark, place.file, false, loud)
       } else if (place.beat) {
-        const count = Math.floor(place.beat(t)), names = takes(place)
-        if (mark.count !== undefined && count !== mark.count && loud > .003) play(ctx, mark, names[Math.abs(count) % names.length], false, loud)
+        const count = Math.floor(place.beat(t, s)), names = takes(place)
+        if (mark.count !== undefined && count !== mark.count && loud > .003) play(ctx, mark, names[Math.abs(count - 1) % names.length], false, loud)
         mark.count = count
       } else if (loud > .003) {
         mark.quiet = now
@@ -182,7 +188,10 @@ export function createNearby(random = Math.random) {
     const now = ctx.currentTime
     bus.gain.cancelScheduledValues(now)
     chase(bus.gain, 0, now, .03)
-    for (const mark of marks) silence(mark, now + .2)
+    for (const mark of marks) {
+      silence(mark, now + .2)
+      mark.count = undefined
+    }
     bus = out = undefined
     before = -1
   }
