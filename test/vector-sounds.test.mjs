@@ -447,6 +447,8 @@ test('in the story the engine only hums, with its files and without them, and ne
   }
   // A race cannot do without the sound of a slide or its stands. Here nobody slides, and nobody stands.
   const [race,turning]=await loud(),[hum,quiet]=await loud(story,['slide','stands'])
+  // 2 dB more than the loops were mixed at: less went under in the music, much more would drown it.
+  assert.ok(Math.abs(20*Math.log10(race)-2)<.05,`${race}`)
   assert.ok(Math.abs(hum-story.hum)<1e-9&&hum<.3*race,`${hum} against ${race}`)
   assert.equal(turning,9);assert.equal(quiet,7)
   assert.ok(!filesOf(story).some(name=>/^(slide|stands)$/.test(name)))
