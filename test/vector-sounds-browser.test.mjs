@@ -14,7 +14,7 @@ import {placeFiles,places} from '../vector-tide/nearby.mjs';
 
 const dir=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
-const storyFiles=filesOf(story.cues).filter(name=>name.startsWith('story/'));
+const storyFiles=filesOf(story).filter(name=>name.startsWith('story/'));
 async function launch(t){
  const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch(launchOptions(engine));
  t.after(()=>browser.close());
@@ -169,7 +169,7 @@ test('a race that starts again starts in silence in '+engine,options,async t=>{
 test('a race fetches the sounds with the first tap, Riverlight those of its scenery too, and the story its own with its first kilometre in '+engine,options,async t=>{
  const {browser,base}=await launch(t),beside=list=>[...new Set(list.flatMap(place=>[place.file].flat()))];
  const riverlight=[...recordedFiles,...beside(places.brisbane)],opening=beside(places.doom.filter(({from})=>from<1100));
- for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#brisbane','start',riverlight],['#story-doom','storystart',[...filesOf(story.cues),...opening]]]){
+ for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#brisbane','start',riverlight],['#story-doom','storystart',[...filesOf(story),...opening]]]){
   const p=await browser.newPage({viewport:{width:480,height:300},serviceWorkers:'block'}),errors=[],asked=[];
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{const name=/\/(?:sounds\/|nearby\/|(?=story\/))([^/]+|story\/[^/]+)\.mp3$/.exec(new URL(r.url()).pathname)?.[1];if(name)asked.push(name)});

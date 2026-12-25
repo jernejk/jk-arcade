@@ -3,10 +3,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createAudio} from '../vector-tide/audio.mjs'
+import {drive} from '../vector-tide/doom-drive.mjs'
 import {sounds as story} from '../vector-tide/doom-sounds.mjs'
 import {soundtrack} from '../vector-tide/doom-score.mjs'
+import {doomRoute,storyCues} from '../vector-tide/route-doom.mjs'
 import {createSounds,filesOf,recordedCues,recordedFiles} from '../vector-tide/sounds.mjs'
-import {named,origins,rate,served,studio} from './vector-studio.mjs'
+import {buildCourse,track} from '../vector-tide/tracks.mjs'
+import {named,origins,rate,seconds,served,studio} from './vector-studio.mjs'
 
 const cycle=(...values)=>{let i=0;return()=>values[i++%values.length]}
 const loops=['idle','cruise','fast','top','motor','thrust','air','slide','stands']
@@ -23,17 +26,17 @@ function mixer(t,sounds,more,live){
   return {ctx,audio,open}
 }
 
-const storyFiles=filesOf(story.cues).filter(name=>name.startsWith('story/')).map(name=>name.slice(6))
+const storyFiles=filesOf(story).filter(name=>name.startsWith('story/')).map(name=>name.slice(6))
 
 test('every sound the game plays is there, says what is in it and is light to load',()=>{
   origins(new URL('../vector-tide/sounds/',import.meta.url),recordedFiles,1150e3)
   origins(new URL('../vector-tide/story/',import.meta.url),storyFiles,900e3)
   // Beside those the story asks only for the engine and the taps of a race.
-  assert.ok(filesOf(story.cues).every(name=>name.startsWith('story/')||recordedFiles.includes(name)))
+  assert.ok(filesOf(story).every(name=>name.startsWith('story/')||recordedFiles.includes(name)))
 })
 
 test('a cue stays coded until its file has arrived, and for good when it never does',async t=>{
-  const asked=served(t,['ripple','crystals','boost-1','cruise']),ctx=studio(),sounds=createSounds()
+  const asked=served(t,['ripple','refill','boost-1','cruise']),ctx=studio(),sounds=createSounds()
   for(const key of Object.keys(recordedCues))assert.equal(sounds.cue(ctx,ctx.createGain(),key),false)
   assert.equal(sounds.engine(ctx,ctx.createGain()),null)
   assert.equal(ctx.sources.length,0)
@@ -41,9 +44,9 @@ test('a cue stays coded until its file has arrived, and for good when it never d
   assert.deepEqual(asked.sort(),[...recordedFiles].sort(),'each file is asked for once')
   assert.equal(sounds.cue(ctx,ctx.createGain(),'pulse'),false)
   assert.equal(sounds.cue(ctx,ctx.createGain(),'shield'),true)
-  // Each crystal waits for its own file, but one take of two will do.
+  // Each cue waits for its own file, but one take of two will do.
   assert.equal(sounds.cue(ctx,ctx.createGain(),'crystal1'),true)
-  assert.equal(sounds.cue(ctx,ctx.createGain(),'crystal3'),false)
+  assert.equal(sounds.cue(ctx,ctx.createGain(),'refill'),false)
   for(let i=0;i<4;i++){assert.equal(sounds.cue(ctx,ctx.createGain(),'boost'),true);assert.equal(ctx.sources.at(-1).buffer.name,'boost-2')}
   // With one loop missing the engine would lose its voice on the way up, so the coded one keeps running.
   assert.equal(sounds.running(),false);assert.equal(sounds.engine(ctx,ctx.createGain()),null)
@@ -61,7 +64,7 @@ test('hits come in different takes, never the same one twice running',async t=>{
   served(t)
   const ctx=studio(),sounds=createSounds()
   await sounds.load(ctx)
-  for(const key of ['bump','scrape','overtake','boost','blocked','ring','nav']){
+  for(const key of ['bump','scrape','overtake','boost','ring','nav']){
     const takes=recordedCues[key][0].takes,heard=[]
     for(let i=0;i<80;i++){
       assert.equal(sounds.cue(ctx,ctx.createGain(),key),true)
@@ -73,33 +76,36 @@ test('hits come in different takes, never the same one twice running',async t=>{
   }
 })
 
-test('what rings keeps its note, the crystals climb, and two files play along with their coded cue',async t=>{
+test('what rings keeps its note, the crystals climb, and three files play along with their coded cue',async t=>{
   served(t)
   const ctx=studio(),sounds=createSounds()
   await sounds.load(ctx)
   const plays=key=>{const n=ctx.sources.length,took=sounds.cue(ctx,ctx.createGain(),key);return [took,ctx.sources.slice(n).map(s=>s.buffer.name)]}
   assert.deepEqual(plays('finish'),[false,['cheer']])
   assert.deepEqual(plays('pickup'),[false,['item']])
+  assert.deepEqual(plays('go'),[false,['go']])
   assert.deepEqual(plays('win'),[true,['win']])
   assert.deepEqual(plays('hit'),[true,['zapped']])
   // The silence an encoder leaves in front of a hit is skipped.
   assert.ok(Math.abs(ctx.sources.at(-1).offset-.1)<.01)
-  for(let i=0;i<8;i++)for(const key of ['select','count','go','lap','lastlap','ready','win','past','future','postmark']){
+  for(let i=0;i<8;i++)for(const key of ['select','count','go','lastlap','ready','win','past','future','postmark']){
     plays(key);const source=ctx.sources.at(-1)
     assert.equal(source.playbackRate.value,1,key);source.onended()
   }
-  // The second is three semitones higher. The third, two more, is in a file of its own: with it all three ring.
-  const steps=['crystal1','crystal2','crystal3'].map(key=>{
+  // The second is three semitones higher. The third has no file.
+  const steps=['crystal1','crystal2'].map(key=>{
     const [,files]=plays(key);return [...files,Math.round(12*Math.log2(ctx.sources.at(-1).playbackRate.value)*1000)/1000]
   })
-  assert.deepEqual(steps,[['crystal',0],['crystal',3],['crystals',0]])
+  assert.deepEqual(steps,[['crystal',0],['crystal',3]])
+  assert.deepEqual(plays('crystal3'),[false,[]])
 })
 
 test('every cue has a coded version for the time before its file is there; only being overtaken stays silent',t=>{
   const {ctx,audio}=mixer(t);audio.unlock()
-  // A launch strip and the end of a slide have no file at all.
-  assert.ok(!('pad' in recordedCues)&&!('drift' in recordedCues))
-  for(const key of [...Object.keys(recordedCues),'pad','drift']){
+  // A launch strip, the end of a slide, a lap and the third crystal have no file at all.
+  const coded=['pad','drift','lap','crystal3']
+  assert.ok(coded.every(key=>!(key in recordedCues)))
+  for(const key of [...Object.keys(recordedCues),...coded]){
     ctx.currentTime+=3
     const before=ctx.sources.length;audio.cue(key)
     assert.equal(ctx.sources.length>before,key!=='passed',key)
@@ -144,7 +150,8 @@ test('nothing of a race is heard in the next one, only the tap that starts it',a
       assert.ok(taps.length&&taps.every(open),'the tap was cut off')
       assert.deepEqual(music.moves.at(-1),[1,ctx.currentTime],'the music stays low')
       if(recorded){
-        assert.ok(last.every(({stopped})=>stopped!==null&&stopped<ctx.currentTime+.2),'they run on in silence')
+        // Files stop now. The coded horn of the start is as short as it is.
+        assert.ok(last.every(({buffer,stopped})=>stopped!==null&&stopped<ctx.currentTime+(buffer?.name?.2:1)),'they run on in silence')
         assert.equal(taps[0].stopped,null)
       }
       // Neither at once nor a little later, when the tail of a coded fanfare would come.
@@ -160,6 +167,75 @@ test('a slide that ends on a launch strip is one push',t=>{
   const one=push('drift');assert.ok(one)
   for(const both of [['drift','pad'],['pad','drift']]){ctx.currentTime+=1;assert.equal(push(...both),one)}
   ctx.currentTime+=.2;assert.equal(push('pad'),one)
+})
+
+test('a push that follows another is quieter, and strong again after a rest',async t=>{
+  served(t)
+  for(const recorded of [true,false]){
+    const sounds=recorded?createSounds(()=>.5):null,{ctx,audio}=mixer(t,sounds)
+    audio.unlock();if(recorded)await sounds.load(ctx)
+    // Everything on the way from a sound of this push to the speakers, multiplied: only the mixer itself changes it.
+    const loud=key=>{
+      const before=ctx.sources.length;audio.cue(key)
+      let level=1
+      for(let node=ctx.sources[before];node.to[0]!==ctx.destination;node=node.to[0])if(node.gain)level*=node.gain.value
+      return level
+    }
+    const first=loud('boost');assert.ok(first>0)
+    const after=(seconds,key='boost')=>{ctx.currentTime+=seconds;return loud(key)/first}
+    const near=(a,b)=>assert.ok(Math.abs(a-b)<.001,`${a} instead of ${b}`)
+    near(after(.2),.5+.1/7);near(after(3.5),.75);near(after(7),1);near(after(30),1)
+    // A launch strip and the end of a slide are pushes too, and the next race begins fresh.
+    ctx.currentTime+=1;audio.cue('pad');near(after(1.4),.6)
+    ctx.currentTime+=1;audio.cue('drift');near(after(1.4),.6)
+    ctx.currentTime+=1;audio.leave();near(after(.1),1)
+    // Whatever else sounds does not tire.
+    ctx.currentTime+=1;const hit=loud('hit');ctx.currentTime+=.3;assert.equal(loud('hit'),hit)
+  }
+})
+
+test('without effects nothing is fetched, until somebody wants to hear them',async t=>{
+  const asked=served(t)
+  for(const [set,files] of [[undefined,recordedFiles],[story,filesOf(story)]]){
+    asked.length=0
+    const {ctx,audio}=mixer(t,createSounds(undefined,set));audio.volumes(0,0)
+    audio.unlock();audio.cue('nav');audio.update(.05,{speed:.5});assert.deepEqual(asked,[])
+    audio.volumes(.5,0);assert.deepEqual(asked,[])
+    audio.volumes(.5,.4);audio.volumes(.5,.6);audio.unlock()
+    assert.deepEqual([...asked].sort(),files.map(name=>name.split('/').pop()).sort(),'each file is asked for once')
+    assert.equal(ctx.sources.length,0)
+  }
+})
+
+test('while a race stands still so do its sounds, and they go on from there',async t=>{
+  served(t)
+  const sounds=createSounds(),{ctx,audio,open}=mixer(t,sounds)
+  audio.unlock();await sounds.load(ctx)
+  audio.cue('win');audio.cue('bump')
+  const race=ctx.sources.slice(-2),rates=race.map(source=>source.playbackRate.value)
+  audio.pause(true);audio.cue('select');const tap=ctx.sources.at(-1)
+  assert.deepEqual(race.map(source=>source.playbackRate.value),[0,0]);assert.equal(tap.playbackRate.value,1)
+  ctx.currentTime+=20;audio.pause(false)
+  assert.deepEqual(race.map(source=>source.playbackRate.value),rates);assert.ok(race.every(open))
+  assert.ok(race.every(source=>source.stopped===null))
+  // Whoever leaves a race that stands still ends them.
+  audio.pause(true);audio.leave();assert.ok(race.every(source=>source.stopped!==null))
+})
+
+test('the last sound of the story fades behind the last page, a pause cuts it at once',async t=>{
+  served(t)
+  for(const gently of [true,false]){
+    const sounds=createSounds(undefined,story),{ctx,audio,open}=mixer(t,sounds,{},soundtrack),fades=[]
+    audio.unlock();await sounds.load(ctx)
+    audio.cue('crown');const crown=ctx.sources.at(-1),bus=crown.to[0].to[0]
+    const ask=bus.gain.setTargetAtTime;bus.gain.setTargetAtTime=(x,when,time)=>{fades.push([x,time]);ask(x,when,time)}
+    audio.pause(true,gently)
+    const [level,time]=fades.at(-1);assert.equal(level,0);assert.ok(gently?time>.4&&time<1:time<.02,time+' s')
+    assert.equal(crown.playbackRate.value,gently?1:0)
+    // Watch again: nothing of it is heard any more.
+    audio.leave();audio.pause(false);ctx.currentTime+=.1;assert.ok(!open(crown));assert.ok(crown.stopped!==null)
+    delete globalThis.AudioContext
+  }
 })
 
 test('a crowded moment has a limit, and frees its places again',async t=>{
@@ -311,15 +387,38 @@ test('every moment of the story has a file, one stays coded, and all of them are
   }
 })
 
-test('in the story the engine only hums',async t=>{
-  served(t)
-  const loud=async set=>{
-    const ctx=studio(),sounds=createSounds(()=>.5,set),out=ctx.createGain()
-    await sounds.load(ctx)
-    sounds.engine(ctx,out,2).update(1,.05,{speed:.6})
-    // The bus of the engine: it is told how loud to be, and to fade when nobody asks any more.
-    return ctx.nodes.find(node=>node.to.includes(out)).gain.moves.at(-2)[0]
+test('the six stones have gathered power before he snaps, also for somebody in a hurry',()=>{
+  const {length}=buildCourse({...track(...doomRoute)}),step=1/240,file=new URL('../vector-tide/story/stones-gather.mp3',import.meta.url)
+  // Relaxed, and with W held all the time.
+  const [calm,hurry]=[0,1].map(throttle=>{
+    const craft={s:.55*length,x:0,helm:{steer:0,throttle}},at={}
+    for(let t=0;at.finger===undefined;t+=step){
+      const before=craft.s/length;craft.s+=drive(craft,step,length).speed*step
+      for(const key of storyCues(before,craft.s/length,craft))at[key]=t
+    }
+    return at.finger-at.charge
+  })
+  assert.ok(hurry<calm-.2,`${hurry} and ${calm} s`)
+  assert.ok(seconds(file)<hurry,`${seconds(file)} s of power in ${hurry} s`)
+})
+
+test('in the story the engine only hums, with its files and without them, and needs no more of them than it uses',async t=>{
+  const loud=async(set,missing)=>{
+    served(t,missing)
+    const sounds=createSounds(()=>.5,set),{ctx,audio}=mixer(t,sounds)
+    audio.unlock();await sounds.load(ctx)
+    const before=ctx.nodes.length;audio.update(.05,{speed:.6,ship:2})
+    // The first thing an engine makes is its bus: it is told how loud to be, and to fade when nobody asks any more.
+    const mine=ctx.nodes.slice(before),level=mine[0].gain.moves.at(-2)[0]
+    delete globalThis.AudioContext
+    return [level,mine.filter(node=>node.kind==='source').length]
   }
-  const race=await loud(),hum=await loud(story)
+  // A race cannot do without the sound of a slide or its stands. Here nobody slides, and nobody stands.
+  const [race,turning]=await loud(),[hum,quiet]=await loud(story,['slide','stands'])
   assert.ok(race>0&&Math.abs(hum/race-story.hum)<1e-9&&story.hum<.5,`${hum} against ${race}`)
+  assert.equal(turning,9);assert.equal(quiet,7)
+  assert.ok(!filesOf(story).some(name=>/^(slide|stands)$/.test(name)))
+  // Coded, it is two oscillators and a noise.
+  const [plain,three]=await loud(undefined,['slide']),[low,few]=await loud(story,['idle'])
+  assert.ok(Math.abs(low/plain-story.hum)<1e-9,`${low} against ${plain}`);assert.deepEqual([three,few],[3,3])
 })

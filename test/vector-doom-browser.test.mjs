@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
 import {launchOptions} from './vector-launch.mjs';
+import {sounds} from '../vector-tide/doom-sounds.mjs';
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const invitation='?preview=highway-to-doom#tour-doom';
 const storyFile=/^(?:world-doom|route-doom|(?:doom|place|vigil|finale|realm|otherwise)-[\w-]+|war(?:-[\w-]+)?)\.mjs$/;
@@ -95,9 +96,18 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.equal(await p.locator('[data-action="start"]').count(),0)
   await p.evaluate(async()=>{
     const {soundtrack}=await import('./doom-score.mjs');
-    // What happens on the way, and what of it had to be coded because its file was not there.
-    window.accents=[];window.coded=[];
-    soundtrack.cues=new Proxy(soundtrack.cues,{get(cues,key){accents.push(key);return effects=>{coded.push(key);return cues[key](effects)}}});
+    // What happens on the way and how many files are playing at that moment, what of it had to be coded because its file
+    // was not there, and which file began to play for it.
+    window.accents=[];window.coded=[];window.begun=[];let playing=0;
+    soundtrack.cues=new Proxy(soundtrack.cues,{get(cues,key){accents.push([key,playing]);return effects=>{coded.push(key);return cues[key](effects)}}});
+    const sent=new WeakMap(),names=new WeakMap(),{arrayBuffer}=Response.prototype,{decodeAudioData}=BaseAudioContext.prototype,{start}=AudioBufferSourceNode.prototype;
+    Response.prototype.arrayBuffer=async function(){const data=await arrayBuffer.call(this);sent.set(data,this.url.match(/story\/[\w-]+(?=\.mp3$)/)?.[0]);return data};
+    BaseAudioContext.prototype.decodeAudioData=function(data,done,fail){const name=sent.get(data);return decodeAudioData.call(this,data,buffer=>{names.set(buffer,name);done(buffer)},fail)};
+    AudioBufferSourceNode.prototype.start=function(...args){
+     const name=names.get(this.buffer);
+     if(name){begun.push([accents.length-1,name]);playing++;this.addEventListener('ended',()=>playing--)}
+     return start.apply(this,args);
+    };
     const {Race}=await import('./race.mjs');const original=Race.prototype.flyby;
     Race.prototype.flyby=function(a,dt,touring){
      if(this.course.id==='doom'&&window.proofSpeed)for(let i=0;i<23;i++)original.call(this,a,dt,touring);
@@ -123,10 +133,19 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   await p.locator('[data-action=storyagain]').waitFor({timeout:65000})
   assert.match(await p.locator('#menu').textContent(),/LAP 3/)
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before)
-  assert.deepEqual((await p.evaluate(()=>accents)).slice(0,33),['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
+  const [accents,coded,begun]=await p.evaluate(()=>[accents,coded,begun]);
+  assert.deepEqual(accents.map(([key])=>key),['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
    'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','recognize',
-   'rally','pass','pass','pass','mjolnir','blow','ironsnap','roots']);
-  assert.deepEqual([...new Set(await p.evaluate(()=>coded))],['echo'],'everything else is a file');
+   'rally','pass','pass','pass','mjolnir','blow','ironsnap','roots','branch','break','edict','echo','ascend','crown']);
+  // One of them has no file. Of every other one a take of its own begins, once. Only this ride is so quick that a few of
+  // them come while twelve are playing, and more the game does not play.
+  assert.deepEqual(coded,['echo']);
+  for(const [i,[key,playing]] of accents.entries()){
+   const mine=begun.filter(([at])=>at===i).map(([,name])=>name);
+   if(key==='echo'||playing>=12)assert.deepEqual(mine,[],key);
+   else assert.ok(mine.length===1&&sounds.cues[key][0].takes.includes(mine[0]),key+' plays '+mine.join());
+  }
+  assert.ok(begun.length>30,begun.length+' files');
   assert.deepEqual(await cache(),installed);
   await p.reload()
   await p.locator('[data-action=storystart]').waitFor();

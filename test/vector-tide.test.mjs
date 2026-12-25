@@ -403,5 +403,5 @@ test('install identity and versioned offline inventory match this folder',()=>{
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
   assert.equal(state.changed,false);
-  assert.equal(state.music,26+new Set([...recordedFiles,...filesOf(story.cues)]).size+placeFiles.length,'26 pieces of music, the sounds of a race and of the story, and what stands beside the road');
+  assert.equal(state.music,26+new Set([...recordedFiles,...filesOf(story)]).size+placeFiles.length,'26 pieces of music, the sounds of a race and of the story, and what stands beside the road');
 });

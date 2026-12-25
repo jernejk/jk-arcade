@@ -278,7 +278,7 @@ function stageStory(){
 }
 function storyEnd(){
  stopIndex=atlasRoute.length-1;
- paused=true;audio.pause(true);audio.stopEngine();$('hud').hidden=true;
+ paused=true;audio.pause(true,true);$('hud').hidden=true;
  screen('story-finish',`<div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 3</div>
   <h2>${atlasRoute[stopIndex].title}</h2><p>${atlasRoute[stopIndex].hint}</p>
   <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Vector Tide')}</div></div>`,'atlas');
@@ -389,7 +389,7 @@ function skipStop(delta){
  lightingHold=0;
  guide.jump(guide.displayedIndex+delta);
  // What happens in one chapter of the story does not go on in the next.
- if(story)audio.leave();
+ if(story)audio.leave(true);
  if(bridge&&isBridge(guide.shot.stop))bridge.revisit();
  // A jump resets the position filter and any wake that crossed the cut.
  vis.cameraX=race.me.x;

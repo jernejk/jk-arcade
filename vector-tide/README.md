@@ -105,7 +105,7 @@ Every circuit brings its own crowd. Penguins line the start at Polar Echo, rabbi
 
 ### What you hear
 
-Every ship has a voice of its own. Overbite growls, Sugar Rush whirs. The motor sings while you gain speed, so you can hear a good exit from a corner. Rivals rush past on the side they are on, a rail grinds on yours, and the stands murmur before the start and cheer you home. These are recordings of real things, down to a jet, a vacuum cleaner and a barrel. **Settings** has one slider for effects and one for music.
+Every ship has a voice of its own. Overbite growls, Sugar Rush whirs. The motor sings while you gain speed, so you can hear a good exit from a corner. Rivals rush past on the side they are on, a rail grinds on yours, and the stands murmur before the start and cheer you home. Some of it is recorded from real things, down to a vacuum cleaner and a barrel, and the rest was made for this game with a sound model. On Riverlight and Highway to Doom you also hear what you pass. **Settings** has one slider for effects and one for music.
 
 ## More modes
 
@@ -240,5 +240,5 @@ An original JK Arcade game made with Astra 6.3. The eight fictional robot racers
 
 - [Original score and loop notes](music/MUSIC.md) and [Pacific and festival cue sheet](music/PACIFIC.md). The original procedural arrangements remain the Web Audio fallback for the current soundtrack.
 - [Evergreen’s Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
-- Most sound effects were generated for this game with Codex Sound (OpenAI). Fifteen are cut and layered from public domain (CC0) recordings on [Freesound](https://freesound.org/), and five mix both. A list beside the files says what is in each, for the [race](sounds/foley.json), the [scenery](nearby/foley.json) and the [story](story/foley.json): the generated take, or the recording with its maker and its page.
+- Most sound effects were generated for this game with Codex Sound (OpenAI). Twenty-six are cut and layered from public domain (CC0) recordings on [Freesound](https://freesound.org/), and six mix both. A list beside the files says what is in each, for the [race](sounds/foley.json), the [scenery](nearby/foley.json) and the [story](story/foley.json): the generated take, or the recording with its maker and its page.
 - [Three.js license](THREE-LICENSE.txt) including the geometry utility. [Exo 2](exo-2-LICENSE.txt) and [Space Grotesk](space-grotesk-LICENSE.txt) use the SIL Open Font License.

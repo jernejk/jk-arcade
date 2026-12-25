@@ -9,29 +9,31 @@ const once = (level, ...takes) => [{ takes: takes.map(name => 'story/' + name), 
 const lift = (level, semi) => [{ takes: ['story/lift-1', 'story/lift-2'], level, semi, vary: .01 }]
 
 export const sounds = {
-  // Nobody races here. The craft hums under the score, 9 dB below that of a race.
+  // Nobody races here. The craft hums under the score, 9 dB below that of a race. It never slides, and no stands wait
+  // where a lap begins: whoever stands there is one of the places in nearby-doom.mjs.
   hum: .355,
+  without: ['slide', 'stands'],
   cues: {
     nav: recordedCues.nav,
     select: recordedCues.select,
     // The first lap.
     breach: once(.293, 'sky-tears'),
-    uplift: once(.311, 'town-lifts'),
-    fracture: once(.382, 'glass-cracks'),
-    clash: once(.426, 'beam-on-shield'),
+    uplift: once(.247, 'town-lifts'),
+    fracture: once(.303, 'glass-cracks'),
+    clash: once(.269, 'beam-on-shield'),
     canopy: once(.521, 'dome-struck'),
-    titanReveal: once(.504, 'iron-glove'),
+    titanReveal: once(.318, 'iron-glove'),
     // Ends just before the snap.
     charge: once(.391, 'stones-gather'),
     finger: once(2.119, 'the-snap'),
-    embers: once(.306, 'to-ash'),
-    rock: once(.471, 'rockfall-1', 'rockfall-2'),
-    crack: once(.409, 'prop-snaps'),
-    glint: once(.175, 'gold-glints'),
-    latch: once(.331, 'van-doors'),
+    embers: once(.193, 'to-ash'),
+    rock: once(.297, 'rockfall-1', 'rockfall-2'),
+    crack: once(.258, 'prop-snaps'),
+    glint: once(.11, 'gold-glints'),
+    latch: once(.209, 'van-doors'),
     air: once(.175, 'night-air'),
     turn: once(.296, 'hands-whirl'),
-    push: lift(.126, -3),
+    push: lift(.1, -3),
     launch: lift(.156, -1),
     leap: lift(.165, 2),
     through: once(.546, 'through-light'),
@@ -46,7 +48,7 @@ export const sounds = {
     roots: once(.199, 'tree-grows'),
     // The third.
     branch: once(.175, 'light-flows'),
-    break: once(.22, 'world-splits'),
+    break: once(.139, 'world-splits'),
     edict: once(.247, 'road-obeys'),
     ascend: once(.391, 'stone-gate'),
     crown: once(.369, 'vault-opens'),

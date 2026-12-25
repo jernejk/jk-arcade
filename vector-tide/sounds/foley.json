@@ -64,42 +64,23 @@
   "sha256": "3cf53c3607d0915e9a4c712dff8f44713d407a0be42df2af9d6636ca331a5c70"
  },
  "go.mp3": {
-  "about": "a horn, everything lets go at once, and the stands erupt",
+  "about": "everything lets go at once, and the stands roar",
   "layers": [
    {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "race/go-horn-3.wav",
-    "sha256": "421aa99ed2a7b0ac18eef009683c5c7941db485ae333cd84def748b187e0b58d",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
+    "title": "RoaringCrowd.wav",
+    "by": "benfree",
+    "page": "https://freesound.org/s/130568/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
    },
    {
     "made with": "Codex Sound (OpenAI)",
     "take": "race/go-launch-4.wav",
     "sha256": "d7d6e4f02e6e4b7447d1cc36352a2bd2d173e44c0e96b586cc5bde51f6c941f3",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "race/crowd-erupts-1.wav",
-    "sha256": "581e562e57b7552f6822f4a50e7d0028a81247177ca1b4dd10c0ccb59646ce25",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "9e606ac622114f27a5051767a8a1526563139157d7641461d9777f38e7e12cb8"
- },
- "lap.mp3": {
-  "about": "through a gate of air and glass",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "race/lap-gate-3.wav",
-    "sha256": "1fa4a9f26e0160d7c0d4b5a0977aa7fd6ebfe177e3e49de1028cd8ddbd03afb6",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "1bac27a1a98f3ef501e4fd052009276f90eaf3c59e9bc728d1ca44a056d9bbd5"
+  "sha256": "e825aa5c8fd04b970a841aca23fcc383ccb74b253518b79e22d8ec255c892653"
  },
  "last-lap.mp3": {
   "about": "three strikes on a bell, and the crowd rises: the last lap",
@@ -504,25 +485,6 @@
   "licence": "Generated for this game with Codex Sound; not in the public domain",
   "sha256": "8760527adc5f43bbbc46208b965030592594ac62fec8b2894d19b0fd11fe8374"
  },
- "crystals.mp3": {
-  "about": "the third crystal, and all three ring",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "energy/crystal-1.wav",
-    "sha256": "e0bb43b6554030ee49badae633a2b7cbec02f8fe545dc1419be79a1405521d93",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "energy/crystal-full-1-r.wav",
-    "sha256": "3d625782e316e7c76c3a83120246748a74d7ffc9bc82857472fd2d2c3b4cf391",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "64ae6d02819d0702bc3be3c6e4157aed1e16a910a1f304b5bf32b6f1a1b0d29f"
- },
  "item.mp3": {
   "about": "a box breaks",
   "layers": [
@@ -548,32 +510,6 @@
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
   "sha256": "3cf124a7f643fee3012b93a42356049ae0f3854286ad50fc5f53813e11b59e67"
- },
- "block-1.mp3": {
-  "about": "it cracks against the dome and glitters off",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "ride/glance-row-4.wav",
-    "sha256": "d6581d0ca8acf8e2774be1fb686934f6b154394a5c58e32cf14c77797cc534b2",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "2c68684f5d53c4d0543bfdaaaea51dc45e214b8c1a03c99b38c4b82b87338c7e"
- },
- "block-2.mp3": {
-  "about": "it cracks against the dome and glitters off",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "ride/glance-row-4.wav",
-    "sha256": "d6581d0ca8acf8e2774be1fb686934f6b154394a5c58e32cf14c77797cc534b2",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "baea4eb13bdfd5afc17528e5ae015b5a2c63695ab392fc516dbfb887e253ca2c"
  },
  "zapped.mp3": {
   "about": "the voltage goes",
@@ -661,90 +597,6 @@
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
   "sha256": "af4c93d4af3a73c157681ebf5d63ac3f76ea1cb9da78fad5541aece195cab9c7"
- },
- "knock-1.mp3": {
-  "about": "two light hulls knock",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "ride/hulls-row-4.wav",
-    "sha256": "022821cb444da5fc2429096d984281258901098b101e35e7b4c6419b0c2c1668",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "7406aa2a8e41af68b9b7e052f0e470082f1f0925695811c1d34b776e22ca6825"
- },
- "knock-2.mp3": {
-  "about": "two light hulls knock",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "ride/hulls-row-4.wav",
-    "sha256": "022821cb444da5fc2429096d984281258901098b101e35e7b4c6419b0c2c1668",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "700e40aff5fecffbfb2a99daf1b370cb29aedc7ed3b9d3b9d740bf3d1c8530db"
- },
- "knock-3.mp3": {
-  "about": "two light hulls knock",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "ride/hulls-row-4.wav",
-    "sha256": "022821cb444da5fc2429096d984281258901098b101e35e7b4c6419b0c2c1668",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "05118ed9f7eab84d463fca4c1dcb627abee53f9b45bff696a5f09f52fbcef361"
- },
- "scrape-1.mp3": {
-  "about": "the hull along the wall",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "energy/grind-1.wav",
-    "sha256": "088b995dce2e45e90e372f431f24c7b5d30024f9649f42e007aa9d1ae2cc2bd8",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "a96e50db565cddf3fc06d171861f7daba6e329120a9ea9e618cbbc274ea7e4d2"
- },
- "scrape-2.mp3": {
-  "about": "the hull along the wall",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "energy/grind-1.wav",
-    "sha256": "088b995dce2e45e90e372f431f24c7b5d30024f9649f42e007aa9d1ae2cc2bd8",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "8b4e2e8db296a157939fe66f932287bcc1816f98e547b9a46ffa85759d6c5d57"
- },
- "scrape-3.mp3": {
-  "about": "the hull along the wall",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "energy/grind-1.wav",
-    "sha256": "088b995dce2e45e90e372f431f24c7b5d30024f9649f42e007aa9d1ae2cc2bd8",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "energy/grind-3.wav",
-    "sha256": "32dd4880d2c80eedf74c362dd0f71e4ec3a0b4cf65a23f51953130bc037eb787",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "175d84f0850ba97f1289f8cc6891d1a65f5e28288380c5c8330a2416c6fb4ce2"
  },
  "idle.mp3": {
   "about": "the craft floats",
@@ -912,5 +764,241 @@
   ],
   "licence": "CC0, by its uploader's word: any use, no credit needed",
   "sha256": "5f97f8b9ffd28b12612a9bd3bf3e0fa6c700b0cdf77bfdaff5f104452c5e1302"
+ },
+ "block.mp3": {
+  "about": "it hits the dome, and the dome rings",
+  "layers": [
+   {
+    "title": "singing bowl - single strike 5",
+    "by": "s-light",
+    "page": "https://freesound.org/s/411487/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Skillet Hit",
+    "by": "tm1000",
+    "page": "https://freesound.org/s/161657/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Welding_Electric Sparks.wav",
+    "by": "weaveofkev",
+    "page": "https://freesound.org/s/396240/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Pneumatic drill - Atlas Copco lbv45 - Start growl 1",
+    "by": "ldezem",
+    "page": "https://freesound.org/s/386260/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "ef245d8e6d299458d2faec8f612cc88eafe43b8fd34ca17893b181cdd61bb3a9"
+ },
+ "knock-1.mp3": {
+  "about": "two hulls knock",
+  "layers": [
+   {
+    "title": "Metallic_Barrel_Hits_Various.wav",
+    "by": "mickyman5000",
+    "page": "https://freesound.org/s/340496/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Car Crash_EXT.wav",
+    "by": "PauliusI",
+    "page": "https://freesound.org/s/346299/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "a5ae1ed848225599eb6079745c8ad6690ccf1fc4306a71458d572301826e8b87"
+ },
+ "knock-2.mp3": {
+  "about": "two hulls knock",
+  "layers": [
+   {
+    "title": "Metallic_Barrel_Hits_Various.wav",
+    "by": "mickyman5000",
+    "page": "https://freesound.org/s/340496/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "box crash.mp3",
+    "by": "animationIsaac",
+    "page": "https://freesound.org/s/149899/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "a7ac503b2ae5a1ce5b0d00c81a69858f736e1233412766007e70767152b5da6e"
+ },
+ "knock-3.mp3": {
+  "about": "two hulls knock",
+  "layers": [
+   {
+    "title": "Metallic_Barrel_Hits_Various.wav",
+    "by": "mickyman5000",
+    "page": "https://freesound.org/s/340496/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
+    "by": "misosound",
+    "page": "https://freesound.org/s/251759/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Car Crash_EXT.wav",
+    "by": "PauliusI",
+    "page": "https://freesound.org/s/346299/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "85db8cd02a70a6b4e0bd1960304be9cc31da1fb22f1304e5af5363b40cf3d705"
+ },
+ "knock-4.mp3": {
+  "about": "two hulls knock",
+  "layers": [
+   {
+    "title": "Metallic_Barrel_Hits_Various.wav",
+    "by": "mickyman5000",
+    "page": "https://freesound.org/s/340496/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Rock drop.wav",
+    "by": "16coreyn",
+    "page": "https://freesound.org/s/381155/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "2684b7a92d14d9d99c7c450b4a56009c87f4e9afe2c0d237600b753e79249bf8"
+ },
+ "scrape-1.mp3": {
+  "about": "the hull along the wall",
+  "layers": [
+   {
+    "title": "Bandsaw Cut.wav",
+    "by": "lmbubec",
+    "page": "https://freesound.org/s/119437/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "RockScrape03.wav",
+    "by": "nickyg11p",
+    "page": "https://freesound.org/s/390858/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Welding_Electric Sparks.wav",
+    "by": "weaveofkev",
+    "page": "https://freesound.org/s/396240/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "81a0a56e96ee1f113055890d8aff730ffa7cd0ee7812bc95170a280ab8c69b7e"
+ },
+ "scrape-2.mp3": {
+  "about": "the hull along the wall",
+  "layers": [
+   {
+    "title": "Belt grinder - Arboga - Grinding steel light",
+    "by": "ldezem",
+    "page": "https://freesound.org/s/386135/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "RockScrape03.wav",
+    "by": "nickyg11p",
+    "page": "https://freesound.org/s/390858/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Welding_Electric Sparks.wav",
+    "by": "weaveofkev",
+    "page": "https://freesound.org/s/396240/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "e358e2ca07f6248ac482cb1dc20fa0f7a74a8742898705672d2ea8b036eaeb16"
+ },
+ "scrape-3.mp3": {
+  "about": "the hull along the wall",
+  "layers": [
+   {
+    "title": "circ_saw-03.wav",
+    "by": "kolczok",
+    "page": "https://freesound.org/s/198983/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "RockScrape03.wav",
+    "by": "nickyg11p",
+    "page": "https://freesound.org/s/390858/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Welding_Electric Sparks.wav",
+    "by": "weaveofkev",
+    "page": "https://freesound.org/s/396240/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "699b2efa1f319915c6cf10a92b8807fde5f6601b836b6b0299c5028089d3ad9b"
  }
 }

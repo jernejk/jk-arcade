@@ -810,5 +810,44 @@
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
   "sha256": "980311856d5ecc4357e86dcb21890f8a1c560ba6d7f4a0a966918f7f293ecfbe"
+ },
+ "groan-1.mp3": {
+  "about": "steel as thick as a house gives way by a hand's breadth",
+  "layers": [
+   {
+    "title": "Creak 3.wav",
+    "by": "jameswrowles",
+    "page": "https://freesound.org/s/323558/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "d78576b68de9c40c132f4b3f13d54f141b6828a861eff697bd45f343a045bcc7"
+ },
+ "groan-2.mp3": {
+  "about": "the steel again",
+  "layers": [
+   {
+    "title": "Creak 3.wav",
+    "by": "jameswrowles",
+    "page": "https://freesound.org/s/323558/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "4788e25b3f928b7fbb8687eb6f66904fd2d1d3638c1f56aad055fcca6b4caa02"
+ },
+ "groan-3.mp3": {
+  "about": "and once more, longer",
+  "layers": [
+   {
+    "title": "Creak 3.wav",
+    "by": "jameswrowles",
+    "page": "https://freesound.org/s/323558/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "e20f6e643eaa3912fcc8fee07d49700a90f95e9030147b57725c9b520b5fdb9a"
  }
 }

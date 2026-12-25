@@ -24,7 +24,7 @@ const eye=(x,y,z)=>({x,y,z,rx:1,rz:0})
 
 test('every sound of the scenery is there, says what is in it and is light to load',()=>{
   const folder=new URL('../vector-tide/nearby/',import.meta.url),size=list=>all(list).reduce((sum,name)=>sum+statSync(new URL(name+'.mp3',folder)).size,0)
-  origins(folder,placeFiles,1800e3)
+  origins(folder,placeFiles,1850e3)
   assert.ok(size(places.brisbane)<500e3)
   // The story takes eight minutes and fetches them bit by bit.
   assert.ok(size(places.doom)<1400e3)
@@ -168,6 +168,22 @@ test('nothing is kept that arrives when the ride is somewhere else',async t=>{
   await settle();look('doom',2600);assert.equal(doors.length,n)
 })
 
+test('whoever leaves the ride keeps nothing of it, and what comes too late is not even read',async t=>{
+  const asked=served(t),ctx=named({state:'running',destination:{},resume:async()=>{}}),decode=ctx.decodeAudioData,quick=globalThis.fetch,decoded=[],doors=[]
+  globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
+  ctx.decodeAudioData=(name,done)=>{decoded.push(name);decode(name,done)}
+  globalThis.fetch=async url=>{await new Promise(open=>doors.push(open));return quick(url)}
+  const audio=createAudio(undefined,undefined,undefined,createNearby());t.after(()=>audio.dispose())
+  const look=(s=0)=>{ctx.currentTime+=.05;audio.scene('brisbane',eye(115,8,-215),ctx.currentTime,s)}
+  const arrive=async()=>{for(const open of doors.splice(0))open();await settle()}
+  audio.volumes(0,.7);audio.unlock();look();assert.ok(doors.length>10)
+  audio.leave();await arrive();assert.deepEqual(decoded,[],'back in the menu')
+  // The next ride asks again, and the next chapter of the same one does not.
+  look();assert.ok(doors.length>10);await arrive();const all=decoded.length;assert.ok(all>10)
+  const n=asked.length;audio.leave(true);look(900);assert.equal(doors.length,0);look();await settle();assert.equal(asked.length,n)
+  audio.leave();look();assert.ok(doors.length>10);audio.dispose();await arrive();assert.equal(decoded.length,all,'the game is gone')
+})
+
 test('pause, mute, a call and the end of the ride silence it, and the next picture brings it back',async t=>{
   served(t)
   const ctx=named({state:'running',destination:{},resume:async()=>{}})
@@ -204,11 +220,15 @@ test('the steamer rings once as you come by, also after a pause, and once more i
   // Down the river at 88 m/s: from 190 metres away to 90.
   let clock=0,s=0
   const come=(from=190,to=90)=>{for(let away=from;away>to;away-=4.4){ctx.currentTime+=.05;clock+=.05;s+=4.4;audio.scene('brisbane',eye(91,8,away-187),clock,s)}}
-  audio.volumes(0,.7);audio.unlock();come(400,395);await settle()
-  audio.leave();come(190,130);assert.equal(rings(),1)
-  audio.pause(true);ctx.currentTime+=9;audio.pause(false);come(130,90);assert.equal(rings(),1)
+  // A new ride fetches its sounds while the lights count down.
+  const start=async()=>{audio.leave();clock=s=0;come(400,395);await settle()}
+  audio.volumes(0,.7);audio.unlock();await start();come(190,130);assert.equal(rings(),1)
+  audio.pause(true);ctx.currentTime+=9;audio.pause(false);come(130,117);assert.equal(rings(),1)
+  // A call: the mixer begins a new bus, but it is still the same ride.
+  for(const state of ['interrupted','running']){ctx.state=state;ctx.onstatechange()}
+  come(117,90);assert.equal(rings(),1)
   // Restarted right beside it.
-  audio.leave();clock=s=0;come(150,90);assert.equal(rings(),2)
+  await start();come(150,90);assert.equal(rings(),2)
 })
 
 // --- Highway to Doom ---
@@ -237,9 +257,9 @@ test('along the road of the story every sound belongs to something that is there
     ['lightning-far','Lightning answers Mjolnir',8690],['shield-wall','Hulk holds the line',8990],
     ['flyer','Tony’s approach',9170,5],['flyer','Tony’s approach',9240,5],['flyer','Tony’s approach',9548,5],['flyer','Tony’s approach',9680,5],
     ['lake','Round the lake',10400],['light-tree','Loki’s upper branch',10700],['bead-curtain','A curtain of branching light',11196],
-    ['worlds','Earth split into drifting pieces',11800],['bent-steel','Fallen shield',12500],['strain','Recessed steel arrestor gates',12990],
+    ['worlds','Earth split into drifting pieces',11800],['bent-steel','Fallen shield',12500],['groan-1','Recessed steel arrestor gates',12990],
     ['lights-out','Stark Tower · abandoned',13646],['track-tears-1','Westbound local · uprooted',14052],['track-tears-1','Westbound local · uprooted',14160],
-    ['strain','Recessed steel arrestor gates',14590],['masonry','Battleworld · assembly',14800],['strain','Recessed steel arrestor gates',15899],
+    ['strain','Recessed steel arrestor gates',14590],['masonry','Battleworld · assembly',14800],['groan-1','Recessed steel arrestor gates',15899],
     ['stone-vault','Throne rising like a sun',15900],
   ]
   // The same sound comes from several places: every one of them has to belong to something, not only one of them.
@@ -281,12 +301,13 @@ test('along the road of the story every sound belongs to something that is there
 })
 
 // A ride along the road. each: what to look at after every step, with the metres and the files that just began.
-async function ride(ctx,asked,from,to,each,nearby,out){
+// The clock of the scenery goes on whatever the ride does; trip is the number of the ride.
+async function ride(ctx,asked,from,to,each,nearby,out,trip=0){
   const step=.1,speed=34;let n=asked.length
   for(let s=from;s<to;s+=speed*step){
     const before=ctx.sources.length
     ctx.currentTime+=step
-    nearby.hear(ctx,out,'doom',behind(s),s/speed,s)
+    nearby.hear(ctx,out,'doom',behind(s),ctx.currentTime,s,trip)
     if(asked.length!==n){n=asked.length;await settle()}
     let running=0
     for(const source of ctx.sources){
@@ -304,7 +325,7 @@ test('the story brings each of its sounds, a little ahead of time and few at onc
   let most=0,still=0
   await ride(ctx,asked,0,whole,(s,begun,running)=>{
     while(fetched.length<asked.length)fetched.push([asked[fetched.length],s])
-    for(const file of begun){heard.add(file);if(/^(dome|armour|canary|ship-bell|lightning|flyer|lights-out|track-tears)/.test(file))hits.push([file,s])}
+    for(const file of begun){heard.add(file);if(/^(dome|armour|canary|ship-bell|lightning|flyer|groan|lights-out|track-tears)/.test(file))hits.push([file,s])}
     most=Math.max(most,running)
     if(!running)still+=.1
     // Before the snap everything holds its breath, and in the ash nothing sounds. Then his last stand and the farewell, and the very end.
@@ -319,8 +340,9 @@ test('the story brings each of its sounds, a little ahead of time and few at onc
     assert.ok(s<4||next-s>900,file+' is fetched too late')
   }
   // What happens once happens once, at its metre, and takes are played in their order.
-  assert.deepEqual(hits.map(([file])=>file),['dome','armour-1','armour-2','canary-1','canary-2','canary-3','ship-bell','lightning','lightning-far','lightning-far','flyer','flyer','lights-out','track-tears-1','track-tears-2'])
-  for(const [i,metres] of [886,2071,2166,4016,4186,4268,6266,8658,8681,8707,9112,9548,13646,14052,14160].entries())
+  assert.deepEqual(hits.map(([file])=>file),['dome','armour-1','armour-2','canary-1','canary-2','canary-3','ship-bell','lightning','lightning-far','lightning-far','flyer','flyer',
+    'groan-1','groan-2','groan-3','lights-out','track-tears-1','track-tears-2','groan-2','groan-3','groan-1'])
+  for(const [i,metres] of [886,2071,2166,4016,4186,4268,6266,8658,8681,8707,9112,9548,12884,12966,13056,13646,14052,14160,15766,15862,15968].entries())
     assert.ok(hits[i][1]>=metres&&hits[i][1]<metres+4,hits[i].join(' at '))
   // Whoever starts again fetches the beginning again: it was let go to make room.
   const n=asked.length;await ride(ctx,asked,0,40,()=>{},nearby,out)
@@ -334,8 +356,8 @@ test('what a skipped chapter would have brought is not made up for',async t=>{
   await ride(ctx,asked,8720,8760,look,nearby,out)
   await ride(ctx,asked,8610,8640,look,nearby,out);assert.deepEqual(bolts,[])
   await ride(ctx,asked,8640,8675,look,nearby,out);assert.equal(bolts.length,1)
-  // The next chapter may be only fifty metres away. The mixer begins a new bus there.
-  await ride(ctx,asked,8725,8760,look,nearby,ctx.createGain());assert.equal(bolts.length,1)
+  // The next chapter may be only fifty metres away. For the mixer it is another ride.
+  await ride(ctx,asked,8725,8760,look,nearby,ctx.createGain(),1);assert.equal(bolts.length,1)
 })
 
 test('a pause swallows nothing, and a call brings nothing after it',async t=>{
@@ -349,6 +371,11 @@ test('a pause swallows nothing, and a call brings nothing after it',async t=>{
   nearby.hush(ctx);ctx.currentTime+=1.5
   await ride(ctx,asked,8705,8706.5,look,nearby,out);assert.deepEqual(bolts,['lightning'])
   await ride(ctx,asked,8707.5,8712,look,nearby,out);assert.deepEqual(bolts,['lightning','lightning-far'])
+  // A pause, and in it a call or another setting for motion: the clock of the scenery is anywhere, and the bus is new.
+  bolts.length=0;await ride(ctx,asked,8600,8657,look,nearby,out,1);assert.deepEqual(bolts,[])
+  nearby.hush(ctx);ctx.currentTime+=400
+  const next=ctx.createGain();await ride(ctx,asked,8658.5,8670,look,nearby,next,1);assert.deepEqual(bolts,['lightning'])
+  assert.ok(ctx.nodes.some(node=>node.kind==='gain'&&node.to.includes(next)),'it plays on the new bus')
   // With motion off the clock of the scenery stands still, and only the metres tell that the ride went on in silence.
   const still=s=>{const n=ctx.sources.length;ctx.currentTime+=.1;nearby.hear(ctx,out,'doom',behind(s),0,s);return ctx.sources.slice(n).map(ctx.file).filter(file=>file.startsWith('lightning'))}
   assert.deepEqual([8600,8640,8720,8723].flatMap(still),[])

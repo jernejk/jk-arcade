@@ -1,8 +1,8 @@
 // Vector Tide • Sounds that are files. Most were generated for this game with Codex Sound, some are recordings
 // in the public domain; sounds/foley.json says what is in each. audio.mjs still has a coded version of every
-// cue but `passed`, for the seconds before a file has arrived and for a device that cannot read one. It plays two
-// pushes itself: heard inside a race, no file for a launch strip or for the end of a slide beat the coded one.
-// Highway to Doom has a set of its own, in doom-sounds.mjs.
+// cue but `passed`, for the seconds before a file has arrived and for a device that cannot read one. Four cues
+// have no file at all: heard inside a race, none for a launch strip, the end of a slide, a new lap or the third
+// crystal beat the coded one. Highway to Doom has a set of its own, in doom-sounds.mjs.
 
 // takes: one of these at random, never the same twice running. level was set with a loudness meter against the
 // music: what comes often stays below what comes seldom. vary: how far the pitch wanders, 0 for what rings.
@@ -12,10 +12,9 @@ const cues = {
   // Under a fingertip.
   nav: [{ takes: ['tap-1', 'tap-2'], level: .45, vary: .015 }],
   select: [{ takes: ['choose'], level: .24, ...rings }],
-  // The start, the laps and the rivals.
+  // The start, the laps and the rivals. GO is the coded horn, and under it everything takes off.
   count: [{ takes: ['light'], level: .64, ...rings }],
-  go: [{ takes: ['go'], level: .88, ...rings }],
-  lap: [{ takes: ['lap'], level: .41, ...rings }],
+  go: [{ takes: ['go'], level: .7, joins: true, ...rings }],
   lastlap: [{ takes: ['last-lap'], level: .68, ...rings }],
   overtake: [{ takes: ['pass-1', 'pass-2', 'pass-3', 'pass-4', 'pass-5', 'pass-6'], level: .47, passes: true }],
   passed: [{ takes: ['passed'], level: .37 }],
@@ -35,26 +34,26 @@ const cues = {
   comet: [{ takes: ['comet'], level: .7 }],
   ready: [{ takes: ['ready'], level: .214, ...rings }],
   refill: [{ takes: ['refill'], level: .376, vary: .015 }],
-  // Three crystals climb, and with the third they all ring.
+  // Two crystals climb. The third ends the row, and is coded.
   crystal1: [{ takes: ['crystal'], level: .221, ...rings }],
   crystal2: [{ takes: ['crystal'], level: .233, semi: 3, ...rings }],
-  crystal3: [{ takes: ['crystals'], level: .158, ...rings }],
   // The coded chirp says that I have something, this that a box broke.
   pickup: [{ takes: ['item'], level: .182, joins: true }],
   held: [{ takes: ['full'], level: .39 }],
   // Items and contact.
   shield: [{ takes: ['shield'], level: .66, vary: .01 }],
-  blocked: [{ takes: ['block-1', 'block-2'], level: 1.07 }],
+  blocked: [{ takes: ['block'], level: .6 }],
   hit: [{ takes: ['zapped'], level: .72 }],
   pulse: [{ takes: ['ripple'], level: .74 }],
   slip: [{ takes: ['tow'], level: .37 }],
-  bump: [{ takes: ['knock-1', 'knock-2', 'knock-3'], level: .8, vary: .05 }],
-  scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .4, vary: .05 }],
+  bump: [{ takes: ['knock-1', 'knock-2', 'knock-3', 'knock-4'], level: .58, vary: .05 }],
+  scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .5, vary: .05 }],
 }
 const loops = ['idle', 'cruise', 'fast', 'top', 'motor', 'thrust', 'air', 'slide', 'stands']
-// hum: how much of the engine is heard.
-const race = { cues, hum: 1 }
-export const filesOf = cues => [...new Set([...loops, ...Object.values(cues).flat().flatMap(part => part.takes)])]
+// hum: how much of the engine is heard. without: loops that this ride has no use for.
+const race = { cues, hum: 1, without: [] }
+const enginesOf = ({ without }) => loops.filter(name => !without.includes(name))
+export const filesOf = set => [...new Set([...enginesOf(set), ...Object.values(set.cues).flat().flatMap(part => part.takes)])]
 const most = 12
 // The turbine of each hull, in the order of the pilots: the big jaw is slow and deep, the sugar cube quick.
 const hulls = [1, .84, .95, 1.12, 1.2, .88, 1.06, 1.15]
@@ -147,8 +146,9 @@ function filter(ctx, out, type, frequency, q) {
 // A name with a folder in it lies beside sounds/, not in it.
 const address = name => new URL((name.includes('/') ? './' : './sounds/') + name + '.mp3', import.meta.url)
 
-export function createSounds(random = Math.random, { cues, hum } = race) {
-  const names = filesOf(cues), ready = new Map(), last = new Map(), playing = new Map()
+export function createSounds(random = Math.random, set = race) {
+  const { cues, hum } = set, names = filesOf(set), turning = enginesOf(set)
+  const ready = new Map(), last = new Map(), playing = new Map()
   let request
 
   // Fetch and decode everything once. A file that fails leaves its cue to the coded version.
@@ -173,8 +173,8 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
     return ready.get(name)
   }
 
-  // Plays what there is for this cue. True when nothing is left for the coded version to do.
-  function cue(ctx, out, key, pan = 0) {
+  // Plays what there is for this cue, as strong as strength says. True when nothing is left for the coded version to do.
+  function cue(ctx, out, key, pan = 0, strength = 1) {
     if (!Object.hasOwn(cues, key)) return false
     const parts = cues[key]
     if (!parts.every(part => part.takes.some(name => ready.has(name)))) return false
@@ -182,9 +182,10 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
       if (playing.size >= most) break
       const { buffer, at } = pick(takes), start = ctx.currentTime + .004
       const source = ctx.createBufferSource(), volume = ctx.createGain()
+      const rate = 2 ** (semi / 12) * (1 + vary * (2 * random() - 1))
       source.buffer = buffer
-      source.playbackRate.value = 2 ** (semi / 12) * (1 + vary * (2 * random() - 1))
-      volume.gain.value = level * (1 + .2 * (random() - .5))
+      source.playbackRate.value = rate
+      volume.gain.value = level * strength * (1 + .2 * (random() - .5))
       let end = out
       if (ctx.createStereoPanner && (pan || passes)) {
         end = ctx.createStereoPanner()
@@ -200,7 +201,7 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
       source.connect(volume)
       volume.connect(end)
       source.onended = () => { playing.delete(source); volume.disconnect(); if (end !== out) end.disconnect() }
-      playing.set(source, out)
+      playing.set(source, { out, rate })
       source.start(start, at)
     }
     return !parts.some(part => part.joins)
@@ -208,7 +209,12 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
   // Whoever takes a bus away ends what plays on it. It frees its places now: while the context stands still
   // nothing comes to its end.
   function hush(ctx, bus) {
-    for (const [source, out] of playing) if (out === bus) { source.stop(ctx.currentTime + .1); playing.delete(source) }
+    for (const [source, { out }] of playing) if (out === bus) { source.stop(ctx.currentTime + .1); playing.delete(source) }
+  }
+  // While a race stands still, so does everything that plays on its bus: what falls or flies in the picture still meets
+  // its sound when it goes on.
+  function halt(ctx, bus, yes) {
+    for (const [source, { out, rate }] of playing) if (out === bus) source.playbackRate.setValueAtTime(yes ? 0 : rate, ctx.currentTime)
   }
 
   // The engine. The voltage of the motor tells the speed: it climbs by an octave and a half from the grid to
@@ -219,7 +225,7 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
   // Around it the roar of a boost, the air, the wall, the torn air of a slide, and the stands at the start line.
   // Null while the files are on their way.
   function engine(ctx, out, ship = 0) {
-    if (!has(...loops)) return null
+    if (!has(...turning)) return null
     const hull = hulls[ship] ?? 1, sources = []
     const bus = gain(ctx, out, 0)
     let image = bus
@@ -231,6 +237,7 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
     // The stands stand still: they do not lean with the craft.
     const stands = gain(ctx, bus, 0), people = filter(ctx, stands, 'lowpass', 1500, .4)
     const run = (name, ...to) => {
+      if (!turning.includes(name)) return null
       const { buffer } = ready.get(name), source = ctx.createBufferSource()
       source.buffer = buffer
       source.loop = true
@@ -266,7 +273,7 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
         chase(motor, hull * (.6 + 1.1 * revs + .35 * boost + .1 * load - .08 * drift) * wobble, t, .09)
         chase(thrust, .84 + .2 * hull * (.6 + .4 * boost), t, .1)
         chase(stream, .8 + .4 * speed, t, .1)
-        chase(torn, .85 + .25 * speed + .08 * Math.abs(steer), t, .06)
+        if (torn) chase(torn, .85 + .25 * speed + .08 * Math.abs(steer), t, .06)
         const first = turn(speed, .03, .3), second = turn(speed, .24, .8), body = .19 + .17 * speed + .04 * boost + .04 * effort
         const sings = Math.max(.82 * boost, .9 * effort * Math.sin(turn(speed, .1, .5)))
         chase(hover.gain, body * Math.cos(first), t)
@@ -288,7 +295,7 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
         if (image.pan) chase(image.pan, steer * (.18 + drift * .4), t)
         // Release even if the caller leaves a race without any final update.
         bus.gain.cancelScheduledValues(t)
-        chase(bus.gain, level * hum, t, .03)
+        chase(bus.gain, level, t, .03)
         chase(bus.gain, 0, t + .24, .073)
       },
       stale: t => t - before > .76,
@@ -300,7 +307,7 @@ export function createSounds(random = Math.random, { cues, hum } = race) {
     }
   }
 
-  return { load, cue, hush, engine, running: () => has(...loops) }
+  return { load, cue, hush, halt, engine, hum, running: () => has(...turning) }
 }
-export const recordedFiles = filesOf(cues)
+export const recordedFiles = filesOf(race)
 export { cues as recordedCues, onset, seamless }

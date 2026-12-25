@@ -16,7 +16,8 @@ const lorikeets = (at, t) => put(at, 229 + 31 * Math.cos(.52 * t - .86), 74, 239
 
 // where: the point it sounds from, see whereabouts.mjs. near: full level up to here, in metres. far: silent from here.
 // level was set with a loudness meter in a real ride.
-// beat: a hit each time the whole part of this number changes, its files in turn. once: one call each time you come by, as soon as this is true.
+// beat: a hit each time the whole part of this number changes, by the clock of the scenery. passed: a hit as the ride
+// comes by each of these metres. Both take their files in turn. once: one call each time you come by, as soon as this is true.
 // air: it is the wind of your own flight, so it is as loud and as quick as you are; its file was made for this speed, in m/s.
 // calm: does not bend its pitch as you pass; for bells.
 // from, to: it is there only between these metres of a ride, for a road that comes by the same spot again when something
@@ -53,13 +54,13 @@ export const places = {
 }
 const takes = place => [place.file].flat()
 export const placeFiles = [...new Set(Object.values(places).flat().flatMap(takes))]
-const whole = place => !place.beat && !place.once
+const whole = place => !place.beat && !place.passed && !place.once
 const loops = new Set(Object.values(places).flat().filter(whole).flatMap(takes))
 const present = ({ from, to, fade = 60 }, s) => from === undefined ? 1 : clamp(Math.min(s - from, to - s) / fade)
 
 export function createNearby(random = Math.random) {
   const files = new Map(), coming = new Set(), again = new Map(), at = [0, 0, 0], last = { x: 0, y: 0, z: 0 }
-  let track, list, marks = [], keep = new Set(), ride, bus, before = -1, looked, was, clock
+  let track, list, marks = [], keep = new Set(), ride, out, bus, before = -1, looked, was, clock
 
   // Only what stands beside this road, and only once somebody is on it. The road of the story is long: there a file
   // comes half a minute before it is heard, and goes when it is well behind. A phone has no room for all of them.
@@ -110,41 +111,47 @@ export function createNearby(random = Math.random) {
   }
 
   // For every picture while a craft or a tour is under way. When the calls stop, the sounds fade.
-  // to: the bus of this ride. After a restart, a call or a skipped chapter it is another one, and everything begins anew.
-  // eye: x, y, z of the camera, and rx, rz, the direction of its right hand. t: the clock of the scenery.
-  // s: how many metres this ride has come.
-  function hear(ctx, to, id, eye, t, s = 0) {
-    if (id !== track || to !== ride) {
+  // to: the bus of this ride, another one after a call. eye: x, y, z of the camera, and rx, rz, the direction of its
+  // right hand. t: the clock of the scenery. s: how many metres this ride has come. trip: the number of the ride. After a
+  // restart or a skipped chapter it is another one, and everything begins anew.
+  function hear(ctx, to, id, eye, t, s = 0, trip = 0) {
+    if (id !== track || trip !== ride) {
       hush(ctx)
       if (id !== track) looked = NaN
       track = id
-      ride = to
+      ride = trip
+      was = NaN
       list = places[id]
       marks = list?.map(() => ({ voices: new Set() })) ?? []
       // Nothing of the last road is kept on one that is silent.
       if (!list) { keep = new Set(); files.clear() }
     }
     if (!list) return
+    if (to !== out) {
+      hush(ctx)
+      out = to
+    }
     if (!(Math.abs(s - looked) < 100)) load(ctx, looked = s)
     const now = ctx.currentTime
     if (!bus) {
       bus = ctx.createGain()
       bus.gain.value = 0
-      bus.connect(ride)
+      bus.connect(out)
     }
     if (now - before < .045) return
     const gap = now - before, moved = Math.hypot(eye.x - last.x, eye.y - last.y, eye.z - last.z)
     // A tour cuts from one camera to the next: that is no flight.
     const cut = before < 0 || gap > .5 || moved > 260 * gap, speed = cut ? 0 : moved / gap
-    // The ride or the scenery made a jump: what would have happened in between does not happen now.
-    const skipped = !(Math.abs(s - was) < 60 && Math.abs(t - clock) < 1)
+    // The ride made a jump, or went on while nobody could hear it: what would have happened in between does not happen
+    // now. After a silence a few metres are enough to tell. The clock of the scenery makes jumps of its own.
+    const skipped = !(Math.abs(s - was) < (before < 0 ? 8 : 60)), reset = !(Math.abs(t - clock) < 1)
     was = s
     clock = t
     before = now
     last.x = eye.x; last.y = eye.y; last.z = eye.z
     list.forEach((place, i) => {
       const mark = marks[i], part = present(place, s)
-      if (skipped) mark.count = undefined
+      if (skipped || reset && place.beat) mark.count = undefined
       if (!part && !mark.voices.size) {
         mark.count = mark.d = undefined
         return
@@ -156,8 +163,8 @@ export function createNearby(random = Math.random) {
       if (place.once) {
         if (d > place.far) mark.rang = false
         else if (!mark.rang && speed > 12 && place.once(d, speed)) mark.rang = play(ctx, mark, place.file, false, loud)
-      } else if (place.beat) {
-        const count = Math.floor(place.beat(t, s)), names = takes(place)
+      } else if (place.beat || place.passed) {
+        const count = place.beat ? Math.floor(place.beat(t)) : place.passed.filter(m => s >= m).length, names = takes(place)
         if (mark.count !== undefined && count !== mark.count && loud > .003) play(ctx, mark, names[Math.abs(count - 1) % names.length], false, loud)
         mark.count = count
       } else if (loud > .003) {
@@ -191,7 +198,7 @@ export function createNearby(random = Math.random) {
     mark.voices.clear()
   }
 
-  // The ride is over, or nobody may hear it for a while. If it goes on from here, so does all that was counted.
+  // Nobody may hear the ride for a while. If it goes on from here, so does all that was counted.
   function hush(ctx) {
     if (!bus) return
     const now = ctx.currentTime
@@ -201,6 +208,13 @@ export function createNearby(random = Math.random) {
     bus = undefined
     before = -1
   }
+  // The ride is over. What it had makes room, and what is still on its way is not wanted any more.
+  function forget(ctx) {
+    hush(ctx)
+    keep = new Set()
+    files.clear()
+    looked = NaN
+  }
 
-  return { hear, hush }
+  return { hear, hush, forget }
 }

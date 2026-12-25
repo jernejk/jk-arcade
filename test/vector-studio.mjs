@@ -68,6 +68,19 @@ export function named(more={}){
   ctx.file=source=>source.name??=names[Math.round(100*source.buffer.getChannelData(0)[rate])-1]
   return ctx
 }
+// How many seconds an MP3 lasts: its frames, without the first, in which the encoder says how much it put before and after.
+export function seconds(file){
+  const data=readFileSync(file),kbps=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]
+  let at=0,frames=0,rate=0
+  while(at<data.length-4){
+    if(data[at]!==0xff||(data[at+1]&0xfe)!==0xfa){at++;continue}
+    rate=[44100,48000,32000][data[at+2]>>2&3]
+    at+=Math.floor(144e3*kbps[data[at+2]>>4]/rate)+(data[at+2]>>1&1);frames++
+  }
+  const info=data.indexOf('Info')<0?data.indexOf('Xing'):data.indexOf('Info'),pad=data.readUIntBE(info+141,3)
+  assert.ok(info>0&&info<200,'an MP3 without its first frame')
+  return ((frames-1)*1152-(pad>>12)-(pad&0xfff))/rate
+}
 // The files as the game would fetch them. missing: these never arrive.
 export function served(t,missing=[]){
   const before=globalThis.fetch,asked=[]
