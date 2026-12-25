@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!-- The arcade's share picture, icons/og.jpg. Draw it with node tools/share/share.mjs. -->
+<title>JK's Arcade share picture</title><style>
+@font-face { font-family: Bungee; src: url(../../fonts/Bungee-Regular.ttf); }
+@font-face { font-family: Bricolage; src: url(../../tideline/fonts/bricolage.woff2); font-weight: 200 800; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #0d0e1a; }
+.stage { position: relative; width: 1200px; height: 630px; overflow: hidden;
+  background: radial-gradient(640px 420px at 6% -8%, #ffcc4a30, transparent 70%),
+              radial-gradient(760px 520px at 104% -4%, #6b50d652, transparent 70%),
+              radial-gradient(900px 420px at 40% 125%, #2b1d6b70, transparent 70%), #0d0e1a; }
+.grid { position: absolute; inset: 0; background-image: linear-gradient(#ffffff09 1px, transparent 1px), linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+  background-size: 34px 34px; -webkit-mask-image: linear-gradient(#000, transparent 75%); }
+.wall { position: absolute; left: 540px; top: -170px; display: grid; grid-template-columns: repeat(4, 250px); gap: 20px;
+  transform: perspective(1500px) rotateY(-22deg) rotateX(12deg) rotateZ(-8deg); transform-origin: 0 50%; }
+.wall img { display: block; width: 250px; height: 156px; object-fit: cover; border-radius: 16px; box-shadow: 0 0 0 1.5px #ffffff2e, 0 22px 34px #000b; }
+.fade { position: absolute; inset: 0; background: linear-gradient(90deg, #0d0e1a 0%, #0d0e1af2 34%, #0d0e1a99 49%, transparent 66%),
+  linear-gradient(0deg, #0d0e1acc, transparent 30%); }
+.copy { position: absolute; left: 76px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+.joy { width: 104px; height: 104px; filter: drop-shadow(0 8px 18px #0009); }
+h1 { margin: 18px 0 0; font: 400 98px/.98 Bungee; color: #f6f6ff; letter-spacing: -.01em;
+  text-shadow: 0 2px 0 #ffffff40, 0 7px 0 #3a2b78, 0 12px 0 #14112ea8, 0 22px 40px #000c; }
+h1 em { font-style: normal; color: #ffcc4a; text-shadow: 0 2px 0 #fff1bf80, 0 7px 0 #b56824, 0 12px 0 #14112ea8, 0 22px 40px #000c, 0 0 46px #ffcc4a55; }
+p { margin: 30px 0 0; font: 650 31px/1.28 Bricolage; color: #f2f0ff; max-width: 15em; text-wrap: balance; text-shadow: 0 2px 8px #0d0e1a; }
+.chips { display: flex; gap: 12px; margin-top: 28px; }
+.chip { white-space: nowrap; padding: 9px 17px; border-radius: 999px; background: #ffffff14; border: 1.5px solid #ffffff30; color: #e9e6ff; font: 750 19px/1 Bricolage; }
+.chip.gold { background: #ffcc4a; border-color: #ffcc4a; color: #201626; }
+</style></head><body><div class="stage"><div class="grid"></div><div class="wall"><img src="../../art/covers/tideline.webp">
+<img src="../../art/covers/clinkwell.webp">
+<img src="../../art/covers/agentic-attack.webp">
+<img src="../../art/covers/kitebell.webp">
+<img src="../../art/covers/nap-patch.webp">
+<img src="../../art/covers/loose-ends.webp">
+<img src="../../art/covers/tumbleverse.webp">
+<img src="../../art/covers/jewel-swap.webp">
+<img src="../../art/covers/vector-tide.webp">
+<img src="../../art/covers/coinworks.webp">
+<img src="../../art/covers/wickwake-isles.webp">
+<img src="../../art/covers/piece-by-pixel.webp">
+<img src="../../art/covers/craterwake.webp">
+<img src="../../art/covers/squash-merge.webp">
+<img src="../../art/covers/block-loop-shooter.webp">
+<img src="../../art/covers/shiftworks.webp">
+<img src="../../art/covers/tallywell.webp">
+<img src="../../art/covers/grokstone.webp">
+<img src="../../art/covers/leadlight.webp">
+<img src="../../art/covers/prism-pop-painter.webp"></div><div class="fade"></div>
+<div class="copy"><svg class="joy" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#858ab8" d="M7 8h3v9H7z"/><path fill="#e8eeff" d="M7 8h1.5v8H7z"/>
+        <path fill="#c52f62" d="M6 1h5v1h2v2h1v4h-1v2h-2v1H6v-1H4V8H3V4h1V2h2z"/>
+        <path fill="#ff536a" d="M6 1h5v1h1v2h1v2h-1v2h-2v1H6V8H4V4h1V2h1z"/>
+        <path fill="#ffe1b0" d="M6 3h3v1H7v2H5V4h1z"/><path fill="#ffbd32" d="M15 12h5v4h-5z"/><path fill="#ffeb84" d="M15 12h5v1h-5z"/>
+        <path fill="#6b50d6" d="M3 15h18v1h2v6H1v-6h2z"/><path fill="#b4a2ff" d="M3 15h18v1h2v2H1v-2h2z"/>
+        <path fill="#403580" d="M3 22h18v1H3z"/><path fill="#61e7f2" d="M4 19h4v2H4z"/><path fill="#e7e1ff" d="M4 15h10v1H4z"/>
+      </svg><h1>JK's<br><em>Arcade</em></h1><p>Browser games made with AI coding tools.</p>
+<div class="chips"><span class="chip gold">Free to play</span><span class="chip">No ads</span><span class="chip">No accounts</span></div></div>
+</div></body></html>

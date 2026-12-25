@@ -1,4 +1,4 @@
-const CACHE = 'jk-arcade-v56';
+const CACHE = 'jk-arcade-v57';
 const CORE = [
   'shots/tiny-bot-giant-trouble.webp', 'art/covers/tiny-bot-giant-trouble.webp',
   'shots/coinworks.webp', 'art/covers/coinworks.webp',
@@ -6,6 +6,7 @@ const CORE = [
   'shots/wickwake-isles.webp', 'art/covers/wickwake-isles.webp',
   'night-train.html', 'rail.css', 'rail.js', 'rail-engine.js', 'rail-art.js', 'rail-scene.js', 'rail-post.js',
   './', 'index.html', 'launcher.css', 'launcher.js', 'games.json', 'manifest.webmanifest',
+  'art/night-train.webp', 'art/mascot.webp',
   'fonts/Bungee-Regular.ttf', 'icons/icon-192.png', 'icons/favicon-48.png', 'icons/apple-touch-icon.png',
   'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
   'tideline/fonts/bricolage.woff2',

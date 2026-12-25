@@ -4,7 +4,7 @@ Small browser games I built with AI coding tools. Free, no accounts, and most of
 
 **Play: https://jernejk.github.io/jk-arcade/** — installable as an app (Add to Home Screen, or Install in Chrome/Edge).
 
-Browse by genre, press `/` to search, or tap a heart to save a favorite in this browser. The button on a cover opens the game’s trailer or a screenshot, with the controls. **Surprise me** chooses from the games currently visible.
+Browse by genre, or press `/` to search: the words can come from anywhere in a game’s description, and Enter plays the best match. Tap a heart to save a favorite in this browser; the games you played lately wait under **Jump back in**. The button on a cover opens the game’s trailer or a screenshot, with the controls. **Surprise me** chooses from the games currently visible.
 
 [Try a challenge in each of 16 games](./PLAY.md). Jump straight into a stage, learn a move or find a daily puzzle.
 
@@ -68,7 +68,7 @@ The arcade is built for an iPhone Duo and an iPhone 18 Pro, in Safari and from t
 
 Use Node 24. Run `node --test test/catalog.test.mjs` for catalog and offline asset checks. To exercise browser upgrades, navigation, favorites and search, set `ARCADE_MODULES` to a `node_modules` directory containing Playwright with Chromium installed and run `node --test test/browser.test.mjs`. The upgrade test reads earlier releases from Git history.
 
-Each game has a cover in `art/covers/` and a gameplay screenshot in `shots/`. A featured game also has a short description under `feature` and a wide image in `art/`. Update the cache version and file list in `sw.js` when changing the launcher.
+Each game has a cover in `art/covers/` and a gameplay screenshot in `shots/`. A featured game also has a short description under `feature` and a wide image in `art/`. A game with a trailer can name a short moving WebP under `preview`; it plays when a mouse rests on the cover and stays out of the offline cache. [tools/share](tools/share/share.mjs) draws the picture a shared link shows. Update the cache version and file list in `sw.js` when changing the launcher.
 
 A game that has been made again sets `"v1": true` and keeps its first edition in `<game>/v1/`. The first edition keeps its own offline copy and saves. `node --test test/editions.test.mjs` follows a player from the old release to the new one. A trailer goes in `videos/` and is named under `video` and `poster`. The launcher plays it in the info panel. [tools/film](tools/film/README.md) records the games and puts the trailers together.
 
