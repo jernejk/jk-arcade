@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '8935b583fe6bc3406c7feb23'
+const appVersion = 'ed818ad8c330b56d037ce6e0'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -824,7 +824,7 @@ const appHashes = {
   "shine-faces.mjs": "a870539a3acb59205ac74e94a5ffc2e8",
   "shine.mjs": "624aca50b03d9f0bf9d8fe9407e7acc9",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "25ad779bad9259c770b8c38def3e88cf",
+  "sounds.mjs": "6be8ee3f7813a33695d44d27f822ea73",
   "sounds/foley.json": "c4f86e3b8fb0dfd1f4aa41f987fe7de9",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",

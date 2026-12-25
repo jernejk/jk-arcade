@@ -32,13 +32,15 @@ const cues = {
   // A boost, the wildest boost, and what is in the tank.
   boost: [{ takes: ['boost-1', 'boost-2'], level: .785 }],
   comet: [{ takes: ['comet'], level: .7 }],
-  ready: [{ takes: ['ready'], level: .214, ...rings }],
+  // Ready and the broken box lie above 3 kHz, where ears and phones are sharpest. 4 and 5 dB more would suit a meter, and
+  // wear out the player.
+  ready: [{ takes: ['ready'], level: .135, ...rings }],
   refill: [{ takes: ['refill'], level: .376, vary: .015 }],
   // Two crystals climb. The third ends the row, and is coded.
   crystal1: [{ takes: ['crystal'], level: .221, ...rings }],
   crystal2: [{ takes: ['crystal'], level: .233, semi: 3, ...rings }],
   // The coded chirp says that I have something, this that a box broke.
-  pickup: [{ takes: ['item'], level: .182, joins: true }],
+  pickup: [{ takes: ['item'], level: .102, joins: true }],
   held: [{ takes: ['full'], level: .39 }],
   // Items and contact.
   shield: [{ takes: ['shield'], level: .66, vary: .01 }],
