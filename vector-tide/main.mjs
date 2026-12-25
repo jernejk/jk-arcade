@@ -1253,7 +1253,7 @@ function frame(time){
    storyPhase=story.storyBeat(race.me.s,story.length);
    audio.theme('doom'+storyPhase,race.me.s/story.length);
    for(const accent of story.storyCues(from/story.length,race.me.s/story.length,race.me)){
-    audio.cue(accent);
+    audio.cue(accent,0,story.pace(accent,race.me));
     if(story.grades[accent]&&opt.motion&&opt.rumble)story.rumble(story.grades[accent]);
    }
    if(race.me.s>=story.storyFinish*story.length){

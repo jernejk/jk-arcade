@@ -6,7 +6,7 @@ import {track,buildCourse} from './tracks.mjs';
 import {doomRoute,doomViews,doomReveals,doomBeat,doomMarks,doomHeroShot,travelCamera,grades,storyCues} from './route-doom.mjs';
 import {highwayToDoom} from './world-doom.mjs';
 import {lap2Views,lap2Shot,detourCamera} from './doom-lap2.mjs';
-import {endgameViews,endgameShot,endgameBeat,endgameCues} from './doom-endgame.mjs';
+import {endgameViews,endgameShot,endgameBeat,endgameCues,endgamePace} from './doom-endgame.mjs';
 import {battleLens} from './finale-lens.mjs';
 import * as third from './doom-lap3.mjs';
 
@@ -73,7 +73,7 @@ export function createDoomVisit(spoilers=false){
   travelCamera:storyCamera,
   tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive),
   steering,rumble,grades,soundtrack,
-  storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b)??[])],
+  storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b)??[])],pace:endgamePace,
   continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.22||p>=1.269&&p<1.276||p>=1.968&&p<2.028,
   lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true});
  const detour=doomDetour(base);

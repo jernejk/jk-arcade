@@ -240,13 +240,28 @@ test('the last sound of the story fades behind the last page, a pause cuts it at
 
 test('a crowded moment has a limit, and frees its places again',async t=>{
   served(t)
-  const ctx=studio(),sounds=createSounds()
+  const ctx=studio(),sounds=createSounds(),race=ctx.createGain(),menu=ctx.createGain()
   await sounds.load(ctx)
-  for(let i=0;i<40;i++)assert.equal(sounds.cue(ctx,ctx.createGain(),'bump'),true,'too many sounds must not bring the coded ones back')
+  for(let i=0;i<40;i++)assert.equal(sounds.cue(ctx,race,'bump'),true,'too many sounds must not bring the coded ones back')
   assert.equal(ctx.sources.length,12)
   for(const source of ctx.sources.slice(0,5))source.onended()
-  for(let i=0;i<9;i++)sounds.cue(ctx,ctx.createGain(),'shield')
+  for(let i=0;i<9;i++)sounds.cue(ctx,race,'shield')
   assert.equal(ctx.sources.length,17)
+  // A race that stands still holds on to its twelve. Its menu is heard all the same.
+  sounds.halt(ctx,race,true)
+  sounds.cue(ctx,menu,'nav')
+  assert.match(ctx.sources.at(-1).buffer.name??'',/tap/)
+  assert.equal(ctx.sources.length,18)
+})
+
+test('a cue runs as quickly as the picture it belongs to',async t=>{
+  served(t)
+  const ctx=studio(),sounds=createSounds(()=>.5),out=ctx.createGain()
+  await sounds.load(ctx)
+  for(const pace of [1,1.21,.79])sounds.cue(ctx,out,'shield',0,1,pace)
+  assert.deepEqual(ctx.sources.map(s=>s.playbackRate.value),[1,1.21,.79])
+  sounds.halt(ctx,out,true);sounds.halt(ctx,out,false)
+  assert.deepEqual(ctx.sources.map(s=>s.playbackRate.value),[1,1.21,.79],'and goes on like that after a pause')
 })
 
 test('whoever I pass stays on their side',async t=>{

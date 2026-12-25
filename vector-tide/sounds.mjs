@@ -173,16 +173,19 @@ export function createSounds(random = Math.random, set = race) {
     return ready.get(name)
   }
 
-  // Plays what there is for this cue, as strong as strength says. True when nothing is left for the coded version to do.
-  function cue(ctx, out, key, pan = 0, strength = 1) {
+  // The race and its menu have places of their own: while a race stands still, so does all that plays in it.
+  const room = bus => [...playing.values()].filter(({ out }) => out === bus).length < most
+  // Plays what there is for this cue, as strong as strength and as quick as pace says. True when nothing is left for the
+  // coded version to do.
+  function cue(ctx, out, key, pan = 0, strength = 1, pace = 1) {
     if (!Object.hasOwn(cues, key)) return false
     const parts = cues[key]
     if (!parts.every(part => part.takes.some(name => ready.has(name)))) return false
     for (const { takes, level, vary = .03, semi = 0, passes } of parts) {
-      if (playing.size >= most) break
+      if (!room(out)) break
       const { buffer, at } = pick(takes), start = ctx.currentTime + .004
       const source = ctx.createBufferSource(), volume = ctx.createGain()
-      const rate = 2 ** (semi / 12) * (1 + vary * (2 * random() - 1))
+      const rate = pace * 2 ** (semi / 12) * (1 + vary * (2 * random() - 1))
       source.buffer = buffer
       source.playbackRate.value = rate
       volume.gain.value = level * strength * (1 + .2 * (random() - .5))

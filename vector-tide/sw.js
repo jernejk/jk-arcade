@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'ce5d9e456e802f99ca983820'
+const appVersion = 'b9fca9318ed0bedaf9dbb57b'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -446,7 +446,7 @@ const appHashes = {
   "README.md": "36cbb406fb74ef937b978270eeb81615",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "1721ae380039f6da782b9cfa82c8c3b2",
+  "audio.mjs": "0f338c719aa379fdf70a80aa220538fc",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -603,7 +603,7 @@ const appHashes = {
   "doom-distant-battle.mjs": "7d3cfa9843dca99726b7e0844dc622bb",
   "doom-drive.mjs": "4055b678dceb8553417ec71cda79ad5b",
   "doom-effects.mjs": "46d595dafca3c0bf481e4f9b9d6721ce",
-  "doom-endgame.mjs": "7f166d378fbb751852de64fc4a2db5e9",
+  "doom-endgame.mjs": "e7bd3b4a504625c912f0e6b05df2422c",
   "doom-enemy-wave.mjs": "f59232fd3e2f0e9ced27e01eda48ca2e",
   "doom-funeral.mjs": "a0ee2f903c7b125e85e4a54f65efb1c8",
   "doom-heist-flight.mjs": "999234cdabc8973f8604849571918992",
@@ -626,7 +626,7 @@ const appHashes = {
   "doom-valley.mjs": "2eb715012e530abddfa33c58cb70aa20",
   "doom-van.mjs": "83c2202ffe4f0f209833980ed7bf5368",
   "doom-vanguard.mjs": "22a92910e045dedba3489e153e8bf50c",
-  "doom-visit.mjs": "0690eb36ada07453293bbb39279308e5",
+  "doom-visit.mjs": "d60409df6ec71808537dd38f8e459028",
   "doom-wakanda-invasion.mjs": "1767d74232286702ed021c0ea99d131a",
   "doom-wayside.mjs": "bd9282408b1c9db9389146afcce1832d",
   "doom-weather.mjs": "671186f637e3cb188139b6ca842048df",
@@ -727,7 +727,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "50ae2878890225448ab9714d1a36cdc5",
   "looks.mjs": "165146c2978e263b5aca93e152df3ade",
-  "main.mjs": "b3cff82c2503a7bcfd3e80bad133bb16",
+  "main.mjs": "c28c1ef2b2384dae2ca54f8cf0a4203b",
   "manifest.webmanifest": "02a663d36b5f1104e421d9d1cefb98f8",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -824,7 +824,7 @@ const appHashes = {
   "shine-faces.mjs": "a870539a3acb59205ac74e94a5ffc2e8",
   "shine.mjs": "624aca50b03d9f0bf9d8fe9407e7acc9",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "8d8d13a447ae46c26a397f1196ed292f",
+  "sounds.mjs": "7253b0fcf6b65964655ba9ac833a1c75",
   "sounds/foley.json": "c4f86e3b8fb0dfd1f4aa41f987fe7de9",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",

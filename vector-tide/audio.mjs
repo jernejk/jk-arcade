@@ -1066,7 +1066,8 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (!paused) tick()
   }
 
-  function cue(key, pan = 0) {
+  // pace: how quickly the picture runs that a recorded cue belongs to.
+  function cue(key, pan = 0, pace = 1) {
     const custom = live && has(live.cues, key) && live.cues[key]
     if (disposed || !ctx || !sfx || (!custom && !has(spacing, key))) return
     const menu = key === 'nav' || key === 'select'
@@ -1085,7 +1086,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     }
     // A pause silences the race, not its menu.
     let bus = menu ? menuBus : raceBus
-    const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side, strength)
+    const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side, strength, pace)
     if (finish || key === 'go' || key === 'lap' || key === 'lastlap') {
       // The music makes room. A recorded fanfare is longer than a coded one, and so is the bell of the last lap.
       const room = played && key === 'win' ? 1.9 : finish ? 1.15 : played && key === 'lastlap' ? .8 : .35
