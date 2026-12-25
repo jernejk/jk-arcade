@@ -9,6 +9,7 @@ import {resolve} from 'node:path';
 import {site} from './play-site.mjs';
 import {launchOptions} from './vector-launch.mjs';
 import {recordedCues,recordedFiles} from '../vector-tide/sounds.mjs';
+import {placeFiles} from '../vector-tide/nearby.mjs';
 
 const dir=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
@@ -53,10 +54,10 @@ test('every recording is heard, and the engine rises with the speed and falls si
  if(!able)return;
  // The game gets along without a file that this browser cannot read. The test does not.
  const read=await p.evaluate(names=>Promise.all(names.map(async name=>{
-  const room=new OfflineAudioContext(1,1,44100),file=await fetch('./sounds/'+name+'.mp3').then(r=>r.arrayBuffer());
+  const room=new OfflineAudioContext(1,1,44100),file=await fetch('./'+name+'.mp3').then(r=>r.arrayBuffer());
   const buffer=await room.decodeAudioData(file).catch(()=>null);
   return [name,buffer?.duration??0,buffer?buffer.getChannelData(0).reduce((top,x)=>Math.max(top,Math.abs(x)),0):0];
- })),recordedFiles);
+ })),[...recordedFiles.map(name=>'sounds/'+name),...placeFiles.map(name=>'nearby/'+name)]);
  for(const [name,seconds,peak] of read)assert.ok(seconds>.05&&peak>.03,`${name}: ${seconds} s, peak ${peak}`);
  await p.click('button');
  // The engine runs as soon as its loops are in. The other files may take a moment longer.
@@ -99,12 +100,12 @@ test('every recording is heard, and the engine rises with the speed and falls si
  assert.deepEqual(errors,[]);
 });
 
-test('a race fetches the recordings with the first tap, the story does not in '+engine,options,async t=>{
+test('a race fetches the sounds with the first tap, Riverlight those of its scenery too, and the story none in '+engine,options,async t=>{
  const {browser,base}=await launch(t);
- for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#story-doom','storystart',[]]]){
+ for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#brisbane','start',[...recordedFiles,...placeFiles]],['#story-doom','storystart',[]]]){
   const p=await browser.newPage({viewport:{width:480,height:300},serviceWorkers:'block'}),errors=[],asked=[];
   p.on('pageerror',e=>errors.push(e.message));
-  p.on('request',r=>{const name=/\/sounds\/(.+)\.mp3$/.exec(new URL(r.url()).pathname)?.[1];if(name)asked.push(name)});
+  p.on('request',r=>{const name=/\/(?:sounds|nearby)\/(.+)\.mp3$/.exec(new URL(r.url()).pathname)?.[1];if(name)asked.push(name)});
   await p.goto(base+address);
   const button=p.locator('[data-action='+action+']:visible').first();
   await button.waitFor({timeout:90000});

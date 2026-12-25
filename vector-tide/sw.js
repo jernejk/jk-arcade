@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'd458f5ac00f879d1614c54e8'
+const appVersion = 'c6857197febf04c5ab667128'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -304,6 +304,8 @@ const appFiles = [
   "music/PACIFIC.md",
   "music/SECOND-SET.md",
   "myth-sky.mjs",
+  "nearby.mjs",
+  "nearby/foley.json",
   "neon-light.mjs",
   "night-air.mjs",
   "nights.mjs",
@@ -437,10 +439,10 @@ const appFiles = [
   "world.mjs"
 ]
 const appHashes = {
-  "README.md": "1f8a4b8ef93357b35e0c1b0ec6165ccf",
+  "README.md": "eb198ec60e046144755d1766bb52d3bc",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "63a465f62f4d96d52d9f413877126145",
+  "audio.mjs": "3508dfbf3e29fc5f4ec4be134cde0732",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -720,7 +722,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "50ae2878890225448ab9714d1a36cdc5",
   "looks.mjs": "165146c2978e263b5aca93e152df3ade",
-  "main.mjs": "f128d5430d4d6b034335fd0f52304d30",
+  "main.mjs": "6f7cc3481f26ebbd4497501ea7cab429",
   "manifest.webmanifest": "02a663d36b5f1104e421d9d1cefb98f8",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -736,6 +738,8 @@ const appHashes = {
   "music/PACIFIC.md": "624f7874765d40a9a66b6a1f6c8c417d",
   "music/SECOND-SET.md": "a17de4ab5cd985bdf6b2fb6a95b0ed6f",
   "myth-sky.mjs": "b664803efd4848579d46f4115f3b4251",
+  "nearby.mjs": "013bdeb33ff0e6ebf7ebf97648730ee4",
+  "nearby/foley.json": "7481cbf5f112bbd32a7cbf268707ba8d",
   "neon-light.mjs": "bd0f7899227dd33b8f0efbd86a2775cf",
   "night-air.mjs": "2bf8bf4b2f6fe75604a6e5ef4bb21973",
   "nights.mjs": "af666a831c9a9a81cc168131e3b529fb",
@@ -814,7 +818,7 @@ const appHashes = {
   "shine-faces.mjs": "a870539a3acb59205ac74e94a5ffc2e8",
   "shine.mjs": "624aca50b03d9f0bf9d8fe9407e7acc9",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "bba7959db8295914668105c7cfa001a3",
+  "sounds.mjs": "910548b24f35bc9dd0cd09d3111854b2",
   "sounds/foley.json": "dee4e363939b33996e54f4dfba855b12",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",
@@ -868,7 +872,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "04243420c357ba9fa1bcce3fda4b5fee"
 }
-const musicVersion = '5b13711ee093233e81d0a4cf'
+const musicVersion = '237e9a8e2b79f3eebeec45e2'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -896,6 +900,23 @@ const musicFiles = [
   "music/tokyo.mp3",
   "music/valley.mp3",
   "music/wakanda.mp3",
+  "nearby/arbour.mp3",
+  "nearby/cicadas.mp3",
+  "nearby/duck-1.mp3",
+  "nearby/duck-2.mp3",
+  "nearby/ferry.mp3",
+  "nearby/garden.mp3",
+  "nearby/girders.mp3",
+  "nearby/horn.mp3",
+  "nearby/lagoon.mp3",
+  "nearby/lorikeets.mp3",
+  "nearby/ship-bell.mp3",
+  "nearby/steamer.mp3",
+  "nearby/tower.mp3",
+  "nearby/underpass.mp3",
+  "nearby/weights-1.mp3",
+  "nearby/weights-2.mp3",
+  "nearby/wheel.mp3",
   "sounds/air.mp3",
   "sounds/block-1.mp3",
   "sounds/block-2.mp3",
@@ -980,6 +1001,23 @@ const musicHashes = {
   "music/tokyo.mp3": "f4713c40eb2bed310a71d9e2be3b054d8338829845badf0cbcaf83d3e4c4c39c",
   "music/valley.mp3": "113d474956576db316229f981fe8009eab0c2cc04dd5509429735a2668d15ba9",
   "music/wakanda.mp3": "2679d5effbcd42cec0515a36ecb3d2c4257704a5aa72a6a7e1b1f3f20aa26aee",
+  "nearby/arbour.mp3": "435b42a253de300ece012bd01374b72ca4d9c570071ee818e5498e7ae7b559ac",
+  "nearby/cicadas.mp3": "c757dbe3f715d98713d708bd20cec00b1b3cf35333027edf8dcf771b458df5b1",
+  "nearby/duck-1.mp3": "956a5a93f9da315899e5848469b3a00322a812bd4f2780ed7fd336eb8e2c97cb",
+  "nearby/duck-2.mp3": "bc739f27151b89b4dc165dcefef69c0cd1035479421190bb6d62acab3728bcbd",
+  "nearby/ferry.mp3": "9f61141cf5d1234987f050f4cca9184bf42a52037b8353d83f5ae98b76976686",
+  "nearby/garden.mp3": "f2e60f771d156e1f78813d615560e431b526c80acf5864106425b2ccd1a4fd9d",
+  "nearby/girders.mp3": "50689c599d33dd1fc36502bdd5de5962151c5bc4a7342fe2442d8319aa61d564",
+  "nearby/horn.mp3": "2e407de290ee1a8b3cf43cf100ae07a4be9f64c9dc8ac0bb4e4057ea58ec38a9",
+  "nearby/lagoon.mp3": "1899693ab4ec83e4fb56fb170748e0884d3d5450229e48ed7df80618f9d20d57",
+  "nearby/lorikeets.mp3": "451b54948e45eb1f7223c2129a938135186d6ee2cf779ab639ced44a450b30ad",
+  "nearby/ship-bell.mp3": "3edd19a2ef7b3730dcb257c1cf19b5e9bed31fd04e41487dbc7af6b111c78dda",
+  "nearby/steamer.mp3": "fccf7ec6f5b272d08f379b726e552d742d5c973b759de63aa3d7ef0f4416d733",
+  "nearby/tower.mp3": "b80693e45e147e32820264a8089830c4b3b0df7991f92e8cbe913e2e2f7913fd",
+  "nearby/underpass.mp3": "81c1f5e70d23072109d7f9a81ec368f14ca62c15385cb02897cfdc7ab3efcc18",
+  "nearby/weights-1.mp3": "18a2b1201b02986302ea2b01849268784436f3f173281b70e3782252403384b2",
+  "nearby/weights-2.mp3": "4f83947881466a27cf4373733c1e78b3a01c35d440ad4f1799ae822f453481b0",
+  "nearby/wheel.mp3": "d7d1f975d6b3ece25781f91215b0cb74d157bc9be8b954727ff0b255a6ba0c35",
   "sounds/air.mp3": "750e19ea5d4c31f598a55e4cc8101d1f7f99d39c9aff5082a26c1074b50ad426",
   "sounds/block-1.mp3": "2c68684f5d53c4d0543bfdaaaea51dc45e214b8c1a03c99b38c4b82b87338c7e",
   "sounds/block-2.mp3": "baea4eb13bdfd5afc17528e5ae015b5a2c63695ab392fc516dbfb887e253ca2c",

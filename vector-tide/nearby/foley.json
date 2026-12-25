@@ -1,0 +1,223 @@
+{
+ "girders.mp3": {
+  "about": "the air between the girders of the Story Bridge",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/truss-2-r.wav",
+    "sha256": "6059657548f8b49ca31dfcaf604b7f90f77ea7055182fbfa7720c390e0a18600",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "50689c599d33dd1fc36502bdd5de5962151c5bc4a7342fe2442d8319aa61d564"
+ },
+ "ferry.mp3": {
+  "about": "a river ferry: a motor and its wake",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/ferry-2.wav",
+    "sha256": "ae48ffd9a323b5c6baff5c7a4096367a7b8e209683a814470f85f8344df352f7",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "9f61141cf5d1234987f050f4cca9184bf42a52037b8353d83f5ae98b76976686"
+ },
+ "horn.mp3": {
+  "about": "a friendly honk, on a B like the music",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/ferry-horn-3.wav",
+    "sha256": "193fb2af8bc0b26b9823babf6a4fac7e1fcb03f3b2c6be4130cc224e8510d132",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "2e407de290ee1a8b3cf43cf100ae07a4be9f64c9dc8ac0bb4e4057ea58ec38a9"
+ },
+ "steamer.mp3": {
+  "about": "a paddle steamer at work",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/paddle-3.wav",
+    "sha256": "59f47e6b8649adbaecaf74176231420d58fc55beed245c23010117e381730e20",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "fccf7ec6f5b272d08f379b726e552d742d5c973b759de63aa3d7ef0f4416d733"
+ },
+ "ship-bell.mp3": {
+  "about": "the bell of the steamer, on D and B",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/ship-bell-3-r.wav",
+    "sha256": "a8f1db81d90f2140c44653ee2f9e25db0f8b8eaf958323479e8e93ac60d2ae04",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "3edd19a2ef7b3730dcb257c1cf19b5e9bed31fd04e41487dbc7af6b111c78dda"
+ },
+ "garden.mp3": {
+  "about": "a beer garden from across the lawn",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/beer-garden-4.wav",
+    "sha256": "8a7b340119fcdbf61c9f60863479138638769beea25b94c075d65305d9951e5e",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "f2e60f771d156e1f78813d615560e431b526c80acf5864106425b2ccd1a4fd9d"
+ },
+ "weights-1.mp3": {
+  "about": "a dumbbell goes down",
+  "layers": [
+   {
+    "title": "Clanks.wav",
+    "by": "markgia",
+    "page": "https://freesound.org/s/176226/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "18a2b1201b02986302ea2b01849268784436f3f173281b70e3782252403384b2"
+ },
+ "weights-2.mp3": {
+  "about": "and the other one",
+  "layers": [
+   {
+    "title": "Clanks.wav",
+    "by": "markgia",
+    "page": "https://freesound.org/s/176226/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "4f83947881466a27cf4373733c1e78b3a01c35d440ad4f1799ae822f453481b0"
+ },
+ "cicadas.mp3": {
+  "about": "cicadas on the cliffs",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/cicadas-3.wav",
+    "sha256": "521b147ee05b645da149499cfec9900addcd601882f3cf2fe801e39b4fe534e2",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "c757dbe3f715d98713d708bd20cec00b1b3cf35333027edf8dcf771b458df5b1"
+ },
+ "underpass.mp3": {
+  "about": "air closes overhead and opens again",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/under-deck-3.wav",
+    "sha256": "140d00f89a54d22d2290e93c92517f59c33ac3b2e3193bc69949dafe8d9fea31",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "81c1f5e70d23072109d7f9a81ec368f14ca62c15385cb02897cfdc7ab3efcc18"
+ },
+ "arbour.mp3": {
+  "about": "leaves, and bees that come and go",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/arbour-1.wav",
+    "sha256": "0eb93aa135525b0f05bdf4b86c25b4f7954b2198a7e25eadbf44ccdb7d0c1229",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "435b42a253de300ece012bd01374b72ca4d9c570071ee818e5498e7ae7b559ac"
+ },
+ "lagoon.mp3": {
+  "about": "swimmers in a lagoon",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/lagoon-2.wav",
+    "sha256": "7125ea6cbd5b3b0af7272b53ae622193aba4dd96208e8c0e03af73f0197913ca",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "1899693ab4ec83e4fb56fb170748e0884d3d5450229e48ed7df80618f9d20d57"
+ },
+ "duck-1.mp3": {
+  "about": "a rubber duck",
+  "layers": [
+   {
+    "title": "Squeeze Toy.mp3",
+    "by": "survivalzombie",
+    "page": "https://freesound.org/s/240015/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "956a5a93f9da315899e5848469b3a00322a812bd4f2780ed7fd336eb8e2c97cb"
+ },
+ "duck-2.mp3": {
+  "about": "a smaller rubber duck",
+  "layers": [
+   {
+    "title": "Squeeze Toy.mp3",
+    "by": "survivalzombie",
+    "page": "https://freesound.org/s/240015/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "bc739f27151b89b4dc165dcefef69c0cd1035479421190bb6d62acab3728bcbd"
+ },
+ "lorikeets.mp3": {
+  "about": "a flock of lorikeets",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/lorikeets-2.wav",
+    "sha256": "db765a9ee9c7be552a4ad0d676c166b54aada1fe8c2128ab209d87eba32c7cd5",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "451b54948e45eb1f7223c2129a938135186d6ee2cf779ab639ced44a450b30ad"
+ },
+ "wheel.mp3": {
+  "about": "a big wheel turns",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/big-wheel-2.wav",
+    "sha256": "b88cc3145257cad526abf5a4e87170a2a9463be16d1d57c7b1b3c8365172c781",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "d7d1f975d6b3ece25781f91215b0cb74d157bc9be8b954727ff0b255a6ba0c35"
+ },
+ "tower.mp3": {
+  "about": "the clock of City Hall strikes once, in B minor like the music",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/city-hall-bell-1.wav",
+    "sha256": "8251f726d1d30b52c76dbf8396e19e9787f53400b9f7596c45adf638f6ff1059",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "b80693e45e147e32820264a8089830c4b3b0df7991f92e8cbe913e2e2f7913fd"
+ }
+}

@@ -8,6 +8,7 @@ import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
 import {createSounds} from './sounds.mjs';
+import {createNearby} from './nearby.mjs';
 import {install,renewed} from './install.mjs';
 import {storyAt,storyHash,publicLink} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
@@ -94,7 +95,7 @@ function course(index=opt.track,reverse=opt.reverse){
  return courseCache.get(index);
 }
 function routeKey(k,reverse=opt.reverse){return reverse?k+'-reverse':k}
-const audio=createAudio(undefined,story?.soundtrack,story?null:createSounds()),menu=$('menu'),pad=$('pad');
+const audio=createAudio(undefined,story?.soundtrack,story?null:createSounds(),story?null:createNearby()),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
@@ -415,6 +416,13 @@ function changeLights(){
  lightingHold=5;
  draw(0);
 }
+// The ears are where the eye is: the camera, and the direction of its right hand.
+const ear={x:0,y:0,z:0,rx:1,rz:0};
+function listen(){
+ const {position:p,matrixWorld:{elements:m}}=vis.cam;
+ ear.x=p.x;ear.y=p.y;ear.z=p.z;ear.rx=m[0];ear.rz=m[2];
+ audio.scene(race.course.id,ear,opt.motion?vis.clock:0);
+}
 function draw(dt){
  repaint=false;
  let shot=null;
@@ -439,6 +447,7 @@ function draw(dt){
  }
  if(race&&['live','watch','grid','finish','results'].includes(current))lighting(shot);
  vis.draw(dt,view,opt.motion,shot);
+ if(race&&!paused&&['live','watch','grid','finish'].includes(current))listen();
  if(current==='lookout')pip.focus(vis,menu.querySelector('.pip-target'));
 }
 function eventAddress(show=false,city=relay.city){

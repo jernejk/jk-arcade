@@ -210,7 +210,7 @@ Cities are built from plain coloured faces. A number is a lit colour, a hex stri
 
 While a menu is up, [backstage.mjs](backstage.mjs) builds the shaders of a race and of whatever a circuit hides until later in the lap, one small step a frame. A race then starts without a wait and nothing stands still when a new thing comes into view. Give things that need different shaders materials of their own, also when one of them is instanced.
 
-[audio.mjs](audio.mjs) mixes music and effects and can make every cue from code. [sounds.mjs](sounds.mjs) puts files in their place as soon as they have loaded, says how loud each one is, and builds the engine from nine loops. Highway to Doom keeps the sound of its own score.
+[audio.mjs](audio.mjs) mixes music and effects and can make every cue from code. [sounds.mjs](sounds.mjs) puts files in their place as soon as they have loaded, says how loud each one is, and builds the engine from nine loops. [nearby.mjs](nearby.mjs) is the scenery that can be heard, so far beside Riverlight: every sound comes from where the thing stands, swims or flies, on its side of the road, and only when you are close. Highway to Doom keeps the sound of its own score.
 
 [sw.js](sw.js) stores the whole game for offline play. It takes a release only when every file has arrived with the bytes that its inventory names, and then clears away the release before. A game that is open goes on with the code it has in memory, and a page that is still loading starts again. If a module gets lost on the way to a page, the page loads itself once more and then offers **Try again**. If a file is missing from the copy on the device, the host fills the hole. When the host has a newer release by then, the copy goes and the page plays from the host.
 
@@ -240,5 +240,5 @@ An original JK Arcade game made with Astra 6.3. The eight fictional robot racers
 
 - [Original score and loop notes](music/MUSIC.md) and [Pacific and festival cue sheet](music/PACIFIC.md). The original procedural arrangements remain the Web Audio fallback for the current soundtrack.
 - [Evergreen’s Neon Laser Horizon](music/OPEN-MUSIC.md) by [Kevin MacLeod](https://incompetech.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), edited for looping, level and encoding.
-- Most sound effects were generated for this game with Codex Sound (OpenAI). The others are cut and layered from public domain (CC0) recordings on [Freesound](https://freesound.org/). [foley.json](sounds/foley.json) says what is in each file: the generated take, or the recording with its maker and its page.
+- Most sound effects were generated for this game with Codex Sound (OpenAI). The others are cut and layered from public domain (CC0) recordings on [Freesound](https://freesound.org/). A list beside the files says what is in each, for the [race](sounds/foley.json) and for the [scenery](nearby/foley.json): the generated take, or the recording with its maker and its page.
 - [Three.js license](THREE-LICENSE.txt) including the geometry utility. [Exo 2](exo-2-LICENSE.txt) and [Space Grotesk](space-grotesk-LICENSE.txt) use the SIL Open Font License.

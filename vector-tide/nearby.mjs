@@ -1,0 +1,191 @@
+// Vector Tide • Scenery you can hear. What stands, swims or flies beside the road sounds from where it is: there when
+// it is close, gone when it is far, on the side where you see it, a little higher while it comes and lower once it has
+// passed. All of it stays under the music, the engine and every cue. nearby/foley.json says where each file comes from.
+import { onset, seamless } from './sounds.mjs'
+
+const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x))
+
+// Where a thing sounds from: a function that writes the point into `at`. t is the clock of the scenery, the one that
+// moves the ferries and stands at 0 when motion is off. eye is the camera.
+const put = (at, x, y, z) => { at[0] = x; at[1] = y; at[2] = z }
+const spot = (x, y, z) => at => put(at, x, y, z)
+// The nearest point of something long…
+function line(a, b) {
+  const along = b.map((v, i) => v - a[i]), size = along.reduce((sum, v) => sum + v * v, 0)
+  return (at, t, eye) => {
+    const k = clamp(((eye.x - a[0]) * along[0] + (eye.y - a[1]) * along[1] + (eye.z - a[2]) * along[2]) / size)
+    put(at, a[0] + k * along[0], a[1] + k * along[1], a[2] + k * along[2])
+  }
+}
+// …and of something round and flat.
+const disc = (x, y, z, r) => (at, t, eye) => {
+  const dx = eye.x - x, dz = eye.z - z, k = Math.min(1, r / (Math.hypot(dx, dz) || 1))
+  put(at, x + k * dx, y, z + k * dz)
+}
+
+// These move by the formulas of the scenery itself (city-brisbane, river-brisbane, living).
+const steamer = (at, t) => put(at, 91 + 3.8 * Math.sin(.26 * t), 4, -187)
+const ferry = (at, t) => put(at, 118 + 198 * Math.sin(t * .071 - 1.17), 2, -57)
+const lateFerry = (at, t) => put(at, 15 + 241 * Math.sin(t * .061 + .59), 2, -114)
+const ducks = (at, t) => put(at, 372 + 22 * Math.cos(1.25 + .32 * t), 22, 173 + 17.6 * Math.sin(1.25 + .32 * t))
+const lorikeets = (at, t) => put(at, 229 + 31 * Math.cos(.52 * t - .86), 74, 239 + 19.8 * Math.sin(.52 * t - .86))
+
+// near: full level up to here, in metres. far: silent from here. level was set with a loudness meter in a real race.
+// beat: a hit each time the whole part of this number changes. once: one call each time you come by, as soon as this is true.
+// air: it is the wind of your own flight, so it is as loud and as quick as you are; its file was made for this speed, in m/s.
+// calm: does not bend its pitch as you pass; for bells.
+export const places = {
+  brisbane: [
+    // Through the steel of the Story Bridge the air beats between the girders.
+    { file: 'girders', where: line([0, 24, -34], [0, 24, -210]), near: 9, far: 32, level: .631, air: 90 },
+    // On the river: two ferries, one of them polite, and a paddle steamer that rings its bell.
+    { file: 'ferry', where: ferry, near: 22, far: 125, level: .578 },
+    { file: 'ferry', where: lateFerry, near: 22, far: 125, level: .578 },
+    { file: 'horn', where: lateFerry, near: 70, far: 260, level: .769, once: d => d < 95 },
+    { file: 'steamer', where: steamer, near: 85, far: 225, level: .64 },
+    { file: 'ship-bell', where: steamer, near: 72, far: 330, level: .826, once: d => d < 165, calm: true },
+    // A beer garden on each bank.
+    { file: 'garden', where: line([21, 8, -241], [209, 8, -241]), near: 26, far: 120, level: .507 },
+    { file: 'garden', where: line([-209, 8, -241], [-21, 8, -241]), near: 26, far: 120, level: .507 },
+    // Mini-Me curls two dumbbells: every 1.4 seconds one of them is down.
+    { file: ['weights-1', 'weights-2'], where: spot(-48.8, 34.7, -304.6), near: 45, far: 165, level: .613, beat: t => t * 2.25 / Math.PI },
+    // Kangaroo Point: cicadas in the trees on the cliffs, and the footbridge overhead.
+    { file: 'cicadas', where: line([456, 38, -253], [503, 34, 37]), near: 36, far: 128, level: .574 },
+    { file: 'underpass', where: spot(356, 31, -87), near: 30, far: 90, level: .796, air: 90, once: (d, speed) => d < 16 + .3 * speed },
+    // South Bank: bees in the arbour, the lagoon with its rubber ducks, the lorikeets and the big wheel.
+    { file: 'arbour', where: line([403, 27, -5], [473, 31, 93]), near: 14, far: 48, level: .655 },
+    { file: 'lagoon', where: disc(372, 21.5, 173, 60), near: 36, far: 130, level: .605 },
+    { file: ['duck-1', 'duck-2'], where: ducks, near: 80, far: 190, level: .758, beat: t => t / 3.3 },
+    { file: 'lorikeets', where: lorikeets, near: 36, far: 130, level: .718 },
+    { file: 'wheel', where: spot(162, 40, 184), near: 88, far: 200, level: .542 },
+    // The clock of City Hall strikes as you come by, and Queen's Wharf closes over the road.
+    { file: 'tower', where: spot(-62, 62, 298), near: 74, far: 420, level: .751, once: d => d < 150, calm: true },
+    { file: 'underpass', where: spot(0, 78, 112), near: 62, far: 120, level: .796, air: 90, once: (d, speed) => d < 60 + .16 * speed },
+  ],
+}
+const takes = place => [place.file].flat()
+export const placeFiles = [...new Set(Object.values(places).flat().flatMap(takes))]
+const whole = place => !place.beat && !place.once
+const loops = new Set(Object.values(places).flat().filter(whole).flatMap(takes))
+
+export function createNearby(random = Math.random) {
+  const files = new Map(), asked = new Set(), at = [0, 0, 0], last = { x: 0, y: 0, z: 0 }
+  let track, list, marks = [], bus, out, before = -1
+
+  // Only what stands beside this road, and only once somebody is on it.
+  function load(ctx) {
+    for (const name of new Set(list.flatMap(takes))) {
+      if (asked.has(name)) continue
+      asked.add(name)
+      fetch(new URL('./nearby/' + name + '.mp3', import.meta.url)).then(async response => {
+        if (!response.ok) return
+        const data = await response.arrayBuffer()
+        const buffer = await new Promise((done, fail) => ctx.decodeAudioData(data, done, fail)?.catch?.(fail))
+        files.set(name, loops.has(name) ? { buffer: seamless(ctx, buffer), at: 0 } : { buffer, at: onset(buffer) })
+      }).catch(() => { /* Offline, or a format this browser cannot read: that place stays silent. */ })
+    }
+  }
+
+  const chase = (param, value, t, time) => param.setTargetAtTime(value, t, time)
+
+  // True when there was something to play.
+  function play(ctx, mark, name, loop, loud) {
+    const file = files.get(name)
+    if (!file) return false
+    const source = ctx.createBufferSource(), low = ctx.createBiquadFilter(), volume = ctx.createGain()
+    const pan = ctx.createStereoPanner?.()
+    source.buffer = file.buffer
+    source.loop = loop
+    low.type = 'lowpass'
+    low.Q.value = .4
+    volume.gain.value = loop ? 0 : loud
+    source.connect(low)
+    low.connect(volume)
+    if (pan) { volume.connect(pan); pan.connect(bus) } else volume.connect(bus)
+    const voice = { source, low, volume, pan, fresh: true }
+    source.onended = () => { mark.voices.delete(voice); volume.disconnect(); pan?.disconnect() }
+    mark.voices.add(voice)
+    source.start(0, loop ? random() * file.buffer.duration : file.at)
+    return true
+  }
+
+  // For every picture while a craft or a tour is under way. When the calls stop, the sounds fade.
+  // eye: x, y, z of the camera, and rx, rz, the direction of its right hand. t: the clock of the scenery.
+  function hear(ctx, to, id, eye, t) {
+    if (id !== track) {
+      hush(ctx)
+      track = id
+      list = places[id]
+      marks = list?.map(() => ({ voices: new Set() })) ?? []
+      if (list) load(ctx)
+    }
+    if (!list) return
+    const now = ctx.currentTime
+    if (to !== out) hush(ctx)
+    if (!bus) {
+      out = to
+      bus = ctx.createGain()
+      bus.gain.value = 0
+      bus.connect(out)
+    }
+    if (now - before < .045) return
+    const gap = now - before, moved = Math.hypot(eye.x - last.x, eye.y - last.y, eye.z - last.z)
+    // A tour cuts from one camera to the next: that is no flight.
+    const cut = before < 0 || gap > .5 || moved > 260 * gap, speed = cut ? 0 : moved / gap
+    before = now
+    last.x = eye.x; last.y = eye.y; last.z = eye.z
+    list.forEach((place, i) => {
+      place.where(at, t, eye)
+      const mark = marks[i], dx = at[0] - eye.x, dy = at[1] - eye.y, dz = at[2] - eye.z, d = Math.hypot(dx, dy, dz)
+      const close = clamp((place.far - d) / (place.far - place.near)), loud = place.level * close * close * (place.air ? clamp(speed / 60) : 1)
+      if (place.once) {
+        if (d > place.far) mark.rang = false
+        else if (!mark.rang && speed > 12 && place.once(d, speed)) mark.rang = play(ctx, mark, place.file, false, loud)
+      } else if (place.beat) {
+        const count = Math.floor(place.beat(t)), names = takes(place)
+        if (mark.count !== undefined && count !== mark.count && loud > .003) play(ctx, mark, names[Math.abs(count) % names.length], false, loud)
+        mark.count = count
+      } else if (loud > .003) {
+        mark.quiet = now
+        if (!mark.voices.size) play(ctx, mark, place.file, true, loud)
+      } else if (mark.voices.size && now - mark.quiet > .6) silence(mark, now + .1)
+      if (mark.voices.size) {
+        // On its side, and all around you when you are right in it. What lies behind or far away is duller.
+        const side = .9 * (dx * eye.rx + dz * eye.rz) / Math.max(d, 16), ahead = dx * eye.rz - dz * eye.rx > 0
+        const tone = (600 + 12000 * close ** 1.5) * (ahead ? 1 : .7)
+        const away = cut || mark.d === undefined ? 0 : (d - mark.d) / gap
+        const rate = place.calm ? 1 : place.air ? (whole(place) ? clamp(speed / place.air, .5, 1.25) : 1) : clamp(1 - .5 * away / 343, .88, 1.12)
+        for (const voice of mark.voices) {
+          const time = voice.fresh ? .015 : .07
+          voice.fresh = false
+          chase(voice.volume.gain, loud, now, time)
+          chase(voice.low.frequency, tone, now, time)
+          chase(voice.source.playbackRate, rate, now, time)
+          if (voice.pan) chase(voice.pan.pan, side, now, time)
+        }
+      }
+      mark.d = d
+    })
+    bus.gain.cancelScheduledValues(now)
+    chase(bus.gain, 1, now, .06)
+    chase(bus.gain, 0, now + .3, .09)
+  }
+
+  function silence(mark, when) {
+    for (const voice of mark.voices) voice.source.stop(when)
+    mark.voices.clear()
+  }
+
+  // The ride is over, or nobody may hear it for a while.
+  function hush(ctx) {
+    if (!bus) return
+    const now = ctx.currentTime
+    bus.gain.cancelScheduledValues(now)
+    chase(bus.gain, 0, now, .03)
+    for (const mark of marks) silence(mark, now + .2)
+    bus = out = undefined
+    before = -1
+  }
+
+  return { hear, hush }
+}

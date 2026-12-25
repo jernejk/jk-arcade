@@ -294,4 +294,4 @@ export function createSounds(random = Math.random) {
 
   return { load, cue, hush, engine, running: () => has(...loops) }
 }
-export { cues as recordedCues, names as recordedFiles }
+export { cues as recordedCues, names as recordedFiles, onset, seamless }

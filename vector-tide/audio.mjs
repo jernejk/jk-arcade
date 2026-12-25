@@ -694,8 +694,9 @@ function effect(ctx, bank, out, key, pan, custom) {
 }
 
 // sounds, from sounds.mjs, are the effects that are files. Without them, and until
-// they have arrived, every cue and the engine are coded.
-export function createAudio(extraRecordings, live, sounds) {
+// they have arrived, every cue and the engine are coded. nearby, from nearby.mjs, is
+// the scenery beside the road.
+export function createAudio(extraRecordings, live, sounds, nearby) {
   const playlist = extraRecordings ? {...recordings,...extraRecordings} : recordings
   let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
   let current, pending, tail
@@ -716,6 +717,8 @@ export function createAudio(extraRecordings, live, sounds) {
   function stopEngine() {
     if (engine) engine.stop(ctx.currentTime)
     engine = null
+    // Whatever ends the ride ends the scenery. If it goes on, the next picture brings it back.
+    nearby?.hush(ctx)
   }
 
   // An early exit from the podium can beat the scheduled finish fade.
@@ -1071,6 +1074,13 @@ export function createAudio(extraRecordings, live, sounds) {
     engine.update(ctx.currentTime, dt, data, live?.engineLevel?.(scoreProgress))
   }
 
+  // What stands beside this road, heard from the camera. For every picture of a race or a tour; t is the clock
+  // that moves the scenery.
+  function scene(track, eye, t) {
+    if (!ctx || disposed || paused || !sfx || ctx.state !== 'running') return
+    nearby?.hear(ctx, raceBus, track, eye, t)
+  }
+
   function dispose() {
     if (disposed) return
     disposed = true
@@ -1139,5 +1149,5 @@ export function createAudio(extraRecordings, live, sounds) {
     if (Number.isFinite(position)) festivalOffset = position
     return null
   }
-  return { unlock, revive, volumes, theme, update, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
+  return { unlock, revive, volumes, theme, update, scene, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
 }
