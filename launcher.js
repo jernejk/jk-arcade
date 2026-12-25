@@ -446,15 +446,21 @@ function showFeature(index) {
 // The featured games take turns until somebody steers. Hover, focus, an open dialog or the
 // pause button holds the current one; the stylesheet runs the clock.
 const live = $('.feature-body [aria-live]');
+// The clock runs in the dots, which phones and short landscape swap for a counter (the same two
+// media queries hide them in launcher.css). There the banner holds still, ready to turn again on a
+// wider screen, so screen readers should still hear each change.
+const cramped = matchMedia('(max-width: 830px), (min-width: 551px) and (max-height: 480px)');
+const syncLive = () => live?.setAttribute('aria-live', feature.classList.contains('auto') && !cramped.matches ? 'off' : 'polite');
 function stopAutoplay() {
   feature.classList.remove('auto');
   $('#autoplay')?.setAttribute('hidden', '');
-  live?.setAttribute('aria-live', 'polite');
+  syncLive();
 }
 function setupAutoplay() {
   if (featured.length < 2 || frugal()) return;
   feature.classList.add('auto');
-  live?.setAttribute('aria-live', 'off');
+  syncLive();
+  cramped.addEventListener?.('change', syncLive);
   const toggle = $('#autoplay');
   if (toggle) {
     toggle.hidden = false;

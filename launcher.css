@@ -318,7 +318,9 @@ kbd {
   color: #fff; background: #0b0d22ad; border: 1px solid #ffffff47; border-radius: 50%;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
-.paging > button { background: #ffffff14; border-color: #ffffff2e; }
+.paging > button { position: relative; background: #ffffff14; border-color: #ffffff2e; }
+/* The round buttons look smaller than a fingertip but answer a 44px square. */
+.paging > button::after { content: ''; position: absolute; inset: -3px; }
 #prev .icon { transform: rotate(180deg); }
 #autoplay .icon { width: 16px; height: 16px; stroke-width: 2.6; }
 #autoplay[aria-pressed="true"] use { display: none; }
@@ -353,18 +355,20 @@ body:has(dialog[open]) .art-layer { animation-play-state: paused; }
   /* Wide screens get a shelf of covers instead of dots. Narrower, the shelf reaches the buttons. */
   .paging { right: 22px; bottom: 20px; gap: 8px; }
   #dots { gap: 7px; padding: 0 4px; }
-  #dots button {
-    width: 54px; min-width: 0; height: 34px; min-height: 0;
-    border-radius: 9px;
-    background: #ffffff30;
-    opacity: .6;
-    box-shadow: 0 0 0 1px #ffffff40;
-    overflow: hidden;
+  /* Each cover shows 34px tall, but its button reaches 44px into the tray's padding for a finger. */
+  #dots button { width: 54px; min-width: 0; height: 44px; min-height: 0; margin-block: -2px; opacity: .6; }
+  #dots .thumb {
+    display: block; position: absolute; inset: 5px 0;
+    border-radius: 9px; box-shadow: 0 0 0 1px #ffffff40;
+    background-color: #ffffff30; background-position: center; background-size: cover; background-repeat: no-repeat;
   }
-  #dots .thumb { display: block; position: absolute; inset: 0; background-position: center; background-size: cover; background-repeat: no-repeat; }
   #dots button::after { display: none; }
-  #dots button[aria-pressed="true"] { width: 76px; opacity: 1; box-shadow: 0 0 0 2px var(--gold); }
-  #dots .meter { left: 0; top: auto; bottom: 0; width: 100%; height: 3px; border-radius: 0; }
+  #dots button[aria-pressed="true"] { width: 76px; opacity: 1; }
+  #dots button[aria-pressed="true"] .thumb { box-shadow: 0 0 0 2px var(--gold); }
+  #dots button:focus-visible { opacity: 1; outline: none; }
+  #dots button:focus-visible .thumb { outline: 3px solid var(--ring); outline-offset: 4px; }
+  /* The bar runs along the cover's bottom edge and stays inside its round corners. */
+  #dots .meter { left: 6px; right: 6px; top: auto; bottom: 5px; width: auto; height: 3px; border-radius: 0 0 3px 3px; }
 }
 
 /* Library */
@@ -583,7 +587,8 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .machine { transition: transform .4s var(--ease), box-shadow .35s; }
-  #dots button { transition: width .35s var(--ease), opacity .2s, box-shadow .2s; }
+  #dots button { transition: width .35s var(--ease), opacity .2s; }
+  #dots .thumb { transition: box-shadow .2s; }
   .cover img { transition: transform .5s var(--ease); }
   .launch, .launch .icon, button, a { transition: color .15s, background-color .15s, opacity .2s, transform .3s var(--ease), box-shadow .2s, border-color .15s; }
   .machine.intro { animation: rise .6s var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 12) * 42ms); }
@@ -640,6 +645,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .feature-art { background-position: 61% center; }
   .feature-body { padding: 26px 26px 30px; }
   .paging { right: 16px; bottom: 14px; }
+  /* A counter instead of dots. Autoplay's clock and its pause button go with them, so the banner
+     holds still here and in short landscape. launcher.js reads the same two media queries. */
   #dots, #autoplay { display: none; }
   .slide-count { display: block; }
   .art-layer.in { animation: none; }
@@ -699,6 +706,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .feature-actions > * { flex: 1; padding-inline: 5px; gap: 7px; }
   .paging { top: 12px; bottom: auto; left: 12px; right: auto; }
   .paging > button { height: 36px; width: 36px; }
+  .paging > button::after { inset: -5px; }
   .slide-count { min-width: 40px; font-size: 12px; }
   .toolbar { margin-top: 26px; gap: 12px 4px; }
   .filters { gap: 6px; }
@@ -711,7 +719,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .badges { left: 7px; bottom: 7px; max-width: calc(100% - 14px); }
   .badge { font-size: 11px; padding: 2px 7px; line-height: 16px; }
   .machine .save { top: 7px; right: 7px; width: 32px; height: 32px; }
-  .machine .save::after { inset: -6px; }
+  .machine .save::after { inset: -7px; }
   .machine .save .icon { width: 16px; height: 16px; }
   .caption { padding: 11px 9px 12px 12px; }
   .marquee { font-size: 17px; }
