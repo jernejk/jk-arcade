@@ -7,7 +7,7 @@ import {createAudio} from '../vector-tide/audio.mjs'
 import {cities} from '../vector-tide/cities.mjs'
 import {createNearby,placeFiles,places} from '../vector-tide/nearby.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
-import {origins,rate,served,studio} from './vector-studio.mjs'
+import {named,origins,served,studio} from './vector-studio.mjs'
 
 const settle=async()=>{for(let i=0;i<20;i++)await new Promise(setImmediate)}
 const files=place=>[place.file].flat()
@@ -15,18 +15,6 @@ const files=place=>[place.file].flat()
 const from=(place,t,eye={x:0,y:0,z:0})=>{const at=[0,0,0];place.where(at,t,eye);return new Vector3(...at)}
 // Somebody who looks at -z, with x at their right hand.
 const eye=(x,y,z)=>({x,y,z,rx:1,rz:0})
-// A studio in which a sound can be told by what is in it, because a loop is a copy without a name.
-function named(more={}){
-  const names=[],ctx=Object.assign(studio(),more)
-  ctx.decodeAudioData=(name,done)=>{
-    if(!names.includes(name))names.push(name)
-    const buffer=ctx.createBuffer(1,3*rate,rate)
-    buffer.getChannelData(0).fill((names.indexOf(name)+1)/100)
-    done(buffer)
-  }
-  ctx.file=source=>source.name??=names[Math.round(100*source.buffer.getChannelData(0)[rate])-1]
-  return ctx
-}
 
 test('every sound of the scenery is there, says what is in it and is light to load',()=>origins(new URL('../vector-tide/nearby/',import.meta.url),placeFiles,500e3))
 

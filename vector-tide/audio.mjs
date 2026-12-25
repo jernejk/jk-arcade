@@ -576,6 +576,8 @@ const borrows = {
   pad: 'boost', drift: 'boost', comet: 'boost', refill: 'ready', held: 'nav', lastlap: 'lap', postmark: 'win',
   ring: 'crystal1', centre: 'crystal3', miss: 'nav',
 }
+// A slide that ends on a launch strip is one push, not two.
+const twins = { pad: 'drift' }
 
 function effect(ctx, bank, out, key, pan, custom) {
   const start = ctx.currentTime + .004
@@ -694,11 +696,11 @@ function effect(ctx, bank, out, key, pan, custom) {
 }
 
 // sounds, from sounds.mjs, are the effects that are files. Without them, and until
-// they have arrived, every cue and the engine are coded. nearby, from nearby.mjs, is
-// the scenery beside the road.
+// they have arrived, the engine and every cue but one are coded: being overtaken is
+// silent. nearby, from nearby.mjs, is the scenery beside the road.
 export function createAudio(extraRecordings, live, sounds, nearby) {
   const playlist = extraRecordings ? {...recordings,...extraRecordings} : recordings
-  let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
+  let ctx, bank, musicBus, sfxBus, raceBus, menuBus, duck, engine, interval
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
   let silenceAt = 0, scoreProgress, scoreLevel = 1
@@ -719,6 +721,26 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     engine = null
     // Whatever ends the ride ends the scenery. If it goes on, the next picture brings it back.
     nearby?.hush(ctx)
+  }
+
+  // What still sounds on a bus belongs to a moment that is over: to a race that somebody
+  // left, or to the second before a call. The next moment gets a bus of its own.
+  function fresh(old, level, cut) {
+    if (old) {
+      sounds?.hush(ctx, old)
+      if (cut) old.disconnect()
+      else chase(old.gain, 0, ctx.currentTime, .015)
+    }
+    return gain(ctx, sfxBus, level)
+  }
+
+  // Another race begins, or nobody races any more. Nothing of the last one is heard in it,
+  // and the music is back at once. The tap that did it is on the bus of the menus.
+  function leave() {
+    if (!ctx || disposed) return
+    stopEngine()
+    releaseDuck()
+    raceBus = fresh(raceBus, paused ? 0 : 1)
   }
 
   // An early exit from the podium can beat the scheduled finish fade.
@@ -924,7 +946,8 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
         duck = gain(ctx, output)
         musicBus = gain(ctx, duck, paused ? 0 : music * scoreLevel)
         sfxBus = gain(ctx, output, sfx)
-        raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
+        raceBus = fresh(null, paused ? 0 : 1)
+        menuBus = fresh(null, 1)
         bank = makeBank(ctx)
         sounds?.load(ctx)
         ctx.onstatechange = () => {
@@ -936,11 +959,9 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
             release(tail)
             tail = null
             idle()
-            // What was sounding belongs to a moment that is over. With a bus of its own
-            // none of it finishes when the sound comes back, maybe a minute later.
-            raceBus.disconnect()
-            raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
-            sounds?.hush()
+            // Nothing that a call cut off finishes when the sound comes back, maybe a minute later.
+            raceBus = fresh(raceBus, paused ? 0 : 1, true)
+            menuBus = fresh(menuBus, 1, true)
           }
         }
       } catch {
@@ -1038,13 +1059,13 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     // On a clock that stands still every cue would wait, and all of them would sound at
     // once when it goes on. The first tap of all may wait: it is what starts the clock.
     if (!menu && (paused || ctx.state !== 'running')) return
-    const t = ctx.currentTime
-    if (!custom && t - lastCue.get(key) < spacing[key]) return
-    lastCue.set(key, t)
+    const t = ctx.currentTime, turn = twins[key] ?? key
+    if (!custom && t - lastCue.get(turn) < spacing[key]) return
+    lastCue.set(turn, t)
     const finish = key === 'win' || key === 'finish'
     if (finish) stopEngine()
     // A pause silences the race, not its menu.
-    let bus = menu ? sfxBus : raceBus
+    let bus = menu ? menuBus : raceBus
     const side = clamp(pan, -1), played = !custom && sounds?.cue(ctx, bus, key, side)
     if (finish || key === 'go' || key === 'lap' || key === 'lastlap') {
       // The music makes room. A recorded fanfare is longer than a coded one, and so is the bell of the last lap.
@@ -1149,5 +1170,5 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (Number.isFinite(position)) festivalOffset = position
     return null
   }
-  return { unlock, revive, volumes, theme, update, scene, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
+  return { unlock, revive, volumes, theme, update, scene, cue, pause, leave, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
 }

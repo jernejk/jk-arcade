@@ -19,7 +19,7 @@ async function launch(t){
  return {browser,base:await site(t)+'vector-tide/'};
 }
 
-test('every recording is heard, and the engine rises with the speed and falls silent with the race in '+engine,options,async t=>{
+test('every file is heard, and the engine rises with the speed and falls silent with the race in '+engine,options,async t=>{
  const {browser,base}=await launch(t),p=await browser.newPage({serviceWorkers:'block'}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.route(base+'listen.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><button>Play</button>'}));
@@ -27,7 +27,8 @@ test('every recording is heard, and the engine rises with the speed and falls si
  const able=await p.evaluate(async()=>{
   if(!window.AudioContext&&!window.webkitAudioContext)return false;
   const {createAudio}=await import('./audio.mjs'),{createSounds}=await import('./sounds.mjs');
-  window.sounds=createSounds();window.audio=createAudio(undefined,undefined,sounds);
+  // Whoever throws the dice chooses the take.
+  window.dice=.5;window.sounds=createSounds(()=>dice);window.audio=createAudio(undefined,undefined,sounds);
   audio.volumes(0,.72);
   // Meter the final output, limiter included, in front of a silent sink.
   const connect=AudioNode.prototype.connect;
@@ -41,10 +42,13 @@ test('every recording is heard, and the engine rises with the speed and falls si
    window.rms=()=>{meter.getFloatTimeDomainData(data);return Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length)};
    return out;
   };
+  const start=AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start=function(...args){window.last=this;return start.apply(this,args)};
   window.wait=ms=>new Promise(done=>setTimeout(done,ms));
-  window.during=async(ms,each=()=>{})=>{
+  // The loudest moment, or the first one that is loud enough.
+  window.during=async(ms,each=()=>{},enough=Infinity)=>{
    let top=0;
-   for(const until=performance.now()+ms;performance.now()<until;await wait(25)){each();top=Math.max(top,rms())}
+   for(const until=performance.now()+ms;performance.now()<until&&top<enough;await wait(25)){each();top=Math.max(top,rms())}
    return top;
   };
   document.querySelector('button').onclick=()=>audio.unlock();
@@ -59,17 +63,25 @@ test('every recording is heard, and the engine rises with the speed and falls si
   return [name,buffer?.duration??0,buffer?buffer.getChannelData(0).reduce((top,x)=>Math.max(top,Math.abs(x)),0):0];
  })),[...recordedFiles.map(name=>'sounds/'+name),...placeFiles.map(name=>'nearby/'+name)]);
  for(const [name,seconds,peak] of read)assert.ok(seconds>.05&&peak>.03,`${name}: ${seconds} s, peak ${peak}`);
+ const length=Object.fromEntries(read.map(([name,seconds])=>[name.replace('sounds/',''),seconds]));
  await p.click('button');
  // The engine runs as soon as its loops are in. The other files may take a moment longer.
  await p.evaluate(()=>sounds.load(ctx));
  assert.ok(await p.evaluate(()=>sounds.running()));
- // One at a time, in silence, and without the coded part that some of them join.
+ // Every take of every cue, one at a time, in silence, and without the coded part that some of them join.
  const quiet=()=>p.waitForFunction(()=>rms()<.0005,null,{timeout:15000});
  await p.evaluate(()=>{window.play=sounds.cue;sounds.cue=(...a)=>{play(...a);return true}});
- for(const key of Object.keys(recordedCues)){
+ for(const [key,[{takes}]] of Object.entries(recordedCues))for(const [i,take] of takes.entries()){
   await quiet();
-  const heard=await p.evaluate(key=>{audio.cue(key);return during(600)},key);
-  assert.ok(heard>.006,key+' is silent: '+heard);
+  // The same cue twice within a moment is one, and the take that has just been played is out of the draw.
+  if(i)await p.waitForTimeout(200);
+  const free=takes.filter((_,k)=>!i||k!==i-1),draw=(free.indexOf(take)+.5)/free.length;
+  const [heard,seconds]=await p.evaluate(async([key,draw])=>{
+   dice=draw;audio.cue(key);const played=last.buffer.duration,top=await during(600,undefined,.006);
+   audio.leave();return [top,played];
+  },[key,draw]);
+  assert.ok(Math.abs(seconds-length[take])<.005,`${key} plays ${seconds} s instead of ${take}`);
+  assert.ok(heard>.006,take+' is silent: '+heard);
  }
  await quiet();
  // A call comes in while the fireworks go off, and the race goes on without a sound.
@@ -90,13 +102,46 @@ test('every recording is heard, and the engine rises with the speed and falls si
  const drive=await p.evaluate(async()=>{
   const at=(ms,data)=>during(ms,()=>audio.update(.025,{steer:0,near:0,drift:0,crowd:0,boost:0,ship:2,...data}));
   const slow=await at(900,{speed:.1}),fast=await at(1100,{speed:1}),boost=await at(1100,{speed:1,boost:1});
+  // At full speed the motor comes to rest. Then every boost has to be heard over it.
+  const calm=await at(4000,{speed:1})&&await at(600,{speed:1}),pushes=[];
+  for(const draw of [.25,.75]){dice=draw;audio.cue('boost');pushes.push(await at(350,{speed:1,boost:1}));await at(4000,{speed:1})}
   // Nobody updates the engine any more: it lets go by itself.
   await wait(1500);
-  return {slow,fast,boost,after:rms()};
+  return {slow,fast,boost,calm,pushes,after:rms()};
  });
  // The push of a boost is a cue of its own. The engine under it climbs, and must not get lost on the way.
  assert.ok(drive.slow>.001&&drive.fast>1.3*drive.slow&&drive.boost>.95*drive.fast&&drive.after<.2*drive.slow,JSON.stringify(drive));
+ assert.ok(drive.pushes.every(push=>push>2*drive.calm),JSON.stringify(drive));
  await p.evaluate(()=>audio.dispose());
+ assert.deepEqual(errors,[]);
+});
+
+test('a race that starts again starts in silence in '+engine,options,async t=>{
+ const {browser,base}=await launch(t),p=await browser.newPage({viewport:{width:480,height:300},serviceWorkers:'block'}),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.addInitScript(()=>{
+  const {start,stop}=window.AudioBufferSourceNode?.prototype??{};
+  window.started=[];
+  if(!start)return;
+  AudioBufferSourceNode.prototype.start=function(...args){started.push(this);return start.apply(this,args)};
+  AudioBufferSourceNode.prototype.stop=function(...args){this.cut=true;return stop.apply(this,args)};
+ });
+ await p.goto(base+'#haven');
+ if(!await p.evaluate(()=>!!window.AudioContext))return;
+ await p.locator('[data-action=start]:visible').first().click({timeout:90000});
+ const seconds=await p.evaluate(async()=>{
+  const file=await fetch('./sounds/go.mp3').then(r=>r.arrayBuffer());
+  return (await new OfflineAudioContext(1,1,44100).decodeAudioData(file)).duration;
+ });
+ await p.waitForFunction(seconds=>window.go=started.find(({loop,buffer})=>!loop&&Math.abs(buffer.duration-seconds)<.005),seconds,{timeout:60000});
+ const again=await p.evaluate(async()=>{
+  const before=[...started],tap=action=>document.querySelector('[data-action='+action+']').click();
+  document.getElementById('pause').click();tap('retry');await new Promise(done=>setTimeout(done,150));tap('again');
+  return {cut:!!go.cut,taps:started.filter(source=>!before.includes(source)).map(source=>!!source.cut)};
+ });
+ assert.deepEqual(again,{cut:true,taps:[false,false]},'GO goes on, or a tap was cut off');
+ // The next countdown has a GO of its own.
+ await p.waitForFunction(()=>started.some(source=>source!==go&&source.buffer.duration===go.buffer.duration),null,{timeout:30000});
  assert.deepEqual(errors,[]);
 });
 

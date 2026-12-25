@@ -4,9 +4,22 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createAudio} from '../vector-tide/audio.mjs'
 import {createSounds,recordedCues,recordedFiles} from '../vector-tide/sounds.mjs'
-import {origins,rate,served,studio} from './vector-studio.mjs'
+import {named,origins,rate,served,studio} from './vector-studio.mjs'
 
 const cycle=(...values)=>{let i=0;return()=>values[i++%values.length]}
+const loops=['idle','cruise','fast','top','motor','thrust','air','slide','stands']
+// The mixer of the game in such a studio. It closes with the test, also when that one fails: node waits for its clock.
+function mixer(t,sounds,more){
+  const ctx=Object.assign(studio(),{state:'running',destination:{},currentTime:1,resume:async()=>{},...more})
+  globalThis.AudioContext=function(){return ctx}
+  const audio=createAudio(undefined,undefined,sounds)
+  t.after(()=>{audio.dispose();delete globalThis.AudioContext})
+  audio.volumes(0,.7)
+  // Whether there is a way from here to the speakers that is not shut at this moment.
+  const level=({value,moves})=>moves.filter(([,when])=>when<=ctx.currentTime).at(-1)?.[0]??value
+  const open=node=>node===ctx.destination||(!node.gain||level(node.gain)>0)&&(node.to??[]).some(open)
+  return {ctx,audio,open}
+}
 
 test('every sound the game plays is there, says what is in it and is light to load',()=>origins(new URL('../vector-tide/sounds/',import.meta.url),recordedFiles,1150e3))
 
@@ -74,9 +87,7 @@ test('what rings keeps its note, the crystals climb, and two files play along wi
 })
 
 test('every cue has a coded version for the time before its file is there; only being overtaken stays silent',t=>{
-  const ctx=Object.assign(studio(),{state:'running',destination:{},resume:async()=>{}})
-  globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
-  const audio=createAudio();audio.volumes(0,.7);audio.unlock()
+  const {ctx,audio}=mixer(t);audio.unlock()
   // A launch strip and the end of a slide have no file at all.
   assert.ok(!('pad' in recordedCues)&&!('drift' in recordedCues))
   for(const key of [...Object.keys(recordedCues),'pad','drift']){
@@ -84,18 +95,12 @@ test('every cue has a coded version for the time before its file is there; only 
     const before=ctx.sources.length;audio.cue(key)
     assert.equal(ctx.sources.length>before,key!=='passed',key)
   }
-  audio.dispose()
 })
 
 test('a pause silences the race, and its menu still answers',async t=>{
   served(t)
-  const ctx=Object.assign(studio(),{state:'running',destination:{},resume:async()=>{}})
-  globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
-  const sounds=createSounds(),audio=createAudio(undefined,undefined,sounds)
-  audio.volumes(0,.7);audio.unlock()
-  while(!sounds.running())await new Promise(setImmediate)
-  // The way of a sound to the speakers, as far as it is open.
-  const open=node=>node===ctx.destination||(!node.gain||node.gain.value>0)&&(node.to??[]).some(open)
+  const sounds=createSounds(),{ctx,audio,open}=mixer(t,sounds)
+  audio.unlock();await sounds.load(ctx);assert.ok(sounds.running())
   audio.cue('bump');const race=ctx.sources.at(-1);assert.ok(open(race))
   audio.pause(true);assert.ok(!open(race))
   ctx.currentTime+=1
@@ -105,7 +110,47 @@ test('a pause silences the race, and its menu still answers',async t=>{
     assert.match(source.buffer.name,file);assert.ok(open(source),key)
   }
   assert.equal(ctx.sources.length,before+2)
-  audio.dispose()
+})
+
+test('nothing of a race is heard in the next one, only the tap that starts it',async t=>{
+  served(t)
+  for(const recorded of [true,false]){
+    const sounds=recorded?createSounds():null,{ctx,audio,open}=mixer(t,sounds)
+    audio.leave();audio.unlock();if(recorded){await sounds.load(ctx);assert.ok(sounds.running())}
+    const race=()=>{
+      const before=ctx.sources.length
+      for(const key of ['go','win','overtake','scrape','boost','hit','bump','shield'])audio.cue(key)
+      audio.update(.05,{speed:.5,boost:.5,drift:.5,near:.5,crowd:.5})
+      ctx.currentTime+=.02
+      const mine=ctx.sources.slice(before)
+      assert.ok(mine.filter(open).length>=17,'eight cues and nine loops')
+      return mine
+    }
+    const music=ctx.nodes.find(({gain,to})=>gain&&to.some(({kind})=>kind==='limiter')).gain
+    // Restart from the menu of a paused race, then leave one that is still going on.
+    for(const paused of [true,false]){
+      const last=race();assert.ok(music.moves.some(([level,when])=>level===.34&&when<ctx.currentTime))
+      audio.pause(paused);audio.cue('select');const taps=ctx.sources.filter(source=>!last.includes(source)).slice(-1)
+      ctx.currentTime+=.02;audio.leave();audio.pause(false)
+      assert.ok(taps.length&&taps.every(open),'the tap was cut off')
+      assert.deepEqual(music.moves.at(-1),[1,ctx.currentTime],'the music stays low')
+      if(recorded){
+        assert.ok(last.every(({stopped})=>stopped!==null&&stopped<ctx.currentTime+.2),'they run on in silence')
+        assert.equal(taps[0].stopped,null)
+      }
+      // Neither at once nor a little later, when the tail of a coded fanfare would come.
+      for(const later of [0,.1,.5,.9]){ctx.currentTime+=later;assert.ok(!last.some(open),'the last race goes on')}
+    }
+    race()
+  }
+})
+
+test('a slide that ends on a launch strip is one push',t=>{
+  const {ctx,audio}=mixer(t);audio.unlock()
+  const push=(...keys)=>{const before=ctx.sources.length;for(const key of keys)audio.cue(key);return ctx.sources.length-before}
+  const one=push('drift');assert.ok(one)
+  for(const both of [['drift','pad'],['pad','drift']]){ctx.currentTime+=1;assert.equal(push(...both),one)}
+  ctx.currentTime+=.2;assert.equal(push('pad'),one)
 })
 
 test('a crowded moment has a limit, and frees its places again',async t=>{
@@ -132,16 +177,16 @@ test('whoever I pass stays on their side',async t=>{
 
 test('the engine follows the craft and survives whatever the race reports',async t=>{
   served(t)
-  const ctx=studio(),sounds=createSounds(cycle(.1,.7,.4,.9,.2))
+  const ctx=named(),sounds=createSounds(cycle(.1,.7,.4,.9,.2))
   await sounds.load(ctx)
   assert.equal(sounds.running(),true)
   const pitches=[]
   for(let ship=0;ship<8;ship++){
     const from=ctx.sources.length,out=ctx.createGain(),engine=sounds.engine(ctx,out,ship),mine=ctx.sources.slice(from)
     assert.equal(engine.ship,ship)
-    assert.ok(mine.length>=5&&mine.every(s=>s.loop&&s.started!=null))
+    assert.deepEqual(mine.map(ctx.file).sort(),[...loops].sort());assert.ok(mine.every(s=>s.loop&&s.started!=null))
     // The motor is the voice of the speed: its note must rise with it, by more than an octave.
-    const loop=name=>mine[recordedFiles.indexOf(name)],motor=loop('motor').playbackRate
+    const motor=mine.find(s=>ctx.file(s)==='motor').playbackRate
     let time=1,last=0
     const drive=(data,seconds=.05)=>{time+=seconds;engine.update(time,seconds,data)}
     drive({speed:0});const idle=motor.value
@@ -160,9 +205,9 @@ test('the engine follows the craft and survives whatever the race reports',async
 
 test('the motor sings while the craft gains speed, and lets the ear rest at a steady one',async t=>{
   served(t)
-  const ctx=studio(),sounds=createSounds()
+  const ctx=named(),sounds=createSounds()
   await sounds.load(ctx)
-  const engine=sounds.engine(ctx,ctx.createGain()),loud=name=>ctx.sources[recordedFiles.indexOf(name)].to[0].gain.value
+  const engine=sounds.engine(ctx,ctx.createGain()),loud=name=>ctx.sources.find(s=>ctx.file(s)===name).to[0].gain.value
   let time=1
   const drive=(seconds,speed,more)=>{for(let t=0;t<seconds;t+=.05){time+=.05;engine.update(time,.05,{speed:speed(t),...more})}}
   drive(4,t=>.2+.2*t)
@@ -177,22 +222,21 @@ test('the motor sings while the craft gains speed, and lets the ear rest at a st
 test('a call that comes in cuts everything off, and nothing of it is heard when the sound returns',async t=>{
   served(t)
   for(const recorded of [true,false]){
-    const ctx=Object.assign(studio(),{state:'suspended',destination:{},asked:0,resume:async()=>{ctx.asked++}})
+    const sounds=recorded?createSounds():null
+    const {ctx,audio}=mixer(t,sounds,{state:'suspended',asked:0,resume:async()=>{ctx.asked++}})
     const turn=state=>{ctx.state=state;ctx.onstatechange()}
     // Whether there is a way from here to the speakers.
     const heard=({to})=>to.some(next=>next===ctx.destination||next.to&&heard(next))
-    globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
-    const sounds=recorded?createSounds():null,audio=createAudio(undefined,undefined,sounds)
-    audio.volumes(0,.7);audio.revive()
+    audio.revive()
     assert.equal(ctx.onstatechange,undefined,'a touch alone does not start it')
     audio.unlock();assert.equal(ctx.asked,1);turn('running')
-    while(recorded&&!sounds.running())await new Promise(setImmediate)
+    if(recorded){await sounds.load(ctx);assert.ok(sounds.running())}
     const race=()=>{
       for(const key of ['boost','hit','overtake','bump','scrape','shield','gate','pulse','go'])audio.cue(key)
       audio.update(.05,{speed:1,boost:1})
       ctx.currentTime+=.5
     }
-    race()
+    race();audio.cue('select')
     const before=[...ctx.sources]
     assert.ok(before.length>8&&before.every(heard),before.length+' sounds')
     // The race goes on in silence. Its clock does, but not that of the sound.
@@ -203,12 +247,12 @@ test('a call that comes in cuts everything off, and nothing of it is heard when 
     assert.equal(ctx.asked,1);audio.revive();assert.equal(ctx.asked,2,'the next touch asks for it')
     turn('running');audio.revive();assert.equal(ctx.asked,2)
     assert.ok(!before.some(heard),'what was cut off stays silent')
-    ctx.currentTime+=1;race()
+    ctx.currentTime+=1;race();audio.cue('select')
     const after=ctx.sources.slice(before.length)
     assert.ok(after.length>=before.length&&after.every(heard),`${after.length} new sounds find a place, as many as the ${before.length} before`)
     // A tap in a menu may come first. It is the one that starts the clock.
-    turn('suspended');audio.cue('nav');assert.ok(ctx.sources.length>before.length+after.length)
-    audio.dispose()
+    turn('suspended');audio.cue('nav')
+    const tap=ctx.sources.slice(before.length+after.length);turn('running');assert.ok(tap.length&&tap.every(heard))
   }
 })
 

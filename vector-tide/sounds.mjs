@@ -1,7 +1,7 @@
 // Vector Tide • Sounds that are files. Most were generated for this game with Codex Sound, some are recordings
 // in the public domain; sounds/foley.json says what is in each. audio.mjs still has a coded version of every
-// cue, for the seconds before a file has arrived and for a device that cannot read one, and plays two pushes
-// itself: heard inside a race, no recording of a launch strip or of the end of a slide beat the coded one.
+// cue but `passed`, for the seconds before a file has arrived and for a device that cannot read one. It plays two
+// pushes itself: heard inside a race, no file for a launch strip or for the end of a slide beat the coded one.
 // Highway to Doom has a sound of its own.
 
 // takes: one of these at random, never the same twice running. level was set with a loudness meter against the
@@ -143,7 +143,7 @@ function filter(ctx, out, type, frequency, q) {
 }
 
 export function createSounds(random = Math.random) {
-  const ready = new Map(), last = new Map(), playing = new Set()
+  const ready = new Map(), last = new Map(), playing = new Map()
   let request
 
   // Fetch and decode everything once. A file that fails leaves its cue to the coded version.
@@ -195,13 +195,16 @@ export function createSounds(random = Math.random) {
       source.connect(volume)
       volume.connect(end)
       source.onended = () => { playing.delete(source); volume.disconnect(); if (end !== out) end.disconnect() }
-      playing.add(source)
+      playing.set(source, out)
       source.start(start, at)
     }
     return !parts.some(part => part.joins)
   }
-  // While the context stands still nothing ever ends. Whoever cut the sounds off says so.
-  const hush = () => playing.clear()
+  // Whoever takes a bus away ends what plays on it. It frees its places now: while the context stands still
+  // nothing comes to its end.
+  function hush(ctx, bus) {
+    for (const [source, out] of playing) if (out === bus) { source.stop(ctx.currentTime + .1); playing.delete(source) }
+  }
 
   // The engine. The voltage of the motor tells the speed: it climbs by an octave and a half from the grid to
   // full speed and comes forward whenever the craft gains some. Under it lies a quieter body, handed from one

@@ -56,6 +56,18 @@ export function studio(){
   }
   return ctx
 }
+// A studio in which a sound can be told by what is in it, because a loop is a copy without a name.
+export function named(more={}){
+  const names=[],ctx=Object.assign(studio(),more)
+  ctx.decodeAudioData=(name,done)=>{
+    if(!names.includes(name))names.push(name)
+    const buffer=ctx.createBuffer(1,3*rate,rate)
+    buffer.getChannelData(0).fill((names.indexOf(name)+1)/100)
+    done(buffer)
+  }
+  ctx.file=source=>source.name??=names[Math.round(100*source.buffer.getChannelData(0)[rate])-1]
+  return ctx
+}
 // The files as the game would fetch them. missing: these never arrive.
 export function served(t,missing=[]){
   const before=globalThis.fetch,asked=[]

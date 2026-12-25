@@ -255,7 +255,7 @@ function showStories(){
 function stageStory(){
  clearGuide(ico);guide=null;race=null;bridge=null;paused=false;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- audio.stopEngine();audio.pause(false);audio.theme('doomrise');
+ audio.leave();audio.pause(false);audio.theme('doomrise');
  mode=5;firstView=0;storyPhase='';atlasTime=0;view='atlas';
  atlasRoute=guideRoute(story);stopIndex=storyStop;
  vis.load(story);vis.clear();
@@ -290,7 +290,7 @@ function home(){
  clearGuide(ico);guide=null;bridge=null;
  syncLink();
  view='home';race=null;cup=null;paused=false;
- audio.pause(false);audio.theme('menu');
+ audio.leave();audio.pause(false);audio.theme('menu');
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
  const c=course(mode===1?cupTracks[groupOf(opt.track)][0]:opt.track);vis.load(c);vis.showroom(opt.pilot);
  vis.lightBridge?.(shows[Number.isInteger(lastLight)&&shows[lastLight]?lastLight:0].colors);
@@ -311,7 +311,7 @@ function atlas(index,stop=0){
  showPlaying=false;
  clearGuide(ico);guide=null;race=null;paused=false;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- audio.stopEngine();audio.pause(false);audio.theme(radio||tracks[index].id==='moon'?tracks[index].id:'menu');
+ audio.leave();audio.pause(false);audio.theme(radio||tracks[index].id==='moon'?tracks[index].id:'menu');
  atlasIndex=index;atlasTime=0;
  const c=course(index);
  atlasRoute=guideRoute(c);
@@ -458,7 +458,7 @@ function lightMenu(city=relay.city){
  clearGuide(ico);guide=null;bridge=null;radio=false;race=null;cup=null;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
  paused=false;showPlaying=false;view='festival';
- audio.stopEngine();audio.pause(false);audio.theme('menu');
+ audio.leave();audio.pause(false);audio.theme('menu');
  relay.city=city;
  previewPhase=0;
  showTime=3;
@@ -783,7 +783,7 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  bridge=bridgeShow(c,lastLight,index=>{lastLight=index;save('bridge',index)});
  lit=null;$('light-note').hidden=true;
  ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;banners=raceBanners($('banner'));
- menu.hidden=true;paused=false;audio.pause(false);audio.theme(story?'doomrise':c.id);
+ menu.hidden=true;paused=false;audio.leave();audio.pause(false);audio.theme(story?'doomrise':c.id);
  if(story){storyPhase='rise';race.me.s=0;race.me.speed=34;}
  startHUD(race);$('count').textContent='';
  if(race.format==='tour'){watch(fromStop);return}

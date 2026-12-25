@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'c6857197febf04c5ab667128'
+const appVersion = '21a5a57c3a302baefa372a84'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -439,10 +439,10 @@ const appFiles = [
   "world.mjs"
 ]
 const appHashes = {
-  "README.md": "eb198ec60e046144755d1766bb52d3bc",
+  "README.md": "9aca8ecb67ed59f0a1a2992c9130805d",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "3508dfbf3e29fc5f4ec4be134cde0732",
+  "audio.mjs": "525f9b67262a28f87b404a45e2fce9fc",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -722,7 +722,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "50ae2878890225448ab9714d1a36cdc5",
   "looks.mjs": "165146c2978e263b5aca93e152df3ade",
-  "main.mjs": "6f7cc3481f26ebbd4497501ea7cab429",
+  "main.mjs": "ef095f81acf63e5064231d1a56625b5c",
   "manifest.webmanifest": "02a663d36b5f1104e421d9d1cefb98f8",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -818,7 +818,7 @@ const appHashes = {
   "shine-faces.mjs": "a870539a3acb59205ac74e94a5ffc2e8",
   "shine.mjs": "624aca50b03d9f0bf9d8fe9407e7acc9",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "910548b24f35bc9dd0cd09d3111854b2",
+  "sounds.mjs": "3edac3eebbd593b2c527b7f394e08748",
   "sounds/foley.json": "dee4e363939b33996e54f4dfba855b12",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",
