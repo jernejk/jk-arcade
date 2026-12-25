@@ -50,8 +50,9 @@ const cues = {
   scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .5, vary: .05 }],
 }
 const loops = ['idle', 'cruise', 'fast', 'top', 'motor', 'thrust', 'air', 'slide', 'stands']
-// hum: how much of the engine is heard. without: loops that this ride has no use for.
-const race = { cues, hum: 1, without: [] }
+// hum: how much of the engine is heard. In a race 2 dB more than its loops were mixed at: with less, the craft went under
+// where the music is busy. without: loops that this ride has no use for.
+const race = { cues, hum: 1.26, without: [] }
 const enginesOf = ({ without }) => loops.filter(name => !without.includes(name))
 export const filesOf = set => [...new Set([...enginesOf(set), ...Object.values(set.cues).flat().flatMap(part => part.takes)])]
 const most = 12

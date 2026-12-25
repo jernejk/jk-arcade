@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'b9fca9318ed0bedaf9dbb57b'
+const appVersion = '8935b583fe6bc3406c7feb23'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -446,7 +446,7 @@ const appHashes = {
   "README.md": "36cbb406fb74ef937b978270eeb81615",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "0f338c719aa379fdf70a80aa220538fc",
+  "audio.mjs": "51deec3fb0a36836182a9481bd4717fc",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -618,7 +618,7 @@ const appHashes = {
   "doom-restoration.mjs": "1aca798d74b7d92e46a6b526ad3f8dbe",
   "doom-return.mjs": "43dac6565e54b1826f88b0be4a7733a9",
   "doom-score.mjs": "5231e7b98b45abad70a60a96e3451743",
-  "doom-sounds.mjs": "d95a9ddd628226d2e834fe0b66b553b2",
+  "doom-sounds.mjs": "c86ebc8e8066461363ea57d513681fba",
   "doom-spoiler-throne.mjs": "95e3d9ff9e9ffba83a9bb28c684ae5dc",
   "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
   "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
@@ -824,7 +824,7 @@ const appHashes = {
   "shine-faces.mjs": "a870539a3acb59205ac74e94a5ffc2e8",
   "shine.mjs": "624aca50b03d9f0bf9d8fe9407e7acc9",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "7253b0fcf6b65964655ba9ac833a1c75",
+  "sounds.mjs": "25ad779bad9259c770b8c38def3e88cf",
   "sounds/foley.json": "c4f86e3b8fb0dfd1f4aa41f987fe7de9",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",

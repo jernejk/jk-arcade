@@ -9,7 +9,7 @@ const once = (level, ...takes) => [{ takes: takes.map(name => 'story/' + name), 
 const lift = (level, semi) => [{ takes: ['story/lift-1', 'story/lift-2'], level, semi, vary: .01 }]
 
 export const sounds = {
-  // Nobody races here. The craft hums under the score, 9 dB below that of a race. It never slides, and no stands wait
+  // Nobody races here. The craft hums under the score, 11 dB below that of a race. It never slides, and no stands wait
   // where a lap begins: whoever stands there is one of the places in nearby-doom.mjs.
   hum: .355,
   without: ['slide', 'stands'],

@@ -238,6 +238,23 @@ test('the last sound of the story fades behind the last page, a pause cuts it at
   }
 })
 
+test('two recordings that are louder than the others are turned down to them',t=>{
+  const made=[],{ctx,audio}=mixer(t,undefined,{createMediaElementSource:el=>Object.assign(ctx.createGain(),{el})})
+  globalThis.Audio=function(){const el={paused:true,play(){el.paused=false},pause(){el.paused=true},load(){},removeAttribute(){}};made.push(el);return el}
+  t.after(()=>{delete globalThis.Audio})
+  audio.volumes(.65,.8);audio.unlock()
+  const level=id=>{
+    audio.theme(id)
+    const el=made.at(-1);assert.ok(el.src.endsWith(`/${id}.mp3`),el.src)
+    el.onplaying()
+    return ctx.nodes.find(node=>node.el===el).to[0].gain.value
+  }
+  const usual=level('brisbane')
+  for(const id of ['sydney','tokyo','menu'])assert.equal(level(id),usual,id)
+  // Measured with ffmpeg's ebur128: these two -15.0 and -14.0 LUFS, the others -18.1 to -18.5.
+  for(const [id,more] of [['haven',3.2],['sf',4.2]])assert.ok(Math.abs(20*Math.log10(usual/level(id))-more)<.05,id)
+})
+
 test('a crowded moment has a limit, and frees its places again',async t=>{
   served(t)
   const ctx=studio(),sounds=createSounds(),race=ctx.createGain(),menu=ctx.createGain()
@@ -430,10 +447,10 @@ test('in the story the engine only hums, with its files and without them, and ne
   }
   // A race cannot do without the sound of a slide or its stands. Here nobody slides, and nobody stands.
   const [race,turning]=await loud(),[hum,quiet]=await loud(story,['slide','stands'])
-  assert.ok(race>0&&Math.abs(hum/race-story.hum)<1e-9&&story.hum<.5,`${hum} against ${race}`)
+  assert.ok(Math.abs(hum-story.hum)<1e-9&&hum<.3*race,`${hum} against ${race}`)
   assert.equal(turning,9);assert.equal(quiet,7)
   assert.ok(!filesOf(story).some(name=>/^(slide|stands)$/.test(name)))
   // Coded, it is two oscillators and a noise.
   const [plain,three]=await loud(undefined,['slide']),[low,few]=await loud(story,['idle'])
-  assert.ok(Math.abs(low/plain-story.hum)<1e-9,`${low} against ${plain}`);assert.deepEqual([three,few],[3,3])
+  assert.ok(Math.abs(low/plain-hum/race)<1e-9,`${low} against ${plain}`);assert.deepEqual([three,few],[3,3])
 })

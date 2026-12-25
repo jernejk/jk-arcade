@@ -183,6 +183,9 @@ const recordings = {
 }
 // A circuit that borrows the recording of another.
 const borrowed = { dream: 'brisbane' }
+// Two recordings are 3 and 4 dB louder than those of the other circuits. Here they play as loud as the others, or the
+// craft and the race would drown in them. The tune of the moon is louder too, but it is all bass and leaves them room.
+const trims = { haven: .69, sf: .616 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
 const hz = note => 440 * 2 ** ((note - 69) / 12)
@@ -792,7 +795,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       chase(tail.bus.gain, 0, now, transition?.out ?? .116)
       tail.until = now + (transition?.duration ?? .71)
     }
-    chase(song.bus.gain, song.audio || song.buffer ? .81 : 1, now, tail ? (transition?.in ?? .096) : .04)
+    chase(song.bus.gain, song.audio || song.buffer ? .81 * (has(trims, song.id) ? trims[song.id] : 1) : 1, now, tail ? (transition?.in ?? .096) : .04)
   }
 
   function synth(id) {
