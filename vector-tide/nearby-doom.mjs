@@ -56,8 +56,8 @@ export const doom = [
   { file: 'shield-wall', where: spot(1001, 92, -843), near: 30, far: 110, level: .549, from: 7320, to: 7540 },
   { file: 'shield-wall', where: spot(1176, 148, 621), near: 40, far: 130, level: .477, from: 8880, to: 9110 },
   { file: 'storm', where: spot(1365, 241, 387), near: 130, far: 330, level: .423, from: 8360, to: 8850, fade: 100 },
-  { file: 'lightning', where: spot(1439, 134, 306), near: 46, far: 340, level: .466, from: 8600, to: 8900, fade: 1, beat: passed(8658) },
-  { file: 'lightning-far', where: spot(1439, 134, 306), near: 46, far: 340, level: .508, from: 8600, to: 8900, fade: 1, beat: passed(8681, 8707) },
+  { file: 'lightning', where: spot(1439, 134, 306), near: 46, far: 340, level: .6, from: 8600, to: 8900, fade: 1, beat: passed(8658) },
+  { file: 'lightning-far', where: spot(1439, 134, 306), near: 46, far: 340, level: .57, from: 8600, to: 8900, fade: 1, beat: passed(8681, 8707) },
   { file: 'flyer', where: way([9110, 1134, 169, 682], [9130, 1110, 168, 703], [9150, 1076, 166, 732], [9170, 1034, 162, 765], [9190, 992, 157, 795], [9210, 956, 152, 818], [9250, 911, 147, 844], [9290, 875, 143, 866]), near: 34, far: 170, level: .607, from: 9080, to: 9300, fade: 1, beat: passed(9112) },
   { file: 'flyer', where: way([9530, 588, 102, 953], [9560, 553, 98, 960], [9575, 536, 96, 963], [9590, 510, 94, 962], [9620, 434, 91, 948], [9650, 340, 87, 921], [9680, 248, 81, 885], [9710, 169, 71, 846]), near: 40, far: 180, level: .507, from: 9500, to: 9740, fade: 1, beat: passed(9548) },
   { file: 'grass-fire', where: nearest([1055, 142, 802], [1000, 137, 863], [945, 131, 916], [913, 128, 917], [771, 108, 953]), near: 36, far: 120, level: .343, from: 9130, to: 9560 },
@@ -71,12 +71,12 @@ export const doom = [
   { file: 'worlds', where: spot(-3, 141, -892), near: 125, far: 430, level: .267, from: 11440, to: 12360, fade: 90 },
   { file: 'bent-steel', where: spot(723, 103, -969), near: 44, far: 170, level: .481, from: 12240, to: 12870 },
   // The road holds you, the tower goes dark, a railway breaks away overhead, and a world is put together.
-  { file: 'strain', where: line([994, 89, -847], [1083, 83, -767], [1168, 78, -682]), near: 12, far: 44, level: .240, from: 12860, to: 13110, fade: 30 },
+  { file: 'strain', where: line([994, 89, -847], [1083, 83, -767], [1168, 78, -682]), near: 12, far: 44, level: .195, from: 12860, to: 13110, fade: 30 },
   { file: 'lights-out', where: spot(1319, 104, -116), near: 84, far: 280, level: .617, from: 13560, to: 13840, fade: 1, beat: passed(13646) },
   { file: ['track-tears-1', 'track-tears-2'], where: way([13890, 1225, 80, 314], [14070, 1222, 104, 330], [14270, 1226, 181, 460]), near: 74, far: 260, level: .451, from: 13980, to: 14340, fade: 1, beat: passed(14052, 14160) },
-  { file: 'strain', where: line([1121, 107, 503], [1010, 104, 601], [887, 95, 684], [822, 89, 718]), near: 12, far: 44, level: .221, from: 14400, to: 14780, fade: 30 },
+  { file: 'strain', where: line([1121, 107, 503], [1010, 104, 601], [887, 95, 684], [822, 89, 718]), near: 12, far: 44, level: .180, from: 14400, to: 14780, fade: 30 },
   { file: 'masonry', where: spot(760, 120, 812), near: 96, far: 300, level: .463, from: 14460, to: 15040, fade: 90 },
   // And the throne over the road, in a vault that breathes.
-  { file: 'strain', where: line([-36, 37, 587], [-90, 40, 441], [-103, 37, 286]), near: 12, far: 44, level: .206, from: 15738, to: 16060, fade: 30 },
+  { file: 'strain', where: line([-36, 37, 587], [-90, 40, 441], [-103, 37, 286]), near: 12, far: 44, level: .168, from: 15738, to: 16060, fade: 30 },
   { file: 'stone-vault', where: spot(-57, 108, 119), near: 130, far: 540, level: .244, from: 15620, to: 16262, fade: 120 },
 ]

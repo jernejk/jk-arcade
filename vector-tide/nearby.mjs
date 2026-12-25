@@ -58,26 +58,32 @@ const loops = new Set(Object.values(places).flat().filter(whole).flatMap(takes))
 const present = ({ from, to, fade = 60 }, s) => from === undefined ? 1 : clamp(Math.min(s - from, to - s) / fade)
 
 export function createNearby(random = Math.random) {
-  const files = new Map(), asked = new Set(), at = [0, 0, 0], last = { x: 0, y: 0, z: 0 }
-  let track, list, marks = [], bus, out, before = -1, looked, was
+  const files = new Map(), coming = new Set(), again = new Map(), at = [0, 0, 0], last = { x: 0, y: 0, z: 0 }
+  let track, list, marks = [], keep = new Set(), ride, bus, before = -1, looked, was, clock
 
   // Only what stands beside this road, and only once somebody is on it. The road of the story is long: there a file
   // comes half a minute before it is heard, and goes when it is well behind. A phone has no room for all of them.
   function load(ctx, s) {
     const names = (ahead, behind) => new Set(list
       .filter(({ from, to }) => from === undefined || s > from - ahead && s < to + behind).flatMap(takes))
-    const keep = names(1500, 300)
-    for (const name of files.keys()) if (!keep.has(name)) { files.delete(name); asked.delete(name) }
-    for (const name of names(1100, 0)) {
-      if (asked.has(name)) continue
-      asked.add(name)
-      fetch(new URL('./nearby/' + name + '.mp3', import.meta.url)).then(async response => {
-        if (!response.ok) return
-        const data = await response.arrayBuffer()
-        const buffer = await new Promise((done, fail) => ctx.decodeAudioData(data, done, fail)?.catch?.(fail))
-        files.set(name, loops.has(name) ? { buffer: seamless(ctx, buffer), at: 0 } : { buffer, at: onset(buffer) })
-      }).catch(() => { /* Offline, or a format this browser cannot read: that place stays silent. */ })
+    keep = names(1500, 300)
+    for (const name of files.keys()) if (!keep.has(name)) files.delete(name)
+    for (const name of names(1100, 0)) if (!files.has(name) && !coming.has(name) && !(ctx.currentTime < again.get(name))) {
+      coming.add(name)
+      fetched(ctx, name).catch(() => again.set(name, ctx.currentTime + 20)).finally(() => coming.delete(name))
     }
+  }
+  // Without a network a place stays silent, and is asked for again a little later. One that this browser cannot read
+  // stays silent for good. Nothing is kept that comes when the ride is somewhere else.
+  async function fetched(ctx, name) {
+    const response = await fetch(new URL('./nearby/' + name + '.mp3', import.meta.url))
+    if (!response.ok) throw new Error(name + ': ' + response.status)
+    const data = await response.arrayBuffer()
+    if (!keep.has(name)) return
+    try {
+      const buffer = await new Promise((done, fail) => ctx.decodeAudioData(data, done, fail)?.catch?.(fail))
+      if (keep.has(name)) files.set(name, loops.has(name) ? { buffer: seamless(ctx, buffer), at: 0 } : { buffer, at: onset(buffer) })
+    } catch { again.set(name, Infinity) }
   }
 
   const chase = (param, value, t, time) => param.setTargetAtTime(value, t, time)
@@ -104,33 +110,36 @@ export function createNearby(random = Math.random) {
   }
 
   // For every picture while a craft or a tour is under way. When the calls stop, the sounds fade.
+  // to: the bus of this ride. After a restart, a call or a skipped chapter it is another one, and everything begins anew.
   // eye: x, y, z of the camera, and rx, rz, the direction of its right hand. t: the clock of the scenery.
   // s: how many metres this ride has come.
   function hear(ctx, to, id, eye, t, s = 0) {
-    if (id !== track) {
+    if (id !== track || to !== ride) {
       hush(ctx)
+      if (id !== track) looked = NaN
       track = id
+      ride = to
       list = places[id]
       marks = list?.map(() => ({ voices: new Set() })) ?? []
-      looked = NaN
+      // Nothing of the last road is kept on one that is silent.
+      if (!list) { keep = new Set(); files.clear() }
     }
     if (!list) return
     if (!(Math.abs(s - looked) < 100)) load(ctx, looked = s)
     const now = ctx.currentTime
-    if (to !== out) hush(ctx)
     if (!bus) {
-      out = to
       bus = ctx.createGain()
       bus.gain.value = 0
-      bus.connect(out)
+      bus.connect(ride)
     }
     if (now - before < .045) return
     const gap = now - before, moved = Math.hypot(eye.x - last.x, eye.y - last.y, eye.z - last.z)
     // A tour cuts from one camera to the next: that is no flight.
     const cut = before < 0 || gap > .5 || moved > 260 * gap, speed = cut ? 0 : moved / gap
-    // Somebody skipped a chapter: what would have happened in between does not happen now.
-    const skipped = Math.abs(s - was) > 60
+    // The ride or the scenery made a jump: what would have happened in between does not happen now.
+    const skipped = !(Math.abs(s - was) < 60 && Math.abs(t - clock) < 1)
     was = s
+    clock = t
     before = now
     last.x = eye.x; last.y = eye.y; last.z = eye.z
     list.forEach((place, i) => {
@@ -182,17 +191,14 @@ export function createNearby(random = Math.random) {
     mark.voices.clear()
   }
 
-  // The ride is over, or nobody may hear it for a while.
+  // The ride is over, or nobody may hear it for a while. If it goes on from here, so does all that was counted.
   function hush(ctx) {
     if (!bus) return
     const now = ctx.currentTime
     bus.gain.cancelScheduledValues(now)
     chase(bus.gain, 0, now, .03)
-    for (const mark of marks) {
-      silence(mark, now + .2)
-      mark.count = undefined
-    }
-    bus = out = undefined
+    for (const mark of marks) silence(mark, now + .2)
+    bus = undefined
     before = -1
   }
 

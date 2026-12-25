@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '985c0143fc615b2e46728c95'
+const appVersion = 'a9ee8e57cfde3d6f076fe9a7'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -724,7 +724,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "50ae2878890225448ab9714d1a36cdc5",
   "looks.mjs": "165146c2978e263b5aca93e152df3ade",
-  "main.mjs": "52f57f43f624dd5569aa2ea207accf6d",
+  "main.mjs": "5bdee5f705e09f73190eb161132d10d1",
   "manifest.webmanifest": "02a663d36b5f1104e421d9d1cefb98f8",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -740,9 +740,9 @@ const appHashes = {
   "music/PACIFIC.md": "624f7874765d40a9a66b6a1f6c8c417d",
   "music/SECOND-SET.md": "a17de4ab5cd985bdf6b2fb6a95b0ed6f",
   "myth-sky.mjs": "b664803efd4848579d46f4115f3b4251",
-  "nearby-doom.mjs": "9dd90098617c4b84d567e3618cf5edc6",
-  "nearby.mjs": "1246460b5e6162f091c85df389861eaa",
-  "nearby/foley.json": "259be395f0547b327634ac314619784d",
+  "nearby-doom.mjs": "bc5f76e1875f63c5a238caf9d8929042",
+  "nearby.mjs": "0b0816325b7d0814579f5fad446918ae",
+  "nearby/foley.json": "ce9f47fac063aff40578fa1b026b9c47",
   "neon-light.mjs": "bd0f7899227dd33b8f0efbd86a2775cf",
   "night-air.mjs": "2bf8bf4b2f6fe75604a6e5ef4bb21973",
   "nights.mjs": "af666a831c9a9a81cc168131e3b529fb",
@@ -876,7 +876,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "04243420c357ba9fa1bcce3fda4b5fee"
 }
-const musicVersion = 'ec716c0f4a95a4d777f7f7c1'
+const musicVersion = '1fd614f0e23c7f09498d913c'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -1103,7 +1103,7 @@ const musicHashes = {
   "nearby/steamer.mp3": "fccf7ec6f5b272d08f379b726e552d742d5c973b759de63aa3d7ef0f4416d733",
   "nearby/stone-vault.mp3": "980311856d5ecc4357e86dcb21890f8a1c560ba6d7f4a0a966918f7f293ecfbe",
   "nearby/storm.mp3": "971e0175b0c2a06f51309bf6d8b37021614347fb57257f8e9673b166427f7727",
-  "nearby/strain.mp3": "91d4762c668a4e4d46afb9ea927bf656c7a1a5f598e445ec27d65bd4c4f5831b",
+  "nearby/strain.mp3": "e23d26bb49c8ecee96bc18afcd4f1bc9cc956b31700edfe55d293693d9fd4fc9",
   "nearby/tower.mp3": "b80693e45e147e32820264a8089830c4b3b0df7991f92e8cbe913e2e2f7913fd",
   "nearby/track-tears-1.mp3": "39f0ab00fd70473282c3319d3f2efdea28305a0fd2d4f39d67cf196bb70d47f4",
   "nearby/track-tears-2.mp3": "72be186b749934d30bf6405165367cc2db4d967bbb9ed923bb7624b6c6a77555",

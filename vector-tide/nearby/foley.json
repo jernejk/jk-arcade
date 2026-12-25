@@ -732,13 +732,19 @@
   "layers": [
    {
     "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/strain-3.wav",
+    "sha256": "8d1d44bb67863fc6df0b534ced679cf61e95c8b94c47dd587a059ec899ecfa40",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
     "take": "doom2/strain-2.wav",
     "sha256": "edf69eb11c014e9810fb170a11369c26aba2ce38e84b3cec0036638ec5e179d6",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "91d4762c668a4e4d46afb9ea927bf656c7a1a5f598e445ec27d65bd4c4f5831b"
+  "sha256": "e23d26bb49c8ecee96bc18afcd4f1bc9cc956b31700edfe55d293693d9fd4fc9"
  },
  "lights-out.mp3": {
   "about": "a tower loses its power",

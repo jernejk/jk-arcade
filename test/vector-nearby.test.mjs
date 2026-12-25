@@ -9,6 +9,8 @@ import {cities} from '../vector-tide/cities.mjs'
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs'
 import {createNearby,placeFiles,places} from '../vector-tide/nearby.mjs'
 import {buildCourse,rand,tracks} from '../vector-tide/tracks.mjs'
+import {battleground} from '../vector-tide/war-ground.mjs'
+import {raise} from '../vector-tide/war.mjs'
 import {named,origins,served,studio} from './vector-studio.mjs'
 
 const settle=async()=>{for(let i=0;i<20;i++)await new Promise(setImmediate)}
@@ -132,12 +134,47 @@ test('other circuits load nothing, and a missing file is a silent place',async t
   assert.equal(asked.length,riverlight.length);assert.equal(ctx.sources.length,0)
 })
 
+test('a file that the network lost is asked for again, one that nobody can read is not',async t=>{
+  const missing=['garden'],asked=served(t,missing),ctx=named(),nearby=createNearby(),out=ctx.createGain(),decode=ctx.decodeAudioData
+  ctx.decodeAudioData=(name,done,fail)=>name==='steamer'?fail(new Error('a format of tomorrow')):decode(name,done)
+  // Beside a beer garden, for so many seconds.
+  const stay=async seconds=>{for(let i=0;i<seconds*20;i++){ctx.currentTime+=.05;nearby.hear(ctx,out,'brisbane',eye(115,8,-215),ctx.currentTime,ctx.currentTime*88);if(i%20===0)await settle()}}
+  const times=name=>asked.filter(n=>n===name).length,playing=()=>ctx.sources.some(s=>ctx.file(s)==='garden')
+  await stay(15);assert.equal(times('garden'),1,'not again and again')
+  await stay(10);assert.equal(times('garden'),2)
+  missing.length=0;await stay(15);assert.ok(!playing())
+  await stay(10);assert.equal(times('garden'),3);assert.ok(playing())
+  await stay(60);assert.equal(times('garden'),3);assert.equal(times('steamer'),1)
+})
+
+test('nothing is kept that arrives when the ride is somewhere else',async t=>{
+  served(t)
+  const ctx=named(),nearby=createNearby(),out=ctx.createGain(),decode=ctx.decodeAudioData,quick=globalThis.fetch,decoded=[],doors=[]
+  ctx.decodeAudioData=(name,done)=>{decoded.push(name);decode(name,done)}
+  globalThis.fetch=async url=>{await new Promise(open=>doors.push(open));return quick(url)}
+  const arrive=async()=>{for(const open of doors.splice(0))open();await settle()}
+  const look=(id,s)=>{ctx.currentTime+=.1;nearby.hear(ctx,out,id,behind(s),s/34,s)}
+  // A slow network, and somebody who skips from chapter to chapter.
+  for(const s of [100,1500,2600,4200,5600,7400,9100,10500,11700,14000])look('doom',s)
+  assert.ok(doors.length>30,doors.length+' asked for');await arrive()
+  const wanted=all(places.doom.filter(p=>14000>p.from-1500&&14000<p.to+300))
+  assert.ok(decoded.length&&decoded.every(name=>wanted.includes(name)),decoded.join())
+  // Back at an earlier chapter, and gone to a circuit that is silent, before anything has come.
+  decoded.length=0;look('doom',2600);assert.ok(doors.length);look('moon',0);await arrive();assert.deepEqual(decoded,[])
+  // The same while the files are being read. Whoever comes back fetches them again.
+  const slow=[];ctx.decodeAudioData=(name,done)=>slow.push(()=>decode(name,done))
+  look('doom',2600);const n=doors.length;await arrive();assert.equal(slow.length,n);look('moon',0)
+  for(const read of slow)read()
+  await settle();look('doom',2600);assert.equal(doors.length,n)
+})
+
 test('pause, mute, a call and the end of the ride silence it, and the next picture brings it back',async t=>{
   served(t)
   const ctx=named({state:'running',destination:{},resume:async()=>{}})
   globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
-  const audio=createAudio(undefined,undefined,undefined,createNearby())
+  const audio=createAudio(undefined,undefined,undefined,createNearby());t.after(()=>audio.dispose())
   const garden=()=>ctx.sources.filter(s=>s.buffer&&ctx.file(s)==='garden'),running=()=>garden().filter(s=>s.stopped===null).length
+  const call=state=>{ctx.state=state;ctx.onstatechange()}
   const look=()=>{ctx.currentTime+=.05;audio.scene('brisbane',eye(115,8,-215),1)}
   audio.volumes(0,.7);look();assert.equal(garden().length,0,'not before the first tap')
   audio.unlock();look();await settle();look();assert.equal(running(),1)
@@ -148,8 +185,30 @@ test('pause, mute, a call and the end of the ride silence it, and the next pictu
   audio.pause(true);look();assert.ok(!open(garden()[0]))
   audio.pause(false);look();look();assert.equal(running(),1);assert.ok(open(garden().at(-1)))
   audio.stopEngine();assert.equal(running(),0);look();assert.equal(running(),1)
-  const played=garden().length;audio.volumes(0,0);for(let i=0;i<5;i++)look();assert.equal(garden().length,played)
-  audio.dispose();assert.equal(running(),0);look();assert.equal(garden().length,played)
+  // A call takes the sound away while the ride goes on.
+  call('interrupted');assert.equal(running(),0);assert.ok(!open(garden().at(-1)))
+  look();assert.equal(running(),0)
+  call('running');look();look();assert.equal(running(),1);assert.ok(open(garden().at(-1)))
+  const played=garden().length;audio.volumes(0,0);assert.equal(running(),0);assert.ok(!open(garden().at(-1)))
+  for(let i=0;i<5;i++)look();assert.equal(garden().length,played)
+  audio.volumes(0,.7);look();look();assert.equal(running(),1);assert.ok(open(garden().at(-1)))
+  audio.dispose();assert.equal(running(),0);look();assert.equal(garden().length,played+1)
+})
+
+test('the steamer rings once as you come by, also after a pause, and once more in the next ride',async t=>{
+  served(t)
+  const ctx=named({state:'running',destination:{},resume:async()=>{}})
+  globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
+  const audio=createAudio(undefined,undefined,undefined,createNearby());t.after(()=>audio.dispose())
+  const rings=()=>ctx.sources.filter(s=>s.buffer&&ctx.file(s)==='ship-bell').length
+  // Down the river at 88 m/s: from 190 metres away to 90.
+  let clock=0,s=0
+  const come=(from=190,to=90)=>{for(let away=from;away>to;away-=4.4){ctx.currentTime+=.05;clock+=.05;s+=4.4;audio.scene('brisbane',eye(91,8,away-187),clock,s)}}
+  audio.volumes(0,.7);audio.unlock();come(400,395);await settle()
+  audio.leave();come(190,130);assert.equal(rings(),1)
+  audio.pause(true);ctx.currentTime+=9;audio.pause(false);come(130,90);assert.equal(rings(),1)
+  // Restarted right beside it.
+  audio.leave();clock=s=0;come(150,90);assert.equal(rings(),2)
 })
 
 // --- Highway to Doom ---
@@ -163,26 +222,32 @@ test('along the road of the story every sound belongs to something that is there
   const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true}
   // Which sound, what makes it, and how many metres the ride has come. If it moves: how near to its middle the sound has to be.
   const things=[
-    ['crowd','Assembly steps',120],['el-train','Westbound local',250,6],['el-train','Eastbound express',250,6],
-    ['sky-beast','Leviathan',430,8],['sky-beast','Leviathan',560,8],['dome','HYDRA energy shield fractures',900],
+    ['crowd','Assembly steps',120],['el-train','Westbound local',250,6],['el-train','Eastbound express',250,6],['run','First lap · people',460],
+    ['sky-beast','Leviathan',430,8],['sky-beast','Leviathan',560,8],['stay-cables','East River gateway',640],['dome','HYDRA energy shield fractures',900],
     ['earth-tears','Sokovia · a city torn from its foundations',1120],['belfry','Bell',1250],['mountain','Fallen Avengers on the crest',1650],
     ['armour-1','Boot jets',2071],['armour-2','Runway · shield',2166],['gliders','River patrol',2578,8],['gliders','River patrol',2700,8],
     ['falls','River terraces',2800],['copper-ribs','Shield station',2950],['landing','Descending Outrider drop capsule',3040,5],
     ['landing','Descending Outrider drop capsule',3100,5],['mine','Mine frame',3950],['canary-1','A grain of gold',4186,6],['canary-1','A grain of gold',4268,6],
+    ['dead-street','Quiet city · walls',4450],['el-train','Westbound local',4300,6],['el-train','Westbound local',4390,6],['el-train','Westbound local',4480,6],
     ['stay-cables','East River gateway',4780],['great-clock','Quantum clock',4960],['river-yard','Slip Nine · lights',5350],
     ['clock-row','Clockmakers’ Row · walls',5700],['great-clock','The great wheel',5750],['hoist','Travelling hoist',6000],
-    ['ship-bell','Ferry bell',6266],['river-yard','Ferry bell',6300],['mountain','Tony looks toward the fallen',7100],['convoy','Haulers · walls',7200],
-    ['shield-wall','Captain America holds the line',7430],['lightning','Lightning answers Mjolnir',8658],['shield-wall','Hulk holds the line',8990],
+    ['ship-bell','Ferry bell',6266],['river-yard','Ferry bell',6300],['reunion','Back at the windows',6781],
+    ['mountain','Tony looks toward the fallen',7100],['convoy','Haulers · walls',7200],
+    ['shield-wall','Captain America holds the line',7430],['storm','Clouds that turn above him',8600],['lightning','Lightning answers Mjolnir',8658],
+    ['lightning-far','Lightning answers Mjolnir',8690],['shield-wall','Hulk holds the line',8990],
     ['flyer','Tony’s approach',9170,5],['flyer','Tony’s approach',9240,5],['flyer','Tony’s approach',9548,5],['flyer','Tony’s approach',9680,5],
     ['lake','Round the lake',10400],['light-tree','Loki’s upper branch',10700],['bead-curtain','A curtain of branching light',11196],
     ['worlds','Earth split into drifting pieces',11800],['bent-steel','Fallen shield',12500],['strain','Recessed steel arrestor gates',12990],
     ['lights-out','Stark Tower · abandoned',13646],['track-tears-1','Westbound local · uprooted',14052],['track-tears-1','Westbound local · uprooted',14160],
-    ['masonry','Battleworld · assembly',14800],['stone-vault','Throne rising like a sun',15900],
+    ['strain','Recessed steel arrestor gates',14590],['masonry','Battleworld · assembly',14800],['strain','Recessed steel arrestor gates',15899],
+    ['stone-vault','Throne rising like a sun',15900],
   ]
+  // The same sound comes from several places: every one of them has to belong to something, not only one of them.
+  const placed=new Set()
+  const where=(file,s,t)=>places.doom.filter(p=>files(p).includes(file)&&s>=p.from&&s<=p.to).map(place=>{const at=[0,0,0];place.where(at,t,behind(s),s);return [place,new Vector3(...at)]})
   for(const [file,name,s,middle] of things){
     const t=s/34;draw(t,1/60,{s,touring:true,position:story.at(s,0,4).p});land.updateMatrixWorld(true)
-    const points=places.doom.filter(p=>files(p).includes(file)&&s>=p.from&&s<=p.to).map(place=>{const at=[0,0,0];place.where(at,t,behind(s),s);return new Vector3(...at)})
-    let off=Infinity
+    const points=where(file,s,t).map(point=>[...point,Infinity])
     land.traverse(thing=>{
       if(thing.name!==name)return
       box.makeEmpty()
@@ -191,10 +256,28 @@ test('along the road of the story every sound belongs to something that is there
         if(o.isInstancedMesh){o.computeBoundingBox();part.copy(o.boundingBox)}else{o.geometry.boundingBox||o.geometry.computeBoundingBox();part.copy(o.geometry.boundingBox)}
         box.union(part.applyMatrix4(o.matrixWorld))
       })
-      if(!box.isEmpty())for(const point of points)off=Math.min(off,middle?box.getCenter(new Vector3()).distanceTo(point):box.distanceToPoint(point))
+      if(!box.isEmpty())for(const point of points)point[2]=Math.min(point[2],middle?box.getCenter(new Vector3()).distanceTo(point[1]):box.distanceToPoint(point[1]))
     })
+    const off=Math.min(...points.map(p=>p[2]))
     assert.ok(off<(middle??10),`${file} is ${off.toFixed(1)} m away from ${name} at ${s} m`)
+    for(const [place,,d] of points)if(d<(middle??10))placed.add(place)
   }
+  // The armies and the fires on the field are drawn without names. The scenes of the battle say where they are, and when.
+  const field=raise(battleground(story),story.length),ground=new Vector3(),flat=(q,x,p)=>{field.flat(q,x,ground);return Math.hypot(ground.x-p.x,ground.z-p.z)}
+  const fires=field.scenes.flatMap(scene=>scene.events.filter(e=>e.type==='fire'))
+  for(const place of places.doom.filter(p=>/^(battle|grass-fire)/.test(p.file))){
+    const fire=place.file==='grass-fire',off=[]
+    for(let s=place.from+60;s<=place.to;s+=60){
+      const q=s/story.length,second=field.clock.at(q),here=field.scenes.filter(scene=>q>=scene.from&&q<scene.to),at=[0,0,0]
+      place.where(at,s/34,behind(s),s);const point=new Vector3(...at)
+      off.push(Math.min(...fire?fires.map(e=>flat(e.q,e.x,point)):here.flatMap(scene=>scene.parts.filter(part=>!part.flight)).map(part=>{const {q,x}=part.locate(second);return flat(q,x,point)})))
+    }
+    // Between two scenes there is a moment without anybody close by.
+    if(fire)assert.ok(Math.max(...off)<3,`a fire is ${Math.max(...off).toFixed()} m away`)
+    else assert.ok(Math.max(...off)<200&&off.filter(d=>d>90).length<=4,place.file+' without an army: '+off.map(d=>d.toFixed()))
+    placed.add(place)
+  }
+  assert.deepEqual(places.doom.filter(place=>!placed.has(place)).map(place=>`${place.file} ${place.from}–${place.to}`),[])
 })
 
 // A ride along the road. each: what to look at after every step, with the metres and the files that just began.
@@ -250,7 +333,26 @@ test('what a skipped chapter would have brought is not made up for',async t=>{
   await ride(ctx,asked,8560,8640,look,nearby,out)
   await ride(ctx,asked,8720,8760,look,nearby,out)
   await ride(ctx,asked,8610,8640,look,nearby,out);assert.deepEqual(bolts,[])
-  await ride(ctx,asked,8640,8670,look,nearby,out);assert.equal(bolts.length,1)
+  await ride(ctx,asked,8640,8675,look,nearby,out);assert.equal(bolts.length,1)
+  // The next chapter may be only fifty metres away. The mixer begins a new bus there.
+  await ride(ctx,asked,8725,8760,look,nearby,ctx.createGain());assert.equal(bolts.length,1)
+})
+
+test('a pause swallows nothing, and a call brings nothing after it',async t=>{
+  const asked=served(t),ctx=named(),nearby=createNearby(),out=ctx.createGain(),bolts=[]
+  const look=(s,begun)=>{for(const file of begun)if(file.startsWith('lightning'))bolts.push(file)}
+  // The lightning strikes at 8658, 8681 and 8707. A pause a moment before the first…
+  await ride(ctx,asked,8600,8657,look,nearby,out);assert.deepEqual(bolts,[])
+  nearby.hush(ctx);ctx.currentTime+=30
+  await ride(ctx,asked,8658.5,8670,look,nearby,out);assert.deepEqual(bolts,['lightning'])
+  // …and no sound for two seconds, while the ride goes on past the second.
+  nearby.hush(ctx);ctx.currentTime+=1.5
+  await ride(ctx,asked,8705,8706.5,look,nearby,out);assert.deepEqual(bolts,['lightning'])
+  await ride(ctx,asked,8707.5,8712,look,nearby,out);assert.deepEqual(bolts,['lightning','lightning-far'])
+  // With motion off the clock of the scenery stands still, and only the metres tell that the ride went on in silence.
+  const still=s=>{const n=ctx.sources.length;ctx.currentTime+=.1;nearby.hear(ctx,out,'doom',behind(s),0,s);return ctx.sources.slice(n).map(ctx.file).filter(file=>file.startsWith('lightning'))}
+  assert.deepEqual([8600,8640,8720,8723].flatMap(still),[])
+  assert.deepEqual([8640,8656,8659].flatMap(still),['lightning'])
 })
 
 test('a new score and a rest of the engine leave the scenery of the story alone, the end of the ride does not',async t=>{

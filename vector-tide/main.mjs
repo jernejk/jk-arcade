@@ -388,6 +388,8 @@ function skipStop(delta){
  // Navigate from the picture on screen, including a held light show.
  lightingHold=0;
  guide.jump(guide.displayedIndex+delta);
+ // What happens in one chapter of the story does not go on in the next.
+ if(story)audio.leave();
  if(bridge&&isBridge(guide.shot.stop))bridge.revisit();
  // A jump resets the position filter and any wake that crossed the cut.
  vis.cameraX=race.me.x;
