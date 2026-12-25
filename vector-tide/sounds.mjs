@@ -2,7 +2,7 @@
 // in the public domain; sounds/foley.json says what is in each. audio.mjs still has a coded version of every
 // cue but `passed`, for the seconds before a file has arrived and for a device that cannot read one. It plays two
 // pushes itself: heard inside a race, no file for a launch strip or for the end of a slide beat the coded one.
-// Highway to Doom has a sound of its own.
+// Highway to Doom has a set of its own, in doom-sounds.mjs.
 
 // takes: one of these at random, never the same twice running. level was set with a loudness meter against the
 // music: what comes often stays below what comes seldom. vary: how far the pitch wanders, 0 for what rings.
@@ -52,7 +52,9 @@ const cues = {
   scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .4, vary: .05 }],
 }
 const loops = ['idle', 'cruise', 'fast', 'top', 'motor', 'thrust', 'air', 'slide', 'stands']
-const names = [...new Set([...loops, ...Object.values(cues).flat().flatMap(part => part.takes)])]
+// hum: how much of the engine is heard.
+const race = { cues, hum: 1 }
+export const filesOf = cues => [...new Set([...loops, ...Object.values(cues).flat().flatMap(part => part.takes)])]
 const most = 12
 // The turbine of each hull, in the order of the pilots: the big jaw is slow and deep, the sugar cube quick.
 const hulls = [1, .84, .95, 1.12, 1.2, .88, 1.06, 1.15]
@@ -142,15 +144,18 @@ function filter(ctx, out, type, frequency, q) {
   return node
 }
 
-export function createSounds(random = Math.random) {
-  const ready = new Map(), last = new Map(), playing = new Map()
+// A name with a folder in it lies beside sounds/, not in it.
+const address = name => new URL((name.includes('/') ? './' : './sounds/') + name + '.mp3', import.meta.url)
+
+export function createSounds(random = Math.random, { cues, hum } = race) {
+  const names = filesOf(cues), ready = new Map(), last = new Map(), playing = new Map()
   let request
 
   // Fetch and decode everything once. A file that fails leaves its cue to the coded version.
   function load(ctx) {
     return request ??= Promise.all(names.map(async name => {
       try {
-        const response = await fetch(new URL('./sounds/' + name + '.mp3', import.meta.url))
+        const response = await fetch(address(name))
         if (!response.ok) return
         const data = await response.arrayBuffer()
         const buffer = await new Promise((done, fail) => ctx.decodeAudioData(data, done, fail)?.catch?.(fail))
@@ -283,7 +288,7 @@ export function createSounds(random = Math.random) {
         if (image.pan) chase(image.pan, steer * (.18 + drift * .4), t)
         // Release even if the caller leaves a race without any final update.
         bus.gain.cancelScheduledValues(t)
-        chase(bus.gain, level, t, .03)
+        chase(bus.gain, level * hum, t, .03)
         chase(bus.gain, 0, t + .24, .073)
       },
       stale: t => t - before > .76,
@@ -297,4 +302,5 @@ export function createSounds(random = Math.random) {
 
   return { load, cue, hush, engine, running: () => has(...loops) }
 }
-export { cues as recordedCues, names as recordedFiles, onset, seamless }
+export const recordedFiles = filesOf(cues)
+export { cues as recordedCues, onset, seamless }

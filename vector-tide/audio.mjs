@@ -1068,7 +1068,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (finish) stopEngine()
     // A pause silences the race, not its menu.
     let bus = menu ? menuBus : raceBus
-    const side = clamp(pan, -1), played = !custom && sounds?.cue(ctx, bus, key, side)
+    const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side)
     if (finish || key === 'go' || key === 'lap' || key === 'lastlap') {
       // The music makes room. A recorded fanfare is longer than a coded one, and so is the bell of the last lap.
       const room = played && key === 'win' ? 1.9 : finish ? 1.15 : played && key === 'lastlap' ? .8 : .35

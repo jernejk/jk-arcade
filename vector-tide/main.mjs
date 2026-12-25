@@ -95,7 +95,7 @@ function course(index=opt.track,reverse=opt.reverse){
  return courseCache.get(index);
 }
 function routeKey(k,reverse=opt.reverse){return reverse?k+'-reverse':k}
-const audio=createAudio(undefined,story?.soundtrack,story?null:createSounds(),createNearby()),menu=$('menu'),pad=$('pad');
+const audio=createAudio(undefined,story?.soundtrack,createSounds(undefined,story?.soundtrack.sounds),createNearby()),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;

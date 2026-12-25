@@ -95,10 +95,9 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.equal(await p.locator('[data-action="start"]').count(),0)
   await p.evaluate(async()=>{
     const {soundtrack}=await import('./doom-score.mjs');
-    window.accents=[];
-    for(const [key,play] of Object.entries(soundtrack.cues)){
-     soundtrack.cues[key]=effects=>{accents.push(key);return play(effects)};
-    }
+    // What happens on the way, and what of it had to be coded because its file was not there.
+    window.accents=[];window.coded=[];
+    soundtrack.cues=new Proxy(soundtrack.cues,{get(cues,key){accents.push(key);return effects=>{coded.push(key);return cues[key](effects)}}});
     const {Race}=await import('./race.mjs');const original=Race.prototype.flyby;
     Race.prototype.flyby=function(a,dt,touring){
      if(this.course.id==='doom'&&window.proofSpeed)for(let i=0;i<23;i++)original.call(this,a,dt,touring);
@@ -126,7 +125,8 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before)
   assert.deepEqual((await p.evaluate(()=>accents)).slice(0,33),['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
    'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','recognize',
-   'rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
+   'rally','pass','pass','pass','mjolnir','blow','ironsnap','roots']);
+  assert.deepEqual([...new Set(await p.evaluate(()=>coded))],['echo'],'everything else is a file');
   assert.deepEqual(await cache(),installed);
   await p.reload()
   await p.locator('[data-action=storystart]').waitFor();

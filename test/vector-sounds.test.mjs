@@ -3,16 +3,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createAudio} from '../vector-tide/audio.mjs'
-import {createSounds,recordedCues,recordedFiles} from '../vector-tide/sounds.mjs'
+import {sounds as story} from '../vector-tide/doom-sounds.mjs'
+import {soundtrack} from '../vector-tide/doom-score.mjs'
+import {createSounds,filesOf,recordedCues,recordedFiles} from '../vector-tide/sounds.mjs'
 import {named,origins,rate,served,studio} from './vector-studio.mjs'
 
 const cycle=(...values)=>{let i=0;return()=>values[i++%values.length]}
 const loops=['idle','cruise','fast','top','motor','thrust','air','slide','stands']
 // The mixer of the game in such a studio. It closes with the test, also when that one fails: node waits for its clock.
-function mixer(t,sounds,more){
+function mixer(t,sounds,more,live){
   const ctx=Object.assign(studio(),{state:'running',destination:{},currentTime:1,resume:async()=>{},...more})
   globalThis.AudioContext=function(){return ctx}
-  const audio=createAudio(undefined,undefined,sounds)
+  const audio=createAudio(undefined,live,sounds)
   t.after(()=>{audio.dispose();delete globalThis.AudioContext})
   audio.volumes(0,.7)
   // Whether there is a way from here to the speakers that is not shut at this moment.
@@ -21,7 +23,14 @@ function mixer(t,sounds,more){
   return {ctx,audio,open}
 }
 
-test('every sound the game plays is there, says what is in it and is light to load',()=>origins(new URL('../vector-tide/sounds/',import.meta.url),recordedFiles,1150e3))
+const storyFiles=filesOf(story.cues).filter(name=>name.startsWith('story/')).map(name=>name.slice(6))
+
+test('every sound the game plays is there, says what is in it and is light to load',()=>{
+  origins(new URL('../vector-tide/sounds/',import.meta.url),recordedFiles,1150e3)
+  origins(new URL('../vector-tide/story/',import.meta.url),storyFiles,900e3)
+  // Beside those the story asks only for the engine and the taps of a race.
+  assert.ok(filesOf(story.cues).every(name=>name.startsWith('story/')||recordedFiles.includes(name)))
+})
 
 test('a cue stays coded until its file has arrived, and for good when it never does',async t=>{
   const asked=served(t,['ripple','crystals','boost-1','cruise']),ctx=studio(),sounds=createSounds()
@@ -272,4 +281,45 @@ test('a loop comes round without a gap, a bump or a click',async t=>{
     assert.ok(Math.abs(10*Math.log10(sum/whole))<1.2,`${(10*Math.log10(sum/whole)).toFixed(1)} dB at ${(i/rate).toFixed(2)} s`)
   }
   engine.stop(1)
+})
+
+test('every moment of the story has a file, one stays coded, and all of them are heard without their files too',async t=>{
+  const moments=Object.keys(soundtrack.cues)
+  assert.deepEqual(moments.filter(key=>!(key in story.cues)),['echo'])
+  assert.deepEqual(Object.keys(story.cues).filter(key=>!moments.includes(key)),['nav','select'])
+  for(const missing of [true,[]]){
+    served(t,missing)
+    const sounds=createSounds(undefined,story),{ctx,audio,open}=mixer(t,sounds,{},soundtrack)
+    audio.unlock();await sounds.load(ctx)
+    for(const key of moments){
+      ctx.currentTime+=6;const before=ctx.sources.length;audio.cue(key)
+      const mine=ctx.sources.slice(before);assert.ok(mine.length&&mine.every(open),key+' is silent')
+      // It is the file or the coded version, never both.
+      const files=mine.filter(source=>source.buffer?.name)
+      if(missing===true||key==='echo')assert.equal(files.length,0,key)
+      else{
+        assert.equal(mine.length,1,key);assert.ok(story.cues[key][0].takes.includes('story/'+files[0].buffer.name),key)
+        // Only the pushes of the road differ from one time to the next.
+        assert.equal(files[0].playbackRate.value===1,!story.cues[key][0].semi,key)
+      }
+      for(const source of mine)source.onended?.()
+    }
+    // What happens in one chapter does not go on in the next.
+    audio.cue('crown');const last=ctx.sources.at(-1);ctx.currentTime+=.02;audio.leave();ctx.currentTime+=.02
+    assert.ok(!open(last))
+    delete globalThis.AudioContext
+  }
+})
+
+test('in the story the engine only hums',async t=>{
+  served(t)
+  const loud=async set=>{
+    const ctx=studio(),sounds=createSounds(()=>.5,set),out=ctx.createGain()
+    await sounds.load(ctx)
+    sounds.engine(ctx,out,2).update(1,.05,{speed:.6})
+    // The bus of the engine: it is told how loud to be, and to fade when nobody asks any more.
+    return ctx.nodes.find(node=>node.to.includes(out)).gain.moves.at(-2)[0]
+  }
+  const race=await loud(),hum=await loud(story)
+  assert.ok(race>0&&Math.abs(hum/race-story.hum)<1e-9&&story.hum<.5,`${hum} against ${race}`)
 })

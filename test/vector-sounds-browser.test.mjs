@@ -1,5 +1,5 @@
 // The recorded sounds in a real browser: it can read every file and plays them through the game's own
-// mixer. A race asks for them. The story keeps its own accents and asks for what stands beside its road.
+// mixer. A race asks for those of the race, the story for its own and for what stands beside its road.
 // Supply ARCADE_MODULES as an absolute path to node_modules containing Playwright.
 // ARCADE_BROWSER=webkit or chromium.
 import {test} from 'node:test';
@@ -8,27 +8,31 @@ import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {site} from './play-site.mjs';
 import {launchOptions} from './vector-launch.mjs';
-import {recordedCues,recordedFiles} from '../vector-tide/sounds.mjs';
+import {filesOf,recordedCues,recordedFiles} from '../vector-tide/sounds.mjs';
+import {sounds as story} from '../vector-tide/doom-sounds.mjs';
 import {placeFiles,places} from '../vector-tide/nearby.mjs';
 
 const dir=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const options={skip:!dir?'Set ARCADE_MODULES for browser tests':false,timeout:180000};
+const storyFiles=filesOf(story.cues).filter(name=>name.startsWith('story/'));
 async function launch(t){
  const browser=await createRequire(import.meta.url)(resolve(dir,'playwright'))[engine].launch(launchOptions(engine));
  t.after(()=>browser.close());
  return {browser,base:await site(t)+'vector-tide/'};
 }
 
-test('every file is heard, and the engine rises with the speed and falls silent with the race in '+engine,options,async t=>{
+// A page with nothing but the game's mixer, metered in front of a silent sink. live: with the cues of the story.
+async function studio(t,live=false){
  const {browser,base}=await launch(t),p=await browser.newPage({serviceWorkers:'block'}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.route(base+'listen.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><button>Play</button>'}));
  await p.goto(base+'listen.html');
- const able=await p.evaluate(async()=>{
+ const able=await p.evaluate(async live=>{
   if(!window.AudioContext&&!window.webkitAudioContext)return false;
   const {createAudio}=await import('./audio.mjs'),{createSounds}=await import('./sounds.mjs');
+  const {soundtrack}=live?await import('./doom-score.mjs'):{};
   // Whoever throws the dice chooses the take.
-  window.dice=.5;window.sounds=createSounds(()=>dice);window.audio=createAudio(undefined,undefined,sounds);
+  window.dice=.5;window.sounds=createSounds(()=>dice,soundtrack?.sounds);window.audio=createAudio(undefined,soundtrack,sounds);
   audio.volumes(0,.72);
   // Meter the final output, limiter included, in front of a silent sink.
   const connect=AudioNode.prototype.connect;
@@ -53,37 +57,46 @@ test('every file is heard, and the engine rises with the speed and falls silent 
   };
   document.querySelector('button').onclick=()=>audio.unlock();
   return true;
- });
+ },live);
  // A WebKit build without Web Audio plays the game in silence.
  if(!able)return;
- // The game gets along without a file that this browser cannot read. The test does not.
- const read=await p.evaluate(names=>Promise.all(names.map(async name=>{
+ const quiet=()=>p.waitForFunction(()=>rms()<.0005,null,{timeout:15000});
+ // How long each of these files is. The game gets along without one that this browser cannot read. The test does not.
+ const read=async names=>Object.fromEntries(await p.evaluate(names=>Promise.all(names.map(async name=>{
   const room=new OfflineAudioContext(1,1,44100),file=await fetch('./'+name+'.mp3').then(r=>r.arrayBuffer());
   const buffer=await room.decodeAudioData(file).catch(()=>null);
-  return [name,buffer?.duration??0,buffer?buffer.getChannelData(0).reduce((top,x)=>Math.max(top,Math.abs(x)),0):0];
- })),[...recordedFiles.map(name=>'sounds/'+name),...placeFiles.map(name=>'nearby/'+name)]);
- for(const [name,seconds,peak] of read)assert.ok(seconds>.05&&peak>.03,`${name}: ${seconds} s, peak ${peak}`);
- const length=Object.fromEntries(read.map(([name,seconds])=>[name.replace('sounds/',''),seconds]));
- await p.click('button');
- // The engine runs as soon as its loops are in. The other files may take a moment longer.
- await p.evaluate(()=>sounds.load(ctx));
- assert.ok(await p.evaluate(()=>sounds.running()));
+  if(!buffer||buffer.duration<.05||buffer.getChannelData(0).reduce((top,x)=>Math.max(top,Math.abs(x)),0)<.03)throw new Error(name+' is empty');
+  return [name.replace('sounds/',''),buffer.duration];
+ })),names));
  // Every take of every cue, one at a time, in silence, and without the coded part that some of them join.
- const quiet=()=>p.waitForFunction(()=>rms()<.0005,null,{timeout:15000});
- await p.evaluate(()=>{window.play=sounds.cue;sounds.cue=(...a)=>{play(...a);return true}});
- for(const [key,[{takes}]] of Object.entries(recordedCues))for(const [i,take] of takes.entries()){
+ const hear=async(cues,length)=>{
+  await p.evaluate(()=>{window.play=sounds.cue;sounds.cue=(...a)=>{play(...a);return true}});
+  for(const [key,[{takes}]] of Object.entries(cues))for(const [i,take] of takes.entries()){
+   await quiet();
+   // The same cue twice within a moment is one, and the take that has just been played is out of the draw.
+   if(i)await p.waitForTimeout(200);
+   const free=takes.filter((_,k)=>!i||k!==i-1),draw=(free.indexOf(take)+.5)/free.length;
+   const [heard,seconds]=await p.evaluate(async([key,draw])=>{
+    dice=draw;audio.cue(key);const played=last.buffer.duration,top=await during(1500,undefined,.006);
+    audio.leave();return [top,played];
+   },[key,draw]);
+   assert.ok(Math.abs(seconds-length[take])<.005,`${key} plays ${seconds} s instead of ${take}`);
+   assert.ok(heard>.006,take+' is silent: '+heard);
+  }
   await quiet();
-  // The same cue twice within a moment is one, and the take that has just been played is out of the draw.
-  if(i)await p.waitForTimeout(200);
-  const free=takes.filter((_,k)=>!i||k!==i-1),draw=(free.indexOf(take)+.5)/free.length;
-  const [heard,seconds]=await p.evaluate(async([key,draw])=>{
-   dice=draw;audio.cue(key);const played=last.buffer.duration,top=await during(600,undefined,.006);
-   audio.leave();return [top,played];
-  },[key,draw]);
-  assert.ok(Math.abs(seconds-length[take])<.005,`${key} plays ${seconds} s instead of ${take}`);
-  assert.ok(heard>.006,take+' is silent: '+heard);
- }
- await quiet();
+ };
+ await p.click('button');
+ await p.evaluate(()=>sounds.load(ctx));
+ return {p,errors,quiet,read,hear};
+}
+
+test('every file is heard, and the engine rises with the speed and falls silent with the race in '+engine,options,async t=>{
+ const room=await studio(t);if(!room)return;
+ const {p,errors,quiet,read,hear}=room;
+ const length=await read([...recordedFiles.map(name=>'sounds/'+name),...placeFiles.map(name=>'nearby/'+name)]);
+ // The engine runs as soon as its loops are in. The other files may take a moment longer.
+ assert.ok(await p.evaluate(()=>sounds.running()));
+ await hear(recordedCues,length);
  // A call comes in while the fireworks go off, and the race goes on without a sound.
  const cut=await p.evaluate(async()=>{
   audio.cue('win');const before=await during(300);
@@ -112,6 +125,14 @@ test('every file is heard, and the engine rises with the speed and falls silent 
  // The push of a boost is a cue of its own. The engine under it climbs, and must not get lost on the way.
  assert.ok(drive.slow>.001&&drive.fast>1.3*drive.slow&&drive.boost>.95*drive.fast&&drive.after<.2*drive.slow,JSON.stringify(drive));
  assert.ok(drive.pushes.every(push=>push>2*drive.calm),JSON.stringify(drive));
+ await p.evaluate(()=>audio.dispose());
+ assert.deepEqual(errors,[]);
+});
+
+test('every moment of the story is heard in '+engine,options,async t=>{
+ const room=await studio(t,true);if(!room)return;
+ const {p,errors,read,hear}=room,{nav,select,...moments}=story.cues;
+ await hear(moments,await read(storyFiles));
  await p.evaluate(()=>audio.dispose());
  assert.deepEqual(errors,[]);
 });
@@ -145,13 +166,13 @@ test('a race that starts again starts in silence in '+engine,options,async t=>{
  assert.deepEqual(errors,[]);
 });
 
-test('a race fetches the sounds with the first tap, Riverlight those of its scenery too, and the story its first kilometre in '+engine,options,async t=>{
+test('a race fetches the sounds with the first tap, Riverlight those of its scenery too, and the story its own with its first kilometre in '+engine,options,async t=>{
  const {browser,base}=await launch(t),beside=list=>[...new Set(list.flatMap(place=>[place.file].flat()))];
  const riverlight=[...recordedFiles,...beside(places.brisbane)],opening=beside(places.doom.filter(({from})=>from<1100));
- for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#brisbane','start',riverlight],['#story-doom','storystart',opening]]){
+ for(const [address,action,wanted] of [['#haven','start',recordedFiles],['#brisbane','start',riverlight],['#story-doom','storystart',[...filesOf(story.cues),...opening]]]){
   const p=await browser.newPage({viewport:{width:480,height:300},serviceWorkers:'block'}),errors=[],asked=[];
   p.on('pageerror',e=>errors.push(e.message));
-  p.on('request',r=>{const name=/\/(?:sounds|nearby)\/(.+)\.mp3$/.exec(new URL(r.url()).pathname)?.[1];if(name)asked.push(name)});
+  p.on('request',r=>{const name=/\/(?:sounds\/|nearby\/|(?=story\/))([^/]+|story\/[^/]+)\.mp3$/.exec(new URL(r.url()).pathname)?.[1];if(name)asked.push(name)});
   await p.goto(base+address);
   const button=p.locator('[data-action='+action+']:visible').first();
   await button.waitFor({timeout:90000});

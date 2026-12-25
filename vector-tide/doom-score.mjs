@@ -1,5 +1,6 @@
 import {suite,engineLevel,scoreLevel} from './doom-suite.mjs';
 import {doomMarks} from './route-doom.mjs';
+import {sounds} from './doom-sounds.mjs';
 
 const scores = {
   // Original motifs for the Doom scenic visit, not film recordings. The
@@ -208,6 +209,8 @@ const cues={
  },
  push:lift(1),launch:lift(2),leap:lift(3),through:lift(4)
 };
+// Two giants run into each other later on. Without its file it sounds like the landing of the first.
+cues.blow=cues.rally;
 function lift(grade){
  return ({sweep,tone,chime})=>{
   const peak=grade*grade*265+820,level=grade===1?1:.37;
@@ -226,7 +229,7 @@ const breath=p=>{
 // Do not reopen the synth clock when the Wakanda chapter starts. Its
 // narrow crossfade to Thanos gives the drum tails room before the silence.
 export const soundtrack={
- scores,cues,
+ scores,cues,sounds,
  // A thruster hum under the pause would fill the very gap it is there for.
  engineLevel:p=>engineLevel(p)*(Number.isFinite(p)?1-.94*breath(p):1),
  // Score clock keeps running through the breath. Position-keying lets a

@@ -188,7 +188,7 @@ test('Endgame takes the gauntlet across the field, returns the hammer, and exits
  pose(1.982);assert.equal(node('Loki’s branching road').visible,true);
  pose(2.001);assert.equal(node('Loki’s branching road').visible,true);
  assert.equal(node('Prior timeline scenery').visible,false,'Lap 3 skyline has no prior-lap sets behind it');
- assert.deepEqual(c.storyCues(1.33,1.999),['rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
+ assert.deepEqual(c.storyCues(1.33,1.999),['rally','pass','pass','pass','mjolnir','blow','ironsnap','roots']);
 });
 
 test('relay, hammer and snap play as connected actions, not disconnected prop motion',()=>{

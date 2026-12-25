@@ -40,7 +40,8 @@ export const endgameChapters=[
  [1.886,funeralAt,'A quiet farewell','Proof That Tony Stark Has a Heart.', 'Proof That Tony Stark Has a Heart'],
  [1.924,1.943,'The tree of time','A door opens between timelines. Loki keeps the branches alive.', 'Loki · There is more than one future'],
 ];
-const cues=[[1.351,'rally'],[1.438,'pass'],[1.458,'pass'],[1.479,'pass'],[1.576,'mjolnir'],[1.632,'rally'],[1.847,'ironsnap'],[1.945,'roots']];
+// The sound of the glove lasts .62 s until a hand closes on it: it begins that much before the picture of each catch.
+const cues=[[1.351,'rally'],[1.4426,'pass'],[1.4607,'pass'],[1.4777,'pass'],[1.576,'mjolnir'],[1.632,'blow'],[1.847,'ironsnap'],[1.945,'roots']];
 export const endgameCues=(from,to)=>cues.filter(([at])=>from<at&&at<=to).map(([,key])=>key);
 export function endgameBeat(p){
  return p>=1.9?'branches':p>=1.846?'sacrifice':p>=1.775?'laststand':'battle';
