@@ -135,3 +135,37 @@ A single beautiful colorful 16-bit game-cover pixel-art landscape, wide 16:10 la
 ```
 
 </details>
+
+## Wickwake Isles cover
+
+[covers/wickwake-isles.webp](covers/wickwake-isles.webp), one picture at 1248×832 from Nano Banana 3 (through Antigravity), with the game’s screenshot and the earlier cover as references. It is cropped to 16:10 and scaled to 960×600. The earlier flat cover is in the Git history.
+
+<details>
+<summary>Generation prompt</summary>
+
+```text
+Cover art for an original arcade game, wide 3:2 picture, no text at all. The FIRST reference picture is the game itself: a small white-and-orange paper glider flies over a seaside town of folded-paper houses with teal and terracotta roofs, tall cream paper towers striped with red bands and tiny orange windows, a big pale-yellow sun and a calm turquoise sea. The SECOND reference is the current cover. Keep exactly that world, its palette and its flat papercraft style, and turn it into richer, more dramatic key art: a layered paper diorama with real depth. Three layers of folded-paper houses with crisp creases and soft cast shadows, paper clouds hung on threads, two tall striped paper towers, little warm glowing windows, a big low sun with a soft halo. The glider is the hero: larger than in the game, in the left-centre third, banking upward on a swirling updraft drawn as curled paper ribbons, with a short trail of golden sparks behind it. Late-afternoon light, warm haze, subtle paper-fibre texture, gentle pastel sky from turquoise to peach. Keep the important parts inside the middle 80% of the height so it can be cropped to 16:10. No text, no letters, no numbers, no logo, no UI, no frame, no people.
+```
+
+</details>
+
+## Mascot
+
+[mascot.webp](mascot.webp), a felt quokka hugging the arcade’s joystick, for the launcher’s empty lists and its footer. One picture at 1254×1254 from Codex image generation, scaled to 480×480. The launcher shows it in a round frame, so its plain navy background reads as a badge.
+
+<details>
+<summary>Generation prompt</summary>
+
+```text
+A cute needle-felted quokka, the smiling little Australian marsupial, sitting upright and hugging a small retro arcade joystick: a glossy red ball on a short silver stick, set in a chunky purple base with one round yellow button and one small cyan light. Chubby round body, warm brown and cream felt with visible soft wool fibres, small round ears, tiny paws wrapped around the stick, a big happy smile, rosy cheeks, shiny black bead eyes. Soft studio light from the upper left, a gentle shadow under it. Centred, full body, square picture with generous empty space around it. Plain flat background of very dark navy blue, completely uniform, no gradient, no floor texture. No text, no letters, no logo, no frame, no people.
+```
+
+</details>
+
+## Night Train ticket
+
+[night-train.webp](night-train.webp) is not painted: Night Train’s own scene (`rail-scene.js`) drawn by `night-train.html` at twice the size, with the clock held at 09:00 UTC on 25 December 2026 and motion reduced, then cut to a 1160×300 strip of the train.
+
+## Share picture
+
+[icons/og.jpg](../icons/og.jpg) is the picture a link to the arcade shows when it is shared: the joystick logo beside a wall of the covers above, 1200×630. `node tools/share/share.mjs` draws it from [tools/share/share.html](../tools/share/share.html); draw it again when the covers change.

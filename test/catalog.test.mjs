@@ -24,6 +24,12 @@ test('each game has a unique entry and an offline preview', () => {
     for (const file of [g.video, g.poster].filter(Boolean)) { present(file); assert.ok(!core.includes(file), file); }
     assert.equal(!!g.video, !!g.poster, g.id);
     if (g.video) assert.ok(statSync(new URL(g.video, root)).size < 12e6, g.video + ' is too heavy for a phone');
+    // A hover preview loads only when a mouse lingers on a card, so it stays out of the offline list too.
+    if (g.preview) {
+      present(g.preview);
+      assert.ok(!core.includes(g.preview), g.preview);
+      assert.ok(statSync(new URL(g.preview, root)).size < 1.5e6, g.preview + ' is too heavy to load on hover');
+    }
     if (g.v1) { present(g.url + 'v1/index.html'); present(g.url + 'v1/sw.js'); }
     if (!g.url.startsWith('https://')) {
       const target = new URL(g.url, root);

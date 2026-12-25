@@ -332,7 +332,8 @@ browserTest('the game library filters, remembers favorites and opens the right g
     const trailer = page.locator('#info .trailer');
     assert.ok(await trailer.isVisible());
     assert.ok(!await page.locator('#info .preview').isVisible());
-    assert.deepEqual(await trailer.evaluate(v => [v.getAttribute('src'), v.getAttribute('poster'), v.paused, v.muted]), [game.video, game.poster, true, true]);
+    // A trailer that waits for a tap keeps its sound for that tap.
+    assert.deepEqual(await trailer.evaluate(v => [v.getAttribute('src'), v.getAttribute('poster'), v.paused, v.muted]), [game.video, game.poster, true, !game.trailerOnTap]);
     assert.equal(await page.locator('#version-1').evaluate(a => a.hidden || a.href), game.v1 ? url + game.url + 'v1/' : true);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#info .trailer:not([src])', {state: 'hidden'});
