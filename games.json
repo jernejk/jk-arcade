@@ -29,6 +29,7 @@
     "playsOn": ["touch", "keyboard", "mouse"],
     "video": "videos/loose-ends.mp4",
     "poster": "videos/loose-ends.webp",
+    "preview": "videos/loose-ends-preview.webp",
     "v1": true
   },
   {
@@ -57,6 +58,7 @@
     "playsOn": ["touch", "keyboard", "mouse"],
     "video": "videos/jewel-swap.mp4",
     "poster": "videos/jewel-swap.webp",
+    "preview": "videos/jewel-swap-preview.webp",
     "v1": true
   },
   {
@@ -73,6 +75,7 @@
     "playsOn": ["touch", "keyboard", "mouse"],
     "video": "videos/nap-patch.mp4",
     "poster": "videos/nap-patch.webp",
+    "preview": "videos/nap-patch-preview.webp",
     "v1": true
   },
   {
