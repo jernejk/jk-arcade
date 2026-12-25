@@ -110,6 +110,40 @@ browserTest('the page before trailers still works with the script that brought t
   assert.deepEqual(errors, []);
 });
 
+browserTest('files from the release before the cover shelf still work beside it', async t => {
+  // For a few minutes after a release the HTTP cache can serve the page, stylesheet and script
+  // from two releases. 447f230 came just before the cover shelf and autoplay.
+  const { browser, url, site } = await fixture(t), now = site.files;
+  const before = file => execFileSync('git', ['show', '447f230:' + file], { cwd: root });
+  const open = async old => {
+    site.files = new Map([...now, ...old.map(file => [file, before(file)])]);
+    const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(), errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(url);
+    await page.waitForSelector('article');
+    return { page, errors };
+  };
+
+  // The script before makes empty dots: they must still show, and show a ring when focused.
+  const older = await open(['launcher.js']);
+  const dots = older.page.locator('#dots button');
+  assert.ok(await dots.count() > 1);
+  assert.deepEqual(await dots.evaluateAll(all => all.filter(dot => {
+    const mark = getComputedStyle(dot, '::after');
+    return mark.display === 'none' || mark.backgroundColor === 'rgba(0, 0, 0, 0)';
+  }).length), 0, 'every dot shows');
+  await older.page.keyboard.press('Shift');
+  await dots.nth(1).focus();
+  assert.deepEqual(await dots.nth(1).evaluate(dot => [dot.matches(':focus-visible'), getComputedStyle(dot).outlineStyle]), [true, 'solid']);
+  assert.deepEqual(older.errors, []);
+
+  // The page before has no pause button, so nothing may turn by itself and the banner speaks.
+  const page = await open(['index.html']);
+  assert.equal(await page.page.locator('.feature').evaluate(feature => feature.classList.contains('auto')), false);
+  assert.equal(await page.page.locator('.feature-body [aria-live]').getAttribute('aria-live'), 'polite');
+  assert.deepEqual(page.errors, []);
+});
+
 browserTest('a returning player upgrades from 11 games through #24, then plays offline', async t => {
   // No Playwright interception here. It would disable the browser HTTP cache.
   const { browser, url, site } = await fixture(t);

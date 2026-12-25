@@ -457,23 +457,23 @@ function stopAutoplay() {
   syncLive();
 }
 function setupAutoplay() {
-  if (featured.length < 2 || frugal()) return;
+  // Nothing turns by itself without a pause button, and the last release's page, which the HTTP
+  // cache may still serve for a few minutes, has none.
+  const toggle = $('#autoplay');
+  if (featured.length < 2 || frugal() || !toggle) return;
   feature.classList.add('auto');
   syncLive();
   cramped.addEventListener?.('change', syncLive);
-  const toggle = $('#autoplay');
-  if (toggle) {
-    toggle.hidden = false;
-    toggle.onclick = () => {
-      const held = feature.classList.toggle('held');
-      // Play means play: focus left on this button no longer holds the slide, until focus moves on.
-      feature.classList.toggle('resumed', !held);
-      toggle.setAttribute('aria-pressed', held);
-      toggle.setAttribute('aria-label', (held ? 'Play' : 'Pause') + ' the featured games');
-    };
-    toggle.addEventListener('blur', () => feature.classList.remove('resumed'));
-    feature.addEventListener('focusin', event => { if (event.target !== toggle) feature.classList.remove('resumed'); });
-  }
+  toggle.hidden = false;
+  toggle.onclick = () => {
+    const held = feature.classList.toggle('held');
+    // Play means play: focus left on this button no longer holds the slide, until focus moves on.
+    feature.classList.toggle('resumed', !held);
+    toggle.setAttribute('aria-pressed', held);
+    toggle.setAttribute('aria-label', (held ? 'Play' : 'Pause') + ' the featured games');
+  };
+  toggle.addEventListener('blur', () => feature.classList.remove('resumed'));
+  feature.addEventListener('focusin', event => { if (event.target !== toggle) feature.classList.remove('resumed'); });
   $('#dots').addEventListener('animationend', event => {
     if (event.animationName === 'fill' && feature.classList.contains('auto')) showFeature(slide + 1);
   });
