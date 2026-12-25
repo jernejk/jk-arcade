@@ -568,6 +568,13 @@ const spacing = {
   past: .6, future: .6, nav: .042, select: .09, count: .18, go: .35, ready: .19,
   crystal1: .045, crystal2: .045, crystal3: .045, pickup: .082, boost: .15, scrape: .145, bump: .115, pulse: .16,
   shield: .16, blocked: .16, hit: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
+  pad: .15, drift: .15, comet: .15, refill: .19, held: .4, passed: .6, lastlap: .55, postmark: .5, ring: .06, centre: .06, miss: .06,
+}
+// These have no coded version of their own and borrow one until their file is there. A launch strip and the end of
+// a slide have no file, so they always do. Only being overtaken stays silent.
+const borrows = {
+  pad: 'boost', drift: 'boost', comet: 'boost', refill: 'ready', held: 'nav', lastlap: 'lap', postmark: 'win',
+  ring: 'crystal1', centre: 'crystal3', miss: 'nav',
 }
 
 function effect(ctx, bank, out, key, pan, custom) {
@@ -686,7 +693,7 @@ function effect(ctx, bank, out, key, pan, custom) {
   }
 }
 
-// sounds, from sounds.mjs, are the recorded effects. Without them, and until
+// sounds, from sounds.mjs, are the effects that are files. Without them, and until
 // they have arrived, every cue and the engine are coded.
 export function createAudio(extraRecordings, live, sounds) {
   const playlist = extraRecordings ? {...recordings,...extraRecordings} : recordings
@@ -1021,8 +1028,7 @@ export function createAudio(extraRecordings, live, sounds) {
     if (!paused) tick()
   }
 
-  // force, from 0 to 1, is for recorded sounds: a pad's push is a smaller boost.
-  function cue(key, pan = 0, force = 1) {
+  function cue(key, pan = 0) {
     const custom = live && has(live.cues, key) && live.cues[key]
     if (disposed || !ctx || !sfx || (!custom && !has(spacing, key))) return
     const menu = key === 'nav' || key === 'select'
@@ -1034,26 +1040,29 @@ export function createAudio(extraRecordings, live, sounds) {
     lastCue.set(key, t)
     const finish = key === 'win' || key === 'finish'
     if (finish) stopEngine()
-    if (finish || key === 'go' || key === 'lap') {
+    // A pause silences the race, not its menu.
+    let bus = menu ? sfxBus : raceBus
+    const side = clamp(pan, -1), played = !custom && sounds?.cue(ctx, bus, key, side)
+    if (finish || key === 'go' || key === 'lap' || key === 'lastlap') {
+      // The music makes room. A recorded fanfare is longer than a coded one, and so is the bell of the last lap.
+      const room = played && key === 'win' ? 1.9 : finish ? 1.15 : played && key === 'lastlap' ? .8 : .35
       duck.gain.cancelScheduledValues(t)
       chase(duck.gain, finish ? .34 : .69, t, .026)
-      chase(duck.gain, 1, t + (finish ? 1.15 : .35), .18)
+      chase(duck.gain, 1, t + room, .18)
     }
-    const side = clamp(pan, -1)
-    if (!custom && sounds?.cue(ctx, raceBus, key, side, clamp(force))) return
-    let bus = menu ? sfxBus : raceBus
+    if (played) return
     if (finish) {
       // The fanfare comes with a crowd of its own.
       bus = ctx.createGain()
       bus.gain.value = .69
       bus.connect(raceBus)
     }
-    effect(ctx, bank, bus, key, side, custom)
+    effect(ctx, bank, bus, borrows[key] ?? key, side, custom)
   }
 
   function update(dt, data) {
     if (!ctx || disposed || paused || !sfx || !data || ctx.state !== 'running') return
-    // The recorded engine takes over as soon as its loops are there.
+    // The engine made of files takes over as soon as its loops are there.
     if (engine && sounds?.running() && engine.ship !== (data.ship ?? 0)) stopEngine()
     if (!engine) {
       engine = sounds?.engine(ctx, raceBus, data.ship ?? 0) ?? thrusters(ctx, bank, raceBus)

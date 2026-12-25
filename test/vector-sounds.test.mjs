@@ -1,7 +1,8 @@
-// The recorded sounds: the files and where they come from, which take plays when, and an engine that
-// never hands the browser a bad number. How loud each one is was set with a meter and by ear, not here.
+// The sounds that are files: where they come from, which take plays when, and an engine that never hands
+// the browser a bad number. How loud each one is was set with a meter and by ear, not here.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {createAudio} from '../vector-tide/audio.mjs'
 import {createSounds,recordedCues,recordedFiles} from '../vector-tide/sounds.mjs'
@@ -73,34 +74,41 @@ function served(t,missing=[]){
 }
 const cycle=(...values)=>{let i=0;return()=>values[i++%values.length]}
 
-test('every sound the game plays is there, in the public domain and light to load',()=>{
+test('every sound the game plays is there, says what is in it and is light to load',()=>{
   const files=readdirSync(folder),origin=readFileSync(new URL('foley.json',folder),'utf8'),sources=JSON.parse(origin)
-  assert.deepEqual(files.filter(f=>f.endsWith('.mp3')).sort(),recordedFiles.map(name=>name+'.mp3').sort())
+  const mine=recordedFiles.map(name=>name+'.mp3').sort()
+  assert.deepEqual(files.filter(f=>f.endsWith('.mp3')).sort(),mine)
   assert.deepEqual(files.filter(f=>!f.endsWith('.mp3')),['foley.json'])
-  assert.deepEqual(Object.keys(sources).sort(),recordedFiles.map(name=>name+'.mp3').sort())
-  const pages=[]
-  const visit=part=>{
-    assert.match(part.licence,/^CC0/)
-    if(part.page)pages.push(part.page)
-    assert.ok(part.page||part.layers?.length,'a layer without a source')
-    for(const layer of part.layers||[])visit(layer)
+  assert.deepEqual(Object.keys(sources).sort(),mine)
+  for(const [file,{about,layers,licence,sha256}] of Object.entries(sources)){
+    assert.ok(about&&layers.length,file+' without a source')
+    assert.equal(createHash('sha256').update(readFileSync(new URL(file,folder))).digest('hex'),sha256,file+' is not the file that was listed')
+    // A layer is a recording in the public domain, with its maker and its page, or it was generated for this game.
+    for(const layer of layers){
+      if(layer.page)assert.ok(layer.page.startsWith('https://freesound.org/')&&layer.by&&/^CC0/.test(layer.licence),file)
+      else assert.ok(layer['made with']==='Codex Sound (OpenAI)'&&/^\w[\w/.-]+\.wav$/.test(layer.take)&&/^[0-9a-f]{64}$/.test(layer.sha256)&&/^Generated for this game/.test(layer.licence),file)
+    }
+    // Only what is public domain in all its layers may say so.
+    assert.equal(/^CC0/.test(licence),layers.every(layer=>layer.page),file)
   }
-  for(const part of Object.values(sources))visit(part)
-  assert.ok(pages.length>=recordedFiles.length&&pages.every(page=>page.startsWith('https://freesound.org/')))
-  assert.ok(!/\/Users\/|\/home\/|\w@[a-z]/i.test(origin),'foley.json tells where it was made')
-  assert.ok(files.reduce((sum,f)=>sum+statSync(new URL(f,folder)).size,0)<900e3)
+  assert.ok(!/\/Users\/|\/home\/|\w@[a-z]|openai\.com|task|sig=/i.test(origin),'foley.json tells where it was made')
+  assert.ok(files.reduce((sum,f)=>sum+statSync(new URL(f,folder)).size,0)<1150e3)
 })
 
-test('a cue stays coded until its recording has arrived, and for good when it never does',async t=>{
-  const asked=served(t,['boost','motor']),ctx=studio(),sounds=createSounds()
+test('a cue stays coded until its file has arrived, and for good when it never does',async t=>{
+  const asked=served(t,['ripple','crystals','boost-1','cruise']),ctx=studio(),sounds=createSounds()
   for(const key of Object.keys(recordedCues))assert.equal(sounds.cue(ctx,ctx.createGain(),key),false)
   assert.equal(sounds.engine(ctx,ctx.createGain()),null)
   assert.equal(ctx.sources.length,0)
   await Promise.all([sounds.load(ctx),sounds.load(ctx)])
   assert.deepEqual(asked.sort(),[...recordedFiles].sort(),'each file is asked for once')
-  assert.equal(sounds.cue(ctx,ctx.createGain(),'boost'),false)
+  assert.equal(sounds.cue(ctx,ctx.createGain(),'pulse'),false)
   assert.equal(sounds.cue(ctx,ctx.createGain(),'shield'),true)
-  // Without its motor the engine would lose its voice, so the coded one keeps running.
+  // Each crystal waits for its own file, but one take of two will do.
+  assert.equal(sounds.cue(ctx,ctx.createGain(),'crystal1'),true)
+  assert.equal(sounds.cue(ctx,ctx.createGain(),'crystal3'),false)
+  for(let i=0;i<4;i++){assert.equal(sounds.cue(ctx,ctx.createGain(),'boost'),true);assert.equal(ctx.sources.at(-1).buffer.name,'boost-2')}
+  // With one loop missing the engine would lose its voice on the way up, so the coded one keeps running.
   assert.equal(sounds.running(),false);assert.equal(sounds.engine(ctx,ctx.createGain()),null)
 })
 
@@ -108,7 +116,7 @@ test('nothing breaks without a network',async t=>{
   served(t,true)
   const ctx=studio(),sounds=createSounds()
   await sounds.load(ctx)
-  for(const key of [...Object.keys(recordedCues),'count','toString'])assert.equal(sounds.cue(ctx,ctx.createGain(),key),false)
+  for(const key of [...Object.keys(recordedCues),'gate','toString'])assert.equal(sounds.cue(ctx,ctx.createGain(),key),false)
   assert.equal(sounds.engine(ctx,ctx.createGain()),null)
 })
 
@@ -116,7 +124,7 @@ test('hits come in different takes, never the same one twice running',async t=>{
   served(t)
   const ctx=studio(),sounds=createSounds()
   await sounds.load(ctx)
-  for(const key of ['bump','scrape','overtake']){
+  for(const key of ['bump','scrape','overtake','boost','blocked','ring','nav']){
     const takes=recordedCues[key][0].takes,heard=[]
     for(let i=0;i<80;i++){
       assert.equal(sounds.cue(ctx,ctx.createGain(),key),true)
@@ -128,18 +136,61 @@ test('hits come in different takes, never the same one twice running',async t=>{
   }
 })
 
-test('signals keep their notes, and the crowd joins in with them',async t=>{
+test('what rings keeps its note, the crystals climb, and two files play along with their coded cue',async t=>{
   served(t)
   const ctx=studio(),sounds=createSounds()
   await sounds.load(ctx)
   const plays=key=>{const n=ctx.sources.length,took=sounds.cue(ctx,ctx.createGain(),key);return [took,ctx.sources.slice(n).map(s=>s.buffer.name)]}
-  for(const key of ['count','lap','crystal1','pickup','ready','nav'])assert.deepEqual(plays(key),[false,[]])
-  assert.deepEqual(plays('go'),[false,['roar']])
   assert.deepEqual(plays('finish'),[false,['cheer']])
-  assert.deepEqual(plays('win'),[false,['cheer','fireworks']])
+  assert.deepEqual(plays('pickup'),[false,['item']])
+  assert.deepEqual(plays('win'),[true,['win']])
   assert.deepEqual(plays('hit'),[true,['zapped']])
   // The silence an encoder leaves in front of a hit is skipped.
   assert.ok(Math.abs(ctx.sources.at(-1).offset-.1)<.01)
+  for(let i=0;i<8;i++)for(const key of ['select','count','go','lap','lastlap','ready','win','past','future','postmark']){
+    plays(key);const source=ctx.sources.at(-1)
+    assert.equal(source.playbackRate.value,1,key);source.onended()
+  }
+  // The second is three semitones higher. The third, two more, is in a file of its own: with it all three ring.
+  const steps=['crystal1','crystal2','crystal3'].map(key=>{
+    const [,files]=plays(key);return [...files,Math.round(12*Math.log2(ctx.sources.at(-1).playbackRate.value)*1000)/1000]
+  })
+  assert.deepEqual(steps,[['crystal',0],['crystal',3],['crystals',0]])
+})
+
+test('every cue has a coded version for the time before its file is there; only being overtaken stays silent',t=>{
+  const ctx=Object.assign(studio(),{state:'running',destination:{},resume:async()=>{}})
+  globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
+  const audio=createAudio();audio.volumes(0,.7);audio.unlock()
+  // A launch strip and the end of a slide have no file at all.
+  assert.ok(!('pad' in recordedCues)&&!('drift' in recordedCues))
+  for(const key of [...Object.keys(recordedCues),'pad','drift']){
+    ctx.currentTime+=3
+    const before=ctx.sources.length;audio.cue(key)
+    assert.equal(ctx.sources.length>before,key!=='passed',key)
+  }
+  audio.dispose()
+})
+
+test('a pause silences the race, and its menu still answers',async t=>{
+  served(t)
+  const ctx=Object.assign(studio(),{state:'running',destination:{},resume:async()=>{}})
+  globalThis.AudioContext=function(){return ctx};t.after(()=>{delete globalThis.AudioContext})
+  const sounds=createSounds(),audio=createAudio(undefined,undefined,sounds)
+  audio.volumes(0,.7);audio.unlock()
+  while(!sounds.running())await new Promise(setImmediate)
+  // The way of a sound to the speakers, as far as it is open.
+  const open=node=>node===ctx.destination||(!node.gain||node.gain.value>0)&&(node.to??[]).some(open)
+  audio.cue('bump');const race=ctx.sources.at(-1);assert.ok(open(race))
+  audio.pause(true);assert.ok(!open(race))
+  ctx.currentTime+=1
+  const before=ctx.sources.length;audio.cue('bump');assert.equal(ctx.sources.length,before)
+  for(const [key,file] of [['nav',/^tap-/],['select',/^choose$/]]){
+    audio.cue(key);const source=ctx.sources.at(-1)
+    assert.match(source.buffer.name,file);assert.ok(open(source),key)
+  }
+  assert.equal(ctx.sources.length,before+2)
+  audio.dispose()
 })
 
 test('a crowded moment has a limit, and frees its places again',async t=>{
@@ -153,7 +204,7 @@ test('a crowded moment has a limit, and frees its places again',async t=>{
   assert.equal(ctx.sources.length,17)
 })
 
-test('whoever I pass stays on their side, and a small push is higher and softer than a big one',async t=>{
+test('whoever I pass stays on their side',async t=>{
   served(t)
   const ctx=studio(),sounds=createSounds(()=>.5)
   await sounds.load(ctx)
@@ -162,9 +213,6 @@ test('whoever I pass stays on their side, and a small push is higher and softer 
     const pan=ctx.nodes.filter(n=>n.kind==='pan').at(-1).pan
     assert.ok(pan.moves.length===3&&pan.moves.every(([x])=>Math.sign(x)===Math.sign(side)&&Math.abs(x)<=1))
   }
-  const push=force=>{sounds.cue(ctx,ctx.createGain(),'boost',0,force);const s=ctx.sources.at(-1);return [s.playbackRate.value,s.to[0].gain.value]}
-  const [highPitch,soft]=push(.55),[pitch,loud]=push(1)
-  assert.ok(highPitch>pitch*1.05&&soft<loud*.8);assert.equal(pitch,1)
 })
 
 test('the engine follows the craft and survives whatever the race reports',async t=>{
@@ -178,7 +226,7 @@ test('the engine follows the craft and survives whatever the race reports',async
     assert.equal(engine.ship,ship)
     assert.ok(mine.length>=5&&mine.every(s=>s.loop&&s.started!=null))
     // The motor is the voice of the speed: its note must rise with it, by more than an octave.
-    const motor=mine.find(s=>s.buffer.length===mine[2].buffer.length&&s===mine[2]).playbackRate
+    const loop=name=>mine[recordedFiles.indexOf(name)],motor=loop('motor').playbackRate
     let time=1,last=0
     const drive=(data,seconds=.05)=>{time+=seconds;engine.update(time,seconds,data)}
     drive({speed:0});const idle=motor.value
@@ -193,6 +241,22 @@ test('the engine follows the craft and survives whatever the race reports',async
     engine.stop(time);assert.ok(mine.every(s=>s.stopped>time))
   }
   assert.equal(new Set(pitches.map(p=>p.toFixed(3))).size,8,'every ship has a voice of its own')
+})
+
+test('the motor sings while the craft gains speed, and lets the ear rest at a steady one',async t=>{
+  served(t)
+  const ctx=studio(),sounds=createSounds()
+  await sounds.load(ctx)
+  const engine=sounds.engine(ctx,ctx.createGain()),loud=name=>ctx.sources[recordedFiles.indexOf(name)].to[0].gain.value
+  let time=1
+  const drive=(seconds,speed,more)=>{for(let t=0;t<seconds;t+=.05){time+=.05;engine.update(time,.05,{speed:speed(t),...more})}}
+  drive(4,t=>.2+.2*t)
+  const work=[loud('motor'),loud('top')]
+  drive(12,()=>1)
+  const rest=[loud('motor'),loud('top')]
+  assert.ok(rest[0]<work[0]*.5&&rest[1]<work[1]*.05,`${work} then ${rest}`)
+  // A boost brings it back at once, with a roar under it.
+  drive(.1,()=>1,{boost:1});assert.ok(loud('top')>work[1]*.8&&loud('thrust')>.1)
 })
 
 test('a call that comes in cuts everything off, and nothing of it is heard when the sound returns',async t=>{

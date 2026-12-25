@@ -727,19 +727,17 @@ function cue(key,v){
  if(key==='finish')return;
  if(key==='gate'){
   const r=race.relay;
-  if(v)audio.cue('crystal'+(1+(r.streak-1)%3));
-  else audio.cue('nav');
+  audio.cue(!v?'miss':v===2?'centre':'ring');
   const text=!v?'Miss':v===2?'Centre +25':'Lit +15';
   showBanner(text+(r.streak>=3?' · '+r.streak+' in a row':''),.75,v===2?'#ffe47d':v?'#83fff1':'#ffc2c4');
   return;
  }
- // A pad and a slide push less than half the tank does.
- if(key==='pad'||key==='drift')audio.cue('boost',0,key==='pad'?.7:.55);
- else if(key==='spark'){
+ if(key==='spark'){
   crystal=race.time-lastCrystal<1.5?(crystal+1)%3:0;
   lastCrystal=race.time;audio.cue('crystal'+(crystal+1));
  }
- else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:key==='bump'?beside()*.7:key==='overtake'?beside():0);
+ else if(key==='lap')audio.cue(v===race.laps?'lastlap':'lap');
+ else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:key==='bump'?beside()*.7:key==='overtake'||key==='passed'?beside():0);
  switch(key){
   case 'use':{
    const {key,hits}=race.me.lastUse;
@@ -1043,7 +1041,7 @@ async function act(id,tap){
   case 'stamp':
    if(current!=='lookout')break;
    if(!pip.stamp(vis,tap)){notify('Wait for a clear view of Pip');break}
-   audio.cue('win');
+   audio.cue('postmark');
    screen('lookout',pip.caption());draw(0);break;
   case 'another':{const next=pip.next();if(next<0)album();else lookout(next);break}
   case 'skip':album();break;
@@ -1104,7 +1102,7 @@ $('guide').addEventListener('click',e=>{
 $('world').addEventListener('click',e=>{
  if(current!=='watch')return;
  const stamp=story?null:pip.onTour(vis,e);
- if(stamp){audio.cue('win');notify(stamp)}
+ if(stamp){audio.cue('postmark');notify(stamp)}
  else act('clean');
 });
 menu.addEventListener('click',e=>{

@@ -1,1273 +1,916 @@
 {
- "turbine.mp3": {
-  "source": "mix",
+ "tap-1.mp3": {
+  "about": "a fingertip on cool glass",
   "layers": [
    {
-    "file": "turbine.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "turbine.wav",
-      "as": "",
-      "source": "recording",
-      "title": "Plane Loop.flac",
-      "by": "qubodup",
-      "page": "https://freesound.org/s/184723/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "note": "cut from a US government video, which is public domain"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/glass-tap-row-2.wav",
+    "sha256": "a6623f63a577e59d14974815166facb63e4a96002c3eb0ea035e60020b7354ef",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "c02a54fe4c6d0a450bcb06396497c324e7555fc98504b9d66d8a1d8ef6bfb3c7"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "4240d1b7ed7b3f88461715b51663f1ea1f05b733adbe42faee29d38b0e7f57bb"
  },
- "motor.mp3": {
-  "source": "mix",
+ "tap-2.mp3": {
+  "about": "a fingertip on cool glass",
   "layers": [
    {
-    "file": "motor.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "motor.wav",
-      "as": "",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "turned-motor.wav",
-        "as": "@0:0%-100",
-        "source": "mix",
-        "layers": [
-         {
-          "file": "whole-154783.wav",
-          "as": "@0:0%-100",
-          "source": "recording",
-          "title": "Vacuum Turning On and Running.wav",
-          "by": "jpkweli",
-          "page": "https://freesound.org/s/154783/",
-          "via": "FSD50K",
-          "copy": "Opus copy, mono",
-          "licence": "CC0, by its uploader's word: any use, no credit needed"
-         }
-        ],
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/glass-tap-row-2.wav",
+    "sha256": "a6623f63a577e59d14974815166facb63e4a96002c3eb0ea035e60020b7354ef",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "5f97f8b9ffd28b12612a9bd3bf3e0fa6c700b0cdf77bfdaff5f104452c5e1302"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "252d6bf68374a820fd259c8fdb0d6ec44f6a5f3ffb0ec30480d529ced02dd3e1"
  },
- "wind.mp3": {
-  "source": "mix",
+ "choose.mp3": {
+  "about": "a tap, and the glass answers",
   "layers": [
    {
-    "file": "wind.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "wind.wav",
-      "as": "",
-      "source": "recording",
-      "title": "Jet Plane Wind Noise Loop of a KC-135 Stratotanker 1.flac",
-      "by": "qubodup",
-      "page": "https://freesound.org/s/162417/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "note": "cut from a US government video, which is public domain"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/glass-tap-row-2.wav",
+    "sha256": "a6623f63a577e59d14974815166facb63e4a96002c3eb0ea035e60020b7354ef",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/glass-choose-3.wav",
+    "sha256": "f51e04ac981bd9430cda08580f80de6a0db41603f175f1767440f510c957cb7d",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "f418215a386c0d221f19ad6699b9bab3a22995f11b17fd65ad4637852123515b"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "0f03d8359089702102798fd65a8cd3be8faaf7f48d687fe9139f6c8d2dc62c83"
  },
- "burn.mp3": {
-  "source": "mix",
+ "light.mp3": {
+  "about": "one of the three start lights comes on",
   "layers": [
    {
-    "file": "burn.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "roaring.wav",
-      "as": "",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "turned-roaring.wav",
-        "as": "@0:0%-100",
-        "source": "mix",
-        "layers": [
-         {
-          "file": "whole-219466.wav",
-          "as": "@0:0%-100",
-          "source": "recording",
-          "title": "Jet Takeoff 1.WAV",
-          "by": "bigpickle51",
-          "page": "https://freesound.org/s/219466/",
-          "via": "FSD50K",
-          "copy": "Opus copy, mono",
-          "licence": "CC0, by its uploader's word: any use, no credit needed"
-         }
-        ],
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/start-light-row-2.wav",
+    "sha256": "7a92bd90167f49bd91109daf1388c7a108ba5b417e386274f16fca88364973b9",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "ride/lamp-1.wav",
+    "sha256": "f07adef7b6e2d66b52de3c2e5087ef2f28f7a8b9559aa52403f72e726c819a02",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "f2804047ccf3520ce851fc04300e41902bdf1a96ecd4161613ae1fd7dd1a11e8"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "3cf53c3607d0915e9a4c712dff8f44713d407a0be42df2af9d6636ca331a5c70"
  },
- "crowd.mp3": {
-  "source": "mix",
+ "go.mp3": {
+  "about": "a horn, everything lets go at once, and the stands erupt",
   "layers": [
    {
-    "file": "crowd.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "crowd.wav",
-      "as": "",
-      "source": "recording",
-      "title": "Crowd Noise 1.wav",
-      "by": "iamazerrad",
-      "page": "https://freesound.org/s/274349/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/go-horn-3.wav",
+    "sha256": "421aa99ed2a7b0ac18eef009683c5c7941db485ae333cd84def748b187e0b58d",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/go-launch-4.wav",
+    "sha256": "d7d6e4f02e6e4b7447d1cc36352a2bd2d173e44c0e96b586cc5bde51f6c941f3",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/crowd-erupts-1.wav",
+    "sha256": "581e562e57b7552f6822f4a50e7d0028a81247177ca1b4dd10c0ccb59646ce25",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "88a4ebc49beee1fa64cd920275fc8cbedef79f67b44e9cd493c63856ce56e7b8"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "9e606ac622114f27a5051767a8a1526563139157d7641461d9777f38e7e12cb8"
  },
- "boost.mp3": {
-  "source": "mix",
+ "lap.mp3": {
+  "about": "through a gate of air and glass",
   "layers": [
    {
-    "file": "boost.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "boost.wav",
-      "as": "",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "flame-one.wav",
-        "as": "@0:0%130",
-        "source": "recording",
-        "title": "Flames 3",
-        "by": "shastrocks",
-        "page": "https://freesound.org/s/182121/",
-        "via": "FSD50K",
-        "copy": "Opus copy, mono",
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       },
-       {
-        "file": "kick.wav",
-        "as": "@0:-3%80",
-        "source": "recording",
-        "title": "VSH-45-fist-kick-short.wav",
-        "by": "newagesoup",
-        "page": "https://freesound.org/s/369089/",
-        "via": "FSD50K",
-        "copy": "Opus copy, mono",
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       },
-       {
-        "file": "boom.wav",
-        "as": "@0:-5%130",
-        "source": "recording",
-        "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
-        "by": "misosound",
-        "page": "https://freesound.org/s/251759/",
-        "via": "FSD50K",
-        "copy": "Opus copy, mono",
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       },
-       {
-        "file": "vac-stop.wav",
-        "as": "@0.0:-11%-760",
-        "source": "recording",
-        "title": "Turning off a vacuum cleaner OWI.wav",
-        "by": "DavidFrbr",
-        "page": "https://freesound.org/s/327511/",
-        "via": "FSD50K",
-        "copy": "Opus copy, mono",
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       },
-       {
-        "file": "car-pass.wav",
-        "as": "@0.05:-2%-360",
-        "source": "recording",
-        "title": "MERCEDES passing fast.wav",
-        "by": "addiofbaddi",
-        "page": "https://freesound.org/s/241722/",
-        "via": "FSD50K",
-        "copy": "Opus copy, mono",
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/lap-gate-3.wav",
+    "sha256": "1fa4a9f26e0160d7c0d4b5a0977aa7fd6ebfe177e3e49de1028cd8ddbd03afb6",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "cc8f0ec0bf4c68d9e9833b95891148c119292b37829a23c3542590656bd9fc4a"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "1bac27a1a98f3ef501e4fd052009276f90eaf3c59e9bc728d1ca44a056d9bbd5"
  },
- "shield.mp3": {
-  "source": "mix",
+ "last-lap.mp3": {
+  "about": "three strikes on a bell, and the crowd rises: the last lap",
   "layers": [
    {
-    "file": "shield.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "buzz.wav",
-      "as": "@0:-3%-48",
-      "source": "recording",
-      "title": "Electricity 4",
-      "by": "PureAudioNinja",
-      "page": "https://freesound.org/s/341612/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "car-pass.wav",
-      "as": "@0:-5%-420",
-      "source": "recording",
-      "title": "MERCEDES passing fast.wav",
-      "by": "addiofbaddi",
-      "page": "https://freesound.org/s/241722/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "buzz.wav",
-      "as": "@.3:-8%50",
-      "source": "recording",
-      "title": "Electricity 4",
-      "by": "PureAudioNinja",
-      "page": "https://freesound.org/s/341612/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "armour.wav",
-      "as": "@.5:-3%95",
-      "source": "recording",
-      "title": "Metallic_Ringing_Clicks_Hits.wav",
-      "by": "mickyman5000",
-      "page": "https://freesound.org/s/340523/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@.5:-4%120",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "bowl.wav",
-      "as": "@.5:-7%120",
-      "source": "recording",
-      "title": "singing bowl - single strike 5",
-      "by": "s-light",
-      "page": "https://freesound.org/s/411487/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "chime.wav",
-      "as": "@.54:-15%100",
-      "source": "recording",
-      "title": "Windchime G3.wav",
-      "by": "beskhu",
-      "page": "https://freesound.org/s/273883/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/last-lap-2-r.wav",
+    "sha256": "7fadf57f191257c5b9cccc36623da805b47272c4127f58ac30da92d22cb6b9dc",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "ade7c34b23854c35e2dfc167953ac11ce260739c5783a20108a0235f2a9e30b2"
- },
- "block.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "block.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "bowl.wav",
-      "as": "@0:-1%180",
-      "source": "recording",
-      "title": "singing bowl - single strike 5",
-      "by": "s-light",
-      "page": "https://freesound.org/s/411487/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "skillet.wav",
-      "as": "@0:-6%120",
-      "source": "recording",
-      "title": "Skillet Hit",
-      "by": "tm1000",
-      "page": "https://freesound.org/s/161657/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@0:-5%110",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "weld1.wav",
-      "as": "@.01:-6%140",
-      "source": "recording",
-      "title": "Welding_Electric Sparks.wav",
-      "by": "weaveofkev",
-      "page": "https://freesound.org/s/396240/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "motor-stop.wav",
-      "as": "@.03:-11%-520",
-      "source": "recording",
-      "title": "Pneumatic drill - Atlas Copco lbv45 - Start growl 1",
-      "by": "ldezem",
-      "page": "https://freesound.org/s/386260/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "ef245d8e6d299458d2faec8f612cc88eafe43b8fd34ca17893b181cdd61bb3a9"
- },
- "ripple.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "ripple.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "swing.wav",
-      "as": "@0:-7%-170",
-      "source": "recording",
-      "title": "Clean Whoosh Sound",
-      "by": "qubodup",
-      "page": "https://freesound.org/s/60013/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "boom.wav",
-      "as": "@.09:0%95",
-      "source": "recording",
-      "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
-      "by": "misosound",
-      "page": "https://freesound.org/s/251759/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@.09:-2%80",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "car-pass.wav",
-      "as": "@.11:-3%420",
-      "source": "recording",
-      "title": "MERCEDES passing fast.wav",
-      "by": "addiofbaddi",
-      "page": "https://freesound.org/s/241722/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "gong-stones.wav",
-      "as": "@.1:-13%85",
-      "source": "recording",
-      "title": "Stones in a Gong",
-      "by": "LloydEvans09",
-      "page": "https://freesound.org/s/185825/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "e003dadea9c8d515c07bd40a68fe7dcdbd25913ab68b4419eea066a8d515cae6"
- },
- "zapped.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "zapped.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "snap.wav",
-      "as": "@0:4%150",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "turned-snap.wav",
-        "as": "@0:0%-100",
-        "source": "mix",
-        "layers": [
-         {
-          "file": "whole-332563.wav",
-          "as": "@0:0%-100",
-          "source": "recording",
-          "title": "buzzer.wav",
-          "by": "larasark",
-          "page": "https://freesound.org/s/332563/",
-          "via": "FSD50K",
-          "copy": "Opus copy, mono",
-          "licence": "CC0, by its uploader's word: any use, no credit needed"
-         }
-        ],
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@.05:0%52",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "boom.wav",
-      "as": "@.05:-4%80",
-      "source": "recording",
-      "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
-      "by": "misosound",
-      "page": "https://freesound.org/s/251759/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "weld1.wav",
-      "as": "@.05:-3%110",
-      "source": "recording",
-      "title": "Welding_Electric Sparks.wav",
-      "by": "weaveofkev",
-      "page": "https://freesound.org/s/396240/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "arc.wav",
-      "as": "@.12:-3%108",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "turned-arc.wav",
-        "as": "@0:0%-100",
-        "source": "mix",
-        "layers": [
-         {
-          "file": "whole-332563.wav",
-          "as": "@0:0%-100",
-          "source": "recording",
-          "title": "buzzer.wav",
-          "by": "larasark",
-          "page": "https://freesound.org/s/332563/",
-          "via": "FSD50K",
-          "copy": "Opus copy, mono",
-          "licence": "CC0, by its uploader's word: any use, no credit needed"
-         }
-        ],
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "13791698c23d4bbcb1c5199030781d77136797f68ddcbb41c0b9f959032453bd"
- },
- "tow.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "tow.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "metallic-barrel-hits-various-340496-06.wav",
-      "as": "@.1:-6%55",
-      "source": "recording",
-      "title": "Metallic_Barrel_Hits_Various.wav",
-      "by": "mickyman5000",
-      "page": "https://freesound.org/s/340496/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "part": "3.40-3.86s of metallic-barrel-hits-various-340496.wav"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@.1:-2%62",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "motor.wav",
-      "as": "@.14:-1%38",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "turned-motor.wav",
-        "as": "@0:0%-100",
-        "source": "mix",
-        "layers": [
-         {
-          "file": "whole-154783.wav",
-          "as": "@0:0%-100",
-          "source": "recording",
-          "title": "Vacuum Turning On and Running.wav",
-          "by": "jpkweli",
-          "page": "https://freesound.org/s/154783/",
-          "via": "FSD50K",
-          "copy": "Opus copy, mono",
-          "licence": "CC0, by its uploader's word: any use, no credit needed"
-         }
-        ],
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "arc.wav",
-      "as": "@.16:-14%30",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "turned-arc.wav",
-        "as": "@0:0%-100",
-        "source": "mix",
-        "layers": [
-         {
-          "file": "whole-332563.wav",
-          "as": "@0:0%-100",
-          "source": "recording",
-          "title": "buzzer.wav",
-          "by": "larasark",
-          "page": "https://freesound.org/s/332563/",
-          "via": "FSD50K",
-          "copy": "Opus copy, mono",
-          "licence": "CC0, by its uploader's word: any use, no credit needed"
-         }
-        ],
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "vac-stop.wav",
-      "as": "@0:-7%-200",
-      "source": "recording",
-      "title": "Turning off a vacuum cleaner OWI.wav",
-      "by": "DavidFrbr",
-      "page": "https://freesound.org/s/327511/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "rocket.wav",
-      "as": "@0:-5%-60",
-      "source": "recording",
-      "title": "Woosh_northern87",
-      "by": "northern87",
-      "page": "https://freesound.org/s/88532/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "7265b4235aa50e05f91bed2dbab9aa38e68780ca45ea53ca7feda446e155914c"
- },
- "knock-1.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "knock-1.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "metallic-barrel-hits-various-340496-01.wav",
-      "as": "@0:-3%76",
-      "source": "recording",
-      "title": "Metallic_Barrel_Hits_Various.wav",
-      "by": "mickyman5000",
-      "page": "https://freesound.org/s/340496/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "part": "0.49-0.99s of metallic-barrel-hits-various-340496.wav"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@0:0%58",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "buckle.wav",
-      "as": "@.015:-7%130",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "turned-buckle.wav",
-        "as": "@0:0%-100",
-        "source": "mix",
-        "layers": [
-         {
-          "file": "whole-346299.wav",
-          "as": "@0:0%-100",
-          "source": "recording",
-          "title": "Car Crash_EXT.wav",
-          "by": "PauliusI",
-          "page": "https://freesound.org/s/346299/",
-          "via": "FSD50K",
-          "copy": "Opus copy, mono",
-          "licence": "CC0, by its uploader's word: any use, no credit needed"
-         }
-        ],
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "a5ae1ed848225599eb6079745c8ad6690ccf1fc4306a71458d572301826e8b87"
- },
- "knock-2.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "knock-2.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "metallic-barrel-hits-various-340496-04.wav",
-      "as": "@0:0%90",
-      "source": "recording",
-      "title": "Metallic_Barrel_Hits_Various.wav",
-      "by": "mickyman5000",
-      "page": "https://freesound.org/s/340496/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "part": "2.17-2.69s of metallic-barrel-hits-various-340496.wav"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@0:-4%80",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "box-crash.wav",
-      "as": "@.01:-15%150",
-      "source": "recording",
-      "title": "box crash.mp3",
-      "by": "animationIsaac",
-      "page": "https://freesound.org/s/149899/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "a7ac503b2ae5a1ce5b0d00c81a69858f736e1233412766007e70767152b5da6e"
- },
- "knock-3.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "knock-3.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "metallic-barrel-hits-various-340496-06.wav",
-      "as": "@0:-5%62",
-      "source": "recording",
-      "title": "Metallic_Barrel_Hits_Various.wav",
-      "by": "mickyman5000",
-      "page": "https://freesound.org/s/340496/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "part": "3.40-3.86s of metallic-barrel-hits-various-340496.wav"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@0:0%50",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "boom.wav",
-      "as": "@0:-6%150",
-      "source": "recording",
-      "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
-      "by": "misosound",
-      "page": "https://freesound.org/s/251759/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "buckle.wav",
-      "as": "@.03:-9%165",
-      "source": "mix",
-      "layers": [
-       {
-        "file": "turned-buckle.wav",
-        "as": "@0:0%-100",
-        "source": "mix",
-        "layers": [
-         {
-          "file": "whole-346299.wav",
-          "as": "@0:0%-100",
-          "source": "recording",
-          "title": "Car Crash_EXT.wav",
-          "by": "PauliusI",
-          "page": "https://freesound.org/s/346299/",
-          "via": "FSD50K",
-          "copy": "Opus copy, mono",
-          "licence": "CC0, by its uploader's word: any use, no credit needed"
-         }
-        ],
-        "licence": "CC0, by its uploader's word: any use, no credit needed"
-       }
-      ],
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "85db8cd02a70a6b4e0bd1960304be9cc31da1fb22f1304e5af5363b40cf3d705"
- },
- "knock-4.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "knock-4.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "metallic-barrel-hits-various-340496-10.wav",
-      "as": "@0:0%88",
-      "source": "recording",
-      "title": "Metallic_Barrel_Hits_Various.wav",
-      "by": "mickyman5000",
-      "page": "https://freesound.org/s/340496/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "part": "6.52-7.00s of metallic-barrel-hits-various-340496.wav"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@0:-4%85",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "rock-drop.wav",
-      "as": "@.02:-13%140",
-      "source": "recording",
-      "title": "Rock drop.wav",
-      "by": "16coreyn",
-      "page": "https://freesound.org/s/381155/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "2684b7a92d14d9d99c7c450b4a56009c87f4e9afe2c0d237600b753e79249bf8"
- },
- "scrape-1.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "scrape-1.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "band.wav",
-      "as": "@0:0%64",
-      "source": "recording",
-      "title": "Bandsaw Cut.wav",
-      "by": "lmbubec",
-      "page": "https://freesound.org/s/119437/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "rock1.wav",
-      "as": "@0:-3%130",
-      "source": "recording",
-      "title": "RockScrape03.wav",
-      "by": "nickyg11p",
-      "page": "https://freesound.org/s/390858/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "weld2.wav",
-      "as": "@.02:0%112",
-      "source": "recording",
-      "title": "Welding_Electric Sparks.wav",
-      "by": "weaveofkev",
-      "page": "https://freesound.org/s/396240/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@0:-8%120",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "81a0a56e96ee1f113055890d8aff730ffa7cd0ee7812bc95170a280ab8c69b7e"
- },
- "scrape-2.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "scrape-2.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "grind2.wav",
-      "as": "@0:0%82",
-      "source": "recording",
-      "title": "Belt grinder - Arboga - Grinding steel light",
-      "by": "ldezem",
-      "page": "https://freesound.org/s/386135/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "rock2.wav",
-      "as": "@0:-4%150",
-      "source": "recording",
-      "title": "RockScrape03.wav",
-      "by": "nickyg11p",
-      "page": "https://freesound.org/s/390858/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "weld2.wav",
-      "as": "@.03:5%100",
-      "source": "recording",
-      "title": "Welding_Electric Sparks.wav",
-      "by": "weaveofkev",
-      "page": "https://freesound.org/s/396240/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@0:-8%130",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "e358e2ca07f6248ac482cb1dc20fa0f7a74a8742898705672d2ea8b036eaeb16"
- },
- "scrape-3.mp3": {
-  "source": "mix",
-  "layers": [
-   {
-    "file": "scrape-3.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "saw.wav",
-      "as": "@0:0%56",
-      "source": "recording",
-      "title": "circ_saw-03.wav",
-      "by": "kolczok",
-      "page": "https://freesound.org/s/198983/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "rock2.wav",
-      "as": "@.02:-4%120",
-      "source": "recording",
-      "title": "RockScrape03.wav",
-      "by": "nickyg11p",
-      "page": "https://freesound.org/s/390858/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "weld2.wav",
-      "as": "@.01:4%120",
-      "source": "recording",
-      "title": "Welding_Electric Sparks.wav",
-      "by": "weaveofkev",
-      "page": "https://freesound.org/s/396240/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "kick.wav",
-      "as": "@0:-8%110",
-      "source": "recording",
-      "title": "VSH-45-fist-kick-short.wav",
-      "by": "newagesoup",
-      "page": "https://freesound.org/s/369089/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
-   }
-  ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "699b2efa1f319915c6cf10a92b8807fde5f6601b836b6b0299c5028089d3ad9b"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "4bbb95307853df3de51eca3114200771e176e1c25fbf05e766f738b57345323f"
  },
  "pass-1.mp3": {
-  "source": "mix",
+  "about": "a rival's engine goes past",
   "layers": [
    {
-    "file": "pass-1.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "flyby.wav",
-      "as": "@0:0%350",
-      "source": "recording",
-      "title": "Jet Plane Flyby.flac",
-      "by": "qubodup",
-      "page": "https://freesound.org/s/189446/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "note": "cut from a US government video, which is public domain"
-     },
-     {
-      "file": "racer.wav",
-      "as": "@0:-6%120",
-      "source": "recording",
-      "title": "MSchFerr.aif",
-      "by": "Heigh-hoo",
-      "page": "https://freesound.org/s/14830/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/pass-by-row-4-r.wav",
+    "sha256": "d0d62b49b7ba581a35d98fdb720c588b90d6cdf68ef10723cf766b6704768a7a",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "1c2aab9afacd25bba2f7aa987ecc498e1f95630132cff653a9a21885ad9c84e2"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "347bf82758f8e679f048a85c19368cfe3328bc0dd8c1e7cb5f24748e818db612"
+ },
+ "pass-4.mp3": {
+  "about": "a rival's engine goes past",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/pass-by-row-2-r.wav",
+    "sha256": "7eb95d8d9e9430e680950b95ada1e4bfe9646c90f01d3ef43dca552e98cc24b0",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "75e99f2e73ff333b5db891340d335bc44e57a829ca4c73517e963ddbca621ff0"
  },
  "pass-2.mp3": {
-  "source": "mix",
+  "about": "a rival's engine goes past",
   "layers": [
    {
-    "file": "pass-2.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "flyby.wav",
-      "as": "@.1:0%290",
-      "source": "recording",
-      "title": "Jet Plane Flyby.flac",
-      "by": "qubodup",
-      "page": "https://freesound.org/s/189446/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed",
-      "note": "cut from a US government video, which is public domain"
-     },
-     {
-      "file": "racer.wav",
-      "as": "@0:-5%92",
-      "source": "recording",
-      "title": "MSchFerr.aif",
-      "by": "Heigh-hoo",
-      "page": "https://freesound.org/s/14830/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     },
-     {
-      "file": "takeoff.wav",
-      "as": "@0:-7%330",
-      "source": "recording",
-      "title": "F16 takeoff 2.WAV",
-      "by": "Sandermotions",
-      "page": "https://freesound.org/s/276291/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/pass-by-row-4-r.wav",
+    "sha256": "d0d62b49b7ba581a35d98fdb720c588b90d6cdf68ef10723cf766b6704768a7a",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "8a6530a0c9a2169fc3b3d187c4e66fb0d94783dea160fbd848d4365f396a2d1e"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "b2ca41ab3f16bf645622bfd73058a511758a30d61abd1a9c5ce66d2dae82c2a7"
  },
- "roar.mp3": {
-  "source": "mix",
+ "pass-5.mp3": {
+  "about": "a rival's engine goes past",
   "layers": [
    {
-    "file": "roar.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "roar.wav",
-      "as": "",
-      "source": "recording",
-      "title": "RoaringCrowd.wav",
-      "by": "benfree",
-      "page": "https://freesound.org/s/130568/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/pass-by-row-2-r.wav",
+    "sha256": "7eb95d8d9e9430e680950b95ada1e4bfe9646c90f01d3ef43dca552e98cc24b0",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "d2b9d6a8417067f2a4780d72cb3fa0187392e445b4ad875a4d5430a1a25dea37"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "9a9451dbafb026fa7d9e012373dd582644da0617d208038634cf10abe18ea0e7"
+ },
+ "pass-3.mp3": {
+  "about": "a rival's engine goes past",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/pass-by-row-4-r.wav",
+    "sha256": "d0d62b49b7ba581a35d98fdb720c588b90d6cdf68ef10723cf766b6704768a7a",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "bb247bae9d53a0327e1ae545f3448eb0b94b884f710a3a7584dbc1af4f621bc1"
+ },
+ "pass-6.mp3": {
+  "about": "a rival's engine goes past",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/pass-by-row-2-r.wav",
+    "sha256": "7eb95d8d9e9430e680950b95ada1e4bfe9646c90f01d3ef43dca552e98cc24b0",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "abe30157417c95675adc137b38a175ae53c76260b0bde94a459f67e4036a0056"
+ },
+ "passed.mp3": {
+  "about": "a rival is beside me, and gone ahead",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/passed-3.wav",
+    "sha256": "56deaa837c0c41f4051c2a2d7a05c1d5ec670802bfe0696f870738a406569c2a",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "bcbb30d775a6ad5fd124698e604790adf83aaaacafae73ba6d5b8db04cc8c0d5"
+ },
+ "win.mp3": {
+  "about": "a fanfare, the whole crowd, and fireworks",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/fanfare-win-2.wav",
+    "sha256": "bace57b9b893b6b7055dc9299d637c3b3ed0343acea4c705aac0e15799e9f2cc",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/crowd-wins-2.wav",
+    "sha256": "4259e1a25eb602205a7cc1a463dc7edf792eeeaa953ef0c350098b4896694a92",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/fireworks-1-r.wav",
+    "sha256": "228affe32ee5adcd0098ded8594c76fa9e05949d0463e8c4995082f883740090",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "a390a8d9e92b9b17e7129801c89d7972d43995e01f24867e2b79437ac196110d"
+ },
+ "past.mp3": {
+  "about": "the air turns, a radio slides through its stations, and a street bell rings: 1964",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/time-back-3.wav",
+    "sha256": "b65defeaf256cc986d85cec20b87d8920023dd28c1801e2f2a0dfe92a8145475",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "fd3d2e62a4e12a08db73c8bd4be3d1affb26808aa31f29409664f66ae24953da"
+ },
+ "future.mp3": {
+  "about": "the air runs ahead and breaks open: 2164",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/time-forward-3.wav",
+    "sha256": "ee420c469eae7d3051969deba7d20154747b54657cbaec6602da1adfa071776c",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "144c699b8c1ae1019985efa202cbb1ac071cd0679fc7576e8fffc9427d5b0a58"
+ },
+ "postmark.mp3": {
+  "about": "a rubber stamp in the album, and glass that rings",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/postmark-3.wav",
+    "sha256": "24d4e53932c049c2fb5dbebbf2386258d74daec3db7764a91d04f65404c47b21",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/glass-choose-3.wav",
+    "sha256": "f51e04ac981bd9430cda08580f80de6a0db41603f175f1767440f510c957cb7d",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "6f5319edc393aa9b05e50c233ee4186ee0f06eeef02d9958379d466a7f540953"
+ },
+ "ring-1.mp3": {
+  "about": "a ring of light goes on",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/gate-lit-row-2.wav",
+    "sha256": "79cbad0d0993bc9344a93a045c0d5b13b51a80da8897db5e702c661edc957da4",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "1da71ded0dc8c32495a61456ad261c410429719e02d0b8cf23e6644c5e7848f7"
+ },
+ "ring-2.mp3": {
+  "about": "a ring of light goes on",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/gate-lit-row-2.wav",
+    "sha256": "79cbad0d0993bc9344a93a045c0d5b13b51a80da8897db5e702c661edc957da4",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "6a84095df2991e5349fd2e69b1ddcd39e781d8784cf53d8a71f5e91f7eea6339"
+ },
+ "ring-3.mp3": {
+  "about": "a ring of light goes on",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/gate-lit-row-2.wav",
+    "sha256": "79cbad0d0993bc9344a93a045c0d5b13b51a80da8897db5e702c661edc957da4",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "4808b71e4af5b3c5cfe63e54bc3553b529b18470bc90d6c505d213f0e3e8dfb8"
+ },
+ "ring-4.mp3": {
+  "about": "a ring of light goes on",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/gate-lit-row-2.wav",
+    "sha256": "79cbad0d0993bc9344a93a045c0d5b13b51a80da8897db5e702c661edc957da4",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "b9afb672f6b8329693b96608caade9fbb9c6a3722d27a25335a96eb3802ad321"
+ },
+ "ring-5.mp3": {
+  "about": "a ring of light goes on",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/gate-lit-row-2.wav",
+    "sha256": "79cbad0d0993bc9344a93a045c0d5b13b51a80da8897db5e702c661edc957da4",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "d5caebf8b1326a643c66d831a16d12aac8f3a1d24b33d49ee94c2422a9688db8"
+ },
+ "ring-6.mp3": {
+  "about": "a ring of light goes on",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/gate-lit-row-2.wav",
+    "sha256": "79cbad0d0993bc9344a93a045c0d5b13b51a80da8897db5e702c661edc957da4",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "0f6b011dbcc4ffaf4e2ea87c4d7b556e791c83ac5f1c822c226ef5ae6bd99d63"
+ },
+ "centre.mp3": {
+  "about": "right through the middle",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/gate-centre-row-2.wav",
+    "sha256": "dd52b88edb6b8d19c53d230f0c80a3b1e8d66abca472f9a22e515c64f7871db7",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "a69ccaa3e919285c081a5fd7881182aee12588141c0af78c340d3fa1ac1999f1"
+ },
+ "boost-1.mp3": {
+  "about": "a kick, and a turbine that lets go",
+  "layers": [
+   {
+    "title": "Flames 3",
+    "by": "shastrocks",
+    "page": "https://freesound.org/s/182121/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
+    "by": "misosound",
+    "page": "https://freesound.org/s/251759/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Turning off a vacuum cleaner OWI.wav",
+    "by": "DavidFrbr",
+    "page": "https://freesound.org/s/327511/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "MERCEDES passing fast.wav",
+    "by": "addiofbaddi",
+    "page": "https://freesound.org/s/241722/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/boost-5.wav",
+    "sha256": "deefe384f61aafc24bdb97c2d7b981ba135f4989d5eafd588b419da760a48c2f",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "c3a1b4d684b34826ecd4d1bf2e25d7edc7cba6c1bf7b8de29b683699e89db855"
+ },
+ "boost-2.mp3": {
+  "about": "a kick, and a turbine that lets go",
+  "layers": [
+   {
+    "title": "Flames 3",
+    "by": "shastrocks",
+    "page": "https://freesound.org/s/182121/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
+    "by": "misosound",
+    "page": "https://freesound.org/s/251759/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Turning off a vacuum cleaner OWI.wav",
+    "by": "DavidFrbr",
+    "page": "https://freesound.org/s/327511/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "MERCEDES passing fast.wav",
+    "by": "addiofbaddi",
+    "page": "https://freesound.org/s/241722/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/boost-5.wav",
+    "sha256": "deefe384f61aafc24bdb97c2d7b981ba135f4989d5eafd588b419da760a48c2f",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "92fb560310e7ccc8ae7220cea96103f24f950a0bbcca9de460ab1b2ed1de7bb8"
+ },
+ "ready.mp3": {
+  "about": "the tank locks full",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/ready-3-r.wav",
+    "sha256": "b06c15de2612a94f3adee7a71589d6e11dac425bdaeee40dd4716ad0019fd7ae",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "4990bd39041cf3da284cae8c40d2a31dfcee33a1ed34a45a634d7cb7e34bda7c"
+ },
+ "refill.mp3": {
+  "about": "the tank winds up",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "ride/charge-up-row-2.wav",
+    "sha256": "01b235dee0c72bb12bca70aeee7cdb20fabf52a4e301b7bd7399bd2bd6586e29",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "921da4c9663965d51a3fef3a4ed8be8b81fdbfc70433a32b700571ace4caf8f8"
+ },
+ "full.mp3": {
+  "about": "tok: no room for another",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/full-slot-row-2.wav",
+    "sha256": "1ab68923708a59cd05a7589a0a7688ce9d3b46a3518ffc5c1cdcf45c9aab60b7",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "58f251239a95d7e57283c5282180023fb615e3d825f51058b4a7e15d2c9d2ca3"
+ },
+ "crystal.mp3": {
+  "about": "a crystal is struck",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/crystal-1.wav",
+    "sha256": "e0bb43b6554030ee49badae633a2b7cbec02f8fe545dc1419be79a1405521d93",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "8760527adc5f43bbbc46208b965030592594ac62fec8b2894d19b0fd11fe8374"
+ },
+ "crystals.mp3": {
+  "about": "the third crystal, and all three ring",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/crystal-1.wav",
+    "sha256": "e0bb43b6554030ee49badae633a2b7cbec02f8fe545dc1419be79a1405521d93",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/crystal-full-1-r.wav",
+    "sha256": "3d625782e316e7c76c3a83120246748a74d7ffc9bc82857472fd2d2c3b4cf391",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "64ae6d02819d0702bc3be3c6e4157aed1e16a910a1f304b5bf32b6f1a1b0d29f"
+ },
+ "item.mp3": {
+  "about": "a box breaks",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "ride/take-1.wav",
+    "sha256": "9bec8ce7f08afb38434c7fed38223b585c1809aac203f5f3d6b7577523ffcb44",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "c706bd87b0e396dd60ee5b91255fb202b1624bab894249e2ee0b39af584a0edc"
+ },
+ "shield.mp3": {
+  "about": "a dome closes",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/dome-row-4-r.wav",
+    "sha256": "81c5ddfa0bd25ee01612cb72fccc64b756e32c64e2fbc594514ed7cb4fe82ec0",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "3cf124a7f643fee3012b93a42356049ae0f3854286ad50fc5f53813e11b59e67"
+ },
+ "block-1.mp3": {
+  "about": "it cracks against the dome and glitters off",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "ride/glance-row-4.wav",
+    "sha256": "d6581d0ca8acf8e2774be1fb686934f6b154394a5c58e32cf14c77797cc534b2",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "2c68684f5d53c4d0543bfdaaaea51dc45e214b8c1a03c99b38c4b82b87338c7e"
+ },
+ "block-2.mp3": {
+  "about": "it cracks against the dome and glitters off",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "ride/glance-row-4.wav",
+    "sha256": "d6581d0ca8acf8e2774be1fb686934f6b154394a5c58e32cf14c77797cc534b2",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "baea4eb13bdfd5afc17528e5ae015b5a2c63695ab392fc516dbfb887e253ca2c"
+ },
+ "zapped.mp3": {
+  "about": "the voltage goes",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/zapped-1.wav",
+    "sha256": "36b8dfef1f28342c8af09f559ecda083123db7f5b31fe2d328124eb19b05061d",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/zapped-row-4.wav",
+    "sha256": "1493480cc47b60850631e1172a6407a0c07c7dae2627c5ac20813796a2e9461a",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "ab05b9967b6718f8b5a80a20d7dc9d643ca84820f42dcb41033fe756fd85cb93"
+ },
+ "ripple.mp3": {
+  "about": "a wave spreads out and sags",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/ripple-3.wav",
+    "sha256": "49cd4c4a00c4609a8915d4b3ef2c687a44e663555141ad8859db55632be368ab",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/ripple-2-r.wav",
+    "sha256": "426cc8f22607f3cc09b8fcd09b461df8a0c10fe22673aacc7d6ef565593a3174",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "183a78af355ad89b9f8a0587c4f55fee233a7629aaeba9dfc79141e276c75b77"
+ },
+ "tow.mp3": {
+  "about": "a beam hooks on and pulls",
+  "layers": [
+   {
+    "title": "Metallic_Barrel_Hits_Various.wav",
+    "by": "mickyman5000",
+    "page": "https://freesound.org/s/340496/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Vacuum Turning On and Running.wav",
+    "by": "jpkweli",
+    "page": "https://freesound.org/s/154783/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "buzzer.wav",
+    "by": "larasark",
+    "page": "https://freesound.org/s/332563/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Turning off a vacuum cleaner OWI.wav",
+    "by": "DavidFrbr",
+    "page": "https://freesound.org/s/327511/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Woosh_northern87",
+    "by": "northern87",
+    "page": "https://freesound.org/s/88532/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/beam-3-r.wav",
+    "sha256": "70b05257dc68f5bb4c4151e6276db64b878d641cc0d68e2ee92097f5477bde54",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "af4c93d4af3a73c157681ebf5d63ac3f76ea1cb9da78fad5541aece195cab9c7"
+ },
+ "knock-1.mp3": {
+  "about": "two light hulls knock",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "ride/hulls-row-4.wav",
+    "sha256": "022821cb444da5fc2429096d984281258901098b101e35e7b4c6419b0c2c1668",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "7406aa2a8e41af68b9b7e052f0e470082f1f0925695811c1d34b776e22ca6825"
+ },
+ "knock-2.mp3": {
+  "about": "two light hulls knock",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "ride/hulls-row-4.wav",
+    "sha256": "022821cb444da5fc2429096d984281258901098b101e35e7b4c6419b0c2c1668",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "700e40aff5fecffbfb2a99daf1b370cb29aedc7ed3b9d3b9d740bf3d1c8530db"
+ },
+ "knock-3.mp3": {
+  "about": "two light hulls knock",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "ride/hulls-row-4.wav",
+    "sha256": "022821cb444da5fc2429096d984281258901098b101e35e7b4c6419b0c2c1668",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "05118ed9f7eab84d463fca4c1dcb627abee53f9b45bff696a5f09f52fbcef361"
+ },
+ "scrape-1.mp3": {
+  "about": "the hull along the wall",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/grind-1.wav",
+    "sha256": "088b995dce2e45e90e372f431f24c7b5d30024f9649f42e007aa9d1ae2cc2bd8",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "a96e50db565cddf3fc06d171861f7daba6e329120a9ea9e618cbbc274ea7e4d2"
+ },
+ "scrape-2.mp3": {
+  "about": "the hull along the wall",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/grind-1.wav",
+    "sha256": "088b995dce2e45e90e372f431f24c7b5d30024f9649f42e007aa9d1ae2cc2bd8",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "8b4e2e8db296a157939fe66f932287bcc1816f98e547b9a46ffa85759d6c5d57"
+ },
+ "scrape-3.mp3": {
+  "about": "the hull along the wall",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/grind-1.wav",
+    "sha256": "088b995dce2e45e90e372f431f24c7b5d30024f9649f42e007aa9d1ae2cc2bd8",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "energy/grind-3.wav",
+    "sha256": "32dd4880d2c80eedf74c362dd0f71e4ec3a0b4cf65a23f51953130bc037eb787",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "175d84f0850ba97f1289f8cc6891d1a65f5e28288380c5c8330a2416c6fb4ce2"
+ },
+ "idle.mp3": {
+  "about": "the craft floats",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "engine/idle-3-r.wav",
+    "sha256": "b97c38f3673a18391cfd27b37afda239c98f90f0b2889f17e541444e23e47cbd",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "7480ef503e4cd83e3911879379ca8fac42bfec841f63dc1c63bfaa995cf4f05b"
+ },
+ "cruise.mp3": {
+  "about": "it flies",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "engine/cruise-1.wav",
+    "sha256": "535eb542c2b3db45ea2a94bef42817428752bfda8a690b37a00c177c848e56ec",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "617220fe36be92ecdc9d1fd1252a29b93faaaa6cad53599f83f6355dee337758"
+ },
+ "fast.mp3": {
+  "about": "it is fast",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "engine/fast-1.wav",
+    "sha256": "248e84f87fff54f519fc5703648cfb204944a690a9bdac284a36afbc9795c82a",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "cc3a0c53cafa1ed22d1d22580e619d964d59edabc3e0881172ea813d481a21df"
+ },
+ "top.mp3": {
+  "about": "it works as hard as it can",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "engine/top-4.wav",
+    "sha256": "a4aec682fb70dbc6666d31f000bf6985dd84b3a7d9650ca34f2a2374b09c8918",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "147617db5ecee6709ffb44302a287ebde46e5190a50e797bb24dde28be8ab818"
+ },
+ "thrust.mp3": {
+  "about": "the roar of a boost",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "engine/burn-3.wav",
+    "sha256": "cd2b59dd4f35e8598949eaee2d7f9dfa087655bb4bd3b3af85cc64b92300a870",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "2be36d898dbb35d41f0ac311c59eb8f01e363a2b7d98b70aa1c9726dc1de06b2"
+ },
+ "air.mp3": {
+  "about": "the air it cuts through",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "engine/wind-2.wav",
+    "sha256": "812aae619ea296853833a45f085cc0d7379567d40833dc51dd4fb01824acd21d",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "750e19ea5d4c31f598a55e4cc8101d1f7f99d39c9aff5082a26c1074b50ad426"
+ },
+ "slide.mp3": {
+  "about": "torn air in a slide",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "engine/slide-2-r.wav",
+    "sha256": "8855fd7a15ba733417414e4bb16359bb302a0eef5161b6184a9227ee700c33c3",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "a97b268bcfabd0e54f6f4035d9009276320e959796fe336c972d957fea41eb0e"
+ },
+ "stands.mp3": {
+  "about": "the stands at the start line",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "race/crowd-loop-2-r.wav",
+    "sha256": "2c5295d23b47f0d6e2e1a83fdaa6ca3ac05aa493e956d61182ef2acf96560ece",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "f0a8da225e0cf56ed7f17066e6700e39e68c2746e96bd504527e571012d92b53"
  },
  "cheer.mp3": {
-  "source": "mix",
+  "about": "the crowd at the finish",
   "layers": [
    {
-    "file": "cheer.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "cheer.wav",
-      "as": "",
-      "source": "recording",
-      "title": "Medium crowd cheering 02",
-      "by": "misjoc",
-      "page": "https://freesound.org/s/400586/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
+    "title": "Medium crowd cheering 02",
+    "by": "misjoc",
+    "page": "https://freesound.org/s/400586/",
     "licence": "CC0, by its uploader's word: any use, no credit needed"
    }
   ],
   "licence": "CC0, by its uploader's word: any use, no credit needed",
   "sha256": "4aeb301b17e2723007ec97e4833987098b84f833dfc53be3bb3ea05a1da2ffa2"
  },
- "fireworks.mp3": {
-  "source": "mix",
+ "comet.mp3": {
+  "about": "the wildest boost: the one that every boost had before",
   "layers": [
    {
-    "file": "fireworks.wav",
-    "as": "",
-    "source": "mix",
-    "layers": [
-     {
-      "file": "fireworks-display.wav",
-      "as": "",
-      "source": "recording",
-      "title": "Firework Explosions Distance 1",
-      "by": "fridobeck",
-      "page": "https://freesound.org/s/212679/",
-      "via": "FSD50K",
-      "copy": "Opus copy, mono",
-      "licence": "CC0, by its uploader's word: any use, no credit needed"
-     }
-    ],
+    "title": "Flames 3",
+    "by": "shastrocks",
+    "page": "https://freesound.org/s/182121/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "VSH-45-fist-kick-short.wav",
+    "by": "newagesoup",
+    "page": "https://freesound.org/s/369089/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav",
+    "by": "misosound",
+    "page": "https://freesound.org/s/251759/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Turning off a vacuum cleaner OWI.wav",
+    "by": "DavidFrbr",
+    "page": "https://freesound.org/s/327511/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "MERCEDES passing fast.wav",
+    "by": "addiofbaddi",
+    "page": "https://freesound.org/s/241722/",
     "licence": "CC0, by its uploader's word: any use, no credit needed"
    }
   ],
   "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "a94979c07033f815c9217ee13ee3efba281d8a9fca22ef8b7f41c96c91f390e1"
+  "sha256": "cc8f0ec0bf4c68d9e9833b95891148c119292b37829a23c3542590656bd9fc4a"
+ },
+ "motor.mp3": {
+  "about": "the voltage of the motor",
+  "layers": [
+   {
+    "title": "Vacuum Turning On and Running.wav",
+    "by": "jpkweli",
+    "page": "https://freesound.org/s/154783/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "5f97f8b9ffd28b12612a9bd3bf3e0fa6c700b0cdf77bfdaff5f104452c5e1302"
  }
 }

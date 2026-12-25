@@ -1,28 +1,57 @@
-// Vector Tide • Recorded sounds. The engine, the boosts, the knocks and the crowd are recordings in the
-// public domain; sounds/foley.json says where each comes from and how it was cut and layered. audio.mjs
-// still has a coded version of every cue, for the seconds before a file has arrived and for a device that
-// cannot read one. Signals that carry a meaning by their notes (count, go, crystals, laps) stay coded, and
+// Vector Tide • Sounds that are files. Most were generated for this game with Codex Sound, some are recordings
+// in the public domain; sounds/foley.json says what is in each. audio.mjs still has a coded version of every
+// cue, for the seconds before a file has arrived and for a device that cannot read one, and plays two pushes
+// itself: heard inside a race, no recording of a launch strip or of the end of a slide beat the coded one.
 // Highway to Doom has a sound of its own.
 
-// takes: one of these at random, never the same twice running. level was set with a loudness meter: a little
-// above the coded cue, so it reads over the music, and what comes often stays below what comes seldom.
-// joins: it plays along with the coded cue instead of replacing it.
+// takes: one of these at random, never the same twice running. level was set with a loudness meter against the
+// music: what comes often stays below what comes seldom. vary: how far the pitch wanders, 0 for what rings.
+// semi: semitones above the file. joins: it plays along with the coded cue instead of replacing it.
+const rings = { vary: 0 }
 const cues = {
-  boost: [{ takes: ['boost'], level: .7 }],
-  shield: [{ takes: ['shield'], level: .52 }],
-  blocked: [{ takes: ['block'], level: .6 }],
-  hit: [{ takes: ['zapped'], level: .95 }],
-  pulse: [{ takes: ['ripple'], level: .6 }],
-  slip: [{ takes: ['tow'], level: .4 }],
-  bump: [{ takes: ['knock-1', 'knock-2', 'knock-3', 'knock-4'], level: .58, vary: .05 }],
-  scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .5, vary: .05 }],
-  overtake: [{ takes: ['pass-1', 'pass-2'], level: .56, passes: true }],
-  go: [{ takes: ['roar'], level: .32, joins: true }],
-  // First place gets the bigger crowd. Both stay well above the music and no longer bury it.
+  // Under a fingertip.
+  nav: [{ takes: ['tap-1', 'tap-2'], level: .45, vary: .015 }],
+  select: [{ takes: ['choose'], level: .24, ...rings }],
+  // The start, the laps and the rivals.
+  count: [{ takes: ['light'], level: .64, ...rings }],
+  go: [{ takes: ['go'], level: .88, ...rings }],
+  lap: [{ takes: ['lap'], level: .41, ...rings }],
+  lastlap: [{ takes: ['last-lap'], level: .68, ...rings }],
+  overtake: [{ takes: ['pass-1', 'pass-2', 'pass-3', 'pass-4', 'pass-5', 'pass-6'], level: .47, passes: true }],
+  passed: [{ takes: ['passed'], level: .37 }],
+  // The line. First place gets a fanfare, the bigger crowd and the fireworks.
   finish: [{ takes: ['cheer'], level: .42, joins: true }],
-  win: [{ takes: ['cheer'], level: .56, joins: true }, { takes: ['fireworks'], level: .44, delay: .6, joins: true }],
+  win: [{ takes: ['win'], level: 1.05, ...rings }],
+  // Through the clock, and a stamp in the album.
+  past: [{ takes: ['past'], level: .55, ...rings }],
+  future: [{ takes: ['future'], level: .55, ...rings }],
+  postmark: [{ takes: ['postmark'], level: .57, ...rings }],
+  // The rings of light in the relay.
+  ring: [{ takes: ['ring-1', 'ring-2', 'ring-3', 'ring-4', 'ring-5', 'ring-6'], level: .32, vary: .01 }],
+  centre: [{ takes: ['centre'], level: .29, ...rings }],
+  miss: [{ takes: ['full'], level: .31 }],
+  // A boost, the wildest boost, and what is in the tank.
+  boost: [{ takes: ['boost-1', 'boost-2'], level: .785 }],
+  comet: [{ takes: ['comet'], level: .7 }],
+  ready: [{ takes: ['ready'], level: .214, ...rings }],
+  refill: [{ takes: ['refill'], level: .376, vary: .015 }],
+  // Three crystals climb, and with the third they all ring.
+  crystal1: [{ takes: ['crystal'], level: .221, ...rings }],
+  crystal2: [{ takes: ['crystal'], level: .233, semi: 3, ...rings }],
+  crystal3: [{ takes: ['crystals'], level: .158, ...rings }],
+  // The coded chirp says that I have something, this that a box broke.
+  pickup: [{ takes: ['item'], level: .182, joins: true }],
+  held: [{ takes: ['full'], level: .39 }],
+  // Items and contact.
+  shield: [{ takes: ['shield'], level: .66, vary: .01 }],
+  blocked: [{ takes: ['block-1', 'block-2'], level: 1.07 }],
+  hit: [{ takes: ['zapped'], level: .72 }],
+  pulse: [{ takes: ['ripple'], level: .74 }],
+  slip: [{ takes: ['tow'], level: .37 }],
+  bump: [{ takes: ['knock-1', 'knock-2', 'knock-3'], level: .8, vary: .05 }],
+  scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .4, vary: .05 }],
 }
-const loops = ['turbine', 'motor', 'wind', 'burn', 'crowd']
+const loops = ['idle', 'cruise', 'fast', 'top', 'motor', 'thrust', 'air', 'slide', 'stands']
 const names = [...new Set([...loops, ...Object.values(cues).flat().flatMap(part => part.takes)])]
 const most = 12
 // The turbine of each hull, in the order of the pilots: the big jaw is slow and deep, the sugar cube quick.
@@ -140,18 +169,17 @@ export function createSounds(random = Math.random) {
   }
 
   // Plays what there is for this cue. True when nothing is left for the coded version to do.
-  // force: 0 to 1, a small boost sounds higher and softer than a big one.
-  function cue(ctx, out, key, pan = 0, force = 1) {
+  function cue(ctx, out, key, pan = 0) {
     if (!Object.hasOwn(cues, key)) return false
     const parts = cues[key]
     if (!parts.every(part => part.takes.some(name => ready.has(name)))) return false
-    for (const { takes, level, vary = .03, passes, delay = 0 } of parts) {
+    for (const { takes, level, vary = .03, semi = 0, passes } of parts) {
       if (playing.size >= most) break
-      const { buffer, at } = pick(takes), start = ctx.currentTime + .004 + delay
+      const { buffer, at } = pick(takes), start = ctx.currentTime + .004
       const source = ctx.createBufferSource(), volume = ctx.createGain()
       source.buffer = buffer
-      source.playbackRate.value = (1.3 - .3 * force) * (1 + vary * (2 * random() - 1))
-      volume.gain.value = level * (.4 + .6 * force) * (1 + .2 * (random() - .5))
+      source.playbackRate.value = 2 ** (semi / 12) * (1 + vary * (2 * random() - 1))
+      volume.gain.value = level * (1 + .2 * (random() - .5))
       let end = out
       if (ctx.createStereoPanner && (pan || passes)) {
         end = ctx.createStereoPanner()
@@ -175,9 +203,13 @@ export function createSounds(random = Math.random) {
   // While the context stands still nothing ever ends. Whoever cut the sounds off says so.
   const hush = () => playing.clear()
 
-  // The engine: a turbine, the same turbine an octave down for its weight, an electric motor whose note is
-  // the speed, the roar of a boost, and one stream of air that is wind, wall and skid through three filters.
-  // The stands at the start line murmur along with it. Null while the files are on their way.
+  // The engine. The voltage of the motor tells the speed: it climbs by an octave and a half from the grid to
+  // full speed and comes forward whenever the craft gains some. Under it lies a quieter body, handed from one
+  // loop to the next: the craft floats, it flies, it is fast. None of them is on its own at the far ends of its
+  // range, where it would sound sped up. While the craft gains speed, and for a few seconds after, a fourth loop
+  // works on top. Nobody wants to hear that for three laps, so it goes when there is nothing left to gain.
+  // Around it the roar of a boost, the air, the wall, the torn air of a slide, and the stands at the start line.
+  // Null while the files are on their way.
   function engine(ctx, out, ship = 0) {
     if (!has(...loops)) return null
     const hull = hulls[ship] ?? 1, sources = []
@@ -185,10 +217,9 @@ export function createSounds(random = Math.random) {
     let image = bus
     if (ctx.createStereoPanner) { image = ctx.createStereoPanner(); image.connect(bus) }
     const tone = filter(ctx, image, 'lowpass', 900, .5)
-    const jet = gain(ctx, tone, 0), weight = gain(ctx, filter(ctx, image, 'lowpass', 300, .6), 0)
-    const whine = gain(ctx, image, 0), roar = gain(ctx, image, 0)
-    const air = gain(ctx, image, 0), rail = gain(ctx, image, 0), skid = gain(ctx, image, 0)
-    const wind = filter(ctx, air, 'highpass', 700, .5), rush = filter(ctx, rail, 'bandpass', 140, 1.1), friction = filter(ctx, skid, 'bandpass', 1650, 1.6)
+    const hover = gain(ctx, tone, 0), flight = gain(ctx, tone, 0), race = gain(ctx, tone, 0), work = gain(ctx, tone, 0)
+    const volt = gain(ctx, image, 0), roar = gain(ctx, image, 0), air = gain(ctx, image, 0), rail = gain(ctx, image, 0), skid = gain(ctx, image, 0)
+    const wind = filter(ctx, air, 'highpass', 520, .5), rush = filter(ctx, rail, 'bandpass', 140, 1.1), friction = filter(ctx, skid, 'highpass', 500, .5)
     // The stands stand still: they do not lean with the craft.
     const stands = gain(ctx, bus, 0), people = filter(ctx, stands, 'lowpass', 1500, .4)
     const run = (name, ...to) => {
@@ -200,39 +231,49 @@ export function createSounds(random = Math.random) {
       sources.push(source)
       return source.playbackRate
     }
-    const turn = run('turbine', jet), heavy = run('turbine', weight), sing = run('motor', whine), thrust = run('burn', roar), stream = run('wind', wind, rush, friction)
-    run('crowd', people)
+    const idle = run('idle', hover), cruise = run('cruise', flight), fast = run('fast', race), top = run('top', work)
+    const motor = run('motor', volt), thrust = run('thrust', roar), stream = run('air', wind, rush), torn = run('slide', friction)
+    run('stands', people)
     const chase = (param, value, t, time = .05) => param.setTargetAtTime(value, t, time)
-    let before = -1, was = 0
+    // From one loop to the next at the same power: a quarter of a circle.
+    const turn = (x, from, to) => Math.PI / 2 * clamp((x - from) / (to - from))
+    let before = -1, was = 0, effort = 0
     return {
       ship,
       update(t, dt, data, level = 1) {
         if (t - before < .023) return
         const speed = clamp(data.speed), boost = clamp(data.boost), drift = clamp(data.drift), steer = clamp(data.steer, -1), near = clamp(data.near)
-        const load = before < 0 ? 0 : clamp((speed - was) * .65 / Math.max(t - before, clamp(dt)), -1)
+        const gap = Math.max(t - before, clamp(dt)), load = before < 0 ? 0 : clamp((speed - was) * .65 / gap, -1)
+        // How hard the motor works: at once when the craft gains speed, and it takes some seconds to calm down.
+        effort = before < 0 ? 0 : Math.max(clamp(8 * load), effort * Math.exp(-gap / 2.4))
         before = t
         was = speed
         const revs = speed * (.59 + .41 * speed), shake = Math.sin(t * 5.1) + .5 * Math.sin(t * 7.2)
-        const rate = hull * (.56 + .62 * revs + .17 * boost + .06 * load - .05 * drift) * (1 + .004 * shake)
-        chase(turn, rate, t, .07)
-        chase(heavy, rate * .5, t, .07)
-        chase(sing, hull * (.6 + 1.1 * revs + .35 * boost + .1 * load - .08 * drift) * (1 + .002 * shake), t, .09)
-        chase(thrust, hull * (.8 + .3 * boost + .1 * speed), t, .1)
-        chase(stream, .8 + .5 * speed, t, .1)
-        chase(tone.frequency, 650 + 3600 * revs + 3800 * boost, t, .06)
-        // The turbine stays under the music. What tells the driver something is on top: thrust, skid, wall.
-        chase(jet.gain, .052 + .083 * speed + .03 * boost, t)
-        chase(weight.gain, .155 + .155 * speed + .1 * boost, t)
-        // The motor sings while the craft gains speed and only hums while it holds it: nobody wants to hear
-        // one high note for three laps.
-        chase(whine.gain, .03 + .07 * speed + .4 * clamp(5 * load) + .08 * boost, t, .14)
-        chase(roar.gain, .4 * boost, t, boost ? .03 : .16)
-        chase(air.gain, .25 * revs + .16 * boost, t)
+        const wobble = 1 + .002 * shake, note = hull * (.8 + .76 * revs + .17 * boost + .06 * load - .05 * drift) * wobble
+        // The loops were made at different pitches. These factors bring them to the same note.
+        chase(idle, note * 1.02, t, .07)
+        chase(cruise, note, t, .07)
+        chase(fast, note * .94, t, .07)
+        chase(top, note * .73, t, .07)
+        chase(motor, hull * (.6 + 1.1 * revs + .35 * boost + .1 * load - .08 * drift) * wobble, t, .09)
+        chase(thrust, .84 + .2 * hull * (.6 + .4 * boost), t, .1)
+        chase(stream, .8 + .4 * speed, t, .1)
+        chase(torn, .85 + .25 * speed + .08 * Math.abs(steer), t, .06)
+        const first = turn(speed, .03, .3), second = turn(speed, .24, .8), body = .19 + .17 * speed + .04 * boost + .04 * effort
+        const sings = Math.max(.82 * boost, .9 * effort * Math.sin(turn(speed, .1, .5)))
+        chase(hover.gain, body * Math.cos(first), t)
+        chase(flight.gain, body * 1.1 * Math.sin(first) * Math.cos(second), t)
+        chase(race.gain, body * .85 * Math.sin(second) * Math.sqrt(1 - .8 * Math.max(boost, sings * sings)), t)
+        chase(work.gain, body * .85 * sings, t, boost ? .05 : .18)
+        chase(tone.frequency, 1300 + 3400 * revs + 4200 * boost + 1800 * effort, t, .06)
+        chase(volt.gain, .04 + .08 * speed + .24 * clamp(5 * load) + .06 * boost, t, .14)
+        chase(roar.gain, .13 * boost, t, boost ? .03 : .16)
+        chase(air.gain, .24 * revs + .08 * boost, t)
         // It has to come through the brass of a tune before the craft touches the wall.
-        chase(rail.gain, near * speed * (.75 + .4 * near), t)
+        chase(rail.gain, near * speed * (.58 + .32 * near), t)
         chase(rush.frequency, 158 + near * 334 + Math.abs(steer) * 132, t)
-        chase(skid.gain, drift * (.32 + speed * .69), t, .028)
-        chase(friction.frequency, 1030 + 1230 * speed + 610 * drift + 320 * steer, t)
+        chase(skid.gain, drift * (.1 + speed * .36), t, .028)
+        chase(friction.frequency, 420 + 500 * drift, t)
         const fans = clamp(data.crowd)
         chase(stands.gain, .24 * fans, t, .12)
         chase(people.frequency, 500 + 2600 * fans, t, .12)
