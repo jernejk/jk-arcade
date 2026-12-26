@@ -94,11 +94,10 @@ class Surfaces {
   }
 
   // A face shades between its corners' colours, but the shader reads one coat for each
-  // triangle: the face wears the coat most of its corners name, on every corner.
+  // triangle, from its last corner. The face wears the coat of its own last corner on
+  // every corner: the one the shader already showed on its last triangle.
   blend(colors) {
-    const ids = colors.map(c => { const m = this.coated(c); return coatOf(m[0], m[1], m[2]) })
-    let id = 0, most = 0
-    for (const n of ids) if (n) { const k = ids.filter(m => m === n).length; if (k > most) { most = k; id = n } }
+    const m = this.coated(colors[colors.length - 1]), id = coatOf(m[0], m[1], m[2])
     return colors.map(c => this.wear(c, id))
   }
 

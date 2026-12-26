@@ -203,14 +203,17 @@ const ride=spoilers=>built[spoilers]??=assembled(spoilers)
 
 test('a face shaded between colours wears one coat on every corner, all through the ride',()=>{
   // The shader reads the coat of a triangle's last corner, so a face that names two would shine two ways.
+  // It wears the coat of its last corner, which the shader already showed on its last triangle.
   const s=new Section(coats({iron:[0x223344],stone:[0x556677]}))
-  s.face([0x223344,0x223344,0x8899aa,0x8899aa],[0,0,0],[1,0,0],[1,1,0],[0,1,0])
+  s.face([0x8899aa,0x8899aa,0x223344,0x223344],[0,0,0],[1,0,0],[1,1,0],[0,1,0])
   s.face([0x223344,0x556677,0x556677],[0,0,0],[1,0,0],[1,1,0])
+  s.face([0x223344,0x223344,0x8899aa],[0,0,0],[1,0,0],[1,1,0])
   const c=meshOf(s).geometry.attributes.color.array,id=i=>coatOf(c[i*3],c[i*3+1],c[i*3+2])
   assert.deepEqual([0,1,2,3].map(id),Array(4).fill(coatId('iron')))
   assert.deepEqual([4,5,6].map(id),Array(3).fill(coatId('stone')))
+  assert.deepEqual([7,8,9].map(id),[0,0,0])
   // Each corner keeps its own colour.
-  assert.ok(Math.abs(c[2*3]-new T.Color(0x8899aa).r)<1e-4&&Math.abs(c[0]-new T.Color(0x223344).r)<1e-4)
+  assert.ok(Math.abs(c[0]-new T.Color(0x8899aa).r)<1e-4&&Math.abs(c[2*3]-new T.Color(0x223344).r)<1e-4)
   // The edges ask the same question as the shader: the last corner of each triangle.
   const square=(...ids)=>{
     const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,0,0,4,0,0,4,4,0,0,4,0],3))
