@@ -10,6 +10,7 @@ import {breach} from './breach.mjs';
 import {flex} from './place-flex.mjs';
 import {deck as deckHeight,clashFrame,held,shoved,slid,thrown} from './place-clash.mjs';
 import {bind} from './place-bind.mjs';
+import {runwayLight} from './doom-power.mjs';
 
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
 const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
@@ -783,7 +784,8 @@ function confrontation(k,site){
  const glance=k.actor(site,'Ray off the shield',0,0,0,spent);
  // It goes out over the whole field, and no haze takes its light.
  glance.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.fog=false}});
- const palm=v(0,0),shield=v(0,0),axis=v(0,0),up=v(0,1);
+ const palm=v(0,0),shield=v(0,0),axis=v(0,0),up=v(0,1),chest=v(0,0);
+ const lit=runwayLight(site),glow={palm,chest,shield,wind:0};
  const {sin,PI}=Math,one=x=>Math.min(1,Math.max(0,x));
  return (t,d)=>{
   const approach=ease((d+.075)/.046),rush=ease((d+.029)/.024);
@@ -841,6 +843,9 @@ function confrontation(k,site){
   // Before the shot the light is in his hand.
   site.localToWorld(clash.position.copy(palm).lerp(shield,contact)).y+=3*contact;
   clash.power=1.2*wind+2.6*fire*(1+.3*peak);
+  // The chest and the palm light up with the blow (doom-power.mjs).
+  suit.reach(chest.set(0,10,1.9)).multiply(charge.scale).applyQuaternion(armor.quaternion).add(armor.position);
+  glow.wind=wind;lit(t,d,glow);
  };
 }
 

@@ -187,6 +187,8 @@ export function theStorm(k,site,{steve,mount,club,loop,course,place}){
   pose.shield[0]=K.guard(S)+.02*breath;pose.shield[1]=K.aside(S);
   pose.arm[0]=K.lift(S)+.015*breath;pose.arm[2]=K.out(S);
   steve.userData.stretched=body.set(pose);
+  // How the shield arm is turned, for the light that runs round its rim (doom-power.mjs).
+  steve.userData.shieldTurn=pose.shield;
   hinge.rotation.set(K.fore(S),.05,.2+.3*K.out(S));
   helmet.rotation.set(K.nod(S)-.5*K.lean(S)+.01*breath,K.look(S)-K.yaw(S)*.6,-.6*K.roll(S));
 
