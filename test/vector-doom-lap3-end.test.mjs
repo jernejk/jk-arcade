@@ -137,12 +137,36 @@ test('with motion the end is one move: no cut or pop between pictures at 60 fps'
  }
 });
 
-test('reduced motion: three settled pictures, cut at E 3.2 and 6.6',()=>{
+test('reduced motion: three settled pictures, cut at E 3.2 and 6.6, wherever the craft steers',()=>{
  assert.deepEqual(lap3EndCuts,[3.2,6.6]);
- const {at,camera}=stage();
- const pose=e=>{at(crownAndAfter(e),{motion:false});return camera.position.clone()};
- for(const [a,b] of [[.2,3.1],[3.3,6.5],[6.7,12.7]])assert.ok(pose(a).distanceTo(pose(b))<1e-6,'still between E '+a+' and '+b);
- assert.ok(pose(3.1).distanceTo(pose(3.3))>20&&pose(6.5).distanceTo(pose(6.7))>20,'cuts');
+ for(const spoilers of [false,true]){
+  const {at,camera}=stage(spoilers);
+  const pose=(e,lane=0)=>{at(crownAndAfter(e),{motion:false,lane});return [camera.position.clone(),camera.quaternion.clone()]};
+  const same=([a,q],[b,r])=>a.distanceTo(b)<1e-6&&q.angleTo(r)<1e-6;
+  // Full lock either way, and straight on: the lens does not follow the craft once it is held.
+  for(const [a,b] of [[0,3.1],[.2,1.19],[3.3,6.5],[6.7,12.7]])for(const lane of [-11,0,11])for(const other of [-11,0,11])
+   assert.ok(same(pose(a,lane),pose(b,other)),`still between E ${a} in lane ${lane} and E ${b} in lane ${other}${spoilers?' with spoilers':''}`);
+  assert.ok(pose(3.1)[0].distanceTo(pose(3.3)[0])>20&&pose(6.5)[0].distanceTo(pose(6.7)[0])>20,'cuts');
+ }
+});
+
+test('the same place drawn twice, straight after a jump, is the same picture through the whole third lap',()=>{
+ for(const spoilers of [false,true]){
+  const {at,camera,group}=stage(spoilers);
+  const sky=group.parent.getObjectByName('Break in the cloud');
+  const picture=()=>{
+   const out=[...camera.matrixWorld.elements,sky.visible,sky.material.uniforms.level.value,...sky.position.toArray(),...sky.material.uniforms.size.value.toArray()];
+   group.traverseVisible(o=>{if(o.userData.dynamic)out.push(o.name,...o.matrixWorld.elements)});
+   return out.map(x=>typeof x==='number'?+x.toFixed(3):x);
+  };
+  const places=[];
+  for(let p=2;p<lap3Crown;p+=.0015)places.push(p);
+  for(let e=0;e<=12.8;e+=.2)places.push(crownAndAfter(e));
+  for(const p of places){
+   at(p<2.5?2.865:2.05);at(p);const first=picture();
+   at(p);assert.deepEqual(picture(),first,'drawn twice at '+p.toFixed(5)+(spoilers?' with spoilers':''));
+  }
+ }
 });
 
 test('the page comes after the last picture and not before',()=>{

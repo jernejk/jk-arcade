@@ -1187,6 +1187,8 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
     light.color.set(0x61ffcf);light.intensity=(105+150*airborne)*window(p,2.641,2.658,2.728,2.74);
    }
   }
+  // The seat first: the light behind his head goes where his face is now.
+  throne.update(p,light);
   if(halo){
    const summit=.44*window(p,2.343,2.364,2.396,2.412),second=.27*window(p,2.638,2.656,2.722,2.744);
    // At the end the sky tears open behind his head.
@@ -1198,7 +1200,6 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
    halo(summit||second||tear?crest:null,camera.position,summit||second||tear,summit?150:tear?170:120,summit?118:tear?150:104,
     summit?0xc4f3cf:tear?(spoilers?0xff4a2a:0x58e0aa):0xf6c9cf,p);
   }
-  throne.update(p,light);
   assemble(p,light);
   settle(p,light);
   const bite=ramp(gripAt(p),.02,.26);

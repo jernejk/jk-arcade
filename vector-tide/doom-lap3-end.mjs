@@ -82,8 +82,9 @@ export function lap3End(camera,course,pilot,motion,hold,spoilers=false){
  const p=pilot.s/course.length;
  if(p<lap3Crown)return false;
  const e=lap3EndTime(p),portrait=camera.aspect<1;
- // The lane eases back to the middle while the lens is held.
- hold(lap3Crown*course.length-1e-6,(pilot.x||0)*(1-ramp(e,0,1.2)));
+ // The lane eases back to the middle while the lens is held. Reduced motion holds
+ // it in the middle from the first picture, however the craft steers.
+ hold(lap3Crown*course.length-1e-6,motion?(pilot.x||0)*(1-ramp(e,0,1.2)):0);
  seat(course);
  const fov0=camera.fov;
  toLocal(start.copy(camera.position));
