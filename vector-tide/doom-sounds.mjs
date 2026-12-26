@@ -15,7 +15,6 @@ export const sounds = {
   without: ['slide', 'stands'],
   cues: {
     nav: recordedCues.nav,
-    select: recordedCues.select,
     // The first lap.
     breach: once(.293, 'sky-tears'),
     uplift: once(.247, 'town-lifts'),

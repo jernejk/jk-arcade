@@ -573,17 +573,14 @@ const spacing = {
   shield: .16, blocked: .16, hit: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
   pad: .15, drift: .15, comet: .15, refill: .19, held: .4, passed: .6, lastlap: .55, postmark: .5, ring: .06, centre: .06, miss: .06,
 }
-// These have no coded version of their own and borrow one until their file is there. A launch strip and the end of
-// a slide have no file, so they always do. Only being overtaken stays silent.
+// These have no coded version of their own and borrow one until their file is there. A ring that was missed has no
+// file, so it always does. Only being overtaken stays silent.
 const borrows = {
   pad: 'boost', drift: 'boost', comet: 'boost', refill: 'ready', held: 'nav', lastlap: 'lap', postmark: 'win',
   ring: 'crystal1', centre: 'crystal3', miss: 'nav',
 }
-// A slide that ends on a launch strip is one push, not two.
-const twins = { pad: 'drift' }
-// In a good race a push comes every two seconds. The first one is as strong as it can be. One right after another is
-// half as loud, and it takes this many seconds until they are strong again.
-const pushes = new Set(['boost', 'pad', 'drift']), rest = 7
+// A slide that ends on a launch strip, or a boost on top of one, is one push, not two.
+const twins = { pad: 'boost', drift: 'boost', comet: 'boost' }
 
 function effect(ctx, bank, out, key, pan, custom) {
   const start = ctx.currentTime + .004
@@ -711,8 +708,8 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
   let silenceAt = 0, scoreProgress, scoreLevel = 1
   let festivalOffset = 0
-  // ride: the number of the race, the tour or the chapter that is under way. lastPush: when it had its last push.
-  let ride = 0, lastPush = -Infinity
+  // The number of the race, the tour or the chapter that is under way.
+  let ride = 0
   const lastCue = new Map()
 
   function wake() {
@@ -752,7 +749,6 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (!onward) nearby?.forget(ctx)
     releaseDuck()
     raceBus = fresh(raceBus, paused ? 0 : 1)
-    lastPush = -Infinity
     ride++
   }
 
@@ -1082,25 +1078,21 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     lastCue.set(turn, t)
     const finish = key === 'win' || key === 'finish'
     if (finish) stopEngine()
-    let strength = 1
-    if (pushes.has(key)) {
-      strength = Math.min(1, .5 + .5 * (t - lastPush) / rest)
-      lastPush = t
-    }
     // A pause silences the race, not its menu.
     let bus = menu ? menuBus : raceBus
-    const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side, strength, pace)
-    if (finish || key === 'go' || key === 'lap' || key === 'lastlap') {
+    const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side, pace)
+    // A stamp in the album is worth a fanfare too, and nobody has to stop for it.
+    const cheers = finish || key === 'postmark'
+    if (cheers || key === 'go' || key === 'lap' || key === 'lastlap') {
       // The music makes room. A recorded fanfare is longer than a coded one, and so is the bell of the last lap.
-      const room = played && key === 'win' ? 1.9 : finish ? 1.15 : played && key === 'lastlap' ? .8 : .35
+      const room = played && key === 'win' ? 1.9 : cheers ? 1.15 : played && key === 'lastlap' ? .8 : .35
       duck.gain.cancelScheduledValues(t)
-      chase(duck.gain, finish ? .34 : .69, t, .026)
+      chase(duck.gain, cheers ? .34 : .69, t, .026)
       chase(duck.gain, 1, t + room, .18)
     }
     if (played) return
     // The fanfare comes with a crowd of its own.
-    if (finish) strength = .69
-    if (strength < 1) bus = gain(ctx, bus, strength)
+    if (cheers) bus = gain(ctx, bus, .69)
     effect(ctx, bank, bus, borrows[key] ?? key, side, custom)
   }
 

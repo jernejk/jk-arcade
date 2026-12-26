@@ -1,17 +1,17 @@
-// Vector Tide • Sounds that are files. Most were generated for this game with Codex Sound, some are recordings
+// Vector Tide • Sounds that are files. Many were generated for this game with Codex Sound, the others are recordings
 // in the public domain; sounds/foley.json says what is in each. audio.mjs still has a coded version of every
-// cue but `passed`, for the seconds before a file has arrived and for a device that cannot read one. Four cues
-// have no file at all: heard inside a race, none for a launch strip, the end of a slide, a new lap or the third
-// crystal beat the coded one. Highway to Doom has a set of its own, in doom-sounds.mjs.
+// cue but `passed`, for the seconds before a file has arrived and for a device that cannot read one. Three cues
+// have no file at all, because the coded one is better: a new lap, a ring that was missed and a choice in a menu.
+// Highway to Doom has a set of its own, in doom-sounds.mjs.
 
 // takes: one of these at random, never the same twice running. level was set with a loudness meter against the
 // music: what comes often stays below what comes seldom. vary: how far the pitch wanders, 0 for what rings.
-// semi: semitones above the file. joins: it plays along with the coded cue instead of replacing it.
+// semi: semitones above the file. delay: seconds after the cue. joins: it plays along with the coded cue instead of
+// replacing it.
 const rings = { vary: 0 }
 const cues = {
   // Under a fingertip.
   nav: [{ takes: ['tap-1', 'tap-2'], level: .45, vary: .015 }],
-  select: [{ takes: ['choose'], level: .24, ...rings }],
   // The start, the laps and the rivals. GO is the coded horn, and under it everything takes off.
   count: [{ takes: ['light'], level: .64, ...rings }],
   go: [{ takes: ['go'], level: .7, joins: true, ...rings }],
@@ -21,33 +21,37 @@ const cues = {
   // The line. First place gets a fanfare, the bigger crowd and the fireworks.
   finish: [{ takes: ['cheer'], level: .42, joins: true }],
   win: [{ takes: ['win'], level: 1.05, ...rings }],
-  // Through the clock, and a stamp in the album.
+  // A stamp in the album: the coded fanfare, and people who are glad of it.
+  postmark: [{ takes: ['cheer'], level: .56, joins: true }, { takes: ['fireworks'], level: .44, delay: .6, joins: true }],
+  // Through the clock.
   past: [{ takes: ['past'], level: .55, ...rings }],
   future: [{ takes: ['future'], level: .55, ...rings }],
-  postmark: [{ takes: ['postmark'], level: .57, ...rings }],
   // The rings of light in the relay.
   ring: [{ takes: ['ring-1', 'ring-2', 'ring-3', 'ring-4', 'ring-5', 'ring-6'], level: .32, vary: .01 }],
   centre: [{ takes: ['centre'], level: .29, ...rings }],
-  miss: [{ takes: ['full'], level: .31 }],
-  // A boost, the wildest boost, and what is in the tank.
-  boost: [{ takes: ['boost-1', 'boost-2'], level: .785 }],
-  comet: [{ takes: ['comet'], level: .7 }],
+  // Every push is the same kick of flame. A launch strip and the end of a slide push less than half the tank does: they
+  // are lighter and higher.
+  boost: [{ takes: ['boost'], level: .7 }],
+  comet: [{ takes: ['boost'], level: .7 }],
+  pad: [{ takes: ['boost'], level: .574, semi: 1.5 }],
+  drift: [{ takes: ['boost'], level: .511, semi: 2.2 }],
   // Ready and the broken box lie above 3 kHz, where ears and phones are sharpest. 4 and 5 dB more would suit a meter, and
   // wear out the player.
   ready: [{ takes: ['ready'], level: .135, ...rings }],
   refill: [{ takes: ['refill'], level: .376, vary: .015 }],
-  // Two crystals climb. The third ends the row, and is coded.
+  // Two crystals climb. With the third all of them ring.
   crystal1: [{ takes: ['crystal'], level: .221, ...rings }],
   crystal2: [{ takes: ['crystal'], level: .233, semi: 3, ...rings }],
+  crystal3: [{ takes: ['crystals'], level: .158, ...rings }],
   // The coded chirp says that I have something, this that a box broke.
   pickup: [{ takes: ['item'], level: .102, joins: true }],
   held: [{ takes: ['full'], level: .39 }],
   // Items and contact.
-  shield: [{ takes: ['shield'], level: .66, vary: .01 }],
-  blocked: [{ takes: ['block'], level: .6 }],
-  hit: [{ takes: ['zapped'], level: .72 }],
-  pulse: [{ takes: ['ripple'], level: .74 }],
-  slip: [{ takes: ['tow'], level: .37 }],
+  shield: [{ takes: ['shield'], level: .52 }],
+  blocked: [{ takes: ['block-1', 'block-2'], level: 1.07 }],
+  hit: [{ takes: ['zapped'], level: .95 }],
+  pulse: [{ takes: ['ripple'], level: .6 }],
+  slip: [{ takes: ['tow'], level: .4 }],
   bump: [{ takes: ['knock-1', 'knock-2', 'knock-3', 'knock-4'], level: .58, vary: .05 }],
   scrape: [{ takes: ['scrape-1', 'scrape-2', 'scrape-3'], level: .5, vary: .05 }],
 }
@@ -178,20 +182,19 @@ export function createSounds(random = Math.random, set = race) {
 
   // The race and its menu have places of their own: while a race stands still, so does all that plays in it.
   const room = bus => [...playing.values()].filter(({ out }) => out === bus).length < most
-  // Plays what there is for this cue, as strong as strength and as quick as pace says. True when nothing is left for the
-  // coded version to do.
-  function cue(ctx, out, key, pan = 0, strength = 1, pace = 1) {
+  // Plays what there is for this cue, as quickly as pace says. True when nothing is left for the coded version to do.
+  function cue(ctx, out, key, pan = 0, pace = 1) {
     if (!Object.hasOwn(cues, key)) return false
     const parts = cues[key]
     if (!parts.every(part => part.takes.some(name => ready.has(name)))) return false
-    for (const { takes, level, vary = .03, semi = 0, passes } of parts) {
+    for (const { takes, level, vary = .03, semi = 0, delay = 0, passes } of parts) {
       if (!room(out)) break
-      const { buffer, at } = pick(takes), start = ctx.currentTime + .004
+      const { buffer, at } = pick(takes), start = ctx.currentTime + .004 + delay
       const source = ctx.createBufferSource(), volume = ctx.createGain()
       const rate = pace * 2 ** (semi / 12) * (1 + vary * (2 * random() - 1))
       source.buffer = buffer
       source.playbackRate.value = rate
-      volume.gain.value = level * strength * (1 + .2 * (random() - .5))
+      volume.gain.value = level * (1 + .2 * (random() - .5))
       let end = out
       if (ctx.createStereoPanner && (pan || passes)) {
         end = ctx.createStereoPanner()
