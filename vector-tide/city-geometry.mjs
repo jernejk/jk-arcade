@@ -57,7 +57,7 @@ class Surfaces {
 
   face(color, vertices) {
     const gradient = Array.isArray(color)
-    const rgb = gradient ? color.map(c => this.coated(c)) : this.coated(color)
+    const rgb = gradient ? this.blend(color) : this.coated(color)
     const i = this.positions.length / 3
     for (const [j, v] of vertices.entries()) {
       this.positions.push(v[0], v[1], v[2])
@@ -82,12 +82,24 @@ class Surfaces {
   coated(color) {
     const rgb = this.rgb(color), owner = this.owner
     if (typeof color === 'string' || !owner || !(owner.coat || owner.coats)) return rgb
-    const id = owner.coat ? coatId(owner.coat) : owner.coats.get(color) ?? 0
-    if (!id) return rgb
+    return this.wear(color, owner.coat ? coatId(owner.coat) : owner.coats.get(color) ?? 0)
+  }
+
+  wear(color, id) {
+    if (!id) return this.rgb(color)
     const key = id + ':' + color
     let marked = this.palette.get(key)
-    if (!marked) this.palette.set(key, marked = coatRgb(rgb, id))
+    if (!marked) this.palette.set(key, marked = coatRgb(this.rgb(color), id))
     return marked
+  }
+
+  // A face shades between its corners' colours, but the shader reads one coat for each
+  // triangle: the face wears the coat most of its corners name, on every corner.
+  blend(colors) {
+    const ids = colors.map(c => { const m = this.coated(c); return coatOf(m[0], m[1], m[2]) })
+    let id = 0, most = 0
+    for (const n of ids) if (n) { const k = ids.filter(m => m === n).length; if (k > most) { most = k; id = n } }
+    return colors.map(c => this.wear(c, id))
   }
 
   mesh(group, material) {

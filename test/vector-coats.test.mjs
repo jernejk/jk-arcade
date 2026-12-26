@@ -16,7 +16,7 @@ import {figure,skeleton} from '../vector-tide/crowd.mjs'
 import {thanos} from '../vector-tide/doom-characters.mjs'
 import {finish,finishOf,shine} from '../vector-tide/shine.mjs'
 import {edges,reach} from '../vector-tide/shine-faces.mjs'
-import {tracks,buildCourse} from '../vector-tide/tracks.mjs'
+import {tracks,buildCourse,rand} from '../vector-tide/tracks.mjs'
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs'
 import {compiled,sound,guessed} from './vector-glsl.mjs'
 
@@ -159,6 +159,58 @@ test('a face with a coat knows how far its edges are and how the surface goes on
   assert.equal(edges(three,true),1)
   for(const r of rows(three)){assert.deepEqual(r[3],[reach,0]);assert.ok(r.slice(0,3).every(([d,f])=>d<3.05&&f===38/64))}
   const ball=new T.SphereGeometry(1,8,6);edges(ball,true);assert.ok(ball.attributes.coatEdge.array.every(v=>v===0))
+})
+
+// The whole Doom ride, built and batched as the game does.
+function assembled(spoilers){
+  const pen=new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true})
+  globalThis.document??={createElement:()=>({getContext:()=>pen})}
+  const course=createDoomVisit(spoilers),group=new T.Group(),scene=new T.Scene()
+  const sky=Object.fromEntries(['topColor','midColor','sunColor','seaColor','haze'].map(id=>[id,{value:new T.Color(0x506070)}]));sky.dark={value:0}
+  const road=new T.Group(),posts=new T.Group(),deck=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial())
+  deck.name='Race deck';posts.name='Road markers';road.add(deck)
+  scene.fog=new T.FogExp2(0x334455,.0018);scene.add(new T.DirectionalLight(),new T.HemisphereLight(),road,posts,group)
+  course.scenery({course,group,scene,sky,camera:new T.PerspectiveCamera(60,16/9,1,1100),random:rand(course.seed)})
+  batch(group)
+  return group
+}
+const built={}
+const ride=spoilers=>built[spoilers]??=assembled(spoilers)
+
+test('a face shaded between colours wears one coat on every corner, all through the ride',()=>{
+  // The shader reads the coat of a triangle's last corner, so a face that names two would shine two ways.
+  const s=new Section(coats({iron:[0x223344],stone:[0x556677]}))
+  s.face([0x223344,0x223344,0x8899aa,0x8899aa],[0,0,0],[1,0,0],[1,1,0],[0,1,0])
+  s.face([0x223344,0x556677,0x556677],[0,0,0],[1,0,0],[1,1,0])
+  const c=meshOf(s).geometry.attributes.color.array,id=i=>coatOf(c[i*3],c[i*3+1],c[i*3+2])
+  assert.deepEqual([0,1,2,3].map(id),Array(4).fill(coatId('iron')))
+  assert.deepEqual([4,5,6].map(id),Array(3).fill(coatId('stone')))
+  // Each corner keeps its own colour.
+  assert.ok(Math.abs(c[2*3]-new T.Color(0x8899aa).r)<1e-4&&Math.abs(c[0]-new T.Color(0x223344).r)<1e-4)
+  // The edges ask the same question as the shader: the last corner of each triangle.
+  const square=(...ids)=>{
+    const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,0,0,4,0,0,4,4,0,0,4,0],3))
+    g.setAttribute('color',new T.Float32BufferAttribute(ids.flatMap(n=>coatRgb([.3,.3,.3],n)),3));g.setIndex([0,1,2,0,2,3])
+    return g
+  }
+  assert.equal(edges(square(0,0,7,7)),1,'the first corner bare, both last corners coated: the shader shines it')
+  assert.equal(edges(square(7,7,0,0)),0,'the first corner coated, the last ones bare: the shader does not')
+  for(const spoilers of [false,true]){
+    const two=[],seen=new Set()
+    ride(spoilers).traverse(o=>{
+      const g=o.geometry,a=g?.attributes?.color
+      if(!a||seen.has(g)||!o.material?.vertexColors||!(o.material.isMeshLambertMaterial||o.material.isMeshPhongMaterial))return
+      seen.add(g)
+      const idx=g.index?.array,n=idx?.length??a.count,at=i=>coatOf(a.getX(i),a.getY(i),a.getZ(i)),v=k=>idx?idx[k]:k
+      for(let k=0;k<n;k+=3){
+        const x=v(k),y=v(k+1),z=v(k+2),own=at(z)
+        // A face of four corners: the next triangle starts on the same corner and goes on from the last.
+        const quad=k+5<n&&v(k+3)===x&&v(k+4)===z?[v(k+5)]:[]
+        if(at(x)!==own||at(y)!==own||quad.some(w=>at(w)!==own))two.push(`${o.name||o.parent?.name} #${k/3}`)
+      }
+    })
+    assert.deepEqual(two.slice(0,8),[],`${spoilers?'with':'without'} spoilers: ${two.length} faces with two coats`)
+  }
 })
 
 test('only a circuit that asks for coats compiles them, and every version is sound',()=>{

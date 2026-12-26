@@ -292,7 +292,9 @@ export function edges(geometry, all = false) {
   let found = 0
   for (let f = 0; f < total; f++) {
     const n = ring(f), base = f * 5, corners = n === 4 ? [faces[base], faces[base + 1], faces[base + 2], faces[base + 3]] : [faces[base], faces[base + 1], faces[base + 2]]
-    if (!coated(corners[0]) || !own(...corners)) continue
+    // The shader reads a triangle's coat from its last corner: ask what it will.
+    const k0 = faces[base + 4], last = k => indexed ? geometry.index.array[k] : k
+    if (!coated(last(k0 + 2)) || n === 4 && !coated(last(k0 + 5)) || !own(...corners)) continue
     found++
     for (let j = 0; j < 4; j++) {
       const a = corners[j % n] * 3, b = corners[(j + 1) % n] * 3
