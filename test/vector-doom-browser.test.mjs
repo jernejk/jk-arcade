@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
 import {launchOptions} from './vector-launch.mjs';
 import {sounds} from '../vector-tide/doom-sounds.mjs';
+import {filesOf} from '../vector-tide/sounds.mjs';
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const invitation='?preview=highway-to-doom#tour-doom';
 const storyFile=/^(?:world-doom|route-doom|(?:doom|place|vigil|finale|realm|otherwise)-[\w-]+|war(?:-[\w-]+)?)\.mjs$/;
@@ -40,11 +41,11 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   // Which file begins to play for what happens on the way, how many are playing at that moment, and which reels of the score
   // were on. The first reel is fetched before anybody has touched the page, so this has to be there first.
   await p.addInitScript(()=>{
-   window.accents=[];window.coded=[];window.begun=[];window.reels=[];window.playing=0;
+   window.accents=[];window.coded=[];window.begun=[];window.reels=[];window.playing=0;window.ready=new Set();
    if(!window.AudioBufferSourceNode)return;
    const sent=new WeakMap(),names=new WeakMap(),{arrayBuffer}=Response.prototype,{decodeAudioData}=BaseAudioContext.prototype,{start}=AudioBufferSourceNode.prototype;
    Response.prototype.arrayBuffer=async function(){const data=await arrayBuffer.call(this);sent.set(data,this.url.match(/(?:story|doom)\/[\w-]+(?=\.mp3$)/)?.[0]);return data};
-   BaseAudioContext.prototype.decodeAudioData=function(data,done,fail){const name=sent.get(data);return decodeAudioData.call(this,data,buffer=>{names.set(buffer,name);done?.(buffer)},fail)};
+   BaseAudioContext.prototype.decodeAudioData=function(data,done,fail){const name=sent.get(data);return decodeAudioData.call(this,data,buffer=>{names.set(buffer,name);ready.add(name);done?.(buffer)},fail)};
    AudioBufferSourceNode.prototype.start=function(...args){
     const name=names.get(this.buffer);
     if(name?.startsWith('doom/'))reels.push(name.slice(5));
@@ -121,6 +122,8 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   await p.waitForFunction(()=>reels.at(-1)==='01',null,{timeout:10000});
   await p.locator('#pause').tap()
   assert.match(await p.locator('#menu').textContent(),/Scenic tour/)
+  // The ride that follows is 24 times too fast, so every sound has to be there first. What plays for a late one has a test of its own.
+  await p.waitForFunction(files=>files.every(name=>ready.has(name)),filesOf(sounds).filter(name=>name.startsWith('story/')),{timeout:30000});
   await p.locator('[data-action=resume]').tap()
   await p.locator('#guide [data-action=later]').tap()
   assert.match(await p.locator('#guide').textContent(),/sky opens/)
