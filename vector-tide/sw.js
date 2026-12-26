@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '00486b26c4dfc9cfd4160361'
+const appVersion = '80e1d688d38e2d9890ebd400'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -454,7 +454,7 @@ const appHashes = {
   "README.md": "f1b812aef52403657dc129827baccb4f",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "7050ce0f9aa0a063fc065e1d0c600677",
+  "audio.mjs": "a6f6c8a97b80b56a849541908189bf3f",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -628,7 +628,7 @@ const appHashes = {
   "doom-patrol.mjs": "e3332045e1d120e609fbab11fc10ea8d",
   "doom-power.mjs": "7535a87cece8fbe3991b3a218a0804ca",
   "doom-reels-map.mjs": "a67933124c34d76f47c7f204d041d9b5",
-  "doom-reels.mjs": "d306ecce2468bb4cf47bdb9591cb86e4",
+  "doom-reels.mjs": "0a9e6af5e73e61bac155069aa3ae5941",
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "cc98b69a7e0876496d8030216550710d",
@@ -741,7 +741,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "50ae2878890225448ab9714d1a36cdc5",
   "looks.mjs": "e65ab4d1c4c50b92a44a3c102ca0b7d2",
-  "main.mjs": "d48603f2ddee91503b95622f9dd7fe68",
+  "main.mjs": "1fec93f479b3dec1a34fa21bbaec01af",
   "manifest.webmanifest": "02a663d36b5f1104e421d9d1cefb98f8",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -840,7 +840,7 @@ const appHashes = {
   "shine-faces.mjs": "a570f67117cee71db7baf216ea2648e4",
   "shine.mjs": "57876acf66b2e04167774b4f273161bb",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "98dce86e9a3b5b778866d7dd544d0c11",
+  "sounds.mjs": "3fffb63807f3926aa38ca4ce2439660e",
   "sounds/foley.json": "8d7a6d36dd0063723691916c69db2ea2",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",

@@ -709,7 +709,8 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   let ctx, bank, musicBus, sfxBus, raceBus, menuBus, duck, engine, interval
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
-  let silenceAt = 0, scoreProgress, scoreLevel = 1
+  // scoreProgress: where on the road the sound has to be. sooner: how much of that is only for earphones that play late.
+  let silenceAt = 0, scoreProgress, sooner = 0, scoreLevel = 1
   // The story is over, and its last chord still rings.
   let rings = false
   let festivalOffset = 0
@@ -719,8 +720,10 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   // The number of the race, the tour or the chapter that is under way.
   let ride = 0
   const lastCue = new Map()
-  // When the craft crossed the line.
-  let crossed = -Infinity
+  // When the craft crossed the line. The room a fanfare has in the music: how loud that is meanwhile, and until when.
+  let crossed = -Infinity, space = null
+  // Since when the race has stood still.
+  let stood = 0
 
   function wake() {
     if (interval == null) interval = setInterval(tick, 48)
@@ -764,9 +767,19 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (!onward) filmless = false
   }
 
+  // The music steps back for a fanfare, and comes forward again.
+  function makeRoom(level, until) {
+    const now = ctx.currentTime
+    space = { level, until }
+    duck.gain.cancelScheduledValues(now)
+    chase(duck.gain, level, now, .026)
+    chase(duck.gain, 1, until, .18)
+  }
+
   // An early exit from the podium can beat the scheduled finish fade.
   // Restore the bus alone so the live score and streaming loop keep time.
   function releaseDuck() {
+    space = null
     if (!duck || disposed) return
     const now = ctx.currentTime
     duck.gain.cancelScheduledValues(now)
@@ -841,7 +854,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (song.film) {
       if (!music || paused || ctx.state !== 'running') return
       song.film.play()
-      song.film.follow(scoreProgress)
+      song.film.follow(scoreProgress, sooner)
       return
     }
     if (song.buffer) {
@@ -1004,7 +1017,9 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
             release(tail)
             tail = null
             idle()
-            // Nothing that a call cut off finishes when the sound comes back, maybe a minute later.
+            // Nothing that a call cut off finishes when the sound comes back, maybe a minute later. So the music needs to make
+            // no room for it.
+            releaseDuck()
             raceBus = fresh(raceBus, paused ? 0 : 1, true)
             menuBus = fresh(menuBus, 1, true)
           }
@@ -1050,9 +1065,10 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     sync()
   }
 
-  function theme(id, progress) {
+  function theme(id, progress, early = 0) {
     const previous = scoreProgress
     scoreProgress = Number.isFinite(progress) ? progress : undefined
+    sooner = early
     id = live?.themes?.[id] ?? id
     spare = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
     if (disposed) return
@@ -1068,7 +1084,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       // Scene accents belong on the music bus, even with effects off. A
       // chapter jump discards the old voicing instead of playing missed hits.
       const song = current
-      song?.film?.follow(scoreProgress)
+      song?.film?.follow(scoreProgress, sooner)
       if (song?.id === next && song.schedule?.cross && ctx.state === 'running' && music && !paused) {
         const delta = scoreProgress - previous
         if (delta < 0 || delta > .01) {
@@ -1108,10 +1124,19 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     rings = paused && !!gently && !!current?.film
     if (rings) current.film.finale()
     if (paused) {
+      stood = now
+      // A fanfare stands still with the race, and then it still needs the rest of its room.
+      if (!rings && space?.until > now) {
+        duck.gain.cancelScheduledValues(now)
+        chase(duck.gain, space.level, now, .026)
+      }
       silenceAt = now + (rings ? 10 : .085)
       if (!rings) fades()
       stopEngine()
       wake()
+    } else {
+      crossed += now - stood
+      if (space?.until > stood) makeRoom(space.level, space.until + now - stood)
     }
     chase(raceBus.gain, paused ? 0 : 1, now, paused && gently ? .6 : .012)
     if (!gently) sounds?.halt(ctx, raceBus, paused)
@@ -1146,10 +1171,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       // The music makes room. A recorded fanfare is longer than a coded one and wants more of it. The bell of the last lap is
       // longer, too.
       const won = played && key === 'win'
-      const room = won ? 2.2 : cheers ? 1.15 : played && key === 'lastlap' ? .8 : .35
-      duck.gain.cancelScheduledValues(t)
-      chase(duck.gain, won ? .26 : cheers ? .34 : .69, t, .026)
-      chase(duck.gain, 1, t + room, .18)
+      makeRoom(won ? .26 : cheers ? .34 : .69, t + (won ? 2.2 : cheers ? 1.15 : played && key === 'lastlap' ? .8 : .35))
     }
     if (played) return
     // The fanfare comes with a crowd of its own.

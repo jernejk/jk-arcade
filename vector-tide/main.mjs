@@ -1285,7 +1285,7 @@ function frame(time){
    // What earphones play late sets out early, so that it is heard with its picture. A chapter begins with its first picture.
    const early=a===storyLap?audio.late()*race.me.speed/story.length:0;
    storyLap=b;
-   audio.theme('doom'+storyPhase,b+early);
+   audio.theme('doom'+storyPhase,b+early,early);
    for(const accent of story.heard(a,b,early,race.me))audio.cue(accent,0,story.pace(accent,race.me));
    if(opt.motion&&opt.rumble)for(const accent of story.storyCues(a,b,race.me))if(story.grades[accent])story.rumble(story.grades[accent]);
    if(race.me.s>=story.storyFinish*story.length){

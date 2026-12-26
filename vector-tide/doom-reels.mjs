@@ -22,11 +22,8 @@ const haste = .5
 // How long a ride goes on without its reel until somebody else has to play.
 const patience = 4
 // After a break: how much of what has been heard is waited for, and how late a hit may still be played. The one a chapter
-// begins with may come later than any other, because its reel can still be on its way.
+// begins with may come later than any other, because its reel can still be on its way: so many seconds of the road.
 const again = 1, late = .3, opening = .6
-// The road never goes back, only the ride can: to another chapter, and that is further than this. Less is somebody who
-// takes their earphones out, and then the orchestra waits.
-const back = .3
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
 // The last of these numbers that is not above x, every `step`th of the list.
@@ -90,8 +87,8 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
   let gone = 0, took = 0
   let seen = null, busy = 0, reel = -1
   // The last second of the score that anybody has heard, and where the road was in that moment. faded: since then the sound
-  // has been going away. cut: up to where a hit belongs to the beginning of the chapter.
-  let told = 0, there = Infinity, faded = false, cut = 0
+  // has been going away. first: the hit this chapter begins with. cut: where the road was when it began.
+  let told = 0, there = Infinity, faded = false, first, cut = 0
   // Since when the ride has been without the reel it needs.
   let lost = null
   let silent = false, alone = false, dead = false
@@ -206,9 +203,10 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
   // Wherever the road is. When that reel is still on its way there is silence, and the next picture asks again.
   function begin(here, now) {
     let second = here + .03, at = now + .03, quick = .02
-    let hit = hits[below(hits, Math.min(told, second)) + 1]
-    const waits = told > second && hit <= told && told - second < again
-    if (!(hit < cut && second - hit < opening)) hit = hits[below(hits, Math.max(told, second - late)) + 1]
+    const waits = told > second && hits[below(hits, second) + 1] <= told && told - second < again
+    // Earphones let the orchestra set out earlier, but the hit of a chapter is not any later for that.
+    const opens = first > told && there - cut < opening && second - first < slack - .05
+    const hit = opens ? first : hits[below(hits, Math.max(told, second - late)) + 1]
     if (waits) {
       // While a picture hangs the music goes on, and this hit has been heard. The orchestra waits until the road is there.
       second = told
@@ -290,8 +288,9 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     }
   }
 
-  // The road is here (in laps), for every picture. Without a place the ride has not begun.
-  function follow(p) {
+  // The road is here (in laps), for every picture. early: how much of that is only there because earphones play late, and the
+  // orchestra has to be ahead of the picture. Without a place the ride has not begun.
+  function follow(p, early = 0) {
     if (dead || silent) return
     const now = ctx.currentTime
     alone = false
@@ -310,13 +309,21 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
       close(now, .15)
       drop(-1)
     }
-    const here = secondOf(p, map), dt = seen ? now - seen.now : 0, moved = seen ? here - seen.here : 0
+    const here = secondOf(p, map), road = early ? secondOf(p - early, map) : here
+    const dt = seen ? now - seen.now : 0, moved = seen ? road - there : 0
     const slow = dt >= .1, before = seen
     // The beginning, another chapter, or the ride once more: everything may be heard. The first picture can come a little late.
-    const jump = before ? moved < -back || moved > .5 + 2 * dt : here < there - back
-    if (jump) { told = Math.max(0, here - .15); cut = here + .05 }
-    there = here
-    seen = { now, here, slow }
+    // Whoever takes their earphones out does not go back on the road, and then the orchestra waits.
+    const jump = before ? moved < -.02 || moved > .5 + 2 * dt : road < there - .02
+    if (jump) {
+      // The score itself begins with a soft note, and nobody waits for that one.
+      told = Math.max(0, road - .15)
+      cut = road
+      first = hits[below(hits, told) + 1]
+      if (first > road + .05) first = undefined
+    }
+    there = road
+    seen = { now, slow }
     if (jump || !before) {
       pace = 1
       way = here
@@ -327,7 +334,7 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     // One picture that comes late says nothing about how fast the road goes. When all of them do, the road is slower.
     if (!slow || before.slow) {
       const fade = Math.exp(-dt / .3)
-      gone = gone * fade + Math.max(0, moved)
+      gone = gone * fade + moved
       took = took * fade + dt
       if (took > .1) pace = clamp(gone / took, .05, 2)
     }
@@ -371,18 +378,24 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     close(ctx.currentTime, .02)
     rest()
   }
-  function rest() {
+  function rest(quick = .02) {
     const now = ctx.currentTime
     // A hit that would begin while it dies away has been heard, too.
     if (!faded) told = (heard(now) ?? told - .02) + .02
     faded = false
-    others(null, now, .02)
+    others(null, now, quick)
     seen = lost = null
   }
 
   return {
     follow, fade, hold,
-    play() { silent = faded = false; open() },
+    play() {
+      // The pause is over before the reel has stopped. What fell into it was not heard, so it begins there again, and what
+      // still plays is out of the way by then.
+      if (faded) rest(seam)
+      silent = false
+      open()
+    },
     // The ride is over, and the last chord rings on without it.
     finale() { alone = true },
     // Whoever asks often enough notices when no picture has come for a while. Then the orchestra waits.

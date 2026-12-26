@@ -62,7 +62,8 @@ const loops = ['idle', 'cruise', 'fast', 'top', 'motor', 'thrust', 'air', 'slide
 const race = { cues, hum: 1.26, wind: .45, without: [] }
 const enginesOf = ({ without }) => loops.filter(name => !without.includes(name))
 export const filesOf = set => [...new Set([...enginesOf(set), ...Object.values(set.cues).flat().flatMap(part => part.takes)])]
-const most = 12
+// So many of them at once on one bus, and no more. Only what the music steps back for is heard in any case.
+const most = 12, dear = new Set(['go', 'lastlap', 'finish', 'win', 'postmark'])
 // The turbine of each hull, in the order of the pilots: the big jaw is slow and deep, the sugar cube quick.
 const hulls = [1, .84, .95, 1.12, 1.2, .88, 1.06, 1.15]
 
@@ -188,7 +189,7 @@ export function createSounds(random = Math.random, set = race) {
     if (!Object.hasOwn(cues, key)) return false
     const parts = cues[key]
     if (!parts.every(part => part.takes.some(name => ready.has(name)))) return false
-    for (const part of parts) if (room(out)) play(ctx, out, part, pan, pace, .004 + (part.delay ?? 0))
+    for (const part of parts) if (dear.has(key) || room(out)) play(ctx, out, part, pan, pace, .004 + (part.delay ?? 0))
     return !parts.some(part => part.joins)
   }
   // One part of a cue, in so many seconds.

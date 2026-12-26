@@ -251,11 +251,13 @@ test('a crowded moment has a limit, and frees its places again',async t=>{
   for(const source of ctx.sources.slice(0,5))source.onended()
   for(let i=0;i<9;i++)sounds.cue(ctx,race,'shield')
   assert.equal(ctx.sources.length,17)
+  // The music steps back for these, so they are heard in any case.
+  for(const [i,key] of ['go','lastlap','finish','win'].entries()){sounds.cue(ctx,race,key);assert.equal(ctx.sources.length,18+i,key+' is lost in the crowd')}
   // A race that stands still holds on to its twelve. Its menu is heard all the same.
   sounds.halt(ctx,race,true)
   sounds.cue(ctx,menu,'nav')
   assert.match(ctx.sources.at(-1).buffer.name??'',/tap/)
-  assert.equal(ctx.sources.length,18)
+  assert.equal(ctx.sources.length,22)
 })
 
 test('a cue runs as quickly as the picture it belongs to',async t=>{
@@ -507,6 +509,11 @@ test('behind the line the craft lets the crowd have the word, and comes back for
     ctx.currentTime+=1.2;near(heard(),1,'back again')
     audio.cue(key);near(heard(),.5,'once more')
     audio.leave();near(heard(),1,'the next race')
+    // Another app for seven seconds, and the sound goes on where it was.
+    ctx.currentTime+=5;audio.cue(key);near(heard(),.5,'over the line');audio.pause(true);ctx.currentTime+=7;audio.pause(false)
+    near(heard(),.5,'after the pause');ctx.currentTime+=3.3;near(heard(),.5,'as long as without it')
+    ctx.currentTime+=2.6;near(heard(),1,'and then it is back')
+    audio.leave()
   }
 })
 
@@ -527,4 +534,14 @@ test('the fanfare of a win is played in the key of the music it is won over, and
   assert.deepEqual(heard('dream','win'),[-2,.26,2.2],'a circuit that borrows its music has its key as well')
   // The bell of the last lap keeps its note everywhere.
   assert.equal(heard('brisbane','lastlap')[0],0)
+  // While the race stands still the fanfare does, too, and it finds the rest of its room when it goes on.
+  const duck=ctx.nodes.find(node=>node.to[0]?.kind==='limiter').gain
+  duck.cancelScheduledValues=now=>{const kept=duck.goals.filter(([,when])=>when<now);duck.goals.splice(0,Infinity,...kept)}
+  const left=()=>duck.goals.slice(-2).map(([level,when])=>[level,Math.round((when-ctx.currentTime)*100)/100])
+  audio.theme('sydney');ctx.currentTime+=5;audio.cue('win');ctx.currentTime+=.5
+  audio.pause(true);assert.deepEqual(left().at(-1),[.26,0],'the music comes back while the fanfare waits')
+  ctx.currentTime+=7;audio.pause(false);assert.deepEqual(left(),[[.26,0],[1,1.7]])
+  // A pause after it changes nothing, and what a call cuts off needs no room any more.
+  ctx.currentTime+=3;const {length}=duck.goals;audio.pause(true);ctx.currentTime+=7;audio.pause(false);assert.equal(duck.goals.length,length)
+  audio.cue('win');ctx.currentTime+=.5;ctx.state='interrupted';ctx.onstatechange();assert.deepEqual(left().at(-1),[1,0])
 })
