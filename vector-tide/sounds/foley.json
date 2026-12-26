@@ -168,18 +168,12 @@
   "sha256": "bcbb30d775a6ad5fd124698e604790adf83aaaacafae73ba6d5b8db04cc8c0d5"
  },
  "win.mp3": {
-  "about": "a fanfare, the whole harbour is glad, and fireworks",
+  "about": "a fanfare, then the whole harbour is glad, and a rocket goes up",
   "layers": [
    {
     "made with": "Codex Sound (OpenAI)",
     "take": "race/fanfare-win-2.wav",
     "sha256": "bace57b9b893b6b7055dc9299d637c3b3ed0343acea4c705aac0e15799e9f2cc",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "race/crowd-wins-2.wav",
-    "sha256": "4259e1a25eb602205a7cc1a463dc7edf792eeeaa953ef0c350098b4896694a92",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    },
    {
@@ -190,13 +184,19 @@
    },
    {
     "made with": "Codex Sound (OpenAI)",
+    "take": "race/crowd-wins-2.wav",
+    "sha256": "4259e1a25eb602205a7cc1a463dc7edf792eeeaa953ef0c350098b4896694a92",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
     "take": "race/fireworks-1-r.wav",
     "sha256": "228affe32ee5adcd0098ded8594c76fa9e05949d0463e8c4995082f883740090",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "efeee1e59302d9e6a7cd3ccea3cf4e3bfc93c324bc9abf3fe3f2126305878d12"
+  "sha256": "2ebf2e9fed598c648257d4736cbec605e0235f6ac32394f516ff3d4df8743b52"
  },
  "past.mp3": {
   "about": "the air turns, a radio slides through its stations, and a street bell rings: 1964",

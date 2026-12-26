@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'bcedc530f405661365d4a78f'
+const appVersion = '0303f236680bf85d6cdd40c3'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -632,7 +632,7 @@ const appHashes = {
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "cc98b69a7e0876496d8030216550710d",
-  "doom-sounds.mjs": "2fc8758353565717174ffa6bb71a9ec6",
+  "doom-sounds.mjs": "6e413456523ab78e78201419fbdbff44",
   "doom-spoiler-throne.mjs": "1c91d52c127e80af4b3fac286fe7dfa8",
   "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
   "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
@@ -841,14 +841,14 @@ const appHashes = {
   "shine.mjs": "57876acf66b2e04167774b4f273161bb",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
   "sounds.mjs": "3e6fec79ecc451e8878bb4490f9b6949",
-  "sounds/foley.json": "3978e6b7f0d65d578f3c8aee987059d0",
+  "sounds/foley.json": "8e933ef91e80de91ae3e0088b462926d",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",
   "spots.mjs": "9b7d69858591934282bd275365f46417",
   "stands.mjs": "1bed1597e00de5485b86558b3c1934fc",
   "start-line.mjs": "7c9afc93309b703ddf084ead1ee974f7",
   "story-doom.jpg": "059000477c5bb8cea11f85a0b7757d81",
-  "story/foley.json": "79727bfa60b06d1685b17201cb94ebe2",
+  "story/foley.json": "e94bee3a06e09b68acbe4cfb8e73e464",
   "style.css": "0a0a6049e847d221a541e88a0918b4b2",
   "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
@@ -896,7 +896,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "df5cdcd10b225ed7944e4a255b1b17a3"
 }
-const musicVersion = 'd590e6a9eb9ffc75004c887a'
+const musicVersion = '3eaf7720fbdb1f0af1a2f932'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -1279,11 +1279,11 @@ const musicHashes = {
   "sounds/thrust.mp3": "2be36d898dbb35d41f0ac311c59eb8f01e363a2b7d98b70aa1c9726dc1de06b2",
   "sounds/top.mp3": "147617db5ecee6709ffb44302a287ebde46e5190a50e797bb24dde28be8ab818",
   "sounds/tow.mp3": "7265b4235aa50e05f91bed2dbab9aa38e68780ca45ea53ca7feda446e155914c",
-  "sounds/win.mp3": "efeee1e59302d9e6a7cd3ccea3cf4e3bfc93c324bc9abf3fe3f2126305878d12",
+  "sounds/win.mp3": "2ebf2e9fed598c648257d4736cbec605e0235f6ac32394f516ff3d4df8743b52",
   "sounds/zapped.mp3": "13791698c23d4bbcb1c5199030781d77136797f68ddcbb41c0b9f959032453bd",
   "story/axe-gathers.mp3": "57fa5dad7d2590f2ec07c0bb9bc862f43af22bdcf7ec594ca729d9a6cabd8307",
   "story/axe-on-shield.mp3": "a410f4e90a10804b711626cabba2b88530ffacb939b7022a134128a8ef36b225",
-  "story/beam-on-shield.mp3": "3816be5cb396a2781ce42c2ee5033654cf407b868b3f3ec4b06914b73e6102ef",
+  "story/beam-on-shield.mp3": "79a699ff47e89e9e61bf59a45a58333ae473536443ab6ee297113d1f913cfb8e",
   "story/beast-struck.mp3": "69ec32691bbeba9b9b55e8fb85e8b373abad0b472fb5c9cf58b9cf5e85aaafc9",
   "story/cannon-fills.mp3": "e9a5475d08f20ca89ddbaa8cd0e08b8f35330aa81caa67c886e4c0968880380c",
   "story/caught.mp3": "958e08d29de15171d37abc86169b728a206b85e20fcae66a45f4e4e5d5ac209e",
@@ -1297,12 +1297,12 @@ const musicHashes = {
   "story/fog-lifts.mp3": "9aa7f68eb6641bd007dc4a5f699e8b94d51c94633a7ac9f02ac941b768b36680",
   "story/giant-lands.mp3": "1f914b647b3c4ccceb8bb97de9dbfdbad74c11fd9a0203b1a3559b8adb51cebe",
   "story/giants-clash.mp3": "77521215b5d13abc455225ef45ccdd0ba46f29b945d467f34e7f24ef416bafa3",
-  "story/glass-cracks.mp3": "f61852396ed099191d24404e63a5e9d11286be3a52fc709e940767d42bb27b2e",
+  "story/glass-cracks.mp3": "743b4e1f35cba3643a0605cd6aac0661f1aba85b1d4e40daeb41869517125d80",
   "story/glove-caught-1.mp3": "704426f0257db683c39eb0e7c0841e490499a0c4969f6cdafce7368ec6452890",
   "story/glove-caught-2.mp3": "1061ec1a568c5a18ddf607c3b610b09c0a143b7643cd066d153c36b8b7c84a65",
   "story/glove-caught-3.mp3": "3dff67b209fc25bcf30ce6cda5af0ea8f10288af877d61c68e1678165e6b0446",
   "story/gold-glints.mp3": "a21d7627698a8192375a6dd83ff8a6671d56c559cfd7a87ff99f38af9de68885",
-  "story/hammer-caught.mp3": "6cbd765f2919fd076dc612bb7951b70a5adb4b866a1cba9597772152d77d3875",
+  "story/hammer-caught.mp3": "85b29fb6eca3ca92f97317f3d305c0a16bab8755d06f790a1e8c31ac8b9113b9",
   "story/hammer-flies.mp3": "9de222f7c07ac3ca9dd8c0f5724afe46f2bb92753818f9b07a0049211df9b28b",
   "story/hands-whirl.mp3": "27b9221f4c2f0b55adf2df75b8d219766a76fe71e0d0e0b432dfeb0f5684ddf8",
   "story/hull-caves.mp3": "d9244bf36f4d969dddcba527add342e96ee9aed5c43260624b8651faeb3fb23e",

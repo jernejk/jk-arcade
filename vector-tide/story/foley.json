@@ -126,7 +126,7 @@
   "sha256": "6071b93594b97b26311d282f4a553b015210b97fc875ee48ed4ce80bdb1f143b"
  },
  "glass-cracks.mp3": {
-  "about": "the air cracks like thick glass",
+  "about": "a dome of thick glass breaks, and its shards come down",
   "layers": [
    {
     "made with": "Codex Sound (OpenAI)",
@@ -136,19 +136,25 @@
    },
    {
     "made with": "Codex Sound (OpenAI)",
-    "take": "story1/glass-crack-2-r.wav",
-    "sha256": "3073667cf8ddaa0705198120ae6df8c13ff4c946ee10c9f9e2fde173e1659c99",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
     "take": "story1/dome-hit-1.wav",
     "sha256": "ef5da5a17dabda22b401e66ce5ab5e9263084950f71d3312062915cfd7279d4a",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "title": "015-01.wav",
+    "by": "gevaroy",
+    "page": "https://freesound.org/s/173609/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "027.wav",
+    "by": "gevaroy",
+    "page": "https://freesound.org/s/173618/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "f61852396ed099191d24404e63a5e9d11286be3a52fc709e940767d42bb27b2e"
+  "sha256": "743b4e1f35cba3643a0605cd6aac0661f1aba85b1d4e40daeb41869517125d80"
  },
  "beam-on-shield.mp3": {
   "about": "a beam of fire against a shield of steel",
@@ -173,7 +179,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "3816be5cb396a2781ce42c2ee5033654cf407b868b3f3ec4b06914b73e6102ef"
+  "sha256": "79a699ff47e89e9e61bf59a45a58333ae473536443ab6ee297113d1f913cfb8e"
  },
  "dome-struck.mp3": {
   "about": "something heavy strikes a dome of energy",
@@ -763,10 +769,22 @@
     "take": "doom2/lightning-4.wav",
     "sha256": "3f6e25e006d2fdd8c708092fcdff2f3f0f2fe9f7fc50c0b3f6a6bde00a47992c",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story2/giant-blow-1.wav",
+    "sha256": "6b2cee17a367cf2374662af5cc071e3c3fbc0530a909a8dedf076e2a78d75d10",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story2/giant-blow-4.wav",
+    "sha256": "c0517f8b9496e1fb9f3dbb3f22064ef4d6491a3dd6c2411d369443e45a5dca17",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "6cbd765f2919fd076dc612bb7951b70a5adb4b866a1cba9597772152d77d3875"
+  "sha256": "85b29fb6eca3ca92f97317f3d305c0a16bab8755d06f790a1e8c31ac8b9113b9"
  },
  "stones-glow.mp3": {
   "about": "six stones light up in a glove of iron, one after the other",
