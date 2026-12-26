@@ -240,6 +240,15 @@ test('a face shaded between colours wears one coat on every corner, all through 
   }
 })
 
+test('each throne at the end wears the coats of its own palette',()=>{
+  const seat=spoilers=>{let s=null;ride(spoilers).traverse(o=>{if(!s&&o.isMesh&&o.parent?.name==='Throne rising like a sun')s=o});return s}
+  // Ivory and its shadow are stone, the pewter bands steel: nothing on the seat is bare.
+  const ivory=tally(seat(true).geometry.attributes.color)
+  assert.deepEqual(Object.keys(ivory).sort(),['steel','stone'],JSON.stringify(ivory))
+  const dark=tally(seat(false).geometry.attributes.color)
+  assert.ok(!dark.none&&Object.keys(dark).length>1,JSON.stringify(dark))
+})
+
 // The arguments of the call that opens at `from`, split at its own commas.
 function args(text,from){
   const out=[];let depth=0,start=from
