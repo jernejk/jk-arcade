@@ -102,7 +102,7 @@ function skyOfEarth(stone,atlas,sun){
     float sea=smoothstep(.06,.2,base.b-max(base.r,base.g));
     outgoingLight=outgoingLight*mix(earthNight,vec3(1.),day)+base*vec3(1.,.95,.86)*max(facing,0.)*.62;
     outgoingLight+=vec3(1.,.92,.76)*pow(max(dot(normal,normalize(sunV+eye)),0.),46.)*sea*day*earthGlint;
-    outgoingLight+=earthAir*pow(1.-max(dot(normal,eye),0.),2.6)*(.22+.78*day);
+    outgoingLight+=earthAir*pow(1.-clamp(dot(normal,eye),0.,1.),2.6)*(.22+.78*day);
     #ifdef USE_MAP
     vec2 cell=floor(vMapUv*vec2(240.,120.));
     float town=step(.94,fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453))*(1.-sea)*(1.-day)*step(min(base.r,min(base.g,base.b)),.55);

@@ -339,7 +339,7 @@ void coatEdges(vec3 at){
  vec4 bend=vFold*mix(rim,wide,soft)+full*wide*turns;
  float there=coatRich*smoothstep(.7,2.6,middle/coatFine);
  coatTilt=-(cross(py,n)*dot(bend,gx)+cross(n,px)*dot(bend,gy))/area*grow*there;
- vec4 worn=smoothstep(vec4(0.),vec4(.7),rim)*smoothstep(vec4(.16),vec4(.45),vFold),dust=max(1.-vRim/(narrow*1.7),0.)*smoothstep(vec4(-.08),vec4(-.4),vFold);
+ vec4 worn=smoothstep(vec4(0.),vec4(.7),rim)*smoothstep(vec4(.16),vec4(.45),vFold),dust=max(1.-vRim/(narrow*1.7),0.)*(1.-smoothstep(vec4(-.4),vec4(-.08),vFold));
  coatWear=max(max(worn.x,worn.y),max(worn.z,worn.w))*there;coatDust=max(max(dust.x,dust.y),max(dust.z,dust.w))*there;
 }
 // The sky in a mirror: dark ground, a crisp horizon with a bright band on it, and
@@ -795,7 +795,8 @@ const full = {
  vec3 shineFacet=normalize(cross(dFdx(-shineToEye),dFdy(-shineToEye)));
  measure(cameraPosition-shineToEye,shineFacet);
  #ifdef SHINE_COAT
-  coatFine=length(fwidth(vCoatAt));coatRich=shineCoat;
+  // A face seen edge on, or a corner that does not move, has no width: never divide by it.
+  coatFine=max(length(fwidth(vCoatAt)),1e-4);coatRich=shineCoat;
   coatEdges(-vViewPosition);
   coatFace=abs(dot(normalize(shineFacet+(vec4(coatTilt,0.)*viewMatrix).xyz),normalize(shineToEye)));
  #endif

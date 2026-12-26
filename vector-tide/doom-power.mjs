@@ -59,7 +59,7 @@ varying vec3 vTint;
 void main(){
  vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);
  if(r>=1.)discard;
- float halo=pow(1.-sqrt(r),2.6),core=exp(-r*38.);
+ float halo=pow(max(1.-sqrt(r),0.),2.6),core=exp(-r*38.);
  gl_FragColor=vec4(vTint*(halo*.8+core*1.1)*burn,1.);
  #include <colorspace_fragment>
 }`;

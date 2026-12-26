@@ -237,6 +237,44 @@ test('a face shaded between colours wears one coat on every corner, all through 
   }
 })
 
+// The arguments of the call that opens at `from`, split at its own commas.
+function args(text,from){
+  const out=[];let depth=0,start=from
+  for(let i=from;i<text.length;i++){
+    const c=text[i]
+    if(c==='(')depth++
+    else if(c===')'){if(!depth){out.push(text.slice(start,i).trim());return out}depth--}
+    else if(c===','&&!depth){out.push(text.slice(start,i).trim());start=i+1}
+  }
+  return out
+}
+test('the coat and light shaders never divide by nothing, never run a smoothstep backwards, and never raise a negative number',()=>{
+  // Never below zero: max, clamp or abs, or one minus something clamped to [0,1], or a name last set by one of those.
+  const unit=s=>{const m=/^clamp\(/.test(s)&&args(s,6);return m&&m[1]==='0.'&&m[2]==='1.'}
+  for(const name of ['shine','doom-power','doom-lap3-worlds','doom-lap3-eyes','field-diver']){
+    const text=readFileSync(new URL(name+'.mjs',folder),'utf8')
+    const set=(id,at)=>{let last=null;for(const m of text.slice(0,at).matchAll(new RegExp(`\\b${id}=([^;]*)`,'g')))last=m[1];return last}
+    const safe=(base,at)=>{
+      if(/^(max|abs)\(/.test(base)||/^clamp\(/.test(base)&&args(base,6)[1]==='0.')return true
+      const one=/^1\.-(.*)$/.exec(base)
+      if(one)return unit(one[1])||/^\w+$/.test(one[1])&&unit(set(one[1],at)??'')
+      return /^\w+$/.test(base)&&/^(max|clamp|abs)\(/.test(set(base,at)??'')
+    }
+    for(const m of text.matchAll(/smoothstep\(/g)){
+      const [a,b]=args(text,m.index+11).map(s=>/^(?:vec[234]\()?(-?[\d.]+)\)?$/.exec(s)?.[1])
+      if(a!==undefined&&b!==undefined)assert.ok(+a<+b,`${name}: smoothstep(${a},${b}) runs backwards`)
+    }
+    for(const m of text.matchAll(/(?<!Math\.)\bpow\(/g)){
+      const [base,power]=args(text,m.index+4)
+      if(/^\d+\.?$/.test(power))continue
+      assert.ok(safe(base,m.index),`${name}: pow(${base},${power}) may be raised from below zero`)
+    }
+  }
+  const shine=readFileSync(new URL('shine.mjs',folder),'utf8')
+  const fine=[...shine.matchAll(/\bcoatFine=/g)].map(m=>args(shine.replace(/;/g,')'),m.index+9)[0])
+  assert.deepEqual(fine,['1.','max(length(fwidth(vCoatAt)),1e-4)'],'the width it divides by is never zero')
+})
+
 test('only a circuit that asks for coats compiles them, and every version is sound',()=>{
   assert.equal(finish.doom.coat,1)
   assert.equal(finishOf(createDoomVisit()).coat,1)
