@@ -5,17 +5,20 @@
 // meet the picture. Nobody who only steers will ever hear this file at work: their ride runs on the clock the score was
 // written to, and all there is to do is to hand one reel to the next.
 //
-// Whoever brakes, hurries or misses a launch strip gets a few beats less, or some of them twice, and changes over on a
-// beat. All of that happens between two hits, never across one: a hit is heard once, and when the picture shows it. The
-// orchestra jumps to it, or it holds its breath until the picture is there.
+// Whoever brakes, hurries or misses a launch strip gets an orchestra that plays slower or faster, at the same pitch. It
+// goes on in short pieces, and between two of them it leaves out a few hundredths of a second, or plays them twice. Such a
+// seam lies where the wave goes on as if nothing had happened, and never across a beat or a hit: each of them is heard
+// once, and when the picture shows it.
 import { map as written } from './doom-reels-map.mjs'
 
-// Seconds between road and orchestra that nobody hears (near), that a hit may be off (ready), and that are too much where
-// nothing else would bring the two together (slack).
-const near = .02, ready = .04, slack = .9
-// How far from the hit the orchestra may be when the road gets there. Too early makes a breath in front of it, too late
-// makes the hit cut in. For more than that it plays some beats twice, or leaves some out.
-const breath = .5
+// Seconds between road and orchestra that nobody hears (near), that make it change its tempo (apart), and that are too much
+// for that: then it goes on from where the road is (slack).
+const near = .02, apart = .045, slack = .9
+// A piece of music between two seams, at least and at most. How much a seam may leave out or repeat, how far around that
+// place the best one is looked for, and how quickly one piece goes over into the other.
+const piece = [.09, .35], step = .085, seek = .015, seam = .005
+// How much faster or slower than the road it plays to catch up with it, or to let it come.
+const haste = .5
 // How long a ride goes on without its reel until somebody else has to play.
 const patience = 4
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -73,9 +76,13 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
   const buffers = new Map(), wanted = new Map(), later = new Map()
   // What plays now, and what will play in a moment. The last one that has begun is the orchestra, the others die away.
   let voices = []
-  // How fast the road goes, how fast it has gone for a while, and how long it takes from one picture to the next.
-  let pace = 1, steady = 1, look = 0
-  let seen = null, off = 0, waiting = null, busy = 0, turned = 0, reel = -1
+  // Where the road is without the jitter of the pictures, how fast it goes, and how long it takes from one picture to the
+  // next. off: how far it is ahead of the orchestra.
+  let way = 0, pace = 1, look = 0, off = 0, bending = false, calm = 0
+  // What the last moment was, on the road and on the clock. The clock of a phone can stand still for a picture or two and
+  // then leap.
+  let gone = 0, took = 0
+  let seen = null, busy = 0, reel = -1
   // Since when the ride has been without the reel it needs.
   let lost = null
   let silent = false, alone = false, dead = false
@@ -184,29 +191,76 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     page = null
   }
 
-  // The orchestra goes on from another place. Whoever has played until now is gone by then, or before.
-  function jump(second, at, quick, leave, gone = at) {
-    const voice = start(second, at, quick)
-    if (!voice) return false
-    others(voice, Math.min(at, gone), leave)
-    off = 0
-    waiting = lost = null
-    busy = at + .03
-    return true
-  }
   // Wherever the road is. When that reel is still on its way there is silence, and the next picture asks again.
   function begin(here, now) {
-    if (jump(here + .03, now + .03, .02, .06)) return
+    const voice = start(here + .03, now + .03, .02)
+    bending = false
+    if (voice) {
+      others(voice, now + .03, .06)
+      off = 0
+      lost = null
+      busy = now + .06
+      return
+    }
     others(null, now, .06)
-    waiting = null
     keep(reelAt(here))
     // A request can hang, and so can a decoder.
     lost ??= now
     if (now - lost > patience) { lost = now; broken(Error('The reel does not come')) }
   }
-  // The hit, when the picture shows it. togo: after how long the orchestra would play it by itself, which it must not.
-  const strike = (hit, eta, now, togo = Infinity) =>
-    jump(hit - .012, now + eta - .012, .003, .012, now + Math.max(0, togo - .05))
+
+  // A reel in mono, with a quarter of its samples: enough to see how the wave goes on. Few rides ever need it.
+  function outline(file) {
+    if (file.outline || !file.buffer.getChannelData) return file.outline
+    const { numberOfChannels, length } = file.buffer, all = file.outline = new Float32Array(length >> 2)
+    for (let c = 0; c < numberOfChannels; c++) {
+      const data = file.buffer.getChannelData(c)
+      for (let i = 0; i < all.length; i++) all[i] += data[4 * i] + data[4 * i + 1] + data[4 * i + 2] + data[4 * i + 3]
+    }
+    return all
+  }
+  // The place between two seconds, around the one that is wanted, where the music goes on most like it does here.
+  function fitting(music, from, wanted, low, high) {
+    const i = reelAt(wanted), old = buffers.get(from), next = buffers.get(i), a = old && outline(old), b = next && outline(next)
+    if (!a || !b) return wanted
+    const rate = old.buffer.sampleRate / 4, index = (file, n, second) => Math.round((file.skip + lead + second - reels[n][1]) * rate)
+    const size = Math.round(.02 * rate), here = index(old, from, music), there = index(next, i, wanted)
+    const first = Math.max(index(next, i, low), there - Math.round(seek * rate), 0)
+    const last = Math.min(index(next, i, high), there + Math.round(seek * rate), b.length - size)
+    let best = there, top = -Infinity
+    for (let k = first; k <= last; k++) {
+      let both = 0, power = 1e-9
+      for (let n = 0; n < size; n++) { const v = b[k + n]; both += a[here + n] * v; power += v * v }
+      const like = both / Math.sqrt(power)
+      if (like > top) { top = like; best = k }
+    }
+    return wanted + (best - there) / rate
+  }
+
+  // The orchestra takes the tempo of the road.
+  function bend(now) {
+    const soon = now + Math.max(.08, 1.7 * look)
+    let voice = voices.findLast(voice => voice.at < soon), at = now + .03
+    for (;; at += .015) {
+      const length = clamp(.022 / Math.abs(pace - 1 || 1e-9), ...piece)
+      at = Math.max(at, voice.at + (Math.abs(off) > .06 ? piece[0] : length))
+      if (at > soon) return
+      const music = voice.second + (at - voice.at) * voice.rate, gap = way + pace * (at - now) + (pace - 1) * length / 2 - music
+      if (Math.abs(gap) < .008) continue
+      // Between this beat and the next.
+      const beat = below(beats, music), hit = below(hits, music), next = hits[hit + 1] ?? Infinity
+      // A hit rings out, and nobody touches it when it begins.
+      if (music < hits[hit] + .04 || music > next - .015) continue
+      const low = Math.max(beats[beat] ?? -Infinity, hits[hit] ?? -Infinity) + .004, high = Math.min(beats[beat + 1] ?? Infinity, next) - .004
+      const most = Math.min(step, (Math.abs(pace - 1) + haste) * Math.min(at - voice.at, .1))
+      const wanted = clamp(music + clamp(gap, -most, most), low, high)
+      if (Math.abs(wanted - music) < .004) continue
+      const other = start(fitting(music, voice.reel, wanted, low, high), at, seam)
+      if (!other) return
+      others(other, at, seam)
+      voice = other
+    }
+  }
 
   // The road is here (in laps), for every picture. Without a place the ride has not begun.
   function follow(p) {
@@ -216,7 +270,7 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     if (!Number.isFinite(p)) {
       outside = true
       others(null, now, .15)
-      seen = waiting = lost = null
+      seen = lost = null
       keep(0)
       want(-1)
       return open()
@@ -232,48 +286,33 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     seen = { now, here, slow }
     if (!before || moved < -.02 || moved > .5 + 2 * dt) {
       // The beginning, another chapter, or the ride once more.
-      pace = steady = 1
-      look = busy = turned = 0
+      pace = 1
+      way = here
+      look = busy = gone = took = 0
       lost = null
       return begin(here, now)
     }
     // One picture that comes late says nothing about how fast the road goes. When all of them do, the road is slower.
-    if (dt > 0 && (!slow || before.slow)) {
-      const speed = clamp(moved / dt, .3, 2)
-      pace += (speed - pace) * Math.min(1, dt / .3)
-      steady += (speed - steady) * Math.min(1, dt / 1.5)
+    if (!slow || before.slow) {
+      const fade = Math.exp(-dt / .3)
+      gone = gone * fade + moved
+      took = took * fade + dt
+      if (took > .1) pace = clamp(gone / took, .05, 2)
     }
+    const guess = way + pace * dt
+    way = Math.abs(here - guess) > .15 ? here : guess + (here - guess) * (1 - Math.exp(-dt / .08))
     look = Math.max(dt, look + (dt - look) * .2)
     if (now < busy) return
-    const n = below(hits, here), last = hits[n] ?? -1, hit = hits[n + 1] ?? Infinity
-    const eta = (hit - here) / pace, soon = Math.max(.14, 1.7 * look)
     const voice = playing(now)
-    if (!voice || waiting === hit) {
-      // Holding its breath, or a reel came late. A picture that stumbled over the hit still gets it.
-      if (waiting === last && here < last + .15) strike(last, 0, now)
-      else if (waiting !== hit) begin(here, now)
-      else if (eta < soon) strike(hit, eta, now)
-      return
-    }
+    if (!voice) return begin(here, now)
     keep(voice.reel)
-    const music = heard(now, voice), raw = here - music
-    off += (raw - off) * (Math.abs(raw - off) > .2 ? 1 : 1 - Math.exp(-dt / .2))
-    // That hit is over: nobody plays it when the picture has long gone on.
-    if (music < last - .02 && off > ready + .02) {
-      if (here < last + .15) strike(last, 0, now, (last - music) / voice.rate)
-      else begin(here, now)
-      return
-    }
-    // How far the road will be ahead of the orchestra when it gets to the hit, and when the orchestra is there itself.
-    const miss = off + (pace - voice.rate) * (eta + .2), togo = (hit - music) / voice.rate
-    if (eta < soon) {
-      if ((miss > ready ? togo > 0 : miss < -ready && togo > .06) && strike(hit, eta, now, togo)) return
-    } else if (miss < -ready && togo < .1 + 1.2 * look && !(togo < .06 && togo > -breath)) {
-      // The orchestra would be there first.
-      others(null, now + Math.max(0, togo - .05), .014)
-      waiting = hit
-      return
-    } else if (again(music, voice, now, last, hit)) return
+    const music = heard(now, voice), raw = way - music
+    off += (raw - off) * (Math.abs(raw - off) > .1 ? 1 : 1 - Math.exp(-dt / .25))
+    if (Math.abs(off) > slack) return begin(here, now)
+    // Once it has begun to follow a driver, it goes on until the two have been together for a while.
+    calm = Math.abs(off) < .012 && Math.abs(pace - 1) < .05 ? calm + dt : 0
+    bending = bending ? calm < .6 : Math.abs(off + (pace - 1) * .1) > apart
+    if (bending) return bend(now)
 
     const rate = Math.abs(off) < near ? 1 : 1 + clamp(off * .06, -.006, .006)
     const left = (reels[voice.reel][2] - music) / voice.rate
@@ -282,30 +321,6 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
       const next = left > -trail + .2 && start(music + Math.max(left, .02) * voice.rate, now + Math.max(left, .02), .012, voice.rate, voice.reel + 1)
       if (next) end(voice, next.at, .012)
     } else if (left > 2 && Math.abs(rate - voice.rate) > .0008) turn(voice, rate, now)
-  }
-
-  // Some beats twice, or some left out: with its next beat the orchestra goes on from another one, so that it gets to the
-  // hit together with the road. Both beats lie between the last hit and the next.
-  function again(music, voice, now, last, hit) {
-    const i = below(beats, music + .05) + 1, from = beats[i] ?? Infinity, wait = (from - music) / voice.rate
-    // Where nothing plays, nobody needs a beat.
-    if (wait > 1.2) return Math.abs(off) > slack && (begin(music + off, now), true)
-    if (from > hit - .1 || wait > Math.max(.12, 1.5 * look)) return false
-    const road = music + off + wait * pace, left = (hit - road) / pace, final = !(beats[i + 1] < hit - .1)
-    // How much too late it would be going on from there, at the hit or in six seconds. Nobody knows more about a driver.
-    const speed = left < 1.5 ? pace : steady, late = second => road - second + (speed - 1) * Math.min(left, 6)
-    // At the hit, being too late is nicer than being too early: a hit that cuts in rather than a hole in front of it.
-    const cost = second => Math.max(late(second), -1.5 * late(second)), missed = Math.abs(late(from))
-    // There is time until the next beat, or until the hit has rung out, or until the last change is forgotten.
-    if (missed < (left > 5 ? 1.2 : breath) || !final && (now < turned + 2.5 || from < last + .8)) return false
-    let to = from
-    for (let j = below(beats, last + .05) + 1; beats[j] < hit - .1; j++) {
-      if (Math.abs(beats[j] - road) < 2 * slack && cost(beats[j]) < cost(to) && buffers.has(reelAt(beats[j]))) to = beats[j]
-    }
-    const rest = Math.abs(late(to))
-    if (missed - rest < (rest < breath ? .25 : final ? .8 : 1.5)) return false
-    turned = now + wait
-    return jump(to - .006, now + wait - .006, .006, .02)
   }
 
   // The sound is off, or the ride stands still.
@@ -317,7 +332,7 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
   function rest() {
     const now = ctx.currentTime
     for (const voice of voices) end(voice, now, .02)
-    seen = waiting = lost = null
+    seen = lost = null
   }
 
   return {

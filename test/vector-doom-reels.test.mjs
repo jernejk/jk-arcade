@@ -18,6 +18,8 @@ const {length}=buildCourse({...track(...doomRoute)}),{reels,hits,beats,rests,lea
 const last=reels.at(-1),settle=()=>new Promise(setImmediate)
 const lasts=name=>{const [,from,to]=[poster,...reels].find(reel=>reel[0]===name);return to-from+lead+trail}
 const over=(source,time)=>source.stopped!==null&&source.stopped<=time
+// Where on the road a second of the score lies.
+const place=second=>{let a=0,b=lap3Finish;while(b-a>1e-7){const p=(a+b)/2;secondOf(p)<second?a=p:b=p}return b}
 // Dice that fall the same way every time.
 const dice=(seed=1)=>()=>(seed=seed*16807%2147483647)/2147483647
 
@@ -69,19 +71,20 @@ function struck(ctx){
   }
   return heard
 }
-// The whole ride with an orchestra: for each hit how far from the picture it was heard, every time it was, and the longest silence.
-async function concert(t,seat={},{stall=()=>0}={}){
+// The whole ride with an orchestra: for each hit how far from the picture it was heard, every time it was, and the longest
+// silence. stall: seconds without a picture. tick: the clock of the sound goes on in steps of so many seconds.
+async function concert(t,seat={},{stall=()=>0,tick=0}={}){
   const {ctx,player,failed,go}=room(t),shown=[],start=ctx.currentTime
   let here=0,lost=0,quiet=0,longest=0,seen=start
   player.prepare(0);await settle()
   const plans=[]
   ride(seat,(p,time,n)=>plans.push([p,time,n]))
   for(const [p,time,n] of plans){
-    lost+=stall(n);go(start+time+lost)
-    const before=here,now=ctx.currentTime;here=secondOf(p);player.follow(p)
+    lost+=stall(n)
+    const before=here,now=start+time+lost;go(tick?Math.floor(now/tick)*tick:now);here=secondOf(p);player.follow(p)
     if(n%40===0)await settle()
     // The first note comes three hundredths of a second after the first picture.
-    quiet=player.heard(now)==null&&time>.25?quiet+now-seen:0;longest=Math.max(longest,quiet)
+    quiet=player.heard()==null&&time>.25?quiet+now-seen:0;longest=Math.max(longest,quiet)
     // The picture was there a little before this look.
     for(const hit of hits)if(before<hit&&here>=hit)shown.push([hit,now-(here-hit)/(here-before)*(now-seen)])
     seen=now
@@ -144,36 +147,47 @@ test('whoever touches nothing hears the score as it was recorded',async t=>{
   }
 })
 
-test('whoever hurries, brakes or misses a launch strip still gets every hit, on time and once',async t=>{
+test('the orchestra takes the tempo of whoever hurries or brakes, and every hit is heard once and on time',async t=>{
+  const throttle=x=>({helm:()=>({throttle:x})})
   const seats={
-    'misses every strip':{helm:()=>({steer:1}),x:()=>9},
-    'holds W':{helm:()=>({throttle:1})},
-    'holds S':{helm:()=>({throttle:-1})},
-    'plays with both':{helm:t=>({throttle:Math.floor(t/6)%3-1})},
-    'changes their mind':{helm:t=>({throttle:Math.floor(t/2.3)%3-1})},
-    'holds S on a slow phone':{dt:()=>1/24,helm:()=>({throttle:-1})},
+    'holds W':[throttle(1),.05],
+    'holds S':[throttle(-1),.05],
+    'holds S on a slow phone':[{...throttle(-1),dt:()=>1/24},.05],
+    'plays with both':[{helm:t=>({throttle:Math.floor(t/6)%3-1})},.1],
+    'changes their mind':[{helm:t=>({throttle:Math.floor(t/2.3)%3-1})},.1],
+    'taps S':[{helm:t=>({throttle:t%7<.6?-1:0})},.1],
+    // For twelve seconds the road is four times as slow as the score.
+    'misses every strip':[{helm:()=>({steer:1}),x:()=>9},.15],
   }
-  for(const [name,seat] of Object.entries(seats)){
-    const {off,longest,turned,ctx}=await concert(t,seat)
-    assert.ok(off.length>100);assert.deepEqual(once(off),[],name)
-    // A breath in front of a hit, or between two scenes, and never a pitch that anybody would notice.
-    assert.ok(longest<1.5,`${name}: ${longest.toFixed(2)} s of silence`)
-    assert.ok(turned&&ctx.sources.every(s=>s.playbackRate.moves.every(([x])=>Math.abs(x-1)<.0061)),name)
+  for(const [name,[seat,most]] of Object.entries(seats)){
+    const {ctx,off,longest}=await concert(t,seat)
+    assert.ok(off.length>100);assert.deepEqual(once(off,most),[],name);assert.ok(longest<.05,`${name}: ${longest.toFixed(2)} s of silence`)
+    // Nothing is played faster or slower by more than anybody can tell from the pitch.
+    assert.ok(ctx.sources.every(s=>s.playbackRate.moves.every(([x])=>Math.abs(x-1)<.0061)),name)
+    assert.ok(ctx.sources.length<16*(ctx.currentTime-5),name+' starts too many pieces')
   }
 })
 
 test('pictures that all come late make a slow road, and one that comes late does not',async t=>{
   // Five pictures a second: for each of them the road moves on by an eighth of a second, and the clock by a fifth.
   const {off,longest}=await concert(t,{dt:()=>1/5})
-  assert.deepEqual(once(off,.1),[]);assert.ok(longest<2,longest.toFixed(2)+' s of silence')
-  // A phone that stumbles every ten seconds may miss one of them in the act.
+  assert.deepEqual(once(off,.1),[]);assert.ok(longest<.25,longest.toFixed(2)+' s of silence')
+  // A phone that stumbles every ten seconds may miss one of them in the act, and is together with the road again soon.
   const {off:some}=await concert(t,{},{stall:n=>n%600===599?.3:0})
-  assert.ok(once(some).length<=3&&some.every(times=>times.length===1),JSON.stringify(once(some)))
+  assert.ok(once(some).length<=5&&once(some,.31).length===0,JSON.stringify(once(some)))
+})
+
+test('a clock that goes in steps changes nothing for whoever touches nothing',async t=>{
+  // A phone hands its sound over in blocks, and only then does its clock move: here fifty and twenty-five times a second.
+  for(const tick of [1024/48000,2048/48000]){
+    const {ctx,off,longest}=await concert(t,{},{tick})
+    assert.equal(ctx.sources.length,reels.length);assert.deepEqual(once(off),[]);assert.equal(longest,0)
+    const {off:slow}=await concert(t,{helm:()=>({throttle:-1})},{tick});assert.deepEqual(once(slow,.1),[])
+  }
 })
 
 test('another chapter is there at once, or as soon as its reel has come',async t=>{
   const {ctx,player,asked,go,sounding}=room(t,{late:{12:3}})
-  const place=second=>{let a=0,b=lap3Finish;while(b-a>1e-7){const p=(a+b)/2;secondOf(p)<second?a=p:b=p}return b}
   // A look every sixtieth of a second for so long, from there on.
   const watch=async(second,time)=>{
     const from=ctx.currentTime
@@ -243,7 +257,6 @@ test('a next reel that fails is asked for again, and the one that plays goes on'
     asked.push(name);if(name==='02'&&refuse-->0)throw new TypeError('offline')
     return {duration:lasts(name),name}
   }}})
-  const place=second=>{let a=0,b=1;while(b-a>1e-7){const p=(a+b)/2;secondOf(p)<second?a=p:b=p}return b}
   for(let second=16;second<30;second+=1/30){go(ctx.currentTime+1/30);player.follow(place(second));if(second<16.5||!(Math.round(second*30)%30))await settle()}
   assert.deepEqual(failed,[]);assert.equal(asked.filter(name=>name==='02').length,3)
   assert.deepEqual(sounding().map(s=>s.buffer.name),['02'])
@@ -290,17 +303,16 @@ test('whoever leafs through the chapters starts one decoder at a time, and comes
 })
 
 test('the engine and the road hold their breath with the orchestra, and nowhere else',()=>{
-  const at=second=>{let a=0,b=lap3Finish;while(b-a>1e-7){const p=(a+b)/2;secondOf(p)<second?a=p:b=p}return b}
   for(const [i,[from,to,level]] of rests.entries()){
-    const inside=at((from+to)/2),after=at(to+.03)
+    const inside=place((from+to)/2),after=place(to+.03)
     // One rest may let go into another: after the snap the wind comes back before the road does.
     assert.equal(roadLevel(inside),level);assert.equal(roadLevel(after),rests[i+1]?.[0]===to?rests[i+1][2]:1);assert.equal(soundtrack.roadLevel(inside),level)
     assert.ok(soundtrack.engineLevel(inside)<=level+1e-9,'the engine goes on at '+from)
   }
   // Where the music has died away already, an engine that stops at once would be a cut. There it goes slowly.
-  const [from,,level,slow]=rests.find(rest=>rest[3]),half=roadLevel(at(from+slow/2))
+  const [from,,level,slow]=rests.find(rest=>rest[3]),half=roadLevel(place(from+slow/2))
   assert.ok(Math.abs(half-(1+level)/2)<.01,'half way it has '+half)
-  assert.equal(roadLevel(at(60)),1);assert.equal(soundtrack.roadLevel(undefined),1);assert.ok(Number.isFinite(soundtrack.engineLevel(undefined)))
+  assert.equal(roadLevel(place(60)),1);assert.equal(soundtrack.roadLevel(undefined),1);assert.ok(Number.isFinite(soundtrack.engineLevel(undefined)))
 })
 
 // The game's own mixer with the story, in a studio. offline: these files never arrive.
@@ -322,26 +334,27 @@ function game(t,offline=()=>false){
   const coded=()=>ctx.sources.filter(s=>s.kind==='source'&&!('buffer' in s)).length
   t.mock.timers.enable({apis:['setInterval']})
   const wait=async(times=12,each=()=>{})=>{for(let i=0;i<times;i++){ctx.currentTime+=.025;t.mock.timers.tick(25);each(i);await settle()}}
-  const look=(theme,p,times)=>wait(times,i=>audio.theme(theme,p+i*1e-5))
+  // From a second of the score on, at the pace of the ride.
+  const look=(theme,second,times)=>wait(times,i=>audio.theme(theme,place(second+i*.025)))
   return {ctx,audio,asked,reelsOn,coded,look,wait}
 }
 
 test('the story plays its recorded score, and the slider, the pause and the finish obey',async t=>{
   const {ctx,audio,reelsOn,coded,look,wait}=game(t)
   audio.volumes(.48,0);audio.unlock()
-  await look('doomrise',.01);assert.deepEqual(reelsOn(),['01']);assert.equal(coded(),0,'nobody else plays')
+  await look('doomrise',2);assert.deepEqual(reelsOn(),['01']);assert.equal(coded(),0,'nobody else plays')
   // The theme of another scene is no reason to change the reel.
   const {length:n}=ctx.sources
-  await look('doomfracture',.0102);assert.equal(ctx.sources.length,n)
-  audio.volumes(0,0);await look('doomrise',.0104);assert.deepEqual(reelsOn(),[])
-  audio.volumes(.48,0);await look('doomrise',.0106);assert.deepEqual(reelsOn(),['01'])
+  await look('doomfracture',2.3);assert.equal(ctx.sources.length,n)
+  audio.volumes(0,0);await look('doomrise',2.6);assert.deepEqual(reelsOn(),[])
+  audio.volumes(.48,0);await look('doomrise',2.9);assert.deepEqual(reelsOn(),['01'])
   audio.pause(true);await wait();assert.deepEqual(reelsOn(),[])
-  audio.pause(false);await look('doomrise',.0108);assert.deepEqual(reelsOn(),['01'])
+  audio.pause(false);await look('doomrise',3.2);assert.deepEqual(reelsOn(),['01'])
   // At the finish the last chord may ring out.
   audio.pause(true,true);await wait(300);assert.deepEqual(reelsOn(),['01'])
   await wait(150);assert.deepEqual(reelsOn(),[]);assert.equal(coded(),0)
   // Unless the page goes away while it rings.
-  audio.leave();audio.pause(false);await look('doomrise',.0112);assert.deepEqual(reelsOn(),['01'])
+  audio.leave();audio.pause(false);await look('doomrise',10,30);assert.deepEqual(reelsOn(),['01'])
   audio.pause(true,true);await wait(20);assert.deepEqual(reelsOn(),['01'])
   audio.pause(true);await wait(12);assert.deepEqual(reelsOn(),[])
 })
@@ -350,19 +363,19 @@ test('without its reels the story has its coded score, and the next ride asks on
   let offline=true
   const {ctx,audio,asked,reelsOn,coded,look}=game(t,name=>offline&&name.startsWith('doom/'))
   audio.volumes(.48,0);audio.unlock()
-  await look('doomrise',.01,40)
+  await look('doomrise',2,40)
   assert.deepEqual(reelsOn(),[]);assert.ok(coded()>3,'no music at all')
   const {length:n}=asked.filter(name=>name.startsWith('doom/'))
-  await look('doomrise',.02,20);assert.equal(asked.filter(name=>name.startsWith('doom/')).length,n,'it asks again and again')
+  await look('doomrise',3,20);assert.equal(asked.filter(name=>name.startsWith('doom/')).length,n,'it asks again and again')
   // The network is back.
   offline=false;audio.leave();ctx.currentTime+=1
-  await look('doomrise',.01,40);assert.deepEqual(reelsOn(),['01'])
+  await look('doomrise',2,40);assert.deepEqual(reelsOn(),['01'])
 })
 
 test('a reel that hangs in the middle of the ride leaves no hole, the coded score steps in',async t=>{
   const {ctx,audio,reelsOn,coded,look}=game(t),decode=ctx.decodeAudioData
   ctx.decodeAudioData=(name,done,fail)=>name==='doom/18'?undefined:decode(name,done,fail)
   audio.volumes(.48,0);audio.unlock()
-  await look('doomthrone',2.88,60);assert.deepEqual(reelsOn(),[]);assert.equal(coded(),0,'it waits a moment')
-  await look('doomthrone',2.89,190);assert.ok(coded()>3,'no music at all')
+  await look('doomthrone',462,60);assert.deepEqual(reelsOn(),[]);assert.equal(coded(),0,'it waits a moment')
+  await look('doomthrone',463.5,190);assert.ok(coded()>3,'no music at all')
 })

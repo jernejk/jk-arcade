@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'f4c36bb75d5717651b52bad8'
+const appVersion = 'c93a817ed299540a75ea077b'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -627,7 +627,7 @@ const appHashes = {
   "doom-patrol.mjs": "e3332045e1d120e609fbab11fc10ea8d",
   "doom-power.mjs": "bcd2ad502e02e44103190a0ad88e0f1c",
   "doom-reels-map.mjs": "017d9b5f5a6fc0faa640ca024247555c",
-  "doom-reels.mjs": "c51f613848933fab738d19fcfe2397a2",
+  "doom-reels.mjs": "0325eb1e248a5e5510f38f8f31703e09",
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "521cf4d231eca40b76e2b90679523ce9",
@@ -751,7 +751,7 @@ const appHashes = {
   "moon-gardens.mjs": "c1623858067c0b1fbb61c8e8510f94f7",
   "moon-post.mjs": "7843bc439003ac1a4bca540229835ee6",
   "music/ALPINE.md": "841e9e5686b961ee63dd4db2656ebec8",
-  "music/DOOM.md": "07196a1dd18ded7f9c708be2b55c611c",
+  "music/DOOM.md": "2baa22560bf56458345f57cc966a7241",
   "music/MUSIC.md": "e504e56319279ab9829a216f7f145d63",
   "music/OPEN-MUSIC.md": "efa911c80f49b1515426fad66be35ae0",
   "music/PACIFIC.md": "624f7874765d40a9a66b6a1f6c8c417d",

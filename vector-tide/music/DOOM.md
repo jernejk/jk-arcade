@@ -40,9 +40,9 @@ The road gives the beat. [doom-reels-map.mjs](../doom-reels-map.mjs) knows the s
 705 beats, 122 hits and the thirteen places where everything holds its breath. [doom-reels.mjs](../doom-reels.mjs) conducts:
 
 - Whoever only steers rides on the clock the score was written to and hears it exactly as it was recorded.
-- Whoever brakes, hurries or misses a launch strip gets some beats less, or some of them twice, and always changes over on a beat.
-  That only happens between two hits: every hit is heard once, with its picture. If the picture is late, the orchestra holds its
-  breath in front of the hit, up to half a second.
+- Whoever brakes, hurries or misses a launch strip gets an orchestra that plays slower or faster, at the same pitch. It goes on in
+  pieces of about a tenth of a second, and between two of them it leaves out a few hundredths, or plays them twice: where the wave
+  goes on as if nothing had happened, and never across a beat or a hit. Every hit is heard once, with its picture.
 - Two files are in memory, the one that plays and the next. Chapters, pause, mute and a call on the phone find their place again.
 - When a file cannot be had, or has not come after four seconds, the coded score in [doom-score.mjs](../doom-score.mjs) steps in for
   the rest of the ride.
