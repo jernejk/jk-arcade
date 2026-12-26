@@ -42,14 +42,14 @@ export const flicker=(t,seed=0)=>t?max(0,sin(t*1.9+seed*2.3)*.6+sin(t*3.7+seed*5
 // --- soft points of light ---------------------------------------------------------------------
 
 const vertexShader=`
-attribute vec3 tint;attribute float size;
+attribute vec3 color;attribute float size;
 uniform float tall;
 varying vec3 vTint;
 void main(){
  vec4 mv=modelViewMatrix*vec4(position,1.);
  float d=max(.3,-mv.z);
  // Right in front of the lens a halo would fill the picture: let it go there.
- vTint=tint*smoothstep(1.,4.,d);
+ vTint=color*smoothstep(1.,4.,d);
  gl_PointSize=size>0.?min(360.,size*projectionMatrix[1][1]*tall*.5/d):0.;
  gl_Position=projectionMatrix*mv;
 }`;
@@ -78,7 +78,8 @@ export function halos(parent,count,name='Light of a weapon'){
  const geometry=new T.BufferGeometry();
  const position=new T.BufferAttribute(new Float32Array(count*3),3),tint=new T.BufferAttribute(new Float32Array(count*3),3),size=new T.BufferAttribute(new Float32Array(count),1);
  for(const list of [position,tint,size])list.setUsage(T.DynamicDrawUsage);
- geometry.setAttribute('position',position);geometry.setAttribute('tint',tint);geometry.setAttribute('size',size);
+ // Colour times power, under the name every other lamp of the game uses.
+ geometry.setAttribute('position',position);geometry.setAttribute('color',tint);geometry.setAttribute('size',size);
  geometry.setDrawRange(0,0);
  const points=new T.Points(geometry,material());
  points.name=name;points.frustumCulled=false;points.visible=false;points.renderOrder=116;
@@ -136,6 +137,98 @@ function crawler(stage,count,name,colours){
 const storm={core:'#ffffff',body:'#9fd8ff',edge:'#4b6bff'};
 const eyeBlue='#d8f0ff';
 
+// --- 0.5 to 9 · six of them on the street (lap one) ----------------------------------------------
+
+// Waiting, not fighting: the armour's chest and palms breathe, small arcs crawl over the head
+// of the hammer, a cold line runs round the rim of the shield. Each figure is the hero's own
+// body (doom-cast-forms `hero`), so the points are where its paint is.
+export function squadLight(team,{armour,hammer,captain}){
+ const lit=halos(team,16,'The six wait'),arcs=crawler(team,3,'Arcs on the hammer',storm),v=new T.Vector3();
+ // The head of the hammer is a block 4 by 2.25 by 2.02 at (5, 13.73, 2.9).
+ const head=[[3.1,12.8,3.98],[6.9,14.6,3.98],[7.08,12.9,2.1],[7.08,14.6,3.7],[3.3,14.92,2.2],[6.6,14.92,3.6]];
+ return (t,p)=>{
+  // They are there from the start of the ride until p .04; the light is up within half a second.
+  const k=soft((p-.0005)/.0026);
+  lit.begin();arcs.begin();
+  const chest=.55*breathe(t,.8)*k,palms=.6*breathe(t,.8,1.2)*k;
+  on(team,armour,0,10,1.85,v);lit.at(v,'#d8f6ff',1.5,chest);
+  for(const d of [-1,1]){on(team,armour,d*4.86,6,1.5,v);lit.at(v,'#bfeaff',1.3,palms)}
+  // The hammer: a steady glow; with motion, arcs that come and go.
+  on(team,hammer,5,13.73,4.1,v);lit.at(v,'#a8dcff',4,.5*k*(t?.6+.4*flicker(t,8):1));
+  if(t)for(let i=0;i<3;i++){
+   const f=flicker(t,12+i*3);
+   if(f>.2)arcs.link(hammer,head[2*i],hammer,head[2*i+1],{width:.12,power:1.25*k*f,seed:31+i,sway:.25,fork:1});
+  }
+  arcs.end(t);
+  // The rim: a cold line, brighter where a slow light runs round it.
+  for(let i=0;i<12;i++){
+   const a=i/12*2*PI,run=t?.45+.55*sin(a-t*1.4)**2:.75;
+   on(team,captain,-3.9+3.31*Math.cos(a),7.6+3.31*Math.sin(a),2.62,v);lit.at(v,'#d4ecff',.95,.75*k*run);
+  }
+  lit.end();
+ };
+}
+
+// --- 62.08 · the shield meets the armour on the runway (lap one) -----------------------------------
+
+// `d` is the place on the road measured from the runway (doom-ascent `confrontation`); the
+// palm fires at d -.005. The palm gathers while he winds up and the chest flashes when the ray
+// lands on the shield (the shield's own flare and sparks are in doom-ascent and place-airfield).
+export const runwayBlow=-.005;
+export function runwayLight(site){
+ const lit=halos(site,2,'Chest and palm on the runway');
+ return (t,d,{palm,chest,wind})=>{
+  const still=!t,flash=blow(d,runwayBlow,.0031,.0062,still);
+  lit.begin();
+  lit.at(palm,'#e6f8ff',4+5*flash,(still?.5:.9)*wind+.6*flash);
+  lit.at(chest,'#ffffff',3+5*flash,.25*wind+1.7*flash);
+  lit.end();
+ };
+}
+
+// --- 189.9 to 195 · the green giant wears the glove (lap two) ----------------------------------------
+
+// The stones wake while he closes his hand, one after another (p 1.2284 … 1.2329), the light
+// runs up his arm along the veins until the snap at p 1.234 and dies within a second after it.
+export const restoreWake=[0,1,2,3,4,5].map(i=>1.2284+i*.0009);
+export const restoreSnap=1.234;
+export function restoredAt(p,out=new Float32Array(6)){
+ const gone=1-soft((p-restoreSnap-.0005)/.006);
+ for(let i=0;i<6;i++)out[i]=p<restoreSnap+.0065?soft((p-restoreWake[i])/.0004)*gone:0;
+ return out;
+}
+export const veinClimb=p=>soft((p-1.2312)/(restoreSnap-1.2312))*(1-soft((p-restoreSnap-.0005)/.006));
+// `stage` is the compound, `fist` the glove on his hand, `arm` his right limb (arm, fore, grip),
+// `body` the giant himself: the veins are on the front of the arm, not inside it.
+export function restoredLight(stage,{fist,arm,body,sockets}){
+ const lit=halos(stage,13,'The stones on his hand'),awake=new Float32Array(6),colours=sockets.map(([,,,c])=>new T.Color(c));
+ const shine=spot('#ffe0a0',30,stage),v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),front=new T.Vector3(),mix=new T.Color(),one=new T.Color();
+ return p=>{
+  restoredAt(p,awake);
+  lit.begin();let sum=0;mix.setRGB(0,0,0);
+  for(let i=0;i<6;i++){
+   const w=awake[i];if(w<.01)continue;
+   const [x,y,r]=sockets[i];
+   on(stage,fist,x,y,.62,v);lit.at(v,colours[i],(r>.2?1.6:1.1)*(.8+.5*w),1.5*w);
+   mix.add(one.copy(colours[i]).multiplyScalar(w));sum+=w;
+  }
+  // Up the veins: from the glove over the elbow to the shoulder, warm white.
+  const climb=veinClimb(p);
+  if(climb>.01){
+   on(stage,arm.grip,0,0,0,a);on(stage,arm.fore,0,0,0,b);on(stage,arm.arm,0,0,0,c);
+   on(stage,body,0,0,1,front).sub(on(stage,body,0,0,0,v)).setLength(3.2);
+   for(let i=0;i<7;i++){
+    const u=(i+1)/7*climb*2;
+    if(u<=1)v.lerpVectors(a,b,u);else v.lerpVectors(b,c,u-1);
+    lit.at(v.add(front),i%2?'#ffd890':'#fff2c8',1.5,1.3*climb);
+   }
+  }
+  lit.end();
+  if(sum>0){on(stage,fist,0,.3,1.4,v);stage.localToWorld(shine.position.copy(v));shine.color.copy(mix.multiplyScalar(1/sum))}
+  shine.power=sum>0?min(1.4,.2*sum+.6*climb):0;
+ };
+}
+
 // --- 214.34 to 227.33 · three against one (the battle's clock S, see finale-blows.mjs) -------------
 
 // The blows of the line, in S. He lands with both fists, the axe meets his forearm, his fist
@@ -183,20 +276,21 @@ export function lineLight(stage,{titan,captain,thor,shield}){
   lit.at(v,'#bfe6ff',1.2+1.4*jump,edgeGlow);
   // His eyes, white-blue.
   for(const d of [-1,1]){on(stage,neck,d*.4,.87,.98,w);lit.at(w,eyeBlue,.42+.2*eyes,1.6*eyes)}
-  axe.position.copy(v);axe.power=still?.6*eyes:.15*held+.9*gather+2*jump;
+  stage.localToWorld(axe.position.copy(v));axe.power=still?.6*eyes:.15*held+.9*gather+2*jump;
   // --- the giant strikes back: his gold knuckles burn on each blow, his forearm guard when
   // the axe lands on it ---
   const fists=blow(S,landing,.4,.7,still)+blow(S,block,.45,.8,still),guard=blow(S,parry,.15,.7,still);
   on(stage,fist,0,0,0,v);lit.at(v,gold,2.4+1.6*fists,1.8*fists);
   on(stage,bracer,0,.3,.4,w);lit.at(w,hot,1.1+.6*guard,1.1*guard);
-  blowLight.position.copy(v);blowLight.power=1.5*fists;
+  stage.localToWorld(blowLight.position.copy(v));blowLight.power=1.5*fists;
   // --- the shield takes his fist: a cold ring of light runs round its rim ---
   const ring=blow(S,block,.08,.7,still);
   if(ring>.01)for(let i=0;i<8;i++){
    const a=i/8*2*PI+(t?S*2.2:0);
    on(stage,shield,1.7*Math.cos(a),1.7*Math.sin(a),.4,w);lit.at(w,eyeBlue,.7,1.1*ring);
   }
-  on(stage,shield,0,0,.5,w);cold.position.copy(w);cold.power=1.2*ring;
+  // Spots live in world space.
+  on(stage,shield,0,0,.5,w);stage.localToWorld(cold.position.copy(w));cold.power=1.2*ring;
   lit.end();
  };
 }
@@ -261,8 +355,114 @@ export function stormLight(site,{steve,club}){
   on(site,grip,0,0,0,v);lit.at(v,'#bfe2ff',1.6,still?cold:.8*catchK+1.2*stay);
   lit.end();
   // A white-blue edge on the figure, from behind and above him.
-  on(site,steve,0,15,-9,w);edge.position.copy(w);
+  on(site,steve,0,15,-9,w);site.localToWorld(edge.position.copy(w));
   edge.power=still?(S>caught&&S<45.6?.8:0):1.1*eyes+1.4*stay;
+ };
+}
+
+// --- 236 to 242 · the glove changes hands --------------------------------------------------------
+
+// One stone twinkles at each catch, a different one each time: blue, green, red.
+export const relayCatches=at.catches;
+export const relayTwinkle=[1,4,2];
+export const twinkle=(S,i,still=false)=>blow(S,relayCatches[i],.08,.75,still);
+// `glove` carries the six stones at [x, y, z, colour] (its sockets) in its own space; `seen`
+// is how much of the glove is in a hand (0 while it flies), from finale-relay.mjs. Its shells sit
+// `lift` in front of the glove's own centre (doom-endgame moves them there for the grip).
+export function relayLight(glove,sockets,lift=.37){
+ const lit=halos(glove,3,'The glove changes hands'),colours=sockets.map(([,,,c])=>new T.Color(c));
+ return (S,t,seen=1)=>{
+  const still=!t;lit.begin();
+  // Warm in the hand that holds it: the light on the carrier comes from here.
+  lit.put(0,.15,lift+.65,'#ffc27a',3,seen*.4*breathe(t,1.1));
+  for(let i=0;i<3;i++){
+   const k=twinkle(S,i,still);if(k<.01)continue;
+   const [x,y]=sockets[relayTwinkle[i]];
+   lit.put(x,y,lift+.62,colours[relayTwinkle[i]],1+1.6*k,2.2*k);
+  }
+  lit.end();
+ };
+}
+
+// --- 262 to 270 · the giant against the green one on the field ---------------------------------------
+
+// His blows, in S: the ram, the shove, the clash and the last punch. The purple stone in his
+// guard hand lights on each, and the dust and grass under it catch the light.
+export const fieldBlows=[at.ram,at.shove,at.clash,at.punch];
+export const fieldStone=(S,still=false)=>blows(S,fieldBlows,.35,.8,still);
+// `hand` is his guard fist; the purple socket sits at `purple` in its space.
+export function fieldPower(stage,hand,purple=[-.432,.584,.6]){
+ const lit=halos(hand,2,'The purple stone in his guard'),ground=spot('#b874ff',30,stage),v=new T.Vector3();
+ return (S,t)=>{
+  const k=fieldStone(S,!t);
+  lit.begin();
+  lit.put(...purple,'#c47cff',1.1+1.5*k,.18*breathe(t,.8)+1.8*k);
+  lit.put(...purple,'#f1dcff',.5+.5*k,1.4*k);
+  lit.end();
+  // Under the fist, a little towards the ground, so the dust and the grass show it.
+  hand.updateWorldMatrix(true,false);
+  hand.localToWorld(v.set(purple[0],purple[1]-1.5,purple[2]+1));
+  ground.position.copy(v);ground.power=1.3*k;
+ };
+}
+
+// --- 270.4 to 295.05 · the last flight, and his own stones ------------------------------------------
+
+// Chest, palms and boots glow in flight and brighten towards the snap; the white of the snap
+// (295.05 s, p 1.84706) is as it was, and they go dark with the rest of the armour after it.
+export const flightFrom=1.67905,snapAt=1.84706;
+export const flightGlow=p=>p<flightFrom||p>1.856?0:(.3+.7*soft((p-flightFrom)/(1.8415-flightFrom)))*(1-soft((p-1.849)/.007));
+// The stones wake along his hand from 293.6 s (p 1.84148) to 294.8 s (p 1.84610), purple
+// first, the large one last; then the light climbs his arm and reaches the shoulder at the snap.
+export const handWake=[0,1,2,3,4,5].map(i=>1.84148+i*(1.8461-1.84148)/5);
+export function handStonesAt(p,out=new Float32Array(6)){
+ const gone=1-soft((p-1.849)/.008);
+ for(let i=0;i<6;i++)out[i]=soft((p-handWake[i])/.0003)*gone;
+ return out;
+}
+export const armClimb=p=>soft((p-1.8461)/(snapAt-1.8461))*(1-soft((p-1.849)/.008));
+// `tony` is the armour (hero 'snap'), `fist` the glove with the stones, `sockets` as above.
+export function flightPower(stage,{tony,fist,sockets}){
+ const {hinge,grip}=tony.userData.actingArm,legs=tony.userData.legs;
+ // On the stage, not on the glove: the glove is lent to the green giant earlier in the ride.
+ const suit=halos(stage,13,'His armour in flight'),gems=halos(stage,6,'His own stones');
+ const shine=spot('#ffd6a0',24,stage),awake=new Float32Array(6),colours=sockets.map(([,,,c])=>new T.Color(c));
+ const v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),front=new T.Vector3(),mix=new T.Color(),one=new T.Color();
+ return (p,t)=>{
+  const glow=flightGlow(p),climb=armClimb(p);
+  suit.begin();
+  if(glow>0){
+   const lamp='#cfeeff';
+   on(stage,tony,0,10,1.9,v);suit.at(v,lamp,2.6+1.2*glow,1.2*glow);
+   on(stage,tony,-3.47,6.2,1.9,v);suit.at(v,lamp,1.6+.8*glow,.9*glow);
+   on(stage,grip,0,-.2,.5,v);suit.at(v,lamp,1.6+.8*glow,.9*glow);
+   for(const {hinge:knee} of legs){on(stage,knee,0,-2.6,-.4,v);suit.at(v,'#ffd9a6',1.5+.6*glow,.7*glow)}
+   // The seams: shoulders and hips.
+   for(const d of [-1,1]){on(stage,tony,d*2.4,10.6,1.2,v);suit.at(v,'#ffcf8a',.9,.45*glow);on(stage,tony,d*1.2,6.3,1.1,v);suit.at(v,'#ffcf8a',.8,.4*glow)}
+  }
+  // The light climbs from the glove over the elbow to the shoulder.
+  if(climb>.01){
+   on(stage,grip,0,0,0,a);on(stage,hinge,0,0,0,b);on(stage,tony,2.8,10.8,.4,c);
+   // On the outside of the arm, not inside the plates.
+   on(stage,tony,0,0,1,front).sub(on(stage,tony,0,0,0,v)).setLength(1.8);
+   for(let i=0;i<3;i++){
+    const u=(i+1)/3*climb*2;
+    if(u<=1)v.lerpVectors(a,b,u);else v.lerpVectors(b,c,u-1);
+    suit.at(v.add(front),'#fff1d6',1.4,1.3*climb);
+   }
+  }
+  suit.end();
+  gems.begin();handStonesAt(p,awake);
+  let sum=0;mix.setRGB(0,0,0);
+  for(let i=0;i<6;i++){
+   const w=awake[i];if(w<.01)continue;
+   const [x,y,r]=sockets[i],pop=t?w*exp(-max(0,p-handWake[i]-.0003)/.0005):0;
+   on(stage,fist,x,y,.6,v);gems.at(v,colours[i],(r>.2?1.5:1)*(.7+.5*w+.9*pop),1.3*w+1.1*pop);
+   mix.add(one.copy(colours[i]).multiplyScalar(w+2*pop));sum+=w+2*pop;
+  }
+  gems.end();
+  if(sum>0){on(stage,grip,0,.6,1.2,v);stage.localToWorld(shine.position.copy(v));shine.color.copy(mix.multiplyScalar(1/sum))}
+  shine.power=sum>0?min(1.2,.18*sum+.6*climb):0;
  };
 }
 
@@ -290,6 +490,8 @@ export function titanStones(hand,head,stones,jaw=[0,.9,2.6]){
  const lit=halos(hand,6,'Stones awake'),awake=new Float32Array(6),mix=new T.Color(),one=new T.Color();
  const shine=spot('#c070ff',26,hand),there=new T.Vector3(),chin=new T.Vector3();
  const colours=stones.map(([,,,c])=>new T.Color(c));
+ // Asleep in their settings until the first frame says otherwise.
+ lit.begin();for(let i=0;i<6;i++)lit.put(stones[i][0],stones[i][1],stones[i][2]+.12,colours[i],1.1,.2);lit.end();
  return (p,t)=>{
   lit.begin();
   const still=!t,flare=titanFlare(p,still);

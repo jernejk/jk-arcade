@@ -30,7 +30,7 @@ import {spot} from './spots.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
-import {lineLight,stormLight} from './doom-power.mjs';
+import {lineLight,stormLight,relayLight,fieldPower,flightPower} from './doom-power.mjs';
 
 export const endgameChapters=[
  [1.329,1.359,'The line holds','Thanos comes down from the summit.', 'The battle · One line against Thanos'],
@@ -667,6 +667,7 @@ function stages(k,{group,course,scene,sky,camera}){
  // the shell even as the recipient folds their wrist on the catch.
  for(const shell of gauntlet.children)shell.position.z=.37;
  const pass=passOn(k,relay,{runners,heads,mantles,glove:gauntlet});
+ const relayLit=relayLight(gauntlet,sockets);
 
  const hammer=make(places.hammer,'Steve catches Mjolnir');
  const steveMount=k.node(hammer,32,0,1);
@@ -782,6 +783,7 @@ function stages(k,{group,course,scene,sky,camera}){
  }
  const tracer=k.actor(field,'Cover fire',24,9,-5,streak);
  const duel=holdTheField(k,field,{hulk,rhodey,giant,titan:foe,distant,clash,muzzle,tracer,dive,knuckle,palm});
+ const fieldLit=fieldPower(field,block);
 
  const snap=make(places.tony,'Tony’s last snap');
  const firstWave=enemyWave(k,snap);
@@ -802,6 +804,7 @@ function stages(k,{group,course,scene,sky,camera}){
  const facets=stones.children[0];
  facets.material=facets.material.clone();
  const soaring=theFlight(snap,{course,stage,tony});
+ const flightLit=flightPower(snap,{tony,fist,sockets});
  const pulse={value:0};
  const impulse=new Mesh(new PlaneGeometry(5.4,5.4),new ShaderMaterial({
   uniforms:{pulse},transparent:true,depthWrite:false,side:DoubleSide,blending:AdditiveBlending,
@@ -931,7 +934,7 @@ function stages(k,{group,course,scene,sky,camera}){
    if(side===-1&&j===2)keep=stageKeeper(k,tree,fork,start,end);
   }
  }
- const restore=restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse});
+ const restore=restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse,sockets});
  const inStage=(obj,stage)=>stage.worldToLocal(obj.getWorldPosition(new Vector3()));
  return (t,p)=>{
   if(p<1.556||p>=1.708)duel.rest();
@@ -967,13 +970,14 @@ function stages(k,{group,course,scene,sky,camera}){
   if(line.visible){fight(S,t);lineLit(S,t)}
   if(relay.visible){
    const {high,seen}=pass(S,t);
+   relayLit(S,t,seen);
    if(practical&&seen){
     gauntlet.localToWorld(practical.position.set(0,.5,1.6));
     practical.color.set(0xffbc70);practical.intensity=seen*(104-60*high);
    }
   }
   if(hammer.visible){storm(S,t,there,practical);stormLit(S,t)}
-  if(field.visible)duel(S,t,there,practical);
+  if(field.visible){duel(S,t,there,practical);fieldLit(S,t)}
   if(snap.visible){
    // The army is gone before the wind reaches the Titan.
    const W=stage.clock.at(p);
@@ -1021,6 +1025,7 @@ function stages(k,{group,course,scene,sky,camera}){
    reach(t,p,resolve,after);
    soaring.set(W,t,p);
    choice.set(W,secondAt(stage,t,p),t,ramp(p,1.805,1.81));
+   flightLit(p,t);
    if(practical&&p>=1.798){
     stones.getWorldPosition(practical.position);
     practical.position.y+=1.25;

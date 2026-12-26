@@ -185,7 +185,8 @@ function diver(crew){
  swing.lights=lights;
  // The crew keeps its corners as they are when it is finished: water must be full size then,
  // so that a drop shrunk to nothing later is really nothing.
- swing.unit=()=>{for(const w of drops)w.scale.setScalar(1);for(const w of mist){w.scale.setScalar(1);w.rotation.set(0,0,0)}};
+ // They are kept inside his chest, which is clear of the road.
+ swing.unit=()=>{for(const w of [...drops,...mist]){w.scale.setScalar(1);w.rotation.set(0,0,0);w.position.copy(chest.position)}};
  return swing;
 }
 

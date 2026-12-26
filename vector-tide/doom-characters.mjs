@@ -228,7 +228,6 @@ export function thanos(kit,anchor){
  const awake=titanStones(hand,head,stones);
  return (p,m,smooth,t=0)=>{
   stage.visible=p>=.492&&p<.76;
-  awake(p,t);
   const dt=p-m.snap,raise=smooth((dt+.028)/.016),pinch=smooth((dt+.012)/.008);
   stage.scale.y=1+.008*Math.sin(1.23*t)*(1-pinch);
   gather(dt,smooth,t);
@@ -249,5 +248,7 @@ export function thanos(kit,anchor){
    10.73-.27*pinch+.22*release-.15*settle,1.94-.39*pinch+.26*release);
   spark.visible=t!==0&&dt>=0&&dt<.0019;
   spark.scale.setScalar(.12+1.04*(1-smooth(dt/.0019)));
+  // The light of the stones, once the hand and the head are where they are this frame.
+  awake(p,t);
  };
 }
