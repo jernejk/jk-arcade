@@ -1,4 +1,4 @@
-import {Section,TAU,sides} from './city-geometry.mjs';
+import {Section,TAU,sides,coats} from './city-geometry.mjs';
 import {point,v} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';
 import {wakandaInvasion} from './doom-wakanda-invasion.mjs';
@@ -10,6 +10,7 @@ import {towers} from './vigil-landing.mjs';
 const ink=0x1e273b,deep=0x114154,teal=0x26817e,copper=0xc27654,bronze=0x93513b,
  gilt=0xffbf71,cream='#ffda90',violet='#bd96ff',mint='#86ffe0',jade=0x276355;
 const colors=[0x243146,0x30505c,0x496067,0x3c5655];
+const crowns={bronze:[copper,bronze],gold:[gilt],lacquer:[teal,deep]},crown=coats(crowns);
 
 // Match Section.beam's rectangular cross section. A strut socketed at
 // both ends needs only the four long faces. Keep any exposed end solid.
@@ -101,7 +102,7 @@ function grove(k,context,fields){
 }
 
 function citadel(k,t,x,h,r){
- const g=k.site(t,x,-6),s=new Section();
+ const g=k.site(t,x,-6),s=new Section(crown);
  g.name='Copper crown';
  const base=g.position.y+12;
  s.drum(ink,0,-base,0,r*1.34,r,base+h*.32,10);
@@ -215,7 +216,7 @@ function gallery(k,{course,group}){
   }
   // A small suspended shield, with its chain ending on the crown
   // of the middle rib. The same split diamond appears on the lights.
-  const crest=arc[n/2],pendant=new Section();
+  const crest=arc[n/2],pendant=new Section(crown);
   const y=crest.y-4.8;
   pendant.beam(gilt,[0,crest.y,0],[0,y+2,0],.39);
   const a=[0,y+3,0],b=[2.24,y+.55,0],c=[0,y-4.32,0],d=[-2.24,y+.55,0];
@@ -300,6 +301,9 @@ function ridge(k,t){
 }
 
 export function valley(k,context,m){
+ // The forks of the shield and the crowns are worked copper and bronze with gilt
+ // tips on painted posts (see coats() in city-geometry.mjs).
+ k.coat(crowns);
  const fields=standField(k,context);
  highlands(k,context,fields);grove(k,context,fields);
  for(const [at,x,h,r] of towers)citadel(k,at,x,h,r);

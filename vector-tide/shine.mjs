@@ -278,15 +278,199 @@ vec3 lampLight(vec3 c){
  return c;
 }`
 
+// ── Coats ─────────────────────────────────────────────────────────────────
+// What a lit face of the story's figures is made of rides in its colour (see coats()
+// in city-geometry.mjs). The vertex shader reads it once. Everything else here only
+// runs where there is one, and only on a circuit whose finish asks for coats: there
+// the define SHINE_COAT is set. Elsewhere none of this is even compiled.
+// A plain mesh of one colour says it in `material.userData.coat` (an id) instead.
+const coatVertex = [`
+#ifdef SHINE_COAT
+ flat varying float vCoat;varying vec3 vCoatAt;uniform float shineCoatOwn;
+#endif`, `
+#ifdef SHINE_COAT
+ vCoat=shineCoatOwn;vCoatAt=position;
+ #if defined(USE_COLOR_ALPHA)||defined(USE_COLOR)
+  {uvec3 shineK=floatBitsToUint(color.rgb)&255u;
+   if(shineK.r==165u&&shineK.b==90u&&(shineK.g>>4u)==9u)vCoat=float(shineK.g&15u);}
+ #endif
+#endif`]
+// The part that the brief version has as well, and the full one at no extra cost:
+// metal gives up some of its colour and mirrors the sky with a crisp horizon instead,
+// lacquer has a clear coat over full colour, and each has one highlight of the sun.
+// With the extras gone the full version is this and nothing more, so a change from
+// one version to the other shows no jump.
+const coatText = `
+#ifdef SHINE_COAT
+flat varying float vCoat;
+varying vec3 vCoatAt;
+uniform float shineCoat;
+// 1 steel, 2 iron, 3 gold, 4 bronze, 5 lacquer, 6 cloth, 7 leather, 8 skin, 9 stone,
+// 10 crystal, 11 brass
+// coatRich: how much of the full version's detail there is. The brief version has none.
+float coatKind=0.,coatMetal=0.,coatClear=0.,coatTight=1.,coatSpec=0.,coatFine=1.,coatRich=0.;
+vec3 coatTint=vec3(0.),coatHue=vec3(1.),coatBody=vec3(0.),coatGlint=vec3(1.),coatSheen=vec3(0.);
+// The sky in a mirror: dark ground, a crisp horizon with a bright band on it, and
+// the sky above. The sky gives it its colours and its shape. How bright it is comes
+// from the light that the sky sheds on everything, which the story dims and raises
+// as it goes: metal gets back what it gives up of its paint, and never glows in the
+// dark.
+vec3 coatSky(vec3 d){
+ vec3 up=mix(skyHaze*2.4,mix(skyMid*1.1,skyTop+skyMid*.12,smoothstep(.22,.8,d.y)),smoothstep(.03,.3,d.y));
+ up=mix(skyHaze*.1,up,smoothstep(-.06,.04,d.y));
+ float gain=1.,mean=dot(skyMid*.6+skyHaze*.4,vec3(.3,.5,.2))+.015;
+ #if NUM_HEMI_LIGHTS > 0
+  gain=dot(hemisphereLights[0].skyColor,vec3(.3,.5,.2));
+ #endif
+ up=mix(up,vec3(dot(up,vec3(.36,.46,.18)))*1.12,.4)*gain*.4/mean;
+ // The side of the sky where the sun is: a wide glow that a facet turns into and out of.
+ #if NUM_DIR_LIGHTS > 0
+  vec3 sun=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+  up+=directionalLights[0].color*pow(max(dot(d,sun),0.),5.)*.5*smoothstep(-.1,.1,d.y);
+ #endif
+ return up;
+}
+vec3 coatPaint(vec3 paint){
+ coatKind=floor(vCoat+.5);
+ if(coatKind<.5)return paint;
+ float top=max(paint.r,max(paint.g,paint.b)),lum=dot(paint,vec3(.3,.5,.2));
+ coatHue=paint/max(top,.04);
+ vec3 grey=vec3(lum);
+ if(coatKind==1.){
+  // Steel: cool and darker, and most of what it shows is the sky, greyed.
+  coatMetal=.76;coatTint=mix(vec3(.74,.84,1.),coatHue,.15)*(1.1+.7*top);coatTight=110.;coatSpec=2.4;coatGlint=vec3(.92,.97,1.);
+  paint=mix(paint,grey*vec3(.9,.96,1.08),.5);
+ }else if(coatKind==2.){
+  // Iron: rougher, darker, and less of a mirror.
+  coatMetal=.55;coatTint=vec3(.34,.36,.41)*(.6+.5*top);coatTight=14.;coatSpec=.32;coatGlint=vec3(.85,.88,.95);
+  paint=mix(paint,grey,.5)*.82;
+ }else if(coatKind==3.||coatKind==11.||coatKind==4.){
+  // Gold the brightest and the clearest mirror, brass a little less, bronze dull.
+  float g=coatKind==3.?1.:coatKind==11.?.7:.5;
+  coatMetal=.45+.33*g;coatTint=coatHue*(.42+.66*g)*(.55+.45*top);coatTight=mix(18.,80.,g);coatSpec=mix(.3,2.1,g*g);coatGlint=mix(coatHue,vec3(1.),.25);
+  if(coatKind==4.)paint*=.92;
+  // Without the full version's detail gold would lose some light; give it back as
+  // that detail fades, so the brief version is no darker than plain paint was.
+  float lift=1.+.3*g*(1.-coatRich);
+  paint*=lift;coatTint*=lift;
+ }else if(coatKind==5.){
+  // Lacquer: the colour stays whole under a clear coat.
+  coatClear=1.;coatTight=240.;coatSpec=2.6;
+  paint=max(mix(grey,paint,1.18),0.)*.9;
+ }else if(coatKind==7.){
+  paint*=.88+.07*(1.-coatRich);
+ }else if(coatKind==10.){
+  // Crystal: what it shows comes from inside, where the full version has it.
+  paint*=1.-.45*coatRich;
+ }
+ coatBody=paint*(1.-coatMetal);coatSheen=paint*coatMetal;
+ return coatBody;
+}
+// n and v in the world, normal and toEye in view space.
+vec3 coatShine(vec3 normal,vec3 toEye,vec3 n,vec3 v){
+ if(coatMetal+coatClear<=0.)return vec3(0.);
+ vec3 r=reflect(-v,n),sky=coatSky(r);
+ float f=pow(1.-clamp(dot(n,v),0.,1.),5.);
+ // Steel and iron show the sky in grey, gold in its own colour.
+ if(coatKind<2.5)sky=mix(sky,vec3(dot(sky,vec3(.3,.5,.2))),.55);
+ // At a flat angle steel goes white; gold, brass and bronze keep their own colour there,
+ // so a thin finger or a rim stays rich instead of going pale.
+ vec3 edge=coatKind<2.5||coatKind==5.?vec3(1.2):mix(vec3(1.2),coatHue*1.1,.65);
+ vec3 sum=coatMetal*mix(coatTint,edge,f)*sky+coatClear*(.07+.75*f)*sky;
+ // Worked metal is never a perfect mirror: it keeps most of the broad light of the sun
+ // in its own colour, so that it is no darker in daylight than its paint was.
+ #if NUM_DIR_LIGHTS > 0
+  vec3 sunW=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+  sum+=coatSheen*directionalLights[0].color*sunSeen*max(dot(n,sunW),0.)*RECIPROCAL_PI*.75;
+ #endif
+ // The highlight a painter puts on a miniature: light from straight above, on the
+ // facets that turn up towards it. It slides from one to the next as the eye moves,
+ // whichever way the sun stands, and it is as bright as the sky's light.
+ #if NUM_HEMI_LIGHTS > 0
+  float z=max(dot(n,normalize(vec3(0.,1.,0.)+v)),0.);
+  // Gold takes only the sky's brightness, not its blue, so its tops stay gold.
+  vec3 above=hemisphereLights[0].skyColor;
+  if(coatKind==3.||coatKind==4.||coatKind==11.)above=vec3(dot(above,vec3(.3,.5,.2)));
+  sum+=above*pow(z,coatTight*.6)*coatSpec*coatGlint*.5;
+ #endif
+ return sum;
+}
+#endif`
+
 const litText = `
 ${surface}
+${coatText}
 uniform float shineGlint,shineMetal;
 vec3 coat=vec3(0.);
 float gilt=0.;
+#ifdef SHINE_COAT
+// Up close: the grain of stone and iron and the weave of cloth. They are drawn where
+// the thing is, not where it stands in the world, so they go along when it moves,
+// and they fade before they are finer than a pixel.
+vec3 coatGrain(vec3 paint){
+ if(coatKind!=9.&&coatKind!=2.&&coatKind!=6.&&coatKind!=4.&&coatKind!=7.)return paint;
+ vec3 p=vCoatAt;
+ if(coatKind==6.){
+  float k=26.,near=1.-smoothstep(.7,2.2,coatFine*k);
+  float w=sin(k*dot(p,vec3(.71,0.,.71)))*sin(k*dot(p,vec3(-.5,.71,.5)));
+  return paint*(1.+shineCoat*near*(.09*w-.03));
+ }
+ vec2 q=vec2(dot(p,vec3(.83,.37,-.41)),dot(p,vec3(-.29,.88,.37)));
+ float big=shineNoise(q*.8)*.6+shineNoise(q*2.1+7.)*.4;
+ float fine=shineNoise(q*8.+3.)*.55+shineNoise(q*19.-5.)*.45;
+ float near=1.-smoothstep(.03,.12,coatFine);
+ float amount=coatKind==9.?1.:coatKind==2.?.7:.4;
+ return paint*max(1.+shineCoat*amount*((big-.5)*.5+near*(fine-.5)*.4),0.);
+}
+// What the full version adds to the coat, with all its extras on.
+vec3 coatDetail(vec3 normal,vec3 toEye,vec3 n,vec3 at,vec3 v){
+ vec3 r=reflect(-v,n),sum=vec3(0.),sunC=vec3(0.);
+ float nv=clamp(dot(n,v),0.,1.),f=pow(1.-nv,5.),nl=0.,h=0.;
+ #if NUM_DIR_LIGHTS > 0
+  vec3 sun=directionalLights[0].direction;
+  nl=dot(normal,sun);h=max(dot(normal,normalize(sun+normalize(toEye))),0.);
+  sunC=directionalLights[0].color*sunSeen;
+ #endif
+ float lit=smoothstep(0.,.3,nl);
+ // The sun's own highlight on whatever shines.
+ if(coatMetal+coatClear>0.)sum+=sunC*smoothstep(0.,.25,nl)*pow(h,coatTight)*coatSpec*coatGlint;
+ if(coatMetal>0.){
+  // Engines and blasts in the mirror, and a wider glow round the hard highlight.
+  sum+=spotsIn(at,r)*mix(coatTint,vec3(1.),f)*coatMetal*1.6;
+  sum+=sunC*lit*pow(h,coatTight*.15)*coatSpec*.07*coatGlint;
+ }else if(coatClear>0.){
+  // A bright rim at a flat angle, and the lights around in the clear coat.
+  sum+=spotsIn(at,r)*(.08+.9*f)+coatSky(r)*f*.35;
+ }else if(coatKind==6.){
+  // Cloth: no highlight, a soft light edge where it turns away.
+  float edge=pow(1.-nv,2.2);
+  sum+=coatBody*(skyMid*.35+sunC*smoothstep(-.4,.5,nl)*.3)*edge;
+ }else if(coatKind==7.){
+  // Leather and rubber: one broad, dull shine.
+  sum+=sunC*lit*pow(h,9.)*(coatBody*.7+.035)*.55+coatSky(r)*f*.1;
+ }else if(coatKind==8.){
+  // Skin: warm where the light turns to shade.
+  float turn=smoothstep(-.25,0.,nl)*(1.-smoothstep(0.,.4,nl));
+  sum+=sunC*coatBody*vec3(.5,.2,.09)*turn*.25+sunC*lit*pow(h,12.)*.02;
+ }else if(coatKind==10.){
+  // Crystal: depth that moves as the eye does, an inner light and a twinkle.
+  vec3 d=refract(-v,n,.72),p=vCoatAt+d*2.4;
+  float cloud=shineNoise(vec2(dot(p,vec3(.8,.3,-.5)),dot(p,vec3(-.3,.9,.4)))*1.6);
+  sum+=coatBody*(.12+.5*cloud)+coatSky(r)*f*.4+sunC*lit*pow(h,160.)*1.6;
+  vec3 c=vCoatAt*3.1+r*2.3,id=floor(c);
+  float spark=step(.93,shineHash(id.xy+id.z*17.3))*(1.-smoothstep(.08,.24,length(fract(c)-.5)));
+  sum+=spark*(coatBody+.5)*1.8*(1.-smoothstep(.12,.45,coatFine*3.1));
+ }
+ return sum;
+}
+#endif
 // Gold, brass and bronze are metal. Skin is redder, sand is paler, and neither
 // passes. Metal has less colour of its own and mirrors the world instead.
 vec3 coated(vec3 paint){
  coat=paint;
+ #ifdef SHINE_COAT
+  if(vCoat>.5){coatBody=coatGrain(coatPaint(paint));return coatBody;}
+ #endif
  #ifdef LAMBERT
   float top=max(paint.r,max(paint.g,paint.b)),span=max(top-min(paint.r,min(paint.g,paint.b)),.0001);
   float hue=step(paint.g,paint.r)*step(paint.b,paint.g)*(paint.g-paint.b)/span;
@@ -320,6 +504,9 @@ vec3 glint(vec3 normal,vec3 toEye,vec3 n,vec3 at,vec3 v){
 vec3 litLight(vec3 normal,vec3 toEye){
  vec3 eye=(vec4(toEye,0.)*viewMatrix).xyz,at=cameraPosition-eye,v=normalize(eye),n=inverseTransformDirection(normal,viewMatrix);
  vec3 sum=caught(coat,n,at,v);
+ #ifdef SHINE_COAT
+  if(coatKind>.5)return sum+coatShine(normal,toEye,n,v)+coatDetail(normal,toEye,n,at,v)*shineCoat;
+ #endif
  #ifdef LAMBERT
   if(shineGlint>0.)sum+=glint(normal,toEye,n,at,v)*shineGlint;
  #endif
@@ -431,10 +618,15 @@ vec3 lampLight(vec3 c){
 }`
 const litBrief = `
 ${around}
+${coatText}
 vec3 litLight(vec3 paint,vec3 normal,vec3 toEye){
- if(neonGain<=0.&&shineSpots<1)return vec3(0.);
+ vec3 coatAdd=vec3(0.);
+ #ifdef SHINE_COAT
+  if(coatKind>.5)coatAdd=coatShine(normal,toEye,inverseTransformDirection(normal,viewMatrix),normalize((vec4(toEye,0.)*viewMatrix).xyz));
+ #endif
+ if(neonGain<=0.&&shineSpots<1)return coatAdd;
  vec3 at=cameraPosition-(vec4(toEye,0.)*viewMatrix).xyz,n=inverseTransformDirection(normal,viewMatrix);
- return (mix(paint,vec3(dot(paint,vec3(.3,.5,.2))),.3)+.008)*(neonAt(at+n*3.4)*1.7+spotsAt(at,n)*2.6);
+ return (mix(paint,vec3(dot(paint,vec3(.3,.5,.2))),.3)+.008)*(neonAt(at+n*3.4)*1.7+spotsAt(at,n)*2.6)+coatAdd;
 }`
 const deckBrief = `
 varying vec3 vPlace,vUp;
@@ -470,7 +662,7 @@ const number = () => ({ value:0 }), color = () => ({ value:new T.Color() })
 const shared = {
   shineTime:number(), shineFlow:number(), shineInlay:number(), shineWet:number(), shineSheen:number(), shineGlint:number(), shineMetal:number(),
   shineGlass:number(), shineRooms:number(), shineBand:number(), shineAccent:color(), shineGem:number(), shineHeat:number(), shineRain:number(),
-  shineLantern:number(), shineSpeckle:{ value:speckle() }, shineBelow:color(), shineSun:{ value:new T.Vector3(0, 1, 0) }, shineSunTint:color(),
+  shineLantern:number(), shineCoat:number(), shineSpeckle:{ value:speckle() }, shineBelow:color(), shineSun:{ value:new T.Vector3(0, 1, 0) }, shineSunTint:color(),
   neonMap:{ value:null }, neonFrom:{ value:new T.Vector3() }, neonScale:{ value:new T.Vector3(1, 1, 1) },
   neonGain:number(), neonGloss:number(), skyTop:color(), skyMid:color(), skyHaze:color(), ...spotUniforms
 }
@@ -524,20 +716,27 @@ const full = {
   deck:deck(deckText),
   // Its helpers need the declarations of Three's own lights, so they go last.
   lit:{ text:litText,
-    vertex:vertex('attribute vec4 pane;varying vec4 vPane;', panes),
+    vertex:vertex('attribute vec4 pane;varying vec4 vPane;' + coatVertex[0], panes + coatVertex[1]),
     fragment:[
       ['void main() {', litText + '\n'],
       ['#include <color_fragment>', '', `
  vec3 shineToEye=(vec4(vViewPosition,0.)*viewMatrix).xyz;
  measure(cameraPosition-shineToEye,normalize(cross(dFdx(-shineToEye),dFdy(-shineToEye))));
+ #ifdef SHINE_COAT
+  coatFine=length(fwidth(vCoatAt));coatRich=shineCoat;
+ #endif
  diffuseColor.rgb=coated(facade(diffuseColor.rgb));`],
       ['#include <opaque_fragment>', 'outgoingLight+=litLight(normal,vViewPosition);\n']] }
 }
 const brief = {
   lamp:lamp(lampBrief, vertex('attribute vec4 strip;varying vec4 vStrip;varying vec3 vPlace,vRound;', unfold + place)),
   deck:deck(deckBrief),
-  lit:{ text:litBrief, vertex:[], fragment:[
+  lit:{ text:litBrief, vertex:vertex(coatVertex[0], coatVertex[1]), fragment:[
     ['void main() {', litBrief + '\n'],
+    ['#include <color_fragment>', '', `
+ #ifdef SHINE_COAT
+  diffuseColor.rgb=coatPaint(diffuseColor.rgb);
+ #endif`],
     ['#include <opaque_fragment>', 'outgoingLight+=litLight(diffuseColor.rgb,normal,vViewPosition);\n']] }
 }
 
@@ -549,11 +748,13 @@ const needs = Object.fromEntries(Object.keys(full).map(key => [key,
 
 // Chain behind whatever the material already does to its shader. All of them are
 // in the same version, full or brief. One that is still in the other changes over.
-let versions = full
+// A circuit whose finish has coats compiles its lit materials with them.
+let versions = full, coating = false
+const state = () => (versions === full ? 'full' : 'brief') + (coating ? ' coat' : '')
 const patched = new WeakMap()
 function renew(material) {
-  if (!patched.has(material) || patched.get(material) === versions) return
-  patched.set(material, versions); material.needsUpdate = true
+  if (!patched.has(material) || patched.get(material) === state()) return
+  patched.set(material, state()); material.needsUpdate = true
 }
 function patch(material, key) {
   if (patched.has(material)) { renew(material); return false }
@@ -565,10 +766,12 @@ function patch(material, key) {
     const kind = versions[key]
     const vertexText = splice(shader.vertexShader, ...kind.vertex), fragmentText = splice(shader.fragmentShader, ...kind.fragment)
     if (!vertexText || !fragmentText) return
-    shader.vertexShader = vertexText; shader.fragmentShader = fragmentText
+    const own = coating && key === 'lit' ? '#define SHINE_COAT\n' : ''
+    shader.vertexShader = own + vertexText; shader.fragmentShader = own + fragmentText
     for (const name of needs[key]) shader.uniforms[name] = shared[name]
+    if (own) shader.uniforms.shineCoatOwn = {value:this.userData.coat ?? 0}
   }
-  material.customProgramCacheKey = () => base + (versions === full ? '|' : '|brief ') + key
+  material.customProgramCacheKey = () => base + (versions === full ? '|' : '|brief ') + key + (coating && key === 'lit' ? ' coat' : '')
   patched.set(material, null); renew(material)
   return true
 }
@@ -590,7 +793,7 @@ function patch(material, key) {
 // heat    moving cells in everything red hot: lava, steel
 // below   [colour, strength] of light from a glowing sea
 // lantern how much big pale things are shaded like a paper lantern. Clouds are not
-const day = { neon:.35, gloss:.25, wet:.12, flow:0, inlay:0, sheen:.3, glint:.8, metal:0, glass:0, skin:false, rooms:0, panels:false, band:0, gem:0, heat:0, below:null, lantern:1 }
+const day = { neon:.35, gloss:.25, wet:.12, flow:0, inlay:0, sheen:.3, glint:.8, metal:0, glass:0, skin:false, rooms:0, panels:false, band:0, gem:0, heat:0, below:null, lantern:1, coat:0 }
 const dusk = { ...day, neon:.85, gloss:.55, wet:.3, sheen:.34, metal:.5, glass:.6, panels:true }
 const night = { ...day, neon:1.25, gloss:1, wet:.6, metal:.6, glass:1, rooms:.1, panels:true, band:1 }
 export const finish = {
@@ -603,7 +806,7 @@ export const finish = {
   tokyo:{ ...night, wet:1, neon:1.5 }, chongqing:{ ...night, wet:.9, neon:1.4, skin:true },
   circuit:{ ...night, wet:.8, neon:1.5, flow:1, skin:true, rooms:0 }, nexus:{ ...night, wet:.7, neon:1.35, flow:.8 },
   prism:{ ...night, wet:.75, neon:1.2, flow:.6, panels:false, band:.35 },
-  doom:{ ...night, neon:0, wet:.35, glass:0, glint:1.1, metal:1 }
+  doom:{ ...night, neon:0, wet:.35, glass:0, glint:1.1, metal:1, coat:1 }
 }
 export const finishOf = course => finish[course.base?.id ?? course.id] ?? (course.night ? night : dusk)
 
@@ -618,7 +821,7 @@ export const finishOf = course => finish[course.base?.id ?? course.id] ?? (cours
 //  dispose()
 export function shine(scene, course, sky, short = false) {
   const look = finishOf(course), sizes = new Map(), size = new T.Vector3()
-  versions = short ? brief : full
+  versions = short ? brief : full; coating = look.coat > 0
   const found = look.neon > 0 ? lamps(scene) : []
   let light = null, coarse, waiting = null
   // A phone on Saver should not spend its loading time on a fine map of light.
@@ -704,7 +907,7 @@ export function shine(scene, course, sky, short = false) {
       pickSpots(camera.position)
       shared.neonGloss.value = light ? rich * look.gloss : 0
       shared.shineGlass.value = rich * look.glass
-      shared.shineGlint.value = rich * look.glint; shared.shineMetal.value = rich * look.metal
+      shared.shineGlint.value = rich * look.glint; shared.shineMetal.value = rich * look.metal; shared.shineCoat.value = rich * look.coat
       // A story turns its sky as it goes. Reflections follow.
       shared.skyTop.value.copy(sky.topColor.value)
       shared.skyMid.value.copy(sky.midColor.value)

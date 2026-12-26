@@ -1,6 +1,6 @@
 import {hydraFort} from './doom-hydra.mjs';
 import {doomMarks,hydraAt} from './route-doom.mjs';
-import {Section,sides,TAU} from './city-geometry.mjs';
+import {Section,sides,TAU,coats} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
@@ -15,6 +15,18 @@ import {runwayLight} from './doom-power.mjs';
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
 const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
 const ice='#82e7ff',sun='#ffd797',burn='#ff784a',snow='#f3fdff';
+// What the warning is made of (see coats() in city-geometry.mjs): the crest is rock,
+// the gallery steel with brass, the halves of the shield steel behind their paint.
+const crest=coats({stone:[0x494356,0x655567,0x3f394e,0x51475b,0x44374e,0x362e44,0x4d4155,0x454058,0x504655,0x494355,0x414053,0x55495d,0x3a374c,ink,slate],
+ steel:[metal],brass:[brass]});
+const shieldBack=coats({steel:[ink,metal]});
+// The five who fell: suits of cloth, Thor in plate with a cloth cape, the Hulk bare.
+const fallen={
+ 'Captain America':coats({cloth:[0x416cb4,0xc44653,0x202e50],leather:[0x383242],skin:[0xc08a81]}),
+ 'Black Widow':coats({cloth:[0x39334d,0x55374c],leather:[0x383242],skin:[0xc89488,0xc08a81,0xcc7764]}),
+ 'Hawkeye':coats({cloth:[0x63517e,0xad91ba,0x55374c],leather:[0x383242,0x806688],skin:[0xc89488,0xc08a81]}),
+ 'Hulk':coats({skin:[0x79a763,0x304845],cloth:[0x625172]}),
+ 'Thor':coats({steel:[0x6b819d,0xaeb3c1,0x474d63],cloth:[0xb64a57],leather:[0x383242,0x775e4f],skin:[0xb5adc0,0xc08a81]})};
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const polar=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
 
@@ -302,7 +314,7 @@ function brokenShield(k,holder){
  plate.scale.setScalar(.36);
  const chips=[];
  for(const side of sides){
-  const s=new Section();
+  const s=new Section(shieldBack);
   const bands=[[0,0],[.424,.15],[.631,-.15],[.792,.085],[.965,-.13],[1,-.13]];
   const colors=['#295da1','#ee3741','#e7f2ff','#e33c44','#ffae63'];
   const p=(j,i,d=0)=>{
@@ -373,7 +385,7 @@ export function warningMountainProfile(rubble){
 function fallenAvengers(k,stage){
  const bodies=k.node(stage,0,0,0,'Fallen Avengers on the crest');
  bodies.userData.dynamic=true;
- const rubble=new Section();
+ const rubble=new Section(crest);
  warningMountainProfile(rubble);
  for(let i=0;i<19;i++){
   const a=i*2.39,x=43+(10+i%6)*Math.cos(a),z=(6+i%5)*Math.sin(a);
@@ -400,7 +412,7 @@ function fallenAvengers(k,stage){
   ['Thor',45,39.4,-2.2,.86,-1.41,1.02,0x6b819d,0xb64a57]
  ];
  for(const [name,x,y,z,scale,pitch,yaw,body,accent] of cast){
-  const g=k.node(bodies,x,y,z,name),form=new Section();
+  const g=k.node(bodies,x,y,z,name),form=new Section(fallen[name]);
   const hulk=name==='Hulk',captain=name==='Captain America',thor=name==='Thor';
   const w=hulk?1.20: name==='Black Widow'?.81:1;
   g.rotation.order='YXZ';
@@ -496,7 +508,7 @@ function visionPortal(k,stage){
 }
 
 export function warningMonument(k,at){
- const stage=k.site(at),ground=new Section();
+ const stage=k.site(at),ground=new Section(crest);
  stage.name='Tony’s warning';
  // Keep this complete tableau as one moving set. Static batching would
  // otherwise leave its stone base behind while the sculpted actors rise.

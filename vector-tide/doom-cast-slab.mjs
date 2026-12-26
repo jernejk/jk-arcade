@@ -1,4 +1,4 @@
-import {Section,TAU} from './city-geometry.mjs';
+import {Section,TAU,coats} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
 import {carve,disc,limb,oval} from './doom-cast-forms.mjs';
 import {sway} from './meadow.mjs';
@@ -7,11 +7,18 @@ import {unmake} from './unmake.mjs';
 const sides=[-1,1],ink=0x271b32,rock=0x513c56,copper=0xbd7258;
 const ember='#ff9e72',rose='#ff759c',scarlet=0xe33248,wine=0x91203f;
 const skin=0xffb690,hair=0x933543,gold=0xf4bd68,teal=0x3eaba0;
+// What they are made of (see coats() in city-geometry.mjs): torn rock with copper
+// veins; a synthetic body under a cloth cape with gold inlay; a leather coat.
+const stone=coats({stone:[0x845868,0x755268,rock,ink,0x6e4c62,0x41304c,0x946079,0x9a546e,0x754960,0xad6176],bronze:[copper]});
+const synthetic=coats({skin:[teal,0x3c807f,0x396c73,0x2a5960,0x8c3253,0xd75d70,0xc7425b,0xa03752],
+ cloth:[0xb74056,0x984159,0xba4d60,0x652c45,0x743450,0x43334f,0x986054],gold:[gold]});
+const drape=coats({cloth:[gold,0xc57953,0xe6a261,0xc98665]});
+const coat=coats({leather:[ink,wine,0x631c39],cloth:[scarlet],skin:[skin,0xf78f78]});
 
 // A crescent of torn stone. All four sockets sit in the same rim and
 // the two glowing sling loops give the detached shelf a readable underside.
 function shelf(k,stage){
- const s=new Section();
+ const s=new Section(stone);
  const rim=[[-22,6],[-19,10],[-10,12],[0,13],[10,12],[20,9],[24,2],
   [22,-7],[14,-13],[2,-15],[-11,-14],[-21,-10],[-24,-1]];
  const ring=(i,y,r)=>[rim[i][0]*r,y,rim[i][1]*r];
@@ -56,7 +63,7 @@ function shelf(k,stage){
 function vision(k,stage,wind){
  // Head to the left, heels still on the rock. The cape drapes down from
  // the near shoulder over the broken edge of the ledge.
- const s=new Section(),base=new Section();
+ const s=new Section(synthetic),base=new Section(synthetic);
  const neck=[-4.77,4.84,9],chest=[-2.46,4.16,9],hips=[2.45,2.13,9];
  limb(s,0xb74056,[-5.92,5.34,9],chest,1,1.36);
  limb(s,teal,neck,chest,1.31,2.14,9);
@@ -77,7 +84,7 @@ function vision(k,stage,wind){
  }
  // Folds under Vision's head stay put as the last supporting hand dissolves.
  oval(base,0x986054,-6.12,.64,8.84,3.12,1.01,2.61,8);
- const cloth=new Section(),fold=i=>{
+ const cloth=new Section(drape),fold=i=>{
   const x=-7.24+i*1.27,z=13.13-.1*Math.abs(x),depth=1.45+.67*Math.cos(i*.67);
   return [[x-.49,x< -3?1.37:.95,8.27],[x,.16,z],[x+.17,-depth,z+.4+.18*Math.sin(i+1)]];
  };
@@ -91,7 +98,7 @@ function vision(k,stage,wind){
  const cape=k.actor(stage,'Gold folds over the ledge',0,1,0,cloth);
  const folds=cape.children.map(mesh=>sway(mesh,{from:[0,.25,12.6],to:[0,-1.9,13.1],wind,ripple:.22,beat:1.32}));
  const body=k.actor(stage,'vision',0,1,0,s);
- const mask=new Section();
+ const mask=new Section(synthetic);
  carve(mask,[0x8c3253,0xd75d70,0xc7425b,0xa03752],[
   [-1.65,.86,.86,.27],[-.88,1.48,1.14,.25],[.54,1.61,1.38],[1.39,1.11,1.11],[1.64,.63,.61]
  ]);
@@ -118,7 +125,7 @@ function vision(k,stage,wind){
 // under Vision; the visible fingers hook back up around his temple and chest.
 function wanda(k,stage){
  const group=k.node(stage,0,1,0,'Wanda before the Snap');
- const s=new Section();
+ const s=new Section(coat);
  const hip=[-3.72,3.27,5.54];
  for(const d of sides){
   const knee=[-3.61+d*2.39,1.24,8.48];
@@ -152,7 +159,7 @@ function wanda(k,stage){
  }
  s.drum(skin,-3.61,9.37,6.99,.92,.86,1.92,7);
  k.actor(group,'Wanda cradles Vision',0,0,0,s);
- const f=new Section(),locks=new Section();
+ const f=new Section(coat),locks=new Section();
  carve(f,[0xf78f78,skin,skin],[
   [.07,.73,.85,.97],[1.12,1.62,1.44,.71],[2.46,1.82,1.6,.48],[3.31,1.46,1.17,.11]
  ],10);

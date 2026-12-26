@@ -1,5 +1,5 @@
 import {Color,Vector3} from './three.mjs';
-import {Section,TAU} from './city-geometry.mjs';
+import {Section,TAU,coats} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {bind} from './place-bind.mjs';
 import {restoredLight} from './doom-power.mjs';
@@ -41,7 +41,9 @@ export function snapFingers(hand,press,release,after=0){
 }
 
 function compound(k,stage){
- const s=new Section(),alloy=0x657b8c,navy=0x1d3044;
+ // Painted labs (see coats() in city-geometry.mjs). The alloy deck stays plain:
+ // a whole roof as steel mirrors the dawn sky at a flat angle and reads as snow.
+ const alloy=0x657b8c,navy=0x1d3044,s=new Section(coats({lacquer:[navy,0x27344d]}));
  const rim=(w,y,z,d)=>[[-w,y,z-d],[w,y,z-d],[w,y,z+d],[-w,y,z+d]];
  s.hull(navy,rim(43,-92,-9,39),rim(39,-1,-9,34),false);
  s.hull(alloy,rim(39,-1,-9,34),rim(39,0,-9,34));

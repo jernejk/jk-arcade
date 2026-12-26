@@ -1,5 +1,5 @@
 import * as T from './three.mjs';
-import {Section,TAU} from './city-geometry.mjs';
+import {Section,TAU,coats} from './city-geometry.mjs';
 
 export const v=(x,y,z=0)=>new T.Vector3(x,y,z);
 export const point=(f,x,h,z=0)=>f.p.clone().addScaledVector(f.right,x).addScaledVector(f.up,h).addScaledVector(f.forward,-z);
@@ -18,6 +18,9 @@ export function forms({group,course}){
   if(!colors.has(color))colors.set(color,typeof color==='string'?new T.MeshBasicMaterial({color}):new T.MeshLambertMaterial({color}));
   return colors.get(color);
  }
+ // Say what the plain paints of this kit are made of: coat({bronze:[copper],…}) with the
+ // names of coats() in city-geometry.mjs. Only a circuit whose shine knows coats shows it.
+ function coat(spec){for(const [color,id] of coats(spec))if(typeof color!=='string')material(color).userData.coat=id}
  function mesh(g,shape,color,x=0,y=0,z=0,w=1,h=1,d=1){
   const m=new T.Mesh(shape,material(color));
   m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;
@@ -121,5 +124,5 @@ export function forms({group,course}){
   drum(g,gold,x,top-2.07*scale,z,.92*scale,1.08*scale,.92*scale,6);
   gem(g,gold,x,top-3.15*scale,z,.26*scale,.59*scale);
  }
- return {site,node,mesh,block,drum,gem,oval,faces,actor,rail,rod,hoop,terrace,crescent,lantern};
+ return {site,node,mesh,block,drum,gem,oval,faces,actor,rail,rod,hoop,terrace,crescent,lantern,coat};
 }

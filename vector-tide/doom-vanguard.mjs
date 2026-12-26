@@ -9,7 +9,7 @@
 // Moves: `stand` with the projector across the chest, `march`, `beat` (one stamp of the
 // left boot, which lands at `landed` of the cycle), `shout` (the projector goes up and stays).
 import {clips,crowd,figure,keys,skeleton} from './crowd.mjs';
-import {TAU} from './city-geometry.mjs';
+import {TAU,coats} from './city-geometry.mjs';
 import {box,lid,round,skin} from './war-cast.mjs';
 
 const {cos,sin}=Math;
@@ -89,10 +89,12 @@ function guard(part,k){
 }
 
 let shape;
+// Cloth and a painted tabard, a bare face, boots, gold trim and an iron projector.
+const guardCoats=coats({cloth:['dye1','dye2',0xc9b4b4,0xc4b0b0],skin:['dye3'],leather:[0x1f1a26,0xd6d0d6],gold:[0xd9a04e],brass:[0xc4965c],iron:[0x202542,0x303661]});
 const faces=[0x6b4433,0x53342a,0x7d5240];
 // Everybody shares one body. The looks take turns: cloth, tabard, face.
 export function lineGuards(parent,count,{name='Guard line',cloth:suits=[0x273648,0x422a3b],tabards=[0xcf5945,0x289995,0xcf5945]}={}){
- shape??=figure(skeleton({},[],moves),guard);
+ shape??=figure(skeleton({},[],moves),guard,guardCoats);
  const looks=Array.from({length:suits.length*tabards.length},(_,i)=>({a:suits[i%suits.length],b:tabards[i%tabards.length],c:faces[i%3]}));
  const line=crowd(parent,shape,count,{name,looks,reach:2.6});
  // Finish with the left boot .09 ahead of centre. While the right

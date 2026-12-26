@@ -1,8 +1,16 @@
 // The same shuttered shops and the same stopped minute on either side of the crossing.
 import {rand} from './tracks.mjs';
 import {dial,ink,steel,wheel} from './place-props.mjs';
+import {coats} from './city-geometry.mjs';
 
 const {sin,cos,PI}=Math,glass=0x142238,oxide=0x985747;
+// What a car is made of (see coats() in city-geometry.mjs): lacquer over the body,
+// glass, rubber and bright metal. Only for this drawing; the pen keeps its own after.
+const parts={crystal:[glass,0x30475b,0x8796a1],rubber:[ink,0x1b1a26],steel:[steel,0x657383]},bodies=new Map();
+function coated(s,body,draw){
+ if(!bodies.has(body))bodies.set(body,coats({...parts,lacquer:[body,0x4e8584,0xc5c1a8]}));
+ const worn=s.coats;s.coats=bodies.get(body);draw();s.coats=worn;
+}
 export const hour=-2.43,minute=1.8;
 
 // Coarse grass in a split in the pavement. The tallest shoots carry a seed head.
@@ -65,7 +73,8 @@ export function hand(s){
 }
 
 // The Narrows line. A wide sliding door is stuck on its runner, with two steps to the street.
-export function bus(s){
+export function bus(s){coated(s,0x4e8584,()=>narrows(s))}
+function narrows(s){
  const enamel=0x4e8584,ivory=0xc5c1a8;
  s.block(ink,0,.41,0,2.42,.39,9.3);
  s.block(enamel,0,.89,0,2.54,.65,9.42);
@@ -98,7 +107,8 @@ export function bus(s){
 }
 
 // Brine, a low estate with a cut-off tail and a door left open towards the pavement.
-export function estate(s,body,side){
+export function estate(s,body,side){coated(s,body,()=>brine(s,body,side))}
+function brine(s,body,side){
  s.block(ink,0,.38,0,1.91,.27,4.37);
  s.block(body,0,.72,0,2,.52,4.44);
  s.hull(glass,[[-.96,.98,-2.1],[.96,.98,-2.1],[.96,.98,1.27],[-.96,.98,1.27]],

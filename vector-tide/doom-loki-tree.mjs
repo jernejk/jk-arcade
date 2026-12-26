@@ -1,7 +1,7 @@
 // The timeline grows across the sky behind the real road and Loki's
 // physical stage. It is not a billboard or a foreground obstacle.
 import {BackSide,BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Mesh,Quaternion,ShaderMaterial,SphereGeometry,SRGBColorSpace,Vector3} from './three.mjs';
-import {Section} from './city-geometry.mjs';
+import {Section,coats} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 
 export function timelineGrowth(p){
@@ -126,8 +126,11 @@ export function keeperRise(p){
 }
 // Use the keeper's own silhouette in place of the relay costume. The
 // cheeks, brow and swept horns share a surface clear of the dark hair.
+// Green cloth over dark leather, the shaded side of the horns gold (see coats() in
+// city-geometry.mjs). The lit side of the horns and the face glow and carry none.
+const robes=coats({cloth:[0x22735d,0x153f40,0x285952,0x25886b,0x183a3c,0x16403c,0x267654],leather:[0x162034],gold:[0xaa682a]});
 function keeperForm(){
- const s=new Section(),ink=0x162034,jade=0x22735d,gold='#ffcc63',skin='#ffd2a4';
+ const s=new Section(robes),ink=0x162034,jade=0x22735d,gold='#ffcc63',skin='#ffd2a4';
  s.hull(0x153f40,[[-2.53,.46,-1],[1.46,.83,-1],[1.29,1,-1.42],[-2.36,.57,-1.42]],
   [[-1.56,5.26,-.32],[1.52,5.26,-.32],[1.42,5.35,-.79],[-1.56,5.35,-.79]]);
  s.hull(jade,[[-.85,2.7,-.59],[.85,2.7,-.59],[.85,2.7,.61],[-.85,2.7,.61]],
@@ -187,7 +190,7 @@ export function stageKeeper(k,tree,fork,start,end){
 
  // One sleeve swings from the shoulder. The thumb and fingertips meet
  // around the end of the actual upper bough, on the road side of his face.
- const sleeve=new Section(),elbow=[1.44,-.52,.36],wrist=[2.35,.57,1],pinch=[2.84,1.23,1.12];
+ const sleeve=new Section(robes),elbow=[1.44,-.52,.36],wrist=[2.35,.57,1],pinch=[2.84,1.23,1.12];
  sleeve.beam(0x25886b,[0,0,0],elbow,.92,.86);
  sleeve.beam(0x183a3c,elbow,wrist,.77,.73);
  sleeve.beam('#ffc960',[2.1,.27,.83],wrist,.8,.78);
@@ -198,7 +201,7 @@ export function stageKeeper(k,tree,fork,start,end){
  const grip=k.node(arm,...pinch,'Loki’s fingertips');
  // A mantle fastened at the shoulder trails the raised arm. Each
  // successive fold is longer and responds a little later to the lift.
- const mantle=new Section();
+ const mantle=new Section(robes);
  for(let i=0;i<6;i++){
   const collar=x=>[(3-x)*.45,5.11,-.55];
   const hem=x=>[-1.06*x+1.6,.58+.38*(x%2)+.13*x,-1.68-.62*(x%2)];

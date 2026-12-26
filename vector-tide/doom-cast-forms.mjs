@@ -1,10 +1,13 @@
 // The same beveled planes on a hand, breastplate, face or an entire figure.
 // Draw the seams and luminous inlays into the two Section batches per joint.
-import {Section,TAU} from './city-geometry.mjs';
+import {Section as Plain,TAU,coats} from './city-geometry.mjs';
 import {v} from './moon-forms.mjs';
 
 const ink=0x202033,red=0xc42e37,blue=0x285090,gold=0xffb755,skin=0xd69373;
 const silver=0xb9cae0,ice='#bffcff',cream='#ffdf99';
+// What each of them is made of. The shield is painted metal: it sets its own coat.
+const Section=Plain.dressed(coats({lacquer:[red,0xd43638,0x8b222c,0x7c202f,0xff6454],steel:[silver,0x526085],gold:[gold,0xc78539],
+ skin:[skin,0x649b56,0x77ae63,0x417c4a],cloth:[ink,blue,0x253459,0x38354a,0x8d1737,0x9a2436,0x481e39,0xc38ca7],leather:[0x79513e,0x343043,0x453649,0xaf4e45]}));
 const sides=[-1,1];
 
 // Horizontal sections [height, half-width, half-depth, z, x] describe a
@@ -59,7 +62,9 @@ function star(s,x,y,z,r){
  const p=i=>[x+Math.sin(i*TAU/10)*r*(i%2?.43:1),y+Math.cos(i*TAU/10)*r*(i%2?.43:1),z];
  for(let i=0;i<10;i++)s.face('#edfaff',[x,y,z+.08],p(i+1),p(i));
 }
+const shieldCoats=coats({lacquer:[red,blue],steel:[silver],iron:[ink]});
 function shield(s,x,y,z,r,n=28){
+ const worn=s.coats;s.coats=shieldCoats;
  const surface=(t,i,back=0)=>[x+Math.cos(TAU*i/n)*r*t,y+Math.sin(TAU*i/n)*r*t,z-.8*t*t-back];
  const rings=[[.424,blue],[.631,red],[.792,'#e0eeff'],[.965,red],[1,silver]];
  for(let i=0;i<n;i++){
@@ -73,6 +78,7 @@ function shield(s,x,y,z,r,n=28){
   s.face(ink,[x,y,z-.24],surface(1,i+1,.26),surface(1,i,.26));
  }
  star(s,x,y,z+.03,r*.38);
+ s.coats=worn;
 }
 
 function mask(s,kind,plate){

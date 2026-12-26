@@ -73,7 +73,7 @@ export function bake(names,clips,size={}){
  bones.needsUpdate=true;
  return {bones,clips:table,rows,size,names};
 }
-export const body=(rig,build)=>figure(rig,(part,size)=>build((name,draw,options)=>part(joints[rig.names.indexOf(name)],draw,options),size));
+export const body=(rig,build,coats=null)=>figure(rig,(part,size)=>build((name,draw,options)=>part(joints[rig.names.indexOf(name)],draw,options),size),coats);
 // The same drawing with every point moved, to lay a bell on its side.
 export function through(section,map){
  const other=Object.create(section);
