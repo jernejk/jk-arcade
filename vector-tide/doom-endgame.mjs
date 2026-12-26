@@ -30,6 +30,7 @@ import {spot} from './spots.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
+import {lineLight,stormLight} from './doom-power.mjs';
 
 export const endgameChapters=[
  [1.329,1.359,'The line holds','Thanos comes down from the summit.', 'The battle · One line against Thanos'],
@@ -581,6 +582,7 @@ function stages(k,{group,course,scene,sky,camera}){
  k.faces(thorArm.grip,axe);
  thor.userData.edge=k.node(thorArm.grip,1.12,2.2,0,'Stormbreaker edge');
  const fight=holdTheLine(line,{titan,captain,thor,shield,hill:plot(course,stage,stands[0]).under(95,-70)});
+ const lineLit=lineLight(line,{titan,captain,thor,shield});
 
  const relay=make(places.relay,'Gauntlet relay across the landing');
  const runners=[],mantles=[],heads=[];
@@ -696,6 +698,7 @@ function stages(k,{group,course,scene,sky,camera}){
  }
  const loop=k.actor(club,'Mjolnir wrist loop',0,-.87,0,strap);
  const storm=theStorm(k,hammer,{steve,mount:steveMount,club,loop,course,place:plot(course,stage,stands[5])});
+ const stormLit=stormLight(hammer,{steve,club});
 
  const field=make(places.field,'The team holds the field');
  // All three of them look at whoever they are dealing with.
@@ -961,7 +964,7 @@ function stages(k,{group,course,scene,sky,camera}){
   veil.scale.x=1+.86*ramp(p,1.997,2.004);
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
   veilUniform.destination.value=ramp(p,1.980,1.992)*(1-ramp(p,1.997,2.004));
-  if(line.visible)fight(S,t);
+  if(line.visible){fight(S,t);lineLit(S,t)}
   if(relay.visible){
    const {high,seen}=pass(S,t);
    if(practical&&seen){
@@ -969,7 +972,7 @@ function stages(k,{group,course,scene,sky,camera}){
     practical.color.set(0xffbc70);practical.intensity=seen*(104-60*high);
    }
   }
-  if(hammer.visible)storm(S,t,there,practical);
+  if(hammer.visible){storm(S,t,there,practical);stormLit(S,t)}
   if(field.visible)duel(S,t,there,practical);
   if(snap.visible){
    // The army is gone before the wind reaches the Titan.

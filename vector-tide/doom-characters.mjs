@@ -3,6 +3,7 @@ import {Section,TAU,lampGlow} from './city-geometry.mjs';
 import {carve,disc,limb,oval} from './doom-cast-forms.mjs';
 import {bind} from './vigil-bind.mjs';
 import {bolts} from './bolts.mjs';
+import {titanStones} from './doom-power.mjs';
 
 export {hero} from './doom-cast-forms.mjs';
 export {suspendedSlab} from './doom-cast-slab.mjs';
@@ -215,7 +216,6 @@ export function thanos(kit,anchor){
  kit.faces(stage,titanBody());
  const head=kit.actor(stage,'Titan body and mask',0,16.67,.21,titanHead());
  const hand=kit.actor(stage,'Six stones on a moving gold Gauntlet',6.8,10.75,1.7,gauntlet());
- lampGlow(hand,stones.map(([x,y,z,c])=>[x,y,z+.05,c]),1.53);
  const thumb=finger(kit,hand,'Thumb',2.25,6.81,2.85,2.04,1.83,.59,new Vector3(.76,0,-.65));
  const middle=finger(kit,hand,'Middle',.56,8.97,2.13,1.83,1.58,.52);
  const index=finger(kit,hand,'Index',1.69,8.79,2.02,1.72,1.43,.49);
@@ -224,8 +224,11 @@ export function thanos(kit,anchor){
  const spark=flash(kit,hand);
  bind(kit,stage,{skip:o=>o.name==='Snap contact'});
  const gather=charge(hand);
+ // Each stone glows in its setting, wakes in the silence and lights the hand (doom-power.mjs).
+ const awake=titanStones(hand,head,stones);
  return (p,m,smooth,t=0)=>{
   stage.visible=p>=.492&&p<.76;
+  awake(p,t);
   const dt=p-m.snap,raise=smooth((dt+.028)/.016),pinch=smooth((dt+.012)/.008);
   stage.scale.y=1+.008*Math.sin(1.23*t)*(1-pinch);
   gather(dt,smooth,t);
