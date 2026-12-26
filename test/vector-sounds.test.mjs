@@ -156,7 +156,7 @@ test('nothing of a race is heard in the next one, only the tap that starts it',a
     const music=ctx.nodes.find(({gain,to})=>gain&&to.some(({kind})=>kind==='limiter')).gain
     // Restart from the menu of a paused race, then leave one that is still going on.
     for(const paused of [true,false]){
-      const last=race();assert.ok(music.moves.some(([level,when])=>level===.34&&when<ctx.currentTime))
+      const last=race();assert.ok(music.moves.some(([level,when])=>level===(recorded?.26:.34)&&when<ctx.currentTime))
       audio.pause(paused);audio.cue('nav');const taps=ctx.sources.filter(source=>!last.includes(source)).slice(-1)
       ctx.currentTime+=.02;audio.leave();audio.pause(false)
       assert.ok(taps.length&&taps.every(open),'the tap was cut off')
@@ -496,4 +496,23 @@ test('behind the line the craft lets the crowd have the word, and comes back for
     audio.cue(key);near(heard(),.5,'once more')
     audio.leave();near(heard(),1,'the next race')
   }
+})
+
+test('the fanfare of a win is played in the key of the music it is won over, and gets the room it needs',async t=>{
+  served(t)
+  const sounds=createSounds(()=>.5),{ctx,audio}=mixer(t,sounds)
+  audio.unlock();await sounds.load(ctx)
+  // How many semitones above its file a cue sounds while this music plays, and how far the music steps back for how long.
+  const heard=(tune,key)=>{
+    audio.theme(tune);ctx.currentTime+=5
+    const gains=ctx.nodes.filter(node=>node.gain?.goals),before=gains.map(node=>node.gain.goals.length)
+    audio.cue(key)
+    const [away,back]=gains.flatMap((node,i)=>node.gain.goals.length===before[i]+2&&node.gain.goals.at(-1)[0]===1?[node.gain.goals.slice(-2)]:[])[0]
+    return [Math.round(12*Math.log2(ctx.sources.at(-1).playbackRate.value)*1000)/1000,away[0],Math.round((back[1]-ctx.currentTime)*100)/100]
+  }
+  assert.deepEqual(heard('brisbane','win'),[-2,.26,2.2])
+  assert.deepEqual(heard('sydney','win'),[0,.26,2.2])
+  assert.deepEqual(heard('dream','win'),[-2,.26,2.2],'a circuit that borrows its music has its key as well')
+  // The bell of the last lap keeps its note everywhere.
+  assert.equal(heard('brisbane','lastlap')[0],0)
 })

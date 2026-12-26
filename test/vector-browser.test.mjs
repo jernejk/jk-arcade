@@ -316,7 +316,8 @@ test('Keep cruising retains the finished cup route, media clock, loop and points
   };
   const target=AudioParam.prototype.setTargetAtTime;
   AudioParam.prototype.setTargetAtTime=function(value,time,...rest){
-   if(value===.34)window.duck=this;
+   // How far the music steps back for a fanfare that is a file, and for a coded one.
+   if(value===.26||value===.34)window.duck=this;
    if(this===window.duck&&value===1)returns.push(time);
    return target.call(this,value,time,...rest);
   };

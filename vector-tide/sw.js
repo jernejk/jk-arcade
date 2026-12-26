@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '2fc0f06e13552e945dba5a0b'
+const appVersion = 'bdabc5a086448f1a7f19995c'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -454,7 +454,7 @@ const appHashes = {
   "README.md": "f1b812aef52403657dc129827baccb4f",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "a151f0eeef5dee77697a63698f938000",
+  "audio.mjs": "7050ce0f9aa0a063fc065e1d0c600677",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -841,7 +841,7 @@ const appHashes = {
   "shine.mjs": "57876acf66b2e04167774b4f273161bb",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
   "sounds.mjs": "3e6fec79ecc451e8878bb4490f9b6949",
-  "sounds/foley.json": "8e933ef91e80de91ae3e0088b462926d",
+  "sounds/foley.json": "57cb8b90bf96396a7a93b953b96e96dc",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",
   "spots.mjs": "9b7d69858591934282bd275365f46417",
@@ -896,7 +896,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "df5cdcd10b225ed7944e4a255b1b17a3"
 }
-const musicVersion = '9de917c1d7b2fb7c52c48658'
+const musicVersion = '9bc4b042f06be2ac7801f038'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -1279,7 +1279,7 @@ const musicHashes = {
   "sounds/thrust.mp3": "2be36d898dbb35d41f0ac311c59eb8f01e363a2b7d98b70aa1c9726dc1de06b2",
   "sounds/top.mp3": "147617db5ecee6709ffb44302a287ebde46e5190a50e797bb24dde28be8ab818",
   "sounds/tow.mp3": "7265b4235aa50e05f91bed2dbab9aa38e68780ca45ea53ca7feda446e155914c",
-  "sounds/win.mp3": "2ebf2e9fed598c648257d4736cbec605e0235f6ac32394f516ff3d4df8743b52",
+  "sounds/win.mp3": "4cc7c96c20f1acc459feccd156daa86eabbd73ba804eeaeb9ed2f60651b36e51",
   "sounds/zapped.mp3": "13791698c23d4bbcb1c5199030781d77136797f68ddcbb41c0b9f959032453bd",
   "story/axe-gathers.mp3": "57fa5dad7d2590f2ec07c0bb9bc862f43af22bdcf7ec594ca729d9a6cabd8307",
   "story/axe-on-shield.mp3": "a410f4e90a10804b711626cabba2b88530ffacb939b7022a134128a8ef36b225",

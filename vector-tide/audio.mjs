@@ -186,6 +186,9 @@ const borrowed = { dream: 'brisbane' }
 // Two recordings are 3 and 4 dB louder than those of the other circuits. Here they play as loud as the others, or the
 // craft and the race would drown in them. The tune of the moon is louder too, but it is all bass and leaves them room.
 const trims = { haven: .69, sf: .616 }
+// The fanfare of a win comes to rest on A and E. On these circuits it is played so many semitones lower, which is at home in
+// their music. On the others it sounded best as it is: listeners who knew nothing chose, circuit by circuit.
+const lowered = { atlantis: 2, brisbane: 2, tokyo: 2, haven: 1, sf: 1 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
 const hz = note => 440 * 2 ** ((note - 69) / 12)
@@ -1135,14 +1138,17 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     }
     // A pause silences the race, not its menu.
     let bus = menu ? menuBus : raceBus
-    const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side, pace)
+    const tune = borrowed[wanted] || wanted, home = key === 'win' && has(lowered, tune) ? 2 ** (-lowered[tune] / 12) : 1
+    const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side, pace * home)
     // A stamp in the album is worth a fanfare too, and nobody has to stop for it.
     const cheers = finish || key === 'postmark'
     if (cheers || key === 'go' || key === 'lap' || key === 'lastlap') {
-      // The music makes room. A recorded fanfare is longer than a coded one, and so is the bell of the last lap.
-      const room = played && key === 'win' ? 1.9 : cheers ? 1.15 : played && key === 'lastlap' ? .8 : .35
+      // The music makes room. A recorded fanfare is longer than a coded one and wants more of it. The bell of the last lap is
+      // longer, too.
+      const won = played && key === 'win'
+      const room = won ? 2.2 : cheers ? 1.15 : played && key === 'lastlap' ? .8 : .35
       duck.gain.cancelScheduledValues(t)
-      chase(duck.gain, cheers ? .34 : .69, t, .026)
+      chase(duck.gain, won ? .26 : cheers ? .34 : .69, t, .026)
       chase(duck.gain, 1, t + room, .18)
     }
     if (played) return
