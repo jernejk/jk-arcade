@@ -20,7 +20,9 @@ export const strips=[
 export const launchAt=.92,launchClear=1.006,launchRelease=1.034;
 const clip=(v,b=1)=>Math.min(b,Math.max(-b,v));
 const smooth=(v,to,k,dt)=>to+(v-to)*Math.exp(-k*dt);
-export function drive(a,dt,length,lap3Drive){
+// `glide` may hand the clock over at the end of the story: it returns the
+// speed that keeps the pilot on its own timing, whatever the throttle.
+export function drive(a,dt,length,lap3Drive,glide){
  const p=a.s/length;
  const ride=a.ride??={base:tourPace(p),gap:0,follow:0};
  const pilot=a.helm;
@@ -61,6 +63,7 @@ export function drive(a,dt,length,lap3Drive){
  const gain=ride.speed-ride.base;
  ride.follow=smooth(ride.follow,gain+ride.gap*2.2,5,dt);
  ride.gap=Math.max(0,ride.gap+(gain-ride.follow)*dt);
+ if(glide)ride.speed=glide(p,ride.speed,dt,length);
  return ride;
 }
 

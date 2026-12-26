@@ -60,7 +60,9 @@ test('both travel laps retain the pilot and approaching turn at full steering lo
  for(const aspect of [390/844,844/390])for(const x of [-10,0,10]){
   const cam=new PerspectiveCamera(60,aspect,1,1100);
   let last;
-  for(let j=10000;j<=29960;j+=4){
+  // From the crown (2.973) the craft escapes and the end leaves the road;
+  // vector-doom-lap3-end covers it.
+  for(let j=10000;j<29730;j+=4){
    const p=j/10000;
    pilot.s=p*course.length;pilot.x=x;
    const shot=guide.shot;

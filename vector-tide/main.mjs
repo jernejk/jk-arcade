@@ -276,12 +276,40 @@ function stageStory(){
   $('doom-spoilers').focus({preventScroll:true});
  });
 }
+// At the end of the story the camera stays under the throne while the craft
+// gets away. Only the craft, its trails and its lights are drawn ahead of the
+// story's clock; the scenery, the light and the sound keep to the clock.
+function escapeCraft(){
+ const me=race.me,craft=vis.objects[me.grid],ground=craft?.ground,fx=vis.fx;
+ if(!craft||!story.ahead)return;
+ craft.ground=s=>{
+  const lead=story.ahead(me.s);
+  if(lead>0){
+   const f=story.at(s+lead,me.x);
+   craft.group.position.copy(f.p);craft.group.quaternion.copy(f.q);
+   if(story.gone(me.s))craft.group.visible=false;
+  }
+  ground(s+lead);
+ };
+ if(fx)vis.fx=Object.assign((...rest)=>{
+  const lead=story.ahead(me.s);
+  me.s+=lead;
+  try{return fx(...rest)}finally{me.s-=lead}
+ },fx);
+}
+// The page lies over the last picture. He stays visible above it.
 function storyEnd(){
  stopIndex=atlasRoute.length-1;
  paused=true;audio.pause(true,true);$('hud').hidden=true;
- screen('story-finish',`<div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 3</div>
-  <h2>${atlasRoute[stopIndex].title}</h2><p>${atlasRoute[stopIndex].hint}</p>
-  <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Vector Tide')}</div></div>`,'atlas');
+ screen('story-finish',`<style>
+  #menu[data-screen=story-finish]{justify-content:flex-end;background:linear-gradient(0deg,#050a1ad9,#050a1a8c 34%,transparent 58%);animation:story-page .6s ease-out both}
+  #menu[data-screen=story-finish] .panel{margin:0 auto 0 0;padding:clamp(12px,2.4vh,20px);border-radius:14px;background:#060c1c99;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  @media (orientation:portrait){#menu[data-screen=story-finish] .panel{margin:0 auto}}
+  @media (prefers-reduced-motion:reduce){#menu[data-screen=story-finish]{animation-duration:.01s}}
+  @keyframes story-page{from{opacity:0}to{opacity:1}}
+ </style><div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 3</div>
+  <h2>Beneath the throne</h2><p>The craft got away. You did not.</p>
+  <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Vector Tide')}</div></div>`,'story-finish');
 }
 function home(){
  if(story){stageStory();return}
@@ -782,6 +810,7 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  const path=pb?.ghost;
  const ok=Array.isArray(path)&&path.length<=4500&&path.every(u=>Array.isArray(u)&&u.length===2&&u.every(Number.isFinite));
  vis.grid(race,ok?path:null,pb?.pilot);
+ if(story)escapeCraft();
  if(!story){recent=recentCircuits([tracks[index].id,...recent]);save('recent',recent)}
  bridge=bridgeShow(c,lastLight,index=>{lastLight=index;save('bridge',index)});
  lit=null;$('light-note').hidden=true;

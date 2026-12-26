@@ -29,8 +29,9 @@ test('Lap 3 scenery is hidden in both prior laps and leaves the physical road cl
  for(const p of poses){
   paint(0,p);group.updateMatrixWorld(true);worst=Math.max(worst,check(group));
  }
- // The two incoming Earths and the dressed ramparts are most of this.
- assert.ok(worst>0&&worst<14000,'triangles '+worst);
+ // The three Earths and the dressed ramparts are most of this. The two
+ // incoming Earths became whole, cut worlds the size of the first (+1726).
+ assert.ok(worst>0&&worst<15000,'triangles '+worst);
  t.diagnostic(worst+' additional geometry triangles with '+poses.length+' sampled states');
  const king=group.getObjectByName('Throne rising like a sun');
  assert.ok(king&&king.parent.visible);
