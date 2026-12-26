@@ -1,6 +1,8 @@
 // The camera never leaves the track. At the end of the tunnel the rock
 // gives way to the inside of a very large, rather badly used cargo van.
-import {Section,sides,lampGlow} from './city-geometry.mjs';
+import {Section as Plain,sides,lampGlow,coats} from './city-geometry.mjs';
+// An old van (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({lacquer:[0x813126],iron:[0x191c29,0x38212c]}));
 import {disc} from './doom-cast-forms.mjs';
 import {point} from './moon-forms.mjs';
 import {ramp} from './route-doom.mjs';

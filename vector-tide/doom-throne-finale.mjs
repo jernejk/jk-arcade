@@ -1,6 +1,9 @@
 // The crown mountain, a real road cut, and a living new world on the
 // far side. All are original fan staging, separate from the broken Earth.
-import {Section,TAU,sides} from './city-geometry.mjs';
+import {Section as Plain,TAU,sides,coats} from './city-geometry.mjs';
+// The seat: polished dark stone, jade, bronze (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({
+ iron:[0x1b212c,0x2b2e44,0x634851],stone:[0x49465a,0x6a6485],steel:[0x929daa],bronze:[0x997257],crystal:[0x305c52,0x51765c,0x1f453d,0x092731,0x2c5951]}));
 import {carve,disc,limb} from './doom-cast-forms.mjs';
 import {ivoryThrone,spoilerCourt} from './doom-spoiler-throne.mjs';
 import {completedWorld,dressWorldRock} from './doom-battleworld-assembly.mjs';
@@ -175,7 +178,9 @@ function seatActor(k,parent,spoilers=false){
  const jade=spoilers?0xd6ccba:0x305c52,obsidian=spoilers?0x657186:0x1b212c;
  const stone=spoilers?0xb9bdc8:0x49465a,slate=spoilers?0x8b96aa:0x6a6485;
  const bronze=spoilers?0xa8a496:0x997257,gold=spoilers?'#fff7df':'#ffcd83';
- const coat=new Section(),hood=new Section(),legs=new Section(),sceptre=new Section();
+ // He wears cloth and steel. In ivory the robe is wool, and the plates under it are pewter.
+ const worn=coats({cloth:[jade,0x1c463b,0x49826b,0x8f9bae,0xe0d7c5],steel:[metal,slate,stone,0xd5dadd,0xacc5ca],iron:[obsidian],bronze:[bronze]});
+ const coat=new Section(worn),hood=new Section(worn),legs=new Section(worn),sceptre=new Section(worn);
  for(const d of sides){
   coat.face([jade,obsidian,jade,stone],[0,4,5],[d*10,2,5],[d*12,16,1],[0,15,3]);
   coat.face(obsidian,[d*10,2,5],[d*11,3,-5],[d*12,16,-4],[d*12,16,1]);
@@ -218,7 +223,7 @@ function seatActor(k,parent,spoilers=false){
  disc(sceptre,mint,0,9.2,6.32,.86,.78,6);
  const hand=k.actor(sitter,'Throne occupant · resting gauntlet',10,6,1.6,sceptre);
  // Four iron fingers above the knuckles. At the very end they close.
- const grip=new Section();
+ const grip=new Section(worn);
  for(let i=0;i<4;i++){
   const x=-1.35+.9*i,top=i===0||i===3?2.1:2.6;
   limb(grip,i%2?slate:metal,[x,0,0],[x,top,.35],.42,.34,5);

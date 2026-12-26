@@ -15,6 +15,7 @@ import {chips} from '../vector-tide/unmake.mjs'
 import {figure,skeleton} from '../vector-tide/crowd.mjs'
 import {thanos} from '../vector-tide/doom-characters.mjs'
 import {finish,finishOf,shine} from '../vector-tide/shine.mjs'
+import {edges,reach} from '../vector-tide/shine-faces.mjs'
 import {tracks,buildCourse} from '../vector-tide/tracks.mjs'
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs'
 import {compiled,sound,guessed} from './vector-glsl.mjs'
@@ -63,8 +64,9 @@ test('a palette names only coats that exist',()=>{
   }
   assert.deepEqual(wrong,[])
   assert.ok(named>80,'the palettes were found: '+named)
-  const lap3=readFileSync(new URL('doom-lap3.mjs',folder),'utf8')
-  assert.ok(!/coats\(/.test(lap3),'the third lap belongs to another lane')
+  // Whoever stands in front of the camera says what they are made of, to the last scene.
+  for(const name of ['doom-cast-forms','doom-characters','doom-endgame','doom-enemy-wave','doom-manhattan','doom-lap3','doom-throne-finale','doom-spoiler-throne'])
+    assert.ok(/coats\(/.test(readFileSync(new URL(name+'.mjs',folder),'utf8')),name)
 })
 
 test('a Section marks only the colours its table names, and a figure keeps them through vigil-bind',()=>{
@@ -122,6 +124,41 @@ test('a coat survives the world batch, place-bind, a crowd, a pour and the chips
   const poured=meshOf(into)
   assert.deepEqual(tally(poured.geometry.attributes.color),{gold:24})
   assert.deepEqual(tally(chips(poured.geometry,30).attributes.color),{gold:90})
+})
+
+test('a face with a coat knows how far its edges are and how the surface goes on behind them',()=>{
+  const steel=coats({steel:[0x8899aa]})
+  // One row for each corner that knows something: [metres to the edge, fold], four times. A fold of 0 is flat, 1 a right angle round a corner, -1 into a crease.
+  const rows=g=>{const a=g.attributes.coatEdge.array;return Array.from({length:a.length/4},(_,i)=>a.subarray(i*4,i*4+4)).filter(r=>r.some(Boolean)).map(r=>[...r].map(v=>[(v>>8)**2/255**2*reach,((v&255)-128)/64]))}
+  const near=(a,b)=>Math.abs(a-b)<.02*b+.02
+  // A block of 2 by 4 by 6: every corner lies on two edges of its face and faces the two others, and every edge is a right angle.
+  const box=new Section(steel);box.block(0x8899aa,0,0,0,2,4,6);box.block(0x334455,9,0,0,1,1,1)
+  const g=meshOf(box).geometry
+  assert.equal(edges(g),6,'the six coated faces, not the plain ones')
+  const worn=rows(g),pairs={}
+  assert.equal(worn.length,24)
+  for(const r of worn){
+    const far=r.map(v=>v[0]).filter(d=>d>0).sort((a,b)=>a-b)
+    assert.equal(far.length,2);for(const [,fold] of r)assert.equal(fold,1)
+    const key=far.map(d=>[2,4,6].find(s=>near(d,s))).join(' by ');pairs[key]=(pairs[key]??0)+1
+  }
+  assert.deepEqual(pairs,{'2 by 4':8,'2 by 6':8,'4 by 6':8})
+  assert.equal(edges(g),0,'once is enough')
+  // A floor and a wall meet in a crease. The other edges are open.
+  const corner=new Section(steel);corner.face(0x8899aa,[0,0,0],[0,0,3],[3,0,3],[3,0,0]);corner.face(0x8899aa,[0,0,0],[3,0,0],[3,3,0],[0,3,0])
+  const c=meshOf(corner).geometry;assert.equal(edges(c),2)
+  const folds={};for(const r of rows(c))for(const [,f] of r)folds[f]=(folds[f]??0)+1
+  assert.deepEqual(folds,{'-1':8,[38/64]:24})
+  // Without a coat nothing is measured and nothing is kept.
+  const plain=new Section();plain.block(0x8899aa,0,0,0,1,1,1);const bare=meshOf(plain).geometry
+  assert.equal(edges(bare),0);assert.ok(!bare.attributes.coatEdge)
+  // A mesh of one colour says it for all of its faces. Corners that faces share say nothing.
+  assert.equal(edges(new T.BoxGeometry(1,1,1),true),6)
+  // A triangle has no fourth edge.
+  const three=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,0,0,3,0,0,0,3,0],3))
+  assert.equal(edges(three,true),1)
+  for(const r of rows(three)){assert.deepEqual(r[3],[reach,0]);assert.ok(r.slice(0,3).every(([d,f])=>d<3.05&&f===38/64))}
+  const ball=new T.SphereGeometry(1,8,6);edges(ball,true);assert.ok(ball.attributes.coatEdge.array.every(v=>v===0))
 })
 
 test('only a circuit that asks for coats compiles them, and every version is sound',()=>{

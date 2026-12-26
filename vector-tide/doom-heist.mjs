@@ -3,7 +3,9 @@ import {Color,MeshBasicMaterial} from './three.mjs';
 // From the reversing clock to the six windows on the stolen load. The
 // second causeway has its own metalwork, so the player can tell where
 // the gate took them before the first skyline has finished surfacing.
-import {Section,TAU,sides} from './city-geometry.mjs';
+import {Section as Plain,TAU,sides,coats} from './city-geometry.mjs';
+// Dock gear (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({iron:[0x15243a],steel:[0x425b71],brass:[0xbb7445],lacquer:[0x922f43]}));
 import {ramp} from './route-doom.mjs';
 import {point} from './moon-forms.mjs';
 

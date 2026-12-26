@@ -2,27 +2,30 @@
 // neon tube, a band of light, a hoop, a backlit panel or a glass façade. The
 // shaders in shine.mjs do the rest. Nothing here changes a position or a colour.
 import * as T from './three.mjs'
+import { coatOf } from './city-geometry.mjs'
 
 const { min, max, round, sqrt, imul, abs } = Math
 
 // Walk the four-sided faces: pairs of triangles, one after the other, that have
 // two corners in common. p and q are the corners they don't share, and p-s-q-t
 // goes round the face. Without an index, corners are the same if they coincide.
-function eachFace(geometry, visit) {
+function eachFace(geometry, visit, lone) {
   const xyz = geometry.attributes.position.array, ids = geometry.index?.array
   const length = geometry.index ? geometry.index.count : geometry.attributes.position.count
   const same = ids ? (a, b) => a === b : (a, b) => a === b ||
     xyz[a * 3] === xyz[b * 3] && xyz[a * 3 + 1] === xyz[b * 3 + 1] && xyz[a * 3 + 2] === xyz[b * 3 + 2]
-  for (let k = 0; k + 5 < length;) {
+  let k = 0
+  while (k + 5 < length) {
     const a = ids ? ids[k] : k, b = ids ? ids[k + 1] : k + 1, c = ids ? ids[k + 2] : k + 2
     const d = ids ? ids[k + 3] : k + 3, e = ids ? ids[k + 4] : k + 4, f = ids ? ids[k + 5] : k + 5
     const A = same(a, d) || same(a, e) || same(a, f), B = same(b, d) || same(b, e) || same(b, f), C = same(c, d) || same(c, e) || same(c, f)
-    if (A + B + C !== 2) { k += 3; continue }
+    if (A + B + C !== 2) { lone?.(a, b, c, k); k += 3; continue }
     const p = !A ? a : !B ? b : c, s = !A ? b : !B ? c : a, t = !A ? c : !B ? a : b
     const q = !same(d, s) && !same(d, t) ? d : !same(e, s) && !same(e, t) ? e : f
     visit(p, s, q, t, k)
     k += 6
   }
+  if (lone) for (; k + 2 < length; k += 3) lone(ids ? ids[k] : k, ids ? ids[k + 1] : k + 1, ids ? ids[k + 2] : k + 2, k)
 }
 
 const usage = (geometry, count) => {
@@ -218,5 +221,110 @@ export function walls(geometry) {
     found++
   })
   if (rows) geometry.setAttribute('pane', new T.BufferAttribute(rows, 4, true))
+  return found
+}
+
+// ── Edges ─────────────────────────────────────────────────────────────────
+// A face with a coat learns where it ends and what comes next, so that shine.mjs can
+// round what is soft and give what is hard a bevel. Each corner gets two bytes for each
+// edge of its face: how far it lies from that edge (its square root, up to `reach`
+// metres), and how the surface goes on behind it: 128 is flat, more is round a corner,
+// less is into a crease. All zeros: nothing is known.
+export const reach = 40
+const far = d => max(1, round(sqrt(min(d, reach) / reach) * 255))
+const open = 128 + 38
+
+export function edges(geometry, all = false) {
+  const { position, color, coatEdge } = geometry.attributes
+  if (coatEdge || !usable(geometry)) return 0
+  const xyz = position.array, count = position.count, rgb = color?.array, step = color?.itemSize
+  if (!all && (!rgb || color.isInterleavedBufferAttribute || !(rgb instanceof Float32Array))) return 0
+  const coated = i => all || coatOf(rgb[i * step], rgb[i * step + 1], rgb[i * step + 2]) > 0
+  if (!all) { let any = false; for (let i = 0; i < count && !any; i++) any = coated(i); if (!any) return 0 }
+
+  // Corners on the same spot are one point.
+  const bits = max(4, 33 - Math.clz32(count)), mask = (1 << bits) - 1, slots = new Int32Array(mask + 1).fill(-1), point = new Int32Array(count)
+  const grid = i => round(xyz[i] * 512)
+  for (let i = 0; i < count; i++) {
+    const x = grid(i * 3), y = grid(i * 3 + 1), z = grid(i * 3 + 2)
+    let h = imul(imul(x, 73856093) ^ imul(y, 19349663) ^ imul(z, 83492791), 0x2c1b3c6d) >>> 32 - bits
+    for (;; h = h + 1 & mask) {
+      const j = slots[h]
+      if (j < 0) { slots[h] = point[i] = i; break }
+      if (grid(j * 3) === x && grid(j * 3 + 1) === y && grid(j * 3 + 2) === z) { point[i] = j; break }
+    }
+  }
+  const uses = usage(geometry, count), faces = [], indexed = !!geometry.index
+  // A corner that several faces share cannot say anything about one of them.
+  const own = (...corners) => !indexed || corners.every((i, n) => uses[i] <= (corners.length === 4 ? 2 : 1))
+  eachFace(geometry, (p, s, q, t, k) => faces.push(p, s, q, t, k), (a, b, c, k) => faces.push(a, b, c, -1, k))
+  const total = faces.length / 5, out = new Float32Array(total * 6)
+  const ring = f => faces[f * 5 + 3] < 0 ? 3 : 4
+  // Which way each face looks, and its middle.
+  for (let f = 0; f < total; f++) {
+    const n = ring(f)
+    let x = 0, y = 0, z = 0, mx = 0, my = 0, mz = 0
+    for (let j = 0; j < n; j++) {
+      const a = faces[f * 5 + j] * 3, b = faces[f * 5 + (j + 1) % n] * 3
+      x += (xyz[a + 1] - xyz[b + 1]) * (xyz[a + 2] + xyz[b + 2]); y += (xyz[a + 2] - xyz[b + 2]) * (xyz[a] + xyz[b]); z += (xyz[a] - xyz[b]) * (xyz[a + 1] + xyz[b + 1])
+      mx += xyz[a] / n; my += xyz[a + 1] / n; mz += xyz[a + 2] / n
+    }
+    const size = sqrt(x * x + y * y + z * z) || 1
+    out.set([x / size, y / size, z / size, mx, my, mz], f * 6)
+  }
+  // Who shares an edge with whom.
+  const room = 33 - Math.clz32(total * 4), wide = (1 << room) - 1, one = new Int32Array(wide + 1).fill(-1), two = new Int32Array(wide + 1).fill(-1)
+  const ends = (f, j) => [point[faces[f * 5 + j]], point[faces[f * 5 + (j + 1) % ring(f)]]]
+  const place = (f, j) => {
+    const [a, b] = ends(f, j), low = min(a, b), high = max(a, b)
+    let h = imul(imul(low, 73856093) ^ imul(high, 19349663), 0x2c1b3c6d) >>> 32 - room
+    for (;; h = h + 1 & wide) {
+      if (one[h] < 0) return h
+      const [c, d] = ends(one[h] >> 2, one[h] & 3)
+      if (min(c, d) === low && max(c, d) === high) return h
+    }
+  }
+  for (let f = 0; f < total; f++) for (let j = 0; j < ring(f); j++) {
+    const h = place(f, j)
+    if (one[h] < 0) one[h] = f * 4 + j; else if (two[h] < 0) two[h] = f * 4 + j; else two[h] = -2
+  }
+  const rows = new Uint16Array(count * 4)
+  let found = 0
+  for (let f = 0; f < total; f++) {
+    const n = ring(f), base = f * 5, corners = n === 4 ? [faces[base], faces[base + 1], faces[base + 2], faces[base + 3]] : [faces[base], faces[base + 1], faces[base + 2]]
+    if (!coated(corners[0]) || !own(...corners)) continue
+    found++
+    for (let j = 0; j < 4; j++) {
+      const a = corners[j % n] * 3, b = corners[(j + 1) % n] * 3
+      const ex = xyz[b] - xyz[a], ey = xyz[b + 1] - xyz[a + 1], ez = xyz[b + 2] - xyz[a + 2], long = sqrt(ex * ex + ey * ey + ez * ez)
+      const none = j >= n || long < 1e-4
+      let next = 128
+      if (!none) {
+        const h = place(f, j), other = one[h] === f * 4 + j ? two[h] : one[h]
+        if (two[h] === -1 || two[h] === -2 || other < 0) next = open
+        else {
+          const g = other >> 2, [c] = ends(g, other & 3), way = c === point[corners[j]] ? -1 : 1
+          const dot = way * (out[f * 6] * out[g * 6] + out[f * 6 + 1] * out[g * 6 + 1] + out[f * 6 + 2] * out[g * 6 + 2])
+          // Behind this face's own plane: round a corner. In front of it: a crease.
+          const front = out[f * 6] * (out[g * 6 + 3] - xyz[a]) + out[f * 6 + 1] * (out[g * 6 + 4] - xyz[a + 1]) + out[f * 6 + 2] * (out[g * 6 + 5] - xyz[a + 2])
+          const half = sqrt(max(0, 1 - dot) / max(.05, 1 + dot))
+          next = 128 + round(min(half, 1.98) * 64) * (front > 0 ? -1 : 1)
+        }
+      }
+      for (let k = 0; k < 4; k++) {
+        if (k >= n) break
+        const i = corners[k] * 3, px = xyz[i] - xyz[a], py = xyz[i + 1] - xyz[a + 1], pz = xyz[i + 2] - xyz[a + 2]
+        const cx = py * ez - pz * ey, cy = pz * ex - px * ez, cz = px * ey - py * ex
+        const on = k === j || k === (j + 1) % n
+        rows[corners[k] * 4 + j] = (none ? 255 : on ? 0 : far(sqrt(cx * cx + cy * cy + cz * cz) / long)) * 256 + next
+      }
+    }
+    // Without an index the second triangle brings its own copies of two corners.
+    if (!indexed && n === 4) for (let i = faces[base + 4]; i < faces[base + 4] + 6; i++) if (!corners.includes(i)) {
+      const from = corners.find(c => point[c] === point[i])
+      if (from !== undefined) for (let c = 0; c < 4; c++) rows[i * 4 + c] = rows[from * 4 + c]
+    }
+  }
+  geometry.setAttribute('coatEdge', new T.BufferAttribute(rows, 4, true))
   return found
 }

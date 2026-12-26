@@ -18,7 +18,7 @@ import * as T from './three.mjs'
 import './light.mjs'
 import { rand } from './tracks.mjs'
 import { lamps, neonLight, peak } from './neon-light.mjs'
-import { strips, walls } from './shine-faces.mjs'
+import { strips, walls, edges } from './shine-faces.mjs'
 import { nightShow } from './nights.mjs'
 import { spotUniforms, spotText, pickSpots, clearSpots } from './spots.mjs'
 
@@ -287,9 +287,14 @@ vec3 lampLight(vec3 c){
 const coatVertex = [`
 #ifdef SHINE_COAT
  flat varying float vCoat;varying vec3 vCoatAt;uniform float shineCoatOwn;
+ attribute vec4 coatEdge;varying vec4 vRim;flat varying vec4 vFold;
 #endif`, `
 #ifdef SHINE_COAT
  vCoat=shineCoatOwn;vCoatAt=position;
+ // A shape that knows nothing about its edges has none.
+ {vec4 shineK=floor(coatEdge*65535.+.5),shineD=floor(shineK/256.);
+  bool shineNone=shineK.x+shineK.y+shineK.z<.5;
+  vRim=shineNone?vec4(40.):40.*shineD*shineD/65025.;vFold=shineNone?vec4(0.):(shineK-shineD*256.-128.)/64.;}
  #if defined(USE_COLOR_ALPHA)||defined(USE_COLOR)
   {uvec3 shineK=floatBitsToUint(color.rgb)&255u;
    if(shineK.r==165u&&shineK.b==90u&&(shineK.g>>4u)==9u)vCoat=float(shineK.g&15u);}
@@ -304,12 +309,39 @@ const coatText = `
 #ifdef SHINE_COAT
 flat varying float vCoat;
 varying vec3 vCoatAt;
+varying vec4 vRim;
+flat varying vec4 vFold;
 uniform float shineCoat;
 // 1 steel, 2 iron, 3 gold, 4 bronze, 5 lacquer, 6 cloth, 7 leather, 8 skin, 9 stone,
 // 10 crystal, 11 brass
 // coatRich: how much of the full version's detail there is. The brief version has none.
-float coatKind=0.,coatMetal=0.,coatClear=0.,coatTight=1.,coatSpec=0.,coatFine=1.,coatRich=0.;
+float coatKind=0.,coatMetal=0.,coatClear=0.,coatTight=1.,coatSpec=0.,coatFine=1.,coatRich=0.,coatWave=0.,coatPace=1.,coatFace=1.,coatWindow=0.;
 vec3 coatTint=vec3(0.),coatHue=vec3(1.),coatBody=vec3(0.),coatGlint=vec3(1.),coatSheen=vec3(0.);
+// Where a face ends. What is soft goes round to its neighbour, as if there were no edge.
+// What is hard is a plate, a little fuller in the middle, with a narrow bevel that both
+// sides share. An edge that stands out is worn, and dust gathers in a crease.
+// at: this spot, seen from the eye. soft: 0 a bevel only, 1 round all over.
+vec3 coatTilt=vec3(0.);
+float coatWear=0.,coatDust=0.,coatSmall=1.;
+void coatEdges(vec3 at){
+ vec3 px=dFdx(at),py=dFdy(at),ox=dFdx(vCoatAt),oy=dFdy(vCoatAt),n=cross(px,py);
+ vec4 gx=dFdx(vRim),gy=dFdy(vRim);
+ float kind=floor(vCoat+.5),area=max(length(n),1e-12),grow=sqrt(area/max(length(cross(ox,oy)),1e-12));
+ n/=area;
+ float soft=kind==6.?.85:kind==8.?1.:kind==7.?.6:kind==5.?.3:kind==9.||kind==10.?.06:kind==2.?.1:.16;
+ float full=kind==1.||kind==3.||kind==11.?.15:kind==5.||kind==4.?.12:kind==2.?.08:0.;
+ // The middle of the face is this far from its edges.
+ float middle=max(vRim.w>39.?dot(vRim.xyz,vec3(.3333)):.5*min(vRim.x+vRim.z,vRim.y+vRim.w),1e-4);
+ // A wave on a plate of armour is a dent. On a wall it would be camouflage.
+ coatSmall=1.-smoothstep(.6,2.,middle*grow);
+ float narrow=min(.45*middle,max(kind==9.?.16:.09,1.1*coatFine));
+ vec4 rim=max(1.-vRim/narrow,0.),wide=max(1.-vRim/middle,0.),turns=step(.08,abs(vFold));
+ vec4 bend=vFold*mix(rim,wide,soft)+full*wide*turns;
+ float there=coatRich*smoothstep(.7,2.6,middle/coatFine);
+ coatTilt=-(cross(py,n)*dot(bend,gx)+cross(n,px)*dot(bend,gy))/area*grow*there;
+ vec4 worn=smoothstep(vec4(0.),vec4(.7),rim)*smoothstep(vec4(.16),vec4(.45),vFold),dust=max(1.-vRim/(narrow*1.7),0.)*smoothstep(vec4(-.08),vec4(-.4),vFold);
+ coatWear=max(max(worn.x,worn.y),max(worn.z,worn.w))*there;coatDust=max(max(dust.x,dust.y),max(dust.z,dust.w))*there;
+}
 // The sky in a mirror: dark ground, a crisp horizon with a bright band on it, and
 // the sky above. The sky gives it its colours and its shape. How bright it is comes
 // from the light that the sky sheds on everything, which the story dims and raises
@@ -323,12 +355,25 @@ vec3 coatSky(vec3 d){
   gain=dot(hemisphereLights[0].skyColor,vec3(.3,.5,.2));
  #endif
  up=mix(up,vec3(dot(up,vec3(.36,.46,.18)))*1.12,.4)*gain*.4/mean;
+ // Two long windows of light over the horizon, as a photographer hangs them for a car: their crisp edges, sliding over a
+ // facet, are what says metal and lacquer.
+ coatWindow=coatRich*coatSmall*(smoothstep(.3,.32,d.y)*(1.-smoothstep(.37+.06*coatMetal,.4+.06*coatMetal,d.y))+.7*smoothstep(.64,.66,d.y)*(1.-smoothstep(.7,.73,d.y)));
+ up*=mix(1.,smoothstep(-.9,.5,d.y)*1.1,coatRich);
  // The side of the sky where the sun is: a wide glow that a facet turns into and out of.
  #if NUM_DIR_LIGHTS > 0
   vec3 sun=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
-  up+=directionalLights[0].color*pow(max(dot(d,sun),0.),5.)*.5*smoothstep(-.1,.1,d.y);
+  up+=directionalLights[0].color*pow(max(dot(d,sun),0.),5.)*.34*smoothstep(-.1,.1,d.y);
  #endif
  return up;
+}
+// A facet is flat, and a flat mirror shows one colour, like card. Worked metal and a coat of lacquer are not flat: slow waves in
+// them bend what they mirror, so it runs over the facet in bands and slides as the eye moves. They lie where the thing is, not
+// where it stands in the world, so they go along with it.
+vec3 coatBend(vec3 n){
+ if(coatWave*coatSmall<=0.)return n;
+ vec3 p=vCoatAt*coatPace,w=sin(p.yzx+1.4*sin(p.zxy*.63+1.7))+.45*sin(p.zxy*2.3+1.1*sin(p.xyz*1.7));
+ w*=coatWave*coatSmall*coatRich*(1.-smoothstep(.4,1.4,coatFine*coatPace));
+ return normalize(n+w-n*dot(w,n));
 }
 vec3 coatPaint(vec3 paint){
  coatKind=floor(vCoat+.5);
@@ -338,16 +383,16 @@ vec3 coatPaint(vec3 paint){
  vec3 grey=vec3(lum);
  if(coatKind==1.){
   // Steel: cool and darker, and most of what it shows is the sky, greyed.
-  coatMetal=.76;coatTint=mix(vec3(.74,.84,1.),coatHue,.15)*(1.1+.7*top);coatTight=110.;coatSpec=2.4;coatGlint=vec3(.92,.97,1.);
+  coatMetal=.76;coatTint=mix(vec3(.74,.84,1.),coatHue,.45)*(.2+1.15*top);coatTight=110.;coatSpec=2.4;coatGlint=vec3(.92,.97,1.);coatWave=.05;coatPace=1.8;
   paint=mix(paint,grey*vec3(.9,.96,1.08),.5);
  }else if(coatKind==2.){
   // Iron: rougher, darker, and less of a mirror.
-  coatMetal=.55;coatTint=vec3(.34,.36,.41)*(.6+.5*top);coatTight=14.;coatSpec=.32;coatGlint=vec3(.85,.88,.95);
+  coatMetal=.55;coatTint=vec3(.34,.36,.41)*(.6+.5*top);coatTight=14.;coatSpec=.32;coatGlint=vec3(.85,.88,.95);coatWave=.1;coatPace=5.;
   paint=mix(paint,grey,.5)*.82;
  }else if(coatKind==3.||coatKind==11.||coatKind==4.){
   // Gold the brightest and the clearest mirror, brass a little less, bronze dull.
   float g=coatKind==3.?1.:coatKind==11.?.7:.5;
-  coatMetal=.45+.33*g;coatTint=coatHue*(.42+.66*g)*(.55+.45*top);coatTight=mix(18.,80.,g);coatSpec=mix(.3,2.1,g*g);coatGlint=mix(coatHue,vec3(1.),.25);
+  coatMetal=.45+.33*g;coatTint=coatHue*(.42+.66*g)*(.55+.45*top);coatTight=mix(18.,80.,g);coatSpec=mix(.3,2.1,g*g);coatGlint=mix(coatHue,vec3(1.),.25);coatWave=coatKind==4.?.1:.06;coatPace=coatKind==4.?4.:2.;
   if(coatKind==4.)paint*=.92;
   // Without the full version's detail gold would lose some light; give it back as
   // that detail fades, so the brief version is no darker than plain paint was.
@@ -355,20 +400,28 @@ vec3 coatPaint(vec3 paint){
   paint*=lift;coatTint*=lift;
  }else if(coatKind==5.){
   // Lacquer: the colour stays whole under a clear coat.
-  coatClear=1.;coatTight=240.;coatSpec=2.6;
+  coatClear=1.;coatTight=240.;coatSpec=2.6;coatWave=.05;coatPace=.8;
   paint=max(mix(grey,paint,1.18),0.)*.9;
+  // Candy: deep where it turns away, bright where it faces you.
+  paint*=mix(1.,mix(.5,1.16,smoothstep(.15,.95,coatFace)),coatRich);
  }else if(coatKind==7.){
   paint*=.88+.07*(1.-coatRich);
  }else if(coatKind==10.){
   // Crystal: what it shows comes from inside, where the full version has it.
   paint*=1.-.45*coatRich;
  }
+ // The bright line a painter draws along the edges of a miniature.
+ float line=coatWear*(coatKind==1.||coatKind==2.?.75:coatKind==3.||coatKind==11.||coatKind==4.?.45:coatKind==5.?.4:coatKind==9.?.4:coatKind==10.?.8:coatKind==7.?.22:0.);
+ paint=paint*(1.+line)+line*.02;coatTint*=1.+line;
+ float dust=1.-coatDust*(coatKind==8.?.22:.45);
+ paint*=dust;coatTint*=dust;
  coatBody=paint*(1.-coatMetal);coatSheen=paint*coatMetal;
  return coatBody;
 }
 // n and v in the world, normal and toEye in view space.
 vec3 coatShine(vec3 normal,vec3 toEye,vec3 n,vec3 v){
  if(coatMetal+coatClear<=0.)return vec3(0.);
+ n=coatBend(n);
  vec3 r=reflect(-v,n),sky=coatSky(r);
  float f=pow(1.-clamp(dot(n,v),0.,1.),5.);
  // Steel and iron show the sky in grey, gold in its own colour.
@@ -376,13 +429,19 @@ vec3 coatShine(vec3 normal,vec3 toEye,vec3 n,vec3 v){
  // At a flat angle steel goes white; gold, brass and bronze keep their own colour there,
  // so a thin finger or a rim stays rich instead of going pale.
  vec3 edge=coatKind<2.5||coatKind==5.?vec3(1.2):mix(vec3(1.2),coatHue*1.1,.65);
- vec3 sum=coatMetal*mix(coatTint,edge,f)*sky+coatClear*(.07+.75*f)*sky;
+ vec3 lamp=vec3(0.);
+ #if NUM_HEMI_LIGHTS > 0
+  lamp=hemisphereLights[0].skyColor;lamp=mix(vec3(dot(lamp,vec3(.3,.5,.2))),lamp,.4)*1.25*coatWindow;
+ #endif
+ vec3 sum=coatMetal*mix(coatTint,edge,f)*(sky*(1.-.6*coatWindow)+lamp)+coatClear*((mix(.07,.13,coatRich)+.75*f)*sky+.36*lamp);
  // Worked metal is never a perfect mirror: it keeps most of the broad light of the sun
  // in its own colour, so that it is no darker in daylight than its paint was.
  #if NUM_DIR_LIGHTS > 0
   vec3 sunW=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
-  sum+=coatSheen*directionalLights[0].color*sunSeen*max(dot(n,sunW),0.)*RECIPROCAL_PI*.75;
+  sum+=coatSheen*directionalLights[0].color*sunSeen*max(dot(n,sunW),0.)*RECIPROCAL_PI*mix(.75,.42,coatRich);
  #endif
+ // However strong the light, a mirror stays under white, or a plate in the sun is a hole in the picture.
+ sum/=1.+1.1*max(dot(sum,vec3(.3,.5,.2))-.5,0.);
  // The highlight a painter puts on a miniature: light from straight above, on the
  // facets that turn up towards it. It slides from one to the next as the eye moves,
  // whichever way the sun stands, and it is as bright as the sky's light.
@@ -391,7 +450,7 @@ vec3 coatShine(vec3 normal,vec3 toEye,vec3 n,vec3 v){
   // Gold takes only the sky's brightness, not its blue, so its tops stay gold.
   vec3 above=hemisphereLights[0].skyColor;
   if(coatKind==3.||coatKind==4.||coatKind==11.)above=vec3(dot(above,vec3(.3,.5,.2)));
-  sum+=above*pow(z,coatTight*.6)*coatSpec*coatGlint*.5;
+  sum+=above*pow(z,coatTight*.6)*coatSpec*coatGlint*mix(.12,.5,coatSmall);
  #endif
  return sum;
 }
@@ -411,19 +470,23 @@ vec3 coatGrain(vec3 paint){
  if(coatKind!=9.&&coatKind!=2.&&coatKind!=6.&&coatKind!=4.&&coatKind!=7.)return paint;
  vec3 p=vCoatAt;
  if(coatKind==6.){
-  float k=26.,near=1.-smoothstep(.7,2.2,coatFine*k);
+  // Folds hang down, so they are long from top to bottom. The weave is there when one stands close.
+  float k=15.,near=1.-smoothstep(.7,2.2,coatFine*k);
   float w=sin(k*dot(p,vec3(.71,0.,.71)))*sin(k*dot(p,vec3(-.5,.71,.5)));
-  return paint*(1.+shineCoat*near*(.09*w-.03));
+  float side=dot(p,vec3(.8,.06,.6)),fold=sin(side*2.3+1.6*sin(p.y*.31+side*.7))*.6+sin(side*5.1+p.y*.45)*.4;
+  fold*=1.-smoothstep(.5,1.6,coatFine*5.);
+  return paint*(1.+shineCoat*(near*(.12*w-.03)+.24*fold));
  }
  vec2 q=vec2(dot(p,vec3(.83,.37,-.41)),dot(p,vec3(-.29,.88,.37)));
  float big=shineNoise(q*.8)*.6+shineNoise(q*2.1+7.)*.4;
  float fine=shineNoise(q*8.+3.)*.55+shineNoise(q*19.-5.)*.45;
  float near=1.-smoothstep(.03,.12,coatFine);
- float amount=coatKind==9.?1.:coatKind==2.?.7:.4;
+ float amount=coatKind==9.?1.5:coatKind==2.?1.:coatKind==7.?.7:.4;
  return paint*max(1.+shineCoat*amount*((big-.5)*.5+near*(fine-.5)*.4),0.);
 }
 // What the full version adds to the coat, with all its extras on.
 vec3 coatDetail(vec3 normal,vec3 toEye,vec3 n,vec3 at,vec3 v){
+ if(coatWave>0.){n=coatBend(n);normal=normalize((viewMatrix*vec4(n,0.)).xyz);}
  vec3 r=reflect(-v,n),sum=vec3(0.),sunC=vec3(0.);
  float nv=clamp(dot(n,v),0.,1.),f=pow(1.-nv,5.),nl=0.,h=0.;
  #if NUM_DIR_LIGHTS > 0
@@ -433,11 +496,11 @@ vec3 coatDetail(vec3 normal,vec3 toEye,vec3 n,vec3 at,vec3 v){
  #endif
  float lit=smoothstep(0.,.3,nl);
  // The sun's own highlight on whatever shines.
- if(coatMetal+coatClear>0.)sum+=sunC*smoothstep(0.,.25,nl)*pow(h,coatTight)*coatSpec*coatGlint;
+ if(coatMetal+coatClear>0.)sum+=sunC*smoothstep(0.,.25,nl)*pow(h,coatTight)*coatSpec*coatGlint*mix(.12,1.,coatSmall);
  if(coatMetal>0.){
   // Engines and blasts in the mirror, and a wider glow round the hard highlight.
-  sum+=spotsIn(at,r)*mix(coatTint,vec3(1.),f)*coatMetal*1.6;
-  sum+=sunC*lit*pow(h,coatTight*.15)*coatSpec*.07*coatGlint;
+  sum+=spotsIn(at,r)*mix(coatTint,vec3(1.),f)*coatMetal*1.3;
+  sum+=sunC*lit*pow(h,coatTight*.15)*coatSpec*mix(.03,.07,coatSmall)*coatGlint;
  }else if(coatClear>0.){
   // A bright rim at a flat angle, and the lights around in the clear coat.
   sum+=spotsIn(at,r)*(.08+.9*f)+coatSky(r)*f*.35;
@@ -716,16 +779,31 @@ const full = {
   deck:deck(deckText),
   // Its helpers need the declarations of Three's own lights, so they go last.
   lit:{ text:litText,
-    vertex:vertex('attribute vec4 pane;varying vec4 vPane;' + coatVertex[0], panes + coatVertex[1]),
+    // A dressed crowd has no room for one more attribute, and no circuit has both, glass walls and coats.
+    vertex:vertex(`varying vec4 vPane;
+#ifndef SHINE_COAT
+ attribute vec4 pane;
+#endif` + coatVertex[0], `
+#ifdef SHINE_COAT
+ vPane=vec4(0.);
+#else${panes}
+#endif` + coatVertex[1]),
     fragment:[
       ['void main() {', litText + '\n'],
       ['#include <color_fragment>', '', `
  vec3 shineToEye=(vec4(vViewPosition,0.)*viewMatrix).xyz;
- measure(cameraPosition-shineToEye,normalize(cross(dFdx(-shineToEye),dFdy(-shineToEye))));
+ vec3 shineFacet=normalize(cross(dFdx(-shineToEye),dFdy(-shineToEye)));
+ measure(cameraPosition-shineToEye,shineFacet);
  #ifdef SHINE_COAT
   coatFine=length(fwidth(vCoatAt));coatRich=shineCoat;
+  coatEdges(-vViewPosition);
+  coatFace=abs(dot(normalize(shineFacet+(vec4(coatTilt,0.)*viewMatrix).xyz),normalize(shineToEye)));
  #endif
  diffuseColor.rgb=coated(facade(diffuseColor.rgb));`],
+      ['#include <normal_fragment_maps>', '', `
+ #ifdef SHINE_COAT
+  if(coatKind>.5)normal=normalize(normal+coatTilt);
+ #endif`],
       ['#include <opaque_fragment>', 'outgoingLight+=litLight(normal,vViewPosition);\n']] }
 }
 const brief = {
@@ -834,7 +912,7 @@ export function shine(scene, course, sky, short = false) {
     if (light) { shared.neonFrom.value.copy(light.from); shared.neonScale.value.copy(light.scale) }
   }
   bake(short)
-  const count = { tubes:0, bands:0, panels:0, round:0, split:0, walls:0, materials:0 }
+  const count = { tubes:0, bands:0, panels:0, round:0, split:0, walls:0, edges:0, materials:0 }
   shared.shineFlow.value = look.flow; shared.shineInlay.value = look.inlay; shared.shineWet.value = look.wet; shared.shineSheen.value = look.sheen
   shared.shineRooms.value = look.rooms; shared.shineBand.value = look.band
   shared.shineGem.value = look.gem; shared.shineHeat.value = look.heat; shared.shineRain.value = 0; shared.shineLantern.value = look.lantern
@@ -879,6 +957,7 @@ export function shine(scene, course, sky, short = false) {
         }
       } else if (m.isMeshLambertMaterial || m.isMeshPhongMaterial) {
         if (still && look.glass) count.walls += walls(o.geometry)
+        if (coating) count.edges += edges(o.geometry, m.userData.coat > 0)
         count.materials += patch(m, 'lit')
       }
     })

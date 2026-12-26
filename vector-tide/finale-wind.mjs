@@ -71,6 +71,7 @@ export function cape(k,parent,name,{top,hem,tones,x=0,y=0,z=0,cols=5,rows=6,reac
   p[2]-=fold*(i%2)*(.3+v);if(j===rows)p[1]+=ragged*(i%2);
   return p;
  };
+ s.coat='cloth';
  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)s.face(tones[(i+(j===rows-1?2:0))%tones.length],at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1));
  const node=k.actor(parent,name,x,y,z,s),[mesh]=node.children,middle=(a,b)=>a.map((v,n)=>(v+b[n])/2),blow=[wind[0]*reach,lift*reach,wind[2]*reach];
  if(right)for(const n of [0,2])blow[n]+=side*right.getComponent(n);

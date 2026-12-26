@@ -1,5 +1,9 @@
 import {AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
-import {Section,sides} from './city-geometry.mjs';
+import {Section as Plain,sides,coats} from './city-geometry.mjs';
+// Ivory, pewter and those who stand at its sides (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({
+ stone:[0xd6ccba,0x545f77,0x25232b,0x10101a],steel:[0x96a0b1],crystal:[0x193e39],cloth:[0x141621,0x211e31,0x7c1838,0x344760,0x8b3141,0x332826,0x7e513f],
+ skin:[0xc19881],bronze:[0xa67b7d]}));
 import {limb,disc} from './doom-cast-forms.mjs';
 import {eyeGlow} from './doom-lap3-eyes.mjs';
 

@@ -1,4 +1,8 @@
-import {Section,sides,TAU} from './city-geometry.mjs';
+import {Section as Plain,sides,TAU,coats} from './city-geometry.mjs';
+// Painted carriages, the armour of the beasts and a red cape (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({
+ iron:[0x22283f],steel:[0x5a6984,0x7b8097],bronze:[0xb17256,0xb58a69],brass:[0xd7a66d],
+ lacquer:[0xc9ccb9,0xc1c8ca,0xf29532],cloth:[0xc42e37,0x8d1737]}));
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {forms} from './moon-forms.mjs';

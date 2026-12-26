@@ -1,7 +1,11 @@
 import {carve} from './doom-cast-forms.mjs';
 import {Vector3} from './three.mjs';
 import {landed,lineGuards} from './doom-vanguard.mjs';
-import {Section,TAU,sides} from './city-geometry.mjs';
+import {Section as Plain,TAU,sides,coats} from './city-geometry.mjs';
+// Woven armour, skin and fur (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({
+ iron:[0x202542,0x252433,0x26293a,0x303146,0x404258,0x525269],lacquer:[0xd33229,0xb13f33,0x911f2a],
+ cloth:[0x273148,0x771d25],skin:[0xa66744,0x95523e],leather:[0x524042]}));
 import {ramp} from './route-doom.mjs';
 import {bind} from './vigil-bind.mjs';
 

@@ -1,5 +1,7 @@
 import {Vector3} from './three.mjs';
-import {Section} from './city-geometry.mjs';
+import {Section as Plain,coats} from './city-geometry.mjs';
+// Dull armour with bronze edges, on a pier of dark stone (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({iron:[0x241d31,0x594354],bronze:[0x9e725c,0x896055],stone:[0x403446,0x322939,0x73505a,0x34283c,0x493849,0x543e4e]}));
 import {ramp} from './route-doom.mjs';
 
 const snapAt=1.847,clearAt=1.8548;
