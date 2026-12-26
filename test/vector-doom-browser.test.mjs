@@ -14,7 +14,8 @@ const prefix='/vector-tide/';
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css',
  '.webmanifest':'application/manifest+json','.mp3':'audio/mpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg'};
 test('Highway to Doom opens from the public Stories category, plays through and leaves every save alone',
- {skip:!modules?'Set ARCADE_MODULES for browser tests':false,timeout:180000},async t=>{
+ // 20 s more than before: the three buttons of the last page take 12 to 15 s of it.
+ {skip:!modules?'Set ARCADE_MODULES for browser tests':false,timeout:200000},async t=>{
  const requests=[];
  let enabled=true;
  const server=createServer(async(req,res)=>{
@@ -151,7 +152,45 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   const order=reels.slice(reels.lastIndexOf('01'));
   assert.ok(order.at(-1)==='18'&&order.every((name,n)=>!n||name>=order[n-1]),order.join());
   assert.deepEqual(await cache(),installed);
-  await p.reload()
+  // The last page has three ways on. Watch again starts from the beginning, with the craft
+  // that got away in sight again.
+  await p.evaluate(async()=>{
+   const {Visuals}=await import('./render.mjs'),draw=Visuals.prototype.draw;
+   Visuals.prototype.draw=function(...rest){
+    const result=draw.apply(this,rest),me=this.race?.me;
+    window.craft=me?{p:me.s/this.course.length,seen:!!this.objects?.[me.grid]?.group.visible}:null;
+    return result;
+   };
+   window.proofSpeed=false;
+  });
+  const lastPage=async()=>{
+   await p.locator('[data-action=storystops]').tap();
+   await p.locator('[data-action^=landmark-]').last().tap();
+   await p.locator('[data-action=storystart]').tap();
+   await p.evaluate(()=>window.proofSpeed=true);
+   await p.locator('[data-action=storyagain]').waitFor({timeout:40000});
+   await p.evaluate(()=>window.proofSpeed=false);
+  };
+  await p.locator('[data-action=storyagain]').tap();
+  await p.waitForFunction(()=>window.craft&&window.craft.p<.05,null,{timeout:10000});
+  await p.waitForTimeout(300);
+  assert.deepEqual(await p.evaluate(()=>[window.craft.p<.05,window.craft.seen]),[true,true],'the craft is back in sight from the start');
+  // To the end again, the quick way, then Chapters: back to the chapters, ready at the last one.
+  await p.locator('#pause').tap();
+  await p.locator('#menu [data-action=atlas]').tap();
+  await lastPage();
+  await p.locator('#menu [data-action=atlas]').tap();
+  await p.locator('[data-action=storystart]').waitFor();
+  assert.match(await p.locator('[data-action=storystops]').textContent(),/Beneath the throne/);
+  // And from the last page once more, back to the racing game.
+  await p.locator('[data-action=storystart]').tap();
+  await p.evaluate(()=>window.proofSpeed=true);
+  await p.locator('[data-action=storyagain]').waitFor({timeout:40000});
+  await p.locator('#menu [data-action=storyexit]').tap();
+  await p.locator('[data-action=track]').waitFor();
+  assert.equal(p.url(),base);
+  await p.goto('about:blank');
+  await p.goto(base+'#story-doom');
   await p.locator('[data-action=storystart]').waitFor();
   requests.length=0;
   await p.locator('[data-action=storyexit]').tap();
@@ -205,7 +244,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
    assert.equal(await slow.locator('[data-action=storystart]').count(),0,'a stale story never takes the page');
    await slow.close();
   }
-  t.diagnostic(engine+' · category, old links, 24 circuits, Endgame cues, pause, jump, finish, exit, installed copy and a failed load passed.')
+  t.diagnostic(engine+' · category, old links, 24 circuits, Endgame cues, pause, jump, finish, watch again, chapters, exit, installed copy and a failed load passed.')
  } finally{await b.close()}
 });
 

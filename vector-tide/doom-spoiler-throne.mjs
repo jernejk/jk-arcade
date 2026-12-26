@@ -11,8 +11,9 @@ import {eyeGlow} from './doom-lap3-eyes.mjs';
 const pearl=0xd6ccba, silver=0x96a0b1, shadow=0x545f77;
 const ink=0x141621, green='#66ffbe', jade=0x193e39;
 
-// Lower footprint matches the original seat; the white fan replaces its crown.
-export function ivoryThrone(s){
+// Lower footprint matches the original seat; the white fan replaces its crown. It wears
+// this file's palette, so it is built here and handed back.
+export function ivoryThrone(s=new Section()){
  s.block(shadow,0,47,4,49,16,31);
  for(let i=0;i<4;i++)s.block(i%2?silver:pearl,0,46+i*3,22-i*3,51-i*3,3,12);
  s.block(pearl,0,56,7,42,7,19);
@@ -35,6 +36,7 @@ export function ivoryThrone(s){
  }
  s.face(pearl,[-5,108,-.45],[0,116,-1],[5,108,-.45],[0,100,-.45]);
  disc(s,shadow,0,98,-.2,1.4,1.4,8);
+ return s;
 }
 
 function figure(kind){

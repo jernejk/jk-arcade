@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'b8a2bb0e26bdf0183773252f'
+const appVersion = '32871626c4c8dbbad4707299'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -528,7 +528,7 @@ const appHashes = {
   "city-dream-cbd.mjs": "842d8788a42db4a0b500d3ed9c8cd265",
   "city-dream-point.mjs": "0c6cc2e2a21dcdf9927f6a25208faa3f",
   "city-dream.mjs": "da78557ad9606bdf7e93c3f89ff1a549",
-  "city-geometry.mjs": "ac7129e0d1f6a5ec4698a3a982e57ae2",
+  "city-geometry.mjs": "d1e2e81a9109d04ef58dec3071e13221",
   "city-maribor.mjs": "72eff73c287f6e436311f753becb2abf",
   "city-mb-campus.mjs": "0db437571e678bcc9910a28bba5b453b",
   "city-mb-lent.mjs": "276c7e600564e764598272b406188f28",
@@ -618,25 +618,25 @@ const appHashes = {
   "doom-heist.mjs": "ff7f1d777f92588b9585af2c66804820",
   "doom-hydra.mjs": "46a326475db3f12a9e3e9b925faf083e",
   "doom-lap2.mjs": "b40eb7ce89ef43316134471782430b22",
-  "doom-lap3-end.mjs": "a4cc515cfc1940475b6b9ec7c1878479",
+  "doom-lap3-end.mjs": "3df46ac2eb72a053040c51c556102882",
   "doom-lap3-eyes.mjs": "e441b1ed720fec7584c9c9b2c2a35a03",
-  "doom-lap3-worlds.mjs": "a8990baf2c56dc416b9137c26fe9d276",
-  "doom-lap3.mjs": "e3647a44de3ad19bee2f873d8485d8ed",
+  "doom-lap3-worlds.mjs": "b0eea3f284e332087d8f4482e61a83be",
+  "doom-lap3.mjs": "6c9585bc3ba54658431a8ae8d89e0595",
   "doom-loki-tree.mjs": "0264d4222486db6677242b1b359f7749",
   "doom-manhattan.mjs": "4451e8166fcc554a820a3c437620178f",
   "doom-orchestra.mjs": "7985bd6664f42ea8a68ecd316063caa7",
   "doom-patrol.mjs": "e3332045e1d120e609fbab11fc10ea8d",
-  "doom-power.mjs": "bcd2ad502e02e44103190a0ad88e0f1c",
+  "doom-power.mjs": "7535a87cece8fbe3991b3a218a0804ca",
   "doom-reels-map.mjs": "a67933124c34d76f47c7f204d041d9b5",
   "doom-reels.mjs": "80e7c760f0857379da54238b01c8cba5",
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "cc98b69a7e0876496d8030216550710d",
   "doom-sounds.mjs": "2fc8758353565717174ffa6bb71a9ec6",
-  "doom-spoiler-throne.mjs": "84caca60e39cf8feb67b42c01b5e5dd9",
+  "doom-spoiler-throne.mjs": "1c91d52c127e80af4b3fac286fe7dfa8",
   "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
   "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
-  "doom-throne-finale.mjs": "66e75a5bf49e6f32d6d15e96e72f8d39",
+  "doom-throne-finale.mjs": "66c8f0b992b68b1a52bce8621c90b6aa",
   "doom-valley.mjs": "d58372cff1ca8ab3ed5ef9f649143ff1",
   "doom-van.mjs": "998c45d0c69725c529ab243b7f9d87e0",
   "doom-vanguard.mjs": "a681c0259014d0afd682a9560eda5f43",
@@ -837,8 +837,8 @@ const appHashes = {
   "route-wakanda.mjs": "8162839e0f5636468c80896999b3056d",
   "shade.mjs": "111c2c961b6ecd2335cf1a2ad8c3129d",
   "shell.mjs": "2f26bc26f4a3a2b62b0f84409783d1d4",
-  "shine-faces.mjs": "2f478074162a84d074d332be7baa45ba",
-  "shine.mjs": "48ac5eb123ef8a95dd8b81241d2cf078",
+  "shine-faces.mjs": "a570f67117cee71db7baf216ea2648e4",
+  "shine.mjs": "57876acf66b2e04167774b4f273161bb",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
   "sounds.mjs": "51b682dfad7fd195bc752c59cc5789df",
   "sounds/foley.json": "a602056ac09067327fe8190ef285af56",
@@ -894,7 +894,7 @@ const appHashes = {
   "wild.mjs": "a995e6e8ab8d3362b195f267bccc3fb9",
   "world-doom.mjs": "626a11c876e06946d91f5e7c6601073a",
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
-  "world.mjs": "ece58ee47ec0b99bd695c725b397aad3"
+  "world.mjs": "df5cdcd10b225ed7944e4a255b1b17a3"
 }
 const musicVersion = 'a56c54d614143cf5cf446109'
 const musicFiles = [

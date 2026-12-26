@@ -254,10 +254,36 @@ export function edges(geometry, all = false) {
       if (grid(j * 3) === x && grid(j * 3 + 1) === y && grid(j * 3 + 2) === z) { point[i] = j; break }
     }
   }
-  const uses = usage(geometry, count), faces = [], indexed = !!geometry.index
-  // A corner that several faces share cannot say anything about one of them.
-  const own = (...corners) => !indexed || corners.every((i, n) => uses[i] <= (corners.length === 4 ? 2 : 1))
-  eachFace(geometry, (p, s, q, t, k) => faces.push(p, s, q, t, k), (a, b, c, k) => faces.push(a, b, c, -1, k))
+  const uses = usage(geometry, count), faces = [], indexed = !!geometry.index, ids = geometry.index?.array
+  // A corner that several faces share cannot say anything about one of them. Within its own
+  // face p and q are used once and s and t twice; a corner of a triangle once, or twice if the
+  // other half of its pair has it too.
+  const own = f => {
+    if (!indexed) return true
+    const base = f * 5, kind = faces[base + 3]
+    if (kind >= 0) return uses[faces[base]] === 1 && uses[faces[base + 1]] === 2 && uses[faces[base + 2]] === 1 && uses[kind] === 2
+    const other = kind === -2 ? faces[base + 4] + 3 : faces[base + 4] - 3
+    for (let j = 0; j < 3; j++) {
+      const i = faces[base + j]
+      if (uses[i] !== (kind < -1 && (ids[other] === i || ids[other + 1] === i || ids[other + 2] === i) ? 2 : 1)) return false
+    }
+    return true
+  }
+  // Two triangles that bend more than this are two faces: below it the fold between them
+  // shades as flat anyway.
+  const bent = Math.cos(20 * Math.PI / 180)
+  const corner = k => ids ? ids[k] : k
+  eachFace(geometry, (p, s, q, t, k) => {
+    const ax = xyz[s * 3] - xyz[p * 3], ay = xyz[s * 3 + 1] - xyz[p * 3 + 1], az = xyz[s * 3 + 2] - xyz[p * 3 + 2]
+    const bx = xyz[t * 3] - xyz[p * 3], by = xyz[t * 3 + 1] - xyz[p * 3 + 1], bz = xyz[t * 3 + 2] - xyz[p * 3 + 2]
+    const cx = xyz[t * 3] - xyz[q * 3], cy = xyz[t * 3 + 1] - xyz[q * 3 + 1], cz = xyz[t * 3 + 2] - xyz[q * 3 + 2]
+    const dx = xyz[s * 3] - xyz[q * 3], dy = xyz[s * 3 + 1] - xyz[q * 3 + 1], dz = xyz[s * 3 + 2] - xyz[q * 3 + 2]
+    const ux = ay * bz - az * by, uy = az * bx - ax * bz, uz = ax * by - ay * bx
+    const vx = cy * dz - cz * dy, vy = cz * dx - cx * dz, vz = cx * dy - cy * dx
+    const dot = ux * vx + uy * vy + uz * vz, size = sqrt((ux * ux + uy * uy + uz * uz) * (vx * vx + vy * vy + vz * vz))
+    if (dot >= bent * size) faces.push(p, s, q, t, k)
+    else faces.push(corner(k), corner(k + 1), corner(k + 2), -2, k, corner(k + 3), corner(k + 4), corner(k + 5), -3, k + 3)
+  }, (a, b, c, k) => faces.push(a, b, c, -1, k))
   const total = faces.length / 5, out = new Float32Array(total * 6)
   const ring = f => faces[f * 5 + 3] < 0 ? 3 : 4
   // Which way each face looks, and its middle.
@@ -286,13 +312,16 @@ export function edges(geometry, all = false) {
   }
   for (let f = 0; f < total; f++) for (let j = 0; j < ring(f); j++) {
     const h = place(f, j)
-    if (one[h] < 0) one[h] = f * 4 + j; else if (two[h] < 0) two[h] = f * 4 + j; else two[h] = -2
+    // A third face on the same edge marks it shared by many, and so it stays.
+    if (one[h] < 0) one[h] = f * 4 + j; else if (two[h] === -1) two[h] = f * 4 + j; else two[h] = -2
   }
   const rows = new Uint16Array(count * 4)
   let found = 0
   for (let f = 0; f < total; f++) {
     const n = ring(f), base = f * 5, corners = n === 4 ? [faces[base], faces[base + 1], faces[base + 2], faces[base + 3]] : [faces[base], faces[base + 1], faces[base + 2]]
-    if (!coated(corners[0]) || !own(...corners)) continue
+    // The shader reads a triangle's coat from its last corner: ask what it will.
+    const k0 = faces[base + 4]
+    if (!coated(corner(k0 + 2)) || n === 4 && !coated(corner(k0 + 5)) || !own(f)) continue
     found++
     for (let j = 0; j < 4; j++) {
       const a = corners[j % n] * 3, b = corners[(j + 1) % n] * 3

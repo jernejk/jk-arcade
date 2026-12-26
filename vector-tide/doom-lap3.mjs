@@ -21,7 +21,7 @@ import {veil} from './veil.mjs';
 import {spot} from './spots.mjs';
 import {pour,shadeless,strands} from './realm-kit.mjs';
 import {lap3Finish,lap3EndTime} from './doom-lap3-end.mjs';
-import {threeEarths,worldsTake} from './doom-lap3-worlds.mjs';
+import {threeEarths,worldsTake,lap3Clash} from './doom-lap3-worlds.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -105,8 +105,17 @@ function shot(course,p,take,spoilers=false,motion=true){
  const focus=look.slice();
  if(at===2.305)focus[1]+=6-10*ramp(p,a,b);
  if(at===2.515)focus[1]+=15*ramp(p,a,b)-7;
- return {t:clamp((p-a)/(b-a)),eye:frame(course,at,eye),end:frame(course,at,end),
+ const out={t:clamp((p-a)/(b-a)),eye:frame(course,at,eye),end:frame(course,at,end),
   look:frame(course,at,focus),fov,portraitFov};
+ // A take may begin aimed this much higher on a wide screen and come down to its aim
+ // (the Earths fly in from above). An upright one keeps its aim.
+ const rise=take[8];
+ if(rise)Object.assign(out,{lookEnd:out.look,portraitLook:out.look,portraitLookEnd:out.look,look:frame(course,at,[focus[0],focus[1]+rise,focus[2]])});
+ // The upright lens is wide only while all three Earths must fit. After the clash it closes,
+ // so the matched cut to the road holds still. Held pictures keep their lens.
+ const narrow=take[9];
+ if(narrow&&motion)out.portraitFov+=(narrow-portraitFov)*ramp(p,lap3Clash,b);
+ return out;
 }
 export function lap3Views(course,spoilers=false){
  return story.map(([begin,at,preview,title,hint,transition],i)=>({begin,at,preview,title,hint:spoilers&&i===6?'Doom keeps his captives in stasis. The road runs beneath the ivory throne, and he is watching.':hint,
@@ -1187,6 +1196,8 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
     light.color.set(0x61ffcf);light.intensity=(105+150*airborne)*window(p,2.641,2.658,2.728,2.74);
    }
   }
+  // The seat first: the light behind his head goes where his face is now.
+  throne.update(p,light);
   if(halo){
    const summit=.44*window(p,2.343,2.364,2.396,2.412),second=.27*window(p,2.638,2.656,2.722,2.744);
    // At the end the sky tears open behind his head.
@@ -1198,7 +1209,6 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
    halo(summit||second||tear?crest:null,camera.position,summit||second||tear,summit?150:tear?170:120,summit?118:tear?150:104,
     summit?0xc4f3cf:tear?(spoilers?0xff4a2a:0x58e0aa):0xf6c9cf,p);
   }
-  throne.update(p,light);
   assemble(p,light);
   settle(p,light);
   const bite=ramp(gripAt(p),.02,.26);

@@ -24,16 +24,19 @@ export const swell=(x,a,b,c,d)=>soft((x-a)/(b-a))*(1-soft((x-c)/(d-c)));
 
 // --- how a blow is lit ----------------------------------------------------------------------
 
-// The light of one blow at `at`, on any clock: it gathers over `before`, jumps to full on the
+// The light of one blow at `at`, on any clock: it gathers over `before`, rises the last `snap`
+// before the blow (in the same unit as the rest: .04 is right for seconds), jumps to full on the
 // blow itself, and dies over `after`. Steady (reduced motion): the same window, one level.
-export function blow(x,at,before=.5,after=1,still=false){
+export function blow(x,at,before=.5,after=1,still=false,snap=.04){
  if(x<at-before||x>at+after)return 0;
  if(still)return .7;
- if(x<at){const u=(x-at+before)/before;return .6*u*u+.4*soft((x-at+.04)/.04)}
+ if(x<at){const u=(x-at+before)/before;return .6*u*u+.4*soft((x-at+snap)/snap)}
  return (.62+.38*exp(-(x-at)*7))*(1-soft((x-at)/after));
 }
 // The strongest of several blows.
-export const blows=(x,list,before,after,still)=>list.reduce((sum,at)=>max(sum,blow(x,at,before,after,still)),0);
+export const blows=(x,list,before,after,still,snap)=>list.reduce((sum,at)=>max(sum,blow(x,at,before,after,still,snap)),0);
+// .04 s at the speed the ride goes where a blow is placed on the road (about .00625 a second).
+const onRoad=.00025;
 // A breath, for a lamp at rest: slow, and never quite out. Steady when still.
 export const breathe=(t,rate=.9,phase=0)=>t?.72+.28*sin(t*rate*2*PI/3+phase):.8;
 // A light that sometimes crawls: on for a while, off for a while, on its own clock.
@@ -59,7 +62,7 @@ varying vec3 vTint;
 void main(){
  vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);
  if(r>=1.)discard;
- float halo=pow(1.-sqrt(r),2.6),core=exp(-r*38.);
+ float halo=pow(max(1.-sqrt(r),0.),2.6),core=exp(-r*38.);
  gl_FragColor=vec4(vTint*(halo*.8+core*1.1)*burn,1.);
  #include <colorspace_fragment>
 }`;
@@ -178,7 +181,7 @@ export const runwayBlow=-.005;
 export function runwayLight(site){
  const lit=halos(site,2,'Chest and palm on the runway');
  return (t,d,{palm,chest,wind})=>{
-  const still=!t,flash=blow(d,runwayBlow,.0031,.0062,still);
+  const still=!t,flash=blow(d,runwayBlow,.0031,.0062,still,onRoad);
   lit.begin();
   lit.at(palm,'#e6f8ff',4+5*flash,(still?.5:.9)*wind+.6*flash);
   lit.at(chest,'#ffffff',3+5*flash,.25*wind+1.7*flash);
@@ -482,7 +485,7 @@ export function stonesAt(p,out=new Float32Array(6)){
  return out;
 }
 // How strongly the purple stone flares with the blow, 0 … 1.
-export const titanFlare=(p,still=false)=>blow(p,titanBlow,.0022,.0042,still);
+export const titanFlare=(p,still=false)=>blow(p,titanBlow,.0022,.0042,still,onRoad);
 
 // `hand` carries the six stones at [x, y, z, colour] in its own space, `jaw` a point under
 // his chin on `head`. The light of the woken stones falls on the hand, the wrist and the jaw.
@@ -496,8 +499,9 @@ export function titanStones(hand,head,stones,jaw=[0,.9,2.6]){
   lit.begin();
   const still=!t,flare=titanFlare(p,still);
   stonesAt(p,awake);
-  // The snap itself: all six, as today, and a moment longer. Spent afterwards.
-  const snap=p>=.62609?(1-soft((p-.62609)/.0012)):0,spent=1-.55*soft((p-.6275)/.004);
+  // The snap itself: all six, as today, and a moment longer. Spent afterwards. With reduced
+  // motion there is no white: the six simply stay lit until they go out.
+  const snap=!still&&p>=.62609?(1-soft((p-.62609)/.0012)):0,spent=1-.55*soft((p-.6275)/.004);
   let sum=0;mix.setRGB(0,0,0);
   for(let i=0;i<6;i++){
    const [x,y,z]=stones[i],big=i===5?1.55:1,w=awake[i];

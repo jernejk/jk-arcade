@@ -3,13 +3,14 @@
 // light costs, that reduced motion holds still, and that a jump finds the same light as a ride.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Color,DirectionalLight,FogExp2,Group,HemisphereLight,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Scene} from '../vector-tide/three.mjs';
+import {Color,DirectionalLight,FogExp2,Group,HemisphereLight,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Scene,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {battleground} from '../vector-tide/war-ground.mjs';
 import {raise} from '../vector-tide/war.mjs';
 import {rand} from '../vector-tide/tracks.mjs';
 import * as power from '../vector-tide/doom-power.mjs';
 import * as diver from '../vector-tide/field-diver.mjs';
+import {map} from '../vector-tide/doom-reels-map.mjs';
 
 const {stonesAt,stoneWake,handStonesAt,handWake,restoredAt,restoreWake,axeEyes,stormEyes,lineBlows,stormBlows,fieldBlows,relayCatches,blow,flicker,breathe}=power;
 
@@ -56,6 +57,23 @@ test('every blow gathers, peaks on the blow and is gone soon after; no more than
  }
  // Reduced motion: no flicker, a breath that holds still.
  assert.equal(flicker(0,3),0);assert.equal(breathe(0),.8);
+});
+
+test('a blow placed on the road gathers on the road’s clock: nothing jumps where its window opens',()=>{
+ const {titanFlare,titanBlow,runwayLight,runwayBlow}=power;
+ // The giant's flare gathers over .0022 of the road, about .35 s: the same shape as a blow of .35 s on the clock.
+ for(let u=0;u<=1;u+=.01){
+  const road=titanFlare(titanBlow-.0022*(1-u)),clock=blow(10-.35*(1-u),10,.35);
+  assert.ok(Math.abs(road-clock)<.01,`at ${u.toFixed(2)} of the way: ${road.toFixed(3)} on the road, ${clock.toFixed(3)} on the clock`);
+ }
+ assert.ok(titanFlare(titanBlow-.0022+1e-6)<.01,'it opens dark');
+ assert.ok(titanFlare(titanBlow)>.99,'and is full on the blow');
+ // The palm on the runway grows from the size it had.
+ const site=new Group(),light=runwayLight(site),points=site.children[0],spot=new Vector3();
+ const palm=d=>{light(1,d,{palm:spot,chest:spot,wind:1});return points.geometry.attributes.size.getX(0)};
+ const open=runwayBlow-.0031;
+ assert.ok(Math.abs(palm(open+1e-6)-palm(open-1e-6))<.05,`${palm(open-1e-6)} → ${palm(open+1e-6)}`);
+ assert.ok(palm(runwayBlow)>8.9);
 });
 
 test('the diver’s blow stays at S 32.1, and his lamps are brightest on it',()=>{
@@ -143,6 +161,46 @@ test('with reduced motion nothing crawls or flickers: one place, one steady pict
    assert.deepEqual(picture(),first,`${name}: the same picture at ${p.toFixed(4)}`);
   }
  }
+});
+
+// The second of the ride at a place on the road, as the score is cut to it.
+const second=p=>{
+ const r=map.road;let i=0;
+ while(i<r.length-4&&r[i+2]<p)i+=2;
+ return r[i+1]+(p-r[i])/(r[i+2]-r[i])*(r[i+3]-r[i+1]);
+};
+// How much light a halo throws: its brightest channel times its area.
+function glow(o){
+ if(!seen(o)||!o.isPoints)return 0;
+ const {color,size}=o.geometry.attributes,n=o.geometry.drawRange.count;
+ let sum=0;
+ for(let i=0;i<n;i++)sum+=Math.max(color.getX(i),color.getY(i),color.getZ(i))*size.getX(i)**2;
+ return sum;
+}
+test('with reduced motion no light flashes, place after place through every blow of every light',t=>{
+ // A flash: a light rises and falls again (or dips and comes back) by a quarter of its brightest
+ // within a third of a second of the ride. Less is a light gathering and dying with its blow, the
+ // same in both versions: the green giant's last stone and veins swell 15% and fade over 0.34 s.
+ // A step of .00005 laps is under a hundredth of a second.
+ const step=.00005,found=[];
+ let checked=0;
+ for(const [name,from,to] of scenes){
+  const series=lights.filter(o=>o.isPoints).map(o=>({o,v:[]})),when=[];
+  for(let p=from;p<to;p+=step){show(p,0);when.push(second(p));for(const s of series)s.v.push(glow(s.o))}
+  for(const {o,v} of series){
+   const top=Math.max(...v);if(top<.01)continue;
+   const tenth=top*.25;checked++;
+   flash:for(let i=1;i<v.length-1;i++)for(const sign of [1,-1]){
+    // The last place before i a tenth away on the same side, and the first after it.
+    let j=i-1,k=i+1;
+    while(j>=0&&when[i]-when[j]<=1/3&&sign*(v[i]-v[j])<tenth)j--;
+    while(k<v.length&&when[k]-when[i]<=1/3&&sign*(v[i]-v[k])<tenth)k++;
+    if(j>=0&&k<v.length&&when[k]-when[j]<=1/3){found.push(`${name}: ${o.name} ${sign>0?'flashes':'dips'} at p ${(from+i*step).toFixed(5)} (${v[j].toFixed(2)} → ${v[i].toFixed(2)} → ${v[k].toFixed(2)})`);break flash}
+   }
+  }
+ }
+ t.diagnostic(`${checked} lights looked at`);
+ assert.deepEqual(found,[]);
 });
 
 test('once its scene is over, every light of ours is out',()=>{

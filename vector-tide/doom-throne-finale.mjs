@@ -344,7 +344,8 @@ export function throneFinale(k,q,finish,spoilers=false,camera=null){
  beacon.face(mint,[12.6,25.25,-89.02],[15,28.85,-89.02],[17.4,25.25,-89.02],[15,22.8,-89.02]);
  k.faces(k.node(g,-5.8,0,35,'Crown exit beacon'),beacon);
  k.faces(g,base);
- const seat=new Section();(spoilers?ivoryThrone:throne)(seat);
+ // Each seat in its own palette: the ivory one is dressed where it is made.
+ const seat=spoilers?ivoryThrone():new Section();if(!spoilers)throne(seat);
  const rising=k.actor(g,'Throne rising like a sun',0,18,0,seat);
  const occupant=seatActor(k,rising,spoilers);
  const stasis=spoilers?spoilerCourt(k,g,rising):null;

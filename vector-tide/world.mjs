@@ -148,13 +148,14 @@ export function batch(group,cell=370){
    nm.getNormalMatrix(o.matrixWorld);
    const count=attrs.position.count, length=g.index?.count??count;
    for(let i=0;i<length;i++)ids[k++]=p+(g.index?g.index.getX(i):i);
-   if(writePacked(o,attrs,color,nm,a,c,n,p*3)){
+   // What the paint is made of (see coats() in city-geometry.mjs) goes with it: the
+   // coat of a plain material, or the one a corner already had under a tint. A material
+   // with a coat of its own has to mark every corner, so it never takes the straight copy.
+   const coat=b.lit&&m.userData.coat;
+   if(!coat&&writePacked(o,attrs,color,nm,a,c,n,p*3)){
     p+=count;
     continue;
    }
-   // What the paint is made of (see coats() in city-geometry.mjs) goes with it: the
-   // coat of a plain material, or the one a corner already had under a tint.
-   const coat=b.lit&&m.userData.coat;
    for(let i=0;i<count;i++,p++){
     v.fromBufferAttribute(attrs.position,i).applyMatrix4(o.matrixWorld).toArray(a,p*3);
     if(n)v.fromBufferAttribute(attrs.normal,i).applyNormalMatrix(nm).toArray(n,p*3);
