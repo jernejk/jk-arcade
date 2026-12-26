@@ -305,7 +305,7 @@ test('whoever holds S or W hears the glove land with the picture too',t=>{
   const craft={s:1.36*length,x:0,helm:{steer:0,throttle}},dt=1/240,heard=[],off=[];
   for(let time=0;craft.s<1.5*length;time+=dt){
    const before=craft.s/length;craft.s+=drive(craft,dt,length).speed*dt;
-   for(const key of endgameCues(before,craft.s/length)){assert.equal(key,'pass');heard.push(time+.63/endgamePace(key,craft))}
+   for(const key of endgameCues(before,craft.s/length))if(key==='pass')heard.push(time+.63/endgamePace(key,craft));
    if(clock.at(craft.s/length)>=at.catches[off.length])off.push(time-heard[off.length]);
   }
   t.diagnostic(`throttle ${throttle}: ${off.map(s=>(1000*s).toFixed(0)+' ms').join(', ')}`);

@@ -113,8 +113,9 @@ export function createNearby(random = Math.random) {
   // For every picture while a craft or a tour is under way. When the calls stop, the sounds fade.
   // to: the bus of this ride, another one after a call. eye: x, y, z of the camera, and rx, rz, the direction of its
   // right hand. t: the clock of the scenery. s: how many metres this ride has come. trip: the number of the ride. After a
-  // restart or a skipped chapter it is another one, and everything begins anew.
-  function hear(ctx, to, id, eye, t, s = 0, trip = 0) {
+  // restart or a skipped chapter it is another one, and everything begins anew. level: 1, or less while all of it has
+  // to make room.
+  function hear(ctx, to, id, eye, t, s = 0, trip = 0, level = 1) {
     if (id !== track || trip !== ride) {
       hush(ctx)
       if (id !== track) looked = NaN
@@ -189,7 +190,7 @@ export function createNearby(random = Math.random) {
       mark.d = d
     })
     bus.gain.cancelScheduledValues(now)
-    chase(bus.gain, 1, now, .06)
+    chase(bus.gain, level, now, .06)
     chase(bus.gain, 0, now + .3, .09)
   }
 

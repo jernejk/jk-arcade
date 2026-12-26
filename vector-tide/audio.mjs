@@ -708,6 +708,9 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
   let silenceAt = 0, scoreProgress, scoreLevel = 1
   let festivalOffset = 0
+  // The story has a recorded score that follows the ride (live.film). When it cannot be had, the coded one of the
+  // moment plays instead, until the next ride.
+  let spare = 'menu', filmless = false
   // The number of the race, the tour or the chapter that is under way.
   let ride = 0
   const lastCue = new Map()
@@ -750,6 +753,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     releaseDuck()
     raceBus = fresh(raceBus, paused ? 0 : 1)
     ride++
+    if (!onward) filmless = false
   }
 
   // An early exit from the podium can beat the scheduled finish fade.
@@ -769,6 +773,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       stopFestival(song)
       song.buffer = null
     }
+    song.film?.dispose()
     if (song.audio) {
       const el = song.audio
       el.onplaying = el.onwaiting = el.onerror = el.ontimeupdate = null
@@ -791,7 +796,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       chase(tail.bus.gain, 0, now, transition?.out ?? .116)
       tail.until = now + (transition?.duration ?? .71)
     }
-    chase(song.bus.gain, song.audio || song.buffer ? .81 * (has(trims, song.id) ? trims[song.id] : 1) : 1, now, tail ? (transition?.in ?? .096) : .04)
+    chase(song.bus.gain, song.film ? live.film.level : song.audio || song.buffer ? .81 * (has(trims, song.id) ? trims[song.id] : 1) : 1, now, tail ? (transition?.in ?? .096) : .04)
   }
 
   function synth(id) {
@@ -812,6 +817,10 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (pending === song) pending = null
     if (current === song) current = null
     if (tail === song) tail = null
+    if (song.film) {
+      filmless = true
+      if (wanted === 'film') wanted = song.id = spare
+    }
     if (wanted === song.id && music && !paused && current?.id !== wanted) {
       synth(song.id)
       // Some mobile browsers require media.play() in a fresh gesture even
@@ -821,6 +830,12 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   }
 
   function play(song) {
+    if (song.film) {
+      if (!music || paused || ctx.state !== 'running') return
+      song.film.play()
+      song.film.follow(scoreProgress)
+      return
+    }
     if (song.buffer) {
       if (song.voice || !music || paused || ctx.state !== 'running') return
       const voice = ctx.createBufferSource()
@@ -854,6 +869,12 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     release(tail)
     tail = null
     const song = pending = { id, bus: gain(ctx, musicBus, 0), attempt: 0 }
+    if (id === 'film') {
+      song.film = live.film.open(ctx, song.bus, { broken: error => failed(song, error) })
+      activate(song)
+      play(song)
+      return
+    }
     if (id === 'festival') {
       loadFestival(song)
       return
@@ -880,6 +901,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   function hold(song) {
     if (song?.schedule) song.held = true
     if (song?.voice) stopFestival(song)
+    song?.film?.hold()
     if (!song?.audio || song.audio.paused) return
     song.attempt++
     song.starting = false
@@ -891,6 +913,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (disposed || ctx.state !== 'running') return
     const t = ctx.currentTime
     if (engine?.stale(t)) stopEngine()
+    current?.film?.watch()
     if (tail && (t >= tail.until || !music || paused)) {
       release(tail)
       tail = null
@@ -912,7 +935,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       current.held = false
     }
     tail?.schedule?.(t)
-    if (!engine && !pending && !tail && !current?.score && !current?.deadline) idle()
+    if (!engine && !pending && !tail && !current?.score && !current?.film && !current?.deadline) idle()
   }
 
   function sync() {
@@ -928,7 +951,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       play(pending)
     } else if (current?.id === wanted) play(current)
     else if (tail?.id === wanted) activate(tail)
-    else if (has(playlist, wanted)) stream(wanted)
+    else if (wanted === 'film' || has(playlist, wanted)) stream(wanted)
     else synth(wanted)
   }
 
@@ -1017,9 +1040,12 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     const previous = scoreProgress
     scoreProgress = Number.isFinite(progress) ? progress : undefined
     id = live?.themes?.[id] ?? id
-    const next = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
+    spare = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
     if (disposed) return
-    const level = live?.level?.(next, scoreProgress) ?? 1
+    const next = live?.film && !filmless ? 'film' : spare
+    if (next === 'film' && !ctx && music) live.film.early?.()
+    // The recorded score has its own quiet and loud places.
+    const level = next === 'film' ? 1 : live?.level?.(next, scoreProgress) ?? 1
     if (level !== scoreLevel) {
       scoreLevel = level
       if (ctx && !paused) chase(musicBus.gain, music * scoreLevel, ctx.currentTime, .026)
@@ -1028,6 +1054,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       // Scene accents belong on the music bus, even with effects off. A
       // chapter jump discards the old voicing instead of playing missed hits.
       const song = current
+      song?.film?.follow(scoreProgress)
       if (song?.id === next && song.schedule?.cross && ctx.state === 'running' && music && !paused) {
         const delta = scoreProgress - previous
         if (delta < 0 || delta > .01) {
@@ -1053,14 +1080,17 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     paused = !!value
     if (!ctx) return
     const now = ctx.currentTime
+    // The last chord of a recorded score rings on, too.
+    const rings = paused && gently && current?.film
+    if (rings) current.film.finale()
     if (paused) {
-      silenceAt = now + .085
+      silenceAt = now + (rings ? 10 : .085)
       stopEngine()
       wake()
     }
     chase(raceBus.gain, paused ? 0 : 1, now, paused && gently ? .6 : .012)
     if (!gently) sounds?.halt(ctx, raceBus, paused)
-    chase(musicBus.gain, paused ? 0 : music * scoreLevel, now, .017)
+    chase(musicBus.gain, paused && !rings ? 0 : music * scoreLevel, now, .017)
     sync()
     if (!paused) tick()
   }
@@ -1111,7 +1141,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   // clock that moves the scenery, s how many metres the ride has come.
   function scene(track, eye, t, s) {
     if (!ctx || disposed || paused || !sfx || ctx.state !== 'running') return
-    nearby?.hear(ctx, raceBus, track, eye, t, s, ride)
+    nearby?.hear(ctx, raceBus, track, eye, t, s, ride, live?.roadLevel?.(scoreProgress))
   }
 
   function dispose() {

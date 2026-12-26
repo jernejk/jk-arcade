@@ -31,7 +31,7 @@ const storyFiles=filesOf(story).filter(name=>name.startsWith('story/')).map(name
 
 test('every sound the game plays is there, says what is in it and is light to load',()=>{
   origins(new URL('../vector-tide/sounds/',import.meta.url),recordedFiles,1150e3)
-  origins(new URL('../vector-tide/story/',import.meta.url),storyFiles,900e3)
+  origins(new URL('../vector-tide/story/',import.meta.url),storyFiles,1250e3)
   // Beside those the story asks only for the engine and the taps of a race.
   assert.ok(filesOf(story).every(name=>name.startsWith('story/')||recordedFiles.includes(name)))
 })
@@ -366,9 +366,10 @@ test('a loop comes round without a gap, a bump or a click',async t=>{
   engine.stop(1)
 })
 
-test('every moment of the story has a file, one stays coded, and all of them are heard without their files too',async t=>{
-  const moments=Object.keys(soundtrack.cues)
-  assert.deepEqual(moments.filter(key=>!(key in story.cues)),['echo'])
+test('every moment of the story has a file, two stay coded, and all of them are heard without their files too',async t=>{
+  // The echo is a tune, and the stones that light up in turn are small bells: code plays both.
+  const moments=Object.keys(soundtrack.cues),stay=moments.filter(key=>!(key in story.cues))
+  assert.deepEqual([...stay].sort(),['echo','gems'])
   assert.deepEqual(Object.keys(story.cues).filter(key=>!moments.includes(key)),['nav'])
   for(const missing of [true,[]]){
     served(t,missing)
@@ -379,11 +380,14 @@ test('every moment of the story has a file, one stays coded, and all of them are
       const mine=ctx.sources.slice(before);assert.ok(mine.length&&mine.every(open),key+' is silent')
       // It is the file or the coded version, never both.
       const files=mine.filter(source=>source.buffer?.name)
-      if(missing===true||key==='echo')assert.equal(files.length,0,key)
+      if(missing===true||stay.includes(key))assert.equal(files.length,0,key)
       else{
-        assert.equal(mine.length,1,key);assert.ok(story.cues[key][0].takes.includes('story/'+files[0].buffer.name),key)
-        // Only the pushes of the road differ from one time to the next.
-        assert.equal(files[0].playbackRate.value===1,!story.cues[key][0].semi,key)
+        assert.equal(mine.length,story.cues[key].length,key)
+        for(const [i,{takes,semi}] of story.cues[key].entries()){
+          assert.ok(takes.includes('story/'+files[i].buffer.name),key)
+          // Only the pushes of the road differ from one time to the next.
+          assert.equal(files[i].playbackRate.value===1,!semi,key)
+        }
       }
       for(const source of mine)source.onended?.()
     }

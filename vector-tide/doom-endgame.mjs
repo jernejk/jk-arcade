@@ -56,7 +56,10 @@ export const endgameChapters=[
 ];
 // The sound of the glove lasts .63 s until a hand closes on it: it begins that much before the picture of each catch, at
 // the 38 m/s of the relay. Whoever holds S or W sees the glove fly slower or quicker, and hears it so.
-const cues=[[1.351,'rally'],[1.4426,'pass'],[1.4606,'pass'],[1.4786,'pass'],[1.576,'mjolnir'],[1.632,'blow'],[1.847,'ironsnap'],[1.945,'roots']];
+// The arc jumps into the axe .74 s after its sparks begin, and the axe comes down on the shield. In the field one giant runs
+// into the other, the stone strikes twice, and then the red one hits the ship: the blows are those of finale-blows.mjs.
+const cues=[[1.351,'rally'],[1.35758,'axe'],[1.36905,'guard'],[1.4426,'pass'],[1.4606,'pass'],[1.4786,'pass'],[1.5141,'ram'],[1.5207,'spin'],[1.576,'mjolnir'],
+ [1.62406,'blow'],[1.63479,'strike'],[1.64524,'strike'],[1.66141,'crush'],[1.84148,'gems'],[1.847,'ironsnap'],[1.945,'roots']];
 export const endgameCues=(from,to)=>cues.filter(([at])=>from<at&&at<=to).map(([,key])=>key);
 export const endgamePace=(key,pilot)=>key==='pass'&&pilot.ride?pilot.ride.speed/38:1;
 export function endgameBeat(p){

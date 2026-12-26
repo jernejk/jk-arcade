@@ -8,6 +8,7 @@ import { Panels } from '../vector-tide/future-forms.mjs';
 import { passport } from '../vector-tide/pip.mjs';
 import { Mesh, Scene, PerspectiveCamera, PlaneGeometry, MeshBasicMaterial, Vector3 } from '../vector-tide/three.mjs';
 import { tunes } from '../vector-tide/radio.mjs';
+import {map as reels} from '../vector-tide/doom-reels-map.mjs';
 import { sounds as story } from '../vector-tide/doom-sounds.mjs';
 import { filesOf, recordedFiles } from '../vector-tide/sounds.mjs';
 import { placeFiles } from '../vector-tide/nearby.mjs';
@@ -403,5 +404,5 @@ test('install identity and versioned offline inventory match this folder',()=>{
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
   assert.equal(state.changed,false);
-  assert.equal(state.music,26+new Set([...recordedFiles,...filesOf(story)]).size+placeFiles.length,'26 pieces of music, the sounds of a race and of the story, and what stands beside the road');
+  assert.equal(state.music,26+[reels.poster,...reels.reels].length+new Set([...recordedFiles,...filesOf(story)]).size+placeFiles.length,'26 pieces of music, the reels of the story, the sounds of a race and of the story, and what stands beside the road');
 });

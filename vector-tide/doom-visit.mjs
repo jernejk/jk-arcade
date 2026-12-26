@@ -82,7 +82,7 @@ export function createDoomVisit(spoilers=false){
   travelCamera:storyCamera,
   tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive,third.lap3Glide),
   steering,rumble,grades,soundtrack,
-  storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b)??[])],pace:endgamePace,
+  storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b,spoilers)??[])],pace:endgamePace,
   continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.22||p>=1.269&&p<1.276||p>=1.968&&p<2.028||p>=third.lap3Crown,
   lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true,cheer:0}); // a story that needs its silence: nobody claps at the line
  const detour=doomDetour(base);

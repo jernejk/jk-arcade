@@ -239,9 +239,13 @@ export function doomBeat(s,length){
  return 'rise';
 }
 
-const accents=[[.063,'breach'],[.182,'uplift'],[.30,'fracture'],[.387,'clash'],[.426,'push'],
- [.552,'canopy'],[m.thanos,'titanReveal'],[.614,'charge'],[m.snap,'finger'],[.678,'embers'],[.702,'rock'],[.715,'crack'],
- [.728,'rock'],[.744,'glint'],[.751,'latch'],[.754,'launch'],[.763,'air'],[.91,'turn'],[.92,'push'],[.939,'launch'],[.955,'leap'],[.969,'leap'],[.98,'through'],[1.004,'arrive'],[1.277,'recognize']];
+// The light in the palm gathers for .29 s and pushes with the clash; the six stones wake one after the other (stoneWake
+// in doom-power.mjs) and are all lit when the fingers snap. The second snap, the ship that
+// slides before the sun and its six shots are those of doom-restoration.mjs.
+const accents=[[.063,'breach'],[.182,'uplift'],[.30,'fracture'],[.38519,'palm'],[.387,'clash'],[.426,'push'],
+ [.552,'canopy'],[m.thanos,'titanReveal'],[.614,'charge'],[.62185,'stones'],[m.snap,'finger'],[.678,'embers'],[.702,'rock'],[.715,'crack'],
+ [.728,'rock'],[.744,'glint'],[.751,'latch'],[.754,'launch'],[.763,'air'],[.91,'turn'],[.92,'push'],[.939,'launch'],[.955,'leap'],[.969,'leap'],[.98,'through'],[1.004,'arrive'],
+ [1.2337,'restore'],[1.2401,'shadow'],...[1.255,1.2571,1.2592,1.2613,1.2634,1.2655].map(at=>[at-.0004,'shell']),[1.277,'recognize']];
 export const grades={push:1,launch:2,leap:3,through:4};
 export function storyCues(from,to,pilot){
  const fired=[];

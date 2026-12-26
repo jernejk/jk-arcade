@@ -80,10 +80,6 @@ test('Highway to Doom opens from the public Stories category, plays through and 
    assert.equal(await shown().count(),1);
    assert.deepEqual(requests,[],'the category must not preload the story');
   }
-  await p.addInitScript(()=>{
-   window.notesStarted=0;
-   const old=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.notesStarted++;return old.apply(this,args)}
-  });
   await p.goto('about:blank');
   await p.goto(base);
   await p.locator('.top [data-action=stories]').tap();
@@ -97,15 +93,16 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   await p.evaluate(async()=>{
     const {soundtrack}=await import('./doom-score.mjs');
     // What happens on the way and how many files are playing at that moment, what of it had to be coded because its file
-    // was not there, and which file began to play for it.
-    window.accents=[];window.coded=[];window.begun=[];let playing=0;
+    // was not there, and which file began to play for it. And which reels of the score were on.
+    window.accents=[];window.coded=[];window.begun=[];window.reels=[];let playing=0;
     soundtrack.cues=new Proxy(soundtrack.cues,{get(cues,key){accents.push([key,playing]);return effects=>{coded.push(key);return cues[key](effects)}}});
     const sent=new WeakMap(),names=new WeakMap(),{arrayBuffer}=Response.prototype,{decodeAudioData}=BaseAudioContext.prototype,{start}=AudioBufferSourceNode.prototype;
-    Response.prototype.arrayBuffer=async function(){const data=await arrayBuffer.call(this);sent.set(data,this.url.match(/story\/[\w-]+(?=\.mp3$)/)?.[0]);return data};
+    Response.prototype.arrayBuffer=async function(){const data=await arrayBuffer.call(this);sent.set(data,this.url.match(/(?:story|doom)\/[\w-]+(?=\.mp3$)/)?.[0]);return data};
     BaseAudioContext.prototype.decodeAudioData=function(data,done,fail){const name=sent.get(data);return decodeAudioData.call(this,data,buffer=>{names.set(buffer,name);done(buffer)},fail)};
     AudioBufferSourceNode.prototype.start=function(...args){
      const name=names.get(this.buffer);
-     if(name){begun.push([accents.length-1,name]);playing++;this.addEventListener('ended',()=>playing--)}
+     if(name?.startsWith('doom/'))reels.push(name.slice(5));
+     else if(name){begun.push([accents.length-1,name]);playing++;this.addEventListener('ended',()=>playing--)}
      return start.apply(this,args);
     };
     const {Race}=await import('./race.mjs');const original=Race.prototype.flyby;
@@ -116,7 +113,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   });
   await p.locator('[data-action=storystart]').tap()
   await p.locator('#guide').waitFor()
-  await p.waitForFunction(()=>notesStarted>12,null,{timeout:10000})
+  await p.waitForFunction(()=>reels.at(-1)==='01',null,{timeout:10000});
   await p.locator('#pause').tap()
   assert.match(await p.locator('#menu').textContent(),/Scenic tour/)
   await p.locator('[data-action=resume]').tap()
@@ -133,19 +130,22 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   await p.locator('[data-action=storyagain]').waitFor({timeout:65000})
   assert.match(await p.locator('#menu').textContent(),/LAP 3/)
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before)
-  const [accents,coded,begun]=await p.evaluate(()=>[accents,coded,begun]);
-  assert.deepEqual(accents.map(([key])=>key),['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
-   'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','recognize',
-   'rally','pass','pass','pass','mjolnir','blow','ironsnap','roots','branch','break','edict','echo','ascend','crown']);
-  // One of them has no file. Of every other one a take of its own begins, once. Only this ride is so quick that a few of
-  // them come while twelve are playing, and more the game does not play.
-  assert.deepEqual(coded,['echo']);
+  const [accents,coded,begun,reels]=await p.evaluate(()=>[accents,coded,begun,reels]);
+  assert.deepEqual(accents.map(([key])=>key),['breach','uplift','fracture','palm','clash','push','canopy','titanReveal','charge','stones','finger','embers',
+   'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','restore','shadow',...Array(6).fill('shell'),'recognize',
+   'rally','axe','guard','pass','pass','pass','ram','spin','mjolnir','blow','strike','strike','crush','gems','ironsnap','roots','branch','crust','break','edict','echo','ascend','crown','drawn','grip']);
+  // Two of them have no file. Of every other one a take of its own begins, once, or two that belong together. Only this
+  // ride is so quick that a few of them come while twelve are playing, and more the game does not play.
+  assert.deepEqual(coded,['gems','echo']);
   for(const [i,[key,playing]] of accents.entries()){
    const mine=begun.filter(([at])=>at===i).map(([,name])=>name);
-   if(key==='echo'||playing>=12)assert.deepEqual(mine,[],key);
-   else assert.ok(mine.length===1&&sounds.cues[key][0].takes.includes(mine[0]),key+' plays '+mine.join());
+   const parts=coded.includes(key)?[]:sounds.cues[key].slice(0,Math.max(0,12-playing));
+   assert.ok(mine.length===parts.length&&parts.every(({takes},n)=>takes.includes(mine[n])),key+' plays '+mine.join());
   }
   assert.ok(begun.length>30,begun.length+' files');
+  // The orchestra came along, even here: from the first reel to the last, and never back.
+  const order=reels.slice(reels.lastIndexOf('01'));
+  assert.ok(order.at(-1)==='18'&&order.every((name,n)=>!n||name>=order[n-1]),order.join());
   assert.deepEqual(await cache(),installed);
   await p.reload()
   await p.locator('[data-action=storystart]').waitFor();

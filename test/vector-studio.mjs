@@ -103,10 +103,10 @@ export function origins(folder,names,most){
   for(const [file,{about,layers,licence,sha256}] of Object.entries(sources)){
     assert.ok(about&&layers.length,file+' without a source')
     assert.equal(createHash('sha256').update(readFileSync(new URL(file,folder))).digest('hex'),sha256,file+' is not the file that was listed')
-    // A layer is a recording in the public domain, with its maker and its page, or it was generated for this game.
+    // A layer is a recording in the public domain, with its maker and its page, or it was generated for this game, or calculated.
     for(const layer of layers){
       if(layer.page)assert.ok(layer.page.startsWith('https://freesound.org/')&&layer.by&&/^CC0/.test(layer.licence),file)
-      else assert.ok(layer['made with']==='Codex Sound (OpenAI)'&&/^\w[\w/.-]+\.wav$/.test(layer.take)&&/^[0-9a-f]{64}$/.test(layer.sha256)&&/^Generated for this game/.test(layer.licence),file)
+      else assert.ok((layer['made with']==='Codex Sound (OpenAI)'&&/^Generated for this game/.test(layer.licence)||/^arithmetic/.test(layer['made with'])&&layer.licence==='Made for this game')&&/^\w[\w/.-]+\.wav$/.test(layer.take)&&/^[0-9a-f]{64}$/.test(layer.sha256),file)
     }
     // Only what is public domain in all its layers may say so.
     assert.equal(/^CC0/.test(licence),layers.every(layer=>layer.page),file)

@@ -1,6 +1,8 @@
 import {suite,engineLevel,scoreLevel} from './doom-suite.mjs';
 import {doomMarks} from './route-doom.mjs';
 import {sounds} from './doom-sounds.mjs';
+import {createReels,fetchEarly,roadLevel} from './doom-reels.mjs';
+import {lap3Crown,lap3EndTime,lap3Escape} from './doom-lap3-end.mjs';
 
 const scores = {
   // Original motifs for the Doom scenic visit, not film recordings. The
@@ -131,7 +133,22 @@ const cues={
  edict:lift(1),
  echo({chime}){chime([65,60,56],.22,1.1,.066,'glass');},
  ascend({tone,chime}){tone('bloom',165,258,1.52,.075,.04,.91,.38);chime([48,55,58],.18,.62,.092,'tine');},
- crown({tone,chime}){tone('bass',83,44,1.83,.103,.02,.55,.74);chime([63,58,48],.2,1.1,.082,'glass');},
+ // Something holds the camera: the catch, the weight behind it, and iron that creaks.
+ crown({tone,sweep}){
+  sweep(3100,420,.13,.27,.003);
+  tone('brass',131,62,.41,.17,0,.004,.3);
+  tone('sine',88,37,.62,.27,.006,.004,.4);
+  tone('blade',214,187,.5,.036,.55,.2,.14);
+ },
+ drawn({sweep,tone}){
+  sweep(190,120,3.6,.12,.8);
+  for(let i=0;i<6;i++)tone('blade',96-i*3,88-i*3,.09,.05,.5+i*.58,.01,.07);
+ },
+ // Four fingers and a thumb, and the last one is the heaviest.
+ grip({tone,sweep}){
+  for(const [i,delay] of [.03,.26,.48,.67].entries()){sweep(2100-i*250,700,.05,.13,.003,delay);tone('blade',240-i*28,150,.05,.05,delay,.003);}
+  tone('brass',104,55,.2,.17,.86,.004,.3);sweep(1500,240,.12,.31,.003,.86);
+ },
  arrive({chime,sweep}){
   sweep(2250,180,.65,.13,.42);
   chime([76,72,67,60],.09,.58,.063,'glass');
@@ -165,6 +182,41 @@ const cues={
  charge({tone,sweep}){
   sweep(420,2860,.94,.17,.56);
   tone('glass',224,804,.93,.112,0,.53,.17);
+ },
+ // Six stones light up one after the other in the silence before the snap. They fall: what climbs sounds like a prize.
+ // And once more in the hand that ends it, where they climb. There the orchestra does too, so the first have to be the strongest.
+ stones({tone}){[102,97,96,90,85,84].forEach((note,i)=>{const hz=440*2**((note-69)/12);tone('glass',hz,hz,.12,.032,i*.11,.004,i<5?.5:.9);tone('sine',hz*2.76,hz*2.76,.03,.009,i*.11,.002,.16);});},
+ gems({tone}){[81,86,88,90,93,98].forEach((note,i)=>tone('glass',440*2**((note-69)/12),440*2**((note-69)/12),.3,[.15,.14,.13,.11,.066,.055][i],i*.24,.006,1.3));},
+ // Light gathers in a palm and pushes.
+ palm({tone,sweep}){
+  tone('beam',310,940,.28,.066,0,.2,.04);sweep(900,3600,.28,.07,.24);
+  tone('sine',190,58,.16,.2,.29,.003,.1);sweep(3800,700,.16,.17,.004,.29);
+ },
+ // Sparks run into the blade and an arc jumps; later the blade comes down on a shield.
+ axe({tone,sweep}){
+  for(let i=0;i<9;i++)sweep(5200-i*170,3300,.022,.045+.012*i,.002,.73*(1-(1-i/9)**2),2);
+  sweep(6100,900,.17,.42,.003,.73,.8);tone('blade',620,118,.16,.11,.73,.003,.1);
+ },
+ guard({tone,sweep}){
+  sweep(5600,900,.2,.42,.002);tone('blade',508,496,.34,.085,0,.002,.4);tone('sine',142,49,.22,.25,.002,.003,.2);
+ },
+ // A stone lets go of its force inside a blow.
+ strike({tone,sweep}){
+  sweep(2300,240,.09,.4,.002);tone('sine',121,42,.24,.32,.002,.003,.17);tone('blade',93,58,.26,.12,.03,.01,.1);
+ },
+ // Five rings of light lock along the barrel. Then it fires, and a world bursts.
+ fills({tone,sweep}){
+  for(let i=0;i<5;i++){sweep(2600+i*240,620,.06,.2+.02*i,.002,i*.75);tone('blade',131*2**(i/6),131*2**(i/6),.1,.07,i*.75,.003,.12);}
+  tone('bass',37,74,3.7,.17,0,1.6,.14);
+ },
+ shot({tone,sweep}){
+  sweep(6400,520,.32,.55,.002);tone('sine',188,31,.9,.36,.002,.003,.5);
+  sweep(900,64,2.1,.44,.03,.07,.6);tone('bass',66,28,1.9,.15,.08,.02,.7);
+ },
+ crust({tone,sweep}){
+  sweep(4700,1100,.12,.33,.002);tone('blade',173,71,.3,.11,0,.002,.2);
+  for(let i=0;i<7;i++)sweep(3100-i*260,900,.05,.2-.018*i,.002,.16+i*i*.035);
+  sweep(420,90,1.5,.16,.3,.1);
  },
  // Fingertip attack, the pad hitting the palm, then the displaced air.
  // Deliberately no music until the first glass note five seconds later.
@@ -211,6 +263,12 @@ const cues={
 };
 // Two giants run into each other later on. Without its file it sounds like the landing of the first.
 cues.blow=cues.rally;
+cues.crush=cues.titanReveal;
+cues.ram=cues.rally;
+cues.restore=cues.finger;
+cues.shadow=cues.uplift;
+cues.shell=cues.rock;
+cues.spin=cues.pass;
 function lift(grade){
  return ({sweep,tone,chime})=>{
   const peak=grade*grade*265+820,level=grade===1?1:.37;
@@ -226,12 +284,18 @@ const breath=p=>{
  const d=p-doomMarks.thanos;
  return ease(d,-.0115,-.0055)*(1-ease(d,.001,.0065));
 };
+// At the crown the craft leaves without us. Its engine goes with it, and is gone before the camera is drawn back.
+const left=p=>p<=lap3Crown?1:(1-ease(lap3EndTime(p),2.4,3.6))/(1+lap3Escape(p)/22);
 // Do not reopen the synth clock when the Wakanda chapter starts. Its
 // narrow crossfade to Thanos gives the drum tails room before the silence.
 export const soundtrack={
  scores,cues,sounds,
- // A thruster hum under the pause would fill the very gap it is there for.
- engineLevel:p=>engineLevel(p)*(Number.isFinite(p)?1-.94*breath(p):1),
+ // An orchestra plays it, written for this road and recorded. What is coded here steps in when its reels cannot be had.
+ film:{open:createReels,early:fetchEarly,level:.74},
+ // A thruster hum under the pause would fill the very gap it is there for. Before every other hit the engine and the road
+ // hold their breath together with the orchestra.
+ engineLevel:p=>engineLevel(p)*(Number.isFinite(p)?(1-.94*breath(p))*roadLevel(p)*left(p):1),
+ roadLevel:p=>Number.isFinite(p)?roadLevel(p):1,
  // Score clock keeps running through the breath. Position-keying lets a
  // chapter seek restore the correct level with no timers or replayed hits.
  level:(id,p)=>{

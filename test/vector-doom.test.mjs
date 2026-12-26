@@ -150,7 +150,7 @@ test('Lap 2 crosses the actual spline join without a pilot, camera, or chapter r
   landmarkCamera(cam,shot.stop,shot.t);
   assert.ok(cam.position.toArray().every(Number.isFinite));
  }
- assert.deepEqual(c.storyCues(.99,1.33),['arrive','recognize']);
+ assert.deepEqual(c.storyCues(.99,1.33),['arrive','restore','shadow','shell','shell','shell','shell','shell','shell','recognize']);
 });
 
 test('Loki’s gate hands off to the third lap without a teleport or camera cut',()=>{
@@ -188,7 +188,7 @@ test('Endgame takes the gauntlet across the field, returns the hammer, and exits
  pose(1.982);assert.equal(node('Loki’s branching road').visible,true);
  pose(2.001);assert.equal(node('Loki’s branching road').visible,true);
  assert.equal(node('Prior timeline scenery').visible,false,'Lap 3 skyline has no prior-lap sets behind it');
- assert.deepEqual(c.storyCues(1.33,1.999),['rally','pass','pass','pass','mjolnir','blow','ironsnap','roots']);
+ assert.deepEqual(c.storyCues(1.33,1.999),['rally','axe','guard','pass','pass','pass','ram','spin','mjolnir','blow','strike','strike','crush','gems','ironsnap','roots']);
 });
 
 test('relay, hammer and snap play as connected actions, not disconnected prop motion',()=>{
@@ -346,9 +346,9 @@ test('weather and wayside stay off the road and inside a budget of their own',t=
 test('each cue belongs to one forward interval, including a slow or dropped frame across contact',()=>{
  const cues=[];
  for(let i=0;i<1000;i++)cues.push(...c.storyCues(i/1000,(i+1)/1000));
- assert.deepEqual(cues,['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
+ assert.deepEqual(cues,['breach','uplift','fracture','palm','clash','push','canopy','titanReveal','charge','stones','finger','embers',
    'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through']);
- assert.deepEqual(c.storyCues(.61,.627),['charge','finger']);
+ assert.deepEqual(c.storyCues(.61,.627),['charge','stones','finger']);
  assert.deepEqual(c.storyCues(.626,.626),[]);
  assert.deepEqual(c.storyCues(.63,.61),[]);
  assert.deepEqual(c.storyCues(.625,.626),['finger']);
