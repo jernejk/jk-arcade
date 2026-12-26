@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '32871626c4c8dbbad4707299'
+const appVersion = '954ddabd66afef333abff603'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -454,7 +454,7 @@ const appHashes = {
   "README.md": "f1b812aef52403657dc129827baccb4f",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "2a9833df38b7711864150da1c75ed7c4",
+  "audio.mjs": "49d15ec045a1e93f8c8019f55ed41978",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -628,7 +628,7 @@ const appHashes = {
   "doom-patrol.mjs": "e3332045e1d120e609fbab11fc10ea8d",
   "doom-power.mjs": "7535a87cece8fbe3991b3a218a0804ca",
   "doom-reels-map.mjs": "a67933124c34d76f47c7f204d041d9b5",
-  "doom-reels.mjs": "80e7c760f0857379da54238b01c8cba5",
+  "doom-reels.mjs": "d306ecce2468bb4cf47bdb9591cb86e4",
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "cc98b69a7e0876496d8030216550710d",
@@ -779,8 +779,8 @@ const appHashes = {
   "picker.mjs": "5cc120d7e03b3da8d6baffc079a0e116",
   "pickups.mjs": "600aea9078afb91aca4c0332aff915ac",
   "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
-  "place-air.mjs": "1eff2a1ff148805540576e647e0ea32c",
-  "place-airfield.mjs": "7c6c772691ffa59e9f40768e8a58e812",
+  "place-air.mjs": "dd9c8c1879e3e04d0f014b1d93e58a57",
+  "place-airfield.mjs": "3edc0c79a8e329e4e7901b29a0f9bc8a",
   "place-avenue.mjs": "0faa59bcfe28b1f71e66612665fa80b6",
   "place-beasts.mjs": "7696c0b9dc5ebb0cb0ea47708297eb3b",
   "place-bind.mjs": "fbe913c612dd8fe40666df86ca884790",
@@ -896,7 +896,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "df5cdcd10b225ed7944e4a255b1b17a3"
 }
-const musicVersion = 'a56c54d614143cf5cf446109'
+const musicVersion = '248d10c09b9e872b7e70e283'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -1132,18 +1132,18 @@ const musicHashes = {
   "music/doom/00.mp3": "85c54395ce088bbc1be6fae7bd6c2965de582e4b281f7443e69ada560383ff83",
   "music/doom/01.mp3": "bb4cb1b3df9794a408e3fc8b984852ab676b08535df4385827b73d855e2a9da4",
   "music/doom/02.mp3": "8723f7ce4b742952029021e21cc9580702c20779e426323d0cf46e29fa67bf93",
-  "music/doom/03.mp3": "4451110b3de8de786881d5749bbb32df1729dde64c88e2456c8e3cd4ac6996ad",
-  "music/doom/04.mp3": "62be9a10ccac07c2efffab07992d50ffb028b0351e1312a2210db7476afbbabc",
+  "music/doom/03.mp3": "2bbb4e2c6590016dc88e8b98be80de4d0ac2ec967796f015894b479b09017d73",
+  "music/doom/04.mp3": "3f3e6c6cc8040b7f5a74ed4333fe30e434304ea8495744c09797dbf9ef1e4308",
   "music/doom/05.mp3": "1929e68608a975e9b75ea7b0ca4cc7e811b894b38831b58b36caaf7230d64039",
   "music/doom/06.mp3": "2d2f6dc9a0140e4f44238246e7f8a894a3a1a1e0adc7329569cdc89b67cb0b16",
   "music/doom/07.mp3": "1b55b0a319d8187cbae2a609ab42332bcf556f45800d7fe4f5b5eec3c4b3d59a",
   "music/doom/08.mp3": "f950e2d3ac2dff23989f6b9a03563bde78b932fb8a9e8f8e2c2470f9f0370cc2",
-  "music/doom/09.mp3": "bfe11b8e8535754ba71153cc4f66c5175f149626990fc3dd3b9f38a7fb331ebe",
+  "music/doom/09.mp3": "b270a756d13a351427c9c1bb0112cf6c8ac6dac07ebfe008ce665dbe92eedf2e",
   "music/doom/10.mp3": "a41416af51d5c2afe2d5d7e2b8b54c76bf31fe2419ddae627491fdcdf4bcfe01",
   "music/doom/11.mp3": "f340a2fb135f338bc66f4c8a18bf8365d3b9fda1135acef210f56ed60a489d9f",
   "music/doom/12.mp3": "2dc12c1385915282e530229e5bf16eb8d0df24634122ef63563e6167e41f567f",
   "music/doom/13.mp3": "eec7ffc6fe11f8ac764451a757afb9b607e874e0e753bc6c6be629c257dae21e",
-  "music/doom/14.mp3": "6d7324685c65a3dde29ce6bdceef17d627699b99cb4b3d74f45a3ab191f16fbc",
+  "music/doom/14.mp3": "b6be4f75fd9ed8552198cdc9ddc427109c2dd61746d9f976c29dc560a0406dde",
   "music/doom/15.mp3": "bbdfbd617fe26b8a2ed8f5268824dedf8bcb9fd4a18b4673048c2e72c6917d75",
   "music/doom/16.mp3": "8cd5b260f56009c6b023316940083ae7b7cc39328e730836f883498ff4582d70",
   "music/doom/17.mp3": "5fe4bc50951cbb0d02cfbc198a28b2b2949a7f73f10d82945f42feff23b5a8de",

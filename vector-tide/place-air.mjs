@@ -24,9 +24,10 @@ export const tones={stone:[.62,.56,.6],brick:[.6,.4,.36],earth:[.5,.38,.34],soot
  gold:[1,.7,.3],amber:[1,.46,.12],white:[1,.95,.82],ice:[.62,.88,1],blue:[.34,.62,1],rose:[1,.42,.6],teal:[.3,.95,.86],lamp:[1,.82,.5]};
 const fog={value:new T.Color(0x5a5678)};
 // How much thicker than on a clear evening the air is, right now: in the mine, and in the light
-// at the end of a lap. Smoke that is not in front of the haze has to be inside it.
+// at the end of a lap. Smoke that is not in front of the haze has to be inside it. Whoever draws asks at that moment:
+// the world grades its air after everything has been moved.
 let mist=null;
-const veil={get value(){return Math.max(0,(mist?.density??0)-.0026)}},uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,veil,burn:flareValue,...spotUniforms};
+export const veil={get value(){return Math.max(0,(mist?.density??0)-.0026)}},uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,veil,burn:flareValue,...spotUniforms};
 
 // born xyz and second, flow xyz and life (below zero: again and again), form: size,
 // last size, fall (below zero: drag), seed. tint: colour, and how dense or what kind.
@@ -60,13 +61,16 @@ void main(){
  vec3 centre=moved(sec,1.);
  vec4 mv=viewMatrix*vec4(centre,1.);
  float d=length(mv.xyz),c=cos(turn),s=sin(turn);
+ float dense=tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.5,1.,a))*there*smoothstep(3.+size,9.+size*2.2,d)*exp(-pow(d*veil,2.));
+ // What nobody can see is not painted either: in thick air that would be a whole screen of nothing, many times over.
+ if(dense<.004){gl_Position=vec4(2.,2.,2.,1.);return;}
  mv.xy+=position.xy*size;
  at=vec2(position.x*c-position.y*s,position.x*s+position.y*c);flat_=position.xy;
  vec3 world=centre+(vec4(position.xy*size,0.,0.)*viewMatrix).xyz;
  above=(world.y-born.y+form.x*.45)/size+(flow.w<0.?1.:0.);puff=form.w;age=a;
  lip=clamp(.4/size,.04,.2);
  lamp=spotsAt(centre+vec3(0.,size*.4,0.),normalize(vec3(.1,1.,.1)));
- tone=vec4(tint.rgb,tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.5,1.,a))*there*smoothstep(3.+size,9.+size*2.2,d)*exp(-pow(d*veil,2.)));
+ tone=vec4(tint.rgb,dense);
  far=1.-exp(-pow(d*.0021,2.));
  gl_Position=projectionMatrix*mv;
 }`,

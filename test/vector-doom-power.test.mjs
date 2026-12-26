@@ -210,3 +210,15 @@ test('once its scene is over, every light of ours is out',()=>{
  const stones=lights.find(o=>o.name==='Stones awake'),glow=stones.geometry.attributes.color.array;
  assert.ok(Array.from(glow.slice(0,18)).every(x=>x<.2),'asleep after the snap: '+Array.from(glow.slice(0,18)).map(x=>x.toFixed(2)));
 });
+
+// --- the air -------------------------------------------------------------------------------------
+
+test('the water on the runway sees the air of this very moment, also right after a jump into the dust or out of it',()=>{
+ const wet=group.getObjectByName('Wet concrete').material.uniforms.thick,thick=()=>Math.max(0,scene.fog.density-.0026);
+ for(const from of [.2,.3458,.37])for(const p of [.34577,.35,.36,.37]){
+  show(from,1);show(p,1);
+  assert.equal(wet.value,thick(),`at ${p}, coming from ${from}`);
+ }
+ show(.34577,1);assert.ok(wet.value>.05,'nothing mirrors in the thick of it: '+wet.value);
+ show(.37,1);assert.equal(wet.value,0);
+});

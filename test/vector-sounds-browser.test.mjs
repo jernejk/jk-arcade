@@ -79,7 +79,9 @@ async function studio(t,live=false){
    if(i)await p.waitForTimeout(200);
    const free=takes.filter((_,k)=>!i||k!==i-1),draw=(free.indexOf(take)+.5)/free.length;
    const [heard,seconds]=await p.evaluate(async([key,draw])=>{
-    dice=draw;begun.length=0;audio.cue(key);const played=begun.map(({buffer})=>buffer.duration),top=await during(1500,undefined,.006);
+    dice=draw;begun.length=0;audio.cue(key);
+    // Something that grows takes its time. Whatever is loud enough at once is not listened to any further.
+    const played=begun.map(({buffer})=>buffer.duration),top=await during(3500,undefined,.006);
     audio.leave();return [top,played];
    },[key,draw]);
    const parts=[[take],...others.map(({takes})=>takes)];

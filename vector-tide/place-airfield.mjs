@@ -11,7 +11,7 @@ import {doomMarks} from './route-doom.mjs';
 import {flareValue} from './tune.mjs';
 import {clamp,dress,ground,heading,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {site} from './place-road.mjs';
-import {airs,grain} from './place-air.mjs';
+import {airs,grain,veil} from './place-air.mjs';
 import {beat,clashFrame,deck,held,hook,loose,nick,parcel,shoved,slid,soles,winch} from './place-clash.mjs';
 import {birds,flock} from './place-beasts.mjs';
 import {ink,linen,loaf,pumper,rubber,steel} from './place-props.mjs';
@@ -65,7 +65,7 @@ function concrete(field,A,home,tracks){
    if(i){const j=first+i*2;index.push(j-2,j,j-1,j-1,j,j+1)}
   }
  }
- const uniforms={home:{value:home},rings:{value:Array.from({length:5},()=>new T.Vector4())},done:{value:[0,0,0]},clash:{value:0},thick:{value:0},shot:{value:new T.Vector4(-14.2,31.3,18,21)},
+ const uniforms={home:{value:home},rings:{value:Array.from({length:5},()=>new T.Vector4())},done:{value:[0,0,0]},clash:{value:0},thick:veil,shot:{value:new T.Vector4(-14.2,31.3,18,21)},
   red:{value:new T.Vector3()},blue:{value:new T.Vector3()},t:{value:0},burn:flareValue,haze:{value:new T.Color(0x8a6a78)},high:{value:new T.Color(0x3b3350)}};
  const paint=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
   vertexShader:`
@@ -128,6 +128,7 @@ void main(){
  float cover=(spray+veil*(1.-spray))*at.w*(.16+.84*smoothstep(26.,88.,far));
  vec3 tone=mix(vec3(.66,.6,.68),haze,.2)*.86+vec3(.2,.5,.7)*clash*.24;
  wet=wet*(1.-cover)+vec4(tone*cover,cover);
+ // In the dust that blows over from the town the water shows nothing.
  float dim=far*thick,fade=(1.-smoothstep(210.,330.,far))*exp(-dim*dim);
  if(wet.a<.004)discard;
  gl_FragColor=wet*fade;
@@ -402,14 +403,12 @@ export function theAirfield(context){
   // Too far away to see, until .312.
   wet.mesh.visible=p>.312;
   if(wet.mesh.visible){
-   const {red,blue:other,done,clash,thick,t:clock}=wet.uniforms;
+   const {red,blue:other,done,clash,t:clock}=wet.uniforms;
    for(const [i,[x,z,when,power]] of blows.entries()){const s=(q-when)*lapTime;rings[i].set(x,z,8+118*(1-exp(-max(0,s)*.9)),s>0?power*exp(-s*1.15)*min(1,s*14):0)}
    const slide=slid(q),shove=shoved(q),fall=clamp((q-.3695)/.0115);
    red.value.set(-44+4*fall+7*slide,-6+.5*fall+5.5*slide,15*(1-fall**2.4));other.value.set(q<beat.hop?36.5:32+5.4*shove,0,q>beat.hop&&q<beat.land?4:0);
    done.value[0]=clamp((p-brakes)/.016)*.97;done.value[1]=slide;done.value[2]=shove;
    clash.value=ramp(q,beat.fire,beat.fire+.0007)*(1-ramp(q,.394,.4));clock.value=t;
-   // In the dust that blows over from the town the water shows nothing.
-   thick.value=max(0,(context.scene?.fog?.density??0)-.0026);
   }
   people(t,travel);sky(t,travel);
   lounge.power=.35*ramp(p,.392,.402);

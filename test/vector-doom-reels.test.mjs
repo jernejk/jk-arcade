@@ -253,6 +253,36 @@ test('a chapter begins with the hit it was cut on, and the orchestra is with the
   }
 })
 
+test('a chapter whose reel is still on its way begins with its hit, too, and with earphones that play late',async t=>{
+  // pictures: how many of them pass until the reel is there. ears: the first picture of a chapter does not know about them.
+  const reel=second=>reels.findLast(([,from])=>second>=from)[0]
+  for(const hit of hits.slice(1,-3))for(const [pictures,ears] of [[1,0],[1,.17],[12,0],[12,.17],[24,0]]){
+    const {ctx,player,go}=room(t,{late:{[reel(hit)]:pictures}}),cut=ctx.currentTime
+    for(let n=0;n<=180;n++){go(cut+n/60);player.follow(place(hit+n/60+(n?ears:0)));if(n<pictures+4||n%30===0)await settle()}
+    const name=`${hit}, ${pictures} pictures, ${ears} s`,times=struck(ctx).filter(([h])=>h===hit).map(([,when])=>when-cut)
+    // By then the road can be in the next reel, and that one is there.
+    if(reel(hit-.005)===reel(hit+pictures/60+ears))assert.ok(times.length===1&&times[0]<pictures/60+.06,`${name}: ${times}`)
+    assert.ok(Math.abs(player.heard()-(hit+3+ears))<.02,`${name}: it is ${(player.heard()-hit-3-ears).toFixed(3)} s off`)
+  }
+  // One that comes after a second and a half begins where the road is by then.
+  const hit=hits.find(hit=>hit>62&&hit<63),{ctx,player,go}=room(t,{late:{[reel(hit)]:90}})
+  for(let n=0;n<=100;n++){go(5+n/60);player.follow(place(hit+n/60));await settle()}
+  assert.ok(Math.abs(player.heard()-hit-100/60)<.01);assert.ok(ctx.sources.length===1)
+})
+
+test('earphones that are put in or taken out next to a hit do not play it twice, and do not swallow it',async t=>{
+  for(const [before,after] of [[.17,0],[0,.17],[.25,0],[0,.25]])for(const hit of hits.slice(1,-3).filter((_,i)=>i%4===1))for(const early of [-.12,-.03,.02,.08,.2]){
+    const {ctx,player,go}=room(t),from=Math.max(.2,hit-1.6),start=ctx.currentTime,times=[]
+    player.prepare(place(from));await settle()
+    for(let n=0;n<(hit+1.6-from)*60;n++){
+      const second=from+n/60,ears=second<hit-early?before:after
+      go(start+n/60);player.follow(place(second+ears));if(n<3||n%20===0)await settle()
+    }
+    for(const [h,when] of struck(ctx))if(h>hit-1&&h<hit+1.2)times.push(h)
+    assert.deepEqual(times.sort((a,b)=>a-b),hits.filter(h=>h>hit-1&&h<hit+1.2),`${hit}, ${before} to ${after} ${early} s before it`)
+  }
+})
+
 test('another chapter is there at once, or as soon as its reel has come',async t=>{
   const {ctx,player,asked,go,sounding}=room(t,{late:{12:3}})
   // A look every sixtieth of a second for so long, from there on.
@@ -427,6 +457,23 @@ test('the story plays its recorded score, and the slider, the pause and the fini
   const ride=ctx.nodes.find(({gain})=>gain?.goals.at(-1)?.[2]===.6);assert.ok(ride)
   audio.pause(true);await wait(12);assert.deepEqual(reelsOn(),[])
   const [level,,soon]=ride.gain.goals.at(-1);assert.ok(!level&&soon<.02)
+})
+
+test('a hit that falls while the mixer closes for a pause is heard after it',async t=>{
+  // The bus goes down at once, and the reel stops a little later.
+  const {ctx,audio,wait}=game(t)
+  audio.volumes(1,0);audio.unlock()
+  for(const hit of hits.filter(hit=>hit>5&&hit<28))for(const early of [.03,.06,.09]){
+    const second=i=>hit-early+(i-40)*.025
+    audio.leave();audio.pause(false)
+    await wait(41,i=>audio.theme('doomrise',place(second(i))))
+    audio.pause(true);await wait(40)
+    const back=ctx.currentTime;audio.pause(false)
+    await wait(40,i=>audio.theme('doomrise',place(second(41+i))))
+    const times=struck({sources:ctx.sources.filter(s=>s.buffer?.name?.startsWith('doom/')).map(s=>({...s,buffer:{name:s.buffer.name.slice(5)}}))}).filter(([h,when])=>h===hit&&when>back).map(([,when])=>when-back)
+    assert.ok(times.length===1&&Math.abs(times[0]-early)<.06,`${hit}, a pause ${early} s before it: ${times}`)
+    ctx.sources.length=0
+  }
 })
 
 test('without its reels the story has its coded score, and the next ride asks once more',async t=>{

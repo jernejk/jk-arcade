@@ -900,6 +900,11 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     }
   }
 
+  // Nobody hears the recorded score any more, though it goes on until silenceAt.
+  function fades() {
+    current?.film?.fade()
+    pending?.film?.fade()
+  }
   function hold(song) {
     if (song?.schedule) song.held = true
     if (song?.voice) stopFestival(song)
@@ -1031,6 +1036,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     chase(sfxBus.gain, sfx, now, .017)
     if (!music) {
       silenceAt = now + .085
+      fades()
       wake()
     }
     if (sfx) sounds?.load(ctx)
@@ -1097,6 +1103,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (rings) current.film.finale()
     if (paused) {
       silenceAt = now + (rings ? 10 : .085)
+      if (!rings) fades()
       stopEngine()
       wake()
     }
