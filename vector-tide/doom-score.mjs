@@ -169,6 +169,24 @@ const cues={
   tone('blade',430,126,.19,.095);
   tone('glass',1481,1352,.44,.08,.07);
  },
+ // The engines of the town cough and go out, one sooner after the other, and the big one runs down.
+ enginesOut({tone,sweep}){
+  for(const [i,at] of [0,.36,.63,.83,.97].entries()){sweep(980-i*130,210,.1,.15,.004,at);tone('bass',94-i*7,58,.11,.11,at,.004,.06);}
+  tone('bass',118,29,.95,.17,1.02,.03,.2);sweep(620,90,.95,.09,.03,1.02);
+ },
+ // It falls: nothing but air, and stones that come loose.
+ townFalls({tone,sweep}){
+  sweep(170,980,2.1,.2,1.9);tone('bass',57,41,2.1,.08,0,1.4,.05);
+  for(let i=0;i<7;i++)sweep(2600-i*190,1300,.03,.035+.01*i,.003,.5+i*.23);
+ },
+ // The blow, the second edge that comes down, and what breaks loose after it.
+ townLands({tone,sweep}){
+  tone('sine',86,23,1.7,.36,0,.004,.7);sweep(1700,64,2.1,.36,.006);sweep(3600,420,.42,.17,.01,.07);
+  tone('sine',61,25,.9,.2,.31,.006,.4);
+  for(let i=0;i<8;i++)sweep(1900-i*130,500,.07,.075-.008*i,.004,.62+i*i*.05+i*.14);
+ },
+ // The front of the dust comes by.
+ dustWave({sweep}){sweep(230,1700,1.05,.16,.95);sweep(1700,320,1.6,.13,.05,1.05);},
  clash({tone,sweep}){
   tone('brass',122,43,.54,.18);
   sweep(5300,460,.69,.39,.019);

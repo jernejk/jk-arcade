@@ -4,6 +4,9 @@ export const doomMarks={arrival:.023,portal:.092,sokovia:.207,warning:.305,
  airport:.392,wakanda:.511,thanos:.606,snap:.626,slab:.698,van:.765,aftermath:.815,scott:.911,end:.983};
 const m=doomMarks;
 export const hydraAt=.166;
+// The town that went up comes down again. Where the road is when the picture goes back to it, when its engines begin to
+// go out, when the last one has died, when it is in its hole again, and when the dust gives the road back.
+export const fall={cut:.30806,out:.3087,dead:.3157,land:.332,back:.34577};
 export const doomRoute=['doom','Highway to Doom','Scenic · Lap 1',
  'Fly from the Battle of New York to the Snap and the first spark of Endgame',
  '100d21 554672 eea77d 2b2a46 142837 8fead8',[
@@ -23,7 +26,8 @@ export const doomChapters=[
  [m.portal,.055,'The sky opens','Something is coming through the breach.'],
  [m.sokovia,.152,'A city rises','Sokovia · Strucker’s shield breaks, exposing the scepter. Later Ultron lifts the city.'],
  [m.warning,.268,'Tony’s warning','Flashback · Before Sokovia rose, Tony feared a future where his friends had fallen.'],
- [m.airport,.332,'The airport divide','Leipzig · The team takes sides.'],
+ [fall.land,fall.cut,'The city falls','Everybody is off it. Its engines go out, one after the other.'],
+ [m.airport,fall.back,'The airport divide','Leipzig · The team takes sides.'],
  [m.wakanda,.446,'Wakanda','The shield closes over the valley. The guard forms up as the first ships land.'],
  [m.thanos,.589,'Thanos','The last stone is in place.'],
  [m.snap,.617,'The Snap','Half of all life vanishes.'],
@@ -59,6 +63,7 @@ const takes=[
  [.068,.095,m.portal,[0,6.2,111],[1,16,91],[0,62,10],57,89],
  [.148,.187,hydraAt,[-36,23,92],[-48,14,47],[-53,15,4],38,76],
  [.187,.219,m.sokovia,[4,12,228],[-9,38,118],[-90,30,0],47,82],
+ // The picture leaves it at fall.cut, before the end of this move.
  [.285,.32,m.warning,[0,22,97],[4,26,85],[43,30,1],54,79],
  // From the left edge of the road: the people behind the fire engine come into the picture.
  [.363,.401,m.airport,[-6.5,9.6,129],[-8.5,5.2,84],[0,23,0],43,98],
@@ -68,6 +73,9 @@ const takes=[
 
  [.891,.928,m.scott,[-3,10,56],[11,9,40],[39,9,0],34,76]
 ];
+// From the rocks on the other side of the road, where the town hangs before the red sun. When it falls, the sun comes out.
+const lookout=[fall.cut,fall.back,m.sokovia,[90,39.5,23],[86,37,25],[-90,33,0],55,88];
+const takeAt=p=>p>=fall.cut&&p<fall.back?lookout:takes.find(([a,b])=>p>=a&&p<b);
 
 function compose(course,take,p){
  const [a,b,at,eye,end,look,fov,portraitFov]=take;
@@ -78,7 +86,8 @@ function compose(course,take,p){
  let target=look;
  // Start among the people in the street, and go up with their eyes to the hole.
  if(at===m.portal)target=[look[0],look[1]-24*(1-ramp(p,.0735,.09)),look[2]];
- if(at===m.sokovia)target=[-90,-7+67*ramp(p,.182,.214),0];
+ if(take===lookout)target=[look[0],look[1]+42*(1-ramp(p,.3165,.3326)),look[2]];
+ else if(at===m.sokovia)target=[-90,-7+67*ramp(p,.182,.214),0];
  if(at===hydraAt){
   const arc=ramp(p,.148,.162),vault=ramp(p,.162,.174);
   target=[-42-13*arc+2*vault,19-8*vault,12-3*vault];
@@ -96,9 +105,15 @@ function compose(course,take,p){
  return {t:clamp((p-a)/(b-a)),eye:offset(eye),end:offset(end),look:offset(target),fov,portraitFov,...tall};
 }
 export function doomHeroShot(course,s,motion=true){
- const p=s/course.length,take=takes.find(([a,b])=>p>=a&&p<b);
+ const p=s/course.length,take=takeAt(p);
  if(!take)return null;
  const shot=compose(course,take,p);
+ if(take===lookout&&motion&&p>=fall.land){
+  // The ground shakes when it lands. Reduced motion holds the lens still.
+  const u=(p-fall.land)*161,k=Math.exp(-2.4*u),jolt=[1.7*Math.sin(19*u+1.2),3.2*Math.cos(27*u),0];
+  shot.look=shot.look.map((x,i)=>x+k*jolt[i]);
+  shot.fov-=2.4*k;shot.portraitFov-=3.2*k;
+ }
  if(take[2]===defense){
   const lift=11*ramp(p,.554,.572)*(1-ramp(p,.574,.586));
   shot.eye[1]+=lift;shot.end[1]+=lift;
@@ -133,13 +148,13 @@ export function doomHeroShot(course,s,motion=true){
   fov:lens+(city.fov-lens)*pan,portraitFov:narrow+(city.portraitFov-narrow)*pan};
 }
 export function doomViews(base){
- const previews=[.024,.076,.21,.307,.389,.505,.616,.623,.676,.753,.802,.917,.969];
+ const previews=[.024,.076,.21,.307,.327,.389,.505,.616,.623,.676,.753,.802,.917,.969];
  const slab=[.65,.7,m.slab,[3,28,70],[-6,27,49],[0,24,7],31,55];
  const doors=[.74,.765,m.van,[0,8,72],[0,9,55],[0,11,0],36,72];
  const exit=[.95,1,m.end,[3,8,95],[-5,12,57],[0,15,4],43,72];
  return doomChapters.map((s,i)=>{
   const preview=previews[i];
-  const take=takes.find(([a,b])=>preview>=a&&preview<b)??(i===8?slab:i===9?doors:i===10?junction(m.aftermath):exit);
+  const take=takeAt(preview)??(s.at===m.slab?slab:s.at===m.van?doors:s.at===m.aftermath?junction(m.aftermath):exit);
   return {...s,...compose(base,take,preview),preview};
  });
 }
@@ -242,7 +257,7 @@ export function doomBeat(s,length){
 // The light in the palm gathers for .29 s and pushes with the clash; the six stones wake one after the other (stoneWake
 // in doom-power.mjs) and are all lit when the fingers snap. The second snap, the ship that
 // slides before the sun and its six shots are those of doom-restoration.mjs.
-const accents=[[.063,'breach'],[.182,'uplift'],[.30,'fracture'],[.38519,'palm'],[.387,'clash'],[.426,'push'],
+const accents=[[.063,'breach'],[.182,'uplift'],[.30,'fracture'],[fall.out,'enginesOut'],[.3181,'townFalls'],[fall.land,'townLands'],[.3375,'dustWave'],[.38519,'palm'],[.387,'clash'],[.426,'push'],
  [.552,'canopy'],[m.thanos,'titanReveal'],[.614,'charge'],[.62185,'stones'],[m.snap,'finger'],[.678,'embers'],[.702,'rock'],[.715,'crack'],
  [.728,'rock'],[.744,'glint'],[.751,'latch'],[.754,'launch'],[.763,'air'],[.91,'turn'],[.92,'push'],[.939,'launch'],[.955,'leap'],[.969,'leap'],[.98,'through'],[1.004,'arrive'],
  [1.2337,'restore'],[1.2401,'shadow'],...[1.255,1.2571,1.2592,1.2613,1.2634,1.2655].map(at=>[at-.0004,'shell']),[1.277,'recognize']];

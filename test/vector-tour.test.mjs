@@ -140,6 +140,7 @@ test('story transitions briefly orient the viewer without labelling every shot',
  const cue=(title,progress)=>storyTransition({stop:{title},progress});
  assert.match(cue('Tony’s warning',0),/Flashback/);
  assert.equal(cue('Tony’s warning',.43),'');
+ assert.match(cue('The city falls',0),/Back at the city in the air/);
  assert.match(cue('Five years later',.15),/Back in New York/);
  assert.match(cue('A new hope',.1),/time heist/);
  assert.equal(cue('Wakanda',.1),'');

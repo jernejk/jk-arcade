@@ -1,5 +1,5 @@
 import {hydraFort} from './doom-hydra.mjs';
-import {doomMarks,hydraAt} from './route-doom.mjs';
+import {doomMarks,fall,hydraAt} from './route-doom.mjs';
 import {Section,sides,TAU,coats} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
@@ -32,6 +32,15 @@ const polar=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
 
 // How far the city has come out of the ground, 0 to 1.
 export const risen=p=>ease((p-doomMarks.sokovia+.025)/.032);
+// How it flies. It goes on climbing while nobody looks. Then its engines go out one after the other, those in front first.
+// So it sinks, tips over to that side, falls back into the hole that it came from, hits it with its edge and slams down.
+// y: metres above the road there. lean and roll: how far it tips. spent: how many of the engines are out, 0 to 1.
+export function flown(p){
+ const from=fall.out+.0055,drop=Math.min(1,Math.max(0,(p-from)/(fall.land-from))),s=(p-fall.land)*161;
+ const spent=Math.min(1,Math.max(0,(p-fall.out)/(fall.dead-fall.out))),high=-14+67*risen(p)+44*ease((p-.2225)/.08),slam=ease(s/.26);
+ const lean=.24*ease(drop/.94)*(1-.66*slam),roll=-.1*ease(drop)*(1-.6*slam),hop=s>0?1.7*Math.exp(-3.4*s)*Math.abs(Math.sin(5.2*s)):0;
+ return {y:high-(high+17)*drop**2.3+hop,lean,roll,turn:.09*risen(p)+.17*drop,drop,spent,slam};
+}
 // A peaked roof and its gable share the ridge. Window shapes are drawn
 // directly on the two street elevations: the front, and the side `out` that
 // looks at the road.
@@ -193,7 +202,8 @@ function sokovia(k,m){
    const nozzle=polar(39,a,-18);
    chunk.drum(ink,nozzle[0],-21,nozzle[2],3.6,3.9,10,7);
    chunk.drum(ice,nozzle[0],-22,nozzle[2],3,3.7,1.8,7);
-   ring.push({from:polar(39,a,-21.6),to:polar(41,a,-51-(i*11)%17),radius:3.1});
+   // Those in front go out first, and never two at once.
+   ring.push({from:polar(39,a,-21.6),to:polar(41,a,-51-(i*11)%17),radius:3.1,out:.3+.6*(.5-.5*Math.sin(a))+.09*((i*5)%7)/7});
   }
   // Small outcrops split away from the slower skirt of the city.
   const r=49+8*Math.sin(i*1.2),x=r*Math.cos(a),z=r*Math.sin(a);
@@ -228,6 +238,9 @@ function sokovia(k,m){
   chunk.drum(0x235457,u,0,w,2.55,0,6+i%8,5);
  }
  const city=k.actor(site,'Sokovia · a city torn from its foundations',0,-14,0,chunk);
+ city.rotation.order='YXZ';
+ // Its windows and lamps go dark with the engines.
+ const windows=city.children.find(o=>o.material.isMeshBasicMaterial),lamps=windows.material=windows.material.clone();
  const rock=k.actor(city,'Falling masonry',0,0,0,shards);
  // Sixteen small engines hold the rim. The big one in the middle reaches down
  // to the crater floor, where its plasma spreads out in a pool.
@@ -240,18 +253,23 @@ function sokovia(k,m){
  return (t,p)=>{
   // Nothing of it shows over the roofs of the first streets.
   city.visible=p>.06&&p<.446;
-  const lift=risen(p);
-  city.position.y=-14+67*lift;
-  city.rotation.y=.09*lift;
-  rock.position.y=-34*lift;
+  const lift=risen(p),{y,lean,roll,turn,drop,spent,slam}=flown(p);
+  city.position.y=y;
+  city.rotation.set(lean,turn,roll);
+  // The loose stones hang under it. When it falls, they are slower, and rain down after it.
+  rock.position.y=-34*lift+52*ease(drop/.8)-18*slam;
   rock.rotation.y=-.12*lift;
   // The engines light well before the town breaks free, then settle.
   const fire=city.visible?ease((p-m.sokovia+.034)/.014)*(1-.24*ease((p-m.sokovia)/.03)):0;
   const breath=1+.05*Math.sin(t*1.9)+.03*Math.sin(t*4.7);
-  rim.set(t,fire*breath);main.set(t,fire*breath);floor.set(t,fire*breath*(1-.35*lift));
+  // The big one is the last to go: it coughs, burns once more, and is out.
+  const last=1-.75*ease((spent-.62)/.08)+.55*ease((spent-.74)/.07)-.8*ease((spent-.86)/.14);
+  lamps.color.setScalar(1-.5*bump(spent,.46,.52,.62)-.93*ease((spent-.7)/.3));
+  rim.set(t,fire*breath,spent);main.set(t,fire*breath*last);floor.set(t,fire*breath*(1-.35*lift)*last*(1-.4*spent));
   under.position.set(0,city.position.y-47,0).applyMatrix4(site.matrixWorld);
   below.position.set(0,-43,0).applyMatrix4(site.matrixWorld);
-  under.power=2.3*fire*breath;below.power=1.7*fire*breath;
+  const left=(1-.7*spent)*last;
+  under.power=2.3*fire*breath*left;below.power=1.7*fire*breath*left;
  };
 }
 

@@ -208,6 +208,22 @@ export function airs(parent,course,{seed=5,name=parent.name,warp=null}={}){
    ring(p,s,n,6*Math.sqrt(size),1.3*size,4.4*size,2.1,rgb,dense);
    for(let i=0;i<chips;i++){const a=next()*TAU,v=(3+6*next())*Math.sqrt(size);add(glow,p.x,p.y+.3,p.z,s,cos(a)*v,(5+6*next())*Math.sqrt(size),sin(a)*v,.9+.6*next(),.16*size,.12*size,17,rgb.map(c=>c*.34),7)}
   },
+  // The front of a blast. It sets out from a circle round `where`, between two directions, and slows down as it goes.
+  wave(where,at,{reach=20,n=20,speed=60,drag=.6,size=5,last=24,life=3,rgb=tones.stone,dense=.8,lift=.1,from=0,to=TAU,late=0}={}){
+   const p=spot(where),s=when(at)+late;
+   for(let i=0;i<n;i++){
+    const a=from+(to-from)*(i+.5+spread(.45))/n,v=speed*(.84+.28*next());
+    add(dust,p.x+cos(a)*reach,p.y+size*.5*next(),p.z+sin(a)*reach,s+.1*next(),cos(a)*v,v*lift*(.4+next()),sin(a)*v,life*(.8+.4*next()),size*(.7+.6*next()),last*(.7+.6*next()),-drag,rgb,dense);
+   }
+  },
+  // And what goes straight up.
+  plume(where,at,{wide=8,n=10,speed=40,drag=.7,size=5,last=20,life=4,rgb=tones.stone,dense=.8,late=0}={}){
+   const p=spot(where),s=when(at)+late;
+   for(let i=0;i<n;i++){
+    const a=next()*TAU,r=wide*Math.sqrt(next()),v=speed*(.35+.75*(i+next())/n);
+    add(dust,p.x+cos(a)*r,p.y,p.z+sin(a)*r,s+.16*next(),cos(a)*r*.22,v,sin(a)*r*.22,life*(.75+.4*next()),size*(.7+.6*next()),last*(.7+.6*next()),-drag,rgb,dense);
+   }
+  },
   puff(where,at,{size=1,n=4,rgb=tones.stone,dense=.7,rise=1.4,life=2,late=0,wide=1}={}){
    const p=spot(where),s=when(at)+late;
    for(let i=0;i<n;i++)add(dust,p.x+spread(wide*size),p.y+next()*size,p.z+spread(wide*size),s+.12*next(),spread(1.6)*size,rise*(.5+next())*size,spread(1.6)*size,life*(.7+.6*next()),.8*size,3.2*size,-.9,rgb,dense);

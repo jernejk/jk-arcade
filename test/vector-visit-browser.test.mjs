@@ -184,7 +184,7 @@ test('warm upgrade retains existing saves and runs the story and the public moon
  await button('storystops').waitFor()
  assert.equal(p.url(),base+'#story-doom','an old invitation opens the public address')
  await tap('storystops')
- await tap('landmark-6')
+ await tap('landmark-7')
  await tap('storystart')
  await p.locator('#guide').waitFor()
  assert.equal(await p.locator('#district').textContent(),'Thanos')

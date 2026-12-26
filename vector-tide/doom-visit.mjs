@@ -3,7 +3,7 @@ import {doomDetour} from './doom-detour.mjs';
 import {drive,steering,rumble} from './doom-drive.mjs';
 import {soundtrack} from './doom-score.mjs';
 import {track,buildCourse} from './tracks.mjs';
-import {doomRoute,doomViews,doomReveals,doomBeat,doomMarks,doomHeroShot,travelCamera,grades,storyCues} from './route-doom.mjs';
+import {doomRoute,doomViews,doomReveals,doomBeat,doomMarks,doomHeroShot,fall,travelCamera,grades,storyCues} from './route-doom.mjs';
 import {highwayToDoom} from './world-doom.mjs';
 import {lap2Views,lap2Shot,detourCamera} from './doom-lap2.mjs';
 import {endgameViews,endgameShot,endgameBeat,endgameCues,endgamePace} from './doom-endgame.mjs';
@@ -62,7 +62,7 @@ function storyCamera(camera,course,pilot,reveals){
 // Coming out of a landmark shot, start high behind the ship and settle on
 // to it. The eye gets a second to find the road again instead of landing in
 // a finished chase shot. Takes that end under a roof or a ring keep the cut.
-const rejoins=[.033,.219,.32,.401,.638,1.269,1.329,1.381,1.493,1.606,1.674,1.951,2.063,2.184,2.319,2.538,2.748];
+const rejoins=[.033,.219,fall.back,.401,.638,1.269,1.329,1.381,1.493,1.606,1.674,1.951,2.063,2.184,2.319,2.538,2.748];
 function rejoin(camera,p){
  const at=rejoins.findLast(at=>p>=at),u=at===undefined?1:(p-at)/.0085;
  if(u>=1)return;

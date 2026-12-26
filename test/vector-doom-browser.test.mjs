@@ -135,7 +135,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.match(await p.locator('#menu').textContent(),/LAP 3/)
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before)
   const [accents,coded,begun,reels]=await p.evaluate(()=>[accents,coded,begun,reels]);
-  assert.deepEqual(accents.map(([key])=>key),['breach','uplift','fracture','palm','clash','push','canopy','titanReveal','charge','stones','finger','embers',
+  assert.deepEqual(accents.map(([key])=>key),['breach','uplift','fracture','enginesOut','townFalls','townLands','dustWave','palm','clash','push','canopy','titanReveal','charge','stones','finger','embers',
    'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','restore','shadow',...Array(6).fill('shell'),'recognize',
    'rally','axe','guard','pass','pass','pass','ram','spin','mjolnir','blow','strike','strike','crush','gems','ironsnap','roots','branch','crust','break','edict','ascend','crown','drawn','grip']);
   // All of them have a file. Of every one a take of its own begins, once, or two that belong together. Only this ride is so
@@ -232,7 +232,7 @@ test('Doom Director keeps the rendered Thanos shot moving with Reduce Motion',
   // Safari's OS-level motion preference used to turn a seven-second hero take into one pose.
   await p.goto(base+invitation);
   await p.locator('[data-action=storystops]').tap();
-  await p.locator('[data-action=landmark-6]').tap();
+  await p.locator('[data-action=landmark-7]').tap();
   await p.evaluate(async()=>{
    const {Visuals}=await import('./render.mjs');
    const draw=Visuals.prototype.draw;

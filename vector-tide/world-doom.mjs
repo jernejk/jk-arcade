@@ -5,7 +5,7 @@ import {lap2Scene} from './doom-lap2.mjs';
 import {Color,Vector3,PointLight} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {forms,point,v} from './moon-forms.mjs';
-import {doomMarks as m,ramp} from './route-doom.mjs';
+import {doomMarks as m,fall,ramp} from './route-doom.mjs';
 import {thanos,suspendedSlab} from './doom-characters.mjs';
 import {manhattan} from './doom-manhattan.mjs';
 import {ascent} from './doom-ascent.mjs';
@@ -30,7 +30,9 @@ const grades=[
  [.18,0x261d49,0xff9a73,0xffdc90,0xb07672,0xffdfbf,0xffdae9,1],
  [.25,0x1e173b,0xf09581,0xffd881,0x85616f,0xffdec4,0xffcfdb,1],
  [.285,0x160e26,0x9c3655,0xff6935,0x54334e,0xffad86,0xe1c6f2,.85],
- [.315,0x160e26,0x9c3655,0xff6935,0x54334e,0xffad86,0xe1c6f2,.85],
+ // It stays red until the town is down. Then there is only its dust.
+ [.331,0x160e26,0x9c3655,0xff6935,0x54334e,0xffad86,0xe1c6f2,.85],
+ [.339,0x23283a,0x8d8791,0xd9c9b8,0x6f6c78,0xf0dcc8,0xc9cfde,.82],
  [.36,0x284471,0xffc7a1,0xffebbb,0x8e90a6,0xffedce,0xe1f2ff,1.09],
  [.433,0x244368,0xfcb480,0xffedbb,0x827e9f,0xffe5bb,0xf4eaff,1.08],
  [.49,0x18284d,0xffae64,0xffe1a4,0x496483,0xffdf99,0xacfff8,1.12],
@@ -104,7 +106,7 @@ function atmosphere({sky,scene,course,group},glim){
   // The old guide, practicals and mine dimmer finish with their lap.
   if(heist)p=1;
   const fade=ramp(p,.626,.632)*(1-ramp(p,.89,.926));
-  sky.dark.value=heist?.9*ramp(absolute,1,1.042):1-ramp(p,.321,.364)+ramp(p,.45,.515)-ramp(p,.899,.939);
+  sky.dark.value=heist?.9*ramp(absolute,1,1.042):1-ramp(p,.332,.3455)+ramp(p,.45,.515)-ramp(p,.899,.939);
   const f=course.point(heist?absolute:p);
   key.copy(f.forward).negate().applyAxisAngle(axis,-.65);key.y=.96;
   sun.position.copy(key);sun.intensity=2.23*power;fill.intensity=1.94*power;
@@ -234,7 +236,8 @@ export function highwayToDoom(context,spoilers=false){
  const branchLayer=rootKit.node(context.group,0,0,0,'Heist timeline scenery'),
   heist={...context,group:branchLayer},branchKit=forms(heist);
  const branchTones=[0x101e2a,0x4f877c,0x9fe7b5,0x314555].map(c=>new Color(c));
- const gateLight=new Color(0xf0cba8),sea=context.sky?.seaColor?.value,seaHome=sea?.clone();
+ const dimSun=new Color(0x8b7f7b).multiplyScalar(1.02);
+ const gateLight=new Color(0xf0cba8),dustLight=new Color(0x8b7f7b),sea=context.sky?.seaColor?.value,seaHome=sea?.clone();
  const skies=context.sky&&['topColor','midColor','sunColor','haze'].map(id=>context.sky[id].value);
  const lapse=lap2Scene(branchKit,{...heist,memorial}),battle=endgameScene(branchKit,heist),doom=lap3Scene(rootKit,{...context,memorial,spoilers}),laterPlaces=secondLapPlaces(heist);
  // The battlefield has a ground of its own. It buries the terraces that used to
@@ -283,6 +286,16 @@ export function highwayToDoom(context,spoilers=false){
    for(const color of skies)color.lerp(gateLight,veil);
    context.scene.fog.color.copy(skies[3]);
    context.scene.fog.density+=.013*ramp(absolute,.992,1)*(1-ramp(absolute,1,1.018))+.024*veil;
+  }
+  // The dust of the town that came down rolls over the lens. Behind it the road is there again, years later.
+  // It thins out fast at first, so that the two who wait there come out of it as shadows, and slowly at the end.
+  const dust=absolute<1&&p<.3625?ramp(p,.3388,.3452)*(1-Math.min(1,Math.max(0,p-fall.back)/(.3625-fall.back)))**2.2:0;
+  if(skies&&dust){
+   // The disc of the sun is brighter than its colour, and has to go under with the rest.
+   for(const [i,color] of skies.entries())color.lerp(i===2?dimSun:dustLight,i===2?Math.min(1,1.5*dust):dust);
+   sea?.lerp(dustLight,dust);
+   context.scene.fog.color.copy(skies[3]);
+   context.scene.fog.density+=.02*dust+.075*dust**4;
   }
   if(skies&&absolute>=1.962&&absolute<2){
    const mix=ramp(absolute,1.962,2);

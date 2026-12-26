@@ -94,6 +94,8 @@ const cool={...night,wet:.5,pools:.5,exposure:1.24,contrast:1.18,low:[.86,.95,1.
 const dusty={...night,heat:1.7,wet:.05,pools:0,haze:2,glare:1.2,shafts:.6,sun:.45,shade:.85,road:[1.8,1.55,1.3],
  exposure:1.36,contrast:1.16,colour:1.06,low:[1.1,.94,.92],light:[1.12,1,.84]};
 const warned={...dusty,contrast:1.24,edge:.6,low:[1.1,.89,.97]};
+// A town has come down. The sun is a pale disc behind its dust, and nothing mirrors.
+const settling={...dusty,high:43.4,wet:0,shafts:.15,glare:.8,haze:2.4,contact:.3,exposure:1.22,contrast:1.08,colour:.9,edge:.42,low:[1,.96,.98],light:[1.06,1,.93]};
 const clear={...day,colour:1.09};
 const gold={...day,colour:1.16,glare:1,low:[.92,.95,1.1],light:[1.06,1.01,.92]};
 const drained={...night,wet:.3,haze:1.4,exposure:1.2,contrast:1.05,colour:.72,edge:.55,low:[.93,.97,1.08],light:[1,1,1]};
@@ -107,10 +109,10 @@ const throne={...night,heat:2.3,spill:.34,wet:.7,pools:.05,haze:1.3,glare:.9,sha
  low:[.82,1.05,.95],light:[1.05,1.03,.9]};
 export const chapters=[
  [0,cool],[.13,cool],
- // Two battles and the warning between them.
- [.165,dusty],[.25,dusty],[.29,warned],[.32,warned],
+ // Two battles and the warning between them. The red stays until the town has come down.
+ [.165,dusty],[.25,dusty],[.29,warned],[.3315,warned],[.339,settling],[.347,settling],
  // A wide airfield in clear morning light, then a green valley.
- [.365,clear],[.44,clear],[.49,gold],[.57,{...dusty,colour:1.1,wet:.2}],
+ [.368,clear],[.44,clear],[.49,gold],[.57,{...dusty,colour:1.1,wet:.2}],
  [.6,{...dusty,contrast:1.26,edge:.55}],[.625,{...dusty,contrast:1.26,edge:.55}],
  // Half of the world is gone, and most of the colour with it. Then the lamps are lit
  // again, one by one, and some of it comes back.

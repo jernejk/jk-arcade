@@ -125,6 +125,7 @@ const finishes={
 // follow distance, so chapter jumps and paused playback show the right cue.
 const storyCues={
  'Tony’s warning':'Flashback · A future Tony fears',
+ 'The city falls':'Back at the city in the air',
  'The airport divide':'Years later · The team turns on itself',
  'Cavern of Despair':'After the Snap · Beneath Wakanda',
  'Five years later':'Back in New York · Half the city is gone',

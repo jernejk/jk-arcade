@@ -1,4 +1,4 @@
-// The hill towns, story distance .108 to .325.
+// The hill towns, story distance .108 to .325, and once more behind the town that comes down.
 //
 // The people of the valley have come up to the castle with their lamps to see its shield
 // break. Then the ground opens under the town next door, and it goes up. A ropeway still
@@ -8,7 +8,7 @@
 // family there flies its own kite for those in the air, until the sky opens and pulls.
 import * as T from './three.mjs';
 import {TAU} from './city-geometry.mjs';
-import {doomMarks,hydraAt} from './route-doom.mjs';
+import {doomMarks,fall,hydraAt} from './route-doom.mjs';
 import {risen} from './doom-ascent.mjs';
 import {dress,lapTime,place,ramp,seat,wear} from './place-kit.mjs';
 import {bearing,ground,site,toward} from './place-road.mjs';
@@ -46,7 +46,7 @@ function steps(s,a,b,wide=2.6,n=9){
 const lantern=(s,x,y,z,h=5.4)=>{s.stick(ink,[x,y,z],[x,y+h,z],.3);s.drum(glow,x,y+h-.1,z,.52,.36,1.1,5)};
 
 export function theHills(context){
- const town=place(context,'The hill towns',{from:.094,to:.326,seed:29,wind:[1.2,.3,.5]}),{pen,air,course}=town;
+ const town=place(context,'The hill towns',{from:.094,to:fall.back,seed:29,wind:[1.2,.3,.5]}),{pen,air,course}=town;
  const one=new T.Vector3(1,1,1),V=(m,x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(m);
 
  // --- .148 to .187: the castle --------------------------------------------------------------------

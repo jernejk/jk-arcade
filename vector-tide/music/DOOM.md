@@ -12,8 +12,8 @@ then it comes all at once.
 | File | From | What happens |
 | --- | ---: | --- |
 | `01.mp3` | 0:00 | The heroes gather, low strings and one horn. The sky holds its breath and tears open. |
-| `02.mp3` | 0:29 | A town rises into the clouds, a warning, and it breaks. |
-| `03.mp3` | 0:53 | Two halves of one team run at each other. A lament on a falling bass. |
+| `02.mp3` | 0:29 | A town rises into the clouds, a warning, and it breaks. The town once more: its chord slides down with its engines, and goes out. |
+| `03.mp3` | 0:52 | Silence. It falls, and from the blow on the tone is another one: a bell, a sigh, one bow that taps. Two halves of one team run at each other. |
 | `04.mp3` | 1:11 | Drums of the valley, the titan, one blow. Then no music at all, and a snap of the fingers. |
 | `05.mp3` | 1:42 | What is left: a cello, and a cave without music. |
 | `06.mp3` | 2:00 | A van door, five years later, a city at night. |
@@ -37,7 +37,7 @@ music. The whole is mixed to −16 LUFS with peaks below −1.6 dBTP.
 ## How it stays with the picture
 
 The road gives the beat. [doom-reels-map.mjs](../doom-reels-map.mjs) knows the second of the score for every place on the road,
-705 beats, 122 hits and the thirteen places where everything holds its breath. [doom-reels.mjs](../doom-reels.mjs) conducts:
+706 beats, 121 hits and the fourteen places where everything holds its breath. [doom-reels.mjs](../doom-reels.mjs) conducts:
 
 - Whoever only steers rides on the clock the score was written to and hears it exactly as it was recorded.
 - Whoever brakes, hurries or misses a launch strip gets an orchestra that plays slower or faster, at the same pitch. It goes on in

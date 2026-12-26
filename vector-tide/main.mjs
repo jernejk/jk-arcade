@@ -571,7 +571,7 @@ function updateShow(time){
 function more(){
  const entry=(key,name,detail,active)=>btn(key,'<strong>'+name+'</strong><small>'+detail+'</small>','format '+selected(active));
  overlay('more','Race modes',`
- ${entry('stories','Stories','Highway to Doom. Three Scenic laps with their own score and 31 chapters.')}
+ ${entry('stories','Stories','Highway to Doom. Three Scenic laps with their own score and 32 chapters.')}
  ${entry('festival','Light Relay','Fly through 15 light gates or watch the three-city festival.')}
  ${entry('coast','Coast Cup',itineraries[8]+'.',mode===1&&groupOf(opt.track)===8)}
  ${entry('melbourne','Last Tram','Race past the Flinders Street clocks and dive through the MCG.',mode===0&&opt.track===18)}

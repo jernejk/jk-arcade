@@ -1,4 +1,74 @@
 {
+ "engines-fail.mp3": {
+  "about": "the engines of a town in the air cough and go out",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story4/engines-die-3-r.wav",
+    "sha256": "479b6dc294b8fbfebeb5f6413362e310e9d803e74fcee8c88b824e3e920561e8",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "48651f5adb496c6d3d0df2b9f5fcf97b2cf3dc10385a369a053be2a3ecb7e27c"
+ },
+ "town-falls.mp3": {
+  "about": "a town falls out of the sky",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story4/town-drops-1.wav",
+    "sha256": "f08efceba9d1293acb252d8409200da92030b90a0e681ec75e185ec3144438d5",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "a9690b07d00c3c8786a20752f9528cc64fd0e655887e90a6206437c4d8be3875"
+ },
+ "town-lands.mp3": {
+  "about": "a whole town hits the ground, and its walls come down",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story4/town-lands-5-r.wav",
+    "sha256": "bb7ed2c58154f6c6a3f203f97f54b3be7b3687a2ec99c67c7e3410ba35880133",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story2/giant-blow-1.wav",
+    "sha256": "6b2cee17a367cf2374662af5cc071e3c3fbc0530a909a8dedf076e2a78d75d10",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story2/world-splits-2.wav",
+    "sha256": "cc99796e74345b5f1b9a4dfe1ff0bd1f3911a233867bbf2c030871e648b4df40",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "fa727e06ebda01c4edbc29dcdf2f78cc586b85379bfcf4d32f42391bc2ac4d53"
+ },
+ "dust-rolls.mp3": {
+  "about": "a wall of dust rolls over us",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story4/dust-wave-4.wav",
+    "sha256": "b3e1b8479688f5d4ba2e94fa03fd110b48b2fe31531da7dbafbaf29575db61dd",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story4/dust-wave-1.wav",
+    "sha256": "a6da64853af9e2db38f8f76e7d2a9ae2257516cd58bc4e0449f4c1b2ef00d264",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "28471b0384f80315a30880d62086523a5c8539106734b2642de9ebbe5589b91f"
+ },
  "sky-tears.mp3": {
   "about": "the sky tears open over a city",
   "layers": [

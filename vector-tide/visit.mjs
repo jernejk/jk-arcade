@@ -2,7 +2,7 @@
 // loads when it is opened, so the racing game never waits for its art.
 export const stories=Object.freeze([
  Object.freeze({id:'doom',name:'Highway to Doom',region:'Unofficial fan tribute · 3 laps',
-  detail:'A time heist, a fractured future and 31 chapters. Sit back, or drag to steer.',
+  detail:'A time heist, a fractured future and 32 chapters. Sit back, or drag to steer.',
   poster:'./story-doom.jpg',
   sketch:Object.freeze({href:'../highway-to-doom/',label:'Play the original Lap One sketch'}),
   load:async()=>(await import('./doom-visit.mjs')).createDoomVisit()})

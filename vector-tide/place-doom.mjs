@@ -4,6 +4,7 @@
 import {theAvenue} from './place-avenue.mjs';
 import {theRiver} from './place-river.mjs';
 import {theHills} from './place-hills.mjs';
+import {theLookout} from './place-fall.mjs';
 import {theAirfield} from './place-airfield.mjs';
 import {quietCity} from './place-quiet.mjs';
 import {loosePages} from './place-whirls.mjs';
@@ -19,5 +20,5 @@ function lap(name,context,...places){
  everybody.close();
  return (t,p)=>{everybody.open(t,p);for(const place of list)place(t,p);everybody.shut()};
 }
-export const firstLapPlaces=context=>lap('First lap',context,theAvenue,theRiver,theHills,theAirfield,theCanary,quietCity,loosePages,slipNine);
+export const firstLapPlaces=context=>lap('First lap',context,theAvenue,theRiver,theHills,theLookout,theAirfield,theCanary,quietCity,loosePages,slipNine);
 export const secondLapPlaces=context=>lap('Second lap',context,clockmakersRow,nightFerries,theReturn,theMuster);
