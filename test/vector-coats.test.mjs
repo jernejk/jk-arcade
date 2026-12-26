@@ -161,6 +161,25 @@ test('a face with a coat knows how far its edges are and how the surface goes on
   const ball=new T.SphereGeometry(1,8,6);edges(ball,true);assert.ok(ball.attributes.coatEdge.array.every(v=>v===0))
 })
 
+test('edges: a corner shared with another face, many faces on one edge, and two triangles that bend',()=>{
+  const shape=(points,index)=>{const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));if(index)g.setIndex(index);return g}
+  const folds=g=>[...g.attributes.coatEdge.array].map(v=>v&255)
+  const quad=[[0,0,0],[4,0,0],[4,4,0],[0,4,0]]
+  // A corner a face uses once must be used once in all: here the next face takes corner 1 too.
+  const shared=shape([...quad,[4,0,4],[8,0,0],[8,0,4]],[0,1,2,0,2,3,1,4,5,4,6,5])
+  assert.equal(edges(shared,true),0);assert.ok(folds(shared).every(v=>v===0))
+  // Four faces on the same spot: every edge is shared by many, so it stays open, never folded back.
+  const four=shape([...quad,...quad,...quad,...quad],[0,1,2,0,2,3,4,5,6,4,6,7,8,9,10,8,10,11,12,13,14,12,14,15])
+  assert.equal(edges(four,true),4);assert.ok(folds(four).every(v=>v===128+38),folds(four).join(' '))
+  // Two triangles at a right angle are two faces with a right angle between them, not one face.
+  const bent=shape([quad[0],quad[1],quad[2],quad[0],quad[2],[0,0,4]])
+  assert.equal(edges(bent,true),2)
+  assert.ok(folds(bent).some(v=>v===64||v===192),folds(bent).join(' '))
+  // In one plane they stay one face, with or without an index.
+  const flat=shape([quad[0],quad[1],quad[2],quad[0],quad[2],quad[3]]);assert.equal(edges(flat,true),1)
+  const box=new T.BoxGeometry(2,4,6);assert.equal(edges(box,true),6)
+})
+
 // The whole Doom ride, built and batched as the game does.
 function assembled(spoilers){
   const pen=new Proxy({},{get:()=>()=>({addColorStop(){}}),set:()=>true})
