@@ -98,6 +98,11 @@ test('a coat survives the world batch, place-bind, a crowd, a pour and the chips
   const counts={}
   group.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial&&o.material.vertexColors)for(const [k,n] of Object.entries(tally(o.geometry.attributes.color)))counts[k]=(counts[k]??0)+n})
   assert.equal(counts.bronze,24,JSON.stringify(counts));assert.equal(counts.gold,24);assert.equal(counts.none,24)
+  // A white material with corner colours and a coat of its own: the coat goes on every corner.
+  const own=new T.Group(),white=new T.MeshLambertMaterial({vertexColors:true});white.userData.coat=coatId('steel')
+  const bare=new Section();bare.block(0xabcdef,0,0,0,1,1,1);own.add(meshOf(bare,white))
+  batch(own)
+  assert.deepEqual(tally(own.children[0].geometry.attributes.color),{steel:24})
   // place-bind: moving parts, one of them tinted, become one body.
   const scene=new T.Scene(),root=new T.Group();root.userData.dynamic=true;scene.add(root)
   const a=meshOf(s,new T.MeshLambertMaterial({vertexColors:true,color:0xa0a0a0})),b=meshOf(s)
