@@ -347,7 +347,7 @@ vec3 coatPaint(vec3 paint){
  }else if(coatKind==3.||coatKind==11.||coatKind==4.){
   // Gold the brightest and the clearest mirror, brass a little less, bronze dull.
   float g=coatKind==3.?1.:coatKind==11.?.7:.5;
-  coatMetal=.45+.33*g;coatTint=coatHue*(.42+.66*g)*(.55+.45*top);coatTight=mix(18.,80.,g);coatSpec=mix(.3,2.1,g*g);coatGlint=mix(coatHue,vec3(1.),.45);
+  coatMetal=.45+.33*g;coatTint=coatHue*(.42+.66*g)*(.55+.45*top);coatTight=mix(18.,80.,g);coatSpec=mix(.3,2.1,g*g);coatGlint=mix(coatHue,vec3(1.),.25);
   if(coatKind==4.)paint*=.92;
  }else if(coatKind==5.){
   // Lacquer: the colour stays whole under a clear coat.
@@ -369,7 +369,10 @@ vec3 coatShine(vec3 normal,vec3 toEye,vec3 n,vec3 v){
  float f=pow(1.-clamp(dot(n,v),0.,1.),5.);
  // Steel and iron show the sky in grey, gold in its own colour.
  if(coatKind<2.5)sky=mix(sky,vec3(dot(sky,vec3(.3,.5,.2))),.55);
- vec3 sum=coatMetal*mix(coatTint,vec3(1.2),f)*sky+coatClear*(.07+.75*f)*sky;
+ // At a flat angle steel goes white; gold, brass and bronze keep their own colour there,
+ // so a thin finger or a rim stays rich instead of going pale.
+ vec3 edge=coatKind<2.5||coatKind==5.?vec3(1.2):mix(vec3(1.2),coatHue*1.1,.65);
+ vec3 sum=coatMetal*mix(coatTint,edge,f)*sky+coatClear*(.07+.75*f)*sky;
  // Worked metal is never a perfect mirror: it keeps most of the broad light of the sun
  // in its own colour, so that it is no darker in daylight than its paint was.
  #if NUM_DIR_LIGHTS > 0
@@ -381,7 +384,10 @@ vec3 coatShine(vec3 normal,vec3 toEye,vec3 n,vec3 v){
  // whichever way the sun stands, and it is as bright as the sky's light.
  #if NUM_HEMI_LIGHTS > 0
   float z=max(dot(n,normalize(vec3(0.,1.,0.)+v)),0.);
-  sum+=hemisphereLights[0].skyColor*pow(z,coatTight*.6)*coatSpec*coatGlint*.5;
+  // Gold takes only the sky's brightness, not its blue, so its tops stay gold.
+  vec3 above=hemisphereLights[0].skyColor;
+  if(coatKind==3.||coatKind==4.||coatKind==11.)above=vec3(dot(above,vec3(.3,.5,.2)));
+  sum+=above*pow(z,coatTight*.6)*coatSpec*coatGlint*.5;
  #endif
  return sum;
 }

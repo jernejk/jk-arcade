@@ -40,8 +40,9 @@ export function snapFingers(hand,press,release,after=0){
 }
 
 function compound(k,stage){
- // Brushed alloy decks over painted labs (see coats() in city-geometry.mjs).
- const alloy=0x657b8c,navy=0x1d3044,s=new Section(coats({steel:[alloy,0xb6c1c2,0x56667d],lacquer:[navy,0x27344d]}));
+ // Painted labs (see coats() in city-geometry.mjs). The alloy deck stays plain:
+ // a whole roof as steel mirrors the dawn sky at a flat angle and reads as snow.
+ const alloy=0x657b8c,navy=0x1d3044,s=new Section(coats({lacquer:[navy,0x27344d]}));
  const rim=(w,y,z,d)=>[[-w,y,z-d],[w,y,z-d],[w,y,z+d],[-w,y,z+d]];
  s.hull(navy,rim(43,-92,-9,39),rim(39,-1,-9,34),false);
  s.hull(alloy,rim(39,-1,-9,34),rim(39,0,-9,34));
