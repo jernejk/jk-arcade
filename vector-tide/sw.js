@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '79261ac2583bd97240342c32'
+const appVersion = 'f4c36bb75d5717651b52bad8'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -758,7 +758,7 @@ const appHashes = {
   "music/SECOND-SET.md": "a17de4ab5cd985bdf6b2fb6a95b0ed6f",
   "myth-sky.mjs": "b664803efd4848579d46f4115f3b4251",
   "nearby-doom.mjs": "6a9d95c09df6fdf9e679803d83912182",
-  "nearby.mjs": "9bc1a6edd00ac65c7994368b02a24211",
+  "nearby.mjs": "f7de8922b2fdfab0f4361060f0557ae8",
   "nearby/foley.json": "420e57b1ee4438795c15433897e2cee0",
   "neon-light.mjs": "bd0f7899227dd33b8f0efbd86a2775cf",
   "night-air.mjs": "2bf8bf4b2f6fe75604a6e5ef4bb21973",
@@ -838,7 +838,7 @@ const appHashes = {
   "shine-faces.mjs": "2f478074162a84d074d332be7baa45ba",
   "shine.mjs": "48ac5eb123ef8a95dd8b81241d2cf078",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "ec9b58c970cb3380e9a7cb61b4eabb6a",
+  "sounds.mjs": "51b682dfad7fd195bc752c59cc5789df",
   "sounds/foley.json": "a602056ac09067327fe8190ef285af56",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",

@@ -35,9 +35,9 @@ const cues = {
   comet: [{ takes: ['boost'], level: .7 }],
   pad: [{ takes: ['boost'], level: .574, semi: 1.5 }],
   drift: [{ takes: ['boost'], level: .511, semi: 2.2 }],
-  // Ready and the broken box lie above 3 kHz, where ears and phones are sharpest. 4 and 5 dB more would suit a meter, and
+  // Ready and the broken box lie above 3 kHz, where ears and phones are sharpest. 6 and 5 dB more would suit a meter, and
   // wear out the player.
-  ready: [{ takes: ['ready'], level: .135, ...rings }],
+  ready: [{ takes: ['ready'], level: .105, ...rings }],
   refill: [{ takes: ['refill'], level: .376, vary: .015 }],
   // Two crystals climb. With the third all of them ring.
   crystal1: [{ takes: ['crystal'], level: .221, ...rings }],

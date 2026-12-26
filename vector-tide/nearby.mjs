@@ -32,7 +32,7 @@ export const places = {
     { file: 'ferry', where: lateFerry, near: 22, far: 125, level: .578 },
     { file: 'horn', where: lateFerry, near: 70, far: 260, level: .769, once: d => d < 95 },
     { file: 'steamer', where: steamer, near: 85, far: 225, level: .64 },
-    { file: 'ship-bell', where: steamer, near: 72, far: 330, level: .826, once: d => d < 165, calm: true },
+    { file: 'ship-bell', where: steamer, near: 72, far: 330, level: .585, once: d => d < 165, calm: true },
     // A beer garden on each bank.
     { file: 'garden', where: line([21, 8, -241], [209, 8, -241]), near: 26, far: 120, level: .507 },
     { file: 'garden', where: line([-209, 8, -241], [-21, 8, -241]), near: 26, far: 120, level: .507 },
