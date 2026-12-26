@@ -62,7 +62,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "3edd19a2ef7b3730dcb257c1cf19b5e9bed31fd04e41487dbc7af6b111c78dda"
+  "sha256": "b443e0d66acc0689a8acc888d97d95fe1bb04db4482b7eb5983a6ebbee66558d"
  },
  "garden.mp3": {
   "about": "a beer garden from across the lawn",
@@ -88,7 +88,7 @@
    }
   ],
   "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "18a2b1201b02986302ea2b01849268784436f3f173281b70e3782252403384b2"
+  "sha256": "0453bd3f07455481fb9086d26808854b82ac2e51d4dd5f17af43c55a2ff2a1f8"
  },
  "weights-2.mp3": {
   "about": "and the other one",
@@ -101,7 +101,7 @@
    }
   ],
   "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "4f83947881466a27cf4373733c1e78b3a01c35d440ad4f1799ae822f453481b0"
+  "sha256": "88708484db2f465b341abc7e0f5b6fb7ee3cdf34474f1b452c4280c7107e1305"
  },
  "cicadas.mp3": {
   "about": "cicadas on the cliffs",
@@ -114,7 +114,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "c757dbe3f715d98713d708bd20cec00b1b3cf35333027edf8dcf771b458df5b1"
+  "sha256": "ae78047ddc574a0004d57e43b41f7a082244c34f47b171dc375b261e955c89a5"
  },
  "underpass.mp3": {
   "about": "air closes overhead and opens again",

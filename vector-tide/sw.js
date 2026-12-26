@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '80e1d688d38e2d9890ebd400'
+const appVersion = 'bd7a42716277a2c6af9d72e7'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -632,7 +632,7 @@ const appHashes = {
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "cc98b69a7e0876496d8030216550710d",
-  "doom-sounds.mjs": "e817e564f9d9ebb4565df4844fa3afb9",
+  "doom-sounds.mjs": "5506c7160db5fefa9026e745a69ebafd",
   "doom-spoiler-throne.mjs": "1c91d52c127e80af4b3fac286fe7dfa8",
   "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
   "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
@@ -759,8 +759,8 @@ const appHashes = {
   "music/SECOND-SET.md": "a17de4ab5cd985bdf6b2fb6a95b0ed6f",
   "myth-sky.mjs": "b664803efd4848579d46f4115f3b4251",
   "nearby-doom.mjs": "6a9d95c09df6fdf9e679803d83912182",
-  "nearby.mjs": "8532b766f7937a6905e90c32e4046466",
-  "nearby/foley.json": "420e57b1ee4438795c15433897e2cee0",
+  "nearby.mjs": "c9d0ee8f5a37bc34dd394421fcb8a891",
+  "nearby/foley.json": "02befe3217e924bea33d5f40fa5cdc9b",
   "neon-light.mjs": "bd0f7899227dd33b8f0efbd86a2775cf",
   "night-air.mjs": "2bf8bf4b2f6fe75604a6e5ef4bb21973",
   "nights.mjs": "af666a831c9a9a81cc168131e3b529fb",
@@ -848,7 +848,7 @@ const appHashes = {
   "stands.mjs": "1bed1597e00de5485b86558b3c1934fc",
   "start-line.mjs": "7c9afc93309b703ddf084ead1ee974f7",
   "story-doom.jpg": "059000477c5bb8cea11f85a0b7757d81",
-  "story/foley.json": "e6e91ca69a8dd0628424c986a0b0de92",
+  "story/foley.json": "22d7ad2ed5e517c7eac13b624e651c98",
   "style.css": "0a0a6049e847d221a541e88a0918b4b2",
   "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
@@ -896,7 +896,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "df5cdcd10b225ed7944e4a255b1b17a3"
 }
-const musicVersion = '728453d86398b6c0b5c4678c'
+const musicVersion = '383e87187f0345af8e6bdcb4'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -1174,7 +1174,7 @@ const musicHashes = {
   "nearby/canary-1.mp3": "f2bddee698500b1431dda881d7d36fbb2cb65ba4212ecb2ab2d50318a9327a33",
   "nearby/canary-2.mp3": "96f3b5f95f54bdad8819610c1d8d0bd599f299755f4fcbadcf091560052a2e37",
   "nearby/canary-3.mp3": "858f8c9f4f4e65cff75acda725371892196d32e87a052a7a50a79726fd30fc40",
-  "nearby/cicadas.mp3": "c757dbe3f715d98713d708bd20cec00b1b3cf35333027edf8dcf771b458df5b1",
+  "nearby/cicadas.mp3": "ae78047ddc574a0004d57e43b41f7a082244c34f47b171dc375b261e955c89a5",
   "nearby/clock-row.mp3": "e0c06fbe6e593c5915adaf115de664c406531af4b453d6a8d817a7fc88f591ad",
   "nearby/convoy.mp3": "fb1c79720e575f4e749f0114ba59fed2a73d7e598dad3485fd45ed305e6569b6",
   "nearby/copper-ribs.mp3": "aa76637623db3a7ab41a8ae76c50d4f798d5c2701b56b3880086597912758882",
@@ -1213,7 +1213,7 @@ const musicHashes = {
   "nearby/river-yard.mp3": "eb6f3f2944f5c0d24cdb10ef5068b30642d5c717dd7c5f7b526b12abbda82642",
   "nearby/run.mp3": "b09e3996ee59934889b283db773608129303bbf416eb4650ea78e32158b4f46b",
   "nearby/shield-wall.mp3": "8a11e8afb8fd61a69b01b5494ee2ed75b26cf000dbcd30d76e9f7684b63c32d4",
-  "nearby/ship-bell.mp3": "3edd19a2ef7b3730dcb257c1cf19b5e9bed31fd04e41487dbc7af6b111c78dda",
+  "nearby/ship-bell.mp3": "b443e0d66acc0689a8acc888d97d95fe1bb04db4482b7eb5983a6ebbee66558d",
   "nearby/sky-beast.mp3": "7e56f141e592ad41cd66f3283a5e2dd0d76d694ed254cc2f5dd004210d0dd7c6",
   "nearby/stay-cables.mp3": "d86cd304399005331dcadf48c30c4497360788939a225541f2da312525d1b1f5",
   "nearby/steamer.mp3": "fccf7ec6f5b272d08f379b726e552d742d5c973b759de63aa3d7ef0f4416d733",
@@ -1224,8 +1224,8 @@ const musicHashes = {
   "nearby/track-tears-1.mp3": "39f0ab00fd70473282c3319d3f2efdea28305a0fd2d4f39d67cf196bb70d47f4",
   "nearby/track-tears-2.mp3": "72be186b749934d30bf6405165367cc2db4d967bbb9ed923bb7624b6c6a77555",
   "nearby/underpass.mp3": "81c1f5e70d23072109d7f9a81ec368f14ca62c15385cb02897cfdc7ab3efcc18",
-  "nearby/weights-1.mp3": "18a2b1201b02986302ea2b01849268784436f3f173281b70e3782252403384b2",
-  "nearby/weights-2.mp3": "4f83947881466a27cf4373733c1e78b3a01c35d440ad4f1799ae822f453481b0",
+  "nearby/weights-1.mp3": "0453bd3f07455481fb9086d26808854b82ac2e51d4dd5f17af43c55a2ff2a1f8",
+  "nearby/weights-2.mp3": "88708484db2f465b341abc7e0f5b6fb7ee3cdf34474f1b452c4280c7107e1305",
   "nearby/wheel.mp3": "d7d1f975d6b3ece25781f91215b0cb74d157bc9be8b954727ff0b255a6ba0c35",
   "nearby/worlds.mp3": "498310c67b67a9a58293b3b1e14e74b45edb1fb130d1b9998e6eba2c8bbc3b02",
   "sounds/air.mp3": "750e19ea5d4c31f598a55e4cc8101d1f7f99d39c9aff5082a26c1074b50ad426",
@@ -1283,7 +1283,7 @@ const musicHashes = {
   "sounds/zapped.mp3": "13791698c23d4bbcb1c5199030781d77136797f68ddcbb41c0b9f959032453bd",
   "story/axe-gathers.mp3": "57fa5dad7d2590f2ec07c0bb9bc862f43af22bdcf7ec594ca729d9a6cabd8307",
   "story/axe-on-shield.mp3": "a410f4e90a10804b711626cabba2b88530ffacb939b7022a134128a8ef36b225",
-  "story/beam-on-shield.mp3": "79a699ff47e89e9e61bf59a45a58333ae473536443ab6ee297113d1f913cfb8e",
+  "story/beam-on-shield.mp3": "55f632c493af98512ae7a5126ba4d612bb77192c746f5350fe6bc4d0aadfa86e",
   "story/beast-struck.mp3": "69ec32691bbeba9b9b55e8fb85e8b373abad0b472fb5c9cf58b9cf5e85aaafc9",
   "story/cannon-fills.mp3": "e9a5475d08f20ca89ddbaa8cd0e08b8f35330aa81caa67c886e4c0968880380c",
   "story/caught.mp3": "958e08d29de15171d37abc86169b728a206b85e20fcae66a45f4e4e5d5ac209e",

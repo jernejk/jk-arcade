@@ -26,7 +26,7 @@ export const sounds = {
     townLands: once(.656, 'town-lands'),
     dustWave: once(.247, 'dust-rolls'),
     palm: once(.244, 'palm-gathers'),
-    clash: once(.196, 'beam-on-shield'),
+    clash: once(.276, 'beam-on-shield'),
     canopy: once(.521, 'dome-struck'),
     // The violet stone in the glove goes off with the blow.
     titanReveal: [...once(.357, 'iron-glove'), ...once(.36, 'stone-strikes-1')],

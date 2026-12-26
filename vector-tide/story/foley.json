@@ -200,7 +200,7 @@
   "sha256": "743b4e1f35cba3643a0605cd6aac0661f1aba85b1d4e40daeb41869517125d80"
  },
  "beam-on-shield.mp3": {
-  "about": "a beam of fire against a shield of steel",
+  "about": "a beam of light strikes a shield of steel and keeps pressing on it",
   "layers": [
    {
     "made with": "Codex Sound (OpenAI)",
@@ -219,10 +219,16 @@
     "take": "story1/beam-shield-3-r.wav",
     "sha256": "c3b9bb3b9c7a08edf9bf1fea8a64ffa42d75ec886715f3eb4c4bf0f366eef582",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "arithmetic: a script of this game, no recording and no model",
+    "take": "code/beam-on-steel.wav",
+    "sha256": "4f6be6a59ae4b01789a4c380360e305d9a123a03845bb6bbbb5e82d227903d76",
+    "licence": "Made for this game"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "79a699ff47e89e9e61bf59a45a58333ae473536443ab6ee297113d1f913cfb8e"
+  "sha256": "55f632c493af98512ae7a5126ba4d612bb77192c746f5350fe6bc4d0aadfa86e"
  },
  "dome-struck.mp3": {
   "about": "something heavy strikes a dome of energy",

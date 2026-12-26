@@ -32,14 +32,14 @@ export const places = {
     { file: 'ferry', where: lateFerry, near: 22, far: 125, level: .409 },
     { file: 'horn', where: lateFerry, near: 70, far: 260, level: .968, once: d => d < 95 },
     { file: 'steamer', where: steamer, near: 85, far: 225, level: .36 },
-    { file: 'ship-bell', where: steamer, near: 72, far: 330, level: .826, once: d => d < 165, calm: true },
+    { file: 'ship-bell', where: steamer, near: 72, far: 330, level: .585, once: d => d < 165, calm: true },
     // A beer garden on each bank.
     { file: 'garden', where: line([21, 8, -241], [209, 8, -241]), near: 26, far: 120, level: .676 },
     { file: 'garden', where: line([-209, 8, -241], [-21, 8, -241]), near: 26, far: 120, level: .676 },
     // Mini-Me curls two dumbbells: every 1.4 seconds one of them is down.
-    { file: ['weights-1', 'weights-2'], where: spot(-48.8, 34.7, -304.6), near: 45, far: 165, level: .613, beat: t => t * 2.25 / Math.PI },
+    { file: ['weights-1', 'weights-2'], where: spot(-48.8, 34.7, -304.6), near: 45, far: 165, level: .345, beat: t => t * 2.25 / Math.PI },
     // Kangaroo Point: cicadas in the trees on the cliffs, and the footbridge overhead.
-    { file: 'cicadas', where: line([456, 38, -253], [503, 34, 37]), near: 36, far: 128, level: .574 },
+    { file: 'cicadas', where: line([456, 38, -253], [503, 34, 37]), near: 36, far: 128, level: .288 },
     { file: 'underpass', where: spot(356, 31, -87), near: 30, far: 90, level: .564, air: 90, once: (d, speed) => d < 16 + .3 * speed },
     // South Bank: bees in the arbour, the lagoon with its rubber ducks, the lorikeets and the big wheel.
     { file: 'arbour', where: line([403, 27, -5], [473, 31, 93]), near: 14, far: 48, level: .655 },
