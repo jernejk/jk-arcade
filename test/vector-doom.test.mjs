@@ -651,7 +651,8 @@ test('steering and the four acceleration grades retain the road and ship at both
    assert.ok(i<27000);
    race.flyby(race.me,1/30,true);
    const {s,x}=race.me,shot=g.shot;
-   if(shot.kind!=='horizon')continue;
+   // After the crown the craft escapes from the camera on purpose (vector-doom-lap3-end).
+   if(shot.kind!=='horizon'||s>=2.973*c.length)continue;
    pilotCamera(cam,c,race.me,shot);
    cam.updateMatrixWorld();cam.updateProjectionMatrix();
    const ship=c.at(s,x,1.35).p.project(cam);
