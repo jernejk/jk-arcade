@@ -6,14 +6,18 @@
 // written to, and all there is to do is to hand one reel to the next.
 //
 // Whoever brakes, hurries or misses a launch strip gets a few beats less, or some of them twice, and changes over on a
-// beat. The next hit is theirs again: the orchestra jumps to it, or it holds its breath until the picture is there.
+// beat. All of that happens between two hits, never across one: a hit is heard once, and when the picture shows it. The
+// orchestra jumps to it, or it holds its breath until the picture is there.
 import { map as written } from './doom-reels-map.mjs'
 
-// Seconds between road and orchestra that nobody hears (near), that a pitch ten cents off can win back in time (far:
-// beyond it takes a jump), and how long before a hit it is decided how to get there.
-const near = .02, slack = .9, ready = .04, ahead = .14
-// The longest breath in front of a hit. For more than that a few beats come once more.
+// Seconds between road and orchestra that nobody hears (near), that a hit may be off (ready), and that are too much where
+// nothing else would bring the two together (slack).
+const near = .02, ready = .04, slack = .9
+// How far from the hit the orchestra may be when the road gets there. Too early makes a breath in front of it, too late
+// makes the hit cut in. For more than that it plays some beats twice, or leaves some out.
 const breath = .5
+// How long a ride goes on without its reel until somebody else has to play.
+const patience = 4
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
 // The last of these numbers that is not above x, every `step`th of the list.
@@ -51,32 +55,48 @@ async function bytes(name, signal) {
 // The first reel can be fetched before anybody has touched the page, when nothing can be decoded yet.
 let early
 export const fetchEarly = () => early ??= bytes(written.reels[0][0]).catch(() => null)
-async function fetched(ctx, name, signal) {
+async function fetched(ctx, name, signal, inLine) {
   const first = name === written.reels[0][0] && await early
-  if (first) early = undefined // decodeAudioData takes the bytes away.
+  // decodeAudioData takes the bytes away, and somebody else may be waiting for the same ones.
+  signal.throwIfAborted()
+  if (first) early = undefined
   const data = first || await bytes(name, signal)
-  return new Promise((done, fail) => ctx.decodeAudioData(data, done, fail)?.catch?.(fail))
+  return inLine(() => {
+    signal.throwIfAborted()
+    return new Promise((done, fail) => ctx.decodeAudioData(data, done, fail)?.catch?.(fail))
+  })
 }
 
 // out: where the score plays. broken: a reel cannot be had, somebody else has to play.
 export function createReels(ctx, out, { broken = () => {}, load = fetched, map = written } = {}) {
   const { reels, beats, hits, lead, trail, poster } = map
-  const buffers = new Map(), wanted = new Map()
+  const buffers = new Map(), wanted = new Map(), later = new Map()
   // What plays now, and what will play in a moment. The last one that has begun is the orchestra, the others die away.
   let voices = []
-  let seen = null, pace = 1, off = 0, met = -1, waiting = null, busy = 0, reel = -1
+  // How fast the road goes, how fast it has gone for a while, and how long it takes from one picture to the next.
+  let pace = 1, steady = 1, look = 0
+  let seen = null, off = 0, waiting = null, busy = 0, turned = 0, reel = -1
+  // Since when the ride has been without the reel it needs.
+  let lost = null
   let silent = false, alone = false, dead = false
   // The page before the ride has a loop of its own.
   let outside = false, page = null
+  // A decoder cannot be stopped. So one at a time, or whoever leafs through the chapters starts a dozen of them.
+  let line = Promise.resolve()
+  const inLine = work => {
+    const done = line.then(work)
+    line = done.catch(() => {})
+    return done
+  }
 
   const reelAt = second => clamp(reels.findLastIndex(([, from]) => second >= from), 0, reels.length - 1)
 
   function want(i) {
     const file = i < 0 ? poster : reels[i]
-    if (dead || !file || buffers.has(i) || wanted.has(i)) return
+    if (dead || !file || buffers.has(i) || wanted.has(i) || i !== reel && ctx.currentTime < later.get(i)) return
     const request = new AbortController()
     wanted.set(i, request)
-    load(ctx, file[0], request.signal).then(buffer => {
+    load(ctx, file[0], request.signal, inLine).then(buffer => {
       if (dead || wanted.get(i) !== request) return
       const length = file[2] - file[1] + lead + trail
       if (buffer.duration < length - .05) throw Error('Half a reel')
@@ -85,17 +105,23 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
       buffers.set(i, { buffer, skip: buffer.duration > length + .02 ? .0261 : 0 })
       if (i < 0) open()
     }).catch(error => {
+      // What nobody wants any more was called back.
       if (dead || wanted.get(i) !== request) return
       wanted.delete(i)
-      if (error?.name !== 'AbortError') broken(error)
+      // Without the reel that should play now, somebody else has to. The next one is asked for again in a while.
+      if (i === reel) broken(error)
+      else later.set(i, ctx.currentTime + patience)
     })
+  }
+  function drop(i) {
+    buffers.delete(i)
+    wanted.get(i)?.abort()
+    wanted.delete(i)
   }
   // Two reels are in memory, the one that plays and the next. A phone has no room for all eight minutes.
   function keep(i) {
-    if (i === reel) return
+    if (i !== reel) for (const j of [...buffers.keys(), ...wanted.keys()]) if (j >= 0 && j !== i && j !== i + 1) drop(j)
     reel = i
-    for (const j of buffers.keys()) if (j !== i && j !== i + 1 && (j >= 0 || !outside)) buffers.delete(j)
-    for (const [j, request] of wanted) if (j !== i && j !== i + 1 && (j >= 0 || !outside)) { wanted.delete(j); request.abort() }
     want(i)
     want(i + 1)
   }
@@ -158,14 +184,13 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     page = null
   }
 
-  // The orchestra goes on from another place.
-  function jump(second, at, quick, leave) {
+  // The orchestra goes on from another place. Whoever has played until now is gone by then, or before.
+  function jump(second, at, quick, leave, gone = at) {
     const voice = start(second, at, quick)
     if (!voice) return false
-    others(voice, at, leave)
-    close(at, .15)
+    others(voice, Math.min(at, gone), leave)
     off = 0
-    waiting = null
+    waiting = lost = null
     busy = at + .03
     return true
   }
@@ -175,65 +200,80 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     others(null, now, .06)
     waiting = null
     keep(reelAt(here))
+    // A request can hang, and so can a decoder.
+    lost ??= now
+    if (now - lost > patience) { lost = now; broken(Error('The reel does not come')) }
   }
+  // The hit, when the picture shows it. togo: after how long the orchestra would play it by itself, which it must not.
+  const strike = (hit, eta, now, togo = Infinity) =>
+    jump(hit - .012, now + eta - .012, .003, .012, now + Math.max(0, togo - .05))
 
   // The road is here (in laps), for every picture. Without a place the ride has not begun.
   function follow(p) {
     if (dead || silent) return
     const now = ctx.currentTime
     alone = false
-    outside = !Number.isFinite(p)
-    if (outside) {
+    if (!Number.isFinite(p)) {
+      outside = true
       others(null, now, .15)
-      seen = waiting = null
+      seen = waiting = lost = null
       keep(0)
       want(-1)
       return open()
     }
-    const here = secondOf(p, map)
-    let leapt = !seen
-    if (seen) {
-      const dt = now - seen.now, moved = here - seen.here
-      leapt = moved < -.02 || moved > .5 + 2 * dt
-      // A picture that came late says nothing about how fast the road goes.
-      if (!leapt && dt > 0 && dt < .1) pace += (clamp(moved / dt, .3, 2) - pace) * dt / .3
+    if (outside) {
+      // The first picture ends the page, whether its reel is here or not.
+      outside = false
+      close(now, .15)
+      drop(-1)
     }
-    const dt = seen ? now - seen.now : 0
-    seen = { now, here }
-    if (leapt) {
+    const here = secondOf(p, map), dt = seen ? now - seen.now : 0, moved = seen ? here - seen.here : 0
+    const slow = dt >= .1, before = seen
+    seen = { now, here, slow }
+    if (!before || moved < -.02 || moved > .5 + 2 * dt) {
       // The beginning, another chapter, or the ride once more.
-      pace = 1
-      met = -1
-      busy = 0
+      pace = steady = 1
+      look = busy = turned = 0
+      lost = null
       return begin(here, now)
     }
+    // One picture that comes late says nothing about how fast the road goes. When all of them do, the road is slower.
+    if (dt > 0 && (!slow || before.slow)) {
+      const speed = clamp(moved / dt, .3, 2)
+      pace += (speed - pace) * Math.min(1, dt / .3)
+      steady += (speed - steady) * Math.min(1, dt / 1.5)
+    }
+    look = Math.max(dt, look + (dt - look) * .2)
     if (now < busy) return
-    const hit = hits[below(hits, here) + 1] ?? Infinity, eta = (hit - here) / pace
+    const n = below(hits, here), last = hits[n] ?? -1, hit = hits[n + 1] ?? Infinity
+    const eta = (hit - here) / pace, soon = Math.max(.14, 1.7 * look)
     const voice = playing(now)
-    if (!voice) {
-      // Holding its breath, or a reel came late.
-      if (waiting !== hit) begin(here, now)
-      else if (eta < ahead) { met = hit; jump(hit - .012, now + eta - .012, .003, .003) }
+    if (!voice || waiting === hit) {
+      // Holding its breath, or a reel came late. A picture that stumbled over the hit still gets it.
+      if (waiting === last && here < last + .15) strike(last, 0, now)
+      else if (waiting !== hit) begin(here, now)
+      else if (eta < soon) strike(hit, eta, now)
       return
     }
     keep(voice.reel)
     const music = heard(now, voice), raw = here - music
     off += (raw - off) * (Math.abs(raw - off) > .2 ? 1 : 1 - Math.exp(-dt / .2))
-    // How far the road will be ahead of the orchestra when it gets to the hit.
-    const miss = off + (pace - voice.rate) * (eta + .2)
-
-    if (eta < ahead) {
-      if (met !== hit) {
-        met = hit
-        if (Math.abs(miss) > ready && jump(hit - .012, now + eta - .012, .003, .012)) return
-      }
-    } else if (miss < -ready && music + .1 > hit - .03) {
+    // That hit is over: nobody plays it when the picture has long gone on.
+    if (music < last - .02 && off > ready + .02) {
+      if (here < last + .15) strike(last, 0, now, (last - music) / voice.rate)
+      else begin(here, now)
+      return
+    }
+    // How far the road will be ahead of the orchestra when it gets to the hit, and when the orchestra is there itself.
+    const miss = off + (pace - voice.rate) * (eta + .2), togo = (hit - music) / voice.rate
+    if (eta < soon) {
+      if ((miss > ready ? togo > 0 : miss < -ready && togo > .06) && strike(hit, eta, now, togo)) return
+    } else if (miss < -ready && togo < .1 + 1.2 * look && !(togo < .06 && togo > -breath)) {
       // The orchestra would be there first.
-      if (eta > breath && again(here, music, voice, now, hit)) return
-      others(null, now + Math.max(0, hit - .05 - music) / voice.rate, .014)
+      others(null, now + Math.max(0, togo - .05), .014)
       waiting = hit
       return
-    } else if (Math.abs(off) > slack && eta > .8 && again(here, music, voice, now, hit)) return
+    } else if (again(music, voice, now, last, hit)) return
 
     const rate = Math.abs(off) < near ? 1 : 1 + clamp(off * .06, -.006, .006)
     const left = (reels[voice.reel][2] - music) / voice.rate
@@ -244,18 +284,28 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     } else if (left > 2 && Math.abs(rate - voice.rate) > .0008) turn(voice, rate, now)
   }
 
-  // Some beats fewer, or once more: from the next beat of the orchestra to the beat that is nearest to the road by then.
-  function again(here, music, voice, now, hit) {
-    const from = beats[below(beats, music + .06) + 1] ?? Infinity, at = now + (from - music) / voice.rate
+  // Some beats twice, or some left out: with its next beat the orchestra goes on from another one, so that it gets to the
+  // hit together with the road. Both beats lie between the last hit and the next.
+  function again(music, voice, now, last, hit) {
+    const i = below(beats, music + .05) + 1, from = beats[i] ?? Infinity, wait = (from - music) / voice.rate
     // Where nothing plays, nobody needs a beat.
-    if (at > now + 1) return begin(here, now), true
-    // Who hurries will hurry on: a little ahead of the road there is more time until the next jump.
-    const road = here + (at - now) * pace + clamp((pace - 1) * 4, -.8, .8)
-    let i = below(beats, road)
-    if (i < 0 || beats[i + 1] - road < road - beats[i]) i++
-    while (i > 0 && beats[i] > hit - .2) i--
-    while (!buffers.has(reelAt(beats[i])) && beats[i] < from) i++
-    return Math.abs(beats[i] - from) > .1 && jump(beats[i] - .006, at - .006, .006, .02)
+    if (wait > 1.2) return Math.abs(off) > slack && (begin(music + off, now), true)
+    if (from > hit - .1 || wait > Math.max(.12, 1.5 * look)) return false
+    const road = music + off + wait * pace, left = (hit - road) / pace, final = !(beats[i + 1] < hit - .1)
+    // How much too late it would be going on from there, at the hit or in six seconds. Nobody knows more about a driver.
+    const speed = left < 1.5 ? pace : steady, late = second => road - second + (speed - 1) * Math.min(left, 6)
+    // At the hit, being too late is nicer than being too early: a hit that cuts in rather than a hole in front of it.
+    const cost = second => Math.max(late(second), -1.5 * late(second)), missed = Math.abs(late(from))
+    // There is time until the next beat, or until the hit has rung out, or until the last change is forgotten.
+    if (missed < (left > 5 ? 1.2 : breath) || !final && (now < turned + 2.5 || from < last + .8)) return false
+    let to = from
+    for (let j = below(beats, last + .05) + 1; beats[j] < hit - .1; j++) {
+      if (Math.abs(beats[j] - road) < 2 * slack && cost(beats[j]) < cost(to) && buffers.has(reelAt(beats[j]))) to = beats[j]
+    }
+    const rest = Math.abs(late(to))
+    if (missed - rest < (rest < breath ? .25 : final ? .8 : 1.5)) return false
+    turned = now + wait
+    return jump(to - .006, now + wait - .006, .006, .02)
   }
 
   // The sound is off, or the ride stands still.
@@ -267,7 +317,7 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
   function rest() {
     const now = ctx.currentTime
     for (const voice of voices) end(voice, now, .02)
-    seen = waiting = null
+    seen = waiting = lost = null
   }
 
   return {

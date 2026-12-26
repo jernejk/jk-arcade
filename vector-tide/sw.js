@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'bf5556c5a2d3a1f940db8704'
+const appVersion = '79261ac2583bd97240342c32'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -453,7 +453,7 @@ const appHashes = {
   "README.md": "53d6942e4a57d7e2ad5e1251e48a0574",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "4ef4d560b8b20f0d41574b4af2a2edb9",
+  "audio.mjs": "94172e8d5aa521a184f67d9671b047ff",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -627,11 +627,11 @@ const appHashes = {
   "doom-patrol.mjs": "e3332045e1d120e609fbab11fc10ea8d",
   "doom-power.mjs": "bcd2ad502e02e44103190a0ad88e0f1c",
   "doom-reels-map.mjs": "017d9b5f5a6fc0faa640ca024247555c",
-  "doom-reels.mjs": "6d016df5793d35227bc0bfc1c0f223b7",
+  "doom-reels.mjs": "c51f613848933fab738d19fcfe2397a2",
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "521cf4d231eca40b76e2b90679523ce9",
-  "doom-sounds.mjs": "287b3ba415174d3fdf8bd202701bb38f",
+  "doom-sounds.mjs": "cc3bf1dc9cc06da0806a5f8a85abfa09",
   "doom-spoiler-throne.mjs": "84caca60e39cf8feb67b42c01b5e5dd9",
   "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
   "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
@@ -751,7 +751,7 @@ const appHashes = {
   "moon-gardens.mjs": "c1623858067c0b1fbb61c8e8510f94f7",
   "moon-post.mjs": "7843bc439003ac1a4bca540229835ee6",
   "music/ALPINE.md": "841e9e5686b961ee63dd4db2656ebec8",
-  "music/DOOM.md": "e4431602d10350becf7d79827327f1fd",
+  "music/DOOM.md": "07196a1dd18ded7f9c708be2b55c611c",
   "music/MUSIC.md": "e504e56319279ab9829a216f7f145d63",
   "music/OPEN-MUSIC.md": "efa911c80f49b1515426fad66be35ae0",
   "music/PACIFIC.md": "624f7874765d40a9a66b6a1f6c8c417d",
@@ -838,7 +838,7 @@ const appHashes = {
   "shine-faces.mjs": "2f478074162a84d074d332be7baa45ba",
   "shine.mjs": "48ac5eb123ef8a95dd8b81241d2cf078",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "4a1b0823572a482ae8043c21439c6f3d",
+  "sounds.mjs": "ec9b58c970cb3380e9a7cb61b4eabb6a",
   "sounds/foley.json": "a602056ac09067327fe8190ef285af56",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",

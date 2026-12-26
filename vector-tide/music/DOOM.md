@@ -41,9 +41,11 @@ The road gives the beat. [doom-reels-map.mjs](../doom-reels-map.mjs) knows the s
 
 - Whoever only steers rides on the clock the score was written to and hears it exactly as it was recorded.
 - Whoever brakes, hurries or misses a launch strip gets some beats less, or some of them twice, and always changes over on a beat.
-  The next hit is on time again. If the picture is late, the orchestra waits for it in silence.
+  That only happens between two hits: every hit is heard once, with its picture. If the picture is late, the orchestra holds its
+  breath in front of the hit, up to half a second.
 - Two files are in memory, the one that plays and the next. Chapters, pause, mute and a call on the phone find their place again.
-- When a file cannot be had, the coded score in [doom-score.mjs](../doom-score.mjs) steps in for the rest of the ride.
+- When a file cannot be had, or has not come after four seconds, the coded score in [doom-score.mjs](../doom-score.mjs) steps in for
+  the rest of the ride.
 
 Change the pace of the ride or the place of a scene and the score has to be cut again. `node --test
 test/vector-doom-reels.test.mjs` rides the whole road and says so.

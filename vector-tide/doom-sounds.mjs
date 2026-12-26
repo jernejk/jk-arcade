@@ -28,7 +28,7 @@ export const sounds = {
     charge: once(.208, 'stones-gather'),
     stones: once(.201, 'stones-wake'),
     finger: once(2.119, 'the-snap'),
-    embers: once(.037, 'to-ash'),
+    embers: once(.05, 'to-ash'),
     rock: once(.297, 'rockfall-1', 'rockfall-2'),
     crack: once(.258, 'prop-snaps'),
     glint: once(.11, 'gold-glints'),

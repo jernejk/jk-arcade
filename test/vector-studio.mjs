@@ -10,10 +10,11 @@ export function studio(){
   const sources=[],nodes=[]
   const param=value=>{
     const good=(...all)=>{for(const x of all)assert.ok(Number.isFinite(x),'a sound was given '+x)}
-    const p={moves:[],cancelScheduledValues:t=>good(t)}
-    Object.defineProperty(p,'value',{get:()=>value,set:x=>{good(x);value=x}})
+    const p={moves:[],goals:[],cancelScheduledValues:t=>good(t)}
+    // given: what it was before anything moved it.
+    Object.defineProperty(p,'value',{get:()=>value,set:x=>{good(x);value=x;p.given=x}})
     for(const name of ['setValueAtTime','linearRampToValueAtTime','exponentialRampToValueAtTime','setTargetAtTime'])
-      p[name]=(x,t,time=.1)=>{good(x,t,time);assert.ok(time>0);value=x;p.moves.push([x,t])}
+      p[name]=(x,t,time=.1)=>{good(x,t,time);assert.ok(time>0);value=x;p.moves.push([x,t]);if(name==='setTargetAtTime')p.goals.push([x,t,time])}
     return p
   }
   const node=(kind,more={})=>{

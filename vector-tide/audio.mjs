@@ -707,6 +707,8 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
   let silenceAt = 0, scoreProgress, scoreLevel = 1
+  // The story is over, and its last chord still rings.
+  let rings = false
   let festivalOffset = 0
   // The story has a recorded score that follows the ride (live.film). When it cannot be had, the coded one of the
   // moment plays instead, until the next ride.
@@ -1074,14 +1076,20 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     sync()
   }
 
-  // gently: the story is over. What still rings fades away behind the last page.
+  // gently: the story is over. What still rings fades away behind the last page, unless the page itself goes away.
   function pause(value, gently) {
-    if (paused === !!value || disposed) return
+    if (disposed) return
+    if (paused && value && !gently && rings) {
+      rings = false
+      silenceAt = ctx.currentTime + .085
+      chase(musicBus.gain, 0, ctx.currentTime, .017)
+    }
+    if (paused === !!value) return
     paused = !!value
     if (!ctx) return
     const now = ctx.currentTime
     // The last chord of a recorded score rings on, too.
-    const rings = paused && gently && current?.film
+    rings = paused && !!gently && !!current?.film
     if (rings) current.film.finale()
     if (paused) {
       silenceAt = now + (rings ? 10 : .085)

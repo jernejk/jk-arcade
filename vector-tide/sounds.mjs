@@ -156,7 +156,7 @@ const address = name => new URL((name.includes('/') ? './' : './sounds/') + name
 export function createSounds(random = Math.random, set = race) {
   const { cues, hum } = set, names = filesOf(set), turning = enginesOf(set)
   const ready = new Map(), last = new Map(), playing = new Map()
-  let request
+  let request, waiting = []
 
   // Fetch and decode everything once. A file that fails leaves its cue to the coded version.
   function load(ctx) {
@@ -187,43 +187,57 @@ export function createSounds(random = Math.random, set = race) {
     if (!Object.hasOwn(cues, key)) return false
     const parts = cues[key]
     if (!parts.every(part => part.takes.some(name => ready.has(name)))) return false
-    for (const { takes, level, vary = .03, semi = 0, delay = 0, passes } of parts) {
-      if (!room(out)) break
-      const { buffer, at } = pick(takes), start = ctx.currentTime + .004 + delay
-      const source = ctx.createBufferSource(), volume = ctx.createGain()
-      const rate = pace * 2 ** (semi / 12) * (1 + vary * (2 * random() - 1))
-      source.buffer = buffer
-      source.playbackRate.value = rate
-      volume.gain.value = level * (1 + .2 * (random() - .5))
-      let end = out
-      if (ctx.createStereoPanner && (pan || passes)) {
-        end = ctx.createStereoPanner()
-        // Whoever I pass stays on their side: ahead, right beside me, then behind.
-        const side = pan || (random() < .5 ? -.8 : .8)
-        end.pan.setValueAtTime(passes ? side * .4 : side, start)
-        if (passes) {
-          end.pan.linearRampToValueAtTime(side, start + .55)
-          end.pan.linearRampToValueAtTime(side * .5, start + 1.5)
-        }
-        end.connect(out)
-      }
-      source.connect(volume)
-      volume.connect(end)
-      source.onended = () => { playing.delete(source); volume.disconnect(); if (end !== out) end.disconnect() }
-      playing.set(source, { out, rate })
-      source.start(start, at)
-    }
+    for (const part of parts) if (room(out)) play(ctx, out, part, pan, pace, .004 + (part.delay ?? 0))
     return !parts.some(part => part.joins)
+  }
+  // One part of a cue, in so many seconds.
+  function play(ctx, out, part, pan, pace, wait) {
+    const { takes, level, vary = .03, semi = 0, passes } = part
+    const { buffer, at } = pick(takes), start = ctx.currentTime + wait
+    const source = ctx.createBufferSource(), volume = ctx.createGain()
+    const rate = pace * 2 ** (semi / 12) * (1 + vary * (2 * random() - 1))
+    source.buffer = buffer
+    source.playbackRate.value = rate
+    volume.gain.value = level * (1 + .2 * (random() - .5))
+    let end = out
+    if (ctx.createStereoPanner && (pan || passes)) {
+      end = ctx.createStereoPanner()
+      // Whoever I pass stays on their side: ahead, right beside me, then behind.
+      const side = pan || (random() < .5 ? -.8 : .8)
+      end.pan.setValueAtTime(passes ? side * .4 : side, start)
+      if (passes) {
+        end.pan.linearRampToValueAtTime(side, start + .55)
+        end.pan.linearRampToValueAtTime(side * .5, start + 1.5)
+      }
+      end.connect(out)
+    }
+    source.connect(volume)
+    volume.connect(end)
+    source.onended = () => { playing.delete(source); volume.disconnect(); if (end !== out) end.disconnect() }
+    playing.set(source, { out, rate, start, again: wait => play(ctx, out, part, pan, pace, wait) })
+    source.start(start, at)
   }
   // Whoever takes a bus away ends what plays on it. It frees its places now: while the context stands still
   // nothing comes to its end.
   function hush(ctx, bus) {
     for (const [source, { out }] of playing) if (out === bus) { source.stop(ctx.currentTime + .1); playing.delete(source) }
+    waiting = waiting.filter(({ out }) => out !== bus)
   }
   // While a race stands still, so does everything that plays on its bus: what falls or flies in the picture still meets
-  // its sound when it goes on.
+  // its sound when it goes on. What has not begun yet waits for as long as it still had to.
   function halt(ctx, bus, yes) {
-    for (const [source, { out, rate }] of playing) if (out === bus) source.playbackRate.setValueAtTime(yes ? 0 : rate, ctx.currentTime)
+    const now = ctx.currentTime
+    for (const [source, { out, rate, start, again }] of [...playing]) if (out === bus) {
+      if (yes && start > now + .01) {
+        source.stop(now)
+        playing.delete(source)
+        waiting.push({ out, go: () => again(start - now) })
+      } else source.playbackRate.setValueAtTime(yes ? 0 : rate, now)
+    }
+    if (yes) return
+    const ripe = waiting.filter(({ out }) => out === bus)
+    waiting = waiting.filter(({ out }) => out !== bus)
+    for (const { go } of ripe) go()
   }
 
   // The engine. The voltage of the motor tells the speed: it climbs by an octave and a half from the grid to

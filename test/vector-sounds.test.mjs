@@ -153,6 +153,7 @@ test('nothing of a race is heard in the next one, only the tap that starts it',a
       if(recorded){
         // Files stop now. The coded horn of the start is as short as it is.
         assert.ok(last.every(({buffer,stopped})=>stopped!==null&&stopped<ctx.currentTime+(buffer?.name?.2:1)),'they run on in silence')
+        assert.equal(taps[0].stopped,null)
       }
       // Neither at once nor a little later, when the tail of a coded fanfare would come.
       for(const later of [0,.1,.5,.9]){ctx.currentTime+=later;assert.ok(!last.some(open),'the last race goes on')}
@@ -254,6 +255,20 @@ test('a cue runs as quickly as the picture it belongs to',async t=>{
   assert.deepEqual(ctx.sources.map(s=>s.playbackRate.value),[1,1.21,.79])
   sounds.halt(ctx,out,true);sounds.halt(ctx,out,false)
   assert.deepEqual(ctx.sources.map(s=>s.playbackRate.value),[1,1.21,.79],'and goes on like that after a pause')
+})
+
+test('what has not begun yet waits for the end of a pause, and for nothing once the race is left',async t=>{
+  served(t)
+  const ctx=studio(),sounds=createSounds(),out=ctx.createGain(),rockets=()=>ctx.sources.filter(s=>s.buffer.name==='fireworks'&&(s.stopped===null||s.stopped>s.started))
+  await sounds.load(ctx)
+  // A stamp in the album: the crowd at once, the fireworks a little later.
+  sounds.cue(ctx,out,'postmark');ctx.currentTime+=.2
+  sounds.halt(ctx,out,true);assert.equal(rockets().length,0)
+  ctx.currentTime+=30;sounds.halt(ctx,out,false)
+  assert.equal(rockets().length,1);assert.ok(Math.abs(rockets()[0].started-ctx.currentTime-.404)<1e-9)
+  ctx.currentTime+=1;sounds.halt(ctx,out,true);sounds.halt(ctx,out,false);assert.equal(rockets().length,1,'they go off once')
+  sounds.cue(ctx,out,'postmark');sounds.halt(ctx,out,true);sounds.hush(ctx,out);sounds.halt(ctx,out,false)
+  assert.equal(rockets().length,1)
 })
 
 test('whoever I pass stays on their side',async t=>{
