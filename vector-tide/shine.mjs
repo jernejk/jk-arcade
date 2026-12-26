@@ -307,8 +307,9 @@ varying vec3 vCoatAt;
 uniform float shineCoat;
 // 1 steel, 2 iron, 3 gold, 4 bronze, 5 lacquer, 6 cloth, 7 leather, 8 skin, 9 stone,
 // 10 crystal, 11 brass
-float coatKind=0.,coatMetal=0.,coatClear=0.,coatTight=1.,coatSpec=0.,coatFine=1.;
-vec3 coatTint=vec3(0.),coatHue=vec3(1.),coatBody=vec3(0.),coatGlint=vec3(1.);
+// coatRich: how much of the full version's detail there is. The brief version has none.
+float coatKind=0.,coatMetal=0.,coatClear=0.,coatTight=1.,coatSpec=0.,coatFine=1.,coatRich=0.;
+vec3 coatTint=vec3(0.),coatHue=vec3(1.),coatBody=vec3(0.),coatGlint=vec3(1.),coatSheen=vec3(0.);
 // The sky in a mirror: dark ground, a crisp horizon with a bright band on it, and
 // the sky above. The sky gives it its colours and its shape. How bright it is comes
 // from the light that the sky sheds on everything, which the story dims and raises
@@ -341,12 +342,12 @@ vec3 coatPaint(vec3 paint){
   paint=mix(paint,grey*vec3(.9,.96,1.08),.5);
  }else if(coatKind==2.){
   // Iron: rougher, darker, and less of a mirror.
-  coatMetal=.55;coatTint=vec3(.4,.42,.48)*(.6+.5*top);coatTight=14.;coatSpec=.32;coatGlint=vec3(.85,.88,.95);
+  coatMetal=.55;coatTint=vec3(.34,.36,.41)*(.6+.5*top);coatTight=14.;coatSpec=.32;coatGlint=vec3(.85,.88,.95);
   paint=mix(paint,grey,.5)*.82;
  }else if(coatKind==3.||coatKind==11.||coatKind==4.){
   // Gold the brightest and the clearest mirror, brass a little less, bronze dull.
   float g=coatKind==3.?1.:coatKind==11.?.7:.5;
-  coatMetal=.45+.33*g;coatTint=coatHue*(.5+.75*g)*(.55+.45*top);coatTight=mix(18.,80.,g);coatSpec=mix(.3,2.1,g*g);coatGlint=mix(coatHue,vec3(1.),.45);
+  coatMetal=.45+.33*g;coatTint=coatHue*(.42+.66*g)*(.55+.45*top);coatTight=mix(18.,80.,g);coatSpec=mix(.3,2.1,g*g);coatGlint=mix(coatHue,vec3(1.),.45);
   if(coatKind==4.)paint*=.92;
  }else if(coatKind==5.){
   // Lacquer: the colour stays whole under a clear coat.
@@ -356,9 +357,9 @@ vec3 coatPaint(vec3 paint){
   paint*=.88;
  }else if(coatKind==10.){
   // Crystal: what it shows comes from inside, where the full version has it.
-  paint*=1.-.45*shineCoat;
+  paint*=1.-.45*coatRich;
  }
- coatBody=paint*(1.-coatMetal);
+ coatBody=paint*(1.-coatMetal);coatSheen=paint*coatMetal;
  return coatBody;
 }
 // n and v in the world, normal and toEye in view space.
@@ -369,6 +370,12 @@ vec3 coatShine(vec3 normal,vec3 toEye,vec3 n,vec3 v){
  // Steel and iron show the sky in grey, gold in its own colour.
  if(coatKind<2.5)sky=mix(sky,vec3(dot(sky,vec3(.3,.5,.2))),.55);
  vec3 sum=coatMetal*mix(coatTint,vec3(1.2),f)*sky+coatClear*(.07+.75*f)*sky;
+ // Worked metal is never a perfect mirror: it keeps most of the broad light of the sun
+ // in its own colour, so that it is no darker in daylight than its paint was.
+ #if NUM_DIR_LIGHTS > 0
+  vec3 sunW=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+  sum+=coatSheen*directionalLights[0].color*sunSeen*max(dot(n,sunW),0.)*RECIPROCAL_PI*.75;
+ #endif
  // The highlight a painter puts on a miniature: light from straight above, on the
  // facets that turn up towards it. It slides from one to the next as the eye moves,
  // whichever way the sun stands, and it is as bright as the sky's light.
@@ -706,7 +713,7 @@ const full = {
  vec3 shineToEye=(vec4(vViewPosition,0.)*viewMatrix).xyz;
  measure(cameraPosition-shineToEye,normalize(cross(dFdx(-shineToEye),dFdy(-shineToEye))));
  #ifdef SHINE_COAT
-  coatFine=length(fwidth(vCoatAt));
+  coatFine=length(fwidth(vCoatAt));coatRich=shineCoat;
  #endif
  diffuseColor.rgb=coated(facade(diffuseColor.rgb));`],
       ['#include <opaque_fragment>', 'outgoingLight+=litLight(normal,vViewPosition);\n']] }

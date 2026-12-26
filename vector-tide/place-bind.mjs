@@ -15,7 +15,7 @@
 import * as T from './three.mjs';
 import {glow} from './tune.mjs';
 import {noShadow,patch} from './unmake.mjs';
-import {keepCoat} from './city-geometry.mjs';
+import {coatRgb,keepCoat} from './city-geometry.mjs';
 
 const {abs,max,min,sqrt}=Math,untouched=T.Material.prototype.onBeforeCompile,was=[0,0,0];
 // Three lets every corner hang on four bones. Here it is always one, and one is a quarter of
@@ -108,6 +108,7 @@ export function bind(scene,root,{of=[root],skip=()=>false,name=root.name+' · on
   const {position:xyz,normal:way,color:tone}=g.attributes,own=typeof key!=='string',n=xyz.count,flip=fit.determinant()<0,dyed=m.vertexColors&&tone;
   let r=own?1:m.color.r,y=own?1:m.color.g,b=own?1:m.color.b;
   if(dye){r*=dye.r;y*=dye.g;b*=dye.b}
+  const coat=m.isMeshLambertMaterial&&m.userData.coat;
   if(runs.at(-1)?.key!==key)runs.push({key,from:k,count:0});
   runs.at(-1).count+=count;if(casts)shade=k+count;
   // Seen in a mirror, the corners of a face go round the other way.
@@ -117,8 +118,10 @@ export function bind(scene,root,{of=[root],skip=()=>false,name=root.name+' · on
    v.fromBufferAttribute(xyz,i).applyMatrix4(fit).toArray(position,p*3);
    v.fromBufferAttribute(way,i).applyNormalMatrix(slope).toArray(normal,p*3);
    color[p*3]=r*(dyed?tone.getX(i):1);color[p*3+1]=y*(dyed?tone.getY(i):1);color[p*3+2]=b*(dyed?tone.getZ(i):1);
-   // A tint other than white would lose what the paint is made of. Put it back.
-   if(dyed&&(r!==1||y!==1||b!==1)){was[0]=tone.getX(i);was[1]=tone.getY(i);was[2]=tone.getZ(i);keepCoat(color,p*3,was)}
+   // What the paint is made of goes along: the coat of a plain material, or the one a
+   // corner had before a tint other than white.
+   if(coat)color.set(coatRgb([color[p*3],color[p*3+1],color[p*3+2]],coat),p*3);
+   else if(dyed&&(r!==1||y!==1||b!==1)){was[0]=tone.getX(i);was[1]=tone.getY(i);was[2]=tone.getZ(i);keepCoat(color,p*3,was)}
    joint[p]=bone;
   }
  }
