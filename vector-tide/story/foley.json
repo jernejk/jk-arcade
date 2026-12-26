@@ -1,6 +1,6 @@
 {
  "engines-fail.mp3": {
-  "about": "the engines of a town in the air cough and go out, one after the other",
+  "about": "the engines of a town in the air go out, one after the other: a bolt falls, and what it drove runs down",
   "layers": [
    {
     "title": "old car engine start and stop",
@@ -27,6 +27,25 @@
     "licence": "CC0, by its uploader's word: any use, no credit needed"
    },
    {
+    "title": "Vacuum Turning Off.wav",
+    "by": "jpkweli",
+    "page": "https://freesound.org/s/154790/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Plane Loop.flac",
+    "by": "qubodup",
+    "page": "https://freesound.org/s/184723/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed",
+    "note": "cut from a US government video, which is public domain"
+   },
+   {
+    "title": "Metallic_Ringing_Clicks_Hits.wav",
+    "by": "mickyman5000",
+    "page": "https://freesound.org/s/340523/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
     "title": "S012_Engine_Backfire_Mono.wav",
     "by": "Pól",
     "page": "https://freesound.org/s/385935/",
@@ -34,7 +53,7 @@
    }
   ],
   "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "a57b4438af8c5ae61fe2b9bcf35c462dd3b5f16e2651ba711b347c399657ad64"
+  "sha256": "3879d5669c485953a52968dd47a870319d44a0d0fc699d9b50140c608538b0b9"
  },
  "town-falls.mp3": {
   "about": "a town falls out of the sky",

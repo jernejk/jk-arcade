@@ -57,8 +57,9 @@ const cues = {
 }
 const loops = ['idle', 'cruise', 'fast', 'top', 'motor', 'thrust', 'air', 'slide', 'stands']
 // hum: how much of the engine is heard. In a race 2 dB more than its loops were mixed at: with less, the craft went under
-// where the music is busy. without: loops that this ride has no use for.
-const race = { cues, hum: 1.26, without: [] }
+// where the music is busy. wind: how much of the air that rushes by, less than half in a race. Beside the music and the engine
+// it was one more steady rush, and that tires. without: loops that this ride has no use for.
+const race = { cues, hum: 1.26, wind: .45, without: [] }
 const enginesOf = ({ without }) => loops.filter(name => !without.includes(name))
 export const filesOf = set => [...new Set([...enginesOf(set), ...Object.values(set.cues).flat().flatMap(part => part.takes)])]
 const most = 12
@@ -154,7 +155,7 @@ function filter(ctx, out, type, frequency, q) {
 const address = name => new URL((name.includes('/') ? './' : './sounds/') + name + '.mp3', import.meta.url)
 
 export function createSounds(random = Math.random, set = race) {
-  const { cues, hum } = set, names = filesOf(set), turning = enginesOf(set)
+  const { cues, hum, wind: breeze = 1 } = set, names = filesOf(set), turning = enginesOf(set)
   const ready = new Map(), last = new Map(), playing = new Map()
   let request, waiting = []
 
@@ -307,7 +308,7 @@ export function createSounds(random = Math.random, set = race) {
         chase(tone.frequency, 1300 + 3400 * revs + 4200 * boost + 1800 * effort, t, .06)
         chase(volt.gain, .04 + .08 * speed + .24 * clamp(5 * load) + .06 * boost, t, .14)
         chase(roar.gain, .13 * boost, t, boost ? .03 : .16)
-        chase(air.gain, .24 * revs + .08 * boost, t)
+        chase(air.gain, breeze * (.24 * revs + .08 * boost), t)
         // It has to come through the brass of a tune before the craft touches the wall.
         chase(rail.gain, near * speed * (.58 + .32 * near), t)
         chase(rush.frequency, 158 + near * 334 + Math.abs(steer) * 132, t)

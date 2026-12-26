@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'bdabc5a086448f1a7f19995c'
+const appVersion = '00486b26c4dfc9cfd4160361'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -759,7 +759,7 @@ const appHashes = {
   "music/SECOND-SET.md": "a17de4ab5cd985bdf6b2fb6a95b0ed6f",
   "myth-sky.mjs": "b664803efd4848579d46f4115f3b4251",
   "nearby-doom.mjs": "6a9d95c09df6fdf9e679803d83912182",
-  "nearby.mjs": "f7de8922b2fdfab0f4361060f0557ae8",
+  "nearby.mjs": "8532b766f7937a6905e90c32e4046466",
   "nearby/foley.json": "420e57b1ee4438795c15433897e2cee0",
   "neon-light.mjs": "bd0f7899227dd33b8f0efbd86a2775cf",
   "night-air.mjs": "2bf8bf4b2f6fe75604a6e5ef4bb21973",
@@ -840,15 +840,15 @@ const appHashes = {
   "shine-faces.mjs": "a570f67117cee71db7baf216ea2648e4",
   "shine.mjs": "57876acf66b2e04167774b4f273161bb",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "3e6fec79ecc451e8878bb4490f9b6949",
-  "sounds/foley.json": "57cb8b90bf96396a7a93b953b96e96dc",
+  "sounds.mjs": "98dce86e9a3b5b778866d7dd544d0c11",
+  "sounds/foley.json": "8d7a6d36dd0063723691916c69db2ea2",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",
   "spots.mjs": "9b7d69858591934282bd275365f46417",
   "stands.mjs": "1bed1597e00de5485b86558b3c1934fc",
   "start-line.mjs": "7c9afc93309b703ddf084ead1ee974f7",
   "story-doom.jpg": "059000477c5bb8cea11f85a0b7757d81",
-  "story/foley.json": "23f5b2039018be172408dadbced1b776",
+  "story/foley.json": "e6e91ca69a8dd0628424c986a0b0de92",
   "style.css": "0a0a6049e847d221a541e88a0918b4b2",
   "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
@@ -896,7 +896,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "df5cdcd10b225ed7944e4a255b1b17a3"
 }
-const musicVersion = '9bc4b042f06be2ac7801f038'
+const musicVersion = '728453d86398b6c0b5c4678c'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -1279,7 +1279,7 @@ const musicHashes = {
   "sounds/thrust.mp3": "2be36d898dbb35d41f0ac311c59eb8f01e363a2b7d98b70aa1c9726dc1de06b2",
   "sounds/top.mp3": "147617db5ecee6709ffb44302a287ebde46e5190a50e797bb24dde28be8ab818",
   "sounds/tow.mp3": "7265b4235aa50e05f91bed2dbab9aa38e68780ca45ea53ca7feda446e155914c",
-  "sounds/win.mp3": "4cc7c96c20f1acc459feccd156daa86eabbd73ba804eeaeb9ed2f60651b36e51",
+  "sounds/win.mp3": "11f8b626b730de0fa5d31705b88d87b6673f0fb798686c5ee40257bd2767d4cf",
   "sounds/zapped.mp3": "13791698c23d4bbcb1c5199030781d77136797f68ddcbb41c0b9f959032453bd",
   "story/axe-gathers.mp3": "57fa5dad7d2590f2ec07c0bb9bc862f43af22bdcf7ec594ca729d9a6cabd8307",
   "story/axe-on-shield.mp3": "a410f4e90a10804b711626cabba2b88530ffacb939b7022a134128a8ef36b225",
@@ -1292,7 +1292,7 @@ const musicHashes = {
   "story/dome-struck.mp3": "48e46d54eb004d145439e15dc106e021b5f1efc8f065ded88e237ee425d490e5",
   "story/drawn-back.mp3": "7ab004e4a847c47ab88b5a5ad291ac700060131d26e8b7f57e30ac144abd25ce",
   "story/dust-rolls.mp3": "28471b0384f80315a30880d62086523a5c8539106734b2642de9ebbe5589b91f",
-  "story/engines-fail.mp3": "a57b4438af8c5ae61fe2b9bcf35c462dd3b5f16e2651ba711b347c399657ad64",
+  "story/engines-fail.mp3": "3879d5669c485953a52968dd47a870319d44a0d0fc699d9b50140c608538b0b9",
   "story/fist-closes.mp3": "45e25d6db47deb1802a9e207039e45765d8c652e46cdd5fa69add97f45e43666",
   "story/fog-lifts.mp3": "9aa7f68eb6641bd007dc4a5f699e8b94d51c94633a7ac9f02ac941b768b36680",
   "story/giant-lands.mp3": "1f914b647b3c4ccceb8bb97de9dbfdbad74c11fd9a0203b1a3559b8adb51cebe",

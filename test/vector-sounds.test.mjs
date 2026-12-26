@@ -461,6 +461,18 @@ test('in the story the engine only hums, with its files and without them, and ne
   assert.ok(Math.abs(low/plain-hum/race)<1e-9,`${low} against ${plain}`);assert.deepEqual([three,few],[3,3])
 })
 
+test('a race keeps less than half of the wind, the story all of it',async t=>{
+  const wind=async set=>{
+    served(t)
+    const ctx=named(),sounds=createSounds(undefined,set)
+    await sounds.load(ctx)
+    sounds.engine(ctx,ctx.createGain()).update(1,.05,{speed:.8,boost:.5})
+    return ctx.sources.find(s=>ctx.file(s)==='air').to[0].to[0].gain.value
+  }
+  const race=await wind(),whole=await wind(story)
+  assert.ok(whole>.1&&race>.3*whole&&race<.5*whole,`${race} of ${whole}`)
+})
+
 test('a course says how many hands clap at its line: none in the story, and every circuit keeps its crowd',()=>{
   for(const spoilers of [false,true])assert.equal(createDoomVisit(spoilers).cheer,0)
   for(const def of tracks)assert.ok((def.cheer??1)>0,def.id)
