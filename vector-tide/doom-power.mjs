@@ -411,7 +411,7 @@ export function fieldPower(stage,hand,purple=[-.432,.584,.6]){
 // Chest, palms and boots glow in flight and brighten towards the snap; the white of the snap
 // (295.05 s, p 1.84706) is as it was, and they go dark with the rest of the armour after it.
 export const flightFrom=1.67905,snapAt=1.84706;
-export const flightGlow=p=>p<flightFrom||p>1.856?0:(.3+.7*soft((p-flightFrom)/(1.8415-flightFrom)))*(1-soft((p-1.849)/.007));
+export const flightGlow=p=>p<flightFrom||p>1.856?0:(.45+.55*soft((p-flightFrom)/(1.8415-flightFrom)))*(1-soft((p-1.849)/.007));
 // The stones wake along his hand from 293.6 s (p 1.84148) to 294.8 s (p 1.84610), purple
 // first, the large one last; then the light climbs his arm and reaches the shoulder at the snap.
 export const handWake=[0,1,2,3,4,5].map(i=>1.84148+i*(1.8461-1.84148)/5);
@@ -433,10 +433,10 @@ export function flightPower(stage,{tony,fist,sockets}){
   suit.begin();
   if(glow>0){
    const lamp='#cfeeff';
-   on(stage,tony,0,10,1.9,v);suit.at(v,lamp,2.6+1.2*glow,1.2*glow);
-   on(stage,tony,-3.47,6.2,1.9,v);suit.at(v,lamp,1.6+.8*glow,.9*glow);
-   on(stage,grip,0,-.2,.5,v);suit.at(v,lamp,1.6+.8*glow,.9*glow);
-   for(const {hinge:knee} of legs){on(stage,knee,0,-2.6,-.4,v);suit.at(v,'#ffd9a6',1.5+.6*glow,.7*glow)}
+   on(stage,tony,0,10,1.9,v);suit.at(v,lamp,2.6+1.2*glow,1.5*glow);
+   on(stage,tony,-3.47,6.2,1.9,v);suit.at(v,lamp,1.8+.8*glow,1.2*glow);
+   on(stage,grip,0,-.2,.5,v);suit.at(v,lamp,1.8+.8*glow,1.2*glow);
+   for(const {hinge:knee} of legs){on(stage,knee,0,-2.6,-.4,v);suit.at(v,'#ffd9a6',1.7+.6*glow,1*glow)}
    // The seams: shoulders and hips.
    for(const d of [-1,1]){on(stage,tony,d*2.4,10.6,1.2,v);suit.at(v,'#ffcf8a',.9,.45*glow);on(stage,tony,d*1.2,6.3,1.1,v);suit.at(v,'#ffcf8a',.8,.4*glow)}
   }
