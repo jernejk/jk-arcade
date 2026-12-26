@@ -349,12 +349,16 @@ vec3 coatPaint(vec3 paint){
   float g=coatKind==3.?1.:coatKind==11.?.7:.5;
   coatMetal=.45+.33*g;coatTint=coatHue*(.42+.66*g)*(.55+.45*top);coatTight=mix(18.,80.,g);coatSpec=mix(.3,2.1,g*g);coatGlint=mix(coatHue,vec3(1.),.25);
   if(coatKind==4.)paint*=.92;
+  // Without the full version's detail gold would lose some light; give it back as
+  // that detail fades, so the brief version is no darker than plain paint was.
+  float lift=1.+.3*g*(1.-coatRich);
+  paint*=lift;coatTint*=lift;
  }else if(coatKind==5.){
   // Lacquer: the colour stays whole under a clear coat.
   coatClear=1.;coatTight=240.;coatSpec=2.6;
   paint=max(mix(grey,paint,1.18),0.)*.9;
  }else if(coatKind==7.){
-  paint*=.88;
+  paint*=.88+.07*(1.-coatRich);
  }else if(coatKind==10.){
   // Crystal: what it shows comes from inside, where the full version has it.
   paint*=1.-.45*coatRich;
