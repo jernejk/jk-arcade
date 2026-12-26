@@ -714,19 +714,6 @@
   "licence": "Generated for this game with Codex Sound; not in the public domain",
   "sha256": "498310c67b67a9a58293b3b1e14e74b45edb1fb130d1b9998e6eba2c8bbc3b02"
  },
- "bent-steel.mp3": {
-  "about": "loose steel in the wind",
-  "layers": [
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "doom2/bent-steel-r.wav",
-    "sha256": "ea93e5a4d84c7c2ec9910448175b1f3884247121c4decb9408571b88960da156",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   }
-  ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "558e01b196cfd190910749a0280b10cf2a9a27ba78c9bb19f9bd6b2e637eba27"
- },
  "strain.mp3": {
   "about": "machinery strains against the road",
   "layers": [

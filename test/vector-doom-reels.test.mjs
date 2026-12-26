@@ -201,6 +201,9 @@ test('the engine and the road hold their breath with the orchestra, and nowhere 
     assert.equal(roadLevel(inside),level);assert.equal(roadLevel(after),rests[i+1]?.[0]===to?rests[i+1][2]:1);assert.equal(soundtrack.roadLevel(inside),level)
     assert.ok(soundtrack.engineLevel(inside)<=level+1e-9,'the engine goes on at '+from)
   }
+  // Where the music has died away already, an engine that stops at once would be a cut. There it goes slowly.
+  const [from,,level,slow]=rests.find(rest=>rest[3]),half=roadLevel(at(from+slow/2))
+  assert.ok(Math.abs(half-(1+level)/2)<.01,'half way it has '+half)
   assert.equal(roadLevel(at(60)),1);assert.equal(soundtrack.roadLevel(undefined),1);assert.ok(Number.isFinite(soundtrack.engineLevel(undefined)))
 })
 

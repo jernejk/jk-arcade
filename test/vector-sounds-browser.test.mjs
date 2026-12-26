@@ -47,7 +47,8 @@ async function studio(t,live=false){
    return out;
   };
   const start=AudioBufferSourceNode.prototype.start;
-  AudioBufferSourceNode.prototype.start=function(...args){window.last=this;return start.apply(this,args)};
+  window.begun=[];
+  AudioBufferSourceNode.prototype.start=function(...args){begun.push(this);return start.apply(this,args)};
   window.wait=ms=>new Promise(done=>setTimeout(done,ms));
   // The loudest moment, or the first one that is loud enough.
   window.during=async(ms,each=()=>{},enough=Infinity)=>{
@@ -68,19 +69,21 @@ async function studio(t,live=false){
   if(!buffer||buffer.duration<.05||buffer.getChannelData(0).reduce((top,x)=>Math.max(top,Math.abs(x)),0)<.03)throw new Error(name+' is empty');
   return [name.replace('sounds/',''),buffer.duration];
  })),names));
- // Every take of every cue, one at a time, in silence, and without the coded part that some of them join.
+ // Every take of every cue, one at a time, in silence, and without the coded part that some of them join. Some cues are made
+ // of several files that belong together: every one of them has to begin.
  const hear=async(cues,length)=>{
   await p.evaluate(()=>{window.play=sounds.cue;sounds.cue=(...a)=>{play(...a);return true}});
-  for(const [key,[{takes}]] of Object.entries(cues))for(const [i,take] of takes.entries()){
+  for(const [key,[{takes},...others]] of Object.entries(cues))for(const [i,take] of takes.entries()){
    await quiet();
    // The same cue twice within a moment is one, and the take that has just been played is out of the draw.
    if(i)await p.waitForTimeout(200);
    const free=takes.filter((_,k)=>!i||k!==i-1),draw=(free.indexOf(take)+.5)/free.length;
    const [heard,seconds]=await p.evaluate(async([key,draw])=>{
-    dice=draw;audio.cue(key);const played=last.buffer.duration,top=await during(1500,undefined,.006);
+    dice=draw;begun.length=0;audio.cue(key);const played=begun.map(({buffer})=>buffer.duration),top=await during(1500,undefined,.006);
     audio.leave();return [top,played];
    },[key,draw]);
-   assert.ok(Math.abs(seconds-length[take])<.005,`${key} plays ${seconds} s instead of ${take}`);
+   const parts=[[take],...others.map(({takes})=>takes)];
+   assert.ok(seconds.length===parts.length&&parts.every((takes,n)=>takes.some(name=>Math.abs(seconds[n]-length[name])<.005)),`${key} plays ${seconds.join(' and ')} s instead of ${take}`);
    assert.ok(heard>.006,take+' is silent: '+heard);
   }
   await quiet();
@@ -142,8 +145,12 @@ test('a race that starts again starts in silence in '+engine,options,async t=>{
  p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>{
   const {start,stop}=window.AudioBufferSourceNode?.prototype??{};
-  window.started=[];
+  window.started=[];window.tones=[];
   if(!start)return;
+  // A tap is made by code. Every tone knows from the start when it ends: one that is told to end sooner was cut off.
+  const tone={start:OscillatorNode.prototype.start,stop:OscillatorNode.prototype.stop};
+  OscillatorNode.prototype.start=function(...args){tones.push(this);return tone.start.apply(this,args)};
+  OscillatorNode.prototype.stop=function(when=0){this.cut=when<this.until;this.until=when;return tone.stop.call(this,when)};
   AudioBufferSourceNode.prototype.start=function(...args){started.push(this);return start.apply(this,args)};
   AudioBufferSourceNode.prototype.stop=function(...args){this.cut=true;return stop.apply(this,args)};
  });
@@ -156,11 +163,12 @@ test('a race that starts again starts in silence in '+engine,options,async t=>{
  });
  await p.waitForFunction(seconds=>window.go=started.find(({loop,buffer})=>!loop&&Math.abs(buffer.duration-seconds)<.005),seconds,{timeout:60000});
  const again=await p.evaluate(async()=>{
-  const before=[...started],tap=action=>document.querySelector('[data-action='+action+']').click();
+  const before=tones.length,tap=action=>document.querySelector('[data-action='+action+']').click();
   document.getElementById('pause').click();tap('retry');await new Promise(done=>setTimeout(done,150));tap('again');
-  return {cut:!!go.cut,taps:started.filter(source=>!before.includes(source)).map(source=>!!source.cut)};
+  return {cut:!!go.cut,taps:tones.slice(before).filter(({until})=>until).map(tone=>tone.cut)};
  });
- assert.deepEqual(again,{cut:true,taps:[false,false]},'GO goes on, or a tap was cut off');
+ // Two taps, two tones each.
+ assert.deepEqual(again,{cut:true,taps:Array(4).fill(false)},'GO goes on, or a tap was cut off');
  // The next countdown has a GO of its own.
  await p.waitForFunction(()=>started.some(source=>source!==go&&source.buffer.duration===go.buffer.duration),null,{timeout:30000});
  assert.deepEqual(errors,[]);

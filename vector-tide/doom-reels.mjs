@@ -37,8 +37,10 @@ export function secondOf(p, { road } = written) {
 
 // How loud everything else may be here. Where the orchestra holds its breath before a hit, the engine and the road do too.
 export const roadLevel = (p, map = written) => {
-  const second = secondOf(p, map)
-  return map.rests.find(([from, to]) => second >= from && second < to)?.[2] ?? 1
+  const second = secondOf(p, map), rest = map.rests.find(([from, to]) => second >= from && second < to)
+  if (!rest) return 1
+  const [from, , level, slow] = rest
+  return slow ? level + (1 - level) * clamp(1 - (second - from) / slow, 0, 1) : level
 }
 
 async function bytes(name, signal) {

@@ -62,7 +62,7 @@ export function lap3Drive(p){
 // Each begins as much before its picture as its sound needs to get there. The cannon and its shot are only there with
 // spoilers, the crack only without them. After the crown the craft is gone and the clock runs by itself: something holds
 // the camera, draws it back, and a fist closes 6.4 s after the catch.
-const cues=[[2.031,'branch'],[2.112,'fills',true],[2.1424,'shot',true],[2.1427,'crust',false],[2.1617,'break'],[2.359,'edict'],[2.501,'echo'],
+const cues=[[2.031,'branch'],[2.112,'fills',true],[2.1424,'shot',true],[2.1427,'crust',false],[2.1617,'break'],[2.359,'edict'],
  [2.853,'ascend'],[2.97196,'crown'],[2.98278,'drawn'],[2.98608,'grip']];
 export const lap3Cues=(from,to,spoilers=false)=>cues.filter(([at,,only])=>from<at&&at<=to&&(only===undefined||only===spoilers)).map(([,key])=>key);
 

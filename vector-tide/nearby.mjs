@@ -20,6 +20,7 @@ const lorikeets = (at, t) => put(at, 229 + 31 * Math.cos(.52 * t - .86), 74, 239
 // comes by each of these metres. Both take their files in turn. once: one call each time you come by, as soon as this is true.
 // air: it is the wind of your own flight, so it is as loud and as quick as you are; its file was made for this speed, in m/s.
 // calm: does not bend its pitch as you pass; for bells.
+// dark: nothing above so many hertz, however near it is. What lies behind an orchestra leaves the bright notes to it.
 // from, to: it is there only between these metres of a ride, for a road that comes by the same spot again when something
 // else stands on it. fade: it takes so many metres to come and to go, 60 if nothing is said.
 export const places = {
@@ -175,7 +176,7 @@ export function createNearby(random = Math.random) {
       if (mark.voices.size) {
         // On its side, and all around you when you are right in it. What lies behind or far away is duller.
         const side = .9 * (dx * eye.rx + dz * eye.rz) / Math.max(d, 16), ahead = dx * eye.rz - dz * eye.rx > 0
-        const tone = (600 + 12000 * close ** 1.5) * (ahead ? 1 : .7)
+        const tone = Math.min((600 + 12000 * close ** 1.5) * (ahead ? 1 : .7), place.dark ?? Infinity)
         const away = cut || mark.d === undefined ? 0 : (d - mark.d) / gap
         const rate = place.calm ? 1 : place.air ? (whole(place) ? clamp(speed / place.air, .5, 1.25) : 1) : clamp(1 - .5 * away / 343, .88, 1.12)
         for (const voice of mark.voices) {

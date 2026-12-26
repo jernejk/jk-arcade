@@ -22,7 +22,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "d288881f3b127760e0620ff6aac94c0d529abb068d9b5fe2d222aa4db8bdd928"
+  "sha256": "d79b61566629de18db2baa68313d50ec6d2f98787656ae0b0519dfea387526da"
  },
  "town-lifts.mp3": {
   "about": "a town breaks loose from the ground",
@@ -53,7 +53,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "105fb4994da7f1d4434adf7729c92516ddce36fb8b02c1a5949530d7a09d1bc3"
+  "sha256": "6071b93594b97b26311d282f4a553b015210b97fc875ee48ed4ce80bdb1f143b"
  },
  "glass-cracks.mp3": {
   "about": "the air cracks like thick glass",
@@ -78,7 +78,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "2932d3ed9416e30d2a9c2cb4fc9b2d8d5c149405569152aff6fc9b4c18ce485f"
+  "sha256": "f61852396ed099191d24404e63a5e9d11286be3a52fc709e940767d42bb27b2e"
  },
  "beam-on-shield.mp3": {
   "about": "a beam of fire against a shield of steel",
@@ -91,13 +91,19 @@
    },
    {
     "made with": "Codex Sound (OpenAI)",
+    "take": "story2/giant-blow-1.wav",
+    "sha256": "6b2cee17a367cf2374662af5cc071e3c3fbc0530a909a8dedf076e2a78d75d10",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
     "take": "story1/beam-shield-3-r.wav",
     "sha256": "c3b9bb3b9c7a08edf9bf1fea8a64ffa42d75ec886715f3eb4c4bf0f366eef582",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "b8e06c8bd8e5b994e1ce6cb67eda97d9cfd4c42bc1a4fb14d73efe13ee353411"
+  "sha256": "3816be5cb396a2781ce42c2ee5033654cf407b868b3f3ec4b06914b73e6102ef"
  },
  "dome-struck.mp3": {
   "about": "something heavy strikes a dome of energy",
@@ -166,26 +172,26 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "bdd59ef98a8a24e36669a12d625174c3dd2bee0b0ab3f8030dddad5d46886459"
+  "sha256": "e9c30b46eaafa6d8bd87f3c4e978b00d713d30d2bf294e7d6e882e8d890234b5"
  },
  "stones-wake.mp3": {
   "about": "six stones light up, one after the other",
   "layers": [
    {
-    "title": "Glassding44.wav",
-    "by": "ahill86",
-    "page": "https://freesound.org/s/206157/",
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story1/dome-hit-1.wav",
+    "sha256": "ef5da5a17dabda22b401e66ce5ab5e9263084950f71d3312062915cfd7279d4a",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    },
    {
-    "title": "0005_Crystal Lamp with Swing Front.wav",
-    "by": "Andreas.Mustola",
-    "page": "https://freesound.org/s/84526/",
-    "licence": "CC0, by its uploader's word: any use, no credit needed"
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story1/dome-hit-2.wav",
+    "sha256": "b63b6b1985597e744fd520495e8c1241a904b02b663a0f5e11a6e3b70fe38675",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
-  "licence": "CC0, by its uploader's word: any use, no credit needed",
-  "sha256": "19970499b8962f4faa31551c0b31894be92aa3e353268841571bcdd2d8cb34b4"
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "c88bad5a1403101d12b8749b202d1dc2eeb9fbb177b72b7b89bb64736fc6b386"
  },
  "the-snap.mp3": {
   "about": "a snap of the fingers in a glove of metal",
@@ -211,7 +217,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "a8d785166e9e661f30a95e1d3c830c938ec48bf3704f2f438ac74b4e9ed056ab"
+  "sha256": "0c202ee59454f8c594ce6cc6ae2a503ecbd4fe5bb32e5abbd9488993b3bbcaaf"
  },
  "rockfall-1.mp3": {
   "about": "a part of the roof of a mine comes down",
@@ -326,7 +332,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "c98b2428f56c9f8253610d5a05a395ee022d961f771dfaed7abcdc82b16c09e1"
+  "sha256": "27b9221f4c2f0b55adf2df75b8d219766a76fe71e0d0e0b432dfeb0f5684ddf8"
  },
  "through-light.mp3": {
   "about": "through a gate of light",
@@ -345,7 +351,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "5d13a2a9ab4a2e49cb62f8bb72dc1a9c9a714b4daf1aff474f7ad8155e945466"
+  "sha256": "46cbf952ec00ee2db3150548f325c52c4cad6059be00c33047f487136c75f6ea"
  },
  "fog-lifts.mp3": {
   "about": "the fog blows away",
@@ -358,7 +364,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "c05a801dc4627f7cc36f6fc39e219c0267f40eebc0e6a620d83d8feaa9d22626"
+  "sha256": "9aa7f68eb6641bd007dc4a5f699e8b94d51c94633a7ac9f02ac941b768b36680"
  },
  "dark-bell.mp3": {
   "about": "a dark bell, on C like the score",
@@ -427,7 +433,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "fd8c37e31eb9399afef4123c37494130c1d37f65ca4bfecdbcadcf9d405516b1"
+  "sha256": "77521215b5d13abc455225ef45ccdd0ba46f29b945d467f34e7f24ef416bafa3"
  },
  "beast-struck.mp3": {
   "about": "a giant's fist crushes the armour of a flying beast",
@@ -452,7 +458,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "e604f957221a568501e774fcc59b7953fe92f054d79936a205e22bfc74a97c77"
+  "sha256": "69ec32691bbeba9b9b55e8fb85e8b373abad0b472fb5c9cf58b9cf5e85aaafc9"
  },
  "hull-caves.mp3": {
   "about": "a giant's fist crushes the bow of a ship",
@@ -489,26 +495,14 @@
   "about": "a heavy hammer flies past, turning, and away",
   "layers": [
    {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "story2/glove-flies-1-r.wav",
-    "sha256": "eb0b76481cafe012e2e6b3d9152516a1595bcf2310834ae23904b1fdbe0057c2",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "story2/glove-flies-4-r.wav",
-    "sha256": "02e1342096d5eedda59915b42c1a1baf203ae4fce161af69e9b318dd67837c9b",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "story2/glove-flies-2.wav",
-    "sha256": "147bc302350663e113b7f3682c11acd89223b14708b7aa87284316fbd0882d11",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
+    "made with": "arithmetic: a script of this game, no recording and no model",
+    "take": "code/hammer-turns.wav",
+    "sha256": "bbd72b55b7c2241adab175abbd713a18628162eaa57537df2ed9d9afc30b50e5",
+    "licence": "Made for this game"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "ae40adf3971e91d8b9b3532b4cd9b44c83b8d041abc8d7dc14d5c5f069eec104"
+  "sha256": "9de222f7c07ac3ca9dd8c0f5724afe46f2bb92753818f9b07a0049211df9b28b"
  },
  "dark-ship.mp3": {
   "about": "a dark ship as big as a town slides before the sun",
@@ -546,7 +540,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "f219b25fe075656f236f43cbdecb0a55b6816d02531dff4781a03e6b979caf05"
+  "sha256": "41d1e428b158dce1430bc5612581717471c8bfea6a001968dd77c4b27cf033bc"
  },
  "shell-2.mp3": {
   "about": "another, a little further away",
@@ -571,7 +565,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "8227f6e5c58027e5bfc2bb1015c305ea9b1ec67eaf75953b2095f0981cf4d943"
+  "sha256": "21b6180e9e18a2c7599e7095042fb0a267ee1170b0e571f79d5cf94ee6a05f02"
  },
  "shell-3.mp3": {
   "about": "and another, and masonry comes down",
@@ -581,10 +575,16 @@
     "take": "story3/world-bursts-4-r.wav",
     "sha256": "af01d0ee4019421784e6aef1ffd006da1a23b568efb685960f7f257f1522e5b5",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story2/world-splits-2.wav",
+    "sha256": "cc99796e74345b5f1b9a4dfe1ff0bd1f3911a233867bbf2c030871e648b4df40",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "35115ab8fe7c551986c029f7d555b3f1ab56bc8357503a431d19bb8cdf1bcc9c"
+  "sha256": "146521f39e56dfc4e6abb983f6b9e8f4740e57c2889bb3566282db04fe72c789"
  },
  "glove-caught-1.mp3": {
   "about": "a heavy glove flies past and is caught",
@@ -609,7 +609,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "0c14e6e71c4a80fda8353616202f662a2efe57ca8b09e7ca53ea64628b1168e4"
+  "sha256": "704426f0257db683c39eb0e7c0841e490499a0c4969f6cdafce7368ec6452890"
  },
  "glove-caught-2.mp3": {
   "about": "the glove again, a little lighter",
@@ -618,6 +618,12 @@
     "made with": "Codex Sound (OpenAI)",
     "take": "story2/glove-flies-4-r.wav",
     "sha256": "02e1342096d5eedda59915b42c1a1baf203ae4fce161af69e9b318dd67837c9b",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "story2/glove-caught-3.wav",
+    "sha256": "98178176a1fca99dbd29ef6642a6034d8a6e1df8ec5e873510977835a714c0c0",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    },
    {
@@ -634,7 +640,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "66f1ea052e5d7e331fd28d6c85c53522be3378df2e407d61cb3f5edb69838125"
+  "sha256": "1061ec1a568c5a18ddf607c3b610b09c0a143b7643cd066d153c36b8b7c84a65"
  },
  "glove-caught-3.mp3": {
   "about": "and once more, heavier",
@@ -653,13 +659,19 @@
    },
    {
     "made with": "Codex Sound (OpenAI)",
+    "take": "story2/glove-caught-1.wav",
+    "sha256": "2d25903a43ab9bcd03caa10ca51266df65bfa199aba4123281ee2006c7dd8feb",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
     "take": "story2/glove-caught-2-r.wav",
     "sha256": "b753c883a8fd9114ceaed6f6fc01f15d3578f9d89e5f5731622e33cec6661af7",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "3ba242a6333ec03be20d9a45f1c9d31cf5e33a7669074cf3ddaec41b699c4fba"
+  "sha256": "3dff67b209fc25bcf30ce6cda5af0ea8f10288af877d61c68e1678165e6b0446"
  },
  "hammer-caught.mp3": {
   "about": "a heavy hammer lands in a hand, and lightning answers",
@@ -678,31 +690,26 @@
    },
    {
     "made with": "Codex Sound (OpenAI)",
-    "take": "story2/hammer-caught-4-r.wav",
-    "sha256": "6a7d57afa818b82ece6822883d61e022d5a42910537a480b6ef3f4416dceb528",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
     "take": "doom2/lightning-4.wav",
     "sha256": "3f6e25e006d2fdd8c708092fcdff2f3f0f2fe9f7fc50c0b3f6a6bde00a47992c",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "story3/axe-gathers-3.wav",
-    "sha256": "6154c0da791cb41f1531031f56a4c9569163f5814336385d0c48a1b481b3cb2c",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
-   },
-   {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "story1/beam-shield-3-r.wav",
-    "sha256": "c3b9bb3b9c7a08edf9bf1fea8a64ffa42d75ec886715f3eb4c4bf0f366eef582",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "913f24e4ea058e07936f6aed6a02a83186ecadaf719ecb821ac24a3cc32b7b15"
+  "sha256": "6cbd765f2919fd076dc612bb7951b70a5adb4b866a1cba9597772152d77d3875"
+ },
+ "stones-glow.mp3": {
+  "about": "six stones light up in a glove of iron, one after the other",
+  "layers": [
+   {
+    "made with": "arithmetic: a script of this game, no recording and no model",
+    "take": "code/stones-glow.wav",
+    "sha256": "08bd1833263d0ecd35a966f07d031db0e154dc2efd88e427d0513704e98a4fcf",
+    "licence": "Made for this game"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "e8e0ab49361d1f7de6d47a7d61954364d5cfc4ad26f480be8cbecb60fa75dc3e"
  },
  "last-snap.mp3": {
   "about": "a snap of the fingers, very close",
@@ -734,7 +741,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "88449dbd4b88faf15ffb5f10afb32f89dbd3b4a27a6c8d5aa570fb8e10b6e7eb"
+  "sha256": "790b2bafad114a2f5a79062b373522c6eb5c157b612eb9b1be110d431cd0fecc"
  },
  "light-flows.mp3": {
   "about": "an arch filled with light that flows",
@@ -747,7 +754,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "9893ecaf1170d326cad37a3ca9d6f56c96a55dafa578c0679e929d4d56732b51"
+  "sha256": "bbbd9300a2041ddc9276fdd2fbef419c4470bf54c2f15f54281e4d3aa901ad11"
  },
  "world-splits.mp3": {
   "about": "a world cracks in two",
@@ -760,7 +767,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "3624393097edb98b20d9cc475f297cab77ad5dea8af8a75968f56744aa03a9c2"
+  "sha256": "7bbd3b1bf54d00782019928aa1789013441817715ba6969c04af88c8af8fa335"
  },
  "road-obeys.mp3": {
   "about": "plates of steel rise along the road and lock",
@@ -785,7 +792,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "c11162814ed35951da2bd1558746b29e918d6ff1951eccb5233f4816e21b0186"
+  "sha256": "ef18ccd0d3383bcf6124cd98a79dfdf0d34a37b04bb3313a76d7cfe45bb581ce"
  },
  "lift-1.mp3": {
   "about": "a push that lifts the craft",
@@ -897,7 +904,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "2e7b1be0df489deb4e785e8abc780d5ff66eec2e06307d4114cef4a3f7cc5d14"
+  "sha256": "57fa5dad7d2590f2ec07c0bb9bc862f43af22bdcf7ec594ca729d9a6cabd8307"
  },
  "axe-on-shield.mp3": {
   "about": "the axe comes down on a shield of steel, and the light bursts",
@@ -940,7 +947,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "130d92eb66d9900717d71ab932fbc826b1413bc4f45d68dd8280221262481e56"
+  "sha256": "a410f4e90a10804b711626cabba2b88530ffacb939b7022a134128a8ef36b225"
  },
  "palm-gathers.mp3": {
   "about": "light gathers in the palm of a glove and pushes",
@@ -953,13 +960,13 @@
    },
    {
     "made with": "arithmetic: a script of this game, no recording and no model",
-    "take": "code/palm-whine.wav",
-    "sha256": "819fbc6ba5ae66fc7756357b6790ccc1825aeaba3db0bd731e2f4573fe06301d",
+    "take": "code/palm-hum.wav",
+    "sha256": "6d1e7471942450cb2597d8e7c1ea293d71e041b10df524b1c3e7842acb403c72",
     "licence": "Made for this game"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "7e0fcb317e2d224c77c31c64ffa176ce078e977cf2ce70d86ae944f60edbde96"
+  "sha256": "08098b883ea30068aefd3de17cb1277e1b460f142442bca0eab7ed326281cce9"
  },
  "stone-strikes-1.mp3": {
   "about": "a stone in a heavy glove lets go of its force in a blow",
@@ -972,8 +979,8 @@
    },
    {
     "made with": "Codex Sound (OpenAI)",
-    "take": "story3/axe-gathers-3.wav",
-    "sha256": "6154c0da791cb41f1531031f56a4c9569163f5814336385d0c48a1b481b3cb2c",
+    "take": "story2/giant-blow-4.wav",
+    "sha256": "c0517f8b9496e1fb9f3dbb3f22064ef4d6491a3dd6c2411d369443e45a5dca17",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    },
    {
@@ -984,7 +991,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "280a52e71517eaadf0ca817c6c2fb493d75f258cee49cd49148f116d22d83306"
+  "sha256": "359e99d66685b15fe8498ce3e5e68177ccf60415423d68eba9b8c6bfca49ff32"
  },
  "stone-strikes-2.mp3": {
   "about": "and once more",
@@ -997,19 +1004,19 @@
    },
    {
     "made with": "Codex Sound (OpenAI)",
-    "take": "story3/axe-gathers-3.wav",
-    "sha256": "6154c0da791cb41f1531031f56a4c9569163f5814336385d0c48a1b481b3cb2c",
+    "take": "story2/giant-blow-1.wav",
+    "sha256": "6b2cee17a367cf2374662af5cc071e3c3fbc0530a909a8dedf076e2a78d75d10",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    },
    {
     "made with": "Codex Sound (OpenAI)",
-    "take": "story1/beam-shield-3-r.wav",
-    "sha256": "c3b9bb3b9c7a08edf9bf1fea8a64ffa42d75ec886715f3eb4c4bf0f366eef582",
+    "take": "story2/world-splits-2.wav",
+    "sha256": "cc99796e74345b5f1b9a4dfe1ff0bd1f3911a233867bbf2c030871e648b4df40",
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "0680acdc9ebd6148c015528cb2d0ce7f1245efa60652e699a975873d03dc2052"
+  "sha256": "3b59de3c142867642c1e451a0df40ce130f42c0ee0dc016d8669c6791be9a8f1"
  },
  "cannon-fills.mp3": {
   "about": "a cannon as long as a town fills with light, ring by ring",
@@ -1090,7 +1097,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "5bb97c665fda0e23e8e7d7516b9b1f59eeea4c35e380b42cc18bdafb71952869"
+  "sha256": "49ba4d92e533c6b9d66408e70ac241ab389c926cf37e1a443190c919083b4384"
  },
  "caught.mp3": {
   "about": "a chain snaps tight, holds, and iron groans under the load",
@@ -1115,7 +1122,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "0e7fbad83220b49ce6e7388e8ac6a427a28e0f527a268169b2a03381db995b08"
+  "sha256": "958e08d29de15171d37abc86169b728a206b85e20fcae66a45f4e4e5d5ac209e"
  },
  "drawn-back.mp3": {
   "about": "something strong pulls slowly, iron over stone",
@@ -1140,7 +1147,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "7de81d4bb202ed1d15194f489581bdbb7b844c6c3827043593f4ad6a8d45341d"
+  "sha256": "7ab004e4a847c47ab88b5a5ad291ac700060131d26e8b7f57e30ac144abd25ce"
  },
  "fist-closes.mp3": {
   "about": "an iron glove closes, finger by finger",
@@ -1171,6 +1178,6 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "c40f61ae5c91e7c6d9eb9bd0cd83807a9c39f5df8a1701ba9b33a0237d01b79d"
+  "sha256": "45e25d6db47deb1802a9e207039e45765d8c652e46cdd5fa69add97f45e43666"
  }
 }

@@ -366,10 +366,9 @@ test('a loop comes round without a gap, a bump or a click',async t=>{
   engine.stop(1)
 })
 
-test('every moment of the story has a file, two stay coded, and all of them are heard without their files too',async t=>{
-  // The echo is a tune, and the stones that light up in turn are small bells: code plays both.
-  const moments=Object.keys(soundtrack.cues),stay=moments.filter(key=>!(key in story.cues))
-  assert.deepEqual([...stay].sort(),['echo','gems'])
+test('every moment of the story has a file, and all of them are heard without their files too',async t=>{
+  const moments=Object.keys(soundtrack.cues)
+  assert.deepEqual(moments.filter(key=>!(key in story.cues)),[])
   assert.deepEqual(Object.keys(story.cues).filter(key=>!moments.includes(key)),['nav'])
   for(const missing of [true,[]]){
     served(t,missing)
@@ -380,7 +379,7 @@ test('every moment of the story has a file, two stay coded, and all of them are 
       const mine=ctx.sources.slice(before);assert.ok(mine.length&&mine.every(open),key+' is silent')
       // It is the file or the coded version, never both.
       const files=mine.filter(source=>source.buffer?.name)
-      if(missing===true||stay.includes(key))assert.equal(files.length,0,key)
+      if(missing===true)assert.equal(files.length,0,key)
       else{
         assert.equal(mine.length,story.cues[key].length,key)
         for(const [i,{takes,semi}] of story.cues[key].entries()){

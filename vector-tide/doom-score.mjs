@@ -131,7 +131,6 @@ const cues={
  branch({sweep,chime}){sweep(880,220,.83,.074,.23);chime([72,65,58],.14,.48,.064,'glass');},
  break({tone,sweep}){tone('bass',153,48,1.31,.113,.02,.11,.53);sweep(4500,620,.32,.115,.06);},
  edict:lift(1),
- echo({chime}){chime([65,60,56],.22,1.1,.066,'glass');},
  ascend({tone,chime}){tone('bloom',165,258,1.52,.075,.04,.91,.38);chime([48,55,58],.18,.62,.092,'tine');},
  // Something holds the camera: the catch, the weight behind it, and iron that creaks.
  crown({tone,sweep}){
@@ -186,7 +185,7 @@ const cues={
  // Six stones light up one after the other in the silence before the snap. They fall: what climbs sounds like a prize.
  // And once more in the hand that ends it, where they climb. There the orchestra does too, so the first have to be the strongest.
  stones({tone}){[102,97,96,90,85,84].forEach((note,i)=>{const hz=440*2**((note-69)/12);tone('glass',hz,hz,.12,.032,i*.11,.004,i<5?.5:.9);tone('sine',hz*2.76,hz*2.76,.03,.009,i*.11,.002,.16);});},
- gems({tone}){[81,86,88,90,93,98].forEach((note,i)=>tone('glass',440*2**((note-69)/12),440*2**((note-69)/12),.3,[.15,.14,.13,.11,.066,.055][i],i*.24,.006,1.3));},
+ gems({tone}){[69,74,76,78,81,86].forEach((note,i)=>tone('glass',440*2**((note-69)/12),440*2**((note-69)/12),.3,[.12,.11,.1,.085,.06,.045][i],i*.24,.012,1.3));},
  // Light gathers in a palm and pushes.
  palm({tone,sweep}){
   tone('beam',310,940,.28,.066,0,.2,.04);sweep(900,3600,.28,.07,.24);

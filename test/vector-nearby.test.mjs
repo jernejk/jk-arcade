@@ -241,13 +241,14 @@ test('along the road of the story every sound belongs to something that is there
   const draw=story.scenery({course:story,group:land,camera,random:rand(story.seed)})
   const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true}
   // Which sound, what makes it, and how many metres the ride has come. If it moves: how near to its middle the sound has to be.
+  // The canary is one of many birds in a pool without names. The grain that it will find hangs under it from the start, unseen.
   const things=[
     ['crowd','Assembly steps',120],['el-train','Westbound local',250,6],['el-train','Eastbound express',250,6],['run','First lap · people',460],
     ['sky-beast','Leviathan',430,8],['sky-beast','Leviathan',560,8],['stay-cables','East River gateway',640],['dome','HYDRA energy shield fractures',900],
     ['earth-tears','Sokovia · a city torn from its foundations',1120],['belfry','Bell',1250],['mountain','Fallen Avengers on the crest',1650],
     ['armour-1','Boot jets',2071],['armour-2','Runway · shield',2166],['gliders','River patrol',2578,8],['gliders','River patrol',2700,8],
     ['falls','River terraces',2800],['copper-ribs','Shield station',2950],['landing','Descending Outrider drop capsule',3040,5],
-    ['landing','Descending Outrider drop capsule',3100,5],['mine','Mine frame',3950],['canary-1','A grain of gold',4186,6],['canary-1','A grain of gold',4268,6],
+    ['landing','Descending Outrider drop capsule',3100,5],['mine','Mine frame',3950],['canary-1','A grain of gold',3980,8,'unseen'],['canary-1','A grain of gold',4040,8,'unseen'],
     ['dead-street','Quiet city · walls',4450],['el-train','Westbound local',4300,6],['el-train','Westbound local',4390,6],['el-train','Westbound local',4480,6],
     ['stay-cables','East River gateway',4780],['great-clock','Quantum clock',4960],['river-yard','Slip Nine · lights',5350],
     ['clock-row','Clockmakers’ Row · walls',5700],['great-clock','The great wheel',5750],['hoist','Travelling hoist',6000],
@@ -257,7 +258,7 @@ test('along the road of the story every sound belongs to something that is there
     ['lightning-far','Lightning answers Mjolnir',8690],['shield-wall','Hulk holds the line',8990],
     ['flyer','Tony’s approach',9170,5],['flyer','Tony’s approach',9240,5],['flyer','Tony’s approach',9548,5],['flyer','Tony’s approach',9680,5],
     ['lake','Round the lake',10400],['light-tree','Loki’s upper branch',10700],['bead-curtain','A curtain of branching light',11196],
-    ['worlds','Earth split into drifting pieces',11800],['bent-steel','Fallen shield',12500],['groan-1','Recessed steel arrestor gates',12990],
+    ['worlds','Earth split into drifting pieces',11800],['groan-1','Recessed steel arrestor gates',12990],
     ['lights-out','Stark Tower · abandoned',13646],['track-tears-1','Westbound local · uprooted',14052],['track-tears-1','Westbound local · uprooted',14160],
     ['strain','Recessed steel arrestor gates',14590],['masonry','Battleworld · assembly',14800],['groan-1','Recessed steel arrestor gates',15899],
     ['stone-vault','Throne rising like a sun',15900],
@@ -265,14 +266,14 @@ test('along the road of the story every sound belongs to something that is there
   // The same sound comes from several places: every one of them has to belong to something, not only one of them.
   const placed=new Set()
   const where=(file,s,t)=>places.doom.filter(p=>files(p).includes(file)&&s>=p.from&&s<=p.to).map(place=>{const at=[0,0,0];place.where(at,t,behind(s),s);return [place,new Vector3(...at)]})
-  for(const [file,name,s,middle] of things){
+  for(const [file,name,s,middle,unseen] of things){
     const t=s/34;draw(t,1/60,{s,touring:true,position:story.at(s,0,4).p});land.updateMatrixWorld(true)
     const points=where(file,s,t).map(point=>[...point,Infinity])
     land.traverse(thing=>{
       if(thing.name!==name)return
       box.makeEmpty()
       thing.traverse(o=>{
-        if(!o.geometry||!shown(o))return
+        if(!o.geometry||!unseen&&!shown(o))return
         if(o.isInstancedMesh){o.computeBoundingBox();part.copy(o.boundingBox)}else{o.geometry.boundingBox||o.geometry.computeBoundingBox();part.copy(o.geometry.boundingBox)}
         box.union(part.applyMatrix4(o.matrixWorld))
       })
@@ -322,10 +323,16 @@ async function ride(ctx,asked,from,to,each,nearby,out,trip=0){
 
 test('the story brings each of its sounds, a little ahead of time and few at once, and is silent where the story is',async t=>{
   const asked=served(t),ctx=named(),nearby=createNearby(),out=ctx.createGain(),heard=new Set(),fetched=[],hits=[]
-  let most=0,still=0
+  // How bright a sound may be, behind the orchestra.
+  const bright=file=>Math.max(...places.doom.filter(place=>files(place).includes(file)).map(({dark=Infinity})=>dark))
+  let most=0,still=0,dimmed=0
   await ride(ctx,asked,0,whole,(s,begun,running)=>{
+    for(const source of ctx.sources)if(!source.over){
+      const {value}=source.to[0].frequency,limit=bright(ctx.file(source))
+      assert.ok(value<=limit,`${ctx.file(source)} is too bright at ${Math.round(s)} m: ${value}`);if(value===limit)dimmed++
+    }
     while(fetched.length<asked.length)fetched.push([asked[fetched.length],s])
-    for(const file of begun){heard.add(file);if(/^(dome|armour|canary|ship-bell|lightning|flyer|groan|lights-out|track-tears)/.test(file))hits.push([file,s])}
+    for(const file of begun){heard.add(file);if(/^(dome|belfry|armour|canary|ship-bell|lightning|flyer|groan|lights-out|track-tears)/.test(file))hits.push([file,s])}
     most=Math.max(most,running)
     if(!running)still+=.1
     // Before the snap everything holds its breath, and in the ash nothing sounds. Then his last stand and the farewell, and the very end.
@@ -333,16 +340,16 @@ test('the story brings each of its sounds, a little ahead of time and few at onc
   },nearby,out)
   assert.deepEqual([...heard].sort(),all(places.doom))
   assert.ok(most<=9,most+' at once')
-  assert.ok(still>60,still.toFixed()+' seconds of peace')
+  assert.ok(still>60,still.toFixed()+' seconds of peace');assert.ok(dimmed>500,'the limits do nothing: '+dimmed)
   for(const [file,s] of fetched){
     const next=Math.min(...places.doom.filter(p=>files(p).includes(file)&&p.to>s).map(p=>p.from))
     assert.ok(next-s<1200,file+' is fetched too early')
     assert.ok(s<4||next-s>900,file+' is fetched too late')
   }
   // What happens once happens once, at its metre, and takes are played in their order.
-  assert.deepEqual(hits.map(([file])=>file),['dome','armour-1','armour-2','canary-1','canary-2','canary-3','ship-bell','lightning','lightning-far','lightning-far','flyer','flyer',
+  assert.deepEqual(hits.map(([file])=>file),['dome','belfry','belfry','belfry','armour-1','armour-2','canary-1','canary-2','canary-3','ship-bell','lightning','lightning-far','lightning-far','flyer','flyer',
     'groan-1','groan-2','groan-3','lights-out','track-tears-1','track-tears-2','groan-2','groan-3','groan-1'])
-  for(const [i,metres] of [886,2071,2166,4016,4186,4268,6266,8658,8681,8707,9112,9548,12884,12966,13056,13646,14052,14160,15766,15862,15968].entries())
+  for(const [i,metres] of [886,1260.7,1327.7,1394.3,2071,2166,3980,4012,4040,6266,8658,8681,8707,9112,9548,12884,12966,13056,13646,14052,14160,15766,15862,15968].entries())
     assert.ok(hits[i][1]>=metres&&hits[i][1]<metres+4,hits[i].join(' at '))
   // Whoever starts again fetches the beginning again: it was let go to make room.
   const n=asked.length;await ride(ctx,asked,0,40,()=>{},nearby,out)

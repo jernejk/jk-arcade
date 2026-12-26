@@ -18,8 +18,8 @@ test('Branch story uses chronological single-pass chapters, real slowdowns, and 
  assert.ok(lap3Drive(2.46)>1&&lap3Drive(2.98)>1.34,'speed naturally returns');
  assert.ok(Array.from({length:1000},(_,i)=>lap3Drive(2+i/1000)).every(n=>Number.isFinite(n)&&n>0));
  assert.deepEqual([lap3Beat(2.15),lap3Beat(2.40),lap3Beat(2.95)],['split','dominion','throne']);
- assert.deepEqual(lap3Cues(2,lap3Finish),['branch','crust','break','edict','echo','ascend','crown','drawn','grip']);
- assert.deepEqual(lap3Cues(2,lap3Finish,true),['branch','fills','shot','break','edict','echo','ascend','crown','drawn','grip'],'only with spoilers there is a cannon');
+ assert.deepEqual(lap3Cues(2,lap3Finish),['branch','crust','break','edict','ascend','crown','drawn','grip']);
+ assert.deepEqual(lap3Cues(2,lap3Finish,true),['branch','fills','shot','break','edict','ascend','crown','drawn','grip'],'only with spoilers there is a cannon');
 });
 
 test('Lap 3 scenery is hidden in both prior laps and leaves the physical road clear',t=>{
