@@ -28,8 +28,17 @@ function deckDetail(p,w,h){
  }
 }
 
+// Under the vault the lens is caught. It starts from where it was a hair
+// before the crown, in every camera mode, then belongs to the end alone.
+const held={s:0,x:0,ride:null},rig={camera:null,course:null,reveals:null};
+function hold(s,x){held.s=s;held.x=x;storyCamera(rig.camera,rig.course,held,rig.reveals)}
 function storyCamera(camera,course,pilot,reveals){
  const p=pilot.s/course.length;
+ if(p>=third.lap3Crown){
+  rig.camera=camera;rig.course=course;rig.reveals=reveals;
+  third.lap3End(camera,course,pilot,!!reveals,hold,course.spoilers);
+  return;
+ }
  travelCamera(camera,course,pilot,reveals);
  if(p>=2){
   third.lap3Camera(camera,course,pilot,reveals);
@@ -71,12 +80,15 @@ export function createDoomVisit(spoilers=false){
   storyBeat:(s,len)=>{const p=s/len;return p>=2?(third.lap3Beat?.(p)??'split'):p>=1.329?endgameBeat(p):doomBeat(s,len)},
   heroShot:(course,s,motion=true)=>{const p=s/course.length;return p>=2?third.lap3Shot?.(course,p,spoilers,motion):p>=1.329?endgameShot(course,p,motion):p>=1?lap2Shot(course,p):doomHeroShot(course,s,motion)},
   travelCamera:storyCamera,
-  tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive),
+  tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive,third.lap3Glide),
   steering,rumble,grades,soundtrack,
   storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b)??[])],pace:endgamePace,
-  continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.22||p>=1.269&&p<1.276||p>=1.968&&p<2.028,
+  continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.22||p>=1.269&&p<1.276||p>=1.968&&p<2.028||p>=third.lap3Crown,
   lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true});
  const detour=doomDetour(base);
  const at=(s,x,y)=>s>=base.length&&s<2*base.length?detour.at(s,x,y):base.at(s,x,y);
- return {...base,spoilers,withSpoilers:createDoomVisit,lap2Road:detour,at,point:(p,x,y)=>at(p*base.length,x,y)};
+ // The craft gets away at the end: metres it is drawn ahead of the clock, and
+ // whether it is still in sight at all.
+ const ahead=s=>third.lap3Escape(s/base.length),gone=s=>third.lap3CraftGone(s/base.length);
+ return {...base,spoilers,withSpoilers:createDoomVisit,lap2Road:detour,at,point:(p,x,y)=>at(p*base.length,x,y),ahead,gone};
 }

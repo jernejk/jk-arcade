@@ -12,6 +12,7 @@ import {lastHouse} from './realm-under.mjs';
 import {veil} from './veil.mjs';
 import {spot} from './spots.mjs';
 import {pour,shadeless,strands} from './realm-kit.mjs';
+import {lap3Finish,lap3EndTime} from './doom-lap3-end.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -20,7 +21,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)};
 const ramp=(p,a,b)=>smooth((p-a)/(b-a));
 const window=(p,a,b,c,d)=>ramp(p,a,b)*(1-ramp(p,c,d));
-export const lap3Finish=2.996;
+export {lap3Finish,lap3Crown,lap3EndLength,lap3EndTime,lap3EndReach,lap3Glide,lap3Escape,lap3CraftGone,lap3End,lap3EndCuts} from './doom-lap3-end.mjs';
 
 const story=[
  // The last text is the line on screen. It says what to look at, like the
@@ -32,7 +33,7 @@ const story=[
  [2.459,2.515,2.518,'A familiar tower','The tower is still standing, but what it used to protect is gone.','Stark Tower · The lights go out'],
  // Begin with the second pull. The tower is long gone by the time he rises.
  [2.636,2.724,2.725,'Battleworld takes shape','Fragments from the collisions gather into a new world.','Doom · A new world from the pieces'],
- [2.865,2.963,2.965,'Beneath the throne','Doom claims the throne. Pass beneath him into the assembled world.','Doom’s throne · The road runs beneath it']
+ [2.865,2.963,2.965,'Beneath the throne','Doom claims the throne. The road runs beneath it, and he is watching.','Doom’s throne · The road runs beneath it']
 ];
 export const lap3Beat=p=>p>=2.665?'throne':p>=2.341?'dominion':'split';
 const dragZones=[
@@ -94,7 +95,7 @@ function shot(course,p,take,spoilers=false,motion=true){
   look:frame(course,at,focus),fov,portraitFov};
 }
 export function lap3Views(course,spoilers=false){
- return story.map(([begin,at,preview,title,hint,transition],i)=>({begin,at,preview,title,hint:spoilers&&i===6?'Doom keeps his captives in stasis. Pass beneath the ivory throne.':hint,
+ return story.map(([begin,at,preview,title,hint,transition],i)=>({begin,at,preview,title,hint:spoilers&&i===6?'Doom keeps his captives in stasis. The road runs beneath the ivory throne, and he is watching.':hint,
   transition:spoilers&&i===6?'Held in stasis · The ivory throne above':transition,lap:3,
   ...shot(course,preview,shots[i],spoilers),travel:true}));
 }
@@ -1132,7 +1133,7 @@ function dragZone(k,course,[from,,,to]){
  }};
 }
 export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}){
- const lead=scene?.children.find(o=>o.isDirectionalLight),up=v(0,1,0);
+ const lead=scene?.children.find(o=>o.isDirectionalLight),fill=scene?.children.find(o=>o.isHemisphereLight),up=v(0,1,0);
  // The prior timeline resets this one practical to zero before every
  // frame. Keep the same light and shader count across all three laps.
  const light=scene?.children.find(o=>o.isPointLight);
@@ -1143,6 +1144,9 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
   grade([0x102b30,0x49796c,0x8fc790,0x344a53,0xcae4b7]),
   grade([0x2a1931,0x9d5366,0xffac87,0x654256,0xffc79e])
  ];
+ // The end: alone he keeps only a cold green; with his court the sky behind
+ // them burns red and the front of everything goes dark.
+ const ending=spoilers?grade([0x2a0508,0xa0141a,0xff5a2e,0x4a0b10,0x3a1a1e]):grade([0x02080a,0x0b2420,0x2f7a62,0x061412,0x1d3a34]);
  const tones=sky&&[sky.topColor.value,sky.midColor.value,sky.sunColor.value,sky.haze.value];
 
  const rift=arch(k,.053,23,31,'Emerald branch threshold');
@@ -1176,7 +1180,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  const mountainHome=mountain.position.y;
  const sovereignAct=sovereign(k,.396,0,0,1.34,k.node(mountain,43,41,-8));
  const bearing=v(0,0,0);
- const stark=tower(k),battle=islands(k,course),throne=throneFinale(k,.977,lap3Finish,spoilers);
+ const stark=tower(k),battle=islands(k,course),throne=throneFinale(k,.977,lap3Finish,spoilers,camera);
  const rails=[];
  let socket;
  for(const [a,b] of [[.347,.423],[.633,.692],[.879,.927]]){
@@ -1225,6 +1229,15 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
    }
    sky.dark.value=.93-.42*exit;
    if(scene?.fog){scene.fog.color.copy(tones[3]);scene.fog.density=.00159+mix*.00020-exit*.00055;}
+   const close=ramp(lap3EndTime(p),.4,5.2);
+   if(close){
+    for(let i=0;i<tones.length;i++)tones[i].lerp(ending[i],close);
+    lead?.color.lerp(ending[4],close);
+    // The sky's fill is set again every frame before this; take most of it.
+    if(fill){fill.intensity*=1-(spoilers?.72:.84)*close;fill.color.lerp(ending[1],.6*close)}
+    sky.dark.value+=((spoilers?.5:.97)-sky.dark.value)*close;
+    if(scene?.fog){scene.fog.color.copy(tones[3]);scene.fog.density+=(spoilers?.0004:.0009)*close;}
+   }
   }
   rift.visible=p>=2&&p<2.107;
   const woven=window(p,2.002,2.02,2.08,2.104);
@@ -1322,10 +1335,14 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
   }
   if(halo){
    const summit=.44*window(p,2.343,2.364,2.396,2.412),second=.27*window(p,2.638,2.656,2.722,2.744);
+   // At the end the sky tears open behind his head.
+   const tear=(spoilers?.62:.3)*ramp(lap3EndTime(p),4.2,8.4);
    if(summit)sovereignAct.mask.getWorldPosition(crest);
    else if(second)echoAct.mask.getWorldPosition(crest);
+   else if(tear)throne.face.getWorldPosition(crest);
    if(summit)crest.y-=5;
-   halo(summit||second?crest:null,camera.position,summit||second,summit?150:120,summit?118:104,summit?0xc4f3cf:0xf6c9cf,p);
+   halo(summit||second||tear?crest:null,camera.position,summit||second||tear,summit?150:tear?170:120,summit?118:tear?150:104,
+    summit?0xc4f3cf:tear?(spoilers?0xff4a2a:0x58e0aa):0xf6c9cf,p);
   }
   throne.update(p,light);
   assemble(p,light);

@@ -4,6 +4,9 @@ import {Section,TAU,sides} from './city-geometry.mjs';
 import {carve,disc,limb} from './doom-cast-forms.mjs';
 import {ivoryThrone,spoilerCourt} from './doom-spoiler-throne.mjs';
 import {completedWorld,dressWorldRock} from './doom-battleworld-assembly.mjs';
+import {Color,Vector3} from './three.mjs';
+import {eyeGlow} from './doom-lap3-eyes.mjs';
+import {lap3EndTime} from './doom-lap3-end.mjs';
 
 const obsidian=0x1b212c,stone=0x49465a,slate=0x6a6485,jade=0x305c52,metal=0x929daa,bronze=0x997257;
 const gold='#ffcd83',mint='#a7f1cf',lavender='#d595d6';
@@ -214,17 +217,55 @@ function seatActor(k,parent,spoilers=false){
  for(let i=-1;i<=1;i++)stripe(sceptre,metal,[i,8.7,5.87],[i,10.5,6.1],.65);
  disc(sceptre,mint,0,9.2,6.32,.86,.78,6);
  const hand=k.actor(sitter,'Throne occupant · resting gauntlet',10,6,1.6,sceptre);
- function update(p,rising){
-  const soft=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+ // Four iron fingers above the knuckles. At the very end they close.
+ const grip=new Section();
+ for(let i=0;i<4;i++){
+  const x=-1.35+.9*i,top=i===0||i===3?2.1:2.6;
+  limb(grip,i%2?slate:metal,[x,0,0],[x,top,.35],.42,.34,5);
+  stripe(grip,obsidian,[x,top*.55,.47],[x,top*.55+.2,.47],.5);
+ }
+ const fingers=k.actor(hand,'Throne occupant · closing fingers',0,10.5,4.3,grip);
+ // His eyes, in the slits of the mask: dark until the end looks at him.
+ const eyes=eyeGlow(sides.map(d=>[d*1.87,2.39,4.95]),2.7,1.25,'#74ffc2');
+ face.add(eyes.mesh);eyes.set(0);
+ const soft=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+ const bearing=new Vector3();
+ // `end` is the end of the ride: seconds since the crown, and the lens in
+ // the throne's frame. He leans to it, turns his mask to it and closes his
+ // raised hand on it.
+ function update(p,rising,end){
   const inhale=soft((p-2.858)/.018),recognize=soft((p-2.872)/.038),settle=soft((p-2.910)/.021);
   sitter.rotation.set(.06*(1-inhale)-.115*(recognize-settle),-.12*(1-recognize),.045*(recognize-settle));
   face.rotation.set(.44-.42*recognize+.23*settle,.35*(1-recognize)-.12*settle,.06*(recognize-settle));
   hand.rotation.set(.89-.70*recognize+.57*settle,.09+.30*(recognize-settle),-.31+.48*(recognize-settle));
+  fingers.rotation.set(0,0,0);
   // The throne carries the actor; this small shift only settles the weight
   // onto the seat as the stage finishes moving.
   sitter.position.y=61-.61*(recognize-settle)*rising;
+  sitter.position.z=13;
+  eyes.set(0);
+  if(!end||end.e<=0)return;
+  const {e,lens}=end;
+  const lean=soft((e-3.9)/1.8),raise=soft((e-4.3)/1.5),close=soft((e-5.6)/.9);
+  const flare=soft((e-11.15)/.2)*(1-.55*soft((e-11.5)/1.1));
+  sitter.rotation.x+=.21*lean;sitter.position.z=13+1.6*lean;
+  // The mask finds the lens and stays on it.
+  sitter.updateMatrixWorld(true);
+  sitter.worldToLocal(bearing.copy(lens)).sub(face.position);
+  const yaw=Math.max(-.9,Math.min(.9,Math.atan2(bearing.x,bearing.z)));
+  const pitch=Math.max(-.45,Math.min(.45,-Math.atan2(bearing.y,Math.hypot(bearing.x,bearing.z))));
+  const find=soft((e-4.6)/1.4);
+  face.rotation.x+=(pitch-face.rotation.x)*find;
+  face.rotation.y+=(yaw-face.rotation.y)*find;
+  face.rotation.z*=1-find;
+  hand.rotation.x+=(.42-hand.rotation.x)*raise;
+  hand.rotation.y+=(-.55-hand.rotation.y)*raise;
+  hand.rotation.z+=(.62-hand.rotation.z)*raise;
+  fingers.rotation.x=1.85*close;
+  eyes.set(.5*soft((e-4.4)/2)+.3*soft((e-8)/3)+1.5*flare);
+  eyes.mesh.scale.set(1+.35*flare,1+.2*flare,1);
  }
- return {hand,update};
+ return {hand,face,update};
 }
 
 // Beyond the beacon the shards are land again. Two asymmetrical rocky
@@ -274,7 +315,10 @@ function citadels(k,g){
 const soft=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t)};
 // How far below their place the two far shores still are.
 export const shoreDepth=p=>-154*(1-soft((p-2.923)/.048));
-export function throneFinale(k,q,finish,spoilers=false){
+// The light of the end. Alone he is cold green iron in the dark. With the
+// court around him the sky behind them turns red and they are shapes against it.
+const coldKey=new Color(0x7dffcf),redRim=new Color(0xff4a32),flareTone=new Color(0xc8ffe8);
+export function throneFinale(k,q,finish,spoilers=false,camera=null){
  const g=k.site(q,0,0,true),base=new Section();
  g.name='Seat above the road';g.userData.dynamic=true;
  mountain(base);
@@ -300,11 +344,19 @@ export function throneFinale(k,q,finish,spoilers=false){
  const occupant=seatActor(k,rising,spoilers);
  const stasis=spoilers?spoilerCourt(k,g,rising):null;
  const planet=makePlanet(k,g),banks=citadels(k,g);
+ const end={e:0,lens:new Vector3()},mask=new Vector3(),globe=[];
+ planet.traverse(o=>{if(o.material?.color)globe.push([o.material,o.material.color.clone()])});
  function update(p,light){
   const t=Math.max(0,Math.min(1,(p-2.846)/.086)),rise=t*t*(3-2*t);
   rising.position.y=18+9*rise;
-  occupant.update(p,rise);
-  stasis?.(p);
+  end.e=lap3EndTime(p);
+  if(end.e>0){
+   g.updateMatrixWorld(true);
+   if(camera)end.lens.copy(camera.position);
+   else g.localToWorld(end.lens.set(-2,107.8,60));
+  }
+  occupant.update(p,rise,end.e>0?end:null);
+  stasis?.(p,end.e);
   planet.rotation.set(.28,.16+.37*rise,0);
   // The last keystone opens onto the new coast, already settled before
   // the travelling lens emerges. Keep the view of the globe clear.
@@ -312,7 +364,24 @@ export function throneFinale(k,q,finish,spoilers=false){
   banks.visible=p>2.923;
   // The crown catches the key on the rise. Below it the same light
   // sweeps along the vault and warms at the exit, before open sky.
-  if(light&&p>2.846&&p<2.992){
+  if(light&&end.e>0){
+   // The one light of the end sits in front of the mask, a little above it,
+   // and brightens as the lens comes up to him. With the court it moves
+   // behind them, so that they stand dark against red.
+   const e=end.e,find=soft((e-3.4)/3.2),flare=soft((e-11.15)/.2)*(1-.6*soft((e-11.5)/1.1));
+   occupant.face.getWorldPosition(mask);
+   g.worldToLocal(mask);
+   if(spoilers){
+    g.localToWorld(light.position.set(mask.x+5,mask.y+9,mask.z+16));
+    light.color.copy(redRim).lerp(flareTone,.12*flare);
+    light.intensity=(80+760*find-200*soft((e-7)/4))*(1+.18*flare);
+   }else{
+    g.localToWorld(light.position.set(mask.x-4,mask.y+8,mask.z+17));
+    light.color.copy(coldKey).lerp(flareTone,.15*flare);
+    // Nearer the mask the same light would burn the iron white: let it ease.
+    light.intensity=(60+780*find-260*soft((e-7)/4))*(1+.2*flare);
+   }
+  }else if(light&&p>2.846&&p<2.992){
    if(p<2.95){
     const fade=Math.min(1,(2.95-p)/.018);
     g.localToWorld(light.position.set(-9,93+9*rise,33));
@@ -331,7 +400,10 @@ export function throneFinale(k,q,finish,spoilers=false){
     light.intensity=505*Math.sin(Math.PI*u);
    }
   }
+  // The new world at his shoulder dims with everything else.
+  const dim=1-(spoilers?.35:.5)*soft((end.e-.4)/4.8);
+  for(const [paint,home] of globe)paint.color.copy(home).multiplyScalar(dim);
   g.visible=p>=2.793&&p<=finish;
  }
- return {update,hand:occupant.hand,g};
+ return {update,hand:occupant.hand,face:occupant.face,g};
 }
