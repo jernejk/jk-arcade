@@ -25,9 +25,10 @@ const T1=lap3Crack,T2=lap3Clash;
 // rejoins at 2.184. Far enough back for all three on an upright phone; it
 // closes in slowly while they do. The lens is wide enough for all three on the
 // narrowest phone, and on a wide screen it starts 36 m higher, where the two
-// incoming Earths fly in, and comes down with them.
-// [from,to,at,eye,end,look,fov,portraitFov,rise] in the road frame at 2.167.
-export const worldsTake=[2.098,2.184,2.167,[56,70,248],[31,62,192],[-88,102,0],56,87,36];
+// incoming Earths fly in, and comes down with them. After T2 the upright lens
+// closes to the last number, so the cut back to the road keeps the ridge in place.
+// [from,to,at,eye,end,look,fov,portraitFov,rise,portraitFovEnd] in the road frame at 2.167.
+export const worldsTake=[2.098,2.184,2.167,[56,70,248],[31,62,192],[-88,102,0],56,87,36,79];
 const mark=[-86,66,0]; // the old Earth's site in that same frame
 const rad=39;
 

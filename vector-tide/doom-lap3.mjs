@@ -21,7 +21,7 @@ import {veil} from './veil.mjs';
 import {spot} from './spots.mjs';
 import {pour,shadeless,strands} from './realm-kit.mjs';
 import {lap3Finish,lap3EndTime} from './doom-lap3-end.mjs';
-import {threeEarths,worldsTake} from './doom-lap3-worlds.mjs';
+import {threeEarths,worldsTake,lap3Clash} from './doom-lap3-worlds.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -111,6 +111,10 @@ function shot(course,p,take,spoilers=false,motion=true){
  // (the Earths fly in from above). An upright one keeps its aim.
  const rise=take[8];
  if(rise)Object.assign(out,{lookEnd:out.look,portraitLook:out.look,portraitLookEnd:out.look,look:frame(course,at,[focus[0],focus[1]+rise,focus[2]])});
+ // The upright lens is wide only while all three Earths must fit. After the clash it closes,
+ // so the matched cut to the road holds still. Held pictures keep their lens.
+ const narrow=take[9];
+ if(narrow&&motion)out.portraitFov+=(narrow-portraitFov)*ramp(p,lap3Clash,b);
  return out;
 }
 export function lap3Views(course,spoilers=false){
