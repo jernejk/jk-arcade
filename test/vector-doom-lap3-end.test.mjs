@@ -5,6 +5,7 @@ import {Group,PerspectiveCamera,PointLight,Raycaster,Scene,Vector3} from '../vec
 import {forms} from '../vector-tide/moon-forms.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {landmarkCamera} from '../vector-tide/tour-camera.mjs';
+import {TARGETS} from './devices.mjs';
 import {drive} from '../vector-tide/doom-drive.mjs';
 import {lap3Scene,lap3Drive,lap3Finish,lap3Crown,lap3EndLength,lap3EndReach,lap3EndTime,lap3Glide,lap3Escape,lap3CraftGone,
  lap3EndCuts,lap3Charge,lap3Crack,lap3Clash} from '../vector-tide/doom-lap3.mjs';
@@ -200,6 +201,38 @@ test('three near-equal Earths, all in an upright picture, drift together until t
  }
 });
 
+test('all three Earths are whole in the Director’s picture, with air round them, on every target phone until T1 and at T2',t=>{
+ // Every corner of every textured face, as the lens projects it. Afterwards pieces may leave.
+ const air=.95,v=new Vector3();
+ for(const spoilers of [false,true]){
+  const {film,camera,find}=stage(spoilers);
+  const worlds=['Earth split into drifting pieces','Incursion Earth 2','Incursion Earth 3'].map(find);
+  for(const {name,width,height} of TARGETS)for(const motion of [true,false]){
+   let worst=0,where='';
+   for(let j=0;;j++){
+    const p=Math.min(2.098+j*.0005,lap3Clash);
+    film(p,{aspect:width/height,motion});
+    worlds.forEach((world,i)=>{
+     // With spoilers the old Earth bursts at T1.
+     if(!i&&spoilers&&p>=lap3Crack)return;
+     world.traverseVisible(o=>{
+      if(!o.material?.map)return;
+      const a=o.geometry.attributes.position;
+      for(let k=0;k<a.count;k++){
+       v.fromBufferAttribute(a,k).applyMatrix4(o.matrixWorld).project(camera);
+       const out=Math.max(Math.abs(v.x),Math.abs(v.y));
+       if(out>worst){worst=out;where=`${world.name} at ${p.toFixed(4)} (${v.x.toFixed(3)}, ${v.y.toFixed(3)})`}
+      }
+     });
+    });
+    if(p===lap3Clash)break;
+   }
+   assert.ok(worst<=air,`${name}${motion?'':' with reduced motion'}${spoilers?' with spoilers':''}: ${where}`);
+   if(name==='pro-app'||name==='pro-landscape')t.diagnostic(`${name}${motion?'':', reduced motion'}${spoilers?', spoilers':''}: furthest corner at ${worst.toFixed(3)}`);
+  }
+ }
+});
+
 test('T1 and T2 land on the frame: the first Earth gives way at 2.1430, the rest touch at 2.1640',()=>{
  const frame=1/60*(lap3Clash-lap3Crack)/2.7; // one picture at 60 fps, in laps
  assert.equal(lap3Crack,2.143);assert.equal(lap3Clash,2.164);assert.equal(lap3Charge,2.112);
@@ -241,6 +274,36 @@ test('which Earth is lost: with spoilers the old one bursts at T1 and its fire g
   assert.ok(same(still(2.150),still(2.160)),'settled between T1 and T2');
   assert.ok(!same(still(2.142),still(2.144))&&!same(still(2.163),still(2.165)),'cuts at T1 and T2');
   let rocks=0;find('Earth crust, shells and rocks').traverse(o=>{if(o.isMesh)rocks++});assert.equal(rocks,2,'all crust and rocks in two draws');
+ }
+});
+
+test('reduced motion: the take holds three settled pictures of the Earths, cut at T1 and T2',()=>{
+ for(const spoilers of [false,true]){
+  const {at,find,group}=stage(spoilers);
+  const old=find('Earth split into drifting pieces'),b=find('Incursion Earth 2'),c=find('Incursion Earth 3');
+  const plates=[0,1,2].map(j=>find('Earth fragment '+j));
+  // Where every part of the three is, as the picture shows it.
+  const picture=p=>{
+   at(p,{motion:false});
+   const out=[];
+   for(const root of [old,find('Three Earths · the stage')])root.traverse(o=>{if(o.name.startsWith('Earth')||o.name.startsWith('Incursion'))out.push(o.name,seen(o),...o.matrixWorld.elements.map(x=>+x.toFixed(4)))});
+   return out;
+  };
+  const apart=()=>b.position.distanceTo(c.position)/b.scale.x;
+  for(const [from,to,name] of [[2.098,lap3Crack,'three whole'],[lap3Crack,lap3Clash,'one broken, the two others close'],[lap3Clash,2.1839,'the two touching, broken open']]){
+   const first=picture(from);
+   for(let p=from;p<to;p+=.0005)assert.deepEqual(picture(p),first,`${name}: the same picture at ${p.toFixed(4)}${spoilers?' with spoilers':''}`);
+   assert.deepEqual(picture(to-1e-6),first,`${name}: until the cut${spoilers?' with spoilers':''}`);
+  }
+  // What each picture shows.
+  at(2.1,{motion:false});const far=apart();
+  assert.ok(plates.every(o=>seen(o)&&o.position.length()===0)&&b.children.every(w=>w.position.length()===0),'three whole');
+  at(2.15,{motion:false});
+  assert.ok(spoilers?plates.filter(seen).length===2:plates.some(o=>o.position.length()>.05),'one broken');
+  assert.ok(apart()<far&&apart()>78,'the other two closer, not yet touching: '+apart().toFixed(2));
+  at(2.17,{motion:false});
+  assert.ok(Math.abs(apart()-78)<.05,'touching at T2 and after: '+apart().toFixed(2));
+  assert.ok([b,c].every(o=>o.children.some(w=>w.position.length()>2)),'broken open');
  }
 });
 

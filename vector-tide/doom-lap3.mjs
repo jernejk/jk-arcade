@@ -105,8 +105,13 @@ function shot(course,p,take,spoilers=false,motion=true){
  const focus=look.slice();
  if(at===2.305)focus[1]+=6-10*ramp(p,a,b);
  if(at===2.515)focus[1]+=15*ramp(p,a,b)-7;
- return {t:clamp((p-a)/(b-a)),eye:frame(course,at,eye),end:frame(course,at,end),
+ const out={t:clamp((p-a)/(b-a)),eye:frame(course,at,eye),end:frame(course,at,end),
   look:frame(course,at,focus),fov,portraitFov};
+ // A take may begin aimed this much higher on a wide screen and come down to its aim
+ // (the Earths fly in from above). An upright one keeps its aim.
+ const rise=take[8];
+ if(rise)Object.assign(out,{lookEnd:out.look,portraitLook:out.look,portraitLookEnd:out.look,look:frame(course,at,[focus[0],focus[1]+rise,focus[2]])});
+ return out;
 }
 export function lap3Views(course,spoilers=false){
  return story.map(([begin,at,preview,title,hint,transition],i)=>({begin,at,preview,title,hint:spoilers&&i===6?'Doom keeps his captives in stasis. The road runs beneath the ivory throne, and he is watching.':hint,

@@ -23,9 +23,11 @@ export const lap3Charge=2.112,lap3Crack=2.143,lap3Clash=2.164;
 const T1=lap3Crack,T2=lap3Clash;
 // One take from off the road, from 2.098 (second 335.6) until the ride
 // rejoins at 2.184. Far enough back for all three on an upright phone; it
-// closes in slowly while they do.
-// [from,to,at,eye,end,look,fov,portraitFov] in the road frame at 2.167.
-export const worldsTake=[2.098,2.184,2.167,[56,70,248],[31,62,192],[-88,102,0],56,79];
+// closes in slowly while they do. The lens is wide enough for all three on the
+// narrowest phone, and on a wide screen it starts 36 m higher, where the two
+// incoming Earths fly in, and comes down with them.
+// [from,to,at,eye,end,look,fov,portraitFov,rise] in the road frame at 2.167.
+export const worldsTake=[2.098,2.184,2.167,[56,70,248],[31,62,192],[-88,102,0],56,87,36];
 const mark=[-86,66,0]; // the old Earth's site in that same frame
 const rad=39;
 
@@ -344,14 +346,18 @@ export function threeEarths(k,{spoilers=false}={}){
  const rockAim=[[-13,8],[15,-7],[-22,-12],[9,18],[26,5],[-7,-21],[19,15],[-27,6],[11,-14]];
  const placeOffset=(body,offset,out)=>{undo.copy(body.quaternion).invert();return out.copy(offset).applyQuaternion(undo)};
  return {g,update(p,t=1,light=null){
-  const motion=t!==0,scale=size(p),dy=drop(p);
+  const motion=t!==0;
+  // Reduced motion: three settled pictures in the take, with a cut at each event. Each
+  // holds the Earths where the ride has them at one place: all three whole before T1,
+  // one broken and the two others close after it, the two touching at T2.
+  const held=!motion&&p>=worldsTake[0]&&p<worldsTake[1],q=held?p<T1?2.132:p<T2?2.152:T2:p;
+  const scale=size(q),dy=drop(q);
   const amountCrack=spoilers?0:p>=T1&&p<T2?.11*(motion?1-Math.exp(-(p-T1)/.0007):1):0;
   const tear=p<T2?0:motion?.17*ramp(p,T2,T2+.004)+.83*ramp(p,T2+.002,2.181):1;
   const amount=Math.max(amountCrack,tear);
   g.position.y=home+dy;
   g.scale.setScalar(scale);
-  g.rotation.set(.18,yaw+1.04+(p-2.16)*2.3,-.18);
-  // Reduced motion: three settled pictures, with a cut at each event.
+  g.rotation.set(.18,yaw+1.04+(q-2.16)*2.3,-.18);
   const hit=p<T1?0:motion?burst((p-T1)/.012):1;
   if(spoilers&&p>=T1){
    // The plate that faced the beam is blown off towards the lens; the
@@ -383,14 +389,15 @@ export function threeEarths(k,{spoilers=false}={}){
   stage.visible=p>=2.064&&p<2.21;
   for(let i=0;i<16;i++)glow.off(i);
   if(!stage.visible){glow.shown();return}
-  const drift=motion?approach(p):approach(p<T1?2.132:2.152);
-  const clash=p<T2?0:motion?ramp(p,T2+.001,T2+.03):.72;
+  const drift=motion?approach(p):held?approach(q):approach(p<T1?2.132:2.152);
+  // Held at T2 they stay touching, and only their crust breaks open.
+  const clash=p<T2?0:motion?ramp(p,T2+.001,T2+.03):held?0:.72,open=held&&p>=T2?.2:clash;
   const squeeze=p<T2?0:motion?Math.min(1,(p-T2)/.0012)*(1-ramp(p,T2+.0015,T2+.006)):0;
   A.set(0,dy,0);
   for(const [i,{body,turn,tilt}] of worlds.entries()){
    body.position.copy(start[i]).lerp(meet[i],drift).multiplyScalar(scale).add(A);
    body.scale.setScalar(scale);
-   body.rotation.set(tilt[0],turn+(p-2.16)*(i?1.9:1.4),tilt[1]);
+   body.rotation.set(tilt[0],turn+(q-2.16)*(i?1.9:1.4),tilt[1]);
    (i?C:B).copy(body.position);
   }
   centre.copy(A).add(B).add(C).divideScalar(3);
@@ -403,8 +410,8 @@ export function threeEarths(k,{spoilers=false}={}){
     placeOffset(body,away,tmp);
     wedges.forEach((w,j)=>{
      const a=(j+.5)*TAU/3;
-     w.position.set(22*Math.cos(a)*clash+tmp.x*24*clash,(10-j*9)*clash+tmp.y*24*clash,22*Math.sin(a)*clash+tmp.z*24*clash);
-     w.rotation.set((j-1)*.34*clash,.2*clash,(j-1.2)*.28*clash);
+     w.position.set(22*Math.cos(a)*open+tmp.x*24*open,(10-j*9)*open+tmp.y*24*open,22*Math.sin(a)*open+tmp.z*24*open);
+     w.rotation.set((j-1)*.34*open,.2*open,(j-1.2)*.28*open);
      w.visible=true;
     });
    }else for(const w of wedges){w.position.set(0,0,0);w.rotation.set(0,0,0)}
