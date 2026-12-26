@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '0303f236680bf85d6cdd40c3'
+const appVersion = '2fc0f06e13552e945dba5a0b'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -632,7 +632,7 @@ const appHashes = {
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "cc98b69a7e0876496d8030216550710d",
-  "doom-sounds.mjs": "6e413456523ab78e78201419fbdbff44",
+  "doom-sounds.mjs": "e817e564f9d9ebb4565df4844fa3afb9",
   "doom-spoiler-throne.mjs": "1c91d52c127e80af4b3fac286fe7dfa8",
   "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
   "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
@@ -848,7 +848,7 @@ const appHashes = {
   "stands.mjs": "1bed1597e00de5485b86558b3c1934fc",
   "start-line.mjs": "7c9afc93309b703ddf084ead1ee974f7",
   "story-doom.jpg": "059000477c5bb8cea11f85a0b7757d81",
-  "story/foley.json": "e94bee3a06e09b68acbe4cfb8e73e464",
+  "story/foley.json": "23f5b2039018be172408dadbced1b776",
   "style.css": "0a0a6049e847d221a541e88a0918b4b2",
   "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
@@ -896,7 +896,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "df5cdcd10b225ed7944e4a255b1b17a3"
 }
-const musicVersion = '3eaf7720fbdb1f0af1a2f932'
+const musicVersion = '9de917c1d7b2fb7c52c48658'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -1292,7 +1292,7 @@ const musicHashes = {
   "story/dome-struck.mp3": "48e46d54eb004d145439e15dc106e021b5f1efc8f065ded88e237ee425d490e5",
   "story/drawn-back.mp3": "7ab004e4a847c47ab88b5a5ad291ac700060131d26e8b7f57e30ac144abd25ce",
   "story/dust-rolls.mp3": "28471b0384f80315a30880d62086523a5c8539106734b2642de9ebbe5589b91f",
-  "story/engines-fail.mp3": "48651f5adb496c6d3d0df2b9f5fcf97b2cf3dc10385a369a053be2a3ecb7e27c",
+  "story/engines-fail.mp3": "a57b4438af8c5ae61fe2b9bcf35c462dd3b5f16e2651ba711b347c399657ad64",
   "story/fist-closes.mp3": "45e25d6db47deb1802a9e207039e45765d8c652e46cdd5fa69add97f45e43666",
   "story/fog-lifts.mp3": "9aa7f68eb6641bd007dc4a5f699e8b94d51c94633a7ac9f02ac941b768b36680",
   "story/giant-lands.mp3": "1f914b647b3c4ccceb8bb97de9dbfdbad74c11fd9a0203b1a3559b8adb51cebe",

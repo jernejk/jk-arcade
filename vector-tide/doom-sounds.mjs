@@ -21,7 +21,7 @@ export const sounds = {
     fracture: once(.175, 'glass-cracks'),
     // The town in the air: its engines go out, and then it is quiet. The fall ends in the very moment of the blow, and the dust is
     // loudest when it goes over the lens.
-    enginesOut: once(.233, 'engines-fail'),
+    enginesOut: once(.439, 'engines-fail'),
     townFalls: once(.369, 'town-falls'),
     townLands: once(.656, 'town-lands'),
     dustWave: once(.247, 'dust-rolls'),

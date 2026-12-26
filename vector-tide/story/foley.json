@@ -1,16 +1,40 @@
 {
  "engines-fail.mp3": {
-  "about": "the engines of a town in the air cough and go out",
+  "about": "the engines of a town in the air cough and go out, one after the other",
   "layers": [
    {
-    "made with": "Codex Sound (OpenAI)",
-    "take": "story4/engines-die-3-r.wav",
-    "sha256": "479b6dc294b8fbfebeb5f6413362e310e9d803e74fcee8c88b824e3e920561e8",
-    "licence": "Generated for this game with Codex Sound; not in the public domain"
+    "title": "old car engine start and stop",
+    "by": "hintringer",
+    "page": "https://freesound.org/s/250009/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Mower_Close_Startup_Idle_Shutoff",
+    "by": "KieranKeegan",
+    "page": "https://freesound.org/s/431478/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Woodchipper Start (heavy machine) 02.wav",
+    "by": "cmorris035",
+    "page": "https://freesound.org/s/319152/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "Ventilation shut down.wav",
+    "by": "jokallset",
+    "page": "https://freesound.org/s/395881/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
+    "title": "S012_Engine_Backfire_Mono.wav",
+    "by": "Pól",
+    "page": "https://freesound.org/s/385935/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
    }
   ],
-  "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "48651f5adb496c6d3d0df2b9f5fcf97b2cf3dc10385a369a053be2a3ecb7e27c"
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "a57b4438af8c5ae61fe2b9bcf35c462dd3b5f16e2651ba711b347c399657ad64"
  },
  "town-falls.mp3": {
   "about": "a town falls out of the sky",
