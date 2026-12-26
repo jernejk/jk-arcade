@@ -278,7 +278,8 @@ export function createSounds(random = Math.random, set = race) {
     let before = -1, was = 0, effort = 0
     return {
       ship,
-      update(t, dt, data, level = 1) {
+      // craft: how much of itself the craft lets be heard. It is part of the level, and the stands do not join in.
+      update(t, dt, data, level = 1, craft = 1) {
         if (t - before < .023) return
         const speed = clamp(data.speed), boost = clamp(data.boost), drift = clamp(data.drift), steer = clamp(data.steer, -1), near = clamp(data.near)
         const gap = Math.max(t - before, clamp(dt)), load = before < 0 ? 0 : clamp((speed - was) * .65 / gap, -1)
@@ -313,7 +314,7 @@ export function createSounds(random = Math.random, set = race) {
         chase(skid.gain, drift * (.1 + speed * .36), t, .028)
         chase(friction.frequency, 420 + 500 * drift, t)
         const fans = clamp(data.crowd)
-        chase(stands.gain, .24 * fans, t, .12)
+        chase(stands.gain, .24 * fans / craft, t, .12)
         chase(people.frequency, 500 + 2600 * fans, t, .12)
         if (image.pan) chase(image.pan, steer * (.18 + drift * .4), t)
         // Release even if the caller leaves a race without any final update.

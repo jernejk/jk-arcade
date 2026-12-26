@@ -468,3 +468,32 @@ test('a course says how many hands clap at its line: none in the story, and ever
   const quiet=buildCourse({...tracks[0],cheer:.25})
   assert.equal(quiet.cheer,.25);assert.equal(reverseCourse(quiet).cheer,.25)
 })
+
+test('behind the line the craft lets the crowd have the word, and comes back for whoever goes on watching',async t=>{
+  served(t)
+  const sounds=createSounds(()=>.5),{ctx,audio}=mixer(t,sounds)
+  audio.unlock();await sounds.load(ctx)
+  let bus,stands
+  // How loud the craft is told to be, and how loud the stands come out behind it.
+  const heard=()=>{
+    ctx.currentTime+=.05
+    const before=ctx.nodes.length;audio.update(.05,{speed:.6,crowd:1})
+    const fresh=ctx.nodes.slice(before)
+    if(fresh.length){bus=fresh[0];stands=fresh.find(n=>n.kind==='gain'&&n!==bus&&n.to[0]===bus)}
+    const level=bus.gain.goals.at(-2)[0]
+    return [level,level*stands.gain.goals.at(-1)[0]]
+  }
+  const near=([craft,people],share,why)=>{
+    assert.ok(Math.abs(craft-share*race)<1e-9,`${why}: the craft at ${craft}`)
+    assert.ok(Math.abs(people-fans)<1e-9,`${why}: the stands at ${people}`)
+  }
+  const [race,fans]=heard();assert.ok(race>1&&fans>.2)
+  for(const key of ['win','finish']){
+    audio.cue(key);near(heard(),.5,'over the line')
+    ctx.currentTime+=3.5;near(heard(),.5,'as long as the place is shown')
+    ctx.currentTime+=1.4;const half=heard()[0];assert.ok(half>.6*race&&half<.9*race,`on its way back: ${half}`)
+    ctx.currentTime+=1.2;near(heard(),1,'back again')
+    audio.cue(key);near(heard(),.5,'once more')
+    audio.leave();near(heard(),1,'the next race')
+  }
+})

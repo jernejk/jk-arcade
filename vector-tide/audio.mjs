@@ -716,6 +716,8 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   // The number of the race, the tour or the chapter that is under way.
   let ride = 0
   const lastCue = new Map()
+  // When the craft crossed the line.
+  let crossed = -Infinity
 
   function wake() {
     if (interval == null) interval = setInterval(tick, 48)
@@ -751,6 +753,7 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   function leave(onward) {
     if (!ctx || disposed) return
     stopEngine()
+    crossed = -Infinity
     if (!onward) nearby?.forget(ctx)
     releaseDuck()
     raceBus = fresh(raceBus, paused ? 0 : 1)
@@ -1126,7 +1129,10 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (!custom && t - lastCue.get(turn) < spacing[key]) return
     lastCue.set(turn, t)
     const finish = key === 'win' || key === 'finish'
-    if (finish) stopEngine()
+    if (finish) {
+      stopEngine()
+      crossed = t
+    }
     // A pause silences the race, not its menu.
     let bus = menu ? menuBus : raceBus
     const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side, pace)
@@ -1153,7 +1159,9 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       engine = sounds?.engine(ctx, raceBus, data.ship ?? 0) ?? thrusters(ctx, bank, raceBus)
       wake()
     }
-    engine.update(ctx.currentTime, dt, data, (live?.engineLevel?.(scoreProgress) ?? 1) * (sounds?.hum ?? 1))
+    // Behind the line the racing lets go, and the crowd has the word. Whoever goes on watching soon hears the craft again.
+    const craft = 1 - .5 * clamp((6 - (ctx.currentTime - crossed)) / 2)
+    engine.update(ctx.currentTime, dt, data, craft * (live?.engineLevel?.(scoreProgress) ?? 1) * (sounds?.hum ?? 1), craft)
   }
 
   // What stands beside this road, heard from the camera. For every picture of a race, a tour or the story; t is the

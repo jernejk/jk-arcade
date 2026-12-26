@@ -168,7 +168,7 @@
   "sha256": "bcbb30d775a6ad5fd124698e604790adf83aaaacafae73ba6d5b8db04cc8c0d5"
  },
  "win.mp3": {
-  "about": "a fanfare, the whole crowd, and fireworks",
+  "about": "a fanfare, the whole harbour is glad, and fireworks",
   "layers": [
    {
     "made with": "Codex Sound (OpenAI)",
@@ -183,6 +183,12 @@
     "licence": "Generated for this game with Codex Sound; not in the public domain"
    },
    {
+    "title": "Medium crowd cheering 02",
+    "by": "misjoc",
+    "page": "https://freesound.org/s/400586/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   },
+   {
     "made with": "Codex Sound (OpenAI)",
     "take": "race/fireworks-1-r.wav",
     "sha256": "228affe32ee5adcd0098ded8594c76fa9e05949d0463e8c4995082f883740090",
@@ -190,7 +196,7 @@
    }
   ],
   "licence": "Generated for this game with Codex Sound; not in the public domain",
-  "sha256": "a390a8d9e92b9b17e7129801c89d7972d43995e01f24867e2b79437ac196110d"
+  "sha256": "efeee1e59302d9e6a7cd3ccea3cf4e3bfc93c324bc9abf3fe3f2126305878d12"
  },
  "past.mp3": {
   "about": "the air turns, a radio slides through its stations, and a street bell rings: 1964",
