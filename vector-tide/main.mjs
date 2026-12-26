@@ -728,10 +728,11 @@ function beside(){
  for(const b of race.racers)if(b!==race.me&&Math.abs(b.s-race.me.s)<gap){gap=Math.abs(b.s-race.me.s);near=b}
  return clamp((near.x-race.me.x)/4,-1);
 }
-// How well the stands at the start line are heard from here.
+// How well the stands at the start line are heard from here. A course says how many hands clap: all of them if it says
+// nothing, none with cheer: 0.
 function cheering(){
- const long=race.course.length,s=((race.me.s%long)+long)%long;
- return Math.exp(-((Math.min(s,long-s)/110)**2));
+ const {length:long,cheer=1}=race.course,s=((race.me.s%long)+long)%long;
+ return cheer*Math.exp(-((Math.min(s,long-s)/110)**2));
 }
 let crystal=0,lastCrystal=-2;
 function cue(key,v){
@@ -1299,7 +1300,7 @@ function frame(time){
    else{
     if(n<=3)$('count').textContent=String(n);
     // The turbine spools up behind the lights.
-    audio.update(dt,{speed:.03+.2*(1-countdown/3.2)**2,boost:0,near:0,steer:0,drift:0,ship:opt.pilot,crowd:1});
+    audio.update(dt,{speed:.03+.2*(1-countdown/3.2)**2,boost:0,near:0,steer:0,drift:0,ship:opt.pilot,crowd:race.course.cheer??1});
    }
   }else if(current==='live'){
    accum+=dt;

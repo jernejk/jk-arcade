@@ -6,9 +6,10 @@ import {createAudio} from '../vector-tide/audio.mjs'
 import {drive} from '../vector-tide/doom-drive.mjs'
 import {sounds as story} from '../vector-tide/doom-sounds.mjs'
 import {soundtrack} from '../vector-tide/doom-score.mjs'
+import {createDoomVisit} from '../vector-tide/doom-visit.mjs'
 import {doomRoute,storyCues} from '../vector-tide/route-doom.mjs'
 import {createSounds,filesOf,recordedCues,recordedFiles} from '../vector-tide/sounds.mjs'
-import {buildCourse,track} from '../vector-tide/tracks.mjs'
+import {buildCourse,reverseCourse,track,tracks} from '../vector-tide/tracks.mjs'
 import {named,origins,rate,seconds,served,studio} from './vector-studio.mjs'
 
 const cycle=(...values)=>{let i=0;return()=>values[i++%values.length]}
@@ -429,4 +430,12 @@ test('in the story the engine only hums, with its files and without them, and ne
   // Coded, it is two oscillators and a noise.
   const [plain,three]=await loud(undefined,['slide']),[low,few]=await loud(story,['idle'])
   assert.ok(Math.abs(low/plain-hum/race)<1e-9,`${low} against ${plain}`);assert.deepEqual([three,few],[3,3])
+})
+
+test('a course says how many hands clap at its line: none in the story, and every circuit keeps its crowd',()=>{
+  for(const spoilers of [false,true])assert.equal(createDoomVisit(spoilers).cheer,0)
+  for(const def of tracks)assert.ok((def.cheer??1)>0,def.id)
+  // What a circuit says about its crowd is still there once it is built, in both directions.
+  const quiet=buildCourse({...tracks[0],cheer:.25})
+  assert.equal(quiet.cheer,.25);assert.equal(reverseCourse(quiet).cheer,.25)
 })
