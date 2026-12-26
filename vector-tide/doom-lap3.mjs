@@ -1,6 +1,5 @@
 // An original fan-staged ending. The third lap is a broken branch, not a film synopsis.
-import {AdditiveBlending,Color,DataTexture,DynamicDrawUsage,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,Mesh,PlaneGeometry,
- RepeatWrapping,ShaderMaterial,SRGBColorSpace,Vector3} from './three.mjs';
+import {AdditiveBlending,Color,DynamicDrawUsage,Mesh,PlaneGeometry,ShaderMaterial,Vector3} from './three.mjs';
 import {Section,TAU,sides} from './city-geometry.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
 import {v} from './moon-forms.mjs';
@@ -13,6 +12,7 @@ import {veil} from './veil.mjs';
 import {spot} from './spots.mjs';
 import {pour,shadeless,strands} from './realm-kit.mjs';
 import {lap3Finish,lap3EndTime} from './doom-lap3-end.mjs';
+import {threeEarths,worldsTake} from './doom-lap3-worlds.mjs';
 
 const ink=0x222438,shade=0x37364c,metal=0x7b8694,silver=0xa7b5b9;
 const green=0x3d715c,cloth=0x244f46,earth=0x4d3b4a,bronze=0xa26b54;
@@ -22,12 +22,13 @@ const smooth=x=>{const t=clamp(x);return t*t*(3-2*t)};
 const ramp=(p,a,b)=>smooth((p-a)/(b-a));
 const window=(p,a,b,c,d)=>ramp(p,a,b)*(1-ramp(p,c,d));
 export {lap3Finish,lap3Crown,lap3EndLength,lap3EndTime,lap3EndReach,lap3Glide,lap3Escape,lap3CraftGone,lap3End,lap3EndCuts} from './doom-lap3-end.mjs';
+export {lap3Charge,lap3Crack,lap3Clash} from './doom-lap3-worlds.mjs';
 
 const story=[
  // The last text is the line on screen. It says what to look at, like the
  // first two laps, instead of naming the previous chapter a second time.
  [2,2.053,2.052,'An unfamiliar branch','The road stays. The world on either side does not.','Loki’s branch · History breaks off here'],
- [2.12,2.167,2.16,'Earth, in pieces','Worlds collide. Familiar continents spill out along glowing fractures.','Two Earths · Room for only one'],
+ [2.12,2.167,2.16,'Earth, in pieces','Worlds collide. Familiar continents spill out along glowing fractures.','Three Earths · Room for only one'],
  [2.255,2.305,2.305,'What fell here','A familiar shield lies beside a city that no longer remembers it.','A broken shield · Nobody left to lift it'],
  [2.34,2.396,2.398,'Doom takes notice','Doom raises his gauntlet. The green rails pull the ship back.','Doom · Even the road obeys'],
  [2.459,2.515,2.518,'A familiar tower','The tower is still standing, but what it used to protect is gone.','Stark Tower · The lights go out'],
@@ -58,7 +59,7 @@ function frame(course,at,xyz){
 }
 const shots=[
  [2.027,2.063,2.053,[-10,14,88],[14,16,64],[2,31,0],55,76],
- [2.143,2.184,2.167,[4,32,150],[17,35,134],[-84,65,-3],53,82],
+ worldsTake,
  [2.281,2.319,2.305,[-4,13,104],[10,18,78],[41,16,8],49,76],
  [2.372,2.414,2.396,[-6,21,92],[7,24,70],[36,48,2],54,82],
  [2.487,2.538,2.515,[2,16,116],[-16,32,91],[44,52,-3],50,80],
@@ -295,166 +296,6 @@ function sovereign(k,q,x,h,size,summit=null){
   field.visible=false;
  }
  return {g,stance,arms,panels,mask,field,deepAnchor};
-}
-// Author coastlines in degrees, then paint one small atlas for all three
-// plates. The Atlantic split follows -30°. The map is fixed to each plate,
-// including when the two hemispheres start tumbling in opposite directions.
-function surfaceMap(w,h,paint){
- const data=new Uint8ClampedArray(w*h*4);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++)paint(data,(y*w+x)*4,x,y);
- const map=new DataTexture(new Uint8Array(data.buffer),w,h);
- map.colorSpace=SRGBColorSpace;map.wrapS=map.wrapT=RepeatWrapping;
- map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;
- map.generateMipmaps=true;map.needsUpdate=true;
- return map;
-}
-function earthMap(){
- const w=480,h=240,land=new Uint8Array(w*h);
- // Scan-convert the visible continents and islands once, off the draw path.
- for(const coast of [
-  [[-169,66],[-149,71],[-120,70],[-93,74],[-73,70],[-83,62],[-94,60],[-82,52],[-77,62],[-57,51],[-67,47],[-57,47],[-75,38],[-81,30],[-81,25],[-87,30],[-96,28],[-97,19],[-91,18],[-87,22],[-85,12],[-78,8],[-87,11],[-105,21],[-114,29],[-124,40],[-124,50],[-141,61],[-165,56]],
-  [[-79,9],[-72,12],[-61,10],[-50,1],[-35,-6],[-40,-18],[-50,-27],[-57,-38],[-64,-42],[-65,-55],[-74,-51],[-71,-32],[-70,-19],[-81,-5]],
-  [[-17,14],[-14,25],[-6,36],[11,37],[12,33],[31,31],[43,12],[51,12],[42,-1],[40,-12],[34,-17],[33,-27],[27,-34],[17,-34],[11,-17],[13,-7],[9,4],[-2,5],[-12,8]],
-  [[-9,36],[-9,43],[-1,44],[-5,49],[9,54],[14,55],[22,59],[21,65],[10,56],[5,61],[23,71],[43,68],[73,73],[115,72],[173,63],[141,43],[122,36],[119,22],[107,17],[104,3],[97,19],[88,22],[78,7],[69,23],[57,25],[50,16],[43,14],[35,30],[27,39],[18,44],[16,38],[8,44],[3,42]],
-  [[-72,78],[-50,83],[-20,80],[-21,69],[-44,59],[-53,66],[-53,75]],
-  [[48,-12],[51,-16],[46,-26],[43,-22]], [[-7,50],[-4,58],[1,52]],
-  [[-85,22],[-82,23],[-74,20]],[[112,-23],[130,-12],[141,-17],[150,-12],[154,-28],[145,-39],[126,-32],[114,-35]]
- ]){
-  for(let y=0;y<h;y++){
-   const lat=(y+.5)*180/h-90,cuts=[];
-   let [u,v]=coast.at(-1);
-   for(const [x,z] of coast){
-    if((z>lat)!==(v>lat))cuts.push(Math.round((u+(x-u)*(lat-v)/(z-v)+180)*w/360));
-    u=x;v=z;
-   }
-   cuts.sort((a,b)=>a-b);
-   for(let j=1;j<cuts.length;j+=2)land.fill(1,y*w+cuts[j-1],y*w+cuts[j]);
-  }
- }
- return surfaceMap(w,h,(data,i,x,y)=>{
-  const lat=y*180/h-90,lon=x*360/w-180,j=y*w+x;
-  const r=Math.sin(.27*x+.8*Math.cos(.37*y))+Math.sin(.52*y+.19*x)+.5*Math.sin(x*1.2+y*2);
-  const shelf=land[j-2]||land[j+2]||land[j-2*w]||land[j+2*w];
-  const sand=lat>13+2*r&&lat<34+2*r&&lon>-20&&lon<57;
-  const color=Math.abs(lat)>73+r||lat>61&&lon>-55&&lon<-15?0xe3faff:
-   land[j]?sand?0xe6ba79:lat>35||lat<-24?0x9bb775:0x50aa76:shelf?0x35b1ce:0x1861a5;
-  const cloud=clamp((Math.sin(y*.14+2*Math.sin(.048*x+.04*y)+.4*r)+.36*r-.86)*1.2)*.71;
-  for(let c=0;c<3;c++)data[i+c]=(((color>>(16-c*8))&255)+7*r)*(1-cloud)+244*cloud;
-  data[i+3]=255;
- });
-}
-function globe(k){
- const g=k.site(.167,-86,66);g.name='Earth split into drifting pieces';g.userData.dynamic=true;
- const chunks=[],home=g.position.y;
- const n=8,b=11,atlas=earthMap(),yaw=g.rotation.y;
- const point=(i,k)=>{
-  const lat=Math.PI*(i/b-.5)+(i&&i<b?.054*Math.sin((k%24)*2.1+i):0),
-   lon=k*TAU/24+.079*Math.sin(i*2.24+k*TAU/8);
-  return [39*Math.cos(lat)*Math.cos(lon),39*Math.sin(lat),39*Math.cos(lat)*Math.sin(lon)];
- };
- for(let j=0;j<3;j++){
-  const s=new Section(),uv=[];
-  // Every corner is private to one face. Unwrap the meridians before
-  // filtering, including at the poles and the back of the sphere.
-  for(let i=0;i<b;i++)for(let k=j*n;k<(j+1)*n;k++){
-   const cell=[[i,k],[i+1,k],[i+1,k+1],[i,k+1]];
-   if(!i)cell.pop();
-   if(i===b-1)cell.splice(2,1);
-   const corners=cell.map(([a,l])=>{
-    const p=point(a,l),u=a===0||a===b?(k+.5)/24:l/24+.079*Math.sin(a*2.24+l*TAU/8)/TAU;
-    uv.push(.75-u,Math.asin(p[1]/39)/Math.PI+.5);
-    return p;
-   });
-   s.face(0xffffff,...corners);
-  }
-  // The wedges close all the way to their axes. Cut the hot rim
-  // directly into each fault face, including around the poles.
-  for(const side of [j*n,j*n+n])for(let i=0;i<b;i++){
-   const a=point(i,side),d=point(i+1,side),inset=([x,y,z],t)=>[x*t,y,z*t];
-   const u=inset(a,.94),w=inset(d,.94);
-   const l=inset(a,0),h=inset(d,0);
-   if(i===0){
-    s.face(gold,a,d,w);s.face('#963c46',a,w,h);
-   }else if(i===b-1){
-    s.face(hot,a,d,u);s.face('#983441',u,d,l);
-   }else{
-    s.face([hot,gold,'#db5a45','#ff8754'],a,d,w,u);
-    // A second broken lip of incandescent mantle behind the scorched crust.
-    const e=inset(a,.67+.1*Math.sin(i*4)),f=inset(d,.67+.1*Math.sin((i+1)*4));
-    s.face(['#832239','#832239','#ff9d51','#ff9d51'],u,w,f,e);
-    s.face(['#ef5d3c','#ef5d3c','#81213e','#81213e'],e,f,h,l);
-   }
-  }
-  const chunk=k.actor(g,'Earth fragment '+j,0,0,0,s),skin=chunk.children[0];
-  skin.geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
-  skin.material=skin.material.clone();skin.material.map=atlas;
-  chunks.push(chunk);
- }
- // Reuse the actual coastline/inner crust as two distant Earths, not moons.
- // Shared geometry/materials keep the incursion cheap and a short visibility
- // window keeps the later copper fork hand-off on the unchanged anchor.
- const worlds=[-1,1].map((side,i)=>{
-  const body=k.node(g,0,0,0);
-  body.name='Incursion Earth '+(i+2);
-  body.scale.setScalar(i?.60:.75);
-  const wedges=chunks.map((_,j)=>{
-   const crust=new Section(),tex=[],rows=[0,2,5,8,11];
-   const pointUV=(lat,lon,u=lon)=>{
-    const q=point(lat,lon);
-    tex.push(.75-u/24,Math.asin(q[1]/39)/Math.PI+.5);
-    return q;
-   };
-   for(let r=0;r<4;r++)for(let l=8*j;l<8*j+8;l+=2){
-    const a=rows[r],b=rows[r+1],mid=l+1;
-    if(!r)crust.face(0xffffff,pointUV(a,l,mid),pointUV(b,l),pointUV(b,l+2));
-    else if(r===3)crust.face(0xffffff,pointUV(a,l),pointUV(b,l,mid),pointUV(a,l+2));
-    else crust.face(0xffffff,pointUV(a,l),pointUV(b,l),pointUV(b,l+2),pointUV(a,l+2));
-   }
-   for(const l of [8*j,8*j+8])for(let r=0;r<4;r++){
-    const a=point(rows[r],l),b=point(rows[r+1],l);
-    if(r){crust.face(hot,a,b,[0,a[1],0]);}
-    if(r!==3){crust.face(0xef704e,b,[0,b[1],0],[0,a[1],0]);}
-   }
-   const wedge=k.actor(body,'Incursion shard '+(i+2)+'.'+(j+1),0,0,0,crust),skin=wedge.children[0];
-   const uv=new Float32Array(skin.geometry.attributes.position.count*2);
-   uv.set(tex);
-   skin.geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
-   skin.material=chunks[0].children[0].material;
-   return wedge;
-  });
-  return {body,wedges,side,i};
- });
- return {g,update:p=>{
-  const amount=.17*ramp(p,2.124,2.157)+.83*ramp(p,2.154,2.181);
-  // The old world flies in from above the framed horizon, then sinks
-  // out of the next sightline instead of appearing at its final mark.
-  g.position.y=home+137*(1-ramp(p,2.082,2.148))-156*ramp(p,2.194,2.25);
-  // It starts as one more star over the harbour and grows on approach.
-  g.scale.setScalar(.02+.98*ramp(p,2.064,2.116));
-  g.rotation.set(.18,yaw+1.04+(p-2.16)*2.3,-.18);
-  for(let j=0;j<3;j++){
-   const a=(j+.5)*TAU/3,part=chunks[j];
-   part.position.set(15*amount*Math.cos(a),-j*7*amount,15*amount*Math.sin(a));
-   part.rotation.set((1-j)*.15*amount,0,(j-1)*.12*amount);
-  }
-  for(const {body,wedges,side,i} of worlds){
-   const meet=2.151+.008*i,arrival=ramp(p,2.112+.004*i,meet);
-   const tear=ramp(p,meet,2.183+.004*i),retreat=ramp(p,2.178,2.213+.005*i);
-   // Both globes visibly touch before the hot wedge faces pull apart.
-   body.visible=p>=2.098+.004*i&&p<2.214+.005*i;
-   body.scale.setScalar((i?.60:.75)*(.02+.98*ramp(p,2.098+.004*i,2.136+.004*i)));
-   body.position.set(side*(112-(50+15*i)*arrival+24*retreat),
-    7+18*i+30*(1-arrival)-(52-10*i)*retreat,-12-15*i-21*retreat);
-   body.rotation.set(.21*side,.69*side+.48*arrival,-.25*side);
-   wedges.forEach((w,j)=>{
-    const a=(j+.5)*TAU/3;
-    w.position.set((17*Math.cos(a)+side*(j===i?24:0))*tear,
-     (j===i?-26:11-j*4)*tear,18*Math.sin(a)*tear);
-    w.rotation.set((j-1)*.22*tear,.12*side*tear,j*.24*side*tear);
-   });
-  }
-  g.visible=p>=2.064&&p<2.25;
- }};
 }
 // Shattered office blocks. The slab edge, window bands and exposed
 // mullions all lean with the same facade. Repeat the silhouette on
@@ -1154,7 +995,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
  // until the riders part it.
  const curtain=veil(23,31,{name:'A curtain of branching light'}),emerald=spot('#5cffb8',85,rift);
  curtain.mesh.position.set(0,3,.4);rift.add(curtain.mesh);
- const fracture=globe(k);
+ const fracture=threeEarths(k,{spoilers});
  const {g:ruins,city:risingCity}=fallenCity(k);
  const {g:tomb,impact,settle}=shields(k,.303,37),tombHome=tomb.position.y;
  const mountain=k.site(.396),ridge=new Section();
@@ -1247,7 +1088,7 @@ export function lap3Scene(k,{sky,scene,camera,course,memorial,spoilers=false}={}
    rift.localToWorld(light.position.set(0,29,9));
    light.color.set(0x6cfdd0);light.intensity=655*window(p,2.015,2.031,2.047,2.067);
   }
-  fracture.update(p);
+  fracture.update(p,t,light);
   // Start below the land before each reveal, and keep the deep roots
   // fixed while the abandoned buildings climb past their own footings.
   ruins.visible=p>=2.164&&p<2.47;
