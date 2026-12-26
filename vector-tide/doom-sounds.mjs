@@ -13,6 +13,9 @@ export const sounds = {
   // where a lap begins: whoever stands there is one of the places in nearby-doom.mjs.
   hum: .355,
   without: ['slide', 'stands'],
+  // While these go on the orchestra steps back: how far, until how many seconds after the hit, and from when, for its own blow
+  // comes through whole. A beam presses on a shield for a second and a half, and under all of it nobody would hear that.
+  aside: { clash: [.6, 1.5, .17] },
   cues: {
     nav: recordedCues.nav,
     // The first lap.
@@ -26,7 +29,7 @@ export const sounds = {
     townLands: once(.656, 'town-lands'),
     dustWave: once(.247, 'dust-rolls'),
     palm: once(.244, 'palm-gathers'),
-    clash: once(.276, 'beam-on-shield'),
+    clash: once(.302, 'beam-on-shield'),
     canopy: once(.521, 'dome-struck'),
     // The violet stone in the glove goes off with the blow.
     titanReveal: [...once(.357, 'iron-glove'), ...once(.36, 'stone-strikes-1')],

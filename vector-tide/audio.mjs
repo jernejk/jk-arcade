@@ -767,12 +767,12 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (!onward) filmless = false
   }
 
-  // The music steps back for a fanfare, and comes forward again.
-  function makeRoom(level, until) {
+  // The music steps back for a fanfare, and comes forward again. It may have a word to finish first.
+  function makeRoom(level, until, wait = 0) {
     const now = ctx.currentTime
     space = { level, until }
     duck.gain.cancelScheduledValues(now)
-    chase(duck.gain, level, now, .026)
+    chase(duck.gain, level, now + wait, wait ? .07 : .026)
     chase(duck.gain, 1, until, .18)
   }
 
@@ -1173,6 +1173,9 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
       const won = played && key === 'win'
       makeRoom(won ? .26 : cheers ? .34 : .69, t + (won ? 2.2 : cheers ? 1.15 : played && key === 'lastlap' ? .8 : .35))
     }
+    // Some sounds of the story want room, too, for as long as they take at this pace.
+    const aside = played && sounds.aside?.[key]
+    if (aside) makeRoom(aside[0], t + aside[1] / pace, aside[2] / pace)
     if (played) return
     // The fanfare comes with a crowd of its own.
     if (cheers) bus = gain(ctx, bus, .69)

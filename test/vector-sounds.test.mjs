@@ -545,3 +545,19 @@ test('the fanfare of a win is played in the key of the music it is won over, and
   ctx.currentTime+=3;const {length}=duck.goals;audio.pause(true);ctx.currentTime+=7;audio.pause(false);assert.equal(duck.goals.length,length)
   audio.cue('win');ctx.currentTime+=.5;ctx.state='interrupted';ctx.onstatechange();assert.deepEqual(left().at(-1),[1,0])
 })
+
+test('the orchestra steps back while a beam presses on the shield: after its own blow, for as long as the ride takes',async t=>{
+  served(t)
+  const sounds=createSounds(()=>.5,story),{ctx,audio}=mixer(t,sounds,undefined,soundtrack)
+  audio.unlock();await sounds.load(ctx)
+  const duck=ctx.nodes.find(node=>node.to[0]?.kind==='limiter').gain
+  const steps=(key,pace)=>{
+    ctx.currentTime+=5;const before=duck.goals.length;audio.cue(key,0,pace)
+    return duck.goals.slice(before).map(([level,when])=>[level,Math.round((when-ctx.currentTime)*100)/100])
+  }
+  assert.deepEqual(steps('clash',1),[[.6,.17],[1,1.5]])
+  assert.deepEqual(steps('clash',.5),[[.6,.34],[1,3]],'a slow driver sees them stand there for longer')
+  assert.deepEqual(steps('palm',1),[],'nothing else asks for it')
+  // Without the sound there is nothing to step back for.
+  audio.volumes(.7,0);assert.deepEqual(steps('clash',1),[])
+})

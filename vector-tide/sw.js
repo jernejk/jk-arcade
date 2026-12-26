@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'bd7a42716277a2c6af9d72e7'
+const appVersion = '4ce2c83689b70f3de2162631'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -454,7 +454,7 @@ const appHashes = {
   "README.md": "f1b812aef52403657dc129827baccb4f",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "a6f6c8a97b80b56a849541908189bf3f",
+  "audio.mjs": "0f571fd39d55adf41ac4f052c36d0aa2",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -632,7 +632,7 @@ const appHashes = {
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "cc98b69a7e0876496d8030216550710d",
-  "doom-sounds.mjs": "5506c7160db5fefa9026e745a69ebafd",
+  "doom-sounds.mjs": "43b045a793fc206eb0ed8178c5b73239",
   "doom-spoiler-throne.mjs": "1c91d52c127e80af4b3fac286fe7dfa8",
   "doom-stone-stops.mjs": "ffe279ee4c5471b3c590ad4dc6416076",
   "doom-suite.mjs": "1eb89a478b2a3eb760cfe8b285c0e99c",
@@ -840,7 +840,7 @@ const appHashes = {
   "shine-faces.mjs": "a570f67117cee71db7baf216ea2648e4",
   "shine.mjs": "57876acf66b2e04167774b4f273161bb",
   "ships.mjs": "235994136838069b09d91e6840e99e22",
-  "sounds.mjs": "3fffb63807f3926aa38ca4ce2439660e",
+  "sounds.mjs": "9cf2410f78ee1dc8b636b01f4b02ecec",
   "sounds/foley.json": "8d7a6d36dd0063723691916c69db2ea2",
   "space-grotesk-LICENSE.txt": "18a4de52385f6b988782639d5d0cc132",
   "space-grotesk.woff2": "0640890476fc1198ab4de571fb658de4",
@@ -848,7 +848,7 @@ const appHashes = {
   "stands.mjs": "1bed1597e00de5485b86558b3c1934fc",
   "start-line.mjs": "7c9afc93309b703ddf084ead1ee974f7",
   "story-doom.jpg": "059000477c5bb8cea11f85a0b7757d81",
-  "story/foley.json": "22d7ad2ed5e517c7eac13b624e651c98",
+  "story/foley.json": "5f28f274a34af88487de12c0fe549866",
   "style.css": "0a0a6049e847d221a541e88a0918b4b2",
   "three.core.mjs": "61ba0df005b05991361d040d8ff670e1",
   "three.mjs": "ad6c4346d2b6120b1a8f0ce2c9a7afb6",
@@ -896,7 +896,7 @@ const appHashes = {
   "world-moon.mjs": "e31dc1d08a233d02ea7ab80f64fc2cc5",
   "world.mjs": "df5cdcd10b225ed7944e4a255b1b17a3"
 }
-const musicVersion = '383e87187f0345af8e6bdcb4'
+const musicVersion = '2468a4af46f3347ba37e0bb8'
 const musicFiles = [
   "music/asgard.mp3",
   "music/atlantis.mp3",
@@ -1283,7 +1283,7 @@ const musicHashes = {
   "sounds/zapped.mp3": "13791698c23d4bbcb1c5199030781d77136797f68ddcbb41c0b9f959032453bd",
   "story/axe-gathers.mp3": "57fa5dad7d2590f2ec07c0bb9bc862f43af22bdcf7ec594ca729d9a6cabd8307",
   "story/axe-on-shield.mp3": "a410f4e90a10804b711626cabba2b88530ffacb939b7022a134128a8ef36b225",
-  "story/beam-on-shield.mp3": "55f632c493af98512ae7a5126ba4d612bb77192c746f5350fe6bc4d0aadfa86e",
+  "story/beam-on-shield.mp3": "112d06003ab393e0717fa8ccf7ebf14cea6ddb804678bcc66eded409e0f6d6ae",
   "story/beast-struck.mp3": "69ec32691bbeba9b9b55e8fb85e8b373abad0b472fb5c9cf58b9cf5e85aaafc9",
   "story/cannon-fills.mp3": "e9a5475d08f20ca89ddbaa8cd0e08b8f35330aa81caa67c886e4c0968880380c",
   "story/caught.mp3": "958e08d29de15171d37abc86169b728a206b85e20fcae66a45f4e4e5d5ac209e",

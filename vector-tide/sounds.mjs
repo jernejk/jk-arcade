@@ -333,7 +333,7 @@ export function createSounds(random = Math.random, set = race) {
     }
   }
 
-  return { load, cue, hush, halt, engine, hum, running: () => has(...turning) }
+  return { load, cue, hush, halt, engine, hum, aside: set.aside, running: () => has(...turning) }
 }
 export const recordedFiles = filesOf(race)
 export { cues as recordedCues, onset, seamless }
