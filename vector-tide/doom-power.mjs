@@ -496,8 +496,9 @@ export function titanStones(hand,head,stones,jaw=[0,.9,2.6]){
   lit.begin();
   const still=!t,flare=titanFlare(p,still);
   stonesAt(p,awake);
-  // The snap itself: all six, as today, and a moment longer. Spent afterwards.
-  const snap=p>=.62609?(1-soft((p-.62609)/.0012)):0,spent=1-.55*soft((p-.6275)/.004);
+  // The snap itself: all six, as today, and a moment longer. Spent afterwards. With reduced
+  // motion there is no white: the six simply stay lit until they go out.
+  const snap=!still&&p>=.62609?(1-soft((p-.62609)/.0012)):0,spent=1-.55*soft((p-.6275)/.004);
   let sum=0;mix.setRGB(0,0,0);
   for(let i=0;i<6;i++){
    const [x,y,z]=stones[i],big=i===5?1.55:1,w=awake[i];
