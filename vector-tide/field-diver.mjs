@@ -3,6 +3,8 @@
 // upper and lower shells of the barge have folded away from the glove.
 import {box} from './war-cast.mjs';
 import {brass,ease,finish,hot,ice,ink,jade,join,oxide,point,salt,sea,set,slate,spray,star,tag} from './field-rig.mjs';
+import {halos,on} from './doom-power.mjs';
+import {spot} from './spots.mjs';
 
 // The glove meets the bow at this second. The rider is about 90 m away then.
 export const q=1.532,hit=32.1;
@@ -42,10 +44,34 @@ function diver(crew){
   }
   s.wheel(ink,0,13,6.06,5.1,1.64,14,'z');
   s.wheel(brass,0,13,7.17,4.59,1.4,14,'z');
-  s.wheel(ink,0,13,7.95,3.7,.56,14,'z','#ffe79f');
+  // Dark glass until the lamp behind it turns on (`lens` below).
+  s.wheel(ink,0,13,7.95,3.7,.56,14,'z',0x243844);
   for(let i=0;i<8;i++)s.block(ink,4.17*Math.cos(i*.785),13+4.17*Math.sin(i*.785),7.91,.49,.49,.44);
   s.drum(brass,0,20.25,0,7.45,7.19,2.35,12);
+  // His number, painted big at both shoulders on the slope of the upper chest: IX.
+  // That face runs from z 6 at y 17 to z 5 at y 21.55; the paint stands just off it.
+  const on=(x,y,lift)=>[x,y,6-(y-17)/4.55+lift];
+  const quad=(c,lift,...xy)=>{const q=xy.map(([x,y])=>on(x,y,lift));
+   const cross=(q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0]);
+   s.face(c,...(cross>0?q:q.reverse()))};
+  for(const d of [-1,1]){
+   const x=u=>d*u;
+   // Below the collar, which covers the slope from y 20.25 up.
+   quad(brass,.06,[x(4.2),17.1],[x(9.4),17.1],[x(8.9),20.15],[x(4.3),20.15]);
+   quad(sea,.12,[x(4.55),17.35],[x(9),17.35],[x(8.6),19.9],[x(4.65),19.9]);
+   // Read from the front: the I on the left of the X.
+   const stroke=(ax,ay,bx,by,w)=>{const l=Math.hypot(bx-ax,by-ay),nx=-(by-ay)/l*w/2,ny=(bx-ax)/l*w/2;
+    quad(salt,.18,[ax+nx,ay+ny],[bx+nx,by+ny],[bx-nx,by-ny],[ax-nx,ay-ny])};
+   const left=d<0?-8.3:5.05;
+   stroke(left+.4,17.6,left+.4,19.65,.6);
+   stroke(left+1.15,17.6,left+3.2,19.65,.52);stroke(left+3.2,17.6,left+1.15,19.65,.52);
+  }
  },{on:chest,shine:.35});
+ // A lamp in the chest like a lighthouse, and the shutter that turns in front of it.
+ const lens=crew.part(s=>s.wheel('#fff1c4',0,0,0,3.25,.3,14,'z'),{on:chest,at:[0,13,8.3]});
+ const beacon=crew.part(s=>{
+  for(const d of [-1,1])s.face('#fffbe8',[0,0,.2],[d*3.1,-.55,.2],[d*3.4,0,.2],[d*3.1,.55,.2]);
+ },{on:chest,at:[0,13,8.45]});
  const neck=tag(crew.part(s=>{
   // Open face plate. A broad lamp guard and a live air line down one cheek.
   s.ball(jade,0,5.43,-3.35,7.1,12,7,7.76);
@@ -63,6 +89,15 @@ function diver(crew){
   s.block(ice,0,10.63,3.52,3.82,.52,1.71);
   s.tube(ink,[[6.72,5.63,2],[8.81,2,4.26],[9.5,-2,2.5],[9,-5,-1]],1.4);
  },{on:chest,at:[0,22,0],shine:.14}),'Bellows Nine · face');
+ // A ring of lamps over the face plate. They come on one after the other as he gathers.
+ const lamps=[];
+ crew.part(s=>{
+  for(let i=0;i<7;i++){const a=(30+20*i)*Math.PI/180;s.block(ink,7.9*Math.cos(a),5.21+7.9*Math.sin(a),3.3,1.5,1.5,1.4)}
+ },{on:neck,shine:.3});
+ for(let i=0;i<7;i++){
+  const a=(30+20*i)*Math.PI/180;
+  lamps.push(crew.part(s=>s.ball('#ffe6b0',0,0,0,.72,6,4),{on:neck,at:[7.9*Math.cos(a),5.21+7.9*Math.sin(a),4.05]}));
+ }
  const arms=[];
  for(const d of [-1,1]){
   const shoulder=point(10.1*d,16.6,0),elbow=point(0,0,0),wrist=point(0,0,0),a=point(0,0,0);
@@ -88,8 +123,20 @@ function diver(crew){
   },{shine:.29}),d<0?'Bellows Nine · glove':'Bellows Nine · reserve');
   arms.push({d,shoulder,elbow,wrist,a,upper,fore,fist});
  }
- const dir=point(0,0,0),pole=point(0,0,0);
- return S=>{
+ // The pressure gauge on the working arm: five cells that fill while the ram draws back.
+ const glove=arms[0];
+ crew.part(s=>{s.block(brass,0,5.6,5.35,2.7,5.6,.7);s.block(ink,0,5.6,5.62,2.1,5,.3)},{on:glove.fore,shine:.4});
+ const gauge=['#6dffd0','#6dffd0','#9dff8a','#ffd36b','#ff6a3d'].map((c,i)=>crew.part(s=>s.block(c,0,0,0,1.6,.72,.24),{on:glove.fore,at:[0,3.65+.97*i,5.82]}));
+ // Water that runs off him: drops from the shoulders, elbows, glove and helmet.
+ const drops=Array.from({length:12},(_,i)=>crew.part(s=>s.block('#a8ecff',0,0,0,.24,1.7,.24),{}));
+ for(const drop of drops)drop.tint.fill(.62);
+ const dropFrom=[[-10,20,3],[10,20,3],[-5,27,4],[5,27,4],[0,21,6.5],[-12,12,2],[12,12,2],[6,6,6]];
+ // Spray where the glove meets the ship.
+ const mist=Array.from({length:10},(_,i)=>crew.part(s=>s.block('#bdf2ff',0,0,0,.36,1.3,.36),{}));
+ // Where the glove is on the blow: draw and punch complete, nothing pressed or released yet.
+ const dir=point(0,0,0),pole=point(0,0,0),drip=point(0,0,0),contact=point(11+6-24.5,33+19-12,14-1-6);
+ const lights={lens,beacon,lamps,gauge,glove,chest,contact};
+ const swing=S=>{
   const draw=ease(S,hit-2.95,hit-1),punch=strike(S,hit-.62),release=ease(S,hit+.86,hit+2.6);
   // While the hull folds he keeps pushing: a hand's breadth further, no more.
   const press=ease(S,hit,hit+.8),lean=punch+.1*press-.72*release;
@@ -110,7 +157,52 @@ function diver(crew){
    join(upper,a,elbow,12);join(fore,elbow,wrist,13);
    fist.position.copy(wrist);fist.rotation.z=d<0?-.5+.5*punch-.58*release:.48;
   }
+  // --- his lamps (see `diverLight`): what is painted on, how brightly ---
+  const {ring,beam,cells}=diverLight(S);
+  for(let i=0;i<lamps.length;i++)lamps[i].tint.fill(.16+ring[i]);
+  lens.tint.fill(.14+beam);
+  beacon.scale.setScalar(beam>.05?Math.min(1,beam):.001);beacon.rotation.z=1.7*S;
+  for(let i=0;i<gauge.length;i++)gauge[i].tint.fill(.1+cells[i]);
+  // --- water ---
+  for(let i=0;i<drops.length;i++){
+   const [x,y,z]=dropFrom[i%dropFrom.length],rate=.55+.07*(i%5),u=((S*rate+i*.37)%1+1)%1;
+   drip.set(x+(i%3-1)*.8,y,z).applyMatrix4(chest.matrix);
+   // The glove reaches out over the road; only the arm on the bank drips from elbow and wrist.
+   if(i===10)drip.copy(arms[1].elbow);if(i===11)drip.copy(arms[1].wrist);
+   const fall=u*u*46,speed=u*14;
+   drops[i].position.set(drip.x+.8*u*(i%2?1:-1),drip.y-fall,drip.z+1.2*u);
+   // Gone before they reach the road's headroom (the crew's y is height over the road).
+   drops[i].scale.set(1,.5+speed*.12,1).multiplyScalar(drip.y-fall>12.5&&u<.92?1:.001);
+  }
+  const age=S-hit;
+  for(let i=0;i<mist.length;i++){
+   const a=i*2.399,u=Math.max(0,age-.02*i),out=6+i%4*2.5,up=9+(i*7%5)*2.2;
+   mist[i].position.set(contact.x-2+Math.cos(a)*out*u*2.2,contact.y+up*u*2.2-9*u*u*2.2,contact.z+3+Math.sin(a)*out*u*2.2);
+   mist[i].rotation.set(i,a,u*4);
+   mist[i].scale.setScalar(age<0||u>1.2||mist[i].position.y<12.5?.001:.3+ease(u,0,.05)*(1-ease(u,.7,1.2))*.9);
+  }
  };
+ swing.lights=lights;
+ // The crew keeps its corners as they are when it is finished: water must be full size then,
+ // so that a drop shrunk to nothing later is really nothing.
+ swing.unit=()=>{for(const w of drops)w.scale.setScalar(1);for(const w of mist){w.scale.setScalar(1);w.rotation.set(0,0,0)}};
+ return swing;
+}
+
+// How brightly his lamps burn at second S, each 0 … ~1.6. The ring comes on one lamp after
+// another while the ram draws back, the lighthouse in his chest turns on with it, and the
+// gauge on the glove fills. All of it is brightest on the blow and calm again a few seconds on.
+// The shot opens at 244.7 s (S 30.36): the ring comes on under the lens, from 244.5 s.
+const ringOn=hit-1.95,ringStep=.1,calm=S=>1-.55*ease(S,hit+.9,hit+3.4);
+const glowing={ring:new Float32Array(7),beam:0,cells:new Float32Array(5),burst:0};
+export function diverLight(S,out=glowing){
+ const flare=Math.exp(-Math.max(0,S-hit)*3)*(S>=hit-.05?ease(S,hit-.05,hit):0);
+ for(let i=0;i<7;i++)out.ring[i]=ease(S,ringOn+ringStep*i,ringOn+ringStep*i+.12)*(.85*calm(S)+.6*flare);
+ out.beam=ease(S,hit-1.6,hit-1.25)*(.95*calm(S))+1.1*flare;
+ const draw=ease(S,hit-2.95,hit-1),spent=ease(S,hit+.1,hit+.7);
+ for(let i=0;i<5;i++)out.cells[i]=ease(draw,i/5,(i+.8)/5)*(1-spent)*(i>2?1.3:1);
+ out.burst=S<hit-.02?0:ease(S,hit-.02,hit+.03)*Math.exp(-Math.max(0,S-hit)*2.4);
+ return out;
 }
 
 function barge(crew){
@@ -157,7 +249,30 @@ function barge(crew){
  };
 }
 
+// The light his lamps throw: halos in the crew's own space (one draw), a warm light from the
+// chest on the bank and the ship, and a white one where the glove lands.
+function glow(crew,{lens,lamps,gauge,contact}){
+ const lit=halos(crew.mesh,11,'Lamps of Bellows Nine'),root=crew.root,v=point(0,0,0);
+ const house=spot('#ffd9a0',80,crew.mesh),blast=spot('#fff2d8',95,crew.mesh);
+ return S=>{
+  const {ring,beam,cells,burst}=diverLight(S);
+  lit.begin();
+  for(let i=0;i<lamps.length;i++){on(root,lamps[i],0,0,.9,v);lit.at(v,'#ffe2a6',3.4,.85*ring[i])}
+  on(root,lens,0,0,1,v);lit.at(v,'#fff0c8',7+4*beam,.55*beam);
+  crew.mesh.localToWorld(house.position.copy(v));house.power=1.1*beam;
+  on(root,gauge[4],0,0,.6,v);lit.at(v,'#ffb070',3.6,.7*cells[4]);
+  on(root,gauge[1],0,0,.6,v);lit.at(v,'#7dffd8',3,.45*cells[1]);
+  lit.at(contact,'#fff4dc',24+14*burst,2.2*burst);
+  lit.at(contact,'#c4f1ff',46,.8*burst);
+  lit.end();
+  crew.mesh.localToWorld(blast.position.copy(contact));blast.power=3*burst;
+ };
+}
+
 export function punch(parent,stage){
  const crew=set(parent,stage,q,'Dryfold and Bellows Nine'),swing=diver(crew),fold=barge(crew);
- return finish(crew,1.493,1.549,hit+.3,S=>{swing(S);fold(S)});
+ let lamps=()=>{},baked=false;
+ const run=finish(crew,1.493,1.549,hit+.3,S=>{swing(S);fold(S);lamps(S);if(!baked){baked=true;swing.unit()}});
+ lamps=glow(crew,swing.lights);
+ return run;
 }
