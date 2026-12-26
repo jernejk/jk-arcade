@@ -5,6 +5,47 @@ export const sides = [-1, 1]
 export const angle = forward => Math.atan2(-forward.x, -forward.z)
 export const choose = (random, options) => options[Math.floor(random() * options.length)]
 
+// ── Coats ─────────────────────────────────────────────────────────────────
+// What a lit face is made of, so that shine.mjs can give steel a mirror and cloth a
+// soft edge. The coat rides in the colour itself: the last bits of each of its three
+// numbers, far below what a screen can show, hold a mark and the coat. So it comes
+// along wherever a colour is copied, merged, bound to bones or drawn many times, and
+// no shape needs another attribute. A colour without the mark has no coat and looks
+// exactly as before. Only the story's own figures carry one.
+export const coatNames = ['', 'steel', 'iron', 'gold', 'bronze', 'lacquer', 'cloth', 'leather', 'skin', 'stone', 'crystal', 'brass']
+const alias = { rubber:'leather', rubble:'stone', earth:'stone', glass:'crystal', gem:'crystal' }
+export const coatId = name => {
+  const id = coatNames.indexOf(alias[name] ?? name)
+  if (id < 1) throw Error('No such coat: ' + name)
+  return id
+}
+// A table from paint to coat, kept beside a figure's palette:
+//   const dress = coats({ steel:[silver], lacquer:[red, blue], cloth:[ink] })
+export function coats(spec) {
+  const table = new Map()
+  for (const [name, colors] of Object.entries(spec)) for (const c of [colors].flat()) table.set(c, coatId(name))
+  return table
+}
+const bits = new Float32Array(1), word = new Uint32Array(bits.buffer)
+function mark(value, low) {
+  bits[0] = value > 2 ** -18 ? value : 2 ** -18
+  word[0] = (word[0] & ~255) | low
+  return bits[0]
+}
+// The mark: 165 in the last byte of red, 90 in blue, 9 in the upper half of green's.
+export function coatRgb(rgb, id) {
+  return id ? [mark(rgb[0], 165), mark(rgb[1], 144 | id), mark(rgb[2], 90)] : rgb
+}
+const low = value => (bits[0] = value, word[0] & 255)
+export function coatOf(r, g, b) {
+  return low(r) === 165 && low(b) === 90 && low(g) >> 4 === 9 ? low(g) & 15 : 0
+}
+// A colour that has been tinted keeps the coat of the one it came from.
+export function keepCoat(array, i, from) {
+  const id = coatOf(from[0], from[1], from[2])
+  if (id) array.set(coatRgb([array[i], array[i + 1], array[i + 2]], id), i)
+}
+
 // Each section uses up to two batches. Numerical sRGB colours are lit by the
 // scene. Hex strings mark lamps, glass highlights and other self-lit surfaces.
 class Surfaces {
@@ -12,10 +53,11 @@ class Surfaces {
   colors = []
   indices = []
   palette = new Map()
+  constructor(owner) { this.owner = owner }
 
   face(color, vertices) {
     const gradient = Array.isArray(color)
-    const rgb = gradient ? color.map(c => this.rgb(c)) : this.rgb(color)
+    const rgb = gradient ? color.map(c => this.coated(c)) : this.coated(color)
     const i = this.positions.length / 3
     for (const [j, v] of vertices.entries()) {
       this.positions.push(v[0], v[1], v[2])
@@ -35,6 +77,19 @@ class Surfaces {
     return rgb
   }
 
+  // Self-lit colours never have a coat. A lit one has the coat that is set, or
+  // the one its table names for this paint.
+  coated(color) {
+    const rgb = this.rgb(color), owner = this.owner
+    if (typeof color === 'string' || !owner || !(owner.coat || owner.coats)) return rgb
+    const id = owner.coat ? coatId(owner.coat) : owner.coats.get(color) ?? 0
+    if (!id) return rgb
+    const key = id + ':' + color
+    let marked = this.palette.get(key)
+    if (!marked) this.palette.set(key, marked = coatRgb(rgb, id))
+    return marked
+  }
+
   mesh(group, material) {
     if (!this.indices.length) return
     const geometry = new THREE.BufferGeometry()
@@ -47,8 +102,17 @@ class Surfaces {
 }
 
 export class Section {
-  lit = new Surfaces()
+  lit = new Surfaces(this)
   lights = new Surfaces()
+  // `coats` is a table from paint to coat (see coats()). While `coat` names one,
+  // every lit face drawn gets that one instead.
+  coat = null
+  constructor(coats = null) { this.coats = coats }
+  // The same kind of Section with a table already in hand, for a file whose figures
+  // all wear one palette:  const Section = Plain.dressed(coats({ steel:[silver] }))
+  static dressed(coats) {
+    return class extends this { constructor(own = coats) { super(own) } }
+  }
 
   // An optional color per corner shades an existing face without extra geometry.
   // All samples must use the same lit/unlit convention as a solid color.

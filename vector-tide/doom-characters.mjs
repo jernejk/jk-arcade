@@ -1,5 +1,5 @@
 import {Vector3} from './three.mjs';
-import {Section,TAU,lampGlow} from './city-geometry.mjs';
+import {Section as Plain,TAU,lampGlow,coats} from './city-geometry.mjs';
 import {carve,disc,limb,oval} from './doom-cast-forms.mjs';
 import {bind} from './vigil-bind.mjs';
 import {bolts} from './bolts.mjs';
@@ -10,6 +10,9 @@ export {suspendedSlab} from './doom-cast-slab.mjs';
 const violet=0x91528c,purple=0xd78cc7,dusk=0x693859,lip=0x512340;
 const brass=0xd18b3b,gilt=0xffcb65,honey=0x965130,ink=0x291c2f,midnight=0x292539;
 const rim='#ffe1a0',sides=[-1,1];
+// What the Titan wears: gold armour over a dark suit, and skin.
+const Section=Plain.dressed(coats({gold:[gilt,brass],bronze:[honey],cloth:[ink,midnight],
+ skin:[violet,purple,dusk,lip,0xefaae0,0x7b406f,0xe49fd5]}));
 
 function titanBody(){
  const s=new Section();
