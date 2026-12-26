@@ -43,7 +43,10 @@ The road gives the beat. [doom-reels-map.mjs](../doom-reels-map.mjs) knows the s
 - Whoever brakes, hurries or misses a launch strip gets an orchestra that plays slower or faster, at the same pitch. It goes on in
   pieces of about a tenth of a second, and between two of them it leaves out a few hundredths, or plays them twice: where the wave
   goes on as if nothing had happened, and never across a beat or a hit. Every hit is heard once, with its picture.
+- Earphones without a cable play everything a moment late, and the browser knows by how much. Score and sounds then set out that
+  much earlier, so that they are heard with their picture.
 - Two files are in memory, the one that plays and the next. Chapters, pause, mute and a call on the phone find their place again.
+  A chapter begins with the hit it was cut on, and a hit that falls next to a pause is heard once.
 - When a file cannot be had, or has not come after four seconds, the coded score in [doom-score.mjs](../doom-score.mjs) steps in for
   the rest of the ride.
 

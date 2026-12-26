@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = 'c93a817ed299540a75ea077b'
+const appVersion = 'f11907a6a397f236e3646268'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -453,7 +453,7 @@ const appHashes = {
   "README.md": "53d6942e4a57d7e2ad5e1251e48a0574",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
-  "audio.mjs": "94172e8d5aa521a184f67d9671b047ff",
+  "audio.mjs": "2a9833df38b7711864150da1c75ed7c4",
   "backstage.mjs": "5d47895c6d524750b4fe3f7f7d3438e8",
   "bolts.mjs": "5a3621950f883a5df95c7434f6a0f6b3",
   "breach.mjs": "9ee1af0864330ff3e17846b3998f9940",
@@ -627,7 +627,7 @@ const appHashes = {
   "doom-patrol.mjs": "e3332045e1d120e609fbab11fc10ea8d",
   "doom-power.mjs": "bcd2ad502e02e44103190a0ad88e0f1c",
   "doom-reels-map.mjs": "017d9b5f5a6fc0faa640ca024247555c",
-  "doom-reels.mjs": "0325eb1e248a5e5510f38f8f31703e09",
+  "doom-reels.mjs": "80e7c760f0857379da54238b01c8cba5",
   "doom-restoration.mjs": "01823f2148d17d3633442ac2f961c459",
   "doom-return.mjs": "b6b136adf9a96734218171e82b0fb9e9",
   "doom-score.mjs": "521cf4d231eca40b76e2b90679523ce9",
@@ -639,7 +639,7 @@ const appHashes = {
   "doom-valley.mjs": "d58372cff1ca8ab3ed5ef9f649143ff1",
   "doom-van.mjs": "998c45d0c69725c529ab243b7f9d87e0",
   "doom-vanguard.mjs": "a681c0259014d0afd682a9560eda5f43",
-  "doom-visit.mjs": "d18b01757f302eee60bf88a0e795dda9",
+  "doom-visit.mjs": "e239562d7681702146928795d04882e1",
   "doom-wakanda-invasion.mjs": "899a87b6b6f213ee5f87c507376e3bc0",
   "doom-wayside.mjs": "bd9282408b1c9db9389146afcce1832d",
   "doom-weather.mjs": "671186f637e3cb188139b6ca842048df",
@@ -740,7 +740,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "50ae2878890225448ab9714d1a36cdc5",
   "looks.mjs": "165146c2978e263b5aca93e152df3ade",
-  "main.mjs": "946d73ea5b6d3c9f24565d933e9e02b3",
+  "main.mjs": "ce1a838e2e43fa97a252b9ebf5cdb31d",
   "manifest.webmanifest": "02a663d36b5f1104e421d9d1cefb98f8",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -751,7 +751,7 @@ const appHashes = {
   "moon-gardens.mjs": "c1623858067c0b1fbb61c8e8510f94f7",
   "moon-post.mjs": "7843bc439003ac1a4bca540229835ee6",
   "music/ALPINE.md": "841e9e5686b961ee63dd4db2656ebec8",
-  "music/DOOM.md": "2baa22560bf56458345f57cc966a7241",
+  "music/DOOM.md": "a41d7c6ab77446e8fdfa77c4233ae23e",
   "music/MUSIC.md": "e504e56319279ab9829a216f7f145d63",
   "music/OPEN-MUSIC.md": "efa911c80f49b1515426fad66be35ae0",
   "music/PACIFIC.md": "624f7874765d40a9a66b6a1f6c8c417d",

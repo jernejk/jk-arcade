@@ -1079,10 +1079,14 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
   // gently: the story is over. What still rings fades away behind the last page, unless the page itself goes away.
   function pause(value, gently) {
     if (disposed) return
-    if (paused && value && !gently && rings) {
-      rings = false
-      silenceAt = ctx.currentTime + .085
-      chase(musicBus.gain, 0, ctx.currentTime, .017)
+    if (paused && value && !gently && ctx) {
+      const now = ctx.currentTime
+      chase(raceBus.gain, 0, now, .012)
+      if (rings) {
+        rings = false
+        silenceAt = now + .085
+        chase(musicBus.gain, 0, now, .017)
+      }
     }
     if (paused === !!value) return
     paused = !!value
@@ -1221,5 +1225,16 @@ export function createAudio(extraRecordings, live, sounds, nearby) {
     if (Number.isFinite(position)) festivalOffset = position
     return null
   }
-  return { unlock, revive, volumes, theme, update, scene, cue, pause, leave, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
+  // Seconds by which this device is heard later than it is seen. A loudspeaker is as quick as the screen, earphones
+  // without a cable are not, and the device says so. It is asked once a second, and a small change is only noise.
+  let lag = 0, asked = -Infinity
+  function late() {
+    if (ctx && Math.abs(ctx.currentTime - asked) > 1) {
+      asked = ctx.currentTime
+      const now = Math.min(.25, Math.max(0, (ctx.outputLatency || 0) - .03))
+      if (Math.abs(now - lag) > .02) lag = now
+    }
+    return lag
+  }
+  return { unlock, revive, volumes, theme, update, scene, cue, late, pause, leave, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
 }

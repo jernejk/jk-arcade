@@ -63,8 +63,11 @@ function struck(ctx){
     for(const [next,until] of [...s.playbackRate.moves,[1,Infinity]]){
       for(const hit of hits){
         const when=at+(hit-second)/speed
-        // What makes it a hit are its first hundredths of a second.
-        if(when>=at&&when<until&&(s.stopped===null||when<s.stopped)&&loud(when+.01)>.2)heard.push([hit,when])
+        // What makes it a hit are its first hundredths of a second. The player says the same of one that begins within .02 s
+        // of the end.
+        if(when>=at&&when<until&&(s.stopped===null||when<s.stopped)&&loud(when+.01)>Math.exp(-1.5)
+          // While one reel hands over to the next, both have it.
+          &&!heard.some(([h,time])=>h===hit&&Math.abs(time-when)<.001))heard.push([hit,when])
       }
       second+=speed*(until-at);at=until;speed=next
     }
@@ -73,9 +76,10 @@ function struck(ctx){
 }
 // The whole ride with an orchestra: for each hit how far from the picture it was heard, every time it was, and the longest
 // silence. stall: seconds without a picture. tick: the clock of the sound goes on in steps of so many seconds.
-async function concert(t,seat={},{stall=()=>0,tick=0}={}){
-  const {ctx,player,failed,go}=room(t),shown=[],start=ctx.currentTime
-  let here=0,lost=0,quiet=0,longest=0,seen=start
+// Near every hit, so many seconds ahead of its picture (early), the ride can pause, or a picture can hang.
+async function concert(t,seat={},{stall=()=>0,tick=0,pause=0,hang=0,early=0}={}){
+  const {ctx,player,failed,go}=room(t),shown=[],pauses=[],start=ctx.currentTime
+  let here=0,lost=0,quiet=0,longest=0,seen=start,next=1
   player.prepare(0);await settle()
   const plans=[]
   ride(seat,(p,time,n)=>plans.push([p,time,n]))
@@ -88,9 +92,19 @@ async function concert(t,seat={},{stall=()=>0,tick=0}={}){
     // The picture was there a little before this look.
     for(const hit of hits)if(before<hit&&here>=hit)shown.push([hit,now-(here-hit)/(here-before)*(now-seen)])
     seen=now
+    if(!(pause||hang)||here<hits[next]-early)continue
+    while(here>=hits[next]-early-.6)next++
+    if(pause){player.hold();go(now+pause);player.play();pauses.push(now)}
+    // No picture, but somebody asks forty times a second.
+    for(let z=.025;z<hang;z+=.025){go(now+z);player.watch()}
+    lost+=pause+hang;seen+=pause
   }
   assert.deepEqual(failed,[])
-  const heard=struck(ctx),off=shown.map(([hit,time])=>heard.filter(([h])=>h===hit).map(([,when])=>when-time))
+  // How late it is does not count the pauses.
+  const ridden=time=>time-pauses.reduce((sum,from)=>sum+Math.max(0,Math.min(pause,time-from)),0)
+  const heard=struck(ctx),off=shown.map(([hit,time])=>heard.filter(([h])=>h===hit).map(([,when])=>ridden(when)-ridden(time)))
+  // All but the first note, which is there before the road moves, and the two that ring on behind the finish.
+  assert.deepEqual(shown.map(([hit])=>hit),hits.slice(1,-2))
   return {ctx,player,go,off,longest,end:start+plans.at(-1)[1]+lost,turned:ctx.sources.filter(s=>s.playbackRate.moves.length).length}
 }
 // Heard once, and with the picture.
@@ -136,7 +150,8 @@ test('whoever touches nothing hears the score as it was recorded',async t=>{
     const {ctx,off,longest,turned,go,end,player}=await concert(t,{dt})
     // One reel after the other, each from its beginning, none faster or slower.
     assert.equal(ctx.sources.length,reels.length,name);assert.equal(turned,0,name)
-    assert.ok(off.length>100);assert.deepEqual(once(off,.03),[],name+': a hit is off');assert.equal(longest,0,name)
+    assert.deepEqual(once(off,.03),[],name+': a hit is off');assert.equal(longest,0,name)
+    for(const hit of hits.slice(-2))assert.equal(struck(ctx).filter(([h])=>h===hit).length,1,hit+' behind the finish')
     for(const [i,s] of ctx.sources.entries())if(i){
       const before=ctx.sources[i-1],second=x=>x.offset-lead+reels[ctx.sources.indexOf(x)][1]-x.started
       assert.equal(s.buffer.name,reels[i][0]);assert.ok(Math.abs(second(s)-second(before))<1e-6,'a seam that can be heard')
@@ -161,11 +176,32 @@ test('the orchestra takes the tempo of whoever hurries or brakes, and every hit 
   }
   for(const [name,[seat,most]] of Object.entries(seats)){
     const {ctx,off,longest}=await concert(t,seat)
-    assert.ok(off.length>100);assert.deepEqual(once(off,most),[],name);assert.ok(longest<.05,`${name}: ${longest.toFixed(2)} s of silence`)
+    assert.deepEqual(once(off,most),[],name);assert.ok(longest<.05,`${name}: ${longest.toFixed(2)} s of silence`)
     // Nothing is played faster or slower by more than anybody can tell from the pitch.
     assert.ok(ctx.sources.every(s=>s.playbackRate.moves.every(([x])=>Math.abs(x-1)<.0061)),name)
     assert.ok(ctx.sources.length<16*(ctx.currentTime-5),name+' starts too many pieces')
   }
+})
+
+test('a seam lies where the wave goes on, and nobody reads a whole reel for it',async t=>{
+  // A steady tone in the place of an orchestra.
+  const tone=226,sampleRate=44100,ctx=Object.assign(studio(),{currentTime:5});let most=0
+  const load=async(_,name)=>{
+    const buffer=ctx.createBuffer(2,Math.round(lasts(name)*sampleRate),sampleRate),copy=buffer.copyFromChannel
+    for(const c of [0,1])buffer.getChannelData(c).forEach((_,i,data)=>data[i]=Math.sin(2*Math.PI*tone*i/sampleRate))
+    return Object.assign(buffer,{name,
+      copyFromChannel(to,...from){most=Math.max(most,to.length/sampleRate);copy(to,...from)},
+      getChannelData(){throw Error('This takes a phone some hundredths of a second')}})
+  }
+  const player=createReels(ctx,ctx.createGain(),{load});t.after(()=>player.dispose())
+  player.prepare(0);await settle()
+  for(let n=0;n<600;n++){ctx.currentTime=5+n/60;player.follow(place(1+n/60*1.2))}
+  const apart=ctx.sources.slice(1).map((next,i)=>{
+    const old=ctx.sources[i],waves=(old.offset+next.started-old.started-next.offset)*tone
+    return Math.abs(waves-Math.round(waves))
+  })
+  assert.ok(apart.length>50);assert.ok(Math.max(...apart)<.03,'a seam goes from one place of the wave to another: '+Math.max(...apart))
+  assert.ok(most>0&&most<.06,most+' s in one piece')
 })
 
 test('pictures that all come late make a slow road, and one that comes late does not',async t=>{
@@ -180,9 +216,40 @@ test('pictures that all come late make a slow road, and one that comes late does
 test('a clock that goes in steps changes nothing for whoever touches nothing',async t=>{
   // A phone hands its sound over in blocks, and only then does its clock move: here fifty and twenty-five times a second.
   for(const tick of [1024/48000,2048/48000]){
-    const {ctx,off,longest}=await concert(t,{},{tick})
-    assert.equal(ctx.sources.length,reels.length);assert.deepEqual(once(off),[]);assert.equal(longest,0)
+    const {ctx,off,longest,turned}=await concert(t,{},{tick})
+    assert.equal(ctx.sources.length,reels.length);assert.equal(turned,0);assert.deepEqual(once(off),[]);assert.equal(longest,0)
     const {off:slow}=await concert(t,{helm:()=>({throttle:-1})},{tick});assert.deepEqual(once(slow,.1),[])
+  }
+})
+
+test('a hit next to a pause, or to a picture that hangs, is heard once',async t=>{
+  const quick={dt:()=>1/30}
+  for(const [name,throttle] of [['nothing',0],['W',1],['S',-1]]){
+    const seat={...quick,helm:()=>({throttle})}
+    for(const early of [-.03,0,.03,.06,.09]){
+      const {off}=await concert(t,seat,{pause:2,early});assert.deepEqual(once(off,.11),[],`${name}, a pause ${early} s ahead`)
+    }
+    // The music goes on for six tenths of a second. Then it waits, and what was heard is not heard again.
+    for(const early of [.05,.3,.6]){
+      const {off}=await concert(t,seat,{hang:.68,early});assert.deepEqual(once(off,1),[],`${name}, a picture that hangs ${early} s ahead`)
+    }
+  }
+})
+
+test('a chapter begins with the hit it was cut on, and the orchestra is with the road again at once',async t=>{
+  for(const hit of hits.slice(1,-3))for(const late of [0,1/60,1/8]){
+    const {ctx,player,go}=room(t),from=hit>240?20:400
+    player.prepare(place(from));await settle()
+    const watch=async(second,time)=>{
+      const start=ctx.currentTime
+      for(let n=1;n<=time*60;n++){go(start+n/60);player.follow(place(second+n/60));if(n<4)await settle()}
+    }
+    await watch(from,.5);player.prepare(place(hit));await settle()
+    const cut=ctx.currentTime
+    await watch(hit+late-1/60,1.5)
+    const times=struck(ctx).filter(([h,when])=>h===hit&&when>cut).map(([,when])=>when-cut)
+    assert.ok(times.length===1&&times[0]<.05,`${hit}: ${times}`)
+    assert.ok(Math.abs(player.heard()-(hit+late-1/60+1.5))<.012,hit+' is still behind')
   }
 })
 
@@ -356,7 +423,10 @@ test('the story plays its recorded score, and the slider, the pause and the fini
   // Unless the page goes away while it rings.
   audio.leave();audio.pause(false);await look('doomrise',10,30);assert.deepEqual(reelsOn(),['01'])
   audio.pause(true,true);await wait(20);assert.deepEqual(reelsOn(),['01'])
+  // What the ride still sounds like fades slowly behind the last page, and at once with it.
+  const ride=ctx.nodes.find(({gain})=>gain?.goals.at(-1)?.[2]===.6);assert.ok(ride)
   audio.pause(true);await wait(12);assert.deepEqual(reelsOn(),[])
+  const [level,,soon]=ride.gain.goals.at(-1);assert.ok(!level&&soon<.02)
 })
 
 test('without its reels the story has its coded score, and the next ride asks once more',async t=>{

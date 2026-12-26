@@ -53,6 +53,17 @@ test('a cue stays coded until its file has arrived, and for good when it never d
   assert.equal(sounds.running(),false);assert.equal(sounds.engine(ctx,ctx.createGain()),null)
 })
 
+test('earphones that play late are noticed, a loudspeaker and small changes are not',async t=>{
+  const {ctx,audio}=mixer(t,createSounds())
+  const says=value=>{ctx.outputLatency=value;ctx.currentTime+=1.1;return audio.late()}
+  assert.equal(audio.late(),0,'nothing is known before the first tap')
+  await audio.unlock()
+  for(const [value,late] of [[undefined,0],[NaN,0],[.012,0],[.045,0],[.2,.17],[.195,.17],[.215,.17],[.9,.25],[.02,0]])
+    assert.ok(Math.abs(says(value)-late)<1e-9,`${value} s: ${audio.late()}`)
+  ctx.outputLatency=.2
+  assert.equal(audio.late(),0,'it is asked once a second')
+})
+
 test('nothing breaks without a network',async t=>{
   served(t,true)
   const ctx=studio(),sounds=createSounds()

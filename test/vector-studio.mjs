@@ -24,7 +24,8 @@ export function studio(){
   }
   const buffer=(channels,length,sampleRate)=>{
     const data=Array.from({length:channels},()=>new Float32Array(length))
-    return {numberOfChannels:channels,length,sampleRate,duration:length/sampleRate,getChannelData:c=>data[c]}
+    return {numberOfChannels:channels,length,sampleRate,duration:length/sampleRate,getChannelData:c=>data[c],
+      copyFromChannel:(to,c,from=0)=>to.set(data[c].subarray(from,from+to.length))}
   }
   const ctx={
     currentTime:0,sources,nodes,

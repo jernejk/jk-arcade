@@ -73,7 +73,21 @@ function rejoin(camera,p){
  camera.lookAt(target);
 }
 
+// The moments that set out between two pictures. The ears are further along the road than the eyes where a device plays late
+// (early, in laps). Each moment is heard once, however that changes on the way.
+export function listen(cues){
+ let eyes=0,ears=0;
+ return(from,to,early,pilot)=>{
+  // Another chapter begins where it begins, and so does the ride once more.
+  if(Math.abs(from-eyes)>1e-6)ears=from;
+  const last=ears;
+  eyes=to;ears=Math.max(ears,to+early);
+  return cues(last,ears,pilot);
+ };
+}
+
 export function createDoomVisit(spoilers=false){
+ const cues=(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b,spoilers)??[])];
  const base=buildCourse({...track(...doomRoute),scenery:spoilers?context=>highwayToDoom(context,true):highwayToDoom,deckDetail,
   tourStops:doomViews,lap2Stops:c=>[...lap2Views(c),...endgameViews(c)],lap3Stops:spoilers?course=>third.lap3Views(course,true):third.lap3Views,
   scenicReveals:doomReveals,
@@ -82,7 +96,7 @@ export function createDoomVisit(spoilers=false){
   travelCamera:storyCamera,
   tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive,third.lap3Glide),
   steering,rumble,grades,soundtrack,
-  storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b,spoilers)??[])],pace:endgamePace,
+  storyCues:cues,heard:listen(cues),pace:endgamePace,
   continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.22||p>=1.269&&p<1.276||p>=1.968&&p<2.028||p>=third.lap3Crown,
   lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true,cheer:0}); // a story that needs its silence: nobody claps at the line
  const detour=doomDetour(base);

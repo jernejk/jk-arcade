@@ -13,7 +13,7 @@ import { map as written } from './doom-reels-map.mjs'
 
 // Seconds between road and orchestra that nobody hears (near), that make it change its tempo (apart), and that are too much
 // for that: then it goes on from where the road is (slack).
-const near = .02, apart = .045, slack = .9
+const near = .04, apart = .045, slack = .9
 // A piece of music between two seams, at least and at most. How much a seam may leave out or repeat, how far around that
 // place the best one is looked for, and how quickly one piece goes over into the other.
 const piece = [.09, .35], step = .085, seek = .015, seam = .005
@@ -21,6 +21,8 @@ const piece = [.09, .35], step = .085, seek = .015, seam = .005
 const haste = .5
 // How long a ride goes on without its reel until somebody else has to play.
 const patience = 4
+// After a break: how much of what has been heard is waited for, and how late a hit may still be played.
+const again = 1, late = .3
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
 // The last of these numbers that is not above x, every `step`th of the list.
@@ -83,6 +85,8 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
   // then leap.
   let gone = 0, took = 0
   let seen = null, busy = 0, reel = -1
+  // The last second of the score that anybody has heard, and where the road was in that moment.
+  let told = 0, there = Infinity
   // Since when the ride has been without the reel it needs.
   let lost = null
   let silent = false, alone = false, dead = false
@@ -191,15 +195,33 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     page = null
   }
 
+  // How far ahead of the pictures it has to know what it plays.
+  const ahead = () => clamp(1.7 * look, .08, .5)
+
   // Wherever the road is. When that reel is still on its way there is silence, and the next picture asks again.
   function begin(here, now) {
-    const voice = start(here + .03, now + .03, .02)
-    bending = false
+    let second = here + .03, at = now + .03, quick = .02
+    const hit = hits[below(hits, Math.min(told, second)) + 1]
+    if (told > second && hit <= told && told - second < again) {
+      // While a picture hangs the music goes on, and this hit has been heard. The orchestra waits until the road is there.
+      second = told
+      at = now + (second - here) / pace
+      if (at > now + ahead()) return others(null, now, .02)
+    } else if (hit > told && hit < second + .01 && second - told < late) {
+      // A chapter begins with it, or a pause came between its picture and its sound. It is heard from its first moment on,
+      // and then the orchestra catches up with the road.
+      second = hit - .005
+      at = now + Math.max(.01, second - here)
+      quick = .002
+    }
+    const voice = start(second, at, quick)
+    bending = quick < .02
+    calm = 0
     if (voice) {
-      others(voice, now + .03, .06)
+      others(voice, at, .06)
       off = 0
       lost = null
-      busy = now + .06
+      busy = at + .03
       return
     }
     others(null, now, .06)
@@ -209,37 +231,36 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     if (now - lost > patience) { lost = now; broken(Error('The reel does not come')) }
   }
 
-  // A reel in mono, with a quarter of its samples: enough to see how the wave goes on. Few rides ever need it.
-  function outline(file) {
-    if (file.outline || !file.buffer.getChannelData) return file.outline
-    const { numberOfChannels, length } = file.buffer, all = file.outline = new Float32Array(length >> 2)
-    for (let c = 0; c < numberOfChannels; c++) {
-      const data = file.buffer.getChannelData(c)
-      for (let i = 0; i < all.length; i++) all[i] += data[4 * i] + data[4 * i + 1] + data[4 * i + 2] + data[4 * i + 3]
+  // A few hundredths of a second of a reel in mono, with a quarter of its samples: enough to see how the wave goes on.
+  // at: which second of the score its first one is.
+  function wave(i, second, long) {
+    const { buffer, skip } = buffers.get(i), rate = buffer.sampleRate / 4, zero = skip + lead - reels[i][1]
+    const from = Math.max(0, Math.round((zero + second) * rate)), all = new Float32Array(Math.round(long * rate))
+    const part = new Float32Array(4 * all.length)
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      buffer.copyFromChannel(part, c, 4 * from)
+      for (let n = 0; n < all.length; n++) all[n] += part[4 * n] + part[4 * n + 1] + part[4 * n + 2] + part[4 * n + 3]
     }
-    return all
+    return { all, rate, at: from / rate - zero }
   }
   // The place between two seconds, around the one that is wanted, where the music goes on most like it does here.
   function fitting(music, from, wanted, low, high) {
-    const i = reelAt(wanted), old = buffers.get(from), next = buffers.get(i), a = old && outline(old), b = next && outline(next)
-    if (!a || !b) return wanted
-    const rate = old.buffer.sampleRate / 4, index = (file, n, second) => Math.round((file.skip + lead + second - reels[n][1]) * rate)
-    const size = Math.round(.02 * rate), here = index(old, from, music), there = index(next, i, wanted)
-    const first = Math.max(index(next, i, low), there - Math.round(seek * rate), 0)
-    const last = Math.min(index(next, i, high), there + Math.round(seek * rate), b.length - size)
-    let best = there, top = -Infinity
-    for (let k = first; k <= last; k++) {
+    const i = reelAt(wanted), first = Math.max(low, wanted - seek), last = Math.min(high, wanted + seek)
+    if (!buffers.get(from)?.buffer.copyFromChannel || !buffers.has(i)) return wanted
+    const a = wave(from, music, .02), b = wave(i, first, last - first + .02), size = a.all.length
+    let best = 0, top = -Infinity
+    for (let k = 0; k + size <= b.all.length; k++) {
       let both = 0, power = 1e-9
-      for (let n = 0; n < size; n++) { const v = b[k + n]; both += a[here + n] * v; power += v * v }
+      for (let n = 0; n < size; n++) { const v = b.all[k + n]; both += a.all[n] * v; power += v * v }
       const like = both / Math.sqrt(power)
       if (like > top) { top = like; best = k }
     }
-    return wanted + (best - there) / rate
+    return clamp(music + b.at + best / b.rate - a.at, low, high)
   }
 
   // The orchestra takes the tempo of the road.
   function bend(now) {
-    const soon = now + Math.max(.08, 1.7 * look)
+    const soon = now + ahead()
     let voice = voices.findLast(voice => voice.at < soon), at = now + .03
     for (;; at += .015) {
       const length = clamp(.022 / Math.abs(pace - 1 || 1e-9), ...piece)
@@ -271,6 +292,7 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
       outside = true
       others(null, now, .15)
       seen = lost = null
+      there = Infinity
       keep(0)
       want(-1)
       return open()
@@ -283,9 +305,12 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     }
     const here = secondOf(p, map), dt = seen ? now - seen.now : 0, moved = seen ? here - seen.here : 0
     const slow = dt >= .1, before = seen
+    // The beginning, another chapter, or the ride once more: everything may be heard. The first picture can come a little late.
+    const jump = before ? moved < -.02 || moved > .5 + 2 * dt : here < there - .02
+    if (jump) told = Math.max(0, here - .15)
+    there = here
     seen = { now, here, slow }
-    if (!before || moved < -.02 || moved > .5 + 2 * dt) {
-      // The beginning, another chapter, or the ride once more.
+    if (jump || !before) {
       pace = 1
       way = here
       look = busy = gone = took = 0
@@ -307,8 +332,12 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
     if (!voice) return begin(here, now)
     keep(voice.reel)
     const music = heard(now, voice), raw = way - music
+    told = music + .02
     off += (raw - off) * (Math.abs(raw - off) > .1 ? 1 : 1 - Math.exp(-dt / .25))
-    if (Math.abs(off) > slack) return begin(here, now)
+    if (Math.abs(off) > slack) {
+      others(null, now, .02)
+      return begin(here, now)
+    }
     // Once it has begun to follow a driver, it goes on until the two have been together for a while.
     calm = Math.abs(off) < .012 && Math.abs(pace - 1) < .05 ? calm + dt : 0
     bending = bending ? calm < .6 : Math.abs(off + (pace - 1) * .1) > apart
@@ -331,7 +360,9 @@ export function createReels(ctx, out, { broken = () => {}, load = fetched, map =
   }
   function rest() {
     const now = ctx.currentTime
-    for (const voice of voices) end(voice, now, .02)
+    // A hit that would begin while it dies away has been heard, too.
+    told = (heard(now) ?? told - .02) + .02
+    others(null, now, .02)
     seen = lost = null
   }
 

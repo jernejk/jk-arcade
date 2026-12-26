@@ -54,6 +54,25 @@ test('each blow, each stone and each world is heard when it is seen',()=>{
  assert.ok(Math.abs(when('palm')+.29-when('clash'))<.035);
 });
 
+test('with earphones that play late each moment sets out earlier, and is heard once',()=>{
+ // They are put in at two minutes, and the loudspeaker is back at six.
+ const course=visits.plain,a={s:0,x:0,helm:{steer:0,throttle:0}},dt=1/60,late=t=>t>120&&t<360?.17:0,heard=[];
+ for(let t=0;a.s/length<lap3Finish;){
+  const before=a.s/length;
+  a.s+=drive(a,dt,length,lap3Drive,lap3Glide).speed*dt;t+=dt;
+  const p=a.s/length;
+  for(const key of course.heard(before,p,late(t)*(p-before)/dt,a))heard.push({key,t});
+ }
+ assert.deepEqual(heard.map(cue=>cue.key),cues.map(cue=>cue.key));
+ for(const [i,{key,t}] of heard.entries())assert.ok(Math.abs(t+late(t)-cues[i].t)<.04,`${key}: ${(t+late(t)-cues[i].t).toFixed(3)} s`);
+ // A chapter begins where it begins, wherever the ears were before, also when somebody goes back to it at once.
+ for(const key of ['guard','breach','breach','grip','restore']){
+  const p=cues.find(cue=>cue.key===key).p-1e-4;
+  assert.ok(course.heard(p,p+1e-5,.002,a).includes(key),key);
+  assert.ok(!course.heard(p+1e-5,p+2e-4,.002,a).includes(key),key+' is heard twice');
+ }
+});
+
 test('the fist closes with the last bar of the orchestra, long after the camera was drawn back',()=>{
  const {p}=cues.find(cue=>cue.key==='drawn'),grip=cues.find(cue=>cue.key==='grip');
  assert.ok(Math.abs(lap3EndTime(p)-3.2)<.04);

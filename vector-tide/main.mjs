@@ -48,7 +48,7 @@ const key='vt-v1-';
 const address=publicLink(new URL(location.href));
 if(address.href!==location.href)try{history.replaceState(history.state,'',address.href)}catch{ /* sandboxed launch */ }
 // A story owns the whole page: its score, controls and saves differ from a race.
-let story=null,storyUnavailable=false,storyStop=0,storyPhase='';
+let story=null,storyUnavailable=false,storyStop=0,storyPhase='',storyLap=-1;
 // An old invitation that could not be rewritten speaks only for the fragment it
 // arrived with. Whatever the visitor asks for afterwards counts by itself.
 const arrived=location.hash;
@@ -1281,11 +1281,13 @@ function frame(time){
   else{race.time+=dt;race.flyby(race.me,dt,true)}
   if(story){
    storyPhase=story.storyBeat(race.me.s,story.length);
-   audio.theme('doom'+storyPhase,race.me.s/story.length);
-   for(const accent of story.storyCues(from/story.length,race.me.s/story.length,race.me)){
-    audio.cue(accent,0,story.pace(accent,race.me));
-    if(story.grades[accent]&&opt.motion&&opt.rumble)story.rumble(story.grades[accent]);
-   }
+   const a=from/story.length,b=race.me.s/story.length;
+   // What earphones play late sets out early, so that it is heard with its picture. A chapter begins with its first picture.
+   const early=a===storyLap?audio.late()*race.me.speed/story.length:0;
+   storyLap=b;
+   audio.theme('doom'+storyPhase,b+early);
+   for(const accent of story.heard(a,b,early,race.me))audio.cue(accent,0,story.pace(accent,race.me));
+   if(opt.motion&&opt.rumble)for(const accent of story.storyCues(a,b,race.me))if(story.grades[accent])story.rumble(story.grades[accent]);
    if(race.me.s>=story.storyFinish*story.length){
     race.me.s=story.storyFinish*story.length;draw(0);storyEnd();return;
    }
