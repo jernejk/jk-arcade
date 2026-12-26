@@ -1,5 +1,5 @@
 import {Color,Vector3} from './three.mjs';
-import {Section,TAU} from './city-geometry.mjs';
+import {Section,TAU,coats} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {bind} from './place-bind.mjs';
 
@@ -40,7 +40,8 @@ export function snapFingers(hand,press,release,after=0){
 }
 
 function compound(k,stage){
- const s=new Section(),alloy=0x657b8c,navy=0x1d3044;
+ // Brushed alloy decks over painted labs (see coats() in city-geometry.mjs).
+ const alloy=0x657b8c,navy=0x1d3044,s=new Section(coats({steel:[alloy,0xb6c1c2,0x56667d],lacquer:[navy,0x27344d]}));
  const rim=(w,y,z,d)=>[[-w,y,z-d],[w,y,z-d],[w,y,z+d],[-w,y,z+d]];
  s.hull(navy,rim(43,-92,-9,39),rim(39,-1,-9,34),false);
  s.hull(alloy,rim(39,-1,-9,34),rim(39,0,-9,34));

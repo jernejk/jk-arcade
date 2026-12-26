@@ -283,12 +283,13 @@ vec3 lampLight(vec3 c){
 // in city-geometry.mjs). The vertex shader reads it once. Everything else here only
 // runs where there is one, and only on a circuit whose finish asks for coats: there
 // the define SHINE_COAT is set. Elsewhere none of this is even compiled.
+// A plain mesh of one colour says it in `material.userData.coat` (an id) instead.
 const coatVertex = [`
 #ifdef SHINE_COAT
- flat varying float vCoat;varying vec3 vCoatAt;
+ flat varying float vCoat;varying vec3 vCoatAt;uniform float shineCoatOwn;
 #endif`, `
 #ifdef SHINE_COAT
- vCoat=0.;vCoatAt=position;
+ vCoat=shineCoatOwn;vCoatAt=position;
  #if defined(USE_COLOR_ALPHA)||defined(USE_COLOR)
   {uvec3 shineK=floatBitsToUint(color.rgb)&255u;
    if(shineK.r==165u&&shineK.b==90u&&(shineK.g>>4u)==9u)vCoat=float(shineK.g&15u);}
@@ -751,6 +752,7 @@ function patch(material, key) {
     const own = coating && key === 'lit' ? '#define SHINE_COAT\n' : ''
     shader.vertexShader = own + vertexText; shader.fragmentShader = own + fragmentText
     for (const name of needs[key]) shader.uniforms[name] = shared[name]
+    if (own) shader.uniforms.shineCoatOwn = {value:this.userData.coat ?? 0}
   }
   material.customProgramCacheKey = () => base + (versions === full ? '|' : '|brief ') + key + (coating && key === 'lit' ? ' coat' : '')
   patched.set(material, null); renew(material)

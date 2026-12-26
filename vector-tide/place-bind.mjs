@@ -15,8 +15,9 @@
 import * as T from './three.mjs';
 import {glow} from './tune.mjs';
 import {noShadow,patch} from './unmake.mjs';
+import {keepCoat} from './city-geometry.mjs';
 
-const {abs,max,min,sqrt}=Math,untouched=T.Material.prototype.onBeforeCompile;
+const {abs,max,min,sqrt}=Math,untouched=T.Material.prototype.onBeforeCompile,was=[0,0,0];
 // Three lets every corner hang on four bones. Here it is always one, and one is a quarter of
 // the reading. And bones only turn a slope: one that is stretched in one direction, like a
 // flag that comes off its pole or the arm of somebody who is wider than tall, has to lean the
@@ -116,6 +117,8 @@ export function bind(scene,root,{of=[root],skip=()=>false,name=root.name+' · on
    v.fromBufferAttribute(xyz,i).applyMatrix4(fit).toArray(position,p*3);
    v.fromBufferAttribute(way,i).applyNormalMatrix(slope).toArray(normal,p*3);
    color[p*3]=r*(dyed?tone.getX(i):1);color[p*3+1]=y*(dyed?tone.getY(i):1);color[p*3+2]=b*(dyed?tone.getZ(i):1);
+   // A tint other than white would lose what the paint is made of. Put it back.
+   if(dyed&&(r!==1||y!==1||b!==1)){was[0]=tone.getX(i);was[1]=tone.getY(i);was[2]=tone.getZ(i);keepCoat(color,p*3,was)}
    joint[p]=bone;
   }
  }
