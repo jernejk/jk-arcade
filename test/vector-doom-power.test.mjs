@@ -3,7 +3,7 @@
 // light costs, that reduced motion holds still, and that a jump finds the same light as a ride.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Color,DirectionalLight,FogExp2,Group,HemisphereLight,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Scene} from '../vector-tide/three.mjs';
+import {Color,DirectionalLight,FogExp2,Group,HemisphereLight,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Scene,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {battleground} from '../vector-tide/war-ground.mjs';
 import {raise} from '../vector-tide/war.mjs';
@@ -57,6 +57,23 @@ test('every blow gathers, peaks on the blow and is gone soon after; no more than
  }
  // Reduced motion: no flicker, a breath that holds still.
  assert.equal(flicker(0,3),0);assert.equal(breathe(0),.8);
+});
+
+test('a blow placed on the road gathers on the road’s clock: nothing jumps where its window opens',()=>{
+ const {titanFlare,titanBlow,runwayLight,runwayBlow}=power;
+ // The giant's flare gathers over .0022 of the road, about .35 s: the same shape as a blow of .35 s on the clock.
+ for(let u=0;u<=1;u+=.01){
+  const road=titanFlare(titanBlow-.0022*(1-u)),clock=blow(10-.35*(1-u),10,.35);
+  assert.ok(Math.abs(road-clock)<.01,`at ${u.toFixed(2)} of the way: ${road.toFixed(3)} on the road, ${clock.toFixed(3)} on the clock`);
+ }
+ assert.ok(titanFlare(titanBlow-.0022+1e-6)<.01,'it opens dark');
+ assert.ok(titanFlare(titanBlow)>.99,'and is full on the blow');
+ // The palm on the runway grows from the size it had.
+ const site=new Group(),light=runwayLight(site),points=site.children[0],spot=new Vector3();
+ const palm=d=>{light(1,d,{palm:spot,chest:spot,wind:1});return points.geometry.attributes.size.getX(0)};
+ const open=runwayBlow-.0031;
+ assert.ok(Math.abs(palm(open+1e-6)-palm(open-1e-6))<.05,`${palm(open-1e-6)} → ${palm(open+1e-6)}`);
+ assert.ok(palm(runwayBlow)>8.9);
 });
 
 test('the diver’s blow stays at S 32.1, and his lamps are brightest on it',()=>{
