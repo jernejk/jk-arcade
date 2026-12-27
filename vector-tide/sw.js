@@ -3,7 +3,7 @@ const scope = self.registration.scope
 const prefix = 'jk-vector-tide:' + scope + ':'
 
 // BEGIN GENERATED ASSETS
-const appVersion = '4ce2c83689b70f3de2162631'
+const appVersion = '8fb12e18ac0d6123990196c2'
 const appFiles = [
   "README.md",
   "THREE-LICENSE.txt",
@@ -451,7 +451,7 @@ const appFiles = [
   "world.mjs"
 ]
 const appHashes = {
-  "README.md": "f1b812aef52403657dc129827baccb4f",
+  "README.md": "a659103504f02073910fc7d4a0fb124f",
   "THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4",
   "air.mjs": "afb574e69650480e111a044467254fb2",
   "audio.mjs": "0f571fd39d55adf41ac4f052c36d0aa2",
@@ -741,7 +741,7 @@ const appHashes = {
   "light.mjs": "07270f47b7a0f15318e4e2df19ce9882",
   "living.mjs": "50ae2878890225448ab9714d1a36cdc5",
   "looks.mjs": "e65ab4d1c4c50b92a44a3c102ca0b7d2",
-  "main.mjs": "1fec93f479b3dec1a34fa21bbaec01af",
+  "main.mjs": "590f373e20ce763dddf626e3f586ceb4",
   "manifest.webmanifest": "02a663d36b5f1104e421d9d1cefb98f8",
   "meadow.mjs": "244f240b7931e9f2624ab26e5e32686e",
   "merge.mjs": "87c16b0774469b692a516385faee1150",
@@ -775,8 +775,8 @@ const appHashes = {
   "people.mjs": "69227c7358bfea5d31ab0c931fad8b21",
   "photo.css": "b3682bf8be05632e60613fc68db47ee3",
   "photo.mjs": "ebe99be53ebedfd4bcc55c7e07c77640",
-  "picker.css": "45d78a6707ae9b677e147304ffebb37c",
-  "picker.mjs": "5cc120d7e03b3da8d6baffc079a0e116",
+  "picker.css": "c7c9e10cb8b921e007c805087cecd705",
+  "picker.mjs": "8eac2e89066857fb1ae4464320560406",
   "pickups.mjs": "600aea9078afb91aca4c0332aff915ac",
   "pip.mjs": "3640888c26199b5f737d9d35654d1b46",
   "place-air.mjs": "dd9c8c1879e3e04d0f014b1d93e58a57",
@@ -869,7 +869,7 @@ const appHashes = {
   "vigil-gate.mjs": "7d1254a96e134ea3cec3465aea6d39f1",
   "vigil-landing.mjs": "ae4a3a6b2b2d2cb2dc5a8a8fca76d109",
   "vigil-rest.mjs": "fb053df257e29d63d0611175a45c7083",
-  "visit.mjs": "a4d728f6544a31b52071e66dfa616db7",
+  "visit.mjs": "8e56eaa91d9737c3942726846e7eb405",
   "wakes.mjs": "fceb945933d7e9f8d7d65b8643133ffa",
   "war-beasts.mjs": "f059350f67b680af3008566eb6e63301",
   "war-cast.mjs": "f87d649823a667d80c5e274d73c551d6",

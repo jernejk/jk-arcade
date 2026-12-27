@@ -10,7 +10,7 @@ import {createAudio} from './audio.mjs';
 import {createSounds} from './sounds.mjs';
 import {createNearby} from './nearby.mjs';
 import {install,renewed} from './install.mjs';
-import {storyAt,storyHash,publicLink} from './visit.mjs';
+import {storyAt,storyHash,spoilersAt,publicLink} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
 import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
@@ -55,10 +55,12 @@ const arrived=location.hash;
 const askedStory=()=>{const url=new URL(location.href);return storyAt(url.hash===arrived?publicLink(url):url)};
 try{
  // The address can change while a story downloads. Open the one it names now.
- for(let wanted=askedStory();wanted&&!story;){
-  const loaded=await wanted.load(),now=askedStory();
-  if(now===wanted)story=loaded;
-  wanted=now;
+ // The spoilers are part of what it names.
+ const toldAll=()=>spoilersAt(new URL(location.href));
+ for(let wanted=askedStory(),told=toldAll();wanted&&!story;){
+  const loaded=await wanted.load(told),now=askedStory(),still=toldAll();
+  if(now===wanted&&still===told)story=loaded;
+  wanted=now;told=still;
  }
 }catch{storyUnavailable=!!askedStory()}
 // All of the code is here, and nothing below loads any more of it. From now on a newer
@@ -271,7 +273,13 @@ function stageStory(){
   </div>`,'atlas');
  $('doom-spoilers').addEventListener('change',event=>{
   const previous=story;
-  try{story=story.withSpoilers(event.target.checked);stageStory()}
+  try{
+   story=story.withSpoilers(event.target.checked);stageStory();
+   // Loading the page again keeps the choice. A sandboxed launch cannot rewrite
+   // the address, so it goes there, and the page starts again with the choice.
+   const hash=storyHash(story.id,story.spoilers);
+   try{history.replaceState(history.state,'',hash)}catch{location.hash=hash}
+  }
   catch(error){story=previous;stageStory();notify('Could not change the spoiler setting.');console.error(error)}
   $('doom-spoilers').focus({preventScroll:true});
  });
@@ -1052,7 +1060,7 @@ async function act(id,tap){
   case 'track':preview=opt.track;trackMenu();break;
   case 'filter':showCategory(+x);break;
   case 'stories':showStories();break;
-  case 'story':location.hash=storyHash(x);break;
+  case 'story':location.hash=storyHash(x,!!menu.querySelector(`[data-story="${x}"] input`)?.checked);break;
   case 'recent':
    if(!visibleTracks.includes(+x)){preview=+x;showCategory(0)}
    pick(0,+x);break;
@@ -1222,7 +1230,7 @@ function navigate(a){
  const list=[...menu.querySelectorAll('button:not([disabled]),input,a')].filter(b=>b.offsetWidth);
  const focused=menu.contains(document.activeElement)?document.activeElement:menu.querySelector('[data-focus]');
  const ix=list.indexOf(focused);
- const primary=list.find(b=>b.matches('.primary,.select-track'))||list.find(b=>b.closest('.story'))||list[0];
+ const primary=list.find(b=>b.matches('.primary,.select-track'))||list.find(b=>b.matches('.story .race'))||list[0];
  if(a==='accept'||a==='start'){(ix<0?primary:focused)?.click();return}
  if(focused?.type==='range'&&(a==='right'||a==='left')){
   focused.value=Number(focused.value)+(a==='right'?5:-5);focused.dispatchEvent(new Event('input',{bubbles:true}));return;

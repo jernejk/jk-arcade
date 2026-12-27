@@ -640,7 +640,7 @@ test('a page that is still loading when a newer release takes over starts again,
   const lazy=readdirSync(root).filter(name=>name.endsWith('.mjs')&&!name.startsWith('three')&&/\bimport\s*\(/.test(readFileSync(new URL(name,root),'utf8')))
   assert.deepEqual(lazy,['visit.mjs'])
   const main=readFileSync(new URL('main.mjs',root),'utf8'),at=text=>{assert.equal(main.split(text).length,2,text);return main.indexOf(text)}
-  assert.ok(at('await wanted.load()')<at("$('loading').dataset.code='here'"))
+  assert.ok(at('await wanted.load(')<at("$('loading').dataset.code='here'"))
   assert.ok(at("$('loading').dataset.code='here'")<at("$('loading').hidden=true"))
 })
 

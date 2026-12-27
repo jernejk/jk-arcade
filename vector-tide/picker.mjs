@@ -35,11 +35,14 @@ export function picker({btn,ico},recent){
    ${btn('scenic-'+suffix,ico('camera')+'Scenic','scenic','Scenic '+name)}
   </article>`;
  }
- const tale=({id,name,region,detail,poster,sketch})=>`<article class="circuit story" data-story="${id}" data-region="${storyFilter}" aria-label="${name}">
+ const tale=({id,name,region,detail,poster,sketch,spoilers})=>`<article class="circuit story" data-story="${id}" data-region="${storyFilter}" aria-label="${name}">
    <img src="${poster}" width="960" height="540" alt="" decoding="async">
    <div class="trace"><span><strong>${name}</strong><small>${region}</small></span></div>
    <p>${detail}</p>
-   ${btn('story-'+id,ico('play')+'Watch','race','Watch '+name)}
+   <div class="story-go">
+    ${spoilers?`<label class="doom-spoiler-option"><input type="checkbox" aria-label="${spoilers}"> Film spoilers</label>`:''}
+    ${btn('story-'+id,ico('play')+'Watch','race','Watch '+name)}
+   </div>
    ${sketch?`<a href="${sketch.href}">${sketch.label}</a>`:''}
   </article>`;
  return `<section class="catalogue" aria-label="Circuit picker">
