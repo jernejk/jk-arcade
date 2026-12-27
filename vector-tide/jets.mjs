@@ -41,8 +41,9 @@ export function reach(u) {
   return card * Math.min(1, 1.7 * wide)
 }
 
-// A list of flames: { from:[x,y,z], to:[x,y,z], radius }. The flame leaves `from`
-// and dies away at `to`. Set `power` between 0 (off) and 1 (full thrust).
+// A list of flames: { from:[x,y,z], to:[x,y,z], radius, out }. The flame leaves `from`
+// and dies away at `to`. Set `power` between 0 (off) and 1 (full thrust). While `spent`
+// goes from 0 to 1, every flame coughs once and goes out when it gets to its own `out`.
 export function jets(list, { core = '#f4fdff', body = '#6fdcff', edge = '#1f5cff', name = 'Plasma jets' } = {}) {
   const quad = new Float32Array([0,0,0, 1,0,0, 1,1,0, 0,1,0, 0,0,1, 1,0,1, 1,1,1, 0,1,1])
   const geometry = new T.InstancedBufferGeometry()
@@ -51,20 +52,22 @@ export function jets(list, { core = '#f4fdff', body = '#6fdcff', edge = '#1f5cff
   const from = [], along = [], shape = [], box = new T.Box3()
   list.forEach((jet, i) => {
     from.push(...jet.from); along.push(...jet.to.map((v, c) => v - jet.from[c]))
-    shape.push(jet.radius, jet.seed ?? (i * .618) % 1)
+    shape.push(jet.radius, jet.seed ?? (i * .618) % 1, jet.out ?? 9)
     for (const end of [jet.from, jet.to]) box.expandByPoint(new T.Vector3(...end))
   })
   geometry.setAttribute('from', new T.InstancedBufferAttribute(new Float32Array(from), 3))
   geometry.setAttribute('along', new T.InstancedBufferAttribute(new Float32Array(along), 3))
-  geometry.setAttribute('shape', new T.InstancedBufferAttribute(new Float32Array(shape), 2))
+  geometry.setAttribute('shape', new T.InstancedBufferAttribute(new Float32Array(shape), 3))
   geometry.instanceCount = list.length
   geometry.boundingBox = box.expandByScalar(Math.max(...list.map(jet => jet.radius)) * 4)
   geometry.boundingSphere = box.getBoundingSphere(new T.Sphere())
   const material = glowing(`
-   attribute vec3 from,along;attribute vec2 shape;
-   uniform float power;
-   varying vec3 vAt;varying float vSeed,vFar;
+   attribute vec3 from,along,shape;
+   uniform float power,spent;
+   varying vec3 vAt;varying float vSeed,vFar,vPower;
    void main(){
+    float left=spent-shape.z;
+    vPower=power*(1.-.7*smoothstep(-.24,-.17,left)+.5*smoothstep(-.15,-.08,left)-.8*smoothstep(-.05,0.,left));
     vec3 base=(modelMatrix*vec4(from,1.)).xyz,axis=mat3(modelMatrix)*along;
     float size=length(axis),wide=shape.x*size/max(length(along),.001);axis/=size;
     vec3 eye=cameraPosition-base,side=cross(axis,eye);
@@ -73,15 +76,15 @@ export function jets(list, { core = '#f4fdff', body = '#6fdcff', edge = '#1f5cff
     vec2 q=position.xy*2.-1.;
     // The first card is the flame. It turns round its axis to face the eye. The
     // second is the glow around the mouth of the engine.
-    if(position.z<.5)p=base+axis*(position.y*size*(.35+.65*power))+side*q.x*wide*${card};
-    else p=base+axis*wide*.5+(side*q.x+up*q.y)*wide*(3.2+1.6*power)+normalize(eye)*wide*1.2;
+    if(position.z<.5)p=base+axis*(position.y*size*(.35+.65*vPower))+side*q.x*wide*${card};
+    else p=base+axis*wide*.5+(side*q.x+up*q.y)*wide*(3.2+1.6*vPower)+normalize(eye)*wide*1.2;
     vAt=vec3(position.xy,position.z);vSeed=shape.y;
     vec4 view=viewMatrix*vec4(p,1.);vFar=-view.z;
     gl_Position=projectionMatrix*view;
    }`, `
    uniform vec3 core,body,edge;
-   uniform float time,power,burn;
-   varying vec3 vAt;varying float vSeed;
+   uniform float time,burn;
+   varying vec3 vAt;varying float vSeed,vPower;
    ${noise}${fog}
    void main(){
     float x=vAt.x*2.-1.,y=vAt.y,hide=0.;
@@ -104,13 +107,13 @@ export function jets(list, { core = '#f4fdff', body = '#6fdcff', edge = '#1f5cff
      float shape=tail*mouth*(1.-smoothstep(.86,1.,abs(x)));
      c*=shape;hide=shape*min(1.,skin*.35+flesh*.6);
     }
-    float air=clearAir()*smoothstep(0.,.35,power);
-    gl_FragColor=vec4(c*air*(.55+.45*power)*burn,hide*air);
+    float air=clearAir()*smoothstep(0.,.35,vPower);
+    gl_FragColor=vec4(c*air*(.55+.45*vPower)*burn,hide*air);
     #include <colorspace_fragment>
-   }`, { core:tint(core), body:tint(body), edge:tint(edge) })
+   }`, { spent:{ value:0 }, core:tint(core), body:tint(body), edge:tint(edge) })
   const mesh = new T.Mesh(geometry, material)
   mesh.name = name; mesh.userData.dynamic = true; mesh.renderOrder = 3
-  return { mesh, set(time, power) { material.uniforms.time.value = time; material.uniforms.power.value = power; mesh.visible = power > .005 } }
+  return { mesh, set(time, power, spent = 0) { material.uniforms.time.value = time; material.uniforms.power.value = power; material.uniforms.spent.value = spent; mesh.visible = power > .005 && spent < 1 } }
 }
 
 // Where a flame hits the ground: a pool that boils outwards. Lies flat, y up.

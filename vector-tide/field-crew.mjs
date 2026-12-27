@@ -2,6 +2,7 @@
 // falls, but keep these bodies on this stretch of the ride. Other stories use
 // the same bones with different hands, clothes and equipment.
 import {figure} from './crowd.mjs';
+import {coats} from './city-geometry.mjs';
 import {body} from './war-rig.mjs';
 import {box,cloth,lid,round,skin,wardrobe,score} from './war-cast.mjs';
 
@@ -182,18 +183,25 @@ function refinery(part){
  }
 }
 const cold=[.29,.77,1],spark=[1,.18,.064];
+// What they are made of (see coats() in city-geometry.mjs). The Union wear cloth suits
+// under glazed helmets, collars and bottles; a skid is steel plate on iron; the machines
+// are painted hulls on bare iron and steel. A dyed part is named by its dye.
+const suits=coats({cloth:['dye1',indigo,ink],lacquer:['dye2',salt,sand],skin:['dye3'],steel:[slate]});
+const plate=coats({steel:['dye1',slate],iron:[ink],lacquer:[oxide]});
+const hulls=coats({iron:[ink],steel:[slate],lacquer:[oxide,indigo,sand,salt]});
+const kites=coats({iron:[ink],steel:[salt],lacquer:[sand],cloth:[indigo]});
 let set;
 export function fieldCrew(shapes){
  if(set)return set;
- const make=(kind,draw,looks,lights)=>{
+ const make=(kind,draw,looks,lights,dress)=>{
   const {rig}=shapes[kind];
-  return {rig,looks,lights,near:figure(rig,draw(2)),mid:figure(rig,draw(1)),far:figure(rig,draw(0))};
+  return {rig,looks,lights,near:figure(rig,draw(2),dress),mid:figure(rig,draw(1),dress),far:figure(rig,draw(0),dress)};
  };
- const machine=(kind,draw)=>({...shapes[kind],near:body(shapes[kind].near.rig,draw)});
+ const machine=(kind,draw,dress=hulls)=>({...shapes[kind],near:body(shapes[kind].near.rig,draw,dress)});
  return set={
-  ferry:make('ferry',union,garb,i=>[[1,.059,.32,.145,.34,garb[i].wear[0]===binder?[1,.32,.62]:cold]]),
-  choir:make('choir',skid,metal,i=>metal[i].c===white?[[1,0,.16,.22,.42,spark]]:[]),
+  ferry:make('ferry',union,garb,i=>[[1,.059,.32,.145,.34,garb[i].wear[0]===binder?[1,.32,.62]:cold]],suits),
+  choir:make('choir',skid,metal,i=>metal[i].c===white?[[1,0,.16,.22,.42,spark]]:[],plate),
   cantor:machine('cantor',refinery),clapper:machine('clapper',crawler),rasp:machine('rasp',lander),
-  kite:machine('kite',glider),wagon:{...machine('wagon',tender),lights:()=>[[9,0,.67,0,.59,cold]]}
+  kite:machine('kite',glider,kites),wagon:{...machine('wagon',tender),lights:()=>[[9,0,.67,0,.59,cold]]}
  };
 }

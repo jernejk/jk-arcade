@@ -1,0 +1,840 @@
+{
+ "girders.mp3": {
+  "about": "the air between the girders of the Story Bridge",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/truss-2-r.wav",
+    "sha256": "6059657548f8b49ca31dfcaf604b7f90f77ea7055182fbfa7720c390e0a18600",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "50689c599d33dd1fc36502bdd5de5962151c5bc4a7342fe2442d8319aa61d564"
+ },
+ "ferry.mp3": {
+  "about": "a river ferry: a motor and its wake",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/ferry-2.wav",
+    "sha256": "ae48ffd9a323b5c6baff5c7a4096367a7b8e209683a814470f85f8344df352f7",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "9f61141cf5d1234987f050f4cca9184bf42a52037b8353d83f5ae98b76976686"
+ },
+ "horn.mp3": {
+  "about": "a friendly honk, on a B like the music",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/ferry-horn-3.wav",
+    "sha256": "193fb2af8bc0b26b9823babf6a4fac7e1fcb03f3b2c6be4130cc224e8510d132",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "2e407de290ee1a8b3cf43cf100ae07a4be9f64c9dc8ac0bb4e4057ea58ec38a9"
+ },
+ "steamer.mp3": {
+  "about": "a paddle steamer at work",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/paddle-3.wav",
+    "sha256": "59f47e6b8649adbaecaf74176231420d58fc55beed245c23010117e381730e20",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "fccf7ec6f5b272d08f379b726e552d742d5c973b759de63aa3d7ef0f4416d733"
+ },
+ "ship-bell.mp3": {
+  "about": "the bell of the steamer, on D and B",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/ship-bell-3-r.wav",
+    "sha256": "a8f1db81d90f2140c44653ee2f9e25db0f8b8eaf958323479e8e93ac60d2ae04",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "b443e0d66acc0689a8acc888d97d95fe1bb04db4482b7eb5983a6ebbee66558d"
+ },
+ "garden.mp3": {
+  "about": "a beer garden from across the lawn",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/beer-garden-4.wav",
+    "sha256": "8a7b340119fcdbf61c9f60863479138638769beea25b94c075d65305d9951e5e",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "f2e60f771d156e1f78813d615560e431b526c80acf5864106425b2ccd1a4fd9d"
+ },
+ "weights-1.mp3": {
+  "about": "a dumbbell goes down",
+  "layers": [
+   {
+    "title": "Clanks.wav",
+    "by": "markgia",
+    "page": "https://freesound.org/s/176226/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "0453bd3f07455481fb9086d26808854b82ac2e51d4dd5f17af43c55a2ff2a1f8"
+ },
+ "weights-2.mp3": {
+  "about": "and the other one",
+  "layers": [
+   {
+    "title": "Clanks.wav",
+    "by": "markgia",
+    "page": "https://freesound.org/s/176226/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "88708484db2f465b341abc7e0f5b6fb7ee3cdf34474f1b452c4280c7107e1305"
+ },
+ "cicadas.mp3": {
+  "about": "cicadas on the cliffs",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/cicadas-3.wav",
+    "sha256": "521b147ee05b645da149499cfec9900addcd601882f3cf2fe801e39b4fe534e2",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "ae78047ddc574a0004d57e43b41f7a082244c34f47b171dc375b261e955c89a5"
+ },
+ "underpass.mp3": {
+  "about": "air closes overhead and opens again",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/under-deck-3.wav",
+    "sha256": "140d00f89a54d22d2290e93c92517f59c33ac3b2e3193bc69949dafe8d9fea31",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "81c1f5e70d23072109d7f9a81ec368f14ca62c15385cb02897cfdc7ab3efcc18"
+ },
+ "arbour.mp3": {
+  "about": "leaves, and bees that come and go",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/arbour-1.wav",
+    "sha256": "0eb93aa135525b0f05bdf4b86c25b4f7954b2198a7e25eadbf44ccdb7d0c1229",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "435b42a253de300ece012bd01374b72ca4d9c570071ee818e5498e7ae7b559ac"
+ },
+ "lagoon.mp3": {
+  "about": "swimmers in a lagoon",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/lagoon-2.wav",
+    "sha256": "7125ea6cbd5b3b0af7272b53ae622193aba4dd96208e8c0e03af73f0197913ca",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "1899693ab4ec83e4fb56fb170748e0884d3d5450229e48ed7df80618f9d20d57"
+ },
+ "duck-1.mp3": {
+  "about": "a rubber duck",
+  "layers": [
+   {
+    "title": "Squeeze Toy.mp3",
+    "by": "survivalzombie",
+    "page": "https://freesound.org/s/240015/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "956a5a93f9da315899e5848469b3a00322a812bd4f2780ed7fd336eb8e2c97cb"
+ },
+ "duck-2.mp3": {
+  "about": "a smaller rubber duck",
+  "layers": [
+   {
+    "title": "Squeeze Toy.mp3",
+    "by": "survivalzombie",
+    "page": "https://freesound.org/s/240015/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "bc739f27151b89b4dc165dcefef69c0cd1035479421190bb6d62acab3728bcbd"
+ },
+ "lorikeets.mp3": {
+  "about": "a flock of lorikeets",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/lorikeets-2.wav",
+    "sha256": "db765a9ee9c7be552a4ad0d676c166b54aada1fe8c2128ab209d87eba32c7cd5",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "451b54948e45eb1f7223c2129a938135186d6ee2cf779ab639ced44a450b30ad"
+ },
+ "wheel.mp3": {
+  "about": "a big wheel turns",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/big-wheel-2.wav",
+    "sha256": "b88cc3145257cad526abf5a4e87170a2a9463be16d1d57c7b1b3c8365172c781",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "d7d1f975d6b3ece25781f91215b0cb74d157bc9be8b954727ff0b255a6ba0c35"
+ },
+ "tower.mp3": {
+  "about": "the clock of City Hall strikes once, in B minor like the music",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "brisbane/city-hall-bell-1.wav",
+    "sha256": "8251f726d1d30b52c76dbf8396e19e9787f53400b9f7596c45adf638f6ff1059",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "b80693e45e147e32820264a8089830c4b3b0df7991f92e8cbe913e2e2f7913fd"
+ },
+ "crowd.mp3": {
+  "about": "a few people on the steps of a square clap",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/crowd-2.wav",
+    "sha256": "ff9ccff20b49cab3d89eabea74c4f317840b50036953a774a6a98fe318020a95",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "5b52d024ef846e208f7c5de65ca4f10a041558cbde960c7c452d64a8ab9cb431"
+ },
+ "el-train.mp3": {
+  "about": "an old city train on a bridge of steel",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/el-train-3.wav",
+    "sha256": "9c9c2866abcd8599a9fe210305ea6c46bc3f6724eb5398606713e01ba72882f6",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "b9d87d09398351751d0d946accc058447840a29549d91c75075f95972cd6942d"
+ },
+ "run.mp3": {
+  "about": "a street full of people runs",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/run-2-r.wav",
+    "sha256": "0eb527fb37abcac175ae66b7aaf4af1ddbdac6f77591160c1584a7dc2ac781e8",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "b09e3996ee59934889b283db773608129303bbf416eb4650ea78e32158b4f46b"
+ },
+ "sky-beast.mp3": {
+  "about": "something very large swims through the air",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/sky-beast-3.wav",
+    "sha256": "b9a03434b552344ce79a5a61cfa5b245bbb4dd8cb6a0bd538bad4dc45a4fc0e3",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "7e56f141e592ad41cd66f3283a5e2dd0d76d694ed254cc2f5dd004210d0dd7c6"
+ },
+ "stay-cables.mp3": {
+  "about": "the wind in the cables of a bridge",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/stay-cables-1.wav",
+    "sha256": "cca58a1c9417258b21fecb50035c7f4ca49bcf5da8f5f36280d48de2a2945382",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "d86cd304399005331dcadf48c30c4497360788939a225541f2da312525d1b1f5"
+ },
+ "dome.mp3": {
+  "about": "a dome of thick glass breaks",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/dome-1.wav",
+    "sha256": "273a2f527cd4538121af42971e976b3992751bb205713c7dbe7a5cff31d428af",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "a4cadd305c521969ad2cd5f5685cef39d8fe98267806f234b2308a9efd307d87"
+ },
+ "earth-tears.mp3": {
+  "about": "a piece of land tears out of the ground",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/earth-tears-3.wav",
+    "sha256": "25372ae6fe054993b5004f6aa47d36fe3f5fa1178591aa7e359baac64dce2248",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "a99ef159465516157c73d56bcfb02a7455e981ade50ce56f2073859867d4e96b"
+ },
+ "belfry.mp3": {
+  "about": "a bronze bell in an open tower, on C like the score",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/belfry-1.wav",
+    "sha256": "eb7f0310e5c3941ba0b7caa00e8eab696065626b1a3b326fdc13b14eee56d4fa",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "504ccb3a6c15b2e212a53217a751175c0832d481697bd71ace1d5a427d5ae8c9"
+ },
+ "mountain.mp3": {
+  "about": "wind on a bare mountain",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/mountain-1.wav",
+    "sha256": "a3130931e57d8c19d4b4ee96e15a7660317c02b577e5d2f05da9a4e9e9e0ab51",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "1fb0b434bf17b961646306dff11bbac1969d05922ff1bbfd886a3054d150bc3a"
+ },
+ "armour-1.mp3": {
+  "about": "somebody in heavy armour lands",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/blows-3-r.wav",
+    "sha256": "d5438e6eceb4485da7028be896556136c89498d75e66c052b36b296cecdec391",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "3502c81d429055063758938419bc4bddd157ffccc3c15ddf31cdfab7665dc763"
+ },
+ "armour-2.mp3": {
+  "about": "and a shield holds",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/blows-3-r.wav",
+    "sha256": "d5438e6eceb4485da7028be896556136c89498d75e66c052b36b296cecdec391",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "f481fb01de65809850a413c175f8b02f8d98efefe9835292dc8e4b380bef19bd"
+ },
+ "gliders.mp3": {
+  "about": "three gliders overhead",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/gliders-1.wav",
+    "sha256": "27c3bd1151b718531106e4bf8d2dc4521fdff92610d2ae8d4e3f3b9bd57f913e",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "eaddb7ca53f54130b3f47050d4142f919a765c4ef2705eea4d7b02cf04694185"
+ },
+ "falls.mp3": {
+  "about": "a high waterfall",
+  "layers": [
+   {
+    "title": "big_waterfall.wav",
+    "by": "A.Deathy",
+    "page": "https://freesound.org/s/44880/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "79afd2271899aeaaa2242b9baa8be6d26b4e57c67e5b2a61f4d9009373794262"
+ },
+ "copper-ribs.mp3": {
+  "about": "copper ribs over the road hum on G, like the score",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/copper-ribs-3.wav",
+    "sha256": "2d001b2408c06a7365e892913fe6ee64c12f856a6ab7ca1d2a12e831cdc32089",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "aa76637623db3a7ab41a8ae76c50d4f798d5c2701b56b3880086597912758882"
+ },
+ "landing.mp3": {
+  "about": "heavy craft come down",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/landing-1.wav",
+    "sha256": "2a0ac1714af0ed08fd56ebc5adc7b39773248e3cfa75fd8550c2220be1da81a2",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "c603f921633f39f3412e90f22c756a4180b3943b787c05cc32459b97e10a1173"
+ },
+ "mine.mp3": {
+  "about": "water drips in a mine",
+  "layers": [
+   {
+    "title": "Water Echo.wav",
+    "by": "eeriedescence",
+    "page": "https://freesound.org/s/419741/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "d17e44619e71187c82f99f98f06d22760817fec9f8a3bcc72e9d3cf42acb82c7"
+ },
+ "canary-1.mp3": {
+  "about": "a canary calls",
+  "layers": [
+   {
+    "title": "CanaryArtie-2.wav",
+    "by": "ReadeOnly",
+    "page": "https://freesound.org/s/85402/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "f2bddee698500b1431dda881d7d36fbb2cb65ba4212ecb2ab2d50318a9327a33"
+ },
+ "canary-2.mp3": {
+  "about": "the canary again",
+  "layers": [
+   {
+    "title": "CanaryArtie-2.wav",
+    "by": "ReadeOnly",
+    "page": "https://freesound.org/s/85402/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "96f3b5f95f54bdad8819610c1d8d0bd599f299755f4fcbadcf091560052a2e37"
+ },
+ "canary-3.mp3": {
+  "about": "and once more, with a trill",
+  "layers": [
+   {
+    "title": "CanaryArtie-2.wav",
+    "by": "ReadeOnly",
+    "page": "https://freesound.org/s/85402/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "858f8c9f4f4e65cff75acda725371892196d32e87a052a7a50a79726fd30fc40"
+ },
+ "dead-street.mp3": {
+  "about": "a street without anybody: wind, paper, a loose sign",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/dead-street-1.wav",
+    "sha256": "be265e95269694575c481e3486b2beded8466100c9de2558efbbeceff58c901d",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "bb4ec19d3983c671df8a6ecc1b37e45bd8bc8c914003a12c0925ba71f2417f21"
+ },
+ "great-clock.mp3": {
+  "about": "a clockwork as big as a house",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/great-clock-2.wav",
+    "sha256": "f63314a02982d1773427819984ed7d9884c3c89398d0d1d246ace7f2fed3d8e8",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "06207433e2c8b598d5dc50e17506fa3eaf29972e531cac65d88afc8aba5b3f64"
+ },
+ "river-yard.mp3": {
+  "about": "water laps at moored boats",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom1/river-yard-3.wav",
+    "sha256": "24abb04a99b051879f71256c68eb3fff9063fa8bd459df64e5fd291fd8ab08e0",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "eb6f3f2944f5c0d24cdb10ef5068b30642d5c717dd7c5f7b526b12abbda82642"
+ },
+ "clock-row.mp3": {
+  "about": "a street of clockmakers with open doors",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/clock-row-4.wav",
+    "sha256": "f8ac4e74f43b8ece28e85dd8ff492759f871bdaac0b3f1f9ff094b42272a1cad",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "e0c06fbe6e593c5915adaf115de664c406531af4b453d6a8d817a7fc88f591ad"
+ },
+ "hoist.mp3": {
+  "about": "a crane on a dock takes up a load",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/hoist-1.wav",
+    "sha256": "9d80efedcb96ca7df3081c0812eb58d34fa576a7b1087bbb8de7d8c9a9c29e79",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "e21286e0445596fa8ed56dbf8ce84542019cfe48a75644e07fb2e7f797833086"
+ },
+ "reunion.mp3": {
+  "about": "people find each other again",
+  "layers": [
+   {
+    "title": "Crowd Cheer.wav",
+    "by": "Adam_N",
+    "page": "https://freesound.org/s/346685/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "9364861e4bafb568bb15e156e23d0e510c4a79a9c7af5a966008da3f9f537d94"
+ },
+ "convoy.mp3": {
+  "about": "horses and wagons on their way",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/convoy-1.wav",
+    "sha256": "e47380e523455eea381ef167b6e6bf4a9789c2c29fdb6c623016b7233316c130",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "fb1c79720e575f4e749f0114ba59fed2a73d7e598dad3485fd45ed305e6569b6"
+ },
+ "battle.mp3": {
+  "about": "a battle on the other side of a field",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/battle-1.wav",
+    "sha256": "04cd2ec8e43678c26588b9ec8dfd3bb03c30c7247db6d060f493ec4093a3369f",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "a5d021b418d4c5e9253b1197bc62eb51ff03612d01ac9dafd64c60ba1c645dc3"
+ },
+ "battle-far.mp3": {
+  "about": "and on this side of it",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/battle-2.wav",
+    "sha256": "fb78d0397e506669cace868e9cbc8ec7d90b3778018cea3679c5353e600f1a63",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "9b5d15ef688ba56b9b73c989084131d7e9d5c39d743cb6afac0fd511a950d52c"
+ },
+ "shield-wall.mp3": {
+  "about": "a wall of shields, struck in step",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/shield-wall-1.wav",
+    "sha256": "46c2013737d261ead937ab74167b6cf4462c379f175ada000274b22a87625df1",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "8a11e8afb8fd61a69b01b5494ee2ed75b26cf000dbcd30d76e9f7684b63c32d4"
+ },
+ "storm.mp3": {
+  "about": "thunder rolls in a cloud",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/storm-3.wav",
+    "sha256": "e2bf6d56b638dfaf280d71f8a9ced659ebcf500ec99a97cce8b1b8ca16439eab",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "971e0175b0c2a06f51309bf6d8b37021614347fb57257f8e9673b166427f7727"
+ },
+ "lightning.mp3": {
+  "about": "lightning strikes beside the road",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/lightning-1.wav",
+    "sha256": "a559fa124a68c21674451480387419b52b7471c3d7d069aef312d8f4f6eb1f01",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "784a500b25faae0edbfb50a19311b018942314e71491527db413c6c7a909c29e"
+ },
+ "lightning-far.mp3": {
+  "about": "and once more",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/lightning-2.wav",
+    "sha256": "8f95a29e3989d8011372ba1433442b72f0ba3112f779656318c503104cffc1d9",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "4f5184ca22515a3d8ccbb59276749864c7221747efad305c760408111d012bee"
+ },
+ "flyer.mp3": {
+  "about": "somebody flies past",
+  "layers": [
+   {
+    "title": "Jet Plane 6 (cleanest recording)",
+    "by": "cliftonmcarlson",
+    "page": "https://freesound.org/s/251962/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "1f3ca6ddf426637c83ea0dfa4b97278334acc2bf42a6bba25c67e776476aa6fc"
+ },
+ "grass-fire.mp3": {
+  "about": "dry grass burns",
+  "layers": [
+   {
+    "title": "wood fire 1",
+    "by": "TimBahrij",
+    "page": "https://freesound.org/s/191579/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "d0fe78d3cfdff6b33238d64a082c5f781179353b06b0040e78ccfe6edeea4752"
+ },
+ "lake.mp3": {
+  "about": "a lake in the evening",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/lake-3.wav",
+    "sha256": "7f4fcc60c69f5a8ad3ff27a5d5a1e3e8c3f89ac18d5d57d1c2c4c3b91dae62c5",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "244ccc816508120fe324c5e0834c8642056cff43d44069515999382626bf345e"
+ },
+ "light-tree.mp3": {
+  "about": "branches of light grow and touch",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/light-tree-2.wav",
+    "sha256": "769c9971865014b5745fc401e2add779b844ad55296a4d00d53567fed2b1c911",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "dd8227f64a4282005ba13073feb50620c43d5c57bda41593ac348d65c00eb4e0"
+ },
+ "bead-curtain.mp3": {
+  "about": "a curtain of glass threads parts",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/bead-curtain-1.wav",
+    "sha256": "9c2d17dd5614adc2ac20ec53dc5746cc016d674337178135f905d8959b28195c",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "1f5f1c183a961fe69501ba95bb36e2fb862b65a67f39c4db377907ac65bdf22f"
+ },
+ "worlds.mp3": {
+  "about": "two worlds grind against each other",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/worlds-1.wav",
+    "sha256": "7591c3cbe077bb26a208be38abfa0d68b8b0dbc2252c3189ebfef0e8d9a79a25",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "498310c67b67a9a58293b3b1e14e74b45edb1fb130d1b9998e6eba2c8bbc3b02"
+ },
+ "strain.mp3": {
+  "about": "machinery strains against the road",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/strain-3.wav",
+    "sha256": "8d1d44bb67863fc6df0b534ced679cf61e95c8b94c47dd587a059ec899ecfa40",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   },
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/strain-2.wav",
+    "sha256": "edf69eb11c014e9810fb170a11369c26aba2ce38e84b3cec0036638ec5e179d6",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "e23d26bb49c8ecee96bc18afcd4f1bc9cc956b31700edfe55d293693d9fd4fc9"
+ },
+ "lights-out.mp3": {
+  "about": "a tower loses its power",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/lights-out-2.wav",
+    "sha256": "6f57c10419d9a6554cf00a5697e26e5a98c54e2788248e00ec8858ae93ba919b",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "7eec95da5146d23c9ce7e6b38386d53381ae9865d0a8c9d71b9e1d6cc299d215"
+ },
+ "track-tears-1.mp3": {
+  "about": "a railway breaks away",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/track-tears-1.wav",
+    "sha256": "9ceab0ad1259eeab24ffd24657a7ffa55209f2a200afc450bcb71b929883450c",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "39f0ab00fd70473282c3319d3f2efdea28305a0fd2d4f39d67cf196bb70d47f4"
+ },
+ "track-tears-2.mp3": {
+  "about": "and more of it goes",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/track-tears-r.wav",
+    "sha256": "3c2af6f612e9941eec4d2781a89828a8d3978087b538227c8939db978561b2b7",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "72be186b749934d30bf6405165367cc2db4d967bbb9ed923bb7624b6c6a77555"
+ },
+ "masonry.mp3": {
+  "about": "blocks of stone slide into place",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/masonry-3.wav",
+    "sha256": "7e6f5a55772e2c38f2eaa62f6cc1589e372f567ba1e57f62b6b6b5a5733badcb",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "7e1376dbd936e1f48b9bc91b47581892e6e26d29b38a68093475de305bad62ff"
+ },
+ "stone-vault.mp3": {
+  "about": "a vault of stone breathes",
+  "layers": [
+   {
+    "made with": "Codex Sound (OpenAI)",
+    "take": "doom2/stone-vault-4.wav",
+    "sha256": "7aab380fb37f1a6d0c0389c73f58d69482267d406cda755c2499156dd981107a",
+    "licence": "Generated for this game with Codex Sound; not in the public domain"
+   }
+  ],
+  "licence": "Generated for this game with Codex Sound; not in the public domain",
+  "sha256": "980311856d5ecc4357e86dcb21890f8a1c560ba6d7f4a0a966918f7f293ecfbe"
+ },
+ "groan-1.mp3": {
+  "about": "steel as thick as a house gives way by a hand's breadth",
+  "layers": [
+   {
+    "title": "Creak 3.wav",
+    "by": "jameswrowles",
+    "page": "https://freesound.org/s/323558/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "d78576b68de9c40c132f4b3f13d54f141b6828a861eff697bd45f343a045bcc7"
+ },
+ "groan-2.mp3": {
+  "about": "the steel again",
+  "layers": [
+   {
+    "title": "Creak 3.wav",
+    "by": "jameswrowles",
+    "page": "https://freesound.org/s/323558/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "4788e25b3f928b7fbb8687eb6f66904fd2d1d3638c1f56aad055fcca6b4caa02"
+ },
+ "groan-3.mp3": {
+  "about": "and once more, longer",
+  "layers": [
+   {
+    "title": "Creak 3.wav",
+    "by": "jameswrowles",
+    "page": "https://freesound.org/s/323558/",
+    "licence": "CC0, by its uploader's word: any use, no credit needed"
+   }
+  ],
+  "licence": "CC0, by its uploader's word: any use, no credit needed",
+  "sha256": "e20f6e643eaa3912fcc8fee07d49700a90f95e9030147b57725c9b520b5fdb9a"
+ }
+}

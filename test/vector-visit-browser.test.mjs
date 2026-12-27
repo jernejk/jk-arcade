@@ -62,8 +62,10 @@ async function fixture(t,previous=false,tidy=false,differentPage=false){
  t.after(()=>browser.close())
  const context=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}})
  const p=await context.newPage()
- p.on('pageerror',e=>errors.push(e.message))
- p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
+ // WebKit reports a sound that was still on its way when the page was left. The game's loader catches it.
+ const note=text=>{if(!/\.mp3 due to access control checks/.test(text))errors.push(text)}
+ p.on('pageerror',e=>note(e.message))
+ p.on('console',msg=>{if(msg.type()==='error')note(msg.text())})
  await p.addInitScript(()=>{
   window.writes=[]
   const write=Storage.prototype.setItem
@@ -182,7 +184,7 @@ test('warm upgrade retains existing saves and runs the story and the public moon
  await button('storystops').waitFor()
  assert.equal(p.url(),base+'#story-doom','an old invitation opens the public address')
  await tap('storystops')
- await tap('landmark-6')
+ await tap('landmark-7')
  await tap('storystart')
  await p.locator('#guide').waitFor()
  assert.equal(await p.locator('#district').textContent(),'Thanos')

@@ -3,8 +3,9 @@ import {rand} from './tracks.mjs';
 import {asgardSky,atlantisSky,oceanFunctions,bubbles} from './myth-sky.mjs';
 import {lookOf} from './looks.mjs';
 import {gate} from './start-line.mjs';
+import {coatRgb,keepCoat} from './city-geometry.mjs';
 const {Vector3:V,Color:C}=T;
-const white=new C('#ffffff');
+const white=new C('#ffffff'),was=[0,0,0];
 
 export function backdrop(scene,course){
  const [top,horizon,sun]=course.sky;
@@ -147,7 +148,11 @@ export function batch(group,cell=370){
    nm.getNormalMatrix(o.matrixWorld);
    const count=attrs.position.count, length=g.index?.count??count;
    for(let i=0;i<length;i++)ids[k++]=p+(g.index?g.index.getX(i):i);
-   if(writePacked(o,attrs,color,nm,a,c,n,p*3)){
+   // What the paint is made of (see coats() in city-geometry.mjs) goes with it: the
+   // coat of a plain material, or the one a corner already had under a tint. A material
+   // with a coat of its own has to mark every corner, so it never takes the straight copy.
+   const coat=b.lit&&m.userData.coat;
+   if(!coat&&writePacked(o,attrs,color,nm,a,c,n,p*3)){
     p+=count;
     continue;
    }
@@ -157,6 +162,8 @@ export function batch(group,cell=370){
     c[p*3]=m.color.r*(color?color.getX(i):1);
     c[p*3+1]=m.color.g*(color?color.getY(i):1);
     c[p*3+2]=m.color.b*(color?color.getZ(i):1);
+    if(coat)c.set(coatRgb([c[p*3],c[p*3+1],c[p*3+2]],coat),p*3);
+    else if(color){was[0]=color.getX(i);was[1]=color.getY(i);was[2]=color.getZ(i);keepCoat(c,p*3,was)}
    }
   }
   const geo=new T.BufferGeometry().setIndex(new T.BufferAttribute(ids,1));

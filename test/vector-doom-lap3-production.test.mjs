@@ -123,9 +123,11 @@ test('the docked crust matches the world beyond the throne, including its full o
    // Not assert.equal: a failure would print two whole scene graphs for minutes.
    assert.ok(ray.intersectObjects(meshes,false)[0].object.parent===planet,'planet clears the rising throne at '+p+' '+aspect);
   }
-  for(const lane of [-10,0,10])for(const p of [2.993,2.9945,2.996]){
-   at(p,aspect,lane);
-   for(const v of vertices(planet.children[0]))framed(camera,v);
+  // After the crown the end leaves the road for the throne; where the ship
+  // was steered no longer moves the picture (vector-doom-lap3-end).
+  for(const p of [2.98,2.99,2.996]){
+   const seen=[-10,0,10].map(lane=>{at(p,aspect,lane);return camera.matrixWorld.clone()});
+   assert.ok(seen.every(m=>m.equals(seen[1])),'the end is the same from every lane at '+p);
   }
  }
 });

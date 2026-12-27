@@ -8,7 +8,7 @@ import {clockwork,draw,look,measure,soft,Stage} from './war-field.mjs';
 import {effects,enlight} from './war-effects.mjs';
 import {battleground,groundMaterial,layGround,quarry} from './war-ground.mjs';
 import {flareValue,glow} from './tune.mjs';
-import {doomMarks as m,ramp,tourPace} from './route-doom.mjs';
+import {doomMarks as m,fall as town,ramp,tourPace} from './route-doom.mjs';
 import {noShadow} from './unmake.mjs';
 import {join} from './vigil-bind.mjs';
 import {fires,watch} from './vigil-cast.mjs';
@@ -278,7 +278,7 @@ export function standField(k,{course,group,scene,camera,sky}){
  function update(t,p){
   const air=scene?.fog?.color??sky?.haze?.value;
   if(air)ground.rock.haze.value=air;
-  bank.visible=p>=.32&&p<.7045;live.visible=p>=.401&&p<.7045;
+  bank.visible=p>=town.back&&p<.7045;live.visible=p>=.401&&p<.7045;
   soil.show(p<.5615?0:p<.638?9:13,p<.401?10:p<.44?21:22);
   panes.show(0,p<.5615?panes.mesh.userData.starts.length-1:0);
   // At the mountain people lie in its shade already. The tree keeps its shadow on the

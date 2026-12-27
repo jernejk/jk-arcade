@@ -1,4 +1,8 @@
-import {Section,sides,TAU} from './city-geometry.mjs';
+import {Section as Plain,sides,TAU,coats} from './city-geometry.mjs';
+// Painted carriages, the armour of the beasts and a red cape (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({
+ iron:[0x22283f],steel:[0x5a6984,0x7b8097],bronze:[0xb17256,0xb58a69],brass:[0xd7a66d],
+ lacquer:[0xc9ccb9,0xc1c8ca,0xf29532],cloth:[0xc42e37,0x8d1737]}));
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {forms} from './moon-forms.mjs';
@@ -10,6 +14,7 @@ import {spot} from './spots.mjs';
 import {flex} from './place-flex.mjs';
 import {bind} from './place-bind.mjs';
 import {Float32BufferAttribute} from './three.mjs';
+import {squadLight} from './doom-power.mjs';
 
 const onyx=0x182035,slate=0x37475e,glass=0x214560,teal=0x2f727d;
 const copper=0xb17256,stone=0x958c8f,brass=0xd7a66d,steel=0x718699;
@@ -174,6 +179,7 @@ function steps(k,at,quiet){
  const cape=drape(figures[1].children[0],v(1,.35,-1.5).applyAxisAngle(up,plaza.rotation.y-.4).toArray());
  const flame=jets(sides.map(d=>({from:[d*1.34,.1,0],to:[d*1.34,-7.4,0],radius:.6})),{name:'Repulsors'});
  last.add(flame.mesh);
+ const waiting=squadLight(team,{armour:last.children[0],hammer:figures[1].children[0],captain:figures[4].children[0]});
  return (t,p)=>{
   // The rider has passed them long before the river.
   team.visible=p<.04;
@@ -189,6 +195,8 @@ function steps(k,at,quiet){
   // The jets overhead blow the cape about while they brake.
   cape.set(t,.8+1.1*rise((p-.007)/.007)*(1-rise((p-.019)/.009)));
   ranks(bodies,t,p);
+  // Once everybody stands where they stand this frame.
+  waiting(t,p);
  };
 }
 

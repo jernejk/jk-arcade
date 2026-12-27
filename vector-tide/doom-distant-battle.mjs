@@ -1,5 +1,7 @@
 import {Vector3} from './three.mjs';
-import {Section,TAU} from './city-geometry.mjs';
+import {Section as Plain,TAU,coats} from './city-geometry.mjs';
+// Living hulls in plates of iron, their seams in bronze (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({iron:[0x393b54,0x201f37,0x232239],steel:[0x505269,0xa1abb9,0x4d475f],bronze:[0x96715b]}));
 import {ramp} from './route-doom.mjs';
 
 // The far rank keeps Manhattan's eight shrinking ribs, swept fins and ivory

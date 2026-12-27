@@ -1,5 +1,7 @@
 // The little dial in the workshop becomes a machine big enough to drive through.
-import {Section,TAU,sides,lampGlow} from './city-geometry.mjs';
+import {Section as Plain,TAU,sides,lampGlow,coats} from './city-geometry.mjs';
+// A workshop of steel and brass (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({steel:[0x5c718a,0xb3bcd0],brass:[0xd3934f],iron:[0x171e34]}));
 import {signwriter} from './city-signs.mjs';
 import {point,v} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';

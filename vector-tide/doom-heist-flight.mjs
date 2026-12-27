@@ -1,7 +1,9 @@
 // A single flight through six points in time. The two New York pickups
 // leave the blue socket empty until the vault at Camp Lehigh.
 import {Vector3,CanvasTexture,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace} from './three.mjs';
-import {Section} from './city-geometry.mjs';
+import {Section as Plain,coats} from './city-geometry.mjs';
+// Copper round a steel case (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({bronze:[0xb0744e],iron:[0x21324a]}));
 import {stoneStop} from './doom-stone-stops.mjs';
 import {ramp} from './route-doom.mjs';
 

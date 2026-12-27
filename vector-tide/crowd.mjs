@@ -350,12 +350,22 @@ export function skeleton(size = {}, names = Object.keys(clips), extra = {}) {
 // Build one body. `part(joint, draw, {dye, wear})` hands you a Section whose
 // origin is that joint: limbs hang down -Y, items point along +Z from the grip.
 // dye 1, 2 or 3 multiplies the part by the figure's own colour a, b or c. A part
-// with wear 1–16 appears only on figures whose look lists that number.
-export function figure(rig, build) {
+// with wear 1–16 appears only on figures whose look lists that number. `coats`
+// says what the paint is made of (see coats() in city-geometry.mjs). A dyed part
+// is painted white, so the table may name it by its dye instead: 'dye1' to 'dye3'.
+const dyes = new WeakMap()
+function dyed(coats, dye) {
+  const own = dye && coats?.get('dye' + dye)
+  if (!own) return coats
+  let made = dyes.get(coats)
+  if (!made) dyes.set(coats, made = [])
+  return made[dye] ??= new Map(coats).set(0xffffff, own)
+}
+export function figure(rig, build, coats = null) {
   const xyz = [], tones = [], rigging = [], index = []
   build((joint, draw, {dye = 0, wear = 0} = {}) => {
     if (!(joint in slot)) throw new Error('No joint called ' + joint)
-    const section = new Section()
+    const section = new Section(dyed(coats, dye))
     draw(section)
     for (const [surface, bare] of [[section.lit, 0], [section.lights, 1]]) {
       const first = xyz.length / 3

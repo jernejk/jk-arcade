@@ -3,10 +3,10 @@ import {doomDetour} from './doom-detour.mjs';
 import {drive,steering,rumble} from './doom-drive.mjs';
 import {soundtrack} from './doom-score.mjs';
 import {track,buildCourse} from './tracks.mjs';
-import {doomRoute,doomViews,doomReveals,doomBeat,doomMarks,doomHeroShot,travelCamera,grades,storyCues} from './route-doom.mjs';
+import {doomRoute,doomViews,doomReveals,doomBeat,doomMarks,doomHeroShot,fall,travelCamera,grades,storyCues} from './route-doom.mjs';
 import {highwayToDoom} from './world-doom.mjs';
 import {lap2Views,lap2Shot,detourCamera} from './doom-lap2.mjs';
-import {endgameViews,endgameShot,endgameBeat,endgameCues} from './doom-endgame.mjs';
+import {endgameViews,endgameShot,endgameBeat,endgameCues,endgamePace} from './doom-endgame.mjs';
 import {battleLens} from './finale-lens.mjs';
 import * as third from './doom-lap3.mjs';
 
@@ -28,8 +28,17 @@ function deckDetail(p,w,h){
  }
 }
 
+// Under the vault the lens is caught. It starts from where it was a hair
+// before the crown, in every camera mode, then belongs to the end alone.
+const held={s:0,x:0,ride:null},rig={camera:null,course:null,reveals:null};
+function hold(s,x){held.s=s;held.x=x;storyCamera(rig.camera,rig.course,held,rig.reveals)}
 function storyCamera(camera,course,pilot,reveals){
  const p=pilot.s/course.length;
+ if(p>=third.lap3Crown){
+  rig.camera=camera;rig.course=course;rig.reveals=reveals;
+  third.lap3End(camera,course,pilot,!!reveals,hold,course.spoilers);
+  return;
+ }
  travelCamera(camera,course,pilot,reveals);
  if(p>=2){
   third.lap3Camera(camera,course,pilot,reveals);
@@ -53,7 +62,7 @@ function storyCamera(camera,course,pilot,reveals){
 // Coming out of a landmark shot, start high behind the ship and settle on
 // to it. The eye gets a second to find the road again instead of landing in
 // a finished chase shot. Takes that end under a roof or a ring keep the cut.
-const rejoins=[.033,.219,.32,.401,.638,1.269,1.329,1.381,1.493,1.606,1.674,1.951,2.063,2.184,2.319,2.538,2.748];
+const rejoins=[.033,.219,fall.back,.401,.638,1.269,1.329,1.381,1.493,1.606,1.674,1.951,2.063,2.184,2.319,2.538,2.748];
 function rejoin(camera,p){
  const at=rejoins.findLast(at=>p>=at),u=at===undefined?1:(p-at)/.0085;
  if(u>=1)return;
@@ -64,19 +73,36 @@ function rejoin(camera,p){
  camera.lookAt(target);
 }
 
+// The moments that set out between two pictures. The ears are further along the road than the eyes where a device plays late
+// (early, in laps). Each moment is heard once, however that changes on the way.
+export function listen(cues){
+ let eyes=0,ears=0;
+ return(from,to,early,pilot)=>{
+  // Another chapter begins where it begins, and so does the ride once more.
+  if(Math.abs(from-eyes)>1e-6)ears=from;
+  const last=ears;
+  eyes=to;ears=Math.max(ears,to+early);
+  return cues(last,ears,pilot);
+ };
+}
+
 export function createDoomVisit(spoilers=false){
+ const cues=(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b,spoilers)??[])];
  const base=buildCourse({...track(...doomRoute),scenery:spoilers?context=>highwayToDoom(context,true):highwayToDoom,deckDetail,
   tourStops:doomViews,lap2Stops:c=>[...lap2Views(c),...endgameViews(c)],lap3Stops:spoilers?course=>third.lap3Views(course,true):third.lap3Views,
   scenicReveals:doomReveals,
   storyBeat:(s,len)=>{const p=s/len;return p>=2?(third.lap3Beat?.(p)??'split'):p>=1.329?endgameBeat(p):doomBeat(s,len)},
   heroShot:(course,s,motion=true)=>{const p=s/course.length;return p>=2?third.lap3Shot?.(course,p,spoilers,motion):p>=1.329?endgameShot(course,p,motion):p>=1?lap2Shot(course,p):doomHeroShot(course,s,motion)},
   travelCamera:storyCamera,
-  tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive),
+  tourDrive:(pilot,dt,length)=>drive(pilot,dt,length,third.lap3Drive,third.lap3Glide),
   steering,rumble,grades,soundtrack,
-  storyCues:(a,b,p)=>[...storyCues(a,b,p),...endgameCues(a,b),...(third.lap3Cues?.(a,b)??[])],
-  continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.22||p>=1.269&&p<1.276||p>=1.968&&p<2.028,
-  lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true});
+  storyCues:cues,heard:listen(cues),pace:endgamePace,
+  continuous:p=>p>=.638&&p<.887||p>=.928&&p<1.22||p>=1.269&&p<1.276||p>=1.968&&p<2.028||p>=third.lap3Crown,
+  lap1Finish:doomMarks.end+.013,storyFinish:third.lap3Finish,fogDensity:.00172,noPassport:true,cheer:0}); // a story that needs its silence: nobody claps at the line
  const detour=doomDetour(base);
  const at=(s,x,y)=>s>=base.length&&s<2*base.length?detour.at(s,x,y):base.at(s,x,y);
- return {...base,spoilers,withSpoilers:createDoomVisit,lap2Road:detour,at,point:(p,x,y)=>at(p*base.length,x,y)};
+ // The craft gets away at the end: metres it is drawn ahead of the clock, and
+ // whether it is still in sight at all.
+ const ahead=s=>third.lap3Escape(s/base.length),gone=s=>third.lap3CraftGone(s/base.length);
+ return {...base,spoilers,withSpoilers:createDoomVisit,lap2Road:detour,at,point:(p,x,y)=>at(p*base.length,x,y),ahead,gone};
 }

@@ -64,7 +64,7 @@ function driver(id,grid,skill,pilots,seed,level) {
   id,grid,level,skill,top:84+(m.speed-3)*1.1,turn:1+(m.handling-3)*.042,thrust:1+(m.accel-3)*.038,
   s:-grid*5, slip:0, x:(grid%2===0?-1:1)*3.4, vx:0, speed:0, steer:0,boost:0,charge:50,
   drift:0,drifting:false,lap:0,lapStart:0,times:[],finish:null,rank:grid+1,
-  cooldown:0,stun:0,guard:0,guardSource:null,tow:0,magnet:0,draft:0,impact:0,wall:0,pass:0,
+  cooldown:0,stun:0,guard:0,guardSource:null,tow:0,magnet:0,draft:0,impact:0,wall:0,pass:0,lost:0,
   item:null,held:0,side:r()>.5?1:-1,offset:r()*2-1,wait:r()*.2,person:r(),pulse:0,
   collected:new Map(),pickups:0,boosts:0,crashes:0
  };
@@ -131,7 +131,7 @@ export class Race {
   if(!this.boxes||!a.item||a.finish!=null||this.done)return false;
   const key=a.item;a.item=null;a.held=0;
   a.lastUse={key,time:this.time};
-  if(key==='comet'){a.boost=2.05;a.speed=Math.min(114,a.speed+14);this.event(a,'boost')}
+  if(key==='comet'){a.boost=2.05;a.speed=Math.min(114,a.speed+14);this.event(a,'comet')}
   if(key==='veil'){a.guard=6;a.guardSource='veil';a.stun=0;this.event(a,'shield')}
   if(key==='pulse'){
    a.pulse=.56;a.lastUse.hits=0;
@@ -142,7 +142,7 @@ export class Race {
    this.event(a,'pulse');
   }
   if(key==='tow'){a.tow=3.3;this.event(a,'slip')}
-  if(key==='flux'){a.magnet=6;a.charge=Math.min(100,a.charge+40);this.event(a,'ready')}
+  if(key==='flux'){a.magnet=6;a.charge=Math.min(100,a.charge+40);this.event(a,'refill')}
   this.event(a,'use',items[key].label);return true;
  }
  getItem(a){
@@ -196,7 +196,7 @@ export class Race {
  update(a,u,dt){
   const c=this.course, v=a.speed;
   const previousX=a.x;
-  for(const key of ['cooldown','boost','impact','guard','stun','magnet','tow','wall','pulse','pass'])a[key]=Math.max(0,a[key]-dt);
+  for(const key of ['cooldown','boost','impact','guard','stun','magnet','tow','wall','pulse','pass','lost'])a[key]=Math.max(0,a[key]-dt);
   if(this.time<a.wait)return;
   const k=c.curves[c.index(a.s)], half=c.widths[c.index(a.s)]*.5-1.48;
   let drafting=false, tug=false;
@@ -359,6 +359,7 @@ export class Race {
   this.ladder.sort((a,b)=>a.finish==null?(b.finish==null?b.s-a.s:1):(b.finish==null?-1:a.finish-b.finish));
   this.ladder.forEach((a,i)=>{
    if(i+1<a.rank&&a.pass<=0&&this.time>3){a.pass=.8;this.event(a,'overtake',i+1)}
+   if(i+1>a.rank&&a.lost<=0&&this.time>3){a.lost=1.5;this.event(a,'passed',i+1)}
    a.rank=i+1;
   });
   if(this.me.finish!=null){

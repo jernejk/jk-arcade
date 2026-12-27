@@ -8,6 +8,7 @@ import {Visuals} from './render.mjs';
 import {createControls} from './controls.mjs';
 import {createAudio} from './audio.mjs';
 import {createSounds} from './sounds.mjs';
+import {createNearby} from './nearby.mjs';
 import {install,renewed} from './install.mjs';
 import {storyAt,storyHash,publicLink} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
@@ -47,7 +48,7 @@ const key='vt-v1-';
 const address=publicLink(new URL(location.href));
 if(address.href!==location.href)try{history.replaceState(history.state,'',address.href)}catch{ /* sandboxed launch */ }
 // A story owns the whole page: its score, controls and saves differ from a race.
-let story=null,storyUnavailable=false,storyStop=0,storyPhase='';
+let story=null,storyUnavailable=false,storyStop=0,storyPhase='',storyLap=-1;
 // An old invitation that could not be rewritten speaks only for the fragment it
 // arrived with. Whatever the visitor asks for afterwards counts by itself.
 const arrived=location.hash;
@@ -94,7 +95,7 @@ function course(index=opt.track,reverse=opt.reverse){
  return courseCache.get(index);
 }
 function routeKey(k,reverse=opt.reverse){return reverse?k+'-reverse':k}
-const audio=createAudio(undefined,story?.soundtrack,story?null:createSounds()),menu=$('menu'),pad=$('pad');
+const audio=createAudio(undefined,story?.soundtrack,createSounds(undefined,story?.soundtrack.sounds),createNearby()),menu=$('menu'),pad=$('pad');
 let reviewIndex=0,reviewPhase=1;
 const relay={city:0,level:opt.level,reverse:false};
 let previewPhase=0,showTime=0,showPlaying=false,showScene=-1,showReturn=false;
@@ -254,7 +255,7 @@ function showStories(){
 function stageStory(){
  clearGuide(ico);guide=null;race=null;bridge=null;paused=false;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- audio.stopEngine();audio.pause(false);audio.theme('doomrise');
+ audio.leave();audio.pause(false);audio.theme('doomrise');
  mode=5;firstView=0;storyPhase='';atlasTime=0;view='atlas';
  atlasRoute=guideRoute(story);stopIndex=storyStop;
  vis.load(story);vis.clear();
@@ -275,12 +276,40 @@ function stageStory(){
   $('doom-spoilers').focus({preventScroll:true});
  });
 }
+// At the end of the story the camera stays under the throne while the craft
+// gets away. Only the craft, its trails and its lights are drawn ahead of the
+// story's clock; the scenery, the light and the sound keep to the clock.
+function escapeCraft(){
+ const me=race.me,craft=vis.objects[me.grid],ground=craft?.ground,fx=vis.fx;
+ if(!craft||!story.ahead)return;
+ craft.ground=s=>{
+  const lead=story.ahead(me.s);
+  if(lead>0){
+   const f=story.at(s+lead,me.x);
+   craft.group.position.copy(f.p);craft.group.quaternion.copy(f.q);
+   if(story.gone(me.s))craft.group.visible=false;
+  }
+  ground(s+lead);
+ };
+ if(fx)vis.fx=Object.assign((...rest)=>{
+  const lead=story.ahead(me.s);
+  me.s+=lead;
+  try{return fx(...rest)}finally{me.s-=lead}
+ },fx);
+}
+// The page lies over the last picture. He stays visible above it.
 function storyEnd(){
  stopIndex=atlasRoute.length-1;
- paused=true;audio.pause(true);audio.stopEngine();$('hud').hidden=true;
- screen('story-finish',`<div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 3</div>
-  <h2>${atlasRoute[stopIndex].title}</h2><p>${atlasRoute[stopIndex].hint}</p>
-  <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Vector Tide')}</div></div>`,'atlas');
+ paused=true;audio.pause(true,true);$('hud').hidden=true;
+ screen('story-finish',`<style>
+  #menu[data-screen=story-finish]{justify-content:flex-end;background:linear-gradient(0deg,#050a1ad9,#050a1a8c 34%,transparent 58%);animation:story-page .6s ease-out both}
+  #menu[data-screen=story-finish] .panel{margin:0 auto 0 0;padding:clamp(12px,2.4vh,20px);border-radius:14px;background:#060c1c99;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  @media (orientation:portrait){#menu[data-screen=story-finish] .panel{margin:0 auto}}
+  @media (prefers-reduced-motion:reduce){#menu[data-screen=story-finish]{animation-duration:.01s}}
+  @keyframes story-page{from{opacity:0}to{opacity:1}}
+ </style><div class="panel"><div class="kicker">HIGHWAY TO DOOM · LAP 3</div>
+  <h2>Beneath the throne</h2><p>The craft got away. You did not.</p>
+  <div class="row">${btn('storyagain','Watch again','primary')}${btn('atlas','Chapters')}${btn('storyexit','Vector Tide')}</div></div>`,'story-finish');
 }
 function home(){
  if(story){stageStory();return}
@@ -289,7 +318,7 @@ function home(){
  clearGuide(ico);guide=null;bridge=null;
  syncLink();
  view='home';race=null;cup=null;paused=false;
- audio.pause(false);audio.theme('menu');
+ audio.leave();audio.pause(false);audio.theme('menu');
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
  const c=course(mode===1?cupTracks[groupOf(opt.track)][0]:opt.track);vis.load(c);vis.showroom(opt.pilot);
  vis.lightBridge?.(shows[Number.isInteger(lastLight)&&shows[lastLight]?lastLight:0].colors);
@@ -310,7 +339,7 @@ function atlas(index,stop=0){
  showPlaying=false;
  clearGuide(ico);guide=null;race=null;paused=false;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
- audio.stopEngine();audio.pause(false);audio.theme(radio||tracks[index].id==='moon'?tracks[index].id:'menu');
+ audio.leave();audio.pause(false);audio.theme(radio||tracks[index].id==='moon'?tracks[index].id:'menu');
  atlasIndex=index;atlasTime=0;
  const c=course(index);
  atlasRoute=guideRoute(c);
@@ -387,6 +416,8 @@ function skipStop(delta){
  // Navigate from the picture on screen, including a held light show.
  lightingHold=0;
  guide.jump(guide.displayedIndex+delta);
+ // What happens in one chapter of the story does not go on in the next.
+ if(story)audio.leave(true);
  if(bridge&&isBridge(guide.shot.stop))bridge.revisit();
  // A jump resets the position filter and any wake that crossed the cut.
  vis.cameraX=race.me.x;
@@ -415,6 +446,13 @@ function changeLights(){
  lightingHold=5;
  draw(0);
 }
+// The ears are where the eye is: the camera, and the direction of its right hand.
+const ear={x:0,y:0,z:0,rx:1,rz:0};
+function listen(){
+ const {position:p,matrixWorld:{elements:m}}=vis.cam;
+ ear.x=p.x;ear.y=p.y;ear.z=p.z;ear.rx=m[0];ear.rz=m[2];
+ audio.scene(race.course.id,ear,opt.motion?vis.clock:0,race.me.s);
+}
 function draw(dt){
  repaint=false;
  let shot=null;
@@ -439,6 +477,7 @@ function draw(dt){
  }
  if(race&&['live','watch','grid','finish','results'].includes(current))lighting(shot);
  vis.draw(dt,view,opt.motion,shot);
+ if(race&&!paused&&['live','watch','grid','finish'].includes(current))listen();
  if(current==='lookout')pip.focus(vis,menu.querySelector('.pip-target'));
 }
 function eventAddress(show=false,city=relay.city){
@@ -449,7 +488,7 @@ function lightMenu(city=relay.city){
  clearGuide(ico);guide=null;bridge=null;radio=false;race=null;cup=null;
  controls.setActive(false);$('hud').hidden=true;$('effect').className='';
  paused=false;showPlaying=false;view='festival';
- audio.stopEngine();audio.pause(false);audio.theme('menu');
+ audio.leave();audio.pause(false);audio.theme('menu');
  relay.city=city;
  previewPhase=0;
  showTime=3;
@@ -532,7 +571,7 @@ function updateShow(time){
 function more(){
  const entry=(key,name,detail,active)=>btn(key,'<strong>'+name+'</strong><small>'+detail+'</small>','format '+selected(active));
  overlay('more','Race modes',`
- ${entry('stories','Stories','Highway to Doom. Three Scenic laps with their own score and 31 chapters.')}
+ ${entry('stories','Stories','Highway to Doom. Three Scenic laps with their own score and 32 chapters.')}
  ${entry('festival','Light Relay','Fly through 15 light gates or watch the three-city festival.')}
  ${entry('coast','Coast Cup',itineraries[8]+'.',mode===1&&groupOf(opt.track)===8)}
  ${entry('melbourne','Last Tram','Race past the Flinders Street clocks and dive through the MCG.',mode===0&&opt.track===18)}
@@ -717,29 +756,28 @@ function beside(){
  for(const b of race.racers)if(b!==race.me&&Math.abs(b.s-race.me.s)<gap){gap=Math.abs(b.s-race.me.s);near=b}
  return clamp((near.x-race.me.x)/4,-1);
 }
-// How well the stands at the start line are heard from here.
+// How well the stands at the start line are heard from here. A course says how many hands clap: all of them if it says
+// nothing, none with cheer: 0.
 function cheering(){
- const long=race.course.length,s=((race.me.s%long)+long)%long;
- return Math.exp(-((Math.min(s,long-s)/110)**2));
+ const {length:long,cheer=1}=race.course,s=((race.me.s%long)+long)%long;
+ return cheer*Math.exp(-((Math.min(s,long-s)/110)**2));
 }
 let crystal=0,lastCrystal=-2;
 function cue(key,v){
  if(key==='finish')return;
  if(key==='gate'){
   const r=race.relay;
-  if(v)audio.cue('crystal'+(1+(r.streak-1)%3));
-  else audio.cue('nav');
+  audio.cue(!v?'miss':v===2?'centre':'ring');
   const text=!v?'Miss':v===2?'Centre +25':'Lit +15';
   showBanner(text+(r.streak>=3?' · '+r.streak+' in a row':''),.75,v===2?'#ffe47d':v?'#83fff1':'#ffc2c4');
   return;
  }
- // A pad and a slide push less than half the tank does.
- if(key==='pad'||key==='drift')audio.cue('boost',0,key==='pad'?.7:.55);
- else if(key==='spark'){
+ if(key==='spark'){
   crystal=race.time-lastCrystal<1.5?(crystal+1)%3:0;
   lastCrystal=race.time;audio.cue('crystal'+(crystal+1));
  }
- else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:key==='bump'?beside()*.7:key==='overtake'?beside():0);
+ else if(key==='lap')audio.cue(v===race.laps?'lastlap':'lap');
+ else if(key!=='use')audio.cue(key,key==='scrape'?v*.6:key==='bump'?beside()*.7:key==='overtake'||key==='passed'?beside():0);
  switch(key){
   case 'use':{
    const {key,hits}=race.me.lastUse;
@@ -772,11 +810,12 @@ function start({fresh=false,fromStop=null,lights=false,scenicIndex=null}={}){
  const path=pb?.ghost;
  const ok=Array.isArray(path)&&path.length<=4500&&path.every(u=>Array.isArray(u)&&u.length===2&&u.every(Number.isFinite));
  vis.grid(race,ok?path:null,pb?.pilot);
+ if(story)escapeCraft();
  if(!story){recent=recentCircuits([tracks[index].id,...recent]);save('recent',recent)}
  bridge=bridgeShow(c,lastLight,index=>{lastLight=index;save('bridge',index)});
  lit=null;$('light-note').hidden=true;
  ghost=[];lastCrystal=-2;newRecord=false;finishWait=0;banners=raceBanners($('banner'));
- menu.hidden=true;paused=false;audio.pause(false);audio.theme(story?'doomrise':c.id);
+ menu.hidden=true;paused=false;audio.leave();audio.pause(false);audio.theme(story?'doomrise':c.id);
  if(story){storyPhase='rise';race.me.s=0;race.me.speed=34;}
  startHUD(race);$('count').textContent='';
  if(race.format==='tour'){watch(fromStop);return}
@@ -1043,7 +1082,7 @@ async function act(id,tap){
   case 'stamp':
    if(current!=='lookout')break;
    if(!pip.stamp(vis,tap)){notify('Wait for a clear view of Pip');break}
-   audio.cue('win');
+   audio.cue('postmark');
    screen('lookout',pip.caption());draw(0);break;
   case 'another':{const next=pip.next();if(next<0)album();else lookout(next);break}
   case 'skip':album();break;
@@ -1091,7 +1130,7 @@ async function act(id,tap){
    prefsChanged(x==='mode');if(current==='more')more();else setup(true);break;
   }
   case 'credits':overlay('credits','Credits',`<h3>Vector Tide · JK Arcade</h3><p>Original art, drivers, circuits and synth scores made with Astra 6.3. These fictional robot racers are independent of the model providers. City layouts are imagined for racing.</p><p>Highway to Doom is an unofficial, non-commercial fan tribute. It is not affiliated with or endorsed by Marvel or Disney.</p>
-  <h3>Music</h3><p>Evergreen’s Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a></div>
+  <h3>Music</h3><p>Evergreen’s Neon Laser Horizon by <a href="https://incompetech.com/" target="_blank" rel="noopener">Kevin MacLeod</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Edited for looping, normalized and re-encoded.</p><p>The score of Highway to Doom was written for this road and is played by recorded instruments: Sonatina Symphonic Orchestra by Mattias Westlund, <a href="https://creativecommons.org/licenses/sampling+/1.0/" target="_blank" rel="noopener">CC Sampling Plus 1.0</a>, and singers from VocalSet by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Cut, tuned and mixed.</p><div class="row"><a href="./music/OPEN-MUSIC.md" target="_blank" rel="noopener">Track credits and changes</a><a href="./music/MUSIC.md" target="_blank" rel="noopener">Original score</a><a href="./music/DOOM.md" target="_blank" rel="noopener">Highway to Doom</a></div>
   <h3>Tools and type</h3><div class="row"><a href="./THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a><a href="./exo-2-LICENSE.txt" target="_blank" rel="noopener">Exo 2</a><a href="./space-grotesk-LICENSE.txt" target="_blank" rel="noopener">Space Grotesk</a></div>
   <div class="row">${btn('back','Done','primary')}</div>`);break;
  }
@@ -1104,7 +1143,7 @@ $('guide').addEventListener('click',e=>{
 $('world').addEventListener('click',e=>{
  if(current!=='watch')return;
  const stamp=story?null:pip.onTour(vis,e);
- if(stamp){audio.cue('win');notify(stamp)}
+ if(stamp){audio.cue('postmark');notify(stamp)}
  else act('clean');
 });
 menu.addEventListener('click',e=>{
@@ -1242,17 +1281,19 @@ function frame(time){
   else{race.time+=dt;race.flyby(race.me,dt,true)}
   if(story){
    storyPhase=story.storyBeat(race.me.s,story.length);
-   audio.theme('doom'+storyPhase,race.me.s/story.length);
-   for(const accent of story.storyCues(from/story.length,race.me.s/story.length,race.me)){
-    audio.cue(accent);
-    if(story.grades[accent]&&opt.motion&&opt.rumble)story.rumble(story.grades[accent]);
-   }
+   const a=from/story.length,b=race.me.s/story.length;
+   // What earphones play late sets out early, so that it is heard with its picture. A chapter begins with its first picture.
+   const early=a===storyLap?audio.late()*race.me.speed/story.length:0;
+   storyLap=b;
+   audio.theme('doom'+storyPhase,b+early,early);
+   for(const accent of story.heard(a,b,early,race.me))audio.cue(accent,0,story.pace(accent,race.me));
+   if(opt.motion&&opt.rumble)for(const accent of story.storyCues(a,b,race.me))if(story.grades[accent])story.rumble(story.grades[accent]);
    if(race.me.s>=story.storyFinish*story.length){
     race.me.s=story.storyFinish*story.length;draw(0);storyEnd();return;
    }
   }
   vis.adapt(dt);
-  if(story&&(storyPhase==='hold'||storyPhase==='snap'||storyPhase==='deep'))audio.stopEngine();
+  if(story&&(storyPhase==='hold'||storyPhase==='snap'||storyPhase==='deep'))audio.stopEngine(true);
   else audio.update(dt,{speed:race.me.speed/175,boost:race.me.ride?.power||0,near:0,steer:race.me.steer,drift:0,ship:opt.pilot,crowd:cheering()});
   if(elapsedDraw>=0)draw(elapsedDraw);
   return;
@@ -1290,7 +1331,7 @@ function frame(time){
    else{
     if(n<=3)$('count').textContent=String(n);
     // The turbine spools up behind the lights.
-    audio.update(dt,{speed:.03+.2*(1-countdown/3.2)**2,boost:0,near:0,steer:0,drift:0,ship:opt.pilot,crowd:1});
+    audio.update(dt,{speed:.03+.2*(1-countdown/3.2)**2,boost:0,near:0,steer:0,drift:0,ship:opt.pilot,crowd:race.course.cheer??1});
    }
   }else if(current==='live'){
    accum+=dt;

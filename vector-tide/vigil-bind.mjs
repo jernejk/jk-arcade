@@ -11,6 +11,8 @@
 // nothing is drawn that is out of the picture.
 import * as T from './three.mjs';
 import {glow} from './tune.mjs';
+import {coatRgb,keepCoat} from './city-geometry.mjs';
+const was=[0,0,0];
 
 // Three would look for the right program again at each change between bodies with bones
 // and without, in every frame. So bodies with bones have paint of their own, one set
@@ -47,6 +49,8 @@ export function bind(kit,root,{skip=()=>false,name=root.name+' · one body'}={})
   let p=0,k=0;
   for(const o of parts){
    const {geometry:g,material:m}=o,{attributes:a}=g,tone=m.vertexColors&&a.color,base=kind==='hot'?white:m.color,bone=bones.indexOf(o.parent),n=a.position.count;
+   // What the paint is made of goes along (see coats() in city-geometry.mjs).
+   const coat=kind==='lit'&&m.userData.coat,tinted=tone&&!base.equals(white);
    if(!a.normal)g.computeVertexNormals();
    at.multiplyMatrices(home,o.matrixWorld);turn.getNormalMatrix(at);
    for(let i=0;i<(g.index?.count??n);i++)index[k++]=p+(g.index?g.index.getX(i):i);
@@ -54,6 +58,8 @@ export function bind(kit,root,{skip=()=>false,name=root.name+' · one body'}={})
     v.fromBufferAttribute(a.position,i).applyMatrix4(at).toArray(position,p*3);
     v.fromBufferAttribute(a.normal,i).applyNormalMatrix(turn).toArray(normal,p*3);
     color[p*3]=base.r*(tone?tone.getX(i):1);color[p*3+1]=base.g*(tone?tone.getY(i):1);color[p*3+2]=base.b*(tone?tone.getZ(i):1);
+    if(coat)color.set(coatRgb([color[p*3],color[p*3+1],color[p*3+2]],coat),p*3);
+    else if(tinted){was[0]=tone.getX(i);was[1]=tone.getY(i);was[2]=tone.getZ(i);keepCoat(color,p*3,was)}
     joint[p*4]=bone;weight[p*4]=1;
    }
    o.removeFromParent();

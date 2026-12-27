@@ -69,7 +69,7 @@ const path='/vector-tide/';
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css',
  '.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png'};
 
-test('Wakanda Scenic keeps playing through the real mixer without a recording or a clock restart',
+test('Wakanda Scenic without its orchestra keeps playing through the real mixer, and its clock never starts again',
  {skip:!modules?'Set ARCADE_MODULES for browser tests':false,timeout:75000},async t=>{
  const server=createServer(async(req,res)=>{
   const {pathname}=new URL(req.url,'http://localhost');
@@ -90,6 +90,8 @@ test('Wakanda Scenic keeps playing through the real mixer without a recording or
   const recordings=[],errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/music/*.mp3',r=>{recordings.push(r.request().url());return r.abort()});
+  // The reels of the orchestra cannot be had, so the coded score steps in.
+  await p.route('**/music/doom/*.mp3',r=>r.abort());
   await p.addInitScript(()=>{
    localStorage.setItem('vt-v1-setup',JSON.stringify({sfx:0,music:.48}));
    const connect=AudioNode.prototype.connect;

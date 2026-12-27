@@ -1,7 +1,8 @@
 import {Color,Vector3} from './three.mjs';
-import {Section,TAU} from './city-geometry.mjs';
+import {Section,TAU,coats} from './city-geometry.mjs';
 import {ramp} from './route-doom.mjs';
 import {bind} from './place-bind.mjs';
+import {restoredLight} from './doom-power.mjs';
 
 // The carrier is gone. Stay beside the detour and let the shadow pass
 // over the same spot where we just saw the world come back to life.
@@ -40,7 +41,9 @@ export function snapFingers(hand,press,release,after=0){
 }
 
 function compound(k,stage){
- const s=new Section(),alloy=0x657b8c,navy=0x1d3044;
+ // Painted labs (see coats() in city-geometry.mjs). The alloy deck stays plain:
+ // a whole roof as steel mirrors the dawn sky at a flat angle and reads as snow.
+ const alloy=0x657b8c,navy=0x1d3044,s=new Section(coats({lacquer:[navy,0x27344d]}));
  const rim=(w,y,z,d)=>[[-w,y,z-d],[w,y,z-d],[w,y,z+d],[-w,y,z+d]];
  s.hull(navy,rim(43,-92,-9,39),rim(39,-1,-9,34),false);
  s.hull(alloy,rim(39,-1,-9,34),rim(39,0,-9,34));
@@ -155,7 +158,7 @@ export function lean(p,out){
 // Reuse both rigs rather than keeping another Hulk and gauntlet resident.
 // Return every borrowed part to its original parent and pose on a seek,
 // including a backwards seek from Tony's later snap.
-export function restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse}){
+export function restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse,sockets}){
  const stage=k.site(...site);
  stage.userData.dynamic=true;stage.name='The compound';stage.visible=false;
  const {sun,flock}=compound(k,stage),attack=bombardment(k,stage);
@@ -164,6 +167,7 @@ export function restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse}){
  if(scene){bind(scene,stage);bind(scene,hulk)}
  const fist=hand.glove,facets=stones.children[0],limbs=hulk.userData.limbs;
  const right=limbs[1],key=scene?.children.find(o=>o.isDirectionalLight);
+ const awake=sockets?restoredLight(stage,{fist,arm:right,body:hulk,sockets}):()=>{};
  const dawn=new Color(0xffeda9),blue=new Color(0x73c8ff),ash=new Color(0x321e39);
  let releaseCast;
  function borrow(){
@@ -203,6 +207,7 @@ export function restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse}){
   fist.quaternion.copy(right.arm.quaternion).multiply(right.fore.quaternion).invert();
   fist.position.set(0,.82,.36).applyQuaternion(fist.quaternion);
   snapFingers(hand,press,release);
+  awake(p);
   facets.material.color.setScalar(1+1.8*press*(1-arc));
   impulse.visible=p>=strike&&p<1.241;
   impulse.position.set(0,1.1,.8);impulse.scale.setScalar(.65+3*arc);

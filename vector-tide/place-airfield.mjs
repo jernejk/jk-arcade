@@ -11,7 +11,7 @@ import {doomMarks} from './route-doom.mjs';
 import {flareValue} from './tune.mjs';
 import {clamp,dress,ground,heading,lapTime,place,ramp,wear} from './place-kit.mjs';
 import {site} from './place-road.mjs';
-import {airs,grain} from './place-air.mjs';
+import {airs,grain,veil} from './place-air.mjs';
 import {beat,clashFrame,deck,held,hook,loose,nick,parcel,shoved,slid,soles,winch} from './place-clash.mjs';
 import {birds,flock} from './place-beasts.mjs';
 import {ink,linen,loaf,pumper,rubber,steel} from './place-props.mjs';
@@ -65,14 +65,14 @@ function concrete(field,A,home,tracks){
    if(i){const j=first+i*2;index.push(j-2,j,j-1,j-1,j,j+1)}
   }
  }
- const uniforms={home:{value:home},rings:{value:Array.from({length:5},()=>new T.Vector4())},done:{value:[0,0,0]},clash:{value:0},shot:{value:new T.Vector4(-14.2,31.3,18,21)},
+ const uniforms={home:{value:home},rings:{value:Array.from({length:5},()=>new T.Vector4())},done:{value:[0,0,0]},clash:{value:0},thick:veil,shot:{value:new T.Vector4(-14.2,31.3,18,21)},
   red:{value:new T.Vector3()},blue:{value:new T.Vector3()},t:{value:0},burn:flareValue,haze:{value:new T.Color(0x8a6a78)},high:{value:new T.Color(0x3b3350)}};
  const paint=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,premultipliedAlpha:true,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
   vertexShader:`
 attribute vec4 spot;uniform mat4 home;varying vec4 at;varying vec3 here,eye;
 void main(){at=spot;here=(home*vec4(position,1.)).xyz;eye=(home*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
   fragmentShader:`
-uniform vec4 rings[5],shot;uniform vec3 red,blue,haze,high;uniform float done[3],clash,t,burn;varying vec4 at;varying vec3 here,eye;${grain}
+uniform vec4 rings[5],shot;uniform vec3 red,blue,haze,high;uniform float done[3],clash,t,burn,thick;varying vec4 at;varying vec3 here,eye;${grain}
 // Somebody forty-five metres tall who stands on his head in the water: two legs, a chest, a
 // head. The higher it is, the softer.
 vec4 stands(vec3 who,vec3 back,vec3 low,vec3 mid,vec3 top){
@@ -128,7 +128,8 @@ void main(){
  float cover=(spray+veil*(1.-spray))*at.w*(.16+.84*smoothstep(26.,88.,far));
  vec3 tone=mix(vec3(.66,.6,.68),haze,.2)*.86+vec3(.2,.5,.7)*clash*.24;
  wet=wet*(1.-cover)+vec4(tone*cover,cover);
- float fade=1.-smoothstep(210.,330.,far);
+ // In the dust that blows over from the town the water shows nothing.
+ float dim=far*thick,fade=(1.-smoothstep(210.,330.,far))*exp(-dim*dim);
  if(wet.a<.004)discard;
  gl_FragColor=wet*fade;
  #include <colorspace_fragment>
@@ -140,8 +141,8 @@ void main(){
 }
 
 export function theAirfield(context){
- // Right after the cut from the rising town nothing of this is in the picture yet. What flies
- // or drives comes with the cut at .32, so that nobody sees it switched on.
+ // While the picture is still at the town that falls, nothing of this is in it. What flies or
+ // drives comes at .32, so that nobody sees it switched on.
  const field=place(context,'The airfield',{from:.222,to:.4445,seed:31,wind:[1.4,.3,.4]}),{pen,air,course,root}=field,cut=.32;
  const A=site(course,doomMarks.airport),home=A.clone().invert(),north=heading(course,doomMarks.airport),V=(x,y,z,m=A)=>new T.Vector3(x,y,z).applyMatrix4(m);
  // From story distance and metres beside the road to a place on the apron, and back.

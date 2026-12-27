@@ -8,7 +8,10 @@ import { Panels } from '../vector-tide/future-forms.mjs';
 import { passport } from '../vector-tide/pip.mjs';
 import { Mesh, Scene, PerspectiveCamera, PlaneGeometry, MeshBasicMaterial, Vector3 } from '../vector-tide/three.mjs';
 import { tunes } from '../vector-tide/radio.mjs';
-import { recordedFiles } from '../vector-tide/sounds.mjs';
+import {map as reels} from '../vector-tide/doom-reels-map.mjs';
+import { sounds as story } from '../vector-tide/doom-sounds.mjs';
+import { filesOf, recordedFiles } from '../vector-tide/sounds.mjs';
+import { placeFiles } from '../vector-tide/nearby.mjs';
 import { generate } from './vector-cache.cjs';
 
 const root = new URL('../vector-tide/',import.meta.url);
@@ -341,6 +344,28 @@ test('the item is held until used, or fired once after an opted-in delay',()=>{
   }
 });
 
+test('every item has a sound of its own, and so has losing a place',()=>{
+  const log=[],r=new Race(courses[0],pilots,{callback:key=>log.push(key)}),me=r.me;
+  for(const [item,sound] of [['comet','comet'],['veil','shield'],['pulse','pulse'],['tow','slip'],['flux','refill']]){
+    log.length=0;me.item=item;
+    assert.ok(r.use());
+    assert.deepEqual(log,[sound,'use'],item);
+  }
+  while(r.time<4)r.tick(cruise);
+  // Everybody else falls back, one of them comes through, and they swap places a few more times.
+  const rivals=r.racers.filter(a=>a!==me),[rival]=rivals;
+  const order=ahead=>{rivals.forEach((a,i)=>{a.s=me.s-60-20*i});rival.s=me.s+(ahead?30:-30);r.tick(cruise)};
+  for(let i=0;i<60;i++)order(false);
+  log.length=0;
+  order(true);
+  assert.deepEqual([me.rank,log.filter(key=>key==='passed').length],[2,1]);
+  for(let i=0;i<10;i++)order(i%2===0);
+  assert.equal(log.filter(key=>key==='passed').length,1,'side by side it is told once');
+  for(let i=0;i<200;i++)order(false);
+  order(true);
+  assert.equal(log.filter(key=>key==='passed').length,2);
+});
+
 test('post-finish autopilot keeps moving through bends without changing the result',()=>{
   for(const c of routes){
     const r=new Race(c,pilots,{laps:1});
@@ -379,5 +404,5 @@ test('install identity and versioned offline inventory match this folder',()=>{
   assert.equal(m.orientation,'any');
   const state=generate(undefined,true);
   assert.equal(state.changed,false);
-  assert.equal(state.music,26+recordedFiles.length,'26 pieces of music, and every recorded sound');
+  assert.equal(state.music,26+[reels.poster,...reels.reels].length+new Set([...recordedFiles,...filesOf(story)]).size+placeFiles.length,'26 pieces of music, the reels of the story, the sounds of a race and of the story, and what stands beside the road');
 });

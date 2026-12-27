@@ -21,13 +21,13 @@ test('one audible score carries the climax through the farewell and rises with t
   assert.ok(level(p)>=.6&&Math.abs(level(p)-level(p+.0001))<.003);
  }
  assert.equal(level(1.946),1);
- assert.deepEqual(route.storyCues(1.84,1.95),['ironsnap','roots']);
+ assert.deepEqual(route.storyCues(1.84,1.95),['gems','ironsnap','roots']);
 });
 
 test('the throne score resolves before the finish pause, even on a chapter seek',()=>{
  const finish=route.storyFinish;
  assert.equal(beat(finish),'doomthrone');
- assert.deepEqual(route.storyCues(2.96,finish),['crown']);
+ assert.deepEqual(route.storyCues(2.96,finish),['crown','drawn','grip']);
  assert.equal(level(2.973),1);
  assert.ok(level(2.988)>.4&&level(2.988)<.6);
  assert.equal(level(finish),0);

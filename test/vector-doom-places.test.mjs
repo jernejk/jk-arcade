@@ -23,7 +23,7 @@ const draw=c.scenery({course:c,group,camera:new PerspectiveCamera(60,1,1,1100),r
 const pose=(p,t=p*lapTime)=>{race.me.s=p*c.length;race.me.x=0;draw(t,1/60,{s:p*c.length});group.updateMatrixWorld(true)};
 pose(0);
 const layers=['Prior timeline scenery','Heist timeline scenery'].map(name=>group.getObjectByName(name));
-const places=[[0,'The avenue',-.1,.105],[0,'The river',.068,.147],[0,'The hill towns',.094,.326],[0,'The airfield',.222,.4445],
+const places=[[0,'The avenue',-.1,.105],[0,'The river',.068,.147],[0,'The hill towns',.094,.34577],[0,'The airfield',.222,.4445],[0,'The lookout',.303,.365],
  [0,'The canary',.7,.7915],[0,'Quiet city',.748,.886],[0,'Loose pages',.758,.889],[0,'Slip Nine',.88,1],
  [1,'Clockmakers’ Row',.996,1.128],[1,'Night ferries',1.01,1.2255],[1,'The return',1.22,1.269],[1,'The muster',1.269,1.329]]
  .map(([lap,name,from,to])=>({name,from,to,lap,root:layers[lap].children.find(o=>o.name===name)}));
@@ -105,7 +105,7 @@ test('a jump, a pause and a second ride show exactly the same frame',()=>{
   return out;
  };
  const same=(a,b,when)=>{assert.deepEqual([...b.keys()],[...a.keys()],when);for(const [name,value] of a)assert.ok(b.get(name)===value,name+' '+when)};
- const moments=[.018,.05,.0852,.1,.135,.17,.2,.23,.2795,.2905,.34,.372,.386,.393,.43,.72,.7712,.8325,.87,.9385,.96,.9985,1.003,1.05,1.12,1.16,1.21,1.2366,1.26,1.28,1.32];
+ const moments=[.018,.05,.0852,.1,.135,.17,.2,.23,.2795,.2905,.311,.3185,.3205,.3324,.3365,.34,.349,.372,.386,.393,.43,.72,.7712,.8325,.87,.9385,.96,.9985,1.003,1.05,1.12,1.16,1.21,1.2366,1.26,1.28,1.32];
  const first=moments.map(p=>{pose(p);return frame()});
  // Somewhere else in between, and backwards.
  for(let i=moments.length-1;i>=0;i--){

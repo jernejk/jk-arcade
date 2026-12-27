@@ -1,6 +1,6 @@
 import {hydraFort} from './doom-hydra.mjs';
-import {doomMarks,hydraAt} from './route-doom.mjs';
-import {Section,sides,TAU} from './city-geometry.mjs';
+import {doomMarks,fall,hydraAt} from './route-doom.mjs';
+import {Section,sides,TAU,coats} from './city-geometry.mjs';
 import {v,point} from './moon-forms.mjs';
 import {hero} from './doom-characters.mjs';
 import {carve,limb,disc} from './doom-cast-forms.mjs';
@@ -10,15 +10,37 @@ import {breach} from './breach.mjs';
 import {flex} from './place-flex.mjs';
 import {deck as deckHeight,clashFrame,held,shoved,slid,thrown} from './place-clash.mjs';
 import {bind} from './place-bind.mjs';
+import {runwayLight} from './doom-power.mjs';
 
 const ink=0x172337,slate=0x384961,blue=0x436081,metal=0xa1adc7,pearl=0xe9ddcb;
 const brass=0xc08754,clay=0xc25e45,wine=0x773b50,teal=0x27818c;
 const ice='#82e7ff',sun='#ffd797',burn='#ff784a',snow='#f3fdff';
+// What the warning is made of (see coats() in city-geometry.mjs): the crest is rock,
+// the gallery steel with brass, the halves of the shield steel behind their paint.
+const crest=coats({stone:[0x494356,0x655567,0x3f394e,0x51475b,0x44374e,0x362e44,0x4d4155,0x454058,0x504655,0x494355,0x414053,0x55495d,0x3a374c,ink,slate],
+ steel:[metal],brass:[brass]});
+const shieldBack=coats({steel:[ink,metal]});
+// The five who fell: suits of cloth, Thor in plate with a cloth cape, the Hulk bare.
+const fallen={
+ 'Captain America':coats({cloth:[0x416cb4,0xc44653,0x202e50],leather:[0x383242],skin:[0xc08a81]}),
+ 'Black Widow':coats({cloth:[0x39334d,0x55374c],leather:[0x383242],skin:[0xc89488,0xc08a81,0xcc7764]}),
+ 'Hawkeye':coats({cloth:[0x63517e,0xad91ba,0x55374c],leather:[0x383242,0x806688],skin:[0xc89488,0xc08a81]}),
+ 'Hulk':coats({skin:[0x79a763,0x304845],cloth:[0x625172]}),
+ 'Thor':coats({steel:[0x6b819d,0xaeb3c1,0x474d63],cloth:[0xb64a57],leather:[0x383242,0x775e4f],skin:[0xb5adc0,0xc08a81]})};
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const polar=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
 
 // How far the city has come out of the ground, 0 to 1.
 export const risen=p=>ease((p-doomMarks.sokovia+.025)/.032);
+// How it flies. It goes on climbing while nobody looks. Then its engines go out one after the other, those in front first.
+// So it sinks, tips over to that side, falls back into the hole that it came from, hits it with its edge and slams down.
+// y: metres above the road there. lean and roll: how far it tips. spent: how many of the engines are out, 0 to 1.
+export function flown(p){
+ const from=fall.out+.0055,drop=Math.min(1,Math.max(0,(p-from)/(fall.land-from))),s=(p-fall.land)*161;
+ const spent=Math.min(1,Math.max(0,(p-fall.out)/(fall.dead-fall.out))),high=-14+67*risen(p)+44*ease((p-.2225)/.08),slam=ease(s/.26);
+ const lean=.24*ease(drop/.94)*(1-.66*slam),roll=-.1*ease(drop)*(1-.6*slam),hop=s>0?1.7*Math.exp(-3.4*s)*Math.abs(Math.sin(5.2*s)):0;
+ return {y:high-(high+17)*drop**2.3+hop,lean,roll,turn:.09*risen(p)+.17*drop,drop,spent,slam};
+}
 // A peaked roof and its gable share the ridge. Window shapes are drawn
 // directly on the two street elevations: the front, and the side `out` that
 // looks at the road.
@@ -180,7 +202,8 @@ function sokovia(k,m){
    const nozzle=polar(39,a,-18);
    chunk.drum(ink,nozzle[0],-21,nozzle[2],3.6,3.9,10,7);
    chunk.drum(ice,nozzle[0],-22,nozzle[2],3,3.7,1.8,7);
-   ring.push({from:polar(39,a,-21.6),to:polar(41,a,-51-(i*11)%17),radius:3.1});
+   // Those in front go out first, and never two at once.
+   ring.push({from:polar(39,a,-21.6),to:polar(41,a,-51-(i*11)%17),radius:3.1,out:.3+.6*(.5-.5*Math.sin(a))+.09*((i*5)%7)/7});
   }
   // Small outcrops split away from the slower skirt of the city.
   const r=49+8*Math.sin(i*1.2),x=r*Math.cos(a),z=r*Math.sin(a);
@@ -215,6 +238,9 @@ function sokovia(k,m){
   chunk.drum(0x235457,u,0,w,2.55,0,6+i%8,5);
  }
  const city=k.actor(site,'Sokovia · a city torn from its foundations',0,-14,0,chunk);
+ city.rotation.order='YXZ';
+ // Its windows and lamps go dark with the engines.
+ const windows=city.children.find(o=>o.material.isMeshBasicMaterial),lamps=windows.material=windows.material.clone();
  const rock=k.actor(city,'Falling masonry',0,0,0,shards);
  // Sixteen small engines hold the rim. The big one in the middle reaches down
  // to the crater floor, where its plasma spreads out in a pool.
@@ -227,18 +253,23 @@ function sokovia(k,m){
  return (t,p)=>{
   // Nothing of it shows over the roofs of the first streets.
   city.visible=p>.06&&p<.446;
-  const lift=risen(p);
-  city.position.y=-14+67*lift;
-  city.rotation.y=.09*lift;
-  rock.position.y=-34*lift;
+  const lift=risen(p),{y,lean,roll,turn,drop,spent,slam}=flown(p);
+  city.position.y=y;
+  city.rotation.set(lean,turn,roll);
+  // The loose stones hang under it. When it falls, they are slower, and rain down after it.
+  rock.position.y=-34*lift+52*ease(drop/.8)-18*slam;
   rock.rotation.y=-.12*lift;
   // The engines light well before the town breaks free, then settle.
   const fire=city.visible?ease((p-m.sokovia+.034)/.014)*(1-.24*ease((p-m.sokovia)/.03)):0;
   const breath=1+.05*Math.sin(t*1.9)+.03*Math.sin(t*4.7);
-  rim.set(t,fire*breath);main.set(t,fire*breath);floor.set(t,fire*breath*(1-.35*lift));
+  // The big one is the last to go: it coughs, burns once more, and is out.
+  const last=1-.75*ease((spent-.62)/.08)+.55*ease((spent-.74)/.07)-.8*ease((spent-.86)/.14);
+  lamps.color.setScalar(1-.5*bump(spent,.46,.52,.62)-.93*ease((spent-.7)/.3));
+  rim.set(t,fire*breath,spent);main.set(t,fire*breath*last);floor.set(t,fire*breath*(1-.35*lift)*last*(1-.4*spent));
   under.position.set(0,city.position.y-47,0).applyMatrix4(site.matrixWorld);
   below.position.set(0,-43,0).applyMatrix4(site.matrixWorld);
-  under.power=2.3*fire*breath;below.power=1.7*fire*breath;
+  const left=(1-.7*spent)*last;
+  under.power=2.3*fire*breath*left;below.power=1.7*fire*breath*left;
  };
 }
 
@@ -301,7 +332,7 @@ function brokenShield(k,holder){
  plate.scale.setScalar(.36);
  const chips=[];
  for(const side of sides){
-  const s=new Section();
+  const s=new Section(shieldBack);
   const bands=[[0,0],[.424,.15],[.631,-.15],[.792,.085],[.965,-.13],[1,-.13]];
   const colors=['#295da1','#ee3741','#e7f2ff','#e33c44','#ffae63'];
   const p=(j,i,d=0)=>{
@@ -372,7 +403,7 @@ export function warningMountainProfile(rubble){
 function fallenAvengers(k,stage){
  const bodies=k.node(stage,0,0,0,'Fallen Avengers on the crest');
  bodies.userData.dynamic=true;
- const rubble=new Section();
+ const rubble=new Section(crest);
  warningMountainProfile(rubble);
  for(let i=0;i<19;i++){
   const a=i*2.39,x=43+(10+i%6)*Math.cos(a),z=(6+i%5)*Math.sin(a);
@@ -399,7 +430,7 @@ function fallenAvengers(k,stage){
   ['Thor',45,39.4,-2.2,.86,-1.41,1.02,0x6b819d,0xb64a57]
  ];
  for(const [name,x,y,z,scale,pitch,yaw,body,accent] of cast){
-  const g=k.node(bodies,x,y,z,name),form=new Section();
+  const g=k.node(bodies,x,y,z,name),form=new Section(fallen[name]);
   const hulk=name==='Hulk',captain=name==='Captain America',thor=name==='Thor';
   const w=hulk?1.20: name==='Black Widow'?.81:1;
   g.rotation.order='YXZ';
@@ -495,7 +526,7 @@ function visionPortal(k,stage){
 }
 
 export function warningMonument(k,at){
- const stage=k.site(at),ground=new Section();
+ const stage=k.site(at),ground=new Section(crest);
  stage.name='Tony’s warning';
  // Keep this complete tableau as one moving set. Static batching would
  // otherwise leave its stone base behind while the sculpted actors rise.
@@ -783,7 +814,8 @@ function confrontation(k,site){
  const glance=k.actor(site,'Ray off the shield',0,0,0,spent);
  // It goes out over the whole field, and no haze takes its light.
  glance.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.fog=false}});
- const palm=v(0,0),shield=v(0,0),axis=v(0,0),up=v(0,1);
+ const palm=v(0,0),shield=v(0,0),axis=v(0,0),up=v(0,1),chest=v(0,0);
+ const lit=runwayLight(site),glow={palm,chest,shield,wind:0};
  const {sin,PI}=Math,one=x=>Math.min(1,Math.max(0,x));
  return (t,d)=>{
   const approach=ease((d+.075)/.046),rush=ease((d+.029)/.024);
@@ -841,6 +873,9 @@ function confrontation(k,site){
   // Before the shot the light is in his hand.
   site.localToWorld(clash.position.copy(palm).lerp(shield,contact)).y+=3*contact;
   clash.power=1.2*wind+2.6*fire*(1+.3*peak);
+  // The chest and the palm light up with the blow (doom-power.mjs).
+  suit.reach(chest.set(0,10,1.9)).multiply(charge.scale).applyQuaternion(armor.quaternion).add(armor.position);
+  glow.wind=wind;lit(t,d,glow);
  };
 }
 

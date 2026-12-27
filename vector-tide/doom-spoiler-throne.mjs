@@ -1,13 +1,19 @@
 import {AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
-import {Section,sides} from './city-geometry.mjs';
+import {Section as Plain,sides,coats} from './city-geometry.mjs';
+// Ivory, pewter and those who stand at its sides (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({
+ stone:[0xd6ccba,0x545f77,0x25232b,0x10101a],steel:[0x96a0b1],crystal:[0x193e39],cloth:[0x141621,0x211e31,0x7c1838,0x344760,0x8b3141,0x332826,0x7e513f],
+ skin:[0xc19881],bronze:[0xa67b7d]}));
 import {limb,disc} from './doom-cast-forms.mjs';
+import {eyeGlow} from './doom-lap3-eyes.mjs';
 
 // Ivory needs headroom. At full white every facet clipped under the key.
 const pearl=0xd6ccba, silver=0x96a0b1, shadow=0x545f77;
 const ink=0x141621, green='#66ffbe', jade=0x193e39;
 
-// Lower footprint matches the original seat; the white fan replaces its crown.
-export function ivoryThrone(s){
+// Lower footprint matches the original seat; the white fan replaces its crown. It wears
+// this file's palette, so it is built here and handed back.
+export function ivoryThrone(s=new Section()){
  s.block(shadow,0,47,4,49,16,31);
  for(let i=0;i<4;i++)s.block(i%2?silver:pearl,0,46+i*3,22-i*3,51-i*3,3,12);
  s.block(pearl,0,56,7,42,7,19);
@@ -30,6 +36,7 @@ export function ivoryThrone(s){
  }
  s.face(pearl,[-5,108,-.45],[0,116,-1],[5,108,-.45],[0,100,-.45]);
  disc(s,shadow,0,98,-.2,1.4,1.4,8);
+ return s;
 }
 
 function figure(kind){
@@ -80,7 +87,7 @@ function stasisField(){
    }`
  });
  const plane=new PlaneGeometry(7.3,11.1),behind=sheet(.74),before=sheet(.17);
- return {phase,dress(pod){
+ return {phase,strengths(k){behind.uniforms.strength.value=.74*k;before.uniforms.strength.value=.17*k},dress(pod){
   for(const [z,material] of [[-3.05,behind],[3.05,before]]){
    const field=new Mesh(plane,material);
    field.name='Stasis light';field.position.set(0,6.4,z);pod.add(field);
@@ -88,14 +95,38 @@ function stasisField(){
  }};
 }
 
+// Where everybody stands at the very end, in the frame of the rising seat, and
+// how large. The two who were held stand nearest, in front of his knees; the
+// rest close in on the arms and the steps at his sides, so the lens passes
+// between them on its way to the mask. All of them look at the lens.
+const ending={
+ Reed:[-19.5,72.5,6,1.8],Sue:[19.5,72.5,6,1.8],Thing:[-26,58,13,1.9],'Human Torch':[26,58,13,1.75],
+ Court:[[-31,59,-11,1.5],[31,59,-11,1.5],[39.6,53,-13,1.45]],
+ Wanda:[-6.2,56.4,20.5,1.7],'Doctor Strange':[6.6,56.4,20,1.7]
+};
+const eyesOf=(kind,[x,y,z,size])=>{
+ const w=kind==='Thing'?1.8:kind==='Reed'?1.16:1;
+ return [-1,1].map(d=>[x+d*.34*w*size,y+6.62*size,z+.66*size]);
+};
+
 export function spoilerCourt(k,g,rising){
  const cast=[['Reed',-26,58,11],['Sue',26,58,11],['Thing',-36,54,3],['Human Torch',36,54,4],
   ['Court',-30,59,-10],['Court',30,59,-10],['Court',39,53,-13]];
- const small=[];
+ const small=[],court=[],marks=[];
+ // At the end they are shapes, not paint: their own copy of the stone, darkened.
+ let dusk=null;
+ const darken=actor=>actor.traverse(o=>{
+  if(!o.material?.isMeshLambertMaterial)return;
+  dusk??=o.material.clone();o.material=dusk;
+ });
+ let courtiers=0;
  for(const [kind,x,y,z] of cast){
   const actor=k.actor(rising,'Ivory court · '+kind,x,y,z,figure(kind));actor.scale.setScalar(kind==='Thing'?1.65:1.4);small.push(actor);
+  const mark=kind==='Court'?ending.Court[courtiers++]:ending[kind];
+  court.push({actor,home:[x,y,z,actor.scale.x],mark});marks.push(...eyesOf(kind,mark));
+  darken(actor);
  }
- const prisoners=[],field=stasisField();
+ const prisoners=[],freed=[],field=stasisField();
  for(const [i,kind] of ['Wanda','Doctor Strange'].entries()){
   const x=i===0?17:35;
   const capsule=new Section();
@@ -112,15 +143,36 @@ export function spoilerCourt(k,g,rising){
   prisoner.scale.setScalar(1.25);
   field.dress(pod);
   prisoners.push(prisoner);small.push(pod);
+  freed.push({actor:prisoner,pod,mark:ending[kind]});marks.push(...eyesOf(kind,ending[kind]));
+  darken(prisoner);
  }
- return p=>{
+ // Their eyes, all of them in one sheet, in their places of the end.
+ const eyes=eyeGlow(marks,1.25,.62,'#74ffc2');
+ rising.add(eyes.mesh);eyes.set(0);
+ const strength=field.strengths;
+ const place=(actor,[x,y,z,size])=>{actor.position.set(x,y,z);actor.scale.setScalar(size);actor.rotation.set(0,0,0)};
+ // `e` counts the seconds since the crown. While the lens is under the vault
+ // and cannot see the seat, everybody takes the place of the end.
+ return (p,e=0)=>{
   // From the approach they are a few grey dots in the haze. They step in with
   // the cut to the throne itself.
   for(const actor of small)actor.visible=p>=2.865;
   field.phase.value=p*210;
-  for(const [i,actor] of prisoners.entries()){
-   actor.position.y=1.6+.32*Math.sin(p*108+i*2);
-   actor.rotation.z=.035*Math.sin(p*86+i);
+  const after=e>=1;
+  for(const {actor,home,mark} of court)place(actor,after?mark:home);
+  for(const [i,{actor,pod,mark}] of freed.entries()){
+   const parent=after?rising:pod;
+   if(actor.parent!==parent)parent.add(actor);
+   if(after)place(actor,mark);
+   else{
+    actor.position.set(0,1.6+.32*Math.sin(p*108+i*2),0);actor.scale.setScalar(1.25);
+    actor.rotation.set(0,0,.035*Math.sin(p*86+i));
+   }
   }
+  // The cases stay, empty and nearly dark.
+  strength(after?.16:1);
+  const dark=after?Math.min(1,(e-1)/3):0;
+  dusk?.color.setScalar(1-.88*dark);
+  eyes.set(after?.25+.75*Math.min(1,Math.max(0,(e-4.5)/3))+1.3*Math.max(0,1-Math.abs(e-11.3)/.5):0);
  };
 }

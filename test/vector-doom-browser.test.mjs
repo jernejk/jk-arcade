@@ -5,6 +5,8 @@ import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {extname,resolve} from 'node:path';
 import {launchOptions} from './vector-launch.mjs';
+import {sounds} from '../vector-tide/doom-sounds.mjs';
+import {filesOf} from '../vector-tide/sounds.mjs';
 const modules=process.env.ARCADE_MODULES,engine=process.env.ARCADE_BROWSER||'chromium';
 const invitation='?preview=highway-to-doom#tour-doom';
 const storyFile=/^(?:world-doom|route-doom|(?:doom|place|vigil|finale|realm|otherwise)-[\w-]+|war(?:-[\w-]+)?)\.mjs$/;
@@ -13,7 +15,8 @@ const prefix='/vector-tide/';
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css',
  '.webmanifest':'application/manifest+json','.mp3':'audio/mpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg'};
 test('Highway to Doom opens from the public Stories category, plays through and leaves every save alone',
- {skip:!modules?'Set ARCADE_MODULES for browser tests':false,timeout:180000},async t=>{
+ // 20 s more than before: the three buttons of the last page take 12 to 15 s of it.
+ {skip:!modules?'Set ARCADE_MODULES for browser tests':false,timeout:200000},async t=>{
  const requests=[];
  let enabled=true;
  const server=createServer(async(req,res)=>{
@@ -35,6 +38,21 @@ test('Highway to Doom opens from the public Stories category, plays through and 
  try {
   const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'allow'})
   const p=await c.newPage(),errors=[];
+  // Which file begins to play for what happens on the way, how many are playing at that moment, and which reels of the score
+  // were on. The first reel is fetched before anybody has touched the page, so this has to be there first.
+  await p.addInitScript(()=>{
+   window.accents=[];window.coded=[];window.begun=[];window.reels=[];window.playing=0;window.ready=new Set();
+   if(!window.AudioBufferSourceNode)return;
+   const sent=new WeakMap(),names=new WeakMap(),{arrayBuffer}=Response.prototype,{decodeAudioData}=BaseAudioContext.prototype,{start}=AudioBufferSourceNode.prototype;
+   Response.prototype.arrayBuffer=async function(){const data=await arrayBuffer.call(this);sent.set(data,this.url.match(/(?:story|doom)\/[\w-]+(?=\.mp3$)/)?.[0]);return data};
+   BaseAudioContext.prototype.decodeAudioData=function(data,done,fail){const name=sent.get(data);return decodeAudioData.call(this,data,buffer=>{names.set(buffer,name);ready.add(name);done?.(buffer)},fail)};
+   AudioBufferSourceNode.prototype.start=function(...args){
+    const name=names.get(this.buffer);
+    if(name?.startsWith('doom/'))reels.push(name.slice(5));
+    else if(name){begun.push([accents.length-1,name]);playing++;this.addEventListener('ended',()=>playing--)}
+    return start.apply(this,args);
+   };
+  });
   const cache=()=>p.evaluate(async()=>{
    const files=[];
    for(const name of await caches.keys()){
@@ -79,10 +97,6 @@ test('Highway to Doom opens from the public Stories category, plays through and 
    assert.equal(await shown().count(),1);
    assert.deepEqual(requests,[],'the category must not preload the story');
   }
-  await p.addInitScript(()=>{
-   window.notesStarted=0;
-   const old=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.notesStarted++;return old.apply(this,args)}
-  });
   await p.goto('about:blank');
   await p.goto(base);
   await p.locator('.top [data-action=stories]').tap();
@@ -95,10 +109,8 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   assert.equal(await p.locator('[data-action="start"]').count(),0)
   await p.evaluate(async()=>{
     const {soundtrack}=await import('./doom-score.mjs');
-    window.accents=[];
-    for(const [key,play] of Object.entries(soundtrack.cues)){
-     soundtrack.cues[key]=effects=>{accents.push(key);return play(effects)};
-    }
+    // What happens on the way, and what of it had to be coded because its file was not there.
+    soundtrack.cues=new Proxy(soundtrack.cues,{get(cues,key){accents.push([key,playing]);return effects=>{coded.push(key);return cues[key](effects)}}});
     const {Race}=await import('./race.mjs');const original=Race.prototype.flyby;
     Race.prototype.flyby=function(a,dt,touring){
      if(this.course.id==='doom'&&window.proofSpeed)for(let i=0;i<23;i++)original.call(this,a,dt,touring);
@@ -107,9 +119,11 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   });
   await p.locator('[data-action=storystart]').tap()
   await p.locator('#guide').waitFor()
-  await p.waitForFunction(()=>notesStarted>12,null,{timeout:10000})
+  await p.waitForFunction(()=>reels.at(-1)==='01',null,{timeout:10000});
   await p.locator('#pause').tap()
   assert.match(await p.locator('#menu').textContent(),/Scenic tour/)
+  // The ride that follows is 24 times too fast, so every sound has to be there first. What plays for a late one has a test of its own.
+  await p.waitForFunction(files=>files.every(name=>ready.has(name)),filesOf(sounds).filter(name=>name.startsWith('story/')),{timeout:30000});
   await p.locator('[data-action=resume]').tap()
   await p.locator('#guide [data-action=later]').tap()
   assert.match(await p.locator('#guide').textContent(),/sky opens/)
@@ -124,11 +138,62 @@ test('Highway to Doom opens from the public Stories category, plays through and 
   await p.locator('[data-action=storyagain]').waitFor({timeout:65000})
   assert.match(await p.locator('#menu').textContent(),/LAP 3/)
   assert.deepEqual(await p.evaluate(()=>({...localStorage})),before)
-  assert.deepEqual((await p.evaluate(()=>accents)).slice(0,33),['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
-   'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','recognize',
-   'rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
+  const [accents,coded,begun,reels]=await p.evaluate(()=>[accents,coded,begun,reels]);
+  assert.deepEqual(accents.map(([key])=>key),['breach','uplift','fracture','enginesOut','townFalls','townLands','dustWave','palm','clash','push','canopy','titanReveal','charge','stones','finger','embers',
+   'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through','arrive','restore','shadow',...Array(6).fill('shell'),'recognize',
+   'rally','axe','guard','pass','pass','pass','ram','spin','mjolnir','blow','strike','strike','crush','gems','ironsnap','roots','branch','crust','break','edict','ascend','crown','drawn','grip']);
+  // All of them have a file. Of every one a take of its own begins, once, or two that belong together. Only this ride is so
+  // quick that a few of them come while twelve are playing, and more the game does not play.
+  assert.deepEqual(coded,[]);
+  for(const [i,[key,playing]] of accents.entries()){
+   const mine=begun.filter(([at])=>at===i).map(([,name])=>name);
+   const parts=coded.includes(key)?[]:sounds.cues[key].slice(0,Math.max(0,12-playing));
+   assert.ok(mine.length===parts.length&&parts.every(({takes},n)=>takes.includes(mine[n])),key+' plays '+mine.join());
+  }
+  assert.ok(begun.length>30,begun.length+' files');
+  // The orchestra came along, even here: from the first reel to the last, and never back.
+  const order=reels.slice(reels.lastIndexOf('01'));
+  assert.ok(order.at(-1)==='18'&&order.every((name,n)=>!n||name>=order[n-1]),order.join());
   assert.deepEqual(await cache(),installed);
-  await p.reload()
+  // The last page has three ways on. Watch again starts from the beginning, with the craft
+  // that got away in sight again.
+  await p.evaluate(async()=>{
+   const {Visuals}=await import('./render.mjs'),draw=Visuals.prototype.draw;
+   Visuals.prototype.draw=function(...rest){
+    const result=draw.apply(this,rest),me=this.race?.me;
+    window.craft=me?{p:me.s/this.course.length,seen:!!this.objects?.[me.grid]?.group.visible}:null;
+    return result;
+   };
+   window.proofSpeed=false;
+  });
+  const lastPage=async()=>{
+   await p.locator('[data-action=storystops]').tap();
+   await p.locator('[data-action^=landmark-]').last().tap();
+   await p.locator('[data-action=storystart]').tap();
+   await p.evaluate(()=>window.proofSpeed=true);
+   await p.locator('[data-action=storyagain]').waitFor({timeout:40000});
+   await p.evaluate(()=>window.proofSpeed=false);
+  };
+  await p.locator('[data-action=storyagain]').tap();
+  await p.waitForFunction(()=>window.craft&&window.craft.p<.05,null,{timeout:10000});
+  await p.waitForTimeout(300);
+  assert.deepEqual(await p.evaluate(()=>[window.craft.p<.05,window.craft.seen]),[true,true],'the craft is back in sight from the start');
+  // To the end again, the quick way, then Chapters: back to the chapters, ready at the last one.
+  await p.locator('#pause').tap();
+  await p.locator('#menu [data-action=atlas]').tap();
+  await lastPage();
+  await p.locator('#menu [data-action=atlas]').tap();
+  await p.locator('[data-action=storystart]').waitFor();
+  assert.match(await p.locator('[data-action=storystops]').textContent(),/Beneath the throne/);
+  // And from the last page once more, back to the racing game.
+  await p.locator('[data-action=storystart]').tap();
+  await p.evaluate(()=>window.proofSpeed=true);
+  await p.locator('[data-action=storyagain]').waitFor({timeout:40000});
+  await p.locator('#menu [data-action=storyexit]').tap();
+  await p.locator('[data-action=track]').waitFor();
+  assert.equal(p.url(),base);
+  await p.goto('about:blank');
+  await p.goto(base+'#story-doom');
   await p.locator('[data-action=storystart]').waitFor();
   requests.length=0;
   await p.locator('[data-action=storyexit]').tap();
@@ -182,7 +247,7 @@ test('Highway to Doom opens from the public Stories category, plays through and 
    assert.equal(await slow.locator('[data-action=storystart]').count(),0,'a stale story never takes the page');
    await slow.close();
   }
-  t.diagnostic(engine+' · category, old links, 24 circuits, Endgame cues, pause, jump, finish, exit, installed copy and a failed load passed.')
+  t.diagnostic(engine+' · category, old links, 24 circuits, Endgame cues, pause, jump, finish, watch again, chapters, exit, installed copy and a failed load passed.')
  } finally{await b.close()}
 });
 
@@ -209,7 +274,7 @@ test('Doom Director keeps the rendered Thanos shot moving with Reduce Motion',
   // Safari's OS-level motion preference used to turn a seven-second hero take into one pose.
   await p.goto(base+invitation);
   await p.locator('[data-action=storystops]').tap();
-  await p.locator('[data-action=landmark-6]').tap();
+  await p.locator('[data-action=landmark-7]').tap();
   await p.evaluate(async()=>{
    const {Visuals}=await import('./render.mjs');
    const draw=Visuals.prototype.draw;

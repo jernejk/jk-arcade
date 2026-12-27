@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Color,DirectionalLight,FogExp2,Group,HemisphereLight,Material,Mesh,MeshBasicMaterial,PerspectiveCamera,PlaneGeometry,Quaternion,Raycaster,Scene,ShaderLib,Vector3} from '../vector-tide/three.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
-import {endgameShot} from '../vector-tide/doom-endgame.mjs';
+import {endgameCues,endgamePace,endgameShot} from '../vector-tide/doom-endgame.mjs';
+import {drive} from '../vector-tide/doom-drive.mjs';
 import {at,arrival,hand,jolt,spread,trodden} from '../vector-tide/finale-blows.mjs';
 import {along,approach,noticed,passes} from '../vector-tide/finale-flight.mjs';
 import {belt} from '../vector-tide/finale-field.mjs';
@@ -290,6 +291,27 @@ test('the glove goes from hand to hand without a jump, and never faster than it 
  t.diagnostic('at most '+fast.toFixed(0)+' m/s, and from one frame to the next never more than '+jerk.toFixed(1)+' m/s faster or slower (at '+when.toFixed(2)+')');
  // A catch takes the speed out of it within a few frames. It is the hardest moment of its way.
  assert.ok(fast<75&&jerk<16);
+});
+
+test('each sound of the glove begins so early that it lands with the glove',()=>{
+ // In every file .63 s of flight come before the hand closes. An eye forgives a sound three hundredths of a second.
+ const begins=[];for(let q=140000;q<150000;q++)if(endgameCues(q/1e5,(q+1)/1e5).includes('pass'))begins.push(clock.at((q+1)/1e5));
+ assert.equal(begins.length,at.catches.length);
+ for(const [i,S] of at.catches.entries())assert.ok(Math.abs(S-begins[i]-.63)<.03,`catch ${i+1} comes ${(S-begins[i]).toFixed(3)} s after its sound begins`);
+});
+
+test('whoever holds S or W hears the glove land with the picture too',t=>{
+ for(const throttle of [-1,0,1]){
+  const craft={s:1.36*length,x:0,helm:{steer:0,throttle}},dt=1/240,heard=[],off=[];
+  for(let time=0;craft.s<1.5*length;time+=dt){
+   const before=craft.s/length;craft.s+=drive(craft,dt,length).speed*dt;
+   for(const key of endgameCues(before,craft.s/length))if(key==='pass')heard.push(time+.63/endgamePace(key,craft));
+   if(clock.at(craft.s/length)>=at.catches[off.length])off.push(time-heard[off.length]);
+  }
+  t.diagnostic(`throttle ${throttle}: ${off.map(s=>(1000*s).toFixed(0)+' ms').join(', ')}`);
+  assert.ok(off.length===3&&off.every(s=>Math.abs(s)<.03));
+ }
+ assert.equal(endgamePace('rally',{ride:{speed:9}}),1,'nothing else is stretched');
 });
 
 test('sparks fly where metal meets, at the second at which it does',t=>{

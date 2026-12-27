@@ -4,8 +4,21 @@ import {lineGuards} from './doom-vanguard.mjs';
 // The battle is a sequence of practical, original low-poly tableaux. These
 // don't add track forks or a second simulation; each has its own literal staging.
 import {Color,Euler,Quaternion,Vector3,AdditiveBlending,DoubleSide,Mesh,PlaneGeometry,ShaderMaterial} from './three.mjs';
-import {Section,TAU} from './city-geometry.mjs';
+import {Section as Plain,TAU,coats} from './city-geometry.mjs';
 import {ramp,glide} from './route-doom.mjs';
+// What the cast of the battle wears, by paint: gold and steel armour, lacquered
+// plates and shields, suits and capes, leather and skin.
+const Section=Plain.dressed(coats({
+ gold:[0xc59556,0xd9a96d,0xffc475,0xffd780,0xd6a04d,0xf4bb61,0xe4ae55,0xfdd988,0xffe8bd,0xe9a14b,0xffbd62,0xda8a44,0xd09b69],
+ bronze:[0x956840,0x803928,0x884527,0xc48960,0x9a5127,0x6f3425,0x7c3927,0x603648],brass:[0xbf7c46],
+ lacquer:[0xbe3035,0x97262e,0xb63034,0x582338,0xaa3b42,0x315387,0xc24249,0xa23451,0x9f3041,0x456fbd,0x304883,0xc54b4a,0xb94f50,0xff5367],
+ steel:[0xd5dbe7,0xa8b7cc,0xd6e7ef,0x506181,0x5e7092,0xb0bac1,0xb2b9ce,0x8299b8,0xb1bacb,0xadb2ba,0xa3afbd,0x9da5af,0x899cac,0x8c98ad,0x9cb1c2,0xc5c8d2,0xc8dae4,0x9faec6,0x838eaa,0xccbdd5,0xbacabf],
+ iron:[0x525d70,0x293146,0x424954,0x282032,0x34233f,0x473045,0x221a32,0x211f38],
+ cloth:[0x25263a,0x3c3b52,0x231d32,0x292539,0x343648,0x36334e,0x66618f,0x425275,0x3965a4,0x395793,0x806e9c,0x574365,
+  0x2a2034,0x683847,0x883345,0x291f32,0xc79155,0xdfaf6c,0xe8c27b,0xb98558,0xc9945b,0x724238],
+ leather:[0x332c42,0x572b27,0x805943,0x754333,0x674246,0x892a4c,0xb12f50,0xba5667,0x39765c,0x373046],
+ skin:[0xaa6c96,0x754666,0xa45d8c,0x90517c,0x583349,0xe1bdc8,0xc187ad,0x4f2e42,0x764762,0xe4a782,
+  0x80b568,0x9ab66b,0x648f4a,0x628646,0x79a863,0x60783f,0x709d58,0xae7c67,0xe4b39c,0xe6bf9d,0x9e6e55,0xde966d]}));
 import {distantBattle} from './doom-distant-battle.mjs';
 import {battlefield,secondAt} from './war.mjs';
 import {stills} from './war-scenes.mjs';
@@ -30,6 +43,7 @@ import {spot} from './spots.mjs';
 import {funeralAt,funeralRaft,farewellShot} from './doom-funeral.mjs';
 import {hero,carve,disc} from './doom-cast-forms.mjs';
 import {keeperRise,stageKeeper,timelineSky,livingBoughs,newBranch} from './doom-loki-tree.mjs';
+import {lineLight,stormLight,relayLight,fieldPower,flightPower} from './doom-power.mjs';
 
 export const endgameChapters=[
  [1.329,1.359,'The line holds','Thanos comes down from the summit.', 'The battle · One line against Thanos'],
@@ -40,8 +54,14 @@ export const endgameChapters=[
  [1.886,funeralAt,'A quiet farewell','Proof That Tony Stark Has a Heart.', 'Proof That Tony Stark Has a Heart'],
  [1.924,1.943,'The tree of time','A door opens between timelines. Loki keeps the branches alive.', 'Loki · There is more than one future'],
 ];
-const cues=[[1.351,'rally'],[1.438,'pass'],[1.458,'pass'],[1.479,'pass'],[1.576,'mjolnir'],[1.632,'rally'],[1.847,'ironsnap'],[1.945,'roots']];
+// The sound of the glove lasts .63 s until a hand closes on it: it begins that much before the picture of each catch, at
+// the 38 m/s of the relay. Whoever holds S or W sees the glove fly slower or quicker, and hears it so.
+// The arc jumps into the axe .74 s after its sparks begin, and the axe comes down on the shield. In the field one giant runs
+// into the other, the stone strikes twice, and then the red one hits the ship: the blows are those of finale-blows.mjs.
+const cues=[[1.351,'rally'],[1.35758,'axe'],[1.36905,'guard'],[1.4426,'pass'],[1.4606,'pass'],[1.4786,'pass'],[1.5141,'ram'],[1.5207,'spin'],[1.576,'mjolnir'],
+ [1.62406,'blow'],[1.63479,'strike'],[1.64524,'strike'],[1.66141,'crush'],[1.84148,'gems'],[1.847,'ironsnap'],[1.945,'roots']];
 export const endgameCues=(from,to)=>cues.filter(([at])=>from<at&&at<=to).map(([,key])=>key);
+export const endgamePace=(key,pilot)=>key==='pass'&&pilot.ride?pilot.ride.speed/38:1;
 export function endgameBeat(p){
  return p>=1.9?'branches':p>=1.846?'sacrifice':p>=1.775?'laststand':'battle';
 }
@@ -578,6 +598,7 @@ function stages(k,{group,course,scene,sky,camera}){
  k.faces(thorArm.grip,axe);
  thor.userData.edge=k.node(thorArm.grip,1.12,2.2,0,'Stormbreaker edge');
  const fight=holdTheLine(line,{titan,captain,thor,shield,hill:plot(course,stage,stands[0]).under(95,-70)});
+ const lineLit=lineLight(line,{titan,captain,thor,shield});
 
  const relay=make(places.relay,'Gauntlet relay across the landing');
  const runners=[],mantles=[],heads=[];
@@ -662,6 +683,7 @@ function stages(k,{group,course,scene,sky,camera}){
  // the shell even as the recipient folds their wrist on the catch.
  for(const shell of gauntlet.children)shell.position.z=.37;
  const pass=passOn(k,relay,{runners,heads,mantles,glove:gauntlet});
+ const relayLit=relayLight(gauntlet,sockets);
 
  const hammer=make(places.hammer,'Steve catches Mjolnir');
  const steveMount=k.node(hammer,32,0,1);
@@ -693,6 +715,7 @@ function stages(k,{group,course,scene,sky,camera}){
  }
  const loop=k.actor(club,'Mjolnir wrist loop',0,-.87,0,strap);
  const storm=theStorm(k,hammer,{steve,mount:steveMount,club,loop,course,place:plot(course,stage,stands[5])});
+ const stormLit=stormLight(hammer,{steve,club});
 
  const field=make(places.field,'The team holds the field');
  // All three of them look at whoever they are dealing with.
@@ -776,6 +799,7 @@ function stages(k,{group,course,scene,sky,camera}){
  }
  const tracer=k.actor(field,'Cover fire',24,9,-5,streak);
  const duel=holdTheField(k,field,{hulk,rhodey,giant,titan:foe,distant,clash,muzzle,tracer,dive,knuckle,palm});
+ const fieldLit=fieldPower(field,block);
 
  const snap=make(places.tony,'Tony’s last snap');
  const firstWave=enemyWave(k,snap);
@@ -796,6 +820,7 @@ function stages(k,{group,course,scene,sky,camera}){
  const facets=stones.children[0];
  facets.material=facets.material.clone();
  const soaring=theFlight(snap,{course,stage,tony});
+ const flightLit=flightPower(snap,{tony,fist,sockets});
  const pulse={value:0};
  const impulse=new Mesh(new PlaneGeometry(5.4,5.4),new ShaderMaterial({
   uniforms:{pulse},transparent:true,depthWrite:false,side:DoubleSide,blending:AdditiveBlending,
@@ -925,7 +950,7 @@ function stages(k,{group,course,scene,sky,camera}){
    if(side===-1&&j===2)keep=stageKeeper(k,tree,fork,start,end);
   }
  }
- const restore=restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse});
+ const restore=restoration(k,{sky,scene,hulk,plant,hand,stones,impulse,pulse,sockets});
  const inStage=(obj,stage)=>stage.worldToLocal(obj.getWorldPosition(new Vector3()));
  return (t,p)=>{
   if(p<1.556||p>=1.708)duel.rest();
@@ -958,16 +983,17 @@ function stages(k,{group,course,scene,sky,camera}){
   veil.scale.x=1+.86*ramp(p,1.997,2.004);
   veilUniform.flow.value=t?Math.min(2.044,p)*151:0;
   veilUniform.destination.value=ramp(p,1.980,1.992)*(1-ramp(p,1.997,2.004));
-  if(line.visible)fight(S,t);
+  if(line.visible){fight(S,t);lineLit(S,t)}
   if(relay.visible){
    const {high,seen}=pass(S,t);
+   relayLit(S,t,seen);
    if(practical&&seen){
     gauntlet.localToWorld(practical.position.set(0,.5,1.6));
     practical.color.set(0xffbc70);practical.intensity=seen*(104-60*high);
    }
   }
-  if(hammer.visible)storm(S,t,there,practical);
-  if(field.visible)duel(S,t,there,practical);
+  if(hammer.visible){storm(S,t,there,practical);stormLit(S,t)}
+  if(field.visible){duel(S,t,there,practical);fieldLit(S,t)}
   if(snap.visible){
    // The army is gone before the wind reaches the Titan.
    const W=stage.clock.at(p);
@@ -1015,6 +1041,7 @@ function stages(k,{group,course,scene,sky,camera}){
    reach(t,p,resolve,after);
    soaring.set(W,t,p);
    choice.set(W,secondAt(stage,t,p),t,ramp(p,1.805,1.81));
+   flightLit(p,t);
    if(practical&&p>=1.798){
     stones.getWorldPosition(practical.position);
     practical.position.y+=1.25;

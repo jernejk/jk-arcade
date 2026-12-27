@@ -1,7 +1,9 @@
 // Alternate time-heist causeway. The pilot joins it continuously, then
 // leaves from Loki's branch without restarting the renderer or audio.
 import {Color,Vector3,Mesh,PlaneGeometry,ShaderMaterial,AdditiveBlending,DoubleSide} from './three.mjs';
-import {Section,sides} from './city-geometry.mjs';
+import {Section as Plain,sides,coats} from './city-geometry.mjs';
+// Steel, alloy and copper (see coats() in city-geometry.mjs).
+const Section=Plain.dressed(coats({steel:[0x516683,0x9db6c4,0x526572],bronze:[0xb06440],iron:[0x192b43]}));
 import {drawbridge,pressureYard,transferClock} from './doom-heist.mjs';
 import {collector,heistPan} from './doom-heist-flight.mjs';
 import {point} from './moon-forms.mjs';

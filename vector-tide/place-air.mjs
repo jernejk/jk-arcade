@@ -24,9 +24,10 @@ export const tones={stone:[.62,.56,.6],brick:[.6,.4,.36],earth:[.5,.38,.34],soot
  gold:[1,.7,.3],amber:[1,.46,.12],white:[1,.95,.82],ice:[.62,.88,1],blue:[.34,.62,1],rose:[1,.42,.6],teal:[.3,.95,.86],lamp:[1,.82,.5]};
 const fog={value:new T.Color(0x5a5678)};
 // How much thicker than on a clear evening the air is, right now: in the mine, and in the light
-// at the end of a lap. Smoke that is not in front of the haze has to be inside it.
+// at the end of a lap. Smoke that is not in front of the haze has to be inside it. Whoever draws asks at that moment:
+// the world grades its air after everything has been moved.
 let mist=null;
-const veil={get value(){return Math.max(0,(mist?.density??0)-.0026)}},uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,veil,burn:flareValue,...spotUniforms};
+export const veil={get value(){return Math.max(0,(mist?.density??0)-.0026)}},uniforms={S:{value:0},t:{value:0},tall:{value:800},haze:fog,veil,burn:flareValue,...spotUniforms};
 
 // born xyz and second, flow xyz and life (below zero: again and again), form: size,
 // last size, fall (below zero: drag), seed. tint: colour, and how dense or what kind.
@@ -60,13 +61,16 @@ void main(){
  vec3 centre=moved(sec,1.);
  vec4 mv=viewMatrix*vec4(centre,1.);
  float d=length(mv.xyz),c=cos(turn),s=sin(turn);
+ float dense=tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.5,1.,a))*there*smoothstep(3.+size,9.+size*2.2,d)*exp(-pow(d*veil,2.));
+ // What nobody can see is not painted either: in thick air that would be a whole screen of nothing, many times over.
+ if(dense<.004){gl_Position=vec4(2.,2.,2.,1.);return;}
  mv.xy+=position.xy*size;
  at=vec2(position.x*c-position.y*s,position.x*s+position.y*c);flat_=position.xy;
  vec3 world=centre+(vec4(position.xy*size,0.,0.)*viewMatrix).xyz;
  above=(world.y-born.y+form.x*.45)/size+(flow.w<0.?1.:0.);puff=form.w;age=a;
  lip=clamp(.4/size,.04,.2);
  lamp=spotsAt(centre+vec3(0.,size*.4,0.),normalize(vec3(.1,1.,.1)));
- tone=vec4(tint.rgb,tint.w*smoothstep(0.,.08,a)*(1.-smoothstep(.5,1.,a))*there*smoothstep(3.+size,9.+size*2.2,d)*exp(-pow(d*veil,2.)));
+ tone=vec4(tint.rgb,dense);
  far=1.-exp(-pow(d*.0021,2.));
  gl_Position=projectionMatrix*mv;
 }`,
@@ -207,6 +211,22 @@ export function airs(parent,course,{seed=5,name=parent.name,warp=null}={}){
    const p=spot(where),s=when(at)+late;
    ring(p,s,n,6*Math.sqrt(size),1.3*size,4.4*size,2.1,rgb,dense);
    for(let i=0;i<chips;i++){const a=next()*TAU,v=(3+6*next())*Math.sqrt(size);add(glow,p.x,p.y+.3,p.z,s,cos(a)*v,(5+6*next())*Math.sqrt(size),sin(a)*v,.9+.6*next(),.16*size,.12*size,17,rgb.map(c=>c*.34),7)}
+  },
+  // The front of a blast. It sets out from a circle round `where`, between two directions, and slows down as it goes.
+  wave(where,at,{reach=20,n=20,speed=60,drag=.6,size=5,last=24,life=3,rgb=tones.stone,dense=.8,lift=.1,from=0,to=TAU,late=0}={}){
+   const p=spot(where),s=when(at)+late;
+   for(let i=0;i<n;i++){
+    const a=from+(to-from)*(i+.5+spread(.45))/n,v=speed*(.84+.28*next());
+    add(dust,p.x+cos(a)*reach,p.y+size*.5*next(),p.z+sin(a)*reach,s+.1*next(),cos(a)*v,v*lift*(.4+next()),sin(a)*v,life*(.8+.4*next()),size*(.7+.6*next()),last*(.7+.6*next()),-drag,rgb,dense);
+   }
+  },
+  // And what goes straight up.
+  plume(where,at,{wide=8,n=10,speed=40,drag=.7,size=5,last=20,life=4,rgb=tones.stone,dense=.8,late=0}={}){
+   const p=spot(where),s=when(at)+late;
+   for(let i=0;i<n;i++){
+    const a=next()*TAU,r=wide*Math.sqrt(next()),v=speed*(.35+.75*(i+next())/n);
+    add(dust,p.x+cos(a)*r,p.y,p.z+sin(a)*r,s+.16*next(),cos(a)*r*.22,v,sin(a)*r*.22,life*(.75+.4*next()),size*(.7+.6*next()),last*(.7+.6*next()),-drag,rgb,dense);
+   }
   },
   puff(where,at,{size=1,n=4,rgb=tones.stone,dense=.7,rise=1.4,life=2,late=0,wide=1}={}){
    const p=spot(where),s=when(at)+late;

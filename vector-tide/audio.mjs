@@ -183,6 +183,12 @@ const recordings = {
 }
 // A circuit that borrows the recording of another.
 const borrowed = { dream: 'brisbane' }
+// Two recordings are 3 and 4 dB louder than those of the other circuits. Here they play as loud as the others, or the
+// craft and the race would drown in them. The tune of the moon is louder too, but it is all bass and leaves them room.
+const trims = { haven: .69, sf: .616 }
+// The fanfare of a win comes to rest on A and E. On these circuits it is played so many semitones lower, which is at home in
+// their music. On the others it sounded best as it is: listeners who knew nothing chose, circuit by circuit.
+const lowered = { atlantis: 2, brisbane: 2, tokyo: 2, haven: 1, sf: 1 }
 const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key)
 const clamp = (x, min = 0) => Number.isFinite(x) ? Math.min(1, Math.max(min, x)) : 0
 const hz = note => 440 * 2 ** ((note - 69) / 12)
@@ -568,7 +574,16 @@ const spacing = {
   past: .6, future: .6, nav: .042, select: .09, count: .18, go: .35, ready: .19,
   crystal1: .045, crystal2: .045, crystal3: .045, pickup: .082, boost: .15, scrape: .145, bump: .115, pulse: .16,
   shield: .16, blocked: .16, hit: .16, slip: .22, overtake: .18, lap: .55, finish: 1, win: 1,
+  pad: .15, drift: .15, comet: .15, refill: .19, held: .4, passed: .6, lastlap: .55, postmark: .5, ring: .06, centre: .06, miss: .06,
 }
+// These have no coded version of their own and borrow one until their file is there. A ring that was missed has no
+// file, so it always does. Only being overtaken stays silent.
+const borrows = {
+  pad: 'boost', drift: 'boost', comet: 'boost', refill: 'ready', held: 'nav', lastlap: 'lap', postmark: 'win',
+  ring: 'crystal1', centre: 'crystal3', miss: 'nav',
+}
+// A slide that ends on a launch strip, or a boost on top of one, is one push, not two.
+const twins = { pad: 'boost', drift: 'boost', comet: 'boost' }
 
 function effect(ctx, bank, out, key, pan, custom) {
   const start = ctx.currentTime + .004
@@ -686,16 +701,29 @@ function effect(ctx, bank, out, key, pan, custom) {
   }
 }
 
-// sounds, from sounds.mjs, are the recorded effects. Without them, and until
-// they have arrived, every cue and the engine are coded.
-export function createAudio(extraRecordings, live, sounds) {
+// sounds, from sounds.mjs, are the effects that are files. Without them, and until
+// they have arrived, the engine and every cue but one are coded: being overtaken is
+// silent. nearby, from nearby.mjs, is the scenery beside the road.
+export function createAudio(extraRecordings, live, sounds, nearby) {
   const playlist = extraRecordings ? {...recordings,...extraRecordings} : recordings
-  let ctx, bank, musicBus, sfxBus, raceBus, duck, engine, interval
+  let ctx, bank, musicBus, sfxBus, raceBus, menuBus, duck, engine, interval
   let current, pending, tail
   let wanted = 'menu', music = .65, sfx = .8, paused = false, disposed = false
-  let silenceAt = 0, scoreProgress, scoreLevel = 1
+  // scoreProgress: where on the road the sound has to be. sooner: how much of that is only for earphones that play late.
+  let silenceAt = 0, scoreProgress, sooner = 0, scoreLevel = 1
+  // The story is over, and its last chord still rings.
+  let rings = false
   let festivalOffset = 0
+  // The story has a recorded score that follows the ride (live.film). When it cannot be had, the coded one of the
+  // moment plays instead, until the next ride.
+  let spare = 'menu', filmless = false
+  // The number of the race, the tour or the chapter that is under way.
+  let ride = 0
   const lastCue = new Map()
+  // When the craft crossed the line. The room a fanfare has in the music: how loud that is meanwhile, and until when.
+  let crossed = -Infinity, space = null
+  // Since when the race has stood still.
+  let stood = 0
 
   function wake() {
     if (interval == null) interval = setInterval(tick, 48)
@@ -706,14 +734,52 @@ export function createAudio(extraRecordings, live, sounds) {
     interval = null
   }
 
-  function stopEngine() {
+  // Whatever ends the ride ends the scenery. If it goes on, the next picture brings it back.
+  // gliding: only the engine is silent for a while, and what stands beside the road is heard all the better.
+  function stopEngine(gliding) {
     if (engine) engine.stop(ctx.currentTime)
     engine = null
+    if (!gliding) nearby?.hush(ctx)
+  }
+
+  // What still sounds on a bus belongs to a moment that is over: to a race that somebody
+  // left, or to the second before a call. The next moment gets a bus of its own.
+  function fresh(old, level, cut) {
+    if (old) {
+      sounds?.hush(ctx, old)
+      if (cut) old.disconnect()
+      else chase(old.gain, 0, ctx.currentTime, .015)
+    }
+    return gain(ctx, sfxBus, level)
+  }
+
+  // Another race begins, or nobody races any more. Nothing of the last one is heard in it,
+  // and the music is back at once. The tap that did it is on the bus of the menus.
+  // onward: the same ride goes on somewhere else, and may need again what it has.
+  function leave(onward) {
+    if (!ctx || disposed) return
+    stopEngine()
+    crossed = -Infinity
+    if (!onward) nearby?.forget(ctx)
+    releaseDuck()
+    raceBus = fresh(raceBus, paused ? 0 : 1)
+    ride++
+    if (!onward) filmless = false
+  }
+
+  // The music steps back for a fanfare, and comes forward again. It may have a word to finish first.
+  function makeRoom(level, until, wait = 0) {
+    const now = ctx.currentTime
+    space = { level, until }
+    duck.gain.cancelScheduledValues(now)
+    chase(duck.gain, level, now + wait, wait ? .07 : .026)
+    chase(duck.gain, 1, until, .18)
   }
 
   // An early exit from the podium can beat the scheduled finish fade.
   // Restore the bus alone so the live score and streaming loop keep time.
   function releaseDuck() {
+    space = null
     if (!duck || disposed) return
     const now = ctx.currentTime
     duck.gain.cancelScheduledValues(now)
@@ -728,6 +794,7 @@ export function createAudio(extraRecordings, live, sounds) {
       stopFestival(song)
       song.buffer = null
     }
+    song.film?.dispose()
     if (song.audio) {
       const el = song.audio
       el.onplaying = el.onwaiting = el.onerror = el.ontimeupdate = null
@@ -750,7 +817,7 @@ export function createAudio(extraRecordings, live, sounds) {
       chase(tail.bus.gain, 0, now, transition?.out ?? .116)
       tail.until = now + (transition?.duration ?? .71)
     }
-    chase(song.bus.gain, song.audio || song.buffer ? .81 : 1, now, tail ? (transition?.in ?? .096) : .04)
+    chase(song.bus.gain, song.film ? live.film.level : song.audio || song.buffer ? .81 * (has(trims, song.id) ? trims[song.id] : 1) : 1, now, tail ? (transition?.in ?? .096) : .04)
   }
 
   function synth(id) {
@@ -771,6 +838,10 @@ export function createAudio(extraRecordings, live, sounds) {
     if (pending === song) pending = null
     if (current === song) current = null
     if (tail === song) tail = null
+    if (song.film) {
+      filmless = true
+      if (wanted === 'film') wanted = song.id = spare
+    }
     if (wanted === song.id && music && !paused && current?.id !== wanted) {
       synth(song.id)
       // Some mobile browsers require media.play() in a fresh gesture even
@@ -780,6 +851,12 @@ export function createAudio(extraRecordings, live, sounds) {
   }
 
   function play(song) {
+    if (song.film) {
+      if (!music || paused || ctx.state !== 'running') return
+      song.film.play()
+      song.film.follow(scoreProgress, sooner)
+      return
+    }
     if (song.buffer) {
       if (song.voice || !music || paused || ctx.state !== 'running') return
       const voice = ctx.createBufferSource()
@@ -813,6 +890,12 @@ export function createAudio(extraRecordings, live, sounds) {
     release(tail)
     tail = null
     const song = pending = { id, bus: gain(ctx, musicBus, 0), attempt: 0 }
+    if (id === 'film') {
+      song.film = live.film.open(ctx, song.bus, { broken: error => failed(song, error) })
+      activate(song)
+      play(song)
+      return
+    }
     if (id === 'festival') {
       loadFestival(song)
       return
@@ -836,9 +919,15 @@ export function createAudio(extraRecordings, live, sounds) {
     }
   }
 
+  // Nobody hears the recorded score any more, though it goes on until silenceAt.
+  function fades() {
+    current?.film?.fade()
+    pending?.film?.fade()
+  }
   function hold(song) {
     if (song?.schedule) song.held = true
     if (song?.voice) stopFestival(song)
+    song?.film?.hold()
     if (!song?.audio || song.audio.paused) return
     song.attempt++
     song.starting = false
@@ -850,6 +939,7 @@ export function createAudio(extraRecordings, live, sounds) {
     if (disposed || ctx.state !== 'running') return
     const t = ctx.currentTime
     if (engine?.stale(t)) stopEngine()
+    current?.film?.watch()
     if (tail && (t >= tail.until || !music || paused)) {
       release(tail)
       tail = null
@@ -871,7 +961,7 @@ export function createAudio(extraRecordings, live, sounds) {
       current.held = false
     }
     tail?.schedule?.(t)
-    if (!engine && !pending && !tail && !current?.score && !current?.deadline) idle()
+    if (!engine && !pending && !tail && !current?.score && !current?.film && !current?.deadline) idle()
   }
 
   function sync() {
@@ -887,7 +977,7 @@ export function createAudio(extraRecordings, live, sounds) {
       play(pending)
     } else if (current?.id === wanted) play(current)
     else if (tail?.id === wanted) activate(tail)
-    else if (has(playlist, wanted)) stream(wanted)
+    else if (wanted === 'film' || has(playlist, wanted)) stream(wanted)
     else synth(wanted)
   }
 
@@ -914,9 +1004,10 @@ export function createAudio(extraRecordings, live, sounds) {
         duck = gain(ctx, output)
         musicBus = gain(ctx, duck, paused ? 0 : music * scoreLevel)
         sfxBus = gain(ctx, output, sfx)
-        raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
+        raceBus = fresh(null, paused ? 0 : 1)
+        menuBus = fresh(null, 1)
         bank = makeBank(ctx)
-        sounds?.load(ctx)
+        if (sfx) sounds?.load(ctx)
         ctx.onstatechange = () => {
           if (ctx.state === 'running') sync()
           else {
@@ -926,11 +1017,11 @@ export function createAudio(extraRecordings, live, sounds) {
             release(tail)
             tail = null
             idle()
-            // What was sounding belongs to a moment that is over. With a bus of its own
-            // none of it finishes when the sound comes back, maybe a minute later.
-            raceBus.disconnect()
-            raceBus = gain(ctx, sfxBus, paused ? 0 : 1)
-            sounds?.hush()
+            // Nothing that a call cut off finishes when the sound comes back, maybe a minute later. So the music needs to make
+            // no room for it.
+            releaseDuck()
+            raceBus = fresh(raceBus, paused ? 0 : 1, true)
+            menuBus = fresh(menuBus, 1, true)
           }
         }
       } catch {
@@ -966,19 +1057,25 @@ export function createAudio(extraRecordings, live, sounds) {
     chase(sfxBus.gain, sfx, now, .017)
     if (!music) {
       silenceAt = now + .085
+      fades()
       wake()
     }
-    if (!sfx) stopEngine()
+    if (sfx) sounds?.load(ctx)
+    else stopEngine()
     sync()
   }
 
-  function theme(id, progress) {
+  function theme(id, progress, early = 0) {
     const previous = scoreProgress
     scoreProgress = Number.isFinite(progress) ? progress : undefined
+    sooner = early
     id = live?.themes?.[id] ?? id
-    const next = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
+    spare = has(scores, id) || has(playlist, id) || (live && has(live.scores, id)) ? id : 'menu'
     if (disposed) return
-    const level = live?.level?.(next, scoreProgress) ?? 1
+    const next = live?.film && !filmless ? 'film' : spare
+    if (next === 'film' && !ctx && music) live.film.early?.()
+    // The recorded score has its own quiet and loud places.
+    const level = next === 'film' ? 1 : live?.level?.(next, scoreProgress) ?? 1
     if (level !== scoreLevel) {
       scoreLevel = level
       if (ctx && !paused) chase(musicBus.gain, music * scoreLevel, ctx.currentTime, .026)
@@ -987,6 +1084,7 @@ export function createAudio(extraRecordings, live, sounds) {
       // Scene accents belong on the music bus, even with effects off. A
       // chapter jump discards the old voicing instead of playing missed hits.
       const song = current
+      song?.film?.follow(scoreProgress, sooner)
       if (song?.id === next && song.schedule?.cross && ctx.state === 'running' && music && !paused) {
         const delta = scoreProgress - previous
         if (delta < 0 || delta > .01) {
@@ -1001,65 +1099,107 @@ export function createAudio(extraRecordings, live, sounds) {
       release(pending)
       pending = null
     }
-    stopEngine()
+    // The story changes its score on the way.
+    stopEngine(!!live)
     sync()
   }
 
-  function pause(value) {
-    if (paused === !!value || disposed) return
+  // gently: the story is over. What still rings fades away behind the last page, unless the page itself goes away.
+  function pause(value, gently) {
+    if (disposed) return
+    if (paused && value && !gently && ctx) {
+      const now = ctx.currentTime
+      chase(raceBus.gain, 0, now, .012)
+      if (rings) {
+        rings = false
+        silenceAt = now + .085
+        chase(musicBus.gain, 0, now, .017)
+      }
+    }
+    if (paused === !!value) return
     paused = !!value
     if (!ctx) return
     const now = ctx.currentTime
+    // The last chord of a recorded score rings on, too.
+    rings = paused && !!gently && !!current?.film
+    if (rings) current.film.finale()
     if (paused) {
-      silenceAt = now + .085
+      stood = now
+      // A fanfare stands still with the race, and then it still needs the rest of its room.
+      if (!rings && space?.until > now) {
+        duck.gain.cancelScheduledValues(now)
+        chase(duck.gain, space.level, now, .026)
+      }
+      silenceAt = now + (rings ? 10 : .085)
+      if (!rings) fades()
       stopEngine()
       wake()
+    } else {
+      crossed += now - stood
+      if (space?.until > stood) makeRoom(space.level, space.until + now - stood)
     }
-    chase(raceBus.gain, paused ? 0 : 1, now, .012)
-    chase(musicBus.gain, paused ? 0 : music * scoreLevel, now, .017)
+    chase(raceBus.gain, paused ? 0 : 1, now, paused && gently ? .6 : .012)
+    if (!gently) sounds?.halt(ctx, raceBus, paused)
+    chase(musicBus.gain, paused && !rings ? 0 : music * scoreLevel, now, .017)
     sync()
     if (!paused) tick()
   }
 
-  // force, from 0 to 1, is for recorded sounds: a pad's push is a smaller boost.
-  function cue(key, pan = 0, force = 1) {
+  // pace: how quickly the picture runs that a recorded cue belongs to.
+  function cue(key, pan = 0, pace = 1) {
     const custom = live && has(live.cues, key) && live.cues[key]
     if (disposed || !ctx || !sfx || (!custom && !has(spacing, key))) return
     const menu = key === 'nav' || key === 'select'
     // On a clock that stands still every cue would wait, and all of them would sound at
     // once when it goes on. The first tap of all may wait: it is what starts the clock.
     if (!menu && (paused || ctx.state !== 'running')) return
-    const t = ctx.currentTime
-    if (!custom && t - lastCue.get(key) < spacing[key]) return
-    lastCue.set(key, t)
+    const t = ctx.currentTime, turn = twins[key] ?? key
+    if (!custom && t - lastCue.get(turn) < spacing[key]) return
+    lastCue.set(turn, t)
     const finish = key === 'win' || key === 'finish'
-    if (finish) stopEngine()
-    if (finish || key === 'go' || key === 'lap') {
-      duck.gain.cancelScheduledValues(t)
-      chase(duck.gain, finish ? .34 : .69, t, .026)
-      chase(duck.gain, 1, t + (finish ? 1.15 : .35), .18)
-    }
-    const side = clamp(pan, -1)
-    if (!custom && sounds?.cue(ctx, raceBus, key, side, clamp(force))) return
-    let bus = menu ? sfxBus : raceBus
     if (finish) {
-      // The fanfare comes with a crowd of its own.
-      bus = ctx.createGain()
-      bus.gain.value = .69
-      bus.connect(raceBus)
+      stopEngine()
+      crossed = t
     }
-    effect(ctx, bank, bus, key, side, custom)
+    // A pause silences the race, not its menu.
+    let bus = menu ? menuBus : raceBus
+    const tune = borrowed[wanted] || wanted, home = key === 'win' && has(lowered, tune) ? 2 ** (-lowered[tune] / 12) : 1
+    const side = clamp(pan, -1), played = sounds?.cue(ctx, bus, key, side, pace * home)
+    // A stamp in the album is worth a fanfare too, and nobody has to stop for it.
+    const cheers = finish || key === 'postmark'
+    if (cheers || key === 'go' || key === 'lap' || key === 'lastlap') {
+      // The music makes room. A recorded fanfare is longer than a coded one and wants more of it. The bell of the last lap is
+      // longer, too.
+      const won = played && key === 'win'
+      makeRoom(won ? .26 : cheers ? .34 : .69, t + (won ? 2.2 : cheers ? 1.15 : played && key === 'lastlap' ? .8 : .35))
+    }
+    // Some sounds of the story want room, too, for as long as they take at this pace.
+    const aside = played && sounds.aside?.[key]
+    if (aside) makeRoom(aside[0], t + aside[1] / pace, aside[2] / pace)
+    if (played) return
+    // The fanfare comes with a crowd of its own.
+    if (cheers) bus = gain(ctx, bus, .69)
+    effect(ctx, bank, bus, borrows[key] ?? key, side, custom)
   }
 
   function update(dt, data) {
     if (!ctx || disposed || paused || !sfx || !data || ctx.state !== 'running') return
-    // The recorded engine takes over as soon as its loops are there.
+    // The engine made of files takes over as soon as its loops are there.
     if (engine && sounds?.running() && engine.ship !== (data.ship ?? 0)) stopEngine()
     if (!engine) {
       engine = sounds?.engine(ctx, raceBus, data.ship ?? 0) ?? thrusters(ctx, bank, raceBus)
       wake()
     }
-    engine.update(ctx.currentTime, dt, data, live?.engineLevel?.(scoreProgress))
+    // Behind the line the racing lets go, and the crowd has the word. Whoever goes on watching soon hears the craft again.
+    const craft = 1 - .5 * clamp((6 - (ctx.currentTime - crossed)) / 2)
+    engine.update(ctx.currentTime, dt, data, craft * (live?.engineLevel?.(scoreProgress) ?? 1) * (sounds?.hum ?? 1), craft)
+  }
+
+  // What stands beside this road, heard from the camera. For every picture of a race, a tour or the story; t is the
+  // clock that moves the scenery, s how many metres the ride has come.
+  function scene(track, eye, t, s) {
+    if (!ctx || disposed || paused || !sfx || ctx.state !== 'running') return
+    nearby?.hear(ctx, raceBus, track, eye, t, s, ride, live?.roadLevel?.(scoreProgress))
   }
 
   function dispose() {
@@ -1067,6 +1207,7 @@ export function createAudio(extraRecordings, live, sounds) {
     disposed = true
     idle()
     stopEngine()
+    if (ctx) nearby?.forget(ctx)
     release(pending)
     release(current)
     release(tail)
@@ -1130,5 +1271,16 @@ export function createAudio(extraRecordings, live, sounds) {
     if (Number.isFinite(position)) festivalOffset = position
     return null
   }
-  return { unlock, revive, volumes, theme, update, cue, pause, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
+  // Seconds by which this device is heard later than it is seen. A loudspeaker is as quick as the screen, earphones
+  // without a cable are not, and the device says so. It is asked once a second, and a small change is only noise.
+  let lag = 0, asked = -Infinity
+  function late() {
+    if (ctx && Math.abs(ctx.currentTime - asked) > 1) {
+      asked = ctx.currentTime
+      const now = Math.min(.25, Math.max(0, (ctx.outputLatency || 0) - .03))
+      if (Math.abs(now - lag) > .02) lag = now
+    }
+    return lag
+  }
+  return { unlock, revive, volumes, theme, update, scene, cue, late, pause, leave, stopEngine, releaseDuck, dispose, station, seekFestival, festivalTime }
 }

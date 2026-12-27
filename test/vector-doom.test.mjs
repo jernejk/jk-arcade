@@ -10,7 +10,7 @@ import {recentCircuits} from '../vector-tide/picker.mjs';
 import {storyAt} from '../vector-tide/visit.mjs';
 import {createDoomVisit} from '../vector-tide/doom-visit.mjs';
 import {strips,launchAt,launchClear,launchRelease} from '../vector-tide/doom-drive.mjs';
-import {doomMarks} from '../vector-tide/route-doom.mjs';
+import {doomHeroShot,doomMarks,fall} from '../vector-tide/route-doom.mjs';
 import {roadClearance} from './vector-clearance.mjs';
 import {weather} from '../vector-tide/doom-weather.mjs';
 import {wayside} from '../vector-tide/doom-wayside.mjs';
@@ -140,7 +140,7 @@ test('Lap 2 crosses the actual spline join without a pilot, camera, or chapter r
  pilotCamera(cam,c,a,crossed);
  assert.ok(eye.distanceTo(cam.position)<1.5,'camera remains continuous through wrap');
  const g2=new Guide(race,false);
- g2.jump(16);
+ g2.jump(17);
  assert.equal(g2.shot.stop.title,'The mountain');
  for(const p of [1.281,1.311,1.328]){
   a.s=p*c.length;
@@ -150,7 +150,7 @@ test('Lap 2 crosses the actual spline join without a pilot, camera, or chapter r
   landmarkCamera(cam,shot.stop,shot.t);
   assert.ok(cam.position.toArray().every(Number.isFinite));
  }
- assert.deepEqual(c.storyCues(.99,1.33),['arrive','recognize']);
+ assert.deepEqual(c.storyCues(.99,1.33),['arrive','restore','shadow','shell','shell','shell','shell','shell','shell','recognize']);
 });
 
 test('Loki’s gate hands off to the third lap without a teleport or camera cut',()=>{
@@ -188,7 +188,7 @@ test('Endgame takes the gauntlet across the field, returns the hammer, and exits
  pose(1.982);assert.equal(node('Loki’s branching road').visible,true);
  pose(2.001);assert.equal(node('Loki’s branching road').visible,true);
  assert.equal(node('Prior timeline scenery').visible,false,'Lap 3 skyline has no prior-lap sets behind it');
- assert.deepEqual(c.storyCues(1.33,1.999),['rally','pass','pass','pass','mjolnir','rally','ironsnap','roots']);
+ assert.deepEqual(c.storyCues(1.33,1.999),['rally','axe','guard','pass','pass','pass','ram','spin','mjolnir','blow','strike','strike','crush','gems','ironsnap','roots']);
 });
 
 test('relay, hammer and snap play as connected actions, not disconnected prop motion',()=>{
@@ -346,9 +346,9 @@ test('weather and wayside stay off the road and inside a budget of their own',t=
 test('each cue belongs to one forward interval, including a slow or dropped frame across contact',()=>{
  const cues=[];
  for(let i=0;i<1000;i++)cues.push(...c.storyCues(i/1000,(i+1)/1000));
- assert.deepEqual(cues,['breach','uplift','fracture','clash','push','canopy','titanReveal','charge','finger','embers',
+ assert.deepEqual(cues,['breach','uplift','fracture','enginesOut','townFalls','townLands','dustWave','palm','clash','push','canopy','titanReveal','charge','stones','finger','embers',
    'rock','crack','rock','glint','latch','launch','air','turn','push','launch','leap','leap','through']);
- assert.deepEqual(c.storyCues(.61,.627),['charge','finger']);
+ assert.deepEqual(c.storyCues(.61,.627),['charge','stones','finger']);
  assert.deepEqual(c.storyCues(.626,.626),[]);
  assert.deepEqual(c.storyCues(.63,.61),[]);
  assert.deepEqual(c.storyCues(.625,.626),['finger']);
@@ -470,7 +470,7 @@ test('fingers meet at the pulse, release, and the embrace dissolves reversibly a
  assert.ok(find('Wanda before the Snap').visible&&position('Vision, resting').distanceTo(head)<1e-6);
 });
 
-test('all 13 chapters clear the Director camera on both phone aspects, with six legible stones and a continuous descent',t=>{
+test('all 14 chapters clear the Director camera on both phone aspects, with six legible stones and a continuous descent',t=>{
  const {pose,group,camera,find,position}=stage();
  const lights=find('Six stones on a moving gold Gauntlet').children.find(o=>o.isPoints);
  const {position:gems,color}=lights.geometry.attributes;
@@ -503,8 +503,8 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
    camera.updateProjectionMatrix();
    clear(camera.position,camera.getWorldDirection(new Vector3()),close?11:5,p);
    if(previous&&previous.close!==close)cut=p;
-   // The stand cuts directly to the ridge at the change of chapter.
-   if(i===589){
+   // The picture cuts from the vision to the town that falls, and from the stand to the ridge, at the change of chapter.
+   if(i===309||i===589){
     assert.ok(previous.close&&close);
     assert.equal(shot.index,previous.index+1);
    }else if(previous&&previous.close===close){
@@ -536,11 +536,53 @@ test('all 13 chapters clear the Director camera on both phone aspects, with six 
     }
    }
   }
-  assert.equal(seen.size,13);
+  assert.equal(seen.size,14);
   assert.ok(minimum>8,'stones run together');
   assert.ok(under<top-10,'camera must follow the descent');
   t.diagnostic(width+'×'+height+' · 997 poses · minimum gem spacing '+minimum.toFixed(1)+' px · descent '+(top-under).toFixed(1)+' m');
  }
+});
+
+test('the town that rose goes out engine by engine, falls back into its hole and lies still before the airport',()=>{
+ const {find,pose,position,camera}=stage(),{cut,out,dead,land,back}=fall;
+ const name='Sokovia · a city torn from its foundations',high=()=>position(name).y;
+ const engines=['Lift engines','Main lift engine'].map(find),lamps=find(name).children.find(o=>o.material?.isMeshBasicMaterial).material;
+ assert.ok(doomMarks.warning<cut&&cut<out&&out<dead&&dead<land&&land<back&&back<.387,'after the vision, and all of it before the airport');
+ // The picture comes back to a town that hangs there in full light.
+ pose(cut);const top=high();
+ assert.ok(engines.every(o=>o.visible)&&lamps.color.r>.95);
+ // Its sixteen small engines go out one by one, and then the big one.
+ const burning=p=>{pose(p);const {shape}=find('Lift engines').geometry.attributes,{spent}=find('Lift engines').material.uniforms;return find('Lift engines').visible?Array.from({length:shape.count},(_,i)=>shape.getZ(i)).filter(at=>at>spent.value).length:0};
+ const left=Array.from({length:29},(_,i)=>burning(out+(dead-out)*i/28));
+ assert.equal(left[0],16);assert.equal(left.at(-1),0);
+ assert.ok(left.every((n,i)=>!i||n<=left[i-1]&&left[i-1]-n<=2),'never many at once: '+left);
+ pose(dead);
+ assert.ok(engines.every(o=>!o.visible)&&lamps.color.r<.1,'no fire and no light is left');
+ // It has hardly begun to sink by then. From there on it only falls, faster and faster, and tips to the side that went out first.
+ assert.ok(top-high()<9);
+ const fell=[];let was=high();
+ for(let i=1;i<=40;i++){pose(dead+(land-dead)*i/40);fell.push(was-high());was=high()}
+ assert.ok(fell.every((d,i)=>d>0&&(!i||d>=fell[i-1]-1e-6)),'it never stops on its way: '+fell.map(d=>d.toFixed(2)));
+ assert.ok(top-was>95,'all the way down, '+(top-was));
+ assert.ok(find(name).rotation.x>.15,'with one edge first');
+ // It slams flat, rocks a little, and then nothing of it ever moves again.
+ pose(land+.02);const rest=find(name).matrixWorld.clone();
+ assert.ok(find(name).rotation.x<.1);
+ for(const p of [back,.36,.4,.44]){pose(p);assert.ok(find(name).matrixWorld.elements.every((v,i)=>Math.abs(v-rest.elements[i])<.02),'still at '+p)}
+ // One can see it all the time, on every screen, and most of it.
+ for(const aspect of [390/844,1,844/390]){
+  camera.aspect=aspect;
+  for(let p=cut;p<land;p+=.0005){
+   pose(p);landmarkCamera(camera,doomHeroShot(c,p*c.length),doomHeroShot(c,p*c.length).t);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   const at=position(name).project(camera);
+   assert.ok(Math.abs(at.x)<.6&&Math.abs(at.y)<.85&&at.z<1,'the town is in the picture at '+p.toFixed(4)+' '+at.toArray().map(v=>v.toFixed(2)));
+  }
+ }
+ // The ground shakes when it lands, but not for somebody who asked for less motion.
+ const lens=(p,motion)=>{const {look,fov}=doomHeroShot(c,p*c.length,motion);return [...look,fov]},apart=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+ assert.ok(apart(lens(land+.0007,true),lens(land+.0007,false))>.8);
+ for(let p=land;p<back-.001;p+=.0005)assert.ok(apart(lens(p,false),lens(p+.0005,false))<.4,'a held lens at '+p);
+ assert.deepEqual(lens(land-.001,true),lens(land-.001,false));
 });
 
 test('the covered descent stays sealed until the van opens, and both doors clear the approaching ship and camera',t=>{
@@ -651,7 +693,8 @@ test('steering and the four acceleration grades retain the road and ship at both
    assert.ok(i<27000);
    race.flyby(race.me,1/30,true);
    const {s,x}=race.me,shot=g.shot;
-   if(shot.kind!=='horizon')continue;
+   // After the crown the craft escapes from the camera on purpose (vector-doom-lap3-end).
+   if(shot.kind!=='horizon'||s>=2.973*c.length)continue;
    pilotCamera(cam,c,race.me,shot);
    cam.updateMatrixWorld();cam.updateProjectionMatrix();
    const ship=c.at(s,x,1.35).p.project(cam);
