@@ -52,6 +52,59 @@ test('the choice on the card reaches the start screen, survives a reload and can
  assert.deepEqual(errors,[]);
 });
 
+test('a key or a controller with nothing chosen yet takes Watch, never the spoilers',options,async t=>{
+ const {p,base,button,errors}=await open(t);
+ await p.goto(base+'#stories');
+ await p.locator('.story input').waitFor({timeout:60000});
+ await p.evaluate(()=>document.activeElement?.blur());
+ await p.keyboard.press('Enter');
+ await button('storystart').waitFor({timeout:60000});
+ assert.equal(p.url(),base+'#story-doom');
+ assert.equal(await p.locator('#doom-spoilers').isChecked(),false);
+ // The box is still there for the keys: one step before Watch.
+ await p.goto('about:blank');
+ await p.goto(base+'#stories');
+ await p.locator('.story input').waitFor({timeout:60000});
+ await p.locator('.story .race').focus();
+ await p.keyboard.press('ArrowUp');
+ await p.keyboard.press('Enter');
+ assert.equal(await p.locator('.story input').isChecked(),true);
+ assert.deepEqual(errors,[]);
+});
+
+test('the address that counts is the one at the end of the download',options,async t=>{
+ const {p,base}=await open(t);
+ for(const [first,then] of [['#story-doom-spoilers','#story-doom'],['#story-doom','#story-doom-spoilers']]){
+  const slow=await p.context().newPage();
+  let release;
+  const held=new Promise(done=>release=done);
+  await slow.route('**/doom-visit.mjs',async route=>{await held;await route.continue()});
+  const asked=slow.waitForRequest(r=>r.url().endsWith('/doom-visit.mjs'),{timeout:60000});
+  await slow.goto(base+first,{waitUntil:'commit'});
+  await asked;
+  await slow.evaluate(hash=>{location.hash=hash},then);
+  release();
+  await slow.locator('#doom-spoilers').waitFor({timeout:60000});
+  assert.equal(await slow.locator('#doom-spoilers').isChecked(),then.endsWith('-spoilers'),first+' → '+then);
+  await slow.close();
+ }
+});
+
+test('where the address cannot be rewritten, the choice still survives a reload',options,async t=>{
+ const {p,base}=await open(t),box=p.locator('#doom-spoilers');
+ await p.addInitScript(()=>{history.replaceState=()=>{throw new DOMException('Denied','SecurityError')}});
+ await p.goto(base+'#story-doom-spoilers');
+ await box.waitFor({timeout:60000});
+ assert.equal(await box.isChecked(),true);
+ await Promise.all([p.waitForEvent('load'),box.tap()]);
+ await box.waitFor({timeout:60000});
+ assert.equal(p.url(),base+'#story-doom');
+ assert.equal(await box.isChecked(),false);
+ await p.reload();
+ await box.waitFor({timeout:60000});
+ assert.equal(await box.isChecked(),false,'no stays no');
+});
+
 test('the box and the button of the card can be reached on every target phone',options,async t=>{
  const {p,base,root,errors}=await open(t);
  await serveInsets(p,root);
