@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {publicLink,stories,storyAt,storyHash} from '../vector-tide/visit.mjs'
+import {publicLink,spoilersAt,stories,storyAt,storyHash} from '../vector-tide/visit.mjs'
 import {tracks,buildCourse,reverseCourse} from '../vector-tide/tracks.mjs'
 import {guideRoute,destinations} from '../vector-tide/tour-guide.mjs'
 import {tunes} from '../vector-tide/radio.mjs'
@@ -52,11 +52,15 @@ test('each story has one public address, a poster and all of its files in the of
   const url=new URL(scope+storyHash(story.id))
   assert.equal(storyAt(url),story)
   assert.equal(storyAt(publicLink(url)),story)
+  assert.equal(spoilersAt(url),false,'spoilers are only for those who ask')
+  const told=new URL(scope+storyHash(story.id,true))
+  assert.equal(storyAt(publicLink(told)),story)
+  assert.equal(spoilersAt(told),true)
   assert.ok(!tracks.some(track=>track.id===story.id),'a story is never a circuit')
   assert.ok(cached(story.poster.replace('./','')))
   assert.equal(new URL(story.sketch.href,scope).href,'https://example.org/jk-arcade/highway-to-doom/')
  }
- for(const hash of ['','#stories','#story','#story-','#story-doom/2','#tour-doom','#doom'])assert.equal(storyAt(new URL(scope+hash)),null,hash)
+ for(const hash of ['','#stories','#story','#story-','#story-doom/2','#story-doom-','#story-doom-spoiler','#story-spoilers','#tour-doom','#doom'])assert.equal(storyAt(new URL(scope+hash)),null,hash)
  // Its battles, the office of time and the last realms have files of their own.
  const files=readdirSync(root).filter(file=>/^(?:world-doom|route-doom|(?:doom|place|vigil|finale|otherwise|realm)-[\w-]+|war(?:-[\w-]+)?)\.mjs$/.test(file))
  assert.ok(files.length>40)

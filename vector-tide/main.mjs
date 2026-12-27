@@ -10,7 +10,7 @@ import {createAudio} from './audio.mjs';
 import {createSounds} from './sounds.mjs';
 import {createNearby} from './nearby.mjs';
 import {install,renewed} from './install.mjs';
-import {storyAt,storyHash,publicLink} from './visit.mjs';
+import {storyAt,storyHash,spoilersAt,publicLink} from './visit.mjs';
 import {openPhoto} from './photo.mjs';
 import {postcard} from './postcard.mjs';
 import {Guide,guideRoute,waterways,riverMenu,stopSlug,tourHash,destinations,tourBrowser,tourDestinations,tourItinerary,clearGuide,isBridge,lightNote} from './tour-guide.mjs';
@@ -56,7 +56,7 @@ const askedStory=()=>{const url=new URL(location.href);return storyAt(url.hash==
 try{
  // The address can change while a story downloads. Open the one it names now.
  for(let wanted=askedStory();wanted&&!story;){
-  const loaded=await wanted.load(),now=askedStory();
+  const loaded=await wanted.load(spoilersAt(new URL(location.href))),now=askedStory();
   if(now===wanted)story=loaded;
   wanted=now;
  }
@@ -271,7 +271,11 @@ function stageStory(){
   </div>`,'atlas');
  $('doom-spoilers').addEventListener('change',event=>{
   const previous=story;
-  try{story=story.withSpoilers(event.target.checked);stageStory()}
+  try{
+   story=story.withSpoilers(event.target.checked);stageStory();
+   // Loading the page again keeps the choice.
+   try{history.replaceState(history.state,'',storyHash(story.id,story.spoilers))}catch{ /* sandboxed launch */ }
+  }
   catch(error){story=previous;stageStory();notify('Could not change the spoiler setting.');console.error(error)}
   $('doom-spoilers').focus({preventScroll:true});
  });
@@ -1052,7 +1056,7 @@ async function act(id,tap){
   case 'track':preview=opt.track;trackMenu();break;
   case 'filter':showCategory(+x);break;
   case 'stories':showStories();break;
-  case 'story':location.hash=storyHash(x);break;
+  case 'story':location.hash=storyHash(x,!!menu.querySelector(`[data-story="${x}"] input`)?.checked);break;
   case 'recent':
    if(!visibleTracks.includes(+x)){preview=+x;showCategory(0)}
    pick(0,+x);break;

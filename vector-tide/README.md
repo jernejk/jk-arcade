@@ -8,7 +8,7 @@ Start with **Riverlight**. Fly through the Story Bridge trusses at sunset. Tuck 
 
 Open [Stories](https://jernejk.github.io/jk-arcade/vector-tide/#stories) on the title screen for Scenic rides with their own score and chapters. There is no race and no timer.
 
-- **[Highway to Doom](https://jernejk.github.io/jk-arcade/vector-tide/#story-doom)**. Three laps and 32 chapters, from a city under attack through a time heist to a sky full of broken Earths. Let the director hold the camera, or drag to steer. **Chapters** jumps to any scene. **Show Doomsday film spoilers** is off until you tick it. The [original Lap One sketch](https://jernejk.github.io/jk-arcade/highway-to-doom/) is still there to play.
+- **[Highway to Doom](https://jernejk.github.io/jk-arcade/vector-tide/#story-doom)**. Three laps and 32 chapters, from a city under attack through a time heist to a sky full of broken Earths. Let the director hold the camera, or drag to steer. **Chapters** jumps to any scene. **Film spoilers** on the card, or **Show Doomsday film spoilers** on the start screen, is off until you tick it. [This link](https://jernejk.github.io/jk-arcade/vector-tide/#story-doom-spoilers) opens the start screen with it ticked. The [original Lap One sketch](https://jernejk.github.io/jk-arcade/highway-to-doom/) is still there to play.
 
 Highway to Doom is an unofficial, non-commercial fan tribute. It is not affiliated with or endorsed by Marvel or Disney. The staging and score are original, and it uses no film audio or footage.
 
