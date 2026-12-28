@@ -1,5 +1,29 @@
 [
   {
+    "id": "looplings",
+    "title": "Looplings",
+    "pitch": "A pocket synth full of tiny AIs. Run them through gates for chips, merge matching bots and chase bigger chords across 48 circuits. Press a gold tape to start again with permanent upgrades.",
+    "controls": "Tap Deploy, Merge, Gate + or Amp, or use 1–4. Tap the rail for double speed. After five levels you can prestige.",
+    "url": "https://looplings.surge.sh/",
+    "shot": "shots/looplings.webp",
+    "genre": "Arcade",
+    "feature": "Merge tiny AIs on 48 musical circuits. Every gate pays.",
+    "accent": "#49e6c1",
+    "playsOn": [
+      "touch",
+      "keyboard",
+      "mouse"
+    ],
+    "searchAliases": [
+      "idle",
+      "incremental",
+      "prestige",
+      "merge",
+      "synth",
+      "bots"
+    ]
+  },
+  {
     "id": "tiny-bot-giant-trouble",
     "title": "Tiny Bot, Giant Trouble",
     "edition": "Christmas Edition",
