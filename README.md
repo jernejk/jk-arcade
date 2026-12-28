@@ -24,6 +24,7 @@ Older games made again from the start. Version 1 stays playable, with your saves
 
 | Game | Play |
 |---|---|
+| Looplings — merge tiny AIs, sync their gate crossings and collect gold tapes across 48 musical circuits | [looplings.surge.sh](https://looplings.surge.sh/) |
 | Loose Ends — unwind the cords from 36 china figures in the right order | [loose-ends/](https://jernejk.github.io/jk-arcade/loose-ends/) |
 | Agentic Attack — four AI coding agents shoot skills off a very long worm, in runs of two to fifteen minutes (plays on surge.sh) | [agentic-attack-jk.surge.sh](https://agentic-attack-jk.surge.sh/) |
 | Jewel Swap — match jewels and watch each one fly home into a brooch | [jewel-swap/](https://jernejk.github.io/jk-arcade/jewel-swap/) |
