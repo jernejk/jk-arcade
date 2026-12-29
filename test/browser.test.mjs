@@ -313,6 +313,30 @@ browserTest('fresh launcher links scroll to the requested card after the catalog
   }
 });
 
+browserTest('Wipeout finds the local racer and Star Rush leaves the main campaign and Classic links intact', async t => {
+  const { browser, url } = await fixture(t);
+  const page = await browser.newPage({ ...phone, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  await page.goto(url);
+  await page.waitForSelector('#ready-list article');
+  const search = page.locator('#search');
+  await search.fill('wipeout');
+  await page.locator('#vector-tide .play').waitFor();
+  assert.equal(await page.locator('article:visible').count(), 1);
+  assert.equal(await page.locator('#vector-tide .play').getAttribute('href'), 'vector-tide/');
+  await search.fill('star rush');
+  await page.locator('#agentic-attack .about').tap();
+  assert.equal(await page.locator('#play-info').getAttribute('href'), 'https://agentic-attack-jk.surge.sh/');
+  const other = page.locator('#classic-saves');
+  assert.ok(await other.isVisible());
+  assert.match(await other.textContent(), /Star Rush/);
+  assert.equal(await other.getAttribute('href'), 'https://agentic-attack-star-rush.surge.sh/');
+  await page.locator('#close').tap();
+  await search.fill('sky mail');
+  await page.locator('#piece-by-pixel .about').tap();
+  assert.match(await other.textContent(), /original Classic/);
+  assert.equal(await other.getAttribute('href'), 'https://piece-by-pixel-jk.surge.sh/#gull-harbor@master');
+});
+
 browserTest('the game library filters, remembers favorites and opens the right game', async t => {
   const { browser, url } = await fixture(t);
   const page = await browser.newPage({ ...phone, reducedMotion: 'reduce', serviceWorkers: 'block' });

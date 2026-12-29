@@ -16,7 +16,7 @@ test('each game has a unique entry and an offline preview', () => {
     assert.ok(g.genre, g.id);
     assert.ok(core.includes('art/covers/' + g.id + '.webp'), g.id);
     if (g.feature) assert.ok(core.includes('art/' + g.id + '.webp'), g.id);
-    for (const url of [g.surgeUrl, g.classicUrl].filter(Boolean)) {
+    for (const url of [g.surgeUrl, g.classicUrl, g.starRushUrl].filter(Boolean)) {
       assert.match(url, /^https:\/\/[a-z0-9-]+\.surge\.sh\//);
     }
     assert.ok(core.includes(g.shot), g.shot);

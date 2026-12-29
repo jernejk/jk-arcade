@@ -241,9 +241,15 @@ function showInfo(game, { loud = false } = {}) {
   $('#play-info').href = url.href;
   $('#play-info').setAttribute('aria-label', 'Play ' + game.title);
   $('.where').textContent = url.origin === location.origin ? 'Plays here in your browser.' : 'Opens on ' + url.hostname;
-  $('#classic-saves').hidden = !game.classicUrl;
-  if (game.classicUrl) {
-    $('#classic-saves').href = game.classicUrl;
+  const alternate = $('#classic-saves');
+  alternate.hidden = !(game.starRushUrl || game.classicUrl);
+  if (game.starRushUrl) {
+    alternate.href = game.starRushUrl;
+    alternate.textContent = 'Star Rush · 60s ↗';
+    $('.where').textContent = 'For a 60-second run, open the Star Rush edition and tap Star Rush on the title screen. Each edition has its own saves.';
+  } else if (game.classicUrl) {
+    alternate.href = game.classicUrl;
+    alternate.textContent = 'Open original Classic ↗';
     $('.where').textContent = 'Played Classic on Surge before? Your earlier saves are on the original site.';
   }
   // The first edition of a remade game lives in its v1 folder, next to the new one, saves included.
